@@ -2260,3 +2260,34 @@ Path's stage 5, so `animals_path_out.js` still finds the block as #804 wrote it)
   custom path (kidStage.route) and a side stage's way back keep their own rule.
 - Reads only. A skipped stage is never started, so `_ustApply` writes nothing for it (no card, list entry, deck style, back).
 - Not done: a skipped stage's deck keeps whatever style the kid already had; the kidStage marker never names a skipped stage.
+
+## LAFIRST
+
+(New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
+found 2026-12-21: the Language Arts unit is older-kid rule recitation with no stages, so a 1st or 2nd grader had no grammar
+unit. His rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill. Test
+`test_la_first.js`; fixture `test_fixtures/la_first_out.js` (`out` for index.html, `nb` for notebooks.js; opted into
+`control_chain.js`, "2026-12-23f", newer than the Clock Path's: they share the answer-card line, so the five path tests that
+take the Clock Path off the raw tree take this one off first).
+
+- **la_first_path** — a starter path (📝 Language Arts: First Steps, starterVer 1). It is its OWN unit, the step in front of
+  `language_arts`, not stages inside it: that unit is plain and must stay plain (LAIRR and LAGROW stop at a staged unit, the
+  owner's record has no `starter` field so ＋ Add the new stages never reads it, and a staged unit would ask every older kid on
+  it for a stage). Nothing in `language_arts` or `la_unit.js` changes; older kids keep their cards and their place.
+- The block sits right after LASTARTER_END and registers itself (`STARTER_UNITS[LAF_ID]=lafRecord`), so no registry line is
+  touched; it sets `STARTER_HOWTO["Sentences and Words"]` there too.
+- **LAF_STAGES** (170 cards, one **Sentences and Words** flip deck, two new at a time): 1 Capital and end mark (14) · 2 Naming
+  words (14) · 3 Doing words (12) · 4 Describing words (12) · 5 Kinds of sentences (12) · 6 Contractions (19) · 7 Compound
+  words (21) · 8 More than one and endings (29) · 9 Opposites (21) · 10 ABC order (16; the backs are sorted in code).
+- A card's NAME says its kind ("Fix it: …", "Find the naming word: …", "Contraction for: …", "Put together: a, b", "What two
+  words make: …", "More than one: …", "Add ing: …", "Opposite of: …", "ABC order: a, b, c") — the notebook reads the kind from
+  the name. A period inside a name is "․" (U+2024): legal as a database key, looks like a period.
+- Drill: one changed line — `_learnFlip` is also true for a Sentences and Words flip card with a back ("tap to see the answer",
+  the back plain).
+- Notebook (notebooks.js **NB_LAFIRST**): `lafWeek(ctx, wn)` = this week's written jobs from the child's own cards (learning
+  first, the learned ones step through the list from a new start each week; a size budget keeps it to one page). One
+  **Sentences and Words** page a week in Lucy's and the 📚 library notebooks (before End of week); the library's parent guide
+  lists the answers where the card carries its back. No answer is ever on the child's page. Plain question cards ("What is a
+  naming word?") are drill only. No such cards → no page, every notebook as before.
+- Not done: Pre-K / K, Ellis's and Lincoln's notebooks; the tablet copy has no special handling; no same-meaning words stage;
+  Burris / DeWalt not synced.

@@ -61533,6 +61533,71 @@ function laStarterRecord(fam){
 STARTER_UNITS[LA_STARTER_ID]=laStarterRecord; STARTER_LAZY[LA_STARTER_ID]="la_unit";
 if(typeof HA_LAZY_FILES!=="undefined") HA_LAZY_FILES.la_unit="la_unit.js";   // registered here, not in HA_LAZY_FILES's line, so the whole feature is this block
 // LASTARTER_END
+// LAFIRST_START — 📝 Language Arts: First Steps — the young grammar that comes BEFORE the Language Arts unit (Andrew 2026-12-23,
+// "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; found 2026-12-21: the Language Arts unit is
+// older-kid rule recitation with no stages, so a 1st or 2nd grader had no grammar unit at all). His rule 2026-12-18: "Everything
+// that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined".
+// WHY ITS OWN PATH and not stages inside unitStudies/language_arts: that unit is plain (no stages) and has to stay plain — LAIRR
+// and LAGROW stop at a staged unit, the owner's record has no `starter` field (＋ Add the new stages never looks at it), and a
+// staged unit would ask every older kid already on it for a stage. So nothing in language_arts is touched: older kids keep their
+// cards, their place and their decks, and this path is the step in front of it for any family (the owner's too).
+// Ten stages, easiest first: 1 Capital and end mark · 2 Naming words · 3 Doing words · 4 Describing words · 5 Kinds of sentences ·
+// 6 Contractions · 7 Compound words · 8 More than one and endings · 9 Opposites · 10 ABC order. One "Sentences and Words" flip
+// deck, two new cards at a time: a question or a word on the front, the child says the answer, then flips to check. A period
+// inside a card NAME is "․" (U+2024, as the Math Fluency decimals: it looks like a period and is legal as a database key).
+// The notebooks print the child's own cards as written work (notebooks.js NB_LAFIRST). Registers itself here (as the built-in Language Arts unit above does),
+// so the registry's own lines are untouched. Writes: none of its own — ＋ Add's and the stage form's.
+// More: NOTES_app_blocks.md § LAFIRST.
+const LAF_ID="la_first_path", LAF_DECK="Sentences and Words";
+const LAF_STAGES=(()=>{ const pre=(p,rows)=>rows.map(r=>[p+r[0],r[1]]), abc=l=>["ABC order: "+l, l.split(", ").slice().sort().join(", ")];
+  return [
+  {n:1,label:"Capital and end mark",fams:[["What a sentence needs",[["What kind of letter starts every sentence?","A capital letter"],["What goes at the end of a telling sentence?","A period"],
+      ["What goes at the end of an asking sentence?","A question mark"],["What goes at the end of a sentence said with strong feeling?","An exclamation mark"],
+      ["Which word is always a capital letter, even alone?","The word I"],["Does a person's name start with a capital letter?","Yes, every name does"]]],
+    ["Fix the sentence",pre("Fix it: ",[["the cat is on the bed","The cat is on the bed."],["my dog can run fast","My dog can run fast."],["where is my red hat","Where is my red hat?"],
+      ["we like to play ball","We like to play ball."],["can you see the moon","Can you see the moon?"],["i have a new bike","I have a new bike."],
+      ["sam and i went to the park","Sam and I went to the park."],["what time is lunch","What time is lunch?"]])]]},
+  {n:2,label:"Naming words",fams:[["What a naming word is",[["What is a naming word?","A word for a person, a place, an animal or a thing"],["What is the grown-up name for a naming word?","A noun"]]
+      .concat(pre("Person, place, animal or thing: ",[["teacher","A person"],["park","A place"],["rabbit","An animal"],["spoon","A thing"],["kitchen","A place"],["baby","A person"]]))],
+    ["Find the naming word",pre("Find the naming word: ",[["The frog jumps.","frog"],["A bird sings.","bird"],["My sister laughed.","sister"],["The bus stopped.","bus"],["That kitten is soft.","kitten"],["Our teacher smiled.","teacher"]])]]},
+  {n:3,label:"Doing words",fams:[["What a doing word is",[["What is a doing word?","A word for something you do, like run or eat"],["What is the grown-up name for a doing word?","A verb"]]
+      .concat(pre("Is it a doing word: ",[["jump","Yes, you can jump"],["table","No, a table is a thing"],["sing","Yes, you can sing"],["happy","No, happy tells how you feel"]]))],
+    ["Find the doing word",pre("Find the doing word: ",[["The frog jumps.","jumps"],["The baby sleeps.","sleeps"],["Birds fly south.","fly"],["Mom reads a book.","reads"],["We ate lunch.","ate"],["The dog barked loudly.","barked"]])]]},
+  {n:4,label:"Describing words",fams:[["What a describing word is",[["What is a describing word?","A word that tells what something is like: its color, its size or how many"],["What is the grown-up name for a describing word?","An adjective"]]
+      .concat(pre("Is it a describing word: ",[["fuzzy","Yes, it tells how something feels"],["run","No, run is a doing word"],["tiny","Yes, it tells the size"],["yellow","Yes, it tells the color"]]))],
+    ["Find the describing word",pre("Find the describing word: ",[["The red ball rolled.","red"],["A tiny bug crawled.","tiny"],["I see three ducks.","three"],["The soup is hot.","hot"],["We saw a tall tree.","tall"],["My soft blanket is here.","soft"]])]]},
+  {n:5,label:"Kinds of sentences",fams:[["The four kinds",[["What does a telling sentence do?","It tells something. It ends with a period."],["What does an asking sentence do?","It asks something. It ends with a question mark."],
+      ["What does an exclaiming sentence do?","It shows strong feeling. It ends with an exclamation mark."],["What does a command do?","It tells someone to do something."]]],
+    ["Which kind is it?",pre("What kind of sentence: ",[["The sky is blue.","Telling"],["Where is my shoe?","Asking"],["I love this game!","Exclaiming"],["Please shut the door.","A command"],
+      ["Do you like apples?","Asking"],["We have two cats.","Telling"],["What a big fish!","Exclaiming"],["Feed the dog.","A command"]])]]},
+  {n:6,label:"Contractions",fams:[["What a contraction is",[["What is a contraction?","Two words made into one shorter word"],["What mark takes the place of the missing letters in a contraction?","An apostrophe"]]],
+    ["Contractions with not",pre("Contraction for: ",[["do not","don't"],["is not","isn't"],["can not","can't"],["did not","didn't"],["are not","aren't"],["was not","wasn't"],["will not","won't"]])],
+    ["More contractions",pre("Contraction for: ",[["I am","I'm"],["it is","it's"],["he is","he's"],["she is","she's"],["we are","we're"],["you are","you're"],["they are","they're"],["I will","I'll"],["that is","that's"],["let us","let's"]])]]},
+  {n:7,label:"Compound words",fams:[["What a compound word is",[["What is a compound word?","Two small words put together to make one new word"]]],
+    ["Put two words together",[["rain","bow"],["cup","cake"],["sun","shine"],["foot","ball"],["bed","room"],["snow","man"],["butter","fly"],["pop","corn"],["tooth","brush"],["back","pack"],["star","fish"],["dog","house"]].map(r=>["Put together: "+r[0]+", "+r[1],r[0]+r[1]])],
+    ["Take a word apart",[["sun","flower"],["bath","tub"],["mail","box"],["cow","boy"],["rain","coat"],["gold","fish"],["pan","cake"],["bed","time"]].map(r=>["What two words make: "+r[0]+r[1],r[0]+" and "+r[1]])]]},
+  {n:8,label:"More than one and endings",fams:[["Add s",pre("More than one: ",[["cat","cats"],["dog","dogs"],["book","books"],["tree","trees"],["bird","birds"],["apple","apples"]])],
+    ["Add es",pre("More than one: ",[["box","boxes"],["fox","foxes"],["dish","dishes"],["bus","buses"],["peach","peaches"],["glass","glasses"]])],
+    ["Change y to i and add es",pre("More than one: ",[["baby","babies"],["puppy","puppies"],["penny","pennies"],["story","stories"]])],
+    ["Words that change",pre("More than one: ",[["foot","feet"],["tooth","teeth"],["man","men"],["child","children"],["mouse","mice"]])],
+    ["Endings ing and ed",[["Add ing: jump","jumping"],["Add ed: jump","jumped"],["Add ing: play","playing"],["Add ed: play","played"],["Add ing: run","running"],["Add ed: hop","hopped"],["Add ing: make","making"],["Add ed: bake","baked"]]]]},
+  {n:9,label:"Opposites",fams:[["What opposites are",[["What are opposites?","Two words that are as different as can be, like hot and cold"]]],
+    ["First opposites",pre("Opposite of: ",[["hot","cold"],["big","little"],["up","down"],["in","out"],["day","night"],["happy","sad"],["fast","slow"],["wet","dry"],["open","shut"],["on","off"]])],
+    ["More opposites",pre("Opposite of: ",[["hard","soft"],["tall","short"],["full","empty"],["first","last"],["early","late"],["loud","quiet"],["clean","dirty"],["near","far"],["heavy","light"],["begin","end"]])]]},
+  {n:10,label:"ABC order",fams:[["What ABC order is",[["What is ABC order?","Words in the order of the alphabet, by their first letter"],["Two words start with the same letter. Which letter do you look at next?","The second letter"]]],
+    ["By the first letter",["dog, cat, bee","pig, ant, hen","sun, moon, star","red, blue, green","zoo, apple, map","kite, jam, lamp","fox, wolf, bear, deer","milk, egg, toast, ham"].map(abc)],
+    ["By the second letter",["cup, cat, cot","sit, sun, sat","bed, bag, bug","top, tap, ten","ship, sand, stop","frog, fish, fan"].map(abc)]]}]; })();
+function _lafDecks(){ const cards=[]; let o=0;
+  LAF_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:String(nm).replace(/\./g,"\u2024"),def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:LAF_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
+function lafRecord(){ return { id:LAF_ID, starter:LAF_ID, starterVer:1,
+  title:"Language Arts: First Steps", emoji:"\u{1F4DD}", nbInsert:false,   // drills; the notebooks' Sentences and Words page prints this deck's cards as written work
+  desc:"Young grammar for 1st and 2nd grade, the step before the Language Arts unit: a capital letter and an end mark, naming words, doing words, describing words, the four kinds of sentences, contractions, compound words, more than one (cats, boxes, babies) and the endings ing and ed, opposites, then ABC order. Two new cards at a time: read the card, the child says the answer, then flips to check. The notebook\u2019s Sentences and Words page prints the same cards as written work, only from the cards the child has. An older child stays on the Language Arts unit as they are.",
+  stages:LAF_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_lafDecks() }; }
+STARTER_UNITS[LAF_ID]=lafRecord;
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO[LAF_DECK]={main:"Read the card out loud; they say the answer, then flip to check. For \u201cFix it\u201d they say what is wrong: the capital letter and the end mark. For \u201cFind the\u201d they say the one word. Point out the same things in the book you are reading together.",kid:"Read the card. Say the answer, then flip!"};
+// LAFIRST_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
@@ -95011,7 +95076,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too
+    const _learnFlip=(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Sentences and Words")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · 📝 LAFIRST: a Sentences and Words card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

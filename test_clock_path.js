@@ -10,7 +10,7 @@
 //      only from the child's own Clock cards, never a time on both; a kid with no Clock time cards prints exactly as before
 //   6. the fixture: test_fixtures/clock_path_out.js takes CLOCKPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/la_first_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📝 LAFIRST (a later path: it added Sentences and Words to the answer-card line) comes out first
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const OLDHTML = require("./test_fixtures/clock_path_out.js").out(HTML);
 let pass = 0, fail = 0;
