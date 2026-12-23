@@ -15241,6 +15241,106 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return Object.assign({}, c, { dark: l.pal.dark, band: nthBand(l.pal) });
   };
   // NBLOOKCARD_END
+  // LOOKFUN_START — 🎉 more looks, and a daily page that joins in, for the 📚 1st–2nd grade notebook (Andrew 2026-12-23: "i think 1st
+  // grade and 2nd grade need more themes in comparison to prek and kindergarden its less fun"). Side by side, a Pre-K / K page is
+  // coloured boxes, a mascot that cheers ("Roar! New week") and the look's pictures in the work; a 1st–2nd library page with a look
+  // on was a dark header, a banner, three small pictures and white boxes, and the shelf held seven kids' looks. Two parts:
+  //  • eight more looks on the kids' shelf (1st–2nd and 3rd–4th, so a child who moves up keeps theirs): 🦕 Dinosaurs, 🦄 Unicorns,
+  //    🐶 Puppies, 🐱 Kittens, 🤖 Robots, 🐉 Dragons, 🚜 Trucks, 🐴 Horses — each with its own colours (held to NBLOOKS' contrast
+  //    rules; test_look_fun.js measures them) and its own banner (NBTHEME). They have no grown-up twin: at 5th–8th they are Plain.
+  //  • on the 1st–2nd daily page, with any picture look on: the morning box opens with the look's cheer, a new one each school day
+  //    ("Dive in!", "Blast off!") in place of "Good morning!"; the morning and closing boxes take the look's soft colour; and the
+  //    five plain stars at the end of the day are the look's own shape to colour in (fish, planets, bones, paws …).
+  // The fun stays at the edges of the day — the feelings box and the closing box — and out of the reading and number work, on
+  // purpose: studies of beginning readers found that pictures beside the words pull the eyes off them (Eng, Godwin & Fisher 2020).
+  // 📚 Plain, no look saved, the 3rd–8th daily pages and every other notebook print byte for byte as before. Nothing here writes
+  // anything; index.html is unchanged (the look cards and the sample sheet read the shelf). Test: test_look_fun.js.
+  var LKF_PAL = {
+    dino: { dark: "#1a2e05", main: "#4d7c0f", accent: "#d9660a", deep: "#3f6212", wash: "#f7fee7", tint: "#d9f99d", line: "#d3dcc5", pale: "#f9fbf5" },
+    unicorn: { dark: "#2e1065", main: "#7c3aed", accent: "#e8489a", deep: "#6d28d9", wash: "#f5f3ff", tint: "#ddd6fe", line: "#d8d2ea", pale: "#faf9fe" },
+    puppies: { dark: "#0f2a3d", main: "#a1570a", accent: "#d97706", deep: "#854d0e", wash: "#fefce8", tint: "#fde68a", line: "#ddd6c4", pale: "#fcfaf5" },
+    kittens: { dark: "#500724", main: "#be185d", accent: "#0f9d94", deep: "#9d174d", wash: "#fdf2f8", tint: "#fbcfe8", line: "#e6d0dc", pale: "#fdf8fa" },
+    robots: { dark: "#0f172a", main: "#0e7490", accent: "#ea580c", deep: "#155e75", wash: "#ecfeff", tint: "#a5f3fc", line: "#c9d6dc", pale: "#f7fbfc" },
+    dragons: { dark: "#450a0a", main: "#b45309", accent: "#dc2626", deep: "#92400e", wash: "#fffbeb", tint: "#fcd34d", line: "#e4d6c3", pale: "#fdfaf5" },
+    trucks: { dark: "#1c1917", main: "#a16207", accent: "#d97706", deep: "#854d0e", wash: "#fefce8", tint: "#fde047", line: "#d9d6cd", pale: "#fbfaf7" },
+    horses: { dark: "#3b1a08", main: "#92400e", accent: "#0e8fd6", deep: "#78350f", wash: "#fdf6ee", tint: "#f3d9b8", line: "#dfd3c6", pale: "#fcfaf7" }
+  };
+  var LKF_BANDS = {   // a 24×12 banner tile for each (NBTHEME's NTH_BANDS: {t} tint, {a} accent, {d} deep, {w} white)
+    dino: '<path d="M0 12 L4 4 L8 12 Z" fill="{t}"/><path d="M8 12 L12 1 L16 12 Z" fill="{w}" opacity="0.85"/><path d="M16 12 L20 4 L24 12 Z" fill="{t}"/>',
+    unicorn: '<path d="M6 1 L7.2 4.8 L11 6 L7.2 7.2 L6 11 L4.8 7.2 L1 6 L4.8 4.8 Z" fill="{w}"/><circle cx="17" cy="4" r="1.4" fill="{t}"/><circle cx="20" cy="9" r="1" fill="{w}"/>',
+    puppies: '<rect x="5" y="5" width="14" height="2" fill="{w}"/><circle cx="5" cy="4.6" r="1.7" fill="{w}"/><circle cx="5" cy="7.4" r="1.7" fill="{w}"/><circle cx="19" cy="4.6" r="1.7" fill="{w}"/><circle cx="19" cy="7.4" r="1.7" fill="{w}"/>',
+    kittens: '<ellipse cx="12" cy="8" rx="3" ry="2.4" fill="{t}"/><circle cx="8" cy="5" r="1.2" fill="{w}"/><circle cx="10.7" cy="3" r="1.2" fill="{w}"/><circle cx="13.3" cy="3" r="1.2" fill="{w}"/><circle cx="16" cy="5" r="1.2" fill="{w}"/>',
+    robots: '<rect x="2" y="3" width="6" height="6" rx="1" fill="{t}"/><rect x="8" y="5.5" width="8" height="1" fill="{w}"/><circle cx="19" cy="6" r="3" fill="none" stroke="{w}" stroke-width="1.4"/>',
+    dragons: '<path d="M0 0 A6 6 0 0 0 12 0 Z" fill="{t}"/><path d="M12 0 A6 6 0 0 0 24 0 Z" fill="{a}"/><path d="M6 6 A6 6 0 0 0 18 6" fill="none" stroke="{w}" stroke-width="1" opacity="0.8"/>',
+    trucks: '<path d="M0 12 L6 0 H12 L6 12 Z" fill="{t}"/><path d="M12 12 L18 0 H24 L18 12 Z" fill="{t}"/>',
+    horses: '<rect x="3" y="1" width="2.5" height="11" fill="{w}"/><rect x="15" y="1" width="2.5" height="11" fill="{w}"/><rect x="0" y="4" width="24" height="1.6" fill="{t}"/><rect x="0" y="8" width="24" height="1.6" fill="{t}"/>'
+  };
+  var LKF_LOOKS = [
+    { key: "lb-dino", label: "🦕 Dinosaurs", row: ["🦕", "🦖", "🌋"], pal: "dino" },
+    { key: "lb-unicorn", label: "🦄 Unicorns", row: ["🦄", "🌈", "⭐"], pal: "unicorn" },
+    { key: "lb-puppies", label: "🐶 Puppies", row: ["🐶", "🦴", "🐾"], pal: "puppies" },
+    { key: "lb-kittens", label: "🐱 Kittens", row: ["🐱", "🧶", "🐾"], pal: "kittens" },
+    { key: "lb-robots", label: "🤖 Robots", row: ["🤖", "⚙️", "🔋"], pal: "robots" },
+    { key: "lb-dragons", label: "🐉 Dragons", row: ["🐉", "🏰", "🔥"], pal: "dragons" },
+    { key: "lb-trucks", label: "🚜 Trucks", row: ["🚜", "🚧", "🚚"], pal: "trucks" },
+    { key: "lb-horses", label: "🐴 Horses", row: ["🐴", "🥕", "🌾"], pal: "horses" }
+  ];
+  // the shelf, the colours and the banners take the new looks (each waits on the block it joins, so a test that cuts one out still loads)
+  if (typeof NLK_LOOKS === "object" && typeof NLK_PAL === "object") {
+    LKF_LOOKS.forEach(function (l) {
+      NLK_PAL[l.pal] = LKF_PAL[l.pal];
+      NLK_LOOKS.push({ key: l.key, label: l.label, row: l.row.slice(), bands: NLK_YOUNG, pal: LKF_PAL[l.pal] });
+    });
+    if (typeof NTH_BANDS === "object") Object.keys(LKF_BANDS).forEach(function (k) { NTH_BANDS[k] = LKF_BANDS[k]; });
+  }
+  // each kids' look on the daily page: its five cheers (one a school day), and the shape to colour at the end of the day — the
+  // word for it and its drawing (a 24×24 outline)
+  var LKF_DAY = {
+    "lb-ocean": { say: ["Dive in!", "Keep swimming!", "Make a splash!", "Ride the wave!", "Hello, sea star!"], noun: "fish", shape: '<path d="M3 12c3-5 9-6 13-3l5-4v14l-5-4c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r="0.8"/>' },
+    "lb-forest": { say: ["Into the woods!", "Hop to it!", "Climb high!", "Follow the trail!", "Wise as an owl!"], noun: "leaves", shape: '<path d="M12 2c7 4 8 10 0 17c-8-7-7-13 0-17z"/><path d="M12 7v15"/>' },
+    "lb-space": { say: ["Blast off!", "Reach for the stars!", "3, 2, 1, go!", "Zoom ahead!", "Out of this world!"], noun: "planets", shape: '<circle cx="12" cy="12" r="6"/><path d="M4.5 16.5c-3 1.5 4 0 9-3s8.5-6.5 6-6"/>' },
+    "lb-sunset": { say: ["Rise and shine!", "Roar into the day!", "Shine bright!", "Stand tall!", "Here comes the sun!"], noun: "suns", shape: '<circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>' },
+    "lb-berry": { say: ["Berry good morning!", "Flutter in!", "Sweet day ahead!", "Pick your best!", "You are the berry best!"], noun: "berries", shape: '<circle cx="12" cy="14" r="7"/><path d="M12 7c-1-3-3-4-5-4M12 7c1-3 3-4 5-4"/>' },
+    "lb-sports": { say: ["Game on!", "Go, team!", "Give it your best shot!", "Keep your eye on the ball!", "Go for the win!"], noun: "balls", shape: '<circle cx="12" cy="12" r="9"/><path d="M5.5 5.500c4 3 4 10 0 13M18.5 5.500c-4 3-4 10 0 13"/>' },
+    "lb-garden": { say: ["Bloom today!", "Buzz right in!", "Grow, grow, grow!", "Hello, sunshine!", "Time to blossom!"], noun: "flowers", shape: '<circle cx="12" cy="6" r="3.5"/><circle cx="17.7" cy="10.2" r="3.5"/><circle cx="15.5" cy="16.9" r="3.5"/><circle cx="8.5" cy="16.9" r="3.5"/><circle cx="6.3" cy="10.2" r="3.5"/><circle cx="12" cy="12" r="2.6"/>' },
+    "lb-dino": { say: ["Roar! New day!", "Stomp on in!", "Dino-mite!", "Big steps today!", "Roar-some work!"], noun: "eggs", shape: '<path d="M12 2c4 0 7 7 7 12a7 7 0 0 1-14 0c0-5 3-12 7-12z"/><path d="M5.5 12l3 2 3.5-2 3.5 2 3-2"/>' },
+    "lb-unicorn": { say: ["Sparkle on!", "Believe in you!", "Make some magic!", "Shine like a rainbow!", "Gallop ahead!"], noun: "hearts", shape: '<path d="M12 20.500C5 14.5 3 11.5 3 8.500a4.5 4.5 0 0 1 9-1.500a4.5 4.5 0 0 1 9 1.500c0 3-2 6-9 12z"/>' },
+    "lb-puppies": { say: ["Paws up!", "Wag your tail!", "Fetch a great day!", "Sit, stay, learn!", "Best in show!"], noun: "bones", shape: '<path d="M8 9.500a2.7 2.7 0 1 0-4 2.500a2.7 2.7 0 1 0 4 2.500h8a2.7 2.7 0 1 0 4-2.500a2.7 2.7 0 1 0-4-2.500z"/>' },
+    "lb-kittens": { say: ["Purr-fect morning!", "Pounce on it!", "Stretch and start!", "Whiskers up!", "You are the cat’s meow!"], noun: "paws", shape: '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5.5" cy="10.5" r="2"/><circle cx="9.7" cy="6.5" r="2"/><circle cx="14.3" cy="6.5" r="2"/><circle cx="18.5" cy="10.5" r="2"/>' },
+    "lb-robots": { say: ["Power on!", "Beep boop, let’s go!", "Charge up!", "Gears turning!", "System ready!"], noun: "bolts", shape: '<path d="M13 2L5 13.500h6l-1 8.5 8-12h-6z"/>' },
+    "lb-dragons": { say: ["Spread your wings!", "Be brave today!", "Fire it up!", "Guard your castle!", "Soar high!"], noun: "flames", shape: '<path d="M12 2c1 5 7 6 7 13a7 7 0 0 1-14 0c0-3 2-4 2-7c2 1 4 1 5-6z"/>' },
+    "lb-trucks": { say: ["Start your engine!", "Let’s get rolling!", "Honk, honk!", "Dig right in!", "Full speed ahead!"], noun: "wheels", shape: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>' },
+    "lb-horses": { say: ["Giddy-up!", "Trot along!", "Saddle up!", "Gallop ahead!", "Clip-clop, let’s go!"], noun: "horseshoes", shape: '<path d="M5 21V11a7 7 0 0 1 14 0v10h-4V11a3 3 0 0 0-6 0v10z"/>' }
+  };
+  // the look being built, when this is a 1st–2nd page with a kids' picture look on (NBTHEME's NTH_CUR says which look); else null
+  function lkfNow(L) {
+    var c = (typeof NTH_CUR === "undefined") ? null : NTH_CUR;
+    return (c && c.look && L && typeof lbLv === "function" && L === lbLv("1-2") && LKF_DAY[c.look.key]) ? c : null;
+  }
+  // a box in the look's soft colour (NBLOOKS paints the plain wash into the look's own)
+  function lkfTint(h) { return (typeof NLK_FROM === "object") ? h.replace("background:#fff;", "background:" + NLK_FROM.wash + ";") : h; }
+  if (typeof lbMorning === "function") {
+    var lkfMorning0 = lbMorning;
+    lbMorning = function (L) {
+      var h = lkfMorning0(L), c = lkfNow(L), a = "Good morning! Today I feel…";
+      if (!c || h.indexOf(a) < 0) return h;   // not the box this block knows: left as it is
+      var d = LKF_DAY[c.look.key], i = c.fun = (c.fun == null ? 0 : c.fun + 1);
+      h = h.replace(a, '<span style="margin-right:6px;">' + c.look.row[i % c.look.row.length] + '</span>' + d.say[i % d.say.length] + ' Today I feel…');
+      return lkfTint(h).split("border-radius:50%;border:2px solid").join("border-radius:50%;background:#fff;border:2px solid");   // the faces stay on white
+    };
+  }
+  if (typeof lbClose === "function") {
+    var lkfClose0 = lbClose;
+    lbClose = function (L) {
+      var h = lkfClose0(L), c = lkfNow(L); if (!c) return h;
+      var stars = [1, 2, 3, 4, 5].map(function () { return '<span style="font-size:24px;color:' + lbT().GL + ';">☆</span>'; }).join(" "), w = "Color the stars.";
+      if (h.indexOf(stars) < 0 || h.indexOf(w) < 0) return h;   // not the box this block knows: left as it is
+      var d = LKF_DAY[c.look.key];
+      var one = '<svg class="lkf-shape" width="30" height="30" viewBox="0 0 24 24" style="display:block;" fill="#fff" stroke="' + lbT().GM + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + d.shape + '</svg>';
+      return lkfTint(h.replace(stars, '<div style="display:flex;gap:7px;align-items:center;">' + [one, one, one, one, one].join("") + '</div>').replace(w, "Color the " + d.noun + "."));
+    };
+  }
+  // LOOKFUN_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
