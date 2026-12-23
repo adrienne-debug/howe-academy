@@ -2260,3 +2260,30 @@ Path's stage 5, so `animals_path_out.js` still finds the block as #804 wrote it)
   custom path (kidStage.route) and a side stage's way back keep their own rule.
 - Reads only. A skipped stage is never started, so `_ustApply` writes nothing for it (no card, list entry, deck style, back).
 - Not done: a skipped stage's deck keeps whatever style the kid already had; the kidStage marker never names a skipped stage.
+
+## LOOSEDECKS
+
+(New block, 2026-12-22.) Dad's go 2026-12-22 ("go on all"), item 7 of the 1st–2nd grade list: "Move Lucy's loose drills into
+units: sight words … and vocabulary", with his rule 2026-12-18 that everything a kid learns comes from a unit that is on for
+them. Test `test_loose_decks.js`; fixture `test_fixtures/loose_decks_out.js` (controlChain "2026-12-22"). The block sits right
+after `// PACKAUTO_END`, outside `STARTER_UNITS_START…END`, and touches no other line: the two registry rows, the Vocabulary
+How-to and the two hook-up rows are assigned from inside it.
+
+- **first_words** — 👀 First 100 Words (starterVer 1): the 100 most-used words in their usual order (Fry's first hundred),
+  `FW_STAGES` = 4 stages of 25, five to a family, on the app's **Sight Words** deck (flash, three at a time, no backs). Lucy's
+  built-in list is this list in this order, 85 of the 100 (and/a/that/this/them/with were taken out 2026-07-14 as Logic of
+  English words; or/word/use/an/up/write/number/people/oil are not on it either). That is why it is its own unit and she is not
+  put on the 220-word Sight Words Path (her order differs there). Both units share the deck; a kid on both never gets a
+  second card. `pkuUnitId("Sight Words")` still answers `sight_words_path` (it is first in the registry).
+- **first_vocabulary** — 📚 First Vocabulary (starterVer 1): her 30 built-in words, `FV_STAGES` = People words (12), Where
+  words (8), Describing words (10), on the **Vocabulary** deck (flip, three at a time). Backs are read from `MAST_VOCAB_DEFS`.
+- **looseFrontier(u,kid)** — the first stage whose words the kid holds (on the list or a card) are not all on the ladder; the
+  last stage when all are. **looseSpec(unitId,kid)** = `{stage:looseFrontier, fill:true, strayOk:true, keepLater:true}`.
+  `UA_ATTACH.first_words` / `.first_vocabulary` each have one getter row (`lucy`) that calls it, so the stage is read from her
+  cards at the moment of the hook-up, never written in the code. Howe family only (UAHOWE gate in `uaSpec`).
+- Hook-up writes (UNITATTACH's own, on Mom's Yes): enrolled + kidStage; for First 100 Words also the words of HER stage that
+  her list lacks, appended after her 85. Never a card, deck style, start count, back, notebookSettings.
+- After the hook-up the stock ➡ / STAGEAUTO runs: each later stage adds that stage's missing words to her list (so "them",
+  a Logic of English word, comes back at stage 3) and writes the Sight Words / Vocabulary How-to if she has none.
+- Not done: Lucy's Science and Spelling decks (their own PRs); no notebook change (her notebook already reads the Sight Words
+  deck; nothing prints from Vocabulary); Burris / DeWalt not synced; the Dolch path is not offered to her automatically after.
