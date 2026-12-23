@@ -3866,8 +3866,8 @@
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
-    if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
+    if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
     var student = parts.join("\n");
