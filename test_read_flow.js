@@ -27,7 +27,7 @@ function boot(o) {
   const src = HTML;
   const block = src.slice(src.indexOf("// STARTER_UNITS_START"), src.indexOf("// STARTER_UNITS_END"));
   const fnSrc = (n) => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } };
-  const GATE = ["utsJ", "lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys", "haUnitOut", "pkuUnitId", "utsEsc"].map(fnSrc).join("\n");
+  const GATE = ["utsJ", "lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys", "haUnitOut", "utsEsc"].map(fnSrc).join("\n");
   const cm = src.indexOf("const MAST_COLOR_MAP={"), CMAP = src.slice(cm, src.indexOf("};", cm) + 2), CADD = (/\nif\(typeof COLP_HEX!=="undefined"\) Object\.assign\(MAST_COLOR_MAP,COLP_HEX\);/.exec(src) || [""])[0];
   const G = { writes: [], tx: [], renders: 0, toasts: [], masteryData: o.mastery || {}, currData: { subjects: {}, done: {} }, unitStudies: o.units || {}, content: { innerHTML: "" },
     ns: o.ns || {}, fam: o.fam || null, mom: o.mom !== false, dry: !!o.dry, ready: o.ready !== false, taken: o.taken || [], famListens: 0 };
@@ -49,7 +49,7 @@ function boot(o) {
     function ldPin(){ return null; } function subjName(k,s){ return s; }
     function masteryFromApp(){ const out={}; Object.keys(masteryData).forEach(k=>{ if(Array.isArray(masteryData[k])) out[k]=masteryData[k]; }); return out; }
     function ugpCardHtml(kid){ return '<div id="ugp-card">GAMES</div>'; }
-    let masteryKid="jo"; const MAST_BANK_MAP={}; const MAST_VOCAB_DEFS={}; let _pkuIds=null;
+    let masteryKid="jo"; const MAST_BANK_MAP={}; const MAST_VOCAB_DEFS={};
     ${CMAP}
     ${GATE}
     ${block}

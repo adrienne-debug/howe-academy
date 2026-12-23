@@ -67276,7 +67276,7 @@ nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
 // started the NEXT PATH — a child who finished letter sounds sat there until Mom added Word Families on the Units tab.
 //  • The suggested flow (RF_STEPS; each step = start one path at a stage once another path has got far enough):
 //      Word Families when Letter sounds is mostly passed off → Sight Words when the first families are half passed off →
-//      Letter teams (the Letters Path's own next stage) HELD until the short o, e, u families are passed off →
+//      the letter-team stage (the Letters Path's own next stage, sh th ch) HELD until the short o, e, u families are passed off →
 //      Blends when the short families are all passed off → Syllables when Blends with r is passed off.
 //  • When: right after a drill's scores are saved (in front of STAGEAUTO's own step). A due step is claimed with ONE transaction on
 //    notebookSettings/<kid>/readFlow/lastAt (empty or another day → now), so two devices can't both start it and only one new path
@@ -67315,10 +67315,11 @@ function rfListen(){
     },function(){ rfFamReady=true; }); }catch(e){ rfFamReady=true; }
 }
 // One reading path, found by the deck its FIRST stage fills (no unit is named here): the family's copy, else the code's record.
-let _rfCode={};
+let _rfCode={}, _rfIds=null;
 function rfUnit(deck){
-  const id=(typeof pkuUnitId==="function")?pkuUnitId(deck):null; if(!id) return null;
-  if(!_rfCode[id]){ try{ const c=STARTER_UNITS[id](); if(c&&!c._shell&&c.stages) _rfCode[id]=c; }catch(e){} }
+  if(!_rfIds){ _rfIds={}; Object.keys(STARTER_UNITS).forEach(function(k){ try{ const c=STARTER_UNITS[k](); if(!c||c._shell||!c.stages) return; _rfCode[k]=c;
+      _ustCards(c,1).forEach(function(x){ if(_rfIds[x._dk]==null) _rfIds[x._dk]=k; }); }catch(e){} }); }
+  const id=_rfIds[deck]||null; if(!id) return null;
   const code=_rfCode[id]||null, fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=fam||code; if(!src) return null;
   return {id:id,code:code,fam:fam,src:src,name:String(src.title||id).replace(/ Path$/,""),emoji:src.emoji||"\u{1F4D8}"};
 }
@@ -67400,7 +67401,7 @@ function rfNext(kid,now){
   const cap=rfCapOf(kid), n=rfLearning(kid);
   return {step:s,hold:(cap>0&&n>=cap)?"cap":(rfSameDay(rfSaved(kid).lastAt,now)||rfSameDay(rfOtherAt(kid),now))?"day":"",learning:n,cap:cap};
 }
-// Is the flow holding this row's next stage (Letter teams)? → the step, else null.
+// Is the flow holding this row's next stage (the letter-team stage)? → the step, else null.
 function rfHolds(u,kid){
   if(!u||!kid||!rfOn(kid)) return null;
   const steps=rfSteps(kid), s=steps.find(function(x){ const un=x.gate&&rfUnit(x.deck); return !!(un&&un.id===u.id); }); if(!s) return null;
