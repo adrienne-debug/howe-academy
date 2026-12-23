@@ -63611,6 +63611,69 @@ function paMomDayHtml(){
     lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
 }
 // PACKAUTO_END
+// LOOSEDECKS_START — 👀📚 Lucy's two loose drill decks become units (Dad's go 2026-12-22, "go on all": item 7 of the 1st–2nd grade
+// list, "Move Lucy's loose drills into units: sight words … and vocabulary"; his rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). Two starter units any family can add, on the decks' own names so her cards ARE the units' cards:
+//  • first_words — 👀 First 100 Words: the 100 most-used words in print in their usual order (Fry's first hundred, public),
+//    25 to a stage, five to a family, on the app's "Sight Words" deck. Her built-in list is this list in this order (85 of the
+//    100), which is why it gets its own unit and she does not join the 220-word Sight Words Path (her order differs there, so
+//    her place on it would mean nothing). She can still join that path later: joining never makes a second card.
+//  • first_vocabulary — 📚 First Vocabulary: her 30 words as three stages (people words, where words, describing words) on
+//    the "Vocabulary" deck; each back is MAST_VOCAB_DEFS's own, byte for byte.
+// Her hook-up is UNITATTACH's (🔗 Hook up Lucy → the plan → Mom's Yes; never in ?dryrun=1): it writes enrolled + kidStage,
+// plus the list words of HER stage she lacks (First 100 Words only) — never a card, a card style, a back or the notebook.
+// The stage is not written down here: looseFrontier reads her cards and finds the first stage not yet all on the ladder, so the
+// marker shows where she really is. Rows are added to UA_ATTACH from here (uaSpec reads that table in the Howe family only).
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § LOOSEDECKS.
+const FW_STAGES=[
+  {n:1,label:"Words 1\u201325",list:"the of and a to in is you that it he was for on are as with his they I at be this have from"},
+  {n:2,label:"Words 26\u201350",list:"or one had by word but not what all were we when your can said there use an each which she do how their if"},
+  {n:3,label:"Words 51\u201375",list:"will up other about out many then them these so some her would make like him into time has look two more write go see"},
+  {n:4,label:"Words 76\u2013100",list:"number no way could people my than first water been call who oil its now find long down day did get come made may part"}];
+function _fwDecks(){ const cards=[]; let o=0;
+  FW_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/5); cards.push({name:w,family:st.label+" \u00b7 "+ws.slice(f*5,f*5+5).join(" "),stage:st.n,order:++o}); }); });
+  return [{ key:"Sight Words", mode:"flash", introCap:3, groupBy:"family", cards }]; }
+const FV_STAGES=[
+  {n:1,label:"People words",per:4,list:"brave calm curious eager fierce gentle honest kind loyal proud shy wise"},
+  {n:2,label:"Where words",per:4,list:"above below between beside through toward against beyond"},
+  {n:3,label:"Describing words",per:5,list:"ancient brief enormous fragile hollow narrow rapid smooth steep vast"}];
+function _fvDecks(){ const cards=[]; let o=0; const D=(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS)||{};
+  FV_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/st.per), c={name:w,family:st.label+" \u00b7 "+ws.slice(f*st.per,f*st.per+st.per).join(" "),stage:st.n,order:++o}; if(D[w]!=null) c.def=D[w]; cards.push(c); }); });
+  return [{ key:"Vocabulary", mode:"flip", introCap:3, groupBy:"family", cards }]; }
+STARTER_UNITS.first_words=()=>({ id:"first_words", starter:"first_words", starterVer:1,
+  title:"First 100 Words", emoji:"\u{1F440}", nbInsert:false,
+  desc:"The 100 words a reader meets most (the, of, and, to, you …), in their usual order, 25 to a stage and three new at a time. Uses the app\u2019s Sight Words deck, so the Sight-Word Dash game and the notebook\u2019s sight word of the day follow along. A shorter start than the 220-word Sight Words Path; a kid can do this one first and join that one after.",
+  stages:FW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fwDecks() });
+STARTER_UNITS.first_vocabulary=()=>({ id:"first_vocabulary", starter:"first_vocabulary", starterVer:1,
+  title:"First Vocabulary", emoji:"\u{1F4DA}", nbInsert:false,
+  desc:"Thirty words for a 1st or 2nd grader to know the meaning of: words about people (brave, honest, shy), where words (between, beyond, toward) and describing words (enormous, fragile, steep). The word is on the front and what it means is on the back, three new at a time.",
+  stages:FV_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fvDecks() });
+if(!STARTER_HOWTO["Vocabulary"]) STARTER_HOWTO["Vocabulary"]={main:"Read the word together, then ask what it means before turning the card. Their own words count when the idea is right. Bonus: use it in a sentence.",kid:"What does this word mean?"};
+// PURE (reads the loaded drills): the first stage whose words this kid holds are not all on the ladder yet — the last stage when
+// every one is. A word counts as held when it is on the kid's list or already a card; a stage the kid holds nothing of is not done.
+function looseFrontier(u,kid){
+  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length) return 1;
+  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
+  const full=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{};
+  for(let x=0;x<sts.length;x++){
+    const held=_ustCards(u,sts[x].n).filter(c=>live[pk(c._dk,c.name)]||(full[c._dk]||[]).indexOf(c.name)>=0);
+    if(!held.length||held.some(c=>{ const i=live[pk(c._dk,c.name)]; return !i||i.status==="introduction"||i.status==="parked"; })) return sts[x].n;
+  }
+  return sts[sts.length-1].n;
+}
+// The hook-up row, made when it is read: her stage is where her cards are. strayOk — a word Mom added to the deck herself stays as
+// it is; keepLater — a card from a later stage stays and counts when she gets there; fill — the words of HER stage that her list
+// lacks join the end of it (the stock ➡ does the same at every later stage). Before the unit is added, the code's record is read.
+function looseSpec(unitId,kid){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]||STARTER_UNITS[unitId]();
+  return {stage:looseFrontier(u,kid),fill:true,strayOk:true,keepLater:true};
+}
+UA_ATTACH.first_words={ get lucy(){ return looseSpec("first_words","lucy"); } };
+UA_ATTACH.first_vocabulary={ get lucy(){ return looseSpec("first_vocabulary","lucy"); } };
+// LOOSEDECKS_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
