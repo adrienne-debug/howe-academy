@@ -174,7 +174,7 @@ console.log("\n5. The notebooks");
 console.log("\n6. The fixture");
 ok(!/LAFIRST|LAF_STAGES|_lafDecks|la_first_path|lafRecord|Sentences and Words/.test(OLDHTML) && OLDHTML.length < HTML.length, "test_fixtures/la_first_out.js takes every LAFIRST change out of index.html");
 ok(FIX.out(OLDHTML) === OLDHTML && FIX.nb(OLDNB) === OLDNB, "a tree without the feature is returned as it is");
-ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("la_first_out.js") === 0, "test_drill_pause.js takes it out first (through test_fixtures/control_chain.js: the newest)", require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().slice(0, 3));
+ok(require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("la_first_out.js") >= 0 && require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("la_first_out.js") < require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().indexOf("clock_path_out.js"), "test_drill_pause.js takes it out, ahead of the paths it was written after (through test_fixtures/control_chain.js; a later path may come out before it)", require(path.join(__dirname, "test_fixtures", "control_chain.js")).files().slice(0, 3));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

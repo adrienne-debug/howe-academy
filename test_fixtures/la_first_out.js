@@ -12,8 +12,8 @@ const INDEX = [
 "// LASTARTER_END\n"
 ],
 [
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\"||cat===\"Sentences and Words\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📝 LAFIRST: a Sentences and Words card's too\n",
-"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too\n"
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\"||cat===\"Measuring\"||cat===\"Graphs\"||cat===\"Sentences and Words\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too\n",
+"    // answer/definition, now and for future adds.\n    const _learnFlip=(isIntro&&_catMode===\"quiz\"&&!!_vocabDef)||((cat===\"Calendar\"||cat===\"Money\"||cat===\"Clock\"||cat===\"Add and Subtract\"||cat===\"Word Problems\"||cat===\"Measuring\"||cat===\"Graphs\")&&_catMode===\"flip\"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, \"tap to see the answer\" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too\n"
 ]
 ];
 const NB = [
@@ -22,12 +22,12 @@ const NB = [
 "  // NB_ADDSUB_END\n"
 ],
 [
-"    var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), \"week\", \"Adding and subtracting\"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)\n    var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), \"week\", \"Sentences and Words\"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)\n",
-"    var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), \"week\", \"Adding and subtracting\"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)\n"
+"    var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), \"week\", \"Measure and graphs\"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)\n    var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), \"week\", \"Sentences and Words\"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)\n",
+"    var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), \"week\", \"Measure and graphs\"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)\n"
 ],
 [
-"    var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), \"week\", \"Adding and subtracting\")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)\n    var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), \"week\", \"Sentences and Words\")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)\n",
-"    var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), \"week\", \"Adding and subtracting\")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)\n"
+"    var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), \"week\", \"Measure and graphs\")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)\n    var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), \"week\", \"Sentences and Words\")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)\n",
+"    var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), \"week\", \"Measure and graphs\")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)\n"
 ]
 ];
 function put(s, list, mark, who) {
@@ -41,4 +41,4 @@ function put(s, list, mark, who) {
 }
 function out(s) { return put(s, INDEX, "// LAFIRST_START", ""); }
 function nb(s) { return put(s, NB, "// NB_LAFIRST_START", ".nb"); }
-module.exports = { out, nb, controlChain: "2026-12-23f" };
+module.exports = { out, nb, controlChain: "2026-12-23z" };

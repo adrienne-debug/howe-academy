@@ -11,7 +11,7 @@
 //      only, the child's word problems, no answer on the child's page; a kid with no such cards prints exactly as before
 //   6. the fixture: test_fixtures/addsub_path_out.js takes ADDSUBPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/la_first_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📝 LAFIRST (a later path: it added Sentences and Words to the answer-card line) comes out first
+const HTML = require("./test_fixtures/measure_path_out.js").out(require("./test_fixtures/la_first_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 📏 MEASUREPATH (a later path: it added to the same answer-card line and sits right under this block) comes out first · 📝 LAFIRST (later still: it added Sentences and Words to the answer-card line) comes out first of all
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const OLDHTML = require("./test_fixtures/addsub_path_out.js").out(HTML);
 let pass = 0, fail = 0;
