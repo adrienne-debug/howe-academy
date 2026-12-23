@@ -24,8 +24,8 @@ const INDEX = [
 "  const deckOf={}; (u.decks||[]).forEach(d=>{ if(d&&d.key) deckOf[d.key]=d; });\n"
 ],
 [
-"// UNITATTACH_END\nif(typeof STARTER_HOWTO!==\"undefined\") STARTER_HOWTO.Spelling={main:\"Tap \\u{1F50A} to hear the word; they write it or spell it out loud, then you check it together. The words come by family: once cat is easy, hat and sat use the same ending. Missed? Say the sounds slowly together and try again tomorrow.\",kid:\"Listen to the word, then spell it!\"};   // 📝 WFSPELL: the Spelling deck’s How-to (only for a kid whose deck has no note yet)\n",
-"// UNITATTACH_END\n"
+"}\nif(typeof STARTER_HOWTO!==\"undefined\") STARTER_HOWTO.Spelling={main:\"Tap \\u{1F50A} to hear the word; they write it or spell it out loud, then you check it together. The words come by family: once cat is easy, hat and sat use the same ending. Missed? Say the sounds slowly together and try again tomorrow.\",kid:\"Listen to the word, then spell it!\"};   // 📝 WFSPELL: the Spelling deck’s How-to (only for a kid whose deck has no note yet)\n",
+"}\n"
 ],
 [
 "    decks:_spDecks() }),\n  word_families_path:()=>({ id:\"word_families_path\", starter:\"word_families_path\", starterVer:2,   // 🏠 WORDFAMILIES · 📝 WFSPELL: 2 = the Spelling deck (＋ Add the new cards)\n",
