@@ -2748,3 +2748,27 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
+
+## GEOMAPS
+
+🧭 Geography Path Stages 12–15 — Map skills, Landforms, US regions, My state — four side stages for 3rd–4th grade (Andrew 2026-12-24,
+the 3rd–4th build list, piece 11; "merge these overlaps and make sure current families have credit"). index.html `GEOMAPS`
+(right after `GEOCOMM`), notebooks.js `NB_GEOMAPS`. Test: `test_geo_maps.js`; fixture `test_fixtures/geo_maps_out.js`
+(`test_geo_community.js`, `test_geography_path.js` and `test_starter_update.js` take it out first).
+
+- **Shared cards.** A stage can share a card with the stage that owns it: `stage.also = ["Deck|card name", …]`. `geomShare` (one
+  hook in `_ustCards`) returns the shares first (marked `_shared`), then the stage's own cards. It is the same card in the same
+  deck, so credit runs both ways. `_geoxGiven` counts only a stage's OWN cards, so a kid who already holds every shared card
+  is still offered the stage. Any unit's stage may use `also`.
+- **New cards (29).** 7 map words + 6 landform words on the Geography deck, 13 on `US Regions`, 3 on `My State` (questions that
+  name the family's own state; backs from `GEO_REGION_OF`, `geoNeighbours`, `GEO_STATE_CODES`). "landform" is Science Starters'
+  card and is not written again. The rest of "my state" (bird, flower …) is the family's, on the notebook page.
+- **Keep your place.** 12–15 are `sideOnly`, `openFrom:1`, `pick:"3rd–4th"`. Stages with a `pick` show in ONE menu on the kid's
+  row (`geomPickHtml`), not as buttons. `geomKeepPlace` (hook in `unitStageMoveUp`): side stage → side stage keeps `from` as the
+  path stage, so ➡ still goes back to the path.
+- **Paper.** While a kid is on 12–15 the unit insert reads that stage's cards (`geomNbDeck`, through `geocNbDeck`). The weekly
+  "Maps and My State" page (library notebooks) prints up to three boxes from the cards held: compass rose, map scale,
+  latitude/longitude grid, landform match, states by region, my state. `GM_REGIONS` must equal `GEO_REGIONS` (the test holds them).
+- **Existing families** get it by ＋ Add the new stages (starterVer 6 → 7): no kid write.
+- **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
+  with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
