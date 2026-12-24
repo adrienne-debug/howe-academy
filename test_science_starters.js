@@ -10,7 +10,7 @@
 //   5. the notebook: the unit hands its learning / learned words to the notebook's unit page
 //   6. the fixture: test_fixtures/science_starters_out.js takes SCISTART out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/science_34_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // SCI34 (2026-12-24): the 3rd–4th grade stages are taken out first — this test holds the 1st–2nd unit as it was; the new stages are held by test_science_34.js
 const OLDHTML = require("./test_fixtures/science_starters_out.js").out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

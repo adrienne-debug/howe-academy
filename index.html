@@ -61285,6 +61285,118 @@ function scipkRecord(){ const r=sciUnitRecord(), d=r.decks[0]; let o=d.cards.len
   return r; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=scipkRecord;
 // SCIPREK_END
+// SCI34_START — 🔬 3rd and 4th grade science on top of Science Starters, and a small 2nd grade Land & water stage (Andrew
+// 2026-12-24, on the 3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th.
+// lots of research find holes look at ellis's and get it all into units", then "send out tons of sessions and get all the
+// things built and done"; on overlaps: "make sure current families have credit for what they have done"; his rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the unit stopped at
+// 2nd grade, a 3rd or 4th grader had no science unit at all, and Ellis's 35 science words were a loose list with no unit
+// behind them. Nine stages, in the same "Science" flip deck, so a child moves straight up from stage 6 with no switch:
+//   7 Land & water (2nd grade: the shapes of land, where water is found, how wind and water change the land)
+//   3rd grade: 8 Life cycles & traits · 9 Habitats & food chains · 10 Forces & magnets · 11 Weather & the water cycle
+//   4th grade: 12 Rocks & changing land · 13 Energy & electricity · 14 Light & sound · 15 Sun, Earth & moon
+// The topics follow what 3rd and 4th graders are taught (the Next Generation Science Standards' grade 2 Earth's Systems and
+// grade 3 and 4 topics, and the Core Knowledge science units for those grades); the sun, Earth and moon stage is there
+// because Ellis already has those words.
+//   · NOTHING BELOW STAGE 7 CHANGES. Stages −3 to 6 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 112 (order 113 up).
+//   · ELLIS'S WORDS ARE THE SEED LIST for 3rd–4th, as Lucy's were for 1st–2nd. All 35 of his words are here by their exact
+//     names with their exact backs (SCI34_SEED; test_science_34.js holds them equal to his built-in list and to
+//     MAST_VOCAB_DEFS), so not one of his cards is moved, renamed or written: same progress, same due days. He joins through
+//     the hook-up (his UNITATTACH row, set below) at stage 8; his own cards sit in stages 9–13 and 15 and count when he
+//     gets there. That is why some names are two words ("igneous rock"): they are his cards' names.
+//   · A CARD ANOTHER UNIT ALSO TEACHES (mountain, river, volcano … in the Geography Path's own deck) is not solved here: the
+//     twins are listed for the shared credit table the 3rd–4th notebook thread keeps outside this block.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     2 → 3). Nothing in this block writes anything.
+//   · NOTEBOOK: no new page. nbInsert stays on, so the unit's block prints this week's words, the hands-on box and the
+//     paper games on the notebook's Unit Studies page, as for 1st–2nd.
+// Test: test_science_34.js. More: NOTES_app_blocks.md § SCI34.
+// Ellis's 35 words and their backs, exactly as his cards have them (MAST_ELLIS_BANK.Science · MAST_VOCAB_DEFS).
+const SCI34_SEED={weathering:"the slow breaking down of rocks by wind, water, or ice",erosion:"when wind or water carries away bits of rock or soil",deposition:"when eroded material is dropped in a new place",
+  "igneous rock":"rock formed from cooled magma or lava","sedimentary rock":"rock formed from layers of sediment pressed together","metamorphic rock":"rock changed by heat and pressure deep underground",
+  ecosystem:"all the living and nonliving things in an area working together","food chain":"the path that shows how energy moves from one living thing to another",producer:"a living thing that makes its own food, like a plant",
+  consumer:"a living thing that eats other organisms for energy",decomposer:"a living thing that breaks down dead plants and animals",adaptation:"a trait that helps a living thing survive in its environment",
+  habitat:"the natural home where a plant or animal lives",photosynthesis:"the process plants use to turn sunlight into food",condensation:"when water vapor cools and turns into liquid droplets",
+  evaporation:"when liquid water heats up and becomes water vapor",precipitation:"water falling from clouds as rain, snow, sleet, or hail","water cycle":"the continuous movement of water between Earth and the atmosphere",
+  circuit:"a complete path that electricity flows through",conductor:"a material that lets electricity or heat pass through easily",insulator:"a material that blocks electricity or heat from passing through",
+  magnetism:"an invisible force that pulls certain metals toward a magnet",force:"a push or pull that can change an object's motion",friction:"a force that slows things down when surfaces rub together",
+  gravity:"the force that pulls objects toward the center of the Earth","renewable energy":"energy from sources that won't run out, like sun or wind","nonrenewable energy":"energy from sources that can run out, like coal or oil",
+  "solar system":"the sun and all the planets and objects that orbit it",orbit:"the curved path an object takes around a star or planet",rotation:"when an object spins on its axis, like Earth spinning each day",
+  revolution:"when an object travels all the way around another, like Earth around the sun","moon phases":"the changing shapes of the moon we see as it orbits Earth",earthquake:"a sudden shaking of the ground caused by shifting rock",
+  volcano:"an opening in Earth's surface where magma erupts",fossil:"the preserved remains or traces of a living thing from long ago"};
+// A stage's families: [family, cards]. A card is one of Ellis's words (a bare name — its back is SCI34_SEED's) or [name, back].
+const SCI34_STAGES=[
+  {n:7,label:"Land & water",fams:[
+    ["The shape of the land",[["landform","a natural shape of the land, like a mountain or a valley"],["mountain","land that rises very high, with a peak"],["hill","land that rises above the land around it, but is lower than a mountain"],
+      ["valley","the low land between hills or mountains"],["plain","a wide, flat stretch of land"],["island","land with water all around it"]]],
+    ["Where water is found",[["ocean","a huge body of salt water"],["lake","water with land all around it"],["river","a long stream of water that flows to a lake or the sea"],
+      ["pond","a small, still body of water"],["stream","a small, narrow river"],["ice","water that is frozen solid"]]],
+    ["Wind and water change the land",[["flood","water that covers land that is usually dry"],["sand","tiny bits of rock, broken down by wind and water"]]]]},
+  {n:8,label:"Life cycles & traits",fams:[
+    ["Life cycles",[["life cycle","the stages a living thing goes through: it is born, grows, has young and dies"],["hatch","to break out of an egg"],["larva","the young, worm-like form of an insect, like a caterpillar"],
+      ["pupa","the resting stage when a caterpillar or other young insect changes into an adult"],["metamorphosis","a big change in body form as an animal grows, like a caterpillar into a butterfly"],
+      ["tadpole","a young frog that lives in water and breathes with gills"],["germinate","when a seed begins to grow"],["pollen","the fine powder a flower makes that helps make new seeds"],
+      ["reproduce","to make more living things of the same kind"]]],
+    ["Traits",[["trait","a feature of a living thing, like eye color or leaf shape"],["inherit","to get a feature from a parent"],["offspring","the young of a plant or an animal"],
+      ["variation","the small differences among living things of the same kind"],["instinct","something an animal knows how to do without being taught"],
+      ["learned behavior","something an animal is taught or picks up by practice"]]]]},
+  {n:9,label:"Habitats & food chains",fams:[
+    ["Where living things live",["habitat","ecosystem",["environment","everything around a living thing"],"adaptation",["camouflage","colors or shapes that help an animal blend in with what is around it"],
+      ["migrate","to move to another place when the seasons change"],["hibernate","to sleep deeply through the winter"],["extinct","no longer living anywhere on Earth"]]],
+    ["Who eats what",["food chain","producer","consumer","decomposer","photosynthesis",["herbivore","an animal that eats only plants"],["carnivore","an animal that eats only other animals"],
+      ["omnivore","an animal that eats both plants and animals"],["predator","an animal that hunts other animals for food"],["prey","an animal that is hunted and eaten by another animal"]]]]},
+  {n:10,label:"Forces & magnets",fams:[
+    ["Forces and motion",["force",["motion","a change in where something is"],["speed","how fast something moves"],"friction","gravity",
+      ["balanced forces","pushes and pulls that are equal, so the motion does not change"],["unbalanced forces","pushes and pulls that are not equal, so the motion changes"]]],
+    ["Magnets and static",["magnetism",["attract","to pull closer, as a magnet does to iron"],["repel","to push away, as the like ends of two magnets do"],["pole","one of the two ends of a magnet, north or south"],
+      ["magnetic field","the space around a magnet where its pull works"],["static electricity","a charge that builds up when things rub together, like a balloon on hair"]]]]},
+  {n:11,label:"Weather & the water cycle",fams:[
+    ["The water cycle",["water cycle","evaporation","condensation","precipitation",["water vapor","water in the form of a gas you cannot see"],["humidity","how much water is in the air as a gas"]]],
+    ["Weather and climate",[["climate","the usual weather conditions in a place over a long time"],["atmosphere","the blanket of air around Earth"],["forecast","a prediction of what the weather will be"],
+      ["rain gauge","a tool that measures how much rain has fallen"],["wind vane","a tool that shows which way the wind is blowing"]]],
+    ["Dangerous weather",[["hurricane","a huge spinning storm that forms over warm ocean water"],["tornado","a spinning funnel of wind that reaches down from a storm cloud"],
+      ["blizzard","a heavy snowstorm with strong wind"],["drought","a long time with little or no rain"]]]]},
+  {n:12,label:"Rocks & changing land",fams:[
+    ["Kinds of rock",[["mineral","a solid, nonliving material from the earth that rocks are made of"],"igneous rock","sedimentary rock","metamorphic rock",
+      ["sediment","tiny bits of rock, sand and soil carried by water or wind"],["rock layers","sheets of rock stacked up over a very long time, the oldest at the bottom"],"fossil"]],
+    ["How the land changes",["weathering","erosion","deposition",["canyon","a deep, steep valley cut by a river"],["landslide","rock and soil sliding quickly down a slope"]]],
+    ["Inside the Earth",[["crust","the thin, rocky outer layer of Earth"],["magma","melted rock under the ground"],["lava","melted rock that flows out onto the ground"],"volcano","earthquake",
+      ["tsunami","a giant ocean wave made by an earthquake under the sea"]]]]},
+  {n:13,label:"Energy & electricity",fams:[
+    ["Energy",[["energy","the ability to make things move or change"],["heat","energy that moves from warmer things to cooler things"],["stored energy","energy waiting to be used, like in a stretched rubber band"],
+      ["collision","when moving objects hit each other"],["fuel","something that is burned to give energy, like wood or gas"]]],
+    ["Electricity",[["electricity","energy that flows through wires and makes things work"],["electric current","electricity moving along a path"],"circuit","conductor","insulator",
+      ["battery","a container that stores energy and gives it out as electricity"],["switch","a part that opens or closes a circuit"]]],
+    ["Energy we use",[["natural resource","something from nature that people use, like water, trees and oil"],"renewable energy","nonrenewable energy",
+      ["fossil fuel","coal, oil or gas, made from living things of long ago"],["solar energy","energy from the sun"]]]]},
+  {n:14,label:"Light & sound",fams:[
+    ["Waves and sound",[["wave","a movement that carries energy from place to place"],["wavelength","the distance from the top of one wave to the top of the next"],["amplitude","the height of a wave"],
+      ["vibration","a fast back-and-forth movement"],["sound","energy you can hear, made when something vibrates"],["pitch","how high or low a sound is"],["volume","how loud or soft a sound is"],
+      ["echo","a sound that bounces back to you"]]],
+    ["Light",[["reflect","to bounce off a surface, as light does from a mirror"],["refract","to bend, as light does when it goes from air into water"],["absorb","to take in, as a dark shirt takes in light"],
+      ["shadow","the dark shape made when something blocks light"],["transparent","lets all the light through, so you can see clearly"],["translucent","lets some light through, but you cannot see clearly"],
+      ["opaque","lets no light through"],["lens","a curved piece of clear glass or plastic that bends light"]]]]},
+  {n:15,label:"Sun, Earth & moon",fams:[
+    ["The solar system",["solar system",["planet","a large, round body that travels around a star"],"orbit",["galaxy","a huge group of billions of stars"],
+      ["constellation","a group of stars that makes a pattern in the sky"],["telescope","a tool that makes faraway things look closer and bigger"],["astronaut","a person who travels into space"]]],
+    ["Earth and the moon",["rotation","revolution",["axis","the imaginary line through Earth, from pole to pole, that it spins around"],"moon phases",
+      ["full moon","the phase when we see the whole lit side of the moon"],["new moon","the phase when the side of the moon facing us is dark"],
+      ["eclipse","when one body in space blocks the light to or from another"],["crater","a bowl-shaped hole made when a rock from space hits"]]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI34_PIC={mountain:"\u26F0\uFE0F",island:"\u{1F3DD}\uFE0F",ocean:"\u{1F30A}",hatch:"\u{1F423}",larva:"\u{1F41B}",metamorphosis:"\u{1F98B}",herbivore:"\u{1F404}",carnivore:"\u{1F405}",omnivore:"\u{1F43B}",
+  hurricane:"\u{1F300}",tornado:"\u{1F32A}\uFE0F",volcano:"\u{1F30B}",battery:"\u{1F50B}",lens:"\u{1F50D}",telescope:"\u{1F52D}","full moon":"\u{1F315}","new moon":"\u{1F311}"};
+function sci34Record(){ const r=scipkRecord(), d=r.decks[0]; let o=d.cards.length;
+  SCI34_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; d.cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI34_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(SCI34_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  Object.keys(SCI34_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI34_PIC[n]; });
+  r.starterVer=3;   // 3 = Land & water and the eight 3rd–4th grade stages (＋ Add the new stages)
+  r.desc+=" For 2nd grade there is one more stage, land and water. Then 3rd and 4th grade science, eight stages: life cycles and traits, habitats and food chains, forces and magnets, weather and the water cycle, rocks and changing land, energy and electricity, light and sound, and the sun, Earth and moon.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci34Record;
+// Ellis's hook-up (Howe only, read by uaSpec): Life cycles & traits first; his 35 science cards stay as they are and count when he gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], ellis:{stage:8,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's row is kept as it is
+// SCI34_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
