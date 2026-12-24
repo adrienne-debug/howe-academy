@@ -445,6 +445,7 @@
 "unitStageCheckup":{"file":"index.html","need":"one","reach":["[kid+\"_sessions\"]","[kid+\"_settings\"]"],"writes":["set mastery/<v>_sessions/<v>","update mastery/<v>_settings/cat_intro_max","update mastery/<v>_settings/cat_modes"]},
 "unitStageStatus":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
 "usAdoptSpec":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
+"v34Frontier":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
 "usNbCtx":{"file":"index.html","need":"one","reach":["[kid+\"_settings\"]","[kid]"],"writes":[]},
 "utsRungs":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
 "whichFinish":{"file":"index.html","need":"one","reach":["[kid+\"_settings\"]","whole:mirror"],"writes":["update mastery/<v>_settings/match_best"]},
