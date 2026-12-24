@@ -341,7 +341,7 @@ console.log("\n# how it gets there — one leaf on the person, in the person's O
   ok("this device's copy", T.data().people["p-pip"].ship === "abroad");
   S.writes.length = 0; W.gfEditPerson("p-pip"); ok("the form reads it back", /<option value="abroad" selected>/.test(root.innerHTML)); W.gfSet("ship", "us"); W.gfSave();
   ok("back to the US = the leaf removed (ship: null)", nonLog()[0].val.ship === null && !("ship" in T.data().people["p-pip"]));
-  S.writes.length = 0; W.gfEditPerson("p-nan"); W.gfSave(); ok("unchanged → no ship key at all", !("ship" in nonLog()[0].val));
+  S.writes.length = 0; W.gfEditPerson("p-nan"); W.gfSave(); ok("unchanged → nothing written", nonLog().length === 0);
   S.writes.length = 0; W.gfNewPerson(); W.gfSet("name", "Gus New"); W.gfSet("ship", "hand"); W.gfSave();
   const nw = nonLog()[0] || {}; ok("a new person: ship rides the first update", /^gifts\/people\/p-gus-new/.test(nw.path) && nw.val.ship === "hand", nw);
   S.writes.length = 0; W.gfNewPerson(); W.gfSet("name", "Gus Two"); W.gfSave(); ok("…left at the US: no ship key", !("ship" in nonLog()[0].val));
