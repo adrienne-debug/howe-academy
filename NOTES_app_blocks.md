@@ -2939,3 +2939,40 @@ after STAGEFRONT_END (outside STARTER_UNITS_START..END: the block sets `STARTER_
 - One shared line: the drill's `_learnFlip` names the deck. Adding a card to a Pre-K–K stage means adding its row to
   notebooks.js `HSP_NB_PK`; adding one to Stages 7–9 means adding its name to `HSP_NB_SIDE` (the test holds both).
 - Not in any one-tap start (PKUNITS / GRADEUNITS / UNITFEED). Ellis's and Lincoln's own notebooks have no page for it.
+## WORLDHIST
+
+🏺 World History Path (index.html, right after USNB_END; Andrew 2026-12-24, "get all the things built", on the 3rd–4th
+readiness report's missing subjects). One starter unit, `world_history_path`, twelve stages in time order, any child starts at
+stage 1:
+1 First people & first cities · 2 Ancient Egypt · 3 Ancient India & China · 4 Ancient Greece · 5 Ancient Rome ·
+6 Vikings & the Middle Ages · 7 Empires of Asia & Africa · 8 The Americas before Columbus ·
+9 Renaissance, Reformation & Exploration · 10 Revolutions & new ideas · 11 The early 1900s & the World Wars ·
+12 The world since 1945.
+
+- The grade on each stage (`grade` in `WH_STAGES`, also in the unit's description) is where the Core Knowledge Sequence puts
+  that period (its full K–8 History and Geography document: 1st Mesopotamia and Egypt · 2nd India, China, Greece · 3rd Rome,
+  Vikings · 4th Middle Ages, Islam, African kingdoms, China · 5th early Americas, exploration, Renaissance and Reformation ·
+  6th Enlightenment to the Industrial Revolution · 7th the World Wars · 8th the world after 1945). The one-page "at a glance"
+  chart reads one grade low when its columns are scraped; don't use it. The grade is a guide only: the path is in time order.
+- The block sets everything itself and shares no line with another feature: `STARTER_UNITS[WH_UNIT_ID]=whUnitRecord` and
+  `STARTER_HOWTO["World History"]` (only when none is set).
+- **Who, where and when.** One **World History** flip deck (125 cards). A card is `[name, "p"|"t", who or what, where, when,
+  sort year, picture]`; the front is the name, the back is `Who:` / `What:` … `· Where:` … `· When:` … (`whBack`). Names are
+  never questions and hold no `.`.
+- **The United States Path is shared, not repeated.** A bare name in a stage's list is one of that path's own cards
+  (`WH_SHARED`: World War I, World War II, Cold War, Moon landing, Fall of the Berlin Wall). They are listed on the
+  **U.S. History** deck with the backs us.js has, so they are the same cards (deck + name), with the same progress, in both
+  units. test_world_history.js holds the backs equal to us.js. American history itself stays in the United States Path.
+- Notebook: `nbInsert:false`. notebooks.js **NB_WORLDHIST** (right after UNITKEEP_END) prints one weekly "My timeline" page for
+  a child with World History cards, in all six notebooks (one `whNbPages(...)` line each, right after the unit pages): the
+  child's cards in time order with the ones being learned left blank (date printed, name to write, word bank), who / where /
+  when lines for the cards being learned, "what happened first" (four learned cards to number), a draw box. The child's United
+  States Path cards inside the same years stand on the line marked "★ in America" (`WH_US_TL`). `WH_TL` = the unit's names,
+  sort years and short dates, held equal to `WH_STAGES` by the test. The 📚 library notebook's parent guide gets the answers.
+- Not done: no day pick for the page in the 📄 Extra pages menu (WEEKPAGEDAYS), no pictures beyond emoji, no map work, not on
+  the one-tap grade start or the weekly unit feed, Burris / DeWalt copies.
+- Test: test_world_history.js. Fixture: test_fixtures/world_history_out.js (`out` + `nb`, controlChain "2026-12-24w").
+- A World History card's name must not be the name of a card in any other starter unit (backs share the child's definitions
+  map by card name): the Geography Path already has Nile River, Parthenon, Colosseum, Great Wall of China and Machu Picchu,
+  which is why the cards here are "Farming by the Nile", "Temple of Athena", "Gladiators", "First Great Wall" and "Inca stone
+  city". The test checks every name against every other unit.

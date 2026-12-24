@@ -5167,6 +5167,7 @@
     }
     var uT = UNIT_INSERT_THEMES[T.unitTheme];
     unitPackPages(ctx, weekNum, uT, T.grade).forEach(function (p) { parts.push(p); });   // UNITPACK
+    whNbPages(ctx, weekNum, uT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, uT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     if (lnum) parts.push(nbTag(ctx, lntPkPage(weekNum, weekDates, lnum, P), "week", "Number thinking"));   // NBLADNUM: last in the book, so no page moves
     if (mplay) parts.push(nbTag(ctx, mpPage(weekNum, weekDates, mplay, P, ctx), "week", "Math play"));   // NB_MATHPLAY: last, so no page moves · any time this week on the tablet
@@ -10825,6 +10826,141 @@ ${extraStrip || ""}
     return [p1, p2];
   }
   // UNITKEEP_END
+  // NB_WORLDHIST_START — 🏺 the weekly "My timeline" page, from the child's own 🏺 World History Path cards (Andrew 2026-12-24,
+  // "send out tons of sessions and get all the things built and done", on the readiness report's missing subjects: world history,
+  // "a timeline page that prints only when the unit is on"; his rule 2026-12-18: everything a kid learns in the notebook comes
+  // from a unit that is on and feeds the drill, and the notebook never runs ahead of the drill). The path is index.html
+  // WORLDHIST: one "World History" flip deck whose cards are NAMES (a person, a place, a thing that happened); the back says who
+  // or what, where and when. The page uses the cards a different way than the drill does:
+  //   · a timeline — up to eight of the child's cards in time order, each with its date. The cards being learned this week are
+  //     left blank: the date is printed, the child writes the name (a word bank holds the names). With nothing being learned,
+  //     two learned cards take their turn as the blanks. The child's United States Path history cards that fall inside the
+  //     same years stand on the line too, marked "in America" — the two paths share one timeline;
+  //   · who or what, where, when — the names being learned, with lines to write all three, checked against the drill card;
+  //   · what happened first — four learned cards to number in time order (once there are three or more with different dates);
+  //   · a box to draw one of them.
+  // Only cards the child has are ever printed, and no date is printed beside a name the child is asked to write. A child with
+  // no World History cards gets [] and every notebook prints exactly as before. All six notebooks take it, one line each, right
+  // after the unit pages. WH_TL is index.html WH_STAGES (name, the year it sorts by, a short date), held the same by
+  // test_world_history.js; a name with * is one of the United States Path's own cards that the unit shares. Writes nothing.
+  var WH_TL = [
+    [1, "First people & first cities", "Stone Age|-30000|long, long ago^Cave paintings|-15000|about 15,000 BC^First farmers|-9000|about 9000 BC^Sumerians|-4000|from about 4000 BC^Mesopotamia|-3500|about 3500 BC^The wheel|-3500|about 3500 BC^Cuneiform|-3300|about 3300 BC^Ziggurat|-2100|about 2100 BC^Hammurabi|-1750|about 1750 BC"],
+    [2, "Ancient Egypt", "Hieroglyphs|-3200|from about 3200 BC^Farming by the Nile|-3100|about 3100 BC^Pharaoh|-3100|about 3100 BC^Papyrus|-3000|from about 3000 BC^Mummy|-2600|about 2600 BC^Great Pyramid|-2550|about 2550 BC^Great Sphinx|-2500|about 2500 BC^Hatshepsut|-1470|about 1470 BC^Tutankhamun|-1330|about 1330 BC^Ramses the Great|-1250|about 1250 BC^Cleopatra|-30|she died in 30 BC"],
+    [3, "Ancient India & China", "Indus Valley cities|-2500|about 2500 BC^The Buddha|-500|about 500 BC^Ashoka|-250|about 250 BC^Yellow River|-2000|from about 2000 BC^Confucius|-500|about 500 BC^First Emperor of China|-221|221 BC^First Great Wall|-220|about 220 BC^Terracotta Army|-210|about 210 BC^Silk Road|-130|from about 130 BC^Invention of paper|100|about AD 100"],
+    [4, "Ancient Greece", "First Olympic Games|-776|776 BC^Homer|-750|about 750 BC^Greek democracy|-508|about 508 BC^Sparta|-500|about 500 BC^Athens|-450|about 450 BC^Temple of Athena|-440|about 440 BC^Battle of Marathon|-490|490 BC^Socrates|-430|about 430 BC^Aristotle|-340|about 340 BC^Alexander the Great|-330|about 330 BC"],
+    [5, "Ancient Rome", "City of Rome|-753|753 BC, by legend^Roman Republic|-509|from 509 BC^Aqueduct|-312|312 BC^Hannibal|-218|218 BC^Julius Caesar|-44|44 BC^Augustus|-27|from 27 BC^Jesus of Nazareth|1|about AD 1^Pompeii|79|AD 79^Gladiators|80|AD 80^Constantine|330|about AD 330^Fall of Rome|476|AD 476"],
+    [6, "Vikings & the Middle Ages", "Middle Ages|500|about 500 to 1500^Vikings|800|about 800 to 1050^Charlemagne|800|800^Leif Erikson|1000|about 1000^William the Conqueror|1066|1066^Knights|1000|about 1000 to 1500^Castle|1100|about 1100^The Crusades|1096|1096 to 1291^Magna Carta|1215|1215^Black Death|1347|1347 to 1351^Joan of Arc|1429|1429"],
+    [7, "Empires of Asia & Africa", "Muhammad|610|about AD 610^House of Wisdom|830|about 830^Gunpowder|850|about 850^Samurai|1185|from about 1185^Genghis Khan|1206|1206^Marco Polo|1271|he set out in 1271^Zheng He|1405|from 1405^Forbidden City|1420|finished in 1420^Great Zimbabwe|1100|about 1100 to 1450^Mansa Musa|1324|1324^Timbuktu|1350|about 1350"],
+    [8, "The Americas before Columbus", "Olmec|-1200|about 1200 BC^Maya|250|about AD 250^Chichen Itza|900|strongest about 900^Tenochtitlan|1325|begun in 1325^Aztecs|1430|about 1430^Montezuma|1519|1519^Inca|1438|about 1438 to 1533^Inca stone city|1450|about 1450^Quipu|1450|about 1450^Cahokia|1050|about 1050 to 1350^Cliff dwellings|1200|about 1200"],
+    [9, "Renaissance, Reformation & Exploration", "Renaissance|1400|about 1400 to 1600^Johannes Gutenberg|1450|about 1450^Leonardo da Vinci|1503|about 1503^Michelangelo|1512|1512^Christopher Columbus|1492|1492^Vasco da Gama|1498|1498^Ferdinand Magellan|1519|1519 to 1522^Martin Luther|1517|1517^Copernicus|1543|1543^Queen Elizabeth I|1558|1558 to 1603^William Shakespeare|1600|about 1600^Galileo|1610|1610"],
+    [10, "Revolutions & new ideas", "Isaac Newton|1687|1687^Peter the Great|1703|1703^The Enlightenment|1720|the 1700s^First factories|1760|from about 1760^James Watt|1769|1769^Steam trains|1825|1825^Queen Victoria|1837|1837 to 1901^Louis Pasteur|1862|the 1860s^French Revolution|1789|it began in 1789^Toussaint Louverture|1791|from 1791^Napoleon|1804|1804^Sim\u00F3n Bol\u00EDvar|1820|about 1820"],
+    [11, "The early 1900s & the World Wars", "Marie Curie|1903|1903^*World War I|1914|1914 to 1918^Russian Revolution|1917|1917^Alexander Fleming|1928|1928^Adolf Hitler|1933|1933^*World War II|1939|1939 to 1945^Winston Churchill|1940|from 1940^The Holocaust|1941|1941 to 1945^Anne Frank|1942|1942 to 1944^Hiroshima|1945|August 1945"],
+    [12, "The world since 1945", "United Nations|1945|1945^Mahatma Gandhi|1947|1947^*Cold War|1947|1947 to 1991^Mao Zedong|1949|1949^Sputnik|1957|1957^Kwame Nkrumah|1957|1957^Yuri Gagarin|1961|1961^*Moon landing|1969|1969^*Fall of the Berlin Wall|1989|1989^World Wide Web|1989|1989^End of the Soviet Union|1991|1991^Nelson Mandela|1994|president in 1994"]
+  ];
+  // the United States Path's history cards that can stand on the timeline "in America" (its "U.S. History" deck; name|year|date)
+  var WH_US_TL = "Jamestown|1607|1607^Plymouth Colony|1620|1620^Declaration of Independence|1776|1776^Constitutional Convention|1787|1787^Louisiana Purchase|1803|1803^Civil War|1861|1861 to 1865^Transcontinental Railroad|1869|1869^Great Depression|1929|began in 1929";
+  function whEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function whShuf(arr, seed) {   // the same order for the same week (a reprint matches)
+    var a = arr.slice(), s = ((seed | 0) * 9301 + 49297) % 233280;
+    for (var i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // every card the page knows, in path order: { name, y, when, stage, label, us (a United States Path card), i }
+  function whTable() {
+    var out = [];
+    WH_TL.forEach(function (st) { st[2].split("^").forEach(function (c) { var p = c.split("|"), us = p[0].charAt(0) === "*"; out.push({ name: us ? p[0].slice(1) : p[0], y: +p[1], when: p[2], stage: st[0], label: st[1], us: us, i: out.length }); }); });
+    return out;
+  }
+  // This week's page: { stage, label, strip:[{ name, when, ask, usa }], bank:[names], www:[names], order:[names] | null, orderKey:[names] } or null.
+  function whWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {}, usSt = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "", s = it ? String(it.subject || "").trim() : "";
+      if (!p || (s !== "World History" && s !== "U.S. History")) return;
+      var m = s === "World History" ? st : usSt; if (m[p] !== "learn") m[p] = it.status === "introduction" ? "learn" : "known";
+    });
+    var T = whTable(), mine = T.filter(function (c) { return (c.us ? usSt : st)[c.name]; });
+    if (!mine.some(function (c) { return !c.us; })) return null;   // no World History card: the unit is not on for this child
+    var isLearn = function (c) { return (c.us ? usSt : st)[c.name] === "learn"; };
+    var learn = mine.filter(isLearn), known = mine.filter(function (c) { return !isLearn(c); });
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 3) % known.length : 0;
+    var turn = known.slice(k).concat(known.slice(0, k));   // the learned cards, starting somewhere new each week
+    var ask = learn.slice(0, 3);
+    if (!ask.length && known.length >= 3) ask = turn.slice(0, 2);
+    var isAsk = function (c) { return ask.indexOf(c) >= 0; };
+    var pool = known.filter(function (c) { return !isAsk(c); });
+    if (learn.length) pool.sort(function (a, b) { return Math.abs(a.i - learn[0].i) - Math.abs(b.i - learn[0].i) || a.i - b.i; });   // the learned cards nearest in the story
+    else pool = turn.filter(function (c) { return !isAsk(c); });
+    var show = pool.slice(0, 8 - ask.length), on = ask.concat(show);
+    // the child's United States Path cards inside the same years: up to two, in place of the last of the learned ones
+    var lo = Math.min.apply(null, on.map(function (c) { return c.y; })), hi = Math.max.apply(null, on.map(function (c) { return c.y; }));
+    var usa = WH_US_TL.split("^").map(function (c) { var p = c.split("|"); return { name: p[0], y: +p[1], when: p[2], usa: true, i: 1e6 }; })
+      .filter(function (c) { return usSt[c.name] && c.y >= lo && c.y <= hi; });
+    if (usa.length > 2) { var ku = (n * 3) % usa.length; usa = usa.slice(ku).concat(usa.slice(0, ku)).slice(0, 2); }
+    if (on.length < 2) usa = [];
+    while (show.length && ask.length + show.length + usa.length > 8) show.pop();
+    var strip = ask.concat(show).concat(usa).sort(function (a, b) { return a.y - b.y || a.i - b.i; })
+      .map(function (c) { return { name: c.name, when: c.when, ask: isAsk(c), usa: !!c.usa }; });
+    // what happened first: four learned cards with four different years
+    var ord = [], k2 = known.length ? (n * 5 + 2) % known.length : 0;
+    known.slice(k2).concat(known.slice(0, k2)).forEach(function (c) { if (ord.length < 4 && !isAsk(c) && !ord.some(function (o) { return o.y === c.y; })) ord.push(c); });
+    var key = ord.slice().sort(function (a, b) { return a.y - b.y; }), mix = whShuf(key, n * 7 + key.length);
+    if (key.length >= 3 && mix.every(function (c, i) { return c === key[i]; })) mix.push(mix.shift());   // never printed already in order
+    var top = (learn.length ? learn : mine).filter(function (c) { return !c.us; }).reduce(function (m, c) { return (!m || c.i > m.i) ? c : m; }, null) || mine[mine.length - 1];
+    return { stage: top.stage, label: top.label, strip: strip, bank: whShuf(ask.map(function (c) { return c.name; }), n * 11 + 3),
+      www: (learn.length ? learn : ask).slice(0, 2).map(function (c) { return c.name; }),
+      order: key.length >= 3 ? mix.map(function (c) { return c.name; }) : null, orderKey: key.map(function (c) { return c.name; }) };
+  }
+  function whNbPage(w, theme, weekNum) {
+    var T = theme || UNIT_INSERT_THEMES.generic, e = whEsc, INK = "#1c1c1e";
+    var box = function (title, inner, grow) {
+      return '<div class="wh-box" style="' + (grow ? 'flex:1;min-height:90px;display:flex;flex-direction:column;' : 'flex-shrink:0;') + 'border:2px solid ' + T.GL + ';border-radius:12px;padding:9px 13px 11px;background:#fff">' +
+        '<div style="font-size:14px;font-weight:800;color:' + T.GD + ';margin-bottom:8px">' + title + '</div>' + inner + '</div>';
+    };
+    var line = function (h) { return '<div style="border-bottom:1.5px solid #94a3b8;height:' + h + 'px"></div>'; };
+    // 1 · the timeline: dates on top, a dot on the line, the name (or a blank to write on) underneath
+    var N = w.strip.length, cols = 'display:grid;grid-template-columns:repeat(' + N + ',1fr);column-gap:6px;';
+    var tl = '<div style="' + cols + 'align-items:end">' + w.strip.map(function (c) {
+        return '<div class="wh-when" style="text-align:center;font-size:12px;font-weight:800;line-height:1.2;color:' + T.GD + '">' + e(c.when) + '</div>'; }).join("") + '</div>' +
+      '<div style="' + cols + 'margin:5px 0;background:linear-gradient(' + T.GD + ',' + T.GD + ') center/100% 3px no-repeat">' + w.strip.map(function (c) {
+        return '<div style="display:flex;justify-content:center"><span style="width:13px;height:13px;border-radius:50%;border:3px solid ' + T.GD + ';background:' + (c.ask ? '#fff' : T.GOLD) + '"></span></div>'; }).join("") + '</div>' +
+      '<div style="' + cols + 'align-items:start">' + w.strip.map(function (c) {
+        if (c.ask) return '<div class="wh-ask" style="height:56px;border:1.5px dashed ' + T.GM + ';border-radius:7px;background:' + T.GP + '"></div>';
+        return '<div class="wh-name" style="text-align:center;font-size:12.5px;font-weight:700;line-height:1.2;color:' + INK + '">' + e(c.name) + (c.usa ? '<div style="font-size:8.5px;font-weight:800;letter-spacing:0.04em;color:' + T.GOLDD + '">★ in America</div>' : '') + '</div>'; }).join("") + '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#64748b;margin-top:4px"><span>← longer ago</span><span>closer to today →</span></div>';
+    if (w.bank.length) tl += '<div style="display:flex;flex-wrap:wrap;gap:5px 7px;border:1.5px dashed ' + T.GOLD + ';background:' + T.CREAM + ';border-radius:10px;padding:6px 10px;margin-top:7px">' +
+      '<span style="font-size:10px;font-weight:800;color:' + T.GOLDD + ';letter-spacing:0.08em;text-transform:uppercase;align-self:center;margin-right:2px">Word bank</span>' +
+      w.bank.map(function (b) { return '<span style="border:1.5px solid ' + T.GL + ';background:#fff;border-radius:7px;padding:2px 8px;font-size:12px;font-weight:700;color:' + INK + '">' + e(b) + '</span>'; }).join("") + '</div>';
+    var h = box("🏺 From my World History cards — time goes from left to right." + (w.bank.length ? " Write the missing names in the boxes." : ""), tl);
+    // 2 · who or what, where, when
+    if (w.www.length) h += box("✏️ Who or what? Where? When? Write what you remember. Then flip your card to check.",
+      '<div style="display:flex;gap:16px">' + w.www.map(function (nm) {
+        var row = function (q, n) { return '<div style="display:flex;gap:7px;align-items:flex-end;margin-top:3px"><span style="flex-shrink:0;width:92px;font-size:12px;font-weight:800;color:' + T.GM + '">' + q + '</span><div style="flex:1">' + (n > 1 ? line(32) : "") + line(32) + '</div></div>'; };
+        return '<div class="wh-www" style="flex:1;min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:16px;font-weight:700;color:' + INK + '">' + e(nm) + '</div>' + row("Who or what?", 2) + row("Where?", 1) + row("When?", 1) + '</div>'; }).join("") + '</div>');
+    // 3 · what happened first
+    if (w.order) h += box("🔢 What happened first? Write 1 by the earliest, then 2, 3" + (w.order.length > 3 ? " and 4." : "."),
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px">' + w.order.map(function (nm) {
+        return '<div class="wh-ord" style="display:flex;align-items:center;gap:9px"><span style="flex-shrink:0;width:30px;height:30px;border:2px solid ' + T.GD + ';border-radius:7px;background:#fff"></span><span style="font-size:14px;font-weight:700;color:' + INK + '">' + e(nm) + '</span></div>'; }).join("") + '</div>');
+    // 4 · draw
+    h += box("🎨 Draw one of them. Tell a grown-up who or what it is, where and when.", '<div style="flex:1;min-height:60px;border:1.5px dashed ' + T.GL + ';border-radius:9px"></div>', true);
+    return '<div class="page-label">My Timeline — Week ' + e(weekNum) + '</div>\n<div class="page">\n' +
+      '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + T.GL + ';opacity:0.85;margin-bottom:3px">World History Path · Stage ' + e(w.stage) + ' · ' + e(w.label) + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🏺 My Timeline</div></div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:600;color:' + T.GOLD + '">Week ' + e(weekNum) + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:repeating-linear-gradient(90deg,' + T.GM + ' 0,' + T.GM + ' 18px,' + T.GOLD + ' 18px,' + T.GOLD + ' 22px,' + T.GM + ' 22px,' + T.GM + ' 40px)"></div>' +
+      '<div style="padding:14px 40px 16px;flex:1;min-height:0;display:flex;flex-direction:column;gap:11px;overflow:hidden;font-family:\'DM Sans\',\'Nunito\',sans-serif;color:' + INK + '">' + h + '</div>\n</div>';
+  }
+  // the one call each notebook makes: [] or the tagged page. guide = the 📚 library notebook's grown-up list (gets the answers).
+  function whNbPages(ctx, weekNum, theme, guide) {
+    var w = null; try { w = whWeek(ctx, weekNum); } catch (e) { w = null; }
+    if (!w) return [];
+    if (Array.isArray(guide)) { var miss = w.strip.filter(function (c) { return c.ask; }).map(function (c) { return c.name; });
+      guide.push(["🏺", "My timeline — from the World History drill cards (Units ▸ World History Path)." + (miss.length ? " Missing names, left to right: " + whEsc(miss.join(", ")) + "." : "") +
+        (w.order ? " Earliest first: " + whEsc(w.orderKey.join(", ")) + "." : "") + " Who, where and when: the back of each drill card has them."]); }
+    return [nbTag(ctx, whNbPage(w, theme, weekNum), "week", "My timeline")];
+  }
+  // NB_WORLDHIST_END
   // TRIPPAGES_START — 🚗 printed road-trip pages per kid (Trip planner slice 11; DESIGN_trip_planner_2026-11-30.md §2.3, §3.6
   // "Printed road-trip pages"; her ask 2026-11-30: for the long drive, "activities and things for them to do"). One leg of the drive
   // (trips/drive/<tid>/<leg>, as tripdrive.js stores it) → a few pages for each kid, by grade band, plus one family page in front:
@@ -12634,6 +12770,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "wilderness")) parts.push(nbTagXp(ctx, enPageWilderness(T, wn), "wilderness", "Wilderness Skills"));
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
+    whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
@@ -13489,6 +13626,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     if (xpOn(ctx, "memoryCivics")) pages.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     if (xpOn(ctx, "notes")) pages.push(nbTagXp(ctx, enPageNotes(T), "notes", "Notes"));
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis, "4th Grade").forEach(function (p) { pages.push(p); });   // UNITPACK
+    whNbPages(ctx, wn, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var lanw = lanWeek(ctx, wn); if (lanw) pages.push(nbTag(ctx, lanThemePage(UNIT_INSERT_THEMES.ellis, wn, lanw), "week", "Grammar"));   // NB_LANEXT: after the Spelling page, before the daily pages (Grammar Practice cards, else nothing)
 
@@ -15513,6 +15651,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, luPageAllAboutMe(wn, weekDates, ctx.personal || null), "allAboutMe", "All About Me")); // personal info from the Notebook tab (or blank)
     usOffer(ctx, words);   // UNITSPELL: the week's words (Spelling, else My Words) may share the unit page
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.lucy, "1st Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
+    whNbPages(ctx, wn, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     if (!usShared(ctx)) spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE · UNITSPELL: not when its words are on the unit page
     days.forEach(function (day, i) {
       var dateStr = dates[day] || "";
@@ -15603,6 +15742,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var esc = function (v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
     var name = ctx.nbKidName || "Student", wn = ctx.weekNum, T = UNIT_INSERT_THEMES.generic, parts = [];
     unitPackPages(ctx, wn, T).forEach(function (p) { parts.push(p); });   // UNITPACK
+    whNbPages(ctx, wn, T).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, T).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     var sl = slWeek(ctx);   // STARTER_LADDERS: this week's ladder pages (Read and answer, Number thinking), or null → nothing new prints
     if (sl) slPush(ctx, parts, sl);   // STARTER_LADDERS: after the unit and Spelling pages
@@ -16261,6 +16401,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var nUnit = 0;
     unitPackPages(ctx, wn, T).forEach(function (p) { nUnit++; parts.push(p); });   // UNITPACK
     if (nUnit) guide.push(["📘", "Unit pages: " + nUnit + " (the Units tab)."]);
+    whNbPages(ctx, wn, T, guide).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     var sp = spellNbPages(ctx, T); sp.forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     if (sp.length) guide.push(["📝", "Spelling (Units ▸ All About Spelling)."]);
     var read = lr3Week(ctx, days, { k: "gn", wn: wn, dates: dates }), num = lntWeek(ctx, days);   // the two ladders on the same school days as the daily pages, in the starter's look

@@ -62478,6 +62478,228 @@ function usNbAttach(kid,units){
   return units;
 }
 // USNB_END
+// WORLDHIST_START — 🏺 World History Path: the story of the world in time order, as a unit with a drill (Andrew 2026-12-24,
+// "send out tons of sessions and get all the things built and done", on the 3rd–4th grade readiness report's "Missing subjects"
+// list: no unit at any grade for world history; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit
+// that is on and feeds the drill). Twelve stages in TIME order, from the first people to our own time; any child starts at
+// stage 1, whatever the grade, because history is a story and each stage stands on the one before. The grade a school usually
+// meets each period (the Core Knowledge Sequence's History and Geography, read from its full K–8 document; the one-page chart
+// read one grade low) is only a guide for Mom: 1 First people & first cities and 2 Ancient Egypt (1st) · 3 Ancient India &
+// China and 4 Ancient Greece (2nd) · 5 Ancient Rome (3rd) · 6 Vikings & the Middle Ages (3rd–4th) · 7 Empires of Asia & Africa
+// (4th–5th) · 8 The Americas before Columbus and 9 Renaissance, Reformation & Exploration (5th) · 10 Revolutions & new ideas
+// (6th) · 11 The early 1900s & the World Wars (7th) · 12 The world since 1945 (8th).
+//   · WHO, WHERE AND WHEN. One "World History" flip deck. A card's front is a name (a person, a place, a thing that happened);
+//     its back says who or what it was, where in the world and when — the three things the child says before flipping. Every
+//     card is a name, never a question, so the app never shows an answer before the child gives it.
+//   · THE UNITED STATES PATH IS SHARED, NOT REPEATED. American history is that path's. The five world events it already has
+//     as cards (World War I, World War II, Cold War, Moon landing, Fall of the Berlin Wall) are listed here on ITS deck
+//     ("U.S. History") by their exact names with their exact backs (WH_SHARED; test_world_history.js holds them equal to
+//     us.js), so they are the same cards: a child who has them from the United States Path already has them here, and the
+//     other way round. No second card is ever made.
+//   · NOTEBOOK: nbInsert is off. The notebooks' weekly "My timeline" page (notebooks.js NB_WORLDHIST) prints only for a child
+//     who has cards of this unit, and only from those cards.
+// The registry row and the How-to are set here; nothing in this block writes anything. More: NOTES_app_blocks.md § WORLDHIST.
+const WH_UNIT_ID="world_history_path", WH_DECK="World History", WH_US_DECK="U.S. History";
+// The United States Path's own cards for five world events: name → [its back, exactly as us.js has it].
+const WH_SHARED={"World War I":"1914–1918 — the US joined in 1917 and helped the Allies win","World War II":"1939–1945 — the US joined after Pearl Harbor; the Allies won",
+  "Cold War":"1947–1991 — a long standoff between the US and the Soviet Union, without a war between them","Moon landing":"1969 — Apollo 11; Neil Armstrong walked on the Moon",
+  "Fall of the Berlin Wall":"1989 — the wall dividing Berlin came down; the Cold War was ending"};
+// A stage's families: [family, cards]. A card = [name, "p" a person or people | "t" a place or a thing, who or what, where,
+// when, the year it sorts by (below zero = BC), picture]; a bare name = one of the United States Path's cards (WH_SHARED).
+const WH_STAGES=[
+  {n:1,label:"First people & first cities",grade:"1st",fams:[
+    ["The first people",[
+      ["Stone Age","t","the very long time when people made their tools from stone, hunted animals and gathered wild plants","all over the world","a very long time ago, until about 3000 BC",-30000],
+      ["Cave paintings","t","pictures of horses, deer and bulls that early people painted on cave walls","caves in France and Spain","about 15,000 BC",-15000,"\u{1F3A8}"],
+      ["First farmers","t","people learned to plant seeds and keep animals, so they could stay and live in one place","the Fertile Crescent, in the Middle East","about 9000 BC",-9000,"\u{1F33E}"]]],
+    ["The land between the rivers",[
+      ["Sumerians","p","the people who built the first cities, such as Ur and Uruk","Mesopotamia","from about 4000 BC",-4000],
+      ["Mesopotamia","t","\u201Cthe land between the rivers\u201D, where the first cities in the world grew","between the Tigris and Euphrates rivers, where Iraq is today","its first cities grew about 3500 BC",-3500],
+      ["The wheel","t","first used to shape clay pots, then put on carts to carry heavy loads","Mesopotamia","about 3500 BC",-3500],
+      ["Cuneiform","t","the first writing: wedge-shaped marks pressed into wet clay","Mesopotamia","about 3300 BC",-3300,"\u270D\uFE0F"],
+      ["Ziggurat","t","a huge temple built of mud bricks in giant steps","the cities of Mesopotamia, such as Ur","about 2100 BC",-2100],
+      ["Hammurabi","p","a king of Babylon who had his laws carved in stone for everyone to see","Babylon, in Mesopotamia","about 1750 BC",-1750,"\u2696\uFE0F"]]]]},
+  {n:2,label:"Ancient Egypt",grade:"1st",fams:[
+    ["The gift of the Nile",[
+      ["Hieroglyphs","t","the picture writing of ancient Egypt","Egypt","from about 3200 BC",-3200],
+      ["Farming by the Nile","t","farmers grew their food in the rich, dark soil that the great river's flood left each year","Egypt, in Africa","Egypt became one kingdom along it about 3100 BC",-3100,"\u{1F30A}"],
+      ["Pharaoh","p","the king of ancient Egypt","Egypt","the first one ruled about 3100 BC",-3100,"\u{1F451}"],
+      ["Papyrus","t","paper made from reeds that grow beside the river","Egypt","from about 3000 BC",-3000,"\u{1F4DC}"]]],
+    ["Pyramids and mummies",[
+      ["Mummy","t","a body dried and wrapped in strips of cloth so that it would last","Egypt","from about 2600 BC, for nearly 3,000 years",-2600],
+      ["Great Pyramid","t","a giant stone tomb built for the pharaoh Khufu","Giza, in Egypt","about 2550 BC",-2550],
+      ["Great Sphinx","t","a huge stone statue with the body of a lion and the head of a king","Giza, in Egypt","about 2500 BC",-2500,"\u{1F981}"]]],
+    ["Famous pharaohs",[
+      ["Hatshepsut","p","a woman who ruled Egypt as pharaoh and sent trading ships far away","Egypt","about 1470 BC",-1470],
+      ["Tutankhamun","p","the boy king whose tomb, full of golden treasure, was found in 1922","Egypt","about 1330 BC",-1330],
+      ["Ramses the Great","p","a pharaoh who ruled for 66 years and built giant temples and statues","Egypt","about 1250 BC",-1250],
+      ["Cleopatra","p","the last pharaoh of Egypt, before Rome took her country","Egypt","she died in 30 BC",-30]]]]},
+  {n:3,label:"Ancient India & China",grade:"2nd",fams:[
+    ["Ancient India",[
+      ["Indus Valley cities","t","well-planned brick cities with straight streets and drains, such as Mohenjo-daro","along the Indus River, where Pakistan is today","about 2500 BC",-2500],
+      ["The Buddha","p","a prince who left his palace to look for a way to end suffering; his teachings became Buddhism","northern India","about 500 BC",-500],
+      ["Ashoka","p","an emperor of India who gave up war and ruled with kindness","India","about 250 BC",-250]]],
+    ["Ancient China",[
+      ["Yellow River","t","the river where the first farms, towns and kings of China began","northern China","from about 2000 BC",-2000],
+      ["Confucius","p","a teacher who taught respect for family, kindness and good rulers","China","about 500 BC",-500],
+      ["First Emperor of China","p","Qin Shi Huangdi, who joined many kingdoms into one China","China","221 BC",-221],
+      ["First Great Wall","t","long walls the first emperor of China joined together to keep out invaders from the north","northern China","begun about 220 BC and rebuilt for many hundreds of years",-220],
+      ["Terracotta Army","t","thousands of clay soldiers, each as big as a man, buried with the first emperor","Xi\u2019an, in China","about 210 BC",-210]]],
+    ["Trade and inventions",[
+      ["Silk Road","t","trade roads that carried silk, spices and ideas between China and Europe","across Asia","from about 130 BC",-130,"\u{1F42B}"],
+      ["Invention of paper","t","paper as we know it, made from bark and old rags","China","about AD 100",100]]]]},
+  {n:4,label:"Ancient Greece",grade:"2nd",fams:[
+    ["Stories and games",[
+      ["First Olympic Games","t","running races held to honor the Greek god Zeus","Olympia, in Greece","776 BC",-776,"\u{1F3C3}"],
+      ["Homer","p","the poet said to have told the Iliad and the Odyssey","Greece","about 750 BC",-750]]],
+    ["Greek cities",[
+      ["Greek democracy","t","rule by the people: the citizens themselves voted on the laws","Athens, in Greece","it began about 508 BC",-508],
+      ["Sparta","t","a Greek city known for its strong, tough soldiers","southern Greece","strongest about 500 BC",-500],
+      ["Athens","t","a Greek city of thinkers, builders and plays, where democracy began","Greece","strongest about 450 BC",-450],
+      ["Temple of Athena","t","the Parthenon, a marble temple to a Greek goddess, on a hill above the city","Athens, in Greece","about 440 BC",-440,"\u{1F3DB}\uFE0F"]]],
+    ["Wars and great names",[
+      ["Battle of Marathon","t","the Greeks beat a much bigger army from Persia; a runner is said to have carried the news to Athens","Marathon, in Greece","490 BC",-490],
+      ["Socrates","p","a thinker who taught by asking questions","Athens, in Greece","about 430 BC",-430],
+      ["Aristotle","p","a thinker who studied animals, plants, the stars and how to reason; he taught Alexander","Greece","about 340 BC",-340],
+      ["Alexander the Great","p","a young king who won an empire that reached from Greece to India","from Greece across Asia to India","about 330 BC",-330]]]]},
+  {n:5,label:"Ancient Rome",grade:"3rd",fams:[
+    ["From a city to a republic",[
+      ["City of Rome","t","the city that grew to rule the lands around the Mediterranean Sea; a legend says Romulus began it","Italy","753 BC, by legend",-753],
+      ["Roman Republic","t","Rome with no king: the Romans chose leaders, and senators helped rule","Rome","from 509 BC",-509],
+      ["Aqueduct","t","a stone channel, often on tall arches, that carried water to a Roman city","all over the lands of Rome","the first one was built in 312 BC",-312],
+      ["Hannibal","p","a general from Carthage who marched elephants over the Alps to fight Rome","from North Africa to Italy","218 BC",-218,"\u{1F418}"]]],
+    ["The Roman Empire",[
+      ["Julius Caesar","p","a Roman general who took power for himself and was killed by senators","Rome","he was killed in 44 BC",-44],
+      ["Augustus","p","the first emperor of Rome","Rome","from 27 BC",-27],
+      ["Jesus of Nazareth","p","a Jewish teacher whose followers began the religion of Christianity","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from about then",1],
+      ["Pompeii","t","a Roman town buried in ash when the volcano Vesuvius blew up","Italy","AD 79",79,"\u{1F30B}"],
+      ["Gladiators","p","fighters who battled in the Colosseum, a huge stone arena, while crowds watched","Rome","the arena opened in AD 80",80]]],
+    ["The end of old Rome",[
+      ["Constantine","p","the emperor who let Christians worship freely and built a new capital, Constantinople","the Roman Empire","about AD 330",330],
+      ["Fall of Rome","t","the last emperor in the west lost his throne, and old Rome's rule there was over","Rome","AD 476",476]]]]},
+  {n:6,label:"Vikings & the Middle Ages",grade:"3rd\u20134th",fams:[
+    ["After Rome",[
+      ["Middle Ages","t","the thousand years between the fall of Rome and the Renaissance","Europe","about 500 to 1500",500],
+      ["Vikings","p","sailors, traders and raiders who crossed the seas in long ships","from Norway, Sweden and Denmark","about 800 to 1050",800,"\u26F5"],
+      ["Charlemagne","p","a king of the Franks who joined much of Europe and was crowned emperor","western Europe","800",800,"\u{1F451}"],
+      ["Leif Erikson","p","a Viking who sailed to North America about 500 years before Columbus","from Greenland to Canada","about 1000",1000]]],
+    ["Lords, knights and castles",[
+      ["William the Conqueror","p","a duke from Normandy who won the Battle of Hastings and became king of England","England","1066",1066],
+      ["Knights","p","soldiers in armor who fought on horseback for their lords","Europe","about 1000 to 1500",1000,"\u2694\uFE0F"],
+      ["Castle","t","the strong stone home of a lord, built to keep enemies out","Europe","stone castles from about 1100",1100,"\u{1F3F0}"]]],
+    ["The later Middle Ages",[
+      ["The Crusades","t","wars in which armies from Europe fought for Jerusalem and the lands around it","the Middle East","1096 to 1291",1096],
+      ["Magna Carta","t","a paper King John had to sign that said even the king must obey the law","England","1215",1215,"\u{1F4DC}"],
+      ["Black Death","t","a terrible sickness that killed about one of every three people in Europe","Asia, Europe and North Africa","1347 to 1351",1347],
+      ["Joan of Arc","p","a farm girl who led French soldiers to win battles","France","1429",1429]]]]},
+  {n:7,label:"Empires of Asia & Africa",grade:"4th\u20135th",fams:[
+    ["The world of Islam",[
+      ["Muhammad","p","a man from Mecca whose followers began the religion of Islam","Arabia","about AD 610",610],
+      ["House of Wisdom","t","a great library where scholars studied math, medicine and the stars","Baghdad, where Iraq is today","about 830",830,"\u{1F4DA}"]]],
+    ["China, Mongolia and Japan",[
+      ["Gunpowder","t","a powder that explodes, first used for fireworks and then for weapons","China","about 850",850,"\u{1F386}"],
+      ["Samurai","p","the warriors of Japan, who served their lords with great loyalty","Japan","from about 1185",1185],
+      ["Genghis Khan","p","the leader who joined the Mongol tribes and began the largest land empire ever","Mongolia, and then across Asia","1206",1206,"\u{1F40E}"],
+      ["Marco Polo","p","a trader from Venice who traveled to China and told Europe what he saw","from Italy to China","he set out in 1271",1271],
+      ["Zheng He","p","a Chinese admiral who sailed fleets of giant treasure ships to India and Africa","from China across the Indian Ocean","from 1405",1405,"\u26F5"],
+      ["Forbidden City","t","the palace of the emperors of China, with hundreds of buildings","Beijing, in China","finished in 1420",1420]]],
+    ["Kingdoms of Africa",[
+      ["Great Zimbabwe","t","a city of tall stone walls built without any mortar","southern Africa","about 1100 to 1450",1100],
+      ["Mansa Musa","p","a king of Mali so rich in gold that his journey to Mecca became famous","Mali, in West Africa","1324",1324,"\u{1F451}"],
+      ["Timbuktu","t","a city of trade, books and learning at the edge of the Sahara","Mali, in West Africa","strongest from about 1350 to 1600",1350]]]]},
+  {n:8,label:"The Americas before Columbus",grade:"5th",fams:[
+    ["Mexico and Central America",[
+      ["Olmec","p","an early people who carved giant stone heads","the Gulf coast of Mexico","about 1200 BC",-1200,"\u{1F5FF}"],
+      ["Maya","p","a people who built stone cities and pyramids, wrote in picture signs and studied the stars","southern Mexico and Central America","strongest about AD 250 to 900",250,"\u{1F33D}"],
+      ["Chichen Itza","t","a Maya city with a great stepped pyramid","Yucat\u00E1n, in Mexico","strongest about 900",900],
+      ["Tenochtitlan","t","the Aztec capital, built on an island in a lake, where Mexico City is today","Mexico","begun in 1325",1325],
+      ["Aztecs","p","a people who built a strong empire","central Mexico","strongest from about 1430 to 1521",1430],
+      ["Montezuma","p","the Aztec emperor when the Spanish soldiers came","Tenochtitlan, in Mexico","1519",1519]]],
+    ["South America",[
+      ["Inca","p","a people who built an empire in the mountains, joined by stone roads and rope bridges","the Andes Mountains of South America","about 1438 to 1533",1438],
+      ["Inca stone city","t","Machu Picchu, a city the Inca built high in the mountains","Peru","about 1450",1450,"\u26F0\uFE0F"],
+      ["Quipu","t","knotted strings the Inca used to keep count, since they had no writing","the Andes Mountains of South America","in the time of the Inca empire, about 1450",1450]]],
+    ["North America",[
+      ["Cahokia","t","a city of huge earth mounds built by the Mississippian people","beside the Mississippi River, in Illinois","about 1050 to 1350",1050],
+      ["Cliff dwellings","t","stone homes built into the sides of cliffs by the Ancestral Pueblo people","Mesa Verde, in Colorado","about 1200",1200]]]]},
+  {n:9,label:"Renaissance, Reformation & Exploration",grade:"5th",fams:[
+    ["The Renaissance",[
+      ["Renaissance","t","a \u201Crebirth\u201D of art, science and learning","it began in Italy and spread across Europe","about 1400 to 1600",1400,"\u{1F3A8}"],
+      ["Johannes Gutenberg","p","the man who built a printing press with letters that could be moved, so books could be made fast","Germany","about 1450",1450,"\u{1F4D6}"],
+      ["Leonardo da Vinci","p","an artist and inventor who painted the Mona Lisa and drew flying machines","Italy","he painted the Mona Lisa about 1503",1503],
+      ["Michelangelo","p","an artist who carved the statue David and painted the ceiling of the Sistine Chapel","Italy","he finished the ceiling in 1512",1512]]],
+    ["Explorers",[
+      ["Christopher Columbus","p","a sailor who crossed the Atlantic Ocean for Spain and reached the Americas","from Spain to the Caribbean","1492",1492,"\u26F5"],
+      ["Vasco da Gama","p","a Portuguese sailor, the first to sail from Europe around Africa to India","from Portugal to India","1498",1498],
+      ["Ferdinand Magellan","p","the leader of the first voyage to sail all the way around the world; he died on the way","from Spain, around the world","1519 to 1522",1519,"\u{1F30D}"]]],
+    ["New ideas",[
+      ["Martin Luther","p","a German monk who wrote out 95 complaints about the church; the Reformation began","Germany","1517",1517],
+      ["Copernicus","p","a scientist who said the Earth goes around the sun","Poland","1543",1543,"\u2600\uFE0F"],
+      ["Queen Elizabeth I","p","the queen of England in its golden age of ships, poems and plays","England","1558 to 1603",1558,"\u{1F451}"],
+      ["William Shakespeare","p","a writer of plays, such as Romeo and Juliet and Hamlet","London, in England","about 1600",1600,"\u{1F3AD}"],
+      ["Galileo","p","a scientist who turned a telescope to the sky and saw the moons of Jupiter","Italy","1610",1610,"\u{1F52D}"]]]]},
+  {n:10,label:"Revolutions & new ideas",grade:"6th",fams:[
+    ["Science and kings",[
+      ["Isaac Newton","p","a scientist who explained gravity and how things move","England","1687",1687,"\u{1F34E}"],
+      ["Peter the Great","p","a ruler of Russia who built a navy and a new capital city, St Petersburg","Russia","he began the city in 1703",1703],
+      ["The Enlightenment","t","a time when thinkers said people should use reason and that all people have rights","Europe","the 1700s",1720]]],
+    ["Machines and factories",[
+      ["First factories","t","the start of the Industrial Revolution: machines and factories began to make cloth and goods","Britain","from about 1760",1760,"\u{1F3ED}"],
+      ["James Watt","p","an inventor who made the steam engine strong enough to run factories","Scotland","1769",1769],
+      ["Steam trains","t","the first railway to carry people behind a steam engine","England","1825",1825,"\u{1F682}"],
+      ["Queen Victoria","p","the queen of Britain for 63 years, when its empire was the biggest in the world","Britain","1837 to 1901",1837,"\u{1F451}"],
+      ["Louis Pasteur","p","a scientist who showed that germs cause sickness and found how to make milk safe","France","the 1860s",1862]]],
+    ["Revolutions",[
+      ["French Revolution","t","the people of France rose up and ended the rule of their king","France","it began in 1789",1789],
+      ["Toussaint Louverture","p","a leader who helped the enslaved people of Haiti win their freedom","Haiti, in the Caribbean","from 1791",1791],
+      ["Napoleon","p","a French general who made himself emperor and won much of Europe, then lost at Waterloo","France","emperor in 1804; he lost at Waterloo in 1815",1804],
+      ["Sim\u00F3n Bol\u00EDvar","p","\u201Cthe Liberator\u201D, who helped free much of South America from the rule of Spain","South America","about 1820",1820]]]]},
+  {n:11,label:"The early 1900s & the World Wars",grade:"7th",fams:[
+    ["A new century",[
+      ["Marie Curie","p","a scientist who found radium and was the first woman to win a Nobel Prize","France; she was born in Poland","1903",1903],
+      "World War I",
+      ["Russian Revolution","t","the people of Russia ended the rule of their tsar, and communists led by Lenin took power","Russia","1917",1917],
+      ["Alexander Fleming","p","a scientist who found penicillin, a medicine that kills germs","London, in England","1928",1928,"\u{1F48A}"]]],
+    ["The Second World War",[
+      ["Adolf Hitler","p","the dictator of Germany, whose attacks on other countries began the Second World War in Europe","Germany","he took power in 1933",1933],
+      "World War II",
+      ["Winston Churchill","p","the prime minister who led Britain through the Second World War","Britain","from 1940",1940],
+      ["The Holocaust","t","the murder of six million Jews, and millions of other people, by Hitler\u2019s Germany","Europe","1941 to 1945",1941],
+      ["Anne Frank","p","a Jewish girl who wrote a diary while her family hid from Hitler\u2019s soldiers","Amsterdam, in the Netherlands","1942 to 1944",1942,"\u{1F4D6}"],
+      ["Hiroshima","t","the first city hit by an atomic bomb; a second fell on Nagasaki, and Japan gave up","Japan","August 1945",1945]]]]},
+  {n:12,label:"The world since 1945",grade:"8th",fams:[
+    ["After the war",[
+      ["United Nations","t","a meeting place for the countries of the world, begun to help keep the peace","its home is in New York City","1945",1945,"\u{1F310}"],
+      ["Mahatma Gandhi","p","a leader who won freedom for India from Britain without fighting","India","India became free in 1947",1947],
+      "Cold War",
+      ["Mao Zedong","p","the leader whose communists won a long war and took over China","China","1949",1949]]],
+    ["Space and freedom",[
+      ["Sputnik","t","the first satellite, sent up by the Soviet Union","in orbit around the Earth","1957",1957],
+      ["Kwame Nkrumah","p","the leader of Ghana when it won its freedom from Britain; many countries in Africa soon followed","Ghana, in West Africa","1957",1957],
+      ["Yuri Gagarin","p","a Soviet pilot, the first person to travel into space","in orbit around the Earth","1961",1961,"\u{1F680}"],
+      "Moon landing"]],
+    ["Our own time",[
+      "Fall of the Berlin Wall",
+      ["World Wide Web","t","a way to share pages over the internet, invented by Tim Berners-Lee","a science lab in Switzerland","1989",1989,"\u{1F310}"],
+      ["End of the Soviet Union","t","the Soviet Union broke up into Russia and 14 other countries, and the Cold War was over","eastern Europe and northern Asia","1991",1991],
+      ["Nelson Mandela","p","a man who spent 27 years in prison for fighting unfair laws, then became president of his country","South Africa","president in 1994",1994]]]]}];
+// The year the United States Path's shared cards sort by on the notebook's timeline.
+const WH_SHARED_Y={"World War I":1914,"World War II":1939,"Cold War":1947,"Moon landing":1969,"Fall of the Berlin Wall":1989};
+function whBack(c){ return (c[1]==="p"?"Who: ":"What: ")+c[2]+" \u00B7 Where: "+c[3]+" \u00B7 When: "+c[4]; }
+function _whDecks(){ const mine=[], us=[]; let o=0, ou=0;
+  WH_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
+    if(typeof c==="string") us.push({name:c,def:WH_SHARED[c],family:fam,stage:st.n,order:++ou});
+    else mine.push({name:c[0],def:whBack(c),family:fam,stage:st.n,order:++o}); })));
+  return [{ key:WH_DECK, mode:"flip", introCap:2, groupBy:"family", cards:mine },{ key:WH_US_DECK, mode:"flip", introCap:3, groupBy:"family", cards:us }]; }
+function _whVisuals(){ const V={}; WH_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(typeof c!=="string"&&c[6]) V[WH_DECK+"_"+c[0]]=c[6]; }))); return V; }
+function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:1,
+  title:"World History Path", emoji:"\u{1F3FA}", nbInsert:false, family:"world",   // family: its place on the Units tab, with the country and world units (the unit families piece) · drills; the notebooks' My timeline page prints this unit's cards in time order
+  desc:"The story of the world in time order, twelve stages, from the first people to our own time. Every child starts at stage 1, whatever the grade, and goes forward in time: first people and first cities, ancient Egypt, India and China, Greece, Rome, the Vikings and the Middle Ages, the empires of Asia and Africa, the Americas before Columbus, the Renaissance and the explorers, revolutions and new ideas, the World Wars, and the world since 1945. Schools usually meet stages 1\u20132 in 1st grade, 3\u20134 in 2nd, 5 in 3rd, 6 in 3rd\u20134th, 7 in 4th\u20135th, 8\u20139 in 5th, 10 in 6th, 11 in 7th and 12 in 8th. Two new cards at a time: a card shows a name; the child says who or what it was, where and when, then flips to check. American history is the United States Path\u2019s: the two paths share the cards for the World Wars, the Cold War, the Moon landing and the Berlin Wall, so nothing is learned twice. The notebook\u2019s My timeline page puts the child\u2019s cards in time order. Best with a map or a globe on the table.",
+  stages:WH_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_whDecks(), visuals:_whVisuals() }; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whUnitRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WH_DECK]) STARTER_HOWTO[WH_DECK]={main:"Read the name out loud. They say who or what it was, where in the world, and about when, then flip to check. The idea, the place and the right part of history count more than the exact year. Find the place on a map.",kid:"Say who, where and when. Then flip!"};
+// WORLDHIST_END
 // UNITCOVER_START — 📕 the unit's cover in the kids' notebook (PLAN_unit_sheet_2026-11-19.md §4.2, §5 row 3; her words 2026-11-22: "go
 // with her answers and build" — pick 3: the cover prints by itself in the notebook of the week that holds the unit's first day).
 // Which week: the kid's TARGET week has a card on the unit's first day (UNITWEEK's uwDayFor). ucCoverOf works it out fresh,
