@@ -9,7 +9,7 @@
 //   6. paper: the notebook's My Words page prints the path's Spelling words that are learning
 //   7. the fixture: test_fixtures/wf_spell_out.js takes WFSPELL out of index.html (test_drill_pause uses it)
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/vocab34_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // VOCAB34 (2026-12-24) adds a second side deck, Word Skills, in its own block: this test reads the tree without it
 const OLDHTML = require("./test_fixtures/wf_spell_out.js").out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
