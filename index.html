@@ -70440,13 +70440,36 @@ function gruEnroll(id,kid,stage){
   if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
   return true;
 }
+// GRADEPACE_START — 🎚 the 🌱 tap also sets the child's Minutes a day, when none is set (her "yes" 2026-12-24 to "The 🌱 tap sets
+// Minutes a day"; the finding that day: a new 1st grader's tap starts 23 cards to learn and, with no dial, a drill has no limit on
+// learning cards, so all 23 show every day). Once the tap has started at least one unit, a child whose 🎚 Minutes a day (MLDIAL,
+// 📊 Scores) was never set gets the starting minutes for the grade Mom set (K–2: 15) through the dial's own tap, mldSet — the one
+// multi-path update the dial always makes, with its "what moved" line and ↩ Undo on 📊 Scores. For a new 1st grader that makes
+// "Learning cards a drill" 13: the drill shows 13 of the cards being learned, the rest wait their turn on the next days. A child
+// whose dial is set is left alone, on the first tap and on "＋ Start more". Nothing is written unless Mom taps the 🌱 button.
+// → the minutes it set and the learning cards a drill that came of it ({min, learn}), or null when it set nothing.
+function gruPace(kid){
+  try{
+    if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function") return null;
+    if(mldDial(kid).stored) return null;   // Mom's own number stands
+    const g=gruGrade(kid), band=g?mldBandFor(Number(g)):null; if(!band||!band.min) return null;   // only a grade Mom set, 1st or 2nd
+    const b=mldSet(kid,band.min,1); if(!b||!b.upd) return null;
+    const learn=b.upd["mastery/"+kid+"_settings/max_learn_per_drill"];
+    return {min:band.min,learn:(typeof learn==="number")?learn:null};
+  }catch(e){ return null; }
+}
+// What the tap would set, for the line under the button: the minutes, or 0 when the dial is set already (read only).
+function gruPaceWill(kid){ try{ if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function"||mldDial(kid).stored) return 0; const g=gruGrade(kid), band=g?mldBandFor(Number(g)):null; return (band&&band.min)||0; }catch(e){ return 0; } }
+function gruPaceLine(kid,p){ return p?(" Minutes a day is now "+p.min+" for "+cap(kid)+(p.learn?", so a drill shows about "+p.learn+" cards being learned and the rest wait their turn":"")+". Change it on Mom’s Day, School, 📊 Scores."):""; }
+// GRADEPACE_END
 // The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
 function gruGo(kid){
   if(!momHere()) return false;
   if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ gruMsg[kid]="Still loading the cards. Try again in a moment."; gruRepaint(); return false; }
   const plan=gruPlan(kid); if(!plan.length) return false;
   const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0;
-  const say=()=>{ gruMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills. If a unit starts too easy or too hard, change its stage on the Units tab."):"Nothing could be started. Try again in a moment."; gruRepaint(); };
+  const say=()=>{ const pace=done.length?gruPace(kid):null;   // 🎚 GRADEPACE
+    gruMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills. If a unit starts too easy or too hard, change its stage on the Units tab."+gruPaceLine(kid,pace)):"Nothing could be started. Try again in a moment."; gruRepaint(); };
   plan.forEach(p=>{
     const id=p.id;
     if(!p.add){ if(gruEnroll(id,kid,p.stage)) done.push(p.name); return; }
@@ -70469,7 +70492,7 @@ function gruRowHtml(kid){
   const btn=more?'<button onclick="gruGo(\''+kid+'\')" style="'+F+';border:1.5px solid #15803d;background:#fff;color:#15803d">＋ Start more '+esc(g)+' units</button>'
     :'<button onclick="gruGo(\''+kid+'\')" style="'+F+';border:none;background:#15803d;color:#fff">🌱 Start '+esc(cap(kid))+'’s '+esc(g)+' units</button>';
   const say=more?'When '+esc(cap(kid))+' is ready for more, one tap starts '+list+'. That adds new cards in each one, so it is best once the first units are going well.'
-    :'One tap starts '+list+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.'+(wait.length?' Waiting for a second tap, so the first day is not too much: '+wait.join(", ")+'.':'');
+    :'One tap starts '+list+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.'+(wait.length?' Waiting for a second tap, so the first day is not too much: '+wait.join(", ")+'.':'')+(gruPaceWill(kid)?' The tap also sets '+esc(cap(kid))+'’s Minutes a day to '+gruPaceWill(kid)+', so each drill stays short.':'');   // 🎚 GRADEPACE
   return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac">'+btn+
     '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+say+'</div>'+msg+'</div>';
 }
