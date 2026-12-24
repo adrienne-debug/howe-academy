@@ -165,11 +165,16 @@ ok("Pre-K to 7th, levels 1 to 6: nothing throws", [["zed", "Pre-K"], ["ben", "1s
 
 // ── (f) the card's code in a sandbox ───────────────────────────────────────────────────────────
 console.log("(f) the Notebook tab card");
+// a clock that never gives the same millisecond twice: two pieces added in one millisecond tie on their order stamp and then sort
+// by id ("pledge" before "rain"), which made the order checks below fail about one run in three on a busy machine (2026-12-24).
+// A real second tap is never in the same millisecond as the first.
+let tick = Date.now();
+class TICK extends Date { static now() { tick = Math.max(tick + 1, Date.now()); return tick; } }
 const mk = (mom, dry, pre) => {
   const writes = [], calls = [];
   const ctx = { notebookSettings: { ben: {} }, masteryData: pre || {}, masteryKid: "sam", momHere: () => mom, _dryRun: () => dry, renderAll: () => { ctx.renders++; }, renders: 0,
     esc: (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), cap: (s) => s.charAt(0).toUpperCase() + s.slice(1),
-    haKey: (k) => k, HA_LS: { setItem: () => {} }, Date: Date, document: { getElementById: (id) => ctx.inputs[id] || null }, inputs: {},
+    haKey: (k) => k, HA_LS: { setItem: () => {} }, Date: TICK, document: { getElementById: (id) => ctx.inputs[id] || null }, inputs: {},
     nbAmPathCardHtml: (kid) => "<am " + kid + ">",
     mastBankAddMany: (kid, cat, entries) => { calls.push(["bank", kid, cat, J(entries)]); const k = kid + "_custom_items"; ctx.masteryData[k] = (ctx.masteryData[k] || []).concat(entries.map((e) => ({ cat, name: e.name }))); },
     mastSeedCat: (cat) => { calls.push(["seed", ctx.masteryKid, cat]); const kid = ctx.masteryKid, items = ctx.masteryData[kid] || (ctx.masteryData[kid] = []);
