@@ -57,11 +57,12 @@
 // GIFTORDER (Andrew's ask 2026-12-24) — a bought present shows its order and its receipt; see GIFTORDER_START:
 //   gifts/receipts/<rid>.orderUrl = the order's page (a present with no receipt keeps its own: gifts/items/<iid>.orderUrl)
 // GIFTAUTO (Andrew's ask 2026-12-24) — a present on the list saves each change as it's made, no Save button; see GIFTAUTO_START.
+// GIFTAUTOALL (Andrew's yes 2026-12-24) — so does every other pop-up here; something new is added when its pop-up closes.
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
 "use strict";
-let gfShF="all", gfShN=0, gfShKey="", gfData={}, gfOn=false, gfLoaded=false, gfOcc=null, gfView="people", gfPid=null, gfEdit=null, gfRoot=null, gfAh="", gfSelOn=false, gfSel={};
+let gfShF="all", gfShN=0, gfShKey="", gfData={}, gfOn=false, gfLoaded=false, gfOcc=null, gfView="people", gfPid=null, gfEdit=null, gfRoot=null, gfAh="", gfSelOn=false, gfSel={}, gfQuiet=null;
 const GF_STATUS=[["idea","💭 Idea","#64748b"],["ordered","🛒 Ordered","#d97706"],["here","📦 Here","#0f766e"],["wrapped","🎀 Wrapped","#be185d"],["out","🎄 Under the tree","#15803d"],["packed","🚗 Packed","#0369a1"],["given","✅ Given","#16a34a"],["returned","↩ Returned","#7c3aed"],["dropped","✕ Dropped","#94a3b8"]];
 const GF_NEXT={idea:"ordered",ordered:"here",here:"wrapped",wrapped:"given",out:"given",packed:"given"};
 function nextOf(it){const s=it.status||"idea";if(s==="wrapped")return atHome(it)?"out":"packed";return GF_NEXT[s];}   // JOURNEY: wrapped → 🎄 under the tree (home) or 🚗 packed (somewhere else) → ✅ given
@@ -78,8 +79,8 @@ function num(v){v=String(v==null?"":v).replace(/[^0-9.\-]/g,"");return v===""||i
 function today(){return (typeof _todayStr==="function")?_todayStr():new Date().toISOString().slice(0,10);}
 function dry(){return typeof _dryRun==="function"&&_dryRun();}
 function write(path,val,op){if(typeof db==="undefined"||!db||dry())return;const r=db.ref(path);if(op==="set")r.set(val);else if(op==="remove")r.remove();else if(op==="push")r.push(val);else r.update(val);}
-function log(text){const rec={at:Date.now(),text:String(text).slice(0,200)};const d=gfData;(d.log=d.log||{})["local"+rec.at]=rec;write("gifts/log",rec,"push");}
-function toast(m){if(typeof gwShowToast==="function")gwShowToast(m);}
+function log(text){if(gfQuiet){gfQuiet.log=text;return;}const rec={at:Date.now(),text:String(text).slice(0,200)};const d=gfData;(d.log=d.log||{})["local"+rec.at]=rec;write("gifts/log",rec,"push");}
+function toast(m){if(gfQuiet){gfQuiet.msg=m;return;}if(typeof gwShowToast==="function")gwShowToast(m);}
 function slug(t){return String(t||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"x";}
 function newId(node,base){let id=base,n=2;const o=gfData[node]||{};while(o[id])id=base+"-"+(n++);return id;}
 function uid(){return "g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -490,15 +491,18 @@ function moreSheet(){const f=gfEdit.form,nm=esc((person(f.pid)||{}).name||"them"
     '<div class="gf-form"><label class="gf-f"><span>$ left to spend (optional)</span><input inputmode="decimal" value="'+esc(f.left)+'" oninput="gfSet(\'left\',this.value)" placeholder="e.g. 40"></label></div>';
   h+='<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">';
   if(f.ask)h+='<button class="gf-tool gf-save" onclick="gfMoreDone()">✅ Done — take '+nm+' off</button><button class="gf-tool" onclick="gfMoreSave()">Not yet — keep on the list</button>';
-  else if(f.on)h+='<button class="gf-tool gf-save" onclick="gfMoreSave()">Save</button><button class="gf-tool" onclick="gfMoreDone()">✅ Done — take off the list</button><button class="gf-tool" onclick="gfCancel()">Cancel</button>';
+  else if(f.on)h+=sheetBtns()+'<button class="gf-tool" onclick="gfMoreDone()">✅ Finished — take off the list</button>';
   else h+='<button class="gf-tool gf-save" onclick="gfMoreSave()">🛒 Put on the Shop list</button><button class="gf-tool" onclick="gfCancel()">Cancel</button>';
   return h+'</div>';}
 function moreWrite(f,rec){const P=node("plan"),O=P[f.occ]=P[f.occ]||{},R=O[f.pid]=Object.assign({},O[f.pid]||{});
   if(rec)R.more=rec;else delete R.more;write("gifts/plan/"+f.occ+"/"+f.pid+"/more",rec,rec?"set":"remove");}
-function gfMoreSave(){if(!gfEdit||gfEdit.kind!=="more")return;const f=gfEdit.form,l=num(f.left);
-  if(String(f.left||"").trim()&&(l==null||l<0)){toast("$ left needs to be a number");return;}
+function moreKeep(f){const l=num(f.left);   // → true when saved
+  if(String(f.left||"").trim()&&(l==null||l<0)){toast("$ left needs to be a number");return false;}
   const rec={on:true,ts:Date.now()};if(l!=null)rec.left=l;moreWrite(f,rec);
-  log("🛒 Still need more: "+((person(f.pid)||{}).name||f.pid)+(l!=null?" ("+money(l)+" left)":""));toast(f.on||f.ask?"✓ Still on the Shop list":"✓ On the Shop list");moreNext();}
+  log("🛒 Still need more: "+((person(f.pid)||{}).name||f.pid)+(l!=null?" ("+money(l)+" left)":""));return true;}
+function gfMoreSave(){if(!gfEdit||gfEdit.kind!=="more")return;const f=gfEdit.form;
+  if(sheetAutos(gfEdit))return sheetDone(true);   // GIFTAUTOALL: already on the list = saves itself
+  if(!moreKeep(f))return;toast(f.on||f.ask?"✓ Still on the Shop list":"✓ On the Shop list");moreNext();}
 function gfMoreDone(){if(!gfEdit||gfEdit.kind!=="more")return;const f=gfEdit.form;moreWrite(f,null);
   log("🛒 Done shopping: "+((person(f.pid)||{}).name||f.pid));toast("✓ "+((person(f.pid)||{}).name||"They")+" is off the Shop list");moreNext();}
 function moreTouched(oid,pids){(pids||[]).forEach(pid=>{if(moreOf(oid,pid)&&!gfMoreQ.some(q=>q.oid===oid&&q.pid===pid))gfMoreQ.push({oid,pid});});}
@@ -774,7 +778,7 @@ function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only 
   const title=gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
   const del=id&&(gfEdit.kind==="item"||gfEdit.kind==="paper"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
-    '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+(gfEdit.kind==="item"&&id?'<button class="gf-tool gf-save" onclick="gfSave()">Done</button><span id="gf-saved" style="font-size:12.5px;font-weight:700;color:#15803d">'+esc(gfEdit.note||"Changes save as you make them")+'</span>':'<button class="gf-tool gf-save" onclick="gfSave()">Save</button><button class="gf-tool" onclick="gfCancel()">Cancel</button>')+   // GIFTAUTO
+    '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+sheetBtns()+   // GIFTAUTO · GIFTAUTOALL
     (gfEdit.kind==="item"&&id?'<button class="gf-tool" onclick="gfMove(\''+esc(id)+'\')">↪ Move to…</button><button class="gf-tool" onclick="gfSendTo(\''+esc(id)+'\')">📤 Send to…</button>':'')+
     (del?'<button class="gf-tool" style="margin-left:auto;color:#b5394a;border-color:#fecaca" onclick="gfDelete()">Delete</button>':'')+'</div>';
 }
@@ -820,9 +824,13 @@ function gfSecBudget(sid,v){if(gfEdit&&gfEdit.form.secs)gfEdit.form.secs[sid]=v;
 function gfEachBudget(sid,v){if(gfEdit&&gfEdit.form.each)gfEdit.form.each[sid]=v;}   // GIFTTUNE 4
 function gfSecEdit(i,k,v){if(gfEdit&&gfEdit.form.secs[i])gfEdit.form.secs[i][k]=v;}
 function gfSecAdd(){if(!gfEdit)return;gfEdit.form.secs.push({id:null,emoji:"🎁",name:""});gfDraw();}
-function gfCancel(){if(addpLive()){gfEdit=gfUnder;gfUnder=null;gfDraw();return;}   // GIFTADDP: closing the person form goes back, nothing written
-  if(itemOpen())return itemDone();   // GIFTAUTO: ✕ and a tap outside close it like Done
-  gfEdit=grpBack(gfEdit);gfDraw();}   // GIFTS_GROUPEDIT: back to ✏️ Groups & people when it was opened from there
+function gfCancel(){   // ✕ and a tap outside
+  const E=gfEdit;
+  if(itemOpen())return itemDone();   // GIFTAUTO: they close it like Done
+  if(sheetAutos(E))return sheetDone();   // GIFTAUTOALL
+  if(sheetCloses(E)&&E.key!==undefined&&sheetKey(E)!==E.key)return gfSave();   // GIFTAUTOALL: something new she's filled in is kept
+  gfDrop();
+}
 function names(pids){return pids.map(x=>(person(x)||{}).name||"?").join(" + ")||"no one";}
 const ITEM_KEYS=["occ","pids","sec","name","status","plan","paid","store","link","due","where","paper","note","needs","giveAt","split","kind","from","told","yes","got"];   // what the present's sheet can change
 function itemRec(id,f,from,name){   // the sheet → the present's record
@@ -842,7 +850,7 @@ function itemRec(id,f,from,name){   // the sheet → the present's record
 // of having to push the save button"): on a present that's already on the list, every tap on an option saves at once, and a typed box
 // saves when she leaves it. The sheet stays open and says ✓ Saved; Done, ✕ and a tap outside all just close it (saving anything typed).
 //   · Each save = ONE update of only the fields she changed since the last one, so a change made on another device meanwhile stays.
-//   · A blank name is never saved (the old one stays). A new present still needs its Save: until then there is nothing on the list.
+//   · A blank name is never saved (the old one stays). A new present is added when its sheet closes (GIFTAUTOALL).
 //   · The log line and 🛒 "Done shopping for …?" come once, when the sheet closes.
 //   · A save from a typed box never redraws the sheet, so the tap that left the box still lands.
 function itemOpen(){return gfEdit&&gfEdit.kind==="item"&&gfEdit.id&&(gfData.items||{})[gfEdit.id]?gfEdit:null;}
@@ -856,11 +864,11 @@ function itemAuto(){   // → true when something was written
   const ord=orderSave(E.id,f);   // GIFTORDER: the order page link
   if(n||ord)E.changed=true;
   E.note=ord===false?"⚠ The order page link should start with https://":E.changed?"✓ Saved":"";
-  try{const s=document.getElementById("gf-saved");if(s)s.textContent=E.note;}catch(e){}
+  savedShow(E);
   return !!(n||ord);
 }
-function gfAutoIn(){itemAuto();}   // a typed box, date or list was changed
-function autoTap(fn){return function(){const out=fn.apply(null,arguments);if(itemAuto())gfDraw();return out;};}   // an option was tapped
+function gfAutoIn(){autoSave();}   // a typed box, date or list was changed
+function autoTap(fn){return function(){const out=fn.apply(null,arguments);if(autoSave())gfDraw();return out;};}   // an option was tapped
 function itemLeave(){   // the sheet is about to close, or give way to ↪ Move
   const E=itemOpen();if(!E||!E.base)return;itemAuto();if(!E.changed)return;E.changed=false;const it=gfData.items[E.id];
   if(ours(it)&&E.was.status==="idea"&&(it.status||"idea")!=="idea")moreTouched(it.occ,pidsOf(it));   // BUYMORE: bought for someone still marked 🛒 → ask
@@ -870,26 +878,75 @@ function itemDone(stay){
   itemLeave();const E=itemOpen();if(stay&&E&&/^⚠/.test(E.note||""))return;   // Done waits for a link that can be saved; ✕ just closes
   gfEdit=null;if(gfMoreQ.length){moreNext();return;}gfDraw();}
 // GIFTAUTO_END
-function gfSave(){
-  if(!gfEdit)return;const {kind,id,form:f}=gfEdit;const back=grpBack(gfEdit);   // GIFTS_GROUPEDIT
-  if(kind==="item"&&id)return itemDone(true);   // GIFTAUTO: already on the list = saved as it's changed; Done only closes
-  if(kind==="item"){
-    const name=String(f.name||"").trim();if(!name){toast("What is it?");return;}
-    const from=fromResolve(f),rec=itemRec(null,f,from,name);   // FROMOTHERS: a typed new name becomes their person first (ONE update)
-    const iid=uid();node("items")[iid]=rec;write("gifts/items/"+iid,rec,"set");
-    if(!rec.from)moreTouched(rec.occ,rec.pids);   // BUYMORE: added for someone still marked 🛒 → ask
-    log("Added: "+name+" → "+names(f.pids)+(rec.paid!=null?" "+money(rec.paid):"")+(from?" · 🎁 "+giverName(from)+" is buying it":""));
-  }else if(kind==="rcpt"){if(!rcptSave())return;   // GIFTS_RCPT
-  }else if(kind==="rfix"){if(!rfixSave(f))return;   // RCPTFIX
-  }else if(kind==="paper"){if(!paperSave(id,f))return;   // GIFTPAPER
-  }else if(kind==="spot"){if(!spotSave(f))return;   // JOURNEY
+// GIFTAUTOALL_START — every other Gifts pop-up saves on its own too (Andrew's "yes all save on their own please" 2026-12-24):
+//   · Something that's already there (AUTO_KINDS: a budget, person, group, sections, occasion, paper, a receipt's prices, ⚖️ and ⏰ settings,
+//     📍 Put in…, 🛒 $ left) saves the GIFTAUTO way: a tap at once, a typed box when she leaves it, through the pop-up's own targeted
+//     save (saveKind). Nothing changed = nothing written. What can't be saved yet says so beside Done (⚠ …) and Done waits for it.
+//   · Something NEW (present, person, group, occasion, paper, receipt) and ↪ Move make or change records only when they're finished, so
+//     they save when the pop-up closes, however it closes (Done, ✕, a tap outside). Opened and left alone = nothing is added.
+//     "Don't add it" (Move: "Don't move it") is the one way to leave without saving. If something's missing it stays open and says what.
+//   · One log line per visit to a pop-up. Dad's own pop-up is not one of these.
+const AUTO_KINDS=["budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
+function sheetAutos(E){return !!E&&AUTO_KINDS.indexOf(E.kind)>=0&&(E.kind==="more"?!!E.form.on&&!E.form.ask:["even","remtimes","spot"].indexOf(E.kind)>=0||!!E.id);}
+function sheetCloses(E){return !!E&&(E.kind==="move"||(!E.id&&["item","person","group","occ","paper","rcpt"].indexOf(E.kind)>=0));}
+function sheetKey(E){return JSON.stringify(E.form,(k,v)=>["msg","busy","adding","was","moveTo","dateErr","datesWas"].indexOf(k)>=0?undefined:v);}   // what she can change
+function sheetSeen(){if(gfEdit&&gfEdit.key===undefined){gfEdit.key=sheetKey(gfEdit);sheetOpen(gfEdit);}}   // as it opened (after the first draw: some boxes fill in then)
+function sheetOpen(E){if(sheetAutos(E))E.open=JSON.parse(JSON.stringify(E.form));}   // the form as it was last saved
+function onlyNew(mk,f,cur){   // mk(form) → the fields; → only the ones she changed since the last save (a change made on another device meanwhile stays). No record yet (cur) = all of them
+  const up=mk(f),was=cur&&gfEdit&&gfEdit.open?mk(gfEdit.open):null;
+  if(was)Object.keys(up).forEach(k=>{if(JSON.stringify(up[k])===JSON.stringify(was[k]))delete up[k];});
+  return up;
+}
+function savedShow(E){try{const s=document.getElementById("gf-saved");if(s){s.textContent=E.note;if(s.style)s.style.color=savedCol(E);}}catch(e){}}
+function savedCol(E){return /^⚠/.test(E.note||"")?"#b45309":"#15803d";}
+function sheetAuto(){   // → true when it saved
+  const E=gfEdit;if(!sheetAutos(E)||E.key===undefined||E.form.busy)return false;
+  const key=sheetKey(E);if(key===E.key){if(E.note&&!E.form.dateErr){E.note=E.changed?"✓ Saved":"";savedShow(E);}return false;}
+  const Q=gfQuiet={};let done;try{done=E.kind==="more"?moreKeep(E.form):saveKind(E.kind,E.id,E.form);}finally{gfQuiet=null;}
+  if(done===true){E.key=sheetKey(E);sheetOpen(E);if(Q.log){E.log=Q.log;E.changed=true;}}
+  E.why=done===true?E.form.dateErr||"":Q.msg||"Something's missing";   // what she still has to fix
+  E.note=E.why?"⚠ Not saved yet: "+E.why:E.changed?"✓ Saved":"";
+  savedShow(E);return done===true;
+}
+function autoSave(){return itemOpen()?itemAuto():sheetAuto();}
+function sheetDone(stay){   // stay = the Done button: it waits when something can't be saved; ✕ and a tap outside just close
+  sheetAuto();const E=gfEdit;if(stay&&/^⚠/.test(E.note||"")){toast(E.why);return;}
+  if(E.log)log(E.log);gfEdit=grpBack(E);gfDraw();
+}
+function gfDrop(){   // "Don't add it": close, nothing written
+  if(addpLive()){gfEdit=gfUnder;gfUnder=null;gfDraw();return;}   // GIFTADDP: back to the pop-up underneath
+  gfEdit=grpBack(gfEdit);gfDraw();
+}
+function sheetBtns(){   // the pop-up's first buttons
+  const E=gfEdit,done='<button class="gf-tool gf-save" onclick="gfSave()">Done</button>';
+  return sheetCloses(E)?done+'<button class="gf-tool" onclick="gfDrop()">'+(E.kind==="move"?"Don\'t move it":"Don\'t add it")+'</button>':
+    done+'<span id="gf-saved" style="font-size:12.5px;font-weight:700;color:'+savedCol(E)+'">'+esc(E.note||"Changes save as you make them")+'</span>';
+}
+function pdReady(f,old,kept){   // the date rows that can be saved now; f.dateErr = what's wrong with the ones that can't (an old one stays as it was)
+  f.dateErr="";
+  return (f.dates||[]).filter(x=>{
+    if(!x.id&&!x.m&&!x.d&&!x.y&&!x.label&&!x.when)return false;   // a new row she hasn't touched
+    if(pdChanges({bdayGets:f.bdayGets,dates:[x]},old))return true;   // each one checked by itself
+    f.dateErr=(gfQuiet&&gfQuiet.msg)||"a date isn't finished";if(x.id)kept[x.id]=1;return false;});
+}
+function pdSeen(f,rows,up,OD){   // the rows just added learn their ids, so the next save changes them instead of adding them again
+  const ids=Object.keys(up).filter(k=>/^dates\/[^\/]+$/.test(k)&&up[k]).map(k=>k.slice(6));
+  rows.filter(x=>!(x.id&&OD[x.id]&&typeof OD[x.id]==="object")).forEach((x,i)=>{x.id=ids[i];});
+  f.datesWas=f.dates.filter(x=>x.id).map(x=>x.id);
+}
+// GIFTAUTOALL_END
+function saveKind(kind,id,f){   // one pop-up's save → true · false = something to fix (a toast said what) · "gone" = it has already closed or moved on
+  if(kind==="rcpt"){if(!rcptSave())return false;   // GIFTS_RCPT
+  }else if(kind==="rfix"){if(!rfixSave(f))return false;   // RCPTFIX
+  }else if(kind==="paper"){if(!paperSave(id,f))return false;   // GIFTPAPER
+  }else if(kind==="spot"){if(!spotSave(f))return false;   // JOURNEY
   }else if(kind==="gsecs"){grpSecsSave(f);   // GIFTS_GROUPS
   }else if(kind==="remtimes"){if(!prTimesSave(f))return;   // PEOPLEREMIND: ⏰ Reminder times — only the numbers she changed
   }else if(kind==="even"){
     const rec={pct:Math.max(0,num(f.pct)==null?15:num(f.pct)),n:Math.max(1,num(f.n)==null?2:Math.round(num(f.n)))};
     node("settings").even=rec;write("gifts/settings/even",rec,"set");log("Even-steven: "+rec.pct+"% or "+rec.n+" gifts");
   }else if(kind==="move"){
-    const it=gfData.items[id];if(!it){gfEdit=null;return gfDraw();}
+    const it=gfData.items[id];if(!it){gfEdit=null;gfDraw();return "gone";}
     const held=f.occ===GF_HOLD,up={pids:f.pids.length?f.pids.slice():null,occ:f.occ,sec:held?(it.sec||""):(f.sec||"")};   // STASH: held keeps its person + section until it's brought in
     if(held&&f.was.occ!==GF_HOLD)up.heldFrom=f.was.occ;
     if(it.paper&&it.paper===defaultPaper(f.was.pids,f.was.sec,f.was.occ)){const np=defaultPaper(f.pids,f.sec,f.occ);if(np)up.paper=np;}   // auto paper follows the new person
@@ -897,15 +954,17 @@ function gfSave(){
     log(f.occ===GF_HOLD?"🗄 On hold: "+it.name+" (from "+((occ(f.was.occ)||{}).name||"")+")":"Moved: "+it.name+": "+names(f.was.pids)+" → "+names(f.pids)+(f.occ!==f.was.occ?" ("+((occ(f.occ)||{}).name||"")+")":""));
   }else if(kind==="person"){
     const pid=id||newId("people","p-"+slug(f.name));const kid=/^k_/.test(pid);
-    const name=kid?f.name:String(f.name||"").trim();if(!name){toast("Needs a name");return;}
-    const pd=pdChanges(f,(gfData.people||{})[pid]);if(!pd)return;   // PEOPLEDATES: ticks + dates as slash paths, only what changed (null = fix a date first)
+    const name=kid?f.name:String(f.name||"").trim();if(!name){toast("Needs a name");return false;}
+    const pd=pdChanges(f,(gfData.people||{})[pid],!!id);if(!pd)return false;   // PEOPLEDATES: ticks + dates as slash paths, only what changed (null = fix a date first)
     prShipChange(f,(gfData.people||{})[pid],pd);   // PEOPLEREMIND: how it gets there, in the same ONE update
-    const up={paper:String(f.paper||"").trim()||null,birthday:f.birthday||null,sizes:String(f.sizes||"").trim().slice(0,120)||null,note:String(f.note||"").trim()||null};   // sizes: GIFTS_OCC
-    if(!kid){up.name=name;up.group=f.group||"other";}else{up.group="kids";up.kid=pid.slice(2);}
+    const up=onlyNew(g=>{const u={paper:String(g.paper||"").trim()||null,birthday:g.birthday||null,sizes:String(g.sizes||"").trim().slice(0,120)||null,note:String(g.note||"").trim()||null};   // sizes: GIFTS_OCC
+      if(!kid){u.name=String(g.name||"").trim();u.group=g.group||"other";}return u;},f,(gfData.people||{})[pid]);   // GIFTAUTOALL
+    if(kid&&!((gfData.people||{})[pid]||{}).kid){up.group="kids";up.kid=pid.slice(2);}
+    if(id&&!Object.keys(up).length&&!Object.keys(pd).length)return true;   // GIFTAUTOALL: nothing new
     if(!id)up.ts=Date.now();
     const cur=node("people")[pid]=Object.assign({},node("people")[pid]||{});Object.keys(up).forEach(k=>{if(up[k]==null)delete cur[k];else cur[k]=up[k];});
     pdApply(cur,pd);write("gifts/people/"+pid,Object.assign(up,pd),"update");log((id?"Edited person: ":"Added person: ")+name);   // PEOPLEDATES: ticks + dates in the same ONE update
-    if(!id&&addpLive())return addpBack(pid);   // GIFTADDP: back to the receipt / present underneath, the new person picked
+    if(!id&&addpLive()){addpBack(pid);return "gone";}   // GIFTADDP: back to the receipt / present underneath, the new person picked
   }else if(kind==="budget"){
     const b=num(f.budget),rec={};if(b!=null)rec.budget=b;
     if(f.secs){const s={};Object.keys(f.secs).forEach(k=>{const v=num(f.secs[k]);if(v!=null)s[k]=v;});if(Object.keys(s).length)rec.sec=s;}
@@ -914,22 +973,36 @@ function gfSave(){
     (node("plan")[f.occ]=node("plan")[f.occ]||{})[f.key]=rec;write("gifts/plan/"+f.occ+"/"+f.key,Object.keys(rec).length?rec:null,Object.keys(rec).length?"set":"remove");
     log("Budget "+f.label+" → "+(b!=null?money(b):"none"));
   }else if(kind==="group"){
-    const name=String(f.name||"").trim();if(!name){toast("Needs a name");return;}
-    {const twin=groups().find(g=>g.id!==id&&String(g.name||"").trim().toLowerCase()===name.toLowerCase());if(twin){toast("There's already a group called "+twin.name);if(!id){gfEdit=null;gfGrp=twin.id;gfDraw();}return;}}   // GIFTS_GROUPEDIT: no second "Polar"
+    const name=String(f.name||"").trim();if(!name){toast("Needs a name");return false;}
+    {const twin=groups().find(g=>g.id!==id&&String(g.name||"").trim().toLowerCase()===name.toLowerCase());if(twin){toast("There's already a group called "+twin.name);if(!id){gfEdit=null;gfGrp=twin.id;gfDraw();return "gone";}return false;}}   // GIFTS_GROUPEDIT: no second "Polar"
     const gid=id||newId("groups",slug(name));if(!id)gfGrp=gid;const up={name,emoji:String(f.emoji||"").trim()||"👥"};if(!id)up.order=50+groups().length;   // GIFTS_GROUPEDIT: a new group opens, ready for ＋ Add a person
     node("groups")[gid]=Object.assign({},node("groups")[gid]||{},up);write("gifts/groups/"+gid,up,"update");log((id?"Renamed group: ":"Added group: ")+name);
   }else if(kind==="occ"){
-    const name=String(f.name||"").trim();if(!name){toast("Needs a name");return;}
-    if(!id){gfEdit=null;gfStartOcc(f.kind||"other",name,f.date||"",occExtra(f));return;}   // GIFTS_OCC: for + budget in the ONE set
-    const up={name,date:f.date||"",budget:num(f.budget),closed:f.closed?true:null};
-    if(f.kind==="birthday")up.for=f.for||null;   // GIFTS_OCC
-    if(f.orderBy!==undefined)up.orderBy=isIso(f.orderBy)?f.orderBy:null;   // GIFTS_REMIND: in the same ONE update
-    const o=gfData.occasions[id];Object.keys(up).forEach(k=>{if(up[k]==null)delete o[k];else o[k]=up[k];});write("gifts/occasions/"+id,up,"update");
+    const name=String(f.name||"").trim();if(!name){toast("Needs a name");return false;}
+    if(!id){gfEdit=null;gfStartOcc(f.kind||"other",name,f.date||"",occExtra(f));return "gone";}   // GIFTS_OCC: for + budget in the ONE set
+    const up=onlyNew(g=>{const u={name:String(g.name||"").trim(),date:g.date||"",budget:num(g.budget),closed:g.closed?true:null};
+      if(g.kind==="birthday")u.for=g.for||null;   // GIFTS_OCC
+      if(g.orderBy!==undefined)u.orderBy=isIso(g.orderBy)?g.orderBy:null;   // GIFTS_REMIND: in the same ONE update
+      return u;},f,gfData.occasions[id]);   // GIFTAUTOALL
+    const o=gfData.occasions[id];Object.keys(up).forEach(k=>{if(up[k]==null)delete o[k];else o[k]=up[k];});let n=Object.keys(up).length;if(n)write("gifts/occasions/"+id,up,"update");
     const secs=o.secs=o.secs||{};let nextOrder=Object.keys(secs).reduce((m,k)=>Math.max(m,+(secs[k].order)||0),-1)+1;
     f.secs.forEach((s,i)=>{const nm=String(s.name||"").trim();if(!nm)return;const sid=s.id||newId2(secs,slug(nm));const rec={name:nm,emoji:String(s.emoji||"").trim()||"🎁",order:s.id?((secs[s.id]||{}).order||0):nextOrder++};
-      const old=secs[sid]||{};if(old.name===rec.name&&old.emoji===rec.emoji&&s.id)return;secs[sid]=Object.assign({},old,rec);write("gifts/occasions/"+id+"/secs/"+sid,rec,"update");});
-    log("Edited "+name);
+      const old=secs[sid]||{};if(old.name===rec.name&&old.emoji===rec.emoji&&s.id)return;secs[sid]=Object.assign({},old,rec);write("gifts/occasions/"+id+"/secs/"+sid,rec,"update");s.id=sid;n++;});   // GIFTAUTOALL: s.id = the next save knows it
+    if(n)log("Edited "+name);
   }
+  return true;
+}
+function gfSave(){
+  if(!gfEdit)return;const {kind,id,form:f}=gfEdit;const back=grpBack(gfEdit);   // GIFTS_GROUPEDIT
+  if(kind==="item"&&id)return itemDone(true);   // GIFTAUTO: already on the list = saved as it's changed; Done only closes
+  if(sheetAutos(gfEdit))return sheetDone(true);   // GIFTAUTOALL
+  if(kind==="item"){
+    const name=String(f.name||"").trim();if(!name){toast("What is it?");return;}
+    const from=fromResolve(f),rec=itemRec(null,f,from,name);   // FROMOTHERS: a typed new name becomes their person first (ONE update)
+    const iid=uid();node("items")[iid]=rec;write("gifts/items/"+iid,rec,"set");
+    if(!rec.from)moreTouched(rec.occ,rec.pids);   // BUYMORE: added for someone still marked 🛒 → ask
+    log("Added: "+name+" → "+names(f.pids)+(rec.paid!=null?" "+money(rec.paid):"")+(from?" · 🎁 "+giverName(from)+" is buying it":""));
+  }else if(saveKind(kind,id,f)!==true)return;
   gfEdit=back;toast("✓ Saved");if(gfMoreQ.length){moreNext();return;}gfDraw();   // BUYMORE: "Done shopping for …?" next
 }
 function newId2(o,base){let id=base,n=2;while(o[id])id=base+"-"+(n++);return id;}
@@ -1923,6 +1996,7 @@ function grpSecsSave(f){   // ONE update per section that changed, under gifts/g
   rows.forEach(x=>{
     if(!any)return;const old=x.s.virtual?null:secs[x.s.id];if(old&&same(x,old))return;
     const sid=x.s.id||newId2(secs,slug(x.nm)),rec={name:x.nm,emoji:x.em,order:old?(+old.order||0):x.s.virtual?0:next++};
+    x.s.id=sid;x.s.virtual=false;   // GIFTAUTOALL: the next save knows it
     secs[sid]=Object.assign({},old||{},rec);write("gifts/groups/"+gid+"/secs/"+sid,rec,"update");n++;
   });
   if(!Object.keys(secs).length)delete g.secs;
@@ -2087,12 +2161,12 @@ function pdDateStr(x){   // a form row → {date:"YYYY-MM-DD"|"--MM-DD"} or {err
   if(y&&m===2&&d===29&&!pdLeap(+y))return {err:"February "+y+" had no 29th"};
   return {date:(y||"-")+"-"+pad2(m)+"-"+pad2(d)};
 }
-function pdChanges(f,old){   // → {"<path under the person>": value | null} — only what changed. null = something to fix (toast said what)
+function pdChanges(f,old,skip){   // → {"<path under the person>": value | null} — only what changed. null = something to fix (toast said what)
   if(!f||!f.bdayGets)return {};   // a form without these fields changes nothing here
-  old=old||{};const up={},ob=pdGets(old.bdayGets),OD=old.dates||{},kept={};
+  old=old||{};const up={},ob=pdGets(old.bdayGets),OD=old.dates||{},kept={},rows=skip?pdReady(f,old,kept):(f.dates||[]);   // GIFTAUTOALL: skip = save the dates that are finished, leave the rest
   const ticks=(p,a,b)=>PD_GETS.forEach(t=>{const on=!!a[t[0]];if(on!==!!b[t[0]])up[p+t[0]]=on?true:null;});
   ticks("bdayGets/",f.bdayGets,ob);
-  for(let i=0;i<(f.dates||[]).length;i++){const x=f.dates[i];
+  for(let i=0;i<rows.length;i++){const x=rows[i];
     const r=pd3Str(x);if(r.err){toast(r.err);return null;}   // PEOPLEDATES3: every year, Nth weekday or once
     const kind=x.kind==="other"?"other":"anniversary",label=kind==="other"?String(x.label||"").trim().slice(0,60):"",gets=pdGets(x.gets);
     const o=x.id&&OD[x.id]&&typeof OD[x.id]==="object"?OD[x.id]:null;
@@ -2104,6 +2178,7 @@ function pdChanges(f,old){   // → {"<path under the person>": value | null} �
     ticks(p+"gets/",gets,pdGets(o.gets));
   }
   (f.datesWas||[]).forEach(id=>{if(!kept[id]&&OD[id])up["dates/"+id]=null;});   // only dates this form showed (one added elsewhere meanwhile stays)
+  if(skip)pdSeen(f,rows,up,OD);
   return up;
 }
 function pdApply(rec,up){   // the same slash paths onto this device's copy (empty parents go, as they do in the database)
@@ -2462,7 +2537,7 @@ const PD3_CSS=`
 .pd3-add{flex:none;white-space:nowrap}
 .pd3-of{flex:none;font-size:12px;font-weight:700;color:var(--muted)}
 `;
-Object.assign(window,{giftNowLines:pd3Now,gfPd3Set,gfPd3Pick,gfPd3Add,gfPd3Done,gfPdCalMarks});
+Object.assign(window,{giftNowLines:pd3Now,gfPd3Set,gfPd3Pick:autoTap(gfPd3Pick),gfPd3Add,gfPd3Done,gfPdCalMarks});
 window._pd3Test={next:pd3Next,nth:pd3Nth,str:pd3Str,row:pd3Row,batch:pd3Batch,card:pd3Card,marks:pd3Marks,calMarks:gfPdCalMarks,dateRow:pd3DateRow,css:PD3_CSS,PICKS:PD3_PICKS};
 // PEOPLEDATES3_END
 
@@ -2591,7 +2666,7 @@ function squareTo(file,px,q){return new Promise((res,rej)=>{const img=new Image(
 async function gfPaperPic(input){
   const E=gfEdit,f=paperF(),file=input&&input.files&&input.files[0];if(!f||!file)return;f.busy=true;f.msg="";gfDraw();
   try{f.pic=await squareTo(file,PAPER_PX,0.72);}catch(e){f.msg="That picture couldn't be read. Try a different one.";}
-  f.busy=false;if(gfEdit===E)gfDraw();
+  f.busy=false;if(gfEdit===E){sheetAuto();gfDraw();}   // GIFTAUTOALL: a paper already on the list saves its new picture
 }
 function paperSave(id,f){
   if(f.busy){toast("The picture is still loading");return false;}
@@ -2609,7 +2684,7 @@ function paperSave(id,f){
   node("papers")[pid]=rec;moved.forEach(it=>{gfData.items[it.id].paper=name;up["items/"+it.id+"/paper"]=name;});
   if(moved.length){up["papers/"+pid]=rec;write("gifts",up,"update");}else write("gifts/papers/"+pid,rec,"set");
   log((id?"🎨 Changed paper: ":"🎨 Added paper: ")+name+(rec.pids?" → "+paperWho(rec.pids):""));
-  gfView="papers";gfPaperK=paperKey(name);return true;
+  f.was=name;gfView="papers";gfPaperK=paperKey(name);return true;
 }
 function paperDelete(id){
   const p=(gfData.papers||{})[id];if(!p)return true;const n=paperItems(paperKey(p.name),p.occ).length;
@@ -2687,7 +2762,7 @@ function gfBody(){   // what's under the 🔎 box: the answers while something i
     remCard()+   // GIFTS_REMIND: ⏰ reminders above the occasions + views
     (o?occBar()+viewNav()+(gfView==="person"&&gfPid?personView(o,gfPid):V[gfView]?V[gfView](o):peopleView(o)):emptyView());
 }
-function gfDraw(){gfFindFocus(gfPaint);}   // GIFTFIND: keep the cursor in the 🔎 box
+function gfDraw(){gfFindFocus(gfPaint);sheetSeen();}   // GIFTFIND: keep the cursor in the 🔎 box
 function gfPaint(){
   if(!gfRoot)return;
   let body;
@@ -2811,7 +2886,8 @@ window.renderGifts=function(el,ah){
   gfRoot=el;gfAh=ah||"";gfListen();gfDraw();
 };
 Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
-Object.assign(window,{gfAutoIn,gfSetDraw:autoTap(gfSetDraw),gfTogglePid:autoTap(gfTogglePid),gfNeed:autoTap(gfNeed),gfSplitMode:autoTap(gfSplitMode),gfFromPick:autoTap(gfFromPick),gfFromFormTick:autoTap(gfFromFormTick)});   // GIFTAUTO: the present sheet's options save themselves
+Object.assign(window,{gfAutoIn,gfSetDraw:autoTap(gfSetDraw),gfTogglePid:autoTap(gfTogglePid),gfNeed:autoTap(gfNeed),gfSplitMode:autoTap(gfSplitMode),gfFromPick:autoTap(gfFromPick),gfFromFormTick:autoTap(gfFromFormTick),
+  gfDrop,gfPaperPid:autoTap(gfPaperPid),gfPaperAll:autoTap(gfPaperAll),gfOccFor:autoTap(gfOccFor),gfPdTick:autoTap(gfPdTick),gfPdDel:autoTap(gfPdDel)});   // GIFTAUTO · GIFTAUTOALL: a tapped option saves itself
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
   setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;},find:FIND_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();

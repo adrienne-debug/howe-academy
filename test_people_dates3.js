@@ -90,6 +90,10 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function reset(d, today, w) { w = w || N; w.S.writes.length = 0; w.S.toasts.length = 0; w.S.gr.length = 0; w.S.dry = false; w.S.mom = true; w.S.kiosk = false; w.S.tv = false; w.S.corner = false; w.S.today = today || "2026-12-10";
   w.T.setData(clone(d || {})); w.T.reset(); w.T.setRoot(root, "<nav/>"); if (w.P) w.P.resetUndo(); w.R.setOn(true); }
 const nonLog = () => S.writes.filter(x => x.path !== "gifts/log");
+// GIFTAUTOALL (2026-12-24): each tap saves by itself, so a visit's updates are read together, as the database would end up
+const visit = () => { const o = {}; nonLog().forEach(w => Object.keys(w.val || {}).forEach(k => { const m = /^(dates\/[^/]+)\/(?:(gets)\/)?([^/]+)$/.exec(k), r = m && o[m[1]];
+  if (!r) { o[k] = w.val[k]; return; } const at = m[2] ? (r.gets = r.gets || {}) : r; if (w.val[k] == null) delete at[m[3]]; else at[m[3]] = w.val[k]; if (r.gets && !Object.keys(r.gets).length) delete r.gets; })); return o; };
+const onlyOn = p => nonLog().length > 0 && nonLog().every(w => w.op === "update" && w.path === p);
 const addD = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const ALL = { present: true, card: true, text: true, call: true };
 // an independent Nth-weekday: walk the month's days
@@ -280,8 +284,8 @@ console.log("\n# the person form: how often, quick picks, saved as leaves in the
   ok("…the row shows Which / Day / of / Month and the picks (Mother's Day on)", /<option value="2" selected>2nd</.test(root.innerHTML) && /<option value="0" selected>Sunday</.test(root.innerHTML) && /<option value="5" selected>May</.test(root.innerHTML) &&
     /class="gf-pick on" onclick="gfPd3Pick\(0,0\)">Mother&#39;s Day</.test(root.innerHTML) && /gfPd3Pick\(0,1\)">Father&#39;s Day</.test(root.innerHTML) && /gfPd3Pick\(0,2\)">Thanksgiving</.test(root.innerHTML));
   W.gfPdTick(0, "card"); W.gfSave();
-  let w = nonLog(), up = w[0] && w[0].val, k = up && Object.keys(up).find(q => /^dates\//.test(q));
-  ok("saved: ONE update of the person, the new date = {kind, when:'nth', nth:'05-2-0', ts, label, gets} — no date", w.length === 1 && w[0].path === "gifts/people/p-gma" && k &&
+  let up = visit(), k = up && Object.keys(up).find(q => /^dates\//.test(q));
+  ok("saved on the person only, the new date = {kind, when:'nth', nth:'05-2-0', ts, label, gets} — no date", onlyOn("gifts/people/p-gma") && k &&
     JSON.stringify(Object.assign({}, up[k], { ts: 0 })) === JSON.stringify({ kind: "other", when: "nth", nth: "05-2-0", ts: 0, label: "Mother's Day", gets: { card: true } }), up);
   ok("…the 🎂 list shows ⭐ Mother's Day on Sun May 9 2027", (W.gfGo && 0, (() => { const v = T.pd.view("2026-12-10"); const i = v.indexOf("May 2027"); return i > 0 && /pd-day">9<\/span><span class="gf-pn">Gran Ada<span class="gf-pc">⭐ Mother&#39;s Day/.test(v.slice(i)); })()));
   ok("…its card reminder works it out (have a card from Apr 29)", P.lines("2027-04-29", 9).some(r => r.pid === "p-gma" && r.what === "have" && /Mother's Day Sun May 9/.test(r.text)) && !P.lines("2027-04-28", 9).some(r => r.pid === "p-gma" && r.what === "have"));
