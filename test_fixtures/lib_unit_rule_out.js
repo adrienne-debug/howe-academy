@@ -9,6 +9,7 @@
 const S = "  // LIBUNITRULE_START", E = "  // LIBUNITRULE_END\n";
 const HOOK = "    if (typeof lurBuild === \"function\") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on\n";
 function nb(s) {
+  s = require("./lib34_rule_out.js").nb(s);   // 🌱 LIB34RULE (2026-12-24) wraps lurBuild and nbWaiting from its own block: taken out first
   if (s.indexOf(S) < 0) return s;
   const a = s.indexOf(S), b = s.indexOf(E);
   if (b < a || s.indexOf(S, a + 1) >= 0) throw new Error("lib_unit_rule_out: LIBUNITRULE is not one marked block");

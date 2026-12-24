@@ -29,7 +29,8 @@ function nb(s) {
   s = swap(s, 'used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): "', 'used a new way (match, choose, write, draw, act): "', "the guide line");
   s = swap(s, "(Vocabulary cards, else nothing) \u00b7 NB_VOCAB34: 3rd\u20134th grade too", "(Vocabulary cards, else nothing)", "the hook-up line's note");
   s = swap(s, "(w.how || VC_HOW) + '</div>') + '\\n' + lbCard(lbLabel(\"What a right one looks like\")", "VC_HOW + '</div>') + '\\n' + lbCard(lbLabel(\"What a right one looks like\")", "the answers page line");
-  if (/VOCAB34|V34_|v34[A-Z]|haVocab34|vcw\.ways|w\.how/.test(s)) throw new Error("vocab34_out: something of NB_VOCAB34 is left");
+  // the leftover check skips long base64 text (the cursive font, NBCURSIVE 2026-12-24, holds "v34" + a capital by chance)
+  if (/VOCAB34|V34_|v34[A-Z]|haVocab34|vcw\.ways|w\.how/.test(s.replace(/"[A-Za-z0-9+\/=]{2000,}"/g, '""'))) throw new Error("vocab34_out: something of NB_VOCAB34 is left");
   return s;
 }
 module.exports = { out, nb, controlChain: "2026-12-26v" };

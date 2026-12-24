@@ -13,9 +13,9 @@
 //   6. the fixture: test_fixtures/story_words_out.js takes STORYWORDS out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const STK = require("./test_fixtures/story_time_out.js");   // 📖 STORYTIME (the Pre-K/K stages in front, 2026-12-23; test_story_time.js) is taken out: this test is about the 1st–2nd path as it was built
-const HTML = STK.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const HTML = STK.out(require("./test_fixtures/muldiv_path_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // ✖️ MULDIVPATH (2026-12-24, a later path: it added to the answer-card line) comes out first
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
-const NBSRC = STK.nb(require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
+const NBSRC = STK.nb(require("./test_fixtures/read_wait_out.js").nb(require("./test_fixtures/muldiv_path_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"))));
 const FIX = require("./test_fixtures/story_words_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
@@ -106,7 +106,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
 
 console.log("\n4. The drill card");
 ok(once(HTML, `if(!bigVis&&cat==="Story Words"&&typeof stwVis==="function") bigVis=stwVis(it.prompt)||"";`) && OLDHTML.indexOf("stwVis") < 0, "the picture: a Story Words card's big picture is its little story");
-ok(once(HTML, '||cat==="Story Words")&&_catMode==="flip"&&!!_vocabDef);') && OLDHTML.indexOf('cat==="Story Words"') < 0 && /\|\|cat==="[^"]+"\)&&_catMode==="flip"&&!!_vocabDef\);/.test(OLDHTML), "the answer-card line: a Story Words flip card with a back counts as an answer card, as a Calendar, Money, Clock or adding card does");
+ok(once(require("./test_fixtures/hs_path_out.js").out(HTML), '||cat==="Story Words")&&_catMode==="flip"&&!!_vocabDef);') && OLDHTML.indexOf('cat==="Story Words"') < 0 && /\|\|cat==="[^"]+"\)&&_catMode==="flip"&&!!_vocabDef\);/.test(OLDHTML), "the answer-card line: a Story Words flip card with a back counts as an answer card, as a Calendar, Money, Clock or adding card does");
 ok(/\(\(_learnFlip\|\|cat==="Number Sense"[^)]*\)\?'the answer':'definition'\)/.test(HTML) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"[^)]*\)\?_backText:/.test(HTML), "…so its hint says “tap to see the answer” and its back shows plain (those lines untouched)");
 
 console.log("\n5. The notebooks");

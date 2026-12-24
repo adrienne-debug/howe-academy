@@ -2119,6 +2119,49 @@ rules are covered?" (All About Spelling's 21 rule cards, Levels 1–4, already c
 - Joining never duplicates a word the kid already holds in Sight Words (`_ustApply` matches deck + name), and a kid's own
   cat_intro_max and Mom's How-to note are kept. Lucy's own Sight Words cards are untouched unless Mom puts her on the path.
 
+## ARTPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions
+and get all the things built and done". The report's Art row: "An Art Path with two sides: art words, and picture study of famous
+works (about 3 artists a year, 8 pictures each). Notebook page: look and tell, then draw with this week's element. Paintings old
+enough to be free to use can be shown", and "Colors becomes the first branch of an Art path when that is built". His rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Until now art had no unit.
+Test `test_art_path.js`; fixture `test_fixtures/art_path_out.js` (`out` cuts the block by its marks, `nb` for notebooks.js; opted
+into `control_chain.js`, "2026-12-24u").
+
+- **art_path** — a starter path (🖼️ Art Path, starterVer 1), for every grade. The block sits right above UNITDEL_START, outside
+  STARTER_UNITS, and adds its own registry row (`STARTER_UNITS.art_path=`) and How-to lines, so **no other app line changes**:
+  nothing on the drill's picture lines or its answer-card line. The drill shows the unit's own pictures (UNITPIC) and the flip
+  face each deck asks for.
+- **15 stages.** K–2nd: 1 Lines, 2 Shapes and texture, 3 Mixing colors, 4 Color families, 5 Kinds of art, then picture study of
+  6 Vincent van Gogh, 7 Claude Monet, 8 Mary Cassatt. 3rd–4th: 9 Value, pattern and balance, then 10 Katsushika Hokusai,
+  11 Winslow Homer. 5th–8th: 12 Art through time, then famous pictures of 13 the Renaissance, 14 the 1600s, 15 the 1800s.
+  A child can join at any stage; Mom picks it.
+- **Four decks**, all flip. "Art Words" (56): the word, with a code-drawn picture where one helps (`artDraw`, saved on the unit
+  as `{svg}` like the Geography pictures), on the front; what it means on the back. "Famous Pictures" (`flipFace:"name"`, one
+  new at a time): the picture alone on the front, its name on the back. "Artists": a question on the front with the picture,
+  the answer on the back — three or four cards for a one-artist set, one "Who painted …?" a picture for a set that mixes artists.
+  "Color Mixing": see next.
+- **The Colors Path is its first branch.** Stage 3 lists the Colors Path's own 8 "Color Mixing" cards, read from `COLP_STAGES`
+  (same deck, names, backs, families), so a card learned there is the same card here. STAGEDONE passes the stage over for a
+  child who has them all on the ladder. `colors_path` is not touched: a child on Colors keeps their place and every card.
+- **The pictures are free to use.** Every picture is a public-domain work by an artist who died in 1926 or before, hot-linked
+  from Wikimedia Commons at one of its standard widths, the way the Rocks unit shows its photos, so the unit carries no image
+  bytes. `ART_SETS` rows hold the Commons hash path and file name (`artPicUrl`); the test rebuilds each hash from the file
+  name. **34 pictures in 8 sets** (5, 6, 3, 3, 3, 4, 4, 6). Each address in the unit was fetched from the cloud on 2026-12-24
+  and the picture looked at; the same address is used on a card and on paper. Commons turned away many requests from the
+  cloud (429), so the width is 500 px where that answered and the row's own `w` (960 or 330) where only that width did, and
+  nine planned pictures whose address never answered were left out (Wheatfield with Crows, The Last Supper, The School of
+  Athens, Snap the Whip and five more). Adding them later = a row in `ART_SETS` once the address is seen to load. The credit
+  ("Public domain · Wikimedia Commons") never names the artist, because a card may be asking for it.
+- **ARTDATA** (`ART_WORDS`, `ART_SETS`, `artPicUrl`, `artDraw`, `artWordList`, `artPicList`) is the same text in index.html
+  and notebooks.js NB_ARTPATH; the test holds the two together. To add a picture or a word, change both and bump `starterVer`
+  so a family that already added the unit gets ＋ Add the new stages / cards.
+- **Tags.** `family:"arts"` (the Units tab's Art and music family, UNITFAM) and `gradeStart` for Pre-K, K (stage 1), 3rd–4th
+  (stage 9) and 5th–8th (stage 12), read by the setup survey. 1st and 2nd are left off on purpose: the 1st–2nd one-tap button
+  (GRADEUNITS) reads those two today and pins its first-day card count, so that list is its own thread's to change.
+- Writes: none in the block. Not on the one-tap start buttons or the weekly unit feed (those threads own their lists).
+
 ## COLORSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I feel like Julian pretty much knows all his colors now. Think we need to move
@@ -2174,7 +2217,6 @@ blocks and added to the `_learnFlip` line; their three tests take it out first).
 - Not done: no switch on the Notebook tab's Extra pages (the page prints whenever the child has the cards); Ellis's and Lincoln's
   own notebooks don't take the page; no dollar bills drawn; heads-side portraits are not drawn (real coins alongside).
 
-
 ## MONEYCHANGE
 
 💵 Money Path stage 7, **Making change** (Andrew 2026-12-23: "lets add that level to the path", after hearing the path stopped
@@ -2192,7 +2234,6 @@ before making change, "like paying $1 for a 65¢ snack").
   that is more than the price; a day none covers is left out, and no day → no box. The change is on the grown-up's page only.
 - Tests: `test_money_change.js`; fixture `test_fixtures/money_change_out.js` (`out` and `nb`), which `money_path_out.js` calls
   first. Fit measured in the three notebooks (default looks) with every section on; not seen on real paper or a tablet.
-
 
 ## COINPICS
 
@@ -2244,8 +2285,6 @@ families have credit for what they have done").
   first; `test_money_path.js`, `test_money_change.js` and `test_coin_pics.js` take it out at load.
 - Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
   paper or a tablet; Burris / DeWalt copies.
-
-
 
 ## CALENDARPATH
 
@@ -2364,6 +2403,45 @@ checks the tree with it taken out).
 - Writes: none.
 
 
+
+## READSKILLS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"; the list's piece 8 = reading skills past main idea, as stages 5 and up of the Story Words Path, the notebook
+page following) and, the same day, on overlaps: "make sure current families have credit for what they have done". His rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Test
+`test_read_skills.js`; fixture `test_fixtures/read_skills_out.js` (`out` for index.html, `nb` for notebooks.js; opted into
+`control_chain.js`, "2026-12-25r"; `story_time_out.js` runs it first, and `test_story_time.js` checks the tree with it taken out).
+
+- **Where**: index.html `READSKILLS`, right after `STORYTIME_END` (above CLOCKPATH_START). It edits no other line: it wraps the
+  `story_words_path` registry row (starterVer 2 → 3), `stwText` (finds these texts by title) and `stwVis` (their words are set
+  at 18px, not 22px: they are twice as long).
+- **RSK_STAGES**: 5 Problem and solution · 6 Character traits · 7 Cause and effect · 8 Lesson and theme · 9 Point of view ·
+  10 Fact or opinion · 11 Key details and summary · 12 Nonfiction parts · 13 Clues and inferences. 139 cards in the same
+  "Story Words" deck, ordered after the 83 that were there (order 84 …). Word cards first in each stage, then text cards.
+- **Credit**: nothing that was there moves — same unit id, same deck, stage numbers go on from 5, every old card keeps its name
+  and order. A family's copy gets the stages by ＋ Add the new stages (149 record writes, no kid's list written).
+- **RSK_TEXTS**: ten texts of five or six sentences (45–70 words). Six stories — three first person (I, me), three third person
+  (one is the fable of the crow and the pitcher, retold) — and four with true facts, each with ONE opinion sentence in it.
+  A text card's name is its question with the title in “ ” (`RSK_ASK`), its back from `RSK_BACK`. No quote marks or
+  apostrophes anywhere in a text (card names are keys). Stage 10 also has twelve "Fact or opinion: …" sentence cards; Stage 12
+  is word cards only (heading, caption, glossary, index, table of contents …).
+- **No overlap**: no other starter unit had a card on any of these (checked 2026-12-24; the test checks names again). Similes,
+  metaphors, idioms, synonyms and antonyms are NOT here: the vocabulary unit's "Word Skills" deck has them.
+- **Notebook** (notebooks.js `NB_READSKILLS`, right after `NB_STORYTIME_END`; names start `rdk` / `RDK_` because `rs` / `RS_` is
+  the reasoning ladder's): wraps `swWeek`, `swBody`, `swKey` and edits no other line. A child with ONE card of Stages 5–13 gets
+  the same Story words page (same place, same header) drawn from here: "My reading words", one of the ten texts the child has a
+  card for (two in a week with no Read and answer: a story and true facts) with up to three asks — the newest skills, one place
+  taking turns among the older ones — then the same skills about that week's Read and answer passages by kind, then a small
+  made-up book page with four numbered parts to name (Nonfiction parts reached; every week while it is the newest stage, every
+  other week after) or a box about the child's own book. `rdkTrim` cuts a list of asks to the lines there is room for (measured
+  in Chrome: fits at every stage over ten weeks, with and without Read and answer). A card's kind comes from its name
+  (`rdkKindOf`): the why / clue questions by exact name, the rest by their reading word. No card of these stages → the page
+  NB_STORYWORDS makes, byte for byte.
+- Not done: Ellis's, Lincoln's and the Pre-K/K notebooks have no Story words page; not in the one-tap grade start or the
+  weekly feed (a 3rd grader starts at Stage 5 by the Start form); compare and contrast, text structure and poem / play parts
+  beyond three word cards; Burris and DeWalt not synced; not seen on a real device or printed.
+
 ## STAGEFRONT
 
 (New block, 2026-12-23.) The follow-up to the Pre-K/K stages of the Story Words Path (STORYTIME), Science Starters and First
@@ -2446,6 +2524,42 @@ the ADDSUBPATH block (just above `// ADDSUBPATH_END`), and `test_addsub_path.js`
   the weekly feed for 3rd–4th grade (another thread); the Burris and DeWalt copies. Three backs in the Place Value deck are
   shared by two cards each (40, 90, 900).
 
+## MULDIVPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"): piece 1, the Multiplying and Dividing Path, with the 2nd grade equal groups and arrays stage in front; his rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Until now the app had the
+× ÷ facts (Math Fluency stage 7) and nothing about what they mean, nothing past the facts, and no × ÷ word problem. Test
+`test_muldiv_path.js`; fixture `test_fixtures/muldiv_path_out.js` (opted into `control_chain.js`, "2026-12-24z";
+`story_words_out.js` runs it first, so every older path's fixture and test takes it out by itself).
+
+- **muldiv_path** — a starter path (✖️ Multiplying & Dividing Path, starterVer 1). Its registry row is in `STARTER_UNITS` in
+  front of `measure_path`; the block sits right after ADDSUBPATH_END and sets the two How-tos there.
+- **MDP_STAGES**, 188 cards in two flip decks. **Multiply and Divide** (158): 1 Equal groups & arrays (24: pictures of groups
+  and rows to count, adding the same number; 2nd grade, products to 25), 2 What × means (18), 3 What ÷ means (20: reading ÷,
+  missing numbers, fact families), 4 Tens and hundreds (26), 5 Two-digit times one-digit (18, no trading first), 6 Bigger
+  multiplying (18: three- and four-digit times one-digit, two-digit times two-digit), 7 Dividing with leftovers (12), 8 Long
+  division (22). **Multiply and Divide Stories** (30): 9 Word problems (equal groups, rows, sharing, how many groups),
+  10 Bigger word problems (times as many, what to do with the leftover, two steps).
+- No fact card (6 × 7, 42 ÷ 6) is in the path: the facts stay in the "Math Facts" deck, so nothing is taught twice. The stories
+  have their own deck (not the adding path's "Word Problems") because that deck's page and How-to are about adding.
+- **MDPCORE** (`mdpSolve`, `mdpCardName`, `mdpTimesKind`, `mdpDivKind`, the two pictures) — the same text in index.html and
+  notebooks.js (the test holds them together). A card's name is written by `mdpCardName` from its numbers and read back by
+  `mdpSolve`, which gives its kind and its back; a story's back is `mdpStoryAns` (its number sentence through `mdpCalc`, or a
+  division with a leftover rule: up / down / left). No back is typed in. No name has a "." (a database key).
+- Drill, two lines: the big picture of an equal-groups or rows card is `mdpVis(prompt)` (no numeral in it); `_learnFlip` is also
+  true for the two decks ("tap to see the answer", the back shown plain).
+- No `UA_ATTACH` row and no `gradeStart`: every kid joins the plain way and a grown-up picks the stage (1 for a 2nd grader, 2 for
+  a 3rd grader, 4 or 5 for a 4th grader who knows the facts). One-tap start and the weekly feed for 3rd–4th are another piece.
+- Notebook (notebooks.js **NB_MULDIV**): `mdpWeek(ctx, wn)` → up to six of the child's own cards (learning first), six new
+  problems of the three hardest KINDS held (`mdpMake`, kept only when `mdpSolve` reads the kind back), up to two of the child's
+  stories. Layout by kind (`mdpShape`): a picture with blanks, a line with a blank, a tall × problem, a long-division bracket.
+  One **Multiplying and dividing** page a week (nbTag "week", so it joins the Extra pages day menu by itself): Lucy's notebook
+  (answers on a Companion page), Ellis's (after Spelling; answers on a grown-up page) and the 📚 library notebooks, every band
+  (answers in the parent guide line). No such cards → no page, every notebook exactly as before.
+- Not built: the Pre-K / K and Lincoln's notebooks; factors, multiples and prime numbers; area as rows and columns; one-tap
+  start / weekly feed; the Burris and DeWalt copies.
+
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
@@ -2484,6 +2598,84 @@ share the answer-card line, so the Calendar / Animals / Colors / Money / Clock t
 - Not done: Ellis's and Lincoln's own notebooks; no answers page for Pre-K / Lucy; lists and after-drill games show a card by
   its question with no picture; no weight, capacity or temperature; no graphs where a picture stands for 2 or more; Burris /
   DeWalt not synced.
+
+
+## MEASUREUP
+
+📐 Measuring, Area and Data: the Measure and Graphs Path grows up to 3rd–4th grade and down to Kindergarten, and the Clock Path
+gets elapsed time (Andrew 2026-12-24, the 3rd–4th readiness list, piece 4: "send out tons of sessions and get all the things built
+and done"; the same day, on overlapping units: "make sure current families have credit for what they have done").
+
+- index.html **MEASUREUP** (right under MEASUREPATH_END). It edits no other line: it wraps the two registry rows
+  (`STARTER_UNITS.measure_path`, `.clock_path`), `meaPic` and `meaVis`, and adds one `UA_ATTACH` row. Nothing in it writes.
+- **Measure and Graphs Path**, starterVer 2. In front (numbers below 1, never 0, as STORYTIME does): −2 Heavier & lighter (K),
+  −1 Holds more & holds less (K). After Stage 8: 9 Unit sizes · 10 Which unit fits · 11 Changing units · 12 Perimeter · 13 Area ·
+  14 Graphs with a scale · 15 Line plots. 113 cards, ordered after the 78 that were there (`MUP_STAGES`).
+- **Stage 9 is not written twice**: it is Ellis's built-in `Measurements` deck, name for name and back for back (`MUP_SIZES`;
+  the test reads the code's own backs). His `perimeter` and `area of rectangle` cards sit in stages 12 and 13. The unit gets a
+  third deck, `Measurements` (flip). `area of triangle` is not in the path. Math Fluency stage 8 asks the same sizes the other
+  way round ("Inches in a foot", Math Facts deck): those are different cards and were left alone (the merge work owns that).
+- **Ellis's hook-up**: `UA_ATTACH.measure_path.ellis = {stage:9, fill, strayOk, keepLater}` (Howe family only, through uaSpec).
+  The plan writes enrolled + kidStage and nothing else when his list holds the 18 sizes. A copy of the unit from before this
+  change says to tap ＋ Add the new stages first (`noCards`).
+- **Clock Path**, starterVer 2: Stage 8 How much time passes, 15 Clock cards (`MUP_CLOCK`): whole hours, minutes, hours and
+  minutes, what time it will be. The front's clock shows the time the question starts from (clkVis takes the first time in the name).
+- Every back is worked out from the card's own numbers or picture. Pictures (`MEAUPDRAW`, the same text in notebooks.js):
+  `mupScale`, `mupPair`, `mupCups`, `mupRect` (grid · sides · blank), `mupPlot`, `mupGraph` (a scale of 2, 5 or 10).
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages (STARTERUP; record writes only, no kid's list). By-itself
+  stage moves carry a child from Stage 8 into Stage 9; STAGEFRONT keeps a K child from crossing from −1 into Stage 1 by itself.
+- Notebook (notebooks.js **NB_MEASUREUP**, right under NB_MEASUREPATH_END): wraps `meaNbKind`, `meaNbBox`, `meaWeek`. Ten new
+  kinds join the END of `MEA_KINDS` (so no older box changes its numbers): hvy, cap, siz, unt, chg, per, are, scl, plt, and ela
+  (elapsed time, read from the **Clock** deck, printed on this page). `mupScan` keeps a box inside the cards: only the unit sizes
+  held, only the sorts of unit / graph / elapsed time reached. The "c" (real things) page exists for the two K kinds only.
+- Tests: `test_measure_up.js`; fixture `test_fixtures/measure_up_out.js` (`out` and `nb`, controlChain 2026-12-25m), which
+  `measure_path_out.js` and `clock_path_out.js` call first; `test_measure_path.js` and `test_clock_path.js` read the tree with
+  it taken out. `test_ua_attach_howe.js` allows the one row line. Box heights measured headless (Pre-K, Lucy's, library 3–4);
+  not seen on real paper or a tablet.
+
+
+## FRACPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"): piece 2, the Fractions and Decimals Path, with the 1st–2nd grade halves, fourths and thirds stages in front;
+his rule 2026-12-18 (everything a kid learns in the notebook comes from a unit that is on and feeds the drill) and 2026-12-24
+("we actually need to merge these overlaps": a card another unit already teaches is shared, not written twice). Until now
+fractions were three shape names (Shapes stage 4) and the from-memory facts of Math Fluency stage 8 (5th grade up). Test
+`test_frac_path.js`; fixture `test_fixtures/frac_path_out.js` (opted into `control_chain.js`, "2026-12-24f"; it cuts the block
+by its marks and takes its own clause out of the answer-card line, so an edit inside the block needs no fixture rebuild;
+`story_words_out.js` calls it first in `out` and `nb`).
+
+- **fractions_path** — a starter path (🍕 Fractions and Decimals Path, starterVer 1). The block sits right after
+  `// STAGEFRONT_END` (outside STARTER_UNITS_START…END), carries `family:"numbers"`, and registers itself (`STARTER_UNITS[FRA_ID]=fraRecord`, as LAFIRST does), so no registry line is
+  touched and the tests that slice STARTER_UNITS_START…END do not see it. It sets `STARTER_HOWTO.Fractions` / `.Decimals`.
+- **FRA_STAGES**, ten stages. 1st–2nd grade, in words: 1 Halves & fourths, 2 Thirds & the whole. 3rd grade: 3 Writing
+  fractions, 4 Fractions on a number line, 5 Equal fractions, 6 Comparing fractions. 4th grade: 7 Mixed numbers, 8 Adding,
+  taking away & times, 9 Tenths & hundredths, 10 Comparing decimals & money. Its own flip decks: **Fractions** (stages 1–8)
+  and **Decimals** (9–10), two new cards at a time. A card is `[question, answer, its picture]`; the answer is worked out by
+  the code (`fraSay`, `fraMix`, `fraDecSay`), never typed in, except a rule in words. No `. / # $ [ ]` in a name: a fraction is
+  written the Math Fluency way (`fraG`: ½, ³⁄₁₀ with U+2044) and a decimal point in a name is U+2024.
+- **Shared cards** (same deck + same name = one card, credit in both units): Shapes "Halves", "Fourths" (stage 1), "Thirds"
+  (stage 2) on the `Shapes` deck (flash, no back, drawn by the Shapes Path's own picture); and 14 of Math Fluency stage 8's
+  cards (tenths, halves and fourths as decimals and back) on the `Math Facts` deck (quiz) in stage 9. `_fraDecks` reads those
+  from `_mfpCards()` itself, so the name, back and family are that unit's own. `_ustApply` never makes a second card or
+  replaces a saved back, and STAGEDONE skips a stage whose cards are all on the ladder.
+- **Pictures** (`FRADRAW_START … FRADRAW_END`, the same text in index.html and notebooks.js; the test compares them):
+  `fraBar`, `fraPie`, `fraMany` (more than one whole), `fraGrid` (window, tenths strip, hundred square), `fraUneq`, `fraSq`,
+  `fraDots`, `fraLine` (only the whole numbers are written on it), `fraStack` / `fraExpr` (a fraction written top over bottom,
+  with empty boxes for the notebook), and `fraDraw(spec, w)`. `FRA_PICS[name]` is a card's picture spec; `fraVis(prompt)` is
+  the drill's big picture. A card whose name is a sum or a comparison shows it written the school way, since the one-line
+  glyphs in a name are small.
+- Drill, two lines: the big picture (`fraVis`, after the Story Words line) and a clause first on the `_learnFlip` line (a
+  Fractions / Decimals flip card with a back is an answer card: "tap to see the answer", the back shown plain).
+- Notebook (notebooks.js **NB_FRACPATH**, prefix `frn`): `frnWeek(ctx, wn)` reads which KINDS of card the child has
+  (`frnKind`: eq, part, frac, line, equiv, cmp, mixed, add, times, ten, hun, dcmp, dline, money) and prints up to three boxes
+  with its own numbers each week: the kinds being learned first (a kind alone gets both of its pages), then the learned kinds
+  in turn. Page "a" reads a picture and writes; page "b" has the child color, cut or mark one. Thirds appear only once the
+  child has a thirds card. One **Fractions and decimals** page a week, after Measure and graphs: in Lucy's notebook and the
+  📚 library notebooks (answers on the parent guide line). No card of a kind → no page, every notebook as before. It is a
+  weekly page tagged with `nbTag`, so WEEKPAGEDAYS offers it a day by itself.
+- Not built: a row on the one-tap grade start or the weekly unit feed (those lists are other threads'), Ellis's and Lincoln's
+  own notebooks, the Pre-K / K notebook, answers for Lucy's page, percent, unlike denominators (5th grade), Burris / DeWalt.
 
 ## ANIMALSPATH
 
@@ -2575,6 +2767,38 @@ How-to and the two hook-up rows are assigned from inside it.
 - Not done: Lucy's Science and Spelling decks (their own PRs); no notebook change (her notebook already reads the Sight Words
   deck; nothing prints from Vocabulary); Burris / DeWalt not synced; the Dolch path is not offered to her automatically after.
 
+## SPELLPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"), piece 7 "Spelling 3rd–4th", with his words the same day that overlaps should be merged and "current families
+have credit for what they have done". Test `test_spell_path.js`; fixture `test_fixtures/spell_path_out.js` (`out` for
+index.html, `nb` for notebooks.js; controlChain "2026-12-24"). The block sits right after `// UNITDECKPICK_END`, outside
+`STARTER_UNITS_START…END` (test_env_unit wants its unit last inside), and touches no other line: the registry row and the hook-up row are assigned
+from inside it. Nothing in it writes.
+
+- **spelling_path** — 🐝 Spelling Path (starterVer 1, `nbInsert:false`). ONE deck: the app's own **Spelling** deck (mode
+  spell, four new at a time, grouped by family, no backs), the same deck the Word Families Path's spell-it side fills (WFSPELL).
+  There it is a side deck; here it is the main deck, so a stage is done when its words are on the ladder. Same deck + same word
+  = the same card: a kid on both units has one Spelling line, and `_ustApply` never makes a card or a list entry the kid already
+  has (INTROKEEP also keeps the kid's own "new at a time").
+- **SPELLWORDS** (inside the block; the same text in notebooks.js NB_SPELL34, held together by the test): `SPL_STAGES` = 7
+  stages, each a list of groups `[name, kind, words]`. 1 Adding s, es, ed and ing · 2 Drop the e · 3 Double the last letter ·
+  4 Change y to i · 5 Beginnings and endings · 6 Tricky letter teams · 7 Hard words. `splFind(word)` → stage / group / kind;
+  `splParts(word, kind)` → `{base,end}` or `{pre,base}` (kinds add, e, dbl, y, pre), null for a spelling to know. The test
+  holds the right answer for every built word by hand.
+- **Order and sources**: Common Core L.3.2e–f and L.4.2d (suffix rules, patterns, grade-level words), Words Their Way's
+  "syllables and affixes" stage. No word is also a Word Families spelling word.
+- **The built-in 40-word 4th grade list** (`MAST_ELLIS_BANK.Spelling`) is all in stages 5–7. `UA_ATTACH.spelling_path` has one
+  getter row (`ellis`) → `splSpec` = `{stage: splHeldStage, fill, strayOk, keepLater}`. `splHeldStage(u,kid)` = the first stage
+  the kid holds a word of (a card or the built-in list); none → 1. For that list it is 5. Hook-up writes (UNITATTACH's own, on
+  Mom's Yes, never in ?dryrun=1): enrolled + kidStage + the stage's words the list lacks, appended. Never a card, deck style,
+  start count or notebookSettings. Stages 1–4 count as known for that kid; Mom can move the stage back on the unit.
+- **Left out on purpose**: words that sound alike (their / there, to / too / two). A spell card only says the word (mastSpeak
+  with the slow voice, in the drill, the study sitting, the quiz list and the Build it game), so the kid cannot tell which is
+  asked. It needs "say it in a sentence" in those places first. The built-in list's own weight and through stay (already his cards).
+- Not done: one-tap start and weekly feed for grades 3–4 (their own piece; add `gradeStart` or a GRU_LIST row for deck
+  "Spelling"); a flow from Word Families stage 6 into this unit; Burris / DeWalt copy.
+
 ## SCISTART
 
 🌱 Science Starters (index.html, right after CLOCKPATH_END; Andrew's "go on all" 2026-12-23 on the 1st–2nd readiness list).
@@ -2620,7 +2844,6 @@ notebooks.js; controlChain "2026-12-23p").
   "next up" reads the deck in card order, so it names Plants words); the Pre-K one-tap unit start (PKUNITS) does not start
   this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
   1st–2nd one-tap start, which names Stage 1).
-
 
 ## SCI34
 
@@ -2701,6 +2924,41 @@ take the Clock Path off the raw tree take this one off first).
 - Not done: Pre-K / K, Ellis's and Lincoln's notebooks; the tablet copy has no special handling; no same-meaning words stage;
   Burris / DeWalt not synced.
 
+## LANEXT
+
+(New block, 2026-12-24.) Andrew 2026-12-24, to the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"), piece 5: Language Arts: Next Steps. Found that day: First Steps stops at 2nd grade and the Language Arts unit
+is 107 rule cards with no stages. His word that day on overlaps: "merge these overlaps and make sure current families have
+credit for what they have done". Test `test_la_next.js`; fixture `test_fixtures/la_next_out.js` (`out` cuts the block from
+index.html, `nb` the notebooks.js block and its three lines; opted into `control_chain.js`, "2026-12-24n").
+
+- **la_next_path** — a starter path (📗 Language Arts: Next Steps, starterVer 1), its own unit between `la_first_path` and
+  `language_arts`. Neither of those is touched. The block sits right after LAFIRST_END and registers itself, its two How-tos
+  and Ellis's hook-up row; no other line of index.html changes (no edit to the answer-card `_learnFlip` line, so a Grammar
+  Practice back shows as a flip back in quotation marks).
+- **A card is deck name + card name**, so the path lists cards that already exist instead of writing them again:
+  - `Grammar` — the 20 words of the built-in 3rd–4th Grammar list (MAST_ELLIS_BANK.Grammar), backs = MAST_VOCAB_DEFS.
+  - six Language Arts decks — 63 of `la_unit.js`'s 107 cards, front and back byte for byte (`LAN_SHARED`, copied into the
+    block because `la_unit.js` is a lazy file; the test pins them equal). Same card style and start count as Language Arts.
+    A child who finishes Next Steps has 44 cards left in Language Arts; a child on Language Arts has the 63 done here.
+  - `Grammar Practice` — the 193 new cards (`LAN_PRACTICE`). The first words of a front say its kind (30 kinds); the notebook
+    reads them. None repeats a First Steps card; none is a synonym, antonym, simile, metaphor or idiom (First Vocabulary's
+    Word Skills deck has those).
+- 12 stages: 1–9 follow the 3rd grade language standards, 10–12 the 4th grade list. The record carries no `gradeStart`
+  (test_grade_units allows that word only inside GRADEUNITS today): the one-tap start for grades 3 and 4 adds it, stage 1.
+- **Ellis's hook-up** — `UA_ATTACH.la_next_path.ellis` (a getter): stage 1, fill, strayOk, keepLater, newDeckStyle. It
+  returns nothing once `laGrowRetired("ellis","Grammar")` is true: LAGROW moved nine of his grammar words onto First Language
+  Lessons cards, and the path would start those nine again. That case is not solved, only kept out of the hook-up.
+- **notebooks.js NB_LANEXT** — `lanWeek(ctx, wn)` → `{jobs, words}` or null: jobs only from `Grammar Practice` cards the child
+  is learning or has learned (learning first, six at most; learned ones rotate by week); `words` = the path's grammar words
+  being learned (four at most). Size budget: room 28 (25.5 with the words box), a new kind of job costs 1.5 more, 18 jobs at
+  most; measured in Chromium on 1,728 pages, the fullest leaves 59px. Pages: `lanLbPage` + `lanLbGuide` in the 📚 library
+  notebooks (before End of week), `lanThemePage` + `lanThemeParent` in the 4th-grade notebook (after its Spelling page; the
+  answers go on one more grown-up page). A child's page never prints a back. Not in the Pre-K/K, 1st-grade or 6th-grade
+  notebooks of their own.
+- Not built: a place for Next Steps in a language flow (First Steps → Next Steps → Language Arts), and paper for the shared
+  rule cards.
+
 ## NB_VOCABPAGE
 Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
 kindergarten?" … "make sure they are age skill appropriate … and research where needed"). notebooks.js only, right after
@@ -2719,6 +2977,32 @@ NB_STORYWORDS_END; index.html is not touched. Test: `test_vocab_page.js`.
   only (`band === "1-2"`; page before End of week, an answers page in the parent guide). Four hook-up lines, each names `vcw`.
 - Fixture `test_fixtures/vocab_page_out.js` (.nb only); story_words_out.nb runs it first, so every older notebook test drops it.
 - A new word list for another grade joins by adding rows to VC_WORDS (keep sentences short for that age) and widening the band.
+
+## MUSICPATH
+
+(New block, 2026-12-24, index.html between the starter units and `function renderUnits` (after PKVOCAB, VOCAB34 and SAMECARD, which each pin their own spot; test_stage_front wants STAGEFRONT right after `// STARTER_UNITS_END`), so it is outside the STARTER_UNITS region the older
+unit tests cut out and shares no line with any other feature.) Andrew 2026-12-24, on the "Missing subjects, Pre-K to 8th"
+list of the 3rd–4th readiness report (no unit at any grade for music): "send out tons of sessions and get all the things
+built and done". Test `test_music_path.js`; fixture `test_fixtures/music_path_out.js` (.out + .nb, controlChain "2026-12-24m").
+
+- **Unit `music_path`**, title "Music Path", one flip deck "Music", 181 cards, introCap 2, nbInsert off. Ten stages, youngest
+  first: 1 Instruments I know (12) · 2 Sound words (12) · 3 Instrument families (17) · 4 Beat and notes (14) · 5 First
+  composers (9) · 6 The staff and note names (19) · 7 Music words (28) · 8 The orchestra and voices (23) · 9 More composers
+  and their times (19) · 10 Keys, scales and the bass staff (28). Stages 1–2 are for Pre-K–K: every card has a picture and its
+  back is one short fact sentence (longer than FT_MIN_BACK), so Fact time asks it with the last key word left off.
+- **Names are database keys and backs are saved by NAME per child** (`settings.definitions`), so a name must not be a word
+  with a built-in back (MAST_VOCAB_DEFS): that is why it is "pipe organ" and "conductor (music)". Three names are also spelling
+  words in other units (bell, trumpet, triangle); a spelling card does not show a back, so they were left.
+- **MUSDRAW** (inside the block; the same text in notebooks.js NB_MUSIC, held equal by the test): the tables `MUS_INST`
+  (instrument → family, how played), `MUS_NOTE` (note or rest → kind, beats), `MUS_STAFF` (place → clef, steps up from the
+  bottom line, letter), `MUS_COMP` (composer → short name, one piece to listen to) and the drawings (`musPic(name)`,
+  `musStaffSvg`, `musRhythmSvg`). A new instrument, note, staff place or composer card needs its row in the table in BOTH files.
+- **Pictures**: `MUS_EMOJI` for the ones an older tablet can draw, else `musPic` as `{svg: data URI}` on the record's
+  visuals (about 76 KB of drawings in the family's copy of the unit). A staff picture never shows the letter.
+- **No recordings.** Nothing plays a piece. The composers have no portraits yet (a picture can be added on the Units page).
+- `family:"arts"` (the Units tab families) and `gradeStart` for PreK, K and 3–8 (the new-family survey reads it). "1" and "2" are
+  left off: the 1st–2nd one-tap start (GRADEUNITS) reads those and caps day-one cards. Not on the weekly feed (UNITFEED). A grown-up
+  adds the unit in Units ▸ Starter units and starts each child at a stage.
 
 ## PKVOCAB
 
@@ -2759,7 +3043,6 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
 
-<<<<<<< HEAD
 ## SAMECARD
 
 (New block, 2026-12-24.) Andrew, on the units that overlap: "i think we actually need to merge these overlaps and make sure
@@ -2774,7 +3057,7 @@ will get". One card, one home.
 - Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
 - Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
   `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
-=======
+
 ## VOCAB34
 
 - First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
@@ -2811,4 +3094,146 @@ will get". One card, one home.
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
->>>>>>> origin/main
+
+## HSPATH
+⛑️ Health and Safety Path (Andrew 2026-12-24, the report's "Missing subjects" list: "what would you do" cards, a weekly habits
+page, sensitive stages off unless a parent turns them on, one stage on passwords and staying safe online). index.html, right
+after STAGEFRONT_END (outside STARTER_UNITS_START..END: the block sets `STARTER_UNITS.health_safety_path` and
+`STARTER_HOWTO["Health and Safety"]` itself). Test: test_hs_path.js. Fixture: test_fixtures/hs_path_out.js.
+- One flip deck, "Health and Safety", 131 cards, two new at a time. Stages: −2 Healthy me, −1 Safe me (Pre-K–K: a picture and a
+  rule a grown-up reads; Fact time's Ask leaves off the last key word, pinned per card in the test) · 1 Healthy habits,
+  2 Staying safe, 3 Getting help (1st–2nd) · 4 Good choices, 5 Feelings and friends (3rd–4th) · 6 Safe online and passwords
+  (3rd up) · 7 My body belongs to me, 8 Saying no to tobacco, vaping and alcohol, 9 Growing and changing (a parent's choice).
+- Card names are Firebase keys: no `. $ # [ ] /` (so "9-1-1", and a question is one sentence). No name is a card name of any
+  other ready-made unit (a child's backs live in one list keyed by the front; the test checks all units).
+- Parent's-choice stages = `sideOnly:true` + `openFrom` (7 from any stage; 8 and 9 once the child's own place is Stage 4+).
+  The unit wraps `geoxNext`, `geoxSide`, `geocSides` and `unitStageStatus` FOR THIS UNIT ONLY (`hspIs`): `hspPathNext` finds
+  ➡'s stage from the cards the child holds (`hspPlace`), not from `kidStage.from`, so two side stages in a row still return to
+  the path; `hspSides` lists the buttons; a stage "already done" never skips into a side stage. Every other unit gets the
+  old answer (test walks the Geography Path both ways).
+- Science Starters is shared, not repeated: no card named healthy / germs / teeth / exercise / sleep, and the "Science" deck
+  is NOT listed on this unit (starting a stage would set that deck's card style for a child who already has it).
+- One shared line: the drill's `_learnFlip` names the deck. Adding a card to a Pre-K–K stage means adding its row to
+  notebooks.js `HSP_NB_PK`; adding one to Stages 7–9 means adding its name to `HSP_NB_SIDE` (the test holds both).
+- Not in any one-tap start (PKUNITS / GRADEUNITS / UNITFEED). Ellis's and Lincoln's own notebooks have no page for it.
+## WORLDHIST
+
+🏺 World History Path (index.html, right after USNB_END; Andrew 2026-12-24, "get all the things built", on the 3rd–4th
+readiness report's missing subjects). One starter unit, `world_history_path`, twelve stages in time order, any child starts at
+stage 1:
+1 First people & first cities · 2 Ancient Egypt · 3 Ancient India & China · 4 Ancient Greece · 5 Ancient Rome ·
+6 Vikings & the Middle Ages · 7 Empires of Asia & Africa · 8 The Americas before Columbus ·
+9 Renaissance, Reformation & Exploration · 10 Revolutions & new ideas · 11 The early 1900s & the World Wars ·
+12 The world since 1945.
+
+- The grade on each stage (`grade` in `WH_STAGES`, also in the unit's description) is where the Core Knowledge Sequence puts
+  that period (its full K–8 History and Geography document: 1st Mesopotamia and Egypt · 2nd India, China, Greece · 3rd Rome,
+  Vikings · 4th Middle Ages, Islam, African kingdoms, China · 5th early Americas, exploration, Renaissance and Reformation ·
+  6th Enlightenment to the Industrial Revolution · 7th the World Wars · 8th the world after 1945). The one-page "at a glance"
+  chart reads one grade low when its columns are scraped; don't use it. The grade is a guide only: the path is in time order.
+- The block sets everything itself and shares no line with another feature: `STARTER_UNITS[WH_UNIT_ID]=whUnitRecord` and
+  `STARTER_HOWTO["World History"]` (only when none is set).
+- **Who, where and when.** One **World History** flip deck (125 cards). A card is `[name, "p"|"t", who or what, where, when,
+  sort year, picture]`; the front is the name, the back is `Who:` / `What:` … `· Where:` … `· When:` … (`whBack`). Names are
+  never questions and hold no `.`.
+- **The United States Path is shared, not repeated.** A bare name in a stage's list is one of that path's own cards
+  (`WH_SHARED`: World War I, World War II, Cold War, Moon landing, Fall of the Berlin Wall). They are listed on the
+  **U.S. History** deck with the backs us.js has, so they are the same cards (deck + name), with the same progress, in both
+  units. test_world_history.js holds the backs equal to us.js. American history itself stays in the United States Path.
+- Notebook: `nbInsert:false`. notebooks.js **NB_WORLDHIST** (right after UNITKEEP_END) prints one weekly "My timeline" page for
+  a child with World History cards, in all six notebooks (one `whNbPages(...)` line each, right after the unit pages): the
+  child's cards in time order with the ones being learned left blank (date printed, name to write, word bank), who / where /
+  when lines for the cards being learned, "what happened first" (four learned cards to number), a draw box. The child's United
+  States Path cards inside the same years stand on the line marked "★ in America" (`WH_US_TL`). `WH_TL` = the unit's names,
+  sort years and short dates, held equal to `WH_STAGES` by the test. The 📚 library notebook's parent guide gets the answers.
+- Not done: no day pick for the page in the 📄 Extra pages menu (WEEKPAGEDAYS), no pictures beyond emoji, no map work, not on
+  the one-tap grade start or the weekly unit feed, Burris / DeWalt copies.
+- Test: test_world_history.js. Fixture: test_fixtures/world_history_out.js (`out` + `nb`, controlChain "2026-12-24w").
+- A World History card's name must not be the name of a card in any other starter unit (backs share the child's definitions
+  map by card name): the Geography Path already has Nile River, Parthenon, Colosseum, Great Wall of China and Machu Picchu,
+  which is why the cards here are "Farming by the Nile", "Temple of Athena", "Gladiators", "First Great Wall" and "Inca stone
+  city". The test checks every name against every other unit.
+
+## SHAPESANG
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade readiness check's build list: "send out tons of sessions and get
+all the things built and done". The list moved measuring angles out of the measuring piece and onto the Shapes Path as stage 6.
+Test `test_shapes_ang.js`; fixture `test_fixtures/shapes_ang_out.js` (in the control chain; its `nb()` also takes notebooks.js
+SHAPESANG and OLDERUNITS out).
+
+- **SP_STAGES** gets stage 6 **Measuring angles** (4th grade: an angle is a turn, measured in degrees with a protractor): Turns =
+  Quarter turn, Half turn, Full turn; Straight angle & protractor = Straight angle, Protractor; Read the protractor: small angles =
+  30, 45, 60 degrees; big angles = 90, 120, 135, 150 degrees. Twelve names in the same "Shapes" deck, two at a time.
+- **The block** (right after SHAPESUP_END, before `SHAPE_SIDES_START`): `ANGDRAW_START … ANGDRAW_END` is the drawing code
+  (`angDraw(name, S)` → the inside of an 80 × 80 svg, or null; `angProtractor(deg, S, blank)`, `angTurn(deg, S)`, `angDeg(name)`),
+  the same text in notebooks.js SHAPESANG (the test compares them). `spAngVis(name, px)` is the drill's picture; one hook line at
+  the end of `mastShapeVis`, after `spGeoVis`. The numbers on a protractor are drawn on top of the arms, so an arm never hides
+  the number it points at.
+- **starterVer 2 → 3** and one more sentence in `desc`: a family's copy is offered ＋ Add the new stages (STARTERUP), only on
+  Mom's tap. Until then nothing changes for any kid.
+- Strand: every stage 6 family is "flat" (NSSHAPES `strandOf` unchanged), so games and sprints read them with the flat forms.
+- Not done: no "Degree" or "Vertex" card (no picture that is not also another card's); no tap drill for reading a protractor.
+
+## GEOMAPS
+
+🧭 Geography Path Stages 12–15 — Map skills, Landforms, US regions, My state — four side stages for 3rd–4th grade (Andrew 2026-12-24,
+the 3rd–4th build list, piece 11; "merge these overlaps and make sure current families have credit"). index.html `GEOMAPS`
+(right after `GEOCOMM`), notebooks.js `NB_GEOMAPS`. Test: `test_geo_maps.js`; fixture `test_fixtures/geo_maps_out.js`
+(`test_geo_community.js`, `test_geography_path.js` and `test_starter_update.js` take it out first).
+
+- **Shared cards.** A stage can share a card with the stage that owns it: `stage.also = ["Deck|card name", …]`. `geomShare` (one
+  hook in `_ustCards`) returns the shares first (marked `_shared`), then the stage's own cards. It is the same card in the same
+  deck, so credit runs both ways. `_geoxGiven` counts only a stage's OWN cards, so a kid who already holds every shared card
+  is still offered the stage. Any unit's stage may use `also`.
+- **New cards (29).** 7 map words + 6 landform words on the Geography deck, 13 on `US Regions`, 3 on `My State` (questions that
+  name the family's own state; backs from `GEO_REGION_OF`, `geoNeighbours`, `GEO_STATE_CODES`). "landform" is Science Starters'
+  card and is not written again. The rest of "my state" (bird, flower …) is the family's, on the notebook page.
+- **Keep your place.** 12–15 are `sideOnly`, `openFrom:1`, `pick:"3rd–4th"`. Stages with a `pick` show in ONE menu on the kid's
+  row (`geomPickHtml`), not as buttons. `geomKeepPlace` (hook in `unitStageMoveUp`): side stage → side stage keeps `from` as the
+  path stage, so ➡ still goes back to the path.
+- **Paper.** While a kid is on 12–15 the unit insert reads that stage's cards (`geomNbDeck`, through `geocNbDeck`). The weekly
+  "Maps and My State" page (library notebooks) prints up to three boxes from the cards held: compass rose, map scale,
+  latitude/longitude grid, landform match, states by region, my state. `GM_REGIONS` must equal `GEO_REGIONS` (the test holds them).
+- **Existing families** get it by ＋ Add the new stages (starterVer 6 → 7): no kid write.
+- **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
+  with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
+
+## MEMPATH
+
+🎤 The Memory Path (Andrew 2026-12-24): things to know by heart + memory skills. A notebook path like the About Me path, not a
+row in the Units list: the family picks or types its pieces, and each skill kind has its own level.
+
+- index.html `MEMPATH` sits right ABOVE `NBAMPATH_START` (the About Me block's lower neighbours are pinned by older fixtures)
+  and wraps `nbAmPathCardHtml`, so its card shows under the About Me card in Customize ▸ 📏 Level. One drill line, before
+  `const cat=it.subject` in the big card: `memwVis` (a microphone + "Say it by heart", and a small style rule that sets this
+  one card's back: line breaks kept, a size that fits).
+- Saved under `notebookSettings/<kid>/memPath`, one field or one piece per write: `on`, `skOn`, `sk/<say|back|do|look>` (1–6),
+  `list/<id>` (`{o,t}` for a built-in piece, `{o,t,x}` for `own_<id>`).
+- A picked piece becomes ONE card in the child's "By Heart" deck: `mastBankAddMany` (name only), the words in `definitions`,
+  the deck's own keys once (`cat_modes` flip, `cat_intro_max` 1, the how-to lines) in one update of `mastery/<kid>_settings`,
+  then `mastSeedCat` with `masteryKid` swapped for the call. It is a flip deck on purpose: a recite ("rule") card hides its
+  name on the front. Taking a piece off the list leaves its card.
+- `window.haMemPathOf(kid)` → `{on, cur, fresh, has, wait, sk}`. `cur` is the piece whose card is in `introduction` (else the
+  first with no card yet); learned ones are `fresh`. The page follows the drill; there is no "next" button.
+
+## NB_MEMPATH
+
+- notebooks.js `NB_MEMPATH` sits right before `NBAMPATH_START` and wraps `amAppend` (no line outside the block). Exports
+  `window.HoweMemPath` (`groups`, `pieces`, `kinds`, `piece`, `cardName`, `has`).
+- `memPathHas(kid, ctx, "pledge" | "preamble")` is for the Memory & Civics page (`enPageMemoryCivics`), called guarded.
+- 45 built-in pieces (`MEMW_PIECES`), all public domain in the United States. A title is the drill card's name: no
+  `. / # $ [ ]`. Avoid text an older test greps for (a byline spelled "Wadsworth" broke test_addsub_path: "adsw").
+- By heart page by band (`memwBand`): Pre-K / K listens and says; to 2nd grade reads, fills blanks, traces the first line;
+  3rd up reads, fills blanks, copies a line, writes from memory on Friday. A long piece gets no blanks.
+- Memory skills: `memwDay` (a day's numbers, sentence, backward run, steps) and `memwLooks` (the week's two rounds, nothing
+  shared), seeded by child + week + day. The script and the answers print only in the parent guide.
+
+## LIB34RULE
+
+(New block in notebooks.js, 2026-12-24.) Andrew: "do research and all the things we did for the prek-k and 1st-2nd with 3rd
+4th … and get it all into units". The 📚 3rd–4th library notebook's built-in pages wait for a unit, as LIBUNITRULE does for 1st–2nd.
+- Memory & Civics: US Path on, or a "State Capitals" card, or the Pledge / Preamble on the Memory Path (`memPathHas`, guarded).
+- Money & Life Skills: any card of the "Money" deck. All About Me: the About Me path on.
+- Mom's own switch (on saved as true) wins. Guide line + `nbWaiting` (wrapped) name what waits.
+- Joins the build by wrapping `lurBuild` (no new line in generate()). Fixture `test_fixtures/lib34_rule_out.js` (.nb);
+  tests that pin `lurBuild` / `nbWaiting` or build a bare 3rd–4th notebook take it out first. Test: `test_lib34_rule.js`.

@@ -119,7 +119,7 @@ console.log("\n── 5. a new unit ──");
   const t = N.svmUnits().find((u) => u.id === "tides_path");
   ok(t && t.row === "science" && t.grades["3"].stage === 2 && t.grades["3"].what === "high and low tide" && t.grades.K.later === true && Object.keys(t.grades).length === 2, "family + gradeStart on its own record puts it on the table, for the grades it names", t);
   ok(N.svmRowsFor("3").find((r) => r.key === "science").units.some((x) => x.id === "tides_path" && x.stage === 2), "…and in the 3rd grade science row");
-  const miss = N.svmMissing();
+  const miss = N.svmMissing().filter((m) => !W.svmMissing().some((x) => x.id === m.id));
   ok(miss.length === 2 && miss.some((m) => m.id === "lost_path" && m.why === "no family") && miss.some((m) => m.id === "half_path" && m.why === "no starting grade"), "a unit with no family, or a family but no starting grade, is reported", miss);
 }
 

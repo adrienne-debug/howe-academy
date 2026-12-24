@@ -9,7 +9,7 @@
 //   (e) the 📚 1st–2nd grade notebook gets the page + a parent guide page; other grades do not
 //   (f) page fit in real Chromium when Playwright is installed (else SKIPPED)
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const src = require("./test_fixtures/spell_path_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🐝 NB_SPELL34 (2026-12-24, test_spell_path.js) gives the 3rd–4th notebook a Word Play page of its own — taken out first, so this test reads the 1st–2nd page alone
 const OUT = require("./test_fixtures/word_play_out.js");
 const load = (s) => { const w = {}; new Function("window", s)(w); return w.HoweNotebooks; };
 const NB = load(src), OLD = load(OUT.nb(src));

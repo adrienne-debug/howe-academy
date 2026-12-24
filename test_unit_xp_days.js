@@ -123,7 +123,8 @@ ok(S.writes.filter((w) => w[0] === "set").length === 2, "a key that isn't a plai
 { const z = sandbox({ pages: PG }); const c = z.nbUxpCardHtml("kidz"); ok(rowsOf(c).length === 1 && c.indexOf("📖 Story words") > 0 && count(c, 'id="nbxp-card"') === 1, "a child with no unit pages and no extra pages still gets the menu for a weekly page"); }
 
 console.log("the notebook (notebooks.js WEEKPAGEDAYS)");
-const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"), FX = require("./test_fixtures/unit_xp_days_out.js");
+// 🔁 PAGETURNS (2026-12-24, test_page_turns.js): the pages-a-day block reads the weekly pages' names, so it is taken out of notebooks.js first
+const nbSrc = require("./test_fixtures/page_turns_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")), FX = require("./test_fixtures/unit_xp_days_out.js");
 const load = (src) => { const w = {}; new Function("window", src)(w); return w.HoweNotebooks; };
 const NB = load(nbSrc), NB0 = load(FX.nb(nbSrc));
 ok(count(nbSrc, "// WEEKPAGEDAYS_START") === 1 && count(nbSrc, "// WEEKPAGEDAYS_END") === 1 && /2026-12-23/.test(nbSrc.slice(nbSrc.indexOf("// WEEKPAGEDAYS_START"), nbSrc.indexOf("// WEEKPAGEDAYS_END"))), "notebooks.js: one WEEKPAGEDAYS block, dated");
