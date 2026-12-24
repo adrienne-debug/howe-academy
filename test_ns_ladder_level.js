@@ -27,7 +27,7 @@ console.log("(a) the block");
 const A0 = IX.indexOf("// NSLADLVL_START"), A1 = IX.indexOf("// NSLADLVL_END\n");
 ok("one NSLADLVL block, right after NBLADNUM_END", A0 === IX.indexOf("// NBLADNUM_END\n") + "// NBLADNUM_END\n".length && A1 > A0 && IX.indexOf("NSLADLVL_START", A0 + 5) < 0);
 const blk = IX.slice(A0, A1 + "// NSLADLVL_END\n".length);
-ok("the map is one small table: stages 1–8 → prek prek k k g1 g1 g3 g5", /const NSLADLVL_MAP=\{1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"\};/.test(blk));
+ok("the map is one small table: stages 1–8 → prek prek k k g1 g2 g3 g5 (stage 6 → 2nd grade, asked 2026-12-24)", /const NSLADLVL_MAP=\{1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g2",7:"g3",8:"g5"\};/.test(blk) && /Stage 6 → 2nd grade: asked 2026-12-24/.test(blk));
 ok("dated words: her yes quoted, and the map marked as confirmed by her (\"Yes, that map\", 2026-12-01)", /"Yes, start them", 2026-12-01/.test(blk) && /CONFIRMED BY HER 2026-12-01 \("Yes, that map"/.test(blk));
 ok("read-only: no Firebase, no write, no ladder writer in the block", !/db\.ref|\.set\(|\.update\(|\.remove\(|\.transaction\(|nbLadderWrite|HA_LS/.test(blk));
 ok("no kid or family name in the block", !NAMES.test(blk), (blk.match(NAMES) || [])[0]);
@@ -159,7 +159,7 @@ for (const fam of Object.keys(FAMS)) {
 
 // ════════════════════════════════════ (c) a path kid at every stage ════════════════════════════════════
 console.log("(c) a path kid at every stage");
-const MAP = { 1: "prek", 2: "prek", 3: "k", 4: "k", 5: "g1", 6: "g1", 7: "g3", 8: "g5" };
+const MAP = { 1: "prek", 2: "prek", 3: "k", 4: "k", 5: "g1", 6: "g2", 7: "g3", 8: "g5" };
 const SAVES = { "nothing saved": { on: true }, "saved 2nd grade": { on: true, lv: "g2" }, "saved Pre-K": { on: true, lv: "prek" } };
 const firstQs = (r) => r && r.next && r.next.items.map((x) => x.lv + ":" + x.num).join(" ");
 const words = (r) => r && r.next && r.next.items.slice(0, 2).map((x) => x.item.text.replace(/\s+/g, " ").slice(0, 38)).join(" | ");

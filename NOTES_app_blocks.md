@@ -2212,6 +2212,41 @@ american coins money i think this would be confusing").
 - Tests: `test_coin_pics.js`; fixture `test_fixtures/coin_pics_out.js`, which `money_path_out.js` calls first. Not seen on real
   paper or a tablet (an old iPad reading `<use>` + `<symbol>` is the thing to look at).
 
+## MONEYSENSE
+
+💰 Money Path stages 8–15, **money sense** (Andrew 2026-12-24, on the 3rd–4th grade check that found money sense past coins had
+no unit at any grade: "send out tons of sessions and get all the things built and done"; the same day: "make sure current
+families have credit for what they have done").
+
+- index.html **MONEYSENSE** (right under COINPICS_END): `MON_STAGES.push` of eight stages in the existing **Money** flip deck,
+  101 cards: 8 **Needs and wants** (15), 9 **Goods and services** (13), 10 **Earning money** (13), 11 **Spending choices** (14),
+  12 **Saving** (11), 13 **Budgets** (11), 14 **Interest** (11), 15 **Borrowing** (13). Checked against the Council for Economic
+  Education / Jump$tart National Standards for Personal Financial Education (2021; 4th grade earning, spending, saving, credit;
+  8th grade budgets, simple and compound interest, loans, credit cards) and the K–4 economics standards (wants, goods, services).
+  Left out on purpose: investing past one card, insurance and risk, taxes past one card (8th grade and up; a later stage).
+- Every card's name starts with its stage's words (`MSN_PRE`: "Is it a need or a want: ", "Is it a good or a service: ",
+  "Earning: ", "Spending: ", "Saving: ", "Budget: ", "Interest: ", "Borrowing: "). A sorting card's back starts with the answer
+  ("A need. Your body must have food."). A number card is built from its numbers and its back is worked out from them (`_msnD`).
+  Names hold no `$`, `.` or `%`. No coin is drawn (`monPic` → []).
+- **Credit and place:** stages 1–7 and their cards are not touched. `money_path` is **starterVer 3**; a family that has the path
+  taps ＋ Add the new stages (STARTERUP): 101 card writes + 8 stage writes, nothing under `kidStage` or `mastery`. A child who
+  finishes Making change moves on to stage 8 the usual way (by itself where "by itself" is on, or ➡).
+- Notebook (notebooks.js **NB_MONEYSENSE**, right under NB_COINPICS): `msWeek(ctx, kid, week)` → the weekly **Money Sense** page
+  for a child with a Money card of stages 8–15, else null. Sort it (the child's own need / want or good / service cards, eight of
+  them; the two kinds take turns by week) · Work it out (one ask for each of the newest three of stages 10–15 reached, new
+  numbers every week from `msAsk`, never a drill card's own numbers) · Talk about it. With sorting only, a draw box fills the
+  page. Answers (`msKey`) on the grown-up's page only; the sort answers are read from the card backs (`ctx.letterSounds`).
+  Five notebooks: Pre-K / K engine, Lucy's, the library notebooks (every band), Lincoln's and Ellis's (next to Money & Life
+  Skills). Ten hook-up lines + one export line, each marked NB_MONEYSENSE. Tagged "Money sense" (WEEKPAGEDAYS gives it a day).
+- `HoweNotebooks.moneySenseStage(ctx)` = the newest of stages 8–15 the child has a card from (0 = none). The Money & Life Skills
+  page (enPageMoneyLife, not changed here) is meant to follow it.
+- Tests: `test_money_sense.js`; fixture `test_fixtures/money_sense_out.js` (`out` and `nb`), which `money_path_out.js` calls
+  first; `test_money_path.js`, `test_money_change.js` and `test_coin_pics.js` take it out at load.
+- Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
+  paper or a tablet; Burris / DeWalt copies.
+
+
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
@@ -2591,6 +2626,38 @@ notebooks.js; controlChain "2026-12-23p").
   "next up" reads the deck in card order, so it names Plants words); the Pre-K one-tap unit start (PKUNITS) does not start
   this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
   1st–2nd one-tap start, which names Stage 1).
+
+
+## SCI34
+
+(New block, 2026-12-24, inside SCISTART, the last thing before `// SCISTART_END`, after SCIPREK.) Andrew 2026-12-24, on the
+3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th … look at ellis's and
+get it all into units", and on overlaps: "make sure current families have credit for what they have done". Test
+`test_science_34.js`; fixture `test_fixtures/science_34_out.js` (cuts the block; controlChain "2026-12-24s").
+`test_science_starters.js` and `test_science_prek.js` take SCI34 out first, so they still hold the unit as it was.
+
+- Nine stages on top of Science Starters, in the same **Science** deck: 7 Land & water (2nd grade, 14 cards); 3rd grade =
+  8 Life cycles & traits (15), 9 Habitats & food chains (18), 10 Forces & magnets (13), 11 Weather & the water cycle (15);
+  4th grade = 12 Rocks & changing land (18), 13 Energy & electricity (17), 14 Light & sound (16), 15 Sun, Earth & moon (15).
+  141 new cards; the deck is now 253. Topics follow NGSS grade 2 Earth's Systems and the grade 3 and 4 topics, and the Core
+  Knowledge science units for those grades. Sun, Earth & moon is a 5th grade topic in NGSS; it is here because Ellis has
+  those words.
+- **Nothing below stage 7 changes.** `sci34Record` wraps `scipkRecord`: new cards are pushed after the 112 (order 113 up),
+  new stages go last, starterVer 2 → 3. A family's copy gets them through ＋ Add the new stages (STARTERUP).
+- **Ellis's 35 words are the seed list** (`SCI34_SEED` = MAST_ELLIS_BANK.Science with MAST_VOCAB_DEFS backs, held equal by
+  the test), so his cards are never written. That is why some names are two words ("igneous rock"). His hook-up row is
+  stage 8 (fill, backs, keepLater, strayOk); his cards sit in stages 9–13 and 15. The row is set by re-making the unit's
+  row with Lucy's kept (`{ ...UA_ATTACH[SCI_UNIT_ID], ellis }`) so test_ua_attach_howe's shared line needs no edit.
+- A new word that already has a built-in back uses it (climate).
+- Twins in other units (Geography Path: mountain, island, ocean, lake, river, canyon, volcano, evaporation, precipitation;
+  Rocks, Gems & Minerals) are NOT solved in this block: the 3rd–4th notebook thread keeps a shared credit table by
+  (deck, card name) outside SCISTART.
+- No notebook page of its own: the generic unit block prints on the Unit Studies page. Known limit, older than this block:
+  "Coming up next" there is filled by card order from the top of the deck, so a child who starts at stage 8 sees Plants
+  words under it.
+- Not in GRADEUNITS / UNITFEED (grades 1–2 only today). Suggested starts for a later one-tap: 3rd = stage 8, 4th = stage 12.
+- Left out: body systems for 3rd–4th (stage 3 My body is the only body stage), activity pages for the new stages
+  (STARTERUP does not add activities to a family's copy), pictures for most new words.
 
 ## LAFIRST
 

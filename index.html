@@ -11447,6 +11447,65 @@ function lwHold(quiet){
   }catch(e){ return false; }
 }
 // 📅 LISTWK_END
+// LWLAND_START — the lists never say "not done" before this page has heard the ticks (Andrew's reports 2026-12-20 and 2026-12-22,
+// a break week: "the schedule is blinking that they haven't done their morning checklist, which they have. They did it on the
+// console … It should not be blinking until it has checked, and it should not load until it has shown that it has been checked
+// off."). Seen live 12-20 in a dry-run tab: the ticks were saved on time, yet a freshly loaded page read all four kids as
+// Morning not done for 60.8 s, then right by itself. Why: attachWeekListeners runs before the plan and calendar are in, so
+// boardWeekIsThisWeek() fails open and lwAttachSl listens to the BOARD's week (last school week); a moment later activeWk()
+// says this break week's own list week, whose keys that map doesn't hold. Only dayRollCheck's once-a-minute lwCheck() moved
+// the listener. Every page load did it, so every deploy did it on every screen. Two parts, nothing saved differently:
+//   1. The combined redraw that follows arriving data (renderAllSoon) asks lwCheck() first, with a fresh
+//      boardWeekIsThisWeek() answer, so the listener moves the moment the plan lands, not up to a minute later. lwCheck
+//      redraws by itself when it moves; otherwise the redraw runs as before. A school week asks and nothing moves.
+//   2. The Schedule's 10:30 AM / evening "still unchecked" line and the blinking Morning circle wait until the server has
+//      answered for the list week on screen (and, with the house plan on, for the plan's day). Not heard yet (a page still
+//      loading, a device offline) = no alarm; the circles themselves draw as before.
+// Reads only: no write, no path, no key, no extra read. The four functions are wrapped here (function declarations are
+// hoisted, so they all exist), so their own blocks stay byte for byte as they were; a tree without one of them skips its wrap.
+let _lwHeard=null, _lwHearRef=null;   // the list week the server has answered for · the listener that may say so
+function lwHeardNow(){
+  try{
+    if(typeof db==="undefined"||!db) return true;                    // no database at all (a local copy): as before
+    if(_lwAt===null||_lwHeard!==_lwAt||_lwAt!==activeWk()) return false;
+    if(typeof hhLive==="object"&&hhLive&&(hhLive.routines===null||hhLive.morningRoutine===null)) return false;   // the lists themselves aren't in
+    if(typeof hdOn==="function"&&hdOn()&&!_hdHeard) return false;    // the house plan's ticks aren't in
+    return true;
+  }catch(e){ return true; }
+}
+function lwLand(){ try{ if(_lwAt===null) return false; _bwkMemo=null; return !!lwCheck(); }catch(e){ return false; } }
+(function(){
+  if(typeof lwAttachSl==="function"){ const attach0=lwAttachSl;
+    lwAttachSl=function(wk){
+      _lwHeard=null; _lwHearRef=null;
+      if(typeof db==="undefined"||!db) return attach0.apply(this,arguments);
+      // While the real lwAttachSl runs, the check marks' listener it registers is handed on with one note added: "the server
+      // answered for this path". No second listener, no extra read; db.ref is put back before this returns.
+      const own=Object.prototype.hasOwnProperty.call(db,"ref"), ref0=db.ref;
+      db.ref=function(p){
+        const r=ref0.apply(db,arguments);
+        try{ if(r&&/\/sl$/.test(String(p))&&typeof r.on==="function"){ const on0=r.on, path=String(p); _lwHearRef=r;
+          r.on=function(ev,cb){ const a=[].slice.call(arguments); if(ev==="value"&&typeof cb==="function") a[1]=function(){ const x=cb.apply(this,arguments); try{ if(!isUploading&&_lwHearRef===r) _lwHeard=path.slice(0,-3); }catch(e){} return x; }; return on0.apply(r,a); }; } }catch(e){}
+        return r;
+      };
+      try{ return attach0.apply(this,arguments); }
+      finally{ if(own) db.ref=ref0; else delete db.ref; }
+    };
+  }
+  if(typeof renderAllSoon==="function") renderAllSoon=function(){
+    if(_rsT) return;
+    try{ _rsT=setTimeout(function(){ _rsT=null; if(!lwLand()) renderAll(); },RENDER_SOON_MS); }catch(e){ _rsT=null; renderAll(); }
+  };
+  if(typeof slDotHTML==="function"){ const dot0=slDotHTML; slDotHTML=function(k2,s,pulse,solid){ return dot0(k2,s,pulse&&lwHeardNow(),solid); }; }
+  if(typeof renderSkylight==="function"){ const sky0=renderSkylight;
+    renderSkylight=function(){
+      const r=sky0.apply(this,arguments);
+      try{ if(!lwHeardNow()){ const el=document.getElementById("sl-alert"); if(el){ el.className=""; el.textContent=""; } } }catch(e){}
+      return r;
+    };
+  }
+})();
+// LWLAND_END
 // First weekday strictly after today that isn't a calendar off-day and sits in a
 // real plan week — i.e. the day school actually picks back up. Capped so a
 // misconfigured calendar can never loop forever.
@@ -50964,6 +51023,16 @@ function toggleAdmin(){
   p.style.display=p.style.display==="none"?"block":"none";
   if(p.style.display==="block") dsRenderRow();
 }
+// GEARFIRSTTAP_START — ⚙️ the gear button opens the panel on the FIRST tap (asked 2026-12-24, found on the walk as a brand-new
+// 1st–2nd grade family: after every load the gear needed two taps). Why: the panel is hidden by the style sheet, so its own
+// style.display is empty at first, and toggleAdmin read "empty" as "open" and closed a panel that was already closed. Here the
+// empty value is read as what it is (closed) before the old toggle runs. Nothing is written; no other line changed.
+const gftToggle0=toggleAdmin;
+toggleAdmin=function(){
+  try{ const p=document.getElementById("admin-panel"); if(p&&!p.style.display) p.style.display="none"; }catch(e){}
+  return gftToggle0();
+};
+// GEARFIRSTTAP_END
 
 // PSKID_START ── one page per KID, the whole week side by side ────────────────────────
 // Her ask (2026-08-30): "the kids week side by side per kid". The existing Print PDF is a
@@ -54324,7 +54393,10 @@ function nbLadNumPersist(kid,out){
 // Thinking page sets its level from the kid's stage." NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K,
 // 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Only for a kid ON the path; read-only. The saved level (lv) is never written, cleared or
 // changed. The stage is a FLOOR for the place (cur), never a reset. More: NOTES_notebook_hub_blocks.md § NSLADLVL.
-const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
+// Stage 6 → 2nd grade: asked 2026-12-24 ("yes" to "Should 2nd graders on Math Fluency stage 6 get 2nd grade number questions instead
+// of 1st? … It would also change any … child on that stage"). Found on the new-family walk: a 2nd grader started on stage 6 printed
+// 1st grade Number thinking. Stage 6 was "g1" from 2026-12-01 to this date; every other stage is as confirmed then.
+const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g2",7:"g3",8:"g5"};
 // {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
 function nsLadLevel(kid){
   try{ if(typeof nsKidArea!=="function") return null;
@@ -60760,6 +60832,57 @@ const monCoinDrawn=monCoin;   // the old drawing, kept for a coin with no pictur
 monCoin=function(name,px){ const k=MON_COINS[String(name||"")], p=MON_PICS[String(name||"")]; if(!k||!p) return monCoinDrawn(name,px); const w=Math.round((px||100)*k.d/100);
   return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><image href="data:image/webp;base64,'+p+'" x="0" y="0" width="100" height="100"/><circle cx="50" cy="50" r="49.2" fill="none" stroke="#6f7680" stroke-width="1.2" opacity="0.55"/></svg>'; };
 // COINPICS_END
+// MONEYSENSE_START — 💰 Money Path stages 8–15, money sense (Andrew 2026-12-24, on the 3rd–4th grade check that found "money
+// sense past coins" had no unit at any grade: "send out tons of sessions and get all the things built and done"; his rule the
+// same day: "make sure current families have credit for what they have done"). The path stopped at making change. Eight more
+// stages follow it, in the same "Money" flip deck: 8 Needs and wants, 9 Goods and services, 10 Earning money, 11 Spending
+// choices, 12 Saving, 13 Budgets, 14 Interest, 15 Borrowing. The list was checked against the Council for Economic Education /
+// Jump$tart National Standards for Personal Financial Education (2021; 4th grade: earning, spending, saving, credit — 8th grade:
+// budgets, simple and compound interest, loans and credit cards) and the K–4 economics standards (wants, goods and services).
+// Stages 1–7 and their 73 cards are not touched, so a child on the path keeps their place and every card's credit; a family
+// that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 3). Every card's name starts
+// with its stage's words (MSN_PRE) — notebooks.js NB_MONEYSENSE reads them for the weekly Money Sense page. A number answer is
+// worked out here from the card's own numbers (_msnD), so a back can't drift from its question. Card names hold no "$", "." or
+// "%" (they are keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEYSENSE.
+const MSN_PRE={8:"Is it a need or a want: ",9:"Is it a good or a service: ",10:"Earning: ",11:"Spending: ",12:"Saving: ",13:"Budget: ",14:"Interest: ",15:"Borrowing: "};
+const _msnD=n=>n+(n===1?" dollar":" dollars");
+const _msnF=(n,rows)=>rows.map(([q,a])=>[MSN_PRE[n]+q,a,[]]);   // a stage's cards: its words in front of every question; no picture
+const _msnIs=(n,ans,why)=>why.map(([q,because])=>[q+"?",ans+(because?". "+because:"")]);
+MON_STAGES.push(
+  {n:8,label:"Needs and wants",deck:"Money",fams:[
+    ["Needs",_msnF(8,[["something you must have to live and be safe?","A need"]].concat(_msnIs(8,"A need",[["food for dinner","Your body must have food."],["clean water to drink","Everyone must have water."],["a warm coat in winter","Clothes keep you warm and safe."],["a home to live in","A home keeps you safe and dry."],["medicine when you are sick","It helps you get well."]])))],
+    ["Wants",_msnF(8,[["something you would like to have but can live without?","A want"]].concat(_msnIs(8,"A want",[["a new toy robot","Toys are fun, but you can live without one."],["candy at the store","It is a treat, not the food your body must have."],["a video game","It is fun, but you can live without it."],["a trip to an amusement park","It is a treat."]])))],
+    ["Think it through",_msnF(8,_msnIs(8,"A need",[["shoes that fit","Feet must be kept safe."],["a ride to the doctor","Staying well is a need."]]).concat(_msnIs(8,"A want",[["a third pair of shoes in a new color","You already have shoes that fit."],["a bigger TV","The TV you have still works."]])))]]},
+  {n:9,label:"Goods and services",deck:"Money",fams:[
+    ["Goods",_msnF(9,[["something you can touch that people buy?","A good"]].concat(_msnIs(9,"A good",[["a loaf of bread","You can hold it."],["a bicycle","You can touch it and keep it."],["a pair of shoes","You can hold them."],["a pencil","You can hold it."],["a book","You can touch it and keep it."]])))],
+    ["Services",_msnF(9,[["something a person does for you for pay?","A service"]].concat(_msnIs(9,"A service",[["a haircut","Someone does the work for you."],["a bus ride","A driver takes you there."],["a checkup at the dentist","The dentist does the work."],["a piano lesson","A teacher teaches you."],["fixing a leaky sink","A plumber does the work."],["bringing the mail to your house","A mail carrier does the work."]])))]]},
+  {n:10,label:"Earning money",deck:"Money",fams:[
+    ["Work and income",_msnF(10,[["What is income?","Money a person gets, most often by working."],["What do we call money paid for each hour of work?","A wage"],["What is a salary?","A set amount of pay for a year of work, paid a little at a time."],["What can a person do to earn more?","Learn new skills and get more schooling or training."],["What do we call a person who makes goods or gives services?","A producer"],["What is an allowance?","Money a child gets on a regular schedule, sometimes for doing chores."]])],
+    ["Business and taxes",_msnF(10,[["What do we call a person who starts a business?","An entrepreneur"],["What is profit?","The money a business has left after it pays its costs."],["What is a tax?","Money people pay to the government for things everyone shares, like roads, schools and firefighters."]])],
+    ["Earning math",_msnF(10,[((a,b)=>["You earn "+_msnD(a)+" for each lawn you mow, so how much do you earn for "+b+" lawns?",_msnD(a*b)])(5,4),((a,b)=>["You earn "+_msnD(a)+" a day for feeding a cat, so how much do you earn in "+b+" days?",_msnD(a*b)])(2,7),
+      ((a,b)=>["A lemonade stand takes in "+_msnD(a)+" and the lemons and cups cost "+_msnD(b)+", so what is the profit?",_msnD(a-b)])(12,5),((a,b)=>["You earn "+_msnD(a)+" and pay "+_msnD(b)+" in tax, so how much do you keep?",_msnD(a-b)])(8,1)])]]},
+  {n:11,label:"Spending choices",deck:"Money",fams:[
+    ["Choices",_msnF(11,[["What is a price?","The amount of money you pay to buy something."],["What do we call a person who buys goods and services?","A consumer"],["What is an opportunity cost?","The next best thing you give up when you choose."],["You can buy a book or a ball and you pick the book, so what is your opportunity cost?","The ball"],["What is an advertisement trying to get you to do?","Buy something."],["What should you do before you buy something that costs a lot?","Compare prices, and wait a day to see if you still want it."]])],
+    ["Ways to pay",_msnF(11,[["Which way to pay uses coins and bills?","Cash"],["Which card takes the money straight out of your bank account?","A debit card"],["Which card uses borrowed money that you must pay back?","A credit card"],["What is a receipt?","A paper that shows what you bought and what you paid."]])],
+    ["Spending math",_msnF(11,[((a,b)=>["You have "+_msnD(a)+" and buy a book for "+_msnD(b)+", so how much is left?",_msnD(a-b)])(10,6),((a,b)=>["One store sells a ball for "+_msnD(a)+" and another sells it for "+_msnD(b)+", so how much less is the second store?",_msnD(a-b)])(6,4),
+      ((a,b)=>["Stickers cost "+_msnD(a)+" a pack, so how much do "+b+" packs cost?",_msnD(a*b)])(3,4),((h,a,b)=>["You have "+_msnD(h)+", so can you buy a "+a+" dollar game and a "+b+" dollar book?",(a+b<=h?"Yes":"No")+". They cost "+_msnD(a+b)+" together."])(20,12,9)])]]},
+  {n:12,label:"Saving",deck:"Money",fams:[
+    ["Saving words",_msnF(12,[["What does it mean to save money?","To keep money now so you can use it later."],["What is a savings goal?","Something you are saving up to buy or do."],["Where is a safe place to keep savings?","A bank or a credit union."],["What do we call putting money into a bank account?","A deposit"],["What do we call taking money out of a bank account?","A withdrawal"],["What do we call money saved for surprises, like a broken bike?","An emergency fund"],["What does a bank pay you for keeping your savings there?","Interest"]])],
+    ["Saving math",_msnF(12,[((a,b)=>["You save "+_msnD(a)+" a week, so how much do you have after "+b+" weeks?",_msnD(a*b)])(2,8),((g,s)=>["A game costs "+_msnD(g)+" and you save "+_msnD(s)+" a week, so how many weeks until you can buy it?",(g/s)+" weeks"])(30,5),
+      ((g,h)=>["A kite costs "+_msnD(g)+" and you have saved "+_msnD(h)+", so how much more do you need?",_msnD(g-h)])(20,12),(a=>["You get "+_msnD(a)+" and save half, so how much do you save?",_msnD(a/2)])(10)])]]},
+  {n:13,label:"Budgets",deck:"Money",fams:[
+    ["Budget words",_msnF(13,[["What is a budget?","A plan for how you will save, spend and give your money."],["What is an expense?","Something you spend money on."],["What are the three jars many families use for money?","Save, spend and give."],["Which should be bigger, your income or your expenses?","Your income"],["What happens if you spend more than your income?","You run out of money or have to borrow."],["What is a fixed expense?","A cost that is the same every time, like rent."],["What do we call pay that is left after taxes are taken out?","Take-home pay, or net pay."]])],
+    ["Budget math",_msnF(13,[((i,e)=>["Your income is "+_msnD(i)+" and your expenses are "+_msnD(e)+", so how much is left to save?",_msnD(i-e)])(20,14),((i,s,g)=>["You get "+_msnD(i)+" and put "+s+" in save and "+g+" in give, so how much is left to spend?",_msnD(i-s-g)])(10,2,1),
+      ((p,s)=>["You plan to spend "+_msnD(p)+" but you spend "+_msnD(s)+", so how much over your budget are you?",_msnD(s-p)])(15,18),((i,e,w)=>["You earn "+_msnD(i)+" a week and spend "+_msnD(e)+" a week, so how much can you save in "+w+" weeks?",_msnD((i-e)*w)])(12,9,5)])]]},
+  {n:14,label:"Interest",deck:"Money",fams:[
+    ["Interest words",_msnF(14,[["What is interest on savings?","Money a bank pays you for keeping your money there."],["What is the principal?","The amount of money you first put in or borrow."],["What is an interest rate?","How much interest is paid each year, as a percent of the money."],["What is simple interest?","Interest paid only on the money you first put in."],["What is compound interest?","Interest paid on your money and on the interest it has already earned."],["Which grows faster over many years, simple interest or compound interest?","Compound interest"],["What does investing mean?","Putting money to work so it can grow over time, with some risk."]])],
+    ["Interest math",_msnF(14,[((r,p)=>["What is "+r+" percent of "+_msnD(p)+"?",_msnD(p*r/100)])(5,100),((p,r)=>["You save "+_msnD(p)+" at "+r+" percent a year, so how much do you have after 1 year?",_msnD(p+p*r/100)])(100,5),
+      ((p,r,y)=>["You save "+_msnD(p)+" at "+r+" percent simple interest a year, so how much interest do you earn in "+y+" years?",_msnD(p*r/100*y)])(200,10,2),((p,r)=>[p+" dollars grows "+r+" percent a year and the interest stays in, so how much is there after 2 years?",_msnD(Math.round(p*(100+r)*(100+r)/10000))])(100,10)])]]},
+  {n:15,label:"Borrowing",deck:"Money",fams:[
+    ["Borrowing words",_msnF(15,[["What does it mean to borrow money?","To use money that is not yours now and pay it back later."],["What is a loan?","Money you borrow and must pay back, most often with interest."],["What do we call the one who lends the money?","The lender"],["What do we call the one who borrows the money?","The borrower"],["What is interest on a loan?","The price you pay for borrowing money."],["What is debt?","Money that you owe."],["What is credit?","Getting something now and promising to pay for it later."],["How can you use a credit card and pay no interest?","Pay the whole bill on time every month."],["Who do lenders like to lend to?","People who pay back on time and do not owe a lot already."]])],
+    ["Borrowing math",_msnF(15,[((p,b)=>["You borrow "+_msnD(p)+" and pay back "+_msnD(b)+", so what did borrowing cost?",_msnD(b-p)])(50,55),((p,r)=>["You borrow "+_msnD(p)+" at "+r+" percent interest for one year, so how much do you pay back?",_msnD(p+p*r/100)])(100,10),
+      ((o,m)=>["You owe "+_msnD(o)+" and pay "+_msnD(m)+" a month, so how many months until it is paid?",(o/m)+" months"])(40,8),((c,m,n)=>["A bike costs "+_msnD(c)+" in cash or "+_msnD(m)+" a month for "+n+" months, so how much more is paying monthly?",_msnD(m*n-c)])(100,10,12)])]]});
+// MONEYSENSE_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60799,9 +60922,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:2,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change (＋ Add the new stages)
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:3,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -61167,6 +61290,118 @@ function scipkRecord(){ const r=sciUnitRecord(), d=r.decks[0]; let o=d.cards.len
   return r; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=scipkRecord;
 // SCIPREK_END
+// SCI34_START — 🔬 3rd and 4th grade science on top of Science Starters, and a small 2nd grade Land & water stage (Andrew
+// 2026-12-24, on the 3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th.
+// lots of research find holes look at ellis's and get it all into units", then "send out tons of sessions and get all the
+// things built and done"; on overlaps: "make sure current families have credit for what they have done"; his rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the unit stopped at
+// 2nd grade, a 3rd or 4th grader had no science unit at all, and Ellis's 35 science words were a loose list with no unit
+// behind them. Nine stages, in the same "Science" flip deck, so a child moves straight up from stage 6 with no switch:
+//   7 Land & water (2nd grade: the shapes of land, where water is found, how wind and water change the land)
+//   3rd grade: 8 Life cycles & traits · 9 Habitats & food chains · 10 Forces & magnets · 11 Weather & the water cycle
+//   4th grade: 12 Rocks & changing land · 13 Energy & electricity · 14 Light & sound · 15 Sun, Earth & moon
+// The topics follow what 3rd and 4th graders are taught (the Next Generation Science Standards' grade 2 Earth's Systems and
+// grade 3 and 4 topics, and the Core Knowledge science units for those grades); the sun, Earth and moon stage is there
+// because Ellis already has those words.
+//   · NOTHING BELOW STAGE 7 CHANGES. Stages −3 to 6 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 112 (order 113 up).
+//   · ELLIS'S WORDS ARE THE SEED LIST for 3rd–4th, as Lucy's were for 1st–2nd. All 35 of his words are here by their exact
+//     names with their exact backs (SCI34_SEED; test_science_34.js holds them equal to his built-in list and to
+//     MAST_VOCAB_DEFS), so not one of his cards is moved, renamed or written: same progress, same due days. He joins through
+//     the hook-up (his UNITATTACH row, set below) at stage 8; his own cards sit in stages 9–13 and 15 and count when he
+//     gets there. That is why some names are two words ("igneous rock"): they are his cards' names.
+//   · A CARD ANOTHER UNIT ALSO TEACHES (mountain, river, volcano … in the Geography Path's own deck) is not solved here: the
+//     twins are listed for the shared credit table the 3rd–4th notebook thread keeps outside this block.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     2 → 3). Nothing in this block writes anything.
+//   · NOTEBOOK: no new page. nbInsert stays on, so the unit's block prints this week's words, the hands-on box and the
+//     paper games on the notebook's Unit Studies page, as for 1st–2nd.
+// Test: test_science_34.js. More: NOTES_app_blocks.md § SCI34.
+// Ellis's 35 words and their backs, exactly as his cards have them (MAST_ELLIS_BANK.Science · MAST_VOCAB_DEFS).
+const SCI34_SEED={weathering:"the slow breaking down of rocks by wind, water, or ice",erosion:"when wind or water carries away bits of rock or soil",deposition:"when eroded material is dropped in a new place",
+  "igneous rock":"rock formed from cooled magma or lava","sedimentary rock":"rock formed from layers of sediment pressed together","metamorphic rock":"rock changed by heat and pressure deep underground",
+  ecosystem:"all the living and nonliving things in an area working together","food chain":"the path that shows how energy moves from one living thing to another",producer:"a living thing that makes its own food, like a plant",
+  consumer:"a living thing that eats other organisms for energy",decomposer:"a living thing that breaks down dead plants and animals",adaptation:"a trait that helps a living thing survive in its environment",
+  habitat:"the natural home where a plant or animal lives",photosynthesis:"the process plants use to turn sunlight into food",condensation:"when water vapor cools and turns into liquid droplets",
+  evaporation:"when liquid water heats up and becomes water vapor",precipitation:"water falling from clouds as rain, snow, sleet, or hail","water cycle":"the continuous movement of water between Earth and the atmosphere",
+  circuit:"a complete path that electricity flows through",conductor:"a material that lets electricity or heat pass through easily",insulator:"a material that blocks electricity or heat from passing through",
+  magnetism:"an invisible force that pulls certain metals toward a magnet",force:"a push or pull that can change an object's motion",friction:"a force that slows things down when surfaces rub together",
+  gravity:"the force that pulls objects toward the center of the Earth","renewable energy":"energy from sources that won't run out, like sun or wind","nonrenewable energy":"energy from sources that can run out, like coal or oil",
+  "solar system":"the sun and all the planets and objects that orbit it",orbit:"the curved path an object takes around a star or planet",rotation:"when an object spins on its axis, like Earth spinning each day",
+  revolution:"when an object travels all the way around another, like Earth around the sun","moon phases":"the changing shapes of the moon we see as it orbits Earth",earthquake:"a sudden shaking of the ground caused by shifting rock",
+  volcano:"an opening in Earth's surface where magma erupts",fossil:"the preserved remains or traces of a living thing from long ago"};
+// A stage's families: [family, cards]. A card is one of Ellis's words (a bare name — its back is SCI34_SEED's) or [name, back].
+const SCI34_STAGES=[
+  {n:7,label:"Land & water",fams:[
+    ["The shape of the land",[["landform","a natural shape of the land, like a mountain or a valley"],["mountain","land that rises very high, with a peak"],["hill","land that rises above the land around it, but is lower than a mountain"],
+      ["valley","the low land between hills or mountains"],["plain","a wide, flat stretch of land"],["island","land with water all around it"]]],
+    ["Where water is found",[["ocean","a huge body of salt water"],["lake","water with land all around it"],["river","a long stream of water that flows to a lake or the sea"],
+      ["pond","a small, still body of water"],["stream","a small, narrow river"],["ice","water that is frozen solid"]]],
+    ["Wind and water change the land",[["flood","water that covers land that is usually dry"],["sand","tiny bits of rock, broken down by wind and water"]]]]},
+  {n:8,label:"Life cycles & traits",fams:[
+    ["Life cycles",[["life cycle","the stages a living thing goes through: it is born, grows, has young and dies"],["hatch","to break out of an egg"],["larva","the young, worm-like form of an insect, like a caterpillar"],
+      ["pupa","the resting stage when a caterpillar or other young insect changes into an adult"],["metamorphosis","a big change in body form as an animal grows, like a caterpillar into a butterfly"],
+      ["tadpole","a young frog that lives in water and breathes with gills"],["germinate","when a seed begins to grow"],["pollen","the fine powder a flower makes that helps make new seeds"],
+      ["reproduce","to make more living things of the same kind"]]],
+    ["Traits",[["trait","a feature of a living thing, like eye color or leaf shape"],["inherit","to get a feature from a parent"],["offspring","the young of a plant or an animal"],
+      ["variation","the small differences among living things of the same kind"],["instinct","something an animal knows how to do without being taught"],
+      ["learned behavior","something an animal is taught or picks up by practice"]]]]},
+  {n:9,label:"Habitats & food chains",fams:[
+    ["Where living things live",["habitat","ecosystem",["environment","everything around a living thing"],"adaptation",["camouflage","colors or shapes that help an animal blend in with what is around it"],
+      ["migrate","to move to another place when the seasons change"],["hibernate","to sleep deeply through the winter"],["extinct","no longer living anywhere on Earth"]]],
+    ["Who eats what",["food chain","producer","consumer","decomposer","photosynthesis",["herbivore","an animal that eats only plants"],["carnivore","an animal that eats only other animals"],
+      ["omnivore","an animal that eats both plants and animals"],["predator","an animal that hunts other animals for food"],["prey","an animal that is hunted and eaten by another animal"]]]]},
+  {n:10,label:"Forces & magnets",fams:[
+    ["Forces and motion",["force",["motion","a change in where something is"],["speed","how fast something moves"],"friction","gravity",
+      ["balanced forces","pushes and pulls that are equal, so the motion does not change"],["unbalanced forces","pushes and pulls that are not equal, so the motion changes"]]],
+    ["Magnets and static",["magnetism",["attract","to pull closer, as a magnet does to iron"],["repel","to push away, as the like ends of two magnets do"],["pole","one of the two ends of a magnet, north or south"],
+      ["magnetic field","the space around a magnet where its pull works"],["static electricity","a charge that builds up when things rub together, like a balloon on hair"]]]]},
+  {n:11,label:"Weather & the water cycle",fams:[
+    ["The water cycle",["water cycle","evaporation","condensation","precipitation",["water vapor","water in the form of a gas you cannot see"],["humidity","how much water is in the air as a gas"]]],
+    ["Weather and climate",[["climate","the usual weather conditions in a place over a long time"],["atmosphere","the blanket of air around Earth"],["forecast","a prediction of what the weather will be"],
+      ["rain gauge","a tool that measures how much rain has fallen"],["wind vane","a tool that shows which way the wind is blowing"]]],
+    ["Dangerous weather",[["hurricane","a huge spinning storm that forms over warm ocean water"],["tornado","a spinning funnel of wind that reaches down from a storm cloud"],
+      ["blizzard","a heavy snowstorm with strong wind"],["drought","a long time with little or no rain"]]]]},
+  {n:12,label:"Rocks & changing land",fams:[
+    ["Kinds of rock",[["mineral","a solid, nonliving material from the earth that rocks are made of"],"igneous rock","sedimentary rock","metamorphic rock",
+      ["sediment","tiny bits of rock, sand and soil carried by water or wind"],["rock layers","sheets of rock stacked up over a very long time, the oldest at the bottom"],"fossil"]],
+    ["How the land changes",["weathering","erosion","deposition",["canyon","a deep, steep valley cut by a river"],["landslide","rock and soil sliding quickly down a slope"]]],
+    ["Inside the Earth",[["crust","the thin, rocky outer layer of Earth"],["magma","melted rock under the ground"],["lava","melted rock that flows out onto the ground"],"volcano","earthquake",
+      ["tsunami","a giant ocean wave made by an earthquake under the sea"]]]]},
+  {n:13,label:"Energy & electricity",fams:[
+    ["Energy",[["energy","the ability to make things move or change"],["heat","energy that moves from warmer things to cooler things"],["stored energy","energy waiting to be used, like in a stretched rubber band"],
+      ["collision","when moving objects hit each other"],["fuel","something that is burned to give energy, like wood or gas"]]],
+    ["Electricity",[["electricity","energy that flows through wires and makes things work"],["electric current","electricity moving along a path"],"circuit","conductor","insulator",
+      ["battery","a container that stores energy and gives it out as electricity"],["switch","a part that opens or closes a circuit"]]],
+    ["Energy we use",[["natural resource","something from nature that people use, like water, trees and oil"],"renewable energy","nonrenewable energy",
+      ["fossil fuel","coal, oil or gas, made from living things of long ago"],["solar energy","energy from the sun"]]]]},
+  {n:14,label:"Light & sound",fams:[
+    ["Waves and sound",[["wave","a movement that carries energy from place to place"],["wavelength","the distance from the top of one wave to the top of the next"],["amplitude","the height of a wave"],
+      ["vibration","a fast back-and-forth movement"],["sound","energy you can hear, made when something vibrates"],["pitch","how high or low a sound is"],["volume","how loud or soft a sound is"],
+      ["echo","a sound that bounces back to you"]]],
+    ["Light",[["reflect","to bounce off a surface, as light does from a mirror"],["refract","to bend, as light does when it goes from air into water"],["absorb","to take in, as a dark shirt takes in light"],
+      ["shadow","the dark shape made when something blocks light"],["transparent","lets all the light through, so you can see clearly"],["translucent","lets some light through, but you cannot see clearly"],
+      ["opaque","lets no light through"],["lens","a curved piece of clear glass or plastic that bends light"]]]]},
+  {n:15,label:"Sun, Earth & moon",fams:[
+    ["The solar system",["solar system",["planet","a large, round body that travels around a star"],"orbit",["galaxy","a huge group of billions of stars"],
+      ["constellation","a group of stars that makes a pattern in the sky"],["telescope","a tool that makes faraway things look closer and bigger"],["astronaut","a person who travels into space"]]],
+    ["Earth and the moon",["rotation","revolution",["axis","the imaginary line through Earth, from pole to pole, that it spins around"],"moon phases",
+      ["full moon","the phase when we see the whole lit side of the moon"],["new moon","the phase when the side of the moon facing us is dark"],
+      ["eclipse","when one body in space blocks the light to or from another"],["crater","a bowl-shaped hole made when a rock from space hits"]]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI34_PIC={mountain:"\u26F0\uFE0F",island:"\u{1F3DD}\uFE0F",ocean:"\u{1F30A}",hatch:"\u{1F423}",larva:"\u{1F41B}",metamorphosis:"\u{1F98B}",herbivore:"\u{1F404}",carnivore:"\u{1F405}",omnivore:"\u{1F43B}",
+  hurricane:"\u{1F300}",tornado:"\u{1F32A}\uFE0F",volcano:"\u{1F30B}",battery:"\u{1F50B}",lens:"\u{1F50D}",telescope:"\u{1F52D}","full moon":"\u{1F315}","new moon":"\u{1F311}"};
+function sci34Record(){ const r=scipkRecord(), d=r.decks[0]; let o=d.cards.length;
+  SCI34_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; d.cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI34_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(SCI34_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  Object.keys(SCI34_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI34_PIC[n]; });
+  r.starterVer=3;   // 3 = Land & water and the eight 3rd–4th grade stages (＋ Add the new stages)
+  r.desc+=" For 2nd grade there is one more stage, land and water. Then 3rd and 4th grade science, eight stages: life cycles and traits, habitats and food chains, forces and magnets, weather and the water cycle, rocks and changing land, energy and electricity, light and sound, and the sun, Earth and moon.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci34Record;
+// Ellis's hook-up (Howe only, read by uaSpec): Life cycles & traits first; his 35 science cards stay as they are and count when he gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], ellis:{stage:8,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's row is kept as it is
+// SCI34_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
