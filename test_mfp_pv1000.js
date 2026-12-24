@@ -17,7 +17,8 @@ const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"))
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
 const J = v => JSON.stringify(v);
-const IDX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), GJS = fs.readFileSync(path.join(__dirname, "games.js"), "utf8");
+const IDX = require(path.join(__dirname, "test_fixtures", "big_numbers_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")),   // 🔢 BIGNUMS (2026-12-24: more cards in this pack's Place Value deck) comes out first; test_big_numbers.js holds it
+   GJS = fs.readFileSync(path.join(__dirname, "games.js"), "utf8");
 const DECK = "Place Value";
 
 // ── 0 · wiring ──

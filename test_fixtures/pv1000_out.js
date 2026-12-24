@@ -39,6 +39,7 @@ const SWAPS = [
  ]
 ];
 function out(s) {
+  s = require("./big_numbers_out.js").out(s);   // 🔢 BIGNUMS (2026-12-24) shares this pack's Place Value deck and lists its Hundreds cards: the newer feature comes out first
   const a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a); if (b < 0) throw new Error("pv1000_out: block end not found");
   s = s.slice(0, a) + s.slice(b + B.length);

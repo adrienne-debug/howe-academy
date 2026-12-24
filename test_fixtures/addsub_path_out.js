@@ -22,6 +22,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./big_numbers_out.js").out(s);   // 🔢 BIGNUMS (2026-12-24) sits inside the ADDSUBPATH block (stages 8 to 18): it comes out first
   s = require("./story_words_out.js").out(s);   // 📖 STORYWORDS (2026-12-23) is newer: taken out first (it added to the answer-card line)
   if (s.indexOf("// ADDSUBPATH_START") < 0) return s;
   s = require("./pv1000_out.js").out(s);   // 🔢 MFP_PV1000 (2026-12-22) put a clause first on the _learnFlip line change 2 looks for: the newer feature comes out first
