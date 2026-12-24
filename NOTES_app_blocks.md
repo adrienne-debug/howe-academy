@@ -3250,3 +3250,14 @@ feed serve 3rd and 4th graders (two taps; first tap 25 new cards or fewer).
   is not started. `ufAll` for grades 3–4 is this block's own copy of the feed's list.
 - All About Spelling has no grade start on purpose (needs the book). Lazy units (US Path, Language Arts) are not in the table.
 - Test `test_grade_starts.js`; fixture `test_fixtures/grade_starts_out.js` (controlChain "2026-12-26a": it comes out before every unit fixture).
+
+## LIB34MATH
+
+(New block in notebooks.js, 2026-12-24, right under LIB34RULE.) Andrew's 3rd–4th build, piece 13. The 📚 3rd–4th library
+notebook's daily page gets a "Today's math" card: three of the child's own cards from the math decks (`LTM_DECKS`), the ones
+being learned first, then the ones missed lately, then the rest in turn (a card asked today goes to the back of the line; at
+most two from one deck a day). Parked cards and picture questions (`LTM_PICTURE`) are left out. Answers go on the parent guide
+only, one line per day. A child with no such card gets nothing.
+- Joins through `lurBuild` (wrapped), `lbDailyPage` (the card rides in `o.strip`) and `lbGuidePage`. No shared line edited.
+- A NEW MATH DECK: add its name to `LTM_DECKS`. Fixture `test_fixtures/lib34_math_out.js` (.nb); `lib34_rule_out.js` runs it first.
+- Fit: measured in Chromium with 8 task rows a day, no page runs over. Test: `test_lib34_math.js`.

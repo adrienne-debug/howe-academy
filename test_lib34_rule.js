@@ -14,7 +14,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const src = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/lib34_rule_out.js");
+const src = require("./test_fixtures/lib34_math_out.js").nb(rd("notebooks.js")), IX = rd("index.html"), FX = require("./test_fixtures/lib34_rule_out.js");   // 🧮 LIB34MATH (2026-12-24, test_lib34_math.js) sits right under this block and wraps lurBuild too: taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const once = (s, x) => { const a = s.indexOf(x); return a >= 0 && s.indexOf(x, a + 1) < 0; };

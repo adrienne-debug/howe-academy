@@ -9,6 +9,7 @@
 "use strict";
 const S = "  // LIB34RULE_START", E = "  // LIB34RULE_END\n";
 function nb(s) {
+  s = require("./lib34_math_out.js").nb(s);   // 🧮 LIB34MATH (2026-12-24) wraps lurBuild after this block: taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);
