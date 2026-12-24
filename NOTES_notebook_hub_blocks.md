@@ -1760,11 +1760,15 @@ LIBUNITRULE's lines). Test: `test_young_page.js`; fixture `test_fixtures/young_p
   tens sticks and ones for each number (both numbers to add, the first to take away from); the new ones stay bare. Same
   problems, same order, so the parent guide's answers still read left to right. The 1st-grade notebook of the family's own
   child is not changed.
-- Double lines: `ygpLines` gives an empty box with a rule under it and 28px or more of height a mid line 18px (3/16 inch, the
-  curriculum's "regular" size) above a base line of at least 2.5px; My Words' three 17px rows a word become two double lines;
-  a box ruled to its bottom by a repeating gradient gets the same pair. A short blank for a number has no height or is under
-  28px, so it stays single. The wide size (5/16 inch, kindergarten and 1st) needs about twice the room a line and is not done.
-- A kids' look: every library page but the daily one gets the look's `wash` as its background (worked out from `g.lookOf`, not
-  from the build's own state, so nothing another block matches is changed while the page is being built).
+- Double lines (`ygpLines`): an empty box with a rule under it and 28px or more of height gets a mid line above a base line
+  of at least 2.5px. Two sizes (her answer 2026-12-24: "wide"): 1st grade or no grade known = wide, 30px (5/16 inch) apart in
+  a box 56px tall; 2nd grade = regular, 18px (3/16 inch) in the box the page had. `ctx.writeLines` ("wide" / "regular") wins
+  over the grade — nothing in the app sends it yet; it is there for a per-child pick (her answer: "allow it to be changed per
+  child"). A wide line is 20px+ taller, so a page goes wide only when its lines' extra height is `YGP_ROOM` (170px) or less;
+  a page crowded with lines (Word Play's sorting week) keeps regular lines. The daily page always goes wide and pays for it:
+  "Read it to a grown-up" moves under the sight word, a no-jobs day gets two lines not three, and "Something I learned"
+  falls back to regular in a box too short for wide (a container rule beside LIBPAGEFIT's). My Words: three 17px rows a word
+  become two double lines (one a word on a wide page with over twelve words). A short blank for a number stays single.
+- No colour is put behind a page's boxes for a look (her answer 2026-12-24: "drop"; the first build had it).
 - Tests that check a 1st–2nd library page as its builder wrote it (a size, a direction's words, a line) take the fixture out
   first, as they do for LIBUNITRULE and READWAIT.

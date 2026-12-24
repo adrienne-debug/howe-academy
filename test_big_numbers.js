@@ -14,6 +14,7 @@
 const fs = require("fs"), path = require("path");
 const FIX = require("./test_fixtures/big_numbers_out.js");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), OLDHTML = FIX.out(HTML);
+// 🧒 YOUNGPAGE (2026-12-24, test_young_page.js): the 1st–2nd library pages sized for a 6 to 7 year old (bigger type, short directions, double lines) are taken out of notebooks.js first
 const NBSRC = require("./test_fixtures/young_page_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")), OLDNB   /* 🧒 YOUNGPAGE (2026-12-24) resizes the 1st–2nd pages for a 6 to 7 year old (fewer sums in bigger type): this test reads the pages as their own blocks draw them */ = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 700) : "")); } }

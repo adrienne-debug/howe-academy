@@ -14,9 +14,9 @@
 //   (d) directions: "From my … drill —" is gone, the long ones are short, the labels are no longer small capitals
 //   (e) the Adding & Subtracting page: the child's own cards carry tens sticks and ones that match each number (both numbers
 //       to add, the first to take away from), the new ones stay bare, the same problems in the same order, no answer printed
-//   (f) double lines: a writing line has its mid line 18px (3/16 in) above a heavier base line; My Words gives two a word; a
-//       blank for a number stays a single line
-//   (g) a kids' look goes past the header on every page but the daily one; 📚 Plain adds no colour
+//   (f) double lines: wide for 1st grade (her answer 2026-12-24: "wide" — a mid line 30px, 5/16 in, above a heavier base line),
+//       regular for 2nd grade (18px, 3/16 in); My Words gives two a word; a blank for a number stays a single line
+//   (g) no colour is put behind a page's boxes (her answer 2026-12-24: "drop"), and no picture is added for a look
 //   (h) in Chrome: across looks, weeks, job counts and units, no page has more cut off than the same page had before, and the
 //       full daily page is no taller
 // Names, words and numbers in here are made up.
@@ -98,7 +98,8 @@ console.log("(c) bigger type");
   const sizes = (h) => { const body = h.replace(HEAD, "").replace(FOOT, ""); return (body.slice(body.indexOf('<div class="page-label">')).match(/font-size:\s*[\d.]+px/g) || []).map((s) => parseFloat(s.replace(/font-size:\s*/, ""))); };
   const sn = sizes(newDoc), so = sizes(oldDoc), small = (l, n) => l.filter((x) => x <= n).length / l.length;
   ok(sn.length === so.length && Math.min.apply(null, sn) >= 13 && Math.min.apply(null, so) < 10, "on the child's pages no size under 13px is left (there were sizes under 10px)", [Math.min.apply(null, sn), Math.min.apply(null, so)]);
-  ok(small(so, 14) > 0.5 && small(sn, 14) < 0.2 && sn.every((x, i) => x >= so[i]), "over half of the sizes were 14px or less, now under a fifth; none got smaller", [small(so, 14), small(sn, 14)]);
+  const up = (l) => l.slice().sort((a, b) => a - b);
+  ok(small(so, 14) > 0.5 && small(sn, 14) < 0.2 && up(sn).every((x, i) => x >= up(so)[i]), "over half of the sizes were 14px or less, now under a fifth; none got smaller", [small(so, 14), small(sn, 14)]);
   const css = (h) => h.slice(0, h.indexOf('<div class="page-label">'));
   ok(!/font-size:\s*(?:\d|1[0-2])(?:\.\d+)?px/.test(css(newDoc)) && /font-size:\s*(?:\d|1[0-2])(?:\.\d+)?px/.test(css(oldDoc)), "the pages' own style rules are raised with them");
   const px = new Function("return " + /function ygpPx\(n\) \{[^\n]*\}/.exec(BLK)[0])();
@@ -144,30 +145,40 @@ console.log("(e) the Adding & Subtracting page");
 }
 
 console.log("(f) double writing lines");
-{ const MID = /class="ygp-line" style="[^"]*border-bottom:(\d+(?:\.\d+)?)px solid ([^;"]+);[^"]*background:linear-gradient\(to top,transparent 0 18px,([^ ]+) 18px 19px,transparent 19px\) no-repeat;"/g;
-  const lines = []; let m; while ((m = MID.exec(newDoc))) lines.push(m);
-  ok(lines.length >= 30 && lines.every((x) => +x[1] >= 2.5 && x[2] === x[3]), "a writing line: a mid line 18px (3/16 inch) above a base line of 2.5px or more, in the line's own colour", lines.length);
-  ok(oldDoc.indexOf("linear-gradient(to top,transparent 0 18px") < 0, "(none before)");
-  const hts = (newDoc.match(/class="ygp-line" style="[^"]*"/g) || []).map((x) => +/(?:"|;)height:(\d+)px/.exec(x)[1]);
-  ok(hts.every((h) => h >= 28), "every double line has room above the mid line for a tall letter (28px or more)", hts.filter((h) => h < 28));
-  const mwN = page(newDoc, /^My Words/), mwO = page(oldDoc, /^My Words/);
-  ok(mwN && (mwO.html.match(/height:17px"><\/div>/g) || []).length === 15 && (mwN.html.match(/class="ygp-line"/g) || []).length === 10 && mwN.html.indexOf("height:17px") < 0, "My Words: three thin 17px rows a word became two double lines a word");
-  const dn = page(newDoc, /Daily page/);
+{ // her answer 2026-12-24: "wide" for 1st grade (5/16 inch = 30px between the lines); 2nd grade keeps regular (3/16 inch = 18px)
+  const second = gen(NB, "ben", Object.assign({ grade: "2nd Grade" }, FULL)).student;
+  const mids = (h) => { const MID = /class="ygp-line" style="([^"]*border-bottom:(\d+(?:\.\d+)?)px solid ([^;"]+);[^"]*)background:linear-gradient\(to top,transparent 0 (\d+)px,([^ ]+) \4px (\d+)px,transparent \6px\) no-repeat;"/g, out = []; let m;
+    while ((m = MID.exec(h))) out.push({ base: +m[2], same: m[3] === m[5], gap: +m[4], thick: +m[6] - +m[4], box: +(/(?:^|;)height:(\d+)px/.exec(m[1]) || [0, 0])[1] }); return out; };
+  const W = mids(newDoc), R = mids(second);
+  ok(W.length >= 30 && W.every((x) => x.gap === 30 && x.box === 56 && x.base >= 2.5 && x.same && x.thick === 1), "1st grade: every writing line is wide — a mid line 30px (5/16 inch) above a heavier base line, in a box 56px tall, in the line's own colour", [W.length, W.filter((x) => x.gap !== 30 || x.box !== 56).slice(0, 3)]);
+  ok(R.length === W.length && R.every((x) => x.gap === 18 && x.box >= 28 && x.box <= 36 && x.base >= 2.5 && x.same), "2nd grade: the same lines are regular — 18px (3/16 inch), in the box the page already had", [R.length, W.length]);
+  ok(oldDoc.indexOf("linear-gradient(to top,transparent 0 ") < 0, "(none before)");
+  const g = (o) => mids(gen(NB, "ben", Object.assign({}, FULL, o)).student)[0].gap;
+  ok(g({ grade: "" }) === 30 && g({ grade: "Kindergarten" }) === 30 && g({ grade: "2nd Grade", extra: { writeLines: "wide" } }) === 30 && g({ grade: "1st Grade", extra: { writeLines: "regular" } }) === 18, "no grade known = wide; ctx.writeLines (“wide” / “regular”) wins over the grade, for a per-child pick later");
+  const mwN = page(newDoc, /^My Words/), mwO = page(oldDoc, /^My Words/), mw2 = page(second, /^My Words/);
+  ok(mwN && (mwO.html.match(/height:17px"><\/div>/g) || []).length === 15 && (mwN.html.match(/class="ygp-line"/g) || []).length === 10 && mwN.html.indexOf("height:17px") < 0 && (mw2.html.match(/class="ygp-line"/g) || []).length === 10, "My Words: three thin 17px rows a word became two double lines a word");
+  const many = { weekNum: "week18", spelling: { title: "Spelling", sections: [{ label: "Step 3", words: "cat hat mat sat bat rat pat".split(" ") }, { label: "Step 4", words: "map cap tap lap nap gap zap".split(" ") }], practice: [] } };
+  const sp = page(gen(NB, "ben", { extra: many }).student, /^Spelling/), sp2 = page(gen(NB, "ben", { grade: "2nd Grade", extra: many }).student, /^Spelling/);
+  ok(sp && (sp.html.match(/class="ygp-line"/g) || []).length === 14 && /Write each word\. Say the sounds as you write\./.test(sp.html) && (sp2.html.match(/class="ygp-line"/g) || []).length === 28, "a wide page with more than twelve words gives one line a word (and says so); the regular page keeps two", sp && (sp.html.match(/class="ygp-line"/g) || []).length);
+  const dn = page(newDoc, /Daily page/), dO = page(oldDoc, /Daily page/);
   ok(/<span>Write it:<\/span><span class="ygp-line"/.test(dn.html) && (dn.html.match(/class="ygp-line"/g) || []).length >= 3, "the daily page: the sight word's “Write it” line and the “Something I learned” lines are double");
+  const READ = "📖 Read it to a grown-up ☐</div>", RIGHT = '</div><div style="flex:1;min-width:0;">';
+  ok(dO.html.indexOf(READ) > dO.html.indexOf(RIGHT) && dn.html.indexOf(READ) > 0 && dn.html.indexOf(READ) < dn.html.indexOf(RIGHT) && dn.html.split(READ).length === 2 && page(second, /Daily page/).html.indexOf(READ) > page(second, /Daily page/).html.indexOf(RIGHT), "wide: “Read it to a grown-up” moves under the sight word, which pays for the taller “Write it” line (regular: where it was)");
+  ok(/Something I learned today<\/div><style>@container lbf \(max-height:152px\)\{\.lbf-learn \.ygp-line\{height:34px!important;background:linear-gradient\(to top,transparent 0 18px,[^ ]+ 18px 19px,transparent 19px\) no-repeat!important;\}\}<\/style><div class="ygp-line"/.test(dn.html) && page(second, /Daily page/).html.indexOf("@container lbf (max-height:152px)") < 0, "wide: on a day too full for wide lines, “Something I learned” falls back to the regular size, so its line is whole");
   const ads = page(newDoc, /^Adding and Subtracting/), tm = page(newDoc, /^This Month/);
   ok(ads.html.indexOf("ygp-line") < 0 && /Number sentence:/.test(ads.html) && tm.html.indexOf("ygp-line") < 0, "a blank for a number or a short answer stays a single line");
-  const wp = page(newDoc, /^Word Play/);
-  ok(/repeating-linear-gradient\(to bottom, transparent 0 12\.5px, [^,]+ 12\.5px 13\.5px, transparent 13\.5px 31\.5px, [^,]+ 31\.5px 34px\)/.test(wp.html), "lines ruled to the bottom of a box (Word Play's sentence) are double too");
+  const wp = page(newDoc, /^Word Play/), wp2 = page(second, /^Word Play/);
+  ok(/flex:0 1 112px;min-height:0;background:repeating-linear-gradient\(to bottom, transparent 0 22\.5px, [^,]+ 22\.5px 23\.5px, transparent 23\.5px 53\.5px, [^,]+ 53\.5px 56px\)/.test(wp.html) &&
+    /flex:0 1 102px;min-height:0;background:repeating-linear-gradient\(to bottom, transparent 0 12\.5px, [^,]+ 12\.5px 13\.5px, transparent 13\.5px 31\.5px, [^,]+ 31\.5px 34px\)/.test(wp2.html), "lines ruled to the bottom of a box (Word Play's sentence) are double too: two wide lines, or three regular ones");
 }
 
-console.log("(g) a look past the header");
-{ const WASH = /<div class="body lb-b" style="padding:12px 40px 10px;gap:10px;background:(#[0-9a-f]{6});">/;
-  const pg = pagesOf(dino), lib = pg.filter((p) => p.html.indexOf('<div class="body lb-b"') >= 0), daily = lib.filter((p) => / — Daily page$/.test(p.label)), rest = lib.filter((p) => !/ — Daily page$/.test(p.label));
-  const cols = rest.map((p) => (WASH.exec(p.html) || [])[1]);
-  ok(rest.length >= 8 && cols.every((c) => c && c === cols[0]) && daily.length === 5 && daily.every((p) => !WASH.test(p.html)), "Dinosaurs: every library page but the daily one sits on the look's one soft colour", [rest.length, cols]);
-  ok(pagesOf(newDoc).every((p) => !WASH.test(p.html)) && pagesOf(gen(NB, "ben", Object.assign({ look: "lb-plain" }, FULL)).student).every((p) => !WASH.test(p.html)), "no look, or 📚 Plain: no colour added");
+console.log("(g) a look stays as it was past the header");
+{ // her answer 2026-12-24 to "keep the soft colour behind unit pages?": "drop"
+  const bodies = (h) => (h.match(/<div class="body lb-b" style="[^"]*">/g) || []);
+  ok(bodies(dino).length > 12 && bodies(dino).every((b) => b.indexOf("background") < 0) && J(bodies(dino)) === J(bodies(newDoc)), "Dinosaurs: no page gets a colour behind its boxes", bodies(dino).filter((b) => b.indexOf("background") >= 0).length);
+  const pg = pagesOf(dino), daily = pg.filter((p) => / — Daily page$/.test(p.label)), rest = pg.filter((p) => !/ — Daily page$/.test(p.label));
   ok(rest.every((p) => (p.html.match(/<img|<svg/g) || []).length === ((pagesOf(dinoOld).filter((q) => q.label === p.label)[0] || { html: "" }).html.match(/<img|<svg/g) || []).length || /^Adding and Subtracting/.test(p.label)), "no picture is added for the look (only the tens and ones on the Adding & Subtracting page)");
-  ok(daily.every((p) => p.html.indexOf('<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">') >= 0 && p.html.indexOf("padding:8px 14px;") < 0), "the daily page gives up a little padding for its bigger words");
+  ok(daily.length === 5 && daily.every((p) => p.html.indexOf('<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">') >= 0 && p.html.indexOf("padding:8px 14px;") < 0), "the daily page gives up a little padding for its bigger words");
 }
 
 console.log("(h) page fit in headless Chrome");

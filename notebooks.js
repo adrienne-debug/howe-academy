@@ -19856,9 +19856,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   //  • pictures that help solve the task, never decoration: on the Adding & Subtracting page the child's own drill cards print
   //    three across with each number drawn as tens sticks and ones (the "drawings" of 1st grade place value), to add to or cross
   //    out; the new ones under them stay bare, so the help fades on the same page.
-  //  • double writing lines, as the family's handwriting curriculum teaches: a base line and a mid line 18px (3/16 inch) above
-  //    it, small letters between the two. Our own drawing of the idea — none of its pages or letters are copied.
-  //  • a kids' look goes past the header: every page but the daily one sits on the look's own soft colour.
+  //  • double writing lines, as the family's handwriting curriculum teaches: a base line and a mid line, small letters between
+  //    the two — wide (5/16 inch apart) for a 1st grader, regular (3/16 inch) for a 2nd grader (her answer 2026-12-24: "wide").
+  //    Our own drawing of the idea — none of its pages or letters are copied.
   // The grown-up's pages are untouched. Every other notebook (each child's own, the starter, Pre-K / K, 📚 3rd–8th) prints byte for byte as before; ctx.ageFit === false
   // gives the old 1st–2nd pages. The library's shrink-to-fit rule stays the net under a page that grows too tall. Writes
   // nothing. Test: test_young_page.js.
@@ -19884,26 +19884,48 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     YGP_SAY.forEach(function (p) { var a = p[0].charAt(0).toUpperCase() + p[0].slice(1); h = h.split(a).join(p[1]).split(p[0]).join(p[1]); });
     return h;
   }
-  // the mid line of a double line, drawn inside a writing line's own box: a thin rule 18px above the base line, which is made
-  // the heavier of the two so the pair reads as one line to write on
-  function ygpMid(col) { return "background:linear-gradient(to top,transparent 0 18px," + col + " 18px 19px,transparent 19px) no-repeat;"; }
-  function ygpLines(h) {
-    // My Words: three thin rows a word → two double lines
-    h = h.replace(/(<div style="border-bottom:1\.5px solid ([^;"]+);height:17px"><\/div>){3}/g, function (m, one, col) {
-      var l = '<div class="ygp-line" style="border-bottom:2.5px solid ' + col + ';height:36px;' + ygpMid(col) + '"></div>'; return l + l; });
-    // a line a child writes words on: an empty box with a rule under it and room for a tall letter
-    h = h.replace(/ style="([^"]*)border-bottom:([\d.]+)px solid ([^;"]+);([^"]*)"><\/(span|div)>/g, function (m, a, wd, col, b, tag) {
-      var st = a + b, ht = /(?:^|;)height:(\d+)px/.exec(st);
-      if (!ht || +ht[1] < 28 || /background|font-size|border-bottom/.test(st)) return m;
-      return ' class="ygp-line" style="' + a + 'border-bottom:' + Math.max(+wd, 2.5) + 'px solid ' + col + ';' + b + (/;$/.test(b) || !b ? "" : ";") + ygpMid(col) + '"></' + tag + '>';
-    });
-    // ruled to the bottom of a box
-    h = h.replace(/repeating-linear-gradient\(to bottom, transparent 0 (\d+)px, ([^,()]+(?:\([^)]*\))?) \1px (\d+)px\)/g, function (m, a, col, b) {
-      a = +a; b = +b; if (b < 28 || a < 22) return m;
-      a = Math.min(a, b - 2.5);
-      return "repeating-linear-gradient(to bottom, transparent 0 " + (a - 19) + "px, " + col + " " + (a - 19) + "px " + (a - 18) + "px, transparent " + (a - 18) + "px " + a + "px, " + col + " " + a + "px " + b + "px)";
-    });
-    return h;
+  // the mid line of a double line, drawn inside a writing line's own box: a thin rule above the base line, which is made the
+  // heavier of the two so the pair reads as one line to write on. Two sizes, as the curriculum has them (her answer 2026-12-24
+  // to "which line size for 1st grade": "wide"): wide for 1st grade, 30px (5/16 inch) between the lines in a box 56px tall, and
+  // regular for 2nd grade, 18px (3/16 inch) in the box the page already had.
+  var YGP_WIDE = { gap: 30, box: 56 }, YGP_REG = { gap: 18 };
+  function ygpMid(col, gap) { return "background:linear-gradient(to top,transparent 0 " + gap + "px," + col + " " + gap + "px " + (gap + 1) + "px,transparent " + (gap + 1) + "px) no-repeat;"; }
+  // a wide line is 20px or more taller than the line it replaces, and a page is a fixed sheet. So a page goes wide only when
+  // its lines' extra height is small enough for its drawing box or white space to give (YGP_ROOM); a page crowded with lines
+  // (Word Play's sorting week: eleven of them) keeps regular lines rather than lose its last box off the bottom. The daily
+  // page always goes wide: ygpPage makes the room for it.
+  var YGP_ROOM = 170, YGP_LINE = / style="([^"]*)border-bottom:([\d.]+)px solid ([^;"]+);([^"]*)"><\/(span|div)>/g, YGP_HT = /(^|;)height:(\d+)px/;
+  function ygpLineHt(a, b) { var st = a + b, ht = YGP_HT.exec(st); return (!ht || +ht[2] < 28 || /background|font-size|border-bottom/.test(st)) ? 0 : +ht[2]; }
+  function ygpLines(h, wide) {
+    var TRI = /(<div style="border-bottom:1\.5px solid ([^;"]+);height:17px"><\/div>){3}/g, cut = '<div class="page-label">';
+    return h.split(cut).map(function (pg, i) {
+      if (!i) return pg;
+      var w = wide;
+      if (w && !/ — Daily page<\/div>/.test(pg.slice(0, 200))) {
+        var grow = 0; pg.replace(YGP_LINE, function (m, a, wd, col, b) { var ht = ygpLineHt(a, b); if (ht) grow += YGP_WIDE.box - ht; return m; });
+        if (grow > YGP_ROOM) w = false;
+      }
+      var gap = w ? YGP_WIDE.gap : YGP_REG.gap;
+      // My Words: three thin rows a word → two double lines (one a word when a wide page has more than twelve words)
+      var n = (pg.match(TRI) || []).length, one = w && n > 12;
+      if (one) pg = pg.split("Write each word three times on its lines.").join("Write each word.");
+      if (n) pg = pg.replace(TRI, function (m, x, col) {
+        var l = '<div class="ygp-line" style="border-bottom:2.5px solid ' + col + ';height:' + (w ? YGP_WIDE.box : 36) + 'px;' + ygpMid(col, gap) + '"></div>'; return one ? l : l + l; });
+      // a line a child writes words on: an empty box with a rule under it and room for a tall letter
+      pg = pg.replace(YGP_LINE, function (m, a, wd, col, b, tag) {
+        if (!ygpLineHt(a, b)) return m;
+        if (w) { a = a.replace(YGP_HT, "$1height:" + YGP_WIDE.box + "px"); b = b.replace(YGP_HT, "$1height:" + YGP_WIDE.box + "px"); }
+        return ' class="ygp-line" style="' + a + 'border-bottom:' + Math.max(+wd, 2.5) + 'px solid ' + col + ';' + b + (/;$/.test(b) || !b ? "" : ";") + ygpMid(col, gap) + '"></' + tag + '>';
+      });
+      // ruled to the bottom of a box (a wide page: the box's three lines of 34px become two of 56px, a little more room)
+      return pg.replace(/(flex:0 1 (\d+)px;min-height:0;background:)?repeating-linear-gradient\(to bottom, transparent 0 (\d+)px, ([^,()]+(?:\([^)]*\))?) \3px (\d+)px\)/g, function (m, fx, basis, a, col, b) {
+        a = +a; b = +b; if (b < 28 || a < 22) return m;
+        var pre = fx || "";
+        if (w) { if (fx && +basis % b === 0) pre = "flex:0 1 " + Math.ceil(+basis / YGP_WIDE.box) * YGP_WIDE.box + "px;min-height:0;background:"; b = YGP_WIDE.box; a = b - 2.5; }
+        else a = Math.min(a, b - 2.5);
+        return pre + "repeating-linear-gradient(to bottom, transparent 0 " + (a - gap - 1) + "px, " + col + " " + (a - gap - 1) + "px " + (a - gap) + "px, transparent " + (a - gap) + "px " + a + "px, " + col + " " + a + "px " + b + "px)";
+      });
+    }).join(cut);
   }
   var YGP_LABEL = "font-family:'DM Mono',monospace;font-size:9px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;";
   // the sizes that stay: a page's header and footer, the grown-up's labels (the words as slHead, slFoot and the looks write them)
@@ -19913,25 +19935,35 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   var YGP_BODY = '<div class="body lb-b" style="padding:12px 40px 10px;gap:10px;">';
   // one page (its label first). The daily page is the full one (a day with a picture puzzle and the sight word has no room to
   // spare), so its bigger words are paid for out of its white space: a little less padding in each box and between the boxes,
-  // and the job list one size up instead of two. On every other page a kids' look goes past the header: the boxes sit on the
-  // look's own soft colour (wash; the daily page has its coloured boxes from LOOKFUN already). No picture is added: one that is
-  // not part of the task pulls a beginner's eyes off the work.
-  function ygpPage(pg, wash) {
-    if (/ — Daily page<\/div>/.test(pg.slice(0, 200))) return pg.split("padding:8px 14px;").join("padding:5px 14px;").replace(YGP_BODY, '<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">')
+  // and the job list one size up instead of two. With wide lines it also (1) moves the sight word's "Read it to a grown-up"
+  // under the word, which pays for the taller "Write it" line, (2) lets "Something I learned" fall back to the regular
+  // size on a day when the box is too short for wide lines, so its one line is still whole, and (3) gives a day with no jobs
+  // two lines to write its own on, not three.
+  var YGP_READ = /<div style="font-size:10px;font-weight:700;color:[^;"]+;margin-top:4px;">📖 Read it to a grown-up ☐<\/div>/;
+  function ygpPage(pg, wide) {
+    if (!/ — Daily page<\/div>/.test(pg.slice(0, 200))) return pg;
+    pg = pg.split("padding:8px 14px;").join("padding:5px 14px;").replace(YGP_BODY, '<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">')
       .replace(/font-size:13px;(font-weight:600;color:[^;"]+;line-height:1\.25;)padding:4px 0;/g, "font-size:" + YGP_KEEP + "15px;$1padding:3px 0;");
     // The reading skills page (Story Words Path Stages 5–13, the reading skills block built the same day) is laid out to fill its page at
     // its own sizes: with bigger type its last line ("Sketch the most important moment.") was cut off. A child that far along
     // the path reads at that level, so its type stays as it is (found when the two were first put together, 2026-12-24).
     if (pg.indexOf('class="sw-b rdk-b"') >= 0) pg = pg.split("font-size:").join("font-size:" + YGP_KEEP);
-    return wash ? pg.replace(YGP_BODY, YGP_BODY.replace('gap:10px;">', 'gap:10px;background:' + wash + ';">')) : pg;
+    if (!wide) return pg;
+    pg = pg.replace(/(Today I will<\/div>)((<div style="border-bottom:1\.5px solid [^;"]+;height:34px;"><\/div>){2})\3/, "$1$2");   // a day with no jobs: its three lines to write on become two wide ones
+    var rd = YGP_READ.exec(pg), right = '</div><div style="flex:1;min-width:0;">';
+    if (rd && pg.split(right).length === 2 && pg.indexOf(right) < rd.index) pg = pg.replace(rd[0], "").replace(right, rd[0] + right);
+    // (the box that declares itself a container — the page-fit block's "Something I learned" — carries the rule, under its title)
+    var lc = /<div class="([\w-]+)" style="[^"]*container:(\w+) \/ size;[^"]*"><div style="[^"]*">[^<]*<\/div>(?=<div style="border-bottom:[\d.]+px solid ([^;"]+);)/.exec(pg);
+    if (lc) pg = pg.replace(lc[0], lc[0] + '<style>@container ' + lc[2] + ' (max-height:' + (34 + 2 * YGP_WIDE.box + 6) + 'px){.' + lc[1] + ' .ygp-line{height:34px!important;' + ygpMid(lc[3], YGP_REG.gap).replace(/;$/, "!important;") + '}}</style>');
+    return pg;
   }
-  function ygpDoc(h, wash) {
+  function ygpDoc(h, wide) {
     var cut = '<div class="page-label">', at = String(h).indexOf(cut);
     if (at < 0) return h;
-    h = h.slice(0, at) + cut + h.slice(at + cut.length).split(cut).map(function (pg) { return ygpPage(pg, wash); }).join(cut);
+    h = h.slice(0, at) + cut + h.slice(at + cut.length).split(cut).map(function (pg) { return ygpPage(pg, wide); }).join(cut);
     YGP_STAY.forEach(function (k) { h = h.split(k).join(k.replace("font-size:", "font-size:" + YGP_KEEP)); });
     h = h.split(YGP_LABEL).join("font-size:14px;font-weight:800;");
-    h = ygpLines(ygpSay(h));
+    h = ygpSay(ygpLines(h, wide));
     h = h.replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, function (m, n) { return "font-size:" + ygpPx(+n) + "px"; });
     return h.split(YGP_KEEP).join("");
   }
@@ -19967,8 +19999,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         var out; YGP_ON = true;
         try { out = build0(c); } finally { YGP_ON = false; }
         if (!out || typeof out.student !== "string") return out;
-        var l = (typeof g.lookOf === "function" && typeof nlkFind === "function" && typeof LKF_DAY === "object") ? nlkFind(g.lookOf(c)) : null;   // a kids' picture look, or none
-        return Object.assign({}, out, { student: ygpDoc(out.student, (l && l.pal && LKF_DAY[l.key]) ? l.pal.wash : "") });
+        var gr = /^\s*(\d+)/.exec(String((c && c.grade) || ""));   // "2nd Grade" → 2; no grade number → null
+        var wide = c && c.writeLines === "wide" ? true : c && c.writeLines === "regular" ? false : !(gr && +gr[1] >= 2);   // 1st grade (or no grade known) = wide, 2nd = regular; ctx.writeLines is there for a per-child pick later
+        return Object.assign({}, out, { student: ygpDoc(out.student, wide) });
       } });
     };
   }
