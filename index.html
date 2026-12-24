@@ -70943,6 +70943,66 @@ function nbFirstWeekHtml(kid){
 const nbFirstWeekSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
 // NBFIRSTWEEK_END
+// PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
+// plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
+// "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
+// not fit wait their turn, but only when the app passes ctx.pageTurns = { on:true, perDay:N }. This block is that hand-over:
+//   • the setting is notebookSettings/<kid>/pageTurns = { on, perDay }. Nothing saved = the grade's number (3 for Pre-K and K,
+//     4 for 1st to 4th, 5 for 5th up) and PTW_START_ON (on: her pick 2026-12-24, "On for every child", on the card "Start
+//     pages-a-day on for every child, or off until you turn it on?"). Mom turns it off for one child with the switch.
+//   • haNbContext hands it to the builder, so the print-out, Look first and the tablet notebook all follow the one setting.
+//   • the row sits on the 🎛 Customize card and shows only inside Mom's Day (her rule 2026-12-24: "moms day should have all mom
+//     settings"). It has the switch, minus and plus for the number, and the pages that wait this week. The Pace page can call
+//     ptwRowHtml(kid) for the same row.
+// A tap writes the one field it changes (…/pageTurns/on or …/pageTurns/perDay), Mom only, never in ?dryrun=1. Nothing on load.
+const PTW_START_ON=true, PTW_MIN=2, PTW_MAX=8;
+function ptwGradeNum(kid){
+  try{ const lv=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null, k=lv?lv.key:"";
+    if(k==="PreK"||k==="K") return 3; const n=parseInt(k,10); if(n>=5) return 5; return 4; }catch(e){ return 4; }
+}
+function ptwOf(kid){
+  let s={}; try{ s=(((notebookSettings||{})[kid])||{}).pageTurns||{}; }catch(e){}
+  const n=parseInt(s.perDay,10), saved=(n>=PTW_MIN&&n<=PTW_MAX);
+  return { on:(typeof s.on==="boolean")?s.on:PTW_START_ON, perDay:saved?n:ptwGradeNum(kid), from:saved?"saved":"grade" };
+}
+function ptwSet(kid,field,val){ if(!momHere()) return;
+  if(field==="on") val=(val===true); else if(field==="perDay"){ val=parseInt(val,10); if(!(val>=PTW_MIN&&val<=PTW_MAX)) return; } else return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].pageTurns) notebookSettings[kid].pageTurns={};
+  notebookSettings[kid].pageTurns[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/pageTurns/"+field).set(val); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+function ptwWaiting(kid){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.generate!=="function"||!ptwOf(kid).on) return null;
+    const out=N.generate(kid,haNbContext(kid)); return (out&&out.pageTurns)?out.pageTurns:null; }catch(e){ return null; }
+}
+function ptwRowHtml(kid){
+  try{
+    if(typeof mdFrameOn!=="function"||!mdFrameOn("notebook")) return "";
+    const P=ptwOf(kid), arg=esc(String(kid).replace(/\\/g,"\\\\").replace(/'/g,"\\'")), nm=esc(cap(kid));
+    const step=function(d,label){ const to=P.perDay+d, ok=(to>=PTW_MIN&&to<=PTW_MAX);
+      return '<button '+(ok?'onclick="ptwSet(\''+arg+'\',\'perDay\','+to+')"':'disabled')+' title="'+label+'" style="width:26px;height:26px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;font-size:15px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0;color:#1f2937">'+(d<0?'−':'+')+'</button>'; };
+    let wait="";
+    if(P.on){ const W=ptwWaiting(kid), w=(W&&Array.isArray(W.waiting))?W.waiting:[];
+      wait='<div id="ptw-wait" style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px">'+(w.length?'⏳ Waiting for a turn this week: <b style="color:#1f2937">'+w.map(esc).join(", ")+'</b>. They come back in a later week.':'Every page has a place this week. Nothing waits.')+'</div>'; }
+    return '<div id="ptw-row" style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;margin-top:8px;border-top:1px solid var(--border)">'+
+        '<button onclick="ptwSet(\''+arg+'\',\'on\','+(P.on?'false':'true')+')" title="'+(P.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(P.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0;margin-top:3px"><span style="position:absolute;top:2px;'+(P.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
+        '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;line-height:1.35;color:#1f2937"><b>📄 Pages a day</b>'+
+          step(-1,"One page fewer a day")+'<b id="ptw-n" style="min-width:14px;text-align:center;font-size:13px">'+P.perDay+'</b>'+step(1,"One page more a day")+
+          (P.from==="grade"?'<span style="font-size:10.5px;color:var(--muted)">(the usual for '+nm+'’s grade)</span>':'')+'</div>'+
+          '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:3px">'+(P.on?nm+' gets up to '+P.perDay+' pages to work on each school day. When there are more unit pages than places, they take turns week by week.':'Off: every unit page prints every week. Turn on to give '+nm+' a set number of pages each school day, with extra unit pages taking turns.')+' My week and the quick daily sheets do not count.</div>'+wait+
+        '</div></div>';
+  }catch(e){ return ""; }
+}
+const ptwNbContext0=haNbContext;
+haNbContext=function(kid){ const c=ptwNbContext0(kid);
+  try{ if(c&&typeof c==="object"){ const P=ptwOf(kid); c.pageTurns={on:P.on===true,perDay:P.perDay}; } }catch(e){}
+  return c; };
+const ptwSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return ptwSetupRow0(kid)+ptwRowHtml(kid); };
+// PAGETURNS_WIRE_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like

@@ -135,6 +135,7 @@ ok("nbGradeOf (the US Path page's grade — it changes that page's content) is u
   if (f0 >= 0 && f1 > f0) out = out.slice(0, f0) + out.slice(f1);   // UNITFEED (2026-12-23): one new unit a week reads the grade (test_unit_feed.js)
   const sf0 = out.indexOf("// STAGEFRONT_START"), sf1 = out.indexOf("// STAGEFRONT_END");
   if (sf0 >= 0 && sf1 > sf0) out = out.slice(0, sf0) + out.slice(sf1);   // STAGEFRONT (2026-12-23): the Start form of a unit with early stages reads the grade (test_stage_front.js)
+  out = require("./test_fixtures/page_turns_wire_out.js").out(out);   // PAGETURNS_WIRE (2026-12-24): pages a day reads the grade for its usual number (test_page_turns_wire.js)
   const stray = out.split("\n").filter((l) => /nbLevelCtx|nbLevelGrade|nbKidLabel|nbLevelCardHtml|nbSetGradeOverride|nbLvKey|nbLvBand|NB_LEVEL_CHOICES/.test(l))
     .filter((l) => !/const nbLv=nbLevelCtx\(kid\)|\$\{nbKidLabel\(k,g\.label\)\}|nbKidLabel\(x\.k,x\.label\)|nbKidLabel\(meta\.k,meta\.label\)|nbLevelCardHtml\(sel\)\+/.test(l));
   ok("no other line outside the block uses it", stray.length === 0, stray.map((l) => l.trim().slice(0, 80)));
