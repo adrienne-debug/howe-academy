@@ -27,7 +27,7 @@ function world(mastery) {
 const w = world(), u = w.u, cards = u.decks[0].cards, names = cards.map(c => c.name);
 
 ok("one deck, key 'Shapes' (the drill draws it + the tap-each-side drill), flash, 2 at a time", u.decks.length === 1 && u.decks[0].key === "Shapes" && u.decks[0].mode === "flash" && u.decks[0].introCap === 2);
-ok("5 stages: Basic shapes · More flat shapes · Solid shapes · Shape parts · Lines & angles (SHAPESUP 2026-12-13)", u.stages.map(s => s.label).join("|") === "Basic shapes|More flat shapes|Solid shapes|Shape parts|Lines & angles");
+ok("6 stages: Basic shapes · More flat shapes · Solid shapes · Shape parts · Lines & angles (SHAPESUP 2026-12-13) · Measuring angles (SHAPESANG 2026-12-24)", u.stages.map(s => s.label).join("|") === "Basic shapes|More flat shapes|Solid shapes|Shape parts|Lines & angles|Measuring angles");
 ok("Basic shapes = circle, square, triangle, rectangle", cards.filter(c => c.stage === 1).map(c => c.name).join(",") === "Circle,Square,Triangle,Rectangle");
 ok("kindergarten list covered (K.G.2: + hexagon; cube, cone, cylinder, sphere)", ["Hexagon", "Cube", "Cone", "Cylinder", "Sphere"].every(n => names.includes(n)));
 ok("solids only in Stage 3", cards.filter(c => c.stage === 3).map(c => c.name).join(",") === "Cube,Sphere,Cone,Cylinder,Pyramid");

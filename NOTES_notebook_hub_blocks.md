@@ -1682,3 +1682,36 @@ library's). Test: test_hs_path.js.
   under "Talk it over". Keep the list equal to index.html (the test fails otherwise).
 - The page is tagged "My healthy habits" as a weekly page, so it gets a row in 📄 Extra pages ▸ days by itself.
 
+
+## SHAPESANG
+
+(New block, 2026-12-24.) The notebook half of index.html SHAPESANG (NOTES_app_blocks.md § SHAPESANG): the same `ANGDRAW` drawing
+text, right after `juResetUnknownShapes`, and one wrapper around `juSvgShape` that answers only for the stage 6 names (quarter /
+half / full turn, straight angle, protractor, "N degrees"). Every other name goes to the old function untouched, so every older
+shape draws byte for byte as before. Test `test_shapes_ang.js`.
+
+## OLDERUNITS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list, piece 10: paper for units that had none past 2nd
+grade. Right after SPELLIT_END (test_spell_it pins SPELLIT right after LIBREAD_END); one line in `generateLibrary` (after the reading pages). Test `test_older_units.js`; taken out by
+`test_fixtures/shapes_ang_out.js` `nb()`. `ouLibPages(ctx, band, o)` → `[{ html, name, guide }]`, each page built only from
+`ctx.masteryItems` (never parked cards), the cards being learned first:
+
+- **🏛 Word Building** (`wbWeek`, `wbPage`; every library band; deck "Greek & Latin Roots"). Meanings and example words come
+  from index.html `WR_DATA` by name (`wbIndex`: card name, other spellings, then the name without its hyphen, so the built-in
+  decks' "pre" finds "pre-"). Boxes: match parts to meanings (never two parts with the same meaning, never straight across;
+  with fewer than two known parts the child writes the meaning instead), Build a word (`wbSum`: an example word split at the
+  part, the half that is another of the child's parts first, the longest spelling of the part, no y→i spellings), Find the part
+  (the example words, one more of the child's own, a sentence). A card the list does not know gets "write two words with it".
+- **📐 Lines and Angles** (`lnaWeek`, `lnaBox`; every library band; "Shapes" cards of stage 4 up; the page is named Shape Parts
+  when all its boxes are stage 4). Ten kinds: sc sides/corners, eq equal parts, pr prisms, ln draw a line / segment / ray, pp line
+  pairs, an angles, tr triangles, sy symmetry, tu turns, dg protractor. Up to three boxes: kinds being learned first (one kind
+  alone gets both of its boxes), then the learned kinds in turn by week. Inside a kind only the names the child has; one name
+  alone becomes "circle every RIGHT angle". pp, an and dg have a second "draw it" box. The protractor is SHAPESANG's.
+- **✂️ Word Study** (`wstWeek`; bands 3-4 and up only, 1st–2nd keeps LIBREAD and My Words; "Syllables" + "Sight Words"). Up
+  to four of the child's own syllable word cards printed whole (a kind card only names "This week: …"; its example words print
+  only when the child has no word card yet), and up to five sight words: read, write, cover and write, ABC order, a sentence.
+  The page is named Syllables or Sight Words when only one deck has cards.
+- Answers are one line each in the parent guide. Measured 2026-12-24 in headless Chrome: 510 pages over 30 weeks and six card
+  mixes, none past the page.
+- Not done: these pages are not on the built-in 4th and 6th grade notebooks; no day picker (they print with the week's pages).

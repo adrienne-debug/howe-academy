@@ -3078,3 +3078,23 @@ stage 1:
   map by card name): the Geography Path already has Nile River, Parthenon, Colosseum, Great Wall of China and Machu Picchu,
   which is why the cards here are "Farming by the Nile", "Temple of Athena", "Gladiators", "First Great Wall" and "Inca stone
   city". The test checks every name against every other unit.
+
+## SHAPESANG
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade readiness check's build list: "send out tons of sessions and get
+all the things built and done". The list moved measuring angles out of the measuring piece and onto the Shapes Path as stage 6.
+Test `test_shapes_ang.js`; fixture `test_fixtures/shapes_ang_out.js` (in the control chain; its `nb()` also takes notebooks.js
+SHAPESANG and OLDERUNITS out).
+
+- **SP_STAGES** gets stage 6 **Measuring angles** (4th grade: an angle is a turn, measured in degrees with a protractor): Turns =
+  Quarter turn, Half turn, Full turn; Straight angle & protractor = Straight angle, Protractor; Read the protractor: small angles =
+  30, 45, 60 degrees; big angles = 90, 120, 135, 150 degrees. Twelve names in the same "Shapes" deck, two at a time.
+- **The block** (right after SHAPESUP_END, before `SHAPE_SIDES_START`): `ANGDRAW_START … ANGDRAW_END` is the drawing code
+  (`angDraw(name, S)` → the inside of an 80 × 80 svg, or null; `angProtractor(deg, S, blank)`, `angTurn(deg, S)`, `angDeg(name)`),
+  the same text in notebooks.js SHAPESANG (the test compares them). `spAngVis(name, px)` is the drill's picture; one hook line at
+  the end of `mastShapeVis`, after `spGeoVis`. The numbers on a protractor are drawn on top of the arms, so an arm never hides
+  the number it points at.
+- **starterVer 2 → 3** and one more sentence in `desc`: a family's copy is offered ＋ Add the new stages (STARTERUP), only on
+  Mom's tap. Until then nothing changes for any kid.
+- Strand: every stage 6 family is "flat" (NSSHAPES `strandOf` unchanged), so games and sprints read them with the flat forms.
+- Not done: no "Degree" or "Vertex" card (no picture that is not also another card's); no tap drill for reading a protractor.

@@ -1122,6 +1122,62 @@
   }
   function juUnknownShapes() { return Object.keys(JU_UNKNOWN_SHAPES); }
   function juResetUnknownShapes() { JU_UNKNOWN_SHAPES = {}; }
+  // SHAPESANG_START — 📐 the Shapes Path's stage 6, Measuring angles, in the notebook (Andrew 2026-12-24, on the 3rd–4th grade build
+  // list: "send out tons of sessions and get all the things built and done"). The notebook half of index.html SHAPESANG: the
+  // same pictures (angDraw: quarter / half / full turn, straight angle, protractor, an angle on a protractor) so a child whose
+  // shape of the day reaches stage 6 gets a real drawing, never the NO DRAWING box. juSvgShape is asked through one wrapper; every
+  // other name draws exactly as before. The 📐 Lines and angles page (LINESANGLES, below) uses the same protractor.
+  // Test: test_shapes_ang.js. More: NOTES_notebook_hub_blocks.md § SHAPESANG.
+  // ANGDRAW_START — the pictures (the same text in index.html SHAPESANG and notebooks.js SHAPESANG; test_shapes_ang.js holds the two together)
+  function angPt(cx, cy, r, deg) { var a = deg * Math.PI / 180; return [Math.round((cx + r * Math.cos(a)) * 10) / 10, Math.round((cy - r * Math.sin(a)) * 10) / 10]; }
+  // an arrowhead whose tip is (x, y), pointing along deg (0 = right, 90 = up)
+  function angHead(x, y, deg, len, col) {
+    var b = angPt(x, y, len, deg + 180), l = angPt(b[0], b[1], len * 0.5, deg + 90), r = angPt(b[0], b[1], len * 0.5, deg - 90);
+    return '<polygon points="' + x + ',' + y + ' ' + l[0] + ',' + l[1] + ' ' + r[0] + ',' + r[1] + '" fill="' + col + '" stroke="' + col + '" stroke-width="0.6" stroke-linejoin="round"/>';
+  }
+  function angLine(a, b, col, w) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
+  // the size a card name asks for: "45 degrees" → 45; null for any other name
+  function angDeg(name) { var m = /^(\d{1,3}) degrees$/.exec(String(name == null ? "" : name).trim().toLowerCase()), n = m ? parseInt(m[1], 10) : -1; return (n >= 0 && n <= 180) ? n : null; }
+  // a protractor (0 on the right, counting up to 180 on the left) with an angle of deg on it. deg null = the protractor alone;
+  // blank = only the ray along the 0 line, for the child to draw the other one. The numbers sit on top of the rays, so a ray never hides the number it points at. S = { ink, hot, fill, sw, th, fine (a mark every 5) }
+  function angProtractor(deg, S, blank) {
+    var C = [40, 66], R = 36, s = '<path d="M4 66 A36 36 0 0 1 76 66 Z" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + S.th + '" stroke-linejoin="round"/>', d, p;
+    if (deg != null) { s += angLine(C, [79, 66], S.hot, S.sw); if (!blank) s += angLine(C, angPt(C[0], C[1], R + 3, deg), S.hot, S.sw); }
+    for (d = 0; d <= 180; d += (S.fine ? 5 : 10)) s += angLine(angPt(C[0], C[1], R, d), angPt(C[0], C[1], d % 30 === 0 ? R - 5 : d % 10 === 0 ? R - 3 : R - 1.8, d), S.ink, d % 30 === 0 ? S.th : S.th * 0.6);
+    for (d = 0; d <= 180; d += 30) { p = angPt(C[0], C[1], R - 10.5, d);
+      s += '<text x="' + p[0] + '" y="' + (d % 180 === 0 ? 63.6 : Math.round((p[1] + 1.8) * 10) / 10) + '" text-anchor="middle" font-family="sans-serif" font-size="5" font-weight="700" fill="' + S.ink + '" stroke="' + (S.fill === "none" ? "#fff" : S.fill) + '" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke">' + d + '</text>'; }
+    return s + '<circle cx="40" cy="66" r="' + (deg != null ? 2.4 : 1.4) + '" fill="' + (deg != null ? S.hot : S.ink) + '"/>';
+  }
+  // a turn: where the arm starts (pointing right), where it stops after turning deg, and the way it went
+  function angTurn(deg, S) {
+    var C = [40, 40], end = angPt(40, 40, 27, deg), a0 = angPt(40, 40, 14, 0), a1 = angPt(40, 40, 14, deg - 16), tip = angPt(40, 40, 14, deg - 2);
+    return '<circle cx="40" cy="40" r="27" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + S.th + '" stroke-dasharray="2 3"/>' +
+      angLine(C, [67, 40], S.ink, S.sw) + angLine(C, end, S.hot, S.sw) +
+      '<path d="M' + a0[0] + ' ' + a0[1] + ' A14 14 0 ' + (deg - 16 > 180 ? 1 : 0) + ' 0 ' + a1[0] + ' ' + a1[1] + '" fill="none" stroke="' + S.hot + '" stroke-width="' + S.th * 1.6 + '" stroke-linecap="round"/>' +
+      angHead(tip[0], tip[1], deg + 82, 6, S.hot) + '<circle cx="40" cy="40" r="2.4" fill="' + S.ink + '"/>';
+  }
+  // the picture of a stage 6 name (inside an 80 × 80 svg); null for any other name
+  function angDraw(name, S) {
+    var n = String(name == null ? "" : name).trim().toLowerCase().replace(/[\s_-]+/g, " "), d = angDeg(n);
+    if (n === "quarter turn") return angTurn(90, S);
+    if (n === "half turn") return angTurn(180, S);
+    if (n === "full turn") return angTurn(360, S);
+    if (n === "protractor") return angProtractor(null, S);
+    if (n === "straight angle") return angLine([10, 46], [70, 46], S.ink, S.sw) + angHead(74, 46, 0, 7, S.ink) + angHead(6, 46, 180, 7, S.ink) +
+      '<path d="M51 46 A11 11 0 0 0 29 46" fill="none" stroke="' + S.hot + '" stroke-width="' + S.th * 1.6 + '" stroke-linecap="round"/><circle cx="40" cy="46" r="2.6" fill="' + S.hot + '"/>';
+    if (d != null) return angProtractor(d, S);
+    return null;
+  }
+  // ANGDRAW_END
+  var juSvgShapeAng0 = juSvgShape;
+  juSvgShape = function (shape, opts) {
+    opts = opts || {};
+    var stroke = opts.stroke || "#9a6a44", size = opts.size || 70;
+    var body = angDraw(shape, { ink: stroke, hot: stroke, fill: opts.fill || "none", sw: 2.4, th: 1, fine: size >= 150 });
+    if (!body) return juSvgShapeAng0(shape, opts);
+    return '<svg viewBox="0 0 80 80" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>';
+  };
+  // SHAPESANG_END
 
   function juSvgPath(kind) {
     var paths = {
@@ -9258,6 +9314,343 @@
       ". From the Spelling drill cards they are learning now" + (sw.again.length ? "; giving trouble: " + sw.again.map(lbEsc).join(", ") : "") + " (the Units tab)."];
   }
   // SPELLIT_END
+  // OLDERUNITS_START — 🏛 📐 ✂️ paper for the units that had none past 2nd grade (Andrew 2026-12-24, on the 3rd–4th grade readiness
+  // check's build list, piece 10: "send out tons of sessions and get all the things built and done"; his rule 2026-12-18:
+  // everything in the notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead of the
+  // drill). The check found four units a 3rd–4th grader can be drilling with nothing on paper: Word Roots, the Shapes Path
+  // past solid shapes, the Syllable Types Path and the Sight Words Path. Three weekly pages in the 📚 library notebooks, each
+  // built only from the child's own drill cards (ctx.masteryItems), the ones being learned first, then the learned ones in turn:
+  //  • 🏛 Word Building (any library notebook; "Greek & Latin Roots" cards): match each word part to its meaning, build a word
+  //    from two parts, find the part inside real words, use one in a sentence. Meanings and example words are the app's own
+  //    (index.html WR_DATA, read by name); a card the list does not know still gets a "write a word with this part" line.
+  //  • 📐 Lines and Angles (any library notebook; "Shapes" cards of stage 4 and up): paper work the drill cannot do. The child
+  //    counts sides and corners, cuts shapes into equal parts, DRAWS a line, a ray and an angle, sorts line pairs, angles and
+  //    triangles that are turned another way than the drill's picture, draws lines of symmetry, and reads or draws an angle on
+  //    a protractor (stage 6, SHAPESANG). Only the kinds of card the child has, and inside a kind only the names they have.
+  //  • ✂️ Word Study (3rd–4th grade and up; "Syllables" and "Sight Words" cards): the 1st–2nd notebook already prints these
+  //    (its reading pages and My Words); here they are in an older child's form: split a word and write its parts, then read, write, cover
+  //    and write again, ABC order, and a sentence.
+  // The child's page never shows an answer; each page's answers are one line of the parent guide. No such card → nothing here
+  // runs and every notebook prints byte for byte as before. Writes nothing. Test: test_older_units.js.
+  // More: NOTES_notebook_hub_blocks.md § OLDERUNITS.
+  var OU_INK = "#1e293b", OU_MUTED = "#475569";
+  function ouBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2px solid ' + OU_INK + ';vertical-align:bottom;"></span>'; }
+  function ouWk(wn) { return parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1; }
+  // the week's own numbers: the same week always prints the same page
+  function ouRnd(seed) { var x = (seed * 1103515245 + 12345) % 2147483648; x = (x * 1103515245 + 12345) % 2147483648; return (x % 100003) / 100003; }
+  function ouMix(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(ouRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function ouItems(ctx, deck) {
+    var seen = {};
+    return ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).filter(function (it) {
+      if (!it || String(it.subject || "").trim() !== deck || it.status === "parked") return false;
+      var k = String(it.prompt == null ? "" : it.prompt).trim().toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true;
+    });
+  }
+  function ouBox(label, inner) {
+    return '  <div class="ou-box" style="flex-shrink:0;border:2px solid ' + lbT().GL + ';border-radius:12px;padding:8px 14px 10px;background:#fff;">\n' +
+      '    <div style="font-size:14px;font-weight:800;color:' + lbT().GM + ';margin-bottom:8px;">' + label + '</div>\n' + inner + '\n  </div>\n';
+  }
+  function ouCells(cells) { return '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:flex-end;row-gap:10px;">\n' + cells.join("\n") + '\n    </div>'; }
+  function ouCell(inner, w) { return '      <div class="ou-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;font-weight:700;color:' + OU_INK + ';text-align:center;">' + inner + '</div>'; }
+  function ouDash(h, cap) { return '<div style="align-self:stretch;height:' + h + 'px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:600;color:#64748b;padding-bottom:3px;">' + cap + '</div>'; }
+  function ouPage(o, title, boxes) {
+    return lbPage(title + " — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), title, "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div class="ou-body" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + boxes.join("") + '</div>\n', [lbEsc(o.name) + " · " + title, "Week " + o.wn]);
+  }
+
+  // ── 🏛 Word Building ──
+  var WB_DECK = "Greek & Latin Roots";
+  // the bare spellings of a word part ("flex/flect" → flect, flex; "un-" → un), longest first
+  function wbForms(name, aka) {
+    var out = [];
+    [name].concat(aka || []).forEach(function (n) {
+      String(n).split("/").forEach(function (f) { f = f.trim().toLowerCase(); if (!/^-?[a-z]+-?$/.test(f)) return; f = f.replace(/-/g, ""); if (out.indexOf(f) < 0) out.push(f); });
+    });
+    return out.sort(function (a, b) { return b.length - a.length; });
+  }
+  // the app's own list of word parts (index.html WR_DATA, a top-level const read by name): card name or other spelling → its row
+  function wbIndex() {
+    var D = null, rows = [], idx = {};
+    try { D = (typeof WR_DATA !== "undefined" && WR_DATA && typeof WR_DATA === "object") ? WR_DATA : null; } catch (e) { D = null; }
+    if (!D) return idx;
+    var add = function (name, mean, aka, ex) {
+      if (typeof name !== "string" || typeof mean !== "string" || !name || !mean) return;
+      aka = Array.isArray(aka) ? aka : [];
+      rows.push({ name: name, mean: mean, aka: aka, kind: /^-/.test(name) ? "suffix" : /-$/.test(name) ? "prefix" : "root", forms: wbForms(name, aka), ex: (Array.isArray(ex) ? ex : []).filter(function (w) { return /^[A-Za-z]+$/.test(w); }) });
+    };
+    (Array.isArray(D.b) ? D.b : []).forEach(function (r) { add(r[1], r[2], r[3], r[4]); });
+    (Array.isArray(D.l) ? D.l : []).forEach(function (r) { add(r[2], r[3], r[4], null); });
+    (Array.isArray(D.m) ? D.m : []).forEach(function (r) { add(r[1], r[2], r[3], r[4]); });
+    var put = function (k, row) { k = String(k).trim().toLowerCase(); if (k && !Object.prototype.hasOwnProperty.call(idx, k)) idx[k] = row; };
+    rows.forEach(function (row) { put(row.name, row); });
+    rows.forEach(function (row) { row.aka.forEach(function (a) { put(a, row); }); });
+    rows.forEach(function (row) { put(row.name.replace(/^-|-$/g, ""), row); });
+    return idx;
+  }
+  // a word built from two parts: one of the row's example words that starts (or ends) with the part → { a, b, word }.
+  // An example whose other half is another of the child's own parts wins (tele + scope), then the one with the longest other half.
+  function wbSum(row, mine, used) {
+    var best = null;
+    row.ex.forEach(function (w0) {
+      var w = w0.toLowerCase(), done = false; if (used[w]) return;
+      row.forms.forEach(function (f) {   // longest spelling first: hydro + plane, never hydr + oplane
+        var cand = null; if (done) return;
+        if (row.kind !== "suffix" && w.indexOf(f) === 0 && w.length - f.length >= 2) cand = [f, w.slice(f.length)];
+        else if (row.kind !== "prefix" && w.length - f.length >= 2 && w.lastIndexOf(f) === w.length - f.length) cand = [w.slice(0, w.length - f.length), f];
+        if (!cand) return;
+        done = true;
+        var rest = cand[0] === f ? cand[1] : cand[0];
+        var both = mine.some(function (m) { return m.row && m.row !== row && m.row.forms.indexOf(rest) >= 0; });
+        if (row.kind === "suffix" && /i$/.test(rest)) return;   // happi + ness: the spelling changed, so it is not a clean sum
+        var score = (both ? 100 : 0) + rest.length;   // the other half is one of the child's own parts, else the longest other half (hydro + plane before hydr + ant)
+        if (!best || score > best.score) best = { a: cand[0], b: cand[1], word: w, both: both, score: score };
+      });
+    });
+    return best;
+  }
+  // this week's Word Building page, or null: { turn:[{p,row}], match:[{n,p,at}], defs:[{L,t}], ask:[p], sums:[{a,b,word}], find:[{p,words}] }
+  function wbWeek(ctx, wn) {
+    var idx = wbIndex(), learn = [], known = [];
+    ouItems(ctx, WB_DECK).forEach(function (it) {
+      var p = String(it.prompt).trim(), k = p.toLowerCase();
+      (it.status === "introduction" ? learn : known).push({ p: p, row: Object.prototype.hasOwnProperty.call(idx, k) ? idx[k] : null });
+    });
+    if (!learn.length && !known.length) return null;
+    var n = ouWk(wn), k0 = known.length ? (n * 3) % known.length : 0, all = learn.concat(known);
+    var turn = learn.slice(0, 4).concat(known.slice(k0)).concat(known.slice(0, k0)).slice(0, 5);   // being learned first; the learned ones start somewhere new each week
+    // match: the parts the list knows, no two with the same meaning, the meanings in another order
+    var mw = [], means = {}, match = [], defs = [], num = 0;
+    turn.forEach(function (x) { if (x.row && !means[x.row.mean] && mw.length < 5) { means[x.row.mean] = 1; mw.push(x); } });
+    if (mw.length >= 2) {
+      var ord = ouMix(n * 131 + mw.length, mw.map(function (x, i) { return i; }));
+      if (ord.every(function (v, i) { return v === i; })) ord.push(ord.shift());   // never straight across
+      defs = ord.map(function (wi, i) { return { L: "ABCDE".charAt(i), t: mw[wi].row.mean }; });
+      match = mw.map(function (x, wi) { return { n: ++num, p: x.p, at: "ABCDE".charAt(ord.indexOf(wi)) }; });
+    }
+    var ask = match.length ? [] : turn.slice(0, 3).map(function (x) { return x.p; });
+    var used = {}, sums = [], find = [];
+    turn.forEach(function (x) { if (!x.row || sums.length >= 3) return; var s = wbSum(x.row, all, used); if (s) { used[s.word] = 1; sums.push(s); } });
+    turn.slice(0, 3).forEach(function (x) {
+      var ws = x.row ? x.row.ex.filter(function (w) { var lw = w.toLowerCase(); return x.row.forms.some(function (f) { return lw.indexOf(f) >= 0; }); }).slice(0, 3) : [];
+      find.push({ p: x.p, words: ws });
+    });
+    return { turn: turn, match: match, defs: defs, ask: ask, sums: sums, find: find };
+  }
+  function wbPage(o, w) {
+    var boxes = [], row = 'display:flex;align-items:flex-end;gap:10px;margin:8px 0;font-size:16px;font-weight:700;color:' + OU_INK + ';';
+    var part = function (p) { return '<b style="font-size:20px;color:' + lbT().GD + ';">' + lbEsc(p) + '</b>'; };
+    if (w.match.length) boxes.push(ouBox("🏛 From my Word Roots drill — match each word part to what it means. Write the letter.",
+      '    <div style="display:flex;gap:30px;">\n      <div style="flex:1;">' + w.match.map(function (m) { return '<div style="' + row + '"><span style="min-width:20px;color:' + OU_MUTED + ';">' + m.n + '.</span><span style="min-width:150px;">' + part(m.p) + '</span>' + ouBlank(40) + '</div>'; }).join("") +
+      '</div>\n      <div style="flex:1.2;">' + w.defs.map(function (d) { return '<div style="' + row + '"><b style="min-width:22px;color:' + lbT().GM + ';">' + d.L + '.</b><span>' + lbEsc(d.t) + '</span></div>'; }).join("") + '</div>\n    </div>'));
+    else boxes.push(ouBox("🏛 From my Word Roots drill — what does each word part mean? Write it.",
+      w.ask.map(function (p) { return '    <div style="' + row + '"><span style="min-width:150px;">' + part(p) + '</span><span>means</span>' + ouBlank(340) + '</div>'; }).join("\n")));
+    if (w.sums.length) boxes.push(ouBox("🧱 Build a word — put the two parts together. Write the word, then what you think it means.",
+      w.sums.map(function (s) { return '    <div style="' + row + '">' + part(s.a) + '<span>+</span>' + part(s.b) + '<span>=</span>' + ouBlank(170) + '<span style="font-size:13px;color:' + OU_MUTED + ';margin-left:8px;">I think it means</span>' + ouBlank(210) + '</div>'; }).join("\n")));
+    boxes.push(ouBox("🔍 Find the part — then use a word.",
+      w.find.map(function (f) {
+        return f.words.length
+          ? '    <div style="' + row + 'flex-wrap:wrap;"><span style="font-size:14px;">Circle</span>' + part(f.p) + '<span style="font-size:14px;">in each word:</span>' + f.words.map(function (x) { return '<span style="font-size:19px;letter-spacing:0.08em;margin-left:14px;">' + lbEsc(x) + '</span>'; }).join("") + '</div>\n' +
+            '    <div style="' + row + 'font-size:14px;margin-left:18px;"><span>One more word with</span>' + part(f.p) + '<span>:</span>' + ouBlank(240) + '</div>'
+          : '    <div style="' + row + 'font-size:14px;white-space:nowrap;"><span>Write two words with</span>' + part(f.p) + '<span>in them:</span>' + ouBlank(150) + ouBlank(150) + '</div>';
+      }).join("\n") +
+      '\n    <div style="font-size:14px;font-weight:700;color:' + OU_INK + ';margin-top:12px;">✍️ Pick one word from this page. Write a sentence that shows what it means.</div>\n' +
+      '    <div style="height:34px;border-bottom:2px solid ' + OU_INK + ';"></div><div style="height:34px;border-bottom:2px solid ' + OU_INK + ';"></div>'));
+    return ouPage(o, "Word Building", boxes);
+  }
+  function wbGuide(w) {
+    var bits = [], known = w.turn.filter(function (x) { return x.row; });
+    if (known.length) bits.push("Meanings: " + known.map(function (x) { return lbEsc(x.p) + " = " + lbEsc(x.row.mean); }).join("; "));
+    if (w.match.length) bits.push("Match: " + w.match.map(function (m) { return m.n + " " + m.at; }).join(", "));
+    if (w.sums.length) bits.push("Built words: " + w.sums.map(function (s) { return lbEsc(s.word); }).join(", "));
+    return ["🏛", "Word building — the word parts on the 🏛 Word Roots drill cards (Units ▸ Word Roots), the ones being learned first. " + bits.join(". ") + (bits.length ? ". " : "") + "For a word the child writes, any real word that has the part is right."];
+  }
+
+  // ── 📐 Lines and Angles ──
+  var LNA_KINDS = ["sc", "eq", "pr", "ln", "pp", "an", "tr", "sy", "tu", "dg"];
+  var LNA_KIND = { "side": "sc", "corner": "sc", "halves": "eq", "thirds": "eq", "fourths": "eq", "rectangular prism": "pr", "triangular prism": "pr",
+    "line": "ln", "line segment": "ln", "ray": "ln", "parallel lines": "pp", "perpendicular lines": "pp", "right angle": "an", "acute angle": "an", "obtuse angle": "an",
+    "right triangle": "tr", "equilateral triangle": "tr", "isosceles triangle": "tr", "scalene triangle": "tr", "line of symmetry": "sy",
+    "quarter turn": "tu", "half turn": "tu", "full turn": "tu", "straight angle": "dg", "protractor": "dg" };
+  function lnaKindOf(name) { var k = String(name == null ? "" : name).trim().toLowerCase(); return Object.prototype.hasOwnProperty.call(LNA_KIND, k) ? LNA_KIND[k] : (angDeg(k) != null ? "dg" : ""); }
+  var LNA_S = { ink: OU_INK, hot: OU_INK, fill: "none", sw: 2.2, th: 1, fine: true };
+  function lnaSvg(inner, size) { return '<svg viewBox="0 0 80 80" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0;">' + inner + '</svg>'; }
+  function lnaShape(name, size, turn, flip) {
+    var sharp = { square: "12,12 68,12 68,68 12,68", rectangle: "6,20 74,20 74,60 6,60" }[String(name).toLowerCase()];   // square corners to count, not the trace shapes' rounded ones
+    var svg = sharp ? lnaSvg('<polygon points="' + sharp + '" fill="none" stroke="' + OU_INK + '" stroke-width="3" stroke-linejoin="miter"/>', size) : juSvgShape(name, { dashed: false, stroke: OU_INK, size: size });
+    return (turn || flip) ? '<div style="transform:rotate(' + (turn || 0) + 'deg)' + (flip ? ' scaleX(-1)' : '') + ';line-height:0;">' + svg + '</div>' : svg;
+  }
+  // a line with an arrow on both ends, through (cx, cy), leaning deg
+  function lnaLine(cx, cy, deg, half) {
+    var a = angPt(cx, cy, half, deg), b = angPt(cx, cy, half, deg + 180);
+    return angLine(a, b, OU_INK, 2.2) + angHead(angPt(cx, cy, half + 5, deg)[0], angPt(cx, cy, half + 5, deg)[1], deg, 6, OU_INK) + angHead(angPt(cx, cy, half + 5, deg + 180)[0], angPt(cx, cy, half + 5, deg + 180)[1], deg + 180, 6, OU_INK);
+  }
+  // two lines: "par" side by side, "perp" crossing square (with its mark), "nei" crossing any other way
+  function lnaPair(type, tilt) {
+    if (type === "par") { var o1 = angPt(40, 40, 12, tilt + 90), o2 = angPt(40, 40, 12, tilt - 90); return lnaLine(o1[0], o1[1], tilt, 24) + lnaLine(o2[0], o2[1], tilt, 24); }
+    var s = lnaLine(40, 40, tilt, 27) + lnaLine(40, 40, tilt + (type === "perp" ? 90 : 55), 27);
+    if (type === "perp") { var p1 = angPt(40, 40, 7, tilt), p2 = angPt(p1[0], p1[1], 7, tilt + 90), p3 = angPt(40, 40, 7, tilt + 90); s += '<polyline points="' + p1.join(",") + ' ' + p2.join(",") + ' ' + p3.join(",") + '" fill="none" stroke="' + OU_INK + '" stroke-width="1.2"/>'; }
+    return s;
+  }
+  // an angle of deg whose first arm leans rot, drawn in the middle of the grid; a right angle carries its square mark
+  function lnaAngle(deg, rot) {
+    var u1 = angPt(0, 0, 1, rot), u2 = angPt(0, 0, 1, rot + deg), L = 34, V = [Math.round((40 - (u1[0] + u2[0]) * L / 3) * 10) / 10, Math.round((40 - (u1[1] + u2[1]) * L / 3) * 10) / 10];
+    var s = angLine(V, angPt(V[0], V[1], L, rot), OU_INK, 2.2) + angLine(V, angPt(V[0], V[1], L, rot + deg), OU_INK, 2.2) + '<circle cx="' + V[0] + '" cy="' + V[1] + '" r="2.4" fill="' + OU_INK + '"/>';
+    if (deg === 90) { var p1 = angPt(V[0], V[1], 8, rot), p2 = angPt(p1[0], p1[1], 8, rot + 90), p3 = angPt(V[0], V[1], 8, rot + 90); s += '<polyline points="' + p1.join(",") + ' ' + p2.join(",") + ' ' + p3.join(",") + '" fill="none" stroke="' + OU_INK + '" stroke-width="1.2"/>'; }
+    return s;
+  }
+  // a protractor for the page: only the part of the grid it is drawn on, so it prints big
+  function lnaPro(deg, blank) { return '<svg viewBox="0 24 80 48" width="208" height="125" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0;">' + angProtractor(deg, LNA_S, blank) + '</svg>'; }
+  function lnaPick(words) { return '<div style="font-size:12.5px;font-weight:700;color:' + OU_MUTED + ';">' + words.join(" &nbsp;·&nbsp; ") + '</div>'; }
+  // one box of the page: kind + which of its two pages ("a" look and decide, "b" draw it) → { kind, v, label, cells, ans }
+  function lnaBox(kind, v, seed, has) {
+    var cells = [], ans = [], label = "", from = "📐 From my Shapes drill — ", i, ns, pool, t, d;
+    var H = function (n) { return !!has[n]; };
+    if (kind === "sc") {
+      label = "count the " + (H("side") ? "sides" : "") + (H("side") && H("corner") ? " and the " : "") + (H("corner") ? "corners" : "") + " of each shape.";
+      pool = ouMix(seed, [["Triangle", 3], ["Square", 4], ["Rectangle", 4], ["Pentagon", 5], ["Hexagon", 6], ["Octagon", 8], ["Trapezoid", 4]]).slice(0, 4);
+      pool.forEach(function (p) { cells.push(ouCell(lnaShape(p[0], 78) + '<div style="white-space:nowrap;font-size:13px;">' + (H("side") ? 'Sides ' + ouBlank(26) : '') + (H("side") && H("corner") ? ' &nbsp;' : '') + (H("corner") ? 'Corners ' + ouBlank(26) : '') + '</div>', "24%")); ans.push(p[1]); });
+    } else if (kind === "eq") {
+      label = "draw lines to cut each shape into equal parts. Use a ruler for the straight ones.";
+      pool = []; if (H("halves")) pool.push(["Rectangle", "halves", 2], ["Circle", "halves", 2], ["Square", "halves", 2]); if (H("thirds")) pool.push(["Rectangle", "thirds", 3]); if (H("fourths")) pool.push(["Circle", "fourths", 4], ["Square", "fourths", 4], ["Rectangle", "fourths", 4]);
+      ouMix(seed, pool).slice(0, 4).forEach(function (p) { cells.push(ouCell(lnaShape(p[0], 84) + '<div>Cut it into <b>' + p[1] + '</b></div>', "24%")); ans.push(p[1] + " = " + p[2] + " parts the same size"); });
+    } else if (kind === "pr") {
+      label = "how many flat faces does each solid have? Then find one at home and draw it.";
+      [["rectangular prism", 6], ["triangular prism", 5]].forEach(function (p) { if (H(p[0])) { cells.push(ouCell(lnaShape(p[0], 84) + '<div>Faces ' + ouBlank(40) + '</div>', "24%")); ans.push(p[1]); } });
+      cells.push(ouCell(ouDash(96, "a prism I found at home"), "40%")); ans.push("a box, a block or a tent shape");
+    } else if (kind === "ln") {
+      label = "draw each one with a ruler. The dots and the arrows matter!";
+      [["line", "line", "an arrow on both ends"], ["line segment", "line segment", "a dot on both ends"], ["ray", "ray", "a dot on one end, an arrow on the other"]].forEach(function (p) {
+        if (H(p[0])) { cells.push(ouCell(ouDash(84, "") + '<div>Draw a <b>' + p[1] + '</b></div>', "30%")); ans.push(p[1] + ": " + p[2]); } });
+    } else if (kind === "pp" && v === "a") {
+      var names = { par: "parallel", perp: "perpendicular", nei: "neither" }, types = (H("parallel lines") ? ["par"] : []).concat(H("perpendicular lines") ? ["perp"] : []);
+      label = "look at each pair of lines. Circle what they are.";
+      pool = ouMix(seed, types.concat(types).concat(["nei"])).slice(0, 4); if (pool.indexOf("nei") < 0) pool[pool.length - 1] = "nei";
+      pool.forEach(function (ty, j) { t = [20, 65, 110, 155, 40, 130][Math.floor(ouRnd(seed + j * 17) * 6)];
+        cells.push(ouCell(lnaSvg(lnaPair(ty, t), 92) + lnaPick(types.map(function (x) { return names[x]; }).concat(["neither"])), "24%")); ans.push(names[ty]); });
+    } else if (kind === "pp") {
+      label = "use a ruler. Draw the line it asks for.";
+      [["parallel lines", "parallel to"], ["perpendicular lines", "perpendicular to"]].forEach(function (p, j) {
+        if (H(p[0])) { cells.push(ouCell(lnaSvg(lnaLine(40, 52, [15, 160][Math.floor(ouRnd(seed + j) * 2)], 26), 110) + '<div>Draw a line <b>' + p[1] + '</b> this one.</div>', "44%")); ans.push("a line " + p[1] + " the first"); } });
+    } else if (kind === "an" && v === "a") {
+      var kinds = (H("acute angle") ? ["acute"] : []).concat(H("right angle") ? ["right"] : []).concat(H("obtuse angle") ? ["obtuse"] : []);
+      var oneA = kinds.length === 1;   // one kind so far: find it among other angles (nothing else is named)
+      label = oneA ? "circle every " + kinds[0].toUpperCase() + " angle. These are turned a new way!" : "circle the kind of angle. These are turned a new way!";
+      pool = oneA ? ouMix(seed, [kinds[0], kinds[0]].concat(["acute", "right", "obtuse"].filter(function (x) { return x !== kinds[0]; }))) : ouMix(seed, kinds.concat(kinds).concat(kinds)).slice(0, 4);
+      pool.forEach(function (ty, j) { d = ty === "right" ? 90 : ty === "acute" ? [30, 45, 60, 75][Math.floor(ouRnd(seed + j * 7) * 4)] : [105, 120, 135, 150][Math.floor(ouRnd(seed + j * 7) * 4)];
+        cells.push(ouCell(lnaSvg(lnaAngle(d, [20, 110, 200, 290, 65, 245][Math.floor(ouRnd(seed + j * 13 + 3) * 6)]), 100) + (oneA ? "" : lnaPick(kinds)), "24%")); ans.push(oneA ? (ty === kinds[0] ? "yes" : "no") : ty); });
+    } else if (kind === "an") {
+      label = "use a ruler. Draw each kind of angle.";
+      [["acute angle", "an <b>acute</b> angle", "smaller than a square corner"], ["right angle", "a <b>right</b> angle", "a square corner"], ["obtuse angle", "an <b>obtuse</b> angle", "wider than a square corner"]].forEach(function (p) {
+        if (H(p[0])) { cells.push(ouCell(ouDash(90, "") + '<div>Draw ' + p[1] + '</div>', "30%")); ans.push(p[1].replace(/<\/?b>/g, "") + ": " + p[2]); } });
+    } else if (kind === "tr") {
+      var tk = ["right", "equilateral", "isosceles", "scalene"].filter(function (x) { return H(x + " triangle"); });
+      var oneT = tk.length === 1;   // one kind so far: find it among other triangles (nothing else is named)
+      label = (oneT ? "circle every " + tk[0].toUpperCase() + " triangle." : "circle the kind of triangle.") + " Look at the marks: sides with the same mark are the same length.";
+      pool = oneT ? ouMix(seed, [tk[0]].concat(["right", "equilateral", "isosceles", "scalene"].filter(function (x) { return x !== tk[0]; }))) : ouMix(seed, tk.concat(tk).concat(tk)).slice(0, 4);
+      pool.forEach(function (ty, j) { cells.push(ouCell(lnaShape(ty + " triangle", 84, [90, 180, 270][Math.floor(ouRnd(seed + j * 11) * 3)], ouRnd(seed + j * 5) > 0.5) + (oneT ? "" : lnaPick(tk)), "24%")); ans.push(oneT ? (ty === tk[0] ? "yes" : "no") : ty); });
+    } else if (kind === "sy") {
+      label = "draw a line of symmetry on each shape (a fold line where both halves match). One shape has none: put an X on it.";
+      pool = ouMix(seed, ouMix(seed + 5, ["Heart", "Kite", "Arrow", "Trapezoid", "Rectangle", "Star", "Hexagon"]).slice(0, 3).concat(["Parallelogram"]));
+      pool.forEach(function (nm2, j) { cells.push(ouCell(lnaShape(nm2, 84, nm2 === "Parallelogram" ? 0 : [0, 90, 0, 270][Math.floor(ouRnd(seed + j * 3) * 4)]), "24%")); ans.push(nm2 === "Parallelogram" ? "X (none)" : nm2.toLowerCase()); });
+    } else if (kind === "tu") {
+      label = "a full turn is 360 degrees. Write how many degrees each turn is.";
+      [["quarter turn", 90], ["half turn", 180]].forEach(function (p) { if (H(p[0])) { cells.push(ouCell(lnaSvg(angTurn(p[1], LNA_S), 96) + '<div>' + ouBlank(50) + ' degrees</div>', "24%")); ans.push(p[1]); } });
+      if (H("quarter turn")) { cells.push(ouCell('<div style="margin-bottom:26px;">How many quarter turns make a full turn? ' + ouBlank(40) + '</div>', "30%")); ans.push(4); }
+      cells.push(ouCell('<div style="margin-bottom:26px;">Stand up. Make each turn you know. &nbsp;☐</div>', "20%")); ans.push("done standing up");
+    } else {   // dg
+      var has5 = H("45 degrees") || H("135 degrees"), list = [20, 40, 50, 70, 80, 100, 110, 130, 140, 160].concat(has5 ? [25, 65, 115, 155] : []);
+      if (!has.deg) {
+        label = "look at the tool. Write what you know.";
+        cells.push(ouCell(lnaSvg(angProtractor(null, LNA_S), 170), "34%"));
+        cells.push('      <div class="ou-cell" style="width:58%;font-size:14px;font-weight:700;color:' + OU_INK + ';">' + (H("protractor") ? '<div style="margin:10px 0;">This tool is a ' + ouBlank(150) + '. It measures angles in ' + ouBlank(110) + '.</div>' : '') +
+          (H("straight angle") ? '<div style="margin:10px 0;">A straight angle looks like a straight line. It measures ' + ouBlank(50) + ' degrees.</div>' : '') + '</div>');
+        if (H("protractor")) ans.push("protractor, degrees"); if (H("straight angle")) ans.push(180);
+      } else if (v === "a") {
+        label = "read the protractor. Start at 0 and count up to the other arm. Each small mark is 5.";
+        ns = ouMix(seed, list).slice(0, 3);
+        ns.forEach(function (x) { cells.push(ouCell(lnaPro(x, false) + '<div>' + ouBlank(50) + ' degrees</div>', "32%")); ans.push(x); });
+      } else {
+        label = "use a ruler. Draw the other arm of each angle, from the dot through the right mark.";
+        ns = ouMix(seed + 9, list).slice(0, 3);
+        ns.forEach(function (x) { cells.push(ouCell(lnaPro(x, true) + '<div>Draw an angle of <b>' + x + ' degrees</b></div>', "32%")); ans.push("an arm through " + x); });
+      }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone gets
+  // both of its pages), then the learned kinds in turn by week. No Shapes card of stage 4 or up → null, no page.
+  function lnaWeek(ctx, wn) {
+    var st = {}, has = {};
+    ouItems(ctx, "Shapes").forEach(function (it) {
+      var nm = String(it.prompt).trim().toLowerCase(), k = lnaKindOf(nm); if (!k) return;
+      has[nm] = 1; if (angDeg(nm) != null) has.deg = 1;
+      if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known";
+    });
+    var learn = LNA_KINDS.filter(function (k) { return st[k] === "learn"; }), known = LNA_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = ouWk(wn), r = known.length ? n % known.length : 0, turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {};
+    var two = function (k) { return k === "pp" || k === "an" || (k === "dg" && has.deg); };
+    var add = function (k, v) { if (v === "b" && !two(k)) return; if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, "a"); });
+    if (learn.length === 1) add(learn[0], "b");
+    turn.forEach(function (k) { add(k, (!two(k) || ouRnd(n * 7 + LNA_KINDS.indexOf(k)) < 0.5) ? "a" : "b"); });
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    var boxes = picks.map(function (p, i) { return lnaBox(p[0], p[1], n * 97 + i * 13 + LNA_KINDS.indexOf(p[0]), has); }).filter(function (b) { return b.cells.length; });
+    if (!boxes.length) return null;
+    return { learn: learn, known: known, boxes: boxes, young: boxes.every(function (b) { return b.kind === "sc" || b.kind === "eq" || b.kind === "pr"; }) };
+  }
+  function lnaPage(o, w) { return ouPage(o, w.young ? "Shape Parts" : "Lines and Angles", w.boxes.map(function (bx) { return ouBox(bx.label, ouCells(bx.cells)); })); }
+  function lnaGuide(w) {
+    return ["📐", (w.young ? "Shape parts" : "Lines and angles") + " — only the kinds of shape card your child has on the 🔷 Shapes Path (Units ▸ Shapes Path), drawn a new way each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
+  }
+
+  // ── ✂️ Word Study (3rd–4th grade and up) ──
+  // { syl:["nap·kin", …], kind, kindDef, sight:[…], abc:[…] } or null. The cards being learned first, then the newest known (up to four syllable words, five sight words).
+  function wstWeek(ctx, band) {
+    if (band === "1-2" || typeof wwSyl !== "function") return null;   // 1st–2nd has its own pages
+    var pick = function (deck) { var all = ouItems(ctx, deck), learn = all.filter(function (it) { return it.status === "introduction"; }); return learn.concat(all.filter(function (it) { return it.status !== "introduction"; }).reverse()); };
+    var syl = [], kind = "", kindDef = "";
+    var sylCards = pick("Syllables").map(function (it) { return wwSyl(String(it.prompt).trim()); }).filter(Boolean);
+    sylCards.forEach(function (x) { if (x.kind) { if (!kind) kind = x.kind; return; } x.words.forEach(function (w) { if (syl.indexOf(w) < 0 && syl.length < 4) syl.push(w); }); });
+    if (!syl.length) sylCards.forEach(function (x) { if (x.kind) x.words.forEach(function (w) { if (syl.indexOf(w) < 0 && syl.length < 3) syl.push(w); }); });   // only the kind's card so far: its own example words, as the Pre-K / K page does
+    if (kind) { try { (typeof SY_STAGES !== "undefined" && Array.isArray(SY_STAGES) ? SY_STAGES : []).forEach(function (s) { s.fams.forEach(function (f) { f[1].forEach(function (c) { if (c[0] === kind) kindDef = String(c[1] || ""); }); }); }); } catch (e) { kindDef = ""; } }
+    var sight = [], seen = {};
+    pick("Sight Words").forEach(function (it) { var w = String(it.prompt).trim(), k = w.toLowerCase(); if (sight.length < 5 && /^[A-Za-z][A-Za-z']*$/.test(w) && !seen[k]) { seen[k] = 1; sight.push(w); } });
+    if (!syl.length && !sight.length) return null;
+    return { syl: syl, kind: kind, kindDef: kindDef, sight: sight, abc: sight.slice().sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0; }) };
+  }
+  function wstPage(o, w) {
+    var boxes = [], INK = OU_INK, cell = 'border:1.5px solid ' + lbT().GL + ';padding:7px 10px;';
+    if (w.syl.length) boxes.push(ouBox("✂️ From my Syllables drill — say the word and clap it. Draw a line where it splits. Then write each part." + (w.kind ? ' <span style="color:' + OU_MUTED + ';font-weight:700;">This week: ' + lbEsc(w.kind.toLowerCase()) + '.</span>' : ''),
+      '    <table style="width:100%;border-collapse:collapse;font-size:14px;font-weight:700;color:' + INK + ';">' + w.syl.map(function (s) {
+        return '<tr><td style="' + cell + 'width:30%;height:34px;font-size:24px;letter-spacing:0.12em;">' + lbEsc(s.replace(/·/g, "")) + '</td><td style="' + cell + 'width:20%;">Claps ' + ouBlank(36) + '</td><td style="' + cell + '">' + ouBlank(120) + ' &nbsp;+&nbsp; ' + ouBlank(120) + '</td></tr>'; }).join("") + '</table>\n' +
+      '    <div style="font-size:14px;font-weight:700;color:' + INK + ';margin-top:10px;">My own two-syllable word: ' + ouBlank(160) + ' &nbsp; Its parts: ' + ouBlank(100) + ' &nbsp;+&nbsp; ' + ouBlank(100) + '</div>'));
+    if (w.sight.length) boxes.push(ouBox("👀 From my Sight Words drill — read each word out loud. Write it. Then cover it and write it again.",
+      '    <table style="width:100%;border-collapse:collapse;font-size:14px;font-weight:700;color:' + INK + ';">' + w.sight.map(function (s) {
+        return '<tr><td style="' + cell + 'width:26%;font-size:22px;">' + lbEsc(s) + '</td><td style="' + cell + 'width:37%;height:32px;"></td><td style="' + cell + '"></td></tr>'; }).join("") + '</table>\n' +
+      (w.sight.length >= 3 ? '    <div style="font-size:14px;font-weight:700;color:' + INK + ';margin-top:10px;line-height:2.3;">Put the words in ABC order: ' + w.sight.map(function (s, i) { return '<span style="white-space:nowrap;">' + (i + 1) + '. ' + ouBlank(78) + '</span>'; }).join(" &nbsp;") + '</div>\n' : '') +
+      '    <div style="font-size:14px;font-weight:700;color:' + INK + ';margin-top:8px;">✍️ Write one sentence that uses ' + (w.sight.length >= 2 ? "two of the words" : "the word") + '.</div>\n' +
+      '    <div style="height:32px;border-bottom:2px solid ' + INK + ';"></div><div style="height:32px;border-bottom:2px solid ' + INK + ';"></div>'));
+    return ouPage(o, wstTitle(w), boxes);
+  }
+  function wstTitle(w) { return (w.syl.length && w.sight.length) ? "Word Study" : w.syl.length ? "Syllables" : "Sight Words"; }
+  function wstGuide(w) {
+    var bits = [];
+    if (w.syl.length) bits.push("syllable words " + w.syl.map(lbEsc).join(", ") + " (the dot is where each splits)" + (w.kindDef ? ". " + lbEsc(w.kind) + ": " + lbEsc(w.kindDef.replace(/\.$/, "")) : ""));
+    if (w.sight.length) bits.push("sight words " + w.sight.map(lbEsc).join(", ") + (w.sight.length >= 3 ? "; in ABC order: " + w.abc.map(lbEsc).join(", ") : ""));
+    return ["✂️", "Word study — " + bits.join(". ") + ". From the drill cards your child is learning now, else the newest ones they know (the Units tab)."];
+  }
+
+  // the three pages for one week of a 📚 library notebook → [{ html, name, guide }]; [] when the child has none of these cards
+  function ouLibPages(ctx, band, o) {
+    var out = [], wb = wbWeek(ctx, o.wn), ln = lnaWeek(ctx, o.wn), ws = wstWeek(ctx, band);
+    if (wb) out.push({ html: wbPage(o, wb), name: "Word building", guide: wbGuide(wb) });
+    if (ln) out.push({ html: lnaPage(o, ln), name: ln.young ? "Shape parts" : "Lines and angles", guide: lnaGuide(ln) });
+    if (ws) out.push({ html: wstPage(o, ws), name: wstTitle(ws).charAt(0) + wstTitle(ws).slice(1).toLowerCase(), guide: wstGuide(ws) });
+    return out;
+  }
+  // OLDERUNITS_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
@@ -17269,6 +17662,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var muw = muWeek(ctx, wn); if (muw) { parts.push(nbTag(ctx, muLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, muw), "week", "Music")); guide.push(muLbGuide(muw)); }   // NB_MUSIC: before End of week (Music cards, else nothing)
     var lbrd = (typeof lbReadWeek === "function") ? lbReadWeek(ctx, band, { wn: wn, weekDates: weekDates }) : null;   // LIBREAD: this week's letter teams / word families / blends / syllables (1st–2nd), else null → nothing new
     if (lbrd) { lbReadPages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lbrd).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(lbReadGuide(lbrd)); }   // LIBREAD: after Telling time, before End of week
+    if (typeof ouLibPages === "function") ouLibPages(ctx, band, { name: name, grade: grade, wn: wn, weekDates: weekDates }).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); guide.push(p.guide); });   // OLDERUNITS: Word building / Lines and angles / Word study, from the child's own Word Roots, Shapes (stage 4 up), Syllables and Sight Words cards, else nothing
     var spit = (typeof spItWeek === "function") ? spItWeek(ctx, band, mw.length ? words : null) : null;   // SPELLIT: the Spelling cards being learned, when My Words does not print them (1st–2nd), else null → nothing new
     if (spit) { parts.push(nbTag(ctx, spItPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, spit), "week", "Spell it")); guide.push(spItGuide(spit)); }   // SPELLIT: after the reading pages, before End of week
     var s34 = (typeof sp34Week === "function") ? sp34Week(ctx, band, wn) : null;   // NB_SPELL34: the Spelling cards being learned or missed (3rd–4th), else null → nothing new
