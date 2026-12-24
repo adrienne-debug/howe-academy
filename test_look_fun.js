@@ -15,7 +15,8 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), FX = require("./test_fixtures/look_fun_out.js"), BASE = FX.nb(SRC), IX = rd("index.html");
+// 🐟 LOOKCOUNT (2026-12-24) reads this block's shapes for the Math play page; it is taken out first so this test sees LOOKFUN alone (its own test: test_look_count.js)
+const SRC = require("./test_fixtures/look_count_out.js").nb(rd("notebooks.js")), FX = require("./test_fixtures/look_fun_out.js"), BASE = FX.nb(SRC), IX = rd("index.html");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);
