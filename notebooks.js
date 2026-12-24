@@ -2401,6 +2401,178 @@
   MN_HOW += " Coin pictures: United States coin images from the United States Mint.";
   // NB_COINPICS_END
 
+  // NB_MONEYSENSE_START — 💰 the weekly "Money Sense" page, from the child's own 🪙 Money Path cards of stages 8–15 (Andrew
+  // 2026-12-24, on the 3rd–4th grade check: "get all the things built and done" — money sense past coins had no unit and no
+  // paper; his rule 2026-12-18: everything in the notebook comes from a unit that is on and never runs ahead of the drill; his
+  // ask 2026-12-23: the paper uses a unit a different way than the drill). The stages are index.html MONEYSENSE; a card's name
+  // starts with its stage's words (MS_PRE, held equal to index.html MSN_PRE by test_money_sense.js). The page:
+  //   · Sort it — the child's own need / want (or good / service) cards, shuffled: write N or W (G or S), then one of their own.
+  //   · Work it out — one ask for each of the newest three of Earning, Spending, Saving, Budgets, Interest and Borrowing the
+  //     drill has reached, with new numbers every week (never the drill card's own numbers).
+  //   · Talk about it — one thing to ask a grown-up, from the newest stage.
+  // The page prints the asks only; the answers are on the grown-up's page. A child with no such card gets null and every
+  // notebook prints exactly as before. Five notebooks take it: the Pre-K / K engine, Lucy's, the 📚 library notebooks, Lincoln's
+  // and Ellis's. NB.moneySenseStage(ctx) = the newest of these stages the child has a card from (0 = none) — the Money & Life
+  // Skills page follows it. Writes nothing.
+  var MS_PRE = [[8, "Is it a need or a want: "], [9, "Is it a good or a service: "], [10, "Earning: "], [11, "Spending: "], [12, "Saving: "], [13, "Budget: "], [14, "Interest: "], [15, "Borrowing: "]];
+  // the child's money sense cards by stage: { 8: [card name, …], … }
+  function msCards(ctx) {
+    var out = {};
+    ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== "Money") return;
+      var p = String(it.prompt || "").trim();
+      MS_PRE.some(function (m) { if (p.indexOf(m[1]) !== 0) return false; (out[m[0]] = out[m[0]] || []).push(p); return true; });
+    });
+    return out;
+  }
+  function msStage(ctx) { var c = msCards(ctx), top = 0; MS_PRE.forEach(function (m) { if (c[m[0]]) top = m[0]; }); return top; }
+  var MS_SORT = { 8: ["need", "want", "N", "W", "🔁 Need or want? Write N for a need and W for a want."], 9: ["good", "service", "G", "S", "🛍️ Good or service? Write G for a good and S for a service."] };
+  var MS_TALK = { 8: "Tell a grown-up one need and one want you had this week.", 9: "Name one good and one service your family paid for this week.",
+    10: "Ask a grown-up: what is your job, and what skills does it take?", 11: "Next time you are in a store, find the same thing at two prices. Which would you pick?",
+    12: "Ask a grown-up: what is something you saved up for?", 13: "Ask a grown-up to show you one thing in the family budget.",
+    14: "Ask a grown-up: does our bank pay interest on savings?", 15: "Ask a grown-up: what is something people borrow money for?" };
+  var MS_JOBS = ["walk a neighbor’s dog", "wash a car", "rake a yard", "water a neighbor’s plants", "pull weeds from a garden bed"];
+  var MS_THINGS = ["kite", "book", "ball", "puzzle", "paint set", "yo-yo", "model car", "sketch pad"];
+  var MS_GOALS = ["skateboard", "board game", "backpack", "telescope", "art set", "soccer ball"];
+  var MS_LOANS = [[20, 4], [40, 5], [50, 5], [60, 10], [100, 10], [100, 4]];
+  // one Work it out ask: { n, head, text, blanks: [label, …], own: a line of the child's own or "", key }
+  function msAsk(n, rnd) {
+    var a, b, c;
+    if (n === 10) { a = rnd("ea", 2, 6); b = rnd("eb", 3, 9); c = MS_JOBS[rnd("ej", 0, MS_JOBS.length - 1)];
+      return { n: n, head: "💼 Earning", text: "You earn $" + a + " each time you " + c + ". You do it " + b + " times.", blanks: ["How much do you earn? $"], own: "A job I could do to earn money:", key: b + " × $" + a + " = $" + (a * b) + "." }; }
+    if (n === 11) { var have = [10, 12, 15, 20][rnd("sh", 0, 3)], at = rnd("st", 0, MS_THINGS.length - 1), th = [0, 1, 2].map(function (i) { return [MS_THINGS[(at + i * 3) % MS_THINGS.length], rnd("sp" + i, 4, have - 1)]; });
+      return { n: n, head: "🛒 Spending choices", text: "You have $" + have + " and can buy only one: " + th.map(function (t) { return "a " + t[0] + " for $" + t[1]; }).join(" · ") + ".", blanks: ["I pick", "I have left: $", "My opportunity cost (what I would have picked next):"], own: "",
+        key: "Money left: " + th.map(function (t) { return t[0] + " $" + (have - t[1]); }).join(", ") + ". The opportunity cost is the thing your child would have picked next; any of them is right if they can say why." }; }
+    if (n === 12) { a = rnd("va", 2, 6); b = rnd("vb", 4, 9); c = MS_GOALS[rnd("vg", 0, MS_GOALS.length - 1)];
+      return { n: n, head: "🏦 Saving", text: "A " + c + " costs $" + (a * b) + ". You save $" + a + " every week.", blanks: ["How many weeks until you can buy it?"], own: "My own saving goal, and about what it costs:", key: "$" + (a * b) + " ÷ $" + a + " = " + b + " weeks." }; }
+    if (n === 13) { var inc = [10, 12, 15, 20, 25][rnd("bi", 0, 4)]; a = rnd("bs", 2, 5); b = rnd("bg", 1, 3); c = rnd("bx", 1, inc - a - b - 1);
+      return { n: n, head: "📒 Budget", text: "This week you get $" + inc + ". Your plan: save $" + a + " and give $" + b + ". Then you spend $" + c + " on a snack.", blanks: ["Left to spend after saving and giving: $", "Left after the snack: $"], own: "",
+        key: "$" + inc + " − $" + a + " − $" + b + " = $" + (inc - a - b) + " to spend. After the snack: $" + (inc - a - b - c) + "." }; }
+    if (n === 14) { var p = [100, 200, 300, 400, 500][rnd("ip", 0, 4)], r = [2, 3, 4, 5, 10][rnd("ir", 0, 4)];
+      return { n: n, head: "📈 Interest", text: "You put $" + p + " in a savings account that pays " + r + " percent interest a year.", blanks: ["Interest after one year: $", "Now you have: $"], own: "",
+        key: r + " percent of $" + p + " is $" + (p * r / 100) + ". $" + p + " + $" + (p * r / 100) + " = $" + (p + p * r / 100) + "." }; }
+    var L = MS_LOANS[rnd("lp", 0, MS_LOANS.length - 1)], m = L[0] / L[1] + rnd("lx", 1, 2);
+    return { n: n, head: "🤝 Borrowing", text: "You borrow $" + L[0] + ". You pay back $" + m + " every month for " + L[1] + " months.", blanks: ["I pay back in all: $", "Borrowing cost me: $"], own: "",
+      key: L[1] + " × $" + m + " = $" + (m * L[1]) + " paid back. $" + (m * L[1]) + " − $" + L[0] + " = $" + (m * L[1] - L[0]) + " is the cost of borrowing." };
+  }
+  // This week's page: { stage, sort: { kind, a, b, la, lb, head, items: [{ t, ans }] } | null, asks: [ask…], talk } or null.
+  function msWeek(ctx, kidId, weekNum) {
+    var cards = msCards(ctx), stages = MS_PRE.map(function (m) { return m[0]; }).filter(function (n) { return cards[n]; });
+    if (!stages.length) return null;
+    var wn = Math.max(parseInt(weekNum, 10) || 1, 1), seed = "msense|" + (kidId || "") + "|" + wn;
+    var rnd = function (tag, lo, hi) { return hi <= lo ? lo : lo + cbSeeded(seed + tag, 7) % (hi - lo + 1); };
+    var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the child's card backs
+    var kinds = stages.filter(function (n) { return MS_SORT[n]; }), sort = null;
+    if (kinds.length) {
+      var k = kinds[(wn - 1) % kinds.length], S = MS_SORT[k], pre = MS_PRE[k - 8][1];
+      var items = cards[k].map(function (p) { var m = /^An? (\w+)/.exec(typeof defs[p] === "string" ? defs[p] : ""); return { t: p.slice(pre.length).replace(/\?$/, ""), ans: m && (m[1] === S[0] || m[1] === S[1]) ? m[1] : "" }; })
+        .filter(function (x) { return x.t && !/^something /.test(x.t); });
+      for (var i = items.length - 1; i > 0; i--) { var j = cbSeeded(seed + "sort" + i, 5) % (i + 1), t = items[i]; items[i] = items[j]; items[j] = t; }
+      if (items.length) sort = { kind: k, a: S[0], b: S[1], la: S[2], lb: S[3], head: S[4], items: items.slice(0, 8) };
+    }
+    var asks = stages.filter(function (n) { return n >= 10; }).slice(-3).map(function (n) { return msAsk(n, rnd); });
+    if (!sort && !asks.length) return null;
+    return { stage: stages[stages.length - 1], sort: sort, asks: asks, talk: MS_TALK[stages[stages.length - 1]] || "" };
+  }
+  function msEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // the page's boxes; c = { dark, mid, light, pale, ink, muted } colors
+  function msBody(w, c) {
+    var sec = 'background:#fff;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;';
+    var head = function (t) { return '    <div style="font-size:15px;font-weight:800;color:' + c.dark + ';">' + t + '</div>\n'; };
+    var blank = function (w2) { return '<span style="display:inline-block;min-width:' + w2 + 'px;border-bottom:2.5px solid ' + c.dark + ';height:20px;vertical-align:bottom;"></span>'; };
+    var h = '<div class="ms-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;">\n';
+    if (w.sort) {
+      h += '  <div class="ms-sort" style="flex-shrink:0;' + sec + '">\n' + head(msEsc(w.sort.head)) +
+        '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 22px;">' + w.sort.items.map(function (it) {
+          return '<div class="ms-item" style="display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;color:' + c.ink + ';min-height:28px;"><span style="flex:0 0 26px;height:26px;border:2px solid ' + c.mid + ';border-radius:6px;"></span><span>' + msEsc(it.t) + '</span></div>';
+        }).join("") + '</div>\n' +
+        '    <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;font-weight:700;color:' + c.ink + ';padding-top:3px;"><span>One more ' + w.sort.a + ' of my own: ' + blank(150) + '</span><span>One more ' + w.sort.b + ': ' + blank(150) + '</span></div>\n  </div>\n';
+    }
+    w.asks.forEach(function (a) {
+      h += '  <div class="ms-ask" data-ms="' + a.n + '" style="flex:1 1 0;min-height:0;' + sec + '">\n' + head(a.head + ' — work it out') +
+        '    <div style="font-size:14.5px;font-weight:700;line-height:1.4;color:' + c.ink + ';">' + msEsc(a.text) + '</div>\n' +
+        '    <div style="display:flex;gap:8px 22px;flex-wrap:wrap;font-size:14px;font-weight:700;color:' + c.ink + ';">' + a.blanks.map(function (b) { return '<span style="white-space:nowrap;">' + msEsc(b) + ' ' + blank(/\$$/.test(b) ? 64 : 120) + '</span>'; }).join("") + '</div>\n' +
+        (a.own ? '    <div style="font-size:13px;font-weight:700;color:' + c.ink + ';">' + msEsc(a.own) + ' ' + blank(230) + '</div>\n' : '') +
+        '    <div class="ms-work" style="flex:1 1 auto;min-height:18px;border:2px dashed ' + c.light + ';border-radius:10px;display:flex;align-items:flex-start;"><span style="font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:' + c.muted + ';padding:3px 8px;">Show your work</span></div>\n  </div>\n';
+    });
+    if (!w.asks.length && w.sort) {   // sorting only so far: the rest of the page is for drawing one of each
+      h += '  <div class="ms-draw" style="flex:1 1 auto;min-height:0;' + sec + '">\n' + head('✏️ Draw one of each, from your own home') +
+        '    <div style="flex:1 1 auto;min-height:0;display:flex;gap:12px;">' + [w.sort.a, w.sort.b].map(function (x) {
+          return '<div style="flex:1 1 0;display:flex;flex-direction:column;gap:6px;"><div style="font-size:16px;font-weight:800;color:' + c.ink + ';">A ' + x + '</div><div style="flex:1 1 auto;border:2px dashed ' + c.light + ';border-radius:10px;"></div></div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    if (w.talk) h += '  <div class="ms-talk" style="flex-shrink:0;background:' + c.pale + ';border-radius:10px;padding:7px 14px;font-size:13.5px;font-weight:700;color:' + c.ink + ';">💬 Talk about it: ' + msEsc(w.talk) + '</div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function msKey(w) {
+    var out = [];
+    if (w.sort) {
+      var known = w.sort.items.filter(function (it) { return it.ans; });
+      out.push(["Sort it", known.length ? known.map(function (it) { return it.t + " — " + it.ans; }).join(" · ") + "." : "The back of each drill card says which it is, and why."]);
+      out.push(["One of my own", "Any " + w.sort.a + " and any " + w.sort.b + " your child can explain is right."]);
+    }
+    w.asks.forEach(function (a) { out.push([a.head.replace(/^\S+\s/, ""), a.key]); });
+    return out;
+  }
+  var MS_HOW = "This page comes from your child’s Money Path drill cards and grows as the drill does. The sorting uses the cards themselves; the number questions are new each week, so they are practice and not a memory test. Let your child talk each one through out loud. If an answer is off, read the question again together and let your child fix it.";
+  function msKeyRows(w, ink) { return msKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:' + ink + ';"><span style="flex:0 0 130px;font-weight:800;">' + msEsc(k[0]) + '</span><span>' + msEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  var MS_SUB = "sort · choose · work it out";
+  // Pre-K / K engine
+  var MS_PK = { dark: "var(--ju-dark)", mid: "var(--ju-deep)", light: "var(--ju-light)", pale: "var(--ju-pale)", ink: "var(--ink)", muted: "var(--muted)" };
+  function msPkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Money Sense — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Money Sense", MS_SUB, "Week " + weekNum, weekDates, "💰 Money!") + '\n<div class="body" style="gap:8px;padding-top:9px;">\n' + msBody(w, MS_PK) + '</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function msPkAnswers(weekNum, weekDates, w, T) {
+    return '<div class="page-label">Grown-Up Guide — Money Sense</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Money Sense — answers", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + MS_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">This week’s answers</div>\n    <div class="p-sec-b">\n' + msKeyRows(w, "var(--ink)") + '\n    </div>\n  </div>\n' +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // Lucy's notebook
+  var MS_LU = { dark: "var(--lu-dark)", mid: "var(--lu-mid)", light: "var(--lu-light)", pale: "var(--lu-pale)", ink: "var(--ink)", muted: "var(--muted)" };
+  function msLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Money Sense — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Money · from the Money Path drill", "Money Sense", MS_SUB, "Week " + wn, weekDates, "💰 Money!") +
+      '\n<div class="body" style="gap:8px;">\n' + msBody(w, MS_LU) + '</div>\n' + luFooter("Money Sense", "Week " + wn) + '\n</div>';
+  }
+  function msLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Money Sense · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Money</div>\n' +
+      '    <div class="header-name">Money Sense <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">this week’s answers</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + MS_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Money Sense</div>\n    <div class="key-body">' + msKeyRows(w, "var(--ink)") + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks
+  function msLbC() { var T = lbT(); return { dark: T.GD, mid: T.GM, light: T.GL, pale: T.GP, ink: LB_INK, muted: LB_MUTED }; }
+  function msLbPage(o, w) {
+    return lbPage("Money Sense — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Money Sense", "Week " + o.wn, lbEsc(o.weekDates || ""), msBody(w, msLbC()), [lbEsc(o.name) + " · Money Sense", "Week " + o.wn]);
+  }
+  function msLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + MS_HOW + '</div>') + '\n' + lbCard(lbLabel("This week’s answers") + msKeyRows(w, LB_INK)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Money Sense", "Parent guide · for the grown-up", "Money Sense — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  var MS_LB_GUIDE = ["💰", "Money sense — from the 🪙 Money Path drill cards (needs and wants up to borrowing), this week’s answers at the back."];
+  // Lincoln's and Ellis's notebooks (t = the notebook's own colors)
+  function msEnC(t) { return { dark: t.accent, mid: t.accent, light: t.card_bd, pale: t.pale, ink: t.ink, muted: t.muted }; }
+  function msEnPage(t, w) {
+    return enShell(t, "Howe Academy · " + t.grade + " · Money Path", "Money Sense", MS_SUB + " · from your Money Path drill cards", "💰 Money Sense", msBody(w, msEnC(t)), "gap:8px;");
+  }
+  function msEnAnswers(t, w) {
+    var body = '    <div style="background:' + t.pale + ';border:1.5px solid ' + t.card_bd + ';border-radius:11px;padding:9px 14px;font-size:11.5px;line-height:1.5;color:' + t.ink + ';">' + MS_HOW + '</div>\n' +
+      '    <div style="background:#fff;border:1.5px solid ' + t.card_bd + ';border-radius:11px;padding:9px 14px;">' + msKeyRows(w, t.ink) + '</div>';
+    return enShell(t, "Howe Academy · " + t.grade + " · for the grown-up", "Money Sense — answers", "not for the child", "💛 For Grown-Ups", body, "gap:9px;");
+  }
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Money sense"] = "💰";   // 📌 WEEKPAGEDAYS: its picture on a day's strip
+  // NB_MONEYSENSE_END
+
   // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
   // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
   // in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined"). The path is
@@ -3527,7 +3699,7 @@
   }
   function vcLbAnswers(o, w) {
     var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + vcLbVars() + '">\n' +
-      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + VC_HOW + '</div>') + '\n' + lbCard(lbLabel("What a right one looks like") + vcKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + (w.how || VC_HOW) + '</div>') + '\n' + lbCard(lbLabel("What a right one looks like") + vcKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
     return lbPage("Parent guide — Word Meanings", "Parent guide · for the grown-up", "Word Meanings — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
   }
   // NB_VOCABPAGE_END
@@ -3673,6 +3845,85 @@
       '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
   }
   // NB_PICVOCAB_END
+
+  // NB_VOCAB34_START — 📚 the weekly "Word meanings" page opens to the 3rd–4th grade 📚 library notebook (Andrew 2026-12-24, the
+  // 3rd–4th grade build list, piece 6: "Vocabulary 3rd–4th … Word meanings page opened to 3rd–4th"; his rule 2026-12-18: everything
+  // in the notebook comes from a unit that is on and feeds the drill). Same page, same parts (NB_VOCABPAGE's vcBody draws it), for
+  // the child's own Vocabulary cards from First Vocabulary's 3rd–4th grade stages (index.html VOCAB34), used another way than
+  // the drill uses them, the way word meaning is taught at this age (Beck, McKeown & Kucan: many meetings with a word in new
+  // settings; L.3.4a / L.4.4a, the sentence around a word as a clue; L.4.5c, a word and its synonyms and antonyms):
+  //   · Match: a line from each word to what it means;
+  //   · Which one? for a word: the sentence it fits ("Which word fits?" with the word left out of its example sentence), or the
+  //     word that means almost the same; for a Word Skills card (a saying, a synonym or antonym, a word with two meanings):
+  //     what it means, with one right choice and one that is plainly not;
+  //   · Write a sentence with the word, and Draw it.
+  // A word of Stages 1–3 keeps its own 1st–2nd grade asks (VC_WORDS). The meanings, synonyms, example sentences and the Word
+  // Skills questions are the app's (window.haVocab34, one home for them); without it a word still gets a sentence to write and
+  // a picture to draw. Only cards the child is learning or has learned (a parked card is not started). No Vocabulary cards →
+  // null and the notebook prints exactly as before. Other bands and every built-in notebook: untouched. Writes nothing.
+  var V34_CAT = "Word Skills";
+  var V34_HOW = "These are your child\u2019s own Vocabulary drill words: the ones being learned now, then words already learned taking turns. The drill asks what a word means. This page has your child use the word instead: match it to its meaning, pick the word that fits a sentence or the word that means almost the same, write a sentence with it and draw it. " +
+    "Questions about sayings, opposites and words with two meanings come from the Word Skills cards. A child keeps a new word after meeting it many times in many ways, so use the week\u2019s words out loud too. Spelling does not count on this page. If a choice is off, talk about why rather than giving the answer.";
+  function v34Api() { try { var a = (typeof window !== "undefined" && window) ? window.haVocab34 : null; return (a && typeof a.word === "function" && typeof a.ask === "function" && typeof a.other === "function") ? a : null; } catch (e) { return null; } }
+  function v34First(s) { return String(s || "").split(", ")[0]; }
+  function v34Blank(ex, w) { var re = new RegExp("\\b" + String(w).replace(/[^A-Za-z' -]/g, "") + "\\b", "i"); return re.test(String(ex || "")) ? String(ex).replace(re, "_______") : ""; }
+  // This week's page in vcWeek's own shape (plus `ways` and `how` for the grown-up's lines), or null.
+  function v34Week(ctx, wn) {
+    var api = v34Api(), items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], skl = [], skk = [];
+    items.forEach(function (it) {
+      if (!it || it.status === "parked") return;
+      var cat = String(it.subject || "").trim(), w = String(it.prompt == null ? "" : it.prompt).trim(), key = w.toLowerCase();
+      if (cat === V34_CAT) { if (!seen["\u0001" + key]) { seen["\u0001" + key] = 1; (it.status === "introduction" ? skl : skk).push(w); } return; }
+      if (cat !== VC_CAT || !VC_OK.test(w) || seen[key]) return; seen[key] = 1;
+      var row = Object.prototype.hasOwnProperty.call(VC_WORDS, key) ? VC_WORDS[key] : null, d = (!row && api) ? api.word(w) : null;
+      (it.status === "introduction" ? learn : known).push({ w: w, row: row, d: (d && d.def) ? d : null });
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, slots = 5 - Math.min(3, learn.length), k = known.length ? (n * slots) % known.length : 0;
+    var turn = learn.slice(0, 3).concat(known.slice(k)).concat(known.slice(0, k)).slice(0, 5);   // being learned first; the learned ones move on by as many as fit, so each comes around
+    var seed = vcSeed(String((ctx && (ctx.nbKid || ctx.nbKidName)) || "") + "|" + n), num = 0;
+    var from = function (start) { return turn.map(function (x, i) { return turn[(start + i) % turn.length]; }); };
+    // a meaning that names its own word ("To ponder is to think …") would give the match away: the word is left out of it
+    var means = function (x) { return x.row ? x.row[0] : x.d ? String(x.d.def).replace(new RegExp("\\b" + x.w.replace(/[^A-Za-z' -]/g, "") + "(?:s|es|d|ed|ing|ly)?\\b", "gi"), "_____") : ""; };
+    var mw = turn.filter(means).slice(0, 4), match = [], defs = [];
+    if (mw.length >= 2) {
+      var ord = mw.map(function (x, i) { return i; }), sh = seed;
+      for (var i = ord.length - 1; i > 0; i--) { sh = (sh * 73 + 11) % 100003; var j = sh % (i + 1), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+      if (ord.every(function (v, i) { return v === i; })) ord.push(ord.shift());   // never straight across
+      defs = ord.map(function (wi, i) { return { L: "ABCD".charAt(i), t: means(mw[wi]) }; });
+      match = mw.map(function (x, wi) { return { n: ++num, w: x.w, at: "ABCD".charAt(ord.indexOf(wi)) }; });
+    }
+    // the Word Skills cards: the ones being learned first, then learned ones taking turns; up to two that can be asked
+    var sks = [];
+    if (api) { var sk0 = skk.length ? (n * 2) % skk.length : 0; skl.concat(skk.slice(sk0)).concat(skk.slice(0, sk0)).forEach(function (name, i) { if (sks.length >= 2) return; var a = api.ask(name, seed + i); if (a && a.q && a.right && a.wrong && a.right !== a.wrong) sks.push(a); }); }
+    // which one, for the words: the sentence it fits, or the word that means almost the same, turn and turn about
+    var asks = [];
+    from(2 % turn.length).forEach(function (x, i) {
+      if (asks.length >= (sks.length ? 2 : 3)) return;
+      if (x.row) { asks.push({ w: x.w, q: x.row[1], right: x.row[2], wrong: x.row[3] }); return; }
+      if (!x.d) return;
+      var far = api.other(x.w, seed + i), cloze = v34Blank(x.d.ex, x.w);
+      var mate = turn.filter(function (y) { return y.w !== x.w && y.d && y.d.group !== x.d.group; })[0];
+      var wrongW = mate ? mate.w : far ? far.w : "", syn = v34First(x.d.syn), wrongS = far ? v34First(far.syn) : "";
+      if (cloze && wrongW && (asks.length % 2 === 0 || !syn || !wrongS)) asks.push({ w: x.w, q: "Which word fits? " + cloze, right: x.w, wrong: wrongW });
+      else if (syn && wrongS && syn !== wrongS) asks.push({ w: x.w, q: "Which word means almost the same as " + x.w + "?", right: syn, wrong: wrongS });
+    });
+    // room for the drawing: long meanings and long asks take lines, so a full page gives up an ask (never its last one of a kind)
+    var tall = function () { return defs.reduce(function (t, d) { return t + Math.max(1, Math.ceil(d.t.length / 38)); }, 0) + asks.concat(sks).reduce(function (t, a) { return t + ((a.q + a.right + a.wrong).length > 58 ? 2 : 1) + (a.q.length > 62 ? 1 : 0); }, 0); };
+    while (tall() > 14 && asks.length > 1) asks.pop();
+    while (tall() > 14 && sks.length > 1) sks.pop();
+    var which = asks.concat(sks).map(function (a) {
+      var flip = vcSeed(a.w + "|" + seed) % 2 === 1;
+      return { n: ++num, w: a.w, q: a.q, a: flip ? a.wrong : a.right, b: flip ? a.right : a.wrong, right: a.right };
+    });
+    var stems = turn.slice(0, 2).map(function (x) { return { n: ++num, w: x.w, s: x.row ? x.row[4] : "" }; });
+    var dw = from(n % turn.length)[0];
+    var draw = { w: dw.w, t: (dw.row && dw.row[5]) ? dw.row[5] : "Draw a picture that shows " + dw.w + "." };
+    return { words: turn.map(function (x) { return { w: x.w }; }), match: match, defs: defs, which: which, stems: stems, draw: draw, act: "", ways: "match, choose, write, draw", how: V34_HOW };
+  }
+  // the 📚 library notebook's band: 3rd–4th grade gets it, every other band null
+  function v34Lib(band, ctx, wn) { return band === "3-4" ? v34Week(ctx, wn) : null; }
+  // NB_VOCAB34_END
 
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
@@ -4187,6 +4438,7 @@
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
+    var msen = msWeek(ctx, kidId, weekNum); if (msen) parts.push(nbTag(ctx, msPkPage(weekNum, weekDates, msen, P), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins (Money cards of stages 8–15, else nothing; the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
     var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
     var picvw = picvWeek(ctx, weekNum); if (picvw) parts.push(nbTag(ctx, picvPkPage(weekNum, weekDates, picvw, P), "week", "Word pictures"));   // NB_PICVOCAB: the weekly Word Pictures page (Picture Vocabulary cards, else nothing; the Animal study page stays last)
@@ -4202,6 +4454,7 @@
     if (lnum) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + lntPkAnswers(weekNum, weekDates, lnum, T) + "\n</body>\n</html>";   // NBLADNUM: the answers, last in the guide
     if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (mcoin) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mnPkAnswers(weekNum, weekDates, mcoin, T) + "\n</body>\n</html>";   // NB_MONEYPATH: one right way for each day, last in the guide
+    if (msen) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + msPkAnswers(weekNum, weekDates, msen, T) + "\n</body>\n</html>";   // NB_MONEYSENSE: this week's answers, in the guide
     if (stkw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + stkAnswers(weekNum, weekDates, stkw, T) + "\n</body>\n</html>";   // NB_STORYTIME: the answers, last in the guide
     if (picvw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + picvPkAnswers(weekNum, weekDates, picvw, T) + "\n</body>\n</html>";   // NB_PICVOCAB: which picture is right, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
@@ -11774,6 +12027,7 @@ ${extraStrip || ""}
     var parts = bbOn ? [nbTag(ctx, weeklyH, day0, "Week overview"), nbTag(ctx, lnBrainBreakPage(0, wn), day0, "Brain break")] : [nbTag(ctx, weeklyH, day0, "Week overview")];
     if (xpOn(ctx, "allAboutMe")) parts.push(nbTagXp(ctx, enPageAllAboutMe(T, ctx.personal || null, wn), "allAboutMe", "All About Me"));
     if (xpOn(ctx, "moneyLife")) parts.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
+    var msen = msWeek(ctx, String(ctx.nbKid || "lincoln"), wn); if (msen) parts.push(nbTag(ctx, msEnPage(T, msen), "week", "Money sense"));   // NB_MONEYSENSE: with the Money & Life Skills page (Money cards of stages 8–15, else nothing)
     if (xpOn(ctx, "wilderness")) parts.push(nbTagXp(ctx, enPageWilderness(T, wn), "wilderness", "Wilderness Skills"));
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
@@ -11790,6 +12044,7 @@ ${extraStrip || ""}
 
     var cp1 = lnCompanionP1(weekNum, weekDates, cfg, dayAssignments, ctx.weekNotes || []);
     var cp2 = lnCompanionP2(weekNum, weekDates, cfg, passage, schoolDays, datesMap);
+    if (msen) cp2 += "\n\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the Companion's own pages
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -12627,6 +12882,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     pages.push(nbTag(ctx, ellBrainBreakPage(0, wn), day0, "Brain break"));
     if (xpOn(ctx, "allAboutMe")) pages.push(nbTagXp(ctx, enPageAllAboutMe(T, ctx.personal || null, wn), "allAboutMe", "All About Me"));
     if (xpOn(ctx, "moneyLife")) pages.push(nbTagXp(ctx, enPageMoneyLife(T, wn), "moneyLife", "Money & Life Skills"));
+    var msen = msWeek(ctx, elKidId(), wn); if (msen) pages.push(nbTag(ctx, msEnPage(T, msen), "week", "Money sense"));   // NB_MONEYSENSE: with the Money & Life Skills page (Money cards of stages 8–15, else nothing)
     if (xpOn(ctx, "memoryCivics")) pages.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     if (xpOn(ctx, "notes")) pages.push(nbTagXp(ctx, enPageNotes(T), "notes", "Notes"));
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis, "4th Grade").forEach(function (p) { pages.push(p); });   // UNITPACK
@@ -12655,6 +12911,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
 
     var cp1 = ellParentPage1(wn, weekDates, dayAssignments, ctx.weekNotes || []);
     var cp2 = ellParentPage2(wn, weekDates, dayAssignments, scoreCard);
+    if (msen) cp2 += "\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the parent pages
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
     var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "")) };
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
@@ -14675,6 +14932,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var clkw = clkWeek(ctx, wn); if (clkw) parts.push(nbTag(ctx, clkLuPage(wn, weekDates, clkw), "week", "Telling time"));   // NB_CLOCKPATH: after Number thinking, before the paper dolls (Clock time cards, else nothing)
     var mcoin = mnWeek(ctx, days, dates, weekDates, "lucy", wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
+    var msen = msWeek(ctx, "lucy", wn); if (msen) parts.push(nbTag(ctx, msLuPage(wn, weekDates, msen), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins, before the paper dolls (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
@@ -14701,6 +14959,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lread) companion += "\n" + lrCompanion(wn, weekDates, lread);   // NBLADREAD: the answers + why lines, on a Companion page of their own
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
+    if (msen) companion += "\n" + msLuCompanion(wn, weekDates, msen);   // NB_MONEYSENSE: this week's answers, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
@@ -15426,11 +15685,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (spit) { parts.push(nbTag(ctx, spItPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, spit), "week", "Spell it")); guide.push(spItGuide(spit)); }   // SPELLIT: after the reading pages, before End of week
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
+    var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
-    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : null; if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (match, choose, write, draw, act): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing)
+    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -15441,6 +15701,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mpl) parent.push(lbMpAnswers({ wn: wn, weekDates: weekDates }, mpl));   // 🎲 NBLIB_MP: what a right one looks like
     var bbAns = (typeof lbBbAnswers === "function") ? lbBbAnswers({ band: band, days: days, wn: wn, weekDates: weekDates, xp: xp }) : null; if (bbAns) parent.push(bbAns);   // 🧠 NBLIB_BB: the Brain Breaks' answers
     if (mcoin) parent.push(mnLbAnswers({ wn: wn, weekDates: weekDates }, mcoin));   // NB_MONEYPATH: one right way for each day
+    if (msen) parent.push(msLbAnswers({ wn: wn, weekDates: weekDates }, msen));   // NB_MONEYSENSE: this week's answers
     if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
     if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
@@ -17763,6 +18024,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     wordsPlan: function (ctx, n) { return luWordsWeek(ctx, n); },   // 🎛 NBADJUST2: the week's sight words (days, list, cursor) for Mom's Advanced adjust
     followDrillsDecks: followDrillsDecks, followDrillsDefault: NB_FOLLOW_DRILLS_DEFAULT, followsDrills: nbFollowsDrills, followNotes: nbFollowNotes,   // NB_FOLLOWDRILL
     countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid's number card counts (Notebook tab look card)
+    moneySenseStage: msStage,           // 💰 NB_MONEYSENSE: the newest Money Path stage of 8–15 this child has a card from (0 = none)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
     aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
