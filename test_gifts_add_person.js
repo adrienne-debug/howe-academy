@@ -178,7 +178,7 @@ console.log("\n# the present pop-up: ➕ Add a person at the end of the For row"
     querySelector(q) { if (q === "#gf-page") return rootSets ? pageEl : null; if (q === "#gf-sheet .gf-sh") return hasSheet ? shBox : null; if (q === "#gf-top") return hasTop ? topEl : null; return null; } };
   const w = world(root2); w.reset(); w.W.gfEditItem("i1"); shBox.scrollTop = 333; const s0 = shSets;
   w.W.gfAddPerson(); ok("the present's box stays while the person form is on top (333)", rootSets === 1 && hasTop && shSets === s0 && shBox.scrollTop === 333);
-  w.W.gfSet("name", "Pal Jo"); w.W.gfSave(); ok("…and after Save it is the same box, still at 333", rootSets === 1 && !hasTop && shBox.scrollTop === 333 && shSets === s0 + 1);
+  w.W.gfSet("name", "Pal Jo"); w.W.gfSave(); ok("…and after Save it is the same box, still at 333", rootSets === 1 && !hasTop && shBox.scrollTop === 333 && shSets === s0 + 2);   // GIFTAUTO: the pick, then its save, each redraw the insides
 }
 
 console.log("\n# the name box under 🎁 Who's buying it? — wording only");
