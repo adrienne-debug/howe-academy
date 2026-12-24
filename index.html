@@ -62690,7 +62690,7 @@ const WH_SHARED={"World War I":"1914–1918 — the US joined in 1917 and helped
   "Cold War":"1947–1991 — a long standoff between the US and the Soviet Union, without a war between them","Moon landing":"1969 — Apollo 11; Neil Armstrong walked on the Moon",
   "Fall of the Berlin Wall":"1989 — the wall dividing Berlin came down; the Cold War was ending"};
 // A stage's families: [family, cards]. A card = [name, "p" a person or people | "t" a place or a thing, who or what, where,
-// when, the year it sorts by (below zero = BC), picture]; a bare name = one of the United States Path's cards (WH_SHARED).
+// when, the year it sorts by (below zero = BC), picture, "christian" | "secular" when the card is for one family version only (FAITHCARDS)]; a bare name = one of the United States Path's cards (WH_SHARED).
 const WH_STAGES=[
   {n:1,label:"First people & first cities",grade:"1st",fams:[
     ["The first people",[
@@ -62703,6 +62703,7 @@ const WH_STAGES=[
       ["The wheel","t","first used to shape clay pots, then put on carts to carry heavy loads","Mesopotamia","about 3500 BC",-3500],
       ["Cuneiform","t","the first writing: wedge-shaped marks pressed into wet clay","Mesopotamia","about 3300 BC",-3300,"\u270D\uFE0F"],
       ["Ziggurat","t","a huge temple built of mud bricks in giant steps","the cities of Mesopotamia, such as Ur","about 2100 BC",-2100],
+      ["Abraham","p","the man God called to leave his home for a new land; the father of the people of Israel","from Ur, in Mesopotamia, to the land of Canaan","about 2000 BC",-2000,"","christian"],
       ["Hammurabi","p","a king of Babylon who had his laws carved in stone for everyone to see","Babylon, in Mesopotamia","about 1750 BC",-1750,"\u2696\uFE0F"]]]]},
   {n:2,label:"Ancient Egypt",grade:"1st",fams:[
     ["The gift of the Nile",[
@@ -62718,7 +62719,10 @@ const WH_STAGES=[
       ["Hatshepsut","p","a woman who ruled Egypt as pharaoh and sent trading ships far away","Egypt","about 1470 BC",-1470],
       ["Tutankhamun","p","the boy king whose tomb, full of golden treasure, was found in 1922","Egypt","about 1330 BC",-1330],
       ["Ramses the Great","p","a pharaoh who ruled for 66 years and built giant temples and statues","Egypt","about 1250 BC",-1250],
-      ["Cleopatra","p","the last pharaoh of Egypt, before Rome took her country","Egypt","she died in 30 BC",-30]]]]},
+      ["Cleopatra","p","the last pharaoh of Egypt, before Rome took her country","Egypt","she died in 30 BC",-30]]],
+    ["The people of Israel",[
+      ["Moses and the Exodus","p","the leader who brought the people of Israel out of slavery and was given the Ten Commandments","from Egypt to Mount Sinai","about 1400 BC",-1400,"","christian"],
+      ["King David","p","the shepherd boy who became the great king of Israel and made Jerusalem its capital","Israel","about 1000 BC",-1000,"\u{1F451}","christian"]]]]},
   {n:3,label:"Ancient India & China",grade:"2nd",fams:[
     ["Ancient India",[
       ["Indus Valley cities","t","well-planned brick cities with straight streets and drains, such as Mohenjo-daro","along the Indus River, where Pakistan is today","about 2500 BC",-2500],
@@ -62756,7 +62760,10 @@ const WH_STAGES=[
     ["The Roman Empire",[
       ["Julius Caesar","p","a Roman general who took power for himself and was killed by senators","Rome","he was killed in 44 BC",-44],
       ["Augustus","p","the first emperor of Rome","Rome","from 27 BC",-27],
-      ["Jesus of Nazareth","p","a Jewish teacher whose followers began the religion of Christianity","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from about then",1],
+      ["Jesus of Nazareth","p","a Jewish teacher whose followers began the religion of Christianity","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from about then",1,"","secular"],
+      ["Jesus Christ","p","the Son of God, born in Bethlehem; Christians follow his teaching and believe that he died and rose again","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from his birth",1,"","christian"],
+      ["The first Christians","p","the followers of Jesus, who carried his teaching from city to city, led by apostles such as Peter","from Jerusalem across the Roman Empire","from about AD 30",30,"","christian"],
+      ["Apostle Paul","p","a traveler and letter writer who carried the news of Jesus to cities far from home","from Jerusalem to Rome","about AD 50",50,"","christian"],
       ["Pompeii","t","a Roman town buried in ash when the volcano Vesuvius blew up","Italy","AD 79",79,"\u{1F30B}"],
       ["Gladiators","p","fighters who battled in the Colosseum, a huge stone arena, while crowds watched","Rome","the arena opened in AD 80",80]]],
     ["The end of old Rome",[
@@ -62874,10 +62881,11 @@ function whBack(c){ return (c[1]==="p"?"Who: ":"What: ")+c[2]+" \u00B7 Where: "+
 function _whDecks(){ const mine=[], us=[]; let o=0, ou=0;
   WH_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
     if(typeof c==="string") us.push({name:c,def:WH_SHARED[c],family:fam,stage:st.n,order:++ou});
-    else mine.push({name:c[0],def:whBack(c),family:fam,stage:st.n,order:++o}); })));
+    else { const k={name:c[0],def:whBack(c),family:fam,stage:st.n,order:++o}; if(c[7]) k.faith=c[7]; mine.push(k); } })));   // ✝ FAITHCARDS: c[7] = the one family version this card is for
   return [{ key:WH_DECK, mode:"flip", introCap:2, groupBy:"family", cards:mine },{ key:WH_US_DECK, mode:"flip", introCap:3, groupBy:"family", cards:us }]; }
 function _whVisuals(){ const V={}; WH_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(typeof c!=="string"&&c[6]) V[WH_DECK+"_"+c[0]]=c[6]; }))); return V; }
-function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:1,
+function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:2,   // 2 = ✝ FAITHCARDS: six cards for the Christian version (＋ Add the new cards)
+ 
   title:"World History Path", emoji:"\u{1F3FA}", nbInsert:false, family:"world",   // family: its place on the Units tab, with the country and world units (the unit families piece) · drills; the notebooks' My timeline page prints this unit's cards in time order
   desc:"The story of the world in time order, twelve stages, from the first people to our own time. Every child starts at stage 1, whatever the grade, and goes forward in time: first people and first cities, ancient Egypt, India and China, Greece, Rome, the Vikings and the Middle Ages, the empires of Asia and Africa, the Americas before Columbus, the Renaissance and the explorers, revolutions and new ideas, the World Wars, and the world since 1945. Schools usually meet stages 1\u20132 in 1st grade, 3\u20134 in 2nd, 5 in 3rd, 6 in 3rd\u20134th, 7 in 4th\u20135th, 8\u20139 in 5th, 10 in 6th, 11 in 7th and 12 in 8th. Two new cards at a time: a card shows a name; the child says who or what it was, where and when, then flips to check. American history is the United States Path\u2019s: the two paths share the cards for the World Wars, the Cold War, the Moon landing and the Berlin Wall, so nothing is learned twice. The notebook\u2019s My timeline page puts the child\u2019s cards in time order. Best with a map or a globe on the table.",
   stages:WH_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
@@ -62885,6 +62893,25 @@ function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WH_DECK]) STARTER_HOWTO[WH_DECK]={main:"Read the name out loud. They say who or what it was, where in the world, and about when, then flip to check. The idea, the place and the right part of history count more than the exact year. Find the place on a map.",kid:"Say who, where and when. Then flip!"};
 // WORLDHIST_END
+// FAITHCARDS_START — ✝ a unit card can belong to one family version: secular or Christian (her words 2026-12-24, on the World
+// History cards about religion: "im secular but i do think their will be religious versions needed as well so probably need to
+// decide which ones need to be assigned where and adjust and then on the questionaire it can be set to secular or
+// christianity"). ONE family setting, picked in the setup survey (svyFaith(), saved at settings/setup/faith by the survey only;
+// nothing saved, or no survey yet, reads "secular" — which is what Howe is). A card with faith:"christian" or faith:"secular"
+// on it is for that version only; a card with no tag is for every family. The unit's record keeps EVERY card (the choice is
+// never frozen into a family's saved copy of a unit, so Mom can change her mind); the filter is where a stage's cards are read
+// for a child: _ustCards (starting a stage, moving up, the check-up, "already done") is wrapped here, so no shared line
+// changes and a stage's shared cards (the Geography Path) are filtered too. So a card of the other version is never
+// put on a child's list. A card a child already has is never taken away, and a change of the setting counts from the next
+// stage a child starts. First user: the World History Path — secular families get the neutral "Jesus of Nazareth"
+// card; Christian families get "Jesus Christ" in its place and five Bible history cards in their stages (Abraham, Moses and
+// the Exodus, King David, The first Christians, Apostle Paul). Every other card, the other religions' history cards included,
+// is the same for both. Reads only: nothing in this block saves anything. More: NOTES_app_blocks.md § FAITHCARDS.
+function faithNow(){ let v=""; try{ v=(typeof svyFaith==="function")?svyFaith():""; }catch(e){ v=""; } return v==="christian"?"christian":"secular"; }
+function faithOk(c){ const f=c&&c.faith; return !f||f===faithNow(); }
+const _ustCardsAll=_ustCards;   // every card of the stage, both versions (UNIT_STAGES)
+_ustCards=function(u,n){ return _ustCardsAll(u,n).filter(faithOk); };
+// FAITHCARDS_END
 // UNITCOVER_START — 📕 the unit's cover in the kids' notebook (PLAN_unit_sheet_2026-11-19.md §4.2, §5 row 3; her words 2026-11-22: "go
 // with her answers and build" — pick 3: the cover prints by itself in the notebook of the week that holds the unit's first day).
 // Which week: the kid's TARGET week has a card on the unit's first day (UNITWEEK's uwDayFor). ucCoverOf works it out fresh,
