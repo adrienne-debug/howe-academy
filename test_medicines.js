@@ -60,7 +60,7 @@ function staticChecks(T, mjs, idx, sw) {
     T.ok("…and sw.js taken out is the merge base's sw.js byte for byte", MO.outSw(sw) === BASE_SW);
   }
   const grow = Buffer.byteLength(idx) - Buffer.byteLength(stripped);
-  T.ok("index.html grows under 4 KB for Medicines, plus under 3 KB for their reminders (MEDREMIND, slice 7) (" + grow + " bytes; the rest is in meds.js, loaded only on a parent's device)", grow > 0 && grow < 4096 + 3072, grow);
+  T.ok("index.html grows under 4 KB for Medicines, plus under 5 KB for their reminders (MEDREMIND, slice 7, with MEDKID) (" + grow + " bytes; the rest is in meds.js, loaded only on a parent's device)", grow > 0 && grow < 4096 + 5120, grow);
   // the three insertions: whole tagged pieces that write nothing
   const ins = idx.match(/\/\*MEDS\*\/(?:(?!\/\*MEDS)[\s\S])*?\/\*MEDS_\*\//g) || [];
   T.ok("five tagged insertions in index.html (the Health tab lit, the Medicines row, the page, 💊 on slice 1's row, meds.js for a person's page), writing nothing",
@@ -71,14 +71,14 @@ function staticChecks(T, mjs, idx, sw) {
   const code = codeOnly(mjs);
   const sites = code.match(/db\.ref\([^;]*?\)\.(set|update|remove|transaction|push)\(/g) || [];
   const EXPECT = ['db.ref("wellness/medLog/"+id+"/"+key).set(', 'db.ref("wellness/medLog/"+id+"/"+key).remove(', 'db.ref("wellness/medLog/"+id+"/"+key).update(',
-    'db.ref("wellness/meds/"+F.id).update(', 'db.ref("wellness/meds/"+id).set(', 'db.ref("wellness/meds/"+id+"/stopped").set(', 'db.ref("wellness/meds/"+id+"/stopped").remove('];
-  T.ok("meds.js saves at exactly 7 places, each a targeted path under wellness/meds/<id> or wellness/medLog/<id>/<key>",
-    sites.length === 7 && EXPECT.every(e => count(code, e) === 1), sites);
-  T.ok("…each behind medLive() (db && !_dryRun()) on its own line", count(code, "if(medLive()) db.ref(") === 7 && /function medLive\(\)\{ return !!\(typeof db!=="undefined"&&db\)&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(code));
+    'db.ref("wellness/meds/"+F.id).update(', 'db.ref("wellness/meds/"+id).set(', 'db.ref("wellness/meds/"+id+"/stopped").set(', 'db.ref("wellness/meds/"+id+"/stopped").remove(', 'db.ref("wellness/medKid").update('];   // the last: MEDKID (2026-12-24), the short list a kid's tablet reads
+  T.ok("meds.js saves at exactly 8 places, each a targeted path under wellness/meds/<id> or wellness/medLog/<id>/<key>",
+    sites.length === 8 && EXPECT.every(e => count(code, e) === 1), sites);
+  T.ok("…each behind medLive() (db && !_dryRun()) on its own line, and MEDKID's behind the same check at its top", count(code, "if(medLive()) db.ref(") === 7 && /if\(!medOn\|\|!medKidSaw\.meds\|\|!medKidSaw\.list\|\|!medLive\(\)\) return;/.test(code) && /function medLive\(\)\{ return !!\(typeof db!=="undefined"&&db\)&&!\(typeof _dryRun==="function"&&_dryRun\(\)\); \}/.test(code));
   T.ok("no transaction or push anywhere; never a whole node (wellness, wellness/meds, wellness/medLog)",
     !/db\.ref\([^;]*?\)\.(transaction|push)\(/.test(code) && !/db\.ref\("wellness(\/meds|\/medLog)?"\)\.(set|update|remove)/.test(code));
   const ons = code.match(/\.on\(/g) || [];
-  T.ok("two listeners, both in medListen, once per page: wellness/meds and wellness/medLog", ons.length === 2 && /function medListen\(\)\{\s*if\(medOn\|\|[^\n]*\n\s*db\.ref\("wellness\/meds"\)\.on\("value"[^\n]*\n\s*db\.ref\("wellness\/medLog"\)\.on\("value"/.test(code));
+  T.ok("a parent's listeners are in medListen, once per page (meds, medLog, and MEDKID's short list), behind a parent check; the only other is MEDKID's, one marked medicine at a time", ons.length === 4 && /function medListen\(\)\{\s*if\(medOn\|\|[^\n]*\n\s*if\(!\(\(typeof momHereReal==="function"&&momHereReal\(\)\)\|\|medParent\(\)\)\) return;[^\n]*\n[^\n]*\n\s*db\.ref\("wellness\/meds"\)\.on\("value"[^\n]*\n\s*db\.ref\("wellness\/medLog"\)\.on\("value"/.test(code));
   // the safety rule, in the text
   T.ok("every box starts empty: medBlank has no value but the person", /function medBlank\(who\)\{ return \{id:null,who:who,what:"",how:"",every:"",gap:"",after:"",times:\[""\],long:"",days:"",end:"",note:"",kidTap:false,err:""\}; \}/.test(mjs));
   T.ok("no example anywhere: no placeholder text, no pick-lists (<select>/<option>), no number lists in meds.js",
@@ -109,7 +109,7 @@ async function world(idxPath) {
   const W = { db, clock, sched, flush, dev };
   W.at = async (iso, h, m) => { await sched.run(hm(iso, h, m)); };   // every timer due by then runs; the clock stops exactly there
   W.mark = () => db.log.length;
-  W.since = m => db.log.slice(m).map(l => ({ op: l.op, path: l.path, dev: l.dev, keys: l.keys }));
+  W.since = m => db.log.slice(m).filter(l => !/^wellness\/medKid(\/|$)/.test(l.path)).map(l => ({ op: l.op, path: l.path, dev: l.dev, keys: l.keys }));
   return W;
 }
 const J = JSON.stringify;
@@ -118,7 +118,7 @@ const logOf = (W, id) => W.db.get("wellness/medLog/" + id) || {};
 // connDiary/<day>/<device> is the app's own per-device boot diary (CONNDIARY), written on a timer by every device in BOTH worlds and
 // keyed by a random device id: it is left out of the comparisons below, and nothing else is.
 const DIARY = /^connDiary\//;
-const outside = W => { const t = JSON.parse(J(W.db.tree.root)); if (t.wellness) { delete t.wellness.meds; delete t.wellness.medLog; } if (t.wellness && !Object.keys(t.wellness).length) delete t.wellness; delete t.connDiary; return J(t); };
+const outside = W => { const t = JSON.parse(J(W.db.tree.root)); if (t.wellness) { delete t.wellness.meds; delete t.wellness.medLog; delete t.wellness.medKid; } if (t.wellness && !Object.keys(t.wellness).length) delete t.wellness; delete t.connDiary; return J(t); };
 const TARGET = /^wellness\/(meds\/m[a-z0-9]+(\/stopped)?|medLog\/m[a-z0-9]+\/t[a-z0-9]+)$/;
 
 async function scenario(T, mjs, idxPath, controlPath, full) {
@@ -149,7 +149,8 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
   [A, K, K2, Dd].forEach(X => { X.run(mjs); });   // meds.js arrives (the sandbox has no <script> loader)
   await W.flush(1500);
   T.ok("(set-up) meds.js ran on every device", [A, K, K2, Dd].every(X => X.run('typeof medCardHTML==="function"&&window._haLazy_meds===true')));
-  T.ok("loading meds.js starts reading wellness/meds and wellness/medLog on that device (two listeners each), nothing more", W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).length === 8 && W.db.listeners.filter(l => l.path === "wellness/meds").length === 4);
+  T.ok("loading meds.js starts reading meds, medLog and medKid on a parent's device (Mom's, Dad's); on a kid's it reads nothing", J(W.db.listeners.filter(l => /^wellness\/med/.test(l.path)).map(l => l.dev + " " + l.path).sort()) === J(["dev_dad", "dev_mom"].reduce((a, d) => a.concat(["medKid", "medLog", "meds"].map(p => d + " wellness/" + p)), [])));
+  K.run('mrLineHTML("kid_b")'); K2.run('mrLineHTML("kid_a")'); await W.flush(500);   // MEDKID: a kid's page drawn once starts that kid's short list
   { const page = A.run('(function(){ var el={innerHTML:""}; tab="moms-plan"; mpSubView="meds"; renderMomsPlanView(el); tab="kids"; return el.innerHTML; })()');
     T.ok("Mom: the page is the Health row (no second row of people) and one person's 💊 card with ＋ Add a medicine (the first person in the row)",
       count(page, 'id="mp-health-row"') === 1 && page.indexOf("data-med-who") < 0 && page.indexOf('data-med-card="kid_a"') > 0 && page.indexOf('data-med-add="kid_a"') > 0 && /border:1\.5px solid #2B7A78[^>]*>Kid A<\/button>/.test(page) && page.indexOf("It never suggests a medicine, an amount or a time.") > 0);
@@ -198,6 +199,8 @@ async function scenario(T, mjs, idxPath, controlPath, full) {
 
   // ── 4 · the per-medicine kid switch ──
   { const m = W.mark();
+    const forced = (X, sw) => X.run(`(function(){ medData.meds["mforced"]={who:"kid_b",what:"Placeholder F",how:"needed",long:"open",start:"${D1}"${sw?",kidTap:true":""}}; var r=medTake("mforced"); delete medData.meds.mforced; delete medData.log.mforced; return r; })()`);
+    T.ok("even if an unmarked medicine were on the kid's device it could not be tapped, nor a marked one on another kid's", forced(K, false) === false && forced(K2, true) === false); await W.flush(500);
     T.ok("switch off: the kid's own device cannot tap Taken, and sees no card", K.run(`medTake("${IB}")`) === false && K.run("medCardHTML('kid_b')") === "" && W.since(m).length === 0);
     T.ok("…a parent can", A.run(`medCardHTML('kid_b')`).indexOf(`data-med-take="${IB}"`) > 0);
     A.run(`medEdit("${IB}"); medFSet("kidTap",true); medSave()`); await W.flush(1000);
