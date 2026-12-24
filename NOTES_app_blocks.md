@@ -2485,6 +2485,40 @@ share the answer-card line, so the Calendar / Animals / Colors / Money / Clock t
   its question with no picture; no weight, capacity or temperature; no graphs where a picture stands for 2 or more; Burris /
   DeWalt not synced.
 
+
+## MEASUREUP
+
+📐 Measuring, Area and Data: the Measure and Graphs Path grows up to 3rd–4th grade and down to Kindergarten, and the Clock Path
+gets elapsed time (Andrew 2026-12-24, the 3rd–4th readiness list, piece 4: "send out tons of sessions and get all the things built
+and done"; the same day, on overlapping units: "make sure current families have credit for what they have done").
+
+- index.html **MEASUREUP** (right under MEASUREPATH_END). It edits no other line: it wraps the two registry rows
+  (`STARTER_UNITS.measure_path`, `.clock_path`), `meaPic` and `meaVis`, and adds one `UA_ATTACH` row. Nothing in it writes.
+- **Measure and Graphs Path**, starterVer 2. In front (numbers below 1, never 0, as STORYTIME does): −2 Heavier & lighter (K),
+  −1 Holds more & holds less (K). After Stage 8: 9 Unit sizes · 10 Which unit fits · 11 Changing units · 12 Perimeter · 13 Area ·
+  14 Graphs with a scale · 15 Line plots. 113 cards, ordered after the 78 that were there (`MUP_STAGES`).
+- **Stage 9 is not written twice**: it is Ellis's built-in `Measurements` deck, name for name and back for back (`MUP_SIZES`;
+  the test reads the code's own backs). His `perimeter` and `area of rectangle` cards sit in stages 12 and 13. The unit gets a
+  third deck, `Measurements` (flip). `area of triangle` is not in the path. Math Fluency stage 8 asks the same sizes the other
+  way round ("Inches in a foot", Math Facts deck): those are different cards and were left alone (the merge work owns that).
+- **Ellis's hook-up**: `UA_ATTACH.measure_path.ellis = {stage:9, fill, strayOk, keepLater}` (Howe family only, through uaSpec).
+  The plan writes enrolled + kidStage and nothing else when his list holds the 18 sizes. A copy of the unit from before this
+  change says to tap ＋ Add the new stages first (`noCards`).
+- **Clock Path**, starterVer 2: Stage 8 How much time passes, 15 Clock cards (`MUP_CLOCK`): whole hours, minutes, hours and
+  minutes, what time it will be. The front's clock shows the time the question starts from (clkVis takes the first time in the name).
+- Every back is worked out from the card's own numbers or picture. Pictures (`MEAUPDRAW`, the same text in notebooks.js):
+  `mupScale`, `mupPair`, `mupCups`, `mupRect` (grid · sides · blank), `mupPlot`, `mupGraph` (a scale of 2, 5 or 10).
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages (STARTERUP; record writes only, no kid's list). By-itself
+  stage moves carry a child from Stage 8 into Stage 9; STAGEFRONT keeps a K child from crossing from −1 into Stage 1 by itself.
+- Notebook (notebooks.js **NB_MEASUREUP**, right under NB_MEASUREPATH_END): wraps `meaNbKind`, `meaNbBox`, `meaWeek`. Ten new
+  kinds join the END of `MEA_KINDS` (so no older box changes its numbers): hvy, cap, siz, unt, chg, per, are, scl, plt, and ela
+  (elapsed time, read from the **Clock** deck, printed on this page). `mupScan` keeps a box inside the cards: only the unit sizes
+  held, only the sorts of unit / graph / elapsed time reached. The "c" (real things) page exists for the two K kinds only.
+- Tests: `test_measure_up.js`; fixture `test_fixtures/measure_up_out.js` (`out` and `nb`, controlChain 2026-12-25m), which
+  `measure_path_out.js` and `clock_path_out.js` call first; `test_measure_path.js` and `test_clock_path.js` read the tree with
+  it taken out. `test_ua_attach_howe.js` allows the one row line. Box heights measured headless (Pre-K, Lucy's, library 3–4);
+  not seen on real paper or a tablet.
+
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could

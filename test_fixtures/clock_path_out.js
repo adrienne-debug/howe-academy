@@ -29,6 +29,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./measure_up_out.js").out(s);   // 📐 MEASUREUP (2026-12-24) is newer and wraps the Clock Path's registry row (stage 8): taken out first
   if (s.indexOf("// CLOCKPATH_START") < 0) return s;
   s = require("./pv1000_out.js").out(s);   // 🔢 MFP_PV1000 (2026-12-22) changed the _learnFlip line change 3 looks for: the newer feature comes out first
   for (let i = INDEX.length - 1; i >= 0; i--) {

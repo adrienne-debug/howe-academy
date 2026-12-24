@@ -3380,6 +3380,251 @@
       w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
   }
   // NB_MEASUREPATH_END
+  // NB_MEASUREUP_START — 📐 the Measure and graphs page follows the path's new stages (Andrew 2026-12-24, the 3rd–4th readiness
+  // list, piece 4, Measuring, Area and Data: "get all the things built and done"; his rule 2026-12-18: everything a kid learns in
+  // the notebook comes from a unit that is on and feeds the drill). index.html MEASUREUP adds two Kindergarten stages in front of
+  // the Measure and Graphs Path (heavier & lighter, holds more & less), stages 9–15 after it (unit sizes — Ellis's own
+  // "Measurements" deck — which unit fits, changing units, perimeter, area, graphs with a scale, line plots) and elapsed time as
+  // the Clock Path's last stage. Here each of those becomes a KIND of box on the same weekly page, picked the same way as the
+  // path's own kinds: only a kind the child has a card for, the kinds being learned first, new numbers each week. Inside a kind a
+  // box never asks past the cards (mupScan): only the unit sizes the child holds, only the sorts of unit, graph and elapsed time
+  // reached. A child with elapsed-time Clock cards and no measuring cards gets the page for that one box. The drawings are
+  // index.html MEASUREUP's, kept the same by test_measure_up.js. This block edits no other line (it wraps meaNbKind, meaNbBox and
+  // meaWeek) and writes nothing.
+  // MEAUPDRAW_START — the pictures of the higher and the Kindergarten stages (the same text in index.html MEASUREUP and notebooks.js NB_MEASUREUP; test_measure_up.js holds the two together)
+  // a balance scale with thing a in the left pan (A) and thing b in the right (B): tip -1 = the A side is down (it is heavier),
+  // 1 = the B side is down, 0 = level
+  function mupScale(a, b, tip, w) {
+    var dy = tip * 24, s = '<line x1="160" y1="158" x2="160" y2="50" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/><rect x="112" y="156" width="96" height="12" rx="6" fill="#94a3b8" stroke="#1e293b" stroke-width="2"/>';
+    s += '<line x1="62" y1="' + (50 - dy) + '" x2="258" y2="' + (50 + dy) + '" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/><circle cx="160" cy="50" r="7" fill="#1e293b"/>';
+    [[62, 50 - dy, a, "A"], [258, 50 + dy, b, "B"]].forEach(function (p) {
+      var x = p[0], y = p[1];
+      s += '<line x1="' + x + '" y1="' + y + '" x2="' + (x - 36) + '" y2="' + (y + 52) + '" stroke="#64748b" stroke-width="2"/><line x1="' + x + '" y1="' + y + '" x2="' + (x + 36) + '" y2="' + (y + 52) + '" stroke="#64748b" stroke-width="2"/>';
+      s += '<path d="M' + (x - 40) + ' ' + (y + 52) + ' Q' + x + ' ' + (y + 74) + ' ' + (x + 40) + ' ' + (y + 52) + ' Z" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/>';
+      s += '<text x="' + x + '" y="' + (y + 50) + '" text-anchor="middle" font-size="34">' + p[2] + '</text>' + meaTxt(x, y + 92, p[3], 18);
+    });
+    return meaSvg(w, 320, 176, s);
+  }
+  // two things side by side (no letters: the question names them)
+  function mupPair(a, b, w) {
+    return meaSvg(w, 320, 100, '<text x="85" y="74" text-anchor="middle" font-size="64">' + a + '</text><text x="235" y="74" text-anchor="middle" font-size="64">' + b + '</text>');
+  }
+  // empty containers on one shelf, each with its letter: rows = [[letter, how wide, how tall]] (1 = 10 on the picture)
+  function mupCups(rows, w) {
+    var s = "", i, r, x, wd, ht;
+    for (i = 0; i < rows.length; i++) { r = rows[i]; x = 55 + i * 110; wd = r[1] * 10; ht = r[2] * 10;
+      s += '<path d="M' + (x - wd / 2) + ' ' + (150 - ht) + ' L' + (x - wd / 2) + ' 150 L' + (x + wd / 2) + ' 150 L' + (x + wd / 2) + ' ' + (150 - ht) + '" fill="#e0f2fe" stroke="#1e293b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>' + meaTxt(x, 176, r[0], 20); }
+    return meaSvg(w, rows.length * 110, 184, s + '<line x1="4" y1="153" x2="' + (rows.length * 110 - 4) + '" y2="153" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>');
+  }
+  // a rectangle wd long and ht wide: mode "grid" = its unit squares drawn in, to count (no numbers) · "sides" = plain, with the
+  // two side lengths written on it · "blank" = an empty dotted grid wd by ht for the child's own shape
+  function mupRect(wd, ht, mode, w) {
+    var U = 26, x0 = 34, y0 = 30, s = "", i;
+    if (mode === "blank") {
+      for (i = 0; i <= wd; i++) s += '<line x1="' + (x0 + i * U) + '" y1="' + y0 + '" x2="' + (x0 + i * U) + '" y2="' + (y0 + ht * U) + '" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/>';
+      for (i = 0; i <= ht; i++) s += '<line x1="' + x0 + '" y1="' + (y0 + i * U) + '" x2="' + (x0 + wd * U) + '" y2="' + (y0 + i * U) + '" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/>';
+      return meaSvg(w, wd * U + 68, ht * U + 44, s);
+    }
+    s = '<rect x="' + x0 + '" y="' + y0 + '" width="' + (wd * U) + '" height="' + (ht * U) + '" fill="#dbeafe" stroke="#1e293b" stroke-width="3"/>';
+    if (mode === "grid") {
+      for (i = 1; i < wd; i++) s += '<line x1="' + (x0 + i * U) + '" y1="' + y0 + '" x2="' + (x0 + i * U) + '" y2="' + (y0 + ht * U) + '" stroke="#1e293b" stroke-width="1.5"/>';
+      for (i = 1; i < ht; i++) s += '<line x1="' + x0 + '" y1="' + (y0 + i * U) + '" x2="' + (x0 + wd * U) + '" y2="' + (y0 + i * U) + '" stroke="#1e293b" stroke-width="1.5"/>';
+    } else s += meaTxt(x0 + wd * U / 2, 22, wd, 17) + meaTxt(17, y0 + ht * U / 2 + 6, ht, 17);
+    return meaSvg(w, wd * U + 68, ht * U + 44, s);
+  }
+  // a line plot: a number line from lo to hi with one X for each thing measured (counts[0] is how many at lo); blank = the
+  // line alone, for the child's own X marks
+  function mupPlot(title, unit, lo, hi, counts, w, blank) {
+    var n = hi - lo + 1, vw = n * 40 + 40, s = meaTxt(vw / 2, 18, title, 15), i, j, x;
+    s += '<line x1="12" y1="150" x2="' + (vw - 12) + '" y2="150" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+    for (i = 0; i < n; i++) { x = 40 + i * 40; s += '<line x1="' + x + '" y1="144" x2="' + x + '" y2="156" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(x, 173, lo + i, 14);
+      if (!blank) for (j = 0; j < counts[i]; j++) s += '<path d="M' + (x - 7) + ' ' + (126 - j * 19) + ' l14 14 m0 -14 l-14 14" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>'; }
+    return meaSvg(w, vw, 194, s + meaTxt(vw / 2, 190, unit, 11, "middle", 600));
+  }
+  // a graph that counts by more than 1: kind "pic" (rows = [[name, how many, its picture]], each picture means `scale`) or "bar"
+  // (rows = [[name, how many, color]], the side numbers count by `scale`); blank = the empty graph for the child to fill in
+  function mupGraph(kind, title, rows, scale, w, blank) {
+    var s = meaTxt(160, 18, title, 15), i, j, n = rows.length, slot, bh;
+    if (kind === "pic") {
+      for (i = 0; i < n; i++) { s += meaTxt(84, 53 + i * 34, rows[i][0], 13, "end", 700);
+        for (j = 0; j < 8; j++) s += '<rect x="' + (90 + j * 28) + '" y="' + (32 + i * 34) + '" width="28" height="30" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>' + ((!blank && j < rows[i][1] / scale) ? '<text x="' + (104 + j * 28) + '" y="' + (54 + i * 34) + '" text-anchor="middle" font-size="19">' + rows[i][2] + '</text>' : ""); }
+      return meaSvg(w, 320, 54 + n * 34, s + meaTxt(160, 47 + n * 34, blank ? "Draw 1 circle for every " + scale + "." : "Each picture means " + scale + ".", 11, "middle", 600));
+    }
+    slot = 270 / n;
+    for (j = 0; j <= 8; j++) s += '<line x1="40" y1="' + (206 - j * 22) + '" x2="312" y2="' + (206 - j * 22) + '" stroke="' + (j ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (j ? 1.5 : 2.5) + '"/>' + meaTxt(32, 210 - j * 22, j * scale, 12, "end", 700);
+    for (i = 0; i < n; i++) { bh = rows[i][1] / scale * 22;
+      s += (blank ? '<rect x="' + (42 + i * slot + slot * 0.2).toFixed(1) + '" y="30" width="' + (slot * 0.6).toFixed(1) + '" height="176" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>' : (bh ? '<rect x="' + (42 + i * slot + slot * 0.2).toFixed(1) + '" y="' + (206 - bh) + '" width="' + (slot * 0.6).toFixed(1) + '" height="' + bh + '" fill="' + rows[i][2] + '" stroke="#1e293b" stroke-width="2"/>' : "")) + meaTxt((42 + i * slot + slot / 2).toFixed(1), 224, rows[i][0], 12, "middle", 700); }
+    return meaSvg(w, 320, 232, s + '<line x1="40" y1="30" x2="40" y2="206" stroke="#1e293b" stroke-width="2.5"/>');
+  }
+  // MEAUPDRAW_END
+  var MUP_KINDS = ["hvy", "cap", "siz", "unt", "chg", "per", "are", "scl", "plt", "ela"];
+  var MUP_NB_SIZES = { "1 foot": [12, "inches"], "1 yard": [3, "feet"], "1 mile": ["5,280", "feet"], "1 meter": [100, "centimeters"], "1 kilometer": ["1,000", "meters"], "1 cup": [8, "fluid ounces"], "1 pint": [2, "cups"], "1 quart": [2, "pints"], "1 gallon": [4, "quarts"], "1 liter": ["1,000", "milliliters"],
+    "1 pound": [16, "ounces"], "1 ton": ["2,000", "pounds"], "1 kilogram": ["1,000", "grams"], "1 minute": [60, "seconds"], "1 hour": [60, "minutes"], "1 day": [24, "hours"], "1 week": [7, "days"], "1 year": [365, "days"] };
+  // pairs for the Kindergarten boxes: [the heavier thing, its picture, the lighter thing, its picture] · [holds more, …, holds less, …]
+  var MUP_NB_SCALE = [["watermelon", "🍉", "strawberry", "🍓"], ["book", "📕", "pencil", "✏️"], ["pumpkin", "🎃", "apple", "🍎"], ["shoe", "👟", "sock", "🧦"], ["hammer", "🔨", "spoon", "🥄"], ["brick", "🧱", "balloon", "🎈"]];
+  var MUP_NB_HEAVY = [["elephant", "🐘", "mouse", "🐭"], ["car", "🚗", "bike", "🚲"], ["horse", "🐴", "bird", "🐦"], ["tree", "🌳", "leaf", "🍃"], ["bus", "🚌", "cat", "🐱"], ["cow", "🐄", "duck", "🦆"]];
+  var MUP_NB_HOLDS = [["bathtub", "🛁", "cup", "☕"], ["bowl", "🥣", "spoon", "🥄"], ["swimming pool", "🏊", "baby bottle", "🍼"], ["pot", "🍲", "teacup", "🍵"]];
+  // which unit fits: [what is measured, the unit that fits, the one that does not, len · cap · wt]
+  var MUP_NB_UNITS = [["how long a pencil is", "inches", "miles", "len"], ["how far it is to the next town", "miles", "feet", "len"], ["how long a room is", "feet", "miles", "len"], ["how wide a finger is", "centimeters", "meters", "len"], ["how tall a door is", "feet", "inches", "len"], ["how long a soccer field is", "meters", "centimeters", "len"],
+    ["the water in a bathtub", "gallons", "cups", "cap"], ["a glass of juice", "cups", "gallons", "cap"], ["a big bottle of soda", "liters", "milliliters", "cap"], ["a spoonful of medicine", "milliliters", "liters", "cap"], ["the milk in a jug", "gallons", "cups", "cap"],
+    ["how heavy a letter is", "ounces", "pounds", "wt"], ["how heavy a dog is", "pounds", "ounces", "wt"], ["how heavy a truck is", "tons", "pounds", "wt"], ["how heavy a paper clip is", "grams", "kilograms", "wt"], ["how heavy a big book is", "kilograms", "grams", "wt"]];
+  // changing units: [one of the bigger unit, many of it, the smaller unit, how many in one]
+  var MUP_NB_CHG = [["foot", "feet", "inches", 12], ["yard", "yards", "feet", 3], ["gallon", "gallons", "quarts", 4], ["quart", "quarts", "pints", 2], ["pound", "pounds", "ounces", 16], ["week", "weeks", "days", 7], ["hour", "hours", "minutes", 60], ["meter", "meters", "centimeters", 100]];
+  var MUP_NB_PICS = [["Stickers we earned", ["Mia", "Leo", "Zoe"], "⭐", "stickers"], ["Books we read", ["Ann", "Ben", "Cal"], "📘", "books"], ["Shells we found", ["Kai", "Eva", "Sam"], "🐚", "shells"]];
+  var MUP_NB_BARS = [["Cans we collected", ["Room 1", "Room 2", "Room 3", "Room 4"], "cans"], ["Laps we ran", ["Mon", "Tue", "Wed", "Thu"], "laps"], ["Pages we read", ["Mon", "Tue", "Wed", "Thu"], "pages"]];
+  var MUP_NB_PLOTS = [["Pencil lengths", "pencils", "long"], ["Leaf lengths", "leaves", "long"], ["Bean plant heights", "plants", "tall"]];
+  // what a new drill card practices: hvy (heavier / lighter) · cap (holds more / less) · siz (unit sizes) · unt (which unit fits) ·
+  // chg (changing units) · per (perimeter) · are (area) · scl (a graph that counts by 2s or 5s) · plt (line plot) · ela (how
+  // much time passes, a Clock card); "" for any other card
+  function mupNbKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Measuring") {
+      if (/^Look at the scale: which is (heavier|lighter), /.test(p) || /^Which is (heavier|lighter), /.test(p)) return "hvy";
+      if (/^Which \w+ holds (more|less|the most|the least)\b/.test(p) || /^Which holds (more|less) /.test(p)) return "cap";
+      if (/^Would you (measure|weigh) /.test(p) || /^Is a .+ about \d+ /.test(p)) return "unt";
+      if (/^How many [a-z]+ are in \d+ [a-z]+\?$/.test(p)) return "chg";
+      if (/^What is the perimeter of a (rectangle|square) /.test(p)) return "per";
+      if (/^Count the squares: what is the area of /.test(p) || /^What is the area of a (rectangle|square) /.test(p)) return "are";
+    } else if (s === "Graphs") {
+      if (/ graph \((each \w+ means|counting by) \d+s?\): /.test(p)) return "scl";
+      if (/ line plot: /.test(p)) return "plt";
+    } else if (s === "Measurements") {
+      if (MUP_NB_SIZES.hasOwnProperty(p)) return "siz";
+      if (p === "perimeter") return "per";
+      if (p === "area of rectangle") return "are";
+    } else if (s === "Clock") {
+      if (/^How much time passes from \d{1,2}:\d\d to \d{1,2}:\d\d\?$/.test(p) || /^What time (is|was) it .+ (after|before) \d{1,2}:\d\d\?$/.test(p)) return "ela";
+    }
+    return "";
+  }
+  // what the child's own cards have reached inside a kind, so a box never asks past them: the unit sizes held (by name), the
+  // sorts of unit (len · cap · wt), counting squares or length × width, a picture graph or a bar graph, and the sorts of elapsed
+  // time (h whole hours · m minutes · hm hours and minutes · at what time it will be)
+  function mupScan(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], H = { siz: [], unt: {}, are: {}, scl: {}, ela: {} };
+    items.forEach(function (it) {
+      if (!it) return; var k = mupNbKind(it.subject, it.prompt), p = String(it.prompt == null ? "" : it.prompt), m, d;
+      if (k === "siz") { if (H.siz.indexOf(p) < 0) H.siz.push(p); }
+      else if (k === "unt") H.unt[/ounces|pounds|tons|gram/.test(p) ? "wt" : (/cups|gallons|liters/.test(p) ? "cap" : "len")] = 1;
+      else if (k === "are") H.are[/^Count the squares/.test(p) ? "grid" : "sides"] = 1;
+      else if (k === "scl") H.scl[/each \w+ means/.test(p) ? "pic" : "bar"] = 1;
+      else if (k === "ela") { m = /from (\d{1,2}):(\d\d) to (\d{1,2}):(\d\d)/.exec(p);
+        if (!m) H.ela.at = 1; else { d = ((+m[3] % 12) * 60 + +m[4] - (+m[1] % 12) * 60 - +m[2] + 720) % 720; H.ela[d % 60 === 0 ? "h" : (d < 60 ? "m" : "hm")] = 1; } }
+    });
+    return H;
+  }
+  var mupHeld = { siz: [], unt: {}, are: {}, scl: {}, ela: {} };
+  // one box of a new kind ("a" and "b" are its two pages; "c" is with real things, for the Kindergarten kinds only — null for the
+  // others) → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function mupNbBox(kind, v, seed) {
+    var col = MEA_NB_COL[seed % MEA_NB_COL.length], cells = [], ans = [], label = "", i, ps, p, a, b, w, h, word, flip, ns, th, rows, by, sc, qs, tbl, lo, cnt, tot, top, list, tags, kinds, t0, t1, d;
+    var from = kind === "ela" ? "🕐 From my Clock drill — " : ((kind === "scl" || kind === "plt") ? "📊 From my Graphs drill — " : "📏 From my Measuring drill — ");
+    var dash = function (ht, cap) { return '<div style="align-self:stretch;height:' + ht + 'px;border:2px dashed #94a3b8;border-radius:8px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:600;color:#64748b;padding-bottom:3px;">' + cap + '</div>'; };
+    var q = function (t, wd) { return '<div style="margin:9px 0;">' + t + ' ' + MEA_BLANK(wd) + '</div>'; };
+    var side = function (inner, wd) { return '      <div class="mea-cell" style="width:' + wd + ';font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; };
+    var An = function (x) { return (/^[aeiou]/.test(x) ? "an " : "a ") + x; };
+    if (v === "c") {
+      if (kind === "hvy") { label = "hold two real things, one in each hand. Draw the HEAVIER one in the first box and the LIGHTER one in the next.";
+        cells.push(meaNbCell(dash(96, "the heavier one"), "47%"), meaNbCell(dash(96, "the lighter one"), "47%")); }
+      else if (kind === "cap") { label = "with a grown-up, pour water from a cup into a bowl. Draw the one that HOLDS MORE in the first box and the one that HOLDS LESS in the next.";
+        cells.push(meaNbCell(dash(96, "holds more"), "47%"), meaNbCell(dash(96, "holds less"), "47%")); }
+      else return null;
+      return { kind: kind, v: v, label: from + label, cells: cells, ans: "the child's own measuring — look at it together" };
+    }
+    if (kind === "hvy" || kind === "cap") {
+      word = kind === "hvy" ? (seed % 2 ? "HEAVIER" : "LIGHTER") : (seed % 2 ? "HOLDS MORE" : "HOLDS LESS");
+      if (v === "a" && kind === "hvy") { label = "look at each scale. Circle the " + word + " one."; ps = meaMix(seed, MUP_NB_SCALE).slice(0, 3);
+        for (i = 0; i < 3; i++) { p = ps[i]; flip = meaRnd(seed + i * 53) < 0.5;
+          cells.push(meaNbCell(mupScale(flip ? p[3] : p[1], flip ? p[1] : p[3], flip ? 1 : -1, 215), "31%")); ans.push("the " + (seed % 2 ? p[0] : p[2])); }
+      } else if (v === "a") { label = "circle the one that " + word + " in each pair.";
+        for (i = 0; i < 3; i++) { ns = meaMix(seed + i * 101, meaSeq(3, 8)); a = ns[0]; b = ns[1];
+          cells.push(meaNbCell(mupCups([["A", a, a + 2], ["B", b, b + 2]], 170), "31%")); ans.push(((a > b) === !!(seed % 2)) ? "A" : "B"); }
+      } else { label = kind === "hvy" ? "circle the " + word + " one in each pair." : "circle the one that " + word + " in each pair."; ps = meaMix(seed, kind === "hvy" ? MUP_NB_HEAVY : MUP_NB_HOLDS).slice(0, 3);
+        for (i = 0; i < 3; i++) { p = ps[i]; flip = meaRnd(seed + i * 53) < 0.5;
+          cells.push(meaNbCell(mupPair(flip ? p[3] : p[1], flip ? p[1] : p[3], 170) + '<div style="font-size:13px;">' + (flip ? p[2] + " · " + p[0] : p[0] + " · " + p[2]) + '</div>', "31%")); ans.push(An(seed % 2 ? p[0] : p[2])); }
+      }
+    } else if (kind === "siz") {
+      ps = meaMix(seed, mupHeld.siz.length ? mupHeld.siz : ["1 foot"]).slice(0, 4);
+      label = v === "a" ? "how many are in one? Write the number." : "write the missing unit.";
+      for (i = 0; i < ps.length; i++) { p = MUP_NB_SIZES[ps[i]];
+        if (v === "a") { cells.push(meaNbCell('<div style="margin:6px 0;">' + ps[i] + ' = ' + MEA_BLANK(64) + ' ' + p[1] + '</div>', "47%")); ans.push(ps[i] + " = " + p[0] + " " + p[1]); }
+        else { cells.push(meaNbCell('<div style="margin:6px 0;">' + ps[i] + ' = ' + p[0] + ' ' + MEA_BLANK(120) + '</div>', "47%")); ans.push(p[1]); } }
+    } else if (kind === "unt") {
+      tags = mupHeld.unt; ps = meaMix(seed, MUP_NB_UNITS.filter(function (u) { return tags[u[3]] || (!tags.len && !tags.cap && !tags.wt); })).slice(0, 4);
+      label = v === "a" ? "circle the unit that fits." : "write one real thing you would measure with each unit.";
+      for (i = 0; i < ps.length; i++) { p = ps[i]; flip = meaRnd(seed + i * 53) < 0.5;
+        if (v === "a") { cells.push(meaNbCell('<div style="margin:4px 0;text-align:center;">' + p[0][0].toUpperCase() + p[0].slice(1) + ':<br><span style="font-size:17px;font-weight:800;">' + (flip ? p[2] : p[1]) + '&nbsp;&nbsp;·&nbsp;&nbsp;' + (flip ? p[1] : p[2]) + '</span></div>', "47%")); ans.push(p[1]); }
+        else { cells.push(meaNbCell('<div style="margin:6px 0;">' + p[1][0].toUpperCase() + p[1].slice(1) + ': ' + MEA_BLANK(190) + '</div>', "47%")); ans.push(p[1] + " (for example " + p[0] + ")"); } }
+    } else if (kind === "chg") {
+      ps = meaMix(seed, MUP_NB_CHG).slice(0, v === "a" ? 2 : 4);
+      if (v === "a") { label = "finish each table. The first row is done for you.";
+        for (i = 0; i < 2; i++) { p = ps[i]; tbl = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;"><tr><td style="border:1.5px solid #94a3b8;padding:4px 12px;">' + p[1] + '</td><td style="border:1.5px solid #94a3b8;padding:4px 12px;">' + p[2] + '</td></tr>';
+          for (a = 1; a <= 4; a++) tbl += '<tr><td style="border:1.5px solid #94a3b8;padding:4px 12px;text-align:center;">' + a + '</td><td style="border:1.5px solid #94a3b8;padding:4px 12px;text-align:center;min-width:70px;">' + (a === 1 ? p[3] : "&nbsp;") + '</td></tr>';
+          cells.push(meaNbCell(tbl + '</table>', "47%")); ans.push(p[1] + " to " + p[2] + ": " + [2, 3, 4].map(function (x) { return x * p[3]; }).join(", ")); }
+      } else { label = "change each one to the smaller unit.";
+        for (i = 0; i < 4; i++) { p = ps[i]; a = 2 + Math.floor(meaRnd(seed + i * 53) * 4);
+          cells.push(meaNbCell('<div style="margin:6px 0;">' + a + ' ' + p[1] + ' = ' + MEA_BLANK(64) + ' ' + p[2] + '</div>', "47%")); ans.push(a + " " + p[1] + " = " + (a * p[3]) + " " + p[2]); } }
+    } else if (kind === "per") {
+      if (v === "a") { label = "find the perimeter: add up all four sides.";
+        for (i = 0; i < 3; i++) { ns = meaMix(seed + i * 101, meaSeq(2, 8)); w = Math.max(ns[0], ns[1]); h = Math.min(ns[0], ns[1], 5);
+          cells.push(meaNbCell(mupRect(w, h, "sides", Math.round((w * 26 + 68) * 0.74)) + '<div>' + MEA_BLANK(46) + ' units</div>', "31%")); ans.push(2 * (w + h)); }
+      } else { label = "draw each rectangle on the dots. Then find its perimeter.";
+        for (i = 0; i < 2; i++) { ns = meaMix(seed + i * 101, meaSeq(2, 7)); w = Math.max(ns[0], ns[1]); h = Math.min(ns[0], ns[1], 4);
+          cells.push(meaNbCell('<div>' + w + ' units long, ' + h + ' units wide</div>' + mupRect(8, 4, "blank", 220) + '<div>Perimeter: ' + MEA_BLANK(46) + ' units</div>', "47%")); ans.push(2 * (w + h)); } }
+    } else if (kind === "are") {
+      tags = mupHeld.are; word = (v === "a" && (tags.grid || !tags.sides)) ? "grid" : (tags.sides ? "sides" : "draw");
+      if (word === "draw") { label = "color a rectangle that covers this many squares.";
+        for (i = 0; i < 2; i++) { ns = meaMix(seed + i * 101, [6, 8, 10, 12, 15, 16]); cells.push(meaNbCell('<div><b style="font-size:19px;">' + ns[0] + '</b> squares</div>' + mupRect(8, 4, "blank", 220), "47%")); ans.push("any rectangle of " + ns[0] + " squares"); }
+      } else { label = word === "grid" ? "find the area: count the squares." : "find the area: length × width.";
+        for (i = 0; i < 3; i++) { ns = meaMix(seed + i * 101, meaSeq(2, word === "grid" ? 7 : 9)); w = Math.max(ns[0], ns[1]); h = Math.min(ns[0], ns[1], 5);
+          cells.push(meaNbCell(mupRect(w, h, word, Math.round((w * 26 + 68) * 0.74)) + '<div>' + MEA_BLANK(46) + ' square units</div>', "31%")); ans.push(w * h); } }
+    } else if (kind === "scl") {
+      tags = mupHeld.scl; word = (tags.pic && tags.bar) ? (seed % 2 ? "pic" : "bar") : (tags.bar ? "bar" : "pic"); ns = meaMix(seed, meaSeq(1, 8));
+      if (word === "pic") { th = MUP_NB_PICS[seed % MUP_NB_PICS.length]; sc = 2; rows = th[1].map(function (r, j) { return [r, ns[j] * sc, th[2]]; }); }
+      else { th = MUP_NB_BARS[seed % MUP_NB_BARS.length]; sc = seed % 3 ? 5 : 10; rows = th[1].map(function (r, j) { return [r, ns[j] * sc, MEA_NB_COL[(seed + j) % MEA_NB_COL.length]]; }); }
+      by = rows.slice().sort(function (x, y) { return x[1] - y[1]; }); a = by[by.length - 1]; b = by[0]; word = word === "pic" ? "pic" : "bar"; p = th[word === "pic" ? 3 : 2];
+      if (v === "a") { label = "read the graph. " + (word === "pic" ? "Each picture means " + sc + "." : "The side counts by " + sc + "s.") + " Write each answer.";
+        qs = q("How many " + p + " for " + rows[1][0] + "?", 44) + q("Which has the most?", 90) + q("Which has the fewest?", 90) + q("How many more for " + a[0] + " than " + b[0] + "?", 44);
+        cells.push(meaNbCell(mupGraph(word, th[0], rows, sc, word === "pic" ? 300 : 260), "46%")); cells.push(side(qs, "50%")); ans.push(rows[1][1], a[0], b[0], a[1] - b[1]);
+      } else { label = (word === "pic" ? "make the graph: draw 1 circle for every " + sc + "." : "make the graph: color each bar up to its number. The side counts by " + sc + "s.") + " Then answer.";
+        tbl = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;">' + rows.map(function (r) { return '<tr><td style="border:1.5px solid #94a3b8;padding:4px 10px;">' + r[0] + '</td><td style="border:1.5px solid #94a3b8;padding:4px 10px;min-width:60px;">' + r[1] + '</td></tr>'; }).join("") + '</table>';
+        cells.push('      <div class="mea-cell" style="width:44%;display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:700;color:#1e293b;">' + tbl + q("How many in all?", 60) + '</div>');
+        cells.push(meaNbCell(mupGraph(word, th[0], rows, sc, word === "pic" ? 300 : 260, true), "50%")); ans.push(rows.map(function (r) { return r[0] + " " + r[1]; }).join(", "), rows.reduce(function (s, r) { return s + r[1]; }, 0)); }
+    } else if (kind === "plt") {
+      th = MUP_NB_PLOTS[seed % MUP_NB_PLOTS.length]; lo = 2 + seed % 3; cnt = meaMix(seed, v === "a" ? [1, 2, 3, 4, 5] : [1, 2, 2, 4, 1]); tot = cnt.reduce(function (s, x) { return s + x; }, 0); top = lo + cnt.indexOf(Math.max.apply(null, cnt));
+      if (v === "a") { label = "read the line plot. Each X is one of the " + th[1] + ". Write each answer.";
+        qs = q("How many " + th[1] + " are " + (lo + 1) + " inches " + th[2] + "?", 44) + q("Which number has the most X marks?", 44) + q("How many " + th[1] + " in all?", 44);
+        cells.push(meaNbCell(mupPlot(th[0], "inches", lo, lo + 4, cnt, 250), "44%")); cells.push(side(qs, "52%")); ans.push(cnt[1], top, tot);
+      } else { label = "make the line plot: draw one X for each number in the list. Then answer.";
+        list = []; cnt.forEach(function (c, j) { for (var z = 0; z < c; z++) list.push(lo + j); }); list = meaMix(seed + 5, list);
+        cells.push(side('<div>' + th[0] + ', in inches:</div><div style="font-size:17px;font-weight:800;letter-spacing:1px;margin:6px 0;">' + list.join(", ") + '</div>' + q("Which number has the most X marks?", 44), "48%"));
+        cells.push(meaNbCell(mupPlot(th[0], "inches", lo, lo + 4, cnt, 250, true), "46%")); ans.push(cnt.map(function (c, j) { return (lo + j) + ": " + c; }).join(", "), top); }
+    } else if (kind === "ela") {
+      tags = mupHeld.ela; kinds = ["h", "m", "hm"].filter(function (k) { return tags[k]; });
+      var T = function (x) { var hh = Math.floor(x / 60) || 12, mm = x % 60; return { h: hh, m: mm, t: hh + ":" + (mm < 10 ? "0" : "") + mm }; };
+      var say = function (x) { var hh = Math.floor(x / 60), mm = x % 60; return (hh ? hh + (hh === 1 ? " hour" : " hours") : "") + (hh && mm ? " " : "") + (mm ? mm + " minutes" : ""); };
+      var face = function (c) { return '<div style="display:flex;flex-direction:column;align-items:center;">' + clkNbFace(c, 84, true) + '<div style="font-size:15px;font-weight:800;">' + c.t + '</div></div>'; };
+      if (v === "b" && tags.at) { label = "what time will it be? Write the time.";
+        for (i = 0; i < 3; i++) { t0 = (1 + Math.floor(meaRnd(seed + i * 53) * 8)) * 60 + 5 * Math.floor(meaRnd(seed + i * 71) * 9); d = [15, 20, 30, 45, 60, 90][Math.floor(meaRnd(seed + i * 89) * 6)];
+          cells.push(meaNbCell(face(T(t0)) + '<div>' + say(d) + ' later:</div><div style="font-size:20px;font-weight:800;">' + MEA_BLANK(40) + ' : ' + MEA_BLANK(40) + '</div>', "31%")); ans.push(T(t0 + d).t); }
+      } else { label = "how much time passes from the first clock to the next?"; if (!kinds.length) kinds = ["h"];
+        for (i = 0; i < 3; i++) { word = kinds[(i + seed) % kinds.length]; a = 1 + Math.floor(meaRnd(seed + i * 53) * 7);
+          if (word === "h") { t0 = a * 60 + (meaRnd(seed + i * 71) < 0.5 ? 0 : 30); d = 60 * (1 + Math.floor(meaRnd(seed + i * 89) * 3)); }
+          else if (word === "m") { t0 = a * 60 + 5 * Math.floor(meaRnd(seed + i * 71) * 6); d = 5 * (2 + Math.floor(meaRnd(seed + i * 89) * 5)); }
+          else { t0 = a * 60 + 15 * Math.floor(meaRnd(seed + i * 71) * 4); d = 60 + 15 * (1 + Math.floor(meaRnd(seed + i * 89) * 3)); }
+          t1 = t0 + d;
+          cells.push(meaNbCell('<div style="display:flex;align-items:center;gap:6px;">' + face(T(t0)) + '<span style="font-size:20px;">→</span>' + face(T(t1)) + '</div><div>' + (word !== "m" ? MEA_BLANK(34) + ' hours ' : "") + (word !== "h" ? MEA_BLANK(34) + ' minutes' : "") + '</div>', "31%")); ans.push(say(d)); } }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // hooked onto the page's own three: a card's kind, a box, and the week (the path's own kinds are answered as before; the new
+  // kinds join the end of the list, so no box that printed before changes its numbers)
+  Array.prototype.push.apply(MEA_KINDS, MUP_KINDS);
+  var mupKindWas = meaNbKind, mupBoxWas = meaNbBox, mupWeekWas = meaWeek;
+  meaNbKind = function (subject, prompt) { return mupNbKind(subject, prompt) || mupKindWas(subject, prompt); };
+  meaNbBox = function (kind, v, seed, has) { return MUP_KINDS.indexOf(kind) >= 0 ? mupNbBox(kind, v, seed) : mupBoxWas(kind, v, seed, has); };
+  meaWeek = function (ctx, wn) { mupHeld = mupScan(ctx); var w = mupWeekWas(ctx, wn); if (w) w.boxes = w.boxes.filter(function (bx) { return !!bx; }); return (w && w.boxes.length) ? w : null; };
+  // NB_MEASUREUP_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
