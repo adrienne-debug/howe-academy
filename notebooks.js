@@ -18099,6 +18099,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (typeof ugAppend === "function") out = ugAppend(ctx, out);   // UNITGAME
     out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
     out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
+    out = wrAppend(kid, ctx, out);   // ✏️ WRITEPATH: the Writing path pages (and its parent page), when it is on for this kid
     if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
@@ -18112,6 +18113,280 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   }
 
+  // WRITEPATH_START — ✏️ the Writing path, a notebook-only pathway like the About Me path (Andrew 2026-12-24: the 3rd–4th build
+  // list's choice 4, "writing path yes (notebook-only)", with lower steps from 1st grade; his "send out tons of sessions and get
+  // all the things built and done"; his rule the same day: "we use the handwritting without tears currciulum for all writing just
+  // for guidance on that" — so a young writer gets double lines (a base line and a middle line), an older one single lines, and
+  // the sentence habits are a capital, spaces between words and an end mark; no page or font of that curriculum is copied).
+  // Any child, any notebook: Mom switches it on and sees the step on the Notebook tab (index.html WRITEPATH,
+  // notebookSettings/<kid>/writingPath = { on, step }); she moves it on with ➡ Next step. While it is on, the week's writing
+  // prints after the notebook's own pages (and after the About Me page):
+  //  1 ✏️ One good sentence — one a day, each on a small topic, with three boxes to check (capital, spaces, end mark);
+  //  2 📝 Three sentences about one thing — pick a topic, plan three things, write three sentences, check;
+  //  3 🧱 A paragraph · 4 💬 My opinion, and why · 5 🛠️ How to do something · 6 📖 A story — two pages each: Plan it (a topic to
+  //    pick or the child's own, a planner for a few words, helping words) and Write it (lines, a checklist);
+  //  7 🔍 Fixing my own work — Fix it up (make it better, make it right, the marks, ask a reader) and a Final copy page.
+  // The topics turn with the week number, so a child who stays on a step gets new ones. The page gives topics and planners, never
+  // the sentences (house rule: the app never supplies what a child must produce). The parent guide gets one page: what the step
+  // teaches, what to look for, when to move on. Off, nothing saved, or no step → every notebook exactly as built
+  // (test_writing_path.js). Nothing here writes anything.
+  var WR_STEPS = [
+    { key: "one", emoji: "✏️", label: "One good sentence", grade: "1st grade" },
+    { key: "three", emoji: "📝", label: "Three sentences about one thing", grade: "1st grade" },
+    { key: "para", emoji: "🧱", label: "A paragraph", grade: "2nd–3rd grade" },
+    { key: "opinion", emoji: "💬", label: "My opinion, and why", grade: "2nd–3rd grade" },
+    { key: "howto", emoji: "🛠️", label: "How to do something", grade: "2nd–3rd grade" },
+    { key: "story", emoji: "📖", label: "A story", grade: "3rd–4th grade" },
+    { key: "fix", emoji: "🔍", label: "Fixing my own work", grade: "3rd–4th grade" }
+  ];
+  // topics only — what to write about, never what to say
+  var WR_TOPICS = {
+    one: ["your breakfast", "an animal you like", "the weather today", "something you can do fast", "a game you like",
+      "your favorite food", "something you see out the window", "a toy or thing you love", "someone in your family", "what you did yesterday",
+      "a place you like to go", "something that makes you laugh", "something that is your favorite color", "an animal at the zoo", "something you are good at",
+      "what you want to do today", "a book you like", "something soft", "something loud", "a friend"],
+    three: ["My favorite animal", "A game I like to play", "My favorite place", "Something I like to eat", "A person I love", "What I do on a rainy day",
+      "My favorite season", "Something I made", "A fun day I had", "My room", "A pet I have or want", "What I like to do outside"],
+    para: ["The best pet", "My favorite season", "A place I know well", "Something I know a lot about", "What makes a good friend", "My favorite meal",
+      "An animal I think is amazing", "A job I would like", "What I do in my free time", "A holiday my family keeps", "The best thing about where I live", "A book or show worth sharing"],
+    opinion: ["The best season", "Which is better: cats or dogs?", "The best dessert", "Should kids have a bedtime?", "The best game to play with a friend", "Is it better to play outside or inside?",
+      "A book everyone should read", "The best animal for a pet", "Should every kid learn to cook?", "The best day of the week", "Which is better: morning or night?", "A rule our home should have"],
+    howto: ["How to make a sandwich", "How to brush your teeth", "How to play a game you know", "How to take care of a pet", "How to make your bed", "How to draw something you draw well",
+      "How to plant a seed", "How to get ready in the morning", "How to build a fort", "How to make a snack", "How to wash the dishes", "How to welcome someone new"],
+    story: ["A time I was surprised", "The day an animal talked", "Lost and found", "A trip that went wrong, then right", "The best day ever", "A time I was brave",
+      "The door that was never there before", "A new kid in town", "The day everything was backwards", "The big storm", "The mystery of the missing thing", "A time I learned something the hard way"]
+  };
+  // the planner rows for the two-page steps: [label, hint, lines]
+  var WR_PLAN = {
+    para: [["Topic sentence", "What is it all about?", 2], ["Detail 1", "", 2], ["Detail 2", "", 2], ["Detail 3", "", 2], ["Closing sentence", "Wrap it up: the big idea again, in new words", 2]],
+    opinion: [["My opinion", "What do I think?", 2], ["Reason 1", "because…", 2], ["Reason 2", "also…", 2], ["Reason 3", "another reason…", 2], ["Closing", "My opinion again, in new words", 2]],
+    howto: [["I am teaching", "How to…", 1], ["What you need", "", 2], ["First", "", 2], ["Next", "", 2], ["Then", "", 2], ["Last", "", 2]],
+    story: [["Who is in it?", "", 1], ["Where and when?", "", 1], ["Beginning", "How does it start?", 2], ["Middle", "What goes wrong, or what is the big moment?", 3], ["End", "How does it turn out?", 2]]
+  };
+  var WR_WORDS = {
+    para: ["First,", "Also,", "Another", "For example,", "That is why"],
+    opinion: ["I think", "because", "Also,", "Another reason", "That is why"],
+    howto: ["First,", "Next,", "Then,", "After that,", "Last,"],
+    story: ["One day,", "Suddenly,", "After that,", "Later,", "Finally,"]
+  };
+  var WR_CHECK = {
+    three: ["All three sentences are about my topic.", "Each one starts with a capital letter.", "There are spaces between my words.", "Each one ends with . ? or !", "I read it out loud."],
+    para: ["My first sentence tells what it is about.", "I have three details.", "My last sentence wraps it up.", "Capitals and end marks are in place.", "I read it out loud and it makes sense."],
+    opinion: ["I say what I think.", "I give reasons with because.", "My reasons are different from each other.", "My ending says my opinion again.", "Capitals and end marks are in place."],
+    howto: ["I say what you need.", "My steps are in the right order.", "I use words like first, next, then, last.", "Someone could follow my steps.", "Capitals and end marks are in place."],
+    story: ["My story has a beginning, a middle and an end.", "I tell who is in it and where it happens.", "Something happens: a problem or a big moment.", "I use time words like suddenly or later.", "Capitals and end marks are in place."],
+    fix: ["My final copy has every change I marked.", "It is my neatest writing.", "I read it out loud to someone."]
+  };
+  var WR_JOBS = {
+    three: ["Pick and plan", "Sentence 1", "Sentences 2 and 3", "Check it", "Read it aloud"],
+    para: ["Pick and plan", "Start writing", "Finish writing", "Check and fix", "Read it aloud"],
+    fix: ["Pick a piece, read it aloud", "Make it better", "Make it right", "Final copy", "Share it"]
+  };
+  // the parent page: what the step teaches, what to look for, when to move on
+  var WR_GUIDE = {
+    one: { teach: "A sentence is a whole thought: who or what, and what happened. One sentence a day, each on a small new topic.",
+      look: ["It starts with a capital letter.", "There are spaces between the words.", "It ends with . ? or !", "It is a whole thought, not just a few words."],
+      move: "most sentences have all three (capital, spaces, end mark) without a reminder, two weeks in a row" },
+    three: { teach: "Staying on one topic for three sentences in a row.",
+      look: ["All three sentences are about the topic.", "Each one is a whole sentence with a capital and an end mark.", "A bonus: they do not all start with the same word."],
+      move: "the three sentences stay on the topic without help, two weeks in a row" },
+    para: { teach: "A paragraph: a topic sentence, three details, and a closing sentence.",
+      look: ["The first sentence says what the paragraph is about.", "Each detail belongs to the topic.", "The last sentence wraps it up instead of just stopping."],
+      move: "the plan turns into a paragraph with all five parts, two weeks in a row" },
+    opinion: { teach: "Saying what you think and giving reasons for it.",
+      look: ["The opinion is said clearly at the start.", "There are reasons, joined with because, also, another reason.", "The reasons are different from each other.", "The ending comes back to the opinion."],
+      move: "there is a clear opinion with at least two real reasons and an ending, two weeks in a row" },
+    howto: { teach: "Explaining something in steps, in order, so a reader could do it.",
+      look: ["It says what you need.", "The steps are in the right order.", "Order words: first, next, then, last.", "Try it: could you follow the steps exactly as written?"],
+      move: "you could follow the steps as written, two weeks in a row" },
+    story: { teach: "A story with a beginning, a middle and an end: who, where, what happens, how it turns out.",
+      look: ["It tells who is in it and where it happens.", "Something happens: a problem or a big moment.", "It has an ending, not just a stop.", "Time words carry it along: one day, suddenly, later, finally."],
+      move: "the story has all three parts and an ending, two weeks in a row" },
+    fix: { teach: "Going back to something already written: first make it better (the ideas), then make it right (capitals, end marks, spelling), then copy it out.",
+      look: ["Reading it out loud first: most slips are heard before they are seen.", "At least one change to the ideas: a detail added, a tired word traded, something cut.", "Marks made on the draft before the final copy.", "The final copy has the changes in it."],
+      move: "This is the last step. Keep it on as long as you like: pair it with any earlier step's page, or with writing from another subject" }
+  };
+  function wrEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // the path's state: ctx.writingPath, else the app's window.haWrPathOf(kid) → { on, step 1–7 } or null
+  function wrState(kid, ctx) {
+    var st = ctx && ctx.writingPath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haWrPathOf === "function") st = window.haWrPathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var n = parseInt(st.step, 10);
+    return { on: true, step: n >= 1 && n <= WR_STEPS.length ? n : 1 };
+  }
+  // the lines follow the child's grade (the size of their handwriting), the step follows what Mom picked:
+  // "big" double lines to 2nd grade or with no grade, "mid" double lines in 3rd, "small" single lines from 4th.
+  function wrBand(ctx) {
+    var g = String((ctx && (ctx.grade || ctx.nbGrade)) || "").trim(), m = /^(\d{1,2})(?!\d)/.exec(g), n = m ? parseInt(m[1], 10) : 0;
+    return n >= 4 ? "small" : n === 3 ? "mid" : "big";
+  }
+  var WR_CSS = "\n  /* WRITEPATH — the Writing path */\n" +
+    "  .wr-p { padding:10px 40px 8px; flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
+    "  .wr-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:8px 14px; background:#fff; flex-shrink:0; }\n" +
+    "  .wr-lab { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:#4338ca; margin-bottom:4px; }\n" +
+    "  .wr-dl { position:relative; border-bottom:1.5px solid #475569; }\n" +
+    "  .wr-dl::before { content:''; position:absolute; left:0; right:0; top:0; border-top:1px solid #94a3b8; }\n" +
+    "  .wr-sl { border-bottom:1.5px solid #94a3b8; }\n" +
+    "  .wr-box { display:inline-block; width:13px; height:13px; border:1.5px solid #4338ca; border-radius:3px; vertical-align:-2px; margin-right:6px; flex-shrink:0; }\n" +
+    "  .wr-chk { display:flex; align-items:baseline; font-size:11.5px; line-height:1.5; }\n" +
+    "  .wr-topic { flex:1; border:1.5px solid #c7d2fe; background:#eef2ff; border-radius:8px; padding:6px 9px; font-size:12px; font-weight:700; display:flex; align-items:center; }\n";
+  // n writing lines: double lines (a base line and a middle line above it) for big and mid, single lines for small
+  function wrLines(n, band) {
+    var s = "";
+    for (var i = 0; i < n; i++) s += band === "small" ? '<div class="wr-sl" style="height:28px;"></div>' : '<div class="wr-dl" style="height:' + (band === "mid" ? 13 : 20) + 'px;margin-top:' + (band === "mid" ? 17 : 22) + 'px;"></div>';
+    return s;
+  }
+  function wrHead(title, right, sub) {
+    return '<div style="background:#1e293b;padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:#cbd5e1;margin-bottom:3px">✏️ Writing path · notebook only</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:#a5b4fc;line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#cbd5e1">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:#4338ca;flex-shrink:0"></div>';
+  }
+  function wrFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid #cbd5e1;padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:#475569"><span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  function wrSheet(o, label, title, body, part) {
+    var stepWord = "Step " + o.step + " of " + WR_STEPS.length;
+    return '<div class="page-label">Writing path — ' + label + ' — Week ' + o.wn + '</div>\n<div class="page" data-wr="1" style="display:flex;flex-direction:column;">\n' +
+      wrHead(title, stepWord + (part ? " · " + part : ""), "Week " + o.wn + (o.dates ? " · " + wrEsc(o.dates) : "")) + '\n<div class="wr-p">\n' + body + '</div>\n' +
+      wrFoot(wrEsc(o.name), "Writing path · " + stepWord) + '\n</div>';
+  }
+  // this week's topics for a step: n of them, turning with the week number
+  function wrTopics(key, wn, n) {
+    var L = WR_TOPICS[key] || [], out = [];
+    for (var i = 0; i < n && i < L.length; i++) out.push(L[((wn - 1) * n + i) % L.length]);
+    return out;
+  }
+  // the week's days → a job for each (five jobs spread over however many school days there are)
+  function wrDayJobs(days, jobs) {
+    var n = Math.min(days.length, 5);
+    var G = n >= 5 ? [[0], [1], [2], [3], [4]] : n === 4 ? [[0], [1, 2], [3], [4]] : n === 3 ? [[0], [1, 2], [3, 4]] : n === 2 ? [[0, 1, 2], [3, 4]] : [[0, 1, 2, 3, 4]];
+    return days.slice(0, n).map(function (d, i) { return { day: d, job: G[i].map(function (j) { return jobs[j]; }).join(", then ") }; });
+  }
+  function wrDayStrip(days, jobs) {
+    var dj = wrDayJobs(days, jobs);
+    if (!dj.length) return "";
+    return '<div class="wr-card"><div class="wr-lab">🗓️ A little each day — tick it when it is done</div><div style="display:flex;gap:8px;">' + dj.map(function (x) {
+      return '<div data-wr-day="1" style="flex:1;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px 7px;"><div style="font-size:11px;font-weight:700;color:#4338ca;"><span class="wr-box"></span>' + cap(x.day).slice(0, 3) + '</div><div style="font-size:10.5px;line-height:1.35;margin-top:2px;">' + wrEsc(x.job) + '</div></div>';
+    }).join("") + '</div></div>\n';
+  }
+  function wrChecks(list, cols) {
+    return '<div style="display:grid;grid-template-columns:repeat(' + (cols || 2) + ',1fr);gap:1px 18px;">' + list.map(function (t) { return '<div class="wr-chk"><span class="wr-box"></span><span>' + wrEsc(t) + '</span></div>'; }).join("") + '</div>';
+  }
+  function wrTopicCard(key, o, n) {
+    return '<div class="wr-card"><div class="wr-lab">💡 Pick one to write about — or use your own idea</div><div style="display:flex;gap:8px;">' +
+      wrTopics(key, o.wn, n).map(function (t) { return '<div class="wr-topic" data-wr-topic="1"><span class="wr-box"></span>' + wrEsc(t) + '</div>'; }).join("") + '</div>' +
+      '<div style="display:flex;align-items:flex-end;gap:10px;margin-top:2px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">My topic:</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n';
+  }
+  function wrDraw(o, what) {
+    return o.band === "big" ? '<div class="wr-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="wr-lab">🎨 ' + what + '</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n' : '<div style="flex:1;min-height:0;"></div>\n';
+  }
+  // step 1: one sentence a day
+  function wrPageOne(o) {
+    var st = WR_STEPS[0], days = o.days.length ? o.days.slice(0, 5) : ["", "", ""], T = wrTopics("one", o.wn, days.length);
+    var body = '<div class="wr-card" style="background:#eef2ff;border-color:#c7d2fe;"><div style="font-size:13px;line-height:1.5;"><b>A sentence tells a whole thought:</b> who or what, and what happened. It starts with a <b>capital letter</b>, has <b>spaces</b> between the words, and ends with <b>. ? or !</b></div></div>\n';
+    body += days.map(function (d, i) {
+      return '<div class="wr-card" data-wr-sent="1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;"><div style="font-size:12.5px;"><b style="color:#4338ca;">' + (d ? cap(d) : "Day " + (i + 1)) + '.</b> Write one sentence about <b>' + wrEsc(T[i]) + '</b>.</div>' +
+        '<div style="flex-shrink:0;font-size:10.5px;white-space:nowrap;"><span class="wr-box"></span>capital &nbsp;<span class="wr-box"></span>spaces &nbsp;<span class="wr-box"></span>end mark</div></div>' + wrLines(o.band === "big" ? 2 : 3, o.band) + '</div>';
+    }).join("\n") + '\n';
+    body += '<div class="wr-card"><div style="font-size:12px;font-weight:700;">⭐ On the last day, put a star by your best sentence and read it out loud to a grown-up.</div></div>\n' + wrDraw(o, "Draw a picture for your best sentence");
+    return wrSheet(o, st.label, st.emoji + " " + wrEsc(st.label), body, "");
+  }
+  // step 2: three sentences about one thing
+  function wrPageThree(o) {
+    var st = WR_STEPS[1];
+    var body = wrDayStrip(o.days, WR_JOBS.three) + wrTopicCard("three", o, 3) +
+      '<div class="wr-card"><div class="wr-lab">🧠 Plan — three things to tell. Draw or jot a word in each box</div><div style="display:flex;gap:8px;">' + [1, 2, 3].map(function (n) { return '<div style="flex:1;height:' + (o.band === "big" ? 150 : 120) + 'px;border:1.5px dashed #cbd5e1;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;color:#4338ca;">' + n + '</div>'; }).join("") + '</div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">✏️ Write — one sentence for each box</div>' + [1, 2, 3].map(function (n) { return '<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex-shrink:0;width:16px;font-size:14px;font-weight:700;color:#4338ca;padding-top:' + (o.band === "big" ? 24 : o.band === "mid" ? 13 : 10) + 'px;">' + n + '</div><div style="flex:1;">' + wrLines(o.band === "big" ? 2 : 3, o.band) + '</div></div>'; }).join("") + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">✅ Check it</div>' + wrChecks(WR_CHECK.three, 2) + '</div>\n' + wrDraw(o, "Draw a picture to go with it");
+    return wrSheet(o, st.label, st.emoji + " " + wrEsc(st.label), body, "");
+  }
+  // steps 3–6, page 1: plan it
+  function wrPagePlan(o) {
+    var st = WR_STEPS[o.step - 1], rows = WR_PLAN[st.key], words = WR_WORDS[st.key];
+    var body = wrDayStrip(o.days, WR_JOBS.para) + wrTopicCard(st.key, o, 3) +
+      '<div class="wr-card"><div class="wr-lab">🧠 Plan — just a few words on each line, not whole sentences yet</div>' + rows.map(function (r) {
+        return '<div data-wr-plan="1" style="display:flex;align-items:flex-start;gap:10px;' + (r === rows[0] ? '' : 'border-top:1px dotted #cbd5e1;margin-top:7px;') + '"><div style="flex-shrink:0;width:170px;padding-top:' + (o.band === "big" ? 22 : o.band === "mid" ? 12 : 9) + 'px;"><div style="font-size:12px;font-weight:700;">' + wrEsc(r[0]) + '</div>' + (r[1] ? '<div style="font-size:9.5px;color:#475569;line-height:1.25;">' + wrEsc(r[1]) + '</div>' : '') + '</div><div style="flex:1;">' + wrLines(r[2], o.band) + '</div></div>';
+      }).join("") + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">🔗 Words that help</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + words.map(function (w) { return '<span style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;">' + wrEsc(w) + '</span>'; }).join("") + '</div></div>\n' +
+      '<div class="wr-card"><div style="font-size:12px;font-weight:700;">🗣️ Before you write, tell your plan out loud to someone. Then turn the page and write it.</div></div>\n' +
+      '<div class="wr-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="wr-lab">🎨 Sketch it, if a picture helps you plan</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n';
+    return wrSheet(o, st.label + " (plan)", st.emoji + " " + wrEsc(st.label), body, "Plan it");
+  }
+  // steps 3–7, page 2: write it (or the final copy)
+  function wrPageWrite(o) {
+    var st = WR_STEPS[o.step - 1], fix = st.key === "fix", n = o.band === "small" ? 25 : o.band === "mid" ? 23 : 15;
+    var body = '<div class="wr-card"><div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">Title:</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">✏️ ' + (fix ? 'My final copy — my best writing, with every change in it' : 'Write it — follow your plan, one part at a time') + '</div><div data-wr-lines="' + n + '">' + wrLines(n, o.band) + '</div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">✅ Check it' + (fix ? '' : ' — then fix what you find') + '</div>' + wrChecks(WR_CHECK[st.key], fix ? 3 : 2) + '</div>\n' +
+      wrDraw(o, "Draw a picture to go with it");
+    return wrSheet(o, st.label + (fix ? " (final copy)" : " (write)"), st.emoji + " " + wrEsc(st.label), body, fix ? "Final copy" : "Write it");
+  }
+  // step 7, page 1: fix it up
+  function wrPageFix(o) {
+    var st = WR_STEPS[o.step - 1];
+    var body = wrDayStrip(o.days, WR_JOBS.fix) +
+      '<div class="wr-card" style="background:#eef2ff;border-color:#c7d2fe;"><div style="font-size:12.5px;line-height:1.5;"><b>Pick something you wrote</b> — a page from an earlier week, or a new draft on any paper. Writers go back to their work. Mark your changes right on it, then copy it out on the next page.</div>' +
+      '<div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">I picked:</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">1 · Make it better — the ideas</div>' + wrChecks(["I read it out loud. It makes sense.", "I added a detail that helps the reader see it.", "I traded a tired word (good, nice, said, went) for a stronger one.", "I crossed out anything that does not belong."], 1) + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">2 · Make it right — capitals, end marks, spelling</div>' + wrChecks(["Every sentence starts with a capital letter.", "Names start with a capital letter.", "Every sentence ends with . ? or !", "I circled each word I am not sure how to spell, then looked it up or asked."], 1) + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">The marks writers use</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;font-size:11.5px;line-height:1.5;">' +
+      '<div><b>∧</b> &nbsp;put a word in here</div><div><b style="text-decoration:line-through;">word</b> &nbsp;take it out</div><div><b style="border:1.5px solid #1e293b;border-radius:50%;padding:0 5px;">word</b> &nbsp;check the spelling</div><div><b style="text-decoration:underline;text-decoration-style:double;">w</b>ord &nbsp;make it a capital letter</div></div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">3 · Ask a reader</div>' + ["What part did you like best?", "Was any part hard to follow?"].map(function (q) { return '<div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;width:190px;font-size:12px;font-weight:700;padding-bottom:3px;">' + q + '</div><div style="flex:1;">' + wrLines(2, o.band) + '</div></div>'; }).join("") + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">4 · The best change I made, and why</div>' + wrLines(2, o.band) + '</div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return wrSheet(o, st.label + " (fix)", st.emoji + " " + wrEsc(st.label), body, "Fix it up");
+  }
+  // this week's student pages for the step
+  function wrPages(o) {
+    var k = WR_STEPS[o.step - 1].key;
+    return k === "one" ? [wrPageOne(o)] : k === "three" ? [wrPageThree(o)] : k === "fix" ? [wrPageFix(o), wrPageWrite(o)] : [wrPagePlan(o), wrPageWrite(o)];
+  }
+  // the parent page: the step, what to look for, when to move on
+  function wrKeyPage(o) {
+    var st = WR_STEPS[o.step - 1], G = WR_GUIDE[st.key], last = o.step === WR_STEPS.length;
+    var rows = WR_STEPS.map(function (s, i) {
+      var tag = i + 1 === o.step ? "this week" : i + 1 < o.step ? "done" : "later";
+      return '<div style="display:flex;gap:10px;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:12px;' + (i + 1 === o.step ? 'font-weight:700;' : '') + '"><span style="width:24px;flex-shrink:0;">' + (i + 1) + '</span><span style="flex:1;">' + s.emoji + ' ' + wrEsc(s.label) + '</span><span style="flex-shrink:0;width:110px;color:#475569;">' + s.grade + '</span><span style="flex-shrink:0;width:70px;text-align:right;font-family:\'DM Mono\',monospace;font-size:9px;color:#475569;">' + tag + '</span></div>';
+    }).join("");
+    var body = '<div class="wr-card"><div style="font-size:12.5px;line-height:1.55;">This week ' + wrEsc(o.name) + ' is on <b>step ' + o.step + ' of ' + WR_STEPS.length + ': ' + st.emoji + ' ' + wrEsc(st.label) + '</b>. ' + wrEsc(G.teach) + '</div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">What to look for</div>' + G.look.map(function (t) { return '<div style="font-size:12px;line-height:1.55;">• ' + wrEsc(t) + '</div>'; }).join("") + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">How to help</div><div style="font-size:12px;line-height:1.55;">' +
+      '• <b>Talk first.</b> Ask what ' + wrEsc(o.name) + ' wants to say and let them say it out loud before any writing.<br>' +
+      '• <b>The words are theirs.</b> The page gives topics and a planner, never the sentences. Ask a question instead of giving a sentence.<br>' +
+      '• <b>Spelling can wait.</b> For a word they cannot spell, let them write the sounds they hear and circle it; fix it together afterwards.<br>' +
+      '• <b>Handwriting stays in the handwriting book.</b> This page is for ideas and sentences. ' + (o.band === "small" ? 'The lines here are single lines.' : 'The lines here are double lines: small letters fit between the two lines, tall letters start above the top line, and letters with tails drop below the bottom line.') + '</div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">When to move on</div><div style="font-size:12px;line-height:1.55;">' + (last ? wrEsc(G.move) + '.' : 'When ' + wrEsc(G.move) + ', tap <b>➡ Next step</b> on the Notebook tab (Customize ▸ 📏 Level ▸ ✏️ Writing path). Stay on a step as long as it takes: the topics change every week.') + '</div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">The whole path</div>' + rows + '<div style="font-size:10.5px;color:#475569;line-height:1.4;margin-top:5px;">The grades are a guide to when a step usually fits, not a rule. Start where the writing is easy and move up.</div></div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return '<div class="page-label">Parent guide — Writing path</div>\n<div class="page" data-wr="1" style="display:flex;flex-direction:column;">\n' +
+      wrHead("Writing path — for the grown-up", "Step " + o.step + " of " + WR_STEPS.length, "Week " + o.wn) + '\n<div class="wr-p">\n' + body + '</div>\n' +
+      wrFoot("Parent guide · Not for the child", "Week " + o.wn) + '\n</div>';
+  }
+  function wrInsert(html, page) {
+    if (typeof html !== "string" || !html) return html;
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + WR_CSS + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
+  }
+  // generate() hands every notebook's built pages here (after the About Me path page).
+  function wrAppend(kid, ctx, out) {
+    var st = wrState(kid, ctx);
+    if (!st || !out || typeof out.student !== "string") return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var o = { step: st.step, band: wrBand(ctx), name: String(ctx.kidName || ctx.nbKidName || cap(kid) || ""),
+      wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "",
+      days: nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })) };
+    var res = Object.assign({}, out, { student: wrInsert(out.student, nbTag(ctx, wrPages(o).join("\n\n"), "week", "✏️ Writing path")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = wrInsert(out.parent, wrKeyPage(o));
+    return res;
+  }
+  var WR_PATH = { steps: WR_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, grade: s.grade }; }) };
+  // WRITEPATH_END
   // NBCURSIVE_START — ✍️ the Cursive path, a notebook-only pathway (Andrew 2026-12-24, on the 3rd–4th readiness report's "Missing
   // subjects" list: "send out tons of sessions and get all the things built and done", and the same day "we use the handwritting
   // without tears currciulum for all writing just for guidance on that"). Built the way the 🙋 About Me path is: Mom switches it
@@ -18911,6 +19186,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     moneySenseStage: msStage,           // 💰 NB_MONEYSENSE: the newest Money Path stage of 8–15 this child has a card from (0 = none)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
     aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
+    writingPath: WR_PATH,               // ✏️ WRITEPATH: the Writing path's steps (Notebook tab card)
     cursivePath: CU_PATH,               // ✍️ NBCURSIVE: the Cursive path's steps (Notebook tab card)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
     ladders: NB_LADDERS,                // 📚 NBLADDER: the two notebook ladders — engine + placement (the 1st-grade notebook prints reading)

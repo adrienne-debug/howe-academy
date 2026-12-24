@@ -30,7 +30,7 @@ const nS = "  // NBCURSIVE_START", nE = "  // NBCURSIVE_END\n", nA = SRC.indexOf
 ok("notebooks.js: one NBCURSIVE block, after generate()", nA > 0 && nB > nA && count(SRC, "NBCURSIVE_START") === 1 && SRC.lastIndexOf("  function generate(kid, ctx) {", nA) > 0);
 const NBLK = SRC.slice(nA, nB + nE.length);
 const nbMarked = (SRC.slice(0, nA) + SRC.slice(nB + nE.length)).split("\n").filter((l) => /NBCURSIVE/.test(l));
-ok("two marked lines outside it: the call in generate (after the About Me path) and the export", nbMarked.length === 2 && /out = amAppend\(kid, ctx, out\);[^\n]*\n    if \(typeof cuAppend === "function"\) out = cuAppend\(kid, ctx, out\);/.test(SRC) && /cursivePath: CU_PATH,/.test(nbMarked.join("\n")), nbMarked);
+ok("two marked lines outside it: the call in generate (after the About Me path) and the export", nbMarked.length === 2 && /out = amAppend\(kid, ctx, out\);[^\n]*\n(?:    out = wrAppend\(kid, ctx, out\);[^\n]*\n)?    if \(typeof cuAppend === "function"\) out = cuAppend\(kid, ctx, out\);/.test(SRC) && /cursivePath: CU_PATH,/.test(nbMarked.join("\n")), nbMarked);
 const BASE = (SRC.slice(0, nA) + SRC.slice(nB + nE.length)).split("\n").filter((l) => !/NBCURSIVE/.test(l)).join("\n");
 ok("cut out, notebooks.js has no trace of it", !/cuAppend|CU_PATH|CU_STEPS|haCursivePathOf|HoweCursive/.test(BASE));
 ok("the block dates Andrew's words", /2026-12-24/.test(NBLK) && /Handwriting Without Tears/.test(NBLK));
@@ -46,7 +46,7 @@ ok("index.html block: no kid or family name", !NAMES.test(code(IBLK)));
 const refs = IBLK.match(/db\.ref\([^)]*\)/g) || [];
 ok("index.html block: one Firebase path, a single field of notebookSettings/<kid>/cursivePath", J(refs) === J(['db.ref("notebookSettings/"+kid+"/cursivePath/"+field)']) && /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\)\{ const r=db\.ref/.test(IBLK) && /if\(!momHere\(\)\|\|!kid\|\|\["on","step"\]\.indexOf\(field\)<0\) return false;/.test(IBLK));
 const ixMarked = (IX.slice(0, iA) + IX.slice(iB + iE.length)).split("\n").filter((l) => /NBCURSIVE|nbCursive/.test(l));
-ok("no line outside it changed: the card rides under the Ladders card by wrapping its builder", ixMarked.length === 0 && /if\(typeof nbLadderCardHtml==="function"\)\{ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function\(kid\)\{ return nbCursiveLad0\(kid\)\+nbCursiveCardHtml\(kid\); \}; \}/.test(IBLK) && IX.indexOf("function nbLadderCardHtml(kid){") > 0 && IX.indexOf("// NB_CUSTOM_END\n// NBCURSIVE_START") > 0 && !/nbAmPath|NBAMPATH/.test(IBLK), ixMarked.length);
+ok("no line outside it changed: the card rides under the Ladders card by wrapping its builder", ixMarked.length === 0 && /if\(typeof nbLadderCardHtml==="function"\)\{ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function\(kid\)\{ return nbCursiveLad0\(kid\)\+nbCursiveCardHtml\(kid\); \}; \}/.test(IBLK) && IX.indexOf("function nbLadderCardHtml(kid){") > 0 && (IX.indexOf("// NB_CUSTOM_END\n// NBCURSIVE_START") > 0 || IX.indexOf("// NB_CUSTOM_END\n// WRITEPATH_START") > 0 && IX.indexOf("// WRITEPATH_END\n// NBCURSIVE_START") > 0) && !/nbAmPath|NBAMPATH/.test(IBLK), ixMarked.length);
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 
 // ── loading ────────────────────────────────────────────────────────────────────────────────────────────────

@@ -69591,6 +69591,52 @@ function nbCustomCardHtml(kid,p){
   return h+'</div>';
 }
 // NB_CUSTOM_END
+// WRITEPATH_START — ✏️ the Writing path card (Andrew 2026-12-24: the 3rd–4th build list's choice 4, "writing path yes
+// (notebook-only)", lower steps from 1st grade; "send out tons of sessions and get all the things built and done"). A notebook-only
+// path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
+// ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
+// pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7). Nothing else, never the whole node.
+const WRITEPATH_STEPS=7;
+function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
+function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
+function nbWrPathOn(kid){ return nbWrPathSaved(kid).on===true; }
+window.haWrPathOf=function(kid){ return nbWrPathOn(kid)?{on:true,step:nbWrPathStep(kid)}:null; };   // notebooks.js wrState reads it at build time
+function nbWrPathWrite(kid,field,val){
+  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=WRITEPATH_STEPS)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.writingPath||typeof ns.writingPath!=="object") ns.writingPath={};
+  const del=(field==="on"&&val!==true);
+  if(del) delete ns.writingPath.on; else ns.writingPath[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/writingPath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+function nbWrPathRepaint(){ try{ renderAll(); }catch(e){} }
+function nbWrPathSetOn(kid,on){ if(nbWrPathWrite(kid,"on",on===true)) nbWrPathRepaint(); }
+function nbWrPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbWrPathStep(kid)&&nbWrPathSaved(kid).step!==undefined) return; if(nbWrPathWrite(kid,"step",n)) nbWrPathRepaint(); }
+function nbWrPathNext(kid){ const n=nbWrPathStep(kid); if(n<WRITEPATH_STEPS) nbWrPathSetStep(kid,n+1); }
+function nbWrPathCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const N=window.HoweNotebooks, P=N&&N.writingPath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbWrPathOn(kid), n=nbWrPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbWrPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbwrpath-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">✏️ Writing path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+WRITEPATH_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
+  if(on){
+    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
+        return '<button onclick="nbWrPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#4338ca">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
+      (n<WRITEPATH_STEPS?'<button onclick="nbWrPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#4338ca;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' is ready</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#3730a3">⭐ The last step — keep it on as long as you like.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">The grades are a guide, not a rule: start where the writing is easy for '+nm+'. Move on when a step goes well two weeks in a row.</div>';
+  }
+  return h+'</div>';
+}
+const nbWrPathAmCard0=nbAmPathCardHtml;
+nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid); };   // the card sits right under the 🙋 About Me path card
+// WRITEPATH_END
 // NBCURSIVE_START — ✍️ the Cursive path card (Andrew 2026-12-24, the 3rd–4th readiness report's "Missing subjects" list: "send out
 // tons of sessions and get all the things built and done"; the same day: "we use the handwritting without tears currciulum for
 // all writing just for guidance on that"). A notebook-only path, built the way the 🙋 About Me path is. Mom-only, in Customize ▸
