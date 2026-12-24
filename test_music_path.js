@@ -23,10 +23,10 @@ const NAMES = /\b(adrienne|julian|lincoln|ellis|lucy|caleb|sara|taylor|kenzie|de
 const LUCY = (() => { const i = HTML.indexOf("const MAST_LUCY_BANK={"); return HTML.slice(i, HTML.indexOf("\n};", i) + 3); })();
 const VOCAB = (() => { const i = HTML.indexOf("const MAST_VOCAB_DEFS={"); return HTML.slice(i, HTML.indexOf("\nif(typeof _wrSlashDefs", i)); })();
 const FT = (() => { const i = HTML.indexOf("const FT_MIN_BACK="); return HTML.slice(i, HTML.indexOf("function _ftAttr(", i)); })();
-const A = "// MUSICPATH_START", B = "// MUSICPATH_END\n", END = "// STARTER_UNITS_END\n", PREV = "// PKVOCAB_END\n";
+const A = "// MUSICPATH_START", B = "// MUSICPATH_END\n", END = "// STARTER_UNITS_END\n", NEXT = "\nfunction renderUnits(el){";
 function boot(src) {
   const has = src.indexOf(A) >= 0;
-  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), has ? src.indexOf(B) + B.length : src.indexOf(PREV) + PREV.length);   // through PKVOCAB (the blocks between need nothing else), then the Music block
+  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), has ? src.indexOf(B) + B.length : src.indexOf(NEXT));   // through the blocks that follow the starter units (they need nothing else), the Music block last
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } throw new Error("open " + n); };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys",
     "haBuildUnitInsight", "_unitCharDeck", "_unitPortrait", "_nbActKeys", "_unitActs", "mastTierAtLeast", "_mastVisNorm"].map(fnSrc).join("\n");
@@ -52,7 +52,7 @@ function boot(src) {
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(PREV) + PREV.length === HTML.indexOf(A) && HTML.indexOf(A) > HTML.indexOf(END), "one MUSICPATH block, after the starter units (outside the region the older unit tests cut out), right after PKVOCAB");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf(END) && HTML.indexOf(B) + B.length - 1 === HTML.indexOf(NEXT), "one MUSICPATH block, after the starter units (outside the region the older unit tests cut out), the last block before the Units page");
 ok(/2026-12-24/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § MUSICPATH/.test(blk) && !FB.test(blk) && !NAMES.test(blk.replace(/Andrew/g, "")) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase, no kid or family name; no 🔀");
 ok(/\n## MUSICPATH\n/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 ok(OLDHTML.length === HTML.length - blk.length && !/MUSICPATH|MUS_|musPic|music_path/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture takes the whole block out and nothing else; a tree without it is returned as it is");
@@ -79,7 +79,8 @@ ok(!old.STARTER_UNITS.music_path && !old.mu && !old.STARTER_HOWTO.Music && J(Obj
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }) && J(old.UA_ATTACH) === J(w.UA_ATTACH) && Object.keys(old.STARTER_HOWTO).every(k => J(old.STARTER_HOWTO[k]) === J(w.STARTER_HOWTO[k])), "no other unit, hook-up row or How-to changed");
 { const others = [].concat(...Object.keys(old.STARTER_UNITS).map(k => { try { const x = old.STARTER_UNITS[k](); return ((x && x.decks) || []).map(d => d.key); } catch (e) { return []; } }));
   ok(others.indexOf("Music") < 0 && !/"Music"/.test(OLDHTML), "no other unit or deck is called Music"); }
-ok(u.desc.length <= 900 && /no recordings/.test(u.desc) && !w.UA_ATTACH.music_path && !u.gradeStart, "the description says the app has no recordings; no hook-up row, not on the one-tap start");
+ok(u.desc.length <= 900 && /no recordings/.test(u.desc) && !w.UA_ATTACH.music_path, "the description says the app has no recordings; no hook-up row");
+ok(J(Object.keys(u.gradeStart)) === J(["3", "4", "5", "6", "7", "8", "PreK", "K"]) && !u.gradeStart["1"] && !u.gradeStart["2"] && Object.keys(u.gradeStart).every(g => st(u.gradeStart[g].stage).length && u.gradeStart[g].what) && u.gradeStart.PreK.stage === 1 && u.gradeStart["8"].stage === 10, "a starting stage for each grade (Pre-K, K, 3rd–8th); 1st and 2nd are left to the one-tap start, which has its own cap", Object.keys(u.gradeStart));
 
 console.log("\n3. Pre-K and Kindergarten stages");
 const V = u.visuals, pk = st(1).concat(st(2));
@@ -133,7 +134,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
 console.log("\n6. notebooks.js");
 const NA = "  // NB_MUSIC_START", NBE = "  // NB_MUSIC_END\n";
 const nblk = SRC.slice(SRC.indexOf(NA), SRC.indexOf(NBE) + NBE.length);
-ok(once(SRC, NA) && once(SRC, NBE) && SRC.indexOf(NBE) + NBE.length === SRC.indexOf("  // NB_CLOCKPATH_START"), "one NB_MUSIC block, right before the Telling time page's");
+ok(once(SRC, NA) && once(SRC, NBE) && SRC.indexOf(NBE) < SRC.indexOf("  // NB_CLOCKPATH_START") && SRC.indexOf(NA) > SRC.indexOf("  // NB_CALSTAGE"), "one NB_MUSIC block, with the other weekly path pages (before the Telling time page's)");
 ok(/2026-12-24/.test(nblk) && /2026-12-18/.test(nblk) && /NOTES_notebook_hub_blocks\.md § NB_MUSIC/.test(nblk) && !FB.test(nblk) && !NAMES.test(nblk.replace(/Andrew|Lucy\u2019s|Lucy's/g, "")) && !/\beval\s*\(/.test(nblk) && fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8").indexOf("\n## NB_MUSIC\n") > 0, "dated, the notes pointer and its section; no Firebase or storage, no eval");
 ok(FX.HOOKS.length === 5 && FX.HOOKS.every(h => once(SRC, h)) && SRC.split("muWeek(").length === 5 && SRC.split("// NB_MUSIC:").length === 6, "five hook lines: the Pre-K / K notebook (page, guide), Lucy's (page, Companion), the library notebooks (page and guide line)");
 ok(!/NB_MUSIC|muWeek|MUS_INST|musPic/.test(OLDSRC) && OLDSRC.length === SRC.length - nblk.length - FX.HOOKS.join("").length && FX.nb(OLDSRC) === OLDSRC, "the fixture takes the block and the five lines out, and nothing else");

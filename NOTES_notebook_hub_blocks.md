@@ -1610,7 +1610,7 @@ notebooks.js only — index.html is not touched, so there is no fixture.
 
 ## NB_MUSIC
 
-(New block, 2026-12-24, notebooks.js right before `// NB_CLOCKPATH_START`; five hook lines: generatePreK page + guide,
+(New block, 2026-12-24, notebooks.js right before `// NB_CLOCKPATH_START` (after NB_MONEYSENSE, which test_money_sense wants right under NB_COINPICS); five hook lines: generatePreK page + guide,
 generateLucy page + Companion, generateLibrary page-and-guide.) Andrew 2026-12-24 (music at every grade, from the "Missing
 subjects" list): the weekly **Music** page, from the child's own Music Path cards (index.html § MUSICPATH). Test
 `test_music_path.js`; fixture `test_fixtures/music_path_out.js` (`nb`).
