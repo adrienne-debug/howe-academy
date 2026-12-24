@@ -65406,6 +65406,258 @@ if(typeof unitStageStatus==="function"){ const _hspWas=unitStageStatus;
     if(r&&hspIs(u)&&r.next&&r.next.sideOnly) r.next=null;
     return r; }; }
 // HSPATH_END
+// FRACPATH_START — 🍕 Fractions and Decimals Path: fractions and decimals as a unit with a drill, from a 1st grader's halves and
+// fourths to a 4th grader's decimals (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all
+// the things built and done" — piece 2, the Fractions and Decimals Path, with the 1st–2nd grade halves, fourths and thirds
+// stages in front; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the
+// drill; and 2026-12-24 "we actually need to merge these overlaps": a card another unit already teaches is SHARED, not written
+// twice). Until now fractions were only three shape names (Shapes stage 4) and the from-memory fraction–decimal–percent facts of
+// Math Fluency stage 8, which is 5th grade up. Ten stages, easiest first:
+//   1st–2nd grade — 1 Halves & fourths · 2 Thirds & the whole (in words: "one fourth", no fraction is written yet)
+//   3rd grade     — 3 Writing fractions · 4 Fractions on a number line · 5 Equal fractions · 6 Comparing fractions
+//   4th grade     — 7 Mixed numbers · 8 Adding, taking away & times · 9 Tenths & hundredths · 10 Comparing decimals & money
+// Two flip decks of its own, "Fractions" (stages 1–8) and "Decimals" (9–10): a question on the front with its picture (a bar, a
+// round whole, a number line, a hundred square — never the answer), the answer on the back, two new cards at a time.
+// SHARED CARDS (same deck, same card name, so a child has ONE card and credit in both units, whichever comes first):
+//   · the Shapes Path's "Halves", "Fourths" (stage 1) and "Thirds" (stage 2), on the "Shapes" deck;
+//   · Math Fluency stage 8's tenths, halves and fourths as decimals ("⅒ as decimal", "0․5 as fraction" …), on the "Math Facts"
+//     deck — read from _mfpCards() itself, so the name, the back and the family are that unit's own, byte for byte.
+// Every answer of its own decks is worked out by the code from the card's own numbers (fraSay, fraDecSay) — none is typed in,
+// except a rule in words. A card NAME has no . / # $ [ ] (a legal key): a fraction is written as the Math Fluency cards write
+// it (½, ³⁄₁₀ with the fraction slash) and a decimal point in a name is "․" (U+2024); backs keep real periods.
+// notebooks.js keeps the same drawings (NB_FRACPATH; test_frac_path.js holds the two together) for the weekly "Fractions and
+// decimals" page, which prints only when the child has these cards. Registers itself here (as LAFIRST does), so the registry's
+// own lines are untouched (family = its family on the Units tab, UNITFAMILY); the drill has two lines of its own (the card's picture, and the answer-card line). Nothing in this
+// block writes anything: ＋ Add and the stage form do. More: NOTES_app_blocks.md § FRACPATH.
+const FRA_ID="fractions_path", FRA_DECK="Fractions", FRA_DEC="Decimals", FRA_COL=["#93c5fd","#fca5a5","#86efac","#fcd34d","#c4b5fd","#fdba74"];
+// FRADRAW_START — the pictures (the same text in index.html FRACPATH and notebooks.js NB_FRACPATH; test_frac_path.js holds the two together)
+var FRA_INK = "#1e293b";
+function fraSvg(w, vw, vh, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + Math.round(w) + '" height="' + Math.round(w * vh / vw) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + inner + '</svg>'; }
+function fraTxt(x, y, s, size) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="' + size + '" font-weight="800" fill="' + FRA_INK + '">' + s + '</text>'; }
+function fraPt(cx, cy, r, deg) { var a = deg * Math.PI / 180; return [(cx + r * Math.cos(a)).toFixed(2), (cy + r * Math.sin(a)).toFixed(2)]; }
+// a bar cut into d equal parts, the first n colored (n = 0: none colored, for the child to color; d = 1: not cut at all)
+function fraBar(d, n, w, col) {
+  var s = "", i, pw = 296 / d;
+  for (i = 0; i < d; i++) s += '<rect x="' + (2 + i * pw).toFixed(2) + '" y="2" width="' + pw.toFixed(2) + '" height="56" fill="' + (i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2"/>';
+  return fraSvg(w, 300, 60, s);
+}
+// one round whole with its middle at cx, cut into d equal slices from the top, the first n colored
+function fraPieIn(cx, d, n, col) {
+  var s = "", i, a, b;
+  if (d === 1) return '<circle cx="' + cx + '" cy="62" r="58" fill="' + (n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2"/>';
+  for (i = 0; i < d; i++) { a = fraPt(cx, 62, 58, -90 + i * 360 / d); b = fraPt(cx, 62, 58, -90 + (i + 1) * 360 / d);
+    s += '<path d="M' + cx + ' 62 L' + a[0] + ' ' + a[1] + ' A58 58 0 0 1 ' + b[0] + ' ' + b[1] + ' Z" fill="' + (i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2" stroke-linejoin="round"/>'; }
+  return s;
+}
+function fraPie(d, n, w, col) { return fraSvg(w, 124, 124, fraPieIn(62, d, n, col)); }
+// more than one whole: n slices of size 1/d colored, across as many round wholes as it takes (at least `wholes` of them)
+function fraMany(d, n, w, col, wholes) {
+  var m = Math.max(Math.ceil(n / d), wholes || 1), s = "", i;
+  for (i = 0; i < m; i++) s += fraPieIn(62 + i * 132, d, Math.max(0, Math.min(d, n - i * d)), col);
+  return fraSvg(w, m * 132 - 8, 124, s);
+}
+// a grid of r rows and c columns in a vw × vh box, the first n squares colored, a column at a time (a window: 2 × 2 · a tenths
+// strip: 1 × 10 · a hundred square: 10 × 10)
+function fraGrid(r, c, n, w, col, vw, vh) {
+  var s = "", i, j, cw = (vw - 4) / c, ch = (vh - 4) / r;
+  for (j = 0; j < c; j++) for (i = 0; i < r; i++) s += '<rect x="' + (2 + j * cw).toFixed(2) + '" y="' + (2 + i * ch).toFixed(2) + '" width="' + cw.toFixed(2) + '" height="' + ch.toFixed(2) + '" fill="' + (j * r + i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="' + (r * c > 20 ? 0.8 : 2) + '"/>';
+  return fraSvg(w, vw, vh, s + '<rect x="2" y="2" width="' + (vw - 4) + '" height="' + (vh - 4) + '" fill="none" stroke="' + FRA_INK + '" stroke-width="2.5"/>');
+}
+// a shape cut into d parts that are NOT the same size (nothing colored)
+function fraUneq(shape, d, w) {
+  var cuts = ({ 2: [0.3], 3: [0.18, 0.5], 4: [0.14, 0.36, 0.62] })[d] || [0.3], s, i, p;
+  if (shape === "pie") {
+    s = '<circle cx="62" cy="62" r="58" fill="#fff" stroke="' + FRA_INK + '" stroke-width="2"/>'; cuts = [0].concat(cuts);
+    for (i = 0; i < cuts.length; i++) { p = fraPt(62, 62, 58, -90 + cuts[i] * 360); s += '<line x1="62" y1="62" x2="' + p[0] + '" y2="' + p[1] + '" stroke="' + FRA_INK + '" stroke-width="2"/>'; }
+    return fraSvg(w, 124, 124, s);
+  }
+  s = '<rect x="2" y="2" width="296" height="56" fill="#fff" stroke="' + FRA_INK + '" stroke-width="2"/>';
+  for (i = 0; i < cuts.length; i++) s += '<line x1="' + (2 + 296 * cuts[i]).toFixed(1) + '" y1="2" x2="' + (2 + 296 * cuts[i]).toFixed(1) + '" y2="58" stroke="' + FRA_INK + '" stroke-width="2"/>';
+  return fraSvg(w, 300, 60, s);
+}
+// a square cut in half, one half colored: "v" straight down the middle, "d" corner to corner
+function fraSq(way, w, col) {
+  return fraSvg(w, 124, 124, (way === "d" ? '<polygon points="2,2 122,2 2,122" fill="' + col + '"/>' : '<rect x="2" y="2" width="60" height="120" fill="' + col + '"/>') +
+    '<rect x="2" y="2" width="120" height="120" fill="none" stroke="' + FRA_INK + '" stroke-width="2.5"/>' + (way === "d" ? '<line x1="122" y1="2" x2="2" y2="122" stroke="' + FRA_INK + '" stroke-width="2"/>' : '<line x1="62" y1="2" x2="62" y2="122" stroke="' + FRA_INK + '" stroke-width="2"/>'));
+}
+// a group of d round counters, the first n colored
+function fraDots(d, n, w, col) {
+  var s = "", i;
+  for (i = 0; i < d; i++) s += '<circle cx="' + (24 + i * 46) + '" cy="24" r="19" fill="' + (i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2"/>';
+  return fraSvg(w, d * 46 + 2, 48, s);
+}
+// a number line from 0 to max (1 when left out), each whole cut into d equal steps; a dot n steps along with `mark` over it
+// (n = null: no dot, for the child to put one on). Only the whole numbers are written on it.
+function fraLine(d, n, w, mark, max) {
+  max = max || 1;
+  var U = 280 / max, s = '<line x1="8" y1="50" x2="312" y2="50" stroke="' + FRA_INK + '" stroke-width="3" stroke-linecap="round"/>', i, x;
+  for (i = 0; i <= d * max; i++) { x = (20 + i * U / d).toFixed(1);
+    s += '<line x1="' + x + '" y1="' + (i % d ? 42 : 36) + '" x2="' + x + '" y2="' + (i % d ? 58 : 64) + '" stroke="' + FRA_INK + '" stroke-width="' + (i % d ? 2 : 3) + '"/>' + (i % d ? "" : fraTxt(x, 84, i / d, 18)); }
+  if (n != null) { x = (20 + n * U / d).toFixed(1); s += '<circle cx="' + x + '" cy="50" r="7" fill="#ef4444" stroke="' + FRA_INK + '" stroke-width="2"/>' + (mark ? '<text x="' + x + '" y="31" text-anchor="middle" font-size="24">' + mark + '</text>' : ""); }
+  return fraSvg(w, 320, 90, s);
+}
+// a fraction written the school way, the top number over the bottom one, px tall. "" for a number = an empty box for the child to
+// write in. whole = the whole number in front of a mixed number ("" = an empty box for it).
+function fraStack(n, d, px, whole) {
+  var box = function (v, tall) { return v === "" ? '<span style="display:block;width:' + Math.round(px * 1.2) + 'px;height:' + Math.round(px * (tall ? 2.3 : 1.2)) + 'px;border:2px solid #94a3b8;border-radius:5px;margin:3px auto;box-sizing:border-box;background:#fff;"></span>' : '<span style="display:block;padding:0 ' + Math.round(px * 0.2) + 'px;">' + v + '</span>'; };
+  var front = whole == null ? "" : '<span style="display:inline-block;vertical-align:middle;font-size:' + Math.round(px * 1.5) + 'px;margin-right:' + Math.round(px * 0.15) + 'px;">' + box(whole, true) + '</span>';
+  return '<span style="display:inline-flex;align-items:center;font-family:\'DM Sans\',sans-serif;font-weight:800;line-height:1.05;color:' + FRA_INK + ';">' + front +
+    '<span style="display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;font-size:' + px + 'px;">' + box(n) + '<span style="display:block;height:' + Math.max(2, Math.round(px / 11)) + 'px;background:' + FRA_INK + ';border-radius:2px;"></span>' + box(d) + '</span></span>';
+}
+// a row of fractions and signs: [n, d] a fraction · [whole, n, d] a mixed number · anything else is written as it is
+function fraExpr(toks, px) {
+  return '<span style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:' + Math.round(px * 0.4) + 'px;font-family:\'DM Sans\',sans-serif;font-size:' + Math.round(px * 1.35) + 'px;font-weight:800;line-height:1.05;color:' + FRA_INK + ';">' +
+    toks.map(function (t) { return Array.isArray(t) ? (t.length === 3 ? fraStack(t[1], t[2], px, t[0]) : fraStack(t[0], t[1], px)) : '<span>' + t + '</span>'; }).join("") + '</span>';
+}
+// one picture from its spec, in a space about w wide: ["bar", d, n, color] · ["pie", d, n, color] · ["many", d, n, color, wholes] ·
+// ["win", 4, n, color] · ["strip", 10, n, color] · ["hund", 100, n, color] · ["dots", d, n, color] · ["uneq", "bar" | "pie", d] ·
+// ["sq", "v" | "d", color] · ["line", d, n, mark, max] · ["expr", tokens] · ["pair", a, b] side by side · ["over", a, b, label a,
+// label b] one above the other (a label is a fraction written in front of its picture)
+function fraDraw(p, w) {
+  var k = p && p[0], round = function (q) { return q[0] === "pie" || q[0] === "win" || q[0] === "hund" || q[0] === "sq" || (q[0] === "uneq" && q[1] === "pie"); };
+  if (k === "bar") return fraBar(p[1], p[2], w, p[3]);
+  if (k === "pie") return fraPie(p[1], p[2], w * 0.46, p[3]);
+  if (k === "many") return fraMany(p[1], p[2], Math.min(w, w * 0.32 * Math.max(Math.ceil(p[2] / p[1]), p[4] || 1)), p[3], p[4]);
+  if (k === "win") return fraGrid(2, 2, p[2], w * 0.42, p[3], 124, 124);
+  if (k === "strip") return fraGrid(1, 10, p[2], w, p[3], 300, 46);
+  if (k === "hund") return fraGrid(10, 10, p[2], w * 0.5, p[3], 204, 204);
+  if (k === "dots") return fraDots(p[1], p[2], Math.min(w, p[1] * 62), p[3]);
+  if (k === "uneq") return fraUneq(p[1], p[2], p[1] === "pie" ? w * 0.46 : w);
+  if (k === "sq") return fraSq(p[1], w * 0.42, p[2]);
+  if (k === "line") return fraLine(p[1], p[2], w, p[3], p[4]);
+  if (k === "expr") return fraExpr(p[1], Math.round(w * 0.13));
+  if (k === "pair") return '<div style="display:flex;align-items:center;justify-content:center;gap:' + Math.round(w * 0.07) + 'px;max-width:100%;">' + fraDraw(p[1], round(p[1]) ? w * 0.9 : w * 0.46) + fraDraw(p[2], round(p[2]) ? w * 0.9 : w * 0.46) + '</div>';
+  if (k === "over") return '<div style="display:flex;flex-direction:column;align-items:stretch;gap:' + Math.round(w * 0.04) + 'px;max-width:100%;">' + [[p[1], p[3]], [p[2], p[4]]].map(function (r) {
+    return '<div style="display:flex;align-items:center;justify-content:center;gap:' + Math.round(w * 0.04) + 'px;">' + ((p[3] || p[4]) ? '<span style="display:inline-flex;justify-content:center;width:' + Math.round(w * 0.12) + 'px;flex-shrink:0;">' + (r[1] ? fraStack(r[1][0], r[1][1], Math.round(w * 0.065)) : "") + '</span>' : "") + fraDraw(r[0], (p[3] || p[4]) ? w * 0.82 : w) + '</div>'; }).join("") + '</div>';
+  return "";
+}
+// FRADRAW_END
+const FRA_GLYPH={"1/2":"\u00bd","1/3":"\u2153","2/3":"\u2154","1/4":"\u00bc","3/4":"\u00be","1/5":"\u2155","2/5":"\u2156","3/5":"\u2157","4/5":"\u2158","1/6":"\u2159","5/6":"\u215a","1/8":"\u215b","3/8":"\u215c","5/8":"\u215d","7/8":"\u215e","1/10":"\u2152"};
+const FRA_PART={2:["half","halves"],3:["third","thirds"],4:["fourth","fourths"],5:["fifth","fifths"],6:["sixth","sixths"],8:["eighth","eighths"],10:["tenth","tenths"],12:["twelfth","twelfths"],100:["hundredth","hundredths"]};
+// 3, 4 → "¾" · 3, 10 → "³⁄₁₀" (the Math Fluency cards' own way of writing a fraction, so a shared card reads the same)
+function fraG(n,d){ return FRA_GLYPH[n+"/"+d]||String(n).split("").map(c=>"\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"[c]).join("")+"\u2044"+String(d).split("").map(c=>"\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"[c]).join(""); }
+function fraGcd(a,b){ return b?fraGcd(b,a%b):a; }
+function fraNumW(n){ const O=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"], T=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  return n<20?O[n]:T[Math.floor(n/10)]+(n%10?"-"+O[n%10]:""); }
+function fraW(n,d){ return fraNumW(n)+" "+FRA_PART[d][n===1?0:1]; }   // "one fourth" · "three fourths"
+// 7, 4 → "1¾" (the fraction part in its simplest form)
+function fraMix(n,d){ const w=Math.floor(n/d), r=n%d, g=fraGcd(r,d); return r?w+fraG(r/g,d/g):String(w); }
+// a card's back for the fraction n/d: "¾ · three fourths", and what else it is — a whole, a mixed number, a simpler fraction
+function fraSay(n,d){ const g=fraGcd(n,d), base=fraG(n,d)+" \u00b7 "+fraW(n,d);
+  if(n===d) return base+", 1 whole";
+  if(n>d) return base+", the same as "+fraMix(n,d);
+  return g>1?base+", the same as "+fraG(n/g,d/g):base; }
+// h hundredths as a decimal: 30 → "0.3" · 25 → "0.25" · 130 → "1.3"; and its back, "0.3 · three tenths"
+function fraDec(h){ return h%10===0?(h/100).toFixed(1):(h/100).toFixed(2); }
+function fraDecSay(h){ const w=Math.floor(h/100), r=h%100, part=r%10===0?fraW(r/10,10):fraW(r,100); return fraDec(h)+" \u00b7 "+(w?fraNumW(w)+" and "+part:part); }
+// A stage's families: [family, cards, deck]. A card of this path's own decks is [question, answer, its picture]; a shared card
+// (deck "Shapes" or "Math Facts") is its name alone — the rest is the other unit's.
+const FRA_PICS={};
+const FRA_STAGES=(()=>{ let k=0; const col=()=>FRA_COL[k++%FRA_COL.length], dl=t=>String(t).replace(/\./g,"\u2024"), Cap=s=>s[0].toUpperCase()+s.slice(1), M="\u2212";
+  const eq=(thing,shape,d,even)=>["Is the "+thing+" cut into equal parts?",even?"Yes, "+d+" equal parts":"No, the parts are not the same size",even?[shape,d,0,col()]:["uneq",shape,d]];
+  const part=(thing,shape,d,n)=>["What part of the "+thing+" is colored?",Cap(fraW(n,d))+(n===d?", the whole "+thing:""),[shape,d,n,col()]];
+  const frac=(thing,shape,d,n,are)=>["What fraction of the "+thing+(are?" are":" is")+" colored?",fraSay(n,d),[shape,d,n,col()]];
+  const fline=(who,mark,d,n,max)=>["What fraction is the "+who+" sitting on?",fraSay(n,d),["line",d,n,mark,max||1]];
+  const equiv=(n,d,d2)=>{ const c=col(); return [fraG(n,d)+" is the same as how many "+FRA_PART[d2][1]+"?",fraG(n*d2/d,d2)+" \u00b7 "+fraW(n*d2/d,d2),["over",["bar",d,n,c],["bar",d2,0,c],[n,d]]]; };
+  const whole=(n,d)=>[fraG(n,d)+" is the same as what whole number?",String(n/d),["many",d,n,col()]];
+  const simp=(n,d)=>{ const g=fraGcd(n,d); return ["What is the simplest name for "+fraG(n,d)+"?",fraG(n/g,d/g)+" \u00b7 "+fraW(n/g,d/g),["bar",d,n,col()]]; };
+  const big=(a,b)=>a[0]*b[1]>b[0]*a[1]?a:b;
+  const cmp=(a,b,bars)=>{ const c=col(), x=big(a,b); return ["Which is bigger: "+fraG(a[0],a[1])+" or "+fraG(b[0],b[1])+"?",fraG(x[0],x[1])+" \u00b7 "+fraW(x[0],x[1]),bars?["over",["bar",a[1],a[0],c],["bar",b[1],b[0],c],a,b]:["expr",[a,"or",b]]]; };
+  const half=(n,d)=>["Is "+fraG(n,d)+" more or less than \u00bd?",(2*n>d?"More":"Less")+" than \u00bd",["expr",[[n,d],"and",[1,2]]]];
+  const mixed=(things,d,n)=>{ const w=Math.floor(n/d), r=n%d; return ["How many "+things+" are colored?",fraMix(n,d)+" \u00b7 "+fraNumW(w)+" and "+fraW(r,d),["many",d,n,col()]]; };
+  const toMixed=(n,d)=>[fraG(n,d)+" as a mixed number",fraMix(n,d),["expr",[[n,d]]]];
+  const toImp=(w,n,d)=>[w+fraG(n,d)+" as an improper fraction",fraG(w*d+n,d)+" \u00b7 "+fraW(w*d+n,d),["many",d,w*d+n,col()]];
+  const tok=a=>a===1?"1":fraG(a[0],a[1]);
+  const sum=(a,op,b)=>{ const d=(a===1?b:a)[1], x=a===1?d:a[0], y=b===1?d:b[0]; return [tok(a)+" "+(op==="-"?M:"+")+" "+tok(b),fraSay(op==="-"?x-y:x+y,d),["expr",[a,op==="-"?M:"+",b]]]; };
+  const times=(m,n,d)=>[m+" \u00d7 "+fraG(n,d),fraSay(m*n,d),["expr",[m,"\u00d7",[n,d]]]];
+  const tenths=(thing,n)=>["What decimal of the "+thing+" is colored, in tenths?",fraDecSay(n*10),["strip",10,n,col()]];
+  const hunds=(thing,h)=>["What decimal of the "+thing+" is colored, in hundredths?",fraDecSay(h),["hund",100,h,col()]];
+  const t2h=n=>{ const c=col(); return [fraG(n,10)+" is the same as how many hundredths?",fraG(n*10,100)+" \u00b7 "+fraW(n*10,100),["pair",["hund",100,n*10,c],["expr",[[n,10],"=",["?",100]]]]]; };
+  const asDec=(w,n,d)=>[(w||"")+fraG(n,d)+" as a decimal",fraDec(w*100+n*100/d),["expr",[w?[w,n,d]:[n,d]]]];
+  const dcmp=(a,b,grids)=>{ const x=Math.round(parseFloat(a)*100), y=Math.round(parseFloat(b)*100), c=col();
+    return ["Which is bigger: "+dl(a)+" or "+dl(b)+"?",x===y?"They are equal: "+fraW(x/10,10)+" is "+fraW(x,100):fraDecSay(Math.max(x,y)),grids?["pair",["hund",100,x,c],["hund",100,y,c]]:["expr",[a,"or",b]]]; };
+  const dline=(who,mark,n)=>["What decimal is the "+who+" sitting on?",fraDecSay(n*10),["line",10,n,mark,1]];
+  const cents=(h,coin)=>["How many cents is "+dl((h/100).toFixed(2))+" of a dollar?",h+(h===1?" cent":" cents")+", "+coin,["hund",100,h,col()]];
+  const two=(a,b)=>["pair",["pie",a[0],a[1],FRA_COL[0]],["pie",b[0],b[1],FRA_COL[1]]];
+  const S=[
+  {n:1,label:"Halves & fourths",deck:FRA_DECK,fams:[["Equal parts",["Halves","Fourths"],"Shapes"],
+    ["Equal or not",[eq("cookie","pie",2,true),eq("sandwich","bar",2,false),eq("pizza","pie",4,true),eq("flag","bar",3,false)]],
+    ["Halves",[["How many halves make a whole?","2 halves",["bar",2,0,col()]],part("pie","pie",2,1),part("candy bar","bar",2,1)]],
+    ["Fourths",[["How many fourths make a whole?","4 fourths",["pie",4,0,col()]],["What is another name for one fourth?","A quarter",["pie",4,1,col()]],part("pizza","pie",4,1),part("window","win",4,1)]],
+    ["Half or fourth",[["Which piece is bigger, half of a pie or a fourth of the same pie?","Half of the pie",two([2,1],[4,1])],
+      ["A cookie is cut into more equal parts: do the parts get bigger or smaller?","Smaller",two([2,0],[4,0])]]]]},
+  {n:2,label:"Thirds & the whole",deck:FRA_DECK,fams:[["Equal parts",["Thirds"],"Shapes"],
+    ["Thirds",[["How many thirds make a whole?","3 thirds",["bar",3,0,col()]],part("ribbon","bar",3,1),part("pancake","pie",3,1),part("garden","bar",3,2)]],
+    ["More than one part",[part("cake","pie",4,3),part("rug","bar",4,2),part("quilt","win",4,3)]],
+    ["The whole thing",[part("plate","pie",2,2),part("towel","bar",3,3),part("wheel","pie",4,4)]],
+    ["Which piece is bigger",[["Which piece is bigger, half of a pie or a third of the same pie?","Half of the pie",two([2,1],[3,1])],
+      ["Which piece is bigger, a third of a pie or a fourth of the same pie?","A third of the pie",two([3,1],[4,1])],
+      ["Two squares the same size are cut in half in different ways: is each half the same amount?","Yes, each is half of the square",["pair",["sq","v",FRA_COL[2]],["sq","d",FRA_COL[2]]]]]]]},
+  {n:3,label:"Writing fractions",deck:FRA_DECK,fams:[
+    ["Top and bottom numbers",[["What does the bottom number of a fraction tell?","How many equal parts make the whole",["expr",[[3,4]]]],["What does the top number of a fraction tell?","How many of the parts we are counting",["expr",[[3,4]]]],
+      ["What is the bottom number of a fraction called?","The denominator",["expr",[[3,4]]]],["What is the top number of a fraction called?","The numerator",["expr",[[3,4]]]]]],
+    ["One part",[frac("pie","pie",2,1),frac("ribbon","bar",3,1),frac("pizza","pie",4,1),frac("candy bar","bar",6,1),frac("cake","pie",8,1)]],
+    ["More than one part",[frac("flag","bar",3,2),frac("cookie","pie",4,3),frac("garden","bar",6,5),frac("pancake","pie",8,3),frac("board","bar",8,5),frac("wheel","pie",8,7)]],
+    ["Part of a group",[frac("balls","dots",4,3,true),frac("marbles","dots",3,1,true),frac("buttons","dots",8,5,true),frac("beads","dots",6,1,true)]]]},
+  {n:4,label:"Fractions on a number line",deck:FRA_DECK,fams:[
+    ["Halves, thirds & fourths on a line",[fline("frog","\u{1F438}",2,1),fline("ladybug","\u{1F41E}",4,1),fline("bee","\u{1F41D}",4,3),fline("snail","\u{1F40C}",3,1),fline("bird","\u{1F426}",3,2)]],
+    ["Sixths & eighths on a line",[fline("ant","\u{1F41C}",6,5),fline("mouse","\u{1F42D}",8,3),fline("rabbit","\u{1F430}",8,7),fline("duck","\u{1F986}",6,1)]],
+    ["Past 1 on the line",[fline("cat","\u{1F431}",2,3,2),fline("dog","\u{1F436}",4,5,2)]]]},
+  {n:5,label:"Equal fractions",deck:FRA_DECK,fams:[
+    ["The same as one half",[equiv(1,2,4),equiv(1,2,6),equiv(1,2,8),equiv(1,2,10)]],
+    ["More equal fractions",[equiv(1,3,6),equiv(2,3,6),equiv(1,4,8),equiv(3,4,8),equiv(1,5,10),equiv(3,4,12)]],
+    ["Wholes as fractions",[whole(4,4),whole(6,6),whole(8,4),whole(6,3)]],
+    ["The simplest name",[simp(2,4),simp(3,6),simp(4,8),simp(2,6),simp(6,8)]]]},
+  {n:6,label:"Comparing fractions",deck:FRA_DECK,fams:[
+    ["Same bottom number",[cmp([1,4],[3,4],1),cmp([5,8],[3,8],1),cmp([2,6],[5,6],1),cmp([2,3],[1,3],1)]],
+    ["Same top number",[cmp([1,2],[1,4],1),cmp([1,6],[1,3],1),cmp([1,8],[1,4],1),cmp([3,4],[3,8],1),cmp([2,6],[2,3],1)]],
+    ["More or less than one half",[half(3,8),half(5,8),half(2,6),half(4,6),half(3,10),half(7,12)]],
+    ["Different tops and bottoms",[cmp([2,3],[3,4]),cmp([3,8],[1,2]),cmp([5,6],[3,4]),cmp([2,5],[1,2])]]]},
+  {n:7,label:"Mixed numbers",deck:FRA_DECK,fams:[
+    ["More than one whole",[mixed("pizzas",2,3),mixed("pies",4,7),mixed("cookies",3,7),mixed("pancakes",8,13),mixed("cakes",4,9),mixed("wheels",3,5)]],
+    ["Improper fraction to mixed number",[toMixed(3,2),toMixed(5,4),toMixed(7,4),toMixed(5,3),toMixed(9,8),toMixed(7,2),toMixed(11,4)]],
+    ["Mixed number to improper fraction",[toImp(1,1,2),toImp(1,1,4),toImp(1,2,3),toImp(2,1,2),toImp(1,3,8)]]]},
+  {n:8,label:"Adding, taking away & times",deck:FRA_DECK,fams:[
+    ["Adding, same bottom number",[sum([1,4],"+",[2,4]),sum([1,3],"+",[1,3]),sum([2,6],"+",[3,6]),sum([1,8],"+",[3,8]),sum([3,8],"+",[2,8]),sum([2,5],"+",[1,5]),sum([3,10],"+",[4,10]),sum([5,12],"+",[2,12])]],
+    ["Taking away, same bottom number",[sum([3,4],"-",[1,4]),sum([2,3],"-",[1,3]),sum([5,6],"-",[4,6]),sum([7,8],"-",[2,8]),sum([4,5],"-",[1,5]),sum([9,10],"-",[6,10])]],
+    ["Making a whole",[sum([1,4],"+",[3,4]),sum([3,8],"+",[5,8]),sum(1,"-",[1,3]),sum(1,"-",[5,8]),sum(1,"-",[1,4])]],
+    ["More than a whole",[sum([3,4],"+",[3,4]),sum([2,3],"+",[2,3]),sum([5,8],"+",[7,8])]],
+    ["A whole number times a fraction",[times(3,1,4),times(2,1,3),times(5,1,8),times(4,1,2),times(3,2,3),times(2,3,4)]]]},
+  {n:9,label:"Tenths & hundredths",deck:FRA_DEC,fams:[
+    ["Tenths",[tenths("ribbon",3),tenths("board",7),tenths("path",1),tenths("fence",9),tenths("rope",5),
+      ["What is the first place after the decimal point called?","The tenths place",["expr",["0.47"]]],["What is the second place after the decimal point called?","The hundredths place",["expr",["0.47"]]]]],
+    ["Hundredths",[hunds("quilt",25),hunds("garden",7),hunds("floor",62),hunds("wall",75)]],
+    ["Tenths as hundredths",[t2h(3),t2h(7),t2h(1),t2h(5)]],
+    ["Fractions as decimals",[asDec(0,7,100),asDec(0,25,100),asDec(0,9,100),asDec(0,62,100),asDec(1,3,10),asDec(2,5,100)]],
+    ["Fifths & tenths",["\u2152 as decimal","\u00b3\u2044\u2081\u2080 as decimal","\u2077\u2044\u2081\u2080 as decimal","\u2079\u2044\u2081\u2080 as decimal","0\u20241 as fraction","0\u20243 as fraction","0\u20247 as fraction","0\u20249 as fraction"],"Math Facts"],
+    ["Halves & fourths",["\u00bd as decimal","\u00bc as decimal","\u00be as decimal","0\u20245 as fraction","0\u202425 as fraction","0\u202475 as fraction"],"Math Facts"]]},
+  {n:10,label:"Comparing decimals & money",deck:FRA_DEC,fams:[
+    ["Which decimal is bigger",[dcmp("0.3","0.25",1),dcmp("0.5","0.05",1),dcmp("0.17","0.7",1),dcmp("0.4","0.40",1),dcmp("0.09","0.1"),dcmp("0.62","0.6"),dcmp("1.2","0.95")]],
+    ["Decimals on a number line",[dline("frog","\u{1F438}",2),dline("bee","\u{1F41D}",6),dline("snail","\u{1F40C}",8),dline("ant","\u{1F41C}",4)]],
+    ["Decimals and money",[cents(25,"a quarter"),cents(10,"a dime"),cents(5,"a nickel"),cents(1,"a penny"),cents(50,"a half dollar"),
+      ["How do you write 7 cents with a dollar sign?","$0.07",["expr",["7\u00a2"]]],["How do you write 1 dollar and 30 cents with a dollar sign?","$1.30",["expr",["$1 and 30\u00a2"]]]]]]}];
+  S.forEach(st=>st.fams.forEach(f=>{ if(!f[2]) f[1].forEach(c=>{ FRA_PICS[c[0]]=c[2]; }); }));
+  return S; })();
+function _fraDecks(){ const mf={}; _mfpCards().forEach(c=>{ mf[c.name]=c; });
+  const mk=(key,mode,introCap)=>({ key, mode, introCap, groupBy:"family", cards:[] }), D={ Shapes:mk("Shapes","flash",2), "Math Facts":mk("Math Facts","quiz",3) }; D[FRA_DECK]=mk(FRA_DECK,"flip",2); D[FRA_DEC]=mk(FRA_DEC,"flip",2); let o=0;
+  FRA_STAGES.forEach(st=>st.fams.forEach(([fam,cs,dk])=>cs.forEach(c=>{
+    if(dk==="Shapes") D.Shapes.cards.push({name:c,family:fam,stage:st.n,order:++o});   // the Shapes Path's own card: its picture is that deck's, it has no back
+    else if(dk==="Math Facts"){ const m=mf[c]; if(m) D["Math Facts"].cards.push({name:m.name,def:m.def,family:m.family,stage:st.n,order:++o}); }   // Math Fluency stage 8's own card, back and family
+    else D[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  return [D.Shapes,D[FRA_DECK],D[FRA_DEC],D["Math Facts"]]; }
+function fraRecord(){ return { id:FRA_ID, starter:FRA_ID, starterVer:1,
+  title:"Fractions and Decimals Path", emoji:"\u{1F355}", nbInsert:false, family:"numbers",   // drills; the notebooks' Fractions and decimals page prints the kinds of question this path has reached
+  desc:"Fractions and decimals from 1st grade to 4th. Halves and fourths first, then thirds and the whole, all in words (1st\u20132nd grade). Then writing fractions, fractions on a number line, equal fractions and comparing (3rd grade). Then mixed numbers, adding and taking away with the same bottom number, a whole number times a fraction, tenths and hundredths as decimals, comparing decimals and money (4th grade). Two new cards at a time: the card shows a picture and a question, the child says the answer, then flips to check. It shares its first shape cards with the Shapes Path and its decimal facts with the Math Fluency Path, so a child never gets the same card twice. The notebook\u2019s Fractions and decimals page has the child color, write and mark fractions, only of the kinds this path has reached. Best with something real to cut or fold: paper strips, a sandwich, an apple.",
+  stages:FRA_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fraDecks() }; }
+STARTER_UNITS[FRA_ID]=fraRecord;
+// The drill's big card: the card's picture, drawn (never its answer). "" for any other card.
+function fraVis(prompt){ const p=FRA_PICS[String(prompt==null?"":prompt)]; if(!p) return "";
+  return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+fraDraw(p,470)+'</div>'; }
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[FRA_DECK]={main:"Look at the picture and read the question out loud. They say the answer, then flip to check. The bottom number is how many equal parts make the whole; the top is how many we count. Cut or fold something real too.",kid:"Look at the picture. Say the answer, then flip!"};
+  STARTER_HOWTO[FRA_DEC]={main:"Read the question out loud. They say the answer, then flip to check. The first place after the point is tenths, the second is hundredths. Dimes and pennies help: a dime is 0.1 of a dollar, a penny is 0.01.",kid:"Look at the picture. Say the answer, then flip!"}; }
+// FRACPATH_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -98592,6 +98844,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Clock"&&typeof clkVis==="function") bigVis=clkVis(it.prompt)||"";   // 🕐 CLOCKPATH: the clock face (never the time)
     if(!bigVis&&(cat==="Measuring"||cat==="Graphs")&&typeof meaVis==="function") bigVis=meaVis(it.prompt)||"";   // 📏 MEASUREPATH: the card's picture (never its answer)
     if(!bigVis&&cat==="Story Words"&&typeof stwVis==="function") bigVis=stwVis(it.prompt)||"";   // 📖 STORYWORDS: the little story to read (never an answer)
+    if(!bigVis&&(cat==="Fractions"||cat==="Decimals")&&typeof fraVis==="function") bigVis=fraVis(it.prompt)||"";   // 🍕 FRACPATH: the card's picture (never its answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
@@ -98634,7 +98887,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too
+    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

@@ -2558,6 +2558,50 @@ and done"; the same day, on overlapping units: "make sure current families have 
   it taken out. `test_ua_attach_howe.js` allows the one row line. Box heights measured headless (Pre-K, Lucy's, library 3–4);
   not seen on real paper or a tablet.
 
+
+## FRACPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"): piece 2, the Fractions and Decimals Path, with the 1st–2nd grade halves, fourths and thirds stages in front;
+his rule 2026-12-18 (everything a kid learns in the notebook comes from a unit that is on and feeds the drill) and 2026-12-24
+("we actually need to merge these overlaps": a card another unit already teaches is shared, not written twice). Until now
+fractions were three shape names (Shapes stage 4) and the from-memory facts of Math Fluency stage 8 (5th grade up). Test
+`test_frac_path.js`; fixture `test_fixtures/frac_path_out.js` (opted into `control_chain.js`, "2026-12-24f"; it cuts the block
+by its marks and takes its own clause out of the answer-card line, so an edit inside the block needs no fixture rebuild;
+`story_words_out.js` calls it first in `out` and `nb`).
+
+- **fractions_path** — a starter path (🍕 Fractions and Decimals Path, starterVer 1). The block sits right after
+  `// STAGEFRONT_END` (outside STARTER_UNITS_START…END), carries `family:"numbers"`, and registers itself (`STARTER_UNITS[FRA_ID]=fraRecord`, as LAFIRST does), so no registry line is
+  touched and the tests that slice STARTER_UNITS_START…END do not see it. It sets `STARTER_HOWTO.Fractions` / `.Decimals`.
+- **FRA_STAGES**, ten stages. 1st–2nd grade, in words: 1 Halves & fourths, 2 Thirds & the whole. 3rd grade: 3 Writing
+  fractions, 4 Fractions on a number line, 5 Equal fractions, 6 Comparing fractions. 4th grade: 7 Mixed numbers, 8 Adding,
+  taking away & times, 9 Tenths & hundredths, 10 Comparing decimals & money. Its own flip decks: **Fractions** (stages 1–8)
+  and **Decimals** (9–10), two new cards at a time. A card is `[question, answer, its picture]`; the answer is worked out by
+  the code (`fraSay`, `fraMix`, `fraDecSay`), never typed in, except a rule in words. No `. / # $ [ ]` in a name: a fraction is
+  written the Math Fluency way (`fraG`: ½, ³⁄₁₀ with U+2044) and a decimal point in a name is U+2024.
+- **Shared cards** (same deck + same name = one card, credit in both units): Shapes "Halves", "Fourths" (stage 1), "Thirds"
+  (stage 2) on the `Shapes` deck (flash, no back, drawn by the Shapes Path's own picture); and 14 of Math Fluency stage 8's
+  cards (tenths, halves and fourths as decimals and back) on the `Math Facts` deck (quiz) in stage 9. `_fraDecks` reads those
+  from `_mfpCards()` itself, so the name, back and family are that unit's own. `_ustApply` never makes a second card or
+  replaces a saved back, and STAGEDONE skips a stage whose cards are all on the ladder.
+- **Pictures** (`FRADRAW_START … FRADRAW_END`, the same text in index.html and notebooks.js; the test compares them):
+  `fraBar`, `fraPie`, `fraMany` (more than one whole), `fraGrid` (window, tenths strip, hundred square), `fraUneq`, `fraSq`,
+  `fraDots`, `fraLine` (only the whole numbers are written on it), `fraStack` / `fraExpr` (a fraction written top over bottom,
+  with empty boxes for the notebook), and `fraDraw(spec, w)`. `FRA_PICS[name]` is a card's picture spec; `fraVis(prompt)` is
+  the drill's big picture. A card whose name is a sum or a comparison shows it written the school way, since the one-line
+  glyphs in a name are small.
+- Drill, two lines: the big picture (`fraVis`, after the Story Words line) and a clause first on the `_learnFlip` line (a
+  Fractions / Decimals flip card with a back is an answer card: "tap to see the answer", the back shown plain).
+- Notebook (notebooks.js **NB_FRACPATH**, prefix `frn`): `frnWeek(ctx, wn)` reads which KINDS of card the child has
+  (`frnKind`: eq, part, frac, line, equiv, cmp, mixed, add, times, ten, hun, dcmp, dline, money) and prints up to three boxes
+  with its own numbers each week: the kinds being learned first (a kind alone gets both of its pages), then the learned kinds
+  in turn. Page "a" reads a picture and writes; page "b" has the child color, cut or mark one. Thirds appear only once the
+  child has a thirds card. One **Fractions and decimals** page a week, after Measure and graphs: in Lucy's notebook and the
+  📚 library notebooks (answers on the parent guide line). No card of a kind → no page, every notebook as before. It is a
+  weekly page tagged with `nbTag`, so WEEKPAGEDAYS offers it a day by itself.
+- Not built: a row on the one-tap grade start or the weekly unit feed (those lists are other threads'), Ellis's and Lincoln's
+  own notebooks, the Pre-K / K notebook, answers for Lucy's page, percent, unlike denominators (5th grade), Burris / DeWalt.
+
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could

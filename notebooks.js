@@ -3973,6 +3973,298 @@
   meaNbBox = function (kind, v, seed, has) { return MUP_KINDS.indexOf(kind) >= 0 ? mupNbBox(kind, v, seed) : mupBoxWas(kind, v, seed, has); };
   meaWeek = function (ctx, wn) { mupHeld = mupScan(ctx); var w = mupWeekWas(ctx, wn); if (w) w.boxes = w.boxes.filter(function (bx) { return !!bx; }); return (w && w.boxes.length) ? w : null; };
   // NB_MEASUREUP_END
+  // NB_FRACPATH_START — 🍕 the weekly "Fractions and decimals" page, from the child's own Fractions and Decimals Path cards (Andrew
+  // 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done" — piece 2,
+  // with the 1st–2nd grade halves, fourths and thirds in front; his rule 2026-12-18: everything in the notebook comes from a unit
+  // that is on and feeds the drill, and the notebook should not run ahead of the drill). The path is index.html FRACPATH: a
+  // "Fractions" and a "Decimals" flip deck whose cards are questions about a drawn picture. The page does on paper what the drill
+  // cannot: the child COLORS a fraction, WRITES one for a picture, cuts a shape into equal parts, puts a dot on a number line,
+  // writes <, > or =, and adds with the bottom number staying the same. It prints only the kinds of question the child has a
+  // card for (frnKind reads the kind off the card), with its own numbers each week, so it never repeats the drill's cards and
+  // never runs ahead of them. Up to three boxes: the kinds being learned first, then the learned kinds in turn. No such card →
+  // null and no page: every notebook prints exactly as before. One page a week in Lucy's notebook and the 📚 library notebooks
+  // (whose parent guide lists the answers). The drawings are index.html FRACPATH's, kept the same by test_frac_path.js. Writes
+  // nothing. More: NOTES_app_blocks.md § FRACPATH.
+  // FRADRAW_START — the pictures (the same text in index.html FRACPATH and notebooks.js NB_FRACPATH; test_frac_path.js holds the two together)
+  var FRA_INK = "#1e293b";
+  function fraSvg(w, vw, vh, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + Math.round(w) + '" height="' + Math.round(w * vh / vw) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + inner + '</svg>'; }
+  function fraTxt(x, y, s, size) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="' + size + '" font-weight="800" fill="' + FRA_INK + '">' + s + '</text>'; }
+  function fraPt(cx, cy, r, deg) { var a = deg * Math.PI / 180; return [(cx + r * Math.cos(a)).toFixed(2), (cy + r * Math.sin(a)).toFixed(2)]; }
+  // a bar cut into d equal parts, the first n colored (n = 0: none colored, for the child to color; d = 1: not cut at all)
+  function fraBar(d, n, w, col) {
+    var s = "", i, pw = 296 / d;
+    for (i = 0; i < d; i++) s += '<rect x="' + (2 + i * pw).toFixed(2) + '" y="2" width="' + pw.toFixed(2) + '" height="56" fill="' + (i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2"/>';
+    return fraSvg(w, 300, 60, s);
+  }
+  // one round whole with its middle at cx, cut into d equal slices from the top, the first n colored
+  function fraPieIn(cx, d, n, col) {
+    var s = "", i, a, b;
+    if (d === 1) return '<circle cx="' + cx + '" cy="62" r="58" fill="' + (n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2"/>';
+    for (i = 0; i < d; i++) { a = fraPt(cx, 62, 58, -90 + i * 360 / d); b = fraPt(cx, 62, 58, -90 + (i + 1) * 360 / d);
+      s += '<path d="M' + cx + ' 62 L' + a[0] + ' ' + a[1] + ' A58 58 0 0 1 ' + b[0] + ' ' + b[1] + ' Z" fill="' + (i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2" stroke-linejoin="round"/>'; }
+    return s;
+  }
+  function fraPie(d, n, w, col) { return fraSvg(w, 124, 124, fraPieIn(62, d, n, col)); }
+  // more than one whole: n slices of size 1/d colored, across as many round wholes as it takes (at least `wholes` of them)
+  function fraMany(d, n, w, col, wholes) {
+    var m = Math.max(Math.ceil(n / d), wholes || 1), s = "", i;
+    for (i = 0; i < m; i++) s += fraPieIn(62 + i * 132, d, Math.max(0, Math.min(d, n - i * d)), col);
+    return fraSvg(w, m * 132 - 8, 124, s);
+  }
+  // a grid of r rows and c columns in a vw × vh box, the first n squares colored, a column at a time (a window: 2 × 2 · a tenths
+  // strip: 1 × 10 · a hundred square: 10 × 10)
+  function fraGrid(r, c, n, w, col, vw, vh) {
+    var s = "", i, j, cw = (vw - 4) / c, ch = (vh - 4) / r;
+    for (j = 0; j < c; j++) for (i = 0; i < r; i++) s += '<rect x="' + (2 + j * cw).toFixed(2) + '" y="' + (2 + i * ch).toFixed(2) + '" width="' + cw.toFixed(2) + '" height="' + ch.toFixed(2) + '" fill="' + (j * r + i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="' + (r * c > 20 ? 0.8 : 2) + '"/>';
+    return fraSvg(w, vw, vh, s + '<rect x="2" y="2" width="' + (vw - 4) + '" height="' + (vh - 4) + '" fill="none" stroke="' + FRA_INK + '" stroke-width="2.5"/>');
+  }
+  // a shape cut into d parts that are NOT the same size (nothing colored)
+  function fraUneq(shape, d, w) {
+    var cuts = ({ 2: [0.3], 3: [0.18, 0.5], 4: [0.14, 0.36, 0.62] })[d] || [0.3], s, i, p;
+    if (shape === "pie") {
+      s = '<circle cx="62" cy="62" r="58" fill="#fff" stroke="' + FRA_INK + '" stroke-width="2"/>'; cuts = [0].concat(cuts);
+      for (i = 0; i < cuts.length; i++) { p = fraPt(62, 62, 58, -90 + cuts[i] * 360); s += '<line x1="62" y1="62" x2="' + p[0] + '" y2="' + p[1] + '" stroke="' + FRA_INK + '" stroke-width="2"/>'; }
+      return fraSvg(w, 124, 124, s);
+    }
+    s = '<rect x="2" y="2" width="296" height="56" fill="#fff" stroke="' + FRA_INK + '" stroke-width="2"/>';
+    for (i = 0; i < cuts.length; i++) s += '<line x1="' + (2 + 296 * cuts[i]).toFixed(1) + '" y1="2" x2="' + (2 + 296 * cuts[i]).toFixed(1) + '" y2="58" stroke="' + FRA_INK + '" stroke-width="2"/>';
+    return fraSvg(w, 300, 60, s);
+  }
+  // a square cut in half, one half colored: "v" straight down the middle, "d" corner to corner
+  function fraSq(way, w, col) {
+    return fraSvg(w, 124, 124, (way === "d" ? '<polygon points="2,2 122,2 2,122" fill="' + col + '"/>' : '<rect x="2" y="2" width="60" height="120" fill="' + col + '"/>') +
+      '<rect x="2" y="2" width="120" height="120" fill="none" stroke="' + FRA_INK + '" stroke-width="2.5"/>' + (way === "d" ? '<line x1="122" y1="2" x2="2" y2="122" stroke="' + FRA_INK + '" stroke-width="2"/>' : '<line x1="62" y1="2" x2="62" y2="122" stroke="' + FRA_INK + '" stroke-width="2"/>'));
+  }
+  // a group of d round counters, the first n colored
+  function fraDots(d, n, w, col) {
+    var s = "", i;
+    for (i = 0; i < d; i++) s += '<circle cx="' + (24 + i * 46) + '" cy="24" r="19" fill="' + (i < n ? col : "#fff") + '" stroke="' + FRA_INK + '" stroke-width="2"/>';
+    return fraSvg(w, d * 46 + 2, 48, s);
+  }
+  // a number line from 0 to max (1 when left out), each whole cut into d equal steps; a dot n steps along with `mark` over it
+  // (n = null: no dot, for the child to put one on). Only the whole numbers are written on it.
+  function fraLine(d, n, w, mark, max) {
+    max = max || 1;
+    var U = 280 / max, s = '<line x1="8" y1="50" x2="312" y2="50" stroke="' + FRA_INK + '" stroke-width="3" stroke-linecap="round"/>', i, x;
+    for (i = 0; i <= d * max; i++) { x = (20 + i * U / d).toFixed(1);
+      s += '<line x1="' + x + '" y1="' + (i % d ? 42 : 36) + '" x2="' + x + '" y2="' + (i % d ? 58 : 64) + '" stroke="' + FRA_INK + '" stroke-width="' + (i % d ? 2 : 3) + '"/>' + (i % d ? "" : fraTxt(x, 84, i / d, 18)); }
+    if (n != null) { x = (20 + n * U / d).toFixed(1); s += '<circle cx="' + x + '" cy="50" r="7" fill="#ef4444" stroke="' + FRA_INK + '" stroke-width="2"/>' + (mark ? '<text x="' + x + '" y="31" text-anchor="middle" font-size="24">' + mark + '</text>' : ""); }
+    return fraSvg(w, 320, 90, s);
+  }
+  // a fraction written the school way, the top number over the bottom one, px tall. "" for a number = an empty box for the child to
+  // write in. whole = the whole number in front of a mixed number ("" = an empty box for it).
+  function fraStack(n, d, px, whole) {
+    var box = function (v, tall) { return v === "" ? '<span style="display:block;width:' + Math.round(px * 1.2) + 'px;height:' + Math.round(px * (tall ? 2.3 : 1.2)) + 'px;border:2px solid #94a3b8;border-radius:5px;margin:3px auto;box-sizing:border-box;background:#fff;"></span>' : '<span style="display:block;padding:0 ' + Math.round(px * 0.2) + 'px;">' + v + '</span>'; };
+    var front = whole == null ? "" : '<span style="display:inline-block;vertical-align:middle;font-size:' + Math.round(px * 1.5) + 'px;margin-right:' + Math.round(px * 0.15) + 'px;">' + box(whole, true) + '</span>';
+    return '<span style="display:inline-flex;align-items:center;font-family:\'DM Sans\',sans-serif;font-weight:800;line-height:1.05;color:' + FRA_INK + ';">' + front +
+      '<span style="display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;font-size:' + px + 'px;">' + box(n) + '<span style="display:block;height:' + Math.max(2, Math.round(px / 11)) + 'px;background:' + FRA_INK + ';border-radius:2px;"></span>' + box(d) + '</span></span>';
+  }
+  // a row of fractions and signs: [n, d] a fraction · [whole, n, d] a mixed number · anything else is written as it is
+  function fraExpr(toks, px) {
+    return '<span style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:' + Math.round(px * 0.4) + 'px;font-family:\'DM Sans\',sans-serif;font-size:' + Math.round(px * 1.35) + 'px;font-weight:800;line-height:1.05;color:' + FRA_INK + ';">' +
+      toks.map(function (t) { return Array.isArray(t) ? (t.length === 3 ? fraStack(t[1], t[2], px, t[0]) : fraStack(t[0], t[1], px)) : '<span>' + t + '</span>'; }).join("") + '</span>';
+  }
+  // one picture from its spec, in a space about w wide: ["bar", d, n, color] · ["pie", d, n, color] · ["many", d, n, color, wholes] ·
+  // ["win", 4, n, color] · ["strip", 10, n, color] · ["hund", 100, n, color] · ["dots", d, n, color] · ["uneq", "bar" | "pie", d] ·
+  // ["sq", "v" | "d", color] · ["line", d, n, mark, max] · ["expr", tokens] · ["pair", a, b] side by side · ["over", a, b, label a,
+  // label b] one above the other (a label is a fraction written in front of its picture)
+  function fraDraw(p, w) {
+    var k = p && p[0], round = function (q) { return q[0] === "pie" || q[0] === "win" || q[0] === "hund" || q[0] === "sq" || (q[0] === "uneq" && q[1] === "pie"); };
+    if (k === "bar") return fraBar(p[1], p[2], w, p[3]);
+    if (k === "pie") return fraPie(p[1], p[2], w * 0.46, p[3]);
+    if (k === "many") return fraMany(p[1], p[2], Math.min(w, w * 0.32 * Math.max(Math.ceil(p[2] / p[1]), p[4] || 1)), p[3], p[4]);
+    if (k === "win") return fraGrid(2, 2, p[2], w * 0.42, p[3], 124, 124);
+    if (k === "strip") return fraGrid(1, 10, p[2], w, p[3], 300, 46);
+    if (k === "hund") return fraGrid(10, 10, p[2], w * 0.5, p[3], 204, 204);
+    if (k === "dots") return fraDots(p[1], p[2], Math.min(w, p[1] * 62), p[3]);
+    if (k === "uneq") return fraUneq(p[1], p[2], p[1] === "pie" ? w * 0.46 : w);
+    if (k === "sq") return fraSq(p[1], w * 0.42, p[2]);
+    if (k === "line") return fraLine(p[1], p[2], w, p[3], p[4]);
+    if (k === "expr") return fraExpr(p[1], Math.round(w * 0.13));
+    if (k === "pair") return '<div style="display:flex;align-items:center;justify-content:center;gap:' + Math.round(w * 0.07) + 'px;max-width:100%;">' + fraDraw(p[1], round(p[1]) ? w * 0.9 : w * 0.46) + fraDraw(p[2], round(p[2]) ? w * 0.9 : w * 0.46) + '</div>';
+    if (k === "over") return '<div style="display:flex;flex-direction:column;align-items:stretch;gap:' + Math.round(w * 0.04) + 'px;max-width:100%;">' + [[p[1], p[3]], [p[2], p[4]]].map(function (r) {
+      return '<div style="display:flex;align-items:center;justify-content:center;gap:' + Math.round(w * 0.04) + 'px;">' + ((p[3] || p[4]) ? '<span style="display:inline-flex;justify-content:center;width:' + Math.round(w * 0.12) + 'px;flex-shrink:0;">' + (r[1] ? fraStack(r[1][0], r[1][1], Math.round(w * 0.065)) : "") + '</span>' : "") + fraDraw(r[0], (p[3] || p[4]) ? w * 0.82 : w) + '</div>'; }).join("") + '</div>';
+    return "";
+  }
+  // FRADRAW_END
+  // what a drill card practices, read from its deck and its question; "" for any other card. Fractions: eq (equal parts or not) ·
+  // part (a part in words) · frac (a written fraction) · line (number line) · equiv (equal fractions) · cmp (which is bigger) ·
+  // mixed (mixed numbers) · add (+ and −, same bottom number) · times (a whole number times a fraction). Decimals: ten (tenths) ·
+  // hun (hundredths) · dcmp (which is bigger) · dline (number line) · money (cents of a dollar)
+  var FRN_KINDS = ["eq", "part", "frac", "line", "equiv", "cmp", "mixed", "add", "times", "ten", "hun", "dcmp", "dline", "money"];
+  var FRN_ONE = { times: 1, money: 1 };   // kinds with one page only
+  var FRN_COL = ["#93c5fd", "#fca5a5", "#86efac", "#fcd34d", "#c4b5fd", "#fdba74"];
+  var FRN_PART = { 2: ["half", "halves"], 3: ["third", "thirds"], 4: ["fourth", "fourths"] }, FRN_NUM = ["", "one", "two", "three", "four"];
+  function frnKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Fractions") {
+      if (/^Is the .+ cut into equal parts\?$/.test(p)) return "eq";
+      if (/^What part of the .+ is colored\?$/.test(p)) return "part";
+      if (/^What fraction of the .+ (is|are) colored\?$/.test(p)) return "frac";
+      if (/^What fraction is the .+ sitting on\?$/.test(p)) return "line";
+      if (/ is the same as how many \S+\?$/.test(p)) return "equiv";
+      if (/^Which is bigger: /.test(p)) return "cmp";
+      if (/^How many .+ are colored\?$/.test(p) || / as a mixed number$/.test(p)) return "mixed";
+      if (/^\S+ [+\u2212] \S+$/.test(p)) return "add";
+      if (/^\d+ \u00d7 \S+$/.test(p)) return "times";
+    } else if (s === "Decimals") {
+      if (/is colored, in tenths\?$/.test(p)) return "ten";
+      if (/is colored, in hundredths\?$/.test(p)) return "hun";
+      if (/^Which is bigger: /.test(p)) return "dcmp";
+      if (/^What decimal is the .+ sitting on\?$/.test(p)) return "dline";
+      if (/^How many cents is /.test(p)) return "money";
+    }
+    return "";
+  }
+  // the week's numbers: the same week always prints the same page
+  function frnRnd(seed) { var x = (seed * 1103515245 + 12345) % 2147483648; x = (x * 1103515245 + 12345) % 2147483648; return (x % 100003) / 100003; }
+  function frnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(frnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function frnInt(seed, lo, hi) { return lo + Math.floor(frnRnd(seed) * (hi - lo + 1)); }
+  var FRN_BLANK = function (w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid #1e293b;vertical-align:bottom;"></span>'; };
+  var FRN_RING = '<span style="display:inline-block;width:30px;height:30px;border:2px solid #94a3b8;border-radius:50%;background:#fff;box-sizing:border-box;"></span>';
+  function frnCell(inner, w) { return '      <div class="frn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; }
+  function frnDec(h) { return h % 10 === 0 ? (h / 100).toFixed(1) : (h / 100).toFixed(2); }
+  // one box of the page: kind + which of its pages ("a" reads a picture, "b" has the child color, cut or mark one)
+  // → { kind, v, label, cells (html), ans (the grown-up's line) }. st.thirds = the child has reached thirds (stage 2).
+  function frnBox(kind, v, seed, st) {
+    var col = FRN_COL[seed % FRN_COL.length], cells = [], ans = [], label = "", i, d, n, a, b, m, pool, ds, x, y, t;
+    var from = (kind === "ten" || kind === "hun" || kind === "dcmp" || kind === "dline" || kind === "money") ? "🔟 From my Decimals drill — " : "🍕 From my Fractions drill — ";
+    var shape = function (sh, dd, nn, w) { return sh === "pie" ? fraPie(dd, nn, w * 0.46, col) : fraBar(dd, nn, w, col); };
+    var big = function (s) { return '<span style="font-size:22px;font-weight:800;">' + s + '</span>'; };
+    var ord = function (k) { return ["1st", "2nd", "3rd", "4th"][k]; };
+    if (FRN_ONE[kind]) v = "a";
+    if (kind === "eq" && v === "a") {
+      label = "circle each shape that is cut into EQUAL parts.";
+      pool = [["pie", 2, 1], ["bar", 2, 1], ["pie", 4, 1], ["bar", 4, 1], ["pie", 2, 0], ["bar", 2, 0], ["bar", 4, 0], ["pie", 4, 0]];
+      if (st && st.thirds) pool.push(["bar", 3, 1], ["bar", 3, 0], ["pie", 3, 1]);
+      pool = frnShuf(seed, pool).slice(0, 4);
+      if (pool.every(function (q) { return q[2] === pool[0][2]; })) pool[0] = pool[0][2] ? ["bar", 2, 0] : ["pie", 2, 1];
+      pool.forEach(function (q, k) { cells.push(frnCell(q[2] ? shape(q[0], q[1], 0, 180) : fraUneq(q[0], q[1], q[0] === "pie" ? 83 : 180), "23%")); if (q[2]) ans.push(ord(k)); });
+    } else if (kind === "eq") {
+      label = "draw lines to cut each shape into equal parts.";
+      pool = frnShuf(seed, [["pie", 2], ["bar", 4], ["bar", 2], ["pie", 4]]).slice(0, 3);
+      pool.forEach(function (q) { cells.push(frnCell(shape(q[0], 1, 0, 200) + '<div>' + q[1] + ' equal parts</div>', "31%")); });
+      ans.push("the child's own lines: the parts should be the same size");
+    } else if (kind === "part") {
+      ds = (st && st.thirds) ? [2, 3, 4] : [2, 4];
+      label = v === "a" ? "how many parts are colored? Write the two numbers." : "color the part it says.";
+      for (i = 0; i < 3; i++) { d = ds[(seed + i) % ds.length]; n = (st && st.thirds) ? frnInt(seed + i * 53, 1, d - 1) : 1;
+        if (v === "a") { cells.push(frnCell(shape(i % 2 ? "bar" : "pie", d, n, 200) + '<div>' + FRN_BLANK(30) + ' of ' + FRN_BLANK(30) + ' equal parts</div>', "31%")); ans.push(n + " of " + d); }
+        else { cells.push(frnCell('<div>Color ' + big(FRN_NUM[n] + " " + FRN_PART[d][n === 1 ? 0 : 1]) + '.</div>' + shape(i % 2 ? "pie" : "bar", d, 0, 200), "31%")); ans.push(n + " of the " + d + " parts"); } }
+    } else if (kind === "frac") {
+      label = v === "a" ? "write the fraction that is colored." : "color the fraction.";
+      ds = frnShuf(seed, [2, 3, 4, 6, 8, 4, 8]);
+      for (i = 0; i < 4; i++) { d = ds[i]; n = frnInt(seed + i * 53, 1, d - 1);
+        if (v === "a") { cells.push(frnCell(shape(i % 2 ? "bar" : "pie", d, n, 170) + fraStack("", "", 24), "23%")); ans.push(n + "/" + d); }
+        else { cells.push(frnCell(fraStack(n, d, 24) + shape(i % 2 ? "pie" : "bar", d, 0, 170), "23%")); ans.push(n + " of the " + d + " parts"); } }
+    } else if (kind === "line") {
+      label = v === "a" ? "what fraction is at each dot? The line from 0 to 1 is cut into equal steps." : "put a dot on each line at its fraction.";
+      ds = frnShuf(seed, [2, 3, 4, 6, 8]);
+      for (i = 0; i < 2; i++) { d = ds[i]; n = frnInt(seed + i * 53, 1, d - 1);
+        if (v === "a") { cells.push(frnCell(fraLine(d, n, 280) + fraStack("", "", 24), "47%")); ans.push(n + "/" + d); }
+        else { cells.push(frnCell(fraStack(n, d, 24) + fraLine(d, null, 280), "47%")); ans.push("a dot " + n + " step" + (n === 1 ? "" : "s") + " from 0 (of " + d + ")"); } }
+    } else if (kind === "equiv") {
+      label = v === "a" ? "color the bottom bar to match the top bar. Then write the missing number." : "write the fraction for each bar. They are the same amount!";
+      pool = frnShuf(seed, [[1, 2, 4], [1, 2, 6], [1, 2, 8], [1, 3, 6], [2, 3, 6], [1, 4, 8], [3, 4, 8]]);
+      for (i = 0; i < 2; i++) { n = pool[i][0]; d = pool[i][1]; m = pool[i][2];
+        cells.push(frnCell(fraBar(d, n, 230, col) + fraBar(m, v === "a" ? 0 : n * m / d, 230, col) + (v === "a" ? fraExpr([[n, d], "=", ["", m]], 22) : fraExpr([["", ""], "=", ["", ""]], 22)), "47%"));
+        ans.push(n + "/" + d + " = " + (n * m / d) + "/" + m); }
+    } else if (kind === "cmp") {
+      label = v === "a" ? "write &lt;, &gt; or = in each circle. The bars show the two fractions, the first one on top." : "write &lt;, &gt; or = in each circle. Same bottom number: more parts is more. Same top number: bigger parts is more.";
+      for (i = 0; i < (v === "a" ? 3 : 4); i++) {
+        if ((seed + i) % 2) { d = [3, 4, 6, 8][frnInt(seed + i * 53, 0, 3)]; t = frnShuf(seed + i * 7, [1, 2, 3, 4, 5, 6, 7].filter(function (q) { return q < d; })); a = [t[0], d]; b = [t[1], d]; }
+        else { n = frnInt(seed + i * 53, 1, 2); t = frnShuf(seed + i * 7, [3, 4, 6, 8]); a = [n, t[0]]; b = [n, t[1]]; }
+        x = a[0] * b[1]; y = b[0] * a[1];
+        cells.push(frnCell((v === "a" ? fraBar(a[1], a[0], 170, col) + fraBar(b[1], b[0], 170, col) : "") + fraExpr([a, FRN_RING, b], 22), v === "a" ? "31%" : "23%"));
+        ans.push(a[0] + "/" + a[1] + (x > y ? " &gt; " : x < y ? " &lt; " : " = ") + b[0] + "/" + b[1]); }
+    } else if (kind === "mixed") {
+      label = v === "a" ? "write the mixed number that is colored: the wholes, then the part." : "color the mixed number.";
+      for (i = 0; i < 2; i++) { d = [2, 3, 4][(seed + i) % 3]; m = frnInt(seed + i * 53, 1, 2); n = frnInt(seed + i * 29, 1, d - 1);
+        if (v === "a") { cells.push(frnCell(fraMany(d, m * d + n, (m + 1) * 80, col) + fraStack("", "", 24, ""), "47%")); ans.push(m + " " + n + "/" + d); }
+        else { cells.push(frnCell(fraStack(n, d, 24, m) + fraMany(d, 0, (m + 1) * 80, col, m + 1), "47%")); ans.push(m + (m === 1 ? " whole" : " wholes") + " and " + n + " of the " + d + " parts"); } }
+    } else if (kind === "add") {
+      label = v === "a" ? "add or take away. The parts are the same size, so the bottom number stays the same." : "color the bar to show it. Then write the answer.";
+      ds = frnShuf(seed, [3, 4, 5, 6, 8, 10]);
+      for (i = 0; i < (v === "a" ? 4 : 2); i++) { d = ds[i]; a = frnInt(seed + i * 53, 1, d - 1); b = frnInt(seed + i * 29, 1, d - 1);
+        if ((seed + i) % 2 && a !== b) { if (a < b) { t = a; a = b; b = t; } t = fraExpr([[a, d], "\u2212", [b, d], "=", ["", ""]], 22); ans.push(a + "/" + d + " \u2212 " + b + "/" + d + " = " + (a - b) + "/" + d); }
+        else { if (a + b > d) b = d - a; t = fraExpr([[a, d], "+", [b, d], "=", ["", ""]], 22); ans.push(a + "/" + d + " + " + b + "/" + d + " = " + (a + b) + "/" + d); }
+        cells.push(frnCell((v === "a" ? "" : fraBar(d, 0, 230, col)) + t, v === "a" ? "23%" : "47%")); }
+    } else if (kind === "times") {
+      label = "times means add it that many times. Finish each one.";
+      ds = frnShuf(seed, [4, 5, 6, 8]);
+      for (i = 0; i < 2; i++) { d = ds[i]; m = 2 + (seed + i) % 2; t = [m, "\u00d7", [1, d], "="]; for (n = 0; n < m; n++) { if (n) t.push("+"); t.push([1, d]); } t.push("=", ["", ""]);
+        cells.push(frnCell(fraExpr(t, 19), "47%")); ans.push(m + " \u00d7 1/" + d + " = " + m + "/" + d); }
+    } else if (kind === "ten" || kind === "hun") {
+      label = v === "a" ? "write the decimal that is colored. " + (kind === "ten" ? "The strip is cut into 10 equal parts: tenths." : "The square is cut into 100 equal parts: hundredths.") : (kind === "ten" ? "color the decimal on each strip of ten." : "color the decimal on each hundred square.");
+      t = frnShuf(seed, kind === "ten" ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [4, 9, 13, 18, 25, 31, 36, 42, 47, 53, 58, 64, 69, 75, 81, 86, 92, 97]);
+      for (i = 0; i < 3; i++) { n = t[i]; x = kind === "ten" ? fraGrid(1, 10, v === "a" ? n : 0, 200, col, 300, 46) : fraGrid(10, 10, v === "a" ? n : 0, 112, col, 204, 204); y = frnDec(kind === "ten" ? n * 10 : n);
+        if (v === "a") { cells.push(frnCell(x + '<div>' + FRN_BLANK(64) + '</div>', "31%")); ans.push(y); }
+        else { cells.push(frnCell('<div>Color ' + big(y) + '.</div>' + x, "31%")); ans.push(n + (kind === "ten" ? " of the 10 parts" : " of the 100 squares")); } }
+    } else if (kind === "dcmp" && v === "a") {
+      label = "write &lt;, &gt; or = in each circle. Look at the tenths first, then the hundredths.";
+      for (i = 0; i < 4; i++) { a = frnInt(seed + i * 53, 1, 9) * 10; b = frnInt(seed + i * 29, 1, 99); if (i === 3) b = a; x = (seed + i) % 2 ? a : b; y = (seed + i) % 2 ? b : a;
+        t = function (h, two) { return two && h % 10 === 0 ? (h / 100).toFixed(2) : frnDec(h); };
+        cells.push(frnCell('<div style="display:flex;align-items:center;gap:8px;">' + big(t(x)) + FRN_RING + big(t(y, i === 3)) + '</div>', "23%")); ans.push(t(x) + (x > y ? " &gt; " : x < y ? " &lt; " : " = ") + t(y, i === 3)); }
+    } else if (kind === "dcmp") {
+      label = "write the three decimals in order, the smallest first.";
+      for (i = 0; i < 2; i++) { t = frnShuf(seed + i * 101, [5, 12, 20, 34, 45, 50, 61, 70, 78, 90, 96]).slice(0, 3);
+        cells.push(frnCell('<div style="display:flex;gap:22px;">' + t.map(function (h) { return big(frnDec(h)); }).join("") + '</div><div style="margin-top:6px;">' + FRN_BLANK(56) + ' &nbsp; ' + FRN_BLANK(56) + ' &nbsp; ' + FRN_BLANK(56) + '</div>', "47%"));
+        ans.push(t.slice().sort(function (p, q) { return p - q; }).map(frnDec).join(", ")); }
+    } else if (kind === "dline") {
+      label = v === "a" ? "what decimal is at each dot? The line from 0 to 1 is cut into tenths." : "put a dot on each line at its decimal.";
+      t = frnShuf(seed, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      for (i = 0; i < 2; i++) { n = t[i];
+        if (v === "a") { cells.push(frnCell(fraLine(10, n, 280) + '<div>' + FRN_BLANK(64) + '</div>', "47%")); ans.push(frnDec(n * 10)); }
+        else { cells.push(frnCell('<div>' + big(frnDec(n * 10)) + '</div>' + fraLine(10, null, 280), "47%")); ans.push("a dot " + n + " step" + (n === 1 ? "" : "s") + " from 0"); } }
+    } else {   // money
+      label = "a dollar is 100 cents, so each cent is one hundredth of a dollar. Finish each one.";
+      t = frnShuf(seed, [3, 8, 15, 25, 40, 59, 70, 99]);
+      for (i = 0; i < 4; i++) { n = t[i]; x = "$" + (n / 100).toFixed(2);
+        if (i % 2) { cells.push(frnCell('<div>' + big(x) + ' = ' + FRN_BLANK(44) + ' cents</div>', "47%")); ans.push(n + " cents"); }
+        else { cells.push(frnCell('<div>' + big(n + (n === 1 ? " cent" : " cents")) + ' = $ ' + FRN_BLANK(64) + '</div>', "47%")); ans.push(x); } }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone
+  // gets both of its pages), then the learned kinds in turn by week. No Fractions / Decimals card of a kind → null, no page.
+  function frnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return;
+      if ((String(it.subject).trim() === "Shapes" && it.prompt === "Thirds") || (String(it.subject).trim() === "Fractions" && it.prompt === "How many thirds make a whole?")) st.thirds = true;
+      var k = frnKind(it.subject, it.prompt); if (!k) return; if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known"; });
+    var learn = FRN_KINDS.filter(function (k) { return st[k] === "learn"; }), known = FRN_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {};
+    var add = function (k, v) { if (FRN_ONE[k]) v = "a"; if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, "a"); });
+    if (learn.length === 1) add(learn[0], "b");
+    turn.forEach(function (k, i) { add(k, (n + i) % 2 ? "a" : "b"); });
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    return { learn: learn, known: known, boxes: picks.map(function (p, i) { return frnBox(p[0], p[1], n * 97 + i * 13 + FRN_KINDS.indexOf(p[0]), st); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function frnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="frn-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function frnLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Fractions and Decimals — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Howe Academy · Fractions and Decimals", "Fractions and Decimals", "look · color · write", "Week " + wn, weekDates, "🍕 Equal parts of a whole") + '\n<div class="body" style="gap:12px;justify-content:space-evenly;">\n' +
+      frnBody(w, ["var(--lu-mid)", "var(--lu-mid)"]) + '</div>\n' + luFooter("Howe Academy · Lucy Howe · Fractions and Decimals", weekDates) + '\n</div>';
+  }
+  function frnLbPage(o, w) {
+    return lbPage("Fractions and Decimals — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Fractions and Decimals", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + frnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Fractions and Decimals", "Week " + o.wn]);
+  }
+  function frnLbGuide(w) {
+    return ["🍕", "Fractions and decimals — only the kinds of question on the Fractions and Decimals drill cards (Units ▸ Fractions and Decimals Path), with new numbers each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
+  }
+  // NB_FRACPATH_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -16030,6 +16322,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
     var bnw = bnWeek(ctx, wn); if (bnw) parts.push(nbTag(ctx, bnLuPage(wn, weekDates, bnw), "week", "Big numbers"));   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
+    var frnw = frnWeek(ctx, wn); if (frnw) parts.push(nbTag(ctx, frnLuPage(wn, weekDates, frnw), "week", "Fractions and decimals"));   // NB_FRACPATH: after Measure and graphs, before the paper dolls (Fractions / Decimals cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
     var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
@@ -16790,6 +17083,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
     var bnw = bnWeek(ctx, wn); if (bnw) { parts.push(nbTag(ctx, bnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bnw), "week", "Big numbers")); guide.push(bnLbGuide(bnw)); }   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
+    var frnw = frnWeek(ctx, wn); if (frnw) { parts.push(nbTag(ctx, frnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, frnw), "week", "Fractions and decimals")); guide.push(frnLbGuide(frnw)); }   // NB_FRACPATH: before End of week (Fractions / Decimals cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)

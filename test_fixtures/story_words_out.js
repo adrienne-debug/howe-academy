@@ -28,6 +28,7 @@ const INDEX = [
 ];
 function out(s) {
   s = require("./hs_path_out.js").out(s);   // ⛑️ HSPATH (the Health and Safety Path, 2026-12-24) is newer and names its deck on the answer-card line: taken out first
+  s = require("./frac_path_out.js").out(s);   // 🍕 FRACPATH (2026-12-24) is newer: taken out first (it put a clause on the answer-card line and a picture line under this one's)
   s = require("./story_time_out.js").out(s);   // 📖 STORYTIME (the Pre-K/K stages, 2026-12-23) is newer and sits between STORYWORDS_END and CLOCKPATH_START: taken out first
   if (s.indexOf("// STORYWORDS_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
@@ -41,6 +42,7 @@ function out(s) {
 // rebuilds "the notebook before". A file without the block is returned as it is.
 function nb(s) {
   s = require("./hs_path_out.js").nb(s);   // ⛑️ NB_HSPATH (2026-12-24) is newer: taken out first (its hook-up lines sit next to these)
+  s = require("./frac_path_out.js").nb(s);   // 🍕 NB_FRACPATH (2026-12-24) is newer: taken out first (its two calls sit right under the Measure and graphs ones)
   s = require("./story_time_out.js").nb(s);   // 📖 NB_STORYTIME (2026-12-23) is newer and sits right after NB_STORYWORDS_END: taken out first
   s = require("./vocab_page_out.js").nb(s);   // 📚 NB_VOCABPAGE (2026-12-23) is newer: taken out first
   s = require("./word_play_out.js").nb(s);   // 🔤 WORDPLAY (2026-12-23) is newer: taken out first (its hook-up lines sit next to these)
