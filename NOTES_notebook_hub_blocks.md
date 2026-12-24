@@ -1715,3 +1715,33 @@ grade. Right after SPELLIT_END (test_spell_it pins SPELLIT right after LIBREAD_E
 - Answers are one line each in the parent guide. Measured 2026-12-24 in headless Chrome: 510 pages over 30 weeks and six card
   mixes, none past the page.
 - Not done: these pages are not on the built-in 4th and 6th grade notebooks; no day picker (they print with the week's pages).
+
+## YOUNGPAGE
+
+🧒 The 📚 1st–2nd grade notebook's pages fit a 6 to 7 year old (Andrew 2026-12-24: "okay yes lets do that", to "bigger type,
+picture support tied to the task, double lines, shorter directions"; the family writes with Handwriting Without Tears).
+notebooks.js only: one block right above NBREASON and one guarded line in `generate()` (`ygpBuild`, ahead of READWAIT's and
+LIBUNITRULE's lines). Test: `test_young_page.js`; fixture `test_fixtures/young_page_out.js`.
+
+- It works on the FINISHED child pages of a `lib: "1-2"` notebook (`ygpDoc`), so a unit page added later is covered without
+  being named here. The grown-up's pages, every other notebook, and `ctx.ageFit === false` are byte for byte as before.
+- Bigger type: every `font-size:Npx` under 18 is raised by `ygpPx` (inline styles and the pages' style rules). The sizes in
+  `YGP_STAY` (a page's header and footer, exactly as `slHead` / `slFoot` / the looks write them) stay — change those strings
+  there and add them here, or the header grows. The daily page pays for its bigger words with a little less padding
+  (`ygpPage`), so it is no taller than before; the test measures that in Chrome.
+- Directions: `ygpSay` drops "From my … drill — " and swaps the long ones in `YGP_SAY` (old words → short words). A new page
+  with a long direction: add a pair. Keep a sentence to 8 words or fewer (the test counts).
+- Labels: the small all-capital `lbLabel` becomes plain bold words. Labels drawn by a class (Reading Play's "NEW TEAM · IT
+  SAYS") are only made bigger, not un-capitalised.
+- Pictures: `adsBody` is wrapped while a 1st–2nd notebook is built (`YGP_ON`): the child's own cards print three across with
+  tens sticks and ones for each number (both numbers to add, the first to take away from); the new ones stay bare. Same
+  problems, same order, so the parent guide's answers still read left to right. The 1st-grade notebook of the family's own
+  child is not changed.
+- Double lines: `ygpLines` gives an empty box with a rule under it and 28px or more of height a mid line 18px (3/16 inch, the
+  curriculum's "regular" size) above a base line of at least 2.5px; My Words' three 17px rows a word become two double lines;
+  a box ruled to its bottom by a repeating gradient gets the same pair. A short blank for a number has no height or is under
+  28px, so it stays single. The wide size (5/16 inch, kindergarten and 1st) needs about twice the room a line and is not done.
+- A kids' look: every library page but the daily one gets the look's `wash` as its background (worked out from `g.lookOf`, not
+  from the build's own state, so nothing another block matches is changed while the page is being built).
+- Tests that check a 1st–2nd library page as its builder wrote it (a size, a direction's words, a line) take the fixture out
+  first, as they do for LIBUNITRULE and READWAIT.

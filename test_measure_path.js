@@ -12,7 +12,8 @@
 //   6. the fixture: test_fixtures/measure_path_out.js takes MEASUREPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = require("./test_fixtures/la_first_out.js").out(require("./test_fixtures/story_words_out.js").out(require("./test_fixtures/measure_up_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))));   // 📐 MEASUREUP (2026-12-24: more stages on this path, its own test_measure_up.js) comes out before everything ·   // 📝 LAFIRST (a later path: it added Sentences and Words to the answer-card line) comes out first · 📖 STORYWORDS (later still, the same line) before it
-const NBSRC = require("./test_fixtures/measure_up_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 📐 NB_MEASUREUP (2026-12-24, the new kinds of box; it uses this page's helpers and the clock face) comes out first
+// 🧒 YOUNGPAGE (2026-12-24, test_young_page.js): the 1st–2nd library pages sized for a 6 to 7 year old (bigger type, short directions, double lines) are taken out of notebooks.js first
+const NBSRC = require("./test_fixtures/measure_up_out.js").nb(require("./test_fixtures/young_page_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 📐 NB_MEASUREUP (2026-12-24, the new kinds of box); it uses this page's helpers and the clock face) comes out first
 const OLDHTML = require("./test_fixtures/measure_path_out.js").out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

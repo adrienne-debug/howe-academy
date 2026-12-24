@@ -12,7 +12,8 @@
 //   6. the fixture: test_fixtures/addsub_path_out.js takes ADDSUBPATH out of index.html (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = require("./test_fixtures/measure_path_out.js").out(require("./test_fixtures/la_first_out.js").out(require("./test_fixtures/story_words_out.js").out(require("./test_fixtures/big_numbers_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")))));   // 📏 MEASUREPATH (a later path: it added to the same answer-card line and sits right under this block) comes out first · 📝 LAFIRST (later still: it added Sentences and Words to the answer-card line) comes out first of all · 📖 STORYWORDS (later still, the same line) before it
-const NBSRC = require("./test_fixtures/big_numbers_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🔢 BIGNUMS (2026-12-24, its notebook block sits inside NB_ADDSUB) comes out first: test_big_numbers.js holds it
+// 🧒 YOUNGPAGE (2026-12-24, test_young_page.js): the 1st–2nd library pages sized for a 6 to 7 year old (bigger type, short directions, double lines) are taken out of notebooks.js first
+const NBSRC = require("./test_fixtures/big_numbers_out.js").nb(require("./test_fixtures/young_page_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🔢 BIGNUMS (2026-12-24, its notebook block sits inside NB_ADDSUB) comes out first: test_big_numbers.js holds it
 const OLDHTML = require("./test_fixtures/addsub_path_out.js").out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
