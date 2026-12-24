@@ -33,6 +33,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./money_sense_out.js").out(s);   // 💰 MONEYSENSE (2026-12-24, stages 8–15) is the newest: taken out first
   s = require("./coin_pics_out.js").out(s);   // 🪙 COINPICS (2026-12-23, real coin pictures) sits under this block: taken out first
   s = require("./money_change_out.js").out(s);   // 💵 MONEYCHANGE (2026-12-23, stage 7) is newer: taken out first
   if (s.indexOf("// MONEYPATH_START") < 0) return s;
@@ -46,6 +47,7 @@ function out(s) {
 // notebooks.js: the NB_MONEYPATH block and its nine hook-up lines (each a whole line that names mcoin), for the older notebook
 // tests that rebuild "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./money_sense_out.js").nb(s);   // 💰 NB_MONEYSENSE (2026-12-24) sits under these blocks: taken out first
   s = require("./coin_pics_out.js").nb(s);   // 🪙 NB_COINPICS (2026-12-23) rides on this block: taken out first
   s = require("./money_change_out.js").nb(s);   // 💵 NB_MONEYCHANGE (2026-12-23) wraps this block: taken out first
   s = require("./story_words_out.js").nb(s);   // 📖 NB_STORYWORDS (2026-12-23) is newer: taken out first
