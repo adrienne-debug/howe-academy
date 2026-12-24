@@ -2193,6 +2193,25 @@ before making change, "like paying $1 for a 65¢ snack").
 - Tests: `test_money_change.js`; fixture `test_fixtures/money_change_out.js` (`out` and `nb`), which `money_path_out.js` calls
   first. Fit measured in the three notebooks (default looks) with every section on; not seen on real paper or a tablet.
 
+
+## COINPICS
+
+🪙 The coins are pictures of real American coins (Andrew 2026-12-23, on the drawn coins: "can we make the coins look like real
+american coins money i think this would be confusing").
+
+- index.html **COINPICS** (under MONEYCHANGE_END): `MON_PICS` = four 180 px WebP pictures (heads side: Lincoln penny, Jefferson
+  nickel, Roosevelt dime, 1998 Washington quarter), kept in the code as base64 so a coin shows offline and on paper. `monCoin`
+  is re-pointed to an `<svg>` holding the picture and a thin grey rim; same sizes as before (px = a quarter's width). The old
+  drawing stays as `monCoinDrawn`. Drill card, tiles and `monVis` are untouched: they call `monCoin`.
+- notebooks.js **NB_COINPICS** (under NB_MONEYCHANGE): the same four pictures (`MN_PICS`; test holds them equal). `mnCoin`
+  gives `<svg><use href="#mn-pic-Penny"/></svg>`; `mnBody` puts one hidden `<svg class="mn-pics">` of `<symbol>`s at the top of
+  the page's own body, only for the coins that page shows, so a page carries each picture once. `MN_HOW` gains the credit line.
+- Source and terms: United States Mint coin images (via Wikimedia Commons: US One Cent Obv, Jefferson-Nickel-Unc-Obv, Dime
+  Obverse 13, 98 quarter obverse). The Mint's Circulating Coin Design Use Policy says it will not object to use of these four
+  designs; it asks for the credit "United States coin images from the United States Mint", which is on the grown-up's page.
+- Tests: `test_coin_pics.js`; fixture `test_fixtures/coin_pics_out.js`, which `money_path_out.js` calls first. Not seen on real
+  paper or a tablet (an old iPad reading `<use>` + `<symbol>` is the thing to look at).
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
