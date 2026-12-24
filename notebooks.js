@@ -20616,6 +20616,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       : (nbGen(kid, ctx) || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked
     if (!sp && g.typeOf) ctx = Object.assign({}, ctx, { nbKid: kid });   // NBTYPE: a shared notebook is told whose it is
     var juLike = !!sp;
+    ctx = wrLinesCtx(kid, ctx);   // ✏️ WRITEPATH: a child's own writing line size (ctx.writeLines), when Mom set one
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
@@ -20744,12 +20745,26 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var n = parseInt(st.step, 10);
     return { on: true, step: n >= 1 && n <= WR_STEPS.length ? n : 1 };
   }
-  // the lines follow the child's grade (the size of their handwriting), the step follows what Mom picked:
-  // "big" double lines to 2nd grade or with no grade, "mid" double lines in 3rd, "small" single lines from 4th.
-  function wrBand(ctx) {
-    var g = String((ctx && (ctx.grade || ctx.nbGrade)) || "").trim(), m = /^(\d{1,2})(?!\d)/.exec(g), n = m ? parseInt(m[1], 10) : 0;
-    return n >= 4 ? "small" : n === 3 ? "mid" : "big";
+  // The lines follow the size of the child's handwriting, the step follows what Mom picked. Mom can set the size for a child
+  // (her answer 2026-12-24 to "writing lines by grade": "yes but allow it to be changed per child even if in another grade
+  // level"; and "1st grade lines: wide"): ONE setting, ctx.writeLines = "wide" | "regular" | "narrow" | "single", which the
+  // 1st–2nd pages read too. The app keeps it at notebookSettings/<kid>/writeLines and hands it over through
+  // window.haWriteLinesOf(kid); wrLinesCtx puts it on the context before the notebook is built. Not set → by grade: wide double
+  // lines in Pre-K, K, 1st and with no grade (as the 1st–2nd pages do), regular double lines in 2nd, narrow double lines in 3rd,
+  // single lines from 4th.
+  var WR_LINES = ["wide", "regular", "narrow", "single"];
+  function wrLinesCtx(kid, ctx) {
+    if (!ctx || WR_LINES.indexOf(ctx.writeLines) >= 0) return ctx;
+    var v = ""; try { if (typeof window !== "undefined" && typeof window.haWriteLinesOf === "function") v = window.haWriteLinesOf(kid); } catch (e) { v = ""; }
+    return WR_LINES.indexOf(v) >= 0 ? Object.assign({}, ctx, { writeLines: v }) : ctx;
   }
+  function wrBand(ctx) {
+    var w = ctx && ctx.writeLines;
+    if (WR_LINES.indexOf(w) >= 0) return { wide: "wide", regular: "big", narrow: "mid", single: "small" }[w];
+    var g = String((ctx && (ctx.grade || ctx.nbGrade)) || "").trim(), m = /^(\d{1,2})(?!\d)/.exec(g), n = m ? parseInt(m[1], 10) : 0;
+    return n >= 4 ? "small" : n === 3 ? "mid" : n === 2 ? "big" : "wide";
+  }
+  function wrYoung(band) { return band === "big" || band === "wide"; }   // double lines with room for a drawing box
   var WR_CSS = "\n  /* WRITEPATH — the Writing path */\n" +
     "  .wr-p { padding:10px 40px 8px; flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
     "  .wr-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:8px 14px; background:#fff; flex-shrink:0; }\n" +
@@ -20763,7 +20778,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // n writing lines: double lines (a base line and a middle line above it) for big and mid, single lines for small
   function wrLines(n, band) {
     var s = "";
-    for (var i = 0; i < n; i++) s += band === "small" ? '<div class="wr-sl" style="height:28px;"></div>' : '<div class="wr-dl" style="height:' + (band === "mid" ? 13 : 20) + 'px;margin-top:' + (band === "mid" ? 17 : 22) + 'px;"></div>';
+    for (var i = 0; i < n; i++) s += band === "small" ? '<div class="wr-sl" style="height:28px;"></div>' : '<div class="wr-dl" style="height:' + (band === "mid" ? 13 : band === "wide" ? 30 : 20) + 'px;margin-top:' + (band === "mid" ? 17 : band === "wide" ? 26 : 22) + 'px;"></div>';
     return s;
   }
   function wrHead(title, right, sub) {
@@ -20811,7 +20826,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div style="display:flex;align-items:flex-end;gap:10px;margin-top:2px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">My topic:</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n';
   }
   function wrDraw(o, what) {
-    return o.band === "big" ? '<div class="wr-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="wr-lab">🎨 ' + what + '</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n' : '<div style="flex:1;min-height:0;"></div>\n';
+    return wrYoung(o.band) ? '<div class="wr-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="wr-lab">🎨 ' + what + '</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n' : '<div style="flex:1;min-height:0;"></div>\n';
   }
   // step 1: one sentence a day
   function wrPageOne(o) {
@@ -20819,7 +20834,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var body = '<div class="wr-card" style="background:#eef2ff;border-color:#c7d2fe;"><div style="font-size:13px;line-height:1.5;"><b>A sentence tells a whole thought:</b> who or what, and what happened. It starts with a <b>capital letter</b>, has <b>spaces</b> between the words, and ends with <b>. ? or !</b></div></div>\n';
     body += days.map(function (d, i) {
       return '<div class="wr-card" data-wr-sent="1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;"><div style="font-size:12.5px;"><b style="color:#4338ca;">' + (d ? cap(d) : "Day " + (i + 1)) + '.</b> Write one sentence about <b>' + wrEsc(T[i]) + '</b>.</div>' +
-        '<div style="flex-shrink:0;font-size:10.5px;white-space:nowrap;"><span class="wr-box"></span>capital &nbsp;<span class="wr-box"></span>spaces &nbsp;<span class="wr-box"></span>end mark</div></div>' + wrLines(o.band === "big" ? 2 : 3, o.band) + '</div>';
+        '<div style="flex-shrink:0;font-size:10.5px;white-space:nowrap;"><span class="wr-box"></span>capital &nbsp;<span class="wr-box"></span>spaces &nbsp;<span class="wr-box"></span>end mark</div></div>' + wrLines(wrYoung(o.band) ? 2 : 3, o.band) + '</div>';
     }).join("\n") + '\n';
     body += '<div class="wr-card"><div style="font-size:12px;font-weight:700;">⭐ On the last day, put a star by your best sentence and read it out loud to a grown-up.</div></div>\n' + wrDraw(o, "Draw a picture for your best sentence");
     return wrSheet(o, st.label, st.emoji + " " + wrEsc(st.label), body, "");
@@ -20828,8 +20843,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function wrPageThree(o) {
     var st = WR_STEPS[1];
     var body = wrDayStrip(o.days, WR_JOBS.three) + wrTopicCard("three", o, 3) +
-      '<div class="wr-card"><div class="wr-lab">🧠 Plan — three things to tell. Draw or jot a word in each box</div><div style="display:flex;gap:8px;">' + [1, 2, 3].map(function (n) { return '<div style="flex:1;height:' + (o.band === "big" ? 150 : 120) + 'px;border:1.5px dashed #cbd5e1;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;color:#4338ca;">' + n + '</div>'; }).join("") + '</div></div>\n' +
-      '<div class="wr-card"><div class="wr-lab">✏️ Write — one sentence for each box</div>' + [1, 2, 3].map(function (n) { return '<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex-shrink:0;width:16px;font-size:14px;font-weight:700;color:#4338ca;padding-top:' + (o.band === "big" ? 24 : o.band === "mid" ? 13 : 10) + 'px;">' + n + '</div><div style="flex:1;">' + wrLines(o.band === "big" ? 2 : 3, o.band) + '</div></div>'; }).join("") + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">🧠 Plan — three things to tell. Draw or jot a word in each box</div><div style="display:flex;gap:8px;">' + [1, 2, 3].map(function (n) { return '<div style="flex:1;height:' + (o.band === "wide" ? 90 : o.band === "big" ? 150 : 120) + 'px;border:1.5px dashed #cbd5e1;border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;color:#4338ca;">' + n + '</div>'; }).join("") + '</div></div>\n' +
+      '<div class="wr-card"><div class="wr-lab">✏️ Write — one sentence for each box</div>' + [1, 2, 3].map(function (n) { return '<div style="display:flex;align-items:flex-start;gap:10px;"><div style="flex-shrink:0;width:16px;font-size:14px;font-weight:700;color:#4338ca;padding-top:' + (o.band === "wide" ? 30 : o.band === "big" ? 24 : o.band === "mid" ? 13 : 10) + 'px;">' + n + '</div><div style="flex:1;">' + wrLines(wrYoung(o.band) ? 2 : 3, o.band) + '</div></div>'; }).join("") + '</div>\n' +
       '<div class="wr-card"><div class="wr-lab">✅ Check it</div>' + wrChecks(WR_CHECK.three, 2) + '</div>\n' + wrDraw(o, "Draw a picture to go with it");
     return wrSheet(o, st.label, st.emoji + " " + wrEsc(st.label), body, "");
   }
@@ -20838,7 +20853,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var st = WR_STEPS[o.step - 1], rows = WR_PLAN[st.key], words = WR_WORDS[st.key];
     var body = wrDayStrip(o.days, WR_JOBS.para) + wrTopicCard(st.key, o, 3) +
       '<div class="wr-card"><div class="wr-lab">🧠 Plan — just a few words on each line, not whole sentences yet</div>' + rows.map(function (r) {
-        return '<div data-wr-plan="1" style="display:flex;align-items:flex-start;gap:10px;' + (r === rows[0] ? '' : 'border-top:1px dotted #cbd5e1;margin-top:7px;') + '"><div style="flex-shrink:0;width:170px;padding-top:' + (o.band === "big" ? 22 : o.band === "mid" ? 12 : 9) + 'px;"><div style="font-size:12px;font-weight:700;">' + wrEsc(r[0]) + '</div>' + (r[1] ? '<div style="font-size:9.5px;color:#475569;line-height:1.25;">' + wrEsc(r[1]) + '</div>' : '') + '</div><div style="flex:1;">' + wrLines(r[2], o.band) + '</div></div>';
+        return '<div data-wr-plan="1" style="display:flex;align-items:flex-start;gap:10px;' + (r === rows[0] ? '' : 'border-top:1px dotted #cbd5e1;margin-top:7px;') + '"><div style="flex-shrink:0;width:170px;padding-top:' + (o.band === "wide" ? 28 : o.band === "big" ? 22 : o.band === "mid" ? 12 : 9) + 'px;"><div style="font-size:12px;font-weight:700;">' + wrEsc(r[0]) + '</div>' + (r[1] ? '<div style="font-size:9.5px;color:#475569;line-height:1.25;">' + wrEsc(r[1]) + '</div>' : '') + '</div><div style="flex:1;">' + wrLines(o.band === "wide" ? Math.max(1, r[2] - 1) : r[2], o.band) + '</div></div>';
       }).join("") + '</div>\n' +
       '<div class="wr-card"><div class="wr-lab">🔗 Words that help</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + words.map(function (w) { return '<span style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;">' + wrEsc(w) + '</span>'; }).join("") + '</div></div>\n' +
       '<div class="wr-card"><div style="font-size:12px;font-weight:700;">🗣️ Before you write, tell your plan out loud to someone. Then turn the page and write it.</div></div>\n' +
@@ -20847,7 +20862,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // steps 3–7, page 2: write it (or the final copy)
   function wrPageWrite(o) {
-    var st = WR_STEPS[o.step - 1], fix = st.key === "fix", n = o.band === "small" ? 25 : o.band === "mid" ? 23 : 15;
+    var st = WR_STEPS[o.step - 1], fix = st.key === "fix", n = o.band === "small" ? 25 : o.band === "mid" ? 23 : o.band === "wide" ? 11 : 15;
     var body = '<div class="wr-card"><div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">Title:</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n' +
       '<div class="wr-card"><div class="wr-lab">✏️ ' + (fix ? 'My final copy — my best writing, with every change in it' : 'Write it — follow your plan, one part at a time') + '</div><div data-wr-lines="' + n + '">' + wrLines(n, o.band) + '</div></div>\n' +
       '<div class="wr-card"><div class="wr-lab">✅ Check it' + (fix ? '' : ' — then fix what you find') + '</div>' + wrChecks(WR_CHECK[st.key], fix ? 3 : 2) + '</div>\n' +
@@ -20864,7 +20879,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div class="wr-card"><div class="wr-lab">2 · Make it right — capitals, end marks, spelling</div>' + wrChecks(["Every sentence starts with a capital letter.", "Names start with a capital letter.", "Every sentence ends with . ? or !", "I circled each word I am not sure how to spell, then looked it up or asked."], 1) + '</div>\n' +
       '<div class="wr-card"><div class="wr-lab">The marks writers use</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;font-size:11.5px;line-height:1.5;">' +
       '<div><b>∧</b> &nbsp;put a word in here</div><div><b style="text-decoration:line-through;">word</b> &nbsp;take it out</div><div><b style="border:1.5px solid #1e293b;border-radius:50%;padding:0 5px;">word</b> &nbsp;check the spelling</div><div><b style="text-decoration:underline;text-decoration-style:double;">w</b>ord &nbsp;make it a capital letter</div></div></div>\n' +
-      '<div class="wr-card"><div class="wr-lab">3 · Ask a reader</div>' + ["What part did you like best?", "Was any part hard to follow?"].map(function (q) { return '<div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;width:190px;font-size:12px;font-weight:700;padding-bottom:3px;">' + q + '</div><div style="flex:1;">' + wrLines(2, o.band) + '</div></div>'; }).join("") + '</div>\n' +
+      '<div class="wr-card"><div class="wr-lab">3 · Ask a reader</div>' + ["What part did you like best?", "Was any part hard to follow?"].map(function (q) { return '<div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;width:190px;font-size:12px;font-weight:700;padding-bottom:3px;">' + q + '</div><div style="flex:1;">' + wrLines(o.band === "wide" ? 1 : 2, o.band) + '</div></div>'; }).join("") + '</div>\n' +
       '<div class="wr-card"><div class="wr-lab">4 · The best change I made, and why</div>' + wrLines(2, o.band) + '</div>\n' +
       '<div style="flex:1;min-height:0;"></div>\n';
     return wrSheet(o, st.label + " (fix)", st.emoji + " " + wrEsc(st.label), body, "Fix it up");
@@ -20914,7 +20929,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (typeof out.parent === "string" && out.parent) res.parent = wrInsert(out.parent, wrKeyPage(o));
     return res;
   }
-  var WR_PATH = { steps: WR_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, grade: s.grade }; }) };
+  var WR_PATH = { lines: WR_LINES.slice(), steps: WR_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, grade: s.grade }; }) };
   // WRITEPATH_END
   // NBCURSIVE_START — ✍️ the Cursive path, a notebook-only pathway (Andrew 2026-12-24, on the 3rd–4th readiness report's "Missing
   // subjects" list: "send out tons of sessions and get all the things built and done", and the same day "we use the handwritting

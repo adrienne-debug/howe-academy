@@ -71213,7 +71213,7 @@ function nbCustomCardHtml(kid,p){
 // path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
 // ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
 // pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
-// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7). Nothing else, never the whole node.
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
 const WRITEPATH_STEPS=7;
 function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
 function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
@@ -71251,8 +71251,34 @@ function nbWrPathCardHtml(kid){
   }
   return h+'</div>';
 }
+// 📏 A child's own writing line size (her answer 2026-12-24 to "writing lines by grade": "yes but allow it to be changed per child even
+// if in another grade level"). ONE setting for every page that follows it: the Writing path pages and the 1st–2nd pages (notebooks.js
+// reads it through window.haWriteLinesOf → ctx.writeLines). Mom only, here in Mom's Day ▸ School ▸ Notebooks. Writes (db && !_dryRun()):
+// notebookSettings/<kid>/writeLines = "wide" | "regular" | "narrow" | "single", or removed for "by grade". Nothing else.
+const WRITELINES=[["","By grade","the notebook picks from the grade"],["wide","Wide","double lines, most room — K and 1st"],["regular","Regular","double lines — 2nd"],["narrow","Narrow","double lines — 3rd"],["single","Single","plain lines — 4th and up"]];
+function nbWriteLinesOf(kid){ const v=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writeLines; return WRITELINES.some(o=>o[0]&&o[0]===v)?v:""; }
+window.haWriteLinesOf=function(kid){ return nbWriteLinesOf(kid); };   // notebooks.js wrLinesCtx reads it at build time
+function nbWriteLinesSet(kid,v){
+  if(!momHere()||!kid||!WRITELINES.some(o=>o[0]===v)) return false;
+  if(v===nbWriteLinesOf(kid)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(v) notebookSettings[kid].writeLines=v; else delete notebookSettings[kid].writeLines;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const w=db.ref("notebookSettings/"+kid+"/writeLines"); if(v) w.set(v); else w.remove(); } }catch(e){}
+  nbWrPathRepaint(); return true;
+}
+function nbWriteLinesCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const cur=nbWriteLinesOf(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  return '<div id="nbwritelines-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="font-size:12.5px;font-weight:800;color:#3730a3">📏 Writing line size</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">How big the writing lines are for '+nm+' on the Writing path pages and the 1st–2nd grade pages. Leave it on By grade, or pick a size that fits '+nm+'’s handwriting, whatever the grade. The 1st–2nd pages have two sizes, wide and regular.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+WRITELINES.map(o=>{ const on=o[0]===cur;
+      return '<button onclick="nbWriteLinesSet(\''+kid+'\',\''+o[0]+'\')" aria-pressed="'+on+'" title="'+esc(o[2])+'" style="min-height:36px;padding:5px 12px;border-radius:9px;border:1.5px solid '+(on?'#4338ca':'var(--border)')+';background:'+(on?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(on?'800':'600')+';cursor:pointer;'+F+'">'+esc(o[1])+'</button>'; }).join("")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">'+esc(WRITELINES.filter(o=>o[0]===cur)[0][1]+': '+WRITELINES.filter(o=>o[0]===cur)[0][2])+'. It shows the next time the notebook is built.</div></div>';
+}
 const nbWrPathAmCard0=nbAmPathCardHtml;
-nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid); };   // the card sits right under the 🙋 About Me path card
+nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid)+nbWriteLinesCardHtml(kid); };   // the cards sit right under the 🙋 About Me path card
 // WRITEPATH_END
 // NBCURSIVE_START — ✍️ the Cursive path card (Andrew 2026-12-24, the 3rd–4th readiness report's "Missing subjects" list: "send out
 // tons of sessions and get all the things built and done"; the same day: "we use the handwritting without tears currciulum for
