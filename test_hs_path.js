@@ -64,7 +64,7 @@ ok(/## HSPATH/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"),
 const w = boot(HTML), old = boot(OLDHTML), S = w.hsp, u = w.STARTER_UNITS[ID] && w.STARTER_UNITS[ID]();
 
 console.log("\n2. The unit's record");
-ok(u && u.id === ID && u.starter === ID && u.starterVer === 1 && u.title === "Health and Safety Path" && u.nbInsert === false && !old.STARTER_UNITS[ID], "a new ready-made unit: health_safety_path (its own notebook page, so the Unit Studies block is off)");
+ok(u && u.id === ID && u.starter === ID && u.starterVer === 1 && u.title === "Health and Safety Path" && u.nbInsert === false && u.family === "health" && !old.STARTER_UNITS[ID], "a new ready-made unit: health_safety_path (its own notebook page, so the Unit Studies block is off)");
 ok(J(u.stages.map(s => s.n)) === J([-2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9]) && u.stages.every(s => s.n !== 0 && s.label && s.weeklyFrom === 0), "11 stages: two below 1 for Pre-K–K (never 0), then 1–9", u.stages.map(s => s.n));
 ok(/\(Pre-K–K\)$/.test(u.stages[0].label) && /\(Pre-K–K\)$/.test(u.stages[1].label) && /passwords/i.test(u.stages.find(s => s.n === 6).label) && /online/i.test(u.stages.find(s => s.n === 6).label), "the early stages are labeled (Pre-K–K); Stage 6 is the one on passwords and staying safe online");
 const sideSt = u.stages.filter(s => s.sideOnly);

@@ -64593,7 +64593,7 @@ function _hspDecks(){ const cards=[]; let o=0;
   return [{ key:HSP_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
 function hspUnitRecord(){ const visuals={}; Object.keys(HSP_PIC).forEach(n=>{ visuals[HSP_DECK+"_"+n]=HSP_PIC[n]; });
   return { id:HSP_UNIT_ID, starter:HSP_UNIT_ID, starterVer:1,
-    title:"Health and Safety Path", emoji:"\u26D1\uFE0F", nbInsert:false,   // drills; the notebooks' My healthy habits page follows these cards
+    title:"Health and Safety Path", emoji:"\u26D1\uFE0F", nbInsert:false, family:"health",   // drills; the notebooks' My healthy habits page follows these cards · family: its group on the Units tab
     desc:"Healthy habits and staying safe, Pre-K to 8th grade. For Pre-K and K, two stages a grown-up reads aloud, each card a picture and one short rule. From 1st grade up each card asks \u201Cwhat would you do?\u201D: the child says it, then flips to check. Healthy habits, staying safe (fire, water, wheels and streets), getting help and calling 9-1-1; then food and medicine choices, feelings and friends, and staying safe online with passwords. Three more stages are a parent\u2019s choice and never start by themselves: My body belongs to me, Saying no to tobacco, vaping and alcohol, and Growing and changing. Each has its own button on the child\u2019s row. The notebook prints a weekly My healthy habits page that follows the cards.",
     stages:HSP_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})),
     decks:_hspDecks(), visuals }; }
