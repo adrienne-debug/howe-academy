@@ -70943,6 +70943,124 @@ function nbFirstWeekHtml(kid){
 const nbFirstWeekSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
 // NBFIRSTWEEK_END
+// PLAINWEEK_START — 🗓 school weeks for a family with no lesson book (her "build steps 1 to 4", 2026-12-24, of the plan "Practice
+// week without lessons"; Andrew's ask the same day: a family should be able to use just the notebooks for "summer practice if
+// they have public school kids, or like a daily practice", or as unschoolers). The walk through the app as a brand-new family
+// (2026-12-24) found that a school week only exists once a subject with lessons in order is on the schedule: nothing else ever
+// writes a row into the plan, and with no dated row today is in no week (weekNumForDate), so the Schedule stays empty, the
+// notebook has no daily pages and no drill card shows. But a week needs only the ROWS, not lessons in them — the Builder already
+// writes empty {week,date} rows to keep a plan continuous, and the app as it is builds a full week of daily things from rows
+// like that (pinned by test_plain_week.js, step 1). So this block only LAYS those rows, when Mom asks:
+//   · Mom's Day ▸ 📅 Heads-up shows the card "🗓 Start our school weeks" ONLY to Mom and ONLY while the family's plan has no week
+//     and no dated row at all (pwShow). A family that is already going never sees it, and nothing here runs for it.
+//   · She picks the first Monday and the days (Mon–Fri to start; her "yes agreed" 2026-12-24) and taps Start our weeks: ONE
+//     targeted multi-path update under curriculum/ — lessons/<kid>/<n> = {week,date} and weekDays/<kid>/"Wk w" for every child,
+//     PW_WEEKS weeks ahead (26; "your reccommendation"), plainWeeks = {on,start,days,weeks,at} and lastEdit. A child who already
+//     has a dated row is left alone (one row per date — the Builder's rule). No whole-node write; nothing in ?dryrun=1.
+//   · The first week then builds itself: the write comes back to this device and FIRSTWEEKASK asks the usual self-build. No
+//     line of the generator, the day start, the school-end guard or the re-lay changes, and this block calls none of them.
+//   · The Notebook tab's 🧭 "Before the first week" note gains one line that says where the card is.
+// The week needs one daily thing in the plan (a notebook, a daily subject): with none the card says so and the button waits.
+// Not here yet (steps 3 and 4): adding more rows before the 26 weeks run out, and keeping the Builder's trim off these rows.
+const PW_WEEKS=26;
+const PW_DAYS=["mon","tue","wed","thu","fri","sat"], PW_DAY_NAME={mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat"};
+const PW_DEF=["mon","tue","wed","thu","fri"];
+let pwDaysPick=null, pwStartPick=null, pwMsg="";
+function pwIso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function pwDate(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); if(!m) return null; const d=new Date(parseInt(m[1],10),parseInt(m[2],10)-1,parseInt(m[3],10),12,0,0,0); return isNaN(d.getTime())?null:d; }
+// pure: the Monday of the week a date is in; a Sunday belongs to the coming week (WKB: Sunday is prep day)
+function pwMonday(iso){ const d=pwDate(iso); if(!d) return null; const g=d.getDay(); d.setDate(d.getDate()+(g===0?1:-(g-1))); return pwIso(d); }
+// pure: the rows. kids = every child of the family; has(kid) → true when the child already has a dated row (left alone).
+// → {up:{path:value}, rows:{kid:{n:{week,date}}}, weekDays:{kid:{"Wk w":[n,…]}}, kids:[…], days:n} — paths are under curriculum/
+function pwPlan(startIso,days,weeks,kids,has){
+  const mon=pwMonday(startIso), out={up:{},rows:{},weekDays:{},kids:[],days:0}; if(!mon) return out;
+  const pick=PW_DAYS.filter(function(d){ return (days||[]).indexOf(d)>=0; }); if(!pick.length) return out;
+  const W=Math.max(1,Math.min(60,parseInt(weeks,10)||0));
+  (kids||[]).forEach(function(kid){
+    if(typeof has==="function"&&has(kid)) return;
+    const rows={}, wd={}; let n=0;
+    for(let w=1;w<=W;w++){ const lbl="Wk "+w, arr=[];
+      pick.forEach(function(dn){ const d=pwDate(mon); d.setDate(d.getDate()+(w-1)*7+PW_DAYS.indexOf(dn)); n++; rows[n]={week:lbl,date:pwIso(d)}; arr.push(n); out.up["lessons/"+kid+"/"+n]=rows[n]; });
+      wd[lbl]=arr; out.up["weekDays/"+kid+"/"+lbl]=arr; }
+    out.rows[kid]=rows; out.weekDays[kid]=wd; out.kids.push(kid); out.days=n;
+  });
+  return out;
+}
+function pwKidHasRows(kid){ try{ const L=((currData||{}).lessons||{})[kid]; if(!L) return false; return Object.keys(L).some(function(dn){ return !!(L[dn]&&L[dn].date); }); }catch(e){ return true; } }
+function pwKids(){ try{ return (typeof ROSTER!=="undefined"?ROSTER:[]).slice(); }catch(e){ return []; } }
+// one daily thing in the plan (not paused) — without one the app builds no week at all
+function pwHasDaily(){ try{ const S=(currData||{}).subjects||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).some(function(sk){ const s=S[k][sk]; return !!(s&&!s.paused&&s.tracking==="daily"); }); }); }catch(e){ return false; } }
+// Mom only, a school family only, the plan has answered, and it holds no week and no dated row at all
+function pwShow(){
+  try{
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;
+    if(!momHere()) return false;
+    if(typeof fbCurrLoaded==="undefined"||!fbCurrLoaded||!currData) return false;
+    if(typeof _maxPlanWeek!=="function"||_maxPlanWeek()!==0) return false;
+    if(pwKids().some(pwKidHasRows)) return false;
+    return pwKids().length>0;
+  }catch(e){ return false; }
+}
+function pwStart(){ return pwMonday(pwStartPick||_todayStr()); }
+function pwDays(){ return (pwDaysPick||PW_DEF).slice(); }
+function pwSetStart(v){ if(!pwShow()) return; const m=pwMonday(v); if(m){ pwStartPick=m; pwMsg=""; } renderAll(); }
+function pwToggle(d){ if(!pwShow()||PW_DAYS.indexOf(d)<0) return; const a=pwDays(), i=a.indexOf(d); if(i>=0) a.splice(i,1); else a.push(d); pwDaysPick=PW_DAYS.filter(function(x){ return a.indexOf(x)>=0; }); pwMsg=""; renderAll(); }
+// Start our weeks: the one write
+function pwGo(){
+  const say=function(m){ pwMsg=m; renderAll(); return false; };
+  if(!pwShow()) return false;
+  if(!pwHasDaily()) return say("First put one daily thing on a child’s week, like the notebook. Then come back here.");
+  const days=pwDays(); if(!days.length) return say("Pick at least one day.");
+  const start=pwStart(); if(!start) return say("Pick the first Monday.");
+  const p=pwPlan(start,days,PW_WEEKS,pwKids(),pwKidHasRows);
+  if(!p.kids.length) return say("Nothing to start: every child already has school days.");
+  const at=new Date().toISOString(), rec={on:true,start:start,days:days,weeks:PW_WEEKS,at:at};
+  const up=Object.assign({},p.up); up["plainWeeks"]=rec; up["lastEdit"]=at;
+  if(!db||_dryRun()){ try{ dbg("dryrun: would start school weeks — "+Object.keys(up).length+" paths under curriculum, from "+start); }catch(e){} return say("Practice run: nothing was saved."); }
+  // this device's copy first (its own write comes back as an echo, which the plan listener does not copy)
+  if(!currData.lessons) currData.lessons={}; if(!currData.weekDays) currData.weekDays={};
+  p.kids.forEach(function(kid){ currData.lessons[kid]=p.rows[kid]; currData.weekDays[kid]=p.weekDays[kid]; });
+  currData.plainWeeks=rec; currData.lastEdit=at;
+  try{ if(typeof buildCurrPaceCum==="function") buildCurrPaceCum(); }catch(e){}
+  db.ref("curriculum").update(up).catch(function(err){ try{ dbg("start school weeks: write failed: "+(err&&err.message)); if(typeof gwShowToast==="function") gwShowToast("⚠ Not saved. Check the connection and open the app again."); }catch(e){} });
+  pwMsg=""; pwStartPick=null; pwDaysPick=null;
+  try{ if(typeof gwShowToast==="function") gwShowToast("✓ Your school weeks are started. The first week shows on the Schedule in a moment."); }catch(e){}
+  renderAll();
+  return true;
+}
+function pwNice(iso){ try{ const d=pwDate(iso); return d?d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}):""; }catch(e){ return ""; } }
+function pwMomDayHtml(){
+  try{
+    if(!pwShow()) return "";
+    const start=pwStart(), days=pwDays(), daily=pwHasDaily();
+    const chip=function(d){ const on=days.indexOf(d)>=0; return '<button onclick="pwToggle(\''+d+'\')" style="border:1.5px solid '+(on?'#4338ca':'#c7d2fe')+';background:'+(on?'#4338ca':'#fff')+';color:'+(on?'#fff':'#3730a3')+';border-radius:16px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+PW_DAY_NAME[d]+'</button>'; };
+    let h='<div id="pw-card" style="margin:8px 12px;padding:12px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px">'+
+      '<div style="font-size:13px;font-weight:800;color:#3730a3;margin-bottom:4px">🗓 Start our school weeks</div>'+
+      '<div style="font-size:12px;color:#1f2937;line-height:1.5">There is no school week yet. If your family uses the notebooks and card practice without a lesson book, start your weeks here. You can still add a lesson subject later.</div>';
+    if(!daily) h+='<div style="font-size:12px;color:#92400e;line-height:1.5;margin-top:6px">First put one daily thing on a child’s week, like the notebook. <button onclick="mpSchoolOpen(\'curriculum\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:12px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Open Curriculum</button></div>';
+    h+='<div style="margin-top:8px;font-size:12px;font-weight:800;color:#3730a3">First week</div>'+
+      '<div style="margin-top:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><input type="date" value="'+esc(start||"")+'" onchange="pwSetStart(this.value)" style="border:1.5px solid #c7d2fe;border-radius:8px;padding:5px 8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+
+      '<span style="font-size:12px;color:#1f2937">Week 1 starts '+esc(pwNice(start))+'.</span></div>'+
+      '<div style="margin-top:8px;font-size:12px;font-weight:800;color:#3730a3">School days</div>'+
+      '<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">'+PW_DAYS.map(chip).join("")+'</div>';
+    if(pwMsg) h+='<div style="margin-top:8px;font-size:12px;font-weight:700;color:#b45309">'+esc(pwMsg)+'</div>';
+    h+='<button onclick="pwGo()" style="margin-top:10px;border:none;background:'+(daily?'#4338ca':'#a5b4fc')+';color:#fff;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Start our weeks</button>'+
+      '<div style="margin-top:6px;font-size:11px;color:#4b5563;line-height:1.4">This makes school days for every child for the next '+PW_WEEKS+' weeks. Holidays and days off still come from the calendar.</div></div>';
+    return h;
+  }catch(e){ return ""; }
+}
+function pwNbLineHtml(kid){
+  try{
+    if(!kid||!pwShow()) return "";
+    return '<div id="pw-nbline" style="margin-top:6px;padding:8px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc;font-size:11.5px;color:#1f2937;line-height:1.5">🗓 No lesson book, only the notebooks and card practice? Start your school weeks in Mom’s Day, under 📅 Heads-up.</div>';
+  }catch(e){ return ""; }
+}
+// The hooks: each chains to whatever is there, and this runs after it.
+const pwMomDay0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml(); }catch(e){} return pwMomDay0()+a; };
+const pwSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return pwSetupRow0(kid)+pwNbLineHtml(kid); };
+// PLAINWEEK_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like
