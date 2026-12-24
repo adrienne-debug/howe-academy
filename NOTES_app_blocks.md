@@ -3231,8 +3231,6 @@ row in the Units list: the family picks or types its pieces, and each skill kind
   3rd up reads, fills blanks, copies a line, writes from memory on Friday. A long piece gets no blanks.
 - Memory skills: `memwDay` (a day's numbers, sentence, backward run, steps) and `memwLooks` (the week's two rounds, nothing
   shared), seeded by child + week + day. The script and the answers print only in the parent guide.
-=======
->>>>>>> origin/main
 
 ## LIB34RULE
 
@@ -3243,4 +3241,3 @@ row in the Units list: the family picks or types its pieces, and each skill kind
 - Mom's own switch (on saved as true) wins. Guide line + `nbWaiting` (wrapped) name what waits.
 - Joins the build by wrapping `lurBuild` (no new line in generate()). Fixture `test_fixtures/lib34_rule_out.js` (.nb);
   tests that pin `lurBuild` / `nbWaiting` or build a bare 3rd–4th notebook take it out first. Test: `test_lib34_rule.js`.
->>>>>>> origin/claude/project-thread-yopiha
