@@ -48,11 +48,11 @@ const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) === HTML.indexOf("// STARTER_UNITS_END\n") + "// STARTER_UNITS_END\n".length, "one FRACPATH block, right after the starter units (it registers itself, so no registry line is touched)");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// STAGEFRONT_END\n" + A) > HTML.indexOf("// STARTER_UNITS_END\n"), "one FRACPATH block, after the starter units and the stage-front block (it registers itself, so no registry line is touched)");
 ok(/2026-12-24/.test(blk) && /NOTES_app_blocks\.md § FRACPATH/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(/## FRACPATH/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), u = w.STARTER_UNITS.fractions_path && w.STARTER_UNITS.fractions_path(), K = w.fra;
-ok(u && u.id === "fractions_path" && u.starter === "fractions_path" && u.starterVer === 1 && u.nbInsert === false && u.title === "Fractions and Decimals Path", "a new starter path: fractions_path, starterVer 1");
+ok(u && u.id === "fractions_path" && u.starter === "fractions_path" && u.starterVer === 1 && u.nbInsert === false && u.title === "Fractions and Decimals Path" && u.family === "numbers", "a new starter path: fractions_path, starterVer 1, in the numbers family");
 const LABELS = ["Halves & fourths", "Thirds & the whole", "Writing fractions", "Fractions on a number line", "Equal fractions", "Comparing fractions", "Mixed numbers", "Adding, taking away & times", "Tenths & hundredths", "Comparing decimals & money"];
 ok(J(u.stages.map(s => s.label)) === J(LABELS) && J(u.stages.map(s => s.n)) === J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), "10 stages, easiest first: halves, fourths and thirds in front (1st–2nd), then 3rd grade, then 4th", u.stages.map(s => s.label));
 ok(J(u.decks.map(d => [d.key, d.mode, d.introCap, d.groupBy])) === J([["Shapes", "flash", 2, "family"], ["Fractions", "flip", 2, "family"], ["Decimals", "flip", 2, "family"], ["Math Facts", "quiz", 3, "family"]]), "four decks: its own Fractions and Decimals (flip, two new cards at a time) and the two it shares", u.decks.map(d => [d.key, d.mode, d.introCap]));

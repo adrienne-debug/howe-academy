@@ -64170,6 +64170,60 @@ function suHtml(u,esc){
 }
 // STARTERUP_END
 // STARTER_UNITS_END
+// STAGEFRONT_START — the Pre-K/K stages that sit in FRONT of a unit, made friendly (Andrew 2026-12-23, to the plan of easier
+// first stages for the new units: "and coordinating notebook pages go"; the three things below were named to him the same day as
+// what the stages left behind, and asked for as one follow-up). The Story Words Path, Science Starters and First Vocabulary each
+// number their read-aloud Pre-K/K stages with minus numbers (−4 … −1) so that a child already on Stage 1 or later keeps their place. That
+// left three rough edges, fixed here for every unit that has such stages (a unit without one is untouched, byte for byte):
+//   1. The name. Units printed the number as it is ("Stage -4 · Who is in the story (Pre-K–K)", "-4. …" in the Start form).
+//      Now a stage with a minus number is an "Early stage" and its label stands alone in lists. Stage 1 and later read as they always did.
+//   2. The Start form opened on the lowest stage for every child, so a 1st or 2nd grader landed on a Pre-K/K stage. Now it
+//      opens there only for a child whose grade is Pre-K or K; any other child (or one with no grade set) opens on Stage 1,
+//      as before the early stages existed. Mom can still pick any stage.
+//   3. "Starts by itself": a child who finished the last early stage rolled on into Stage 1, which has cards to READ. Now
+//      that one step waits for Mom's ➡ (Mom's Day says "ready — waiting for ➡"); between early stages, and from Stage 1 on,
+//      by itself works as it did.
+// How: nothing above is edited. Each function that prints or decides is wrapped here (the way the notebook's setup row is wrapped), so
+// the lines other tests pin stay as they are. Writes: none of its own (the Start form's and ➡'s writes are theirs).
+// More: NOTES_app_blocks.md § STAGEFRONT.
+// PURE: is this unit's stage an early one? Early stages have minus numbers. (0 is not one: NC Envirothon has a Stage 0 of its own.)
+function sfEarly(n){ n=Number(n); return n===n&&n<0; }
+// PURE: the same words with a minus-numbered stage named kindly. A text with no such stage comes back as it is.
+function sfWords(h){
+  if(typeof h!=="string"||!/-\d/.test(h)) return h;
+  return h.replace(/Stage -\d+ starts by itself/g,"The next early stage starts by itself")
+    .replace(/Start Stage -\d+: /g,"Start: ")
+    .replace(/\b([Ss])tage -\d+\b/g,(m,s)=>(s==="S"?"Early stage":"early stage"))
+    .replace(/(^|>| \u00B7 )-\d+\. /g,"$1");
+}
+// PURE-ish (reads the unit and the loaded drills): is this child on the LAST early stage, so the next stage is Stage 1 or later?
+function sfHolds(u,kid){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!sfEarly(ks.stage)||typeof _ustStagesWithCards!=="function") return false;
+  const nx=_ustStagesWithCards(u).find(s=>s.n>Number(ks.stage)); return !!(nx&&!sfEarly(nx.n));
+}
+// PURE-ish (reads the grade Mom set): the stage the Start form opens on for this child — the lowest early stage for a Pre-K or
+// K child, else the first stage that is not early. null = leave the form as it opened.
+function sfStartStage(u,kid){
+  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length||!sfEarly(sts[0].n)) return null;
+  let g=null; try{ g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; }catch(e){ g=null; }
+  if(g&&(g.key==="PreK"||g.key==="K")) return null;
+  const main=sts.find(s=>!sfEarly(s.n)); return main?main.n:null;
+}
+if(typeof _unitStageRowsHtml==="function"){ const _sfWas=_unitStageRowsHtml; _unitStageRowsHtml=function(u,roster){ return sfWords(_sfWas(u,roster)); }; }
+if(typeof _starterUnitsHtml==="function"){ const _sfWas=_starterUnitsHtml; _starterUnitsHtml=function(){ return sfWords(_sfWas.apply(this,arguments)); }; }
+if(typeof utsKidHTML==="function"){ const _sfWas=utsKidHTML; utsKidHTML=function(kid,isMom){ return sfWords(_sfWas(kid,isMom)); }; }
+if(typeof suHtml==="function"){ const _sfWas=suHtml; suHtml=function(u,esc){ return sfWords(_sfWas(u,esc)); }; }
+if(typeof unitStageFormOpen==="function"){ const _sfWas=unitStageFormOpen;
+  unitStageFormOpen=function(unitId,kid){ _sfWas(unitId,kid);
+    const f=(typeof unitStageForm!=="undefined")?unitStageForm:null, u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId];
+    if(!f||f.unitId!==unitId||f.kid!==kid||!u) return;
+    const n=sfStartStage(u,kid); if(n!=null&&f.stage!==n) unitStageFormSet("stage",n); }; }
+if(typeof saCan==="function"){ const _sfWas=saCan; saCan=function(u,kid){ return sfHolds(u,kid)?false:_sfWas(u,kid); }; }
+if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
+  saRowHtml=function(u,kid,isMom){
+    if(isMom&&sfHolds(u,kid)) return '<div class="sa-row" style="margin-top:6px;font-size:11px;color:#374151">\u27A1 The next stage has cards to read, so it waits for your tap</div>';
+    return sfWords(_sfWas(u,kid,isMom)); }; }
+// STAGEFRONT_END
 // FRACPATH_START — 🍕 Fractions and Decimals Path: fractions and decimals as a unit with a drill, from a 1st grader's halves and
 // fourths to a 4th grader's decimals (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all
 // the things built and done" — piece 2, the Fractions and Decimals Path, with the 1st–2nd grade halves, fourths and thirds
@@ -64191,7 +64245,7 @@ function suHtml(u,esc){
 // it (½, ³⁄₁₀ with the fraction slash) and a decimal point in a name is "․" (U+2024); backs keep real periods.
 // notebooks.js keeps the same drawings (NB_FRACPATH; test_frac_path.js holds the two together) for the weekly "Fractions and
 // decimals" page, which prints only when the child has these cards. Registers itself here (as LAFIRST does), so the registry's
-// own lines are untouched; the drill has two lines of its own (the card's picture, and the answer-card line). Nothing in this
+// own lines are untouched (family = its family on the Units tab, UNITFAMILY); the drill has two lines of its own (the card's picture, and the answer-card line). Nothing in this
 // block writes anything: ＋ Add and the stage form do. More: NOTES_app_blocks.md § FRACPATH.
 const FRA_ID="fractions_path", FRA_DECK="Fractions", FRA_DEC="Decimals", FRA_COL=["#93c5fd","#fca5a5","#86efac","#fcd34d","#c4b5fd","#fdba74"];
 // FRADRAW_START — the pictures (the same text in index.html FRACPATH and notebooks.js NB_FRACPATH; test_frac_path.js holds the two together)
@@ -64410,7 +64464,7 @@ function _fraDecks(){ const mf={}; _mfpCards().forEach(c=>{ mf[c.name]=c; });
     else D[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
   return [D.Shapes,D[FRA_DECK],D[FRA_DEC],D["Math Facts"]]; }
 function fraRecord(){ return { id:FRA_ID, starter:FRA_ID, starterVer:1,
-  title:"Fractions and Decimals Path", emoji:"\u{1F355}", nbInsert:false,   // drills; the notebooks' Fractions and decimals page prints the kinds of question this path has reached
+  title:"Fractions and Decimals Path", emoji:"\u{1F355}", nbInsert:false, family:"numbers",   // drills; the notebooks' Fractions and decimals page prints the kinds of question this path has reached
   desc:"Fractions and decimals from 1st grade to 4th. Halves and fourths first, then thirds and the whole, all in words (1st\u20132nd grade). Then writing fractions, fractions on a number line, equal fractions and comparing (3rd grade). Then mixed numbers, adding and taking away with the same bottom number, a whole number times a fraction, tenths and hundredths as decimals, comparing decimals and money (4th grade). Two new cards at a time: the card shows a picture and a question, the child says the answer, then flips to check. It shares its first shape cards with the Shapes Path and its decimal facts with the Math Fluency Path, so a child never gets the same card twice. The notebook\u2019s Fractions and decimals page has the child color, write and mark fractions, only of the kinds this path has reached. Best with something real to cut or fold: paper strips, a sandwich, an apple.",
   stages:FRA_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
   decks:_fraDecks() }; }
@@ -64422,60 +64476,6 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[FRA_DECK]={main:"Look at the picture and read the question out loud. They say the answer, then flip to check. The bottom number is how many equal parts make the whole; the top is how many we count. Cut or fold something real too.",kid:"Look at the picture. Say the answer, then flip!"};
   STARTER_HOWTO[FRA_DEC]={main:"Read the question out loud. They say the answer, then flip to check. The first place after the point is tenths, the second is hundredths. Dimes and pennies help: a dime is 0.1 of a dollar, a penny is 0.01.",kid:"Look at the picture. Say the answer, then flip!"}; }
 // FRACPATH_END
-// STAGEFRONT_START — the Pre-K/K stages that sit in FRONT of a unit, made friendly (Andrew 2026-12-23, to the plan of easier
-// first stages for the new units: "and coordinating notebook pages go"; the three things below were named to him the same day as
-// what the stages left behind, and asked for as one follow-up). The Story Words Path, Science Starters and First Vocabulary each
-// number their read-aloud Pre-K/K stages with minus numbers (−4 … −1) so that a child already on Stage 1 or later keeps their place. That
-// left three rough edges, fixed here for every unit that has such stages (a unit without one is untouched, byte for byte):
-//   1. The name. Units printed the number as it is ("Stage -4 · Who is in the story (Pre-K–K)", "-4. …" in the Start form).
-//      Now a stage with a minus number is an "Early stage" and its label stands alone in lists. Stage 1 and later read as they always did.
-//   2. The Start form opened on the lowest stage for every child, so a 1st or 2nd grader landed on a Pre-K/K stage. Now it
-//      opens there only for a child whose grade is Pre-K or K; any other child (or one with no grade set) opens on Stage 1,
-//      as before the early stages existed. Mom can still pick any stage.
-//   3. "Starts by itself": a child who finished the last early stage rolled on into Stage 1, which has cards to READ. Now
-//      that one step waits for Mom's ➡ (Mom's Day says "ready — waiting for ➡"); between early stages, and from Stage 1 on,
-//      by itself works as it did.
-// How: nothing above is edited. Each function that prints or decides is wrapped here (the way the notebook's setup row is wrapped), so
-// the lines other tests pin stay as they are. Writes: none of its own (the Start form's and ➡'s writes are theirs).
-// More: NOTES_app_blocks.md § STAGEFRONT.
-// PURE: is this unit's stage an early one? Early stages have minus numbers. (0 is not one: NC Envirothon has a Stage 0 of its own.)
-function sfEarly(n){ n=Number(n); return n===n&&n<0; }
-// PURE: the same words with a minus-numbered stage named kindly. A text with no such stage comes back as it is.
-function sfWords(h){
-  if(typeof h!=="string"||!/-\d/.test(h)) return h;
-  return h.replace(/Stage -\d+ starts by itself/g,"The next early stage starts by itself")
-    .replace(/Start Stage -\d+: /g,"Start: ")
-    .replace(/\b([Ss])tage -\d+\b/g,(m,s)=>(s==="S"?"Early stage":"early stage"))
-    .replace(/(^|>| \u00B7 )-\d+\. /g,"$1");
-}
-// PURE-ish (reads the unit and the loaded drills): is this child on the LAST early stage, so the next stage is Stage 1 or later?
-function sfHolds(u,kid){
-  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!sfEarly(ks.stage)||typeof _ustStagesWithCards!=="function") return false;
-  const nx=_ustStagesWithCards(u).find(s=>s.n>Number(ks.stage)); return !!(nx&&!sfEarly(nx.n));
-}
-// PURE-ish (reads the grade Mom set): the stage the Start form opens on for this child — the lowest early stage for a Pre-K or
-// K child, else the first stage that is not early. null = leave the form as it opened.
-function sfStartStage(u,kid){
-  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length||!sfEarly(sts[0].n)) return null;
-  let g=null; try{ g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; }catch(e){ g=null; }
-  if(g&&(g.key==="PreK"||g.key==="K")) return null;
-  const main=sts.find(s=>!sfEarly(s.n)); return main?main.n:null;
-}
-if(typeof _unitStageRowsHtml==="function"){ const _sfWas=_unitStageRowsHtml; _unitStageRowsHtml=function(u,roster){ return sfWords(_sfWas(u,roster)); }; }
-if(typeof _starterUnitsHtml==="function"){ const _sfWas=_starterUnitsHtml; _starterUnitsHtml=function(){ return sfWords(_sfWas.apply(this,arguments)); }; }
-if(typeof utsKidHTML==="function"){ const _sfWas=utsKidHTML; utsKidHTML=function(kid,isMom){ return sfWords(_sfWas(kid,isMom)); }; }
-if(typeof suHtml==="function"){ const _sfWas=suHtml; suHtml=function(u,esc){ return sfWords(_sfWas(u,esc)); }; }
-if(typeof unitStageFormOpen==="function"){ const _sfWas=unitStageFormOpen;
-  unitStageFormOpen=function(unitId,kid){ _sfWas(unitId,kid);
-    const f=(typeof unitStageForm!=="undefined")?unitStageForm:null, u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId];
-    if(!f||f.unitId!==unitId||f.kid!==kid||!u) return;
-    const n=sfStartStage(u,kid); if(n!=null&&f.stage!==n) unitStageFormSet("stage",n); }; }
-if(typeof saCan==="function"){ const _sfWas=saCan; saCan=function(u,kid){ return sfHolds(u,kid)?false:_sfWas(u,kid); }; }
-if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
-  saRowHtml=function(u,kid,isMom){
-    if(isMom&&sfHolds(u,kid)) return '<div class="sa-row" style="margin-top:6px;font-size:11px;color:#374151">\u27A1 The next stage has cards to read, so it waits for your tap</div>';
-    return sfWords(_sfWas(u,kid,isMom)); }; }
-// STAGEFRONT_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a

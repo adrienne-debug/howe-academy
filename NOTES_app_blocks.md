@@ -2433,7 +2433,7 @@ by its marks and takes its own clause out of the answer-card line, so an edit in
 `story_words_out.js` calls it first in `out` and `nb`).
 
 - **fractions_path** — a starter path (🍕 Fractions and Decimals Path, starterVer 1). The block sits right after
-  `// STARTER_UNITS_END` and registers itself (`STARTER_UNITS[FRA_ID]=fraRecord`, as LAFIRST does), so no registry line is
+  `// STAGEFRONT_END` (outside STARTER_UNITS_START…END), carries `family:"numbers"`, and registers itself (`STARTER_UNITS[FRA_ID]=fraRecord`, as LAFIRST does), so no registry line is
   touched and the tests that slice STARTER_UNITS_START…END do not see it. It sets `STARTER_HOWTO.Fractions` / `.Decimals`.
 - **FRA_STAGES**, ten stages. 1st–2nd grade, in words: 1 Halves & fourths, 2 Thirds & the whole. 3rd grade: 3 Writing
   fractions, 4 Fractions on a number line, 5 Equal fractions, 6 Comparing fractions. 4th grade: 7 Mixed numbers, 8 Adding,
