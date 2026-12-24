@@ -2747,3 +2747,40 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - `PICV_WORDS`: word → [kind, picture, the other picture, show-it line, own draw-it line]. Must hold exactly the unit's 44 words
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
+
+## VOCAB34
+
+- First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
+  right after `// PKVOCAB_END`; it wraps `STARTER_UNITS.first_vocabulary` once more (`v34Add`) and changes no other line.
+- **Stages 4–8** "3rd grade words", **9–13** "4th grade words": the Word of the day ladder's words (ladders/word_of_day.json,
+  levels g3 and g4), 24 groups of five per grade in the ladder's order, five groups to a stage. `V34_SETS` holds word, meaning,
+  synonyms and example sentence; test_vocab34.js holds every row equal to the ladder file. If the ladder file is rebuilt, rebuild
+  the table (the test says which rows differ).
+- **Stages 14–15** "Science and study words": the built-in 4th grade Vocabulary list (`MAST_ELLIS_BANK.Vocabulary`) less the six
+  words the ladder already has. Their rows carry no meaning: the back is `MAST_VOCAB_DEFS`' own.
+- **One card per word.** A word the Vocabulary deck already holds (12 ladder words sit on Stages 1–3) is not added again. A word
+  `MAST_VOCAB_DEFS` has a back for keeps that back (a back is saved by the word alone, so another back would change the other
+  deck's card of the same name: melt, solid, scarce, observe …).
+- **Word Skills** side deck (`side:true`, WFSPELL's rule) on Stages 4–13: `V34_SKILLS`, [front, back, 1 = names the idea].
+  Fronts: "a synonym for X", "the opposite of X" (X a word of the same stage), "two meanings: X" (back "A · B"), or the saying
+  itself. No . # $ [ ] / in a front. The ladder's ten two-meaning words live here, not on the Vocabulary deck.
+- A family's copy gets it by ＋ Add the new stages (starterVer 2 → 3): 267 Vocabulary cards, the deck, 12 stages; no kid write.
+- The 4th grader's hook-up row is a getter added to `UA_ATTACH.first_vocabulary` (Howe only): stage = `v34Frontier(u,kid,9)`,
+  the first stage from 9 up with a Vocabulary word not on his ladder; fill + backs + keepLater + strayOk + newDeckStyle. To
+  land him on his own words instead, change the 9 to 14.
+- `gradeStart` on the record: 3rd grade → Stage 4, 4th grade → Stage 9 (both `later`), for the one-tap start once it covers
+  those grades.
+- `window.haVocab34 = { word, other, ask, deck }` is what the notebook reads (NB_VOCAB34).
+
+## NB_VOCAB34
+
+- The weekly **Word Meanings** page for the 3rd–4th grade library notebook (notebooks.js, block right after NB_PICVOCAB_END).
+  `v34Week` returns vcWeek's shape, so NB_VOCABPAGE's `vcBody` / `vcLbPage` / `vcLbAnswers` draw it. Three NB_VOCABPAGE lines
+  changed: the library hook-up (`v34Lib(band, ctx, wn)` for any band but 1-2), the guide line (`vcw.ways`), the answers page
+  (`w.how`).
+- Parts: match (a meaning that names its own word has the word left out), Which one? (the word's example sentence with a gap,
+  or the word that means almost the same; up to two Word Skills cards as questions from `haVocab34.ask`), two sentences to
+  write, a drawing. A full page gives up an ask so the drawing box keeps room (`tall() > 14`).
+- A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
+- Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
+  those words (not the new asks).

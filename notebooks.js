@@ -3883,7 +3883,7 @@
   }
   function vcLbAnswers(o, w) {
     var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + vcLbVars() + '">\n' +
-      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + VC_HOW + '</div>') + '\n' + lbCard(lbLabel("What a right one looks like") + vcKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + (w.how || VC_HOW) + '</div>') + '\n' + lbCard(lbLabel("What a right one looks like") + vcKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
     return lbPage("Parent guide — Word Meanings", "Parent guide · for the grown-up", "Word Meanings — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
   }
   // NB_VOCABPAGE_END
@@ -4029,6 +4029,85 @@
       '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
   }
   // NB_PICVOCAB_END
+
+  // NB_VOCAB34_START — 📚 the weekly "Word meanings" page opens to the 3rd–4th grade 📚 library notebook (Andrew 2026-12-24, the
+  // 3rd–4th grade build list, piece 6: "Vocabulary 3rd–4th … Word meanings page opened to 3rd–4th"; his rule 2026-12-18: everything
+  // in the notebook comes from a unit that is on and feeds the drill). Same page, same parts (NB_VOCABPAGE's vcBody draws it), for
+  // the child's own Vocabulary cards from First Vocabulary's 3rd–4th grade stages (index.html VOCAB34), used another way than
+  // the drill uses them, the way word meaning is taught at this age (Beck, McKeown & Kucan: many meetings with a word in new
+  // settings; L.3.4a / L.4.4a, the sentence around a word as a clue; L.4.5c, a word and its synonyms and antonyms):
+  //   · Match: a line from each word to what it means;
+  //   · Which one? for a word: the sentence it fits ("Which word fits?" with the word left out of its example sentence), or the
+  //     word that means almost the same; for a Word Skills card (a saying, a synonym or antonym, a word with two meanings):
+  //     what it means, with one right choice and one that is plainly not;
+  //   · Write a sentence with the word, and Draw it.
+  // A word of Stages 1–3 keeps its own 1st–2nd grade asks (VC_WORDS). The meanings, synonyms, example sentences and the Word
+  // Skills questions are the app's (window.haVocab34, one home for them); without it a word still gets a sentence to write and
+  // a picture to draw. Only cards the child is learning or has learned (a parked card is not started). No Vocabulary cards →
+  // null and the notebook prints exactly as before. Other bands and every built-in notebook: untouched. Writes nothing.
+  var V34_CAT = "Word Skills";
+  var V34_HOW = "These are your child\u2019s own Vocabulary drill words: the ones being learned now, then words already learned taking turns. The drill asks what a word means. This page has your child use the word instead: match it to its meaning, pick the word that fits a sentence or the word that means almost the same, write a sentence with it and draw it. " +
+    "Questions about sayings, opposites and words with two meanings come from the Word Skills cards. A child keeps a new word after meeting it many times in many ways, so use the week\u2019s words out loud too. Spelling does not count on this page. If a choice is off, talk about why rather than giving the answer.";
+  function v34Api() { try { var a = (typeof window !== "undefined" && window) ? window.haVocab34 : null; return (a && typeof a.word === "function" && typeof a.ask === "function" && typeof a.other === "function") ? a : null; } catch (e) { return null; } }
+  function v34First(s) { return String(s || "").split(", ")[0]; }
+  function v34Blank(ex, w) { var re = new RegExp("\\b" + String(w).replace(/[^A-Za-z' -]/g, "") + "\\b", "i"); return re.test(String(ex || "")) ? String(ex).replace(re, "_______") : ""; }
+  // This week's page in vcWeek's own shape (plus `ways` and `how` for the grown-up's lines), or null.
+  function v34Week(ctx, wn) {
+    var api = v34Api(), items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], skl = [], skk = [];
+    items.forEach(function (it) {
+      if (!it || it.status === "parked") return;
+      var cat = String(it.subject || "").trim(), w = String(it.prompt == null ? "" : it.prompt).trim(), key = w.toLowerCase();
+      if (cat === V34_CAT) { if (!seen["\u0001" + key]) { seen["\u0001" + key] = 1; (it.status === "introduction" ? skl : skk).push(w); } return; }
+      if (cat !== VC_CAT || !VC_OK.test(w) || seen[key]) return; seen[key] = 1;
+      var row = Object.prototype.hasOwnProperty.call(VC_WORDS, key) ? VC_WORDS[key] : null, d = (!row && api) ? api.word(w) : null;
+      (it.status === "introduction" ? learn : known).push({ w: w, row: row, d: (d && d.def) ? d : null });
+    });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, slots = 5 - Math.min(3, learn.length), k = known.length ? (n * slots) % known.length : 0;
+    var turn = learn.slice(0, 3).concat(known.slice(k)).concat(known.slice(0, k)).slice(0, 5);   // being learned first; the learned ones move on by as many as fit, so each comes around
+    var seed = vcSeed(String((ctx && (ctx.nbKid || ctx.nbKidName)) || "") + "|" + n), num = 0;
+    var from = function (start) { return turn.map(function (x, i) { return turn[(start + i) % turn.length]; }); };
+    // a meaning that names its own word ("To ponder is to think …") would give the match away: the word is left out of it
+    var means = function (x) { return x.row ? x.row[0] : x.d ? String(x.d.def).replace(new RegExp("\\b" + x.w.replace(/[^A-Za-z' -]/g, "") + "(?:s|es|d|ed|ing|ly)?\\b", "gi"), "_____") : ""; };
+    var mw = turn.filter(means).slice(0, 4), match = [], defs = [];
+    if (mw.length >= 2) {
+      var ord = mw.map(function (x, i) { return i; }), sh = seed;
+      for (var i = ord.length - 1; i > 0; i--) { sh = (sh * 73 + 11) % 100003; var j = sh % (i + 1), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+      if (ord.every(function (v, i) { return v === i; })) ord.push(ord.shift());   // never straight across
+      defs = ord.map(function (wi, i) { return { L: "ABCD".charAt(i), t: means(mw[wi]) }; });
+      match = mw.map(function (x, wi) { return { n: ++num, w: x.w, at: "ABCD".charAt(ord.indexOf(wi)) }; });
+    }
+    // the Word Skills cards: the ones being learned first, then learned ones taking turns; up to two that can be asked
+    var sks = [];
+    if (api) { var sk0 = skk.length ? (n * 2) % skk.length : 0; skl.concat(skk.slice(sk0)).concat(skk.slice(0, sk0)).forEach(function (name, i) { if (sks.length >= 2) return; var a = api.ask(name, seed + i); if (a && a.q && a.right && a.wrong && a.right !== a.wrong) sks.push(a); }); }
+    // which one, for the words: the sentence it fits, or the word that means almost the same, turn and turn about
+    var asks = [];
+    from(2 % turn.length).forEach(function (x, i) {
+      if (asks.length >= (sks.length ? 2 : 3)) return;
+      if (x.row) { asks.push({ w: x.w, q: x.row[1], right: x.row[2], wrong: x.row[3] }); return; }
+      if (!x.d) return;
+      var far = api.other(x.w, seed + i), cloze = v34Blank(x.d.ex, x.w);
+      var mate = turn.filter(function (y) { return y.w !== x.w && y.d && y.d.group !== x.d.group; })[0];
+      var wrongW = mate ? mate.w : far ? far.w : "", syn = v34First(x.d.syn), wrongS = far ? v34First(far.syn) : "";
+      if (cloze && wrongW && (asks.length % 2 === 0 || !syn || !wrongS)) asks.push({ w: x.w, q: "Which word fits? " + cloze, right: x.w, wrong: wrongW });
+      else if (syn && wrongS && syn !== wrongS) asks.push({ w: x.w, q: "Which word means almost the same as " + x.w + "?", right: syn, wrong: wrongS });
+    });
+    // room for the drawing: long meanings and long asks take lines, so a full page gives up an ask (never its last one of a kind)
+    var tall = function () { return defs.reduce(function (t, d) { return t + Math.max(1, Math.ceil(d.t.length / 38)); }, 0) + asks.concat(sks).reduce(function (t, a) { return t + ((a.q + a.right + a.wrong).length > 58 ? 2 : 1) + (a.q.length > 62 ? 1 : 0); }, 0); };
+    while (tall() > 14 && asks.length > 1) asks.pop();
+    while (tall() > 14 && sks.length > 1) sks.pop();
+    var which = asks.concat(sks).map(function (a) {
+      var flip = vcSeed(a.w + "|" + seed) % 2 === 1;
+      return { n: ++num, w: a.w, q: a.q, a: flip ? a.wrong : a.right, b: flip ? a.right : a.wrong, right: a.right };
+    });
+    var stems = turn.slice(0, 2).map(function (x) { return { n: ++num, w: x.w, s: x.row ? x.row[4] : "" }; });
+    var dw = from(n % turn.length)[0];
+    var draw = { w: dw.w, t: (dw.row && dw.row[5]) ? dw.row[5] : "Draw a picture that shows " + dw.w + "." };
+    return { words: turn.map(function (x) { return { w: x.w }; }), match: match, defs: defs, which: which, stems: stems, draw: draw, act: "", ways: "match, choose, write, draw", how: V34_HOW };
+  }
+  // the 📚 library notebook's band: 3rd–4th grade gets it, every other band null
+  function v34Lib(band, ctx, wn) { return band === "3-4" ? v34Week(ctx, wn) : null; }
+  // NB_VOCAB34_END
 
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
@@ -15462,7 +15541,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
-    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : null; if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (match, choose, write, draw, act): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing)
+    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
