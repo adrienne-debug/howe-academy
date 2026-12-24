@@ -57,7 +57,9 @@ console.log("off a browser");
   ok(own.length >= 6 && !diff.length, own.length + " notebooks that are not library notebooks (each child's own, the starter, a Pre-K look, 🤖 4th grade): byte for byte as before", diff.map((d) => d[0]));
   const LIBS = [["ben", "1st Grade", "g1", { masteryItems: SIGHT }], ["cy", "3rd Grade", "g3", {}], ["dee", "5th Grade", "g5", {}], ["sam", "7th Grade", "g78", {}]];
   const un = (h) => h.replace(/<div class="lbf-learn" style="flex:1;min-height:\d+px;overflow:hidden;container:lbf \/ size;/g, '<div style="flex:1;min-height:0;').replace(/<div class="lbf-draw" style="flex:1;min-height:0;overflow:hidden;/g, '<div style="flex:1;min-height:90px;')
-    .replace(/<style>@container lbf \(max-height:\d+px\)\{\.lbf-draw\{display:none!important\}\}<\/style>/g, "").replace(/<div class="lbf-card" style="/g, '<div style="');
+    .replace(/<style>@container lbf \(max-height:\d+px\)\{\.lbf-draw\{display:none!important\}\}<\/style>/g, "").replace(/<div class="lbf-card" style="/g, '<div style="')
+    // 🧒 YOUNGPAGE (2026-12-24, test_young_page.js): a 1st grader's wide writing lines step down to the regular size when the learned box is short. That rule sits inside the learned box and only exists when the box can be measured, so it goes with the box.
+    .replace(/<style>@container lbf \(max-height:\d+px\)\{\.lbf-learn \.ygp-line\{[^}]*\}\}<\/style>/g, "");
   let seen = 0; const bad = [];
   LIBS.forEach(([kid, g, lv, x]) => { let n, o; try { n = NB.generate(kid, ctxFor(NB, kid, g, lv, 16, null, x)); o = OLD.generate(kid, ctxFor(OLD, kid, g, lv, 16, null, x)); } catch (e) { bad.push(kid + " threw " + e.message); return; }
     if (/nb-autofit|data-nb-fonts/.test(n.student + n.parent)) bad.push(kid + ": a script or font names off a browser");
