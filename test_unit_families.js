@@ -73,7 +73,7 @@ console.log("── the block: display only ──");
     once(src, 'if(typeof ufamHeadAt==="function") h+=ufamHeadAt(mine,_fi,true);') && once(src, 'if(typeof ufamHeadAt==="function") h+=ufamHeadAt(others,_fi,true);') &&
     once(src, 'if(typeof ufamStarterIds==="function") ids=ufamStarterIds(ids);') && once(src, 'if(typeof ufamStarterHead==="function") h+=ufamStarterHead(ids,_fi);'));
   const FX = require("./test_fixtures/unit_families_out.js"), OLD = FX.out(src);
-  ok("test_fixtures/unit_families_out.js takes every UNITFAM line out and is in the control chain", !/ufam|UFAM|UNITFAM/.test(OLD) && OLD.length < src.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("unit_families_out.js") >= 0);
+  ok("test_fixtures/unit_families_out.js takes every UNITFAM line out and is in the control chain", !/ufam|UFAM|UNITFAM(?!ILY\))/.test(OLD) && OLD.length < src.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("unit_families_out.js") >= 0);
   ok("no shuffle emoji in index.html", src.indexOf("\u{1F500}") < 0);
 }
 

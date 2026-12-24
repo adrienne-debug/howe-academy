@@ -19919,6 +19919,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function ygpPage(pg, wash) {
     if (/ — Daily page<\/div>/.test(pg.slice(0, 200))) return pg.split("padding:8px 14px;").join("padding:5px 14px;").replace(YGP_BODY, '<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">')
       .replace(/font-size:13px;(font-weight:600;color:[^;"]+;line-height:1\.25;)padding:4px 0;/g, "font-size:" + YGP_KEEP + "15px;$1padding:3px 0;");
+    // The reading skills page (Story Words Path Stages 5–13, NB_READSKILLS, built the same day) is laid out to fill its page at
+    // its own sizes: with bigger type its last line ("Sketch the most important moment.") was cut off. A child that far along
+    // the path reads at that level, so its type stays as it is (found when the two were first put together, 2026-12-24).
+    if (pg.indexOf('class="sw-b rdk-b"') >= 0) pg = pg.split("font-size:").join("font-size:" + YGP_KEEP);
     return wash ? pg.replace(YGP_BODY, YGP_BODY.replace('gap:10px;">', 'gap:10px;background:' + wash + ';">')) : pg;
   }
   function ygpDoc(h, wash) {

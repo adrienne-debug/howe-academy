@@ -15,7 +15,7 @@
 //   7. the fixture: test_fixtures/frac_path_out.js takes FRACPATH out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/young_page_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🧒 YOUNGPAGE (2026-12-24) rewrites the 1st–2nd pages' directions for a 6 to 7 year old: this test reads the page as its own block draws it (test_young_page.js holds the rest)
 const FIX = require("./test_fixtures/frac_path_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
@@ -48,7 +48,7 @@ const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// STAGEFRONT_END\n" + A) > HTML.indexOf("// STARTER_UNITS_END\n"), "one FRACPATH block, after the starter units and the stage-front block (it registers itself, so no registry line is touched)");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// STAGEFRONT_END\n") > HTML.indexOf("// STARTER_UNITS_END\n") && HTML.indexOf(A) > HTML.indexOf("// STAGEFRONT_END\n") && /\/\/ (STAGEFRONT|HSPATH)_END\n$/.test(HTML.slice(0, HTML.indexOf(A))), "one FRACPATH block, after the starter units and the stage-front block (it registers itself, so no registry line is touched)");
 ok(/2026-12-24/.test(blk) && /NOTES_app_blocks\.md § FRACPATH/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(/## FRACPATH/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), u = w.STARTER_UNITS.fractions_path && w.STARTER_UNITS.fractions_path(), K = w.fra;
@@ -97,7 +97,7 @@ const H = w.STARTER_HOWTO;
 ok(H.Fractions && H.Decimals && [H.Fractions, H.Decimals].every(x => x.main.length <= 240 && x.kid.length <= 240), "the How-tos fit the box", [H.Fractions && H.Fractions.main.length, H.Decimals && H.Decimals.main.length]);
 ok(!w.UA_ATTACH.fractions_path && !w.uaLocked(u, "julian") && !w.uaLocked(u, "lucy"), "no hook-up row: every kid joins the plain way (Mom picks the stage)");
 const old = boot(OLDHTML);
-ok(!old.STARTER_UNITS.fractions_path && !old.fra && !old.STARTER_HOWTO.Fractions && !old.STARTER_HOWTO.Decimals && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "fractions_path")) === J(Object.keys(old.STARTER_UNITS)), "every other starter unit is the same list as before, in the same order");
+ok(!old.STARTER_UNITS.fractions_path && !old.fra && !old.STARTER_HOWTO.Fractions && !old.STARTER_HOWTO.Decimals && J(Object.keys(w.STARTER_UNITS).filter(k => k !== "fractions_path" && k !== "health_safety_path")) === J(Object.keys(old.STARTER_UNITS))   /* HSPATH's block sits between the starter units and this one, and the "before" boot stops at the starter units */, "every other starter unit is the same list as before, in the same order");
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }) && J(old.UA_ATTACH) === J(w.UA_ATTACH) && Object.keys(old.STARTER_HOWTO).every(k => J(old.STARTER_HOWTO[k]) === J(w.STARTER_HOWTO[k])), "…each one's record is unchanged, and so are the hook-ups and the other How-tos");
 
 console.log("\n2. Shared cards (one card, credit in both units)");
@@ -180,7 +180,7 @@ console.log("\n6. The notebooks");
     const rest = g1.student.replace(pg, "");
     ok(kid === "zed" ? g1.student.length > g0.student.length : (rest.replace(/\n+/g, "\n") === g0.student.replace(/\n+/g, "\n") && g1.parent === g0.parent), label + (kid === "zed" ? ": the page is added" : ": that page is the only difference (the grown-up's pages are the same)"));
   });
-  { const g1 = NB.generate("zed", ctx("zed", upto(10, 10), L34)), g0 = NB.generate("zed", ctx("zed", [], L34)), pg = page(g1.student);
+  { const g1 = NB.generate("zed", ctx("zed", upto(10, 10), L34)), pg = page(g1.student), g0raw = NB.generate("zed", ctx("zed", upto(10, 10).filter(c => c.subject === "Shapes"), L34)), pg0 = page(g0raw.student), g0 = { student: pg0 ? g0raw.student.split(pg0).join("") : g0raw.student, parent: g0raw.parent };   // OLDERUNITS (2026-12-24): the shared Shapes cards (halves, thirds, fourths) bring that deck's own Shape Parts page, so "before" holds those cards too
     ok(g1.student.split(pg).join("").replace(/\n+/g, "\n") === g0.student.replace(/\n+/g, "\n"), "the library notebook (3rd–4th): the Fractions and decimals page (before End of week) is the only difference in the child's book");
     ok(g1.student.indexOf("Fractions and Decimals — Week") < g1.student.lastIndexOf('<div class="page-label">End of'), "…and End of week stays the last page", g1.student.match(/<div class="page-label">[^<]*/g).slice(-3));
     const line = (/Fractions and decimals — only the kinds[^<]*/.exec(g1.parent) || [""])[0];
