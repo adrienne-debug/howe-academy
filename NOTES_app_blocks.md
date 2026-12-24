@@ -2650,8 +2650,8 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
   flat list. Display only: the block (index.html, right after UNITDEL_END) writes nothing, starts nothing and reads no child's
   cards. It decides the order rows are drawn in and puts a small heading where the family changes.
-- `UFAM_LIST` = the families in order (key, picture, name). `UFAM_UNITS` = each family's units in teaching order, as SHORT
-  names (the id without its `_path` ending; `ufamIdx` accepts both). Short on purpose: many units' own tests check that their
+- `UFAM_LIST` = the families in order (key, picture, name). `UFAM_UNITS` = each family's units in teaching order, as PLAIN
+  names (the id with spaces for underscores and without its `_path` ending; `ufamIdx` turns them back). Plain on purpose: many units' own tests check that their
   id appears nowhere else in the app.
 - **How a new unit joins:** `family:"<key>"` on its own STARTER_UNITS record, plus `familyOrder:<number>` if its place matters
   (listed units count 0, 1, 2 …; left out = after them). Put it on a lazy unit's shell too. Nothing in the block changes.

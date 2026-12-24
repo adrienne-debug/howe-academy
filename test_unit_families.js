@@ -72,6 +72,8 @@ console.log("── the block: display only ──");
     once(src, 'if(typeof ufamLibraryHTML==="function") h+=ufamLibraryHTML(units,isMom);') && once(src, 'const units=(typeof ufamOrder==="function")?ufamOrder(utsUnits()):utsUnits(), mine=') &&
     once(src, 'if(typeof ufamHeadAt==="function") h+=ufamHeadAt(mine,_fi,true);') && once(src, 'if(typeof ufamHeadAt==="function") h+=ufamHeadAt(others,_fi,true);') &&
     once(src, 'if(typeof ufamStarterIds==="function") ids=ufamStarterIds(ids);') && once(src, 'if(typeof ufamStarterHead==="function") h+=ufamStarterHead(ids,_fi);'));
+  const FX = require("./test_fixtures/unit_families_out.js"), OLD = FX.out(src);
+  ok("test_fixtures/unit_families_out.js takes every UNITFAM line out and is in the control chain", !/ufam|UFAM|UNITFAM/.test(OLD) && OLD.length < src.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("unit_families_out.js") >= 0);
   ok("no shuffle emoji in index.html", src.indexOf("\u{1F500}") < 0);
 }
 
@@ -86,11 +88,11 @@ const c0 = world();
   const TODAY = ["math_fluency_path", "letters_path", "shapes_path", "word_families_path", "colors_path", "calendar_path", "animals_path", "money_path", "geography_path", "us_path", "blends_path", "clock_path", "addsub_path", "measure_path", "all_about_spelling", "sight_words_path", "story_words_path", "construction_machines", "cats_house_and_wild", "rocks_gems_minerals", "syllables_path", "word_roots", "science_starters", "language_arts", "la_first_path", "nc_envirothon", "first_words", "first_vocabulary"];
   const miss = TODAY.filter(id => !c0.ufamPlace(null, id) || src.indexOf('"' + id + '"') < 0);
   ok("every ready-made unit in the app today has a family (" + TODAY.length + ")", miss.length === 0, miss);
-  const ghosts = [].concat(...Object.values(U)).filter(nm => TODAY.indexOf(nm) < 0 && TODAY.indexOf(nm + "_path") < 0);
+  const ghosts = [].concat(...Object.values(U)).map(nm => nm.replace(/ /g, "_")).filter(id => TODAY.indexOf(id) < 0 && TODAY.indexOf(id + "_path") < 0);
   ok("and the lists name no unit that is not in the app", ghosts.length === 0, ghosts);
-  ok("the lists hold short names (the id without its _path ending), so a unit's own test that looks for its id elsewhere in the app still finds none", [].concat(...Object.values(U)).every(nm => !/_path$/.test(nm)) && c0.ufamPlace(null, "clock_path").key === "measure" && c0.ufamPlace(null, "clock").key === "measure");
-  ok("reading runs letters → word families → sight words → first 100 words → blends → syllables → the spelling book", U.reading.join() === "letters,word_families,sight_words,first_words,blends,syllables,all_about_spelling");
-  ok("math facts come before bigger adding; First Steps before Language Arts; Science Starters leads science", U.numbers.join() === "math_fluency,addsub" && U.language.join() === "la_first,language_arts" && U.science[0] === "science_starters");
+  ok("the lists hold plain names (spaces for underscores, no _path ending), so a unit's own test that looks for its id elsewhere in the app still finds none", [].concat(...Object.values(U)).every(nm => !/_/.test(nm)) && c0.ufamPlace(null, "clock_path").key === "measure" && c0.ufamPlace(null, "clock").key === "measure");
+  ok("reading runs letters → word families → sight words → first 100 words → blends → syllables → the spelling book", U.reading.join() === "letters,word families,sight words,first words,blends,syllables,all about spelling");
+  ok("math facts come before bigger adding; First Steps before Language Arts; Science Starters leads science", U.numbers.join() === "math fluency,addsub" && U.language.join() === "la first,language arts" && U.science[0] === "science starters");
 }
 
 console.log("\n── how a unit finds its family ──");

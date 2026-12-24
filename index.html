@@ -64529,21 +64529,21 @@ const UFAM_LIST=[
   ["health","\u{1F6DF}","Health and safety"],
   ["memory","\u{1F9E0}","Memory work"]
 ];
-const UFAM_UNITS={   // short names: a unit's id without its "_path" ending (ufamIdx puts it back when that is the unit's id)
-  reading:["letters","word_families","sight_words","first_words","blends","syllables","all_about_spelling"],
-  words:["first_vocabulary","word_roots"],
-  language:["la_first","language_arts"],
-  stories:["story_words"],
-  numbers:["math_fluency","addsub"],
+const UFAM_UNITS={   // plain names: a unit's id with spaces for its underscores and without its "_path" ending (ufamIdx turns them back)
+  reading:["letters","word families","sight words","first words","blends","syllables","all about spelling"],
+  words:["first vocabulary","word roots"],
+  language:["la first","language arts"],
+  stories:["story words"],
+  numbers:["math fluency","addsub"],
   measure:["shapes","calendar","clock","money","measure"],
-  science:["science_starters","animals","colors","rocks_gems_minerals","cats_house_and_wild","construction_machines","nc_envirothon"],
+  science:["science starters","animals","colors","rocks gems minerals","cats house and wild","construction machines","nc envirothon"],
   world:["geography","us"]
 };
 const UFAM_AFTER=100;   // a unit that names its family but not its place goes after the listed ones
 let _ufamIdx=null, _ufamCode={};
 function ufamKnown(k){ return typeof k==="string"&&UFAM_LIST.some(function(f){ return f[0]===k; }); }
 function ufamOrd(u){ const n=u&&u.familyOrder; return (typeof n==="number"&&isFinite(n))?n:UFAM_AFTER; }
-function ufamIdx(){ if(!_ufamIdx){ _ufamIdx={}; Object.keys(UFAM_UNITS).forEach(function(k){ UFAM_UNITS[k].forEach(function(nm,i){ _ufamIdx[nm]=_ufamIdx[nm+"_path"]={key:k,ord:i}; }); }); } return _ufamIdx; }
+function ufamIdx(){ if(!_ufamIdx){ _ufamIdx={}; Object.keys(UFAM_UNITS).forEach(function(k){ UFAM_UNITS[k].forEach(function(nm,i){ const id=nm.replace(/ /g,"_"); _ufamIdx[id]=_ufamIdx[id+"_path"]={key:k,ord:i}; }); }); } return _ufamIdx; }
 // The family the CODE's record names for a ready-made unit (asked once per unit; a lazy unit's shell that names none is asked again later).
 function ufamFromCode(id){
   if(Object.prototype.hasOwnProperty.call(_ufamCode,id)) return _ufamCode[id];
