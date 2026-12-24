@@ -61459,6 +61459,135 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[ASP_DECK]={main:"Read the problem out loud. They work it out (in their head, with tens and ones blocks, or on paper) and say the answer, then flip to check. If it is off, work it together and let them fix it.",kid:"Work it out. Say the answer, then flip!"};
   STARTER_HOWTO[ASP_WORDS]={main:"Read the story out loud, twice if it helps. Ask: are we putting together or taking away? They say the number sentence and the answer, then flip to check. Drawing it or using blocks is fine.",kid:"Listen to the story. Say the answer, then flip!"};
 }
+// BIGNUMS_START — 🔢 Big Numbers: stages 8 to 18 of the ➕ Bigger Adding & Subtracting Path, place value to a million (Andrew
+// 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done" — piece 3, Big
+// Numbers: place value to a million, rounding, comparing, three- and four-digit adding and subtracting, estimating; and the same
+// day: "we actually need to merge these overlaps and make sure current families have credit for what they have done"). It is NOT
+// a new unit: the path's seven stages, their cards and every child's place stay exactly as they were, and eleven stages follow
+// them. Three decks:
+//   · "Add and Subtract" and "Word Problems" — the path's own two decks, with more cards (three-digit and bigger sums, estimating,
+//     word problems with big numbers).
+//   · "Place Value" — the SAME deck as the 🔢 Numbers to 1,000 pack on the Math Fluency Path (MFP_PV1000). Stage 8 lists the
+//     pack's eight Hundreds cards by their own names and backs, so a child who has the pack already holds them here (a card is
+//     its deck and its name) and is not asked twice; the rest are new names.
+// Every back is worked out by the code from the card's own numbers (bigAns, bigPv, bigRound) — none is typed in. A number with
+// four or more digits is written with commas, as the pack writes 1,000. No card name has a period. A family's copy made before
+// today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 1 → 2). Nothing in this block
+// writes anything. The notebooks' Big numbers page reads the cards (notebooks.js NB_BIGNUMS).
+// Test: test_big_numbers.js. More: NOTES_app_blocks.md § BIGNUMS.
+const BIG_PV="Place Value";
+function bigFmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,","); }   // 3482 → "3,482"
+// "3482+1295" → 4777 · "1,500 − 350 + 825" → 1975 (left to right; whole numbers up to a million). null for anything else.
+function bigAns(x){ const s=String(x==null?"":x).replace(/\u2212/g,"-").replace(/[\s,]+/g,""); if(!/^\d{1,7}([+-]\d{1,7})+$/.test(s)) return null;
+  return s.match(/[+-]?\d+/g).reduce((t,p)=>t+parseInt(p,10),0); }
+// a card's name: "3482-1295" → "3,482 − 1,295" (a real minus sign)
+function bigName(x){ return String(x).replace(/[\s,]+/g,"").replace(/\d+/g,d=>bigFmt(+d)).replace(/\+/g," + ").replace(/-/g," \u2212 "); }
+function bigRound(n,p){ return Math.round(n/p)*p; }   // a half rounds up: 150 → 200
+// 5247 → "5,000 + 200 + 40 + 7" (a zero has no part)
+function bigExp(n){ const s=String(n); return s.split("").map((d,i)=>+d?bigFmt(+d*Math.pow(10,s.length-1-i)):"").filter(Boolean).join(" + "); }
+// 6042 → "six thousand forty-two" (up to one million)
+function bigWords(n){ const O=["","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"],
+    T=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const two=k=>k<20?O[k]:T[Math.floor(k/10)]+(k%10?"-"+O[k%10]:""), three=k=>[k>=100?O[Math.floor(k/100)]+" hundred":"",k%100?two(k%100):""].filter(Boolean).join(" ");
+  if(n===1000000) return "one million"; if(!(n>0&&n<1000000)) return "";
+  return [n>=1000?three(Math.floor(n/1000))+" thousand":"",n%1000?three(n%1000):""].filter(Boolean).join(" "); }
+// A Place Value card from its spec → [name, back]:
+//   ["raw",name,back] · ["more"|"less",step,n] · ["cmp",a,b,"bigger"|"smaller"] · ["rnd",n,place] · ["val",n,digit] (the digit is in n once)
+//   · ["exp",n] · ["parts",n] (a four-digit number) · ["words",n]
+function bigPv(c){ const k=c[0];
+  if(k==="raw") return [c[1],c[2]];
+  if(k==="more"||k==="less") return [bigFmt(c[1])+" "+k+" than "+bigFmt(c[2]),bigFmt(k==="more"?c[2]+c[1]:c[2]-c[1])];
+  if(k==="cmp") return [bigFmt(c[1])+" or "+bigFmt(c[2])+": which is "+c[3]+"?",bigFmt(c[3]==="bigger"?Math.max(c[1],c[2]):Math.min(c[1],c[2]))];
+  if(k==="rnd") return ["Round "+bigFmt(c[1])+" to the nearest "+bigFmt(c[2]),bigFmt(bigRound(c[1],c[2]))];
+  if(k==="val"){ const s=String(c[1]), i=s.indexOf(String(c[2])); return [bigFmt(c[1])+": what is the "+c[2]+" worth?",bigFmt(c[2]*Math.pow(10,s.length-1-i))]; }
+  if(k==="exp") return [bigExp(c[1]),bigFmt(c[1])];
+  if(k==="parts"){ const d=String(c[1]).split("").map(Number), w=(v,one)=>v+" "+one+(v===1?"":"s"); return [w(d[0],"thousand")+", "+w(d[1],"hundred")+", "+w(d[2],"ten")+" and "+w(d[3],"one"),bigFmt(c[1])]; }
+  if(k==="words") return ["Write it in digits: "+bigWords(c[1]),bigFmt(c[1])];
+  return null; }
+// A card of the other two decks → [name, back]: "347+285" (a sum) · ["est","398+204",100] (estimate: each number rounded to that
+// place) · [story, sum, what it counts] · [story, sum, what it counts, place] (an "about how many" story).
+function bigCard(deck,c){
+  if(deck===BIG_PV) return bigPv(c);
+  const est=(sum,p)=>{ const s=String(sum).replace(/(\d+)/g,d=>String(bigRound(+d,p))); return {ans:bigAns(s),how:bigName(s)}; };
+  if(typeof c==="string") return [bigName(c),bigFmt(bigAns(c))];
+  if(c[0]==="est"){ const e=est(c[1],c[2]); return ["Estimate "+bigName(c[1])+" to the nearest "+bigFmt(c[2]),"about "+bigFmt(e.ans)+" ("+e.how+")"]; }
+  if(c[3]) return [c[0],"about "+bigFmt(est(c[1],c[3]).ans)+" "+c[2]];
+  return [c[0],bigFmt(bigAns(c[1]))+" "+c[2]]; }
+const BIG_STAGES=[
+  {n:8,label:"Numbers to 1,000",deck:BIG_PV,fams:[
+    // the Numbers to 1,000 pack's own eight cards (its "Hundreds" set), same names and backs — held equal by test_big_numbers.js
+    ["Hundreds",[["raw","10 tens","100"],["raw","3 hundreds, 4 tens and 5 ones","345"],["raw","345: how many hundreds?","3 hundreds"],["raw","2 hundreds, 0 tens and 6 ones","206"],
+      ["raw","5 hundreds, 7 tens and 0 ones","570"],["raw","829: how many hundreds?","8 hundreds"],["raw","9 hundreds, 9 tens and 9 ones","999"],["raw","10 hundreds","1,000"]]],
+    ["100 more, 100 less",[["more",100,254],["less",100,530],["more",100,608],["less",100,471],["more",100,872],["less",100,1000]]],
+    ["Bigger or smaller, three-digit",[["cmp",347,374,"bigger"],["cmp",529,592,"smaller"],["cmp",608,680,"bigger"],["cmp",451,415,"smaller"],["cmp",799,801,"bigger"],["cmp",230,203,"smaller"]]]]},
+  {n:9,label:"Hundreds, and tens past 100",deck:ASP_DECK,fams:[
+    ["Adding hundreds",["200+300","400+500","600+200","300+700","500+400","100+800"]],
+    ["Taking away hundreds",["500-200","900-400","700-300","800-500","600-100","400-300"]],
+    ["Adding tens past 100",["80+50","70+60","90+40","60+90","70+70","80+90"]],
+    ["Taking away tens from past 100",["130-50","120-70","150-80","110-30","140-60","160-90"]],
+    ["Adding to a three-digit number",["342+5","342+30","342+200","516+3","516+60","516+300"]],
+    ["Taking from a three-digit number",["768-5","768-40","768-300","495-2","495-70","495-200"]]]},
+  {n:10,label:"Three-digit numbers, no trading",deck:ASP_DECK,fams:[
+    ["Adding three-digit numbers",["342+215","421+356","530+264","613+185","207+482","724+153","151+637","460+329"]],
+    ["Taking away three-digit numbers",["768-423","896-354","579-246","687-152","945-630","858-407","499-281","776-514"]]]},
+  {n:11,label:"Three-digit numbers with trading",deck:ASP_DECK,fams:[
+    ["Adding three-digit numbers, one trade",["347+235","428+156","563+271","384+462","259+326","675+184"]],
+    ["Adding three-digit numbers, two trades",["347+285","468+376","589+243","276+458","695+127","388+499"]],
+    ["Taking away three-digit numbers, one trade",["562-237","781-456","643-281","935-562","470-126","854-391"]],
+    ["Taking away three-digit numbers, two trades",["532-287","721-354","613-476","845-568","924-389","631-275"]],
+    ["Taking away across a zero",["400-137","500-264","703-258","600-399","802-446","900-512"]]]},
+  {n:12,label:"Rounding to the nearest 10 and 100",deck:BIG_PV,fams:[
+    ["Round to the nearest 10",[["rnd",43,10],["rnd",32,10],["rnd",55,10],["rnd",14,10],["rnd",124,10],["rnd",356,10],["rnd",295,10],["rnd",708,10]]],
+    ["Round to the nearest 100",[["rnd",362,100],["rnd",249,100],["rnd",750,100],["rnd",581,100],["rnd",891,100],["rnd",1349,100],["rnd",1080,100]]]]},
+  {n:13,label:"Estimating",deck:ASP_DECK,fams:[
+    ["About how much, adding",[["est","48+31",10],["est","67+22",10],["est","398+204",100],["est","312+489",100],["est","678+215",100]]],
+    ["About how much, taking away",[["est","91-38",10],["est","76-29",10],["est","905-298",100],["est","721-388",100],["est","589-207",100]]]]},
+  {n:14,label:"Thousands",deck:BIG_PV,fams:[
+    ["Thousands",[["parts",4326],["parts",2058],["parts",7400],["parts",9999],["raw","10 thousands","10,000"]]],
+    ["What a digit is worth",[["val",4726,7],["val",4871,4],["val",2649,4],["val",8153,8],["val",6507,5],["val",3092,9]]],
+    ["Expanded form",[["exp",5247],["exp",3605],["exp",8040],["exp",1999],["exp",6300]]],
+    ["1,000 more, 1,000 less",[["more",1000,3482],["less",1000,7250],["more",1000,8990],["less",1000,10000]]],
+    ["Bigger or smaller, four-digit",[["cmp",4326,4362,"bigger"],["cmp",5099,5100,"smaller"],["cmp",7810,7801,"bigger"],["cmp",2999,3001,"smaller"],["cmp",6450,6540,"bigger"],["cmp",9090,9009,"smaller"]]],
+    ["Round to the nearest 1,000",[["rnd",3182,1000],["rnd",6750,1000],["rnd",4500,1000],["rnd",1906,1000],["rnd",6499,1000]]]]},
+  {n:15,label:"Four-digit adding and subtracting",deck:ASP_DECK,fams:[
+    ["Adding four-digit numbers",["2314+4523","3482+1295","5678+2134","4756+3168","1999+2001","6045+2987"]],
+    ["Taking away four-digit numbers",["6857-2314","5273-1848","8000-2364","7204-3586","9150-4275","4003-1997"]]]},
+  {n:16,label:"Place value to a million",deck:BIG_PV,fams:[
+    ["Ten times as much",[["raw","10 ten-thousands","100,000"],["raw","10 hundred-thousands","1,000,000"],["raw","The 5 in 500 is how many times the 5 in 50?","10 times"],
+      ["raw","The 3 in 3,000 is how many times the 3 in 30?","100 times"],["raw","How many thousands make a million?","1,000 thousands"]]],
+    ["What a digit is worth, big numbers",[["val",347208,4],["val",615972,6],["val",82461,8],["val",509318,5],["val",274065,7],["val",936150,3]]],
+    ["Expanded form, big numbers",[["exp",52347],["exp",406080],["exp",730205],["exp",318000]]],
+    ["Number words",[["words",6042],["words",25300],["words",407019],["words",890000],["words",150008]]],
+    ["Bigger or smaller, big numbers",[["cmp",52347,52437,"bigger"],["cmp",199999,200001,"smaller"],["cmp",86150,8615,"bigger"],["cmp",340900,304900,"smaller"],["cmp",99999,100001,"bigger"],["cmp",615972,615792,"smaller"]]],
+    ["Round big numbers",[["rnd",52347,1000],["rnd",47208,10000],["rnd",347208,100000],["rnd",615972,10000],["rnd",86150,100],["rnd",949999,100000]]]]},
+  {n:17,label:"Adding and subtracting big numbers",deck:ASP_DECK,fams:[
+    ["Adding big numbers",["24516+13272","38457+26385","125400+62300","207845+356278","99999+1"]],
+    ["Taking away big numbers",["58764-23541","70000-26345","405210-132875","100000-37250","1000000-1"]]]},
+  {n:18,label:"Word problems with big numbers",deck:ASP_WORDS,fams:[
+    ["Bigger numbers",[["A school has 347 boys and 385 girls: how many children are in the school?","347+385","children"],
+      ["A library had 1,250 books and bought 475 more: how many books does it have now?","1250+475","books"],
+      ["A farm picked 2,480 apples and sold 1,365: how many apples are left?","2480-1365","apples"],
+      ["A plane flew 3,275 miles on Monday and 2,890 miles on Tuesday: how many miles did it fly?","3275+2890","miles"],
+      ["A town has 8,402 people and 3,517 of them are children: how many are grown-ups?","8402-3517","grown-ups"],
+      ["A mountain is 6,288 feet tall and a hill is 950 feet tall: how many feet taller is the mountain?","6288-950","feet"]]],
+    ["About how many",[["A game had 412 fans on Friday and 289 fans on Saturday: about how many fans is that, to the nearest hundred?","412+289","fans",100],
+      ["A book has 318 pages and Ana has read 189: about how many pages are left, to the nearest hundred?","318-189","pages",100],
+      ["A store sold 2,870 toys in May and 4,105 toys in June: about how many toys is that, to the nearest thousand?","2870+4105","toys",1000]]],
+    ["Two steps, bigger numbers",[["A baker made 450 rolls and 375 buns and sold 600 in all: how many are left?","450+375-600","rolls and buns"],
+      ["Sam had 1,500 points, lost 350, and then won 825: how many points does he have now?","1500-350+825","points"],
+      ["A train had 1,240 riders, then 385 got off and 160 got on: how many riders are on the train now?","1240-385+160","riders"]]]]}];
+const _bigBase=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS.addsub_path:null;   // the seven-stage record, as it was
+function bigRecord(u){ const r=_bigBase(u), sums=r.decks[0], words=r.decks[1], pv={ key:BIG_PV, mode:"flip", introCap:2, groupBy:"family", cards:[] };
+  let o=sums.cards.length+words.cards.length;   // the new cards come after every card the path had: none of those changes stage, order or back
+  BIG_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const x=bigCard(st.deck,c); (st.deck===BIG_PV?pv:st.deck===ASP_WORDS?words:sums).cards.push({name:x[0],def:x[1],family:fam,stage:st.n,order:++o}); })));
+  r.decks.push(pv);
+  r.stages=r.stages.concat(BIG_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  r.starterVer=2;   // 2 = stages 8 to 18, Big Numbers (＋ Add the new stages)
+  r.desc=r.desc+" Then eleven more stages for 2nd to 4th grade: numbers to 1,000, three-digit adding and subtracting with and without trading, rounding, estimating, thousands, four-digit adding and subtracting, place value to a million, and word problems with big numbers. The notebook\u2019s Big numbers page follows these cards.";
+  return r; }
+if(_bigBase) STARTER_UNITS.addsub_path=bigRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[BIG_PV]) STARTER_HOWTO[BIG_PV]={main:"Read the card out loud. They say the answer, then flip to check. For rounding, ask: which two tens (or hundreds) is it between, and which is closer? For what a digit is worth, name its place first: ones, tens, hundreds, thousands.",kid:"Say the answer out loud, then flip!"};
+// BIGNUMS_END
 // ADDSUBPATH_END
 // MEASUREPATH_START — 📏 Measure and Graphs Path: measuring length and reading graphs as a unit with a drill, for 1st–2nd grade
 // (Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing — "Build four new units: Bigger Adding and
@@ -62472,6 +62601,120 @@ function lafRecord(){ return { id:LAF_ID, starter:LAF_ID, starterVer:1,
 STARTER_UNITS[LAF_ID]=lafRecord;
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO[LAF_DECK]={main:"Read the card out loud; they say the answer, then flip to check. For \u201cFix it\u201d they say what is wrong: the capital letter and the end mark. For \u201cFind the\u201d they say the one word. Point out the same things in the book you are reading together.",kid:"Read the card. Say the answer, then flip!"};
 // LAFIRST_END
+// LANEXT_START — 📗 Language Arts: Next Steps — the 3rd and 4th grade grammar BETWEEN Language Arts: First Steps and the
+// Language Arts unit (Andrew 2026-12-24, to the 3rd–4th grade build list: "send out tons of sessions and get all the things built
+// and done"; found that day: First Steps stops at 2nd grade and Language Arts is 107 rule cards with no stages, so a 3rd or 4th
+// grader had no grammar unit that teaches in steps). His rule 2026-12-18: "Everything that he's learning in his notebook should be
+// tied to a unit, and the unit should be on … everything should be intertwined". His word 2026-12-24 on overlaps: "i think we
+// actually need to merge these overlaps and make sure current families have credit for what they have done".
+// So NOTHING IS TAUGHT TWICE — a card is one deck name + one card name, and this path lists the cards other things already have:
+//  · "Grammar" — the 20 grammar words of the app's own 3rd–4th Grammar list (noun … linking verb), same names, same backs. A child
+//    who has those cards has THESE cards: same progress, same due days.
+//  · Six Language Arts decks (Nouns & Pronouns, Verb Tenses, Plural Nouns, Subject-Verb Agreement, Punctuation, Capitalization):
+//    63 of that unit's 107 cards, byte for byte (LAN_SHARED), put in the order a 3rd–4th grader meets them. A child who moves on
+//    to Language Arts has those 63 done and only the other 44 left; a child already on Language Arts has them done here.
+//    The 44 left for Language Arts: Articles, I and me, myself, parentheses, colons, semicolons, acronyms, compass regions, the
+//    planets, a verb for two subjects that make one thing — and the six first-grade ones First Steps teaches its own way.
+//  · "Grammar Practice" — the only new cards (LAN_PRACTICE): a question on the front, the answer on the back. None repeats a First
+//    Steps card, and none is a synonym, antonym, simile, metaphor or idiom (those are the First Vocabulary unit's Word Skills deck).
+// Twelve stages: 1 Nouns and pronouns · 2 Verbs and their tenses · 3 More than one, and whose it is · 4 Adjectives, adverbs and
+// comparing · 5 Subject, predicate and matching verbs · 6 Joining words and kinds of sentences · 7 Commas · 8 Quotation marks and
+// titles · 9 Words that sound alike · then the 4th grade list: 10 Prepositions, objects and interjections · 11 Helping words and
+// word order · 12 Whole sentences and capitals. A period inside a NEW card's name is "․" (U+2024, as First Steps).
+// Language Arts and First Steps are not touched: no line of theirs, no card of theirs, and the Language Arts card file is only read by the test.
+// The notebooks print the Grammar Practice cards as written work (notebooks.js NB_LANEXT). Ellis hooks up by a tap (UNITATTACH's
+// 🔗 Hook up Ellis → the plan → Mom's Yes; never in ?dryrun=1): stage 1, his Grammar cards stay as they are, not one is written.
+// Registers itself here, so the registry's own lines are untouched. Writes: none of its own — ＋ Add's, the stage form's, the
+// hook-up's. More: NOTES_app_blocks.md § LANEXT.
+const LAN_ID="la_next_path", LAN_TERMS_DECK="Grammar", LAN_DECK="Grammar Practice";
+const LAN_STAGES=["Nouns and pronouns","Verbs and their tenses","More than one, and whose it is","Adjectives, adverbs and comparing","Subject, predicate and matching verbs","Joining words and kinds of sentences","Commas","Quotation marks and titles","Words that sound alike","Prepositions, objects and interjections","Helping words and word order","Whole sentences and capitals"];
+// the grammar words: [stage, name, back] — the names and backs of the built-in 3rd–4th Grammar list (test_la_next.js pins them equal)
+const LAN_TERMS=[[1,"noun","a person, place, thing, or idea"],[1,"pronoun","a word that takes the place of a noun"],[1,"abstract noun","something you cannot see or touch, like courage or freedom"],
+  [2,"verb","a word that shows action or state of being"],[2,"helping verb","helps the main verb show tense, like has, will, or was"],[2,"linking verb","connects the subject to a description, like is, am, or were"],
+  [3,"plural noun","means more than one, like cats or children"],[3,"possessive noun","shows ownership, like the dog's bone"],
+  [4,"adjective","a word that describes a noun"],[4,"adverb","a word that describes a verb, adjective, or other adverb"],
+  [5,"subject","who or what the sentence is about"],[5,"predicate","tells what the subject does or is"],
+  [6,"conjunction","a word that connects words or groups of words"],[6,"simple sentence","has one subject and one predicate"],[6,"compound sentence","two independent clauses joined by a conjunction"],[6,"complex sentence","has an independent and a dependent clause"],
+  [10,"preposition","a word that shows position or direction"],[10,"direct object","receives the action of the verb"],[10,"indirect object","tells to whom or for whom the action is done"],[10,"interjection","a word that expresses strong feeling"]];
+// the Language Arts cards this path shares: [deck, stage, family, [[front, back] …]] — each front and back is the Language Arts card file's own
+const LAN_SHARED=[
+  ["Nouns & Pronouns",1,"Common and proper nouns",[["The <u>lake</u> was filled with <u>boats</u>.","A common noun is a general person, place, or thing; it begins with a lowercase letter."],["The <u>girl</u> wore a blue <u>dress</u>.","A common noun is a general person, place, or thing; it begins with a lowercase letter."],["<u>Toni</u> lives in <u>Alaska</u>.","A proper noun is a specific person, place, or thing; it always begins with a capital letter."],["The <u>Great Pyramid of Giza</u> is located in <u>Egypt</u>.","A proper noun is a specific person, place, or thing; it always begins with a capital letter."]]],
+  ["Nouns & Pronouns",1,"Pronouns",[["<u>They</u> went to the library today.  (They = Sue and Jake)","A pronoun is a word used in place of one or more nouns."],["<u>He</u> borrowed his sister’s car.  (He = Ben)","A pronoun is a word used in place of one or more nouns."],["The fly landed on my food.  (not: The fly <u>it</u> landed on my food.)","Use a noun OR a pronoun, but not both together, in a sentence."],["The mountain has lots of snow on <u>it</u>.","A pronoun must agree with the noun it replaces. (mountain → it, not her)"],["Bob won! We were happy for <u>him</u>.","A pronoun must agree with the noun it replaces. (Bob → him, not it)"]]],
+  ["Verb Tenses",2,"Past, present and future",[["Aunt Corena <u>baked</u> my favorite cookies yesterday.","Past tense — the action already happened."],["Aunt Corena <u>bakes</u> my favorite cookies.","Present tense — the action is happening now."],["Aunt Corena <u>will bake</u> my favorite cookies tomorrow.","Future tense — the action will happen later."],["walk → walk<u>ed</u>   ·   open → open<u>ed</u>   ·   start → start<u>ed</u>","Most verbs are regular — add -ed to make the past tense."],["go → <u>went</u>   ·   eat → <u>ate</u>   ·   take → <u>took</u>   ·   write → <u>wrote</u>   ·   become → <u>became</u>","Irregular verbs don’t add -ed — the word itself changes in the past tense."]]],
+  ["Plural Nouns",3,"Making a noun plural",[["boat → boat<u>s</u>   ·   flower → flower<u>s</u>","Add -s to the end of most nouns to make them plural."],["gas → gas<u>es</u>   ·   dish → dish<u>es</u>   ·   box → box<u>es</u>   ·   tomato → tomato<u>es</u>","Add -es to nouns ending in s, ss, sh, ch, x (and sometimes o)."],["baby → bab<u>ies</u>   ·   strawberry → strawberr<u>ies</u>","If a noun ends in a consonant + y, change the y to i and add -es."],["donkey → donkey<u>s</u>   ·   monkey → monkey<u>s</u>","If a noun ends in a vowel + y, just add -s."],["man → <u>men</u>   ·   tooth → <u>teeth</u>   ·   mouse → <u>mice</u>   ·   foot → <u>feet</u>   ·   child → <u>children</u>","Some nouns change completely when they become plural (irregular)."],["fish → fish   ·   deer → deer   ·   sheep → sheep","Some nouns don’t change at all from singular to plural."]]],
+  ["Nouns & Pronouns",3,"Showing who owns it",[["Ralph<u>’s</u> bicycle is bright red.","A possessive noun shows ownership. Add ’s to make a singular or plural noun possessive."],["The children<u>’s</u> books are downstairs.","A possessive noun shows ownership. Add ’s to make a singular or plural noun possessive."],["Ms. Woods<u>’</u> grammar lessons are easy to understand.","If a noun already ends in s, add only an apostrophe (’) to make it possessive."],["The lawyers<u>’</u> offices are on the third floor.","If a noun already ends in s, add only an apostrophe (’) to make it possessive."],["Chelsea is <u>my</u> dog.","Use a possessive pronoun WITH a noun: my, your, his, her, our, their."],["Chelsea is <u>mine</u>.","Use a possessive pronoun BY ITSELF: mine, yours, his, hers, ours, theirs."]]],
+  ["Punctuation",3,"Apostrophe to show who owns it",[["That is the cat<b class=mast-hl>’</b>s food.","Apostrophe — to show possession (singular and plural nouns)."],["These are my friends<b class=mast-hl>’</b> bikes.","Apostrophe — to show possession (singular and plural nouns)."]]],
+  ["Subject-Verb Agreement",5,"The verb matches the subject",[["The boy <u>plays</u> with trucks.","Use a singular verb with a singular subject. (boy → plays)"],["The boys <u>play</u> with trucks.","Use a plural verb with a plural subject. (boys → play)"],["Rita and Melanie <u>are</u> good tennis players.","Two or more subjects joined by ‘and’ take a plural verb."],["He and she <u>were</u> the teams’ leaders.","Two or more subjects joined by ‘and’ take a plural verb."]]],
+  ["Punctuation",6,"Comma in a compound sentence",[["We were late<b class=mast-hl>,</b> so we missed the concert.","Comma — before a conjunction (and, but, or, so) to join two simple sentences."]]],
+  ["Punctuation",7,"Commas in a list, a date and an address",[["Raymond likes football<b class=mast-hl>,</b> soccer<b class=mast-hl>,</b> and hockey.","Comma — to separate words in a series."],["June 25<b class=mast-hl>,</b> 2010","Comma — to separate the day of the month from the year."],["March 3<b class=mast-hl>,</b> 1865","Comma — to separate the day of the month from the year."],["Queens<b class=mast-hl>,</b> New York","Comma — to separate a street address, city, and state."],["75 Rainier Lane<b class=mast-hl>,</b> Rochester<b class=mast-hl>,</b> New Hampshire","Comma — to separate a street address, city, and state."]]],
+  ["Punctuation",7,"Commas in a letter",[["Dear Susie<b class=mast-hl>,</b>","Comma — in a friendly letter after the greeting."],["Hi Uncle Fred<b class=mast-hl>,</b>","Comma — in a friendly letter after the greeting."],["Love<b class=mast-hl>,</b>","Comma — in a friendly letter following the closing."],["Yours truly<b class=mast-hl>,</b>","Comma — in a friendly letter following the closing."]]],
+  ["Punctuation",8,"Someone's exact words",[["Jacob asked<b class=mast-hl>,</b> “Where do you live?”","Comma — to separate the speaker from a direct quotation."],["<b class=mast-hl>“</b>Do your homework,<b class=mast-hl>”</b> Mr. Douglas said.","Quotation marks — at the beginning and end of a direct quotation."],["Dad asked, <b class=mast-hl>“</b>Will you take out the trash?<b class=mast-hl>”</b>","Quotation marks — at the beginning and end of a direct quotation."]]],
+  ["Capitalization",8,"Exact words and titles",[["Melinda said, “<u>You’re</u> my best friend.”","First word of a direct quotation."],["<u>Adventures of Tom Sawyer</u> is a good book.","Titles of books, movies, games, and magazines."],["We watched <u>The Chronicles of Narnia</u>.","Titles of books, movies, games, and magazines."],["Jesse likes to play <u>Madden NFL</u> with his friends.","Titles of books, movies, games, and magazines."]]],
+  ["Punctuation",9,"Apostrophe in a contraction",[["I didn<b class=mast-hl>’</b>t go to school today.","Apostrophe — in a contraction, to show where letters are left out."]]],
+  ["Capitalization",12,"People",[["<u>Mom</u> and <u>Dad</u> went out to dinner.","A relationship word used in place of a person’s name."],["Eddie Trujilo’s friends call him <u>E.T.</u>","Initials."],["My dentist’s name is <u>Doctor</u> Olson.","People’s titles and their abbreviations."],["My dentist’s name is <u>Dr.</u> Olson.","People’s titles and their abbreviations."]]],
+  ["Capitalization",12,"Places, groups and days",[["<u>Disney World</u> is in <u>Orlando</u>, <u>Florida</u>.","Names of places, cities, states, roads, and avenues."],["I live on <u>Fifth Street</u> and <u>Marble Road</u>.","Names of places, cities, states, roads, and avenues."],["Jenny is a <u>Girl Scout</u> leader.","Names of groups."],["My birthday is on <u>Tuesday</u>, <u>May</u> 8.","Days of the week, months of the year, and holidays."],["We’re going camping on <u>Labor Day</u>.","Days of the week, months of the year, and holidays."],["When I visited <u>France</u>, I spoke <u>French</u>.","Countries, languages, and nationalities."],["My grandparents are <u>German</u>.","Countries, languages, and nationalities."]]],
+  ["Punctuation",12,"Short forms",[["Fri<b class=mast-hl>.</b>   Aug<b class=mast-hl>.</b>   Ln<b class=mast-hl>.</b>   Mrs<b class=mast-hl>.</b>   Dr<b class=mast-hl>.</b>   U<b class=mast-hl>.</b>S<b class=mast-hl>.</b>","Period — after an abbreviation."],["Roger Smith’s initials are R<b class=mast-hl>.</b>S<b class=mast-hl>.</b>","Period — after a person’s initials."]]]];
+// the new cards: [stage, family, [[front, back] …]] — the front's first words say what kind of card it is (the notebook reads them)
+const LAN_PRACTICE=(()=>{ const pre=(p,rows)=>rows.map(r=>[p+r[0],r[1]]); return [
+  [1,"Find the nouns",pre("Find the two nouns: ",[["The puppy chewed a shoe.","puppy, shoe"],["My sister rode the bus.","sister, bus"],["A farmer planted corn.","farmer, corn"],["The teacher opened a window.","teacher, window"],["Rain filled the bucket.","Rain, bucket"],["Our team won the game.","team, game"]])],
+  [1,"Common or proper",pre("Common or proper noun: ",[["river","Common"],["Texas","Proper"],["Monday","Proper"],["city","Common"],["Dr. Lopez","Proper"],["holiday","Common"]])],
+  [1,"A noun you cannot touch",pre("Can you touch it: ",[["courage","No. It is an abstract noun."],["pillow","Yes"],["kindness","No. It is an abstract noun."],["freedom","No. It is an abstract noun."]])],
+  [1,"The pronoun that fits",pre("Which word fits: ",[["Maria lost ___ hat. (her, their)","her"],["The boys ate ___ lunches. (his, their)","their"],["Dad said ___ would drive. (he, it)","he"],["The tree dropped ___ leaves. (its, her)","its"],["Mom and I hope ___ can go. (we, they)","we"],["Please give the book to ___. (him, he)","him"]])],
+  [2,"Find the helping verb",pre("Find the helping verb: ",[["She has eaten lunch.","has"],["We will bake bread.","will"],["The dog was barking.","was"],["They are building a fort.","are"]])],
+  [2,"Find the linking verb",pre("Find the linking verb: ",[["The soup is hot.","is"],["My cousins are tall.","are"],["I am ready.","am"],["The puppies were sleepy.","were"]])],
+  [2,"Verbs that break the rule",pre("Past tense of: ",[["go","went"],["eat","ate"],["see","saw"],["run","ran"],["come","came"],["give","gave"],["take","took"],["know","knew"],["write","wrote"],["bring","brought"],["think","thought"],["catch","caught"]])],
+  [2,"Which tense is it",pre("Past, present or future: ",[["She will sing tonight.","Future"],["He kicked the ball.","Past"],["The baby sleeps.","Present"],["We painted the fence.","Past"],["I will call you.","Future"],["The bell rings at noon.","Present"]])],
+  [3,"Plurals that break the rule",pre("More than one: ",[["leaf","leaves"],["wolf","wolves"],["knife","knives"],["shelf","shelves"],["goose","geese"],["woman","women"],["person","people"],["ox","oxen"],["sheep","sheep"],["deer","deer"],["hero","heroes"],["city","cities"],["key","keys"]])],
+  [3,"Show who owns it",pre("Show who owns it: ",[["the bone of the dog","the dog's bone"],["the hat of my sister","my sister's hat"],["the nest of the bird","the bird's nest"],["the toys of the boys","the boys' toys"],["the room of the girls","the girls' room"],["the coats of the children","the children's coats"]])],
+  [4,"Find the adjective",pre("Find the adjective: ",[["The sleepy cat yawned.","sleepy"],["We climbed a steep hill.","steep"],["She wore a purple scarf.","purple"],["A noisy truck drove by.","noisy"]])],
+  [4,"Find the adverb",pre("Find the adverb: ",[["The dog ran quickly.","quickly"],["She sang softly.","softly"],["We will leave soon.","soon"],["He carefully poured the milk.","carefully"],["The kids played outside.","outside"],["I always brush my teeth.","always"]])],
+  [4,"Adjective or adverb",pre("Adjective or adverb: ",[["slowly","Adverb"],["green","Adjective"],["never","Adverb"],["brave","Adjective"],["loudly","Adverb"],["tiny","Adjective"]])],
+  [4,"Comparing",pre("Comparing two: ",[["tall","taller"],["big","bigger"],["happy","happier"],["good","better"],["bad","worse"],["careful","more careful"]]).concat(pre("Comparing three or more: ",[["tall","tallest"],["big","biggest"],["happy","happiest"],["good","best"],["bad","worst"],["careful","most careful"]]))],
+  [5,"Find the subject",pre("Find the subject: ",[["My brother plays the drums.","My brother"],["The old truck rattled down the road.","The old truck"],["Two squirrels chased each other.","Two squirrels"],["Grandma baked a pie.","Grandma"]])],
+  [5,"Find the predicate",pre("Find the predicate: ",[["My brother plays the drums.","plays the drums"],["The old truck rattled down the road.","rattled down the road"],["Two squirrels chased each other.","chased each other"],["Grandma baked a pie.","baked a pie"]])],
+  [5,"The verb that matches",pre("Which word fits: ",[["The dogs ___ fast. (run, runs)","run"],["My sister ___ the piano. (play, plays)","plays"],["The birds ___ in the morning. (sing, sings)","sing"],["Sam and Eli ___ best friends. (is, are)","are"],["The bus ___ at eight. (leave, leaves)","leaves"],["We ___ ready to go. (was, were)","were"]])],
+  [6,"Find the conjunction",pre("Find the conjunction: ",[["I wanted to play, but it rained.","but"],["We can walk or ride bikes.","or"],["She was tired, so she went to bed.","so"],["Tom and Ana built a fort.","and"],["I stayed inside because it was cold.","because"],["We will eat when Dad gets home.","when"]])],
+  [6,"Which kind of sentence",pre("Simple, compound or complex: ",[["The dog barked.","Simple"],["The dog barked, and the cat ran.","Compound"],["The cat ran because the dog barked.","Complex"],["We ate lunch at the park.","Simple"],["I like apples, but my brother likes pears.","Compound"],["When the bell rang, we lined up.","Complex"]])],
+  [7,"Add the commas",pre("Add the commas: ",[["We packed apples bread and cheese.","We packed apples, bread, and cheese."],["I was born on May 4 2017.","I was born on May 4, 2017."],["My aunt lives in Denver Colorado.","My aunt lives in Denver, Colorado."],["She has a dog a cat and a fish.","She has a dog, a cat, and a fish."],["We moved on June 12 2024.","We moved on June 12, 2024."],["He ran jumped and laughed.","He ran, jumped, and laughed."],["Our trip starts in Austin Texas.","Our trip starts in Austin, Texas."],["I wanted to swim but the pool was closed.","I wanted to swim, but the pool was closed."]])],
+  [8,"Add the quotation marks",pre("Add the quotation marks: ",[["Mom said, Let's go home.","Mom said, \u201cLet's go home.\u201d"],["Where is my shoe? asked Ben.","\u201cWhere is my shoe?\u201d asked Ben."],["Dad said, Dinner is ready.","Dad said, \u201cDinner is ready.\u201d"],["I found it! shouted Mia.","\u201cI found it!\u201d shouted Mia."]])],
+  [8,"Capitals in a title",pre("Write the title with capitals: ",[["charlotte's web","Charlotte's Web"],["the cat in the hat","The Cat in the Hat"],["where the wild things are","Where the Wild Things Are"],["frog and toad are friends","Frog and Toad Are Friends"]])],
+  [9,"Their, there and they're",pre("Which word fits: ",[["___ dog is barking. (Their, There, They're)","Their"],["Put the box over ___. (their, there, they're)","there"],["___ going to be late. (Their, There, They're)","They're"],["The twins lost ___ mittens. (their, there, they're)","their"]])],
+  [9,"To, too and two",pre("Which word fits: ",[["I have ___ cats. (to, too, two)","two"],["We went ___ the lake. (to, too, two)","to"],["This soup is ___ hot. (to, too, two)","too"],["Can I come ___? (to, too, two)","too"]])],
+  [9,"Your and you're, its and it's",pre("Which word fits: ",[["Is this ___ coat? (your, you're)","your"],["___ my best friend. (Your, You're)","You're"],["The bird hurt ___ wing. (its, it's)","its"],["___ time for lunch. (Its, It's)","It's"]])],
+  [10,"Find the preposition",pre("Find the preposition: ",[["The cat hid under the bed.","under"],["We walked across the bridge.","across"],["The ball rolled behind the couch.","behind"],["She sat beside her friend.","beside"]])],
+  [10,"Find the prepositional phrase",pre("Find the prepositional phrase: ",[["The cat hid under the bed.","under the bed"],["We ate lunch after the game.","after the game"],["A bird landed on the fence.","on the fence"],["He ran through the tall grass.","through the tall grass"]])],
+  [10,"Find the object",pre("Find the direct object: ",[["Dad kicked the ball.","ball"],["Mia read a book.","book"],["The dog chased the squirrel.","squirrel"],["We planted tomatoes.","tomatoes"]]).concat(pre("Find the indirect object: ",[["Mom gave Sam a cookie.","Sam"],["I sent Grandpa a letter.","Grandpa"],["The coach threw Ana the ball.","Ana"]]))],
+  [10,"Find the interjection",pre("Find the interjection: ",[["Wow, that was close!","Wow"],["Ouch! I stubbed my toe.","Ouch"],["Hooray, we won!","Hooray"]])],
+  [11,"Is, was or will be",pre("Which word fits: ",[["She ___ reading right now. (is, was, will be)","is"],["Yesterday at noon he ___ eating lunch. (is, was, will be)","was"],["Tomorrow we ___ driving to the beach. (are, were, will be)","will be"],["I ___ sleeping when the phone rang. (am, was, will be)","was"]])],
+  [11,"Can, may and must",pre("Which word fits: ",[["You ___ wear a seat belt. It is the law. (may, must)","must"],["Ellie ___ swim across the pool. She knows how. (can, must)","can"],["It ___ rain later. We are not sure. (might, must)","might"],["___ I have a drink of water, please? (May, Must)","May"]])],
+  [11,"Who, which and that",pre("Which word fits: ",[["The girl ___ won the race is my sister. (who, which)","who"],["The book ___ I read was funny. (that, who)","that"],["The boy ___ bike broke walked home. (whose, which)","whose"],["My bike, ___ is red, has a flat tire. (which, who)","which"]])],
+  [11,"The order of describing words",pre("Which sounds right: ",[["a small red bag or a red small bag","a small red bag"],["two big dogs or big two dogs","two big dogs"],["an old wooden chair or a wooden old chair","an old wooden chair"],["three little green frogs or green three little frogs","three little green frogs"]])],
+  [12,"Whole sentences",pre("Sentence, fragment or run-on: ",[["Ran to the store.","Fragment. It has no subject."],["The dog ran to the store.","Sentence"],["I like cats they are soft.","Run-on"],["Because it was raining.","Fragment. The thought is not finished."],["We packed our bags and left.","Sentence"],["The sun came up the birds sang.","Run-on"]])],
+  [12,"Fix the run-on",pre("Fix the run-on: ",[["I like cats they are soft.","I like cats. They are soft."],["The sun came up the birds sang.","The sun came up. The birds sang."],["We were hungry we made tacos.","We were hungry. We made tacos."],["It was late I went to bed.","It was late. I went to bed."]])]
+]; })();
+function _lanDecks(){ const T={key:LAN_TERMS_DECK,mode:"flip",introCap:2,groupBy:"family",cards:[]}, P={key:LAN_DECK,mode:"flip",introCap:2,groupBy:"family",cards:[]}, by={}, order=[];
+  LAN_TERMS.forEach(([st,nm,def])=>T.cards.push({name:nm,def,family:LAN_STAGES[st-1],stage:st,order:T.cards.length+1}));
+  LAN_SHARED.forEach(([dk,st,fam,cs])=>{ if(!by[dk]){ by[dk]={key:dk,mode:"flip",introCap:2,groupBy:"family",cards:[]}; order.push(by[dk]); }
+    cs.forEach(([nm,def])=>by[dk].cards.push({name:nm,def,family:fam,stage:st,order:by[dk].cards.length+1})); });
+  LAN_PRACTICE.forEach(([st,fam,cs])=>cs.forEach(([nm,def])=>P.cards.push({name:String(nm).replace(/\./g,"\u2024"),def,family:fam,stage:st,order:P.cards.length+1})));
+  return [T].concat(order,[P]); }
+function lanRecord(){ return { id:LAN_ID, starter:LAN_ID, starterVer:1,
+  title:"Language Arts: Next Steps", emoji:"\u{1F4D7}", nbInsert:false, family:"language", familyOrder:0.5,   // drills; the notebooks' Grammar page prints the Grammar Practice cards as written work
+  desc:"Grammar for 3rd and 4th grade, the step between Language Arts: First Steps and the Language Arts unit: nouns and pronouns, verbs and their tenses, plurals and who owns it, adjectives, adverbs and comparing, subject and predicate, joining words and kinds of sentences, commas, quotation marks, words that sound alike (their, there, they\u2019re), then the 4th grade list: prepositions and objects, helping words, word order, fragments and run-ons, capitals. Three kinds of card: a grammar word and what it means, a rule with an example (the same cards the Language Arts unit uses, so nothing is learned twice), and a practice question. The notebook\u2019s Grammar page prints the practice cards as written work, only from the cards the child has.",
+  stages:LAN_STAGES.map((l,i)=>({n:i+1,label:l,weeklyFrom:0})),
+  decks:_lanDecks() }; }
+STARTER_UNITS[LAN_ID]=lanRecord;
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[LAN_DECK]={main:"Read the card out loud; they say the answer, then flip to check. \u201cFind the\u201d cards: they say the word or words. \u201cWhich word fits\u201d: they read the sentence with their word. Ask why now and then.",kid:"Read the card. Say the answer, then flip!"};
+  if(!STARTER_HOWTO[LAN_TERMS_DECK]) STARTER_HOWTO[LAN_TERMS_DECK]={main:"Read the grammar word; they say what it means in their own words and give an example, then flip to check. Their own words count when the idea is right.",kid:"What does this grammar word mean? Give an example!"};
+}
+// Ellis's hook-up row (read in the Howe family only, uaSpec): stage 1, so no stage's practice cards are passed over. His Grammar
+// cards from later stages stay and count when he gets there (keepLater); a Grammar or Language Arts card that is not a stage-1
+// card stays as it is too (strayOk); the stage-1 cards he lacks join the end of his lists (fill); the Grammar Practice deck is new
+// to him, so it gets the path's card style (newDeckStyle). No row once Language Arts was grown (LAGROW) for him: that step moved
+// nine of his grammar words onto First Language Lessons cards, and this hook-up would start those nine again as new cards.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAN_ID]={ get ellis(){ return (typeof laGrowRetired==="function"&&laGrowRetired("ellis",LAN_TERMS_DECK))?undefined:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
+// LANEXT_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
@@ -65025,6 +65268,85 @@ Object.defineProperty(UA_ATTACH.first_vocabulary,"ellis",{enumerable:true,config
     noCards:"First tap \uFF0B Add the new stages on this unit \u2014 the 3rd and 4th grade words come with it. Then hook up Ellis."}; }});
 if(typeof window!=="undefined"&&window) window.haVocab34={word:v34Word,other:v34Other,ask:v34Ask,deck:V34_DECK};
 // VOCAB34_END
+// SAMECARD_START — 🟰 one card, one home: a card a child already has in one unit is not handed out again by another unit that
+// teaches the same thing, and a card they passed counts in both (Andrew 2026-12-24, on the units that overlap: "i think we
+// actually need to merge these overlaps and make sure current families have credit for what they have done", and "it will be
+// messy but messier the more things we add the worse it will get"). A child's card is saved by its deck and its name, so two
+// units that list the SAME deck and name already share it (Sight Words, Math Facts, Lucy's Science words). The doubles are the
+// few things taught under two decks: the animal groups (Animals Path stage 4 "What is a mammal?" and Science Starters stage 5
+// "mammal", both with what a mammal is on the back) and three Earth
+// words (Geography stage 6, the Science deck, Rock Words), plus the land, rock and animal words the 3rd–4th grade science
+// stages share with Geography, Rock Words and Cat Words. SAME_CARDS lists them; each row is one thing, every [deck, name] it
+// goes by. A new unit that teaches a thing another deck already has adds its row here, so a double never starts.
+//   · starting a stage (_ustApply): a card whose twin the child already has (on the ladder, still learning, parked, or waiting
+//     in their word bank) is left out. A stage where that would leave nothing is started as before.
+//   · the stage count (unitStageStatus) and "already done" (sdoneIs): a twin on the ladder counts as on the ladder; a twin
+//     still being learned counts as learning.
+// Reads only. Nothing here writes, and no saved card, score or place is moved, renamed or taken away: a child who already has
+// both twins keeps both. Names are matched without regard to capitals, as STAGEDONE does. More: NOTES_app_blocks.md § SAMECARD.
+const SAME_CARDS=[
+  [["Animal Groups","What is a mammal?"],["Science","mammal"]],
+  [["Animal Groups","What is a bird?"],["Science","bird"]],
+  [["Animal Groups","What is a fish?"],["Science","fish"]],
+  [["Animal Groups","What is a reptile?"],["Science","reptile"]],
+  [["Animal Groups","What is an insect?"],["Science","insect"]],
+  [["Geography","volcano"],["Science","volcano"],["Rock Words","Volcano"]],
+  [["Geography","evaporation"],["Science","evaporation"]],
+  [["Geography","precipitation"],["Science","precipitation"]],
+  // the 3rd–4th grade science stages (Science Starters 7 and up) share these with the Geography Path and two interest units
+  [["Geography","ocean"],["Science","ocean"]],[["Geography","island"],["Science","island"]],[["Geography","lake"],["Science","lake"]],[["Geography","river"],["Science","river"]],[["Geography","mountain"],["Science","mountain"]],
+  [["Geography","valley"],["Science","valley"]],[["Geography","plain"],["Science","plain"]],[["Geography","canyon"],["Science","canyon"]],[["Geography","atmosphere"],["Science","atmosphere"]],
+  [["Rock Words","Mineral"],["Science","mineral"]],[["Rock Words","Magma"],["Science","magma"]],[["Rock Words","Lava"],["Science","lava"]],[["Rocks and Gems","Fossil"],["Science","fossil"]],
+  [["Cat Words","Carnivore"],["Science","carnivore"]],[["Cat Words","Camouflage"],["Science","camouflage"]],[["Cat Words","Habitat"],["Science","habitat"]]
+];
+function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
+const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();
+// What the child holds, by deck + name: "on" (on the ladder), "learn" (still learning), "parked", "bank" (waiting in their word bank).
+function sameHeld(kid){
+  const arr=v=>Array.isArray(v)?v:(v?Object.values(v):[]), held={}, rank={bank:1,parked:2,learn:3,on:4};
+  const put=(k,s)=>{ if(!held[k]||rank[s]>rank[held[k]]) held[k]=s; };
+  arr(masteryData[kid+"_custom_items"]).forEach(c=>{ if(c) put(sameKey(c.cat,c.name),"bank"); });
+  arr(masteryData[kid]).forEach(i=>{ if(i) put(sameKey(i.subject,i.prompt),i.status==="introduction"?"learn":i.status==="parked"?"parked":"on"); });
+  return held; }
+// The best state of a card's twins for this child ("" = the child has none of them, or the card has no twin).
+function sameTwin(held,deck,name){
+  const tw=SAME_TWINS[sameKey(deck,name)]; if(!tw) return "";
+  const rank={bank:1,parked:2,learn:3,on:4}; let best="";
+  tw.forEach(k=>{ const s=held[k]; if(s&&(!best||rank[s]>rank[best])) best=s; });
+  return best; }
+if(typeof _ustApply==="function"){ const _sameApply=_ustApply;
+  _ustApply=function(u,kid,stageN,knows,subject,mapId){
+    if(!u||!Array.isArray(u.decks)) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    if(!u.decks.some(d=>d&&Array.isArray(d.cards)&&d.cards.some(c=>c&&c.stage===stageN&&SAME_TWINS[sameKey(d.key,c.name)]))) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    const held=sameHeld(kid); let cut=0, left=0;
+    const decks=u.decks.map(d=>{ if(!d||!Array.isArray(d.cards)) return d;
+      const keep=d.cards.filter(c=>{ if(!c||c.stage!==stageN) return true;
+        if(!held[sameKey(d.key,c.name)]&&sameTwin(held,d.key,c.name)){ cut++; return false; }
+        left++; return true; });
+      return keep.length===d.cards.length?d:Object.assign({},d,{cards:keep}); });
+    if(!cut||!left) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    return _sameApply(Object.assign({},u,{decks}),kid,stageN,knows,subject,mapId); }; }
+if(typeof sdoneIs==="function"){ const _sameDone=sdoneIs;
+  sdoneIs=function(u,kid,n,items){
+    if(!_ustCards(u,n).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return _sameDone(u,kid,n,items);
+    const list=(items||[]).slice(), held=sameHeld(kid), have={};
+    list.forEach(i=>{ if(i) have[sameKey(i.subject,i.prompt)]=1; });
+    _ustCards(u,n).forEach(c=>{ if(!have[sameKey(c._dk,c.name)]&&sameTwin(held,c._dk,c.name)==="on") list.push({subject:c._dk,prompt:c.name,status:"active"}); });
+    return _sameDone(u,kid,n,list); }; }
+if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
+  unitStageStatus=function(u,kid){
+    const r=_sameStatus(u,kid); if(!r) return r;
+    if(!_ustCards(u,r.stage).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return r;
+    const held=sameHeld(kid); let on=0, learn=0;
+    _ustCards(u,r.stage).forEach(c=>{
+      const d=((u.decks||[]).find(x=>x&&x.key===c._dk))||{};
+      if(d.bankOnly||(typeof ustSide==="function"&&ustSide(u,c._dk))) return;
+      const mine=held[sameKey(c._dk,c.name)]; if(mine&&mine!=="bank") return;
+      const t=sameTwin(held,c._dk,c.name); if(t==="on") on++; else if(t==="learn") learn++; });
+    if(!on&&!learn) return r;
+    r.on+=on; r.learn+=learn; r.ready=r.total>0&&r.on>=r.need;
+    return r; }; }
+// SAMECARD_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
@@ -68866,6 +69188,53 @@ function nbCustomCardHtml(kid,p){
   return h+'</div>';
 }
 // NB_CUSTOM_END
+// NBCURSIVE_START — ✍️ the Cursive path card (Andrew 2026-12-24, the 3rd–4th readiness report's "Missing subjects" list: "send out
+// tons of sessions and get all the things built and done"; the same day: "we use the handwritting without tears currciulum for
+// all writing just for guidance on that"). A notebook-only path, built the way the 🙋 About Me path is. Mom-only, in Customize ▸
+// 📏 Level under the Ladders card, for every child: switch it on, see the step, ➡ Next step when the letters look right (or tap a step). While it is on,
+// one page for each school day prints after the notebook's own pages (notebooks.js NBCURSIVE, read through
+// window.haCursivePathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of notebookSettings/<kid>/cursivePath — on
+// (true, or removed) and step (1–13). Nothing else, never the whole node.
+const NBCURSIVE_STEPS=13;
+function nbCursiveSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).cursivePath; return (s&&typeof s==="object")?s:{}; }
+function nbCursiveStep(kid){ const n=parseInt(nbCursiveSaved(kid).step,10); return n>=1&&n<=NBCURSIVE_STEPS?n:1; }
+function nbCursiveOn(kid){ return nbCursiveSaved(kid).on===true; }
+window.haCursivePathOf=function(kid){ return nbCursiveOn(kid)?{on:true,step:nbCursiveStep(kid)}:null; };   // notebooks.js cuState reads it at build time
+function nbCursiveWrite(kid,field,val){
+  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=NBCURSIVE_STEPS)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.cursivePath||typeof ns.cursivePath!=="object") ns.cursivePath={};
+  const del=(field==="on"&&val!==true);
+  if(del) delete ns.cursivePath.on; else ns.cursivePath[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/cursivePath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+function nbCursiveRepaint(){ try{ renderAll(); }catch(e){} }
+function nbCursiveSetOn(kid,on){ if(nbCursiveWrite(kid,"on",on===true)) nbCursiveRepaint(); }
+function nbCursiveSetStep(kid,n){ n=parseInt(n,10); if(n===nbCursiveStep(kid)&&nbCursiveSaved(kid).step!==undefined) return; if(nbCursiveWrite(kid,"step",n)) nbCursiveRepaint(); }
+function nbCursiveNext(kid){ const n=nbCursiveStep(kid); if(n<NBCURSIVE_STEPS) nbCursiveSetStep(kid,n+1); }
+function nbCursiveCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const N=window.HoweNotebooks, P=N&&N.cursivePath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbCursiveOn(kid), n=nbCursiveStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbCursiveSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbcursive-card" style="margin-top:14px;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#5b21b6">✍️ Cursive path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+NBCURSIVE_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Cursive, one group of letters at a time: small letters first, then joins and words, capitals, and a line to copy each day. Plain upright letters in the Handwriting Without Tears order. One page for each school day prints at the end of the notebook. Most children start in 2nd or 3rd grade.</div>';
+  if(on){
+    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
+        return '<button onclick="nbCursiveSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#6d28d9':'var(--border)')+';background:'+(cur?'#ede9fe':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+(s.letters&&!/^[a-z]\b/.test(s.label)?' <span style="color:var(--muted);font-weight:600">'+esc(s.letters)+'</span>':'')+(cur?' <span style="color:#6d28d9">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
+      (n<NBCURSIVE_STEPS?'<button onclick="nbCursiveNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#6d28d9;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+'’s letters look right</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#5b21b6">📜 The last step — a new line to copy every school day, for as long as you leave the path on.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when this step’s letters look right and join without stopping. Stay another week if it needs it; the words change each week.</div>';
+  }
+  return h+'</div>';
+}
+// The card sits right under the 📚 Ladders card: that card's builder is wrapped here, so no shared line of the Customize card changes.
+if(typeof nbLadderCardHtml==="function"){ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function(kid){ return nbCursiveLad0(kid)+nbCursiveCardHtml(kid); }; }
+// NBCURSIVE_END
 // NB_CUSTOM_COPY_START — 🎛 "Same as another kid…" (looks plan §14; her answer 2026-11-24, question 12: "copies settings only").
 // Copy writes one path per change under notebookSettings/<kid>/ (set, or remove), db && !_dryRun() only — never the whole node.
 // NEVER copied: notebookName, every cursor, dailyGrams, ladder lv/cur/days, tablet, juPicks, banks, checks, personal info, a

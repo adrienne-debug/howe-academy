@@ -40,15 +40,15 @@ console.log("\n# 🤝 her own split of a shared present");
   ok("the sheet offers Even / My own split when 2+ people are picked", /🤝 Split the cost/.test(h) && /gfSplitMode\(1\)">My own split/.test(h));
   W.gfEditItem("b"); ok("…and not for a present with one person", !/Split the cost/.test(root.innerHTML)); W.gfCancel();
   W.gfEditItem("a"); W.gfSplitMode(1); ok("My own split starts even (50 / 50) with a % box each", T.edit().form.split.k_lucy === "50" && T.edit().form.split.k_ellis === "50" && (root.innerHTML.match(/gfSplitSet\(/g) || []).length === 2);
-  writes.length = 0; W.gfSave(); ok("left even → no split is stored", !("split" in writes.find(w => w.op === "set").val));
+  writes.length = 0; W.gfSave(); ok("left even → no split is stored", !("split" in T.data().items.a) && writes.length === 0);
   W.gfEditItem("a"); W.gfSplitMode(1); W.gfSplitSet("k_lucy", "60"); W.gfSplitSet("k_ellis", "40"); writes.length = 0; W.gfSave();
-  const v = writes.find(w => w.op === "set").val;
-  ok("60 / 40 = ONE set with split {k_lucy:60, k_ellis:40}", v.split && v.split.k_lucy === 60 && v.split.k_ellis === 40 && writes.filter(w => w.op === "set").length === 1, v.split);
+  const v = writes.find(w => w.path === "gifts/items/a").val;
+  ok("60 / 40 = ONE update with split {k_lucy:60, k_ellis:40}", v.split && v.split.k_lucy === 60 && v.split.k_ellis === 40 && writes.filter(w => w.path === "gifts/items/a").length === 1 && Object.keys(v).length === 1, v.split);
   ok("totals follow it: Lucy 180 + 10, Ellis 120; the occasion still counts 300 once", T.personTot("x", "k_lucy").paid === 190 && T.personTot("x", "k_ellis").paid === 120 && T.occTot("x").paid === 310);
   W.gfOpenPerson("k_ellis"); ok("Ellis's row says his share: ($120 their share)", /\(\$120 their share\)/.test(root.innerHTML));
   ok("Even follows the split", T.evenData("x").all.find(c => c.pid === "k_ellis").amt === 120);
   W.gfEditItem("a"); ok("editing reads the split back", T.edit().form.split.k_lucy === "60");
-  W.gfSplitMode(0); writes.length = 0; W.gfSave(); ok("back to Even removes it", !("split" in writes.find(w => w.op === "set").val) && T.personTot("x", "k_ellis").paid === 150);
+  W.gfSplitMode(0); writes.length = 0; W.gfSave(); ok("back to Even removes it", !("split" in T.data().items.a) && T.personTot("x", "k_ellis").paid === 150);
   W.gfEditItem("a"); W.gfSplitMode(1); W.gfSplitSet("k_lucy", "2"); W.gfSplitSet("k_ellis", "1"); W.gfSave();
   ok("any numbers work as a proportion (2 and 1 → 200 / 100)", T.personTot("x", "k_lucy").paid === 210 && T.personTot("x", "k_ellis").paid === 100);
 }
@@ -60,15 +60,15 @@ console.log("\n# 🏷 want · need · wear · read — off until she turns it on
   W.gfOpenPerson("k_lucy"); h = root.innerHTML;
   ok("off: no boxes, no chips, and the sheet doesn't ask", !/gf-kind/.test(h) && !/📚 Read/.test(h) && (() => { W.gfEditItem("b"); const s = !/🏷 Kind/.test(root.innerHTML); W.gfCancel(); return s; })());
   writes.length = 0; W.gfEditItem("b"); W.gfSave();
-  ok("off: saving a present keeps the kind it already had", writes.find(w => w.op === "set").val.kind === "read");
+  ok("off: saving a present keeps the kind it already had", T.data().items.b.kind === "read" && writes.length === 0);
   W.gfGo("people"); writes.length = 0; W.gfTagsToggle();
   ok("turning it on = ONE set gifts/settings/tags true", writes[0].op === "set" && writes[0].path === "gifts/settings/tags" && writes[0].val === true);
   W.gfOpenPerson("k_lucy"); h = root.innerHTML;
   ok("on: the kid's page shows the five boxes with counts (Wear 1 · Read 1 · Want —)", (h.match(/class="gf-kind/g) || []).length === 5 && /Read<\/div><b>1<\/b>/.test(h) && /Wear<\/div><b>1<\/b>/.test(h) && /Want<\/div><b>—<\/b>/.test(h));
   ok("on: a present shows its chip", /📚 Read<\/span>/.test(h));
   W.gfEditItem("c"); ok("on: the sheet offers the five kinds", /🏷 Kind \(optional\)/.test(root.innerHTML) && /💝 Want/.test(root.innerHTML));
-  W.gfSetDraw("kind", "need"); writes.length = 0; W.gfSave(); ok("picking one saves it on the present", writes.find(w => w.op === "set").val.kind === "need");
-  W.gfEditItem("c"); W.gfSetDraw("kind", ""); writes.length = 0; W.gfSave(); ok("tapping it off removes it", !("kind" in writes.find(w => w.op === "set").val));
+  W.gfSetDraw("kind", "need"); W.gfSave(); ok("picking one saves it on the present", T.data().items.c.kind === "need");
+  W.gfEditItem("c"); W.gfSetDraw("kind", ""); W.gfSave(); ok("tapping it off removes it", !("kind" in T.data().items.c));
   writes.length = 0; W.gfTagsToggle(); ok("turning it off = ONE remove", writes[0].op === "remove" && writes[0].path === "gifts/settings/tags");
 }
 
