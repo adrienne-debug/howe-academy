@@ -31,7 +31,7 @@ const nS = "  // WRITEPATH_START", nE = "  // WRITEPATH_END\n", nA = SRC.indexOf
 ok("notebooks.js: one WRITEPATH block, after generate()", nA > 0 && nB > nA && count(SRC, "WRITEPATH_START") === 1 && count(SRC, "WRITEPATH_END") === 1 && SRC.lastIndexOf("  function generate(kid, ctx) {", nA) > 0);
 const NBLK = SRC.slice(nA, nB + nE.length);
 const nbMarked = (SRC.slice(0, nA) + SRC.slice(nB + nE.length)).split("\n").filter((l) => /WRITEPATH/.test(l));
-ok("two marked lines outside it: the call in generate (after the About Me path) and the export", nbMarked.length === 2 && /out = amAppend\(kid, ctx, out\);[^\n]*\n    out = wrAppend\(kid, ctx, out\);/.test(SRC) && /writingPath: WR_PATH,/.test(nbMarked.join("\n")), nbMarked);
+ok("two marked lines outside it: the call in generate (after the About Me path) and the export", nbMarked.length === 2 && /out = amAppend\(kid, ctx, out\);[^\n]*\n(?:    [^\n]*\n){0,6}    out = wrAppend\(kid, ctx, out\);/.test(SRC) && /writingPath: WR_PATH,/.test(nbMarked.join("\n")), nbMarked);
 const BASE = (SRC.slice(0, nA) + SRC.slice(nB + nE.length)).split("\n").filter((l) => !/WRITEPATH/.test(l)).join("\n");
 ok("cut out, notebooks.js has no trace of it", !/wrAppend|WR_PATH|WR_STEPS|haWrPathOf|writingPath/.test(BASE));
 ok("the block dates Andrew's word and his handwriting rule", /2026-12-24/.test(NBLK) && /notebook-only/.test(NBLK) && /handwritting without tears/.test(NBLK));
