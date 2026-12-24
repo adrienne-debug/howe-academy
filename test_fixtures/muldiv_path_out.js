@@ -35,11 +35,9 @@ function nb(s) {
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("muldiv_path_out: NB_MULDIV is not one marked block");
   s = s.slice(0, a) + s.slice(b + B.length);
-  const hook = /^    (?:var mdpw = mdpWeek\(|if \(mdpw\) |var mdpAns = )[^\n]*\n/gm, n = (s.match(hook) || []).length;
+  const hook = /^    (?:var mdpw = mdpWeek\(|if \(mdpw\) )[^\n]*\n/gm, n = (s.match(hook) || []).length;
   if (n !== 5) throw new Error("muldiv_path_out: " + n + " hook-up lines, not 5");
   s = s.replace(hook, "");
-  s = cut(s, ' + mdpAns) };', "the grown-up page's place in Ellis's notebook") ;
-  s = s.replace(/(\n    var out = \{ student: ellShell\(pages\.join\("\\n\\n"\)\), parent: ellShell\(cp1 [^\n]*?)(   \/\/[^\n]*)?\n/, function (m, a, b) { return a + ") };" + (b || "") + "\n"; });   // whatever else sits on that line (NB_LANEXT's Grammar answers) stays
   if (/mdp[A-Z]|mdpw|MDP_|NB_MULDIV/.test(s)) throw new Error("muldiv_path_out: something of NB_MULDIV is left");
   return s;
 }
