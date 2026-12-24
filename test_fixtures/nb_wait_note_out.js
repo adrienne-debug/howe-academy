@@ -25,6 +25,7 @@ const EXPORT = "    waitingPages: nbWaiting,            // 🌱 NBWAITNOTE: the 
 const PLAN_NOW = "      return lines.length ? { ctx: c2, am: trim, lines: lines, wait: wait } : null;   // wait: the same words, for the app's note (NBWAITNOTE)\n";
 const PLAN_WAS = "      return lines.length ? { ctx: c2, am: trim, lines: lines } : null;\n";
 function nb(s) {
+  s = require("./lib34_rule_out.js").nb(s);   // 🌱 LIB34RULE (2026-12-24) wraps lurBuild and nbWaiting from its own block: taken out first
   if (s.indexOf("  // NBWAITNOTE_START") < 0) return s;
   s = cut(s, "  // NBWAITNOTE_START", "  // NBWAITNOTE_END\n", "the NBWAITNOTE block");
   s = swap(s, EXPORT, "", "the export line");

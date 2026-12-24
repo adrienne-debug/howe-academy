@@ -14,7 +14,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const src = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/nb_wait_note_out.js");
+const src = require("./test_fixtures/lib34_rule_out.js").nb(rd("notebooks.js")), IX = rd("index.html"), FX = require("./test_fixtures/nb_wait_note_out.js");   // 🌱 LIB34RULE (2026-12-24, test_lib34_rule.js) adds the 3rd–4th notebook's waiting pages to the list from its own block: taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const once = (s, x) => { const a = s.indexOf(x); return a >= 0 && s.indexOf(x, a + 1) < 0; };
