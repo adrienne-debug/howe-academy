@@ -2515,8 +2515,8 @@ How-to and the two hook-up rows are assigned from inside it.
 (New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list ("send out tons of sessions and get all the things
 built and done"), piece 7 "Spelling 3rd–4th", with his words the same day that overlaps should be merged and "current families
 have credit for what they have done". Test `test_spell_path.js`; fixture `test_fixtures/spell_path_out.js` (`out` for
-index.html, `nb` for notebooks.js; controlChain "2026-12-24"). The block sits right before `// UNIT_STAGES_START`, inside
-`STARTER_UNITS_START…END` and after the registry, and touches no other line: the registry row and the hook-up row are assigned
+index.html, `nb` for notebooks.js; controlChain "2026-12-24"). The block sits right before `// UNITDECKPICK_START`, outside
+`STARTER_UNITS_START…END` (test_env_unit wants its unit last inside), and touches no other line: the registry row and the hook-up row are assigned
 from inside it. Nothing in it writes.
 
 - **spelling_path** — 🐝 Spelling Path (starterVer 1, `nbInsert:false`). ONE deck: the app's own **Spelling** deck (mode

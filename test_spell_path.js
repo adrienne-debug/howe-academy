@@ -28,7 +28,8 @@ const BANK4 = bankOf("ELLIS");
 
 function boot(src, o) {
   o = o || {};
-  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), src.indexOf("// STARTER_UNITS_END"));
+  const mine = src.indexOf("// SPELLPATH_START") < 0 ? "" : src.slice(src.indexOf("// SPELLPATH_START"), src.indexOf("// SPELLPATH_END"));
+  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), src.indexOf("// STARTER_UNITS_END")) + "\n" + mine;
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } };
   const GATE = ["mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys"].map(fnSrc).join("\n");
   const G = { writes: [], masteryData: o.md || {}, currData: { subjects: {}, done: {} }, unitStudies: {}, content: { innerHTML: "" }, bank: o.bank || {} };
@@ -50,7 +51,7 @@ function boot(src, o) {
 console.log("\n1. index.html");
 const A = "// SPELLPATH_START", B = "// SPELLPATH_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("const STARTER_UNITS={") && HTML.indexOf(B) < HTML.indexOf("// STARTER_UNITS_END"), "one SPELLPATH block, inside STARTER_UNITS, after the list of starter units");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf(B + "// UNITDECKPICK_START") > 0, "one SPELLPATH block, after STARTER_UNITS (it adds its row from outside, so the built-in list ends as before)");
 ok(/2026-12-24/.test(blk) && /his rule 2026-12-18/.test(blk) && /credit for what they have done/.test(blk) && /NOTES_app_blocks\.md § SPELLPATH/.test(blk) && /test_spell_path\.js/.test(blk), "its header: the dated ask, his words on credit, the rule it follows, the test, the notes pointer");
 ok(!FB.test(code(blk)) && HTML.indexOf("\u{1F500}") < 0, "no Firebase or storage in the block; no 🔀 in index.html");
 const named = code(blk).split("\n").filter((l) => NAMES.test(l));
