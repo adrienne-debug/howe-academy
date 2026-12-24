@@ -28,7 +28,7 @@
 // UNITS_SRC=<path> runs it against another copy of index.html (geo.js and sw.js beside it).
 const fs = require("fs"), path = require("path");
 const FILE = process.env.UNITS_SRC || path.join(__dirname, "index.html"), DIR = path.dirname(FILE);
-const src = fs.readFileSync(FILE, "utf8");
+const src = require(path.join(__dirname, "test_fixtures", "geo_maps_out.js")).out(fs.readFileSync(FILE, "utf8"));   // 🧭 GEOMAPS (Stages 12–15, 2026-12-24) is newer and grows this record: taken out first — test_geo_maps.js pins the record with it
 const HoweGeo = require(path.join(DIR, "geo.js"));
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  " + JSON.stringify(extra).slice(0, 400) : "")); } }

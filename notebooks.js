@@ -17428,6 +17428,181 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       line: T.GL, card_bd: T.GL, footer_emoji: "📚" };
   }
   if (typeof DG_THEMES === "object") DG_THEMES.lib = { accent: UNIT_INSERT_THEMES.generic.GM, ink: UNIT_INSERT_THEMES.generic.GD, muted: LB_MUTED, font: "'Fraunces',serif", bg: UNIT_INSERT_THEMES.generic.GP };
+  // NB_GEOMAPS_START — 🧭 the weekly "Maps and my state" page, from the child's own Geography Path cards (Andrew 2026-12-24, the
+  // 3rd–4th build list, piece 11 "Maps and my state"; his rule 2026-12-18: everything in the notebook comes from a unit that is
+  // on and feeds the drill, and the notebook should not run ahead of the drill). The path is index.html GEOMAPS: side stages
+  // Map skills, Landforms, US regions and My state. The page does on paper what the drill cannot: the child USES a map scale to
+  // work out a distance, READS and MARKS a place by its latitude and longitude, matches landform words and draws one, sorts
+  // states into their regions, and writes what they know about their own state, then finds out more with a grown-up (the
+  // family's part: bird, flower, nickname …). A box prints only when the child holds the card that teaches it (gmHas): the
+  // compass rose or directions card for the compass box, the "map scale" card for the scale box, both "lines of latitude" and
+  // "lines of longitude" for the grid, two landform words with their backs (up to four are matched), a
+  // region card (and only the regions held), a My State card (the state's name is read off the card). Up to three boxes a week:
+  // the ones being learned first, then the learned ones in turn, with new numbers each week. No such card → null and no page:
+  // every notebook prints exactly as before. One page a week in the 📚 library notebooks (whose parent guide lists the
+  // answers). The five regions are index.html GEO_REGIONS' (test_geo_maps.js holds the two together). Writes nothing.
+  var GM_DECK = "Geography", GM_REG_DECK = "US Regions", GM_STATE_DECK = "My State", GM_KINDS = ["rose", "scale", "grid", "land", "region", "state"];
+  var GM_LAND = ["island", "lake", "river", "mountain", "desert", "coast", "bay", "peninsula", "peak", "valley", "plain", "plateau", "canyon", "gulf", "delta", "volcano", "glacier", "cliff", "mountain range", "cape", "harbor", "waterfall", "river mouth"];
+  var GM_REGIONS = [
+    ["Southeast", "SE", ["North Carolina", "South Carolina", "Virginia", "Georgia", "Tennessee", "Florida", "Alabama", "Kentucky", "West Virginia", "Mississippi", "Louisiana", "Arkansas"]],
+    ["Northeast", "NE", ["Pennsylvania", "New York", "New Jersey", "Maryland", "Delaware", "Connecticut", "Massachusetts", "Rhode Island", "Vermont", "New Hampshire", "Maine"]],
+    ["Midwest", "MW", ["Ohio", "Michigan", "Indiana", "Illinois", "Wisconsin", "Minnesota", "Iowa", "Missouri", "Kansas", "Nebraska", "South Dakota", "North Dakota"]],
+    ["Southwest", "SW", ["Texas", "Oklahoma", "New Mexico", "Arizona"]],
+    ["West", "W", ["Colorado", "Utah", "Nevada", "California", "Oregon", "Washington", "Idaho", "Montana", "Wyoming", "Alaska", "Hawaii"]]];
+  // the family's part of "my state": three of these each week, in turn
+  var GM_FIND = ["My state's nickname", "The state bird", "The state flower", "The state tree", "The biggest city", "A river or lake in my state", "Something that is grown or made here", "A place in my state I would like to visit", "A famous person from my state", "What the state flag looks like"];
+  var GM_STATE_Q = [[/^What region is (.+) in\?$/, "Region"], [/^Which states touch (.+)\?$/, "States that touch it"], [/^What are the postal letters for (.+)\?$/, "Postal letters"]];
+  function gmRnd(seed) { var x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+  function gmMix(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(gmRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function gmEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function gmBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:20px;border-bottom:2px solid #1e293b;vertical-align:bottom;"></span>'; }
+  // what the child holds: { cards: { "Deck|name": "learn" | "known" }, back(name) }
+  function gmHas(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {}, cards = {}, backs = {};
+    items.forEach(function (it) {
+      if (!it || !it.status || it.status === "parked") return;
+      var dk = String(it.subject || "").trim(), nm = String(it.prompt == null ? "" : it.prompt).trim();
+      if ((dk !== GM_DECK && dk !== GM_REG_DECK && dk !== GM_STATE_DECK && dk !== "State Capitals") || !nm) return;
+      var k = dk + "|" + nm; if (it.status === "introduction") cards[k] = "learn"; else if (!cards[k]) cards[k] = "known";
+      if (it.answer != null && String(it.answer).trim()) backs[k] = String(it.answer).trim();
+    });
+    return { cards: cards, back: function (dk, nm) { var d = defs[nm]; return (d != null && String(d).trim()) ? String(d).trim() : (backs[dk + "|" + nm] || ""); } };
+  }
+  // the kinds this child's cards allow → { kind: "learn" | "known" } plus what each box needs
+  function gmKinds(H) {
+    var st = {}, c = H.cards, g = function (n) { return c[GM_DECK + "|" + n]; };
+    var mark = function (k, list) { if (list.some(function (s) { return s === "learn"; })) st[k] = "learn"; else st[k] = "known"; };
+    var rose = [g("compass rose"), g("cardinal directions"), g("intermediate directions")].filter(Boolean);
+    if (rose.length) mark("rose", rose);
+    if (g("map scale")) mark("scale", [g("map scale")]);
+    if (g("lines of latitude") && g("lines of longitude")) mark("grid", [g("lines of latitude"), g("lines of longitude")]);
+    var land = GM_LAND.filter(function (n) { return g(n) && H.back(GM_DECK, n); });
+    if (land.length >= 2) mark("land", land.map(g));
+    var regs = GM_REGIONS.filter(function (r) { return c[GM_REG_DECK + "|" + r[0] + " region"]; });
+    if (regs.length) mark("region", regs.map(function (r) { return c[GM_REG_DECK + "|" + r[0] + " region"]; }));
+    var state = "", rows = [];
+    Object.keys(c).forEach(function (k) {
+      if (k.indexOf(GM_STATE_DECK + "|") !== 0) return; var nm = k.slice(GM_STATE_DECK.length + 1);
+      GM_STATE_Q.forEach(function (q, qi) { var m = q[0].exec(nm); if (!m) return; if (!state) state = m[1]; if (m[1] === state) rows.push({ i: qi, label: q[1], ans: H.back(GM_STATE_DECK, nm), s: c[k] }); });
+    });
+    if (state) {
+      rows.sort(function (a, b) { return a.i - b.i; });
+      if (c["State Capitals|" + state]) rows.unshift({ i: -1, label: "Capital", ans: H.back("State Capitals", state), s: c["State Capitals|" + state] });
+      mark("state", rows.map(function (r) { return r.s; }));
+    }
+    return { st: st, land: land, regs: regs, state: state, rows: rows, dir: !!(g("cardinal directions") || g("north")), inter: !!g("intermediate directions") };
+  }
+  function gmCell(inner, w) { return '      <div class="gm-cell" style="width:' + w + ';font-size:14px;font-weight:700;color:#1e293b;">' + inner + '</div>'; }
+  function gmQ(t, w, tail) { return '<div style="margin:7px 0;">' + t + ' ' + gmBlank(w) + (tail ? ' ' + tail : '') + '</div>'; }
+  // one box → { kind, label, cells (html), ans (the grown-up's line) }
+  function gmBox(kind, seed, K, H, big) {
+    var cells = [], ans = [], label = "", i, s, svg;
+    if (kind === "rose") {
+      var pts8 = K.inter ? 8 : 4, R = 52, cx = 95, cy = 92, names = K.inter ? ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] : ["N", "E", "S", "W"];
+      svg = '<svg viewBox="0 0 190 184" width="190" height="184" role="img" aria-label="A compass rose to label">';
+      for (i = 0; i < pts8; i++) { var an = (i * (360 / pts8) - 90) * Math.PI / 180, long = (pts8 === 4 || i % 2 === 0) ? R : R * 0.62;
+        svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.cos(an) * long).toFixed(1) + '" y2="' + (cy + Math.sin(an) * long).toFixed(1) + '" stroke="#1e293b" stroke-width="' + (long === R ? 3 : 2) + '"/>' +
+          '<rect x="' + (cx + Math.cos(an) * (R + 20) - 15).toFixed(1) + '" y="' + (cy + Math.sin(an) * (R + 20) - 11).toFixed(1) + '" width="30" height="22" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>'; }
+      svg += '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#1e293b"/></svg>';
+      var places = gmMix(seed, ["Park", "School", "Library", "Store", "Pond", "Farm", "Bridge", "Hill", "Barn"]), at = function (rr, cc) { return places[rr * 3 + cc]; };
+      var tbl = '<table style="border-collapse:collapse;font-size:13px;font-weight:700;color:#1e293b;margin:0 auto;">' + [0, 1, 2].map(function (rr) { return '<tr>' + [0, 1, 2].map(function (cc) { return '<td style="border:1.5px solid #94a3b8;width:74px;height:34px;text-align:center;">' + at(rr, cc) + '</td>'; }).join("") + '</tr>'; }).join("") + '</table>';
+      label = "🧭 From my Geography drill (compass rose) — write the direction in each box" + (K.inter ? " (N, NE, E …)" : " (N, E, S, W)") + ". Then use the little map: north is at the top.";
+      cells.push(gmCell(svg, "30%"));
+      s = tbl + gmQ("What is north of the " + at(1, 1) + "?", 80) + gmQ("What is east of the " + at(1, 1) + "?", 80) + gmQ("Which way is it from the " + at(0, 0) + " to the " + at(2, 0) + "?", 60);
+      ans.push("the rose, clockwise from the top: " + names.join(", "), at(0, 1), at(1, 2), "south");
+      if (K.inter) { s += gmQ("What is southeast of the " + at(1, 1) + "?", 80); ans.push(at(2, 2)); }
+      cells.push(gmCell(s, "66%"));
+    } else if (kind === "scale") {
+      var S = [2, 5, 10, 20, 50][seed % 5], c0 = seed % 3, c1 = 5 + (seed >> 1) % 4, r0 = (seed >> 2) % 2, r1 = 3 + (seed >> 3) % 2, cw = 32, ox = 26, oy = 20;
+      var X = function (cc) { return ox + cc * cw; }, Y = function (rr) { return oy + rr * cw; };
+      svg = '<svg viewBox="0 0 330 200" width="330" height="200" role="img" aria-label="A map on a grid with a scale">';
+      for (i = 0; i <= 9; i++) svg += '<line x1="' + X(i) + '" y1="' + Y(0) + '" x2="' + X(i) + '" y2="' + Y(4) + '" stroke="#cbd5e1" stroke-width="1"/>';
+      for (i = 0; i <= 4; i++) svg += '<line x1="' + X(0) + '" y1="' + Y(i) + '" x2="' + X(9) + '" y2="' + Y(i) + '" stroke="#cbd5e1" stroke-width="1"/>';
+      svg += '<polyline points="' + X(c0) + ',' + Y(r0) + ' ' + X(c1) + ',' + Y(r0) + ' ' + X(c1) + ',' + Y(r1) + '" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="6 4"/>';
+      [["Home", c0, r0, r0 ? 16 : -7], ["School", c1, r0, r0 ? 16 : -7], ["Lake", c1, r1, r1 === 4 ? -7 : 16]].forEach(function (p) {
+        svg += '<circle cx="' + X(p[1]) + '" cy="' + Y(p[2]) + '" r="5" fill="#1e293b"/><text x="' + (X(p[1]) + (p[0] === "Home" ? 8 : -8)) + '" y="' + (Y(p[2]) + p[3]) + '" font-size="12" font-weight="700" fill="#1e293b" text-anchor="' + (p[0] === "Home" ? "start" : "end") + '">' + p[0] + '</text>'; });
+      svg += '<text x="316" y="34" font-size="13" font-weight="800" fill="#1e293b" text-anchor="middle">N</text><path d="M316 66V40M311 47l5-8 5 8" fill="none" stroke="#1e293b" stroke-width="2"/>';
+      svg += '<path d="M' + X(0) + ' 176v8h' + cw + 'v-8" fill="none" stroke="#1e293b" stroke-width="2"/><text x="' + X(0) + '" y="198" font-size="11" font-weight="700" fill="#1e293b" text-anchor="middle">0</text><text x="' + (X(1) + 2) + '" y="198" font-size="11" font-weight="700" fill="#1e293b" text-anchor="start">' + S + ' miles</text><text x="' + (X(2) + 26) + '" y="186" font-size="11" fill="#475569">Scale: 1 square = ' + S + ' miles</text></svg>';
+      var d1 = (c1 - c0) * S, d2 = (r1 - r0) * S;
+      label = "🧭 From my Geography drill (map scale) — use the scale. Count the squares along the road.";
+      cells.push(gmCell(svg, "52%"));
+      s = gmQ("Home to School:", 50, "miles") + gmQ("School to the Lake:", 50, "miles") + gmQ("Home to the Lake by the road:", 50, "miles");
+      ans.push(d1 + " miles", d2 + " miles", (d1 + d2) + " miles");
+      if (K.dir) { s += gmQ("Direction, Home to School:", 70) + gmQ("Direction, School to the Lake:", 70); ans.push("east", "south"); }
+      cells.push(gmCell(s, "44%"));
+    } else if (kind === "grid") {
+      var lats = [50, 40, 30, 20, 10], lons = [120, 110, 100, 90, 80, 70], gw = 44, gh = 30, gx = 44, gy = 16, pts = [], all = [], a, b;
+      for (a = 0; a < 5; a++) for (b = 0; b < 6; b++) all.push([a, b]);
+      pts = gmMix(seed, all).slice(0, 4);
+      svg = '<svg viewBox="0 0 310 180" width="310" height="180" role="img" aria-label="A grid of latitude and longitude lines">';
+      lats.forEach(function (v, k) { svg += '<line x1="' + gx + '" y1="' + (gy + k * gh) + '" x2="' + (gx + 5 * gw) + '" y2="' + (gy + k * gh) + '" stroke="#94a3b8" stroke-width="1.5"/><text x="' + (gx - 6) + '" y="' + (gy + k * gh + 4) + '" font-size="11" font-weight="700" fill="#1e293b" text-anchor="end">' + v + '°N</text>'; });
+      lons.forEach(function (v, k) { svg += '<line x1="' + (gx + k * gw) + '" y1="' + gy + '" x2="' + (gx + k * gw) + '" y2="' + (gy + 4 * gh) + '" stroke="#94a3b8" stroke-width="1.5"/><text x="' + (gx + k * gw) + '" y="' + (gy + 4 * gh + 16) + '" font-size="11" font-weight="700" fill="#1e293b" text-anchor="middle">' + v + '°W</text>'; });
+      pts.slice(0, 3).forEach(function (p, k) { svg += '<circle cx="' + (gx + p[1] * gw) + '" cy="' + (gy + p[0] * gh) + '" r="5" fill="#1e293b"/><text x="' + (gx + p[1] * gw + 8) + '" y="' + (gy + p[0] * gh - 6) + '" font-size="13" font-weight="800" fill="#1e293b">' + "ABC".charAt(k) + '</text>'; });
+      svg += '</svg>';
+      label = "🧭 From my Geography drill (latitude and longitude) — where is each dot? Latitude first, then longitude.";
+      cells.push(gmCell(svg, "50%"));
+      s = "";
+      pts.slice(0, 3).forEach(function (p, k) { s += '<div style="margin:7px 0;">' + "ABC".charAt(k) + ' is at ' + gmBlank(34) + '°N, ' + gmBlank(34) + '°W</div>'; ans.push("ABC".charAt(k) + " " + lats[p[0]] + "°N, " + lons[p[1]] + "°W"); });
+      s += '<div style="margin:9px 0 0;">Draw a ★ at ' + lats[pts[3][0]] + '°N, ' + lons[pts[3][1]] + '°W.</div>'; ans.push("★ where the " + lats[pts[3][0]] + "°N line crosses the " + lons[pts[3][1]] + "°W line");
+      cells.push(gmCell(s, "46%"));
+    } else if (kind === "land") {
+      var learn = K.land.filter(function (n) { return H.cards[GM_DECK + "|" + n] === "learn"; }), known = K.land.filter(function (n) { return H.cards[GM_DECK + "|" + n] !== "learn"; });
+      var r = known.length ? seed % known.length : 0, words = learn.slice(0, 4).concat(known.slice(r)).concat(known.slice(0, r)).slice(0, 4);
+      var idx = words.map(function (w, k) { return k; }), order = gmMix(seed + 5, idx), left = "", right = "";
+      if (order.join("") === idx.join("")) order = idx.slice(1).concat([0]);
+      words.forEach(function (w, k) { left += '<div style="margin:8px 0;">' + gmBlank(26) + ' ' + gmEsc(w) + '</div>'; ans.push(w + " " + "abcd".charAt(order.indexOf(k))); });
+      order.forEach(function (wi, k) { right += '<div style="margin:6px 0;font-weight:600;"><b>' + "abcd".charAt(k) + '.</b> ' + gmEsc(H.back(GM_DECK, words[wi])) + '</div>'; });
+      label = "🧭 From my Geography drill (landforms) — write the letter of the meaning next to each word. Then draw one.";
+      cells.push(gmCell(left, "22%")); cells.push(gmCell(right, "46%"));
+      cells.push(gmCell('<div style="height:104px;border:2px dashed #94a3b8;border-radius:8px;"></div><div style="margin-top:5px;font-size:12px;">I drew a ' + gmBlank(90) + '</div>', "26%"));
+      ans.push("the drawing: any one of them, labeled");
+    } else if (kind === "region") {
+      var pool = []; K.regs.forEach(function (rg) { rg[2].forEach(function (nm) { pool.push([nm, rg[1]]); }); });
+      var pick = gmMix(seed, pool).slice(0, 6);
+      label = "🧭 From my US Regions drill — which region is each state in? Write " + K.regs.map(function (rg) { return rg[1]; }).join(", ").replace(/, ([^,]*)$/, " or $1") + ".";
+      s = '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">' + K.regs.map(function (rg) { return '<b>' + rg[1] + '</b> ' + rg[0]; }).join(" · ") + '</div>';
+      cells.push('      <div class="gm-cell" style="width:100%;font-size:14px;font-weight:700;color:#1e293b;">' + s + '<div style="display:flex;flex-wrap:wrap;">' +
+        pick.map(function (p) { return '<div style="width:33%;margin:6px 0;">' + gmEsc(p[0]) + ' ' + gmBlank(36) + '</div>'; }).join("") + '</div></div>');
+      pick.forEach(function (p) { ans.push(p[0] + " " + p[1]); });
+    } else {   // state
+      label = "🧭 From my My State drill — my state is " + gmEsc(K.state) + ". Write what you know, then find out more with a grown-up, a book or a map.";
+      s = K.rows.map(function (rw) { return rw.label === "States that touch it" ? '<div style="margin:7px 0;">' + rw.label + ':<div style="border-bottom:2px solid #1e293b;height:20px;"></div></div>' : gmQ(rw.label + ":", 120); }).join("");
+      if (big) s += '<div style="margin-top:12px;font-size:12px;color:#475569;">Draw the shape of my state. Put a ★ where the capital is.</div><div style="height:150px;border:2px dashed #94a3b8;border-radius:8px;margin-top:4px;"></div>';
+      K.rows.forEach(function (rw) { ans.push(rw.label + ": " + (rw.ans || "see the card")); });
+      cells.push(gmCell(s, "47%"));
+      var f0 = seed % GM_FIND.length, finds = (big ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).map(function (k) { return GM_FIND[(f0 + k) % GM_FIND.length]; });
+      cells.push(gmCell('<div style="font-size:12px;color:#475569;margin-bottom:2px;">Find out:</div>' + finds.map(function (f) { return '<div style="margin:7px 0;">' + gmEsc(f) + ':<div style="border-bottom:2px solid #1e293b;height:20px;"></div></div>'; }).join(""), "49%"));
+      if (big) ans.push("the drawing: the state's outline, a star at the capital");
+      ans.push("find out (" + finds.join("; ") + "): these are your family's to look up together");
+    }
+    return { kind: kind, label: label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only the kinds the child's cards allow: being learned first, then the learned ones in turn.
+  function gmWeek(ctx, wn) {
+    var H = gmHas(ctx), K = gmKinds(H);
+    var learn = GM_KINDS.filter(function (k) { return K.st[k] === "learn"; }), known = GM_KINDS.filter(function (k) { return K.st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var picks = learn.concat(known.slice(r)).concat(known.slice(0, r)).slice(0, 3);
+    picks.sort(function (a, b) { return GM_KINDS.indexOf(a) - GM_KINDS.indexOf(b); });
+    return { learn: learn, known: known, state: K.state, boxes: picks.map(function (k) { return gmBox(k, n * 97 + GM_KINDS.indexOf(k) * 13, K, H, picks.length < 3); }) };
+  }
+  function gmBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="gm-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:13px;font-weight:800;color:' + col[0] + ';margin-bottom:6px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;row-gap:8px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function gmLbPage(o, w) {
+    return lbPage("Maps and My State — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Maps and My State", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + gmBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Maps and My State", "Week " + o.wn]);
+  }
+  function gmLbGuide(w) {
+    return ["🧭", "Maps and my state — only what the Geography Path drill cards have reached (Units ▸ Geography Path, the 3rd–4th side stages), with a new map each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + lbEsc(bx.ans); }).join("; ") + "."];
+  }
+  // NB_GEOMAPS_END
   // one page in the library look: label, header, body, footer
   function lbPage(label, eyebrow, title, right, sub, body, foot) {
     return '<div class="page-label">' + label + '</div>\n<div class="page">\n' + slHead(eyebrow, title, right, sub) +
@@ -17783,6 +17958,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
+    var gmw = (typeof gmWeek === "function") ? gmWeek(ctx, wn) : null; if (gmw) { parts.push(nbTag(ctx, gmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, gmw), "week", "Maps and my state")); guide.push(gmLbGuide(gmw)); }   // NB_GEOMAPS: before End of week (Geography Path 3rd–4th side-stage cards, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
     var hspw = hspWeek(ctx, wn); if (hspw) { parts.push(nbTag(ctx, hspLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, hspw), "week", "My healthy habits")); guide.push(["⛑️", "My healthy habits — from the ⛑️ Health and Safety Path drill cards (Units ▸ Health and Safety Path): a chart for the week and “what would you do?”, one good answer for each at the back."]); }   // NB_HSPATH: before End of week (Health and Safety cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK

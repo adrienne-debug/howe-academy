@@ -15,7 +15,7 @@
  *   run: node test_starter_update.js
  */
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const src = require(path.join(__dirname, "test_fixtures", "geo_maps_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🧭 GEOMAPS (Stages 12–15, 2026-12-24) is newer and grows the Geography record: taken out first — test_geo_maps.js §7 checks its own 6 → 7 update
 const UNIT = "geography_path", C6 = "Countries", C7 = "World Geography", SC = "State Capitals";
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };

@@ -62075,12 +62075,12 @@ function geoUnitRecord(home){
   // My state is the family's own; a home that is already a far-away-states card (Alaska, Hawaii) is named once, in Our country.
   const myc=GEO_MY_COUNTRY.map(f=>[f[0],f[1].map(n=>n==="<home>"?home:n).filter(n=>n&&!(f[0]!=="Our country"&&n===home))]);
   _geoDeck(GEO_DECK_KEYS.country,"flash",myc,3,mine,o); _geoDeck(GEO_DECK_KEYS.words,"flip",GEO_WORDS[3],3,words,o);
-  const rec={ id:GEO_UNIT_ID, starter:GEO_UNIT_ID, starterVer:6, title:"Geography Path", emoji:"\u{1F30D}", picsInCode:"geo", home:home||"",
-    desc:"From the seven continents to the capitals of the world, one stage at a time — shape before name, name before capital. Continents first (Pre-K–1), then the oceans and globe words, then our own country, then the state shapes region by region from home and the countries of the world continent by continent, then the state capitals and the capitals of the world — each with a drawn map on the card — and last the flags of the world, its great rivers and mountains, and famous landmarks. A side stage for 1st–2nd grade, Maps & my community (community helpers, where I live, map skills, needs and wants), can start at any time.",
+  const rec={ id:GEO_UNIT_ID, starter:GEO_UNIT_ID, starterVer:7, title:"Geography Path", emoji:"\u{1F30D}", picsInCode:"geo", home:home||"",
+    desc:"From the seven continents to the capitals of the world, one stage at a time — shape before name, name before capital. Continents first (Pre-K–1), then the oceans and globe words, then our own country, then the state shapes region by region from home and the countries of the world continent by continent, then the state capitals and the capitals of the world — each with a drawn map on the card — and last the flags of the world, its great rivers and mountains, and famous landmarks. A side stage for 1st–2nd grade, Maps & my community (community helpers, where I live, map skills, needs and wants), can start at any time. Four side stages for 3rd–4th grade can too: Map skills (map scale, latitude and longitude), Landforms, US regions and My state.",
     stages:GEO_STAGES.map(s=>Object.assign({},s)),
     decks:[ {key:GEO_DECK_KEYS.continents,mode:"flash",introCap:2,groupBy:"family",cards:cont}, {key:GEO_DECK_KEYS.oceans,mode:"flash",introCap:2,groupBy:"family",cards:oce},
       {key:GEO_DECK_KEYS.words,mode:"flip",introCap:2,groupBy:"family",cards:words}, {key:GEO_DECK_KEYS.country,mode:"flash",introCap:2,groupBy:"family",cards:mine} ] };
-  return geocAdd(geoExtraAdd(geoAdoptAdd(geoStatesAdd(rec,home,o),home,o),home,o),o);   // 🧩🗺 GEOSTATES: Stages 4 and 6 · 🏛🌐 GEOADOPT: Stages 5 and 7 · 🏳️🏔🗽 GEOEXTRA: Stages 8–10 · 🏘️ GEOCOMM: Stage 11 (a side stage)
+  return ((typeof geomAdd==="function")?geomAdd:(r=>r))(geocAdd(geoExtraAdd(geoAdoptAdd(geoStatesAdd(rec,home,o),home,o),home,o),o),home,o);   // 🧭 GEOMAPS: Stages 12–15 (3rd–4th side stages) · 🧩🗺 GEOSTATES: Stages 4 and 6 · 🏛🌐 GEOADOPT: Stages 5 and 7 · 🏳️🏔🗽 GEOEXTRA: Stages 8–10 · 🏘️ GEOCOMM: Stage 11 (a side stage)
 }
 function geoPicsInCode(u){ return !!(u&&u.picsInCode==="geo"&&(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)); }
 // Which HoweGeo picture a card gets: [kind, name, opts] — or null (a card Mom added that the data lacks keeps the unit emoji).
@@ -62969,7 +62969,7 @@ function geoxOnOpen(id){
 }
 // ── a stage that opens early (stage.openFrom) — data-driven; only Stage 10 of this unit has one ──
 function _geoxGiven(u,kid,n){   // the kid was given that stage: one of its cards is in their bank or on their list
-  const cs=_ustCards(u,n); if(!cs.length) return false;
+  const cs=_ustCards(u,n).filter(c=>!c._shared); if(!cs.length) return false;   // 🧭 GEOMAPS: a card shared from an earlier stage does not make this stage "given"
   const md=(typeof masteryData!=="undefined"&&masteryData)||{}; let b=md[kid+"_custom_items"]||[], it=md[kid]||[];
   if(!Array.isArray(b)) b=Object.values(b); if(!Array.isArray(it)) it=Object.values(it);
   const have=new Set(b.filter(Boolean).map(x=>x.cat+"\u0001"+x.name).concat(it.filter(Boolean).map(i=>i.subject+"\u0001"+i.prompt)));
@@ -63039,12 +63039,136 @@ function geocSides(u,ks,next,kid,side){
 // cards — else null (the unit's usual deck). Pure.
 function geocNbDeck(kid,u){
   if(!u||!kid||!(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)) return null;
+  if(typeof geomNbDeck==="function"){ const g=geomNbDeck(kid,u); if(g) return g; }   // 🧭 GEOMAPS: a kid on a 3rd–4th side stage gets THAT stage's cards on paper
   const ks=(u.kidStage||{})[kid]; if(!ks||Number(ks.stage)!==GEOC_STAGE) return null;
   const d=(u.decks||[]).find(x=>x&&x.key===GEOC_DECK); if(!d) return null;
   let it=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(it)) it=Object.values(it);
   return it.some(i=>i&&i.subject===GEOC_DECK)?d:null;
 }
 // GEOCOMM_END
+// GEOMAPS_START — 🧭 GEOGRAPHY PATH, Stages 12–15 · four SIDE stages for 3rd–4th grade: Map skills, Landforms, US regions, My
+// state (Andrew 2026-12-24, on the 3rd–4th build list, piece 11 "Maps and my state": "send out tons of sessions and get all the
+// things built and done"; and the same day: "we actually need to merge these overlaps and make sure current families have credit
+// for what they have done"). The path already teaches most of these words further along (map scale, latitude and longitude at
+// Stage 4; the landform words at Stages 3, 4 and 6; the Rocky Mountains, the Great Lakes at Stage 3), so nothing is written twice:
+//   · A stage SHARES a card with the stage that owns it (stage.also = ["Deck|card name", …]; geomShare, one hook in _ustCards).
+//     It is the same card in the same deck, so a kid who already has it keeps it and its place on the ladder (credit), and a kid
+//     who gets it here first already has it when the path reaches its own stage. Only the words the path never taught are new
+//     cards: 7 map words and 6 landform words on the Geography deck (“landform” itself is Science Starters' card, so it is not written again here), a US Regions deck (13), and a My State deck (3) whose
+//     questions name the family's own state, the backs worked out by the code (region, the states that touch it, its postal
+//     letters). The rest of "my state" (bird, flower, nickname …) the family fills in on the notebook's page, or as their own cards.
+//   · Kids on the path KEEP THEIR PLACE (GEOCOMM's rule): stages 1–11 are untouched; 12–15 are side-only with openFrom 1, so ➡
+//     never goes to one. They are offered beside ➡ in ONE menu (stage.pick; geomPickHtml) instead of four more buttons, until
+//     the kid has been given a stage's own cards. Going from one side stage to another keeps the place on the path
+//     (geomKeepPlace: `from` stays the path stage), so ➡ still goes back to where the path was left. A family's existing copy
+//     gets all of it only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 6 → 7).
+//   · Drill and paper together (his rule 2026-12-18): while a kid is ON one of these stages the unit's notebook insert reads that
+//     stage's cards (geomNbDeck, through geocNbDeck's hook), and notebooks.js NB_GEOMAPS prints the weekly "Maps and my state"
+//     page from the cards the kid holds. Content from common 3rd–4th grade standards; the five regions are GEO_REGIONS' own.
+//   · Nothing in this block writes anything. Every hook outside it is guarded by typeof.
+const GEOM_PICK="3rd\u20134th", GEOM_REGIONS_DECK="US Regions", GEOM_STATE_DECK="My State";
+// New words on the Geography deck: [name, back, emoji or ""]. No name here is a card anywhere else (a kid's backs are keyed by the front).
+const GEOM_WORDS={
+  12:[["Finding places",[["Eastern Hemisphere","the half of the Earth east of the prime meridian","\u{1F30F}"],["Western Hemisphere","the half of the Earth west of the prime meridian, where we live","\u{1F30E}"],
+      ["coordinates","the latitude and longitude numbers that tell exactly where a place is","\u{1F3AF}"],["map grid","the crossing lines on a map that help you find a place",""],
+      ["political map","a map that shows borders, countries, states and cities","\u{1F5FA}\uFE0F"],["physical map","a map that shows the land itself: mountains, rivers, lakes and deserts","\u26F0\uFE0F"],
+      ["border","the line where one state or country ends and the next one begins",""]]]],
+  13:[["More landforms",[["cliff","a high, steep wall of rock or earth","\u{1F9D7}"],
+      ["mountain range","a long row of mountains","\u{1F3D4}\uFE0F"],["cape","a point of land that sticks out into the sea",""],["harbor","a sheltered place on the coast where ships are safe","\u2693"],
+      ["waterfall","a place where a river drops over a steep edge","\u{1F4A6}"],["river mouth","the place where a river flows into a lake or the sea",""]]]]};
+// The US Regions deck. The five regions are GEO_REGIONS' (their state counts are checked against it by test_geo_maps.js).
+const GEOM_REGION_CARDS=[
+  ["The five regions",[["region","a part of a country whose places are alike in some way",""],
+    ["Northeast region","the 11 states in the top right corner of our country, from Maine down to Maryland","\u2197\uFE0F"],
+    ["Southeast region","the 12 states in the bottom right corner, from Virginia down to Florida and west to Arkansas and Louisiana","\u2198\uFE0F"],
+    ["Midwest region","the 12 states in the middle and top of our country, around the Great Lakes and the Great Plains","\u2B06\uFE0F"],
+    ["Southwest region","four big, dry states: Texas, Oklahoma, New Mexico and Arizona","\u2199\uFE0F"],
+    ["West region","the 11 states from the Rocky Mountains to the Pacific Ocean, with Alaska and Hawaii","\u2B05\uFE0F"]]],
+  ["Parts of our country",[["New England","the six states in the far Northeast: Maine, New Hampshire, Vermont, Massachusetts, Rhode Island and Connecticut","\u{1F341}"],
+    ["Great Plains","the wide, flat grassland in the middle of our country, where wheat and corn grow","\u{1F33E}"],
+    ["Gulf Coast","the land along the Gulf of Mexico, from Texas to Florida","\u{1F334}"],["East Coast","the land along the Atlantic Ocean, from Maine to Florida","\u{1F305}"],
+    ["West Coast","the land along the Pacific Ocean: California, Oregon and Washington","\u{1F307}"],
+    ["Four Corners","the one spot where four states meet: Utah, Colorado, New Mexico and Arizona","\u2795"],
+    ["Continental Divide","the line along the Rocky Mountains: rivers on one side flow west, rivers on the other side flow east",""]]]];
+// The cards each stage shares with the stage that owns them ("Deck|card name", in teaching order). My state's two are the
+// family's own state: its shape (My Country) and its capital (State Capitals) — added by geomAdd, which knows the home.
+const GEOM_ALSO={
+  12:["compass rose","map key","cardinal directions","intermediate directions","map scale","equator","lines of latitude","prime meridian","lines of longitude","Northern Hemisphere","Southern Hemisphere"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  13:["island","lake","river","mountain","desert","coast","bay","peninsula","peak","valley","plain","plateau","canyon","gulf","delta","volcano","glacier"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  14:["Rocky Mountains","Appalachian Mountains","Great Lakes","Mississippi River","Gulf of Mexico"].map(n=>GEO_DECK_KEYS.country+"|"+n) };
+// readyAt: a few stubborn words never hold a kid back (the path's own rule) — 16 of 18, 20 of 23, 16 of 18; My state is all of its cards.
+const GEOM_STAGES=[{n:12,label:"Map skills (3rd\u20134th)",weeklyFrom:0,readyAt:16,openFrom:1,sideOnly:true,pick:GEOM_PICK},
+  {n:13,label:"Landforms (3rd\u20134th)",weeklyFrom:0,readyAt:20,openFrom:1,sideOnly:true,pick:GEOM_PICK},
+  {n:14,label:"US regions (3rd\u20134th)",weeklyFrom:0,readyAt:16,openFrom:1,sideOnly:true,pick:GEOM_PICK},
+  {n:15,label:"My state (3rd\u20134th)",weeklyFrom:0,openFrom:1,sideOnly:true,pick:GEOM_PICK}];
+// My state's three questions for this home: [name, back, emoji]. The name holds the state, so the paper can read it off the card.
+function geomStateCards(home){
+  if(!GEO_REGION_OF[home]) return [];
+  const nb=(geoNeighbours()[home]||[]).slice().sort(), code=GEO_STATE_CODES[GEO_STATES.indexOf(home)];
+  const list=nb.length>1?nb.slice(0,-1).join(", ")+" and "+nb[nb.length-1]:(nb[0]||"");
+  return [["What region is "+home+" in?","the "+GEO_REGION_OF[home],"\u{1F9ED}"],
+    ["Which states touch "+home+"?",nb.length?list:"none: it does not touch any other state","\u{1F91D}"],
+    ["What are the postal letters for "+home+"?",code,"\u2709\uFE0F"]];
+}
+// Called by geoUnitRecord, last: the new words onto the Geography deck, the two new decks, Stages 12–15 with what they share.
+// Card `order` keeps counting. A share whose card this record does not hold is left off the list.
+function geomAdd(rec,home,o){
+  const words=(rec.decks.find(d=>d.key===GEO_DECK_KEYS.words)||{}).cards; if(!words) return rec;
+  rec.visuals=rec.visuals||{};
+  const put=(dk,fams,n,cards)=>{ _geoDeck(dk,"flip",fams.map(f=>[f[0],f[1].map(c=>[c[0],c[1]])]),n,cards,o); fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) rec.visuals[dk+"_"+c[0]]=c[2]; })); };
+  put(GEO_DECK_KEYS.words,GEOM_WORDS[12],12,words); put(GEO_DECK_KEYS.words,GEOM_WORDS[13],13,words);
+  const reg=[], mine=[]; put(GEOM_REGIONS_DECK,GEOM_REGION_CARDS,14,reg);
+  const sc=geomStateCards(home); if(sc.length) put(GEOM_STATE_DECK,[["My state",sc]],15,mine);
+  rec.decks.push({key:GEOM_REGIONS_DECK,mode:"flip",introCap:2,groupBy:"family",cards:reg});
+  if(mine.length) rec.decks.push({key:GEOM_STATE_DECK,mode:"flip",introCap:3,groupBy:"family",cards:mine});
+  const has=x=>{ const i=x.indexOf("|"), d=rec.decks.find(dd=>dd.key===x.slice(0,i)); return !!(d&&d.cards.some(c=>c.name===x.slice(i+1))); };
+  GEOM_STAGES.forEach(s=>{ const st=Object.assign({},s);
+    const al=(s.n===15?[GEO_DECK_KEYS.country+"|"+home,GEO_DECK_KEYS.capitals+"|"+home]:(GEOM_ALSO[s.n]||[])).filter(has);
+    if(al.length) st.also=al;
+    if(s.n!==15||mine.length) rec.stages.push(st); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  return rec;
+}
+// _ustCards' hook: a stage's cards = the cards it shares (in stage.also's order, each the owning deck's own card, marked
+// _shared) and then its own. A stage with no `also` (every other stage, every other unit) is returned as it was. Pure.
+function geomShare(u,n,out){
+  const sd=(u.stages||[]).find(s=>s&&s.n===n), al=sd&&sd.also; if(!al) return out;
+  const sh=[], seen=new Set(out.map(c=>c._dk+"\u0001"+c.name));
+  (Array.isArray(al)?al:Object.values(al)).forEach(x=>{ x=String(x); const i=x.indexOf("|"); if(i<1) return;
+    const dk=x.slice(0,i), nm=x.slice(i+1), d=(u.decks||[]).find(dd=>dd&&dd.key===dk), cs=d&&d.cards;
+    const c=cs&&(Array.isArray(cs)?cs:Object.values(cs)).find(cc=>cc&&cc.name===nm);
+    if(c&&!seen.has(dk+"\u0001"+nm)){ seen.add(dk+"\u0001"+nm); sh.push(Object.assign({},c,{_dk:dk,_shared:1})); } });
+  return sh.concat(out);
+}
+// unitStageMoveUp's hook: a kid who is OFF the path (on a side-only stage, or on a stage begun early) and starts another side
+// stage keeps the place on the path — `from` stays the path stage (none = started on a side stage → ➡ goes to Stage 1).
+function geomKeepPlace(u,ks,tgt,rec){
+  if(!tgt||!tgt.sideOnly||!ks) return rec;
+  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{};
+  if(!(sd.sideOnly||(sd.openFrom!=null&&ks.from!=null&&Number(ks.from)<cur-1))) return rec;
+  if(ks.from!=null) rec.from=ks.from; else delete rec.from;
+  return rec;
+}
+// The side stages of one pick, offered beside ➡ in one menu (geocSides' own list, so the tap is checked by the same rule).
+function geomPickHtml(u,k,st,esc,sel){
+  if(typeof geocSides!=="function") return "";
+  const all=geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side), mine=all.filter(s=>s.pick).sort((a,b)=>a.n-b.n); if(!mine.length) return "";
+  const first=!st.next&&all.length===mine.length;
+  return '<select aria-label="Start a side stage" style="'+(first?'margin-left:auto;':'')+sel+';font-weight:700;color:#1f2937" onchange="var v=this.value;this.value=\'\';if(v)unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,Number(v))">'
+    +'<option value="">or a '+esc(mine[0].pick)+' grade side stage\u2026</option>'+mine.map(s=>'<option value="'+Number(s.n)+'">Stage '+Number(s.n)+': '+esc(s.label)+'</option>').join('')+'</select>';
+}
+// The cards the notebook insert reads while a kid is ON one of these stages: the stage's cards of its main deck (the Geography
+// words for Map skills and Landforms — shared and new together; the US Regions deck; the My State deck). Else null. Pure.
+function geomNbDeck(kid,u){
+  const ks=(u.kidStage||{})[kid], n=ks?Number(ks.stage):0, sd=GEOM_STAGES.find(s=>s.n===n); if(!sd||!_ustStageDef(u,n)) return null;
+  const dk=n===14?GEOM_REGIONS_DECK:n===15?GEOM_STATE_DECK:GEO_DECK_KEYS.words;
+  const cards=_ustCards(u,n).filter(c=>c._dk===dk).map((c,i)=>Object.assign({},c,{order:i+1})); if(!cards.length) return null;
+  return {key:dk,mode:"flip",groupBy:"family",cards:cards};
+}
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[GEOM_REGIONS_DECK]={main:"Read the name; they say what it is or where it is, in their own words, then flip to check. Find it on a map of the United States together and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
+  STARTER_HOWTO[GEOM_STATE_DECK]={main:"Read the question about your state; they answer, then flip to check. Find your state and the states that touch it on a map. Your state's bird, flower and nickname are for the notebook page, or add them here as your own cards.",kid:"Answer about our state, then flip!"}; }
+// GEOMAPS_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
@@ -63721,7 +63845,7 @@ const UNIT_BOOK_MAPS={
 };
 function _ustFamNum(c){ const m=/(\d+)/.exec(String((c&&c.family)||"")); return m?parseInt(m[1],10):null; }
 // A stage's cards across ALL decks (stage 1 = Numbers + Counting), each tagged with its deck (_dk).
-function _ustCards(u,n){ const out=[]; (u.decks||[]).forEach(d=>{ ((d&&d.cards)||[]).filter(c=>c&&c.stage===n).slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>out.push(Object.assign({},c,{_dk:d.key}))); }); return out; }
+function _ustCards(u,n){ const out=[]; (u.decks||[]).forEach(d=>{ ((d&&d.cards)||[]).filter(c=>c&&c.stage===n).slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(c=>out.push(Object.assign({},c,{_dk:d.key}))); }); return (typeof geomShare==="function")?geomShare(u,n,out):out; }   // 🧭 GEOMAPS: + the cards a stage shares with an earlier stage (stage.also)
 function _ustFamilies(u,n){ const out=[]; _ustCards(u,n).forEach(c=>{ if(out.indexOf(c.family)<0) out.push(c.family); });
   if(u&&u.famSort) out.sort((a,b)=>(_ustFamNum({family:a})||0)-(_ustFamNum({family:b})||0));   // 📘 AAS: Lesson 1 … 24
   return out; }
@@ -63892,6 +64016,7 @@ function unitStageMoveUp(unitId,kid,book,toN){
   const ks=u.kidStage[kid]; const sub=book?book:ks.subject;   // UNITMOVEBOOK: the book Mom picked (same book = today's move-up)
   const w=_ustApply(u,kid,tgt.n,"",sub,ks.map); if(!w) return;
   const rec=Object.assign(_unbKeep(ks),{stage:tgt.n,knows:"",subject:sub||"",map:(w.gate?ks.map:"")||"",ts:Date.now(),from:ks.stage});   // UNITNEXTBOOK: the kid's settings ride along
+  if(typeof geomKeepPlace==="function") geomKeepPlace(u,ks,tgt,rec);   // 🧭 GEOMAPS: side stage → side stage keeps the place on the path
   unitMoveForm=null; _ustWrite(unitId,kid,w,rec); _ustDone(unitId,kid,rec);
 }
 // UNITMOVEBOOK_START — her "yes" 2026-11-19 (beta family: a kid finished his Level 1 spelling book; his Level 2 book is a NEW
@@ -63987,7 +64112,8 @@ function _unitStageRowsHtml(u,roster){
       h+=st.ready?'<span style="font-size:10.5px;font-weight:800;color:#15803d;background:#f0fdf4;border-radius:8px;padding:2px 8px">✓ ready to move up</span>'
         :'<span style="font-size:10.5px;color:var(--muted);font-weight:700">'+(st.on||0)+' of '+(st.total||0)+' on the ladder'+(st.need&&st.need<st.total?' · ready at '+st.need:'')+(st.fam?' · learning '+esc(st.fam):'')+'</span>';
       if(st.next) h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\')" style="margin-left:auto;'+(st.ready?btn("#2d6a4f","#fff","#2d6a4f"):btn("#fff","#2d6a4f","var(--border)"))+'">➡ Start Stage '+st.next.n+': '+esc(st.next.label)+'</button>';
-      ((typeof geocSides==="function")?geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side):(st.side?[st.side]:[])).forEach((sd,si)=>{ h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,'+Number(sd.n)+')" style="'+((st.next||si)?'':'margin-left:auto;')+btn("#fff","#1f2937","var(--border)")+'">or ➡ Stage '+sd.n+': '+esc(sd.label)+(sd.sideOnly?'':' (early)')+'</button>'; });   // 🗽 GEOEXTRA · 🏘️ GEOCOMM: every side stage offered, each its own button
+      ((typeof geocSides==="function")?geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side):(st.side?[st.side]:[])).filter(sd=>!sd.pick).forEach((sd,si)=>{ h+='<button onclick="unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,'+Number(sd.n)+')" style="'+((st.next||si)?'':'margin-left:auto;')+btn("#fff","#1f2937","var(--border)")+'">or ➡ Stage '+sd.n+': '+esc(sd.label)+(sd.sideOnly?'':' (early)')+'</button>'; });   // 🗽 GEOEXTRA · 🏘️ GEOCOMM: every side stage offered, each its own button
+      if(typeof geomPickHtml==="function") h+=geomPickHtml(u,k,st,esc,sel);   // 🧭 GEOMAPS: the 3rd–4th side stages, one menu instead of four more buttons
       h+='</div>';
       if(typeof routeSeeRowHtml==="function") h+=routeSeeRowHtml(u,k,esc);   // 🧭 ROUTESEE: what runs beside the stage, read-only ("" when nothing does)
       if(typeof routeBuildRowHtml==="function") h+=routeBuildRowHtml(u,k,esc,btn);   // ✎ ROUTEBUILD: a custom path's lines (Mom, Dad's link) + Mom's builder ("" for a kid, every other unit)

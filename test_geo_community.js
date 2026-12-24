@@ -16,7 +16,8 @@
  * Reads the index.html beside it. Writes nothing; no network.
  */
 const fs = require("fs"), path = require("path");
-const DIR = __dirname, src = fs.readFileSync(path.join(DIR, "index.html"), "utf8"), nbSrc = fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8");
+const DIR = __dirname, GM_OUT = require(path.join(DIR, "test_fixtures", "geo_maps_out.js"));   // 🧭 GEOMAPS (Stages 12–15, 2026-12-24) is newer and changes this record: taken out first — test_geo_maps.js checks Stage 11 beside it
+const src = GM_OUT.out(fs.readFileSync(path.join(DIR, "index.html"), "utf8")), nbSrc = GM_OUT.nb(fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8"));
 const HoweGeo = require(path.join(DIR, "geo.js"));
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  " + JSON.stringify(extra).slice(0, 500) : "")); } }
