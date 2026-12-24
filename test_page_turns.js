@@ -139,8 +139,31 @@ for (const [kid, grade] of KIDS) {
   ["1", "4"].forEach((g) => { const kid = g === "1" ? "ann" : "bea";
     const c = FULL(NB, kid, g, { nbPageTags: false }), off = NB.generate(kid, Object.assign({}, c, { pageTurns: null })), on = NB.generate(kid, Object.assign({}, c, { pageTurns: { on: true, perDay: 9 } }));
     ok("grade " + g + " paper, on with room for all: no tablet mark of any kind", !/data-nb-/.test(on.student) && !/data-nb-/.test(on.parent));
-    ok("grade " + g + " paper, on with room for all: as many pages as off", on.student.split('<div class="page"').length === off.student.split('<div class="page"').length);
+    ok("grade " + g + " paper, on with room for all: as many pages as off (3rd–4th: less the every-other-week pages on their off week)", on.student.split('<div class="page"').length === off.student.split('<div class="page"').length - on.pageTurns.waiting.length && (g === "4" || on.pageTurns.waiting.length === 0));
   });
+})();
+
+// (g) 3rd–4th: how often a page comes (her pick 2026-12-24: "Yes, and Brain break doesn't count")
+(() => {
+  ok("the 3rd–4th table is in the block, dated, with her words", /var PT_BAND = \{ "3-4": \{/.test(BLK) && /Yes, and Brain break doesn't count/.test(BLK));
+  const A = ["Big numbers", "Measure and graphs", "Word meanings", "Word building"], E = ["Multiplying and dividing", "Fractions and decimals", "Spell it", "Grammar", "Story words"];
+  const run = (kid, g, wk, per) => { const c = FULL(NB, kid, g, { nbPageTags: true, weekNum: "week" + wk, pageTurns: { on: true, perDay: per } }); return { o: NB.generate(kid, c), b: NB.generate(kid, Object.assign({}, c, { pageTurns: null })) }; };
+  const w18 = run("bea", "4", 18, 4), w19 = run("bea", "4", 19, 4), base = pagesOf(w18.b.student), names = base.filter((p) => p.day === "week").map((p) => p.name);
+  const haveA = A.filter((n) => names.indexOf(n) >= 0), haveE = E.filter((n) => names.indexOf(n) >= 0);
+  ok("the set-up prints at least one every-other-week page and one never-wait page", haveA.length >= 1 && haveE.length >= 1, [haveA, haveE, names]);
+  ok("a never-wait page has a day in both weeks and never waits", haveE.every((n) => w18.o.pageTurns.days[n] && w19.o.pageTurns.days[n] && w18.o.pageTurns.waiting.indexOf(n) < 0 && w19.o.pageTurns.waiting.indexOf(n) < 0));
+  ok("an every-other-week page prints in exactly one of two weeks in a row", haveA.every((n) => (!!w18.o.pageTurns.days[n]) !== (!!w19.o.pageTurns.days[n])), [w18.o.pageTurns, w19.o.pageTurns]);
+  ok("…and on its off week it is on the waiting list and off the paper", haveA.every((n) => { const off = w18.o.pageTurns.days[n] ? w19 : w18; return off.o.pageTurns.waiting.indexOf(n) >= 0 && pagesOf(off.o.student).every((p) => p.name !== n); }));
+  ok("…over 8 weeks it prints 4 times", haveA.every((n) => [20, 21, 22, 23, 24, 25, 26, 27].filter((wk) => !!run("bea", "4", wk, 4).o.pageTurns.days[n]).length === 4));
+  // Brain break does not count: a day's load leaves it out
+  const day = (o) => { const L = {}; pagesOf(o.student).forEach((p) => { if (DAYS.indexOf(p.day) >= 0 && p.name !== "Brain break" && p.name !== "My week") L[p.day] = (L[p.day] || 0) + 1; }); return L; };
+  const hasBB = base.some((p) => p.name === "Brain break");
+  ok("Brain break still prints on its own days", hasBB && pagesOf(w18.o.student).filter((p) => p.name === "Brain break").length === base.filter((p) => p.name === "Brain break").length);
+  const L18 = day(w18.o), bbDays = DAYS.filter((d) => base.some((p) => p.day === d && p.name === "Brain break"));
+  ok("a day with a Brain break can hold 4 work pages beside it when pages are waiting for a place", w18.o.pageTurns.waiting.filter((n) => A.indexOf(n) < 0).length === 0 || bbDays.some((d) => L18[d] === 4), [L18, w18.o.pageTurns.waiting]);
+  // the other bands keep the plain turns
+  const a18 = run("ann", "1", 18, 9), a19 = run("ann", "1", 19, 9), c18 = run("cal", "5", 18, 9), c19 = run("cal", "5", 19, 9);
+  ok("1st–2nd and 5th–6th with room for all: nothing waits in either week (no every-other-week rule there)", [a18, a19, c18, c19].every((x) => x.o.pageTurns.waiting.length === 0));
 })();
 
 console.log("\n" + pass + " passed, " + fail + " failed");

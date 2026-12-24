@@ -473,7 +473,19 @@
     return out;
   }
   // the week's plan from a tagged build: which weekly page goes on which day, and which wait
-  function ptPlan(ctx, html, perDay, own) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
+  // PT_BAND — how often a page comes, by notebook band (her pick 2026-12-24 on the card "Use these turns for 3rd–4th pages: main
+  // skills weekly, the rest less often?": "Yes, and Brain break doesn't count"; beside it: "Main skill pages print every week,
+  // widening skills every other week, fact subjects about monthly, at 4 pages a day"). 📚 3rd–4th only; every other notebook
+  // keeps the plain turns. rest = a page that is a rest, not work, so it does not count toward the day. every = never waits.
+  // alt = every other week (half of them on even weeks, half on odd, by the week number, nothing saved); placed before the
+  // pool. Any page not named stays in the pool, which comes round about monthly.
+  var PT_BAND = { "3-4": {
+    rest: { "Brain break": 1 },
+    every: { "Multiplying and dividing": 1, "Fractions and decimals": 1, "Spell it": 1, "Grammar": 1, "Story words": 1 },
+    alt: ["Big numbers", "Measure and graphs", "Word meanings", "Word building"] } };
+  function ptPlan(ctx, html, perDay, own, band) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
+    var R = (band && PT_BAND[band]) || null, alt = [];
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
     var G = (ctx && ctx.weekData) || {}; if (Array.isArray(G)) G = G[0] || {};
     var dates = G.dates || {}, days = NB_TAG_DAYS.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); });
     if (!days.length) return null;
@@ -482,21 +494,26 @@
     ptPages(html).forEach(function (p) {
       var plain = ptPlain(p.name); if (!p.day || PT_REF[plain]) return;
       var ds = p.day === "last" ? [days[days.length - 1]] : p.day.split(/\s+/).filter(function (d) { return load[d] != null; });
-      if (p.day !== "week") { ds.forEach(function (d) { load[d]++; }); return; }
+      if (p.day !== "week") { if (!(R && R.rest[plain])) ds.forEach(function (d) { load[d]++; }); return; }
       if (PT_QUICK[plain]) return;
       var it = byName[p.name]; if (it) { it.size++; return; }
       it = byName[p.name] = { name: p.name, size: 1 };
-      ((typeof wpdOffer === "function" && wpdOffer(p.name) && !PT_EVERY[p.name] && !(own && own[p.name])) ? pool : every).push(it);
+      var mine = own && own[p.name], ai = (R && !mine) ? R.alt.indexOf(p.name) : -1;
+      if (ai >= 0) { it.alt = ai; alt.push(it); return; }
+      ((typeof wpdOffer === "function" && wpdOffer(p.name) && !PT_EVERY[p.name] && !mine && !(R && R.every[p.name])) ? pool : every).push(it);
     });
     var plan = { perDay: perDay, days: {}, waiting: [] };
     var room = function (d) { return perDay - load[d]; };
     var best = function () { var b = days[0]; days.forEach(function (d) { if (room(d) > room(b)) b = d; }); return b; };
     var place = function (it) { var d = best(); plan.days[it.name] = d; load[d] += it.size; };
     every.forEach(place);
+    alt.forEach(function (it) {   // every other week: its week by the week number, and only into a day with room
+      var d = best(); if ((wn + it.alt) % 2 === 0 && room(d) >= it.size) place(it); else plan.waiting.push(it.name);
+    });
     var free = 0; days.forEach(function (d) { free += Math.max(0, room(d)); });
     var total = 0; pool.forEach(function (it) { total += it.size; });
     if (total <= free) { pool.forEach(place); return plan; }
-    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, n = pool.length;
+    var n = pool.length;
     var k = 0, used = 0; while (k < n && used + pool[k].size <= free) { used += pool[k].size; k++; }   // about how many get a turn each week
     var start = n ? (wn * Math.max(k, 1)) % n : 0, left = free, took = {};
     for (var i = 0; i < n; i++) { var it = pool[(start + i) % n]; if (it.size <= left) { left -= it.size; took[it.name] = 1; } }
@@ -508,7 +525,8 @@
     var perDay = ptOn(ctx); if (!perDay || ctx._ptPlan || ctx._wpdSeen || typeof nbTagDays !== "function") return ctx;
     var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, _ptOwn: own })); } catch (e) { return ctx; }
     if (!probe || typeof probe.student !== "string") return ctx;
-    var plan = ptPlan(ctx, probe.student, perDay, own); if (!plan) return ctx;
+    var gk = null; try { gk = nbGen(kid, ctx); } catch (e) {}
+    var plan = ptPlan(ctx, probe.student, perDay, own, gk && gk.lib); if (!plan) return ctx;
     // the paper build needs the page marks only to find the pages that wait (ptTrim takes them off again). It asks nbTag for
     // them by _ptMark, not by nbPageTags: that one is the tablet's, and it also puts the tablet's read-aloud words on a page
     // (found 2026-12-24 when the setting went on for every child: a printed page carried the tablet's marks).
