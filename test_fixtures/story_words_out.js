@@ -27,6 +27,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./muldiv_path_out.js").out(s);   // ✖️ MULDIVPATH (2026-12-24) is newer: taken out first (it added to the answer-card line and the picture lines)
   s = require("./story_time_out.js").out(s);   // 📖 STORYTIME (the Pre-K/K stages, 2026-12-23) is newer and sits between STORYWORDS_END and CLOCKPATH_START: taken out first
   if (s.indexOf("// STORYWORDS_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
@@ -39,6 +40,7 @@ function out(s) {
 // notebooks.js: the NB_STORYWORDS block and its four hook-up lines (each a whole line that names swk), for a test that
 // rebuilds "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./muldiv_path_out.js").nb(s);   // ✖️ NB_MULDIV (2026-12-24) is newer: taken out first (it sits right under NB_ADDSUB_END, a line the older paths' fixtures look for)
   s = require("./story_time_out.js").nb(s);   // 📖 NB_STORYTIME (2026-12-23) is newer and sits right after NB_STORYWORDS_END: taken out first
   s = require("./vocab_page_out.js").nb(s);   // 📚 NB_VOCABPAGE (2026-12-23) is newer: taken out first
   s = require("./word_play_out.js").nb(s);   // 🔤 WORDPLAY (2026-12-23) is newer: taken out first (its hook-up lines sit next to these)
