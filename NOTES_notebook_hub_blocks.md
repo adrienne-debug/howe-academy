@@ -1550,6 +1550,29 @@ should be tied to a unit, and the unit should be on … everything should be int
 - Fit: measured 2026-12-20 in headless Chrome (December week, stages 1, 2 and 5): nothing runs past the page on any changed page.
 - Fixture: test_fixtures/nb_calstage_out.js (controlChain "2026-12-20") takes the wire out of index.html.
 
+## NB_ARTPATH
+
+(New block, 2026-12-24; test `test_art_path.js`.) The weekly **Art** page — look and tell, then draw — from the child's own
+🖼️ Art Path cards (index.html ARTPATH). Andrew 2026-12-24 ("get all the things built and done", the report's Art row) and his
+rule 2026-12-18. The block sits right above NB_MONEYPATH_START; ARTDATA inside it is index.html's, the same text.
+
+- `artWeek(ctx, wn)` reads `ctx.masteryItems` of the decks "Art Words" and "Famous Pictures": null with no card of this path
+  (Colors Path mixing cards alone are not this unit; a deck of the same name with other cards is not either), so every
+  notebook prints as before.
+- **The picture**: the famous picture being learned, else the learned ones taking turns by week, printed from Wikimedia
+  Commons at the same address the drill card uses. A picture being learned carries its name, artist and year; a learned one asks "What is this picture
+  called? Who made it?" where there are lines to write on.
+- **Look and tell**: look for a minute, cover it, tell all you remember, then up to three asks of the kinds the drill has
+  reached (`ART_KINDS`: line, shape, color, kinds, value, time — a kind is open once the child's furthest card is at or past
+  its word stage; Color Mixing cards open color). The kind being learned is always among them; the rest take turns by week.
+- **No picture card yet** → an art word hunt: up to four of the child's drawn words to find in the room.
+- **Then draw**: one thing to draw from an art word being learned (`ART_WORDS` rows carry it), else the picture's own, else a
+  learned word's.
+- Three notebooks: the Pre-K / K one (`artJuPage`; no writing lines, every picture named, no grown-up page), Lucy's
+  (`artLuPage` + a Companion page) and the library notebooks, every grade (`artLbPage` + a Parent guide page + a guide line).
+  Five hook-up lines, each names `artw`. In the Pre-K / K book the page goes just before First science, so Animal study stays last.
+- Writes nothing. A picture needs the internet when the notebook is opened or printed.
+
 ## NB_PATTERN
 🔁 What comes next? (Andrew 2026-12-18 "1 go yes" to patterns next, after the research answer; his pick 2026-12-20: "Daily box,
 some days"). notebooks.js only, block right above `juPageDaily`.
@@ -1608,6 +1631,49 @@ notebooks.js only — index.html is not touched, so there is no fixture.
   "spelling")`, the same reader as My Words. Writes nothing; nothing new is handed back to save.
 - Not done: Pre-K/K engine notebooks and the built-in kids' notebooks (Lucy's prints the words through My Words).
 
+## NB_MUSIC
+
+(New block, 2026-12-24, notebooks.js right before `// NB_CLOCKPATH_START` (after NB_MONEYSENSE, which test_money_sense wants right under NB_COINPICS); five hook lines: generatePreK page + guide,
+generateLucy page + Companion, generateLibrary page-and-guide.) Andrew 2026-12-24 (music at every grade, from the "Missing
+subjects" list): the weekly **Music** page, from the child's own Music Path cards (index.html § MUSICPATH). Test
+`test_music_path.js`; fixture `test_fixtures/music_path_out.js` (`nb`).
+
+- `muWeek(ctx, wn)`: the child's "Music" cards (never a parked one); null with none, so every notebook prints as before.
+  Candidate boxes, in page order: `inst` (an instrument card: circle how it is played, and its family once a "… family" card
+  is there; draw it) · `rhythm` (`muRhythm`: two measures of 4 beats from the kinds of note and rest the child has) · `staff`
+  (up to six of the child's staff places, treble or bass, not in order) · `comp` (a composer card + the piece from
+  `MUS_COMP`) · `doIt` (a Pre-K–K sound-word card: `MU_DO` line to read aloud) · `words` (any other card). Up to three
+  print, a kind with a card being learned first; if none of the three has room to draw, one that has joins as a fourth,
+  and with no such box a plain "Draw yourself making music" box fills the page.
+- `muRhythm`: two eighth notes always go together ("ee", one beat, one line to write on); a dotted quarter brings an eighth
+  note; sixteenth notes and the whole / eighth rests are left to the drill. Seeded by the week, so a reprint is the same.
+- The page prints asks only. Answers: a Grown-Up Guide page (Pre-K / K), a Companion page (Lucy), the guide line (library).
+- One body (`muBody`) for all three notebooks; the colors come in as `--mu-dark/mid/light/pale`. `MU_EMOJI` must equal
+  index.html `MUS_EMOJI` for the instruments it names (test). Ellis's and Lincoln's own notebooks do not print it yet.
+
+## NB_SPELL34
+
+(New block, 2026-12-24.) The paper side of the Spelling Path (index.html SPELLPATH; Andrew 2026-12-24, the 3rd–4th grade build
+list, piece 7: "Spell it and Word play pages opened to 3rd–4th"). Test `test_spell_path.js`; fixture
+`test_fixtures/spell_path_out.js` (`nb`).
+
+- **Where**: notebooks.js right after WORDPLAY_END; three marked lines in `generateLibrary` that name `s34` (two after the
+  SPELLIT lines, one after WORDPLAY's parent line). The 📚 3rd–4th band only. SPELLIT and WORDPLAY themselves are untouched
+  (their 1st–2nd gates stay).
+- **When it prints**: the child has Spelling drill cards being learned (status introduction) or giving trouble; eight words at
+  most, learning first. Any Spelling card counts (a Word Families word, Mom's own word), not only the path's.
+- **Spell it**: SPELLIT's own `spItPage`, blank numbered lines, never the words; the words are on the parent guide line (🐝).
+- **Word Play** (its own body, `sp34Body`, in WORDPLAY's box styles): 🗂 Sort it by the path's group when two groups each have
+  two or more of the week's words, else 🔡 ABC order (three or more words); 🧩 Take it apart for up to four built words
+  (`splParts`), blanks for the smaller word, the part and what changed; 🔍 Look closely for up to two words that just have to
+  be known (missed ones first); ✏️ Build a sentence (WP_SENT, turning by week). A parent page, "Word Play — what to look for",
+  gives each answer; `SP34_HINT` names the part to watch for a group.
+- The **SPELLWORDS** lines are the same text as in index.html (the test compares them).
+- `sp34Week(ctx, band, wn)` → `{words, again, apart, look, sort, sent}` or null; `sp34Pages`, `sp34Guide`, `sp34Answers`.
+  Writes nothing; nothing handed back to save.
+- Not done: no Mom switch of its own (both pages are tagged "week" like the other path pages); the built-in kids' notebooks;
+  5th grade and up.
+
 ## NB_SCIPK
 
 (New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:
@@ -1625,3 +1691,84 @@ of the Pre-K / K notebook, from the child's own Pre-K–K Science Starters cards
   of the week with only those kinds of weather to circle.
 - The page sits just before Animal study (test_nb_animalstudy wants that page last). Pre-K / K engine only; no grown-up page
   (the asks are printed for the grown-up to read). Adding a card to the unit's Pre-K–K stages means adding its `SCK` row.
+
+## NB_HSPATH
+⛑️ The weekly "My healthy habits" page (Andrew 2026-12-24), from the child's own Health and Safety cards (index.html HSPATH).
+notebooks.js, right after NB_SCIPK_END, plus six hook-up lines that each name `hspw` (two each: Pre-K / K engine, Lucy's, the
+library's). Test: test_hs_path.js.
+- `hspWeek(ctx, wn, young)`: null with no card of the path itself (a parked card, a card that is not a question, or only
+  parent's-choice cards = no page). Otherwise the chart rows (`HSP_NB_HABITS`: a row prints only when one of the child's cards
+  matches it, or the Science Starters card named in its last field; up to 6, 5 in the Pre-K / K notebook; being learned first,
+  the rest by week), two questions (three when there is no chart), or up to three picture cards in the Pre-K / K notebook.
+- The child's page never prints a card's back. The grown-up's page prints it from the item's `answer`.
+- `HSP_NB_SIDE` = the cards of Stages 7–9. They are never on the child's page; the ones being learned go to the grown-up's page
+  under "Talk it over". Keep the list equal to index.html (the test fails otherwise).
+- The page is tagged "My healthy habits" as a weekly page, so it gets a row in 📄 Extra pages ▸ days by itself.
+
+
+## SHAPESANG
+
+(New block, 2026-12-24.) The notebook half of index.html SHAPESANG (NOTES_app_blocks.md § SHAPESANG): the same `ANGDRAW` drawing
+text, right after `juResetUnknownShapes`, and one wrapper around `juSvgShape` that answers only for the stage 6 names (quarter /
+half / full turn, straight angle, protractor, "N degrees"). Every other name goes to the old function untouched, so every older
+shape draws byte for byte as before. Test `test_shapes_ang.js`.
+
+## OLDERUNITS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list, piece 10: paper for units that had none past 2nd
+grade. Right after SPELLIT_END (test_spell_it pins SPELLIT right after LIBREAD_END); one line in `generateLibrary` (after the reading pages). Test `test_older_units.js`; taken out by
+`test_fixtures/shapes_ang_out.js` `nb()`. `ouLibPages(ctx, band, o)` → `[{ html, name, guide }]`, each page built only from
+`ctx.masteryItems` (never parked cards), the cards being learned first:
+
+- **🏛 Word Building** (`wbWeek`, `wbPage`; every library band; deck "Greek & Latin Roots"). Meanings and example words come
+  from index.html `WR_DATA` by name (`wbIndex`: card name, other spellings, then the name without its hyphen, so the built-in
+  decks' "pre" finds "pre-"). Boxes: match parts to meanings (never two parts with the same meaning, never straight across;
+  with fewer than two known parts the child writes the meaning instead), Build a word (`wbSum`: an example word split at the
+  part, the half that is another of the child's parts first, the longest spelling of the part, no y→i spellings), Find the part
+  (the example words, one more of the child's own, a sentence). A card the list does not know gets "write two words with it".
+- **📐 Lines and Angles** (`lnaWeek`, `lnaBox`; every library band; "Shapes" cards of stage 4 up; the page is named Shape Parts
+  when all its boxes are stage 4). Ten kinds: sc sides/corners, eq equal parts, pr prisms, ln draw a line / segment / ray, pp line
+  pairs, an angles, tr triangles, sy symmetry, tu turns, dg protractor. Up to three boxes: kinds being learned first (one kind
+  alone gets both of its boxes), then the learned kinds in turn by week. Inside a kind only the names the child has; one name
+  alone becomes "circle every RIGHT angle". pp, an and dg have a second "draw it" box. The protractor is SHAPESANG's.
+- **✂️ Word Study** (`wstWeek`; bands 3-4 and up only, 1st–2nd keeps LIBREAD and My Words; "Syllables" + "Sight Words"). Up
+  to four of the child's own syllable word cards printed whole (a kind card only names "This week: …"; its example words print
+  only when the child has no word card yet), and up to five sight words: read, write, cover and write, ABC order, a sentence.
+  The page is named Syllables or Sight Words when only one deck has cards.
+- Answers are one line each in the parent guide. Measured 2026-12-24 in headless Chrome: 510 pages over 30 weeks and six card
+  mixes, none past the page.
+- Not done: these pages are not on the built-in 4th and 6th grade notebooks; no day picker (they print with the week's pages).
+
+## YOUNGPAGE
+
+🧒 The 📚 1st–2nd grade notebook's pages fit a 6 to 7 year old (Andrew 2026-12-24: "okay yes lets do that", to "bigger type,
+picture support tied to the task, double lines, shorter directions"; the family writes with Handwriting Without Tears).
+notebooks.js only: one block right above NBREASON and one guarded line in `generate()` (`ygpBuild`, ahead of READWAIT's and
+LIBUNITRULE's lines). Test: `test_young_page.js`; fixture `test_fixtures/young_page_out.js`.
+
+- It works on the FINISHED child pages of a `lib: "1-2"` notebook (`ygpDoc`), so a unit page added later is covered without
+  being named here. The grown-up's pages, every other notebook, and `ctx.ageFit === false` are byte for byte as before.
+- Bigger type: every `font-size:Npx` under 18 is raised by `ygpPx` (inline styles and the pages' style rules). The sizes in
+  `YGP_STAY` (a page's header and footer, exactly as `slHead` / `slFoot` / the looks write them) stay — change those strings
+  there and add them here, or the header grows. The daily page pays for its bigger words with a little less padding
+  (`ygpPage`), so it is no taller than before; the test measures that in Chrome.
+- Directions: `ygpSay` drops "From my … drill — " and swaps the long ones in `YGP_SAY` (old words → short words). A new page
+  with a long direction: add a pair. Keep a sentence to 8 words or fewer (the test counts).
+- Labels: the small all-capital `lbLabel` becomes plain bold words. Labels drawn by a class (Reading Play's "NEW TEAM · IT
+  SAYS") are only made bigger, not un-capitalised.
+- Pictures: `adsBody` is wrapped while a 1st–2nd notebook is built (`YGP_ON`): the child's own cards print three across with
+  tens sticks and ones for each number (both numbers to add, the first to take away from); the new ones stay bare. Same
+  problems, same order, so the parent guide's answers still read left to right. The 1st-grade notebook of the family's own
+  child is not changed.
+- Double lines (`ygpLines`): an empty box with a rule under it and 28px or more of height gets a mid line above a base line
+  of at least 2.5px. Two sizes (her answer 2026-12-24: "wide"): 1st grade or no grade known = wide, 30px (5/16 inch) apart in
+  a box 56px tall; 2nd grade = regular, 18px (3/16 inch) in the box the page had. `ctx.writeLines` ("wide" / "regular") wins
+  over the grade — nothing in the app sends it yet; it is there for a per-child pick (her answer: "allow it to be changed per
+  child"). A wide line is 20px+ taller, so a page goes wide only when its lines' extra height is `YGP_ROOM` (170px) or less;
+  a page crowded with lines (Word Play's sorting week) keeps regular lines. The daily page always goes wide and pays for it:
+  "Read it to a grown-up" moves under the sight word, a no-jobs day gets two lines not three, and "Something I learned"
+  falls back to regular in a box too short for wide (a container rule beside LIBPAGEFIT's). My Words: three 17px rows a word
+  become two double lines (one a word on a wide page with over twelve words). A short blank for a number stays single.
+- No colour is put behind a page's boxes for a look (her answer 2026-12-24: "drop"; the first build had it).
+- Tests that check a 1st–2nd library page as its builder wrote it (a size, a direction's words, a line) take the fixture out
+  first, as they do for LIBUNITRULE and READWAIT.

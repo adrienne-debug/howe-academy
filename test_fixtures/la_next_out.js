@@ -16,7 +16,8 @@ function cut(s, a, b, who) {
 const NB = [
   ['    var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)\n', ""],
   ['    var lanw = lanWeek(ctx, wn); if (lanw) pages.push(nbTag(ctx, lanThemePage(UNIT_INSERT_THEMES.ellis, wn, lanw), "week", "Grammar"));   // NB_LANEXT: after the Spelling page, before the daily pages (Grammar Practice cards, else nothing)\n', ""],
-  [' + (lanw ? "\\n\\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")) };   // NB_LANEXT: the Grammar answers, only with a Grammar page\n', ') };\n']
+  [' + (lanw ? "\\n\\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")', ''],   // its own piece of the grown-up line, whatever else is on it (NB_MULDIV's answers come after)
+  ['   // NB_LANEXT: the Grammar answers, only with a Grammar page\n', '\n']
 ];
 function out(s) { return cut(s, "// LANEXT_START", "// LANEXT_END\n", ".out"); }
 function nb(s) {

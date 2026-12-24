@@ -201,7 +201,8 @@ ok("the pack cards (40, 21) follow the number rule for the both-paths kid exactl
 
 console.log("\n── sprints: every shape skill comes in the speed form, so nothing leaves a sprint ──");
 // SHAPESUP (2026-12-13): the Shapes Path has 5 stages (46 cards, 19 families → 20 unit rounds; the whole-unit round keeps 10 non-flat: + the 2 prisms)
-ok("there are Shapes cards in the sprints to look at (drill pool and unit rounds)", cnt(LS.sh3.pool.Shapes) === 26 && LS.sh3.rounds.shapes_path.length === 20, [cnt(LS.sh3.pool.Shapes), (LS.sh3.rounds.shapes_path || []).length]);
+// SHAPESANG (2026-12-24): + stage 6, Measuring angles (58 cards, 23 families → 24 unit rounds)
+ok("there are Shapes cards in the sprints to look at (drill pool and unit rounds)", cnt(LS.sh3.pool.Shapes) === 26 && LS.sh3.rounds.shapes_path.length === 24, [cnt(LS.sh3.pool.Shapes), (LS.sh3.rounds.shapes_path || []).length]);
 ok("every kid (Shapes only, number only, both, neither): the drill pool, 🗣 Mom says, both sprint pages, every unit's speed rounds and the 🔮 estimates are the baseline's, byte for byte",
   Object.keys(KIDS).every(k => JSON.stringify(LS[k]) === JSON.stringify(BS[k])), Object.keys(KIDS).filter(k => JSON.stringify(LS[k]) !== JSON.stringify(BS[k])));
 ok("the sprint readers give the SAME array back for a Shapes kid", vm.runInContext("(()=>{ const a=masteryData.sh3, r=unitSprintRounds, u=unitStudies.shapes_path; const rs=[{label:'All Shapes',cards:u.decks[0].cards,whole:true}];" +
@@ -219,8 +220,8 @@ ok("the rule IS live for a Shapes kid's sprints (if flat shapes lost the speed f
 console.log("\n── the rule itself ──");
 const FORMS = NEW.dev.get("NS_GAME_FORMS"), SURF = NEW.dev.get("NS_SURFACE_FORMS");
 ok("no game is answered in the drill's own form (say), so no game repeats the drill's task for shapes either", Object.keys(FORMS).every(g => FORMS[g].indexOf("say") < 0) && SURF.drill.join() === "say");
-ok("the shapes map holds the 46 Shapes Path cards and nothing else; the number map is unchanged by it", vm.runInContext("(()=>{ _nsgMap=null; const s=_nsgForms(nsAreaUnit('shapes'),'shapes'), n=_nsgForms(nsAreaUnit('number'),'number'), n0=_nsgForms(nsAreaUnit('number'));" +
-  " return Object.keys(s).length===46 && Object.keys(s).every(k=>k.indexOf('Shapes\\u0001')===0) && n===n0 && !Object.keys(n).some(k=>k.indexOf('Shapes\\u0001')===0); })()", NEW.dev.ctx));
+ok("the shapes map holds the 58 Shapes Path cards and nothing else; the number map is unchanged by it", vm.runInContext("(()=>{ _nsgMap=null; const s=_nsgForms(nsAreaUnit('shapes'),'shapes'), n=_nsgForms(nsAreaUnit('number'),'number'), n0=_nsgForms(nsAreaUnit('number'));" +
+  " return Object.keys(s).length===58 && Object.keys(s).every(k=>k.indexOf('Shapes\\u0001')===0) && n===n0 && !Object.keys(n).some(k=>k.indexOf('Shapes\\u0001')===0); })()", NEW.dev.ctx));
 ok("nothing was written (no Firebase write; the cards are unchanged)", NEW.db.log.length === writes0 &&
   JSON.stringify(NEW.dev.get("masteryData").both.map(x => x.id + x.status + x.tier)) === JSON.stringify(mixed().map(x => x.id + x.status + x.tier)));
 try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
