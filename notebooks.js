@@ -13120,8 +13120,8 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     var cp2 = ellParentPage2(wn, weekDates, dayAssignments, scoreCard);
     if (msen) cp2 += "\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the parent pages
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
-    var mdpAns = mdpw ? "\n\n" + mdpThemePage(wn, mdpw, UNIT_INSERT_THEMES.ellis, true) : "";   // NB_MULDIV: the week's answers, on a grown-up page of their own
-    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "") + mdpAns) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
+    if (mdpw) dgAns = (dgAns ? dgAns + "\n\n" : "") + mdpThemePage(wn, mdpw, UNIT_INSERT_THEMES.ellis, true);   // NB_MULDIV: the week's answers, on a grown-up page of their own (after the Daily Grams answers, when there are any)
+    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     // ELLISBANKS: where each bank landed this week, so the app stores it and next week continues (nothing before a bank's start week)
     if (bankPlans.word && bankPlans.word.cursor) out.wordBankCursor = bankPlans.word.cursor;

@@ -35,12 +35,9 @@ function nb(s) {
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("muldiv_path_out: NB_MULDIV is not one marked block");
   s = s.slice(0, a) + s.slice(b + B.length);
-  const hook = /^    (?:var mdpw = mdpWeek\(|if \(mdpw\) |var mdpAns = )[^\n]*\n/gm, n = (s.match(hook) || []).length;
+  const hook = /^    (?:var mdpw = mdpWeek\(|if \(mdpw\) )[^\n]*\n/gm, n = (s.match(hook) || []).length;
   if (n !== 5) throw new Error("muldiv_path_out: " + n + " hook-up lines, not 5");
   s = s.replace(hook, "");
-  { const t = ' + mdpAns) };', at = s.indexOf(t);   // the grown-up page's place in Ellis's notebook
-    if (at < 0 || s.indexOf(t, at + 1) >= 0) throw new Error("muldiv_path_out: the grown-up page's place in Ellis's notebook is not found once");
-    s = s.slice(0, at) + ') };' + s.slice(at + t.length); }
   if (/mdp[A-Z]|mdpw|MDP_|NB_MULDIV/.test(s)) throw new Error("muldiv_path_out: something of NB_MULDIV is left");
   return s;
 }
