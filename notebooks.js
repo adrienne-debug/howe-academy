@@ -16675,6 +16675,66 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     } catch (e) { return []; }
   };
   // NBWAITNOTE_END
+  // LIB34RULE_START — 🌱 the 📚 3rd–4th grade notebook's Memory & Civics, Money & Life Skills and All About Me pages follow the
+  // units that are on (Andrew 2026-12-24: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th … and
+  // get it all into units", then "send out tons of sessions and get all the things built and done"; the build list's piece 12;
+  // his rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on").
+  // The readiness check of 2026-12-24 built the one-tap 3rd–4th notebook with no unit on and got 18 pages, none from a unit:
+  // states and capitals by week number, change-making, a memory test of the address. Now, for the 3rd–4th band only:
+  //  • 🇺🇸 Memory & Civics prints for a child on the 🇺🇸 US Path, or with a State Capitals card (the 🌎 Geography Path's capitals
+  //    stage, or their own deck), or with the Pledge or the Preamble on their Memory Path list;
+  //  • 💰 Money & Life Skills prints for a child with a card of the 💰 Money Path (the "Money" deck, any stage);
+  //  • 🙋 All About Me prints while the 🙋 About Me path is on.
+  // Mom's own switch wins: a page she has set herself under Extra pages (on saved as true) prints, as before. The parent guide
+  // and the Notebook tab's note (NBWAITNOTE) name each page that is waiting and what starts it. Left alone on purpose: Notes,
+  // Brain Breaks, the Creative page, the daily ladders, a ⏱ Short practice notebook, and every other notebook and band, each
+  // child's own notebook included (test_lib34_rule.js: byte for byte as before). It joins the build through lurBuild, the
+  // 1st–2nd rule's own line in generate(), so no shared line is edited. Nothing here writes anything.
+  var L34_CUR = null, l34Plan = null;
+  if (typeof lbGuidePage === "function" && typeof xpOn === "function") {   // (a test that cuts the page library out keeps this block inert)
+    var L34_BAND = "3-4";
+    var l34Picked = function (ctx, key) { var c = ((ctx && ctx.extraPages) || {})[key]; return !!(c && c.on === true); };
+    var l34Card = function (ctx, deck) { return ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) { return it && String(it.subject || "").trim() === deck; }); };
+    var l34Mem = function (kid, ctx) { try { return typeof memPathHas === "function" && !!(memPathHas(kid, ctx, "pledge") || memPathHas(kid, ctx, "preamble")); } catch (e) { return false; } };
+    // the context for the build, and what waits: null = nothing changes for this child this week
+    l34Plan = function (kid, ctx) {
+      if (typeof shOn === "function" && shOn(ctx)) return null;   // ⏱ Short practice: left as it is
+      var xp = Object.assign({}, ctx.extraPages), wait = [];
+      var hold = function (key, words) { if (!xpOn(ctx, key) || l34Picked(ctx, key)) return; xp[key] = Object.assign({}, xp[key], { on: false }); wait.push(words); };
+      if (!(typeof usNbOf === "function" && usNbOf(ctx)) && !l34Card(ctx, "State Capitals") && !l34Mem(kid, ctx)) hold("memoryCivics", "🇺🇸 Memory & Civics (starts with the 🇺🇸 US Path, the state capitals stage of the 🌎 Geography Path, or the Pledge on the Memory Path)");
+      if (!l34Card(ctx, "Money")) hold("moneyLife", "💰 Money & Life Skills (starts with the 💰 Money Path)");
+      if (!(typeof amState === "function" && amState(kid, ctx))) hold("allAboutMe", "🙋 All About Me (starts with the 🙋 About Me path, on the Notebook tab)");
+      if (!wait.length) return null;
+      return { ctx: Object.assign({}, ctx, { extraPages: xp }), wait: wait, lines: [["🌱", "Waiting for a unit: " + wait.join("; ") + ". Start the unit on the Units tab and the page prints by itself. A page you set yourself under Extra pages always prints."]] };
+    };
+    var l34Lur0 = (typeof lurBuild === "function") ? lurBuild : null;
+    lurBuild = function (kid, g) {
+      if (l34Lur0) g = l34Lur0(kid, g);
+      if (!g || g.lib !== L34_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var P = l34Plan(kid, ctx || {});
+        if (!P) return g.build(ctx);
+        L34_CUR = P;
+        try { return g.build(P.ctx); } finally { L34_CUR = null; }
+      } });
+    };
+    var l34Guide0 = lbGuidePage;
+    lbGuidePage = function (o) { return (L34_CUR && L34_CUR.lines.length) ? l34Guide0(Object.assign({}, o, { lines: o.lines.concat(L34_CUR.lines) })) : l34Guide0(o); };
+    if (typeof nbWaiting === "function") { var l34Wait0 = nbWaiting;
+      nbWaiting = function (kid, ctx) {
+        var out = l34Wait0(kid, ctx);
+        try {
+          var c = ctx || {};
+          if (typeof pkSpec === "function" && pkSpec(kid, c)) return out;
+          var g = (typeof nbGen === "function") ? nbGen(kid, c) : null;
+          if (!g || g.lib !== L34_BAND) return out;
+          if (g.typeOf) c = Object.assign({}, c, { nbKid: kid });
+          var P = l34Plan(kid, c);
+          return (P && P.wait) ? out.concat(P.wait) : out;
+        } catch (e) { return out; }
+      }; }
+  }
+  // LIB34RULE_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +

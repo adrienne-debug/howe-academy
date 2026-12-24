@@ -12,7 +12,7 @@
 // Page overflow (8.5×11in, clipped silently) is measured in a real browser — see the hand-over note; this file checks content.
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = f => fs.readFileSync(path.join(__dirname, f), "utf8");
-const nbSrc = rd("notebooks.js"), src = rd("index.html");
+const nbSrc = require("./test_fixtures/lib34_rule_out.js").nb(rd("notebooks.js")), src = rd("index.html");   // 🌱 LIB34RULE (2026-12-24) asks usNbOf by name from its own block: taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 
