@@ -1608,6 +1608,26 @@ notebooks.js only — index.html is not touched, so there is no fixture.
   "spelling")`, the same reader as My Words. Writes nothing; nothing new is handed back to save.
 - Not done: Pre-K/K engine notebooks and the built-in kids' notebooks (Lucy's prints the words through My Words).
 
+## NB_MUSIC
+
+(New block, 2026-12-24, notebooks.js right before `// NB_CLOCKPATH_START` (after NB_MONEYSENSE, which test_money_sense wants right under NB_COINPICS); five hook lines: generatePreK page + guide,
+generateLucy page + Companion, generateLibrary page-and-guide.) Andrew 2026-12-24 (music at every grade, from the "Missing
+subjects" list): the weekly **Music** page, from the child's own Music Path cards (index.html § MUSICPATH). Test
+`test_music_path.js`; fixture `test_fixtures/music_path_out.js` (`nb`).
+
+- `muWeek(ctx, wn)`: the child's "Music" cards (never a parked one); null with none, so every notebook prints as before.
+  Candidate boxes, in page order: `inst` (an instrument card: circle how it is played, and its family once a "… family" card
+  is there; draw it) · `rhythm` (`muRhythm`: two measures of 4 beats from the kinds of note and rest the child has) · `staff`
+  (up to six of the child's staff places, treble or bass, not in order) · `comp` (a composer card + the piece from
+  `MUS_COMP`) · `doIt` (a Pre-K–K sound-word card: `MU_DO` line to read aloud) · `words` (any other card). Up to three
+  print, a kind with a card being learned first; if none of the three has room to draw, one that has joins as a fourth,
+  and with no such box a plain "Draw yourself making music" box fills the page.
+- `muRhythm`: two eighth notes always go together ("ee", one beat, one line to write on); a dotted quarter brings an eighth
+  note; sixteenth notes and the whole / eighth rests are left to the drill. Seeded by the week, so a reprint is the same.
+- The page prints asks only. Answers: a Grown-Up Guide page (Pre-K / K), a Companion page (Lucy), the guide line (library).
+- One body (`muBody`) for all three notebooks; the colors come in as `--mu-dark/mid/light/pale`. `MU_EMOJI` must equal
+  index.html `MUS_EMOJI` for the instruments it names (test). Ellis's and Lincoln's own notebooks do not print it yet.
+
 ## NB_SCIPK
 
 (New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:

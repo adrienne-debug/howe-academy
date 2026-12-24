@@ -2811,6 +2811,32 @@ NB_STORYWORDS_END; index.html is not touched. Test: `test_vocab_page.js`.
 - Fixture `test_fixtures/vocab_page_out.js` (.nb only); story_words_out.nb runs it first, so every older notebook test drops it.
 - A new word list for another grade joins by adding rows to VC_WORDS (keep sentences short for that age) and widening the band.
 
+## MUSICPATH
+
+(New block, 2026-12-24, index.html the last block before `function renderUnits` (after PKVOCAB and VOCAB34; test_stage_front wants STAGEFRONT right after `// STARTER_UNITS_END`), so it is outside the STARTER_UNITS region the older
+unit tests cut out and shares no line with any other feature.) Andrew 2026-12-24, on the "Missing subjects, Pre-K to 8th"
+list of the 3rd–4th readiness report (no unit at any grade for music): "send out tons of sessions and get all the things
+built and done". Test `test_music_path.js`; fixture `test_fixtures/music_path_out.js` (.out + .nb, controlChain "2026-12-24m").
+
+- **Unit `music_path`**, title "Music Path", one flip deck "Music", 181 cards, introCap 2, nbInsert off. Ten stages, youngest
+  first: 1 Instruments I know (12) · 2 Sound words (12) · 3 Instrument families (17) · 4 Beat and notes (14) · 5 First
+  composers (9) · 6 The staff and note names (19) · 7 Music words (28) · 8 The orchestra and voices (23) · 9 More composers
+  and their times (19) · 10 Keys, scales and the bass staff (28). Stages 1–2 are for Pre-K–K: every card has a picture and its
+  back is one short fact sentence (longer than FT_MIN_BACK), so Fact time asks it with the last key word left off.
+- **Names are database keys and backs are saved by NAME per child** (`settings.definitions`), so a name must not be a word
+  with a built-in back (MAST_VOCAB_DEFS): that is why it is "pipe organ" and "conductor (music)". Three names are also spelling
+  words in other units (bell, trumpet, triangle); a spelling card does not show a back, so they were left.
+- **MUSDRAW** (inside the block; the same text in notebooks.js NB_MUSIC, held equal by the test): the tables `MUS_INST`
+  (instrument → family, how played), `MUS_NOTE` (note or rest → kind, beats), `MUS_STAFF` (place → clef, steps up from the
+  bottom line, letter), `MUS_COMP` (composer → short name, one piece to listen to) and the drawings (`musPic(name)`,
+  `musStaffSvg`, `musRhythmSvg`). A new instrument, note, staff place or composer card needs its row in the table in BOTH files.
+- **Pictures**: `MUS_EMOJI` for the ones an older tablet can draw, else `musPic` as `{svg: data URI}` on the record's
+  visuals (about 76 KB of drawings in the family's copy of the unit). A staff picture never shows the letter.
+- **No recordings.** Nothing plays a piece. The composers have no portraits yet (a picture can be added on the Units page).
+- `family:"arts"` (the Units tab families) and `gradeStart` for PreK, K and 3–8 (the new-family survey reads it). "1" and "2" are
+  left off: the 1st–2nd one-tap start (GRADEUNITS) reads those and caps day-one cards. Not on the weekly feed (UNITFEED). A grown-up
+  adds the unit in Units ▸ Starter units and starts each child at a stage.
+
 ## PKVOCAB
 
 (New block, 2026-12-23.) Dad 2026-12-23, of the new units: "should any of these have a prek and kindergarden level" … "and

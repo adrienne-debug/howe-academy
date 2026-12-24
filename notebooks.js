@@ -2517,6 +2517,354 @@
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Money sense"] = "💰";   // 📌 WEEKPAGEDAYS: its picture on a day's strip
   // NB_MONEYSENSE_END
 
+  // NB_MUSIC_START — 🎵 the weekly "Music" page, from the child's own 🎵 Music Path cards (Andrew 2026-12-24, on the "Missing
+  // subjects" list of the 3rd–4th readiness report, music at every grade: "send out tons of sessions and get all the things
+  // built and done"; his rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the
+  // notebook does not run ahead of it). The path is index.html MUSICPATH: one "Music" flip deck, ten stages from Pre-K to 8th.
+  // The page uses the cards another way than the drill does. The drill says what a card is or means; here the child looks,
+  // claps, names and listens. muWeek reads which KINDS of card the child has (never a parked one) and prints up to three boxes,
+  // a kind with a card being learned first:
+  //   · an instrument to look at — one of the child's instrument cards: circle how it is played (and its family, once the
+  //     family cards are reached), then draw it;
+  //   · a rhythm to clap — two measures of four beats made only from the notes and rests the child has cards for, a line under
+  //     each to write its beats, then two empty measures to fill;
+  //   · notes to name — a staff with notes only on the lines and spaces the child has cards for, a line under each for its letter;
+  //   · a piece to listen to — one of the child's composer cards with one piece to find (the app has no recordings, so a
+  //     grown-up plays it), words to circle about what they hear and a box to draw or write in;
+  //   · sing and move — for a Pre-K / K child's sound-word cards: one thing a grown-up reads aloud to do;
+  //   · my music words — the other words being learned, to tell and to show.
+  // The page prints the asks only; the answers are on the grown-up's page. No Music card = null and no page, so every notebook
+  // prints exactly as before. Three notebooks take it: the Pre-K / K notebook, Lucy's and the 📚 library notebooks (every grade
+  // band). MUSDRAW is index.html's own text (test_music_path.js holds the two together). Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_MUSIC.
+  // MUSDRAW_START — the Music Path's tables and pictures (the same text in index.html MUSICPATH and notebooks.js NB_MUSIC;
+  // test_music_path.js holds the two together). Pure: text in, text out. Nothing here knows a child or writes anything.
+  // An instrument card: name → [family, how it is played]. S strings · W woodwinds · B brass · P percussion · K keyboard;
+  // hit = hit or shake · blow · str = bow or pluck · keys = press keys.
+  var MUS_INST = { drum: ["P", "hit"], bell: ["P", "hit"], tambourine: ["P", "hit"], maracas: ["P", "hit"], xylophone: ["P", "hit"], triangle: ["P", "hit"],
+    piano: ["K", "keys"], guitar: ["S", "str"], violin: ["S", "str"], trumpet: ["B", "blow"], flute: ["W", "blow"], saxophone: ["W", "blow"],
+    cello: ["S", "str"], harp: ["S", "str"], "double bass": ["S", "str"], clarinet: ["W", "blow"], recorder: ["W", "blow"], trombone: ["B", "blow"], tuba: ["B", "blow"],
+    "French horn": ["B", "blow"], cymbals: ["P", "hit"], "pipe organ": ["K", "keys"], viola: ["S", "str"], oboe: ["W", "blow"], bassoon: ["W", "blow"], piccolo: ["W", "blow"],
+    timpani: ["P", "hit"], "snare drum": ["P", "hit"], "bass drum": ["P", "hit"] };
+  // A note or rest card: name → [kind, beats].
+  var MUS_NOTE = { "quarter note": ["q", 1], "half note": ["h", 2], "whole note": ["w", 4], "eighth note": ["e", 0.5], "dotted half note": ["dh", 3],
+    "quarter rest": ["qr", 1], "half rest": ["hr", 2], "whole rest": ["wr", 4], "sixteenth note": ["s", 0.25], "dotted quarter note": ["dq", 1.5], "eighth rest": ["er", 0.5] };
+  // A place on the staff: name → [clef, steps up from the bottom line, letter].
+  var MUS_STAFF = { "treble line 1": ["t", 0, "E"], "treble line 2": ["t", 2, "G"], "treble line 3": ["t", 4, "B"], "treble line 4": ["t", 6, "D"], "treble line 5": ["t", 8, "F"],
+    "treble space 1": ["t", 1, "F"], "treble space 2": ["t", 3, "A"], "treble space 3": ["t", 5, "C"], "treble space 4": ["t", 7, "E"], "middle C": ["t", -2, "C"],
+    "bass line 1": ["b", 0, "G"], "bass line 2": ["b", 2, "B"], "bass line 3": ["b", 4, "D"], "bass line 4": ["b", 6, "F"], "bass line 5": ["b", 8, "A"],
+    "bass space 1": ["b", 1, "A"], "bass space 2": ["b", 3, "C"], "bass space 3": ["b", 5, "E"], "bass space 4": ["b", 7, "G"] };
+  // A composer card: name → [short name, one piece to find and listen to].
+  var MUS_COMP = { "Wolfgang Amadeus Mozart": ["Mozart", "Eine kleine Nachtmusik (A Little Night Music)"], "Ludwig van Beethoven": ["Beethoven", "Symphony No. 5, the first part"],
+    "Johann Sebastian Bach": ["Bach", "Brandenburg Concerto No. 3"], "Pyotr Ilyich Tchaikovsky": ["Tchaikovsky", "The Nutcracker: Dance of the Sugar Plum Fairy"],
+    "Antonio Vivaldi": ["Vivaldi", "The Four Seasons: Spring"], "Camille Saint-Sa\u00EBns": ["Saint-Sa\u00EBns", "The Carnival of the Animals: The Swan"],
+    "Sergei Prokofiev": ["Prokofiev", "Peter and the Wolf"], "John Philip Sousa": ["Sousa", "The Stars and Stripes Forever"],
+    "George Frideric Handel": ["Handel", "Messiah: the Hallelujah chorus"], "Joseph Haydn": ["Haydn", "Symphony No. 94, the Surprise: the second part"],
+    "Franz Schubert": ["Schubert", "Ave Maria"], "Fr\u00E9d\u00E9ric Chopin": ["Chopin", "the Minute Waltz"], "Johannes Brahms": ["Brahms", "Hungarian Dance No. 5"],
+    "Clara Schumann": ["Clara Schumann", "Piano Trio in G minor"], "Anton\u00EDn Dvo\u0159\u00E1k": ["Dvo\u0159\u00E1k", "New World Symphony: the slow second part"],
+    "Edvard Grieg": ["Grieg", "In the Hall of the Mountain King"], "Nikolai Rimsky-Korsakov": ["Rimsky-Korsakov", "Flight of the Bumblebee"],
+    "Claude Debussy": ["Debussy", "Clair de lune"], "Scott Joplin": ["Joplin", "The Entertainer"], "Igor Stravinsky": ["Stravinsky", "The Firebird: the finale"],
+    "George Gershwin": ["Gershwin", "Rhapsody in Blue"], "Aaron Copland": ["Copland", "Rodeo: Hoe-Down"], "Duke Ellington": ["Ellington", "It Don\u2019t Mean a Thing (If It Ain\u2019t Got That Swing)"] };
+  var MUS_INK = "#1e293b", MUS_LINE = "#64748b";
+  function musSvg(w, h, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '">' + inner + '</svg>'; }
+  function musHead(x, y, open) {
+    return open ? '<ellipse cx="' + x + '" cy="' + y + '" rx="7.3" ry="4.8" transform="rotate(-20 ' + x + ' ' + y + ')" fill="#fff" stroke="' + MUS_INK + '" stroke-width="2.6"/>'
+      : '<ellipse cx="' + x + '" cy="' + y + '" rx="8.5" ry="6" transform="rotate(-20 ' + x + ' ' + y + ')" fill="' + MUS_INK + '"/>';
+  }
+  function musStem(x, y, up) { var sx = up ? x + 7.6 : x - 7.6; return '<line x1="' + sx + '" y1="' + (up ? y - 2 : y + 2) + '" x2="' + sx + '" y2="' + (up ? y - 36 : y + 36) + '" stroke="' + MUS_INK + '" stroke-width="2.4" stroke-linecap="round"/>'; }
+  function musFlag(x, y, up, n) {
+    var sx = up ? x + 7.6 : x - 7.6, sy = up ? y - 36 + 9 * n : y + 36 - 9 * n;
+    return '<path d="M' + sx + ' ' + sy + (up ? ' c1 9 11 11 8 23' : ' c1 -9 11 -11 8 -23') + '" fill="none" stroke="' + MUS_INK + '" stroke-width="2.8" stroke-linecap="round"/>';
+  }
+  function musDot(x, y) { return '<circle cx="' + (x + 14) + '" cy="' + (y - 3) + '" r="2.4" fill="' + MUS_INK + '"/>'; }
+  // one note (q h w e s dh dq) with its head at x, y; "ee" = two eighth notes joined by a beam (the second head 24 to the right)
+  function musNote(kind, x, y, up) {
+    if (kind === "w") return '<ellipse cx="' + x + '" cy="' + y + '" rx="9.5" ry="6.2" fill="' + MUS_INK + '"/><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="5" transform="rotate(25 ' + x + ' ' + y + ')" fill="#fff"/>';
+    if (kind === "ee") { var sx = up ? 7.6 : -7.6, ty = up ? y - 36 : y + 36;
+      return musHead(x, y) + musStem(x, y, up) + musHead(x + 24, y) + musStem(x + 24, y, up) + '<line x1="' + (x + sx) + '" y1="' + ty + '" x2="' + (x + 24 + sx) + '" y2="' + ty + '" stroke="' + MUS_INK + '" stroke-width="5.5"/>'; }
+    var open = kind === "h" || kind === "dh", h = musHead(x, y, open) + musStem(x, y, up);
+    if (kind === "e" || kind === "s") h += musFlag(x, y, up, 0);
+    if (kind === "s") h += musFlag(x, y, up, 1);
+    if (kind === "dh" || kind === "dq") h += musDot(x, y);
+    return h;
+  }
+  // one rest (qr hr wr er) at x; mid = the staff's middle line
+  function musRest(kind, x, mid) {
+    if (kind === "hr") return '<rect x="' + (x - 8) + '" y="' + (mid - 6) + '" width="16" height="6" fill="' + MUS_INK + '"/>';
+    if (kind === "wr") return '<rect x="' + (x - 8) + '" y="' + (mid - 12) + '" width="16" height="6" fill="' + MUS_INK + '"/>';
+    if (kind === "er") return '<circle cx="' + (x - 3) + '" cy="' + (mid - 6) + '" r="3.2" fill="' + MUS_INK + '"/><path d="M' + (x - 3) + ' ' + (mid - 4) + ' Q' + (x + 3) + ' ' + (mid - 4) + ' ' + (x + 6) + ' ' + (mid - 9) + ' L' + (x - 1) + ' ' + (mid + 12) + '" fill="none" stroke="' + MUS_INK + '" stroke-width="2.4" stroke-linecap="round"/>';
+    var p = [[-4, -17], [5, -5], [-2, 4], [6, 13]];   // the quarter rest: a zigzag with a hook under it
+    return '<path d="M' + p.map(function (q) { return (x + q[0]) + ' ' + (mid + q[1]); }).join(' L') + '" fill="none" stroke="' + MUS_INK + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M' + (x + 6) + ' ' + (mid + 13) + ' Q' + (x - 9) + ' ' + (mid + 7) + ' ' + (x - 1) + ' ' + (mid + 21) + '" fill="none" stroke="' + MUS_INK + '" stroke-width="3" stroke-linecap="round"/>';
+  }
+  function musLines(x0, x1, top) { var h = "", i; for (i = 0; i < 5; i++) h += '<line x1="' + x0 + '" y1="' + (top + 12 * i) + '" x2="' + x1 + '" y2="' + (top + 12 * i) + '" stroke="' + MUS_LINE + '" stroke-width="1.6"/>'; return h; }
+  function musBar(x, top, col, wd) { return '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + 48) + '" stroke="' + (col || MUS_INK) + '" stroke-width="' + (wd || 2) + '"/>'; }
+  // the clef, drawn for a staff whose top line is at 30 (moved to x, top)
+  function musClef(clef, x, top) {
+    var g = '<g transform="translate(' + (x - 22) + ' ' + (top - 30) + ')" fill="none" stroke="' + MUS_INK + '" stroke-linecap="round">';
+    if (clef === "b") return g + '<path d="M30 43 C29 30 48 28 49 42 C50 58 36 68 24 77" stroke-width="3.6"/><circle cx="31" cy="43" r="4.6" fill="' + MUS_INK + '" stroke="none"/>' +
+      '<circle cx="57" cy="36" r="2.8" fill="' + MUS_INK + '" stroke="none"/><circle cx="57" cy="48" r="2.8" fill="' + MUS_INK + '" stroke="none"/></g>';
+    return g + '<path d="M38 71 C32 71 30 63 36 60 C43 57 49 62 48 69 C47 78 35 81 29 74 C21 65 28 52 36 44 C45 35 47 24 44 16 C42 10 37 13 36 21 C35 30 39 54 42 86 C43 96 36 99 31 94" stroke-width="3.2"/>' +
+      '<circle cx="31.5" cy="93" r="3.4" fill="' + MUS_INK + '" stroke="none"/></g>';
+  }
+  function musStepY(top, step) { return top + 48 - 6 * step; }
+  function musLedger(x, top, step) {
+    var h = "", s;
+    for (s = -2; s >= step; s -= 2) h += '<line x1="' + (x - 14) + '" y1="' + musStepY(top, s) + '" x2="' + (x + 14) + '" y2="' + musStepY(top, s) + '" stroke="' + MUS_LINE + '" stroke-width="1.8"/>';
+    for (s = 10; s <= step; s += 2) h += '<line x1="' + (x - 14) + '" y1="' + musStepY(top, s) + '" x2="' + (x + 14) + '" y2="' + musStepY(top, s) + '" stroke="' + MUS_LINE + '" stroke-width="1.8"/>';
+    return h;
+  }
+  // a staff with its clef ("t", "b" or none) and one quarter note for each step; blank = a line to write on under each note
+  function musStaffSvg(clef, steps, blank) {
+    var top = 34, x0 = clef ? 60 : 30, w = x0 + 32 * steps.length + (steps.length ? 4 : 90), h = musLines(6, w - 6, top) + (clef ? musClef(clef, 10, top) : "");
+    steps.forEach(function (st, i) { var x = x0 + 32 * i + 8, y = musStepY(top, st);
+      h += musLedger(x, top, st) + musNote("q", x, y, st < 4);
+      if (blank) h += '<line x1="' + (x - 11) + '" y1="126" x2="' + (x + 11) + '" y2="126" stroke="' + MUS_INK + '" stroke-width="1.6"/>'; });
+    return musSvg(w, blank ? 132 : 112, h);
+  }
+  // a rhythm to clap: measures = [[kind, …], …]; each note stands on one line, a bar line after each measure, a line to write its beats under each
+  function musRhythmSvg(measures, blank) {
+    var x = 14, h = "", wOf = { ee: 54, w: 44, dh: 40, dq: 36 };
+    measures.forEach(function (m) {
+      m.forEach(function (k) { var wd = wOf[k] || 32, cx = x + (k === "ee" ? 15 : wd / 2);
+        h += /r$/.test(k) ? musRest(k, cx, 46) : musNote(k, cx, 58, true);
+        if (blank) h += '<line x1="' + (x + 5) + '" y1="92" x2="' + (x + wd - 5) + '" y2="92" stroke="' + MUS_INK + '" stroke-width="1.4"/>';
+        x += wd; });
+      h += '<line x1="' + (x + 5) + '" y1="18" x2="' + (x + 5) + '" y2="70" stroke="' + MUS_INK + '" stroke-width="2.2"/>'; x += 16; });
+    return musSvg(x, blank ? 98 : 78, h);
+  }
+  var MUS_DRAWN = {
+    flute: function () { var h = '<g transform="rotate(-18 60 60)"><rect x="10" y="54" width="100" height="11" rx="5.5" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/><ellipse cx="28" cy="59.5" rx="5" ry="3" fill="#475569"/>', i;
+      for (i = 0; i < 6; i++) h += '<circle cx="' + (50 + 10 * i) + '" cy="59.5" r="2.4" fill="#475569"/>'; return h + '</g>'; },
+    xylophone: function () { var c = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#8b5cf6"], h = '<line x1="12" y1="42" x2="104" y2="50" stroke="#92400e" stroke-width="4"/><line x1="12" y1="84" x2="104" y2="76" stroke="#92400e" stroke-width="4"/>';
+      c.forEach(function (f, i) { var ht = 74 - 8 * i; h += '<rect x="' + (16 + 15 * i) + '" y="' + (63 - ht / 2) + '" width="11" height="' + ht + '" rx="3" fill="' + f + '" stroke="#1e293b" stroke-width="1.5"/>'; });
+      return h + '<line x1="70" y1="20" x2="108" y2="8" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="20" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>'; },
+    triangle: function () { return '<path d="M60 16 L100 92 L20 92 L50 35" fill="none" stroke="#64748b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="60" y1="16" x2="60" y2="4" stroke="#b45309" stroke-width="3"/>' +
+      '<line x1="74" y1="70" x2="112" y2="52" stroke="#475569" stroke-width="4" stroke-linecap="round"/>'; },
+    tambourine: function () { var h = '<circle cx="60" cy="60" r="40" fill="#fef3c7" stroke="#b45309" stroke-width="10"/>', i, a;
+      for (i = 0; i < 6; i++) { a = i * Math.PI / 3 + 0.5; h += '<ellipse cx="' + Math.round(60 + 40 * Math.cos(a)) + '" cy="' + Math.round(60 + 40 * Math.sin(a)) + '" rx="7" ry="7" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>'; } return h; },
+    maracas: function () { var one = function (r) { return '<g transform="rotate(' + r + ' 60 70)"><line x1="60" y1="62" x2="60" y2="112" stroke="#92400e" stroke-width="7" stroke-linecap="round"/><ellipse cx="60" cy="40" rx="19" ry="25" fill="#f97316" stroke="#7c2d12" stroke-width="3"/>' +
+        '<path d="M42 36 Q60 46 78 36" fill="none" stroke="#fde68a" stroke-width="4"/></g>'; }; return one(-24) + one(24); },
+    cymbals: function () { var one = function (x, r) { return '<g transform="rotate(' + r + ' ' + x + ' 60)"><ellipse cx="' + x + '" cy="60" rx="14" ry="44" fill="#fbbf24" stroke="#92400e" stroke-width="3"/><circle cx="' + x + '" cy="60" r="5" fill="#92400e"/></g>'; }; return one(42, 14) + one(78, -14); }
+  };
+  // The picture for a card, by its name, as an SVG — "" for a card with no drawing (it may have an emoji instead). Never an answer.
+  function musPic(name) {
+    var n = MUS_NOTE[name], s = MUS_STAFF[name], ink = MUS_INK, top = 34, hi = "#c2410c";
+    if (Object.prototype.hasOwnProperty.call(MUS_DRAWN, name)) return musSvg(120, 120, MUS_DRAWN[name]());
+    if (n) return musSvg(120, 120, /r$/.test(n[0])
+      ? '<g transform="translate(60 62) scale(2.3)">' + (n[0] === "hr" ? '<line x1="-18" y1="0" x2="18" y2="0" stroke="' + MUS_LINE + '" stroke-width="1.4"/>' : n[0] === "wr" ? '<line x1="-18" y1="-12" x2="18" y2="-12" stroke="' + MUS_LINE + '" stroke-width="1.4"/>' : "") + musRest(n[0], 0, 0) + '</g>'
+      : '<g transform="translate(' + (n[0] === "w" ? 60 : 50) + ' ' + (n[0] === "w" ? 60 : 92) + ') scale(2)">' + musNote(n[0], 0, 0, true) + '</g>');
+    if (s) return musStaffSvg(s[0], [s[1]]);
+    var staff = function (inner, clef, w) { return musSvg(w || 150, 112, musLines(6, (w || 150) - 6, top) + (clef ? musClef(clef, 10, top) : "") + inner); };
+    var num = function (x, a, b, col) { return '<text x="' + x + '" y="' + (top + 22) + '" font-family="Georgia,serif" font-size="29" font-weight="700" text-anchor="middle" fill="' + (col || ink) + '">' + a + '</text><text x="' + x + '" y="' + (top + 46) + '" font-family="Georgia,serif" font-size="29" font-weight="700" text-anchor="middle" fill="' + (col || ink) + '">' + b + '</text>'; };
+    var four = function (x0, y) { return [0, 1, 2, 3].map(function (i) { return musNote("q", x0 + 22 * i, y, true); }).join(""); };
+    switch (name) {
+      case "staff": return staff("");
+      case "treble clef": return staff("", "t");
+      case "bass clef": return staff("", "b");
+      case "ledger line": return staff(musLedger(92, top, 10).replace(MUS_LINE, hi).replace('"1.8"', '"3"') + musNote("q", 92, musStepY(top, 10), false), "t");
+      case "measure": return staff('<rect x="34" y="' + top + '" width="92" height="48" fill="#fef3c7"/>' + musLines(6, 154, top) + musBar(34, top) + musBar(126, top) + four(48, musStepY(top, 3)), null, 160);
+      case "bar line": return staff(four(18, musStepY(top, 3)) + musBar(104, top, hi, 4) + musNote("h", 122, musStepY(top, 3), true), null, 150);
+      case "repeat sign": return staff(four(18, musStepY(top, 3)) + '<circle cx="118" cy="' + (top + 18) + '" r="3" fill="' + hi + '"/><circle cx="118" cy="' + (top + 30) + '" r="3" fill="' + hi + '"/>' + musBar(128, top, hi, 2) + musBar(138, top, hi, 6), null, 150);
+      case "time signature": return staff(num(76, 4, 4, hi), "t", 110);
+      case "four-four time": return staff(num(76, 4, 4), "t", 110);
+      case "three-four time": return staff(num(76, 3, 4), "t", 110);
+      case "two-four time": return staff(num(76, 2, 4), "t", 110);
+      case "six-eight time": return staff(num(76, 6, 8), "t", 110);
+      case "key signature": return staff('<g transform="translate(68 ' + (top - 12) + ') scale(0.5)" stroke="' + hi + '">' + musSign("sharp") + '</g><g transform="translate(84 ' + (top + 6) + ') scale(0.5)" stroke="' + hi + '">' + musSign("sharp") + '</g>', "t", 130);
+      case "sharp sign": case "flat sign": case "natural sign": return musSvg(120, 120, '<g transform="translate(30 30) scale(1.25)" stroke="' + ink + '">' + musSign(name.split(" ")[0]) + '</g>');
+      case "fermata": return musSvg(120, 120, '<path d="M22 78 A38 38 0 0 1 98 78" fill="none" stroke="' + ink + '" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="70" r="7" fill="' + ink + '"/>');
+      case "crescendo": return musSvg(120, 120, '<path d="M104 38 L16 60 L104 82" fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
+      case "decrescendo": return musSvg(120, 120, '<path d="M16 38 L104 60 L16 82" fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
+      case "staccato": return musSvg(120, 120, '<g transform="translate(50 84) scale(2)">' + musNote("q", 0, 0, true) + '<circle cx="0" cy="12" r="2.4" fill="' + hi + '"/></g>');
+      case "musical tie": return staff(musNote("h", 50, musStepY(top, 3), true) + musNote("h", 100, musStepY(top, 3), true) + '<path d="M52 ' + (musStepY(top, 3) + 10) + ' Q75 ' + (musStepY(top, 3) + 26) + ' 98 ' + (musStepY(top, 3) + 10) + '" fill="none" stroke="' + hi + '" stroke-width="3" stroke-linecap="round"/>');
+      case "slur": return staff(musNote("q", 40, musStepY(top, 1), true) + musNote("q", 75, musStepY(top, 2), true) + musNote("q", 110, musStepY(top, 3), true) + '<path d="M38 ' + (musStepY(top, 1) + 11) + ' Q78 ' + (musStepY(top, 1) + 30) + ' 112 ' + (musStepY(top, 3) + 11) + '" fill="none" stroke="' + hi + '" stroke-width="3" stroke-linecap="round"/>');
+    }
+    return "";
+  }
+  // a sharp, flat or natural, drawn in a 48 × 48 box (the caller sets the stroke color)
+  function musSign(kind) {
+    if (kind === "sharp") return '<g fill="none" stroke-linecap="round"><line x1="17" y1="4" x2="17" y2="46" stroke-width="3"/><line x1="31" y1="2" x2="31" y2="44" stroke-width="3"/><line x1="8" y1="20" x2="40" y2="12" stroke-width="6"/><line x1="8" y1="36" x2="40" y2="28" stroke-width="6"/></g>';
+    if (kind === "flat") return '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="2" x2="16" y2="44" stroke-width="3.5"/><path d="M16 28 C26 18 38 24 32 34 C28 40 22 42 16 44" stroke-width="4.5"/></g>';
+    return '<g fill="none" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="34" stroke-width="3"/><line x1="32" y1="14" x2="32" y2="46" stroke-width="3"/><line x1="16" y1="18" x2="32" y2="13" stroke-width="6"/><line x1="16" y1="35" x2="32" y2="30" stroke-width="6"/></g>';
+  }
+  // MUSDRAW_END
+  var MU_EMOJI = { drum: "\uD83E\uDD41", bell: "\uD83D\uDD14", piano: "\uD83C\uDFB9", guitar: "\uD83C\uDFB8", violin: "\uD83C\uDFBB", trumpet: "\uD83C\uDFBA", saxophone: "\uD83C\uDFB7" };
+  // a sound-word card (Pre-K / K): name → what a grown-up reads aloud to do
+  var MU_DO = { "loud sound": "Clap LOUD four times. Now clap soft four times.", "soft sound": "Whisper a song you know. Can you still hear the tune?",
+    "fast music": "Sing the ABC song fast. Now march fast.", "slow music": "Sing the ABC song very slowly. Sway like a tree.",
+    "high sound": "Sing like a tiny bird. Reach up high.", "low sound": "Sing like a big bear. Bend down low.",
+    "steady beat": "Pat your knees to a steady beat and count to 8.", singing: "Sing your favorite song for someone.",
+    clapping: "Clap your name: one clap for each part.", humming: "Hum a song. Can someone guess it?",
+    marching: "March around the room. Count your steps to 10.", listening: "Close your eyes. Tell three sounds you hear." };
+  var MU_FAM = { S: "strings", W: "woodwinds", B: "brass", P: "percussion", K: "keyboard" };
+  var MU_HOWPLAY = { hit: "hit or shake", blow: "blow", str: "bow or pluck", keys: "press keys" };
+  function muEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function muHas(T, k) { return Object.prototype.hasOwnProperty.call(T, k); }
+  // PURE: n measures of 4 beats from the kinds of note and rest the child has (a list of MUS_NOTE kinds), or null when none of
+  // them can fill a measure. Two eighth notes go together (one beat); a dotted quarter takes an eighth note with it; a
+  // sixteenth note is left to the drill. Every measure has at least one note. The same week gives the same rhythm.
+  function muRhythm(kinds, wn, n) {
+    var has = {}; (kinds || []).forEach(function (k) { has[k] = 1; });
+    var tok = [];   // [what to draw, beats, is a note]
+    if (has.q) tok.push([["q"], 1, 1]); if (has.h) tok.push([["h"], 2, 1]); if (has.e) tok.push([["ee"], 1, 1]); if (has.dh) tok.push([["dh"], 3, 1]); if (has.w) tok.push([["w"], 4, 1]);
+    if (has.dq && has.e) tok.push([["dq", "e"], 2, 1]); if (has.qr) tok.push([["qr"], 1, 0]); if (has.hr) tok.push([["hr"], 2, 0]);
+    if (!tok.some(function (t) { return t[2]; })) return null;
+    var seed = (parseInt(wn, 10) || 1) * 7919 + 13, rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    var fill = function (left, depth) {   // a list of tokens that adds up to `left`, tried in a shuffled order, or null
+      if (!left) return [];
+      var order = tok.slice().sort(function () { return rnd() - 0.5; }), i, rest;
+      for (i = 0; i < order.length; i++) { if (order[i][1] > left || depth > 8) continue; rest = fill(left - order[i][1], depth + 1); if (rest) return [order[i]].concat(rest); }
+      return null;
+    };
+    var out = [], tries = 0, m;
+    while (out.length < n && tries++ < 40) { m = fill(4, 0); if (m && m.some(function (t) { return t[2]; }) && (m.length > 1 || tok.length < 3 || tries > 20)) out.push(m); }
+    if (out.length < n) return null;
+    return out.map(function (ms) { var k = [], b = []; ms.forEach(function (t) { t[0].forEach(function (x, i) { k.push(x); b.push(t[0].length === 2 ? (i ? "\u00BD" : "1\u00BD") : String(t[1])); }); }); return { kinds: k, beats: b }; });
+  }
+  // This week's page, or null: { chips, boxes:[key…], inst, rhythm, staff, comp, doIt, words }.
+  function muWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Music" || it.status === "parked" || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    if (!mine.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list) {   // the ones being learned first, then the learned ones starting somewhere new each week
+      var l = list.filter(function (c) { return c.learn; }), k = list.filter(function (c) { return !c.learn; }), at = k.length ? (n * 3) % k.length : 0;
+      return l.concat(k.slice(at)).concat(k.slice(0, at));
+    };
+    var of = function (T) { return mine.filter(function (c) { return muHas(T, c.p); }); };
+    var w = { chips: mine.filter(function (c) { return c.learn; }).slice(0, 5).map(function (c) { return c.p; }), boxes: [] }, cand = [];
+    var insts = turn(of(MUS_INST));
+    if (insts.length) { w.inst = { name: insts[0].p, learning: insts[0].learn, fam: mine.some(function (c) { return / family$/.test(c.p); }) }; cand.push(["inst", insts[0].learn]); }
+    var notes = of(MUS_NOTE), rh = notes.length ? muRhythm(notes.map(function (c) { return MUS_NOTE[c.p][0]; }), n, 2) : null;
+    if (rh) { w.rhythm = rh; cand.push(["rhythm", notes.some(function (c) { return c.learn; })]); }
+    var places = turn(of(MUS_STAFF));
+    if (places.length) {
+      var clefs = { t: places.filter(function (c) { return MUS_STAFF[c.p][0] === "t"; }), b: places.filter(function (c) { return MUS_STAFF[c.p][0] === "b"; }) };
+      var clef = !clefs.b.length ? "t" : !clefs.t.length ? "b" : (clefs.b.some(function (c) { return c.learn; }) || n % 2 === 0) ? "b" : "t";
+      var six = clefs[clef].slice(0, 6);
+      var mixed = six.map(function (c, i) { return [c, (i * 7 + n * 5) % 11 + i / 100]; }).sort(function (x, y) { return x[1] - y[1]; }).map(function (x) { return x[0]; });   // not bottom to top: the child reads each place on its own
+      w.staff = { clef: clef, steps: mixed.map(function (c) { return MUS_STAFF[c.p][1]; }), letters: mixed.map(function (c) { return MUS_STAFF[c.p][2]; }) };
+      cand.push(["staff", places.some(function (c) { return c.learn; })]);
+    }
+    var comps = turn(of(MUS_COMP));
+    if (comps.length) { w.comp = { name: comps[0].p, short: MUS_COMP[comps[0].p][0], piece: MUS_COMP[comps[0].p][1] }; cand.push(["comp", comps[0].learn]); }
+    var dos = turn(of(MU_DO));
+    if (dos.length) { w.doIt = { name: dos[0].p, line: MU_DO[dos[0].p] }; cand.push(["doIt", dos[0].learn]); }
+    var other = turn(mine.filter(function (c) { return !muHas(MUS_INST, c.p) && !muHas(MUS_NOTE, c.p) && !muHas(MUS_STAFF, c.p) && !muHas(MUS_COMP, c.p) && !muHas(MU_DO, c.p); }));
+    if (other.length) { w.words = other.slice(0, Math.max(other.filter(function (c) { return c.learn; }).length, 3)).slice(0, 4).map(function (c) { return c.p; }); cand.push(["words", other[0].learn]); }
+    var byTurn = cand.filter(function (c) { return c[1]; }).concat(cand.filter(function (c) { return !c[1]; })).map(function (c) { return c[0]; }), pick = byTurn.slice(0, 3);
+    var room = function (k) { return k === "inst" || k === "comp" || k === "doIt"; };   // a box with room to draw in
+    if (!pick.some(room) && byTurn.some(room)) pick.push(byTurn.filter(room)[0]);   // three boxes with no room to draw: one that has it joins them
+    w.boxes = cand.map(function (c) { return c[0]; }).filter(function (k) { return pick.indexOf(k) >= 0; });
+    return w;
+  }
+  var MU_SEC = 'background:#fff;border:2px solid var(--mu-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:7px;';
+  var MU_H = 'font-size:15px;font-weight:800;color:var(--mu-dark);';
+  var MU_Q = 'font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap;';
+  function muPills(list) { return list.map(function (x) { return '<span class="mu-pick" style="font-size:14.5px;font-weight:700;color:var(--ink);border:2px solid var(--mu-light);border-radius:999px;padding:1px 13px;white-space:nowrap;">' + x + '</span>'; }).join(""); }
+  function muAsk(q, list) { return '    <div class="mu-ask" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="' + MU_Q + '">' + q + '</span>' + muPills(list) + '</div>\n'; }
+  function muDraw(label, min) { return '    <div style="font-size:14px;font-weight:800;color:var(--mu-mid);">' + label + '</div>\n    <div class="mu-draw" style="flex:1 1 auto;min-height:' + (min || 44) + 'px;border:2px dashed var(--mu-light);border-radius:10px;"></div>\n'; }
+  function muInstPic(name) {
+    if (muHas(MU_EMOJI, name)) return '<span class="mu-pic" style="font-size:64px;line-height:1;">' + MU_EMOJI[name] + '</span>';
+    var svg = muHas(MUS_DRAWN, name) ? musPic(name) : "";
+    return svg ? '<span class="mu-pic" style="flex:0 0 84px;height:84px;display:block;">' + svg.replace("<svg ", '<svg width="84" height="84" ') + '</span>' : '';
+  }
+  function muBody(w, vars) {
+    var on = function (k) { return w.boxes.indexOf(k) >= 0; };
+    var h = '<div class="mu-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n';
+    if (w.chips.length) h += '  <div class="mu-chips" style="flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">Learning on my Music cards</span>' +
+      w.chips.map(function (x) { return '<span style="font-size:13px;font-weight:800;color:var(--mu-dark);background:var(--mu-pale);border-radius:999px;padding:2px 12px;">' + muEsc(x) + '</span>'; }).join("") + '</div>\n';
+    if (on("inst")) {
+      h += '  <div class="mu-box mu-inst" style="flex:1 1 0;min-height:0;' + MU_SEC + '">\n    <div style="display:flex;align-items:center;gap:12px;">' + muInstPic(w.inst.name) +
+        '<div><div style="' + MU_H + '">\uD83C\uDFBA An instrument to look at</div><div class="mu-name" style="font-size:27px;line-height:1.15;font-weight:800;color:var(--ink);">' + muEsc(w.inst.name) + '</div></div></div>\n' +
+        muAsk("How do you play it? Circle one.", ["hit or shake", "blow", "bow or pluck", "press keys"]) +
+        (w.inst.fam ? muAsk("Which family? Circle one.", ["strings", "woodwinds", "brass", "percussion", "keyboard"]) : "") + muDraw("\u270F\uFE0F Draw it.") + '  </div>\n';
+    }
+    if (on("rhythm")) {
+      h += '  <div class="mu-box mu-rhythm" style="flex-shrink:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83D\uDC4F Clap and count. Then write how many beats under each one.</div>\n' +
+        '    <div class="mu-clap" style="height:98px;display:flex;">' + musRhythmSvg(w.rhythm.map(function (m) { return m.kinds; }), true).replace("<svg ", '<svg height="98" ') + '</div>\n' +
+        '    <div style="font-size:14px;font-weight:800;color:var(--mu-mid);">\u270F\uFE0F Your turn. Draw notes to fill 4 beats in each box. Then clap it.</div>\n' +
+        '    <div style="display:flex;gap:10px;height:66px;"><div class="mu-measure" style="flex:1;border:2px dashed var(--mu-light);border-radius:10px;"></div><div class="mu-measure" style="flex:1;border:2px dashed var(--mu-light);border-radius:10px;"></div></div>\n  </div>\n';
+    }
+    if (on("staff")) {
+      h += '  <div class="mu-box mu-staff" style="flex-shrink:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83C\uDFBC Name the notes. Write the letter under each one.</div>\n' +
+        '    <div class="mu-notes" style="height:136px;display:flex;">' + musStaffSvg(w.staff.clef, w.staff.steps, true).replace("<svg ", '<svg height="136" ') + '</div>\n  </div>\n';
+    }
+    if (on("comp")) {
+      h += '  <div class="mu-box mu-listen" style="flex:1 1 0;min-height:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83C\uDFA7 Listen with a grown-up</div>\n' +
+        '    <div class="mu-piece" style="font-size:17px;line-height:1.3;font-weight:800;color:var(--ink);background:var(--mu-pale);border-radius:9px;padding:6px 12px;">' + muEsc(w.comp.name) + ' <span style="font-weight:600;">\u00B7 ' + muEsc(w.comp.piece) + '</span></div>\n' +
+        muAsk("Circle what you hear.", ["fast", "slow", "loud", "soft", "smooth", "bouncy"]) + muDraw("\u270F\uFE0F Draw or write what the music makes you think of.") + '  </div>\n';
+    }
+    if (on("doIt")) {
+      h += '  <div class="mu-box mu-do" style="flex:1 1 0;min-height:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83C\uDFB5 Sing and move \u00B7 ' + muEsc(w.doIt.name) + '</div>\n' +
+        '    <div class="mu-say" style="font-size:18px;line-height:1.3;font-weight:800;color:var(--ink);">\uD83D\uDDE3\uFE0F ' + muEsc(w.doIt.line) + '</div>\n' + muDraw("\uD83D\uDD8D\uFE0F Draw yourself making music.") + '  </div>\n';
+    }
+    if (on("words")) {
+      h += '  <div class="mu-box mu-words" style="flex-shrink:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83D\uDDE3\uFE0F My music words</div>\n    <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        w.words.map(function (x) { return '<span class="mu-word" style="font-size:17px;font-weight:800;color:var(--mu-dark);background:var(--mu-pale);border-radius:9px;padding:3px 14px;">' + muEsc(x) + '</span>'; }).join("") + '</div>\n' +
+        '    <div style="font-size:14.5px;font-weight:700;color:var(--ink);">Tell someone what each one means. Then show it: sing, clap or point to it.</div>\n  </div>\n';
+    }
+    if (!on("inst") && !on("comp") && !on("doIt")) h += '  <div class="mu-box mu-free" style="flex:1 1 0;min-height:0;' + MU_SEC + '">\n' + muDraw("\u270F\uFE0F Draw yourself making music.") + '  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function muKey(w) {
+    var out = [], on = function (k) { return w.boxes.indexOf(k) >= 0; };
+    if (on("inst")) { var d = MUS_INST[w.inst.name]; out.push(["Instrument \u00B7 " + w.inst.name, "How it is played: " + MU_HOWPLAY[d[1]] + "." + (w.inst.fam ? " Family: " + MU_FAM[d[0]] + "." : "")]); }
+    if (on("rhythm")) out.push(["Clap and count \u00B7 beats", w.rhythm.map(function (m) { return m.beats.join(", "); }).join("  |  ") + "." + (w.rhythm.some(function (m) { return m.kinds.indexOf("ee") >= 0; }) ? " Two joined eighth notes share one line: 1 beat together." : "") + " Each measure adds up to 4."]);
+    if (on("staff")) out.push(["Name the notes \u00B7 left to right", w.staff.letters.join(", ") + " (" + (w.staff.clef === "b" ? "bass" : "treble") + " staff)."]);
+    if (on("comp")) out.push(["Listen \u00B7 " + w.comp.short, "Find any recording of " + w.comp.piece + ": a library, a music app or a video site. Two or three minutes is plenty. Any answer about what they hear is right."]);
+    if (on("doIt")) out.push(["Sing and move", "Read the line out loud and do it together. Any drawing is right."]);
+    if (on("words")) out.push(["My music words", "Each meaning is on the back of its drill card."]);
+    return out;
+  }
+  var MU_HOW = "This page prints only from your child\u2019s Music drill cards, so it grows as the drill does. The drill asks what a card is or means; here your child looks, claps, names and listens. " +
+    "The app has no recordings: for a piece to listen to, play any recording you can find. For the rhythm, clap it together first, counting out loud.";
+  function muKeyRows(w) { return muKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 210px;font-weight:800;">' + muEsc(k[0]) + '</span><span>' + muEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // the Pre-K / K notebook
+  var MU_JU_VARS = "--mu-dark:var(--ju-dark);--mu-mid:var(--ju-deep);--mu-light:var(--ju-light);--mu-pale:var(--ju-pale);";
+  function muJuPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Music — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Music", "look · clap · listen · draw", "Week " + weekNum, weekDates, "🎵 Make music!") + '\n<div class="body" style="gap:8px;">\n' +
+      muBody(w, MU_JU_VARS) + '</div>\n' + juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function muJuAnswers(weekNum, weekDates, w, T) {
+    return '<div class="page-label">Grown-Up Guide — Music</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "Music — for the grown-up", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + MU_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">Music</div>\n    <div class="p-sec-b">\n' + muKeyRows(w) + '\n    </div>\n  </div>\n</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // Lucy's notebook
+  var MU_LU_VARS = "--mu-dark:var(--lu-dark);--mu-mid:var(--lu-mid);--mu-light:var(--lu-light);--mu-pale:var(--lu-pale);";
+  function muLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Music — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Music · from the Music drill", "Music", "look · clap · listen · draw", "Week " + wn, weekDates, "🎵 Make music!") +
+      '\n<div class="body" style="gap:8px;">\n' + muBody(w, MU_LU_VARS) + '</div>\n' + luFooter("Music", "Week " + wn) + '\n</div>';
+  }
+  function muLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Music</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Music</div>\n' +
+      '    <div class="header-name">Music <span class="parent-badge">for the grown-up · not for the child</span></div>\n' +
+      '    <div class="header-sub">what a right page looks like</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + MU_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Music</div>\n    <div class="key-body">' + muKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks (the page's color names are set from the library look)
+  function muLbVars() { var T = lbT(); return "--mu-dark:" + T.GD + ";--mu-mid:" + T.GM + ";--mu-light:" + T.GL + ";--mu-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; }
+  function muLbPage(o, w) {
+    return lbPage("Music — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Music", "Week " + o.wn, lbEsc(o.weekDates || ""), muBody(w, muLbVars()), [lbEsc(o.name) + " · Music", "Week " + o.wn]);
+  }
+  function muLbGuide(w) {
+    return ["🎵", "Music — from the 🎵 Music Path drill cards (Units ▸ Music Path). " + muKey(w).map(function (k) { return muEsc(k[0]) + ": " + muEsc(k[1]); }).join(" ")];
+  }
+  // NB_MUSIC_END
   // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
   // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
   // in his notebook should be tied to a unit, and the unit should be on … everything should be intertwined"). The path is
@@ -5174,6 +5522,7 @@
     if (rplay) parts.push(nbTag(ctx, rpPage(weekNum, weekDates, rplay, P), "week", "Reading play"));   // NB_READPLAY: after Math play, so no page moves
     if (wwork) parts.push(nbTag(ctx, wwPage(weekNum, weekDates, wwork, P), "week", "Word work"));   // NB_WORDWORK: after Reading play, so no page moves
     var clkw = clkWeek(ctx, weekNum); if (clkw) parts.push(nbTag(ctx, clkJuPage(weekNum, weekDates, clkw, P), "week", "Telling time"));   // NB_CLOCKPATH: last, so no page moves (a kid with Clock time cards, else nothing)
+    var muw = muWeek(ctx, weekNum); if (muw) parts.push(nbTag(ctx, muJuPage(weekNum, weekDates, muw, P), "week", "Music"));   // NB_MUSIC: the weekly Music page (Music cards, else nothing; the Animal study page stays last)
     if (mcoin) parts.push(nbTag(ctx, mnPkPage(weekNum, weekDates, mcoin, P), "week", "Date in coins"));   // NB_MONEYPATH: after Word work (the Animal study page stays last)
     var msen = msWeek(ctx, kidId, weekNum); if (msen) parts.push(nbTag(ctx, msPkPage(weekNum, weekDates, msen, P), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins (Money cards of stages 8–15, else nothing; the Animal study page stays last)
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
@@ -5193,6 +5542,7 @@
     if (mplay) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mpAnswers(weekNum, weekDates, mplay, T) + "\n</body>\n</html>";   // NB_MATHPLAY: what a right one looks like, last in the guide
     if (mcoin) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + mnPkAnswers(weekNum, weekDates, mcoin, T) + "\n</body>\n</html>";   // NB_MONEYPATH: one right way for each day, last in the guide
     if (msen) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + msPkAnswers(weekNum, weekDates, msen, T) + "\n</body>\n</html>";   // NB_MONEYSENSE: this week's answers, in the guide
+    if (muw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + muJuAnswers(weekNum, weekDates, muw, T) + "\n</body>\n</html>";   // NB_MUSIC: what a right page looks like, in the guide
     if (stkw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + stkAnswers(weekNum, weekDates, stkw, T) + "\n</body>\n</html>";   // NB_STORYTIME: the answers, last in the guide
     if (picvw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + picvPkAnswers(weekNum, weekDates, picvw, T) + "\n</body>\n</html>";   // NB_PICVOCAB: which picture is right, last in the guide
     if (hspw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + hspPkAnswers(weekNum, weekDates, hspw, T) + "\n</body>\n</html>";   // NB_HSPATH: one good answer for each, last in the guide
@@ -15673,6 +16023,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lread) lread.pages.forEach(function (pg) { if (pg.wf) lr3Push(ctx, parts, { pages: [pg], look: lread.look }, pg.day); else parts.push(nbTag(ctx, lrPage(wn, pg.day, dates[pg.day] || "", pg.x), pg.day, "Read and answer")); });   // NBLADREAD: after End of Week + My Words, so every pair stays put
     if (lnum) parts.push(nbTag(ctx, nbSayTag(ctx, lntLuPage(wn, weekDates, lnum), lnum), "week", "Number thinking"));   // NBLADNUM: after Read and answer, before the paper dolls · 🔊 NBLADTAB_SAY: the tablet copy's spoken words
     var clkw = clkWeek(ctx, wn); if (clkw) parts.push(nbTag(ctx, clkLuPage(wn, weekDates, clkw), "week", "Telling time"));   // NB_CLOCKPATH: after Number thinking, before the paper dolls (Clock time cards, else nothing)
+    var muw = muWeek(ctx, wn); if (muw) parts.push(nbTag(ctx, muLuPage(wn, weekDates, muw), "week", "Music"));   // NB_MUSIC: the weekly Music page (Music cards, else nothing); before the paper dolls
     var mcoin = mnWeek(ctx, days, dates, weekDates, "lucy", wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
     var msen = msWeek(ctx, "lucy", wn); if (msen) parts.push(nbTag(ctx, msLuPage(wn, weekDates, msen), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins, before the paper dolls (Money cards of stages 8–15, else nothing)
@@ -15705,6 +16056,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lnum) companion += "\n" + lntLuCompanion(wn, weekDates, lnum);   // NBLADNUM: the answers + rules, on a Companion page of their own
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (msen) companion += "\n" + msLuCompanion(wn, weekDates, msen);   // NB_MONEYSENSE: this week's answers, on a Companion page of its own
+    if (muw) companion += "\n" + muLuCompanion(wn, weekDates, muw);   // NB_MUSIC: what a right page looks like, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
     if (bnw) companion += "\n" + bnLuCompanion(wn, weekDates, bnw);   // NB_BIGNUMS: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
@@ -16427,6 +16779,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (words) guide.push(["🔤", "Sight words, one a day: " + words.days.map(function (d) { return lbEsc(d.word) + (d.review ? " 🔁" : ""); }).join(", ") + (words.src === "dolch" ? " (a starter word list — add a Sight Words deck in Mastery and its words take over)" : " (from the Sight Words drill cards; 🔁 = giving trouble)") + (mw.length ? "; My Words page" + (words.practice.length ? " with Spelling words " + lbEsc(words.practice.join(", ")) : "") : "") + "."]);
     if (mpl) { parts.push(nbTagXp(ctx, lbMpPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mpl, ctx), "mathPlay", "Math play")); guide.push(lbMpGuide(mpl)); }   // 🎲 NBLIB_MP
     var clkw = clkWeek(ctx, wn); if (clkw) { parts.push(nbTag(ctx, clkLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, clkw), "week", "Telling time")); guide.push(clkLbGuide(clkw)); }   // NB_CLOCKPATH: before End of week (Clock time cards, else nothing)
+    var muw = muWeek(ctx, wn); if (muw) { parts.push(nbTag(ctx, muLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, muw), "week", "Music")); guide.push(muLbGuide(muw)); }   // NB_MUSIC: before End of week (Music cards, else nothing)
     var lbrd = (typeof lbReadWeek === "function") ? lbReadWeek(ctx, band, { wn: wn, weekDates: weekDates }) : null;   // LIBREAD: this week's letter teams / word families / blends / syllables (1st–2nd), else null → nothing new
     if (lbrd) { lbReadPages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lbrd).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(lbReadGuide(lbrd)); }   // LIBREAD: after Telling time, before End of week
     var spit = (typeof spItWeek === "function") ? spItWeek(ctx, band, mw.length ? words : null) : null;   // SPELLIT: the Spelling cards being learned, when My Words does not print them (1st–2nd), else null → nothing new

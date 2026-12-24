@@ -65880,6 +65880,301 @@ if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
     r.on+=on; r.learn+=learn; r.ready=r.total>0&&r.on>=r.need;
     return r; }; }
 // SAMECARD_END
+// MUSICPATH_START — 🎵 Music Path: instruments, notes and composers as a unit for every grade (Andrew 2026-12-24, on the
+// "Missing subjects, Pre-K to 8th" list of the 3rd–4th readiness report — no unit at any grade for music — "send out tons of
+// sessions and get all the things built and done"; his rule 2026-12-18: everything a kid learns in the notebook comes from a
+// unit that is on and feeds the drill). Until now the app's only music was the Pre-K sing-along. Ten stages, youngest first, so
+// a child can join at any point: 1 Instruments I know and 2 Sound words (Pre-K–K: picture cards, each back one short fact a
+// grown-up reads aloud, so Fact time can ask it) · 3 Instrument families and 4 Beat and notes (1st–3rd) · 5 First composers ·
+// 6 The staff and note names (3rd–4th) · 7 Music words (tempo, dynamics) · 8 The orchestra and voices · 9 More composers and
+// their times · 10 Keys, scales and the bass staff (6th–8th). One "Music" flip deck: the name (and for a note, a sign or a
+// place on the staff, its drawing) on the front, what it means on the back, so the app never shows the answer first.
+//   · THE PICTURES ARE DRAWN HERE (MUSDRAW: notes, rests, the staff with a note on it, signs, six instruments) and ride the
+//     record's visuals as {svg}, the way First Vocabulary's where words do; the rest are emoji an older tablet can draw. A
+//     staff picture shows where the note sits, never its letter.
+//   · NO RECORDINGS. The app has no sound files, so nothing here plays a piece; the notebook page names one piece for each
+//     composer card and a grown-up finds it. A known limit, said in the unit's description.
+//   · NOTEBOOK: nbInsert is off; notebooks.js NB_MUSIC prints the weekly Music page from the child's own Music cards (it
+//     keeps the same MUSDRAW text; test_music_path.js holds the two together).
+// The block sets its own registry row and How-to (no shared line), and nothing in it writes anything. It sits after
+// the First Vocabulary blocks, outside the STARTER_UNITS region.
+// Test: test_music_path.js. More: NOTES_app_blocks.md § MUSICPATH.
+const MUS_UNIT_ID="music_path", MUS_DECK="Music";
+// MUSDRAW_START — the Music Path's tables and pictures (the same text in index.html MUSICPATH and notebooks.js NB_MUSIC;
+// test_music_path.js holds the two together). Pure: text in, text out. Nothing here knows a child or writes anything.
+// An instrument card: name → [family, how it is played]. S strings · W woodwinds · B brass · P percussion · K keyboard;
+// hit = hit or shake · blow · str = bow or pluck · keys = press keys.
+var MUS_INST = { drum: ["P", "hit"], bell: ["P", "hit"], tambourine: ["P", "hit"], maracas: ["P", "hit"], xylophone: ["P", "hit"], triangle: ["P", "hit"],
+  piano: ["K", "keys"], guitar: ["S", "str"], violin: ["S", "str"], trumpet: ["B", "blow"], flute: ["W", "blow"], saxophone: ["W", "blow"],
+  cello: ["S", "str"], harp: ["S", "str"], "double bass": ["S", "str"], clarinet: ["W", "blow"], recorder: ["W", "blow"], trombone: ["B", "blow"], tuba: ["B", "blow"],
+  "French horn": ["B", "blow"], cymbals: ["P", "hit"], "pipe organ": ["K", "keys"], viola: ["S", "str"], oboe: ["W", "blow"], bassoon: ["W", "blow"], piccolo: ["W", "blow"],
+  timpani: ["P", "hit"], "snare drum": ["P", "hit"], "bass drum": ["P", "hit"] };
+// A note or rest card: name → [kind, beats].
+var MUS_NOTE = { "quarter note": ["q", 1], "half note": ["h", 2], "whole note": ["w", 4], "eighth note": ["e", 0.5], "dotted half note": ["dh", 3],
+  "quarter rest": ["qr", 1], "half rest": ["hr", 2], "whole rest": ["wr", 4], "sixteenth note": ["s", 0.25], "dotted quarter note": ["dq", 1.5], "eighth rest": ["er", 0.5] };
+// A place on the staff: name → [clef, steps up from the bottom line, letter].
+var MUS_STAFF = { "treble line 1": ["t", 0, "E"], "treble line 2": ["t", 2, "G"], "treble line 3": ["t", 4, "B"], "treble line 4": ["t", 6, "D"], "treble line 5": ["t", 8, "F"],
+  "treble space 1": ["t", 1, "F"], "treble space 2": ["t", 3, "A"], "treble space 3": ["t", 5, "C"], "treble space 4": ["t", 7, "E"], "middle C": ["t", -2, "C"],
+  "bass line 1": ["b", 0, "G"], "bass line 2": ["b", 2, "B"], "bass line 3": ["b", 4, "D"], "bass line 4": ["b", 6, "F"], "bass line 5": ["b", 8, "A"],
+  "bass space 1": ["b", 1, "A"], "bass space 2": ["b", 3, "C"], "bass space 3": ["b", 5, "E"], "bass space 4": ["b", 7, "G"] };
+// A composer card: name → [short name, one piece to find and listen to].
+var MUS_COMP = { "Wolfgang Amadeus Mozart": ["Mozart", "Eine kleine Nachtmusik (A Little Night Music)"], "Ludwig van Beethoven": ["Beethoven", "Symphony No. 5, the first part"],
+  "Johann Sebastian Bach": ["Bach", "Brandenburg Concerto No. 3"], "Pyotr Ilyich Tchaikovsky": ["Tchaikovsky", "The Nutcracker: Dance of the Sugar Plum Fairy"],
+  "Antonio Vivaldi": ["Vivaldi", "The Four Seasons: Spring"], "Camille Saint-Sa\u00EBns": ["Saint-Sa\u00EBns", "The Carnival of the Animals: The Swan"],
+  "Sergei Prokofiev": ["Prokofiev", "Peter and the Wolf"], "John Philip Sousa": ["Sousa", "The Stars and Stripes Forever"],
+  "George Frideric Handel": ["Handel", "Messiah: the Hallelujah chorus"], "Joseph Haydn": ["Haydn", "Symphony No. 94, the Surprise: the second part"],
+  "Franz Schubert": ["Schubert", "Ave Maria"], "Fr\u00E9d\u00E9ric Chopin": ["Chopin", "the Minute Waltz"], "Johannes Brahms": ["Brahms", "Hungarian Dance No. 5"],
+  "Clara Schumann": ["Clara Schumann", "Piano Trio in G minor"], "Anton\u00EDn Dvo\u0159\u00E1k": ["Dvo\u0159\u00E1k", "New World Symphony: the slow second part"],
+  "Edvard Grieg": ["Grieg", "In the Hall of the Mountain King"], "Nikolai Rimsky-Korsakov": ["Rimsky-Korsakov", "Flight of the Bumblebee"],
+  "Claude Debussy": ["Debussy", "Clair de lune"], "Scott Joplin": ["Joplin", "The Entertainer"], "Igor Stravinsky": ["Stravinsky", "The Firebird: the finale"],
+  "George Gershwin": ["Gershwin", "Rhapsody in Blue"], "Aaron Copland": ["Copland", "Rodeo: Hoe-Down"], "Duke Ellington": ["Ellington", "It Don\u2019t Mean a Thing (If It Ain\u2019t Got That Swing)"] };
+var MUS_INK = "#1e293b", MUS_LINE = "#64748b";
+function musSvg(w, h, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '">' + inner + '</svg>'; }
+function musHead(x, y, open) {
+  return open ? '<ellipse cx="' + x + '" cy="' + y + '" rx="7.3" ry="4.8" transform="rotate(-20 ' + x + ' ' + y + ')" fill="#fff" stroke="' + MUS_INK + '" stroke-width="2.6"/>'
+    : '<ellipse cx="' + x + '" cy="' + y + '" rx="8.5" ry="6" transform="rotate(-20 ' + x + ' ' + y + ')" fill="' + MUS_INK + '"/>';
+}
+function musStem(x, y, up) { var sx = up ? x + 7.6 : x - 7.6; return '<line x1="' + sx + '" y1="' + (up ? y - 2 : y + 2) + '" x2="' + sx + '" y2="' + (up ? y - 36 : y + 36) + '" stroke="' + MUS_INK + '" stroke-width="2.4" stroke-linecap="round"/>'; }
+function musFlag(x, y, up, n) {
+  var sx = up ? x + 7.6 : x - 7.6, sy = up ? y - 36 + 9 * n : y + 36 - 9 * n;
+  return '<path d="M' + sx + ' ' + sy + (up ? ' c1 9 11 11 8 23' : ' c1 -9 11 -11 8 -23') + '" fill="none" stroke="' + MUS_INK + '" stroke-width="2.8" stroke-linecap="round"/>';
+}
+function musDot(x, y) { return '<circle cx="' + (x + 14) + '" cy="' + (y - 3) + '" r="2.4" fill="' + MUS_INK + '"/>'; }
+// one note (q h w e s dh dq) with its head at x, y; "ee" = two eighth notes joined by a beam (the second head 24 to the right)
+function musNote(kind, x, y, up) {
+  if (kind === "w") return '<ellipse cx="' + x + '" cy="' + y + '" rx="9.5" ry="6.2" fill="' + MUS_INK + '"/><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="5" transform="rotate(25 ' + x + ' ' + y + ')" fill="#fff"/>';
+  if (kind === "ee") { var sx = up ? 7.6 : -7.6, ty = up ? y - 36 : y + 36;
+    return musHead(x, y) + musStem(x, y, up) + musHead(x + 24, y) + musStem(x + 24, y, up) + '<line x1="' + (x + sx) + '" y1="' + ty + '" x2="' + (x + 24 + sx) + '" y2="' + ty + '" stroke="' + MUS_INK + '" stroke-width="5.5"/>'; }
+  var open = kind === "h" || kind === "dh", h = musHead(x, y, open) + musStem(x, y, up);
+  if (kind === "e" || kind === "s") h += musFlag(x, y, up, 0);
+  if (kind === "s") h += musFlag(x, y, up, 1);
+  if (kind === "dh" || kind === "dq") h += musDot(x, y);
+  return h;
+}
+// one rest (qr hr wr er) at x; mid = the staff's middle line
+function musRest(kind, x, mid) {
+  if (kind === "hr") return '<rect x="' + (x - 8) + '" y="' + (mid - 6) + '" width="16" height="6" fill="' + MUS_INK + '"/>';
+  if (kind === "wr") return '<rect x="' + (x - 8) + '" y="' + (mid - 12) + '" width="16" height="6" fill="' + MUS_INK + '"/>';
+  if (kind === "er") return '<circle cx="' + (x - 3) + '" cy="' + (mid - 6) + '" r="3.2" fill="' + MUS_INK + '"/><path d="M' + (x - 3) + ' ' + (mid - 4) + ' Q' + (x + 3) + ' ' + (mid - 4) + ' ' + (x + 6) + ' ' + (mid - 9) + ' L' + (x - 1) + ' ' + (mid + 12) + '" fill="none" stroke="' + MUS_INK + '" stroke-width="2.4" stroke-linecap="round"/>';
+  var p = [[-4, -17], [5, -5], [-2, 4], [6, 13]];   // the quarter rest: a zigzag with a hook under it
+  return '<path d="M' + p.map(function (q) { return (x + q[0]) + ' ' + (mid + q[1]); }).join(' L') + '" fill="none" stroke="' + MUS_INK + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M' + (x + 6) + ' ' + (mid + 13) + ' Q' + (x - 9) + ' ' + (mid + 7) + ' ' + (x - 1) + ' ' + (mid + 21) + '" fill="none" stroke="' + MUS_INK + '" stroke-width="3" stroke-linecap="round"/>';
+}
+function musLines(x0, x1, top) { var h = "", i; for (i = 0; i < 5; i++) h += '<line x1="' + x0 + '" y1="' + (top + 12 * i) + '" x2="' + x1 + '" y2="' + (top + 12 * i) + '" stroke="' + MUS_LINE + '" stroke-width="1.6"/>'; return h; }
+function musBar(x, top, col, wd) { return '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + 48) + '" stroke="' + (col || MUS_INK) + '" stroke-width="' + (wd || 2) + '"/>'; }
+// the clef, drawn for a staff whose top line is at 30 (moved to x, top)
+function musClef(clef, x, top) {
+  var g = '<g transform="translate(' + (x - 22) + ' ' + (top - 30) + ')" fill="none" stroke="' + MUS_INK + '" stroke-linecap="round">';
+  if (clef === "b") return g + '<path d="M30 43 C29 30 48 28 49 42 C50 58 36 68 24 77" stroke-width="3.6"/><circle cx="31" cy="43" r="4.6" fill="' + MUS_INK + '" stroke="none"/>' +
+    '<circle cx="57" cy="36" r="2.8" fill="' + MUS_INK + '" stroke="none"/><circle cx="57" cy="48" r="2.8" fill="' + MUS_INK + '" stroke="none"/></g>';
+  return g + '<path d="M38 71 C32 71 30 63 36 60 C43 57 49 62 48 69 C47 78 35 81 29 74 C21 65 28 52 36 44 C45 35 47 24 44 16 C42 10 37 13 36 21 C35 30 39 54 42 86 C43 96 36 99 31 94" stroke-width="3.2"/>' +
+    '<circle cx="31.5" cy="93" r="3.4" fill="' + MUS_INK + '" stroke="none"/></g>';
+}
+function musStepY(top, step) { return top + 48 - 6 * step; }
+function musLedger(x, top, step) {
+  var h = "", s;
+  for (s = -2; s >= step; s -= 2) h += '<line x1="' + (x - 14) + '" y1="' + musStepY(top, s) + '" x2="' + (x + 14) + '" y2="' + musStepY(top, s) + '" stroke="' + MUS_LINE + '" stroke-width="1.8"/>';
+  for (s = 10; s <= step; s += 2) h += '<line x1="' + (x - 14) + '" y1="' + musStepY(top, s) + '" x2="' + (x + 14) + '" y2="' + musStepY(top, s) + '" stroke="' + MUS_LINE + '" stroke-width="1.8"/>';
+  return h;
+}
+// a staff with its clef ("t", "b" or none) and one quarter note for each step; blank = a line to write on under each note
+function musStaffSvg(clef, steps, blank) {
+  var top = 34, x0 = clef ? 60 : 30, w = x0 + 32 * steps.length + (steps.length ? 4 : 90), h = musLines(6, w - 6, top) + (clef ? musClef(clef, 10, top) : "");
+  steps.forEach(function (st, i) { var x = x0 + 32 * i + 8, y = musStepY(top, st);
+    h += musLedger(x, top, st) + musNote("q", x, y, st < 4);
+    if (blank) h += '<line x1="' + (x - 11) + '" y1="126" x2="' + (x + 11) + '" y2="126" stroke="' + MUS_INK + '" stroke-width="1.6"/>'; });
+  return musSvg(w, blank ? 132 : 112, h);
+}
+// a rhythm to clap: measures = [[kind, …], …]; each note stands on one line, a bar line after each measure, a line to write its beats under each
+function musRhythmSvg(measures, blank) {
+  var x = 14, h = "", wOf = { ee: 54, w: 44, dh: 40, dq: 36 };
+  measures.forEach(function (m) {
+    m.forEach(function (k) { var wd = wOf[k] || 32, cx = x + (k === "ee" ? 15 : wd / 2);
+      h += /r$/.test(k) ? musRest(k, cx, 46) : musNote(k, cx, 58, true);
+      if (blank) h += '<line x1="' + (x + 5) + '" y1="92" x2="' + (x + wd - 5) + '" y2="92" stroke="' + MUS_INK + '" stroke-width="1.4"/>';
+      x += wd; });
+    h += '<line x1="' + (x + 5) + '" y1="18" x2="' + (x + 5) + '" y2="70" stroke="' + MUS_INK + '" stroke-width="2.2"/>'; x += 16; });
+  return musSvg(x, blank ? 98 : 78, h);
+}
+var MUS_DRAWN = {
+  flute: function () { var h = '<g transform="rotate(-18 60 60)"><rect x="10" y="54" width="100" height="11" rx="5.5" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/><ellipse cx="28" cy="59.5" rx="5" ry="3" fill="#475569"/>', i;
+    for (i = 0; i < 6; i++) h += '<circle cx="' + (50 + 10 * i) + '" cy="59.5" r="2.4" fill="#475569"/>'; return h + '</g>'; },
+  xylophone: function () { var c = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#8b5cf6"], h = '<line x1="12" y1="42" x2="104" y2="50" stroke="#92400e" stroke-width="4"/><line x1="12" y1="84" x2="104" y2="76" stroke="#92400e" stroke-width="4"/>';
+    c.forEach(function (f, i) { var ht = 74 - 8 * i; h += '<rect x="' + (16 + 15 * i) + '" y="' + (63 - ht / 2) + '" width="11" height="' + ht + '" rx="3" fill="' + f + '" stroke="#1e293b" stroke-width="1.5"/>'; });
+    return h + '<line x1="70" y1="20" x2="108" y2="8" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="20" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>'; },
+  triangle: function () { return '<path d="M60 16 L100 92 L20 92 L50 35" fill="none" stroke="#64748b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><line x1="60" y1="16" x2="60" y2="4" stroke="#b45309" stroke-width="3"/>' +
+    '<line x1="74" y1="70" x2="112" y2="52" stroke="#475569" stroke-width="4" stroke-linecap="round"/>'; },
+  tambourine: function () { var h = '<circle cx="60" cy="60" r="40" fill="#fef3c7" stroke="#b45309" stroke-width="10"/>', i, a;
+    for (i = 0; i < 6; i++) { a = i * Math.PI / 3 + 0.5; h += '<ellipse cx="' + Math.round(60 + 40 * Math.cos(a)) + '" cy="' + Math.round(60 + 40 * Math.sin(a)) + '" rx="7" ry="7" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>'; } return h; },
+  maracas: function () { var one = function (r) { return '<g transform="rotate(' + r + ' 60 70)"><line x1="60" y1="62" x2="60" y2="112" stroke="#92400e" stroke-width="7" stroke-linecap="round"/><ellipse cx="60" cy="40" rx="19" ry="25" fill="#f97316" stroke="#7c2d12" stroke-width="3"/>' +
+      '<path d="M42 36 Q60 46 78 36" fill="none" stroke="#fde68a" stroke-width="4"/></g>'; }; return one(-24) + one(24); },
+  cymbals: function () { var one = function (x, r) { return '<g transform="rotate(' + r + ' ' + x + ' 60)"><ellipse cx="' + x + '" cy="60" rx="14" ry="44" fill="#fbbf24" stroke="#92400e" stroke-width="3"/><circle cx="' + x + '" cy="60" r="5" fill="#92400e"/></g>'; }; return one(42, 14) + one(78, -14); }
+};
+// The picture for a card, by its name, as an SVG — "" for a card with no drawing (it may have an emoji instead). Never an answer.
+function musPic(name) {
+  var n = MUS_NOTE[name], s = MUS_STAFF[name], ink = MUS_INK, top = 34, hi = "#c2410c";
+  if (Object.prototype.hasOwnProperty.call(MUS_DRAWN, name)) return musSvg(120, 120, MUS_DRAWN[name]());
+  if (n) return musSvg(120, 120, /r$/.test(n[0])
+    ? '<g transform="translate(60 62) scale(2.3)">' + (n[0] === "hr" ? '<line x1="-18" y1="0" x2="18" y2="0" stroke="' + MUS_LINE + '" stroke-width="1.4"/>' : n[0] === "wr" ? '<line x1="-18" y1="-12" x2="18" y2="-12" stroke="' + MUS_LINE + '" stroke-width="1.4"/>' : "") + musRest(n[0], 0, 0) + '</g>'
+    : '<g transform="translate(' + (n[0] === "w" ? 60 : 50) + ' ' + (n[0] === "w" ? 60 : 92) + ') scale(2)">' + musNote(n[0], 0, 0, true) + '</g>');
+  if (s) return musStaffSvg(s[0], [s[1]]);
+  var staff = function (inner, clef, w) { return musSvg(w || 150, 112, musLines(6, (w || 150) - 6, top) + (clef ? musClef(clef, 10, top) : "") + inner); };
+  var num = function (x, a, b, col) { return '<text x="' + x + '" y="' + (top + 22) + '" font-family="Georgia,serif" font-size="29" font-weight="700" text-anchor="middle" fill="' + (col || ink) + '">' + a + '</text><text x="' + x + '" y="' + (top + 46) + '" font-family="Georgia,serif" font-size="29" font-weight="700" text-anchor="middle" fill="' + (col || ink) + '">' + b + '</text>'; };
+  var four = function (x0, y) { return [0, 1, 2, 3].map(function (i) { return musNote("q", x0 + 22 * i, y, true); }).join(""); };
+  switch (name) {
+    case "staff": return staff("");
+    case "treble clef": return staff("", "t");
+    case "bass clef": return staff("", "b");
+    case "ledger line": return staff(musLedger(92, top, 10).replace(MUS_LINE, hi).replace('"1.8"', '"3"') + musNote("q", 92, musStepY(top, 10), false), "t");
+    case "measure": return staff('<rect x="34" y="' + top + '" width="92" height="48" fill="#fef3c7"/>' + musLines(6, 154, top) + musBar(34, top) + musBar(126, top) + four(48, musStepY(top, 3)), null, 160);
+    case "bar line": return staff(four(18, musStepY(top, 3)) + musBar(104, top, hi, 4) + musNote("h", 122, musStepY(top, 3), true), null, 150);
+    case "repeat sign": return staff(four(18, musStepY(top, 3)) + '<circle cx="118" cy="' + (top + 18) + '" r="3" fill="' + hi + '"/><circle cx="118" cy="' + (top + 30) + '" r="3" fill="' + hi + '"/>' + musBar(128, top, hi, 2) + musBar(138, top, hi, 6), null, 150);
+    case "time signature": return staff(num(76, 4, 4, hi), "t", 110);
+    case "four-four time": return staff(num(76, 4, 4), "t", 110);
+    case "three-four time": return staff(num(76, 3, 4), "t", 110);
+    case "two-four time": return staff(num(76, 2, 4), "t", 110);
+    case "six-eight time": return staff(num(76, 6, 8), "t", 110);
+    case "key signature": return staff('<g transform="translate(68 ' + (top - 12) + ') scale(0.5)" stroke="' + hi + '">' + musSign("sharp") + '</g><g transform="translate(84 ' + (top + 6) + ') scale(0.5)" stroke="' + hi + '">' + musSign("sharp") + '</g>', "t", 130);
+    case "sharp sign": case "flat sign": case "natural sign": return musSvg(120, 120, '<g transform="translate(30 30) scale(1.25)" stroke="' + ink + '">' + musSign(name.split(" ")[0]) + '</g>');
+    case "fermata": return musSvg(120, 120, '<path d="M22 78 A38 38 0 0 1 98 78" fill="none" stroke="' + ink + '" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="70" r="7" fill="' + ink + '"/>');
+    case "crescendo": return musSvg(120, 120, '<path d="M104 38 L16 60 L104 82" fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
+    case "decrescendo": return musSvg(120, 120, '<path d="M16 38 L104 60 L16 82" fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
+    case "staccato": return musSvg(120, 120, '<g transform="translate(50 84) scale(2)">' + musNote("q", 0, 0, true) + '<circle cx="0" cy="12" r="2.4" fill="' + hi + '"/></g>');
+    case "musical tie": return staff(musNote("h", 50, musStepY(top, 3), true) + musNote("h", 100, musStepY(top, 3), true) + '<path d="M52 ' + (musStepY(top, 3) + 10) + ' Q75 ' + (musStepY(top, 3) + 26) + ' 98 ' + (musStepY(top, 3) + 10) + '" fill="none" stroke="' + hi + '" stroke-width="3" stroke-linecap="round"/>');
+    case "slur": return staff(musNote("q", 40, musStepY(top, 1), true) + musNote("q", 75, musStepY(top, 2), true) + musNote("q", 110, musStepY(top, 3), true) + '<path d="M38 ' + (musStepY(top, 1) + 11) + ' Q78 ' + (musStepY(top, 1) + 30) + ' 112 ' + (musStepY(top, 3) + 11) + '" fill="none" stroke="' + hi + '" stroke-width="3" stroke-linecap="round"/>');
+  }
+  return "";
+}
+// a sharp, flat or natural, drawn in a 48 × 48 box (the caller sets the stroke color)
+function musSign(kind) {
+  if (kind === "sharp") return '<g fill="none" stroke-linecap="round"><line x1="17" y1="4" x2="17" y2="46" stroke-width="3"/><line x1="31" y1="2" x2="31" y2="44" stroke-width="3"/><line x1="8" y1="20" x2="40" y2="12" stroke-width="6"/><line x1="8" y1="36" x2="40" y2="28" stroke-width="6"/></g>';
+  if (kind === "flat") return '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="2" x2="16" y2="44" stroke-width="3.5"/><path d="M16 28 C26 18 38 24 32 34 C28 40 22 42 16 44" stroke-width="4.5"/></g>';
+  return '<g fill="none" stroke-linecap="round"><line x1="16" y1="2" x2="16" y2="34" stroke-width="3"/><line x1="32" y1="14" x2="32" y2="46" stroke-width="3"/><line x1="16" y1="18" x2="32" y2="13" stroke-width="6"/><line x1="16" y1="35" x2="32" y2="30" stroke-width="6"/></g>';
+}
+// MUSDRAW_END
+// A stage's families: [family, [[name, back], …]]. Names are unique in the deck and legal as database keys.
+const MUS_STAGES=[
+  {n:1,label:"Instruments I know",fams:[
+    ["Hit and shake",[["drum","You play a drum by hitting it with sticks or your hands."],["bell","A bell rings when you shake it."],["tambourine","You shake a tambourine to make it jingle."],
+      ["maracas","You shake maracas. They sound like rain."],["xylophone","A xylophone has bars you tap with mallets."],["triangle","A triangle is made of metal. It rings when you tap it."]]],
+    ["Keys and strings",[["piano","A piano has black and white keys."],["guitar","A guitar has six strings you strum."],["violin","You play a violin with a bow."]]],
+    ["Blow",[["trumpet","You blow into a trumpet. It sounds loud and bright."],["flute","You blow across a flute. It sounds high, like a bird."],["saxophone","A saxophone is shiny and curved. You blow into it."]]]]},
+  {n:2,label:"Sound words",fams:[
+    ["Loud and soft, fast and slow",[["loud sound","A loud sound is big and strong, like thunder."],["soft sound","A soft sound is gentle, like a whisper."],
+      ["fast music","Fast music makes you want to run."],["slow music","Slow music is calm, like a lullaby."]]],
+    ["High and low",[["high sound","A high sound is like a little bird singing."],["low sound","A low sound is deep, like a big bear growling."]]],
+    ["Making music",[["steady beat","A steady beat keeps going, like your heart."],["singing","Singing is making music with your voice."],["clapping","Clapping makes a sound with your two hands."],
+      ["humming","Humming is singing with your lips closed."],["marching","Marching is stepping along to the beat."],["listening","Listening means using your ears."]]]]},
+  {n:3,label:"Instrument families",fams:[
+    ["The four families",[["string family","instruments with strings you bow or pluck, like the violin, cello, guitar and harp"],["woodwind family","instruments you blow into or across, like the flute, clarinet and saxophone"],
+      ["brass family","metal instruments you play by buzzing your lips, like the trumpet, trombone and tuba"],["percussion family","instruments you hit, shake or scrape, like the drum, cymbals and xylophone"]]],
+    ["Strings",[["cello","a big string instrument you play sitting down, with a bow. It sounds low and warm"],["harp","a tall instrument with many strings you pluck with your fingers"],
+      ["double bass","the biggest string instrument. You stand up to play it, and it sounds very low"]]],
+    ["Woodwinds",[["clarinet","a black woodwind you blow into through a reed. It sounds smooth"],["recorder","a small woodwind with finger holes that many children learn first"]]],
+    ["Brass",[["trombone","a brass instrument with a long slide you move in and out"],["tuba","the biggest brass instrument. It sounds very low"],["French horn","a brass instrument coiled in a circle, with a wide bell"]]],
+    ["Percussion and keys",[["cymbals","two metal plates you crash together"],["pipe organ","a keyboard instrument that makes its sound by sending air through pipes"]]],
+    ["Playing together",[["orchestra","a large group of musicians playing strings, woodwinds, brass and percussion together"],["band","a group of musicians, often with woodwinds, brass and drums"],
+      ["conductor (music)","the leader who stands in front and shows the musicians when and how to play"]]]]},
+  {n:4,label:"Beat and notes",fams:[
+    ["Beat and rhythm",[["rhythm","the pattern of long and short sounds in music"],["music note","a sign that tells you which sound to play and how long to hold it"],["music rest","a sign for silence. You count it but make no sound"]]],
+    ["How long a note lasts",[["quarter note","1 beat. Its head is filled in and it has a stem"],["half note","2 beats. Its head is open and it has a stem"],["whole note","4 beats. Its head is open and it has no stem"],
+      ["eighth note","half a beat. It has a flag. Two of them fit in one beat"],["dotted half note","3 beats. The dot adds half of the note\u2019s own length"]]],
+    ["Rests",[["quarter rest","1 beat of silence"],["half rest","2 beats of silence. It sits on top of the line, like a hat"],["whole rest","4 beats of silence, or a whole measure. It hangs under the line"]]],
+    ["Measures",[["measure","a small group of beats between two bar lines"],["bar line","a line down through the staff that ends a measure"],["repeat sign","two dots by a double bar. It means go back and play that part again"]]]]},
+  {n:5,label:"First composers",fams:[
+    ["Who writes music",[["composer","a person who writes music"]]],
+    ["Composers to know",[["Wolfgang Amadeus Mozart","a composer from Austria (1756\u20131791). He wrote music from the age of five, and more than 600 pieces in all"],
+      ["Ludwig van Beethoven","a composer from Germany (1770\u20131827). He kept writing music after he lost his hearing. He wrote nine symphonies"],
+      ["Johann Sebastian Bach","a composer from Germany (1685\u20131750). He played the organ and wrote music for church and for princes"],
+      ["Pyotr Ilyich Tchaikovsky","a composer from Russia (1840\u20131893). He wrote the ballets The Nutcracker, Swan Lake and The Sleeping Beauty"],
+      ["Antonio Vivaldi","a composer from Italy (1678\u20131741). He played the violin and wrote The Four Seasons"],
+      ["Camille Saint-Sa\u00EBns","a composer from France (1835\u20131921). He wrote The Carnival of the Animals, with music for a lion, a swan and an elephant"],
+      ["Sergei Prokofiev","a composer from Russia (1891\u20131953). He wrote Peter and the Wolf, where each character has its own instrument"],
+      ["John Philip Sousa","an American composer and band leader (1854\u20131932), called the March King. He wrote The Stars and Stripes Forever"]]]]},
+  {n:6,label:"The staff and note names",fams:[
+    ["The staff",[["staff","the five lines and four spaces that notes are written on"],["treble clef","the sign at the start of the staff for higher notes. It curls around the G line, so it is also called the G clef"],
+      ["bass clef","the sign at the start of the staff for lower notes. Its two dots sit around the F line, so it is also called the F clef"],
+      ["musical alphabet","the seven letter names for notes: A B C D E F G, then A again"],["middle C","C. The C near the middle of the piano, on its own short line just below the treble staff"],
+      ["ledger line","a short extra line for a note that is above or below the staff"]]],
+    ["Treble lines",[["treble line 1","E. The bottom line. From the bottom up the lines are E G B D F"],["treble line 2","G. From the bottom up the lines are E G B D F"],["treble line 3","B. The middle line. From the bottom up the lines are E G B D F"],
+      ["treble line 4","D. From the bottom up the lines are E G B D F"],["treble line 5","F. The top line. From the bottom up the lines are E G B D F"]]],
+    ["Treble spaces",[["treble space 1","F. The bottom space. From the bottom up the spaces spell F A C E"],["treble space 2","A. From the bottom up the spaces spell F A C E"],
+      ["treble space 3","C. From the bottom up the spaces spell F A C E"],["treble space 4","E. The top space. From the bottom up the spaces spell F A C E"]]],
+    ["Counting time",[["time signature","the two numbers at the start of the music. The top number tells how many beats are in each measure"],["four-four time","four beats in each measure. A quarter note gets one beat"],
+      ["three-four time","three beats in each measure, like a waltz. A quarter note gets one beat"],["two-four time","two beats in each measure, like a march. A quarter note gets one beat"]]]]},
+  {n:7,label:"Music words",fams:[
+    ["Loud and soft",[["dynamics","how loud or soft the music is"],["piano (p)","soft"],["forte (f)","loud"],["mezzo piano (mp)","medium soft"],["mezzo forte (mf)","medium loud"],["pianissimo (pp)","very soft"],
+      ["fortissimo (ff)","very loud"],["crescendo","getting louder little by little"],["decrescendo","getting softer little by little. Another word for it is diminuendo"]]],
+    ["Fast and slow",[["tempo","how fast or slow the music goes"],["largo","very slow and broad"],["adagio","slow"],["andante","at a walking speed"],["moderato","at a medium speed"],["allegro","fast and lively"],["presto","very fast"]]],
+    ["How it is played",[["staccato","short and separated. A dot above or below the note shows it"],["legato","smooth and connected"],["fermata","a sign that means hold the note longer than its beats"]]],
+    ["Parts of the music",[["melody","the tune. The part you can sing or hum"],["harmony","two or more different notes sounding at the same time"],["pitch","how high or low a sound is"],["chord","three or more notes played together"],
+      ["round (song)","a song where groups sing the same tune but start at different times, like Row, Row, Row Your Boat"],["verse","the part of a song where the words change each time"],
+      ["refrain","the part of a song that comes back with the same words each time. Also called the chorus"],["solo","music for one person to play or sing alone"],["duet","music for two people to play or sing together"]]]]},
+  {n:8,label:"The orchestra and voices",fams:[
+    ["More instruments",[["viola","a string instrument a little bigger than the violin, with a lower, darker sound"],["oboe","a woodwind with a double reed. The orchestra tunes to its note"],
+      ["bassoon","a long woodwind with a double reed. It plays the low notes"],["piccolo","a tiny flute. It plays the highest notes in the orchestra"],["timpani","big kettle drums that can be tuned to play different notes"],
+      ["snare drum","a drum with wires across the bottom that give it a sharp rattle"],["bass drum","the biggest drum. It makes a deep boom"]]],
+    ["The orchestra",[["sections of the orchestra","its four groups: strings, woodwinds, brass and percussion"],["concertmaster","the first violin player, who leads the strings and tunes the orchestra"],
+      ["baton","the thin stick a conductor uses to show the beat"],["musical score","the written music that shows every instrument\u2019s part at once"]]],
+    ["Kinds of music",[["symphony","a long piece for orchestra, most often in four parts called movements"],["concerto","a piece for one solo instrument with an orchestra"],["opera","a play in which the story is sung, with an orchestra"],
+      ["ballet","a story told by dancing to music, with no words"],["movement (in music)","one of the big parts of a long piece, like a chapter in a book"],["march (music)","music with a strong, steady beat for walking in step"],
+      ["waltz","a dance in three-four time: ONE two three, ONE two three"]]],
+    ["Voices",[["soprano","the highest singing voice"],["alto","the lower of the two higher voices, below soprano"],["tenor","the higher of the two lower voices, above bass"],["bass voice","the lowest singing voice"],["choir","a group of people who sing together"]]]]},
+  {n:9,label:"More composers and their times",fams:[
+    ["Four times in music",[["Baroque period","about 1600 to 1750. Fancy, busy music with the harpsichord and organ. Bach, Handel and Vivaldi"],["Classical period","about 1750 to 1820. Clear, balanced music; the symphony grew up. Haydn, Mozart and the young Beethoven"],
+      ["Romantic period","about 1820 to 1900. Big feelings, big orchestras and music that tells stories. Chopin, Brahms and Tchaikovsky"],["Modern period","from about 1900 on. New sounds and rhythms, jazz and film music. Debussy, Stravinsky and Copland"]]],
+    ["Baroque and Classical composers",[["George Frideric Handel","born in Germany, he worked in England (1685\u20131759). He wrote Messiah, with its Hallelujah chorus, and Water Music"],
+      ["Joseph Haydn","a composer from Austria (1732\u20131809), called the Father of the Symphony. He wrote more than 100 symphonies"]]],
+    ["Romantic composers",[["Franz Schubert","a composer from Austria (1797\u20131828). He wrote more than 600 songs, and the Unfinished Symphony"],
+      ["Fr\u00E9d\u00E9ric Chopin","a composer from Poland (1810\u20131849) who lived in France. Almost all of his music is for the piano"],
+      ["Johannes Brahms","a composer from Germany (1833\u20131897). He wrote four symphonies, the Hungarian Dances and a famous lullaby"],
+      ["Clara Schumann","a composer from Germany (1819\u20131896) and one of the great pianists of her time. She gave concerts for more than 60 years"],
+      ["Anton\u00EDn Dvo\u0159\u00E1k","a composer from Bohemia, now the Czech Republic (1841\u20131904). He used folk tunes, and wrote the New World Symphony in America"],
+      ["Edvard Grieg","a composer from Norway (1843\u20131907). He wrote the Peer Gynt music, with In the Hall of the Mountain King"],
+      ["Nikolai Rimsky-Korsakov","a composer from Russia (1844\u20131908). He wrote Scheherazade and Flight of the Bumblebee"]]],
+    ["Modern composers",[["Claude Debussy","a composer from France (1862\u20131918). His music paints pictures with sound, like Clair de lune (moonlight) and La mer (the sea)"],
+      ["Scott Joplin","an American composer (about 1868\u20131917), called the King of Ragtime. He wrote Maple Leaf Rag and The Entertainer"],
+      ["Igor Stravinsky","a composer from Russia (1882\u20131971). He wrote the ballets The Firebird and The Rite of Spring"],
+      ["George Gershwin","an American composer (1898\u20131937). He mixed jazz with orchestra music in Rhapsody in Blue"],
+      ["Aaron Copland","an American composer (1900\u20131990). His music sounds like wide open America: Appalachian Spring and Rodeo"],
+      ["Duke Ellington","an American jazz composer, pianist and band leader (1899\u20131974). He wrote more than a thousand pieces"]]]]},
+  {n:10,label:"Keys, scales and the bass staff",fams:[
+    ["Bass lines",[["bass line 1","G. The bottom line. From the bottom up the lines are G B D F A"],["bass line 2","B. From the bottom up the lines are G B D F A"],["bass line 3","D. The middle line. From the bottom up the lines are G B D F A"],
+      ["bass line 4","F. From the bottom up the lines are G B D F A"],["bass line 5","A. The top line. From the bottom up the lines are G B D F A"]]],
+    ["Bass spaces",[["bass space 1","A. The bottom space. From the bottom up the spaces are A C E G"],["bass space 2","C. From the bottom up the spaces are A C E G"],["bass space 3","E. From the bottom up the spaces are A C E G"],
+      ["bass space 4","G. The top space. From the bottom up the spaces are A C E G"]]],
+    ["Sharps and flats",[["sharp sign","it raises a note by a half step"],["flat sign","it lowers a note by a half step"],["natural sign","it cancels a sharp or a flat"],
+      ["half step","the smallest step in most music: from one piano key to the very next key, black or white"],["whole step","two half steps"],
+      ["key signature","the sharps or flats at the start of each staff. They tell which notes are sharp or flat all the way through"]]],
+    ["Scales and chords",[["musical scale","notes going up or down by step, in order"],["major scale","a scale with the step pattern whole, whole, half, whole, whole, whole, half. It often sounds bright"],
+      ["minor scale","a scale whose third note is a half step lower than in the major scale. It often sounds sad or serious"],["octave","the distance from one note to the next note with the same letter name, eight notes up or down"],
+      ["interval","the distance between two notes"],["triad","a chord of three notes: the root, the third and the fifth"]]],
+    ["More rhythm",[["sixteenth note","a quarter of a beat. It has two flags. Four of them fit in one beat"],["dotted quarter note","one and a half beats"],["eighth rest","half a beat of silence"],
+      ["musical tie","a curved line joining two notes of the same pitch. Hold them as one long note"],["slur","a curved line over notes of different pitch. Play them smoothly, with no break"],
+      ["six-eight time","six beats in each measure. An eighth note gets one beat, and the beats come in two groups of three"],["syncopation","an accent where you do not expect it, off the beat"]]]]}];
+// A card's emoji picture (only ones an older tablet can draw). A card with a drawing (musPic) takes that; the rest show the name alone.
+const MUS_EMOJI={drum:"\u{1F941}",bell:"\u{1F514}",piano:"\u{1F3B9}",guitar:"\u{1F3B8}",violin:"\u{1F3BB}",trumpet:"\u{1F3BA}",saxophone:"\u{1F3B7}",
+  "loud sound":"\u{1F4E2}","soft sound":"\u{1F92B}","fast music":"\u{1F407}","slow music":"\u{1F422}","high sound":"\u{1F426}","low sound":"\u{1F43B}","steady beat":"\u{1F493}",
+  singing:"\u{1F3A4}",clapping:"\u{1F44F}",humming:"\u{1F41D}",marching:"\u{1F6B6}",listening:"\u{1F442}",composer:"\u{1F3BC}",choir:"\u{1F3B6}"};
+function _musDecks(){ const cards=[]; let o=0;
+  MUS_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>cards.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return [{ key:MUS_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
+function _musVisuals(){ const V={};
+  MUS_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ const nm=c[0], svg=MUS_EMOJI[nm]?"":musPic(nm);
+    if(MUS_EMOJI[nm]) V[MUS_DECK+"_"+nm]=MUS_EMOJI[nm]; else if(svg) V[MUS_DECK+"_"+nm]={svg:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),credit:""}; })));
+  return V; }
+function musUnitRecord(){ return { id:MUS_UNIT_ID, starter:MUS_UNIT_ID, starterVer:1,
+  title:"Music Path", emoji:"\u{1F3B5}", nbInsert:false, family:"arts",   // family: its group on the Units tab (the unit families list) · drills; the notebooks' Music page prints from the child's own Music cards
+  desc:"Music for every grade, ten stages from Pre-K to 8th, so a child can start wherever fits. Pre-K and Kindergarten: instruments I know and sound words (loud and soft, fast and slow, high and low), picture cards a grown-up reads aloud. 1st to 3rd: the instrument families, beat and notes, and first composers. 3rd to 5th: the staff and note names, music words for loud, soft, fast and slow, and the orchestra and voices. 5th to 8th: more composers and their times, then keys, scales and the bass staff. Two new cards at a time: a card shows a name or a drawn note; the child says what it is or means, then flips to check. The notebook prints a weekly Music page from the cards: an instrument to look at, a rhythm to clap, notes to name and a piece to listen to. The app has no recordings, so a grown-up finds the piece to play.",
+  stages:MUS_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  // Where a child of each grade starts (the new-family survey reads it). "1" and "2" are left off on purpose: the 1st–2nd one-tap
+  // start reads those two and has its own cap on day-one cards.
+  gradeStart:{ PreK:{stage:1,what:"instruments I know"}, K:{stage:2,what:"sound words: loud and soft, fast and slow"}, "3":{stage:4,what:"beat and notes"}, "4":{stage:6,what:"the staff and note names"},
+    "5":{stage:7,what:"music words for loud, soft, fast and slow"}, "6":{stage:8,what:"the orchestra and voices"}, "7":{stage:9,what:"more composers and their times"}, "8":{stage:10,what:"keys, scales and the bass staff"} },
+  decks:_musDecks(), visuals:_musVisuals() }; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[MUS_UNIT_ID]=musUnitRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[MUS_DECK]) STARTER_HOWTO[MUS_DECK]={main:"Read the card out loud. They say what it is or what it means, then flip to check. Their own words count. For a note, clap its beats together. For a composer, play a little of the music if you can.",kid:"Say what it is, then flip!"};
+// MUSICPATH_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
