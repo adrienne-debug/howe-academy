@@ -7,6 +7,7 @@
  */
 "use strict";
 function nb(s) {
+  s = require("./vocab34_out.js").nb(s);   // NB_VOCAB34 is newer: it changed three lines of this block and of its library hook-up
   const A = "  // NB_VOCABPAGE_START", B = "  // NB_VOCABPAGE_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("vocab_page_out: NB_VOCABPAGE is not one marked block");
