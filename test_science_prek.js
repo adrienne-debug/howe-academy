@@ -11,7 +11,8 @@
 //   7. notebooks.js: one NB_SCIPK block + two hook lines; byte for byte without Pre-K–K Science cards
 //   8. the First Science page: the child's own cards only, learning first, never the fact; the Weather watch strip
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// SCI34 (2026-12-24): the 3rd–4th grade stages are taken out first — this test holds the Pre-K–K stages as they were; the new stages are held by test_science_34.js
+const HTML = require("./test_fixtures/science_34_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FX = require("./test_fixtures/science_prek_out.js");
 const OLDHTML = FX.out(HTML), OLDSRC = FX.nb(SRC);
 let pass = 0, fail = 0;
