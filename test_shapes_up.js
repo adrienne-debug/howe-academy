@@ -11,7 +11,8 @@
 //   5. the fixtures: shapes_up_out.js takes SHAPESUP out of index.html; one of test_drill_pause's fixtures takes it out too
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// 📐 SHAPESANG (2026-12-24) added stage 6 after these two: it is taken out here, so this file still checks stages 4 and 5 as they were built (test_shapes_ang.js checks stage 6)
+const HTML = require("./test_fixtures/shapes_ang_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o);

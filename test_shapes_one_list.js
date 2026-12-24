@@ -33,7 +33,7 @@ ok(once(HTML, SP_A) && /\nconst SP_STAGES=\[/.test(HTML), "index.html: SP_STAGES
 const spSrc = HTML.slice(HTML.indexOf(SP_A), HTML.indexOf(SP_B));
 const SP = new Function(spSrc + "; return SP_STAGES;")();
 const SPN = SP.map((st) => [].concat(...st.fams.map((f) => f[1])));
-ok(SPN.length === 5 && SPN.every((a) => a.length), "SP_STAGES has 5 stages of names (SHAPESUP 2026-12-13: + Shape parts, Lines & angles) (" + SPN.map((a) => a.length).join(" + ") + ")");
+ok(SPN.length === 6 && SPN.every((a) => a.length), "SP_STAGES has 6 stages of names (SHAPESUP 2026-12-13: + Shape parts, Lines & angles; SHAPESANG 2026-12-24: + Measuring angles) (" + SPN.map((a) => a.length).join(" + ") + ")");
 
 // the baseline = this notebooks.js with the change put back: the hand copy (as the app's list) and the two old lines
 const OLD_DECL = "  // The Shapes Path's stages (index.html SP_STAGES, same order) — the notebook runs ahead through his current stage.\n" +
