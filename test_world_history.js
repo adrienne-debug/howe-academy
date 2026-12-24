@@ -50,6 +50,7 @@ ok(/2026-12-24/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § 
 ok(/## WORLDHIST/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), S = w.wh, u = w.STARTER_UNITS.world_history_path && w.STARTER_UNITS.world_history_path();
 ok(u && u.id === "world_history_path" && u.starter === "world_history_path" && u.starterVer === 1 && u.title === "World History Path" && u.emoji === "\u{1F3FA}", "a starter unit: world_history_path");
+ok(u.family === "world", "it carries its family for the Units tab: world");
 ok(u.nbInsert === false, "no unit block of its own in the notebook (the My timeline page is its paper)");
 const LABELS = ["First people & first cities", "Ancient Egypt", "Ancient India & China", "Ancient Greece", "Ancient Rome", "Vikings & the Middle Ages", "Empires of Asia & Africa",
   "The Americas before Columbus", "Renaissance, Reformation & Exploration", "Revolutions & new ideas", "The early 1900s & the World Wars", "The world since 1945"];
