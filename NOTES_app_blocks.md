@@ -3237,3 +3237,16 @@ row in the Units list: the family picks or types its pieces, and each skill kind
 - Mom's own switch (on saved as true) wins. Guide line + `nbWaiting` (wrapped) name what waits.
 - Joins the build by wrapping `lurBuild` (no new line in generate()). Fixture `test_fixtures/lib34_rule_out.js` (.nb);
   tests that pin `lurBuild` / `nbWaiting` or build a bare 3rd–4th notebook take it out first. Test: `test_lib34_rule.js`.
+## GRADESTARTS
+
+(New block, 2026-12-24, right after UNITFEED.) Andrew's 3rd–4th build, piece 14. One table, `GST_AT`: unit → grade
+("PreK", "K", "1" … "8") → { stage, what, later }. Each ready-made unit's record gets `gradeStart` = its own record's, then
+the table, then its `GRU_LIST` row (1st–2nd) on top. `GRU_GRADES` gains "3" and "4", so the 🌱 one-tap start and the weekly
+feed serve 3rd and 4th graders (two taps; first tap 25 new cards or fewer).
+- A NEW UNIT: add one row to `GST_AT` (later:true for the second tap). Do not put gradeStart on the unit's own record.
+  A row goes by the unit id without the ending "_path" or "_starters" (so a unit's own "no trace left" fixture check stays true).
+- `gruRows` is replaced here (GRU_LIST units first, then the starter list's order; only the grades the button serves).
+- `gruPlanAll` and `ufAll` are wrapped: a subject the setup survey marks "own" or "skip" (`svySubject` / `svmRowOf`, guarded)
+  is not started. `ufAll` for grades 3–4 is this block's own copy of the feed's list.
+- All About Spelling has no grade start on purpose (needs the book). Lazy units (US Path, Language Arts) are not in the table.
+- Test `test_grade_starts.js`; fixture `test_fixtures/grade_starts_out.js` (controlChain "2026-12-26a": it comes out before every unit fixture).
