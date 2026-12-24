@@ -38,8 +38,9 @@ function nb(s) {
   const hook = /^    (?:var mdpw = mdpWeek\(|if \(mdpw\) |var mdpAns = )[^\n]*\n/gm, n = (s.match(hook) || []).length;
   if (n !== 5) throw new Error("muldiv_path_out: " + n + " hook-up lines, not 5");
   s = s.replace(hook, "");
-  s = cut(s, ' + mdpAns)', "the grown-up page's place in Ellis's notebook");
-  s = s.replace('(dgAns ? "\\n\\n" + dgAns : "") };', '(dgAns ? "\\n\\n" + dgAns : "")) };');
+  { const t = ' + mdpAns) };', at = s.indexOf(t);   // the grown-up page's place in Ellis's notebook
+    if (at < 0 || s.indexOf(t, at + 1) >= 0) throw new Error("muldiv_path_out: the grown-up page's place in Ellis's notebook is not found once");
+    s = s.slice(0, at) + ') };' + s.slice(at + t.length); }
   if (/mdp[A-Z]|mdpw|MDP_|NB_MULDIV/.test(s)) throw new Error("muldiv_path_out: something of NB_MULDIV is left");
   return s;
 }
