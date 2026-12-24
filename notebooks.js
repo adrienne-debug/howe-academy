@@ -3021,6 +3021,152 @@
     return ["📝", "Sentences and Words — written work from the drill cards (Units ▸ Language Arts: First Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") : " The answers are on the backs of the drill cards.")];
   }
   // NB_LAFIRST_END
+  // NB_LANEXT_START — 📗 the Grammar page prints the child's own Language Arts: Next Steps practice cards as written work
+  // (Andrew 2026-12-24, to the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done"; his
+  // rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on …
+  // everything should be intertwined"). The path is index.html LANEXT. Its "Grammar Practice" deck is the only one this page
+  // reads for jobs: a card's NAME says what kind it is ("Find the adverb: The dog ran quickly․", "Past tense of: go"), and each
+  // kind has its paper job: circle or underline the word in the sentence, circle one of the choices, write the word, or write
+  // the sentence the right way. lanWeek = this week's jobs, only from cards the child is learning or has learned (the ones
+  // being learned first, the learned ones take turns week by week), so the page never runs ahead of the drill. The page never
+  // prints an answer: a card's back is only ever on the grown-up's page. The grammar words being learned ("Grammar" deck: noun,
+  // adverb …) are named in one box to tell a grown-up about; the rule cards the path shares with the Language Arts unit stay in
+  // the drill. A child with no Grammar Practice card gets null and no page — every notebook prints exactly as before. One page
+  // a week in the 📚 library notebooks (before End of week) and in the 4th-grade notebook (before its daily pages).
+  var LAN_CAT = "Grammar Practice", LAN_WORDS_CAT = "Grammar", LAN_OK = /^[A-Za-z0-9' ,?!.\u2024()_-]+$/;
+  var LAN_WORDS = ["noun", "pronoun", "abstract noun", "verb", "helping verb", "linking verb", "plural noun", "possessive noun", "adjective", "adverb", "subject", "predicate", "conjunction", "simple sentence", "compound sentence", "complex sentence", "preposition", "direct object", "indirect object", "interjection"];
+  // t: "find" = a sentence to mark · "pick" = circle one of the choices · "word" = write one word (half a row) · "line" = write it out on a line
+  var LAN_KINDS = [
+    { k: "nouns", re: /^Find the two nouns: (.+)$/, t: "find", w: 1.1, label: "Circle the two nouns." },
+    { k: "proper", re: /^Common or proper noun: (.+)$/, t: "pick", w: 0.6, half: 1, label: "Is it a common noun or a proper noun? Circle one.", pick: ["common", "proper"] },
+    { k: "touch", re: /^Can you touch it: (.+)$/, t: "pick", w: 0.6, half: 1, label: "Can you touch it? Circle yes or no. A noun you cannot touch is an abstract noun.", pick: ["yes", "no"] },
+    { k: "helping", re: /^Find the helping verb: (.+)$/, t: "find", w: 1.1, label: "Circle the helping verb." },
+    { k: "linking", re: /^Find the linking verb: (.+)$/, t: "find", w: 1.1, label: "Circle the linking verb." },
+    { k: "past", re: /^Past tense of: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the verb in the past tense.", lead: "Today I", mid: ". Yesterday I" },
+    { k: "tense", re: /^Past, present or future: (.+)$/, t: "pick", w: 1.7, label: "When does it happen? Circle one.", pick: ["past", "present", "future"] },
+    { k: "plural", re: /^More than one: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the word for more than one.", lead: "one", mid: ", two" },
+    { k: "owns", re: /^Show who owns it: (.+)$/, t: "line", w: 1.2, half: 1, label: "Write it a shorter way. Use an apostrophe." },
+    { k: "adj", re: /^Find the adjective: (.+)$/, t: "find", w: 1.1, label: "Circle the adjective." },
+    { k: "adv", re: /^Find the adverb: (.+)$/, t: "find", w: 1.1, label: "Circle the adverb." },
+    { k: "adjadv", re: /^Adjective or adverb: (.+)$/, t: "pick", w: 0.6, half: 1, label: "Is it an adjective or an adverb? Circle one.", pick: ["adjective", "adverb"] },
+    { k: "two", re: /^Comparing two: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the word that compares two things.", mid: " →" },
+    { k: "most", re: /^Comparing three or more: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the word that compares three or more things.", mid: " →" },
+    { k: "subject", re: /^Find the subject: (.+)$/, t: "find", w: 1.1, label: "Underline the subject." },
+    { k: "predicate", re: /^Find the predicate: (.+)$/, t: "find", w: 1.1, label: "Underline the predicate." },
+    { k: "conj", re: /^Find the conjunction: (.+)$/, t: "find", w: 1.1, label: "Circle the conjunction." },
+    { k: "kind", re: /^Simple, compound or complex: (.+)$/, t: "pick", w: 1.7, label: "Is the sentence simple, compound or complex? Circle one.", pick: ["simple", "compound", "complex"] },
+    { k: "commas", re: /^Add the commas: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its commas." },
+    { k: "quotes", re: /^Add the quotation marks: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its quotation marks." },
+    { k: "title", re: /^Write the title with capitals: (.+)$/, t: "line", w: 1.2, half: 1, label: "Write the title with its capital letters." },
+    { k: "fits", re: /^Which word fits: (.+) \(([^()]+)\)$/, t: "fits", w: 1.7, label: "Circle the word that fits the sentence." },
+    { k: "prep", re: /^Find the preposition: (.+)$/, t: "find", w: 1.1, label: "Circle the preposition." },
+    { k: "phrase", re: /^Find the prepositional phrase: (.+)$/, t: "find", w: 1.1, label: "Underline the prepositional phrase." },
+    { k: "dobj", re: /^Find the direct object: (.+)$/, t: "find", w: 1.1, label: "Circle the direct object." },
+    { k: "iobj", re: /^Find the indirect object: (.+)$/, t: "find", w: 1.1, label: "Circle the indirect object." },
+    { k: "interj", re: /^Find the interjection: (.+)$/, t: "find", w: 1.1, label: "Circle the interjection." },
+    { k: "order", re: /^Which sounds right: (.+) or (.+)$/, t: "fits", w: 1.1, label: "Which one sounds right? Circle it." },
+    { k: "whole", re: /^Sentence, fragment or run-on: (.+)$/, t: "pick", w: 1.7, label: "Is it a whole sentence, a fragment or a run-on? Circle one.", pick: ["sentence", "fragment", "run-on"] },
+    { k: "runon", re: /^Fix the run-on: (.+)$/, t: "line", w: 2.2, label: "Fix the run-on. Write it as two sentences." }
+  ];
+  function lanEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // one card → its paper job {k, a, b, ans, learn}, or null for a card with no paper job (or words that are not plain words)
+  function lanJob(it) {
+    var p = String(it.prompt == null ? "" : it.prompt).trim();
+    for (var i = 0; i < LAN_KINDS.length; i++) {
+      var m = LAN_KINDS[i].re.exec(p); if (!m) continue;
+      var a = m[1], b = m[2] || "";
+      if (!LAN_OK.test(a) || (b && !LAN_OK.test(b))) return null;
+      var ans = (typeof it.answer === "string" && /^[A-Za-z0-9' ,?!.\u2024\u201c\u201d-]+$/.test(it.answer)) ? it.answer : "";
+      return { k: LAN_KINDS[i].k, ki: i, a: a.replace(/\u2024/g, "."), b: b.replace(/\u2024/g, "."), ans: ans.replace(/\u2024/g, "."), learn: it.status === "introduction", key: p };
+    }
+    return null;
+  }
+  function lanWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], words = [];
+    items.forEach(function (it) {
+      if (!it) return;
+      var s = String(it.subject || "").trim();
+      if (s === LAN_WORDS_CAT && it.status === "introduction") { var t = String(it.prompt || "").trim(); if (LAN_WORDS.indexOf(t) >= 0 && words.indexOf(t) < 0) words.push(t); return; }
+      if (s !== LAN_CAT) return;
+      var j = lanJob(it); if (!j || seen[j.key]) return; seen[j.key] = 1;
+      (j.learn ? learn : known).push(j);
+    });
+    if (!learn.length && !known.length) return null;
+    words = words.slice(0, 4);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var step = [7, 5, 3, 11, 13].filter(function (x) { return known.length % x !== 0; })[0] || 1, mix = [];
+    for (var i = 0; i < known.length; i++) mix.push(known[(k + i * step) % known.length]);   // the learned ones: a new start each week, stepping through the whole list so the page mixes old and new kinds
+    var turn = learn.slice(0, 6).concat(mix);   // being learned first
+    var jobs = [], kinds = {}, room = words.length ? 25.5 : 28;
+    turn.forEach(function (j) {
+      var cost = LAN_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.5);   // a new kind of job brings its own box and directions
+      if (jobs.length >= 18 || cost > room) return;
+      room -= cost; kinds[j.k] = 1; jobs.push(j);
+    });
+    jobs.sort(function (x, y) { return x.ki - y.ki; });   // stable in every engine this runs on: the same kind keeps its order
+    jobs.forEach(function (j, i) { j.n = i + 1; });
+    return { jobs: jobs, words: words };
+  }
+  // the page's boxes, one for each kind of job; col = [label color, box line color]
+  function lanBody(w, col) {
+    var INK = "#1e293b";
+    var blank = function (px) { return '<span style="display:inline-block;width:' + px + 'px;height:22px;border-bottom:2px solid ' + INK + ';vertical-align:bottom;"></span>'; };
+    var num = function (j) { return '<span style="font-size:12px;font-weight:800;color:' + col[0] + ';min-width:20px;">' + j.n + '.</span>'; };
+    var word = function (t) { return '<span class="lan-w" style="font-size:17px;font-weight:700;color:' + INK + ';">' + lanEsc(t).replace(/_{3,}/g, blank(64)) + '</span>'; };
+    var small = function (t) { return '<span style="font-size:14px;color:' + INK + ';">' + t + '</span>'; };
+    var picks = function (list) { return list.map(function (c) { return '<span class="lan-p" style="font-size:14px;font-weight:600;color:' + INK + ';border:1.5px dashed ' + col[1] + ';border-radius:999px;padding:1px 10px;">' + lanEsc(c) + '</span>'; }).join(""); };
+    var row = function (j) {
+      var K = LAN_KINDS[j.ki], open = '<div class="lan-job" data-k="' + j.k + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 9px;' + (K.half ? 'width:48%;' : 'width:100%;') + '">' + num(j);
+      if (K.t === "find") return open + word(j.a) + '</div>';
+      if (K.t === "pick") return open + word(j.a) + '<span style="display:flex;gap:8px;margin-left:8px;">' + picks(K.pick) + '</span></div>';
+      if (K.t === "fits") return open + (j.k === "order" ? picks([j.a, j.b]) : word(j.a) + '<span style="display:flex;gap:8px;margin-left:8px;">' + picks(j.b.split(", ")) + '</span>') + '</div>';
+      if (K.t === "word") return open + (K.lead ? small(K.lead) : "") + '<span>' + word(j.a) + small(K.mid) + '</span>' + blank(96) + '</div>';
+      return open + word(j.a) + '<div style="width:100%;height:' + (K.half ? 24 : 28) + 'px;border-bottom:2px solid ' + INK + ';margin-left:26px;"></div></div>';   // line
+    };
+    var h = "", by = {};
+    if (w.words.length) h += '  <div class="lan-words" style="flex-shrink:0;border:2px dashed ' + col[1] + ';border-radius:12px;padding:7px 14px 9px;background:#fff;">\n' +
+      '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:6px;">Grammar words I am learning. Tell a grown-up what each one means, and give an example.</div>\n' +
+      '    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;">' + w.words.map(function (t) { return '<span class="lan-t" style="font-size:16px;font-weight:700;color:' + INK + ';border:1.5px solid ' + col[1] + ';border-radius:8px;padding:2px 12px;">' + lanEsc(t) + '</span>'; }).join("") + '</div>\n  </div>\n';
+    w.jobs.forEach(function (j) { (by[j.k] = by[j.k] || []).push(j); });
+    LAN_KINDS.forEach(function (K) {
+      var js = by[K.k]; if (!js) return;
+      h += '  <div class="lan-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 14px 10px;background:#fff;">\n' +
+        '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:7px;">' + K.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;row-gap:' + (K.half ? 13 : 10) + 'px;">\n      ' + js.map(row).join("\n      ") + '\n    </div>\n  </div>\n';
+    });
+    return h;
+  }
+  function lanAnswers(w) { return w.jobs.filter(function (j) { return j.ans; }).map(function (j) { return j.n + " " + lanEsc(j.ans); }); }
+  function lanLbPage(o, w) {
+    return lbPage("Grammar — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Grammar", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;">\n' + lanBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Grammar", "Week " + o.wn]);
+  }
+  function lanLbGuide(w) {
+    var ans = lanAnswers(w);
+    return ["📗", "Grammar — written work from the drill cards (Units ▸ Language Arts: Next Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") : " The answers are on the backs of the drill cards.") +
+      (w.words.length ? " Grammar words to tell you about: " + w.words.map(lanEsc).join(", ") + " (each one’s meaning is on the back of its drill card)." : "")];
+  }
+  // the same page for a notebook with its own colours (the 4th-grade one): T = its unit-page theme
+  function lanThemeHead(T, title, right) {
+    return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">' + title + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">' + right + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+  }
+  function lanThemePage(T, wn, w) {
+    return '<div class="page-label">Grammar — Week ' + wn + '</div>\n<div class="page">\n' + lanThemeHead(T, "📗 Grammar", "Week " + wn) +
+      '<div style="padding:12px 40px 10px;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;">\n' +
+      '<div style="font-size:11.5px;color:#4b5563;flex-shrink:0;">From my Grammar Practice drill cards · read · think · write</div>\n' + lanBody(w, [T.GD, T.GL]) + '</div>\n</div>';
+  }
+  function lanThemeParent(T, wn, w) {
+    var ans = lanAnswers(w);
+    return '<div class="page-label">Grammar answers — Week ' + wn + '</div>\n<div class="page">\n' + lanThemeHead(T, "📗 Grammar · for the grown-up", "Week " + wn) +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;font-size:12.5px;line-height:1.5;color:#1e293b;">\n' +
+      '<div>The Grammar page is written work from the drill cards (Units ▸ Language Arts: Next Steps), ' + w.jobs.length + ' to do this week. It prints only cards the child is learning or has learned.</div>\n' +
+      (ans.length ? '<div class="lan-ans" style="border:1.5px solid ' + T.GL + ';border-radius:10px;padding:9px 14px;background:#fff;"><b>Answers:</b> ' + ans.join(" · ") + '</div>\n' : '<div>The answers are on the backs of the drill cards.</div>\n') +
+      (w.words.length ? '<div>Grammar words to tell you about: <b>' + w.words.map(lanEsc).join(", ") + '</b>. Each one’s meaning is on the back of its drill card; their own words count when the idea is right.</div>\n' : '') + '</div>\n</div>';
+  }
+  // NB_LANEXT_END
 
   // NB_MEASUREPATH_START — 📏 the weekly "Measure and graphs" page, from the child's own Measure and Graphs Path cards (Andrew
   // 2026-12-22, on the units a new 1st–2nd grade family is missing: "go on all"; his rule 2026-12-18: everything in the notebook
@@ -12706,6 +12852,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     if (xpOn(ctx, "notes")) pages.push(nbTagXp(ctx, enPageNotes(T), "notes", "Notes"));
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis, "4th Grade").forEach(function (p) { pages.push(p); });   // UNITPACK
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
+    var lanw = lanWeek(ctx, wn); if (lanw) pages.push(nbTag(ctx, lanThemePage(UNIT_INSERT_THEMES.ellis, wn, lanw), "week", "Grammar"));   // NB_LANEXT: after the Spelling page, before the daily pages (Grammar Practice cards, else nothing)
 
     var dayAssignments = [];
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, orderedDays, datesMap), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
@@ -12732,7 +12879,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     var cp2 = ellParentPage2(wn, weekDates, dayAssignments, scoreCard);
     if (msen) cp2 += "\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the parent pages
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
-    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "")) };
+    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     // ELLISBANKS: where each bank landed this week, so the app stores it and next week continues (nothing before a bank's start week)
     if (bankPlans.word && bankPlans.word.cursor) out.wordBankCursor = bankPlans.word.cursor;
@@ -15510,6 +15657,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var bnw = bnWeek(ctx, wn); if (bnw) { parts.push(nbTag(ctx, bnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bnw), "week", "Big numbers")); guide.push(bnLbGuide(bnw)); }   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
+    var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
