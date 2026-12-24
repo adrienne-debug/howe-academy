@@ -127,7 +127,7 @@ console.log("\n# a present's new fields: coming by + Christmas Eve jobs");
   ok("saves due + needs {batt:'AA ×6', build:true}; an untoggled job isn't stored", v.due === "2026-12-12" && v.needs.batt === "AA ×6" && v.needs.build === true && !("charge" in v.needs), v);
   const id = writes.find(w => w.op === "set").path.split("/").pop();
   writes.length = 0; W.gfEditItem(id); ok("edit reads them back", T.edit().form.due === "2026-12-12" && T.edit().form.needs.batt && T.edit().form.batt === "AA ×6");
-  W.gfNeed("batt"); W.gfNeed("build"); W.gfSave(); const v2 = writes.find(w => w.op === "set").val;
+  W.gfNeed("batt"); W.gfNeed("build"); W.gfSave(); const v2 = T.data().items[id];
   ok("untick both → no needs stored", !("needs" in v2));
   W.gfNewItem("k_lucy", "parents"); W.gfSet("name", "Ball"); W.gfNeed("batt"); W.gfSave();
   ok("batteries with no kind written = true", writes.filter(w => w.op === "set").pop().val.needs.batt === true);
