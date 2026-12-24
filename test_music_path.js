@@ -23,10 +23,10 @@ const NAMES = /\b(adrienne|julian|lincoln|ellis|lucy|caleb|sara|taylor|kenzie|de
 const LUCY = (() => { const i = HTML.indexOf("const MAST_LUCY_BANK={"); return HTML.slice(i, HTML.indexOf("\n};", i) + 3); })();
 const VOCAB = (() => { const i = HTML.indexOf("const MAST_VOCAB_DEFS={"); return HTML.slice(i, HTML.indexOf("\nif(typeof _wrSlashDefs", i)); })();
 const FT = (() => { const i = HTML.indexOf("const FT_MIN_BACK="); return HTML.slice(i, HTML.indexOf("function _ftAttr(", i)); })();
-const A = "// MUSICPATH_START", B = "// MUSICPATH_END\n", END = "// STARTER_UNITS_END\n", NEXT = "\nfunction renderUnits(el){";
+const A = "// MUSICPATH_START", B = "// MUSICPATH_END\n", END = "// STARTER_UNITS_END\n", NEXT = HTML.slice(HTML.indexOf("// MUSICPATH_END\n") + 17).split("\n")[0] + "\n";   // the line right after the block (the next block's first line)
 function boot(src) {
   const has = src.indexOf(A) >= 0;
-  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), has ? src.indexOf(B) + B.length : src.indexOf(NEXT));   // through the blocks that follow the starter units (they need nothing else), the Music block last
+  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), has ? src.indexOf(B) + B.length : src.indexOf(NEXT));   // both trees stop at the same place   // through the blocks that follow the starter units (they need nothing else), the Music block last
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } throw new Error("open " + n); };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys",
     "haBuildUnitInsight", "_unitCharDeck", "_unitPortrait", "_nbActKeys", "_unitActs", "mastTierAtLeast", "_mastVisNorm"].map(fnSrc).join("\n");
@@ -52,7 +52,7 @@ function boot(src) {
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf(END) && HTML.indexOf(B) + B.length - 1 === HTML.indexOf(NEXT), "one MUSICPATH block, after the starter units (outside the region the older unit tests cut out), the last block before the Units page");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf(END) && HTML.indexOf(B) < HTML.indexOf("\nfunction renderUnits(el){"), "one MUSICPATH block, after the starter units (outside the region the older unit tests cut out), before the Units page");
 ok(/2026-12-24/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § MUSICPATH/.test(blk) && !FB.test(blk) && !NAMES.test(blk.replace(/Andrew/g, "")) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase, no kid or family name; no 🔀");
 ok(/\n## MUSICPATH\n/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 ok(OLDHTML.length === HTML.length - blk.length && !/MUSICPATH|MUS_|musPic|music_path/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture takes the whole block out and nothing else; a tree without it is returned as it is");

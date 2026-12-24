@@ -1,7 +1,7 @@
 /*
  * test_fixtures/music_path_out.js — MUSICPATH + NB_MUSIC (🎵 the Music Path unit and its weekly Music notebook page,
  * 2026-12-24) taken out of this tree, for a test that rebuilds "the app before" from the tree itself.
- * index.html: one marked block, the last before the Units page (it shares no line with any other feature), so taking it out is
+ * index.html: one marked block between the starter units and the Units page (it shares no line with any other feature), so taking it out is
  * cutting the block. notebooks.js: one marked block and five hook lines (generatePreK ×2, generateLucy ×2, generateLibrary).
  * A tree without the feature is returned as it is; a piece that is not found exactly once throws.
  *   require("./test_fixtures/music_path_out.js").out(indexSrc)   ·   .nb(notebooksSrc)
