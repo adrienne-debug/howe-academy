@@ -2748,3 +2748,33 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
+
+## MEMPATH
+
+🎤 The Memory Path (Andrew 2026-12-24): things to know by heart + memory skills. A notebook path like the About Me path, not a
+row in the Units list: the family picks or types its pieces, and each skill kind has its own level.
+
+- index.html `MEMPATH` sits right ABOVE `NBAMPATH_START` (the About Me block's lower neighbours are pinned by older fixtures)
+  and wraps `nbAmPathCardHtml`, so its card shows under the About Me card in Customize ▸ 📏 Level. One drill line, before
+  `const cat=it.subject` in the big card: `memwVis` (a microphone + "Say it by heart", and a small style rule that sets this
+  one card's back: line breaks kept, a size that fits).
+- Saved under `notebookSettings/<kid>/memPath`, one field or one piece per write: `on`, `skOn`, `sk/<say|back|do|look>` (1–6),
+  `list/<id>` (`{o,t}` for a built-in piece, `{o,t,x}` for `own_<id>`).
+- A picked piece becomes ONE card in the child's "By Heart" deck: `mastBankAddMany` (name only), the words in `definitions`,
+  the deck's own keys once (`cat_modes` flip, `cat_intro_max` 1, the how-to lines) in one update of `mastery/<kid>_settings`,
+  then `mastSeedCat` with `masteryKid` swapped for the call. It is a flip deck on purpose: a recite ("rule") card hides its
+  name on the front. Taking a piece off the list leaves its card.
+- `window.haMemPathOf(kid)` → `{on, cur, fresh, has, wait, sk}`. `cur` is the piece whose card is in `introduction` (else the
+  first with no card yet); learned ones are `fresh`. The page follows the drill; there is no "next" button.
+
+## NB_MEMPATH
+
+- notebooks.js `NB_MEMPATH` sits right before `NBAMPATH_START` and wraps `amAppend` (no line outside the block). Exports
+  `window.HoweMemPath` (`groups`, `pieces`, `kinds`, `piece`, `cardName`, `has`).
+- `memPathHas(kid, ctx, "pledge" | "preamble")` is for the Memory & Civics page (`enPageMemoryCivics`), called guarded.
+- 45 built-in pieces (`MEMW_PIECES`), all public domain in the United States. A title is the drill card's name: no
+  `. / # $ [ ]`. Avoid text an older test greps for (a byline spelled "Wadsworth" broke test_addsub_path: "adsw").
+- By heart page by band (`memwBand`): Pre-K / K listens and says; to 2nd grade reads, fills blanks, traces the first line;
+  3rd up reads, fills blanks, copies a line, writes from memory on Friday. A long piece gets no blanks.
+- Memory skills: `memwDay` (a day's numbers, sentence, backward run, steps) and `memwLooks` (the week's two rounds, nothing
+  shared), seeded by child + week + day. The script and the answers print only in the parent guide.
