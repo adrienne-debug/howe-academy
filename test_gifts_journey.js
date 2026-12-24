@@ -95,8 +95,8 @@ console.log("\n# setting where it's given");
 {
   reset(D()); T.setOcc("x"); T.setRoot(root, "<nav/>");
   W.gfEditItem("f"); ok("the present sheet has 🎁 Given at with 🏠 Home + her places", /🎁 Given at/.test(root.innerHTML) && /🏠 Home/.test(root.innerHTML) && /🚗 Cousins&#39; party/.test(root.innerHTML));
-  W.gfSetDraw("giveAt", "Cousins' party"); writes.length = 0; W.gfSave();
-  ok("saved on the present (giveAt)", writes.find(w => w.op === "set").val.giveAt === "Cousins' party");
+  writes.length = 0; W.gfSetDraw("giveAt", "Cousins' party"); W.gfSave();
+  ok("saved on the present (giveAt)", writes.find(w => w.path === "gifts/items/f").val.giveAt === "Cousins' party");
   W.gfEditItem("d"); ok("Grandma's present offers 'Usual — Grandma's house' and 🏠 Home", /Usual — Grandma&#39;s house/.test(root.innerHTML) && /gfSetDraw\('giveAt',&quot;home&quot;\)/.test(root.innerHTML)); W.gfCancel();
   W.gfGrpSecs("house"); ok("a group's ✏️ Sections sheet has 'Usually given at'", /Usually given at/.test(root.innerHTML));
   W.gfSet("giveAt", "Lake house"); writes.length = 0; W.gfSave();

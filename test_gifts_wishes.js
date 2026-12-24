@@ -191,7 +191,7 @@ const WISH = () => ({ kida: { w1: { text: "Red scooter", stars: 3, ts: 176360000
   ok("the kid's own wish record is untouched", JSON.stringify(WT.wishes().kida.w1) === JSON.stringify(WISH().kida.w1));
   const iid = sets[0].path.split("/")[2];
   M.writes.length = 0; W.gfEditItem(iid); W.gfSetDraw("status", "ordered"); W.gfSave();
-  ok("editing that present keeps its wish link", M.writes.find(w => w.op === "set").val.wish === "kida/w1" && /✓ on your list · 🛒 Ordered/.test(root.innerHTML));
+  ok("editing that present keeps its wish link", M.writes.find(w => w.path === "gifts/items/" + iid).val.status === "ordered" && T.data().items[iid].wish === "kida/w1" && /✓ on your list · 🛒 Ordered/.test(root.innerHTML));
 
   // the kid's list is exactly the same as before Mom's add (nothing in wishes/ changed)
   kctx.tab = "kids"; kctx.wlOpen("kida"); kctx.wlPageHTML("kida");
