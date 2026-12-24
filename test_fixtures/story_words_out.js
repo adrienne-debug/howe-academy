@@ -27,6 +27,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = require("./hs_path_out.js").out(s);   // ⛑️ HSPATH (the Health and Safety Path, 2026-12-24) is newer and names its deck on the answer-card line: taken out first
   s = require("./story_time_out.js").out(s);   // 📖 STORYTIME (the Pre-K/K stages, 2026-12-23) is newer and sits between STORYWORDS_END and CLOCKPATH_START: taken out first
   if (s.indexOf("// STORYWORDS_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {

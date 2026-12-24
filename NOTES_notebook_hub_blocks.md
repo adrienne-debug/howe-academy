@@ -1625,3 +1625,17 @@ of the Pre-K / K notebook, from the child's own Pre-K–K Science Starters cards
   of the week with only those kinds of weather to circle.
 - The page sits just before Animal study (test_nb_animalstudy wants that page last). Pre-K / K engine only; no grown-up page
   (the asks are printed for the grown-up to read). Adding a card to the unit's Pre-K–K stages means adding its `SCK` row.
+
+## NB_HSPATH
+⛑️ The weekly "My healthy habits" page (Andrew 2026-12-24), from the child's own Health and Safety cards (index.html HSPATH).
+notebooks.js, right after NB_SCIPK_END, plus six hook-up lines that each name `hspw` (two each: Pre-K / K engine, Lucy's, the
+library's). Test: test_hs_path.js.
+- `hspWeek(ctx, wn, young)`: null with no card of the path itself (a parked card, a card that is not a question, or only
+  parent's-choice cards = no page). Otherwise the chart rows (`HSP_NB_HABITS`: a row prints only when one of the child's cards
+  matches it, or the Science Starters card named in its last field; up to 6, 5 in the Pre-K / K notebook; being learned first,
+  the rest by week), two questions (three when there is no chart), or up to three picture cards in the Pre-K / K notebook.
+- The child's page never prints a card's back. The grown-up's page prints it from the item's `answer`.
+- `HSP_NB_SIDE` = the cards of Stages 7–9. They are never on the child's page; the ones being learned go to the grown-up's page
+  under "Talk it over". Keep the list equal to index.html (the test fails otherwise).
+- The page is tagged "My healthy habits" as a weekly page, so it gets a row in 📄 Extra pages ▸ days by itself.
+
