@@ -11447,6 +11447,65 @@ function lwHold(quiet){
   }catch(e){ return false; }
 }
 // 📅 LISTWK_END
+// LWLAND_START — the lists never say "not done" before this page has heard the ticks (Andrew's reports 2026-12-20 and 2026-12-22,
+// a break week: "the schedule is blinking that they haven't done their morning checklist, which they have. They did it on the
+// console … It should not be blinking until it has checked, and it should not load until it has shown that it has been checked
+// off."). Seen live 12-20 in a dry-run tab: the ticks were saved on time, yet a freshly loaded page read all four kids as
+// Morning not done for 60.8 s, then right by itself. Why: attachWeekListeners runs before the plan and calendar are in, so
+// boardWeekIsThisWeek() fails open and lwAttachSl listens to the BOARD's week (last school week); a moment later activeWk()
+// says this break week's own list week, whose keys that map doesn't hold. Only dayRollCheck's once-a-minute lwCheck() moved
+// the listener. Every page load did it, so every deploy did it on every screen. Two parts, nothing saved differently:
+//   1. The combined redraw that follows arriving data (renderAllSoon) asks lwCheck() first, with a fresh
+//      boardWeekIsThisWeek() answer, so the listener moves the moment the plan lands, not up to a minute later. lwCheck
+//      redraws by itself when it moves; otherwise the redraw runs as before. A school week asks and nothing moves.
+//   2. The Schedule's 10:30 AM / evening "still unchecked" line and the blinking Morning circle wait until the server has
+//      answered for the list week on screen (and, with the house plan on, for the plan's day). Not heard yet (a page still
+//      loading, a device offline) = no alarm; the circles themselves draw as before.
+// Reads only: no write, no path, no key, no extra read. The four functions are wrapped here (function declarations are
+// hoisted, so they all exist), so their own blocks stay byte for byte as they were; a tree without one of them skips its wrap.
+let _lwHeard=null, _lwHearRef=null;   // the list week the server has answered for · the listener that may say so
+function lwHeardNow(){
+  try{
+    if(typeof db==="undefined"||!db) return true;                    // no database at all (a local copy): as before
+    if(_lwAt===null||_lwHeard!==_lwAt||_lwAt!==activeWk()) return false;
+    if(typeof hhLive==="object"&&hhLive&&(hhLive.routines===null||hhLive.morningRoutine===null)) return false;   // the lists themselves aren't in
+    if(typeof hdOn==="function"&&hdOn()&&!_hdHeard) return false;    // the house plan's ticks aren't in
+    return true;
+  }catch(e){ return true; }
+}
+function lwLand(){ try{ if(_lwAt===null) return false; _bwkMemo=null; return !!lwCheck(); }catch(e){ return false; } }
+(function(){
+  if(typeof lwAttachSl==="function"){ const attach0=lwAttachSl;
+    lwAttachSl=function(wk){
+      _lwHeard=null; _lwHearRef=null;
+      if(typeof db==="undefined"||!db) return attach0.apply(this,arguments);
+      // While the real lwAttachSl runs, the check marks' listener it registers is handed on with one note added: "the server
+      // answered for this path". No second listener, no extra read; db.ref is put back before this returns.
+      const own=Object.prototype.hasOwnProperty.call(db,"ref"), ref0=db.ref;
+      db.ref=function(p){
+        const r=ref0.apply(db,arguments);
+        try{ if(r&&/\/sl$/.test(String(p))&&typeof r.on==="function"){ const on0=r.on, path=String(p); _lwHearRef=r;
+          r.on=function(ev,cb){ const a=[].slice.call(arguments); if(ev==="value"&&typeof cb==="function") a[1]=function(){ const x=cb.apply(this,arguments); try{ if(!isUploading&&_lwHearRef===r) _lwHeard=path.slice(0,-3); }catch(e){} return x; }; return on0.apply(r,a); }; } }catch(e){}
+        return r;
+      };
+      try{ return attach0.apply(this,arguments); }
+      finally{ if(own) db.ref=ref0; else delete db.ref; }
+    };
+  }
+  if(typeof renderAllSoon==="function") renderAllSoon=function(){
+    if(_rsT) return;
+    try{ _rsT=setTimeout(function(){ _rsT=null; if(!lwLand()) renderAll(); },RENDER_SOON_MS); }catch(e){ _rsT=null; renderAll(); }
+  };
+  if(typeof slDotHTML==="function"){ const dot0=slDotHTML; slDotHTML=function(k2,s,pulse,solid){ return dot0(k2,s,pulse&&lwHeardNow(),solid); }; }
+  if(typeof renderSkylight==="function"){ const sky0=renderSkylight;
+    renderSkylight=function(){
+      const r=sky0.apply(this,arguments);
+      try{ if(!lwHeardNow()){ const el=document.getElementById("sl-alert"); if(el){ el.className=""; el.textContent=""; } } }catch(e){}
+      return r;
+    };
+  }
+})();
+// LWLAND_END
 // First weekday strictly after today that isn't a calendar off-day and sits in a
 // real plan week — i.e. the day school actually picks back up. Capped so a
 // misconfigured calendar can never loop forever.
@@ -50964,6 +51023,16 @@ function toggleAdmin(){
   p.style.display=p.style.display==="none"?"block":"none";
   if(p.style.display==="block") dsRenderRow();
 }
+// GEARFIRSTTAP_START — ⚙️ the gear button opens the panel on the FIRST tap (asked 2026-12-24, found on the walk as a brand-new
+// 1st–2nd grade family: after every load the gear needed two taps). Why: the panel is hidden by the style sheet, so its own
+// style.display is empty at first, and toggleAdmin read "empty" as "open" and closed a panel that was already closed. Here the
+// empty value is read as what it is (closed) before the old toggle runs. Nothing is written; no other line changed.
+const gftToggle0=toggleAdmin;
+toggleAdmin=function(){
+  try{ const p=document.getElementById("admin-panel"); if(p&&!p.style.display) p.style.display="none"; }catch(e){}
+  return gftToggle0();
+};
+// GEARFIRSTTAP_END
 
 // PSKID_START ── one page per KID, the whole week side by side ────────────────────────
 // Her ask (2026-08-30): "the kids week side by side per kid". The existing Print PDF is a
@@ -54324,7 +54393,10 @@ function nbLadNumPersist(kid,out){
 // Thinking page sets its level from the kid's stage." NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K,
 // 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Only for a kid ON the path; read-only. The saved level (lv) is never written, cleared or
 // changed. The stage is a FLOOR for the place (cur), never a reset. More: NOTES_notebook_hub_blocks.md § NSLADLVL.
-const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
+// Stage 6 → 2nd grade: asked 2026-12-24 ("yes" to "Should 2nd graders on Math Fluency stage 6 get 2nd grade number questions instead
+// of 1st? … It would also change any … child on that stage"). Found on the new-family walk: a 2nd grader started on stage 6 printed
+// 1st grade Number thinking. Stage 6 was "g1" from 2026-12-01 to this date; every other stage is as confirmed then.
+const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g2",7:"g3",8:"g5"};
 // {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
 function nsLadLevel(kid){
   try{ if(typeof nsKidArea!=="function") return null;
@@ -60760,6 +60832,57 @@ const monCoinDrawn=monCoin;   // the old drawing, kept for a coin with no pictur
 monCoin=function(name,px){ const k=MON_COINS[String(name||"")], p=MON_PICS[String(name||"")]; if(!k||!p) return monCoinDrawn(name,px); const w=Math.round((px||100)*k.d/100);
   return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><image href="data:image/webp;base64,'+p+'" x="0" y="0" width="100" height="100"/><circle cx="50" cy="50" r="49.2" fill="none" stroke="#6f7680" stroke-width="1.2" opacity="0.55"/></svg>'; };
 // COINPICS_END
+// MONEYSENSE_START — 💰 Money Path stages 8–15, money sense (Andrew 2026-12-24, on the 3rd–4th grade check that found "money
+// sense past coins" had no unit at any grade: "send out tons of sessions and get all the things built and done"; his rule the
+// same day: "make sure current families have credit for what they have done"). The path stopped at making change. Eight more
+// stages follow it, in the same "Money" flip deck: 8 Needs and wants, 9 Goods and services, 10 Earning money, 11 Spending
+// choices, 12 Saving, 13 Budgets, 14 Interest, 15 Borrowing. The list was checked against the Council for Economic Education /
+// Jump$tart National Standards for Personal Financial Education (2021; 4th grade: earning, spending, saving, credit — 8th grade:
+// budgets, simple and compound interest, loans and credit cards) and the K–4 economics standards (wants, goods and services).
+// Stages 1–7 and their 73 cards are not touched, so a child on the path keeps their place and every card's credit; a family
+// that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 3). Every card's name starts
+// with its stage's words (MSN_PRE) — notebooks.js NB_MONEYSENSE reads them for the weekly Money Sense page. A number answer is
+// worked out here from the card's own numbers (_msnD), so a back can't drift from its question. Card names hold no "$", "." or
+// "%" (they are keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEYSENSE.
+const MSN_PRE={8:"Is it a need or a want: ",9:"Is it a good or a service: ",10:"Earning: ",11:"Spending: ",12:"Saving: ",13:"Budget: ",14:"Interest: ",15:"Borrowing: "};
+const _msnD=n=>n+(n===1?" dollar":" dollars");
+const _msnF=(n,rows)=>rows.map(([q,a])=>[MSN_PRE[n]+q,a,[]]);   // a stage's cards: its words in front of every question; no picture
+const _msnIs=(n,ans,why)=>why.map(([q,because])=>[q+"?",ans+(because?". "+because:"")]);
+MON_STAGES.push(
+  {n:8,label:"Needs and wants",deck:"Money",fams:[
+    ["Needs",_msnF(8,[["something you must have to live and be safe?","A need"]].concat(_msnIs(8,"A need",[["food for dinner","Your body must have food."],["clean water to drink","Everyone must have water."],["a warm coat in winter","Clothes keep you warm and safe."],["a home to live in","A home keeps you safe and dry."],["medicine when you are sick","It helps you get well."]])))],
+    ["Wants",_msnF(8,[["something you would like to have but can live without?","A want"]].concat(_msnIs(8,"A want",[["a new toy robot","Toys are fun, but you can live without one."],["candy at the store","It is a treat, not the food your body must have."],["a video game","It is fun, but you can live without it."],["a trip to an amusement park","It is a treat."]])))],
+    ["Think it through",_msnF(8,_msnIs(8,"A need",[["shoes that fit","Feet must be kept safe."],["a ride to the doctor","Staying well is a need."]]).concat(_msnIs(8,"A want",[["a third pair of shoes in a new color","You already have shoes that fit."],["a bigger TV","The TV you have still works."]])))]]},
+  {n:9,label:"Goods and services",deck:"Money",fams:[
+    ["Goods",_msnF(9,[["something you can touch that people buy?","A good"]].concat(_msnIs(9,"A good",[["a loaf of bread","You can hold it."],["a bicycle","You can touch it and keep it."],["a pair of shoes","You can hold them."],["a pencil","You can hold it."],["a book","You can touch it and keep it."]])))],
+    ["Services",_msnF(9,[["something a person does for you for pay?","A service"]].concat(_msnIs(9,"A service",[["a haircut","Someone does the work for you."],["a bus ride","A driver takes you there."],["a checkup at the dentist","The dentist does the work."],["a piano lesson","A teacher teaches you."],["fixing a leaky sink","A plumber does the work."],["bringing the mail to your house","A mail carrier does the work."]])))]]},
+  {n:10,label:"Earning money",deck:"Money",fams:[
+    ["Work and income",_msnF(10,[["What is income?","Money a person gets, most often by working."],["What do we call money paid for each hour of work?","A wage"],["What is a salary?","A set amount of pay for a year of work, paid a little at a time."],["What can a person do to earn more?","Learn new skills and get more schooling or training."],["What do we call a person who makes goods or gives services?","A producer"],["What is an allowance?","Money a child gets on a regular schedule, sometimes for doing chores."]])],
+    ["Business and taxes",_msnF(10,[["What do we call a person who starts a business?","An entrepreneur"],["What is profit?","The money a business has left after it pays its costs."],["What is a tax?","Money people pay to the government for things everyone shares, like roads, schools and firefighters."]])],
+    ["Earning math",_msnF(10,[((a,b)=>["You earn "+_msnD(a)+" for each lawn you mow, so how much do you earn for "+b+" lawns?",_msnD(a*b)])(5,4),((a,b)=>["You earn "+_msnD(a)+" a day for feeding a cat, so how much do you earn in "+b+" days?",_msnD(a*b)])(2,7),
+      ((a,b)=>["A lemonade stand takes in "+_msnD(a)+" and the lemons and cups cost "+_msnD(b)+", so what is the profit?",_msnD(a-b)])(12,5),((a,b)=>["You earn "+_msnD(a)+" and pay "+_msnD(b)+" in tax, so how much do you keep?",_msnD(a-b)])(8,1)])]]},
+  {n:11,label:"Spending choices",deck:"Money",fams:[
+    ["Choices",_msnF(11,[["What is a price?","The amount of money you pay to buy something."],["What do we call a person who buys goods and services?","A consumer"],["What is an opportunity cost?","The next best thing you give up when you choose."],["You can buy a book or a ball and you pick the book, so what is your opportunity cost?","The ball"],["What is an advertisement trying to get you to do?","Buy something."],["What should you do before you buy something that costs a lot?","Compare prices, and wait a day to see if you still want it."]])],
+    ["Ways to pay",_msnF(11,[["Which way to pay uses coins and bills?","Cash"],["Which card takes the money straight out of your bank account?","A debit card"],["Which card uses borrowed money that you must pay back?","A credit card"],["What is a receipt?","A paper that shows what you bought and what you paid."]])],
+    ["Spending math",_msnF(11,[((a,b)=>["You have "+_msnD(a)+" and buy a book for "+_msnD(b)+", so how much is left?",_msnD(a-b)])(10,6),((a,b)=>["One store sells a ball for "+_msnD(a)+" and another sells it for "+_msnD(b)+", so how much less is the second store?",_msnD(a-b)])(6,4),
+      ((a,b)=>["Stickers cost "+_msnD(a)+" a pack, so how much do "+b+" packs cost?",_msnD(a*b)])(3,4),((h,a,b)=>["You have "+_msnD(h)+", so can you buy a "+a+" dollar game and a "+b+" dollar book?",(a+b<=h?"Yes":"No")+". They cost "+_msnD(a+b)+" together."])(20,12,9)])]]},
+  {n:12,label:"Saving",deck:"Money",fams:[
+    ["Saving words",_msnF(12,[["What does it mean to save money?","To keep money now so you can use it later."],["What is a savings goal?","Something you are saving up to buy or do."],["Where is a safe place to keep savings?","A bank or a credit union."],["What do we call putting money into a bank account?","A deposit"],["What do we call taking money out of a bank account?","A withdrawal"],["What do we call money saved for surprises, like a broken bike?","An emergency fund"],["What does a bank pay you for keeping your savings there?","Interest"]])],
+    ["Saving math",_msnF(12,[((a,b)=>["You save "+_msnD(a)+" a week, so how much do you have after "+b+" weeks?",_msnD(a*b)])(2,8),((g,s)=>["A game costs "+_msnD(g)+" and you save "+_msnD(s)+" a week, so how many weeks until you can buy it?",(g/s)+" weeks"])(30,5),
+      ((g,h)=>["A kite costs "+_msnD(g)+" and you have saved "+_msnD(h)+", so how much more do you need?",_msnD(g-h)])(20,12),(a=>["You get "+_msnD(a)+" and save half, so how much do you save?",_msnD(a/2)])(10)])]]},
+  {n:13,label:"Budgets",deck:"Money",fams:[
+    ["Budget words",_msnF(13,[["What is a budget?","A plan for how you will save, spend and give your money."],["What is an expense?","Something you spend money on."],["What are the three jars many families use for money?","Save, spend and give."],["Which should be bigger, your income or your expenses?","Your income"],["What happens if you spend more than your income?","You run out of money or have to borrow."],["What is a fixed expense?","A cost that is the same every time, like rent."],["What do we call pay that is left after taxes are taken out?","Take-home pay, or net pay."]])],
+    ["Budget math",_msnF(13,[((i,e)=>["Your income is "+_msnD(i)+" and your expenses are "+_msnD(e)+", so how much is left to save?",_msnD(i-e)])(20,14),((i,s,g)=>["You get "+_msnD(i)+" and put "+s+" in save and "+g+" in give, so how much is left to spend?",_msnD(i-s-g)])(10,2,1),
+      ((p,s)=>["You plan to spend "+_msnD(p)+" but you spend "+_msnD(s)+", so how much over your budget are you?",_msnD(s-p)])(15,18),((i,e,w)=>["You earn "+_msnD(i)+" a week and spend "+_msnD(e)+" a week, so how much can you save in "+w+" weeks?",_msnD((i-e)*w)])(12,9,5)])]]},
+  {n:14,label:"Interest",deck:"Money",fams:[
+    ["Interest words",_msnF(14,[["What is interest on savings?","Money a bank pays you for keeping your money there."],["What is the principal?","The amount of money you first put in or borrow."],["What is an interest rate?","How much interest is paid each year, as a percent of the money."],["What is simple interest?","Interest paid only on the money you first put in."],["What is compound interest?","Interest paid on your money and on the interest it has already earned."],["Which grows faster over many years, simple interest or compound interest?","Compound interest"],["What does investing mean?","Putting money to work so it can grow over time, with some risk."]])],
+    ["Interest math",_msnF(14,[((r,p)=>["What is "+r+" percent of "+_msnD(p)+"?",_msnD(p*r/100)])(5,100),((p,r)=>["You save "+_msnD(p)+" at "+r+" percent a year, so how much do you have after 1 year?",_msnD(p+p*r/100)])(100,5),
+      ((p,r,y)=>["You save "+_msnD(p)+" at "+r+" percent simple interest a year, so how much interest do you earn in "+y+" years?",_msnD(p*r/100*y)])(200,10,2),((p,r)=>[p+" dollars grows "+r+" percent a year and the interest stays in, so how much is there after 2 years?",_msnD(Math.round(p*(100+r)*(100+r)/10000))])(100,10)])]]},
+  {n:15,label:"Borrowing",deck:"Money",fams:[
+    ["Borrowing words",_msnF(15,[["What does it mean to borrow money?","To use money that is not yours now and pay it back later."],["What is a loan?","Money you borrow and must pay back, most often with interest."],["What do we call the one who lends the money?","The lender"],["What do we call the one who borrows the money?","The borrower"],["What is interest on a loan?","The price you pay for borrowing money."],["What is debt?","Money that you owe."],["What is credit?","Getting something now and promising to pay for it later."],["How can you use a credit card and pay no interest?","Pay the whole bill on time every month."],["Who do lenders like to lend to?","People who pay back on time and do not owe a lot already."]])],
+    ["Borrowing math",_msnF(15,[((p,b)=>["You borrow "+_msnD(p)+" and pay back "+_msnD(b)+", so what did borrowing cost?",_msnD(b-p)])(50,55),((p,r)=>["You borrow "+_msnD(p)+" at "+r+" percent interest for one year, so how much do you pay back?",_msnD(p+p*r/100)])(100,10),
+      ((o,m)=>["You owe "+_msnD(o)+" and pay "+_msnD(m)+" a month, so how many months until it is paid?",(o/m)+" months"])(40,8),((c,m,n)=>["A bike costs "+_msnD(c)+" in cash or "+_msnD(m)+" a month for "+n+" months, so how much more is paying monthly?",_msnD(m*n-c)])(100,10,12)])]]});
+// MONEYSENSE_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60799,9 +60922,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:2,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change (＋ Add the new stages)
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:3,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -61162,6 +61285,118 @@ function scipkRecord(){ const r=sciUnitRecord(), d=r.decks[0]; let o=d.cards.len
   return r; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=scipkRecord;
 // SCIPREK_END
+// SCI34_START — 🔬 3rd and 4th grade science on top of Science Starters, and a small 2nd grade Land & water stage (Andrew
+// 2026-12-24, on the 3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th.
+// lots of research find holes look at ellis's and get it all into units", then "send out tons of sessions and get all the
+// things built and done"; on overlaps: "make sure current families have credit for what they have done"; his rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the unit stopped at
+// 2nd grade, a 3rd or 4th grader had no science unit at all, and Ellis's 35 science words were a loose list with no unit
+// behind them. Nine stages, in the same "Science" flip deck, so a child moves straight up from stage 6 with no switch:
+//   7 Land & water (2nd grade: the shapes of land, where water is found, how wind and water change the land)
+//   3rd grade: 8 Life cycles & traits · 9 Habitats & food chains · 10 Forces & magnets · 11 Weather & the water cycle
+//   4th grade: 12 Rocks & changing land · 13 Energy & electricity · 14 Light & sound · 15 Sun, Earth & moon
+// The topics follow what 3rd and 4th graders are taught (the Next Generation Science Standards' grade 2 Earth's Systems and
+// grade 3 and 4 topics, and the Core Knowledge science units for those grades); the sun, Earth and moon stage is there
+// because Ellis already has those words.
+//   · NOTHING BELOW STAGE 7 CHANGES. Stages −3 to 6 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 112 (order 113 up).
+//   · ELLIS'S WORDS ARE THE SEED LIST for 3rd–4th, as Lucy's were for 1st–2nd. All 35 of his words are here by their exact
+//     names with their exact backs (SCI34_SEED; test_science_34.js holds them equal to his built-in list and to
+//     MAST_VOCAB_DEFS), so not one of his cards is moved, renamed or written: same progress, same due days. He joins through
+//     the hook-up (his UNITATTACH row, set below) at stage 8; his own cards sit in stages 9–13 and 15 and count when he
+//     gets there. That is why some names are two words ("igneous rock"): they are his cards' names.
+//   · A CARD ANOTHER UNIT ALSO TEACHES (mountain, river, volcano … in the Geography Path's own deck) is not solved here: the
+//     twins are listed for the shared credit table the 3rd–4th notebook thread keeps outside this block.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     2 → 3). Nothing in this block writes anything.
+//   · NOTEBOOK: no new page. nbInsert stays on, so the unit's block prints this week's words, the hands-on box and the
+//     paper games on the notebook's Unit Studies page, as for 1st–2nd.
+// Test: test_science_34.js. More: NOTES_app_blocks.md § SCI34.
+// Ellis's 35 words and their backs, exactly as his cards have them (MAST_ELLIS_BANK.Science · MAST_VOCAB_DEFS).
+const SCI34_SEED={weathering:"the slow breaking down of rocks by wind, water, or ice",erosion:"when wind or water carries away bits of rock or soil",deposition:"when eroded material is dropped in a new place",
+  "igneous rock":"rock formed from cooled magma or lava","sedimentary rock":"rock formed from layers of sediment pressed together","metamorphic rock":"rock changed by heat and pressure deep underground",
+  ecosystem:"all the living and nonliving things in an area working together","food chain":"the path that shows how energy moves from one living thing to another",producer:"a living thing that makes its own food, like a plant",
+  consumer:"a living thing that eats other organisms for energy",decomposer:"a living thing that breaks down dead plants and animals",adaptation:"a trait that helps a living thing survive in its environment",
+  habitat:"the natural home where a plant or animal lives",photosynthesis:"the process plants use to turn sunlight into food",condensation:"when water vapor cools and turns into liquid droplets",
+  evaporation:"when liquid water heats up and becomes water vapor",precipitation:"water falling from clouds as rain, snow, sleet, or hail","water cycle":"the continuous movement of water between Earth and the atmosphere",
+  circuit:"a complete path that electricity flows through",conductor:"a material that lets electricity or heat pass through easily",insulator:"a material that blocks electricity or heat from passing through",
+  magnetism:"an invisible force that pulls certain metals toward a magnet",force:"a push or pull that can change an object's motion",friction:"a force that slows things down when surfaces rub together",
+  gravity:"the force that pulls objects toward the center of the Earth","renewable energy":"energy from sources that won't run out, like sun or wind","nonrenewable energy":"energy from sources that can run out, like coal or oil",
+  "solar system":"the sun and all the planets and objects that orbit it",orbit:"the curved path an object takes around a star or planet",rotation:"when an object spins on its axis, like Earth spinning each day",
+  revolution:"when an object travels all the way around another, like Earth around the sun","moon phases":"the changing shapes of the moon we see as it orbits Earth",earthquake:"a sudden shaking of the ground caused by shifting rock",
+  volcano:"an opening in Earth's surface where magma erupts",fossil:"the preserved remains or traces of a living thing from long ago"};
+// A stage's families: [family, cards]. A card is one of Ellis's words (a bare name — its back is SCI34_SEED's) or [name, back].
+const SCI34_STAGES=[
+  {n:7,label:"Land & water",fams:[
+    ["The shape of the land",[["landform","a natural shape of the land, like a mountain or a valley"],["mountain","land that rises very high, with a peak"],["hill","land that rises above the land around it, but is lower than a mountain"],
+      ["valley","the low land between hills or mountains"],["plain","a wide, flat stretch of land"],["island","land with water all around it"]]],
+    ["Where water is found",[["ocean","a huge body of salt water"],["lake","water with land all around it"],["river","a long stream of water that flows to a lake or the sea"],
+      ["pond","a small, still body of water"],["stream","a small, narrow river"],["ice","water that is frozen solid"]]],
+    ["Wind and water change the land",[["flood","water that covers land that is usually dry"],["sand","tiny bits of rock, broken down by wind and water"]]]]},
+  {n:8,label:"Life cycles & traits",fams:[
+    ["Life cycles",[["life cycle","the stages a living thing goes through: it is born, grows, has young and dies"],["hatch","to break out of an egg"],["larva","the young, worm-like form of an insect, like a caterpillar"],
+      ["pupa","the resting stage when a caterpillar or other young insect changes into an adult"],["metamorphosis","a big change in body form as an animal grows, like a caterpillar into a butterfly"],
+      ["tadpole","a young frog that lives in water and breathes with gills"],["germinate","when a seed begins to grow"],["pollen","the fine powder a flower makes that helps make new seeds"],
+      ["reproduce","to make more living things of the same kind"]]],
+    ["Traits",[["trait","a feature of a living thing, like eye color or leaf shape"],["inherit","to get a feature from a parent"],["offspring","the young of a plant or an animal"],
+      ["variation","the small differences among living things of the same kind"],["instinct","something an animal knows how to do without being taught"],
+      ["learned behavior","something an animal is taught or picks up by practice"]]]]},
+  {n:9,label:"Habitats & food chains",fams:[
+    ["Where living things live",["habitat","ecosystem",["environment","everything around a living thing"],"adaptation",["camouflage","colors or shapes that help an animal blend in with what is around it"],
+      ["migrate","to move to another place when the seasons change"],["hibernate","to sleep deeply through the winter"],["extinct","no longer living anywhere on Earth"]]],
+    ["Who eats what",["food chain","producer","consumer","decomposer","photosynthesis",["herbivore","an animal that eats only plants"],["carnivore","an animal that eats only other animals"],
+      ["omnivore","an animal that eats both plants and animals"],["predator","an animal that hunts other animals for food"],["prey","an animal that is hunted and eaten by another animal"]]]]},
+  {n:10,label:"Forces & magnets",fams:[
+    ["Forces and motion",["force",["motion","a change in where something is"],["speed","how fast something moves"],"friction","gravity",
+      ["balanced forces","pushes and pulls that are equal, so the motion does not change"],["unbalanced forces","pushes and pulls that are not equal, so the motion changes"]]],
+    ["Magnets and static",["magnetism",["attract","to pull closer, as a magnet does to iron"],["repel","to push away, as the like ends of two magnets do"],["pole","one of the two ends of a magnet, north or south"],
+      ["magnetic field","the space around a magnet where its pull works"],["static electricity","a charge that builds up when things rub together, like a balloon on hair"]]]]},
+  {n:11,label:"Weather & the water cycle",fams:[
+    ["The water cycle",["water cycle","evaporation","condensation","precipitation",["water vapor","water in the form of a gas you cannot see"],["humidity","how much water is in the air as a gas"]]],
+    ["Weather and climate",[["climate","the usual weather conditions in a place over a long time"],["atmosphere","the blanket of air around Earth"],["forecast","a prediction of what the weather will be"],
+      ["rain gauge","a tool that measures how much rain has fallen"],["wind vane","a tool that shows which way the wind is blowing"]]],
+    ["Dangerous weather",[["hurricane","a huge spinning storm that forms over warm ocean water"],["tornado","a spinning funnel of wind that reaches down from a storm cloud"],
+      ["blizzard","a heavy snowstorm with strong wind"],["drought","a long time with little or no rain"]]]]},
+  {n:12,label:"Rocks & changing land",fams:[
+    ["Kinds of rock",[["mineral","a solid, nonliving material from the earth that rocks are made of"],"igneous rock","sedimentary rock","metamorphic rock",
+      ["sediment","tiny bits of rock, sand and soil carried by water or wind"],["rock layers","sheets of rock stacked up over a very long time, the oldest at the bottom"],"fossil"]],
+    ["How the land changes",["weathering","erosion","deposition",["canyon","a deep, steep valley cut by a river"],["landslide","rock and soil sliding quickly down a slope"]]],
+    ["Inside the Earth",[["crust","the thin, rocky outer layer of Earth"],["magma","melted rock under the ground"],["lava","melted rock that flows out onto the ground"],"volcano","earthquake",
+      ["tsunami","a giant ocean wave made by an earthquake under the sea"]]]]},
+  {n:13,label:"Energy & electricity",fams:[
+    ["Energy",[["energy","the ability to make things move or change"],["heat","energy that moves from warmer things to cooler things"],["stored energy","energy waiting to be used, like in a stretched rubber band"],
+      ["collision","when moving objects hit each other"],["fuel","something that is burned to give energy, like wood or gas"]]],
+    ["Electricity",[["electricity","energy that flows through wires and makes things work"],["electric current","electricity moving along a path"],"circuit","conductor","insulator",
+      ["battery","a container that stores energy and gives it out as electricity"],["switch","a part that opens or closes a circuit"]]],
+    ["Energy we use",[["natural resource","something from nature that people use, like water, trees and oil"],"renewable energy","nonrenewable energy",
+      ["fossil fuel","coal, oil or gas, made from living things of long ago"],["solar energy","energy from the sun"]]]]},
+  {n:14,label:"Light & sound",fams:[
+    ["Waves and sound",[["wave","a movement that carries energy from place to place"],["wavelength","the distance from the top of one wave to the top of the next"],["amplitude","the height of a wave"],
+      ["vibration","a fast back-and-forth movement"],["sound","energy you can hear, made when something vibrates"],["pitch","how high or low a sound is"],["volume","how loud or soft a sound is"],
+      ["echo","a sound that bounces back to you"]]],
+    ["Light",[["reflect","to bounce off a surface, as light does from a mirror"],["refract","to bend, as light does when it goes from air into water"],["absorb","to take in, as a dark shirt takes in light"],
+      ["shadow","the dark shape made when something blocks light"],["transparent","lets all the light through, so you can see clearly"],["translucent","lets some light through, but you cannot see clearly"],
+      ["opaque","lets no light through"],["lens","a curved piece of clear glass or plastic that bends light"]]]]},
+  {n:15,label:"Sun, Earth & moon",fams:[
+    ["The solar system",["solar system",["planet","a large, round body that travels around a star"],"orbit",["galaxy","a huge group of billions of stars"],
+      ["constellation","a group of stars that makes a pattern in the sky"],["telescope","a tool that makes faraway things look closer and bigger"],["astronaut","a person who travels into space"]]],
+    ["Earth and the moon",["rotation","revolution",["axis","the imaginary line through Earth, from pole to pole, that it spins around"],"moon phases",
+      ["full moon","the phase when we see the whole lit side of the moon"],["new moon","the phase when the side of the moon facing us is dark"],
+      ["eclipse","when one body in space blocks the light to or from another"],["crater","a bowl-shaped hole made when a rock from space hits"]]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI34_PIC={mountain:"\u26F0\uFE0F",island:"\u{1F3DD}\uFE0F",ocean:"\u{1F30A}",hatch:"\u{1F423}",larva:"\u{1F41B}",metamorphosis:"\u{1F98B}",herbivore:"\u{1F404}",carnivore:"\u{1F405}",omnivore:"\u{1F43B}",
+  hurricane:"\u{1F300}",tornado:"\u{1F32A}\uFE0F",volcano:"\u{1F30B}",battery:"\u{1F50B}",lens:"\u{1F50D}",telescope:"\u{1F52D}","full moon":"\u{1F315}","new moon":"\u{1F311}"};
+function sci34Record(){ const r=scipkRecord(), d=r.decks[0]; let o=d.cards.length;
+  SCI34_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; d.cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI34_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(SCI34_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  Object.keys(SCI34_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI34_PIC[n]; });
+  r.starterVer=3;   // 3 = Land & water and the eight 3rd–4th grade stages (＋ Add the new stages)
+  r.desc+=" For 2nd grade there is one more stage, land and water. Then 3rd and 4th grade science, eight stages: life cycles and traits, habitats and food chains, forces and magnets, weather and the water cycle, rocks and changing land, energy and electricity, light and sound, and the sun, Earth and moon.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci34Record;
+// Ellis's hook-up (Howe only, read by uaSpec): Life cycles & traits first; his 35 science cards stay as they are and count when he gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], ellis:{stage:8,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's row is kept as it is
+// SCI34_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
@@ -64617,6 +64852,201 @@ function picvAdd(rec){
 { const _picvBase=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>picvAdd(_picvBase()); }
 if(!STARTER_HOWTO[PICV_DECK]) STARTER_HOWTO[PICV_DECK]={main:"Read the word out loud and look at the picture together. They show you or tell you what it means, then you flip to check. Acting it out counts: big arms for big, a toy under a cup for under, a sad face for sad. Use the word again through the day.",kid:"Show me or tell me what it means!"};
 // PKVOCAB_END
+// VOCAB34_START — 📚 First Vocabulary grows up to 3rd and 4th grade (Dad 2026-12-24, on the 3rd–4th grade build list: "get all the
+// things built and done"; the list's piece 6: "Vocabulary 3rd–4th: the Word of the day words as drill cards (so the paper word is a
+// drilled word), synonyms and antonyms, words with two meanings, similes, metaphors, idioms. Word meanings page opened to
+// 3rd–4th"; his words the same day: "merge these overlaps and make sure current families have credit for what they have done";
+// his rule 2026-12-18: everything a kid learns comes from a unit that is on for them). Not a new unit: twelve more stages on
+// the same unit, after its three, so nobody moves:
+//   · Stages 4–8, "3rd grade words", and 9–13, "4th grade words": the 📖 Word of the day ladder's own 3rd and 4th grade words
+//     (ladders/word_of_day.json, 24 groups of five in each grade, in the ladder's order, about 25 words to a stage) as cards on
+//     the same "Vocabulary" deck. The back is the ladder's own meaning, so the word on the daily page and the card say the same
+//     thing. The ladder's synonyms and example sentence ride along here for the paper (notebooks.js NB_VOCAB34), not on the card.
+//   · Stages 14–15, "Science and study words": the built-in 4th grade Vocabulary list (MAST_ELLIS_BANK.Vocabulary), each back
+//     MAST_VOCAB_DEFS' own, so a child who has that deck holds these very cards: same deck + same word = the same card.
+//   · ONE card per word, shared: a word the unit already holds (brave, vast, curious … 12 of them sit on Stages 1–3) is not
+//     written again, it stays where it is with its credit; a word the app already has a back for (scarce, observe, melt …)
+//     keeps that back, so no other deck's card of the same name ever changes its back.
+//   · A SIDE deck, "Word Skills" (side:true, WFSPELL's rule: it follows the stage and never holds it back), on Stages 4–13:
+//     synonyms, antonyms, similes, everyday sayings, words with two meanings (3rd grade: L.3.4, L.3.5a), then synonyms and
+//     antonyms again, metaphors, idioms, proverbs, two-meaning words and context clues (4th grade: L.4.5a–c). The synonym cards
+//     ask about that stage's own words. The ladder's ten two-meaning words (bat, light … draft) are cards here, both meanings
+//     on the back, and not on the Vocabulary deck, where one word has one back.
+//   · A family that already added First Vocabulary gets all of it only by Mom's "＋ Add the new stages" tap (STARTERUP;
+//     starterVer 2 → 3): stages, cards and the new deck join the unit; no kid gets a card, a kid on Stages −4 … 3 keeps stage,
+//     cards and place, and reaches Stage 4 with the stock ➡ like any next stage.
+//   · The 4th grader's hook-up (UNITATTACH, 🔗 → the plan → Mom's Yes, never in ?dryrun=1): his row is added to LOOSEDECKS' own
+//     table here. His stage is the first 4th grade stage (9 up) with a word not yet on his ladder (v34Frontier); his 45 cards
+//     stay exactly as they are (keepLater: the ones from later stages count when he gets there), that stage's words he lacks join
+//     the END of his list with their backs, and the Word Skills deck starts as flip cards, two new at a time. No card is written.
+//   · gradeStart says where a new 3rd or 4th grader begins (Stage 4 or 9) for the one-tap start, once that button covers
+//     those grades (that button reads only the grades it lists, so today nothing changes there).
+// window.haVocab34 hands the notebook what it needs (a word's meaning, synonyms and example; a Word Skills card as a question).
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § VOCAB34.
+const V34_DECK="Word Skills";
+// stage → the ladder's groups: [group, [[word, meaning, synonyms, example sentence], …]]  (made from ladders/word_of_day.json;
+// test_vocab34.js holds every row equal to that file). Stages 14–15 carry no meaning here: theirs is MAST_VOCAB_DEFS' own.
+const V34_SETS=[
+  {n:4,label:"3rd grade words, set 1",groups:[
+    ["How much",[["plenty","As much as you need, or more.","lots, enough","We have plenty of crayons for everyone."],["several","More than two, but not very many.","some, a few","I read several books over the weekend."],["entire","All of something, with nothing left out.","whole, complete","The dog ate the entire sandwich."],["amount","How much there is of something.","quantity, total","Add a small amount of water to the paint."],["empty","Having nothing inside.","bare, hollow","The cookie jar was empty by Friday."]]],
+    ["Size & degree",[["huge","Very, very big.","giant, enormous","A huge truck rumbled down our street."],["tiny","Very small.","little, wee","A tiny ant carried a crumb across the table."],["wide","Far from one side to the other.","broad, roomy","The river was too wide to throw a stone across."],["narrow","Not wide; close together from side to side.","thin, tight","We walked single file down the narrow path."],["average","Not too big and not too small; in the middle.","normal, medium","It was an average day, not too hot or too cold."]]],
+    ["Speed & time",[["quick","Fast; done in a short time.","fast, speedy","Take a quick look at your work before you hand it in."],["sudden","Happening fast, when you don't expect it.","unexpected, quick","A sudden noise made the cat jump."],["early","Before the usual time.","ahead of time, soon","We left early so we would not miss the bus."],["often","Many times.","frequently, a lot","We often play tag after lunch."],["instant","A very short moment of time.","moment, second","The lights went out for an instant."]]],
+    ["Ways of saying",[["whisper","To speak very softly.","murmur, mumble","Please whisper in the library."],["shout","To say something very loudly.","yell, holler","We had to shout across the windy field."],["explain","To tell how something works or why it happened.","tell, make clear","Can you explain how you solved the puzzle?"],["describe","To tell what something is like.","tell about, picture","Describe your favorite animal in three sentences."],["grumble","To complain in a low, unhappy voice.","complain, gripe","My brother will grumble when it is time for bed."]]],
+    ["Thinking",[["wonder","To think about something you want to know.","ask yourself, be curious","I wonder why the sky is blue."],["guess","To give an answer when you are not sure.","estimate, suppose","Guess how many beans are in the jar."],["decide","To make up your mind.","choose, pick","We need to decide which game to play."],["imagine","To make a picture of something in your mind.","picture, pretend","Imagine you could fly like a bird."],["remember","To keep something in your mind, or bring it back.","recall, recollect","Remember to bring your library book."]]]]},
+  {n:5,label:"3rd grade words, set 2",groups:[
+    ["Courage & fear",[["brave","Showing that you can face danger or fear.","bold, fearless","The brave firefighter carried the kitten down the ladder."],["afraid","Feeling fear.","scared, frightened","My little sister is afraid of the dark."],["nervous","Worried and a little scared.","jittery, uneasy","I felt nervous before the spelling bee."],["shiver","To shake a little because you are cold or scared.","shake, quiver","The wet puppy began to shiver."],["daring","Willing to try something risky.","bold, adventurous","The daring diver jumped from the high board."]]],
+    ["Moods",[["proud","Feeling good about something you or someone else did.","pleased, satisfied","I was proud of my clean room."],["upset","Unhappy or worried.","sad, troubled","He was upset when his tower fell down."],["calm","Quiet and peaceful, not worried or excited.","peaceful, relaxed","The lake was calm in the morning."],["lonely","Sad because you are alone.","alone, left out","The new girl felt lonely on her first day."],["excited","Very happy and eager about something.","thrilled, eager","We were excited about the trip to the zoo."]]],
+    ["Good character",[["kind","Nice and caring toward others.","caring, gentle","It was kind of you to share your snack."],["honest","Telling the truth.","truthful, fair","An honest player admits when the ball was out."],["helpful","Ready to help.","useful, caring","A helpful neighbor carried our groceries."],["fair","Treating everyone the same way.","just, even","It is fair to take turns on the swing."],["polite","Having good manners.","courteous, respectful","A polite guest says please and thank you."]]],
+    ["Poor character",[["rude","Not polite; having bad manners.","impolite, mean","It is rude to talk with your mouth full."],["bossy","Always telling other people what to do.","pushy, demanding","Nobody wanted to play with the bossy kid."],["lazy","Not wanting to work or do anything.","idle, slow","The lazy cat slept all afternoon."],["sneaky","Doing things in a secret, tricky way.","sly, tricky","The sneaky raccoon took the trash bag."],["grumpy","In a bad mood and easily annoyed.","cranky, crabby","Dad is grumpy before his morning coffee."]]],
+    ["Help & harm",[["protect","To keep someone or something safe.","guard, defend","A helmet will protect your head."],["harm","To hurt someone or something.","hurt, injure","Too much sun can harm your skin."],["share","To let someone else have or use part of something.","divide, give","Let's share the last orange."],["repair","To fix something that is broken.","fix, mend","Grandpa can repair the broken chair."],["destroy","To ruin something completely.","wreck, ruin","The storm could destroy the sandcastle."]]]]},
+  {n:6,label:"3rd grade words, set 3",groups:[
+    ["Change",[["switch","To change from one thing to another.","change, trade","Let's switch seats so you can see better."],["replace","To put a new thing in place of an old one.","swap, substitute","We need to replace the batteries in the remote."],["melt","To change from a solid to a liquid by heating.","thaw, soften","The snowman will melt in the sun."],["improve","To make something better.","get better, fix up","Practice will improve your reading."],["grow","To get bigger or older.","develop, sprout","Seeds grow into plants."]]],
+    ["Start & stop",[["begin","To start.","start, open","The movie will begin at seven."],["finish","To come to the end of something.","end, complete","Finish your dinner before dessert."],["quit","To stop doing something.","stop, give up","Never quit when something is hard."],["continue","To keep going.","go on, carry on","We will continue the story tomorrow."],["delay","To make something happen later than planned.","postpone, hold up","The snow will delay the school bus."]]],
+    ["Clear & unclear",[["clear","Easy to see through or to understand.","plain, see-through","The directions were clear and easy to follow."],["simple","Easy; not hard to understand or do.","easy, plain","The recipe has only three simple steps."],["puzzle","A game or problem that makes you think hard.","riddle, mystery","It took an hour to finish the jigsaw puzzle."],["mystery","Something that is hard to explain or understand.","puzzle, secret","Where my left sock went is a mystery."],["hidden","Kept out of sight.","secret, out of sight","We found a hidden path behind the barn."]]],
+    ["Old & new",[["past","The time that has already happened.","before, history","In the past, people wrote with feather pens."],["future","The time that has not happened yet.","later, tomorrow","In the future, I want to be a vet."],["invent","To make something new that no one has made before.","create, design","She wants to invent a robot that folds laundry."],["fresh","Newly made, picked or cleaned.","new, crisp","We bought fresh strawberries at the market."],["worn","Damaged or thin from a lot of use.","used, frayed","My worn sneakers have a hole in the toe."]]],
+    ["Truth & tricks",[["truth","What really happened; what is real.","fact, reality","Always tell the truth."],["trick","Something done to fool someone or to amaze them.","prank, stunt","The magician did a card trick."],["pretend","To act as if something is true when it is not.","make believe, act","Let's pretend the floor is lava."],["secret","Something you keep to yourself and do not tell.","mystery, private thing","Can you keep a secret?"],["real","True; not fake or made up.","actual, true","Is that a real diamond or a toy one?"]]]]},
+  {n:7,label:"3rd grade words, set 4",groups:[
+    ["Agree & argue",[["agree","To think the same way as someone else.","go along, accept","We all agree that pizza is the best."],["argue","To disagree with someone in an angry way.","fight, quarrel","My brothers argue about whose turn it is."],["promise","To say you will surely do something.","pledge, vow","I promise to clean my room after lunch."],["refuse","To say no to something.","decline, reject","The cat will refuse to take a bath."],["vote","To choose by raising your hand or marking a paper.","choose, elect","The class will vote on a name for the fish."]]],
+    ["Strong & weak",[["tough","Strong and hard to break or hurt.","strong, rugged","These boots are tough enough for mud and snow."],["weak","Not strong.","feeble, frail","The baby bird was too weak to fly."],["steady","Firm and not shaking.","stable, firm","Hold the ladder steady while I climb."],["solid","Hard and firm all the way through.","firm, hard","The pond froze solid in January."],["gentle","Soft and careful, not rough.","soft, tender","Be gentle when you pet the bunny."]]],
+    ["Land & place",[["valley","Low land between hills or mountains.","dale, hollow","A river runs through the green valley."],["coast","The land next to the ocean.","shore, seaside","We drove along the coast to see the lighthouse."],["swamp","Soft, wet land where trees and plants grow in water.","marsh, bog","Frogs and turtles live in the swamp."],["meadow","A field of grass and wildflowers.","field, pasture","Cows were eating in the meadow."],["cliff","A high, steep wall of rock.","bluff, rock face","Birds built nests on the side of the cliff."]]],
+    ["People",[["neighbor","A person who lives near you.","nearby friend, resident","Our neighbor waters our plants when we travel."],["stranger","A person you do not know.","newcomer, unknown person","Never get in a car with a stranger."],["crew","A group of people who work together.","team, staff","The ship's crew raised the sails."],["leader","A person who guides or is in charge of a group.","captain, head","The leader of the hike carried the map."],["audience","The people who watch or listen to a show.","crowd, viewers","The audience clapped after the song."]]],
+    ["Effort",[["practice","To do something again and again to get better.","rehearse, train","I practice piano every day."],["effort","The hard work you put into something.","work, try","She put a lot of effort into her science project."],["chore","A small job you do regularly at home.","task, job","Feeding the dog is my chore."],["goal","Something you want to do and work toward.","aim, target","My goal is to read twenty books this year."],["succeed","To do what you tried to do.","win, make it","If you keep trying, you will succeed."]]]]},
+  {n:8,label:"3rd grade words, set 5",groups:[
+    ["Danger & safety",[["danger","Something that could hurt you.","risk, threat","Thin ice is a danger to skaters."],["warn","To tell someone about danger before it happens.","alert, caution","The sign warns people about the steep hill."],["escape","To get away from something.","get free, flee","The hamster tried to escape from its cage."],["injury","Harm done to a body.","hurt, wound","A sprained ankle is a common injury."],["emergency","A dangerous problem that needs help right away.","crisis, urgent trouble","Call 911 in an emergency."]]],
+    ["Looking",[["spot","To see or find something.","notice, see","Can you spot the deer in the trees?"],["peek","To take a quick, secret look.","peep, glance","No peeking at your presents!"],["search","To look carefully for something.","hunt, look for","We had to search the house for the keys."],["discover","To find something for the first time.","find, uncover","The children discover a bird's nest in the bush."],["view","What you can see from a place.","scene, sight","The view from the hilltop was beautiful."]]],
+    ["Importance",[["important","Mattering a lot.","big, serious","It is important to wash your hands."],["main","The biggest or most important.","chief, central","The main road goes through the middle of town."],["extra","More than what is usual or needed.","additional, spare","Bring an extra pencil just in case."],["special","Different and better than usual.","unusual, important","Grandma made a special cake for my birthday."],["useless","Not able to help or do its job.","worthless, no good","A flashlight with no batteries is useless."]]],
+    ["Common & unusual",[["usual","The way it most often is.","normal, regular","We ate dinner at the usual time."],["strange","Not like anything you know; odd.","weird, odd","We heard a strange noise in the attic."],["normal","The way things usually are.","usual, regular","A normal temperature is about 98.6 degrees."],["odd","Strange or unusual; also, a number like 1, 3 or 5.","weird, unusual","It was odd to see snow in May."],["surprise","Something you did not expect.","shock, wonder","The party was a big surprise."]]]]},
+  {n:9,label:"4th grade words, set 1",groups:[
+    ["How much",[["portion","A portion is one part or share of something larger.","share, part, serving","I ate a big portion of spaghetti at dinner."],["scarce","If something is scarce, there is very little of it and it is hard to find.","rare, limited, scanty","Fresh water is scarce in the desert."],["numerous","Numerous means many or very many.","many, countless, plentiful","The sky was full of numerous stars last night."],["sufficient","Sufficient means as much as you need.","enough, adequate, ample","Is there sufficient paper for the whole class?"],["supply","A supply is an amount of something kept for later use, and to supply is to give someone what they need.","stock, store, provide","The school will supply pencils for the big test."]]],
+    ["Size & degree",[["vast","Vast means extremely large in size or amount.","huge, immense, boundless","The ocean looked vast from the top of the cliff."],["enormous","Enormous means much bigger than normal.","huge, gigantic, immense","An enormous wave rolled onto the beach."],["miniature","Miniature means very small, and a miniature is a tiny copy of something bigger.","tiny, small, compact","She keeps a miniature of the Eiffel Tower on her shelf."],["enlarge","To enlarge something is to make it bigger.","expand, magnify, increase","We will enlarge the photo so everyone can see it."],["slight","Slight means small in amount or not very serious.","small, minor, slim","There is a slight chance of rain this afternoon."]]],
+    ["Speed & time",[["swift","Swift means moving or happening very fast.","fast, speedy, rapid","The swift runner won the race easily."],["gradually","Gradually means little by little over a long time.","slowly, steadily, progressively","The ice gradually melted in the warm sun."],["hasty","A hasty choice is one made too fast without careful thought.","rushed, hurried, rash","I made a hasty guess on the quiz and got it wrong."],["frequent","Frequent means happening often.","common, regular, repeated","Our dog makes frequent trips to the water bowl."],["moment","A moment is a very short amount of time.","instant, second, flash","Wait just a moment while I tie my shoe."]]],
+    ["Ways of saying",[["plead","To plead is to ask for something in a very serious or emotional way.","beg, implore, appeal","I had to plead with my mom for five more minutes at the park."],["coax","To coax is to gently and patiently get someone to do something.","urge, cajole, entice","She had to coax the kitten down from the tree with a treat."],["murmur","To murmur is to speak in a very low, soft voice, and a murmur is that quiet sound.","whisper, mumble, mutter","A murmur of excitement ran through the crowd."],["exclaim","To exclaim is to say something suddenly and loudly because you are surprised or excited.","shout, cry, yell","We all exclaim with joy when the fireworks begin."],["rumor","A rumor is a story that people pass along that may not be true.","gossip, hearsay, talk","There was a rumor at school that we would get a snow day."]]],
+    ["Thinking",[["ponder","To ponder is to think about something carefully for a long time.","consider, reflect, contemplate","I like to ponder what it would be like to live on the moon."],["analyze","To analyze is to study something closely by looking at each of its parts.","examine, study, investigate","Scientists analyze rocks to learn how old they are."],["assume","To assume is to believe something is true without checking.","suppose, presume, guess","I assume the bus is late because of the snow."],["curious","If you are curious, you want to learn or know more about something.","inquisitive, interested, keen","The curious puppy sniffed every corner of the room."],["notion","A notion is an idea or belief about something.","idea, concept, belief","She had a notion that the cat was hiding in the closet."]]]]},
+  {n:10,label:"4th grade words, set 2",groups:[
+    ["Courage & fear",[["valiant","A valiant person is brave and determined even when things are hard.","brave, courageous, gallant","The valiant knight saved the village in the story."],["timid","A timid person is shy and easily scared.","shy, fearful, bashful","The timid rabbit ran back into its hole."],["hesitate","To hesitate is to pause before acting because you feel unsure.","pause, waver, falter","Do not hesitate to ask the teacher if you are confused."],["tremble","To tremble is to shake a little because you are scared, cold, or excited.","shake, shiver, quiver","My hands tremble when I stand up to give a speech."],["dread","To dread something is to be very afraid of what will happen, and dread is that strong fear.","fear, terror, horror","She felt a sense of dread before walking onto the stage."]]],
+    ["Moods",[["eager","If you are eager, you want very much to do or get something.","keen, enthusiastic, excited","The eager students lined up to see the science show."],["weary","Weary means very tired.","tired, exhausted, fatigued","The weary hikers sat down by the trail."],["gloomy","Gloomy means dark and sad, or feeling without hope.","dismal, glum, dreary","The gloomy weather kept us indoors all day."],["frantic","A frantic person is so worried or rushed that they cannot stay calm.","frenzied, panicked, desperate","We made a frantic dash to catch the bus."],["delight","Delight is great joy, and to delight someone is to please them very much.","joy, pleasure, glee","The magician will delight the children with a new trick."]]],
+    ["Good character",[["humble","A humble person does not brag or think they are better than others.","modest, unassuming, meek","The humble champion thanked her team before taking any credit."],["generosity","Generosity is the quality of giving freely to others.","kindness, charity, giving","Her generosity made the class food drive a big success."],["loyal","A loyal friend stays faithful and supports you no matter what.","faithful, devoted, true","Our loyal dog waits by the door every afternoon."],["courteous","A courteous person is polite and shows respect to others.","polite, respectful, civil","It is courteous to say thank you after a meal."],["cooperate","To cooperate is to work together with others to reach a goal.","collaborate, unite","Our class must cooperate to finish the giant puzzle."]]],
+    ["Poor character",[["stubborn","A stubborn person refuses to change their mind even when they should.","obstinate, headstrong, unyielding","The stubborn mule would not walk up the hill."],["arrogant","An arrogant person acts as if they are better or more important than everyone else.","conceited, haughty, vain","The arrogant player ignored the advice of his coach."],["greedy","A greedy person wants much more than they need.","grasping, selfish, gluttonous","The greedy boy took all the cookies and left none for his sister."],["mischief","Mischief is playful behavior that causes trouble but not serious harm.","pranks, antics, naughtiness","The puppy got into mischief and chewed my sock."],["boast","To boast is to brag by talking too proudly about what you have or can do.","brag, crow, flaunt","My cousin likes to boast about how many goals he scored."]]],
+    ["Help & harm",[["assist","To assist is to help someone do something.","help, aid, support","A teacher may assist you with a hard math problem."],["benefit","A benefit is something that helps you or gives you an advantage, and to benefit is to be helped by something.","advantage, gain, profit","Plants benefit from sunlight and water."],["rescue","To rescue is to save someone from danger, and a rescue is the act of saving.","save, free, deliver","The rescue of the lost hikers took all night."],["deprive","To deprive someone is to take away something they need or want.","strip, rob, deny","Staying up too late can deprive you of sleep."],["hinder","To hinder is to get in the way and make something harder to do.","obstruct, hamper, block","Heavy backpacks can hinder a hiker on a steep trail."]]]]},
+  {n:11,label:"4th grade words, set 3",groups:[
+    ["Change",[["alter","To alter something is to change it a little.","change, adjust, revise","My mom will alter my coat so the sleeves are shorter."],["adapt","To adapt is to change so you can fit a new situation.","adjust, acclimate","Polar bears adapt to freezing weather with thick fur."],["modify","To modify something is to change part of it to make it better or different.","alter, revise, adjust","We can modify the recipe by adding less sugar."],["substitute","A substitute is a person or thing that takes the place of another, and to substitute is to put one thing in place of another.","replacement, stand-in, reserve","You can substitute honey for sugar in the recipe."],["transition","A transition is a change from one state, place, or activity to another.","shift, change, passage","It took a while for me to make the transition to the new school."]]],
+    ["Start & stop",[["launch","To launch is to send something off or start something new, and a launch is that start.","start, begin, send off","The launch of the rocket drew a huge crowd."],["halt","To halt is to stop, and a halt is a stop.","stop, pause, end","The bus came to a sudden halt at the red light."],["resume","To resume is to begin again after a pause.","continue, restart, renew","Class will resume after the fire drill."],["abruptly","Abruptly means suddenly and without warning.","suddenly, sharply, unexpectedly","The music stopped abruptly when the power went out."],["abolish","To abolish something is to end it completely, often by an official rule.","end, eliminate, cancel","The town voted to abolish the old law against skateboarding."]]],
+    ["Clear & unclear",[["obvious","Something obvious is easy to see or understand.","clear, plain, evident","The answer was obvious once I saw the picture."],["vague","Something vague is not clear or exact.","unclear, fuzzy, hazy","I have only a vague memory of that trip."],["apparent","If something is apparent, it is clear and easy to see.","evident, plain, clear","It was apparent from the muddy floor that someone had come inside."],["baffle","To baffle someone is to confuse them so much that they cannot figure something out.","puzzle, confuse, bewilder","The magician's trick will baffle the whole audience."],["clarify","To clarify is to make something easier to understand.","explain, simplify, illuminate","Can you clarify what you mean by that word?"]]],
+    ["Old & new",[["antique","An antique is something very old that is valued because of its age.","vintage, ancient, old","My grandmother keeps an antique clock in her hall."],["ancestor","An ancestor is a family member who lived long ago, before you.","forefather, forebear, predecessor","My ancestor sailed across the ocean more than two hundred years ago."],["tradition","A tradition is a custom or belief passed down from older people to younger ones.","custom, ritual, practice","Our family has a tradition of baking pies on the first snow day."],["obsolete","Something obsolete is no longer used because something newer has replaced it.","outdated, outmoded, archaic","Rotary phones are obsolete because almost everyone uses a cell phone."],["novice","A novice is a person who is just beginning to learn something.","beginner, rookie, learner","As a novice chess player, I lost my first ten games."]]],
+    ["Truth & tricks",[["deceive","To deceive is to make someone believe something that is not true.","trick, fool, mislead","Magicians use quick hands to deceive the audience."],["disguise","To disguise is to change how something looks to hide what it really is, and a disguise is what you use to do that.","conceal, mask, camouflage","She wore a pirate disguise to the party."],["authentic","Something authentic is real and not a copy.","genuine, real, true","The museum has an authentic dinosaur bone."],["reveal","To reveal is to show something that was hidden or secret.","disclose, uncover, expose","The magician will reveal what is hidden under the cloth."],["illusion","An illusion is something that looks real but is not.","mirage, delusion, fantasy","The pond in the desert was only an illusion caused by the heat."]]]]},
+  {n:12,label:"4th grade words, set 4",groups:[
+    ["Agree & argue",[["compromise","A compromise is an agreement where each side gives up something, and to compromise is to reach that kind of agreement.","agreement, settlement, deal","We had to compromise and let each person pick one movie."],["dispute","A dispute is a serious disagreement, and to dispute is to say that something is wrong.","argument, quarrel, disagreement","I will not dispute the score because the referee was right."],["persuade","To persuade is to convince someone to do or believe something by giving good reasons.","convince, sway, urge","I will try to persuade my parents to adopt a dog."],["oppose","To oppose is to be against something and try to stop it.","resist, challenge, protest","Many neighbors oppose the plan to cut down the old oak tree."],["unanimous","If a group is unanimous, every single person agrees.","united, undivided, agreed","The class was unanimous in choosing a picnic for the party."]]],
+    ["Strong & weak",[["feeble","Feeble means very weak.","weak, frail, puny","The sick puppy gave a feeble bark."],["flimsy","Something flimsy is thin or weak and can break easily.","fragile, frail, shaky","My flimsy umbrella broke in the wind."],["vulnerable","If you are vulnerable, you can be easily hurt or harmed.","exposed, defenseless, unprotected","Baby birds are vulnerable to hungry cats."],["vigor","Vigor is strong energy and healthy strength.","energy, strength, vitality","The puppy played with so much vigor that she wore us all out."],["endure","To endure is to keep going through something hard or to last for a long time.","withstand, bear, last","Strong stone walls can endure for hundreds of years."]]],
+    ["Land & place",[["terrain","Terrain is the shape and features of an area of land.","ground, landscape, land","Mountain bikes are built for rough terrain."],["remote","A remote place is very far away from towns and people.","distant, isolated, faraway","We camped in a remote valley with no houses for miles."],["vacant","A vacant place is empty and not being used.","empty, unoccupied, unused","We played soccer in the vacant lot behind the school."],["fertile","Fertile land has rich soil where plants grow well.","fruitful, productive, rich","Farmers love the fertile soil near the river."],["inhabit","To inhabit a place is to live there.","occupy, dwell, populate","Penguins inhabit the cold lands of Antarctica."]]],
+    ["People",[["ally","An ally is a person or group who helps and supports you, and to ally is to join with others for a goal.","partner, friend, supporter","Small countries sometimes ally with each other to stay strong."],["rival","A rival is a person or team that competes against you.","competitor, opponent, challenger","Our soccer team plays our biggest rival on Saturday."],["companion","A companion is someone who spends time or travels with you.","friend, partner, comrade","My dog is my best companion on walks."],["citizen","A citizen is a person who belongs to a country or city and has rights there.","resident, national, native","A good citizen follows the rules and helps the community."],["volunteer","A volunteer is a person who offers to do a job without being forced or paid, and to volunteer is to make that offer.","helper, aide, supporter","Every volunteer at the shelter walked a dog today."]]],
+    ["Effort",[["attempt","To attempt is to try to do something, and an attempt is a try.","try, endeavor, undertake","On my third attempt, I finally landed the jump."],["persevere","To persevere is to keep trying even when something is hard.","persist, continue, carry on","If you persevere at practicing the piano, you will get better."],["strive","To strive is to try very hard to do or get something.","struggle, endeavor, aim","I strive to read ten pages every night."],["diligent","A diligent person works carefully and steadily.","hardworking, industrious, careful","Our diligent class cleaned the whole room before recess."],["hardship","A hardship is something that makes life very hard, like losing food or a home.","difficulty, adversity, misfortune","The family faced real hardship during the long winter."]]]]},
+  {n:13,label:"4th grade words, set 5",groups:[
+    ["Danger & safety",[["peril","Peril is great danger.","danger, hazard, risk","The hikers were in peril when the storm closed in."],["vigilant","A vigilant person is watching carefully for danger.","watchful, alert, wary","Lifeguards must stay vigilant at the pool."],["cautious","A cautious person is careful to avoid danger or mistakes.","careful, wary, prudent","Be cautious when you cross the icy bridge."],["survive","To survive is to stay alive through danger or hardship.","live, outlast, pull through","Cactus plants survive in the desert with very little water."],["evade","To evade is to avoid or escape from someone or something, often by clever moves.","avoid, dodge, escape","The rabbit ran in zigzags to evade the fox."]]],
+    ["Looking",[["observe","To observe is to watch carefully and notice details.","watch, notice, study","We observe the clouds each morning to track the weather."],["glimpse","A glimpse is a quick look at something, and to glimpse is to see something for just a moment.","glance, peek, sight","We might glimpse a deer through the trees if we stay quiet."],["inspect","To inspect is to look at something closely to check it.","examine, check, survey","The teacher will inspect our science projects before the fair."],["scrutinize","To scrutinize is to look at something very closely and carefully to find small details.","examine, study, investigate","The judge will scrutinize each painting before choosing a winner."],["visible","Something visible can be seen.","noticeable, evident, plain","Stars are only visible at night when the sky is clear."]]],
+    ["Importance",[["essential","Something essential is absolutely needed.","necessary, crucial, key","Water is essential for all living things."],["vital","Something vital is extremely important or necessary for life.","crucial, critical, key","Sleep is vital for a growing body."],["trivial","Something trivial is small and not important.","unimportant, minor, petty","Do not argue over trivial things like who sits by the window."],["priority","A priority is something more important than other things that needs to be done first.","precedence, urgency, concern","Finishing homework is my top priority before I play."],["emphasize","To emphasize is to give something extra attention to show that it is important.","stress, highlight, accentuate","Our teacher will emphasize the main points before the quiz."]]],
+    ["Common & unusual",[["typical","Typical means usual or normal for its kind.","usual, normal, ordinary","A typical lunch at our school has a sandwich and fruit."],["peculiar","Something peculiar is strange or unusual in an odd way.","strange, odd, unusual","The soup had a peculiar taste that nobody could name."],["routine","A routine is the usual way you do things every day.","habit, schedule, pattern","My bedtime routine is to brush my teeth, read, and turn out the light."],["extraordinary","Extraordinary means far beyond what is normal, and amazing.","remarkable, amazing, exceptional","The gymnast's extraordinary leap amazed the crowd."],["rarely","Rarely means not often.","seldom, infrequently","It rarely snows in our town, so every flake is exciting."]]]]},
+  {n:14,label:"Science and study words, set 1",groups:[
+    ["Land and weather",[["barren",null,"bare, empty","Nothing grew on the barren hill."],["boundary",null,"border, edge","The fence marks the boundary of our yard."],["climate",null,"usual weather","The desert has a hot, dry climate."],["frigid",null,"freezing, icy","We wore heavy coats in the frigid wind."],["region",null,"area, zone","This region gets a lot of snow."]]],
+    ["How land changes",[["erode",null,"wear away, wash away","Waves slowly erode the cliff."],["excavate",null,"dig up, unearth","The team will excavate the old bones."],["formation",null,"shape, arrangement","The geese flew in a V formation."],["summit",null,"top, peak","The climbers reached the summit at noon."],["passage",null,"path, way through","A narrow passage led into the cave."]]],
+    ["Living things",[["habitat",null,"home, environment","A pond is a good habitat for frogs."],["thrive",null,"flourish, grow well","Tomato plants thrive in warm sun."],["abundant",null,"plentiful, ample","Rain was abundant this spring."],["tropical",null,"hot and rainy","Parrots live in tropical forests."],["preserve",null,"protect, save","The park was made to preserve the forest."]]],
+    ["Sky and motion",[["lunar",null,"of the moon","The lunar surface is covered in dust."],["illuminate",null,"light up, brighten","Lanterns illuminate the path at night."],["plunge",null,"dive, drop","The otters plunge into the cold river."],["turbulent",null,"rough, stormy","The boat rocked on the turbulent sea."],["navigate",null,"steer, find the way","Sailors once used the stars to navigate."]]]]},
+  {n:15,label:"Science and study words, set 2",groups:[
+    ["Finding out",[["investigate",null,"look into, explore","The class will investigate why the plant died."],["evidence",null,"proof, clues","Muddy paw prints were evidence that the dog came in."],["theory",null,"idea, explanation","She has a theory about why the birds left."],["estimate",null,"guess, judge","Can you estimate how many beans are in the jar?"],["variable",null,"something that changes","The amount of water was the variable in our test."]]],
+    ["How things happen",[["process",null,"steps, method","Making bread is a slow process."],["reaction",null,"response, answer","His reaction to the gift was a big smile."],["consequence",null,"result, outcome","Missing the bus was a consequence of sleeping late."],["source",null,"start, origin","The spring is the source of the river."],["generate",null,"make, produce","Wind turbines generate power."]]],
+    ["Getting and changing",[["obtain",null,"get, gain","You must obtain a ticket before the show."],["accumulate",null,"pile up, collect","Snow began to accumulate on the roof."],["distribute",null,"hand out, share out","Please distribute one paper to each table."],["transform",null,"change, turn into","A caterpillar will transform into a butterfly."]]],
+    ["Describing",[["massive",null,"huge, giant","A massive rock blocked the road."],["substantial",null,"large, big","We ate a substantial meal after the hike."],["elaborate",null,"detailed, fancy","She drew an elaborate map of the castle."],["deliberate",null,"on purpose, planned","The bump was an accident, not deliberate."],["characteristic",null,"feature, trait","A long neck is a characteristic of a giraffe."]]]]}];
+// The Word Skills side deck: stage → [front, back, 1 = the card that names the idea (never asked on paper)].
+// Fronts carry none of . # $ [ ] / (a front is a database key for its back).
+const V34_SKILLS=[
+  {n:4,fam:"Synonyms",cards:[["synonym","a word that means the same or almost the same as another word",1],
+    ["a synonym for huge","giant, enormous"],["a synonym for entire","whole, complete"],["a synonym for quick","fast, speedy"],["a synonym for shout","yell, holler"],["a synonym for decide","choose, pick"],["a synonym for often","frequently, a lot"]]},
+  {n:5,fam:"Antonyms",cards:[["antonym","a word that means the opposite of another word",1],
+    ["the opposite of afraid","brave"],["the opposite of polite","rude"],["the opposite of protect","harm"],["the opposite of repair","destroy"],["the opposite of lazy","hard-working"],["the opposite of upset","calm"]]},
+  {n:6,fam:"Similes",cards:[["simile","a way to compare two things using the word like or as",1],
+    ["as busy as a bee","very busy"],["as quiet as a mouse","very quiet"],["as light as a feather","very light, not heavy at all"],["slept like a log","slept very deeply"],["as cold as ice","very, very cold"],["runs like the wind","runs very fast"],["as stubborn as a mule","will not change their mind"]]},
+  {n:7,fam:"Everyday sayings",cards:[["idiom","a saying that means something different from what its words say",1],
+    ["hit the hay","go to bed"],["a piece of cake","very easy to do"],["under the weather","feeling sick"],["lend a hand","help someone"],["all ears","listening closely"],["hold your horses","wait a moment"]]},
+  {n:8,fam:"Words with two meanings",cards:[["two meanings: bat","a stick for hitting a ball \u00b7 a flying animal that comes out at night"],["two meanings: light","what lets us see \u00b7 not heavy"],["two meanings: fly","to move through the air \u00b7 a small insect"],["two meanings: park","a green place to play \u00b7 to stop a car and leave it"],["two meanings: ring","a circle worn on a finger \u00b7 the sound a bell makes"]]},
+  {n:9,fam:"Synonyms and antonyms",cards:[["a synonym for swift","fast, speedy, rapid"],["a synonym for portion","share, part, serving"],["a synonym for murmur","whisper, mumble, mutter"],["a synonym for ponder","consider, reflect, contemplate"],
+    ["the opposite of scarce","plentiful"],["the opposite of numerous","few"],["the opposite of gradually","suddenly"],["the opposite of hasty","careful"]]},
+  {n:10,fam:"Metaphors",cards:[["metaphor","a way to compare two things by saying one IS the other, with no like or as",1],
+    ["The classroom was a zoo","it was loud and wild"],["Time is money","time is worth a lot, so do not waste it"],["Her smile was sunshine","her smile made people feel warm and happy"],["The test was a breeze","it was very easy"],["He has a heart of gold","he is very kind"],["The snow was a white blanket","snow covered everything"]]},
+  {n:11,fam:"Idioms",cards:[["raining cats and dogs","raining very hard"],["break the ice","help people start talking and feel at ease"],["cost an arm and a leg","cost a lot of money"],["once in a blue moon","almost never"],
+    ["spill the beans","tell a secret"],["on cloud nine","very happy"],["the last straw","the last problem that makes you lose patience"],["in the same boat","in the same hard spot as someone else"]]},
+  {n:12,fam:"Proverbs",cards:[["proverb","a short, well-known saying that gives advice",1],
+    ["The early bird catches the worm","starting early gives you the best chance"],["Actions speak louder than words","what you do matters more than what you say"],["Do not count your chickens before they hatch","do not plan on a thing before it happens"],
+    ["Two heads are better than one","two people can solve a problem better than one"],["Practice makes perfect","doing a thing again and again makes you good at it"],["Better late than never","doing it late is better than not doing it at all"],["Look before you leap","think before you act"]]},
+  {n:13,fam:"Two meanings and context clues",cards:[["context clues","hints in the words around a new word that help you work out what it means",1],
+    ["two meanings: patient","able to wait calmly \u00b7 a person getting care from a doctor"],["two meanings: bark","the loud sound a dog makes \u00b7 the rough outer layer of a tree"],["two meanings: fine","very good \u00b7 money you pay as a punishment"],["two meanings: sentence","a group of words that tells a complete thought \u00b7 the punishment a judge gives"],["two meanings: draft","an early version of something you write \u00b7 a stream of cold air in a room"]]}];
+// PURE: every word of the table by its lower-case name → {w, def, syn, ex, group, stage, gi} (gi = the group's place in the table).
+let _v34Map=null;
+function v34Words(){
+  if(_v34Map) return _v34Map;
+  const D=(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS)||{}, m={}; let gi=0;
+  V34_SETS.forEach(st=>st.groups.forEach(g=>{ g[1].forEach(x=>{ const k=String(x[0]).toLowerCase(); if(!m[k]) m[k]={w:x[0],def:D[k]!=null?D[k]:x[1],syn:x[2],ex:x[3],group:g[0],stage:st.n,gi}; }); gi++; }));
+  return (_v34Map=m);
+}
+function v34Word(w){ const r=v34Words()[String(w==null?"":w).trim().toLowerCase()]; return r||null; }
+// PURE: a word from a far-off group of the same grade (a wrong choice that is plainly wrong), picked by the seed. Never w itself.
+function v34Other(w,seed){
+  const me=v34Word(w), all=Object.values(v34Words()), g3=n=>n<9?3:n<14?4:5;
+  const pool=all.filter(r=>!me||(g3(r.stage)===g3(me.stage)&&Math.abs(r.gi-me.gi)>=3&&r.w!==me.w));
+  return pool.length?pool[Math.abs(Number(seed)||0)%pool.length]:null;
+}
+// PURE: a Word Skills card as a paper question — {w, q, right, wrong} — or null (a card that names an idea, or not a card here).
+function v34Ask(name,seed){
+  name=String(name==null?"":name).trim(); seed=Math.abs(Number(seed)||0);
+  let sk=null, c=null; V34_SKILLS.forEach(s=>s.cards.forEach(x=>{ if(!c&&x[0]===name){ sk=s; c=x; } }));
+  if(!c||c[2]) return null;
+  const first=s=>String(s||"").split(", ")[0];
+  let m=/^a synonym for (.+)$/.exec(name);
+  if(m){ const o=v34Other(m[1],seed); return o?{w:m[1],q:"Which word means almost the same as "+m[1]+"?",right:first(c[1]),wrong:first(o.syn)}:null; }
+  m=/^the opposite of (.+)$/.exec(name);
+  if(m){ const me=v34Word(m[1]); return me?{w:m[1],q:"Which word is the opposite of "+m[1]+"?",right:c[1],wrong:first(me.syn)}:null; }
+  const same=sk.cards.filter(x=>!x[2]&&x[0]!==name&&/^two meanings: /.test(x[0])===/^two meanings: /.test(name)); if(!same.length) return null;
+  const other=same[seed%same.length];
+  m=/^two meanings: (.+)$/.exec(name);
+  if(m){ const mine=c[1].split(" \u00b7 "), theirs=other[1].split(" \u00b7 "); return {w:m[1],q:"One meaning of "+m[1]+" is \u201C"+mine[0]+".\u201D What else can "+m[1]+" mean?",right:mine[1],wrong:theirs[1]}; }
+  return {w:name,q:"What does \u201C"+name+"\u201D mean?",right:c[1],wrong:other[1]};
+}
+// Called on the unit's record (after PKVOCAB's): the twelve stages, their words on the Vocabulary deck after its own, and the
+// Word Skills side deck. A word the deck already holds is left where it is. Card `order` keeps counting after the unit's cards.
+function v34Add(rec){
+  const voc=(rec.decks||[]).find(d=>d&&d.key==="Vocabulary"); if(!voc) return rec;
+  let o=0; (rec.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&c.order>o) o=c.order; }));
+  const have=new Set(voc.cards.map(c=>c.name));
+  V34_SETS.forEach(st=>{ st.groups.forEach(g=>{ const fam=g[0]+" \u00b7 "+g[1].map(x=>x[0]).join(" ");
+      g[1].forEach(x=>{ if(have.has(x[0])) return; have.add(x[0]); const c={name:x[0],family:fam,stage:st.n,order:++o}, def=v34Word(x[0]).def; if(def!=null) c.def=def; voc.cards.push(c); }); });
+    rec.stages.push({n:st.n,label:st.label,weeklyFrom:0}); });
+  const cards=[]; V34_SKILLS.forEach(sk=>sk.cards.forEach(x=>cards.push({name:x[0],def:x[1],family:sk.fam,stage:sk.n,order:++o})));
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.decks.push({key:V34_DECK,mode:"flip",introCap:2,groupBy:"family",side:true,cards});
+  rec.starterVer=3;
+  rec.gradeStart={"3":{stage:4,what:"3rd grade words",later:true},"4":{stage:9,what:"4th grade words",later:true}};
+  rec.desc+=" For 3rd and 4th grade there are twelve more stages after those: the notebook\u2019s Word of the day words for 3rd grade and for 4th grade (about 25 to a stage), then science and study words (habitat, evidence, estimate). A second deck, Word Skills, comes along two cards at a time: synonyms, antonyms, similes, metaphors, idioms, proverbs and words with two meanings.";
+  return rec;
+}
+{ const _v34Base=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>v34Add(_v34Base()); }
+if(!STARTER_HOWTO[V34_DECK]) STARTER_HOWTO[V34_DECK]={main:"Read the front together and ask what it means, or for the word it asks for, before turning the card. Their own words count when the idea is right. For a saying, ask what the words say and then what the saying really means. Bonus: use it in a sentence of their own.",kid:"What does it mean? Say it your own way."};
+// PURE (reads the loaded drills): the first stage from `from` up with a word that is not on this kid's ladder yet (no card, or
+// a card still being learned or parked) — the last stage when every one is. A side deck's cards never count.
+function v34Frontier(u,kid,from){
+  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=from); if(!sts.length) return from;
+  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
+  for(let x=0;x<sts.length;x++){
+    const cs=_ustCards(u,sts[x].n).filter(c=>!(typeof ustSide==="function"&&ustSide(u,c._dk)));
+    if(cs.some(c=>{ const i=live[pk(c._dk,c.name)]; return !i||i.status==="introduction"||i.status==="parked"; })) return sts[x].n;
+  }
+  return sts[sts.length-1].n;
+}
+// The 4th grader's hook-up row, made when it is read, on the unit's own row table (LOOSEDECKS). Read in the Howe family only (uaSpec).
+Object.defineProperty(UA_ATTACH.first_vocabulary,"ellis",{enumerable:true,configurable:true,get(){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).first_vocabulary||STARTER_UNITS.first_vocabulary();
+  return {stage:v34Frontier(u,"ellis",9),fill:true,strayOk:true,keepLater:true,backs:true,newDeckStyle:true,
+    noCards:"First tap \uFF0B Add the new stages on this unit \u2014 the 3rd and 4th grade words come with it. Then hook up Ellis."}; }});
+if(typeof window!=="undefined"&&window) window.haVocab34={word:v34Word,other:v34Other,ask:v34Ask,deck:V34_DECK};
+// VOCAB34_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
