@@ -25,7 +25,10 @@ console.log("── the change ──");
 ok("exactly one line carries UAHOWE, and it is uaSpec", SRC.split("\n").filter(l => l.includes("UAHOWE")).length === 1 && SRC.split("\n").find(l => l.includes("UAHOWE")).startsWith("function uaSpec(u,kid)"));
 ok("the gate appears once; stripping it leaves no UAHOWE and changes exactly one line", (() => { const a = SRC.split("\n"), b = BASE.split("\n"); return SRC.split(GATED).length === 2 && !BASE.includes("UAHOWE") && a.length === b.length && a.filter((l, i) => l !== b[i]).length === 1; })());
 ok("uaSpec is the only code that reads UA_ATTACH (outside comments and the table itself)", (() => {
-  const reads = SRC.split("\n").map(l => l.replace(/\/\/.*$/, "")).filter(l => /UA_ATTACH\b/.test(l) && !/^const UA_ATTACH=/.test(l) && !/^if\(typeof UA_ATTACH!=="undefined"\) UA_ATTACH\[SCI_UNIT_ID\]=\{/.test(l) && !/^UA_ATTACH\.\w+=\{ get \w+\(\)\{ return looseSpec\(/.test(l));   // LOOSEDECKS (2026-12-22): two rows are added to the table from that block — still read only by uaSpec · SCISTART (2026-12-23): so is Science Starters' row
+  const reads = SRC.split("\n").map(l => l.replace(/\/\/.*$/, "")).filter(l => /UA_ATTACH\b/.test(l) && !/^const UA_ATTACH=/.test(l) && !/^if\(typeof UA_ATTACH!=="undefined"\) UA_ATTACH\[SCI_UNIT_ID\]=\{/.test(l) && !/^UA_ATTACH\.\w+=\{ get \w+\(\)\{ return looseSpec\(/.test(l)
+    && !/^if\(typeof UA_ATTACH!=="undefined"\) UA_ATTACH\[LAN_ID\]=\{ get ellis\(\)\{/.test(l)   // LANEXT (2026-12-24): Ellis's Language Arts: Next Steps row is added from that block — still read only by uaSpec
+    && !/^Object\.defineProperty\(UA_ATTACH\.first_vocabulary,"ellis",\{/.test(l));   // VOCAB34 (2026-12-24): the 4th grader's row joins LOOSEDECKS' table for the same unit — still read only by uaSpec
+  //   // LOOSEDECKS (2026-12-22): two rows are added to the table from that block — still read only by uaSpec · SCISTART (2026-12-23): so is Science Starters' row
   return reads.length === 1 && reads[0].startsWith("function uaSpec(");
 })());
 ok("the four names still sit in the table (used only in the Howe app)", /const UA_ATTACH=\{ math_fluency_path:\{ lucy:\{stage:6,fill:true\}, ellis:\{stage:7,fill:true\}, lincoln:\{stage:8,fill:true,strayOk:true\}, julian:\{stage:2,fill:false\} \},/.test(SRC));
@@ -55,7 +58,7 @@ function world(src, fam, kids) {
   Object.keys(w.STARTER_UNITS).forEach(id => { try { G.unitStudies[id] = w.STARTER_UNITS[id](); } catch (e) { /* a starter that needs more of the app is skipped the same way on both sides */ } });
   w.G = G; return w;
 }
-const PATHS = ["math_fluency_path", "letters_path", "shapes_path", "colors_path", "animals_path", "word_families_path", "science_starters"];   // COLORSPATH · ANIMALSPATH (2026-12-18): Julian's Colors Path and Animals Path rows are Howe rows too · WFSPELL (2026-12-23): so is Lucy's Word Families row · SCISTART (2026-12-23): and her Science Starters row
+const PATHS = ["math_fluency_path", "letters_path", "shapes_path", "colors_path", "animals_path", "word_families_path", "science_starters", "la_next_path"];   // COLORSPATH · ANIMALSPATH (2026-12-18): Julian's Colors Path and Animals Path rows are Howe rows too · WFSPELL (2026-12-23): so is Lucy's Word Families row · SCISTART (2026-12-23): and her Science Starters row · LANEXT (2026-12-24): and Ellis's Language Arts: Next Steps row
 const firstStage = (w, u) => { const s = w._ustStagesWithCards(u)[0]; return s ? s.n : null; };
 // Every answer the UNITATTACH gate gives, for every starter unit × kid, unhooked and hooked — as one JSON string.
 function answers(src, fam, kids) {

@@ -60832,6 +60832,57 @@ const monCoinDrawn=monCoin;   // the old drawing, kept for a coin with no pictur
 monCoin=function(name,px){ const k=MON_COINS[String(name||"")], p=MON_PICS[String(name||"")]; if(!k||!p) return monCoinDrawn(name,px); const w=Math.round((px||100)*k.d/100);
   return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 100 100" style="flex-shrink:0;display:block" aria-hidden="true"><image href="data:image/webp;base64,'+p+'" x="0" y="0" width="100" height="100"/><circle cx="50" cy="50" r="49.2" fill="none" stroke="#6f7680" stroke-width="1.2" opacity="0.55"/></svg>'; };
 // COINPICS_END
+// MONEYSENSE_START — 💰 Money Path stages 8–15, money sense (Andrew 2026-12-24, on the 3rd–4th grade check that found "money
+// sense past coins" had no unit at any grade: "send out tons of sessions and get all the things built and done"; his rule the
+// same day: "make sure current families have credit for what they have done"). The path stopped at making change. Eight more
+// stages follow it, in the same "Money" flip deck: 8 Needs and wants, 9 Goods and services, 10 Earning money, 11 Spending
+// choices, 12 Saving, 13 Budgets, 14 Interest, 15 Borrowing. The list was checked against the Council for Economic Education /
+// Jump$tart National Standards for Personal Financial Education (2021; 4th grade: earning, spending, saving, credit — 8th grade:
+// budgets, simple and compound interest, loans and credit cards) and the K–4 economics standards (wants, goods and services).
+// Stages 1–7 and their 73 cards are not touched, so a child on the path keeps their place and every card's credit; a family
+// that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 3). Every card's name starts
+// with its stage's words (MSN_PRE) — notebooks.js NB_MONEYSENSE reads them for the weekly Money Sense page. A number answer is
+// worked out here from the card's own numbers (_msnD), so a back can't drift from its question. Card names hold no "$", "." or
+// "%" (they are keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEYSENSE.
+const MSN_PRE={8:"Is it a need or a want: ",9:"Is it a good or a service: ",10:"Earning: ",11:"Spending: ",12:"Saving: ",13:"Budget: ",14:"Interest: ",15:"Borrowing: "};
+const _msnD=n=>n+(n===1?" dollar":" dollars");
+const _msnF=(n,rows)=>rows.map(([q,a])=>[MSN_PRE[n]+q,a,[]]);   // a stage's cards: its words in front of every question; no picture
+const _msnIs=(n,ans,why)=>why.map(([q,because])=>[q+"?",ans+(because?". "+because:"")]);
+MON_STAGES.push(
+  {n:8,label:"Needs and wants",deck:"Money",fams:[
+    ["Needs",_msnF(8,[["something you must have to live and be safe?","A need"]].concat(_msnIs(8,"A need",[["food for dinner","Your body must have food."],["clean water to drink","Everyone must have water."],["a warm coat in winter","Clothes keep you warm and safe."],["a home to live in","A home keeps you safe and dry."],["medicine when you are sick","It helps you get well."]])))],
+    ["Wants",_msnF(8,[["something you would like to have but can live without?","A want"]].concat(_msnIs(8,"A want",[["a new toy robot","Toys are fun, but you can live without one."],["candy at the store","It is a treat, not the food your body must have."],["a video game","It is fun, but you can live without it."],["a trip to an amusement park","It is a treat."]])))],
+    ["Think it through",_msnF(8,_msnIs(8,"A need",[["shoes that fit","Feet must be kept safe."],["a ride to the doctor","Staying well is a need."]]).concat(_msnIs(8,"A want",[["a third pair of shoes in a new color","You already have shoes that fit."],["a bigger TV","The TV you have still works."]])))]]},
+  {n:9,label:"Goods and services",deck:"Money",fams:[
+    ["Goods",_msnF(9,[["something you can touch that people buy?","A good"]].concat(_msnIs(9,"A good",[["a loaf of bread","You can hold it."],["a bicycle","You can touch it and keep it."],["a pair of shoes","You can hold them."],["a pencil","You can hold it."],["a book","You can touch it and keep it."]])))],
+    ["Services",_msnF(9,[["something a person does for you for pay?","A service"]].concat(_msnIs(9,"A service",[["a haircut","Someone does the work for you."],["a bus ride","A driver takes you there."],["a checkup at the dentist","The dentist does the work."],["a piano lesson","A teacher teaches you."],["fixing a leaky sink","A plumber does the work."],["bringing the mail to your house","A mail carrier does the work."]])))]]},
+  {n:10,label:"Earning money",deck:"Money",fams:[
+    ["Work and income",_msnF(10,[["What is income?","Money a person gets, most often by working."],["What do we call money paid for each hour of work?","A wage"],["What is a salary?","A set amount of pay for a year of work, paid a little at a time."],["What can a person do to earn more?","Learn new skills and get more schooling or training."],["What do we call a person who makes goods or gives services?","A producer"],["What is an allowance?","Money a child gets on a regular schedule, sometimes for doing chores."]])],
+    ["Business and taxes",_msnF(10,[["What do we call a person who starts a business?","An entrepreneur"],["What is profit?","The money a business has left after it pays its costs."],["What is a tax?","Money people pay to the government for things everyone shares, like roads, schools and firefighters."]])],
+    ["Earning math",_msnF(10,[((a,b)=>["You earn "+_msnD(a)+" for each lawn you mow, so how much do you earn for "+b+" lawns?",_msnD(a*b)])(5,4),((a,b)=>["You earn "+_msnD(a)+" a day for feeding a cat, so how much do you earn in "+b+" days?",_msnD(a*b)])(2,7),
+      ((a,b)=>["A lemonade stand takes in "+_msnD(a)+" and the lemons and cups cost "+_msnD(b)+", so what is the profit?",_msnD(a-b)])(12,5),((a,b)=>["You earn "+_msnD(a)+" and pay "+_msnD(b)+" in tax, so how much do you keep?",_msnD(a-b)])(8,1)])]]},
+  {n:11,label:"Spending choices",deck:"Money",fams:[
+    ["Choices",_msnF(11,[["What is a price?","The amount of money you pay to buy something."],["What do we call a person who buys goods and services?","A consumer"],["What is an opportunity cost?","The next best thing you give up when you choose."],["You can buy a book or a ball and you pick the book, so what is your opportunity cost?","The ball"],["What is an advertisement trying to get you to do?","Buy something."],["What should you do before you buy something that costs a lot?","Compare prices, and wait a day to see if you still want it."]])],
+    ["Ways to pay",_msnF(11,[["Which way to pay uses coins and bills?","Cash"],["Which card takes the money straight out of your bank account?","A debit card"],["Which card uses borrowed money that you must pay back?","A credit card"],["What is a receipt?","A paper that shows what you bought and what you paid."]])],
+    ["Spending math",_msnF(11,[((a,b)=>["You have "+_msnD(a)+" and buy a book for "+_msnD(b)+", so how much is left?",_msnD(a-b)])(10,6),((a,b)=>["One store sells a ball for "+_msnD(a)+" and another sells it for "+_msnD(b)+", so how much less is the second store?",_msnD(a-b)])(6,4),
+      ((a,b)=>["Stickers cost "+_msnD(a)+" a pack, so how much do "+b+" packs cost?",_msnD(a*b)])(3,4),((h,a,b)=>["You have "+_msnD(h)+", so can you buy a "+a+" dollar game and a "+b+" dollar book?",(a+b<=h?"Yes":"No")+". They cost "+_msnD(a+b)+" together."])(20,12,9)])]]},
+  {n:12,label:"Saving",deck:"Money",fams:[
+    ["Saving words",_msnF(12,[["What does it mean to save money?","To keep money now so you can use it later."],["What is a savings goal?","Something you are saving up to buy or do."],["Where is a safe place to keep savings?","A bank or a credit union."],["What do we call putting money into a bank account?","A deposit"],["What do we call taking money out of a bank account?","A withdrawal"],["What do we call money saved for surprises, like a broken bike?","An emergency fund"],["What does a bank pay you for keeping your savings there?","Interest"]])],
+    ["Saving math",_msnF(12,[((a,b)=>["You save "+_msnD(a)+" a week, so how much do you have after "+b+" weeks?",_msnD(a*b)])(2,8),((g,s)=>["A game costs "+_msnD(g)+" and you save "+_msnD(s)+" a week, so how many weeks until you can buy it?",(g/s)+" weeks"])(30,5),
+      ((g,h)=>["A kite costs "+_msnD(g)+" and you have saved "+_msnD(h)+", so how much more do you need?",_msnD(g-h)])(20,12),(a=>["You get "+_msnD(a)+" and save half, so how much do you save?",_msnD(a/2)])(10)])]]},
+  {n:13,label:"Budgets",deck:"Money",fams:[
+    ["Budget words",_msnF(13,[["What is a budget?","A plan for how you will save, spend and give your money."],["What is an expense?","Something you spend money on."],["What are the three jars many families use for money?","Save, spend and give."],["Which should be bigger, your income or your expenses?","Your income"],["What happens if you spend more than your income?","You run out of money or have to borrow."],["What is a fixed expense?","A cost that is the same every time, like rent."],["What do we call pay that is left after taxes are taken out?","Take-home pay, or net pay."]])],
+    ["Budget math",_msnF(13,[((i,e)=>["Your income is "+_msnD(i)+" and your expenses are "+_msnD(e)+", so how much is left to save?",_msnD(i-e)])(20,14),((i,s,g)=>["You get "+_msnD(i)+" and put "+s+" in save and "+g+" in give, so how much is left to spend?",_msnD(i-s-g)])(10,2,1),
+      ((p,s)=>["You plan to spend "+_msnD(p)+" but you spend "+_msnD(s)+", so how much over your budget are you?",_msnD(s-p)])(15,18),((i,e,w)=>["You earn "+_msnD(i)+" a week and spend "+_msnD(e)+" a week, so how much can you save in "+w+" weeks?",_msnD((i-e)*w)])(12,9,5)])]]},
+  {n:14,label:"Interest",deck:"Money",fams:[
+    ["Interest words",_msnF(14,[["What is interest on savings?","Money a bank pays you for keeping your money there."],["What is the principal?","The amount of money you first put in or borrow."],["What is an interest rate?","How much interest is paid each year, as a percent of the money."],["What is simple interest?","Interest paid only on the money you first put in."],["What is compound interest?","Interest paid on your money and on the interest it has already earned."],["Which grows faster over many years, simple interest or compound interest?","Compound interest"],["What does investing mean?","Putting money to work so it can grow over time, with some risk."]])],
+    ["Interest math",_msnF(14,[((r,p)=>["What is "+r+" percent of "+_msnD(p)+"?",_msnD(p*r/100)])(5,100),((p,r)=>["You save "+_msnD(p)+" at "+r+" percent a year, so how much do you have after 1 year?",_msnD(p+p*r/100)])(100,5),
+      ((p,r,y)=>["You save "+_msnD(p)+" at "+r+" percent simple interest a year, so how much interest do you earn in "+y+" years?",_msnD(p*r/100*y)])(200,10,2),((p,r)=>[p+" dollars grows "+r+" percent a year and the interest stays in, so how much is there after 2 years?",_msnD(Math.round(p*(100+r)*(100+r)/10000))])(100,10)])]]},
+  {n:15,label:"Borrowing",deck:"Money",fams:[
+    ["Borrowing words",_msnF(15,[["What does it mean to borrow money?","To use money that is not yours now and pay it back later."],["What is a loan?","Money you borrow and must pay back, most often with interest."],["What do we call the one who lends the money?","The lender"],["What do we call the one who borrows the money?","The borrower"],["What is interest on a loan?","The price you pay for borrowing money."],["What is debt?","Money that you owe."],["What is credit?","Getting something now and promising to pay for it later."],["How can you use a credit card and pay no interest?","Pay the whole bill on time every month."],["Who do lenders like to lend to?","People who pay back on time and do not owe a lot already."]])],
+    ["Borrowing math",_msnF(15,[((p,b)=>["You borrow "+_msnD(p)+" and pay back "+_msnD(b)+", so what did borrowing cost?",_msnD(b-p)])(50,55),((p,r)=>["You borrow "+_msnD(p)+" at "+r+" percent interest for one year, so how much do you pay back?",_msnD(p+p*r/100)])(100,10),
+      ((o,m)=>["You owe "+_msnD(o)+" and pay "+_msnD(m)+" a month, so how many months until it is paid?",(o/m)+" months"])(40,8),((c,m,n)=>["A bike costs "+_msnD(c)+" in cash or "+_msnD(m)+" a month for "+n+" months, so how much more is paying monthly?",_msnD(m*n-c)])(100,10,12)])]]});
+// MONEYSENSE_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -60871,9 +60922,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:2,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change (＋ Add the new stages)
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:3,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -61234,6 +61285,118 @@ function scipkRecord(){ const r=sciUnitRecord(), d=r.decks[0]; let o=d.cards.len
   return r; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=scipkRecord;
 // SCIPREK_END
+// SCI34_START — 🔬 3rd and 4th grade science on top of Science Starters, and a small 2nd grade Land & water stage (Andrew
+// 2026-12-24, on the 3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th.
+// lots of research find holes look at ellis's and get it all into units", then "send out tons of sessions and get all the
+// things built and done"; on overlaps: "make sure current families have credit for what they have done"; his rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the unit stopped at
+// 2nd grade, a 3rd or 4th grader had no science unit at all, and Ellis's 35 science words were a loose list with no unit
+// behind them. Nine stages, in the same "Science" flip deck, so a child moves straight up from stage 6 with no switch:
+//   7 Land & water (2nd grade: the shapes of land, where water is found, how wind and water change the land)
+//   3rd grade: 8 Life cycles & traits · 9 Habitats & food chains · 10 Forces & magnets · 11 Weather & the water cycle
+//   4th grade: 12 Rocks & changing land · 13 Energy & electricity · 14 Light & sound · 15 Sun, Earth & moon
+// The topics follow what 3rd and 4th graders are taught (the Next Generation Science Standards' grade 2 Earth's Systems and
+// grade 3 and 4 topics, and the Core Knowledge science units for those grades); the sun, Earth and moon stage is there
+// because Ellis already has those words.
+//   · NOTHING BELOW STAGE 7 CHANGES. Stages −3 to 6 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 112 (order 113 up).
+//   · ELLIS'S WORDS ARE THE SEED LIST for 3rd–4th, as Lucy's were for 1st–2nd. All 35 of his words are here by their exact
+//     names with their exact backs (SCI34_SEED; test_science_34.js holds them equal to his built-in list and to
+//     MAST_VOCAB_DEFS), so not one of his cards is moved, renamed or written: same progress, same due days. He joins through
+//     the hook-up (his UNITATTACH row, set below) at stage 8; his own cards sit in stages 9–13 and 15 and count when he
+//     gets there. That is why some names are two words ("igneous rock"): they are his cards' names.
+//   · A CARD ANOTHER UNIT ALSO TEACHES (mountain, river, volcano … in the Geography Path's own deck) is not solved here: the
+//     twins are listed for the shared credit table the 3rd–4th notebook thread keeps outside this block.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     2 → 3). Nothing in this block writes anything.
+//   · NOTEBOOK: no new page. nbInsert stays on, so the unit's block prints this week's words, the hands-on box and the
+//     paper games on the notebook's Unit Studies page, as for 1st–2nd.
+// Test: test_science_34.js. More: NOTES_app_blocks.md § SCI34.
+// Ellis's 35 words and their backs, exactly as his cards have them (MAST_ELLIS_BANK.Science · MAST_VOCAB_DEFS).
+const SCI34_SEED={weathering:"the slow breaking down of rocks by wind, water, or ice",erosion:"when wind or water carries away bits of rock or soil",deposition:"when eroded material is dropped in a new place",
+  "igneous rock":"rock formed from cooled magma or lava","sedimentary rock":"rock formed from layers of sediment pressed together","metamorphic rock":"rock changed by heat and pressure deep underground",
+  ecosystem:"all the living and nonliving things in an area working together","food chain":"the path that shows how energy moves from one living thing to another",producer:"a living thing that makes its own food, like a plant",
+  consumer:"a living thing that eats other organisms for energy",decomposer:"a living thing that breaks down dead plants and animals",adaptation:"a trait that helps a living thing survive in its environment",
+  habitat:"the natural home where a plant or animal lives",photosynthesis:"the process plants use to turn sunlight into food",condensation:"when water vapor cools and turns into liquid droplets",
+  evaporation:"when liquid water heats up and becomes water vapor",precipitation:"water falling from clouds as rain, snow, sleet, or hail","water cycle":"the continuous movement of water between Earth and the atmosphere",
+  circuit:"a complete path that electricity flows through",conductor:"a material that lets electricity or heat pass through easily",insulator:"a material that blocks electricity or heat from passing through",
+  magnetism:"an invisible force that pulls certain metals toward a magnet",force:"a push or pull that can change an object's motion",friction:"a force that slows things down when surfaces rub together",
+  gravity:"the force that pulls objects toward the center of the Earth","renewable energy":"energy from sources that won't run out, like sun or wind","nonrenewable energy":"energy from sources that can run out, like coal or oil",
+  "solar system":"the sun and all the planets and objects that orbit it",orbit:"the curved path an object takes around a star or planet",rotation:"when an object spins on its axis, like Earth spinning each day",
+  revolution:"when an object travels all the way around another, like Earth around the sun","moon phases":"the changing shapes of the moon we see as it orbits Earth",earthquake:"a sudden shaking of the ground caused by shifting rock",
+  volcano:"an opening in Earth's surface where magma erupts",fossil:"the preserved remains or traces of a living thing from long ago"};
+// A stage's families: [family, cards]. A card is one of Ellis's words (a bare name — its back is SCI34_SEED's) or [name, back].
+const SCI34_STAGES=[
+  {n:7,label:"Land & water",fams:[
+    ["The shape of the land",[["landform","a natural shape of the land, like a mountain or a valley"],["mountain","land that rises very high, with a peak"],["hill","land that rises above the land around it, but is lower than a mountain"],
+      ["valley","the low land between hills or mountains"],["plain","a wide, flat stretch of land"],["island","land with water all around it"]]],
+    ["Where water is found",[["ocean","a huge body of salt water"],["lake","water with land all around it"],["river","a long stream of water that flows to a lake or the sea"],
+      ["pond","a small, still body of water"],["stream","a small, narrow river"],["ice","water that is frozen solid"]]],
+    ["Wind and water change the land",[["flood","water that covers land that is usually dry"],["sand","tiny bits of rock, broken down by wind and water"]]]]},
+  {n:8,label:"Life cycles & traits",fams:[
+    ["Life cycles",[["life cycle","the stages a living thing goes through: it is born, grows, has young and dies"],["hatch","to break out of an egg"],["larva","the young, worm-like form of an insect, like a caterpillar"],
+      ["pupa","the resting stage when a caterpillar or other young insect changes into an adult"],["metamorphosis","a big change in body form as an animal grows, like a caterpillar into a butterfly"],
+      ["tadpole","a young frog that lives in water and breathes with gills"],["germinate","when a seed begins to grow"],["pollen","the fine powder a flower makes that helps make new seeds"],
+      ["reproduce","to make more living things of the same kind"]]],
+    ["Traits",[["trait","a feature of a living thing, like eye color or leaf shape"],["inherit","to get a feature from a parent"],["offspring","the young of a plant or an animal"],
+      ["variation","the small differences among living things of the same kind"],["instinct","something an animal knows how to do without being taught"],
+      ["learned behavior","something an animal is taught or picks up by practice"]]]]},
+  {n:9,label:"Habitats & food chains",fams:[
+    ["Where living things live",["habitat","ecosystem",["environment","everything around a living thing"],"adaptation",["camouflage","colors or shapes that help an animal blend in with what is around it"],
+      ["migrate","to move to another place when the seasons change"],["hibernate","to sleep deeply through the winter"],["extinct","no longer living anywhere on Earth"]]],
+    ["Who eats what",["food chain","producer","consumer","decomposer","photosynthesis",["herbivore","an animal that eats only plants"],["carnivore","an animal that eats only other animals"],
+      ["omnivore","an animal that eats both plants and animals"],["predator","an animal that hunts other animals for food"],["prey","an animal that is hunted and eaten by another animal"]]]]},
+  {n:10,label:"Forces & magnets",fams:[
+    ["Forces and motion",["force",["motion","a change in where something is"],["speed","how fast something moves"],"friction","gravity",
+      ["balanced forces","pushes and pulls that are equal, so the motion does not change"],["unbalanced forces","pushes and pulls that are not equal, so the motion changes"]]],
+    ["Magnets and static",["magnetism",["attract","to pull closer, as a magnet does to iron"],["repel","to push away, as the like ends of two magnets do"],["pole","one of the two ends of a magnet, north or south"],
+      ["magnetic field","the space around a magnet where its pull works"],["static electricity","a charge that builds up when things rub together, like a balloon on hair"]]]]},
+  {n:11,label:"Weather & the water cycle",fams:[
+    ["The water cycle",["water cycle","evaporation","condensation","precipitation",["water vapor","water in the form of a gas you cannot see"],["humidity","how much water is in the air as a gas"]]],
+    ["Weather and climate",[["climate","the usual weather conditions in a place over a long time"],["atmosphere","the blanket of air around Earth"],["forecast","a prediction of what the weather will be"],
+      ["rain gauge","a tool that measures how much rain has fallen"],["wind vane","a tool that shows which way the wind is blowing"]]],
+    ["Dangerous weather",[["hurricane","a huge spinning storm that forms over warm ocean water"],["tornado","a spinning funnel of wind that reaches down from a storm cloud"],
+      ["blizzard","a heavy snowstorm with strong wind"],["drought","a long time with little or no rain"]]]]},
+  {n:12,label:"Rocks & changing land",fams:[
+    ["Kinds of rock",[["mineral","a solid, nonliving material from the earth that rocks are made of"],"igneous rock","sedimentary rock","metamorphic rock",
+      ["sediment","tiny bits of rock, sand and soil carried by water or wind"],["rock layers","sheets of rock stacked up over a very long time, the oldest at the bottom"],"fossil"]],
+    ["How the land changes",["weathering","erosion","deposition",["canyon","a deep, steep valley cut by a river"],["landslide","rock and soil sliding quickly down a slope"]]],
+    ["Inside the Earth",[["crust","the thin, rocky outer layer of Earth"],["magma","melted rock under the ground"],["lava","melted rock that flows out onto the ground"],"volcano","earthquake",
+      ["tsunami","a giant ocean wave made by an earthquake under the sea"]]]]},
+  {n:13,label:"Energy & electricity",fams:[
+    ["Energy",[["energy","the ability to make things move or change"],["heat","energy that moves from warmer things to cooler things"],["stored energy","energy waiting to be used, like in a stretched rubber band"],
+      ["collision","when moving objects hit each other"],["fuel","something that is burned to give energy, like wood or gas"]]],
+    ["Electricity",[["electricity","energy that flows through wires and makes things work"],["electric current","electricity moving along a path"],"circuit","conductor","insulator",
+      ["battery","a container that stores energy and gives it out as electricity"],["switch","a part that opens or closes a circuit"]]],
+    ["Energy we use",[["natural resource","something from nature that people use, like water, trees and oil"],"renewable energy","nonrenewable energy",
+      ["fossil fuel","coal, oil or gas, made from living things of long ago"],["solar energy","energy from the sun"]]]]},
+  {n:14,label:"Light & sound",fams:[
+    ["Waves and sound",[["wave","a movement that carries energy from place to place"],["wavelength","the distance from the top of one wave to the top of the next"],["amplitude","the height of a wave"],
+      ["vibration","a fast back-and-forth movement"],["sound","energy you can hear, made when something vibrates"],["pitch","how high or low a sound is"],["volume","how loud or soft a sound is"],
+      ["echo","a sound that bounces back to you"]]],
+    ["Light",[["reflect","to bounce off a surface, as light does from a mirror"],["refract","to bend, as light does when it goes from air into water"],["absorb","to take in, as a dark shirt takes in light"],
+      ["shadow","the dark shape made when something blocks light"],["transparent","lets all the light through, so you can see clearly"],["translucent","lets some light through, but you cannot see clearly"],
+      ["opaque","lets no light through"],["lens","a curved piece of clear glass or plastic that bends light"]]]]},
+  {n:15,label:"Sun, Earth & moon",fams:[
+    ["The solar system",["solar system",["planet","a large, round body that travels around a star"],"orbit",["galaxy","a huge group of billions of stars"],
+      ["constellation","a group of stars that makes a pattern in the sky"],["telescope","a tool that makes faraway things look closer and bigger"],["astronaut","a person who travels into space"]]],
+    ["Earth and the moon",["rotation","revolution",["axis","the imaginary line through Earth, from pole to pole, that it spins around"],"moon phases",
+      ["full moon","the phase when we see the whole lit side of the moon"],["new moon","the phase when the side of the moon facing us is dark"],
+      ["eclipse","when one body in space blocks the light to or from another"],["crater","a bowl-shaped hole made when a rock from space hits"]]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI34_PIC={mountain:"\u26F0\uFE0F",island:"\u{1F3DD}\uFE0F",ocean:"\u{1F30A}",hatch:"\u{1F423}",larva:"\u{1F41B}",metamorphosis:"\u{1F98B}",herbivore:"\u{1F404}",carnivore:"\u{1F405}",omnivore:"\u{1F43B}",
+  hurricane:"\u{1F300}",tornado:"\u{1F32A}\uFE0F",volcano:"\u{1F30B}",battery:"\u{1F50B}",lens:"\u{1F50D}",telescope:"\u{1F52D}","full moon":"\u{1F315}","new moon":"\u{1F311}"};
+function sci34Record(){ const r=scipkRecord(), d=r.decks[0]; let o=d.cards.length;
+  SCI34_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; d.cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI34_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(SCI34_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  Object.keys(SCI34_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI34_PIC[n]; });
+  r.starterVer=3;   // 3 = Land & water and the eight 3rd–4th grade stages (＋ Add the new stages)
+  r.desc+=" For 2nd grade there is one more stage, land and water. Then 3rd and 4th grade science, eight stages: life cycles and traits, habitats and food chains, forces and magnets, weather and the water cycle, rocks and changing land, energy and electricity, light and sound, and the sun, Earth and moon.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci34Record;
+// Ellis's hook-up (Howe only, read by uaSpec): Life cycles & traits first; his 35 science cards stay as they are and count when he gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], ellis:{stage:8,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's row is kept as it is
+// SCI34_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
@@ -61296,6 +61459,135 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[ASP_DECK]={main:"Read the problem out loud. They work it out (in their head, with tens and ones blocks, or on paper) and say the answer, then flip to check. If it is off, work it together and let them fix it.",kid:"Work it out. Say the answer, then flip!"};
   STARTER_HOWTO[ASP_WORDS]={main:"Read the story out loud, twice if it helps. Ask: are we putting together or taking away? They say the number sentence and the answer, then flip to check. Drawing it or using blocks is fine.",kid:"Listen to the story. Say the answer, then flip!"};
 }
+// BIGNUMS_START — 🔢 Big Numbers: stages 8 to 18 of the ➕ Bigger Adding & Subtracting Path, place value to a million (Andrew
+// 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done" — piece 3, Big
+// Numbers: place value to a million, rounding, comparing, three- and four-digit adding and subtracting, estimating; and the same
+// day: "we actually need to merge these overlaps and make sure current families have credit for what they have done"). It is NOT
+// a new unit: the path's seven stages, their cards and every child's place stay exactly as they were, and eleven stages follow
+// them. Three decks:
+//   · "Add and Subtract" and "Word Problems" — the path's own two decks, with more cards (three-digit and bigger sums, estimating,
+//     word problems with big numbers).
+//   · "Place Value" — the SAME deck as the 🔢 Numbers to 1,000 pack on the Math Fluency Path (MFP_PV1000). Stage 8 lists the
+//     pack's eight Hundreds cards by their own names and backs, so a child who has the pack already holds them here (a card is
+//     its deck and its name) and is not asked twice; the rest are new names.
+// Every back is worked out by the code from the card's own numbers (bigAns, bigPv, bigRound) — none is typed in. A number with
+// four or more digits is written with commas, as the pack writes 1,000. No card name has a period. A family's copy made before
+// today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 1 → 2). Nothing in this block
+// writes anything. The notebooks' Big numbers page reads the cards (notebooks.js NB_BIGNUMS).
+// Test: test_big_numbers.js. More: NOTES_app_blocks.md § BIGNUMS.
+const BIG_PV="Place Value";
+function bigFmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,","); }   // 3482 → "3,482"
+// "3482+1295" → 4777 · "1,500 − 350 + 825" → 1975 (left to right; whole numbers up to a million). null for anything else.
+function bigAns(x){ const s=String(x==null?"":x).replace(/\u2212/g,"-").replace(/[\s,]+/g,""); if(!/^\d{1,7}([+-]\d{1,7})+$/.test(s)) return null;
+  return s.match(/[+-]?\d+/g).reduce((t,p)=>t+parseInt(p,10),0); }
+// a card's name: "3482-1295" → "3,482 − 1,295" (a real minus sign)
+function bigName(x){ return String(x).replace(/[\s,]+/g,"").replace(/\d+/g,d=>bigFmt(+d)).replace(/\+/g," + ").replace(/-/g," \u2212 "); }
+function bigRound(n,p){ return Math.round(n/p)*p; }   // a half rounds up: 150 → 200
+// 5247 → "5,000 + 200 + 40 + 7" (a zero has no part)
+function bigExp(n){ const s=String(n); return s.split("").map((d,i)=>+d?bigFmt(+d*Math.pow(10,s.length-1-i)):"").filter(Boolean).join(" + "); }
+// 6042 → "six thousand forty-two" (up to one million)
+function bigWords(n){ const O=["","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"],
+    T=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const two=k=>k<20?O[k]:T[Math.floor(k/10)]+(k%10?"-"+O[k%10]:""), three=k=>[k>=100?O[Math.floor(k/100)]+" hundred":"",k%100?two(k%100):""].filter(Boolean).join(" ");
+  if(n===1000000) return "one million"; if(!(n>0&&n<1000000)) return "";
+  return [n>=1000?three(Math.floor(n/1000))+" thousand":"",n%1000?three(n%1000):""].filter(Boolean).join(" "); }
+// A Place Value card from its spec → [name, back]:
+//   ["raw",name,back] · ["more"|"less",step,n] · ["cmp",a,b,"bigger"|"smaller"] · ["rnd",n,place] · ["val",n,digit] (the digit is in n once)
+//   · ["exp",n] · ["parts",n] (a four-digit number) · ["words",n]
+function bigPv(c){ const k=c[0];
+  if(k==="raw") return [c[1],c[2]];
+  if(k==="more"||k==="less") return [bigFmt(c[1])+" "+k+" than "+bigFmt(c[2]),bigFmt(k==="more"?c[2]+c[1]:c[2]-c[1])];
+  if(k==="cmp") return [bigFmt(c[1])+" or "+bigFmt(c[2])+": which is "+c[3]+"?",bigFmt(c[3]==="bigger"?Math.max(c[1],c[2]):Math.min(c[1],c[2]))];
+  if(k==="rnd") return ["Round "+bigFmt(c[1])+" to the nearest "+bigFmt(c[2]),bigFmt(bigRound(c[1],c[2]))];
+  if(k==="val"){ const s=String(c[1]), i=s.indexOf(String(c[2])); return [bigFmt(c[1])+": what is the "+c[2]+" worth?",bigFmt(c[2]*Math.pow(10,s.length-1-i))]; }
+  if(k==="exp") return [bigExp(c[1]),bigFmt(c[1])];
+  if(k==="parts"){ const d=String(c[1]).split("").map(Number), w=(v,one)=>v+" "+one+(v===1?"":"s"); return [w(d[0],"thousand")+", "+w(d[1],"hundred")+", "+w(d[2],"ten")+" and "+w(d[3],"one"),bigFmt(c[1])]; }
+  if(k==="words") return ["Write it in digits: "+bigWords(c[1]),bigFmt(c[1])];
+  return null; }
+// A card of the other two decks → [name, back]: "347+285" (a sum) · ["est","398+204",100] (estimate: each number rounded to that
+// place) · [story, sum, what it counts] · [story, sum, what it counts, place] (an "about how many" story).
+function bigCard(deck,c){
+  if(deck===BIG_PV) return bigPv(c);
+  const est=(sum,p)=>{ const s=String(sum).replace(/(\d+)/g,d=>String(bigRound(+d,p))); return {ans:bigAns(s),how:bigName(s)}; };
+  if(typeof c==="string") return [bigName(c),bigFmt(bigAns(c))];
+  if(c[0]==="est"){ const e=est(c[1],c[2]); return ["Estimate "+bigName(c[1])+" to the nearest "+bigFmt(c[2]),"about "+bigFmt(e.ans)+" ("+e.how+")"]; }
+  if(c[3]) return [c[0],"about "+bigFmt(est(c[1],c[3]).ans)+" "+c[2]];
+  return [c[0],bigFmt(bigAns(c[1]))+" "+c[2]]; }
+const BIG_STAGES=[
+  {n:8,label:"Numbers to 1,000",deck:BIG_PV,fams:[
+    // the Numbers to 1,000 pack's own eight cards (its "Hundreds" set), same names and backs — held equal by test_big_numbers.js
+    ["Hundreds",[["raw","10 tens","100"],["raw","3 hundreds, 4 tens and 5 ones","345"],["raw","345: how many hundreds?","3 hundreds"],["raw","2 hundreds, 0 tens and 6 ones","206"],
+      ["raw","5 hundreds, 7 tens and 0 ones","570"],["raw","829: how many hundreds?","8 hundreds"],["raw","9 hundreds, 9 tens and 9 ones","999"],["raw","10 hundreds","1,000"]]],
+    ["100 more, 100 less",[["more",100,254],["less",100,530],["more",100,608],["less",100,471],["more",100,872],["less",100,1000]]],
+    ["Bigger or smaller, three-digit",[["cmp",347,374,"bigger"],["cmp",529,592,"smaller"],["cmp",608,680,"bigger"],["cmp",451,415,"smaller"],["cmp",799,801,"bigger"],["cmp",230,203,"smaller"]]]]},
+  {n:9,label:"Hundreds, and tens past 100",deck:ASP_DECK,fams:[
+    ["Adding hundreds",["200+300","400+500","600+200","300+700","500+400","100+800"]],
+    ["Taking away hundreds",["500-200","900-400","700-300","800-500","600-100","400-300"]],
+    ["Adding tens past 100",["80+50","70+60","90+40","60+90","70+70","80+90"]],
+    ["Taking away tens from past 100",["130-50","120-70","150-80","110-30","140-60","160-90"]],
+    ["Adding to a three-digit number",["342+5","342+30","342+200","516+3","516+60","516+300"]],
+    ["Taking from a three-digit number",["768-5","768-40","768-300","495-2","495-70","495-200"]]]},
+  {n:10,label:"Three-digit numbers, no trading",deck:ASP_DECK,fams:[
+    ["Adding three-digit numbers",["342+215","421+356","530+264","613+185","207+482","724+153","151+637","460+329"]],
+    ["Taking away three-digit numbers",["768-423","896-354","579-246","687-152","945-630","858-407","499-281","776-514"]]]},
+  {n:11,label:"Three-digit numbers with trading",deck:ASP_DECK,fams:[
+    ["Adding three-digit numbers, one trade",["347+235","428+156","563+271","384+462","259+326","675+184"]],
+    ["Adding three-digit numbers, two trades",["347+285","468+376","589+243","276+458","695+127","388+499"]],
+    ["Taking away three-digit numbers, one trade",["562-237","781-456","643-281","935-562","470-126","854-391"]],
+    ["Taking away three-digit numbers, two trades",["532-287","721-354","613-476","845-568","924-389","631-275"]],
+    ["Taking away across a zero",["400-137","500-264","703-258","600-399","802-446","900-512"]]]},
+  {n:12,label:"Rounding to the nearest 10 and 100",deck:BIG_PV,fams:[
+    ["Round to the nearest 10",[["rnd",43,10],["rnd",32,10],["rnd",55,10],["rnd",14,10],["rnd",124,10],["rnd",356,10],["rnd",295,10],["rnd",708,10]]],
+    ["Round to the nearest 100",[["rnd",362,100],["rnd",249,100],["rnd",750,100],["rnd",581,100],["rnd",891,100],["rnd",1349,100],["rnd",1080,100]]]]},
+  {n:13,label:"Estimating",deck:ASP_DECK,fams:[
+    ["About how much, adding",[["est","48+31",10],["est","67+22",10],["est","398+204",100],["est","312+489",100],["est","678+215",100]]],
+    ["About how much, taking away",[["est","91-38",10],["est","76-29",10],["est","905-298",100],["est","721-388",100],["est","589-207",100]]]]},
+  {n:14,label:"Thousands",deck:BIG_PV,fams:[
+    ["Thousands",[["parts",4326],["parts",2058],["parts",7400],["parts",9999],["raw","10 thousands","10,000"]]],
+    ["What a digit is worth",[["val",4726,7],["val",4871,4],["val",2649,4],["val",8153,8],["val",6507,5],["val",3092,9]]],
+    ["Expanded form",[["exp",5247],["exp",3605],["exp",8040],["exp",1999],["exp",6300]]],
+    ["1,000 more, 1,000 less",[["more",1000,3482],["less",1000,7250],["more",1000,8990],["less",1000,10000]]],
+    ["Bigger or smaller, four-digit",[["cmp",4326,4362,"bigger"],["cmp",5099,5100,"smaller"],["cmp",7810,7801,"bigger"],["cmp",2999,3001,"smaller"],["cmp",6450,6540,"bigger"],["cmp",9090,9009,"smaller"]]],
+    ["Round to the nearest 1,000",[["rnd",3182,1000],["rnd",6750,1000],["rnd",4500,1000],["rnd",1906,1000],["rnd",6499,1000]]]]},
+  {n:15,label:"Four-digit adding and subtracting",deck:ASP_DECK,fams:[
+    ["Adding four-digit numbers",["2314+4523","3482+1295","5678+2134","4756+3168","1999+2001","6045+2987"]],
+    ["Taking away four-digit numbers",["6857-2314","5273-1848","8000-2364","7204-3586","9150-4275","4003-1997"]]]},
+  {n:16,label:"Place value to a million",deck:BIG_PV,fams:[
+    ["Ten times as much",[["raw","10 ten-thousands","100,000"],["raw","10 hundred-thousands","1,000,000"],["raw","The 5 in 500 is how many times the 5 in 50?","10 times"],
+      ["raw","The 3 in 3,000 is how many times the 3 in 30?","100 times"],["raw","How many thousands make a million?","1,000 thousands"]]],
+    ["What a digit is worth, big numbers",[["val",347208,4],["val",615972,6],["val",82461,8],["val",509318,5],["val",274065,7],["val",936150,3]]],
+    ["Expanded form, big numbers",[["exp",52347],["exp",406080],["exp",730205],["exp",318000]]],
+    ["Number words",[["words",6042],["words",25300],["words",407019],["words",890000],["words",150008]]],
+    ["Bigger or smaller, big numbers",[["cmp",52347,52437,"bigger"],["cmp",199999,200001,"smaller"],["cmp",86150,8615,"bigger"],["cmp",340900,304900,"smaller"],["cmp",99999,100001,"bigger"],["cmp",615972,615792,"smaller"]]],
+    ["Round big numbers",[["rnd",52347,1000],["rnd",47208,10000],["rnd",347208,100000],["rnd",615972,10000],["rnd",86150,100],["rnd",949999,100000]]]]},
+  {n:17,label:"Adding and subtracting big numbers",deck:ASP_DECK,fams:[
+    ["Adding big numbers",["24516+13272","38457+26385","125400+62300","207845+356278","99999+1"]],
+    ["Taking away big numbers",["58764-23541","70000-26345","405210-132875","100000-37250","1000000-1"]]]},
+  {n:18,label:"Word problems with big numbers",deck:ASP_WORDS,fams:[
+    ["Bigger numbers",[["A school has 347 boys and 385 girls: how many children are in the school?","347+385","children"],
+      ["A library had 1,250 books and bought 475 more: how many books does it have now?","1250+475","books"],
+      ["A farm picked 2,480 apples and sold 1,365: how many apples are left?","2480-1365","apples"],
+      ["A plane flew 3,275 miles on Monday and 2,890 miles on Tuesday: how many miles did it fly?","3275+2890","miles"],
+      ["A town has 8,402 people and 3,517 of them are children: how many are grown-ups?","8402-3517","grown-ups"],
+      ["A mountain is 6,288 feet tall and a hill is 950 feet tall: how many feet taller is the mountain?","6288-950","feet"]]],
+    ["About how many",[["A game had 412 fans on Friday and 289 fans on Saturday: about how many fans is that, to the nearest hundred?","412+289","fans",100],
+      ["A book has 318 pages and Ana has read 189: about how many pages are left, to the nearest hundred?","318-189","pages",100],
+      ["A store sold 2,870 toys in May and 4,105 toys in June: about how many toys is that, to the nearest thousand?","2870+4105","toys",1000]]],
+    ["Two steps, bigger numbers",[["A baker made 450 rolls and 375 buns and sold 600 in all: how many are left?","450+375-600","rolls and buns"],
+      ["Sam had 1,500 points, lost 350, and then won 825: how many points does he have now?","1500-350+825","points"],
+      ["A train had 1,240 riders, then 385 got off and 160 got on: how many riders are on the train now?","1240-385+160","riders"]]]]}];
+const _bigBase=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS.addsub_path:null;   // the seven-stage record, as it was
+function bigRecord(u){ const r=_bigBase(u), sums=r.decks[0], words=r.decks[1], pv={ key:BIG_PV, mode:"flip", introCap:2, groupBy:"family", cards:[] };
+  let o=sums.cards.length+words.cards.length;   // the new cards come after every card the path had: none of those changes stage, order or back
+  BIG_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const x=bigCard(st.deck,c); (st.deck===BIG_PV?pv:st.deck===ASP_WORDS?words:sums).cards.push({name:x[0],def:x[1],family:fam,stage:st.n,order:++o}); })));
+  r.decks.push(pv);
+  r.stages=r.stages.concat(BIG_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  r.starterVer=2;   // 2 = stages 8 to 18, Big Numbers (＋ Add the new stages)
+  r.desc=r.desc+" Then eleven more stages for 2nd to 4th grade: numbers to 1,000, three-digit adding and subtracting with and without trading, rounding, estimating, thousands, four-digit adding and subtracting, place value to a million, and word problems with big numbers. The notebook\u2019s Big numbers page follows these cards.";
+  return r; }
+if(_bigBase) STARTER_UNITS.addsub_path=bigRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[BIG_PV]) STARTER_HOWTO[BIG_PV]={main:"Read the card out loud. They say the answer, then flip to check. For rounding, ask: which two tens (or hundreds) is it between, and which is closer? For what a digit is worth, name its place first: ones, tens, hundreds, thousands.",kid:"Say the answer out loud, then flip!"};
+// BIGNUMS_END
 // ADDSUBPATH_END
 // MEASUREPATH_START — 📏 Measure and Graphs Path: measuring length and reading graphs as a unit with a drill, for 1st–2nd grade
 // (Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing — "Build four new units: Bigger Adding and
@@ -62309,6 +62601,120 @@ function lafRecord(){ return { id:LAF_ID, starter:LAF_ID, starterVer:1,
 STARTER_UNITS[LAF_ID]=lafRecord;
 if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO[LAF_DECK]={main:"Read the card out loud; they say the answer, then flip to check. For \u201cFix it\u201d they say what is wrong: the capital letter and the end mark. For \u201cFind the\u201d they say the one word. Point out the same things in the book you are reading together.",kid:"Read the card. Say the answer, then flip!"};
 // LAFIRST_END
+// LANEXT_START — 📗 Language Arts: Next Steps — the 3rd and 4th grade grammar BETWEEN Language Arts: First Steps and the
+// Language Arts unit (Andrew 2026-12-24, to the 3rd–4th grade build list: "send out tons of sessions and get all the things built
+// and done"; found that day: First Steps stops at 2nd grade and Language Arts is 107 rule cards with no stages, so a 3rd or 4th
+// grader had no grammar unit that teaches in steps). His rule 2026-12-18: "Everything that he's learning in his notebook should be
+// tied to a unit, and the unit should be on … everything should be intertwined". His word 2026-12-24 on overlaps: "i think we
+// actually need to merge these overlaps and make sure current families have credit for what they have done".
+// So NOTHING IS TAUGHT TWICE — a card is one deck name + one card name, and this path lists the cards other things already have:
+//  · "Grammar" — the 20 grammar words of the app's own 3rd–4th Grammar list (noun … linking verb), same names, same backs. A child
+//    who has those cards has THESE cards: same progress, same due days.
+//  · Six Language Arts decks (Nouns & Pronouns, Verb Tenses, Plural Nouns, Subject-Verb Agreement, Punctuation, Capitalization):
+//    63 of that unit's 107 cards, byte for byte (LAN_SHARED), put in the order a 3rd–4th grader meets them. A child who moves on
+//    to Language Arts has those 63 done and only the other 44 left; a child already on Language Arts has them done here.
+//    The 44 left for Language Arts: Articles, I and me, myself, parentheses, colons, semicolons, acronyms, compass regions, the
+//    planets, a verb for two subjects that make one thing — and the six first-grade ones First Steps teaches its own way.
+//  · "Grammar Practice" — the only new cards (LAN_PRACTICE): a question on the front, the answer on the back. None repeats a First
+//    Steps card, and none is a synonym, antonym, simile, metaphor or idiom (those are the First Vocabulary unit's Word Skills deck).
+// Twelve stages: 1 Nouns and pronouns · 2 Verbs and their tenses · 3 More than one, and whose it is · 4 Adjectives, adverbs and
+// comparing · 5 Subject, predicate and matching verbs · 6 Joining words and kinds of sentences · 7 Commas · 8 Quotation marks and
+// titles · 9 Words that sound alike · then the 4th grade list: 10 Prepositions, objects and interjections · 11 Helping words and
+// word order · 12 Whole sentences and capitals. A period inside a NEW card's name is "․" (U+2024, as First Steps).
+// Language Arts and First Steps are not touched: no line of theirs, no card of theirs, and the Language Arts card file is only read by the test.
+// The notebooks print the Grammar Practice cards as written work (notebooks.js NB_LANEXT). Ellis hooks up by a tap (UNITATTACH's
+// 🔗 Hook up Ellis → the plan → Mom's Yes; never in ?dryrun=1): stage 1, his Grammar cards stay as they are, not one is written.
+// Registers itself here, so the registry's own lines are untouched. Writes: none of its own — ＋ Add's, the stage form's, the
+// hook-up's. More: NOTES_app_blocks.md § LANEXT.
+const LAN_ID="la_next_path", LAN_TERMS_DECK="Grammar", LAN_DECK="Grammar Practice";
+const LAN_STAGES=["Nouns and pronouns","Verbs and their tenses","More than one, and whose it is","Adjectives, adverbs and comparing","Subject, predicate and matching verbs","Joining words and kinds of sentences","Commas","Quotation marks and titles","Words that sound alike","Prepositions, objects and interjections","Helping words and word order","Whole sentences and capitals"];
+// the grammar words: [stage, name, back] — the names and backs of the built-in 3rd–4th Grammar list (test_la_next.js pins them equal)
+const LAN_TERMS=[[1,"noun","a person, place, thing, or idea"],[1,"pronoun","a word that takes the place of a noun"],[1,"abstract noun","something you cannot see or touch, like courage or freedom"],
+  [2,"verb","a word that shows action or state of being"],[2,"helping verb","helps the main verb show tense, like has, will, or was"],[2,"linking verb","connects the subject to a description, like is, am, or were"],
+  [3,"plural noun","means more than one, like cats or children"],[3,"possessive noun","shows ownership, like the dog's bone"],
+  [4,"adjective","a word that describes a noun"],[4,"adverb","a word that describes a verb, adjective, or other adverb"],
+  [5,"subject","who or what the sentence is about"],[5,"predicate","tells what the subject does or is"],
+  [6,"conjunction","a word that connects words or groups of words"],[6,"simple sentence","has one subject and one predicate"],[6,"compound sentence","two independent clauses joined by a conjunction"],[6,"complex sentence","has an independent and a dependent clause"],
+  [10,"preposition","a word that shows position or direction"],[10,"direct object","receives the action of the verb"],[10,"indirect object","tells to whom or for whom the action is done"],[10,"interjection","a word that expresses strong feeling"]];
+// the Language Arts cards this path shares: [deck, stage, family, [[front, back] …]] — each front and back is the Language Arts card file's own
+const LAN_SHARED=[
+  ["Nouns & Pronouns",1,"Common and proper nouns",[["The <u>lake</u> was filled with <u>boats</u>.","A common noun is a general person, place, or thing; it begins with a lowercase letter."],["The <u>girl</u> wore a blue <u>dress</u>.","A common noun is a general person, place, or thing; it begins with a lowercase letter."],["<u>Toni</u> lives in <u>Alaska</u>.","A proper noun is a specific person, place, or thing; it always begins with a capital letter."],["The <u>Great Pyramid of Giza</u> is located in <u>Egypt</u>.","A proper noun is a specific person, place, or thing; it always begins with a capital letter."]]],
+  ["Nouns & Pronouns",1,"Pronouns",[["<u>They</u> went to the library today.  (They = Sue and Jake)","A pronoun is a word used in place of one or more nouns."],["<u>He</u> borrowed his sister’s car.  (He = Ben)","A pronoun is a word used in place of one or more nouns."],["The fly landed on my food.  (not: The fly <u>it</u> landed on my food.)","Use a noun OR a pronoun, but not both together, in a sentence."],["The mountain has lots of snow on <u>it</u>.","A pronoun must agree with the noun it replaces. (mountain → it, not her)"],["Bob won! We were happy for <u>him</u>.","A pronoun must agree with the noun it replaces. (Bob → him, not it)"]]],
+  ["Verb Tenses",2,"Past, present and future",[["Aunt Corena <u>baked</u> my favorite cookies yesterday.","Past tense — the action already happened."],["Aunt Corena <u>bakes</u> my favorite cookies.","Present tense — the action is happening now."],["Aunt Corena <u>will bake</u> my favorite cookies tomorrow.","Future tense — the action will happen later."],["walk → walk<u>ed</u>   ·   open → open<u>ed</u>   ·   start → start<u>ed</u>","Most verbs are regular — add -ed to make the past tense."],["go → <u>went</u>   ·   eat → <u>ate</u>   ·   take → <u>took</u>   ·   write → <u>wrote</u>   ·   become → <u>became</u>","Irregular verbs don’t add -ed — the word itself changes in the past tense."]]],
+  ["Plural Nouns",3,"Making a noun plural",[["boat → boat<u>s</u>   ·   flower → flower<u>s</u>","Add -s to the end of most nouns to make them plural."],["gas → gas<u>es</u>   ·   dish → dish<u>es</u>   ·   box → box<u>es</u>   ·   tomato → tomato<u>es</u>","Add -es to nouns ending in s, ss, sh, ch, x (and sometimes o)."],["baby → bab<u>ies</u>   ·   strawberry → strawberr<u>ies</u>","If a noun ends in a consonant + y, change the y to i and add -es."],["donkey → donkey<u>s</u>   ·   monkey → monkey<u>s</u>","If a noun ends in a vowel + y, just add -s."],["man → <u>men</u>   ·   tooth → <u>teeth</u>   ·   mouse → <u>mice</u>   ·   foot → <u>feet</u>   ·   child → <u>children</u>","Some nouns change completely when they become plural (irregular)."],["fish → fish   ·   deer → deer   ·   sheep → sheep","Some nouns don’t change at all from singular to plural."]]],
+  ["Nouns & Pronouns",3,"Showing who owns it",[["Ralph<u>’s</u> bicycle is bright red.","A possessive noun shows ownership. Add ’s to make a singular or plural noun possessive."],["The children<u>’s</u> books are downstairs.","A possessive noun shows ownership. Add ’s to make a singular or plural noun possessive."],["Ms. Woods<u>’</u> grammar lessons are easy to understand.","If a noun already ends in s, add only an apostrophe (’) to make it possessive."],["The lawyers<u>’</u> offices are on the third floor.","If a noun already ends in s, add only an apostrophe (’) to make it possessive."],["Chelsea is <u>my</u> dog.","Use a possessive pronoun WITH a noun: my, your, his, her, our, their."],["Chelsea is <u>mine</u>.","Use a possessive pronoun BY ITSELF: mine, yours, his, hers, ours, theirs."]]],
+  ["Punctuation",3,"Apostrophe to show who owns it",[["That is the cat<b class=mast-hl>’</b>s food.","Apostrophe — to show possession (singular and plural nouns)."],["These are my friends<b class=mast-hl>’</b> bikes.","Apostrophe — to show possession (singular and plural nouns)."]]],
+  ["Subject-Verb Agreement",5,"The verb matches the subject",[["The boy <u>plays</u> with trucks.","Use a singular verb with a singular subject. (boy → plays)"],["The boys <u>play</u> with trucks.","Use a plural verb with a plural subject. (boys → play)"],["Rita and Melanie <u>are</u> good tennis players.","Two or more subjects joined by ‘and’ take a plural verb."],["He and she <u>were</u> the teams’ leaders.","Two or more subjects joined by ‘and’ take a plural verb."]]],
+  ["Punctuation",6,"Comma in a compound sentence",[["We were late<b class=mast-hl>,</b> so we missed the concert.","Comma — before a conjunction (and, but, or, so) to join two simple sentences."]]],
+  ["Punctuation",7,"Commas in a list, a date and an address",[["Raymond likes football<b class=mast-hl>,</b> soccer<b class=mast-hl>,</b> and hockey.","Comma — to separate words in a series."],["June 25<b class=mast-hl>,</b> 2010","Comma — to separate the day of the month from the year."],["March 3<b class=mast-hl>,</b> 1865","Comma — to separate the day of the month from the year."],["Queens<b class=mast-hl>,</b> New York","Comma — to separate a street address, city, and state."],["75 Rainier Lane<b class=mast-hl>,</b> Rochester<b class=mast-hl>,</b> New Hampshire","Comma — to separate a street address, city, and state."]]],
+  ["Punctuation",7,"Commas in a letter",[["Dear Susie<b class=mast-hl>,</b>","Comma — in a friendly letter after the greeting."],["Hi Uncle Fred<b class=mast-hl>,</b>","Comma — in a friendly letter after the greeting."],["Love<b class=mast-hl>,</b>","Comma — in a friendly letter following the closing."],["Yours truly<b class=mast-hl>,</b>","Comma — in a friendly letter following the closing."]]],
+  ["Punctuation",8,"Someone's exact words",[["Jacob asked<b class=mast-hl>,</b> “Where do you live?”","Comma — to separate the speaker from a direct quotation."],["<b class=mast-hl>“</b>Do your homework,<b class=mast-hl>”</b> Mr. Douglas said.","Quotation marks — at the beginning and end of a direct quotation."],["Dad asked, <b class=mast-hl>“</b>Will you take out the trash?<b class=mast-hl>”</b>","Quotation marks — at the beginning and end of a direct quotation."]]],
+  ["Capitalization",8,"Exact words and titles",[["Melinda said, “<u>You’re</u> my best friend.”","First word of a direct quotation."],["<u>Adventures of Tom Sawyer</u> is a good book.","Titles of books, movies, games, and magazines."],["We watched <u>The Chronicles of Narnia</u>.","Titles of books, movies, games, and magazines."],["Jesse likes to play <u>Madden NFL</u> with his friends.","Titles of books, movies, games, and magazines."]]],
+  ["Punctuation",9,"Apostrophe in a contraction",[["I didn<b class=mast-hl>’</b>t go to school today.","Apostrophe — in a contraction, to show where letters are left out."]]],
+  ["Capitalization",12,"People",[["<u>Mom</u> and <u>Dad</u> went out to dinner.","A relationship word used in place of a person’s name."],["Eddie Trujilo’s friends call him <u>E.T.</u>","Initials."],["My dentist’s name is <u>Doctor</u> Olson.","People’s titles and their abbreviations."],["My dentist’s name is <u>Dr.</u> Olson.","People’s titles and their abbreviations."]]],
+  ["Capitalization",12,"Places, groups and days",[["<u>Disney World</u> is in <u>Orlando</u>, <u>Florida</u>.","Names of places, cities, states, roads, and avenues."],["I live on <u>Fifth Street</u> and <u>Marble Road</u>.","Names of places, cities, states, roads, and avenues."],["Jenny is a <u>Girl Scout</u> leader.","Names of groups."],["My birthday is on <u>Tuesday</u>, <u>May</u> 8.","Days of the week, months of the year, and holidays."],["We’re going camping on <u>Labor Day</u>.","Days of the week, months of the year, and holidays."],["When I visited <u>France</u>, I spoke <u>French</u>.","Countries, languages, and nationalities."],["My grandparents are <u>German</u>.","Countries, languages, and nationalities."]]],
+  ["Punctuation",12,"Short forms",[["Fri<b class=mast-hl>.</b>   Aug<b class=mast-hl>.</b>   Ln<b class=mast-hl>.</b>   Mrs<b class=mast-hl>.</b>   Dr<b class=mast-hl>.</b>   U<b class=mast-hl>.</b>S<b class=mast-hl>.</b>","Period — after an abbreviation."],["Roger Smith’s initials are R<b class=mast-hl>.</b>S<b class=mast-hl>.</b>","Period — after a person’s initials."]]]];
+// the new cards: [stage, family, [[front, back] …]] — the front's first words say what kind of card it is (the notebook reads them)
+const LAN_PRACTICE=(()=>{ const pre=(p,rows)=>rows.map(r=>[p+r[0],r[1]]); return [
+  [1,"Find the nouns",pre("Find the two nouns: ",[["The puppy chewed a shoe.","puppy, shoe"],["My sister rode the bus.","sister, bus"],["A farmer planted corn.","farmer, corn"],["The teacher opened a window.","teacher, window"],["Rain filled the bucket.","Rain, bucket"],["Our team won the game.","team, game"]])],
+  [1,"Common or proper",pre("Common or proper noun: ",[["river","Common"],["Texas","Proper"],["Monday","Proper"],["city","Common"],["Dr. Lopez","Proper"],["holiday","Common"]])],
+  [1,"A noun you cannot touch",pre("Can you touch it: ",[["courage","No. It is an abstract noun."],["pillow","Yes"],["kindness","No. It is an abstract noun."],["freedom","No. It is an abstract noun."]])],
+  [1,"The pronoun that fits",pre("Which word fits: ",[["Maria lost ___ hat. (her, their)","her"],["The boys ate ___ lunches. (his, their)","their"],["Dad said ___ would drive. (he, it)","he"],["The tree dropped ___ leaves. (its, her)","its"],["Mom and I hope ___ can go. (we, they)","we"],["Please give the book to ___. (him, he)","him"]])],
+  [2,"Find the helping verb",pre("Find the helping verb: ",[["She has eaten lunch.","has"],["We will bake bread.","will"],["The dog was barking.","was"],["They are building a fort.","are"]])],
+  [2,"Find the linking verb",pre("Find the linking verb: ",[["The soup is hot.","is"],["My cousins are tall.","are"],["I am ready.","am"],["The puppies were sleepy.","were"]])],
+  [2,"Verbs that break the rule",pre("Past tense of: ",[["go","went"],["eat","ate"],["see","saw"],["run","ran"],["come","came"],["give","gave"],["take","took"],["know","knew"],["write","wrote"],["bring","brought"],["think","thought"],["catch","caught"]])],
+  [2,"Which tense is it",pre("Past, present or future: ",[["She will sing tonight.","Future"],["He kicked the ball.","Past"],["The baby sleeps.","Present"],["We painted the fence.","Past"],["I will call you.","Future"],["The bell rings at noon.","Present"]])],
+  [3,"Plurals that break the rule",pre("More than one: ",[["leaf","leaves"],["wolf","wolves"],["knife","knives"],["shelf","shelves"],["goose","geese"],["woman","women"],["person","people"],["ox","oxen"],["sheep","sheep"],["deer","deer"],["hero","heroes"],["city","cities"],["key","keys"]])],
+  [3,"Show who owns it",pre("Show who owns it: ",[["the bone of the dog","the dog's bone"],["the hat of my sister","my sister's hat"],["the nest of the bird","the bird's nest"],["the toys of the boys","the boys' toys"],["the room of the girls","the girls' room"],["the coats of the children","the children's coats"]])],
+  [4,"Find the adjective",pre("Find the adjective: ",[["The sleepy cat yawned.","sleepy"],["We climbed a steep hill.","steep"],["She wore a purple scarf.","purple"],["A noisy truck drove by.","noisy"]])],
+  [4,"Find the adverb",pre("Find the adverb: ",[["The dog ran quickly.","quickly"],["She sang softly.","softly"],["We will leave soon.","soon"],["He carefully poured the milk.","carefully"],["The kids played outside.","outside"],["I always brush my teeth.","always"]])],
+  [4,"Adjective or adverb",pre("Adjective or adverb: ",[["slowly","Adverb"],["green","Adjective"],["never","Adverb"],["brave","Adjective"],["loudly","Adverb"],["tiny","Adjective"]])],
+  [4,"Comparing",pre("Comparing two: ",[["tall","taller"],["big","bigger"],["happy","happier"],["good","better"],["bad","worse"],["careful","more careful"]]).concat(pre("Comparing three or more: ",[["tall","tallest"],["big","biggest"],["happy","happiest"],["good","best"],["bad","worst"],["careful","most careful"]]))],
+  [5,"Find the subject",pre("Find the subject: ",[["My brother plays the drums.","My brother"],["The old truck rattled down the road.","The old truck"],["Two squirrels chased each other.","Two squirrels"],["Grandma baked a pie.","Grandma"]])],
+  [5,"Find the predicate",pre("Find the predicate: ",[["My brother plays the drums.","plays the drums"],["The old truck rattled down the road.","rattled down the road"],["Two squirrels chased each other.","chased each other"],["Grandma baked a pie.","baked a pie"]])],
+  [5,"The verb that matches",pre("Which word fits: ",[["The dogs ___ fast. (run, runs)","run"],["My sister ___ the piano. (play, plays)","plays"],["The birds ___ in the morning. (sing, sings)","sing"],["Sam and Eli ___ best friends. (is, are)","are"],["The bus ___ at eight. (leave, leaves)","leaves"],["We ___ ready to go. (was, were)","were"]])],
+  [6,"Find the conjunction",pre("Find the conjunction: ",[["I wanted to play, but it rained.","but"],["We can walk or ride bikes.","or"],["She was tired, so she went to bed.","so"],["Tom and Ana built a fort.","and"],["I stayed inside because it was cold.","because"],["We will eat when Dad gets home.","when"]])],
+  [6,"Which kind of sentence",pre("Simple, compound or complex: ",[["The dog barked.","Simple"],["The dog barked, and the cat ran.","Compound"],["The cat ran because the dog barked.","Complex"],["We ate lunch at the park.","Simple"],["I like apples, but my brother likes pears.","Compound"],["When the bell rang, we lined up.","Complex"]])],
+  [7,"Add the commas",pre("Add the commas: ",[["We packed apples bread and cheese.","We packed apples, bread, and cheese."],["I was born on May 4 2017.","I was born on May 4, 2017."],["My aunt lives in Denver Colorado.","My aunt lives in Denver, Colorado."],["She has a dog a cat and a fish.","She has a dog, a cat, and a fish."],["We moved on June 12 2024.","We moved on June 12, 2024."],["He ran jumped and laughed.","He ran, jumped, and laughed."],["Our trip starts in Austin Texas.","Our trip starts in Austin, Texas."],["I wanted to swim but the pool was closed.","I wanted to swim, but the pool was closed."]])],
+  [8,"Add the quotation marks",pre("Add the quotation marks: ",[["Mom said, Let's go home.","Mom said, \u201cLet's go home.\u201d"],["Where is my shoe? asked Ben.","\u201cWhere is my shoe?\u201d asked Ben."],["Dad said, Dinner is ready.","Dad said, \u201cDinner is ready.\u201d"],["I found it! shouted Mia.","\u201cI found it!\u201d shouted Mia."]])],
+  [8,"Capitals in a title",pre("Write the title with capitals: ",[["charlotte's web","Charlotte's Web"],["the cat in the hat","The Cat in the Hat"],["where the wild things are","Where the Wild Things Are"],["frog and toad are friends","Frog and Toad Are Friends"]])],
+  [9,"Their, there and they're",pre("Which word fits: ",[["___ dog is barking. (Their, There, They're)","Their"],["Put the box over ___. (their, there, they're)","there"],["___ going to be late. (Their, There, They're)","They're"],["The twins lost ___ mittens. (their, there, they're)","their"]])],
+  [9,"To, too and two",pre("Which word fits: ",[["I have ___ cats. (to, too, two)","two"],["We went ___ the lake. (to, too, two)","to"],["This soup is ___ hot. (to, too, two)","too"],["Can I come ___? (to, too, two)","too"]])],
+  [9,"Your and you're, its and it's",pre("Which word fits: ",[["Is this ___ coat? (your, you're)","your"],["___ my best friend. (Your, You're)","You're"],["The bird hurt ___ wing. (its, it's)","its"],["___ time for lunch. (Its, It's)","It's"]])],
+  [10,"Find the preposition",pre("Find the preposition: ",[["The cat hid under the bed.","under"],["We walked across the bridge.","across"],["The ball rolled behind the couch.","behind"],["She sat beside her friend.","beside"]])],
+  [10,"Find the prepositional phrase",pre("Find the prepositional phrase: ",[["The cat hid under the bed.","under the bed"],["We ate lunch after the game.","after the game"],["A bird landed on the fence.","on the fence"],["He ran through the tall grass.","through the tall grass"]])],
+  [10,"Find the object",pre("Find the direct object: ",[["Dad kicked the ball.","ball"],["Mia read a book.","book"],["The dog chased the squirrel.","squirrel"],["We planted tomatoes.","tomatoes"]]).concat(pre("Find the indirect object: ",[["Mom gave Sam a cookie.","Sam"],["I sent Grandpa a letter.","Grandpa"],["The coach threw Ana the ball.","Ana"]]))],
+  [10,"Find the interjection",pre("Find the interjection: ",[["Wow, that was close!","Wow"],["Ouch! I stubbed my toe.","Ouch"],["Hooray, we won!","Hooray"]])],
+  [11,"Is, was or will be",pre("Which word fits: ",[["She ___ reading right now. (is, was, will be)","is"],["Yesterday at noon he ___ eating lunch. (is, was, will be)","was"],["Tomorrow we ___ driving to the beach. (are, were, will be)","will be"],["I ___ sleeping when the phone rang. (am, was, will be)","was"]])],
+  [11,"Can, may and must",pre("Which word fits: ",[["You ___ wear a seat belt. It is the law. (may, must)","must"],["Ellie ___ swim across the pool. She knows how. (can, must)","can"],["It ___ rain later. We are not sure. (might, must)","might"],["___ I have a drink of water, please? (May, Must)","May"]])],
+  [11,"Who, which and that",pre("Which word fits: ",[["The girl ___ won the race is my sister. (who, which)","who"],["The book ___ I read was funny. (that, who)","that"],["The boy ___ bike broke walked home. (whose, which)","whose"],["My bike, ___ is red, has a flat tire. (which, who)","which"]])],
+  [11,"The order of describing words",pre("Which sounds right: ",[["a small red bag or a red small bag","a small red bag"],["two big dogs or big two dogs","two big dogs"],["an old wooden chair or a wooden old chair","an old wooden chair"],["three little green frogs or green three little frogs","three little green frogs"]])],
+  [12,"Whole sentences",pre("Sentence, fragment or run-on: ",[["Ran to the store.","Fragment. It has no subject."],["The dog ran to the store.","Sentence"],["I like cats they are soft.","Run-on"],["Because it was raining.","Fragment. The thought is not finished."],["We packed our bags and left.","Sentence"],["The sun came up the birds sang.","Run-on"]])],
+  [12,"Fix the run-on",pre("Fix the run-on: ",[["I like cats they are soft.","I like cats. They are soft."],["The sun came up the birds sang.","The sun came up. The birds sang."],["We were hungry we made tacos.","We were hungry. We made tacos."],["It was late I went to bed.","It was late. I went to bed."]])]
+]; })();
+function _lanDecks(){ const T={key:LAN_TERMS_DECK,mode:"flip",introCap:2,groupBy:"family",cards:[]}, P={key:LAN_DECK,mode:"flip",introCap:2,groupBy:"family",cards:[]}, by={}, order=[];
+  LAN_TERMS.forEach(([st,nm,def])=>T.cards.push({name:nm,def,family:LAN_STAGES[st-1],stage:st,order:T.cards.length+1}));
+  LAN_SHARED.forEach(([dk,st,fam,cs])=>{ if(!by[dk]){ by[dk]={key:dk,mode:"flip",introCap:2,groupBy:"family",cards:[]}; order.push(by[dk]); }
+    cs.forEach(([nm,def])=>by[dk].cards.push({name:nm,def,family:fam,stage:st,order:by[dk].cards.length+1})); });
+  LAN_PRACTICE.forEach(([st,fam,cs])=>cs.forEach(([nm,def])=>P.cards.push({name:String(nm).replace(/\./g,"\u2024"),def,family:fam,stage:st,order:P.cards.length+1})));
+  return [T].concat(order,[P]); }
+function lanRecord(){ return { id:LAN_ID, starter:LAN_ID, starterVer:1,
+  title:"Language Arts: Next Steps", emoji:"\u{1F4D7}", nbInsert:false, family:"language", familyOrder:0.5,   // drills; the notebooks' Grammar page prints the Grammar Practice cards as written work
+  desc:"Grammar for 3rd and 4th grade, the step between Language Arts: First Steps and the Language Arts unit: nouns and pronouns, verbs and their tenses, plurals and who owns it, adjectives, adverbs and comparing, subject and predicate, joining words and kinds of sentences, commas, quotation marks, words that sound alike (their, there, they\u2019re), then the 4th grade list: prepositions and objects, helping words, word order, fragments and run-ons, capitals. Three kinds of card: a grammar word and what it means, a rule with an example (the same cards the Language Arts unit uses, so nothing is learned twice), and a practice question. The notebook\u2019s Grammar page prints the practice cards as written work, only from the cards the child has.",
+  stages:LAN_STAGES.map((l,i)=>({n:i+1,label:l,weeklyFrom:0})),
+  decks:_lanDecks() }; }
+STARTER_UNITS[LAN_ID]=lanRecord;
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[LAN_DECK]={main:"Read the card out loud; they say the answer, then flip to check. \u201cFind the\u201d cards: they say the word or words. \u201cWhich word fits\u201d: they read the sentence with their word. Ask why now and then.",kid:"Read the card. Say the answer, then flip!"};
+  if(!STARTER_HOWTO[LAN_TERMS_DECK]) STARTER_HOWTO[LAN_TERMS_DECK]={main:"Read the grammar word; they say what it means in their own words and give an example, then flip to check. Their own words count when the idea is right.",kid:"What does this grammar word mean? Give an example!"};
+}
+// Ellis's hook-up row (read in the Howe family only, uaSpec): stage 1, so no stage's practice cards are passed over. His Grammar
+// cards from later stages stay and count when he gets there (keepLater); a Grammar or Language Arts card that is not a stage-1
+// card stays as it is too (strayOk); the stage-1 cards he lacks join the end of his lists (fill); the Grammar Practice deck is new
+// to him, so it gets the path's card style (newDeckStyle). No row once Language Arts was grown (LAGROW) for him: that step moved
+// nine of his grammar words onto First Language Lessons cards, and this hook-up would start those nine again as new cards.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAN_ID]={ get ellis(){ return (typeof laGrowRetired==="function"&&laGrowRetired("ellis",LAN_TERMS_DECK))?undefined:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
+// LANEXT_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
 // in envirothon.js (lazy); the database record stays THIN (~2 KB) — copying the cards the usual way would write 1.2 MB that every
@@ -64496,6 +64902,280 @@ function picvAdd(rec){
 { const _picvBase=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>picvAdd(_picvBase()); }
 if(!STARTER_HOWTO[PICV_DECK]) STARTER_HOWTO[PICV_DECK]={main:"Read the word out loud and look at the picture together. They show you or tell you what it means, then you flip to check. Acting it out counts: big arms for big, a toy under a cup for under, a sad face for sad. Use the word again through the day.",kid:"Show me or tell me what it means!"};
 // PKVOCAB_END
+// VOCAB34_START — 📚 First Vocabulary grows up to 3rd and 4th grade (Dad 2026-12-24, on the 3rd–4th grade build list: "get all the
+// things built and done"; the list's piece 6: "Vocabulary 3rd–4th: the Word of the day words as drill cards (so the paper word is a
+// drilled word), synonyms and antonyms, words with two meanings, similes, metaphors, idioms. Word meanings page opened to
+// 3rd–4th"; his words the same day: "merge these overlaps and make sure current families have credit for what they have done";
+// his rule 2026-12-18: everything a kid learns comes from a unit that is on for them). Not a new unit: twelve more stages on
+// the same unit, after its three, so nobody moves:
+//   · Stages 4–8, "3rd grade words", and 9–13, "4th grade words": the 📖 Word of the day ladder's own 3rd and 4th grade words
+//     (ladders/word_of_day.json, 24 groups of five in each grade, in the ladder's order, about 25 words to a stage) as cards on
+//     the same "Vocabulary" deck. The back is the ladder's own meaning, so the word on the daily page and the card say the same
+//     thing. The ladder's synonyms and example sentence ride along here for the paper (notebooks.js NB_VOCAB34), not on the card.
+//   · Stages 14–15, "Science and study words": the built-in 4th grade Vocabulary list (MAST_ELLIS_BANK.Vocabulary), each back
+//     MAST_VOCAB_DEFS' own, so a child who has that deck holds these very cards: same deck + same word = the same card.
+//   · ONE card per word, shared: a word the unit already holds (brave, vast, curious … 12 of them sit on Stages 1–3) is not
+//     written again, it stays where it is with its credit; a word the app already has a back for (scarce, observe, melt …)
+//     keeps that back, so no other deck's card of the same name ever changes its back.
+//   · A SIDE deck, "Word Skills" (side:true, WFSPELL's rule: it follows the stage and never holds it back), on Stages 4–13:
+//     synonyms, antonyms, similes, everyday sayings, words with two meanings (3rd grade: L.3.4, L.3.5a), then synonyms and
+//     antonyms again, metaphors, idioms, proverbs, two-meaning words and context clues (4th grade: L.4.5a–c). The synonym cards
+//     ask about that stage's own words. The ladder's ten two-meaning words (bat, light … draft) are cards here, both meanings
+//     on the back, and not on the Vocabulary deck, where one word has one back.
+//   · A family that already added First Vocabulary gets all of it only by Mom's "＋ Add the new stages" tap (STARTERUP;
+//     starterVer 2 → 3): stages, cards and the new deck join the unit; no kid gets a card, a kid on Stages −4 … 3 keeps stage,
+//     cards and place, and reaches Stage 4 with the stock ➡ like any next stage.
+//   · The 4th grader's hook-up (UNITATTACH, 🔗 → the plan → Mom's Yes, never in ?dryrun=1): his row is added to LOOSEDECKS' own
+//     table here. His stage is the first 4th grade stage (9 up) with a word not yet on his ladder (v34Frontier); his 45 cards
+//     stay exactly as they are (keepLater: the ones from later stages count when he gets there), that stage's words he lacks join
+//     the END of his list with their backs, and the Word Skills deck starts as flip cards, two new at a time. No card is written.
+//   · gradeStart says where a new 3rd or 4th grader begins (Stage 4 or 9) for the one-tap start, once that button covers
+//     those grades (that button reads only the grades it lists, so today nothing changes there).
+// window.haVocab34 hands the notebook what it needs (a word's meaning, synonyms and example; a Word Skills card as a question).
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § VOCAB34.
+const V34_DECK="Word Skills";
+// stage → the ladder's groups: [group, [[word, meaning, synonyms, example sentence], …]]  (made from ladders/word_of_day.json;
+// test_vocab34.js holds every row equal to that file). Stages 14–15 carry no meaning here: theirs is MAST_VOCAB_DEFS' own.
+const V34_SETS=[
+  {n:4,label:"3rd grade words, set 1",groups:[
+    ["How much",[["plenty","As much as you need, or more.","lots, enough","We have plenty of crayons for everyone."],["several","More than two, but not very many.","some, a few","I read several books over the weekend."],["entire","All of something, with nothing left out.","whole, complete","The dog ate the entire sandwich."],["amount","How much there is of something.","quantity, total","Add a small amount of water to the paint."],["empty","Having nothing inside.","bare, hollow","The cookie jar was empty by Friday."]]],
+    ["Size & degree",[["huge","Very, very big.","giant, enormous","A huge truck rumbled down our street."],["tiny","Very small.","little, wee","A tiny ant carried a crumb across the table."],["wide","Far from one side to the other.","broad, roomy","The river was too wide to throw a stone across."],["narrow","Not wide; close together from side to side.","thin, tight","We walked single file down the narrow path."],["average","Not too big and not too small; in the middle.","normal, medium","It was an average day, not too hot or too cold."]]],
+    ["Speed & time",[["quick","Fast; done in a short time.","fast, speedy","Take a quick look at your work before you hand it in."],["sudden","Happening fast, when you don't expect it.","unexpected, quick","A sudden noise made the cat jump."],["early","Before the usual time.","ahead of time, soon","We left early so we would not miss the bus."],["often","Many times.","frequently, a lot","We often play tag after lunch."],["instant","A very short moment of time.","moment, second","The lights went out for an instant."]]],
+    ["Ways of saying",[["whisper","To speak very softly.","murmur, mumble","Please whisper in the library."],["shout","To say something very loudly.","yell, holler","We had to shout across the windy field."],["explain","To tell how something works or why it happened.","tell, make clear","Can you explain how you solved the puzzle?"],["describe","To tell what something is like.","tell about, picture","Describe your favorite animal in three sentences."],["grumble","To complain in a low, unhappy voice.","complain, gripe","My brother will grumble when it is time for bed."]]],
+    ["Thinking",[["wonder","To think about something you want to know.","ask yourself, be curious","I wonder why the sky is blue."],["guess","To give an answer when you are not sure.","estimate, suppose","Guess how many beans are in the jar."],["decide","To make up your mind.","choose, pick","We need to decide which game to play."],["imagine","To make a picture of something in your mind.","picture, pretend","Imagine you could fly like a bird."],["remember","To keep something in your mind, or bring it back.","recall, recollect","Remember to bring your library book."]]]]},
+  {n:5,label:"3rd grade words, set 2",groups:[
+    ["Courage & fear",[["brave","Showing that you can face danger or fear.","bold, fearless","The brave firefighter carried the kitten down the ladder."],["afraid","Feeling fear.","scared, frightened","My little sister is afraid of the dark."],["nervous","Worried and a little scared.","jittery, uneasy","I felt nervous before the spelling bee."],["shiver","To shake a little because you are cold or scared.","shake, quiver","The wet puppy began to shiver."],["daring","Willing to try something risky.","bold, adventurous","The daring diver jumped from the high board."]]],
+    ["Moods",[["proud","Feeling good about something you or someone else did.","pleased, satisfied","I was proud of my clean room."],["upset","Unhappy or worried.","sad, troubled","He was upset when his tower fell down."],["calm","Quiet and peaceful, not worried or excited.","peaceful, relaxed","The lake was calm in the morning."],["lonely","Sad because you are alone.","alone, left out","The new girl felt lonely on her first day."],["excited","Very happy and eager about something.","thrilled, eager","We were excited about the trip to the zoo."]]],
+    ["Good character",[["kind","Nice and caring toward others.","caring, gentle","It was kind of you to share your snack."],["honest","Telling the truth.","truthful, fair","An honest player admits when the ball was out."],["helpful","Ready to help.","useful, caring","A helpful neighbor carried our groceries."],["fair","Treating everyone the same way.","just, even","It is fair to take turns on the swing."],["polite","Having good manners.","courteous, respectful","A polite guest says please and thank you."]]],
+    ["Poor character",[["rude","Not polite; having bad manners.","impolite, mean","It is rude to talk with your mouth full."],["bossy","Always telling other people what to do.","pushy, demanding","Nobody wanted to play with the bossy kid."],["lazy","Not wanting to work or do anything.","idle, slow","The lazy cat slept all afternoon."],["sneaky","Doing things in a secret, tricky way.","sly, tricky","The sneaky raccoon took the trash bag."],["grumpy","In a bad mood and easily annoyed.","cranky, crabby","Dad is grumpy before his morning coffee."]]],
+    ["Help & harm",[["protect","To keep someone or something safe.","guard, defend","A helmet will protect your head."],["harm","To hurt someone or something.","hurt, injure","Too much sun can harm your skin."],["share","To let someone else have or use part of something.","divide, give","Let's share the last orange."],["repair","To fix something that is broken.","fix, mend","Grandpa can repair the broken chair."],["destroy","To ruin something completely.","wreck, ruin","The storm could destroy the sandcastle."]]]]},
+  {n:6,label:"3rd grade words, set 3",groups:[
+    ["Change",[["switch","To change from one thing to another.","change, trade","Let's switch seats so you can see better."],["replace","To put a new thing in place of an old one.","swap, substitute","We need to replace the batteries in the remote."],["melt","To change from a solid to a liquid by heating.","thaw, soften","The snowman will melt in the sun."],["improve","To make something better.","get better, fix up","Practice will improve your reading."],["grow","To get bigger or older.","develop, sprout","Seeds grow into plants."]]],
+    ["Start & stop",[["begin","To start.","start, open","The movie will begin at seven."],["finish","To come to the end of something.","end, complete","Finish your dinner before dessert."],["quit","To stop doing something.","stop, give up","Never quit when something is hard."],["continue","To keep going.","go on, carry on","We will continue the story tomorrow."],["delay","To make something happen later than planned.","postpone, hold up","The snow will delay the school bus."]]],
+    ["Clear & unclear",[["clear","Easy to see through or to understand.","plain, see-through","The directions were clear and easy to follow."],["simple","Easy; not hard to understand or do.","easy, plain","The recipe has only three simple steps."],["puzzle","A game or problem that makes you think hard.","riddle, mystery","It took an hour to finish the jigsaw puzzle."],["mystery","Something that is hard to explain or understand.","puzzle, secret","Where my left sock went is a mystery."],["hidden","Kept out of sight.","secret, out of sight","We found a hidden path behind the barn."]]],
+    ["Old & new",[["past","The time that has already happened.","before, history","In the past, people wrote with feather pens."],["future","The time that has not happened yet.","later, tomorrow","In the future, I want to be a vet."],["invent","To make something new that no one has made before.","create, design","She wants to invent a robot that folds laundry."],["fresh","Newly made, picked or cleaned.","new, crisp","We bought fresh strawberries at the market."],["worn","Damaged or thin from a lot of use.","used, frayed","My worn sneakers have a hole in the toe."]]],
+    ["Truth & tricks",[["truth","What really happened; what is real.","fact, reality","Always tell the truth."],["trick","Something done to fool someone or to amaze them.","prank, stunt","The magician did a card trick."],["pretend","To act as if something is true when it is not.","make believe, act","Let's pretend the floor is lava."],["secret","Something you keep to yourself and do not tell.","mystery, private thing","Can you keep a secret?"],["real","True; not fake or made up.","actual, true","Is that a real diamond or a toy one?"]]]]},
+  {n:7,label:"3rd grade words, set 4",groups:[
+    ["Agree & argue",[["agree","To think the same way as someone else.","go along, accept","We all agree that pizza is the best."],["argue","To disagree with someone in an angry way.","fight, quarrel","My brothers argue about whose turn it is."],["promise","To say you will surely do something.","pledge, vow","I promise to clean my room after lunch."],["refuse","To say no to something.","decline, reject","The cat will refuse to take a bath."],["vote","To choose by raising your hand or marking a paper.","choose, elect","The class will vote on a name for the fish."]]],
+    ["Strong & weak",[["tough","Strong and hard to break or hurt.","strong, rugged","These boots are tough enough for mud and snow."],["weak","Not strong.","feeble, frail","The baby bird was too weak to fly."],["steady","Firm and not shaking.","stable, firm","Hold the ladder steady while I climb."],["solid","Hard and firm all the way through.","firm, hard","The pond froze solid in January."],["gentle","Soft and careful, not rough.","soft, tender","Be gentle when you pet the bunny."]]],
+    ["Land & place",[["valley","Low land between hills or mountains.","dale, hollow","A river runs through the green valley."],["coast","The land next to the ocean.","shore, seaside","We drove along the coast to see the lighthouse."],["swamp","Soft, wet land where trees and plants grow in water.","marsh, bog","Frogs and turtles live in the swamp."],["meadow","A field of grass and wildflowers.","field, pasture","Cows were eating in the meadow."],["cliff","A high, steep wall of rock.","bluff, rock face","Birds built nests on the side of the cliff."]]],
+    ["People",[["neighbor","A person who lives near you.","nearby friend, resident","Our neighbor waters our plants when we travel."],["stranger","A person you do not know.","newcomer, unknown person","Never get in a car with a stranger."],["crew","A group of people who work together.","team, staff","The ship's crew raised the sails."],["leader","A person who guides or is in charge of a group.","captain, head","The leader of the hike carried the map."],["audience","The people who watch or listen to a show.","crowd, viewers","The audience clapped after the song."]]],
+    ["Effort",[["practice","To do something again and again to get better.","rehearse, train","I practice piano every day."],["effort","The hard work you put into something.","work, try","She put a lot of effort into her science project."],["chore","A small job you do regularly at home.","task, job","Feeding the dog is my chore."],["goal","Something you want to do and work toward.","aim, target","My goal is to read twenty books this year."],["succeed","To do what you tried to do.","win, make it","If you keep trying, you will succeed."]]]]},
+  {n:8,label:"3rd grade words, set 5",groups:[
+    ["Danger & safety",[["danger","Something that could hurt you.","risk, threat","Thin ice is a danger to skaters."],["warn","To tell someone about danger before it happens.","alert, caution","The sign warns people about the steep hill."],["escape","To get away from something.","get free, flee","The hamster tried to escape from its cage."],["injury","Harm done to a body.","hurt, wound","A sprained ankle is a common injury."],["emergency","A dangerous problem that needs help right away.","crisis, urgent trouble","Call 911 in an emergency."]]],
+    ["Looking",[["spot","To see or find something.","notice, see","Can you spot the deer in the trees?"],["peek","To take a quick, secret look.","peep, glance","No peeking at your presents!"],["search","To look carefully for something.","hunt, look for","We had to search the house for the keys."],["discover","To find something for the first time.","find, uncover","The children discover a bird's nest in the bush."],["view","What you can see from a place.","scene, sight","The view from the hilltop was beautiful."]]],
+    ["Importance",[["important","Mattering a lot.","big, serious","It is important to wash your hands."],["main","The biggest or most important.","chief, central","The main road goes through the middle of town."],["extra","More than what is usual or needed.","additional, spare","Bring an extra pencil just in case."],["special","Different and better than usual.","unusual, important","Grandma made a special cake for my birthday."],["useless","Not able to help or do its job.","worthless, no good","A flashlight with no batteries is useless."]]],
+    ["Common & unusual",[["usual","The way it most often is.","normal, regular","We ate dinner at the usual time."],["strange","Not like anything you know; odd.","weird, odd","We heard a strange noise in the attic."],["normal","The way things usually are.","usual, regular","A normal temperature is about 98.6 degrees."],["odd","Strange or unusual; also, a number like 1, 3 or 5.","weird, unusual","It was odd to see snow in May."],["surprise","Something you did not expect.","shock, wonder","The party was a big surprise."]]]]},
+  {n:9,label:"4th grade words, set 1",groups:[
+    ["How much",[["portion","A portion is one part or share of something larger.","share, part, serving","I ate a big portion of spaghetti at dinner."],["scarce","If something is scarce, there is very little of it and it is hard to find.","rare, limited, scanty","Fresh water is scarce in the desert."],["numerous","Numerous means many or very many.","many, countless, plentiful","The sky was full of numerous stars last night."],["sufficient","Sufficient means as much as you need.","enough, adequate, ample","Is there sufficient paper for the whole class?"],["supply","A supply is an amount of something kept for later use, and to supply is to give someone what they need.","stock, store, provide","The school will supply pencils for the big test."]]],
+    ["Size & degree",[["vast","Vast means extremely large in size or amount.","huge, immense, boundless","The ocean looked vast from the top of the cliff."],["enormous","Enormous means much bigger than normal.","huge, gigantic, immense","An enormous wave rolled onto the beach."],["miniature","Miniature means very small, and a miniature is a tiny copy of something bigger.","tiny, small, compact","She keeps a miniature of the Eiffel Tower on her shelf."],["enlarge","To enlarge something is to make it bigger.","expand, magnify, increase","We will enlarge the photo so everyone can see it."],["slight","Slight means small in amount or not very serious.","small, minor, slim","There is a slight chance of rain this afternoon."]]],
+    ["Speed & time",[["swift","Swift means moving or happening very fast.","fast, speedy, rapid","The swift runner won the race easily."],["gradually","Gradually means little by little over a long time.","slowly, steadily, progressively","The ice gradually melted in the warm sun."],["hasty","A hasty choice is one made too fast without careful thought.","rushed, hurried, rash","I made a hasty guess on the quiz and got it wrong."],["frequent","Frequent means happening often.","common, regular, repeated","Our dog makes frequent trips to the water bowl."],["moment","A moment is a very short amount of time.","instant, second, flash","Wait just a moment while I tie my shoe."]]],
+    ["Ways of saying",[["plead","To plead is to ask for something in a very serious or emotional way.","beg, implore, appeal","I had to plead with my mom for five more minutes at the park."],["coax","To coax is to gently and patiently get someone to do something.","urge, cajole, entice","She had to coax the kitten down from the tree with a treat."],["murmur","To murmur is to speak in a very low, soft voice, and a murmur is that quiet sound.","whisper, mumble, mutter","A murmur of excitement ran through the crowd."],["exclaim","To exclaim is to say something suddenly and loudly because you are surprised or excited.","shout, cry, yell","We all exclaim with joy when the fireworks begin."],["rumor","A rumor is a story that people pass along that may not be true.","gossip, hearsay, talk","There was a rumor at school that we would get a snow day."]]],
+    ["Thinking",[["ponder","To ponder is to think about something carefully for a long time.","consider, reflect, contemplate","I like to ponder what it would be like to live on the moon."],["analyze","To analyze is to study something closely by looking at each of its parts.","examine, study, investigate","Scientists analyze rocks to learn how old they are."],["assume","To assume is to believe something is true without checking.","suppose, presume, guess","I assume the bus is late because of the snow."],["curious","If you are curious, you want to learn or know more about something.","inquisitive, interested, keen","The curious puppy sniffed every corner of the room."],["notion","A notion is an idea or belief about something.","idea, concept, belief","She had a notion that the cat was hiding in the closet."]]]]},
+  {n:10,label:"4th grade words, set 2",groups:[
+    ["Courage & fear",[["valiant","A valiant person is brave and determined even when things are hard.","brave, courageous, gallant","The valiant knight saved the village in the story."],["timid","A timid person is shy and easily scared.","shy, fearful, bashful","The timid rabbit ran back into its hole."],["hesitate","To hesitate is to pause before acting because you feel unsure.","pause, waver, falter","Do not hesitate to ask the teacher if you are confused."],["tremble","To tremble is to shake a little because you are scared, cold, or excited.","shake, shiver, quiver","My hands tremble when I stand up to give a speech."],["dread","To dread something is to be very afraid of what will happen, and dread is that strong fear.","fear, terror, horror","She felt a sense of dread before walking onto the stage."]]],
+    ["Moods",[["eager","If you are eager, you want very much to do or get something.","keen, enthusiastic, excited","The eager students lined up to see the science show."],["weary","Weary means very tired.","tired, exhausted, fatigued","The weary hikers sat down by the trail."],["gloomy","Gloomy means dark and sad, or feeling without hope.","dismal, glum, dreary","The gloomy weather kept us indoors all day."],["frantic","A frantic person is so worried or rushed that they cannot stay calm.","frenzied, panicked, desperate","We made a frantic dash to catch the bus."],["delight","Delight is great joy, and to delight someone is to please them very much.","joy, pleasure, glee","The magician will delight the children with a new trick."]]],
+    ["Good character",[["humble","A humble person does not brag or think they are better than others.","modest, unassuming, meek","The humble champion thanked her team before taking any credit."],["generosity","Generosity is the quality of giving freely to others.","kindness, charity, giving","Her generosity made the class food drive a big success."],["loyal","A loyal friend stays faithful and supports you no matter what.","faithful, devoted, true","Our loyal dog waits by the door every afternoon."],["courteous","A courteous person is polite and shows respect to others.","polite, respectful, civil","It is courteous to say thank you after a meal."],["cooperate","To cooperate is to work together with others to reach a goal.","collaborate, unite","Our class must cooperate to finish the giant puzzle."]]],
+    ["Poor character",[["stubborn","A stubborn person refuses to change their mind even when they should.","obstinate, headstrong, unyielding","The stubborn mule would not walk up the hill."],["arrogant","An arrogant person acts as if they are better or more important than everyone else.","conceited, haughty, vain","The arrogant player ignored the advice of his coach."],["greedy","A greedy person wants much more than they need.","grasping, selfish, gluttonous","The greedy boy took all the cookies and left none for his sister."],["mischief","Mischief is playful behavior that causes trouble but not serious harm.","pranks, antics, naughtiness","The puppy got into mischief and chewed my sock."],["boast","To boast is to brag by talking too proudly about what you have or can do.","brag, crow, flaunt","My cousin likes to boast about how many goals he scored."]]],
+    ["Help & harm",[["assist","To assist is to help someone do something.","help, aid, support","A teacher may assist you with a hard math problem."],["benefit","A benefit is something that helps you or gives you an advantage, and to benefit is to be helped by something.","advantage, gain, profit","Plants benefit from sunlight and water."],["rescue","To rescue is to save someone from danger, and a rescue is the act of saving.","save, free, deliver","The rescue of the lost hikers took all night."],["deprive","To deprive someone is to take away something they need or want.","strip, rob, deny","Staying up too late can deprive you of sleep."],["hinder","To hinder is to get in the way and make something harder to do.","obstruct, hamper, block","Heavy backpacks can hinder a hiker on a steep trail."]]]]},
+  {n:11,label:"4th grade words, set 3",groups:[
+    ["Change",[["alter","To alter something is to change it a little.","change, adjust, revise","My mom will alter my coat so the sleeves are shorter."],["adapt","To adapt is to change so you can fit a new situation.","adjust, acclimate","Polar bears adapt to freezing weather with thick fur."],["modify","To modify something is to change part of it to make it better or different.","alter, revise, adjust","We can modify the recipe by adding less sugar."],["substitute","A substitute is a person or thing that takes the place of another, and to substitute is to put one thing in place of another.","replacement, stand-in, reserve","You can substitute honey for sugar in the recipe."],["transition","A transition is a change from one state, place, or activity to another.","shift, change, passage","It took a while for me to make the transition to the new school."]]],
+    ["Start & stop",[["launch","To launch is to send something off or start something new, and a launch is that start.","start, begin, send off","The launch of the rocket drew a huge crowd."],["halt","To halt is to stop, and a halt is a stop.","stop, pause, end","The bus came to a sudden halt at the red light."],["resume","To resume is to begin again after a pause.","continue, restart, renew","Class will resume after the fire drill."],["abruptly","Abruptly means suddenly and without warning.","suddenly, sharply, unexpectedly","The music stopped abruptly when the power went out."],["abolish","To abolish something is to end it completely, often by an official rule.","end, eliminate, cancel","The town voted to abolish the old law against skateboarding."]]],
+    ["Clear & unclear",[["obvious","Something obvious is easy to see or understand.","clear, plain, evident","The answer was obvious once I saw the picture."],["vague","Something vague is not clear or exact.","unclear, fuzzy, hazy","I have only a vague memory of that trip."],["apparent","If something is apparent, it is clear and easy to see.","evident, plain, clear","It was apparent from the muddy floor that someone had come inside."],["baffle","To baffle someone is to confuse them so much that they cannot figure something out.","puzzle, confuse, bewilder","The magician's trick will baffle the whole audience."],["clarify","To clarify is to make something easier to understand.","explain, simplify, illuminate","Can you clarify what you mean by that word?"]]],
+    ["Old & new",[["antique","An antique is something very old that is valued because of its age.","vintage, ancient, old","My grandmother keeps an antique clock in her hall."],["ancestor","An ancestor is a family member who lived long ago, before you.","forefather, forebear, predecessor","My ancestor sailed across the ocean more than two hundred years ago."],["tradition","A tradition is a custom or belief passed down from older people to younger ones.","custom, ritual, practice","Our family has a tradition of baking pies on the first snow day."],["obsolete","Something obsolete is no longer used because something newer has replaced it.","outdated, outmoded, archaic","Rotary phones are obsolete because almost everyone uses a cell phone."],["novice","A novice is a person who is just beginning to learn something.","beginner, rookie, learner","As a novice chess player, I lost my first ten games."]]],
+    ["Truth & tricks",[["deceive","To deceive is to make someone believe something that is not true.","trick, fool, mislead","Magicians use quick hands to deceive the audience."],["disguise","To disguise is to change how something looks to hide what it really is, and a disguise is what you use to do that.","conceal, mask, camouflage","She wore a pirate disguise to the party."],["authentic","Something authentic is real and not a copy.","genuine, real, true","The museum has an authentic dinosaur bone."],["reveal","To reveal is to show something that was hidden or secret.","disclose, uncover, expose","The magician will reveal what is hidden under the cloth."],["illusion","An illusion is something that looks real but is not.","mirage, delusion, fantasy","The pond in the desert was only an illusion caused by the heat."]]]]},
+  {n:12,label:"4th grade words, set 4",groups:[
+    ["Agree & argue",[["compromise","A compromise is an agreement where each side gives up something, and to compromise is to reach that kind of agreement.","agreement, settlement, deal","We had to compromise and let each person pick one movie."],["dispute","A dispute is a serious disagreement, and to dispute is to say that something is wrong.","argument, quarrel, disagreement","I will not dispute the score because the referee was right."],["persuade","To persuade is to convince someone to do or believe something by giving good reasons.","convince, sway, urge","I will try to persuade my parents to adopt a dog."],["oppose","To oppose is to be against something and try to stop it.","resist, challenge, protest","Many neighbors oppose the plan to cut down the old oak tree."],["unanimous","If a group is unanimous, every single person agrees.","united, undivided, agreed","The class was unanimous in choosing a picnic for the party."]]],
+    ["Strong & weak",[["feeble","Feeble means very weak.","weak, frail, puny","The sick puppy gave a feeble bark."],["flimsy","Something flimsy is thin or weak and can break easily.","fragile, frail, shaky","My flimsy umbrella broke in the wind."],["vulnerable","If you are vulnerable, you can be easily hurt or harmed.","exposed, defenseless, unprotected","Baby birds are vulnerable to hungry cats."],["vigor","Vigor is strong energy and healthy strength.","energy, strength, vitality","The puppy played with so much vigor that she wore us all out."],["endure","To endure is to keep going through something hard or to last for a long time.","withstand, bear, last","Strong stone walls can endure for hundreds of years."]]],
+    ["Land & place",[["terrain","Terrain is the shape and features of an area of land.","ground, landscape, land","Mountain bikes are built for rough terrain."],["remote","A remote place is very far away from towns and people.","distant, isolated, faraway","We camped in a remote valley with no houses for miles."],["vacant","A vacant place is empty and not being used.","empty, unoccupied, unused","We played soccer in the vacant lot behind the school."],["fertile","Fertile land has rich soil where plants grow well.","fruitful, productive, rich","Farmers love the fertile soil near the river."],["inhabit","To inhabit a place is to live there.","occupy, dwell, populate","Penguins inhabit the cold lands of Antarctica."]]],
+    ["People",[["ally","An ally is a person or group who helps and supports you, and to ally is to join with others for a goal.","partner, friend, supporter","Small countries sometimes ally with each other to stay strong."],["rival","A rival is a person or team that competes against you.","competitor, opponent, challenger","Our soccer team plays our biggest rival on Saturday."],["companion","A companion is someone who spends time or travels with you.","friend, partner, comrade","My dog is my best companion on walks."],["citizen","A citizen is a person who belongs to a country or city and has rights there.","resident, national, native","A good citizen follows the rules and helps the community."],["volunteer","A volunteer is a person who offers to do a job without being forced or paid, and to volunteer is to make that offer.","helper, aide, supporter","Every volunteer at the shelter walked a dog today."]]],
+    ["Effort",[["attempt","To attempt is to try to do something, and an attempt is a try.","try, endeavor, undertake","On my third attempt, I finally landed the jump."],["persevere","To persevere is to keep trying even when something is hard.","persist, continue, carry on","If you persevere at practicing the piano, you will get better."],["strive","To strive is to try very hard to do or get something.","struggle, endeavor, aim","I strive to read ten pages every night."],["diligent","A diligent person works carefully and steadily.","hardworking, industrious, careful","Our diligent class cleaned the whole room before recess."],["hardship","A hardship is something that makes life very hard, like losing food or a home.","difficulty, adversity, misfortune","The family faced real hardship during the long winter."]]]]},
+  {n:13,label:"4th grade words, set 5",groups:[
+    ["Danger & safety",[["peril","Peril is great danger.","danger, hazard, risk","The hikers were in peril when the storm closed in."],["vigilant","A vigilant person is watching carefully for danger.","watchful, alert, wary","Lifeguards must stay vigilant at the pool."],["cautious","A cautious person is careful to avoid danger or mistakes.","careful, wary, prudent","Be cautious when you cross the icy bridge."],["survive","To survive is to stay alive through danger or hardship.","live, outlast, pull through","Cactus plants survive in the desert with very little water."],["evade","To evade is to avoid or escape from someone or something, often by clever moves.","avoid, dodge, escape","The rabbit ran in zigzags to evade the fox."]]],
+    ["Looking",[["observe","To observe is to watch carefully and notice details.","watch, notice, study","We observe the clouds each morning to track the weather."],["glimpse","A glimpse is a quick look at something, and to glimpse is to see something for just a moment.","glance, peek, sight","We might glimpse a deer through the trees if we stay quiet."],["inspect","To inspect is to look at something closely to check it.","examine, check, survey","The teacher will inspect our science projects before the fair."],["scrutinize","To scrutinize is to look at something very closely and carefully to find small details.","examine, study, investigate","The judge will scrutinize each painting before choosing a winner."],["visible","Something visible can be seen.","noticeable, evident, plain","Stars are only visible at night when the sky is clear."]]],
+    ["Importance",[["essential","Something essential is absolutely needed.","necessary, crucial, key","Water is essential for all living things."],["vital","Something vital is extremely important or necessary for life.","crucial, critical, key","Sleep is vital for a growing body."],["trivial","Something trivial is small and not important.","unimportant, minor, petty","Do not argue over trivial things like who sits by the window."],["priority","A priority is something more important than other things that needs to be done first.","precedence, urgency, concern","Finishing homework is my top priority before I play."],["emphasize","To emphasize is to give something extra attention to show that it is important.","stress, highlight, accentuate","Our teacher will emphasize the main points before the quiz."]]],
+    ["Common & unusual",[["typical","Typical means usual or normal for its kind.","usual, normal, ordinary","A typical lunch at our school has a sandwich and fruit."],["peculiar","Something peculiar is strange or unusual in an odd way.","strange, odd, unusual","The soup had a peculiar taste that nobody could name."],["routine","A routine is the usual way you do things every day.","habit, schedule, pattern","My bedtime routine is to brush my teeth, read, and turn out the light."],["extraordinary","Extraordinary means far beyond what is normal, and amazing.","remarkable, amazing, exceptional","The gymnast's extraordinary leap amazed the crowd."],["rarely","Rarely means not often.","seldom, infrequently","It rarely snows in our town, so every flake is exciting."]]]]},
+  {n:14,label:"Science and study words, set 1",groups:[
+    ["Land and weather",[["barren",null,"bare, empty","Nothing grew on the barren hill."],["boundary",null,"border, edge","The fence marks the boundary of our yard."],["climate",null,"usual weather","The desert has a hot, dry climate."],["frigid",null,"freezing, icy","We wore heavy coats in the frigid wind."],["region",null,"area, zone","This region gets a lot of snow."]]],
+    ["How land changes",[["erode",null,"wear away, wash away","Waves slowly erode the cliff."],["excavate",null,"dig up, unearth","The team will excavate the old bones."],["formation",null,"shape, arrangement","The geese flew in a V formation."],["summit",null,"top, peak","The climbers reached the summit at noon."],["passage",null,"path, way through","A narrow passage led into the cave."]]],
+    ["Living things",[["habitat",null,"home, environment","A pond is a good habitat for frogs."],["thrive",null,"flourish, grow well","Tomato plants thrive in warm sun."],["abundant",null,"plentiful, ample","Rain was abundant this spring."],["tropical",null,"hot and rainy","Parrots live in tropical forests."],["preserve",null,"protect, save","The park was made to preserve the forest."]]],
+    ["Sky and motion",[["lunar",null,"of the moon","The lunar surface is covered in dust."],["illuminate",null,"light up, brighten","Lanterns illuminate the path at night."],["plunge",null,"dive, drop","The otters plunge into the cold river."],["turbulent",null,"rough, stormy","The boat rocked on the turbulent sea."],["navigate",null,"steer, find the way","Sailors once used the stars to navigate."]]]]},
+  {n:15,label:"Science and study words, set 2",groups:[
+    ["Finding out",[["investigate",null,"look into, explore","The class will investigate why the plant died."],["evidence",null,"proof, clues","Muddy paw prints were evidence that the dog came in."],["theory",null,"idea, explanation","She has a theory about why the birds left."],["estimate",null,"guess, judge","Can you estimate how many beans are in the jar?"],["variable",null,"something that changes","The amount of water was the variable in our test."]]],
+    ["How things happen",[["process",null,"steps, method","Making bread is a slow process."],["reaction",null,"response, answer","His reaction to the gift was a big smile."],["consequence",null,"result, outcome","Missing the bus was a consequence of sleeping late."],["source",null,"start, origin","The spring is the source of the river."],["generate",null,"make, produce","Wind turbines generate power."]]],
+    ["Getting and changing",[["obtain",null,"get, gain","You must obtain a ticket before the show."],["accumulate",null,"pile up, collect","Snow began to accumulate on the roof."],["distribute",null,"hand out, share out","Please distribute one paper to each table."],["transform",null,"change, turn into","A caterpillar will transform into a butterfly."]]],
+    ["Describing",[["massive",null,"huge, giant","A massive rock blocked the road."],["substantial",null,"large, big","We ate a substantial meal after the hike."],["elaborate",null,"detailed, fancy","She drew an elaborate map of the castle."],["deliberate",null,"on purpose, planned","The bump was an accident, not deliberate."],["characteristic",null,"feature, trait","A long neck is a characteristic of a giraffe."]]]]}];
+// The Word Skills side deck: stage → [front, back, 1 = the card that names the idea (never asked on paper)].
+// Fronts carry none of . # $ [ ] / (a front is a database key for its back).
+const V34_SKILLS=[
+  {n:4,fam:"Synonyms",cards:[["synonym","a word that means the same or almost the same as another word",1],
+    ["a synonym for huge","giant, enormous"],["a synonym for entire","whole, complete"],["a synonym for quick","fast, speedy"],["a synonym for shout","yell, holler"],["a synonym for decide","choose, pick"],["a synonym for often","frequently, a lot"]]},
+  {n:5,fam:"Antonyms",cards:[["antonym","a word that means the opposite of another word",1],
+    ["the opposite of afraid","brave"],["the opposite of polite","rude"],["the opposite of protect","harm"],["the opposite of repair","destroy"],["the opposite of lazy","hard-working"],["the opposite of upset","calm"]]},
+  {n:6,fam:"Similes",cards:[["simile","a way to compare two things using the word like or as",1],
+    ["as busy as a bee","very busy"],["as quiet as a mouse","very quiet"],["as light as a feather","very light, not heavy at all"],["slept like a log","slept very deeply"],["as cold as ice","very, very cold"],["runs like the wind","runs very fast"],["as stubborn as a mule","will not change their mind"]]},
+  {n:7,fam:"Everyday sayings",cards:[["idiom","a saying that means something different from what its words say",1],
+    ["hit the hay","go to bed"],["a piece of cake","very easy to do"],["under the weather","feeling sick"],["lend a hand","help someone"],["all ears","listening closely"],["hold your horses","wait a moment"]]},
+  {n:8,fam:"Words with two meanings",cards:[["two meanings: bat","a stick for hitting a ball \u00b7 a flying animal that comes out at night"],["two meanings: light","what lets us see \u00b7 not heavy"],["two meanings: fly","to move through the air \u00b7 a small insect"],["two meanings: park","a green place to play \u00b7 to stop a car and leave it"],["two meanings: ring","a circle worn on a finger \u00b7 the sound a bell makes"]]},
+  {n:9,fam:"Synonyms and antonyms",cards:[["a synonym for swift","fast, speedy, rapid"],["a synonym for portion","share, part, serving"],["a synonym for murmur","whisper, mumble, mutter"],["a synonym for ponder","consider, reflect, contemplate"],
+    ["the opposite of scarce","plentiful"],["the opposite of numerous","few"],["the opposite of gradually","suddenly"],["the opposite of hasty","careful"]]},
+  {n:10,fam:"Metaphors",cards:[["metaphor","a way to compare two things by saying one IS the other, with no like or as",1],
+    ["The classroom was a zoo","it was loud and wild"],["Time is money","time is worth a lot, so do not waste it"],["Her smile was sunshine","her smile made people feel warm and happy"],["The test was a breeze","it was very easy"],["He has a heart of gold","he is very kind"],["The snow was a white blanket","snow covered everything"]]},
+  {n:11,fam:"Idioms",cards:[["raining cats and dogs","raining very hard"],["break the ice","help people start talking and feel at ease"],["cost an arm and a leg","cost a lot of money"],["once in a blue moon","almost never"],
+    ["spill the beans","tell a secret"],["on cloud nine","very happy"],["the last straw","the last problem that makes you lose patience"],["in the same boat","in the same hard spot as someone else"]]},
+  {n:12,fam:"Proverbs",cards:[["proverb","a short, well-known saying that gives advice",1],
+    ["The early bird catches the worm","starting early gives you the best chance"],["Actions speak louder than words","what you do matters more than what you say"],["Do not count your chickens before they hatch","do not plan on a thing before it happens"],
+    ["Two heads are better than one","two people can solve a problem better than one"],["Practice makes perfect","doing a thing again and again makes you good at it"],["Better late than never","doing it late is better than not doing it at all"],["Look before you leap","think before you act"]]},
+  {n:13,fam:"Two meanings and context clues",cards:[["context clues","hints in the words around a new word that help you work out what it means",1],
+    ["two meanings: patient","able to wait calmly \u00b7 a person getting care from a doctor"],["two meanings: bark","the loud sound a dog makes \u00b7 the rough outer layer of a tree"],["two meanings: fine","very good \u00b7 money you pay as a punishment"],["two meanings: sentence","a group of words that tells a complete thought \u00b7 the punishment a judge gives"],["two meanings: draft","an early version of something you write \u00b7 a stream of cold air in a room"]]}];
+// PURE: every word of the table by its lower-case name → {w, def, syn, ex, group, stage, gi} (gi = the group's place in the table).
+let _v34Map=null;
+function v34Words(){
+  if(_v34Map) return _v34Map;
+  const D=(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS)||{}, m={}; let gi=0;
+  V34_SETS.forEach(st=>st.groups.forEach(g=>{ g[1].forEach(x=>{ const k=String(x[0]).toLowerCase(); if(!m[k]) m[k]={w:x[0],def:D[k]!=null?D[k]:x[1],syn:x[2],ex:x[3],group:g[0],stage:st.n,gi}; }); gi++; }));
+  return (_v34Map=m);
+}
+function v34Word(w){ const r=v34Words()[String(w==null?"":w).trim().toLowerCase()]; return r||null; }
+// PURE: a word from a far-off group of the same grade (a wrong choice that is plainly wrong), picked by the seed. Never w itself.
+function v34Other(w,seed){
+  const me=v34Word(w), all=Object.values(v34Words()), g3=n=>n<9?3:n<14?4:5;
+  const pool=all.filter(r=>!me||(g3(r.stage)===g3(me.stage)&&Math.abs(r.gi-me.gi)>=3&&r.w!==me.w));
+  return pool.length?pool[Math.abs(Number(seed)||0)%pool.length]:null;
+}
+// PURE: a Word Skills card as a paper question — {w, q, right, wrong} — or null (a card that names an idea, or not a card here).
+function v34Ask(name,seed){
+  name=String(name==null?"":name).trim(); seed=Math.abs(Number(seed)||0);
+  let sk=null, c=null; V34_SKILLS.forEach(s=>s.cards.forEach(x=>{ if(!c&&x[0]===name){ sk=s; c=x; } }));
+  if(!c||c[2]) return null;
+  const first=s=>String(s||"").split(", ")[0];
+  let m=/^a synonym for (.+)$/.exec(name);
+  if(m){ const o=v34Other(m[1],seed); return o?{w:m[1],q:"Which word means almost the same as "+m[1]+"?",right:first(c[1]),wrong:first(o.syn)}:null; }
+  m=/^the opposite of (.+)$/.exec(name);
+  if(m){ const me=v34Word(m[1]); return me?{w:m[1],q:"Which word is the opposite of "+m[1]+"?",right:c[1],wrong:first(me.syn)}:null; }
+  const same=sk.cards.filter(x=>!x[2]&&x[0]!==name&&/^two meanings: /.test(x[0])===/^two meanings: /.test(name)); if(!same.length) return null;
+  const other=same[seed%same.length];
+  m=/^two meanings: (.+)$/.exec(name);
+  if(m){ const mine=c[1].split(" \u00b7 "), theirs=other[1].split(" \u00b7 "); return {w:m[1],q:"One meaning of "+m[1]+" is \u201C"+mine[0]+".\u201D What else can "+m[1]+" mean?",right:mine[1],wrong:theirs[1]}; }
+  return {w:name,q:"What does \u201C"+name+"\u201D mean?",right:c[1],wrong:other[1]};
+}
+// Called on the unit's record (after PKVOCAB's): the twelve stages, their words on the Vocabulary deck after its own, and the
+// Word Skills side deck. A word the deck already holds is left where it is. Card `order` keeps counting after the unit's cards.
+function v34Add(rec){
+  const voc=(rec.decks||[]).find(d=>d&&d.key==="Vocabulary"); if(!voc) return rec;
+  let o=0; (rec.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&c.order>o) o=c.order; }));
+  const have=new Set(voc.cards.map(c=>c.name));
+  V34_SETS.forEach(st=>{ st.groups.forEach(g=>{ const fam=g[0]+" \u00b7 "+g[1].map(x=>x[0]).join(" ");
+      g[1].forEach(x=>{ if(have.has(x[0])) return; have.add(x[0]); const c={name:x[0],family:fam,stage:st.n,order:++o}, def=v34Word(x[0]).def; if(def!=null) c.def=def; voc.cards.push(c); }); });
+    rec.stages.push({n:st.n,label:st.label,weeklyFrom:0}); });
+  const cards=[]; V34_SKILLS.forEach(sk=>sk.cards.forEach(x=>cards.push({name:x[0],def:x[1],family:sk.fam,stage:sk.n,order:++o})));
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.decks.push({key:V34_DECK,mode:"flip",introCap:2,groupBy:"family",side:true,cards});
+  rec.starterVer=3;
+  rec.gradeStart={"3":{stage:4,what:"3rd grade words",later:true},"4":{stage:9,what:"4th grade words",later:true}};
+  rec.desc+=" For 3rd and 4th grade there are twelve more stages after those: the notebook\u2019s Word of the day words for 3rd grade and for 4th grade (about 25 to a stage), then science and study words (habitat, evidence, estimate). A second deck, Word Skills, comes along two cards at a time: synonyms, antonyms, similes, metaphors, idioms, proverbs and words with two meanings.";
+  return rec;
+}
+{ const _v34Base=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>v34Add(_v34Base()); }
+if(!STARTER_HOWTO[V34_DECK]) STARTER_HOWTO[V34_DECK]={main:"Read the front together and ask what it means, or for the word it asks for, before turning the card. Their own words count when the idea is right. For a saying, ask what the words say and then what the saying really means. Bonus: use it in a sentence of their own.",kid:"What does it mean? Say it your own way."};
+// PURE (reads the loaded drills): the first stage from `from` up with a word that is not on this kid's ladder yet (no card, or
+// a card still being learned or parked) — the last stage when every one is. A side deck's cards never count.
+function v34Frontier(u,kid,from){
+  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=from); if(!sts.length) return from;
+  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
+  for(let x=0;x<sts.length;x++){
+    const cs=_ustCards(u,sts[x].n).filter(c=>!(typeof ustSide==="function"&&ustSide(u,c._dk)));
+    if(cs.some(c=>{ const i=live[pk(c._dk,c.name)]; return !i||i.status==="introduction"||i.status==="parked"; })) return sts[x].n;
+  }
+  return sts[sts.length-1].n;
+}
+// The 4th grader's hook-up row, made when it is read, on the unit's own row table (LOOSEDECKS). Read in the Howe family only (uaSpec).
+Object.defineProperty(UA_ATTACH.first_vocabulary,"ellis",{enumerable:true,configurable:true,get(){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).first_vocabulary||STARTER_UNITS.first_vocabulary();
+  return {stage:v34Frontier(u,"ellis",9),fill:true,strayOk:true,keepLater:true,backs:true,newDeckStyle:true,
+    noCards:"First tap \uFF0B Add the new stages on this unit \u2014 the 3rd and 4th grade words come with it. Then hook up Ellis."}; }});
+if(typeof window!=="undefined"&&window) window.haVocab34={word:v34Word,other:v34Other,ask:v34Ask,deck:V34_DECK};
+// VOCAB34_END
+// SAMECARD_START — 🟰 one card, one home: a card a child already has in one unit is not handed out again by another unit that
+// teaches the same thing, and a card they passed counts in both (Andrew 2026-12-24, on the units that overlap: "i think we
+// actually need to merge these overlaps and make sure current families have credit for what they have done", and "it will be
+// messy but messier the more things we add the worse it will get"). A child's card is saved by its deck and its name, so two
+// units that list the SAME deck and name already share it (Sight Words, Math Facts, Lucy's Science words). The doubles are the
+// few things taught under two decks: the animal groups (Animals Path stage 4 "What is a mammal?" and Science Starters stage 5
+// "mammal", both with what a mammal is on the back) and three Earth
+// words (Geography stage 6, the Science deck, Rock Words), plus the land, rock and animal words the 3rd–4th grade science
+// stages share with Geography, Rock Words and Cat Words. SAME_CARDS lists them; each row is one thing, every [deck, name] it
+// goes by. A new unit that teaches a thing another deck already has adds its row here, so a double never starts.
+//   · starting a stage (_ustApply): a card whose twin the child already has (on the ladder, still learning, parked, or waiting
+//     in their word bank) is left out. A stage where that would leave nothing is started as before.
+//   · the stage count (unitStageStatus) and "already done" (sdoneIs): a twin on the ladder counts as on the ladder; a twin
+//     still being learned counts as learning.
+// Reads only. Nothing here writes, and no saved card, score or place is moved, renamed or taken away: a child who already has
+// both twins keeps both. Names are matched without regard to capitals, as STAGEDONE does. More: NOTES_app_blocks.md § SAMECARD.
+const SAME_CARDS=[
+  [["Animal Groups","What is a mammal?"],["Science","mammal"]],
+  [["Animal Groups","What is a bird?"],["Science","bird"]],
+  [["Animal Groups","What is a fish?"],["Science","fish"]],
+  [["Animal Groups","What is a reptile?"],["Science","reptile"]],
+  [["Animal Groups","What is an insect?"],["Science","insect"]],
+  [["Geography","volcano"],["Science","volcano"],["Rock Words","Volcano"]],
+  [["Geography","evaporation"],["Science","evaporation"]],
+  [["Geography","precipitation"],["Science","precipitation"]],
+  // the 3rd–4th grade science stages (Science Starters 7 and up) share these with the Geography Path and two interest units
+  [["Geography","ocean"],["Science","ocean"]],[["Geography","island"],["Science","island"]],[["Geography","lake"],["Science","lake"]],[["Geography","river"],["Science","river"]],[["Geography","mountain"],["Science","mountain"]],
+  [["Geography","valley"],["Science","valley"]],[["Geography","plain"],["Science","plain"]],[["Geography","canyon"],["Science","canyon"]],[["Geography","atmosphere"],["Science","atmosphere"]],
+  [["Rock Words","Mineral"],["Science","mineral"]],[["Rock Words","Magma"],["Science","magma"]],[["Rock Words","Lava"],["Science","lava"]],[["Rocks and Gems","Fossil"],["Science","fossil"]],
+  [["Cat Words","Carnivore"],["Science","carnivore"]],[["Cat Words","Camouflage"],["Science","camouflage"]],[["Cat Words","Habitat"],["Science","habitat"]]
+];
+function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
+const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();
+// What the child holds, by deck + name: "on" (on the ladder), "learn" (still learning), "parked", "bank" (waiting in their word bank).
+function sameHeld(kid){
+  const arr=v=>Array.isArray(v)?v:(v?Object.values(v):[]), held={}, rank={bank:1,parked:2,learn:3,on:4};
+  const put=(k,s)=>{ if(!held[k]||rank[s]>rank[held[k]]) held[k]=s; };
+  arr(masteryData[kid+"_custom_items"]).forEach(c=>{ if(c) put(sameKey(c.cat,c.name),"bank"); });
+  arr(masteryData[kid]).forEach(i=>{ if(i) put(sameKey(i.subject,i.prompt),i.status==="introduction"?"learn":i.status==="parked"?"parked":"on"); });
+  return held; }
+// The best state of a card's twins for this child ("" = the child has none of them, or the card has no twin).
+function sameTwin(held,deck,name){
+  const tw=SAME_TWINS[sameKey(deck,name)]; if(!tw) return "";
+  const rank={bank:1,parked:2,learn:3,on:4}; let best="";
+  tw.forEach(k=>{ const s=held[k]; if(s&&(!best||rank[s]>rank[best])) best=s; });
+  return best; }
+if(typeof _ustApply==="function"){ const _sameApply=_ustApply;
+  _ustApply=function(u,kid,stageN,knows,subject,mapId){
+    if(!u||!Array.isArray(u.decks)) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    if(!u.decks.some(d=>d&&Array.isArray(d.cards)&&d.cards.some(c=>c&&c.stage===stageN&&SAME_TWINS[sameKey(d.key,c.name)]))) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    const held=sameHeld(kid); let cut=0, left=0;
+    const decks=u.decks.map(d=>{ if(!d||!Array.isArray(d.cards)) return d;
+      const keep=d.cards.filter(c=>{ if(!c||c.stage!==stageN) return true;
+        if(!held[sameKey(d.key,c.name)]&&sameTwin(held,d.key,c.name)){ cut++; return false; }
+        left++; return true; });
+      return keep.length===d.cards.length?d:Object.assign({},d,{cards:keep}); });
+    if(!cut||!left) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    return _sameApply(Object.assign({},u,{decks}),kid,stageN,knows,subject,mapId); }; }
+if(typeof sdoneIs==="function"){ const _sameDone=sdoneIs;
+  sdoneIs=function(u,kid,n,items){
+    if(!_ustCards(u,n).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return _sameDone(u,kid,n,items);
+    const list=(items||[]).slice(), held=sameHeld(kid), have={};
+    list.forEach(i=>{ if(i) have[sameKey(i.subject,i.prompt)]=1; });
+    _ustCards(u,n).forEach(c=>{ if(!have[sameKey(c._dk,c.name)]&&sameTwin(held,c._dk,c.name)==="on") list.push({subject:c._dk,prompt:c.name,status:"active"}); });
+    return _sameDone(u,kid,n,list); }; }
+if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
+  unitStageStatus=function(u,kid){
+    const r=_sameStatus(u,kid); if(!r) return r;
+    if(!_ustCards(u,r.stage).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return r;
+    const held=sameHeld(kid); let on=0, learn=0;
+    _ustCards(u,r.stage).forEach(c=>{
+      const d=((u.decks||[]).find(x=>x&&x.key===c._dk))||{};
+      if(d.bankOnly||(typeof ustSide==="function"&&ustSide(u,c._dk))) return;
+      const mine=held[sameKey(c._dk,c.name)]; if(mine&&mine!=="bank") return;
+      const t=sameTwin(held,c._dk,c.name); if(t==="on") on++; else if(t==="learn") learn++; });
+    if(!on&&!learn) return r;
+    r.on+=on; r.learn+=learn; r.ready=r.total>0&&r.on>=r.need;
+    return r; }; }
+// SAMECARD_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
@@ -68215,6 +68895,52 @@ function nbFirstWeekHtml(kid){
 const nbFirstWeekSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
 // NBFIRSTWEEK_END
+// WRITEPATH_START — ✏️ the Writing path card (Andrew 2026-12-24: the 3rd–4th build list's choice 4, "writing path yes
+// (notebook-only)", lower steps from 1st grade; "send out tons of sessions and get all the things built and done"). A notebook-only
+// path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
+// ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
+// pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7). Nothing else, never the whole node.
+const WRITEPATH_STEPS=7;
+function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
+function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
+function nbWrPathOn(kid){ return nbWrPathSaved(kid).on===true; }
+window.haWrPathOf=function(kid){ return nbWrPathOn(kid)?{on:true,step:nbWrPathStep(kid)}:null; };   // notebooks.js wrState reads it at build time
+function nbWrPathWrite(kid,field,val){
+  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=WRITEPATH_STEPS)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.writingPath||typeof ns.writingPath!=="object") ns.writingPath={};
+  const del=(field==="on"&&val!==true);
+  if(del) delete ns.writingPath.on; else ns.writingPath[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/writingPath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+function nbWrPathRepaint(){ try{ renderAll(); }catch(e){} }
+function nbWrPathSetOn(kid,on){ if(nbWrPathWrite(kid,"on",on===true)) nbWrPathRepaint(); }
+function nbWrPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbWrPathStep(kid)&&nbWrPathSaved(kid).step!==undefined) return; if(nbWrPathWrite(kid,"step",n)) nbWrPathRepaint(); }
+function nbWrPathNext(kid){ const n=nbWrPathStep(kid); if(n<WRITEPATH_STEPS) nbWrPathSetStep(kid,n+1); }
+function nbWrPathCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const N=window.HoweNotebooks, P=N&&N.writingPath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbWrPathOn(kid), n=nbWrPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbWrPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbwrpath-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">✏️ Writing path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+WRITEPATH_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
+  if(on){
+    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
+        return '<button onclick="nbWrPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#4338ca">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
+      (n<WRITEPATH_STEPS?'<button onclick="nbWrPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#4338ca;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' is ready</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#3730a3">⭐ The last step — keep it on as long as you like.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">The grades are a guide, not a rule: start where the writing is easy for '+nm+'. Move on when a step goes well two weeks in a row.</div>';
+  }
+  return h+'</div>';
+}
+const nbWrPathAmCard0=nbAmPathCardHtml;
+nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid); };   // the card sits right under the 🙋 About Me path card
+// WRITEPATH_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -68337,52 +69063,53 @@ function nbCustomCardHtml(kid,p){
   return h+'</div>';
 }
 // NB_CUSTOM_END
-// WRITEPATH_START — ✏️ the Writing path card (Andrew 2026-12-24: the 3rd–4th build list's choice 4, "writing path yes
-// (notebook-only)", lower steps from 1st grade; "send out tons of sessions and get all the things built and done"). A notebook-only
-// path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
-// ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
-// pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
-// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7). Nothing else, never the whole node.
-const WRITEPATH_STEPS=7;
-function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
-function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
-function nbWrPathOn(kid){ return nbWrPathSaved(kid).on===true; }
-window.haWrPathOf=function(kid){ return nbWrPathOn(kid)?{on:true,step:nbWrPathStep(kid)}:null; };   // notebooks.js wrState reads it at build time
-function nbWrPathWrite(kid,field,val){
+// NBCURSIVE_START — ✍️ the Cursive path card (Andrew 2026-12-24, the 3rd–4th readiness report's "Missing subjects" list: "send out
+// tons of sessions and get all the things built and done"; the same day: "we use the handwritting without tears currciulum for
+// all writing just for guidance on that"). A notebook-only path, built the way the 🙋 About Me path is. Mom-only, in Customize ▸
+// 📏 Level under the Ladders card, for every child: switch it on, see the step, ➡ Next step when the letters look right (or tap a step). While it is on,
+// one page for each school day prints after the notebook's own pages (notebooks.js NBCURSIVE, read through
+// window.haCursivePathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of notebookSettings/<kid>/cursivePath — on
+// (true, or removed) and step (1–13). Nothing else, never the whole node.
+const NBCURSIVE_STEPS=13;
+function nbCursiveSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).cursivePath; return (s&&typeof s==="object")?s:{}; }
+function nbCursiveStep(kid){ const n=parseInt(nbCursiveSaved(kid).step,10); return n>=1&&n<=NBCURSIVE_STEPS?n:1; }
+function nbCursiveOn(kid){ return nbCursiveSaved(kid).on===true; }
+window.haCursivePathOf=function(kid){ return nbCursiveOn(kid)?{on:true,step:nbCursiveStep(kid)}:null; };   // notebooks.js cuState reads it at build time
+function nbCursiveWrite(kid,field,val){
   if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
-  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=WRITEPATH_STEPS)) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=NBCURSIVE_STEPS)) return false;
   if(!notebookSettings[kid]) notebookSettings[kid]={};
-  const ns=notebookSettings[kid]; if(!ns.writingPath||typeof ns.writingPath!=="object") ns.writingPath={};
+  const ns=notebookSettings[kid]; if(!ns.cursivePath||typeof ns.cursivePath!=="object") ns.cursivePath={};
   const del=(field==="on"&&val!==true);
-  if(del) delete ns.writingPath.on; else ns.writingPath[field]=val;
+  if(del) delete ns.cursivePath.on; else ns.cursivePath[field]=val;
   try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
-  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/writingPath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/cursivePath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
   return true;
 }
-function nbWrPathRepaint(){ try{ renderAll(); }catch(e){} }
-function nbWrPathSetOn(kid,on){ if(nbWrPathWrite(kid,"on",on===true)) nbWrPathRepaint(); }
-function nbWrPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbWrPathStep(kid)&&nbWrPathSaved(kid).step!==undefined) return; if(nbWrPathWrite(kid,"step",n)) nbWrPathRepaint(); }
-function nbWrPathNext(kid){ const n=nbWrPathStep(kid); if(n<WRITEPATH_STEPS) nbWrPathSetStep(kid,n+1); }
-function nbWrPathCardHtml(kid){
+function nbCursiveRepaint(){ try{ renderAll(); }catch(e){} }
+function nbCursiveSetOn(kid,on){ if(nbCursiveWrite(kid,"on",on===true)) nbCursiveRepaint(); }
+function nbCursiveSetStep(kid,n){ n=parseInt(n,10); if(n===nbCursiveStep(kid)&&nbCursiveSaved(kid).step!==undefined) return; if(nbCursiveWrite(kid,"step",n)) nbCursiveRepaint(); }
+function nbCursiveNext(kid){ const n=nbCursiveStep(kid); if(n<NBCURSIVE_STEPS) nbCursiveSetStep(kid,n+1); }
+function nbCursiveCardHtml(kid){
   if(!momHere()||!kid) return "";
-  const N=window.HoweNotebooks, P=N&&N.writingPath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
-  const on=nbWrPathOn(kid), n=nbWrPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
-  const sw='<button onclick="nbWrPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
-  let h='<div id="nbwrpath-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
-    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">✏️ Writing path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+WRITEPATH_STEPS:'off')+'</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
+  const N=window.HoweNotebooks, P=N&&N.cursivePath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbCursiveOn(kid), n=nbCursiveStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbCursiveSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbcursive-card" style="margin-top:14px;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#5b21b6">✍️ Cursive path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+NBCURSIVE_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Cursive, one group of letters at a time: small letters first, then joins and words, capitals, and a line to copy each day. Plain upright letters in the Handwriting Without Tears order. One page for each school day prints at the end of the notebook. Most children start in 2nd or 3rd grade.</div>';
   if(on){
     h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
-        return '<button onclick="nbWrPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#4338ca">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+        return '<button onclick="nbCursiveSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#6d28d9':'var(--border)')+';background:'+(cur?'#ede9fe':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+(s.letters&&!/^[a-z]\b/.test(s.label)?' <span style="color:var(--muted);font-weight:600">'+esc(s.letters)+'</span>':'')+(cur?' <span style="color:#6d28d9">— this week</span>':'')+'</button>'; }).join("")+'</div>'
       :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
-      (n<WRITEPATH_STEPS?'<button onclick="nbWrPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#4338ca;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' is ready</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#3730a3">⭐ The last step — keep it on as long as you like.</div>')+
-      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">The grades are a guide, not a rule: start where the writing is easy for '+nm+'. Move on when a step goes well two weeks in a row.</div>';
+      (n<NBCURSIVE_STEPS?'<button onclick="nbCursiveNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#6d28d9;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+'’s letters look right</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#5b21b6">📜 The last step — a new line to copy every school day, for as long as you leave the path on.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when this step’s letters look right and join without stopping. Stay another week if it needs it; the words change each week.</div>';
   }
   return h+'</div>';
 }
-const nbWrPathAmCard0=nbAmPathCardHtml;
-nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid); };   // the card sits right under the 🙋 About Me path card
-// WRITEPATH_END
+// The card sits right under the 📚 Ladders card: that card's builder is wrapped here, so no shared line of the Customize card changes.
+if(typeof nbLadderCardHtml==="function"){ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function(kid){ return nbCursiveLad0(kid)+nbCursiveCardHtml(kid); }; }
+// NBCURSIVE_END
 // NB_CUSTOM_COPY_START — 🎛 "Same as another kid…" (looks plan §14; her answer 2026-11-24, question 12: "copies settings only").
 // Copy writes one path per change under notebookSettings/<kid>/ (set, or remove), db && !_dryRun() only — never the whole node.
 // NEVER copied: notebookName, every cursor, dailyGrams, ladder lv/cur/days, tablet, juPicks, banks, checks, personal info, a

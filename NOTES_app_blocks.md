@@ -2212,6 +2212,41 @@ american coins money i think this would be confusing").
 - Tests: `test_coin_pics.js`; fixture `test_fixtures/coin_pics_out.js`, which `money_path_out.js` calls first. Not seen on real
   paper or a tablet (an old iPad reading `<use>` + `<symbol>` is the thing to look at).
 
+## MONEYSENSE
+
+💰 Money Path stages 8–15, **money sense** (Andrew 2026-12-24, on the 3rd–4th grade check that found money sense past coins had
+no unit at any grade: "send out tons of sessions and get all the things built and done"; the same day: "make sure current
+families have credit for what they have done").
+
+- index.html **MONEYSENSE** (right under COINPICS_END): `MON_STAGES.push` of eight stages in the existing **Money** flip deck,
+  101 cards: 8 **Needs and wants** (15), 9 **Goods and services** (13), 10 **Earning money** (13), 11 **Spending choices** (14),
+  12 **Saving** (11), 13 **Budgets** (11), 14 **Interest** (11), 15 **Borrowing** (13). Checked against the Council for Economic
+  Education / Jump$tart National Standards for Personal Financial Education (2021; 4th grade earning, spending, saving, credit;
+  8th grade budgets, simple and compound interest, loans, credit cards) and the K–4 economics standards (wants, goods, services).
+  Left out on purpose: investing past one card, insurance and risk, taxes past one card (8th grade and up; a later stage).
+- Every card's name starts with its stage's words (`MSN_PRE`: "Is it a need or a want: ", "Is it a good or a service: ",
+  "Earning: ", "Spending: ", "Saving: ", "Budget: ", "Interest: ", "Borrowing: "). A sorting card's back starts with the answer
+  ("A need. Your body must have food."). A number card is built from its numbers and its back is worked out from them (`_msnD`).
+  Names hold no `$`, `.` or `%`. No coin is drawn (`monPic` → []).
+- **Credit and place:** stages 1–7 and their cards are not touched. `money_path` is **starterVer 3**; a family that has the path
+  taps ＋ Add the new stages (STARTERUP): 101 card writes + 8 stage writes, nothing under `kidStage` or `mastery`. A child who
+  finishes Making change moves on to stage 8 the usual way (by itself where "by itself" is on, or ➡).
+- Notebook (notebooks.js **NB_MONEYSENSE**, right under NB_COINPICS): `msWeek(ctx, kid, week)` → the weekly **Money Sense** page
+  for a child with a Money card of stages 8–15, else null. Sort it (the child's own need / want or good / service cards, eight of
+  them; the two kinds take turns by week) · Work it out (one ask for each of the newest three of stages 10–15 reached, new
+  numbers every week from `msAsk`, never a drill card's own numbers) · Talk about it. With sorting only, a draw box fills the
+  page. Answers (`msKey`) on the grown-up's page only; the sort answers are read from the card backs (`ctx.letterSounds`).
+  Five notebooks: Pre-K / K engine, Lucy's, the library notebooks (every band), Lincoln's and Ellis's (next to Money & Life
+  Skills). Ten hook-up lines + one export line, each marked NB_MONEYSENSE. Tagged "Money sense" (WEEKPAGEDAYS gives it a day).
+- `HoweNotebooks.moneySenseStage(ctx)` = the newest of stages 8–15 the child has a card from (0 = none). The Money & Life Skills
+  page (enPageMoneyLife, not changed here) is meant to follow it.
+- Tests: `test_money_sense.js`; fixture `test_fixtures/money_sense_out.js` (`out` and `nb`), which `money_path_out.js` calls
+  first; `test_money_path.js`, `test_money_change.js` and `test_coin_pics.js` take it out at load.
+- Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
+  paper or a tablet; Burris / DeWalt copies.
+
+
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
@@ -2381,6 +2416,36 @@ Animals, Money and Clock tests take this one out first).
   problem's answer is read from the kid's card backs, `ctx.letterSounds`). No such cards → no page, every notebook as before.
 - Not done: the Pre-K / K notebook and Ellis's and Lincoln's own notebooks have no page; no three-digit numbers; no blocks or
   number-line picture on the drill card; the Burris / DeWalt copies.
+## BIGNUMS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done" — piece 3, Big Numbers) and the same day "we actually need to merge these overlaps and make sure current
+families have credit for what they have done". It is NOT a new unit: it is stages 8 to 18 of the ➕ Bigger Adding &
+Subtracting Path. Test `test_big_numbers.js`; fixture `test_fixtures/big_numbers_out.js` (`out` for index.html, `nb` for
+notebooks.js; opted into `control_chain.js`, "2026-12-24"). `addsub_path_out.js` calls it first, because the block sits INSIDE
+the ADDSUBPATH block (just above `// ADDSUBPATH_END`), and `test_addsub_path.js` takes it out of both files first.
+
+- **No shared line changed in index.html.** The block keeps the path's own record function (`_bigBase`) and puts `bigRecord`
+  over `STARTER_UNITS.addsub_path`: the seven stages and their 114 cards come out of the old function untouched (same stage,
+  order, back), and the new cards are numbered after them. starterVer 1 → 2, so a family's copy gets the stages through ＋ Add
+  the new stages (STARTERUP), by Mom's tap; no child's list or place is written by that.
+- **Three decks.** "Add and Subtract" and "Word Problems" (the path's own) get more cards. "Place Value" is the SAME deck as
+  the 🔢 Numbers to 1,000 pack (MFP_PV1000): stage 8 lists the pack's eight Hundreds cards by their own names and backs (the
+  test holds the two lists equal), so a child with the pack already holds them. The deck's clause was already on the
+  answer-card line (`_learnFlip`), so that line is not touched.
+- **BIG_STAGES**: 8 Numbers to 1,000 (20: the pack's Hundreds, 100 more / less, bigger or smaller) · 9 Hundreds, and tens past
+  100 (36) · 10 Three-digit numbers, no trading (16) · 11 Three-digit numbers with trading (30: one trade, two, across a zero)
+  · 12 Rounding to the nearest 10 and 100 (15) · 13 Estimating (10) · 14 Thousands (31) · 15 Four-digit adding and subtracting
+  (12) · 16 Place value to a million (32) · 17 Adding and subtracting big numbers (10) · 18 Word problems with big numbers (12).
+- **Every back is worked out** from the card's own numbers: `bigAns` (a sum, left to right), `bigPv` (a Place Value card from
+  its spec: more / less, cmp, rnd, val, exp, parts, words, or raw), `bigRound` (a half goes up), `bigExp`, `bigWords`. Numbers
+  of four digits and more are written with commas. No card name has a period.
+- **Notebook**: notebooks.js NB_BIGNUMS (inside NB_ADDSUB, just above its end) — the weekly Big numbers page in Lucy's and the
+  📚 library notebooks, right after Adding & Subtracting. `adsParse` got one line: a sum past 100 belongs to the new page.
+- **Not done**: Ellis's and Lincoln's own notebooks, the Pre-K / K notebook; a picture on the drill card; the one-tap start and
+  the weekly feed for 3rd–4th grade (another thread); the Burris and DeWalt copies. Three backs in the Place Value deck are
+  shared by two cards each (40, 90, 900).
+
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
@@ -2556,6 +2621,38 @@ notebooks.js; controlChain "2026-12-23p").
   this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
   1st–2nd one-tap start, which names Stage 1).
 
+
+## SCI34
+
+(New block, 2026-12-24, inside SCISTART, the last thing before `// SCISTART_END`, after SCIPREK.) Andrew 2026-12-24, on the
+3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th … look at ellis's and
+get it all into units", and on overlaps: "make sure current families have credit for what they have done". Test
+`test_science_34.js`; fixture `test_fixtures/science_34_out.js` (cuts the block; controlChain "2026-12-24s").
+`test_science_starters.js` and `test_science_prek.js` take SCI34 out first, so they still hold the unit as it was.
+
+- Nine stages on top of Science Starters, in the same **Science** deck: 7 Land & water (2nd grade, 14 cards); 3rd grade =
+  8 Life cycles & traits (15), 9 Habitats & food chains (18), 10 Forces & magnets (13), 11 Weather & the water cycle (15);
+  4th grade = 12 Rocks & changing land (18), 13 Energy & electricity (17), 14 Light & sound (16), 15 Sun, Earth & moon (15).
+  141 new cards; the deck is now 253. Topics follow NGSS grade 2 Earth's Systems and the grade 3 and 4 topics, and the Core
+  Knowledge science units for those grades. Sun, Earth & moon is a 5th grade topic in NGSS; it is here because Ellis has
+  those words.
+- **Nothing below stage 7 changes.** `sci34Record` wraps `scipkRecord`: new cards are pushed after the 112 (order 113 up),
+  new stages go last, starterVer 2 → 3. A family's copy gets them through ＋ Add the new stages (STARTERUP).
+- **Ellis's 35 words are the seed list** (`SCI34_SEED` = MAST_ELLIS_BANK.Science with MAST_VOCAB_DEFS backs, held equal by
+  the test), so his cards are never written. That is why some names are two words ("igneous rock"). His hook-up row is
+  stage 8 (fill, backs, keepLater, strayOk); his cards sit in stages 9–13 and 15. The row is set by re-making the unit's
+  row with Lucy's kept (`{ ...UA_ATTACH[SCI_UNIT_ID], ellis }`) so test_ua_attach_howe's shared line needs no edit.
+- A new word that already has a built-in back uses it (climate).
+- Twins in other units (Geography Path: mountain, island, ocean, lake, river, canyon, volcano, evaporation, precipitation;
+  Rocks, Gems & Minerals) are NOT solved in this block: the 3rd–4th notebook thread keeps a shared credit table by
+  (deck, card name) outside SCISTART.
+- No notebook page of its own: the generic unit block prints on the Unit Studies page. Known limit, older than this block:
+  "Coming up next" there is filled by card order from the top of the deck, so a child who starts at stage 8 sees Plants
+  words under it.
+- Not in GRADEUNITS / UNITFEED (grades 1–2 only today). Suggested starts for a later one-tap: 3rd = stage 8, 4th = stage 12.
+- Left out: body systems for 3rd–4th (stage 3 My body is the only body stage), activity pages for the new stages
+  (STARTERUP does not add activities to a family's copy), pictures for most new words.
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
@@ -2586,6 +2683,41 @@ take the Clock Path off the raw tree take this one off first).
   naming word?") are drill only. No such cards → no page, every notebook as before.
 - Not done: Pre-K / K, Ellis's and Lincoln's notebooks; the tablet copy has no special handling; no same-meaning words stage;
   Burris / DeWalt not synced.
+
+## LANEXT
+
+(New block, 2026-12-24.) Andrew 2026-12-24, to the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"), piece 5: Language Arts: Next Steps. Found that day: First Steps stops at 2nd grade and the Language Arts unit
+is 107 rule cards with no stages. His word that day on overlaps: "merge these overlaps and make sure current families have
+credit for what they have done". Test `test_la_next.js`; fixture `test_fixtures/la_next_out.js` (`out` cuts the block from
+index.html, `nb` the notebooks.js block and its three lines; opted into `control_chain.js`, "2026-12-24n").
+
+- **la_next_path** — a starter path (📗 Language Arts: Next Steps, starterVer 1), its own unit between `la_first_path` and
+  `language_arts`. Neither of those is touched. The block sits right after LAFIRST_END and registers itself, its two How-tos
+  and Ellis's hook-up row; no other line of index.html changes (no edit to the answer-card `_learnFlip` line, so a Grammar
+  Practice back shows as a flip back in quotation marks).
+- **A card is deck name + card name**, so the path lists cards that already exist instead of writing them again:
+  - `Grammar` — the 20 words of the built-in 3rd–4th Grammar list (MAST_ELLIS_BANK.Grammar), backs = MAST_VOCAB_DEFS.
+  - six Language Arts decks — 63 of `la_unit.js`'s 107 cards, front and back byte for byte (`LAN_SHARED`, copied into the
+    block because `la_unit.js` is a lazy file; the test pins them equal). Same card style and start count as Language Arts.
+    A child who finishes Next Steps has 44 cards left in Language Arts; a child on Language Arts has the 63 done here.
+  - `Grammar Practice` — the 193 new cards (`LAN_PRACTICE`). The first words of a front say its kind (30 kinds); the notebook
+    reads them. None repeats a First Steps card; none is a synonym, antonym, simile, metaphor or idiom (First Vocabulary's
+    Word Skills deck has those).
+- 12 stages: 1–9 follow the 3rd grade language standards, 10–12 the 4th grade list. The record carries no `gradeStart`
+  (test_grade_units allows that word only inside GRADEUNITS today): the one-tap start for grades 3 and 4 adds it, stage 1.
+- **Ellis's hook-up** — `UA_ATTACH.la_next_path.ellis` (a getter): stage 1, fill, strayOk, keepLater, newDeckStyle. It
+  returns nothing once `laGrowRetired("ellis","Grammar")` is true: LAGROW moved nine of his grammar words onto First Language
+  Lessons cards, and the path would start those nine again. That case is not solved, only kept out of the hook-up.
+- **notebooks.js NB_LANEXT** — `lanWeek(ctx, wn)` → `{jobs, words}` or null: jobs only from `Grammar Practice` cards the child
+  is learning or has learned (learning first, six at most; learned ones rotate by week); `words` = the path's grammar words
+  being learned (four at most). Size budget: room 28 (25.5 with the words box), a new kind of job costs 1.5 more, 18 jobs at
+  most; measured in Chromium on 1,728 pages, the fullest leaves 59px. Pages: `lanLbPage` + `lanLbGuide` in the 📚 library
+  notebooks (before End of week), `lanThemePage` + `lanThemeParent` in the 4th-grade notebook (after its Spelling page; the
+  answers go on one more grown-up page). A child's page never prints a back. Not in the Pre-K/K, 1st-grade or 6th-grade
+  notebooks of their own.
+- Not built: a place for Next Steps in a language flow (First Steps → Next Steps → Language Arts), and paper for the shared
+  rule cards.
 
 ## NB_VOCABPAGE
 Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
@@ -2644,3 +2776,57 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - `PICV_WORDS`: word → [kind, picture, the other picture, show-it line, own draw-it line]. Must hold exactly the unit's 44 words
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
+
+<<<<<<< HEAD
+## SAMECARD
+
+(New block, 2026-12-24.) Andrew, on the units that overlap: "i think we actually need to merge these overlaps and make sure
+current families have credit for what they have done", and "it will be messy but messier the more things we add the worse it
+will get". One card, one home.
+- A child's card is saved by deck + name, so two units that list the same deck and name already share it. `SAME_CARDS` lists
+  the things taught under two decks (animal groups, Earth and land words, rock and animal words); each row is one thing and
+  every [deck, name] it goes by. Names match without regard to capitals. A new unit with a double adds its row here.
+- `_ustApply` (wrapped): a stage's card whose twin the child holds (ladder, learning, parked, or their word bank) is left out,
+  by passing a copy of the unit without it. A stage that would be left with nothing starts as before.
+- `unitStageStatus`, `sdoneIs` (wrapped): a twin on the ladder counts as on the ladder, a twin being learned as learning.
+- Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
+- Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
+  `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
+=======
+## VOCAB34
+
+- First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
+  right after `// PKVOCAB_END`; it wraps `STARTER_UNITS.first_vocabulary` once more (`v34Add`) and changes no other line.
+- **Stages 4–8** "3rd grade words", **9–13** "4th grade words": the Word of the day ladder's words (ladders/word_of_day.json,
+  levels g3 and g4), 24 groups of five per grade in the ladder's order, five groups to a stage. `V34_SETS` holds word, meaning,
+  synonyms and example sentence; test_vocab34.js holds every row equal to the ladder file. If the ladder file is rebuilt, rebuild
+  the table (the test says which rows differ).
+- **Stages 14–15** "Science and study words": the built-in 4th grade Vocabulary list (`MAST_ELLIS_BANK.Vocabulary`) less the six
+  words the ladder already has. Their rows carry no meaning: the back is `MAST_VOCAB_DEFS`' own.
+- **One card per word.** A word the Vocabulary deck already holds (12 ladder words sit on Stages 1–3) is not added again. A word
+  `MAST_VOCAB_DEFS` has a back for keeps that back (a back is saved by the word alone, so another back would change the other
+  deck's card of the same name: melt, solid, scarce, observe …).
+- **Word Skills** side deck (`side:true`, WFSPELL's rule) on Stages 4–13: `V34_SKILLS`, [front, back, 1 = names the idea].
+  Fronts: "a synonym for X", "the opposite of X" (X a word of the same stage), "two meanings: X" (back "A · B"), or the saying
+  itself. No . # $ [ ] / in a front. The ladder's ten two-meaning words live here, not on the Vocabulary deck.
+- A family's copy gets it by ＋ Add the new stages (starterVer 2 → 3): 267 Vocabulary cards, the deck, 12 stages; no kid write.
+- The 4th grader's hook-up row is a getter added to `UA_ATTACH.first_vocabulary` (Howe only): stage = `v34Frontier(u,kid,9)`,
+  the first stage from 9 up with a Vocabulary word not on his ladder; fill + backs + keepLater + strayOk + newDeckStyle. To
+  land him on his own words instead, change the 9 to 14.
+- `gradeStart` on the record: 3rd grade → Stage 4, 4th grade → Stage 9 (both `later`), for the one-tap start once it covers
+  those grades.
+- `window.haVocab34 = { word, other, ask, deck }` is what the notebook reads (NB_VOCAB34).
+
+## NB_VOCAB34
+
+- The weekly **Word Meanings** page for the 3rd–4th grade library notebook (notebooks.js, block right after NB_PICVOCAB_END).
+  `v34Week` returns vcWeek's shape, so NB_VOCABPAGE's `vcBody` / `vcLbPage` / `vcLbAnswers` draw it. Three NB_VOCABPAGE lines
+  changed: the library hook-up (`v34Lib(band, ctx, wn)` for any band but 1-2), the guide line (`vcw.ways`), the answers page
+  (`w.how`).
+- Parts: match (a meaning that names its own word has the word left out), Which one? (the word's example sentence with a gap,
+  or the word that means almost the same; up to two Word Skills cards as questions from `haVocab34.ask`), two sentences to
+  write, a drawing. A full page gives up an ask so the drawing box keeps room (`tall() > 14`).
+- A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
+- Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
+  those words (not the new asks).
+>>>>>>> origin/main

@@ -91,12 +91,12 @@ console.log("\n# 1 · 👍 They said yes");
   ok("changing the giver clears all three", T.edit().form.told === "" && T.edit().form.yes === "" && T.edit().form.got === "");
   W.gfFromPick("p-gma");
   ok("going back to the first giver restores all three", T.edit().form.told === "2026-11-17" && T.edit().form.yes === "2026-11-18");
-  W.gfFromFormTick("got"); writes.length = 0; W.gfSave();
-  ok("save: ONE set keeping told + yes + got", nonLog().length === 1 && nonLog()[0].op === "set" && nonLog()[0].val.yes === "2026-11-18" && nonLog()[0].val.told === "2026-11-17" && nonLog()[0].val.got === "2026-11-20", nonLog());
-  W.gfEditItem("o3"); W.gfFromPick("p-pat"); writes.length = 0; W.gfSave();
-  ok("save after a new giver: no yes / told / got", nonLog().length === 1 && nonLog()[0].val.from === "p-pat" && !("yes" in nonLog()[0].val) && !("told" in nonLog()[0].val) && !("got" in nonLog()[0].val), nonLog());
+  writes.length = 0; W.gfFromFormTick("got"); W.gfSave();   // GIFTAUTO: the tap itself saves
+  ok("save: ONE update of got, keeping told + yes", nonLog().length === 1 && JSON.stringify(nonLog()[0].val) === '{"got":"2026-11-20"}' && T.data().items.o3.yes === "2026-11-18" && T.data().items.o3.told === "2026-11-17", nonLog());
+  W.gfEditItem("o3"); writes.length = 0; W.gfFromPick("p-pat"); W.gfSave();
+  ok("save after a new giver: no yes / told / got", nonLog().length === 1 && nonLog()[0].val.from === "p-pat" && ["yes", "told", "got"].every(k => !(k in T.data().items.o3)), nonLog());
   W.gfEditItem("o3"); W.gfFromFormTick("yes"); W.gfFromPick(""); writes.length = 0; W.gfSave();
-  ok("🏠 Us: no yes stored", !("yes" in nonLog()[0].val) && !("from" in nonLog()[0].val), nonLog());
+  ok("🏠 Us: no yes stored", !("yes" in T.data().items.o3) && !("from" in T.data().items.o3), nonLog());
   W.gfEditItem("a"); writes.length = 0; W.gfFromFormTick("yes");
   ok("on a present that is Us, the 👍 tick does nothing", T.edit().form.yes === "" && writes.length === 0);
   W.gfCancel();
