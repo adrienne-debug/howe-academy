@@ -51023,6 +51023,16 @@ function toggleAdmin(){
   p.style.display=p.style.display==="none"?"block":"none";
   if(p.style.display==="block") dsRenderRow();
 }
+// GEARFIRSTTAP_START — ⚙️ the gear button opens the panel on the FIRST tap (asked 2026-12-24, found on the walk as a brand-new
+// 1st–2nd grade family: after every load the gear needed two taps). Why: the panel is hidden by the style sheet, so its own
+// style.display is empty at first, and toggleAdmin read "empty" as "open" and closed a panel that was already closed. Here the
+// empty value is read as what it is (closed) before the old toggle runs. Nothing is written; no other line changed.
+const gftToggle0=toggleAdmin;
+toggleAdmin=function(){
+  try{ const p=document.getElementById("admin-panel"); if(p&&!p.style.display) p.style.display="none"; }catch(e){}
+  return gftToggle0();
+};
+// GEARFIRSTTAP_END
 
 // PSKID_START ── one page per KID, the whole week side by side ────────────────────────
 // Her ask (2026-08-30): "the kids week side by side per kid". The existing Print PDF is a
