@@ -14,7 +14,7 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 const LINES = [
-  '    if(!bigVis&&cat==="By Heart"&&typeof memwVis==="function") bigVis=memwVis(it.prompt);   // 🎤 MEMPATH: "say it by heart" (never a word of the piece)\n'
+  '    if(!bigVis&&it.subject==="By Heart"&&typeof memwVis==="function") bigVis=memwVis(it.prompt);   // 🎤 MEMPATH: "say it by heart" (never a word of the piece)\n'
 ];
 function out(s) {
   if (s.indexOf("// MEMPATH_START") < 0) return s;

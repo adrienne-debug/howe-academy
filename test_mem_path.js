@@ -45,7 +45,7 @@ const refs = IBLK.match(/db\.ref\([^)]*\)/g) || [];
 ok("two Firebase paths: one field under notebookSettings/<kid>/memPath, and the deck's own keys in <kid>_settings (an update)", J(refs) === J(['db.ref("notebookSettings/"+kid+"/memPath/"+sub)', 'db.ref("mastery/"+kid+"_settings")']) && /db\.ref\("mastery\/"\+kid\+"_settings"\)\.update\(up\)/.test(IBLK) && !/_settings"\)\.set\(/.test(IBLK));
 ok("every write is Mom's and stays out of a dry run", /if\(!momHere\(\)\|\|!kid\|\|!\/\^\(on\|skOn\|sk/.test(IBLK) && /db&&!_dryRun\(\)\)\{ const r=db\.ref/.test(IBLK) && /if\(!momHere\(\)\|\|!kid\|\|!name\|\|!back\|\|_dryRun\(\)/.test(IBLK));
 const ixMarked = FX.out(IX) === IX ? [] : IX.split("\n").filter((l, i, a) => /MEMPATH/.test(l) && IBLK.indexOf(l + "\n") < 0);
-ok("one marked line outside it, in the drill's big card", ixMarked.length === 1 && ixMarked.every((l) => /cat==="By Heart"/.test(l)) && J(ixMarked.map((l) => l + "\n")) === J(FX.LINES));
+ok("one marked line outside it, in the drill's big card", ixMarked.length === 1 && ixMarked.every((l) => /it\.subject==="By Heart"/.test(l)) && J(ixMarked.map((l) => l + "\n")) === J(FX.LINES));
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 ok("the card redraws through renderAll (the page keeps its place); no scrolling box of its own", /function memwRepaint\(\)\{ try\{ renderAll\(\); \}catch\(e\)\{\} \}/.test(IBLK) && !/overflow(-y)?:\s*(auto|scroll)/.test(IBLK));
 

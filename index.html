@@ -96788,11 +96788,11 @@ function _renderMasteryInner(el){
     const _lv=mastLiveVisual(it);   // UNITPIC: the live picture first — the item's stamped copy only as the fallback
     let bigVis=!_lv?'':_lv.img?'<img src="'+_lv.img+'" style="height:100%;width:auto;max-width:100%;border-radius:18px;object-fit:contain">':'<span class="mast-bigmoji">'+_lv.emoji+'</span>';
     if(!bigVis&&MAST_ANIMAL_EMOJI[it.prompt]) bigVis='<span class="mast-bigmoji">'+MAST_ANIMAL_EMOJI[it.prompt]+'</span>';
+    if(!bigVis&&it.subject==="By Heart"&&typeof memwVis==="function") bigVis=memwVis(it.prompt);   // 🎤 MEMPATH: "say it by heart" (never a word of the piece)
     const cat=it.subject||"";
     if(!bigVis&&cat==="Colors"&&MAST_COLOR_MAP[it.prompt]) bigVis='<div style="width:240px;height:240px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:3px solid '+mastColorBorder(it.prompt)+'"></div>';
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes
     if(!bigVis&&cat==="Blends"&&typeof blVis==="function") bigVis=blVis(it.prompt);   // 🧱 BLENDS: the blend and its words
-    if(!bigVis&&cat==="By Heart"&&typeof memwVis==="function") bigVis=memwVis(it.prompt);   // 🎤 MEMPATH: "say it by heart" (never a word of the piece)
     if(!bigVis&&cat==="Color Mixing"&&typeof colpMixVis==="function") bigVis=colpMixVis(it.prompt)||"";   // 🎨 COLORSPATH: the two colors, a plus between
     if(!bigVis&&(cat==="Coins"||cat==="Money")&&typeof monVis==="function") bigVis=monVis(it.prompt)||"";   // 🪙 MONEYPATH: the card's coins, drawn (never their total)
     if(!bigVis&&cat==="Counting") bigVis=mastCountVisBig(it);
