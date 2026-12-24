@@ -2277,6 +2277,396 @@
   }
   // NB_CALSTAGE_END
 
+  // NB_ARTPATH_START — 🖼️ the weekly "Art" page: look and tell, then draw, from the child's own 🖼️ Art Path cards (Andrew
+  // 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions and get all the things built
+  // and done"; the report: "An Art Path with two sides: art words, and picture study of famous works … Notebook page: look and
+  // tell, then draw with this week's element"; his rule 2026-12-18: everything in the notebook comes from a unit that is on and
+  // feeds the drill). The path is index.html ARTPATH: an "Art Words" deck, a "Famous Pictures" deck and an "Artists" deck. The
+  // page follows the drill and never runs ahead of it:
+  //   · the picture — one of the famous pictures the child has a card for (the one being learned first; the learned ones take
+  //     turns by week). A picture still being learned carries its name, its artist and its year; a learned one asks for them;
+  //   · look and tell — look for a whole minute, cover it, tell someone all you remember (picture study the old way), then up
+  //     to three asks about the picture, only of the kinds the Art Words drill has reached (lines, shapes, color, kind of
+  //     picture, light and dark / near and far, its time);
+  //   · a child with art words and no picture card yet gets an art word hunt in its place (find each one near you, tell where);
+  //   · then draw — a box, with one thing to draw that uses an art word being learned.
+  // A child with no Art Path cards gets null and every notebook prints exactly as before (Color Mixing cards alone are the
+  // Colors Path, not this). Three notebooks take it: the Pre-K / K one (no writing lines: tell a grown-up), Lucy's and the 📚
+  // library notebooks. The pictures are public-domain works shown from Wikimedia Commons. ARTDATA is index.html's, kept the
+  // same by test_art_path.js. Writes nothing. More: NOTES_notebook_hub_blocks.md § NB_ARTPATH.
+  // ARTDATA_START — the Art Path's words, pictures and drawings (the same text in index.html ARTPATH and notebooks.js NB_ARTPATH; test_art_path.js holds the two together)
+  // A word stage: n · label · kind (what the notebook page asks about a picture once the drill is here) · fams [family, [[word, what it means, drawing key or "", this week's "then draw" or ""], …]]
+  var ART_WORDS = [
+    { n: 1, label: "Lines", kind: "line", fams: [
+      ["What a line is", [["Line", "A mark that moves from one spot to another. A line can be long or short, thick or thin.", "", "Draw a picture using only lines. Do not color anything in."]]],
+      ["Kinds of lines", [["Straight line", "A line that does not bend, like the edge of a ruler.", "straight", "Draw a house using straight lines."],
+        ["Curved line", "A line that bends in a smooth way, like a rainbow.", "curved", "Draw a rainbow over a hill using curved lines."],
+        ["Zigzag line", "A line with sharp points that goes up and down, like mountain tops.", "zigzag", "Draw mountains or lightning using zigzag lines."],
+        ["Wavy line", "A line that rolls up and down in soft bumps, like waves on water.", "wavy", "Draw a boat on the water. Use wavy lines for the water."],
+        ["Spiral", "A line that winds around and around, like a snail shell.", "spiral", "Draw a snail. Give it a spiral shell."]]],
+      ["How lines look", [["Thick line", "A wide, heavy line. It looks strong and bold.", "thick", "Draw a tree. Use thick lines for the trunk."],
+        ["Thin line", "A skinny, light line. It looks soft and quiet.", "thin", "Draw tall grass or hair using thin lines."],
+        ["Dotted line", "A line made of little dots in a row.", "dotted", "Draw a rainy day. Use dotted lines for the rain."]]]] },
+    { n: 2, label: "Shapes and texture", kind: "shape", fams: [
+      ["Shapes in art", [["Shape", "A flat space with an edge all the way around it.", "", "Draw a picture made of shapes."],
+        ["Geometric shape", "A shape with a name and neat edges, like a circle, a square or a triangle.", "geometric", "Draw a robot using circles, squares and triangles."],
+        ["Free-form shape", "A shape with no neat edges, like a puddle, a cloud or a leaf.", "freeform", "Draw three clouds. Make each one a different free-form shape."],
+        ["Form", "A shape that is not flat, like a ball or a box. You could hold it in your hands.", "form", "Draw a box or a ball. Try to make it look like you could pick it up."]]],
+      ["Texture", [["Texture", "How a thing feels when you touch it, or how it looks like it would feel.", "", "Draw an animal. Use lines and dots to show how its fur, feathers or scales would feel."],
+        ["Rough texture", "Bumpy or scratchy to touch, like tree bark.", "", "Draw a tree. Show its rough bark."],
+        ["Smooth texture", "Even and flat to touch, like glass or an egg.", "", "Draw something smooth, like a balloon or an egg."]]]] },
+    { n: 4, label: "Color families", kind: "color", fams: [
+      ["Primary and secondary colors", [["Primary colors", "Red, yellow and blue. You cannot make them by mixing other colors.", "primary", "Draw a picture using only red, yellow and blue."],
+        ["Secondary colors", "Orange, green and purple. Each one is made by mixing two primary colors.", "secondary", "Draw a picture using only orange, green and purple."],
+        ["Color wheel", "The colors set in a circle, in rainbow order.", "wheel", "Draw a color wheel. Color in each part."]]],
+      ["Warm and cool colors", [["Warm colors", "Red, orange and yellow. They make us think of fire and the sun.", "warm", "Draw a hot, sunny day using warm colors."],
+        ["Cool colors", "Blue, green and purple. They make us think of water, grass and shade.", "cool", "Draw a cold or rainy day using cool colors."]]]] },
+    { n: 5, label: "Kinds of art", kind: "kinds", fams: [
+      ["Art and artists", [["Artist", "A person who makes art.", "", ""], ["Painting", "A picture made with paint.", "", ""],
+        ["Drawing", "A picture made with lines, using a pencil, a pen or a crayon.", "", ""],
+        ["Sculpture", "Art that is not flat. It is carved, built or shaped, and you can walk around it.", "", ""],
+        ["Museum", "A place that keeps art safe so people can come and look at it.", "", ""]]],
+      ["Kinds of pictures", [["Portrait", "A picture of a person. It most often shows the face.", "", "Draw a portrait of someone in your family."],
+        ["Self-portrait", "A picture an artist makes of himself or herself.", "", "Look in a mirror. Draw a self-portrait."],
+        ["Landscape", "A picture of the outdoors: land, trees, hills and sky.", "", "Draw a landscape of a place you like to be outside."],
+        ["Seascape", "A picture of the sea.", "", "Draw a seascape with waves and a boat."],
+        ["Still life", "A picture of things that do not move, like fruit, flowers or a bowl.", "", "Set three things on the table. Draw a still life of them."]]]] },
+    { n: 9, label: "Value, pattern and balance", kind: "value", fams: [
+      ["Light and dark", [["Value", "How light or how dark a color is.", "value", "Draw a ball. Shade one side dark and leave the other side light."],
+        ["Tint", "A color with white mixed in. It is lighter.", "tint", "Draw a sky that is dark blue at the top and pale blue at the bottom."],
+        ["Shade", "A color with black mixed in. It is darker.", "shade", "Draw a night picture using dark shades."],
+        ["Contrast", "A big difference set side by side, like light next to dark. It makes things stand out.", "contrast", "Draw a white moon in a dark sky. Make the contrast strong."]]],
+      ["Pattern and balance", [["Pattern", "Lines, shapes or colors that repeat in a set way.", "pattern", "Draw a blanket or a snake. Cover it with a pattern."],
+        ["Balance", "How the parts of a picture are set out so that no side feels too heavy.", "", "Draw a picture with one big thing on one side and a few small things on the other side."],
+        ["Symmetry", "Both sides match, like the wings of a butterfly.", "symmetry", "Draw a butterfly. Make both wings match."]]],
+      ["Near and far", [["Space", "The room in and around the things in a picture. Artists use it to show near and far.", "", ""],
+        ["Foreground", "The part of a picture that looks closest to you. It is often at the bottom.", "", "Draw a flower in the foreground and a house far away."],
+        ["Background", "The part of a picture that looks farthest away.", "", "Draw yourself. Then fill in a background behind you."],
+        ["Middle ground", "The part of a picture between the foreground and the background.", "", ""],
+        ["Horizon line", "The line where the sky seems to meet the land or the sea.", "horizon", "Draw the sea and the sky. Put in the horizon line, then add a boat."],
+        ["Overlap", "When one thing sits in front of another and hides part of it. The one in front looks closer.", "overlap", "Draw three hills that overlap. Which one looks closest?"]]]] },
+    { n: 12, label: "Art through time", kind: "time", fams: [
+      ["How a picture is made", [["Medium", "What a work of art is made with, such as oil paint, ink, clay or stone.", "", ""],
+        ["Composition", "The way an artist sets out the parts of a picture.", "", ""],
+        ["Focal point", "The part of a picture your eye goes to first.", "", "Draw a picture with one focal point. Use color or contrast to pull the eye there."],
+        ["Perspective", "A way to show distance on a flat page. Far things are drawn smaller, and lines that run away from you meet at one point.", "perspective", "Draw a road or a train track going far away. Use perspective."],
+        ["Fresco", "A painting made on a wall while the plaster is still wet.", "", ""]]],
+      ["Times in art", [["Renaissance", "A time of new learning in Europe, from about 1400 to 1600. Its artists studied nature and the human body so their pictures would look real.", "", ""],
+        ["Baroque", "Art of the 1600s. It is full of action, with strong light against deep shadow.", "", "Draw a room lit by one candle. Make the light strong and the shadows deep."],
+        ["Realism", "Art of the 1800s that shows everyday people and places just as they are.", "", "Draw someone at work, just as they look."],
+        ["Impressionism", "Art that began in France in the 1870s. Its painters worked outdoors with quick dabs of color to catch the light of one moment.", "", "Draw the view from a window with quick dabs of color. Do not draw any outlines."],
+        ["Post-Impressionism", "Art that came after Impressionism. Its painters kept the bright color and added strong shapes and feelings of their own.", "", ""],
+        ["Pointillism", "Painting with tiny dots of color. From far away the dots blend into a picture.", "", "Draw a piece of fruit using only dots."],
+        ["Abstract art", "Art made of lines, shapes and colors that does not try to look like real things.", "", "Draw a picture of a feeling using only lines, shapes and colors."]]]] }];
+  // A picture set (one artist, or one time in art): n · label · who (its Artists cards; a set that mixes artists gets one "Who painted …?" card a picture instead) ·
+  // pics { t name, by artist, y year, h + f its file at Wikimedia Commons (w its width there when not 500), kind (for the grown-up's page), look (what to notice together), draw (a "then draw") }
+  var ART_SETS = [
+    { n: 6, label: "Picture study: Vincent van Gogh", who: [["Who painted The Starry Night and Sunflowers?","Vincent van Gogh"], ["Where was Vincent van Gogh born?","The Netherlands"], ["How did Van Gogh put on his paint?","In thick strokes and swirls of bright color"]], pics: [
+      { t: "The Starry Night", by: "Vincent van Gogh", y: "1889", h: "e/ea", f: "Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", kind: "landscape",
+        look: "The sky swirls in curved lines and spirals. A tall dark tree reaches up in front, and a quiet village sleeps below. Cool blues with warm yellow stars.",
+        draw: "Draw a night sky. Use swirling lines for the wind and the stars." },
+      { t: "Sunflowers", by: "Vincent van Gogh", y: "1888", h: "4/46", f: "Vincent_Willem_van_Gogh_127.jpg", kind: "still",
+        look: "Almost the whole picture is yellow: the flowers, the vase, the table and the wall. Some flowers are fresh and some droop. The paint is thick enough to see.",
+        draw: "Draw a vase of flowers. Try using many kinds of one color." },
+      { t: "The Bedroom", by: "Vincent van Gogh", y: "1888", h: "7/76", f: "Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg", kind: "room",
+        look: "His own bedroom in Arles, in France. The floor and the bed tip toward us. Bright flat colors with dark outlines, and two of many things: chairs, pillows, pictures.",
+        draw: "Draw your own bedroom. Outline things with dark lines." },
+      { t: "Café Terrace at Night", by: "Vincent van Gogh", y: "1888", h: "2/21", f: "Vincent_Willem_van_Gogh_-_Cafe_Terrace_at_Night_%28Yorck%29.jpg", kind: "town",
+        look: "The café glows warm yellow and orange under a deep blue sky full of stars. There is no black paint in this night picture. The lines of the street lead your eye back.",
+        draw: "Draw a place at night with its lights on. Use yellow next to blue." },
+      { t: "Irises", by: "Vincent van Gogh", y: "1889", h: "3/3e", f: "Irises-Vincent_van_Gogh.jpg", kind: "flowers",
+        look: "Blue irises with curving leaves, and one white flower alone. Dark outlines, like a Japanese print. The flowers fill the whole picture, with no sky.",
+        draw: "Draw flowers so big that they fill the whole box." }] },
+    { n: 7, label: "Picture study: Claude Monet", who: [["Who painted Impression, Sunrise and The Magpie?","Claude Monet"], ["Where was Claude Monet from?","France"], ["What did Monet most like to paint?","Light on water, fields and gardens, outdoors"]], pics: [
+      { t: "The Magpie", by: "Claude Monet", y: "about 1869", h: "7/78", f: "Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg", w: 960, kind: "landscape",
+        look: "A snowy field with one black bird on a gate. The snow is not just white: look for blue shadows and for pink and yellow light.",
+        draw: "Draw a snowy day. Color the shadows blue." },
+      { t: "Impression, Sunrise", by: "Claude Monet", y: "1872", h: "5/59", f: "Monet_-_Impression%2C_Sunrise.jpg", kind: "seascape",
+        look: "A harbor at dawn in blue-gray mist, with one small orange sun and its wavy reflection. The boats are a few dark strokes. It was painted fast, with little detail.",
+        draw: "Draw a sunrise over water. Show the sun in the water with short lines." },
+      { t: "Poppy Field", by: "Claude Monet", y: "1873", h: "8/89", f: "Claude_Monet_-_Poppy_Field_-_Google_Art_Project.jpg", w: 330, kind: "landscape",
+        look: "A summer field dotted with red poppies. A mother and child walk at the top of the hill and again at the bottom. The poppies are just dabs of red.",
+        draw: "Draw a field of flowers using dabs of color." },
+      { t: "Woman with a Parasol", by: "Claude Monet", y: "1875", h: "1/1b", f: "Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg", kind: "people",
+        look: "His wife Camille and their son Jean on a windy hill, seen from below. Her dress and the clouds are painted with the same quick strokes. You can feel the wind.",
+        draw: "Draw someone outside on a windy day. How can you show the wind?" },
+      { t: "Bridge over a Pond of Water Lilies", by: "Claude Monet", y: "1899", h: "1/10", f: "Bridge_Over_a_Pond_of_Water_Lilies%2C_Claude_Monet_1899.jpg", kind: "landscape",
+        look: "The curved footbridge in his own garden at Giverny. Greens everywhere, made of many small dabs. The bridge and its reflection frame the lilies.",
+        draw: "Draw a bridge over water in a garden." },
+      { t: "Water Lilies", by: "Claude Monet", y: "1906", h: "a/aa", f: "Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg", kind: "landscape",
+        look: "Only the top of his pond: lily pads floating, with the sky and trees showing as reflections. There is no horizon line and no shore.",
+        draw: "Draw a pond from above with lily pads. Show what is reflected in the water." }] },
+    { n: 8, label: "Picture study: Mary Cassatt", who: [["Who painted The Child’s Bath and The Boating Party?","Mary Cassatt"], ["Where was Mary Cassatt born?","The United States"], ["What did Mary Cassatt most like to paint?","Mothers and children in everyday life"]], pics: [
+      { t: "Children Playing on the Beach", by: "Mary Cassatt", y: "1884", h: "e/ea", f: "Cassatt_Mary_Children_on_the_Beach_1884.jpg", w: 960, kind: "people",
+        look: "Two small children dig in the sand, busy and quiet. They are big and close in the foreground; the sea and boats are pale and far away.",
+        draw: "Draw children playing in the sand, big and close up." },
+      { t: "The Child’s Bath", by: "Mary Cassatt", y: "1893", h: "7/72", f: "Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg", kind: "people",
+        look: "A mother washes her child’s feet. We look down from above, as in the Japanese prints she loved. Find the patterns: the striped dress, the rug, the wallpaper.",
+        draw: "Draw someone helping someone else. Add patterns to their clothes." },
+      { t: "The Boating Party", by: "Mary Cassatt", y: "1894", h: "d/d8", f: "Mary_Cassatt_-_The_Boating_Party_-_Google_Art_Project.jpg", w: 960, kind: "people",
+        look: "A man rows a mother and her baby. Big flat shapes of bright color: the yellow boat, the blue water, the dark rower. The oar and his arm point to the child.",
+        draw: "Draw a family in a boat. Use big, flat shapes of color." }] },
+    { n: 10, label: "Picture study: Katsushika Hokusai", who: [["Who made The Great Wave off Kanagawa?","Katsushika Hokusai"], ["Where was Hokusai from?","Japan"], ["How were Hokusai’s pictures made?","As woodblock prints: cut into wood, inked and pressed on paper"], ["Which mountain is in many of Hokusai’s pictures?","Mount Fuji"]], pics: [
+      { t: "The Great Wave off Kanagawa", by: "Katsushika Hokusai", y: "about 1831", h: "a/a5", f: "Tsunami_by_hokusai_19th_century.jpg", kind: "seascape",
+        look: "A giant wave curls over three boats, its foam like claws. Tiny Mount Fuji sits far away in the middle. Strong outlines, flat color and only a few blues.",
+        draw: "Draw a giant wave. Put something tiny far away behind it." },
+      { t: "Fine Wind, Clear Morning", by: "Katsushika Hokusai", y: "about 1831", h: "5/57", f: "Red_Fuji_southern_wind_clear_morning.jpg", w: 330, kind: "landscape",
+        look: "Often called Red Fuji. The mountain glows red in early light, set off to one side, and rows of small clouds make a pattern in the sky. Very few colors.",
+        draw: "Draw one big mountain. Use only three colors." },
+      { t: "Ejiri in Suruga Province", by: "Katsushika Hokusai", y: "about 1831", h: "1/12", f: "Ejiri_in_the_Suruga_province.jpg", kind: "people",
+        look: "A sudden gust of wind: papers and a hat fly away and the travelers bend over. Mount Fuji is drawn with one thin line. Follow the papers across the picture.",
+        draw: "Draw a windy day. Show things blowing away." }] },
+    { n: 11, label: "Picture study: Winslow Homer", who: [["Who painted Breezing Up and The Gulf Stream?","Winslow Homer"], ["Where was Winslow Homer from?","The United States"], ["What did Winslow Homer most like to paint?","The sea, and people at work and play outdoors"]], pics: [
+      { t: "Breezing Up", by: "Winslow Homer", y: "1876", h: "9/96", f: "Winslow_Homer_-_Breezing_Up_%28A_Fair_Wind%29_-_Google_Art_Project.jpg", kind: "seascape",
+        look: "A man and three boys sail home with their catch. The boat tips with the wind and makes a strong slanted line. Most of the picture is sky.",
+        draw: "Draw a sailboat tipping in the wind." },
+      { t: "The Herring Net", by: "Winslow Homer", y: "1885", h: "b/ba", f: "Winslow_Homer_-_The_Herring_Net_-_Google_Art_Project.jpg", w: 330, kind: "seascape",
+        look: "Two fishermen haul a net of shining fish into a small boat on a gray sea. Their shapes are dark against the pale sky. Far off, ships show through the mist.",
+        draw: "Draw people working together in a boat." },
+      { t: "The Gulf Stream", by: "Winslow Homer", y: "1899", h: "b/bf", f: "Winslow_Homer_-_The_Gulf_Stream_-_Metropolitan_Museum_of_Art.jpg", w: 960, kind: "seascape",
+        look: "A man alone on a broken boat, with sharks in the water and a storm far off. Look at the horizon line on the left: there is a ship. Will it see him?",
+        draw: "Draw a boat on a rough sea. Add something far away on the horizon line." }] },
+    { n: 13, label: "Famous pictures: the Renaissance", pics: [
+      { t: "The Arnolfini Portrait", by: "Jan van Eyck", y: "1434", h: "3/33", f: "Van_Eyck_-_Arnolfini_Portrait.jpg", kind: "portrait",
+        look: "A rich couple in their home, painted in oil with tiny details: the dog’s fur, the brass lamp. Look in the round mirror on the back wall. It shows the whole room, and two more people.",
+        draw: "Draw two people in a room. Add a mirror that shows the room." },
+      { t: "Young Hare", by: "Albrecht Dürer", y: "1502", h: "4/44", f: "Albrecht_D%C3%BCrer_-_Hare%2C_1502_-_Google_Art_Project.jpg", w: 330, kind: "animal",
+        look: "A watercolor study from nature. Every hair seems painted, and the fur changes direction over the body. Look for the tiny window reflected in the eye.",
+        draw: "Draw an animal from life or from a photo. Show the texture of its fur." },
+      { t: "Mona Lisa", by: "Leonardo da Vinci", y: "about 1503", h: "e/ec", f: "Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg", kind: "portrait",
+        look: "The most famous portrait in the world. Soft, smoky edges with no hard outlines, a small smile, and a dreamy landscape behind her. Her eyes seem to follow you.",
+        draw: "Draw a portrait with a landscape in the background." },
+      { t: "The Hunters in the Snow", by: "Pieter Bruegel the Elder", y: "1565", h: "d/d8", f: "Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_%28Winter%29_-_Google_Art_Project.jpg", w: 330, kind: "landscape",
+        look: "Tired hunters and their dogs come home over a hill. Dark trees march down into a wide valley where tiny people skate. The foreground, middle ground and background are all clear.",
+        draw: "Draw a winter landscape with something close, something in the middle and something far away." }] },
+    { n: 14, label: "Famous pictures: the 1600s", pics: [
+      { t: "The Night Watch", by: "Rembrandt van Rijn", y: "1642", h: "5/5a", f: "The_Night_Watch_-_HD.jpg", kind: "people",
+        look: "A group portrait of a city guard in Amsterdam, shown in action and not in rows. Strong light picks out the captain, his lieutenant in yellow, and a girl. It is over 14 feet wide.",
+        draw: "Draw a group of people. Shine a strong light on just two of them." },
+      { t: "Las Meninas", by: "Diego Velázquez", y: "1656", h: "3/31", f: "Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg", kind: "people",
+        look: "A Spanish princess with her maids. The painter put himself in the picture, at his canvas on the left. The king and queen show in the mirror on the back wall: they stand where you are standing.",
+        draw: "Draw a room, and put yourself in the picture, drawing it." },
+      { t: "The Milkmaid", by: "Johannes Vermeer", y: "about 1660", h: "2/20", f: "Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg", kind: "people",
+        look: "A maid quietly pours milk. Light falls from the window on the left onto the white wall. Tiny dots of light sparkle on the bread. Blue and yellow together.",
+        draw: "Draw someone doing a quiet job by a window. Show where the light comes from." },
+      { t: "Girl with a Pearl Earring", by: "Johannes Vermeer", y: "about 1665", h: "0/0f", f: "1665_Girl_with_a_Pearl_Earring.jpg", kind: "portrait",
+        look: "A girl turns to look at us against a plain dark background. The pearl is only a few strokes of white and gray. Blue and yellow again.",
+        draw: "Draw a portrait on a dark background." }] },
+    { n: 15, label: "Famous pictures: the 1800s", pics: [
+      { t: "Wanderer above the Sea of Fog", by: "Caspar David Friedrich", y: "about 1818", h: "b/b9", f: "Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg", kind: "landscape",
+        look: "A man stands on a rock with his back to us, looking out over fog and mountain tops. We see what he sees. Nature is shown as huge and full of feeling.",
+        draw: "Draw someone from the back, looking at a big view." },
+      { t: "The Fighting Temeraire", by: "J. M. W. Turner", y: "1839", h: "3/30", f: "The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg", w: 960, kind: "seascape",
+        look: "A small dark steam tug pulls a great old sailing warship to be broken up, under a blazing sunset. The old ship is pale, like a ghost. The age of sail gives way to steam.",
+        draw: "Draw a sunset over water with one ship." },
+      { t: "Washington Crossing the Delaware", by: "Emanuel Leutze", y: "1851", h: "9/95", f: "Washington_Crossing_the_Delaware_by_Emanuel_Leutze%2C_MMA-NYC%2C_1851.jpg", kind: "people",
+        look: "George Washington leads his soldiers across an icy river on Christmas night, 1776. He stands at the top of a triangle of people. It was painted 75 years after the crossing.",
+        draw: "Draw a boat full of people crossing a river. Make one person stand out." },
+      { t: "Whistler’s Mother", by: "James McNeill Whistler", y: "1871", h: "1/1b", f: "Whistlers_Mother_high_res.jpg", w: 330, kind: "portrait",
+        look: "The painter’s mother, seen from the side. He named it Arrangement in Grey and Black: he cared most about the shapes and the quiet colors. Find the rectangles.",
+        draw: "Draw someone from the side, sitting in a chair. Use only grays and black." },
+      { t: "Luncheon of the Boating Party", by: "Pierre-Auguste Renoir", y: "1881", h: "8/8d", f: "Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg", w: 330, kind: "people",
+        look: "Friends finish lunch on a balcony by the river. Impressionism: dappled light, soft edges and bright color. Notice who is looking at whom. The table at the front is a still life.",
+        draw: "Draw friends around a table outdoors." },
+      { t: "A Sunday on La Grande Jatte", by: "Georges Seurat", y: "1884–1886", h: "7/7d", f: "A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg", kind: "people",
+        look: "People relax in a park by the river in Paris. The whole picture is made of tiny dots of color: Pointillism. The people stand still, like statues. It took him two years.",
+        draw: "Draw a park using only dots." }] }];
+  // A picture's address at Wikimedia Commons, at one of its standard widths: 500, or the row's own w where that is the width that was checked.
+  function artPicUrl(p) { var w = p.w || 500; return "https://upload.wikimedia.org/wikipedia/commons/thumb/" + p.h + "/" + p.f + "/" + w + "px-" + p.f; }
+  // One drawing for an art word, as an SVG (never a word on it, so it can sit on the front of a card). "" for a key it does not know.
+  var ART_INK = "#1e293b", ART_HUE = { red: "#ef4444", orange: "#f97316", yellow: "#facc15", green: "#22c55e", blue: "#3b82f6", purple: "#a855f7" };
+  function artDraw(key, px) {
+    var W = 200, H = 120, s = "", i, C = ART_HUE, ink = ART_INK;
+    function ln(d, sw, extra, col) { return '<path d="' + d + '" fill="none" stroke="' + (col || ink) + '" stroke-width="' + (sw || 6) + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || "") + '/>'; }
+    function dots(list, y, r) { return list.map(function (c, k) { return '<circle cx="' + (W / 2 + (k - (list.length - 1) / 2) * (r * 2 + 12)) + '" cy="' + y + '" r="' + r + '" fill="' + c + '" stroke="rgba(0,0,0,0.15)" stroke-width="2"/>'; }).join(""); }
+    function steps(list) { return list.map(function (c, k) { return '<rect x="' + (15 + k * 34) + '" y="35" width="34" height="50" fill="' + c + '" stroke="' + ink + '" stroke-width="1.5"/>'; }).join(""); }
+    if (key === "straight") s = ln("M20 60 L180 60");
+    else if (key === "curved") s = ln("M20 95 Q100 -15 180 95");
+    else if (key === "zigzag") s = ln("M15 90 L45 30 L75 90 L105 30 L135 90 L165 30 L185 70");
+    else if (key === "wavy") s = ln("M12 60 q22 -44 44 0 t44 0 t44 0 t44 0");
+    else if (key === "spiral") { var d = ""; for (i = 0; i <= 90; i++) { var a = i * 0.21, r = 3 + i * 0.52; d += (i ? " L" : "M") + (100 + r * Math.cos(a)).toFixed(1) + " " + (60 + r * Math.sin(a)).toFixed(1); } s = ln(d, 5); }
+    else if (key === "thick") s = ln("M25 60 L175 60", 22);
+    else if (key === "thin") s = ln("M25 60 L175 60", 1.5);
+    else if (key === "dotted") s = ln("M20 60 L180 60", 8, ' stroke-dasharray="0.1 20"');
+    else if (key === "geometric") s = '<circle cx="40" cy="60" r="26" fill="none" stroke="' + ink + '" stroke-width="5"/><rect x="76" y="34" width="52" height="52" fill="none" stroke="' + ink + '" stroke-width="5"/>' + ln("M165 34 L193 86 L137 86 Z", 5);
+    else if (key === "freeform") s = ln("M52 28 C82 8 118 30 142 24 C178 16 190 56 164 74 C150 100 112 86 92 100 C56 114 22 92 34 64 C14 46 30 30 52 28 Z", 5);
+    else if (key === "form") s = '<path d="M60 45 L120 45 L120 105 L60 105 Z" fill="#e2e8f0" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/><path d="M60 45 L85 20 L145 20 L120 45 Z" fill="#f8fafc" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/><path d="M120 45 L145 20 L145 80 L120 105 Z" fill="#94a3b8" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/>';
+    else if (key === "primary") s = dots([C.red, C.yellow, C.blue], 60, 24);
+    else if (key === "secondary") s = dots([C.orange, C.green, C.purple], 60, 24);
+    else if (key === "warm") s = dots([C.red, C.orange, C.yellow], 60, 24);
+    else if (key === "cool") s = dots([C.blue, C.green, C.purple], 60, 24);
+    else if (key === "wheel") { var hues = [C.red, C.orange, C.yellow, C.green, C.blue, C.purple]; for (i = 0; i < 6; i++) { var a0 = (i * 60 - 120) * Math.PI / 180, a1 = (i * 60 - 60) * Math.PI / 180;
+      s += '<path d="M100 60 L' + (100 + 52 * Math.cos(a0)).toFixed(1) + ' ' + (60 + 52 * Math.sin(a0)).toFixed(1) + ' A52 52 0 0 1 ' + (100 + 52 * Math.cos(a1)).toFixed(1) + ' ' + (60 + 52 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + hues[i] + '" stroke="#fff" stroke-width="2"/>'; } }
+    else if (key === "value") s = steps(["#ffffff", "#cbd5e1", "#94a3b8", "#475569", "#0f172a"]);
+    else if (key === "tint") s = steps(["#3b82f6", "#60a5fa", "#93c5fd", "#bfdbfe", "#eff6ff"]);
+    else if (key === "shade") s = steps(["#3b82f6", "#2563eb", "#1d4ed8", "#1e3a8a", "#172554"]);
+    else if (key === "contrast") s = '<rect x="30" y="20" width="70" height="80" fill="#0f172a" stroke="' + ink + '" stroke-width="2"/><rect x="100" y="20" width="70" height="80" fill="#ffffff" stroke="' + ink + '" stroke-width="2"/><circle cx="65" cy="60" r="18" fill="#ffffff"/><circle cx="135" cy="60" r="18" fill="#0f172a"/>';
+    else if (key === "pattern") { for (i = 0; i < 6; i++) s += (i % 2 ? '<rect x="' + (17 + i * 30) + '" y="46" width="26" height="26" fill="' + C.blue + '"/>' : '<circle cx="' + (30 + i * 30) + '" cy="59" r="13" fill="' + C.orange + '"/>'); }
+    else if (key === "symmetry") s = '<path d="M100 60 C70 5 20 15 35 60 C20 105 70 115 100 60 Z" fill="' + C.purple + '" stroke="' + ink + '" stroke-width="3"/><path d="M100 60 C130 5 180 15 165 60 C180 105 130 115 100 60 Z" fill="' + C.purple + '" stroke="' + ink + '" stroke-width="3"/>' + ln("M100 8 L100 112", 2, ' stroke-dasharray="6 6"');
+    else if (key === "horizon") s = '<rect x="10" y="10" width="180" height="50" fill="#bae6fd"/><rect x="10" y="60" width="180" height="50" fill="#2563eb"/><circle cx="150" cy="34" r="13" fill="' + C.yellow + '"/>' + ln("M10 60 L190 60", 4);
+    else if (key === "overlap") s = '<circle cx="78" cy="60" r="38" fill="' + C.blue + '" stroke="' + ink + '" stroke-width="3"/><circle cx="124" cy="60" r="38" fill="' + C.yellow + '" stroke="' + ink + '" stroke-width="3"/>';
+    else if (key === "perspective") s = '<rect x="10" y="10" width="180" height="40" fill="#bae6fd"/><rect x="10" y="50" width="180" height="60" fill="#bbf7d0"/><path d="M100 50 L40 110 L160 110 Z" fill="#94a3b8"/>' + ln("M10 50 L190 50", 3) + ln("M100 50 L40 110", 3) + ln("M100 50 L160 110", 3) + ln("M100 62 L100 110", 2, ' stroke-dasharray="7 7"', "#fff");
+    else return "";
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + (px || W) + '" height="' + Math.round((px || W) * H / W) + '">' + s + '</svg>';
+  }
+  // Every art word, in stage order: { w word, m what it means, d drawing key, p "then draw", n stage, kind }.
+  function artWordList() {
+    var out = [];
+    ART_WORDS.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { out.push({ w: c[0], m: c[1], d: c[2], p: c[3], n: st.n, kind: st.kind, fam: f[0] }); }); }); });
+    return out;
+  }
+  // Every famous picture, in stage order: its row plus { n stage, set label }.
+  function artPicList() {
+    var out = [];
+    ART_SETS.forEach(function (st) { st.pics.forEach(function (p) { out.push({ t: p.t, by: p.by, y: p.y, h: p.h, f: p.f, w: p.w, kind: p.kind, look: p.look, draw: p.draw, n: st.n, set: st.label }); }); });
+    return out;
+  }
+  // ARTDATA_END
+  var ART_KINDS = ["line", "shape", "color", "kinds", "value", "time"];
+  function artEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // This week's page, or null: { n, pic (a picture row + learn) or null, words (this week's art words), hunt (words to find,
+  // when there is no picture), asks (kinds, up to three), draw { text, word }, got { kind: true }, has { word: true } }.
+  function artWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], have = {}, mix = false;
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "", s = it ? String(it.subject || "").trim() : "";
+      if (!p) return;
+      if (s === "Color Mixing") { mix = true; return; }
+      if (s !== "Art Words" && s !== "Famous Pictures") return;
+      var k = s + "\u0001" + p, learn = it.status === "introduction";
+      if (have[k] == null || learn) have[k] = learn;
+    });
+    var mine = function (list, deck, key) { return list.filter(function (x) { return have[deck + "\u0001" + x[key]] != null; }).map(function (x) { x.learn = have[deck + "\u0001" + x[key]]; return x; }); };
+    var words = mine(artWordList(), "Art Words", "w"), pics = mine(artPicList(), "Famous Pictures", "t");
+    if (!words.length && !pics.length) return null;   // no card of this path (a deck of the same name with other cards is not this unit's)
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, top = 0, got = {}, has = {};
+    words.concat(pics).forEach(function (x) { if (x.n > top) top = x.n; });
+    ART_WORDS.forEach(function (st) { if (st.n <= top) got[st.kind] = true; });   // a child who joined further along is asked the earlier kinds too
+    if (mix) got.color = true;
+    words.forEach(function (x) { has[x.w] = true; });
+    var turn = function (list, by) { if (!list.length) return []; var k = (n * by) % list.length; return list.slice(k).concat(list.slice(0, k)); };
+    var learnW = words.filter(function (x) { return x.learn; }), knownW = words.filter(function (x) { return !x.learn; });
+    var learnP = pics.filter(function (x) { return x.learn; }), knownP = pics.filter(function (x) { return !x.learn; });
+    var pic = learnP[0] || turn(knownP, 1)[0] || null;
+    var week = learnW.concat(turn(knownW, 3)).slice(0, learnW.length ? Math.min(4, learnW.length) : 3);
+    var drawn = function (x) { return !!x.d; }, hunt = pic ? [] : learnW.filter(drawn).concat(turn(knownW.filter(drawn), 3)).slice(0, 4);
+    var task = function (x) { return !!x.p; }, dw = turn(learnW.filter(task), 1)[0] || null, draw;
+    if (dw) draw = { text: dw.p, word: dw.w };
+    else if (pic && pic.draw) draw = { text: pic.draw, word: "" };
+    else { dw = turn(knownW.filter(task), 5)[0] || null; draw = dw ? { text: dw.p, word: dw.w } : { text: "Draw anything you like. Then tell someone about it.", word: "" }; }
+    var asks = [];
+    if (pic) {
+      var open = ART_KINDS.filter(function (k) { return got[k]; }), lead = learnW.length ? learnW[learnW.length - 1].kind : "";
+      asks = (lead && got[lead] ? [lead] : []).concat(turn(open.filter(function (k) { return k !== lead; }), 1)).slice(0, 3);
+      asks.sort(function (a, b) { return ART_KINDS.indexOf(a) - ART_KINDS.indexOf(b); });
+    }
+    return { n: n, pic: pic, words: week, hunt: hunt, asks: asks, draw: draw, got: got, has: has };
+  }
+  // what the page asks about a picture, by kind (the words never tell the answer)
+  function artAskText(k, w) {
+    if (k === "line") return "What kinds of lines can you find?";
+    if (k === "shape") return "What shapes can you find? What would it feel like to touch?";
+    if (k === "color") return (w.has["Warm colors"] && w.has["Cool colors"]) ? "Which colors did the artist use most? Are they warm or cool?" : "Which colors did the artist use most?";
+    if (k === "value") return (w.has.Foreground && w.has.Background && w.n % 2 === 0) ? "What is in the foreground? What is in the background?" : "Where is the lightest part? Where is the darkest part?";
+    if (k === "time") return "About when was it made? What was art like then?";
+    return "What kind of picture is it?";
+  }
+  var ART_PICK = ["Portrait", "Landscape", "Seascape", "Still life"];
+  var ART_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--art-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px;';
+  var ART_Q = 'font-size:15.5px;font-weight:800;color:var(--art-ink);';
+  function artLine() { return '<span class="art-line" style="flex:1 1 0;min-width:60px;height:28px;border-bottom:2px solid var(--art-dark);"></span>'; }
+  // the page body. o.write: lines to write on (Lucy's and the library notebooks); without it the child tells a grown-up.
+  function artBody(w, vars, o) {
+    var write = !!(o && o.write), p = w.pic, row = function (inner) { return '    <div class="art-ask" style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">' + inner + '</div>\n'; };
+    var h = '<div class="art-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n';
+    if (w.words.length) h += '  <div class="art-words" style="flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--art-muted);">My art words</span>' +
+      w.words.map(function (x) { return '<span style="font-size:13px;font-weight:800;color:var(--art-dark);background:var(--art-pale);border-radius:999px;padding:2px 12px;">' + artEsc(x.w) + '</span>'; }).join("") + '</div>\n';
+    if (p) {
+      var named = p.learn || !write;   // a picture still being learned (and every picture in the Pre-K / K book) carries its name
+      h += '  <div class="art-pic" style="' + ART_SEC + 'align-items:center;">\n' +
+        '    <img class="art-img" src="' + artEsc(artPicUrl(p)) + '" alt="" style="display:block;max-width:100%;max-height:' + (write ? 270 : 330) + 'px;object-fit:contain;border:3px solid var(--art-dark);border-radius:4px;background:#fff;"/>\n' +
+        (named ? '    <div class="art-name" style="font-size:16px;font-weight:800;color:var(--art-dark);text-align:center;">' + artEsc(p.t) + ' <span style="font-weight:600;color:var(--art-ink);">· ' + artEsc(p.by) + ' · ' + artEsc(p.y) + '</span></div>\n'
+          : '    <div class="art-name-ask" style="align-self:stretch;display:flex;align-items:flex-end;gap:10px;"><span style="' + ART_Q + 'white-space:nowrap;">What is this picture called?</span>' + artLine() + '<span style="' + ART_Q + 'white-space:nowrap;">Who made it?</span>' + artLine() + '</div>\n') +
+        '    <div style="font-size:8.5px;color:var(--art-muted);">Picture: public domain, from Wikimedia Commons</div>\n  </div>\n';
+      h += '  <div class="art-look" style="' + ART_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">👀 Look and tell</div>\n' +
+        '    <div class="art-steps" style="font-size:14.5px;line-height:1.45;font-weight:600;color:var(--art-ink);background:var(--art-pale);border-radius:9px;padding:6px 12px;">1. Look at the picture for one whole minute. &nbsp; 2. Cover it up. &nbsp; 3. Tell ' + (write ? 'someone' : 'a grown-up') + ' everything you remember.</div>\n';
+      w.asks.forEach(function (k) {
+        var q = '<span style="' + ART_Q + '">' + artAskText(k, w) + '</span>';
+        if (k === "kinds") {
+          var picks = ART_PICK.filter(function (x) { return w.has[x]; });
+          if (picks.length < 2) picks = ART_PICK.slice(0, 2).concat(ART_PICK.slice(3));   // joined further along: portrait, landscape, still life
+          h += row(q + '<span style="font-size:13px;font-weight:700;color:var(--art-muted);">Circle one.</span>' + picks.concat(["Something else"]).map(function (x) {
+            return '<span class="art-pick" style="font-size:14.5px;font-weight:700;color:var(--art-ink);border:2px solid var(--art-light);border-radius:999px;padding:1px 14px;">' + x.toLowerCase() + '</span>'; }).join(""));
+        } else h += write ? row(q + artLine()) : row('<span style="font-size:15px;color:var(--art-dark);">●</span>' + q);
+      });
+      h += '  </div>\n';
+    } else if (w.hunt.length) {
+      h += '  <div class="art-hunt" style="' + ART_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">👀 Look and tell — an art word hunt</div>\n' +
+        '    <div style="font-size:14.5px;line-height:1.45;font-weight:600;color:var(--art-ink);background:var(--art-pale);border-radius:9px;padding:6px 12px;">Look around you. Find each one, then tell ' + (write ? 'someone' : 'a grown-up') + ' where you found it. Color the star when you do.</div>\n' +
+        '    <div style="display:flex;gap:10px;justify-content:space-evenly;">' + w.hunt.map(function (x) {
+          return '<div class="art-find" style="flex:1 1 0;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--art-light);border-radius:10px;padding:6px 6px 8px;">' + artDraw(x.d, 130) +
+            '<span style="font-size:14.5px;font-weight:800;color:var(--art-ink);text-align:center;">' + artEsc(x.w) + '</span><span style="font-size:22px;line-height:1;color:var(--art-light);">☆</span></div>'; }).join("") + '</div>\n  </div>\n';
+    }
+    h += '  <div class="art-draw" style="flex:1 1 auto;min-height:120px;background:#fff;border:2px solid var(--art-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">✏️ Then draw — <span class="art-task" style="color:var(--art-ink);">' + artEsc(w.draw.text) + '</span></div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--art-light);border-radius:10px;"></div>\n  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, what to know], …]
+  var ART_KINDTEXT = { portrait: "A portrait: a picture of a person.", landscape: "A landscape: a picture of the outdoors.", seascape: "A seascape: a picture of the sea.", still: "A still life: things that do not move.",
+    room: "Something else: the inside of a room.", town: "Something else: a street in a town.", flowers: "Something else: a close look at flowers growing.", people: "Something else: a scene of people doing something.", animal: "Something else: a study of an animal." };
+  function artKey(w) {
+    var out = [], p = w.pic;
+    if (p) {
+      out.push(["The picture", p.t + ", by " + p.by + ", " + p.y + "."]);
+      if (w.asks.indexOf("kinds") >= 0) out.push(["What kind of picture", ART_KINDTEXT[p.kind] || ART_KINDTEXT.people]);
+      out.push(["Things to notice together", p.look]);
+      if (w.asks.length) out.push(["The asks under the picture", "Any answer your child can point to in the picture is right."]);
+    }
+    w.words.forEach(function (x) { out.push([x.w, x.m]); });
+    out.push(["Then draw", w.draw.word ? "The drawing uses “" + w.draw.word + "”. Find it together in the finished drawing." : "There is no wrong drawing. Ask your child to tell you about it."]);
+    return out;
+  }
+  var ART_HOW = "This is picture study the old way. Your child looks at one picture for a whole minute, covers it, and tells you everything they can remember. Do not correct; just ask “what else?”. Then look again together. " +
+    "The asks use only the art words your child’s Art Words drill has reached, so the page grows as the drill does. Any pencil, crayon or paint is fine for the drawing.";
+  function artKeyRows(w) { return artKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--art-ink);"><span style="flex:0 0 190px;font-weight:800;">' + artEsc(k[0]) + '</span><span>' + artEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  function artGuide(w) { return ["🖼️", "Art — look and tell, then draw, from the 🖼️ Art Path drill cards (Units ▸ Art Path)" + (w.pic ? ": “" + artEsc(w.pic.t) + "”. What to notice is at the back." : ". This week is an art word hunt.")]; }
+  // the Pre-K / K notebook
+  var ART_JU_VARS = "--art-dark:var(--ju-dark);--art-light:var(--ju-light);--art-pale:var(--ju-pale);--art-ink:#1e293b;--art-muted:#64748b;";
+  function artJuPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">Art — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "Art", "look · tell · draw", "Week " + weekNum, weekDates, "🖼️ Look and tell!") + '\n<div class="body" style="gap:7px;padding-top:9px;">\n' + artBody(w, ART_JU_VARS, { write: false }) + '</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  // Lucy's notebook
+  var ART_LU_VARS = "--art-dark:var(--lu-dark);--art-light:var(--lu-light);--art-pale:var(--lu-pale);--art-ink:#1e293b;--art-muted:#64748b;";
+  function artLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Art — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Art · from the Art Path drill", "Art", "look · tell · draw", "Week " + wn, weekDates, "🖼️ Look and tell!") +
+      '\n<div class="body" style="gap:8px;">\n' + artBody(w, ART_LU_VARS, { write: true }) + '</div>\n' + luFooter("Art", "Week " + wn) + '\n</div>';
+  }
+  function artLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Art · what to notice</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Art</div>\n' +
+      '    <div class="header-name">Art <span class="parent-badge">for the grown-up · not for the child</span></div>\n' +
+      '    <div class="header-sub">look and tell, then draw</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;' + ART_LU_VARS + '">\n  <div class="teach-banner" style="flex-shrink:0;">' + ART_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Art</div>\n    <div class="key-body">' + artKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks (the page's color names are set from the library look)
+  function artLbVars() { var T = lbT(); return "--art-dark:" + T.GD + ";--art-light:" + T.GL + ";--art-pale:" + T.GP + ";--art-ink:" + LB_INK + ";--art-muted:" + LB_MUTED + ";"; }
+  function artLbPage(o, w) {
+    return lbPage("Art — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Art", "Week " + o.wn, lbEsc(o.weekDates || ""), artBody(w, artLbVars(), { write: true }), [lbEsc(o.name) + " · Art", "Week " + o.wn]);
+  }
+  function artLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + artLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + ART_HOW + '</div>') + '\n' + lbCard(lbLabel("What to notice") + artKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Art", "Parent guide · for the grown-up", "Art — what to notice", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_ARTPATH_END
+
   // NB_MONEYPATH_START — 🪙 the weekly "Date in coins" page, from the child's own 🪙 Money Path cards (Andrew's ask 2026-12-18:
   // "if today was like the 5th, then they used pennies to make that. And then because it was 5, they used a nickel. So it taught
   // money by using the date … you could even do it for how many days are in a year"; his rule the same day: everything in the
@@ -6417,6 +6807,7 @@
     var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
     var picvw = picvWeek(ctx, weekNum); if (picvw) parts.push(nbTag(ctx, picvPkPage(weekNum, weekDates, picvw, P), "week", "Word pictures"));   // NB_PICVOCAB: the weekly Word Pictures page (Picture Vocabulary cards, else nothing; the Animal study page stays last)
     var hspw = hspWeek(ctx, weekNum, true); if (hspw) parts.push(nbTag(ctx, hspPkPage(weekNum, weekDates, hspw, P), "week", "My healthy habits"));   // NB_HSPATH: the weekly My healthy habits page (Health and Safety cards, else nothing; the Animal study page stays last)
+    var artw = artWeek(ctx, weekNum); if (artw) parts.push(nbTag(ctx, artJuPage(weekNum, weekDates, artw, P), "week", "Art"));   // NB_ARTPATH: the weekly Art page, look and tell then draw (Art Words / Famous Pictures cards, else nothing; before First science, so the Animal study page stays last)
     if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
@@ -17264,6 +17655,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
     var vcw = vcWeek(ctx, wn); if (vcw) parts.push(nbTag(ctx, vcLuPage(wn, weekDates, vcw), "week", "Word meanings"));   // NB_VOCABPAGE: the weekly Word meanings page (Vocabulary cards), else null → nothing new; before the paper dolls
     var hspw = hspWeek(ctx, wn); if (hspw) parts.push(nbTag(ctx, hspLuPage(wn, weekDates, hspw), "week", "My healthy habits"));   // NB_HSPATH: the weekly My healthy habits page (Health and Safety cards), else null → nothing new; before the paper dolls
+    var artw = artWeek(ctx, wn); if (artw) parts.push(nbTag(ctx, artLuPage(wn, weekDates, artw), "week", "Art"));   // NB_ARTPATH: the weekly Art page, look and tell then draw (Art Words / Famous Pictures cards), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -17292,6 +17684,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
     if (hspw) companion += "\n" + hspLuCompanion(wn, weekDates, hspw);   // NB_HSPATH: one good answer for each, on a Companion page of its own
+    if (artw) companion += "\n" + artLuCompanion(wn, weekDates, artw);   // NB_ARTPATH: what to notice in the picture, on a Companion page of its own
     if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
     if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
@@ -18206,6 +18599,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var gmw = (typeof gmWeek === "function") ? gmWeek(ctx, wn) : null; if (gmw) { parts.push(nbTag(ctx, gmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, gmw), "week", "Maps and my state")); guide.push(gmLbGuide(gmw)); }   // NB_GEOMAPS: before End of week (Geography Path 3rd–4th side-stage cards, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
     var hspw = hspWeek(ctx, wn); if (hspw) { parts.push(nbTag(ctx, hspLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, hspw), "week", "My healthy habits")); guide.push(["⛑️", "My healthy habits — from the ⛑️ Health and Safety Path drill cards (Units ▸ Health and Safety Path): a chart for the week and “what would you do?”, one good answer for each at the back."]); }   // NB_HSPATH: before End of week (Health and Safety cards, else nothing)
+    var artw = artWeek(ctx, wn); if (artw) { parts.push(nbTag(ctx, artLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, artw), "week", "Art")); guide.push(artGuide(artw)); }   // NB_ARTPATH: before End of week (Art Words / Famous Pictures cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -18219,6 +18613,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (msen) parent.push(msLbAnswers({ wn: wn, weekDates: weekDates }, msen));   // NB_MONEYSENSE: this week's answers
     if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
     if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
+    if (artw) parent.push(artLbAnswers({ wn: wn, weekDates: weekDates }, artw));   // NB_ARTPATH: what to notice in the picture
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
     if (hspw) parent.push(hspLbAnswers({ wn: wn, weekDates: weekDates }, hspw));   // NB_HSPATH: one good answer for each
     if (s34) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s34));   // NB_SPELL34: what a right Word play page looks like
