@@ -60,7 +60,7 @@ ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// STAGEFRONT_END\n" + A) > H
 ok(/2026-12-24/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § HSPATH/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(/## HSPATH/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")) && /## NB_HSPATH/.test(fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8")), "NOTES_app_blocks.md and NOTES_notebook_hub_blocks.md have its sections");
 { const cut = HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length), a = cut.split("\n"), b = OLDHTML.split("\n"), diff = a.filter((l, i) => l !== b[i]);
-  ok(a.length === b.length && diff.length === 1 && /^    const _learnFlip=/.test(diff[0]) && once(HTML, '||cat==="Story Words"||cat==="Health and Safety")&&_catMode==="flip"&&!!_vocabDef);'), "outside the block one line changed: the drill's _learnFlip names the deck (its card says “tap to see the answer”)", diff.length); }
+  ok(a.length === b.length && diff.length === 1 && /^    const _learnFlip=/.test(diff[0]) && once(HTML, '||cat==="Story Words"||cat==="Health and Safety"'), "outside the block one line changed: the drill's _learnFlip names the deck (its card says “tap to see the answer”)", diff.length); }
 const w = boot(HTML), old = boot(OLDHTML), S = w.hsp, u = w.STARTER_UNITS[ID] && w.STARTER_UNITS[ID]();
 
 console.log("\n2. The unit's record");
@@ -159,7 +159,7 @@ console.log("\n5. The parent's-choice stages");
     snap(); o.unitStageMoveUp("geography_path", "kidg", undefined, 11); snap(); o.unitStageMoveUp("geography_path", "kidg", undefined, 10); snap(); learnAll(o.G.masteryData, "kidg"); o.unitStageMoveUp("geography_path", "kidg"); snap();
     return [outp, o.G.writes.map(x => x[1])]; };
   let ga, gb; try { ga = J(walkGeo(a)); gb = J(walkGeo(b)); } catch (e) { ga = "T" + e.message; gb = ""; }
-  ok(ga === gb && /\[3,4,10,\[10,11\]\]/.test(ga), "the Geography Path's side stages (Landmarks early, Maps & my community) answer exactly as before", ga.slice(0, 300)); }
+  ok(ga === gb && /\[3,4,10,\[10,11(?:,12,13,14,15)?\]\]/.test(ga), "the Geography Path's side stages (Landmarks early, Maps & my community) answer exactly as before", ga.slice(0, 300)); }
 
 console.log("\n6. The notebook");
 const txt = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();

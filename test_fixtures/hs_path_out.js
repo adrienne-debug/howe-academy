@@ -10,7 +10,7 @@
  *   require("./test_fixtures/hs_path_out.js").nb(notebooksSrc)
  */
 "use strict";
-const FLIP = '||cat==="Health and Safety")&&_catMode==="flip"&&!!_vocabDef);', FLIP_WAS = ')&&_catMode==="flip"&&!!_vocabDef);';
+const FLIP = '||cat==="Health and Safety"', FLIP_WAS = '';   // the deck's own clause, wherever it sits on the line (newer paths add theirs after it)
 const NOTE = " \u00B7 \u26D1\uFE0F HSPATH: a Health and Safety card\u2019s too";
 function out(s) {
   const A = "// HSPATH_START", B = "// HSPATH_END\n", a = s.indexOf(A); if (a < 0) return s;

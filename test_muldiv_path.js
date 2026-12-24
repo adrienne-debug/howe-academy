@@ -131,7 +131,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
 }
 
 console.log("\n4. The drill card");
-ok(once(HTML, '||cat==="Story Words"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);') && OLDHTML.indexOf('cat==="Multiply and Divide"') < 0, "the answer-card line: a Multiply and Divide or Multiply and Divide Stories flip card with a back counts as an answer card");
+ok(once(HTML, '||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);') && OLDHTML.indexOf('cat==="Multiply and Divide"') < 0, "the answer-card line: a Multiply and Divide or Multiply and Divide Stories flip card with a back counts as an answer card");
 ok(/\(\(_learnFlip\|\|cat==="Number Sense"[^)]*\)\?'the answer':'definition'\)/.test(HTML) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"[^)]*\)\?_backText:/.test(HTML), "…so its hint says “tap to see the answer” and its back shows plain (those lines untouched)");
 ok(once(HTML, 'if(!bigVis&&cat==="Multiply and Divide"&&typeof mdpVis==="function") bigVis=mdpVis(it.prompt)||"";'), "the picture line: one line, only for this deck");
 { const g = K.mdpVis("3 groups of 4: how many in all?"), a = K.mdpVis("4 rows of 5: how many in all?");
