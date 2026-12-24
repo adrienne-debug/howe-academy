@@ -70,8 +70,8 @@ console.log("\n# ⚖️ split evenly — 11 Mixtiles");
 }
 {
   reset(D()); T.setOcc("x"); T.setRoot(root, "<nav/>"); W.gfGo("receipts"); W.gfRcptFix("r1");
-  writes.length = 0; W.gfSave(); ok("no total → nothing saved, stays open", writes.length === 0 && T.edit());
-  W.gfRfixIn("total", null, "abc"); W.gfSave(); ok("not a number → nothing saved", writes.length === 0);
+  writes.length = 0; W.gfRfixIn("total", null, "abc"); W.gfSave(); ok("not a number → nothing saved, stays open", writes.length === 0 && T.edit());
+  W.gfRfixIn("total", null, ""); W.gfSave(); ok("no total, nothing changed → closes, nothing saved", writes.length === 0 && !T.edit());
 }
 
 console.log("\n# ✏️ price per line");
