@@ -3250,3 +3250,21 @@ feed serve 3rd and 4th graders (two taps; first tap 25 new cards or fewer).
   is not started. `ufAll` for grades 3–4 is this block's own copy of the feed's list.
 - All About Spelling has no grade start on purpose (needs the book). Lazy units (US Path, Language Arts) are not in the table.
 - Test `test_grade_starts.js`; fixture `test_fixtures/grade_starts_out.js` (controlChain "2026-12-26a": it comes out before every unit fixture).
+
+## FAITHCARDS
+
+✝ A unit card for one family version, secular or Christian (index.html, right after WORLDHIST_END; her words 2026-12-24 on the
+World History cards about religion: one family setting, picked in the setup survey).
+
+- The setting is the survey's: `svyFaith()` returns "secular" or "christian", saved at `settings/setup/faith`, written only by
+  the survey. `faithNow()` reads it behind a typeof guard; nothing saved or no survey yet reads "secular" (Howe).
+- A card with `faith:"christian"` or `faith:"secular"` is for that version only; no tag = every family. `faithOk(card)`.
+- The unit's record always holds every card (the choice is never frozen into a family's saved copy). The filter is where a
+  stage's cards are read for a child: the block wraps `_ustCards` (`_ustCardsAll` = the unfiltered one), so starting a stage,
+  moving up, the check-up and "already done" all leave the other version's cards out. No shared line changes.
+- A card a child already has is never taken away. A change of the setting counts from the next stage a child starts.
+- First user, the World History Path (card tuple's 8th item): secular = "Jesus of Nazareth"; Christian = "Jesus Christ" in its
+  place + Abraham, Moses and the Exodus, King David, The first Christians, Apostle Paul. Its starterVer is 2. The notebook's
+  timeline table lists all of them; the page only ever prints cards the child has, so it needs no filter.
+- Not filtered: card counts shown on the Units tab and the unit's own card list for Mom (they show the whole record).
+- Test: test_faith_cards.js. Fixture: test_fixtures/faith_cards_out.js (controlChain "2026-12-24x").
