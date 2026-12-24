@@ -68,6 +68,7 @@ ok(u.decks.every(d => d.cards.every((c, i) => c.name && c.def && c.family && c.s
 const perStage = n => u.decks.reduce((t, d) => t + d.cards.filter(c => c.stage === n).length, 0);
 ok(terms.length === 20 && prac.length === 193 && u.decks.reduce((t, d) => t + d.cards.length, 0) === 276 && J(LABELS.map((l, i) => perStage(i + 1))) === J([34, 34, 35, 30, 20, 17, 17, 15, 13, 22, 16, 23]), "276 cards: 20 grammar words, 63 shared rule cards, 193 practice cards; per stage 34, 34, 35, 30, 20, 17, 17, 15, 13, 22, 16, 23", LABELS.map((l, i) => perStage(i + 1)));
 ok(prac.every(c => !/[.$#\[\]\/<>&"]/.test(c.name) && !/[<>&]/.test(c.def)) && terms.every(c => !/[.$#\[\]\/<>&"]/.test(c.name)), "new names legal as database keys (a period in a name is ․); no markup in a new name or back");
+ok(u.family === "language" && u.familyOrder === 0.5, "it names its family for the Units tab: language, between First Steps and Language Arts");
 ok(u.gradeStart === undefined, "the record carries no grade start of its own (the one-tap start for 3rd and 4th grade adds it)");
 // the backs, worked out here from the fronts
 const rest = (c, p) => c.name.indexOf(p) === 0 ? c.name.slice(p.length).replace(/\u2024/g, ".") : null, kind = p => prac.filter(c => rest(c, p) != null);

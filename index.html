@@ -62335,7 +62335,7 @@ function _lanDecks(){ const T={key:LAN_TERMS_DECK,mode:"flip",introCap:2,groupBy
   LAN_PRACTICE.forEach(([st,fam,cs])=>cs.forEach(([nm,def])=>P.cards.push({name:String(nm).replace(/\./g,"\u2024"),def,family:fam,stage:st,order:P.cards.length+1})));
   return [T].concat(order,[P]); }
 function lanRecord(){ return { id:LAN_ID, starter:LAN_ID, starterVer:1,
-  title:"Language Arts: Next Steps", emoji:"\u{1F4D7}", nbInsert:false,   // drills; the notebooks' Grammar page prints the Grammar Practice cards as written work
+  title:"Language Arts: Next Steps", emoji:"\u{1F4D7}", nbInsert:false, family:"language", familyOrder:0.5,   // drills; the notebooks' Grammar page prints the Grammar Practice cards as written work
   desc:"Grammar for 3rd and 4th grade, the step between Language Arts: First Steps and the Language Arts unit: nouns and pronouns, verbs and their tenses, plurals and who owns it, adjectives, adverbs and comparing, subject and predicate, joining words and kinds of sentences, commas, quotation marks, words that sound alike (their, there, they\u2019re), then the 4th grade list: prepositions and objects, helping words, word order, fragments and run-ons, capitals. Three kinds of card: a grammar word and what it means, a rule with an example (the same cards the Language Arts unit uses, so nothing is learned twice), and a practice question. The notebook\u2019s Grammar page prints the practice cards as written work, only from the cards the child has.",
   stages:LAN_STAGES.map((l,i)=>({n:i+1,label:l,weeklyFrom:0})),
   decks:_lanDecks() }; }
