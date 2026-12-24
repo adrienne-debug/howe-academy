@@ -37,8 +37,18 @@ ok("the block dates Andrew's words", /2026-12-24/.test(NBLK) && /Handwriting Wit
 ok("no kid or family name in the block's code", !NAMES.test(code(NBLK.replace(/var CU_FONT_B64 = "[^"]*";/, ""))));
 ok("notebooks.js block: no DOM, no Firebase, reads the app only through window.haCursivePathOf", !/db\.ref|firebase|document\.|getElementById/i.test(code(NBLK)) && (code(NBLK).match(/window\.[A-Za-z]+/g) || []).every((w) => w === "window.haCursivePathOf"));
 const font = (NBLK.match(/var CU_FONT_B64 = "([^"]*)";/) || [])[1] || "";
-ok("the letters' font is held in the file (a woff2), and its licence and how it was made are in fonts/cursive/", Buffer.from(font, "base64").slice(0, 4).toString() === "wOF2" && font.length > 20000 && font.length < 60000 &&
-  /SIL Open Font License, Version 1\.1/.test(rd("fonts/cursive/OFL.txt")) && /Playwrite/.test(rd("fonts/cursive/OFL.txt")) && /Playwrite US Trad/.test(rd("fonts/cursive/README.md")) && fs.existsSync(path.join(__dirname, "fonts/cursive/build_upright.py")));
+ok("the letters' font is held in the file (a woff2), and the drawings and how it is built are in fonts/cursive/", Buffer.from(font, "base64").slice(0, 4).toString() === "wOF2" && font.length > 8000 && font.length < 60000 &&
+  /our own/.test(rd("fonts/cursive/README.md")) && fs.existsSync(path.join(__dirname, "fonts/cursive/letters.py")) && fs.existsSync(path.join(__dirname, "fonts/cursive/build.py")));
+// her words 2026-12-24 ("look up the rules from hand writing without tears to formulate the letters"): the drawings keep the rules
+{
+  const LP = rd("fonts/cursive/letters.py"), BP = rd("fonts/cursive/build.py");
+  ok("our own letters: the capitals that join are the program's list, and o w b v end high", /CAP_JOIN = "ACEJKLMNQRUYZ"/.test(LP) && /HIGH_END = "owbv"/.test(LP));
+  ok("our own letters: all 26 small letters and 26 capitals are drawn", "abcdefghijklmnopqrstuvwxyz".split("").every((c) => new RegExp('^ "' + c + '": \\(', "m").test(LP)) && "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").every((c) => new RegExp('^ "' + c + '": \\(', "m").test(LP)));
+  ok("our own letters: base-line letters start on the base line and travel away along it", /return \("M 0 0 C/.test(LP) && /L \{x\+24\} 0"/.test(LP) && !/ 18"/.test(LP));
+  ok("our own letters: every small letter has a form for after a base-line letter and after a high letter", /\.low/.test(BP) && /\.high/.test(BP) && /feature calt/.test(BP));
+  ok("the old open-licence font files are gone with the font", !fs.existsSync(path.join(__dirname, "fonts/cursive/OFL.txt")) && !fs.existsSync(path.join(__dirname, "fonts/cursive/build_upright.py")));
+  ok("the tips match the letters: c starts like a print c, h and k have no loop", /like a print c/.test(NBLK) && !/"Loop up to the top, come straight down/.test(NBLK) && !/Playwrite/.test(NBLK));
+}
 const iS = "// NBCURSIVE_START", iE = "// NBCURSIVE_END\n", iA = IX.indexOf(iS), iB = IX.indexOf(iE);
 ok("index.html: one NBCURSIVE block", iA > 0 && iB > iA && count(IX, "NBCURSIVE_START") === 1);
 const IBLK = IX.slice(iA, iB + iE.length);
@@ -119,7 +129,7 @@ for (let n = 1; n <= 13; n++) {
 }
 const s1 = cuPages(run("tess", { cursivePath: { on: true, step: 1 } }).student);
 ok("step 1 (c a d g): Monday c, Tuesday a, Wednesday d, Thursday g, Friday the four together", ["c", "a", "d", "g"].every((l, i) => s1[i].indexOf('<div class="cu-lab">✍️ Letter <span style="text-transform:none;font-size:12px;">' + l + "</span></div>") > 0 && count(s1[i], '<div class="cu-lab">✍️ ') === 1) && /This week’s letters/.test(s1[4]) && !/This week’s letters/.test(s1[0]));
-ok("step 1: the day's letter comes with how to make it; c has no words yet, d has dad and add", /Travel up to the middle line/.test(s1[0]) && !/✏️ Words/.test(s1[0]) && />dad<span class="cu-sp">/.test(s1[2]) && />add<span class="cu-sp">/.test(s1[2]));
+ok("step 1: the day's letter comes with how to make it; c has no words yet, d has dad and add", /Start just under the middle line/.test(s1[0]) && !/✏️ Words/.test(s1[0]) && />dad<span class="cu-sp">/.test(s1[2]) && />add<span class="cu-sp">/.test(s1[2]));
 const s2 = cuPages(run("tess", { cursivePath: { on: true, step: 2 } }).student);
 ok("step 2 (h t p): three letter days, two review days, and earlier letters kept fresh", [0, 1, 2].every((i) => !/This week’s letters/.test(s2[i])) && [3, 4].every((i) => /This week’s letters/.test(s2[i])) && /🔁 Keep it fresh/.test(s2[0]) && !/🔁 Keep it fresh/.test(s1[0]));
 const wordsOn = (pg) => (pg.match(/<span>([A-Za-z ]+)<span class="cu-sp"><\/span><span class="cu-g">\1<\/span>/g) || []).map((m) => /<span>([A-Za-z ]+)</.exec(m)[1]);
