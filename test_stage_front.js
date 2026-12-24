@@ -58,7 +58,7 @@ ok(/## STAGEFRONT/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.m
 ok(OLDHTML.length + blk.length === HTML.length && HTML.replace(blk, "") === OLDHTML, "the block is the only change in index.html (every other line is as it was)");
 const w = boot(HTML), old = boot(OLDHTML), S = w.sf;
 const ids = Object.keys(w.STARTER_UNITS).filter(k => { try { return (w.STARTER_UNITS[k]().stages || []).some(s => s.n < 0); } catch (e) { return false; } });
-ok(ids.length === 3 && ids.indexOf("story_words_path") >= 0 && ids.indexOf("first_vocabulary") >= 0, "three starter units have early stages (minus numbers): Story Words, Science Starters, First Vocabulary", ids);
+ok(ids.length >= 3 && ids.indexOf("story_words_path") >= 0 && ids.indexOf("first_vocabulary") >= 0, "at least three starter units have early stages (minus numbers): Story Words, Science Starters, First Vocabulary (more since 2026-12-24)", ids);
 ok(ids.every(k => w.STARTER_UNITS[k]().stages.every(s => s.n !== 0 && (s.n >= 1 || /\((Pre-K–K|K)\)$/.test(s.label)))), "none uses 0, and every early stage's label says who it is for", ids.map(k => w.STARTER_UNITS[k]().stages.filter(s => s.n < 1).map(s => s.label)));
 
 console.log("\n2. The words");
