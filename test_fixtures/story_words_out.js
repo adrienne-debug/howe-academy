@@ -42,6 +42,7 @@ function nb(s) {
   s = require("./story_time_out.js").nb(s);   // 📖 NB_STORYTIME (2026-12-23) is newer and sits right after NB_STORYWORDS_END: taken out first
   s = require("./vocab_page_out.js").nb(s);   // 📚 NB_VOCABPAGE (2026-12-23) is newer: taken out first
   s = require("./word_play_out.js").nb(s);   // 🔤 WORDPLAY (2026-12-23) is newer: taken out first (its hook-up lines sit next to these)
+  s = require("./art_path_out.js").nb(s);   // 🖼️ NB_ARTPATH (2026-12-24) is newer: taken out first (its hook-up lines sit next to these)
   const A = "  // NB_STORYWORDS_START", B = "  // NB_STORYWORDS_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("story_words_out: NB_STORYWORDS is not one marked block");

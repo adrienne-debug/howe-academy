@@ -2119,6 +2119,49 @@ rules are covered?" (All About Spelling's 21 rule cards, Levels 1–4, already c
 - Joining never duplicates a word the kid already holds in Sight Words (`_ustApply` matches deck + name), and a kid's own
   cat_intro_max and Mom's How-to note are kept. Lucy's own Sight Words cards are untouched unless Mom puts her on the path.
 
+## ARTPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions
+and get all the things built and done". The report's Art row: "An Art Path with two sides: art words, and picture study of famous
+works (about 3 artists a year, 8 pictures each). Notebook page: look and tell, then draw with this week's element. Paintings old
+enough to be free to use can be shown", and "Colors becomes the first branch of an Art path when that is built". His rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Until now art had no unit.
+Test `test_art_path.js`; fixture `test_fixtures/art_path_out.js` (`out` cuts the block by its marks, `nb` for notebooks.js; opted
+into `control_chain.js`, "2026-12-24u").
+
+- **art_path** — a starter path (🖼️ Art Path, starterVer 1), for every grade. The block sits right above UNITDEL_START, outside
+  STARTER_UNITS, and adds its own registry row (`STARTER_UNITS.art_path=`) and How-to lines, so **no other app line changes**:
+  nothing on the drill's picture lines or its answer-card line. The drill shows the unit's own pictures (UNITPIC) and the flip
+  face each deck asks for.
+- **15 stages.** K–2nd: 1 Lines, 2 Shapes and texture, 3 Mixing colors, 4 Color families, 5 Kinds of art, then picture study of
+  6 Vincent van Gogh, 7 Claude Monet, 8 Mary Cassatt. 3rd–4th: 9 Value, pattern and balance, then 10 Katsushika Hokusai,
+  11 Winslow Homer. 5th–8th: 12 Art through time, then famous pictures of 13 the Renaissance, 14 the 1600s, 15 the 1800s.
+  A child can join at any stage; Mom picks it.
+- **Four decks**, all flip. "Art Words" (56): the word, with a code-drawn picture where one helps (`artDraw`, saved on the unit
+  as `{svg}` like the Geography pictures), on the front; what it means on the back. "Famous Pictures" (`flipFace:"name"`, one
+  new at a time): the picture alone on the front, its name on the back. "Artists": a question on the front with the picture,
+  the answer on the back — three or four cards for a one-artist set, one "Who painted …?" a picture for a set that mixes artists.
+  "Color Mixing": see next.
+- **The Colors Path is its first branch.** Stage 3 lists the Colors Path's own 8 "Color Mixing" cards, read from `COLP_STAGES`
+  (same deck, names, backs, families), so a card learned there is the same card here. STAGEDONE passes the stage over for a
+  child who has them all on the ladder. `colors_path` is not touched: a child on Colors keeps their place and every card.
+- **The pictures are free to use.** Every picture is a public-domain work by an artist who died in 1926 or before, hot-linked
+  from Wikimedia Commons at one of its standard widths, the way the Rocks unit shows its photos, so the unit carries no image
+  bytes. `ART_SETS` rows hold the Commons hash path and file name (`artPicUrl`); the test rebuilds each hash from the file
+  name. **34 pictures in 8 sets** (5, 6, 3, 3, 3, 4, 4, 6). Each address in the unit was fetched from the cloud on 2026-12-24
+  and the picture looked at; the same address is used on a card and on paper. Commons turned away many requests from the
+  cloud (429), so the width is 500 px where that answered and the row's own `w` (960 or 330) where only that width did, and
+  nine planned pictures whose address never answered were left out (Wheatfield with Crows, The Last Supper, The School of
+  Athens, Snap the Whip and five more). Adding them later = a row in `ART_SETS` once the address is seen to load. The credit
+  ("Public domain · Wikimedia Commons") never names the artist, because a card may be asking for it.
+- **ARTDATA** (`ART_WORDS`, `ART_SETS`, `artPicUrl`, `artDraw`, `artWordList`, `artPicList`) is the same text in index.html
+  and notebooks.js NB_ARTPATH; the test holds the two together. To add a picture or a word, change both and bump `starterVer`
+  so a family that already added the unit gets ＋ Add the new stages / cards.
+- **Tags.** `family:"arts"` (the Units tab's Art and music family, UNITFAM) and `gradeStart` for Pre-K, K (stage 1), 3rd–4th
+  (stage 9) and 5th–8th (stage 12), read by the setup survey. 1st and 2nd are left off on purpose: the 1st–2nd one-tap button
+  (GRADEUNITS) reads those two today and pins its first-day card count, so that list is its own thread's to change.
+- Writes: none in the block. Not on the one-tap start buttons or the weekly unit feed (those threads own their lists).
+
 ## COLORSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I feel like Julian pretty much knows all his colors now. Think we need to move

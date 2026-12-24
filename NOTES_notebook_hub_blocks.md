@@ -1550,6 +1550,29 @@ should be tied to a unit, and the unit should be on … everything should be int
 - Fit: measured 2026-12-20 in headless Chrome (December week, stages 1, 2 and 5): nothing runs past the page on any changed page.
 - Fixture: test_fixtures/nb_calstage_out.js (controlChain "2026-12-20") takes the wire out of index.html.
 
+## NB_ARTPATH
+
+(New block, 2026-12-24; test `test_art_path.js`.) The weekly **Art** page — look and tell, then draw — from the child's own
+🖼️ Art Path cards (index.html ARTPATH). Andrew 2026-12-24 ("get all the things built and done", the report's Art row) and his
+rule 2026-12-18. The block sits right above NB_MONEYPATH_START; ARTDATA inside it is index.html's, the same text.
+
+- `artWeek(ctx, wn)` reads `ctx.masteryItems` of the decks "Art Words" and "Famous Pictures": null with no card of this path
+  (Colors Path mixing cards alone are not this unit; a deck of the same name with other cards is not either), so every
+  notebook prints as before.
+- **The picture**: the famous picture being learned, else the learned ones taking turns by week, printed from Wikimedia
+  Commons at the same address the drill card uses. A picture being learned carries its name, artist and year; a learned one asks "What is this picture
+  called? Who made it?" where there are lines to write on.
+- **Look and tell**: look for a minute, cover it, tell all you remember, then up to three asks of the kinds the drill has
+  reached (`ART_KINDS`: line, shape, color, kinds, value, time — a kind is open once the child's furthest card is at or past
+  its word stage; Color Mixing cards open color). The kind being learned is always among them; the rest take turns by week.
+- **No picture card yet** → an art word hunt: up to four of the child's drawn words to find in the room.
+- **Then draw**: one thing to draw from an art word being learned (`ART_WORDS` rows carry it), else the picture's own, else a
+  learned word's.
+- Three notebooks: the Pre-K / K one (`artJuPage`; no writing lines, every picture named, no grown-up page), Lucy's
+  (`artLuPage` + a Companion page) and the library notebooks, every grade (`artLbPage` + a Parent guide page + a guide line).
+  Five hook-up lines, each names `artw`. In the Pre-K / K book the page goes just before First science, so Animal study stays last.
+- Writes nothing. A picture needs the internet when the notebook is opened or printed.
+
 ## NB_PATTERN
 🔁 What comes next? (Andrew 2026-12-18 "1 go yes" to patterns next, after the research answer; his pick 2026-12-20: "Daily box,
 some days"). notebooks.js only, block right above `juPageDaily`.

@@ -64884,6 +64884,293 @@ function renderUnits(el){
 }
 function openUnit(id){ unitOpenId=id; const el=document.getElementById("content"); if(el) renderUnits(el); if(typeof geoxOnOpen==="function") geoxOnOpen(id); }   // 🏳️ GEOEXTRA: the Flags deck's pictures
 function closeUnit(){ unitOpenId=null; const el=document.getElementById("content"); if(el) renderUnits(el); }
+// ARTPATH_START — 🖼️ Art Path: art words and picture study of famous works, as a unit with a drill, for every grade (Andrew
+// 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions and get all the things built
+// and done"; the report: "An Art Path with two sides: art words, and picture study of famous works … Paintings old enough to be
+// free to use can be shown"; his rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds
+// the drill). Until now art had no unit: only the Colors Path, the Shapes Path and the notebooks' draw boxes. Three decks:
+//  • "Art Words" (flip): the word, with a drawing where one helps, on the front; what it means on the back. Lines, shapes and
+//    texture, color families and kinds of art for K–2nd; value, pattern, balance and near and far for 3rd–4th; how a picture
+//    is made and the times in art for 5th–8th.
+//  • "Famous Pictures" (flip, picture → name): the picture alone on the front, its name on the back, one new picture at a time.
+//  • "Artists" (flip): a question about who made a picture, on the front with the picture; the answer on the back.
+// The Colors Path is this path's first branch: Stage 3, Mixing colors, IS the Colors Path's own "Color Mixing" cards (the same
+// deck and names, read from COLP_STAGES), so a child who learned them there already has them here — the rule that skips a stage
+// already done passes it over — and a child on Colors keeps their place: nothing of colors_path is touched. A picture study stage is one artist
+// (K–4th) or one time in art (5th–8th). Every picture is a public-domain work (its maker died over 100 years ago), shown from
+// Wikimedia Commons the way the Rocks unit shows its photos, so the unit carries no image bytes; the credit never names the
+// artist, because a card may be asking for it. The registry row is added from here, so no other app line changes. The
+// notebooks' weekly Art page (notebooks.js NB_ARTPATH) reads the child's cards: look and tell, then draw. Nothing in this
+// block writes anything. More: NOTES_app_blocks.md § ARTPATH.
+// ARTDATA_START — the Art Path's words, pictures and drawings (the same text in index.html ARTPATH and notebooks.js NB_ARTPATH; test_art_path.js holds the two together)
+// A word stage: n · label · kind (what the notebook page asks about a picture once the drill is here) · fams [family, [[word, what it means, drawing key or "", this week's "then draw" or ""], …]]
+var ART_WORDS = [
+  { n: 1, label: "Lines", kind: "line", fams: [
+    ["What a line is", [["Line", "A mark that moves from one spot to another. A line can be long or short, thick or thin.", "", "Draw a picture using only lines. Do not color anything in."]]],
+    ["Kinds of lines", [["Straight line", "A line that does not bend, like the edge of a ruler.", "straight", "Draw a house using straight lines."],
+      ["Curved line", "A line that bends in a smooth way, like a rainbow.", "curved", "Draw a rainbow over a hill using curved lines."],
+      ["Zigzag line", "A line with sharp points that goes up and down, like mountain tops.", "zigzag", "Draw mountains or lightning using zigzag lines."],
+      ["Wavy line", "A line that rolls up and down in soft bumps, like waves on water.", "wavy", "Draw a boat on the water. Use wavy lines for the water."],
+      ["Spiral", "A line that winds around and around, like a snail shell.", "spiral", "Draw a snail. Give it a spiral shell."]]],
+    ["How lines look", [["Thick line", "A wide, heavy line. It looks strong and bold.", "thick", "Draw a tree. Use thick lines for the trunk."],
+      ["Thin line", "A skinny, light line. It looks soft and quiet.", "thin", "Draw tall grass or hair using thin lines."],
+      ["Dotted line", "A line made of little dots in a row.", "dotted", "Draw a rainy day. Use dotted lines for the rain."]]]] },
+  { n: 2, label: "Shapes and texture", kind: "shape", fams: [
+    ["Shapes in art", [["Shape", "A flat space with an edge all the way around it.", "", "Draw a picture made of shapes."],
+      ["Geometric shape", "A shape with a name and neat edges, like a circle, a square or a triangle.", "geometric", "Draw a robot using circles, squares and triangles."],
+      ["Free-form shape", "A shape with no neat edges, like a puddle, a cloud or a leaf.", "freeform", "Draw three clouds. Make each one a different free-form shape."],
+      ["Form", "A shape that is not flat, like a ball or a box. You could hold it in your hands.", "form", "Draw a box or a ball. Try to make it look like you could pick it up."]]],
+    ["Texture", [["Texture", "How a thing feels when you touch it, or how it looks like it would feel.", "", "Draw an animal. Use lines and dots to show how its fur, feathers or scales would feel."],
+      ["Rough texture", "Bumpy or scratchy to touch, like tree bark.", "", "Draw a tree. Show its rough bark."],
+      ["Smooth texture", "Even and flat to touch, like glass or an egg.", "", "Draw something smooth, like a balloon or an egg."]]]] },
+  { n: 4, label: "Color families", kind: "color", fams: [
+    ["Primary and secondary colors", [["Primary colors", "Red, yellow and blue. You cannot make them by mixing other colors.", "primary", "Draw a picture using only red, yellow and blue."],
+      ["Secondary colors", "Orange, green and purple. Each one is made by mixing two primary colors.", "secondary", "Draw a picture using only orange, green and purple."],
+      ["Color wheel", "The colors set in a circle, in rainbow order.", "wheel", "Draw a color wheel. Color in each part."]]],
+    ["Warm and cool colors", [["Warm colors", "Red, orange and yellow. They make us think of fire and the sun.", "warm", "Draw a hot, sunny day using warm colors."],
+      ["Cool colors", "Blue, green and purple. They make us think of water, grass and shade.", "cool", "Draw a cold or rainy day using cool colors."]]]] },
+  { n: 5, label: "Kinds of art", kind: "kinds", fams: [
+    ["Art and artists", [["Artist", "A person who makes art.", "", ""], ["Painting", "A picture made with paint.", "", ""],
+      ["Drawing", "A picture made with lines, using a pencil, a pen or a crayon.", "", ""],
+      ["Sculpture", "Art that is not flat. It is carved, built or shaped, and you can walk around it.", "", ""],
+      ["Museum", "A place that keeps art safe so people can come and look at it.", "", ""]]],
+    ["Kinds of pictures", [["Portrait", "A picture of a person. It most often shows the face.", "", "Draw a portrait of someone in your family."],
+      ["Self-portrait", "A picture an artist makes of himself or herself.", "", "Look in a mirror. Draw a self-portrait."],
+      ["Landscape", "A picture of the outdoors: land, trees, hills and sky.", "", "Draw a landscape of a place you like to be outside."],
+      ["Seascape", "A picture of the sea.", "", "Draw a seascape with waves and a boat."],
+      ["Still life", "A picture of things that do not move, like fruit, flowers or a bowl.", "", "Set three things on the table. Draw a still life of them."]]]] },
+  { n: 9, label: "Value, pattern and balance", kind: "value", fams: [
+    ["Light and dark", [["Value", "How light or how dark a color is.", "value", "Draw a ball. Shade one side dark and leave the other side light."],
+      ["Tint", "A color with white mixed in. It is lighter.", "tint", "Draw a sky that is dark blue at the top and pale blue at the bottom."],
+      ["Shade", "A color with black mixed in. It is darker.", "shade", "Draw a night picture using dark shades."],
+      ["Contrast", "A big difference set side by side, like light next to dark. It makes things stand out.", "contrast", "Draw a white moon in a dark sky. Make the contrast strong."]]],
+    ["Pattern and balance", [["Pattern", "Lines, shapes or colors that repeat in a set way.", "pattern", "Draw a blanket or a snake. Cover it with a pattern."],
+      ["Balance", "How the parts of a picture are set out so that no side feels too heavy.", "", "Draw a picture with one big thing on one side and a few small things on the other side."],
+      ["Symmetry", "Both sides match, like the wings of a butterfly.", "symmetry", "Draw a butterfly. Make both wings match."]]],
+    ["Near and far", [["Space", "The room in and around the things in a picture. Artists use it to show near and far.", "", ""],
+      ["Foreground", "The part of a picture that looks closest to you. It is often at the bottom.", "", "Draw a flower in the foreground and a house far away."],
+      ["Background", "The part of a picture that looks farthest away.", "", "Draw yourself. Then fill in a background behind you."],
+      ["Middle ground", "The part of a picture between the foreground and the background.", "", ""],
+      ["Horizon line", "The line where the sky seems to meet the land or the sea.", "horizon", "Draw the sea and the sky. Put in the horizon line, then add a boat."],
+      ["Overlap", "When one thing sits in front of another and hides part of it. The one in front looks closer.", "overlap", "Draw three hills that overlap. Which one looks closest?"]]]] },
+  { n: 12, label: "Art through time", kind: "time", fams: [
+    ["How a picture is made", [["Medium", "What a work of art is made with, such as oil paint, ink, clay or stone.", "", ""],
+      ["Composition", "The way an artist sets out the parts of a picture.", "", ""],
+      ["Focal point", "The part of a picture your eye goes to first.", "", "Draw a picture with one focal point. Use color or contrast to pull the eye there."],
+      ["Perspective", "A way to show distance on a flat page. Far things are drawn smaller, and lines that run away from you meet at one point.", "perspective", "Draw a road or a train track going far away. Use perspective."],
+      ["Fresco", "A painting made on a wall while the plaster is still wet.", "", ""]]],
+    ["Times in art", [["Renaissance", "A time of new learning in Europe, from about 1400 to 1600. Its artists studied nature and the human body so their pictures would look real.", "", ""],
+      ["Baroque", "Art of the 1600s. It is full of action, with strong light against deep shadow.", "", "Draw a room lit by one candle. Make the light strong and the shadows deep."],
+      ["Realism", "Art of the 1800s that shows everyday people and places just as they are.", "", "Draw someone at work, just as they look."],
+      ["Impressionism", "Art that began in France in the 1870s. Its painters worked outdoors with quick dabs of color to catch the light of one moment.", "", "Draw the view from a window with quick dabs of color. Do not draw any outlines."],
+      ["Post-Impressionism", "Art that came after Impressionism. Its painters kept the bright color and added strong shapes and feelings of their own.", "", ""],
+      ["Pointillism", "Painting with tiny dots of color. From far away the dots blend into a picture.", "", "Draw a piece of fruit using only dots."],
+      ["Abstract art", "Art made of lines, shapes and colors that does not try to look like real things.", "", "Draw a picture of a feeling using only lines, shapes and colors."]]]] }];
+// A picture set (one artist, or one time in art): n · label · who (its Artists cards; a set that mixes artists gets one "Who painted …?" card a picture instead) ·
+// pics { t name, by artist, y year, h + f its file at Wikimedia Commons (w its width there when not 500), kind (for the grown-up's page), look (what to notice together), draw (a "then draw") }
+var ART_SETS = [
+  { n: 6, label: "Picture study: Vincent van Gogh", who: [["Who painted The Starry Night and Sunflowers?","Vincent van Gogh"], ["Where was Vincent van Gogh born?","The Netherlands"], ["How did Van Gogh put on his paint?","In thick strokes and swirls of bright color"]], pics: [
+    { t: "The Starry Night", by: "Vincent van Gogh", y: "1889", h: "e/ea", f: "Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", kind: "landscape",
+      look: "The sky swirls in curved lines and spirals. A tall dark tree reaches up in front, and a quiet village sleeps below. Cool blues with warm yellow stars.",
+      draw: "Draw a night sky. Use swirling lines for the wind and the stars." },
+    { t: "Sunflowers", by: "Vincent van Gogh", y: "1888", h: "4/46", f: "Vincent_Willem_van_Gogh_127.jpg", kind: "still",
+      look: "Almost the whole picture is yellow: the flowers, the vase, the table and the wall. Some flowers are fresh and some droop. The paint is thick enough to see.",
+      draw: "Draw a vase of flowers. Try using many kinds of one color." },
+    { t: "The Bedroom", by: "Vincent van Gogh", y: "1888", h: "7/76", f: "Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg", kind: "room",
+      look: "His own bedroom in Arles, in France. The floor and the bed tip toward us. Bright flat colors with dark outlines, and two of many things: chairs, pillows, pictures.",
+      draw: "Draw your own bedroom. Outline things with dark lines." },
+    { t: "Café Terrace at Night", by: "Vincent van Gogh", y: "1888", h: "2/21", f: "Vincent_Willem_van_Gogh_-_Cafe_Terrace_at_Night_%28Yorck%29.jpg", kind: "town",
+      look: "The café glows warm yellow and orange under a deep blue sky full of stars. There is no black paint in this night picture. The lines of the street lead your eye back.",
+      draw: "Draw a place at night with its lights on. Use yellow next to blue." },
+    { t: "Irises", by: "Vincent van Gogh", y: "1889", h: "3/3e", f: "Irises-Vincent_van_Gogh.jpg", kind: "flowers",
+      look: "Blue irises with curving leaves, and one white flower alone. Dark outlines, like a Japanese print. The flowers fill the whole picture, with no sky.",
+      draw: "Draw flowers so big that they fill the whole box." }] },
+  { n: 7, label: "Picture study: Claude Monet", who: [["Who painted Impression, Sunrise and The Magpie?","Claude Monet"], ["Where was Claude Monet from?","France"], ["What did Monet most like to paint?","Light on water, fields and gardens, outdoors"]], pics: [
+    { t: "The Magpie", by: "Claude Monet", y: "about 1869", h: "7/78", f: "Claude_Monet_-_The_Magpie_-_Google_Art_Project.jpg", w: 960, kind: "landscape",
+      look: "A snowy field with one black bird on a gate. The snow is not just white: look for blue shadows and for pink and yellow light.",
+      draw: "Draw a snowy day. Color the shadows blue." },
+    { t: "Impression, Sunrise", by: "Claude Monet", y: "1872", h: "5/59", f: "Monet_-_Impression%2C_Sunrise.jpg", kind: "seascape",
+      look: "A harbor at dawn in blue-gray mist, with one small orange sun and its wavy reflection. The boats are a few dark strokes. It was painted fast, with little detail.",
+      draw: "Draw a sunrise over water. Show the sun in the water with short lines." },
+    { t: "Poppy Field", by: "Claude Monet", y: "1873", h: "8/89", f: "Claude_Monet_-_Poppy_Field_-_Google_Art_Project.jpg", w: 330, kind: "landscape",
+      look: "A summer field dotted with red poppies. A mother and child walk at the top of the hill and again at the bottom. The poppies are just dabs of red.",
+      draw: "Draw a field of flowers using dabs of color." },
+    { t: "Woman with a Parasol", by: "Claude Monet", y: "1875", h: "1/1b", f: "Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg", kind: "people",
+      look: "His wife Camille and their son Jean on a windy hill, seen from below. Her dress and the clouds are painted with the same quick strokes. You can feel the wind.",
+      draw: "Draw someone outside on a windy day. How can you show the wind?" },
+    { t: "Bridge over a Pond of Water Lilies", by: "Claude Monet", y: "1899", h: "1/10", f: "Bridge_Over_a_Pond_of_Water_Lilies%2C_Claude_Monet_1899.jpg", kind: "landscape",
+      look: "The curved footbridge in his own garden at Giverny. Greens everywhere, made of many small dabs. The bridge and its reflection frame the lilies.",
+      draw: "Draw a bridge over water in a garden." },
+    { t: "Water Lilies", by: "Claude Monet", y: "1906", h: "a/aa", f: "Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg", kind: "landscape",
+      look: "Only the top of his pond: lily pads floating, with the sky and trees showing as reflections. There is no horizon line and no shore.",
+      draw: "Draw a pond from above with lily pads. Show what is reflected in the water." }] },
+  { n: 8, label: "Picture study: Mary Cassatt", who: [["Who painted The Child’s Bath and The Boating Party?","Mary Cassatt"], ["Where was Mary Cassatt born?","The United States"], ["What did Mary Cassatt most like to paint?","Mothers and children in everyday life"]], pics: [
+    { t: "Children Playing on the Beach", by: "Mary Cassatt", y: "1884", h: "e/ea", f: "Cassatt_Mary_Children_on_the_Beach_1884.jpg", w: 960, kind: "people",
+      look: "Two small children dig in the sand, busy and quiet. They are big and close in the foreground; the sea and boats are pale and far away.",
+      draw: "Draw children playing in the sand, big and close up." },
+    { t: "The Child’s Bath", by: "Mary Cassatt", y: "1893", h: "7/72", f: "Mary_Cassatt_-_The_Child%27s_Bath_-_Google_Art_Project.jpg", kind: "people",
+      look: "A mother washes her child’s feet. We look down from above, as in the Japanese prints she loved. Find the patterns: the striped dress, the rug, the wallpaper.",
+      draw: "Draw someone helping someone else. Add patterns to their clothes." },
+    { t: "The Boating Party", by: "Mary Cassatt", y: "1894", h: "d/d8", f: "Mary_Cassatt_-_The_Boating_Party_-_Google_Art_Project.jpg", w: 960, kind: "people",
+      look: "A man rows a mother and her baby. Big flat shapes of bright color: the yellow boat, the blue water, the dark rower. The oar and his arm point to the child.",
+      draw: "Draw a family in a boat. Use big, flat shapes of color." }] },
+  { n: 10, label: "Picture study: Katsushika Hokusai", who: [["Who made The Great Wave off Kanagawa?","Katsushika Hokusai"], ["Where was Hokusai from?","Japan"], ["How were Hokusai’s pictures made?","As woodblock prints: cut into wood, inked and pressed on paper"], ["Which mountain is in many of Hokusai’s pictures?","Mount Fuji"]], pics: [
+    { t: "The Great Wave off Kanagawa", by: "Katsushika Hokusai", y: "about 1831", h: "a/a5", f: "Tsunami_by_hokusai_19th_century.jpg", kind: "seascape",
+      look: "A giant wave curls over three boats, its foam like claws. Tiny Mount Fuji sits far away in the middle. Strong outlines, flat color and only a few blues.",
+      draw: "Draw a giant wave. Put something tiny far away behind it." },
+    { t: "Fine Wind, Clear Morning", by: "Katsushika Hokusai", y: "about 1831", h: "5/57", f: "Red_Fuji_southern_wind_clear_morning.jpg", w: 330, kind: "landscape",
+      look: "Often called Red Fuji. The mountain glows red in early light, set off to one side, and rows of small clouds make a pattern in the sky. Very few colors.",
+      draw: "Draw one big mountain. Use only three colors." },
+    { t: "Ejiri in Suruga Province", by: "Katsushika Hokusai", y: "about 1831", h: "1/12", f: "Ejiri_in_the_Suruga_province.jpg", kind: "people",
+      look: "A sudden gust of wind: papers and a hat fly away and the travelers bend over. Mount Fuji is drawn with one thin line. Follow the papers across the picture.",
+      draw: "Draw a windy day. Show things blowing away." }] },
+  { n: 11, label: "Picture study: Winslow Homer", who: [["Who painted Breezing Up and The Gulf Stream?","Winslow Homer"], ["Where was Winslow Homer from?","The United States"], ["What did Winslow Homer most like to paint?","The sea, and people at work and play outdoors"]], pics: [
+    { t: "Breezing Up", by: "Winslow Homer", y: "1876", h: "9/96", f: "Winslow_Homer_-_Breezing_Up_%28A_Fair_Wind%29_-_Google_Art_Project.jpg", kind: "seascape",
+      look: "A man and three boys sail home with their catch. The boat tips with the wind and makes a strong slanted line. Most of the picture is sky.",
+      draw: "Draw a sailboat tipping in the wind." },
+    { t: "The Herring Net", by: "Winslow Homer", y: "1885", h: "b/ba", f: "Winslow_Homer_-_The_Herring_Net_-_Google_Art_Project.jpg", w: 330, kind: "seascape",
+      look: "Two fishermen haul a net of shining fish into a small boat on a gray sea. Their shapes are dark against the pale sky. Far off, ships show through the mist.",
+      draw: "Draw people working together in a boat." },
+    { t: "The Gulf Stream", by: "Winslow Homer", y: "1899", h: "b/bf", f: "Winslow_Homer_-_The_Gulf_Stream_-_Metropolitan_Museum_of_Art.jpg", w: 960, kind: "seascape",
+      look: "A man alone on a broken boat, with sharks in the water and a storm far off. Look at the horizon line on the left: there is a ship. Will it see him?",
+      draw: "Draw a boat on a rough sea. Add something far away on the horizon line." }] },
+  { n: 13, label: "Famous pictures: the Renaissance", pics: [
+    { t: "The Arnolfini Portrait", by: "Jan van Eyck", y: "1434", h: "3/33", f: "Van_Eyck_-_Arnolfini_Portrait.jpg", kind: "portrait",
+      look: "A rich couple in their home, painted in oil with tiny details: the dog’s fur, the brass lamp. Look in the round mirror on the back wall. It shows the whole room, and two more people.",
+      draw: "Draw two people in a room. Add a mirror that shows the room." },
+    { t: "Young Hare", by: "Albrecht Dürer", y: "1502", h: "4/44", f: "Albrecht_D%C3%BCrer_-_Hare%2C_1502_-_Google_Art_Project.jpg", w: 330, kind: "animal",
+      look: "A watercolor study from nature. Every hair seems painted, and the fur changes direction over the body. Look for the tiny window reflected in the eye.",
+      draw: "Draw an animal from life or from a photo. Show the texture of its fur." },
+    { t: "Mona Lisa", by: "Leonardo da Vinci", y: "about 1503", h: "e/ec", f: "Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg", kind: "portrait",
+      look: "The most famous portrait in the world. Soft, smoky edges with no hard outlines, a small smile, and a dreamy landscape behind her. Her eyes seem to follow you.",
+      draw: "Draw a portrait with a landscape in the background." },
+    { t: "The Hunters in the Snow", by: "Pieter Bruegel the Elder", y: "1565", h: "d/d8", f: "Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_%28Winter%29_-_Google_Art_Project.jpg", w: 330, kind: "landscape",
+      look: "Tired hunters and their dogs come home over a hill. Dark trees march down into a wide valley where tiny people skate. The foreground, middle ground and background are all clear.",
+      draw: "Draw a winter landscape with something close, something in the middle and something far away." }] },
+  { n: 14, label: "Famous pictures: the 1600s", pics: [
+    { t: "The Night Watch", by: "Rembrandt van Rijn", y: "1642", h: "5/5a", f: "The_Night_Watch_-_HD.jpg", kind: "people",
+      look: "A group portrait of a city guard in Amsterdam, shown in action and not in rows. Strong light picks out the captain, his lieutenant in yellow, and a girl. It is over 14 feet wide.",
+      draw: "Draw a group of people. Shine a strong light on just two of them." },
+    { t: "Las Meninas", by: "Diego Velázquez", y: "1656", h: "3/31", f: "Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg", kind: "people",
+      look: "A Spanish princess with her maids. The painter put himself in the picture, at his canvas on the left. The king and queen show in the mirror on the back wall: they stand where you are standing.",
+      draw: "Draw a room, and put yourself in the picture, drawing it." },
+    { t: "The Milkmaid", by: "Johannes Vermeer", y: "about 1660", h: "2/20", f: "Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg", kind: "people",
+      look: "A maid quietly pours milk. Light falls from the window on the left onto the white wall. Tiny dots of light sparkle on the bread. Blue and yellow together.",
+      draw: "Draw someone doing a quiet job by a window. Show where the light comes from." },
+    { t: "Girl with a Pearl Earring", by: "Johannes Vermeer", y: "about 1665", h: "0/0f", f: "1665_Girl_with_a_Pearl_Earring.jpg", kind: "portrait",
+      look: "A girl turns to look at us against a plain dark background. The pearl is only a few strokes of white and gray. Blue and yellow again.",
+      draw: "Draw a portrait on a dark background." }] },
+  { n: 15, label: "Famous pictures: the 1800s", pics: [
+    { t: "Wanderer above the Sea of Fog", by: "Caspar David Friedrich", y: "about 1818", h: "b/b9", f: "Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg", kind: "landscape",
+      look: "A man stands on a rock with his back to us, looking out over fog and mountain tops. We see what he sees. Nature is shown as huge and full of feeling.",
+      draw: "Draw someone from the back, looking at a big view." },
+    { t: "The Fighting Temeraire", by: "J. M. W. Turner", y: "1839", h: "3/30", f: "The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg", w: 960, kind: "seascape",
+      look: "A small dark steam tug pulls a great old sailing warship to be broken up, under a blazing sunset. The old ship is pale, like a ghost. The age of sail gives way to steam.",
+      draw: "Draw a sunset over water with one ship." },
+    { t: "Washington Crossing the Delaware", by: "Emanuel Leutze", y: "1851", h: "9/95", f: "Washington_Crossing_the_Delaware_by_Emanuel_Leutze%2C_MMA-NYC%2C_1851.jpg", kind: "people",
+      look: "George Washington leads his soldiers across an icy river on Christmas night, 1776. He stands at the top of a triangle of people. It was painted 75 years after the crossing.",
+      draw: "Draw a boat full of people crossing a river. Make one person stand out." },
+    { t: "Whistler’s Mother", by: "James McNeill Whistler", y: "1871", h: "1/1b", f: "Whistlers_Mother_high_res.jpg", w: 330, kind: "portrait",
+      look: "The painter’s mother, seen from the side. He named it Arrangement in Grey and Black: he cared most about the shapes and the quiet colors. Find the rectangles.",
+      draw: "Draw someone from the side, sitting in a chair. Use only grays and black." },
+    { t: "Luncheon of the Boating Party", by: "Pierre-Auguste Renoir", y: "1881", h: "8/8d", f: "Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg", w: 330, kind: "people",
+      look: "Friends finish lunch on a balcony by the river. Impressionism: dappled light, soft edges and bright color. Notice who is looking at whom. The table at the front is a still life.",
+      draw: "Draw friends around a table outdoors." },
+    { t: "A Sunday on La Grande Jatte", by: "Georges Seurat", y: "1884–1886", h: "7/7d", f: "A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg", kind: "people",
+      look: "People relax in a park by the river in Paris. The whole picture is made of tiny dots of color: Pointillism. The people stand still, like statues. It took him two years.",
+      draw: "Draw a park using only dots." }] }];
+// A picture's address at Wikimedia Commons, at one of its standard widths: 500, or the row's own w where that is the width that was checked.
+function artPicUrl(p) { var w = p.w || 500; return "https://upload.wikimedia.org/wikipedia/commons/thumb/" + p.h + "/" + p.f + "/" + w + "px-" + p.f; }
+// One drawing for an art word, as an SVG (never a word on it, so it can sit on the front of a card). "" for a key it does not know.
+var ART_INK = "#1e293b", ART_HUE = { red: "#ef4444", orange: "#f97316", yellow: "#facc15", green: "#22c55e", blue: "#3b82f6", purple: "#a855f7" };
+function artDraw(key, px) {
+  var W = 200, H = 120, s = "", i, C = ART_HUE, ink = ART_INK;
+  function ln(d, sw, extra, col) { return '<path d="' + d + '" fill="none" stroke="' + (col || ink) + '" stroke-width="' + (sw || 6) + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || "") + '/>'; }
+  function dots(list, y, r) { return list.map(function (c, k) { return '<circle cx="' + (W / 2 + (k - (list.length - 1) / 2) * (r * 2 + 12)) + '" cy="' + y + '" r="' + r + '" fill="' + c + '" stroke="rgba(0,0,0,0.15)" stroke-width="2"/>'; }).join(""); }
+  function steps(list) { return list.map(function (c, k) { return '<rect x="' + (15 + k * 34) + '" y="35" width="34" height="50" fill="' + c + '" stroke="' + ink + '" stroke-width="1.5"/>'; }).join(""); }
+  if (key === "straight") s = ln("M20 60 L180 60");
+  else if (key === "curved") s = ln("M20 95 Q100 -15 180 95");
+  else if (key === "zigzag") s = ln("M15 90 L45 30 L75 90 L105 30 L135 90 L165 30 L185 70");
+  else if (key === "wavy") s = ln("M12 60 q22 -44 44 0 t44 0 t44 0 t44 0");
+  else if (key === "spiral") { var d = ""; for (i = 0; i <= 90; i++) { var a = i * 0.21, r = 3 + i * 0.52; d += (i ? " L" : "M") + (100 + r * Math.cos(a)).toFixed(1) + " " + (60 + r * Math.sin(a)).toFixed(1); } s = ln(d, 5); }
+  else if (key === "thick") s = ln("M25 60 L175 60", 22);
+  else if (key === "thin") s = ln("M25 60 L175 60", 1.5);
+  else if (key === "dotted") s = ln("M20 60 L180 60", 8, ' stroke-dasharray="0.1 20"');
+  else if (key === "geometric") s = '<circle cx="40" cy="60" r="26" fill="none" stroke="' + ink + '" stroke-width="5"/><rect x="76" y="34" width="52" height="52" fill="none" stroke="' + ink + '" stroke-width="5"/>' + ln("M165 34 L193 86 L137 86 Z", 5);
+  else if (key === "freeform") s = ln("M52 28 C82 8 118 30 142 24 C178 16 190 56 164 74 C150 100 112 86 92 100 C56 114 22 92 34 64 C14 46 30 30 52 28 Z", 5);
+  else if (key === "form") s = '<path d="M60 45 L120 45 L120 105 L60 105 Z" fill="#e2e8f0" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/><path d="M60 45 L85 20 L145 20 L120 45 Z" fill="#f8fafc" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/><path d="M120 45 L145 20 L145 80 L120 105 Z" fill="#94a3b8" stroke="' + ink + '" stroke-width="4" stroke-linejoin="round"/>';
+  else if (key === "primary") s = dots([C.red, C.yellow, C.blue], 60, 24);
+  else if (key === "secondary") s = dots([C.orange, C.green, C.purple], 60, 24);
+  else if (key === "warm") s = dots([C.red, C.orange, C.yellow], 60, 24);
+  else if (key === "cool") s = dots([C.blue, C.green, C.purple], 60, 24);
+  else if (key === "wheel") { var hues = [C.red, C.orange, C.yellow, C.green, C.blue, C.purple]; for (i = 0; i < 6; i++) { var a0 = (i * 60 - 120) * Math.PI / 180, a1 = (i * 60 - 60) * Math.PI / 180;
+    s += '<path d="M100 60 L' + (100 + 52 * Math.cos(a0)).toFixed(1) + ' ' + (60 + 52 * Math.sin(a0)).toFixed(1) + ' A52 52 0 0 1 ' + (100 + 52 * Math.cos(a1)).toFixed(1) + ' ' + (60 + 52 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + hues[i] + '" stroke="#fff" stroke-width="2"/>'; } }
+  else if (key === "value") s = steps(["#ffffff", "#cbd5e1", "#94a3b8", "#475569", "#0f172a"]);
+  else if (key === "tint") s = steps(["#3b82f6", "#60a5fa", "#93c5fd", "#bfdbfe", "#eff6ff"]);
+  else if (key === "shade") s = steps(["#3b82f6", "#2563eb", "#1d4ed8", "#1e3a8a", "#172554"]);
+  else if (key === "contrast") s = '<rect x="30" y="20" width="70" height="80" fill="#0f172a" stroke="' + ink + '" stroke-width="2"/><rect x="100" y="20" width="70" height="80" fill="#ffffff" stroke="' + ink + '" stroke-width="2"/><circle cx="65" cy="60" r="18" fill="#ffffff"/><circle cx="135" cy="60" r="18" fill="#0f172a"/>';
+  else if (key === "pattern") { for (i = 0; i < 6; i++) s += (i % 2 ? '<rect x="' + (17 + i * 30) + '" y="46" width="26" height="26" fill="' + C.blue + '"/>' : '<circle cx="' + (30 + i * 30) + '" cy="59" r="13" fill="' + C.orange + '"/>'); }
+  else if (key === "symmetry") s = '<path d="M100 60 C70 5 20 15 35 60 C20 105 70 115 100 60 Z" fill="' + C.purple + '" stroke="' + ink + '" stroke-width="3"/><path d="M100 60 C130 5 180 15 165 60 C180 105 130 115 100 60 Z" fill="' + C.purple + '" stroke="' + ink + '" stroke-width="3"/>' + ln("M100 8 L100 112", 2, ' stroke-dasharray="6 6"');
+  else if (key === "horizon") s = '<rect x="10" y="10" width="180" height="50" fill="#bae6fd"/><rect x="10" y="60" width="180" height="50" fill="#2563eb"/><circle cx="150" cy="34" r="13" fill="' + C.yellow + '"/>' + ln("M10 60 L190 60", 4);
+  else if (key === "overlap") s = '<circle cx="78" cy="60" r="38" fill="' + C.blue + '" stroke="' + ink + '" stroke-width="3"/><circle cx="124" cy="60" r="38" fill="' + C.yellow + '" stroke="' + ink + '" stroke-width="3"/>';
+  else if (key === "perspective") s = '<rect x="10" y="10" width="180" height="40" fill="#bae6fd"/><rect x="10" y="50" width="180" height="60" fill="#bbf7d0"/><path d="M100 50 L40 110 L160 110 Z" fill="#94a3b8"/>' + ln("M10 50 L190 50", 3) + ln("M100 50 L40 110", 3) + ln("M100 50 L160 110", 3) + ln("M100 62 L100 110", 2, ' stroke-dasharray="7 7"', "#fff");
+  else return "";
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + (px || W) + '" height="' + Math.round((px || W) * H / W) + '">' + s + '</svg>';
+}
+// Every art word, in stage order: { w word, m what it means, d drawing key, p "then draw", n stage, kind }.
+function artWordList() {
+  var out = [];
+  ART_WORDS.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { out.push({ w: c[0], m: c[1], d: c[2], p: c[3], n: st.n, kind: st.kind, fam: f[0] }); }); }); });
+  return out;
+}
+// Every famous picture, in stage order: its row plus { n stage, set label }.
+function artPicList() {
+  var out = [];
+  ART_SETS.forEach(function (st) { st.pics.forEach(function (p) { out.push({ t: p.t, by: p.by, y: p.y, h: p.h, f: p.f, w: p.w, kind: p.kind, look: p.look, draw: p.draw, n: st.n, set: st.label }); }); });
+  return out;
+}
+// ARTDATA_END
+const ART_MIX_STAGE=3;   // Mixing colors: the Colors Path's own cards
+// [name, back, family] of each Color Mixing card, exactly as the Colors Path has them
+function _artMix(){ const out=[]; (typeof COLP_STAGES!=="undefined"?COLP_STAGES:[]).filter(st=>st.deck==="Color Mixing").forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>out.push([c[0],c[1],fam])))); return out; }
+// The stages in order: [{n, label}]
+function _artStages(){ return ART_WORDS.map(st=>({n:st.n,label:st.label})).concat([{n:ART_MIX_STAGE,label:"Mixing colors"}],ART_SETS.map(st=>({n:st.n,label:st.label}))).sort((a,b)=>a.n-b.n); }
+// An Artists card for one picture of a set that mixes artists: the question never holds the answer
+function _artWhoQ(p){ return "Who painted "+p.t+"?"; }
+function _artDecks(){ const words=[], pics=[], who=[], mix=[]; let o=0;
+  _artStages().forEach(s=>{
+    ART_WORDS.filter(st=>st.n===s.n).forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>words.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))));
+    if(s.n===ART_MIX_STAGE) _artMix().forEach(c=>mix.push({name:c[0],def:c[1],family:c[2],stage:s.n,order:++o}));
+    ART_SETS.filter(st=>st.n===s.n).forEach(st=>{
+      st.pics.forEach(p=>pics.push({name:p.t,def:p.by+", "+p.y,family:st.label,stage:st.n,order:++o}));
+      (st.who||[]).forEach(c=>who.push({name:c[0],def:c[1],family:st.label,stage:st.n,order:++o}));
+      if(!st.who) st.pics.forEach(p=>who.push({name:_artWhoQ(p),def:p.by,family:st.label,stage:st.n,order:++o})); }); });
+  return [{ key:"Art Words", mode:"flip", introCap:2, groupBy:"family", cards:words },{ key:"Color Mixing", mode:"flip", introCap:2, groupBy:"family", cards:mix },
+    { key:"Famous Pictures", mode:"flip", flipFace:"name", introCap:1, groupBy:"family", cards:pics },{ key:"Artists", mode:"flip", introCap:1, groupBy:"family", cards:who }]; }
+// The unit's own pictures: a drawing for an art word that has one, the picture for a Famous Pictures card, and the picture an
+// Artists card asks about (a one-artist set's cards show the set's first picture). The credit never names the artist.
+const ART_CREDIT="Public domain \u00B7 Wikimedia Commons";
+function _artVisuals(){ const V={};
+  artWordList().forEach(x=>{ const s=x.d?artDraw(x.d,400):""; if(s) V["Art Words_"+x.w]={svg:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)}; });
+  ART_SETS.forEach(st=>{ st.pics.forEach(p=>{ const v={imageUrl:artPicUrl(p),credit:ART_CREDIT}; V["Famous Pictures_"+p.t]=v; if(!st.who) V["Artists_"+_artWhoQ(p)]=v; });
+    if(st.who&&st.pics[0]) V["Artists_"+st.who[0][0]]={imageUrl:artPicUrl(st.pics[0]),credit:ART_CREDIT}; });
+  return V; }
+STARTER_UNITS.art_path=()=>({ id:"art_path", starter:"art_path", starterVer:1,   // 🖼️ ARTPATH
+  title:"Art Path", emoji:"\u{1F5BC}\uFE0F", nbInsert:false, family:"arts",   // drills; the notebooks' weekly Art page (look and tell, then draw) reads these cards
+  desc:"Art for every grade, in two sides: art words and picture study of famous works. Lines, shapes and texture, mixing colors, color families and kinds of art come first (K\u20132nd), with picture study of Vincent van Gogh, Claude Monet and Mary Cassatt. Then value, pattern, balance and near and far (3rd\u20134th), with Hokusai and Winslow Homer. Then how a picture is made and the times in art (5th\u20138th), with famous pictures from the Renaissance to the 1800s. A picture card shows the picture alone; the child says its name, then flips to check. The notebook\u2019s Art page shows the picture being learned to look at and tell about, then gives one thing to draw. A child who did mixing on the Colors Path already has that stage. Every picture is old enough to be free to use.",
+  // Where a new child of each grade starts (read by the grade start and the setup survey). 1st and 2nd are left off on purpose: the 1st\u20132nd
+  // one-tap button reads those two today and its card count is pinned, so its own thread adds art there.
+  gradeStart:{ "PreK":{stage:1,what:"kinds of lines"}, "K":{stage:1,what:"kinds of lines"},
+    "3":{stage:9,what:"light and dark, pattern and balance"}, "4":{stage:9,what:"light and dark, pattern and balance"},
+    "5":{stage:12,what:"how a picture is made and the times in art"}, "6":{stage:12,what:"how a picture is made and the times in art"},
+    "7":{stage:12,what:"how a picture is made and the times in art"}, "8":{stage:12,what:"how a picture is made and the times in art"} },
+  stages:_artStages().map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_artDecks(), visuals:_artVisuals() });
+if(typeof STARTER_HOWTO!=="undefined"){
+  if(!STARTER_HOWTO["Art Words"]) STARTER_HOWTO["Art Words"]={main:"Read the word together and look at the drawing. Ask what it means before turning the card; their own words count when the idea is right. Then find one in the room.",kid:"What does this art word mean?"};
+  if(!STARTER_HOWTO["Famous Pictures"]) STARTER_HOWTO["Famous Pictures"]={main:"Let them look at the picture for a good while before they say its name. Ask what they see first. A close name counts; say the real one together after the flip.",kid:"Look closely. What is this picture called?"};
+  if(!STARTER_HOWTO["Artists"]) STARTER_HOWTO["Artists"]={main:"Read the question out loud. They answer, then flip to check. Look at the picture together and ask what makes it look like this artist\u2019s work.",kid:"Say your answer, then flip!"}; }
+// ARTPATH_END
 // UNITDEL_START — 🗑 Delete unit, Mom-only, for a unit made in the ✚ Builder (her ask 2026-11-07: "need a delet button for the
 //   the units that we make she accidently added a unit 3 times" — one Builder Save tapped three times in 3 s made <title>, _2, _3).
 //   · Only a Builder unit (it carries author, never starter) shows the button: a starter or a unit the code carries is never deleted.
