@@ -6,6 +6,7 @@
  */
 "use strict";
 function out(s) {
+  s = require("./stage_front_out.js").out(s);   // STAGEFRONT (2026-12-23) is newer and wraps this block's row and rule by name: taken out first
   if (s.indexOf("// STAGEAUTO_START") < 0) return s;
   const a = s.indexOf("// STAGEAUTO_START"), e = "// STAGEAUTO_END\n", b = s.indexOf(e);
   if (b < a) throw new Error("stage_auto_out: the block was not found whole");

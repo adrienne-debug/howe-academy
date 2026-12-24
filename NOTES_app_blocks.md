@@ -2328,6 +2328,28 @@ checks the tree with it taken out).
   stage, so now a Pre-K/K one for every new kid). One shared follow-up with the other two units is planned for both.
 - Writes: none.
 
+
+## STAGEFRONT
+
+(New block, 2026-12-23.) The follow-up to the Pre-K/K stages of the Story Words Path (STORYTIME), Science Starters and First
+Vocabulary, which number their read-aloud stages with minus numbers so a child on Stage 1 or later keeps their place. Test
+`test_stage_front.js`; fixture `test_fixtures/stage_front_out.js` (opted into `control_chain.js`, "2026-12-25";
+`stage_auto_out.js` runs it first).
+
+- **Where**: index.html, one block right after `STARTER_UNITS_END`. It edits no other line: it wraps `_unitStageRowsHtml`,
+  `_starterUnitsHtml`, `utsKidHTML`, `suHtml`, `unitStageFormOpen`, `saCan` and `saRowHtml`.
+- **Names** (`sfWords`): "Stage -4 · label" reads "Early stage · label"; the Start form's list and the Add card show an early
+  stage's label alone; "➡ Start: label". A text with no minus stage is returned as it is. Saved stage numbers do not change.
+- **Start form** (`sfStartStage`): opens on the lowest early stage only for a child whose grade (`nbLevelGrade`) is Pre-K or K;
+  any other child, or one with no grade, opens on the first stage numbered 1 or more.
+- **By itself** (`sfHolds`): a child on the LAST early stage is not moved on by `saAfterDrill` (saCan is false there), Mom's
+  Day says ready and waiting for ➡, and the row says the next stage has cards to read. Between early stages and from Stage 1
+  on, nothing changes. Mom's own ➡ is untouched.
+- **Early = a minus number.** 0 is not early: NC Envirothon has a Stage 0 of its own and is not touched.
+- **Left**: the "stage -3 started" toast of a by-itself move between early stages, the ＋ Add the new stages plan lines inside
+  the write list, and the custom-path (ROUTEBUILD) texts still print the number.
+- Writes: none of its own.
+
 ## ADDSUBPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, the first of four new
