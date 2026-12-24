@@ -5826,6 +5826,7 @@ function initFb() {
       if(tab==="notebook"){const el=document.getElementById("content");if(el&&!document.activeElement?.id?.startsWith("nbp-"))renderNotebook(el);}
     });
     if(typeof rfListen==="function") rfListen();   // 📖 READFLOW: the family's reading flow (settings/readFlow) arrives with the rest
+    if(typeof uflListen==="function") uflListen();   // 🧭 UNITFLOW: the family's unit-path switches (settings/unitFlow) arrive with the rest
     db.ref("notebookSettings").on("value",s=>{
       notebookSettings=s.val()||{};
       try{HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings));}catch(e){}
@@ -70881,6 +70882,235 @@ saRowHtml=function(u,kid,isMom){ const base=rfSaRow0(u,kid,isMom); if(!base) ret
 const rfUgpCard0=ugpCardHtml;
 ugpCardHtml=function(kid){ let a=""; try{ a=rfCardHtml(kid); }catch(e){} return a+rfUgpCard0(kid); };
 // READFLOW_END
+// UNITFLOW_START — 🧭 Unit paths: inside a family, the next unit starts by itself when a child is ready for it, the way the reading
+// paths do (Andrew 2026-12-24, on the 3rd–4th readiness report's piece 17, "math, language and science each get a flow like
+// reading has. This is display and start order only. No child's cards or place move": "send out tons of sessions and get all
+// the things built and done"). The reading family keeps its own flow (the 📖 Reading path card); this block is for every other family.
+//  • A step = start one unit at a stage once another unit has got far enough. Steps come from two places:
+//      UFL_STEPS below (units that are in the app today), and a unit's OWN starter record — a new unit joins a flow with
+//        family:"<key>", flowAfter:{unit:"<id of the unit it waits for>", stage:<n>, level:"half"|"most"|"done"}
+//      and, if it should not start at its first stage, flowStage:<n>. Nothing in this block has to change.
+//  • ON unless Mom turns it off (her answer 2026-12-24: "on as defaut but can be turned off"): each family has its own switch
+//    (settings/unitFlow/<family>/on, saved only as false), and a child can be switched off or on apart from the family
+//    (notebookSettings/<kid>/unitFlow/<family>/on, kept only when it differs). A step can be switched off for the family.
+//  • When: right after a drill's scores are saved, AFTER the reading path and the weekly unit feed have had their turn. A due
+//    step is claimed with ONE transaction on notebookSettings/<kid>/unitFlow/lastAt, so two devices can't both start it, and
+//    only ONE new unit starts for a child in a day whichever of the three starters it comes from. The start is the Units tab's
+//    own (_ustApply + _ustWrite: the child's first cards of that stage, kidStage + enrolled); a ready-made unit the family has
+//    not added is added first, create-only. kidStage carries autoAt, so Mom's Day says "started by itself".
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, a unit the child is already in, a deck the
+//    child has any card in, a unit with its own hook-up step, a subject the setup survey says the family does itself or skips, or for a child who was PLACED past the stage the step waits for
+//    (an older child started higher is not handed a younger unit; a child who has just moved up from that stage still is). Not while UFL_CAP (8) or more of that family's cards are
+//    still being learned.
+//  • Where: 🧭 Unit paths card on the Notebook tab (Mom only) and a line in Mom's Day ▸ 📅 Heads-up. Every tap is one targeted
+//    update of the fields tapped, through db only when db && !_dryRun(). Nothing here moves a card or a child's place.
+const UFL_STEPS={   // short names, as in UNITFAM (the id without its "_path" ending)
+  numbers:[{unit:"addsub",stage:1,after:{unit:"math_fluency",stage:6,level:"most"}}]   // bigger adding once the + and − facts are mostly passed off
+};
+const UFL_CAP=8, UFL_SOON=3;
+let uflFam={}, uflFamReady=false, _uflListening=false, _uflCode={}, _uflDecl=null;
+try{ const _uf=HA_LS.getItem("ha_unitflow"); if(_uf) uflFam=JSON.parse(_uf)||{}; }catch(e){}
+function uflRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el&&!(document.activeElement&&document.activeElement.tagName==="SELECT")) keepScroll("#ufl-card",function(){ renderNotebook(el); }); } }catch(e){} }
+// The family's switches arrive with the app's other settings (one hook line where the listeners start; a drill save asks again in case).
+function uflListen(){
+  if(_uflListening||typeof db==="undefined"||!db) return; _uflListening=true;
+  try{ db.ref("settings/unitFlow").on("value",function(s){ const v=s.val(); uflFam=(v&&typeof v==="object")?v:{}; uflFamReady=true;
+      try{ HA_LS.setItem("ha_unitflow",JSON.stringify(uflFam)); }catch(e){}
+      if(typeof momHere==="function"&&momHere()) uflRepaint();
+    },function(){ uflFamReady=true; }); }catch(e){ uflFamReady=true; }
+}
+function uflId(nm){ nm=String(nm||""); if(!nm) return null; const S=STARTER_UNITS, us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, has=function(k){ return Object.prototype.hasOwnProperty.call(S,k)||!!us[k]; };
+  return has(nm)?nm:(has(nm+"_path")?nm+"_path":null); }
+function uflCode(id){ if(Object.prototype.hasOwnProperty.call(_uflCode,id)) return _uflCode[id]; let c=null;
+  try{ const mk=Object.prototype.hasOwnProperty.call(STARTER_UNITS,id)?STARTER_UNITS[id]:null; c=(typeof mk==="function")?mk():null; }catch(e){ c=null; }
+  if(!c||!c._shell) _uflCode[id]=c; return c; }
+// One unit by its id or short name: the family's copy, else the code's record. null unless it has stages.
+function uflUnit(nm){
+  const id=uflId(nm); if(!id) return null;
+  const code=uflCode(id), fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=fam||code; if(!src||!src.stages) return null;
+  return {id:id,code:(code&&!code._shell)?code:null,fam:fam,src:src,name:String(src.title||id).replace(/ Path$/,""),emoji:src.emoji||"\u{1F4D8}"};
+}
+// PURE: one step from a starter record's own words, else null.
+function uflDeclStep(c){
+  const a=c&&c.flowAfter; if(!c||!c.id||!_rfId(c.id)||!ufamKnown(c.family)||c.family==="reading"||!a||typeof a!=="object"||typeof a.unit!=="string"||!Number.isInteger(a.stage)) return null;
+  return {fam:c.family,unit:c.id,stage:Number.isInteger(c.flowStage)?c.flowStage:null,after:{unit:a.unit,stage:a.stage,level:RF_LEVELS.some(function(l){ return l[0]===a.level; })?a.level:"done"}};
+}
+// Every family's steps: {<family>:[{key, unit, stage, after}]} — the listed ones first, then the units that name their own.
+function uflAll(){
+  if(_uflDecl) return _uflDecl;
+  const out={}, seen={}, add=function(fam,s){ const id=uflId(s.unit); if(!id||seen[id]||uflId(s.after.unit)===id) return; seen[id]=1; (out[fam]=out[fam]||[]).push({key:id,unit:id,stage:s.stage,after:s.after}); };
+  Object.keys(UFL_STEPS).forEach(function(f){ if(ufamKnown(f)) UFL_STEPS[f].forEach(function(s){ add(f,s); }); });
+  let whole=true;
+  Object.keys(STARTER_UNITS).forEach(function(id){ const c=uflCode(id); if(c&&c._shell&&!c.flowAfter) whole=false; const s=uflDeclStep(c); if(s) add(s.fam,s); });
+  if(whole) _uflDecl=out; return out;
+}
+function uflFams(){ const all=uflAll(); return UFAM_LIST.filter(function(f){ return (all[f[0]]||[]).some(function(s){ return uflUnit(s.unit)&&uflUnit(s.after.unit); }); }); }
+function uflStageOf(s){ const un=uflUnit(s.unit); if(!un) return null; if(s.stage!=null&&_ustCards(un.src,s.stage).length) return s.stage; const f=_ustStagesWithCards(un.src)[0]; return f?f.n:null; }
+function uflSaved(kid){ const s=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid]||{}).unitFlow; return (s&&typeof s==="object")?s:{}; }
+function uflFamOn(fam){ return !(uflFam&&uflFam[fam]&&uflFam[fam].on===false); }   // on unless the family switched it off
+function uflOn(kid,fam){ const k=uflSaved(kid)[fam], v=k&&typeof k==="object"?k.on:undefined; return v===true?true:v===false?false:uflFamOn(fam); }
+// What the setup survey says this child's family uses for a unit's subject (her answer 2026-12-24: "the questionaire that starts
+// notebook set which ones will be used etc so that they arent turned on"): "own" (the family's own curriculum) or "skip" = never
+// started here. The survey's own readers answer it (svmRowOf: a unit's subject row; svySubject(kid,row) → "ours" | "own" | "skip");
+// until the survey is in the app, or if it fails, nothing is held.
+function uflSurveyHolds(kid,un){ try{ if(typeof svySubject!=="function"||typeof svmRowOf!=="function") return ""; const row=svmRowOf(un.src,un.id), v=row?svySubject(kid,row):null; return (v==="own"||v==="skip")?v:""; }catch(e){ return ""; } }
+function uflStepOff(fam,key){ return !!(uflFam&&uflFam[fam]&&uflFam[fam].off&&uflFam[fam].off[key]===true); }
+// Has the unit a step waits for got far enough? {state: "met" | "wait" | "past" (the child was placed beyond that stage) | "out" (not in that unit)}
+function uflTrig(kid,a){
+  const un=uflUnit(a.unit), u=un&&un.fam, ks=u&&(u.kidStage||{})[kid];
+  if(!u||!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return {state:"out"};
+  const at=Number(ks.stage); if(at<a.stage) return {state:"wait",before:true};
+  if(at>a.stage) return {state:Number(ks.from)===a.stage?"met":"past"};   // moved up from that very stage here (➡ or by itself) = finished it; placed higher from the start = past
+  const st=unitStageStatus(u,kid); if(!st) return {state:"out"};
+  const lv=RF_LEVELS.find(function(l){ return l[0]===a.level; })||RF_LEVELS[3], full=st.need||st.total||0, need=lv[2]>=1?full:Math.ceil(lv[2]*full), ok=lv[2]>=1?!!st.ready:(st.on>=need);
+  return {state:ok?"met":"wait",on:st.on||0,need:need};
+}
+// PURE-ish (reads the loaded units and drills): where one step stands for one child.
+function uflLook(kid,fam,s){
+  const un=uflUnit(s.unit), stage=uflStageOf(s); if(!un||stage==null||!uflUnit(s.after.unit)) return {kind:"none"};
+  const u=un.fam, ks=u&&(u.kidStage||{})[kid];
+  if(u&&((u.enrolled||{})[kid]||ks)) return {kind:"in",stage:Number(ks&&ks.stage)||0};
+  if(uflStepOff(fam,s.key)) return {kind:"off"};
+  { const sv=uflSurveyHolds(kid,un); if(sv) return {kind:"survey",why:sv}; }
+  try{ if((typeof uaSpec==="function"&&uaSpec(un.src,kid))||(u&&typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))) return {kind:"own"}; }catch(e){ return {kind:"own"}; }
+  const decks=_ustCards(un.src,stage).map(function(c){ return c._dk; }); if(rfItems(kid).some(function(i){ return i&&decks.indexOf(i.subject)>=0; })) return {kind:"has"};
+  const t=uflTrig(kid,s.after);
+  return {kind:t.state==="met"?"due":t.state,t:t,stage:stage};
+}
+function uflLearning(kid,fam){ const dk={}; (uflAll()[fam]||[]).forEach(function(s){ [s.unit,s.after.unit].forEach(function(n){ const un=uflUnit(n); ((un&&un.src.decks)||[]).forEach(function(x){ if(x&&x.key) dk[x.key]=1; }); }); });
+  return rfItems(kid).filter(function(i){ return i&&i.status==="introduction"&&dk[i.subject]; }).length; }
+// Did any of the three starters (this one, the reading path, the weekly unit feed) start a unit for this child on that day?
+function uflDayUsed(kid,now){ const ns=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid])||{};
+  return ["unitFlow","readFlow","unitFeed"].some(function(k){ const o=ns[k]; return !!(o&&typeof o==="object"&&rfSameDay(o.lastAt,now)); }); }
+// The step that is due for this child, and what (if anything) makes it wait: {fam, step, hold: "" | "cap" | "day", learning}. null = none.
+function uflNext(kid,now){
+  if(!kid) return null; const all=uflAll(); let held=null;
+  for(const f of uflFams()){ const fam=f[0]; if(!uflOn(kid,fam)) continue;
+    const s=(all[fam]||[]).find(function(x){ return uflLook(kid,fam,x).kind==="due"; }); if(!s) continue;
+    const n=uflLearning(kid,fam), r={fam:fam,step:s,hold:n>=UFL_CAP?"cap":uflDayUsed(kid,now)?"day":"",learning:n};
+    if(!r.hold) return r; if(!held) held=r; }
+  return held;
+}
+// By itself: after a drill's scores are saved. true = a claim was sent (the start follows it).
+function uflAfterDrill(kid){
+  uflListen();
+  if(!kid||!_rfId(kid)||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true||!uflFamReady) return false;   // the units, the drills AND the family's switches have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  const now=Date.now(), n=uflNext(kid,now); if(!n||n.hold) return false;
+  const fam=n.fam, key=n.step.key;
+  try{ if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.unitFlow||typeof ns.unitFlow!=="object") ns.unitFlow={}; ns.unitFlow.lastAt=now; }catch(e){}   // at once, so nothing else starts a unit for this child in the same drill save
+  db.ref("notebookSettings/"+kid+"/unitFlow/lastAt").transaction(function(cur){ return rfSameDay(cur,now)?undefined:now; })
+    .then(function(r){ if(r&&r.committed) uflGo(kid,fam,key,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the Units tab's own Start for that unit at that stage, with nothing marked as known.
+function uflGo(kid,fam,key,now){
+  const s=(uflAll()[fam]||[]).find(function(x){ return x.key===key; }); if(!s||!uflOn(kid,fam)) return;
+  const L=uflLook(kid,fam,s); if(L.kind!=="due") return;
+  const un=uflUnit(s.unit), id=un.id, stage=L.stage;
+  const enroll=function(){
+    const u=unitStudies[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return;
+    const w=_ustApply(u,kid,stage,"","",""); if(!w) return;
+    const rec={stage:stage,knows:"",subject:"",map:"",ts:now,autoAt:now,flow:true};
+    _ustWrite(id,kid,w,rec);
+    if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+    if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+    try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+un.name+" started"); }catch(e){}
+  };
+  if(un.fam){ enroll(); return; }
+  const mk=STARTER_UNITS[id], nu=mk&&mk(); if(!nu||nu._shell) return; nu.addedTs=now;
+  // Only ever creates the unit — if the family already has it (another device), theirs stands.
+  db.ref("unitStudies/"+id).transaction(function(cur){ return cur?undefined:(typeof haUnitOut==="function"?haUnitOut(nu):nu); })
+    .then(function(r){ if(r&&r.committed&&!unitStudies[id]) unitStudies[id]=nu; enroll(); }).catch(function(){});
+}
+function uflStageLabel(un,n){ const sd=un&&_ustStageDef(un.src,n); return (sd&&sd.label)||("Stage "+n); }
+function uflWaitWords(s){ const un=uflUnit(s.after.unit), lv=RF_LEVELS.find(function(l){ return l[0]===s.after.level; })||RF_LEVELS[3]; return (un?un.name:s.after.unit)+" \u00B7 "+uflStageLabel(un,s.after.stage)+" "+lv[1]; }
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function uflMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const now=Date.now(), lines=[], all=uflAll();
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 ', n=uflNext(kid,now);
+    if(n){ const nm=utsEsc(uflUnit(n.step.unit).name);
+      lines.push(who+nm+(n.hold==="cap"?' is ready to start. It waits while '+n.learning+' cards of that family are still being learned (the limit is '+UFL_CAP+').':n.hold==="day"?' starts tomorrow. Only one new unit starts in a day.':' starts after the next drill.')); return; }
+    uflFams().some(function(f){ if(!uflOn(kid,f[0])) return false;
+      const s=(all[f[0]]||[]).find(function(x){ const L=uflLook(kid,f[0],x); return L.kind==="wait"&&!L.t.before&&(L.t.need-L.t.on)<=UFL_SOON; }); if(!s) return false;
+      const L=uflLook(kid,f[0],s), left=L.t.need-L.t.on; lines.push(who+utsEsc(uflUnit(s.unit).name)+' starts soon ('+(left===1?'1 more card':left+' more cards')+' of '+utsEsc(uflStageLabel(uflUnit(s.after.unit),s.after.stage))+' to pass off).'); return true; });
+  });
+  if(!lines.length) return "";
+  return '<div id="ufl-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#3730a3;margin-bottom:4px">\u{1F9ED} Unit paths</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">Turn a path on or off on the Notebook tab under \u{1F9ED} Unit paths.</div></div>';
+}
+// The one writer. root = settings/unitFlow or notebookSettings/<kid>/unitFlow; paths = {"<field path>": value | null}; ONE targeted update.
+function uflSave(scope,kid,paths){
+  const root=scope==="fam"?"settings/unitFlow":"notebookSettings/"+kid+"/unitFlow";
+  let o; if(scope==="fam") o=uflFam=(uflFam&&typeof uflFam==="object")?uflFam:{};
+  else { if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.unitFlow||typeof ns.unitFlow!=="object") ns.unitFlow={}; o=ns.unitFlow; }
+  Object.keys(paths).forEach(function(p){ const parts=p.split("/"); let t=o; for(let i=0;i<parts.length-1;i++){ if(!t[parts[i]]||typeof t[parts[i]]!=="object") t[parts[i]]={}; t=t[parts[i]]; }
+    if(paths[p]===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=paths[p]; });
+  try{ if(scope==="fam") HA_LS.setItem("ha_unitflow",JSON.stringify(uflFam)); else HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref(root).update(paths); }catch(e){}
+  uflRepaint();
+}
+// A tap on the card. what: "fam" (the whole family's switch) · "kid" (this child's own) · "step" (one step, for the family)
+function uflEdit(kid,what,fam,key){
+  if(!momHere()||!_rfId(kid)||!ufamKnown(fam)||!(uflAll()[fam]||[]).length) return;
+  const o={};
+  if(what==="fam"){ o[fam+"/on"]=uflFamOn(fam)?false:null; uflSave("fam",kid,o); return; }
+  if(what==="kid"){ const want=!uflOn(kid,fam); o[fam+"/on"]=(want===uflFamOn(fam))?null:want; uflSave("kid",kid,o); return; }
+  if(what==="step"){ if(!_rfId(key)||!(uflAll()[fam]||[]).some(function(s){ return s.key===key; })) return; o[fam+"/off/"+key]=uflStepOff(fam,key)?null:true; uflSave("fam",kid,o); return; }
+}
+function uflLookWords(kid,s,L){
+  const nm=cap(kid), aUn=uflUnit(s.after.unit);
+  switch(L.kind){
+    case "in": return ["#15803d","\u2713 "+nm+" is on it"+(L.stage?" (Stage "+L.stage+" \u00B7 "+uflStageLabel(uflUnit(s.unit),L.stage)+")":"")];
+    case "off": return ["#6b7280","Off"];
+    case "survey": return ["#6b7280",L.why==="skip"?"Your set-up answers say to skip this subject, so it is left alone":"Your set-up answers say you use your own for this subject, so it is left alone"];
+    case "own": return ["#6b7280",nm+" has a hook-up for this on the Units tab, so it is left alone"];
+    case "has": return ["#6b7280",nm+" already has cards in this deck, so it is left alone"];
+    case "due": return ["#1d4ed8","Ready. It starts after the next drill"];
+    case "wait": return ["#92400e",L.t.before?"Waiting. "+nm+" is not at "+uflStageLabel(aUn,s.after.stage)+" yet":"Waiting. "+L.t.on+" of "+L.t.need+" passed off"];
+    case "past": return ["#92400e",nm+" is already past "+uflStageLabel(aUn,s.after.stage)+", so it does not start by itself. Start it on the Units tab if you want it"];
+    case "out": return ["#92400e","Waiting for "+((aUn||{}).name||s.after.unit)+" to start"];
+    default: return ["#6b7280","Not in this app yet"];
+  }
+}
+// The card on the Notebook tab (Mom only): one part per family that has a step.
+function uflCardHtml(kid){
+  if(!momHere()||!_rfId(kid)) return "";
+  const fams=uflFams(); if(!fams.length) return "";
+  const e=utsEsc, nm=e(cap(kid)), all=uflAll();
+  const sw=function(isOn,click,label){ return '<button onclick="'+click+'" title="'+(isOn?'On. Tap to turn off':'Off. Tap to turn on')+'" aria-label="'+label+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(isOn?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(isOn?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>'; };
+  const parts=fams.map(function(f){
+    const fam=f[0], famOn=uflFamOn(fam), kidOn=uflOn(kid,fam), own=uflSaved(kid)[fam]&&typeof uflSaved(kid)[fam].on==="boolean";
+    const rows=(all[fam]||[]).map(function(s){ const un=uflUnit(s.unit); if(!un||!uflUnit(s.after.unit)) return "";
+      const L=uflLook(kid,fam,s), W=uflLookWords(kid,s,L), off=uflStepOff(fam,s.key), stage=uflStageOf(s);
+      return '<div style="padding:7px 0 0 0;'+(off?'opacity:.6':'')+'"><div style="display:flex;align-items:center;gap:8px">'+sw(!off,"uflEdit('"+e(kid)+"','step','"+fam+"','"+e(s.key)+"')",e(un.name))+
+        '<span style="flex:1;font-size:12.5px;font-weight:800;color:#1f2937">'+un.emoji+' '+e(un.name)+'</span></div>'+
+        '<div style="margin:3px 0 0 42px;font-size:11.5px;color:#374151">Starts at '+e(uflStageLabel(un,stage))+' when '+e(uflWaitWords(s))+'.</div>'+
+        '<div style="margin:2px 0 0 42px;font-size:11px;font-weight:700;color:'+(kidOn||L.kind==="in"?W[0]:'#6b7280')+'">'+e(kidOn||L.kind==="in"?W[1]:"The path is off, so nothing starts by itself")+'</div></div>'; }).join("");
+    return '<div data-ufl-fam="'+fam+'" style="padding:9px 0;border-top:1px solid var(--border)">'+
+      '<div style="font-size:12.5px;font-weight:800;color:#1f2937">'+f[1]+' '+e(f[2])+'</div>'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:#374151">'+sw(famOn,"uflEdit('"+e(kid)+"','fam','"+fam+"')","The whole family")+'<span>The whole family</span>'+
+        '<span style="width:10px"></span>'+sw(kidOn,"uflEdit('"+e(kid)+"','kid','"+fam+"')",nm)+'<span>'+nm+(own?' <span style="font-weight:700;font-size:9.5px;background:#e0e7ff;color:#3730a3;padding:1px 7px;border-radius:20px">'+nm+'’s own</span>':'')+'</span></div>'+rows+'</div>';
+  }).join("");
+  return '<div id="ufl-card" style="margin-top:16px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:14px;padding:12px 14px">'+
+    '<div style="font-size:12px;font-weight:800;color:#3730a3">\u{1F9ED} Unit paths <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#3730a3;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px">Inside a family of units, the next unit can start by itself, right after a drill is saved, when a child is ready for it. Each family of units is on unless you turn it off here. A child already on a unit keeps their place, and only one new unit starts in a day. Reading has its own card.</div>'+
+    parts+
+    ((typeof _dryRun==="function"&&_dryRun())?'<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run. Nothing is saved.</div>':'')+
+  '</div>';
+}
+// The hooks: each wraps a function that is already there, so no other block's lines change.
+const uflSaAfter0=saAfterDrill;
+saAfterDrill=function(kid){ const r=uflSaAfter0(kid); try{ uflAfterDrill(kid); }catch(e){} return r; };   // after the reading path and the weekly feed have had their turn
+const uflSaMom0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=uflMomDayHtml(); }catch(e){} return uflSaMom0()+a; };
+const uflUgpCard0=ugpCardHtml;
+ugpCardHtml=function(kid){ let a=""; try{ a=uflCardHtml(kid); }catch(e){} return uflUgpCard0(kid)+a; };
+// UNITFLOW_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
 // 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for

@@ -529,6 +529,8 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/autoNext\"",   // ➡ STAGEAUTO 2026-12-18 (PR #800/#803, listed here with PACKAUTO: the list was not updated then): the row's switch — ONE set false / null; Mom only
   "\"notebookSettings/\"+kid+\"/readFlow/lastAt\"",   // 📖 READFLOW 2026-12-23: the claim for one new reading path a day — ONE transaction (outside the curriculum)
   "\"settings/readFlow\"",   // 📖 READFLOW 2026-12-23: the family's reading flow — one listener
+  "\"notebookSettings/\"+kid+\"/unitFlow/lastAt\"",   // 🧭 UNITFLOW 2026-12-24: the claim for one new unit a day — ONE transaction (outside the curriculum)
+  "\"settings/unitFlow\"",   // 🧭 UNITFLOW 2026-12-24: the family's unit-path switches — one listener (its writer is the "root" update below, one field a tap)
   "root",   // 📖 READFLOW 2026-12-23: the editor's one writer — root is settings/readFlow or notebookSettings/<kid>/readFlow; ONE targeted update of the fields tapped
   "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/stage\"",   // ➡ STAGEAUTO 2026-12-18: the claim before a stage starts by itself — ONE transaction
   "\"unitStudies/\"+uid+\"/breakAt\"",   // 🏖 UNITBREAK2 2026-12-04: under 🏖 Keep going on breaks, On break days: No set time / At a time — ONE set (minutes) / null; Mom only, ?dryrun=1 inert
