@@ -2740,7 +2740,7 @@ NB_STORYWORDS_END; index.html is not touched. Test: `test_vocab_page.js`.
 
 ## MUSICPATH
 
-(New block, 2026-12-24, index.html between the starter units and `function renderUnits` (after PKVOCAB and VOCAB34, before SAMECARD; test_stage_front wants STAGEFRONT right after `// STARTER_UNITS_END`), so it is outside the STARTER_UNITS region the older
+(New block, 2026-12-24, index.html between the starter units and `function renderUnits` (after PKVOCAB, VOCAB34 and SAMECARD, which each pin their own spot; test_stage_front wants STAGEFRONT right after `// STARTER_UNITS_END`), so it is outside the STARTER_UNITS region the older
 unit tests cut out and shares no line with any other feature.) Andrew 2026-12-24, on the "Missing subjects, Pre-K to 8th"
 list of the 3rd–4th readiness report (no unit at any grade for music): "send out tons of sessions and get all the things
 built and done". Test `test_music_path.js`; fixture `test_fixtures/music_path_out.js` (.out + .nb, controlChain "2026-12-24m").

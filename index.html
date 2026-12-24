@@ -65097,6 +65097,85 @@ Object.defineProperty(UA_ATTACH.first_vocabulary,"ellis",{enumerable:true,config
     noCards:"First tap \uFF0B Add the new stages on this unit \u2014 the 3rd and 4th grade words come with it. Then hook up Ellis."}; }});
 if(typeof window!=="undefined"&&window) window.haVocab34={word:v34Word,other:v34Other,ask:v34Ask,deck:V34_DECK};
 // VOCAB34_END
+// SAMECARD_START — 🟰 one card, one home: a card a child already has in one unit is not handed out again by another unit that
+// teaches the same thing, and a card they passed counts in both (Andrew 2026-12-24, on the units that overlap: "i think we
+// actually need to merge these overlaps and make sure current families have credit for what they have done", and "it will be
+// messy but messier the more things we add the worse it will get"). A child's card is saved by its deck and its name, so two
+// units that list the SAME deck and name already share it (Sight Words, Math Facts, Lucy's Science words). The doubles are the
+// few things taught under two decks: the animal groups (Animals Path stage 4 "What is a mammal?" and Science Starters stage 5
+// "mammal", both with what a mammal is on the back) and three Earth
+// words (Geography stage 6, the Science deck, Rock Words), plus the land, rock and animal words the 3rd–4th grade science
+// stages share with Geography, Rock Words and Cat Words. SAME_CARDS lists them; each row is one thing, every [deck, name] it
+// goes by. A new unit that teaches a thing another deck already has adds its row here, so a double never starts.
+//   · starting a stage (_ustApply): a card whose twin the child already has (on the ladder, still learning, parked, or waiting
+//     in their word bank) is left out. A stage where that would leave nothing is started as before.
+//   · the stage count (unitStageStatus) and "already done" (sdoneIs): a twin on the ladder counts as on the ladder; a twin
+//     still being learned counts as learning.
+// Reads only. Nothing here writes, and no saved card, score or place is moved, renamed or taken away: a child who already has
+// both twins keeps both. Names are matched without regard to capitals, as STAGEDONE does. More: NOTES_app_blocks.md § SAMECARD.
+const SAME_CARDS=[
+  [["Animal Groups","What is a mammal?"],["Science","mammal"]],
+  [["Animal Groups","What is a bird?"],["Science","bird"]],
+  [["Animal Groups","What is a fish?"],["Science","fish"]],
+  [["Animal Groups","What is a reptile?"],["Science","reptile"]],
+  [["Animal Groups","What is an insect?"],["Science","insect"]],
+  [["Geography","volcano"],["Science","volcano"],["Rock Words","Volcano"]],
+  [["Geography","evaporation"],["Science","evaporation"]],
+  [["Geography","precipitation"],["Science","precipitation"]],
+  // the 3rd–4th grade science stages (Science Starters 7 and up) share these with the Geography Path and two interest units
+  [["Geography","ocean"],["Science","ocean"]],[["Geography","island"],["Science","island"]],[["Geography","lake"],["Science","lake"]],[["Geography","river"],["Science","river"]],[["Geography","mountain"],["Science","mountain"]],
+  [["Geography","valley"],["Science","valley"]],[["Geography","plain"],["Science","plain"]],[["Geography","canyon"],["Science","canyon"]],[["Geography","atmosphere"],["Science","atmosphere"]],
+  [["Rock Words","Mineral"],["Science","mineral"]],[["Rock Words","Magma"],["Science","magma"]],[["Rock Words","Lava"],["Science","lava"]],[["Rocks and Gems","Fossil"],["Science","fossil"]],
+  [["Cat Words","Carnivore"],["Science","carnivore"]],[["Cat Words","Camouflage"],["Science","camouflage"]],[["Cat Words","Habitat"],["Science","habitat"]]
+];
+function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
+const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();
+// What the child holds, by deck + name: "on" (on the ladder), "learn" (still learning), "parked", "bank" (waiting in their word bank).
+function sameHeld(kid){
+  const arr=v=>Array.isArray(v)?v:(v?Object.values(v):[]), held={}, rank={bank:1,parked:2,learn:3,on:4};
+  const put=(k,s)=>{ if(!held[k]||rank[s]>rank[held[k]]) held[k]=s; };
+  arr(masteryData[kid+"_custom_items"]).forEach(c=>{ if(c) put(sameKey(c.cat,c.name),"bank"); });
+  arr(masteryData[kid]).forEach(i=>{ if(i) put(sameKey(i.subject,i.prompt),i.status==="introduction"?"learn":i.status==="parked"?"parked":"on"); });
+  return held; }
+// The best state of a card's twins for this child ("" = the child has none of them, or the card has no twin).
+function sameTwin(held,deck,name){
+  const tw=SAME_TWINS[sameKey(deck,name)]; if(!tw) return "";
+  const rank={bank:1,parked:2,learn:3,on:4}; let best="";
+  tw.forEach(k=>{ const s=held[k]; if(s&&(!best||rank[s]>rank[best])) best=s; });
+  return best; }
+if(typeof _ustApply==="function"){ const _sameApply=_ustApply;
+  _ustApply=function(u,kid,stageN,knows,subject,mapId){
+    if(!u||!Array.isArray(u.decks)) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    if(!u.decks.some(d=>d&&Array.isArray(d.cards)&&d.cards.some(c=>c&&c.stage===stageN&&SAME_TWINS[sameKey(d.key,c.name)]))) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    const held=sameHeld(kid); let cut=0, left=0;
+    const decks=u.decks.map(d=>{ if(!d||!Array.isArray(d.cards)) return d;
+      const keep=d.cards.filter(c=>{ if(!c||c.stage!==stageN) return true;
+        if(!held[sameKey(d.key,c.name)]&&sameTwin(held,d.key,c.name)){ cut++; return false; }
+        left++; return true; });
+      return keep.length===d.cards.length?d:Object.assign({},d,{cards:keep}); });
+    if(!cut||!left) return _sameApply(u,kid,stageN,knows,subject,mapId);
+    return _sameApply(Object.assign({},u,{decks}),kid,stageN,knows,subject,mapId); }; }
+if(typeof sdoneIs==="function"){ const _sameDone=sdoneIs;
+  sdoneIs=function(u,kid,n,items){
+    if(!_ustCards(u,n).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return _sameDone(u,kid,n,items);
+    const list=(items||[]).slice(), held=sameHeld(kid), have={};
+    list.forEach(i=>{ if(i) have[sameKey(i.subject,i.prompt)]=1; });
+    _ustCards(u,n).forEach(c=>{ if(!have[sameKey(c._dk,c.name)]&&sameTwin(held,c._dk,c.name)==="on") list.push({subject:c._dk,prompt:c.name,status:"active"}); });
+    return _sameDone(u,kid,n,list); }; }
+if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
+  unitStageStatus=function(u,kid){
+    const r=_sameStatus(u,kid); if(!r) return r;
+    if(!_ustCards(u,r.stage).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return r;
+    const held=sameHeld(kid); let on=0, learn=0;
+    _ustCards(u,r.stage).forEach(c=>{
+      const d=((u.decks||[]).find(x=>x&&x.key===c._dk))||{};
+      if(d.bankOnly||(typeof ustSide==="function"&&ustSide(u,c._dk))) return;
+      const mine=held[sameKey(c._dk,c.name)]; if(mine&&mine!=="bank") return;
+      const t=sameTwin(held,c._dk,c.name); if(t==="on") on++; else if(t==="learn") learn++; });
+    if(!on&&!learn) return r;
+    r.on+=on; r.learn+=learn; r.ready=r.total>0&&r.on>=r.need;
+    return r; }; }
+// SAMECARD_END
 // MUSICPATH_START — 🎵 Music Path: instruments, notes and composers as a unit for every grade (Andrew 2026-12-24, on the
 // "Missing subjects, Pre-K to 8th" list of the 3rd–4th readiness report — no unit at any grade for music — "send out tons of
 // sessions and get all the things built and done"; his rule 2026-12-18: everything a kid learns in the notebook comes from a
@@ -65392,85 +65471,6 @@ function musUnitRecord(){ return { id:MUS_UNIT_ID, starter:MUS_UNIT_ID, starterV
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[MUS_UNIT_ID]=musUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[MUS_DECK]) STARTER_HOWTO[MUS_DECK]={main:"Read the card out loud. They say what it is or what it means, then flip to check. Their own words count. For a note, clap its beats together. For a composer, play a little of the music if you can.",kid:"Say what it is, then flip!"};
 // MUSICPATH_END
-// SAMECARD_START — 🟰 one card, one home: a card a child already has in one unit is not handed out again by another unit that
-// teaches the same thing, and a card they passed counts in both (Andrew 2026-12-24, on the units that overlap: "i think we
-// actually need to merge these overlaps and make sure current families have credit for what they have done", and "it will be
-// messy but messier the more things we add the worse it will get"). A child's card is saved by its deck and its name, so two
-// units that list the SAME deck and name already share it (Sight Words, Math Facts, Lucy's Science words). The doubles are the
-// few things taught under two decks: the animal groups (Animals Path stage 4 "What is a mammal?" and Science Starters stage 5
-// "mammal", both with what a mammal is on the back) and three Earth
-// words (Geography stage 6, the Science deck, Rock Words), plus the land, rock and animal words the 3rd–4th grade science
-// stages share with Geography, Rock Words and Cat Words. SAME_CARDS lists them; each row is one thing, every [deck, name] it
-// goes by. A new unit that teaches a thing another deck already has adds its row here, so a double never starts.
-//   · starting a stage (_ustApply): a card whose twin the child already has (on the ladder, still learning, parked, or waiting
-//     in their word bank) is left out. A stage where that would leave nothing is started as before.
-//   · the stage count (unitStageStatus) and "already done" (sdoneIs): a twin on the ladder counts as on the ladder; a twin
-//     still being learned counts as learning.
-// Reads only. Nothing here writes, and no saved card, score or place is moved, renamed or taken away: a child who already has
-// both twins keeps both. Names are matched without regard to capitals, as STAGEDONE does. More: NOTES_app_blocks.md § SAMECARD.
-const SAME_CARDS=[
-  [["Animal Groups","What is a mammal?"],["Science","mammal"]],
-  [["Animal Groups","What is a bird?"],["Science","bird"]],
-  [["Animal Groups","What is a fish?"],["Science","fish"]],
-  [["Animal Groups","What is a reptile?"],["Science","reptile"]],
-  [["Animal Groups","What is an insect?"],["Science","insect"]],
-  [["Geography","volcano"],["Science","volcano"],["Rock Words","Volcano"]],
-  [["Geography","evaporation"],["Science","evaporation"]],
-  [["Geography","precipitation"],["Science","precipitation"]],
-  // the 3rd–4th grade science stages (Science Starters 7 and up) share these with the Geography Path and two interest units
-  [["Geography","ocean"],["Science","ocean"]],[["Geography","island"],["Science","island"]],[["Geography","lake"],["Science","lake"]],[["Geography","river"],["Science","river"]],[["Geography","mountain"],["Science","mountain"]],
-  [["Geography","valley"],["Science","valley"]],[["Geography","plain"],["Science","plain"]],[["Geography","canyon"],["Science","canyon"]],[["Geography","atmosphere"],["Science","atmosphere"]],
-  [["Rock Words","Mineral"],["Science","mineral"]],[["Rock Words","Magma"],["Science","magma"]],[["Rock Words","Lava"],["Science","lava"]],[["Rocks and Gems","Fossil"],["Science","fossil"]],
-  [["Cat Words","Carnivore"],["Science","carnivore"]],[["Cat Words","Camouflage"],["Science","camouflage"]],[["Cat Words","Habitat"],["Science","habitat"]]
-];
-function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
-const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();
-// What the child holds, by deck + name: "on" (on the ladder), "learn" (still learning), "parked", "bank" (waiting in their word bank).
-function sameHeld(kid){
-  const arr=v=>Array.isArray(v)?v:(v?Object.values(v):[]), held={}, rank={bank:1,parked:2,learn:3,on:4};
-  const put=(k,s)=>{ if(!held[k]||rank[s]>rank[held[k]]) held[k]=s; };
-  arr(masteryData[kid+"_custom_items"]).forEach(c=>{ if(c) put(sameKey(c.cat,c.name),"bank"); });
-  arr(masteryData[kid]).forEach(i=>{ if(i) put(sameKey(i.subject,i.prompt),i.status==="introduction"?"learn":i.status==="parked"?"parked":"on"); });
-  return held; }
-// The best state of a card's twins for this child ("" = the child has none of them, or the card has no twin).
-function sameTwin(held,deck,name){
-  const tw=SAME_TWINS[sameKey(deck,name)]; if(!tw) return "";
-  const rank={bank:1,parked:2,learn:3,on:4}; let best="";
-  tw.forEach(k=>{ const s=held[k]; if(s&&(!best||rank[s]>rank[best])) best=s; });
-  return best; }
-if(typeof _ustApply==="function"){ const _sameApply=_ustApply;
-  _ustApply=function(u,kid,stageN,knows,subject,mapId){
-    if(!u||!Array.isArray(u.decks)) return _sameApply(u,kid,stageN,knows,subject,mapId);
-    if(!u.decks.some(d=>d&&Array.isArray(d.cards)&&d.cards.some(c=>c&&c.stage===stageN&&SAME_TWINS[sameKey(d.key,c.name)]))) return _sameApply(u,kid,stageN,knows,subject,mapId);
-    const held=sameHeld(kid); let cut=0, left=0;
-    const decks=u.decks.map(d=>{ if(!d||!Array.isArray(d.cards)) return d;
-      const keep=d.cards.filter(c=>{ if(!c||c.stage!==stageN) return true;
-        if(!held[sameKey(d.key,c.name)]&&sameTwin(held,d.key,c.name)){ cut++; return false; }
-        left++; return true; });
-      return keep.length===d.cards.length?d:Object.assign({},d,{cards:keep}); });
-    if(!cut||!left) return _sameApply(u,kid,stageN,knows,subject,mapId);
-    return _sameApply(Object.assign({},u,{decks}),kid,stageN,knows,subject,mapId); }; }
-if(typeof sdoneIs==="function"){ const _sameDone=sdoneIs;
-  sdoneIs=function(u,kid,n,items){
-    if(!_ustCards(u,n).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return _sameDone(u,kid,n,items);
-    const list=(items||[]).slice(), held=sameHeld(kid), have={};
-    list.forEach(i=>{ if(i) have[sameKey(i.subject,i.prompt)]=1; });
-    _ustCards(u,n).forEach(c=>{ if(!have[sameKey(c._dk,c.name)]&&sameTwin(held,c._dk,c.name)==="on") list.push({subject:c._dk,prompt:c.name,status:"active"}); });
-    return _sameDone(u,kid,n,list); }; }
-if(typeof unitStageStatus==="function"){ const _sameStatus=unitStageStatus;
-  unitStageStatus=function(u,kid){
-    const r=_sameStatus(u,kid); if(!r) return r;
-    if(!_ustCards(u,r.stage).some(c=>SAME_TWINS[sameKey(c._dk,c.name)])) return r;
-    const held=sameHeld(kid); let on=0, learn=0;
-    _ustCards(u,r.stage).forEach(c=>{
-      const d=((u.decks||[]).find(x=>x&&x.key===c._dk))||{};
-      if(d.bankOnly||(typeof ustSide==="function"&&ustSide(u,c._dk))) return;
-      const mine=held[sameKey(c._dk,c.name)]; if(mine&&mine!=="bank") return;
-      const t=sameTwin(held,c._dk,c.name); if(t==="on") on++; else if(t==="learn") learn++; });
-    if(!on&&!learn) return r;
-    r.on+=on; r.learn+=learn; r.ready=r.total>0&&r.on>=r.need;
-    return r; }; }
-// SAMECARD_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
