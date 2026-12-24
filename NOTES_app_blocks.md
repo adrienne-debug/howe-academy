@@ -2556,6 +2556,38 @@ notebooks.js; controlChain "2026-12-23p").
   this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
   1st–2nd one-tap start, which names Stage 1).
 
+
+## SCI34
+
+(New block, 2026-12-24, inside SCISTART, the last thing before `// SCISTART_END`, after SCIPREK.) Andrew 2026-12-24, on the
+3rd–4th readiness check: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th … look at ellis's and
+get it all into units", and on overlaps: "make sure current families have credit for what they have done". Test
+`test_science_34.js`; fixture `test_fixtures/science_34_out.js` (cuts the block; controlChain "2026-12-24s").
+`test_science_starters.js` and `test_science_prek.js` take SCI34 out first, so they still hold the unit as it was.
+
+- Nine stages on top of Science Starters, in the same **Science** deck: 7 Land & water (2nd grade, 14 cards); 3rd grade =
+  8 Life cycles & traits (15), 9 Habitats & food chains (18), 10 Forces & magnets (13), 11 Weather & the water cycle (15);
+  4th grade = 12 Rocks & changing land (18), 13 Energy & electricity (17), 14 Light & sound (16), 15 Sun, Earth & moon (15).
+  141 new cards; the deck is now 253. Topics follow NGSS grade 2 Earth's Systems and the grade 3 and 4 topics, and the Core
+  Knowledge science units for those grades. Sun, Earth & moon is a 5th grade topic in NGSS; it is here because Ellis has
+  those words.
+- **Nothing below stage 7 changes.** `sci34Record` wraps `scipkRecord`: new cards are pushed after the 112 (order 113 up),
+  new stages go last, starterVer 2 → 3. A family's copy gets them through ＋ Add the new stages (STARTERUP).
+- **Ellis's 35 words are the seed list** (`SCI34_SEED` = MAST_ELLIS_BANK.Science with MAST_VOCAB_DEFS backs, held equal by
+  the test), so his cards are never written. That is why some names are two words ("igneous rock"). His hook-up row is
+  stage 8 (fill, backs, keepLater, strayOk); his cards sit in stages 9–13 and 15. The row is set by re-making the unit's
+  row with Lucy's kept (`{ ...UA_ATTACH[SCI_UNIT_ID], ellis }`) so test_ua_attach_howe's shared line needs no edit.
+- A new word that already has a built-in back uses it (climate).
+- Twins in other units (Geography Path: mountain, island, ocean, lake, river, canyon, volcano, evaporation, precipitation;
+  Rocks, Gems & Minerals) are NOT solved in this block: the 3rd–4th notebook thread keeps a shared credit table by
+  (deck, card name) outside SCISTART.
+- No notebook page of its own: the generic unit block prints on the Unit Studies page. Known limit, older than this block:
+  "Coming up next" there is filled by card order from the top of the deck, so a child who starts at stage 8 sees Plants
+  words under it.
+- Not in GRADEUNITS / UNITFEED (grades 1–2 only today). Suggested starts for a later one-tap: 3rd = stage 8, 4th = stage 12.
+- Left out: body systems for 3rd–4th (stage 3 My body is the only body stage), activity pages for the new stages
+  (STARTERUP does not add activities to a family's copy), pictures for most new words.
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
