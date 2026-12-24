@@ -23,10 +23,10 @@ const NAMES = /\b(adrienne|julian|lincoln|ellis|lucy|caleb|sara|taylor|kenzie|de
 const LUCY = (() => { const i = HTML.indexOf("const MAST_LUCY_BANK={"); return HTML.slice(i, HTML.indexOf("\n};", i) + 3); })();
 const VOCAB = (() => { const i = HTML.indexOf("const MAST_VOCAB_DEFS={"); return HTML.slice(i, HTML.indexOf("\nif(typeof _wrSlashDefs", i)); })();
 const FT = (() => { const i = HTML.indexOf("const FT_MIN_BACK="); return HTML.slice(i, HTML.indexOf("function _ftAttr(", i)); })();
-const A = "// MUSICPATH_START", B = "// MUSICPATH_END\n", END = "// STARTER_UNITS_END\n";
+const A = "// MUSICPATH_START", B = "// MUSICPATH_END\n", END = "// STARTER_UNITS_END\n", PREV = "// PKVOCAB_END\n";
 function boot(src) {
   const has = src.indexOf(A) >= 0;
-  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), has ? src.indexOf(B) + B.length : src.indexOf(END));
+  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), has ? src.indexOf(B) + B.length : src.indexOf(PREV) + PREV.length);   // through PKVOCAB (the blocks between need nothing else), then the Music block
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } throw new Error("open " + n); };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys",
     "haBuildUnitInsight", "_unitCharDeck", "_unitPortrait", "_nbActKeys", "_unitActs", "mastTierAtLeast", "_mastVisNorm"].map(fnSrc).join("\n");
@@ -52,7 +52,7 @@ function boot(src) {
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(END) + END.length === HTML.indexOf(A), "one MUSICPATH block, right after the starter units (outside the region the older unit tests cut out)");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(PREV) + PREV.length === HTML.indexOf(A) && HTML.indexOf(A) > HTML.indexOf(END), "one MUSICPATH block, after the starter units (outside the region the older unit tests cut out), right after PKVOCAB");
 ok(/2026-12-24/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § MUSICPATH/.test(blk) && !FB.test(blk) && !NAMES.test(blk.replace(/Andrew/g, "")) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase, no kid or family name; no 🔀");
 ok(/\n## MUSICPATH\n/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 ok(OLDHTML.length === HTML.length - blk.length && !/MUSICPATH|MUS_|musPic|music_path/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture takes the whole block out and nothing else; a tree without it is returned as it is");
@@ -60,7 +60,7 @@ ok(require("./test_fixtures/control_chain.js").files().indexOf("music_path_out.j
 
 console.log("\n2. The record");
 const w = boot(HTML), old = boot(OLDHTML), M = w.mu, u = w.STARTER_UNITS.music_path && w.STARTER_UNITS.music_path();
-ok(u && u.id === "music_path" && u.starter === "music_path" && u.starterVer === 1 && u.title === "Music Path" && u.nbInsert === false, "a starter unit: music_path, Music Path; its notebook page is NB_MUSIC, so the plain unit block is off");
+ok(u && u.id === "music_path" && u.starter === "music_path" && u.starterVer === 1 && u.title === "Music Path" && u.nbInsert === false && u.family === "arts", "a starter unit: music_path, Music Path, in the arts family; its notebook page is NB_MUSIC, so the plain unit block is off");
 ok(J(u.stages.map(s => s.n)) === J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) && u.stages.every(s => s.weeklyFrom === 0) &&
   J(u.stages.map(s => s.label)) === J(["Instruments I know", "Sound words", "Instrument families", "Beat and notes", "First composers", "The staff and note names", "Music words", "The orchestra and voices", "More composers and their times", "Keys, scales and the bass staff"]),
   "ten stages, numbered 1–10, youngest first", u.stages.map(s => s.label));

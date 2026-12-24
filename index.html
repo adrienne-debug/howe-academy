@@ -64170,6 +64170,260 @@ function suHtml(u,esc){
 }
 // STARTERUP_END
 // STARTER_UNITS_END
+// STAGEFRONT_START — the Pre-K/K stages that sit in FRONT of a unit, made friendly (Andrew 2026-12-23, to the plan of easier
+// first stages for the new units: "and coordinating notebook pages go"; the three things below were named to him the same day as
+// what the stages left behind, and asked for as one follow-up). The Story Words Path, Science Starters and First Vocabulary each
+// number their read-aloud Pre-K/K stages with minus numbers (−4 … −1) so that a child already on Stage 1 or later keeps their place. That
+// left three rough edges, fixed here for every unit that has such stages (a unit without one is untouched, byte for byte):
+//   1. The name. Units printed the number as it is ("Stage -4 · Who is in the story (Pre-K–K)", "-4. …" in the Start form).
+//      Now a stage with a minus number is an "Early stage" and its label stands alone in lists. Stage 1 and later read as they always did.
+//   2. The Start form opened on the lowest stage for every child, so a 1st or 2nd grader landed on a Pre-K/K stage. Now it
+//      opens there only for a child whose grade is Pre-K or K; any other child (or one with no grade set) opens on Stage 1,
+//      as before the early stages existed. Mom can still pick any stage.
+//   3. "Starts by itself": a child who finished the last early stage rolled on into Stage 1, which has cards to READ. Now
+//      that one step waits for Mom's ➡ (Mom's Day says "ready — waiting for ➡"); between early stages, and from Stage 1 on,
+//      by itself works as it did.
+// How: nothing above is edited. Each function that prints or decides is wrapped here (the way the notebook's setup row is wrapped), so
+// the lines other tests pin stay as they are. Writes: none of its own (the Start form's and ➡'s writes are theirs).
+// More: NOTES_app_blocks.md § STAGEFRONT.
+// PURE: is this unit's stage an early one? Early stages have minus numbers. (0 is not one: NC Envirothon has a Stage 0 of its own.)
+function sfEarly(n){ n=Number(n); return n===n&&n<0; }
+// PURE: the same words with a minus-numbered stage named kindly. A text with no such stage comes back as it is.
+function sfWords(h){
+  if(typeof h!=="string"||!/-\d/.test(h)) return h;
+  return h.replace(/Stage -\d+ starts by itself/g,"The next early stage starts by itself")
+    .replace(/Start Stage -\d+: /g,"Start: ")
+    .replace(/\b([Ss])tage -\d+\b/g,(m,s)=>(s==="S"?"Early stage":"early stage"))
+    .replace(/(^|>| \u00B7 )-\d+\. /g,"$1");
+}
+// PURE-ish (reads the unit and the loaded drills): is this child on the LAST early stage, so the next stage is Stage 1 or later?
+function sfHolds(u,kid){
+  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!sfEarly(ks.stage)||typeof _ustStagesWithCards!=="function") return false;
+  const nx=_ustStagesWithCards(u).find(s=>s.n>Number(ks.stage)); return !!(nx&&!sfEarly(nx.n));
+}
+// PURE-ish (reads the grade Mom set): the stage the Start form opens on for this child — the lowest early stage for a Pre-K or
+// K child, else the first stage that is not early. null = leave the form as it opened.
+function sfStartStage(u,kid){
+  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length||!sfEarly(sts[0].n)) return null;
+  let g=null; try{ g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; }catch(e){ g=null; }
+  if(g&&(g.key==="PreK"||g.key==="K")) return null;
+  const main=sts.find(s=>!sfEarly(s.n)); return main?main.n:null;
+}
+if(typeof _unitStageRowsHtml==="function"){ const _sfWas=_unitStageRowsHtml; _unitStageRowsHtml=function(u,roster){ return sfWords(_sfWas(u,roster)); }; }
+if(typeof _starterUnitsHtml==="function"){ const _sfWas=_starterUnitsHtml; _starterUnitsHtml=function(){ return sfWords(_sfWas.apply(this,arguments)); }; }
+if(typeof utsKidHTML==="function"){ const _sfWas=utsKidHTML; utsKidHTML=function(kid,isMom){ return sfWords(_sfWas(kid,isMom)); }; }
+if(typeof suHtml==="function"){ const _sfWas=suHtml; suHtml=function(u,esc){ return sfWords(_sfWas(u,esc)); }; }
+if(typeof unitStageFormOpen==="function"){ const _sfWas=unitStageFormOpen;
+  unitStageFormOpen=function(unitId,kid){ _sfWas(unitId,kid);
+    const f=(typeof unitStageForm!=="undefined")?unitStageForm:null, u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId];
+    if(!f||f.unitId!==unitId||f.kid!==kid||!u) return;
+    const n=sfStartStage(u,kid); if(n!=null&&f.stage!==n) unitStageFormSet("stage",n); }; }
+if(typeof saCan==="function"){ const _sfWas=saCan; saCan=function(u,kid){ return sfHolds(u,kid)?false:_sfWas(u,kid); }; }
+if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
+  saRowHtml=function(u,kid,isMom){
+    if(isMom&&sfHolds(u,kid)) return '<div class="sa-row" style="margin-top:6px;font-size:11px;color:#374151">\u27A1 The next stage has cards to read, so it waits for your tap</div>';
+    return sfWords(_sfWas(u,kid,isMom)); }; }
+// STAGEFRONT_END
+// PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
+// the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
+// 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
+// stage, so it still waited for ＋ Add Numbers 21–100, a tap nobody knew was owed.
+//  • When: right after a drill's scores are saved (the second line of checkDrillsGraduation). A kid on the Math
+//    Fluency Path with a Numbers card for every number 1–20 (learning, practising or learned: nothing of the first numbers is
+//    left to open) and names of the pack still missing.
+//  • What: exactly the tap's writes (mfpNum100Plan → one targeted multi-path update under mastery/, this kid only: the 80 names
+//    join the Numbers bank in counting order and the open learning spots fill from 21). No question is asked.
+//  • Once: one transaction on mastery/<kid>_settings/num100_auto (empty → the time) claims it first, so two devices can't both
+//    add the cards, and a pack Mom later takes apart is not put back.
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, on a locked row, or where Mom turned the
+//    row's "starts by itself" switch off (autoNext=false: she wants the taps).
+//  • Mom's Day ▸ 📅 Heads-up says "Numbers 21–100 started by itself" for 3 days. Reads only.
+const PA_FIRST=20, PA_NEW_MS=3*24*60*60*1000;
+// The kid's Math Fluency Path, when the pack may start by itself there. null = no.
+function paUnit(kid){
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+  const id=Object.keys(us).sort().find(function(k){ const u=us[k]; return !!(u&&typeof mfpNum100On==="function"&&mfpNum100On(u)&&(u.enrolled||{})[kid]&&(u.kidStage||{})[kid]); });
+  if(!id) return null; const u=us[id];
+  if(u.kidStage[kid].autoNext===false) return null;   // Mom turned "starts by itself" off on this row
+  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;
+  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;
+  return u;
+}
+// PURE-ish (reads the loaded units and drills): is the pack due for this kid now?
+function paDue(kid){
+  if(!kid||!paUnit(kid)||typeof masteryData==="undefined"||!masteryData) return false;
+  if((masteryData[kid+"_settings"]||{}).num100_auto) return false;   // it started by itself once already
+  const have={}; _mfpRows(masteryData[kid]).forEach(function(i){ if(i&&i.subject==="Numbers") have[String(i.prompt)]=1; });
+  for(let n=1;n<=PA_FIRST;n++) if(!have[String(n)]) return false;   // a first number still to open
+  return mfpNum100Status(kid).missing.length>0;
+}
+// By itself: after a drill's scores are saved. true = the claim was sent (the cards follow it).
+function paAfterDrill(kid){
+  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  if(!paDue(kid)) return false;
+  const now=Date.now();
+  db.ref("mastery/"+kid+"_settings/num100_auto").transaction(function(cur){ return cur?undefined:now; })
+    .then(function(r){ if(r&&r.committed) paGo(kid,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the tap's own plan and the tap's own write (mfpNum100Add without the question).
+function paGo(kid,now){
+  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.num100_auto=now;
+  if(!mfpNum100Status(kid).missing.length) return;   // a grown-up's tap got there first
+  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
+  const toArr=function(key){ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
+  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
+  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
+  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
+  db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+MFP_NUM100_LABEL+" started"); }catch(e){}
+}
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function paMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haMastReady==="undefined"||!_haMastReady||typeof masteryData==="undefined"||!masteryData) return "";
+  const now=Date.now(), lines=[];
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    const at=Number((masteryData[kid+"_settings"]||{}).num100_auto)||0;
+    if(at&&now-at>=0&&now-at<PA_NEW_MS) lines.push('<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(MFP_NUM100_LABEL)+' started by itself: the drill counts on from 21.');
+  });
+  if(!lines.length) return "";
+  return '<div id="pa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\uD83E\uDDEE New numbers</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
+}
+// PACKAUTO_END
+// LOOSEDECKS_START — 👀📚 Lucy's two loose drill decks become units (Dad's go 2026-12-22, "go on all": item 7 of the 1st–2nd grade
+// list, "Move Lucy's loose drills into units: sight words … and vocabulary"; his rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). Two starter units any family can add, on the decks' own names so her cards ARE the units' cards:
+//  • first_words — 👀 First 100 Words: the 100 most-used words in print in their usual order (Fry's first hundred, public),
+//    25 to a stage, five to a family, on the app's "Sight Words" deck. Her built-in list is this list in this order (85 of the
+//    100), which is why it gets its own unit and she does not join the 220-word Sight Words Path (her order differs there, so
+//    her place on it would mean nothing). She can still join that path later: joining never makes a second card.
+//  • first_vocabulary — 📚 First Vocabulary: her 30 words as three stages (people words, where words, describing words) on
+//    the "Vocabulary" deck; each back is MAST_VOCAB_DEFS's own, byte for byte.
+// Her hook-up is UNITATTACH's (🔗 Hook up Lucy → the plan → Mom's Yes; never in ?dryrun=1): it writes enrolled + kidStage,
+// plus the list words of HER stage she lacks (First 100 Words only) — never a card, a card style, a back or the notebook.
+// The stage is not written down here: looseFrontier reads her cards and finds the first stage not yet all on the ladder, so the
+// marker shows where she really is. Rows are added to UA_ATTACH from here (uaSpec reads that table in the Howe family only).
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § LOOSEDECKS.
+const FW_STAGES=[
+  {n:1,label:"Words 1\u201325",list:"the of and a to in is you that it he was for on are as with his they I at be this have from"},
+  {n:2,label:"Words 26\u201350",list:"or one had by word but not what all were we when your can said there use an each which she do how their if"},
+  {n:3,label:"Words 51\u201375",list:"will up other about out many then them these so some her would make like him into time has look two more write go see"},
+  {n:4,label:"Words 76\u2013100",list:"number no way could people my than first water been call who oil its now find long down day did get come made may part"}];
+function _fwDecks(){ const cards=[]; let o=0;
+  FW_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/5); cards.push({name:w,family:st.label+" \u00b7 "+ws.slice(f*5,f*5+5).join(" "),stage:st.n,order:++o}); }); });
+  return [{ key:"Sight Words", mode:"flash", introCap:3, groupBy:"family", cards }]; }
+const FV_STAGES=[
+  {n:1,label:"People words",per:4,list:"brave calm curious eager fierce gentle honest kind loyal proud shy wise"},
+  {n:2,label:"Where words",per:4,list:"above below between beside through toward against beyond"},
+  {n:3,label:"Describing words",per:5,list:"ancient brief enormous fragile hollow narrow rapid smooth steep vast"}];
+function _fvDecks(){ const cards=[]; let o=0; const D=(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS)||{};
+  FV_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/st.per), c={name:w,family:st.label+" \u00b7 "+ws.slice(f*st.per,f*st.per+st.per).join(" "),stage:st.n,order:++o}; if(D[w]!=null) c.def=D[w]; cards.push(c); }); });
+  return [{ key:"Vocabulary", mode:"flip", introCap:3, groupBy:"family", cards }]; }
+STARTER_UNITS.first_words=()=>({ id:"first_words", starter:"first_words", starterVer:1,
+  title:"First 100 Words", emoji:"\u{1F440}", nbInsert:false,
+  desc:"The 100 words a reader meets most (the, of, and, to, you …), in their usual order, 25 to a stage and three new at a time. Uses the app\u2019s Sight Words deck, so the Sight-Word Dash game and the notebook\u2019s sight word of the day follow along. A shorter start than the 220-word Sight Words Path; a kid can do this one first and join that one after.",
+  stages:FW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fwDecks() });
+STARTER_UNITS.first_vocabulary=()=>({ id:"first_vocabulary", starter:"first_vocabulary", starterVer:1,
+  title:"First Vocabulary", emoji:"\u{1F4DA}", nbInsert:false,
+  desc:"Thirty words for a 1st or 2nd grader to know the meaning of: words about people (brave, honest, shy), where words (between, beyond, toward) and describing words (enormous, fragile, steep). The word is on the front and what it means is on the back, three new at a time.",
+  stages:FV_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_fvDecks() });
+if(!STARTER_HOWTO["Vocabulary"]) STARTER_HOWTO["Vocabulary"]={main:"Read the word together, then ask what it means before turning the card. Their own words count when the idea is right. Bonus: use it in a sentence.",kid:"What does this word mean?"};
+// PURE (reads the loaded drills): the first stage whose words this kid holds are not all on the ladder yet — the last stage when
+// every one is. A word counts as held when it is on the kid's list or already a card; a stage the kid holds nothing of is not done.
+function looseFrontier(u,kid){
+  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=1); if(!sts.length) return 1;   // 🖼️ PKVOCAB: from Stage 1 up — a Pre-K–K stage in front (a number below 1) is never her place
+  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
+  const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
+  const full=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{};
+  for(let x=0;x<sts.length;x++){
+    const held=_ustCards(u,sts[x].n).filter(c=>live[pk(c._dk,c.name)]||(full[c._dk]||[]).indexOf(c.name)>=0);
+    if(!held.length||held.some(c=>{ const i=live[pk(c._dk,c.name)]; return !i||i.status==="introduction"||i.status==="parked"; })) return sts[x].n;
+  }
+  return sts[sts.length-1].n;
+}
+// The hook-up row, made when it is read: her stage is where her cards are. strayOk — a word Mom added to the deck herself stays as
+// it is; keepLater — a card from a later stage stays and counts when she gets there; fill — the words of HER stage that her list
+// lacks join the end of it (the stock ➡ does the same at every later stage). Before the unit is added, the code's record is read.
+function looseSpec(unitId,kid){
+  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]||STARTER_UNITS[unitId]();
+  return {stage:looseFrontier(u,kid),fill:true,strayOk:true,keepLater:true};
+}
+UA_ATTACH.first_words={ get lucy(){ return looseSpec("first_words","lucy"); } };
+UA_ATTACH.first_vocabulary={ get lucy(){ return looseSpec("first_vocabulary","lucy"); } };
+// LOOSEDECKS_END
+// PKVOCAB_START — 🖼️ First Vocabulary gets a Pre-K and kindergarten level (Dad 2026-12-23, of the new units: "should any of these
+// have a prek and kindergarden level" … "and coordinating notebook pages go"; his rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). Four easier stages IN FRONT of the unit's three, for a child who cannot read yet: opposites,
+// where words, feelings and doing words — picture cards a grown-up reads out loud; the child shows or tells what the word means.
+//   · In front without moving anyone: the new stages carry numbers BELOW 1 (−4 … −1, never 0, which the app reads as "no stage").
+//     Every move in the app goes by stage number, so ➡ from −1 lands on Stage 1 (People words) with no new machinery, and a kid
+//     already on Stage 1–3 — Lucy too — keeps the same stage, cards and place: nothing of theirs is renumbered or rewritten.
+//   · Their own deck, "Picture Vocabulary" — not "Vocabulary" — so no older child's Vocabulary deck or Word meanings page ever
+//     picks these words up. Every back is 24 letters or fewer, so Fact time (FT_MIN_BACK) never reads one out as a fact.
+//   · Pictures ship on the record's visuals: an emoji, or for the where words a small drawing made here (a ball and a box).
+//   · A family that already added First Vocabulary gets the level only by Mom's "＋ Add the new stages" tap (STARTERUP;
+//     starterVer 1 → 2): it adds the four stages, the deck and its pictures to the unit and gives no kid a card.
+//   · Lucy's hook-up (LOOSEDECKS looseFrontier) looks from Stage 1 up, so it never lands her on a Pre-K–K stage.
+// The matching paper is notebooks.js NB_PICVOCAB (the weekly "Word Pictures" page). Nothing in this block writes anything. More: NOTES_app_blocks.md § PKVOCAB.
+const PICV_DECK="Picture Vocabulary";
+const PICV_STAGES=[
+  {n:-4,label:"Opposites (Pre-K\u2013K)",per:4,cards:[["big","very large, not little","\u{1F418}"],["little","very small, not big","\u{1F42D}"],["hot","very warm, like fire","\u{1F525}"],["cold","not warm, like ice","\u2744\uFE0F"],
+    ["up","toward the sky","\u2B06\uFE0F"],["down","toward the ground","\u2B07\uFE0F"],["fast","quick, not slow","\u{1F407}"],["slow","not fast, takes long","\u{1F422}"],
+    ["wet","has water on it","\u{1F4A7}"],["dry","no water on it","\u{1F3DC}\uFE0F"],["loud","a big noise","\u{1F4E2}"],["quiet","very little noise","\u{1F92B}"],
+    ["day","when the sun is out","\u2600\uFE0F"],["night","when it is dark out","\u{1F319}"],["open","not closed","\u{1F4D6}"],["closed","shut, not open","\u{1F4D5}"]]},
+  {n:-3,label:"Where words (Pre-K\u2013K)",per:4,cards:[["in","inside something"],["out","not inside"],["on","touching the top of it"],["under","below something"],
+    ["over","above, not touching"],["next to","right beside it"],["in front of","at the front of it"],["behind","at the back of it"],
+    ["top","the highest part"],["middle","the part in between"],["bottom","the lowest part"],["around","on every side of it"]]},
+  {n:-2,label:"Feelings words (Pre-K\u2013K)",per:4,cards:[["happy","feeling glad","\u{1F600}"],["sad","feeling unhappy","\u{1F622}"],["mad","feeling angry","\u{1F620}"],["scared","feeling afraid","\u{1F628}"],
+    ["surprised","did not expect it","\u{1F62E}"],["sleepy","ready to go to sleep","\u{1F634}"],["silly","funny and playful","\u{1F92A}"],["excited","can hardly wait","\u{1F929}"]]},
+  {n:-1,label:"Doing words (Pre-K\u2013K)",per:4,cards:[["jump","push off with both feet","\u{1F998}"],["hop","jump on one foot","\u{1F438}"],["march","walk with big steps","\u{1F941}"],["tiptoe","walk softly on your toes","\u{1F463}"],
+    ["clap","hit your hands together","\u{1F44F}"],["stomp","step down hard","\u{1F462}"],["wave","move your hand to say hi","\u{1F44B}"],["spin","turn around and around","\u{1F300}"]]}];
+// PURE: the drawing for a where word — a red ball and a yellow box (three blocks for top / middle / bottom) — as an SVG, "" for
+// any other word.
+function picvWhereSvg(w){
+  const box=(x,y,wd,ht,f)=>'<rect x="'+x+'" y="'+y+'" width="'+wd+'" height="'+ht+'" rx="3" fill="'+(f||"#fde68a")+'" stroke="#92400e" stroke-width="3"/>';
+  const ball=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r||12)+'" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>';
+  const ground='<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
+  const stack=hi=>[0,1,2].map(i=>box(40,14+i*28,40,28,i===hi?"#ef4444":"#fde68a")).join("");
+  const D={
+    "in":'<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+ball(60,50)+box(34,58,52,40),
+    "out":'<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+box(18,58,52,40)+'<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+ball(94,84),
+    "on":box(34,52,52,46)+ball(60,38),
+    "under":'<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>'+ball(60,84),
+    "over":box(34,58,52,40)+ball(60,22)+'<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>',
+    "next to":box(16,52,52,46)+ball(88,84),
+    "in front of":box(34,36,52,50)+ball(60,84),
+    "behind":ball(88,56)+box(34,48,52,50),
+    "top":stack(0),"middle":stack(1),"bottom":stack(2),
+    "around":box(42,42,36,36)+[[60,18],[96,36],[102,74],[60,102],[18,74],[24,36]].map(p=>ball(p[0],p[1],8)).join("") };
+  if(!Object.prototype.hasOwnProperty.call(D,w)) return "";
+  const flat=/^(top|middle|bottom|around)$/.test(w);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'+(flat?"":ground)+D[w]+'</svg>';
+}
+// Called on the unit's record: the four stages ahead of the others (by number), their deck after the Vocabulary deck, and each
+// card's picture on the record's visuals. Card `order` keeps counting after the unit's own cards.
+function picvAdd(rec){
+  let o=0; (rec.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&c.order>o) o=c.order; }));
+  const cards=[]; rec.visuals=rec.visuals||{};
+  PICV_STAGES.forEach(st=>{ st.cards.forEach((c,i)=>{ const f=Math.floor(i/st.per);
+      cards.push({name:c[0],def:c[1],family:st.label+" \u00b7 "+st.cards.slice(f*st.per,f*st.per+st.per).map(x=>x[0]).join(", "),stage:st.n,order:++o});
+      const svg=c[2]?"":picvWhereSvg(c[0]); rec.visuals[PICV_DECK+"_"+c[0]]=c[2]||{svg:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),credit:""}; });
+    rec.stages.push({n:st.n,label:st.label,weeklyFrom:0}); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.decks.push({key:PICV_DECK,mode:"flip",introCap:2,groupBy:"family",cards});
+  rec.starterVer=2;
+  rec.desc+=" For Pre-K and kindergarten there are four easier stages in front: opposites (big, little), where words (in, on, under), feelings words and doing words. Those are picture cards a grown-up reads out loud, two new at a time; the child shows or tells what the word means.";
+  return rec;
+}
+{ const _picvBase=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>picvAdd(_picvBase()); }
+if(!STARTER_HOWTO[PICV_DECK]) STARTER_HOWTO[PICV_DECK]={main:"Read the word out loud and look at the picture together. They show you or tell you what it means, then you flip to check. Acting it out counts: big arms for big, a toy under a cup for under, a sad face for sad. Use the word again through the day.",kid:"Show me or tell me what it means!"};
+// PKVOCAB_END
 // MUSICPATH_START — 🎵 Music Path: instruments, notes and composers as a unit for every grade (Andrew 2026-12-24, on the
 // "Missing subjects, Pre-K to 8th" list of the 3rd–4th readiness report — no unit at any grade for music — "send out tons of
 // sessions and get all the things built and done"; his rule 2026-12-18: everything a kid learns in the notebook comes from a
@@ -64186,7 +64440,8 @@ function suHtml(u,esc){
 //     composer card and a grown-up finds it. A known limit, said in the unit's description.
 //   · NOTEBOOK: nbInsert is off; notebooks.js NB_MUSIC prints the weekly Music page from the child's own Music cards (it
 //     keeps the same MUSDRAW text; test_music_path.js holds the two together).
-// The block sets its own registry row and How-to (no shared line), and nothing in it writes anything.
+// The block sets its own registry row and How-to (no shared line), and nothing in it writes anything. It sits after
+// the First Vocabulary Pre-K block, outside the STARTER_UNITS region.
 // Test: test_music_path.js. More: NOTES_app_blocks.md § MUSICPATH.
 const MUS_UNIT_ID="music_path", MUS_DECK="Music";
 // MUSDRAW_START — the Music Path's tables and pictures (the same text in index.html MUSICPATH and notebooks.js NB_MUSIC;
@@ -64453,267 +64708,13 @@ function _musVisuals(){ const V={};
     if(MUS_EMOJI[nm]) V[MUS_DECK+"_"+nm]=MUS_EMOJI[nm]; else if(svg) V[MUS_DECK+"_"+nm]={svg:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),credit:""}; })));
   return V; }
 function musUnitRecord(){ return { id:MUS_UNIT_ID, starter:MUS_UNIT_ID, starterVer:1,
-  title:"Music Path", emoji:"\u{1F3B5}", nbInsert:false,   // drills; the notebooks' Music page prints from the child's own Music cards
+  title:"Music Path", emoji:"\u{1F3B5}", nbInsert:false, family:"arts",   // family: its group on the Units tab (the unit families list) · drills; the notebooks' Music page prints from the child's own Music cards
   desc:"Music for every grade, ten stages from Pre-K to 8th, so a child can start wherever fits. Pre-K and Kindergarten: instruments I know and sound words (loud and soft, fast and slow, high and low), picture cards a grown-up reads aloud. 1st to 3rd: the instrument families, beat and notes, and first composers. 3rd to 5th: the staff and note names, music words for loud, soft, fast and slow, and the orchestra and voices. 5th to 8th: more composers and their times, then keys, scales and the bass staff. Two new cards at a time: a card shows a name or a drawn note; the child says what it is or means, then flips to check. The notebook prints a weekly Music page from the cards: an instrument to look at, a rhythm to clap, notes to name and a piece to listen to. The app has no recordings, so a grown-up finds the piece to play.",
   stages:MUS_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
   decks:_musDecks(), visuals:_musVisuals() }; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[MUS_UNIT_ID]=musUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[MUS_DECK]) STARTER_HOWTO[MUS_DECK]={main:"Read the card out loud. They say what it is or what it means, then flip to check. Their own words count. For a note, clap its beats together. For a composer, play a little of the music if you can.",kid:"Say what it is, then flip!"};
 // MUSICPATH_END
-// STAGEFRONT_START — the Pre-K/K stages that sit in FRONT of a unit, made friendly (Andrew 2026-12-23, to the plan of easier
-// first stages for the new units: "and coordinating notebook pages go"; the three things below were named to him the same day as
-// what the stages left behind, and asked for as one follow-up). The Story Words Path, Science Starters and First Vocabulary each
-// number their read-aloud Pre-K/K stages with minus numbers (−4 … −1) so that a child already on Stage 1 or later keeps their place. That
-// left three rough edges, fixed here for every unit that has such stages (a unit without one is untouched, byte for byte):
-//   1. The name. Units printed the number as it is ("Stage -4 · Who is in the story (Pre-K–K)", "-4. …" in the Start form).
-//      Now a stage with a minus number is an "Early stage" and its label stands alone in lists. Stage 1 and later read as they always did.
-//   2. The Start form opened on the lowest stage for every child, so a 1st or 2nd grader landed on a Pre-K/K stage. Now it
-//      opens there only for a child whose grade is Pre-K or K; any other child (or one with no grade set) opens on Stage 1,
-//      as before the early stages existed. Mom can still pick any stage.
-//   3. "Starts by itself": a child who finished the last early stage rolled on into Stage 1, which has cards to READ. Now
-//      that one step waits for Mom's ➡ (Mom's Day says "ready — waiting for ➡"); between early stages, and from Stage 1 on,
-//      by itself works as it did.
-// How: nothing above is edited. Each function that prints or decides is wrapped here (the way the notebook's setup row is wrapped), so
-// the lines other tests pin stay as they are. Writes: none of its own (the Start form's and ➡'s writes are theirs).
-// More: NOTES_app_blocks.md § STAGEFRONT.
-// PURE: is this unit's stage an early one? Early stages have minus numbers. (0 is not one: NC Envirothon has a Stage 0 of its own.)
-function sfEarly(n){ n=Number(n); return n===n&&n<0; }
-// PURE: the same words with a minus-numbered stage named kindly. A text with no such stage comes back as it is.
-function sfWords(h){
-  if(typeof h!=="string"||!/-\d/.test(h)) return h;
-  return h.replace(/Stage -\d+ starts by itself/g,"The next early stage starts by itself")
-    .replace(/Start Stage -\d+: /g,"Start: ")
-    .replace(/\b([Ss])tage -\d+\b/g,(m,s)=>(s==="S"?"Early stage":"early stage"))
-    .replace(/(^|>| \u00B7 )-\d+\. /g,"$1");
-}
-// PURE-ish (reads the unit and the loaded drills): is this child on the LAST early stage, so the next stage is Stage 1 or later?
-function sfHolds(u,kid){
-  const ks=u&&kid&&(u.kidStage||{})[kid]; if(!ks||!sfEarly(ks.stage)||typeof _ustStagesWithCards!=="function") return false;
-  const nx=_ustStagesWithCards(u).find(s=>s.n>Number(ks.stage)); return !!(nx&&!sfEarly(nx.n));
-}
-// PURE-ish (reads the grade Mom set): the stage the Start form opens on for this child — the lowest early stage for a Pre-K or
-// K child, else the first stage that is not early. null = leave the form as it opened.
-function sfStartStage(u,kid){
-  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]; if(!sts.length||!sfEarly(sts[0].n)) return null;
-  let g=null; try{ g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; }catch(e){ g=null; }
-  if(g&&(g.key==="PreK"||g.key==="K")) return null;
-  const main=sts.find(s=>!sfEarly(s.n)); return main?main.n:null;
-}
-if(typeof _unitStageRowsHtml==="function"){ const _sfWas=_unitStageRowsHtml; _unitStageRowsHtml=function(u,roster){ return sfWords(_sfWas(u,roster)); }; }
-if(typeof _starterUnitsHtml==="function"){ const _sfWas=_starterUnitsHtml; _starterUnitsHtml=function(){ return sfWords(_sfWas.apply(this,arguments)); }; }
-if(typeof utsKidHTML==="function"){ const _sfWas=utsKidHTML; utsKidHTML=function(kid,isMom){ return sfWords(_sfWas(kid,isMom)); }; }
-if(typeof suHtml==="function"){ const _sfWas=suHtml; suHtml=function(u,esc){ return sfWords(_sfWas(u,esc)); }; }
-if(typeof unitStageFormOpen==="function"){ const _sfWas=unitStageFormOpen;
-  unitStageFormOpen=function(unitId,kid){ _sfWas(unitId,kid);
-    const f=(typeof unitStageForm!=="undefined")?unitStageForm:null, u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId];
-    if(!f||f.unitId!==unitId||f.kid!==kid||!u) return;
-    const n=sfStartStage(u,kid); if(n!=null&&f.stage!==n) unitStageFormSet("stage",n); }; }
-if(typeof saCan==="function"){ const _sfWas=saCan; saCan=function(u,kid){ return sfHolds(u,kid)?false:_sfWas(u,kid); }; }
-if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
-  saRowHtml=function(u,kid,isMom){
-    if(isMom&&sfHolds(u,kid)) return '<div class="sa-row" style="margin-top:6px;font-size:11px;color:#374151">\u27A1 The next stage has cards to read, so it waits for your tap</div>';
-    return sfWords(_sfWas(u,kid,isMom)); }; }
-// STAGEFRONT_END
-// PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
-// the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
-// 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
-// stage, so it still waited for ＋ Add Numbers 21–100, a tap nobody knew was owed.
-//  • When: right after a drill's scores are saved (the second line of checkDrillsGraduation). A kid on the Math
-//    Fluency Path with a Numbers card for every number 1–20 (learning, practising or learned: nothing of the first numbers is
-//    left to open) and names of the pack still missing.
-//  • What: exactly the tap's writes (mfpNum100Plan → one targeted multi-path update under mastery/, this kid only: the 80 names
-//    join the Numbers bank in counting order and the open learning spots fill from 21). No question is asked.
-//  • Once: one transaction on mastery/<kid>_settings/num100_auto (empty → the time) claims it first, so two devices can't both
-//    add the cards, and a pack Mom later takes apart is not put back.
-//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, on a locked row, or where Mom turned the
-//    row's "starts by itself" switch off (autoNext=false: she wants the taps).
-//  • Mom's Day ▸ 📅 Heads-up says "Numbers 21–100 started by itself" for 3 days. Reads only.
-const PA_FIRST=20, PA_NEW_MS=3*24*60*60*1000;
-// The kid's Math Fluency Path, when the pack may start by itself there. null = no.
-function paUnit(kid){
-  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
-  const id=Object.keys(us).sort().find(function(k){ const u=us[k]; return !!(u&&typeof mfpNum100On==="function"&&mfpNum100On(u)&&(u.enrolled||{})[kid]&&(u.kidStage||{})[kid]); });
-  if(!id) return null; const u=us[id];
-  if(u.kidStage[kid].autoNext===false) return null;   // Mom turned "starts by itself" off on this row
-  if(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)) return null;
-  if(typeof uaLocked==="function"&&uaLocked(u,kid)) return null;
-  return u;
-}
-// PURE-ish (reads the loaded units and drills): is the pack due for this kid now?
-function paDue(kid){
-  if(!kid||!paUnit(kid)||typeof masteryData==="undefined"||!masteryData) return false;
-  if((masteryData[kid+"_settings"]||{}).num100_auto) return false;   // it started by itself once already
-  const have={}; _mfpRows(masteryData[kid]).forEach(function(i){ if(i&&i.subject==="Numbers") have[String(i.prompt)]=1; });
-  for(let n=1;n<=PA_FIRST;n++) if(!have[String(n)]) return false;   // a first number still to open
-  return mfpNum100Status(kid).missing.length>0;
-}
-// By itself: after a drill's scores are saved. true = the claim was sent (the cards follow it).
-function paAfterDrill(kid){
-  if(!kid||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true) return false;   // the units AND the drills have arrived
-  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
-  if(!paDue(kid)) return false;
-  const now=Date.now();
-  db.ref("mastery/"+kid+"_settings/num100_auto").transaction(function(cur){ return cur?undefined:now; })
-    .then(function(r){ if(r&&r.committed) paGo(kid,now); }).catch(function(){});
-  return true;
-}
-// After the claim: the tap's own plan and the tap's own write (mfpNum100Add without the question).
-function paGo(kid,now){
-  const st=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}); st.num100_auto=now;
-  if(!mfpNum100Status(kid).missing.length) return;   // a grown-up's tap got there first
-  const P=mfpNum100Plan(kid); if(!Object.keys(P.paths).length) return;
-  const toArr=function(key){ let a=masteryData[key]; if(!Array.isArray(a)) a=masteryData[key]=(a?Object.values(a):[]); return a; };
-  toArr(kid).push(...P.items); toArr(kid+"_custom_items").push(...P.bank);
-  if(P.set.mode){ st.cat_modes=st.cat_modes||{}; st.cat_modes.Numbers="flash"; }
-  if(P.set.how){ st.cat_instructions=st.cat_instructions||{}; st.cat_instructions_kid=st.cat_instructions_kid||{}; st.cat_instructions.Numbers=STARTER_HOWTO.Numbers.main; st.cat_instructions_kid.Numbers=STARTER_HOWTO.Numbers.kid; }
-  db.ref("mastery").update(P.paths);   // one targeted multi-path update, this kid only
-  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
-  try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+MFP_NUM100_LABEL+" started"); }catch(e){}
-}
-// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
-function paMomDayHtml(){
-  if(!(typeof momHere==="function"&&momHere())) return "";
-  if(typeof _haMastReady==="undefined"||!_haMastReady||typeof masteryData==="undefined"||!masteryData) return "";
-  const now=Date.now(), lines=[];
-  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
-    const at=Number((masteryData[kid+"_settings"]||{}).num100_auto)||0;
-    if(at&&now-at>=0&&now-at<PA_NEW_MS) lines.push('<b>'+utsEsc(cap(kid))+'</b> \u00B7 '+utsEsc(MFP_NUM100_LABEL)+' started by itself: the drill counts on from 21.');
-  });
-  if(!lines.length) return "";
-  return '<div id="pa-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px">\uD83E\uDDEE New numbers</div>'+
-    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+'</div>';
-}
-// PACKAUTO_END
-// LOOSEDECKS_START — 👀📚 Lucy's two loose drill decks become units (Dad's go 2026-12-22, "go on all": item 7 of the 1st–2nd grade
-// list, "Move Lucy's loose drills into units: sight words … and vocabulary"; his rule 2026-12-18: everything a kid learns comes
-// from a unit that is on for them). Two starter units any family can add, on the decks' own names so her cards ARE the units' cards:
-//  • first_words — 👀 First 100 Words: the 100 most-used words in print in their usual order (Fry's first hundred, public),
-//    25 to a stage, five to a family, on the app's "Sight Words" deck. Her built-in list is this list in this order (85 of the
-//    100), which is why it gets its own unit and she does not join the 220-word Sight Words Path (her order differs there, so
-//    her place on it would mean nothing). She can still join that path later: joining never makes a second card.
-//  • first_vocabulary — 📚 First Vocabulary: her 30 words as three stages (people words, where words, describing words) on
-//    the "Vocabulary" deck; each back is MAST_VOCAB_DEFS's own, byte for byte.
-// Her hook-up is UNITATTACH's (🔗 Hook up Lucy → the plan → Mom's Yes; never in ?dryrun=1): it writes enrolled + kidStage,
-// plus the list words of HER stage she lacks (First 100 Words only) — never a card, a card style, a back or the notebook.
-// The stage is not written down here: looseFrontier reads her cards and finds the first stage not yet all on the ladder, so the
-// marker shows where she really is. Rows are added to UA_ATTACH from here (uaSpec reads that table in the Howe family only).
-// Nothing in this block writes anything. More: NOTES_app_blocks.md § LOOSEDECKS.
-const FW_STAGES=[
-  {n:1,label:"Words 1\u201325",list:"the of and a to in is you that it he was for on are as with his they I at be this have from"},
-  {n:2,label:"Words 26\u201350",list:"or one had by word but not what all were we when your can said there use an each which she do how their if"},
-  {n:3,label:"Words 51\u201375",list:"will up other about out many then them these so some her would make like him into time has look two more write go see"},
-  {n:4,label:"Words 76\u2013100",list:"number no way could people my than first water been call who oil its now find long down day did get come made may part"}];
-function _fwDecks(){ const cards=[]; let o=0;
-  FW_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/5); cards.push({name:w,family:st.label+" \u00b7 "+ws.slice(f*5,f*5+5).join(" "),stage:st.n,order:++o}); }); });
-  return [{ key:"Sight Words", mode:"flash", introCap:3, groupBy:"family", cards }]; }
-const FV_STAGES=[
-  {n:1,label:"People words",per:4,list:"brave calm curious eager fierce gentle honest kind loyal proud shy wise"},
-  {n:2,label:"Where words",per:4,list:"above below between beside through toward against beyond"},
-  {n:3,label:"Describing words",per:5,list:"ancient brief enormous fragile hollow narrow rapid smooth steep vast"}];
-function _fvDecks(){ const cards=[]; let o=0; const D=(typeof MAST_VOCAB_DEFS!=="undefined"&&MAST_VOCAB_DEFS)||{};
-  FV_STAGES.forEach(st=>{ const ws=st.list.split(" "); ws.forEach((w,i)=>{ const f=Math.floor(i/st.per), c={name:w,family:st.label+" \u00b7 "+ws.slice(f*st.per,f*st.per+st.per).join(" "),stage:st.n,order:++o}; if(D[w]!=null) c.def=D[w]; cards.push(c); }); });
-  return [{ key:"Vocabulary", mode:"flip", introCap:3, groupBy:"family", cards }]; }
-STARTER_UNITS.first_words=()=>({ id:"first_words", starter:"first_words", starterVer:1,
-  title:"First 100 Words", emoji:"\u{1F440}", nbInsert:false,
-  desc:"The 100 words a reader meets most (the, of, and, to, you …), in their usual order, 25 to a stage and three new at a time. Uses the app\u2019s Sight Words deck, so the Sight-Word Dash game and the notebook\u2019s sight word of the day follow along. A shorter start than the 220-word Sight Words Path; a kid can do this one first and join that one after.",
-  stages:FW_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
-  decks:_fwDecks() });
-STARTER_UNITS.first_vocabulary=()=>({ id:"first_vocabulary", starter:"first_vocabulary", starterVer:1,
-  title:"First Vocabulary", emoji:"\u{1F4DA}", nbInsert:false,
-  desc:"Thirty words for a 1st or 2nd grader to know the meaning of: words about people (brave, honest, shy), where words (between, beyond, toward) and describing words (enormous, fragile, steep). The word is on the front and what it means is on the back, three new at a time.",
-  stages:FV_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
-  decks:_fvDecks() });
-if(!STARTER_HOWTO["Vocabulary"]) STARTER_HOWTO["Vocabulary"]={main:"Read the word together, then ask what it means before turning the card. Their own words count when the idea is right. Bonus: use it in a sentence.",kid:"What does this word mean?"};
-// PURE (reads the loaded drills): the first stage whose words this kid holds are not all on the ladder yet — the last stage when
-// every one is. A word counts as held when it is on the kid's list or already a card; a stage the kid holds nothing of is not done.
-function looseFrontier(u,kid){
-  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=1); if(!sts.length) return 1;   // 🖼️ PKVOCAB: from Stage 1 up — a Pre-K–K stage in front (a number below 1) is never her place
-  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
-  const pk=(d,n)=>d+"\u0001"+n, live={}; items.forEach(i=>{ if(i) live[pk(i.subject,i.prompt)]=i; });
-  const full=(typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{};
-  for(let x=0;x<sts.length;x++){
-    const held=_ustCards(u,sts[x].n).filter(c=>live[pk(c._dk,c.name)]||(full[c._dk]||[]).indexOf(c.name)>=0);
-    if(!held.length||held.some(c=>{ const i=live[pk(c._dk,c.name)]; return !i||i.status==="introduction"||i.status==="parked"; })) return sts[x].n;
-  }
-  return sts[sts.length-1].n;
-}
-// The hook-up row, made when it is read: her stage is where her cards are. strayOk — a word Mom added to the deck herself stays as
-// it is; keepLater — a card from a later stage stays and counts when she gets there; fill — the words of HER stage that her list
-// lacks join the end of it (the stock ➡ does the same at every later stage). Before the unit is added, the code's record is read.
-function looseSpec(unitId,kid){
-  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId]||STARTER_UNITS[unitId]();
-  return {stage:looseFrontier(u,kid),fill:true,strayOk:true,keepLater:true};
-}
-UA_ATTACH.first_words={ get lucy(){ return looseSpec("first_words","lucy"); } };
-UA_ATTACH.first_vocabulary={ get lucy(){ return looseSpec("first_vocabulary","lucy"); } };
-// LOOSEDECKS_END
-// PKVOCAB_START — 🖼️ First Vocabulary gets a Pre-K and kindergarten level (Dad 2026-12-23, of the new units: "should any of these
-// have a prek and kindergarden level" … "and coordinating notebook pages go"; his rule 2026-12-18: everything a kid learns comes
-// from a unit that is on for them). Four easier stages IN FRONT of the unit's three, for a child who cannot read yet: opposites,
-// where words, feelings and doing words — picture cards a grown-up reads out loud; the child shows or tells what the word means.
-//   · In front without moving anyone: the new stages carry numbers BELOW 1 (−4 … −1, never 0, which the app reads as "no stage").
-//     Every move in the app goes by stage number, so ➡ from −1 lands on Stage 1 (People words) with no new machinery, and a kid
-//     already on Stage 1–3 — Lucy too — keeps the same stage, cards and place: nothing of theirs is renumbered or rewritten.
-//   · Their own deck, "Picture Vocabulary" — not "Vocabulary" — so no older child's Vocabulary deck or Word meanings page ever
-//     picks these words up. Every back is 24 letters or fewer, so Fact time (FT_MIN_BACK) never reads one out as a fact.
-//   · Pictures ship on the record's visuals: an emoji, or for the where words a small drawing made here (a ball and a box).
-//   · A family that already added First Vocabulary gets the level only by Mom's "＋ Add the new stages" tap (STARTERUP;
-//     starterVer 1 → 2): it adds the four stages, the deck and its pictures to the unit and gives no kid a card.
-//   · Lucy's hook-up (LOOSEDECKS looseFrontier) looks from Stage 1 up, so it never lands her on a Pre-K–K stage.
-// The matching paper is notebooks.js NB_PICVOCAB (the weekly "Word Pictures" page). Nothing in this block writes anything. More: NOTES_app_blocks.md § PKVOCAB.
-const PICV_DECK="Picture Vocabulary";
-const PICV_STAGES=[
-  {n:-4,label:"Opposites (Pre-K\u2013K)",per:4,cards:[["big","very large, not little","\u{1F418}"],["little","very small, not big","\u{1F42D}"],["hot","very warm, like fire","\u{1F525}"],["cold","not warm, like ice","\u2744\uFE0F"],
-    ["up","toward the sky","\u2B06\uFE0F"],["down","toward the ground","\u2B07\uFE0F"],["fast","quick, not slow","\u{1F407}"],["slow","not fast, takes long","\u{1F422}"],
-    ["wet","has water on it","\u{1F4A7}"],["dry","no water on it","\u{1F3DC}\uFE0F"],["loud","a big noise","\u{1F4E2}"],["quiet","very little noise","\u{1F92B}"],
-    ["day","when the sun is out","\u2600\uFE0F"],["night","when it is dark out","\u{1F319}"],["open","not closed","\u{1F4D6}"],["closed","shut, not open","\u{1F4D5}"]]},
-  {n:-3,label:"Where words (Pre-K\u2013K)",per:4,cards:[["in","inside something"],["out","not inside"],["on","touching the top of it"],["under","below something"],
-    ["over","above, not touching"],["next to","right beside it"],["in front of","at the front of it"],["behind","at the back of it"],
-    ["top","the highest part"],["middle","the part in between"],["bottom","the lowest part"],["around","on every side of it"]]},
-  {n:-2,label:"Feelings words (Pre-K\u2013K)",per:4,cards:[["happy","feeling glad","\u{1F600}"],["sad","feeling unhappy","\u{1F622}"],["mad","feeling angry","\u{1F620}"],["scared","feeling afraid","\u{1F628}"],
-    ["surprised","did not expect it","\u{1F62E}"],["sleepy","ready to go to sleep","\u{1F634}"],["silly","funny and playful","\u{1F92A}"],["excited","can hardly wait","\u{1F929}"]]},
-  {n:-1,label:"Doing words (Pre-K\u2013K)",per:4,cards:[["jump","push off with both feet","\u{1F998}"],["hop","jump on one foot","\u{1F438}"],["march","walk with big steps","\u{1F941}"],["tiptoe","walk softly on your toes","\u{1F463}"],
-    ["clap","hit your hands together","\u{1F44F}"],["stomp","step down hard","\u{1F462}"],["wave","move your hand to say hi","\u{1F44B}"],["spin","turn around and around","\u{1F300}"]]}];
-// PURE: the drawing for a where word — a red ball and a yellow box (three blocks for top / middle / bottom) — as an SVG, "" for
-// any other word.
-function picvWhereSvg(w){
-  const box=(x,y,wd,ht,f)=>'<rect x="'+x+'" y="'+y+'" width="'+wd+'" height="'+ht+'" rx="3" fill="'+(f||"#fde68a")+'" stroke="#92400e" stroke-width="3"/>';
-  const ball=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r||12)+'" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>';
-  const ground='<line x1="8" y1="98" x2="112" y2="98" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>';
-  const stack=hi=>[0,1,2].map(i=>box(40,14+i*28,40,28,i===hi?"#ef4444":"#fde68a")).join("");
-  const D={
-    "in":'<ellipse cx="60" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+ball(60,50)+box(34,58,52,40),
-    "out":'<ellipse cx="44" cy="58" rx="26" ry="9" fill="#b45309" stroke="#92400e" stroke-width="3"/>'+box(18,58,52,40)+'<path d="M48 44 Q72 18 92 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-dasharray="5 5"/><path d="M84 58 L92 68 L98 56" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+ball(94,84),
-    "on":box(34,52,52,46)+ball(60,38),
-    "under":'<rect x="22" y="40" width="76" height="10" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><line x1="30" y1="50" x2="30" y2="98" stroke="#92400e" stroke-width="5"/><line x1="90" y1="50" x2="90" y2="98" stroke="#92400e" stroke-width="5"/>'+ball(60,84),
-    "over":box(34,58,52,40)+ball(60,22)+'<line x1="60" y1="38" x2="60" y2="54" stroke="#1e293b" stroke-width="2" stroke-dasharray="3 4"/>',
-    "next to":box(16,52,52,46)+ball(88,84),
-    "in front of":box(34,36,52,50)+ball(60,84),
-    "behind":ball(88,56)+box(34,48,52,50),
-    "top":stack(0),"middle":stack(1),"bottom":stack(2),
-    "around":box(42,42,36,36)+[[60,18],[96,36],[102,74],[60,102],[18,74],[24,36]].map(p=>ball(p[0],p[1],8)).join("") };
-  if(!Object.prototype.hasOwnProperty.call(D,w)) return "";
-  const flat=/^(top|middle|bottom|around)$/.test(w);
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'+(flat?"":ground)+D[w]+'</svg>';
-}
-// Called on the unit's record: the four stages ahead of the others (by number), their deck after the Vocabulary deck, and each
-// card's picture on the record's visuals. Card `order` keeps counting after the unit's own cards.
-function picvAdd(rec){
-  let o=0; (rec.decks||[]).forEach(d=>((d&&d.cards)||[]).forEach(c=>{ if(c&&c.order>o) o=c.order; }));
-  const cards=[]; rec.visuals=rec.visuals||{};
-  PICV_STAGES.forEach(st=>{ st.cards.forEach((c,i)=>{ const f=Math.floor(i/st.per);
-      cards.push({name:c[0],def:c[1],family:st.label+" \u00b7 "+st.cards.slice(f*st.per,f*st.per+st.per).map(x=>x[0]).join(", "),stage:st.n,order:++o});
-      const svg=c[2]?"":picvWhereSvg(c[0]); rec.visuals[PICV_DECK+"_"+c[0]]=c[2]||{svg:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),credit:""}; });
-    rec.stages.push({n:st.n,label:st.label,weeklyFrom:0}); });
-  rec.stages.sort((a,b)=>a.n-b.n);
-  rec.decks.push({key:PICV_DECK,mode:"flip",introCap:2,groupBy:"family",cards});
-  rec.starterVer=2;
-  rec.desc+=" For Pre-K and kindergarten there are four easier stages in front: opposites (big, little), where words (in, on, under), feelings words and doing words. Those are picture cards a grown-up reads out loud, two new at a time; the child shows or tells what the word means.";
-  return rec;
-}
-{ const _picvBase=STARTER_UNITS.first_vocabulary; STARTER_UNITS.first_vocabulary=()=>picvAdd(_picvBase()); }
-if(!STARTER_HOWTO[PICV_DECK]) STARTER_HOWTO[PICV_DECK]={main:"Read the word out loud and look at the picture together. They show you or tell you what it means, then you flip to check. Acting it out counts: big arms for big, a toy under a cup for under, a sad face for sad. Use the word again through the day.",kid:"Show me or tell me what it means!"};
-// PKVOCAB_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays
   const con=el||document.getElementById("content"); if(!con) return;
