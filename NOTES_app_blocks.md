@@ -2212,6 +2212,41 @@ american coins money i think this would be confusing").
 - Tests: `test_coin_pics.js`; fixture `test_fixtures/coin_pics_out.js`, which `money_path_out.js` calls first. Not seen on real
   paper or a tablet (an old iPad reading `<use>` + `<symbol>` is the thing to look at).
 
+## MONEYSENSE
+
+💰 Money Path stages 8–15, **money sense** (Andrew 2026-12-24, on the 3rd–4th grade check that found money sense past coins had
+no unit at any grade: "send out tons of sessions and get all the things built and done"; the same day: "make sure current
+families have credit for what they have done").
+
+- index.html **MONEYSENSE** (right under COINPICS_END): `MON_STAGES.push` of eight stages in the existing **Money** flip deck,
+  101 cards: 8 **Needs and wants** (15), 9 **Goods and services** (13), 10 **Earning money** (13), 11 **Spending choices** (14),
+  12 **Saving** (11), 13 **Budgets** (11), 14 **Interest** (11), 15 **Borrowing** (13). Checked against the Council for Economic
+  Education / Jump$tart National Standards for Personal Financial Education (2021; 4th grade earning, spending, saving, credit;
+  8th grade budgets, simple and compound interest, loans, credit cards) and the K–4 economics standards (wants, goods, services).
+  Left out on purpose: investing past one card, insurance and risk, taxes past one card (8th grade and up; a later stage).
+- Every card's name starts with its stage's words (`MSN_PRE`: "Is it a need or a want: ", "Is it a good or a service: ",
+  "Earning: ", "Spending: ", "Saving: ", "Budget: ", "Interest: ", "Borrowing: "). A sorting card's back starts with the answer
+  ("A need. Your body must have food."). A number card is built from its numbers and its back is worked out from them (`_msnD`).
+  Names hold no `$`, `.` or `%`. No coin is drawn (`monPic` → []).
+- **Credit and place:** stages 1–7 and their cards are not touched. `money_path` is **starterVer 3**; a family that has the path
+  taps ＋ Add the new stages (STARTERUP): 101 card writes + 8 stage writes, nothing under `kidStage` or `mastery`. A child who
+  finishes Making change moves on to stage 8 the usual way (by itself where "by itself" is on, or ➡).
+- Notebook (notebooks.js **NB_MONEYSENSE**, right under NB_COINPICS): `msWeek(ctx, kid, week)` → the weekly **Money Sense** page
+  for a child with a Money card of stages 8–15, else null. Sort it (the child's own need / want or good / service cards, eight of
+  them; the two kinds take turns by week) · Work it out (one ask for each of the newest three of stages 10–15 reached, new
+  numbers every week from `msAsk`, never a drill card's own numbers) · Talk about it. With sorting only, a draw box fills the
+  page. Answers (`msKey`) on the grown-up's page only; the sort answers are read from the card backs (`ctx.letterSounds`).
+  Five notebooks: Pre-K / K engine, Lucy's, the library notebooks (every band), Lincoln's and Ellis's (next to Money & Life
+  Skills). Ten hook-up lines + one export line, each marked NB_MONEYSENSE. Tagged "Money sense" (WEEKPAGEDAYS gives it a day).
+- `HoweNotebooks.moneySenseStage(ctx)` = the newest of stages 8–15 the child has a card from (0 = none). The Money & Life Skills
+  page (enPageMoneyLife, not changed here) is meant to follow it.
+- Tests: `test_money_sense.js`; fixture `test_fixtures/money_sense_out.js` (`out` and `nb`), which `money_path_out.js` calls
+  first; `test_money_path.js`, `test_money_change.js` and `test_coin_pics.js` take it out at load.
+- Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
+  paper or a tablet; Burris / DeWalt copies.
+
+
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
