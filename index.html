@@ -48876,6 +48876,7 @@ function ubRecord(f){
   if(acts.length) u.activities=acts;
   if(Object.keys(visuals).length) u.visuals=visuals;
   u.track={mode:"seq",perWeek:Math.max(1,Math.min(5,parseInt(f.perWeek,10)||4)),days:days};
+  if(typeof usbStamp==="function") usbStamp(f,u);   // USUBJ: the subject she picked, if any
   return u;
 }
 // Cards still unchecked on a unit record (Builder cards carry checked; a card flagged unchecked:true is never a starter's).
@@ -48941,6 +48942,7 @@ function ubNameHTML(f){
   h+=ubLab("One line")+'<input value="'+ubEsc(f.desc)+'" placeholder="What this unit is about, in a sentence" oninput="ubSet(\'desc\',this.value)" style="'+UB_INP+'">';
   h+=ubLab("Kind")+'<div style="display:flex;gap:6px;flex-wrap:wrap">'+UB_KINDS.map(k=>ubBtn(f.kind===k[0],k[1],"ubSet('kind','"+k[0]+"');ubRe()")).join("")+'</div>';
   if(f.kind==="book") h+='<div style="font-size:11px;color:var(--muted);margin-top:4px">A book companion stays in your family \u2014 it is never published to a catalog.</div>';
+  if(typeof usbPickHTML==="function") h+=usbPickHTML(f);   // USUBJ: 🏷 Subject (her own science, history …)
   h+=ubLab("How do you want to write it?")+'<div style="display:flex;gap:6px;flex-wrap:wrap">'+ubBtn(f.mode==="days","\u{1F4C5} Day by day \u2014 Day 1, Day 2 \u2026 each with its own boxes","ubSet('mode','days');ubRe()")+ubBtn(f.mode==="boxes","\u{1F4E6} Fill four boxes and spread them over days","ubSet('mode','boxes');ubRe()")+'</div>';
   h+='<div style="display:flex;gap:8px;margin-top:14px">'+ubBtn(false,"Next \u203A","ubGo('fill')",true)+'</div>';
   return h;
@@ -65206,6 +65208,55 @@ function renderUnits(el){
 }
 function openUnit(id){ unitOpenId=id; const el=document.getElementById("content"); if(el) renderUnits(el); if(typeof geoxOnOpen==="function") geoxOnOpen(id); }   // 🏳️ GEOEXTRA: the Flags deck's pictures
 function closeUnit(){ unitOpenId=null; const el=document.getElementById("content"); if(el) renderUnits(el); }
+// USUBJ_START — 🏷 a subject on a family-made unit (her answer 2026-12-24, on the answers page, to "build the subject label and
+//   levels for family-made units?": "yes i think add it"; the ask behind it, 2026-12-24: a mom who has her own science "could add
+//   in that information … use the same layout that we have, but with their information"). A unit a family builds in the ✚ Builder
+//   carried no subject, so nothing could tell that her own unit IS her science: the setup survey, the one-tap start and the Units
+//   tab's family headings only knew the ready-made units.
+//   · THE WORD: unitStudies/<id>/family = one of the unit families' keys (UFAM_LIST: reading, words, language, stories, writing,
+//     numbers, measure, science, world, arts, health, memory). It is the SAME word a ready-made unit carries on its record, so every
+//     reader of it (the Units tab's headings, the survey's subject rows) reads a family's own unit with no change of theirs.
+//   · IN THE ✚ BUILDER: "Subject" on Name it, one pick, "No subject" first and chosen until she picks. Saved with the unit (one
+//     line in ubRecord); no pick → the record is the one the Builder always made, byte for byte.
+//   · ON A UNIT ALREADY SAVED: a "Subject" pick on the unit's page, Mom only, for a unit the family made (no `starter`; a ready-made
+//     unit names its subject in the code). ONE targeted write of that leaf (set, or remove for "No subject"), only when
+//     db && !_dryRun().
+//   · Nothing else moves: no card, no child's list, no schedule line. With no list of families in the app (UFAM_LIST) there is no
+//     pick and nothing is drawn or written.
+function usbList(){ try{ return (typeof UFAM_LIST!=="undefined"&&Array.isArray(UFAM_LIST))?UFAM_LIST.filter(function(f){ return Array.isArray(f)&&typeof f[0]==="string"&&f[0]; }):[]; }catch(e){ return []; } }
+function usbKnown(k){ return typeof k==="string"&&usbList().some(function(f){ return f[0]===k; }); }
+function usbLabel(k){ const f=usbList().find(function(x){ return x[0]===k; }); return f?((f[1]?f[1]+" ":"")+(f[2]||f[0])):""; }
+function usbEsc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function usbLive(){ return !!(typeof db!=="undefined"&&db)&&!((typeof _dryRun==="function")&&_dryRun()); }
+function usbMom(){ return (typeof momHere==="function")?momHere():false; }
+function usbOwn(u){ return !!(u&&u.id&&!u.starter); }   // a unit the family made; a ready-made unit's subject is in the code
+function usbOptions(cur){ return '<option value=""'+(usbKnown(cur)?'':' selected')+'>No subject</option>'+usbList().map(function(f){ return '<option value="'+usbEsc(f[0])+'"'+(f[0]===cur?' selected':'')+'>'+usbEsc(usbLabel(f[0]))+'</option>'; }).join(""); }
+const USB_SEL="box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:14px;font-family:'DM Sans',sans-serif;color:#1f2937";
+// the ✚ Builder's Name it step: the pick (nothing without a list of families)
+function usbPickHTML(f){
+  if(!f||!usbList().length) return "";
+  return '<div data-usb-pick="1"><div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 5px">Subject</div><select onchange="usbPick(this.value)" style="'+USB_SEL+';width:100%">'+usbOptions(f.family)+'</select><div style="font-size:11px;color:var(--muted);margin-top:4px">Pick one if this unit is your own science, history, reading \u2026 The app then lists it with that subject.</div></div>';
+}
+function usbPick(key){ if(typeof ubForm==="undefined"||!ubForm) return false; if(usbKnown(key)) ubForm.family=key; else delete ubForm.family; return true; }
+// ubRecord's one line: the chosen subject goes on the record (no pick → the record is untouched)
+function usbStamp(f,u){ if(f&&u&&usbKnown(f.family)) u.family=f.family; return u; }
+// the unit's page: the pick for a unit already saved
+function usbRowHtml(u,esc){
+  if(!usbMom()||!usbOwn(u)||!usbList().length) return "";
+  const id=String(u.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+  return '<div data-usb-row="'+usbEsc(u.id)+'" style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:800;color:#1f2937">\u{1F3F7} Subject</span><select onchange="unitSubjectSet(\''+usbEsc(id)+'\',this.value)" style="'+USB_SEL+';flex:1;min-width:170px">'+usbOptions(u.family)+'</select></div>';
+}
+function usbRe(){ const el=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }
+function unitSubjectSet(id,key){
+  if(!usbMom()) return false; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}; const u=us[id]; if(!usbOwn(u)) return false;
+  const val=usbKnown(key)?key:null; if((usbKnown(u.family)?u.family:null)===val) return false;
+  const live=usbLive();
+  if(live){ const r=db.ref("unitStudies/"+id+"/family"); if(val) r.set(val); else r.remove(); }   // ONE targeted leaf
+  if(val) u.family=val; else delete u.family;
+  if(typeof gwShowToast==="function") gwShowToast("\u{1F3F7} "+String(u.title||id)+": "+(val?usbLabel(val):"no subject")+(live?"":" (dry run \u2014 nothing saved)"));
+  usbRe(); return true;
+}
+// USUBJ_END
 // UNITDEL_START — 🗑 Delete unit, Mom-only, for a unit made in the ✚ Builder (her ask 2026-11-07: "need a delet button for the
 //   the units that we make she accidently added a unit 3 times" — one Builder Save tapped three times in 3 s made <title>, _2, _3).
 //   · Only a Builder unit (it carries author, never starter) shows the button: a starter or a unit the code carries is never deleted.
@@ -65288,6 +65339,7 @@ function renderUnitDetail(u){
     if(typeof ucCoverBtnHtml==="function") h+=ucCoverBtnHtml(u,esc);   // UNITCOVER: 📕 🖨 Print the cover
     if(typeof ukBookHtml==="function") h+=ukBookHtml(u,esc);   // UNITKEEP: 📗 🖨 Print <kid>'s unit book + 🃏 Words and facts I know
     if(typeof suHtml==="function") h+=suHtml(u,esc);   // STARTERUP: ＋ Add the new stages (a starter unit the code has grown)
+    if(typeof usbRowHtml==="function") h+=usbRowHtml(u,esc);   // USUBJ: 🏷 Subject on a unit the family made
     if(typeof udelHtml==="function") h+=udelHtml(u,esc);   // UNITDEL: 🗑 Delete unit (a Builder unit nothing uses, two taps)
     h+='</div>';
   }
