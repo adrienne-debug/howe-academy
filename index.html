@@ -11447,6 +11447,65 @@ function lwHold(quiet){
   }catch(e){ return false; }
 }
 // 📅 LISTWK_END
+// LWLAND_START — the lists never say "not done" before this page has heard the ticks (Andrew's reports 2026-12-20 and 2026-12-22,
+// a break week: "the schedule is blinking that they haven't done their morning checklist, which they have. They did it on the
+// console … It should not be blinking until it has checked, and it should not load until it has shown that it has been checked
+// off."). Seen live 12-20 in a dry-run tab: the ticks were saved on time, yet a freshly loaded page read all four kids as
+// Morning not done for 60.8 s, then right by itself. Why: attachWeekListeners runs before the plan and calendar are in, so
+// boardWeekIsThisWeek() fails open and lwAttachSl listens to the BOARD's week (last school week); a moment later activeWk()
+// says this break week's own list week, whose keys that map doesn't hold. Only dayRollCheck's once-a-minute lwCheck() moved
+// the listener. Every page load did it, so every deploy did it on every screen. Two parts, nothing saved differently:
+//   1. The combined redraw that follows arriving data (renderAllSoon) asks lwCheck() first, with a fresh
+//      boardWeekIsThisWeek() answer, so the listener moves the moment the plan lands, not up to a minute later. lwCheck
+//      redraws by itself when it moves; otherwise the redraw runs as before. A school week asks and nothing moves.
+//   2. The Schedule's 10:30 AM / evening "still unchecked" line and the blinking Morning circle wait until the server has
+//      answered for the list week on screen (and, with the house plan on, for the plan's day). Not heard yet (a page still
+//      loading, a device offline) = no alarm; the circles themselves draw as before.
+// Reads only: no write, no path, no key, no extra read. The four functions are wrapped here (function declarations are
+// hoisted, so they all exist), so their own blocks stay byte for byte as they were; a tree without one of them skips its wrap.
+let _lwHeard=null, _lwHearRef=null;   // the list week the server has answered for · the listener that may say so
+function lwHeardNow(){
+  try{
+    if(typeof db==="undefined"||!db) return true;                    // no database at all (a local copy): as before
+    if(_lwAt===null||_lwHeard!==_lwAt||_lwAt!==activeWk()) return false;
+    if(typeof hhLive==="object"&&hhLive&&(hhLive.routines===null||hhLive.morningRoutine===null)) return false;   // the lists themselves aren't in
+    if(typeof hdOn==="function"&&hdOn()&&!_hdHeard) return false;    // the house plan's ticks aren't in
+    return true;
+  }catch(e){ return true; }
+}
+function lwLand(){ try{ if(_lwAt===null) return false; _bwkMemo=null; return !!lwCheck(); }catch(e){ return false; } }
+(function(){
+  if(typeof lwAttachSl==="function"){ const attach0=lwAttachSl;
+    lwAttachSl=function(wk){
+      _lwHeard=null; _lwHearRef=null;
+      if(typeof db==="undefined"||!db) return attach0.apply(this,arguments);
+      // While the real lwAttachSl runs, the check marks' listener it registers is handed on with one note added: "the server
+      // answered for this path". No second listener, no extra read; db.ref is put back before this returns.
+      const own=Object.prototype.hasOwnProperty.call(db,"ref"), ref0=db.ref;
+      db.ref=function(p){
+        const r=ref0.apply(db,arguments);
+        try{ if(r&&/\/sl$/.test(String(p))&&typeof r.on==="function"){ const on0=r.on, path=String(p); _lwHearRef=r;
+          r.on=function(ev,cb){ const a=[].slice.call(arguments); if(ev==="value"&&typeof cb==="function") a[1]=function(){ const x=cb.apply(this,arguments); try{ if(!isUploading&&_lwHearRef===r) _lwHeard=path.slice(0,-3); }catch(e){} return x; }; return on0.apply(r,a); }; } }catch(e){}
+        return r;
+      };
+      try{ return attach0.apply(this,arguments); }
+      finally{ if(own) db.ref=ref0; else delete db.ref; }
+    };
+  }
+  if(typeof renderAllSoon==="function") renderAllSoon=function(){
+    if(_rsT) return;
+    try{ _rsT=setTimeout(function(){ _rsT=null; if(!lwLand()) renderAll(); },RENDER_SOON_MS); }catch(e){ _rsT=null; renderAll(); }
+  };
+  if(typeof slDotHTML==="function"){ const dot0=slDotHTML; slDotHTML=function(k2,s,pulse,solid){ return dot0(k2,s,pulse&&lwHeardNow(),solid); }; }
+  if(typeof renderSkylight==="function"){ const sky0=renderSkylight;
+    renderSkylight=function(){
+      const r=sky0.apply(this,arguments);
+      try{ if(!lwHeardNow()){ const el=document.getElementById("sl-alert"); if(el){ el.className=""; el.textContent=""; } } }catch(e){}
+      return r;
+    };
+  }
+})();
+// LWLAND_END
 // First weekday strictly after today that isn't a calendar off-day and sits in a
 // real plan week — i.e. the day school actually picks back up. Capped so a
 // misconfigured calendar can never loop forever.
