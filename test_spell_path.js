@@ -176,7 +176,7 @@ const ctxOf = (kid, items, wk) => ({ nbKid: kid, kidName: "Sam", weekNum: wk || 
 const gen = (NB, kid, items, wk) => NB.generate(kid, JSON.parse(J(ctxOf(kid, items, wk))));
 const labels = (h) => (h.match(/class="page-label">[^<]*/g) || []).map((s) => s.slice(19));
 const pageOf = (h, re) => { const p = h.split('<div class="page-label">').filter((x) => re.test(x.slice(0, 60)))[0]; return p || ""; };
-const PLAIN = [card("Math Facts", "6 × 7"), card("Vocabulary", "abundant")];
+const PLAIN = [card("Math Facts", "6 × 7")];
 const sp = (ws, status, x) => ws.map((x2) => card("Spelling", x2, status, x));
 const LEARN = sp(["making", "taking", "hoping", "smiled"], "introduction"), KNOWN = sp(["boxes", "wishes", "jumped"]);
 const MISSED = sp(["running", "sitting", "believe"], "active", { recentMiss: 1 });

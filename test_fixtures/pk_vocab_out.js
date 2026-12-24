@@ -12,6 +12,7 @@ const LINE_WAS = '  const sts=(u&&typeof _ustStagesWithCards==="function")?_ustS
 function once(s, t, what) { const a = s.indexOf(t); if (a < 0 || s.indexOf(t, a + 1) >= 0) throw new Error("pk_vocab_out: " + what + " not found once"); return a; }
 function out(s) {
   const A = "// PKVOCAB_START", B = "// PKVOCAB_END\n";
+  s = require("./vocab34_out.js").out(s);   // VOCAB34 is newer and sits right after this block
   if (s.indexOf(A) < 0) return s;
   const a = once(s, A, "PKVOCAB_START"), b = once(s, B, "PKVOCAB_END");
   if (b < a || !s.slice(0, a).endsWith("// LOOSEDECKS_END\n")) throw new Error("pk_vocab_out: PKVOCAB is not one block right after LOOSEDECKS_END");
