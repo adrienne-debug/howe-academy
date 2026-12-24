@@ -342,7 +342,7 @@ const QB = { items: { qa: { o: 1, type: "NS", text: "3  6  9  ?", c: ["10", "11"
   for (const id of ["nia", "oto"]) {
     set(id, { ladders: { reading: { on: true }, number: { on: true } } });
     for (const tab of [false, true]) {
-      const o = build(NOW, id, tab ? { nbPageTags: true } : {});
+      const o = build(NOW, id, tab ? { nbPageTags: true, pageTurns: null } : {});   // PAGETURNS_WIRE (2026-12-24): pages a day gives a weekly page a day; this check is of the page before that (its own test: test_page_turns.js)
       if (tab) ok(id + " on the tablet: the number page is tagged for the week, a 🔊 line on each question", /data-nb-day="week" data-nb-name="Number thinking"/.test(o.student) && (o.student.match(/<div class="lnt-q" data-nb-say="[^"]+">/g) || []).length === 5);
       for (const part of ["student", "parent"]) {
         const r = run(o[part], "whole_" + id + tab + part), rw = run(o[part].replace("</head>", "<style>" + WIDE + "</style></head>"), "whole_" + id + tab + part + "W");

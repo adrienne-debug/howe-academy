@@ -509,7 +509,10 @@
     var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, _ptOwn: own })); } catch (e) { return ctx; }
     if (!probe || typeof probe.student !== "string") return ctx;
     var plan = ptPlan(ctx, probe.student, perDay, own); if (!plan) return ctx;
-    return Object.assign({}, ctx, { _ptPlan: plan, _ptTags: !!ctx.nbPageTags, nbPageTags: true });
+    // the paper build needs the page marks only to find the pages that wait (ptTrim takes them off again). It asks nbTag for
+    // them by _ptMark, not by nbPageTags: that one is the tablet's, and it also puts the tablet's read-aloud words on a page
+    // (found 2026-12-24 when the setting went on for every child: a printed page carried the tablet's marks).
+    return Object.assign({}, ctx, { _ptPlan: plan, _ptTags: !!ctx.nbPageTags, _ptMark: !ctx.nbPageTags });
   }
   if (typeof nbTag === "function" && typeof nbTagDays === "function") {
     var ptTag0 = nbTag, ptForDay0 = pagesForDay, ptXp0 = nbTagXp, ptUnit0 = nbTagUnit, ptInner = 0;
@@ -519,7 +522,7 @@
       var P = ctx && ctx._ptPlan;
       if (ptInner && ctx && ctx._ptOwn && typeof name === "string") ctx._ptOwn[name] = 1;   // the quiet build notes Mom's extra pages and the units' own
       if (P && day === "week" && typeof name === "string" && Object.prototype.hasOwnProperty.call(P.days, name)) day = P.days[name];
-      return ptTag0(ctx, html, day, name);
+      return ptTag0((ctx && ctx._ptMark && !ctx.nbPageTags) ? Object.assign({}, ctx, { nbPageTags: true }) : ctx, html, day, name);
     };
     pagesForDay = function (ctx, kid, day, list) {   // … and is named on that day's 📌 strip
       var base = ptForDay0(ctx, kid, day, list), P = ctx && ctx._ptPlan; if (!P) return base;
