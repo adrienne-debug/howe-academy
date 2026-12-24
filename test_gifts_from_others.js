@@ -181,16 +181,16 @@ console.log("\n# 1 · Who's buying it? on the present");
   ok("…her people to pick (Gma Rose, Uncle Pat) — never a kid, never Dad", /gfFromPick\(&quot;p-gma&quot;\)/.test(h) && /gfFromPick\(&quot;p-pat&quot;\)/.test(h) && !/gfFromPick\(&quot;p-sam&quot;\)/.test(h) && !/gfFromPick\(&quot;k_/.test(h));
   ok("…a box to type someone new", /Someone else buying it, not on your list yet\? Type their name/.test(h));
   ok("…the status picker is there while it's Us", /gfSetDraw\('status','wrapped'\)/.test(h));
-  W.gfFromPick("p-gma"); h = root.innerHTML;
+  writes.length = 0; W.gfFromPick("p-gma"); h = root.innerHTML;
   ok("pick Gma Rose: the status picker gives way to the two ticks", !/gfSetDraw\('status'/.test(h) && /gfFromFormTick\('told'\)/.test(h) && /gfFromFormTick\('got'\)/.test(h) && /Gma Rose is buying it/.test(h));
-  W.gfFromFormTick("told"); writes.length = 0; W.gfSave();
+  W.gfFromFormTick("told"); W.gfSave();   // GIFTAUTO: each tap is its own update; the log comes once, on Done
   const s = nonLog();
-  ok("Save = ONE set on gifts/items/a with from:p-gma + told, status still 📦 here", s.length === 1 && s[0].op === "set" && s[0].path === "gifts/items/a" && s[0].val.from === "p-gma" && s[0].val.told === "2026-11-20" && s[0].val.status === "here" && s[0].val.paid === 15 && s[0].val.where === "Closet", s);
+  ok("each tap = ONE update on gifts/items/a: from:p-gma, then told; status, paid and spot untouched", s.length === 2 && s.every(x => x.op === "update" && x.path === "gifts/items/a") && JSON.stringify(s.map(x => x.val)) === '[{"from":"p-gma"},{"told":"2026-11-20"}]' && T.data().items.a.status === "here" && T.data().items.a.paid === 15 && T.data().items.a.where === "Closet", s);
   ok("log: 'Edited: Socks → Ava $15 · 🎁 Gma Rose is buying it'", logs().length === 1 && logs()[0] === "Edited: Socks → Ava $15 · 🎁 Gma Rose is buying it", logs());
   ok("Ava's paid drops by the Socks ($185 → $170)", T.personTot("x", "k_ava").paid === 170, T.personTot("x", "k_ava"));
-  W.gfEditItem("a"); W.gfFromPick(""); writes.length = 0; W.gfSave();
+  writes.length = 0; W.gfEditItem("a"); W.gfFromPick(""); W.gfSave();
   const s2 = nonLog();
-  ok("back to 🏠 Us: ONE set with no from / told / got and the SAME status, paid, spot", s2.length === 1 && !("from" in s2[0].val) && !("told" in s2[0].val) && !("got" in s2[0].val) && s2[0].val.status === "here" && s2[0].val.where === "Closet", s2);
+  ok("back to 🏠 Us: ONE update taking away from + told, nothing else", s2.length === 1 && s2[0].op === "update" && JSON.stringify(s2[0].val) === '{"from":null,"told":null}', s2);
   ok("…log says it's back to us", /· 🏠 back to us$/.test(logs()[0]), logs());
   const srt = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
   ok("…and it's exactly where it was: the record matches the original, field for field", srt(T.data().items.a) === srt(BASE().items.a), [T.data().items.a, BASE().items.a]);
@@ -209,7 +209,7 @@ console.log("\n# 1 · Who's buying it? on the present");
   W.gfNewItem("k_ben", "special"); W.gfSet("name", "Kite"); W.gfSet("fromNew", " sam "); writes.length = 0; W.gfSave();
   ok("a typed name that is Dad = us: the present is saved as her own, no giver, no new person (hub fix)", nonLog().length === 1 && /^gifts\/items\//.test(nonLog()[0].path) && !("from" in nonLog()[0].val), nonLog());
   W.gfEditItem(yoyo); W.gfFromFormTick("got"); W.gfSet("fromNew", "Aunt Mo"); writes.length = 0; W.gfSave();
-  ok("typing a different giver drops ticks made for the old one", nonLog().length === 1 && nonLog()[0].val.from === "p-aunt-mo" && !("got" in nonLog()[0].val), nonLog());
+  ok("typing a different giver drops ticks made for the old one", nonLog().length === 1 && nonLog()[0].val.from === "p-aunt-mo" && nonLog()[0].val.got === null, nonLog());
 }
 {
   reset(WITH()); W.renderGifts(root, "<nav/>"); W.gfEditItem("o2");
@@ -218,7 +218,7 @@ console.log("\n# 1 · Who's buying it? on the present");
   W.gfFromPick("p-pat");
   ok("switching giver clears the ticks; switching back brings them back", cleared && T.edit().form.told === "2026-11-19");
   W.gfSetDraw("status", "here"); writes.length = 0; W.gfSave();
-  ok("save keeps from + told and its hidden status", nonLog()[0].val.from === "p-pat" && nonLog()[0].val.told === "2026-11-19" && nonLog()[0].val.status === "here");
+  { const o2 = T.data().items.o2; ok("save keeps from + told and its hidden status", o2.from === "p-pat" && o2.told === "2026-11-19" && o2.status === "here"); }
 }
 
 console.log("\n# 2 · the two ticks");
