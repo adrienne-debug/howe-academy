@@ -68102,6 +68102,47 @@ function nbWaitNoteHtml(kid){
 const nbWaitSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbWaitSetupRow0(kid)+nbWaitNoteHtml(kid); };
 // NBWAITNOTE_WIRE_END
+// NBFIRSTWEEK_START — 🧭 the Notebook tab says what is still missing before a child's first week (Andrew 2026-12-24: "yes" to
+// "walk through the app as a brand-new 1st or 2nd grade family, from sign-up to the first printed week, and fix whatever trips
+// them up"). The walk, 2026-12-24, a made-up family on a pretend database: Mom set the grade, tapped ✨ and 🌱, and the notebook
+// printed 5 pages with "No school days on the calendar this week" — a family has no school week until a subject with lessons is
+// on the schedule, and nothing on this tab said so. And 🌱 said "the first new cards are in the drills" while no card practice
+// was on the child's week, so the cards had nowhere to show (the only hint was a small chip on the Curriculum tab). Now the
+// 🎛 Customize card carries one plain note under the set-up rows, with a button to the screen that fixes each one:
+//   · no school year at all (no week in the plan and no dates on the board) → Open Curriculum;
+//   · the child has cards and no card practice on the week (the Curriculum chip's own test: drRows / drHasOldDrills) → Set it up
+//     (daOpen, the same sheet that chip opens).
+// Nothing missing = no note, so a family that is already going sees the card as before. Read only: nothing here writes anything.
+function nbFirstWeekNeeds(kid){
+  const out=[];
+  try{
+    const dd=(typeof DAY_DT==="object"&&DAY_DT)||{};
+    if(typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0&&!Object.keys(dd).length&&!(typeof nbWeekOverride!=="undefined"&&nbWeekOverride)) out.push("week");
+  }catch(e){}
+  try{
+    const m=(typeof masteryFromApp==="function"&&masteryFromApp())||{}, n=Array.isArray(m[kid])?m[kid].filter(Boolean).length:0;
+    if(n&&typeof drRows==="function"&&typeof drHasOldDrills==="function"&&!drRows(kid).some(function(r){ return r&&r.ok; })&&!drHasOldDrills(kid)) out.push("cards:"+n);
+  }catch(e){}
+  return out;
+}
+function nbFirstWeekHtml(kid){
+  try{
+    const needs=nbFirstWeekNeeds(kid); if(!needs.length) return "";
+    const nm=esc(cap(kid)), arg=esc(String(kid).replace(/\\/g,"\\\\").replace(/'/g,"\\'"));
+    const btn=function(js,label){ return '<button onclick="'+js+'" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">'+label+'</button>'; };
+    const li=needs.map(function(k){
+      if(k==="week") return '<li>📅 There is no school week yet, so '+nm+'’s notebook has no daily pages and the Schedule is empty. Add a subject with lessons, like a math book, and the first week builds itself. '+btn("mpSchoolOpen('curriculum')","Open Curriculum")+'</li>';
+      const n=parseInt(k.slice(6),10)||0;
+      return '<li>🃏 '+nm+' has '+n+' card'+(n===1?'':'s')+' to learn, but card practice is not on '+nm+'’s week yet, so the cards have nowhere to show. '+btn("daOpen('"+arg+"')","Set it up")+'</li>';
+    }).join("");
+    return '<div id="nbfirst-note" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc">'+
+      '<div style="font-size:12px;font-weight:800;color:#3730a3;line-height:1.4">🧭 Before '+nm+'’s first week</div>'+
+      '<ul style="margin:5px 0 0 18px;padding:0;font-size:11.5px;color:#1f2937;line-height:1.5">'+li+'</ul></div>';
+  }catch(e){ return ""; }
+}
+const nbFirstWeekSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
+// NBFIRSTWEEK_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
