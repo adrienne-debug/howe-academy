@@ -30,6 +30,7 @@ ok("the block dates the ask and quotes it", /2026-12-24/.test(BLK) && /4 pages a
 ok("no DOM, no Firebase, no window, no storage in the block", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
 ok("nothing else in the file names the block's parts", !/\bpt(Pre|Trim|Plan|Pages|On|Plain)\b|PT_(REF|QUICK|EVERY)|_ptPlan|_ptOwn|_ptTags/.test(REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n")));
 const BASE = REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n");
+ok("the fixture takes exactly the block and the two lines back out", require("./test_fixtures/page_turns_out.js").nb(SRC) === BASE && require("./test_fixtures/page_turns_out.js").nb(BASE) === BASE);
 
 const TYPES = { ann: "lib12", bea: "lib34", cal: "lib56", dee: "lib78" };
 const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
