@@ -77,6 +77,7 @@ function hpgPersonHTML(who){
   let h=hpgCard('✅ Daily health'+hpgDone(items),hpgCol(who),/*HADJ*/(/*HADJ_*/inner||'<div style="font-size:12px;color:var(--muted);padding:6px 0">No health items yet.</div>'/*HADJ*/)+((typeof hadjAddBtn==="function")?hadjAddBtn(who):'')/*HADJ_*/);
   h+='<div id="hpg-cards" data-who="'+esc(who)+'">'   // 💊 slice 6 · slice 5 · 📝📅 slice 2b mount here
     +hpgSlot("medCardHTML",typeof medCardHTML==="function"?medCardHTML:null,who)
+    /*HRT*/+hpgSlot("hrtCardHTML",typeof hrtCardHTML==="function"?hrtCardHTML:null,who)/*HRT_*/   // 🏠🚗 My routines (HEALTHROUT below)
     +hpgSlot("healthPersonCardsHTML",typeof healthPersonCardsHTML==="function"?healthPersonCardsHTML:null,who)
     +hpgSlot("healthTodoHTML",typeof healthTodoHTML==="function"?healthTodoHTML:null,who)
     +hpgSlot("healthScheduleHTML",typeof healthScheduleHTML==="function"?healthScheduleHTML:null,who)+'</div>';
@@ -369,5 +370,164 @@ function healthPersonCardsHTML(who){
   return '';
 }
 // HPCARDS_END
+// HEALTHROUT_START — 🏠🚗 My routines: a routine with steps for a home day and steps for a day she leaves the house, and the app picks which
+// from her own calendar (Mom's asks 2026-12-24: "i'd like it to look at my schedule and if i have co-op or any events out of the house it
+// uses the right combo", then "lets make a builder that uses this idea that says routine for if im leaving house in health do this if home do
+// this"). On Mom's Health page only, and only where WELLPRIV lets that device hold her private pages (wpHerOk): never on a kid's page, a kid's
+// tablet or Dad's page. The app ships with no routine in it and suggests no step or product: every word is hers, typed or pasted in the app.
+//   HOME OR LEAVING (hrtSay): leaving = that date has a co-op (coopsOnDate), a trip's away day (tripDay), or a calendar event that looks like
+//     going somewhere (hrtEvOut: it has a clock time, a travel time or a 🚪 Before leaving list; one waiting for her OK does not count). An
+//     all-day event with none of these (a birthday) does not. The card always says why, and one tap changes that one day. Until the live
+//     calendar is in (calendarData.events), nothing is picked: a wrong set of steps is worse than a short wait.
+//   A ROUTINE's steps for a day = its every-day steps, then the 🏠 or the 🚗 steps. A ⭐ special day is a weekday of its own: steps that come
+//     first, and (if typed) steps used in place of the every-day ones. Two special days never share a weekday. A routine done the night before
+//     (when:"eve") takes its 🏠 / 🚗 steps from the NEXT day; its special day is still the day it is done.
+//   THE RECORD: wellness/routines/<id> = {name, when:"day"|"eve", all, home, out, notes, special:[{name, day:0-6 (0 = Sunday), first, instead}], ts}
+//     wellness/routineDays/<YYYY-MM-DD> = "home"|"out", only for a day she changed.
+//   SAVES (behind hrtLive() = db && !_dryRun(); targeted only): save = ONE set of that routine · delete = ONE remove · change a day = ONE leaf.
+//   Reads start the first time her page draws the card. Nothing is copied to this device's storage. No points, no checklist row, no schedule card.
+var hrtData={list:{},days:{}}, hrtOn=false, hrtReady=false, hrtFail=false, hrtF=null, hrtDay=0;   // hrtF = the routine being typed; hrtDay = 0 today … 6
+var HRT_DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function hrtOk(){ return typeof wpHerOk==="function"&&wpHerOk(); }
+function hrtLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
+function hrtId(id){ return /^[A-Za-z0-9_-]{1,40}$/.test(String(id||"")); }
+function hrtRedraw(){ if(typeof healthPageRedraw==="function"&&hpgWho==="mom") healthPageRedraw(); }
+function hrtFed(){ if(!hrtF) hrtRedraw(); }   // new data never redraws the page under a routine being typed
+function hrtListen(){
+  if(hrtOn||typeof db==="undefined"||!db) return; hrtOn=true;
+  const bad=function(){ hrtFail=true; hrtFed(); };
+  db.ref("wellness/routineDays").on("value",function(s){ hrtData.days=s.val()||{}; hrtFed(); },bad);
+  db.ref("wellness/routines").on("value",function(s){ hrtData.list=s.val()||{}; hrtReady=true; hrtFail=false; hrtFed(); },bad);
+  db.ref("calendar").on("value",function(){ hrtFed(); });   // the same feed initFb holds: this only draws the card again when her calendar changes
+}
+// ── home, or leaving the house ──
+function hrtIso(n){ return _tripIso(_todayStr(),n); }
+function hrtDow(iso){ return new Date(iso+"T12:00:00").getDay(); }
+function hrtCalIn(){ return typeof calendarData!=="undefined"&&!!calendarData&&!!calendarData.events; }   // the copy kept on the device has no events
+function hrtEvOut(e){ const g=e.go; return evMin(e.time)!=null||evTravel(e.travel)>0||!!(g&&(g.all||g.extra)); }
+function hrtWhy(iso){
+  const out=[], add=function(s){ s=String(s||"").trim(); if(s&&out.indexOf(s)<0) out.push(s); };
+  coopsOnDate(iso).forEach(function(c){ add(c.name||"Co-op"); });
+  const t=tripDay(iso); if(t&&t.mode==="away") add(t.name||"Trip");
+  calEventsOn(iso,"all").filter(hrtEvOut).forEach(function(e){ add((e.title||"Event")+(e.time?" "+e.time:"")); });
+  return out;
+}
+function hrtSay(iso){ const why=hrtWhy(iso), set=hrtData.days[iso], mine=set==="home"||set==="out"; return {out:mine?set==="out":why.length>0,why:why,mine:mine}; }
+function hrtFlip(iso){
+  if(!hrtOk()||!/^\d{4}-\d\d-\d\d$/.test(String(iso))||!hrtCalIn()) return false;
+  const now=hrtSay(iso), to=now.out?"home":"out", back=(now.why.length>0)===(to==="out");   // back to what the calendar says = nothing to keep
+  if(back) delete hrtData.days[iso]; else hrtData.days[iso]=to;
+  if(hrtLive()){ const r=db.ref("wellness/routineDays/"+iso); if(back) r.remove(); else r.set(to); }
+  hrtRedraw(); return true;
+}
+function hrtPick(n){ hrtDay=Math.max(0,Math.min(6,parseInt(n,10)||0)); hrtRedraw(); }
+// ── a routine's steps for one day ──
+function hrtLines(t){ return String(t==null?"":t).split(/\r?\n/).map(function(l){ return l.trim().replace(/^(?:[•*-]|\d{1,2}[.)])\s+/,""); }).filter(Boolean); }
+function hrtSpecials(r){ const s=r&&r.special; return (Array.isArray(s)?s:Object.keys(s||{}).map(function(k){ return s[k]; })).filter(function(x){ return x&&typeof x==="object"; }); }
+function hrtFor(r,iso){   // → {out, forIso, star, parts:[[heading, steps]]}
+  const forIso=r.when==="eve"?_tripIso(iso,1):iso, out=hrtSay(forIso).out, sp=hrtSpecials(r).find(function(x){ return +x.day===hrtDow(iso); })||null;
+  const first=hrtLines(sp&&sp.first), instead=hrtLines(sp&&sp.instead);
+  return {out:out,forIso:forIso,star:sp?String(sp.name||"Special day"):"",
+    parts:[["First",first],[first.length?"Then":"Start with",instead.length?instead:hrtLines(r.all)],[out?"🚗 Leaving the house":"🏠 Home",hrtLines(out?r.out:r.home)]].filter(function(p){ return p[1].length; })};
+}
+// ── the card ──
+function hrtIds(){ const L=hrtData.list||{}; return Object.keys(L).filter(function(id){ return hrtId(id)&&L[id]&&typeof L[id]==="object"; }).sort(function(a,b){ return ((+L[a].ts||0)-(+L[b].ts||0))||(a<b?-1:1); }); }
+function hrtNote(t){ return '<div style="font-size:12.5px;color:var(--muted);padding:6px 0">'+t+'</div>'; }
+function hrtDayName(iso){ return iso===hrtIso(0)?"Today":iso===hrtIso(1)?"Tomorrow":HRT_DOW[hrtDow(iso)]; }
+function hrtRowHTML(id,iso){
+  const r=hrtData.list[id], f=hrtFor(r,iso), notes=hrtLines(r.notes);
+  return '<div style="border-top:1px solid #f3f4f6;padding:9px 0 6px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px">'+esc(r.name||"Routine")+'</b>'+_hhBtn("hrtEdit('"+id+"')","✎ Change")+'</div>'
+    +(f.star?'<div style="display:inline-block;margin-top:5px;font-size:11.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:2px 8px">⭐ '+esc(f.star)+'</div>':'')
+    +(r.when==="eve"?'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">Done the night before: these steps are for '+esc(HRT_DOW[hrtDow(f.forIso)])+'.</div>':'')
+    +(f.parts.length?f.parts.map(function(p){ return '<div style="font-size:11.5px;font-weight:800;color:#6b6560;margin-top:7px">'+p[0]+'</div><ol style="margin:3px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5">'+p[1].map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ol>'; }).join(''):hrtNote('No steps for this kind of day yet.'))
+    +(notes.length?'<details style="margin-top:8px;font-size:12.5px"><summary style="cursor:pointer;font-weight:700;color:#2B7A78">My rules and notes</summary><ul style="margin:4px 0 0;padding-left:20px;line-height:1.5">'+notes.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul></details>':'')+'</div>';
+}
+function hrtCardHTML(who){
+  if(who!=="mom"||!hrtOk()) return '';
+  hrtListen();
+  const title='🏠🚗 My routines', col=hpgCol("mom");
+  if(hrtF) return hpgCard(title,col,hrtFormHTML());
+  if(hrtFail) return hpgCard(title,col,hrtNote('Couldn’t load your routines. Check the internet, then open the app again.'));
+  if(!hrtReady) return hpgCard(title,col,hrtNote('⏳ Loading…'));
+  const ids=hrtIds(), add='<div style="padding:8px 0 2px">'+_hhBtn("hrtNew()","＋ New routine",!ids.length)+'</div>';
+  if(!ids.length) return hpgCard(title,col,hrtNote('Build a routine with steps for home days and steps for days you leave the house. Your calendar picks which one shows.')+add);
+  if(!hrtCalIn()) return hpgCard(title,col,hrtNote('⏳ Checking your calendar…')+add);
+  const iso=hrtIso(hrtDay), say=hrtSay(iso);
+  const chips=[0,1,2,3,4,5,6].map(function(n){ const d=hrtIso(n), on=n===hrtDay, o=hrtSay(d).out;
+    return '<button onclick="hrtPick('+n+')" aria-pressed="'+on+'" aria-label="'+hrtDayName(d)+', '+(o?'leaving the house':'home')+'" style="flex:1;min-width:0;padding:6px 0;border-radius:9px;border:1.5px solid '+(on?'#2B7A78':'#e5e7eb')+';background:'+(on?'#DEF2F1':'#fff')+';font-size:11px;font-weight:800;color:#1f2937;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(n?HRT_DOW[hrtDow(d)].slice(0,3):'Today')+'<br><span style="font-size:15px">'+(o?'🚗':'🏠')+'</span></button>'; }).join('');
+  const why=say.mine?'You set this day.'+(say.why.length?' On your calendar: '+say.why.slice(0,3).join(', ')+'.':''):say.why.length?'Because of '+say.why.slice(0,3).join(', ')+(say.why.length>3?' and more':'')+'.':'Nothing on your calendar takes you out.';
+  return hpgCard(title,col,'<div style="display:flex;gap:4px;padding:4px 0 8px">'+chips+'</div>'
+    +'<div style="display:flex;align-items:center;gap:8px;padding-bottom:8px"><div style="flex:1;font-size:13px"><b>'+hrtDayName(iso)+': '+(say.out?'🚗 leaving the house':'🏠 home')+'</b><div style="font-size:12px;color:var(--muted)">'+esc(why)+'</div></div>'+_hhBtn("hrtFlip('"+iso+"')",say.out?'I’ll be home':'I’m leaving')+'</div>'
+    +ids.map(function(id){ return hrtRowHTML(id,iso); }).join('')+add);
+}
+// ── the builder ──
+function hrtBlank(){ return {id:null,name:"",when:"day",all:"",home:"",out:"",notes:"",special:[],paste:"",err:""}; }
+function hrtNew(){ if(!hrtOk()) return; hrtF=hrtBlank(); hrtRedraw(); }
+function hrtEdit(id){ const r=hrtId(id)&&hrtData.list[id]; if(!hrtOk()||!r) return; const f=hrtBlank(); f.id=id;
+  ["name","all","home","out","notes"].forEach(function(k){ f[k]=String(r[k]||""); }); f.when=r.when==="eve"?"eve":"day";
+  f.special=hrtSpecials(r).map(function(x){ return {name:String(x.name||""),day:String(+x.day||0),first:String(x.first||""),instead:String(x.instead||"")}; }); hrtF=f; hrtRedraw(); }
+function hrtCancel(){ hrtF=null; hrtRedraw(); }
+function hrtSet(k,v){ if(hrtF&&["name","when","all","home","out","notes","paste"].indexOf(k)>=0) hrtF[k]=String(v==null?"":v); }   // typing never redraws
+function hrtSpSet(i,k,v){ const x=hrtF&&hrtF.special[i]; if(x&&["name","day","first","instead"].indexOf(k)>=0) x[k]=String(v==null?"":v); }
+function hrtSpAdd(){ if(!hrtF||hrtF.special.length>=7) return; const used=hrtF.special.map(function(x){ return +x.day; }), d=[0,1,2,3,4,5,6].find(function(n){ return used.indexOf(n)<0; }); hrtF.special.push({name:"",day:String(d),first:"",instead:""}); hrtRedraw(); }
+function hrtSpDel(i){ if(hrtF){ hrtF.special.splice(i,1); hrtRedraw(); } }
+// A whole routine pasted at once. Each part starts with its label and a colon; the lines under a label belong to it. A label the text does
+// not have leaves its box alone. → the boxes, or null when no label is found.
+function hrtParse(text){
+  const L={"name":"name","when":"when","every day":"all","home":"home","leaving the house":"out","notes":"notes","special day":"special","first":"first","instead":"instead"};
+  const f={special:[]}; let key="", sp=null, any=false;
+  const put=function(k,v){ const o=(k==="first"||k==="instead")?sp:f; if(o&&v) o[k]=o[k]?o[k]+"\n"+v:v; };
+  String(text||"").split(/\r?\n/).forEach(function(raw){
+    const l=raw.trim(), m=/^([A-Za-z ]{4,20}):\s*(.*)$/.exec(l), k=m&&L[m[1].trim().toLowerCase()];
+    if(!k||((k==="first"||k==="instead")&&!sp)){ if(key) put(key,l); return; }
+    any=true; key=k; const v=m[2].trim();
+    if(k==="special"){ const w=/^(.*?)[,\s]*\b(sun|mon|tues|wednes|thurs|fri|satur)day\s*$/i.exec(v); sp={name:w?w[1].trim():v,day:w?String(HRT_DOW.findIndex(function(d){ return d.toLowerCase()===(w[2]+"day").toLowerCase(); })):"",first:"",instead:""}; f.special.push(sp); key=""; }
+    else if(k==="when"){ f.when=/night|before|evening/i.test(v)?"eve":"day"; key=""; }
+    else { if(k==="first"||k==="instead") sp[k]=""; else f[k]=""; put(k,v); }
+  });
+  return any?f:null;
+}
+function hrtFill(){ if(!hrtF) return; const p=hrtParse(hrtF.paste); if(!p){ hrtF.err="That text has no labels, like Home: or Leaving the house:"; hrtRedraw(); return; }
+  ["name","when","all","home","out","notes"].forEach(function(k){ if(p[k]!==undefined) hrtF[k]=p[k]; }); if(p.special.length) hrtF.special=p.special; hrtF.paste=""; hrtF.err=""; hrtRedraw(); }
+function hrtSave(){
+  if(!hrtF||!hrtOk()) return false;
+  const F=hrtF, t=function(s,n){ return String(s||"").trim().slice(0,n); }, err=function(s){ F.err=s; hrtRedraw(); return false; };
+  const name=t(F.name,60), rec={name:name,when:F.when==="eve"?"eve":"day",all:t(F.all,2000),home:t(F.home,2000),out:t(F.out,2000),notes:t(F.notes,4000)};
+  if(!name) return err("Give the routine a name.");
+  if(!rec.all&&!rec.home&&!rec.out) return err("Type at least one step.");
+  const sp=F.special.map(function(x){ return {name:t(x.name,60),day:/^[0-6]$/.test(x.day)?+x.day:-1,first:t(x.first,2000),instead:t(x.instead,2000)}; }).filter(function(x){ return x.name||x.first||x.instead; });
+  if(sp.some(function(x){ return x.day<0; })) return err("Pick a day of the week for each special day.");
+  if(sp.some(function(x,i){ return sp.findIndex(function(y){ return y.day===x.day; })!==i; })) return err("Two special days are on the same day. Pick a different day for one.");
+  if(sp.length) rec.special=sp;
+  const was=F.id&&hrtData.list[F.id], id=F.id||("r"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36));
+  rec.ts=(was&&+was.ts)||Date.now();   // its place in the list stays
+  hrtData.list[id]=rec; if(hrtLive()) db.ref("wellness/routines/"+id).set(rec);
+  hrtF=null; hrtRedraw(); return true;
+}
+function hrtDelete(){
+  const id=hrtF&&hrtF.id; if(!id||!hrtOk()) return false;
+  if(typeof confirm==="function"&&!confirm("Delete this routine for good?")) return false;
+  delete hrtData.list[id]; if(hrtLive()) db.ref("wellness/routines/"+id).remove();
+  hrtF=null; hrtRedraw(); return true;
+}
+function hrtFormHTML(){
+  const F=hrtF, st='width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:16px;font-family:\'DM Sans\',sans-serif;margin-top:3px', lab='display:block;font-size:12.5px;font-weight:800;margin-top:10px';
+  const area=function(id,label,val,on,rows,ph){ return '<label for="'+id+'" style="'+lab+'">'+label+'</label><textarea id="'+id+'" rows="'+rows+'" oninput="'+on+'" placeholder="'+(ph||'One step a line')+'" style="'+st+'">'+esc(val)+'</textarea>'; };
+  return '<details style="margin-top:12px;font-size:12.5px"'+(F.paste?' open':'')+'><summary style="cursor:pointer;font-weight:800;color:#2B7A78">📋 Paste a whole routine</summary>'+area("hrt-paste","Start each part with its label: Name, When, Every day, Home, Leaving the house, Special day, First, Instead, Notes",F.paste,"hrtSet('paste',this.value)",5,"Home:")+'<div style="margin-top:6px">'+_hhBtn("hrtFill()","Fill in the boxes")+'</div></details>'
+    +'<label for="hrt-name" style="'+lab+'">Name</label><input id="hrt-name" type="text" maxlength="60" oninput="hrtSet(\'name\',this.value)" value="'+esc(F.name)+'" style="'+st+'">'
+    +'<label for="hrt-when" style="'+lab+'">When you do it</label><select id="hrt-when" onchange="hrtSet(\'when\',this.value)" style="'+st+'"><option value="day">The same day</option><option value="eve"'+(F.when==="eve"?' selected':'')+'>The night before, for the next day</option></select>'
+    +area("hrt-all","Every day",F.all,"hrtSet('all',this.value)",2,"Steps that are the same either way")
+    +area("hrt-home","🏠 If I’m home",F.home,"hrtSet('home',this.value)",3)
+    +area("hrt-out","🚗 If I’m leaving the house",F.out,"hrtSet('out',this.value)",3)
+    +F.special.map(function(x,i){ return '<div style="border:1.5px solid #fde68a;border-radius:10px;padding:2px 10px 10px;margin-top:12px"><label for="hrt-sn'+i+'" style="'+lab+'">⭐ Special day</label><input id="hrt-sn'+i+'" type="text" maxlength="60" placeholder="Its name" oninput="hrtSpSet('+i+',\'name\',this.value)" value="'+esc(x.name)+'" style="'+st+'">'
+      +'<label for="hrt-sd'+i+'" style="'+lab+'">Which day</label><select id="hrt-sd'+i+'" onchange="hrtSpSet('+i+',\'day\',this.value)" style="'+st+'"><option value="">Pick a day</option>'+HRT_DOW.map(function(d,n){ return '<option value="'+n+'"'+(String(n)===x.day?' selected':'')+'>'+d+'</option>'; }).join('')+'</select>'
+      +area("hrt-sf"+i,"Do this first",x.first,"hrtSpSet("+i+",'first',this.value)",2)+area("hrt-si"+i,"Do this in place of the every day steps",x.instead,"hrtSpSet("+i+",'instead',this.value)",2,"Leave empty to keep the every day steps")
+      +'<div style="margin-top:8px">'+_hhBtn("hrtSpDel("+i+")","Remove this special day",false,"#b91c1c")+'</div></div>'; }).join('')
+    +(F.special.length<7?'<div style="margin-top:10px">'+_hhBtn("hrtSpAdd()","＋ Add a special day")+'</div>':'')
+    +area("hrt-notes","My rules and notes",F.notes,"hrtSet('notes',this.value)",3,"One a line")
+    +'<div role="alert" style="color:#b91c1c;font-size:12.5px;font-weight:700;min-height:16px;margin-top:10px">'+esc(F.err)+'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0">'+_hhBtn("hrtSave()","Save routine",true)+_hhBtn("hrtCancel()","Cancel")+(F.id?_hhBtn("hrtDelete()","Delete",false,"#b91c1c"):'')+'</div>';
+}
+// HEALTHROUT_END
 // ── end of health.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_health=true;
