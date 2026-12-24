@@ -70602,6 +70602,123 @@ saAfterDrill=function(kid){ const n=ufAfter0(kid); try{ ufAfterDrill(kid); }catc
 const ufMomDay0=saMomDayHtml;
 saMomDayHtml=function(){ return ufMomDay0()+ufMomDayHtml(); };
 // UNITFEED_END
+// GRADESTARTS_START — 🌱 one place gives every ready-made unit its starting stage for each grade, and the one-tap start and the
+// weekly feed now serve 3rd and 4th graders (Andrew 2026-12-24, the 3rd–4th build: "do research and all the things we did for
+// the prek-k and 1st-2nd with 3rd 4th … and get it all into units", then "send out tons of sessions and get all the things built
+// and done"; the build list's piece 14, "one-tap start + weekly feed for grades 3–4"). The readiness check of 2026-12-24 found
+// the 🌱 button and the weekly feed stopped at 2nd grade (GRU_GRADES 1, 2), and each new unit would have had to add its own
+// grade starts. Now:
+//  • GST_AT is the one table: unit → grade → { stage, what, later }. A unit goes by its id without the ending "_path" or "_starters". Grades are "PreK", "K", "1" … "8"; a grade left out is not
+//    offered. The table, the 1st–2nd rows of GRU_LIST and anything a unit says on its own record are put together on the
+//    unit's record as gradeStart (GRU_LIST wins for 1st and 2nd, then this table, then the record), so the setup survey and
+//    any other reader finds one answer in one spot. A unit that is still loading is left as it is until it has loaded.
+//  • the 🌱 button (GRADEUNITS) is offered to a 3rd or 4th grader too: GRU_GRADES gains "3" and "4". Two taps, as for 1st and
+//    2nd grade (her answer 2026-12-24, asked whether to keep the two taps: "yes"): the first tap starts the units without
+//    later:true and stays at 25 new cards or fewer (test_grade_starts.js counts them).
+//  • 🎨 Art joins the 1st–2nd button on the second tap (her answer 2026-12-24: "yeah i think unless the questionaire doesnt
+//    include it or mom hits a switch saying she doesnt want it").
+//  • the weekly feed (UNITFEED) lines up a 3rd or 4th grader's units the same way it does for 1st and 2nd.
+//  • a subject the family marked on the setup survey as their own or as skipped is not started, by the button or by the feed
+//    (svySubject / svmRowOf, asked only when the survey is there).
+// The stages are a starting guess for the grade: Mom moves any of them on the Units tab. Pre-K and K entries are for the survey
+// and other readers: the Pre-K / K button keeps its own list. Nothing here writes: a start still goes through GRADEUNITS'
+// own steps (_ustApply + _ustWrite, db && !_dryRun()), Mom only, after her tap.
+const GST_GRADES={ "3":"3rd grade", "4":"4th grade" };
+const GST_AT={
+  math_fluency:{ "PreK":{stage:1,what:"numbers 1 to 10"}, "K":{stage:2,what:"numbers 11 to 20"}, "3":{stage:7,what:"times and divide facts"}, "4":{stage:7,what:"times and divide facts"} },
+  muldiv:{ "3":{stage:1,what:"equal groups and what times means"}, "4":{stage:4,what:"multiplying by tens and hundreds"} },
+  fractions:{ "3":{stage:3,what:"writing fractions"}, "4":{stage:5,what:"equal fractions"} },
+  la_next:{ "3":{stage:1,what:"nouns and pronouns"}, "4":{stage:1,what:"nouns and pronouns"} },
+  spelling:{ "3":{stage:1,what:"adding s, es, ed and ing"}, "4":{stage:4,what:"changing y to i"} },
+  science:{ "PreK":{stage:-3,what:"my senses and my body"}, "K":{stage:-2,what:"weather"}, "3":{stage:8,what:"life cycles and traits"}, "4":{stage:12,what:"rocks and changing land"} },
+  sight_words:{ "K":{stage:1,what:"first sight words"}, "3":{stage:5,what:"third grade words"} },
+  // the second tap for 3rd and 4th grade (later:true)
+  addsub:{ "3":{stage:8,what:"numbers to 1,000",later:true}, "4":{stage:14,what:"thousands",later:true} },
+  measure:{ "K":{stage:-2,what:"heavier and lighter"}, "3":{stage:9,what:"unit sizes",later:true}, "4":{stage:9,what:"unit sizes",later:true} },
+  clock:{ "K":{stage:1,what:"parts of the clock"}, "3":{stage:6,what:"time to the minute",later:true}, "4":{stage:8,what:"how much time passes",later:true} },
+  shapes:{ "PreK":{stage:1,what:"basic shapes"}, "K":{stage:2,what:"more flat shapes"}, "3":{stage:5,what:"lines and angles",later:true}, "4":{stage:6,what:"measuring angles",later:true} },
+  money:{ "K":{stage:1,what:"coin names"}, "3":{stage:7,what:"making change",later:true}, "4":{stage:8,what:"needs and wants",later:true} },
+  geography:{ "3":{stage:12,what:"map skills",later:true}, "4":{stage:14,what:"US regions",later:true} },
+  story_words:{ "PreK":{stage:-4,what:"who is in the story"}, "K":{stage:-1,what:"could it really happen"}, "3":{stage:5,what:"problem and solution",later:true}, "4":{stage:9,what:"point of view",later:true} },
+  syllables:{ "3":{stage:1,what:"closed and open syllables",later:true} },
+  word_roots:{ "4":{stage:1,what:"first word roots",later:true} },
+  world_history:{ "3":{stage:1,what:"first people and first cities",later:true}, "4":{stage:1,what:"first people and first cities",later:true}, "5":{stage:1,what:"first people and first cities"}, "6":{stage:1,what:"first people and first cities"}, "7":{stage:1,what:"first people and first cities"}, "8":{stage:1,what:"first people and first cities"} },
+  health_safety:{ "PreK":{stage:-2,what:"healthy me"}, "K":{stage:-2,what:"healthy me"}, "3":{stage:4,what:"good choices",later:true}, "4":{stage:4,what:"good choices",later:true} },
+  art:{ "1":{stage:2,what:"shapes and texture in art",later:true}, "2":{stage:4,what:"color families",later:true}, "3":{stage:9,what:"light and dark, pattern and balance",later:true}, "4":{stage:9,what:"light and dark, pattern and balance",later:true} },
+  music:{ "3":{stage:4,what:"beat and notes",later:true}, "4":{stage:6,what:"the staff and note names",later:true} },   // its own record's stages, moved to the second tap
+  // Pre-K and K only (the Pre-K / K button has its own list; these are for the survey)
+  letters:{ "PreK":{stage:1,what:"big letters"}, "K":{stage:3,what:"letter sounds"} },
+  colors:{ "PreK":{stage:1,what:"color names"}, "K":{stage:1,what:"color names"} },
+  animals:{ "PreK":{stage:1,what:"animal names"}, "K":{stage:1,what:"animal names"} },
+  calendar:{ "K":{stage:1,what:"days of the week"} },
+  word_families:{ "K":{stage:1,what:"short a and i families"} },
+  first_words:{ "K":{stage:1,what:"the first 25 words"} }
+};
+Object.keys(GST_GRADES).forEach(g=>{ GRU_GRADES[g]=GST_GRADES[g]; });
+const GST_RAW={};   // each unit's own record maker, as it was before this block
+let _gstRow=null;   // unit id → its GRU_LIST row's grades (a unit is found by the deck its first stage fills, as GRADEUNITS does)
+function gstRows(){
+  if(_gstRow) return _gstRow;
+  const m={}, byDeck={}; let whole=true;
+  Object.keys(GST_RAW).forEach(id=>{ try{ const u=GST_RAW[id](); if(!u||u._shell){ if(u&&u._shell) whole=false; return; }
+      if(!u.stages||(u.gradeStart&&typeof u.gradeStart==="object")) return;
+      Array.from(new Set(_ustCards(u,1).map(c=>c._dk))).forEach(d=>{ if(byDeck[d]==null) byDeck[d]=id; }); }catch(e){} });
+  GRU_LIST.forEach(row=>{ const id=byDeck[row.deck]; if(id&&!m[id]) m[id]=row.at; });
+  if(whole) _gstRow=m;
+  return m;
+}
+function gstFor(id,u){
+  const own=(u&&u.gradeStart&&typeof u.gradeStart==="object")?u.gradeStart:null, tab=GST_AT[String(id).replace(/_(path|starters)$/,"")]||null, row=gstRows()[id]||null;
+  return (own||tab||row)?Object.assign({},own,tab,row):null;
+}
+Object.keys(STARTER_UNITS).forEach(id=>{ const f=GST_RAW[id]=STARTER_UNITS[id];
+  STARTER_UNITS[id]=function(){ const u=f.apply(this,arguments);
+    try{ if(u&&!u._shell&&u.stages){ const gs=gstFor(id,u); if(gs) u.gradeStart=gs; } }catch(e){}
+    return u; }; });
+// Every unit on the button, as GRADEUNITS lists them: the GRU_LIST units first, in that order, then the rest in the starter
+// list's order. `at` holds only the grades the button serves.
+let _gstSeen={};
+gruRows=function(){
+  const rows=gstRows(), first=[]; GRU_LIST.forEach(row=>{ Object.keys(rows).forEach(id=>{ if(rows[id]===row.at&&first.indexOf(id)<0) first.push(id); }); });
+  const ids=first.concat(Object.keys(STARTER_UNITS).filter(id=>first.indexOf(id)<0)), out=[];
+  ids.forEach(id=>{
+    let r=_gstSeen[id];
+    if(r===undefined){ try{ const u=STARTER_UNITS[id](); if(!u||u._shell) return;
+        const at={}; if(u.stages&&u.gradeStart) Object.keys(u.gradeStart).forEach(g=>{ if(GRU_GRADES[g]) at[g]=u.gradeStart[g]; });
+        r=_gstSeen[id]=Object.keys(at).length?{id:id,u:u,name:String(u.title||id).replace(/ Path$/,""),at:at}:null;
+      }catch(e){ return; } }
+    if(r) out.push(r);
+  });
+  return out;
+};
+// 🧾 the setup survey's answer for this child and this unit: true = the family teaches it their own way or skips it
+function gstSkip(kid,id){
+  try{ if(typeof svySubject!=="function"||typeof svmRowOf!=="function") return false;
+    const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||STARTER_UNITS[id](); if(!u) return false;
+    const a=svySubject(kid,svmRowOf(u)); return a==="own"||a==="skip"; }catch(e){ return false; }
+}
+{ const _gstPlan=gruPlanAll; gruPlanAll=function(kid){ return _gstPlan(kid).filter(p=>!gstSkip(kid,p.id)); }; }
+if(typeof ufAll==="function"){ const _gstFeed=ufAll;
+  ufAll=function(kid){
+    try{
+      const g=ufGrade(kid);
+      if(!GST_GRADES[g]) return _gstFeed(kid).filter(p=>!gstSkip(kid,p.id));
+      const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+      return gruRows().map(r=>{
+        const a=r.at&&r.at[g], stage=a&&Number(a.stage); if(!stage) return null;
+        const first=Array.from(new Set(_ustCards(r.u,1).map(c=>c._dk))); if(first.some(d=>UF_READ.indexOf(d)>=0)) return null;   // a reading unit
+        const u=(unitStudies||{})[r.id]||null;
+        if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+        if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+        const src=u||r.u, cards=_ustCards(src,stage); if(!cards.length) return null;
+        const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+        if(gstSkip(kid,r.id)) return null;
+        const sd=_ustStageDef(src,stage);
+        return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u,decks:first};
+      }).filter(Boolean);
+    }catch(e){ return []; }
+  }; }
+// GRADESTARTS_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
