@@ -2416,6 +2416,36 @@ Animals, Money and Clock tests take this one out first).
   problem's answer is read from the kid's card backs, `ctx.letterSounds`). No such cards → no page, every notebook as before.
 - Not done: the Pre-K / K notebook and Ellis's and Lincoln's own notebooks have no page; no three-digit numbers; no blocks or
   number-line picture on the drill card; the Burris / DeWalt copies.
+## BIGNUMS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done" — piece 3, Big Numbers) and the same day "we actually need to merge these overlaps and make sure current
+families have credit for what they have done". It is NOT a new unit: it is stages 8 to 18 of the ➕ Bigger Adding &
+Subtracting Path. Test `test_big_numbers.js`; fixture `test_fixtures/big_numbers_out.js` (`out` for index.html, `nb` for
+notebooks.js; opted into `control_chain.js`, "2026-12-24"). `addsub_path_out.js` calls it first, because the block sits INSIDE
+the ADDSUBPATH block (just above `// ADDSUBPATH_END`), and `test_addsub_path.js` takes it out of both files first.
+
+- **No shared line changed in index.html.** The block keeps the path's own record function (`_bigBase`) and puts `bigRecord`
+  over `STARTER_UNITS.addsub_path`: the seven stages and their 114 cards come out of the old function untouched (same stage,
+  order, back), and the new cards are numbered after them. starterVer 1 → 2, so a family's copy gets the stages through ＋ Add
+  the new stages (STARTERUP), by Mom's tap; no child's list or place is written by that.
+- **Three decks.** "Add and Subtract" and "Word Problems" (the path's own) get more cards. "Place Value" is the SAME deck as
+  the 🔢 Numbers to 1,000 pack (MFP_PV1000): stage 8 lists the pack's eight Hundreds cards by their own names and backs (the
+  test holds the two lists equal), so a child with the pack already holds them. The deck's clause was already on the
+  answer-card line (`_learnFlip`), so that line is not touched.
+- **BIG_STAGES**: 8 Numbers to 1,000 (20: the pack's Hundreds, 100 more / less, bigger or smaller) · 9 Hundreds, and tens past
+  100 (36) · 10 Three-digit numbers, no trading (16) · 11 Three-digit numbers with trading (30: one trade, two, across a zero)
+  · 12 Rounding to the nearest 10 and 100 (15) · 13 Estimating (10) · 14 Thousands (31) · 15 Four-digit adding and subtracting
+  (12) · 16 Place value to a million (32) · 17 Adding and subtracting big numbers (10) · 18 Word problems with big numbers (12).
+- **Every back is worked out** from the card's own numbers: `bigAns` (a sum, left to right), `bigPv` (a Place Value card from
+  its spec: more / less, cmp, rnd, val, exp, parts, words, or raw), `bigRound` (a half goes up), `bigExp`, `bigWords`. Numbers
+  of four digits and more are written with commas. No card name has a period.
+- **Notebook**: notebooks.js NB_BIGNUMS (inside NB_ADDSUB, just above its end) — the weekly Big numbers page in Lucy's and the
+  📚 library notebooks, right after Adding & Subtracting. `adsParse` got one line: a sum past 100 belongs to the new page.
+- **Not done**: Ellis's and Lincoln's own notebooks, the Pre-K / K notebook; a picture on the drill card; the one-tap start and
+  the weekly feed for 3rd–4th grade (another thread); the Burris and DeWalt copies. Three backs in the Place Value deck are
+  shared by two cards each (40, 90, 900).
+
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
@@ -2623,6 +2653,23 @@ get it all into units", and on overlaps: "make sure current families have credit
 - Left out: body systems for 3rd–4th (stage 3 My body is the only body stage), activity pages for the new stages
   (STARTERUP does not add activities to a family's copy), pictures for most new words.
 
+## UNITFAM
+
+- Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
+  flat list. Display only: the block (index.html, right after UNITDEL_END) writes nothing, starts nothing and reads no child's
+  cards. It decides the order rows are drawn in and puts a small heading where the family changes.
+- `UFAM_LIST` = the families in order (key, picture, name). `UFAM_UNITS` = each family's units in teaching order, as PLAIN
+  names (the id with spaces for underscores and without its `_path` ending; `ufamIdx` turns them back). Plain on purpose: many units' own tests check that their
+  id appears nowhere else in the app.
+- **How a new unit joins:** `family:"<key>"` on its own STARTER_UNITS record, plus `familyOrder:<number>` if its place matters
+  (listed units count 0, 1, 2 …; left out = after them). Put it on a lazy unit's shell too. Nothing in the block changes.
+  A saved copy from before the record had the word is looked up from the code's record (`ufamFromCode`, asked once).
+- No family: a Builder unit stays under "Ours", a book's unit under "Book companions" (both on top, as before), any other
+  ready-made unit under "More units" at the end.
+- Hooks, each one guarded line: `utsLibraryHTML`, `utsKidHTML` (order + two headings), `_starterUnitsHtml` (order + heading).
+  Without the block every screen draws as before. `ufamGroups(units)` → `[{id,label,units}]` for any other screen.
+- Test: `test_unit_families.js`.
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
@@ -2712,6 +2759,22 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
 
+<<<<<<< HEAD
+## SAMECARD
+
+(New block, 2026-12-24.) Andrew, on the units that overlap: "i think we actually need to merge these overlaps and make sure
+current families have credit for what they have done", and "it will be messy but messier the more things we add the worse it
+will get". One card, one home.
+- A child's card is saved by deck + name, so two units that list the same deck and name already share it. `SAME_CARDS` lists
+  the things taught under two decks (animal groups, Earth and land words, rock and animal words); each row is one thing and
+  every [deck, name] it goes by. Names match without regard to capitals. A new unit with a double adds its row here.
+- `_ustApply` (wrapped): a stage's card whose twin the child holds (ladder, learning, parked, or their word bank) is left out,
+  by passing a copy of the unit without it. A stage that would be left with nothing starts as before.
+- `unitStageStatus`, `sdoneIs` (wrapped): a twin on the ladder counts as on the ladder, a twin being learned as learning.
+- Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
+- Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
+  `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
+=======
 ## VOCAB34
 
 - First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
@@ -2748,20 +2811,4 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
-
-## UNITFAM
-
-- Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
-  flat list. Display only: the block (index.html, right after UNITDEL_END) writes nothing, starts nothing and reads no child's
-  cards. It decides the order rows are drawn in and puts a small heading where the family changes.
-- `UFAM_LIST` = the families in order (key, picture, name). `UFAM_UNITS` = each family's units in teaching order, as PLAIN
-  names (the id with spaces for underscores and without its `_path` ending; `ufamIdx` turns them back). Plain on purpose: many units' own tests check that their
-  id appears nowhere else in the app.
-- **How a new unit joins:** `family:"<key>"` on its own STARTER_UNITS record, plus `familyOrder:<number>` if its place matters
-  (listed units count 0, 1, 2 …; left out = after them). Put it on a lazy unit's shell too. Nothing in the block changes.
-  A saved copy from before the record had the word is looked up from the code's record (`ufamFromCode`, asked once).
-- No family: a Builder unit stays under "Ours", a book's unit under "Book companions" (both on top, as before), any other
-  ready-made unit under "More units" at the end.
-- Hooks, each one guarded line: `utsLibraryHTML`, `utsKidHTML` (order + two headings), `_starterUnitsHtml` (order + heading).
-  Without the block every screen draws as before. `ufamGroups(units)` → `[{id,label,units}]` for any other screen.
-- Test: `test_unit_families.js`.
+>>>>>>> origin/main
