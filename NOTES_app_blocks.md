@@ -2644,3 +2644,18 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - `PICV_WORDS`: word → [kind, picture, the other picture, show-it line, own draw-it line]. Must hold exactly the unit's 44 words
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
+
+## SAMECARD
+
+(New block, 2026-12-24.) Andrew, on the units that overlap: "i think we actually need to merge these overlaps and make sure
+current families have credit for what they have done", and "it will be messy but messier the more things we add the worse it
+will get". One card, one home.
+- A child's card is saved by deck + name, so two units that list the same deck and name already share it. `SAME_CARDS` lists
+  the things taught under two decks (animal groups, Earth and land words, rock and animal words); each row is one thing and
+  every [deck, name] it goes by. Names match without regard to capitals. A new unit with a double adds its row here.
+- `_ustApply` (wrapped): a stage's card whose twin the child holds (ladder, learning, parked, or their word bank) is left out,
+  by passing a copy of the unit without it. A stage that would be left with nothing starts as before.
+- `unitStageStatus`, `sdoneIs` (wrapped): a twin on the ladder counts as on the ladder, a twin being learned as learning.
+- Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
+- Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
+  `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).

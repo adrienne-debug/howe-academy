@@ -9,7 +9,7 @@
 //   5. the fixture: test_fixtures/stage_done_out.js takes it out (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const OLDHTML = require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/animals_desert_out.js").out(HTML));   // the Desert home (newer) comes out first
+const OLDHTML = require("./test_fixtures/stage_done_out.js").out(require("./test_fixtures/animals_desert_out.js").out(require("./test_fixtures/same_card_out.js").out(HTML)));   // the Desert home (newer) comes out first · 🟰 SAMECARD (newer, wraps sdoneIs) before both
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
