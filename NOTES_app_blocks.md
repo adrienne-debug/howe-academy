@@ -2174,7 +2174,6 @@ blocks and added to the `_learnFlip` line; their three tests take it out first).
 - Not done: no switch on the Notebook tab's Extra pages (the page prints whenever the child has the cards); Ellis's and Lincoln's
   own notebooks don't take the page; no dollar bills drawn; heads-side portraits are not drawn (real coins alongside).
 
-
 ## MONEYCHANGE
 
 💵 Money Path stage 7, **Making change** (Andrew 2026-12-23: "lets add that level to the path", after hearing the path stopped
@@ -2192,7 +2191,6 @@ before making change, "like paying $1 for a 65¢ snack").
   that is more than the price; a day none covers is left out, and no day → no box. The change is on the grown-up's page only.
 - Tests: `test_money_change.js`; fixture `test_fixtures/money_change_out.js` (`out` and `nb`), which `money_path_out.js` calls
   first. Fit measured in the three notebooks (default looks) with every section on; not seen on real paper or a tablet.
-
 
 ## COINPICS
 
@@ -2244,8 +2242,6 @@ families have credit for what they have done").
   first; `test_money_path.js`, `test_money_change.js` and `test_coin_pics.js` take it out at load.
 - Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
   paper or a tablet; Burris / DeWalt copies.
-
-
 
 ## CALENDARPATH
 
@@ -2362,7 +2358,6 @@ checks the tree with it taken out).
 - **Left alone on purpose**: the lines that print "Stage N" (they show "Stage -4"), and the Start form's default (the lowest
   stage, so now a Pre-K/K one for every new kid). One shared follow-up with the other two units is planned for both.
 - Writes: none.
-
 
 ## STAGEFRONT
 
@@ -2621,7 +2616,6 @@ notebooks.js; controlChain "2026-12-23p").
   this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
   1st–2nd one-tap start, which names Stage 1).
 
-
 ## SCI34
 
 (New block, 2026-12-24, inside SCISTART, the last thing before `// SCISTART_END`, after SCIPREK.) Andrew 2026-12-24, on the
@@ -2777,7 +2771,6 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
 
-<<<<<<< HEAD
 ## SAMECARD
 
 (New block, 2026-12-24.) Andrew, on the units that overlap: "i think we actually need to merge these overlaps and make sure
@@ -2792,7 +2785,7 @@ will get". One card, one home.
 - Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
 - Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
   `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
-=======
+
 ## VOCAB34
 
 - First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
@@ -2829,7 +2822,6 @@ will get". One card, one home.
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
-<<<<<<< HEAD
 
 ## SHAPESANG
 
@@ -2850,6 +2842,4 @@ SHAPESANG and OLDERUNITS out).
   Mom's tap. Until then nothing changes for any kid.
 - Strand: every stage 6 family is "flat" (NSSHAPES `strandOf` unchanged), so games and sprints read them with the flat forms.
 - Not done: no "Degree" or "Vertex" card (no picture that is not also another card's); no tap drill for reading a protractor.
-=======
->>>>>>> origin/main
->>>>>>> origin/main
+
