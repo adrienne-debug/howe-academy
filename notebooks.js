@@ -19829,6 +19829,93 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   }
   // LIB34RULE_END
+  // LIB34MATH_START — 🧮 the 📚 3rd–4th grade notebook's daily page gets "Today's math", three questions from the child's own math
+  // drill cards (Andrew 2026-12-24: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th … and get it
+  // all into units"; the build list's piece 13, "daily math from the child's units"; his rule 2026-12-18: "Everything that he's
+  // learning in his notebook should be tied to a unit, and the unit should be on"). The readiness check of 2026-12-24 found the
+  // 3rd–4th daily page had no math of the child's own: Ellis's own notebook has a math problem a day, the library notebook had
+  // none. Now, for the 3rd–4th band only, each daily page carries a small card with three of the child's own cards from the
+  // math decks (the math facts, Multiplying & Dividing, Bigger Adding & Subtracting and its place value and word problems,
+  // Fractions and Decimals): the question as the drill asks it, and a line to write the answer on.
+  //  • which cards: the ones still being learned first, then the ones missed lately, then the rest, taking turns by week and
+  //    day so a card does not come back the next day; one deck gives at most two of a day's three. Parked cards are left out,
+  //    and so is a card whose question needs its picture ("What part of the ribbon is colored?").
+  //  • the answers are never on the child's page: the parent guide gets one line per day with them (the cards' own backs).
+  //  • a child with no such card gets nothing, and every other notebook and band prints byte for byte as before
+  //    (test_lib34_math.js). A ⏱ Short practice notebook is left as it is. Nothing here writes anything.
+  var LTM_CUR = null;
+  if (typeof lbDailyPage === "function" && typeof lbGuidePage === "function" && typeof lbCard === "function") {   // (a test that cuts the page library out keeps this block inert)
+    var LTM_BAND = "3-4", LTM_PER_DAY = 3, LTM_DECK_MOST = 2;
+    var LTM_DECKS = ["Math Facts", "Multiply and Divide", "Multiply and Divide Stories", "Add and Subtract", "Word Problems", "Place Value", "Fractions", "Decimals"];
+    var LTM_PICTURE = /colored|sitting on|cut into|shaded|picture|shown|point to|this (shape|coin|clock)/i;
+    var ltmSum = /^[\s0-9.,․½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞⅒⁰¹²³⁴⁵⁶⁷⁸⁹⁄₀₁₂₃₄₅₆₇₈₉+\-−×÷]+$/;
+    // the child's cards this block may ask, best first: [{ deck, q, a, rank }]
+    var ltmPool = function (ctx) {
+      var seen = {}, out = [];
+      ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).forEach(function (it, i) {
+        if (!it || it.status === "parked") return;
+        var deck = String(it.subject || "").trim(), q = String(it.prompt == null ? "" : it.prompt).trim(), a = String(it.answer == null ? "" : it.answer).trim();
+        if (LTM_DECKS.indexOf(deck) < 0 || !q || !a || q.length > 110 || LTM_PICTURE.test(q) || seen[deck + "\u0001" + q]) return;
+        seen[deck + "\u0001" + q] = 1;
+        out.push({ deck: deck, q: q, a: a, rank: it.status === "introduction" ? 0 : (it.recentMiss ? 1 : 2), i: i });
+      });
+      return out.sort(function (x, y) { return x.rank - y.rank || x.i - y.i; });
+    };
+    // the week's questions: { <day>: [card, card, card] } — or null when the child has no card to ask
+    var ltmWeek = function (ctx, days, wn) {
+      var pool = ltmPool(ctx); if (!pool.length || !days.length) return null;
+      var learn = pool.filter(function (c) { return c.rank < 2; }), rest = pool.filter(function (c) { return c.rank === 2; });
+      if (rest.length) { var turn = (Math.max(1, wn) - 1) % rest.length; rest = rest.slice(turn).concat(rest.slice(0, turn)); }
+      var line = learn.concat(rest), plan = {};
+      days.forEach(function (day) {
+        var got = [], per = {};
+        line.forEach(function (c) {
+          if (got.length >= LTM_PER_DAY || (per[c.deck] || 0) >= LTM_DECK_MOST) return;
+          got.push(c); per[c.deck] = (per[c.deck] || 0) + 1;
+        });
+        line = line.filter(function (c) { return got.indexOf(c) < 0; }).concat(got);   // asked today → to the back of the line; one that waited keeps its place
+        plan[day] = got;
+      });
+      return plan;
+    };
+    var ltmCard = function (L, list) {
+      var rows = list.map(function (c, i) {
+        var sum = ltmSum.test(c.q);
+        return '<div style="display:flex;align-items:flex-end;gap:8px;font-size:' + L.text + 'px;line-height:1.3;color:' + LB_INK + ';padding:3px 0;"><span style="flex-shrink:0;font-weight:700;color:' + lbT().GM + ';">' + (i + 1) + '.</span><span style="' + (sum ? 'flex-shrink:0;font-weight:700;' : 'flex:0 1 auto;') + '">' + lbEsc(c.q) + (sum ? ' =' : '') + '</span><span style="flex:1;min-width:' + (sum ? 70 : 90) + 'px;border-bottom:1.5px solid ' + lbT().GL + ';height:16px;"></span></div>';
+      }).join("");
+      return lbCard(lbLabel("🧮 Today’s math — from my drill cards") + rows);
+    };
+    var ltmLur0 = (typeof lurBuild === "function") ? lurBuild : null;
+    lurBuild = function (kid, g) {
+      if (ltmLur0) g = ltmLur0(kid, g);
+      if (!g || g.lib !== LTM_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var c = ctx || {};
+        if (typeof shOn === "function" && shOn(c)) return g.build(ctx);
+        var G = c.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+        var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+        var wn = parseInt(String(c.weekNum == null ? "" : c.weekNum).replace(/\D/g, ""), 10) || 1;
+        var plan = ltmWeek(c, days, wn);
+        if (!plan) return g.build(ctx);
+        LTM_CUR = { plan: plan, days: days };
+        try { return g.build(ctx); } finally { LTM_CUR = null; }
+      } });
+    };
+    var ltmDaily0 = lbDailyPage;
+    lbDailyPage = function (o) {
+      var list = LTM_CUR && o && LTM_CUR.plan[o.day];
+      if (!list || !list.length) return ltmDaily0(o);
+      return ltmDaily0(Object.assign({}, o, { strip: (o.strip || "") + ltmCard(lbLv(o.band), list) }));
+    };
+    var ltmGuide0 = lbGuidePage;
+    lbGuidePage = function (o) {
+      if (!LTM_CUR) return ltmGuide0(o);
+      var lines = [["🧮", "Today’s math on each daily page — three of " + lbEsc(o.name) + "’s own math drill cards, the ones being learned first. The answers:"]];
+      LTM_CUR.days.forEach(function (day) { var list = LTM_CUR.plan[day] || []; if (list.length) lines.push(["", "<strong>" + cap(day) + ":</strong> " + list.map(function (c, i) { return (i + 1) + ". " + lbEsc(c.a); }).join(" &nbsp;·&nbsp; ")]); });
+      return ltmGuide0(Object.assign({}, o, { lines: o.lines.concat(lines) }));
+    };
+  }
+  // LIB34MATH_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +

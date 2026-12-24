@@ -3293,3 +3293,14 @@ World History cards about religion: one family setting, picked in the setup surv
   timeline table lists all of them; the page only ever prints cards the child has, so it needs no filter.
 - Not filtered: card counts shown on the Units tab and the unit's own card list for Mom (they show the whole record).
 - Test: test_faith_cards.js. Fixture: test_fixtures/faith_cards_out.js (controlChain "2026-12-24x").
+
+## LIB34MATH
+
+(New block in notebooks.js, 2026-12-24, right under LIB34RULE.) Andrew's 3rd–4th build, piece 13. The 📚 3rd–4th library
+notebook's daily page gets a "Today's math" card: three of the child's own cards from the math decks (`LTM_DECKS`), the ones
+being learned first, then the ones missed lately, then the rest in turn (a card asked today goes to the back of the line; at
+most two from one deck a day). Parked cards and picture questions (`LTM_PICTURE`) are left out. Answers go on the parent guide
+only, one line per day. A child with no such card gets nothing.
+- Joins through `lurBuild` (wrapped), `lbDailyPage` (the card rides in `o.strip`) and `lbGuidePage`. No shared line edited.
+- A NEW MATH DECK: add its name to `LTM_DECKS`. Fixture `test_fixtures/lib34_math_out.js` (.nb); `lib34_rule_out.js` runs it first.
+- Fit: measured in Chromium with 8 task rows a day, no page runs over. Test: `test_lib34_math.js`.
