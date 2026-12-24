@@ -2601,7 +2601,9 @@
   // gets null and no page — every notebook prints exactly as before. One page a week, in Lucy's notebook (before the paper dolls)
   // and the 📚 library notebooks (before End of week; its answers are a line in the parent guide). Writes nothing.
   var ADS_DECK = "Add and Subtract", ADS_WORDS = "Word Problems";
-  function adsParse(s) { var m = /^(\d{1,3}) ([+\u2212]) (\d{1,3})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null; var a = +m[1], b = +m[3], add = m[2] === "+"; if (!add && b > a) return null; return { a: a, b: b, add: add, t: m[0], ans: add ? a + b : a - b }; }
+  function adsParse(s) { var m = /^(\d{1,3}) ([+\u2212]) (\d{1,3})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null; var a = +m[1], b = +m[3], add = m[2] === "+"; if (!add && b > a) return null;
+    if (a > 100 || (add ? a + b : a - b) > 100) return null;   // NB_BIGNUMS: a sum past 100 is on the Big numbers page (every card of stages 1 to 5 stays within 100)
+    return { a: a, b: b, add: add, t: m[0], ans: add ? a + b : a - b }; }
   // the kind of a problem, from its own numbers
   function adsKind(p) {
     var trade = p.add ? (p.a % 10 + p.b % 10 >= 10) : (p.a % 10 < p.b % 10), k;
@@ -2699,6 +2701,216 @@
       (w.mine.length ? " Answers, left to right — from the drill: " + nums(w.mine) + "." : "") + (w.fresh.length ? " New ones: " + nums(w.fresh) + "." : "") +
       (w.words.length ? " Word problems: " + w.words.map(function (x) { return x.ans ? adsEsc(x.ans) : "on the back of its drill card"; }).join("; ") + ". Any number sentence that fits the story is right." : "")];
   }
+  // NB_BIGNUMS_START — 🔢 the Big numbers page prints the child's own Big Numbers cards, stages 8 to 18 of the Bigger Adding &
+  // Subtracting Path (index.html BIGNUMS; Andrew 2026-12-24, the 3rd–4th grade build list, piece 3: place value to a million,
+  // rounding, comparing, three- and four-digit adding and subtracting, estimating; his rule 2026-12-18: everything in the
+  // notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead of it). bnWeek = this week's
+  // page, only from cards the child is learning or has learned, in up to four boxes:
+  //   (1) Place value — new numbers for the SAME KINDS as the child's Place Value cards (100 more and less, < and >, rounding to
+  //       the place the cards round to, what a digit is worth, expanded form, number words), and the paper asks for them a
+  //       different way than the drill does: the child writes < or > where the card asks "which is bigger?";
+  //   (2) the child's own sums past 100 to work on paper (the ones being learned first);
+  //   (3) new sums of the same kinds — how many digits, with one trade, two, or none (bnKind);
+  //   (4) About how much? — new estimates, rounded to the place the child's Estimate cards round to.
+  // No answer is printed on the child's page. Sums within 100 stay on the Adding & Subtracting page (adsParse leaves the bigger
+  // ones to this page), and so do the word problems. A child with no such card gets null and no page — every notebook prints
+  // exactly as before. One page a week, in Lucy's notebook and the 📚 library notebooks, right after Adding & Subtracting; its
+  // answers are a Companion page (Lucy's) or a line in the parent guide. Writes nothing.
+  var BN_PV = "Place Value";
+  function bnNum(s) { s = String(s == null ? "" : s).replace(/,/g, ""); return /^\d{1,7}$/.test(s) ? +s : NaN; }
+  function bnFmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function bnLen(n) { return String(n).length; }
+  function bnExp(n) { var s = String(n), out = []; for (var i = 0; i < s.length; i++) if (+s.charAt(i)) out.push(bnFmt(+s.charAt(i) * Math.pow(10, s.length - 1 - i))); return out.join(" + "); }
+  // a sum card, read from its name: "347 + 285", "3,482 − 1,295"
+  function bnSum(s) {
+    var m = /^([\d,]{1,9}) ([+\u2212]) ([\d,]{1,9})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null;
+    var a = bnNum(m[1]), b = bnNum(m[3]), add = m[2] === "+"; if (isNaN(a) || isNaN(b) || (!add && b > a)) return null;
+    return bnMake(a, b, add);
+  }
+  function bnMake(a, b, add) { return { a: a, b: b, add: add, t: bnFmt(a) + (add ? " + " : " \u2212 ") + bnFmt(b), ans: add ? a + b : a - b }; }
+  function bnBig(p) { return p.a > 100 || p.ans > 100; }   // past the Adding & Subtracting page, which holds the sums within 100
+  // how many times a ten, a hundred … is traded when the sum is worked in columns
+  function bnTrades(p) {
+    var a = p.a, b = p.b, c = 0, n = 0;
+    while (a > 0 || b > 0) { var x = a % 10, y = b % 10; c = p.add ? (x + y + c >= 10 ? 1 : 0) : (x - c < y ? 1 : 0); n += c; a = Math.floor(a / 10); b = Math.floor(b / 10); }
+    return n;
+  }
+  // the kind of a sum, from its own numbers: its sign, how many digits the bigger number has, and h (hundreds with hundreds,
+  // 300 + 400) · r (tens past 100: 80 + 50, 130 − 50) · t2 (two trades or more) · t1 (one trade) · s (a number with one digit
+  // that is not zero, added or taken away: 342 + 30) · n (no trading)
+  var BN_SHAPES = ["h", "r", "s", "n", "t1", "t2"];
+  function bnOne(v) { return /^[1-9]0*$/.test(String(v)); }
+  function bnKind(p) {
+    var d = Math.min(bnLen(Math.max(p.a, p.b)), 6), tr = bnTrades(p), k;   // 1,000,000 − 1 sits with the six-digit sums
+    if (bnOne(p.a) && bnOne(p.b) && p.a >= 100 && p.b >= 100) k = "h";
+    else if (p.a % 10 === 0 && p.b % 10 === 0 && p.a < 200 && p.b < 100) k = "r";
+    else if (tr >= 2) k = "t2"; else if (tr === 1) k = "t1"; else if (bnOne(p.b)) k = "s"; else k = "n";
+    return (p.add ? "+" : "-") + d + k;
+  }
+  function bnKindRank(k) { return parseInt(k.slice(1), 10) * 20 + BN_SHAPES.indexOf(k.replace(/^.\d+/, "")) * 2 + (k.charAt(0) === "+" ? 0 : 1); }
+  // an Estimate card: "Estimate 398 + 204 to the nearest 100" → { p (the sum), place }
+  function bnEst(s) {
+    var m = /^Estimate (.+) to the nearest ([\d,]+)$/.exec(String(s == null ? "" : s).trim()), p = m ? bnSum(m[1]) : null, pl = m ? bnNum(m[2]) : NaN;
+    return (p && /^10+$/.test(String(pl))) ? { p: p, place: pl } : null;
+  }
+  // a Place Value card of this path, read from its name → its kind (the kind of ask the paper may print), or null. A kind holds
+  // the number of digits, so the paper's numbers are never longer than the card's.
+  var BN_PVT = ["ml", "cmp", "rnd", "parts", "val", "exp", "words"];
+  function bnPvKind(s) {
+    s = String(s == null ? "" : s).trim(); var m, n;
+    if ((m = /^(100|1,000) (more|less) than ([\d,]+)$/.exec(s)) && !isNaN(bnNum(m[3]))) return { t: "ml", d: bnLen(bnNum(m[1])), step: bnNum(m[1]) };
+    if ((m = /^([\d,]+) or ([\d,]+): which is (bigger|smaller)\?$/.exec(s))) { n = Math.max(bnNum(m[1]), bnNum(m[2])); return n >= 100 ? { t: "cmp", d: bnLen(n) } : null; }
+    if ((m = /^Round ([\d,]+) to the nearest ([\d,]+)$/.exec(s)) && /^10+$/.test(String(bnNum(m[2]))) && !isNaN(bnNum(m[1]))) return { t: "rnd", d: bnLen(bnNum(m[1])), place: bnNum(m[2]) };
+    if ((m = /^([\d,]+): what is the (\d) worth\?$/.exec(s)) && bnNum(m[1]) >= 1000) return { t: "val", d: bnLen(bnNum(m[1])) };
+    if (/^[\d,]+(?: \+ [\d,]+)+$/.test(s) && (n = bnNum(s.split(" + ")[0])) >= 1000) return { t: "exp", d: bnLen(n) };
+    if (/^\d thousands?, \d hundreds?, \d tens? and \d ones?$/.test(s)) return { t: "parts", d: 4 };
+    if ((m = /^Write it in digits: (.+)$/.exec(s))) return { t: "words", d: 7, words: m[1] };
+    return null;
+  }
+  function bnPvKey(k) { return k.t + ":" + k.d + (k.step ? ":" + k.step : "") + (k.place ? ":" + k.place : ""); }
+  function bnPvRank(k) { return k.d * 10 + BN_PVT.indexOf(k.t); }
+  function bnEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function bnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], kinds = {}, ests = {}, pvs = {}, wordsL = [], wordsK = [];
+    items.forEach(function (it) {
+      if (!it) return; var sub = String(it.subject || "").trim(), pr = String(it.prompt == null ? "" : it.prompt).trim(), on = it.status === "introduction";
+      if (sub === ADS_DECK) {
+        var p = bnSum(pr), e = p ? null : bnEst(pr);
+        if (p && bnBig(p) && !seen[p.t]) { seen[p.t] = 1; kinds[bnKind(p)] = 1; (on ? learn : known).push(p); }
+        else if (e) { seen[e.p.t] = 1; ests[(e.p.add ? "+" : "-") + e.place] = { add: e.p.add, place: e.place }; }
+      } else if (sub === BN_PV) {
+        var k = bnPvKind(pr); if (!k) return;
+        if (k.t === "words") { if (!seen["w" + pr]) { seen["w" + pr] = 1; (on ? wordsL : wordsK).push({ words: k.words, card: pr }); } }
+        else pvs[bnPvKey(k)] = k;
+      }
+    });
+    var pvKinds = Object.keys(pvs).map(function (x) { return pvs[x]; }).sort(function (a, b) { return bnPvRank(a) - bnPvRank(b) || (bnPvKey(a) < bnPvKey(b) ? -1 : 1); });
+    var estKinds = Object.keys(ests).sort(function (a, b) { return ests[a].place - ests[b].place || (a < b ? -1 : 1); }).map(function (x) { return ests[x]; });
+    if (!learn.length && !known.length && !pvKinds.length && !estKinds.length && !wordsL.length && !wordsK.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list, step) { var k = list.length ? (n * step) % list.length : 0; return list.slice(k).concat(list.slice(0, k)); };   // the learned cards, starting somewhere new each week
+    var seed = n * 6151 + 29; String((ctx && (ctx.kidName || ctx.nbKidName)) || "").split("").forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; });
+    var rnd = function (lo, hi) { seed = (seed * 48271) % 2147483647; return lo + seed % (hi - lo + 1); };
+    var pow = function (d) { return Math.pow(10, d); };
+    // (2) and (3): the sums. Numbers past four digits are printed four to a row, so four of each.
+    var held = Object.keys(kinds).sort(function (a, b) { return bnKindRank(a) - bnKindRank(b); }).slice(-4);
+    var wide = learn.concat(known).some(function (p) { return Math.max(p.a, p.b, p.ans) > 9999; }), per = wide ? 4 : 6;
+    var mine = learn.slice(0, 4).concat(turn(known, 5)).slice(0, per), fresh = [];
+    for (var i = 0, tries = 0; held.length && fresh.length < per && tries < 20000; tries++) {
+      var kd = held[i % held.length], add = kd.charAt(0) === "+", d = parseInt(kd.slice(1), 10), sh = kd.replace(/^.\d+/, ""), lo = pow(d - 1), hi = pow(d) - 1, a, b;
+      if (sh === "h") { a = rnd(1, 9) * lo; b = rnd(1, 9) * lo; }
+      else if (sh === "r") { a = (add ? rnd(2, 9) : rnd(10, 18)) * 10; b = rnd(2, 9) * 10; }
+      else if (sh === "s") { a = rnd(lo, hi); b = rnd(1, 9) * pow(rnd(0, d - 1)); }
+      else { a = rnd(lo, hi); b = rnd(lo, hi); }
+      if (!add && b >= a) continue;
+      var p2 = bnMake(a, b, add);
+      if (p2.ans < 1 || (add && p2.ans > pow(d)) || !bnBig(p2) || bnKind(p2) !== kd || seen[p2.t]) continue;
+      seen[p2.t] = 1; fresh.push(p2); i++;
+    }
+    // (4): three new estimates, each rounded to a place the child's Estimate cards round to
+    var est = [];
+    for (var j = 0, t2 = 0; estKinds.length && est.length < 3 && t2 < 4000; t2++) {
+      var ek = estKinds[(n + j) % estKinds.length], dg = bnLen(ek.place), ea = rnd(pow(dg - 1), pow(dg) - 1), eb = rnd(pow(dg - 1), pow(dg) - 1);
+      var ra = Math.round(ea / ek.place) * ek.place, rb = Math.round(eb / ek.place) * ek.place;
+      if (ea % ek.place === 0 || eb % ek.place === 0 || !ra || !rb || (!ek.add && ra <= rb) || (ek.add && ra + rb > pow(dg)) || seen[bnMake(ea, eb, ek.add).t]) continue;
+      var ep = bnMake(ea, eb, ek.add); seen[ep.t] = 1; est.push({ p: ep, place: ek.place, ra: ra, rb: rb, ans: ek.add ? ra + rb : ra - rb }); j++;
+    }
+    // (1): place value asks — the six hardest kinds the child holds take turns; a bit is text, {b: blank width} or {o: 1} (the ring for < or >)
+    var pv = [], use = pvKinds.slice(-6), want = Math.min(8, use.length * 4), pseen = {};
+    var words = wordsL.slice(0, 2).concat(turn(wordsK, 3)).slice(0, use.length ? 2 : 4);
+    if (words.length) want = Math.min(want, 8 - words.length);
+    for (var q = 0, t3 = 0; use.length && pv.length < want && t3 < 4000; t3++) {
+      var K = use[q % use.length], L = pow(K.d - 1), H = Math.min(pow(K.d) - 1, 999999), v = rnd(L, H), ask = null, key;
+      if (K.t === "ml") { v = rnd(K.step + 1, K.step * 9 - 1); if (v % K.step === 0) continue; ask = { bits: [bnFmt(K.step) + " less than " + bnFmt(v) + " is ", { b: 62 }, " and " + bnFmt(K.step) + " more is ", { b: 62 }], wide: K.step > 100, a: bnFmt(v - K.step) + " and " + bnFmt(v + K.step) }; }
+      else if (K.t === "cmp") {
+        var s = String(v).split(""), at = rnd(1, s.length - 1), to = String(rnd(0, 9)); if (s[at] === to) continue; s[at] = to; var v2 = +s.join("");
+        if (rnd(0, 1)) { var sw = v; v = v2; v2 = sw; }
+        ask = { bits: [bnFmt(v) + " ", { o: 1 }, " " + bnFmt(v2)], a: bnFmt(v) + (v < v2 ? " < " : " > ") + bnFmt(v2) };
+      }
+      else if (K.t === "rnd") { if (v % K.place === 0 || v < K.place / 2) continue; ask = { bits: ["Round " + bnFmt(v) + " to the nearest " + bnFmt(K.place) + ": ", { b: 90 }], a: bnFmt(Math.round(v / K.place) * K.place) }; }
+      else if (K.t === "val") {
+        var ds = String(v), ix = rnd(0, ds.length - 1), dg2 = ds.charAt(ix); if (dg2 === "0" || ds.indexOf(dg2) !== ds.lastIndexOf(dg2)) continue;
+        ask = { bits: ["In " + bnFmt(v) + ", the " + dg2 + " is worth ", { b: 90 }], a: bnFmt(+dg2 * pow(ds.length - 1 - ix)) };
+      }
+      else if (K.t === "exp") { if (v % 10 === 0 && rnd(0, 2)) continue; ask = { bits: [bnFmt(v) + " = ", { b: 230 }], a: bnExp(v), tag: "in parts" }; }
+      else if (K.t === "parts") { var pd = String(v).split(""); ask = { bits: [bnFmt(v) + " has ", { b: 26 }, " thousands, ", { b: 26 }, " hundreds, ", { b: 26 }, " tens and ", { b: 26 }, " ones"], a: pd.join(", ") }; }
+      if (!ask) { q++; continue; }
+      key = K.t + "|" + ask.a; if (pseen[key]) continue; pseen[key] = 1;
+      ask.k = K.t; pv.push(ask); q++;
+    }
+    var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the kid's card backs (the app's definitions list)
+    words.forEach(function (x) { pv.push({ k: "words", bits: [x.words + ": ", { b: 110 }], a: typeof defs[x.card] === "string" ? defs[x.card] : "", wide: x.words.length > 28 }); });
+    pv = pv.filter(function (x) { return x.k !== "exp" && !x.wide; }).concat(pv.filter(function (x) { return x.k === "exp" || x.wide; }));   // the asks that need a whole row come last
+    if (!mine.length && !fresh.length && !est.length && !pv.length) return null;
+    return { pv: pv, mine: mine, fresh: fresh, est: est, per: per };
+  }
+  // one sum, written the tall way: the numbers lined up on the right, a line, and room for the answer (never the answer)
+  function bnProb(p, c, per) {
+    return '<div class="bn-prob" data-p="' + bnEsc(p.t) + '" style="display:flex;flex-direction:column;align-items:flex-end;width:' + (per === 6 ? 98 : 150) + 'px;font-variant-numeric:tabular-nums;font-size:' + (per === 6 ? 27 : 26) + 'px;font-weight:700;line-height:1.15;color:' + c.ink + ';">' +
+      '<div>' + bnFmt(p.a) + '</div><div style="display:flex;justify-content:space-between;width:100%;"><span>' + (p.add ? "+" : "\u2212") + '</span><span>' + bnFmt(p.b) + '</span></div>' +
+      '<div style="width:100%;border-top:3px solid ' + c.ink + ';height:46px;margin-top:3px;"></div></div>';
+  }
+  // the page's boxes; c = { dark, mid, light, ink } colors
+  function bnBody(w, c) {
+    var box = function (cls, label, inner, grow) {
+      return '  <div class="' + cls + '" style="' + (grow ? "flex:" + grow + " 1 auto;min-height:0;" : "flex-shrink:0;") + 'display:flex;flex-direction:column;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + c.mid + ';margin-bottom:8px;">' + label + '</div>\n' + inner + '  </div>\n';
+    };
+    var blank = function (wd) { return '<span style="display:inline-block;width:' + wd + 'px;border-bottom:2.5px solid ' + c.ink + ';"></span>'; };
+    var ring = '<span style="display:inline-block;width:30px;height:30px;border:2.5px solid ' + c.ink + ';border-radius:50%;vertical-align:middle;"></span>';
+    var grid = function (list) { return '    <div style="flex:1 1 auto;align-content:space-evenly;display:grid;grid-template-columns:repeat(' + w.per + ',1fr);justify-items:center;row-gap:14px;">\n      ' + list.map(function (p) { return bnProb(p, c, w.per); }).join("\n      ") + '\n    </div>\n'; };
+    var h = "", alone = !w.mine.length && !w.fresh.length && !w.est.length;   // only the place value box: it takes the page, in bigger print
+    if (w.pv.length) h += box("bn-pv", "🔢 Place value — the same kinds as my Place Value drill cards." + (w.pv.some(function (x) { return x.k === "cmp"; }) ? " In a ring write &lt; (is less than) or &gt; (is greater than)." : ""),
+      '    <div style="' + (alone ? "flex:1 1 auto;align-content:space-evenly;" : "") + 'display:grid;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:14px;">\n' + w.pv.map(function (x, i) {
+        return '      <div class="bn-ask" data-k="' + x.k + '" style="' + (x.k === "exp" || x.wide ? "grid-column:1 / -1;" : "") + 'display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px;min-height:32px;font-size:' + (alone ? 20 : 16) + 'px;font-weight:700;line-height:1.5;color:' + c.ink + ';font-variant-numeric:tabular-nums;"><span style="color:' + c.mid + ';">' + (i + 1) + '.</span> ' +
+          x.bits.map(function (b) { return typeof b === "string" ? '<span>' + bnEsc(b) + '</span>' : (b.o ? ring : blank(b.b)); }).join("") + '</div>\n';
+      }).join("") + '    </div>\n', alone ? 1 : 0);
+    if (w.mine.length) h += box("bn-mine", "➕ From my Adding and Subtracting drill — work each one. Line up the ones, the tens and the hundreds.", grid(w.mine), 1);
+    if (w.fresh.length) h += box("bn-fresh", "⭐ New ones, the same kinds as my drill cards.", grid(w.fresh), 1);
+    if (w.est.length) h += box("bn-est", "🎯 About how much? Round each number first, then " + (w.est.every(function (e) { return e.p.add; }) ? "add" : (w.est.every(function (e) { return !e.p.add; }) ? "take away" : "add or take away")) + ".", w.est.map(function (e, i) {
+      return '    <div class="bn-estrow" data-p="' + bnEsc(e.p.t) + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px;min-height:34px;font-size:16px;font-weight:700;color:' + c.ink + ';font-variant-numeric:tabular-nums;' + (i ? "margin-top:8px;" : "") + '"><span style="color:' + c.mid + ';">' + (i + 1) + '.</span> <span>' + bnEsc(e.p.t) + ' is about</span> ' +
+        blank(80) + '<span>' + (e.p.add ? "+" : "\u2212") + '</span>' + blank(80) + '<span>=</span>' + blank(90) + '<span style="font-size:12px;font-weight:600;color:' + c.mid + ';">(nearest ' + bnFmt(e.place) + ')</span></div>\n';
+    }).join(""), 0);
+    return h;
+  }
+  // the grown-up's lines: [[label, answers], …] — every answer is worked out here from the numbers on the page
+  function bnKey(w) {
+    var row = function (list) { return list.map(function (p) { return p.t + " = " + bnFmt(p.ans); }).join(" · "); }, out = [];
+    if (w.pv.length) out.push(["Place value", w.pv.map(function (x, i) { return (i + 1) + ". " + (x.a || "on the back of its drill card"); }).join(" · ")]);
+    if (w.mine.length) out.push(["From the drill", row(w.mine)]);
+    if (w.fresh.length) out.push(["New ones", row(w.fresh)]);
+    if (w.est.length) out.push(["About how much", w.est.map(function (e) { return bnFmt(e.ra) + (e.p.add ? " + " : " \u2212 ") + bnFmt(e.rb) + " = " + bnFmt(e.ans); }).join(" · ")]);
+    return out;
+  }
+  var BN_HOW = "This page follows the Big Numbers stages of the Bigger Adding & Subtracting drill, so it grows as the drill does: the place value box uses new numbers for the kinds of card your child has, and the new sums are the same kinds as the drill’s. For a sum, line up the ones first and trade when a column needs it. For rounding, ask which two tens (or hundreds) the number sits between and which is closer; a 5 goes up. If an answer is off, work it together and let your child fix it.";
+  function bnKeyRows(w) { return bnKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;"><span style="flex:0 0 110px;font-weight:800;">' + bnEsc(k[0]) + '</span><span>' + bnEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  function bnLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Big Numbers — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Math · from the Big Numbers drill cards", "Big Numbers", "place value · rounding · adding and taking away", "Week " + wn, weekDates, "🔢 Big numbers!") + '\n<div class="body" style="gap:10px;">\n' +
+      bnBody(w, { dark: "var(--lu-dark)", mid: "var(--lu-mid)", light: "var(--lu-light)", ink: "var(--ink)" }) + '</div>\n' + luFooter("Big Numbers", "Week " + wn) + '\n</div>';
+  }
+  function bnLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Big Numbers · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Math</div>\n' +
+      '    <div class="header-name">Big Numbers <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">this week’s answers</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + BN_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Big Numbers</div>\n    <div class="key-body">' + bnKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks
+  function bnLbPage(o, w) {
+    return lbPage("Big Numbers — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Big Numbers", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + bnBody(w, { dark: lbT().GD, mid: lbT().GM, light: lbT().GL, ink: LB_INK }) + '</div>\n', [lbEsc(o.name) + " · Big Numbers", "Week " + o.wn]);
+  }
+  // the parent guide's line: where the page comes from, and the answers in the order they are printed
+  function bnLbGuide(w) {
+    return ["🔢", "Big numbers — from the Big Numbers stages of the ➕ Bigger Adding &amp; Subtracting drill (the Units tab); the new numbers are the same kinds as those cards. " +
+      bnKey(w).map(function (k) { return bnEsc(k[0]) + ": " + bnEsc(k[1]) + "."; }).join(" ")];
+  }
+  // NB_BIGNUMS_END
   // NB_ADDSUB_END
   // NB_LAFIRST_START — 📝 the Sentences and Words page prints the child's own Language Arts: First Steps cards as written work
   // (Andrew 2026-12-23, "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; his rule 2026-12-18:
@@ -2809,6 +3021,152 @@
     return ["📝", "Sentences and Words — written work from the drill cards (Units ▸ Language Arts: First Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") : " The answers are on the backs of the drill cards.")];
   }
   // NB_LAFIRST_END
+  // NB_LANEXT_START — 📗 the Grammar page prints the child's own Language Arts: Next Steps practice cards as written work
+  // (Andrew 2026-12-24, to the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done"; his
+  // rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on …
+  // everything should be intertwined"). The path is index.html LANEXT. Its "Grammar Practice" deck is the only one this page
+  // reads for jobs: a card's NAME says what kind it is ("Find the adverb: The dog ran quickly․", "Past tense of: go"), and each
+  // kind has its paper job: circle or underline the word in the sentence, circle one of the choices, write the word, or write
+  // the sentence the right way. lanWeek = this week's jobs, only from cards the child is learning or has learned (the ones
+  // being learned first, the learned ones take turns week by week), so the page never runs ahead of the drill. The page never
+  // prints an answer: a card's back is only ever on the grown-up's page. The grammar words being learned ("Grammar" deck: noun,
+  // adverb …) are named in one box to tell a grown-up about; the rule cards the path shares with the Language Arts unit stay in
+  // the drill. A child with no Grammar Practice card gets null and no page — every notebook prints exactly as before. One page
+  // a week in the 📚 library notebooks (before End of week) and in the 4th-grade notebook (before its daily pages).
+  var LAN_CAT = "Grammar Practice", LAN_WORDS_CAT = "Grammar", LAN_OK = /^[A-Za-z0-9' ,?!.\u2024()_-]+$/;
+  var LAN_WORDS = ["noun", "pronoun", "abstract noun", "verb", "helping verb", "linking verb", "plural noun", "possessive noun", "adjective", "adverb", "subject", "predicate", "conjunction", "simple sentence", "compound sentence", "complex sentence", "preposition", "direct object", "indirect object", "interjection"];
+  // t: "find" = a sentence to mark · "pick" = circle one of the choices · "word" = write one word (half a row) · "line" = write it out on a line
+  var LAN_KINDS = [
+    { k: "nouns", re: /^Find the two nouns: (.+)$/, t: "find", w: 1.1, label: "Circle the two nouns." },
+    { k: "proper", re: /^Common or proper noun: (.+)$/, t: "pick", w: 0.6, half: 1, label: "Is it a common noun or a proper noun? Circle one.", pick: ["common", "proper"] },
+    { k: "touch", re: /^Can you touch it: (.+)$/, t: "pick", w: 0.6, half: 1, label: "Can you touch it? Circle yes or no. A noun you cannot touch is an abstract noun.", pick: ["yes", "no"] },
+    { k: "helping", re: /^Find the helping verb: (.+)$/, t: "find", w: 1.1, label: "Circle the helping verb." },
+    { k: "linking", re: /^Find the linking verb: (.+)$/, t: "find", w: 1.1, label: "Circle the linking verb." },
+    { k: "past", re: /^Past tense of: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the verb in the past tense.", lead: "Today I", mid: ". Yesterday I" },
+    { k: "tense", re: /^Past, present or future: (.+)$/, t: "pick", w: 1.7, label: "When does it happen? Circle one.", pick: ["past", "present", "future"] },
+    { k: "plural", re: /^More than one: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the word for more than one.", lead: "one", mid: ", two" },
+    { k: "owns", re: /^Show who owns it: (.+)$/, t: "line", w: 1.2, half: 1, label: "Write it a shorter way. Use an apostrophe." },
+    { k: "adj", re: /^Find the adjective: (.+)$/, t: "find", w: 1.1, label: "Circle the adjective." },
+    { k: "adv", re: /^Find the adverb: (.+)$/, t: "find", w: 1.1, label: "Circle the adverb." },
+    { k: "adjadv", re: /^Adjective or adverb: (.+)$/, t: "pick", w: 0.6, half: 1, label: "Is it an adjective or an adverb? Circle one.", pick: ["adjective", "adverb"] },
+    { k: "two", re: /^Comparing two: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the word that compares two things.", mid: " →" },
+    { k: "most", re: /^Comparing three or more: (.+)$/, t: "word", w: 0.6, half: 1, label: "Write the word that compares three or more things.", mid: " →" },
+    { k: "subject", re: /^Find the subject: (.+)$/, t: "find", w: 1.1, label: "Underline the subject." },
+    { k: "predicate", re: /^Find the predicate: (.+)$/, t: "find", w: 1.1, label: "Underline the predicate." },
+    { k: "conj", re: /^Find the conjunction: (.+)$/, t: "find", w: 1.1, label: "Circle the conjunction." },
+    { k: "kind", re: /^Simple, compound or complex: (.+)$/, t: "pick", w: 1.7, label: "Is the sentence simple, compound or complex? Circle one.", pick: ["simple", "compound", "complex"] },
+    { k: "commas", re: /^Add the commas: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its commas." },
+    { k: "quotes", re: /^Add the quotation marks: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its quotation marks." },
+    { k: "title", re: /^Write the title with capitals: (.+)$/, t: "line", w: 1.2, half: 1, label: "Write the title with its capital letters." },
+    { k: "fits", re: /^Which word fits: (.+) \(([^()]+)\)$/, t: "fits", w: 1.7, label: "Circle the word that fits the sentence." },
+    { k: "prep", re: /^Find the preposition: (.+)$/, t: "find", w: 1.1, label: "Circle the preposition." },
+    { k: "phrase", re: /^Find the prepositional phrase: (.+)$/, t: "find", w: 1.1, label: "Underline the prepositional phrase." },
+    { k: "dobj", re: /^Find the direct object: (.+)$/, t: "find", w: 1.1, label: "Circle the direct object." },
+    { k: "iobj", re: /^Find the indirect object: (.+)$/, t: "find", w: 1.1, label: "Circle the indirect object." },
+    { k: "interj", re: /^Find the interjection: (.+)$/, t: "find", w: 1.1, label: "Circle the interjection." },
+    { k: "order", re: /^Which sounds right: (.+) or (.+)$/, t: "fits", w: 1.1, label: "Which one sounds right? Circle it." },
+    { k: "whole", re: /^Sentence, fragment or run-on: (.+)$/, t: "pick", w: 1.7, label: "Is it a whole sentence, a fragment or a run-on? Circle one.", pick: ["sentence", "fragment", "run-on"] },
+    { k: "runon", re: /^Fix the run-on: (.+)$/, t: "line", w: 2.2, label: "Fix the run-on. Write it as two sentences." }
+  ];
+  function lanEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // one card → its paper job {k, a, b, ans, learn}, or null for a card with no paper job (or words that are not plain words)
+  function lanJob(it) {
+    var p = String(it.prompt == null ? "" : it.prompt).trim();
+    for (var i = 0; i < LAN_KINDS.length; i++) {
+      var m = LAN_KINDS[i].re.exec(p); if (!m) continue;
+      var a = m[1], b = m[2] || "";
+      if (!LAN_OK.test(a) || (b && !LAN_OK.test(b))) return null;
+      var ans = (typeof it.answer === "string" && /^[A-Za-z0-9' ,?!.\u2024\u201c\u201d-]+$/.test(it.answer)) ? it.answer : "";
+      return { k: LAN_KINDS[i].k, ki: i, a: a.replace(/\u2024/g, "."), b: b.replace(/\u2024/g, "."), ans: ans.replace(/\u2024/g, "."), learn: it.status === "introduction", key: p };
+    }
+    return null;
+  }
+  function lanWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], words = [];
+    items.forEach(function (it) {
+      if (!it) return;
+      var s = String(it.subject || "").trim();
+      if (s === LAN_WORDS_CAT && it.status === "introduction") { var t = String(it.prompt || "").trim(); if (LAN_WORDS.indexOf(t) >= 0 && words.indexOf(t) < 0) words.push(t); return; }
+      if (s !== LAN_CAT) return;
+      var j = lanJob(it); if (!j || seen[j.key]) return; seen[j.key] = 1;
+      (j.learn ? learn : known).push(j);
+    });
+    if (!learn.length && !known.length) return null;
+    words = words.slice(0, 4);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var step = [7, 5, 3, 11, 13].filter(function (x) { return known.length % x !== 0; })[0] || 1, mix = [];
+    for (var i = 0; i < known.length; i++) mix.push(known[(k + i * step) % known.length]);   // the learned ones: a new start each week, stepping through the whole list so the page mixes old and new kinds
+    var turn = learn.slice(0, 6).concat(mix);   // being learned first
+    var jobs = [], kinds = {}, room = words.length ? 25.5 : 28;
+    turn.forEach(function (j) {
+      var cost = LAN_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.5);   // a new kind of job brings its own box and directions
+      if (jobs.length >= 18 || cost > room) return;
+      room -= cost; kinds[j.k] = 1; jobs.push(j);
+    });
+    jobs.sort(function (x, y) { return x.ki - y.ki; });   // stable in every engine this runs on: the same kind keeps its order
+    jobs.forEach(function (j, i) { j.n = i + 1; });
+    return { jobs: jobs, words: words };
+  }
+  // the page's boxes, one for each kind of job; col = [label color, box line color]
+  function lanBody(w, col) {
+    var INK = "#1e293b";
+    var blank = function (px) { return '<span style="display:inline-block;width:' + px + 'px;height:22px;border-bottom:2px solid ' + INK + ';vertical-align:bottom;"></span>'; };
+    var num = function (j) { return '<span style="font-size:12px;font-weight:800;color:' + col[0] + ';min-width:20px;">' + j.n + '.</span>'; };
+    var word = function (t) { return '<span class="lan-w" style="font-size:17px;font-weight:700;color:' + INK + ';">' + lanEsc(t).replace(/_{3,}/g, blank(64)) + '</span>'; };
+    var small = function (t) { return '<span style="font-size:14px;color:' + INK + ';">' + t + '</span>'; };
+    var picks = function (list) { return list.map(function (c) { return '<span class="lan-p" style="font-size:14px;font-weight:600;color:' + INK + ';border:1.5px dashed ' + col[1] + ';border-radius:999px;padding:1px 10px;">' + lanEsc(c) + '</span>'; }).join(""); };
+    var row = function (j) {
+      var K = LAN_KINDS[j.ki], open = '<div class="lan-job" data-k="' + j.k + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 9px;' + (K.half ? 'width:48%;' : 'width:100%;') + '">' + num(j);
+      if (K.t === "find") return open + word(j.a) + '</div>';
+      if (K.t === "pick") return open + word(j.a) + '<span style="display:flex;gap:8px;margin-left:8px;">' + picks(K.pick) + '</span></div>';
+      if (K.t === "fits") return open + (j.k === "order" ? picks([j.a, j.b]) : word(j.a) + '<span style="display:flex;gap:8px;margin-left:8px;">' + picks(j.b.split(", ")) + '</span>') + '</div>';
+      if (K.t === "word") return open + (K.lead ? small(K.lead) : "") + '<span>' + word(j.a) + small(K.mid) + '</span>' + blank(96) + '</div>';
+      return open + word(j.a) + '<div style="width:100%;height:' + (K.half ? 24 : 28) + 'px;border-bottom:2px solid ' + INK + ';margin-left:26px;"></div></div>';   // line
+    };
+    var h = "", by = {};
+    if (w.words.length) h += '  <div class="lan-words" style="flex-shrink:0;border:2px dashed ' + col[1] + ';border-radius:12px;padding:7px 14px 9px;background:#fff;">\n' +
+      '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:6px;">Grammar words I am learning. Tell a grown-up what each one means, and give an example.</div>\n' +
+      '    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;">' + w.words.map(function (t) { return '<span class="lan-t" style="font-size:16px;font-weight:700;color:' + INK + ';border:1.5px solid ' + col[1] + ';border-radius:8px;padding:2px 12px;">' + lanEsc(t) + '</span>'; }).join("") + '</div>\n  </div>\n';
+    w.jobs.forEach(function (j) { (by[j.k] = by[j.k] || []).push(j); });
+    LAN_KINDS.forEach(function (K) {
+      var js = by[K.k]; if (!js) return;
+      h += '  <div class="lan-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 14px 10px;background:#fff;">\n' +
+        '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:7px;">' + K.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;row-gap:' + (K.half ? 13 : 10) + 'px;">\n      ' + js.map(row).join("\n      ") + '\n    </div>\n  </div>\n';
+    });
+    return h;
+  }
+  function lanAnswers(w) { return w.jobs.filter(function (j) { return j.ans; }).map(function (j) { return j.n + " " + lanEsc(j.ans); }); }
+  function lanLbPage(o, w) {
+    return lbPage("Grammar — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Grammar", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;">\n' + lanBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Grammar", "Week " + o.wn]);
+  }
+  function lanLbGuide(w) {
+    var ans = lanAnswers(w);
+    return ["📗", "Grammar — written work from the drill cards (Units ▸ Language Arts: Next Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") : " The answers are on the backs of the drill cards.") +
+      (w.words.length ? " Grammar words to tell you about: " + w.words.map(lanEsc).join(", ") + " (each one’s meaning is on the back of its drill card)." : "")];
+  }
+  // the same page for a notebook with its own colours (the 4th-grade one): T = its unit-page theme
+  function lanThemeHead(T, title, right) {
+    return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">' + title + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">' + right + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+  }
+  function lanThemePage(T, wn, w) {
+    return '<div class="page-label">Grammar — Week ' + wn + '</div>\n<div class="page">\n' + lanThemeHead(T, "📗 Grammar", "Week " + wn) +
+      '<div style="padding:12px 40px 10px;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;">\n' +
+      '<div style="font-size:11.5px;color:#4b5563;flex-shrink:0;">From my Grammar Practice drill cards · read · think · write</div>\n' + lanBody(w, [T.GD, T.GL]) + '</div>\n</div>';
+  }
+  function lanThemeParent(T, wn, w) {
+    var ans = lanAnswers(w);
+    return '<div class="page-label">Grammar answers — Week ' + wn + '</div>\n<div class="page">\n' + lanThemeHead(T, "📗 Grammar · for the grown-up", "Week " + wn) +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;font-size:12.5px;line-height:1.5;color:#1e293b;">\n' +
+      '<div>The Grammar page is written work from the drill cards (Units ▸ Language Arts: Next Steps), ' + w.jobs.length + ' to do this week. It prints only cards the child is learning or has learned.</div>\n' +
+      (ans.length ? '<div class="lan-ans" style="border:1.5px solid ' + T.GL + ';border-radius:10px;padding:9px 14px;background:#fff;"><b>Answers:</b> ' + ans.join(" · ") + '</div>\n' : '<div>The answers are on the backs of the drill cards.</div>\n') +
+      (w.words.length ? '<div>Grammar words to tell you about: <b>' + w.words.map(lanEsc).join(", ") + '</b>. Each one’s meaning is on the back of its drill card; their own words count when the idea is right.</div>\n' : '') + '</div>\n</div>';
+  }
+  // NB_LANEXT_END
 
   // NB_MEASUREPATH_START — 📏 the weekly "Measure and graphs" page, from the child's own Measure and Graphs Path cards (Andrew
   // 2026-12-22, on the units a new 1st–2nd grade family is missing: "go on all"; his rule 2026-12-18: everything in the notebook
@@ -12632,6 +12990,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     unitPackPages(ctx, wn, UNIT_INSERT_THEMES.ellis, "4th Grade").forEach(function (p) { pages.push(p); });   // UNITPACK
     whNbPages(ctx, wn, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
+    var lanw = lanWeek(ctx, wn); if (lanw) pages.push(nbTag(ctx, lanThemePage(UNIT_INSERT_THEMES.ellis, wn, lanw), "week", "Grammar"));   // NB_LANEXT: after the Spelling page, before the daily pages (Grammar Practice cards, else nothing)
 
     var dayAssignments = [];
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, orderedDays, datesMap), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
@@ -12658,7 +13017,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     var cp2 = ellParentPage2(wn, weekDates, dayAssignments, scoreCard);
     if (msen) cp2 += "\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the parent pages
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
-    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "")) };
+    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     // ELLISBANKS: where each bank landed this week, so the app stores it and next week continues (nothing before a bank's start week)
     if (bankPlans.word && bankPlans.word.cursor) out.wordBankCursor = bankPlans.word.cursor;
@@ -14680,6 +15039,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
     var msen = msWeek(ctx, "lucy", wn); if (msen) parts.push(nbTag(ctx, msLuPage(wn, weekDates, msen), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins, before the paper dolls (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
+    var bnw = bnWeek(ctx, wn); if (bnw) parts.push(nbTag(ctx, bnLuPage(wn, weekDates, bnw), "week", "Big numbers"));   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
@@ -14707,6 +15067,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (msen) companion += "\n" + msLuCompanion(wn, weekDates, msen);   // NB_MONEYSENSE: this week's answers, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
+    if (bnw) companion += "\n" + bnLuCompanion(wn, weekDates, bnw);   // NB_BIGNUMS: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
     if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
@@ -15434,8 +15795,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
+    var bnw = bnWeek(ctx, wn); if (bnw) { parts.push(nbTag(ctx, bnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bnw), "week", "Big numbers")); guide.push(bnLbGuide(bnw)); }   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
+    var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
@@ -17235,6 +17598,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (typeof ugAppend === "function") out = ugAppend(ctx, out);   // UNITGAME
     out = rsAppend(ctx, out);   // 🧠 NBREASON: the Thinking puzzles page (and its answers), when that ladder is on for this kid
     out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
+    if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
@@ -17247,6 +17611,278 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   }
 
+  // NBCURSIVE_START — ✍️ the Cursive path, a notebook-only pathway (Andrew 2026-12-24, on the 3rd–4th readiness report's "Missing
+  // subjects" list: "send out tons of sessions and get all the things built and done", and the same day "we use the handwritting
+  // without tears currciulum for all writing just for guidance on that"). Built the way the 🙋 About Me path is: Mom switches it
+  // on for a child and sees the step on the Notebook tab (index.html NBCURSIVE, notebookSettings/<kid>/cursivePath = { on, step });
+  // she moves it on with ➡ Next step when the child's letters look right. While it is on, one page for each school day prints
+  // after the notebook's own pages:
+  //  • steps 1–8, the small letters in Handwriting Without Tears' teaching order, one stroke group a week (c a d g · h t p ·
+  //    e l f · u y i j · k r s · o w b v · m n · x q z): the day's letter shown, traced in grey and written; its joins; then
+  //    words made ONLY of letters the child has had so far (test_nb_cursive.js checks every word and join);
+  //  • step 9, the small letters together: the tricky joins, words and a short phrase a day;
+  //  • steps 10–12, the capitals in the same program's three groups, each with names of places, days and months to write;
+  //  • step 13, a line a day: today's date, one short saying to copy, and the child's own name to sign.
+  // A group with fewer letters than school days ends the week on review days; a group with more shares days. The letters are our
+  // own upright build of Playwrite US Trad (SIL Open Font License 1.1 — fonts/cursive/, how it was made and the licence), held
+  // here so paper, PDF and tablet all show the same joined letters; nothing is copied from the published program, only its order
+  // and its plain upright style are followed. The parent guide gets one page. Off, nothing saved, or no step → every notebook
+  // exactly as built (test_nb_cursive.js). Nothing here writes anything.
+  var CU_FONT_B64 = "d09GMgABAAAAAGIAABAAAAABB5wAAGGfAAEAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGoEsG7FYHNJmBmA/U1RBVCoAggYRCAqC6kSCo1MBNgIkA4oAC4UYAAQgBYkGByAMBxt74DdUrxngHHQHYPEqVVqfS1S3Zh7Um2HMPFX950cGgo0Dgdj8eor////spBFj2w5/uwMAFCUkLQsKbNhpU0KcLmXCVsopuS9nsUtODVlDRSmME2Sk5gVOrArVfY3t7tfghhynqL+1t+Eufuwbz01uYX0dfDT5xCkej292ky9s4nN6c9/kDxYF5y9X0+60BWqonz/Rn/ZgTSQ/Fcr0H/lSO79Eg2AIi8gQlIZJsKKyI5W5FFg6YeRR/N6pZ3d/iD5kd5+G8Bxwx6ssnTwfv9a/v3ad090zNwSsSDFpJBdFjlRUdPKJhSMhvyYShtSbOqI529mTXAQLHvRpMMvTFIJ40GD+7+DfpuqOqASxIG91GaC1eXzyFUV+wUfz/zwR4USMQqegUlYj2rNqim5zzsRqrMacNlYN0Jx2rWMJVKBQSAIE0YQAUSB3uVzsJHIXM+IEL8GCWcVGW1r/p7b1WbvuWzrxzjrxTr3rvLY5T8U9e7t3HwvyZhIIuPEm41iS2D4UttnsgXYohTHVeoTHEVSPL+2rXvj///3a6B3hvTt7HVwy0bUFKs29mZVM+m0ipAoQwOV+qdWmHDdoxw3Q4jEmXdunH1eL1rZkI0FoPBCrdwoFLuFCXP55s9PMWScPkQe+2HvbNZkD/2wLQ6kPDi50SxdsBwc2yyuDwWKWIfIZywsLAMLczBL0jJyaUaLHFzK537+zHLlkgzonjE74+YVunRwMwna+1g1yCIIAA07/hUPuUGd2dgrrk2R6QpClB0qJ1+9PnTaanrG2U3AaB32SmganR1MCFSV1quSlbVDxRPC3DVpI4B+65oLkdO0/igi+zG9AXGtFdtUOpVadxLwdRz/N6W+W3Efw3xK576+9FAb0UZiC6eyLPU4uVOABc9ahOXN6Qj1MklCbclOobKpnj5K0fBAocUp4hRQOJnVmskrXThI/kJ2Wt+WJSjwR5Nd2zsWyA2Q7ZOeBAg/A//9+pfbdf/OTD4H5E6L5Z3fOmQnw8SkA2So8frC7f95OgCdIE6JdDiCokmOFC8EFnhDPlgg8ACpil1atEVVV0QV2ta5GVVZWVhPqOtnyz/f3/Pj/JX+KjnAiR7kHwcYAAwuwmaZIE9Mr6P2kqu+K40mh+auYUsswyfb/fcyWrS0LcA/gI+4BJAUKMglILqS75CbJpfMIlqrfW59S+jJkSqYha4bd2pzNY+YQTU74CAPCXxBgQJBhyIQTLRugdqBDZZPZLycqVry0m1UwUtImn1CBtE0QfBAkGOnoBBZoIBG2i6gpGtjnkyTJ7YZ9fWMXu9eDDqUECZKV4GZDcC4pMhT3+H9ZzhJIYPMq4i2Te50PY7liQXXfu82H51UREFCmWHoCOR78XlgETJkCEolAkl8RfiMH5pqPsMBmYKttwA6PEfLVAfVaEdoMAEOGgVGjwLhJYMorwF7zkSgf+EKUz4IhIgywEYQLOiB6YYEYhQNiEgmIZTQgjokFcUkKAkCOuFoA33s/RgGq77zY1QoYIyH6uwEJYmWq6//7gD9A8HZ1Zytg9bA5/KzaA8SQJdOOtxpBg51Ozg0Lg5+E9I64sWRWnnpg7TUAYwAGKHX8SP4XwJZegeRzeEHKdQk+AnAqMpHQ3ALLLxy58+DNh78AQYKFCRcpSox4CVZaZa112ie0RKkKlWrUatehS68+/dqaNM0B6iGbYiThRRl19ImF4RIU2E1Y2+oWWY6AYzWSR+96LFtsQdlmO0qhIlipMrRKVWi16mBt2oAOPUCfQWDYmNUG+mZMmMR4iz5BSjGmDepiLqhpp2+5znk8c/qJxP7uDxky5cg12xwYn0SgaEWWi48QgRQl1vmbP4F4bpRsNDpCKgKGYRgLq6wM9oGvIQQzMcF8YAcC1zKqf0yHyjLXUksN5IqzhHxRlkc31Ri5ioUWWWKZjTYpUNgi/kcpTcBIigJUlmRpmWWWdA3MRAkZk5LWChaiCmKkZEqcOJrQsiaFmmHp0lF8piwgV540h9xkOwD9kmWTzQCDQWJjIxEIBAIHJ4iif0FhA0dXgvT6l7IAKPkV5rxMROXNnYJajrLFUSwLiQEnHIdkn2Qx9HE+LgW2Qbk1Cn5ITiTRUCDMsmd8hXA629UCowkPVIEfQUQgvBccGhe/OM0wt9+bgWMJctcO1z/GyS3AdXOeZZecQ40FdsXQDjjlioGoM1CazWRZumAoZ6VdOZJTgC5DRoyZMOfIibMF3gkDaqAfdjgRRxJpZJFHE20MsJXntcggqzYi7UR6iPQSGSQyRARi2ddgWoS0CTdjq2ibPk/E+UIkUeoFh1BOlk/pjyJ6M3blIx4VrYKO6IujRdK93GWv/ohNdp69/JXQRgkCUiEiZ50vxCu/L5RshRxlg8JGUGo+uDeM4qiH1NdCBgpQgQksYAMH+CAAIYhkeb+IApQ1DP2xSnr20eVaiOj3qUgno8MLRV9vx+aYUfcycSDS4fDES8B7GpHQ/qsjheaN2U+/lXj/iux+3xG7dJWoP/InCj7ng3zRob8JTRAZ7cOoXqoolO/K9ZR4USNvPfD2s9ZT6uI62rvx0/QJeVhjpw8Mz3zY13qJF/tWP+wjqce66CdQF7q3X+yoDLGvMZzkjwXSDadTEWqIJ1GQErfWfarTWsVVrUz8cvsOIdA8p/f+v/1thZYJ0aic3EbOd3eKqkOvI02D+Vh7z0pqs1smGhI98K1HPtfvU6qzr7Qlhi+dUxfaAvUV3wMPbHosGakWUww+Cf7rOYjAsXF6/N+hCMjeJKtP3CdowcqGtw53lfPEbyfPUH33GnGeL/4lSdCMyX5hweEOqWWs5bVKwRPpydNp4HNi/R3eJTCJZguBFq1+DxzdbWZzZBXMSvHuCgbtn3vtUp/pl/0jtayq/7e/pVdDbMb049PlMQD+afnmBvUth5bDtupQ/8aSr57K4v92P4M0UUMYFulpQhsDIDTSZ/wdfzc/dpTfDHKzBfDh8zmPuiaq7vwOxwodZRukXgysN525LOwj5uhB6hkR/oAW7e5zUKjwTcKTF19+AkmFCCUTIVqsOImy5JFbbb3NtitSpkqdTt0UBowYM+mTCCGFEloYYfawyw0/wk62FVFtly6GxMDEADCWFDbDoMOILmM6TOgSViOOnGnwAnyB0AGy62xo0UCLRctCyUORo6yGrYdthm2nooi6MlgVjk5YN0wBG4CNwMZgkyifwAFHA1404UYbbnQRhIFBmIerydMOF6jFFMMI4UWIfiSwYgE/MlixRjMqtKKBjAOqcUQtzjARjZ7VCzwzoZrUGDNhzMSMEaFrk3BH8OCJ/QV4+/bhi8OP/ygFCHRKBaEvZw6uULYNwslw6IikQimaaeZ4pIPr95AIGcXTsuUgzZ4b2gILGVphJcoaa1E22Ii0Vc4ufPkKUIqVoJSrQKlWg9KmHUuPXiyDhrAoKfG85j1QH/gMOCxgkFFQwEM4KqCKdIMDdXohhEg/pFAx0Q0dtgM0FU7v2zg8GuFH0DjNImJgBKrjD+GbRR4l1dhGTWAB4Bp66uqDVu1YOldAngXyagTfDqp27YLNzs1gckLnX8pHY/oBJZEDdLkLm9D+zG7ts7x6q645xhvcFjc3nTCWQ2AEjEAF3rqRsdmCTBQahcZSImyHJNXBkR8x322JB0+6UwAMPgmNPIk95iTegJNcB5lkG16SbCTJkjsnju8odGuVbfTbkGvyT+kyRgJhtpwt/MvszRoS4ajP3mjhVtsGRjWN/HCQJNwmrv04BBSjDFudOAoUYw0cB27s3Ts5lN8dEgf9J8gLnnjFNo8Uh4MqfUpb3w7owJM8ZtoTeMV+Jj95aQECHFSXqGGDsMbmWJGUOIAZ7KBADA1oARfrb9adprTnGgMZGxnN/ECO5Uwu5UbuJT/V2ffaPglSDClTK5SdaJC+SeIXykZQRGcGlKERYyP4XyxH1GWcxOTiNpxmeoRhIVYwajOxYiaoGxF3YATDFbOG/rmimOYBtc5Cgp5HcIpZKSymwrghjiY8gwzjVrGKgH5f8Qg8sny4sUUPv0p8hqGeDN/3jI4F6D0ekmcz1Ap4+Efq5RebuwDVEL0eZFChQQsy8RD3arOrOfPDVrLt3387vurEF07Rkzoo3+mNrApWMyeVG809k1vCM/OG86YA+MXxZHX274EwJ5xzxS0PFCpXq1knhRGT/vOCj3wXCBhQBa0ww4806sTEmOS4o4kupjjSmHBaR4rtjmRTdmTfWPFEkQu5ljt5lOJU5njO5lJu5F4e50X68jk/C4I5WL2oxS5hyUtbcWUueykKK0NxgYylmb0vrGOrs+fCcwMf/wSfhYpAaSBDtpypuFepRq3+6gw0aEZcGGmU32vkrAlM0Dxt29qbvDYF+hfaDe2F9oGDuh1x1HkXXHTFVde7xdltcHd6tTyY97770Ge4f3lPNEAMOioBNjw+xOQjI1EhOmDhJSAmOqYEavpb7JvXznXmOwug4RgAwIsXAADQ0dHR0dHR0XHt2rVrAAB79gDs2QMAAAAAlJWVde/dp3gO66yzzjqJEqEAAFBQALA4F+vTVy5g2wCOA4CqqqqqMcYAiIAIAACAiLjdFzQJQFwcRQAUFYHlw2vdo/j8/Y/Vob/25ZdItxjpX+n8c50SdCkwzAEAzwMAiIiIiBhjDAASSAAAAJK8vxRaLADatUMLAC0tsJyrHiwEjXh7i4j4+IiIiG3btm3btmVZloiIaYqYpoiIiIiIiGmavr7+/iIigCAiIiAiK+fKvQY4HADgdAIAFEVRFEVR3G63GwBUFVBVAAAAAFBV1dPTzw8AJBgAYANYnCtYSJeLJD08SJKGYRiGYRi6ruskqWmkppEkSZKkpmlevd42GSNJkiJJSiSX54JvZxcwBwA8DwAgIiIiYowxAEggAQAASPIOIgBMTNgCYGsLLOda+i3AMJckfZ8kqaqqqmqttSRIIAEAAEhyVwrAhAkAALCcazILKMwlSd8nSaqqqqpaay0JEkgAAACS3A0DQEwMAAAsj8k48Y8h/FjjjCpEqNjiSTDN6UxvhjKRbdmTQzmRc7mSW3mQwpTnaE6nJ9dyJw/zLG/yMd8LhBmsirWKWfySlrpiyljJ5S5N6cpUjmqscLVWV/XXSG2qHbWvjtSpulDX6k49quKqrON1ti7VjbpXj+tFSbMvSnDe4st5hB/8gPaK349XE5AexoiI5uaIiEgQBEEQBGFqamqKiGhoiGhoiEiSJEm6ubn5+JimV1555ZV48ZQlScrKkqT8jBKXeAoh6mcBmJS8NytmIjFLng99nvztP+JEUpMDchM1aVcAwIqCDuqGPd5WcmX3lMg3naBJvSo4WFkumCX0SjaOq8F3rf6icTqBbz5l3CXy+X5Q4cR56oD9CwRGlqdX5FzHSuXst60xWFyhWCpXrbeX118/f/UMzGyc/HzODphRNq0owQac+gcRsnhRPI8DPSU0d02x7rYWEWK1uASImj35T61Akc4rtUarOxxP52uNhZWNt68/fUNzW2d/X14UiiElktnivzd6szMYTWYrDZQV1thgi3zFylVr02PQuNd8Etw9YPFYYuSDda0EFtDg0YTC4PDnY9FiwVWGQ64oLJGYIneZVXRqURbT/g1n/MEn8jT3CisV24QFQjPMGcdawamUbXY35qsovCDaorP4XRaKrUX5pRqFVpwvRTq+SZEL2qFTH4VhI4bPjwBHjFjLLNelW78Bo8YAzjreRRbnm3kplmaimRRz/KH5nZhfCARakWZjitOae+krNDYufTmLqieqpx7WxxFNmI244R2W0TQGxvx4MGrHtfFsfJ9Y0nTGTPc0zf65bZ6ad2blvDQfz88LkjIMWbuEFpfcvowtB+RLS/7SeGq6tbxaAfrcVb0mr2lr49q1Tq1H1mtr8dq63lu/bmiW8abfnBu1Bbfebct2Yru1lW8fd8Rd3C5jt2WXv5veA+xz9+Z9zssJyRM3DzscUlDKBoJxATtBjPXsCkKcZDfC/6x29L3xvjjrDfy9s5OjIq0nrLSO+VIBvqs8O9K2ZjnuwNWcymRJXMWrMnNW44etZkOvodWfaIPLJlwacXXANeFqzdlsHd7SgucUzvyYgEshLsq+vHsxg7pTW+3vzPB2e3A75bDPPddU7HFHk1XeayHP1lZS/K+NYF+1Q+ynlPO+vsyshp9YL47jO45dOI7guILjAY4BHu8yPwuiGU6nPgOeZG8+6sIqxqrF6uVSZiYKcfjgCMYRhePnPuYduM/Y002hPJtUqXzwFGOlbPMRMZYVVgDWr1hZWHKsVb32bfO+Z6gcn1Xqa6naXhRGlBblgm3KDdsp3XYkxVYKskWptuNEcBm3ALqUEPDuoocJEm/7hrnybvmOb7I5N5F5nD9BzQO7iBBPGA+YaocI0+pAi7uwghlhiCYlrsNmqEEqiOK2junb0rBBBTbC+RMLPGfMEQdOp6rP3Mk53JqUCJx8hAxv9pnUpo9dUoivo80Ln1pldTYrzXefWmd9PILtQ0pEhzURI5YUd2BH44QtM+NoDTdkx2WImW6Ykoap8eetU7FDQfVlJfVTYactzIuLaKzcf/lTKIae/QAv+RumF3Ogtw4BQMsf8h7xc/nPeEoX+8Hs+pLI6S+FnA9/+Hq4a0k6pHLcc8qxokF3ibyZpFcATuw4X4jmyM2qB5nP4HN+/SqyqxPJxSQ+nc9Gxc369X+531t+j11TPbVr79f/ffQYmIFPk5CABUtmXGlzpMWODl0zic2izzwxEQcF5sHMcIc40LgyhKRQJmFsGtMMKtMyT8CKPWsiLhPylH9x+OkFXlOumBSvCYXQrHJxgYArBQ1eIx4v2zgbDmz9qNrn+peTkknY21VfQ/kOdOcJAHryCqBcCOX0xeqlXXxqhyciEjHK7r9JNYqFmg9odIZrf4IMk+PjBSvcyqmCWh8RVXVB5Be0JCXkyFHrRIjokWGl//mAuDl0bYlBHJmDWGNdnNcoiNwqS+CxAettqhuAivZE15nbQ0/ey8Z4TvKq8mOHFysAwTGOU/pqhniMmExNSyKK4XlOAA+AHUBBoPbkT0iM24xKxXH1OoQiUEHO2AYHATCwIodOZ8YcC9p0WTVGj4cQYfpN7MoLPHIS7MBCIi5KMcAABTAZi2dlWZrRymNCUPCjJAoGZdoq3jWEVmupWCwlQ+4Qx3CCgeelWEGp0mwxWfwWa7KmeLdKRkmJitFLeblao9aatGqTKqaKx2PEwSOiEwZpjiFi9dl2+Wp8KqdKr3dyBFsJq4k6ojoPSIdYXsuEs/jZZMIfeOw+qOfrgJOpVAG/7LqTXGWxGEwICwN1KhiMRHHx8xOFXKYwGJUyg1mhjCKMpGYx8E8WsFVzGdLLgOjVpFDW8/tpXVKz8aP/tLPCpHkent8ON3weF6Np6rpxhzgnp1ZSJQs2Ue+FNRo1OoNBY9RpNH+SF/x7if+GjiFwFdix8GcLqRvaMYaGyBBuBBqXJMeYuohUG4Cxn5HcpzcAVNaqUCvZ8/FOQcEsC4wwgkq7d1CCCCU1GbBc18uoa/3p133O6p23cYO2R7QktBTS1yASk8UzO91KxNJ/LkPGPzQKkVANaMhldXclrmunpG0ax7Gz6pEh0VXGrBnYpUJDnd3HZnwd9H+TFG6BJ1TKC5+G6K0wddIKuclSuh3Rs0B99vqA02zl7OcTLpRP62lQxoXbaNdUjkI8k+Jk0aF8nNPt0VM68+h4g49zpB8HCOo2IZYE7GCHXuWFyoxPEuy8YAQmXWeJPkjDrAWBs0oUHPHL+dOljEzo/kj/7JKF+uWNcJrogoj+50KjLIL+dCesF+B0NgzCEMe9RWfNo5zhVS5Tx2S2WF9MqCN9pREtDlemUU+NIiAYCuD3szLjEnRJMIuFbXlgxCDNSqUg68e0Pi3+vmqBJ7OPiYjyYZkhS4mgpDWsOXa2ZNgyEfP94cPukupAmESOUhzS9d1eI9RKAZC2Zzb53A1IgQuFQ0Ogf3QplLN83HnAtEEgc79PWEnhgN0CLzuVMp9ygRefBTV+rdYlk8iIFnZQ1xkAr0xNuFKcjxyKzMK1BN6zFs54SYl/YJyCRczhfp82zJpJJZsRzlVhWE6Fub4vE0oYolkurDGT6hlPLsZn6YIFkRFmBNOPFRGG6Xgn26Jih43lv1xMQB+893EBfUkS2u0+u/YBD85RDL/+TLvMQTEzwteFxsX39lzn5Bh4gkkOoYNumxkRVbk5ue/oj4UpQI1mqlkGP09rZfHy8E5gG+BOz5qOSJQhwsRa8RqhMFH3fPYdI1JU33DAs1COcQRzDN8HxHhUUX5GwW8LEUCiSPyce8cdgKSFYUv8PRtb32dfUPfLvp0mZAKAMMArIfGj5FHchcSv7kTXwEhvaKutjsVwyvgk290GaB6ZtozP3Ce6ARKhDiKcRCfdy/b9WlAp0H3N1+Zt8lc2yMzQZcvrc7AF24L7Pxzot4RpFXsTtjRrrPwqPx98ZhQdyXCsnwmWp3+/ncecDG3oU7LHvA84A2w61bY1EnQRTkhsyyyhUZfZ9l61Coc4wyHm6YRQnXk/DZFJ6QTs0jDJB8Zzs3qEiWp/lJv9NF2UA8v3qg6bqavica5Vqr849bguTq4eprg8hnQDIu79mQx2KjMbJ1mhoprOELUwnU8lVvmEmTBt0QLPsznUnrQwjwTYJhgqzXzROSeVuFhwqU4jKkFY1fzw6wBo5gxI5uIqzn0FpMQdY0ij7JUJfVLgJMMwLTOcpqBnpjm/FHK6vNHXBkawE9Y4ezi2lJW5iBvGetRXIBOtS1eFhS6phERgna/QccrnxbWhsq7LfeUT7K/jDJY8ynFoiDMsCeofKIaEdN/tu4jy6dBgmXKh3QpA15Andqyooxvtp29AhL1rw4BQ1pUq0dN/IWNMBsVI+7OJQkuUFVmHDC93SbnK6H7Ghi7tGiLe7rg9qSHm571ak60Bcj8jXy+dPnsd5YHDerof2zFKFGdKblBvs9VSmIkF1cHNwYfEcrad56dVaYe38Pn1hBp+utJOAbK1scdDZTTvLdEKqPfZxzI6Z1FlqsxUGtrrhQh4pgVNpazjrICWSbxxbNnAOkDNFjAeDRQW461dBDPKRNnFxWNKkC7yLlXoBBajeJGS+1iZjlTppDUumIgCjFXtPKEgzJN6iZqWG6gwHKZ1GSDvxfSZ1lWfr9zHQbRyQq3szWn30fMnPQV+r5nM3KiYBHm04m3K1LUHE07FrrwRwNIQvP9L8xsGj4sZYYYDiEmvPWZ27k/bJ2DJG7C9XjOeIanTgGr9ObtOgeHOV+YJT0oi5NMyy+1VsfQ2NthLCkM2ykjUSyp6hC/R0H4DQKAINZtO+nG7CTdNei4DKdV5p9m6Tt2S0hW5SAGAwrEcb6U1Sybc4xYnHfns8Y5rb3zlkzWXX7Br3cocFQEWwJFsLW31BqUevVgirir4rpDxmDb4OAlQHSxaFRHV/pdXt0EEczqlS8URML1OFWRgAM0/XpDW4nVuafa8JIJxhr2q17uVbi3xDr3qgQRPo+Ow7RY05c+3HZ7B2E9Iq8IjuW5m4eApouQLVcifH5dTh/FTLORoqmnbetose5t7utUGTufJCr1GkB4M8EUT498Ctuef+yddm809s+y92B7mS9nKMlc80rQ1Vu11d2RpvmH4Z5NlsrV2t3bEQ+g+nUF/vuuxkAdkUK7NSTeuObKa+1d3kZdwrpI3UL6K/18WpXgB7S4x8xKC+VHdTeXi2FeeOnSxHeXrJzVdtcqiFAn9yGVSfE4FPFyD8WJY05XSwm9CUEQoILqPp8x+EUDRejLHEyqP1ngF2S2ZQmhS33F2XnoySlw90hW1yHGyqai+YEe1dIoSk6LPtXNYXgTTmqqw4gobK+IULCj2yGM5821ewUyC9eAFspRFY1vjs14kNJnFy9Dk/UqEY0PoOOIveamzk1MtL8DjpJ1ymPhvY6kZUqfRXSP91l4uBJgTtWqoeY86c88PNzfvZL6LqxcVJisHcl8HMGzs5mijSiEemT8J04YBVVqgwFXvLBLZ6xTIupaM3KSY45NLkjp68t4XMyNuo4/PVpNHs3GrCfD4RdOxvaCNQ40LwGV1rHwPjKC0rQmBVII1PsAxeU9PBg9mq4bhuh4KKEadSG2u3XNR5Ufeq+r25Nj046U8dgLQTpBpxU3ZZSAR07kVMZqVLcj8oiQBCNRswVOn17xOSNmvtrcAzMrbuQnknvwfQdJgmGuzD5tQqKBnj1hZLIgrq1oyElOVAqTZpttMuPhyfn12CAzFQhz8dL+6y8ecghS9mV+18erlaiyZUdvzaAlVbD7Ed7RrcQFK3mnUYfyVOnqioNxYfE6DnEMcQ8l1HQrRmee1X7DTgxiNqUBOLVvqABtpPsHTHKawtJ3L7o6DhYKKEYp5xplBnKZ0rYzu6ZMTbFWoRXATb6U+xyFFpGL4ARctCGQNag+pY1B46aC+ZOtZHUTpP4cozwFUL0nydpRXNWggc4SrmkucRdKj0iXLWpkV4hz/KWVhaJZK4A9pruuYyvuf8q4idssH0c6JbsrWXLiG9hoGsHf48MjAylitSb1Fu0HA0Hhi6WdWMF60IIrVsXxirfnn4CmDg2MA34GvvMP620nWnIGibH9DJMbuBQh4AjIhaMfzRCZP1gDlG5A3Yr2OO5LFVR/qN507G5o85ky0Q3dCsfxq/2b6bu7/khs2eghHm6Yep6VnQ18DqP4FFpHaMN6IRxjB4ISn70qNdTZsGF+QUokFAUDe9g2+pbZqDRWFLWldx2yi+kJOOtexAi9n6trbZcvWZ91Khk/VvLCOjiDMsyIQWSVk6UWr9B1cT0oetWLo7iMvztC0DWLuljb8ErTGuXi+TxwQLrp3OCcvNofWsfqAoQQpgCXMA7JN1cf8F7n5gxcdirPKV2TNn6g3+gU0UNVIIij/YsxoHXGzCcLPN+Zm/tAL1pLy7Xw9k6D6cbBITzxxcbECzewYzem8oTa1AtLFAZAima6fLUsP0wyn7BfniwKwsmHlAlZja+qoOl9PcwnyyoBT9W2NOqcfNsDaclqUpFM7Fb3G6bg29uPbaQxGSCkiMDVSZnyuU9bN49Anr2Dv5J1iWysWXjbc9R5iyMVHn5nkputUB//xQEnWTdut0IB76svybX4wWNnYkh6Z/MfPqS/cUVfTMNaiY+LXghMm22N1cQAvWl02EFH3u+UR1C0+yqbIRoXnzecvOFaoxSQI2GqvXZckMwUKZni0jMbsyzaxDWTqdKWb5S1Cv6abTNumk8EC6SEa/zVF4UYzncXNY2WpxUBzUPP1J/EKjnPVExdKrRE9QBCXetFFS7WqlAryADhUyDJ1Esiq9ZTpS8q3C7LbEJ73ogh2xiyb73hN/fOx82zlU1NYSWllrmEGNm742swRG7Puyi1v4lAZDE8If+5X+nZ+JubcDxOre1fcXogMWNYqdxZTXom8OFvFMJmZvsaY/GbZvrodBBs9r8rIJ/eLSYdK48zg8NkjMd0aR3qQ/Tf4T9HG0GgpI45FRrtSaif++LjisZweISk0C7H+KXnMO3L2ks37fsj3mEehSrdtIlJd3XQmboQA9CjAhB8RjzrByRe+KE2o28WWFpY2XtZbBOuhk+PldVGbh5+vTl/tfAOrQhSHAQgtIdwHEOCMRMXPuD4F0RZUhy9KuGGN+qWNRaEoKLYeWYFwS+az+5UE5vi6elF+vSk1buAMY2m5RVV0EPThiXF+aQqhOJltxQ0F31LhoWrZ8wWwUwcMVwE+QH9+dv/ERAfpbYqLC7c+x9RrAvTXS/6gWCYHdY3K2U84/XIepK/VfJoTzanbBZyDm55YV2Mif2iuzhGQrNh7IH6i0KytNZJ0lrDqyvy/4zN26mq/Up/n1CAH/3fiHMmfVa3l7uqypCJqNlF1cQGKJYojMXs2XZRcJbjjNCpOfapaMLfuS69n+zxs2TH3+7G9jzAWY8A+dDON9Zo0DGAaUj1xm4M3XjNzmmB9Lcly3GKhbIzINVOg8adIctm2jU35BJpRFZGWEvZ+3vRNFlZgwo0ieTTTd5asnUK5cURf6subRMzW1U7EyFEAD9oXvS/RrJufSkG5oBmlfrNjtJqIIiN5KZ26SGA47F+fbFRxwXdJNBu79FIopk4dbXUK9VHVYD39uKxI5eitCBAugsipCVCGq8MIqCDIdViPnF+6CYl7bGM0Q53PKA19H3gxELcWGFzfeeh0NaJnlrk4piTnEFb3hZPhJAHbMZCSt4gvEmMzraKyVaTEY8NMUQeyP/icxO4x7lN4hoNddkKopgjkqFgCIfObqs18X+AqIKkuVCUoEZv8F7eeEjgty5r3pOAVYUqpgRYHrE6iWpVSo+Ov62C4uF08TRJYFemV6ydHkcdw5pCauFPDJMMBy2E7Sp6VX7GmSMG+UTi90kpVpJXhyOKcnrcSlyKyNXz0EaejvQLqGgZh/WGE6HjTPCnSvTKoAiNkVPnnEHJZhrBj6FalsN2pecyNlIsQU9Z4q4OEcaSxdcmrHVfZh3EaHT6Jv+vv+NRqG9DtWglqvjzBlVc1kd/GnTUcm9R7trGZVmgov8jVNl4XtYgKZpWfw5AMdmG0dfjYhCRHSbF2iXyT7vTNPtu7CK4whxBtQVQJ9flsyLGXyUT1iNm+gBsLhHgjDkIInmZG8BQCq7pf229k3jHjKA3mkjO9fW69rmsukraffKQDOQTfwVjOCf6I4bSX94VAx84A9A2e5npIHza3JPcH8d0RhUHS1V8dE+a7W/W0+fTXzDtB0NvBRzTGb6lmKmL1aaUKzjQy0bL+O8f3KGxlMjmqUHd9yyLRf5R9O4/outUNGoNg+h3JZV4SZ2eXkSrcUo2Sn4SBXGYTeex+hbR2J1uiJP+f1HNTBQpnnF0Qjf45O+kW2ZBgK1Hd+8gnSjBypQKIgioaZ/NTPnI262NI71/nhKYLjGSHFiZ4nqrKZaGyEI8zcVe+vY5ON6q+70aJxRn2H1Kj7UHY1JJEA9uRY7TBfy69oULPtonirBIqukc/tYxV2FyWtXvRgXmiOsWZsEhrFDyColWGf6hGfi84GcOkm1DCoNt/kHnG0I1MWguc25Z6R284ybiUql+80xQhxk9WlrxDcgMufNZaEvkHnDwTM62J6TWeRv6b2BW3KfNDUXU/GtWKkpPGDXiK1fKGCa2QJSwa6ir9zgGwijSOAZNdA9PQ/zSQ7enC5lI5Rm/fDfRJTEmC6xh7eRAcblM15AbDsB/OKZB5WsOxkaR8RSLBsKep25FTkIVyYwta6K3VhwkB/eVhBB/HNTwsGHKIyNo2fFI7W7ZtaMWrtbHwLDz+1Zz5G8Cn8Bl2JWll2SyYBWvW92Ej0vK+2dK1gQzVOxKWZtILMNnbrM/vwDPu0iKnIikc5goS09vw0tfpqIMT/iiQ+BlJ0EoQxr4XZEmLa62YcP8MS43cOL9J1mgkx9UxL5dWUD7RBE8wAVq8x7V6gW88grdqgCAaPqtfYc+vjd3AkkA1cJyU0v9U8Hmvr/KBoVwFzvhXjVpNAXYKHnPiRSEn65h0nsCViwScGFvGEys6awua35FTy0taLMmGFSddUqywcsVsGcG1qm530so/WdH7maxOSgXFJGBmwYWzteVWW9PFmucu/mgd6BdIfS3dyzaij3+YAnlzph99YyeketiPH56BJeTtUEGb90ZFuAELWcCTcj14JpL1GEfH83hNYP56eMqQ4hH/k2s/Daa1nX2Xzy1QVNGxbCzTk2x1l3UuLdwMWytJCcNzzFap7gRD61SUuskkkJl6LHOeTph58VX02NhQeb3KaJUCt7KTJqW9MOI9dbwnlp0J8W2b52ths+vOscd0LFg/LB6/42fsK74gV4VPlX3CXSfQAVxu2NCEg7iU9PBuduXzONkC+3k2f7mWg+VgWR67TYERhELIXmaLouM6E8BwlhvhVdowDGM4eFfwdB2PM4Z1CJ/iCP/X/2TH55mJC+znpV2kq9kWTe7ah56wHXiDLcX6hpwrR+AN+kipDBM7NPUZR9eVpTvjsOxKuZ0vS2TlgD2dnROXivnuhLxsiGt956J9wMFK6S42WZJZ1ywBPB7TxR89yRS64qS1cQdwAabvCNfyuI2Qog3RKeXWkYK0xWuNAs/Zd3n8AkY1E5qq5GUtuAEMFtps87XSg2Qd/B7aCePOwtbhBjJl1OZtpvtVlugFSpykBg/oE6grKkdIu+F78QqqNRAxVZPYqpEr58Cufx2QU+3BZl8FcDASNCgIqaljrLzlt1kH/6j8/eD3Nyf/h2LjCWo0JPMi1gTA4lvZpJvXHFBTq87NN/LUMGXzviKKIfBX1fx1ZjDtReir82nVAY44toCpjuUF9iyEUDyTxZUT6uxFkH1zzyA7mfInaCBNyPj4UGHisxIqjdH1MAMNFjfYi0pqA1jv1asug58j9SDOEunnEI6kRs63lJyrrbUBeG2Bwk+9PnsfPxtN2T4nxHOxawwFLCJBGN5+KLpAqYhUHXqRKhZkbiMoKPEUZ08N8CwSLWgS7CQR++eC5dMsvG5Z6dipMdNMGy2PpEIz8gckHGAgVzCDyatoQL7K8yhGOZGcQOy4eSr210wGBVh17lKeIA/Vg5dvlMjLVJmV2iDj902dD8et5zyE78G8C99Ar72K3ibprXrCs7YgbayUrE+V092UudTQQC2wRNpJ3uAuZjOrFfNc6HTLhB2ZLSl6n6HrOrEWczzc1QMdQJyneQiqRL+3nmCVOkq4/Gx0J072zGWwlgIKL/tJtMi+iZaWmBOCHQX8uBKh1ibKOUzJI+5KCfcKgeyYc2w+c1nbyej1yJqraDSqYQLzxrpyEIioYSDfYq3LOHSdUenTN8lkG+bT1Bys9RmtyCVtFijivSytQeDbdIiUY0ay+bXjigjQdpng47RlYkOFhFPi4v5JzTp8wBopkf9gTw9Zlf6Npq4FaqWcIlUgfUy/v8J0YOjFi77UIn2I4iBCmzeaFdkSgNTyLe3JIazentnK+z8oeT4c6wEPIM/TS/MUvgkHPXMabAUJ7f/BlxjXUKsKhPvOXLkSlLOMGjh+ZrKgZzJhBmtMCIgFlgLePSTy8FDVsKrsjsNd8DJF4lr4P7nMpqgpQMw+vjW+YwPoQG7Vpc8euYFZo09lLCH49rXSGvzKDHp2rCK5KrwfBzKiAW1n2V2/566Cvr9HFQioi8/2cODoHAeT1Xg2t0ZhFNVCR26ZIUXCc21qBrA6dKo9v447ZesxVt2WGXLGxr3/WKx7uwRb81Pf+yItkPku9Uu78n+pdSV8Rx+SVXs3tQJYvXrDW7U+KOU5NzVHYSTNtPcl3INbdqGaNs+UMTft+QfRtGU2YGzJfOIeqWZkfnJNqAa43YgJ8mXRYmHIRuLXUShDk9ujKaH+bvazwIRfMc3wGq0giKmG1ygU4xHpiTtiZ627kt1kA2b+EFho4mP0c2w2pjdZlrc20LUxiLM4ygADVC40mM/s0R8gEwYjo9w7pAYruIZ3sXoy/ZN+yxraAbQK/5D4JMtqZ619nG2zAYlHiYORS+9iyVSGhMO+w9wP6BNKi8bMTnGcyTMuwhKGyJfRKCSttha/DoDePKIO1ZpRtAgOee6M3ExbThOTudoc/jogah323Oj4oTgVePWfxiTCk37zwiIQ6zvQsZG1NHrKmKLdl+sWYaPy4aoY0av8vH1CzerR6LsxI8TV7RPks0cLF6FTqsGKKW1P7sDXOwa8qyeCHtzoUvadB1NOnhK19YSSS/CbMKfwf465feGbBKFCorxpS5DOCevOoyknC5VeKi7Fb8PcOiVq7/EPL3jN94E/PTortHM1hQ8rP8djgdqqUuJqicEjsh8meEkRM54l+tosWdz4HKpSr8ksFStCjH80jgXbMdhJRyUhHSPVXZVOgxkwiUQSCg2v0d8tBUfOLCK/fzLtUF1/NTTVY4PhHul1Vc5cL4+Jy75yzWF0cpaLI+7cfSVXWlt3fpea7HFrCp8W+D4GLn1tggeVjoi4nhb8fT3/KIr6CkPDIZ7iNS5FsQ9hO0CMVDbtSDBWTnnVffQ5kv5Fck2epq0IMtgJS6RPrye4qtNEwWZ9U666J1VJtZMXcjYvjrR67/b2jlHtOJDYbqEKuQLJUx0O4Aq8AVlx0ctkF8aFzv4tpo2kY/QeoyoHMZVgHMDNwQoDphP8s5BLKCcYJI0L4sNjO8G/JBSzQOkkeRoEoV1RD3IvWu9VGWa5RXfmAETW4fHOQi+hnVEQaUwIupPLQb96SrLIhBAlA46O2jDTI/ptodOriMC+0AOZ/T4KdQSUuhV9VLQS8j4CZy9DHwFEUXtlUUej0ragjnV5FEh7GIvLRKfhWYHnYPTts7169921nMeJ+i+l/2w7ntNx9qro4oMBA58YsOU4YFmsDNFZ84Y+eppx9WgBda5ldc803tLF2z9sJMNnvW/ef33R9aMyr6YcAFIqPvSSLWiegzmzL/L46wf/15wnab+mFo7v6L5jsRcv1bV8bMAMwS1ZiuGk0LmtzVvg8K70p441r+kZS1+yBOZyNwnel/3W21cfuP5R5VZXAOoUCD2F8mWapBtyA2dZHmuaIOBbTROFqf5w3aNvCflJ6VWp2CNA/xo7Hbo6eyVblKAUOu+5dCDwiZ0RuHmC/wlHAqUnIBONr26x/MTprPMZOuH7Y9439Tic8Se7bTvgW7ffmn3K1Kv5hT7xu0uAtwln7efg8k+5wkcctoDyA8S6IHJco8mUPlDdW8TlHeGwBWQMWHBB2i4g6ZtyNPyfYaxPXBqNX2CQ7W+vXpDdT8IMrf//4Shl2iHKxwPHll6CH7gnVQqk/o+Qxx4mf9yvuQc+1o1IYFcySO/tYnAD+mpkWkRnciVfgRPQuTzxV95u5O+oWcQcKg21nEijAbZ512ouJjeb48KcyKlCnlSSzwjC1SEaU+tQlCVm3+jZqdsMWyMLpSPzrJibMRlZKCJvi/+to0qyq3hX8AwA116k/5qO7pP1AOtJRv0DlYxtWW95hmyI85ZJFGZbghpn+/sjrmnj3Yb8DIh7y7yl9rwyzH35HGB1TppGJj6tSfNC23VdHLD5va18ObrbWSwjBTmPZ9w2M9NZK3nR3bI52CLEmKrMapbbbpaXsexSTQoyy2rSj9xgaJ1y7Suwgtwd6qSYKFFeCc/DKiC6+C9TgalByph2iUoxy5TabzDTlEJhwHbYJwqorKyqVPjCMIscXzMwfbQe9c4MeOCXt53jhZ6Po7mc68tSUcfw9P0oPe5F3AkCncvDHW1MOguk2uuOMMTS5DmiRSfm3T/2pDR9pmoP8B7qT3IX3pSc2pOedA4HPNJYynUCA8vDH226YKOEd5LQzkXCdWiQrLtfhcI7qg8Qt7WVq5EsE/AS8ICX7GKRqZkSJYdiOTP19H5Wc1ap/m3GpLERbIlm5uekY3B1EXCsI8UzW0SmVO9ReRTiCoOY4tN3GHF7cQNXks01vrs1vdZxgcQwPfiQPSorQycaVofN7LlLEg125qHygcC816UuBPB4RLffmyiq84S3xoQTgziBfkT94d8JgIrHEY0X8Glt/Vova9qkJvwG5fyG1xcMBAh5xPgJJp9Y2Leg75XL+UXaieP3dVQCpjZTgG2/WjVKOXnuiDehlOeNllOOdfBU81ePzgSCZxobaUdbOvTNvI7MVB7neTshJH2DPHKBZ6MSCQx4l2kJ8VXbSQ/N/pSKz9dkMZQJ8QLz1wVvpUL2HGBc6oc1+t21NcpFaJfC1rjDds9uYV99dBSJCBGrZqKj0cOlX2F6HDakrFAwi1RmstAX+erPJmTWVSzdjoeehjPcMvDez6yi1TgVO3HSrhGTu0k/dpSZym5NE9+RBoPIHmZzUvv/TN/QKXDDYgOJ/6O5aTi9YnH6Tua+pOeBwa1bfmvqevhkj7nNzNfB/kzT7kuEBwjPN/zB1b/lF8mTqKbGIensbl5W6oCxaLWASNKfyLiYUbjcUe7txpv+hzgo7pKWHZQrThrhXj20PvMeMce1OdGW9FYoxT9g/bPuwUnu+iuuln0AaLja3Zn62/rp3TEOhQDr5nditzBSEh1HIGJVEn68o/E08VdzTM76mwKHziBw+zDp1zQ+TdLSPUkbQ/OwalXiRFTy91iDo7PCVHFrGvCDxaYkHpqAQESIRbMgxlsGpt2wGCgAzfnmp/A2w9IO7/iI2EOiH9vLFOXLEVeah7R3APPQdguoTOU3+3m3nlbNU7sZ/gj70YI/6ylxq1Mn/Vjp5KmnaD2xzBkcvVZlR4wy4OZEm/kEbK+YCiookcfQQYGD4DKCpNHHLSG/xawF7sz5s56Ob3VzQ2VYSByjIpGqq9ZXygGJDh9l0wEvET/O3Xd3QivEiKXEiKOEx5WFmhY4bo9H+10NHC6sQvUmdhNkeWJ70lSbCaUrx1lepIrn4gmQqaVpcbKfxf7z7qfo6s71w6IWkK9lA3/Qb58wDxQ9hOcDCFBOfLbuZsND+vq154B68sk1N1kPYIUqy+r69W8AeVe3r+q6rd55hpb8ztSD5xkt9a0UmAsmyDVvAK8R26lYfG0fxPL46+u4Mb73SAwBtbkhKE4X/tRdQfZcAgFkbQ6+NLVffv5MEY4JnA0woXHpJLlC0+x6i4a+yOglkgfQ2l2P8gxBabMABANvUGxBDFT4w6WooRJfpAFqFDHfEJK2CCDwO27DWgWOZ+mkDylpQP7eZhXYIxUtP/cpOm/9+mFxy+1UNrANei+8Fy/+lFRkOczbZGKOtd3jD1Dld6J4PglBXTcdpUQoscusDHpa+kbaupwQDPnWpbY6snIMb0FdfObeMbSNiAASQ8IU1jEMtiI84j//99OZMt2dPgZhJktOjtGn0xeiEIQKqph2fel/t5N+gLX8Bh1c/yRH+1Hq6fi0x0x0j6wbmAGG0fy7y8Vs//ZDH07kSVANJs4oO4/ImyIPZfRaxdaoyizm6PPY0b8BT+8H5wif7M877ww0/dSyF5ZBGpYs/Xx42oPynenPNKYpwmZsNyK6JK167oR/OjfDExErafPAAFcH3RbORtkN9Xlm3gYVlymTgvIMJXoLecMvLG8kLLzPFQTlKrZlQMrjqEeJma+xRAFc+OMbSzBKATPIaOtvNO3ONcVLr6CxZfNm/lFOH4e3CkImMp1bq+zSWL/c7ia9qOKtapThwC4P1DiaIfgvBjtmfnpfQwaDN9jiyOIL30o8JtlgZnLQmC5mvs7xlssvlFiWseTezL+whLBBmYtLT8/UJG9gO9sue4mVCfzBZkc2X6BamfS0EIJRcphJwq35NPfO+fVLr6BxZa0zt6czx6MNUKbm8gysJ8j2Gd0i5dL9ozOSyYspjz4aL1a8mI9JC1XFQv2bxdMT13CybsxVqptmd4z+HYkdMHzhr1u7ZATvKpFMeup/au3T8TL3CwB4ARd9RROZu/QAsYtpvpzQryKiQbIeIteI1VLl94sE9FtZD5HzdaVS071rObzAjr3YgU8RjL9o+GHxP/dZmiR6ApyVR/47/FwavUDkhj9Rf+keLevWgCwgWDXWmD0Dy7HlfV3jzWgRWcNFnM/RAVnnmsvvTjnb3h6BVZRLg+hTe3Pr9i/6MVAIYALLzkb8bFnT8fGz7uV/QxRr/QgtW1j9hh3tFlMNAMep0lE1au6kqEN91d/sIgRfoE8VfGAICYxUK0IPuObrcliNVgsQCnaGR+E2U0HQWQBUnpM2BA7tAH93aOQiRZCi4HtqbcZ3msaS8MxyABrlPok0eHn8jiEj/SLHGHlfhIG7kRGxlFGZ6gFs1RyZ4PuXvsDD7YOzs5Yv5DHxIPgFHKWkPQnAgF8dJECex2lygNXdyIsSo1vQ7m5k3HcbyHgQnzgorrnA323a7Nqh2Irq22qjs2bazmNGtbOBg8Wzg0YafIN8Ui7Gl2vNFehhXovJ1Hreyh2RtlDV1l1Lrpp1oNGYMPO8OGJSeh4P5W8quTCof7gBwIJr86VD2GjhFe3jyHTm7r+YK1cm6lFrhhgMfA1PZY0kI95c4BH84Y8zFyZsAzo6/X6wPqULcRkjbcdREGtz06b1VzmaVJtlenwsIaIrUNSkbPGTRD7wNxU+yv7Vd5vbwWYsKZE7irmIlYhZROFcnB5kbG75/PQvcUGYjioSXd/eVbhd5ko7DbiM8K/Eqbst+4DWLq+/oR7Tq3hAELfgdCDThKZTBUKWrDy9eTF2TiaMosVsGPzMCAo4g/iR7+Td5jawCUNKEEdJVVdsXX4DF0ercoU1ubZLkp3Q3Lq3MunS2stNNuA2Sg8/LkUXXYkaInT7xSIBH8owKvJXIBCkseV47XKGvkhpCRoCqph4WD3I6Ib62xRZ7P6KSWiEOaiftm9JG3a0hcj2SuACwsuJYuQ0NtdfjEN5aVrwUuycVAjIJOMiZzPDpuQc5xFdMeUbxKSSIM4KiGYjfR6dh9eBTRPqnx2dwdDmW8jh6Gl+E33KUcJqiFwqikcagPdIkHscMrruINSONkoRd3ENoktxHMcckrdCDlU2WapeWMjOhEtNRQLklS53fic9YQ58FJEWiHVLdUKlzXvjK2BoBfn8HvVd7pc6GXPzipRe+S+ZZxbAgKuTX2snBrrl3PjAtpinB+vnx3idsMh+dTJ7rPoybKio3zKUMVIz1N0/OgS4s/BcYDF6r708kKmmau3C8DRm9W/v2JiwYSyrc7ADuDffnfgsrD2F3z3Y1iubpuE0IHG/PDPfP1s61NsJ3F6YUDwTvWaUjhJYpKZrhcXk2LJUEO0Cno7n2vnnuWolbtKlYsB6UuNnpMr+2tdGZrxJGQGz6jAKsO7e8sKz/AZDnimmnXbuUG3FDG23/cveaTuL2CQat0wFpjL6TWEjgZX2WRB6H07u1YEVkj1MP41fcUvNqbOe9LY7RMC6CH12FTsT5IM0Z+SdlonYOunY4APhHrMY2ExyH62HQLn/y2hiwRylznuCzkf3Jh7EEe6hZGkMkKvRhvYEgZyqoJ+qp0SI/r7Hs0XnTzcXMhEX4tMAZqFxTIJI3xk2vGJibWqOGp2nTeWB8TyfREunULjHHHjODtYQzcRxqqxmXbDOLgTwENYiV8PJfbO2Tc5vmyWu09xZoeTXvLHgXEqiFED8cV0slav/P5e2L1PL0sX5Gkf+BipZrrigojvj7O5KwJjF10hA3fNiVvvw72lUOoQ0ihF+jhz8PweF64BjZ7YlXdNsnTCtyOxyB0PK2vtSQIlcRz40x4EsL7TFFjQI/fdNQaHYyENhUJY71fQdY+qGouRktRpzaV2650ch5Urd1g76CVjsXJArU6Z7MpRiRCLjbmDhxgmkTmbxuwJBmH82zwr7hDGWxujji1npxmFvxOo4t6LQ0UCKcAT8za3NgL1OrkBtukLjy75af6nULQ6NSaoe/Y7dJGvxBKMhVAQa7AUiA0cdEWw+pmCk0O72NgVVNZr4qRFdcc+wcrCsF9mx3XJdfhr1u340NN1vpmlydqNW+FdevohkERAFZXcOgRC6UkO49U7yYS+FwiQ/QodN3SQJPWDq8Nqt+t4abUCkkCLJgo4pOgbRCcwOVzigrlHoI+VYVNhLUihPZkjWR6xjae1RP8yFtc4CEcVEwRpMaAcEp5Na0qk3YuBsirMqIPFI8XDJyJyl8QwrPyx1JvgizvnnKXKhWqohq3TADujd9F4s9WPAh7vxDiQuGBT1R7dtUaewG9WPIbulo0kzocnsPluIwtHSTVGV78IYTF6RCYtZoxam1tOaTGePS4aOa7CkWTgtFFZKOWKkn8e+pQuynRDv4qRnWovX5ijXkfP8kzVlz0BHCDuSHHl85qSTe1BEFGsFZ/GEGXdW5SluEKeFpkTLFJEgyNtAwjQav8i+DIHVRGeSM08A3BY5cufFYBCy8mQjTFyJT/9kyQvtjAk3WR8bx+tM22+ztQ9Zwshnwox1FwXjb7AFnjiwtvYgLkC24hvjd3k9Ok65chfbEFn/OcW4IZpWUbzLWCvxEFZ3FrQLe4i77BAGPsIStbBYtqY8cZKdphLjeoPFnJo9jnwh5scGlVaI0pH9cLPmakrK2uU4HKLgqM1m0UMFVOZaWuvBqjLl8evy0rSn7e8w0b2ynr+jaFOxfLwNviJm7wzP3LyVbkVh/r49SCrHV1LEVPGb6pg0LxdV602khzoYfj3Gp1DxETq0hyy3vWXBkFbgtBDE9CfyBgzMAiUnZylksOJlhcWfrMzleoiMI0lVPPmQ9bizU19fIR3fUrfoOhxh/xn1SnATS46s7p96et0g9S2HVqy4C6OomT9DmeUgSri1uPinrlxQt4Z5ObmKD5BOSF42+Ou1mIVUdkrF3gtmLK6X3gtkO9Peb/bu+r7QhHFE21ZrNmus9RyUNJY0HZzK6bMGLoripTCro2PnQdad9lg4hiOQjI1wWnN4pEaqPk13B1QGuCp74L0Y+pUUJe7GOpA4n5K+dTo0ld1nmSZWGotHHXndUK2ShQpusdHYTTYwLJwWBsuzUgnULn6KMumAe3Qa1XNciXkiIkQueX3qP8HXhji2cxg0md1V19x+bWApka3Iskjf4wGefNWUG9ppCNV3v1tUE0s/4rCfAlJA9xr/QCPNhZ2nVO1loQ/CbHfObEWwuRboRe7iN0nRjZtANgIlg+yFFcn46XDAxF8x5xmcLDPeH9nK1Vl7GF4B5d+b2eGTAnemJ/PehHXYucFybZOsl4EMMr5UkaOxD2qbgz5AQ2RDuqcWvMBP6D84p8CR4FhWcGSZShWJ5GfPcZhObHV7QyGFYFuhVe2ubSXCCkpY+lVeHWey44Tq6T5bicTEw2EyIN1pY7A5syF7sSl/XEL173vKBPl+lmvzeR6Ji7ayQM7Jqn6QV7mETgWyYOT7JOxU7sagoH03m2WPlVTF7MM3qpKe7edZmdUBdCF2s5iOuLp+hoN4Py9xmO68t49q4GqX0sl8z6Y7NLzL/2RHtEn3vV2AA/ZslOjfAioLTZdGBtY8Y3hEx/TQuim/VziJS+6Cv4Fh1/uN+gpIxu5PmYNpVUkKj+p4xo+hfYpi782J745tqIrfi/epkp4BH5HoRCF1f6BILKEdjjdf84z9a0Zm0BMEzTrjkroHGIfJy7hddejdCr70hbqIr0jzoDgZk9OvaZdw2yHgtH2cmuw11L1ajOmAejYwQovqmcNguYIpeDpHe5I9p1fgSxizci8Xw5AyOi65fotTLl6Hm5lyK5/WCDqtztyQX61K9kYSvUGWl6AI5+ZBllvkHGmLJiU2p9sXkNVkO6dnWgQkH4VDdaYXaXyWIETygKM5WffSp5HrMBXjV7A2Df96qa8cNOd52htbGEVu6YFJ6Q9ez+oTxBzpeaK0wQt1+0hKDGxwg35BSUjhbOWyAVqvxhsURcLJH4+5ZHoLtkaqMule9jHmxvZlBnab4VdKjzHgFhhbIGOGXoK97U1RBp1oWokh2+vMlWkG0RWjPSomsBJvpA+npn2GcEf9s1YeHar2cBJW0u/HprbITwD8MomCFq0ypm/PKvm/kKWV/tREz1Hw4MJi+WNACnih/z5R55VJAsbAnRO64O6DDMRK+P042vVfBlie57U3I2qKDaDBx/gvEKl1E+4aq0WaXTEqupSD6A7AiYxhRh1fpjS72j+yZwBPYXs+Vt0Z+jjQ1unzS0uWxyknw7TCA4HrWvYopumM2DivMSxAbhlSdi2lJnTR78cmrfom85SxseRWC+JmAU/heD5mnWneBrR3+sqevGje+5ulpXGSPkfLGxmrNLg3tCcQQ07zU/oCczA5lkNyr5nhSAyZFX42cGMlGFpSuGtrelgSVjZKjcvdRXQinEgmk4V2iUnntQXSfcDNxdOrdKvRjjhLf0lE5RHrzzhyq7Ag0xxMob5OTKhdSaGCCLAWWje8G01Uf+JnQDMz1P6u8yxkM3welbz4mDCNDNMpfdPXD8A6UhqfXUlBRX62LCti9vQc5KB7A53JqacSYiMUmGUwRFACYMQh4c8HyLXDq746SkyhMA6P7spI6pP1kvCg/D5AnkqDHCXPuL35qirbrUxKVp7Yb2TjiYouTPaCWN8n4NHdAhQpt3mcgUao5o7hqzY0JF8VZ/lXLWPCqFVK9GZrjM52CrE939pgEBFI5eD8bvc0z1BCpmR2r8tt1Vdt12SBZFaa1eEr4mJAgZUY1kCDclkDx2AAWxCH8yxSUqhFatL0By3S+9x1ZuSo1vpbfLusgxYFNXY6f+mak3wQHGR0qnpNPZ4OQ6IsKKsHVXOGG2yGGVcKRaBsUfptzqjv65KEfImfF6W2YaMQt5zB8NOq7Jjs68MLOWEYhTITjBTdec5KKEXFnkz1GnA6Y16V8Y/HS065gbhtr7NA7rbZerM8NcF1f8HUAyzIYR1eUaLqqvPyWUZjLSXvpE3XJxVDnsRrsVYaSVeC71ROXyglr73P72TbwUrwrHS9iPQdCV4lqqkPpqbh4NlR1hlXkFR7D9I5psjEpxg4DrFOog13gPcmu/JK79zf/qIwnWdqq5lZeaP3ucgmoOjxIb5nbRrVeKPzNAHVRZsH7iFv1YVsAU6PVGg26Vu5VsZ8SzIWSiQimqnPLi6kr/lFUy07yuS6EWWLpScYSgCrwS/W7yEmdtO6njYUSTNpnRil93pX6TIy9jZU06u+QL0FRgfWGmux++7w4vcIxlNS9yt/FgMp87Kp38thwSp0UcJQCgjU57MDhUI/VxM8FIV26LQPjlMZXk9PqPipuJofX/8Bdvfm/2cJCE2hzTChsjRgyMsEJUZ8Y1q38d1/LEJ9uX/cjJcDI1Os8kRZvI8OpRwgoueSS3cyMl/oK4zzwpjs00+7FLnjLeeMTVuB+CDLLpXnF6oH5b7W+I3VN5uRrhS4SrONav/goYykZtn90QnMBgHJUJsLQ0W7gfbekhSdoiZPHzoAE+42ap1FJWy7TOaXeRraE3qUPYxWmHPwAcf72RjCx+7WjSSN+PqwMEGgZcDQ8vpLJ28r0w34JJgwrNNQr5MZisQyz3Flj2VWUCef4D1vj0CVwMiU2JuENLDNEvYAY16KK3qNQafHFVkOCDqSSLBY0JR8Jsm3EZgp586ytcvdEvbv0sIsq4+Zjhm7VozuE+pj/Wu6WAkVcD00dfouqY4lkzmMkRAw1dfaRRo5NarfMnlFlz2Mn4ZdspqvHsPQxftlE8LEblMGMr1+dKmeLhNYEgJ1phTTE3Yj8wEQetfy/56be4t8MmVFkUlaPUUa0KPsL6kMM02bqejAKwyKvF/oxH7JcylebSXQTHIvvRdPf+Uk61o1w9EyGPM6no7lEV7IywI9Kn5JjMtx7QhsmKTJQVmrhFIH/QtmBURJI3cI1qyQjWaX0P0co6IxrhWdvHJ0nduJKAqal2g+RCHPzP69fM0PLTeTpr5bVXLh/aVhjDKXihtgWcH2zsGfsYh5rVpjQh9AxrPnV/3nqHrUt0dziAkr4Xet5gvOYxZc3qcu+PzbD/hHCaPj26hzWTTyVoDRe5bklHxjOf4C9TiZJGKgY9z9zvFq32ajyRZiWGL5G/WXOt+i/h5WRLjauKYc0SbOFGgnHiEojS0hja9Aogww4BhxcEWd/PkbFQMlhn6+jlLgHP7GykC+enitlkSA5rkHHJOYE1VlzBHH2DPgPUQ1HjZHImpvgfCk+gta3NKNq6UqUmU3cL8lWgvqzyx1VJe55x+GF0sxp8jBFRrreQ7jrT2S06N333oZLjVTOHFhMceJMR3cYoKy82ub0EeIwP4w4gyXySIZgesHk91l+RJTiVKTur+sY+OlrPYcWZ6riwsMAq5nkVZ+1uHLuFqjsUD8AsXI3JFSOCXdc6VDBr5Mz6w+Q/+8hpq+j5Q84M+Bo64tlzm59HjON49rDz96caxyUAinTTu7tsa1DKy9u6bzcqEl1Qvn4rA44LQrMqB6zGaFNs/nqxBahhh/Nvcr/Yg5gIiiRtEhqcpRWGnrZ8WGcm7+0E0wjnBkcXHmtqh9RGyvUPk6P6eol1CMHAVOweQf1uqLJUavprG2j7016gBJu1eovBvIKQKIRchhkpaIx++wx5FGtUJVkIfugt+PKc1TmsNUm3o66SjFSHXBDwpbAmJJUq0VG7pOTzJEHeftN09ntvkMbWVA2IqcvDut+8lub2Cgzd5Qsx2GswPuKn5MqlwU4AaA35FvETo11gTdm9O+7g+cj+SBjtpGiW8bSQvaIe1JMQc40rT+qqot8KCu3a/jXVnje2wpeO/F/rIfid8hGdq2oBBysBn8AjCMvZAHBtvzG7c03QfgVvDySouNeWF5sr1+A982IroNsmkzjGD7XQKcgblbYEHI7FaoVdefKgUCz4RiCzkzxKHcNC26gn7DJZZWxt6F80vvoFEkggVj/ujGES819GeuOmlV7B5sQPILGkUkWtAQcJH0Kp1UXKftiN252hbOkSfjd9hGox+qhnNpDKfDqRQizJzEsLYoQ0ZD45guO6Nabu6M+vyBMLXeRq5GEPFoCClkePZzd8rcpfokIPRMKOmWOPHe4tIkvu5mMN08jQ/urbqAiJO3IMMxBz0RHFRnM12Z9XkDYWplmgbiFxTT8X3wXrtuKXdtQZYVopPWRloVa8Ry89QMJMoWVABvBAM12QwXn3NuuoP6BsTYCcUWSmaISyWkhq08tp+lS8JqwQOksOjLoClJRBWGbqbAquONM2Hn3+KEqTwirc0CGRlsb24deyBUo7OJqxV4wncyuMix+P/8gumH9UlAvJ1Q0iNxYr3h0iRWAZPxWulBckT0mcl7GGzJNJ62fUVaGKoiCE3zHzuBuLKmfLlM7pDhMCGDoKJ88opxirF1IWZhcnU8VlI9QN0O3ktQ4CCTJw3yMyXeIVxzjqiLNQ3aTVC5HjhUjN3nNUV2GJn9SXrQceE+z0itZzqeCgxXBDNV/Wswsg5yinMkaaY4EBfjMgNToxd4NiwggFWVZWkyzK7QgngdlJuxoejbHfOsZ8fKxdum6nOARDuB6WYr1OpELAHVEOwi6rYVOZ2nRPuHV6ie7+7sJILzdRV5bFKrNWqMct2LbEwvvAcYoYIUvIL758TX0o2TDH+p3DIluSQ+TVRtR9uOdKoIE+rVYBqjeHvh1chcIECILHQB/j4Ih8GLu6ckKq0R5470h/RdiUn/JSn2EJWmYn2K6WzjCoihy/nECSkQmVqIK3ULCQgh5jBGKmkuy1WV3QU/RyI35Nvgom6gBaRAVFwPIbTD0qt0Yn2htiO26p35xQx5Mn6Wk2j0Q9Ta/mCGbqK+LKJSp9a36aewmOQ7FIpIUqEh4ERZjAxH+3SmqGrxc0fKw9DoZ7aYRotYsuLo4xxhLWotYrOgFbkxRGHDkG4ObcJO413O/xb1tIPT8ssSF8YTEn7L2I/5ZRLET1jNOEMzb0BEtkh81RAYgo3Ah2D9sD5LdsJFLO4nWjMke8LOOM4jOgS5fRSvoAzeCB+Gj8xPp2opNnV4bqFXKvPUN8b3abfgse+kcYhOReC0zZWURX11fePHnkvbVkLum/Wmc2nqInbFb4S2E5TyxFP2aX9Iq6DygZDMkcGVA2BN9BHEsegjEBRdSFv8ZoTAz/sSJYINgkagAagf6hNUYFMXCFl2ZX0ksVO3U3o31mWpYYBnZqzNmBLHzJsDM8D2AiPWOgAhyzJEzoSGStO0fp5kX4pzIW1gPc94Su+2ZtFendj46cKl2VsQiTsPrPigQG5qw63sj209TinTn0qcTgo7FEh+oeKbNFxuXGYEivI28zJ8heF48lCK2VAOHEH2JblcStVeUxwYq096vzIOfdGUc6joCypxGeKi59yytNOz07OYpKVy9YjmG9TNYz1/35A0Kl9qSJoTKj5tJWR9n2nagHiysyipxDcK2E721ZVqw+J+P0r2kdyl0s/HMg6FbhSoUFc33aJvPcvHT9e+3JDqFyJ/z8LTe+k9ABcmPHVkfpegOdgcCZ1tDTbAhvkO0eGz4LVUzKx3x1ZTuRIzzdRZV5EhXEylrOUROuwI4DKSVR4XFP5LsvtLqqVHGKRwnbsjsOqbtmKGPAm/wzYl+iFqVaWJnDaKyy2KJ+tlx8lR/mn0REoWB/rwceFapxj8AxgaRvIkhYOgKK6NNUabiVNsDo0LjoG+fwzLkrUH+BKJg3Wrw8Y8P8MWnc6tMRfD3CodXc7rByGQYYUO7rvzX6gbG6fPLpybcyrr3H7qxXrw9NDuAOLcQHaObc9h64RZpDC4I7p5y1jGxfwq9ore2qm/hgtODvV3s4YIisO2QFGhMGmwOOqtnnb9fSZh4anRmqF8eXiIb6pOU5EIzs6KkbUjNtUukS/v5jk37EVGQW2EJr5Dp3QUAVOt4NflbRvrwHKbuT6L+U7kIFthUWT3y5b1pmQ7qYtmRPmlW/P8drEPF7mOiFUV9sIz+eF2YuepBvUQGw4P8s1wlsCB6JippdK7rcBSsmS9l3VSqT1C8CKnkXF+IEbjKQbSakSDqF8+Wmeolz4u962rshRKRB6S48olc2oR/8frfnoGzZZ8bA+ZLqGY3/1a5mwZuueHSp0pV6dKWhUzcJ3o2xhnij4fuu7khLWsDxoe20N9QGJIl1rtzmsEkgWD7W5L0vuEBLs0uVwNp79zCF8Uh0b42VH3KyHI/j7BzdwUMsYqgf3Kd3CXDez/6iZxQYRE8ikxxdOTi+JKlERA5Od3R43gQIold6rBtlujN7rwGO/xP/9J4kGvrGS/EhP0ih3SVpK0ZFPi9rrgEXqAqImaFU85213Upkq5IcpuUnpVFJtFIdu9V6icz1/w2lFh6itV7XgwwtfPBU4jGqwJZ7piRcrGov1rmw81OtP88Grsazx+D6Y0G2rEHqCqsgiJnlNmCiVzhzDmYEbOvej7iambkRdpnr/14GRhcQpBLnxixsbBH9x0bf7gMRNSC7FK6UK/3nVaxD917NXqvB0zwRfS4Uwluhy2ApaRPY+xDLcXeYi7qoZ/Lmm0Ugn8p6VE7G2sudpA5sm7eJOCLbgpcM8Wd8oQIUOYD5GPb91yWOxbnLinWixfiKmJrwXThRQZBdnJuqZZYw87qsDwnGO2Yftqh+++pv9tHlrskl9MWlQ9ynoGMwB1DkTbioqewOznPKZ73NFYhlqd4+aafxtLhOJVyqoS4RzjKnqaZEUqtc+vPVp/2mSQqcnX9i7ci7BL8NsyaWO/fftBQ7jdojnj7vCwr7GHDygwhBB6eeWsEydxxH8HRGhr70RNbdD9tSHbfMJ0g8ZAbO1PX9O3pOEWgmRFQ+b2oFDQiVA7eTLGFq71UyXC60ddZsvx8rSGxCp0kBYTK2lvmcaNT7+cuqFfGmWEMfWR0UyN5eAhbfC3YrXJTyV10oDChx+G4qxdRAkG0nIBhSQRVWhIy3k0CohfQShZsYGjphmoerbaDxW2Cd9EoUgEKwYybNaJGzjiBjF5whjp3+wQT2Xq0tb2bm74CnkyYwv25HEgWaVTSHKsAoNSdk1FezGNdr+tAUYNXCOxmy4x3XSUg8rgrIZUmMjHJCg4RblAl0kdscxh0b33tC2vxQABcXiCSJ/P4sYwT1V5aWwwk4cMNwNja+Ty6gZatBD8kLVkRQN9PS6Vex+TIWNr2EGlQ0WwGSSh0/AJm/IYahFvgnvkB+3NDnGdOixs3nCEme+Dm/LgwAh5QC0Tvt2WivPeHtNe3EuWx+iZwxSww/f4LDrHG1tTxpuCG0XHoTI+VlJY6OMtHTCO9qCgKJ/lVfqVXjYnMVUuSLPgGSvvrFJnBv3uQAXQWJc7sX/T+NpfWk4lOSQIyZ18kpKLO0V7S12cTXYJvNJGvotSQVV9SrY9ITMnsJQ+1jTMIz/oEPLnP/wpmJEfh+JKj70U4Io+hSdoA7mK+FqcoIYcYx2yba2KbE+yp0xoovnYCMmAl8F3knbEjKQ3x1CMTk6qj8rz5ZigW+0r78WPwcZ+4BzWUJYizJaER/KNZfwB6jbIThz0K9oYkQfzGxT/BA8M3nvcV+gi1ieOI86IEPqt/FkzM25ncraJBwmSUONGV3xd5EpLNIy0p2wABm6+wUfxlm+rWLnX7gwwxwmqay4JT5WmUqWL22Sb4ZjoSy/6dBLmKMebFQjWiOKylJLwEWqR5OigvrMBILaMlP/nGVtpKePx0dueU4ra9fJFjPSWM+m2WsRRrsHoF3XO7hBWFam1EWm7YjoaE37trx8lOzPfaSTqjLzKhCIpFLl+EFOmN0ew5joZZXFU3+Fv3bpA2Xc3sZR4HDTRcZQ51OR62Qgcj5jbuRSTMjuYlWEc9Hpx4p8vHS6VfkkDwCL3yyXeouHCG+BgsbFtipbHgoYSvpkWg3HqtvGL+g7ex48Ry+/nZYnh6OmEJVvRFQlvQmxzKVABN1+GBoQhHEhzgi6pT2duGxrebtTHOKkmNQsaZv9OIAXVy0kmDnLKdzT+KslYGLP4uT3lYWj8OEumoGWW0l4WlWfPlvkiVUm0LiU+4k+BvkBnKiVmPP/nNuPfh4yJNXi6a73lilHpfuAE3fbFL5MA//eJpPkGwEmbhBCqEQohJsXenNkSXxO7i6FQZyzFN/v+z4k+JW6c5F75bLR2aBWZUe+fu0qhHPMm9yguhrRLfx15HaqxuymzrLOoeWT4UI4pVe5+ciRXmSdjlfyYdqlTL0q/2xsIeaiROOBiQSbSz+k1o7oY8yKlK8gbTGri2ZBtIjV2xs0UbepzbHHvlG1G9mx6z4n798NaBcOm6dTp6qFYdCp9jwZoIaVP/geGV8trtDnLyUkBFTDtvVtc2jH0TNuQWSNJF5EZcdMDek9oWgOFxv2h8r6mC/MajpkvbuDkMvRWbXUh+lwX2f+QBe+SeVHrZ+k1fEhJ5WxyyoOM9vGTtccNVzbvljvKxj+XqSJDj7T33xV/WoTEHv8oGptmHRgcOCT0yIKEYn5tzZm20Ycc/V0TD5Q0R4K9XEPK/o8FOmv/ieGmwZIn1xTjOLHCpnEdaZz5EFBbBm4fX7Ut/ulo4deK/T5X2DwjJaUmfrG4KH9PVUcLuqkQYE1vJ6IJaBbeppOVvpPrqvdrPXKjWrZGuTeZdLrLVpgZ63b6HK4rPm5nNq5jEZ025oGtn1M6DsvEW7VQqVxpL5MGNR4ZiZWJq7AgRTO2yDBAqtO6nI2NjYoKpa4jB9UxX5dEKxpVYynaiF5W9k0lrjNIrbGBfljHepe1ZoDTQ1rC5G+JhYdypXoqMXGlLUDBRc9EeJ4Y6878IrNGF1M/kvYmtDpM1lq1dtWFJ+mVcnX5m7n1nRLfSSIS0Wysk4BL7Kb/TZm3aPh8cJ5xCA8fO7ialsI+kX5v45llq3fMLqk/UQajMmaafehJDLc5gtaAZ6BNOFjwZbkUtQmdalTgOM6MG3Ve/V1coTMkKSNwSA4W6gtlCFQB4aK7cVotEUZDGpCNq7uzbFa5r6aLqrBMZNalBxPi/rDDHbfpK2TyUBqszzIs+pzieG0cnom3EnAhqm4sl/plbo7h1UUpupe2Hb++e0C2VuVy+QJeVbla05mN6nPA7W0YTIMHibAOKjHkK9SomNDqRcabyRPADV81gxwh0hO1QWW+fEQql4FocJwJBGtQRuf/n1yTynxMrl40P+2CQm9VhiGblOPWhHIhMkPb/uNWHhbVYkE8pANLLlYbSCvk5HrfhjO+0D7S/eYKmNwR07OuynA2pM/8VftquNFX0oJsuYV+dq6WW5to2nuAXKCgvsAZGBpKhm5Uv4pR4K1+0NzQD3HhnJXbUSOa2/9bJo0w9J05QSQwJ4gkZooU5pz109gTCC1EohHgwwLbOTjNSNJ0gRDkvEpyyoXa0k/dTrEZbDCLrBXCpF/jGad9CuArXxt7BYDPPgX28E7uRy5WBeFOCqEb17FQxiMGdTw+AXWwxv9858Y9SGah1+gi+7tfl67giC3EqvP9p19mF4+45IiZJMePTwDFhGKp/ZY3EZkjJ4Q5y34+mz3fx+1Q7nsvdKKsG/24nLQIhV6/Cd5ahpyFlJb03XTsi/9Gi3zlCNKXlM8T8mOGAohtBr/+9f0c1z/GheMJv34W7LH92PwLgETN7/KDP9z0uv9GRxH/QPztdTgK8e/3sciP93/8LwPmKGSFIQT6bza1+91jEw4gmFluV+FEkDvGOp5RQ/U+q0KhWTWCVXQsKkxcbVxGqrzcsKxj/areUwwQcqv3RENtd9M5NhAf/ap+z3LM5RUTo5j6/GlOrqdVWLl+d1V3Arq1GtSmMaOFy5g5alvkkBtS4+KcZDZ2+HOGuMZrTtLpR9nAbgZ9Mw2sMrLvpK5XSzwV5aqAgla3Q/J+Lrl/eiLNGlLew6EsBwyAMpyXeTarzGPMDA+JZhUGSYomYMk8yEo9gV3OqFnI9vGQenhXiFidz1/MBMZaEEh1+neKC6iXk+WH2l1ChxEaMvAdAykesdXaz9Rj+tMOZD3cyAEaDwrqH2Ehncz90Oq1THJChxd8PF/Z026eDMQ0YHXclAZP3wrbILqZxaINArfco4C7epTknegMSS3MCfUO2A4b4QAcsm9eyf7hHTqAEitEXaGQwQYXrPCQu3y7AiTgZncHWGNfWBTWkuUjfKwOeSqj9aJfspxoq8ghS1xbBQ45M6X1xMDLVEIR6hwR4B968fYGeWpdNYaRh0Vsv1TLkYvafqoIuUjyL+T1bjegnUj0QbcFXpoqaYvfXsByMusqXpVHbYD6mN25w3LW6knEVrXtb4AXfixon3+Ar8ev9nahur9peqPIkYnTsFBab+rMz+qXP4OBhPRVUcdxt495wq0DN191dob9axjKjPbxKTA0b0XT5+AxfSbTyWYUsB69+maKtD1Q9CSjncu4rNz5JBOG4renv8YbDG8a+Pk/9InYIwozpQ5M4tpbA/z8W6yp3JXatKxG0CGNdvfJxx+G+2M0XDkA5REbUZZjAZ/oQKufovNcfrKZ9VeQFli5o8VUKbSEHNN9kkQtRZA0LU2Y/lqGXmZo2byyVuGc2IdaLpv87JMXtCoxK7lWlXikeOozHuMLAx28cero0ccZn4m8D22SXBSAx+VVsyhBgc7Atib7FIlOGZr0inBuESqLLWxmykExZ7EI3e4ZhxOStOcu0dTn7YxquY6+PTi9IZpmpYsDlVMt4rzGIN2GIcrr/c9W9Em54MmmXDVWi+c3j/GyxnXSkObCtDE1QuNLLzvNU+RLmQ2znT/UVZVcbrWQ2hQBbsFr/JIakiz7o0noxiyNz/8aEkNuhEzSrSwkKhPqFA11O89UP01Mu4rbE1MfaJbwA0lzScEtGG2yMka10kIRoEF5Gzu5QkJDO9YwwhLwA0fxcC6kLd/u1naMh42j1IUDODWyOEoqeisjaV+ITNrp8aOgQPFg8UCMgWVV3eu2yXRYrFaMpr4/BXhuhK9ExKj90C/Z8znf33/Tr843fVd+/f9qTQc=";
+  // a letter = [letter, how to make it (our own words), its joins, words]; joins and words use only letters had so far
+  var CU_STEPS = [
+    { key: "magicc", emoji: "🌙", label: "Magic c letters", say: "These four all begin with the same curve, the magic c.", letters: [
+      ["c", "Travel up to the middle line, curve back over the top and around. Slide away.", ["cc"], []],
+      ["a", "Make a magic c. Close it at the top, come straight down, slide away.", ["ca", "ac"], []],
+      ["d", "Make a magic c. Close it, climb to the top, come back down the same line, slide away.", ["ad", "da", "dd"], ["dad", "add"]],
+      ["g", "Make a magic c. Close it, go straight down below the line, loop back and cross up at the line.", ["ag", "ga"], ["gag", "add", "dad"]] ] },
+    { key: "htp", emoji: "⬆️", label: "h, t and p", say: "Each of these goes up, then comes back down its own line.", letters: [
+      ["h", "Loop up to the top, come straight down, climb back up and go over one hill.", ["ha", "ch", "ah"], ["had", "aha"]],
+      ["t", "Climb to the top, slide back down the same line, slide away. Cross it when the word is done.", ["th", "at", "ta", "tt"], ["hat", "that", "cat", "chat"]],
+      ["p", "Climb to the middle line, dive straight down below the line, come back up, go around and close it.", ["pa", "ap", "ph"], ["pat", "tap", "path", "cap", "gap", "pad"]] ] },
+    { key: "elf", emoji: "➰", label: "e, l and f", say: "Loop letters: e is a small loop, l is a tall loop, f loops up and down.", letters: [
+      ["e", "Slide up and loop back at the middle line. Slide away.", ["he", "ea", "ed", "te", "ee"], ["the", "each", "get", "heat", "date", "page", "teach"]],
+      ["l", "Slide up to the top, loop back and come straight down. Slide away.", ["le", "la", "ll", "el"], ["tell", "late", "help", "call", "tall", "plate"]],
+      ["f", "Loop up to the top like l, go straight down below the line, loop forward and close it at the line.", ["fe", "fa", "ff", "fl"], ["feel", "left", "leaf", "flag", "fell", "face"]] ] },
+    { key: "uyij", emoji: "⛰️", label: "u, y, i and j", say: "These start with a climb to the middle line. Dot i and j when the word is done.", letters: [
+      ["u", "Climb to the middle line, down and around, up again, straight down. Slide away.", ["ut", "ul", "du", "cu", "ug"], ["cute", "hug", "cup", "full", "laugh", "glue"]],
+      ["y", "Go over a small hill, down and up like u, then straight down below the line and loop back.", ["ay", "ly", "ye", "ey"], ["yell", "day", "they", "play", "lady", "happy"]],
+      ["i", "Climb to the middle line, slide back down, slide away. Dot it when the word is done.", ["it", "il", "ic", "di", "li", "ig"], ["it", "hid", "light", "city", "child", "life", "did", "ice"]],
+      ["j", "Climb to the middle line, go straight down below the line, loop back and cross up at the line. Dot it last.", ["ju", "ja", "je"], ["jet", "jug", "jelly", "juice", "judge", "jail"]] ] },
+    { key: "krs", emoji: "🐢", label: "k, r and s", say: "Three letters with a tricky middle. Go slowly.", letters: [
+      ["k", "Loop up to the top like l, come straight down, climb up to a small tucked loop, then kick away.", ["ke", "ki", "ck", "ak"], ["kite", "key", "lake", "duck", "thick", "kid", "cake", "like"]],
+      ["r", "Climb to the middle line, make a small flat step, then drop down and slide away.", ["re", "ra", "ri", "er", "tr", "dr", "ar"], ["red", "car", "tree", "ride", "part", "dear", "great", "their", "park", "three"]],
+      ["s", "Climb to a point at the middle line, curve down and around, close it at the line, slide away.", ["st", "sh", "sa", "es", "is", "ss"], ["see", "this", "said", "class", "shark", "list", "star", "kiss", "glass", "street"]] ] },
+    { key: "towtruck", emoji: "🚚", label: "Tow truck letters", say: "These four end up high, like the hook on a tow truck. The next letter starts from up high, not from the bottom line.", letters: [
+      ["o", "Make a magic c and close it at the top. End with a small hook up high.", ["oa", "od", "og", "ot", "oo", "ou", "or", "ol"], ["dog", "goat", "old", "good", "got", "other", "cool", "school", "door", "road", "could"]],
+      ["w", "Start like u, then go up one more time. End with a small hook up high.", ["we", "wa", "wi", "wh", "ow"], ["we", "what", "saw", "show", "wild", "well", "water", "would", "with", "world", "two"]],
+      ["b", "Loop up to the top like l, come straight down and around, back up. End with a small hook up high.", ["be", "bo", "bl", "br", "bi", "ab"], ["be", "boat", "blue", "bird", "about", "table", "ball", "baby", "best", "rabbit", "bright"]],
+      ["v", "Go over a small hill, down to the line and back up. End with a small hook up high.", ["ve", "vi", "va", "ov"], ["very", "have", "give", "love", "over", "five", "visit", "wave", "voice", "every", "above", "river"]] ] },
+    { key: "mn", emoji: "🏔️", label: "m and n", say: "Hill letters: n has two hills and m has three.", letters: [
+      ["m", "Go over a hill and down, over a second hill and down, over a third hill and down. Slide away.", ["me", "ma", "mo", "om", "mm", "am"], ["me", "mom", "map", "home", "time", "some", "team", "math", "summer", "come", "much", "family"]],
+      ["n", "Go over a hill and down, over a second hill and down. Slide away.", ["ne", "no", "an", "in", "nt", "nd", "on", "ng"], ["no", "and", "can", "name", "nine", "sun", "moon", "when", "then", "friend", "morning", "number", "animal", "never"]] ] },
+    { key: "xqz", emoji: "🧩", label: "x, q and z", say: "The last three small letters. They are not used often, so they need extra care.", letters: [
+      ["x", "Go over a hill, come down and slide away. Cross it with one slanted line when the word is done.", ["ex", "ox", "xt", "ax"], ["box", "fox", "six", "next", "mix", "extra", "relax", "exit", "taxi"]],
+      ["q", "Make a magic c and close it like a. Go straight down below the line, then loop forward and up to the line.", ["qu"], ["quit", "quick", "quiet", "queen", "quilt", "quart", "square", "equal"]],
+      ["z", "Go over a hill and down to the line, then make a loop below the line and cross up.", ["ze", "za", "zz", "iz", "oz"], ["zoo", "zero", "zebra", "size", "lazy", "prize", "buzz", "pizza", "zipper", "quiz", "dozen"]] ] },
+    { key: "small", emoji: "🔗", label: "Small letters together", say: "All 26 small letters are in. This step is for the joins that need the most care, in words and short phrases.", mix: [
+      { joins: ["oa", "ou", "wh", "br"], words: ["about", "which", "brown"], line: "a quick brown fox" },
+      { joins: ["ve", "bl", "wr", "os"], words: ["every", "black", "write"], line: "we love to read" },
+      { joins: ["on", "wi", "be", "vi"], words: ["month", "window", "visit"], line: "jump over the box" },
+      { joins: ["th", "sh", "ch", "qu"], words: ["think", "should", "quick"], line: "the lazy dog naps" },
+      { joins: ["ing", "ed", "er", "ly"], words: ["jumping", "played", "quietly"], line: "five happy zebras" },
+      { joins: ["ow", "ob", "oi", "oy"], words: ["yellow", "robin", "enjoy"], line: "my best friend" },
+      { joins: ["ff", "ll", "ss", "zz"], words: ["fluffy", "puzzle", "glasses"], line: "ride a blue bike" },
+      { joins: ["or", "wo", "bo", "vo"], words: ["world", "border", "voice"], line: "work before play" },
+      { joins: ["gh", "ph", "ck", "ng"], words: ["night", "phone", "strong"], line: "a bright morning" },
+      { joins: ["ex", "ax", "ze", "ju"], words: ["exact", "frozen", "juggle"], line: "six jolly wizards" } ] },
+    { key: "caps1", emoji: "🔠", label: "Capitals like their small letters", cap: true, say: "These capitals are made much like their small letters, only tall. Every capital starts at the top.", letters: [
+      ["C", "A tall magic c, from the top.", [], ["Canada", "Chicago", "Colorado", "China"]],
+      ["A", "A tall magic c. Close it at the top, come straight down, slide away.", [], ["America", "Alaska", "April", "August", "Arizona"]],
+      ["O", "A tall oval from the top. Close it with a small loop at the top.", [], ["Ohio", "October", "Oregon", "Oklahoma"]],
+      ["U", "Down from the top, around and up, then straight down again. Slide away.", [], ["Utah", "United States"]],
+      ["Y", "Start like U, then go straight down below the line and loop back.", [], ["York", "Yellowstone", "Yukon"]],
+      ["V", "Down from the top to the line, and back up to the top.", [], ["Vermont", "Virginia", "Venus"]],
+      ["W", "Like V two times: down, up, down, up to the top.", [], ["Washington", "Wyoming", "Wednesday", "Wisconsin"]],
+      ["X", "One line down and across, then one slanted line to cross it.", [], ["Xavier", "Xenia"]],
+      ["Z", "Across the top and down to the line, then a loop below the line.", [], ["Zion", "Zambia", "Zurich"]] ] },
+    { key: "caps2", emoji: "🔠", label: "Capitals like print", cap: true, say: "These capitals are close to the print capitals the child already knows.", letters: [
+      ["P", "Straight down from the top, back up the same line, then around to the middle.", [], ["Paris", "Pluto", "Peru", "Pennsylvania"]],
+      ["B", "Straight down, back up the same line, around to the middle and around again to the line.", [], ["Boston", "Brazil", "Bethlehem"]],
+      ["R", "Straight down, back up the same line, around to the middle, then kick out to the line.", [], ["Rome", "Russia", "Rhode Island"]],
+      ["N", "Straight down from the top, back up the same line, then over one tall hill and down.", [], ["Nevada", "November", "Nebraska", "New York"]],
+      ["M", "Straight down from the top, back up, over one tall hill and down, then over a second hill and down.", [], ["Maine", "Monday", "March", "Mars", "Michigan", "Montana"]],
+      ["H", "One tall line down. A second tall line down, then loop across the middle to join them.", [], ["Hawaii", "Houston", "Holland"]],
+      ["K", "One tall line down. Then in to the middle of it and kick out to the line.", [], ["Kansas", "Kentucky", "Kenya"]] ] },
+    { key: "caps3", emoji: "🔠", label: "Capitals that are new", cap: true, say: "These capitals do not look like print. Look closely at the model and trace before writing.", letters: [
+      ["T", "A wavy line across the top. Then from the middle of it, straight down and hook back.", [], ["Texas", "Tuesday", "Thursday", "Tennessee"]],
+      ["F", "Make a T. Then cross it at the middle.", [], ["Florida", "Friday", "February", "France"]],
+      ["I", "Start at the line, swing up to the top and loop back down, then curve out to the left.", [], ["Idaho", "Iowa", "India", "Italy", "Illinois"]],
+      ["J", "Start at the line, swing up to the top, come straight down below the line and loop back.", [], ["July", "June", "January", "Japan", "Jupiter"]],
+      ["D", "Straight down from the top, a small loop at the line, then a big curve back up to the top.", [], ["Dallas", "December", "Denver", "Delaware"]],
+      ["L", "A small loop at the top, down to the line, a small loop there, then slide away.", [], ["London", "Louisiana", "Lima"]],
+      ["G", "The trickiest capital, so watch the model: a loop up to the top, a dip, then down, around and across the middle.", [], ["Georgia", "Greece", "Germany"]],
+      ["S", "Slide up to the top and loop back, then curve down and around like a small s.", [], ["Sunday", "Saturday", "September", "Spain", "Saturn"]],
+      ["E", "Two curves, one on top of the other, like a backwards 3.", [], ["Europe", "Egypt", "England", "Earth"]],
+      ["Q", "A tall oval from the top, closed, with a small wavy tail at the bottom.", [], ["Quebec", "Quito", "Queens"]] ] },
+    { key: "copy", emoji: "📜", label: "A line a day", say: "Every letter is in. Now the child copies one line a day, in their best cursive, with the date and their own name.", copy: true }
+  ];
+  // the sayings to copy, one a school day (old sayings and two every-letter sentences; all short enough for one line)
+  var CU_LINES = ["Well begun is half done.", "Practice makes perfect.", "Look before you leap.", "Many hands make light work.",
+    "A stitch in time saves nine.", "Honesty is the best policy.", "Slow and steady wins the race.", "Kind words cost nothing.",
+    "Better late than never.", "Haste makes waste.", "Every cloud has a silver lining.", "Two wrongs do not make a right.",
+    "The early bird gets the worm.", "Great oaks from little acorns grow.", "No act of kindness is ever wasted.",
+    "Actions speak louder than words.", "A friend in need is a friend indeed.", "Little strokes fell great oaks.",
+    "The quick brown fox jumps over the lazy dog.", "Pack my box with five dozen quiet jugs.", "Waste not, want not.",
+    "A good name is better than riches.", "Hope for the best and plan for the rest.", "Leave it better than you found it.",
+    "One kind word can warm three winter months."];
+  function cuEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // the path's state: ctx.cursivePath, else the app's window.haCursivePathOf(kid) → { on, step 1–13 } or null
+  function cuState(kid, ctx) {
+    var st = ctx && ctx.cursivePath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haCursivePathOf === "function") st = window.haCursivePathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var n = parseInt(st.step, 10);
+    return { on: true, step: n >= 1 && n <= CU_STEPS.length ? n : 1 };
+  }
+  // The writing lines: the font's letters sit on a line 1.55em down a 2.1em row, small letters reach the middle line 0.5em above
+  // it and tall ones go 1em above it (the font file carries the same line heights for every browser — fonts/cursive/).
+  var CU_CSS = "\n  /* NBCURSIVE — Cursive path */\n" +
+    "  @font-face{font-family:'HoweCursive';font-style:normal;font-weight:400;src:url(data:font/woff2;base64," + CU_FONT_B64 + ") format('woff2');}\n" +
+    "  .cu-p { padding:10px 40px 8px; flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
+    "  .cu-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:7px 14px 8px; background:#fff; flex-shrink:0; }\n" +
+    "  .cu-lab { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:#6d28d9; margin-bottom:2px; }\n" +
+    "  .cu-tip { font-size:11.5px; line-height:1.35; color:#334155; }\n" +
+    "  .cu-row { position:relative; box-sizing:border-box; padding-left:0.3em; height:2.1em; line-height:2.1em; white-space:nowrap; overflow:hidden; font-family:'HoweCursive',cursive; font-weight:400; word-spacing:0.22em; color:#1e293b; }\n" +
+    "  .cu-row i { position:absolute; left:0; right:0; height:0; }\n" +
+    "  .cu-row i.cu-m { top:1.05em; border-top:1px solid #cbd5e1; }\n" +
+    "  .cu-row i.cu-b { top:1.55em; border-top:1.5px solid #94a3b8; }\n" +
+    "  .cu-row span { position:relative; }\n" +
+    "  .cu-g { color:#b4bcc8; }\n" +
+    "  .cu-sp { display:inline-block; width:0.7em; }\n";
+  var CU_BIG = 34, CU_LINE = 27;   // px: letters and words · a whole line to copy
+  function cuRow(inner, size) { return '<div class="cu-row" style="font-size:' + (size || CU_BIG) + 'px;"><i class="cu-m"></i><i class="cu-b"></i>' + (inner ? '<span>' + inner + '</span>' : '') + '</div>'; }
+  function cuBlank(n, size) { var s = ""; for (var i = 0; i < n; i++) s += cuRow("", size); return s; }
+  var CU_SP = '<span class="cu-sp"></span>';
+  // a model in ink, then the same in grey to trace, n times, each set apart
+  function cuModel(text, n) { var g = []; for (var i = 0; i < n; i++) g.push(cuEsc(text)); return cuEsc(text) + CU_SP + '<span class="cu-g">' + g.join(CU_SP) + '</span>'; }
+  function cuPick(list, n, seed) { var out = [], L = (list || []).length; for (var i = 0; i < Math.min(n, L); i++) out.push(list[(seed + i) % L]); return out; }
+  function cuHead(title, right, sub) {
+    return '<div style="background:#1e293b;padding:11px 40px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:#cbd5e1;margin-bottom:3px">✍️ Cursive path · notebook only</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:21px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:#ddd6fe;line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#cbd5e1">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:#6d28d9;flex-shrink:0"></div>';
+  }
+  function cuFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid #cbd5e1;padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:#475569"><span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  function cuCard(label, inner) { return '<div class="cu-card"><div class="cu-lab">' + label + '</div>' + inner + '</div>\n'; }
+  // one group's letters over the week's school days: a letter a day while they last, then review days; more letters than days share
+  function cuPlan(letters, nDays) {
+    var n = letters.length, plan = [], i;
+    if (nDays < 1) return [{ review: true, letters: letters }];
+    if (n <= nDays) {
+      for (i = 0; i < nDays; i++) plan.push(i < n ? { letters: [letters[i]] } : { review: true, letters: letters });
+      return plan;
+    }
+    var at = 0;
+    for (i = 0; i < nDays; i++) { var take = Math.ceil((n - at) / (nDays - i)); plan.push({ letters: letters.slice(at, at + take) }); at += take; }
+    return plan;
+  }
+  // every letter of the steps before this one (for 🔁 Keep it fresh)
+  function cuEarlier(stepN) {
+    var out = [];
+    CU_STEPS.slice(0, stepN - 1).forEach(function (s) { if (s.letters && !!s.cap === !!CU_STEPS[stepN - 1].cap) s.letters.forEach(function (l) { out.push(l[0]); }); });
+    return out;
+  }
+  // the body of one day's page. Each card's height is known (a row is 2.1 × its letter size), so the room that is left on the
+  // sheet becomes empty writing lines — a page is full, and never runs off (test_nb_cursive.js measures every step).
+  var CU_ROOM = 920;   // px for the cards of one page (the 11in sheet less its header, footer, padding and the ⭐ line)
+  function cuH(rows, size, tip) { return 35 + (tip ? (tip.length > 90 ? 32 : 16) : 0) + rows * Math.ceil((size || CU_BIG) * 2.1) + 8; }
+  function cuBody(o) {
+    var st = CU_STEPS[o.step - 1], seed = o.wn * 7 + o.di, sep = CU_SP + CU_SP, cards = [], used = 0;
+    var add = function (label, inner, rows, size, tip) { cards.push(cuCard(label, inner)); used += cuH(rows, size, tip); };
+    var more = function (label, size, min, max) {   // the room left, as empty lines
+      var n = Math.min(max, Math.floor((CU_ROOM - used - 43) / Math.ceil(size * 2.1)));
+      if (n >= min) add(label, cuBlank(n, size), n, size);
+    };
+    var star;
+    if (st.copy) {
+      var line = CU_LINES[seed % CU_LINES.length];
+      if (o.date) add("📅 Today’s date — trace it, then write it", cuRow(cuModel(o.date, 1), CU_LINE) + cuBlank(1, CU_LINE), 2, CU_LINE);
+      add("📜 Today’s line — read it, then trace it", cuRow(cuEsc(line), CU_LINE) + cuRow('<span class="cu-g">' + cuEsc(line) + '</span>', CU_LINE), 2, CU_LINE);
+      var longName = o.name.length > 14, nameSize = o.name.length > 20 ? CU_LINE : CU_BIG;   // a long name: its model and its tracing on two lines
+      if (o.name) add("🖊️ Sign your name", (longName ? cuRow(cuEsc(o.name), nameSize) + cuRow('<span class="cu-g">' + cuEsc(o.name) + '</span>', nameSize) : cuRow(cuModel(o.name, 1))) + cuBlank(1, nameSize), longName ? 3 : 2, nameSize);
+      var sign = o.name ? cards.pop() : "";
+      more("✏️ Now copy the line in your best cursive, as many times as fit", CU_LINE, 2, 8);
+      if (o.name) cards.push(sign);
+      star = "Check your line: letters sitting on the line, tall letters tall, every word joined. Put a star by your best word.";
+    } else if (st.mix) {
+      var m = st.mix[seed % st.mix.length];
+      add("🔗 Joins to watch — trace each one, then write it", cuRow(m.joins.map(function (j) { return cuModel(j, 1); }).join(sep)) + cuBlank(1), 2);
+      add("✏️ Words — trace, then write the word again on the line", m.words.map(function (w) { return cuRow(cuModel(w, 1)); }).join(""), m.words.length);
+      add("📜 A short phrase — trace it, then copy it", cuRow(cuEsc(m.line), CU_LINE + 3) + cuRow('<span class="cu-g">' + cuEsc(m.line) + '</span>', CU_LINE + 3) + cuBlank(2, CU_LINE + 3), 4, CU_LINE + 3);
+      more("✏️ More room — your best words again", CU_BIG, 1, 3);
+      star = "Circle your best join on this page.";
+    } else {
+      var L = o.letters, k = L.length, joins = [], words = [];
+      if (o.review) {
+        add("🔁 This week’s letters — trace them, then write them", cuRow(L.map(function (l) { return cuEsc(l[0]) + CU_SP + '<span class="cu-g">' + cuEsc(l[0]) + '</span>'; }).join(k > 5 ? CU_SP : sep)) + cuBlank(1), 2);
+        L.forEach(function (l, i) { cuPick(l[2], 1, seed + i).forEach(function (j) { if (joins.indexOf(j) < 0) joins.push(j); }); });
+        L.forEach(function (l, i) { cuPick(l[3], k > 5 ? 1 : 2, seed + i).forEach(function (w) { if (words.indexOf(w) < 0) words.push(w); }); });
+        joins = joins.slice(0, 4); words = cuPick(words, 5, seed);
+      } else {
+        L.forEach(function (l) {
+          var blank = k === 1 ? 2 : k === 2 ? 1 : 0;
+          add("✍️ " + (st.cap ? "Capital " : "Letter ") + '<span style="text-transform:none;font-size:12px;">' + cuEsc(l[0]) + '</span>', '<div class="cu-tip">' + cuEsc(l[1]) + '</div>' + cuRow(cuModel(l[0], k > 2 ? 3 : 5)) + cuBlank(blank), 1 + blank, CU_BIG, l[1]);
+          cuPick(l[2], k === 1 ? 4 : 2, seed).forEach(function (j) { if (joins.indexOf(j) < 0) joins.push(j); });
+        });
+        var per = k === 1 ? 3 : k === 2 ? 2 : 1;
+        L.forEach(function (l) { cuPick(l[3], per, seed).forEach(function (w) { if (words.indexOf(w) < 0) words.push(w); }); });
+        joins = joins.slice(0, 4); words = words.slice(0, 4);
+      }
+      var wide = function (list) { return list.join("").replace(/[mw]/g, "mm").length; };   // m and w are wide: fewer joins fit on the line
+      while (joins.length > 1 && wide(joins) > 8) joins.pop();
+      if (joins.length) add("🔗 Join them — trace each one, then write it", cuRow(joins.map(function (j) { return cuModel(j, 1); }).join(sep)) + cuBlank(1), 2);
+      if (words.length) add("✏️ Words — trace, then write the word again on the line", words.map(function (w) { return cuRow(cuModel(w, 1)); }).join(""), words.length);
+      var old = cuEarlier(o.step);
+      if (old.length && CU_ROOM - used >= cuH(1)) add("🔁 Keep it fresh — trace these letters from before", cuRow('<span class="cu-g">' + cuPick(old, 7, seed * 3).map(cuEsc).join(CU_SP) + '</span>'), 1);
+      more("✏️ More room — write " + (k === 1 && !o.review ? "this letter" : "these letters") + (words.length ? " and words" : "") + " again, as neat as you can", CU_BIG, 1, 6);
+      star = "Circle your best " + (o.review ? "word" : "letter") + " on this page." + (st.cap ? "" : " Sit tall, and keep the paper tilted a little.");
+    }
+    return cards.join("") + '<div class="cu-tip" style="flex-shrink:0;">⭐ ' + star + '</div>\n';
+  }
+  function cuStepTitle(st) { return st.emoji + " " + cuEsc(st.label) + (st.letters && !/^[a-z]\b/.test(st.label) ? ": " + st.letters.map(function (l) { return l[0]; }).join(" ") : ""); }
+  function cuPage(o) {
+    var st = CU_STEPS[o.step - 1], stepWord = "Step " + o.step + " of " + CU_STEPS.length;
+    return '<div class="page-label">Cursive path — ' + (o.day ? cap(o.day) : "Week " + o.wn) + '</div>\n<div class="page" data-cu="1" style="display:flex;flex-direction:column;">\n' +
+      cuHead(cuStepTitle(st), o.day ? cap(o.day) : stepWord, (o.day ? stepWord + " · " : "") + "Week " + o.wn + (o.date ? " · " + cuEsc(o.date) : "")) + '\n<div class="cu-p">\n' + cuBody(o) + '<div style="flex:1;min-height:0;"></div>\n</div>\n' +
+      cuFoot(cuEsc(o.name), "Cursive path · " + stepWord) + '\n</div>';
+  }
+  // the parent page: this week's step, how a day goes, when to move on, the whole path
+  function cuKeyPage(o) {
+    var st = CU_STEPS[o.step - 1];
+    var rows = CU_STEPS.map(function (s, i) {
+      var tag = i + 1 === o.step ? "this week" : i + 1 < o.step ? "done" : "later";
+      return '<div style="display:flex;gap:10px;align-items:center;padding:3px 0;border-bottom:1px solid #f1f5f9;font-size:12px;"><span style="width:250px;flex-shrink:0;font-weight:700;">' + (i + 1) + ". " + s.emoji + ' ' + cuEsc(s.label) + '</span><span style="flex:1;font-family:\'HoweCursive\',cursive;font-size:17px;line-height:1.5;white-space:nowrap;overflow:hidden;padding-left:5px;">' + (s.letters ? s.letters.map(function (l) { return cuEsc(l[0]); }).join(" ") : s.mix ? "joins, words, phrases" : "a line a day") + '</span><span style="flex-shrink:0;font-family:\'DM Mono\',monospace;font-size:9px;color:#475569;">' + tag + '</span></div>';
+    }).join("");
+    var body = '<div class="cu-card"><div style="font-size:12.5px;line-height:1.55;">This week ' + cuEsc(o.name) + ' is on <b>step ' + o.step + ' of ' + CU_STEPS.length + ': ' + cuStepTitle(st) + '</b>. ' + cuEsc(st.say) + ' There is one page for each school day, about ten minutes each.</div></div>\n' +
+      cuCard("How a day goes", '<div style="font-size:12px;line-height:1.55;">1. Read the words under the letter out loud while ' + cuEsc(o.name) + ' traces the dark letter with a finger.<br>2. Trace the grey letters with a pencil, then write on the empty lines. Slow and neat beats fast.<br>3. Each row has two lines: the bottom line the letters sit on, and the middle line above it. Small letters fit between them, tall letters go about twice as high, and tails drop below the bottom line.<br>4. Cross t and x and dot i and j only after the whole word is written.<br>5. At the end, the child circles the best one. Praise that one by name.</div>') +
+      cuCard("About these letters", '<div style="font-size:12px;line-height:1.55;">The letters stand straight up and are kept plain, and they come in the order the Handwriting Without Tears program teaches them: small letters first, in groups that share a first stroke, then the capitals. The words on each page use only letters ' + cuEsc(o.name) + ' has already had. If your family’s handwriting book shapes a letter a little differently, follow your book for that letter.</div>') +
+      cuCard("When to move on", '<div style="font-size:12px;line-height:1.55;">When this step’s letters look right and join without stopping, tap <b>➡ Next step</b> on the Notebook tab (Customize ▸ 📏 Level ▸ ✍️ Cursive path). Stay on a step for another week if it needs it. The words change each week.</div>') +
+      cuCard("The whole path", rows) + '<div style="flex:1;min-height:0;"></div>\n';
+    return '<div class="page-label">Parent guide — Cursive path</div>\n<div class="page" data-cu="1" style="display:flex;flex-direction:column;">\n' +
+      cuHead("Cursive path — for the grown-up", "Step " + o.step + " of " + CU_STEPS.length, "Week " + o.wn) + '\n<div class="cu-p">\n' + body + '</div>\n' +
+      cuFoot("Parent guide · Not for the child", "Week " + o.wn) + '\n</div>';
+  }
+  function cuInsert(html, pages) {
+    if (typeof html !== "string" || !html) return html;
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + CU_CSS + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + pages + "\n\n" + html.slice(b) : html + "\n" + pages;
+  }
+  // generate() hands every notebook's built pages here (after the About Me path page).
+  function cuAppend(kid, ctx, out) {
+    var st = cuState(kid, ctx);
+    if (!st || !out || typeof out.student !== "string") return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+    var S = CU_STEPS[st.step - 1], name = String(ctx.kidName || ctx.nbKidName || cap(kid) || "");
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
+    var plan = S.letters ? cuPlan(S.letters, days.length) : (days.length ? days : [null]).map(function () { return {}; });
+    var pages = plan.map(function (p, i) {
+      var d = days[i] || "";
+      return nbTag(ctx, cuPage({ step: st.step, letters: p.letters, review: !!p.review, day: d, date: d ? String(dates[d] || "") : "", di: i, wn: wn, name: name }), d || "week", "✍️ Cursive");
+    }).join("\n\n");
+    var res = Object.assign({}, out, { student: cuInsert(out.student, pages) });
+    if (typeof out.parent === "string" && out.parent) res.parent = cuInsert(out.parent, cuKeyPage({ step: st.step, wn: wn, name: name }));
+    return res;
+  }
+  var CU_PATH = { steps: CU_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, letters: s.letters ? s.letters.map(function (l) { return l[0]; }).join(" ") : "" }; }), plan: cuPlan };
+  // NBCURSIVE_END
   // NBAMPATH_START — 🙋 the About Me path, the first notebook-only pathway (phase 5 of the notebook master plan, 2026-12-11:
   // "Notebook-only pathways — skills that live only in the notebook, each a ladder of steps: first name, full name, phone number,
   // address, then writing them from memory"; Andrew's north star 12/11 "notebook-only pathways with levels (name, address
@@ -17774,6 +18410,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     moneySenseStage: msStage,           // 💰 NB_MONEYSENSE: the newest Money Path stage of 8–15 this child has a card from (0 = none)
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
     aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
+    cursivePath: CU_PATH,               // ✍️ NBCURSIVE: the Cursive path's steps (Notebook tab card)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
     ladders: NB_LADDERS,                // 📚 NBLADDER: the two notebook ladders — engine + placement (the 1st-grade notebook prints reading)
     ladderPages: nbLadReadPages,        // 📖 NBLADREAD: does this kid's notebook print a ladder? (the Ladders card's note)

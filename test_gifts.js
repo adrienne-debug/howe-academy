@@ -90,8 +90,8 @@ console.log("\n# a present");
   const id = s[0].path.split("/").pop();
   T.data().items[id].returnBy = "2027-01-31";   // a later slice's field
   writes.length = 0; W.gfEditItem(id); W.gfSet("paid", "70"); W.gfSave();
-  const e = writes.find(w => w.op === "set").val;
-  ok("edit keeps fields the sheet doesn't show (returnBy) and the first ts", e.returnBy === "2027-01-31" && e.paid === 70 && e.ts === v.ts, e);
+  const e = T.data().items[id];   // GIFTAUTO: an edit is ONE update of what changed
+  ok("edit keeps fields the sheet doesn't show (returnBy) and the first ts", e.returnBy === "2027-01-31" && e.paid === 70 && e.ts === v.ts && writes[0].op === "update" && JSON.stringify(writes[0].val) === '{"paid":70}', writes);
 }
 
 console.log("\n# totals: paid · still to buy · budget · shared");
