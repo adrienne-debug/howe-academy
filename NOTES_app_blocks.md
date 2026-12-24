@@ -2684,6 +2684,41 @@ take the Clock Path off the raw tree take this one off first).
 - Not done: Pre-K / K, Ellis's and Lincoln's notebooks; the tablet copy has no special handling; no same-meaning words stage;
   Burris / DeWalt not synced.
 
+## LANEXT
+
+(New block, 2026-12-24.) Andrew 2026-12-24, to the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"), piece 5: Language Arts: Next Steps. Found that day: First Steps stops at 2nd grade and the Language Arts unit
+is 107 rule cards with no stages. His word that day on overlaps: "merge these overlaps and make sure current families have
+credit for what they have done". Test `test_la_next.js`; fixture `test_fixtures/la_next_out.js` (`out` cuts the block from
+index.html, `nb` the notebooks.js block and its three lines; opted into `control_chain.js`, "2026-12-24n").
+
+- **la_next_path** — a starter path (📗 Language Arts: Next Steps, starterVer 1), its own unit between `la_first_path` and
+  `language_arts`. Neither of those is touched. The block sits right after LAFIRST_END and registers itself, its two How-tos
+  and Ellis's hook-up row; no other line of index.html changes (no edit to the answer-card `_learnFlip` line, so a Grammar
+  Practice back shows as a flip back in quotation marks).
+- **A card is deck name + card name**, so the path lists cards that already exist instead of writing them again:
+  - `Grammar` — the 20 words of the built-in 3rd–4th Grammar list (MAST_ELLIS_BANK.Grammar), backs = MAST_VOCAB_DEFS.
+  - six Language Arts decks — 63 of `la_unit.js`'s 107 cards, front and back byte for byte (`LAN_SHARED`, copied into the
+    block because `la_unit.js` is a lazy file; the test pins them equal). Same card style and start count as Language Arts.
+    A child who finishes Next Steps has 44 cards left in Language Arts; a child on Language Arts has the 63 done here.
+  - `Grammar Practice` — the 193 new cards (`LAN_PRACTICE`). The first words of a front say its kind (30 kinds); the notebook
+    reads them. None repeats a First Steps card; none is a synonym, antonym, simile, metaphor or idiom (First Vocabulary's
+    Word Skills deck has those).
+- 12 stages: 1–9 follow the 3rd grade language standards, 10–12 the 4th grade list. The record carries no `gradeStart`
+  (test_grade_units allows that word only inside GRADEUNITS today): the one-tap start for grades 3 and 4 adds it, stage 1.
+- **Ellis's hook-up** — `UA_ATTACH.la_next_path.ellis` (a getter): stage 1, fill, strayOk, keepLater, newDeckStyle. It
+  returns nothing once `laGrowRetired("ellis","Grammar")` is true: LAGROW moved nine of his grammar words onto First Language
+  Lessons cards, and the path would start those nine again. That case is not solved, only kept out of the hook-up.
+- **notebooks.js NB_LANEXT** — `lanWeek(ctx, wn)` → `{jobs, words}` or null: jobs only from `Grammar Practice` cards the child
+  is learning or has learned (learning first, six at most; learned ones rotate by week); `words` = the path's grammar words
+  being learned (four at most). Size budget: room 28 (25.5 with the words box), a new kind of job costs 1.5 more, 18 jobs at
+  most; measured in Chromium on 1,728 pages, the fullest leaves 59px. Pages: `lanLbPage` + `lanLbGuide` in the 📚 library
+  notebooks (before End of week), `lanThemePage` + `lanThemeParent` in the 4th-grade notebook (after its Spelling page; the
+  answers go on one more grown-up page). A child's page never prints a back. Not in the Pre-K/K, 1st-grade or 6th-grade
+  notebooks of their own.
+- Not built: a place for Next Steps in a language flow (First Steps → Next Steps → Language Arts), and paper for the shared
+  rule cards.
+
 ## NB_VOCABPAGE
 Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
 kindergarten?" … "make sure they are age skill appropriate … and research where needed"). notebooks.js only, right after
