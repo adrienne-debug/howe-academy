@@ -16214,6 +16214,134 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var i = html.indexOf("</head>");
     return i >= 0 ? html.slice(0, i) + SAFARI_PRINT_FIT + html.slice(i) : html;
   }
+  // YOUNGPAGE_START — 🧒 the 📚 1st–2nd grade notebook's pages fit a 6 to 7 year old (Andrew 2026-12-24: "okay yes lets do that", to
+  // the offer made after he asked whether 1st grade is age appropriate in appeal: "bigger type, picture support tied to the task,
+  // double lines, shorter directions"; his note the same day: "we use the handwritting without tears currciulum for all writing
+  // just for guidance on that"). The check of 2026-12-24 measured a 1st grader's week: the content was right but it read like an
+  // older child's page — 73% of the words were 14px (10.5pt) or smaller, the Adding & Subtracting page was 18 bare sums, the
+  // directions were written for a grown-up ("From my Adding and Subtracting drill — work each one. Line up…"), and every writing
+  // line was a single rule. Only while a 📚 1st–2nd notebook is being built (YGP_ON), and only on the child's pages:
+  //  • bigger type: every size under 18px is raised (ygpPx: 14px → 17px, the smallest words → 13px). A page's header and footer
+  //    (the grown-up's labels) keep their size, and the full daily page gives up a little padding, so it is no taller.
+  //  • the small all-capital labels over a box become plain bold words a beginner can read.
+  //  • shorter directions: "From my … drill — " is dropped (where a page comes from is in the parent guide) and the long ones
+  //    are said in a few short sentences (YGP_SAY).
+  //  • pictures that help solve the task, never decoration: on the Adding & Subtracting page the child's own drill cards print
+  //    three across with each number drawn as tens sticks and ones (the "drawings" of 1st grade place value), to add to or cross
+  //    out; the new ones under them stay bare, so the help fades on the same page.
+  //  • double writing lines, as the family's handwriting curriculum teaches: a base line and a mid line 18px (3/16 inch) above
+  //    it, small letters between the two. Our own drawing of the idea — none of its pages or letters are copied.
+  //  • a kids' look goes past the header: every page but the daily one sits on the look's own soft colour.
+  // The grown-up's pages are untouched. Every other notebook (each child's own, the starter, Pre-K / K, 📚 3rd–8th) prints byte for byte as before; ctx.ageFit === false
+  // gives the old 1st–2nd pages. The library's shrink-to-fit rule stays the net under a page that grows too tall. Writes
+  // nothing. Test: test_young_page.js.
+  var YGP_ON = false, ygpBuild = null;
+  var YGP_KEEP = "\u0001";   // marks a size that is not raised, taken out again before the notebook leaves
+  function ygpPx(n) { return n >= 18 ? n : n >= 16 ? 18 : n >= 14 ? 17 : n >= 13 ? 16 : n >= 11 ? 15 : n >= 9.5 ? 14 : 13; }
+  // a long direction → the same ask in short sentences (the words as the page builders write them)
+  var YGP_SAY = [
+    ["work each one. Line up the tens and the ones.", "My drill cards. The sticks are tens. The dots are ones."],
+    ["New ones, the same kinds as my drill cards.", "New ones. Draw tens and ones if you want."],
+    ["Word problems from my drill — write the number sentence, then the answer.", "Story problems. Draw it. Then write the numbers."],
+    ["what time is it? Write the time under each clock.", "What time is it? Write the time."],
+    ["Draw the hands. A short hand for the hour, a long hand for the minutes.", "Draw the hands. Short hand: hour. Long hand: minutes."],
+    ["circle the SHORTEST one in each group. Then draw a line that is longer than the last one.", "Circle the SHORTEST one. Then draw a longer line."],
+    ["circle the LONGEST one in each group. Then draw a line that is shorter than the last one.", "Circle the LONGEST one. Then draw a shorter line."],
+    ["Open a book you are reading. Each time you spot one of these words, make a tally mark in its box.", "Find these words in a book. Make a tally mark each time."],
+    ["Say the word slowly. One part does not sound the way it looks. Draw a heart over that part.", "Say the word slowly. Draw a heart over the tricky part."],
+    ["Write these words in ABC order. If two words start with the same letter, look at the next letter.", "Write the words in ABC order. Same first letter? Look at the next one."],
+    ["Write each word three times on its lines. Say the sounds as you write.", "Write each word two times. Say the sounds as you write."]
+  ];
+  function ygpSay(h) {
+    h = h.replace(/From my [A-Z][A-Za-z&; ]{2,40} drills? — ([a-zA-Z])/g, function (m, c) { return c.toUpperCase(); });
+    YGP_SAY.forEach(function (p) { var a = p[0].charAt(0).toUpperCase() + p[0].slice(1); h = h.split(a).join(p[1]).split(p[0]).join(p[1]); });
+    return h;
+  }
+  // the mid line of a double line, drawn inside a writing line's own box: a thin rule 18px above the base line, which is made
+  // the heavier of the two so the pair reads as one line to write on
+  function ygpMid(col) { return "background:linear-gradient(to top,transparent 0 18px," + col + " 18px 19px,transparent 19px) no-repeat;"; }
+  function ygpLines(h) {
+    // My Words: three thin rows a word → two double lines
+    h = h.replace(/(<div style="border-bottom:1\.5px solid ([^;"]+);height:17px"><\/div>){3}/g, function (m, one, col) {
+      var l = '<div class="ygp-line" style="border-bottom:2.5px solid ' + col + ';height:36px;' + ygpMid(col) + '"></div>'; return l + l; });
+    // a line a child writes words on: an empty box with a rule under it and room for a tall letter
+    h = h.replace(/ style="([^"]*)border-bottom:([\d.]+)px solid ([^;"]+);([^"]*)"><\/(span|div)>/g, function (m, a, wd, col, b, tag) {
+      var st = a + b, ht = /(?:^|;)height:(\d+)px/.exec(st);
+      if (!ht || +ht[1] < 28 || /background|font-size|border-bottom/.test(st)) return m;
+      return ' class="ygp-line" style="' + a + 'border-bottom:' + Math.max(+wd, 2.5) + 'px solid ' + col + ';' + b + (/;$/.test(b) || !b ? "" : ";") + ygpMid(col) + '"></' + tag + '>';
+    });
+    // ruled to the bottom of a box
+    h = h.replace(/repeating-linear-gradient\(to bottom, transparent 0 (\d+)px, ([^,()]+(?:\([^)]*\))?) \1px (\d+)px\)/g, function (m, a, col, b) {
+      a = +a; b = +b; if (b < 28 || a < 22) return m;
+      a = Math.min(a, b - 2.5);
+      return "repeating-linear-gradient(to bottom, transparent 0 " + (a - 19) + "px, " + col + " " + (a - 19) + "px " + (a - 18) + "px, transparent " + (a - 18) + "px " + a + "px, " + col + " " + a + "px " + b + "px)";
+    });
+    return h;
+  }
+  var YGP_LABEL = "font-family:'DM Mono',monospace;font-size:9px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;";
+  // the sizes that stay: a page's header and footer, the grown-up's labels (the words as slHead, slFoot and the looks write them)
+  var YGP_STAY = ["font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;", "font-family:'Fraunces',serif;font-size:14px;color:",
+    "font-family:'DM Sans',sans-serif;font-size:10px;color:", "font-size:17px;letter-spacing:3px;margin-right:10px;vertical-align:-2px;",
+    "font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:0.08em;", 'class="nth-foot" style="font-size:9px;'];
+  var YGP_BODY = '<div class="body lb-b" style="padding:12px 40px 10px;gap:10px;">';
+  // one page (its label first). The daily page is the full one (a day with a picture puzzle and the sight word has no room to
+  // spare), so its bigger words are paid for out of its white space: a little less padding in each box and between the boxes,
+  // and the job list one size up instead of two. On every other page a kids' look goes past the header: the boxes sit on the
+  // look's own soft colour (wash; the daily page has its coloured boxes from LOOKFUN already). No picture is added: one that is
+  // not part of the task pulls a beginner's eyes off the work.
+  function ygpPage(pg, wash) {
+    if (/ — Daily page<\/div>/.test(pg.slice(0, 200))) return pg.split("padding:8px 14px;").join("padding:5px 14px;").replace(YGP_BODY, '<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">')
+      .replace(/font-size:13px;(font-weight:600;color:[^;"]+;line-height:1\.25;)padding:4px 0;/g, "font-size:" + YGP_KEEP + "15px;$1padding:3px 0;");
+    return wash ? pg.replace(YGP_BODY, YGP_BODY.replace('gap:10px;">', 'gap:10px;background:' + wash + ';">')) : pg;
+  }
+  function ygpDoc(h, wash) {
+    var cut = '<div class="page-label">', at = String(h).indexOf(cut);
+    if (at < 0) return h;
+    h = h.slice(0, at) + cut + h.slice(at + cut.length).split(cut).map(function (pg) { return ygpPage(pg, wash); }).join(cut);
+    YGP_STAY.forEach(function (k) { h = h.split(k).join(k.replace("font-size:", "font-size:" + YGP_KEEP)); });
+    h = h.split(YGP_LABEL).join("font-size:14px;font-weight:800;");
+    h = ygpLines(ygpSay(h));
+    h = h.replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, function (m, n) { return "font-size:" + ygpPx(+n) + "px"; });
+    return h.split(YGP_KEEP).join("");
+  }
+  // a number as tens sticks and ones (a drawing, 34px tall)
+  function ygpBlocks(n, c) {
+    var t = Math.floor(n / 10), o = n % 10, cols = Math.ceil(o / 5), x0 = t * 11 + (t && o ? 5 : 0), wd = Math.max(x0 + cols * 8, t * 11, 1), s = "", i, j;
+    for (i = 0; i < t; i++) { s += '<rect x="' + (i * 11 + 0.75) + '" y="0.75" width="8" height="32.5" rx="1.5" fill="#fff" stroke="' + c.ink + '" stroke-width="1.3"/>'; for (j = 1; j < 10; j++) s += '<path d="M' + (i * 11 + 0.75) + ' ' + (0.75 + j * 3.25) + 'h8" stroke="' + c.ink + '" stroke-width="0.5"/>'; }
+    for (i = 0; i < o; i++) s += '<circle cx="' + (x0 + Math.floor(i / 5) * 8 + 3.5) + '" cy="' + (30.5 - (i % 5) * 6.5) + '" r="2.8" fill="' + c.ink + '"/>';
+    return '<svg class="ygp-blocks" data-n="' + n + '" xmlns="http://www.w3.org/2000/svg" width="' + wd + '" height="34" viewBox="0 0 ' + wd + ' 34" style="display:block;flex-shrink:0;">' + s + '</svg>';
+  }
+  function ygpProb(p, c) {
+    var row = "display:flex;align-items:center;gap:10px;", num = "flex:0 0 84px;";
+    return '<div class="ads-prob ygp-prob" data-p="' + adsEsc(p.t) + '" style="display:flex;flex-direction:column;width:216px;font-variant-numeric:tabular-nums;font-size:31px;font-weight:700;line-height:1.15;color:' + c.ink + ';">' +
+      '<div style="' + row + '"><div style="' + num + 'text-align:right;">' + p.a + '</div>' + ygpBlocks(p.a, c) + '</div>' +
+      '<div style="' + row + '"><div style="' + num + 'display:flex;justify-content:space-between;"><span>' + (p.add ? "+" : "\u2212") + '</span><span>' + p.b + '</span></div>' + (p.add ? ygpBlocks(p.b, c) : "") + '</div>' +
+      '<div style="width:84px;border-top:3px solid ' + c.ink + ';height:52px;margin-top:3px;"></div></div>';
+  }
+  if (typeof adsBody === "function" && typeof lbPage === "function") {   // (a test that cuts a page builder out keeps this block inert)
+    // the Adding & Subtracting page: the child's own drill cards, three across, each number with its tens and ones drawn
+    var ygpAds0 = adsBody;
+    adsBody = function (w, c) {
+      if (!YGP_ON || !w || !w.mine || !w.mine.length) return ygpAds0(w, c);
+      var rest = ygpAds0(Object.assign({}, w, { mine: [] }), c), tall = !w.words.length;
+      return '  <div class="ads-mine" style="' + (tall ? "flex:2 1 auto;min-height:0;" : "flex-shrink:0;") + 'display:flex;flex-direction:column;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + c.mid + ';margin-bottom:8px;">➕ From my Adding and Subtracting drill — work each one. Line up the tens and the ones.</div>\n' +
+        '    <div style="' + (tall ? "flex:1 1 auto;align-content:space-evenly;" : "") + 'display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;row-gap:14px;">\n      ' + w.mine.map(function (p) { return ygpProb(p, c); }).join("\n      ") + '\n    </div>\n  </div>\n' + rest;
+    };
+    ygpBuild = function (kid, g) {
+      if (!g || g.lib !== "1-2" || typeof g.build !== "function") return g;
+      var build0 = g.build;
+      return Object.assign({}, g, { build: function (c) {
+        if (c && c.ageFit === false) return build0(c);
+        var out; YGP_ON = true;
+        try { out = build0(c); } finally { YGP_ON = false; }
+        if (!out || typeof out.student !== "string") return out;
+        var l = (typeof g.lookOf === "function" && typeof nlkFind === "function" && typeof LKF_DAY === "object") ? nlkFind(g.lookOf(c)) : null;   // a kids' picture look, or none
+        return Object.assign({}, out, { student: ygpDoc(out.student, (l && l.pal && LKF_DAY[l.key]) ? l.pal.wash : "") });
+      } });
+    };
+  }
+  // YOUNGPAGE_END
   // NBREASON_START — 🧠 "Thinking puzzles": the CogAT-style reasoning ladder (Andrew 2026-12-13: "I want the COGAT type questions
   // to be one long string that could be different levels that a kid could enroll in"; the notebook master plan's phase 5 "optional
   // CogAT module", first grade and up). The content is ladders/reasoning.json (written by ladders/gen_reasoning.js, checked blind by
@@ -16826,6 +16954,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (juLike) juResetUnknownShapes();   // count only THIS build's unknown shapes
     if (typeof ugAppend === "function") _ugPrinted = [];   // UNITGAME
     if (sp && sp.units && typeof pksCtx === "function") ctx = pksCtx(ctx, sp.units);   // PKSTART
+    if (typeof ygpBuild === "function") g = ygpBuild(kid, g);   // YOUNGPAGE: the 📚 1st–2nd notebook's pages fit a 6 to 7 year old (bigger type, short directions, double lines)
     if (typeof rdwBuild === "function") g = rdwBuild(kid, g);   // READWAIT: Read and answer waits for the 📖 Story Words Path (the 1st-grade and 📚 1st–2nd notebooks)
     if (typeof lurBuild === "function") g = lurBuild(kid, g);   // LIBUNITRULE: the 📚 1st–2nd notebook's calendar, About Me and number pages follow the units that are on
     var out = g.build(ctx);
