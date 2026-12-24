@@ -7394,6 +7394,42 @@
     "  .lbr-use.lbr-solo { max-height:none; }\n  .lbr-solo .lbr-use-row { flex-direction:column; }\n  .lbr-solo .lbr-lines { flex:0 0 182px; }\n  .lbr-solo .lbr-draw { flex:1 1 auto; }\n";
   function lbReadCss() { return RP_CSS + WW_CSS + LBR_CSS; }
   // LIBREAD_END
+  // SPELLIT_START — 📝 a weekly "Spell it" page in the 📚 1st–2nd grade notebook, from the Spelling drill cards (Andrew's go
+  // 2026-12-23, "go on all": the Word Families Path's spell-it side, index.html WFSPELL; his rule 2026-12-18: what is drilled
+  // comes from a unit that is on and reaches the notebook). The My Words page already carries the Spelling words, but only for
+  // a child who also has sight words; a child with Word Families alone drilled spelling and none of it reached paper. Now, when
+  // My Words does not print them, the words being learned (then the ones giving trouble), six at most, get a page: a grown-up
+  // says each word, the child writes it, covers it and writes it again, then uses one in a sentence. The child's page shows
+  // numbered blank lines only — never the words (the app never supplies what a child must spell); the words are on the parent
+  // guide line. No Spelling cards being learned or missed, another band, or My Words printing them = null: every notebook byte
+  // for byte. Writes nothing. Test: test_spell_it.js. More: NOTES_notebook_hub_blocks.md § SPELLIT.
+  function spItWeek(ctx, band, myWords) {
+    if (band !== "1-2" || (myWords && myWords.practice && myWords.practice.length)) return null;
+    var sp = luWordsFromMastery((ctx || {}).masteryItems, "spelling"); if (!sp) return null;
+    var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction"; });
+    var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
+    var pick = [], seen = {};
+    learn.concat(missed).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 6) { seen[k] = 1; pick.push(w); } });
+    return pick.length ? { words: pick, again: pick.filter(function (w) { return sp.status[w] !== "introduction"; }) } : null;
+  }
+  function spItPage(o, sw) {
+    var T = lbT(), line = '<span style="flex:1;border-bottom:2px solid ' + T.GM + ';height:34px;"></span>';
+    var rows = sw.words.map(function (w, i) {
+      return '<div style="flex:0 0 62px;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px;">' +
+        '<span style="flex:0 0 30px;height:30px;border-radius:50%;background:' + T.GP + ';border:2px solid ' + T.GL + ';display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:' + T.GD + ';">' + (i + 1) + '</span>' +
+        line + '<span style="flex:0 0 auto;font-size:10px;font-weight:700;color:' + LB_MUTED + ';">cover it, then again</span>' + line + '</div>';
+    }).join("\n");
+    var body = lbCard('<div style="font-size:14px;font-weight:700;color:' + LB_INK + ';">👂 A grown-up says each word. Write it on the first line. Then cover it and write it again.</div>') + '\n' +
+      lbCard(lbLabel("My spelling words — listen, then write") + rows) + '\n' +
+      lbCard(lbLabel("Pick one of your words. Write a sentence with it, then draw it") + lbLines(3, 34) +
+        '<div style="flex:1;min-height:60px;margin-top:10px;border:2px dashed ' + T.GL + ';border-radius:10px;"></div>', true) + '\n';
+    return lbPage("Spell It — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Spell It", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Spell It", "Week " + o.wn]);
+  }
+  function spItGuide(sw) {
+    return ["📝", "Spell it — say these words one at a time for your child to write (the page shows only blank lines): " + sw.words.map(lbEsc).join(", ") +
+      ". From the Spelling drill cards they are learning now" + (sw.again.length ? "; giving trouble: " + sw.again.map(lbEsc).join(", ") : "") + " (the Units tab)."];
+  }
+  // SPELLIT_END
   // OLDERUNITS_START — 🏛 📐 ✂️ paper for the units that had none past 2nd grade (Andrew 2026-12-24, on the 3rd–4th grade readiness
   // check's build list, piece 10: "send out tons of sessions and get all the things built and done"; his rule 2026-12-18:
   // everything in the notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead of the
@@ -7731,42 +7767,6 @@
     return out;
   }
   // OLDERUNITS_END
-  // SPELLIT_START — 📝 a weekly "Spell it" page in the 📚 1st–2nd grade notebook, from the Spelling drill cards (Andrew's go
-  // 2026-12-23, "go on all": the Word Families Path's spell-it side, index.html WFSPELL; his rule 2026-12-18: what is drilled
-  // comes from a unit that is on and reaches the notebook). The My Words page already carries the Spelling words, but only for
-  // a child who also has sight words; a child with Word Families alone drilled spelling and none of it reached paper. Now, when
-  // My Words does not print them, the words being learned (then the ones giving trouble), six at most, get a page: a grown-up
-  // says each word, the child writes it, covers it and writes it again, then uses one in a sentence. The child's page shows
-  // numbered blank lines only — never the words (the app never supplies what a child must spell); the words are on the parent
-  // guide line. No Spelling cards being learned or missed, another band, or My Words printing them = null: every notebook byte
-  // for byte. Writes nothing. Test: test_spell_it.js. More: NOTES_notebook_hub_blocks.md § SPELLIT.
-  function spItWeek(ctx, band, myWords) {
-    if (band !== "1-2" || (myWords && myWords.practice && myWords.practice.length)) return null;
-    var sp = luWordsFromMastery((ctx || {}).masteryItems, "spelling"); if (!sp) return null;
-    var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction"; });
-    var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
-    var pick = [], seen = {};
-    learn.concat(missed).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 6) { seen[k] = 1; pick.push(w); } });
-    return pick.length ? { words: pick, again: pick.filter(function (w) { return sp.status[w] !== "introduction"; }) } : null;
-  }
-  function spItPage(o, sw) {
-    var T = lbT(), line = '<span style="flex:1;border-bottom:2px solid ' + T.GM + ';height:34px;"></span>';
-    var rows = sw.words.map(function (w, i) {
-      return '<div style="flex:0 0 62px;display:flex;align-items:flex-end;gap:12px;padding-bottom:6px;">' +
-        '<span style="flex:0 0 30px;height:30px;border-radius:50%;background:' + T.GP + ';border:2px solid ' + T.GL + ';display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:' + T.GD + ';">' + (i + 1) + '</span>' +
-        line + '<span style="flex:0 0 auto;font-size:10px;font-weight:700;color:' + LB_MUTED + ';">cover it, then again</span>' + line + '</div>';
-    }).join("\n");
-    var body = lbCard('<div style="font-size:14px;font-weight:700;color:' + LB_INK + ';">👂 A grown-up says each word. Write it on the first line. Then cover it and write it again.</div>') + '\n' +
-      lbCard(lbLabel("My spelling words — listen, then write") + rows) + '\n' +
-      lbCard(lbLabel("Pick one of your words. Write a sentence with it, then draw it") + lbLines(3, 34) +
-        '<div style="flex:1;min-height:60px;margin-top:10px;border:2px dashed ' + T.GL + ';border-radius:10px;"></div>', true) + '\n';
-    return lbPage("Spell It — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Spell It", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Spell It", "Week " + o.wn]);
-  }
-  function spItGuide(sw) {
-    return ["📝", "Spell it — say these words one at a time for your child to write (the page shows only blank lines): " + sw.words.map(lbEsc).join(", ") +
-      ". From the Spelling drill cards they are learning now" + (sw.again.length ? "; giving trouble: " + sw.again.map(lbEsc).join(", ") : "") + " (the Units tab)."];
-  }
-  // SPELLIT_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does

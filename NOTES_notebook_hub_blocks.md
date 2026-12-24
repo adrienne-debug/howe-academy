@@ -1636,7 +1636,7 @@ shape draws byte for byte as before. Test `test_shapes_ang.js`.
 ## OLDERUNITS
 
 (New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list, piece 10: paper for units that had none past 2nd
-grade. Right after LIBREAD_END; one line in `generateLibrary` (after the reading pages). Test `test_older_units.js`; taken out by
+grade. Right after SPELLIT_END (test_spell_it pins SPELLIT right after LIBREAD_END); one line in `generateLibrary` (after the reading pages). Test `test_older_units.js`; taken out by
 `test_fixtures/shapes_ang_out.js` `nb()`. `ouLibPages(ctx, band, o)` → `[{ html, name, guide }]`, each page built only from
 `ctx.masteryItems` (never parked cards), the cards being learned first:
 
