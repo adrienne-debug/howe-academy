@@ -3231,3 +3231,16 @@ row in the Units list: the family picks or types its pieces, and each skill kind
   3rd up reads, fills blanks, copies a line, writes from memory on Friday. A long piece gets no blanks.
 - Memory skills: `memwDay` (a day's numbers, sentence, backward run, steps) and `memwLooks` (the week's two rounds, nothing
   shared), seeded by child + week + day. The script and the answers print only in the parent guide.
+=======
+>>>>>>> origin/main
+
+## LIB34RULE
+
+(New block in notebooks.js, 2026-12-24.) Andrew: "do research and all the things we did for the prek-k and 1st-2nd with 3rd
+4th … and get it all into units". The 📚 3rd–4th library notebook's built-in pages wait for a unit, as LIBUNITRULE does for 1st–2nd.
+- Memory & Civics: US Path on, or a "State Capitals" card, or the Pledge / Preamble on the Memory Path (`memPathHas`, guarded).
+- Money & Life Skills: any card of the "Money" deck. All About Me: the About Me path on.
+- Mom's own switch (on saved as true) wins. Guide line + `nbWaiting` (wrapped) name what waits.
+- Joins the build by wrapping `lurBuild` (no new line in generate()). Fixture `test_fixtures/lib34_rule_out.js` (.nb);
+  tests that pin `lurBuild` / `nbWaiting` or build a bare 3rd–4th notebook take it out first. Test: `test_lib34_rule.js`.
+>>>>>>> origin/claude/project-thread-yopiha
