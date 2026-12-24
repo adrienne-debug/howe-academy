@@ -438,6 +438,112 @@
     return Object.assign({}, ctx, { _wpdPrinted: seen });
   }
   // WEEKPAGEDAYS_END
+  // PAGETURNS_START — 🔁 a set number of notebook pages a day, and the weekly unit pages take turns (Andrew 2026-12-24, after the
+  // size check of every grade's notebook: every unit that is on printed its own full page every week with no limit and no day —
+  // 28 pages a week for a 1st grader with every unit on, 13 of them in a pile with no day; his words: "what would it look like
+  // if you did 4 pages a day", "then the next week those ones at the bottom would get cycled in", "would the daily page list the
+  // pages that need to be done … and also the tablet make the list", "this applies to all ages"; his tap the same day: "Build it
+  // now"). Part 1, the builder's side. It runs only when the app passes ctx.pageTurns = { on:true, perDay:N } (the Notebook tab's
+  // switch is part 2) — without it nothing here runs and every notebook is byte for byte what it was.
+  //  • A PAGE A CHILD DOES counts toward the day: the daily page, Read and answer, the Brain break … Reference sheets (My week,
+  //    the cover) and the quick daily sheets (This Month, Months of the Year, Days & Seasons, the ABC chart, the About Me path:
+  //    looked at or said out loud for a minute, from one sheet all week — his rule 12/24: "my week isnt something the kid does but
+  //    a quick referenece") never count and never wait.
+  //  • Each school day has perDay − (the pages already on that day) open places. Weekly pages with no day fill them, in this order:
+  //    first the ones that must print every week (a page that moves a place in a list forward when it prints — Number thinking,
+  //    Spelling —, Mom's extra pages, a unit's own pages), then the weekly path pages (Telling time, Date in coins, Story words …).
+  //  • When there are more path pages than places, they TAKE TURNS: a window over the list that moves on by the week number, so
+  //    every page comes back in turn and nothing is saved anywhere. A page that waits is left out of this week's notebook.
+  //  • A page that gets a place is tagged with that day (the tablet's Today list shows it) and named on that day's 📌 strip.
+  //    A day Mom ticked herself (extra pages, unit days, WEEKPAGEDAYS) is never moved.
+  //  • out.pageTurns = { perDay, days:{ name: day }, waiting:[names] } tells the app what happened (part 2 shows it).
+  // Pages are found by the tags of NBT_TODAY; a build that did not ask for tags gets them taken back off, so paper is unchanged
+  // apart from the pages that wait and the 📌 strip. Nothing here reads or writes saved data (test_page_turns.js).
+  var PT_REF = { "My week": 1, "Week overview": 1, "Cover": 1, "My notebook": 1 };
+  var PT_QUICK = { "Months of the Year": 1, "This Month": 1, "Days & Seasons": 1, "ABC": 1, "About Me path": 1 };
+  var PT_EVERY = { "Number thinking": 1, "Spelling": 1 };   // these move a saved place forward when they print: never left out
+  function ptPlain(name) { return String(name == null ? "" : name).replace(/&amp;/g, "&").replace(/^[^A-Za-z0-9]+/, "").trim(); }
+  function ptOn(ctx) { var P = ctx && ctx.pageTurns, n = P ? parseInt(P.perDay, 10) : NaN; return (P && P.on === true && n >= 1) ? Math.min(n, 12) : 0; }
+  // every page of a built notebook: [{ at, end, day, name }] (a page with no tags has day "" and name "")
+  function ptPages(html) {
+    var out = [], re = /<div class="page"( data-nb-day="([^"]*)" data-nb-name="([^"]*)")?/g, m;
+    while ((m = re.exec(html))) out.push({ at: m.index, day: m[2] || "", name: m[3] || "" });
+    var tail = html.lastIndexOf("</body>"); if (tail < 0) tail = html.length;
+    out.forEach(function (p, i) { p.end = i + 1 < out.length ? out[i + 1].at : tail; });
+    return out;
+  }
+  // the week's plan from a tagged build: which weekly page goes on which day, and which wait
+  function ptPlan(ctx, html, perDay, own) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
+    var G = (ctx && ctx.weekData) || {}; if (Array.isArray(G)) G = G[0] || {};
+    var dates = G.dates || {}, days = NB_TAG_DAYS.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); });
+    if (!days.length) return null;
+    var load = {}; days.forEach(function (d) { load[d] = 0; });
+    var every = [], pool = [], byName = {};
+    ptPages(html).forEach(function (p) {
+      var plain = ptPlain(p.name); if (!p.day || PT_REF[plain]) return;
+      var ds = p.day === "last" ? [days[days.length - 1]] : p.day.split(/\s+/).filter(function (d) { return load[d] != null; });
+      if (p.day !== "week") { ds.forEach(function (d) { load[d]++; }); return; }
+      if (PT_QUICK[plain]) return;
+      var it = byName[p.name]; if (it) { it.size++; return; }
+      it = byName[p.name] = { name: p.name, size: 1 };
+      ((typeof wpdOffer === "function" && wpdOffer(p.name) && !PT_EVERY[p.name] && !(own && own[p.name])) ? pool : every).push(it);
+    });
+    var plan = { perDay: perDay, days: {}, waiting: [] };
+    var room = function (d) { return perDay - load[d]; };
+    var best = function () { var b = days[0]; days.forEach(function (d) { if (room(d) > room(b)) b = d; }); return b; };
+    var place = function (it) { var d = best(); plan.days[it.name] = d; load[d] += it.size; };
+    every.forEach(place);
+    var free = 0; days.forEach(function (d) { free += Math.max(0, room(d)); });
+    var total = 0; pool.forEach(function (it) { total += it.size; });
+    if (total <= free) { pool.forEach(place); return plan; }
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, n = pool.length;
+    var k = 0, used = 0; while (k < n && used + pool[k].size <= free) { used += pool[k].size; k++; }   // about how many get a turn each week
+    var start = n ? (wn * Math.max(k, 1)) % n : 0, left = free, took = {};
+    for (var i = 0; i < n; i++) { var it = pool[(start + i) % n]; if (it.size <= left) { left -= it.size; took[it.name] = 1; } }
+    pool.forEach(function (it) { if (took[it.name]) place(it); else plan.waiting.push(it.name); });
+    return plan;
+  }
+  // generate() asks before the build: one quiet build to see the week's pages, then the plan rides on ctx
+  function ptPre(kid, ctx) {
+    var perDay = ptOn(ctx); if (!perDay || ctx._ptPlan || ctx._wpdSeen || typeof nbTagDays !== "function") return ctx;
+    var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, _ptOwn: own })); } catch (e) { return ctx; }
+    if (!probe || typeof probe.student !== "string") return ctx;
+    var plan = ptPlan(ctx, probe.student, perDay, own); if (!plan) return ctx;
+    return Object.assign({}, ctx, { _ptPlan: plan, _ptTags: !!ctx.nbPageTags, nbPageTags: true });
+  }
+  if (typeof nbTag === "function" && typeof nbTagDays === "function") {
+    var ptTag0 = nbTag, ptForDay0 = pagesForDay, ptXp0 = nbTagXp, ptUnit0 = nbTagUnit, ptInner = 0;
+    nbTagXp = function () { ptInner++; try { return ptXp0.apply(null, arguments); } finally { ptInner--; } };
+    nbTagUnit = function () { ptInner++; try { return ptUnit0.apply(null, arguments); } finally { ptInner--; } };
+    nbTag = function (ctx, html, day, name) {   // a weekly page with a place this week is that day's page
+      var P = ctx && ctx._ptPlan;
+      if (ptInner && ctx && ctx._ptOwn && typeof name === "string") ctx._ptOwn[name] = 1;   // the quiet build notes Mom's extra pages and the units' own
+      if (P && day === "week" && typeof name === "string" && Object.prototype.hasOwnProperty.call(P.days, name)) day = P.days[name];
+      return ptTag0(ctx, html, day, name);
+    };
+    pagesForDay = function (ctx, kid, day, list) {   // … and is named on that day's 📌 strip
+      var base = ptForDay0(ctx, kid, day, list), P = ctx && ctx._ptPlan; if (!P) return base;
+      var have = {}; base.forEach(function (p) { have[ptPlain(p.label)] = 1; });
+      Object.keys(P.days).forEach(function (n) {
+        var plain = ptPlain(n); if (P.days[n] !== day || have[plain]) return;
+        base.push({ emoji: (typeof WPD_EMOJI === "object" && WPD_EMOJI[n]) || "📄", label: plain, unit: true });
+      });
+      return base;
+    };
+  }
+  // generate() hands the finished notebook here: the pages that wait come out, and tags nobody asked for come back off
+  function ptTrim(ctx, out) {
+    var P = ctx && ctx._ptPlan; if (!P || !out || typeof out.student !== "string") return out;
+    var html = out.student, wait = {}; P.waiting.forEach(function (n) { wait[n] = 1; });
+    var cut = ptPages(html).filter(function (p) { return p.day === "week" && wait[p.name]; });
+    for (var i = cut.length - 1; i >= 0; i--) html = html.slice(0, cut[i].at) + html.slice(cut[i].end);
+    var res = Object.assign({}, out, { pageTurns: { perDay: P.perDay, days: P.days, waiting: P.waiting.slice() } });
+    var bare = function (h) { return typeof h === "string" ? h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1") : h; };
+    res.student = ctx._ptTags ? html : bare(html);
+    if (!ctx._ptTags) res.parent = bare(out.parent);
+    return res;
+  }
+  // PAGETURNS_END
 
   // ── Daily Grams (Easy Grammar) — one workbook page per school day printed straight into the
   // notebook after that day's page; the answer-key page(s) covering those days print at the end
@@ -17079,6 +17185,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
     if (typeof wpdPre === "function") ctx = wpdPre(kid, ctx);   // WEEKPAGEDAYS: a weekly page with a day → which weekly pages print, for the 📌 strip
+    if (typeof ptPre === "function") ctx = ptPre(kid, ctx);   // PAGETURNS: pages a day — which weekly pages get a place this week, and which wait
     var sp = pkSpec(kid, ctx);
     var g = sp ? { build: function (c) { return generatePreK(c, sp.T || NB_THEMES[sp.key].theme(c, sp.L), sp.L, kid); } }
       : (nbGen(kid, ctx) || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked
@@ -17098,6 +17205,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
     }
+    if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
     if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens

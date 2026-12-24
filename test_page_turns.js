@@ -1,0 +1,137 @@
+// 🔁 PAGETURNS — a set number of notebook pages a day, and the weekly unit pages take turns (Andrew 2026-12-24: every unit that is
+// on printed its own full page every week, with no limit and no day; "what would it look like if you did 4 pages a day", "the next
+// week those ones at the bottom would get cycled in", "this applies to all ages"). Part 1: the builder. Run: node test_page_turns.js
+//  (a) the marks: one PAGETURNS block right after WEEKPAGEDAYS, two marked lines in generate(); no DOM, no Firebase, no window
+//  (b) off (no ctx.pageTurns, on:false, a bad number): every notebook byte for byte the tree with the block taken back out
+//  (c) on, with room for every page: nothing waits; every weekly page gets a day, is tagged with it, and is named on that day's 📌
+//      strip; a build that asked for no tags gets none
+//  (d) on, with more pages than places: no day holds more than the number; pages wait; a page that moves a saved place (Number
+//      thinking), Mom's extra pages, the units' own pages, My week and the quick daily sheets never wait; over the weeks every
+//      waiting page comes back; the same week builds the same notebook; a day Mom ticked herself is kept
+//  (e) every notebook kind builds with it on (the built-in ones, the Pre-K look, the starter, all four library bands)
+"use strict";
+process.env.TZ = "America/New_York";
+const fs = require("fs"), path = require("path");
+const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
+const SRC = rd("notebooks.js");
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
+const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\s\/\/ .*$/gm, "");
+
+console.log("(a) the marks");
+const S = "  // PAGETURNS_START", E = "  // PAGETURNS_END\n";
+const B0 = SRC.indexOf(S), B1 = SRC.indexOf(E);
+ok("one PAGETURNS block, right after WEEKPAGEDAYS", B0 === SRC.indexOf("  // WEEKPAGEDAYS_END\n") + "  // WEEKPAGEDAYS_END\n".length && B1 > B0 && SRC.indexOf("PAGETURNS_START", B0 + 20) < 0);
+const BLK = SRC.slice(B0, B1 + E.length);
+const REST = SRC.slice(0, B0) + SRC.slice(B1 + E.length);
+const hooks = REST.split("\n").filter((l) => /PAGETURNS/.test(l));
+ok("two marked lines outside it, both in generate() and both guarded", hooks.length === 2 && /if \(typeof ptPre === "function"\) ctx = ptPre\(kid, ctx\);/.test(hooks[0]) && /if \(typeof ptTrim === "function"\) out = ptTrim\(ctx, out\);/.test(hooks[1]), hooks);
+ok("the block dates the ask and quotes it", /2026-12-24/.test(BLK) && /4 pages a day/.test(BLK) && /this applies to all ages/.test(BLK));
+ok("no DOM, no Firebase, no window, no storage in the block", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
+ok("nothing else in the file names the block's parts", !/\bpt(Pre|Trim|Plan|Pages|On|Plain)\b|PT_(REF|QUICK|EVERY)|_ptPlan|_ptOwn|_ptTags/.test(REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n")));
+const BASE = REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n");
+
+const TYPES = { ann: "lib12", bea: "lib34", cal: "lib56", dee: "lib78" };
+const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
+const NB = load(SRC), OLD = load(BASE), L = NB.ladders;
+const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
+const lads = (nb, grade, from) => { const o = {}; Object.keys(FILES).forEach((k) => { const lv = nb.ladders.defaultLevel(k, grade); if (!lv) return;
+  const st = { on: true, lv: lv, opt: false, cur: null, days: null, wf: null }; o[k] = Object.assign({}, st, { ready: true, lvFrom: from || "saved", next: nb.ladders.next(nb.ladders.track(k, JSON.parse(rd("ladders/" + FILES[k] + ".json"))), st, 18, nb.ladders.perWeek[k]) }); }); return o; };
+const DATES = { monday: "January 11, 2027", tuesday: "January 12, 2027", wednesday: "January 13, 2027", thursday: "January 14, 2027", friday: "January 15, 2027" };
+const DAYS = Object.keys(DATES);
+const TITLES = ["📓 Morning Notebook", "📖 Reading — Lesson 4", "🧮 Math — Lesson 12", "📓 Closing Notebook"];
+const tasks = (kid) => [].concat.apply([], DAYS.map((d) => TITLES.map((t, i) => ({ who: kid, day: d, title: t, time: (8 + i) + ":00 AM" }))));
+// real cards from the starter units (deck, card, answer, being learned)
+const ROWS = [["Clock","1:00","1 o'clock",1],["Clock","2:00","2 o'clock",1],["Clock","3:00","3 o'clock",0],["Clock","4:00","4 o'clock",0],["Clock","5:00","5 o'clock",0],["Clock","6:00","6 o'clock",0],["Coins","Penny","",1],["Coins","Nickel","",1],["Coins","Dime","",0],["Coins","Quarter","",0],["Add and Subtract","20 + 10","30",1],["Add and Subtract","30 + 20","50",1],["Add and Subtract","40 + 30","70",0],["Add and Subtract","50 + 40","90",0],["Add and Subtract","20 + 60","80",0],["Add and Subtract","10 + 70","80",0],["Measuring","Which pencil is longer, A or B?","Pencil A",1],["Measuring","Which ribbon is shorter, A or B?","Ribbon A",1],["Measuring","Which rope is longer, A or B?","Rope B",0],["Measuring","Which worm is shorter, A or B?","Worm B",0],["Measuring","Which tower is taller, A or B?","Tower B",0],["Sentences and Words","What kind of letter starts every sentence?","A capital letter",1],["Sentences and Words","What goes at the end of a telling sentence?","A period",1],["Sentences and Words","What goes at the end of an asking sentence?","A question mark",0],["Sentences and Words","What goes at the end of a sentence said with strong feeling?","An exclamation mark",0],["Sentences and Words","Which word is always a capital letter, even alone?","The word I",0],["Sentences and Words","Does a person's name start with a capital letter?","Yes, every name does",0],["Story Words","What is a character?","Who the story is about",1],["Story Words","Which story word means who the story is about?","Character",1],["Story Words","Can an animal be a character?","Yes",0],["Story Words","Who is the main character in “Pip Digs”?","Pip the puppy",0],["Story Words","Who is the main character in “The Flying Boat”?","Mia",0],["Story Words","Who is the main character in “Bear Bakes”?","Bear",0],["Vocabulary","brave","",1],["Vocabulary","calm","",1],["Vocabulary","curious","",0],["Vocabulary","eager","",0],["Vocabulary","fierce","",0],["Vocabulary","gentle","",0]];
+const ITEMS = ROWS.map((r) => ({ subject: r[0], prompt: r[1], answer: r[2], definition: r[2], status: r[3] ? "introduction" : "mastered" }));
+const UNIT = { id: "u1", title: "Rivers", emoji: "🌊", learning: [{ name: "The Nile", emoji: "🏞️", bio: "The longest river in Africa." }, { name: "The Amazon", emoji: "🌳", bio: "It carries more water than any other river." }], learned: [{ name: "Streams" }], next: [{ name: "Deltas" }], days: { tuesday: true } };
+const ctxFor = (nb, kid, grade, extra) => Object.assign({ nbKidName: kid, kidName: "Sam", grade: grade, nbGrade: grade, weekNum: "week18", weekDates: "Jan 11–15, 2027",
+  weekData: { dates: Object.assign({}, DATES), tasks: tasks(kid) }, extraPages: {} }, extra || {});
+const FULL = (nb, kid, grade, extra) => ctxFor(nb, kid, grade, Object.assign({ masteryItems: ITEMS, calendarPath: { stage: 3 }, ladders: lads(nb, grade), aboutMePath: { on: true, step: 2 }, personal: { name: "Sam Carter" }, units: [UNIT] }, extra || {}));
+const pagesOf = (h) => { const out = [], re = /<div class="page"( data-nb-day="([^"]*)" data-nb-name="([^"]*)")?/g; let m; while ((m = re.exec(h))) out.push({ day: m[2] || "", name: (m[3] || "").replace(/&amp;/g, "&") }); return out; };
+const both = (o) => (o ? (o.student || "") + "\n<<P>>\n" + (o.parent || "") + "\n<<X>>" + JSON.stringify(Object.keys(o).sort()) : "null");
+const strips = (h) => { const out = {}, pg = h.split('<div class="page"'); pg.forEach((p) => { const d = (p.match(/^ data-nb-day="([a-z]+)" data-nb-name="Daily page"/) || [])[1]; if (!d) return;
+  const m = p.match(/(Pages to do today|Extra pages today):<\/b>([\s\S]*?) — find them/); out[d] = m ? m[2].replace(/<[^>]+>/g, "") : ""; }); return out; };
+const plain = (n) => String(n).replace(/^[^A-Za-z0-9]+/, "").trim();
+
+console.log("(b) off: every notebook exactly as before");
+const KIDS = Object.keys(NB.GENERATORS).map((k) => [k, ""]).concat([["zed", ""], ["ann", "1"], ["bea", "4"], ["cal", "5"], ["dee", "7"]]);
+for (const [kid, grade] of KIDS) for (const tab of [false, true]) for (const pt of [undefined, null, { on: false, perDay: 4 }, { on: true, perDay: 0 }, { on: true }]) {
+  const mk = (nb) => { const c = FULL(nb, kid, grade, { nbPageTags: tab }); if (pt !== undefined) c.pageTurns = pt; return c; };
+  let a, b; try { a = both(NB.generate(kid, mk(NB))); } catch (e) { a = "THROW " + e.message; } try { const c = mk(OLD); delete c.pageTurns; b = both(OLD.generate(kid, c)); } catch (e) { b = "THROW " + e.message; }
+  if (a !== b || /^THROW/.test(a)) ok(kid + (tab ? " (tablet)" : " (paper)") + " pageTurns " + JSON.stringify(pt) + ": byte for byte", false, [a.length, b.length, a.slice(0, 120)]);
+}
+ok("every notebook, paper and tablet, five ways of off: byte for byte the tree without the block", fail === 0);
+
+console.log("(c) on, with room for every page");
+{
+  const asked = FULL(NB, "ann", "1", { nbPageTags: true }), base = NB.generate("ann", asked);
+  const o = NB.generate("ann", Object.assign({}, asked, { pageTurns: { on: true, perDay: 9 } }));
+  const bp = pagesOf(base.student), op = pagesOf(o.student);
+  ok("the same pages, in the same order", JSON.stringify(bp.map((p) => p.name)) === JSON.stringify(op.map((p) => p.name)), [bp.length, op.length]);
+  ok("nothing waits and the answer says so", o.pageTurns && o.pageTurns.perDay === 9 && Array.isArray(o.pageTurns.waiting) && o.pageTurns.waiting.length === 0);
+  const QUICK = ["Months of the Year", "This Month", "About Me path"];
+  const stillWeek = op.filter((p) => p.day === "week").map((p) => plain(p.name));
+  ok("only the quick daily sheets are left with no day", stillWeek.length > 0 && stillWeek.every((n) => QUICK.indexOf(n) >= 0), stillWeek);
+  const moved = Object.keys(o.pageTurns.days);
+  ok("the weekly pages each got a school day", moved.length >= 5 && moved.every((n) => DAYS.indexOf(o.pageTurns.days[n]) >= 0), o.pageTurns.days);
+  ok("each is tagged with that day", moved.every((n) => op.some((p) => p.name === n && p.day === o.pageTurns.days[n])));
+  const st = strips(o.student);
+  ok("each is named on that day's 📌 strip", moved.every((n) => (st[o.pageTurns.days[n]] || "").indexOf(plain(n)) >= 0), st);
+  ok("a page Mom's unit day already put on Tuesday stays there, named once", op.some((p) => /Rivers/.test(p.name) && p.day === "tuesday") && (st.tuesday.match(/Rivers/g) || []).length === 1, st.tuesday);
+  const paper = NB.generate("ann", Object.assign({}, asked, { nbPageTags: false, pageTurns: { on: true, perDay: 9 } }));
+  ok("paper (no tags asked): no tag is left, student or parent", !/data-nb-day|data-nb-name/.test(paper.student + paper.parent));
+  const bare = (h) => h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1");
+  ok("paper is the tablet copy with the tags off", paper.student === bare(o.student) && paper.parent === bare(o.parent));
+  ok("the places to save are the same as with it off", JSON.stringify([o.readingCursor, o.numberLadderCursor, o.wordCursor, o.reasoningLadderCursor]) === JSON.stringify([base.readingCursor, base.numberLadderCursor, base.wordCursor, base.reasoningLadderCursor]));
+}
+
+console.log("(d) on, with more pages than places");
+{
+  const N = 4, seenWait = {}, seenPrint = {};
+  let all = null;
+  for (let wk = 18; wk < 30; wk++) {
+    const c = FULL(NB, "ann", "1", { nbPageTags: true, weekNum: "week" + wk, pageTurns: { on: true, perDay: N } });
+    const base = NB.generate("ann", Object.assign({}, c, { pageTurns: null })), o = NB.generate("ann", c), op = pagesOf(o.student), bp = pagesOf(base.student);
+    if (wk === 18) {
+      all = bp.filter((p) => p.day === "week").map((p) => p.name);
+      ok("pages wait (" + o.pageTurns.waiting.join(", ") + ")", o.pageTurns.waiting.length >= 1 && op.length === bp.length - o.pageTurns.waiting.length, [bp.length, op.length]);
+      const load = {}; DAYS.forEach((d) => { load[d] = 0; });
+      op.forEach((p) => { if (/^(My week|Week overview|Cover)$/.test(plain(p.name))) return; (p.day === "last" ? ["friday"] : p.day.split(" ")).forEach((d) => { if (load[d] != null) load[d]++; }); });
+      ok("no day holds more than " + N + " pages a child does", DAYS.every((d) => load[d] <= N), load);
+      ok("every day is full", DAYS.every((d) => load[d] === N), load);
+      const NEVER = ["My week", "Months of the Year", "This Month", "About Me path", "My Words", "Word play", "Rivers", "Thinking puzzles", "Daily page", "Read and answer", "End of week", "Brain break", "Creative page"];
+      ok("only weekly path pages wait", o.pageTurns.waiting.every((n) => NEVER.indexOf(plain(n)) < 0 && bp.some((p) => p.name === n && p.day === "week")), o.pageTurns.waiting);
+      ok("My week, the quick daily sheets, Mom's extra pages and the unit's own page all print", ["My week", "Months of the Year", "This Month", "About Me path", "All About Me", "Rivers"].every((n) => op.some((p) => plain(p.name) === n)), op.map((p) => p.name));
+      ok("a waiting page is in neither the notebook nor a 📌 strip", o.pageTurns.waiting.every((n) => o.student.indexOf('data-nb-name="' + n + '"') < 0 && Object.values(strips(o.student)).join(" ").indexOf(n) < 0));
+      const again = NB.generate("ann", FULL(NB, "ann", "1", { nbPageTags: true, weekNum: "week" + wk, pageTurns: { on: true, perDay: N } }));
+      ok("the same week builds the same notebook", again.student === o.student && JSON.stringify(again.pageTurns) === JSON.stringify(o.pageTurns));
+      ok("the places to save are the same as with it off", JSON.stringify([o.readingCursor, o.numberLadderCursor, o.wordCursor, o.reasoningLadderCursor]) === JSON.stringify([base.readingCursor, base.numberLadderCursor, base.wordCursor, base.reasoningLadderCursor]));
+    }
+    o.pageTurns.waiting.forEach((n) => { seenWait[n] = 1; }); op.forEach((p) => { seenPrint[p.name] = (seenPrint[p.name] || 0) + 1; });
+  }
+  ok("over twelve weeks every page that waited also printed, at least three times", Object.keys(seenWait).length >= 4 && Object.keys(seenWait).every((n) => seenPrint[n] >= 3), [seenWait, seenPrint]);
+  // a page that moves a saved place never waits: the weekly Number thinking page of a child on the library notebook
+  const c2 = FULL(NB, "bea", "4", { nbPageTags: true, pageTurns: { on: true, perDay: 3 }, ladders: lads(NB, "4") });
+  const b2 = NB.generate("bea", Object.assign({}, c2, { pageTurns: null })), o2 = NB.generate("bea", c2);
+  const kept = pagesOf(b2.student).filter((p) => /^(Number thinking|Spelling)$/.test(p.name)).map((p) => p.name);
+  ok("3rd–4th at 3 a day: pages wait, and none of them moves a saved place", o2.pageTurns.waiting.length >= 1 && o2.pageTurns.waiting.every((n) => !/^(Number thinking|Spelling)$/.test(n)) && kept.every((n) => pagesOf(o2.student).some((p) => p.name === n)), [o2.pageTurns.waiting, kept]);
+  // a day Mom ticked herself is kept
+  const c3 = FULL(NB, "ann", "1", { nbPageTags: true, pageTurns: { on: true, perDay: N }, weekPageDays: { telling_time: { friday: true } } });
+  const o3 = NB.generate("ann", c3);
+  ok("Mom's own day for a weekly page is kept, and that page does not wait", pagesOf(o3.student).some((p) => p.name === "Telling time" && p.day === "friday") && o3.pageTurns.waiting.indexOf("Telling time") < 0 && !("Telling time" in o3.pageTurns.days), o3.pageTurns);
+  // no school days: nothing to plan
+  const c4 = FULL(NB, "ann", "1", { pageTurns: { on: true, perDay: N }, weekData: { dates: {}, tasks: [] } });
+  const o4 = NB.generate("ann", c4), b4 = NB.generate("ann", Object.assign({}, c4, { pageTurns: null }));
+  ok("a week with no school days is left alone", o4.student === b4.student && !o4.pageTurns);
+}
+
+console.log("(e) every notebook kind builds with it on");
+for (const [kid, grade] of KIDS) {
+  let o = null, err = ""; try { o = NB.generate(kid, FULL(NB, kid, grade, { pageTurns: { on: true, perDay: 3 } })); } catch (e) { err = e.message; }
+  const b = NB.generate(kid, FULL(NB, kid, grade));
+  ok(kid + ": builds, no tags on paper, no page added, parent guide kept", !!o && !err && !/data-nb-day/.test(o.student) && pagesOf(o.student).length <= pagesOf(b.student).length && pagesOf(o.student).length >= 1 && o.parent === b.parent, [err, o && pagesOf(o.student).length, pagesOf(b.student).length, o && o.parent === b.parent]);
+}
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
