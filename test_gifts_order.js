@@ -47,13 +47,13 @@ W.gfEditItem("e"); await tick(); await tick(); ok("…and opening it again tries
 ok("looking writes nothing", writes.length === 0, writes);
 
 console.log("\n# The order page link");
-W.gfEditItem("b"); W.gfSet("orderUrl", "target.com/o/1"); W.gfSave(); ok("not a web link: nothing saved, the sheet stays", ups().length === 0 && T.edit() && /https/.test(toasts[0]));
+W.gfEditItem("b"); W.gfSet("orderUrl", "target.com/o/1"); W.gfSave(); ok("not a web link: nothing saved, the sheet stays", ups().length === 0 && T.edit() && /should start with https/.test(T.edit().note));
 W.gfSet("orderUrl", " https://www.target.com/orders/1 "); W.gfSave();
-{ const u = ups(); ok("saved once, on the receipt only", u.length === 2 && u[0].path === "gifts/items/b" && !("orderUrl" in u[0].val) && u[0].val.rcpt === "r2" && u[1].op === "set" && u[1].path === "gifts/receipts/r2/orderUrl" && u[1].val === "https://www.target.com/orders/1", u); }
-W.gfEditItem("b"); ok("…and the button uses it", /href="https:\/\/www\.target\.com\/orders\/1"/.test(O.part())); writes.length = 0; W.gfSave(); ok("saving again without a change leaves the receipt alone", ups().length === 1);
-W.gfEditItem("b"); W.gfSet("orderUrl", ""); W.gfSave(); ok("clearing it removes it", ups()[2].op === "remove" && ups()[2].path === "gifts/receipts/r2/orderUrl");
-writes.length = 0; W.gfEditItem("c"); W.gfSet("orderUrl", "https://x.com/9"); W.gfSave(); ok("no receipt: kept on the present, ONE set", ups().length === 1 && ups()[0].val.orderUrl === "https://x.com/9");
-W.gfEditItem("c"); W.gfSet("name", "Red sled"); W.gfSave(); ok("…and a later edit keeps it", ups()[1].val.orderUrl === "https://x.com/9" && ups()[1].val.name === "Red sled");
+{ const u = ups(); ok("saved once, on the receipt only", u.length === 1 && u[0].op === "set" && u[0].path === "gifts/receipts/r2/orderUrl" && u[0].val === "https://www.target.com/orders/1", u); }
+W.gfEditItem("b"); ok("…and the button uses it", /href="https:\/\/www\.target\.com\/orders\/1"/.test(O.part())); writes.length = 0; W.gfSave(); ok("saving again without a change writes nothing", ups().length === 0);
+W.gfEditItem("b"); W.gfSet("orderUrl", ""); W.gfSave(); ok("clearing it removes it", ups()[0].op === "remove" && ups()[0].path === "gifts/receipts/r2/orderUrl");
+writes.length = 0; W.gfEditItem("c"); W.gfSet("orderUrl", "https://x.com/9"); W.gfSave(); ok("no receipt: kept on the present, ONE leaf", ups().length === 1 && ups()[0].path === "gifts/items/c/orderUrl" && T.data().items.c.orderUrl === "https://x.com/9");
+W.gfEditItem("c"); W.gfSet("name", "Red sled"); W.gfSave(); ok("…and a later edit keeps it", T.data().items.c.orderUrl === "https://x.com/9" && JSON.stringify(ups()[1].val) === '{"name":"Red sled"}');
 ok("only a real web link counts; an Amazon-looking number from another store doesn't", O.url({ orderUrl: "javascript:alert(1)" }) === "" && O.url({ orderUrl: 'https://a.com/"x' }) === "" && O.url({ store: "Target", orderNo: "112-1234567-7654321" }) === "" && O.url({ store: "Amazon", orderNo: "123" }) === "");
 W.gfGo("receipts"); W.gfRcptToggle("r1"); ok("the opened receipt in 🧾 Receipts has the button too", /Open the order/.test(root.innerHTML));
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
