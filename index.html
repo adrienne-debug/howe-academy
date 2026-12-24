@@ -68143,50 +68143,6 @@ function nbFirstWeekHtml(kid){
 const nbFirstWeekSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
 // NBFIRSTWEEK_END
-// NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
-// full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
-// Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
-// is on, one page a week prints after the notebook's own pages (notebooks.js NBAMPATH, read through window.haAmPathOf), and the
-// 🔒 Personal info box shows for this child so the page can show what to learn. Writes (Mom only, db && !_dryRun()): ONE field
-// at a time of notebookSettings/<kid>/aboutMePath — on (true, or removed) and step (1–6). Nothing else, never the whole node.
-const NBAMPATH_STEPS=6;
-function nbAmPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).aboutMePath; return (s&&typeof s==="object")?s:{}; }
-function nbAmPathStep(kid){ const n=parseInt(nbAmPathSaved(kid).step,10); return n>=1&&n<=NBAMPATH_STEPS?n:1; }
-function nbAmPathOn(kid){ return nbAmPathSaved(kid).on===true; }
-window.haAmPathOf=function(kid){ return nbAmPathOn(kid)?{on:true,step:nbAmPathStep(kid)}:null; };   // notebooks.js amState reads it at build time
-function nbAmPathWrite(kid,field,val){
-  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
-  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=NBAMPATH_STEPS)) return false;
-  if(!notebookSettings[kid]) notebookSettings[kid]={};
-  const ns=notebookSettings[kid]; if(!ns.aboutMePath||typeof ns.aboutMePath!=="object") ns.aboutMePath={};
-  const del=(field==="on"&&val!==true);
-  if(del) delete ns.aboutMePath.on; else ns.aboutMePath[field]=val;
-  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
-  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/aboutMePath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
-  return true;
-}
-function nbAmPathRepaint(){ try{ renderAll(); }catch(e){} }
-function nbAmPathSetOn(kid,on){ if(nbAmPathWrite(kid,"on",on===true)) nbAmPathRepaint(); }
-function nbAmPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbAmPathStep(kid)&&nbAmPathSaved(kid).step!==undefined) return; if(nbAmPathWrite(kid,"step",n)) nbAmPathRepaint(); }
-function nbAmPathNext(kid){ const n=nbAmPathStep(kid); if(n<NBAMPATH_STEPS) nbAmPathSetStep(kid,n+1); }
-function nbAmPathCardHtml(kid){
-  if(!momHere()||!kid) return "";
-  const N=window.HoweNotebooks, P=N&&N.aboutMePath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
-  const on=nbAmPathOn(kid), n=nbAmPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
-  const sw='<button onclick="nbAmPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
-  let h='<div id="nbampath-card" style="margin-top:14px;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px">'+
-    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#115e59">🙋 About Me path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+NBAMPATH_STEPS:'off')+'</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Name, phone number and address, one step at a time, until '+nm+' can say and write them from memory. One page a week prints at the end of the notebook; the answers go in the parent guide.</div>';
-  if(on){
-    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
-        return '<button onclick="nbAmPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#0f766e':'var(--border)')+';background:'+(cur?'#ccfbf1':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+(cur?' <span style="color:#0f766e">— this week</span>':'')+'</button>'; }).join("")+'</div>'
-      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
-      (n<NBAMPATH_STEPS?'<button onclick="nbAmPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' knows it</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#115e59">⭐ The last step — once '+nm+' writes it all from memory, switch the path off.</div>')+
-      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when '+nm+' says it and writes it without looking two days in a row. What to learn comes from the 🔒 Personal info box on this tab.</div>';
-  }
-  return h+'</div>';
-}
-// NBAMPATH_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like
@@ -68325,10 +68281,55 @@ function memwBackCss(text){ const n=String(text==null?"":text).length, fs=n<=120
   return '.mast-flip-back .mast-flip-def{white-space:pre-line;font-size:'+fs+'px;line-height:1.45;max-width:'+(n>600?560:440)+'px}'; }
 function memwVis(prompt){ let back=""; try{ back=(typeof mastGetDef==="function"&&mastGetDef(masteryKid,prompt,MEMW_DECK))||""; }catch(e){ back=""; }
   return '<style>'+memwBackCss(back)+'</style><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><span style="font-size:170px;line-height:1">\u{1F3A4}</span><span style="font-family:\'DM Sans\',sans-serif;font-size:22px;font-weight:800;color:#4338ca">Say it by heart</span></div>'; }
-// the card sits under the About Me path's card on Customize ▸ 📏 Level
+// the card sits under the About Me path's card on Customize ▸ 📏 Level (this block sits above that one in the file: its
+// neighbours below are pinned by older test fixtures; a function declared further down is already there to wrap)
 const memwAmCard0=nbAmPathCardHtml;
 nbAmPathCardHtml=function(kid){ return memwAmCard0(kid)+memwCardHtml(kid); };
 // MEMPATH_END
+// NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
+// full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
+// Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
+// is on, one page a week prints after the notebook's own pages (notebooks.js NBAMPATH, read through window.haAmPathOf), and the
+// 🔒 Personal info box shows for this child so the page can show what to learn. Writes (Mom only, db && !_dryRun()): ONE field
+// at a time of notebookSettings/<kid>/aboutMePath — on (true, or removed) and step (1–6). Nothing else, never the whole node.
+const NBAMPATH_STEPS=6;
+function nbAmPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).aboutMePath; return (s&&typeof s==="object")?s:{}; }
+function nbAmPathStep(kid){ const n=parseInt(nbAmPathSaved(kid).step,10); return n>=1&&n<=NBAMPATH_STEPS?n:1; }
+function nbAmPathOn(kid){ return nbAmPathSaved(kid).on===true; }
+window.haAmPathOf=function(kid){ return nbAmPathOn(kid)?{on:true,step:nbAmPathStep(kid)}:null; };   // notebooks.js amState reads it at build time
+function nbAmPathWrite(kid,field,val){
+  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=NBAMPATH_STEPS)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.aboutMePath||typeof ns.aboutMePath!=="object") ns.aboutMePath={};
+  const del=(field==="on"&&val!==true);
+  if(del) delete ns.aboutMePath.on; else ns.aboutMePath[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/aboutMePath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+function nbAmPathRepaint(){ try{ renderAll(); }catch(e){} }
+function nbAmPathSetOn(kid,on){ if(nbAmPathWrite(kid,"on",on===true)) nbAmPathRepaint(); }
+function nbAmPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbAmPathStep(kid)&&nbAmPathSaved(kid).step!==undefined) return; if(nbAmPathWrite(kid,"step",n)) nbAmPathRepaint(); }
+function nbAmPathNext(kid){ const n=nbAmPathStep(kid); if(n<NBAMPATH_STEPS) nbAmPathSetStep(kid,n+1); }
+function nbAmPathCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const N=window.HoweNotebooks, P=N&&N.aboutMePath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbAmPathOn(kid), n=nbAmPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbAmPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbampath-card" style="margin-top:14px;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#115e59">🙋 About Me path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+NBAMPATH_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Name, phone number and address, one step at a time, until '+nm+' can say and write them from memory. One page a week prints at the end of the notebook; the answers go in the parent guide.</div>';
+  if(on){
+    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
+        return '<button onclick="nbAmPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#0f766e':'var(--border)')+';background:'+(cur?'#ccfbf1':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+(cur?' <span style="color:#0f766e">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
+      (n<NBAMPATH_STEPS?'<button onclick="nbAmPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' knows it</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#115e59">⭐ The last step — once '+nm+' writes it all from memory, switch the path off.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when '+nm+' says it and writes it without looking two days in a row. What to learn comes from the 🔒 Personal info box on this tab.</div>';
+  }
+  return h+'</div>';
+}
+// NBAMPATH_END
 // NB_CUSTOM_START — 🎛 one "Customize this notebook" card per kid (PLAN_notebook_looks_2026-11-23 §14, step 4; her answer
 // 2026-11-24, question 12: "Yes, one card"). It MOVES controls only — each keeps its render function, handler, path and block.
 // Writes nothing: open/folded is this device's (HA_LS ha_nbcust_open). momHere() only. More: NOTES_notebook_hub_blocks.md § NB_CUSTOM.

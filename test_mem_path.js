@@ -38,7 +38,7 @@ ok("no kid or family name in the notebook block's code (outside the pieces)", !N
 ok("notebooks.js block: no DOM, no Firebase; the app is read only through window.haMemPathOf", !/db\.ref|firebase|document\.|getElementById/i.test(code(NBLK)) && (code(NBLK).match(/window\.[A-Za-z]+/g) || []).every((w) => w === "window.haMemPathOf" || w === "window.HoweMemPath"));
 ok("older tests' grep words stay out of the block", !/(^|[^A-Z])MP_|lvG\(|mplay/.test(NBLK));
 const iS = "// MEMPATH_START", iE = "// MEMPATH_END\n", iA = IX.indexOf("\n" + iS) + 1, iB = IX.indexOf("\n" + iE) + 1;
-ok("index.html: one MEMPATH block, right after the About Me path's card", iA > 0 && iB > iA && count(IX, "\n// MEMPATH_START") === 1 && IX.lastIndexOf("// NBAMPATH_END\n", iA) === iA - "// NBAMPATH_END\n".length);
+ok("index.html: one MEMPATH block, right before the About Me path's card", iA > 0 && iB > iA && count(IX, "\n// MEMPATH_START") === 1 && IX.indexOf("// NBAMPATH_START", iB) === iB + iE.length);
 const IBLK = IX.slice(iA, iB + iE.length);
 ok("index.html block: no kid or family name", !NAMES.test(code(IBLK)) && !/lincoln/i.test(code(IBLK)));
 const refs = IBLK.match(/db\.ref\([^)]*\)/g) || [];
