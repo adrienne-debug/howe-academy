@@ -48879,6 +48879,7 @@ function ubRecord(f){
   if(acts.length) u.activities=acts;
   if(Object.keys(visuals).length) u.visuals=visuals;
   u.track={mode:"seq",perWeek:Math.max(1,Math.min(5,parseInt(f.perWeek,10)||4)),days:days};
+  if(typeof ulvStamp==="function") ulvStamp(f,u);   // ULEVELS: her levels become the unit's stages
   if(typeof usbStamp==="function") usbStamp(f,u);   // USUBJ: the subject she picked, if any
   return u;
 }
@@ -48918,7 +48919,7 @@ const UB_INP='width:100%;box-sizing:border-box;padding:7px 9px;border:1.5px soli
 function ubBtn(on,txt,fn,solid){ return '<button onclick="'+fn+'" style="padding:7px 13px;border-radius:10px;border:1.5px solid '+(on||solid?'#2d6a4f':'var(--border)')+';background:'+(solid?'#2d6a4f':(on?'#f2faf5':'#fff'))+';color:'+(solid?'#fff':(on?'#2d6a4f':'var(--text)'))+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+txt+'</button>'; }
 function ubLab(t){ return '<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:10px 0 4px">'+t+'</div>'; }
 function ubStepsHTML(f){
-  const steps=[["name","1 Name it"],["fill",f.mode==="boxes"?"2 Four boxes":"2 Day by day"]].concat(f.mode==="boxes"?[["days","3 Days"]]:[]).concat([["check",(f.mode==="boxes"?"4":"3")+" Check"]]);
+  const steps=[["name","1 Name it"],["fill",f.mode==="boxes"?"2 Four boxes":((typeof ulvOn==="function"&&ulvOn(f))?"2 Level by level":"2 Day by day")]].concat(f.mode==="boxes"?[["days","3 Days"]]:[]).concat([["check",(f.mode==="boxes"?"4":"3")+" Check"]]);
   return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px">'+steps.map(s=>ubBtn(f.step===s[0],s[1],"ubGo('"+s[0]+"')")).join("")+'</div>';
 }
 function ubBoxHTML(di,kind){
@@ -48947,10 +48948,12 @@ function ubNameHTML(f){
   if(f.kind==="book") h+='<div style="font-size:11px;color:var(--muted);margin-top:4px">A book companion stays in your family \u2014 it is never published to a catalog.</div>';
   if(typeof usbPickHTML==="function") h+=usbPickHTML(f);   // USUBJ: 🏷 Subject (her own science, history …)
   h+=ubLab("How do you want to write it?")+'<div style="display:flex;gap:6px;flex-wrap:wrap">'+ubBtn(f.mode==="days","\u{1F4C5} Day by day \u2014 Day 1, Day 2 \u2026 each with its own boxes","ubSet('mode','days');ubRe()")+ubBtn(f.mode==="boxes","\u{1F4E6} Fill four boxes and spread them over days","ubSet('mode','boxes');ubRe()")+'</div>';
+  if(typeof ulvNameHTML==="function") h+=ulvNameHTML(f);   // ULEVELS: 🪜 This unit has levels
   h+='<div style="display:flex;gap:8px;margin-top:14px">'+ubBtn(false,"Next \u203A","ubGo('fill')",true)+'</div>';
   return h;
 }
 function ubFillHTML(f){
+  if(typeof ulvOn==="function"&&ulvOn(f)) return ulvFillHTML(f);   // ULEVELS: Level 1, Level 2 … each a name and its cards
   let h='';
   if(f.mode==="days"){
     h+='<div style="font-size:11.5px;color:var(--muted)">Each day gets a title and its own four boxes. Type a line per item, paste a list in any shape (from ChatGPT, a document, anywhere), or add a photo, screenshot or PDF \u2014 Claude drafts the lines for you to check.</div>';
@@ -48987,7 +48990,7 @@ function ubCheckHTML(f){
     h+='<div data-ub-check="'+ubEsc(c.id)+'" style="border:1.5px solid '+(c.checked?'#86efac':'#fde68a')+';border-radius:12px;padding:9px 11px;margin-top:8px;background:'+(c.checked?'#f0fdf4':'#fffbeb')+'">';
     h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
     if(c.pic&&c.pic.imageUrl) h+='<img src="'+ubEsc(c.pic.imageUrl)+'" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1.5px solid #86efac">';
-    h+='<div style="flex:1;min-width:140px"><div style="font-size:14px;font-weight:800;color:#1f2937">'+ubEsc(c.front)+((c.draft&&!c.checked)?' <span style="font-size:9.5px;font-weight:800;color:#b45309">drafted</span>':'')+'</div><div style="font-size:12px;color:#374151">'+ubEsc(c.back||"(no back)")+'</div>'+(x.di>=0?'<div style="font-size:10px;color:var(--muted)">Day '+(x.di+1)+'</div>':'')+(c.checked?'<div style="font-size:10px;color:#15803d;font-weight:700">\u2713 checked by '+ubEsc(c.checked.by)+'</div>':'')+'</div>';
+    h+='<div style="flex:1;min-width:140px"><div style="font-size:14px;font-weight:800;color:#1f2937">'+ubEsc(c.front)+((c.draft&&!c.checked)?' <span style="font-size:9.5px;font-weight:800;color:#b45309">drafted</span>':'')+'</div><div style="font-size:12px;color:#374151">'+ubEsc(c.back||"(no back)")+'</div>'+(x.di>=0?'<div style="font-size:10px;color:var(--muted)">'+((typeof ulvOn==="function"&&ulvOn(f))?"Level ":"Day ")+(x.di+1)+'</div>':'')+(c.checked?'<div style="font-size:10px;color:#15803d;font-weight:700">\u2713 checked by '+ubEsc(c.checked.by)+'</div>':'')+'</div>';
     h+='<div style="display:flex;gap:5px;flex-wrap:wrap">'+(c.checked?'':ubBtn(false,"\u2713 Keep","ubKeep("+id+")",true))+ubBtn(!!c.fix,"\u270F Fix","ubFix("+id+")")+ubBtn(false,"\u2715 Drop","ubDrop("+id+")")+(c.pic?ubBtn(false,"\u{1F5BC} \u2715","ubPicClear("+id+")"):ubBtn(false,"\u{1F5BC} Picture","ubPicFind("+id+")"))+'</div></div>';
     if(c.fix) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><input value="'+ubEsc(c.front)+'" oninput="ubEdit(\''+(x.di<0?"null":x.di)+'\',\'cards\','+id+',\'front\',this.value)" style="'+UB_INP+';flex:1 1 120px;width:auto"><input value="'+ubEsc(c.back)+'" placeholder="back" oninput="ubEdit(\''+(x.di<0?"null":x.di)+'\',\'cards\','+id+',\'back\',this.value)" style="'+UB_INP+';flex:2 1 160px;width:auto">'+ubBtn(false,"\u2713 Keep it like this","ubKeep("+id+")",true)+'</div>';
     if(f.pic&&f.pic.id===c.id){ h+='<div style="margin-top:8px;font-size:12px">'+(f.pic.busy?'\u23F3 Looking on Wikipedia\u2026':(f.pic.hit?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><img src="'+ubEsc(f.pic.hit.url)+'" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:1.5px solid var(--border)"><div style="flex:1;min-width:120px;font-size:10.5px;color:var(--muted)">'+ubEsc(f.pic.hit.credit)+'</div>'+ubBtn(false,"\u2713 Use it","ubPicUse("+id+",true)",true)+ubBtn(false,"Skip","ubPicUse("+id+",false)")+'</div>':'No picture found. '+ubBtn(false,"OK","ubPicUse("+id+",false)")))+'</div>'; }
@@ -66847,6 +66850,63 @@ function unitSubjectSet(id,key){
   usbRe(); return true;
 }
 // USUBJ_END
+// ULEVELS_START — 🪜 levels on a family-made unit (her answer 2026-12-24, on the answers page, to "build the subject label and
+//   levels for family-made units?": "yes i think add it"; the ask behind it, 2026-12-24: a family's own unit should "use the same
+//   layout that we have", and each child should start "where a kid is at"). A unit made in the ✚ Builder was one deck spread over
+//   days, so every child started at its first card. The ready-made paths have stages: Mom picks the child's stage (or a check-up
+//   finds it), only that stage's cards are handed out, and the child moves up when ready. A family's own unit can now have them too.
+//   · IN THE ✚ BUILDER, Name it: "This unit has levels", a switch under "How do you want to write it?" (day by day only). On →
+//     the next screen is Level 1, Level 2 …, each with a name and its cards (the Builder's own cards box: type, paste, photo, PDF).
+//     Every card is still checked one at a time before Save.
+//   · THE RECORD (one line in ubRecord, the same ONE create on Save): `stages` = [{n, label, weeklyFrom:0}] for every level that
+//     has a card, numbered 1, 2, 3 … in her order; every card carries `stage` (its level) and `family` (its level's name) and no
+//     `ch`; `levels:true` marks a unit whose levels a family wrote. A levels unit holds cards only: no days, so no `track`, and
+//     no activities. Switch off (or four boxes) → the record the Builder always made, byte for byte.
+//   · AFTER SAVE nothing new runs: `stages` is what the stage code (UNIT_STAGES) already reads, from the family's own copy. So the
+//     unit's page shows the Start form per child (which level · already knows · 🩺 check-up first), "✓ ready to move up", ➡ and the
+//     "by itself" switch, exactly as for a ready-made path. The notebook prints the unit's block from the child's cards as before.
+//   · ＋ ADD CARDS on a levels unit waits: a card added without a level would never be handed out, and would land in the list of
+//     every child on the unit whatever their level. Until the sheet asks "which level?", Add says so in one line and writes
+//     nothing (one guarded line in unitBatchSave).
+//   · Writes: none of its own. Mom only (the Builder is), nothing in ?dryrun=1 (the Builder's own Save).
+function ulvOn(f){ return !!(f&&f.levels===true&&f.mode==="days"); }
+function ulvSet(on){ if(typeof ubForm==="undefined"||!ubForm) return false; if(on) ubForm.levels=true; else delete ubForm.levels; ubForm.msg=""; if(typeof ubRe==="function") ubRe(); return true; }
+function ulvName(d,k){ const t=(typeof ubStr==="function")?ubStr(d&&d.t,60):String((d&&d.t)||"").trim().slice(0,60); return t||("Level "+k); }
+// what a level cannot hold, if she already typed some on a day (said on the screen, never dropped silently)
+function ulvExtras(f){ let n=0; ((f&&f.days)||[]).forEach(function(d){ n+=(d.books||[]).length+(d.videos||[]).length+(d.acts||[]).length+(d.craft?1:0); }); return n; }
+// Name it: the switch (day by day only)
+function ulvNameHTML(f){
+  if(!f||f.mode!=="days") return "";
+  const on=ulvOn(f);
+  return '<div data-ulv-pick="1" style="margin-top:8px">'+ubBtn(on,(on?"\u2713 ":"")+"\u{1FA9C} This unit has levels \u2014 Level 1, Level 2 \u2026","ulvSet("+(on?"false":"true")+")")+
+    '<div style="font-size:11px;color:var(--muted);margin-top:4px">'+(on?"Each child starts at their own level and moves up when they are ready. A levels unit holds cards only.":"Turn this on if each child should start at their own level, like the ready-made paths.")+'</div></div>';
+}
+// the fill screen of a levels unit: Level 1, Level 2 … each a name and the cards box
+function ulvFillHTML(f){
+  let h='<div style="font-size:11.5px;color:var(--muted)">Each level gets a name and its cards, easiest first. Type a line per card, paste a list in any shape, or add a photo, screenshot or PDF \u2014 Claude drafts the lines for you to check. A child starts at the level you pick for them and moves up when they are ready.</div>';
+  const x=ulvExtras(f); if(x) h+='<div data-ulv-extras="1" style="font-size:11.5px;color:#b45309;background:#fffbeb;border-radius:9px;padding:7px 10px;margin-top:8px">'+x+' book, video or activity line'+(x===1?'':'s')+' you typed will be left out: a levels unit holds cards only. Turn levels off on Name it to keep them.</div>';
+  f.days.forEach(function(d,di){ h+='<div data-ulv-level="'+(di+1)+'" style="border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:10px;background:#faf8f5">';
+    h+='<div style="display:flex;gap:8px;align-items:center"><span style="font-size:13px;font-weight:800;color:#1f2937;white-space:nowrap">Level '+(di+1)+'</span><input value="'+ubEsc(d.t)+'" placeholder="What this level is called" oninput="ubDayTitle('+di+',this.value)" style="'+UB_INP+';flex:1;width:auto"></div>';
+    h+=ubBoxHTML(di,"cards")+'</div>'; });
+  h+='<div style="margin-top:10px">'+ubBtn(false,"\uFF0B Add a level","ubDayAdd()")+'</div>';
+  if(f.busy) h+='<div style="font-size:12px;font-weight:700;color:#15803d;margin-top:8px">\u23F3 Claude is reading it\u2026</div>';
+  h+='<div style="display:flex;gap:8px;margin-top:14px">'+ubBtn(false,"\u2039 Back","ubGo('name')")+ubBtn(false,"Check the cards \u203A","ubGo('check')",true)+'</div>';
+  return h;
+}
+// ubRecord's one line: the days she wrote become stages on the record (levels off → the record is untouched)
+function ulvStamp(f,u){
+  if(!ulvOn(f)||!u||!Array.isArray(u.decks)||!u.decks[0]) return u;
+  const cards=u.decks[0].cards||[], stages=[], of={};   // of[day n] = {n, label}
+  f.days.forEach(function(d,di){ const dayN=di+1; if(!cards.some(function(c){ return c&&c.ch===dayN; })) return; const k=stages.length+1, label=ulvName(d,k); stages.push({n:k,label:label,weeklyFrom:0}); of[dayN]={n:k,label:label}; });
+  if(!stages.length) return u;
+  cards.forEach(function(c){ const s=of[c.ch]; if(!s) return; c.stage=s.n; c.family=s.label; delete c.ch; });
+  u.stages=stages; u.levels=true; delete u.track; delete u.activities;
+  return u;
+}
+function ulvIsLevels(u){ return !!(u&&u.levels===true&&!u.starter&&Array.isArray(u.stages)&&u.stages.length); }
+// unitBatchSave's one line: ＋ Add cards on a levels unit says why it waits, and nothing is written
+function ulvAddHold(u,msg){ if(!ulvIsLevels(u)) return false; if(msg) msg.textContent="This unit has levels, and a new card needs a level. Adding cards to a level is not built yet, so nothing was added."; return true; }
+// ULEVELS_END
 // ARTPATH_START — 🖼️ Art Path: art words and picture study of famous works, as a unit with a drill, for every grade (Andrew
 // 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions and get all the things built
 // and done"; the report: "An Art Path with two sides: art words, and picture study of famous works … Paintings old enough to be
@@ -69361,6 +69421,7 @@ function unitBatchSave(){
   let di=(u.decks||[]).findIndex(d=>d&&d.key===unitBatch.deckKey); if(di<0) return;
   let deck=u.decks[di];
   const msg=document.getElementById("unit-batch-msg");
+  if(typeof ulvAddHold==="function"&&ulvAddHold(u,msg)) return;   // ULEVELS: a levels unit waits for "which level?"
   // CARDSPLIT: the rows come from the ＋ Add cards preview (any list shape, no | needed); the writes below are unchanged
   if(!cardSheet||cardSheet.unitId!==unitBatch.unitId||cardSheet.deckKey!==unitBatch.deckKey) return;
   const _csEl=document.getElementById("unit-batch-txt"); if(_csEl&&typeof _csEl.value==="string"&&_csEl.value!==cardSheet.text) cardSheetInput(_csEl.value);
