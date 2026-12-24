@@ -3237,6 +3237,10 @@ row in the Units list: the family picks or types its pieces, and each skill kind
 - `window.haMemPathOf(kid)` → `{on, cur, fresh, has, wait, sk}`. `cur` is the piece whose card is in `introduction` (else the
   first with no card yet); learned ones are `fresh`. The page follows the drill; there is no "next" button.
 
+- MEMFAITH (2026-12-24, inside this block): a group tagged `faith:"christian"` in notebooks.js (Verses and hymns) is offered in the
+  picker only when the setup survey's `svyFaith(kid)` says "christian" (guarded; missing or unset reads secular). Read at draw
+  time, never saved. A piece already on a child's list stays; typing our own always works.
+
 ## NB_MEMPATH
 
 - notebooks.js `NB_MEMPATH` sits right before `NBAMPATH_START` and wraps `amAppend` (no line outside the block). Exports

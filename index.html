@@ -71593,6 +71593,12 @@ let memwUi={kid:"",open:"",grp:"r1"};   // the open picker on this device only �
 function memwSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).memPath; return (s&&typeof s==="object")?s:{}; }
 function memwOn(kid){ return memwSaved(kid).on===true; }
 function memwApi(){ try{ return (typeof window!=="undefined"&&window.HoweMemPath)||null; }catch(e){ return null; } }
+// MEMFAITH — her answer 2026-12-24: "we are secular and kinda wanna keep it secular if possible … on the questionaire it can be set to
+// secular or christianity". A group tagged faith:"christian" (Verses and hymns) is offered only when the setup survey's family
+// setting says so; svyFaith() arrives with the survey (settings/setup/faith), so until then, and when unset, a family reads secular.
+// Read each time the picker is drawn, never saved. A piece already on a child's list stays; typing our own always works.
+function memwFaith(kid){ try{ return (typeof svyFaith==="function"&&svyFaith(kid)==="christian")?"christian":"secular"; }catch(e){ return "secular"; } }
+function memwGroups(kid,A){ const f=memwFaith(kid); return (A.groups||[]).filter(g=>!g.faith||g.faith===f); }
 function memwLv(n){ n=parseInt(n,10); return n>=1&&n<=6?n:1; }
 // what Mom typed, made safe to keep and to show: no < >, tidy spaces, at most two blank lines in a row, a length cap
 function memwClean(t,max){ return String(t==null?"":t).replace(/[<>]/g,"").replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n").trim().slice(0,max); }
@@ -71675,8 +71681,8 @@ function memwCardHtml(kid){
   h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+btn("memwOpen('"+kid+"','pick')",(memwUi.kid===kid&&memwUi.open==="pick"?'▾ ':'＋ ')+'Pick a poem or verse',false)+btn("memwOpen('"+kid+"','own')",(memwUi.kid===kid&&memwUi.open==="own"?'▾ ':'✍️ ')+'Type our own',false)+'</div>';
   if(memwUi.kid===kid&&memwUi.open==="pick"){
     if(!A||!Array.isArray(A.groups)||!Array.isArray(A.pieces)) h+='<div style="font-size:11.5px;color:var(--muted);padding:8px 0">Getting the list…</div>';
-    else{ const g=A.groups.find(x=>x.key===memwUi.grp)||A.groups[0], have=S.list||{};
-      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+A.groups.map(x=>'<button onclick="memwGrp(\''+kid+'\',\''+x.key+'\')" aria-pressed="'+(x.key===g.key)+'" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1.5px solid '+(x.key===g.key?'#4338ca':'var(--border)')+';background:'+(x.key===g.key?'#4338ca':'#fff')+';color:'+(x.key===g.key?'#fff':'#374151')+';font-size:11.5px;font-weight:700;cursor:pointer;'+F+'">'+esc(x.emoji+' '+x.label)+'</button>').join("")+'</div>'+
+    else{ const GS=memwGroups(kid,A), g=GS.find(x=>x.key===memwUi.grp)||GS[0], have=S.list||{};
+      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+GS.map(x=>'<button onclick="memwGrp(\''+kid+'\',\''+x.key+'\')" aria-pressed="'+(x.key===g.key)+'" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1.5px solid '+(x.key===g.key?'#4338ca':'var(--border)')+';background:'+(x.key===g.key?'#4338ca':'#fff')+';color:'+(x.key===g.key?'#fff':'#374151')+';font-size:11.5px;font-weight:700;cursor:pointer;'+F+'">'+esc(x.emoji+' '+x.label)+'</button>').join("")+'</div>'+
         '<div style="font-size:10.5px;color:var(--muted);margin-top:6px">'+esc(g.label)+' — a good fit for '+esc(g.who)+'. Any child can learn any piece.</div>'+
         '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">'+A.pieces.filter(p=>p.group===g.key).map(p=>{ const got=!!have[p.id];
           return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:9px;border:1px solid var(--border);background:#fff"><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#1f2937">'+esc(p.title)+(p.by?' <span style="font-weight:600;color:var(--muted)">· '+esc(p.by)+'</span>':'')+'</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(String(p.text).split("\n")[0])+' … '+String(p.text).split("\n").filter(Boolean).length+' lines</div></div>'+

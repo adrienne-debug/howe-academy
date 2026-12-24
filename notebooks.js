@@ -21238,7 +21238,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     { key: "r4", emoji: "🌼", label: "Longer poems", who: "5th and 6th grade" },
     { key: "r5", emoji: "🏛️", label: "Great poems", who: "7th and 8th grade" },
     { key: "us", emoji: "🇺🇸", label: "Our country", who: "any age" },
-    { key: "vh", emoji: "🕊️", label: "Verses and hymns", who: "any age (King James Bible, old hymns)" }
+    { key: "vh", emoji: "🕊️", label: "Verses and hymns", who: "any age (King James Bible, old hymns)", faith: "christian" }   // MEMFAITH 2026-12-24: offered only to a family set to Christian in the setup survey
   ];
   // [id, group, title, by, text] — lines split on " / ", a blank line between stanzas is " // ". A title is the drill card's name,
   // so it holds no . / # $ [ ].
