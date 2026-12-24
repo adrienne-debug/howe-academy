@@ -19,6 +19,8 @@
  *   F. the block   G. the rows by hand   H. Mom taps: one write, the week builds itself, the next week too
  *   I. her own picks, the refusals, the practice run   J. a family already going: nothing shows, the same week card for card
  *
+ *   Step 3: K. more school days are added before the rows run out (Mom's device, one write, the same from two devices)
+ *
  *   run:  node test_plain_week.js
  */
 "use strict";
@@ -108,11 +110,11 @@ const mins = t => { const m = /^(\d+):(\d+)\s*(AM|PM)$/i.exec(String(t || "").tr
   const blk = src.slice(a, b), code = blk.replace(/^\/\/.*$/gm, "");
   // ── F. the block ──
   ok("F: one PLAINWEEK block, right after NBFIRSTWEEK", a > 0 && b > a && src.indexOf("// PLAINWEEK_START", a + 1) < 0 && src.slice(0, a).endsWith("// NBFIRSTWEEK_END\n"));
-  ok("F: ONE write in the block — a multi-path update under curriculum, behind db and the dry-run check", (code.match(/db\.ref\(/g) || []).length === 1 && /if\(!db\|\|_dryRun\(\)\)\{[^}]*\}[^\n]*return say\(/.test(code) && /db\.ref\("curriculum"\)\.update\(up\)/.test(code) && !/\.set\(|\.remove\(|\.transaction\(/.test(code));
+  ok("F: TWO writes in the block (the tap, and step 3's top-up) — each a multi-path update under curriculum, each behind db and the dry-run check", (code.match(/db\.ref\(/g) || []).length === 2 && (code.match(/db\.ref\("curriculum"\)\.update\(up\)/g) || []).length === 2 && /if\(!db\|\|_dryRun\(\)\)\{[^}]*\}[^\n]*return say\(/.test(code) && /if\(!db\|\|_dryRun\(\)\)\{[^\n]*?\} return false; \}/.test(code) && !/\.set\(|\.remove\(|\.transaction\(/.test(code));
   ok("F: it builds nothing itself and names no scheduler function", !/autoGenerateWeekIfNeeded|generateWeek\(|gwCommit|_abBuild|fwaAsk|reprojectSubjectWeek|relayWeek|dayRollCheck|MOMLOOP|DAYSTART|SCHOOLEND|REPROJ/.test(code));
   ok("F: Mom only, never a household, only while the plan has no week and no dated row", /if\(!momHere\(\)\) return false/.test(code) && /HA_HOUSEHOLD\) return false/.test(code) && /_maxPlanWeek\(\)!==0\) return false/.test(code) && /pwKids\(\)\.some\(pwKidHasRows\)\) return false/.test(code));
   ok("F: every tap checks pwShow first", ["pwSetStart", "pwToggle", "pwGo"].every(f => new RegExp("function " + f + "\\([^)]*\\)\\{[^]{0,160}?pwShow\\(\\)").test(code)));
-  ok("F: it hooks in by wrapping Mom's Day's heads-up and the set-up row; no other line of the app names it", /const pwMomDay0=saMomDayHtml;\nsaMomDayHtml=function\(\)/.test(code) && /const pwSetupRow0=nbSetupRowHtml;\nnbSetupRowHtml=function\(kid\)/.test(code) && !/\b(pwShow|pwGo|pwPlan|pwMomDayHtml|pwNbLineHtml|pwToggle|pwSetStart|pwHasDaily|PW_WEEKS|PW_DAYS|plainWeeks)\b/.test(src.slice(0, a) + src.slice(b)));
+  ok("F: it hooks in by wrapping Mom's Day's heads-up and the set-up row; no other line of the app names it", /const pwMomDay0=saMomDayHtml;\nsaMomDayHtml=function\(\)/.test(code) && /const pwSetupRow0=nbSetupRowHtml;\nnbSetupRowHtml=function\(kid\)/.test(code) && !/\b(pwShow|pwGo|pwPlan|pwMomDayHtml|pwNbLineHtml|pwToggle|pwSetStart|pwHasDaily|pwTopUp|pwTopAsk|pwTopPlan|pwTopNoteHtml|pwOn|PW_WEEKS|PW_DAYS|plainWeeks)\b/.test(src.slice(0, a) + src.slice(b)));
   ok("F: no kid or family name in the block's code, and not the name of the spelling setting", !/lincoln|ellis|lucy|julian|howe|dewalt|burris/i.test(code) && !/Practice Week/i.test(blk));
   const FXO = require(path.join(__dirname, "test_fixtures", "plain_week_out.js"));
   ok("F: the fixture takes the block out whole and leaves a tree without it alone", FXO.out(src) === src.slice(0, a) + src.slice(b + "// PLAINWEEK_END\n".length) && FXO.out(FXO.out(src)) === FXO.out(src) && typeof FXO.controlChain === "string");
@@ -201,6 +203,62 @@ const mins = t => { const m = /^(\d+):(\d+)\s*(AM|PM)$/i.exec(String(t || "").tr
       ok("J: its week is the same, card for card, with the block and without it", T.length > 20 && norm(Object.values(db.get("week1/tasks") || {})) === norm(T), [T.length, Object.keys(db.get("week1/tasks") || {}).length]);
       ok("J: and Mom's Day heads-up is the same text", A0.fn("saMomDayHtml")() === W.A.fn("saMomDayHtml")());
     } finally { try { fs.unlinkSync(tmp); } catch (e) {} }
+  }
+  // ════ step 3: the weeks keep going ════
+  // ── K. more school days before the rows run out ──
+  ok("K: the top-up is Mom-only, only with plainWeeks on, never a household, and is asked a moment after Mom's Day draws (no timer that repeats)",
+    /function pwTopUp\(\)\{[^]{0,260}?HA_HOUSEHOLD\) return false;[^]{0,80}?if\(!pwOn\(\)\|\|!momHere\(\)\) return false/.test(code) && /function pwTopAsk\(\)\{[^]{0,120}?if\(!pwOn\(\)\|\|!momHere\(\)\) return false/.test(code) && /pwTopDay===t\) return false/.test(code) && !/setInterval/.test(code) && (code.match(/setTimeout\(/g) || []).length === 1);
+  {
+    const W = world(practiceTree("none")); await W.flush(60000);
+    const top = W.A.fn("pwTopPlan"), plan = W.A.fn("pwPlan");
+    const p0 = plan("2026-11-09", ["mon", "wed"], 26, ["a"]), rec = { on: true, start: "2026-11-09", days: ["mon", "wed"], weeks: 26 };
+    const L = { a: p0.rows.a }, WD = { a: p0.weekDays.a };
+    ok("K: 26 weeks laid, today in week 1: nothing to add", top(rec, "2026-11-09", L, WD, ["a"]).added === 0);
+    ok("K: 19 weeks on there are six weeks ahead: still nothing", top(rec, "2027-03-22", L, WD, ["a"]).added === 0);
+    const t = top(rec, "2027-04-05", L, WD, ["a", "b"]);
+    ok("K: 21 weeks on (four ahead): weeks 27 to 47 are added for the child, numbered on from row 52, same days",
+      Object.keys(t.rows.a).length === 42 && t.rows.a[53] && t.rows.a[53].date === "2027-05-10" && t.rows.a[53].week === "Wk 27" && t.rows.a[54].date === "2027-05-12" && t.rows.a[94].week === "Wk 47" && t.rows.a[94].date === "2027-09-29" && JSON.stringify(t.weekDays.a["Wk 27"]) === "[53,54]" && t.weeks === 47 && t.through === "2027-09-29", [Object.keys(t.rows.a).length, t.rows.a[53], t.rows.a[94], t.weeks, t.through]);
+    ok("K: a child added to the family later gets days from this week on (Wk 22), not the weeks behind", Object.keys(t.rows.b).length === 52 && t.rows.b[1].date === "2027-04-05" && t.rows.b[1].week === "Wk 22" && t.added === 94, [Object.keys(t.rows.b).length, t.rows.b[1], t.added]);
+    ok("K: every path is a new row or a week label; no row that exists is written again", Object.keys(t.up).every(k => /^lessons\/[ab]\/\d+$|^weekDays\/[ab]\/Wk \d+$/.test(k)) && !Object.keys(t.up).some(k => { const m = /^lessons\/a\/(\d+)$/.exec(k); return m && +m[1] <= 52; }));
+    ok("K: worked out twice from the same plan it is the same write (two of Mom's devices)", JSON.stringify(top(rec, "2027-04-05", L, WD, ["a", "b"]).up) === JSON.stringify(t.up));
+    const L2 = { a: Object.assign({}, p0.rows.a, { 53: { week: "Wk 27", date: "2027-05-10", math: "Math 9" } }) }, WD2 = { a: Object.assign({}, p0.weekDays.a, { "Wk 27": [53] }) };
+    const t2 = top(rec, "2027-04-05", L2, WD2, ["a"]);
+    ok("K: a date the Builder already gave a row keeps its row: the week label gains only the new day", !t2.up["lessons/a/53"] && t2.rows.a[54] && t2.rows.a[54].date === "2027-05-12" && JSON.stringify(t2.up["weekDays/a/Wk 27"]) === "[53,54]", [t2.rows.a[54], t2.up["weekDays/a/Wk 27"]]);
+    ok("K: the plan ran out weeks ago: days start again from this week, the gap behind is not filled", (() => { const q = top(rec, "2027-08-02", L, WD, ["a"]); return q.rows.a[53].date === "2027-08-02" && q.rows.a[53].week === "Wk 39" && Object.keys(q.rows.a).length === 52; })());
+  }
+  {
+    const tree = practiceTree("none"), W = world(tree), B = S.bootDevice({ name: "kid", dev: "devB", db: W.db, clock: W.clock, sched: W.sched, family: FX.family, indexPath: INDEX });
+    await W.flush(60000); W.A.fn("pwGo")(); await W.flush(60000);
+    const m0 = W.db.log.length; W.A.fn("saMomDayHtml")(); await W.flush(60000);
+    ok("K: with 26 weeks ahead, Mom's Day draws and nothing is written", !W.db.writesSince(m0).some(w => w.path === "curriculum") && W.A.fn("pwTopUp")() === false);
+    W.clock.now = ms(2027, 4, 5, 9, 5);   // 21 weeks on
+    const m1 = W.db.log.length;
+    ok("K: a kid's device never adds days", B.fn("pwTopUp")() === false && B.fn("pwTopAsk")() === false && !W.db.writesSince(m1).length);
+    W.A.run('HA_LS.setItem("ha_dryrun","1")');
+    ok("K: a practice run adds nothing", W.A.fn("pwTopUp")() === false && !W.db.writesSince(m1).length && !W.A.get("currData").lessons[KIDS[0]][131]);
+    W.A.run('HA_LS.removeItem("ha_dryrun")');
+    const html0 = W.A.fn("saMomDayHtml")();
+    ok("K: Mom's Day draws: nothing is written inside the draw", !W.db.writesSince(m1).length && html0.indexOf("pw-top-note") < 0);
+    await W.flush(10000);
+    const ws = W.db.writesSince(m1).filter(w => w.path === "curriculum"), keys = (ws[0] && ws[0].keys) || [];
+    ok("K: a moment later ONE update on curriculum: weeks 27 to 47 for the four children, the record's three fields, the edit stamp",
+      ws.length === 1 && ws[0].op === "update" && keys.length === 4 * (105 + 21) + 4 && keys.every(k => /^lessons\/[a-z_]+\/\d+$|^weekDays\/[a-z_]+\/Wk \d+$|^plainWeeks\/(weeks|topAt|through)$|^lastEdit$/.test(k)), [ws.length, keys.length, keys.filter(k => !/^lessons\/|^weekDays\//.test(k))]);
+    const c = W.db.get("curriculum"), LK = c.lessons[KIDS[0]];
+    ok("K: rows 1 to 130 are as they were, row 131 is Monday May 10 in Wk 27, the last is Friday October 1 in Wk 47; the record says 47 weeks", LK[1].date === "2026-11-09" && LK[130].week === "Wk 26" && LK[131].date === "2027-05-10" && LK[131].week === "Wk 27" && LK[235].date === "2027-10-01" && LK[235].week === "Wk 47" && !LK[236] && c.plainWeeks.weeks === 47 && c.plainWeeks.through === "2027-10-01" && c.plainWeeks.on === true && c.plainWeeks.start === "2026-11-09", [LK[131], LK[235], c.plainWeeks]);
+    ok("K: the subjects are untouched", JSON.stringify(c.subjects) === JSON.stringify(tree.curriculum.subjects));
+    const m2 = W.db.log.length; W.A.fn("saMomDayHtml")(); await W.flush(10000);
+    ok("K: asked again the same day, and by hand: nothing more", !W.db.writesSince(m2).some(w => w.path === "curriculum") && W.A.fn("pwTopUp")() === false);
+    ok("K: Mom's Day says so, with the date the weeks now run through; the kid's device says nothing", /id="pw-top-note"/.test(W.A.fn("saMomDayHtml")()) && /Your weeks now run through Friday, October 1\./.test(W.A.fn("pwTopNoteHtml")()) && B.fn("pwTopNoteHtml")() === "");
+    W.clock.now = ms(2027, 4, 9, 9, 5);
+    ok("K: four days later the line is gone", W.A.fn("pwTopNoteHtml")() === "");
+    ok("K: the week of the new rows is a week: Monday May 10 is in week 27", W.A.fn("weekNumForDate")("2027-05-10") === 27 && B.fn("weekNumForDate")("2027-09-27") === 47);
+  }
+  {
+    const W = world(JSON.parse(JSON.stringify(FX.db))); await W.flush(120000);
+    let timers = 0; const st = W.A.ctx.setTimeout; W.A.ctx.setTimeout = function () { timers++; return st.apply(null, arguments); };
+    const m0 = W.db.log.length;
+    ok("K: a family already going: not on, no ask, no timer, no write, no line", W.A.fn("pwOn")() === false && W.A.fn("pwTopAsk")() === false && W.A.fn("pwTopUp")() === false && timers === 0 && !W.db.writesSince(m0).length && W.A.fn("pwTopNoteHtml")() === "");
+    W.A.ctx.setTimeout = st;
   }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);

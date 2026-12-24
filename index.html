@@ -71393,7 +71393,8 @@ nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(k
 //     line of the generator, the day start, the school-end guard or the re-lay changes, and this block calls none of them.
 //   · The Notebook tab's 🧭 "Before the first week" note gains one line that says where the card is.
 // The week needs one daily thing in the plan (a notebook, a daily subject): with none the card says so and the button waits.
-// Not here yet (steps 3 and 4): adding more rows before the 26 weeks run out, and keeping the Builder's trim off these rows.
+// Step 3, lower in this block, adds more rows before the 26 weeks run out. Not here yet (step 4): keeping the Builder's trim off
+// these rows.
 const PW_WEEKS=26;
 const PW_DAYS=["mon","tue","wed","thu","fri","sat"], PW_DAY_NAME={mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat"};
 const PW_DEF=["mon","tue","wed","thu","fri"];
@@ -71487,9 +71488,90 @@ function pwNbLineHtml(kid){
     return '<div id="pw-nbline" style="margin-top:6px;padding:8px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc;font-size:11.5px;color:#1f2937;line-height:1.5">🗓 No lesson book, only the notebooks and card practice? Start your school weeks in Mom’s Day, under 📅 Heads-up.</div>';
   }catch(e){ return ""; }
 }
+// ── PLAINWEEK step 3: the weeks keep going (the same ask; "26 weeks, topped up by itself": "your reccommendation") ──
+// Past the last dated row there is no week (test_plain_week.js D), so the rows laid above would end after 26 weeks without a
+// word. When a child has fewer than PW_LOW_WEEKS weeks of school days left, more are added — the same empty rows on the same
+// days, out to PW_WEEKS weeks from this week — in ONE targeted multi-path update. It is the one write in this block that needs
+// no tap, so it is kept narrow: only while plainWeeks.on, only on a device in Mom mode, asked once a day when Mom's Day draws
+// (a moment later, never inside the draw), never in ?dryrun=1, and it only ever ADDS rows after a child's last one (a date
+// that has a row is never written again; a child added to the family later gets days from this week on). Two of Mom's devices
+// work out the same row numbers, dates and labels from the same plan, so both writing is the same write. Mom's Day says so
+// for three days. A family without plainWeeks.on never reaches any of it.
+const PW_LOW_WEEKS=6, PW_NOTE_MS=3*24*60*60*1000;
+let pwTopDay=null;
+function pwOn(){ try{ return !!(currData&&currData.plainWeeks&&currData.plainWeeks.on===true&&pwMonday(currData.plainWeeks.start)); }catch(e){ return false; } }
+function pwAddDays(iso,n){ const d=pwDate(iso); if(!d) return null; d.setDate(d.getDate()+n); return pwIso(d); }
+function pwWeeksApart(aIso,bIso){ const a=pwDate(aIso), b=pwDate(bIso); if(!a||!b) return null; return Math.round((b.getTime()-a.getTime())/(7*24*60*60*1000)); }
+// pure. rec = plainWeeks; lessons/weekDays = the plan's; kids = every child. → {up, rows:{kid:{n:row}}, weekDays:{kid:{lbl:[…]}}, added, weeks, through}
+function pwTopPlan(rec,todayIso,lessons,weekDays,kids){
+  const out={up:{},rows:{},weekDays:{},added:0,weeks:0,through:null};
+  const start=pwMonday(rec&&rec.start), thisMon=pwMonday(todayIso); if(!start||!thisMon) return out;
+  const pick=PW_DAYS.filter(function(d){ return ((rec&&rec.days)||[]).indexOf(d)>=0; }); if(!pick.length) return out;
+  const target=pwAddDays(thisMon,(PW_WEEKS-1)*7);
+  (kids||[]).forEach(function(kid){
+    const L=(lessons||{})[kid]||{}, have={}; let n=0, last=null;
+    Object.keys(L).forEach(function(dn){ const r=L[dn]; if(!r) return; const k=parseInt(dn,10); if(!isNaN(k)&&k>n) n=k; if(r.date){ have[r.date]=1; if(!last||r.date>last) last=r.date; } });
+    const lastMon=last?pwMonday(last):null;
+    if(lastMon&&pwWeeksApart(thisMon,lastMon)>=PW_LOW_WEEKS) return;   // six weeks or more still ahead: nothing to add
+    let mon=(lastMon&&lastMon>=thisMon)?lastMon:thisMon;   // from the last week laid (a day it lacks is added, a day it has is kept); a gap behind today is not filled
+    const rows={}, wd={};
+    for(;mon<=target;mon=pwAddDays(mon,7)){
+      const w=1+pwWeeksApart(start,mon); if(w<1) continue;
+      const lbl="Wk "+w, was=((weekDays||{})[kid]||{})[lbl], arr=(Array.isArray(was)?was:Object.values(was||{})).map(Number).filter(function(x){ return !isNaN(x); }); let ch=false;
+      pick.forEach(function(dn){ const date=pwAddDays(mon,PW_DAYS.indexOf(dn)); if(have[date]) return; n++; rows[n]={week:lbl,date:date}; have[date]=1; arr.push(n); ch=true; out.up["lessons/"+kid+"/"+n]=rows[n]; out.added++; if(!out.through||date>out.through) out.through=date; });
+      if(ch){ wd[lbl]=arr; out.up["weekDays/"+kid+"/"+lbl]=arr; }
+      if(w>out.weeks) out.weeks=w;
+    }
+    if(Object.keys(rows).length){ out.rows[kid]=rows; out.weekDays[kid]=wd; }
+  });
+  if(!out.added){ out.weeks=0; out.through=null; }
+  return out;
+}
+function pwTopUp(){
+  try{
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;
+    if(!pwOn()||!momHere()) return false;
+    if(typeof fbCurrLoaded==="undefined"||!fbCurrLoaded) return false;
+    const p=pwTopPlan(currData.plainWeeks,_todayStr(),currData.lessons,currData.weekDays,pwKids());
+    if(!p.added) return false;
+    if(!db||_dryRun()){ try{ dbg("dryrun: would add "+p.added+" school days through "+p.through); }catch(e){} return false; }
+    const at=new Date().toISOString(), up=Object.assign({},p.up);
+    const weeks=Math.max(parseInt(currData.plainWeeks.weeks,10)||0,p.weeks);
+    up["plainWeeks/weeks"]=weeks; up["plainWeeks/topAt"]=at; up["plainWeeks/through"]=p.through; up["lastEdit"]=at;
+    if(!currData.lessons) currData.lessons={}; if(!currData.weekDays) currData.weekDays={};
+    Object.keys(p.rows).forEach(function(kid){
+      if(!currData.lessons[kid]) currData.lessons[kid]={}; if(!currData.weekDays[kid]) currData.weekDays[kid]={};
+      Object.keys(p.rows[kid]).forEach(function(n){ currData.lessons[kid][n]=p.rows[kid][n]; });
+      Object.keys(p.weekDays[kid]).forEach(function(l){ currData.weekDays[kid][l]=p.weekDays[kid][l]; });
+    });
+    currData.plainWeeks.weeks=weeks; currData.plainWeeks.topAt=at; currData.plainWeeks.through=p.through; currData.lastEdit=at;
+    try{ if(typeof buildCurrPaceCum==="function") buildCurrPaceCum(); }catch(e){}
+    db.ref("curriculum").update(up).catch(function(err){ try{ dbg("add school days: write failed: "+(err&&err.message)); }catch(e){} });
+    try{ dbg("🗓 "+p.added+" school days added through "+p.through); }catch(e){}
+    return true;
+  }catch(e){ return false; }
+}
+// asked when Mom's Day draws: once a day per device, a moment after the draw
+function pwTopAsk(){
+  try{
+    if(!pwOn()||!momHere()) return false;
+    const t=_todayStr(); if(pwTopDay===t) return false; pwTopDay=t;
+    setTimeout(function(){ try{ if(pwTopUp()) renderAll(); }catch(e){} },1500);
+    return true;
+  }catch(e){ return false; }
+}
+function pwTopNoteHtml(){
+  try{
+    if(!pwOn()||!momHere()) return "";
+    const r=currData.plainWeeks, at=r.topAt?new Date(r.topAt).getTime():NaN, age=Date.now()-at;
+    if(isNaN(at)||age<0||age>=PW_NOTE_MS||!r.through) return "";
+    return '<div id="pw-top-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#3730a3;margin-bottom:4px">🗓 School weeks</div>'+
+      '<div style="font-size:12px;color:#1f2937;line-height:1.5">More school days were added by themselves. Your weeks now run through '+esc(pwNice(r.through))+'.</div></div>';
+  }catch(e){ return ""; }
+}
 // The hooks: each chains to whatever is there, and this runs after it.
 const pwMomDay0=saMomDayHtml;
-saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml(); }catch(e){} return pwMomDay0()+a; };
+saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml()+pwTopNoteHtml(); pwTopAsk(); }catch(e){} return pwMomDay0()+a; };
 const pwSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return pwSetupRow0(kid)+pwNbLineHtml(kid); };
 // PLAINWEEK_END
