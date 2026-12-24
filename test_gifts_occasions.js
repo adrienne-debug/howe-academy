@@ -144,9 +144,9 @@ console.log("\n# a birthday's People view: that person first + open, the rest fo
   const d2 = JSON.parse(JSON.stringify(d)); delete d2.occasions.lb.for; reset(d2); T.setOcc("lb"); T.draw();
   ok("an older birthday with no for → the usual People view", !/Others giving or getting/.test(root.innerHTML) && /gfOpenPerson\('k_lucy'\)/.test(root.innerHTML));
   reset(d); T.setOcc("lb"); W.gfOccEdit(); ok("✏️ a birthday shows whose it is", /Whose birthday/.test(root.innerHTML) && T.edit().form.for === "k_lucy");
-  W.gfOccFor("p-grandma"); writes.length = 0; W.gfSave();
+  writes.length = 0; W.gfOccFor("p-grandma"); W.gfSave();
   const u = writes.find(w => w.path === "gifts/occasions/lb");
-  ok("✏️ changing whose = for in the occasion's ONE update; the name she had stays", u.op === "update" && u.val.for === "p-grandma" && u.val.name === "Lucy's birthday 2026");
+  ok("✏️ changing whose = ONE update of only for; the name she had stays", u.op === "update" && JSON.stringify(u.val) === '{"for":"p-grandma"}' && T.data().occasions.lb.name === "Lucy's birthday 2026");
 }
 
 console.log("\n# 🕰 Last time on a person's page");
@@ -196,7 +196,7 @@ console.log("\n# 👕 sizes");
   W.gfEditPerson("p-grandma"); ok("the person sheet has 👕 Sizes and keeps notes", /👕 Sizes/.test(root.innerHTML) && /Likes, notes/.test(root.innerHTML));
   W.gfSet("sizes", " sweater L · shoe 8 "); writes.length = 0; W.gfSave();
   const u = nonLog();
-  ok("save = ONE update on gifts/people/p-grandma with sizes", u.length === 1 && u[0].op === "update" && u[0].path === "gifts/people/p-grandma" && u[0].val.sizes === "sweater L · shoe 8" && u[0].val.birthday === "1950-12-05", u);
+  ok("save = ONE update on gifts/people/p-grandma with sizes", u.length === 1 && u[0].op === "update" && u[0].path === "gifts/people/p-grandma" && JSON.stringify(u[0].val) === '{"sizes":"sweater L · shoe 8"}' && T.data().people["p-grandma"].birthday === "1950-12-05", u);
   W.gfOpenPerson("p-grandma"); ok("shown on her page", /👕 sweater L · shoe 8/.test(root.innerHTML));
   W.gfEditPerson("p-grandma"); ok("…and read back into the sheet", T.edit().form.sizes === "sweater L · shoe 8");
   W.gfSet("sizes", ""); writes.length = 0; W.gfSave();

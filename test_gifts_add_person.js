@@ -106,10 +106,10 @@ console.log("\n# Cancel / ✕ — back, nothing written");
 {
   const w = world(); w.reset(); const R = fillReceipt(w), before = clone(R.form);
   w.W.gfAddPerson(2); w.W.gfSet("name", "Someone New"); w.W.gfSet("group", "friends");
-  w.W.gfCancel();
-  ok("Cancel: back in the receipt, zero writes", w.T.edit() === R && w.AP.under() === null && w.writes.length === 0 && !/id="gf-top"/.test(w.root.innerHTML));
+  w.W.gfDrop();
+  ok("Don't add it: back in the receipt, zero writes", w.T.edit() === R && w.AP.under() === null && w.writes.length === 0 && !/id="gf-top"/.test(w.root.innerHTML));
   ok("…the receipt identical, nobody added", JSON.stringify(R.form) === JSON.stringify(before) && !(w.T.data().people || {})["p-someone-new"]);
-  w.W.gfCancel(); ok("a second Cancel closes the receipt as today", w.T.edit() === null);
+  w.W.gfDrop(); ok("Don't add it again closes the receipt", w.T.edit() === null);
   w.reset(); fillReceipt(w); w.W.gfAddPerson(9); ok("a line that isn't there opens nothing", w.T.edit().kind === "rcpt" && w.AP.under() === null);
   w.T.edit().form.busy = true; w.W.gfAddPerson(0);
   ok("while Claude is still reading it waits ('Still reading — one moment')", w.T.edit().kind === "rcpt" && w.toasts.indexOf("Still reading — one moment") >= 0);
@@ -139,7 +139,7 @@ console.log("\n# the pop-up underneath keeps its place (SHEETSCROLL / SHEETINPLA
   ok("…with Coach Lee picked on line 2", JSON.stringify(w.T.edit().form.rows[1].pids) === '["p-coach-lee"]');
   shBox.scrollTop = 555; w.W.gfAddPerson(0); w.W.gfCancel();
   ok("Cancel: top gone, receipt box kept at 555", !hasTop && rootSets === 1 && shBox.scrollTop === 555 && topAdds === 2);
-  w.W.gfCancel(); ok("closing the receipt rebuilds without a pop-up, as today", rootSets === 2 && !hasSheet && !hasTop);
+  w.W.gfDrop(); ok("closing the receipt rebuilds without a pop-up, as today", rootSets === 2 && !hasSheet && !hasTop);
 }
 
 console.log("\n# the present pop-up: ➕ Add a person at the end of the For row");
@@ -162,8 +162,8 @@ console.log("\n# the present pop-up: ➕ Add a person at the end of the For row"
 }
 {
   const w = world(); w.reset(); w.W.gfEditItem("i1"); w.W.gfSet("name", "Kite (red)"); const P = w.T.edit(), before = clone(P.form);
-  w.W.gfAddPerson(); w.W.gfSet("name", "Nobody Saved"); w.W.gfCancel();
-  ok("Cancel on an existing present: back, zero writes, the present's form identical", w.T.edit() === P && w.writes.length === 0 && JSON.stringify(P.form) === JSON.stringify(before) && !(w.T.data().people || {})["p-nobody-saved"]);
+  w.W.gfAddPerson(); w.W.gfSet("name", "Nobody Saved"); w.W.gfDrop();
+  ok("Don't add it on an existing present: back, zero writes, the present's form identical", w.T.edit() === P && w.writes.length === 0 && JSON.stringify(P.form) === JSON.stringify(before) && !(w.T.data().people || {})["p-nobody-saved"]);
   w.W.gfAddPerson(); w.W.gfSet("name", "Pal Jo"); w.W.gfSave();
   ok("Save on an existing present: picked into its pids, the typed name kept", JSON.stringify(w.T.edit().form.pids) === '["k_ava","p-pal-jo"]' && w.T.edit().form.name === "Kite (red)");
   w.W.gfCancel(); w.W.gfMove("i1");
