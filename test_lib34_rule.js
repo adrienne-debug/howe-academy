@@ -25,7 +25,7 @@ const S = "  // LIB34RULE_START", E = "  // LIB34RULE_END\n", A = src.indexOf(S)
 ok(A > 0 && B > A && once(src, "// LIB34RULE_START") && once(src, "// LIB34RULE_END"), "one LIB34RULE block, marked start and end");
 ok(A === src.indexOf("  // NBWAITNOTE_END\n") + "  // NBWAITNOTE_END\n".length, "it sits right under NBWAITNOTE");
 const BLK = src.slice(A, B + E.length), BC = code(BLK), oldSrc = FX.nb(src);
-ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/l34[A-Z]|L34_|LIB34RULE/.test(oldSrc), "the fixture cuts exactly the block; a tree without it is returned as it is; nothing of it is outside the block");
+ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/l34[A-Z]|(?<!SPEL)L34_|LIB34RULE/.test(oldSrc)   /* "L34_" is also the tail of NB_SPELL34_START / _END, another block's marks */, "the fixture cuts exactly the block; a tree without it is returned as it is; nothing of it is outside the block");
 ok(!/LIB34RULE|l34Plan|L34_/.test(IX), "index.html has nothing of it");
 ok(/2026-12-24/.test(BLK) && /get it all into units/.test(BLK) && /2026-12-18/.test(BLK) && /should be tied to a unit/.test(BLK), "the block cites the ask, the rule and their dates");
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(BC) && !/https?:\/\//.test(BLK) && !/🔀/.test(BLK), "no DOM, no Firebase, no storage, no window, no outside address, no 🔀");

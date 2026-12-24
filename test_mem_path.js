@@ -32,7 +32,7 @@ console.log("(a) the marks");
 const nS = "  // NB_MEMPATH_START", nE = "  // NB_MEMPATH_END\n", nA = SRC.indexOf(nS), nB = SRC.indexOf(nE);
 ok("notebooks.js: one NB_MEMPATH block, right before the About Me path's", nA > 0 && nB > nA && count(SRC, "NB_MEMPATH_START") === 1 && SRC.indexOf("  // NBAMPATH_START", nB) === nB + nE.length);
 const NBLK = SRC.slice(nA, nB + nE.length), BASE = FX.nb(SRC);
-ok("cut out, notebooks.js has no trace of it (no line outside the block)", !/memw|MEMW_|memPath|HoweMemPath|NB_MEMPATH/.test(BASE) && BASE.length === SRC.length - NBLK.length);
+ok("cut out, notebooks.js has no trace of it (no line outside the block)", !/memw|MEMW_|memPath(?!Has\b)|HoweMemPath|NB_MEMPATH/.test(BASE)   /* LIB34RULE (2026-12-24) asks memPathHas by name from its own block, behind a typeof check */ && BASE.length === SRC.length - NBLK.length);
 ok("the block dates Andrew's words", /2026-12-24/.test(NBLK) && /5-digit number/.test(NBLK) && /2026-12-18/.test(NBLK));
 ok("no kid or family name in the notebook block's code (outside the pieces)", !NAMES.test(code(NBLK).replace(/var MEMW_PIECES = \[[\s\S]*?\n  \]\.map/, "")));
 ok("notebooks.js block: no DOM, no Firebase; the app is read only through window.haMemPathOf", !/db\.ref|firebase|document\.|getElementById/i.test(code(NBLK)) && (code(NBLK).match(/window\.[A-Za-z]+/g) || []).every((w) => w === "window.haMemPathOf" || w === "window.HoweMemPath"));
