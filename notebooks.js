@@ -2601,7 +2601,9 @@
   // gets null and no page — every notebook prints exactly as before. One page a week, in Lucy's notebook (before the paper dolls)
   // and the 📚 library notebooks (before End of week; its answers are a line in the parent guide). Writes nothing.
   var ADS_DECK = "Add and Subtract", ADS_WORDS = "Word Problems";
-  function adsParse(s) { var m = /^(\d{1,3}) ([+\u2212]) (\d{1,3})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null; var a = +m[1], b = +m[3], add = m[2] === "+"; if (!add && b > a) return null; return { a: a, b: b, add: add, t: m[0], ans: add ? a + b : a - b }; }
+  function adsParse(s) { var m = /^(\d{1,3}) ([+\u2212]) (\d{1,3})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null; var a = +m[1], b = +m[3], add = m[2] === "+"; if (!add && b > a) return null;
+    if (a > 100 || (add ? a + b : a - b) > 100) return null;   // NB_BIGNUMS: a sum past 100 is on the Big numbers page (every card of stages 1 to 5 stays within 100)
+    return { a: a, b: b, add: add, t: m[0], ans: add ? a + b : a - b }; }
   // the kind of a problem, from its own numbers
   function adsKind(p) {
     var trade = p.add ? (p.a % 10 + p.b % 10 >= 10) : (p.a % 10 < p.b % 10), k;
@@ -2699,6 +2701,216 @@
       (w.mine.length ? " Answers, left to right — from the drill: " + nums(w.mine) + "." : "") + (w.fresh.length ? " New ones: " + nums(w.fresh) + "." : "") +
       (w.words.length ? " Word problems: " + w.words.map(function (x) { return x.ans ? adsEsc(x.ans) : "on the back of its drill card"; }).join("; ") + ". Any number sentence that fits the story is right." : "")];
   }
+  // NB_BIGNUMS_START — 🔢 the Big numbers page prints the child's own Big Numbers cards, stages 8 to 18 of the Bigger Adding &
+  // Subtracting Path (index.html BIGNUMS; Andrew 2026-12-24, the 3rd–4th grade build list, piece 3: place value to a million,
+  // rounding, comparing, three- and four-digit adding and subtracting, estimating; his rule 2026-12-18: everything in the
+  // notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead of it). bnWeek = this week's
+  // page, only from cards the child is learning or has learned, in up to four boxes:
+  //   (1) Place value — new numbers for the SAME KINDS as the child's Place Value cards (100 more and less, < and >, rounding to
+  //       the place the cards round to, what a digit is worth, expanded form, number words), and the paper asks for them a
+  //       different way than the drill does: the child writes < or > where the card asks "which is bigger?";
+  //   (2) the child's own sums past 100 to work on paper (the ones being learned first);
+  //   (3) new sums of the same kinds — how many digits, with one trade, two, or none (bnKind);
+  //   (4) About how much? — new estimates, rounded to the place the child's Estimate cards round to.
+  // No answer is printed on the child's page. Sums within 100 stay on the Adding & Subtracting page (adsParse leaves the bigger
+  // ones to this page), and so do the word problems. A child with no such card gets null and no page — every notebook prints
+  // exactly as before. One page a week, in Lucy's notebook and the 📚 library notebooks, right after Adding & Subtracting; its
+  // answers are a Companion page (Lucy's) or a line in the parent guide. Writes nothing.
+  var BN_PV = "Place Value";
+  function bnNum(s) { s = String(s == null ? "" : s).replace(/,/g, ""); return /^\d{1,7}$/.test(s) ? +s : NaN; }
+  function bnFmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function bnLen(n) { return String(n).length; }
+  function bnExp(n) { var s = String(n), out = []; for (var i = 0; i < s.length; i++) if (+s.charAt(i)) out.push(bnFmt(+s.charAt(i) * Math.pow(10, s.length - 1 - i))); return out.join(" + "); }
+  // a sum card, read from its name: "347 + 285", "3,482 − 1,295"
+  function bnSum(s) {
+    var m = /^([\d,]{1,9}) ([+\u2212]) ([\d,]{1,9})$/.exec(String(s == null ? "" : s).trim()); if (!m) return null;
+    var a = bnNum(m[1]), b = bnNum(m[3]), add = m[2] === "+"; if (isNaN(a) || isNaN(b) || (!add && b > a)) return null;
+    return bnMake(a, b, add);
+  }
+  function bnMake(a, b, add) { return { a: a, b: b, add: add, t: bnFmt(a) + (add ? " + " : " \u2212 ") + bnFmt(b), ans: add ? a + b : a - b }; }
+  function bnBig(p) { return p.a > 100 || p.ans > 100; }   // past the Adding & Subtracting page, which holds the sums within 100
+  // how many times a ten, a hundred … is traded when the sum is worked in columns
+  function bnTrades(p) {
+    var a = p.a, b = p.b, c = 0, n = 0;
+    while (a > 0 || b > 0) { var x = a % 10, y = b % 10; c = p.add ? (x + y + c >= 10 ? 1 : 0) : (x - c < y ? 1 : 0); n += c; a = Math.floor(a / 10); b = Math.floor(b / 10); }
+    return n;
+  }
+  // the kind of a sum, from its own numbers: its sign, how many digits the bigger number has, and h (hundreds with hundreds,
+  // 300 + 400) · r (tens past 100: 80 + 50, 130 − 50) · t2 (two trades or more) · t1 (one trade) · s (a number with one digit
+  // that is not zero, added or taken away: 342 + 30) · n (no trading)
+  var BN_SHAPES = ["h", "r", "s", "n", "t1", "t2"];
+  function bnOne(v) { return /^[1-9]0*$/.test(String(v)); }
+  function bnKind(p) {
+    var d = Math.min(bnLen(Math.max(p.a, p.b)), 6), tr = bnTrades(p), k;   // 1,000,000 − 1 sits with the six-digit sums
+    if (bnOne(p.a) && bnOne(p.b) && p.a >= 100 && p.b >= 100) k = "h";
+    else if (p.a % 10 === 0 && p.b % 10 === 0 && p.a < 200 && p.b < 100) k = "r";
+    else if (tr >= 2) k = "t2"; else if (tr === 1) k = "t1"; else if (bnOne(p.b)) k = "s"; else k = "n";
+    return (p.add ? "+" : "-") + d + k;
+  }
+  function bnKindRank(k) { return parseInt(k.slice(1), 10) * 20 + BN_SHAPES.indexOf(k.replace(/^.\d+/, "")) * 2 + (k.charAt(0) === "+" ? 0 : 1); }
+  // an Estimate card: "Estimate 398 + 204 to the nearest 100" → { p (the sum), place }
+  function bnEst(s) {
+    var m = /^Estimate (.+) to the nearest ([\d,]+)$/.exec(String(s == null ? "" : s).trim()), p = m ? bnSum(m[1]) : null, pl = m ? bnNum(m[2]) : NaN;
+    return (p && /^10+$/.test(String(pl))) ? { p: p, place: pl } : null;
+  }
+  // a Place Value card of this path, read from its name → its kind (the kind of ask the paper may print), or null. A kind holds
+  // the number of digits, so the paper's numbers are never longer than the card's.
+  var BN_PVT = ["ml", "cmp", "rnd", "parts", "val", "exp", "words"];
+  function bnPvKind(s) {
+    s = String(s == null ? "" : s).trim(); var m, n;
+    if ((m = /^(100|1,000) (more|less) than ([\d,]+)$/.exec(s)) && !isNaN(bnNum(m[3]))) return { t: "ml", d: bnLen(bnNum(m[1])), step: bnNum(m[1]) };
+    if ((m = /^([\d,]+) or ([\d,]+): which is (bigger|smaller)\?$/.exec(s))) { n = Math.max(bnNum(m[1]), bnNum(m[2])); return n >= 100 ? { t: "cmp", d: bnLen(n) } : null; }
+    if ((m = /^Round ([\d,]+) to the nearest ([\d,]+)$/.exec(s)) && /^10+$/.test(String(bnNum(m[2]))) && !isNaN(bnNum(m[1]))) return { t: "rnd", d: bnLen(bnNum(m[1])), place: bnNum(m[2]) };
+    if ((m = /^([\d,]+): what is the (\d) worth\?$/.exec(s)) && bnNum(m[1]) >= 1000) return { t: "val", d: bnLen(bnNum(m[1])) };
+    if (/^[\d,]+(?: \+ [\d,]+)+$/.test(s) && (n = bnNum(s.split(" + ")[0])) >= 1000) return { t: "exp", d: bnLen(n) };
+    if (/^\d thousands?, \d hundreds?, \d tens? and \d ones?$/.test(s)) return { t: "parts", d: 4 };
+    if ((m = /^Write it in digits: (.+)$/.exec(s))) return { t: "words", d: 7, words: m[1] };
+    return null;
+  }
+  function bnPvKey(k) { return k.t + ":" + k.d + (k.step ? ":" + k.step : "") + (k.place ? ":" + k.place : ""); }
+  function bnPvRank(k) { return k.d * 10 + BN_PVT.indexOf(k.t); }
+  function bnEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function bnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], kinds = {}, ests = {}, pvs = {}, wordsL = [], wordsK = [];
+    items.forEach(function (it) {
+      if (!it) return; var sub = String(it.subject || "").trim(), pr = String(it.prompt == null ? "" : it.prompt).trim(), on = it.status === "introduction";
+      if (sub === ADS_DECK) {
+        var p = bnSum(pr), e = p ? null : bnEst(pr);
+        if (p && bnBig(p) && !seen[p.t]) { seen[p.t] = 1; kinds[bnKind(p)] = 1; (on ? learn : known).push(p); }
+        else if (e) { seen[e.p.t] = 1; ests[(e.p.add ? "+" : "-") + e.place] = { add: e.p.add, place: e.place }; }
+      } else if (sub === BN_PV) {
+        var k = bnPvKind(pr); if (!k) return;
+        if (k.t === "words") { if (!seen["w" + pr]) { seen["w" + pr] = 1; (on ? wordsL : wordsK).push({ words: k.words, card: pr }); } }
+        else pvs[bnPvKey(k)] = k;
+      }
+    });
+    var pvKinds = Object.keys(pvs).map(function (x) { return pvs[x]; }).sort(function (a, b) { return bnPvRank(a) - bnPvRank(b) || (bnPvKey(a) < bnPvKey(b) ? -1 : 1); });
+    var estKinds = Object.keys(ests).sort(function (a, b) { return ests[a].place - ests[b].place || (a < b ? -1 : 1); }).map(function (x) { return ests[x]; });
+    if (!learn.length && !known.length && !pvKinds.length && !estKinds.length && !wordsL.length && !wordsK.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list, step) { var k = list.length ? (n * step) % list.length : 0; return list.slice(k).concat(list.slice(0, k)); };   // the learned cards, starting somewhere new each week
+    var seed = n * 6151 + 29; String((ctx && (ctx.kidName || ctx.nbKidName)) || "").split("").forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; });
+    var rnd = function (lo, hi) { seed = (seed * 48271) % 2147483647; return lo + seed % (hi - lo + 1); };
+    var pow = function (d) { return Math.pow(10, d); };
+    // (2) and (3): the sums. Numbers past four digits are printed four to a row, so four of each.
+    var held = Object.keys(kinds).sort(function (a, b) { return bnKindRank(a) - bnKindRank(b); }).slice(-4);
+    var wide = learn.concat(known).some(function (p) { return Math.max(p.a, p.b, p.ans) > 9999; }), per = wide ? 4 : 6;
+    var mine = learn.slice(0, 4).concat(turn(known, 5)).slice(0, per), fresh = [];
+    for (var i = 0, tries = 0; held.length && fresh.length < per && tries < 20000; tries++) {
+      var kd = held[i % held.length], add = kd.charAt(0) === "+", d = parseInt(kd.slice(1), 10), sh = kd.replace(/^.\d+/, ""), lo = pow(d - 1), hi = pow(d) - 1, a, b;
+      if (sh === "h") { a = rnd(1, 9) * lo; b = rnd(1, 9) * lo; }
+      else if (sh === "r") { a = (add ? rnd(2, 9) : rnd(10, 18)) * 10; b = rnd(2, 9) * 10; }
+      else if (sh === "s") { a = rnd(lo, hi); b = rnd(1, 9) * pow(rnd(0, d - 1)); }
+      else { a = rnd(lo, hi); b = rnd(lo, hi); }
+      if (!add && b >= a) continue;
+      var p2 = bnMake(a, b, add);
+      if (p2.ans < 1 || (add && p2.ans > pow(d)) || !bnBig(p2) || bnKind(p2) !== kd || seen[p2.t]) continue;
+      seen[p2.t] = 1; fresh.push(p2); i++;
+    }
+    // (4): three new estimates, each rounded to a place the child's Estimate cards round to
+    var est = [];
+    for (var j = 0, t2 = 0; estKinds.length && est.length < 3 && t2 < 4000; t2++) {
+      var ek = estKinds[(n + j) % estKinds.length], dg = bnLen(ek.place), ea = rnd(pow(dg - 1), pow(dg) - 1), eb = rnd(pow(dg - 1), pow(dg) - 1);
+      var ra = Math.round(ea / ek.place) * ek.place, rb = Math.round(eb / ek.place) * ek.place;
+      if (ea % ek.place === 0 || eb % ek.place === 0 || !ra || !rb || (!ek.add && ra <= rb) || (ek.add && ra + rb > pow(dg)) || seen[bnMake(ea, eb, ek.add).t]) continue;
+      var ep = bnMake(ea, eb, ek.add); seen[ep.t] = 1; est.push({ p: ep, place: ek.place, ra: ra, rb: rb, ans: ek.add ? ra + rb : ra - rb }); j++;
+    }
+    // (1): place value asks — the six hardest kinds the child holds take turns; a bit is text, {b: blank width} or {o: 1} (the ring for < or >)
+    var pv = [], use = pvKinds.slice(-6), want = Math.min(8, use.length * 4), pseen = {};
+    var words = wordsL.slice(0, 2).concat(turn(wordsK, 3)).slice(0, use.length ? 2 : 4);
+    if (words.length) want = Math.min(want, 8 - words.length);
+    for (var q = 0, t3 = 0; use.length && pv.length < want && t3 < 4000; t3++) {
+      var K = use[q % use.length], L = pow(K.d - 1), H = Math.min(pow(K.d) - 1, 999999), v = rnd(L, H), ask = null, key;
+      if (K.t === "ml") { v = rnd(K.step + 1, K.step * 9 - 1); if (v % K.step === 0) continue; ask = { bits: [bnFmt(K.step) + " less than " + bnFmt(v) + " is ", { b: 62 }, " and " + bnFmt(K.step) + " more is ", { b: 62 }], wide: K.step > 100, a: bnFmt(v - K.step) + " and " + bnFmt(v + K.step) }; }
+      else if (K.t === "cmp") {
+        var s = String(v).split(""), at = rnd(1, s.length - 1), to = String(rnd(0, 9)); if (s[at] === to) continue; s[at] = to; var v2 = +s.join("");
+        if (rnd(0, 1)) { var sw = v; v = v2; v2 = sw; }
+        ask = { bits: [bnFmt(v) + " ", { o: 1 }, " " + bnFmt(v2)], a: bnFmt(v) + (v < v2 ? " < " : " > ") + bnFmt(v2) };
+      }
+      else if (K.t === "rnd") { if (v % K.place === 0 || v < K.place / 2) continue; ask = { bits: ["Round " + bnFmt(v) + " to the nearest " + bnFmt(K.place) + ": ", { b: 90 }], a: bnFmt(Math.round(v / K.place) * K.place) }; }
+      else if (K.t === "val") {
+        var ds = String(v), ix = rnd(0, ds.length - 1), dg2 = ds.charAt(ix); if (dg2 === "0" || ds.indexOf(dg2) !== ds.lastIndexOf(dg2)) continue;
+        ask = { bits: ["In " + bnFmt(v) + ", the " + dg2 + " is worth ", { b: 90 }], a: bnFmt(+dg2 * pow(ds.length - 1 - ix)) };
+      }
+      else if (K.t === "exp") { if (v % 10 === 0 && rnd(0, 2)) continue; ask = { bits: [bnFmt(v) + " = ", { b: 230 }], a: bnExp(v), tag: "in parts" }; }
+      else if (K.t === "parts") { var pd = String(v).split(""); ask = { bits: [bnFmt(v) + " has ", { b: 26 }, " thousands, ", { b: 26 }, " hundreds, ", { b: 26 }, " tens and ", { b: 26 }, " ones"], a: pd.join(", ") }; }
+      if (!ask) { q++; continue; }
+      key = K.t + "|" + ask.a; if (pseen[key]) continue; pseen[key] = 1;
+      ask.k = K.t; pv.push(ask); q++;
+    }
+    var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the kid's card backs (the app's definitions list)
+    words.forEach(function (x) { pv.push({ k: "words", bits: [x.words + ": ", { b: 110 }], a: typeof defs[x.card] === "string" ? defs[x.card] : "", wide: x.words.length > 28 }); });
+    pv = pv.filter(function (x) { return x.k !== "exp" && !x.wide; }).concat(pv.filter(function (x) { return x.k === "exp" || x.wide; }));   // the asks that need a whole row come last
+    if (!mine.length && !fresh.length && !est.length && !pv.length) return null;
+    return { pv: pv, mine: mine, fresh: fresh, est: est, per: per };
+  }
+  // one sum, written the tall way: the numbers lined up on the right, a line, and room for the answer (never the answer)
+  function bnProb(p, c, per) {
+    return '<div class="bn-prob" data-p="' + bnEsc(p.t) + '" style="display:flex;flex-direction:column;align-items:flex-end;width:' + (per === 6 ? 98 : 150) + 'px;font-variant-numeric:tabular-nums;font-size:' + (per === 6 ? 27 : 26) + 'px;font-weight:700;line-height:1.15;color:' + c.ink + ';">' +
+      '<div>' + bnFmt(p.a) + '</div><div style="display:flex;justify-content:space-between;width:100%;"><span>' + (p.add ? "+" : "\u2212") + '</span><span>' + bnFmt(p.b) + '</span></div>' +
+      '<div style="width:100%;border-top:3px solid ' + c.ink + ';height:46px;margin-top:3px;"></div></div>';
+  }
+  // the page's boxes; c = { dark, mid, light, ink } colors
+  function bnBody(w, c) {
+    var box = function (cls, label, inner, grow) {
+      return '  <div class="' + cls + '" style="' + (grow ? "flex:" + grow + " 1 auto;min-height:0;" : "flex-shrink:0;") + 'display:flex;flex-direction:column;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + c.mid + ';margin-bottom:8px;">' + label + '</div>\n' + inner + '  </div>\n';
+    };
+    var blank = function (wd) { return '<span style="display:inline-block;width:' + wd + 'px;border-bottom:2.5px solid ' + c.ink + ';"></span>'; };
+    var ring = '<span style="display:inline-block;width:30px;height:30px;border:2.5px solid ' + c.ink + ';border-radius:50%;vertical-align:middle;"></span>';
+    var grid = function (list) { return '    <div style="flex:1 1 auto;align-content:space-evenly;display:grid;grid-template-columns:repeat(' + w.per + ',1fr);justify-items:center;row-gap:14px;">\n      ' + list.map(function (p) { return bnProb(p, c, w.per); }).join("\n      ") + '\n    </div>\n'; };
+    var h = "", alone = !w.mine.length && !w.fresh.length && !w.est.length;   // only the place value box: it takes the page, in bigger print
+    if (w.pv.length) h += box("bn-pv", "🔢 Place value — the same kinds as my Place Value drill cards." + (w.pv.some(function (x) { return x.k === "cmp"; }) ? " In a ring write &lt; (is less than) or &gt; (is greater than)." : ""),
+      '    <div style="' + (alone ? "flex:1 1 auto;align-content:space-evenly;" : "") + 'display:grid;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:14px;">\n' + w.pv.map(function (x, i) {
+        return '      <div class="bn-ask" data-k="' + x.k + '" style="' + (x.k === "exp" || x.wide ? "grid-column:1 / -1;" : "") + 'display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px;min-height:32px;font-size:' + (alone ? 20 : 16) + 'px;font-weight:700;line-height:1.5;color:' + c.ink + ';font-variant-numeric:tabular-nums;"><span style="color:' + c.mid + ';">' + (i + 1) + '.</span> ' +
+          x.bits.map(function (b) { return typeof b === "string" ? '<span>' + bnEsc(b) + '</span>' : (b.o ? ring : blank(b.b)); }).join("") + '</div>\n';
+      }).join("") + '    </div>\n', alone ? 1 : 0);
+    if (w.mine.length) h += box("bn-mine", "➕ From my Adding and Subtracting drill — work each one. Line up the ones, the tens and the hundreds.", grid(w.mine), 1);
+    if (w.fresh.length) h += box("bn-fresh", "⭐ New ones, the same kinds as my drill cards.", grid(w.fresh), 1);
+    if (w.est.length) h += box("bn-est", "🎯 About how much? Round each number first, then " + (w.est.every(function (e) { return e.p.add; }) ? "add" : (w.est.every(function (e) { return !e.p.add; }) ? "take away" : "add or take away")) + ".", w.est.map(function (e, i) {
+      return '    <div class="bn-estrow" data-p="' + bnEsc(e.p.t) + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px;min-height:34px;font-size:16px;font-weight:700;color:' + c.ink + ';font-variant-numeric:tabular-nums;' + (i ? "margin-top:8px;" : "") + '"><span style="color:' + c.mid + ';">' + (i + 1) + '.</span> <span>' + bnEsc(e.p.t) + ' is about</span> ' +
+        blank(80) + '<span>' + (e.p.add ? "+" : "\u2212") + '</span>' + blank(80) + '<span>=</span>' + blank(90) + '<span style="font-size:12px;font-weight:600;color:' + c.mid + ';">(nearest ' + bnFmt(e.place) + ')</span></div>\n';
+    }).join(""), 0);
+    return h;
+  }
+  // the grown-up's lines: [[label, answers], …] — every answer is worked out here from the numbers on the page
+  function bnKey(w) {
+    var row = function (list) { return list.map(function (p) { return p.t + " = " + bnFmt(p.ans); }).join(" · "); }, out = [];
+    if (w.pv.length) out.push(["Place value", w.pv.map(function (x, i) { return (i + 1) + ". " + (x.a || "on the back of its drill card"); }).join(" · ")]);
+    if (w.mine.length) out.push(["From the drill", row(w.mine)]);
+    if (w.fresh.length) out.push(["New ones", row(w.fresh)]);
+    if (w.est.length) out.push(["About how much", w.est.map(function (e) { return bnFmt(e.ra) + (e.p.add ? " + " : " \u2212 ") + bnFmt(e.rb) + " = " + bnFmt(e.ans); }).join(" · ")]);
+    return out;
+  }
+  var BN_HOW = "This page follows the Big Numbers stages of the Bigger Adding & Subtracting drill, so it grows as the drill does: the place value box uses new numbers for the kinds of card your child has, and the new sums are the same kinds as the drill’s. For a sum, line up the ones first and trade when a column needs it. For rounding, ask which two tens (or hundreds) the number sits between and which is closer; a 5 goes up. If an answer is off, work it together and let your child fix it.";
+  function bnKeyRows(w) { return bnKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;"><span style="flex:0 0 110px;font-weight:800;">' + bnEsc(k[0]) + '</span><span>' + bnEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  function bnLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Big Numbers — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Math · from the Big Numbers drill cards", "Big Numbers", "place value · rounding · adding and taking away", "Week " + wn, weekDates, "🔢 Big numbers!") + '\n<div class="body" style="gap:10px;">\n' +
+      bnBody(w, { dark: "var(--lu-dark)", mid: "var(--lu-mid)", light: "var(--lu-light)", ink: "var(--ink)" }) + '</div>\n' + luFooter("Big Numbers", "Week " + wn) + '\n</div>';
+  }
+  function bnLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Big Numbers · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Math</div>\n' +
+      '    <div class="header-name">Big Numbers <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">this week’s answers</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + BN_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Big Numbers</div>\n    <div class="key-body">' + bnKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks
+  function bnLbPage(o, w) {
+    return lbPage("Big Numbers — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Big Numbers", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + bnBody(w, { dark: lbT().GD, mid: lbT().GM, light: lbT().GL, ink: LB_INK }) + '</div>\n', [lbEsc(o.name) + " · Big Numbers", "Week " + o.wn]);
+  }
+  // the parent guide's line: where the page comes from, and the answers in the order they are printed
+  function bnLbGuide(w) {
+    return ["🔢", "Big numbers — from the Big Numbers stages of the ➕ Bigger Adding &amp; Subtracting drill (the Units tab); the new numbers are the same kinds as those cards. " +
+      bnKey(w).map(function (k) { return bnEsc(k[0]) + ": " + bnEsc(k[1]) + "."; }).join(" ")];
+  }
+  // NB_BIGNUMS_END
   // NB_ADDSUB_END
   // NB_LAFIRST_START — 📝 the Sentences and Words page prints the child's own Language Arts: First Steps cards as written work
   // (Andrew 2026-12-23, "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; his rule 2026-12-18:
@@ -14541,6 +14753,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) parts.push(nbTag(ctx, mnLuPage(wn, weekDates, mcoin), "week", "Date in coins"));   // NB_MONEYPATH: after Number thinking, before the paper dolls
     var msen = msWeek(ctx, "lucy", wn); if (msen) parts.push(nbTag(ctx, msLuPage(wn, weekDates, msen), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins, before the paper dolls (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
+    var bnw = bnWeek(ctx, wn); if (bnw) parts.push(nbTag(ctx, bnLuPage(wn, weekDates, bnw), "week", "Big numbers"));   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
@@ -14568,6 +14781,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) companion += "\n" + mnLuCompanion(wn, weekDates, mcoin);   // NB_MONEYPATH: one right way for each day, on a Companion page of its own
     if (msen) companion += "\n" + msLuCompanion(wn, weekDates, msen);   // NB_MONEYSENSE: this week's answers, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
+    if (bnw) companion += "\n" + bnLuCompanion(wn, weekDates, bnw);   // NB_BIGNUMS: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
     if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
@@ -15293,6 +15507,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
+    var bnw = bnWeek(ctx, wn); if (bnw) { parts.push(nbTag(ctx, bnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bnw), "week", "Big numbers")); guide.push(bnLbGuide(bnw)); }   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)

@@ -2416,6 +2416,36 @@ Animals, Money and Clock tests take this one out first).
   problem's answer is read from the kid's card backs, `ctx.letterSounds`). No such cards → no page, every notebook as before.
 - Not done: the Pre-K / K notebook and Ellis's and Lincoln's own notebooks have no page; no three-digit numbers; no blocks or
   number-line picture on the drill card; the Burris / DeWalt copies.
+## BIGNUMS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done" — piece 3, Big Numbers) and the same day "we actually need to merge these overlaps and make sure current
+families have credit for what they have done". It is NOT a new unit: it is stages 8 to 18 of the ➕ Bigger Adding &
+Subtracting Path. Test `test_big_numbers.js`; fixture `test_fixtures/big_numbers_out.js` (`out` for index.html, `nb` for
+notebooks.js; opted into `control_chain.js`, "2026-12-24"). `addsub_path_out.js` calls it first, because the block sits INSIDE
+the ADDSUBPATH block (just above `// ADDSUBPATH_END`), and `test_addsub_path.js` takes it out of both files first.
+
+- **No shared line changed in index.html.** The block keeps the path's own record function (`_bigBase`) and puts `bigRecord`
+  over `STARTER_UNITS.addsub_path`: the seven stages and their 114 cards come out of the old function untouched (same stage,
+  order, back), and the new cards are numbered after them. starterVer 1 → 2, so a family's copy gets the stages through ＋ Add
+  the new stages (STARTERUP), by Mom's tap; no child's list or place is written by that.
+- **Three decks.** "Add and Subtract" and "Word Problems" (the path's own) get more cards. "Place Value" is the SAME deck as
+  the 🔢 Numbers to 1,000 pack (MFP_PV1000): stage 8 lists the pack's eight Hundreds cards by their own names and backs (the
+  test holds the two lists equal), so a child with the pack already holds them. The deck's clause was already on the
+  answer-card line (`_learnFlip`), so that line is not touched.
+- **BIG_STAGES**: 8 Numbers to 1,000 (20: the pack's Hundreds, 100 more / less, bigger or smaller) · 9 Hundreds, and tens past
+  100 (36) · 10 Three-digit numbers, no trading (16) · 11 Three-digit numbers with trading (30: one trade, two, across a zero)
+  · 12 Rounding to the nearest 10 and 100 (15) · 13 Estimating (10) · 14 Thousands (31) · 15 Four-digit adding and subtracting
+  (12) · 16 Place value to a million (32) · 17 Adding and subtracting big numbers (10) · 18 Word problems with big numbers (12).
+- **Every back is worked out** from the card's own numbers: `bigAns` (a sum, left to right), `bigPv` (a Place Value card from
+  its spec: more / less, cmp, rnd, val, exp, parts, words, or raw), `bigRound` (a half goes up), `bigExp`, `bigWords`. Numbers
+  of four digits and more are written with commas. No card name has a period.
+- **Notebook**: notebooks.js NB_BIGNUMS (inside NB_ADDSUB, just above its end) — the weekly Big numbers page in Lucy's and the
+  📚 library notebooks, right after Adding & Subtracting. `adsParse` got one line: a sum past 100 belongs to the new page.
+- **Not done**: Ellis's and Lincoln's own notebooks, the Pre-K / K notebook; a picture on the drill card; the one-tap start and
+  the weekly feed for 3rd–4th grade (another thread); the Burris and DeWalt copies. Three backs in the Place Value deck are
+  shared by two cards each (40, 90, 900).
+
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
