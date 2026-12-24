@@ -64268,7 +64268,7 @@ if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
 // answer" and shows its back plain. Test: test_hs_path.js. More: NOTES_app_blocks.md § HSPATH.
 const HSP_UNIT_ID="health_safety_path", HSP_DECK="Health and Safety";
 // A stage: n · label · fams [family, cards]. A card: [front, back] or, for Pre-K–K, [front, back, picture].
-// side = a parent's-choice stage (sideOnly), from = the child's own place it is offered from (openFrom).
+// choice = a parent's-choice stage (sideOnly), from = the child's own place it is offered from (openFrom).
 const HSP_STAGES=[
   {n:-2,label:"Healthy me (Pre-K\u2013K)",fams:[
     ["Clean and healthy",[["wash my hands","Before you eat, wash your hands with soap.","\u{1F9FC}"],["brush my teeth","Brush your teeth in the morning and at night.","\u{1F9B7}"],
@@ -64330,7 +64330,7 @@ const HSP_STAGES=[
     ["People and messages",[["Is everyone online who they say they are?","No. People can pretend online"],["What would you do if someone you do not know sent you a message?","Not answer, and tell a parent"],
       ["What would you do if someone online asked to meet you?","Say no and tell a parent right away"],["What would you do if you saw something online that scared or upset you?","Close it or turn the screen over, and tell a parent"],
       ["What would you do if a message said you won a prize and to tap a link?","Not tap it, and show a parent. It may be a trick"],["What would you do if someone was mean to you online?","Not answer back. Save it and show a parent"]]]]},
-  {n:7,label:"My body belongs to me (a parent\u2019s choice)",side:true,from:-2,fams:[
+  {n:7,label:"My body belongs to me (a parent\u2019s choice)",choice:true,from:-2,fams:[
     ["My body",[["Who is the boss of your body?","I am"],["Which parts of your body are private?","The parts my swimsuit covers"],
       ["When is it okay for a grown-up to look at or touch your private parts?","Only to keep me clean and healthy, like a parent helping, or a doctor with my parent there"],
       ["What would you do if you did not want a hug?","Say no thank you. I can wave or give a high five"],
@@ -64342,13 +64342,13 @@ const HSP_STAGES=[
     ["Check first",[["What would you do before you go anywhere with anyone?","Check first with my parent"],["What would you do if someone you do not know offered you a ride or a treat?","Say no, get away and tell a trusted grown-up"],
       ["What would you do if a grown-up you do not know asked you to help find a lost pet?","Say no and go to my grown-up. Grown-ups ask other grown-ups for help"],
       ["What would you do if someone said your parent sent them to pick you up?","Check first with my parent, or ask for our family code word"]]]]},
-  {n:8,label:"Saying no to tobacco, vaping and alcohol (5th up, a parent\u2019s choice)",side:true,from:4,fams:[
+  {n:8,label:"Saying no to tobacco, vaping and alcohol (5th up, a parent\u2019s choice)",choice:true,from:4,fams:[
     ["What they do",[["What is a drug?","Something that changes how the body or the mind works"],["What is in tobacco and most vapes that makes them so hard to quit?","Nicotine"],
       ["What does smoking do to the lungs?","It harms them and makes it harder to breathe"],["Is vaping safe for kids?","No. It can harm the lungs and the growing brain"],
       ["Why is alcohol unsafe for kids?","It harms a growing brain and body, and it is against the law for kids"],["When is a medicine safe to take?","When a parent or a doctor gives it and I take it the right way"]]],
     ["Saying no",[["What are three ways to say no?","Say no thanks, give a reason, or walk away"],["What would you do if someone offered you a vape or a cigarette?","Say no, walk away and tell a parent"],
       ["What would you do if a friend wanted you to try a drink of alcohol?","Say no thanks and leave. A real friend takes no for an answer"],["What would you do if the driver of your ride had been drinking alcohol?","Not get in, and call a parent or another trusted grown-up for a ride"]]]]},
-  {n:9,label:"Growing and changing (5th up, a parent\u2019s choice)",side:true,from:4,fams:[
+  {n:9,label:"Growing and changing (5th up, a parent\u2019s choice)",choice:true,from:4,fams:[
     ["A changing body",[["What is puberty?","The time when a child\u2019s body grows and changes into a grown-up body"],["About when does puberty start?","Often between ages 8 and 14. Everyone has their own time"],
       ["What tells the body to start changing?","Hormones: chemical messengers the body makes"],["Is it normal for friends to grow and change at different times?","Yes. Every body has its own timing"],
       ["What does a growing body need more of?","Sleep, healthy food, water and movement"],["About how many hours of sleep does a teenager need each night?","8 to 10 hours"]]],
@@ -64363,7 +64363,7 @@ function hspUnitRecord(){ const visuals={}; Object.keys(HSP_PIC).forEach(n=>{ vi
   return { id:HSP_UNIT_ID, starter:HSP_UNIT_ID, starterVer:1,
     title:"Health and Safety Path", emoji:"\u26D1\uFE0F", nbInsert:false,   // drills; the notebooks' My healthy habits page follows these cards
     desc:"Healthy habits and staying safe, Pre-K to 8th grade. For Pre-K and K, two stages a grown-up reads aloud, each card a picture and one short rule. From 1st grade up each card asks \u201Cwhat would you do?\u201D: the child says it, then flips to check. Healthy habits, staying safe (fire, water, wheels and streets), getting help and calling 9-1-1; then food and medicine choices, feelings and friends, and staying safe online with passwords. Three more stages are a parent\u2019s choice and never start by themselves: My body belongs to me, Saying no to tobacco, vaping and alcohol, and Growing and changing. Each has its own button on the child\u2019s row. The notebook prints a weekly My healthy habits page that follows the cards.",
-    stages:HSP_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.side?{openFrom:st.from,sideOnly:true}:{})),
+    stages:HSP_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})),
     decks:_hspDecks(), visuals }; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[HSP_UNIT_ID]=hspUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[HSP_DECK]) STARTER_HOWTO[HSP_DECK]={main:"Read the card out loud. They say what they would do in their own words, then flip to check. Any answer with the same idea is right. Then make it real when you can: walk to the meeting place, practice stop, drop and roll, find the smoke alarm, pick a family code word.",kid:"Say what you would do, then flip!"};

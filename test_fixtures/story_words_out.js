@@ -40,6 +40,7 @@ function out(s) {
 // notebooks.js: the NB_STORYWORDS block and its four hook-up lines (each a whole line that names swk), for a test that
 // rebuilds "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./hs_path_out.js").nb(s);   // ⛑️ NB_HSPATH (2026-12-24) is newer: taken out first (its hook-up lines sit next to these)
   s = require("./story_time_out.js").nb(s);   // 📖 NB_STORYTIME (2026-12-23) is newer and sits right after NB_STORYWORDS_END: taken out first
   s = require("./vocab_page_out.js").nb(s);   // 📚 NB_VOCABPAGE (2026-12-23) is newer: taken out first
   s = require("./word_play_out.js").nb(s);   // 🔤 WORDPLAY (2026-12-23) is newer: taken out first (its hook-up lines sit next to these)
