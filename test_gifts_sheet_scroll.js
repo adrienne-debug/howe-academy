@@ -28,14 +28,14 @@ sheetEl.scrollTop = 420; W.gfTogglePid("k_b");
 ok("tapping a kid inside the SAME pop-up keeps its place (420)", sheetEl.scrollTop === 420, sheetEl && sheetEl.scrollTop);
 sheetEl.scrollTop = 610; W.gfSetDraw("status", "ordered");
 ok("…and again after a status tap (610)", sheetEl.scrollTop === 610);
-W.gfCancel(); ok("closing the pop-up leaves no pop-up", sheetEl === null);
+W.gfDrop(); ok("closing the pop-up leaves no pop-up", sheetEl === null);
 W.gfNewItem("k_a", "parents");
 ok("opening a pop-up again starts at the top, not at the old place", sheetEl.scrollTop === 0);
-W.gfCancel(); W.gfEditItem("i1"); sheetEl.scrollTop = 300; W.gfMove("i1");
+W.gfDrop(); W.gfEditItem("i1"); sheetEl.scrollTop = 300; W.gfMove("i1");
 ok("a DIFFERENT pop-up (↪ Move from the present) starts at the top", sheetEl.scrollTop === 0);
 sheetEl.scrollTop = 150; W.gfTogglePid("k_b");
 ok("…and keeps its own place once you scroll it", sheetEl.scrollTop === 150);
-W.gfCancel(); W.gfRcptNew(); sheetEl.scrollTop = 900; W.gfRcAdd(); W.gfRcPid(0, "k_a");
+W.gfDrop(); W.gfRcptNew(); sheetEl.scrollTop = 900; W.gfRcAdd(); W.gfRcPid(0, "k_a");
 ok("the receipt pop-up: ＋ a line, then picking a kid keeps the place (900)", sheetEl.scrollTop === 900);
 
 
@@ -53,7 +53,7 @@ ok("the receipt pop-up: ＋ a line, then picking a kid keeps the place (900)", s
   shBox.scrollTop = 777; W.gfRcAdd(); W.gfRcPid(0, "k_a"); W.gfRcNog(0); W.gfRcNog(0);
   ok("＋ a line, a kid, ✕ Not a gift (twice) → the pop-up box is never rebuilt (page + insides redrawn in place)", rootSets === 1 && pageSets === 4 && shSets === 4, { rootSets, pageSets, shSets });
   ok("…and its scroll is untouched (777)", shBox.scrollTop === 777);
-  W.gfCancel(); ok("closing rebuilds without a pop-up", rootSets === 2 && !hasSheet);
+  W.gfDrop(); ok("closing rebuilds without a pop-up", rootSets === 2 && !hasSheet);
   W.gfNewItem("k_a", "parents"); ok("a new pop-up is built fresh", rootSets === 3 && hasSheet);
   W.gfEditItem("i1"); ok("switching to a DIFFERENT pop-up (edit a present) rebuilds it", rootSets === 4);
   W.gfCancel();

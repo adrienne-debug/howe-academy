@@ -62,9 +62,9 @@ console.log("\n# 📍 Where: needs a spot first · Put in… several at once");
   ok("📍 Needs a spot lists the in-house presents with no spot (Doll, Candle, Wallet, toy, Mug) before the spots", /📍 Needs a spot/.test(h) && h.indexOf("Needs a spot") < h.indexOf("📍 Garage") && /gfSpotPick\('a,e,f,g,h'\)/.test(h), (h.match(/gfSpotPick\('[^']*'\)/) || [])[0]);
   ok("the ordered Kite waits under 📦 Not here yet", /📦 Not here yet/.test(h) && h.indexOf("Not here yet") < h.lastIndexOf("Kite"));
   W.gfSpotPick("a,e"); ok("📍 Put in… asks for a spot and offers her old ones", /Where are these 2 going\?/.test(root.innerHTML) && /Garage/.test(root.innerHTML) && /Closet/.test(root.innerHTML));
-  writes.length = 0; W.gfSave(); ok("no spot typed → nothing saved", writes.length === 0);
-  W.gfSetDraw("where", "Closet"); writes.length = 0; W.gfSave();
-  ok("Save = ONE update {where} per present + one log", writes.filter(w => w.op === "update").map(w => w.path + JSON.stringify(w.val)).join() === 'gifts/items/a{"where":"Closet"},gifts/items/e{"where":"Closet"}' && writes.filter(w => w.op === "push").length === 1);
+  writes.length = 0; W.gfSave(); ok("no spot typed → nothing saved, it just closes", writes.length === 0 && !T.edit()); W.gfSpotPick("a,e");
+  writes.length = 0; W.gfSetDraw("where", "Closet"); W.gfSave();
+  ok("a spot tapped = ONE update {where} per present + one log", writes.filter(w => w.op === "update").map(w => w.path + JSON.stringify(w.val)).join() === 'gifts/items/a{"where":"Closet"},gifts/items/e{"where":"Closet"}' && writes.filter(w => w.op === "push").length === 1);
   W.gfSelToggle(); W.gfPick("f"); ok("☑ Select bar offers 📍 Put in… for the picked ones", /gfSpotPick\('f'\)">📍 Put in…/.test(root.innerHTML));
 }
 

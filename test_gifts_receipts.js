@@ -149,7 +149,7 @@ console.log("\n# a bad answer says so; nothing changes");
   await W.gfRcptRead(); ok("an API error shows its code", /Claude 401/.test(T.edit().form.msg));
   ok("first complete {…} (braces in strings don't count)", RC.firstJson('x {"a":"}{","b":{"c":1}} {"z":2}') === '{"a":"}{","b":{"c":1}}' && RC.firstJson('{"a":[1,') === null);
   ok("still nothing written", writes.length === 0);
-  W.gfCancel(); ok("Cancel closes, nothing written", !T.edit() && writes.length === 0);
+  W.gfDrop(); ok("Don't add it closes, nothing written", !T.edit() && writes.length === 0);
 }
 
 console.log("\n# no Claude key → photos + a typed total");
