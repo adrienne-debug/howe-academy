@@ -20696,6 +20696,372 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   var CU_PATH = { steps: CU_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, letters: s.letters ? s.letters.map(function (l) { return l[0]; }).join(" ") : "" }; }), plan: cuPlan };
   // NBCURSIVE_END
+  // NB_MEMPATH_START — 🎤 the Memory Path's pages (Andrew 2026-12-24, "send out tons of sessions and get all the things built",
+  // on the missing-subjects list: memory work, where "the family picks built-in public-domain poems or types its own verse or
+  // hymn"; and the same day: "I love that it's doing like, remembering things that we need to remember, but also other things in
+  // memory, like being given a 5-digit number and them repeating it … start it at a low level for memory and grow it as well …
+  // any kid could start at a different level if they have a hard time with memory"). Two branches, each printing only while the
+  // path is ON for this child (index.html MEMPATH, read through window.haMemPathOf; a test hands ctx.memPath):
+  //  • 🎤 By heart — one page a week, in the About Me path's shape: this week's piece shown to read (a grown-up reads it to a
+  //    child who can't yet), missing words to fill in, a line to trace or copy, a box for each school day ("say it out loud"),
+  //    and 🔁 Keep it fresh: every piece already learned, said by heart. The piece is the one the drill is teaching (the child's
+  //    "By Heart" deck), so the paper never runs ahead of the drill (his rule 2026-12-18). The Pledge and the Preamble are two
+  //    of the built-in pieces (memPathHas tells the Memory & Civics page a child has them here).
+  //  • 🧠 Memory skills — one page a week plus the grown-up's script: Say it back, Say it backward, Do what I say and Look,
+  //    cover, tell. Six levels BY SKILL, not by grade; each kind has its own level (a child can be at 5 numbers and 2 steps).
+  //    Numbers, sentences and steps are made new for every day (seeded by child + week + day), never fixed cards — a fixed card
+  //    would be learned by heart, which is a different skill. Each level teaches one memory trick. The span sizes are a rule of
+  //    thumb (about 4 numbers at age 5, 5 at 7, 6 at 9–10, 7 by the teens); the parent page has a two-minute placing check.
+  //    Honest limit, said on the parent page: practice at repeating numbers carries over little to reading or math (Sala &
+  //    Gobet's review); the tricks and knowing useful things by heart are the point.
+  // Every built-in text is in the public domain in the United States. Off, nothing picked, or no app hook → every notebook
+  // exactly as built (test_mem_path.js). Nothing here writes anything.
+  var MEMW_GROUPS = [
+    { key: "r1", emoji: "🌟", label: "Little rhymes", who: "Pre-K and Kindergarten" },
+    { key: "r2", emoji: "🪁", label: "Short poems", who: "1st and 2nd grade" },
+    { key: "r3", emoji: "🏹", label: "Poems", who: "3rd and 4th grade" },
+    { key: "r4", emoji: "🌼", label: "Longer poems", who: "5th and 6th grade" },
+    { key: "r5", emoji: "🏛️", label: "Great poems", who: "7th and 8th grade" },
+    { key: "us", emoji: "🇺🇸", label: "Our country", who: "any age" },
+    { key: "vh", emoji: "🕊️", label: "Verses and hymns", who: "any age (King James Bible, old hymns)" }
+  ];
+  // [id, group, title, by, text] — lines split on " / ", a blank line between stanzas is " // ". A title is the drill card's name,
+  // so it holds no . / # $ [ ].
+  var MEMW_PIECES = [
+    ["twinkle", "r1", "Twinkle, Twinkle, Little Star", "Jane Taylor", "Twinkle, twinkle, little star, / How I wonder what you are! / Up above the world so high, / Like a diamond in the sky."],
+    ["starlight", "r1", "Star Light, Star Bright", "Mother Goose", "Star light, star bright, / First star I see tonight, / I wish I may, I wish I might, / Have the wish I wish tonight."],
+    ["hickory", "r1", "Hickory, Dickory, Dock", "Mother Goose", "Hickory, dickory, dock, / The mouse ran up the clock. / The clock struck one, / The mouse ran down, / Hickory, dickory, dock."],
+    ["buckle", "r1", "One, Two, Buckle My Shoe", "Mother Goose", "One, two, buckle my shoe; / Three, four, shut the door; / Five, six, pick up sticks; / Seven, eight, lay them straight; / Nine, ten, a big fat hen."],
+    ["jackjill", "r1", "Jack and Jill", "Mother Goose", "Jack and Jill went up the hill / To fetch a pail of water; / Jack fell down and broke his crown, / And Jill came tumbling after."],
+    ["humpty", "r1", "Humpty Dumpty", "Mother Goose", "Humpty Dumpty sat on a wall, / Humpty Dumpty had a great fall. / All the king’s horses and all the king’s men / Couldn’t put Humpty together again."],
+    ["rain", "r1", "Rain", "Robert Louis Stevenson", "The rain is raining all around, / It falls on field and tree, / It rains on the umbrella here, / And on the ships at sea."],
+    ["happythought", "r1", "Happy Thought", "Robert Louis Stevenson", "The world is so full of a number of things, / I’m sure we should all be as happy as kings."],
+    ["thirtydays", "r2", "Thirty Days Hath September", "an old rhyme", "Thirty days hath September, / April, June, and November; / All the rest have thirty-one, / Except for February alone, / Which has twenty-eight days clear, / And twenty-nine in each leap year."],
+    ["wind", "r2", "Who Has Seen the Wind?", "Christina Rossetti", "Who has seen the wind? / Neither I nor you: / But when the leaves hang trembling, / The wind is passing through. // Who has seen the wind? / Neither you nor I: / But when the trees bow down their heads, / The wind is passing by."],
+    ["caterpillar", "r2", "The Caterpillar", "Christina Rossetti", "Brown and furry / Caterpillar in a hurry, / Take your walk / To the shady leaf, or stalk, / Or what not, / Which may be the chosen spot. / No toad spy you, / Hovering bird of prey pass by you; / Spin and die, / To live again a butterfly."],
+    ["myshadow", "r2", "My Shadow", "Robert Louis Stevenson", "I have a little shadow that goes in and out with me, / And what can be the use of him is more than I can see. / He is very, very like me from the heels up to the head; / And I see him jump before me, when I jump into my bed."],
+    ["bedsummer", "r2", "Bed in Summer", "Robert Louis Stevenson", "In winter I get up at night / And dress by yellow candle-light. / In summer, quite the other way, / I have to go to bed by day. // I have to go to bed and see / The birds still hopping on the tree, / Or hear the grown-up people’s feet / Still going past me in the street. // And does it not seem hard to you, / When all the sky is clear and blue, / And I should like so much to play, / To have to go to bed by day?"],
+    ["swing", "r2", "The Swing", "Robert Louis Stevenson", "How do you like to go up in a swing, / Up in the air so blue? / Oh, I do think it the pleasantest thing / Ever a child can do! // Up in the air and over the wall, / Till I can see so wide, / Rivers and trees and cattle and all / Over the countryside— // Till I look down on the garden green, / Down on the roof so brown— / Up in the air I go flying again, / Up in the air and down!"],
+    ["arrow", "r3", "The Arrow and the Song", "Henry W. Longfellow", "I shot an arrow into the air, / It fell to earth, I knew not where; / For, so swiftly it flew, the sight / Could not follow it in its flight. // I breathed a song into the air, / It fell to earth, I knew not where; / For who has sight so keen and strong, / That it can follow the flight of song? // Long, long afterward, in an oak / I found the arrow, still unbroke; / And the song, from beginning to end, / I found again in the heart of a friend."],
+    ["eagle", "r3", "The Eagle", "Alfred, Lord Tennyson", "He clasps the crag with crooked hands; / Close to the sun in lonely lands, / Ringed with the azure world, he stands. // The wrinkled sea beneath him crawls; / He watches from his mountain walls, / And like a thunderbolt he falls."],
+    ["dustsnow", "r3", "Dust of Snow", "Robert Frost", "The way a crow / Shook down on me / The dust of snow / From a hemlock tree // Has given my heart / A change of mood / And saved some part / Of a day I had rued."],
+    ["bird", "r3", "A Bird Came Down the Walk", "Emily Dickinson", "A bird came down the walk: / He did not know I saw; / He bit an angle-worm in halves / And ate the fellow, raw. // And then he drank a dew / From a convenient grass, / And then hopped sidewise to the wall / To let a beetle pass."],
+    ["trees", "r3", "Trees", "Joyce Kilmer", "I think that I shall never see / A poem lovely as a tree. // A tree whose hungry mouth is prest / Against the earth’s sweet flowing breast; // A tree that looks at God all day, / And lifts her leafy arms to pray; // A tree that may in Summer wear / A nest of robins in her hair; // Upon whose bosom snow has lain; / Who intimately lives with rain. // Poems are made by fools like me, / But only God can make a tree."],
+    ["woods", "r3", "Stopping by Woods on a Snowy Evening", "Robert Frost", "Whose woods these are I think I know. / His house is in the village though; / He will not see me stopping here / To watch his woods fill up with snow. // My little horse must think it queer / To stop without a farmhouse near / Between the woods and frozen lake / The darkest evening of the year. // He gives his harness bells a shake / To ask if there is some mistake. / The only other sound’s the sweep / Of easy wind and downy flake. // The woods are lovely, dark and deep, / But I have promises to keep, / And miles to go before I sleep, / And miles to go before I sleep."],
+    ["gold", "r4", "Nothing Gold Can Stay", "Robert Frost", "Nature’s first green is gold, / Her hardest hue to hold. / Her early leaf’s a flower; / But only so an hour. / Then leaf subsides to leaf. / So Eden sank to grief, / So dawn goes down to day. / Nothing gold can stay."],
+    ["hope", "r4", "Hope Is the Thing with Feathers", "Emily Dickinson", "Hope is the thing with feathers / That perches in the soul, / And sings the tune without the words, / And never stops at all, // And sweetest in the gale is heard; / And sore must be the storm / That could abash the little bird / That kept so many warm. // I’ve heard it in the chillest land, / And on the strangest sea; / Yet, never, in extremity, / It asked a crumb of me."],
+    ["road", "r4", "The Road Not Taken", "Robert Frost", "Two roads diverged in a yellow wood, / And sorry I could not travel both / And be one traveler, long I stood / And looked down one as far as I could / To where it bent in the undergrowth; // Then took the other, as just as fair, / And having perhaps the better claim, / Because it was grassy and wanted wear; / Though as for that the passing there / Had worn them really about the same, // And both that morning equally lay / In leaves no step had trodden black. / Oh, I kept the first for another day! / Yet knowing how way leads on to way, / I doubted if I should ever come back. // I shall be telling this with a sigh / Somewhere ages and ages hence: / Two roads diverged in a wood, and I— / I took the one less traveled by, / And that has made all the difference."],
+    ["daffodils", "r4", "I Wandered Lonely as a Cloud", "William Wordsworth", "I wandered lonely as a cloud / That floats on high o’er vales and hills, / When all at once I saw a crowd, / A host, of golden daffodils; / Beside the lake, beneath the trees, / Fluttering and dancing in the breeze. // Continuous as the stars that shine / And twinkle on the milky way, / They stretched in never-ending line / Along the margin of a bay: / Ten thousand saw I at a glance, / Tossing their heads in sprightly dance. // The waves beside them danced; but they / Out-did the sparkling waves in glee: / A poet could not but be gay, / In such a jocund company: / I gazed—and gazed—but little thought / What wealth the show to me had brought: // For oft, when on my couch I lie / In vacant or in pensive mood, / They flash upon that inward eye / Which is the bliss of solitude; / And then my heart with pleasure fills, / And dances with the daffodils."],
+    ["ozymandias", "r5", "Ozymandias", "Percy Bysshe Shelley", "I met a traveller from an antique land / Who said: Two vast and trunkless legs of stone / Stand in the desert. Near them, on the sand, / Half sunk, a shattered visage lies, whose frown, / And wrinkled lip, and sneer of cold command, / Tell that its sculptor well those passions read / Which yet survive, stamped on these lifeless things, / The hand that mocked them, and the heart that fed: / And on the pedestal these words appear: / “My name is Ozymandias, king of kings: / Look on my works, ye Mighty, and despair!” / Nothing beside remains. Round the decay / Of that colossal wreck, boundless and bare / The lone and level sands stretch far away."],
+    ["invictus", "r5", "Invictus", "William Ernest Henley", "Out of the night that covers me, / Black as the pit from pole to pole, / I thank whatever gods may be / For my unconquerable soul. // In the fell clutch of circumstance / I have not winced nor cried aloud. / Under the bludgeonings of chance / My head is bloody, but unbowed. // Beyond this place of wrath and tears / Looms but the Horror of the shade, / And yet the menace of the years / Finds and shall find me unafraid. // It matters not how strait the gate, / How charged with punishments the scroll, / I am the master of my fate, / I am the captain of my soul."],
+    ["sonnet18", "r5", "Sonnet 18", "William Shakespeare", "Shall I compare thee to a summer’s day? / Thou art more lovely and more temperate: / Rough winds do shake the darling buds of May, / And summer’s lease hath all too short a date; / Sometime too hot the eye of heaven shines, / And often is his gold complexion dimm’d; / And every fair from fair sometime declines, / By chance or nature’s changing course untrimm’d; / But thy eternal summer shall not fade, / Nor lose possession of that fair thou ow’st; / Nor shall death brag thou wander’st in his shade, / When in eternal lines to time thou grow’st: / So long as men can breathe or eyes can see, / So long lives this, and this gives life to thee."],
+    ["pledge", "us", "The Pledge of Allegiance", "", "I pledge allegiance to the Flag / of the United States of America, / and to the Republic for which it stands, / one Nation under God, indivisible, / with liberty and justice for all."],
+    ["preamble", "us", "The Preamble to the Constitution", "", "We the People of the United States, / in Order to form a more perfect Union, / establish Justice, insure domestic Tranquility, / provide for the common defence, / promote the general Welfare, / and secure the Blessings of Liberty to ourselves and our Posterity, / do ordain and establish this Constitution for the United States of America."],
+    ["declaration", "us", "The Declaration of Independence — We hold these truths", "", "We hold these truths to be self-evident, / that all men are created equal, / that they are endowed by their Creator with certain unalienable Rights, / that among these are Life, Liberty and the pursuit of Happiness."],
+    ["banner", "us", "The Star-Spangled Banner", "Francis Scott Key", "O say can you see, by the dawn’s early light, / What so proudly we hailed at the twilight’s last gleaming, / Whose broad stripes and bright stars through the perilous fight, / O’er the ramparts we watched, were so gallantly streaming? / And the rocket’s red glare, the bombs bursting in air, / Gave proof through the night that our flag was still there; / O say does that star-spangled banner yet wave / O’er the land of the free and the home of the brave?"],
+    ["beautiful", "us", "America the Beautiful", "Katharine Lee Bates", "O beautiful for spacious skies, / For amber waves of grain, / For purple mountain majesties / Above the fruited plain! / America! America! / God shed His grace on thee, / And crown thy good with brotherhood / From sea to shining sea!"],
+    ["gettysburg", "us", "The Gettysburg Address", "Abraham Lincoln", "Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal. // Now we are engaged in a great civil war, testing whether that nation, or any nation so conceived and so dedicated, can long endure. We are met on a great battle-field of that war. We have come to dedicate a portion of that field, as a final resting place for those who here gave their lives that that nation might live. It is altogether fitting and proper that we should do this. // But, in a larger sense, we can not dedicate—we can not consecrate—we can not hallow—this ground. The brave men, living and dead, who struggled here, have consecrated it, far above our poor power to add or detract. The world will little note, nor long remember what we say here, but it can never forget what they did here. It is for us the living, rather, to be dedicated here to the unfinished work which they who fought here have thus far so nobly advanced. It is rather for us to be here dedicated to the great task remaining before us—that from these honored dead we take increased devotion to that cause for which they gave the last full measure of devotion—that we here highly resolve that these dead shall not have died in vain—that this nation, under God, shall have a new birth of freedom—and that government of the people, by the people, for the people, shall not perish from the earth."],
+    ["genesis11", "vh", "Genesis 1:1", "", "In the beginning God created the heaven and the earth."],
+    ["psalm11824", "vh", "Psalm 118:24", "", "This is the day which the LORD hath made; / we will rejoice and be glad in it."],
+    ["john316", "vh", "John 3:16", "", "For God so loved the world, / that he gave his only begotten Son, / that whosoever believeth in him should not perish, / but have everlasting life."],
+    ["goldenrule", "vh", "Matthew 7:12 — the Golden Rule", "", "Therefore all things whatsoever ye would that men should do to you, / do ye even so to them: / for this is the law and the prophets."],
+    ["proverbs35", "vh", "Proverbs 3:5–6", "", "Trust in the LORD with all thine heart; / and lean not unto thine own understanding. / In all thy ways acknowledge him, / and he shall direct thy paths."],
+    ["lordsprayer", "vh", "The Lord’s Prayer", "Matthew 6:9–13", "Our Father which art in heaven, Hallowed be thy name. / Thy kingdom come. Thy will be done in earth, as it is in heaven. / Give us this day our daily bread. / And forgive us our debts, as we forgive our debtors. / And lead us not into temptation, but deliver us from evil: / For thine is the kingdom, and the power, and the glory, for ever. Amen."],
+    ["psalm23", "vh", "Psalm 23", "", "The LORD is my shepherd; I shall not want. / He maketh me to lie down in green pastures: he leadeth me beside the still waters. / He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake. / Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me. / Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over. / Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever."],
+    ["psalm100", "vh", "Psalm 100", "", "Make a joyful noise unto the LORD, all ye lands. / Serve the LORD with gladness: come before his presence with singing. / Know ye that the LORD he is God: it is he that hath made us, and not we ourselves; we are his people, and the sheep of his pasture. / Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name. / For the LORD is good; his mercy is everlasting; and his truth endureth to all generations."],
+    ["doxology", "vh", "The Doxology", "Thomas Ken", "Praise God, from whom all blessings flow; / Praise Him, all creatures here below; / Praise Him above, ye heavenly host; / Praise Father, Son, and Holy Ghost."],
+    ["amazinggrace", "vh", "Amazing Grace", "John Newton", "Amazing grace! How sweet the sound, / That saved a wretch like me! / I once was lost, but now am found, / Was blind, but now I see."],
+    ["fathersworld", "vh", "This Is My Father’s World", "Maltbie D. Babcock", "This is my Father’s world, / And to my listening ears / All nature sings, and round me rings / The music of the spheres. / This is my Father’s world: / I rest me in the thought / Of rocks and trees, of skies and seas; / His hand the wonders wrought."],
+    ["holyholy", "vh", "Holy, Holy, Holy", "Reginald Heber", "Holy, holy, holy! Lord God Almighty! / Early in the morning our song shall rise to Thee; / Holy, holy, holy, merciful and mighty! / God in three Persons, blessed Trinity!"]
+  ].map(function (p) { return { id: p[0], group: p[1], title: p[2], by: p[3], text: p[4].replace(/ \/\/ /g, "\n\n").replace(/ \/ /g, "\n") }; });
+  function memwPiece(id) { for (var i = 0; i < MEMW_PIECES.length; i++) if (MEMW_PIECES[i].id === id) return MEMW_PIECES[i]; return null; }
+  // the drill card's name for a title: no character a saved key can't hold
+  function memwCardName(t) { return String(t == null ? "" : t).replace(/[.#$\[\]\/%]/g, " ").replace(/\s+/g, " ").trim().slice(0, 70); }
+
+  // ── memory skills: four kinds, six levels by skill ──
+  var MEMW_KINDS = [
+    { key: "say", emoji: "🗣️", label: "Say it back", what: ["2 numbers", "3 numbers", "4 numbers", "5 numbers", "6 numbers", "7 numbers"] },
+    { key: "back", emoji: "↩️", label: "Say it backward", what: ["starts at level 3", "starts at level 3", "2 numbers", "3 numbers", "4 numbers", "5 numbers"] },
+    { key: "do", emoji: "🏃", label: "Do what I say", what: ["1 step, then 2", "2 steps", "3 steps", "4 steps", "4 steps with a “but first”", "5 steps with a “but first”"] },
+    { key: "look", emoji: "👀", label: "Look, cover, tell", what: ["3 pictures", "4 pictures", "6 pictures", "8 pictures", "a list of 10 words", "a list of 12 words"] }
+  ];
+  var MEMW_TRICKS = [
+    ["Say it again out loud", "When you hear it, say it again right away, out loud."],
+    ["Say it again out loud", "When you hear it, say it again right away, out loud. Then say it one more time."],
+    ["Whisper it over and over", "Whisper it to yourself again and again until it is your turn."],
+    ["Break it into chunks", "Break a long one into small chunks, like a phone number: 4 7 – 2 9 1."],
+    ["Make a picture in your head, and put things in groups", "See it like a picture in your head. Put things that go together in one group."],
+    ["Memory tricks", "Use the first letters to make a word or a silly sentence. Or put each thing in a room of your house and walk through it in your head."]
+  ];
+  var MEMW_SENT = [
+    ["The dog ran fast", "I like red apples", "Birds can fly high", "The sun is hot", "We ride our bikes", "Fish swim in water", "My cat sleeps here", "The moon is bright", "Dad made warm soup", "Snow fell last night"],
+    ["The little frog jumped far", "My sister found a shell", "We planted seeds this morning", "The brown horse ate hay", "Grandma baked bread for us", "A red kite flew away", "The baby laughed at me", "Rain fell on the roof", "Two ducks swam past us", "He put on his boots"],
+    ["The tall boy carried a box of books", "We walked to the park after our lunch", "My mother planted yellow flowers by the gate", "The old truck rolled slowly down the hill", "A gray squirrel hid nuts under the tree", "She drew a picture of her best friend", "The farmer fed the chickens before the rain", "Our dog barked at the mail truck today", "He found three smooth stones in the creek", "The children built a fort out of blankets"]
+  ];
+  var MEMW_ACTS = ["touch your nose", "clap two times", "stand up", "turn around", "hop one time", "touch your toes", "wave hello", "tap the table", "put a hand on your head", "blink three times", "stomp one foot", "touch your ear", "pat your knees", "reach up high", "sit down", "point to the door", "rub your tummy", "fold your arms"];
+  var MEMW_PICS = [["🍎", "apple"], ["🚗", "car"], ["🐶", "dog"], ["⭐", "star"], ["🌳", "tree"], ["🏠", "house"], ["⚽", "ball"], ["🎈", "balloon"], ["🐟", "fish"], ["🌙", "moon"], ["🔑", "key"], ["🎩", "hat"], ["🚲", "bike"], ["🍌", "banana"], ["🐱", "cat"], ["☂️", "umbrella"], ["🌸", "flower"], ["✏️", "pencil"], ["🧦", "socks"], ["🐸", "frog"], ["🚀", "rocket"], ["🎂", "cake"], ["📚", "books"], ["🦋", "butterfly"], ["🍓", "strawberry"], ["🥁", "drum"], ["🐝", "bee"], ["🔔", "bell"], ["🍪", "cookie"], ["🐢", "turtle"]];
+  var MEMW_WORDS = [["animals", ["horse", "rabbit", "eagle", "whale", "spider", "turtle"]], ["foods", ["bread", "cheese", "carrot", "peach", "rice", "soup"]], ["tools", ["hammer", "shovel", "ladder", "rake", "saw", "wrench"]],
+    ["clothes", ["jacket", "mitten", "scarf", "sandal", "apron", "belt"]], ["places", ["library", "bakery", "harbor", "museum", "garden", "bridge"]]];
+  function memwEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function memwLv(n) { n = parseInt(n, 10); return n >= 1 && n <= 6 ? n : 1; }
+  // a small seeded random: the same child, week and day always get the same items; another day gets new ones
+  function memwRand(seed) {
+    var h = 2166136261, s = String(seed);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function memwShuffle(list, r) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // n digits (1–9): no digit twice in one run, and never three in a row counting up or down
+  function memwDigits(n, r) {
+    for (var t = 0; t < 40; t++) {
+      var out = memwShuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], r).slice(0, n), run = false;
+      for (var k = 2; k < out.length; k++) if (out[k] - out[k - 1] === out[k - 1] - out[k - 2] && Math.abs(out[k] - out[k - 1]) === 1) run = true;
+      if (!run) return out;
+    }
+    return out;
+  }
+  // one day's spoken items for a child: { say:[digits], sent:"" , back:[digits]|null, steps:[...], first:"" }
+  function memwDay(seed, sk, dayIdx) {
+    var r = memwRand(seed), say = memwLv(sk.say), back = memwLv(sk.back), doL = memwLv(sk.do);
+    var o = { say: memwDigits(say + 1, r), sent: "", back: back >= 3 ? memwDigits(back - 1, r) : null, steps: [], first: "" };
+    if (say <= 3) o.sent = MEMW_SENT[say - 1][Math.floor(r() * MEMW_SENT[say - 1].length)];
+    var nSteps = [dayIdx < 2 ? 1 : 2, 2, 3, 4, 4, 5][doL - 1], acts = memwShuffle(MEMW_ACTS, r).slice(0, nSteps);
+    if (doL >= 5) { o.first = acts[acts.length - 1]; o.steps = acts.slice(0, -1); } else o.steps = acts;
+    return o;
+  }
+  // the week's two Look, cover, tell rounds, with nothing shared between them:
+  // { n, kind:"gone"|"circle"|"list", show:[…], ask:[…], answer:[…] }
+  function memwLooks(seed, lv) {
+    var r = memwRand(seed), n = [3, 4, 6, 8, 10, 12][memwLv(lv) - 1];
+    if (lv >= 5) {
+      var G = memwShuffle(MEMW_WORDS, r).map(function (g) { return [g[0], memwShuffle(g[1], r)]; });
+      var plan = lv === 5 ? [[[0, 0, 4], [1, 0, 3], [2, 0, 3]], [[3, 0, 4], [4, 0, 3], [1, 3, 6]]] : [[[0, 0, 3], [1, 0, 3], [2, 0, 3], [3, 0, 3]], [[1, 3, 6], [2, 3, 6], [3, 3, 6], [4, 0, 3]]];
+      return plan.map(function (p) {
+        var groups = p.map(function (x) { return [G[x[0]][0], G[x[0]][1].slice(x[1], x[2])]; }), all = [].concat.apply([], groups.map(function (g) { return g[1]; }));
+        return { n: n, kind: "list", groups: lv === 5 ? groups : null, show: lv === 5 ? all : memwShuffle(all, r), answer: all };
+      });
+    }
+    var pics = memwShuffle(MEMW_PICS, r), half = Math.floor(pics.length / 2);
+    return [pics.slice(0, half), pics.slice(half)].map(function (P) {
+      var show = P.slice(0, n);
+      if (lv <= 2) { var gone = show[Math.floor(r() * n)]; return { n: n, kind: "gone", show: show, ask: memwShuffle(show.filter(function (p) { return p !== gone; }), r), answer: [gone] }; }
+      return { n: n, kind: "circle", show: show, ask: memwShuffle(show.concat(P.slice(n, n + Math.ceil(n / 2))), r), answer: show };
+    });
+  }
+  // the path's state: ctx.memPath, else the app's window.haMemPathOf(kid) → { on, cur, fresh, has, wait, sk } or null
+  function memwState(kid, ctx) {
+    var st = ctx && ctx.memPath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haMemPathOf === "function") st = window.haMemPathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var piece = function (p) {
+      if (!p) return null;
+      var b = p.id ? memwPiece(p.id) : null, text = String((b ? b.text : p.x) || "").replace(/\r/g, "").trim(), title = String((b ? b.title : p.t) || "").trim();
+      return title && text ? { id: p.id || "", title: title, by: b ? b.by : String(p.by || ""), text: text } : null;
+    };
+    var sk = (st.sk && typeof st.sk === "object") ? { say: memwLv(st.sk.say), back: memwLv(st.sk.back), do: memwLv(st.sk.do), look: memwLv(st.sk.look) } : null;
+    return { on: true, cur: piece(st.cur), fresh: (Array.isArray(st.fresh) ? st.fresh : []).map(piece).filter(Boolean), has: (Array.isArray(st.has) ? st.has : []).map(String), wait: parseInt(st.wait, 10) || 0, sk: sk };
+  }
+  // for the Memory & Civics page: is this built-in piece ("pledge", "preamble") on this child's Memory Path?
+  function memPathHas(kid, ctx, id) { var st = memwState(kid, ctx); return !!(st && st.has.indexOf(String(id)) >= 0); }
+  // Pre-K / K (or a little rhyme with no grade): the child listens and says it; no reading or writing asked
+  function memwBand(ctx, cur) {
+    var g = String((ctx && (ctx.grade || ctx.nbGrade)) || "").trim(), m = /^(\d{1,2})(?!\d)/.exec(g);
+    if (/^(pre|tk|k\b|kinder)/i.test(g)) return "listen";
+    if (m) return parseInt(m[1], 10) <= 2 ? "young" : "older";
+    var b = cur && cur.id ? memwPiece(cur.id) : null;
+    return b && b.group === "r1" ? "listen" : "young";
+  }
+  var MEMW_CSS = "\n  /* NB_MEMPATH — Memory Path */\n" +
+    "  .mw-p { padding:12px 40px 10px; flex:1; display:flex; flex-direction:column; gap:9px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
+    "  .mw-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:8px 14px; background:#fff; flex-shrink:0; }\n" +
+    "  .mw-lab { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:#4338ca; margin-bottom:5px; }\n" +
+    "  .mw-text { font-family:'Fraunces',Georgia,serif; color:#1e293b; line-height:1.42; }\n" +
+    "  .mw-text .mw-st { margin-bottom:0.55em; } .mw-text .mw-st:last-child { margin-bottom:0; }\n" +
+    "  .mw-blank { display:inline-block; border-bottom:1.5px solid #475569; height:0.95em; vertical-align:baseline; }\n" +
+    "  .mw-trace { font-family:'NoTears','DM Sans',sans-serif; line-height:1.3; white-space:nowrap; overflow:hidden; color:#64748b; }\n" +
+    "  .mw-line { border-bottom:1.5px solid #cbd5e1; }\n" +
+    "  .mw-small { font-size:11px; font-weight:700; color:#4338ca; margin-top:5px; }\n" +
+    "  .mw-tick { display:inline-block; width:15px; height:15px; border:2px solid #4338ca; border-radius:4px; flex-shrink:0; vertical-align:middle; }\n" +
+    "  .mw-pic { display:flex; flex-direction:column; align-items:center; justify-content:center; border:1.5px solid #cbd5e1; border-radius:8px; background:#fff; }\n";
+  function memwLines(n, h) { var s = ""; for (var i = 0; i < n; i++) s += '<div class="mw-line" style="height:' + h + 'px;"></div>'; return s; }
+  function memwHead(kicker, title, right, sub) {
+    return '<div style="background:#312e81;padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div style="min-width:0"><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:#c7d2fe;margin-bottom:3px">' + kicker + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:' + (title.length > 44 ? 16 : title.length > 30 ? 19 : 22) + 'px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:#a5b4fc;line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#c7d2fe">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:#4338ca;flex-shrink:0"></div>';
+  }
+  function memwFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid #cbd5e1;padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:#475569"><span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  function memwPageWrap(label, head, body, foot) {
+    return '<div class="page-label">' + label + '</div>\n<div class="page" data-mw="1" style="display:flex;flex-direction:column;">\n' + head + '\n<div class="mw-p">\n' + body + '</div>\n' + foot + '\n</div>';
+  }
+  // how much room a text takes: its printed lines (a long line wraps), half a line for a stanza break
+  function memwWeight(text, perLine) {
+    return text.split("\n").reduce(function (t, l) { return t + (l ? Math.max(1, Math.ceil(l.length / perLine)) : 0.5); }, 0);
+  }
+  // the piece, set as stanzas; fn(word, i) → html lets the fill-in box swap words for blanks
+  function memwTextHtml(text, size, cols) {
+    var st = text.split(/\n\n+/).map(function (s) { return '<div class="mw-st" style="break-inside:avoid">' + s.split("\n").map(memwEsc).join("<br>") + '</div>'; }).join("");
+    return '<div class="mw-text" style="font-size:' + size + 'px;' + (cols > 1 ? "column-count:" + cols + ";column-gap:26px;" : "") + '">' + st + '</div>';
+  }
+  // the first lines with some words taken out: every few longer words, a different set each week
+  function memwCloze(text, wn, maxLines) {
+    var lines = text.split("\n").filter(Boolean).slice(0, maxLines), k = 0, start = wn % 2, n = 0;
+    var html = lines.map(function (l) {
+      return l.split(/(\s+)/).map(function (w) {
+        var m = /^([^A-Za-z’']*)([A-Za-z’']{4,})(.*)$/.exec(w);
+        if (!m) return memwEsc(w);
+        if ((k++ + start) % 2 !== 0) return memwEsc(w);
+        n++;
+        return memwEsc(m[1]) + '<span class="mw-blank" style="width:' + Math.max(34, m[2].length * 9) + 'px"></span>' + memwEsc(m[3]);
+      }).join("");
+    }).join("<br>");
+    return n >= 2 ? html : "";
+  }
+  function memwDayBoxes(days, tickN) {
+    return days.map(function (d) {
+      var t = ""; for (var i = 0; i < (tickN || 1); i++) t += '<div style="width:22px;height:22px;margin:4px auto 0;border:2px solid #4338ca;border-radius:5px;"></div>';
+      return '<div style="flex:1;text-align:center;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px 2px;"><div style="font-size:11px;font-weight:700;color:#4338ca;">' + cap(d).slice(0, 3) + '</div>' + t + '</div>';
+    }).join("");
+  }
+  // 🎤 the By heart page for this week
+  function memwPage(o) {
+    var c = o.cur, band = o.band, body = "";
+    if (c) {
+      var w = memwWeight(c.text, 62), poemW = memwWeight(c.text, 200), longest = c.text.split("\n").reduce(function (m, l) { return Math.max(m, l.length); }, 0);
+      var cols = (poemW > 16 && longest <= 46) ? 2 : 1, eff = cols > 1 ? Math.ceil(poemW / 2) + 1 : w;
+      var big = eff > 20, size = eff <= 4 ? 21 : eff <= 7 ? 18 : eff <= 11 ? 15.5 : eff <= 15 ? 13.5 : eff <= 20 ? 12 : eff <= 27 ? 11 : 10;
+      if (band === "listen") size = Math.min(24, size + 3);
+      body += '<div class="mw-card"><div class="mw-lab">' + (band === "listen" ? "👂 A grown-up reads it — say each line after them" : "📖 Read it out loud, slowly, two times") + '</div>' + memwTextHtml(c.text, size, cols) +
+        (c.by ? '<div style="font-size:10.5px;color:#475569;margin-top:4px;text-align:right;">' + memwEsc(c.by) + '</div>' : '') + '</div>\n';
+      var first = c.text.split("\n")[0];
+      if (band !== "listen" && !big) {
+        var cz = memwCloze(c.text, o.wn, eff > 15 ? 4 : eff > 11 ? 6 : 8);
+        if (cz) body += '<div class="mw-card"><div class="mw-lab">🧩 Cover the box above. Fill in the missing words</div><div class="mw-text" style="font-size:' + Math.min(15, size) + 'px;line-height:1.75;">' + cz + '</div></div>\n';
+      }
+      if (band === "young" && FONTS_OK && first.length <= 44) body += '<div class="mw-card"><div class="mw-lab">✏️ Trace the first line, then write it</div><div class="mw-trace" style="font-size:' + (first.length <= 22 ? 34 : first.length <= 32 ? 26 : 19) + 'px;">' + memwEsc(dotted(first)) + '</div>' + memwLines(1, 30) + '</div>\n';
+      else if (band !== "listen") body += '<div class="mw-card"><div class="mw-lab">✏️ Copy the line you like best' + (band === "older" ? ". On Friday, write as much as you can from memory on the back" : "") + '</div>' + memwLines(big ? 1 : 2, band === "young" ? 30 : 25) + '</div>\n';
+    } else {
+      body += '<div class="mw-card" style="background:#eef2ff;border-color:#c7d2fe;"><div style="font-size:13.5px;font-weight:700;">⭐ You know every piece on your list! This week, say each one by heart.</div><div style="font-size:11px;color:#475569;margin-top:3px;">A grown-up can pick the next piece on the Notebook tab.</div></div>\n';
+    }
+    var boxes = memwDayBoxes(o.days);
+    if (boxes && c) body += '<div class="mw-card"><div class="mw-lab">🙈 Every day: say it out loud ' + (band === "listen" ? "with a grown-up" : "without looking") + ' — tick the box</div><div style="display:flex;gap:8px;">' + boxes + '</div></div>\n';
+    if (o.fresh.length) body += '<div class="mw-card"><div class="mw-lab">🔁 Keep it fresh — say these by heart to a grown-up</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;">' +
+      o.fresh.map(function (p) { return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;"><span class="mw-tick"></span><span>' + memwEsc(p.title) + '</span></div>'; }).join("") + '</div></div>\n';
+    body += (band !== "older" && c) ? '<div class="mw-card" style="flex:1;min-height:60px;display:flex;flex-direction:column;"><div class="mw-lab">🎨 Draw what it makes you see</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n' : '<div style="flex:1;min-height:0;"></div>\n';
+    return memwPageWrap("Memory Path — By heart — Week " + o.wn,
+      memwHead("🎤 Memory Path · by heart", c ? memwEsc(c.title) : "Keep it fresh", "By heart", "Week " + o.wn + (o.dates ? " · " + memwEsc(o.dates) : "")), body,
+      memwFoot(memwEsc(o.name), "Memory Path · by heart"));
+  }
+  function memwPics(list, px) {
+    return '<div style="display:flex;flex-wrap:wrap;gap:7px;">' + list.map(function (p) { return '<div class="mw-pic" style="width:' + (px + 18) + 'px;height:' + (px + 16) + 'px;font-size:' + px + 'px;line-height:1;">' + p[0] + '</div>'; }).join("") + '</div>';
+  }
+  function memwLookStudy(L, tag) {
+    var lab = '<div class="mw-lab">👀 Round ' + tag + ' — look for ' + (L.n <= 4 ? 15 : L.n <= 8 ? 30 : 60) + ' seconds. ' + (L.kind === "list" && L.groups ? "Notice the groups. " : "") + 'Then cover this box</div>';
+    if (L.kind !== "list") return '<div class="mw-card">' + lab + memwPics(L.show, L.n <= 4 ? 44 : L.n <= 6 ? 36 : 30) + '</div>\n';
+    var words = L.groups ? L.groups.map(function (g) { return '<div><b>' + memwEsc(cap(g[0])) + ':</b> ' + g[1].map(memwEsc).join(", ") + '</div>'; }).join("") : '<div>' + L.show.map(memwEsc).join(" · ") + '</div>';
+    return '<div class="mw-card">' + lab + '<div style="font-size:14px;line-height:1.6;">' + words + '</div></div>\n';
+  }
+  function memwLookTell(L, tag) {
+    if (L.kind === "gone") return '<div class="mw-card"><div class="mw-lab">🙈 Round ' + tag + ' — one is gone. Which one? Tell a grown-up, or draw it</div><div style="display:flex;gap:14px;align-items:center;">' + memwPics(L.ask, L.n <= 3 ? 44 : 40) + '<div style="width:74px;height:62px;border:1.5px dashed #94a3b8;border-radius:8px;flex-shrink:0;"></div></div></div>\n';
+    if (L.kind === "circle") return '<div class="mw-card"><div class="mw-lab">🙈 Round ' + tag + ' — circle the ' + L.n + ' you saw</div>' + memwPics(L.ask, L.n <= 6 ? 32 : 27) + '</div>\n';
+    return '<div class="mw-card"><div class="mw-lab">🙈 Round ' + tag + ' — write every word you remember (there were ' + L.n + ')</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 18px;">' + memwLines(L.n, 21) + '</div></div>\n';
+  }
+  // 🧠 the Memory skills page for this week
+  function memwSkillPage(o) {
+    var sk = o.sk, tr = MEMW_TRICKS[sk.say - 1], A = o.looks[0], B = o.looks[1];
+    var body = '<div class="mw-card" style="background:#eef2ff;border-color:#c7d2fe;"><div class="mw-lab">💡 This week’s memory trick</div><div style="font-size:15px;font-weight:800;">' + memwEsc(tr[0]) + '</div><div style="font-size:12px;margin-top:2px;">' + memwEsc(tr[1]) + '</div></div>\n';
+    var rows = MEMW_KINDS.filter(function (k) { return k.key !== "look" && !(k.key === "back" && sk.back < 3); }).map(function (k) {
+      return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;"><div style="width:215px;flex-shrink:0;font-size:12px;font-weight:700;">' + k.emoji + ' ' + k.label + ' <span style="font-weight:500;color:#475569;">· ' + memwEsc(k.what[sk[k.key] - 1]) + '</span></div>' +
+        '<div style="flex:1;display:flex;gap:8px;">' + o.days.map(function (d) { return '<div style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;font-weight:700;color:#4338ca;">' + cap(d).slice(0, 3) + ' <span class="mw-tick"></span></div>'; }).join("") + '</div></div>';
+    }).join("");
+    if (o.days.length) body += '<div class="mw-card"><div class="mw-lab">👂 Every day: a grown-up says it one time. You do it. Tick the box when you get it</div>' + rows + '</div>\n';
+    body += memwLookStudy(A, "A") + memwLookStudy(B, "B") +
+      '<div style="flex-shrink:0;display:flex;align-items:center;gap:10px;font-family:\'DM Mono\',monospace;font-size:9px;letter-spacing:0.12em;color:#475569;"><div style="flex:1;border-top:2px dashed #94a3b8;"></div>COVER EVERYTHING ABOVE THIS LINE WITH A BOOK<div style="flex:1;border-top:2px dashed #94a3b8;"></div></div>\n' +
+      memwLookTell(A, "A") + memwLookTell(B, "B") + '<div style="flex:1;min-height:0;"></div>\n';
+    return memwPageWrap("Memory Path — Memory skills — Week " + o.wn,
+      memwHead("🧠 Memory Path · memory skills", "Memory skills", "2 or 3 minutes a day", "Week " + o.wn + (o.dates ? " · " + memwEsc(o.dates) : "")), body,
+      memwFoot(memwEsc(o.name), "Memory Path · memory skills"));
+  }
+  // the grown-up's page for By heart
+  function memwKeyPage(o) {
+    var c = o.cur, body = "";
+    if (c) {
+      var w = memwWeight(c.text, 95), size = w <= 12 ? 12.5 : w <= 20 ? 11.5 : w <= 28 ? 10.5 : 9.5;
+      body += '<div class="mw-card"><div class="mw-lab">This week’s piece — check against this</div><div style="font-size:13px;font-weight:800;margin-bottom:3px;">' + memwEsc(c.title) + (c.by ? ' <span style="font-weight:500;color:#475569;">· ' + memwEsc(c.by) + '</span>' : '') + '</div>' + memwTextHtml(c.text, size, 1) + '</div>\n' +
+        '<div class="mw-card"><div class="mw-lab">How to teach it</div><div style="font-size:12px;line-height:1.5;">' +
+        (o.band === "listen" ? 'Say one line; ' + memwEsc(o.name) + ' says it back. Add a line a day, always starting again from the top. Hand motions help. A few minutes is plenty.'
+          : 'Day 1: read it all out loud together, and talk about any word that is new. After that, learn a line or two a day, always starting again from the top. Saying it out loud works far better than reading it over silently.') +
+        ' Tick a day’s box when it has been said out loud.</div></div>\n';
+    } else body += '<div class="mw-card"><div style="font-size:12.5px;line-height:1.5;">' + memwEsc(o.name) + ' knows every piece on the list. This week is for saying the old ones. Pick the next piece on the Notebook tab (Customize ▸ 📏 Level ▸ 🎤 Memory Path).</div></div>\n';
+    if (o.fresh.length) body += '<div class="mw-card"><div class="mw-lab">Keep it fresh — already learned</div><div style="font-size:12px;line-height:1.5;">' + o.fresh.map(function (p) { return memwEsc(p.title); }).join(" · ") + '. Hear one or two a day; the full words are on the drill cards.</div></div>\n';
+    body += '<div class="mw-card"><div class="mw-lab">When it moves on</div><div style="font-size:12px;line-height:1.5;">The page follows the drill. The piece is a card in ' + memwEsc(o.name) + '’s <b>By Heart</b> drill deck: ' + memwEsc(o.name) + ' says it, then flips the card to check. When the drill counts it learned, the next piece on the list becomes the week’s piece' + (o.wait ? ' (' + o.wait + ' waiting)' : '') + ', and this one moves to Keep it fresh.</div></div>\n<div style="flex:1;min-height:0;"></div>\n';
+    return memwPageWrap("Parent guide — Memory Path, by heart",
+      memwHead("🎤 Memory Path · by heart", "By heart — for the grown-up", "Parent guide", "Week " + o.wn), body, memwFoot("Parent guide · Not for the child", "Week " + o.wn));
+  }
+  // the grown-up's script for Memory skills
+  function memwSkillKeyPage(o) {
+    var sk = o.sk, hasBack = sk.back >= 3, say = function (a) { return a.join(" – "); };
+    var body = '<div class="mw-card"><div class="mw-lab">How to run it — 2 or 3 minutes a day</div><div style="font-size:11.5px;line-height:1.5;">Say each one <b>one time</b>, in a plain voice, about one number a second. ' + memwEsc(o.name) + ' waits until you finish, then answers. Got it → tick the box on the Memory skills page. ' +
+      'This week’s trick to coach: <b>' + memwEsc(MEMW_TRICKS[sk.say - 1][0]) + '</b>.</div></div>\n';
+    var th = function (t, w) { return '<th style="text-align:left;padding:3px 6px;font-size:9.5px;color:#4338ca;border-bottom:1.5px solid #cbd5e1;' + (w ? "width:" + w + ";" : "") + '">' + t + '</th>'; };
+    var td = function (t) { return '<td style="padding:4px 6px;font-size:11px;line-height:1.35;border-bottom:1px solid #f1f5f9;vertical-align:top;">' + t + '</td>'; };
+    body += '<div class="mw-card"><div class="mw-lab">This week’s script — new every day</div><table style="width:100%;border-collapse:collapse;"><tr>' + th("Day", "44px") + th("🗣️ Say it back") + (hasBack ? th("↩️ Say it backward") : "") + th("🏃 Do what I say") + '</tr>' +
+      o.days.map(function (d, i) {
+        var D = o.script[i];
+        return '<tr>' + td('<b>' + cap(d).slice(0, 3) + '</b>') + td('<b>' + say(D.say) + '</b>' + (D.sent ? '<br>Then: “' + memwEsc(D.sent) + '.”' : '')) +
+          (hasBack ? td('You say <b>' + say(D.back) + '</b><br>They say ' + say(D.back.slice().reverse())) : "") +
+          td((D.steps.length ? memwEsc(cap(D.steps.join(", then "))) + '.' : '') + (D.first ? ' <b>But first,</b> ' + memwEsc(D.first) + '.<br><span style="color:#475569;">They do: ' + memwEsc([D.first].concat(D.steps).join(" → ")) + '</span>' : '')) + '</tr>';
+      }).join("") + '</table></div>\n';
+    var lk = function (L, tag) { return '<b>Round ' + tag + ':</b> ' + (L.kind === "gone" ? 'the one that is gone is the <b>' + memwEsc(L.answer[0][1]) + '</b>.' : L.kind === "circle" ? memwEsc(L.answer.map(function (p) { return p[1]; }).join(", ")) + '.' : memwEsc(L.answer.join(", ")) + '.'); };
+    body += '<div class="mw-card"><div class="mw-lab">👀 Look, cover, tell — the answers</div><div style="font-size:11.5px;line-height:1.5;">' + lk(o.looks[0], "A") + '<br>' + lk(o.looks[1], "B") + '<br>Do one round early in the week and one later. Cover the top of the page before they answer.</div></div>\n' +
+      '<div class="mw-card"><div class="mw-lab">The levels now — each kind moves on its own</div><div style="font-size:11.5px;line-height:1.5;">' + MEMW_KINDS.map(function (k) { return k.emoji + ' ' + k.label + ': <b>level ' + sk[k.key] + '</b> (' + memwEsc(k.what[sk[k.key] - 1]) + ')'; }).join(" · ") +
+      '.<br><b>Three good days in a row</b> → move that kind up one level. <b>Two hard days</b> → move it down one. Change a level on the Notebook tab (Customize ▸ 📏 Level ▸ 🎤 Memory Path). Levels go by skill, not by grade.</div></div>\n' +
+      '<div class="mw-card"><div class="mw-lab">New here? A two-minute placing check</div><div style="font-size:11.5px;line-height:1.5;">Say 2 numbers, one a second; ' + memwEsc(o.name) + ' says them back. Right → try 3, then 4, and so on, two tries at each length. Stop when both tries at a length are missed. The longest length they got right sets the level: 2 numbers = level 1, 3 = level 2, 4 = level 3, 5 = level 4, 6 = level 5, 7 = level 6. Start every kind there, then let each one move.</div></div>\n' +
+      '<div class="mw-card" style="background:#f8fafc;"><div style="font-size:10.5px;line-height:1.45;color:#475569;">Good to know: practice at repeating numbers makes a child better at repeating numbers. Studies find it carries over very little to reading or math. What does carry over is the tricks (say it again, chunk it, picture it, group it) and knowing useful things by heart, so coach the trick and keep it short and friendly.</div></div>\n<div style="flex:1;min-height:0;"></div>\n';
+    return memwPageWrap("Parent guide — Memory Path, memory skills",
+      memwHead("🧠 Memory Path · memory skills", "Memory skills — for the grown-up", "Parent guide", "Week " + o.wn), body, memwFoot("Parent guide · Not for the child", "Week " + o.wn));
+  }
+  function memwInsert(html, pages) {
+    if (typeof html !== "string" || !html) return html;
+    var css = MEMW_CSS + (html.indexOf("font-family:'NoTears'") < 0 ? fontFacesCss() + "\n" : "");
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + css + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + pages + "\n\n" + html.slice(b) : html + "\n" + pages;
+  }
+  // every notebook's built pages come through here, right after the About Me path's page
+  function memwAppend(kid, ctx, out) {
+    var st = memwState(kid, ctx);
+    if (!st || !out || typeof out.student !== "string") return out;
+    var heart = !!(st.cur || st.fresh.length), skills = !!st.sk;
+    if (!heart && !skills) return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
+    var o = { cur: st.cur, fresh: st.fresh.slice(0, 8), wait: st.wait, sk: st.sk, band: memwBand(ctx, st.cur), name: String(ctx.kidName || ctx.nbKidName || cap(kid) || ""), wn: wn, dates: ctx.weekDates || "",
+      days: nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })) };
+    if (skills) {
+      var seed = String(kid) + "|" + wn + "|";
+      o.script = o.days.map(function (d, i) { return memwDay(seed + d, st.sk, i); });
+      o.looks = memwLooks(seed + "look", st.sk.look);
+    }
+    var sp = [], pp = [];
+    if (heart) { sp.push(nbTag(ctx, memwPage(o), "week", "🎤 By heart")); pp.push(memwKeyPage(o)); }
+    if (skills) { sp.push(nbTag(ctx, memwSkillPage(o), "week", "🧠 Memory skills")); pp.push(memwSkillKeyPage(o)); }
+    var res = Object.assign({}, out, { student: memwInsert(out.student, sp.join("\n\n")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = memwInsert(out.parent, pp.join("\n\n"));
+    return res;
+  }
+  var memwAm0 = amAppend;
+  amAppend = function (kid, ctx, out) { return memwAppend(kid, ctx, memwAm0(kid, ctx, out)); };
+  // the Notebook tab's card reads the pieces, the groups and the skill levels from here
+  var MEMW_API = { groups: MEMW_GROUPS, pieces: MEMW_PIECES, kinds: MEMW_KINDS.map(function (k) { return { key: k.key, emoji: k.emoji, label: k.label, what: k.what.slice() }; }), piece: memwPiece, cardName: memwCardName, has: memPathHas };
+  if (typeof window !== "undefined") window.HoweMemPath = MEMW_API;
+  // NB_MEMPATH_END
   // NBAMPATH_START — 🙋 the About Me path, the first notebook-only pathway (phase 5 of the notebook master plan, 2026-12-11:
   // "Notebook-only pathways — skills that live only in the notebook, each a ladder of steps: first name, full name, phone number,
   // address, then writing them from memory"; Andrew's north star 12/11 "notebook-only pathways with levels (name, address

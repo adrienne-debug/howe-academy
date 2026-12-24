@@ -70656,6 +70656,149 @@ function nbFirstWeekHtml(kid){
 const nbFirstWeekSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
 // NBFIRSTWEEK_END
+// MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
+// missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
+// a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like
+// being given a 5-digit number and them repeating it … start it at a low level for memory and grow it as well … any kid could
+// start at a different level if they have a hard time with memory"). Mom-only, in Customize ▸ 📏 Level under the About Me path,
+// for every child. Two branches:
+//  • 🎤 By heart — Mom picks pieces from the built-in list (notebooks.js NB_MEMPATH: rhymes, poems, the Pledge, the Preamble,
+//    verses, hymns) or types the family's own. Each piece becomes ONE card in the child's "By Heart" drill deck (front: its
+//    title, "say it by heart"; back: the words with their line breaks, to check), one new piece at a time. The notebook's weekly By heart page shows
+//    the piece the drill is teaching, so the paper never runs ahead of the drill (his rule 2026-12-18).
+//  • 🧠 Memory skills — four kinds (say it back, say it backward, do what I say, look, cover, tell), each with its own level
+//    1–6 that Mom moves with − and ＋ (three good days up, two hard days down; the placing check is on the grown-up's page).
+// The pages print only while the path is on (notebooks.js reads window.haMemPathOf). Writes (Mom only, db && !_dryRun()):
+// ONE field or ONE piece at a time under notebookSettings/<kid>/memPath — on, skOn, sk/<kind>, list/<id> — never the whole
+// node. A picked piece is added to the drill through the app's own card paths (mastBankAddMany, mastSeedCat) plus one
+// multi-path update of that deck's own keys in mastery/<kid>_settings. Taking a piece off the list leaves its drill card alone.
+const MEMW_DECK="By Heart";
+const MEMW_HOW={main:"The card shows the name of a poem, a verse or a saying. They say all of it by heart, out loud, then flip the card to check. Close is not learned yet: it counts when every line is there. A hint for the first word is fine while it is new.",kid:"Say it by heart. Then tap to check."};
+const MEMW_SKILLS=["say","back","do","look"];
+let memwUi={kid:"",open:"",grp:"r1"};   // the open picker on this device only — never saved
+function memwSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).memPath; return (s&&typeof s==="object")?s:{}; }
+function memwOn(kid){ return memwSaved(kid).on===true; }
+function memwApi(){ try{ return (typeof window!=="undefined"&&window.HoweMemPath)||null; }catch(e){ return null; } }
+function memwLv(n){ n=parseInt(n,10); return n>=1&&n<=6?n:1; }
+// what Mom typed, made safe to keep and to show: no < >, tidy spaces, at most two blank lines in a row, a length cap
+function memwClean(t,max){ return String(t==null?"":t).replace(/[<>]/g,"").replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n").trim().slice(0,max); }
+// a piece's drill card name: its title with nothing a saved key or a tap handler can't hold
+function memwName(t){ return String(t==null?"":t).replace(/[.#$\[\]\/%<>&"'`\\]/g," ").replace(/\s+/g," ").trim().slice(0,70); }
+// the child's pieces in the order they were picked: {id, o, own, title, text, by}
+function memwList(kid){ const L=memwSaved(kid).list, A=memwApi(); if(!L||typeof L!=="object") return [];
+  return Object.keys(L).map(id=>{ const r=L[id]; if(!r||typeof r!=="object") return null;
+    if(/^own_/.test(id)){ const t=memwClean(r.t,60).replace(/\n/g," "), x=memwClean(r.x,2400); return (t&&x)?{id,o:Number(r.o)||0,own:true,title:t,text:x,by:""}:null; }
+    const b=(A&&typeof A.piece==="function")?A.piece(id):null; const t=b?b.title:memwClean(r.t,80); return t?{id,o:Number(r.o)||0,own:false,title:t,text:b?b.text:"",by:b?b.by:""}:null;
+  }).filter(Boolean).sort((a,b)=>a.o-b.o||(a.id<b.id?-1:1)); }
+// where a piece stands in the drill: "learning" (its card is being learned), "known" (learned), "waiting" (no card in play yet)
+function memwStatus(kid,title){ const n=memwName(title); let items=(typeof masteryData!=="undefined"&&masteryData&&masteryData[kid])||[]; if(!Array.isArray(items)) items=Object.values(items||{});
+  const it=items.find(i=>i&&i.subject===MEMW_DECK&&i.prompt===n); return !it?"waiting":it.status==="introduction"?"learning":"known"; }
+function memwPlan(kid){ const L=memwList(kid).map(p=>Object.assign({st:memwStatus(kid,p.title)},p));
+  const cur=L.find(p=>p.st==="learning")||L.find(p=>p.st==="waiting")||null;
+  return {list:L,cur,known:L.filter(p=>p.st==="known"),wait:L.filter(p=>p.st==="waiting"&&p!==cur).length}; }
+// notebooks.js memwState reads it at build time: this week's piece (the one the drill is teaching), the learned ones, the skill levels
+window.haMemPathOf=function(kid){ if(!memwOn(kid)) return null; const S=memwSaved(kid), P=memwPlan(kid), sk=(S.sk&&typeof S.sk==="object")?S.sk:{};
+  const ref=p=>p.own?{t:p.title,x:p.text}:{id:p.id};
+  return {on:true,cur:P.cur?ref(P.cur):null,fresh:P.known.slice().reverse().slice(0,8).map(ref),has:P.list.filter(p=>!p.own).map(p=>p.id),wait:P.wait,
+    sk:S.skOn===true?{say:memwLv(sk.say),back:memwLv(sk.back),do:memwLv(sk.do),look:memwLv(sk.look)}:null}; };
+function memwWrite(kid,sub,val){
+  if(!momHere()||!kid||!/^(on|skOn|sk\/(say|back|do|look)|list\/[a-z0-9_]{1,40})$/.test(String(sub))) return false;
+  const parts=sub.split("/"), top=parts[0], del=(val==null||val===false);
+  if((top==="on"||top==="skOn")&&!del&&val!==true) return false;
+  if(top==="sk"&&!(Number.isInteger(val)&&val>=1&&val<=6)) return false;
+  if(top==="list"&&!del&&!(val&&typeof val==="object"&&Number.isFinite(val.o)&&typeof val.t==="string"&&val.t)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.memPath||typeof ns.memPath!=="object") ns.memPath={};
+  let node=ns.memPath; if(parts.length===2){ if(!node[top]||typeof node[top]!=="object") node[top]={}; node=node[top]; }
+  const leaf=parts[parts.length-1]; if(del) delete node[leaf]; else node[leaf]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/memPath/"+sub); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+// the piece's card joins the child's By Heart deck: the deck's own settings once (flip, one new piece at a time, how to run it),
+// the words as the card's back, the name on the deck's list, and the first card started when none is being learned.
+function memwDrillAdd(kid,title,text){
+  const name=memwName(title), back=memwClean(text,2400);   // the back keeps its line breaks
+  if(!momHere()||!kid||!name||!back||_dryRun()||typeof masteryData==="undefined"||typeof mastBankAddMany!=="function") return false;
+  const S=masteryData[kid+"_settings"]||(masteryData[kid+"_settings"]={}), up={}, hk=k=>(typeof haKey==="function"?haKey(k):k);
+  const once=(field,val)=>{ if(!S[field]||typeof S[field]!=="object") S[field]={}; if(S[field][MEMW_DECK]==null){ S[field][MEMW_DECK]=val; up[field+"/"+hk(MEMW_DECK)]=val; } };
+  once("cat_modes","flip"); once("cat_intro_max",1); once("cat_instructions",MEMW_HOW.main); once("cat_instructions_kid",MEMW_HOW.kid);
+  if(!S.definitions||typeof S.definitions!=="object") S.definitions={};
+  if(S.definitions[name]==null){ S.definitions[name]=back; up["definitions/"+hk(name)]=back; }
+  try{ if(typeof db!=="undefined"&&db&&Object.keys(up).length) db.ref("mastery/"+kid+"_settings").update(up); }catch(e){}   // these keys only
+  mastBankAddMany(kid,MEMW_DECK,[{name}]);
+  if(typeof mastSeedCat==="function"){ const k0=masteryKid; masteryKid=kid; try{ mastSeedCat(MEMW_DECK); }catch(e){} finally{ masteryKid=k0; } }
+  return true;
+}
+function memwRepaint(){ try{ renderAll(); }catch(e){} }
+function memwSetOn(kid,on){ if(memwWrite(kid,"on",on===true)) memwRepaint(); }
+function memwAdd(kid,id){ const A=memwApi(), b=(A&&typeof A.piece==="function")?A.piece(String(id)):null; if(!b||((memwSaved(kid).list||{})[b.id])) return;
+  if(!memwWrite(kid,"list/"+b.id,{o:Date.now(),t:b.title})) return; memwDrillAdd(kid,b.title,b.text); memwRepaint(); }
+function memwAddOwn(kid){ const g=id=>{ try{ const e=document.getElementById(id); return e?e.value:""; }catch(e){ return ""; } };
+  const t=memwName(memwClean(g("memw-own-title"),60).replace(/\n/g," ")), x=memwClean(g("memw-own-text"),2400);
+  if(!t||!x){ try{ const m=document.getElementById("memw-own-msg"); if(m) m.textContent="It needs a name and the words."; }catch(e){} return; }
+  if(!memwWrite(kid,"list/own_"+Date.now().toString(36),{o:Date.now(),t,x})) return; memwDrillAdd(kid,t,x); memwUi={kid,open:"",grp:memwUi.grp}; memwRepaint(); }
+function memwRemove(kid,id){ if(memwWrite(kid,"list/"+String(id),null)) memwRepaint(); }
+function memwSkOn(kid,on){ if(memwWrite(kid,"skOn",on===true)) memwRepaint(); }
+function memwSkSet(kid,kind,n){ n=parseInt(n,10); if(MEMW_SKILLS.indexOf(kind)<0||!(n>=1&&n<=6)) return; if(memwWrite(kid,"sk/"+kind,n)) memwRepaint(); }
+function memwOpen(kid,what){ if(!momHere()) return; memwUi={kid,open:(memwUi.kid===kid&&memwUi.open===what)?"":what,grp:memwUi.grp}; memwRepaint(); }
+function memwGrp(kid,key){ if(!momHere()) return; memwUi={kid,open:"pick",grp:String(key)}; memwRepaint(); }
+function memwCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const A=memwApi(), on=memwOn(kid), S=memwSaved(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;", P=on?memwPlan(kid):{list:[],cur:null,known:[],wait:0};
+  const swH=(fn,isOn)=>'<button onclick="'+fn+'(\''+kid+'\','+(!isOn)+')" aria-pressed="'+isOn+'" title="'+(isOn?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(isOn?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(isOn?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  const btn=(js,label,solid)=>'<button onclick="'+js+'" style="min-height:34px;padding:5px 12px;border-radius:9px;border:1.5px solid #4338ca;background:'+(solid?'#4338ca':'#fff')+';color:'+(solid?'#fff':'#3730a3')+';font-size:12px;font-weight:800;cursor:pointer;'+F+'">'+label+'</button>';
+  let h='<div id="memw-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+swH("memwSetOn",on)+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">🎤 Memory Path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on'+(P.cur?' — this week: '+esc(P.cur.title):''):'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Poems, verses and other words worth knowing by heart, and a few minutes of memory skills practice. The pages print at the end of '+nm+'’s notebook; the grown-up’s pages go in the parent guide.</div>';
+  if(!on) return h+'</div>';
+  // ── by heart ──
+  h+='<div style="margin-top:10px;font-size:12px;font-weight:800;color:#1f2937">🎤 By heart</div>';
+  h+=P.list.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">'+P.list.map(p=>{ const cur=P.cur&&p.id===P.cur.id, tag=cur?'<span style="color:#4338ca">— this week</span>':p.st==="known"?'<span style="color:#15803d">✓ knows it</span>':'<span style="color:var(--muted)">waiting</span>';
+      return '<div style="display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 6px 4px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';font-size:12px;font-weight:'+(cur?'800':'600')+';color:#1f2937"><span style="flex:1;min-width:0">'+esc(p.title)+(p.own?' <span style="font-weight:600;color:var(--muted)">· ours</span>':'')+' '+tag+'</span>'+
+        '<button onclick="memwRemove(\''+kid+'\',\''+p.id+'\')" title="Take it off the list" aria-label="Take '+esc(p.title)+' off the list" style="width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:#fff;color:#6b7280;font-size:13px;cursor:pointer;flex-shrink:0">✕</button></div>'; }).join("")+'</div>'
+    :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Nothing picked yet. Pick a piece, or type your own.</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+btn("memwOpen('"+kid+"','pick')",(memwUi.kid===kid&&memwUi.open==="pick"?'▾ ':'＋ ')+'Pick a poem or verse',false)+btn("memwOpen('"+kid+"','own')",(memwUi.kid===kid&&memwUi.open==="own"?'▾ ':'✍️ ')+'Type our own',false)+'</div>';
+  if(memwUi.kid===kid&&memwUi.open==="pick"){
+    if(!A||!Array.isArray(A.groups)||!Array.isArray(A.pieces)) h+='<div style="font-size:11.5px;color:var(--muted);padding:8px 0">Getting the list…</div>';
+    else{ const g=A.groups.find(x=>x.key===memwUi.grp)||A.groups[0], have=S.list||{};
+      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+A.groups.map(x=>'<button onclick="memwGrp(\''+kid+'\',\''+x.key+'\')" aria-pressed="'+(x.key===g.key)+'" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1.5px solid '+(x.key===g.key?'#4338ca':'var(--border)')+';background:'+(x.key===g.key?'#4338ca':'#fff')+';color:'+(x.key===g.key?'#fff':'#374151')+';font-size:11.5px;font-weight:700;cursor:pointer;'+F+'">'+esc(x.emoji+' '+x.label)+'</button>').join("")+'</div>'+
+        '<div style="font-size:10.5px;color:var(--muted);margin-top:6px">'+esc(g.label)+' — a good fit for '+esc(g.who)+'. Any child can learn any piece.</div>'+
+        '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">'+A.pieces.filter(p=>p.group===g.key).map(p=>{ const got=!!have[p.id];
+          return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:9px;border:1px solid var(--border);background:#fff"><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#1f2937">'+esc(p.title)+(p.by?' <span style="font-weight:600;color:var(--muted)">· '+esc(p.by)+'</span>':'')+'</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(String(p.text).split("\n")[0])+' … '+String(p.text).split("\n").filter(Boolean).length+' lines</div></div>'+
+            (got?'<span style="font-size:11px;font-weight:800;color:#15803d;flex-shrink:0">✓ on the list</span>':btn("memwAdd('"+kid+"','"+p.id+"')","＋ Add",true))+'</div>'; }).join("")+'</div>'; }
+  }
+  if(memwUi.kid===kid&&memwUi.open==="own"){
+    h+='<div style="margin-top:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px"><div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:6px">A verse, a hymn, a poem or a family saying. Put each line on its own line.</div>'+
+      '<input id="memw-own-title" type="text" maxlength="60" placeholder="Its name" aria-label="The name of the piece" style="width:100%;box-sizing:border-box;min-height:36px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--border);font-size:13px;'+F+'">'+
+      '<textarea id="memw-own-text" rows="6" maxlength="2400" placeholder="The words" aria-label="The words of the piece" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:8px;border:1.5px solid var(--border);font-size:13px;line-height:1.45;resize:vertical;'+F+'"></textarea>'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:6px">'+btn("memwAddOwn('"+kid+"')","Save and add to the list",true)+'<span id="memw-own-msg" style="font-size:11px;color:#b91c1c"></span></div></div>';
+  }
+  h+='<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Each piece is one card in '+nm+'’s By Heart drill deck: '+nm+' says it, then flips the card to check. One new piece at a time. The notebook page shows the piece the drill is teaching and moves on when the drill does. Taking a piece off this list leaves its drill card where it is.</div>';
+  // ── memory skills ──
+  const skOn=S.skOn===true, sk=(S.sk&&typeof S.sk==="object")?S.sk:{}, kinds=(A&&Array.isArray(A.kinds))?A.kinds:[];
+  h+='<div style="display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid #c7d2fe">'+swH("memwSkOn",skOn)+'<span style="font-size:12px;font-weight:800;color:#1f2937">🧠 Memory skills</span><span style="font-size:11px;color:var(--muted)">'+(skOn?'on':'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Two or three minutes a day of holding things in mind: say it back, say it backward, do what I say, and look, cover, tell. New numbers and steps every day. Levels go by skill, not by grade.</div>';
+  if(skOn){
+    h+=(kinds.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">'+kinds.map(k=>{ const n=memwLv(sk[k.key]);
+        const pm=(d,label,can)=>'<button onclick="memwSkSet(\''+kid+'\',\''+k.key+'\','+(n+d)+')" '+(can?'':'disabled ')+'aria-label="'+esc(k.label)+(d>0?' up a level':' down a level')+'" style="width:34px;height:34px;border-radius:9px;border:1.5px solid '+(can?'#4338ca':'var(--border)')+';background:#fff;color:'+(can?'#3730a3':'#d1d5db')+';font-size:16px;font-weight:800;cursor:'+(can?'pointer':'default')+';flex-shrink:0">'+label+'</button>';
+        return '<div style="display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border-radius:9px;border:1px solid var(--border);background:#fff"><span style="flex:1;min-width:0;font-size:12px;color:#1f2937"><b>'+esc(k.emoji+' '+k.label)+'</b> · level '+n+' <span style="color:var(--muted)">('+esc(k.what[n-1]||"")+')</span></span>'+pm(-1,'−',n>1)+pm(1,'＋',n<6)+'</div>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the levels…</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Three good days in a row: tap ＋ on that kind. Two hard days: tap −. Each kind moves on its own. Not sure where to start? The grown-up’s page has a two-minute placing check.</div>';
+  }
+  return h+'</div>';
+}
+// the drill's big card for a By Heart piece: only its name shows on the front (never a word of it). The small style rule that
+// rides with it sets the BACK of this one card: the words line by line (the back keeps its line breaks), in a size that fits.
+function memwBackCss(text){ const n=String(text==null?"":text).length, fs=n<=120?24:n<=300?19:n<=600?15:n<=1000?12.5:10.5;
+  return '.mast-flip-back .mast-flip-def{white-space:pre-line;font-size:'+fs+'px;line-height:1.45;max-width:'+(n>600?560:440)+'px}'; }
+function memwVis(prompt){ let back=""; try{ back=(typeof mastGetDef==="function"&&mastGetDef(masteryKid,prompt,MEMW_DECK))||""; }catch(e){ back=""; }
+  return '<style>'+memwBackCss(back)+'</style><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><span style="font-size:170px;line-height:1">\u{1F3A4}</span><span style="font-family:\'DM Sans\',sans-serif;font-size:22px;font-weight:800;color:#4338ca">Say it by heart</span></div>'; }
+// the card sits under the About Me path's card on Customize ▸ 📏 Level (this block sits above that one in the file: its
+// neighbours below are pinned by older test fixtures; a function declared further down is already there to wrap)
+const memwAmCard0=nbAmPathCardHtml;
+nbAmPathCardHtml=function(kid){ return memwAmCard0(kid)+memwCardHtml(kid); };
+// MEMPATH_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it
@@ -99308,6 +99451,7 @@ function _renderMasteryInner(el){
     const _lv=mastLiveVisual(it);   // UNITPIC: the live picture first — the item's stamped copy only as the fallback
     let bigVis=!_lv?'':_lv.img?'<img src="'+_lv.img+'" style="height:100%;width:auto;max-width:100%;border-radius:18px;object-fit:contain">':'<span class="mast-bigmoji">'+_lv.emoji+'</span>';
     if(!bigVis&&MAST_ANIMAL_EMOJI[it.prompt]) bigVis='<span class="mast-bigmoji">'+MAST_ANIMAL_EMOJI[it.prompt]+'</span>';
+    if(!bigVis&&it.subject==="By Heart"&&typeof memwVis==="function") bigVis=memwVis(it.prompt);   // 🎤 MEMPATH: "say it by heart" (never a word of the piece)
     const cat=it.subject||"";
     if(!bigVis&&cat==="Colors"&&MAST_COLOR_MAP[it.prompt]) bigVis='<div style="width:240px;height:240px;border-radius:50%;background:'+MAST_COLOR_MAP[it.prompt]+';border:3px solid '+mastColorBorder(it.prompt)+'"></div>';
     if(!bigVis&&cat==="Shapes") bigVis=MAST_SHAPE_SIDES[it.prompt]?mastShapeSidesVis(it.prompt,210,mastSidesKey(it,secondLook)):'<span class="mast-bigmoji">'+mastShapeVis(it.prompt,210)+'</span>';   // SHAPE_SIDES: tap-each-side drill for straight-sided shapes

@@ -3134,8 +3134,6 @@ SHAPESANG and OLDERUNITS out).
   Mom's tap. Until then nothing changes for any kid.
 - Strand: every stage 6 family is "flat" (NSSHAPES `strandOf` unchanged), so games and sprints read them with the flat forms.
 - Not done: no "Degree" or "Vertex" card (no picture that is not also another card's); no tap drill for reading a protractor.
-=======
->>>>>>> origin/main
 
 ## GEOMAPS
 
@@ -3161,3 +3159,36 @@ the 3rd–4th build list, piece 11; "merge these overlaps and make sure current 
 - **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
   with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
 >>>>>>> origin/claude/project-thread-lgwuvo
+||||||| 0ad4c6e
+=======
+
+## MEMPATH
+
+🎤 The Memory Path (Andrew 2026-12-24): things to know by heart + memory skills. A notebook path like the About Me path, not a
+row in the Units list: the family picks or types its pieces, and each skill kind has its own level.
+
+- index.html `MEMPATH` sits right ABOVE `NBAMPATH_START` (the About Me block's lower neighbours are pinned by older fixtures)
+  and wraps `nbAmPathCardHtml`, so its card shows under the About Me card in Customize ▸ 📏 Level. One drill line, before
+  `const cat=it.subject` in the big card: `memwVis` (a microphone + "Say it by heart", and a small style rule that sets this
+  one card's back: line breaks kept, a size that fits).
+- Saved under `notebookSettings/<kid>/memPath`, one field or one piece per write: `on`, `skOn`, `sk/<say|back|do|look>` (1–6),
+  `list/<id>` (`{o,t}` for a built-in piece, `{o,t,x}` for `own_<id>`).
+- A picked piece becomes ONE card in the child's "By Heart" deck: `mastBankAddMany` (name only), the words in `definitions`,
+  the deck's own keys once (`cat_modes` flip, `cat_intro_max` 1, the how-to lines) in one update of `mastery/<kid>_settings`,
+  then `mastSeedCat` with `masteryKid` swapped for the call. It is a flip deck on purpose: a recite ("rule") card hides its
+  name on the front. Taking a piece off the list leaves its card.
+- `window.haMemPathOf(kid)` → `{on, cur, fresh, has, wait, sk}`. `cur` is the piece whose card is in `introduction` (else the
+  first with no card yet); learned ones are `fresh`. The page follows the drill; there is no "next" button.
+
+## NB_MEMPATH
+
+- notebooks.js `NB_MEMPATH` sits right before `NBAMPATH_START` and wraps `amAppend` (no line outside the block). Exports
+  `window.HoweMemPath` (`groups`, `pieces`, `kinds`, `piece`, `cardName`, `has`).
+- `memPathHas(kid, ctx, "pledge" | "preamble")` is for the Memory & Civics page (`enPageMemoryCivics`), called guarded.
+- 45 built-in pieces (`MEMW_PIECES`), all public domain in the United States. A title is the drill card's name: no
+  `. / # $ [ ]`. Avoid text an older test greps for (a byline spelled "Wadsworth" broke test_addsub_path: "adsw").
+- By heart page by band (`memwBand`): Pre-K / K listens and says; to 2nd grade reads, fills blanks, traces the first line;
+  3rd up reads, fills blanks, copies a line, writes from memory on Friday. A long piece gets no blanks.
+- Memory skills: `memwDay` (a day's numbers, sentence, backward run, steps) and `memwLooks` (the week's two rounds, nothing
+  shared), seeded by child + week + day. The script and the answers print only in the parent guide.
+>>>>>>> origin/claude/project-thread-4dzyls
