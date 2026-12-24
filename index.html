@@ -64739,6 +64739,100 @@ function unitEnroll(unitId,kid,ask){   // 🗂 UNITDECKPICK: ask = Mom's + Kid t
   const m=document.getElementById("unit-enroll-msg"); if(m) m.textContent=cap(kid)+" enrolled — the deck is in their Drills & Notebook now.";
   const el=document.getElementById("content"); if(el) renderUnits(el);
 }
+// UNITDECKPICK_START — 🗂 Mom picks which decks a kid gets, in a unit WITHOUT stages (the hub's ask 2026-12-03, from another family's
+// answers that day: each of her two girls gets only some of the Language Arts decks). + Kid on the unit page (unitEnroll(…,1)) and
+// 🩺 Check-up first show the decks, all ticked — ticked as is = exactly today's start. An unticked deck is saved for
+// that kid only: unitStudies/<unit>/deckOff/<kid>/<deck> = true (no leaf at all when every deck is ticked; an old leaf now ticked is
+// cleared). It never enters that kid's list, modes, backs or gates (udpKeep, read by unitEnroll and the check-up's enrolment, start,
+// cards and hold), so it is never started, asked, held or handed out later. "Left out for <Kid>: ＋ <deck>" adds it back: ▶ Start it
+// (its first few cards start) or 🩺 Check-up first (only with no check-up record for the unit); not while a check-up still asks.
+// One-deck and staged units never see a pick. Writes are targeted, and only when db && !_dryRun().
+function udpKey(dk){ return typeof haKey==="function"?haKey(dk):String(dk); }
+function udpLive(){ return typeof db!=="undefined"&&!!db&&!(typeof _dryRun==="function"&&_dryRun()); }
+function udpRe(){ try{ const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }catch(e){} }
+function udpU(id){ return (typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[id]:null; }
+function udpDeckList(u){ return (Array.isArray(u&&u.decks)?u.decks:Object.values((u&&u.decks)||{})).filter(d=>d&&d.key!=null&&d.key!==""); }
+function udpCards(d){ return (Array.isArray(d.cards)?d.cards:Object.values(d.cards||{})).filter(c=>c&&c.name!=null&&String(c.name)!==""); }
+function udpOff(u,kid){ const m=(u&&u.deckOff&&kid!=null)?u.deckOff[kid]:null, out=new Set(); if(m&&typeof m==="object") udpDeckList(u).forEach(d=>{ if(m[udpKey(d.key)]) out.add(d.key); }); return out; }
+// The decks a kid gets, from the caller's own list — the SAME list back when nothing is left out.
+function udpKeep(u,kid,list){ const off=udpOff(u,kid); return off.size?list.filter(d=>!(d&&off.has(d.key))):list; }
+function udpCount(u,off){ return udpDeckList(u).filter(d=>!(off&&off[d.key])).reduce((n,d)=>n+udpCards(d).length,0); }
+// One kid's pick → {leaf:true} per deck left out, {leaf:null} for an old leaf now ticked; nothing to change → no write.
+function udpSave(unitId,kid,off){
+  const u=udpU(unitId); if(!u||kid==null) return null;
+  const had=(u.deckOff&&u.deckOff[kid])||{}, m={};
+  udpDeckList(u).forEach(d=>{ const k=udpKey(d.key); if(off&&off[d.key]){ if(!had[k]) m[k]=true; } else if(had[k]) m[k]=null; });
+  if(!Object.keys(m).length) return m;
+  const cur=Object.assign({},had); Object.keys(m).forEach(k=>{ if(m[k]) cur[k]=true; else delete cur[k]; });
+  if(!u.deckOff||typeof u.deckOff!=="object") u.deckOff={};
+  if(Object.keys(cur).length) u.deckOff[kid]=cur; else delete u.deckOff[kid];
+  if(udpLive()) db.ref("unitStudies/"+unitId+"/deckOff/"+kid).update(m);
+  return m;
+}
+// unitEnroll's / ckwCreate's own refusals: then nothing is saved and they say why, as before.
+function udpWouldStart(u,kid,ck){ return !!u&&!(u.enrolled||{})[kid]&&!(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u))
+  &&!(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u))&&!(typeof ubUnchecked==="function"&&ubUnchecked(u).length)&&!(ck&&typeof ckwSessionFor==="function"&&ckwSessionFor(kid,u.id)); }
+function udpB(bg,fg,bd){ return 'padding:6px 12px;border-radius:9px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'; }
+const UDP_BOX='margin-top:8px;border:1.5px solid var(--border);border-radius:11px;padding:9px 11px;background:#faf8f5;font-size:11px;color:#374151';
+function udpJ(esc){ return v=>esc(String(v)).replace(/'/g,"\\'"); }
+// The ticks (the + Kid form and the check-up form); fn = the toggle's name.
+function udpPickHtml(u,off,fn,esc){ const J=udpJ(esc);
+  return '<div style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px">'+udpDeckList(u).map(d=>{ const on=!(off&&off[d.key]);
+    return '<label style="display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:'+(on?'#1f2937':'#9ca3af')+';cursor:pointer"><input type="checkbox"'+(on?' checked':'')+' onchange="'+fn+'(\''+J(d.key)+'\')">'+esc(d.key)+' <span style="font-weight:600;color:var(--muted)">· '+udpCards(d).length+'</span></label>'; }).join('')+'</div>'; }
+let udpForm=null, udpAddForm=null;   // {unitId,kid,off} · {unitId,kid,deck}
+// Mom's + Kid tap (unitEnroll(…,1)) on a unit with 2+ decks: open the ticks on the unit's page. true = asked.
+function udpAsk(u,kid){ if(udpDeckList(u).length<2) return false; udpForm={unitId:u.id,kid:kid,off:{}}; udpAddForm=null;
+  if(typeof unitOpenId!=="undefined"&&unitOpenId!==u.id&&typeof openUnit==="function") openUnit(u.id); else udpRe(); return true; }
+function udpTog(o,dk){ if(o[dk]) delete o[dk]; else o[dk]=true; udpRe(); }
+function udpToggle(dk){ if(udpForm) udpTog(udpForm.off,dk); }
+function udpCkToggle(dk){ if(typeof ckwForm!=="undefined"&&ckwForm) udpTog(ckwForm.off||(ckwForm.off={}),dk); }
+function udpClose(){ udpForm=null; udpRe(); }
+function udpGo(){ const F=udpForm, u=F&&udpU(F.unitId); if(!u||!udpCount(u,F.off)) return;
+  udpForm=null; if(udpWouldStart(u,F.kid,false)) udpSave(F.unitId,F.kid,F.off); unitEnroll(F.unitId,F.kid); }
+// Run by ckwGo before ckwCreate: false = don't start (no deck ticked).
+function udpCkSave(F){ const u=udpU(F.unitId); if(!u||(u.enrolled||{})[F.kid]) return true; if(!udpCount(u,F.off)) return false;
+  if(udpWouldStart(u,F.kid,true)) udpSave(F.unitId,F.kid,F.off); return true; }
+function udpCk(kid,unitId){ const s=(typeof ckwSessionFor==="function")?ckwSessionFor(kid,unitId):null;
+  return {s:s,running:!!(s&&!(((masteryData[kid+"_checkup"]||{})[s.sid]||{}).fin))}; }
+function udpAddOpen(unitId,kid,dk){ if(!(typeof momHere==="function"&&momHere())) return; udpAddForm={unitId:unitId,kid:kid,deck:dk}; udpForm=null; udpRe(); }
+function udpAddClose(){ udpAddForm=null; udpRe(); }
+// ＋ a left-out deck: how "start" | "checkup". Returns the cards it started ({index:item}), or null when refused.
+function udpAdd(how){
+  const F=udpAddForm, u=F&&udpU(F.unitId); if(!u||!(typeof momHere==="function"&&momHere())||!((u.enrolled||{})[F.kid])||!udpOff(u,F.kid).has(F.deck)) return null;
+  const C=udpCk(F.kid,F.unitId), d=udpDeckList(u).find(x=>x.key===F.deck); if(!d||C.running||(how==="checkup"&&C.s)) return null;
+  udpAddForm=null;
+  const k=udpKey(F.deck), cur=Object.assign({},u.deckOff[F.kid]); delete cur[k];
+  if(Object.keys(cur).length) u.deckOff[F.kid]=cur; else delete u.deckOff[F.kid];
+  if(udpLive()) db.ref("unitStudies/"+F.unitId+"/deckOff/"+F.kid+"/"+k).remove();
+  const uv=Object.assign({},u,{decks:[d]}); let iu={};   // just this deck, the way the unit puts every deck in a kid's list
+  if(typeof ckwEnroll==="function") ckwEnroll(uv,F.kid);
+  if(how==="start"&&typeof ckwStart==="function"){ iu=ckwStart(F.kid,uv); if(udpLive()&&Object.keys(iu).length) db.ref("mastery/"+F.kid).update(iu); }
+  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
+  if(how==="checkup"&&typeof ckwOpen==="function") ckwOpen(F.unitId,F.kid); else udpRe();
+  return iu;
+}
+// The unit page (Mom), after the check-up rows: the + Kid form, then each started kid's left-out decks.
+function udpRowsHtml(u,roster,esc){
+  if(!u||!(typeof momHere==="function"&&momHere())||(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u))) return "";
+  const J=udpJ(esc), nmOf=k=>(typeof cap==="function")?cap(k):k, F=udpForm, A=udpAddForm; let h='';
+  if(F&&F.unitId===u.id&&!((u.enrolled||{})[F.kid])){ const nm=esc(nmOf(F.kid)), n=udpCount(u,F.off);
+    h+='<div style="'+UDP_BOX+'"><div style="font-size:12px;font-weight:800;color:#1f2937">Start '+nm+' — which decks?</div><div style="font-weight:600;color:var(--muted);margin-top:2px">Untick a deck '+nm+' shouldn’t get. It stays out of '+nm+'’s cards; you can add it later here.</div>'
+      +udpPickHtml(u,F.off,"udpToggle",esc)+'<div style="display:flex;gap:8px;margin-top:6px"><button onclick="udpGo()" '+(n?'':'disabled ')+'style="'+udpB("#2d6a4f","#fff","#2d6a4f")+'">Start '+nm+' · '+n+' cards</button><button onclick="udpClose()" style="'+udpB("#fff","var(--muted)","var(--border)")+'">Cancel</button></div></div>'; }
+  (roster||[]).forEach(k=>{
+    const off=((u.enrolled||{})[k])?udpOff(u,k):new Set(); if(!off.size) return;
+    const nm=esc(nmOf(k)), C=udpCk(k,u.id);
+    h+='<div style="margin-top:8px;font-size:11px;color:#374151;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>Left out for '+nm+':</b>';
+    if(C.running){ h+=[...off].map(esc).join(', ')+' <span style="color:var(--muted)">— add one when the check-up is done</span></div>'; return; }
+    h+=[...off].map(dk=>'<button onclick="udpAddOpen(\''+J(u.id)+'\',\''+J(k)+'\',\''+J(dk)+'\')" style="'+udpB("#fff","#1f2937","var(--border)")+';font-size:11px;padding:4px 9px">＋ '+esc(dk)+'</button>').join('')+'</div>';
+    if(!(A&&A.unitId===u.id&&A.kid===k&&off.has(A.deck))) return;
+    const d=udpDeckList(u).find(x=>x.key===A.deck);
+    h+='<div style="'+UDP_BOX+'"><div style="font-size:12px;font-weight:800;color:#1f2937">＋ '+esc(A.deck)+' for '+nm+' · '+(d?udpCards(d).length:0)+' cards</div><div style="font-weight:600;color:var(--muted);margin-top:2px">▶ Start it: the first few cards start now, the rest a few at a time.'+(C.s?'':' 🩺 Check-up first: you ask '+nm+' every card not started yet, once.')+'</div>'
+      +'<div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap"><button onclick="udpAdd(\'start\')" style="'+udpB("#2d6a4f","#fff","#2d6a4f")+'">▶ Start it</button>'+(C.s?'':'<button onclick="udpAdd(\'checkup\')" style="'+udpB("#f0fdfa","#0f766e","#99f6e4")+'">🩺 Check-up first</button>')
+      +'<button onclick="udpAddClose()" style="'+udpB("#fff","var(--muted)","var(--border)")+'">Cancel</button></div></div>';
+  });
+  return h;
+}
+// UNITDECKPICK_END
 // SPELLPATH_START — 🐝 Spelling Path: spelling for 3rd–4th grade as a unit with a drill, for a family that does not own a
 // spelling book (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built and
 // done"; piece 7, "Spelling 3rd–4th … adding endings (drop the e, double the letter, y to i) … hard words"; the gap named in the
@@ -64846,100 +64940,6 @@ function splSpec(kid){
 }
 UA_ATTACH.spelling_path={ get ellis(){ return splSpec("ellis"); } };
 // SPELLPATH_END
-// UNITDECKPICK_START — 🗂 Mom picks which decks a kid gets, in a unit WITHOUT stages (the hub's ask 2026-12-03, from another family's
-// answers that day: each of her two girls gets only some of the Language Arts decks). + Kid on the unit page (unitEnroll(…,1)) and
-// 🩺 Check-up first show the decks, all ticked — ticked as is = exactly today's start. An unticked deck is saved for
-// that kid only: unitStudies/<unit>/deckOff/<kid>/<deck> = true (no leaf at all when every deck is ticked; an old leaf now ticked is
-// cleared). It never enters that kid's list, modes, backs or gates (udpKeep, read by unitEnroll and the check-up's enrolment, start,
-// cards and hold), so it is never started, asked, held or handed out later. "Left out for <Kid>: ＋ <deck>" adds it back: ▶ Start it
-// (its first few cards start) or 🩺 Check-up first (only with no check-up record for the unit); not while a check-up still asks.
-// One-deck and staged units never see a pick. Writes are targeted, and only when db && !_dryRun().
-function udpKey(dk){ return typeof haKey==="function"?haKey(dk):String(dk); }
-function udpLive(){ return typeof db!=="undefined"&&!!db&&!(typeof _dryRun==="function"&&_dryRun()); }
-function udpRe(){ try{ const el=document.getElementById("content"); if(el&&typeof renderUnits==="function") renderUnits(el); }catch(e){} }
-function udpU(id){ return (typeof unitStudies!=="undefined"&&unitStudies)?unitStudies[id]:null; }
-function udpDeckList(u){ return (Array.isArray(u&&u.decks)?u.decks:Object.values((u&&u.decks)||{})).filter(d=>d&&d.key!=null&&d.key!==""); }
-function udpCards(d){ return (Array.isArray(d.cards)?d.cards:Object.values(d.cards||{})).filter(c=>c&&c.name!=null&&String(c.name)!==""); }
-function udpOff(u,kid){ const m=(u&&u.deckOff&&kid!=null)?u.deckOff[kid]:null, out=new Set(); if(m&&typeof m==="object") udpDeckList(u).forEach(d=>{ if(m[udpKey(d.key)]) out.add(d.key); }); return out; }
-// The decks a kid gets, from the caller's own list — the SAME list back when nothing is left out.
-function udpKeep(u,kid,list){ const off=udpOff(u,kid); return off.size?list.filter(d=>!(d&&off.has(d.key))):list; }
-function udpCount(u,off){ return udpDeckList(u).filter(d=>!(off&&off[d.key])).reduce((n,d)=>n+udpCards(d).length,0); }
-// One kid's pick → {leaf:true} per deck left out, {leaf:null} for an old leaf now ticked; nothing to change → no write.
-function udpSave(unitId,kid,off){
-  const u=udpU(unitId); if(!u||kid==null) return null;
-  const had=(u.deckOff&&u.deckOff[kid])||{}, m={};
-  udpDeckList(u).forEach(d=>{ const k=udpKey(d.key); if(off&&off[d.key]){ if(!had[k]) m[k]=true; } else if(had[k]) m[k]=null; });
-  if(!Object.keys(m).length) return m;
-  const cur=Object.assign({},had); Object.keys(m).forEach(k=>{ if(m[k]) cur[k]=true; else delete cur[k]; });
-  if(!u.deckOff||typeof u.deckOff!=="object") u.deckOff={};
-  if(Object.keys(cur).length) u.deckOff[kid]=cur; else delete u.deckOff[kid];
-  if(udpLive()) db.ref("unitStudies/"+unitId+"/deckOff/"+kid).update(m);
-  return m;
-}
-// unitEnroll's / ckwCreate's own refusals: then nothing is saved and they say why, as before.
-function udpWouldStart(u,kid,ck){ return !!u&&!(u.enrolled||{})[kid]&&!(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u))
-  &&!(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u))&&!(typeof ubUnchecked==="function"&&ubUnchecked(u).length)&&!(ck&&typeof ckwSessionFor==="function"&&ckwSessionFor(kid,u.id)); }
-function udpB(bg,fg,bd){ return 'padding:6px 12px;border-radius:9px;border:1.5px solid '+bd+';background:'+bg+';color:'+fg+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif'; }
-const UDP_BOX='margin-top:8px;border:1.5px solid var(--border);border-radius:11px;padding:9px 11px;background:#faf8f5;font-size:11px;color:#374151';
-function udpJ(esc){ return v=>esc(String(v)).replace(/'/g,"\\'"); }
-// The ticks (the + Kid form and the check-up form); fn = the toggle's name.
-function udpPickHtml(u,off,fn,esc){ const J=udpJ(esc);
-  return '<div style="display:flex;flex-direction:column;gap:3px;margin:6px 0 4px">'+udpDeckList(u).map(d=>{ const on=!(off&&off[d.key]);
-    return '<label style="display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:'+(on?'#1f2937':'#9ca3af')+';cursor:pointer"><input type="checkbox"'+(on?' checked':'')+' onchange="'+fn+'(\''+J(d.key)+'\')">'+esc(d.key)+' <span style="font-weight:600;color:var(--muted)">· '+udpCards(d).length+'</span></label>'; }).join('')+'</div>'; }
-let udpForm=null, udpAddForm=null;   // {unitId,kid,off} · {unitId,kid,deck}
-// Mom's + Kid tap (unitEnroll(…,1)) on a unit with 2+ decks: open the ticks on the unit's page. true = asked.
-function udpAsk(u,kid){ if(udpDeckList(u).length<2) return false; udpForm={unitId:u.id,kid:kid,off:{}}; udpAddForm=null;
-  if(typeof unitOpenId!=="undefined"&&unitOpenId!==u.id&&typeof openUnit==="function") openUnit(u.id); else udpRe(); return true; }
-function udpTog(o,dk){ if(o[dk]) delete o[dk]; else o[dk]=true; udpRe(); }
-function udpToggle(dk){ if(udpForm) udpTog(udpForm.off,dk); }
-function udpCkToggle(dk){ if(typeof ckwForm!=="undefined"&&ckwForm) udpTog(ckwForm.off||(ckwForm.off={}),dk); }
-function udpClose(){ udpForm=null; udpRe(); }
-function udpGo(){ const F=udpForm, u=F&&udpU(F.unitId); if(!u||!udpCount(u,F.off)) return;
-  udpForm=null; if(udpWouldStart(u,F.kid,false)) udpSave(F.unitId,F.kid,F.off); unitEnroll(F.unitId,F.kid); }
-// Run by ckwGo before ckwCreate: false = don't start (no deck ticked).
-function udpCkSave(F){ const u=udpU(F.unitId); if(!u||(u.enrolled||{})[F.kid]) return true; if(!udpCount(u,F.off)) return false;
-  if(udpWouldStart(u,F.kid,true)) udpSave(F.unitId,F.kid,F.off); return true; }
-function udpCk(kid,unitId){ const s=(typeof ckwSessionFor==="function")?ckwSessionFor(kid,unitId):null;
-  return {s:s,running:!!(s&&!(((masteryData[kid+"_checkup"]||{})[s.sid]||{}).fin))}; }
-function udpAddOpen(unitId,kid,dk){ if(!(typeof momHere==="function"&&momHere())) return; udpAddForm={unitId:unitId,kid:kid,deck:dk}; udpForm=null; udpRe(); }
-function udpAddClose(){ udpAddForm=null; udpRe(); }
-// ＋ a left-out deck: how "start" | "checkup". Returns the cards it started ({index:item}), or null when refused.
-function udpAdd(how){
-  const F=udpAddForm, u=F&&udpU(F.unitId); if(!u||!(typeof momHere==="function"&&momHere())||!((u.enrolled||{})[F.kid])||!udpOff(u,F.kid).has(F.deck)) return null;
-  const C=udpCk(F.kid,F.unitId), d=udpDeckList(u).find(x=>x.key===F.deck); if(!d||C.running||(how==="checkup"&&C.s)) return null;
-  udpAddForm=null;
-  const k=udpKey(F.deck), cur=Object.assign({},u.deckOff[F.kid]); delete cur[k];
-  if(Object.keys(cur).length) u.deckOff[F.kid]=cur; else delete u.deckOff[F.kid];
-  if(udpLive()) db.ref("unitStudies/"+F.unitId+"/deckOff/"+F.kid+"/"+k).remove();
-  const uv=Object.assign({},u,{decks:[d]}); let iu={};   // just this deck, the way the unit puts every deck in a kid's list
-  if(typeof ckwEnroll==="function") ckwEnroll(uv,F.kid);
-  if(how==="start"&&typeof ckwStart==="function"){ iu=ckwStart(F.kid,uv); if(udpLive()&&Object.keys(iu).length) db.ref("mastery/"+F.kid).update(iu); }
-  try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){}
-  if(how==="checkup"&&typeof ckwOpen==="function") ckwOpen(F.unitId,F.kid); else udpRe();
-  return iu;
-}
-// The unit page (Mom), after the check-up rows: the + Kid form, then each started kid's left-out decks.
-function udpRowsHtml(u,roster,esc){
-  if(!u||!(typeof momHere==="function"&&momHere())||(typeof _unitStagedEnrollPending==="function"&&_unitStagedEnrollPending(u))) return "";
-  const J=udpJ(esc), nmOf=k=>(typeof cap==="function")?cap(k):k, F=udpForm, A=udpAddForm; let h='';
-  if(F&&F.unitId===u.id&&!((u.enrolled||{})[F.kid])){ const nm=esc(nmOf(F.kid)), n=udpCount(u,F.off);
-    h+='<div style="'+UDP_BOX+'"><div style="font-size:12px;font-weight:800;color:#1f2937">Start '+nm+' — which decks?</div><div style="font-weight:600;color:var(--muted);margin-top:2px">Untick a deck '+nm+' shouldn’t get. It stays out of '+nm+'’s cards; you can add it later here.</div>'
-      +udpPickHtml(u,F.off,"udpToggle",esc)+'<div style="display:flex;gap:8px;margin-top:6px"><button onclick="udpGo()" '+(n?'':'disabled ')+'style="'+udpB("#2d6a4f","#fff","#2d6a4f")+'">Start '+nm+' · '+n+' cards</button><button onclick="udpClose()" style="'+udpB("#fff","var(--muted)","var(--border)")+'">Cancel</button></div></div>'; }
-  (roster||[]).forEach(k=>{
-    const off=((u.enrolled||{})[k])?udpOff(u,k):new Set(); if(!off.size) return;
-    const nm=esc(nmOf(k)), C=udpCk(k,u.id);
-    h+='<div style="margin-top:8px;font-size:11px;color:#374151;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>Left out for '+nm+':</b>';
-    if(C.running){ h+=[...off].map(esc).join(', ')+' <span style="color:var(--muted)">— add one when the check-up is done</span></div>'; return; }
-    h+=[...off].map(dk=>'<button onclick="udpAddOpen(\''+J(u.id)+'\',\''+J(k)+'\',\''+J(dk)+'\')" style="'+udpB("#fff","#1f2937","var(--border)")+';font-size:11px;padding:4px 9px">＋ '+esc(dk)+'</button>').join('')+'</div>';
-    if(!(A&&A.unitId===u.id&&A.kid===k&&off.has(A.deck))) return;
-    const d=udpDeckList(u).find(x=>x.key===A.deck);
-    h+='<div style="'+UDP_BOX+'"><div style="font-size:12px;font-weight:800;color:#1f2937">＋ '+esc(A.deck)+' for '+nm+' · '+(d?udpCards(d).length:0)+' cards</div><div style="font-weight:600;color:var(--muted);margin-top:2px">▶ Start it: the first few cards start now, the rest a few at a time.'+(C.s?'':' 🩺 Check-up first: you ask '+nm+' every card not started yet, once.')+'</div>'
-      +'<div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap"><button onclick="udpAdd(\'start\')" style="'+udpB("#2d6a4f","#fff","#2d6a4f")+'">▶ Start it</button>'+(C.s?'':'<button onclick="udpAdd(\'checkup\')" style="'+udpB("#f0fdfa","#0f766e","#99f6e4")+'">🩺 Check-up first</button>')
-      +'<button onclick="udpAddClose()" style="'+udpB("#fff","var(--muted)","var(--border)")+'">Cancel</button></div></div>';
-  });
-  return h;
-}
-// UNITDECKPICK_END
 // Per-deck flip style (shared): "desc" (name+pic → description) or "name" (pic → name).
 function unitSetFlipFace(unitId,deckKey,mode){
   if(!momHere()) return;

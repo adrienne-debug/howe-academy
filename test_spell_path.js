@@ -51,7 +51,7 @@ function boot(src, o) {
 console.log("\n1. index.html");
 const A = "// SPELLPATH_START", B = "// SPELLPATH_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf(B + "// UNITDECKPICK_START") > 0, "one SPELLPATH block, after STARTER_UNITS (it adds its row from outside, so the built-in list ends as before)");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf("// UNITDECKPICK_END\n" + A) > 0, "one SPELLPATH block, after STARTER_UNITS (it adds its row from outside, so the built-in list ends as before)");
 ok(/2026-12-24/.test(blk) && /his rule 2026-12-18/.test(blk) && /credit for what they have done/.test(blk) && /NOTES_app_blocks\.md § SPELLPATH/.test(blk) && /test_spell_path\.js/.test(blk), "its header: the dated ask, his words on credit, the rule it follows, the test, the notes pointer");
 ok(!FB.test(code(blk)) && HTML.indexOf("\u{1F500}") < 0, "no Firebase or storage in the block; no 🔀 in index.html");
 const named = code(blk).split("\n").filter((l) => NAMES.test(l));

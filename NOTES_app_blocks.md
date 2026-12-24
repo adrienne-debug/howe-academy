@@ -2515,7 +2515,7 @@ How-to and the two hook-up rows are assigned from inside it.
 (New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list ("send out tons of sessions and get all the things
 built and done"), piece 7 "Spelling 3rd–4th", with his words the same day that overlaps should be merged and "current families
 have credit for what they have done". Test `test_spell_path.js`; fixture `test_fixtures/spell_path_out.js` (`out` for
-index.html, `nb` for notebooks.js; controlChain "2026-12-24"). The block sits right before `// UNITDECKPICK_START`, outside
+index.html, `nb` for notebooks.js; controlChain "2026-12-24"). The block sits right after `// UNITDECKPICK_END`, outside
 `STARTER_UNITS_START…END` (test_env_unit wants its unit last inside), and touches no other line: the registry row and the hook-up row are assigned
 from inside it. Nothing in it writes.
 
