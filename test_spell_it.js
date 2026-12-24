@@ -11,7 +11,7 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const SRC = require("./test_fixtures/spell_path_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🐝 NB_SPELL34 (2026-12-24, test_spell_path.js) uses this page in the 3rd–4th notebook — taken out first, so this test reads the 1st–2nd page alone
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o);

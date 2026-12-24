@@ -408,6 +408,7 @@
 "showMonarchBio":{"file":"index.html","need":"one","reach":["[nbSelectedKid+\"_visuals\"]"],"writes":[]},
 "sortFinish":{"file":"games.js","need":"one","reach":["[kid+\"_settings\"]","whole:mirror"],"writes":["update mastery/<v>_settings/match_best"]},
 "spellFinish":{"file":"index.html","need":"one","reach":["[kid+\"_settings\"]","whole:mirror"],"writes":["update mastery/<v>_settings/match_best"]},
+"splHeldStage":{"file":"index.html","need":"one","reach":["[kid]"],"writes":[]},
 "sprintGenerateFromPool":{"file":"index.html","need":"one","reach":[".history","[masteryKid]"],"writes":[]},
 "sprintLiveShowResult":{"file":"index.html","need":"one","reach":[".sprintLog"],"writes":[]},
 "sprintLogResult":{"file":"index.html","need":"whole","reach":[".sprintLog","whole:keys","whole:mirror"],"writes":["push mastery/sprintLog/<v>"]},

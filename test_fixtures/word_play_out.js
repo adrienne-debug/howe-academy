@@ -6,6 +6,7 @@
  */
 "use strict";
 function nb(s) {
+  s = require("./spell_path_out.js").nb(s);   // 🐝 NB_SPELL34 (2026-12-24) is newer and draws its Word Play page with this block's box styles: taken out first
   const A = "  // WORDPLAY_START", B = "  // WORDPLAY_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("word_play_out: WORDPLAY is not one marked block");
