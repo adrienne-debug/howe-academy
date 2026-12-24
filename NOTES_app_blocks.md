@@ -2644,3 +2644,20 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
 - `PICV_WORDS`: word → [kind, picture, the other picture, show-it line, own draw-it line]. Must hold exactly the unit's 44 words
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
+
+## UNITFAM
+
+- Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
+  flat list. Display only: the block (index.html, right after UNITDEL_END) writes nothing, starts nothing and reads no child's
+  cards. It decides the order rows are drawn in and puts a small heading where the family changes.
+- `UFAM_LIST` = the families in order (key, picture, name). `UFAM_UNITS` = each family's units in teaching order, as SHORT
+  names (the id without its `_path` ending; `ufamIdx` accepts both). Short on purpose: many units' own tests check that their
+  id appears nowhere else in the app.
+- **How a new unit joins:** `family:"<key>"` on its own STARTER_UNITS record, plus `familyOrder:<number>` if its place matters
+  (listed units count 0, 1, 2 …; left out = after them). Put it on a lazy unit's shell too. Nothing in the block changes.
+  A saved copy from before the record had the word is looked up from the code's record (`ufamFromCode`, asked once).
+- No family: a Builder unit stays under "Ours", a book's unit under "Book companions" (both on top, as before), any other
+  ready-made unit under "More units" at the end.
+- Hooks, each one guarded line: `utsLibraryHTML`, `utsKidHTML` (order + two headings), `_starterUnitsHtml` (order + heading).
+  Without the block every screen draws as before. `ufamGroups(units)` → `[{id,label,units}]` for any other screen.
+- Test: `test_unit_families.js`.
