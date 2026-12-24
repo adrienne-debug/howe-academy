@@ -15,7 +15,8 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
-const SRC = require("./test_fixtures/lib_unit_rule_out.js").nb(rd("notebooks.js")), IX = rd("index.html");
+// ✏️ WRITEPATH (2026-12-24, test_writing_path.js): the Writing path card hangs itself under this card from its own block — taken out of index.html first
+const SRC = require("./test_fixtures/lib_unit_rule_out.js").nb(rd("notebooks.js")), IX = require("./test_fixtures/writing_path_out.js").out(rd("index.html"));
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const J = (x) => JSON.stringify(x);
