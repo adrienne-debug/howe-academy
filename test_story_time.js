@@ -14,8 +14,10 @@
 //      Story words page never counts these cards
 //   7. the fixture: test_fixtures/story_time_out.js takes STORYTIME out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+// 📖 READSKILLS (Stages 5–13 on the end of the same path, 2026-12-24, test_read_skills.js) is newer: this test checks the tree with it taken out
+const RSKFIX = require("./test_fixtures/read_skills_out.js");
+const HTML = RSKFIX.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = RSKFIX.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/story_time_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

@@ -10,6 +10,7 @@
  */
 "use strict";
 function out(s) {
+  s = require("./read_skills_out.js").out(s);   // 📖 READSKILLS (Stages 5–13, 2026-12-24) is newer and sits right after STORYTIME_END: taken out first
   const A = "// STORYTIME_START", B = "// STORYTIME_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s[a - 1] !== "\n") throw new Error("story_time_out: STORYTIME is not one marked block");
@@ -18,6 +19,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./read_skills_out.js").nb(s);   // 📖 NB_READSKILLS (2026-12-24) is newer and sits right after NB_STORYTIME_END: taken out first
   const A = "  // NB_STORYTIME_START", B = "  // NB_STORYTIME_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("story_time_out: NB_STORYTIME is not one marked block");
