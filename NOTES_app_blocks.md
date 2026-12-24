@@ -2364,6 +2364,45 @@ checks the tree with it taken out).
 - Writes: none.
 
 
+
+## READSKILLS
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"; the list's piece 8 = reading skills past main idea, as stages 5 and up of the Story Words Path, the notebook
+page following) and, the same day, on overlaps: "make sure current families have credit for what they have done". His rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Test
+`test_read_skills.js`; fixture `test_fixtures/read_skills_out.js` (`out` for index.html, `nb` for notebooks.js; opted into
+`control_chain.js`, "2026-12-25r"; `story_time_out.js` runs it first, and `test_story_time.js` checks the tree with it taken out).
+
+- **Where**: index.html `READSKILLS`, right after `STORYTIME_END` (above CLOCKPATH_START). It edits no other line: it wraps the
+  `story_words_path` registry row (starterVer 2 → 3), `stwText` (finds these texts by title) and `stwVis` (their words are set
+  at 18px, not 22px: they are twice as long).
+- **RSK_STAGES**: 5 Problem and solution · 6 Character traits · 7 Cause and effect · 8 Lesson and theme · 9 Point of view ·
+  10 Fact or opinion · 11 Key details and summary · 12 Nonfiction parts · 13 Clues and inferences. 139 cards in the same
+  "Story Words" deck, ordered after the 83 that were there (order 84 …). Word cards first in each stage, then text cards.
+- **Credit**: nothing that was there moves — same unit id, same deck, stage numbers go on from 5, every old card keeps its name
+  and order. A family's copy gets the stages by ＋ Add the new stages (149 record writes, no kid's list written).
+- **RSK_TEXTS**: ten texts of five or six sentences (45–70 words). Six stories — three first person (I, me), three third person
+  (one is the fable of the crow and the pitcher, retold) — and four with true facts, each with ONE opinion sentence in it.
+  A text card's name is its question with the title in “ ” (`RSK_ASK`), its back from `RSK_BACK`. No quote marks or
+  apostrophes anywhere in a text (card names are keys). Stage 10 also has twelve "Fact or opinion: …" sentence cards; Stage 12
+  is word cards only (heading, caption, glossary, index, table of contents …).
+- **No overlap**: no other starter unit had a card on any of these (checked 2026-12-24; the test checks names again). Similes,
+  metaphors, idioms, synonyms and antonyms are NOT here: the vocabulary unit's "Word Skills" deck has them.
+- **Notebook** (notebooks.js `NB_READSKILLS`, right after `NB_STORYTIME_END`; names start `rdk` / `RDK_` because `rs` / `RS_` is
+  the reasoning ladder's): wraps `swWeek`, `swBody`, `swKey` and edits no other line. A child with ONE card of Stages 5–13 gets
+  the same Story words page (same place, same header) drawn from here: "My reading words", one of the ten texts the child has a
+  card for (two in a week with no Read and answer: a story and true facts) with up to three asks — the newest skills, one place
+  taking turns among the older ones — then the same skills about that week's Read and answer passages by kind, then a small
+  made-up book page with four numbered parts to name (Nonfiction parts reached; every week while it is the newest stage, every
+  other week after) or a box about the child's own book. `rdkTrim` cuts a list of asks to the lines there is room for (measured
+  in Chrome: fits at every stage over ten weeks, with and without Read and answer). A card's kind comes from its name
+  (`rdkKindOf`): the why / clue questions by exact name, the rest by their reading word. No card of these stages → the page
+  NB_STORYWORDS makes, byte for byte.
+- Not done: Ellis's, Lincoln's and the Pre-K/K notebooks have no Story words page; not in the one-tap grade start or the
+  weekly feed (a 3rd grader starts at Stage 5 by the Start form); compare and contrast, text structure and poem / play parts
+  beyond three word cards; Burris and DeWalt not synced; not seen on a real device or printed.
+
 ## STAGEFRONT
 
 (New block, 2026-12-23.) The follow-up to the Pre-K/K stages of the Story Words Path (STORYTIME), Science Starters and First

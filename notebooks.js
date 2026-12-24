@@ -3886,6 +3886,195 @@
   }
   // NB_STORYTIME_END
 
+  // NB_READSKILLS_START — 📖 the weekly Story words page for a child on the 3rd–4th grade stages of the 📖 Story Words Path
+  // (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done";
+  // the list's piece 8 is reading skills past main idea, with the notebook page following; his rule 2026-12-18: everything in
+  // the notebook comes from a unit that is on and feeds the drill). The stages are index.html READSKILLS: 5 problem and
+  // solution, 6 character traits, 7 cause and effect, 8 lesson and theme, 9 point of view, 10 fact or opinion, 11 key details
+  // and summary, 12 nonfiction parts, 13 clues and inferences. Once a child has ONE card of those stages, the Story words page
+  // (same place in the notebook, same header) asks these skills instead of who / where / real or made up / mostly about:
+  //   · it asks only the skills the drill has reached (a later stage brings the earlier ones along), the newest ones first;
+  //   · one of the unit's ten longer texts the child has a card for (one being learned first; the learned ones take turns by
+  //     week), with a line to write each answer on. A story is asked story things, true facts are asked fact things;
+  //   · this week's reading — when the 📖 Read and answer pages print this week: the same skills about each of those passages;
+  //   · last, either a small made-up book page whose parts the child names (when Nonfiction parts is reached), or a box about
+  //     a book the child is reading.
+  // The page prints the asks only; the answers are on the grown-up's page. A child with no card of these stages gets the page
+  // NB_STORYWORDS made, byte for byte. This block edits no other line: it wraps swWeek, swBody and swKey, so both notebooks
+  // that print the page (the 1st-grade notebook and the 📚 library notebooks, where 3rd–4th grade lives) follow by themselves.
+  // RDK_TEXTS is index.html RSK_TEXTS, kept the same by test_read_skills.js. Writes nothing.
+  var RDK_TEXTS = [
+    { t: "The Last Seat", e: "\uD83D\uDE8C", made: true, pov: "third", x: "The bus was almost full when an old man climbed on with his cane. Lena had the last seat, and she was tired from soccer. She stood up anyway and waved him over. The man sat down with a happy sigh. Lena held the pole the whole way home and felt glad.", prob: "The old man has no place to sit", sol: "Lena gives him her seat", who: "Lena", trait: "Kind", how: "she gives up her seat even though she is tired", lesson: "Being kind is worth a little trouble", themes: ["kindness", "honesty", "courage"], theme: "Kindness", cq: "Why is Lena tired", cause: "She has been playing soccer", iq: "How can you tell the old man needed to sit", inf: "He walks with a cane and sighs when he sits", sum: "Lena is tired, but she gives her bus seat to an old man who needs it" },
+    { t: "The Broken Vase", e: "\uD83C\uDFFA", made: true, pov: "first", teller: "The child who broke the vase", x: "I was tossing my ball in the hall when I heard a crash. The blue vase that Grandma loved lay in pieces on the floor. My stomach hurt all afternoon. At dinner I took a deep breath and told her what I had done. Grandma hugged me and said the truth mattered more than any vase.", prob: "The child broke the vase that Grandma loved", sol: "The child tells Grandma the truth", who: "the child", trait: "Honest", how: "the child tells the truth even though it is hard", lesson: "Tell the truth, even when it is hard", themes: ["teamwork", "honesty", "patience"], theme: "Honesty", cq: "Why does the vase break", cause: "A ball was tossed in the hall", iq: "How does the child feel after the crash", inf: "Worried: the story says my stomach hurt all afternoon", sum: "A child breaks a vase playing ball inside, tells Grandma the truth and is forgiven" },
+    { t: "The Crow and the Pitcher", e: "\uD83D\uDC26", made: true, pov: "third", x: "A thirsty crow found a pitcher with a little water at the bottom. Her beak could not reach it. She pushed, but the pitcher was too heavy to tip. Then she dropped in pebbles, one by one. The water rose higher and higher until she could drink.", prob: "The crow cannot reach the water", sol: "She drops in pebbles until the water rises", who: "the crow", trait: "Clever", how: "she thinks of a new way to get the water", lesson: "Thinking and trying, little by little, gets the job done", themes: ["sharing", "not giving up", "honesty"], theme: "Not giving up", cq: "Why does the water rise", cause: "The pebbles take up room in the pitcher", iq: "How can you tell the crow does not give up easily", inf: "Her first idea fails, so she tries another", sum: "A thirsty crow cannot reach the water in a pitcher, so she drops in pebbles until it rises" },
+    { t: "Tryouts", e: "\uD83C\uDFC0", made: true, pov: "first", teller: "The player who is trying out", x: "My hands shook as I waited for my turn at tryouts. Last year I had missed every shot and gone home early. This year I had practiced in the driveway every night, even in the cold. When the coach called my name, I walked onto the court anyway. I made four shots out of five.", prob: "The player is afraid of missing every shot again", sol: "The player practices every night and tries again", who: "the player", trait: "Hard-working", how: "the player practiced every night, even in the cold", lesson: "Practice and courage pay off", themes: ["hard work", "sharing", "kindness"], theme: "Hard work", cq: "Why does the player make more shots this year", cause: "The player practiced every night", iq: "How does the player feel while waiting", inf: "Nervous: the story says my hands shook", sum: "A player who missed every shot last year practices every night and makes four of five at tryouts" },
+    { t: "The Garden Wall", e: "\uD83E\uDDF1", made: true, pov: "third", x: "A storm knocked down the wall around the school garden, and rabbits ate the lettuce that night. The pile of stones was too big for any one child to move. So Omar made a plan, and everyone carried one stone at a time. By Friday the wall stood again. The class planted new lettuce on Monday.", prob: "The garden wall fell down and rabbits got in", sol: "The class builds the wall again together", who: "Omar", trait: "A leader", how: "he makes a plan that everyone follows", lesson: "A big job gets done when everyone works together", themes: ["honesty", "courage", "teamwork"], theme: "Teamwork", cq: "Why can the rabbits get into the garden", cause: "The storm knocked down the wall", iq: "How can you tell the job took more than one day", inf: "The wall is not up again until Friday", sum: "A storm knocks down the garden wall, and the class works together to build it again" },
+    { t: "A Letter from Camp", e: "\u26FA", made: true, pov: "first", teller: "Jo, who is writing the letter", x: "Dear Dad, I did not want to come to camp, and the first night I cried in my bunk. Then a girl named Rosa showed me how to paddle a canoe. Today we raced across the lake and came in second. I am not sure I want to come home on Saturday. Love, Jo", prob: "Jo is sad and does not want to be at camp", sol: "Jo makes a friend and starts to have fun", who: "Rosa", trait: "Friendly", how: "she shows Jo how to paddle a canoe", lesson: "Something new can turn out better than you expect", themes: ["trying new things", "honesty", "hard work"], theme: "Trying new things", cq: "Why does Jo stop feeling sad", cause: "Jo makes a friend, Rosa", iq: "How can you tell Jo likes camp now", inf: "Jo is not sure about wanting to come home", sum: "Jo is sad at camp at first, then makes a friend and has fun" },
+    { t: "Sea Otters", e: "\uD83E\uDDA6", made: false, x: "Sea otters live in cold ocean water along the coast. They have the thickest fur of any animal, which keeps them warm. An otter floats on its back and cracks open clams with a rock. Otters eat sea urchins, so the kelp forests that urchins chew on can grow tall. Sea otters are the cutest animals in the sea.", op: "Sea otters are the cutest animals in the sea", fact: "They have the thickest fur of any animal", cq: "Why can kelp forests grow tall where sea otters live", cause: "The otters eat the urchins that chew on kelp", iq: "What would likely happen to the kelp if the otters left", inf: "Urchins would eat more of it, with no otters to eat them", sum: "Sea otters keep warm with thick fur, open clams with rocks and help kelp forests grow" },
+    { t: "How Bread Rises", e: "\uD83C\uDF5E", made: false, x: "Bread dough is made with flour, water and yeast. Yeast is a tiny living thing. It eats the sugar in the dough and gives off gas. The gas makes bubbles, so the dough puffs up. In the hot oven the bubbles set and leave little holes in the bread. Warm bread is the best smell in the world.", op: "Warm bread is the best smell in the world", fact: "Yeast is a tiny living thing", cq: "Why does bread dough puff up", cause: "Gas from the yeast makes bubbles in it", iq: "What would dough made without yeast do", inf: "Stay flat: there would be no gas to puff it up", sum: "Yeast in bread dough gives off gas, and the bubbles make the bread rise" },
+    { t: "Mail by Horse", e: "\uD83D\uDC0E", made: false, x: "In 1860 a letter could take weeks to cross the country. The Pony Express used fast riders who changed to a fresh horse every ten miles or so. Their mail went from Missouri to California in about ten days. The riders had the most exciting job in the West. After a year and a half, telegraph wires could send a message in minutes, so the Pony Express closed.", op: "The riders had the most exciting job in the West", fact: "Their mail went from Missouri to California in about ten days", cq: "Why did the Pony Express close", cause: "The telegraph could send a message in minutes", iq: "Why did the riders change horses so often", inf: "A fresh horse runs faster than a tired one", sum: "The Pony Express carried mail across the country by fast horse until the telegraph took its place" },
+    { t: "Footprints on the Moon", e: "\uD83C\uDF19", made: false, x: "The moon has no air and no wind. Footprints that astronauts left in 1969 are still there today, because nothing blows them away. Days on the moon are very hot, and nights are very cold. The moon is the most wonderful place anyone could visit. Astronauts wear suits that carry air to breathe.", op: "The moon is the most wonderful place anyone could visit", fact: "Days on the moon are very hot, and nights are very cold", cq: "Why are the footprints of the astronauts still on the moon", cause: "There is no wind to blow them away", iq: "Why must a space suit carry air", inf: "The moon has no air to breathe", sum: "The moon has no air or wind, so footprints stay for years and astronauts need suits to breathe" }];
+  var RDK_KINDS = ["plot", "trait", "cause", "lesson", "pov", "fo", "sum", "parts", "infer"];   // Stages 5–13, in the drill's order
+  var RDK_WORD = { plot: "Problem and solution", trait: "Character traits", cause: "Cause and effect", lesson: "Lesson and theme", pov: "Point of view", fo: "Fact or opinion", sum: "Summary", parts: "Nonfiction parts", infer: "Clues" };
+  // a card's kind, from its name: the why and the clue questions are a text's own words (looked up); the rest by their reading word
+  var RDK_RE = [["plot", /\bplot\b|parts of a story|problem|solution/i], ["trait", /\btraits?\b| like in \u201C/i], ["cause", /\bcause\b|\beffect\b/i], ["lesson", /\blesson\b|\btheme\b|\bfable\b/i],
+    ["pov", /narrator|first person|third person|point of view|Who tells the story/i], ["sum", /key detail|summary/i], ["fo", /^Fact or opinion: |\bfact\?|opinion/i],
+    ["parts", /heading|caption|diagram|bold print|chapter|glossary|ABC order|timeline|table of contents|stanza|scene|word in the book means/i], ["infer", /inference|evidence/i]];
+  var RDK_NAME = {};
+  RDK_TEXTS.forEach(function (s) { RDK_NAME[s.cq + " in \u201C" + s.t + "\u201D?"] = "cause"; RDK_NAME[s.iq + " in \u201C" + s.t + "\u201D?"] = "infer"; });
+  function rdkKindOf(p) {
+    if (RDK_NAME[p]) return RDK_NAME[p];
+    if (!/\?$|^Fact or opinion: \S|^Give a short summary of \u201C/.test(p)) return "";   // every card of these stages is a question, a sentence to sort or a summary to give
+    for (var i = 0; i < RDK_RE.length; i++) if (RDK_RE[i][1].test(p)) return RDK_RE[i][0];
+    return "";
+  }
+  // what a text can be asked: a story has a problem, a character, a lesson and a teller; true facts have an opinion sentence to find
+  function rdkFits(k, s) { return k === "parts" ? false : (k === "plot" || k === "trait" || k === "lesson" || k === "pov") ? !!s.made : k === "fo" ? !s.made : true; }
+  // a Read and answer passage, by its kind
+  var RDK_READ = { story: ["plot", "trait", "cause", "lesson", "pov", "sum"], facts: ["cause", "fo", "sum"], howto: ["fo", "sum"], poem: ["sum"], letter: ["pov", "sum"] };
+  // the newest `max` of the kinds (highest stage first), one place given to an older one that takes turns by week; in stage order
+  function rdkPick(cand, max, n) {
+    var newest = cand.slice().reverse(), out = newest.slice(0, max);
+    if (newest.length > max && max > 1) { var older = newest.slice(max - 1); out[max - 1] = older[n % older.length]; }
+    if (max === 1 && newest.length) out = [newest[n % Math.min(newest.length, 3)]];   // one ask only: the three newest take turns
+    return RDK_KINDS.filter(function (k) { return out.indexOf(k) >= 0; });
+  }
+  // the page is a fixed size: an ask takes one line or two, and a list of asks is cut (oldest skill first) to the lines there is room for
+  var RDK_ROWS = { plot: 2, fo: 2, sum: 2 };
+  function rdkTrim(asks, rows) {
+    var out = asks.slice(), sum = function () { return out.reduce(function (t, k) { return t + (RDK_ROWS[k] || 1); }, 0); };
+    while (out.length > 1 && sum() > rows) out.shift();
+    return out;
+  }
+  // This week's page: { rdk:true, kinds:[reached], texts:[{ s, asks }], reads:[{ day, title, kind, asks }], box:{ parts:[…] } or { book:kind } }
+  // or null (no card of Stages 5–13). read = the week's Read and answer pages or null.
+  function rdkWeek(ctx, wn, read) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {}, top = -1;
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words" || seen[p]) return; seen[p] = 1;
+      var k = RDK_KINDS.indexOf(rdkKindOf(p)); if (k < 0) return;
+      if (k > top) top = k;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    if (top < 0) return null;
+    var kinds = RDK_KINDS.slice(0, top + 1), n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var learn = [], known = [];
+    RDK_TEXTS.forEach(function (s) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0; });
+      if (!cs.length) return;
+      (cs.some(function (c) { return c.learn; }) ? learn : known).push(s);
+    });
+    var k0 = known.length ? (n * 3) % known.length : 0, l0 = learn.length ? n % learn.length : 0;   // both lists start somewhere new each week
+    var turn = learn.slice(l0).concat(learn.slice(0, l0)).concat(known.slice(k0)).concat(known.slice(0, k0));
+    if (!turn.length) turn = [RDK_TEXTS[0]];   // only word cards so far: the first text the drill will open
+    var newest = RDK_KINDS[top] === "parts" ? RDK_KINDS[top - 1] : RDK_KINDS[top], s = turn[0];
+    for (var i = 0; i < turn.length; i++) if (rdkFits(newest, turn[i])) { s = turn[i]; break; }   // a text the newest skill can be asked about, when the child has one
+    var box = (kinds.indexOf("parts") >= 0 && (RDK_KINDS[top] === "parts" || n % 2 === 1)) ? { parts: [0, 1, 2, 3].map(function (j) { return (j + n) % 4; }) } : { book: newest };
+    var reads = [];
+    ((read && Array.isArray(read.pages)) ? read.pages : []).forEach(function (pg) {
+      var p = pg && pg.x && pg.x.item, title = p ? String(p.title || "").trim() : "";
+      if (!title || reads.length >= 2 || reads.some(function (r) { return r.title === title; })) return;
+      var asks = rdkTrim(rdkPick((RDK_READ[String(p.kind || "")] || []).filter(function (k) { return kinds.indexOf(k) >= 0; }), box.parts ? 1 : 2, n + reads.length), box.parts ? 2 : 3);
+      if (asks.length) reads.push({ day: pg.day, title: title, kind: String(p.kind || ""), asks: asks });
+    });
+    // two texts in a week with no Read and answer pages: a story and one with true facts when the child has both
+    var two = null;
+    if (!reads.length) { turn.forEach(function (x) { if (!two && x !== s && x.made !== s.made) two = x; }); turn.forEach(function (x) { if (!two && x !== s) two = x; }); }
+    var rows = box.parts ? 4 : 5;
+    var texts = (two ? [s, two] : [s]).map(function (x, j) { return { s: x, asks: rdkTrim(rdkPick(kinds.filter(function (k) { return rdkFits(k, x); }), 3, n + j), rows) }; });
+    // room for a sketch under the book box: always with no Read and answer pages, else only when the asks above take few lines
+    var used = 0; texts.concat(reads).forEach(function (x) { x.asks.forEach(function (k) { used += RDK_ROWS[k] || 1; }); });
+    return { rdk: true, kinds: kinds, texts: texts, reads: reads, box: box, roomy: !reads.length || used <= 6 };
+  }
+  var RDK_Q = 'font-size:15.5px;font-weight:800;color:var(--ink);white-space:nowrap;';
+  function rdkLine() { return '<span class="sw-line" style="flex:1 1 0;min-width:60px;height:27px;border-bottom:2px solid var(--sw-dark);"></span>'; }
+  function rdkRow(inner) { return '    <div class="sw-ask" style="display:flex;align-items:flex-end;gap:10px;">' + inner + '</div>\n'; }
+  function rdkQ(txt) { return '<span style="' + RDK_Q + '">' + swEsc(txt) + '</span>'; }
+  function rdkPills(list) { return list.map(function (x) { return '<span class="sw-pick" style="font-size:14.5px;font-weight:700;color:var(--ink);border:2px solid var(--sw-light);border-radius:999px;padding:1px 11px;white-space:nowrap;">' + x + '</span>'; }).join(""); }
+  // the ask rows for one skill: about one of the unit's texts (s) or, with no s, about a passage or a book (the same markup
+  // whatever the answer is — nothing on the page tells it)
+  function rdkAskRows(k, s) {
+    if (k === "plot") return rdkRow(rdkQ("What is the problem?") + rdkLine()) + rdkRow(rdkQ("How is it solved?") + rdkLine());
+    if (k === "trait") return (s ? rdkRow(rdkQ("What is " + s.who + " like?") + rdkLine() + rdkQ("How do you know?") + rdkLine()) : rdkRow(rdkQ("What is the main character like?") + rdkLine()));
+    if (k === "cause") return rdkRow(rdkQ(s ? s.cq + "?" : "Write one thing that happens, and why.") + rdkLine());
+    if (k === "lesson") return rdkRow(rdkQ("What lesson does it teach?") + rdkLine());
+    if (k === "pov") return rdkRow(rdkQ("Who tells it? Circle one.") + rdkPills(["a character (I, me)", "someone outside (he, she, they)"]));
+    if (k === "fo") return s ? rdkRow(rdkQ("Underline the one sentence that is an opinion. Then write one fact:")) + rdkRow(rdkLine()) : rdkRow(rdkQ("Write one fact from it:") + rdkLine());
+    if (k === "sum") return rdkRow(rdkQ("Write a short summary.") + rdkLine()) + rdkRow(rdkLine());
+    if (k === "infer") return rdkRow(rdkQ(s ? s.iq + "?" : "What do you think happens next? What clue tells you?") + rdkLine());
+    return "";
+  }
+  // a small made-up book page with four numbered parts to name (the numbers take turns by week; the page never says which is which)
+  var RDK_PARTS = ["title", "heading", "bold word", "caption"];
+  function rdkNum(i) { return '<span class="rdk-num" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--sw-dark);color:#fff;font-size:11.5px;font-weight:800;">' + (i + 1) + '</span>'; }
+  function rdkPartsBox(order, more) {
+    var bank = RDK_PARTS.map(function (x, i) { return RDK_PARTS[(i + order[0] + 1) % 4]; });
+    return '  <div class="rdk-parts" style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:7px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">🔎 The parts of a nonfiction page. Write the name of each numbered part.</div>\n' +
+      '    <div style="display:flex;gap:16px;align-items:flex-start;">\n' +
+      '      <div class="rdk-mini" style="flex:0 0 300px;border:2px solid var(--sw-mid);border-radius:6px;padding:8px 12px;display:flex;flex-direction:column;gap:5px;background:#fff;">\n' +
+      '        <div style="display:flex;align-items:center;gap:7px;">' + rdkNum(order[0]) + '<span style="font-size:18px;font-weight:800;color:var(--ink);">Sea Otters</span></div>\n' +
+      '        <div style="display:flex;align-items:center;gap:7px;">' + rdkNum(order[1]) + '<span style="font-size:13px;font-weight:800;color:var(--sw-dark);">What otters eat</span></div>\n' +
+      '        <div style="font-size:12px;line-height:1.45;color:var(--ink);display:flex;align-items:center;gap:5px;flex-wrap:wrap;">Otters eat clams, crabs and sea ' + rdkNum(order[2]) + '<span><b style="font-weight:800;">urchins</b>.</span></div>\n' +
+      '        <div style="display:flex;align-items:center;gap:8px;"><span style="flex:0 0 52px;height:40px;border:1.5px solid var(--sw-light);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;">🦦</span>' + rdkNum(order[3]) + '<span style="font-size:11px;font-style:italic;color:var(--ink);">An otter floats on its back.</span></div>\n' +
+      '      </div>\n' +
+      '      <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;">\n' +
+      '        <div class="rdk-bank" style="display:flex;gap:6px;flex-wrap:wrap;">' + bank.map(function (x) { return '<span style="font-size:13px;font-weight:700;color:var(--ink);border:1.5px solid var(--sw-light);border-radius:999px;padding:1px 11px;">' + x + '</span>'; }).join("") + '</div>\n' +
+      [0, 1, 2, 3].map(function (i) { return '        <div class="rdk-part" style="display:flex;align-items:flex-end;gap:8px;">' + rdkNum(i) + '<span style="flex:1 1 0;height:20px;border-bottom:2px solid var(--sw-dark);"></span></div>\n'; }).join("") +
+      '      </div>\n    </div>\n' +
+      (more ? rdkRow(rdkQ("Where in a book do you look up what a word means?") + rdkLine()) + rdkRow(rdkQ("Where do you find the page a chapter starts on?") + rdkLine()) : '') + '  </div>\n';
+  }
+  var RDK_BOOK = { plot: "What is the problem in it?", trait: "What is the main character like? How do you know?", cause: "Write one thing that happened, and why it happened.", lesson: "What lesson or big idea is in it?", pov: "Who tells it? How can you tell?",
+    fo: "Write one fact from it, and one opinion of your own about it.", sum: "Write a short summary of what you read.", infer: "What do you think will happen next? What clue tells you?" };
+  function rdkBookBox(k, more) {
+    return '  <div class="rdk-book" style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:8px 14px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">📚 A book or story I am reading</div>\n' +
+      rdkRow(rdkQ("Its title:") + rdkLine()) + rdkRow(rdkQ(RDK_BOOK[k] || RDK_BOOK.sum)) + rdkRow(rdkLine()) + rdkRow(rdkLine()) + (!more ? '' :
+      '    <div style="font-size:13px;font-weight:700;color:var(--muted);">Sketch the most important moment.</div>\n    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--sw-light);border-radius:10px;"></div>\n') + '  </div>\n';
+  }
+  function rdkBody(w, vars) {
+    var h = '<div class="sw-b rdk-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="sw-words" style="flex-shrink:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">My reading words</span>' +
+      w.kinds.slice(w.reads.length ? -4 : -5).map(function (k) { return '<span style="font-size:12px;font-weight:800;color:var(--sw-dark);background:var(--sw-pale);border-radius:999px;padding:1px 10px;">' + RDK_WORD[k] + '</span>'; }).join("") + '</div>\n';
+    w.texts.forEach(function (tx) {
+      h += '  <div class="sw-text" style="' + SW_SEC + 'gap:8px;">\n' +
+        '    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:var(--sw-dark);"><span style="font-size:24px;line-height:1;">' + tx.s.e + '</span>' + swEsc(tx.s.t) + '</div>\n' +
+        '    <div class="sw-x" style="font-size:16px;line-height:1.5;font-weight:600;color:var(--ink);background:var(--sw-pale);border-radius:9px;padding:7px 12px;">' + swEsc(tx.s.x) + '</div>\n' +
+        tx.asks.map(function (k) { return rdkAskRows(k, tx.s); }).join("") + '  </div>\n';
+    });
+    if (w.reads.length) {
+      h += '  <div class="sw-reads" style="' + SW_SEC + 'gap:8px;">\n    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">📖 This week’s reading — think back to your Read and answer pages</div>\n' +
+        w.reads.map(function (r) {
+          return '    <div class="sw-read" style="display:flex;flex-direction:column;gap:8px;"><div style="font-size:15px;font-weight:800;color:var(--sw-mid);">' + swEsc(cap(r.day)) + ' — “' + swEsc(r.title) + '”</div>\n' + r.asks.map(function (k) { return rdkAskRows(k, null); }).join("") + '    </div>\n';
+        }).join("") + '  </div>\n';
+    }
+    return h + (w.box.parts ? rdkPartsBox(w.box.parts, !w.reads.length) : rdkBookBox(w.box.book, !!w.roomy)) + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  var RDK_KEYWORD = { plot: "Problem and solution", lesson: "Lesson", pov: "Who tells it", fo: "Opinion and fact", sum: "Summary" };
+  function rdkKey(w) {
+    var out = [];
+    w.texts.forEach(function (tx) { var s = tx.s; tx.asks.forEach(function (k) {
+      var lab = k === "trait" ? "What " + s.who + " is like" : k === "cause" ? s.cq + "?" : k === "infer" ? s.iq + "?" : RDK_KEYWORD[k];
+      var ans = k === "plot" ? s.prob + ". Solved: " + s.sol + "." : k === "trait" ? s.trait + " (or a word like it): " + s.how + "." : k === "cause" ? s.cause + "." : k === "lesson" ? s.lesson + " (any words that mean the same)." :
+        k === "pov" ? (s.pov === "first" ? "A character in it (first person: I, me, my)." : "Someone outside it (third person: he, she, they).") :
+        k === "fo" ? "The opinion: “" + s.op + ".” Every other sentence is a fact, such as: " + s.fact + "." : k === "sum" ? s.sum + " (any short retelling of the important parts)." : s.inf + ".";
+      out.push(["“" + s.t + "” · " + lab, ans]); }); });
+    w.reads.forEach(function (r) { r.asks.forEach(function (k) {
+      out.push([cap(r.day) + " · “" + r.title + "” · " + RDK_WORD[k], k === "pov" ? "Look for I and me (a character tells it) or he, she and they (someone outside tells it)." : "Look back at the passage together. Any answer its words support is right."]); }); });
+    if (w.box.parts && !w.reads.length) out.push(["Where to look", "What a word means: the glossary (at the back). The page a chapter starts on: the table of contents (at the front)."]);
+    if (w.box.parts) out.push(["The parts of a nonfiction page", w.box.parts.map(function (x, j) { return [x, RDK_PARTS[j]]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return (x[0] + 1) + " " + x[1]; }).join(", ") + "."]);
+    else out.push(["A book or story I am reading", "Any answer the book supports. Ask your child to show you the part that tells it."]);
+    return out;
+  }
+  // The page NB_STORYWORDS makes is kept for every child with no card of these stages; with one, the same page is drawn from here.
+  var rdkSwWeek = swWeek, rdkSwBody = swBody, rdkSwKey = swKey;
+  swWeek = function (ctx, wn, read) { return rdkWeek(ctx, wn, read) || rdkSwWeek(ctx, wn, read); };
+  swBody = function (w, vars) { return (w && w.rdk) ? rdkBody(w, vars) : rdkSwBody(w, vars); };
+  swKey = function (w) { return (w && w.rdk) ? rdkKey(w) : rdkSwKey(w); };
+  // NB_READSKILLS_END
+
   // WORDPLAY_START — 🔤 "Word Play": a page that USES the week's sight words and spelling words instead of copying them again
   // (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
   // kindergarten?" … his go on the list item "Sight word and spelling activities, like word hunts, building sentences and sorting by

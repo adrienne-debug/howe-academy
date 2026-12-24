@@ -61097,6 +61097,120 @@ if(typeof stwText==="function"){ const _stkWas=stwText;
   stwText=function(prompt){ const s=_stkWas(prompt); if(s) return s;
     const m=/\u201C([^\u201D]+)\u201D/.exec(String(prompt==null?"":prompt)); return (m&&STK_TEXTS.find(x=>x.t===m[1]))||null; }; }
 // STORYTIME_END
+// READSKILLS_START — 📖 Reading skills for 3rd and 4th grade: nine more stages on the END of the Story Words Path (Andrew
+// 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done"; the list's
+// piece 8 is reading skills past main idea, as stages 5 and up of this path; his rule 2026-12-18: everything a kid learns in the
+// notebook comes from a unit that is on and feeds the drill; and the same day, on overlaps: "make sure current families have
+// credit for what they have done"). The path stopped at Stage 4 · Main idea, a 2nd grade skill. Now it goes on:
+//   5 Problem and solution · 6 Character traits · 7 Cause and effect · 8 Lesson and theme · 9 Point of view ·
+//   10 Fact or opinion · 11 Key details and summary · 12 Nonfiction parts · 13 Clues and inferences
+// Credit is kept because nothing that was there moves: the same unit and the same "Story Words" deck, the stages numbered on
+// from 5, the new cards ordered after every card the deck had. A child on any stage keeps the stage and every card. A family's
+// copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages (starterVer 2 → 3; no kid's list is written).
+// Ten own texts of five or six sentences, longer than the path's first ten (six stories: three told by a character with I and
+// me, three by a narrator outside; four with true facts, each with ONE opinion sentence in it to find). A text card is named by
+// its question with the title in “ ”, as the path's own cards are, so the same big card draws the text on the front (the
+// wrapper on stwText below) and the answer stays on the back. A word card asks what a reading word means. No card of another
+// unit teaches any of this (looked 2026-12-24), so no card is written twice; similes, metaphors and idioms are left to the
+// vocabulary unit's "Word Skills" deck. notebooks.js keeps the same ten texts (NB_READSKILLS RDK_TEXTS; test_read_skills.js holds
+// the two together): once a child has a card of these stages, the weekly Story words page asks these skills instead.
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § READSKILLS.
+// A text: t title · e picture · x the words · made (a story) or not (true facts) · cq + cause = a why question and its answer ·
+// iq + inf = a question the text does not answer outright, and the answer with its clue · sum = a short summary.
+// A story also has: pov "first" (teller = who tells it) or "third" · prob · sol · who + trait + how (what a character is like,
+// and how we know) · lesson · themes (three to pick from) + theme. True facts also have: op = its one opinion sentence ·
+// fact = one key detail.
+const RSK_TEXTS=[
+  {t:"The Last Seat",e:"\u{1F68C}",made:true,pov:"third",x:"The bus was almost full when an old man climbed on with his cane. Lena had the last seat, and she was tired from soccer. She stood up anyway and waved him over. The man sat down with a happy sigh. Lena held the pole the whole way home and felt glad.",
+    prob:"The old man has no place to sit",sol:"Lena gives him her seat",who:"Lena",trait:"Kind",how:"she gives up her seat even though she is tired",lesson:"Being kind is worth a little trouble",themes:["kindness","honesty","courage"],theme:"Kindness",
+    cq:"Why is Lena tired",cause:"She has been playing soccer",iq:"How can you tell the old man needed to sit",inf:"He walks with a cane and sighs when he sits",sum:"Lena is tired, but she gives her bus seat to an old man who needs it"},
+  {t:"The Broken Vase",e:"\u{1F3FA}",made:true,pov:"first",teller:"The child who broke the vase",x:"I was tossing my ball in the hall when I heard a crash. The blue vase that Grandma loved lay in pieces on the floor. My stomach hurt all afternoon. At dinner I took a deep breath and told her what I had done. Grandma hugged me and said the truth mattered more than any vase.",
+    prob:"The child broke the vase that Grandma loved",sol:"The child tells Grandma the truth",who:"the child",trait:"Honest",how:"the child tells the truth even though it is hard",lesson:"Tell the truth, even when it is hard",themes:["teamwork","honesty","patience"],theme:"Honesty",
+    cq:"Why does the vase break",cause:"A ball was tossed in the hall",iq:"How does the child feel after the crash",inf:"Worried: the story says my stomach hurt all afternoon",sum:"A child breaks a vase playing ball inside, tells Grandma the truth and is forgiven"},
+  {t:"The Crow and the Pitcher",e:"\u{1F426}",made:true,pov:"third",x:"A thirsty crow found a pitcher with a little water at the bottom. Her beak could not reach it. She pushed, but the pitcher was too heavy to tip. Then she dropped in pebbles, one by one. The water rose higher and higher until she could drink.",
+    prob:"The crow cannot reach the water",sol:"She drops in pebbles until the water rises",who:"the crow",trait:"Clever",how:"she thinks of a new way to get the water",lesson:"Thinking and trying, little by little, gets the job done",themes:["sharing","not giving up","honesty"],theme:"Not giving up",
+    cq:"Why does the water rise",cause:"The pebbles take up room in the pitcher",iq:"How can you tell the crow does not give up easily",inf:"Her first idea fails, so she tries another",sum:"A thirsty crow cannot reach the water in a pitcher, so she drops in pebbles until it rises"},
+  {t:"Tryouts",e:"\u{1F3C0}",made:true,pov:"first",teller:"The player who is trying out",x:"My hands shook as I waited for my turn at tryouts. Last year I had missed every shot and gone home early. This year I had practiced in the driveway every night, even in the cold. When the coach called my name, I walked onto the court anyway. I made four shots out of five.",
+    prob:"The player is afraid of missing every shot again",sol:"The player practices every night and tries again",who:"the player",trait:"Hard-working",how:"the player practiced every night, even in the cold",lesson:"Practice and courage pay off",themes:["hard work","sharing","kindness"],theme:"Hard work",
+    cq:"Why does the player make more shots this year",cause:"The player practiced every night",iq:"How does the player feel while waiting",inf:"Nervous: the story says my hands shook",sum:"A player who missed every shot last year practices every night and makes four of five at tryouts"},
+  {t:"The Garden Wall",e:"\u{1F9F1}",made:true,pov:"third",x:"A storm knocked down the wall around the school garden, and rabbits ate the lettuce that night. The pile of stones was too big for any one child to move. So Omar made a plan, and everyone carried one stone at a time. By Friday the wall stood again. The class planted new lettuce on Monday.",
+    prob:"The garden wall fell down and rabbits got in",sol:"The class builds the wall again together",who:"Omar",trait:"A leader",how:"he makes a plan that everyone follows",lesson:"A big job gets done when everyone works together",themes:["honesty","courage","teamwork"],theme:"Teamwork",
+    cq:"Why can the rabbits get into the garden",cause:"The storm knocked down the wall",iq:"How can you tell the job took more than one day",inf:"The wall is not up again until Friday",sum:"A storm knocks down the garden wall, and the class works together to build it again"},
+  {t:"A Letter from Camp",e:"\u26FA",made:true,pov:"first",teller:"Jo, who is writing the letter",x:"Dear Dad, I did not want to come to camp, and the first night I cried in my bunk. Then a girl named Rosa showed me how to paddle a canoe. Today we raced across the lake and came in second. I am not sure I want to come home on Saturday. Love, Jo",
+    prob:"Jo is sad and does not want to be at camp",sol:"Jo makes a friend and starts to have fun",who:"Rosa",trait:"Friendly",how:"she shows Jo how to paddle a canoe",lesson:"Something new can turn out better than you expect",themes:["trying new things","honesty","hard work"],theme:"Trying new things",
+    cq:"Why does Jo stop feeling sad",cause:"Jo makes a friend, Rosa",iq:"How can you tell Jo likes camp now",inf:"Jo is not sure about wanting to come home",sum:"Jo is sad at camp at first, then makes a friend and has fun"},
+  {t:"Sea Otters",e:"\u{1F9A6}",made:false,x:"Sea otters live in cold ocean water along the coast. They have the thickest fur of any animal, which keeps them warm. An otter floats on its back and cracks open clams with a rock. Otters eat sea urchins, so the kelp forests that urchins chew on can grow tall. Sea otters are the cutest animals in the sea.",
+    op:"Sea otters are the cutest animals in the sea",fact:"They have the thickest fur of any animal",
+    cq:"Why can kelp forests grow tall where sea otters live",cause:"The otters eat the urchins that chew on kelp",iq:"What would likely happen to the kelp if the otters left",inf:"Urchins would eat more of it, with no otters to eat them",sum:"Sea otters keep warm with thick fur, open clams with rocks and help kelp forests grow"},
+  {t:"How Bread Rises",e:"\u{1F35E}",made:false,x:"Bread dough is made with flour, water and yeast. Yeast is a tiny living thing. It eats the sugar in the dough and gives off gas. The gas makes bubbles, so the dough puffs up. In the hot oven the bubbles set and leave little holes in the bread. Warm bread is the best smell in the world.",
+    op:"Warm bread is the best smell in the world",fact:"Yeast is a tiny living thing",
+    cq:"Why does bread dough puff up",cause:"Gas from the yeast makes bubbles in it",iq:"What would dough made without yeast do",inf:"Stay flat: there would be no gas to puff it up",sum:"Yeast in bread dough gives off gas, and the bubbles make the bread rise"},
+  {t:"Mail by Horse",e:"\u{1F40E}",made:false,x:"In 1860 a letter could take weeks to cross the country. The Pony Express used fast riders who changed to a fresh horse every ten miles or so. Their mail went from Missouri to California in about ten days. The riders had the most exciting job in the West. After a year and a half, telegraph wires could send a message in minutes, so the Pony Express closed.",
+    op:"The riders had the most exciting job in the West",fact:"Their mail went from Missouri to California in about ten days",
+    cq:"Why did the Pony Express close",cause:"The telegraph could send a message in minutes",iq:"Why did the riders change horses so often",inf:"A fresh horse runs faster than a tired one",sum:"The Pony Express carried mail across the country by fast horse until the telegraph took its place"},
+  {t:"Footprints on the Moon",e:"\u{1F319}",made:false,x:"The moon has no air and no wind. Footprints that astronauts left in 1969 are still there today, because nothing blows them away. Days on the moon are very hot, and nights are very cold. The moon is the most wonderful place anyone could visit. Astronauts wear suits that carry air to breathe.",
+    op:"The moon is the most wonderful place anyone could visit",fact:"Days on the moon are very hot, and nights are very cold",
+    cq:"Why are the footprints of the astronauts still on the moon",cause:"There is no wind to blow them away",iq:"Why must a space suit carry air",inf:"The moon has no air to breathe",sum:"The moon has no air or wind, so footprints stay for years and astronauts need suits to breathe"}];
+// A text card's name (its question) and its back, by kind. The title sits in “ ” so the text can be found again from the name.
+const _rskQ=t=>"\u201C"+t+"\u201D";
+const RSK_ASK={prob:s=>"What is the problem in "+_rskQ(s.t)+"?",sol:s=>"How is the problem solved in "+_rskQ(s.t)+"?",trait:s=>"What is "+s.who+" like in "+_rskQ(s.t)+"?",
+  cause:s=>s.cq+" in "+_rskQ(s.t)+"?",lesson:s=>"What lesson does "+_rskQ(s.t)+" teach?",theme:s=>"Which theme fits "+_rskQ(s.t)+": "+s.themes[0]+", "+s.themes[1]+" or "+s.themes[2]+"?",
+  teller:s=>"Who tells the story in "+_rskQ(s.t)+"?",pov:s=>"Is "+_rskQ(s.t)+" told in first person or third person?",op:s=>"Which sentence in "+_rskQ(s.t)+" is an opinion?",
+  fact:s=>"What is one key detail in "+_rskQ(s.t)+"?",sum:s=>"Give a short summary of "+_rskQ(s.t),inf:s=>s.iq+" in "+_rskQ(s.t)+"?"};
+const RSK_BACK={prob:s=>s.prob,sol:s=>s.sol,trait:s=>s.trait+": "+s.how,cause:s=>s.cause,lesson:s=>s.lesson,theme:s=>s.theme,teller:s=>s.teller||"A narrator outside the story",
+  pov:s=>s.pov==="first"?"First person":"Third person",op:s=>s.op,fact:s=>s.fact,sum:s=>s.sum,inf:s=>s.inf};
+// which texts a kind of card is written for: a story has a problem, a character, a lesson and a teller; true facts have an opinion sentence and key details
+const _rskFor={prob:s=>s.made,sol:s=>s.made,trait:s=>s.made,lesson:s=>s.made,theme:s=>s.made,teller:s=>s.made,pov:s=>s.made,op:s=>!s.made,fact:s=>!s.made};
+const _rskCards=k=>RSK_TEXTS.filter(s=>!_rskFor[k]||_rskFor[k](s)).map(s=>[RSK_ASK[k](s),RSK_BACK[k](s)]);
+// prob and sol of one story come together (problem first), as do who tells it and which person it is
+const _rskPairs=(a,b)=>{ const out=[]; RSK_TEXTS.filter(s=>s.made).forEach(s=>{ out.push([RSK_ASK[a](s),RSK_BACK[a](s)]); out.push([RSK_ASK[b](s),RSK_BACK[b](s)]); }); return out; };
+const _rskFo=(list,back)=>list.map(x=>["Fact or opinion: "+x,back]);
+// A stage's families: [family, [[question, back], …]]. The word cards come first in each stage, then the text cards.
+const RSK_STAGES=[
+  {n:5,label:"Problem and solution",fams:[["Story parts",[["What is the plot of a story?","What happens in it, in order"],["What are the three parts of a story?","Beginning, middle and end"],["What is the problem in a story?","What goes wrong for a character"],["What is the solution in a story?","How the problem gets fixed"],["In which part of a story is the problem usually solved?","The end"]]],
+    ["Problem and solution",_rskPairs("prob","sol")]]},
+  {n:6,label:"Character traits",fams:[["Traits and feelings",[["What is a character trait?","A word for what a character is like"],["How do we learn the traits of a character?","From what the character says and does"],["Is brave a trait or a feeling?","A trait"],["Is sad a trait or a feeling?","A feeling"],["Which lasts longer, a trait or a feeling?","A trait"]]],
+    ["What a character is like",_rskCards("trait")]]},
+  {n:7,label:"Cause and effect",fams:[["The words cause and effect",[["What is a cause?","Why something happens"],["What is an effect?","What happens because of the cause"],["Which comes first, the cause or the effect?","The cause"],["Which words often point to a cause?","Because, so and since"]]],
+    ["Why it happens",_rskCards("cause")]]},
+  {n:8,label:"Lesson and theme",fams:[["Lesson words",[["What is the lesson of a story?","What the story teaches us"],["What is the theme of a story?","Its big idea, like friendship or courage"],["What is a fable?","A short story that teaches a lesson, often with animals"],["What is the moral of a fable?","The lesson it teaches"]]],
+    ["The lesson",_rskCards("lesson")],["The theme",_rskCards("theme")]]},
+  {n:9,label:"Point of view",fams:[["Who tells the story",[["Who is the narrator?","The one who tells the story"],["What is first person?","A character tells the story with I and me"],["What is third person?","Someone outside the story tells it with he, she and they"],["Which words are clues to first person?","I, me, my and we"],["What is a point of view?","How someone sees what happens"]]],
+    ["Who tells it",_rskPairs("teller","pov")]]},
+  {n:10,label:"Fact or opinion",fams:[["The words fact and opinion",[["What is a fact?","Something that can be proved true"],["What is an opinion?","What someone thinks or feels"],["Which words are clues to an opinion?","Best, worst, should and I think"],["Can two people have different opinions and both be right?","Yes"]]],
+    ["Fact or opinion",_rskFo(["A spider has eight legs","Ice is frozen water","A week has seven days"],"Fact").concat(_rskFo(["Summer is the best season","Broccoli tastes terrible","Everyone should learn to swim"],"Opinion"))
+      .concat(_rskFo(["The Pacific is the largest ocean","A triangle has three sides","Bats can fly"],"Fact")).concat(_rskFo(["Cats are better pets than dogs","Math is more fun than art","Blue is the prettiest color"],"Opinion"))],
+    ["Find the opinion",_rskCards("op")]]},
+  {n:11,label:"Key details and summary",fams:[["Detail and summary words",[["What is a key detail?","A fact that tells more about the main idea"],["What is a summary?","A short retelling of the most important parts"],["Does a summary tell every detail?","No, only the most important ones"],["Does your own opinion belong in a summary?","No"]]],
+    ["Key details",_rskCards("fact")],["Summaries",_rskCards("sum")]]},
+  {n:12,label:"Nonfiction parts",fams:[["Parts of a nonfiction book",[["What is a heading?","The title of one section"],["What is a caption?","The words that tell about a picture"],["What is a diagram?","A picture with labels that shows the parts of something"],["Why are some words in bold print?","They are important words to know"],
+      ["Where do you look to find the page a chapter starts on?","The table of contents"],["Where in a book is the table of contents?","At the front"],["Where do you look up what a word in the book means?","The glossary"],["Which part lists topics in ABC order with page numbers?","The index"],["Where in a book are the glossary and the index?","At the back"],["What does a timeline show?","Events in the order they happened"]]],
+    ["Parts of stories, poems and plays",[["What is a chapter?","One section of a book"],["What is a stanza?","A group of lines in a poem"],["What is a scene?","One part of a play"]]]]},
+  {n:13,label:"Clues and inferences",fams:[["Inference words",[["What is an inference?","Something you work out from clues the writer gives"],["What two things help you make an inference?","Clues in the text and what you already know"],["What is evidence?","The words in the text that prove your answer"]]],
+    ["Use the clues",_rskCards("inf")]]}];
+// The new cards, in path order, numbered after `from` (the cards the deck already had).
+function _rskCardList(from){ const out=[]; let o=from||0;
+  RSK_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(([nm,def])=>out.push({name:nm,def,family:fam,stage:st.n,order:++o}))));
+  return out; }
+// The registry row, with the nine stages after the path's own and the cards after the deck's own. Everything that was on the
+// record (every card, its order, every stage) is the same object it was.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.story_words_path){ const _rskWas=STARTER_UNITS.story_words_path;
+  STARTER_UNITS.story_words_path=()=>{ const u=_rskWas(), d=(u.decks||[])[0]; if(!d||d.key!=="Story Words") return u;
+    u.starterVer=3;   // 3 = the 3rd–4th grade reading skills, Stages 5–13 (＋ Add the new stages)
+    u.desc+=" For 3rd and 4th grade the path goes on with nine reading skills, on longer texts: problem and solution, character traits, cause and effect, lesson and theme, point of view, fact or opinion, key details and summary, the parts of a nonfiction book, and using clues. Once a child reaches them, the Story words page asks about those skills.";
+    u.stages=u.stages.concat(RSK_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    d.cards=d.cards.concat(_rskCardList(d.cards.reduce((m,c)=>Math.max(m,c.order||0),0)));
+    return u; }; }
+// The drill's big card finds one of these texts by its title too (stwVis asks stwText), so the text is drawn on the front the
+// same way. A name of the path's own is answered as before.
+if(typeof stwText==="function"){ const _rskWas=stwText;
+  stwText=function(prompt){ const s=_rskWas(prompt); if(s) return s;
+    const m=/\u201C([^\u201D]+)\u201D/.exec(String(prompt==null?"":prompt)); return (m&&RSK_TEXTS.find(x=>x.t===m[1]))||null; }; }
+// These texts are about twice as long as the path's first ones, so on the big card their words are set a little smaller.
+if(typeof stwVis==="function"){ const _rskWas=stwVis;
+  stwVis=function(prompt){ const h=_rskWas(prompt), s=stwText(prompt);
+    return (s&&RSK_TEXTS.indexOf(s)>=0)?h.replace("font-size:22px;line-height:1.45;font-weight:600","font-size:18px;line-height:1.4;font-weight:600"):h; }; }
+// READSKILLS_END
 // CLOCKPATH_START — 🕐 Clock Path: telling time as a unit with a drill (Andrew 2026-12-18, on a clock for the notebooks: "with the
 // clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning in his notebook should
 // be tied to a unit, and the unit should be on … everything should be intertwined"). Until now there was no clock anywhere in the
