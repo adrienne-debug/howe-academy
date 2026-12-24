@@ -2485,6 +2485,42 @@ the ADDSUBPATH block (just above `// ADDSUBPATH_END`), and `test_addsub_path.js`
   the weekly feed for 3rd–4th grade (another thread); the Burris and DeWalt copies. Three backs in the Place Value deck are
   shared by two cards each (40, 90, 900).
 
+## MULDIVPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"): piece 1, the Multiplying and Dividing Path, with the 2nd grade equal groups and arrays stage in front; his rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill. Until now the app had the
+× ÷ facts (Math Fluency stage 7) and nothing about what they mean, nothing past the facts, and no × ÷ word problem. Test
+`test_muldiv_path.js`; fixture `test_fixtures/muldiv_path_out.js` (opted into `control_chain.js`, "2026-12-24z";
+`story_words_out.js` runs it first, so every older path's fixture and test takes it out by itself).
+
+- **muldiv_path** — a starter path (✖️ Multiplying & Dividing Path, starterVer 1). Its registry row is in `STARTER_UNITS` in
+  front of `measure_path`; the block sits right after ADDSUBPATH_END and sets the two How-tos there.
+- **MDP_STAGES**, 188 cards in two flip decks. **Multiply and Divide** (158): 1 Equal groups & arrays (24: pictures of groups
+  and rows to count, adding the same number; 2nd grade, products to 25), 2 What × means (18), 3 What ÷ means (20: reading ÷,
+  missing numbers, fact families), 4 Tens and hundreds (26), 5 Two-digit times one-digit (18, no trading first), 6 Bigger
+  multiplying (18: three- and four-digit times one-digit, two-digit times two-digit), 7 Dividing with leftovers (12), 8 Long
+  division (22). **Multiply and Divide Stories** (30): 9 Word problems (equal groups, rows, sharing, how many groups),
+  10 Bigger word problems (times as many, what to do with the leftover, two steps).
+- No fact card (6 × 7, 42 ÷ 6) is in the path: the facts stay in the "Math Facts" deck, so nothing is taught twice. The stories
+  have their own deck (not the adding path's "Word Problems") because that deck's page and How-to are about adding.
+- **MDPCORE** (`mdpSolve`, `mdpCardName`, `mdpTimesKind`, `mdpDivKind`, the two pictures) — the same text in index.html and
+  notebooks.js (the test holds them together). A card's name is written by `mdpCardName` from its numbers and read back by
+  `mdpSolve`, which gives its kind and its back; a story's back is `mdpStoryAns` (its number sentence through `mdpCalc`, or a
+  division with a leftover rule: up / down / left). No back is typed in. No name has a "." (a database key).
+- Drill, two lines: the big picture of an equal-groups or rows card is `mdpVis(prompt)` (no numeral in it); `_learnFlip` is also
+  true for the two decks ("tap to see the answer", the back shown plain).
+- No `UA_ATTACH` row and no `gradeStart`: every kid joins the plain way and a grown-up picks the stage (1 for a 2nd grader, 2 for
+  a 3rd grader, 4 or 5 for a 4th grader who knows the facts). One-tap start and the weekly feed for 3rd–4th are another piece.
+- Notebook (notebooks.js **NB_MULDIV**): `mdpWeek(ctx, wn)` → up to six of the child's own cards (learning first), six new
+  problems of the three hardest KINDS held (`mdpMake`, kept only when `mdpSolve` reads the kind back), up to two of the child's
+  stories. Layout by kind (`mdpShape`): a picture with blanks, a line with a blank, a tall × problem, a long-division bracket.
+  One **Multiplying and dividing** page a week (nbTag "week", so it joins the Extra pages day menu by itself): Lucy's notebook
+  (answers on a Companion page), Ellis's (after Spelling; answers on a grown-up page) and the 📚 library notebooks, every band
+  (answers in the parent guide line). No such cards → no page, every notebook exactly as before.
+- Not built: the Pre-K / K and Lincoln's notebooks; factors, multiples and prime numbers; area as rows and columns; one-tap
+  start / weekly feed; the Burris and DeWalt copies.
+
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:

@@ -60948,6 +60948,11 @@ const STARTER_UNITS={
     desc:"Adding and taking away with two-digit numbers, for 1st and 2nd grade, once the + and \u2212 facts are going well. Tens first (30 + 40), then tens and ones (23 + 5, 34 + 20), two-digit numbers with no trading (34 + 25), adding with a new ten (37 + 46), taking away with a trade (52 \u2212 27), then word problems with one step and with two. Two new cards at a time: the child works it out and says the answer, then flips to check. The notebook\u2019s Adding & Subtracting page prints the child\u2019s own cards to work on paper, new problems of the same kinds, and the word problems. Best with tens and ones blocks (or dimes and pennies) on the table.",
     stages:ASP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_aspDecks() }),
+  muldiv_path:()=>({ id:"muldiv_path", starter:"muldiv_path", starterVer:1,   // ✖️ MULDIVPATH
+    title:"Multiplying & Dividing Path", emoji:"\u2716\uFE0F", nbInsert:false, family:"numbers",   // family: its place on the Units tab (the unit families, asked for by that thread 2026-12-24) · drills; the notebooks' Multiplying & Dividing page prints these cards and new problems of the same kinds
+    desc:"What multiplying and dividing mean, and the work past the facts, for 2nd to 4th grade. A 2nd grader starts at stage 1: equal groups and rows of dots to count, and adding the same number. Then what \u00d7 means, what \u00f7 means (missing numbers and fact families), tens and hundreds (4 \u00d7 30), two-digit times one-digit (47 \u00d7 6), bigger multiplying (38 \u00d7 47), dividing with leftovers (19 \u00f7 5), long division, and word problems with one step and with two. Two new cards at a time: the child works it out and says the answer, then flips to check. The facts themselves stay in the Math Fluency Path. The notebook\u2019s Multiplying & Dividing page prints the child\u2019s own cards to work on paper, new problems of the same kinds, and the word problems.",
+    stages:MDP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+    decks:_mdpDecks() }),
   measure_path:()=>({ id:"measure_path", starter:"measure_path", starterVer:1,   // 📏 MEASUREPATH
     title:"Measure and Graphs Path", emoji:"\u{1F4CF}", nbInsert:false,   // drills; the notebooks' Measure and graphs page prints the kinds of question this path has reached
     desc:"Measuring length and reading graphs, for 1st and 2nd grade. Longer and shorter first, then measuring with blocks, inches on a ruler, centimeters, and how much longer one thing is than another. Then tally marks, picture graphs and bar graphs. Two new cards at a time: the card shows a picture and a question, the child says the answer, then flips to check. The notebook\u2019s Measure and graphs page has the child measure, draw lines, make tally marks and build graphs, only of the kinds this path has reached. Best with a real ruler on the table.",
@@ -61707,6 +61712,184 @@ if(_bigBase) STARTER_UNITS.addsub_path=bigRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[BIG_PV]) STARTER_HOWTO[BIG_PV]={main:"Read the card out loud. They say the answer, then flip to check. For rounding, ask: which two tens (or hundreds) is it between, and which is closer? For what a digit is worth, name its place first: ones, tens, hundreds, thousands.",kid:"Say the answer out loud, then flip!"};
 // BIGNUMS_END
 // ADDSUBPATH_END
+// MULDIVPATH_START — ✖️ Multiplying & Dividing Path: what × and ÷ mean, bigger multiplying and dividing, and word problems, as
+// a unit with a drill (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all the things built
+// and done" — piece 1, with the 2nd grade equal groups and arrays stage in front that the list's "Lower levels" part names; his
+// rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the app
+// had the × ÷ FACTS (Math Fluency stage 7) and nothing about what they mean, nothing past the facts, and no × ÷ word problem.
+// Ten stages: 1 Equal groups & arrays (2nd grade: pictures to count, adding the same number), 2 What × means, 3 What ÷ means
+// (missing numbers, fact families), 4 Tens and hundreds (4 × 30, 120 ÷ 4), 5 Two-digit times one-digit, 6 Bigger multiplying
+// (324 × 3, 38 × 47), 7 Dividing with leftovers (19 ÷ 5), 8 Long division, 9 Word problems, 10 Bigger word problems (times as
+// many, what to do with the leftover, two steps). No fact card is here — the facts stay in Math Fluency's "Math Facts" deck, so
+// nothing is taught twice. Two flip decks: "Multiply and Divide" (the card's name is the problem, its back the answer) and
+// "Multiply and Divide Stories" (a short story with its question; the answer and what it counts on the back). Every back is
+// worked out by the code from the card's own numbers (mdpSolve / mdpStoryAns) — none is typed in. No card name has a period, so
+// every name is a legal key. The notebooks read the cards (notebooks.js NB_MULDIV): the Multiplying & Dividing page prints the
+// child's own cards to work on paper, new problems of the same kinds, and the child's word problems. The registry row is in
+// STARTER_UNITS (with the other paths); the How-tos are set here. More: NOTES_app_blocks.md § MULDIVPATH.
+const MDP_DECK="Multiply and Divide", MDP_STORIES="Multiply and Divide Stories";
+// MDPCORE_START — reading and drawing a card (the same text in index.html MULDIVPATH and notebooks.js NB_MULDIV; test_muldiv_path.js holds the two together)
+function mdpNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }   // 1800 → "1,800"
+function mdpInt(s) { s = String(s).replace(/,/g, ""); return /^\d{1,5}$/.test(s) ? parseInt(s, 10) : NaN; }
+// the kind of a times problem, from its own numbers: a fact (not this path's), times tens / hundreds, tens times tens,
+// two-digit times one-digit without and with trading, three- and four-digit times one-digit, two-digit times two-digit
+function mdpTimesKind(a, b) {
+  var hi = Math.max(a, b), lo = Math.min(a, b), lead = function (n) { return /^[1-9]0+$/.test(String(n)); };
+  if (!(lo >= 2)) return null;
+  if (hi <= 10) return "fact";
+  if (lo <= 9) {
+    if (lead(hi)) return hi < 100 ? "x10" : hi < 1000 ? "x100" : null;
+    if (hi < 100) return ((hi % 10) * lo < 10 && Math.floor(hi / 10) * lo < 10) ? "m21" : "m21T";
+    return hi < 1000 ? "m31" : hi < 10000 ? "m41" : null;
+  }
+  if (hi < 100) return (lead(hi) && lead(lo)) ? "xtt" : "m22";
+  return null;
+}
+// the kind of a dividing problem (one-digit divisor): a leftover with a one-digit answer, long division with a leftover,
+// a fact (not this path's), tens and hundreds (120 ÷ 4), then two-, three- and four-digit long division
+function mdpDivKind(a, b) {
+  if (!(b >= 2 && b <= 9 && a >= b)) return null;
+  var q = Math.floor(a / b), r = a % b, m;
+  if (r) return q <= 9 ? "rem" : (a < 1000 ? "dR" : null);
+  if (q <= 10) return "dfact";
+  for (m = a; m % 10 === 0;) { m = m / 10; if (m % b === 0 && m / b <= 9) return "d10"; }
+  return a < 100 ? "d21" : a < 1000 ? "d31" : a < 10000 ? "d41" : null;
+}
+// a card's name, from its kind and numbers (the one place the wording is written)
+function mdpCardName(k, a, b, c) {
+  var X = " \u00d7 ", D = " \u00f7 ", i, s;
+  if (k === "grp") return a + " groups of " + b + ": how many in all?";
+  if (k === "arr") return a + " rows of " + b + ": how many in all?";
+  if (k === "rep") { for (s = String(b), i = 1; i < a; i++) s += " + " + b; return s; }   // a of them
+  if (k === "mx") return "What does " + a + X + b + " mean?";
+  if (k === "wx") return a + " groups of " + b + ": write it with \u00d7";
+  if (k === "turn") return a + X + b + " is the same as " + b + X + "__";
+  if (k === "md") return "What does " + a + D + b + " mean?";
+  if (k === "miss") return c === 1 ? "__" + X + b + " = " + a * b : c === 2 ? a * b + D + "__ = " + b : a + X + "__ = " + a * b;
+  if (k === "fam") return a + X + b + " = " + a * b + ", so " + a * b + D + b + " = __";
+  if (k === "div") return mdpNum(a) + D + b;
+  return mdpNum(a) + X + mdpNum(b);   // "times"
+}
+// A card read back from its name: { k: its kind, a, b, ans: its back, t: the name }; null for anything else. Every back in the
+// drill and every answer in the notebooks comes from here — none is typed in.
+function mdpSolve(name) {
+  var s = String(name == null ? "" : name).trim(), m, a, b, c, k, R = function (kk, x, y, ans) { return { k: kk, a: x, b: y, ans: String(ans), t: s }; };
+  if ((m = /^(\d{1,2}) (groups|rows) of (\d{1,2}): how many in all\?$/.exec(s))) { a = +m[1]; b = +m[3]; return (a >= 2 && a <= 6 && b >= 1 && b <= 10) ? R(m[2] === "rows" ? "arr" : "grp", a, b, a * b) : null; }
+  if ((m = /^(\d{1,2})(?: \+ \d{1,2}){1,5}$/.exec(s))) { c = s.split(" + "); for (k = 0; k < c.length; k++) if (c[k] !== m[1]) return null; return R("rep", c.length, +m[1], c.length * +m[1]); }
+  if ((m = /^What does (\d{1,2}) \u00d7 (\d{1,2}) mean\?$/.exec(s))) return R("mx", +m[1], +m[2], m[1] + " groups of " + m[2]);
+  if ((m = /^(\d{1,2}) groups of (\d{1,2}): write it with \u00d7$/.exec(s))) return R("wx", +m[1], +m[2], m[1] + " \u00d7 " + m[2] + " = " + m[1] * m[2]);
+  if ((m = /^(\d{1,2}) \u00d7 (\d{1,2}) is the same as (\d{1,2}) \u00d7 __$/.exec(s))) return m[2] === m[3] ? R("turn", +m[1], +m[2], m[1]) : null;
+  if ((m = /^What does (\d{1,3}) \u00f7 (\d{1,2}) mean\?$/.exec(s))) { a = +m[1]; b = +m[2]; return (b >= 2 && a % b === 0) ? R("md", a, b, a + " in " + b + " equal groups") : null; }
+  if ((m = /^(\d{1,2}|__) \u00d7 (\d{1,2}|__) = (\d{1,3})$/.exec(s))) { if ((m[1] === "__") === (m[2] === "__")) return null; a = +(m[1] === "__" ? m[2] : m[1]); c = +m[3]; return (a >= 1 && c % a === 0) ? R("miss", a, c / a, c / a) : null; }
+  if ((m = /^(\d{1,3}) \u00f7 __ = (\d{1,2})$/.exec(s))) { a = +m[1]; b = +m[2]; return (b >= 1 && a % b === 0) ? R("miss", a, b, a / b) : null; }
+  if ((m = /^(\d{1,2}) \u00d7 (\d{1,2}) = (\d{1,3}), so (\d{1,3}) \u00f7 (\d{1,2}) = __$/.exec(s))) { a = +m[1]; b = +m[2]; return (a * b === +m[3] && m[3] === m[4] && b >= 1 && +m[5] === b) ? R("fam", a, b, a) : null; }
+  if ((m = /^([\d,]{1,6}) \u00d7 ([\d,]{1,6})$/.exec(s))) { a = mdpInt(m[1]); b = mdpInt(m[2]); k = mdpTimesKind(a, b); return (k && m[1] === mdpNum(a) && m[2] === mdpNum(b)) ? R(k, a, b, mdpNum(a * b)) : null; }
+  if ((m = /^([\d,]{1,6}) \u00f7 (\d)$/.exec(s))) { a = mdpInt(m[1]); b = +m[2]; k = mdpDivKind(a, b); return (k && m[1] === mdpNum(a)) ? R(k, a, b, a % b ? Math.floor(a / b) + " remainder " + a % b : mdpNum(a / b)) : null; }
+  return null;
+}
+// The pictures: equal groups (n rings of k dots) and an array (r rows of c dots), sized to fit maxW × maxH. No numeral in
+// either, so a picture never carries its answer.
+function mdpSvg(tag, vw, vh, maxW, maxH, inner) {
+  var f = Math.min(maxW / vw, maxH / vh);
+  return '<svg class="mdp-pic" data-pic="' + tag + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + Math.round(vw * f) + '" height="' + Math.round(vh * f) + '">' + inner + '</svg>';
+}
+function mdpGroupsSvg(n, k, maxW, maxH, ink, fill) {
+  var per = n <= 3 ? n : Math.ceil(n / 2), rows = Math.ceil(n / per), cols = k <= 3 ? k : k === 4 ? 2 : k <= 6 ? 3 : k <= 8 ? 4 : 5, dr = Math.ceil(k / cols);
+  var cw = 100, gap = 12, sx = cw / (cols + 1), sy = cw / (dr + 1), rad = Math.min(11, Math.round(Math.min(sx, sy) * 0.36)), s = "", g, i, gx, gy;
+  for (g = 0; g < n; g++) {
+    gx = (g % per) * (cw + gap); gy = Math.floor(g / per) * (cw + gap);
+    s += '<rect x="' + (gx + 2) + '" y="' + (gy + 2) + '" width="' + (cw - 4) + '" height="' + (cw - 4) + '" rx="22" fill="#fff" stroke="' + ink + '" stroke-width="3"/>';
+    for (i = 0; i < k; i++) s += '<circle cx="' + Math.round(gx + sx * (i % cols + 1)) + '" cy="' + Math.round(gy + sy * (Math.floor(i / cols) + 1)) + '" r="' + rad + '" fill="' + fill + '"/>';
+  }
+  return mdpSvg("g" + n + "x" + k, per * cw + (per - 1) * gap, rows * cw + (rows - 1) * gap, maxW, maxH, s);
+}
+function mdpArraySvg(r, c, maxW, maxH, fill) {
+  var s = "", i, j;
+  for (i = 0; i < r; i++) for (j = 0; j < c; j++) s += '<circle cx="' + (j * 40 + 20) + '" cy="' + (i * 40 + 20) + '" r="13" fill="' + fill + '"/>';
+  return mdpSvg("a" + r + "x" + c, c * 40, r * 40, maxW, maxH, s);
+}
+// MDPCORE_END
+// "3×12-5" → 31 · "(20+16)÷4" → 9 (× and ÷ before + and −, brackets first; whole numbers only, a division must come out even).
+// null for anything else.
+function mdpCalc(x){ const raw=String(x==null?"":x).replace(/\s+/g,""), t=raw.match(/\d+|[+\-×÷()]/g); if(!t||t.join("")!==raw) return null; let i=0, bad=false;
+  const atom=()=>{ if(t[i]==="("){ i++; const v=sum(); if(t[i]!==")") bad=true; i++; return v; } if(!/^\d+$/.test(t[i]||"")){ bad=true; i++; return 0; } return parseInt(t[i++],10); };
+  const prod=()=>{ let v=atom(); while(t[i]==="×"||t[i]==="÷"){ const o=t[i++], w=atom(); if(o==="×") v*=w; else { if(!w||v%w) bad=true; v=w?v/w:0; } } return v; };
+  const sum=()=>{ let v=prod(); while(t[i]==="+"||t[i]==="-"){ const o=t[i++], w=prod(); v=o==="+"?v+w:v-w; } return v; };
+  const v=sum(); return (bad||i!==t.length||v<0)?null:v; }
+// A story's answer: [the story and its question, the number sentence, what it counts, how to treat a leftover]. With a leftover
+// the sentence is one division: "up" = one more is needed (vans), "down" = only the full ones count (whole cakes), "left" = the
+// leftover itself is the answer.
+function mdpStoryAns(c){ if(!c[3]) return mdpCalc(c[1]); const m=/^(\d+)÷(\d+)$/.exec(String(c[1])); if(!m||!+m[2]||!(+m[1]%+m[2])) return null;
+  const q=Math.floor(+m[1]/+m[2]); return c[3]==="up"?q+1:c[3]==="down"?q:c[3]==="left"?+m[1]%+m[2]:null; }
+// A stage's families. A number family is [family, kind, [the numbers of each card…]] — the name is written by mdpCardName; a
+// story family is [family, "story", [[the story and its question, the number sentence, what it counts, leftover rule], …]].
+const MDP_STAGES=[
+  {n:1,label:"Equal groups & arrays",deck:MDP_DECK,fams:[["Equal groups","grp",[[2,3],[3,2],[2,5],[4,2],[3,3],[5,2],[3,4],[4,5]]],
+    ["Rows (arrays)","arr",[[2,4],[3,5],[4,3],[2,2],[5,3],[4,4],[3,2],[5,5]]],
+    ["Adding the same number","rep",[[3,2],[3,5],[4,3],[3,10],[3,4],[4,5],[5,2],[4,10]]]]},
+  {n:2,label:"What × means",deck:MDP_DECK,fams:[["Reading ×","mx",[[3,5],[2,7],[4,3],[5,6],[6,2],[3,10]]],
+    ["Writing ×","wx",[[5,3],[2,8],[4,4],[3,6],[6,5],[10,2]]],
+    ["Turn-around facts","turn",[[7,3],[2,9],[5,4],[6,10],[8,2],[3,5]]]]},
+  {n:3,label:"What ÷ means",deck:MDP_DECK,fams:[["Reading ÷","md",[[12,3],[10,2],[20,5],[15,3],[8,4],[18,6]]],
+    ["Find the missing number","miss",[[3,4,0],[4,5,1],[2,7,0],[4,4,1],[5,7,0],[9,3,1],[3,6,2],[5,8,2]]],
+    ["Fact families","fam",[[4,6],[7,3],[5,8],[9,2],[6,3],[5,9]]]]},
+  {n:4,label:"Tens and hundreds",deck:MDP_DECK,fams:[["Times tens","times",[[3,20],[4,30],[5,40],[2,60],[6,50],[7,30],[8,20],[9,40]]],
+    ["Times hundreds","times",[[2,300],[4,200],[3,500],[6,200],[5,700],[8,300]]],
+    ["Tens times tens","times",[[20,30],[40,20],[30,30],[50,40],[60,20],[70,30]]],
+    ["Dividing tens and hundreds","div",[[80,4],[120,4],[150,3],[240,6],[600,2],[1800,3]]]]},
+  {n:5,label:"Two-digit times one-digit",deck:MDP_DECK,fams:[["Two-digit times one-digit, no trading","times",[[23,3],[12,4],[32,3],[21,4],[43,2],[11,7],[34,2],[13,3]]],
+    ["Two-digit times one-digit, with trading","times",[[24,3],[16,4],[27,5],[38,2],[45,6],[53,7],[68,4],[79,8],[36,9],[84,6]]]]},
+  {n:6,label:"Bigger multiplying",deck:MDP_DECK,fams:[["Three-digit times one-digit","times",[[132,3],[214,4],[306,5],[425,3],[518,6],[647,8]]],
+    ["Four-digit times one-digit","times",[[1203,3],[2135,4],[3412,5],[4076,6]]],
+    ["Two-digit times two-digit","times",[[12,13],[21,14],[23,15],[34,22],[45,31],[56,24],[38,47],[67,53]]]]},
+  {n:7,label:"Dividing with leftovers",deck:MDP_DECK,fams:[["Dividing with a leftover","div",[[9,2],[11,3],[13,4],[19,5],[25,6],[30,7],[29,3],[38,5],[47,6],[52,8],[60,7],[75,9]]]]},
+  {n:8,label:"Long division",deck:MDP_DECK,fams:[["Dividing a two-digit number","div",[[48,4],[84,4],[69,3],[72,3],[96,4],[85,5],[91,7],[78,6]]],
+    ["Dividing a bigger number","div",[[145,5],[256,4],[372,3],[648,6],[735,7],[1236,4],[2505,5],[3612,6]]],
+    ["Long division with a leftover","div",[[53,4],[77,3],[95,6],[125,4],[263,5],[407,3]]]]},
+  {n:9,label:"Word problems",deck:MDP_STORIES,fams:[
+    ["Equal groups","story",[["There are 4 bags with 6 apples in each bag: how many apples are there in all?","4×6","apples"],
+      ["A spider has 8 legs: how many legs do 5 spiders have?","5×8","legs"],
+      ["Each table seats 4 children and there are 7 tables: how many children can sit?","7×4","children"],
+      ["Mia reads 3 pages every night for 9 nights: how many pages does she read?","9×3","pages"]]],
+    ["Rows","story",[["A garden has 6 rows with 7 plants in each row: how many plants are in the garden?","6×7","plants"],
+      ["A muffin pan has 3 rows of 4 cups: how many muffins does it hold?","3×4","muffins"],
+      ["The chairs are set in 8 rows of 5: how many chairs are there?","8×5","chairs"],
+      ["A sheet of stamps has 9 rows of 10 stamps: how many stamps are on the sheet?","9×10","stamps"]]],
+    ["Sharing equally","story",[["24 crayons are shared equally into 4 boxes: how many crayons go in each box?","24÷4","crayons"],
+      ["3 friends share 27 stickers equally: how many stickers does each friend get?","27÷3","stickers"],
+      ["A ribbon 40 inches long is cut into 5 equal pieces: how many inches long is each piece?","40÷5","inches"],
+      ["Ben puts 42 books equally on 6 shelves: how many books are on each shelf?","42÷6","books"]]],
+    ["How many groups","story",[["There are 30 eggs and each carton holds 6: how many cartons are filled?","30÷6","cartons"],
+      ["Zoe has 45 cents and each sticker costs 9 cents: how many stickers can she buy?","45÷9","stickers"],
+      ["28 children line up in teams of 7: how many teams are there?","28÷7","teams"],
+      ["A baker has 32 rolls and puts 8 on each tray: how many trays does she fill?","32÷8","trays"]]]]},
+  {n:10,label:"Bigger word problems",deck:MDP_STORIES,fams:[
+    ["Times as many","story",[["Leo has 6 marbles and Ana has 4 times as many: how many marbles does Ana have?","6×4","marbles"],
+      ["A pencil costs 9 cents and a pen costs 7 times as much: how many cents does the pen cost?","9×7","cents"],
+      ["A blue rope is 8 feet long and a red rope is 40 feet long: how many times as long is the red rope?","40÷8","times as long"],
+      ["Max has 35 cards, which is 5 times as many as Ivy has: how many cards does Ivy have?","35÷5","cards"]]],
+    ["What to do with the leftover","story",[["33 children are going on a trip and each van holds 7 children: how many vans are needed?","33÷7","vans","up"],
+      ["A baker has 50 eggs and each cake takes 8 eggs: how many whole cakes can she make?","50÷8","cakes","down"],
+      ["Sam has 47 stickers and puts 5 on each page until he cannot fill another page: how many stickers are left over?","47÷5","stickers","left"],
+      ["There are 70 books and each box holds 8 books: how many boxes are needed to hold them all?","70÷8","boxes","up"]]],
+    ["Two steps","story",[["Mia buys 3 packs of 12 pencils and gives 5 pencils away: how many pencils does she have left?","3×12-5","pencils"],
+      ["There are 4 rows of 8 chairs and 6 more chairs by the wall: how many chairs are there in all?","4×8+6","chairs"],
+      ["Ben has 20 red and 16 blue blocks and puts them all in stacks of 4: how many stacks does he make?","(20+16)÷4","stacks"],
+      ["A book has 96 pages and Zoe reads 8 pages a day for 7 days: how many pages are left to read?","96-8×7","pages"],
+      ["Leo earns 15 dollars a week for 6 weeks and then spends 25 dollars: how many dollars does he have left?","15×6-25","dollars"],
+      ["Ana packs 132 oranges into bags of 6 and sells each bag for 3 dollars: how many dollars does she get?","132÷6×3","dollars"]]]]}];
+function _mdpDecks(){ const D={}; D[MDP_DECK]={ key:MDP_DECK, mode:"flip", introCap:2, groupBy:"family", cards:[] }; D[MDP_STORIES]={ key:MDP_STORIES, mode:"flip", introCap:2, groupBy:"family", cards:[] }; let o=0;
+  MDP_STAGES.forEach(st=>st.fams.forEach(([fam,kind,cs])=>cs.forEach(c=>{ if(kind==="story") D[MDP_STORIES].cards.push({name:c[0],def:mdpStoryAns(c)+" "+c[2],family:fam,stage:st.n,order:++o});
+    else { const name=mdpCardName(kind,c[0],c[1],c[2]); D[MDP_DECK].cards.push({name:name,def:(mdpSolve(name)||{}).ans,family:fam,stage:st.n,order:++o}); } })));
+  return [D[MDP_DECK],D[MDP_STORIES]]; }
+// The drill's big card: the picture of an equal-groups or rows card, drawn (never its answer). "" for any other card.
+function mdpVis(prompt){ const p=mdpSolve(prompt); if(!p||(p.k!=="grp"&&p.k!=="arr")) return "";
+  return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+(p.k==="grp"?mdpGroupsSvg(p.a,p.b,480,250,"#c2410c","#2563eb"):mdpArraySvg(p.a,p.b,440,250,"#2563eb"))+'</div>'; }
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[MDP_DECK]={main:"Read the card out loud. They work it out (with counters, a drawing, or on paper for the big ones) and say the answer, then flip to check. For a “what does it mean” card, any way of saying the same thing is right.",kid:"Work it out. Say the answer, then flip!"};
+  STARTER_HOWTO[MDP_STORIES]={main:"Read the story out loud, twice if it helps. Ask: are these equal groups? Do we know how many in all? They say the number sentence and the answer, then flip to check. Drawing it is fine.",kid:"Listen to the story. Say the answer, then flip!"};
+}
+// MULDIVPATH_END
 // MEASUREPATH_START — 📏 Measure and Graphs Path: measuring length and reading graphs as a unit with a drill, for 1st–2nd grade
 // (Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing — "Build four new units: Bigger Adding and
 // Subtracting, Measure and Graphs, Science starters, and Story Words" — "go on all"; his rule 2026-12-18: everything a kid learns
@@ -99136,6 +99319,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&(cat==="Measuring"||cat==="Graphs")&&typeof meaVis==="function") bigVis=meaVis(it.prompt)||"";   // 📏 MEASUREPATH: the card's picture (never its answer)
     if(!bigVis&&cat==="Story Words"&&typeof stwVis==="function") bigVis=stwVis(it.prompt)||"";   // 📖 STORYWORDS: the little story to read (never an answer)
     if(!bigVis&&(cat==="Fractions"||cat==="Decimals")&&typeof fraVis==="function") bigVis=fraVis(it.prompt)||"";   // 🍕 FRACPATH: the card's picture (never its answer)
+    if(!bigVis&&cat==="Multiply and Divide"&&typeof mdpVis==="function") bigVis=mdpVis(it.prompt)||"";   // ✖️ MULDIVPATH: an equal-groups or rows card's picture (never its answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
     if(!bigVis&&typeof mtoVis==="function") bigVis=mtoVis(it,240);   // 🔟 MFP_TENSONES: ten-sticks and dots (never the numeral); the number for "how many tens?"
@@ -99178,7 +99362,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too
+    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

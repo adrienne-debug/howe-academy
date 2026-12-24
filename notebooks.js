@@ -3422,6 +3422,246 @@
   }
   // NB_BIGNUMS_END
   // NB_ADDSUB_END
+  // NB_MULDIV_START — ✖️ the Multiplying & Dividing page prints the child's own Multiplying & Dividing Path cards (Andrew 2026-12-24,
+  // the 3rd–4th grade build list: "send out tons of sessions and get all the things built and done" — piece 1, a new unit with
+  // stages, drill cards and a notebook page that prints only when the unit is on; his rule 2026-12-18: everything in the notebook
+  // comes from a unit that is on and feeds the drill, and the notebook does not run ahead of it). The path is index.html
+  // MULDIVPATH: a "Multiply and Divide" flip deck whose cards are NAMED by their problem ("47 × 6", "3 groups of 4: how many in
+  // all?") and a "Multiply and Divide Stories" flip deck. mdpWeek = this week's page, only from cards the child is learning or has
+  // learned: (1) up to six of the child's own cards to work on paper (the ones being learned first; the learned ones take turns
+  // week by week), (2) six new problems of the SAME KINDS as the cards the child holds (the three hardest kinds held; a kind is
+  // read from the card's own numbers by mdpSolve) — so the paper never asks for a kind the drill has not reached, and (3) up to
+  // two of the child's word problems with room to write the number sentence. No answer is printed on the child's page. A child
+  // with no such cards gets null and no page — every notebook prints exactly as before. One page a week, in Lucy's notebook
+  // (before the paper dolls; answers on a Companion page), Ellis's (after Spelling; answers on a grown-up page) and the 📚 library
+  // notebooks (before End of week; its answers are a line in the parent guide). Writes nothing.
+  var MDP_DECK = "Multiply and Divide", MDP_STORIES = "Multiply and Divide Stories";
+  // MDPCORE_START — reading and drawing a card (the same text in index.html MULDIVPATH and notebooks.js NB_MULDIV; test_muldiv_path.js holds the two together)
+  function mdpNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }   // 1800 → "1,800"
+  function mdpInt(s) { s = String(s).replace(/,/g, ""); return /^\d{1,5}$/.test(s) ? parseInt(s, 10) : NaN; }
+  // the kind of a times problem, from its own numbers: a fact (not this path's), times tens / hundreds, tens times tens,
+  // two-digit times one-digit without and with trading, three- and four-digit times one-digit, two-digit times two-digit
+  function mdpTimesKind(a, b) {
+    var hi = Math.max(a, b), lo = Math.min(a, b), lead = function (n) { return /^[1-9]0+$/.test(String(n)); };
+    if (!(lo >= 2)) return null;
+    if (hi <= 10) return "fact";
+    if (lo <= 9) {
+      if (lead(hi)) return hi < 100 ? "x10" : hi < 1000 ? "x100" : null;
+      if (hi < 100) return ((hi % 10) * lo < 10 && Math.floor(hi / 10) * lo < 10) ? "m21" : "m21T";
+      return hi < 1000 ? "m31" : hi < 10000 ? "m41" : null;
+    }
+    if (hi < 100) return (lead(hi) && lead(lo)) ? "xtt" : "m22";
+    return null;
+  }
+  // the kind of a dividing problem (one-digit divisor): a leftover with a one-digit answer, long division with a leftover,
+  // a fact (not this path's), tens and hundreds (120 ÷ 4), then two-, three- and four-digit long division
+  function mdpDivKind(a, b) {
+    if (!(b >= 2 && b <= 9 && a >= b)) return null;
+    var q = Math.floor(a / b), r = a % b, m;
+    if (r) return q <= 9 ? "rem" : (a < 1000 ? "dR" : null);
+    if (q <= 10) return "dfact";
+    for (m = a; m % 10 === 0;) { m = m / 10; if (m % b === 0 && m / b <= 9) return "d10"; }
+    return a < 100 ? "d21" : a < 1000 ? "d31" : a < 10000 ? "d41" : null;
+  }
+  // a card's name, from its kind and numbers (the one place the wording is written)
+  function mdpCardName(k, a, b, c) {
+    var X = " \u00d7 ", D = " \u00f7 ", i, s;
+    if (k === "grp") return a + " groups of " + b + ": how many in all?";
+    if (k === "arr") return a + " rows of " + b + ": how many in all?";
+    if (k === "rep") { for (s = String(b), i = 1; i < a; i++) s += " + " + b; return s; }   // a of them
+    if (k === "mx") return "What does " + a + X + b + " mean?";
+    if (k === "wx") return a + " groups of " + b + ": write it with \u00d7";
+    if (k === "turn") return a + X + b + " is the same as " + b + X + "__";
+    if (k === "md") return "What does " + a + D + b + " mean?";
+    if (k === "miss") return c === 1 ? "__" + X + b + " = " + a * b : c === 2 ? a * b + D + "__ = " + b : a + X + "__ = " + a * b;
+    if (k === "fam") return a + X + b + " = " + a * b + ", so " + a * b + D + b + " = __";
+    if (k === "div") return mdpNum(a) + D + b;
+    return mdpNum(a) + X + mdpNum(b);   // "times"
+  }
+  // A card read back from its name: { k: its kind, a, b, ans: its back, t: the name }; null for anything else. Every back in the
+  // drill and every answer in the notebooks comes from here — none is typed in.
+  function mdpSolve(name) {
+    var s = String(name == null ? "" : name).trim(), m, a, b, c, k, R = function (kk, x, y, ans) { return { k: kk, a: x, b: y, ans: String(ans), t: s }; };
+    if ((m = /^(\d{1,2}) (groups|rows) of (\d{1,2}): how many in all\?$/.exec(s))) { a = +m[1]; b = +m[3]; return (a >= 2 && a <= 6 && b >= 1 && b <= 10) ? R(m[2] === "rows" ? "arr" : "grp", a, b, a * b) : null; }
+    if ((m = /^(\d{1,2})(?: \+ \d{1,2}){1,5}$/.exec(s))) { c = s.split(" + "); for (k = 0; k < c.length; k++) if (c[k] !== m[1]) return null; return R("rep", c.length, +m[1], c.length * +m[1]); }
+    if ((m = /^What does (\d{1,2}) \u00d7 (\d{1,2}) mean\?$/.exec(s))) return R("mx", +m[1], +m[2], m[1] + " groups of " + m[2]);
+    if ((m = /^(\d{1,2}) groups of (\d{1,2}): write it with \u00d7$/.exec(s))) return R("wx", +m[1], +m[2], m[1] + " \u00d7 " + m[2] + " = " + m[1] * m[2]);
+    if ((m = /^(\d{1,2}) \u00d7 (\d{1,2}) is the same as (\d{1,2}) \u00d7 __$/.exec(s))) return m[2] === m[3] ? R("turn", +m[1], +m[2], m[1]) : null;
+    if ((m = /^What does (\d{1,3}) \u00f7 (\d{1,2}) mean\?$/.exec(s))) { a = +m[1]; b = +m[2]; return (b >= 2 && a % b === 0) ? R("md", a, b, a + " in " + b + " equal groups") : null; }
+    if ((m = /^(\d{1,2}|__) \u00d7 (\d{1,2}|__) = (\d{1,3})$/.exec(s))) { if ((m[1] === "__") === (m[2] === "__")) return null; a = +(m[1] === "__" ? m[2] : m[1]); c = +m[3]; return (a >= 1 && c % a === 0) ? R("miss", a, c / a, c / a) : null; }
+    if ((m = /^(\d{1,3}) \u00f7 __ = (\d{1,2})$/.exec(s))) { a = +m[1]; b = +m[2]; return (b >= 1 && a % b === 0) ? R("miss", a, b, a / b) : null; }
+    if ((m = /^(\d{1,2}) \u00d7 (\d{1,2}) = (\d{1,3}), so (\d{1,3}) \u00f7 (\d{1,2}) = __$/.exec(s))) { a = +m[1]; b = +m[2]; return (a * b === +m[3] && m[3] === m[4] && b >= 1 && +m[5] === b) ? R("fam", a, b, a) : null; }
+    if ((m = /^([\d,]{1,6}) \u00d7 ([\d,]{1,6})$/.exec(s))) { a = mdpInt(m[1]); b = mdpInt(m[2]); k = mdpTimesKind(a, b); return (k && m[1] === mdpNum(a) && m[2] === mdpNum(b)) ? R(k, a, b, mdpNum(a * b)) : null; }
+    if ((m = /^([\d,]{1,6}) \u00f7 (\d)$/.exec(s))) { a = mdpInt(m[1]); b = +m[2]; k = mdpDivKind(a, b); return (k && m[1] === mdpNum(a)) ? R(k, a, b, a % b ? Math.floor(a / b) + " remainder " + a % b : mdpNum(a / b)) : null; }
+    return null;
+  }
+  // The pictures: equal groups (n rings of k dots) and an array (r rows of c dots), sized to fit maxW × maxH. No numeral in
+  // either, so a picture never carries its answer.
+  function mdpSvg(tag, vw, vh, maxW, maxH, inner) {
+    var f = Math.min(maxW / vw, maxH / vh);
+    return '<svg class="mdp-pic" data-pic="' + tag + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + Math.round(vw * f) + '" height="' + Math.round(vh * f) + '">' + inner + '</svg>';
+  }
+  function mdpGroupsSvg(n, k, maxW, maxH, ink, fill) {
+    var per = n <= 3 ? n : Math.ceil(n / 2), rows = Math.ceil(n / per), cols = k <= 3 ? k : k === 4 ? 2 : k <= 6 ? 3 : k <= 8 ? 4 : 5, dr = Math.ceil(k / cols);
+    var cw = 100, gap = 12, sx = cw / (cols + 1), sy = cw / (dr + 1), rad = Math.min(11, Math.round(Math.min(sx, sy) * 0.36)), s = "", g, i, gx, gy;
+    for (g = 0; g < n; g++) {
+      gx = (g % per) * (cw + gap); gy = Math.floor(g / per) * (cw + gap);
+      s += '<rect x="' + (gx + 2) + '" y="' + (gy + 2) + '" width="' + (cw - 4) + '" height="' + (cw - 4) + '" rx="22" fill="#fff" stroke="' + ink + '" stroke-width="3"/>';
+      for (i = 0; i < k; i++) s += '<circle cx="' + Math.round(gx + sx * (i % cols + 1)) + '" cy="' + Math.round(gy + sy * (Math.floor(i / cols) + 1)) + '" r="' + rad + '" fill="' + fill + '"/>';
+    }
+    return mdpSvg("g" + n + "x" + k, per * cw + (per - 1) * gap, rows * cw + (rows - 1) * gap, maxW, maxH, s);
+  }
+  function mdpArraySvg(r, c, maxW, maxH, fill) {
+    var s = "", i, j;
+    for (i = 0; i < r; i++) for (j = 0; j < c; j++) s += '<circle cx="' + (j * 40 + 20) + '" cy="' + (i * 40 + 20) + '" r="13" fill="' + fill + '"/>';
+    return mdpSvg("a" + r + "x" + c, c * 40, r * 40, maxW, maxH, s);
+  }
+  // MDPCORE_END
+  var MDP_RANK = ["grp", "arr", "rep", "mx", "wx", "turn", "md", "miss", "fam", "x10", "x100", "xtt", "d10", "m21", "m21T", "m31", "m41", "m22", "rem", "d21", "d31", "d41", "dR"];   // easiest first, in the path's own order
+  function mdpEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // a new problem of one kind, its numbers from rnd(lo, hi); the caller keeps it only when mdpSolve reads it back as that kind
+  function mdpMake(k, rnd) {
+    var small = function () { return [2, 3, 4, 5, 10][rnd(0, 4)]; }, a, b;
+    if (k === "grp" || k === "arr") return mdpCardName(k, rnd(2, 5), rnd(2, 5));
+    if (k === "rep") return mdpCardName(k, rnd(2, 5), small());
+    if (k === "mx" || k === "wx") return mdpCardName(k, rnd(2, 6), rnd(2, 9));
+    if (k === "turn") { a = rnd(2, 9); b = rnd(2, 9); return a === b ? "" : mdpCardName(k, a, b); }
+    if (k === "md") { b = rnd(2, 5); return mdpCardName(k, b * rnd(2, 9), b); }
+    if (k === "miss") return mdpCardName(k, small(), rnd(2, 9), rnd(0, 2));
+    if (k === "fam") return mdpCardName(k, small(), rnd(2, 9));
+    if (k === "x10") return mdpCardName("times", rnd(2, 9), rnd(2, 9) * 10);
+    if (k === "x100") return mdpCardName("times", rnd(2, 9), rnd(2, 9) * 100);
+    if (k === "xtt") return mdpCardName("times", rnd(2, 9) * 10, rnd(2, 9) * 10);
+    if (k === "m21" || k === "m21T") return mdpCardName("times", rnd(11, 99), rnd(2, 9));
+    if (k === "m31") return mdpCardName("times", rnd(101, 999), rnd(2, 9));
+    if (k === "m41") return mdpCardName("times", rnd(1001, 4999), rnd(2, 9));
+    if (k === "m22") return mdpCardName("times", rnd(11, 69), rnd(11, 59));
+    b = rnd(2, 9);
+    if (k === "d10") return mdpCardName("div", b * rnd(2, 9) * [10, 100][rnd(0, 1)], b);
+    if (k === "rem") return mdpCardName("div", b * rnd(1, 9) + rnd(1, b - 1), b);
+    if (k === "d21") return mdpCardName("div", b * rnd(11, 49), b);
+    if (k === "d31") return mdpCardName("div", b * rnd(12, 333), b);
+    if (k === "d41") return mdpCardName("div", b * rnd(112, 1111), b);
+    if (k === "dR") return mdpCardName("div", b * rnd(11, 111) + rnd(1, b - 1), b);
+    return "";
+  }
+  function mdpWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], wl = [], wk = [], kinds = {};
+    items.forEach(function (it) {
+      if (!it) return; var sub = String(it.subject || "").trim(), pr = String(it.prompt == null ? "" : it.prompt).trim();
+      if (sub === MDP_DECK) { var p = mdpSolve(pr); if (!p || p.k === "fact" || p.k === "dfact" || seen[p.t]) return; seen[p.t] = 1; kinds[p.k] = 1; (it.status === "introduction" ? learn : known).push(p); }
+      else if (sub === MDP_STORIES && pr && !seen["w" + pr]) { seen["w" + pr] = 1; (it.status === "introduction" ? wl : wk).push(pr); }
+    });
+    if (!learn.length && !known.length && !wl.length && !wk.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list, step) { var k = list.length ? (n * step) % list.length : 0; return list.slice(k).concat(list.slice(0, k)); };   // the learned cards, starting somewhere new each week
+    var mine = learn.slice(0, 4).concat(turn(known, 5)).slice(0, 6), words = wl.slice(0, 2).concat(turn(wk, 3)).slice(0, 2);
+    // new problems: the three hardest kinds the child holds, taking turns; never a card the child has, never one twice
+    var held = MDP_RANK.filter(function (k) { return kinds[k]; }).slice(-3), fresh = [], want = held.length ? 6 : 0;
+    var seed = n * 7919 + 23; String((ctx && (ctx.kidName || ctx.nbKidName)) || "").split("").forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; });
+    var rnd = function (lo, hi) { seed = (seed * 48271) % 2147483647; return lo + seed % (hi - lo + 1); };
+    for (var i = 0, tries = 0; fresh.length < want && tries < 8000; tries++) {
+      var k = held[i % held.length], p2 = mdpSolve(mdpMake(k, rnd));
+      if (!p2 || p2.k !== k || seen[p2.t]) continue;
+      seen[p2.t] = 1; fresh.push(p2); i++;
+    }
+    var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the kid's card backs (the app's definitions list)
+    return { mine: mine, fresh: fresh, words: words.map(function (q) { return { q: q, ans: typeof defs[q] === "string" ? defs[q] : "" }; }) };
+  }
+  // how a problem is laid out on paper, from its kind
+  function mdpShape(k) { return (k === "grp" || k === "arr") ? "pic" : /^m\d/.test(k) ? "tall" : /^d(21|31|41|R)$/.test(k) ? "div" : "line"; }
+  // one problem with room to work (never its answer); c = { mid, light, ink } colors
+  function mdpProb(p, c) {
+    var sh = mdpShape(p.k), blank = function (wd) { return '<span style="display:inline-block;width:' + wd + 'px;border-bottom:2.5px solid ' + c.ink + ';"></span>'; };
+    var open = function (wd, extra) { return '<div class="mdp-prob" data-k="' + p.k + '" data-p="' + mdpEsc(p.t) + '" style="width:' + wd + ';box-sizing:border-box;color:' + c.ink + ';' + extra + '">'; };
+    if (sh === "pic") return open("31%", "display:flex;flex-direction:column;align-items:center;gap:5px;") +
+      '<div style="height:76px;display:flex;align-items:center;">' + (p.k === "grp" ? mdpGroupsSvg(p.a, p.b, 190, 76, "#334155", "#334155") : mdpArraySvg(p.a, p.b, 190, 76, "#334155")) + '</div>' +
+      '<div style="font-size:13px;font-weight:700;white-space:nowrap;">' + blank(24) + (p.k === "grp" ? " groups of " : " rows of ") + blank(24) + " = " + blank(34) + '</div></div>';
+    if (sh === "tall") { var two = p.k === "m22", hi = Math.max(p.a, p.b), lo = Math.min(p.a, p.b);
+      return open(p.k === "m41" ? "17%" : "15%", "display:flex;justify-content:center;") + '<div style="display:flex;flex-direction:column;align-items:flex-end;min-width:' + (p.k === "m41" ? 104 : 84) + 'px;font-variant-numeric:tabular-nums;font-size:27px;font-weight:700;line-height:1.15;">' +
+        '<div>' + mdpNum(hi) + '</div><div style="display:flex;justify-content:space-between;width:100%;"><span>\u00d7</span><span>' + lo + '</span></div>' +
+        '<div style="width:100%;border-top:3px solid ' + c.ink + ';height:' + (two ? 92 : 46) + 'px;margin-top:3px;"></div></div></div>'; }
+    if (sh === "div") return open("23%", "display:flex;justify-content:center;") + '<div style="display:flex;flex-direction:column;align-items:flex-start;font-variant-numeric:tabular-nums;font-size:25px;font-weight:700;line-height:1.1;">' +
+      '<div style="height:26px;"></div><div style="display:flex;align-items:stretch;"><span style="padding:3px 7px 0 0;">' + p.b + '</span><span style="border-left:3px solid ' + c.ink + ';border-top:3px solid ' + c.ink + ';border-radius:9px 0 0 0;padding:3px 10px 0 9px;">' + mdpNum(p.a) + '</span></div>' +
+      '<div style="height:' + (p.a > 999 ? 84 : p.a > 99 ? 66 : 48) + 'px;"></div></div></div>';
+    var txt = mdpEsc(p.t), body;
+    if (txt.indexOf("__") >= 0) body = txt.replace("__", blank(40));
+    else if (p.k === "mx" || p.k === "md" || p.k === "wx") body = txt + '<div style="height:24px;border-bottom:2px solid ' + c.ink + ';"></div>';
+    else if (p.k === "rem") body = txt + " = " + blank(40) + ' <span style="font-size:13px;">remainder</span> ' + blank(34);
+    else body = txt + " = " + blank(76);
+    return open("48%", "font-size:19px;font-weight:700;line-height:1.5;padding:3px 0;") + body + '</div>';
+  }
+  // the page's boxes; c = { mid, light, ink } colors
+  function mdpBody(w, c) {
+    var box = function (cls, label, inner, grow) {
+      return '  <div class="' + cls + '" style="' + (grow ? "flex:" + grow + " 1 auto;min-height:0;" : "flex-shrink:0;") + 'display:flex;flex-direction:column;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + c.mid + ';margin-bottom:8px;">' + label + '</div>\n' + inner + '  </div>\n';
+    };
+    var grid = function (list) { return '    <div style="flex:1 1 auto;display:flex;flex-wrap:wrap;justify-content:space-around;align-content:space-evenly;align-items:flex-start;gap:12px 2%;">\n      ' + list.map(function (p) { return mdpProb(p, c); }).join("\n      ") + '\n    </div>\n'; };
+    var blank = function (wd) { return '<span style="display:inline-block;width:' + wd + 'px;border-bottom:2.5px solid ' + c.ink + ';"></span>'; };
+    var h = "";
+    if (w.mine.length) h += box("mdp-mine", "✖️ From my Multiplying and Dividing drill — work each one.", grid(w.mine), 1);
+    if (w.fresh.length) h += box("mdp-fresh", "⭐ New ones, the same kinds as my drill cards.", grid(w.fresh), 1);
+    if (w.words.length) h += box("mdp-words", "📖 Word problems from my drill — write the number sentence, then the answer.", w.words.map(function (x, i) {
+      return '    <div class="mdp-word" style="flex:0 0 auto;display:flex;flex-direction:column;gap:6px;' + (i ? 'border-top:1.5px dashed ' + c.light + ';padding-top:8px;margin-top:8px;' : '') + '">' +
+        '<div class="mdp-q" style="font-size:15px;font-weight:700;line-height:1.35;color:' + c.ink + ';">' + (i + 1) + '. ' + mdpEsc(x.q) + '</div>' +
+        '<div style="height:30px;flex-shrink:0;"></div>' +
+        '<div style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:700;color:' + c.ink + ';">Number sentence: ' + blank(250) + '<span style="margin-left:14px;">Answer: </span>' + blank(150) + '</div></div>\n';
+    }).join(""), 0);
+    return h;
+  }
+  // what a right answer looks like for one printed problem
+  function mdpAnsOf(p) { return p.k === "grp" ? p.a + " groups of " + p.b + " = " + p.ans : p.k === "arr" ? p.a + " rows of " + p.b + " = " + p.ans : p.ans; }
+  // the grown-up's lines: [[label, answers], …] — every answer is worked out here; a word problem's answer is its drill card's back
+  function mdpKey(w) {
+    var row = function (list) { return list.map(function (p, i) { return (i + 1) + ") " + ((p.k === "grp" || p.k === "arr") ? "" : p.t.replace(/\?$/, "") + ": ") + mdpAnsOf(p); }).join(" · "); }, out = [];
+    if (w.mine.length) out.push(["From the drill", row(w.mine)]);
+    if (w.fresh.length) out.push(["New ones", row(w.fresh)]);
+    w.words.forEach(function (x, i) { out.push(["Word problem " + (i + 1), x.ans ? x.ans + "." : "The answer is on the back of its drill card."]); });
+    return out;
+  }
+  var MDP_HOW = "This page follows the Multiplying & Dividing drill: the first box is your child’s own drill cards, the second is new problems of the same kinds, so the page grows as the drill does. Counters, drawings and skip counting are welcome. For “what does it mean”, any way of saying the same thing is right; for a word problem, any number sentence that fits the story is right. If an answer is off, work it together and let your child fix it.";
+  function mdpKeyRows(w) { return mdpKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;"><span style="flex:0 0 110px;font-weight:800;">' + mdpEsc(k[0]) + '</span><span>' + mdpEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // Lucy's notebook
+  function mdpLuPage(wn, weekDates, w) {
+    return '<div class="page-label">Multiplying and Dividing — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Math · from the Multiplying and Dividing drill", "Multiplying & Dividing", "equal groups · work it out · check it", "Week " + wn, weekDates, "✖️ Equal groups!") + '\n<div class="body" style="gap:10px;">\n' +
+      mdpBody(w, { mid: "var(--lu-mid)", light: "var(--lu-light)", ink: "var(--ink)" }) + '</div>\n' + luFooter("Multiplying & Dividing", "Week " + wn) + '\n</div>';
+  }
+  function mdpLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — Multiplying and Dividing · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Math</div>\n' +
+      '    <div class="header-name">Multiplying &amp; Dividing <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">this week’s answers</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + MDP_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">Multiplying &amp; Dividing</div>\n    <div class="key-body">' + mdpKeyRows(w) + '</div>\n  </div>\n' +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks
+  function mdpLbPage(o, w) {
+    return lbPage("Multiplying and Dividing — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Multiplying & Dividing", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + mdpBody(w, { mid: lbT().GM, light: lbT().GL, ink: LB_INK }) + '</div>\n', [lbEsc(o.name) + " · Multiplying & Dividing", "Week " + o.wn]);
+  }
+  // the parent guide's line: where the page comes from, and the answers in the order they are printed
+  function mdpLbGuide(w) {
+    var list = function (ps) { return ps.map(function (p, i) { return (i + 1) + ") " + mdpEsc(mdpAnsOf(p)); }).join(" · "); };
+    return ["✖️", "Multiplying and dividing — from the ✖️ Multiplying &amp; Dividing Path drill cards (the Units tab); the new ones are the same kinds as those cards." +
+      (w.mine.length ? " Answers in the order printed — from the drill: " + list(w.mine) + "." : "") + (w.fresh.length ? " New ones: " + list(w.fresh) + "." : "") +
+      (w.words.length ? " Word problems: " + w.words.map(function (x) { return x.ans ? mdpEsc(x.ans) : "on the back of its drill card"; }).join("; ") + ". Any number sentence that fits the story is right." : "")];
+  }
+  // a notebook with its own colours (Ellis's): the page, and a grown-up page with the answers; T = its UNIT_INSERT_THEMES row
+  function mdpThemePage(wn, w, T, answers) {
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">✖️ Multiplying &amp; Dividing' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">Multiplying and Dividing' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">' + MDP_HOW + '</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;">' + mdpKeyRows(w) + '</div>\n'
+        : mdpBody(w, { mid: T.GD, light: T.GL, ink: "#1c1c1e" })) + '</div>\n</div>';
+  }
+  // NB_MULDIV_END
   // NB_LAFIRST_START — 📝 the Sentences and Words page prints the child's own Language Arts: First Steps cards as written work
   // (Andrew 2026-12-23, "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; his rule 2026-12-18:
   // "Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
@@ -14964,6 +15204,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     whNbPages(ctx, wn, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var lanw = lanWeek(ctx, wn); if (lanw) pages.push(nbTag(ctx, lanThemePage(UNIT_INSERT_THEMES.ellis, wn, lanw), "week", "Grammar"));   // NB_LANEXT: after the Spelling page, before the daily pages (Grammar Practice cards, else nothing)
+    var mdpw = mdpWeek(ctx, wn); if (mdpw) pages.push(nbTag(ctx, mdpThemePage(wn, mdpw, UNIT_INSERT_THEMES.ellis, false), "week", "Multiplying and dividing"));   // NB_MULDIV: after Spelling (Multiply and Divide cards and stories, else nothing)
 
     var dayAssignments = [];
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, orderedDays, datesMap), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
@@ -14990,7 +15231,8 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     var cp2 = ellParentPage2(wn, weekDates, dayAssignments, scoreCard);
     if (msen) cp2 += "\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the parent pages
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
-    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
+    var mdpAns = mdpw ? "\n\n" + mdpThemePage(wn, mdpw, UNIT_INSERT_THEMES.ellis, true) : "";   // NB_MULDIV: the week's answers, on a grown-up page of their own
+    var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "") + mdpAns) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     // ELLISBANKS: where each bank landed this week, so the app stores it and next week continues (nothing before a bank's start week)
     if (bankPlans.word && bankPlans.word.cursor) out.wordBankCursor = bankPlans.word.cursor;
@@ -17014,6 +17256,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var msen = msWeek(ctx, "lucy", wn); if (msen) parts.push(nbTag(ctx, msLuPage(wn, weekDates, msen), "week", "Money sense"));   // NB_MONEYSENSE: after Date in coins, before the paper dolls (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) parts.push(nbTag(ctx, adsLuPage(wn, weekDates, adsw), "week", "Adding and subtracting"));   // NB_ADDSUB: before the paper dolls (Add and Subtract / Word Problems cards, else nothing)
     var bnw = bnWeek(ctx, wn); if (bnw) parts.push(nbTag(ctx, bnLuPage(wn, weekDates, bnw), "week", "Big numbers"));   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
+    var mdpw = mdpWeek(ctx, wn); if (mdpw) parts.push(nbTag(ctx, mdpLuPage(wn, weekDates, mdpw), "week", "Multiplying and dividing"));   // NB_MULDIV: before the paper dolls (Multiply and Divide cards and stories, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) parts.push(nbTag(ctx, meaLuPage(wn, weekDates, meaw), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins, before the paper dolls (Measuring / Graphs cards, else nothing)
     var frnw = frnWeek(ctx, wn); if (frnw) parts.push(nbTag(ctx, frnLuPage(wn, weekDates, frnw), "week", "Fractions and decimals"));   // NB_FRACPATH: after Measure and graphs, before the paper dolls (Fractions / Decimals cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) parts.push(nbTag(ctx, lafLuPage(wn, weekDates, lafw), "week", "Sentences and Words"));   // NB_LAFIRST: after Date in coins, before the paper dolls (Sentences and Words cards, else nothing)
@@ -17045,6 +17288,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (muw) companion += "\n" + muLuCompanion(wn, weekDates, muw);   // NB_MUSIC: what a right page looks like, on a Companion page of its own
     if (adsw) companion += "\n" + adsLuCompanion(wn, weekDates, adsw);   // NB_ADDSUB: the week's answers, on a Companion page of their own
     if (bnw) companion += "\n" + bnLuCompanion(wn, weekDates, bnw);   // NB_BIGNUMS: the week's answers, on a Companion page of their own
+    if (mdpw) companion += "\n" + mdpLuCompanion(wn, weekDates, mdpw);   // NB_MULDIV: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
     if (hspw) companion += "\n" + hspLuCompanion(wn, weekDates, hspw);   // NB_HSPATH: one good answer for each, on a Companion page of its own
@@ -17953,6 +18197,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
     var bnw = bnWeek(ctx, wn); if (bnw) { parts.push(nbTag(ctx, bnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bnw), "week", "Big numbers")); guide.push(bnLbGuide(bnw)); }   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
+    var mdpw = mdpWeek(ctx, wn); if (mdpw) { parts.push(nbTag(ctx, mdpLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mdpw), "week", "Multiplying and dividing")); guide.push(mdpLbGuide(mdpw)); }   // NB_MULDIV: before End of week (Multiply and Divide cards and stories, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var frnw = frnWeek(ctx, wn); if (frnw) { parts.push(nbTag(ctx, frnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, frnw), "week", "Fractions and decimals")); guide.push(frnLbGuide(frnw)); }   // NB_FRACPATH: before End of week (Fractions / Decimals cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
