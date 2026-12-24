@@ -54,6 +54,8 @@
 // GIFTPAPER (Andrew's ask 2026-12-22) — 🎨 the holiday's wrapping papers: who each one is for, a small picture, look up by paper; see
 //   GIFTPAPER_START: gifts/papers/<id> {occ, name, auto?, pids?:[…], pic?, ts}. A present still carries its paper's NAME (items/.paper).
 // GIFTSTEPS (Andrew's ask 2026-12-22) — every list of presents is split by status, left to do first, wrapped at the bottom. Display only.
+// GIFTORDER (Andrew's ask 2026-12-24) — a bought present shows its order and its receipt; see GIFTORDER_START:
+//   gifts/receipts/<rid>.orderUrl = the order's page (a present with no receipt keeps its own: gifts/items/<iid>.orderUrl)
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -708,6 +710,7 @@ function secPicker(oid){
 function itemSheet(){
   const f=gfEdit.form;let h='<div class="gf-form">';
   h+='<label class="gf-f wide"><span>What</span><input value="'+esc(f.name)+'" placeholder="e.g. LEGO treehouse" oninput="gfSet(\'name\',this.value)"></label>';
+  h+=orderPart(f);   // GIFTORDER: 🧾 where it was bought, its order and its receipt
   h+=forPicker()+splitField(f)+secPicker(f.occ)+kindField(f);   // SPLIT · WNWR
   h+=fromField(f);   // FROMOTHERS: 🎁 Who's buying it? — Us, or someone else (then the two ticks stand in for the status)
   if(!f.from)h+='<div class="gf-f wide"><span>Status</span><div class="gf-picks">'+GF_STATUS.map(s=>'<button class="gf-pick'+(f.status===s[0]?" on":"")+'" onclick="gfSetDraw(\'status\',\''+s[0]+'\')">'+esc(s[1])+'</button>').join("")+'</div></div>';
@@ -799,6 +802,7 @@ function gfEditItem(id){const it=(gfData.items||{})[id];if(!it)return;const f={o
   const n=it.needs||{};f.needs={batt:!!n.batt,build:!!n.build,charge:!!n.charge};f.batt=n.batt&&n.batt!==true?String(n.batt):"";
   f.kind=it.kind||"";f.split=null;if(it.split&&typeof it.split==="object"){f.split={};f.pids.forEach(x=>{f.split[x]=it.split[x]==null?"":String(it.split[x]);});}   // SPLIT · WNWR
   f.from=it.from||"";f.fromNew="";f.told=f.from&&it.told?String(it.told):"";f.yes=f.from&&it.yes?String(it.yes):"";f.got=f.from&&it.got?String(it.got):"";f.was={from:f.from,told:f.told,yes:f.yes,got:f.got};   // FROMOTHERS · GIFTTUNE 👍
+  f.orderUrl=orderUrlOwn(it);gfOrdBig=null;if(orderShows(it)&&it.rcpt)rcptPhotoLoad(it.rcpt);   // GIFTORDER
   gfEdit={kind:"item",id,form:f};gfDraw();}
 function gfNeed(k){if(!gfEdit||!gfEdit.form.needs)return;gfEdit.form.needs[k]=!gfEdit.form.needs[k];gfDraw();}
 function gfMove(id){const it=(gfData.items||{})[id];if(!it)return;gfEdit={kind:"move",id,form:{occ:it.occ,pids:pidsOf(it).slice(),sec:it.sec||"",was:{pids:pidsOf(it).slice(),occ:it.occ,sec:it.sec||""}}};gfDraw();}
@@ -834,7 +838,8 @@ function gfSave(){
     if(!rec.pids.length)delete rec.pids;
     if(!id&&f.wish)rec.wish=f.wish;   // GIFTS_WISH: the kid's wish it came from ("<kid>/<wid>")
     if(from){rec.from=from;if(from===f.from){if(f.told)rec.told=f.told;if(f.yes)rec.yes=f.yes;if(f.got)rec.got=f.got;}}   // FROMOTHERS: the ticks belong to the giver they were ticked for
-    const iid=id||uid();node("items")[iid]=rec;write("gifts/items/"+iid,rec,"set");
+    const ordUp=orderSave(id,f,rec);if(ordUp===false)return;   // GIFTORDER: the order page link — on its receipt, else on the present
+    const iid=id||uid();node("items")[iid]=rec;write("gifts/items/"+iid,rec,"set");if(ordUp)ordUp();
     if(!rec.from&&(!id||((prev.status||"idea")==="idea"&&rec.status!=="idea")||String(prev.occ||"")!==String(f.occ)))moreTouched(rec.occ,rec.pids);   // BUYMORE: added (or bought) for someone still marked 🛒 → ask
     log((id?"Edited: ":"Added: ")+name+" → "+names(f.pids)+(rec.paid!=null?" "+money(rec.paid):"")+(from?" · 🎁 "+giverName(from)+" is buying it":wasFrom?" · 🏠 back to us":""));
   }else if(kind==="rcpt"){if(!rcptSave())return;   // GIFTS_RCPT
@@ -1269,11 +1274,14 @@ function retChip(iso,label){if(!iso)return "";const t=today();if(iso<t)return '<
 function rcptChip(it){if(!it.rcpt)return "";return '<span>🧾 receipt</span>'+(it.returnBy&&live(it)&&it.status!=="given"?retChip(it.returnBy):"");}
 function gfRcptToggle(rid){
   gfRcOpen=gfRcOpen===rid?null:rid;const r=(gfData.receipts||{})[rid];
-  if(gfRcOpen&&r&&r.photoCount&&!gfPhotos[rid]){
-    if(typeof db==="undefined"||!db)gfPhotos[rid]="err";
-    else{gfPhotos[rid]="loading";db.ref("giftPhotos/"+rid).once("value").then(s=>{gfPhotos[rid]=[].concat(s.val()||[]).filter(Boolean);if(!gfEdit)gfDraw();}).catch(()=>{gfPhotos[rid]="err";if(!gfEdit)gfDraw();});}
-  }
+  if(gfRcOpen&&r)rcptPhotoLoad(rid);
   gfDraw();
+}
+function rcptPhotoLoad(rid){   // read once a visit: she opened the receipt, or (GIFTORDER) a present that came from it
+  const r=(gfData.receipts||{})[rid];if(!r||!r.photoCount||(gfPhotos[rid]&&gfPhotos[rid]!=="err"))return;
+  if(typeof db==="undefined"||!db){gfPhotos[rid]="err";return;}
+  const done=v=>{gfPhotos[rid]=v;if(!gfEdit||orderOpenOn(rid))gfDraw();};
+  gfPhotos[rid]="loading";db.ref("giftPhotos/"+rid).once("value").then(s=>done([].concat(s.val()||[]).filter(Boolean))).catch(()=>done("err"));
 }
 function gfRcptPdf(rid,i){const u=(gfPhotos[rid]||[])[i];if(!u)return;try{fetch(u).then(r=>r.blob()).then(b=>{window.open(URL.createObjectURL(b),"_blank");});}catch(e){}}
 function rcptPhotos(r){
@@ -1291,7 +1299,7 @@ function rcptView(o){
     h+='<div class="gf-card"><button class="gf-prow" style="border:none;padding:10px 14px" onclick="gfRcptToggle(\''+esc(r.id)+'\')"><span style="font-size:20px">🧾</span><span class="gf-pn">'+esc(r.store||"Receipt")+
       '<span class="gf-pc">'+esc(shortDate(r.iso))+(r.orderNo?' · #'+esc(r.orderNo):'')+' · '+(its.length?its.map(it=>esc(it.name)).join(", "):'no presents')+'</span><span class="gf-im" style="margin-top:2px">'+retChip(r.returnBy)+'</span></span>'+
       '<span class="gf-amt">'+(r.total!=null?money(r.total):'—')+'</span></button>';
-    if(on){h+='<div class="gf-bd"><div class="gf-acts" style="margin:0 0 6px"><button class="gf-tool" onclick="gfRcptFix(\''+esc(r.id)+'\')">✏️ Fix prices</button></div>'+rcptPhotos(r)+(r.lines||[]).map(l=>{const it=l&&l.item&&I[l.item];if(!l)return "";
+    if(on){h+='<div class="gf-bd"><div class="gf-acts" style="margin:0 0 6px"><button class="gf-tool" onclick="gfRcptFix(\''+esc(r.id)+'\')">✏️ Fix prices</button>'+orderBtn(orderUrlFor(r))+'</div>'+rcptPhotos(r)+(r.lines||[]).map(l=>{const it=l&&l.item&&I[l.item];if(!l)return "";
         const where=it?(pidsOf(it).length?names(pidsOf(it)):"🗄 no one yet")+(((o.secs||{})[it.sec]||{}).name?" · "+((o.secs||{})[it.sec].emoji||"")+" "+o.secs[it.sec].name:""):(l.item?"present deleted":"✕ not a gift");
         return '<div class="gf-rcline">'+(it?'<button class="gf-ib" onclick="gfEditItem(\''+esc(l.item)+'\')"><b>'+esc(l.t)+'</b>':'<span style="flex:1;color:#94a3b8">'+esc(l.t))+'<span class="gf-pc">'+esc(where)+'</span>'+(it?'</button>':'</span>')+'<span class="gf-amt">'+(l.p!=null&&(l.disc||l.tax)?money(Math.round((l.p-(l.disc||0)+(l.tax||0))*100)/100)+'<small> ('+money(l.p)+(l.disc?' − '+money(l.disc)+' off':'')+(l.tax?' + '+money(l.tax)+' tax':'')+')</small>':(l.p!=null?money(l.p):''))+'</span></div>';}).join("")+'</div>';}
     h+='</div>';});
@@ -2421,6 +2429,59 @@ Object.assign(window,{giftNowLines:pd3Now,gfPd3Set,gfPd3Pick,gfPd3Add,gfPd3Done,
 window._pd3Test={next:pd3Next,nth:pd3Nth,str:pd3Str,row:pd3Row,batch:pd3Batch,card:pd3Card,marks:pd3Marks,calMarks:gfPdCalMarks,dateRow:pd3DateRow,css:PD3_CSS,PICKS:PD3_PICKS};
 // PEOPLEDATES3_END
 
+// GIFTORDER_START — 🧾 Order and receipt on a bought present (Andrew's ask 2026-12-24: "when I click something that I have bought … it
+// should also link up to the actual order and also show the actual uploaded receipt so someone could backtrack to figure out where it
+// is or if it arrived"): opening a present that's past 💭 Idea shows, under its name,
+//   · where it stands: status, 📦 by / late, 📍 spot · store, day bought, order #, the receipt's total
+//   · 📦 Open the order: the order page link she pasted, else an Amazon order's own page made from its order number
+//   · the receipt's photos, small; tap one to see it full width (tap again to shrink). Read once a visit, only when such a present opens.
+// Data (targeted): gifts/receipts/<rid>/orderUrl — one link for every present on that receipt; a present with no receipt keeps its own in
+// gifts/items/<iid>.orderUrl. Written only when she changes it and taps Save. Mom's sheet only: Dad's never shows it.
+let gfOrdBig=null;   // the receipt photo shown full width in the open present
+function orderUrlOk(u){u=String(u||"").trim();return /^https?:\/\/[^\s"'<>]+$/i.test(u)?u:"";}
+function orderRcpt(it){const r=it&&it.rcpt&&(gfData.receipts||{})[it.rcpt];return r?Object.assign({id:it.rcpt},r):null;}
+function orderShows(it){return !!it&&ours(it)&&(!!it.rcpt||(it.status||"idea")!=="idea");}
+function orderUrlOwn(it){const r=orderRcpt(it);return String((r?r.orderUrl:it.orderUrl)||"");}
+function orderAmazon(x){const n=String((x&&x.orderNo)||"").replace(/[^0-9-]/g,""),st=String((x&&x.store)||"").trim();return /^\d{3}-\d{7}-\d{7}$/.test(n)&&(!st||/amazon/i.test(st))?"https://www.amazon.com/gp/your-account/order-details?orderID="+n:"";}
+function orderUrlFor(x){return orderUrlOk(x&&x.orderUrl)||orderAmazon(x);}
+function orderBtn(u){return u?'<a class="gf-tool gf-ordb" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">📦 Open the order</a>':"";}
+function orderOpenOn(rid){return !!(gfEdit&&gfEdit.kind==="item"&&gfEdit.id&&((gfData.items||{})[gfEdit.id]||{}).rcpt===rid);}
+function orderPart(f){
+  const it=gfEdit.id&&(gfData.items||{})[gfEdit.id];if(!orderShows(it)||f.from)return "";
+  const r=orderRcpt(it),src=r||it,no=(r&&r.orderNo)||it.orderNo,s=st(it.status),auto=orderAmazon({store:src.store,orderNo:no}),url=orderUrlOk(f.orderUrl)||auto;
+  const facts=[src.store?esc(src.store):"",r&&r.iso?"bought "+esc(shortDate(r.iso)):"",no?"order #"+esc(no):"",r&&r.total!=null?"receipt total "+money(r.total):""].filter(Boolean);
+  let h='<div class="gf-f wide gf-ord"><span>🧾 Order and receipt</span><div class="gf-im" style="margin-top:0">'+chip(s[1],s[2])+dueChip(it)+(it.where?'<span>📍 '+esc(it.where)+'</span>':'')+'</div>'+(facts.length?'<div class="gf-ordf">'+facts.join(" · ")+'</div>':'');
+  if(url)h+='<div class="gf-acts">'+orderBtn(url)+'</div>';
+  h+=r?orderPhotos(r):'<div class="gf-ordn">No receipt is linked to this present.</div>';
+  h+=field("orderUrl",auto?"Different order page link (optional)":"Order page link (paste it from the store's site or email)","https://…");
+  return h+'</div>';
+}
+function orderPhotos(r){
+  const P=gfPhotos[r.id];if(!r.photoCount||!Array.isArray(P)||!P.length)return rcptPhotos(r);
+  const big=gfOrdBig!=null&&P[gfOrdBig]?P[gfOrdBig]:"";
+  return '<div class="gf-rcph">'+P.map((u,i)=>/^data:application\/pdf/.test(u)?'<button class="gf-tool" onclick="gfRcptPdf(\''+esc(r.id)+'\','+i+')">📄 Open the PDF</button>':'<button class="gf-ordt" aria-label="Show this receipt photo" onclick="gfOrdPhoto('+i+')"><img alt="" src="'+esc(u)+'"></button>').join("")+'</div>'+
+    (big?'<div class="gf-rcbig" onclick="gfOrdPhoto('+gfOrdBig+')"><img alt="Receipt" src="'+esc(big)+'"></div>':'<div class="gf-ordn">Tap a receipt to see it big.</div>');
+}
+function gfOrdPhoto(i){gfOrdBig=gfOrdBig===i?null:i;gfDraw();}
+function orderSave(id,f,rec){   // false = the link isn't one · a function = write it on the receipt, after the present · null = nothing more to write
+  const was=id&&(gfData.items||{})[id];if(!was||!orderShows(was)||f.orderUrl===undefined)return null;
+  const v=String(f.orderUrl||"").trim();if(v===orderUrlOwn(was).trim())return null;
+  if(v&&!orderUrlOk(v)){toast("The order page link should start with https://");return false;}
+  if(!orderRcpt(was)){if(v)rec.orderUrl=v;else delete rec.orderUrl;return null;}
+  return ()=>{const r=gfData.receipts[was.rcpt];if(v)r.orderUrl=v;else delete r.orderUrl;write("gifts/receipts/"+was.rcpt+"/orderUrl",v||null,v?"set":"remove");};
+}
+const ORDER_CSS=`
+.gf-ord{border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;background:#f8fafc;gap:7px}
+.gf-ordf{font-size:13px;font-weight:600;color:#0f172a;line-height:1.4;overflow-wrap:anywhere}
+.gf-ordn{font-size:12px;font-weight:500}
+.gf-ordb{text-decoration:none;display:inline-block}
+.gf-ordt{width:72px;height:72px;padding:0;border:1.5px solid var(--border);border-radius:9px;overflow:hidden;background:#fff;cursor:pointer}
+.gf-ordt img{width:100%;height:100%;object-fit:cover;display:block}
+`;
+Object.assign(window,{gfOrdPhoto});
+const ORDER_TEST={url:orderUrlFor,part:()=>gfEdit?orderPart(gfEdit.form):""};
+// GIFTORDER_END
+
 // GIFTPAPER_START — 🎨 Wrapping papers (Andrew's ask 2026-12-22: "assign wrapping papers … each of my kids … will all have their own
 // individual wrapping paper, but then there will also be wrapping paper that will be all the kids … just Lucy and Julian, or just Lucy
 // and Ellis … I don't like to label them, so it'd be really cool if I could assign a wrapping paper and then be able to look by the
@@ -2706,7 +2767,7 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=FIND_CSS+PAPER_CSS+STEP_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=FIND_CSS+PAPER_CSS+STEP_CSS+ORDER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
     if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";if(!here)gfQ="";}
   try{if(!(el&&el.querySelector&&el.querySelector("#gf-page")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit
@@ -2715,5 +2776,5 @@ window.renderGifts=function(el,ah){
 };
 Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;},find:FIND_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;},find:FIND_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();
