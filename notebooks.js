@@ -19941,13 +19941,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // two lines to write its own on, not three.
   var YGP_READ = /<div style="font-size:10px;font-weight:700;color:[^;"]+;margin-top:4px;">📖 Read it to a grown-up ☐<\/div>/;
   function ygpPage(pg, wide) {
-    if (!/ — Daily page<\/div>/.test(pg.slice(0, 200))) return pg;
-    pg = pg.split("padding:8px 14px;").join("padding:5px 14px;").replace(YGP_BODY, '<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">')
-      .replace(/font-size:13px;(font-weight:600;color:[^;"]+;line-height:1\.25;)padding:4px 0;/g, "font-size:" + YGP_KEEP + "15px;$1padding:3px 0;");
     // The reading skills page (Story Words Path Stages 5–13, the reading skills block built the same day) is laid out to fill its page at
     // its own sizes: with bigger type its last line ("Sketch the most important moment.") was cut off. A child that far along
     // the path reads at that level, so its type stays as it is (found when the two were first put together, 2026-12-24).
     if (pg.indexOf('class="sw-b rdk-b"') >= 0) pg = pg.split("font-size:").join("font-size:" + YGP_KEEP);
+    if (!/ — Daily page<\/div>/.test(pg.slice(0, 200))) return pg;
+    pg = pg.split("padding:8px 14px;").join("padding:5px 14px;").replace(YGP_BODY, '<div class="body lb-b" style="padding:10px 40px 8px;gap:7px;">')
+      .replace(/font-size:13px;(font-weight:600;color:[^;"]+;line-height:1\.25;)padding:4px 0;/g, "font-size:" + YGP_KEEP + "15px;$1padding:3px 0;");
     if (!wide) return pg;
     pg = pg.replace(/(Today I will<\/div>)((<div style="border-bottom:1\.5px solid [^;"]+;height:34px;"><\/div>){2})\3/, "$1$2");   // a day with no jobs: its three lines to write on become two wide ones
     var rd = YGP_READ.exec(pg), right = '</div><div style="flex:1;min-width:0;">';
