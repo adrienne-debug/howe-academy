@@ -37,7 +37,7 @@ function boot(src) {
     ${CMAP}
     ${GATE}
     ${block}
-    return { STARTER_UNITS, STARTER_HOWTO, UA_ATTACH, uaLocked, uaSpec, unitStageFormOpen, unitStageFormSet, unitStageEnroll, mastFullBank,
+    return { STARTER_UNITS, STARTER_HOWTO, UA_ATTACH, uaLocked, uaSpec, unitStageFormOpen, unitStageFormSet, unitStageEnroll, mastFullBank, MAST_VOCAB_DEFS,
       wh: (typeof WH_STAGES!=="undefined") ? { WH_STAGES, WH_SHARED, WH_SHARED_Y, WH_UNIT_ID, WH_DECK, WH_US_DECK, whBack } : null };`)(G, db);
   w.G = G; return w;
 }
@@ -71,7 +71,7 @@ ok(cards.every(c => !new RegExp("\\b" + c.name.replace(/^The /, "").replace(/[.*
   const M = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(mid);
   ok(M.every((y, i) => !i || y > M[i - 1] || i === 7 || i === 3) && M[0] < -3000 && M[11] > 1945 && M[8] > M[6], "the stages run forward in time", M);
   ok(raw.every(r => { const m = /(\d[\d,]*) BC/.exec(r.c[4]); return r.c[5] < 0 ? !!m || r.c[0] === "Stone Age" : true; }) && raw.filter(r => r.c[5] > 1000).every(r => r.c[4].indexOf(String(r.c[5]).slice(0, 2)) >= 0), "a BC card says BC; a later card's date names its century", raw.filter(r => r.c[5] > 1000 && r.c[4].indexOf(String(r.c[5]).slice(0, 2)) < 0).map(r => r.c[0])); }
-ok(["Hammurabi", "Great Pyramid", "Confucius", "Alexander the Great", "Julius Caesar", "Magna Carta", "Mansa Musa", "Machu Picchu", "Leonardo da Vinci", "French Revolution", "Anne Frank", "Nelson Mandela"].every((n, i) => st(i + 1).some(c => c.name === n)), "one well-known card in each stage is where it belongs");
+ok(["Hammurabi", "Great Pyramid", "Confucius", "Alexander the Great", "Julius Caesar", "Magna Carta", "Mansa Musa", "Inca", "Leonardo da Vinci", "French Revolution", "Anne Frank", "Nelson Mandela"].every((n, i) => st(i + 1).some(c => c.name === n)), "one well-known card in each stage is where it belongs");
 ok(cards.find(c => c.name === "Great Pyramid").def === "What: a giant stone tomb built for the pharaoh Khufu \u00B7 Where: Giza, in Egypt \u00B7 When: about 2550 BC" && cards.find(c => c.name === "Magna Carta").def.indexOf("When: 1215") > 0 && cards.find(c => c.name === "Fall of Rome").def.indexOf("When: AD 476") > 0, "three backs read as written");
 const V = u.visuals || {};
 ok(Object.keys(V).length >= 30 && Object.keys(V).every(k => /^World History_/.test(k) && cards.some(c => "World History_" + c.name === k)), "pictures are keyed to its own cards");
@@ -82,6 +82,12 @@ ok(!old.STARTER_UNITS.world_history_path && !old.wh && !old.STARTER_HOWTO["World
 ok(Object.keys(old.STARTER_UNITS).every(k => { try { return J(old.STARTER_UNITS[k]()) === J(w.STARTER_UNITS[k]()); } catch (e) { return true; } }) && Object.keys(old.UA_ATTACH).every(k => J(old.UA_ATTACH[k]) === J(w.UA_ATTACH[k])) && J(Object.keys(old.UA_ATTACH)) === J(Object.keys(w.UA_ATTACH)) && Object.keys(old.STARTER_HOWTO).every(k => J(old.STARTER_HOWTO[k]) === J(w.STARTER_HOWTO[k])), "…and not one of them, no hook-up row and no How-to changed");
 { const others = [].concat(...Object.keys(old.STARTER_UNITS).map(k => { try { const x = old.STARTER_UNITS[k](); return ((x && x.decks) || []).map(d => d.key); } catch (e) { return []; } }));
   ok(others.indexOf("World History") < 0, "no other starter unit has a World History deck"); }
+
+{ // backs share the kid's definitions map by card name: a World History name must not be any other card's name
+  const lists = Object.keys(old.STARTER_UNITS).map(k => { try { const x = old.STARTER_UNITS[k](k === "geography_path" ? { home: "North Carolina" } : undefined); return ((x && x.decks) || []).flatMap(d => (d.cards || []).map(c => c.name)); } catch (e) { return []; } });
+  const taken = new Set([].concat(...lists).map(n => String(n).toLowerCase()));
+  ok(lists.filter(l => l.length).length >= 20 && cards.every(c => !taken.has(c.name.toLowerCase())), "no World History card has the name of a card in any other starter unit", cards.filter(c => taken.has(c.name.toLowerCase())).map(c => c.name));
+  ok(cards.every(c => w.MAST_VOCAB_DEFS[c.name.toLowerCase()] == null && w.MAST_VOCAB_DEFS[c.name] == null), "…nor of a word with a built-in back", cards.filter(c => w.MAST_VOCAB_DEFS[c.name.toLowerCase()] != null).map(c => c.name)); }
 
 console.log("\n2. The United States Path is shared, not repeated");
 const USD = (() => { const s = fs.readFileSync(path.join(__dirname, "us.js"), "utf8"), i = s.indexOf("const US_DATA=") + 14; let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === "{") d++; else if (s[j] === "}") { d--; if (!d) break; } } return JSON.parse(s.slice(i, j + 1)); })();

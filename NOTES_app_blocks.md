@@ -2678,3 +2678,7 @@ stage 1:
 - Not done: no day pick for the page in the 📄 Extra pages menu (WEEKPAGEDAYS), no pictures beyond emoji, no map work, not on
   the one-tap grade start or the weekly unit feed, Burris / DeWalt copies.
 - Test: test_world_history.js. Fixture: test_fixtures/world_history_out.js (`out` + `nb`, controlChain "2026-12-24w").
+- A World History card's name must not be the name of a card in any other starter unit (backs share the child's definitions
+  map by card name): the Geography Path already has Nile River, Parthenon, Colosseum, Great Wall of China and Machu Picchu,
+  which is why the cards here are "Farming by the Nile", "Temple of Athena", "Gladiators", "First Great Wall" and "Inca stone
+  city". The test checks every name against every other unit.

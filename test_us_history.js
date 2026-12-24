@@ -120,8 +120,10 @@ console.log("── no card can show another deck's answer ──");
   ok("no shipped card name is a math fact", names.every(([, n]) => w0.MAST_MATH_ANS[n] == null));
   const geoNames = new Set(w0.geoUnitRecord("North Carolina").decks.flatMap(d => d.cards.map(c => c.name)));
   ok("no shipped card name is a Geography Path card (their backs share the kid's definitions map)", names.every(([, n]) => !geoNames.has(n)), names.filter(([, n]) => geoNames.has(n)).map(x => x[1]));
-  const others = Object.keys(w0.STARTER_UNITS).filter(id => id !== UNIT).flatMap(id => { try { const r = w0.STARTER_UNITS[id](); return (r.decks || []).flatMap(d => (d.cards || []).filter(c => c.def != null).map(c => c.name)); } catch (e) { return []; } });
-  ok("no shipped card name is another starter unit's card with a back", names.every(([, n]) => !others.includes(n)), names.filter(([, n]) => others.includes(n)).map(x => x[1]));
+  const others = Object.keys(w0.STARTER_UNITS).filter(id => id !== UNIT).flatMap(id => { try { const r = w0.STARTER_UNITS[id](); return (r.decks || []).flatMap(d => (d.cards || []).filter(c => c.def != null).map(c => [d.key, c.name, c.def])); } catch (e) { return []; } });
+  // 🏺 WORLDHIST (2026-12-24): the World History Path lists five of THIS path's cards on this path's own deck with this path's own backs — the same card, so the same answer (test_world_history.js)
+  const clash = ([k, n, d]) => others.some(o => o[1] === n && !(o[0] === k && o[2] === d));
+  ok("no shipped card name is another starter unit's card with a back (the same card on the same deck with the same back is that card)", !names.some(clash), names.filter(clash).map(x => x[1]));
   ok("no front repeats across the unit's decks", new Set(names.map(x => x[1])).size === names.length);
   ok("the old trap is shut: “North Carolina” IS a capital key (Raleigh), “North Carolina Colony” gives no back anywhere", w0.MAST_VOCAB_DEFS["north carolina"] === "Raleigh" && deck(U, "13 Colonies").cards.every(c => w0.mastGetDef(NEW, c.name, "13 Colonies") === ""));
   ok("with nothing saved, a built-in card's back is still the path's (MAST_VOCAB_DEFS), and every other flip card's is empty until the enroll saves it", BUILT.every(n => w0.mastGetDef(NEW, n, H) === VD[n.toLowerCase()]) &&
