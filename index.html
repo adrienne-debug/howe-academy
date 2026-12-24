@@ -64899,6 +64899,177 @@ if(typeof saRowHtml==="function"){ const _sfWas=saRowHtml;
     if(isMom&&sfHolds(u,kid)) return '<div class="sa-row" style="margin-top:6px;font-size:11px;color:#374151">\u27A1 The next stage has cards to read, so it waits for your tap</div>';
     return sfWords(_sfWas(u,kid,isMom)); }; }
 // STAGEFRONT_END
+// HSPATH_START — ⛑️ Health and Safety Path: a unit with a drill and a weekly habits page, Pre-K to 8th (Andrew 2026-12-24,
+// to the report's "Missing subjects" list — "A Health and Safety Path with “what would you do” cards and a weekly habits page.
+// Sensitive stages stay off unless a parent turns them on", and "Passwords and staying safe online fit as one stage of Health
+// and Safety" — "send out tons of sessions and get all the things built and done"; his rule 2026-12-18: everything a kid
+// learns in the notebook comes from a unit that is on and feeds the drill). Until now the app had no health or safety unit at
+// any grade: a 911 box on All About Me and the My body words of Science Starters were all of it.
+// One "Health and Safety" flip deck. From 1st grade up a card is a "what would you do" question (the front) and one good
+// answer (the back), so the app never shows the answer before the child says it. Eleven stages:
+//   Pre-K and K, read aloud, a picture and one short rule (numbers below 1, as the other units' early stages; never 0):
+//     −2 Healthy me · −1 Safe me
+//   1st–2nd:  1 Healthy habits · 2 Staying safe · 3 Getting help
+//   3rd–4th:  4 Good choices (food, medicine, injuries) · 5 Feelings and friends
+//   3rd up:   6 Safe online and passwords
+//   A parent's choice (below):  7 My body belongs to me · 8 Saying no to tobacco, vaping and alcohol · 9 Growing and changing
+//   · THE SENSITIVE STAGES STAY OFF UNLESS A PARENT TURNS THEM ON. Stages 7–9 are side stages (sideOnly, the Geography
+//     Path's "Maps & my community" rule): ➡ never goes to one, "starts by itself" never goes to one, and a stage already
+//     done never skips into one. Each is its own button on the child's row in Units ("or ➡ Stage 7: …"), which only Mom can
+//     tap and which asks first. Stage 7 is offered at any stage; 8 and 9 only once the child's own place is Stage 4 or
+//     later. After a side stage ➡ goes back to where the path was left, however many side stages were taken on the way
+//     (hspPathNext goes by the cards the child holds, not by the last stage). None of their cards is ever given before that
+//     tap, so none is drilled and the notebook never shows one; the notebook keeps their questions off the child's page
+//     even then, and gives them to the grown-up to talk over.
+//   · SHARED WITH SCIENCE STARTERS, NOT REPEATED. That unit's My body stage already has the words healthy, germs, teeth,
+//     exercise and sleep in the "Science" deck. No card here has one of those names or teaches the word again, and no card
+//     name here is a card name of any other ready-made unit (a child's backs live in one list keyed by the card's front).
+//     The notebook's habits page counts a child's Science cards teeth / sleep / exercise / germs toward its rows, so the
+//     two units feed one page. This unit does not list the "Science" deck itself: starting a stage would then set that
+//     deck's card style for a child who already has it (Lucy's 44 words).
+//   · NOTEBOOK: nbInsert is off (question cards read badly in the Unit Studies block). notebooks.js NB_HSPATH prints
+//     the weekly "My healthy habits" page from these cards in the Pre-K / K notebook, Lucy's and the 📚 library notebooks;
+//     no card of this deck = no page. HSP_PIC and the names of stages 7–9 are held equal to its copies by
+//     test_hs_path.js.
+//   · Where the rules come from (looked up 2026-12-24): sleep hours, American Academy of Sleep Medicine; 60 active minutes,
+//     hand washing and tooth brushing, CDC and the American Dental Association; fire, NFPA and the U.S. Fire Administration;
+//     water, the Red Cross; "check first" and "keep telling", the National Center for Missing & Exploited Children's
+//     KidSmartz rules; online, Common Sense Media and KidsHealth; food groups, USDA MyPlate; Poison Help 1-800-222-1222.
+// The registry row and the How-to are set here. Nothing in this block writes anything: adding the unit, the Start form and
+// ➡ are the stock ones. One shared line changed: the drill's _learnFlip names this deck, so a card says "tap to see the
+// answer" and shows its back plain. Test: test_hs_path.js. More: NOTES_app_blocks.md § HSPATH.
+const HSP_UNIT_ID="health_safety_path", HSP_DECK="Health and Safety";
+// A stage: n · label · fams [family, cards]. A card: [front, back] or, for Pre-K–K, [front, back, picture].
+// choice = a parent's-choice stage (sideOnly), from = the child's own place it is offered from (openFrom).
+const HSP_STAGES=[
+  {n:-2,label:"Healthy me (Pre-K\u2013K)",fams:[
+    ["Clean and healthy",[["wash my hands","Before you eat, wash your hands with soap.","\u{1F9FC}"],["brush my teeth","Brush your teeth in the morning and at night.","\u{1F9B7}"],
+      ["cover my cough","Cover a cough or a sneeze with your elbow.","\u{1F927}"],["bath time","A bath or a shower gets your body clean.","\u{1F6C1}"]]],
+    ["A strong body",[["fruits and vegetables","Fruits and vegetables help your body grow strong.","\u{1F34E}"],["a drink of water","When you are thirsty, the best drink is water.","\u{1F4A7}"],
+      ["run and play","Every day your body needs time to run and play.","\u{1F3C3}"],["bedtime","Your body and your brain rest while you sleep.","\u{1F634}"]]],
+    ["My feelings",[["feeling happy","A smile shows that you feel happy.","\u{1F600}"],["feeling sad","When you feel sad, you can ask for a hug.","\u{1F622}"],
+      ["feeling mad","When you feel mad, stop and take a big breath.","\u{1F620}"],["feeling scared","When you feel scared, go and tell a grown-up.","\u{1F628}"]]]]},
+  {n:-1,label:"Safe me (Pre-K\u2013K)",fams:[
+    ["Safe at home",[["the hot stove","Stay away from the stove. It can be very hot.","\u{1F373}"],["medicine bottle","Medicine is not candy. Only a grown-up gives you medicine.","\u{1F48A}"],
+      ["matches","If you find matches, do not touch. Go and tell a grown-up.","\u{1F525}"],["the smoke alarm","When the smoke alarm beeps, get out of the house.","\u{1F6A8}"]]],
+    ["Safe outside",[["crossing the street","Before you cross the street, hold a grown-up\u2019s hand.","\u{1F6B8}"],["in the car","In the car, always sit in your seat and buckle.","\u{1F697}"],
+      ["bike helmet","When you ride a bike or a scooter, wear a helmet.","\u26D1\uFE0F"],["near the water","Only go near the water with a grown-up.","\u{1F3CA}"]]],
+    ["Getting help",[["when I am lost","If you are lost, stand still and call for your grown-up.","\u{1F9D2}"],["calling 9-1-1","When someone is badly hurt, a grown-up calls 9-1-1.","\u{1F4DE}"],
+      ["safe grown-ups","A safe grown-up is someone your family says you can trust.","\u{1F46A}"]]]]},
+  {n:1,label:"Healthy habits (1st\u20132nd)",fams:[
+    ["Stopping germs",[["What do you do before you eat?","Wash my hands with soap and water"],["How long do you scrub your hands with soap?","About 20 seconds"],
+      ["What would you do if you had to cough or sneeze?","Cover it with my elbow or a tissue"],["What would you do if a sick friend offered you a sip of their drink?","Say no thank you. Sharing a cup shares germs"]]],
+    ["Teeth and rest",[["How many times a day do you brush your teeth?","Two times: morning and night"],["How long do you brush your teeth each time?","Two minutes"],
+      ["About how many hours of sleep does a child your age need each night?","9 to 12 hours"],["What would you do if you could not fall asleep?","Stay in bed, close my eyes and take slow breaths"]]],
+    ["Food, water and moving",[["What is the best drink when you are thirsty?","Water"],["What would you pick for a healthy snack?","A fruit or a vegetable, like an apple or carrots"],
+      ["How long should you move and play each day?","At least 60 minutes"]]]]},
+  {n:2,label:"Staying safe (1st\u20132nd)",fams:[
+    ["Fire",[["What would you do if your clothes caught fire?","Stop, drop and roll"],["What would you do if you heard the smoke alarm at home?","Get out fast and go to our meeting place"],
+      ["What would you do if a room was full of smoke?","Get low and crawl under the smoke to the way out"],["What would you do if you found matches or a lighter?","Leave them alone and tell a grown-up"],
+      ["When do you go back into a house that is on fire?","Never. Get out and stay out"]]],
+    ["Water and sun",[["What would you do before you get in the water to swim?","Ask a grown-up, and make sure one is watching"],["What would you do if a friend was in trouble in the water?","Yell for a grown-up and throw something that floats. Do not jump in"],
+      ["What do you wear on a boat?","A life jacket"],["What would you do before you play outside in the hot sun?","Put on sunscreen and a hat, and bring water"]]],
+    ["Wheels and streets",[["What do you put on before you ride a bike or a scooter?","A helmet"],["What would you do before you cross the street?","Stop, look left, right and left again, and listen"],
+      ["What do you do as soon as you get in the car?","Buckle my seat belt"],["What would you do if your ball rolled into the street?","Stop at the curb and ask a grown-up to get it"]]]]},
+  {n:3,label:"Getting help (1st\u20132nd)",fams:[
+    ["Calling 9-1-1",[["What number do you call in an emergency?","9-1-1"],["What do you tell the helper who answers 9-1-1?","My name, where I am and what happened"],
+      ["Would you call 9-1-1 for a scraped knee?","No. A grown-up at home can help with that"],["What would you do if a grown-up fell down and would not wake up?","Call 9-1-1 and stay on the phone"]]],
+    ["If I am lost",[["What would you do if you got lost in a store?","Stay where I am and ask a worker, or a mom with kids, for help"],["What should you know by heart in case you are lost?","My full name, my address and a grown-up\u2019s phone number"]]],
+    ["Little hurts and big weather",[["What would you do if you cut your finger?","Tell a grown-up, wash it and put on a bandage"],["What would you do if your nose started to bleed?","Sit up, lean forward a little and pinch my nose"],
+      ["What would you do if you burned your finger?","Hold it under cool water and tell a grown-up"],["What would you do if you heard thunder while playing outside?","Go indoors right away"],
+      ["What would you do if you found a pill on the floor?","Not touch it or taste it, and tell a grown-up"]]]]},
+  {n:4,label:"Good choices (3rd\u20134th)",fams:[
+    ["Food choices",[["What are the five food groups?","Fruits, vegetables, grains, protein and dairy"],["How much of your plate should be fruits and vegetables?","About half"],
+      ["Which is the better everyday drink, water or soda?","Water. Soda has a lot of added sugar"],["Where on a food package can you find how much sugar is in it?","On the Nutrition Facts label"],
+      ["Why does your body need breakfast?","It gives my body and brain energy for the morning"]]],
+    ["Medicine safety",[["Who decides when you take medicine?","A parent or another trusted grown-up"],["What would you do if a friend offered you some of their medicine?","Say no. I only take medicine a parent gives me"],
+      ["What would you do if you were not sure what was in a bottle under the sink?","Not smell it or taste it, and ask a grown-up"],["Who can a grown-up call when someone swallows something that may be poison?","Poison Help: 1-800-222-1222"]]],
+    ["Not getting hurt",[["What do you wear to skate or to ride a skateboard?","A helmet, and pads for wrists, elbows and knees"],["What would you do before a game or a run so you do not get hurt?","Warm up and stretch"],
+      ["What would you do if you hit your head hard and felt dizzy?","Stop playing and tell a grown-up right away"],["What would you do if you found a gun?","Stop. Not touch it. Leave and tell a grown-up"]]]]},
+  {n:5,label:"Feelings and friends (3rd\u20134th)",fams:[
+    ["Big feelings",[["What is stress?","How my body and mind feel when something is hard or worrying"],["What would you do if you felt so angry you wanted to yell?","Stop, take slow deep breaths and count to ten"],
+      ["What would you do if you felt worried about something for days?","Talk about it with a parent or another trusted grown-up"],["What are three things that can help you calm down?","Deep breaths, moving my body and talking to someone"],
+      ["What would you do if you made a mistake and felt bad about it?","Say sorry if I need to, fix what I can and try again"]]],
+    ["Friends and pressure",[["What is peer pressure?","When kids my age push me to do something"],["What would you do if friends dared you to do something unsafe?","Say no and walk away. Tell a grown-up if I need to"],
+      ["What would you do if you saw someone being bullied?","Not join in, stand with them and tell a grown-up"],["What would you do if someone kept bullying you?","Tell them to stop, walk away and tell a trusted grown-up"],
+      ["What would you do if a friend asked you to keep a secret about someone getting hurt?","Tell a trusted grown-up. Safety comes before secrets"],["What makes someone a good friend?","They are kind and honest, and they listen when I say no"]]]]},
+  {n:6,label:"Safe online and passwords (3rd up)",fams:[
+    ["Passwords",[["Who are the only people you share a password with?","My parents"],["What makes a password strong?","It is long and hard to guess, like a few odd words together"],
+      ["Is your name or your birthday a good password?","No. They are easy to guess"],["Should you use the same password for everything?","No. Each account gets its own"],
+      ["What would you do if a friend asked for your password?","Say no. A password is only for me and my parents"]]],
+    ["Private information",[["What is personal information?","Things like my full name, address, phone number, school and photos"],["What would you do if a game or a website asked for your address?","Stop and ask a parent first"],
+      ["What would you do before you post or send a photo?","Ask a parent first. What goes online can stay there for good"],["What would you do before you download a game or an app?","Ask a parent first"]]],
+    ["People and messages",[["Is everyone online who they say they are?","No. People can pretend online"],["What would you do if someone you do not know sent you a message?","Not answer, and tell a parent"],
+      ["What would you do if someone online asked to meet you?","Say no and tell a parent right away"],["What would you do if you saw something online that scared or upset you?","Close it or turn the screen over, and tell a parent"],
+      ["What would you do if a message said you won a prize and to tap a link?","Not tap it, and show a parent. It may be a trick"],["What would you do if someone was mean to you online?","Not answer back. Save it and show a parent"]]]]},
+  {n:7,label:"My body belongs to me (a parent\u2019s choice)",choice:true,from:-2,fams:[
+    ["My body",[["Who is the boss of your body?","I am"],["Which parts of your body are private?","The parts my swimsuit covers"],
+      ["When is it okay for a grown-up to look at or touch your private parts?","Only to keep me clean and healthy, like a parent helping, or a doctor with my parent there"],
+      ["What would you do if you did not want a hug?","Say no thank you. I can wave or give a high five"],
+      ["What would you do if someone touched you in a way you did not like?","Say no, get away and tell a trusted grown-up"],
+      ["What would you do if someone asked you to keep a touch a secret?","Tell a trusted grown-up right away. That is never a secret to keep"],
+      ["Is it ever your fault if someone breaks a body safety rule?","No. It is never my fault"]]],
+    ["Trusted grown-ups",[["Who are your trusted grown-ups?","The safe grown-ups my family picked with me. I can name them"],["What would you do if the first grown-up you told did not help?","Keep telling until someone helps"],
+      ["What kind of secret do you always tell a trusted grown-up?","One that makes me feel scared, sad or mixed up"]]],
+    ["Check first",[["What would you do before you go anywhere with anyone?","Check first with my parent"],["What would you do if someone you do not know offered you a ride or a treat?","Say no, get away and tell a trusted grown-up"],
+      ["What would you do if a grown-up you do not know asked you to help find a lost pet?","Say no and go to my grown-up. Grown-ups ask other grown-ups for help"],
+      ["What would you do if someone said your parent sent them to pick you up?","Check first with my parent, or ask for our family code word"]]]]},
+  {n:8,label:"Saying no to tobacco, vaping and alcohol (5th up, a parent\u2019s choice)",choice:true,from:4,fams:[
+    ["What they do",[["What is a drug?","Something that changes how the body or the mind works"],["What is in tobacco and most vapes that makes them so hard to quit?","Nicotine"],
+      ["What does smoking do to the lungs?","It harms them and makes it harder to breathe"],["Is vaping safe for kids?","No. It can harm the lungs and the growing brain"],
+      ["Why is alcohol unsafe for kids?","It harms a growing brain and body, and it is against the law for kids"],["When is a medicine safe to take?","When a parent or a doctor gives it and I take it the right way"]]],
+    ["Saying no",[["What are three ways to say no?","Say no thanks, give a reason, or walk away"],["What would you do if someone offered you a vape or a cigarette?","Say no, walk away and tell a parent"],
+      ["What would you do if a friend wanted you to try a drink of alcohol?","Say no thanks and leave. A real friend takes no for an answer"],["What would you do if the driver of your ride had been drinking alcohol?","Not get in, and call a parent or another trusted grown-up for a ride"]]]]},
+  {n:9,label:"Growing and changing (5th up, a parent\u2019s choice)",choice:true,from:4,fams:[
+    ["A changing body",[["What is puberty?","The time when a child\u2019s body grows and changes into a grown-up body"],["About when does puberty start?","Often between ages 8 and 14. Everyone has their own time"],
+      ["What tells the body to start changing?","Hormones: chemical messengers the body makes"],["Is it normal for friends to grow and change at different times?","Yes. Every body has its own timing"],
+      ["What does a growing body need more of?","Sleep, healthy food, water and movement"],["About how many hours of sleep does a teenager need each night?","8 to 10 hours"]]],
+    ["Taking care of myself",[["What would you do to stay clean as your body changes?","Shower or bathe every day, use deodorant and wear clean clothes"],["Why might your feelings change quickly during puberty?","Hormones can make moods go up and down. It is normal"],
+      ["Who would you ask if you had questions about your changing body?","A parent, or a doctor or a nurse"],["What would you do if someone teased you about how your body is changing?","Tell them to stop, and talk with a parent. Changing is normal"]]]]}];
+// The Pre-K–K cards' pictures (the child cannot read the words yet). The same list is in notebooks.js NB_HSPATH.
+const HSP_PIC=(()=>{ const P={}; HSP_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) P[c[0]]=c[2]; }))); return P; })();
+function _hspDecks(){ const cards=[]; let o=0;
+  HSP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  return [{ key:HSP_DECK, mode:"flip", introCap:2, groupBy:"family", cards }]; }
+function hspUnitRecord(){ const visuals={}; Object.keys(HSP_PIC).forEach(n=>{ visuals[HSP_DECK+"_"+n]=HSP_PIC[n]; });
+  return { id:HSP_UNIT_ID, starter:HSP_UNIT_ID, starterVer:1,
+    title:"Health and Safety Path", emoji:"\u26D1\uFE0F", nbInsert:false, family:"health",   // drills; the notebooks' My healthy habits page follows these cards · family: its group on the Units tab
+    desc:"Healthy habits and staying safe, Pre-K to 8th grade. For Pre-K and K, two stages a grown-up reads aloud, each card a picture and one short rule. From 1st grade up each card asks \u201Cwhat would you do?\u201D: the child says it, then flips to check. Healthy habits, staying safe (fire, water, wheels and streets), getting help and calling 9-1-1; then food and medicine choices, feelings and friends, and staying safe online with passwords. Three more stages are a parent\u2019s choice and never start by themselves: My body belongs to me, Saying no to tobacco, vaping and alcohol, and Growing and changing. Each has its own button on the child\u2019s row. The notebook prints a weekly My healthy habits page that follows the cards.",
+    stages:HSP_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})),
+    decks:_hspDecks(), visuals }; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[HSP_UNIT_ID]=hspUnitRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[HSP_DECK]) STARTER_HOWTO[HSP_DECK]={main:"Read the card out loud. They say what they would do in their own words, then flip to check. Any answer with the same idea is right. Then make it real when you can: walk to the meeting place, practice stop, drop and roll, find the smoke alarm, pick a family code word.",kid:"Say what you would do, then flip!"};
+// PURE: is this the Health and Safety Path (the family's copy or the code's record)?
+function hspIs(u){ return !!(u&&(u.starter===HSP_UNIT_ID||u.id===HSP_UNIT_ID)); }
+// PURE-ish (reads the loaded drills): the highest stage of the path itself (not a side stage) this child has been given a
+// card of. null = none yet (a child started right on a side stage).
+function hspPlace(u,kid){ let top=null;
+  _ustStagesWithCards(u).forEach(s=>{ if(!s.sideOnly&&_geoxGiven(u,kid,s.n)) top=s.n; });
+  return top; }
+// ➡'s stage for this path: from a stage of the path, the next one up; from a side stage, the one after the child's own place
+// (or, for a child Mom started right on a side stage, the stage that side stage opens from: the first early stage after
+// Stage 7, Stage 4 after Stage 8 or 9). Never a side stage. null = none.
+function hspPathNext(u,ks,kid){
+  const main=_ustStagesWithCards(u).filter(s=>!s.sideOnly), cur=Number(ks&&ks.stage), sd=_ustStageDef(u,cur)||{};
+  if(!sd.sideOnly) return main.find(s=>s.n>cur)||null;
+  const at=hspPlace(u,kid); if(at!=null) return main.find(s=>s.n>at)||null;
+  const from=Number(sd.openFrom); return main.find(s=>s.n>=from)||main[0]||null; }
+// The parent's-choice stages open to this child now: not the one they are on, not one already given, and only from the
+// child's own place on the path (a child on a side stage is judged by where they left the path; one started right on a
+// side stage, by where that stage opens from).
+function hspSides(u,ks,kid){
+  const cur=Number(ks&&ks.stage), sd=_ustStageDef(u,cur)||{}, held=sd.sideOnly?hspPlace(u,kid):cur, at=(held==null)?Number(sd.openFrom):held;
+  return _ustStagesWithCards(u).filter(s=>s.sideOnly&&s.n!==cur&&at>=Number(s.openFrom)&&!_geoxGiven(u,kid,s.n)); }
+// The three places Units asks "what is next" are wrapped for this unit only; every other unit gets the answer it always got.
+if(typeof geoxNext==="function"){ const _hspWas=geoxNext; geoxNext=function(u,ks,next,kid){ return hspIs(u)?hspPathNext(u,ks,kid):_hspWas(u,ks,next,kid); }; }
+if(typeof geoxSide==="function"){ const _hspWas=geoxSide; geoxSide=function(u,ks,next,kid){ return hspIs(u)?null:_hspWas(u,ks,next,kid); }; }
+if(typeof geocSides==="function"){ const _hspWas=geocSides; geocSides=function(u,ks,next,kid,side){ return hspIs(u)?hspSides(u,ks,kid):_hspWas(u,ks,next,kid,side); }; }
+// A stage already done is passed over by ➡ (the rule for every unit); on this path that never lands on a side stage.
+if(typeof unitStageStatus==="function"){ const _hspWas=unitStageStatus;
+  unitStageStatus=function(u,kid){ const r=_hspWas(u,kid);
+    if(r&&hspIs(u)&&r.next&&r.next.sideOnly) r.next=null;
+    return r; }; }
+// HSPATH_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -97786,7 +97957,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too
+    const _learnFlip=(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

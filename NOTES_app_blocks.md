@@ -2879,3 +2879,24 @@ will get". One card, one home.
 - Hooks, each one guarded line: `utsLibraryHTML`, `utsKidHTML` (order + two headings), `_starterUnitsHtml` (order + heading).
   Without the block every screen draws as before. `ufamGroups(units)` → `[{id,label,units}]` for any other screen.
 - Test: `test_unit_families.js`.
+## HSPATH
+⛑️ Health and Safety Path (Andrew 2026-12-24, the report's "Missing subjects" list: "what would you do" cards, a weekly habits
+page, sensitive stages off unless a parent turns them on, one stage on passwords and staying safe online). index.html, right
+after STAGEFRONT_END (outside STARTER_UNITS_START..END: the block sets `STARTER_UNITS.health_safety_path` and
+`STARTER_HOWTO["Health and Safety"]` itself). Test: test_hs_path.js. Fixture: test_fixtures/hs_path_out.js.
+- One flip deck, "Health and Safety", 131 cards, two new at a time. Stages: −2 Healthy me, −1 Safe me (Pre-K–K: a picture and a
+  rule a grown-up reads; Fact time's Ask leaves off the last key word, pinned per card in the test) · 1 Healthy habits,
+  2 Staying safe, 3 Getting help (1st–2nd) · 4 Good choices, 5 Feelings and friends (3rd–4th) · 6 Safe online and passwords
+  (3rd up) · 7 My body belongs to me, 8 Saying no to tobacco, vaping and alcohol, 9 Growing and changing (a parent's choice).
+- Card names are Firebase keys: no `. $ # [ ] /` (so "9-1-1", and a question is one sentence). No name is a card name of any
+  other ready-made unit (a child's backs live in one list keyed by the front; the test checks all units).
+- Parent's-choice stages = `sideOnly:true` + `openFrom` (7 from any stage; 8 and 9 once the child's own place is Stage 4+).
+  The unit wraps `geoxNext`, `geoxSide`, `geocSides` and `unitStageStatus` FOR THIS UNIT ONLY (`hspIs`): `hspPathNext` finds
+  ➡'s stage from the cards the child holds (`hspPlace`), not from `kidStage.from`, so two side stages in a row still return to
+  the path; `hspSides` lists the buttons; a stage "already done" never skips into a side stage. Every other unit gets the
+  old answer (test walks the Geography Path both ways).
+- Science Starters is shared, not repeated: no card named healthy / germs / teeth / exercise / sleep, and the "Science" deck
+  is NOT listed on this unit (starting a stage would set that deck's card style for a child who already has it).
+- One shared line: the drill's `_learnFlip` names the deck. Adding a card to a Pre-K–K stage means adding its row to
+  notebooks.js `HSP_NB_PK`; adding one to Stages 7–9 means adding its name to `HSP_NB_SIDE` (the test holds both).
+- Not in any one-tap start (PKUNITS / GRADEUNITS / UNITFEED). Ellis's and Lincoln's own notebooks have no page for it.

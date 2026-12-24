@@ -106,7 +106,7 @@ const WR = /^(mastery\/kid[ab](_custom_items|_settings\/(cat_modes|cat_intro_max
 
 console.log("\n4. The drill card");
 ok(once(HTML, `if(!bigVis&&cat==="Story Words"&&typeof stwVis==="function") bigVis=stwVis(it.prompt)||"";`) && OLDHTML.indexOf("stwVis") < 0, "the picture: a Story Words card's big picture is its little story");
-ok(once(HTML, '||cat==="Story Words")&&_catMode==="flip"&&!!_vocabDef);') && OLDHTML.indexOf('cat==="Story Words"') < 0 && /\|\|cat==="[^"]+"\)&&_catMode==="flip"&&!!_vocabDef\);/.test(OLDHTML), "the answer-card line: a Story Words flip card with a back counts as an answer card, as a Calendar, Money, Clock or adding card does");
+ok(once(require("./test_fixtures/hs_path_out.js").out(HTML), '||cat==="Story Words")&&_catMode==="flip"&&!!_vocabDef);') && OLDHTML.indexOf('cat==="Story Words"') < 0 && /\|\|cat==="[^"]+"\)&&_catMode==="flip"&&!!_vocabDef\);/.test(OLDHTML), "the answer-card line: a Story Words flip card with a back counts as an answer card, as a Calendar, Money, Clock or adding card does");
 ok(/\(\(_learnFlip\|\|cat==="Number Sense"[^)]*\)\?'the answer':'definition'\)/.test(HTML) && /\(_ruleStyle\|\|_learnFlip\|\|cat==="Number Sense"[^)]*\)\?_backText:/.test(HTML), "…so its hint says “tap to see the answer” and its back shows plain (those lines untouched)");
 
 console.log("\n5. The notebooks");

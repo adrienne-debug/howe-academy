@@ -4989,6 +4989,7 @@
     var meaw = meaWeek(ctx, weekNum); if (meaw) parts.push(nbTag(ctx, meaJuPage(weekNum, weekDates, meaw, P), "week", "Measure and graphs"));   // NB_MEASUREPATH: after Date in coins (Measuring / Graphs cards, else nothing; the Animal study page stays last)
     var stkw = stkWeek(ctx, weekNum); if (stkw) parts.push(nbTag(ctx, stkPage(weekNum, weekDates, stkw, P), "week", "Story time"));   // NB_STORYTIME: after Measure and graphs (Story Words cards of the Pre-K/K stages, else nothing; the Animal study page stays last)
     var picvw = picvWeek(ctx, weekNum); if (picvw) parts.push(nbTag(ctx, picvPkPage(weekNum, weekDates, picvw, P), "week", "Word pictures"));   // NB_PICVOCAB: the weekly Word Pictures page (Picture Vocabulary cards, else nothing; the Animal study page stays last)
+    var hspw = hspWeek(ctx, weekNum, true); if (hspw) parts.push(nbTag(ctx, hspPkPage(weekNum, weekDates, hspw, P), "week", "My healthy habits"));   // NB_HSPATH: the weekly My healthy habits page (Health and Safety cards, else nothing; the Animal study page stays last)
     if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)
     if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves
     parts.push("</body>\n</html>");
@@ -5004,6 +5005,7 @@
     if (msen) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + msPkAnswers(weekNum, weekDates, msen, T) + "\n</body>\n</html>";   // NB_MONEYSENSE: this week's answers, in the guide
     if (stkw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + stkAnswers(weekNum, weekDates, stkw, T) + "\n</body>\n</html>";   // NB_STORYTIME: the answers, last in the guide
     if (picvw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + picvPkAnswers(weekNum, weekDates, picvw, T) + "\n</body>\n</html>";   // NB_PICVOCAB: which picture is right, last in the guide
+    if (hspw) parent = parent.slice(0, parent.lastIndexOf("\n</body>")) + "\n" + hspPkAnswers(weekNum, weekDates, hspw, T) + "\n</body>\n</html>";   // NB_HSPATH: one good answer for each, last in the guide
     if (fdr) parent = fdGuideNote(parent, fdr.notes);   // NB_FOLLOWDRILL: the guide's plain line
 
     var out = { student: student, parent: parent };
@@ -8327,6 +8329,208 @@
     "  .sck-dn { font-size:12px; font-weight:800; color:var(--ju-dark); text-align:center; }\n" +
     "  .sck-day .sck-it { font-size:27px; }\n";
   // NB_SCIPK_END
+
+  // NB_HSPATH_START — ⛑️ the weekly "My healthy habits" page, from the child's own Health and Safety Path cards (Andrew
+  // 2026-12-24, to the report's "Missing subjects" list: "A Health and Safety Path with “what would you do” cards and a weekly
+  // habits page. Sensitive stages stay off unless a parent turns them on" — "get all the things built and done"; his rule
+  // 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill). The path is index.html
+  // HSPATH: one "Health and Safety" flip deck. The page uses the cards another way than the drill does, and never runs
+  // ahead of it:
+  //   · ✅ a habits chart for the whole week, Monday to Sunday: only habits one of the child's cards is about (a child with
+  //     the hand-washing card gets the hand-washing row), the ones being learned first, the rest taking turns by week. A
+  //     child's Science Starters cards teeth / sleep / exercise / germs count toward the rows too, so the My body stage
+  //     and this unit share the chart;
+  //   · 🤔 What would you do? — two of the child's own question cards (being learned first), with lines to write on. A
+  //     Pre-K / K child gets up to three of their picture cards instead: a grown-up reads the ask, the child tells and draws;
+  //   · ⭐ one healthy or safe thing to do this week, and a box to draw it.
+  // The page prints the asks only; one good answer for each is on the grown-up's page (the card's own back).
+  // A PARENT'S-CHOICE STAGE (My body belongs to me · Saying no · Growing and changing — HSP_NB_SIDE) IS NEVER ON THE
+  // CHILD'S PAGE, even after a parent starts it: its cards being learned go to the grown-up's page as "talk it over" lines.
+  // No card of this deck = null, and every notebook prints exactly as before. Three notebooks take it: the Pre-K / K
+  // notebook, Lucy's and the 📚 library notebooks. HSP_NB_PIC and HSP_NB_SIDE are index.html HSP_PIC and the cards of stages
+  // 7–9, kept the same by test_hs_path.js. Writes nothing. More: NOTES_notebook_hub_blocks.md § NB_HSPATH.
+  var HSP_NB_DECK = "Health and Safety";
+  // a Pre-K–K picture card: [picture, what a grown-up reads aloud, what to draw]
+  var HSP_NB_PK = {
+    "wash my hands": ["🧼", "When do you wash your hands? Show how you scrub.", "Draw your hands with lots of bubbles."],
+    "brush my teeth": ["🦷", "When do you brush your teeth? Show how.", "Draw your toothbrush."],
+    "cover my cough": ["🤧", "Show how you cover a cough.", "Draw a box of tissues."],
+    "bath time": ["🛁", "What gets you clean at bath time?", "Draw yourself in the tub."],
+    "fruits and vegetables": ["🍎", "Name a fruit. Name a vegetable.", "Draw a fruit you like."],
+    "a drink of water": ["💧", "What do you drink when you are thirsty?", "Draw a big glass of water."],
+    "run and play": ["🏃", "How do you like to move? Show me!", "Draw yourself playing outside."],
+    "bedtime": ["😴", "What do you do before bed?", "Draw your bed."],
+    "feeling happy": ["😀", "Show a happy face. What makes you happy?", "Draw something that makes you happy."],
+    "feeling sad": ["😢", "Show a sad face. What helps when you are sad?", "Draw someone who gives you a hug."],
+    "feeling mad": ["😠", "Show a mad face. Now take a big breath.", "Draw a calm face."],
+    "feeling scared": ["😨", "Who do you tell when you are scared?", "Draw a grown-up who helps you."],
+    "the hot stove": ["🍳", "What do you do when the stove is on?", "Draw yourself standing far from the stove."],
+    "medicine bottle": ["💊", "Who gives you medicine?", "Draw a grown-up who takes care of you."],
+    "matches": ["🔥", "What do you do if you find matches?", "Draw yourself telling a grown-up."],
+    "the smoke alarm": ["🚨", "What do you do when the smoke alarm beeps?", "Draw your house and the way out."],
+    "crossing the street": ["🚸", "What do you do before you cross the street?", "Draw yourself holding a hand."],
+    "in the car": ["🚗", "What do you do when you get in the car?", "Draw your seat in the car."],
+    "bike helmet": ["⛑️", "What goes on your head when you ride?", "Draw your helmet."],
+    "near the water": ["🏊", "Who comes with you near the water?", "Draw yourself and a grown-up at the water."],
+    "when I am lost": ["🧒", "What do you do if you are lost?", "Draw yourself standing still."],
+    "calling 9-1-1": ["📞", "Who comes to help when someone is badly hurt?", "Draw a helper: a firefighter or a doctor."],
+    "safe grown-ups": ["👪", "Who are your safe grown-ups? Name them.", "Draw one of your safe grown-ups."]
+  };
+  var HSP_NB_PIC = {}; Object.keys(HSP_NB_PK).forEach(function (k) { HSP_NB_PIC[k] = HSP_NB_PK[k][0]; });
+  // the cards of the parent's-choice stages (index.html HSP_STAGES 7–9), by name: never on the child's page
+  var HSP_NB_SIDE = [
+    "Who is the boss of your body?", "Which parts of your body are private?", "When is it okay for a grown-up to look at or touch your private parts?",
+    "What would you do if you did not want a hug?", "What would you do if someone touched you in a way you did not like?", "What would you do if someone asked you to keep a touch a secret?",
+    "Is it ever your fault if someone breaks a body safety rule?", "Who are your trusted grown-ups?", "What would you do if the first grown-up you told did not help?",
+    "What kind of secret do you always tell a trusted grown-up?", "What would you do before you go anywhere with anyone?", "What would you do if someone you do not know offered you a ride or a treat?",
+    "What would you do if a grown-up you do not know asked you to help find a lost pet?", "What would you do if someone said your parent sent them to pick you up?",
+    "What is a drug?", "What is in tobacco and most vapes that makes them so hard to quit?", "What does smoking do to the lungs?", "Is vaping safe for kids?", "Why is alcohol unsafe for kids?",
+    "When is a medicine safe to take?", "What are three ways to say no?", "What would you do if someone offered you a vape or a cigarette?", "What would you do if a friend wanted you to try a drink of alcohol?",
+    "What would you do if the driver of your ride had been drinking alcohol?",
+    "What is puberty?", "About when does puberty start?", "What tells the body to start changing?", "Is it normal for friends to grow and change at different times?", "What does a growing body need more of?",
+    "About how many hours of sleep does a teenager need each night?", "What would you do to stay clean as your body changes?", "Why might your feelings change quickly during puberty?",
+    "Who would you ask if you had questions about your changing body?", "What would you do if someone teased you about how your body is changing?"];
+  // a row of the chart: [key, picture, the row's words, the cards of this deck it comes from, a Science Starters card that counts too]
+  var HSP_NB_HABITS = [
+    ["hands", "🧼", "I washed my hands before I ate", /wash my hands|before you eat|scrub your hands/i, "germs"],
+    ["teeth", "🦷", "I brushed my teeth, morning and night", /brush/i, "teeth"],
+    ["cough", "🤧", "I covered my coughs and sneezes", /cough/i, ""],
+    ["water", "💧", "I drank water", /drink of water|thirsty|better everyday drink/i, ""],
+    ["food", "🍎", "I ate a fruit and a vegetable", /fruits and vegetables|healthy snack|food groups|of your plate/i, ""],
+    ["move", "🏃", "I moved and played", /run and play|move and play/i, "exercise"],
+    ["sleep", "😴", "I went to bed on time", /bedtime|fall asleep|hours of sleep does a child/i, "sleep"],
+    ["buckle", "🚗", "I buckled up in the car", /^in the car$|get in the car/i, ""],
+    ["helmet", "⛑️", "I wore my helmet when I rode", /helmet|ride a bike/i, ""],
+    ["street", "🚸", "I stopped and looked before I crossed", /cross(ing)? the street/i, ""],
+    ["calm", "😌", "I took slow breaths when I was upset", /feeling mad|so angry|calm down/i, ""],
+    ["talk", "💬", "I told someone how I felt", /feeling sad|feeling scared|felt worried/i, ""],
+    ["friend", "🤝", "I was a good friend", /good friend|being bullied/i, ""],
+    ["online", "🔒", "I asked a parent before I went online", /download|online|password/i, ""]];
+  function hspEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // This week's page: { habits:[[key, pic, words]], asks:[{ q, a, learn }], pics:[{ name, a, learn }], talk:[{ q, a }] } or
+  // null. young = the Pre-K / K notebook (picture cards first, five rows).
+  function hspWeek(ctx, wn, young) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, sci = {}, mine = [];
+    items.forEach(function (it) {
+      if (!it || it.status === "parked") return;
+      var sub = String(it.subject || "").trim(), p = String(it.prompt || "").trim(); if (!p) return;
+      if (sub === "Science") { sci[p] = 1; return; }
+      if (sub !== HSP_NB_DECK || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, a: String(it.answer == null ? "" : it.answer).trim(), learn: it.status === "introduction",
+        kind: Object.prototype.hasOwnProperty.call(HSP_NB_PK, p) ? "pic" : HSP_NB_SIDE.indexOf(p) >= 0 ? "side" : /\?$/.test(p) ? "ask" : "" });
+    });
+    var open = mine.filter(function (c) { return c.kind === "pic" || c.kind === "ask"; });
+    if (!open.length) return null;   // no card of the path itself (none at all, or only a parent's-choice stage): no page
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list, step) {   // being learned first; the learned ones start somewhere new each week
+      var l = list.filter(function (c) { return c.learn; }), k = list.filter(function (c) { return !c.learn; }), at = k.length ? (n * step) % k.length : 0;
+      return l.concat(k.slice(at)).concat(k.slice(0, at));
+    };
+    var rows = [];
+    HSP_NB_HABITS.forEach(function (h, i) {
+      var cs = open.filter(function (c) { return h[3].test(c.p); });
+      if (cs.length || (h[4] && sci[h[4]])) rows.push({ i: i, learn: cs.some(function (c) { return c.learn; }) });
+    });
+    var keep = turn(rows, 5).slice(0, young ? 5 : 6).map(function (r) { return r.i; }).sort(function (a, b) { return a - b; });
+    var asks = turn(open.filter(function (c) { return c.kind === "ask"; }), 3), pics = turn(open.filter(function (c) { return c.kind === "pic"; }), 3);
+    var usePics = young ? pics.length > 0 : !asks.length;
+    return { young: !!young, habits: keep.map(function (i) { return HSP_NB_HABITS[i].slice(0, 3); }),
+      asks: usePics ? [] : asks.slice(0, keep.length ? 2 : 3).map(function (c) { return { q: c.p, a: c.a, learn: c.learn }; }),
+      pics: usePics ? pics.slice(0, 3).map(function (c) { return { name: c.p, a: c.a, learn: c.learn }; }) : [],
+      talk: mine.filter(function (c) { return c.kind === "side" && c.learn; }).slice(0, 4).map(function (c) { return { q: c.p, a: c.a }; }) };
+  }
+  var HSP_NB_DAYS = ["M", "T", "W", "Th", "F", "Sa", "Su"];
+  var HSP_NB_SEC = 'flex-shrink:0;background:#fff;border:2px solid var(--hsp-light);border-radius:12px;padding:8px 14px 10px;';
+  var HSP_NB_H = 'font-size:15px;font-weight:800;color:var(--hsp-dark);';
+  function hspBody(w, vars) {
+    var y = w.young, h = '<div class="hsp-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n';
+    if (w.habits.length) {
+      h += '  <div class="hsp-chart" style="' + HSP_NB_SEC + '">\n    <div style="' + HSP_NB_H + 'margin-bottom:4px;">✅ My healthy habits — color a circle each day you do it.</div>\n' +
+        '    <div class="hsp-row hsp-head" style="display:flex;align-items:center;gap:6px;"><span style="flex:1 1 auto;"></span>' +
+        HSP_NB_DAYS.map(function (d) { return '<span style="flex:0 0 ' + (y ? 38 : 34) + 'px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);">' + d + '</span>'; }).join("") + '</div>\n' +
+        w.habits.map(function (r) {
+          return '    <div class="hsp-row hsp-habit" data-habit="' + r[0] + '" style="display:flex;align-items:center;gap:6px;border-top:1.5px dashed var(--hsp-light);padding:' + (y ? 5 : 4) + 'px 0;">' +
+            '<span style="flex:0 0 auto;font-size:' + (y ? 30 : 22) + 'px;line-height:1;">' + r[1] + '</span><span style="flex:1 1 auto;min-width:0;font-size:' + (y ? 16 : 14.5) + 'px;font-weight:700;color:var(--ink);line-height:1.2;">' + r[2] + '</span>' +
+            HSP_NB_DAYS.map(function () { return '<span class="hsp-dot" style="flex:0 0 ' + (y ? 38 : 34) + 'px;display:flex;justify-content:center;"><span style="width:' + (y ? 28 : 24) + 'px;height:' + (y ? 28 : 24) + 'px;border:2px solid var(--hsp-dark);border-radius:50%;background:#fff;"></span></span>'; }).join("") + '</div>';
+        }).join("\n") + '\n  </div>\n';
+    }
+    if (w.pics.length) {
+      h += '  <div class="hsp-pics" style="' + HSP_NB_SEC + 'flex:1 1 auto;min-height:150px;display:flex;flex-direction:column;gap:6px;">\n    <div style="' + HSP_NB_H + '">👂 A grown-up reads each one out loud. Tell what you do, then draw.</div>\n    <div style="flex:1 1 auto;min-height:0;display:flex;gap:10px;">\n' +
+        w.pics.map(function (c) { var d = HSP_NB_PK[c.name];
+          return '      <div class="hsp-pic" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;border:1.5px dashed var(--hsp-light);border-radius:10px;padding:6px 9px 8px;">' +
+            '<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:40px;line-height:1;">' + d[0] + '</span><span style="font-size:17px;font-weight:800;color:var(--hsp-dark);line-height:1.15;">' + hspEsc(c.name) + '</span></div>' +
+            '<div style="font-size:14px;font-weight:800;color:var(--ink);line-height:1.3;">🗣️ ' + hspEsc(d[1]) + '</div><div style="font-size:12.5px;font-weight:800;color:var(--hsp-mid);line-height:1.3;">🖍️ ' + hspEsc(d[2]) + '</div>' +
+            '<div style="flex:1 1 auto;min-height:50px;border:2.5px solid var(--hsp-dark);border-radius:10px;background:#fff;"></div></div>'; }).join("\n") + '\n    </div>\n  </div>\n';
+    }
+    if (w.asks.length) {
+      h += '  <div class="hsp-asks" style="' + HSP_NB_SEC + 'display:flex;flex-direction:column;gap:8px;">\n    <div style="' + HSP_NB_H + '">🤔 What would you do? ' + (y ? 'A grown-up reads it. Tell your answer.' : 'Write a few words.') + '</div>\n' +
+        w.asks.map(function (c, i) {
+          return '    <div class="hsp-ask" style="display:flex;flex-direction:column;gap:4px;"><div style="font-size:' + (y ? 17 : 15.5) + 'px;font-weight:800;color:var(--ink);line-height:1.3;">' + (i + 1) + '. ' + hspEsc(c.q) + '</div>' +
+            (y ? '' : '<div class="hsp-line" style="height:30px;border-bottom:2px solid var(--hsp-dark);"></div><div class="hsp-line" style="height:30px;border-bottom:2px solid var(--hsp-dark);"></div>') + '</div>'; }).join("\n") + '\n  </div>\n';
+    }
+    if (!w.pics.length) h += '  <div class="hsp-goal" style="flex:1 1 auto;min-height:110px;background:#fff;border:2px solid var(--hsp-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px;">\n' +
+      '    <div style="display:flex;align-items:flex-end;gap:10px;"><span style="' + HSP_NB_H + 'white-space:nowrap;">⭐ One healthy or safe thing I will do this week:</span><span style="flex:1 1 0;min-width:60px;height:26px;border-bottom:2px solid var(--hsp-dark);"></span></div>\n' +
+      '    <div style="font-size:13px;font-weight:700;color:var(--muted);">✏️ Draw yourself doing it.</div>\n    <div style="flex:1 1 auto;min-height:0;border:2px dashed var(--hsp-light);border-radius:10px;"></div>\n  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function hspKey(w) {
+    var out = [];
+    w.pics.forEach(function (c) { out.push(["“" + c.name + "” · the card’s rule", c.a || "Flip the drill card to see it."]); });
+    w.asks.forEach(function (c, i) { out.push([(i + 1) + ". " + c.q, (c.a || "Flip the drill card to see it") + " (any words with the same idea)."]); });
+    return out;
+  }
+  var HSP_NB_HOW = "This page goes with your child’s Health and Safety drill and asks only what the drill has reached. The chart’s rows are the habits your child has a card for: keep the page where it will be seen, and let your child color a circle each day, weekends too. A missed day is not a wrong answer; it is something to talk about. " +
+    "For “What would you do?”, any answer with the same idea is right. If one is off, ask “what could go wrong?” and let your child find it. Then make one of them real this week: walk to your meeting place, find the smoke alarm, practice the phone call.";
+  var HSP_NB_TALK = "From the stage you turned on. These are not on your child’s page: talk each one over together, in your own words, at a calm time.";
+  function hspKeyRows(w, wide) { return hspKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 ' + (wide || 250) + 'px;font-weight:800;">' + hspEsc(k[0]) + '</span><span>' + hspEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  function hspTalkRows(w, wide) { return w.talk.map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;color:var(--ink);"><span style="flex:0 0 ' + (wide || 250) + 'px;font-weight:800;">' + hspEsc(k.q) + '</span><span>' + hspEsc(k.a || "Flip the drill card to see it.") + '</span></div>'; }).join("\n"); }
+  // the Pre-K / K notebook
+  var HSP_NB_JU_VARS = "--hsp-dark:var(--ju-dark);--hsp-mid:var(--ju-deep);--hsp-light:var(--ju-light);--hsp-pale:var(--ju-pale);";
+  function hspPkPage(weekNum, weekDates, w, P) {
+    return '<div class="page-label">My Healthy Habits — Week ' + weekNum + '</div>\n<div class="page">\n' +
+      juHeader(P.eyebrow, "My Healthy Habits", "listen · tell · color · draw", "Week " + weekNum, weekDates, "⛑️ Healthy and safe!") + '\n<div class="body" style="gap:7px;padding-top:9px;">\n' + hspBody(w, HSP_NB_JU_VARS) + '</div>\n' +
+      juFooter(P.footer, weekDates, P.emoji) + '\n</div>';
+  }
+  function hspPkAnswers(weekNum, weekDates, w, T) {
+    return '<div class="page-label">Grown-Up Guide — My Healthy Habits</div>\n<div class="page">\n' +
+      juHeader(T.eyebrow, "My Healthy Habits — answers", "for the grown-up · not for the child", "Week " + weekNum, weekDates, "💛 For Grown-Ups") +
+      '\n<div class="body" style="gap:8px;padding-top:9px;">\n  <div class="p-banner">' + HSP_NB_HOW + '</div>\n' +
+      '  <div class="p-sec">\n    <div class="p-sec-h">One good answer for each</div>\n    <div class="p-sec-b">\n' + hspKeyRows(w, 230) + '\n    </div>\n  </div>\n' +
+      (w.talk.length ? '  <div class="p-sec hsp-talk">\n    <div class="p-sec-h">Talk it over</div>\n    <div class="p-sec-b">\n<div style="font-size:12px;line-height:1.5;color:var(--ink);margin-bottom:4px;">' + HSP_NB_TALK + '</div>\n' + hspTalkRows(w, 230) + '\n    </div>\n  </div>\n' : '') +
+      '</div>\n' + juFooter(T.P.footer, weekDates, T.emoji) + '\n</div>';
+  }
+  // Lucy's notebook
+  var HSP_NB_LU_VARS = "--hsp-dark:var(--lu-dark);--hsp-mid:var(--lu-mid);--hsp-light:var(--lu-light);--hsp-pale:var(--lu-pale);";
+  function hspLuPage(wn, weekDates, w) {
+    return '<div class="page-label">My Healthy Habits — Week ' + wn + '</div>\n<div class="page">\n' +
+      luStdHeader("Health and Safety · from the drill", "My Healthy Habits", "do it · color it · think it through", "Week " + wn, weekDates, "⛑️ Healthy and safe!") +
+      '\n<div class="body" style="gap:8px;">\n' + hspBody(w, HSP_NB_LU_VARS) + '</div>\n' + luFooter("My Healthy Habits", "Week " + wn) + '\n</div>';
+  }
+  function hspLuCompanion(wn, weekDates, w) {
+    return '<div class="page-label">Teaching Companion — My Healthy Habits · answers</div>\n<div class="page">\n' +
+      '<div class="header companion-header">\n  <div>\n    <div class="header-eyebrow">Teaching Companion · Health and Safety</div>\n' +
+      '    <div class="header-name">My Healthy Habits <span class="parent-badge">answers · not for the child</span></div>\n' +
+      '    <div class="header-sub">one good answer for each</div>\n  </div>\n' +
+      '  <div class="header-right">\n    <div class="header-week">Week ' + wn + '</div>\n    <div class="header-date">' + weekDates + '</div>\n  </div>\n</div>\n<div class="accent-bar"></div>\n' +
+      '<div class="body" style="gap:8px;">\n  <div class="teach-banner" style="flex-shrink:0;">' + HSP_NB_HOW + '</div>\n' +
+      '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">What would you do?</div>\n    <div class="key-body">' + hspKeyRows(w) + '</div>\n  </div>\n' +
+      (w.talk.length ? '  <div class="key-section hsp-talk" style="flex-shrink:0;">\n    <div class="key-head">Talk it over</div>\n    <div class="key-body"><div style="font-size:12px;line-height:1.5;color:var(--ink);margin-bottom:4px;">' + HSP_NB_TALK + '</div>\n' + hspTalkRows(w) + '</div>\n  </div>\n' : '') +
+      '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
+  }
+  // the 📚 library notebooks (the page's color names are set from the library look)
+  function hspLbVars() { var T = lbT(); return "--hsp-dark:" + T.GD + ";--hsp-mid:" + T.GM + ";--hsp-light:" + T.GL + ";--hsp-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ";"; }
+  function hspLbPage(o, w) {
+    return lbPage("My Healthy Habits — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "My Healthy Habits", "Week " + o.wn, lbEsc(o.weekDates || ""), hspBody(w, hspLbVars()), [lbEsc(o.name) + " · My Healthy Habits", "Week " + o.wn]);
+  }
+  function hspLbAnswers(o, w) {
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + hspLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + HSP_NB_HOW + '</div>') + '\n' + lbCard(lbLabel("One good answer for each") + hspKeyRows(w)) + '\n' +
+      (w.talk.length ? lbCard(lbLabel("Talk it over") + '<div class="hsp-talk" style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';margin-bottom:4px;">' + HSP_NB_TALK + '</div>' + hspTalkRows(w)) + '\n' : '') +
+      '<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — My Healthy Habits", "Parent guide · for the grown-up", "My Healthy Habits — answers", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_HSPATH_END
 
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
@@ -15151,6 +15355,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var swk = swWeek(ctx, wn, lread); if (swk) parts.push(nbTag(ctx, swLuPage(wn, weekDates, swk), "week", "Story words"));   // NB_STORYWORDS: the weekly Story words page (Story Words cards), else null → nothing new; before the paper dolls
     var ltpw = ltpWeek(ctx.loe, wn); if (ltpw) parts.push(nbTag(ctx, ltpLuPage(wn, weekDates, ltpw), "week", "Letter team play"));   // LU_TEAMPLAY: the weekly Letter Team Play page (the book's phonograms), else null → nothing new; before the paper dolls
     var vcw = vcWeek(ctx, wn); if (vcw) parts.push(nbTag(ctx, vcLuPage(wn, weekDates, vcw), "week", "Word meanings"));   // NB_VOCABPAGE: the weekly Word meanings page (Vocabulary cards), else null → nothing new; before the paper dolls
+    var hspw = hspWeek(ctx, wn); if (hspw) parts.push(nbTag(ctx, hspLuPage(wn, weekDates, hspw), "week", "My healthy habits"));   // NB_HSPATH: the weekly My healthy habits page (Health and Safety cards), else null → nothing new; before the paper dolls
 
     // Paper dolls — doll figure (always) + this week's outfit, each on its OWN sheet with a blank
     // back so Lucy can cut them out without losing anything on the reverse. Goes last in the book.
@@ -15176,6 +15381,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (bnw) companion += "\n" + bnLuCompanion(wn, weekDates, bnw);   // NB_BIGNUMS: the week's answers, on a Companion page of their own
     if (swk) companion += "\n" + swLuCompanion(wn, weekDates, swk);   // NB_STORYWORDS: one good answer for each, on a Companion page of its own
     if (vcw) companion += "\n" + vcLuCompanion(wn, weekDates, vcw);   // NB_VOCABPAGE: what a right one looks like, on a Companion page of its own
+    if (hspw) companion += "\n" + hspLuCompanion(wn, weekDates, hspw);   // NB_HSPATH: one good answer for each, on a Companion page of its own
     if (wpk) companion += "\n" + wpLuCompanion(wn, weekDates, wpk);   // WORDPLAY: what a right page looks like, on a Companion page of its own
     if (ltpw) companion += "\n" + ltpLuCompanion(wn, weekDates, ltpw);   // LU_TEAMPLAY: the found teams, the sort and the finished words, on a Companion page of their own
     if (words && words.followNotes && words.followNotes.length) companion = fdGuideNote(companion, words.followNotes);   // NB_FOLLOWDRILL: the Companion's plain line
@@ -15905,6 +16111,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
+    var hspw = hspWeek(ctx, wn); if (hspw) { parts.push(nbTag(ctx, hspLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, hspw), "week", "My healthy habits")); guide.push(["⛑️", "My healthy habits — from the ⛑️ Health and Safety Path drill cards (Units ▸ Health and Safety Path): a chart for the week and “what would you do?”, one good answer for each at the back."]); }   // NB_HSPATH: before End of week (Health and Safety cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
     guide.push(["🏁", "End of week — looking back."]);
     if (wb !== band) guide.push(["📏", "Levels: " + sbLevels(ctx, band).map(function (r) { return r.emoji + " " + lbEsc(r.label) + " " + lbEsc(r.word) + (r.from === "mom" ? " (your pick)" : ""); }).join(" · ") + " (Notebook tab ▸ Levels by subject)."]);   // 📏 NBSUBLV
@@ -15919,6 +16126,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (swk) parent.push(swLbAnswers({ wn: wn, weekDates: weekDates }, swk));   // NB_STORYWORDS: one good answer for each
     if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
+    if (hspw) parent.push(hspLbAnswers({ wn: wn, weekDates: weekDates }, hspw));   // NB_HSPATH: one good answer for each
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
