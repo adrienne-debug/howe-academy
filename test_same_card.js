@@ -1,0 +1,118 @@
+// 🟰 SAMECARD — one card, one home. Andrew 2026-12-24, on the units that overlap: "i think we actually need to merge these
+// overlaps and make sure current families have credit for what they have done". A card a child already has in one unit is not
+// handed out again by another unit that teaches the same thing, and a card they passed counts in both. Made-up kids only.
+// Run: node test_same_card.js
+//   1. index.html: one SAMECARD block, dated, reads only; every row of SAME_CARDS names real cards of real decks
+//   2. starting a stage: a twin the child has (on the ladder, learning, parked, in the bank) is left out; the rest start as before
+//   3. credit: a twin on the ladder counts in the other unit's stage count, "ready" and "already done"
+//   4. a child with no twin: every starter unit × every stage starts and counts exactly as the tree without the block
+//   5. nothing saved is changed, and the fixture takes the block out
+const fs = require("fs"), path = require("path");
+const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const FX = require("./test_fixtures/same_card_out.js");
+const OLDHTML = FX.out(HTML);
+let pass = 0, fail = 0;
+function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 700) : "")); } }
+const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
+const FB = /db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|localStorage|HA_LS/i;
+const A = "// SAMECARD_START", B = "// SAMECARD_END\n";
+function boot(src, o) {
+  o = o || {};
+  const block = src.slice(src.indexOf("// STARTER_UNITS_START"), src.indexOf("// STARTER_UNITS_END"));
+  const same = src.indexOf(A) < 0 ? "" : src.slice(src.indexOf(A), src.indexOf(B) + B.length);
+  const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } };
+  const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys"].map(fnSrc).join("\n");
+  const am = src.indexOf("const MAST_ANIMAL_EMOJI={"), AMAP = src.slice(am, src.indexOf("};", am) + 2);
+  const G = { writes: [], masteryData: o.mastery || {}, currData: { subjects: {}, done: {} }, unitStudies: {}, content: { innerHTML: "" } };
+  const db = { ref(p) { return { update(v) { G.writes.push(["update", p || "", v]); return Promise.resolve(); }, set(v) { G.writes.push(["set", p, v]); return Promise.resolve(); }, transaction() { return Promise.resolve({ committed: false }); } }; } };
+  const w = new Function("G", "db", `
+    const masteryData=G.masteryData, currData=G.currData, notebookSettings={}; let unitStudies=G.unitStudies;
+    function momHere(){ return true; } function _dryRun(){ return false; } function cap(s){ return s[0].toUpperCase()+s.slice(1); }
+    function renderUnits(){} function openUnit(){} const HA_LS={ setItem(){} }; const document={ getElementById:()=>G.content };
+    function ldPin(){ return null; } function subjName(k,s){ return s; }
+    let masteryKid="kida"; const MAST_BANK_MAP={}; const MAST_VOCAB_DEFS={};
+    ${AMAP}
+    ${GATE}
+    ${block}
+    ${same}
+    return { STARTER_UNITS, unitStageStatus:(u,k)=>unitStageStatus(u,k), _ustApply:(...a)=>_ustApply(...a), _ustCards, _ustStagesWithCards,
+      sdoneIs:(...a)=>sdoneIs(...a), sdoneNext:(...a)=>sdoneNext(...a),
+      SAME_CARDS: typeof SAME_CARDS!=="undefined"?SAME_CARDS:null, sameTwin: typeof sameTwin==="function"?sameTwin:null, sameHeld: typeof sameHeld==="function"?sameHeld:null };`)(G, db);
+  w.G = G; return w;
+}
+const unitOf = (w, id) => { const u = w.G.unitStudies[id] = w.STARTER_UNITS[id]({ home: "" }); u.id = u.id || id; return u; };
+const it = (deck, name, status, i) => ({ id: "x" + (i || 0) + "_" + name, subject: deck, prompt: name, status: status || "active", tier: "weekly", review_mode: "flash" });
+const newNames = (wr) => Object.values((wr || {}).iu || {}).map(i => i.subject + "/" + i.prompt + "/" + i.status);
+const bankNames = (wr) => Object.values((wr || {}).bu || {}).map(c => c.cat + "/" + c.name);
+
+console.log("\n1. index.html");
+const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// VOCAB34_END\n") + "// VOCAB34_END\n".length === HTML.indexOf(A), "one SAMECARD block, right after VOCAB34");
+ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=[^=]/.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated with his words; nothing in the block writes or assigns a child's cards; no 🔀");
+{ const w = boot(HTML), all = {};
+  Object.keys(w.STARTER_UNITS).forEach(id => { let u; try { u = w.STARTER_UNITS[id]({ home: "" }); } catch (e) { return; } ((u && u.decks) || []).forEach(d => (d.cards || []).forEach(c => { all[d.key + "\u0001" + String(c.name).trim().toLowerCase()] = 1; })); });
+  const lucy = /"Science":\[([^\]]*)\]/g; let m; const own = {}; while ((m = lucy.exec(HTML))) m[1].split(",").forEach(x => { own["Science\u0001" + x.replace(/"/g, "").trim().toLowerCase()] = 1; });
+  const miss = []; w.SAME_CARDS.forEach(row => row.forEach(a => { const k = a[0] + "\u0001" + a[1].toLowerCase(); if (!all[k] && !own[k]) miss.push(a.join("/")); }));
+  // The 3rd–4th grade science stages (SCI34, its own PR) bring these Science words; until that block is in the tree a row may name them ahead of time.
+  const COMING = ["ocean", "island", "lake", "river", "mountain", "valley", "plain", "canyon", "atmosphere", "mineral", "magma", "lava", "fossil", "carnivore", "camouflage"];
+  const sci34 = HTML.indexOf("// SCI34_START") >= 0, wait = miss.filter(x => /^Science\//.test(x) && COMING.indexOf(x.slice(8)) >= 0 && !sci34), real = miss.filter(x => wait.indexOf(x) < 0);
+  ok(w.SAME_CARDS.length === 24 && real.length === 0, "24 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
+  const seen = {}; let dup = 0, same = 0; w.SAME_CARDS.forEach(row => { if (new Set(row.map(a => a[0])).size !== row.length) same++; row.forEach(a => { const k = a.join("\u0001").toLowerCase(); if (seen[k]) dup++; seen[k] = 1; }); });
+  ok(dup === 0 && same === 0, "no card is in two rows, and a row never names one deck twice", [dup, same]); }
+
+console.log("\n2. Starting a stage leaves out a twin the child has");
+{ const w = boot(HTML, { mastery: { kida: [it("Animal Groups", "What is a mammal?", "active", 1), it("Animal Groups", "What is a bird?", "introduction", 2), it("Animal Groups", "What is a fish?", "parked", 3)], kida_custom_items: [{ cat: "Animal Groups", name: "What is a reptile?" }] } });
+  const u = unitOf(w, "science_starters"); const n0 = w.G.masteryData.kida.length;
+  const wr = w._ustApply(u, "kida", 5, "", "", ""), got = newNames(wr).concat(bankNames(wr)).join(" ");
+  ok(wr && !/Science\/(mammal|bird|fish|reptile)\b/.test(got), "Science stage 5 for a child who has What is a mammal? (ladder), a bird (learning), a fish (parked), a reptile (bank) in Animal Groups: none of the four is handed out or banked", got);
+  ok(/Science\/animal\//.test(got) && /Science\/insect/.test(got), "animal (no twin) and insect (twin not held) start as before", got);
+  ok(u.decks.find(d => d.key === "Science").cards.filter(c => c.stage === 5).length === 6 && w.G.masteryData.kida.slice(0, n0).every((x, i) => x.subject === "Animal Groups"), "the unit's own card list is not changed, and the child's Animal Groups cards are untouched"); }
+{ const w = boot(HTML, { mastery: { kida: ["mammal", "bird", "fish", "reptile", "insect"].map((n, i) => it("Science", n, "active", i)) } });
+  const u = unitOf(w, "animals_path"), wr = w._ustApply(u, "kida", 4, "", "", ""), got = newNames(wr).concat(bankNames(wr)).join(" ");
+  ok(wr && !/Animal Groups\/What is an? (mammal|bird|fish|reptile|insect)\?/.test(got) && /Animal Groups\/What is an amphibian\?/.test(got), "the other way round: Animals stage 4 for a child with the five Science words hands out What is an amphibian?, not the five group cards", got);
+  ok(/Animal Groups\/What kind of animal is a dog\?/.test(got), "the sorting cards (What kind of animal is a dog?) are not twins and still come", got); }
+{ const w = boot(HTML, { mastery: { kida: [it("Science", "volcano", "active", 1), it("Rock Words", "Volcano", "active", 2)] } });
+  const u = unitOf(w, "geography_path"), wr = w._ustApply(u, "kida", 6, "", "", ""), got = newNames(wr).concat(bankNames(wr)).join(" ");
+  ok(wr && !/Geography\/volcano/.test(got) && /Geography\/(evaporation|precipitation|isthmus)/.test(got), "Geography stage 6 for a child with volcano elsewhere: volcano is left out, the other words come", got.slice(0, 300)); }
+{ const w = boot(HTML, { mastery: { kida: [it("Animal Groups", "What is a mammal?", "active", 1), it("Science", "mammal", "introduction", 2)] } });
+  const u = unitOf(w, "science_starters"), wr = w._ustApply(u, "kida", 5, "", "", "");
+  ok(wr && w.G.masteryData.kida.filter(x => /mammal/.test(x.prompt)).length === 2, "a child who already has both twins keeps both"); }
+
+console.log("\n3. Credit counts in both units");
+{ const five = ["mammal", "bird", "fish", "reptile", "insect"];
+  const w = boot(HTML, { mastery: { kida: five.map((n, i) => it("Science", n, i < 3 ? "active" : i === 3 ? "introduction" : "parked", i)) } });
+  const u = unitOf(w, "animals_path"); u.enrolled = { kida: true }; u.kidStage = { kida: { stage: 4 } };
+  const o = boot(OLDHTML, { mastery: { kida: w.G.masteryData.kida.slice() } }), uo = unitOf(o, "animals_path"); uo.enrolled = { kida: true }; uo.kidStage = { kida: { stage: 4 } };
+  const st = w.unitStageStatus(u, "kida"), so = o.unitStageStatus(uo, "kida");
+  ok(so.on === 0 && so.learn === 0 && st.on === 3 && st.learn === 1 && st.total === so.total, "Animals stage 4 for a child with Science mammal, bird, fish on the ladder, reptile learning, insect parked: 3 on the ladder, 1 learning (before: 0 and 0); the total is the same", [st.on, st.learn, st.total, so.on, so.learn]);
+  ok(w.G.writes.length === 0, "reading the count writes nothing"); }
+{ const names = ["animal", "insect", "bird", "fish", "mammal", "reptile"];
+  const mine = [it("Science", "animal", "active", 0)].concat(["an insect", "a bird", "a fish", "a mammal", "a reptile"].map((n, i) => it("Animal Groups", "What is " + n + "?", "active", i + 1)));
+  const w = boot(HTML, { mastery: { kida: mine } }), u = unitOf(w, "science_starters");
+  const o = boot(OLDHTML, { mastery: { kida: mine.slice() } }), uo = unitOf(o, "science_starters");
+  ok(w.sdoneIs(u, "kida", 5, w.G.masteryData.kida) === true && o.sdoneIs(uo, "kida", 5, o.G.masteryData.kida) === false, "Science stage 5 is “already done” for a child with animal + the five group cards on the ladder (before: not done)");
+  u.enrolled = { kida: true }; u.kidStage = { kida: { stage: 4 } };
+  const st = w.unitStageStatus(u, "kida");
+  ok((st.skipped || []).some(s => s.n === 5) && (!st.next || st.next.n > 5), "so ➡ from stage 4 passes over stage 5", [st.next && st.next.n, st.skipped]);
+  mine[2].status = "introduction";
+  const w2 = boot(HTML, { mastery: { kida: mine } }), u2 = unitOf(w2, "science_starters");
+  ok(w2.sdoneIs(u2, "kida", 5, w2.G.masteryData.kida) === false, "one twin still being learned: the stage is not done"); }
+
+console.log("\n4. A child with no twin: every unit × every stage as before");
+{ let n = 0, bad = [];
+  const ids = Object.keys(boot(HTML).STARTER_UNITS);
+  ids.forEach(id => { let stages; try { const p = boot(HTML); stages = p._ustStagesWithCards(p.STARTER_UNITS[id]({ home: "" })).map(s => s.n); } catch (e) { return; }
+    stages.forEach(sn => { const run = src => { const w = boot(src, { mastery: { kida: [it("Other", "zebra crossing", "active", 1)] } }); const u = unitOf(w, id); const wr = w._ustApply(u, "kida", sn, "", "", ""); u.enrolled = { kida: true }; u.kidStage = { kida: { stage: sn } }; const st = w.unitStageStatus(u, "kida"); return J([wr, st && [st.on, st.learn, st.total, st.ready, st.next && st.next.n, st.skipped], w.sdoneIs(u, "kida", sn, w.G.masteryData.kida)]); };
+      n++; if (run(HTML) !== run(OLDHTML)) bad.push(id + ":" + sn); }); });
+  ok(n > 100 && bad.length === 0, n + " stage starts and counts are the same with and without the block", bad); }
+
+console.log("\n5. Nothing saved changes; the fixture");
+{ const mine = [it("Animal Groups", "What is a mammal?", "active", 1), it("Science", "volcano", "introduction", 2)], before = J(mine);
+  const w = boot(HTML, { mastery: { kida: mine } }), u = unitOf(w, "science_starters"); u.enrolled = { kida: true }; u.kidStage = { kida: { stage: 5 } };
+  w.unitStageStatus(u, "kida"); w.sdoneIs(u, "kida", 5, mine); w.sdoneNext(u, "kida", 4, mine);
+  ok(J(mine) === before && w.G.writes.length === 0, "counting and checking “already done” leave the child's cards as they were and write nothing"); }
+ok(OLDHTML.indexOf("SAMECARD") < 0 && OLDHTML.indexOf("SAME_CARDS") < 0 && OLDHTML.indexOf("sameTwin") < 0 && OLDHTML.length === HTML.length - blk.length && FX.out(OLDHTML) === OLDHTML, "same_card_out.js takes the whole block out and nothing else; a tree without it is returned as it is");
+ok(FX.controlChain === "2026-12-24s", "the fixture is in the control chain");
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);
