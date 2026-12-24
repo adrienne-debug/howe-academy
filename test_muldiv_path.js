@@ -69,7 +69,7 @@ ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_
 ok(/2026-12-24/.test(blk) && /NOTES_app_blocks\.md § MULDIVPATH/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no shuffle emoji");
 ok(/## MULDIVPATH/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), u = w.STARTER_UNITS.muldiv_path && w.STARTER_UNITS.muldiv_path(), K = w.mdp;
-ok(u && u.id === "muldiv_path" && u.starter === "muldiv_path" && u.starterVer === 1 && u.nbInsert === false && u.title === "Multiplying & Dividing Path", "a new starter path: muldiv_path, starterVer 1");
+ok(u && u.id === "muldiv_path" && u.starter === "muldiv_path" && u.starterVer === 1 && u.nbInsert === false && u.title === "Multiplying & Dividing Path" && u.family === "numbers", "a new starter path: muldiv_path, starterVer 1, in the numbers family");
 ok(J(u.stages.map(s => s.label)) === J(["Equal groups & arrays", "What × means", "What ÷ means", "Tens and hundreds", "Two-digit times one-digit", "Bigger multiplying", "Dividing with leftovers", "Long division", "Word problems", "Bigger word problems"]) && J(u.stages.map(s => s.n)) === J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), "10 stages, easiest first (the 2nd grade equal groups and arrays stage in front)", u.stages.map(s => s.label));
 const SD = u.decks[0], WD = u.decks[1], cards = SD.cards.concat(WD.cards);
 const st = n => cards.filter(c => c.stage === n);
