@@ -2217,7 +2217,6 @@ blocks and added to the `_learnFlip` line; their three tests take it out first).
 - Not done: no switch on the Notebook tab's Extra pages (the page prints whenever the child has the cards); Ellis's and Lincoln's
   own notebooks don't take the page; no dollar bills drawn; heads-side portraits are not drawn (real coins alongside).
 
-
 ## MONEYCHANGE
 
 💵 Money Path stage 7, **Making change** (Andrew 2026-12-23: "lets add that level to the path", after hearing the path stopped
@@ -2235,7 +2234,6 @@ before making change, "like paying $1 for a 65¢ snack").
   that is more than the price; a day none covers is left out, and no day → no box. The change is on the grown-up's page only.
 - Tests: `test_money_change.js`; fixture `test_fixtures/money_change_out.js` (`out` and `nb`), which `money_path_out.js` calls
   first. Fit measured in the three notebooks (default looks) with every section on; not seen on real paper or a tablet.
-
 
 ## COINPICS
 
@@ -2287,8 +2285,6 @@ families have credit for what they have done").
   first; `test_money_path.js`, `test_money_change.js` and `test_coin_pics.js` take it out at load.
 - Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
   paper or a tablet; Burris / DeWalt copies.
-
-
 
 ## CALENDARPATH
 
@@ -2848,7 +2844,6 @@ notebooks.js; controlChain "2026-12-23p").
   "next up" reads the deck in card order, so it names Plants words); the Pre-K one-tap unit start (PKUNITS) does not start
   this unit; the Start form now opens on −3 for every new kid (a 1st or 2nd grader's grown-up picks Plants, or uses the
   1st–2nd one-tap start, which names Stage 1).
-
 
 ## SCI34
 
