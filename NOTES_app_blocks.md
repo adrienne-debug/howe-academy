@@ -2777,7 +2777,6 @@ to it) and changes one LOOSEDECKS line (looseFrontier looks from Stage 1 up).
   (test). A word Mom added to the deck gets "Draw it" and "Show me or tell me" only.
 - The grown-up guide gets one page: how to use it, this week's words, which picture is right. Two hook-up lines, each names `picvw`.
 
-<<<<<<< HEAD
 ## SAMECARD
 
 (New block, 2026-12-24.) Andrew, on the units that overlap: "i think we actually need to merge these overlaps and make sure
@@ -2792,7 +2791,7 @@ will get". One card, one home.
 - Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
 - Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
   `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
-=======
+
 ## VOCAB34
 
 - First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
@@ -2829,4 +2828,3 @@ will get". One card, one home.
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
->>>>>>> origin/main
