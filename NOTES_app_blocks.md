@@ -3201,7 +3201,6 @@ the 3rd–4th build list, piece 11; "merge these overlaps and make sure current 
 - **Existing families** get it by ＋ Add the new stages (starterVer 6 → 7): no kid write.
 - **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
   with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
-=======
 
 ## MEMPATH
 
