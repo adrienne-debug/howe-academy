@@ -107004,6 +107004,30 @@ function _abFirstWeek(){
 }
 // ABFIRST_END
 // AUTOBUILD_END
+// FIRSTWEEKASK_START — 🆕 the first week is asked for again the moment a plan appears (asked 2026-12-24, after a walk through the
+// app as a brand-new family: "fix whatever trips them up"). The self-build above is asked for once, 3 s after the FIRST
+// curriculum answer. A brand-new family has no plan then, so it returns at its first line — and nothing asked again: Mom tapped
+// ✓ Put it on the schedule for her first subject and the Schedule stayed empty (2.5 minutes in the walk) until the app was
+// closed and opened again. Now every LATER curriculum answer — this device's own write (the Builder's apply, the grid) or
+// another device's — asks once more, ONLY while no week has ever been built on this device (_haNoWeekYet) and today falls in a
+// planned week. It wraps currOnValue from here, so no line of the listener, the Builder or the build changes. The build itself
+// is the same autoGenerateWeekIfNeeded, with its own checks, lock and claim, so two devices still build one week. A family
+// with a week (every family already going) never reaches the timer.
+function fwaAsk(){
+  try{
+    if(typeof _haNoWeekYet!=="function"||!_haNoWeekYet()) return false;
+    if(!weekNumForDate(_todayStr())) return false;
+    _autoGenTried=false; setTimeout(autoGenerateWeekIfNeeded,3000); return true;
+  }catch(e){ return false; }
+}
+const fwaCurr0=currOnValue;
+currOnValue=function(v){
+  let later=false; try{ later=(typeof fbCurrLoaded!=="undefined"&&!!fbCurrLoaded); }catch(e){}   // the first answer asks by itself, as before
+  const r=fwaCurr0(v);
+  if(later){ try{ fwaAsk(); }catch(e){} }
+  return r;
+};
+// FIRSTWEEKASK_END
 // THISWEEK_START — 📅 THE "THIS WEEK" STRIP (slice C of PLAN_living_schedule_finish_2026-11-08.md; her words 10/29: "All the
 // settings we have in Generate Week need to be adjustable in the week we're currently in … 'Tuesday we can't, Wednesday…'").
 // Mom lens only (momHere — the ⏰ Day times gate), on the schedule's day banner, under the what-moved line. Collapsed it is one
