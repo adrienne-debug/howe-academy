@@ -2692,6 +2692,38 @@ How-to and the two hook-up rows are assigned from inside it.
 - Not done: Lucy's Science and Spelling decks (their own PRs); no notebook change (her notebook already reads the Sight Words
   deck; nothing prints from Vocabulary); Burris / DeWalt not synced; the Dolch path is not offered to her automatically after.
 
+## SPELLPATH
+
+(New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list ("send out tons of sessions and get all the things
+built and done"), piece 7 "Spelling 3rd–4th", with his words the same day that overlaps should be merged and "current families
+have credit for what they have done". Test `test_spell_path.js`; fixture `test_fixtures/spell_path_out.js` (`out` for
+index.html, `nb` for notebooks.js; controlChain "2026-12-24"). The block sits right after `// UNITDECKPICK_END`, outside
+`STARTER_UNITS_START…END` (test_env_unit wants its unit last inside), and touches no other line: the registry row and the hook-up row are assigned
+from inside it. Nothing in it writes.
+
+- **spelling_path** — 🐝 Spelling Path (starterVer 1, `nbInsert:false`). ONE deck: the app's own **Spelling** deck (mode
+  spell, four new at a time, grouped by family, no backs), the same deck the Word Families Path's spell-it side fills (WFSPELL).
+  There it is a side deck; here it is the main deck, so a stage is done when its words are on the ladder. Same deck + same word
+  = the same card: a kid on both units has one Spelling line, and `_ustApply` never makes a card or a list entry the kid already
+  has (INTROKEEP also keeps the kid's own "new at a time").
+- **SPELLWORDS** (inside the block; the same text in notebooks.js NB_SPELL34, held together by the test): `SPL_STAGES` = 7
+  stages, each a list of groups `[name, kind, words]`. 1 Adding s, es, ed and ing · 2 Drop the e · 3 Double the last letter ·
+  4 Change y to i · 5 Beginnings and endings · 6 Tricky letter teams · 7 Hard words. `splFind(word)` → stage / group / kind;
+  `splParts(word, kind)` → `{base,end}` or `{pre,base}` (kinds add, e, dbl, y, pre), null for a spelling to know. The test
+  holds the right answer for every built word by hand.
+- **Order and sources**: Common Core L.3.2e–f and L.4.2d (suffix rules, patterns, grade-level words), Words Their Way's
+  "syllables and affixes" stage. No word is also a Word Families spelling word.
+- **The built-in 40-word 4th grade list** (`MAST_ELLIS_BANK.Spelling`) is all in stages 5–7. `UA_ATTACH.spelling_path` has one
+  getter row (`ellis`) → `splSpec` = `{stage: splHeldStage, fill, strayOk, keepLater}`. `splHeldStage(u,kid)` = the first stage
+  the kid holds a word of (a card or the built-in list); none → 1. For that list it is 5. Hook-up writes (UNITATTACH's own, on
+  Mom's Yes, never in ?dryrun=1): enrolled + kidStage + the stage's words the list lacks, appended. Never a card, deck style,
+  start count or notebookSettings. Stages 1–4 count as known for that kid; Mom can move the stage back on the unit.
+- **Left out on purpose**: words that sound alike (their / there, to / too / two). A spell card only says the word (mastSpeak
+  with the slow voice, in the drill, the study sitting, the quiz list and the Build it game), so the kid cannot tell which is
+  asked. It needs "say it in a sentence" in those places first. The built-in list's own weight and through stay (already his cards).
+- Not done: one-tap start and weekly feed for grades 3–4 (their own piece; add `gradeStart` or a GRU_LIST row for deck
+  "Spelling"); a flow from Word Families stage 6 into this unit; Burris / DeWalt copy.
+
 ## SCISTART
 
 🌱 Science Starters (index.html, right after CLOCKPATH_END; Andrew's "go on all" 2026-12-23 on the 1st–2nd readiness list).

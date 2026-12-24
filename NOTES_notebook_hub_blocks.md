@@ -1628,6 +1628,29 @@ subjects" list): the weekly **Music** page, from the child's own Music Path card
 - One body (`muBody`) for all three notebooks; the colors come in as `--mu-dark/mid/light/pale`. `MU_EMOJI` must equal
   index.html `MUS_EMOJI` for the instruments it names (test). Ellis's and Lincoln's own notebooks do not print it yet.
 
+## NB_SPELL34
+
+(New block, 2026-12-24.) The paper side of the Spelling Path (index.html SPELLPATH; Andrew 2026-12-24, the 3rd–4th grade build
+list, piece 7: "Spell it and Word play pages opened to 3rd–4th"). Test `test_spell_path.js`; fixture
+`test_fixtures/spell_path_out.js` (`nb`).
+
+- **Where**: notebooks.js right after WORDPLAY_END; three marked lines in `generateLibrary` that name `s34` (two after the
+  SPELLIT lines, one after WORDPLAY's parent line). The 📚 3rd–4th band only. SPELLIT and WORDPLAY themselves are untouched
+  (their 1st–2nd gates stay).
+- **When it prints**: the child has Spelling drill cards being learned (status introduction) or giving trouble; eight words at
+  most, learning first. Any Spelling card counts (a Word Families word, Mom's own word), not only the path's.
+- **Spell it**: SPELLIT's own `spItPage`, blank numbered lines, never the words; the words are on the parent guide line (🐝).
+- **Word Play** (its own body, `sp34Body`, in WORDPLAY's box styles): 🗂 Sort it by the path's group when two groups each have
+  two or more of the week's words, else 🔡 ABC order (three or more words); 🧩 Take it apart for up to four built words
+  (`splParts`), blanks for the smaller word, the part and what changed; 🔍 Look closely for up to two words that just have to
+  be known (missed ones first); ✏️ Build a sentence (WP_SENT, turning by week). A parent page, "Word Play — what to look for",
+  gives each answer; `SP34_HINT` names the part to watch for a group.
+- The **SPELLWORDS** lines are the same text as in index.html (the test compares them).
+- `sp34Week(ctx, band, wn)` → `{words, again, apart, look, sort, sent}` or null; `sp34Pages`, `sp34Guide`, `sp34Answers`.
+  Writes nothing; nothing handed back to save.
+- Not done: no Mom switch of its own (both pages are tagged "week" like the other path pages); the built-in kids' notebooks;
+  5th grade and up.
+
 ## NB_SCIPK
 
 (New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:

@@ -28,7 +28,8 @@ ok("uaSpec is the only code that reads UA_ATTACH (outside comments and the table
   const reads = SRC.split("\n").map(l => l.replace(/\/\/.*$/, "")).filter(l => /UA_ATTACH\b/.test(l) && !/^const UA_ATTACH=/.test(l) && !/^if\(typeof UA_ATTACH!=="undefined"\) UA_ATTACH\[SCI_UNIT_ID\]=\{/.test(l) && !/^UA_ATTACH\.\w+=\{ get \w+\(\)\{ return looseSpec\(/.test(l)
     && !/^if\(typeof UA_ATTACH!=="undefined"\) UA_ATTACH\[LAN_ID\]=\{ get ellis\(\)\{/.test(l)   // LANEXT (2026-12-24): Ellis's Language Arts: Next Steps row is added from that block — still read only by uaSpec
     && !/^if\(typeof UA_ATTACH!=="undefined"\) UA_ATTACH\.measure_path=\{ ellis:\{/.test(l)   // MEASUREUP (2026-12-24): Ellis's Measurements row is added from that block — still read only by uaSpec
-    && !/^Object\.defineProperty\(UA_ATTACH\.first_vocabulary,"ellis",\{/.test(l));   // VOCAB34 (2026-12-24): the 4th grader's row joins LOOSEDECKS' table for the same unit — still read only by uaSpec
+    && !/^Object\.defineProperty\(UA_ATTACH\.first_vocabulary,"ellis",\{/.test(l)
+    && !/^UA_ATTACH\.spelling_path=\{ get \w+\(\)\{ return splSpec\(/.test(l));   // SPELLPATH (2026-12-24): one more row added from its own block · the line above:   // VOCAB34 (2026-12-24): the 4th grader's row joins LOOSEDECKS' table for the same unit — still read only by uaSpec
   //   // LOOSEDECKS (2026-12-22): two rows are added to the table from that block — still read only by uaSpec · SCISTART (2026-12-23): so is Science Starters' row
   return reads.length === 1 && reads[0].startsWith("function uaSpec(");
 })());

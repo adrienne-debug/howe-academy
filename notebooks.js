@@ -4900,6 +4900,200 @@
   }
   // WORDPLAY_END
 
+  // NB_SPELL34_START — 🐝 spelling on paper in the 📚 3rd–4th grade notebook: the "Spell it" page and a "Word Play" page of its
+  // own (Andrew 2026-12-24, on the 3rd–4th grade build list, "get all the things built and done": piece 7, "Spell it and Word play
+  // pages opened to 3rd–4th"; index.html SPELLPATH is the unit). His rule 2026-12-18 holds: every word on these pages is one of the
+  // child's own Spelling drill cards, being learned now or giving trouble (eight at most); the paper never runs ahead of the drill.
+  //  • Spell it: SPELLIT's own page (spItPage), now for this band too. The child's page shows numbered blank lines only; the
+  //    words are on the parent guide line (the app never supplies what a child must spell).
+  //  • Word Play: the same words used another way, each box something spelling research backs for this age (word sorts and
+  //    taking words apart into base + ending: Words Their Way's "syllables and affixes" stage; Goodwin 2012 on word parts):
+  //      🗂 Sort it — by the rule the words follow (the Spelling Path's groups); words with no shared rule go in ABC order.
+  //      🧩 Take it apart — a built word written as its base word + the part added, and what changed (the e dropped, a letter
+  //         doubled, y turned to i). Only for words the path knows how to take apart (splParts).
+  //      🔍 Look closely — a word whose spelling just has to be known: say it slowly, circle the hard part, cover and write.
+  //      ✏️ Build a sentence — WORDPLAY's own ask, turning by week.
+  //    The child sees these words on the Word Play page (as on the 1st–2nd one); what a right page looks like is on a parent page.
+  // No Spelling card being learned or missed, or another band = null: every notebook byte for byte. Worked out fresh from the
+  // cards and the week number; nothing stored. Writes nothing. Hook-up: three whole lines in generateLibrary that name s34.
+  // Test: test_spell_path.js. More: NOTES_notebook_hub_blocks.md § NB_SPELL34.
+  // SPELLWORDS_START — the Spelling Path's words (the same text in index.html SPELLPATH and notebooks.js NB_SPELL34; test_spell_path.js holds the two together)
+  // One row per group: [the group's name, how its words are built, the words]. How: "add" the ending just goes on (box + es) ·
+  // "e" drop the e first (make + ing) · "dbl" double the last letter first (run + ing) · "y" change y to i first (baby + es) ·
+  // "pre" a beginning goes on the front (un + happy) · "" a spelling to know (believe).
+  var SPL_STAGES = [
+    { n: 1, label: "Adding s, es, ed and ing", groups: [
+      ["Add s or es", "add", "boxes wishes dishes lunches classes foxes brushes inches"],
+      ["Just add ed or ing", "add", "jumped jumping helped played walking asked looked reading"]] },
+    { n: 2, label: "Drop the e", groups: [
+      ["Drop the e, add ing", "e", "making taking hoping riding smiling baking writing coming"],
+      ["Drop the e, add ed", "e", "hoped smiled liked baked used closed moved saved"]] },
+    { n: 3, label: "Double the last letter", groups: [
+      ["Double it, add ing", "dbl", "running sitting hopping swimming shopping getting planning stopping"],
+      ["Double it, add ed, er or est", "dbl", "stopped planned grabbed dropped bigger hottest winner biggest"]] },
+    { n: 4, label: "Change y to i", groups: [
+      ["Change y to i, add es or ed", "y", "babies cities stories families cried tried carried studied"],
+      ["Change y to i, add er, est, ly or ness", "y", "happier easier funniest easiest happily luckily happiness"],
+      ["Keep the y before ing", "add", "playing staying crying trying studying carrying"]] },
+    { n: 5, label: "Beginnings and endings", groups: [
+      ["un and re at the front", "pre", "unhappy unlock unfair untie redo rewrite reread replay"],
+      ["dis and mis at the front", "pre", "dislike disagree disappear disappoint misspell misplace misread"],
+      ["ful and less at the end", "add", "careful helpful thankful useful careless useless hopeless endless"],
+      ["ly and ness at the end", "add", "slowly quickly friendly safely really kindness sadness darkness"],
+      ["tion and ture at the end", "", "action nation station question attention picture nature adventure literature"]] },
+    { n: 6, label: "Tricky letter teams", groups: [
+      ["ie and ei", "", "believe achieve receive neighbor height weight foreign neither friend field"],
+      ["Words with gh", "", "although through thought enough straight daughter throughout thoroughly caught bought brought"],
+      ["Silent letters", "", "knife knock knee wrong wrist climb lamb thumb listen castle answer island knowledge"]] },
+    { n: 7, label: "Hard words", groups: [
+      ["ence, ent and ment at the end", "", "difference experience independent experiment environment government"],
+      ["Middles that are hard to hear", "", "necessary separate calendar interesting especially temperature particular imaginary favorite surprise"],
+      ["More hard words", "", "strength behavior complete exercise library different beautiful because special remember"]] }];
+  // a word of the path → { stage, label, group, kind }, or null
+  function splFind(word) {
+    var w = String(word == null ? "" : word).trim().toLowerCase(), i, j;
+    for (i = 0; i < SPL_STAGES.length; i++) for (j = 0; j < SPL_STAGES[i].groups.length; j++) {
+      if ((" " + SPL_STAGES[i].groups[j][2] + " ").indexOf(" " + w + " ") >= 0) return { stage: SPL_STAGES[i].n, label: SPL_STAGES[i].label, group: SPL_STAGES[i].groups[j][0], kind: SPL_STAGES[i].groups[j][1] };
+    }
+    return null;
+  }
+  // a built word taken apart: { base, end } (an ending) or { pre, base } (a beginning); null for a spelling to know
+  function splParts(word, kind) {
+    var w = String(word == null ? "" : word).trim().toLowerCase(), i, s, stem;
+    if (kind === "pre") {
+      var P = ["dis", "mis", "un", "re"];
+      for (i = 0; i < P.length; i++) if (w.indexOf(P[i]) === 0 && w.length > P[i].length + 1) return { pre: P[i], base: w.slice(P[i].length) };
+      return null;
+    }
+    if (kind !== "add" && kind !== "e" && kind !== "dbl" && kind !== "y") return null;
+    var E = ["ness", "less", "ful", "ing", "est", "ed", "es", "ly", "er", "s"];
+    for (i = 0; i < E.length; i++) {
+      s = E[i]; if (w.length <= s.length + 1 || w.slice(-s.length) !== s) continue;
+      stem = w.slice(0, -s.length);
+      if (kind === "e") return { base: stem + "e", end: s };
+      if (kind === "dbl") return { base: stem.slice(0, -1), end: s };
+      if (kind === "y") return stem.slice(-1) === "i" ? { base: stem.slice(0, -1) + "y", end: s } : null;
+      return { base: stem, end: s };
+    }
+    return null;
+  }
+  // SPELLWORDS_END
+  // what to say to the grown-up about a group whose spelling just has to be known
+  var SP34_HINT = { "tion and ture at the end": "the ending: tion says “shun” and ture says “cher”", "ie and ei": "the ie or the ei",
+    "Words with gh": "the gh (silent in most of these words; it says f in enough)", "Silent letters": "the letter that makes no sound",
+    "ence, ent and ment at the end": "the ending, where the e is hard to hear",
+    "Middles that are hard to hear": "the middle: say every beat the way it is spelled (sep-a-rate, cal-en-dar)" };
+  var SP34_CHANGE = { e: "the e was dropped", dbl: "the last letter was doubled", y: "the y changed to i", add: "nothing changed", pre: "nothing changed" };
+  // The week's spelling for the 3rd–4th notebook, or null → nothing prints.
+  function sp34Week(ctx, band, wn) {
+    if (band !== "3-4" || typeof luWordsFromMastery !== "function" || typeof spItPage !== "function") return null;
+    var sp = luWordsFromMastery((ctx || {}).masteryItems, "spelling"); if (!sp) return null;
+    var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction"; });
+    var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
+    var pick = [], seen = {};
+    learn.concat(missed).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 8) { seen[k] = 1; pick.push(w); } });
+    if (!pick.length) return null;
+    var wk = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var out = { wk: wk, words: pick, again: pick.filter(function (w) { return sp.status[w] !== "introduction"; }) };
+    var plain = pick.filter(function (w) { return /^[A-Za-z]{2,}$/.test(w); }), info = {};
+    plain.forEach(function (w) { info[w] = splFind(w); });
+    // 🧩 up to four built words, taken apart
+    out.apart = plain.map(function (w) { var f = info[w], p = f ? splParts(w, f.kind) : null; return p ? { word: w, kind: f.kind, parts: p } : null; }).filter(Boolean).slice(0, 4);
+    // 🔍 up to two words to know by sight: the ones being missed first
+    out.look = plain.filter(function (w) { return !(info[w] && splParts(w, info[w].kind)); })
+      .map(function (w, i) { return { w: w, i: i }; }).sort(function (a, b) { return (sp.flag[a.w] ? 0 : 1) - (sp.flag[b.w] ? 0 : 1) || a.i - b.i; }).slice(0, 2)
+      .map(function (o) { return { word: o.w, group: info[o.w] ? info[o.w].group : "" }; });
+    // 🗂 the sort: by the path's group when two or more words share one; else ABC order
+    var by = {}, gs = [];
+    plain.forEach(function (w) { var g = info[w] && info[w].group; if (g) { if (!by[g]) { by[g] = []; gs.push(g); } by[g].push(w); } });
+    var groups = gs.filter(function (g) { return by[g].length >= 2; }).slice(0, 3).map(function (g) { return { head: g, words: by[g].slice(0, 4) }; });
+    var mix = function (list) { return list.map(function (w) { return { w: w, s: wpSeed(w + "|" + wk) }; }).sort(function (a, b) { return a.s - b.s || (a.w < b.w ? -1 : 1); }).map(function (o) { return o.w; }); };
+    var sort = null;
+    if (groups.length >= 2) sort = { kind: "group", cols: groups };
+    else if (plain.length >= 3) {
+      var abc = plain.slice(0, 6);
+      sort = { kind: "abc", words: abc, answer: abc.slice().sort(function (a, b) { var x = a.toLowerCase(), y = b.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; }) };
+    }
+    if (sort) sort.bank = mix(sort.kind === "abc" ? sort.words : [].concat.apply([], sort.cols.map(function (c) { return c.words; })));
+    if (sort && sort.kind === "abc" && sort.bank.join("|") === sort.answer.join("|")) sort.bank.reverse();   // never hand the answer over
+    out.sort = sort; out.sent = WP_SENT[wk % WP_SENT.length];
+    return out;
+  }
+  function sp34Body(w) {
+    var h = '<div class="wp-b sp34-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + wpLbVars() + '">\n', s = w.sort;
+    if (s) {
+      var bank = '<div style="display:flex;flex-wrap:wrap;gap:6px 8px;">' + s.bank.map(wpChip).join("") + '</div>';
+      if (s.kind === "group") {
+        var rows = Math.max.apply(null, s.cols.map(function (c) { return c.words.length; }));
+        h += '  <div class="wp-sort sp34-sort" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🗂 Sort it</div>\n' +
+          '    <div style="' + WP_SAY + '">Each word follows one of these rules. Write it under its rule. Then think of one more word for the ★ line.</div>\n    ' + bank + '\n' +
+          '    <div style="display:grid;grid-template-columns:repeat(' + s.cols.length + ',1fr);gap:16px;">' + s.cols.map(function (c) {
+            var ls = ""; for (var i = 0; i < rows; i++) ls += wpLine(28);
+            return '<div class="wp-col"><div style="text-align:center;font-size:13px;font-weight:800;color:var(--wp-mid);background:var(--wp-pale);border-radius:8px;padding:5px 4px;">' + ucEsc(c.head) + '</div>' + ls +
+              '<div style="display:flex;align-items:flex-end;gap:5px;"><span style="font-size:14px;color:var(--wp-mid);">★</span><div style="flex:1;border-bottom:2px dashed var(--wp-light);height:28px;"></div></div></div>';
+          }).join("") + '</div>\n  </div>\n';
+      } else {
+        h += '  <div class="wp-sort wp-abc sp34-sort" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🔡 ABC order</div>\n' +
+          '    <div style="' + WP_SAY + '">Write these words in ABC order. If two words start with the same letter, look at the next letter.</div>\n    ' + bank + '\n' +
+          '    <div style="display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(' + Math.ceil(s.words.length / 2) + ',auto);gap:0 26px;">' + s.words.map(function (x, i) {
+            return '<div style="display:flex;align-items:flex-end;gap:7px;"><span style="font-size:13px;font-weight:800;color:var(--wp-mid);width:14px;">' + (i + 1) + '</span><div style="flex:1;border-bottom:2px solid var(--wp-light);height:28px;"></div></div>';
+          }).join("") + '</div>\n  </div>\n';
+      }
+    }
+    if (w.apart.length) {
+      var blank = function (px) { return '<span style="flex:0 0 ' + px + 'px;border-bottom:2px solid var(--wp-light);height:24px;"></span>'; };
+      h += '  <div class="sp34-apart" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🧩 Take it apart</div>\n' +
+        '    <div style="' + WP_SAY + '">Each word is a smaller word with a part added. Write the smaller word and the part. Did a letter change on the way? Tell what happened.</div>\n' +
+        w.apart.map(function (a) {
+          return '    <div class="sp34-row" style="display:flex;align-items:flex-end;gap:8px;font-size:17px;font-weight:800;color:var(--ink);"><span style="flex:0 0 132px;">' + ucEsc(a.word) + '</span><span>=</span>' + blank(118) + '<span>+</span>' + blank(74) +
+            '<span style="font-size:11.5px;font-weight:700;color:var(--muted);margin-left:8px;">What changed?</span><span style="flex:1;border-bottom:2px solid var(--wp-light);height:24px;"></span></div>\n';
+        }).join("") + '  </div>\n';
+    }
+    if (w.look.length) {
+      h += '  <div class="wp-look sp34-look" style="' + WP_SEC + '">\n    <div style="' + WP_HEAD + '">🔍 Look closely</div>\n' +
+        '    <div style="' + WP_SAY + '">Say the word slowly, one beat at a time. Circle the part that is hard to remember. Then cover the word and write it on the line.</div>\n' +
+        '    <div style="display:grid;grid-template-columns:repeat(' + w.look.length + ',1fr);gap:18px;">' + w.look.map(function (o) {
+          return '<div class="wp-lk" style="display:flex;flex-direction:column;gap:2px;min-width:0;"><div style="font-family:\'Fraunces\',serif;font-size:' + (o.word.length > 9 ? 24 : 30) + 'px;font-weight:700;letter-spacing:.16em;color:var(--wp-dark);line-height:1.4;white-space:nowrap;">' + ucEsc(o.word) + '</div>' + wpLine(26) + '</div>';
+        }).join("") + '</div>\n  </div>\n';
+    }
+    h += '  <div class="wp-sent" style="' + WP_SEC.replace("flex-shrink:0;", "flex:1 1 auto;min-height:96px;overflow:hidden;") + '">\n    <div style="' + WP_HEAD + '">✏️ Build a sentence</div>\n' +
+      '    <div style="' + WP_SAY + '">' + w.sent[0] + '</div>\n' +
+      '    <div class="wp-lines" style="flex:0 1 102px;min-height:0;background:repeating-linear-gradient(to bottom, transparent 0 32px, var(--wp-light) 32px 34px);"></div>\n' +
+      '    <div style="flex-shrink:0;font-size:12px;font-weight:700;color:var(--ink);">☐ It starts with a capital letter &nbsp;&nbsp; ☐ It ends with an end mark &nbsp;&nbsp; ☐ I checked my spelling words</div>\n' +
+      '    <div class="wp-draw" style="flex:1 1 0;min-height:0;border:2px dashed var(--wp-light);border-radius:10px;padding:5px 10px;font-size:11px;font-weight:700;color:var(--muted);">Room for a second sentence or a drawing.</div>\n  </div>\n';
+    return h + '</div>\n';
+  }
+  // the grown-up's lines: [[label, text], …]
+  function sp34KeyList(w) {
+    var rows = [];
+    if (w.sort && w.sort.kind === "group") rows.push(["🗂 Sort it", w.sort.cols.map(function (c) { return c.head + ": " + c.words.join(", "); }).join(" · ") + ". The ★ line takes any word that follows the same rule."]);
+    else if (w.sort) rows.push(["🔡 ABC order", w.sort.answer.join(", ") + "."]);
+    w.apart.forEach(function (a) {
+      rows.push(["🧩 " + a.word, (a.parts.pre ? a.parts.pre + " + " + a.parts.base : a.parts.base + " + " + a.parts.end) + " (" + SP34_CHANGE[a.kind] + ")."]);
+    });
+    w.look.forEach(function (o) {
+      rows.push(["🔍 " + o.word, SP34_HINT[o.group] ? "The part to watch: " + SP34_HINT[o.group] + "." : "Any part your child finds hard is right. Ask why they circled it."]);
+    });
+    rows.push(["✏️ Sentence", w.sent[1] + " Look for a capital letter at the start and an end mark; the week's words should be spelled right."]);
+    return rows;
+  }
+  function sp34Pages(o, w) {
+    return [{ name: "Spell it", html: spItPage(o, w) },
+      { name: "Word play", html: lbPage("Word Play — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Word Play", "Week " + o.wn, lbEsc(o.weekDates || ""), sp34Body(w), [lbEsc(o.name) + " · Word Play", "Week " + o.wn]) }];
+  }
+  function sp34Guide(w) {
+    return ["🐝", "Spell it and Word play — from the Spelling drill cards being learned now" + (w.again.length ? " (giving trouble: " + w.again.map(lbEsc).join(", ") + ")" : "") +
+      ". Say these words one at a time for the Spell it page, which shows only blank lines: " + w.words.map(lbEsc).join(", ") + ". Word play uses the same words another way; what to look for is at the back."];
+  }
+  function sp34Answers(o, w) {
+    var rowsH = sp34KeyList(w).map(function (r) { return '<div class="key-row" style="display:flex;gap:10px;padding:4px 0;font-size:12px;line-height:1.45;"><span class="key-label" style="flex:0 0 130px;font-weight:800;">' + ucEsc(r[0]) + '</span><span class="key-ans" style="flex:1;">' + ucEsc(r[1]) + '</span></div>'; }).join("");
+    var how = "Word Play uses the week’s spelling words in a different way than the drill: sorting them by the rule they follow, taking a built word apart into the smaller word and the part added, looking hard at a word that has to be known by sight, and writing a sentence. About ten minutes, and it can be split over two days. Do the Spell it page first on another day, so the words are not in view while your child spells them.";
+    var body = '<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;' + wpLbVars() + '">\n' +
+      lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + how + '</div>') + '\n' + lbCard(lbLabel("What a right page looks like") + rowsH) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
+    return lbPage("Parent guide — Word Play", "Parent guide · for the grown-up", "Word Play — what to look for", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // NB_SPELL34_END
+
   // NB_VOCABPAGE_START — 📚 the weekly "Word meanings" page: the child's own Vocabulary drill words, used a different way than
   // the drill uses them (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the
   // unit like we did on pre-K kindergarten?" … "make sure they are age skill appropriate, go, and research where needed"; his rule
@@ -17077,6 +17271,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (lbrd) { lbReadPages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lbrd).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(lbReadGuide(lbrd)); }   // LIBREAD: after Telling time, before End of week
     var spit = (typeof spItWeek === "function") ? spItWeek(ctx, band, mw.length ? words : null) : null;   // SPELLIT: the Spelling cards being learned, when My Words does not print them (1st–2nd), else null → nothing new
     if (spit) { parts.push(nbTag(ctx, spItPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, spit), "week", "Spell it")); guide.push(spItGuide(spit)); }   // SPELLIT: after the reading pages, before End of week
+    var s34 = (typeof sp34Week === "function") ? sp34Week(ctx, band, wn) : null;   // NB_SPELL34: the Spelling cards being learned or missed (3rd–4th), else null → nothing new
+    if (s34) { sp34Pages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, s34).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(sp34Guide(s34)); }   // NB_SPELL34: Spell it, then Word play, before End of week
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
@@ -17104,6 +17300,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (vcw) parent.push(vcLbAnswers({ wn: wn, weekDates: weekDates }, vcw));   // NB_VOCABPAGE: what a right one looks like
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
     if (hspw) parent.push(hspLbAnswers({ wn: wn, weekDates: weekDates }, hspw));   // NB_HSPATH: one good answer for each
+    if (s34) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s34));   // NB_SPELL34: what a right Word play page looks like
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
