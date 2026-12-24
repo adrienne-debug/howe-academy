@@ -48560,7 +48560,8 @@ function utsLibraryHTML(isMom){
   const units=utsUnits(); let h='';
   if(isMom&&typeof ubOpen==="function") h+='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button onclick="ubOpen()" style="padding:7px 14px;border-radius:10px;border:none;background:#2d6a4f;color:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u271A Build a unit</button></div>';   // UNITBUILD (B1)
   if(!units.length) h+='<div style="padding:28px;text-align:center;color:var(--muted)">No unit studies yet.</div>';
-  [["ours","Ours"],["starter","Starter"],["book","Book companions"]].forEach(g=>{ const L=units.filter(u=>utsGroup(u)===g[0]); if(!L.length) return;
+  if(typeof ufamLibraryHTML==="function") h+=ufamLibraryHTML(units,isMom);   // 🗂 UNITFAM: the units under their family names
+  else [["ours","Ours"],["starter","Starter"],["book","Book companions"]].forEach(g=>{ const L=units.filter(u=>utsGroup(u)===g[0]); if(!L.length) return;
     h+='<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 6px">'+g[1]+' \u00B7 '+L.length+'</div>';
     L.forEach(u=>{ h+=utsRowHTML(u,isMom); }); });
   if(typeof _starterUnitsHtml==="function") h+=_starterUnitsHtml();
@@ -48568,7 +48569,7 @@ function utsLibraryHTML(isMom){
 }
 // ── 🧒 one kid ──
 function utsKidHTML(kid,isMom){
-  const units=utsUnits(), mine=units.filter(u=>(u.enrolled||{})[kid]), others=units.filter(u=>!(u.enrolled||{})[kid]);
+  const units=(typeof ufamOrder==="function")?ufamOrder(utsUnits()):utsUnits(), mine=units.filter(u=>(u.enrolled||{})[kid]), others=units.filter(u=>!(u.enrolled||{})[kid]);   // 🗂 UNITFAM: in family order
   const card=(inner,extra)=>'<div style="background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px'+(extra||"")+'">'+inner+'</div>';
   const head=t=>'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 6px">'+t+'</div>';
   let h='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+utsColor(kid)+'"></span><span style="font-size:16px;font-weight:800;color:#1f2937">'+utsEsc(utsCap(kid))+'</span></div>';
@@ -48582,7 +48583,7 @@ function utsKidHTML(kid,isMom){
   // Their units
   h+=head("\u{1F393} Their units \u00B7 "+mine.length);
   if(!mine.length) h+=card('<div style="font-size:12px;color:var(--muted)">Not in any unit yet.</div>');
-  mine.forEach(u=>{
+  mine.forEach((u,_fi)=>{ if(typeof ufamHeadAt==="function") h+=ufamHeadAt(mine,_fi,true);   // 🗂 UNITFAM
     let inner='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+(u.emoji||"\u{1F4D8}")+'</span><span onclick="openUnit(\''+utsJ(u.id)+'\')" style="flex:1;min-width:0;font-size:14px;font-weight:800;color:#1f2937;cursor:pointer;overflow-wrap:anywhere">'+utsEsc(u.title||u.id)+'</span></div>';
     const ss=(typeof unitStageStatus==="function")?unitStageStatus(u,kid):null;
     if(ss){ inner+='<div style="font-size:11px;color:#374151;margin-top:5px">Stage '+ss.stage+' \u00B7 '+ss.on+' of '+ss.total+' on the ladder'+(ss.learn?' \u00B7 '+ss.learn+' learning':'')+(ss.ready?' \u00B7 <b style="color:#15803d">\u2713 ready to move up</b>':'')+'</div>';
@@ -48607,7 +48608,8 @@ function utsKidHTML(kid,isMom){
   // Not enrolled yet
   h+=head("Not enrolled yet \u00B7 "+others.length);
   if(!others.length) h+=card('<div style="font-size:12px;color:var(--muted)">In every unit this family has.</div>');
-  others.forEach(u=>{ const staged=(typeof _unitStagedEnrollPending==="function")&&_unitStagedEnrollPending(u);
+  others.forEach((u,_fi)=>{ if(typeof ufamHeadAt==="function") h+=ufamHeadAt(others,_fi,true);   // 🗂 UNITFAM
+    const staged=(typeof _unitStagedEnrollPending==="function")&&_unitStagedEnrollPending(u);
     let inner='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">'+(u.emoji||"\u{1F4D8}")+'</span><span onclick="openUnit(\''+utsJ(u.id)+'\')" style="flex:1;min-width:0;font-size:13px;font-weight:800;color:#1f2937;cursor:pointer;overflow-wrap:anywhere">'+utsEsc(u.title||u.id)+'</span>';
     if(isMom) inner+='<button onclick="'+(staged?'openUnit(\''+utsJ(u.id)+'\');unitStageFormOpen(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')':'unitEnroll(\''+utsJ(u.id)+'\',\''+utsJ(kid)+'\')')+'" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;color:#1f2937;font-size:11.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">+ '+utsEsc(utsCap(kid))+'</button>';   // 🗂 UNITDECKPICK
     inner+='</div>'; h+=card(inner); });
@@ -63143,11 +63145,13 @@ function _unitStagedEnrollPending(u){ return !!(u&&u.stages); }
 function _starterUnitsHtml(){
   if(!momHere()) return "";
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-  const ids=Object.keys(STARTER_UNITS).filter(id=>!(unitStudies||{})[id]);
+  let ids=Object.keys(STARTER_UNITS).filter(id=>!(unitStudies||{})[id]);
   if(!ids.length) return "";
+  if(typeof ufamStarterIds==="function") ids=ufamStarterIds(ids);   // 🗂 UNITFAM: in family order
   let h='<div style="font-size:13px;font-weight:800;color:#1f2937;margin:22px 0 4px">📚 Starter units</div>';
   h+='<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:10px">Ready-made units. Add one to your family and it shows up above — each kid keeps their own progress.</div>';
-  ids.forEach(id=>{ const u=STARTER_UNITS[id]();
+  ids.forEach((id,_fi)=>{ const u=STARTER_UNITS[id]();
+    if(typeof ufamStarterHead==="function") h+=ufamStarterHead(ids,_fi);   // 🗂 UNITFAM: the family's name where it changes
     const n=u.cardCount||(u.decks||[]).reduce((s,d)=>s+((d.cards||[]).length),0);   // 🌿 ENVUNIT: a code-held unit says its count
     h+='<div style="background:#faf8f5;border:1.5px dashed var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px">';
     h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">'+(u.emoji||"📘")+'</span><span style="font-size:16px;font-weight:800;color:#1f2937">'+esc(u.title)+'</span></div>';
@@ -65248,6 +65252,98 @@ function unitDelete(id){
   udelRe(); return true;
 }
 // UNITDEL_END
+// UNITFAM_START — 🗂 Unit families: the Units tab and the 📚 Starter units list show the ready-made units grouped under family
+// names instead of one long flat list (Andrew 2026-12-24, on the 3rd–4th readiness report's piece 17, "The Units tab and the
+// starter list show units grouped under these family names … This is display and start order only. No child's cards or place
+// move": "send out tons of sessions and get all the things built and done"; and "it will be messy but messier the more things
+// we add the worse it will get" — 28 units sat in one list and about twenty more are on the way).
+//  • DISPLAY ONLY. Nothing in this block writes anything, starts anything, or reads a child's cards. It only decides the ORDER the
+//    unit rows are drawn in and puts a small heading where the family changes. No unit record, kidStage or card is touched.
+//  • The families (UFAM_LIST, in teaching order) and which unit is in which, in the order they are usually taught (UFAM_UNITS).
+//  • HOW A NEW UNIT JOINS A FAMILY: put  family:"<key>"  on its own STARTER_UNITS record (a key from UFAM_LIST), and, if its place
+//    in the family matters,  familyOrder:<number>  (the listed units count 0, 1, 2 …; left out = after them). Nothing in this block
+//    has to change. A family's saved copy that was added before the record carried the word is looked up from the code's record.
+//  • A unit with no family keeps the group it always had: a family's own Builder unit under "Ours", a book's unit under
+//    "Book companions" (both stay on top, as before); a ready-made unit nobody gave a family goes under "More units" at the end.
+//  • Where: 📚 All units (the old one "Starter" group is now the families), a child's tab (Their units, Not enrolled yet) and
+//    📚 Starter units. Each is one guarded hook line in UNITSTAB / _starterUnitsHtml; without this block they draw as before.
+const UFAM_LIST=[
+  ["reading","\u{1F4D6}","Reading"],
+  ["words","\u{1F4AC}","Words and meaning"],
+  ["language","\u270F\uFE0F","Language"],
+  ["stories","\u{1F4DA}","Stories"],
+  ["writing","\u270D\uFE0F","Writing and handwriting"],
+  ["numbers","\u{1F522}","Numbers and operations"],
+  ["measure","\u{1F4CF}","Measuring and shapes"],
+  ["science","\u{1F52C}","Science and nature"],
+  ["world","\u{1F30D}","Our country and world"],
+  ["arts","\u{1F3A8}","Art and music"],
+  ["health","\u{1F6DF}","Health and safety"],
+  ["memory","\u{1F9E0}","Memory work"]
+];
+const UFAM_UNITS={   // plain names: a unit's id with spaces for its underscores and without its "_path" ending (ufamIdx turns them back)
+  reading:["letters","word families","sight words","first words","blends","syllables","all about spelling"],
+  words:["first vocabulary","word roots"],
+  language:["la first","language arts"],
+  stories:["story words"],
+  numbers:["math fluency","addsub"],
+  measure:["shapes","calendar","clock","money","measure"],
+  science:["science starters","animals","colors","rocks gems minerals","cats house and wild","construction machines","nc envirothon"],
+  world:["geography","us"]
+};
+const UFAM_AFTER=100;   // a unit that names its family but not its place goes after the listed ones
+let _ufamIdx=null, _ufamCode={};
+function ufamKnown(k){ return typeof k==="string"&&UFAM_LIST.some(function(f){ return f[0]===k; }); }
+function ufamOrd(u){ const n=u&&u.familyOrder; return (typeof n==="number"&&isFinite(n))?n:UFAM_AFTER; }
+function ufamIdx(){ if(!_ufamIdx){ _ufamIdx={}; Object.keys(UFAM_UNITS).forEach(function(k){ UFAM_UNITS[k].forEach(function(nm,i){ const id=nm.replace(/ /g,"_"); _ufamIdx[id]=_ufamIdx[id+"_path"]={key:k,ord:i}; }); }); } return _ufamIdx; }
+// The family the CODE's record names for a ready-made unit (asked once per unit; a lazy unit's shell that names none is asked again later).
+function ufamFromCode(id){
+  if(Object.prototype.hasOwnProperty.call(_ufamCode,id)) return _ufamCode[id];
+  let out=null;
+  try{ const mk=(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS&&Object.prototype.hasOwnProperty.call(STARTER_UNITS,id))?STARTER_UNITS[id]:null, c=(typeof mk==="function")?mk():null;
+    if(c&&ufamKnown(c.family)) out={key:c.family,ord:ufamOrd(c)};
+    if(out||!c||!c._shell) _ufamCode[id]=out; }catch(e){}
+  return out;
+}
+// PURE-ish: {key, ord} for a unit record (or just a ready-made unit's id), else null. The record's own word wins, then the list, then the code's record.
+function ufamPlace(u,id){
+  id=String(id||(u&&u.id)||"");
+  if(u&&ufamKnown(u.family)) return {key:u.family,ord:ufamOrd(u)};
+  const t=ufamIdx()[id]; if(t) return t;
+  if(u&&typeof u.starter==="string"&&u.starter!==id&&ufamIdx()[u.starter]) return ufamIdx()[u.starter];
+  if(!u||u.starter) return ufamFromCode((u&&typeof u.starter==="string"&&u.starter)||id);
+  return null;
+}
+// The heading a unit goes under: {id, rank, ord, label}.
+function ufamSection(u,id){
+  const p=ufamPlace(u,id);
+  if(p){ const i=UFAM_LIST.findIndex(function(f){ return f[0]===p.key; }), f=UFAM_LIST[i]; return {id:"f:"+p.key,rank:10+i,ord:p.ord,label:f[1]+" "+f[2]}; }
+  const g=(u&&typeof utsGroup==="function")?utsGroup(u):"starter";
+  if(g==="ours") return {id:"ours",rank:0,ord:0,label:"Ours"};
+  if(g==="book") return {id:"book",rank:1,ord:0,label:"Book companions"};
+  return {id:"other",rank:99,ord:0,label:"More units"};
+}
+function _ufamSort(list,secOf){ return list.map(function(x,i){ return {x:x,i:i,s:secOf(x)}; }).sort(function(a,b){ return (a.s.rank-b.s.rank)||(a.s.ord-b.s.ord)||(a.i-b.i); }).map(function(o){ return o.x; }); }
+function _ufamHead(label,n,small){ const e=(typeof utsEsc==="function")?utsEsc:function(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); };
+  return '<div data-ufam-head="1" style="font-size:'+(small?'10.5px':'11px')+';font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:'+(small?'10px 0 5px':'14px 0 6px')+'">'+e(label)+' \u00B7 '+n+'</div>'; }
+// Unit records in family order (a new array; the list handed in is left as it was).
+function ufamOrder(units){ return _ufamSort((units||[]).filter(Boolean),function(u){ return ufamSection(u); }); }
+// The heading to draw in front of row i of a list ufamOrder made: "" unless the family changes there.
+function ufamHeadAt(list,i,small){
+  const s=ufamSection(list[i]); if(i>0&&ufamSection(list[i-1]).id===s.id) return "";
+  return _ufamHead(s.label,list.filter(function(u){ return ufamSection(u).id===s.id; }).length,small);
+}
+// For any other screen that lists units (the Pace card): [{id, label, units}] in family order, empty families left out.
+function ufamGroups(units){ const out=[]; ufamOrder(units).forEach(function(u){ const s=ufamSection(u), last=out[out.length-1]; if(last&&last.id===s.id) last.units.push(u); else out.push({id:s.id,label:s.label,units:[u]}); }); return out; }
+// 📚 All units: the rows under their headings.
+function ufamLibraryHTML(units,isMom){ const L=ufamOrder(units); let h=''; L.forEach(function(u,i){ h+=ufamHeadAt(L,i)+utsRowHTML(u,isMom); }); return h; }
+// 📚 Starter units (ready-made units the family has not added): the ids in family order, and the heading in front of card i.
+function ufamStarterIds(ids){ return _ufamSort((ids||[]).slice(),function(id){ return ufamSection(null,id); }); }
+function ufamStarterHead(ids,i){
+  const s=ufamSection(null,ids[i]); if(i>0&&ufamSection(null,ids[i-1]).id===s.id) return "";
+  return _ufamHead(s.label,ids.filter(function(x){ return ufamSection(null,x).id===s.id; }).length,true);
+}
+// UNITFAM_END
 function renderUnitDetail(u){
   const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
   const _rosterAll=(typeof ROSTER!=="undefined")?ROSTER:["lincoln","ellis","lucy","julian"];

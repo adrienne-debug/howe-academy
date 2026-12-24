@@ -2828,3 +2828,20 @@ will get". One card, one home.
 - A Stage 1–3 word keeps its VC_WORDS asks. Without `window.haVocab34` a word gets a sentence and a drawing only.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
+
+## UNITFAM
+
+- Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
+  flat list. Display only: the block (index.html, right after UNITDEL_END) writes nothing, starts nothing and reads no child's
+  cards. It decides the order rows are drawn in and puts a small heading where the family changes.
+- `UFAM_LIST` = the families in order (key, picture, name). `UFAM_UNITS` = each family's units in teaching order, as PLAIN
+  names (the id with spaces for underscores and without its `_path` ending; `ufamIdx` turns them back). Plain on purpose: many units' own tests check that their
+  id appears nowhere else in the app.
+- **How a new unit joins:** `family:"<key>"` on its own STARTER_UNITS record, plus `familyOrder:<number>` if its place matters
+  (listed units count 0, 1, 2 …; left out = after them). Put it on a lazy unit's shell too. Nothing in the block changes.
+  A saved copy from before the record had the word is looked up from the code's record (`ufamFromCode`, asked once).
+- No family: a Builder unit stays under "Ours", a book's unit under "Book companions" (both on top, as before), any other
+  ready-made unit under "More units" at the end.
+- Hooks, each one guarded line: `utsLibraryHTML`, `utsKidHTML` (order + two headings), `_starterUnitsHtml` (order + heading).
+  Without the block every screen draws as before. `ufamGroups(units)` → `[{id,label,units}]` for any other screen.
+- Test: `test_unit_families.js`.
