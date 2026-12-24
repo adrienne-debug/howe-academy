@@ -54324,7 +54324,10 @@ function nbLadNumPersist(kid,out){
 // Thinking page sets its level from the kid's stage." NSLADLVL_MAP — CONFIRMED BY HER 2026-12-01 ("Yes, that map", to "1–2 Pre-K,
 // 3–4 K, 5–6 1st, 7 3rd, 8 5th"). Only for a kid ON the path; read-only. The saved level (lv) is never written, cleared or
 // changed. The stage is a FLOOR for the place (cur), never a reset. More: NOTES_notebook_hub_blocks.md § NSLADLVL.
-const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g1",7:"g3",8:"g5"};
+// Stage 6 → 2nd grade: asked 2026-12-24 ("yes" to "Should 2nd graders on Math Fluency stage 6 get 2nd grade number questions instead
+// of 1st? … It would also change any … child on that stage"). Found on the new-family walk: a 2nd grader started on stage 6 printed
+// 1st grade Number thinking. Stage 6 was "g1" from 2026-12-01 to this date; every other stage is as confirmed then.
+const NSLADLVL_MAP={1:"prek",2:"prek",3:"k",4:"k",5:"g1",6:"g2",7:"g3",8:"g5"};
 // {lv, stage, stageLabel, unitId, title, emoji} for a kid on the path at a stage in the map, else null.
 function nsLadLevel(kid){
   try{ if(typeof nsKidArea!=="function") return null;
