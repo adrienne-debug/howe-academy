@@ -68027,6 +68027,27 @@ saRowHtml=function(u,kid,isMom){ const base=rfSaRow0(u,kid,isMom); if(!base) ret
 const rfUgpCard0=ugpCardHtml;
 ugpCardHtml=function(kid){ let a=""; try{ a=rfCardHtml(kid); }catch(e){} return a+rfUgpCard0(kid); };
 // READFLOW_END
+// NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
+// note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
+// 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for
+// the 📖 Story Words Path there and in the 1st-grade notebook, while the Extra pages and Ladders cards still show them as on. Now
+// the 🎛 Customize card carries one plain note, under the set-up rows, naming each waiting page and what starts it, with a button
+// to the Units tab. The list is notebooks.js waitingPages (the same words the printed parent guide uses), read for the notebook
+// as it would be built now. Nothing waiting = no note. Read only: nothing here writes or builds anything.
+function nbWaitNoteHtml(kid){
+  try{
+    const N=window.HoweNotebooks; if(!N||typeof N.waitingPages!=="function"||typeof haNbContext!=="function") return "";
+    const list=N.waitingPages(kid,haNbContext(kid)); if(!Array.isArray(list)||!list.length) return "";
+    return '<div id="nbwait-note" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1.5px dashed #fcd34d">'+
+      '<div style="font-size:12px;font-weight:800;color:#92400e;line-height:1.4">🌱 Waiting for a unit — not in '+esc(cap(kid))+'’s notebook yet</div>'+
+      '<ul style="margin:5px 0 6px 18px;padding:0;font-size:11.5px;color:#1f2937;line-height:1.5">'+list.map(w=>'<li>'+esc(String(w))+'</li>').join("")+'</ul>'+
+      '<div style="font-size:11px;color:var(--muted);line-height:1.45">Each one prints by itself once its unit is started. '+
+      '<button onclick="showTab(\'units\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Open the Units tab</button></div></div>';
+  }catch(e){ return ""; }
+}
+const nbWaitSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return nbWaitSetupRow0(kid)+nbWaitNoteHtml(kid); };
+// NBWAITNOTE_WIRE_END
 // NBAMPATH_START — 🙋 the About Me path card (phase 5 of the notebook master plan, 2026-12-11: notebook-only pathways, "first name,
 // full name, phone number, address, then writing them from memory"; Andrew's "go with all of it" 2026-12-15). Mom-only, in
 // Customize ▸ 📏 Level, for every child: switch it on, see the step, ➡ Next step when the child knows it (or tap a step). While it

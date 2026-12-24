@@ -11,7 +11,8 @@
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = require("./test_fixtures/nb_setup_out.js").out(rd("index.html"));   // ✨ NBSETUP (2026-12-15, test_nb_setup.js): its row sits between Grade and Notebook on the Customize card — taken out first
+// 🌱 NBWAITNOTE (2026-12-23, test_nb_wait_note.js): the app's list of waiting pages names these builders' helpers, taken out of notebooks.js first
+const SRC = require("./test_fixtures/nb_wait_note_out.js").nb(rd("notebooks.js")), IX = require("./test_fixtures/nb_setup_out.js").out(rd("index.html"));   // ✨ NBSETUP (2026-12-15, test_nb_setup.js): its row sits between Grade and Notebook on the Customize card — taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const load = (s, w) => { w = w || {}; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };

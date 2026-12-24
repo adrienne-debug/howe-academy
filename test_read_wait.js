@@ -16,7 +16,8 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const src = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/read_wait_out.js");
+// 🌱 NBWAITNOTE (2026-12-23, test_nb_wait_note.js): the app's list of waiting pages names this block's helpers, taken out of notebooks.js first
+const src = require("./test_fixtures/nb_wait_note_out.js").nb(rd("notebooks.js")), IX = rd("index.html"), FX = require("./test_fixtures/read_wait_out.js");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const once = (s, x) => { const a = s.indexOf(x); return a >= 0 && s.indexOf(x, a + 1) < 0; };

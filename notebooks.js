@@ -16045,7 +16045,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var trim = (am && am < 5 && xpOn(ctx, "allAboutMe") && !lurPicked(ctx, "allAboutMe")) ? am : 0, lines = [];
       if (wait.length) lines.push(["🌱", "Waiting for a unit: " + wait.join("; ") + ". Start the unit on the Units tab and the page prints by itself. A page you set yourself under Extra pages always prints."]);
       if (trim) lines.push(["🙋", "All About Me shows what the 🙋 About Me path has reached (step " + trim + " of " + (typeof AM_STEPS === "object" ? AM_STEPS.length : 6) + "); the rest joins as the path moves on."]);
-      return lines.length ? { ctx: c2, am: trim, lines: lines } : null;
+      return lines.length ? { ctx: c2, am: trim, lines: lines, wait: wait } : null;   // wait: the same words, for the app's note (NBWAITNOTE)
     };
     lurBuild = function (kid, g) {
       if (!g || g.lib !== LUR_BAND || typeof g.build !== "function") return g;
@@ -16110,6 +16110,31 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
   }
   // READWAIT_END
+  // NBWAITNOTE_START — 🌱 what is waiting for a unit, as a list the app can show (Andrew 2026-12-23, asked "Want a short note on
+  // the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). The two blocks
+  // above hold pages back until their unit is on; on the Notebook tab their switches still read "on", and only the printed
+  // parent guide said why nothing came out. nbWaiting(kid, ctx) answers with the same words the guide prints, for the child's
+  // notebook as it would be built now: the 📚 1st–2nd notebook's calendar pages, All About Me and number question, and Read and
+  // answer in the two notebooks where it waits for the 📖 Story Words Path. [] = nothing is waiting (every other notebook, a
+  // ⏱ Short practice notebook, a child with the units on). It builds nothing and writes nothing; index.html NBWAITNOTE_WIRE
+  // draws the note.
+  var nbWaiting = function (kid, ctx) {
+    try {
+      ctx = ctx || {};
+      if (typeof pkSpec === "function" && pkSpec(kid, ctx)) return [];   // a Pre-K / K look: its own unit rule
+      var g = (typeof nbGen === "function") ? nbGen(kid, ctx) : null;
+      if (!g) return [];
+      if (g.typeOf) ctx = Object.assign({}, ctx, { nbKid: kid });   // what generate() tells a shared notebook
+      if (typeof shOn === "function" && shOn(ctx)) return [];
+      var out = [];
+      if (g.lib === "1-2" && typeof lurPlan === "function") { var P = lurPlan(kid, ctx); if (P && P.wait) out = out.concat(P.wait); }
+      var r = ctx.ladders && ctx.ladders.reading;
+      if ((g.lib === "1-2" || (typeof GENERATORS === "object" && GENERATORS.lucy && g.build === GENERATORS.lucy.build)) && r && r.on === true && typeof rdwUnitOn === "function" && !rdwUnitOn(ctx))
+        out.push("📖 Read and answer (starts with the 📖 Story Words Path)");
+      return out;
+    } catch (e) { return []; }
+  };
+  // NBWAITNOTE_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
@@ -17257,6 +17282,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
     startUnits: pkStartInfo,            // 🌱 PKSTART: a new Pre-K / K child's daily notebook and which of its units are on
+    waitingPages: nbWaiting,            // 🌱 NBWAITNOTE: the pages that are waiting for a unit, for the Notebook tab's note
     weekPages: (typeof weekPages === "function") ? weekPages : function () { return []; },   // 📌 WEEKPAGEDAYS: the weekly pages a child's notebook prints (Notebook tab ▸ Extra pages)
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
     prekLevels: PK_LEVELS,
