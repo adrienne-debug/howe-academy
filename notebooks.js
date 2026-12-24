@@ -15810,6 +15810,70 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // LOOKFUN_END
+  // LOOKCOUNT_START — 🐟 the look's own picture is what a 1st–2nd grader counts on the 🎲 Math play page (Andrew 2026-12-24: "yes"
+  // to "Use each new look's own pictures as the counters in 1st–2nd math, like Pre-K has"). On a Pre-K / K page the thing a child
+  // counts is their look's picture; on the 📚 1st–2nd page, with a picture look on, it was plain dots and a mixed set of balloons,
+  // stars and apples. With any of the 15 kids' looks on, three asks now use the look's drawing (LOOKFUN's shape, the one the child
+  // colours at the end of the day — fish, planets, bones, paws …):
+  //  • "Color 7 of the bones." — the pictures to colour are the look's (they were one of seven stock pictures);
+  //  • "Count the bones. Draw one more / one less than that in the empty frame." — the counters printed in the ten-frame;
+  //  • "Ring the bones two by two. Is 9 even or odd?" — the row to ring.
+  // Every picture in a set is the same plain outline, the same size and in the same place the dot or stock picture had, so the
+  // count, the frame's rows of five and the room each ask takes are unchanged. Left as dots on purpose: the ones in the tens-and-
+  // ones and hundreds pictures (a dot there stands for "one" beside a ten-stick), the dots inside a number bond's part (a die's
+  // pattern, read at a glance), and anything the child draws. The words the 🔊 says and the parent guide's lines name the same
+  // picture. 📚 Plain, no look saved, 3rd–8th, Pre-K / K and every other notebook print byte for byte as before. Nothing here
+  // writes anything; index.html is unchanged. Test: test_look_count.js.
+  var LKC_ONE = { "lb-ocean": "fish", "lb-forest": "leaf", "lb-space": "planet", "lb-sunset": "sun", "lb-berry": "berry", "lb-sports": "ball", "lb-garden": "flower", "lb-dino": "egg",
+    "lb-unicorn": "heart", "lb-puppies": "bone", "lb-kittens": "paw", "lb-robots": "bolt", "lb-dragons": "flame", "lb-trucks": "wheel", "lb-horses": "horseshoe" };   // one of them (LKF_DAY's noun is many)
+  var LKC_LIB = null;   // the band of the library notebook being built
+  var LKC_DOT = /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" style="fill:var\(--ju-deep\);stroke:var\(--ju-dark\);stroke-width:1\.5"\/>/g;   // a printed dot (the ten-frame's, the even-or-odd row's)
+  // the look being built, when this is a 1st–2nd notebook with a kids' picture look on; else null
+  function lkcNow() {
+    var c = (typeof NTH_CUR === "undefined") ? null : NTH_CUR;
+    return (c && c.look && LKC_LIB === "1-2" && typeof LKF_DAY === "object" && LKF_DAY[c.look.key] && LKC_ONE[c.look.key]) ? c : null;
+  }
+  // the look's drawing in a box `size` px wide with its top-left corner at (x, y); only its outline shape takes the fill
+  function lkcPic(key, x, y, size, fill, line) {
+    var k = size / 24, body = LKF_DAY[key].shape.split(/(?=<)/).map(function (el, i) { return (i && el.indexOf("<path") === 0) ? el.replace("<path", '<path fill="none"') : el; }).join("");
+    return '<g class="lkc-pic" transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ')" style="fill:' + fill + ';stroke:var(--ju-dark);stroke-width:' + (line / k).toFixed(2) +
+      ';stroke-linejoin:round;stroke-linecap:round">' + body + '</g>';
+  }
+  // one ask in the look's pictures, or the ask as it was (a kind this block does not know, or one that is not built the way it expects)
+  function lkcAsk(a, key) {
+    var b = a && a.b, d = LKF_DAY[key], nb = null;
+    if (!b) return a;
+    if (a.kind === "color") {
+      var m = (b.work.match(/<g transform=/g) || []).length, was = /of the ([a-z]+)\.$/.exec(b.say), old = was ? was[1] : "";
+      if (!m || !MP_PICS[old] || b.work !== '<div class="mp-art">' + mpPicRows(old, m, MP_LOOK) + '</div>') return a;
+      var per = m > 10 ? Math.ceil(m / 2) : m, rows = Math.ceil(m / per), w = per * 52 - 8, h = rows * 46 + (rows - 1) * 4, s = "";   // mpPicRows' own places
+      for (var i = 0; i < m; i++) s += lkcPic(key, (i % per) * 52 + 1, Math.floor(i / per) * 50 + 2, 42, "#fff", 2.2);
+      nb = { ask: b.ask.split("of the " + old + ".").join("of the " + d.noun + "."), say: b.say.split("of the " + old + ".").join("of the " + d.noun + "."), guide: b.guide.split(" " + old + " colored").join(" " + d.noun + " colored"),
+        work: '<div class="mp-art"><svg class="mp-svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg></div>' };
+    } else if (a.kind === "more" || a.kind === "less" || a.kind === "evod") {
+      var t0 = a.kind === "evod" ? "Ring the dots two by two." : "Count the dots.", t1 = a.kind === "evod" ? "Ring the " + d.noun + " two by two." : "Count the " + d.noun + ".";
+      if (b.ask.indexOf(t0) !== 0 || b.say.indexOf(t0) !== 0 || !LKC_DOT.test(b.work)) { LKC_DOT.lastIndex = 0; return a; }
+      LKC_DOT.lastIndex = 0;
+      nb = { ask: t1 + b.ask.slice(t0.length), say: t1 + b.say.slice(t0.length), guide: b.guide.split("every dot has").join("every " + LKC_ONE[key] + " has").split("one dot is left").join("one " + LKC_ONE[key] + " is left"),
+        work: b.work.replace(LKC_DOT, function (all, cx, cy, r) { var z = (a.kind === "evod" ? 2.4 : 2.9) * r; return lkcPic(key, cx - z / 2, cy - z / 2, z, "var(--ju-light)", 1.5); }) };
+    }
+    return nb ? Object.assign({}, a, { b: Object.assign({}, b, nb) }) : a;
+  }
+  // (each hook-up waits on what it wraps, so a test that cuts the page library, the looks or LOOKFUN out still loads this file)
+  if (typeof nbLibGen === "function" && typeof lbMpWeek === "function" && typeof mpPicRows === "function") {
+    var lkcGen0 = nbLibGen, lkcWeek0 = lbMpWeek;
+    nbLibGen = function (t) {
+      var g = lkcGen0(t); if (!g || typeof g.build !== "function") return g;
+      var build0 = g.build;
+      return Object.assign({}, g, { build: function (c) { LKC_LIB = g.lib; try { return build0(c); } finally { LKC_LIB = null; } } });
+    };
+    lbMpWeek = function (ctx, days, kid, wn, xpOk) {
+      var w = lkcWeek0(ctx, days, kid, wn, xpOk), c = lkcNow();
+      if (!w || !c || !Array.isArray(w.asks)) return w;
+      return Object.assign({}, w, { asks: w.asks.map(function (a) { return lkcAsk(a, c.look.key); }) });
+    };
+  }
+  // LOOKCOUNT_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
