@@ -74048,8 +74048,7 @@ nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(k
 //     line of the generator, the day start, the school-end guard or the re-lay changes, and this block calls none of them.
 //   · The Notebook tab's 🧭 "Before the first week" note gains one line that says where the card is.
 // The week needs one daily thing in the plan (a notebook, a daily subject): with none the card says so and the button waits.
-// Step 3, lower in this block, adds more rows before the 26 weeks run out. Not here yet (step 4): keeping the Builder's trim off
-// these rows.
+// Step 3, lower in this block, adds more rows before the 26 weeks run out; step 4 keeps the Builder's trim off these rows.
 const PW_WEEKS=26;
 const PW_DAYS=["mon","tue","wed","thu","fri","sat"], PW_DAY_NAME={mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat"};
 const PW_DEF=["mon","tue","wed","thu","fri"];
@@ -74224,6 +74223,29 @@ function pwTopNoteHtml(){
       '<div style="font-size:12px;color:#1f2937;line-height:1.5">More school days were added by themselves. Your weeks now run through '+esc(pwNice(r.through))+'.</div></div>';
   }catch(e){ return ""; }
 }
+// ── PLAINWEEK step 4: the Builder's trim leaves these rows alone (the same ask) ──
+// 🧱 GRIDPRUNE trims empty rows that sit after the last lesson of the longest subject whenever a subject is put on the schedule
+// ("they should just go as far as the longest subject"). For a family with plainWeeks on, the empty rows ARE the school weeks:
+// a 20-lesson subject added through the Builder would have ended the family's weeks on the day its last lesson is done. So for
+// those families only, a row dated on or before the last day the school weeks run through is never in the trim's list. A row
+// past that day (a sparse build's far-off placeholder) still goes, and a family without plainWeeks.on gets the list untouched.
+// cbTrailingEmptyRows is wrapped from here; no line of GRIDPRUNE or the Builder changes.
+function pwThrough(){
+  try{
+    if(!pwOn()) return null; const r=currData.plainWeeks, w=parseInt(r.weeks,10)||0;
+    const byWeeks=w>0?pwAddDays(pwMonday(r.start),w*7-1):null, thr=(typeof r.through==="string"&&pwDate(r.through))?r.through:null;
+    return (byWeeks&&thr)?(byWeeks>thr?byWeeks:thr):(byWeeks||thr);
+  }catch(e){ return null; }
+}
+const pwTrail0=cbTrailingEmptyRows;
+cbTrailingEmptyRows=function(kid,today){
+  const t=pwTrail0(kid,today);
+  try{
+    const thr=pwThrough();
+    if(thr&&t&&Array.isArray(t.dayNums)&&t.dayNums.length){ const rows=((currData||{}).lessons||{})[kid]||{}; t.dayNums=t.dayNums.filter(function(dn){ const l=rows[dn]; return !(l&&l.date&&l.date<=thr); }); }
+  }catch(e){}
+  return t;
+};
 // The hooks: each chains to whatever is there, and this runs after it.
 const pwMomDay0=saMomDayHtml;
 saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml()+pwTopNoteHtml(); pwTopAsk(); }catch(e){} return pwMomDay0()+a; };
