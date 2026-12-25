@@ -35572,6 +35572,44 @@ renderMPSchool=function(el){
   renderMPPace(el,mwBanner(MP_SCHOOL_SUBS[PACE_VIEW]||'')+mpSubnav(PACE_VIEW));
 };
 // PACEPAGE_END
+// ONEOWNER_START — one owner for each drill number (her words 2026-12-24, on the pace controls: "we need it not to be duplicated
+// controls in mastery with drills correctly. really look into this and lets make it make sense"; and her go the same day: "the
+// settings ones can just live behind moms day"). The 🎚 Minutes a day dial (MLDIAL) sets two of the numbers ⚙️ Drill Rules also
+// showed with − / + of their own: "Max Learning Cards / Drill" and "Max Overdue Reviews / Drill". Two controls for one number meant
+// a tap on either quietly undid the other. So, for a child whose Minutes a day is SET:
+//   • those two rows in Drill Rules become read-only lines — the number, "set by <child>’s Minutes a day (N min)", and one button
+//     to Mom's Day ▸ School ▸ 🎚 Pace (PACEPAGE), the one place the number is changed;
+//   • the 🧮 Reviews a day line under them (REVIEWCAP) names 🎚 Pace as the place, where it named 📊 Scores.
+// A child whose Minutes a day was never set keeps the two − / + rows exactly as they were: nothing owns those numbers yet.
+// Every other Drill Rule (introduction dots, per-category numbers, the per-deck overrides) is untouched — the dial does not set them.
+// READ ONLY: no write, no stored key, nothing on load. Both changes are made from inside this block, by wrapping the two drawers
+// (function declarations further down this script), so no other line of the app changes.
+const OWN_RULES={max_learn_per_drill:"Max Learning Cards / Drill",max_overdue_per_drill:"Max Overdue Reviews / Drill"};
+function ownDial(kid){ try{ const d=(kid&&typeof mldDial==="function")?mldDial(kid):null; return (d&&d.stored)?d:null; }catch(e){ return null; } }
+// One Drill Rules row, read-only: the number the dial set and the way to the Pace page.
+function ownRowHtml(kid,key,d){
+  const s=((typeof masteryData!=="undefined"&&masteryData)||{})[kid+"_settings"]||{}, v=Math.floor(Number(s[key])||0);
+  const nm=scpE((typeof scpKidName==="function")?scpKidName(kid):kid), K=scpE(kid).replace(/'/g,"\\'");
+  return '<div class="mast-admin-row own-row" data-own="'+key+'"><div><div class="mast-admin-label">'+OWN_RULES[key]+': '+(v>0?v:'off')+'</div>'+
+    '<div class="mast-admin-desc">Set by '+nm+'’s Minutes a day ('+d.minutes+' min). To change it, change Minutes a day.</div></div>'+
+    '<button onclick="paceOpen(\''+K+'\')" style="border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">Change on 🎚 Pace</button></div>';
+}
+// The two rows, found by their labels in the form as drawn, each swapped whole (row start … the end of its − / + stepper).
+function ownRulesSwap(html,kid){
+  const d=ownDial(kid); if(!d||typeof html!=="string") return html;
+  Object.keys(OWN_RULES).forEach(key=>{
+    const lab='<div class="mast-admin-row"><div><div class="mast-admin-label">'+OWN_RULES[key]+'</div>', a=html.indexOf(lab); if(a<0) return;
+    const st=html.indexOf('<div class="mast-admin-stepper">',a), next=html.indexOf('<div class="mast-admin-row"',a+lab.length); if(st<0||(next>=0&&st>next)) return;
+    const z=html.indexOf('</div></div>',st); if(z<0||(next>=0&&z>next)) return;
+    html=html.slice(0,a)+ownRowHtml(kid,key,d)+html.slice(z+12);
+  });
+  return html;
+}
+const ownRules0=mastAdminRulesHtml;
+mastAdminRulesHtml=function(){ const h=ownRules0(); try{ return ownRulesSwap(h,masteryKid); }catch(e){ return h; } };
+const ownRcLine0=rcLineHtml;
+rcLineHtml=function(kid){ const h=ownRcLine0(kid); return (typeof h==="string")?h.split("on 📊 Scores").join("on 🎚 Pace"):h; };
+// ONEOWNER_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
