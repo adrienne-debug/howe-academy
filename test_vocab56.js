@@ -19,7 +19,7 @@
  *   run: node test_vocab56.js
  */
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/lin_vocab_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // the 6th grader's hook-up row (LINVOCAB) is pinned by its own test
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const LADDER = JSON.parse(fs.readFileSync(path.join(__dirname, "ladders", "word_of_day.json"), "utf8"));
 const FX = require("./test_fixtures/vocab56_out.js"), FX34 = require("./test_fixtures/vocab34_out.js");

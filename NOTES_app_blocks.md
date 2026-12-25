@@ -3894,6 +3894,16 @@ percents, negative numbers, patterns and rules, before algebra) and leaves out a
 - A NEW MATH DECK: add its name to `L5M_DECKS`. The coordinate grid deck is left out (needs its grid).
 - Fixture `test_fixtures/lib56_math_out.js` (.nb); `lib56_rule_out.js` runs it first. Test `test_lib56_math.js`.
 
+## LINVOCAB
+
+(New block in index.html, 2026-12-25, right after VOCAB56.) Adrienne's 5th–6th build, piece 17. The 6th grader's hook-up row on
+First Vocabulary (`UA_ATTACH.first_vocabulary.lincoln`, made when it is read, as the 4th grader's is): stage = the first stage
+from 16 up with a word not on his ladder (`v34Frontier`), his 40 own words kept and counted where their stage is (`keepLater`),
+the words of his stage that he lacks added at the end of his list. Howe family only (`uaSpec`). Nothing writes until Mom says
+"Yes" on the unit's hook-up row.
+- Fixture `test_fixtures/lin_vocab_out.js` (controlChain 2026-12-27y); `vocab56_out.js` runs it first; `test_vocab56.js` takes
+  it out first. Test `test_lin_vocab.js`.
+
 ## GRADE56
 
 (New block in index.html, 2026-12-25, right after ONETAP.) Adrienne's 5th–6th build, piece 15. The 🌱 start button, the weekly

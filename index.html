@@ -68907,6 +68907,22 @@ function v56Add(rec){
     if(u&&!u._shell&&!u.flowAfter){ u.family=u.family||"words"; u.flowAfter={unit:"first_vocabulary",stage:10,level:"most"}; } return u; }; }
 if(typeof window!=="undefined"&&window&&window.haVocab34) window.haVocab34.ask=v56Ask;
 // VOCAB56_END
+// LINVOCAB_START — 🔗 the 6th grader's own Vocabulary words are hooked up to First Vocabulary (Adrienne 2026-12-25, of the
+// 5th–6th grade check: "so what we did for each age group to close the gaps please do for 5th 6th … and make sure all is hooked up
+// to the lower subjects that would be applicable"; the build list's piece 17; her rule 2026-12-18: everything a kid learns comes
+// from a unit that is on for them). The 5th–6th vocabulary stages made every one of his 40 built-in words a card of the unit
+// (same deck + same word = the same card) and left his hook-up row unwritten. This is that row, on the unit's own row table,
+// made when it is read, as the 4th grader's is: his stage is the first 5th grade stage (16 up) with a word not on his ladder
+// yet; his own cards stay as they are and count wherever their stage is (keepLater), the words of his stage that he lacks join
+// the END of his list. Read in the Howe family only (uaSpec). Nothing here writes: the hook-up is Mom's "Yes" on the unit, through
+// the hook-up's own steps (db && !_dryRun()).
+const LINV_KID="lincoln", LINV_FROM=16;
+if(typeof UA_ATTACH!=="undefined"&&UA_ATTACH.first_vocabulary&&typeof v34Frontier==="function")
+  Object.defineProperty(UA_ATTACH.first_vocabulary,LINV_KID,{enumerable:true,configurable:true,get(){
+    const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).first_vocabulary||STARTER_UNITS.first_vocabulary();
+    return {stage:v34Frontier(u,LINV_KID,LINV_FROM),fill:true,strayOk:true,keepLater:true,backs:true,newDeckStyle:true,
+      noCards:"First tap \uFF0B Add the new stages on this unit \u2014 the 5th and 6th grade words come with it. Then hook up Lincoln."}; }});
+// LINVOCAB_END
 // SAMECARD_START — 🟰 one card, one home: a card a child already has in one unit is not handed out again by another unit that
 // teaches the same thing, and a card they passed counts in both (Andrew 2026-12-24, on the units that overlap: "i think we
 // actually need to merge these overlaps and make sure current families have credit for what they have done", and "it will be
