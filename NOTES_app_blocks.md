@@ -2634,6 +2634,47 @@ and done"; the same day, on overlapping units: "make sure current families have 
   not seen on real paper or a tablet.
 
 
+## BEFOREALG
+
+🧩 Before Algebra Path (Adrienne 2026-12-25, the 5th–6th build list's piece 4: "so what we did for each age group to close the
+gaps please do for 5th 6th … if u find holes … lower levels that should have been learned and isnt covered then add those to
+the units and make sure all is hooked up to the lower subjects"). index.html `BEFOREALG` (right after `FRACPATH_END`),
+notebooks.js `NB_BEFOREALG` (right after `NB_FRACPATH_END`), test `test_before_algebra.js`, fixture
+`test_fixtures/before_algebra_out.js`.
+
+- **Unit** `before_algebra_path`, 10 stages, 289 cards. Lower level (3rd–4th): 1 Number patterns, 2 In and out rules. 5th: 3 Order
+  of operations, 4 Exponents, 5 Writing expressions, 6 The coordinate grid. 6th: 7 The value of an expression, 8 Equal
+  expressions, 9 Equations and inequalities, 10 Rules, tables and graphs (all four parts of the grid).
+- **Decks** of its own, all flip, two new cards at a time: "Patterns and Rules" (1–2), "Before Algebra" (3–5, 7–9),
+  "Coordinate Grid" (6, 10). 260 cards.
+- **Shared cards**, all on "Math Facts" (same deck + same name = one card): Lincoln's five order of operations cards (his names;
+  backs from `MAST_MATH_ANS`, worked out by `bfaCalc` in a family app that has no such list) in stage 3 (four) and stage 4
+  ("12 ÷ 4 + 3²"); and 24 of Math Fluency stage 8's cards in stage 4 (1²–12², 1³–5³, 10¹ 10³ 10⁴ 10⁵ 10⁶, 2⁴ 2⁵), read from
+  `_mfpCards()`. No roots and no negative powers.
+- **Answers are worked out, not typed**: `bfaCalc(line, env)` reads a line of arithmetic the way a child does (parentheses,
+  small exponents, × ÷ then + −, `4x` and `2(a + 6)` as times); `bfaSolve(equation, letter)` finds the whole number that makes
+  an equation true. Only rules in words are typed; the test works every number out again with its own arithmetic.
+- **Names**: no `. / # $ [ ]`, and no `<` (a card's name goes into the page as it is). Inequality cards use `>`, `≥`, `≤`.
+  A stage-10 grid card says "on the four-part grid" so the notebook can tell it from a stage-6 one.
+- **Pictures** `BFADRAW` (the same text in both files): `bfaGridSvg(lo, hi, points, w, line)`, `bfaTable(heads, top, bottom, px)`,
+  `bfaDraw(spec, w)`. `BFA_PICS[name]` = `["grid", lo, hi, points, line]` or `["table", heads, top, bottom]`. A grid never
+  writes a point's pair; a table shows `?` where the answer goes.
+- **On the record**: `family:"numbers"`; `flowAfter:{unit:"muldiv",stage:3,level:"most"}` (the 🧭 unit path starts it at stage 1
+  once Multiplying & Dividing stage 3 is mostly passed; short name, never another unit's id in this block);
+  `gradeStart` for "5" (stage 3) and "6" (stage 7), which the grade starts table overrides when it gets a row.
+- **Lincoln** joins through a hook-up row (`UA_ATTACH[BFA_ID].lincoln`, stage 3, fill + backs + strayOk + keepLater +
+  newDeckStyle): no card of his is written; 24 Before Algebra cards join his lists.
+- **Drill lines** (two): the picture line after the Fractions one, and a clause on the `_learnFlip` line (right after the Fractions one) plus a note
+  at its end. The fixture removes them by substring.
+- **Notebook page** "Before algebra" (tag name for the day menu and pages a day: `Before algebra`): `bfnWeek(ctx, wn)` reads the
+  KINDS of card held (pat, io, ord, exp, wnum, wexp, grid, val, like, dist, eq, ineq, rule, grid4) from this path's three decks
+  only (a Math Facts card alone never makes the page), up to 3 boxes, learning kinds first, new numbers each week from the
+  week number. In every 📚 library notebook (answers on the parent guide line) and in Lincoln's (`bfnThemePage`, with an
+  answers page after his Companion). Not in Pre-K/K, Lucy's or Ellis's.
+- **Left for the 5th–6th thread** (its lists): GST_AT row, one-tap and weekly feed, PT_BAND, Today's math decks, SAME_CARDS.
+- **Not done**: two-step equations on paper (the page keeps to one step), negative-number arithmetic (the ratios, percents and
+  negative numbers unit), a real device check.
+
 ## FRACPATH
 
 (New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things
