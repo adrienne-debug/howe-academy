@@ -2913,6 +2913,28 @@ get it all into units", and on overlaps: "make sure current families have credit
 - Test: `test_unit_flow.js`; fixture `test_fixtures/unit_flow_out.js` (block + the one `uflListen` hook line).
   `test_stage_auto.js` and `test_unit_families.js` take it out first.
 
+## PLACECHECK
+
+- 🧭 Placement checks (her words 2026-12-25, "get all of these ready"): three short checks Mom gives on screen, 📖 Reading
+  (letters and sounding out; sight words), 🔢 Math (facts; bigger adding and subtracting; multiplying and dividing; fractions
+  and decimals) and 🐝 Spelling. Block in index.html right after PAGETURNS_WIRE. Mom only.
+- `PLC_CHECKS` = checks → lines → rungs. A rung: `[key, grade index, name, what to ask, items, [[plain unit name, stage]], "pre"|"big"]`.
+  Known = all but one item right. A line starts at the grade's rung and walks up or down (`plcStep`, pure) to the first rung
+  not known. **A new unit joins with a rung (or a line) naming it**; a unit sits on ONE line; units go by plain name
+  ("word families"), never by id.
+- Saved: `notebookSettings/<kid>/setup/placement/<check>` = `{ts, r:{<line>:<rung key>|"top"}}`, one targeted set / remove
+  (`plcWrite`). Nothing else is written; no unit is started here.
+- Readers: `plcStage(kid, unitId)` → `{stage}` | `{past:true}` | `{stage, wait:true}` | null; `plcStages(kid)`;
+  `plcChecksFor(kid)` (the survey's list); `plcSays(kid, check)`. "wait" = the reading path will start that unit at that very
+  stage later (asked of the reading path's own steps).
+- How it reaches the units: the block wraps `gruPlanAll`, `pkuPlan` and `ufAll` (`plcPlanFix`): a checked stage replaces the
+  grade's, a known or waiting unit is dropped, and a unit the grade does not offer joins the two buttons' lists (never the
+  feed). A child already in a unit, or with cards in that stage's deck, is left alone. No result = the lists as before.
+- Door: `plcRowHtml(kid)` above the 🌱 button (wraps `gruRowHtml` / `pkuRowHtml`); `plcOpen(kid[, check])`; `plcOnDone` hook
+  for the setup survey; `plcPrint` / `plcPrintHtml` = the same check on paper.
+- Test: `test_place_check.js`; fixture `test_fixtures/place_check_out.js`. `test_grade_units.js` and `test_pk_units.js` take it
+  out first.
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
