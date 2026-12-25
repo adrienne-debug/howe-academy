@@ -5,7 +5,7 @@
  *   run:  node test_page_turns_wire.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/setup_survey_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) is newer and calls these doors from its own block: taken out first
 const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  (" + JSON.stringify(extra) + ")" : "")); } }

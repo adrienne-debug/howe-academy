@@ -17,7 +17,7 @@ const DFX = require("./test_fixtures/nb_shortdays_out.js");   // 📅 NBSHORTDAY
 // 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
 // 🌱 NBWAITNOTE (2026-12-23, test_nb_wait_note.js): the app's list of waiting pages names these builders' helpers, taken out of notebooks.js first
-const SRC = DFX.nb(require("./test_fixtures/lib_unit_rule_out.js").nb(require("./test_fixtures/read_wait_out.js").nb(require("./test_fixtures/nb_wait_note_out.js").nb(rd("notebooks.js"))))), IX = DFX.out(rd("index.html")), FX = require("./test_fixtures/nb_short_out.js"), BASE = FX.nb(SRC);
+const SRC = DFX.nb(require("./test_fixtures/lib_unit_rule_out.js").nb(require("./test_fixtures/read_wait_out.js").nb(require("./test_fixtures/nb_wait_note_out.js").nb(rd("notebooks.js"))))), IX = DFX.out(require("./test_fixtures/setup_survey_out.js").out(rd("index.html")) /* 🧭 SETUPSURVEY (2026-12-25) calls the Size door from its own block: taken out first */), FX = require("./test_fixtures/nb_short_out.js"), BASE = FX.nb(SRC);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);
