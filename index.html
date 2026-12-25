@@ -72836,6 +72836,56 @@ if(typeof ufAll==="function"){ const _gstFeed=ufAll;
 // in, a unit the setup survey marks as the family's own or not used. Read-only here: the writes are the button's own (gruGo).
 if(typeof gruPlanAll==="function"){ const _otAll=gruPlanAll; gruPlanAll=function(kid){ return _otAll(kid).map(p=>(p&&p.later)?Object.assign({},p,{later:false}):p); }; }
 // ONETAP_END
+// GRADE56_START — 🌱 the start button, the weekly feed and the grade starts table serve 5th and 6th graders (Adrienne 2026-12-25:
+// "so what we did for each age group to close th egaps please do for 5th 6th … and make sure all is hooked up to the lower subjects
+// that would be applicable"; the 5th–6th build list's piece 15; her standing rule 2026-12-24: a new unit joins every place that
+// builds from the unit list). The 5th–6th stages landed on 2026-12-25 (bigger multiplying, fractions and decimals, ratios, before
+// algebra, geometry and data, upper grammar, vocabulary, spelling, reading skills, science), but the button and the feed stopped at
+// 4th grade, so none of them started by itself. Now:
+//  • G56_AT adds the 5th and 6th grade rows to the one table (GST_AT), unit by unit, as the 3rd–4th rows are written: a unit goes
+//    by its id without the ending. A unit whose own record names its 5th and 6th grade stage (before algebra, upper grammar, art,
+//    music) needs no row. The stages are the ones each unit's builder suggested: the first 5th grade stage for a 5th grader, the
+//    first 6th grade stage for a 6th grader. Mom moves any of them on the Units tab.
+//  • the 🌱 button and the weekly feed are offered to a 5th or 6th grader (GRU_GRADES and GST_GRADES gain "5" and "6"); one tap,
+//    as for every grade since 2026-12-24, and the tap sets Minutes a day when none is set, so the cards wait their turn.
+//  • ratios, percents and negative numbers are 6th grade work: its record offered stage 1 to a 5th grader too, so the button
+//    would have started it beside the 5th grade fractions. G56_NOT takes that one grade back; a 5th grader reaches it by the unit
+//    path instead, and G56_FLOW moves that step from the 4th grade top of fractions (stage 10) to the end of the fraction stages
+//    (stage 16, dividing with fractions), now that those stages exist (the ratios builder's own note, 2026-12-25).
+// What is left alone, as before: a unit the child is in, a deck the child has cards in, a subject the setup survey marks as the
+// family's own or skipped, and the parent's-choice health stages (the button starts the open stage before them). The United
+// States unit is still started by Mom (it needs the family's own state). Nothing here writes: a start still goes through the
+// button's own steps (_ustApply + _ustWrite, db && !_dryRun()), Mom only, after her tap.
+const G56_GRADES={ "5":"5th grade", "6":"6th grade" };
+const G56_AT={
+  math_fluency:{ "5":{stage:8,what:"fraction, decimal and percent facts"}, "6":{stage:8,what:"fraction, decimal and percent facts"} },
+  muldiv:{ "5":{stage:13,what:"multiplying by two digits"}, "6":{stage:15,what:"greatest common factor"} },
+  fractions:{ "5":{stage:11,what:"simplest form and common bottom numbers"}, "6":{stage:16,what:"dividing with fractions"} },
+  shapes:{ "5":{stage:9,what:"sorting shapes"}, "6":{stage:10,what:"faces, edges and nets"} },
+  measure:{ "5":{stage:16,what:"volume"}, "6":{stage:18,what:"area of triangles and parallelograms"} },
+  spelling:{ "5":{stage:8,what:"plurals, joined words and apostrophes"}, "6":{stage:12,what:"doubling in longer words"} },
+  first_vocabulary:{ "5":{stage:16,what:"5th grade words"}, "6":{stage:21,what:"6th grade words"} },
+  word_roots:{ "5":{stage:1,what:"first word roots"}, "6":{stage:1,what:"first word roots"} },
+  story_words:{ "5":{stage:16,what:"parts of a plot"}, "6":{stage:19,what:"how a text is built"} },
+  science:{ "5":{stage:19,what:"matter and its particles"}, "6":{stage:25,what:"cells"} },
+  geography:{ "5":{stage:6,what:"countries by continent"}, "6":{stage:7,what:"world capitals"} },
+  money:{ "5":{stage:10,what:"earning money"}, "6":{stage:13,what:"budgets"} },
+  health_safety:{ "5":{stage:6,what:"safe online and passwords"}, "6":{stage:6,what:"safe online and passwords"} }
+};
+const G56_NOT={ ratio:["5"] };          // a grade a unit's own record offers that the button does not start
+const G56_FLOW={ ratio:{stage:16} };    // a unit path step that waits for a later stage than its record says
+Object.keys(G56_AT).forEach(k=>{ GST_AT[k]=Object.assign({},GST_AT[k],G56_AT[k]); });
+Object.keys(G56_GRADES).forEach(g=>{ GST_GRADES[g]=G56_GRADES[g]; GRU_GRADES[g]=G56_GRADES[g]; });
+Object.keys(STARTER_UNITS).forEach(id=>{ const k=String(id).replace(/_(path|starters)$/,""); if(!G56_NOT[k]&&!G56_FLOW[k]) return;
+  const f=STARTER_UNITS[id];
+  STARTER_UNITS[id]=function(){ const u=f.apply(this,arguments);
+    try{ if(u&&!u._shell){
+      if(G56_NOT[k]&&u.gradeStart&&typeof u.gradeStart==="object"){ const gs=Object.assign({},u.gradeStart); G56_NOT[k].forEach(g=>{ delete gs[g]; }); u.gradeStart=gs; }
+      if(G56_FLOW[k]&&u.flowAfter&&typeof u.flowAfter==="object") u.flowAfter=Object.assign({},u.flowAfter,G56_FLOW[k]);
+    } }catch(e){}
+    return u; }; });
+_gstSeen={}; _gstRow=null;   // the button's list is read afresh with the new grades
+// GRADE56_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
