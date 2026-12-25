@@ -15,11 +15,12 @@ const a = src.indexOf("// PAGETURNS_WIRE_START"), b = src.indexOf("// PAGETURNS_
 ok("one PAGETURNS_WIRE block", a > 0 && b > a && src.indexOf("// PAGETURNS_WIRE_START", a + 1) < 0);
 const blk = src.slice(a, b);
 ok("nothing of it outside the block", !/ptw[A-Z]|PTW_/.test(src.slice(0, a) + src.slice(b)));
-ok("it comes after every other block that wraps the set-up row", src.lastIndexOf("nbSetupRowHtml=function") > a && src.lastIndexOf("nbSetupRowHtml=function") < b);
+ok("it joins the Pace page the way that page asks (wraps paceMoreRowsHtml, guarded) and sits after it in the file", /if\(typeof paceMoreRowsHtml==="function"\)\{ const ptwPaceMore0=paceMoreRowsHtml; paceMoreRowsHtml=function\(kid\)\{ return ptwPaceMore0\(kid\)\+ptwRowHtml\(kid\); \}; \}/.test(blk) && src.indexOf("// PACEPAGE_END") > 0 && src.indexOf("// PACEPAGE_END") < a);
+ok("it is on that page only: the 🎛 Customize card's rows are not wrapped any more (her rule: no control in two places)", !/nbSetupRowHtml|mdFrameOn/.test(blk));
 ok("the only write is one field at one path, behind db and dry run", (blk.match(/db\.ref\(/g) || []).length === 1 &&
   /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\) db\.ref\("notebookSettings\/"\+kid\+"\/pageTurns\/"\+field\)\.set\(val\)/.test(blk) && !/\.update\(|\.remove\(|\.transaction\(/.test(blk));
 ok("the write is Mom only", /function ptwSet\(kid,field,val\)\{ if\(!momHere\(\)\) return;/.test(blk));
-ok("nothing runs on load: no listener, no timer, no redraw of the whole app", !/addEventListener|\.on\(|renderAll|setTimeout|setInterval/.test(blk));
+ok("nothing runs on load: no listener, no timer; the one redraw is inside the tap, and only while the Pace page is showing", !/addEventListener|\.on\(|setTimeout|setInterval/.test(blk) && (blk.match(/renderAll\(\)/g) || []).length === 1 && /pacePageOn\(\)&&typeof renderAll==="function"\) renderAll\(\)/.test(blk));
 ok("it starts on for every child (her pick 2026-12-24)", /const PTW_START_ON=true/.test(blk) && /On for every child/.test(blk));
 ok("the fixture takes it out whole and is in the control chain", (() => { const F = require("./test_fixtures/page_turns_wire_out.js"), C = require("./test_fixtures/control_chain.js");
   return F.out(src) === src.slice(0, a) + src.slice(b + "// PAGETURNS_WIRE_END\n".length) && C.files().indexOf("page_turns_wire_out.js") >= 0; })());
@@ -27,19 +28,19 @@ ok("the builder reads the same shape the block hands over", /ctx\.pageTurns/.tes
 
 // (b) a small world
 function world() {
-  const W = { mom: true, dry: false, framed: true, tab: "notebook", grade: {}, writes: [], ls: [], draws: 0, gen: null, genCalls: 0, settings: {} };
+  const W = { now: 1000000, wk: 18, mom: true, dry: false, framed: true, tab: "notebook", grade: {}, writes: [], ls: [], draws: 0, gen: null, genCalls: 0, settings: {} };
   const ctx = { console, String, parseInt, Object, Array, JSON,
     esc: s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
     cap: s => s[0].toUpperCase() + s.slice(1),
-    momHere: () => W.mom, _dryRun: () => W.dry, mdFrameOn: t => W.framed && t === "notebook",
+    momHere: () => W.mom, _dryRun: () => W.dry, pacePageOn: () => W.framed, renderAll: () => { W.draws++; }, Date: { now: () => W.now }, nbTargetWkNum: () => W.wk,
     nbLevelGrade: k => (W.grade[k] ? { key: W.grade[k] } : null),
     HA_LS: { setItem: (k, v) => W.ls.push([k, v]) },
     db: { ref: p => ({ set: v => W.writes.push([p, v]) }) },
-    document: { getElementById: () => ({}) }, renderNotebook: () => { W.draws++; },
+    
     window: { HoweNotebooks: { generate: (k, c) => { W.genCalls++; return W.gen ? W.gen(k, c) : {}; } } } };
   vm.createContext(ctx);
-  vm.runInContext("var notebookSettings={}, tab='notebook';\nvar haNbContext=function(kid){ return {kid:kid, weekPageDays:{}}; };\nvar nbSetupRowHtml=function(kid){ return '<base '+kid+'>'; };\n" + blk +
-    "\nthis.ptwOf=ptwOf; this.ptwSet=ptwSet; this.ptwRowHtml=ptwRowHtml; this.ptwGradeNum=ptwGradeNum; this.S=function(){ return notebookSettings; }; this.setS=function(v){ notebookSettings=v; }; this.setTab=function(v){ tab=v; };", ctx);
+  vm.runInContext("var notebookSettings={}, tab='notebook';\nvar haNbContext=function(kid){ return {kid:kid, weekPageDays:{}}; };\nvar paceMoreRowsHtml=function(kid){ return '<base '+kid+'>'; };\n" + blk +
+    "\nthis.ptwOf=ptwOf; this.ptwSet=ptwSet; this.ptwRowHtml=ptwRowHtml; this.ptwGradeNum=ptwGradeNum; this.S=function(){ return notebookSettings; }; this.setS=function(v){ notebookSettings=v; }; this.setTab=function(v){ tab=v; }; this.clr=function(){ ptwSeen={}; }; this.more=function(k){ return paceMoreRowsHtml(k); };", ctx);
   return { W, ctx };
 }
 
@@ -63,13 +64,13 @@ ok("…and everything it carried before", ctx.haNbContext("ann").kid === "ann" &
 ok("turned off: on is false, so the builder does nothing (its own test: off is byte for byte)", ctx.haNbContext("jo").pageTurns.on === false);
 ok("a child with nothing saved is handed on with the grade's number", JSON.stringify(ctx.haNbContext("kit").pageTurns) === JSON.stringify({ on: true, perDay: 3 }));
 
-// (e) the row: only inside Mom's Day
+// (e) the row: only on the Pace page in Mom's Day
 ctx.setS({ ann: { pageTurns: { on: false } } });
 W.framed = false;
-ok("on the plain Notebook tab the row is not shown", ctx.nbSetupRowHtml("ann") === "<base ann>");
+ok("anywhere but the Pace page the row is not shown", ctx.more("ann") === "<base ann>" && ctx.ptwRowHtml("ann") === "");
 W.framed = true;
-let h = ctx.nbSetupRowHtml("ann");
-ok("inside Mom's Day the row comes after the rows already there", h.indexOf("<base ann>") === 0 && h.indexOf('id="ptw-row"') > 0);
+let h = ctx.more("ann");
+ok("on the Pace page the row comes under the child's other lines", h.indexOf("<base ann>") === 0 && h.indexOf('id="ptw-row"') > 0);
 ok("off: it says every unit page prints every week, shows the grade's 4, and builds nothing", /Off: every unit page prints every week/.test(h) && /id="ptw-n"[^>]*>4</.test(h) && /the usual for Ann’s grade/.test(h) && W.genCalls === 0 && !/id="ptw-wait"/.test(h));
 ok("the switch turns it on", /onclick="ptwSet\('ann','on',true\)"/.test(h));
 ok("minus and plus go one step", /onclick="ptwSet\('ann','perDay',3\)"/.test(h) && /onclick="ptwSet\('ann','perDay',5\)"/.test(h));
@@ -79,14 +80,16 @@ ok("never he/she/his/her", !/\b(he|she|his|her)\b/i.test(h.replace(/<[^>]+>/g, "
 // (f) taps
 ctx.ptwSet("ann", "on", true);
 ok("turning on writes one field", JSON.stringify(W.writes) === JSON.stringify([["notebookSettings/ann/pageTurns/on", true]]));
-ok("…keeps it on this device and redraws the Notebook tab once", W.ls.length === 1 && W.ls[0][0] === "ha_nb_settings" && W.draws === 1 && ctx.S().ann.pageTurns.on === true);
+ok("…keeps it on this device and repaints the Pace page once", W.ls.length === 1 && W.ls[0][0] === "ha_nb_settings" && W.draws === 1 && ctx.S().ann.pageTurns.on === true);
 W.gen = (k, c) => ({ pageTurns: c.pageTurns.on ? { perDay: c.pageTurns.perDay, days: {}, waiting: ["Telling time", "Coins <b>"] } : null });
 h = ctx.ptwRowHtml("ann");
 ok("on: the row lists the pages that wait, safely", /Waiting for a turn this week: <b[^>]*>Telling time, Coins &lt;b&gt;<\/b>/.test(h) && /onclick="ptwSet\('ann','on',false\)"/.test(h));
 ok("…and says how many pages a day", /Ann gets up to 4 pages to work on each school day/.test(h));
-W.gen = () => ({ pageTurns: { perDay: 4, days: {}, waiting: [] } });
+ok("the Pace page shows every child and repaints often: a second draw inside a minute does not build the notebook again", (() => { const n = W.genCalls; ctx.ptwRowHtml("ann"); ctx.ptwRowHtml("ann"); return W.genCalls === n; })());
+ok("…a new week, or a minute later, builds again", (() => { const n = W.genCalls; W.wk = 19; ctx.ptwRowHtml("ann"); const m = W.genCalls; W.now += 61000; ctx.ptwRowHtml("ann"); return m === n + 1 && W.genCalls === n + 2; })());
+ctx.clr(); W.gen = () => ({ pageTurns: { perDay: 4, days: {}, waiting: [] } });
 ok("on with room for all: nothing waits", /Every page has a place this week\. Nothing waits\./.test(ctx.ptwRowHtml("ann")));
-W.gen = () => { throw new Error("boom"); };
+ctx.clr(); W.gen = () => { throw new Error("boom"); };
 ok("a build that fails still shows the row", /id="ptw-row"/.test(ctx.ptwRowHtml("ann")));
 W.writes = [];
 ctx.ptwSet("ann", "perDay", 5);
@@ -107,10 +110,10 @@ ok("not Mom: nothing changes and nothing is written", W.writes.length === 0 && J
 W.mom = true; W.dry = true;
 ctx.ptwSet("ann", "on", false);
 ok("?dryrun=1: nothing reaches the database", W.writes.length === 0);
-W.dry = false; const d0 = W.draws; ctx.setTab("mastery");
+W.dry = false; const d0 = W.draws; W.framed = false;
 ctx.ptwSet("ann", "on", true);
-ok("from another page (the Pace page later): it saves and does not redraw the Notebook tab", W.writes.length === 1 && W.draws === d0);
-ctx.setTab("notebook");
+ok("called while the Pace page is not showing: it saves and repaints nothing", W.writes.length === 1 && W.draws === d0);
+W.framed = true;
 
 // (h) a name with a quote cannot break the buttons
 h = ctx.ptwRowHtml("o'k");
