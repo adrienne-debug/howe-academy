@@ -40,7 +40,8 @@ const OPEN="    // SKJOBSREADY_START", CLOSE="    // SKJOBSREADY_END\n";
 const B0=SRC.indexOf(OPEN), B1=SRC.indexOf(CLOSE);
 const BLOCK=(B0>=0&&B1>B0)?SRC.slice(B0,B1+CLOSE.length):"";
 ok("one SKJOBSREADY block",count(SRC,"// SKJOBSREADY_START")===1&&count(SRC,"// SKJOBSREADY_END")===1&&BLOCK.length>0);
-const DBLINE='    db = (typeof envSiteDb==="function"&&envSiteDb())||firebase.database();   // \u{1F33F} ENVSITE: a kid or parent on the Envirothon site studies in the family\'s own instance; null for every other family\n'
+// HOMESITE (2026-12-15, slice S2): the db line gained the home edition's homeDb() — the same line otherwise
+const DBLINE='    db = (typeof envSiteDb==="function"&&envSiteDb())||(typeof homeDb==="function"&&homeDb())||firebase.database();   // \u{1F33F} ENVSITE: a kid or parent on the Envirothon site studies in the family\'s own instance; null for every other family \u00b7 \u{1F3E0} HOMESITE: homeDb = the home edition\'s family database\n'
   +'    if(typeof currStampDb==="function") currStampDb(db);   // \u{1F4DA} CURRLIVE: every curriculum write marks lastCurrWrite\n';
 const F0=SRC.indexOf("function initFb() {"), F1=SRC.indexOf("\n}\n",F0);
 ok("it sits in initFb, right after the database is set (before anything listens or paints)",F0>=0&&B0>F0&&B1<F1&&count(SRC,DBLINE+BLOCK)===1&&

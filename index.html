@@ -1975,6 +1975,24 @@ html.env-site-boot body:not(.env-site){background:#0f2e1f}
 // ENVBOOTHIDE_END
 </script>
 <script>
+// HOMEBOOT_START — 🏠 the home edition's first step (DESIGN_family_setup_2026-11-19.md §4.1 steps 1–2, slice S2; her "start the build"
+// 2026-12-15). One website + one Firebase project for many families: that site's family-config.js says only {edition:"home", firebase:{…}}
+// and names no family. FB_CFG, HA_LS's prefix and HA_IS_HOWE are fixed the moment the main script starts, so the family has to be known
+// BEFORE it: this fills window.HA_FAMILY from the family this device remembers (plain localStorage "ha_home_family" =
+// {familyId,name,dbUrl,roster}, saved by HOMESITE's router after sign-in). Nothing remembered → a placeholder family "_home" (never a
+// real id: ids start with a letter or digit), so the sign-in screen never reads Howe's bare keys on the shared origin and never shows
+// Howe's own content. A home site is never Howe. No edition:"home" (Howe, DeWalt, Burris, the class site) → returns at once, nothing changes.
+function haHomeRecOk(r){ return !!(r&&typeof r==="object"&&/^[a-z0-9][a-z0-9_-]{0,39}$/.test(String(r.familyId||""))&&r.familyId!=="howe"&&
+  /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(String(r.dbUrl||""))); }
+(function(){ try{
+  var f=window.HA_FAMILY; if(!f||f.edition!=="home") return;
+  var r=null; try{ r=JSON.parse(localStorage.getItem("ha_home_family")||"null"); }catch(e){ r=null; }
+  var ok=haHomeRecOk(r); f.homeRemembered=ok;
+  f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[];
+}catch(e){} })();
+// HOMEBOOT_END
+</script>
+<script>
 // 🏷 Family name under the emblem (2026-10-04): family-config.js familyName "Dewalt Family" → "The Dewalt Family".
 // Howe's config says "Howe Academy" (no "Family"), so the Howe app (familyId howe / none) reads "The Howe Family".
 (function(){ try{ var n=(window.HA_FAMILY&&window.HA_FAMILY.familyName)||"", m=String(n).trim().match(/^(?:the\s+)?(.+?)\s+family$/i), el=document.getElementById("hdr-family");
@@ -5531,8 +5549,84 @@ function haAuthDiagReport(when){
 }
 // AUTHDIAG_END
 // From an Admin console: haSignOut() forgets this device's session and reloads (it will ask again).
-function haSignOut(){ try{ sessionStorage.setItem("ha_reload_why","signout"); }catch(e){} try{ firebase.auth().signOut().then(function(){ location.reload(); }); }catch(e){ location.reload(); } }   // ⏱ CDBOOTS label
+function haSignOut(){ try{ if(typeof homeSiteForget==="function") homeSiteForget(); }catch(e){} try{ sessionStorage.setItem("ha_reload_why","signout"); }catch(e){} try{ firebase.auth().signOut().then(function(){ location.reload(); }); }catch(e){ location.reload(); } }   // ⏱ CDBOOTS label · 🏠 HOMESITE: on the home edition it also forgets the family (homeSiteForget; false everywhere else)
 // AUTH_GATE_END
+// HOMESITE_START — 🏠 the home edition's router (DESIGN_family_setup_2026-11-19.md §4.1 steps 3–5, slice S2; her "start the build" 2026-12-15).
+// INERT unless family-config.js says edition:"home": every function returns false/null at once, so Howe, DeWalt, Burris and the class site
+// boot exactly as before (test_home_site.js). On the home edition the project's DEFAULT database is a directory —
+//   homes/<uid> = {familyId, …}   ·   families/<fid> = {name, dbUrl, roster?, …}
+// — and each family's whole app lives in its own database (dbUrl). HOMEBOOT (the early script) filled HA_FAMILY from what this device
+// remembers; here:
+//   · homeSiteHold (top of initFb): nobody signed in → the app's own 🔒 card (a home site always signs in; it never reads the directory
+//     or a family unsigned). Signed in, family not remembered (first time on this device) → the router: homes/<uid> → families/<fid>,
+//     save "ha_home_family", reload ONCE; HOMEBOOT boots as that family from then on.
+//   · homeDb (initFb's db line): the family's own database by its dbUrl, so every db.ref in the app lands there, as in Howe.
+//   · homeSiteRecheck (initFb, once): families/<fid> re-read from the directory; a new dbUrl or name → save + reload. Gone or unreadable →
+//     keep going with what the device knows (a family is never stranded mid-day by a directory hiccup).
+//   · homeSiteForget (haSignOut): signing out forgets the family, so the next login on this device is routed fresh.
+//   · a login with no homes/<uid> (or a family not finished yet) → a plain card with Try again / Sign out — no crash, no blank page.
+// Free of the choices she hasn't made: the project comes only from family-config.js; nothing here knows or cares who made the login.
+// Writes: none to Firebase. localStorage "ha_home_family" only (unprefixed: it is read before HA_LS knows the family).
+const HOME_KEY="ha_home_family";
+let _home={routing:false,rechecked:false};
+function homeSiteOn(){ try{ return !!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home"); }catch(e){ return false; } }
+function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; try{ return firebase.app().database(f.dbUrl); }catch(e){ return null; } }
+function homeSiteRec(fid,F){
+  if(!F||typeof F!=="object") return null;
+  const r={familyId:String(fid||""),name:String(F.name||""),dbUrl:String(F.dbUrl||""),roster:(Array.isArray(F.roster)&&F.roster.every(k=>k&&k.id&&k.name&&k.color))?F.roster:[]};
+  return haHomeRecOk(r)?r:null;
+}
+function homeSiteSave(r,why){
+  try{ const s=JSON.stringify(r); localStorage.setItem(HOME_KEY,s); if(localStorage.getItem(HOME_KEY)!==s) return false; }catch(e){ return false; }   // never reload into a family this device couldn't keep (a full device would loop)
+  try{ sessionStorage.setItem("ha_reload_why",why); }catch(e){} try{ location.reload(); }catch(e){} return true;   // ⏱ CDBOOTS label
+}
+function homeSiteForget(){ if(!homeSiteOn()) return false; try{ localStorage.removeItem(HOME_KEY); }catch(e){} return true; }
+function homeSiteHold(){
+  if(!homeSiteOn()) return false;
+  let u=null; try{ u=_haAuthUser||(firebase.auth?firebase.auth().currentUser:null)||null; }catch(e){}
+  if(!u){ if(firebase.auth) haAuthShow(""); else homeSiteMsg("error","sign-in didn't load"); return true; }
+  if(window.HA_FAMILY.homeRemembered) return false;
+  homeSiteRoute(u); return true;
+}
+function homeSiteRoute(u){
+  if(!homeSiteOn()||_home.routing) return false; _home.routing=true; homeSiteMsg("wait");
+  const val=s=>(s&&typeof s.val==="function")?s.val():null;
+  let dir; try{ dir=firebase.database(); }catch(e){ homeSiteMsg("error",e); return true; }   // the project's default database = the directory
+  dir.ref("homes/"+u.uid).once("value").then(function(s){
+    const h=val(s), fid=String((h&&h.familyId)||"");
+    if(!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(fid)||fid==="howe"){ homeSiteMsg("nofamily"); return; }
+    return dir.ref("families/"+fid).once("value").then(function(s2){
+      const r=homeSiteRec(fid,val(s2));
+      if(!r){ homeSiteMsg("notready"); return; }
+      if(!homeSiteSave(r,"home-route")) homeSiteMsg("error","this device couldn't save it (storage full?)");
+    });
+  }).catch(function(e){ homeSiteMsg("error",e); });
+  return true;
+}
+function homeSiteRecheck(){
+  if(!homeSiteOn()||_home.rechecked||!window.HA_FAMILY.homeRemembered) return false; _home.rechecked=true;
+  const f=window.HA_FAMILY;
+  try{ firebase.database().ref("families/"+f.familyId).once("value").then(function(s){
+    const r=homeSiteRec(f.familyId,(s&&typeof s.val==="function")?s.val():null); if(!r) return;
+    if(r.dbUrl!==f.dbUrl||r.name!==f.familyName) homeSiteSave(r,"home-changed");
+  }).catch(function(){}); }catch(e){}
+  return true;
+}
+const HOME_MSG={ wait:["🏠","Finding your family…","",1], nofamily:["🏠","This sign-in isn't linked to a family yet","If it was just set up, try again in a minute. Or sign out and use another email.",1],
+  notready:["🏠","Your family isn't ready yet","Its page is still being set up. Try again in a little while.",1], error:["📶","Couldn't open your family","Check the connection and try again.",1] };
+function homeSiteMsg(kind,err){
+  if(!homeSiteOn()) return false; const m=HOME_MSG[kind]||HOME_MSG.error;
+  try{ haAuthHide(); let o=document.getElementById("ha-home");
+    if(!o){ o=document.createElement("div"); o.id="ha-home"; o.style.cssText="position:fixed;inset:0;z-index:100001;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'DM Sans',system-ui,sans-serif;text-align:center"; document.body.appendChild(o); }
+    const B='font:inherit;font-weight:800;font-size:14px;padding:11px 20px;border-radius:10px;cursor:pointer;margin:4px;';
+    o.innerHTML='<div style="max-width:340px"><div style="font-size:40px">'+m[0]+'</div><div style="font-weight:800;font-size:18px;margin:8px 0 4px;color:#111827">'+m[1]+'</div>'+
+      '<div style="font-size:13px;color:#64748b;line-height:1.5;margin-bottom:6px">'+m[2]+'</div><div id="ha-home-why" style="font-size:11px;color:#94a3b8;margin-bottom:12px"></div>'+
+      (m[3]?'<button onclick="location.reload()" style="'+B+'border:none;background:#111827;color:#fff">↻ Try again</button><button onclick="haSignOut()" style="'+B+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Sign out</button>':'')+'</div>';
+    const w=document.getElementById("ha-home-why"); if(w&&err) w.textContent=String((err&&err.message)||err).slice(0,140);
+  }catch(e){}
+  return true;
+}
+// HOMESITE_END
 // CVRELOAD_START — a code-version reload waits for an idle moment (her report 2026-09-22)
 // Every deploy — and every stale device that reconnects and republishes its OLD hash — used to
 // reload the whole fleet on the spot: she and Ellis were thrown out of the workbook viewer on two
@@ -5640,6 +5734,7 @@ var _haMastReady=false, _haMastSkips=0;   // MASTGATE — see initFb
 function initFb() {
   if(!_haAuthOk){ haAuthGate(); return; }   // 🔒 sign-in first (inert while the rules are open)
   if(window.HA_NO_FAMILY) return;   // FAMCFG_GUARD: no family file → never connect (it would be Howe's database)
+  if(typeof homeSiteHold==="function"&&homeSiteHold()) return;   // 🏠 HOMESITE: the home edition signs in, then finds its family (first time on a device: route + reload); false everywhere else
   try {
     // The LG StanbyME (webOS) reaches Firebase's REST fine but its live WEBSOCKET hangs
     // instead of failing, so the SDK's automatic long-polling fallback never triggers and
@@ -5655,7 +5750,8 @@ function initFb() {
       }
     }catch(eLP){}
     if(!(firebase.apps&&firebase.apps.length)) firebase.initializeApp(FB_CFG);   // haAuthGate may already have
-    db = (typeof envSiteDb==="function"&&envSiteDb())||firebase.database();   // 🌿 ENVSITE: a kid or parent on the Envirothon site studies in the family's own instance; null for every other family
+    if(typeof homeSiteRecheck==="function") homeSiteRecheck();   // 🏠 HOMESITE: once, the family's directory entry again (a new dbUrl or name → save + reload); false everywhere else
+    db = (typeof envSiteDb==="function"&&envSiteDb())||(typeof homeDb==="function"&&homeDb())||firebase.database();   // 🌿 ENVSITE: a kid or parent on the Envirothon site studies in the family's own instance; null for every other family · 🏠 HOMESITE: homeDb = the home edition's family database
     if(typeof currStampDb==="function") currStampDb(db);   // 📚 CURRLIVE: every curriculum write marks lastCurrWrite
     // SKJOBSREADY_START — the database is here: forget the ✨ Our plans job counts kept before it (her "do all of those" 2026-12-02, from the
     // Kids' Corner link walk). That link draws the Corner at boot while the sign-in check still holds the database back; skJobsN then
