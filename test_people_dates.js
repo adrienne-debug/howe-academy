@@ -68,8 +68,9 @@ console.log("\n# the block");
   ok("no starter categories added (GF_GROUPS unchanged vs origin/main)", !MAIN || (MAIN.match(/const GF_GROUPS=[^\n]*/) || [])[0] === (SRC.match(/const GF_GROUPS=[^\n]*/) || [])[0]);
   const blockOf = (s, n) => { const i = s.indexOf("// " + n + "_START"), j = s.indexOf("// " + n + "_END"); return i >= 0 && j > i ? s.slice(i, j) : null; };
   ok("reminders (GIFTS_REMIND) unchanged vs origin/main", !MAIN || blockOf(MAIN, "GIFTS_REMIND") === blockOf(SRC, "GIFTS_REMIND"));
-  ok("the 🎂 nudge + birthdays (GIFTS_OCC) unchanged vs origin/main", !MAIN || blockOf(MAIN, "GIFTS_OCC") === blockOf(SRC, "GIFTS_OCC"));
-  ok("Dad's sharing (GIFTS_DAD) unchanged vs origin/main", !MAIN || blockOf(MAIN, "GIFTS_DAD") === blockOf(SRC, "GIFTS_DAD"));
+  // (2026-12-25: later features may change these two blocks — GIFTEACH does — so the check is that PEOPLEDATES stays out of them)
+  ok("nothing of PEOPLEDATES in the 🎂 nudge + birthdays (GIFTS_OCC)", !!blockOf(SRC, "GIFTS_OCC") && !/PEOPLEDATES|\bpd(Sheet|Changes|Apply|View|Ticks)\(/.test(blockOf(SRC, "GIFTS_OCC")));
+  ok("nothing of PEOPLEDATES in Dad's sharing (GIFTS_DAD)", !!blockOf(SRC, "GIFTS_DAD") && !/PEOPLEDATES|\bpd(Sheet|Changes|Apply|View|Ticks)\(/.test(blockOf(SRC, "GIFTS_DAD")));
   if (!MAIN) console.log("  (origin/main not readable — control checks skipped)");
 }
 
