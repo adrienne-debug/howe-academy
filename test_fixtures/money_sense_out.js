@@ -17,6 +17,7 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./money_56_out.js").out(s);   // 🏦 MONEY56 (2026-12-25, stages 16–20) adds to this block's lists: taken out first
   if (s.indexOf("// MONEYSENSE_START") < 0) return s;
   s = cut(s, "// MONEYSENSE_START", "// MONEYSENSE_END\n", "MONEYSENSE");
   PAIRS.forEach(([now, before], i) => {
@@ -28,6 +29,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./money_56_out.js").nb(s);   // 🏦 NB_MONEY56 (2026-12-25) wraps this block: taken out first
   if (s.indexOf("// NB_MONEYSENSE_START") < 0) return s;
   s = cut(s, "\n  // NB_MONEYSENSE_START", "  // NB_MONEYSENSE_END\n", "NB_MONEYSENSE");
   let n = 0;

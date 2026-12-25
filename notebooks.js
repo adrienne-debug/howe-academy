@@ -3243,6 +3243,92 @@
   }
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Money sense"] = "💰";   // 📌 WEEKPAGEDAYS: its picture on a day's strip
   // NB_MONEYSENSE_END
+  // NB_MONEY56_START — 🏦 the weekly "Money Sense" page goes on with the 🪙 Money Path's stages 16–20 (Adrienne 2026-12-25:
+  // "Build all five pieces", her tap on the card under the check of the all-grade units for 5th–6th holes; piece 3, money —
+  // banks and ways to pay, paychecks and taxes, smart shopping, investing, risk, insurance and scams; her rule 2026-12-18:
+  // everything in the notebook comes from a unit that is on and never runs ahead of the drill). The stages are index.html
+  // MONEY56; a card's name starts with its stage's words (M5_PRE, held equal to index.html M56_PRE by test_money_56.js).
+  // The same page, in the same five notebooks (the 5th–6th library notebook and Lincoln's among them), now also has:
+  //   · Work it out — an ask with new numbers every week for each of these stages the drill has reached (a bank balance, a
+  //     paycheck, the better buy by unit price, shares bought and sold, a year of insurance and a deductible).
+  //   · In your own words — three of the child's own word cards from the newest of these stages: the question is printed,
+  //     the child writes the answer. The card's back is on the grown-up's page only.
+  //   · Talk about it — one thing to ask a grown-up, from the newest stage.
+  // A child whose newest stage is 15 or lower gets the page exactly as before. With a sorting box and the own-words box both
+  // on the page, the newest two asks print instead of three, so everything fits. Writes nothing.
+  var M5_PRE = [[16, "Banking: "], [17, "Paycheck: "], [18, "Shopping: "], [19, "Investing: "], [20, "Risk: "]];
+  M5_PRE.forEach(function (m) { MS_PRE.push(m); });
+  MS_TALK[16] = "Ask a grown-up to show you a bank statement or a banking app. Find one deposit and one payment.";
+  MS_TALK[17] = "Ask a grown-up to show you a pay stub. Find the gross pay, one deduction and the net pay.";
+  MS_TALK[18] = "Next time you are in a store, find the unit price on a shelf tag. Which size is the better buy?";
+  MS_TALK[19] = "Ask a grown-up: what is one way people save or invest for when they are older?";
+  MS_TALK[20] = "Ask a grown-up: what kinds of insurance does our family have? What scam messages have you seen?";
+  var M5_BUYS = ["notebooks", "granola bars", "paint brushes", "tennis balls", "glue sticks"];
+  var msAsk15 = msAsk;
+  msAsk = function (n, rnd) {
+    if (!(n >= 16)) return msAsk15(n, rnd);
+    var a, b, c;
+    if (n === 16) { a = [40, 50, 60, 80][rnd("ka", 0, 3)]; b = rnd("kb", 10, 30); c = rnd("kc", 8, 35);
+      return { n: n, head: "💳 Banking", text: "Your checking account has $" + a + ". You deposit $" + b + ". Then you pay $" + c + " with your debit card.", blanks: ["Balance after the deposit: $", "Balance after paying: $"], own: "",
+        key: "$" + a + " + $" + b + " = $" + (a + b) + ". $" + (a + b) + " − $" + c + " = $" + (a + b - c) + "." }; }
+    if (n === 17) { a = rnd("ph", 4, 9); b = [10, 12, 15][rnd("pw", 0, 2)]; c = rnd("pt", 5, 15);
+      return { n: n, head: "🧾 Paycheck", text: "You work " + a + " hours at $" + b + " an hour. $" + c + " is taken out for taxes.", blanks: ["Gross pay: $", "Net pay (take-home): $"], own: "",
+        key: a + " × $" + b + " = $" + (a * b) + " gross pay. $" + (a * b) + " − $" + c + " = $" + (a * b - c) + " net pay." }; }
+    if (n === 18) { var qa = rnd("ua", 2, 4), ua = rnd("ub", 2, 5), qb = qa + rnd("uc", 2, 3), ub = ua + (rnd("ud", 0, 1) ? 1 : -1), th = M5_BUYS[rnd("ue", 0, M5_BUYS.length - 1)];
+      return { n: n, head: "🏷️ Smart shopping", text: "Store A sells " + qa + " " + th + " for $" + (qa * ua) + ". Store B sells " + qb + " " + th + " for $" + (qb * ub) + ".", blanks: ["Each one at Store A: $", "Each one at Store B: $", "The better buy is Store"], own: "",
+        key: "Store A: $" + (qa * ua) + " ÷ " + qa + " = $" + ua + " each. Store B: $" + (qb * ub) + " ÷ " + qb + " = $" + ub + " each. Store " + (ua < ub ? "A" : "B") + " is the better buy." }; }
+    if (n === 19) { a = rnd("ia", 3, 8); b = [10, 12, 15, 20][rnd("ib", 0, 3)]; c = b + rnd("ic", 1, 6) * (rnd("id", 0, 2) ? 1 : -1);
+      return { n: n, head: "📊 Investing", text: "You buy " + a + " shares of a company at $" + b + " each. A year later each share is worth $" + c + ".", blanks: ["I paid: $", "Now they are worth: $", "Gain or loss, and how much:"], own: "",
+        key: a + " × $" + b + " = $" + (a * b) + " paid. " + a + " × $" + c + " = $" + (a * c) + " now. A " + (c > b ? "gain" : "loss") + " of $" + Math.abs(a * c - a * b) + "." }; }
+    a = [5, 8, 10, 12][rnd("ra", 0, 3)]; b = [200, 300, 400, 500][rnd("rb", 0, 3)]; c = [50, 100][rnd("rc", 0, 1)];
+    return { n: n, head: "🛡️ Risk and insurance", text: "Insurance on a bike costs $" + a + " a month. The bike is stolen, and a new one costs $" + b + ". Your deductible is $" + c + ".", blanks: ["One year of insurance: $", "The insurance pays: $"], own: "A warning sign of a scam that I know:",
+      key: "12 × $" + a + " = $" + (12 * a) + " for the year. $" + b + " − $" + c + " = $" + (b - c) + " from the insurance; you pay the $" + c + " deductible. Scam warning signs: it rushes you, asks for secrets or gift cards, or sounds too good to be true." };
+  };
+  // the own-words box: three of the child's word cards (no number question) of the newest stage, a different three each week
+  // (five when the page has only one ask and no sorting box)
+  function m5Words(ctx, stage, wn, many) {
+    var pre = "", list = [], defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};
+    M5_PRE.forEach(function (m) { if (m[0] === stage) pre = m[1]; });
+    if (!pre) return [];
+    (msCards(ctx)[stage] || []).forEach(function (p) { if (!/\d/.test(p) && list.indexOf(p) < 0) list.push(p); });
+    var k = many ? 5 : 3, out = [], at = ((wn - 1) * k) % Math.max(list.length, 1);
+    for (var i = 0; i < Math.min(k, list.length); i++) { var p = list[(at + i) % list.length]; out.push({ q: p.slice(pre.length), a: typeof defs[p] === "string" ? defs[p] : "" }); }
+    return out;
+  }
+  var msWeek15 = msWeek;
+  msWeek = function (ctx, kidId, weekNum) {
+    var w = msWeek15(ctx, kidId, weekNum);
+    if (!w || !(w.stage >= 16)) return w;
+    var words = m5Words(ctx, w.stage, Math.max(parseInt(weekNum, 10) || 1, 1), !w.sort && w.asks.length < 2);   // one stage and nothing to sort: five words, so the page is not mostly empty
+    if (words.length) { w.words = words; if (w.sort && w.asks.length > 2) w.asks = w.asks.slice(-2); }
+    if (!w.sort && w.asks.length === 1) {   // one stage so far: a second ask of the same kind, with other numbers
+      var seed2 = "msense2|" + (kidId || "") + "|" + Math.max(parseInt(weekNum, 10) || 1, 1);
+      var again = msAsk(w.asks[0].n, function (tag, lo, hi) { return hi <= lo ? lo : lo + cbSeeded(seed2 + tag, 7) % (hi - lo + 1); });
+      if (again.text !== w.asks[0].text) { again.own = ""; w.asks.push(again); }
+    }
+    return w;
+  };
+  var msBody15 = msBody;
+  msBody = function (w, c) {
+    var h = msBody15(w, c);
+    if (!w || !w.words || !w.words.length) return h;
+    var box = '  <div class="ms-own" style="flex-shrink:0;background:#fff;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:5px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:' + c.dark + ';">✍️ In your own words — write what you know</div>\n' +
+      w.words.map(function (x) {
+        return '    <div class="ms-word" style="font-size:14px;font-weight:700;line-height:1.3;color:' + c.ink + ';">' + msEsc(x.q) + '</div>\n    <div style="border-bottom:2px solid ' + c.light + ';height:22px;"></div>\n';
+      }).join("") + '  </div>\n';
+    var at = h.indexOf('  <div class="ms-ask"');
+    if (at < 0) at = h.indexOf('  <div class="ms-talk"');
+    if (at < 0) at = h.lastIndexOf('</div>\n');
+    return h.slice(0, at) + box + h.slice(at);
+  };
+  var msKey15 = msKey;
+  msKey = function (w) {
+    var out = msKey15(w);
+    if (w && w.words) w.words.forEach(function (x, i) { out.push([i ? "" : "In your own words", x.q + " " + (x.a || "See the back of the drill card.")]); });
+    return out;
+  };
+  // NB_MONEY56_END
 
   // NB_MUSIC_START — 🎵 the weekly "Music" page, from the child's own 🎵 Music Path cards (Andrew 2026-12-24, on the "Missing
   // subjects" list of the 3rd–4th readiness report, music at every grade: "send out tons of sessions and get all the things

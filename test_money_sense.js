@@ -13,7 +13,8 @@
 //   5. the fixture: test_fixtures/money_sense_out.js takes it all out (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const FX = require("./test_fixtures/money_sense_out.js");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const M56 = require("./test_fixtures/money_56_out.js");   // 🏦 MONEY56 (stages 16–20, 2026-12-25) is newer: taken out first, so this file tests stages 8–15 as they were
+const HTML = M56.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), NBSRC = M56.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

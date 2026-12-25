@@ -24,6 +24,7 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./money_56_out.js").out(s);   // 🏦 MONEY56 (2026-12-25) reads this block's stage list for the cards its Stage 18 shares: taken out first
   const t = cut(s, "// RATIOPATH_START", "// RATIOPATH_END\n", "ratio_path_out"); if (t == null) return s;
   return PIECES.reduce((x, p, i) => { const at = x.indexOf(p);
     if (at < 0 || x.indexOf(p, at + 1) >= 0) throw new Error("ratio_path_out: piece " + i + " not found once: " + p.slice(0, 80));
