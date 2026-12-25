@@ -631,6 +631,9 @@
   //    the same week built again gives the same pages; a week before the set started prints nothing and stores nothing.
   //  • A set with a key: the key page(s) for the days printed go at the end of the parent book. A child's copy never has one.
   //  • A page of the set is tagged with its day and the set's name, so the tablet's Today list and pages-a-day count it.
+  //  • Step 4 (her words 2026-12-24: "a learning page I want the kids to do daily like Lincoln and Ellis", and the plan's
+  //    "certain days or once a week"): a set may name its days, days:["monday","wednesday"]. It prints on those days only, in
+  //    order, and its place moves on by the days it really printed. No days named = every school day, as before.
   // Pictures are data URIs or https only; a title is the family's own words and is escaped. Nothing here reads or writes saved data.
   var MYP_THEME = { accent: "#2563eb", ink: "#0f172a", muted: "#64748b", font: "'DM Sans','Nunito',Arial,sans-serif", bg: "#eff6ff" };
   function mypEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -666,7 +669,8 @@
     var G = ctx.weekData ? (Array.isArray(ctx.weekData) ? ctx.weekData[0] : ctx.weekData) : null, dates = (G && G.dates) || {};
     return Object.assign({}, ctx, { _myp: { wk: wk, dates: dates, sets: sets.map(function (s) {
       var total = parseInt(s.total, 10); if (!(total > 0)) total = Object.keys((s.pages && s.pages.day) || {}).length;
-      return { id: String(s.id), title: String(s.title == null || s.title === "" ? "My pages" : s.title), src: s, total: total, start: total > 0 ? dgStart(s.cursor, wk, total) : 0, byDay: {}, order: [], ns: [], over: 0 };
+      var own = mypList(s.days).filter(function (d) { return NB_TAG_DAYS.indexOf(d) >= 0; });   // step 4: days:["monday","wednesday"] = only those days; none named = every school day
+      return { id: String(s.id), title: String(s.title == null || s.title === "" ? "My pages" : s.title), src: s, total: total, days: own.length ? own : null, start: total > 0 ? dgStart(s.cursor, wk, total) : 0, byDay: {}, order: [], ns: [], over: 0 };
     }) } });
   }
   // one school day's pages, every set in turn; a day asked for twice gets the same page twice
@@ -674,6 +678,7 @@
     var out = [];
     M.sets.forEach(function (S) {
       if (S.start < 1) return;   // before this set started (or an empty set): nothing prints, nothing is stored
+      if (S.days && S.days.indexOf(day) < 0) return;   // step 4: a set with its own days rests on the others, and skips no page
       var n = S.byDay[day];
       if (n == null) { n = S.start + S.order.length; if (n > S.total) { S.over++; return; } S.byDay[day] = n; S.order.push(day); S.ns.push(n); }
       var imgs = (S.src.pages && S.src.pages.day) || {};
