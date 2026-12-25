@@ -7,6 +7,8 @@
 //       no other deck, at most two from one deck, a different set the next day
 //   (d) the answers are only on the grown-up's page
 //   (e) Short practice is left alone; the same week built twice is the same
+//   (f) with the daily ladders on (what the ✨ set-up does), the day's-practice daily page carries the card too, and the
+//       daily page is the same builder again after a build (fix 2026-12-25, from the walk as a new 3rd and 4th grade family)
 // Names, words and numbers in here are made up.
 "use strict";
 process.env.TZ = "America/New_York";
@@ -26,7 +28,7 @@ ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === old
 ok(/2026-12-24/.test(BLK) && /get it\s+\/\/ all into units|get it all into units/.test(BLK.replace(/\n\s*\/\/\s*/g, " ")) && /2026-12-18/.test(BLK), "the block cites the ask, the rule and their dates");
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(BC) && !/https?:\/\//.test(BLK) && !/🔀/.test(BLK), "no DOM, no Firebase, no storage, no window, no outside address, no 🔀");
 ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(BC), "no child's or family's name in the block's code");
-ok(/finally \{ LTM_CUR = null; \}/.test(BLK), "the week's state is put back after a build");
+ok(/finally \{ lbDailyPage = ltmTop; LTM_CUR = null; \}/.test(BLK) && (BC.match(/lbDailyPage = /g) || []).length === 2, "the week's state and the daily page builder are put back after a build");
 
 const load = (c, types) => { const w = { haNbTypeOf: (k) => (types || {})[k] || "" }; new Function("window", "document", c)(w, undefined); return w.HoweNotebooks; };
 const TYPES = { ben: "lib12", cy: "lib34", dee: "lib56", sam: "lib78", zara: "g4" };
@@ -78,6 +80,20 @@ console.log("(e) Short practice, and the same week twice");
   ok(both(NB.generate("cy", ctxFor("cy", "3rd Grade", { masteryItems: CARDS }))) === both(o), "the same week built again is the same");
   const next = NB.generate("cy", ctxFor("cy", "3rd Grade", { masteryItems: CARDS, weekNum: "week17" })), N = dailies(next).map(text).map(cardOf);
   ok(N[0] === cardOf(D[0]) && N.join("|") !== D.map(cardOf).join("|"), "another week starts with the learning cards again and takes its own turn through the learned ones"); }
+
+console.log("(f) with the daily ladders on");
+{ const L = NB.ladders, FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" }, lads = {};
+  Object.keys(FILES).forEach((k) => { const tr = L.track(k, JSON.parse(rd("ladders/" + FILES[k] + ".json")), k === "number" ? { shared: true } : undefined), lv = L.defaultLevel(k, "3") || null;
+    const st = { on: true, lv: lv, lvFrom: "grade", opt: false, cur: null, days: null, wf: null };
+    lads[k] = Object.assign(st, { ready: true, next: lv ? L.next(tr, st, 16, L.perWeek[k]) : null }); });
+  const withLad = (extra) => ctxFor("cy", "3rd Grade", Object.assign({ masteryItems: CARDS, ladders: lads }, extra || {}));
+  const lo = NB.generate("cy", withLad()), LD = dailies(lo).map(text), plain = NB.generate("cy", withLad({ masteryItems: [] }));
+  ok(LD.length === 5 && LD.every((t) => /circle the letter/i.test(t)), "the ladders are on: each daily page is the day's-practice page", LD.length);
+  ok(LD.every((t) => t.indexOf(MATH) >= 0) && /1\. 7×8 =/.test(cardOf(LD[0])) && /9×9/.test(cardOf(LD[1])), "each of those five pages carries Today's math, the same questions as without the ladders", LD.map((t) => t.indexOf(MATH) >= 0));
+  ok(text(lo.student).split(MATH).length - 1 === 5 && /Monday: 1\. 56 · 2\. 54 · 3\. 69/.test(text(lo.parent)), "once a day on the child's pages, and the parent guide's answers match them");
+  ok(text(plain.student).indexOf(MATH) < 0 && text(plain.parent).indexOf(MATH) < 0 && both(plain) === both(OLD.generate("cy", withLad({ masteryItems: [] }))), "the same child with no math card: no card, no answers line, byte for byte as before");
+  ok(both(NB.generate("cy", withLad())) === both(lo) && both(NB.generate("cy", ctxFor("cy", "3rd Grade", { masteryItems: CARDS }))) === both(o), "built again, with and without the ladders: the same (the daily page builder was put back)");
+  ok(both(NB.generate("dee", withLad({ nbKidName: "Dee", kidName: "Dee", grade: "5th Grade" }))) === both(OLD.generate("dee", withLad({ nbKidName: "Dee", kidName: "Dee", grade: "5th Grade" }))), "a 5th–6th notebook built right after, ladders on: byte for byte as before"); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
