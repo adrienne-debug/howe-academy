@@ -61155,6 +61155,101 @@ MON_STAGES.push(
     ["Borrowing math",_msnF(15,[((p,b)=>["You borrow "+_msnD(p)+" and pay back "+_msnD(b)+", so what did borrowing cost?",_msnD(b-p)])(50,55),((p,r)=>["You borrow "+_msnD(p)+" at "+r+" percent interest for one year, so how much do you pay back?",_msnD(p+p*r/100)])(100,10),
       ((o,m)=>["You owe "+_msnD(o)+" and pay "+_msnD(m)+" a month, so how many months until it is paid?",(o/m)+" months"])(40,8),((c,m,n)=>["A bike costs "+_msnD(c)+" in cash or "+_msnD(m)+" a month for "+n+" months, so how much more is paying monthly?",_msnD(m*n-c)])(100,10,12)])]]});
 // MONEYSENSE_END
+// MONEY56_START — 🏦 Money Path stages 16–20, money for 5th and 6th grade (Adrienne 2026-12-25: "Build all five pieces", her
+// tap on the card under the check of the all-grade units for 5th–6th holes; this is piece 3, money. The check found the path
+// three or four stages short for that age: banks and checking, paychecks and taxes, investing — one card — and insurance and
+// risk — none — plus unit price and scams. Her rules: everything a kid learns in the notebook comes from a unit that is on and
+// feeds the drill (2026-12-18); "we actually need to merge these overlaps and make sure current families have credit for what
+// they have done" (2026-12-24)). Five stages follow Borrowing, in the same "Money" flip deck:
+//   16 Banks and ways to pay · 17 Paychecks and taxes · 18 Smart shopping · 19 Investing · 20 Risk, insurance and scams
+// The topics are the areas of the national personal finance standards the path did not reach (payment methods and accounts,
+// what changes net income, investing, risk and insurance, keeping private information safe). No tax rate, limit or date that
+// changes from year to year is on a card.
+// SHARED, NOT COPIED: unit price, sales, tips and sales tax are already cards of the Ratios, Percents & Negative Numbers
+// Path. Stage 18 takes those very cards (M56_SHARE: same deck, same name, same back, same family), so a child has ONE card
+// and credit in both units, whichever gets there first. They are read from that unit's own stage list when the decks are
+// built; a tree without that unit keeps Stage 18's own word cards only.
+// Stages 1–15 and their cards are not touched, so a child on the path keeps their place and every card's credit; a family
+// that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 4). Every Money card's
+// name starts with its stage's words (M56_PRE, joined to MSN_PRE) — notebooks.js NB_MONEY56 reads them for the weekly Money
+// Sense page. A number answer is worked out here from the card's own numbers. Money card names hold no "$", "." or "%" (they
+// are keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEY56.
+const M56_PRE={16:"Banking: ",17:"Paycheck: ",18:"Shopping: ",19:"Investing: ",20:"Risk: "};
+Object.assign(MSN_PRE,M56_PRE);
+const M56_SHARE_DECK="Ratios and Percents";
+// the families Stage 18 shares, in teaching order: [family, only the cards whose name matches (null = all of them)]
+const M56_SHARE=[["Unit rates",/ dollars /],["Using a unit rate",/ dollars /],["The better buy",null],["Sales",null],["Tips and tax",null]];
+MON_STAGES.push(
+  {n:16,label:"Banks and ways to pay",deck:"Money",fams:[
+    ["Bank accounts",_msnF(16,[["What is a checking account?","A bank account for the money you spend and pay bills with."],["What is a savings account?","A bank account for money you are keeping for later. It earns interest."],
+      ["What is a balance?","The amount of money in an account right now."],["What is a bank statement?","A list from the bank of everything that went into and out of an account."],
+      ["What is a credit union?","A kind of bank that is owned by its members."],["What keeps your money safe if a bank fails?","Deposit insurance from the government, up to a limit."],
+      ["What is a fee?","Money a bank or a business charges for a service."],["What is an overdraft?","Spending more than is in the account. Banks often charge a fee for it."]])],
+    ["Ways to pay",_msnF(16,[["What is a check?","A signed paper that tells your bank to pay someone from your account."],["What is a PIN?","A secret number that lets you use your card. Never share it."],
+      ["What is an ATM?","A machine where you can take out or put in money with your card."],["What is direct deposit?","Pay that goes straight into a bank account, with no paper check."],
+      ["What is an online payment?","Paying over the internet from a card or a bank account."],["Which is safer to carry on a trip, a lot of cash or a debit card?","A debit card. Lost cash is gone, but a lost card can be shut off."],
+      ["What should you look for on a bank statement?","Mistakes, and payments you did not make."]])],
+    ["Banking math",_msnF(16,[((a,b)=>["Your account has "+_msnD(a)+" and you deposit "+_msnD(b)+", so what is the balance?",_msnD(a+b)])(80,25),
+      ((a,b)=>["Your account has "+_msnD(a)+" and you pay "+_msnD(b)+" with your debit card, so what is the balance?",_msnD(a-b)])(60,18),
+      ((a,b,c)=>["Your account has "+_msnD(a)+", then you deposit "+_msnD(b)+" and take out "+_msnD(c)+", so what is the balance?",_msnD(a+b-c)])(40,15,20),
+      ((a,b)=>["Your account has "+_msnD(a)+" and you try to pay "+_msnD(b)+", so how much are you short?",_msnD(b-a)])(30,45)])]]},
+  {n:17,label:"Paychecks and taxes",deck:"Money",fams:[
+    ["Paycheck words",_msnF(17,[["What is gross pay?","All the pay you earn, before anything is taken out."],["What is a deduction?","Money taken out of your pay before you get it, like taxes."],
+      ["What is a pay stub?","The paper that shows your pay and everything taken out of it."],["What is a pay period?","The stretch of time one paycheck covers, like two weeks."],
+      ["Which is bigger, gross pay or net pay?","Gross pay. Net pay is what is left after the deductions."],["What is overtime?","Extra hours of work, often at higher pay."],
+      ["What do we call the person or business you work for?","An employer"],["What is a benefit at a job?","Something a job gives you besides pay, like health insurance or paid days off."]])],
+    ["Taxes",_msnF(17,[["What is income tax?","A tax on the money people earn."],["What is sales tax?","A tax added to the price of things you buy."],["What is property tax?","A tax on land and buildings that people own."],
+      ["What is Social Security?","A program, paid for by a tax on paychecks, that pays people who are retired or cannot work."],["What is Medicare?","A program, paid for by a tax on paychecks, that helps older people pay for health care."],
+      ["What is a tax return?","A form people send in each year that shows what they earned and what tax they owe."],["What is a tax refund?","Money you get back when more tax was taken out of your pay than you owed."]])],
+    ["Paycheck math",_msnF(17,[((h,w)=>["You work "+h+" hours at "+_msnD(w)+" an hour, so what is your gross pay?",_msnD(h*w)])(6,12),
+      ((g,d)=>["Your gross pay is "+_msnD(g)+" and "+_msnD(d)+" is taken out, so what is your net pay?",_msnD(g-d)])(200,40),
+      ((g,p)=>["Your gross pay is "+_msnD(g)+" and "+p+" percent is taken out for taxes, so what is your net pay?",_msnD(g-g*p/100)])(300,10),
+      ((w,h,d)=>["You earn "+_msnD(w)+" an hour and work "+h+" hours a day, so what do you earn in "+d+" days?",_msnD(w*h*d)])(15,8,5)])]]},
+  {n:18,label:"Smart shopping",deck:"Money",fams:[
+    ["Shopping words",_msnF(18,[["What is a unit price?","The price for one of something, like one ounce or one item."],["How do you find a unit price?","Divide the price by how many you get."],
+      ["What is the better buy?","The one with the lower unit price, if you will use all of it."],["Is the bigger package always the better buy?","No. Check the unit price, and buy only what you will use."],
+      ["What is a discount?","An amount taken off the price."],["What is a coupon?","A ticket or code that takes money off the price."],
+      ["What is a store brand?","A store\u2019s own product. It often costs less than a name brand."],["What is an impulse buy?","Something you buy all of a sudden, without planning to."],
+      ["What is a warranty?","A promise to fix or replace something if it breaks within a set time."],["What is a return policy?","A store\u2019s rules for bringing something back and getting your money back."],
+      ["What is comparison shopping?","Checking the price and the quality at more than one place before you buy."]])]]},
+  {n:19,label:"Investing",deck:"Money",fams:[
+    ["Investing words",_msnF(19,[["What is a stock?","A small piece of ownership in a company."],["What do we call a person who owns stock in a company?","A shareholder"],
+      ["What is a bond?","A loan you make to a company or a government. It pays you back with interest."],["What is a mutual fund?","A basket of many stocks or bonds that many people own together."],
+      ["What is a dividend?","A part of a company\u2019s profit that it pays to its shareholders."],["What is the stock market?","The place where people buy and sell stocks."],
+      ["What is a return on an investment?","The money an investment makes or loses."],["What is inflation?","Prices going up over time, so a dollar buys less."],
+      ["What is a retirement account?","An account for saving and investing for the years after you stop working."]])],
+    ["Risk and reward",_msnF(19,[["What is risk in investing?","The chance of losing some or all of your money."],["How do risk and return go together?","An investment that could earn more most often has more risk."],
+      ["What does it mean to diversify?","To spread your money over many investments, so one loss hurts less."],["Which has less risk, a savings account or a stock?","A savings account"],
+      ["Which has grown more over many years, savings accounts or stocks?","Stocks, but with ups and downs along the way."],["Why does it help to start investing when you are young?","The money has more years to grow."]])],
+    ["Investing math",_msnF(19,[((n,p)=>["You buy "+n+" shares at "+_msnD(p)+" each, so how much do you pay?",_msnD(n*p)])(5,10),
+      ((b,s)=>["You buy a share for "+_msnD(b)+" and sell it for "+_msnD(s)+", so what is your gain?",_msnD(s-b)])(20,26),
+      ((b,s)=>["You buy a share for "+_msnD(b)+" and sell it for "+_msnD(s)+", so what is your loss?",_msnD(b-s)])(30,24),
+      ((n,d)=>["You own "+n+" shares and each one pays a "+d+" dollar dividend, so how much do you get?",_msnD(n*d)])(10,2),
+      ((p,r)=>["An investment of "+_msnD(p)+" grows "+r+" percent in a year, so what is it worth then?",_msnD(p+p*r/100)])(200,10)])]]},
+  {n:20,label:"Risk, insurance and scams",deck:"Money",fams:[
+    ["Insurance words",_msnF(20,[["What is a risk?","The chance that something bad or costly will happen."],["What is insurance?","You pay a little on a schedule, and the insurance company pays most of a big cost if something bad happens."],
+      ["What is a premium?","The amount you pay for insurance, often every month."],["What is a deductible?","The part of a loss you pay yourself before the insurance pays the rest."],
+      ["What is an insurance claim?","Asking the insurance company to pay for a loss."],["What is an insurance policy?","The agreement that says what the insurance covers."],
+      ["What does health insurance help pay for?","Doctor visits, medicine and hospital care."],["What does car insurance help pay for?","Damage and injuries from a car crash."],
+      ["What does home insurance help pay for?","Damage to a home and the things in it, from a fire, a storm or a theft."],["How can you lower a risk without insurance?","Be careful: wear a helmet, lock your bike, and keep an emergency fund."]])],
+    ["Scams and staying safe",_msnF(20,[["What is a scam?","A trick to get your money or your private information."],["What is identity theft?","When someone uses your name and private information to steal money or to borrow in your name."],
+      ["What is phishing?","A fake message that pretends to be from a real company to get your password or your numbers."],["What information should you keep private?","Passwords, PINs, your Social Security number, and card and account numbers."],
+      ["A message says you won a prize but must pay first, so what should you do?","Do not pay and do not click. Tell a grown-up. It is a scam."],["What are warning signs of a scam?","It rushes you, asks you to keep a secret, asks for gift cards, or sounds too good to be true."],
+      ["A deal sounds too good to be true, so what is it most likely?","A scam"],["What makes a strong password?","It is long, hard to guess, different for every account and never shared."]])],
+    ["Insurance math",_msnF(20,[((p)=>["Insurance costs "+_msnD(p)+" a month, so how much is it for a year?",_msnD(p*12)])(10),
+      ((c,d)=>["A repair costs "+_msnD(c)+" and your deductible is "+_msnD(d)+", so how much does the insurance pay?",_msnD(c-d)])(800,100),
+      ((c,d)=>["A repair costs "+_msnD(c)+" and your deductible is "+_msnD(d)+", so how much do you pay?",_msnD(Math.min(c,d))+". The cost is less than the deductible, so you pay it all."])(300,500)])]]});
+// The decks, with Stage 18's shared cards: the other unit's own card (name, back, family), on that unit's own deck, in the
+// order above, after every Money card. A card it does not have (or a tree without that unit) is left out. Pure.
+function m56Shared(){ let src=null; try{ src=RPN_STAGES; }catch(e){ src=null; } if(!Array.isArray(src)) return [];
+  const out=[]; M56_SHARE.forEach(([fam,only])=>{ src.forEach(st=>(st.fams||[]).forEach(f=>{ if(f[0]!==fam||f[2]||!Array.isArray(f[1])) return;
+    f[1].forEach(c=>{ if(Array.isArray(c)&&(!only||only.test(c[0]))&&!out.some(x=>x.name===c[0])) out.push({name:c[0],def:c[1],family:fam}); }); })); });
+  return out; }
+const _monDecks15=_monDecks;
+_monDecks=function(){ const ds=_monDecks15(), sh=m56Shared(); if(!sh.length) return ds;
+  let o=Math.max(0,...ds.map(d=>d.cards.length?d.cards[d.cards.length-1].order:0));
+  return ds.concat([{ key:M56_SHARE_DECK, mode:"flip", introCap:2, groupBy:"family", cards:sh.map(c=>({name:c.name,def:c.def,family:c.family,stage:18,order:++o})) }]); };
+// MONEY56_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -61194,9 +61289,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:3,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense (＋ Add the new stages)
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:4,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense · 🏦 MONEY56: 4 = stages 16–20, money for 5th and 6th grade (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Then, for 5th and 6th grade: banks and ways to pay, paychecks and taxes, smart shopping (unit prices, sales and tips, on cards shared with the Ratios, Percents & Negative Numbers Path), investing, and risk, insurance and scams. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up

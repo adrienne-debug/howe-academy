@@ -2286,6 +2286,42 @@ families have credit for what they have done").
 - Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
   paper or a tablet; Burris / DeWalt copies.
 
+## MONEY56
+
+🏦 Money Path stages 16–20, **money for 5th and 6th grade** (Adrienne 2026-12-25: "Build all five pieces", her tap on the card
+under the check of the all-grade units for 5th–6th holes; piece 3, money. The check found banks and checking, paychecks and
+taxes, investing, insurance and risk, unit price and scams missing or one card deep).
+
+- index.html **MONEY56** (right under MONEYSENSE_END): `MON_STAGES.push` of five stages in the **Money** flip deck, 90 cards:
+  16 **Banks and ways to pay** (19), 17 **Paychecks and taxes** (19), 18 **Smart shopping** (11 words), 19 **Investing** (20),
+  20 **Risk, insurance and scams** (21). Topics = the areas of the national personal finance standards the path had not reached
+  (payment methods and accounts, what changes net income, investing, risk and insurance, keeping private information safe).
+  Only the standards' area lists were read (the benchmark PDFs would not open from the cloud). No rate, limit or date that
+  changes from year to year is on a card (deposit insurance is "up to a limit").
+- Names start with the stage's words (`M56_PRE`, joined into `MSN_PRE`): "Banking: ", "Paycheck: ", "Shopping: ",
+  "Investing: ", "Risk: ". Number backs are worked out from the card's own numbers. No `$`, `.` or `%` in a Money card's name.
+- **Shared, not copied:** Stage 18's unit price, sales and tip cards are the Ratios, Percents & Negative Numbers Path's own
+  (`M56_SHARE`: the money ones of "Unit rates" and "Using a unit rate", all of "The better buy", "Sales", "Tips and tax"; 16
+  cards). `_monDecks` is wrapped: the Money Path gets a third deck with that unit's own key, style, names, backs and families,
+  read from its stage list when the record is built (`m56Shared`; a tree without that unit gives no third deck). Same deck +
+  same name = one card for the child, credit in both units. A child put on Stage 18 starts with two words and two shared cards.
+- **Credit and place:** stages 1–15 and their cards are not touched. `money_path` is **starterVer 4**; a family that has the
+  path taps ＋ Add the new stages (STARTERUP): 90 card writes + 1 new deck + 5 stage writes, nothing under `kidStage` or `mastery`.
+- Notebook (notebooks.js **NB_MONEY56**, right under NB_MONEYSENSE; no hook-up line of its own): adds the five stages to
+  `MS_PRE` / `MS_TALK` and wraps `msAsk` (a bank balance, a paycheck, the better buy by unit price, shares bought and sold, a
+  year of insurance and a deductible; new numbers every week), `msWeek`, `msBody` and `msKey` (an **In your own words** box:
+  three of the child's own word cards of the newest stage, the backs on the grown-up's page only; five words and a second ask
+  when only one stage is reached; the newest two asks instead of three when the sorting box is also on the page). A child
+  whose newest stage is 15 or lower gets the page exactly as before. Fit measured headless only (five notebooks, 816 × 1056).
+- The places that build from the unit list: family (measure) and survey row (Math) are the path's own and unchanged; the page
+  tag stays "Money sense" (pages a day and the day menu); grade starts stay in the grade starts table (the 5th–6th grade
+  starts block sets 5th = stage 10, 6th = stage 13; the new stages are reached from there); no placement check covers money.
+- Tests: `test_money_56.js`; fixture `test_fixtures/money_56_out.js` (`out` and `nb`), which `money_sense_out.js` and
+  `ratio_path_out.js` call first; `test_money_sense.js` and `test_ratio_path.js` take it out at load.
+- Not done: the Lesson guide line on the library guide still says "needs and wants up to borrowing"; a child on Stage 18 with
+  the shared cards also gets the Ratios and percents notebook page (those cards are that page's); not seen on real paper or a
+  tablet; Burris / DeWalt copies.
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the

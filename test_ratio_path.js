@@ -15,7 +15,7 @@
 //   7. the fixture: test_fixtures/ratio_path_out.js takes RATIOPATH out of both files (control_chain.js finds it)
 //   8. the places that build from the unit list: its family, its subject row on the setup survey, its place in the unit paths
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/money_56_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🏦 MONEY56 (2026-12-25) shares this path's unit price, sales and tip cards into the Money Path: taken out first (test_money_56.js holds the sharing)
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/ratio_path_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
