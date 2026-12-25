@@ -3350,3 +3350,11 @@ the whole list and never offers "＋ Start more". The first day is held by GRADE
 seats only that many learning cards) and by pages a day. `later:true` on a row no longer does anything.
 - Fixture `test_fixtures/one_tap_out.js` (controlChain "2026-12-26b"); `grade_starts_out.js` runs it first; `test_grade_starts`
   and `test_grade_pace` pin the two taps and take it out first. Test: `test_one_tap.js`.
+
+## LOOK34
+
+(New block in notebooks.js, 2026-12-24, right under LOOKCOUNT.) Piece 15 of the 3rd–4th build. With a kids' picture look on, the
+📚 3rd–4th daily page puts the look's picture and cheer of the day in front of "My goal for today" (LOOKFUN's `LKF_DAY` cheers)
+and gives the goal box and the Closing the day box the look's soft colour. No faces and no shapes to colour (those are the
+1st–2nd page's). Wraps `lbMorning` and `lbClose` for `lbLv("3-4")` only; Plain and every other band are unchanged.
+- Fixture `test_fixtures/look34_out.js` (.nb); `look_fun_out.js` runs it first. Test: `test_look34.js` (fit measured in Chromium).
