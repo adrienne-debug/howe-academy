@@ -35666,6 +35666,30 @@ nbBudgetCardHtml=function(kid,pn){ const h=ownBudget0(kid,pn); try{ return ownBu
 const ownGames0=mpSettingsHtml;
 mpSettingsHtml=function(kid){ const h=ownGames0(kid); try{ return ownGamesSwap(h,kid); }catch(e){ return h; } };
 // OWNMORE_END
+// OWNNOTE_START — a note in the study session editor (2026-12-25; the last piece of her 2026-12-24 ask that the pace controls
+// "not be duplicated controls in mastery with drills … lets make it make sense"). The 🎚 Minutes a day dial (MLDIAL) also sets, on
+// each of its taps, a study session's New/day and Cards a sitting (a deck or Daily Study session that is not in the new-card
+// budget) and a Mix's Finish line. Those three STAY changeable here — one session can be given more than another, which the dial's
+// even split cannot do (the pick put to her 2026-12-25 as "Keep them changeable"; easy to change later). What was missing is
+// that nothing said the dial would set them again. So, for a child whose Minutes a day is SET, the editor shows one line under
+// those numbers: "🎚 <child>’s Minutes a day (N min) sets New/day and Cards a sitting each time it is changed. A change you make
+// here holds until then." No line for a session in the budget (the dial leaves its New/day alone), nor for a child with no
+// Minutes a day set. READ ONLY: no write, no stored key; the form, its buttons and its Save are untouched.
+function ownNoteHtml(kid,f){
+  const d=ownDial(kid); if(!d||!f) return "";
+  const what=f.kind==="mix"?"the Finish line":((f.kind==="deck"||f.kind==="all")&&!f.budgetRole)?"New/day and Cards a sitting":""; if(!what) return "";
+  return '<div class="own-note" style="font-size:11.5px;color:#334155;margin-top:6px;line-height:1.5">🎚 '+scpE((typeof scpKidName==="function")?scpKidName(kid):kid)+'’s Minutes a day ('+d.minutes+' min) sets '+what+' each time it is changed. A change you make here holds until then.</div>';
+}
+// Where the line goes in the form as drawn: under the Mix finish line's own hint, or right above "In the new-card budget".
+function ownNoteSwap(html,kid,f){
+  const note=ownNoteHtml(kid,f); if(!note||typeof html!=="string") return html;
+  if(f.kind==="mix"){ const m='done at this many; Keep going for the rest. 0 = all</div>', a=html.indexOf(m); return a<0?html:html.slice(0,a+m.length)+note+html.slice(a+m.length); }
+  const m='">In the new-card budget</div>', a=html.indexOf(m); if(a<0) return html;
+  const at=html.lastIndexOf('<div style="',a); return at<0?html:html.slice(0,at)+note+html.slice(at);
+}
+const ownSessForm0=_mhqRenderSessForm;
+_mhqRenderSessForm=function(kid){ const h=ownSessForm0(kid); try{ return ownNoteSwap(h,kid,(typeof mhqSessForm!=="undefined")?mhqSessForm:null); }catch(e){ return h; } };
+// OWNNOTE_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
