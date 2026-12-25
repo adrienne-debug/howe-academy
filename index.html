@@ -5923,6 +5923,7 @@ function initFb() {
     });
     if(typeof rfListen==="function") rfListen();   // 📖 READFLOW: the family's reading flow (settings/readFlow) arrives with the rest
     if(typeof uflListen==="function") uflListen();   // 🧭 UNITFLOW: the family's unit-path switches (settings/unitFlow) arrive with the rest
+    if(typeof svyListen==="function") svyListen();   // 🧭 SETUPSURVEY: the set-up survey’s family answers (settings/setup) arrive with the rest
     db.ref("notebookSettings").on("value",s=>{
       notebookSettings=s.val()||{};
       try{HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings));}catch(e){}
@@ -71611,6 +71612,386 @@ function svmMissing(){
   }).filter(Boolean);
 }
 // SURVEYMAP_END
+// SETUPSURVEY_START — 🧭 "Set up school": the new family's set-up survey, first version (her ask 2026-12-24: "it would have almost
+// like a little survey for the mom that goes through, like, do you want this unit or do you have your own? … very simple and very
+// easy to follow"; her six answers that day; the four screens she looked over as pictures and her go, 2026-12-24: "survey screens
+// yes go"). Four screens in one sheet:
+//   1  How will you use this? (our main school · beside our own curriculum · extra practice for a child in school · a light day)
+//      and the family's content setting (secular or Christian). The use only sets STARTING answers for a child who is new.
+//   2  Each child: grade, drill cards each day (Light · Regular · Full), notebook pages a day, each with a Recommended mark for the
+//      grade and "about N min" (her asks 2026-12-24: "add recommended note beside once grade is put in per age and how long it will
+//      take apx"; the three choices stay in ONE even row: one on a line of its own "makes your eyes think it doesnt belong in that
+//      catagory"). A child already using the app opens on what they have NOW, with a Now mark ("can it show apx where that
+//      student is now?"), so nothing changes for them unless Mom moves it.
+//   3  Nine subject rows per child: Use yours · We have our own · Skip. "Everyone" sets a row for every child at once. A row on
+//      "our own" asks once whether to add a little of our practice (it starts on "leave it out").
+//   4  The plan in plain words, then Save.
+// WHAT SAVE WRITES. The answers, in one multi-path update (Mom only, never in ?dryrun=1): settings/setup/use · faith · doneAt, and
+// per child notebookSettings/<kid>/setup/subjects/<row> = "own" | "skip" (nothing saved = "use yours") and
+// …/setup/ownPractice/<row> = true. Then it goes through the doors that were already there, each with its own guards and its own
+// one-field writes, and only for what Mom changed on the screen: the Notebook grade, ✨ the notebook set-up, ⏱ Short practice and
+// its practice days, pages a day, 🎚 Minutes a day, and the 🌱 one-tap start (which leaves out a row on "our own" or "skip", and
+// never touches a unit a child is already on). For a child already using the app the 🌱 start is a tick that starts OFF.
+// READERS for other blocks (asked behind typeof guards): svyFaith(kid) → "secular" (the start) | "christian"; svySubject(kid,row) →
+// "ours" (the start) | "own" | "skip"; svyOwnPractice(kid,row); svyUse(). A family that never opens the survey reads "secular" and
+// "ours" everywhere, so nothing changes for them. Her rule 2026-12-24: Mom settings live behind Mom's Day, so the door is a row on
+// Mom's Day ▸ School ▸ Notebooks (until the 🎚 Pace page is there to hold it), and one note on Mom's Day that she can close for
+// good ("could it be b and a": one invite, and the survey always there). Nothing is written when the app loads.
+const SVY_USES=[["main","\u{1F3EB}","This is our main school","Lessons, notebooks and drill cards for the whole school day."],
+  ["beside","\u{1F4DA}","Beside our own curriculum","We have books we love. Fill in around them."],
+  ["extra","\u{1F392}","Extra practice for a child in school","A little each day, after school or over the summer."],
+  ["light","\u{1F33F}","A light, child-led day","A few cards and a page or two. The rest of the day is ours."]];
+const SVY_DAYS=[["monday","Mon"],["tuesday","Tue"],["wednesday","Wed"],["thursday","Thu"],["friday","Fri"]];
+const SVY_LEVELS=["Light","Regular","Full"];
+let svyFam={}, _svyListening=false, _svy=null, _svyPeek=false;
+try{ const _sv=HA_LS.getItem("ha_setup"); if(_sv) svyFam=JSON.parse(_sv)||{}; }catch(e){}
+// The family's answers arrive with the app's other settings (one hook line where the listeners start).
+function svyListen(){
+  if(_svyListening||typeof db==="undefined"||!db) return; _svyListening=true;
+  try{ db.ref("settings/setup").on("value",function(s){ const v=s.val(); svyFam=(v&&typeof v==="object")?v:{};
+      try{ HA_LS.setItem("ha_setup",JSON.stringify(svyFam)); }catch(e){}
+    }); }catch(e){}
+}
+// ── the readers ──
+function svyFaith(kid){ return (svyFam&&svyFam.faith==="christian")?"christian":"secular"; }
+function svyUse(){ const v=svyFam&&svyFam.use; return SVY_USES.some(function(u){ return u[0]===v; })?v:""; }
+function svyKidSaved(kid){ try{ const s=(((notebookSettings||{})[kid])||{}).setup; return (s&&typeof s==="object")?s:{}; }catch(e){ return {}; } }
+function svySubject(kid,row){
+  let v="";
+  if(_svyPeek&&_svy&&_svy.kids[kid]) v=_svy.kids[kid].subj[row];   // the plan screen asks "what would start" with the answers on the screen
+  else v=(svyKidSaved(kid).subjects||{})[row];
+  return (v==="own"||v==="skip")?v:"ours";
+}
+function svyOwnPractice(kid,row){ return svySubject(kid,row)==="own"&&(svyKidSaved(kid).ownPractice||{})[row]===true; }
+// ── how much a day, by grade (estimates, always worded "about": 2026-12-24 page count of every notebook, no child timed) ──
+function svyBand(g){
+  if(g==="PreK"||g==="K") return {pages:3,min:25,step:6,floor:13};
+  const n=parseInt(g,10); if(!(n>=1)) return null;
+  if(n<=2) return {pages:4,min:30,step:6,floor:10};
+  if(n<=4) return {pages:4,min:40,step:8,floor:10};
+  return {pages:5,min:45,step:8,floor:10};
+}
+function svyNbMin(g,pages){ const b=svyBand(g); if(!b) return null; return Math.max(b.floor,b.min+(pages-b.pages)*b.step); }
+function svyPageChoices(g){ const b=svyBand(g); if(!b) return []; return [b.pages-1,b.pages,b.pages+1]; }
+// Light · Regular · Full in minutes of drill cards: the grade's own start on the 🎚 dial, 5 either way (10 from 25 minutes up)
+function svyDrillChoices(g){
+  const n=(g==="PreK")?-1:(g==="K"?0:parseInt(g,10)); if(!isFinite(n)) return [];
+  const b=(typeof mldBandFor==="function")?mldBandFor(n):null, m=b?b.min:15, d=m>=25?10:5;
+  return [Math.max(5,m-d),m,m+d];
+}
+function svyKids(){ return (typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.slice():[]; }
+// The units a child is on now: [{id, name, row, stage}]
+function svyOnNow(kid){
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, out=[];
+  Object.keys(us).sort().forEach(function(id){ const u=us[id]; if(!u||typeof u!=="object") return;
+    const st=(u.kidStage||{})[kid]; if(!((u.enrolled||{})[kid]||st)) return;
+    let row=""; try{ row=svmRowOf(u,id)||""; }catch(e){}
+    out.push({id:id,name:String(u.title||id),row:row,stage:(typeof st==="number"||typeof st==="string")?st:""}); });
+  return out;
+}
+// Is this child already using the app? (a unit on, or a Minutes a day dial Mom has set)
+function svyUsing(kid){
+  try{ if(svyOnNow(kid).length) return true; if(typeof mldDial==="function"&&mldDial(kid).stored) return true; }catch(e){}
+  return false;
+}
+// ── the answers on the screen (kept in memory until Save; closing the sheet keeps them, a reload drops them) ──
+function svyKidDraft(kid){
+  let g=""; try{ const lv=nbLevelGrade(kid); if(lv&&lv.from!=="before") g=lv.key; }catch(e){}
+  let min=null; try{ const d=mldDial(kid); if(d.stored) min=d.minutes; }catch(e){}
+  let pages=null, pagesOn=true; try{ const p=ptwOf(kid); pages=p.perDay; pagesOn=p.on; }catch(e){}
+  let short=false, days={}; try{ short=nbShortOf(kid); (nbShortDaysOf(kid)||[]).forEach(function(d){ days[d]=true; }); }catch(e){}
+  const sv=svyKidSaved(kid), subj={}, own={};
+  SVM_ROWS.forEach(function(r){ const v=(sv.subjects||{})[r[0]]; subj[r[0]]=(v==="own"||v==="skip")?v:"ours"; own[r[0]]=(sv.ownPractice||{})[r[0]]===true; });
+  const using=svyUsing(kid);
+  const d={kid:kid,using:using,grade:g,min:min,pages:pages,pagesOn:pagesOn,short:short,days:days,subj:subj,own:own,start:!using};
+  d.was={grade:g,min:min,pages:pages,short:short,days:Object.assign({},days)};
+  if(!using) svyStartAnswers(d,svyUse());
+  return d;
+}
+// A NEW child's starting answers, from the grade and the family's use. A child already using the app is never given these.
+function svyStartAnswers(d,use){
+  if(d.using) return;
+  const b=svyBand(d.grade), dc=svyDrillChoices(d.grade); if(!b||!dc.length){ d.min=null; return; }
+  const lightUse=(use==="extra"||use==="light");
+  d.min=lightUse?dc[0]:dc[1];
+  d.pages=(use==="beside"||use==="light")?b.pages-1:b.pages;
+  d.short=(use==="extra");
+}
+function svyNew(){
+  const kids={}; svyKids().forEach(function(k){ kids[k]=svyKidDraft(k); });
+  return {step:1,use:svyUse(),faith:svyFaith(),kids:kids,kid:svyKids()[0]||"",tab:"all",saved:null};
+}
+function svyD(i){ const k=svyKids()[i]; return (_svy&&k&&_svy.kids[k])||null; }
+// ── taps (each changes the answers on the screen only; nothing is saved until Save) ──
+function svyPickUse(v){ if(!_svy||!SVY_USES.some(function(u){ return u[0]===v; })) return; _svy.use=v;
+  Object.keys(_svy.kids).forEach(function(k){ svyStartAnswers(_svy.kids[k],v); }); svyDraw(); }
+function svyPickFaith(v){ if(!_svy) return; _svy.faith=(v==="christian")?"christian":"secular"; svyDraw(); }
+function svyPickKid(i){ const k=svyKids()[i]; if(!_svy||!k) return; _svy.kid=k; svyDraw(); }
+function svyPickTab(i){ if(!_svy) return; const k=svyKids()[i]; _svy.tab=(i<0||!k)?"all":k; svyDraw(); }
+function svyPickGrade(i,v){ const d=svyD(i); if(!d) return; v=String(v||""); if(v&&NB_LEVEL_CHOICES.indexOf(v)<0) return;
+  d.grade=v; if(!d.using) svyStartAnswers(d,_svy.use); svyDraw(); }
+function svyPickMin(i,m){ const d=svyD(i); m=parseInt(m,10); if(!d||!(m>=5)) return; d.min=m; svyDraw(); }
+function svyPickPages(i,n){ const d=svyD(i); n=parseInt(n,10); if(!d||!(n>=2&&n<=8)) return; d.pages=n; d.short=false; svyDraw(); }
+function svyPickShort(i,on){ const d=svyD(i); if(!d) return; d.short=(on===true); svyDraw(); }
+function svyPickDay(i,day){ const d=svyD(i); if(!d||!SVY_DAYS.some(function(x){ return x[0]===day; })) return; if(d.days[day]) delete d.days[day]; else d.days[day]=true; svyDraw(); }
+function svyPickSubject(i,row,v){ if(!_svy||!SVM_ROWS.some(function(r){ return r[0]===row; })) return; if(v!=="own"&&v!=="skip") v="ours";
+  const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
+  ks.forEach(function(k){ const d=_svy.kids[k]; if(!d) return; d.subj[row]=v; if(v!=="own") d.own[row]=false; }); svyDraw(); }
+function svyPickOwn(i,row,on){ if(!_svy) return; const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
+  ks.forEach(function(k){ const d=_svy.kids[k]; if(d&&d.subj[row]==="own") d.own[row]=(on===true); }); svyDraw(); }
+function svyPickStart(i,on){ const d=svyD(i); if(!d) return; d.start=(on===true); svyDraw(); }
+// ── what Save would start for a child, with the answers on the screen: {notebook:"<name>"|"", units:[names]} ──
+function svyStartPlan(kid){
+  const out={notebook:"",units:[]}, d=_svy&&_svy.kids[kid]; if(!d) return out;
+  if(d.grade!==d.was.grade) return out;   // a new grade is saved first; the list is only known after that
+  _svyPeek=true;
+  try{
+    try{ const p=(typeof nbSetupPlan==="function")?nbSetupPlan(kid):null; if(p&&p.type&&p.todo) out.notebook=String(p.label||""); }catch(e){}
+    let pl=[]; try{ if(typeof gruGrade==="function"&&gruGrade(kid)) pl=gruPlan(kid)||[]; else if(typeof pkuPlan==="function") pl=pkuPlan(kid)||[]; }catch(e){ pl=[]; }
+    out.units=pl.map(function(p){ return String(p.name||p.id); });
+  }finally{ _svyPeek=false; }
+  return out;
+}
+// ── drawing ──
+function svyPill(on,click,inner,extra){
+  return '<button onclick="'+click+'" aria-pressed="'+(on?"true":"false")+'" style="position:relative;min-height:56px;padding:10px 6px 8px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#1f2937;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer;line-height:1.25'+(extra||'')+'">'+inner+'</button>';
+}
+function svyTag(txt,bg,fg,side){ return '<span style="position:absolute;top:-9px;'+side+':6px;background:'+bg+';color:'+fg+';font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:10px;white-space:nowrap">'+txt+'</span>'; }
+function svyRow3(cells){ return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">'+cells.join("")+'</div>'; }   // one even row, never a wrap
+function svyChoice(on,click,label,sub,rec,now){
+  return svyPill(on,click,(rec?svyTag("Recommended","#fde68a","#78350f","left"):"")+(now?svyTag("Now","#bfdbfe","#1e3a8a","right"):"")+
+    '<div>'+label+'</div>'+(sub?'<div style="font-size:11px;font-weight:600;color:#6b7280;margin-top:2px">'+sub+'</div>':''));
+}
+function svyH(t,sub){ return '<div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:#17252A">'+t+'</div>'+(sub?'<div style="font-size:12.5px;color:#6b7280;line-height:1.45;margin-top:3px">'+sub+'</div>':''); }
+function svyLabel(t){ return '<div style="font-size:12px;font-weight:800;color:#1f2937;margin-top:16px">'+t+'</div>'; }
+function svyKidTabs(cur,fn,withAll){
+  const b=function(on,click,lbl){ return '<button onclick="'+click+'" style="flex:0 0 auto;padding:7px 14px;border-radius:20px;border:1.5px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">'+lbl+'</button>'; };
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">'+(withAll?b(cur==="all",fn+'(-1)','Same for everyone'):'')+svyKids().map(function(k,i){ return b(cur===k,fn+'('+i+')',esc(cap(k))); }).join("")+'</div>';
+}
+function svyUseHtml(){
+  let h=svyH("How will you use this?","Pick the one that sounds most like your family. It only sets where a new child starts. You can change anything on the next screens.");
+  h+='<div style="display:grid;gap:8px;margin-top:12px">'+SVY_USES.map(function(u){ const on=_svy.use===u[0];
+    return svyPill(on,"svyPickUse('"+u[0]+"')",'<div style="display:flex;gap:10px;align-items:center;text-align:left"><span style="font-size:24px">'+u[1]+'</span><span><span style="display:block">'+esc(u[2])+'</span><span style="display:block;font-size:11.5px;font-weight:600;color:#6b7280;margin-top:2px">'+esc(u[3])+'</span></span></div>',';padding:10px 12px'); }).join("")+'</div>';
+  h+=svyLabel("History and memory work")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">Some history cards and by-heart pieces come two ways. Pick the one for your family.</div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px">'+svyPill(_svy.faith!=="christian","svyPickFaith('secular')","Secular")+svyPill(_svy.faith==="christian","svyPickFaith('christian')","Christian")+'</div>';
+  return h;
+}
+function svyKidHtml(){
+  const ks=svyKids(), k=_svy.kid, i=ks.indexOf(k), d=_svy.kids[k];
+  let h=svyH("Your children","Tell us each child\u2019s grade and how much to give them each day.");
+  if(!d) return h+'<div style="margin-top:14px;font-size:13px;color:#6b7280">Add your children first: Mom\u2019s Day, School, Settings, Family.</div>';
+  h+=svyKidTabs(k,"svyPickKid",false);
+  if(d.using) h+='<div style="margin-top:10px;font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">'+esc(cap(k))+' already uses the app. The blue <b>Now</b> marks show what '+esc(cap(k))+' has today. Nothing changes unless you pick something else.</div>';
+  h+=svyLabel("Grade")+'<select onchange="svyPickGrade('+i+',this.value)" style="margin-top:6px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:700;background:#fff">'+
+    '<option value="">Pick a grade</option>'+NB_LEVEL_CHOICES.map(function(g){ return '<option value="'+g+'"'+(d.grade===g?' selected':'')+'>'+esc(nbLvLabel(g))+'</option>'; }).join("")+'</select>';
+  const b=svyBand(d.grade); if(!b) return h+'<div style="margin-top:12px;font-size:12.5px;color:#6b7280">Pick a grade to see what we recommend.</div>';
+  const dc=svyDrillChoices(d.grade), w=d.was;
+  h+=svyLabel("Drill cards each day")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">The cards '+esc(cap(k))+' practices on the tablet. This sets how many new cards come in.</div>';
+  h+=svyRow3(dc.map(function(m,x){ return svyChoice(d.min===m,"svyPickMin("+i+","+m+")",SVY_LEVELS[x],"about "+m+" min",x===1,d.using&&w.min===m); }));
+  if(d.using&&w.min!=null&&dc.indexOf(w.min)<0) h+='<div style="font-size:11.5px;color:#1e3a8a;margin-top:6px">Now: about '+w.min+' minutes a day'+(d.min===w.min?' (kept)':'')+'.</div>';
+  if(d.using&&w.min==null) h+='<div style="font-size:11.5px;color:#1e3a8a;margin-top:6px">Now: no daily limit is set'+(d.min==null?' (kept)':'')+'.</div>';
+  h+=svyLabel("Notebook pages each day");
+  if(d.short){
+    h+='<div style="margin-top:8px;border:2px solid #2B7A78;background:#DEF2F1;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:#1f2937">\u23F1 Short practice: one page a day, about 10 to 15 min'+(d.using&&w.short?' <span style="background:#bfdbfe;color:#1e3a8a;font-size:9.5px;padding:1px 7px;border-radius:10px">Now</span>':'')+
+      '<div style="font-size:11.5px;font-weight:600;color:#6b7280;margin-top:3px">Good for a child who goes to school and does a little extra at home.</div></div>';
+    h+=svyLabel("Practice days")+'<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">'+SVY_DAYS.map(function(x){ return svyPill(d.days[x[0]]===true,"svyPickDay("+i+",'"+x[0]+"')",x[1],';min-height:44px;padding:6px 2px'); }).join("")+'</div>'+
+      '<div style="font-size:11.5px;color:#6b7280;margin-top:5px">'+(Object.keys(d.days).length?'A page on the days you picked.':'No day picked means every school day.')+'</div>';
+    h+='<button onclick="svyPickShort('+i+',false)" style="margin-top:10px;background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0">Use the full notebook instead</button>';
+  } else {
+    h+=svyRow3(svyPageChoices(d.grade).map(function(n){ return svyChoice(d.pages===n,"svyPickPages("+i+","+n+")",n+" pages","about "+svyNbMin(d.grade,n)+" min",n===b.pages,d.using&&!w.short&&d.pagesOn&&w.pages===n); }));
+    if(d.using&&!w.short&&d.pagesOn&&w.pages!=null&&svyPageChoices(d.grade).indexOf(w.pages)<0) h+='<div style="font-size:11.5px;color:#1e3a8a;margin-top:6px">Now: '+w.pages+' pages a day, about '+svyNbMin(d.grade,w.pages)+' min'+(d.pages===w.pages?' (kept)':'')+'.</div>';
+    h+='<button onclick="svyPickShort('+i+',true)" style="margin-top:10px;background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0">Use Short practice instead (one page a day)</button>';
+  }
+  h+='<div style="margin-top:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px;color:#1f2937;line-height:1.5"><b>'+esc(cap(k))+'\u2019s day:</b> '+svyDayLine(d,false)+(d.using?'<div style="color:#1e3a8a;font-size:12px"><b>Now:</b> '+svyDayLine(d,true)+'</div>':'')+'</div>';
+  return h;
+}
+// "about 15 min of cards + about 30 min of notebook = about 45 min" (now = what the child has today)
+function svyDayLine(d,now){
+  const g=now?d.was.grade:d.grade, m=now?d.was.min:d.min, sh=now?d.was.short:d.short, p=now?d.was.pages:d.pages;
+  const nb=sh?12:svyNbMin(g,p), parts=[];
+  parts.push(m!=null?('about '+m+' min of cards'):'cards with no daily limit');
+  if(nb!=null) parts.push('about '+nb+' min of notebook');
+  return parts.join(' + ')+((m!=null&&nb!=null)?' = about '+(m+nb)+' min':'')+'.';
+}
+function svySubjectsHtml(){
+  const ks=svyKids(), all=_svy.tab==="all", k=all?"":_svy.tab, i=all?-1:ks.indexOf(k), d=all?null:_svy.kids[k];
+  let h=svyH("Subjects","For each subject: use our ready-made units, tell us you have your own, or skip it.");
+  if(ks.length>1) h+=svyKidTabs(_svy.tab,"svyPickTab",true);
+  const g=d?d.grade:"", rows=(function(){ try{ return svmRowsFor(g); }catch(e){ return []; } })(), on=d?svyOnNow(k):[];
+  SVM_ROWS.forEach(function(r,x){
+    const key=r[0]; let v, ownOn;
+    if(d){ v=d.subj[key]; ownOn=d.own[key]; }
+    else { const vs=ks.map(function(c){ return _svy.kids[c].subj[key]; }); v=vs.every(function(a){ return a===vs[0]; })?vs[0]:""; ownOn=v==="own"&&ks.every(function(c){ return _svy.kids[c].own[key]; }); }
+    let sub="";
+    if(d){ const mine=on.filter(function(u){ return u.row===key; }).map(function(u){ return esc(u.name)+(u.stage!==""&&isFinite(Number(u.stage))?' (Stage '+esc(u.stage)+')':''); });
+      const ready=((rows[x]||{}).units||[]).map(function(u){ return esc(u.name); });
+      if(mine.length) sub='<span style="color:#1e3a8a"><b>On now:</b> '+mine.join(", ")+'</span>';
+      else if(ready.length) sub='Ours for '+esc(nbLvShort(g)||"this grade")+': '+ready.slice(0,4).join(", ")+(ready.length>4?' and '+(ready.length-4)+' more':'');
+      else if(g) sub='Nothing ready-made for this grade yet.';
+    } else if(!v) sub='The children have different answers here.';
+    h+='<div style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff"><div style="font-size:14px;font-weight:800;color:#1f2937">'+r[1]+' '+esc(r[2])+'</div>'+
+      (sub?'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">'+sub+'</div>':'')+
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">'+
+        svyPill(v==="ours","svyPickSubject("+i+",'"+key+"','ours')","Use yours",';min-height:44px;font-size:12.5px')+
+        svyPill(v==="own","svyPickSubject("+i+",'"+key+"','own')","We have our own",';min-height:44px;font-size:12.5px')+
+        svyPill(v==="skip","svyPickSubject("+i+",'"+key+"','skip')","Skip",';min-height:44px;font-size:12.5px')+'</div>'+
+      (v==="own"?'<div style="margin-top:8px;background:#f9fafb;border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#374151">Add a little of our practice beside your own?</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">'+svyPill(!ownOn,"svyPickOwn("+i+",'"+key+"',false)","Leave it out",';min-height:44px;font-size:12.5px')+svyPill(ownOn,"svyPickOwn("+i+",'"+key+"',true)","Yes, a little",';min-height:44px;font-size:12.5px')+'</div>'+
+        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
+    '</div>';
+  });
+  return h;
+}
+function svyNames(d,v){ return SVM_ROWS.filter(function(r){ return d.subj[r[0]]===v; }).map(function(r){ return esc(r[2]); }); }
+function svyChanges(d){
+  const w=d.was, out=[];
+  if(d.grade&&d.grade!==w.grade) out.push("Notebook grade: "+esc(nbLvLabel(d.grade)));
+  if(d.min!=null&&d.min!==w.min) out.push("Drill cards: about "+d.min+" minutes a day");
+  if(d.short!==w.short) out.push(d.short?"Notebook: Short practice, one page a day":"Notebook: the full notebook");
+  if(!d.short&&d.pages!=null&&(d.pages!==w.pages||(!d.using&&d.grade))) out.push("Notebook: "+d.pages+" pages a day");
+  if(d.short){ const a=SVY_DAYS.filter(function(x){ return d.days[x[0]]; }).map(function(x){ return x[1]; }), b=SVY_DAYS.filter(function(x){ return w.days[x[0]]; }).map(function(x){ return x[1]; });
+    if(a.join()!==b.join()) out.push("Practice days: "+(a.length?a.join(", "):"every school day")); }
+  return out;
+}
+function svyPlanHtml(){
+  const ks=svyKids(), use=SVY_USES.filter(function(u){ return u[0]===_svy.use; })[0];
+  let h=svyH("Here is the plan","Look it over. Nothing is saved until you tap Save.");
+  h+='<div style="margin-top:12px;font-size:13px;color:#1f2937;line-height:1.5"><b>Your family:</b> '+(use?esc(use[2]):'no use picked')+' \u00B7 '+(_svy.faith==="christian"?"Christian":"Secular")+'</div>';
+  ks.forEach(function(k,i){ const d=_svy.kids[k]; if(!d) return;
+    const ours=svyNames(d,"ours"), own=svyNames(d,"own"), skip=svyNames(d,"skip"), ch=svyChanges(d), sp=svyStartPlan(k);
+    const li=function(t){ return '<div style="font-size:12.5px;color:#1f2937;line-height:1.5;margin-top:4px">'+t+'</div>'; };
+    let c='<div style="font-size:15px;font-weight:800;color:#17252A">'+esc(cap(k))+(d.grade?' \u00B7 '+esc(nbLvLabel(d.grade)):'')+'</div>';
+    if(!d.grade) c+=li('No grade picked. Only the subject answers are saved for '+esc(cap(k))+'.');
+    else c+=li('<b>Each day:</b> '+svyDayLine(d,false));
+    c+=li('<b>Ours:</b> '+(ours.length?ours.join(", "):'none'))+(own.length?li('<b>Your own:</b> '+own.join(", ")):'')+(skip.length?li('<b>Skipped:</b> '+skip.join(", ")):'');
+    if(d.using) c+=li('<b>Changes for '+esc(cap(k))+':</b> '+(ch.length?ch.join(" \u00B7 "):'none. '+esc(cap(k))+' keeps today\u2019s amounts.'));
+    const what=(sp.notebook?['the '+esc(sp.notebook)+' notebook']:[]).concat(sp.units.map(esc));
+    if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.');
+    else if(what.length) c+=li('<b>'+(d.start?'Starts now':'Could start')+':</b> '+what.join(", "));
+    else if(d.grade) c+=li('Nothing new to start. Pick units any time on the Units page.');
+    if(d.grade&&(what.length||d.grade!==d.was.grade)) c+='<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;font-weight:700;color:#1f2937;min-height:44px;cursor:pointer"><input type="checkbox" onchange="svyPickStart('+i+',this.checked)"'+(d.start?' checked':'')+' style="width:20px;height:20px"> Start these for '+esc(cap(k))+' when I save</label>';
+    h+='<div style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff">'+c+'</div>';
+  });
+  h+='<div style="font-size:11.5px;color:#6b7280;line-height:1.45;margin-top:12px">A subject on \u201Cour own\u201D or \u201Cskip\u201D is not started by the app. A unit a child is already on is never changed here. You can open this again any time from Mom\u2019s Day, School, Notebooks.</div>';
+  if(typeof _dryRun==="function"&&_dryRun()) h+='<div style="font-size:11.5px;color:#b45309;margin-top:6px">Dry run. Nothing is saved.</div>';
+  return h;
+}
+function svyDoneHtml(){
+  const s=_svy.saved||{lines:[]};
+  let h=svyH("Saved","Your answers are saved.");
+  h+=s.lines.map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.5;margin-top:8px">'+t+'</div>'; }).join("");
+  h+='<div style="font-size:12.5px;color:#6b7280;line-height:1.5;margin-top:14px">Next: the Notebooks page builds and prints each child\u2019s notebook. The Units page shows every unit and its stage. For a subject you teach your own way, add your book on the Curriculum page.</div>';
+  return h;
+}
+function svyHtml(){
+  const st=_svy.step, n=4, body=(st===1)?svyUseHtml():(st===2)?svyKidHtml():(st===3)?svySubjectsHtml():(st===4)?svyPlanHtml():svyDoneHtml();
+  const dots=(st<=n)?'<div style="display:flex;gap:5px;align-items:center">'+[1,2,3,4].map(function(x){ return '<span style="width:'+(x===st?22:8)+'px;height:8px;border-radius:5px;background:'+(x<=st?'#2B7A78':'#d1d5db')+'"></span>'; }).join("")+'<span style="font-size:11px;color:#6b7280;margin-left:6px">'+st+' of '+n+'</span></div>':'<span></span>';
+  const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:10px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #d1d5db')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+lbl+'</button>'; };
+  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()","Save",true):btn("svyGo("+(st+1)+")","Next",true));
+  return '<div style="background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;font-weight:800;color:#2B7A78">\u{1F9ED} Set up school</div>'+dots+
+      '<button onclick="svyClose()" aria-label="Close" style="min-width:44px;min-height:44px;border:none;background:none;font-size:20px;color:#6b7280;cursor:pointer">\u2715</button></div>'+
+    '<div id="svy-body" style="flex:1 1 auto;overflow-y:auto;padding:16px 14px;-webkit-overflow-scrolling:touch">'+body+'</div>'+
+    '<div style="display:flex;justify-content:space-between;gap:8px;padding:12px 14px;border-top:1px solid #e5e7eb">'+foot+'</div></div>';
+}
+// A tap on the same screen keeps its scroll place (KEEPSCROLL); a new screen starts at its top (svyGo).
+function svyDraw(){
+  if(!_svy||typeof document==="undefined") return; const el=document.getElementById("svy-sheet"); if(!el) return;
+  keepScroll("#svy-body",function(){ el.innerHTML=svyHtml(); });
+}
+function svyGo(step){ if(!_svy) return; step=parseInt(step,10); if(!(step>=1&&step<=4)) return; _svy.step=step; svyDraw();
+  try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){} }
+function svyOpen(){
+  if(!(typeof momHere==="function"&&momHere())||typeof document==="undefined") return;
+  if(!_svy||_svy.saved) _svy=svyNew();
+  let el=document.getElementById("svy-sheet");
+  if(!el){ el=document.createElement("div"); el.id="svy-sheet"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Set up school");
+    el.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(23,37,42,.55);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";
+    document.body.appendChild(el); }
+  svyDraw();   // keepScroll: an open sheet that is asked for again keeps its place
+}
+function svyClose(){ try{ const el=document.getElementById("svy-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){}
+  if(_svy&&_svy.saved){ _svy=null; try{ if(typeof renderAll==="function") renderAll(); }catch(e){} } }
+// ── Save: the answers in ONE multi-path update, then the doors that were already there (see the top of the block) ──
+function svySavePaths(now){
+  const p={}; if(!_svy) return p;
+  if(_svy.use&&_svy.use!==svyFam.use) p["settings/setup/use"]=_svy.use;
+  if(_svy.faith!==svyFam.faith) p["settings/setup/faith"]=_svy.faith;
+  p["settings/setup/doneAt"]=now;
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], sv=svyKidSaved(k);
+    SVM_ROWS.forEach(function(r){ const key=r[0], was=(sv.subjects||{})[key], v=d.subj[key];
+      if(v==="ours"){ if(was!=null) p["notebookSettings/"+k+"/setup/subjects/"+key]=null; }
+      else if(was!==v) p["notebookSettings/"+k+"/setup/subjects/"+key]=v;
+      const ow=(sv.ownPractice||{})[key]===true, on=(v==="own"&&d.own[key]===true);
+      if(on&&!ow) p["notebookSettings/"+k+"/setup/ownPractice/"+key]=true; else if(!on&&ow) p["notebookSettings/"+k+"/setup/ownPractice/"+key]=null;
+    }); });
+  return p;
+}
+function svyApplyLocal(p){
+  Object.keys(p).forEach(function(path){ const parts=path.split("/"), val=p[path]; let t;
+    if(parts[0]==="settings"){ if(!svyFam||typeof svyFam!=="object") svyFam={}; t=svyFam; parts.splice(0,2); }
+    else { if(!notebookSettings[parts[1]]) notebookSettings[parts[1]]={}; t=notebookSettings[parts[1]]; parts.splice(0,2); }
+    for(let x=0;x<parts.length-1;x++){ if(!t[parts[x]]||typeof t[parts[x]]!=="object") t[parts[x]]={}; t=t[parts[x]]; }
+    if(val===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=val; });
+  try{ HA_LS.setItem("ha_setup",JSON.stringify(svyFam)); HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+}
+function svySave(){
+  if(!_svy||_svy.saved||!(typeof momHere==="function"&&momHere())) return false;
+  const p=svySavePaths(Date.now()); svyApplyLocal(p);
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(p); }catch(e){}   // the answers: one targeted multi-path update
+  const lines=[];
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], w=d.was, did=[];
+    const go=function(fn){ try{ return fn(); }catch(e){ return false; } };
+    if(d.grade&&d.grade!==w.grade) go(function(){ nbSetGradeOverride(k,d.grade); did.push(nbLvLabel(d.grade)); });
+    if(d.grade&&d.start) go(function(){ const np=nbSetupPlan(k); if(np&&np.type&&np.todo&&nbSetupGo(k)) did.push("the "+np.label+" notebook"); });
+    if(d.grade&&d.short!==w.short) go(function(){ nbSetShort(k,d.short); if(nbShortOf(k)===d.short) did.push(d.short?"Short practice":"the full notebook"); });
+    if(d.grade&&d.short) go(function(){ if(!nbShortOf(k)) return; const cur={}; (nbShortDaysOf(k)||[]).forEach(function(x){ cur[x]=true; });
+      let n=0; SVY_DAYS.forEach(function(x){ if((d.days[x[0]]===true)!==(cur[x[0]]===true)){ nbToggleShortDay(k,x[0]); n++; } }); if(n) did.push("practice days"); });
+    if(d.grade&&!d.short&&d.pages!=null&&(d.pages!==w.pages||!d.using)) go(function(){ if(ptwOf(k).from==="saved"&&ptwOf(k).perDay===d.pages) return; ptwSet(k,"perDay",d.pages); did.push(d.pages+" pages a day"); });
+    if(d.grade&&d.min!=null&&d.min!==w.min) go(function(){ if(mldSet(k,d.min,mldDial(k).sittings)) did.push("about "+d.min+" minutes of cards"); });
+    if(d.grade&&d.start) go(function(){ let names=[]; 
+      if(typeof gruGrade==="function"&&gruGrade(k)){ names=(gruPlan(k)||[]).map(function(x){ return x.name; }); if(!names.length||!gruGo(k)) names=[]; }
+      else if(typeof pkuPlan==="function"){ names=(pkuPlan(k)||[]).map(function(x){ return x.name; }); if(!names.length||!pkuGo(k)) names=[]; }
+      if(names.length) did.push("started "+names.join(", ")); });
+    lines.push('<b>'+esc(cap(k))+':</b> '+(did.length?did.map(esc).join(" \u00B7 "):'answers saved, nothing else changed')+'.');
+  });
+  if(typeof _dryRun==="function"&&_dryRun()) lines.push('<span style="color:#b45309">Dry run. Nothing was saved.</span>');
+  _svy.saved={lines:lines}; _svy.step=5; svyDraw();
+  try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){}
+  return true;
+}
+// ── the door, and the one note on Mom's Day ──
+function svyInviteOff(){
+  if(!(typeof momHere==="function"&&momHere())) return;
+  if(!svyFam||typeof svyFam!=="object") svyFam={}; svyFam.inviteOff=true;
+  try{ HA_LS.setItem("ha_setup",JSON.stringify(svyFam)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("settings/setup/inviteOff").set(true); }catch(e){}   // one field
+  try{ if(typeof renderAll==="function") renderAll(); }catch(e){}
+}
+function svyInviteHtml(){
+  if(!(typeof momHere==="function"&&momHere())||!svyFam||svyFam.doneAt||svyFam.inviteOff===true) return "";
+  return '<div id="svy-invite" style="margin:10px 0;background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:14px;padding:12px 14px">'+
+    '<div style="font-size:13px;font-weight:800;color:#17252A">\u{1F9ED} New: set up school in a few taps</div>'+
+    '<div style="font-size:12px;color:#374151;line-height:1.45;margin-top:3px">Tell the app each child\u2019s grade, how much to give them a day, and which subjects you teach your own way. Nothing changes for a child who is already going unless you change it.</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button onclick="svyOpen()" style="min-height:44px;padding:8px 16px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">Set up school</button>'+
+    '<button onclick="svyInviteOff()" style="min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid #9ca3af;background:#fff;color:#374151;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">Not now</button></div></div>';
+}
+function svyDoorHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  let when=""; try{ if(svyFam&&svyFam.doneAt) when=' <span style="font-weight:600;color:#6b7280">Last saved '+esc(new Date(svyFam.doneAt).toLocaleDateString())+'.</span>'; }catch(e){}
+  return '<div id="svy-door" style="margin:10px 12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid #DEF2F1;border-radius:12px;padding:8px 12px">'+
+    '<button onclick="svyOpen()" style="min-height:44px;padding:8px 16px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">\u{1F9ED} Set up school</button>'+
+    '<span style="font-size:12px;color:#374151;line-height:1.4">Grades, how much a day, and which subjects are yours.'+when+'</span></div>';
+}
+// The hooks: each wraps a function that is already there, so no other block's lines change.
+const svyFrame0=mpSchoolFrame;
+mpSchoolFrame=function(t){ const h=svyFrame0(t); let a=""; try{ if(h&&t==="notebook") a=svyDoorHtml(); }catch(e){} return h+a; };   // Mom's Day ▸ School ▸ Notebooks, under the menu
+const svyMomDay0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=svyInviteHtml(); }catch(e){} return a+svyMomDay0(); };   // the one note on Mom's Day
+// The Pre-K / Kindergarten one-tap start leaves out a row the family teaches their own way or skips (the 1st grade and up start already asks).
+if(typeof pkuPlan==="function"){ const svyPku0=pkuPlan;
+  pkuPlan=function(kid){ return svyPku0(kid).filter(function(p){ try{ const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[p.id]||STARTER_UNITS[p.id](); const a=svySubject(kid,svmRowOf(u,p.id)); return !(a==="own"||a==="skip"); }catch(e){ return true; } }); }; }
+// SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
 // 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for
