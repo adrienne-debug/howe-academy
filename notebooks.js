@@ -19934,6 +19934,47 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // LIB34MATH_END
+  // LIB56RULE_START — 🌱 the 📚 5th–6th grade notebook's Memory & Civics, Money & Life Skills and All About Me pages follow the
+  // units that are on, as the 3rd–4th notebook's do (Adrienne 2026-12-25: "so what we did for each age group to close th egaps
+  // please do for 5th 6th"; the 5th–6th build list's piece 13; her rule 2026-12-18: "Everything that he's learning in his
+  // notebook should be tied to a unit, and the unit should be on"). The readiness check of 2026-12-25 built the one-tap 5th–6th
+  // notebook with no unit on and got 17 pages, none from a unit. Now, for the 5th–6th band, the same three pages wait for the
+  // same units as in 3rd–4th (LIB34RULE's own plan, asked by name, so the two bands cannot drift apart):
+  //  • 🇺🇸 Memory & Civics: the 🇺🇸 US Path, a State Capitals card, or the Pledge or the Preamble on the Memory Path list;
+  //  • 💰 Money & Life Skills: a card of the 💰 Money Path (the "Money" deck);
+  //  • 🙋 All About Me: the 🙋 About Me path.
+  // Mom's own switch wins (a page set on under Extra pages prints), and the parent guide and the Notebook tab's note name each
+  // page that is waiting. Left alone on purpose: 🏕️ Wilderness Skills (no unit teaches it yet, so there is nothing for it to
+  // wait for), Notes, Brain Breaks, the Creative page, the daily ladders, a ⏱ Short practice notebook, and every other notebook
+  // and band, each child's own notebook included (test_lib56_rule.js: byte for byte as before). Nothing here writes anything.
+  if (typeof l34Plan === "function" && typeof lurBuild === "function") {   // (a test that cuts LIB34RULE or the page library out keeps this block inert)
+    var L56_BAND = "5-6";
+    var l56Lur0 = lurBuild;
+    lurBuild = function (kid, g) {
+      g = l56Lur0(kid, g);
+      if (!g || g.lib !== L56_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var P = l34Plan(kid, ctx || {});
+        if (!P) return g.build(ctx);
+        L34_CUR = P;   // the parent guide's "Waiting for a unit" line is LIB34RULE's own
+        try { return g.build(P.ctx); } finally { L34_CUR = null; }
+      } });
+    };
+    if (typeof nbWaiting === "function") { var l56Wait0 = nbWaiting;
+      nbWaiting = function (kid, ctx) {
+        var out = l56Wait0(kid, ctx);
+        try {
+          var c = ctx || {};
+          if (typeof pkSpec === "function" && pkSpec(kid, c)) return out;
+          var g = (typeof nbGen === "function") ? nbGen(kid, c) : null;
+          if (!g || g.lib !== L56_BAND) return out;
+          if (g.typeOf) c = Object.assign({}, c, { nbKid: kid });
+          var P = l34Plan(kid, c);
+          return (P && P.wait) ? out.concat(P.wait) : out;
+        } catch (e) { return out; }
+      }; }
+  }
+  // LIB56RULE_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
