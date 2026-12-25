@@ -72065,6 +72065,436 @@ haNbContext=function(kid){ const c=ptwNbContext0(kid);
 const ptwSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return ptwSetupRow0(kid)+ptwRowHtml(kid); };
 // PAGETURNS_WIRE_END
+// PLACECHECK_START — 🧭 Placement checks: a short check Mom gives on screen finds where a new child starts, so she does not have to
+// guess a level (her words 2026-12-25, to the list of what still holds a brand-new family back — "Placement tests are missing for
+// reading, written math and spelling, so a new mom still has to guess levels": "get all of these ready"; her choice 2026-12-24 on
+// the setup survey plan: placement is done on screen, Mom asks and taps, and the printed pages are kept).
+//  • THREE CHECKS (PLC_CHECKS): 📖 Reading (letters and sounding out, from big letters to longer words; and sight words),
+//    🔢 Math (numbers and facts; adding and subtracting bigger numbers; multiplying and dividing; fractions and decimals) and
+//    🐝 Spelling (words Mom says and the child writes). Each check is one or more LINES, each line a ladder of small steps
+//    (rungs) in the order the units teach them. A rung is four or five things to ask; it counts as known when the child gets
+//    all but one right.
+//  • SHORT BY DESIGN: a line starts at the rung for the grade Mom set. Known → the next rung up, until one is not known. Not
+//    known → the rung below, until one is known. So a child is asked a few rungs, not the whole ladder (plcStep, pure).
+//  • WHO: Mom only (momHere). The child reads from the screen in the reading check; in the math check the answers stay hidden
+//    until Mom taps Show answers; the spelling words are for Mom to say out loud. The app never gives the child an answer.
+//  • WHAT IS SAVED: one small record per child and check, notebookSettings/<kid>/setup/placement/<check> = { ts, r:{ <line>:
+//    <the first rung not known, by its key, or "top"> } } — one targeted set (or remove, for Clear) of that one spot, through db
+//    only when db && !_dryRun(). No card, no unit, no stage is written here.
+//  • HOW A RESULT REACHES THE UNITS: each rung names the unit and the stage that teaches it (a unit goes by its plain name, as
+//    the unit families table writes them). For a child who is NOT yet in a unit, plcStage(kid, unitId) answers { stage } (start
+//    here), { past:true } (the check shows the child knows what the unit teaches: not started) or { wait:true } (the reading
+//    path will start it by itself when the child gets there: not started now). The 🌱 start buttons (Pre-K / K and 1st–4th)
+//    and the weekly unit feed ask it through their own plan lists, which this block wraps: a stage from a check takes the
+//    place of the grade's stage, and a unit the grade does not offer but the check points to (a 3rd grader who still needs
+//    Word Families) joins the button's list. The start itself is still the button's own (Mom's tap, _ustApply + _ustWrite).
+//    A child already in a unit is never moved: the result screen says where the check points, and Mom moves it on the Units tab.
+//  • THE DOOR: a 🧭 row above the 🌱 start button on the Notebook tab's Customize card (only where that button is offered, or
+//    a check was already given), and the setup survey's level screen: plcChecksFor(kid), plcOpen(kid, check), plcRowHtml(kid),
+//    plcOnDone. 🖨 prints the same check on paper: the child's page and a grown-up page with the answers.
+//  • HOW A NEW UNIT JOINS: add a rung (or a line) to PLC_CHECKS naming the unit and stage. test_place_check.js fails when a
+//    rung names a unit or a stage that is not there, when a unit sits on two lines, or when a sum on the answer key is wrong.
+const PLC_GRADES=["PreK","K","1","2","3","4","5","6","7","8"];
+// A rung: [key, grade it is usually learned in (index into PLC_GRADES), plain name, what to ask, the things to ask (a string,
+// or [question, answer]), the units and stages that teach it ([[plain unit name, stage]]), "pre" when it sits below the line's units]
+const PLC_CHECKS=[
+  {key:"reading",pic:"\u{1F4D6}",name:"Reading",mins:5,lines:[
+    {key:"sounds",name:"Letters and sounding out",show:"big",how:"Hold the screen so {kid} can see it. Tap each one {kid} gets right, then tap Next.",rungs:[
+      ["bigL",0,"Big letters","Point to each letter and ask: what letter is this?",["B","M","S","A","R"],[["letters",1]]],
+      ["littleL",0,"Little letters","Point to each letter and ask: what letter is this?",["d","g","e","n","h"],[["letters",2]]],
+      ["sound",1,"Letter sounds","Point to each letter and ask: what sound does it make?",["m","t","a","p","i"],[["letters",3]]],
+      ["shortAI",2,"Short a and i words","Ask {kid} to read each word.",["cat","map","sit","pin","big"],[["word families",1]]],
+      ["shortOEU",2,"Short o, e and u words","Ask {kid} to read each word.",["hot","pen","bug","red","sun"],[["word families",2]]],
+      ["shortCK",2,"More short words, and ck","Ask {kid} to read each word.",["jam","van","back","neck","duck"],[["word families",3]]],
+      ["teams1",2,"First letter teams (sh, th, ch, ee, ai)","Ask {kid} to read each word.",["ship","that","chin","bee","rain"],[["letters",4]]],
+      ["ngnk",2,"Double letters, ng and nk","Ask {kid} to read each word.",["bell","hill","ring","sink","long"],[["word families",4]]],
+      ["blend1",2,"Two sounds together at the start","Ask {kid} to read each word.",["stop","flag","drum","clap","frog"],[["blends",1]]],
+      ["blend2",2,"Two sounds together at the end","Ask {kid} to read each word.",["fast","desk","hand","tent","jump"],[["blends",4]]],
+      ["blend3",2,"Three sounds together","Ask {kid} to read each word.",["scrub","split","strap","sprint","thrill"],[["blends",5]]],
+      ["silentE",3,"Silent e words","Ask {kid} to read each word.",["cake","gate","ride","nine","bike"],[["word families",5]]],
+      ["vteam",3,"Vowel team words","Ask {kid} to read each word.",["sleep","night","boat","snow","play"],[["word families",6]]],
+      ["teams2",3,"More letter teams (ar, or, ou, ir, oo)","Ask {kid} to read each word.",["farm","corn","cloud","shirt","moon"],[["letters",5]]],
+      ["teams3",3,"Tricky letter teams (kn, dge, ph, aw, tion)","Ask {kid} to read each word.",["knee","bridge","phone","straw","nation"],[["letters",6]]],
+      ["syl1",3,"Two-part words","Ask {kid} to read each word.",["napkin","picnic","sunset","robot","music"],[["syllables",1]]],
+      ["syl2",4,"Longer words","Ask {kid} to read each word.",["garden","candy","cupcake","rainbow","purple"],[["syllables",2]]]
+    ]},
+    {key:"sight",name:"Sight words",show:"big",how:"These are words to know at a glance, without sounding out. Tap each one {kid} reads right away.",rungs:[
+      ["sw1",1,"First sight words","Ask {kid} to read each word.",["the","said","come","look","where"],[["sight words",1],["first words",1]]],
+      ["sw2",1,"Next sight words","Ask {kid} to read each word.",["are","have","they","what","with"],[["sight words",2],["first words",3]]],
+      ["sw3",2,"First grade sight words","Ask {kid} to read each word.",["could","every","know","once","walk"],[["sight words",3]]],
+      ["sw4",3,"Second grade sight words","Ask {kid} to read each word.",["because","their","would","write","which"],[["sight words",4]]],
+      ["sw5",4,"Third grade sight words","Ask {kid} to read each word.",["laugh","together","eight","carry","myself"],[["sight words",5]]]
+    ]}
+  ]},
+  {key:"math",pic:"\u{1F522}",name:"Math",mins:10,lines:[
+    {key:"facts",name:"Numbers and facts",how:"{kid} says each answer. For the facts, it counts when the answer comes in about three seconds, without counting on fingers.",rungs:[
+      ["n10",0,"Numbers to 10","Show each number and ask: what number is this?",["3","7","5","9"],[["math fluency",1]],"big"],
+      ["n20",1,"Numbers 11 to 20","Show each number and ask: what number is this?",["12","15","18","20"],[["math fluency",2]],"big"],
+      ["more",1,"One more and one less","Ask each one out loud.",[["What is 1 more than 6?","7"],["What is 1 less than 9?","8"],["What is 1 more than 12?","13"],["What is 1 less than 20?","19"]],[["math fluency",3]]],
+      ["tens",1,"Counting by tens","Ask each one out loud.",[["Count by tens from 10 to 100.","10, 20, 30 \u2026 100"],["What number is this? 40","forty"],["What number is this? 70","seventy"],["Counting by tens, what comes after 50?","60"]],[["math fluency",4]]],
+      ["partners",2,"Number partners","Ask each one out loud.",[["2 and what make 5?","3"],["4 and what make 10?","6"],["7 and what make 10?","3"],["1 and what make 5?","4"]],[["math fluency",5]]],
+      ["addFacts",3,"Adding and subtracting facts","Ask each one out loud.",[["8 + 7","15"],["6 + 9","15"],["13 \u2212 5","8"],["17 \u2212 9","8"]],[["math fluency",6]]],
+      ["timesFacts",4,"Times and divide facts","Ask each one out loud.",[["6 \u00D7 7","42"],["8 \u00D7 9","72"],["56 \u00F7 8","7"],["36 \u00F7 4","9"]],[["math fluency",7]]]
+    ]},
+    {key:"bigger",name:"Adding and subtracting bigger numbers",how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+      ["tens2",2,"Tens, and two-digit numbers without trading","Give {kid} paper and a pencil.",[["30 + 20","50"],["70 \u2212 40","30"],["23 + 5","28"],["34 + 25","59"]],[["addsub",1]]],
+      ["trade",3,"Adding and subtracting with trading","Give {kid} paper and a pencil.",[["28 + 5","33"],["47 + 36","83"],["52 \u2212 7","45"],["63 \u2212 28","35"]],[["addsub",4]]],
+      ["story",3,"Word problems","Read each one out loud.",[["Mia has 24 stickers and gets 15 more. How many stickers does she have now?","39"],["There were 52 birds in a tree. 18 flew away. How many are left?","34"],["Sam had 20 grapes, ate 8, and then got 15 more. How many grapes does he have now?","27"],["A shelf has 36 books. 17 more are put on it. How many books are on the shelf?","53"]],[["addsub",6]]],
+      ["to1000",4,"Numbers to 1,000","Ask each one, or let {kid} read it.",[["3 hundreds, 4 tens and 5 ones is what number?","345"],["In 829, how many hundreds are there?","8"],["Which is bigger, 607 or 670?","670"],["What is 10 more than 395?","405"]],[["addsub",8]]],
+      ["three",4,"Three-digit adding and subtracting","Give {kid} paper and a pencil.",[["342 + 215","557"],["347 + 235","582"],["500 \u2212 268","232"],["624 \u2212 158","466"]],[["addsub",9]]],
+      ["round",4,"Rounding and estimating","Ask each one, or let {kid} read it.",[["Round 43 to the nearest 10.","40"],["Round 268 to the nearest 100.","300"],["Round 155 to the nearest 10.","160"],["Estimate 398 + 204 to the nearest 100.","600"]],[["addsub",12]]],
+      ["thousands",5,"Thousands and four-digit numbers","Give {kid} paper and a pencil.",[["4 thousands, 3 hundreds, 2 tens and 6 ones is what number?","4,326"],["2,314 + 4,523","6,837"],["5,000 \u2212 1,275","3,725"],["4,756 + 3,168","7,924"]],[["addsub",14]]],
+      ["million",5,"Numbers to a million","Give {kid} paper and a pencil.",[["How many thousands are in 30,000?","30"],["The 5 in 500 is how many times the 5 in 50?","10"],["24,516 + 13,272","37,788"],["58,764 \u2212 23,541","35,223"]],[["addsub",16]]]
+    ]},
+    {key:"times",name:"Multiplying and dividing",how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+      ["groups",4,"What times and divide mean","Ask each one out loud.",[["3 groups of 5. How many in all?","15"],["4 rows of 6. How many in all?","24"],["12 cookies are shared by 3 children. How many does each child get?","4"],["20 \u00F7 5","4"]],[["muldiv",1]]],
+      ["timesTens",5,"Times tens, and two-digit times one-digit","Give {kid} paper and a pencil.",[["4 \u00D7 30","120"],["6 \u00D7 200","1,200"],["23 \u00D7 3","69"],["47 \u00D7 6","282"]],[["muldiv",4]]],
+      ["timesBig",5,"Bigger multiplying","Give {kid} paper and a pencil.",[["132 \u00D7 3","396"],["425 \u00D7 3","1,275"],["518 \u00D7 6","3,108"],["306 \u00D7 5","1,530"]],[["muldiv",6]]],
+      ["divide",5,"Dividing with leftovers, and long division","Give {kid} paper and a pencil.",[["19 \u00F7 5","3 with 4 left over"],["84 \u00F7 4","21"],["96 \u00F7 4","24"],["85 \u00F7 5","17"]],[["muldiv",7]]],
+      ["timesStory",5,"Times and divide word problems","Read each one out loud.",[["There are 4 bags with 6 apples in each bag. How many apples in all?","24"],["A spider has 8 legs. How many legs do 5 spiders have?","40"],["Leo has 6 marbles. Ana has 4 times as many. How many marbles does Ana have?","24"],["42 chairs are put in rows of 6. How many rows are there?","7"]],[["muldiv",9]]]
+    ]},
+    {key:"parts",name:"Fractions and decimals",from:4,how:"{kid} may draw on paper. Tap each one {kid} gets right.",rungs:[
+      ["halves",3,"Halves, thirds and fourths","Ask each one out loud.",[["A pizza is cut into 4 equal parts. What is one part called?","a fourth (a quarter)"],["How many halves make a whole?","2"],["How many thirds make a whole?","3"],["Which is bigger, a half of a pizza or a fourth of the same pizza?","a half"]],[["fractions",1]]],
+      ["writeFr",4,"Writing fractions","Give {kid} paper and a pencil.",[["Write three fourths as a fraction.","3/4"],["In the fraction 2/5, what does the 5 tell?","how many equal parts the whole has"],["2 of 6 equal parts are colored. Write the fraction that is colored.","2/6"],["A number line from 0 to 1 has 4 equal jumps. What fraction is the first mark?","1/4"]],[["fractions",3]]],
+      ["equalFr",5,"Equal fractions and comparing","Ask each one, or let {kid} read it.",[["1/2 is the same as how many fourths?","2 fourths"],["1/3 is the same as how many sixths?","2 sixths"],["Which is bigger, 1/4 or 3/4?","3/4"],["Which is bigger, 1/2 or 1/3?","1/2"]],[["fractions",5]]],
+      ["mixed",5,"Mixed numbers, adding and taking away","Give {kid} paper and a pencil.",[["1/4 + 2/4","3/4"],["5/8 \u2212 2/8","3/8"],["Write 5/4 as a mixed number.","1 and 1/4"],["3 \u00D7 1/5","3/5"]],[["fractions",7]]],
+      ["decimals",5,"Decimals","Give {kid} paper and a pencil.",[["Write 3 tenths as a decimal.","0.3"],["Write 25 hundredths as a decimal.","0.25"],["Which is bigger, 0.3 or 0.25?","0.3"],["Which is bigger, 0.5 or 0.05?","0.5"]],[["fractions",9]]]
+    ]}
+  ]},
+  {key:"spelling",pic:"\u{1F41D}",name:"Spelling",mins:5,lines:[
+    {key:"dictate",name:"Spelling",from:2,secret:true,how:"Keep the screen turned to you. Say each word, use it in a short sentence, and have {kid} write it on paper. Then check the paper and tap each word spelled right.",rungs:[
+      ["spAI",2,"Short a and i words","Say each word for {kid} to write.",["cat","map","sit","pin","big"],[],"pre"],
+      ["spOEU",2,"Short o, e and u words","Say each word for {kid} to write.",["hot","pen","bug","red","mop"],[],"pre"],
+      ["spCK",2,"Words with ck","Say each word for {kid} to write.",["back","neck","kick","rock","duck"],[],"pre"],
+      ["spNG",3,"Double letters, ng and nk","Say each word for {kid} to write.",["bell","hill","ring","song","pink"],[],"pre"],
+      ["spE",3,"Silent e words","Say each word for {kid} to write.",["cake","ride","nine","bike","gate"],[],"pre"],
+      ["spVT",3,"Vowel team words","Say each word for {kid} to write.",["rain","play","sleep","night","boat"],[],"pre"],
+      ["spEnd",4,"Adding s, es, ed and ing","Say each word for {kid} to write.",["boxes","wishes","dishes","lunches","classes"],[["spelling",1]]],
+      ["spDrop",4,"Dropping the e","Say each word for {kid} to write.",["making","hoping","riding","smiling","baking"],[["spelling",2]]],
+      ["spDouble",4,"Doubling the last letter","Say each word for {kid} to write.",["running","sitting","hopping","swimming","shopping"],[["spelling",3]]],
+      ["spY",5,"Changing y to i","Say each word for {kid} to write.",["babies","cities","stories","cried","tried"],[["spelling",4]]],
+      ["spParts",5,"Beginnings and endings","Say each word for {kid} to write.",["unhappy","disappear","careful","quickly","question"],[["spelling",5]]],
+      ["spTricky",5,"Tricky letter teams","Say each word for {kid} to write.",["believe","neighbor","through","knife","answer"],[["spelling",6]]],
+      ["spHard",6,"Hard words","Say each word for {kid} to write.",["different","necessary","separate","beautiful","temperature"],[["spelling",7]]]
+    ]}
+  ]}
+];
+function plcCheck(key){ return PLC_CHECKS.find(function(c){ return c.key===key; })||null; }
+function plcRung(a){ return {key:a[0],g:a[1],say:a[2],ask:a[3],items:a[4],to:a[5]||[],pre:a[6]==="pre",big:a[6]==="big",need:Math.max(1,a[4].length-1)}; }
+function plcRungs(line){ return line.rungs.map(plcRung); }
+// The grade Mom set for this child, as a place in PLC_GRADES; -1 when there is none (then a line starts at its first rung).
+function plcGi(kid){ try{ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; return g?PLC_GRADES.indexOf(String(g.key)):-1; }catch(e){ return -1; } }
+// PURE: the lines of a check that are asked of a child of this grade (a line whose first rung is past the grade is left out).
+function plcLinesFor(check,gi){ return check.lines.filter(function(l){ const from=(typeof l.from==="number")?l.from:l.rungs[0][1]; return gi<0||from<=gi; }); }
+// PURE: the rung a line starts at for this grade.
+function plcStartIdx(line,gi){ if(gi<0) return 0; const i=line.rungs.findIndex(function(r){ return r[1]>=gi; }); return i<0?line.rungs.length-1:i; }
+// PURE: what comes next on a line. marks = { <rung place>: true (known) | false (not known) }.
+// → { ask:<place> } or { at:<place of the first rung not known; the number of rungs when all are known> }.
+function plcStep(n,start,marks){
+  start=Math.max(0,Math.min(n-1,start));
+  if(marks[start]===undefined) return {ask:start};
+  if(marks[start]===true){ for(let j=start+1;j<n;j++){ if(marks[j]===undefined) return {ask:j}; if(marks[j]===false) return {at:j}; } return {at:n}; }
+  for(let j=start-1;j>=0;j--){ if(marks[j]===undefined) return {ask:j}; if(marks[j]===true) return {at:j+1}; }
+  return {at:0};
+}
+// A unit by its plain name ("word families") → its id in the starter list, found there (no unit's id is written in this block).
+let _plcIds={}, _plcCode={};
+function plcUnitId(name){
+  if(Object.prototype.hasOwnProperty.call(_plcIds,name)) return _plcIds[name];
+  let id=null; try{ const n=String(name).replace(/ /g,"_"), has=function(k){ return typeof STARTER_UNITS!=="undefined"&&Object.prototype.hasOwnProperty.call(STARTER_UNITS,k); };
+    id=has(n)?n:has(n+"_path")?n+"_path":null; }catch(e){ id=null; }
+  return (_plcIds[name]=id);
+}
+function plcCode(id){
+  if(_plcCode[id]) return _plcCode[id];
+  let c=null; try{ const mk=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS[id]:null; c=(typeof mk==="function")?mk():null; }catch(e){ c=null; }
+  if(c&&!c._shell) _plcCode[id]=c;
+  return (c&&!c._shell)?c:null;
+}
+function plcUnitSrc(id){ return ((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||plcCode(id); }
+function plcUnitName(id){ const u=plcUnitSrc(id); return String((u&&u.title)||id).replace(/ Path$/,""); }
+function plcStageWords(id,stage){ try{ const u=plcUnitSrc(id), sd=u&&_ustStageDef(u,stage); return String((sd&&sd.label)||("Stage "+stage)); }catch(e){ return "Stage "+stage; } }
+// PURE: what one line's result says about each of its units. at = the place of the first rung not known.
+// → { <plain unit name>: { stage } | { past:true } }; {} when the child is still below the line's units (a "pre" rung).
+function plcLineStages(line,at){
+  const rungs=plcRungs(line), out={};
+  if(at<rungs.length&&rungs[at].pre) return out;
+  rungs.forEach(function(r,i){ r.to.forEach(function(t){ if(out[t[0]]&&!out[t[0]].past) return; out[t[0]]=(i>=at)?{stage:t[1]}:{past:true}; }); });
+  return out;
+}
+// What is saved for this child: { <check>: { ts, r:{ <line>: <rung key> | "top" } } }.
+function plcSaved(kid){ try{ const s=(((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid]||{}).setup, p=s&&s.placement; return (p&&typeof p==="object")?p:{}; }catch(e){ return {}; } }
+// The place a saved result points to on a line: 0 … the number of rungs, or null when that line has no result.
+function plcAt(kid,check,line){
+  const rec=plcSaved(kid)[check.key], v=rec&&rec.r&&rec.r[line.key]; if(typeof v!=="string") return null;
+  if(v==="top") return line.rungs.length;
+  const i=line.rungs.findIndex(function(r){ return r[0]===v; }); return i<0?null:i;
+}
+function plcKidStage(kid,id){ try{ const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id], ks=u&&(u.kidStage||{})[kid]; if(ks&&Number(ks.stage)) return Number(ks.stage); return (u&&(u.enrolled||{})[kid])?0:null; }catch(e){ return null; } }
+// Every unit a check has spoken for, for this child: { <unit id>: { stage } | { past:true } | { stage, wait:true }, + check, line }.
+function plcStages(kid){
+  const map={};
+  PLC_CHECKS.forEach(function(c){ c.lines.forEach(function(l){
+    const at=plcAt(kid,c,l); if(at==null) return;
+    const st=plcLineStages(l,at); Object.keys(st).forEach(function(nm){ const id=plcUnitId(nm); if(id) map[id]=Object.assign({check:c.key,line:l.key},st[nm]); });
+  }); });
+  // The reading path starts some units by itself, in order. A unit the check would start at the very stage the path starts it
+  // at, while the unit it waits on is still at or below its waiting point, is left for the path ("wait").
+  try{
+    if(Object.keys(map).length&&typeof rfOn==="function"&&rfOn(kid)&&typeof rfSteps==="function"&&typeof rfUnit==="function"){
+      const steps=rfSteps(kid), idOf=function(d){ const un=rfUnit(d); return un?un.id:null; };
+      for(let turn=0, again=true; again&&turn<6; turn++){ again=false;
+        steps.forEach(function(s){
+          if(s.gate||s.off) return; const id=idOf(s.deck), e=id&&map[id]; if(!e||e.wait||e.past||e.stage!==s.stage||plcKidStage(kid,id)!=null) return;
+          const aid=idOf(s.after.deck); if(!aid) return; const cur=plcKidStage(kid,aid), a=map[aid];
+          const will=(cur!=null)?(cur<=s.after.stage):!!(a&&(a.wait||(!a.past&&a.stage<=s.after.stage)));
+          if(will){ e.wait=true; again=true; }
+        });
+      }
+    }
+  }catch(e){}
+  return map;
+}
+function plcStage(kid,unitId){ const e=plcStages(kid)[unitId]; return e||null; }
+// The start buttons' and the weekly feed's lists, with the checks' answers put in. kind: "gru" (1st–4th button) · "pku"
+// (Pre-K / K button) · "feed" (the weekly feed; nothing is added to it). A list with no check behind it comes back as it is.
+function plcPlanFix(kid,plan,kind){
+  try{
+    const map=plcStages(kid), ids=Object.keys(map); if(!ids.length||!Array.isArray(plan)) return plan;
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+    const hasCards=function(src,stage){ const decks=_ustCards(src,stage).map(function(c){ return c._dk; }); return items.some(function(it){ return it&&decks.indexOf(it.subject)>=0; }); };
+    const out=[];
+    plan.forEach(function(p){
+      const e=p&&map[p.id]; if(!e){ out.push(p); return; }
+      if(e.past||e.wait) return;
+      if(e.stage===p.stage){ out.push(p); return; }
+      const src=plcUnitSrc(p.id); if(!src||!_ustCards(src,e.stage).length){ out.push(p); return; }   // a family's older copy without that stage: the grade's stage stands
+      if(hasCards(src,e.stage)) return;   // the child has cards in that stage's deck: left alone, as the buttons do
+      out.push(Object.assign({},p,{stage:e.stage,what:plcStageWords(p.id,e.stage).toLowerCase(),placed:true}));
+    });
+    if(kind==="feed") return out;
+    ids.forEach(function(id){
+      const e=map[id]; if(e.past||e.wait||plan.some(function(p){ return p&&p.id===id; })) return;
+      const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=u||plcCode(id); if(!src) return;
+      if(plcKidStage(kid,id)!=null) return;   // already in it
+      if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return;   // its own hook-up step
+      if(!_ustCards(src,e.stage).length||hasCards(src,e.stage)) return;
+      if(typeof gstSkip==="function"&&gstSkip(kid,id)) return;   // the survey: the family's own, or not used
+      const row={id:id,name:plcUnitName(id),stage:e.stage,what:plcStageWords(id,e.stage).toLowerCase(),add:!u,placed:true};
+      if(kind==="pku") row.key=id; else row.later=false;
+      out.push(row);
+    });
+    return out;
+  }catch(e){ return plan; }
+}
+if(typeof gruPlanAll==="function"){ const _plcGru=gruPlanAll; gruPlanAll=function(kid){ const base=_plcGru(kid); return (typeof gruGrade==="function"&&gruGrade(kid))?plcPlanFix(kid,base,"gru"):base; }; }
+if(typeof pkuPlan==="function"){ const _plcPku=pkuPlan; pkuPlan=function(kid){ const base=_plcPku(kid); return (typeof nbPkStartInfo==="function"&&nbPkStartInfo(kid))?plcPlanFix(kid,base,"pku"):base; }; }
+if(typeof ufAll==="function"){ const _plcFeed=ufAll; ufAll=function(kid){ return plcPlanFix(kid,_plcFeed(kid),"feed"); }; }
+// What a check found, in plain words, one line per unit: [{unit, text, kind}] — kind: start · past · wait · in · pre · none.
+function plcSays(kid,checkKey){
+  const c=plcCheck(checkKey), out=[]; if(!c) return out;
+  const map=plcStages(kid), nm=(typeof cap==="function")?cap(kid):kid;
+  c.lines.forEach(function(l){
+    const at=plcAt(kid,c,l); if(at==null) return;
+    const rungs=plcRungs(l);
+    if(at<rungs.length&&rungs[at].pre){ out.push({unit:"",kind:"pre",text:l.name+": "+nm+" is still learning "+rungs[at].say.toLowerCase()+". The Word Families Path teaches these, and its stage follows the reading check."}); return; }
+    const seen=[]; rungs.forEach(function(r){ r.to.forEach(function(t){ if(seen.indexOf(t[0])<0) seen.push(t[0]); }); });
+    seen.forEach(function(un){
+      const id=plcUnitId(un), e=id&&map[id]; if(!e) return;
+      const name=plcUnitName(id), cur=plcKidStage(kid,id);
+      if(cur!=null){ out.push({unit:id,kind:"in",text:name+": "+nm+" is already in it"+(cur?", on "+plcStageWords(id,cur):"")+". "+(e.past?"The check shows "+nm+" knows what it teaches.":"The check points to "+plcStageWords(id,e.stage)+".")+" Nothing is changed; you can move it on the Units tab."}); return; }
+      if(e.past) out.push({unit:id,kind:"past",text:name+": "+nm+" already knows what this unit teaches, so it is not started."});
+      else if(e.wait) out.push({unit:id,kind:"wait",text:name+": starts by itself later, when the reading path gets to it."});
+      else out.push({unit:id,kind:"start",text:name+": start at "+plcStageWords(id,e.stage)+"."});
+    });
+  });
+  return out;
+}
+// For the setup survey's level screen and the door row: the checks for this child's grade, and what each one found.
+function plcChecksFor(kid){
+  const gi=plcGi(kid), saved=plcSaved(kid);
+  return PLC_CHECKS.filter(function(c){ return plcLinesFor(c,gi).length>0; }).map(function(c){
+    const rec=saved[c.key], done=!!(rec&&rec.r&&typeof rec.r==="object"&&Object.keys(rec.r).length);
+    return {key:c.key,pic:c.pic,label:c.name+" check",mins:c.mins,done:done,ts:done?Number(rec.ts)||0:0,says:done?plcSays(kid,c.key).map(function(x){ return x.text; }):[]};
+  });
+}
+// ── the one write: a check's result for one child (obj), or Clear (null). Mom only. ──
+function plcWrite(kid,checkKey,obj){
+  if(typeof momHere!=="function"||!momHere()||!kid||!plcCheck(checkKey)||/[.#$\[\]\/]/.test(String(kid))) return false;
+  try{
+    if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid];
+    if(!ns.setup||typeof ns.setup!=="object") ns.setup={}; if(!ns.setup.placement||typeof ns.setup.placement!=="object") ns.setup.placement={};
+    if(obj) ns.setup.placement[checkKey]=obj; else delete ns.setup.placement[checkKey];
+    try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+    if(typeof db!=="undefined"&&db&&!_dryRun()){ const ref=db.ref("notebookSettings/"+kid+"/setup/placement/"+checkKey); if(obj) ref.set(obj); else ref.remove(); }
+    return true;
+  }catch(e){ return false; }
+}
+// ── the sheet ──
+let plcUi=null;        // { kid, view:"home"|"run"|"done", check, lines, li, start, marks, right, hist, res, ans }
+let plcOnDone=null;    // the setup survey may set this: called with the child when the sheet closes
+function plcOpen(kid,checkKey){
+  if(typeof momHere!=="function"||!momHere()||!kid) return false;
+  plcUi={kid:kid,view:"home"};
+  if(checkKey&&plcCheck(checkKey)) return plcBegin(checkKey);
+  plcDraw(true); return true;
+}
+function plcClose(){
+  const kid=plcUi&&plcUi.kid; plcUi=null; plcDraw(true);
+  try{ if(typeof plcOnDone==="function") plcOnDone(kid); }catch(e){}
+  try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#plc-row",function(){ renderNotebook(el); }); } }catch(e){}
+}
+function plcBegin(checkKey){
+  if(!plcUi||!momHere()) return false;
+  const c=plcCheck(checkKey); if(!c) return false;
+  const gi=plcGi(plcUi.kid), lines=plcLinesFor(c,gi); if(!lines.length) return false;
+  Object.assign(plcUi,{view:"run",check:c.key,lines:lines.map(function(l){ return l.key; }),li:0,start:plcStartIdx(lines[0],gi),marks:{},right:{},hist:[],res:{},ans:false});
+  plcDraw(true); return true;
+}
+function plcLineNow(){ const c=plcUi&&plcCheck(plcUi.check); return c?c.lines.find(function(l){ return l.key===plcUi.lines[plcUi.li]; })||null:null; }
+function plcAskNow(){ const l=plcLineNow(); if(!l) return null; const st=plcStep(l.rungs.length,plcUi.start,plcUi.marks); return (st.ask!=null)?{line:l,i:st.ask,rung:plcRung(l.rungs[st.ask])}:null; }
+function plcTap(i){ if(!plcUi||plcUi.view!=="run") return; plcUi.right[i]=!plcUi.right[i]; plcDraw(); }
+function plcAll(on){ if(!plcUi||plcUi.view!=="run") return; const a=plcAskNow(); if(!a) return; plcUi.right={}; if(on) a.rung.items.forEach(function(x,i){ plcUi.right[i]=true; }); plcDraw(); }
+function plcAns(){ if(!plcUi) return; plcUi.ans=!plcUi.ans; plcDraw(); }
+// Next: this rung is marked from the taps, then the next rung, the next line, or the end (where the result is saved).
+function plcNext(){
+  if(!plcUi||plcUi.view!=="run"||!momHere()) return;
+  const a=plcAskNow(); if(!a) return;
+  const n=a.rung.items.filter(function(x,i){ return plcUi.right[i]; }).length;
+  plcUi.hist.push({li:plcUi.li,i:a.i,start:plcUi.start});
+  plcUi.marks[a.i]=n>=a.rung.need; plcUi.right={};
+  let l=a.line, st=plcStep(l.rungs.length,plcUi.start,plcUi.marks);
+  while(st.at!=null){
+    plcUi.res[l.key]=(st.at>=l.rungs.length)?"top":l.rungs[st.at][0];
+    if(plcUi.li+1>=plcUi.lines.length){ plcFinish(); return; }
+    plcUi.li++; plcUi.marks={}; l=plcLineNow(); plcUi.start=plcStartIdx(l,plcGi(plcUi.kid)); st=plcStep(l.rungs.length,plcUi.start,plcUi.marks);
+  }
+  plcDraw(true);
+}
+// Back: the rung before is asked again (only inside the line being asked).
+function plcBack(){
+  if(!plcUi||plcUi.view!=="run") return;
+  const h=plcUi.hist[plcUi.hist.length-1]; if(!h||h.li!==plcUi.li){ return; }
+  plcUi.hist.pop(); delete plcUi.marks[h.i]; plcUi.right={}; plcDraw(true);
+}
+function plcFinish(){
+  const kid=plcUi.kid, key=plcUi.check;
+  const ok=plcWrite(kid,key,{ts:Date.now(),r:Object.assign({},plcUi.res)});
+  plcUi.view="done"; plcUi.saved=ok; plcDraw(true);
+}
+function plcClear(checkKey){ if(!plcUi||!momHere()) return; plcWrite(plcUi.kid,checkKey,null); plcDraw(); }
+function plcHome(){ if(!plcUi) return; plcUi.view="home"; plcDraw(true); }
+function plcFill(s,kid){ return String(s).replace(/\{kid\}/g,(typeof cap==="function")?cap(kid):kid); }
+function plcSaysHtml(kid,key){
+  const col={start:"#166534",past:"#1e40af",wait:"#92400e",in:"#374151",pre:"#92400e"};
+  const list=plcSays(kid,key); if(!list.length) return '<div style="font-size:12px;color:var(--muted);line-height:1.5">Nothing to start from this check.</div>';
+  return '<ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.55">'+list.map(function(x){ return '<li style="color:'+(col[x.kind]||"#1f2937")+'">'+esc(x.text)+'</li>'; }).join("")+'</ul>';
+}
+function plcHtml(){
+  const u=plcUi, kid=u.kid, nm=esc((typeof cap==="function")?cap(kid):kid);
+  const B="min-height:42px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif";
+  const solid=B+";border:none;background:#4338ca;color:#fff", plain=B+";border:1.5px solid var(--border);background:#fff;color:#1f2937";
+  const X='<button onclick="plcClose()" aria-label="Close" style="border:none;background:none;font-size:20px;cursor:pointer;color:#6b7280;padding:4px 8px">\u2715</button>';
+  if(u.view==="home"){
+    const list=plcChecksFor(kid);
+    return '<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:17px;font-weight:800">\u{1F9ED} Find '+nm+'\u2019s starting place</div>'+X+'</div>'+
+      '<div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin:4px 0 10px">A short check you give '+nm+' yourself. You ask, '+nm+' answers, and you tap what '+nm+' gets right. It stops as soon as it finds where '+nm+' is, and each unit then starts at that place. Nothing '+nm+' is already doing is changed.</div>'+
+      (list.length?list.map(function(c){
+        return '<div id="plc-check-'+c.key+'" style="border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px">'+
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:14px;font-weight:800;flex:1;min-width:150px">'+c.pic+' '+esc(c.label)+' <span style="font-size:11px;font-weight:700;color:var(--muted)">about '+c.mins+' minutes</span></div>'+
+          '<button onclick="plcBegin(\''+c.key+'\')" style="'+(c.done?plain:solid)+'">'+(c.done?"Do it again":"Start")+'</button>'+
+          '<button onclick="plcPrint(\''+c.key+'\')" title="The same check on paper: a page for '+nm+' and a page for you with the answers" style="'+plain+'">\u{1F5A8} Print</button>'+
+          (c.done?'<button onclick="plcClear(\''+c.key+'\')" title="Forget this result. Units already started stay as they are." style="'+plain+'">Clear</button>':'')+'</div>'+
+          (c.done?'<div style="margin-top:6px"><div style="font-size:11px;font-weight:800;color:#166534">\u2713 Done'+(c.ts?' '+esc(new Date(c.ts).toLocaleDateString()):'')+'</div>'+plcSaysHtml(kid,c.key)+'</div>':'')+'</div>';
+      }).join(""):'<div style="font-size:13px">There is no check for '+nm+'\u2019s grade yet.</div>')+
+      '<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:6px">The starting places are used the next time you tap \u{1F331} Start for '+nm+', and by the weekly unit feed. You can change any unit\u2019s stage on the Units tab at any time.</div>';
+  }
+  const c=plcCheck(u.check);
+  if(u.view==="done"){
+    return '<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:17px;font-weight:800">'+c.pic+' '+esc(c.name)+' check: done</div>'+X+'</div>'+
+      '<div style="font-size:13px;font-weight:700;margin:8px 0 2px">Here is where '+nm+' starts:</div>'+plcSaysHtml(kid,c.key)+
+      (u.saved?'':'<div style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:6px">This result could not be saved. Try the check again.</div>')+
+      '<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin:8px 0 10px">This is a starting guess from a few questions. If a unit turns out too easy or too hard, change its stage on the Units tab.</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="plcHome()" style="'+solid+'">Back to the checks</button><button onclick="plcClose()" style="'+plain+'">Close</button></div>';
+  }
+  const a=plcAskNow(); if(!a) return X;
+  const l=a.line, r=a.rung, big=(l.show==="big"||r.big), keyed=r.items.some(function(x){ return Array.isArray(x); });
+  const n=r.items.filter(function(x,i){ return u.right[i]; }).length;
+  const cells=r.items.map(function(x,i){
+    const q=Array.isArray(x)?x[0]:x, ans=Array.isArray(x)?x[1]:"", on=!!u.right[i];
+    return '<button onclick="plcTap('+i+')" aria-pressed="'+(on?"true":"false")+'" style="display:block;width:100%;text-align:'+(big?"center":"left")+';margin:0 0 8px;padding:'+(big?"14px 10px":"10px 12px")+';border-radius:12px;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:2px solid '+(on?"#16a34a":"var(--border)")+';background:'+(on?"#f0fdf4":"#fff")+';color:#111827">'+
+      '<span style="font-size:'+(big?"34px":(l.secret?"20px":"15px"))+';font-weight:'+(big?"700":"600")+';line-height:1.3">'+esc(q)+'</span>'+
+      (ans&&u.ans?'<span style="display:block;font-size:12px;font-weight:700;color:#4338ca;margin-top:3px">Answer: '+esc(ans)+'</span>':'')+
+      '<span style="display:block;font-size:11px;font-weight:800;color:'+(on?"#15803d":"#9ca3af")+';margin-top:3px">'+(on?"\u2713 got it":"tap if right")+'</span></button>';
+  }).join("");
+  const canBack=u.hist.length&&u.hist[u.hist.length-1].li===u.li;
+  return '<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:15px;font-weight:800">'+c.pic+' '+esc(c.name)+' check for '+nm+'</div>'+X+'</div>'+
+    '<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">'+(u.lines.length>1?'Part '+(u.li+1)+' of '+u.lines.length+': ':'')+esc(l.name)+'</div>'+
+    '<div style="font-size:12px;color:#374151;line-height:1.5;background:#f9fafb;border-radius:10px;padding:8px 10px;margin-bottom:8px">'+esc(plcFill(l.how,kid))+'</div>'+
+    '<div id="plc-rung" style="font-size:14px;font-weight:800;margin-bottom:2px">'+esc(r.say)+'</div>'+
+    '<div style="font-size:12.5px;color:#374151;margin-bottom:8px">'+esc(plcFill(r.ask,kid))+'</div>'+cells+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px">'+
+      '<button onclick="plcAll(true)" style="'+plain+'">\u2713 All of them</button><button onclick="plcAll(false)" style="'+plain+'">None yet</button>'+
+      (keyed?'<button onclick="plcAns()" style="'+plain+'">'+(u.ans?"Hide answers":"Show answers")+'</button>':'')+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+(canBack?'<button onclick="plcBack()" style="'+plain+'">\u25C2 Back</button>':'')+
+      '<button id="plc-next" onclick="plcNext()" style="'+solid+'">Next ('+n+' of '+r.items.length+' right) \u25B8</button>'+
+      '<button onclick="plcHome()" style="'+plain+'">Stop for now</button></div>'+
+    '<div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.45">No hints and no second tries. If '+nm+' gets stuck, say \u201Cthat\u2019s fine\u201D and go on. Nothing is saved until the check is finished.</div>';
+}
+// Draw the sheet. fresh = a different view (starts at the top); a tap inside the same view keeps its scroll place.
+function plcDraw(fresh){
+  try{
+    if(typeof document==="undefined") return;
+    let box=document.getElementById("plc-sheet");
+    if(!plcUi){ if(box&&box.parentNode) box.parentNode.removeChild(box); return; }
+    if(!box){ box=document.createElement("div"); box.id="plc-sheet"; box.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;z-index:100500;background:rgba(15,23,42,.55);overflow:auto;-webkit-overflow-scrolling:touch;padding:14px"; document.body.appendChild(box); }
+    const fill=function(){ box.innerHTML='<div id="plc-box" style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:\'DM Sans\',sans-serif;color:#111827">'+plcHtml()+'</div>'; };
+    if(fresh){ fill(); box.scrollTop=0; } else keepScroll("#plc-sheet",fill);
+  }catch(e){}
+}
+// 🖨 The same check on paper: the child's page first, then a grown-up page with the rungs, the answers and where each one leads.
+function plcPrintHtml(kid,checkKey){
+  const c=plcCheck(checkKey); if(!c) return "";
+  const nm=esc((typeof cap==="function")?cap(kid):kid), lines=plcLinesFor(c,plcGi(kid));
+  const kidPage=lines.map(function(l){
+    if(l.secret) return '<h2>'+esc(l.name)+'</h2><p class="how">Write each word you hear.</p>'+plcRungs(l).map(function(r,ri){ return '<p class="rn">Part '+(ri+1)+'</p><div class="grid">'+r.items.map(function(x,i){ return '<div class="blank">'+(i+1)+'. ____________</div>'; }).join("")+'</div>'; }).join("");
+    return '<h2>'+esc(l.name)+'</h2>'+plcRungs(l).map(function(r,ri){ const big=(l.show==="big"||r.big);
+      return '<p class="rn">Part '+(ri+1)+'</p><div class="'+(big?"grid big":"list")+'">'+r.items.map(function(x,i){ return '<div class="it">'+(big?'':(i+1)+'. ')+esc(Array.isArray(x)?x[0]:x)+'</div>'; }).join("")+'</div>'; }).join("");
+  }).join("");
+  const momPage=lines.map(function(l){
+    return '<h2>'+esc(l.name)+'</h2><p class="how">'+esc(plcFill(l.how,kid))+'</p>'+plcRungs(l).map(function(r,ri){
+      const leads=r.to.map(function(t){ const id=plcUnitId(t[0]); return id?plcUnitName(id)+", "+plcStageWords(id,t[1]):""; }).filter(Boolean).join("; ");
+      return '<div class="mr"><b>Part '+(ri+1)+': '+esc(r.say)+'</b> \u2610 known ('+r.need+' of '+r.items.length+' right) \u2610 not yet<br>'+
+        r.items.map(function(x,i){ return (i+1)+'. '+esc(Array.isArray(x)?x[0]+"  \u2192  "+x[1]:x); }).join(" &nbsp; ")+
+        (leads?'<br><i>Not known yet: start '+esc(leads)+'.</i>':'')+'</div>'; }).join("");
+  }).join("");
+  return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(c.name)+' check</title><style>body{font-family:Helvetica,Arial,sans-serif;color:#111;margin:28px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:16px 0 4px}.how{font-size:12px;color:#444;margin:0 0 6px}.rn{font-size:10px;color:#777;margin:10px 0 2px;text-transform:uppercase;letter-spacing:.05em}.grid{display:flex;flex-wrap:wrap;gap:6px 26px}.grid.big .it{font-size:30px;font-weight:700;min-width:90px}.list .it{font-size:16px;margin:0 0 16px}.blank{font-size:15px;margin:6px 0;min-width:190px}.mr{font-size:12px;line-height:1.5;border-top:1px solid #ddd;padding:6px 0}.pb{page-break-before:always}</style></head><body>'+
+    '<h1>'+c.pic+' '+esc(c.name)+' check \u2014 '+nm+'</h1>'+kidPage+
+    '<div class="pb"></div><h1>For the grown-up: '+esc(c.name)+' check \u2014 '+nm+'</h1><p class="how">Start at the part that fits '+nm+'\u2019s grade. Known: go to the next part. Not known: go back a part. Stop at the first part '+nm+' does not know yet. Then tap the same answers into the app, or set each unit\u2019s stage on the Units tab.</p>'+momPage+'</body></html>';
+}
+function plcPrint(checkKey){
+  if(!plcUi||typeof momHere!=="function"||!momHere()) return;
+  let w=null; try{ w=window.open("","_blank"); }catch(e){}
+  if(!w){ if(typeof gwShowToast==="function") gwShowToast("Allow pop-ups to print"); return; }
+  try{ w.document.open(); w.document.write(plcPrintHtml(plcUi.kid,checkKey)); w.document.close(); setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },350); }catch(e){}
+}
+// The door: one row above the 🌱 start button. Mom only. "" where neither start button is offered and no check was given.
+function plcRowHtml(kid){
+  try{
+    if(typeof momHere!=="function"||!momHere()) return "";
+    const list=plcChecksFor(kid); if(!list.length) return "";
+    const done=list.filter(function(c){ return c.done; }), nm=esc((typeof cap==="function")?cap(kid):kid);
+    return '<div id="plc-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc">'+
+      '<button onclick="plcOpen(\''+esc(kid)+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid #4338ca;background:#fff;color:#4338ca;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F9ED} '+(done.length?'See or redo '+nm+'\u2019s checks':'Find '+nm+'\u2019s starting place')+'</button>'+
+      '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+(done.length?'Checked: '+done.map(function(c){ return esc(c.label.replace(/ check$/,"")); }).join(", ")+'. Units '+nm+' has not started yet start where the checks found '+nm+' is.'
+        :'Not sure where '+nm+' should start? A short reading, math or spelling check you give yourself finds the place, and the units then start there instead of at the usual spot for the grade.')+'</div></div>';
+  }catch(e){ return ""; }
+}
+if(typeof gruRowHtml==="function"){ const _plcGruRow=gruRowHtml, _plcGruPlan0=gruPlanAll;
+  gruRowHtml=function(kid){ const base=_plcGruRow(kid); let door=""; try{ if((typeof gruGrade==="function"&&gruGrade(kid))&&(_plcGruPlan0(kid).length||Object.keys(plcSaved(kid)).length)) door=plcRowHtml(kid); }catch(e){} return door+base; }; }
+if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pkuPlan;
+  pkuRowHtml=function(kid){ const base=_plcPkuRow(kid); let door=""; try{ if(_plcPkuPlan0(kid).length||Object.keys(plcSaved(kid)).length) door=plcRowHtml(kid); }catch(e){} return door+base; }; }
+// PLACECHECK_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like

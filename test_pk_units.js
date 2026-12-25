@@ -62,7 +62,8 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
   ok(/function pkuGo\(kid\)\{\s*if\(!momHere\(\)\) return false;/.test(C) && /function pkuRowHtml\(kid\)\{\s*if\(!momHere\(\)\) return "";/.test(C) && !/alert\(|confirm\(|prompt\(/.test(C), "Mom only (the tap and the button); no dialog");
   ok(/_ustApply\(u,kid,stage,"","",""\)/.test(C) && /_ustWrite\(id,kid,w,rec\)/.test(C) && /!_dryRun\(\)/.test(C), "each start goes through the Units tab's own steps, with nothing known and no book");
   ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(C), "no child or family named in the code");
-  { const HTML0 = HTML; { const HTML = require("./test_fixtures/survey_map_out.js").out(HTML0);   // 🧭 SURVEYMAP (2026-12-24, test_survey_map.js) is newer and reads this block's list: taken out first
+  { const HTML0 = HTML; { const HTML = require("./test_fixtures/survey_map_out.js").out(require("./test_fixtures/place_check_out.js").out(HTML0));   // 🧭 PLACECHECK (2026-12-25, test_place_check.js) is newer still and wraps this block's list and row: taken out first
+        // 🧭 SURVEYMAP (2026-12-24, test_survey_map.js) is newer and reads this block's list: taken out first
     const FX = require("./test_fixtures/pk_units_out.js"), OUT = FX.out(HTML);
     ok(!/PKUNITS|pkuGo|pkuPlan|PKU_UNITS/.test(OUT) && OUT.length === HTML.length - BLK.length && FX.out(OUT) === OUT && typeof FX.controlChain === "string", "the fixture takes exactly the block out, and it is in the control chain");
     const outside = (HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length)).split("\n").filter((l) => /PKUNITS|pku[A-Z]|PKU_/.test(l));
