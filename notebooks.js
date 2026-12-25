@@ -5446,6 +5446,282 @@
     return enShell(t, "Howe Academy · " + t.grade + " · for the grown-up", "Fractions and Decimals — answers", "not for the child", "💛 For Grown-Ups", body, "gap:9px;");
   }
   // NB_FRAC56_END
+  // NB_RATIOPATH_START — ⚖️ the weekly "Ratios and percents" page, from the child's own Ratios, Percents & Negative Numbers Path
+  // cards (Adrienne 2026-12-25, the 5th–6th grade build: "so what we did for each age group to close the gaps please do for 5th
+  // 6th" — piece 3 of that build list; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the
+  // drill, and the notebook should not run ahead of the drill). The path is index.html RATIOPATH: a "Ratios and Percents" and a
+  // "Negative Numbers" flip deck, plus the "Math Facts" cards it shares (a percent of a number — Lincoln's own "25% of 80" cards
+  // among them —, a fraction as a percent, and the sign cards such as "−3 + 7"). The page does on paper what the drill cannot: the
+  // child WRITES a ratio for a picture, fills a ratio table, works out a unit rate, colors a percent on a hundred square, finds a
+  // percent of a number on a percent bar, marks numbers below zero on a number line, writes < or >, and hops along the line to add.
+  // It prints only the kinds of question the child has a card for (rpnKind reads the kind off the card), with its own numbers each
+  // week, so it never repeats the drill's cards and never runs ahead of them. Up to three boxes: the kinds being learned first,
+  // then the learned kinds in turn. No such card → null and no page: every notebook prints exactly as before. One page a week in
+  // the 📚 library notebooks (whose parent guide lists the answers) and in Lincoln's notebook (its answers on a grown-up page in his
+  // Teaching Companion). The drawings are index.html RATIOPATH's, kept the same by test_ratio_path.js. Writes nothing.
+  // More: NOTES_app_blocks.md § RATIOPATH.
+  // RPNDRAW_START — the pictures (the same text in index.html RATIOPATH and notebooks.js NB_RATIOPATH; test_ratio_path.js holds the two together)
+  var RPN_INK = "#1e293b", RPN_FILL = ["#93c5fd", "#fdba74", "#86efac"];
+  function rpnSvg(w, vw, vh, inner) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" width="' + Math.round(w) + '" height="' + Math.round(w * vh / vw) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + inner + '</svg>'; }
+  function rpnTxt(x, y, s, size, fill) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="' + size + '" font-weight="800" fill="' + (fill || RPN_INK) + '">' + s + '</text>'; }
+  // one counter with its middle at cx, cy: "circle" · "square" · "triangle" · "star" (told apart by shape, so a black and white print still works)
+  function rpnShape(kind, cx, cy, r, fill) {
+    var st = ' fill="' + fill + '" stroke="' + RPN_INK + '" stroke-width="2" stroke-linejoin="round"/>', pts = [], i, a, q;
+    if (kind === "square") return '<rect x="' + (cx - r * 0.86).toFixed(1) + '" y="' + (cy - r * 0.86).toFixed(1) + '" width="' + (r * 1.72).toFixed(1) + '" height="' + (r * 1.72).toFixed(1) + '"' + st;
+    if (kind === "triangle") return '<polygon points="' + cx + ',' + (cy - r).toFixed(1) + ' ' + (cx + r).toFixed(1) + ',' + (cy + r * 0.82).toFixed(1) + ' ' + (cx - r).toFixed(1) + ',' + (cy + r * 0.82).toFixed(1) + '"' + st;
+    if (kind === "star") { for (i = 0; i < 10; i++) { a = (-90 + i * 36) * Math.PI / 180; q = i % 2 ? r * 0.45 : r * 1.08; pts.push((cx + q * Math.cos(a)).toFixed(1) + "," + (cy + q * Math.sin(a)).toFixed(1)); } return '<polygon points="' + pts.join(" ") + '"' + st; }
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"' + st;
+  }
+  // groups of counters, one group after the other, ten to a row: groups = [[kind, how many], …]
+  function rpnDots(groups, w) {
+    var all = [], s = "", i, n;
+    groups.forEach(function (g, k) { for (i = 0; i < g[1]; i++) all.push([g[0], RPN_FILL[k % RPN_FILL.length]]); });
+    n = Math.min(all.length, 10);
+    for (i = 0; i < all.length; i++) s += rpnShape(all[i][0], 24 + (i % 10) * 46, 24 + Math.floor(i / 10) * 46, 17, all[i][1]);
+    return rpnSvg(Math.min(w, n * 52), n * 46 + 2, Math.ceil(all.length / 10) * 46 + 2, s);
+  }
+  // a ratio table: a row of numbers over a row of numbers, each row with its name in front ("" = no name). A cell "" is an empty
+  // box for the child to write in; "?" is the one being asked for.
+  function rpnTable(la, a, lb, b, w) {
+    var L = (la || lb) ? 118 : 0, cw = 58, ch = 40, s = "", i, r, v;
+    for (r = 0; r < 2; r++) {
+      if (L) s += '<rect x="2" y="' + (2 + r * ch) + '" width="' + L + '" height="' + ch + '" fill="#f1f5f9" stroke="' + RPN_INK + '" stroke-width="2"/>' + rpnTxt(2 + L / 2, 28 + r * ch, r ? lb : la, 16);
+      for (i = 0; i < a.length; i++) { v = (r ? b : a)[i];
+        s += '<rect x="' + (2 + L + i * cw) + '" y="' + (2 + r * ch) + '" width="' + cw + '" height="' + ch + '" fill="#fff" stroke="' + RPN_INK + '" stroke-width="2"/>' + (v === "" ? "" : rpnTxt(2 + L + i * cw + cw / 2, 29 + r * ch, v, 20, v === "?" ? "#dc2626" : RPN_INK)); }
+    }
+    return rpnSvg(Math.min(w, (L + a.length * cw) * 1.25), L + a.length * cw + 4, ch * 2 + 4, s);
+  }
+  // a hundred square, the first n small squares colored (a column at a time); n = 0: none, for the child to color
+  function rpnHund(n, w, col) {
+    var s = "", i, j;
+    for (j = 0; j < 10; j++) for (i = 0; i < 10; i++) s += '<rect x="' + (2 + j * 20) + '" y="' + (2 + i * 20) + '" width="20" height="20" fill="' + (j * 10 + i < n ? (col || RPN_FILL[0]) : "#fff") + '" stroke="' + RPN_INK + '" stroke-width="0.8"/>';
+    return rpnSvg(w, 204, 204, s + '<rect x="2" y="2" width="200" height="200" fill="none" stroke="' + RPN_INK + '" stroke-width="2.5"/>');
+  }
+  // a number line from lo to hi with a tick at every whole number and a number under every `step`-th one (5 when left out; zero
+  // is always written); dots = [[where, the mark over it], …] ([] = none, for the child to put dots on)
+  function rpnLine(lo, hi, dots, w, step) {
+    step = step || 5;
+    var U = 300 / (hi - lo), X = function (v) { return (20 + (v - lo) * U).toFixed(1); }, v, x, i;
+    var s = '<line x1="6" y1="50" x2="334" y2="50" stroke="' + RPN_INK + '" stroke-width="3" stroke-linecap="round"/>' +
+      '<polygon points="2,50 12,44 12,56" fill="' + RPN_INK + '"/><polygon points="338,50 328,44 328,56" fill="' + RPN_INK + '"/>';
+    for (v = lo; v <= hi; v++) { x = X(v); i = v % step === 0;
+      s += '<line x1="' + x + '" y1="' + (v === 0 ? 34 : i ? 38 : 43) + '" x2="' + x + '" y2="' + (v === 0 ? 66 : i ? 62 : 57) + '" stroke="' + RPN_INK + '" stroke-width="' + (v === 0 ? 3.5 : 2) + '"/>' + (i ? rpnTxt(x, 84, v < 0 ? "\u2212" + (-v) : v, 15) : ""); }
+    (dots || []).forEach(function (d) { x = X(d[0]); s += '<circle cx="' + x + '" cy="50" r="6.5" fill="#ef4444" stroke="' + RPN_INK + '" stroke-width="2"/>' + (d[1] ? '<text x="' + x + '" y="30" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="20" font-weight="800" fill="' + RPN_INK + '">' + d[1] + '</text>' : ""); });
+    return rpnSvg(w, 340, 92, s);
+  }
+  // a percent bar: percents along the top, the amounts along the bottom, colored up to pct. The whole (total) sits under 100%;
+  // under pct sits `at` ("?" on a card, "" = nothing, for the child to write).
+  function rpnPbar(total, pct, w, at) {
+    var x = 20 + pct * 3, s = '<rect x="20" y="30" width="300" height="30" fill="#fff" stroke="' + RPN_INK + '" stroke-width="2"/>' +
+      '<rect x="20" y="30" width="' + (pct * 3) + '" height="30" fill="' + RPN_FILL[0] + '" stroke="' + RPN_INK + '" stroke-width="2"/>';
+    s += rpnTxt(20, 22, "0%", 14) + rpnTxt(320, 22, "100%", 14) + rpnTxt(20, 80, "0", 15) + rpnTxt(320, 80, total, 15);
+    if (pct > 0 && pct < 100) s += rpnTxt(x, 22, pct + "%", 14) + '<line x1="' + x + '" y1="26" x2="' + x + '" y2="64" stroke="' + RPN_INK + '" stroke-width="2.5"/>' + (at ? rpnTxt(x, 80, at, 16, at === "?" ? "#dc2626" : RPN_INK) : "");
+    return rpnSvg(w, 372, 88, s);
+  }
+  // one picture from its spec, in a space about w wide: ["dots", groups] · ["table", name, row, name, row] · ["hund", n] ·
+  // ["line", lo, hi, dots, step] · ["pbar", total, pct, at]
+  function rpnDraw(p, w) {
+    var k = p && p[0];
+    if (k === "dots") return rpnDots(p[1], w);
+    if (k === "table") return rpnTable(p[1], p[2], p[3], p[4], w * 0.8);
+    if (k === "hund") return rpnHund(p[1], w * 0.5);
+    if (k === "line") return rpnLine(p[1], p[2], p[3], w, p[4]);
+    if (k === "pbar") return rpnPbar(p[1], p[2], w, p[3]);
+    return "";
+  }
+  // RPNDRAW_END
+  var RPN_KINDS = ["ratio", "table", "rate", "pct", "pof", "pprob", "nline", "ncmp", "nadd", "nmul"];
+  // what kind of question a card is, read off its deck and name ("" = not one of this path's cards)
+  function rpnKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Ratios and Percents") {
+      if (/^What is the ratio of |^What is a ratio\?$|ways to write the ratio|matter in a ratio\?$|: what is the ratio of /.test(p)) return "ratio";
+      if (/ is the same as \d+ to what\?$|simplest form of the ratio|equal ratios\?$|: how (much|many) .+ (goes|go) with |: how many miles is /.test(p)) return "table";
+      if (/ per |better buy|^What is a (unit )?rate\?$/.test(p)) return "rate";
+      if (/^What percent of the .+ is colored\?$|^What does percent mean\?$|^What is \d+% of something\?$| as a decimal\?$| as a percent\?$/.test(p)) return "pct";
+      if (/^How do you find \d+% of a number\?$|^What percent of \d+ is \d+\?$| of what number\?$/.test(p)) return "pof";
+      if (/sale price\?$|tip\?$|tax\?$|total\?$|what percent is that\?$/.test(p)) return "pprob";
+    } else if (s === "Negative Numbers") {
+      if (/absolute value|^Which is (greater|colder|warmer|farther)|least to greatest/.test(p)) return "ncmp";
+      if (/^Start at |^(Adding|Subtracting) a negative|opposite add up|warms up|spend |dives |elevator /.test(p)) return "nadd";
+      if (/ times a | divided by a |multiply or divide|[\u00d7\u00f7].* positive or negative\?$/.test(p)) return "nmul";
+      return "nline";
+    } else if (s === "Math Facts") {
+      if (/^\d+% of \d+$/.test(p)) return "pof";
+      if (/ as percent$|^\d+% as fraction$/.test(p)) return "pct";
+      if (/^[\u2212\d ()+\u00d7\u00f7]+$/.test(p) && (/(^|[ (])\u2212\d/.test(p) || /^\d+ \u2212 \d+$/.test(p))) return /[\u00d7\u00f7]/.test(p) ? "nmul" : "nadd";
+    }
+    return "";
+  }
+  // the week's numbers: the same week always prints the same page
+  function rpnMul(a, b) { return ((a & 0xffff) * b + ((((a >>> 16) * b) & 0xffff) << 16)) | 0; }   // 32-bit multiply (b small enough to stay exact)
+  function rpnRnd(seed) { var x = seed | 0; x = (x ^ 61) ^ (x >>> 16); x = (x + (x << 3)) | 0; x ^= x >>> 4; x = rpnMul(x, 0x27d4eb); x ^= x >>> 15; x = rpnMul(x, 0x2545f5); x ^= x >>> 13; return (x >>> 0) / 4294967296; }
+  function rpnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(rpnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function rpnInt(seed, lo, hi) { return lo + Math.floor(rpnRnd(seed) * (hi - lo + 1)); }
+  function rpnNeg(v) { return v < 0 ? "\u2212" + (-v) : String(v); }
+  var RPN_BLANK = function (w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid #1e293b;vertical-align:bottom;"></span>'; };
+  var RPN_RING = '<span style="display:inline-block;width:30px;height:30px;border:2px solid #94a3b8;border-radius:50%;background:#fff;box-sizing:border-box;"></span>';
+  function rpnCell(inner, w) { return '      <div class="rpn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#1e293b;text-align:center;">' + inner + '</div>'; }
+  // one box of the page: kind + which of its two pages ("a" or "b") → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function rpnBox(kind, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, k, g, p, t, q, pool, vals;
+    var below = kind === "nline" || kind === "ncmp" || kind === "nadd" || kind === "nmul", from = below ? "\u2796 From my below-zero cards \u2014 " : "\u2696\ufe0f From my ratio and percent cards \u2014 ";
+    var big = function (s) { return '<span style="font-size:21px;font-weight:800;white-space:nowrap;">' + s + '</span>'; }, N = rpnNeg;
+    var row = function (s) { return '<div style="white-space:nowrap;">' + s + '</div>'; };
+    var SH = { circle: "circles", square: "squares", triangle: "triangles", star: "stars" };
+    if (kind === "ratio" && v === "a") {
+      label = "write the ratio for each picture. The order matters!";
+      pool = rpnShuf(seed, [["circle", "square"], ["triangle", "star"], ["square", "triangle"], ["star", "circle"], ["triangle", "circle"], ["square", "star"]]);
+      for (i = 0; i < 6; i++) { a = rpnInt(seed + i * 53, 1, 5); b = rpnInt(seed + i * 29 + 7, 1, 5); if (a === b) b = a % 5 + 1; q = rpnInt(seed + i * 17 + 3, 0, 1) === 1;
+        cells.push(rpnCell(rpnDots([[pool[i][0], a], [pool[i][1], b]], 230) + row(SH[pool[i][q ? 1 : 0]] + ' to ' + SH[pool[i][q ? 0 : 1]] + ': ' + RPN_BLANK(30) + ' to ' + RPN_BLANK(30)), "31%"));
+        ans.push(q ? b + " to " + a : a + " to " + b); }
+    } else if (kind === "ratio") {
+      label = "draw shapes to show each ratio.";
+      pool = rpnShuf(seed, [["circle", "square"], ["triangle", "circle"], ["star", "square"], ["square", "triangle"]]);
+      for (i = 0; i < 2; i++) { a = rpnInt(seed + i * 53, 1, 4); b = rpnInt(seed + i * 29 + 7, 2, 6); if (a === b) b = a + 1;
+        cells.push(rpnCell(row(big(a + " to " + b) + ' &nbsp;' + SH[pool[i][0]] + ' to ' + SH[pool[i][1]]) + '<div style="width:100%;height:120px;border:2px dashed #94a3b8;border-radius:10px;background:#fff;"></div>', "47%"));
+        ans.push(a + " " + SH[pool[i][0]] + " and " + b + " " + SH[pool[i][1]] + " (or any equal ratio, such as " + (2 * a) + " and " + (2 * b) + ")"); }
+    } else if (kind === "table" && v === "a") {
+      label = "fill in each ratio table. Every column is the same ratio.";
+      pool = rpnShuf(seed, [["mix", "water"], ["hours", "miles"], ["packs", "pencils"], ["tickets", "dollars"], ["blue", "yellow"]]);
+      for (i = 0; i < 4; i++) { a = rpnInt(seed + i * 53, 1, 4); b = rpnInt(seed + i * 29 + 7, 2, 9); if (a === b) b = a + 1;
+        cells.push(rpnCell(rpnTable(pool[i][0], [a, 2 * a, 3 * a, 5 * a], pool[i][1], i % 2 ? [b, "", 3 * b, ""] : [b, "", "", ""], 400), "47%"));
+        ans.push(pool[i][1] + ": " + [b, 2 * b, 3 * b, 5 * b].join(", ")); }
+    } else if (kind === "table") {
+      label = "write each ratio in its simplest form.";
+      pool = rpnShuf(seed, [[1, 2], [2, 3], [3, 4], [1, 3], [3, 5], [2, 5], [4, 1], [5, 2], [1, 4], [5, 3], [4, 3]]);
+      for (i = 0; i < 8; i++) { g = rpnInt(seed + i * 53, 2, 6); a = pool[i][0]; b = pool[i][1];
+        cells.push(rpnCell(row(big((a * g) + ":" + (b * g)) + ' = ' + RPN_BLANK(30) + ' : ' + RPN_BLANK(30)), "23%")); ans.push((a * g) + ":" + (b * g) + " = " + a + ":" + b); }
+    } else if (kind === "rate") {
+      label = v === "a" ? "find each unit rate: how many for just 1?" : "use the unit rate to finish each one.";
+      pool = rpnShuf(seed, [["miles", "in", "hours", "hour", 10], ["words", "in", "minutes", "minute", 10], ["pages", "in", "days", "day", 1], ["dollars", "for", "pounds", "pound", 1], ["dollars", "for", "hours", "hour", 1], ["laps", "in", "minutes", "minute", 1]]);
+      for (i = 0; i < 6; i++) { t = pool[i]; a = rpnInt(seed + i * 53, 3, 9) * t[4]; k = rpnInt(seed + i * 29 + 7, 2, 7);
+        if (v === "a") { cells.push(rpnCell(row(big((a * k) + " " + t[0]) + ' ' + t[1] + ' ' + big(k + " " + t[2])) + row('= ' + RPN_BLANK(44) + ' ' + t[0] + ' per ' + t[3]), "31%")); ans.push(a + " " + t[0] + " per " + t[3]); }
+        else { cells.push(rpnCell(row(big(a + " " + t[0]) + ' per ' + t[3]) + row(t[1] + ' ' + k + ' ' + t[2] + ' = ' + RPN_BLANK(44) + ' ' + t[0]), "31%")); ans.push((a * k) + " " + t[0]); } }
+    } else if (kind === "pct") {
+      label = v === "a" ? "what percent of each hundred square is colored? Percent means out of 100." : "color each percent on its hundred square.";
+      vals = rpnShuf(seed, [5, 12, 20, 25, 30, 37, 45, 50, 58, 64, 70, 75, 81, 90, 96]);
+      for (i = 0; i < 4; i++) { p = vals[i];
+        if (v === "a") { cells.push(rpnCell(rpnHund(p, 140, RPN_FILL[i % 3]) + row(RPN_BLANK(44) + ' %'), "23%")); ans.push(p + "%"); }
+        else { cells.push(rpnCell(row('Color ' + big(p + "%") + '.') + rpnHund(0, 140), "23%")); ans.push(p + " of the 100 squares"); } }
+    } else if (kind === "pof" && v === "a") {
+      label = "find each percent of the number. The bar shows the whole number under 100%.";
+      vals = rpnShuf(seed, [10, 20, 25, 50, 75, 30]); pool = rpnShuf(seed + 7, [20, 40, 60, 80, 120, 200]);
+      for (i = 0; i < 4; i++) { p = vals[i]; t = pool[i];
+        cells.push(rpnCell(rpnPbar(t, p, 300, "") + row(big(p + "% of " + t) + ' = ' + RPN_BLANK(50)), "47%")); ans.push(p + "% of " + t + " = " + (p * t / 100)); }
+    } else if (kind === "pof") {
+      label = "find each percent of the number. Find 10% or 50% first if it helps.";
+      vals = rpnShuf(seed, [10, 50, 25, 20, 5, 75, 30, 1]); pool = rpnShuf(seed + 7, [40, 60, 80, 120, 200, 300, 20, 140]);
+      for (i = 0; i < 6; i++) { p = vals[i]; t = p === 1 ? [100, 200, 300, 500][rpnInt(seed + i, 0, 3)] : pool[i];
+        cells.push(rpnCell(row(big(p + "% of " + t) + ' = ' + RPN_BLANK(50)), "31%")); ans.push(p + "% of " + t + " = " + (p * t / 100)); }
+    } else if (kind === "pprob" && v === "a") {
+      label = "find each sale price. First find how much comes off.";
+      pool = rpnShuf(seed, ["game", "coat", "backpack", "lamp", "skateboard", "tent"]); vals = rpnShuf(seed + 7, [10, 20, 25, 50]);
+      for (i = 0; i < 4; i++) { t = rpnInt(seed + i * 53, 1, 6) * 20; p = vals[i];
+        cells.push(rpnCell(row('A ' + big(t + " dollar") + ' ' + pool[i] + ' is ' + big(p + "% off") + '.') + row('Off: ' + RPN_BLANK(40) + ' dollars &nbsp; Sale price: ' + RPN_BLANK(40) + ' dollars'), "47%"));
+        ans.push((t * p / 100) + " dollars off, sale price " + (t - t * p / 100) + " dollars"); }
+    } else if (kind === "pprob") {
+      label = "write each score as a percent.";
+      for (i = 0; i < 6; i++) { t = [10, 20, 50][rpnInt(seed + i * 29 + 7, 0, 2)]; p = rpnInt(seed + i * 53, 1, 9) * 10;
+        cells.push(rpnCell(row(big((t * p / 100) + " of " + t) + ' right = ' + RPN_BLANK(44) + ' %'), "31%")); ans.push((t * p / 100) + " of " + t + " = " + p + "%"); }
+    } else if (kind === "nline" && v === "a") {
+      label = "write the number at each letter. Left of zero is negative. Then write each opposite.";
+      vals = rpnShuf(seed, [-9, -8, -7, -6, -4, -3, -2, -1, 2, 3, 6, 8]).slice(0, 4).sort(function (m, n) { return m - n; });
+      cells.push(rpnCell(rpnLine(-10, 10, vals.map(function (m, j) { return [m, "ABCD"[j]]; }), 620) + row(vals.map(function (m, j) { return "ABCD"[j] + ' = ' + RPN_BLANK(44); }).join(' &nbsp; ')), "100%"));
+      ans.push(vals.map(function (m, j) { return "ABCD"[j] + " = " + N(m); }).join(", "));
+      vals = rpnShuf(seed + 11, [2, 3, 4, 6, 7, 9, 12, 15]).slice(0, 4).map(function (m, j) { return j % 2 ? -m : m; });
+      vals.forEach(function (m) { cells.push(rpnCell(row('The opposite of ' + big(N(m)) + ' is ' + RPN_BLANK(44)), "47%")); });
+      ans.push("opposites: " + vals.map(function (m) { return N(-m); }).join(", "));
+    } else if (kind === "nline") {
+      label = "put a dot on the line at each number. Then write the number for each story.";
+      vals = rpnShuf(seed, [-9, -7, -6, -4, -3, -1, 2, 4, 7]).slice(0, 4);
+      cells.push(rpnCell(row('Dots at ' + big(vals.map(N).join(", "))) + rpnLine(-10, 10, [], 620), "100%"));
+      ans.push("dots at " + vals.map(N).join(", "));
+      a = rpnInt(seed + 53, 2, 30); b = rpnInt(seed + 29, 2, 15); k = rpnInt(seed + 17, 3, 40) * 10; g = rpnInt(seed + 71, 2, 12);
+      [["It is " + a + " degrees below zero", -a], ["You owe " + b + " dollars", -b], ["A whale is " + k + " feet below the top of the sea", -k], ["A kite is " + g + " feet up in the air", g]].forEach(function (s) {
+        cells.push(rpnCell(row(s[0] + ': ' + RPN_BLANK(50)), "47%")); });
+      ans.push("stories: " + [-a, -b, -k, g].map(N).join(", "));
+    } else if (kind === "ncmp" && v === "a") {
+      label = "write &lt; or &gt; in each circle. On the number line, the number on the left is the smaller one.";
+      for (i = 0; i < 8; i++) { a = rpnInt(seed + i * 53, -10, 6); b = rpnInt(seed + i * 29 + 7, -10, 6); if (i % 4 === 0) { a = -Math.abs(a) - 1; b = -Math.abs(b) - 1; } if (a === b) b = a - 2;
+        cells.push(rpnCell('<div style="display:flex;align-items:center;gap:8px;">' + big(N(a)) + RPN_RING + big(N(b)) + '</div>', "23%")); ans.push(N(a) + (a > b ? " &gt; " : " &lt; ") + N(b)); }
+    } else if (kind === "ncmp") {
+      label = "write the numbers in order, the least first. Then write each absolute value: how far it is from zero.";
+      for (i = 0; i < 2; i++) { vals = rpnShuf(seed + i * 101, [-9, -7, -5, -4, -2, -1, 0, 1, 3, 6, 8]).slice(0, 4);
+        cells.push(rpnCell('<div style="display:flex;gap:20px;">' + vals.map(function (m) { return big(N(m)); }).join("") + '</div><div style="margin-top:6px;">' + RPN_BLANK(44) + ' &nbsp; ' + RPN_BLANK(44) + ' &nbsp; ' + RPN_BLANK(44) + ' &nbsp; ' + RPN_BLANK(44) + '</div>', "47%"));
+        ans.push(vals.slice().sort(function (m, n) { return m - n; }).map(N).join(", ")); }
+      vals = rpnShuf(seed + 11, [2, 3, 5, 6, 8, 9, 12, 15, 20]).slice(0, 4).map(function (m, j) { return j === 2 ? m : -m; });
+      vals.forEach(function (m) { cells.push(rpnCell(row('The absolute value of ' + big(N(m)) + ' is ' + RPN_BLANK(44)), "47%")); ans.push("absolute value of " + N(m) + " is " + Math.abs(m)); });
+    } else if (kind === "nadd" && v === "a") {
+      label = "hop along the number line. Adding goes right, taking away goes left.";
+      for (i = 0; i < 4; i++) { a = -rpnInt(seed + i * 53, 1, 8); k = rpnInt(seed + i * 29 + 7, 2, 9); q = i % 2 === 1; if (q && a - k < -10) k = 10 + a; if (q && k < 1) { a = -3; k = 4; }
+        cells.push(rpnCell(rpnLine(-10, 10, [[a, ""]], 300) + row(big(N(a) + (q ? " \u2212 " : " + ") + k) + ' = ' + RPN_BLANK(50)), "47%"));
+        ans.push(N(a) + (q ? " \u2212 " : " + ") + k + " = " + N(q ? a - k : a + k)); }
+    } else if (kind === "nadd") {
+      label = "add or take away. Think of the number line.";
+      for (i = 0; i < 8; i++) { a = rpnInt(seed + i * 53, 2, 9); b = rpnInt(seed + i * 29 + 7, 2, 9); k = i % 4;
+        t = k === 0 ? [N(-a) + " + " + b, b - a] : k === 1 ? [a + " \u2212 " + (a + b), -b] : k === 2 ? [N(-a) + " \u2212 " + b, -a - b] : [a + " + (" + N(-b) + ")", a - b];
+        cells.push(rpnCell(row(big(t[0]) + ' = ' + RPN_BLANK(50)), "23%")); ans.push(t[0] + " = " + N(t[1])); }
+    } else if (kind === "nmul" && v === "a") {
+      label = "multiply or divide. Same signs give a positive answer, different signs a negative one.";
+      for (i = 0; i < 8; i++) { a = rpnInt(seed + i * 53, 2, 9); b = rpnInt(seed + i * 29 + 7, 2, 9); k = i % 4;
+        t = k === 0 ? [N(-a) + " \u00d7 " + b, -a * b] : k === 1 ? [N(-a) + " \u00d7 " + N(-b), a * b] : k === 2 ? [N(-a * b) + " \u00f7 " + b, -a] : [(a * b) + " \u00f7 (" + N(-b) + ")", -a];
+        cells.push(rpnCell(row(big(t[0]) + ' = ' + RPN_BLANK(50)), "23%")); ans.push(t[0] + " = " + N(t[1])); }
+    } else {   // nmul, its second page
+      label = "will the answer be positive or negative? Circle one. You do not have to work it out.";
+      for (i = 0; i < 8; i++) { a = rpnInt(seed + i * 53, 2, 12); b = rpnInt(seed + i * 29 + 7, 2, 12); k = rpnInt(seed + i * 17 + 3, 0, 3);
+        t = k === 0 ? [N(-a) + " \u00d7 " + N(-b), 1] : k === 1 ? [a + " \u00d7 (" + N(-b) + ")", 0] : k === 2 ? [N(-a * b) + " \u00f7 " + N(-b), 1] : [N(-a * b) + " \u00f7 " + b, 0];
+        cells.push(rpnCell(row(big(t[0])) + '<div style="font-weight:600;">positive &nbsp;\u00b7&nbsp; negative</div>', "23%")); ans.push(t[0] + ": " + (t[1] ? "positive" : "negative")); }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" \u00b7 ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone
+  // gets both of its pages), then the learned kinds in turn by week. No card of this path → null, no page.
+  function rpnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return;
+      var k = rpnKind(it.subject, it.prompt); if (!k) return; if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known"; });
+    var learn = RPN_KINDS.filter(function (k) { return st[k] === "learn"; }), known = RPN_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {};
+    var add = function (k, v) { if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, "a"); });
+    if (learn.length === 1) add(learn[0], "b");
+    turn.forEach(function (k, i) { add(k, (Math.floor(n / known.length) + i) % 2 ? "a" : "b"); });   // each time round, a kind gets its other page
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    return { learn: learn, known: known, boxes: picks.map(function (p, i) { return rpnBox(p[0], p[1], n * 97 + i * 13 + RPN_KINDS.indexOf(p[0])); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function rpnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="rpn-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;row-gap:12px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function rpnAnsList(w) { return w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }); }
+  // the 📚 library notebooks
+  function rpnLbPage(o, w) {
+    return lbPage("Ratios and Percents — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Ratios, Percents &amp; Below Zero", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + rpnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Ratios and Percents", "Week " + o.wn]);
+  }
+  function rpnLbGuide(w) {
+    return ["⚖️", "Ratios and percents — only the kinds of question on the Ratios, Percents &amp; Negative Numbers drill cards (Units ▸ Ratios, Percents &amp; Negative Numbers Path), with new numbers each week. Answers, box by box: " + rpnAnsList(w).join("; ") + "."];
+  }
+  // a notebook with its own colours (Lincoln's): the page, and a grown-up page with the answers; T = its UNIT_INSERT_THEMES row
+  function rpnThemePage(wn, w, T, answers) {
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">⚖️ Ratios, Percents &amp; Below Zero' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">Ratios and Percents' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;' + (answers ? '' : 'justify-content:space-evenly;') + 'overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">This week’s Ratios and percents page uses new numbers, of the same kinds as the drill cards. Any way of working that gets the answer is fine.</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;font-size:13px;line-height:1.7;">' + rpnAnsList(w).join("<br>") + '</div>\n'
+        : rpnBody(w, [T.GD, T.GL])) + '</div>\n</div>';
+  }
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Ratios and percents"] = "⚖️";   // 📌 WEEKPAGEDAYS: its picture on a day's strip
+  // NB_RATIOPATH_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -15475,6 +15751,7 @@ ${extraStrip || ""}
     scNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_SCI56: the weekly Science page (Science cards of stages 16 and up, else nothing)
     var vcw56 = v34Week(ctx, wn); if (vcw56) parts.push(nbTag(ctx, v56EnPage(T, wn, vcw56), "week", "Word meanings"));   // NB_VOCAB56: the weekly Word meanings page (Vocabulary cards, else nothing)
     var f56w = frnWeek(ctx, wn); if (f56w) parts.push(nbTag(ctx, f56EnPage(T, f56w), "week", "Fractions and decimals"));   // NB_FRAC56: after My timeline, before Spelling (Fractions / Decimals cards, else nothing)
+    var rpnw = rpnWeek(ctx, wn); if (rpnw) parts.push(nbTag(ctx, rpnThemePage(wn, rpnw, LN_UNIT, false), "week", "Ratios and percents"));   // NB_RATIOPATH: after My timeline (his percent and sign cards and the path's own, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     dailyPages.forEach(function (dp, i) {
@@ -15493,6 +15770,7 @@ ${extraStrip || ""}
     if (sp56ln) cp2 += "\n\n\n" + sp56ln.answers;   // NB_SPELL56: the words to say and what a right Word Play page looks like
     if (vcw56) cp2 += "\n\n\n" + v56EnAnswers(T, wn, vcw56);   // NB_VOCAB56: what a right one looks like, after the Companion’s own pages
     if (f56w) cp2 += "\n\n\n" + f56EnAnswers(T, f56w);   // NB_FRAC56: this week's Fractions and decimals answers, after the Companion's own pages
+    if (rpnw) cp2 += "\n\n\n" + rpnThemePage(wn, rpnw, LN_UNIT, true);   // NB_RATIOPATH: this week's answers, on a grown-up page of their own
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -19338,6 +19616,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var mdpw = mdpWeek(ctx, wn); if (mdpw) { parts.push(nbTag(ctx, mdpLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mdpw), "week", "Multiplying and dividing")); guide.push(mdpLbGuide(mdpw)); }   // NB_MULDIV: before End of week (Multiply and Divide cards and stories, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var frnw = frnWeek(ctx, wn); if (frnw) { parts.push(nbTag(ctx, frnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, frnw), "week", "Fractions and decimals")); guide.push(frnLbGuide(frnw)); }   // NB_FRACPATH: before End of week (Fractions / Decimals cards, else nothing)
+    var rpnw = rpnWeek(ctx, wn); if (rpnw) { parts.push(nbTag(ctx, rpnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, rpnw), "week", "Ratios and percents")); guide.push(rpnLbGuide(rpnw)); }   // NB_RATIOPATH: before End of week (the path's own cards and the Math Facts cards it shares, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
