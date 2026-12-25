@@ -276,5 +276,16 @@ console.log("\nThe notebook builder is not loaded yet");
   t2.S.T.svy = t2.S.T.svyNew(); t2.S.T.svySave(); d2();
   ok("if it cannot load, Save still saves the answers (it asks once)", t2.updates.length === 1); }
 
+console.log("\nThe school weeks step on the last screen");
+{ const t = boot({ kids: ["robin"], grades: { robin: "1" } }); const { S, calls, updates } = t;
+  S.pwShow = () => S._noWeeks === true; S.mpGoto = v => calls.push(["goto", v]);
+  S.T.svy = S.T.svyNew(); S.T.svySave();
+  ok("a family that already has weeks sees no extra step", !/svy-weeks/.test(S.T.svyHtml()));
+  S._noWeeks = true;
+  ok("a family with no school week is pointed to the card on Mom\u2019s Day", /svy-weeks/.test(S.T.svyHtml()) && /start your school weeks/.test(S.T.svyHtml()) && /svyToWeeks\(\)/.test(S.T.svyHtml()));
+  const n = updates.length; vm.runInContext("svyToWeeks()", S);
+  ok("the button only goes to Mom\u2019s Day home; it writes nothing", JSON.stringify(calls[calls.length - 1]) === JSON.stringify(["goto", "plan"]) && updates.length === n);
+  S.T.svy = S.T.svyNew(); S.T.svy.step = 4; ok("the step is on the last screen only", !/svy-weeks/.test(S.T.svyHtml())); }
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
