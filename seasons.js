@@ -1306,7 +1306,7 @@ function gtHead(s){const L=gtPeople(s.id,"");return L&&L.length?'<div class="sn-
 function gtInner(sid,iid){
   const L=gtPeople(sid,iid);if(!L)return '<div class="sn-sub">Opening the gift list…</div>';const C=window.giftEvChoices(sid,iid),a="'"+esc(sid)+"','"+esc(iid)+"'";
   return L.map(x=>'<div class="sn-when"><span><b>'+esc(x.name)+'</b> · '+esc(x.occ)+' — '+(x.txt?esc(x.txt):!x.all?"nothing yet":x.open?"all ready":"all given ✅")+'</span><button class="sn-tool" onclick="snGiftGo(\''+esc(x.oid)+'\',\''+esc(x.pid)+'\')">Open</button><button class="sn-tool" onclick="snGiftLink('+a+',\''+esc(x.oid)+'\',\''+esc(x.pid)+'\',0)">✕</button></div>').join("")
-    +(C&&C.people.length?'<select class="sn-gtsel" onchange="if(this.value)snGiftLink('+a+',\''+esc(C.oid)+'\',this.value,1)"><option value="">＋ Someone who gets presents here ('+esc(C.occ)+')…</option>'+C.people.map(p=>'<option value="'+esc(p.pid)+'">'+esc(p.name)+'</option>').join("")+'</select>':"");
+    +(C&&C.people.length?'<select class="sn-gtsel" onchange="if(this.value)snGiftLink('+a+',\''+esc(C.oid)+'\',this.value,1)"><option value="">＋ A person or group who gets presents here ('+esc(C.occ)+')…</option>'+C.people.map(p=>'<option value="'+esc(p.pid)+'">'+esc(p.name)+'</option>').join("")+'</select>':"");
 }
 function gtBox(sid,iid){return gtOk()?'<div class="sn-lab">🎁 Presents <small>— this day becomes their give date</small></div><div id="sn-gt">'+gtInner(sid,iid)+'</div>':"";}
 function gtAt(){return !snEdit||!snEdit.id?null:snEdit.type==="idea"?[snEdit.sid,snEdit.id]:snEdit.type==="season"?[snEdit.id,""]:null;}
