@@ -64347,6 +64347,180 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[GEOM_REGIONS_DECK]={main:"Read the name; they say what it is or where it is, in their own words, then flip to check. Find it on a map of the United States together and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
   STARTER_HOWTO[GEOM_STATE_DECK]={main:"Read the question about your state; they answer, then flip to check. Find your state and the states that touch it on a map. Your state's bird, flower and nickname are for the notebook page, or add them here as your own cards.",kid:"Answer about our state, then flip!"}; }
 // GEOMAPS_END
+// GEO56_START — 🌐 GEOGRAPHY PATH, Stages 16–21 · six SIDE stages for 5th–6th grade: Finding places on the globe, Time zones,
+// Climate and kinds of land, World regions, People and places, Great lakes and deserts (Adrienne 2026-12-25, on the check of
+// the all-grade units for 5th–6th holes: she chose "Build all five pieces"; Geography was the biggest hole: past 4th grade
+// the path only named places). Her rules: everything in the notebook comes from a unit that is on and feeds the drill
+// (2026-12-18); a lower-level skill a hole leans on is hooked to the stage that already teaches it (2026-12-25).
+//   · LOWER LEVEL, hooked up and not written twice: the globe and map words of Stages 2, 4 and 12 (equator, hemispheres, lines
+//     of latitude and longitude, prime meridian, coordinates, time zone, biome, tundra …) are SHARED by the new stages through
+//     stage.also (the 3rd–4th stages' own mechanism). A child who starts here in 5th grade gets those cards on the first day;
+//     a child who has them keeps them and their place on the ladder.
+//   · New cards (114): 16 globe words and questions, 19 climate and land cards and 22 people-and-places cards on the
+//     Geography deck; a Time Zones deck (19), a World Regions deck (17) and a Lakes & Deserts deck (21). No new name is a card
+//     of this unit already (test_geo56.js). Lakes and deserts are Core Knowledge's 5th and 6th grade lists; time zones use the
+//     50 states' six zones; the 24-hour clock is taught here because no other unit has it.
+//   · Kids on the path KEEP THEIR PLACE (the side stages' rule): stages 1–15 are untouched; 16–21 are side-only with openFrom 1,
+//     offered beside ➡ in their own menu ("or a 5th–6th grade side stage…"; one menu for each grade band). A child who came
+//     from the path goes back to it with ➡. A child who STARTED on one of these (a new 5th or 6th grader) goes on to the next
+//     5th–6th stage with ➡, in order, and to the path after the last one.
+//   · Drill and paper together: while a child is ON one of these stages the unit's notebook insert reads that stage's cards,
+//     and notebooks.js NB_GEO56 adds boxes to the weekly maps page from the cards the child holds.
+//   · A family's existing copy gets all of it only through ＋ Add the new stages (Mom's tap; starterVer 7 → 8). Nothing in
+//     this block writes anything. It changes no line outside itself: it wraps the four helpers of the 3rd–4th stages.
+const G56_PICK="5th\u20136th", G56_TIME_DECK="Time Zones", G56_REGION_DECK="World Regions", G56_LAKES_DECK="Lakes & Deserts";
+// New cards: [name, back, emoji or ""], by family. A name is a database key: no periods (a back may hold them).
+const G56_WORDS={
+  16:[["Lines on the globe",[["degrees","the units that latitude and longitude are measured in; the sign is \u00B0","\u{1F4D0}"],
+      ["parallels","another name for the lines of latitude; they never meet",""],["meridians","another name for the lines of longitude; they all meet at the two poles",""],
+      ["Tropic of Cancer","the line of latitude at about 23\u00BD\u00B0 north; the Sun is straight overhead there in June","\u2600\uFE0F"],
+      ["Tropic of Capricorn","the line of latitude at about 23\u00BD\u00B0 south; the Sun is straight overhead there in December","\u2600\uFE0F"],
+      ["the tropics","the warm part of the Earth between the Tropic of Cancer and the Tropic of Capricorn","\u{1F334}"],
+      ["Arctic Circle","the line of latitude at about 66\u00BD\u00B0 north, around the North Pole","\u2744\uFE0F"],
+      ["Antarctic Circle","the line of latitude at about 66\u00BD\u00B0 south, around Antarctica","\u{1F427}"],
+      ["absolute location","the exact spot of a place, given by its latitude and longitude","\u{1F4CD}"],
+      ["relative location","where a place is compared with other places, like north of the river",""]]],
+    ["Reading coordinates",[["Which comes first in coordinates, latitude or longitude?","Latitude, then longitude",""],
+      ["What is the latitude of the equator?","0\u00B0",""],["What is the latitude of the North Pole?","90\u00B0 north",""],
+      ["What is the longitude of the prime meridian?","0\u00B0",""],["Which two hemispheres is the United States in?","The Northern and the Western Hemispheres","\u{1F30E}"],
+      ["What is the highest number of degrees of longitude?","180\u00B0",""]]]],
+  18:[["Climates",[["tropical climate","hot all year; found near the equator","\u{1F334}"],["temperate climate","warm summers and cool or cold winters; found between the tropics and the polar circles","\u{1F342}"],
+      ["polar climate","cold all year; found near the North and South Poles","\u{1F9CA}"],["arid","very dry, with little rain","\u{1F3DC}\uFE0F"],
+      ["monsoon","a season of heavy rain brought by winds from the sea, as in India","\u{1F327}\uFE0F"],["rain shadow","the dry side of a mountain range, where little rain falls",""],
+      ["growing season","the part of the year that is warm enough for crops to grow","\u{1F33D}"]]],
+    ["Kinds of land",[["grassland","wide, open land covered with grass, with few trees","\u{1F33E}"],["steppe","a dry, cool grassland, as in Central Asia",""],
+      ["prairie","the grassland in the middle of North America","\u{1F9AC}"],["deciduous forest","a forest of trees that lose their leaves in the fall","\u{1F341}"],
+      ["permafrost","ground that stays frozen all year",""],["vegetation","the plants that grow in a place","\u{1F33F}"],
+      ["marshland","low, wet land where reeds and grasses grow","\u{1F986}"],["rainfall","how much rain falls on a place",""]]],
+    ["Why climates differ",[["Why is it hotter near the equator?","The Sun's light hits the Earth most directly there","\u2600\uFE0F"],
+      ["Why are mountain tops cold?","The air gets colder the higher you go","\u{1F3D4}\uFE0F"],
+      ["How does the ocean change the climate of a coast?","It keeps the coast milder: cooler in summer and warmer in winter","\u{1F30A}"],
+      ["How is climate different from weather?","Weather is what the air is like today; climate is what it is usually like over many years",""]]]],
+  20:[["People",[["population density","how crowded a place is: how many people live on each square mile","\u{1F465}"],["census","an official count of all the people in a country",""],
+      ["culture","the way of life of a group of people: their language, food, beliefs, music and customs","\u{1F3AD}"],["migration of people","people moving from one place to live in another",""],
+      ["immigrant","a person who comes to live in a new country","\u{1F6C2}"],["urban","in or about a city","\u{1F3D9}\uFE0F"],["rural","in or about the countryside","\u{1F33B}"],
+      ["suburb","a town or neighborhood at the edge of a city","\u{1F3E1}"],["settlement","a place where people have made their homes",""],["official language","the language the government of a country uses",""]]],
+    ["Work and trade",[["agriculture","farming: growing crops and raising animals","\u{1F69C}"],["industry","making goods in factories; also one kind of business","\u{1F3ED}"],
+      ["irrigation","bringing water to dry land so crops can grow","\u{1F4A7}"],["raw material","something from nature that goods are made from, like wood, oil or cotton","\u{1FAB5}"],
+      ["imports","goods a country buys from other countries","\u{1F4E5}"],["exports","goods a country sells to other countries","\u{1F4E4}"],
+      ["economy","the way a place makes, sells and buys goods and services",""],["port city","a city on the water where ships load and unload goods","\u{1F6A2}"],
+      ["landlocked","having no coast on the sea",""]]],
+    ["Why people live where they do",[["Why did most early cities grow beside rivers?","Rivers gave water, food, good soil and a way to travel","\u{1F3DE}\uFE0F"],
+      ["Why do few people live in deserts and polar lands?","There is too little water, or it is too cold, to grow food",""],
+      ["What are the five themes of geography?","Location, place, people and their land, movement, and regions","\u{1F9ED}"]]]]};
+const G56_TIME_CARDS=[
+  ["Why the time changes",[["Why is it day in one place and night in another?","The Earth spins, so only half of it faces the Sun at a time","\u{1F317}"],
+    ["How long does the Earth take to spin around once?","24 hours, which is one day","\u{1F30D}"],["How many main time zones does the Earth have?","24, one for each hour of the day","\u{1F553}"],
+    ["When you travel east into a new time zone, is it later or earlier?","Later: set the clock ahead one hour","\u27A1\uFE0F"],
+    ["When you travel west into a new time zone, is it later or earlier?","Earlier: set the clock back one hour","\u2B05\uFE0F"],
+    ["International Date Line","the line in the Pacific Ocean, near 180\u00B0 longitude, where the calendar day changes","\u{1F4C5}"],
+    ["daylight saving time","setting the clocks one hour ahead in spring and back in fall, so summer evenings stay light longer","\u{1F305}"]]],
+  ["Time zones of our country",[["Eastern Time","the time zone of the East Coast, from Maine to most of Florida","\u{1F5FD}"],
+    ["Central Time","the time zone of the middle of our country, one hour earlier than Eastern Time","\u{1F33E}"],
+    ["Mountain Time","the time zone of the Rocky Mountain states, two hours earlier than Eastern Time","\u{1F3D4}\uFE0F"],
+    ["Pacific Time","the time zone of the West Coast, three hours earlier than Eastern Time","\u{1F307}"],
+    ["How many time zones do the 50 states use?","Six: Eastern, Central, Mountain, Pacific, Alaska and Hawaii",""],
+    ["When it is noon in New York, what time is it in Los Angeles?","9 in the morning",""],["When it is 3 PM in Chicago, what time is it in New York?","4 PM",""]]],
+  ["The 24-hour clock",[["24-hour clock","a way to write the time that counts the hours from 0 to 23, with no AM or PM","\u{1F55B}"],
+    ["What is 15:00 on a 12-hour clock?","3 PM",""],["What is 8 PM on a 24-hour clock?","20:00",""],["What is 00:00 on a 12-hour clock?","12 midnight",""],
+    ["How do you change a PM time to 24-hour time?","Add 12 to the hour (12 PM stays 12)",""]]]];
+const G56_REGION_CARDS=[
+  ["The Americas",[["Central America","the narrow land between Mexico and South America, from Guatemala and Belize to Panama","\u{1F30E}"],
+    ["The Caribbean","the sea and the islands southeast of the United States, such as Cuba, Jamaica and Haiti","\u{1F3DD}\uFE0F"],
+    ["Latin America","Mexico, Central America, South America and much of the Caribbean, where most people speak Spanish or Portuguese","\u{1F30E}"]]],
+  ["Europe",[["Scandinavia","the far north of Europe: Norway, Sweden and Denmark","\u{1F1F8}\u{1F1EA}"],["The British Isles","the islands off northwest Europe: Great Britain, Ireland and many small ones","\u2614"],
+    ["Western Europe","the countries on the Atlantic side of Europe, such as France, Spain and the Netherlands","\u{1F30D}"],
+    ["Eastern Europe","the countries on the side of Europe nearer Asia, such as Poland, Ukraine and Romania","\u{1F30D}"]]],
+  ["Africa and the Middle East",[["The Middle East","the lands where Asia, Africa and Europe meet, such as Saudi Arabia, Iran, Iraq, Israel and Egypt","\u{1F54C}"],
+    ["North Africa","the part of Africa along the Mediterranean Sea and the Sahara, from Morocco to Egypt","\u{1F42A}"],
+    ["Sub-Saharan Africa","all of Africa south of the Sahara","\u{1F418}"]]],
+  ["Asia and the Pacific",[["Central Asia","the lands in the middle of Asia, such as Kazakhstan and Uzbekistan","\u{1F30F}"],
+    ["South Asia","India and its neighbors, such as Pakistan, Bangladesh and Nepal","\u{1F30F}"],["East Asia","China, Japan, Mongolia, North Korea and South Korea","\u{1F30F}"],
+    ["Southeast Asia","the mainland and the islands south of China and east of India, such as Vietnam, Thailand and Indonesia","\u{1F30F}"],
+    ["Siberia","the huge, cold northern part of Asia, in Russia","\u{1F328}\uFE0F"],["The Pacific Islands","thousands of islands in the Pacific Ocean, such as Fiji, Samoa and Tonga","\u{1F3DD}\uFE0F"],
+    ["The Arctic","the cold lands and the frozen sea around the North Pole","\u{1F43B}\u200D\u2744\uFE0F"]]]];
+// Core Knowledge's 5th grade "Great Lakes of the World" and 6th grade "Great Deserts of the World", the back worded the way the
+// path's Rivers & mountains cards are: the continent first.
+const G56_LAKE_CARDS=[
+  ["Great lakes of the world",[["Caspian Sea","Europe and Asia; the largest lake in the world, and its water is salty","\u{1F30A}"],
+    ["Lake Superior","North America; the largest of the Great Lakes","\u{1F30A}"],["Great Salt Lake","North America; the United States (Utah)","\u{1F9C2}"],
+    ["Lake Titicaca","South America; high in the Andes, between Peru and Bolivia","\u{1F3D4}\uFE0F"],["Lake Maracaibo","South America; Venezuela","\u{1F30A}"],
+    ["Lake Victoria","Africa; the largest lake in Africa","\u{1F30A}"],["Lake Tanganyika","Africa; one of the deepest lakes in the world","\u{1F30A}"],
+    ["Lake Chad","Africa; at the south edge of the Sahara","\u{1F30A}"],["Lake Baikal","Asia; Russia; the deepest lake in the world","\u{1F30A}"],
+    ["Aral Sea","Asia; a salt lake that has shrunk to a small part of what it was","\u{1F3DC}\uFE0F"]]],
+  ["Great deserts of the world",[["Sahara Desert","Africa; the north; the largest hot desert in the world","\u{1F42A}"],
+    ["Kalahari Desert","Africa; the south","\u{1F3DC}\uFE0F"],["Arabian Desert","Asia; the Arabian Peninsula","\u{1F3DC}\uFE0F"],["Gobi Desert","Asia; Mongolia and China","\u{1F3DC}\uFE0F"],
+    ["Great Sandy Desert","Australia; the northwest","\u{1F3DC}\uFE0F"],["Mojave Desert","North America; the United States (mostly California and Nevada)","\u{1F335}"],
+    ["Sonoran Desert","North America; the United States and Mexico","\u{1F335}"],["Chihuahuan Desert","North America; Mexico and the United States","\u{1F335}"],
+    ["Atacama Desert","South America; Chile; one of the driest places on Earth","\u{1F3DC}\uFE0F"],["Patagonian Desert","South America; Argentina","\u{1F3DC}\uFE0F"],
+    ["Which continent is the largest desert of all, a cold one?","Antarctica","\u{1F9CA}"]]]];
+// The cards each stage shares with the stage that owns them ("Deck|card name", in teaching order): the lower level, hooked up.
+const G56_ALSO={
+  16:["equator","North Pole","South Pole","Northern Hemisphere","Southern Hemisphere","Eastern Hemisphere","Western Hemisphere","lines of latitude","lines of longitude","prime meridian","coordinates"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  17:["time zone","prime meridian"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  18:["biome","rainforest","savanna","desert","tundra","taiga","oasis","precipitation","elevation"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  19:[GEO_DECK_KEYS.words+"|continent",GEOM_REGIONS_DECK+"|region"],
+  20:[GEO_DECK_KEYS.words+"|border","Maps & Community|trade","Maps & Community|goods","Maps & Community|services"],
+  21:[GEO_DECK_KEYS.words+"|lake",GEO_DECK_KEYS.words+"|desert",GEO_DECK_KEYS.country+"|Great Lakes"] };
+// readyAt: a few stubborn cards never hold a child back (the path's own rule).
+const G56_STAGES=[{n:16,label:"Finding places on the globe (5th\u20136th)",weeklyFrom:0,readyAt:23,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:17,label:"Time zones (5th\u20136th)",weeklyFrom:0,readyAt:18,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:18,label:"Climate and kinds of land (5th\u20136th)",weeklyFrom:0,readyAt:24,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:19,label:"World regions (5th\u20136th)",weeklyFrom:0,readyAt:16,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:20,label:"People and places (5th\u20136th)",weeklyFrom:0,readyAt:22,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:21,label:"Great lakes and deserts (5th\u20136th)",weeklyFrom:0,readyAt:21,openFrom:1,sideOnly:true,pick:G56_PICK}];
+const G56_MAIN={16:GEO_DECK_KEYS.words,17:G56_TIME_DECK,18:GEO_DECK_KEYS.words,19:G56_REGION_DECK,20:GEO_DECK_KEYS.words,21:G56_LAKES_DECK};
+function g56Is(u){ return !!(u&&(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)); }
+// The record: after the 3rd–4th stages, the new words onto the Geography deck, the three new decks, Stages 16–21 with what
+// they share. Card `order` keeps counting. A share whose card this record does not hold is left off the list.
+const g56AddWas=geomAdd;
+geomAdd=function(rec,home,o){
+  rec=g56AddWas(rec,home,o);
+  const words=(rec.decks.find(d=>d.key===GEO_DECK_KEYS.words)||{}).cards; if(!words||rec.stages.some(s=>s.n===16)) return rec;
+  rec.visuals=rec.visuals||{};
+  const put=(dk,fams,n,cards)=>{ _geoDeck(dk,"flip",fams.map(f=>[f[0],f[1].map(c=>[c[0],c[1]])]),n,cards,o); fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) rec.visuals[dk+"_"+c[0]]=c[2]; })); };
+  [16,18,20].forEach(n=>put(GEO_DECK_KEYS.words,G56_WORDS[n],n,words));
+  [[G56_TIME_DECK,G56_TIME_CARDS,17],[G56_REGION_DECK,G56_REGION_CARDS,19],[G56_LAKES_DECK,G56_LAKE_CARDS,21]].forEach(x=>{ const cards=[]; put(x[0],x[1],x[2],cards);
+    rec.decks.push({key:x[0],mode:"flip",introCap:2,groupBy:"family",cards:cards}); });
+  const has=x=>{ const i=x.indexOf("|"), d=rec.decks.find(dd=>dd.key===x.slice(0,i)); return !!(d&&d.cards.some(c=>c.name===x.slice(i+1))); };
+  G56_STAGES.forEach(s=>{ const st=Object.assign({},s), al=(G56_ALSO[s.n]||[]).filter(has); if(al.length) st.also=al; rec.stages.push(st); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.starterVer=8;   // 8 = Stages 16–21, the 5th–6th side stages (＋ Add the new stages)
+  rec.desc+=" Six side stages for 5th\u20136th grade can start at any time as well: Finding places on the globe, Time zones, Climate and kinds of land, World regions, People and places, and Great lakes and deserts.";
+  return rec;
+};
+// ➡ for a child who STARTED on a 5th–6th stage (no place on the path to go back to): the next 5th–6th stage not yet given, in
+// order; after the last one, the path as before. Anyone else, and any other unit: as before.
+const g56NextWas=geoxNext;
+geoxNext=function(u,ks,next,kid){
+  const was=g56NextWas(u,ks,next,kid); if(!g56Is(u)||!ks||ks.from!=null) return was;
+  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{}; if(sd.pick!==G56_PICK||!sd.sideOnly) return was;
+  return _ustStagesWithCards(u).find(s=>s.pick===G56_PICK&&s.n>cur&&!_geoxGiven(u,kid,s.n))||was;
+};
+// One menu for each grade band beside ➡ (the 3rd–4th stages' menu, drawn once for each pick). One band → as it was.
+const g56PickWas=geomPickHtml;
+geomPickHtml=function(u,k,st,esc,sel){
+  if(typeof geocSides!=="function") return "";
+  const all=geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side), mine=all.filter(s=>s.pick).sort((a,b)=>a.n-b.n), picks=[];
+  mine.forEach(s=>{ if(picks.indexOf(s.pick)<0) picks.push(s.pick); });
+  if(picks.length<2) return g56PickWas(u,k,st,esc,sel);
+  const first=!st.next&&all.length===mine.length;
+  return picks.map((p,pi)=>'<select aria-label="Start a '+esc(p)+' grade side stage" style="'+(first&&!pi?'margin-left:auto;':'')+sel+';font-weight:700;color:#1f2937" onchange="var v=this.value;this.value=\'\';if(v)unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,Number(v))">'
+    +'<option value="">or a '+esc(p)+' grade side stage\u2026</option>'+mine.filter(s=>s.pick===p).map(s=>'<option value="'+Number(s.n)+'">Stage '+Number(s.n)+': '+esc(s.label)+'</option>').join('')+'</select>').join('');
+};
+// The cards the notebook insert reads while a child is ON one of these stages: the stage's cards of its main deck (shared and
+// new together on the Geography deck; else the stage's own deck). Any other stage: as before. Pure.
+const g56NbWas=geomNbDeck;
+geomNbDeck=function(kid,u){
+  const ks=(u&&u.kidStage||{})[kid], n=ks?Number(ks.stage):0, dk=G56_MAIN[n]; if(!dk||!_ustStageDef(u,n)) return g56NbWas(kid,u);
+  const cards=_ustCards(u,n).filter(c=>c._dk===dk).map((c,i)=>Object.assign({},c,{order:i+1})); if(!cards.length) return null;
+  return {key:dk,mode:"flip",groupBy:"family",cards:cards};
+};
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[G56_TIME_DECK]={main:"Read the card; they answer in their own words, then flip to check. Keep a globe or a map of the time zones close by and find the places together. Two at a time.",kid:"Answer, then flip to check!"};
+  STARTER_HOWTO[G56_REGION_DECK]={main:"Read the name of the region; they say where in the world it is and name a country in it, then flip to check. Find it on a world map and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
+  STARTER_HOWTO[G56_LAKES_DECK]={main:"Read the name; they say which continent it is on, then flip to check. Find it on a world map together. Two at a time.",kid:"Say the continent, then flip!"}; }
+// GEO56_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain

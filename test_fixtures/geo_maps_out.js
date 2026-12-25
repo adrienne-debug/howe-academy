@@ -28,6 +28,7 @@ const INDEX = [
 "      if(st.next) h+='<button onclick=\"unitStageMoveUp(\\''+esc(u.id)+'\\',\\''+esc(k)+'\\')\" style=\"margin-left:auto;'+(st.ready?btn(\"#2d6a4f\",\"#fff\",\"#2d6a4f\"):btn(\"#fff\",\"#2d6a4f\",\"var(--border)\"))+'\">➡ Start Stage '+st.next.n+': '+esc(st.next.label)+'</button>';\n      ((typeof geocSides===\"function\")?geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side):(st.side?[st.side]:[])).forEach((sd,si)=>{ h+='<button onclick=\"unitStageMoveUp(\\''+esc(u.id)+'\\',\\''+esc(k)+'\\',undefined,'+Number(sd.n)+')\" style=\"'+((st.next||si)?'':'margin-left:auto;')+btn(\"#fff\",\"#1f2937\",\"var(--border)\")+'\">or ➡ Stage '+sd.n+': '+esc(sd.label)+(sd.sideOnly?'':' (early)')+'</button>'; });   // 🗽 GEOEXTRA · 🏘️ GEOCOMM: every side stage offered, each its own button\n      h+='</div>';"]
 ];
 function out(s) {
+  s = require("./geo56_out.js").out(s);   // 🌐 GEO56 (Stages 16–21, 2026-12-25) is newer and sits right after this block: taken out first
   if (s.indexOf("// GEOMAPS_START") < 0) return s;
   for (let i = INDEX.length - 1; i >= 0; i--) {
     const now = INDEX[i][0], before = INDEX[i][1], at = s.indexOf(now);
@@ -39,6 +40,7 @@ function out(s) {
 // notebooks.js: the NB_GEOMAPS block and its one hook-up line (a whole line that names gmw), for a test that rebuilds "the
 // notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./geo56_out.js").nb(s);   // 🌐 NB_GEO56 wraps this block's week: taken out first
   const A = "  // NB_GEOMAPS_START", B = "  // NB_GEOMAPS_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("geo_maps_out: NB_GEOMAPS is not one marked block");
