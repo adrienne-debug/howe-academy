@@ -66646,7 +66646,14 @@ const SAME_CARDS=[
   [["Geography","ocean"],["Science","ocean"]],[["Geography","island"],["Science","island"]],[["Geography","lake"],["Science","lake"]],[["Geography","river"],["Science","river"]],[["Geography","mountain"],["Science","mountain"]],
   [["Geography","valley"],["Science","valley"]],[["Geography","plain"],["Science","plain"]],[["Geography","canyon"],["Science","canyon"]],[["Geography","atmosphere"],["Science","atmosphere"]],
   [["Rock Words","Mineral"],["Science","mineral"]],[["Rock Words","Magma"],["Science","magma"]],[["Rock Words","Lava"],["Science","lava"]],[["Rocks and Gems","Fossil"],["Science","fossil"]],
-  [["Cat Words","Carnivore"],["Science","carnivore"]],[["Cat Words","Camouflage"],["Science","camouflage"]],[["Cat Words","Habitat"],["Science","habitat"]]
+  [["Cat Words","Carnivore"],["Science","carnivore"]],[["Cat Words","Camouflage"],["Science","camouflage"]],[["Cat Words","Habitat"],["Science","habitat"]],
+  // unit sizes (compared card by card 2026-12-25): the Measure and Graphs Path's Stage 9 asks "1 foot" → "12 inches"; the Math
+  // Fluency Path's Stage 8 asks the same fact the other way round ("Inches in a foot" → "12"); the Clock Path's Stage 1 asks two
+  // of the time ones. Only the pairs with the very same fact are here ("Inches in a yard", "Cups in a quart" … have no twin).
+  [["Measurements","1 foot"],["Math Facts","Inches in a foot"]],[["Measurements","1 yard"],["Math Facts","Feet in a yard"]],[["Measurements","1 mile"],["Math Facts","Feet in a mile"]],[["Measurements","1 cup"],["Math Facts","Fluid ounces in a cup"]],
+  [["Measurements","1 pint"],["Math Facts","Cups in a pint"]],[["Measurements","1 quart"],["Math Facts","Pints in a quart"]],[["Measurements","1 gallon"],["Math Facts","Quarts in a gallon"]],[["Measurements","1 pound"],["Math Facts","Ounces in a pound"]],
+  [["Measurements","1 ton"],["Math Facts","Pounds in a ton"]],[["Measurements","1 meter"],["Math Facts","Centimeters in a meter"]],[["Measurements","1 kilometer"],["Math Facts","Meters in a kilometer"]],[["Measurements","1 liter"],["Math Facts","Milliliters in a liter"]],
+  [["Measurements","1 kilogram"],["Math Facts","Grams in a kilogram"]],[["Measurements","1 hour"],["Clock","How many minutes are in one hour?"]],[["Measurements","1 day"],["Clock","How many hours are in one day?"]]
 ];
 function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
 const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();

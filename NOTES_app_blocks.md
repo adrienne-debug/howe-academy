@@ -3320,3 +3320,9 @@ seats only that many learning cards) and by pages a day. `later:true` on a row n
 and gives the goal box and the Closing the day box the look's soft colour. No faces and no shapes to colour (those are the
 1st–2nd page's). Wraps `lbMorning` and `lbClose` for `lbLv("3-4")` only; Plain and every other band are unchanged.
 - Fixture `test_fixtures/look34_out.js` (.nb); `look_fun_out.js` runs it first. Test: `test_look34.js` (fit measured in Chromium).
+
+### SAMECARD, unit sizes (2026-12-25)
+
+Fifteen rows added to `SAME_CARDS`: the Measure and Graphs Path's Stage 9 "Measurements" cards ("1 foot") with the Math Fluency
+Path's Stage 8 cards that ask the same fact the other way round ("Inches in a foot"), and "1 hour" / "1 day" with the Clock
+Path's Stage 1 cards. Sizes with no exact twin ("Inches in a yard", "1 week" …) are in no row. 39 rows now.
