@@ -66441,6 +66441,152 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[FRA_DECK]={main:"Look at the picture and read the question out loud. They say the answer, then flip to check. The bottom number is how many equal parts make the whole; the top is how many we count. Cut or fold something real too.",kid:"Look at the picture. Say the answer, then flip!"};
   STARTER_HOWTO[FRA_DEC]={main:"Read the question out loud. They say the answer, then flip to check. The first place after the point is tenths, the second is hundredths. Dimes and pennies help: a dime is 0.1 of a dollar, a penny is 0.01.",kid:"Look at the picture. Say the answer, then flip!"}; }
 // FRACPATH_END
+// FRAC56_START — 🍕 the Fractions and Decimals Path goes on through 5th and 6th grade (Adrienne 2026-12-25, the go for the
+// 5th–6th grade build: "so what we did for each age group to close th egaps please do for 5th 6th" — piece 2 of that build list,
+// "Fractions and decimals, 5th–6th: new stages on the Fractions and Decimals Path"; her rule 2026-12-18: everything a kid learns
+// in the notebook comes from a unit that is on and feeds the drill; and 2026-12-24, on overlaps: "make sure current families
+// have credit for what they have done"). The path stopped at Stage 10, a 4th grade skill. Now it goes on, easiest first:
+//   5th grade      — 11 Simplest form & common bottom numbers · 12 Adding & taking away, different bottom numbers ·
+//                    13 Adding & taking away mixed numbers · 14 Fractions as division & a fraction of a number ·
+//                    15 Fraction times fraction · 17 Thousandths & place value · 18 Rounding decimals ·
+//                    19 Adding & taking away decimals
+//   5th–6th grade  — 16 Dividing with fractions · 20 Multiplying decimals · 21 Dividing decimals ·
+//                    22 Fractions as decimals from memory
+// Credit is kept because nothing that was there moves: the same unit and the same "Fractions" and "Decimals" decks, the stages
+// numbered on from 11, the new cards ordered after every card the unit had. A child on any stage keeps the stage and every
+// card. A family's copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages (STARTERUP, starterVer 1 → 2; no
+// kid's list is written). No lower-grade stage is added: the build list's check found the 4th grade stages already hold what
+// these lean on (equal fractions, like bottom numbers, tenths and hundredths).
+// SHARED CARDS: Stage 22 is Math Fluency stage 8's fifths, eighths and thirds as decimals and back ("⅕ as decimal",
+// "0․125 as fraction" …), read from _mfpCards() itself on the "Math Facts" deck, so the name, the back and the family are that
+// unit's own — and they are Lincoln's own built-in cards by name ("⅓ as decimal", "⅛ as decimal" …), so he gets no card twice.
+// Stage 9 already shares the tenths, halves and fourths; a card it holds is not taken again. Percents are left to the ratios
+// and percents unit. Every answer is worked out by the code from the card's own numbers; a rule in words is typed. A card NAME
+// has no . / # $ [ ] (a decimal point in a name is "․", U+2024). The drill needs no new line: the cards are in the path's own
+// two decks, and their pictures join FRA_PICS. Nothing in this block writes anything. More: NOTES_app_blocks.md § FRAC56.
+const F56_MF=22;   // the stage that takes the Math Fluency cards
+const F56_STAGES=(()=>{ let k=0; const col=()=>FRA_COL[k++%FRA_COL.length], dl=t=>String(t).replace(/\./g,"\u2024"), Cap=s=>s[0].toUpperCase()+s.slice(1), M="\u2212", X="\u00d7", DV="\u00f7";
+  // a number on a card: [n, d] a fraction · [w, n, d] a mixed number · a whole number
+  const fr=a=>Array.isArray(a)?(a.length===3?[a[0]*a[2]+a[1],a[2]]:[a[0],a[1]]):[a,1];   // → [top, bottom]
+  const nm=a=>Array.isArray(a)?(a.length===3?a[0]+fraG(a[1],a[2]):fraG(a[0],a[1])):String(a);   // as a card's name writes it
+  const raw=(n,d)=>d===1?String(n):fraG(n,d);   // as it stands, not made simpler
+  // n/d in its simplest form, a mixed number when it is more than a whole: 10, 12 → "⅚" · 7, 4 → "1¾" · 8, 4 → "2"
+  const say=(n,d)=>{ const g=fraGcd(n,d); n/=g; d/=g; const w=Math.floor(n/d), r=n%d; return r?(w||"")+fraG(r,d):String(w); };
+  const lcm=(a,b)=>a*b/fraGcd(a,b);
+  const simp=(n,d)=>["What is the simplest name for "+fraG(n,d)+"?",say(n,d)+" \u00b7 divide the top and the bottom by "+fraGcd(n,d),["bar",d,n,col()]];
+  const lcd=(a,b)=>{ const L=lcm(a[1],b[1]); return ["What is the least common denominator of "+nm(a)+" and "+nm(b)+"?",L+" \u00b7 "+fraG(a[0]*L/a[1],L)+" and "+fraG(b[0]*L/b[1],L),["expr",[a,"and",b]]]; };
+  const ren=(n,d,d2)=>["Rename "+fraG(n,d)+" with the bottom number "+d2,fraG(n*d2/d,d2)+" \u00b7 multiply the top and the bottom by "+(d2/d),["expr",[[n,d],"=",["?",d2]]]];
+  // a + b or a − b: the back is the answer, then the two renamed with one bottom number
+  const sum=(a,op,b,bars)=>{ const A=fr(a), B=fr(b), L=lcm(A[1],B[1]), x=A[0]*L/A[1], y=B[0]*L/B[1], s=op==="-"?M:"+", c=col();
+    return [nm(a)+" "+s+" "+nm(b),say(op==="-"?x-y:x+y,L)+" \u00b7 "+raw(x,L)+" "+s+" "+raw(y,L),bars?["over",["bar",A[1],A[0],c],["bar",B[1],B[0],c],a,b]:["expr",[a,s,b]]]; };
+  const sense=(a,op,b,than)=>{ const A=fr(a), B=fr(b), T=fr(than), v=(op==="-"?A[0]*B[1]-B[0]*A[1]:A[0]*B[1]+B[0]*A[1])*T[1]-T[0]*A[1]*B[1], s=op==="-"?M:"+";
+    return ["Is "+nm(a)+" "+s+" "+nm(b)+" more or less than "+nm(than)+"?",(v>0?"More":"Less")+" than "+nm(than)+" \u00b7 it is "+say(op==="-"?A[0]*B[1]-B[0]*A[1]:A[0]*B[1]+B[0]*A[1],A[1]*B[1]),["expr",[a,s,b]]]; };
+  const asFrac=(a,b)=>[a+" "+DV+" "+b+(a>b?" as a mixed number":" as a fraction"),say(a,b),["expr",[a,DV,b]]];
+  const of=(n,d,N)=>[fraG(n,d)+" of "+N,(n*N/d)+" \u00b7 "+N+" "+DV+" "+d+" = "+(N/d)+(n>1?", then "+(N/d)+" "+X+" "+n+" = "+(n*N/d):""),["expr",[[n,d],"of",N]]];
+  const times=(a,b)=>{ const A=fr(a), B=fr(b), n=A[0]*B[0], d=A[1]*B[1], r=say(n,d), w=raw(n,d); return [nm(a)+" "+X+" "+nm(b),r+(w!==r?" \u00b7 "+w:""),["expr",[a,X,b]]]; };
+  const scale=(a,b)=>{ const B=fr(b), v=B[0]-B[1]; return ["Is "+nm(a)+" "+X+" "+nm(b)+" more or less than "+nm(a)+"?",v<0?"Less \u00b7 "+nm(b)+" is less than 1":v>0?"More \u00b7 "+nm(b)+" is more than 1":"The same \u00b7 "+nm(b)+" is 1",["expr",[a,X,b]]]; };
+  const recip=a=>{ const A=fr(a); return ["What is the reciprocal of "+nm(a)+"?",raw(A[1],A[0]),["expr",[a]]]; };
+  const div=(a,b)=>{ const A=fr(a), B=fr(b); return [nm(a)+" "+DV+" "+nm(b),say(A[0]*B[1],A[1]*B[0])+" \u00b7 "+(Array.isArray(a)&&a.length===3?raw(A[0],A[1]):nm(a))+" "+X+" "+raw(B[1],B[0]),["expr",[a,DV,b]]]; };
+  // decimals are kept as whole thousandths, so no answer is ever a rounding slip
+  const th=s=>Math.round(parseFloat(String(s).replace(/,/g,""))*1000), num=v=>(Math.round(v*1000)/1000).toLocaleString("en-US",{maximumFractionDigits:3});
+  const W=n=>n<100?fraNumW(n):fraNumW(Math.floor(n/100))+" hundred"+(n%100?" "+fraNumW(n%100):"");
+  const PLACE=["tenth","hundredth","thousandth"];
+  const read=s=>{ const p=String(s).split("."), w=Number(p[0]), f=Number(p[1]); return Cap((w?W(w)+" and ":"")+W(f)+" "+PLACE[p[1].length-1]+(f===1?"":"s")); };
+  const readIt=s=>["How do you read "+dl(s)+"?",read(s),["expr",[s]]];
+  const digit=(s,place)=>["In "+dl(s)+", which digit is in the "+place+"s place?",String(s).split(".")[1][PLACE.indexOf(place)],["expr",[s]]];
+  const worth=(s,dg)=>{ const i=String(s).split(".")[1].indexOf(String(dg)); return ["In "+dl(s)+", what is the "+dg+" worth?",dg+" "+PLACE[i]+(dg===1?"":"s")+" \u00b7 "+(dg/Math.pow(10,i+1)).toFixed(i+1),["expr",[s]]]; };
+  const asDec=n=>[fraG(n,1000)+" as a decimal",(n/1000).toFixed(3),["expr",[[n,1000]]]];
+  const dcmp=(a,b)=>{ const x=th(a), y=th(b), f=v=>(v/1000).toFixed(3); return ["Which is bigger: "+dl(a)+" or "+dl(b)+"?",x===y?"They are equal \u00b7 "+a+" is "+b:(x>y?a:b)+" \u00b7 "+f(Math.max(x,y))+" is more than "+f(Math.min(x,y)),["expr",[a,"or",b]]]; };
+  const TO={"whole number":[1000,0],"tenth":[100,1],"hundredth":[10,2]};
+  const rnd=(s,to)=>(Math.round(th(s)/TO[to][0])*TO[to][0]/1000).toFixed(TO[to][1]);
+  const round=(s,to)=>["Round "+dl(s)+" to the nearest "+to,rnd(s,to),["expr",[s]]];
+  const about=(a,op,b)=>{ const x=Number(rnd(a,"whole number")), y=Number(rnd(b,"whole number")), s=op==="-"?M:op==="x"?X:"+"; return ["About how much is "+dl(a)+" "+s+" "+dl(b)+"?","About "+(op==="-"?x-y:op==="x"?x*y:x+y)+" \u00b7 "+x+" "+s+" "+y,["expr",[a,s,b]]]; };
+  const dop=(a,op,b)=>{ const x=th(a), y=th(b), s=op==="-"?M:op==="x"?X:op==="/"?DV:"+"; return [dl(a)+" "+s+" "+dl(b),num(op==="-"?(x-y)/1000:op==="x"?x*y/1e6:op==="/"?x/y:(x+y)/1000),["expr",[a,s,b]]]; };
+  const dscale=(a,b)=>{ const v=th(b)-1000; return ["Is "+dl(a)+" "+X+" "+dl(b)+" more or less than "+dl(a)+"?",(v<0?"Less \u00b7 "+b+" is less than 1":"More \u00b7 "+b+" is more than 1"),["expr",[a,X,b]]]; };
+  const S=[
+  {n:11,label:"Simplest form & common bottom numbers",deck:FRA_DECK,fams:[
+    ["Words to know",[["When is a fraction in simplest form?","When no number but 1 divides both the top and the bottom",["expr",[[6,8],"=",[3,4]]]],
+      ["How do you make an equal fraction?","Multiply or divide the top and the bottom by the same number",["expr",[[1,2],"=",[2,4],"=",[4,8]]]],
+      ["What is a common denominator?","A bottom number that two fractions share",["expr",[[3,6],"and",[2,6]]]]]],
+    ["Simplest form",[simp(6,9),simp(8,12),simp(10,15),simp(12,16),simp(9,12),simp(15,20),simp(18,24),simp(20,30)]],
+    ["Rename it",[ren(2,3,12),ren(3,5,10),ren(2,5,15),ren(5,6,12),ren(3,4,20),ren(3,8,24),ren(1,6,18)]],
+    ["Common bottom numbers",[lcd([1,2],[1,3]),lcd([1,4],[1,6]),lcd([2,3],[3,4]),lcd([1,2],[1,5]),lcd([3,4],[5,8]),lcd([1,6],[1,9]),lcd([2,5],[1,3]),lcd([1,4],[1,10])]]]},
+  {n:12,label:"Adding & taking away, different bottom numbers",deck:FRA_DECK,fams:[
+    ["One bottom number changes",[sum([1,2],"+",[1,4],1),sum([1,2],"+",[1,8],1),sum([1,3],"+",[1,6],1),sum([1,2],"+",[3,10],1),sum([3,4],"-",[1,2],1),sum([5,6],"-",[1,3],1),sum([7,8],"-",[1,4],1),sum([2,3],"-",[1,6],1)]],
+    ["Both bottom numbers change",[sum([1,2],"+",[1,3]),sum([1,3],"+",[1,4]),sum([1,2],"+",[2,5]),sum([2,5],"+",[1,3]),sum([2,3],"-",[1,2]),sum([3,4],"-",[2,3]),sum([3,4],"-",[1,3]),sum([5,6],"-",[3,4])]],
+    ["More than a whole",[sum([1,2],"+",[2,3]),sum([3,4],"+",[1,2]),sum([5,6],"+",[1,2]),sum([2,3],"+",[3,4]),sum([7,8],"+",[1,4])]],
+    ["Does the answer make sense",[sense([1,2],"+",[1,3],1),sense([3,4],"+",[1,2],1),sense([7,8],"-",[1,2],[1,2]),sense([2,5],"+",[1,2],1),
+      ["Can "+fraG(2,5)+" + \u00bd be "+fraG(3,7)+"?","No \u00b7 "+fraG(3,7)+" is less than \u00bd, and the sum must be more than \u00bd",["expr",[[2,5],"+",[1,2],"=",[3,7],"?"]]]]]]},
+  {n:13,label:"Adding & taking away mixed numbers",deck:FRA_DECK,fams:[
+    ["Same bottom number",[sum([1,1,4],"+",[2,1,4]),sum([2,1,3],"+",[1,1,3]),sum([1,2,5],"+",[2,1,5]),sum([3,5,8],"-",[1,1,8]),sum([4,3,4],"-",[2,1,4])]],
+    ["Different bottom numbers",[sum([1,1,2],"+",[2,1,4]),sum([2,1,3],"+",[1,1,2]),sum([1,1,2],"+",[1,1,3]),sum([3,3,4],"-",[1,1,2]),sum([2,5,6],"-",[1,1,3]),sum([4,1,2],"-",[2,1,3])]],
+    ["Trading a whole",[sum([2,1,4],"+",[1,3,4]),sum([1,2,3],"+",[1,2,3]),sum(3,"-",[1,1,4]),sum(2,"-",[2,3]),sum([3,1,4],"-",[1,3,4]),sum([4,1,3],"-",[2,2,3]),sum(5,"-",[2,3,8])]]]},
+  {n:14,label:"Fractions as division & a fraction of a number",deck:FRA_DECK,fams:[
+    ["A fraction is a division",[asFrac(3,4),asFrac(1,8),asFrac(2,5),asFrac(5,2),asFrac(7,3),asFrac(9,4),
+      ["4 pizzas are shared equally by 3 friends: how much does each one get?",say(4,3)+" pizzas \u00b7 4 "+DV+" 3",["many",3,4,col()]]]],
+    ["A fraction of a number",[of(1,2,12),of(1,3,15),of(1,4,20),of(1,6,30),of(3,4,12),of(2,3,18),of(3,5,20),of(5,8,16)]],
+    ["A whole number times a fraction",[times(4,[2,3]),times(5,[3,4]),times(6,[3,8]),times(3,[5,6]),times(8,[3,5])]]]},
+  {n:15,label:"Fraction times fraction",deck:FRA_DECK,fams:[
+    ["How it works",[["How do you multiply two fractions?","Multiply the tops, then multiply the bottoms",["expr",[[2,3],X,[3,4]]]],
+      ["What does \u00bd "+X+" \u2153 mean?","One half of one third",["over",["bar",3,1,FRA_COL[0]],["bar",6,1,FRA_COL[0]],[1,3],[1,6]]]]],
+    ["A part of a part",[times([1,2],[1,2]),times([1,2],[1,3]),times([1,2],[3,4]),times([1,3],[3,4]),times([2,3],[3,4]),times([2,3],[3,5]),times([3,4],[4,5]),times([5,6],[3,5])]],
+    ["Bigger or smaller",[scale(8,[3,4]),scale(8,[1,1,2]),scale([2,3],[1,2]),scale(6,[5,5]),scale([1,2],[2,1,4])]],
+    ["Mixed numbers",[times([1,1,2],2),times([1,1,2],[1,2]),times([2,1,2],4),times([1,1,3],[1,1,2]),times([2,1,4],[2,3]),times([1,1,4],[1,1,4])]]]},
+  {n:16,label:"Dividing with fractions",deck:FRA_DECK,fams:[
+    ["Reciprocals",[recip([3,4]),recip([1,2]),recip(5),recip([2,3]),["What is a fraction times its reciprocal?","1",["expr",[[3,4],X,[4,3]]]],
+      ["How do you divide by a fraction?","Multiply by its reciprocal: flip the second fraction",["expr",[[1,2],DV,[1,4]]]]]],
+    ["How many fit",[div(3,[1,2]),div(4,[1,3]),div(2,[1,4]),div(5,[1,2]),div(6,[3,4])]],
+    ["A fraction shared",[div([1,2],2),div([1,3],2),div([1,4],3),div([1,2],4),div([3,4],3)]],
+    ["A fraction divided by a fraction",[div([1,2],[1,4]),div([3,4],[1,8]),div([2,3],[1,6]),div([1,2],[1,3]),div([3,4],[1,2]),div([2,3],[3,4]),div([2,5],[4,5]),div([1,1,2],[3,4]),div([2,1,2],[1,2])]]]},
+  {n:17,label:"Thousandths & place value",deck:FRA_DEC,fams:[
+    ["The thousandths place",[["What is the third place after the decimal point called?","The thousandths place",["expr",["0.125"]]],["How many thousandths make one hundredth?","10",["expr",["0.01"]]],
+      ["How many thousandths make one whole?","1,000",["expr",["1.000"]]],["Which is worth more, one tenth or one thousandth?","One tenth \u00b7 it is 100 thousandths",["expr",["0.1","or","0.001"]]]]],
+    ["Read it",[readIt("0.007"),readIt("0.045"),readIt("0.125"),readIt("0.308"),readIt("2.016")]],
+    ["Which digit",[digit("4.286","hundredth"),digit("0.519","thousandth"),digit("6.374","tenth"),worth("7.034",3),worth("2.605",6),worth("0.918",8)]],
+    ["Thousandths as decimals",[asDec(7),asDec(45),asDec(125),asDec(308)]],
+    ["Which decimal is bigger",[dcmp("0.5","0.125"),dcmp("0.35","0.305"),dcmp("0.099","0.1"),dcmp("0.7","0.700"),dcmp("1.25","1.205"),dcmp("0.008","0.01")]]]},
+  {n:18,label:"Rounding decimals",deck:FRA_DEC,fams:[
+    ["How to round",[["Which digit do you look at to round to the nearest whole number?","The tenths digit \u00b7 5 or more rounds up",["expr",["3.7"]]],["Which digit do you look at to round to the nearest tenth?","The hundredths digit \u00b7 5 or more rounds up",["expr",["0.46"]]],
+      ["Which digit do you look at to round to the nearest hundredth?","The thousandths digit \u00b7 5 or more rounds up",["expr",["0.278"]]]]],
+    ["To the nearest whole number",[round("3.7","whole number"),round("6.2","whole number"),round("12.5","whole number"),round("0.48","whole number"),round("9.61","whole number")]],
+    ["To the nearest tenth",[round("0.46","tenth"),round("2.31","tenth"),round("7.85","tenth"),round("4.96","tenth"),round("0.349","tenth")]],
+    ["To the nearest hundredth",[round("0.278","hundredth"),round("1.342","hundredth"),round("0.064","hundredth"),round("5.995","hundredth")]],
+    ["About how much",[about("4.8","+","3.1"),about("9.7","-","2.2"),about("6.9","x","3.2"),about("12.4","+","7.5")]]]},
+  {n:19,label:"Adding & taking away decimals",deck:FRA_DEC,fams:[
+    ["Line them up",[["What do you line up to add or take away decimals?","The decimal points, so tenths are under tenths",["expr",["1.35","+","0.4"]]],["What can you write at the end of 0\u20245 so it has hundredths?","A zero \u00b7 0.5 is 0.50",["expr",["0.5"]]]]],
+    ["Tenths",[dop("0.3","+","0.4"),dop("0.8","+","0.5"),dop("1.2","+","2.6"),dop("0.9","-","0.4"),dop("1.5","-","0.7"),dop("3.4","-","1.8")]],
+    ["Hundredths",[dop("0.25","+","0.5"),dop("0.6","+","0.07"),dop("1.35","+","0.4"),dop("2.46","+","1.38"),dop("0.75","-","0.5"),dop("3.2","-","1.15"),dop("5","-","0.75"),dop("2","-","0.01")]]]},
+  {n:20,label:"Multiplying decimals",deck:FRA_DEC,fams:[
+    ["Times 10, 100 and 1,000",[["What happens to the digits of a number when you multiply by 10?","Each digit moves one place to the left",["expr",["3.25",X,"10"]]],
+      dop("0.4","x","10"),dop("3.25","x","10"),dop("0.07","x","100"),dop("1.5","x","100"),dop("0.006","x","1,000"),dop("2.48","x","1,000")]],
+    ["A whole number times a decimal",[dop("3","x","0.2"),dop("4","x","0.5"),dop("6","x","0.7"),dop("5","x","0.12"),dop("8","x","0.25"),dop("7","x","1.1"),dscale("6","0.5")]],
+    ["A decimal times a decimal",[["How many decimal places does the answer have when you multiply two decimals?","As many as the two numbers have together",["expr",["0.2",X,"0.3","=","0.06"]]],
+      dop("0.1","x","0.1"),dop("0.2","x","0.3"),dop("0.5","x","0.5"),dop("0.4","x","0.6"),dop("1.2","x","0.5"),dop("0.3","x","0.03"),dop("1.5","x","1.5"),dscale("0.8","0.5")]]]},
+  {n:21,label:"Dividing decimals",deck:FRA_DEC,fams:[
+    ["Divided by 10, 100 and 1,000",[["What happens to the digits of a number when you divide by 10?","Each digit moves one place to the right",["expr",["32.5",DV,"10"]]],
+      dop("4","/","10"),dop("32.5","/","10"),dop("7","/","100"),dop("150","/","100"),dop("2.5","/","100"),dop("6","/","1,000")]],
+    ["A decimal shared",[dop("0.8","/","2"),dop("0.9","/","3"),dop("1.2","/","4"),dop("4.5","/","5"),dop("0.36","/","6"),dop("2.4","/","8"),dop("1","/","4"),dop("3","/","2")]],
+    ["Dividing by a decimal",[["How do you divide by a decimal?","Move both decimal points the same number of places, until you divide by a whole number",["expr",["1.2",DV,"0.3"]]],
+      dop("2","/","0.5"),dop("3","/","0.1"),dop("6","/","0.2"),dop("1.2","/","0.3"),dop("4.8","/","0.6"),dop("0.25","/","0.05"),dop("0.9","/","0.03")]]]},
+  {n:F56_MF,label:"Fractions as decimals from memory",deck:FRA_DEC,fams:[
+    ["Fractions into decimals",[["How do you turn a fraction into a decimal?","Divide the top by the bottom",["expr",[[3,4],"=","?"]]],["What is a repeating decimal?","A decimal whose digits repeat without end, like 0.333\u2026",["expr",[[1,3],"=","0.333\u2026"]]]]]]}];
+  S.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ FRA_PICS[c[0]]=c[2]; })));
+  return S; })();
+// Math Fluency stage 8's fraction ↔ decimal cards the path does not hold yet (the fifths, the eighths, the thirds and sixths), in that unit's own order.
+function _f56Shared(held){ return _mfpCards().filter(c=>c.stage===8&&!held[c.name]&&(/ as decimal$/.test(c.name)||/^0\u2024\S* as fraction$/.test(c.name))); }
+// The registry row, with the twelve stages after the path's own and the cards after every card it had. Everything that was on
+// the record (every card, its order, every stage) is the same object it was.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[FRA_ID]){ const _f56Was=STARTER_UNITS[FRA_ID];
+  STARTER_UNITS[FRA_ID]=(...a)=>{ const u=_f56Was(...a), by={}; (u.decks||[]).forEach(d=>{ by[d.key]=d; });
+    if(!by[FRA_DECK]||!by[FRA_DEC]||!by["Math Facts"]) return u;
+    u.starterVer=2;   // 2 = the 5th–6th grade stages, 11–22 (＋ Add the new stages)
+    u.desc=u.desc.replace("from 1st grade to 4th.","from 1st grade to 6th.")+" For 5th and 6th grade the path goes on with twelve more stages: simplest form and common bottom numbers, adding and taking away with different bottom numbers and with mixed numbers, a fraction as a division and a fraction of a number, a fraction times a fraction, dividing with fractions, thousandths, rounding decimals, and adding, taking away, multiplying and dividing decimals. The last stage is the fraction and decimal pairs to know from memory, shared with the Math Fluency Path.";
+    u.stages=u.stages.concat(F56_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    let o=0; const held={}; u.decks.forEach(d=>d.cards.forEach(c=>{ o=Math.max(o,c.order||0); })); by["Math Facts"].cards.forEach(c=>{ held[c.name]=1; });
+    F56_STAGES.forEach(st=>{ st.fams.forEach(([fam,cs])=>cs.forEach(c=>by[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o})));
+      if(st.n===F56_MF) _f56Shared(held).forEach(m=>by["Math Facts"].cards.push({name:m.name,def:m.def,family:m.family,stage:st.n,order:++o})); });
+    return u; }; }
+// FRAC56_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
