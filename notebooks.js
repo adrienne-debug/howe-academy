@@ -5907,6 +5907,163 @@
   }
   // NB_SPELL34_END
 
+  // NB_SPELL56_START — 🐝 5th–6th grade spelling on paper: the "Spell it" page and the "Word Play" page in the 📚 5th–6th grade
+  // notebook and in the built-in 6th grade notebook (Adrienne 2026-12-25, the go for the 5th–6th grade build: "what we did for
+  // each age group to close th egaps please do for 5th 6th"; the 12/25 check's piece 8; index.html SPELL56 is the unit side:
+  // Stages 8–16 of the Spelling Path). His rule 2026-12-18 holds: every word on these pages is one of the child's own Spelling
+  // drill cards, being learned now or giving trouble (eight at most); the paper never runs ahead of the drill.
+  //  • The pages are NB_SPELL34's own (sp34Week / sp34Pages / sp34Answers), opened to the 5th–6th band. The child's Spell it
+  //    page shows numbered blank lines only (the app never supplies what a child must spell); the words are on the grown-up's side.
+  //  • Word Play learns the new stages: Sort it sorts by the new groups; Take it apart reads a marked word's two parts from
+  //    the list (in + correct, love + able, begin + ing, tele + scope: nothing guessed); Look closely's grown-up line names the
+  //    part to watch, and for a word of Stage 13 the word of its family that lets the hard part be heard (sign → signal:
+  //    the spelling–meaning connection, Templeton; Words Their Way's "derivational relations" stage).
+  //  • The built-in 6th grade notebook: the two pages only in a week when its own book's Spelling page (SPELLPAGE) has nothing
+  //    to print, so a child on a spelling book sees no change. Their answers ride at the back of the Teaching Companion.
+  // No Spelling card being learned or missed, or another band = null: every notebook byte for byte. Worked out fresh from the
+  // cards and the week number; nothing stored. Writes nothing. Hook-up: three whole lines in generateLibrary that name s56 and
+  // two in the 6th grade builder that name sp56ln. Test: test_spell56.js. More: NOTES_notebook_hub_blocks.md § NB_SPELL56.
+  // SPELLWORDS56_START — the Spelling Path's 5th–6th grade words (the same text in index.html SPELL56 and notebooks.js NB_SPELL56; test_spell56.js holds the two together)
+  // One row per group, as in SPELLWORDS: [the group's name, how its words are built, the words]. Here a built word is WRITTEN with
+  // its parts, so nothing is guessed: "comfort+able" the two parts just go together · "lovable=love+able" the word, then what it
+  // is made of (a letter changed on the way). How: "add2" nothing changes · "e2" the e is dropped · "dbl2" the last letter is
+  // doubled · "y2" y turns to i · "" a spelling to know. The card's name is always the plain word.
+  var SPL56_STAGES = [
+    { n: 8, label: "Plurals, joined words and apostrophes", groups: [
+      ["f changes to ves", "", "leaves wolves shelves knives halves calves loaves thieves"],
+      ["Add es after o", "add2", "hero+es potato+es tomato+es echo+es volcano+es torpedo+es"],
+      ["Plurals that change the word", "", "children women teeth geese mice oxen people"],
+      ["Two words joined", "add2", "some+thing every+one out+side birth+day after+noon with+out any+thing every+where basket+ball home+work"],
+      ["Words with an apostrophe", "", "don't can't won't didn't doesn't couldn't shouldn't wouldn't isn't wasn't haven't"]] },
+    { n: 9, label: "More beginnings", groups: [
+      ["pre and fore at the front", "add2", "pre+view pre+heat pre+pay pre+school pre+historic fore+cast fore+head fore+ground"],
+      ["in and im mean not", "add2", "in+correct in+complete in+visible in+active in+direct im+possible im+patient im+perfect im+polite im+mature"],
+      ["il and ir mean not", "add2", "il+legal il+logical il+legible ir+regular ir+rational ir+resistible"],
+      ["over, under, sub and inter at the front", "add2", "over+look over+flow under+stand under+ground sub+way sub+marine inter+view inter+act"]] },
+    { n: 10, label: "able, ible and ous", groups: [
+      ["Just add able", "add2", "comfort+able depend+able accept+able reason+able enjoy+able afford+able break+able"],
+      ["Drop the e, add able or ous", "e2", "lovable=love+able valuable=value+able usable=use+able adorable=adore+able believable=believe+able famous=fame+ous nervous=nerve+ous"],
+      ["ible at the end", "", "possible terrible horrible visible sensible flexible responsible incredible"],
+      ["Just add ous", "add2", "danger+ous humor+ous poison+ous mountain+ous joy+ous hazard+ous"],
+      ["ious and eous at the end", "", "serious curious obvious previous various delicious precious conscious gorgeous courageous"],
+      ["Change y to i, add able, ous or ful", "y2", "reliable=rely+able enviable=envy+able mysterious=mystery+ous glorious=glory+ous furious=fury+ous victorious=victory+ous merciful=mercy+ful plentiful=plenty+ful"]] },
+    { n: 11, label: "The ion ending", groups: [
+      ["Just add ion", "add2", "collect+ion direct+ion select+ion correct+ion protect+ion predict+ion invent+ion express+ion discuss+ion"],
+      ["Drop the e, add ion", "e2", "education=educate+ion decoration=decorate+ion celebration=celebrate+ion operation=operate+ion location=locate+ion creation=create+ion pollution=pollute+ion confusion=confuse+ion"],
+      ["Just add ation", "add2", "inform+ation expect+ation limit+ation relax+ation adapt+ation present+ation"],
+      ["sion and cian at the end", "", "decision division explosion permission admission conclusion musician magician electrician"]] },
+    { n: 12, label: "Doubling in longer words", groups: [
+      ["Double it: the last beat is the strong one", "dbl2", "beginning=begin+ing forgetting=forget+ing forgotten=forgot+en admitted=admit+ed permitted=permit+ed occurred=occur+ed preferred=prefer+ed referred=refer+ed controlled=control+ed equipped=equip+ed"],
+      ["No doubling: the first beat is the strong one", "add2", "open+ed listen+ing visit+ed happen+ed cover+ed answer+ed offer+ed limit+ed gather+ing enter+ed"]] },
+    { n: 13, label: "Words in the same family", groups: [
+      ["A silent letter its family lets you hear", "", "sign muscle soften crumb column autumn design fasten moisten"],
+      ["A quiet vowel its family lets you hear", "", "competition definition composition invitation admiration combination preparation explanation"],
+      ["Same family, same spelling", "", "natural national pleasant pleasure health meant breathe criminal majority humanity"]] },
+    { n: 14, label: "ant, ent, ary and ory", groups: [
+      ["ant and ance at the end", "", "important importance distant distance assistant assistance instant brilliant elegant"],
+      ["ent and ence at the end", "", "confident confidence excellent excellence evident evidence silent silence obedient intelligent"],
+      ["ary, ery and ory at the end", "", "ordinary dictionary secretary military bakery mystery discovery machinery history factory memory victory"]] },
+    { n: 15, label: "Greek and Latin word parts", groups: [
+      ["Greek parts: tele, photo, graph, micro", "add2", "tele+phone tele+scope tele+vision tele+graph photo+graph auto+graph para+graph micro+phone micro+scope"],
+      ["Greek spellings: ph, ch and y", "", "rhythm rhyme system symbol physical chemical character chorus orchestra stomach schedule"],
+      ["Latin roots: port, struct, rupt, spect, dict, ject", "", "transport export support construct instruct interrupt inspect respect contradict reject project subject"]] },
+    { n: 16, label: "Harder words", groups: [
+      ["Double letters to remember", "", "accommodate embarrass occasion recommend committee success address tomorrow opposite immediately possess apparent"],
+      ["Sounds that hide", "", "definitely probably restaurant vegetable chocolate business laboratory marriage guarantee category"],
+      ["More harder words", "", "vacuum privilege sincerely apologize recognize exaggerate mischievous parallel acquire amateur ancient"]] }];
+  // a built word → its two parts, filled from the marks above
+  var SPL56_SPLIT = {};
+  // a word → a word of its family that lets the hard part be heard (for the grown-up's page)
+  var SPL56_KIN = { sign: "signal", muscle: "muscular", soften: "soft", crumb: "crumble", column: "columnist", autumn: "autumnal", design: "designate", fasten: "fast", moisten: "moist",
+    competition: "compete", definition: "define", composition: "compose", invitation: "invite", admiration: "admire", combination: "combine", preparation: "prepare", explanation: "explain",
+    natural: "nature", national: "nation", pleasant: "please", pleasure: "please", health: "heal", meant: "mean", breathe: "breath", criminal: "crime", majority: "major", humanity: "human" };
+  // The stages join the path's own list (once), and splParts learns the new ways of building: a word with a mark is read from
+  // SPL56_SPLIT, never guessed. Every word and answer of stages 1–7 is as it was.
+  (function () {
+    if (typeof SPL_STAGES === "undefined" || SPL_STAGES.some(function (s) { return s.n >= 8; })) return;
+    SPL56_STAGES.forEach(function (st) {
+      SPL_STAGES.push({ n: st.n, label: st.label, groups: st.groups.map(function (g) {
+        return [g[0], g[1], g[2].split(" ").map(function (t) {
+          var eq = t.indexOf("="), w = eq >= 0 ? t.slice(0, eq) : t.replace("+", ""), p = (eq >= 0 ? t.slice(eq + 1) : t).split("+");
+          if (p.length === 2) SPL56_SPLIT[w] = { base: p[0], end: p[1] };
+          return w;
+        }).join(" ")];
+      }) });
+    });
+    var was = splParts;
+    splParts = function (word, kind) {
+      if (!/2$/.test(String(kind))) return was(word, kind);
+      var s = SPL56_SPLIT[String(word == null ? "" : word).trim().toLowerCase()];
+      return s ? { base: s.base, end: s.end } : null;
+    };
+  })();
+  // SPELLWORDS56_END
+  SP34_CHANGE.add2 = "nothing changed"; SP34_CHANGE.e2 = "the e was dropped"; SP34_CHANGE.dbl2 = "the last letter was doubled"; SP34_CHANGE.y2 = "the y changed to i";
+  // what to say to the grown-up about a new group whose spelling just has to be known
+  var SP56_HINT = { "f changes to ves": "the ves: the f turns to v before es (leaf, leaves)", "Plurals that change the word": "the whole word changes; no s is added",
+    "ible at the end": "the ending: ible, not able", "ious and eous at the end": "the i or the e in front of ous",
+    "sion and cian at the end": "the ending: sion says “zhun” or “shun”; cian is for a person (music, musician)",
+    "A silent letter its family lets you hear": "the letter that makes no sound", "A quiet vowel its family lets you hear": "the vowel in the middle that is hard to hear",
+    "Same family, same spelling": "the part that sounds different from its family word but is spelled the same",
+    "ant and ance at the end": "the a in the ending (ant and ance go together)", "ent and ence at the end": "the e in the ending (ent and ence go together)",
+    "ary, ery and ory at the end": "the vowel in front of the r: say every beat the way it is spelled (dic-tion-ar-y)",
+    "Greek spellings: ph, ch and y": "the Greek spelling: ph says f, ch says k, y says i",
+    "Latin roots: port, struct, rupt, spect, dict, ject": "the root, spelled the same way in every word it is in (port in transport, export, support)",
+    "Double letters to remember": "the double letters", "Sounds that hide": "the beat that is hard to hear: say every beat the way it is spelled (choc-o-late, def-i-nite-ly)" };
+  Object.keys(SP56_HINT).forEach(function (k) { SP34_HINT[k] = SP56_HINT[k]; });
+  var SP56_APART_OLD = "Each word is a smaller word with a part added. Write the smaller word and the part. Did a letter change on the way? Tell what happened.";
+  var SP56_APART_NEW = "Each word is made of two parts. Write the two parts. Did a letter change on the way? Tell what happened.";
+  // Word Play's own page and key, taught the new stages (a week with none of the new words comes out exactly as before)
+  (function () {
+    var body0 = sp34Body, key0 = sp34KeyList;
+    sp34Body = function (w) { var h = body0(w); return w.apart.some(function (a) { return /2$/.test(a.kind); }) ? h.replace(SP56_APART_OLD, SP56_APART_NEW) : h; };
+    sp34KeyList = function (w) {
+      return key0(w).map(function (r) {
+        var word = r[0].indexOf("🔍 ") === 0 ? r[0].slice(3) : "", kin = word ? SPL56_KIN[word.toLowerCase()] : "";
+        return kin ? [r[0], r[1] + " A word of its family lets you hear it: " + kin + "."] : r;
+      });
+    };
+  })();
+  // The week's spelling for the 5th–6th notebook, or null → nothing prints.
+  function sp56Week(ctx, band, wn) { return band === "5-6" ? sp34Week(ctx, "3-4", wn) : null; }
+  // a notebook with its own colours (the built-in 6th grade one); T = its UNIT_INSERT_THEMES row
+  function sp56Vars(T) { return "--wp-dark:" + T.GD + ";--wp-mid:" + T.GM + ";--wp-light:" + T.GL + ";--wp-pale:" + T.GP + ";--ink:#1c1c1e;--muted:#6b7280;"; }
+  function sp56Shell(label, title, wn, T, inner) {
+    return '<div class="page-label">' + label + ' — Week ' + wn + '</div>\n<div class="page">\n' +
+      '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">' + title + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>' +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;' + sp56Vars(T) + '">\n' + inner + '</div>\n</div>';
+  }
+  function sp56SpellBody(w) {
+    var line = '<span style="flex:1;border-bottom:2px solid var(--wp-light);height:34px;"></span>';
+    return '<div class="sp56-spell" style="' + WP_SEC + '">\n  <div style="' + WP_HEAD + '">👂 Listen, then write</div>\n' +
+      '  <div style="' + WP_SAY + '">A grown-up says each word. Write it on the first line. Then cover it and write it again.</div>\n' +
+      w.words.map(function (x, i) {
+        return '  <div class="sp56-row" style="flex:0 0 52px;display:flex;align-items:flex-end;gap:12px;padding-bottom:4px;"><span style="flex:0 0 28px;height:28px;border-radius:50%;background:var(--wp-pale);border:2px solid var(--wp-light);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--wp-dark);">' + (i + 1) + '</span>' +
+          line + '<span style="flex:0 0 auto;font-size:10px;font-weight:700;color:var(--muted);">cover it, then again</span>' + line + '</div>\n';
+      }).join("") + '</div>\n' +
+      '<div class="sp56-sent" style="' + WP_SEC.replace("flex-shrink:0;", "flex:1 1 auto;min-height:90px;overflow:hidden;") + '">\n  <div style="' + WP_HEAD + '">✏️ Pick two of your words. Write a sentence with each</div>\n' +
+      '  <div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(to bottom, transparent 0 32px, var(--wp-light) 32px 34px);"></div>\n</div>\n';
+  }
+  // → { pages: [{ name, html }], answers: html } for the built-in 6th grade notebook, or null → nothing new
+  function sp56LnWeek(ctx, wn, T) {
+    var own = (ctx || {}).spelling;
+    if (!T || (own && ((own.sections && own.sections.length) || (own.practice && own.practice.length)))) return null;   // the book's own Spelling page prints: leave the week alone
+    var w = sp34Week(ctx, "3-4", wn); if (!w) return null;
+    var rows = sp34KeyList(w).map(function (r) { return '<div class="key-row" style="display:flex;gap:10px;padding:4px 0;font-size:12px;line-height:1.45;"><span style="flex:0 0 130px;font-weight:800;">' + ucEsc(r[0]) + '</span><span style="flex:1;">' + ucEsc(r[1]) + '</span></div>'; }).join("");
+    var card = function (inner) { return '<div style="flex-shrink:0;border:2px solid var(--wp-light);border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;">' + inner + '</div>\n'; };
+    var answers = sp56Shell("Spell It and Word Play · for the grown-up", "🐝 Spell It and Word Play <span style=\"font-size:13px;font-weight:600;\">· for the grown-up, not for the child</span>", wn, T,
+      card('<div style="font-size:12px;line-height:1.5;"><b>Spell it.</b> The page shows only blank lines. Say these words one at a time: <b>' + w.words.map(ucEsc).join(", ") + '</b>.' +
+        (w.again.length ? ' Giving trouble in the drill: ' + w.again.map(ucEsc).join(", ") + '.' : '') + ' They are the Spelling drill cards being learned now.</div>') +
+      card('<div style="font-size:12px;line-height:1.5;"><b>Word Play</b> uses the same words another way: sorting them by the rule they follow, taking a built word apart, looking hard at a word that has to be known, and writing a sentence. Do it on another day than Spell it, so the words are not in view while they are spelled.</div>') +
+      card('<div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--wp-mid);margin-bottom:4px;">What a right Word Play page looks like</div>' + rows));
+    return { pages: [{ name: "Spell it", html: sp56Shell("Spell It", "🐝 Spell It", wn, T, sp56SpellBody(w)) },
+      { name: "Word play", html: sp56Shell("Word Play", "🐝 Word Play", wn, T, sp34Body(w).replace(wpLbVars(), "")) }], answers: answers };
+  }
+  // NB_SPELL56_END
+
   // NB_VOCABPAGE_START — 📚 the weekly "Word meanings" page: the child's own Vocabulary drill words, used a different way than
   // the drill uses them (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the
   // unit like we did on pre-K kindergarten?" … "make sure they are age skill appropriate, go, and research where needed"; his rule
@@ -14759,6 +14916,7 @@ ${extraStrip || ""}
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
+    var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[schoolDays[i]];
@@ -14772,6 +14930,7 @@ ${extraStrip || ""}
     var cp1 = lnCompanionP1(weekNum, weekDates, cfg, dayAssignments, ctx.weekNotes || []);
     var cp2 = lnCompanionP2(weekNum, weekDates, cfg, passage, schoolDays, datesMap);
     if (msen) cp2 += "\n\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the Companion's own pages
+    if (sp56ln) cp2 += "\n\n\n" + sp56ln.answers;   // NB_SPELL56: the words to say and what a right Word Play page looks like
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -18606,6 +18765,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (spit) { parts.push(nbTag(ctx, spItPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, spit), "week", "Spell it")); guide.push(spItGuide(spit)); }   // SPELLIT: after the reading pages, before End of week
     var s34 = (typeof sp34Week === "function") ? sp34Week(ctx, band, wn) : null;   // NB_SPELL34: the Spelling cards being learned or missed (3rd–4th), else null → nothing new
     if (s34) { sp34Pages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, s34).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(sp34Guide(s34)); }   // NB_SPELL34: Spell it, then Word play, before End of week
+    var s56 = (typeof sp56Week === "function") ? sp56Week(ctx, band, wn) : null;   // NB_SPELL56: the Spelling cards being learned or missed (5th–6th), else null → nothing new
+    if (s56) { sp34Pages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, s56).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(sp34Guide(s56)); }   // NB_SPELL56: Spell it, then Word play, before End of week
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
@@ -18638,6 +18799,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (wpk) parent.push(wpLbAnswers({ wn: wn, weekDates: weekDates }, wpk));   // WORDPLAY: what a right page looks like
     if (hspw) parent.push(hspLbAnswers({ wn: wn, weekDates: weekDates }, hspw));   // NB_HSPATH: one good answer for each
     if (s34) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s34));   // NB_SPELL34: what a right Word play page looks like
+    if (s56) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s56));   // NB_SPELL56: what a right Word play page looks like
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),

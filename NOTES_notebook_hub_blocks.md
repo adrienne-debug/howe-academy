@@ -1674,6 +1674,22 @@ list, piece 7: "Spell it and Word play pages opened to 3rd–4th"). Test `test_s
 - Not done: no Mom switch of its own (both pages are tagged "week" like the other path pages); the built-in kids' notebooks;
   5th grade and up.
 
+## NB_SPELL56
+
+(New block, 2026-12-25.) The paper side of SPELL56 (index.html; Adrienne 2026-12-25, the 5th–6th grade build, piece 8). Right
+after `// NB_SPELL34_END`. Test `test_spell56.js`; fixture `test_fixtures/spell56_out.js` (`nb`).
+
+- Holds **SPELLWORDS56** (the same text as index.html) and teaches NB_SPELL34's page the new stages: `SP34_CHANGE` gets the
+  kinds add2 / e2 / dbl2 / y2, `SP34_HINT` gets the new groups, `sp34Body` says "made of two parts" when a marked word is
+  taken apart, `sp34KeyList` adds the family word for a Stage 13 word. A week with none of the new words prints as before.
+- **📚 5th–6th notebook**: `sp56Week(ctx, band, wn)` = NB_SPELL34's week for band "5-6"; three lines in generateLibrary that
+  name `s56` (pages tagged "week" as **Spell it** and **Word play**, the same names the 3rd–4th pages use; answers page at
+  the back). Prints only when Spelling cards are being learned or missed.
+- **Built-in 6th grade notebook**: `sp56LnWeek(ctx, wn, T)` → `{ pages, answers }` in the notebook's own colours; two lines
+  naming `sp56ln`. Only in a week when the book's own Spelling page (SPELLPAGE, `ctx.spelling`) has nothing to print, so a
+  child on a spelling book sees no change. The answers page (words to say + Word Play key) rides after the Companion's pages.
+- The child's Spell it page never shows a word. Not done: the other built-in notebooks; a Word Play box for contractions.
+
 ## NB_SCIPK
 
 (New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:

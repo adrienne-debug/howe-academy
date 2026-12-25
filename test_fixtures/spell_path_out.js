@@ -13,8 +13,9 @@ function cut(s, A, B, who) {
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("spell_path_out: the " + who + " block is not found once");
   return s.slice(0, a) + s.slice(b + B.length);
 }
-function out(s) { return cut(s, "// SPELLPATH_START", "// SPELLPATH_END\n", "SPELLPATH"); }
+function out(s) { return cut(require("./spell56_out.js").out(s), "// SPELLPATH_START", "// SPELLPATH_END\n", "SPELLPATH"); }   // 🐝 SPELL56 (2026-12-25, test_spell56.js) adds Stages 8–16 to this block's list: taken out first
 function nb(s) {
+  s = require("./spell56_out.js").nb(s);   // 🐝 NB_SPELL56 (2026-12-25) is newer and draws its pages with this block's functions: taken out first
   if (s.indexOf("  // NB_SPELL34_START") < 0) return s;
   s = cut(s, "  // NB_SPELL34_START", "  // NB_SPELL34_END\n\n", "NB_SPELL34");
   const lines = s.split("\n"), keep = lines.filter((l) => !/\bs34\b/.test(l));

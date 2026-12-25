@@ -2798,6 +2798,33 @@ from inside it. Nothing in it writes.
 - Not done: one-tap start and weekly feed for grades 3–4 (their own piece; add `gradeStart` or a GRU_LIST row for deck
   "Spelling"); a flow from Word Families stage 6 into this unit; Burris / DeWalt copy.
 
+## SPELL56
+
+(New block, 2026-12-25.) Adrienne 2026-12-25, the go for the 5th–6th grade build ("what we did for each age group to close
+th egaps please do for 5th 6th … if u find holes … lower levels that should have been learned and isnt covered then add
+those to the units"), piece 8 "Spelling 5–6". Test `test_spell56.js`; fixture `test_fixtures/spell56_out.js` (`out` for
+index.html, `nb` for notebooks.js; controlChain "2026-12-25s56"; `spell_path_out.js` takes it out first). The block sits
+right after `// SPELLPATH_END` and touches no line of SPELLPATH. Nothing in it writes.
+
+- **Stages 8–16 on the same unit** (`spelling_path`, starterVer 1 → 2) and the same **Spelling** deck: 295 words. A child on
+  the path keeps their place and every card; cards of Stages 1–7 keep name, group, stage and order. A family's saved copy gets
+  the stages by Mom's ＋ Add the new stages (STARTERUP). 8 Plurals, joined words and apostrophes (the lower-level catch-up:
+  Common Core L.2.2c, L.2.4d, L.3.1b had no unit) · 9 More beginnings · 10 able, ible and ous · 11 The ion ending ·
+  12 Doubling in longer words · 13 Words in the same family · 14 ant, ent, ary and ory · 15 Greek and Latin word parts ·
+  16 Harder words. Order: Common Core L.5.2e, L.6.2b; Words Their Way's "derivational relations" stage (sorts 1–37).
+- **SPELLWORDS56** (inside the block; the same text in notebooks.js NB_SPELL56, held together by the test): `SPL56_STAGES`
+  rows are `[name, kind, words]` like SPELLWORDS, but a built word is written with its parts: `comfort+able` (kind add2),
+  `lovable=love+able` (e2), `beginning=begin+ing` (dbl2), `reliable=rely+able` (y2). The loader pushes plain words onto
+  `SPL_STAGES`, fills `SPL56_SPLIT`, and wraps `splParts` so a kind ending in 2 is read from the marks (never guessed); every
+  other kind goes to the old function. `SPL56_KIN` = a Stage 13 word → a word of its family (sign → signal) for the grown-up.
+- **The record** is wrapped (as READSKILLS wraps Story Words): starterVer 2 and a new description. Stages and cards come from
+  `SPL_STAGES` by themselves. No `gradeStart` here (the 5th–6th notebook thread owns that table), no `flowAfter` (no new unit;
+  the reading family is run by the 📖 Reading path card, and UNITFLOW skips that family), no hook-up row, no kid named.
+- **Apostrophes**: Stage 8's eleven contractions are card names with a straight apostrophe; the letter tiles take one
+  (`spellPlayable`). On paper they are said for Spell it but stay off the Word Play boxes (letters only there).
+- **Still left out**: words that sound alike (their / there, who's / whose, principal / principle); the card only says the word.
+- Suggested places for the grade table: 5th grade → Stage 8, 6th grade → Stage 12. Not done: Burris / DeWalt copy.
+
 ## SCISTART
 
 🌱 Science Starters (index.html, right after CLOCKPATH_END; Andrew's "go on all" 2026-12-23 on the 1st–2nd readiness list).
