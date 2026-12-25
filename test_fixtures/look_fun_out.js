@@ -7,6 +7,7 @@
  */
 "use strict";
 function nb(s) {
+  s = require("./look34_out.js").nb(s);   // 🎉 LOOK34 (2026-12-24) sits right under this block and uses its cheers: taken out first
   const a = s.indexOf("  // LOOKFUN_START"), E = "  // LOOKFUN_END\n", b = s.indexOf(E);
   if (a < 0) return s;
   if (b < a || s.indexOf("  // LOOKFUN_START", a + 1) >= 0) throw new Error("look_fun_out: the LOOKFUN block is not one marked block");
