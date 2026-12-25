@@ -6308,6 +6308,31 @@
   function v34Lib(band, ctx, wn) { return band === "3-4" ? v34Week(ctx, wn) : null; }
   // NB_VOCAB34_END
 
+  // NB_VOCAB56_START — 📚 the weekly "Word meanings" page opens to the 5th–6th grade 📚 library notebook and to the built-in 6th
+  // grade notebook (Adrienne 2026-12-25, of the 5th–6th grade readiness check: "what we did for each age group to close the gaps
+  // please do for 5th 6th"; the check's piece 7: "Word meanings … pages opened to 5th–6th"; her rule 2026-12-18: everything in the
+  // notebook comes from a unit that is on and feeds the drill). The same page NB_VOCAB34 makes (v34Week) and NB_VOCABPAGE draws
+  // (vcBody): match, the word that fits a sentence or means almost the same, a sentence to write, a drawing. The words are the
+  // child's own Vocabulary cards, now also First Vocabulary's 5th and 6th grade stages (index.html VOCAB56), and up to two asks
+  // come from the child's Word Skills cards, with the new kinds the app turns into a question: word parts put together, which
+  // word is stronger or kinder, an analogy to finish, ABC order, what a saying or an exaggeration really means (L.5.4–L.5.5,
+  // L.6.4–L.6.5). Only cards the child is learning or has learned. No Vocabulary cards → null and the notebook prints exactly as
+  // before. Every other band and built-in notebook: untouched. Writes nothing.
+  function v56Lib(band, ctx, wn) { return band === "5-6" ? v34Week(ctx, wn) : null; }
+  // the built-in 6th grade notebook (t = its own colors, as its other added pages take them)
+  function v56EnVars(t) { return "--vc-dark:" + t.accent + ";--vc-mid:" + t.accent + ";--vc-light:" + t.card_bd + ";--vc-pale:" + t.pale + ";--vc-ink:" + t.ink + ";--vc-muted:" + t.muted + ";"; }
+  function v56EnPage(t, wn, w) {
+    return '<div class="page-label">Word Meanings — Week ' + wn + '</div>\n' +
+      enShell(t, "Howe Academy · " + t.grade + " · Vocabulary", "Word Meanings", "match · choose · write · draw · from your Vocabulary drill words", "📚 Word Meanings", vcBody(w, v56EnVars(t)), "gap:8px;");
+  }
+  function v56EnAnswers(t, wn, w) {
+    var body = '    <div style="background:' + t.pale + ';border:1.5px solid ' + t.card_bd + ';border-radius:11px;padding:9px 14px;font-size:11.5px;line-height:1.5;color:' + t.ink + ';">' + (w.how || VC_HOW) + '</div>\n' +
+      '    <div style="background:#fff;border:1.5px solid ' + t.card_bd + ';border-radius:11px;padding:9px 14px;' + v56EnVars(t) + '">' + vcKeyRows(w) + '</div>';
+    return '<div class="page-label">Teaching Companion — Word Meanings · answers</div>\n' +
+      enShell(t, "Howe Academy · " + t.grade + " · for the grown-up", "Word Meanings — answers", "week " + wn + " · not for the child", "💛 For Grown-Ups", body, "gap:9px;");
+  }
+  // NB_VOCAB56_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -14758,6 +14783,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    var vcw56 = v34Week(ctx, wn); if (vcw56) parts.push(nbTag(ctx, v56EnPage(T, wn, vcw56), "week", "Word meanings"));   // NB_VOCAB56: the weekly Word meanings page (Vocabulary cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
@@ -14772,6 +14798,7 @@ ${extraStrip || ""}
     var cp1 = lnCompanionP1(weekNum, weekDates, cfg, dayAssignments, ctx.weekNotes || []);
     var cp2 = lnCompanionP2(weekNum, weekDates, cfg, passage, schoolDays, datesMap);
     if (msen) cp2 += "\n\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the Companion's own pages
+    if (vcw56) cp2 += "\n\n\n" + v56EnAnswers(T, wn, vcw56);   // NB_VOCAB56: what a right one looks like, after the Companion’s own pages
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -18618,7 +18645,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var gmw = (typeof gmWeek === "function") ? gmWeek(ctx, wn) : null; if (gmw) { parts.push(nbTag(ctx, gmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, gmw), "week", "Maps and my state")); guide.push(gmLbGuide(gmw)); }   // NB_GEOMAPS: before End of week (Geography Path 3rd–4th side-stage cards, else nothing)
-    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : v34Lib(band, ctx, wn); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too
+    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : (v34Lib(band, ctx, wn) || v56Lib(band, ctx, wn)); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too · NB_VOCAB56: 5th–6th grade too
     var hspw = hspWeek(ctx, wn); if (hspw) { parts.push(nbTag(ctx, hspLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, hspw), "week", "My healthy habits")); guide.push(["⛑️", "My healthy habits — from the ⛑️ Health and Safety Path drill cards (Units ▸ Health and Safety Path): a chart for the week and “what would you do?”, one good answer for each at the back."]); }   // NB_HSPATH: before End of week (Health and Safety cards, else nothing)
     var artw = artWeek(ctx, wn); if (artw) { parts.push(nbTag(ctx, artLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, artw), "week", "Art")); guide.push(artGuide(artw)); }   // NB_ARTPATH: before End of week (Art Words / Famous Pictures cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK

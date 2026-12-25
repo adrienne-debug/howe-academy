@@ -47,7 +47,8 @@ const bankNames = (wr) => Object.values((wr || {}).bu || {}).map(c => c.cat + "/
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// VOCAB34_END\n") + "// VOCAB34_END\n".length === HTML.indexOf(A), "one SAMECARD block, right after VOCAB34");
+{ const H56 = require("./test_fixtures/vocab56_out.js").out(HTML);   // VOCAB56 (2026-12-25) sits between the two: taken out for this one look
+  ok(once(HTML, A) && once(HTML, B) && H56.indexOf("// VOCAB34_END\n") + "// VOCAB34_END\n".length === H56.indexOf(A), "one SAMECARD block, right after VOCAB34 (VOCAB56, which rides on VOCAB34, between them)"); }
 ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=[^=]/.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated with his words; nothing in the block writes or assigns a child's cards; no 🔀");
 { const w = boot(HTML), all = {};
   Object.keys(w.STARTER_UNITS).forEach(id => { let u; try { u = w.STARTER_UNITS[id]({ home: "" }); } catch (e) { return; } ((u && u.decks) || []).forEach(d => (d.cards || []).forEach(c => { all[d.key + "\u0001" + String(c.name).trim().toLowerCase()] = 1; })); });

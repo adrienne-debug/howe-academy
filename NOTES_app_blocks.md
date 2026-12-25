@@ -3078,6 +3078,39 @@ will get". One card, one home.
 - Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
   `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
 
+## VOCAB56
+
+- First Vocabulary and Word Skills grow up to 5th and 6th grade (Adrienne 2026-12-25, the 5th–6th build list, piece 7). index.html
+  block right after `// VOCAB34_END`. It adds its rows to VOCAB34's own tables (`V34_SETS`, `V34_SKILLS`), so `v34Add` still
+  builds the whole unit and `v34Word` / `v34Other` answer for the new words. One VOCAB34 line changed: `v34Other`'s grade split
+  (5th, 6th and the upper study words each keep to their own wrong choices).
+- **Stages 16–20** "5th grade words", **21–25** "6th grade words": ladders/word_of_day.json levels g5 and g6, as VOCAB34 does it.
+  A word an earlier stage holds (about forty: abundant, peril, scrutinize …) is not written again, so a late 6th grade stage is
+  as short as 13 words. test_vocab56.js holds every row equal to the ladder file.
+- **Stages 26–27** "Upper study words": the built-in 6th grade Vocabulary list (`MAST_LINCOLN_BANK.Vocabulary`) less the twelve
+  words an earlier stage holds. Backs are `MAST_VOCAB_DEFS`' own. All 40 of his words are cards of the unit. His hook-up row is
+  NOT here (the 5th–6th shared thread writes the hook-ups); it can be a getter like VOCAB34's, e.g. `v34Frontier(u,kid,16)`.
+- **Word Skills, 5th–6th** (one family a stage, 16–27): kinds of context clues, shades of meaning, adages and sayings, homographs
+  (the g5 ladder's five two-meaning words), 5th grade synonyms and antonyms, personification, hyperbole, analogies, connotation,
+  6th grade synonyms and antonyms, Greek and Latin parts in big words, looking words up. The g6 ladder's five two-meaning
+  words (harbor, grave, conduct, novel, contract) are in no deck yet.
+- **The lower level** (2nd–4th grade skills no unit had), on the stages where Word Skills already runs: Stage 4 beginnings of
+  words, 5 endings of words, 6 using a dictionary, 9 dictionary and thesaurus, 10 Greek and Latin word parts. STARTERUP hands
+  a stage's new cards to a kid who was already given that stage's Word Skills cards (end of the list); a kid placed past a
+  stage is not handed them. A family name is never used on two stages (the test holds it).
+- **Card kinds `v56Ask` knows by the front:** `a + b` (back `word: meaning`; the parts put together must spell the word),
+  `ABC order: a or b`, `which is stronger: a or b`, `kinder word: a or b`, `… is to … as … is to` (back `word (how they go)`).
+  Anything else in these families is asked as "What does “…” mean?". `window.haVocab34.ask` is `v56Ask` from here on; an older
+  card still goes to `v34Ask`.
+- **Nothing in two decks.** A part card (`un + lock`) is not the Word Roots card `un-`. The Greek and Latin part cards start with
+  a part the Word Roots unit teaches (the test holds it), which is the link between the two units.
+- **Word Roots:** its record gains `family:"words"` and `flowAfter:{unit:"first_vocabulary",stage:10,level:"most"}` (wrapped here,
+  the id spelled in two halves so the unit's own tests still find it where they expect). UNITFLOW then starts Word Roots after
+  the Greek and Latin word parts stage, never for a kid with roots of their own. Finding: of the built-in 6th grade roots, 29
+  of 30 are already Word Roots cards (20 under a dash spelling, which WRATTACH handles); only `omni` is not. Not added here:
+  WR_OUR_WORDS holds "omni-" as a family's own word, so a new card would change that hook-up's plan.
+- starterVer 3 → 4. No grade start here. Test: test_vocab56.js; fixture test_fixtures/vocab56_out.js (vocab34_out runs it first).
+
 ## VOCAB34
 
 - First Vocabulary grows up to 3rd and 4th grade (Andrew 2026-12-24, the 3rd–4th grade build list, piece 6). index.html block
