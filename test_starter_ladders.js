@@ -203,7 +203,9 @@ const WORLDS = [NOW, BEF];
     ok("a 3-day week: reading on the same days as the grade notebooks' rule (Tuesday, Wednesday), number = one question per school day (3)",
       J(days(NOW, "ben", three)) === J(["Tuesday", "Wednesday"]) && (o3.student.match(/<div class="lnt-q">/g) || []).length === 3 && o3.numberLadderCursor.adv === 3 && J(o3.numberLadderCursor) === J(g3.numberLadderCursor));
     NOW.run('notebookSettings.ava={ladders:{reading:{on:true,wf:"one"},number:{on:true}}};');
-    const wf = pagesOf(build(NOW, "ava").student).map((p) => p.lab);
+    const wf = pagesOf(build(NOW, "ava", { pageTurns: null }).student).map((p) => p.lab);   // PAGETURNS part 3 (2026-12-25): with pages a day on the paper goes in day order; this check is of the sheet rule before that
+    const wfOn = pagesOf(build(NOW, "ava").student).map((p) => p.lab);
+    ok("…and with pages a day on (day order): the number page comes on its day, and Thursday's front still lands on a front with its back behind it", wfOn.indexOf("Read and Answer — Thursday") % 2 === 0 && wfOn[wfOn.indexOf("Read and Answer — Thursday") + 1] === "Read and Answer — Thursday (back)" && wfOn.indexOf("Read and Answer — Tuesday") < wfOn.indexOf("Read and Answer — Thursday"), wfOn);
     ok("Ava (4th) with write-first 'one day a week': Tuesday plain, then a Notes pad, Thursday's front and its back (the grade notebooks' sheet rule)",
       J(wf) === J(["Read and Answer — Tuesday", "Notes", "Read and Answer — Thursday", "Read and Answer — Thursday (back)", "Number Thinking — Week 15"]), wf);
   }
@@ -219,7 +221,7 @@ const WORLDS = [NOW, BEF];
         ra.every((p) => p.name === "Read and answer" && p.day === p.lab.replace("Read and Answer — ", "").toLowerCase()) && nt.every((p) => p.day === "week" && p.name === "Number thinking") && P.every((p) => p.day && p.name));
       const says = (t.student.match(/<div class="lnt-q" data-nb-say="[^"]+">/g) || []).length;
       ok(k.id + " on the tablet: " + (k.lv.number ? "a 🔊 line on each of the 5 questions (done alone)" : "no number page, no 🔊") + "; the paper copy has no tags and no 🔊",
-        says === (k.lv.number ? 5 : 0) && !/data-nb-(day|say|name)/.test(paper.student) && t.student.replace(/ data-nb-(day|name|say)="[^"]*"/g, "") === paper.student);
+        says === (k.lv.number ? 5 : 0) && !/data-nb-(day|say|name)/.test(paper.student) && build(NOW, k.id, { nbPageTags: true, nbDayOrder: true }).student.replace(/ data-nb-(day|name|say)="[^"]*"/g, "") === paper.student);   // PAGETURNS part 3 (2026-12-25): the paper is in day order, so it is compared with the tagged copy in that order
     }
     console.log("    tablet tags: " + tags.join(" · "));
   }

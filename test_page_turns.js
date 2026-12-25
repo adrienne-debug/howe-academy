@@ -33,6 +33,7 @@ const BASE = REST.split("\n").filter((l) => !/PAGETURNS/.test(l)).join("\n");
 ok("the fixture takes exactly the block and the two lines back out", require("./test_fixtures/page_turns_out.js").nb(SRC) === BASE && require("./test_fixtures/page_turns_out.js").nb(BASE) === BASE);
 
 const TYPES = { ann: "lib12", bea: "lib34", cal: "lib56", dee: "lib78" };
+const NB_SRC_GEN = () => { const a = SRC.indexOf("  function generate(kid, ctx) {"); return SRC.slice(a, SRC.indexOf("\n  }\n", a)); };
 const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
 const NB = load(SRC), OLD = load(BASE), L = NB.ladders;
 const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
@@ -83,7 +84,9 @@ console.log("(c) on, with room for every page");
   const paper = NB.generate("ann", Object.assign({}, asked, { nbPageTags: false, pageTurns: { on: true, perDay: 9 } }));
   ok("paper (no tags asked): no tag is left, student or parent", !/data-nb-day|data-nb-name/.test(paper.student + paper.parent));
   const bare = (h) => h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1");
-  ok("paper is the tablet copy with the tags off", paper.student === bare(o.student) && paper.parent === bare(o.parent));
+  const oo = NB.generate("ann", Object.assign({}, asked, { nbDayOrder: true, pageTurns: { on: true, perDay: 9 } }));   // part 3: the paper is in day order; the tablet copy is when the app asks
+  ok("paper is the tablet copy in day order with the tags off", paper.student === bare(oo.student) && paper.parent === bare(oo.parent));
+  ok("…and the same pages as the tablet copy, each one whole", bare(o.student).length === paper.student.length && bare(o.student).split('<div class="page"').length === paper.student.split('<div class="page"').length);
   ok("the places to save are the same as with it off", JSON.stringify([o.readingCursor, o.numberLadderCursor, o.wordCursor, o.reasoningLadderCursor]) === JSON.stringify([base.readingCursor, base.numberLadderCursor, base.wordCursor, base.reasoningLadderCursor]));
 }
 
@@ -164,6 +167,43 @@ for (const [kid, grade] of KIDS) {
   // the other bands keep the plain turns
   const a18 = run("ann", "1", 18, 9), a19 = run("ann", "1", 19, 9), c18 = run("cal", "5", 18, 9), c19 = run("cal", "5", 19, 9);
   ok("1st–2nd and 5th–6th with room for all: nothing waits in either week (no every-other-week rule there)", [a18, a19, c18, c19].every((x) => x.o.pageTurns.waiting.length === 0));
+})();
+
+// (h) part 3: the paper prints in the order the week is done
+(() => {
+  ok("the order is in the block with her question", /function ptOrder\(html, days\)/.test(BLK) && /will the printed print the/.test(BLK));
+  const gen = NB_SRC_GEN(), ids = (h) => h.replace(/rsp\d+/g, "rsp");   // a Thinking puzzles picture numbers its pattern from a counter that runs on from build to build
+  ok("generate() takes the waiting pages out before the binding margin counts fronts and backs", gen.indexOf("ptTrim(ctx, out)") > 0 && gen.indexOf("ptTrim(ctx, out)") < gen.indexOf("ctx.bindingMargin && out"));
+  const rankOf = (p) => (!p.day || p.day === "week" || ["My week", "Months of the Year", "This Month", "About Me path", "Cover", "Week overview", "Days & Seasons", "ABC", "My notebook"].indexOf(p.name.replace(/^[^A-Za-z]+/, "")) >= 0) ? 0 : p.day === "last" ? DAYS.length + 0.5 : Math.min.apply(null, p.day.split(" ").map((d) => DAYS.indexOf(d) + 1).filter((x) => x > 0));
+  [["ann", "1", 4], ["bea", "4", 4], ["cal", "5", 5], ["zed", "2", 4]].forEach(([kid, g, per]) => {
+    const c = FULL(NB, kid, g, { pageTurns: { on: true, perDay: per } });
+    const tab = NB.generate(kid, Object.assign({}, c, { nbPageTags: true })), ord = NB.generate(kid, Object.assign({}, c, { nbPageTags: true, nbDayOrder: true })), paper = NB.generate(kid, c), off = NB.generate(kid, Object.assign({}, c, { pageTurns: null, nbPageTags: true }));
+    const T = pagesOf(tab.student), O = pagesOf(ord.student), B = pagesOf(off.student).filter((p) => tab.pageTurns.waiting.indexOf(p.name) < 0);
+    const ranks = O.map(rankOf);
+    ok(kid + ": in day order — sheets with no day first, then Monday to Friday, the end-of-week page last", O.length > 3 && ranks.every((r, i) => i === 0 || ranks[i - 1] <= r), O.map((p) => p.day + ":" + p.name));
+    ok(kid + ": the same pages as before, none lost or doubled", O.map((p) => p.day + ":" + p.name).sort().join("|") === T.map((p) => p.day + ":" + p.name).sort().join("|") && ids(ord.student).length === ids(tab.student).length, [O.length, T.length, ord.student.length, tab.student.length]);
+    ok(kid + ": inside a day the builder's order stays", DAYS.every((d) => O.filter((p) => rankOf(p) === DAYS.indexOf(d) + 1).map((p) => p.name).join("|") === T.filter((p) => rankOf(p) === DAYS.indexOf(d) + 1).map((p) => p.name).join("|")));
+    ok(kid + ": the tablet copy keeps the builder's page order (a child's writing is kept by page)", T.map((p) => p.name).join("|") === B.map((p) => p.name).join("|") && tab.pageTurns.ordered === false && ord.pageTurns.ordered === true);
+    ok(kid + ": the paper is that ordered copy with the tags off", ids(paper.student) === ids(ord.student.replace(/ data-nb-[a-z-]+="[^"]*"/g, "")) && paper.pageTurns.ordered === true);
+    ok(kid + ": the page still ends as a whole document", /<\/body>\s*<\/html>\s*$/.test(paper.student) && paper.student.indexOf("<!DOCTYPE") === off.student.indexOf("<!DOCTYPE"));
+  });
+  // binding margin: fronts and backs are counted after the order, so they alternate down the printed stack
+  const cb = FULL(NB, "ann", "1", { bindingMargin: true, pageTurns: { on: true, perDay: 4 } }), pb = NB.generate("ann", cb);
+  const sides = (pb.student.match(/<div class="page (pg-front|pg-back)"/g) || []).map((x) => /front/.test(x) ? "f" : "b");
+  ok("binding margin on: every page is a front or a back, alternating, and no tag is left on the paper", sides.length > 3 && sides.every((x, i) => x === (i % 2 ? "b" : "f")) && !/data-nb-day/.test(pb.student) && (pb.student.match(/<div class="page[ "]/g) || []).length === sides.length);
+  ok("binding margin on: the waiting pages are out", sides.length === (NB.generate("ann", Object.assign({}, cb, { pageTurns: null })).student.match(/<div class="page /g) || []).length - pb.pageTurns.waiting.length);
+  // a page's label goes with its page, when the page moves and when it waits
+  const labs = (h) => { const o = [], re = /<div class="page-label">([^<]*)<\/div>\s*<div class="page"( data-nb-day="[^"]*" data-nb-name="([^"]*)")?/g; let m; while ((m = re.exec(h))) o.push([m[1], (m[3] || "").replace(/&amp;/g, "&")]); return o; };
+  const cl = FULL(NB, "zed", "2", { nbPageTags: true, pageTurns: { on: true, perDay: 4 } }), offL = labs(NB.generate("zed", Object.assign({}, cl, { pageTurns: null })).student), ordL = labs(NB.generate("zed", Object.assign({}, cl, { nbDayOrder: true })).student);
+  const pair = (L) => L.map((x) => x.join("→")).sort().join("|");
+  ok("every label still sits in front of its own page after the move", offL.length >= 3 && pair(ordL) === pair(offL) && ordL.map((x) => x[1]).join("|") !== offL.map((x) => x[1]).join("|"), [offL, ordL]);
+  // 🖨 Print days is paper from a tagged build: it asks for the order
+  const IX = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), pd = IX.slice(IX.indexOf("// NBPRINTDAYS_START"), IX.indexOf("// NBPRINTDAYS_END"));
+  ok("Print days asks for day order, and nothing else in the app does (the tablet copy keeps its page order)", /ctx\.nbPageTags=true; ctx\.nbDayOrder=true/.test(pd) && IX.split("nbDayOrder").length === 2);
+  ok("the fixture takes that piece out and is in the control chain", (() => { const F = require("./test_fixtures/page_turns_order_out.js"), C = require("./test_fixtures/control_chain.js"); const b = F.out(IX); return !/nbDayOrder/.test(b) && b.length < IX.length && /ctx\.nbPageTags=true;   \/\/ the tablet's page tags/.test(b) && C.files().indexOf("page_turns_order_out.js") >= 0; })());
+  // off = nothing moves
+  const c0 = FULL(NB, "ann", "1", { pageTurns: { on: false, perDay: 4 }, nbDayOrder: true });
+  ok("pages a day off: nothing is moved, even when the order is asked for", NB.generate("ann", c0).student === NB.generate("ann", Object.assign({}, c0, { pageTurns: null, nbDayOrder: false })).student);
 })();
 
 console.log("\n" + pass + " passed, " + fail + " failed");
