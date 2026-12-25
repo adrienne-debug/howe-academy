@@ -15,7 +15,7 @@
 //   7. the fixture: test_fixtures/frac_path_out.js takes FRACPATH out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = require("./test_fixtures/young_page_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 🧒 YOUNGPAGE (2026-12-24) rewrites the 1st–2nd pages' directions for a 6 to 7 year old: this test reads the page as its own block draws it (test_young_page.js holds the rest)
+const NBSRC = require("./test_fixtures/frac56_out.js").nb(require("./test_fixtures/young_page_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));   // 🧒 YOUNGPAGE (2026-12-24) rewrites the 1st–2nd pages' directions for a 6 to 7 year old: this test reads the page as its own block draws it (test_young_page.js holds the rest) · 🍕 FRAC56 (2026-12-25) widens the page for Stages 11–22 and gives it to Lincoln's notebook: this test reads the page of Stages 1–10 (test_frac56.js holds the rest)
 const FIX = require("./test_fixtures/frac_path_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

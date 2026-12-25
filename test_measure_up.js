@@ -15,8 +15,8 @@
 //   8. the notebooks: a box for each new kind, never past the cards; every page that printed before prints the same
 //   9. the fixture: test_fixtures/measure_up_out.js takes MEASUREUP out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HTML = require("./test_fixtures/geo_vol_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // GEOVOL (2026-12-25): its stages are taken out first, so this test reads the tree as it was
+const NBSRC = require("./test_fixtures/geo_vol_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // GEOVOL (2026-12-25): its stages are taken out first, so this test reads the tree as it was
 const FIX = require("./test_fixtures/measure_up_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

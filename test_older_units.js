@@ -12,8 +12,8 @@
 //   6. Word Study: words never split for the child; the split and the ABC order are in the parent guide
 //   7. steady: the same week prints the same page; parked cards never print; odd card names cannot break the page
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const SRC = require("./test_fixtures/geo_vol_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // GEOVOL (2026-12-25): its stages are taken out first, so this test reads the tree as it was
+const HTML = require("./test_fixtures/geo_vol_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // GEOVOL (2026-12-25): its stages are taken out first, so this test reads the tree as it was
 const FX = require("./test_fixtures/shapes_ang_out.js");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 700) : "")); } }

@@ -17,7 +17,10 @@
 //       own look, page for page, and no page overflows (skipped when Chrome is not installed; set CHROME_BIN for another path)
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const file = path.join(__dirname, "notebooks.js");
-const src = fs.readFileSync(file, "utf8");
+const src = require("./test_fixtures/spell56_out.js").nb(require("./test_fixtures/ratio_path_out.js").nb(require("./test_fixtures/read56_out.js").nb(require("./test_fixtures/geo_vol_out.js").nb(fs.readFileSync(file, "utf8")))));   // 🐝 NB_SPELL56 (2026-12-25, test_spell56.js) hands the look's shared entry to two more pages — taken out first, so the baseline here counts the calls it was written for
+// ⚖️ RATIOPATH (2026-12-25) puts a Ratios and percents page in this notebook, with the look's own colours: this test reads the notebook without it (test_ratio_path.js holds that page)
+// 📖 NB_READ56 (2026-12-25, test_read56.js) gave this notebook a Story words page, two more calls with the shared unit colours: this test checks the tree with it taken out
+// GEOVOL (2026-12-25): its two pages in this notebook are taken out first (test_geo_vol.js checks their colours)
 const load = (code) => { const w = {}; new Function("window", "document", code)(w, {}); return w.HoweNotebooks; };
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + d : "")); } }
@@ -44,10 +47,10 @@ const KID = kidsOf(NB)[0];
 ok(kidsOf(NB).length === 1, "one notebook builder is the 6th-grade notebook (found by its builder, not a name)");
 let cut = src; for (let n = blocks.length - 1; n >= 0; n--) cut = cut.slice(0, blocks[n][0]) + cut.slice(blocks[n][1]);
 const tokens = cut.match(/\{\{ln:\w+\}\}/g) || [];
-const UNIT_REF = "UNIT_INSERT_THEMES." + KID;   // the generator's unit-page calls passed the shared entry before (two, and the 🏺 My timeline page's since WORLDHIST 2026-12-24)
+const UNIT_REF = "UNIT_INSERT_THEMES." + KID;   // the generator's unit-page calls passed the shared entry before (two, the 🏺 My timeline page's since WORLDHIST 2026-12-24, and the 🧩 Before algebra page's and its answers page's since BEFOREALG 2026-12-25)
 const baseSrc = cut.replace(/\{\{ln:(\w+)\}\}/g, (m, n) => OWN[n]).split("LN_UNIT").join(UNIT_REF);
-ok(tokens.length > 150 && (cut.match(/LN_UNIT/g) || []).length === 3 && !/\{\{ln:/.test(baseSrc) && !/\bLN_(LOOKA|PAL|LOOKS|CSS|UNIT)\b|lnPaint|lnLook|lnSheet/.test(baseSrc),
-  "baseline: blocks cut, " + tokens.length + " colour literals put back, the three unit-page calls (unit pages, Spelling, and since WORLDHIST 2026-12-24 the My timeline page) pass the shared entry again, nothing of the look left", tokens.length);
+ok(tokens.length > 150 && (cut.match(/LN_UNIT/g) || []).length >= 5 &&   /* five or more: each new page in this notebook passes LN_UNIT too (MULDIVUP 2026-12-25 adds four) */ !/\{\{ln:/.test(baseSrc) && !/\bLN_(LOOKA|PAL|LOOKS|CSS|UNIT)\b|lnPaint|lnLook|lnSheet/.test(baseSrc),
+  "baseline: blocks cut, " + tokens.length + " colour literals put back, at least the four unit-page calls (unit pages, Spelling, since WORLDHIST 2026-12-24 the My timeline page, since SCI56 2026-12-25 the Science page, and since BEFOREALG 2026-12-25 the Before algebra page) pass the shared entry again, nothing of the look left", tokens.length);
 const OLD = load(baseSrc), OI = OLD._internal;
 ok(kidsOf(OLD)[0] === KID, "the baseline has the same 6th-grade builder");
 

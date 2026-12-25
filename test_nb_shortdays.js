@@ -14,7 +14,7 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // 🌱 LIBUNITRULE (2026-12-23, test_lib_unit_rule.js): the 1st–2nd pages that wait for a unit are taken out of notebooks.js first
-const SRC = require("./test_fixtures/lib_unit_rule_out.js").nb(rd("notebooks.js")), IX = rd("index.html"), FX = require("./test_fixtures/nb_shortdays_out.js"), BASE = FX.nb(SRC), IXB = FX.out(IX);
+const SRC = require("./test_fixtures/lib_unit_rule_out.js").nb(rd("notebooks.js")), IX = require("./test_fixtures/setup_survey_out.js").out(rd("index.html")) /* 🧭 SETUPSURVEY (2026-12-25) calls the Practice days door from its own block: taken out first */, FX = require("./test_fixtures/nb_shortdays_out.js"), BASE = FX.nb(SRC), IXB = FX.out(IX);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);

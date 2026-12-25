@@ -13,7 +13,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const IX = rd("index.html"), SRC = rd("notebooks.js");
+const IX = require("./test_fixtures/setup_survey_out.js").out(rd("index.html")) /* 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) calls the one-tap set-up from its own block: taken out first */, SRC = rd("notebooks.js");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = (x) => JSON.stringify(x);

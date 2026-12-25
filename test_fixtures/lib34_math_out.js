@@ -8,6 +8,7 @@
 "use strict";
 const S = "  // LIB34MATH_START", E = "  // LIB34MATH_END\n";
 function nb(s) {
+  s = require("./lib56_rule_out.js").nb(s);   // 🌱 LIB56RULE (2026-12-25) sits right under this block, wraps lurBuild after it and asks LIB34RULE's plan by name: taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);

@@ -47,7 +47,8 @@ const bankNames = (wr) => Object.values((wr || {}).bu || {}).map(c => c.cat + "/
 
 console.log("\n1. index.html");
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// VOCAB34_END\n") + "// VOCAB34_END\n".length === HTML.indexOf(A), "one SAMECARD block, right after VOCAB34");
+{ const H56 = require("./test_fixtures/vocab56_out.js").out(HTML);   // VOCAB56 (2026-12-25) sits between the two: taken out for this one look
+  ok(once(HTML, A) && once(HTML, B) && H56.indexOf("// VOCAB34_END\n") + "// VOCAB34_END\n".length === H56.indexOf(A), "one SAMECARD block, right after VOCAB34 (VOCAB56, which rides on VOCAB34, between them)"); }
 ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=[^=]/.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated with his words; nothing in the block writes or assigns a child's cards; no 🔀");
 { const w = boot(HTML), all = {};
   Object.keys(w.STARTER_UNITS).forEach(id => { let u; try { u = w.STARTER_UNITS[id]({ home: "" }); } catch (e) { return; } ((u && u.decks) || []).forEach(d => (d.cards || []).forEach(c => { all[d.key + "\u0001" + String(c.name).trim().toLowerCase()] = 1; })); });
@@ -56,7 +57,10 @@ ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=
   // The 3rd–4th grade science stages (SCI34, its own PR) bring these Science words; until that block is in the tree a row may name them ahead of time.
   const COMING = ["ocean", "island", "lake", "river", "mountain", "valley", "plain", "canyon", "atmosphere", "mineral", "magma", "lava", "fossil", "carnivore", "camouflage"];
   const sci34 = HTML.indexOf("// SCI34_START") >= 0, wait = miss.filter(x => /^Science\//.test(x) && COMING.indexOf(x.slice(8)) >= 0 && !sci34), real = miss.filter(x => wait.indexOf(x) < 0);
-  ok(w.SAME_CARDS.length === 24 && real.length === 0, "24 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
+  ok(w.SAME_CARDS.length === 39 && real.length === 0, "39 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
+  { const has = (x, y) => w.SAME_CARDS.some(r => r.length === 2 && r[0].join("/") === x && r[1].join("/") === y);   // the unit sizes, compared card by card 2026-12-25
+    ok(has("Measurements/1 foot", "Math Facts/Inches in a foot") && has("Measurements/1 kilogram", "Math Facts/Grams in a kilogram") && has("Measurements/1 hour", "Clock/How many minutes are in one hour?") && has("Measurements/1 day", "Clock/How many hours are in one day?")
+      && !w.SAME_CARDS.some(r => r.some(c => /Inches in a yard|Cups in a quart|Cups in a gallon|Millimeters in a meter|1 minute|1 week|1 year/.test(c[1]))), "unit sizes: the 15 pairs that ask the very same fact are rows; a size with no twin is in no row"); }
   const seen = {}; let dup = 0, same = 0; w.SAME_CARDS.forEach(row => { if (new Set(row.map(a => a[0])).size !== row.length) same++; row.forEach(a => { const k = a.join("\u0001").toLowerCase(); if (seen[k]) dup++; seen[k] = 1; }); });
   ok(dup === 0 && same === 0, "no card is in two rows, and a row never names one deck twice", [dup, same]); }
 

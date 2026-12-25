@@ -1674,6 +1674,22 @@ list, piece 7: "Spell it and Word play pages opened to 3rd–4th"). Test `test_s
 - Not done: no Mom switch of its own (both pages are tagged "week" like the other path pages); the built-in kids' notebooks;
   5th grade and up.
 
+## NB_SPELL56
+
+(New block, 2026-12-25.) The paper side of SPELL56 (index.html; Adrienne 2026-12-25, the 5th–6th grade build, piece 8). Right
+after `// NB_SPELL34_END`. Test `test_spell56.js`; fixture `test_fixtures/spell56_out.js` (`nb`).
+
+- Holds **SPELLWORDS56** (the same text as index.html) and teaches NB_SPELL34's page the new stages: `SP34_CHANGE` gets the
+  kinds add2 / e2 / dbl2 / y2, `SP34_HINT` gets the new groups, `sp34Body` says "made of two parts" when a marked word is
+  taken apart, `sp34KeyList` adds the family word for a Stage 13 word. A week with none of the new words prints as before.
+- **📚 5th–6th notebook**: `sp56Week(ctx, band, wn)` = NB_SPELL34's week for band "5-6"; three lines in generateLibrary that
+  name `s56` (pages tagged "week" as **Spell it** and **Word play**, the same names the 3rd–4th pages use; answers page at
+  the back). Prints only when Spelling cards are being learned or missed.
+- **Built-in 6th grade notebook**: `sp56LnWeek(ctx, wn, T)` → `{ pages, answers }` in the notebook's own colours; two lines
+  naming `sp56ln`. Only in a week when the book's own Spelling page (SPELLPAGE, `ctx.spelling`) has nothing to print, so a
+  child on a spelling book sees no change. The answers page (words to say + Word Play key) rides after the Companion's pages.
+- The child's Spell it page never shows a word. Not done: the other built-in notebooks; a Word Play box for contractions.
+
 ## NB_SCIPK
 
 (New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:
@@ -1713,6 +1729,19 @@ text, right after `juResetUnknownShapes`, and one wrapper around `juSvgShape` th
 half / full turn, straight angle, protractor, "N degrees"). Every other name goes to the old function untouched, so every older
 shape draws byte for byte as before. Test `test_shapes_ang.js`.
 
+## NB_VOCAB56
+
+- The weekly Word meanings page opens to the 5th–6th grade library notebook and the built-in 6th grade notebook (Adrienne
+  2026-12-25, the 5th–6th build list, piece 7). notebooks.js block right after `NB_VOCAB34_END`.
+- `v56Lib(band, …)` is `v34Week` for band "5-6"; the library hook-up line tries `v34Lib` then `v56Lib`. The page, its parts and
+  its answers page are NB_VOCABPAGE's and NB_VOCAB34's, unchanged. Page tag: "Word meanings" (the same tag in every notebook).
+- The built-in 6th grade notebook: `v56EnPage` / `v56EnAnswers` put the same body in that notebook's own shell (`enShell`) and
+  colors; two lines in `generateLincoln` (the page after My timeline, the answers after the Companion's own pages). It prints
+  as soon as the child has Vocabulary cards, hooked up to the unit or not.
+- The new kinds of Word Skills question come from index.html `v56Ask` through `window.haVocab34.ask`; nothing here knows them.
+- Not done: the Word building page in the built-in notebooks (it is drawn with the library's page shell); a 5th–6th look of
+  its own for the page (it still ends with a drawing); the tablet copy.
+
 ## OLDERUNITS
 
 (New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list, piece 10: paper for units that had none past 2nd
@@ -1738,6 +1767,27 @@ grade. Right after SPELLIT_END (test_spell_it pins SPELLIT right after LIBREAD_E
 - Answers are one line each in the parent guide. Measured 2026-12-24 in headless Chrome: 510 pages over 30 weeks and six card
   mixes, none past the page.
 - Not done: these pages are not on the built-in 4th and 6th grade notebooks; no day picker (they print with the week's pages).
+
+## NB_GEOVOL
+
+🧊 The paper side of GEOVOL (Adrienne 2026-12-25, the 5th–6th readiness list, piece 5; her rule 2026-12-18: everything on paper
+comes from a unit that is on and feeds the drill). One block right under OLDERUNITS_END, plus two marked lines in generateLincoln.
+
+- **Measure and graphs page**: six new kinds pushed on the end of `MEA_KINDS` (`vol dec tri sur avg dot`), through wrappers of
+  `meaNbKind` / `meaNbBox` / `meaWeek`, as NB_MEASUREUP does. `gvlScan` gates inside a kind by the cards the child holds: cubes
+  only until the length × width × height cards arrive, metric only, no trapezoid, no median or mean, no histogram.
+- **Lines and angles page**: six new kinds of box (`qf` four-sided shapes, `tk` kinds of triangle, `sm` symmetry, `srt` always /
+  sometimes / never, `asm` missing angle, `sol` faces, edges and nets) through a wrapper of `lnaWeek`. A kind being learned goes
+  first (two at most), one of the page's own boxes always keeps a place, three boxes at most. Sentences and solids are only the
+  ones the child holds a card for. The page is never called Shape parts once one of these cards is held.
+- Both pages already print in every library notebook (the 5th–6th one included), so they need no new line there and no new tag:
+  the tags stay `Measure and graphs` and `Lines and angles`.
+- **Lincoln's own notebook** (`gvlThemePages`): the same two pages in his notebook's colours when he holds such a card, and one
+  grown-up page ("Measuring and shapes answers") in his Teaching Companion. With the cards he has today nothing prints and his
+  notebook is byte for byte the same. Ellis's own notebook is not given the pages (not asked).
+- `juSvgShape` is wrapped so the six new Shapes names draw in a Pre-K / K notebook instead of the NO DRAWING box.
+- `GVLDRAW` is the same text as in index.html (the test compares). Answers go to the parent guide line, box by box.
+- Left: no day picker; real paper and tablet not looked at (cloud browser pictures only).
 
 ## YOUNGPAGE
 

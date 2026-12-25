@@ -12,7 +12,7 @@
 //   7. the button on the Customize card
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = require("./test_fixtures/grade_starts_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🌱 GRADESTARTS (2026-12-24, test_grade_starts.js) sits right after UNITFEED and adds 3rd–4th grade and Art to the button and the feed from its own block: taken out first
+const HTML = require("./test_fixtures/grade_starts_out.js").out(require("./test_fixtures/la_upper_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 📘 LAUPPER (2026-12-25, test_la_upper.js): its record names 5th and 6th grade, which this button does not offer; taken out first ·   // 🌱 GRADESTARTS (2026-12-24, test_grade_starts.js) sits right after UNITFEED and adds 3rd–4th grade and Art to the button and the feed from its own block: taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -80,7 +80,8 @@ const card = (subject, prompt, x) => Object.assign({ id: "x_" + prompt, subject,
   ok(/_ustApply\(u,kid,stage,"","",""\)/.test(C) && /_ustWrite\(id,kid,w,rec\)/.test(C) && /!_dryRun\(\)/.test(C), "each start goes through the Units tab's own steps, with nothing known and no book");
   ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(C.replace(/window\.HoweNotebooks/g, "")) && !/_path\b/.test(C), "no child, family or unit named in the code");
   {
-    const HTML0 = HTML; { const HTML = require("./test_fixtures/unit_feed_out.js").out(require("./test_fixtures/survey_map_out.js").out(HTML0));   // 📆 UNITFEED (2026-12-23, test_unit_feed.js) is newer and uses this block's list and start: taken out first; so is 🧭 SURVEYMAP (2026-12-24, test_survey_map.js), which reads the list
+    const HTML0 = HTML; { const HTML = require("./test_fixtures/unit_feed_out.js").out(require("./test_fixtures/survey_map_out.js").out(require("./test_fixtures/place_check_out.js").out(require("./test_fixtures/setup_survey_out.js").out(HTML0))));   // 🧭 PLACECHECK (2026-12-25, test_place_check.js) is newer still and wraps this block's list and row: taken out first
+        // 📆 UNITFEED (2026-12-23, test_unit_feed.js) is newer and uses this block's list and start: taken out first; so is 🧭 SURVEYMAP (2026-12-24, test_survey_map.js), which reads the list
     const FX = require("./test_fixtures/grade_units_out.js"), OUT = FX.out(HTML);
     ok(!/GRADEUNITS|gruGo|gruPlan|GRU_LIST/.test(OUT) && OUT.length === HTML.length - BLK.length && FX.out(OUT) === OUT && typeof FX.controlChain === "string", "the fixture takes exactly the block out, and it is in the control chain");
     const outside = (HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length)).split("\n").filter((l) => /GRADEUNITS|gru[A-Z]|GRU_/.test(l));

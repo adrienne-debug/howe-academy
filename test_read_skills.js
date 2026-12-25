@@ -13,9 +13,11 @@
 //      the child's page, the answers in the guide; every notebook without a card of these stages builds exactly as before
 //   7. the fixture: test_fixtures/read_skills_out.js takes READSKILLS out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// 📖 READ56 (Stages 14–22 on the end of the same path, 2026-12-25, test_read56.js) is newer: this test checks the tree with it taken out
+const R56FIX = require("./test_fixtures/read56_out.js");
+const HTML = R56FIX.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
-const NBSRC = require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
+const NBSRC = R56FIX.nb(require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
 const FIX = require("./test_fixtures/read_skills_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

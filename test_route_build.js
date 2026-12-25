@@ -292,7 +292,7 @@ ok("by itself after a drill, for a kid with no route: nothing (0 started, 0 writ
     && q(NEW, "[unitStageStatus(unitStudies.math_fluency_path,'ivy').next.n, nsKidRoute('ivy','number').level]") === J([3, 2]));
   NEW.run("rbStartTap('shapes_path','ola','s3')"); await tick();
   ok("the Shapes Path gets the same: Solid shapes beside Basic shapes — its own line, the route on the Shapes unit's kid row only", J(route("ola", "shapes_path")) !== "null"
-    && J(route("ola", "shapes_path").tracks) === J([["s1", "s2", "s4", "s5", "s6"], ["s3"]]) /* SHAPESUP (2026-12-13): stages 4 and 5 stay on the main line · SHAPESANG (2026-12-24): so does stage 6 */ && /▶ Stage 3 · Solid shapes \(side by side\)/.test(text(rows(NEW, "shapes_path", ["ola"]))) && route("ola") === null);
+    && J(route("ola", "shapes_path").tracks) === J([["s1", "s2", "s4", "s5", "s6", "s7", "s8", "s9", "s10"], ["s3"]]) /* SHAPESUP (2026-12-13): stages 4 and 5 stay on the main line · SHAPESANG (2026-12-24): so does stage 6 · GEOVOL (2026-12-25): so do stages 7–10 */ && /▶ Stage 3 · Solid shapes \(side by side\)/.test(text(rows(NEW, "shapes_path", ["ola"]))) && route("ola") === null);
   ok("no route kid was touched by any of this: their views still match the baseline", ["sam", "zoe", "ben"].every(k => { const v = JSON.parse(q(NEW, VIEW(k))), b = JSON.parse(q(BASE, VIEW(k)));
     delete v.math_fluency_path; delete b.math_fluency_path; return J(v) === J(b); }));
   ok("the sandbox ran with no errors", !sched.errors.length && !bsched.errors.length, sched.errors.slice(0, 2));

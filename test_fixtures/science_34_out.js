@@ -8,6 +8,7 @@
 "use strict";
 const A = "// SCI34_START", B = "// SCI34_END\n";
 function out(s) {
+  s = require("./science_56_out.js").out(s);   // SCI56 (2026-12-25) wraps the record this block builds: it comes out first
   const a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("science_34_out: the SCI34 block is not found once");

@@ -24,12 +24,14 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./frac56_out.js").out(s);   // 🍕 FRAC56 (2026-12-25, Stages 11–22) wraps this path's record and reads its names: taken out first
   const t = cut(s, "// FRACPATH_START", "// FRACPATH_END\n", "frac_path_out"); if (t == null) return s;
   return PIECES.reduce((x, p, i) => { const at = x.indexOf(p);
     if (at < 0 || x.indexOf(p, at + 1) >= 0) throw new Error("frac_path_out: piece " + i + " not found once: " + p.slice(0, 80));
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./frac56_out.js").nb(s);   // 🍕 NB_FRAC56 (2026-12-25) wraps frnWeek: taken out first
   const t = cut(s, "  // NB_FRACPATH_START", "  // NB_FRACPATH_END\n", "frac_path_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !(/frnWeek\(ctx, wn\)/.test(l) && /\/\/ NB_FRACPATH: /.test(l)));
   if (lines.length - keep.length !== 2) throw new Error("frac_path_out.nb: expected 2 calls, found " + (lines.length - keep.length));

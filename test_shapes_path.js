@@ -6,7 +6,7 @@
 //  · the notebook's Shape of the Day runs ahead only through the stage he's on.
 // UNITS_SRC=<path> runs it against another copy of index.html.
 const fs = require("fs"), path = require("path");
-const src = fs.readFileSync(process.env.UNITS_SRC || path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/geo_vol_out.js").out(fs.readFileSync(process.env.UNITS_SRC || path.join(__dirname, "index.html"), "utf8"));   // GEOVOL (2026-12-25): stages 7–10 are taken out first (test_geo_vol.js checks them)
 let pass = 0, fail = 0;
 function ok(name, cond) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name); } }
 const a = src.indexOf("// STARTER_UNITS_START"), b = src.indexOf("// STARTER_UNITS_END");
