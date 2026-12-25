@@ -2979,6 +2979,54 @@ index.html, `nb` the notebooks.js block and its three lines; opted into `control
 - Not built: a place for Next Steps in a language flow (First Steps → Next Steps → Language Arts), and paper for the shared
   rule cards.
 
+
+## LAUPPER
+
+(New block, 2026-12-25.) Adrienne 2026-12-25, the go for the 5th–6th grade build ("so what we did for each age group to close
+th egaps please do for 5th 6th …"), piece 6 of the 5th–6th report: Language Arts: Upper Steps. Found that day: Next Steps stops
+at the 4th grade list, and the built-in 5th–6th Grammar list (MAST_LINCOLN_BANK.Grammar, 24 words) was in no unit. Test
+`test_la_upper.js`; fixture `test_fixtures/la_upper_out.js` (`out` cuts the block from index.html, `nb` the notebooks.js block
+and its three lines; opted into `control_chain.js`, "2026-12-27u").
+
+- **la_upper_path** — a starter path (📘 Language Arts: Upper Steps, starterVer 1), its own unit after `la_next_path`. The
+  block sits right after LANEXT_END and registers itself, its How-to and one hook-up row; no other line of index.html changes.
+- **A card is deck name + card name**, so the path lists cards that already exist instead of writing them again:
+  - `Grammar` — the 24 words of the built-in 5th–6th Grammar list, backs = MAST_VOCAB_DEFS (copied into the block, the test
+    pins them equal). Next Steps keeps its own 20 words in the same deck; no word is in both.
+  - `Punctuation` (8: semicolons, colons, parentheses) and `Nouns & Pronouns` (8: I and me, myself) — 16 more of
+    `la_unit.js`'s 107 cards, byte for byte (`LAU_SHARED`). None is one of the 63 Next Steps shares, so Language Arts has 28
+    cards left that neither grammar path teaches (articles, capitals for the pronoun I, compass regions, acronyms, the planets,
+    question marks and the like).
+  - `Upper Grammar Practice` — the 241 new cards (`LAU_PRACTICE`). The first words of a front say its kind (38 kinds); the
+    notebook reads them. No sentence of Next Steps' `Grammar Practice` deck is used again.
+- 11 stages: 1–6 follow the 5th grade language standards (perfect tenses and tense shifts, kinds of conjunctions, clauses,
+  fragments / run-ons / comma splices, commas after an opener and with yes, no, a name and a tag question, titles, semicolons
+  and colons), 7–8 the 6th grade ones (pronoun case, clear pronouns, myself and the like; commas, dashes and parentheses around
+  extra words), 9–11 hold the words of the built-in list that school standards place in 7th–8th grade (gerund, infinitive,
+  participial phrase; active and passive voice; misplaced and dangling modifiers, parallel structure). Written from the
+  standards as remembered, not from a page opened that day.
+- **Stage 1 uses only the new practice deck, on purpose.** UNITFLOW (`uflLook`) never starts a unit whose starting stage uses
+  a deck the child has any card in, and a Next Steps child has `Grammar` cards. Keep it so if stages are ever reordered.
+- **The lists a new unit joins** (her standing rule 2026-12-24), all from the record itself: `family:"language"`,
+  `familyOrder:0.7` (Units tab; the survey's Words and language row comes from the family); `flowAfter:{unit:"la_next_path",
+  stage:12, level:"most"}` (the language unit path, the first step that family has); `gradeStart` for "5" and "6", stage 1
+  both (the setup survey reads it; the 🌱 one-tap start and the weekly feed are not offered past 4th grade until the 5th–6th
+  grade starts are built, and that table's row wins then). test_grade_units and test_unit_flow take this fixture out first.
+- **Lincoln's hook-up** — `UA_ATTACH.la_upper_path.lincoln` (a getter): stage 1, fill, strayOk, keepLater, newDeckStyle. Stage
+  1 is only the new deck, so the plan reads none of his Grammar cards; they are met again, unchanged, at stages 2–11. It
+  returns nothing once `laGrowRetired("lincoln","Grammar")` is true (LAGROW retires his whole Grammar list).
+- **notebooks.js NB_LAUPPER** — `lauWeek(ctx, wn)` → `{jobs, words}` or null: jobs only from `Upper Grammar Practice` cards the
+  child is learning or has learned (learning first, six at most; learned ones rotate by week); `words` = the path's grammar
+  words being learned (three at most). Size budget: room 30 (27.5 with the words box), a new kind of job costs 1.5 more, 16
+  jobs at most; measured in Chromium on 1,584 pages (every stage and week, both notebooks), the fullest leaves 87px. Pages:
+  `lauLbPage` + `lauLbGuide` in the 📚 library notebooks of every band (right after the Grammar page), `lauThemePage` +
+  `lauThemeParent` in the 6th-grade notebook (after its Spelling page; the answers go on one more grown-up page). Both are
+  tagged `nbTag(ctx, …, "week", "Upper grammar")`, so pages a day gives the page its turn. A child's page never prints a back.
+  A child still finishing Next Steps can have both a Grammar page and an Upper grammar page in one week.
+- Not built: the answer-card line for the practice deck (a back shows as a flip back in quotation marks, as in Next Steps),
+  paper for the shared rule cards, a Next Steps Grammar page in the 6th-grade notebook, and a step from Upper Steps on to the
+  Language Arts unit.
+
 ## NB_VOCABPAGE
 Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
 kindergarten?" … "make sure they are age skill appropriate … and research where needed"). notebooks.js only, right after

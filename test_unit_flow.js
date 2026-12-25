@@ -11,7 +11,7 @@
 // Run: node test_unit_flow.js
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/la_upper_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 📘 LAUPPER (2026-12-25): Language Arts: Upper Steps names its own step (flowAfter on its record), which test_la_upper.js checks; taken out here so "today's steps" stay the ones this test was written for
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
