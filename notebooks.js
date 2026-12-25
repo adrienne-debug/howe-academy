@@ -19696,6 +19696,37 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // LOOKCOUNT_END
+  // LOOK34_START — 🎉 the 📚 3rd–4th grade daily page joins the child's look (the 3rd–4th build's piece 15, "a daily page that
+  // joins the look"; Andrew 2026-12-24: "do research and all the things we did for the prek-k and 1st-2nd with 3rd 4th"). The
+  // fifteen kids' looks are on the 3rd–4th shelf already (LOOKFUN), but the daily page under them was the plain one: only the
+  // header and banner changed. Now, with a picture look on, the 3rd–4th daily page does what an 8–10 year old's page can carry:
+  //  • the goal box opens with the look's picture and its cheer for the day, in front of "My goal for today" ("🚀 Blast off!"),
+  //    a new one each school day — the same cheers the 1st–2nd page uses (LKF_DAY);
+  //  • the goal box and the Closing the day box take the look's soft colour; the writing lines and energy circles stay on it.
+  // No faces, no shapes to colour: those are the 1st–2nd page's, and this page keeps its three closing lines. The reading and
+  // number work is left plain, as on the 1st–2nd page (pictures beside the work pull the eyes off it). 📚 Plain, no look saved,
+  // a grown-up look, every other band and every other notebook print byte for byte as before. Nothing is written or read from
+  // saved data. Test: test_look34.js.
+  if (typeof LKF_DAY === "object" && typeof lkfTint === "function" && typeof lbMorning === "function" && typeof lbClose === "function") {
+    var lk34Now = function (L) {
+      var c = (typeof NTH_CUR === "undefined") ? null : NTH_CUR;
+      return (c && c.look && L && typeof lbLv === "function" && L === lbLv("3-4") && !L.young && LKF_DAY[c.look.key]) ? c : null;
+    };
+    var lk34Morning0 = lbMorning;
+    lbMorning = function (L) {
+      var h = lk34Morning0(L), c = lk34Now(L), a = ">My goal for today</div>";
+      if (!c || h.indexOf(a) < 0 || h.indexOf(a) !== h.lastIndexOf(a)) return h;   // not the box this block knows: left as it is
+      var d = LKF_DAY[c.look.key], i = c.fun = (c.fun == null ? 0 : c.fun + 1);
+      h = h.replace(a, '><span class="lk34-say" style="margin-right:6px;">' + c.look.row[i % c.look.row.length] + ' ' + d.say[i % d.say.length] + '</span>My goal for today</div>');
+      return lkfTint(h).split("border-radius:50%;border:1.5px solid").join("border-radius:50%;background:#fff;border:1.5px solid");   // the energy circles stay on white
+    };
+    var lk34Close0 = lbClose;
+    lbClose = function (L) {
+      var h = lk34Close0(L), c = lk34Now(L);
+      return (c && h.indexOf("Closing the day") >= 0) ? lkfTint(h) : h;
+    };
+  }
+  // LOOK34_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {
