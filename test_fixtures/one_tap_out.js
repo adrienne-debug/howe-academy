@@ -7,6 +7,7 @@
 "use strict";
 const A = "// ONETAP_START", B = "// ONETAP_END\n";
 function out(s) {
+  s = require("./grade56_out.js").out(s);   // 🌱 GRADE56 (2026-12-25) sits right under this block and adds to the tables above it: taken out first
   const a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);

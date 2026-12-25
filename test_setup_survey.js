@@ -65,6 +65,7 @@ function boot(o) {
   S.gruGo = k => { calls.push(["units", k, S.gruPlan(k).map(p => p.name)]); return true; };
   S.pkuPlan = k => (S.pku[k] || []).slice(); S.pkuGo = k => { calls.push(["pkunits", k, S.pkuPlan(k).map(p => p.name)]); return true; };
   S.paceKidRowHtml = kids => "<kid-row>"; S.saMomDayHtml = () => "<stage-notes>";
+  S.rfSavedBy = o.rf || {}; S.rfSaved = k => S.rfSavedBy[k] || {}; S.rfOn = k => S.rfSaved(k).on !== false;
   S.keepScroll = (sel, fn) => fn(); S.renderAll = () => { calls.push(["renderAll"]); };
   S.window = S; vm.createContext(S);
   vm.runInContext(block + "\n;this.T={get svy(){return _svy;},set svy(v){_svy=v;},get fam(){return svyFam;},set fam(v){svyFam=v;},svyNew,svySave,svySavePaths,svyHtml};" +
@@ -183,6 +184,14 @@ console.log("\nPre-K and Kindergarten one-tap start");
   ok("a skipped row is left out of the start", vm.runInContext('pkuPlan("jo")', S).map(p => p.name).join() === "Letters");
   S.T.svy = S.T.svyNew(); S.T.svySave();
   ok("Save starts the rest through the Pre-K door", JSON.stringify(calls.find(c => c[0] === "pkunits")) === '["pkunits","jo",["Letters"]]', calls); }
+
+console.log("\nThe reading paths");
+{ const t = boot({ kids: ["a", "b", "c", "d"], grades: { a: "1", b: "1", c: "1", d: "1" }, rf: { c: { on: true }, d: { on: false } }, ns: { b: { setup: { subjects: { reading: "own" } } }, c: { setup: { subjects: { reading: "skip" } } }, d: { setup: { subjects: { math: "skip" } } } } });
+  const on = k => vm.runInContext("rfOn(" + JSON.stringify(k) + ")", t.S);
+  ok("a child on \"use yours\" flows as before", on("a") === true);
+  ok("Reading on \"our own\": the next reading unit does not start by itself", on("b") === false);
+  ok("Mom\u2019s own switch ON for the child wins", on("c") === true);
+  ok("another row on skip does not touch reading; Mom\u2019s OFF stays off", on("d") === false); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

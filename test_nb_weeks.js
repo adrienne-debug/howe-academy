@@ -190,7 +190,7 @@ console.log("(e) the whole run in a sandbox");
   // ── (f) the control chain ───────────────────────────────────────────────────────────────────────────────
   console.log("(f) the control chain");
   const FX = require("./test_fixtures/nb_weeks_out.js"), CH = require("./test_fixtures/control_chain.js");
-  const SY = require("./test_fixtures/nb_schoolyear_out.js"), syIx = SY.out(IX);
+  const SY = require("./test_fixtures/nb_schoolyear_out.js"), syIx = SY.out(require("./test_fixtures/my_pages_wire_out.js").out(IX));   // 📎 MYPAGES_WIRE (2026-12-25, test_my_pages_wire.js) is newer and wraps nbWkDgFetch / nbWkCarry from its own block: taken out first
   ok("the school-year fixture gives back the block as it was (2/4/8/12/36), and is in the chain after it", /NBWK_COUNTS=\[2,4,8,12,36\]/.test(syIx) && !/nbWkYear/.test(syIx) && SY.out(syIx) === syIx && CH.files().indexOf("nb_schoolyear_out.js") >= 0 && CH.files().indexOf("nb_schoolyear_out.js") < CH.files().indexOf("nb_weeks_out.js"));
   const outIx = FX.out(syIx);
   ok("the fixture takes the block and the button out of index.html", !/NBWEEKS|nbWk/.test(outIx) && FX.out(outIx) === outIx);
