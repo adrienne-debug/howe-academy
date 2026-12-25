@@ -11,6 +11,9 @@
  *  (e) the place: saved after a build, next week goes on, − +, off pauses and on picks up, Print weeks carries it
  *  (f) Remove asks first, then takes the set, its book and its pictures; a Daily Grams book is never touched
  *  (g) Mom only, and nothing in ?dryrun=1
+ *  (h) step 3, answer keys (her words 2026-12-24: "if it has answer keys … show the side by side … and link them up"): the key
+ *      pages on the form, saved as pictures; the first match spread evenly; the builder prints the week's key pages in the
+ *      parent book only; 🔑 Check the key shows a page beside its key and − + moves that page and the ones after it
  */
 "use strict";
 process.env.TZ = "America/New_York";
@@ -37,12 +40,12 @@ const BASE = rest.split("\n").filter((l) => !/\/\/ MYPAGES_WIRE: /.test(l)).join
 ok("the fixture takes exactly the block and the line out, and is in the control chain", F.out(src) === BASE && F.out(BASE) === BASE && (CH.files ? CH.files().indexOf("my_pages_wire_out.js") >= 0 : typeof F.controlChain === "string"));
 const refs = (C.match(/db\.ref\("[^"]*"[^)]*\)\.[a-z]+/g) || []).map((s) => s.replace(/\s/g, "")).sort();
 ok("every database call is one of these, each at one path", JSON.stringify(refs) === JSON.stringify([
-  'db.ref("notebookBookPages/"+S.book).remove', 'db.ref("notebookBookPages/"+S.book+"/day/"+d).once', 'db.ref("notebookBookPages/"+id).remove',
-  'db.ref("notebookBookPages/"+id+"/day/"+i).set', 'db.ref("notebookBooks/"+S.book).remove', 'db.ref("notebookBooks/"+id).remove', 'db.ref("notebookBooks/"+id).set',
+  'db.ref("notebookBookPages/"+S.book).remove', 'db.ref("notebookBookPages/"+S.book+"/"+w[0]+"/"+w[1]).once', 'db.ref("notebookBookPages/"+S.book+"/"+w[0]+"/"+w[1]).once', 'db.ref("notebookBookPages/"+id).remove',
+  'db.ref("notebookBookPages/"+id+"/day/"+i).set', 'db.ref("notebookBookPages/"+id+"/ans/"+k).set', 'db.ref("notebookBooks/"+S.book+"/keyOf").update', 'db.ref("notebookBooks/"+S.book).remove', 'db.ref("notebookBooks/"+id).remove', 'db.ref("notebookBooks/"+id).set',
   'db.ref("notebookSettings/"+kid+"/myPages/"+id).remove', 'db.ref("notebookSettings/"+kid+"/myPages/"+id).set', 'db.ref("notebookSettings/"+kid+"/myPages/"+id+"/"+field).set'].sort()), refs);
-ok("no whole-node write, no update, no transaction, no Storage", (C.match(/db\.ref\(/g) || []).length === refs.length && !/\.update\(|\.transaction\(|firebase\.storage|db\.ref\("(notebookSettings|notebookBooks|notebookBookPages)"\)/.test(C));
-ok("every write sits behind db and dry run", (C.match(/db&&!_dryRun\(\)/g) || []).length === 2 && /if\(typeof db==="undefined"\|\|!db\|\|_dryRun\(\)\)\{ mywSay\(D,"Not connected/.test(C));
-ok("every tap is Mom only", ["function mywToggle(kid,id){\n  if(!momHere()) return;", "function mywStep(kid,id,delta){\n  if(!momHere()) return;", "function mywRemove(kid,id){\n  if(!momHere()) return;", "async function mywPick(input,kid){\n  if(!momHere()) return;", "const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;"].every((s) => blk.indexOf(s) >= 0));
+ok("no whole-node write, one update (only the key fields that changed), no transaction, no Storage", (C.match(/db\.ref\(/g) || []).length === refs.length && (C.match(/\.update\(/g) || []).length === 1 && /db\.ref\("notebookBooks\/"\+S\.book\+"\/keyOf"\)\.update\(changed\)/.test(C) && !/\.transaction\(|firebase\.storage|db\.ref\("(notebookSettings|notebookBooks|notebookBookPages)"\)/.test(C));
+ok("every write sits behind db and dry run", (C.match(/db&&!_dryRun\(\)/g) || []).length === 3 && /if\(typeof db==="undefined"\|\|!db\|\|_dryRun\(\)\)\{ mywSay\(D,"Not connected/.test(C));
+ok("every tap is Mom only", ["function mywKeyOpen(kid,id){ if(!momHere()) return;", "function mywKeyShift(delta){\n  if(!momHere()) return;", "function mywToggle(kid,id){\n  if(!momHere()) return;", "function mywStep(kid,id,delta){\n  if(!momHere()) return;", "function mywRemove(kid,id){\n  if(!momHere()) return;", "async function mywPick(input,kid){\n  if(!momHere()) return;", "const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;"].every((s) => blk.indexOf(s) >= 0));
 ok("nothing runs on load: no listener, no interval, no redraw of the whole app, no dialogs", !/addEventListener|\.on\(|renderAll|setInterval|alert\(|confirm\(|prompt\(/.test(C));
 ok("the shuffle emoji is not used", blk.indexOf("\u{1F500}") < 0);
 ok("the builder reads the shape the block hands over", /ctx\.myPages/.test(nbSrc) && /out\.myPages\.cursors|res\.myPages = \{ cursors: cursors \}/.test(nbSrc) && /dgStart: dgStart/.test(nbSrc));
@@ -58,6 +61,7 @@ function world() {
   const put = (p, v) => { const ks = p.split("/"); let o = W.store; ks.slice(0, -1).forEach((k) => { if (!o[k] || typeof o[k] !== "object") o[k] = {}; o = o[k]; }); if (v === null) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = JSON.parse(JSON.stringify(v)); };
   const db = { ref: (p) => ({
     set: (v) => { if (W.failAt && W.failAt(p)) return Promise.reject(new Error("permission denied")); W.writes.push(["set", p, v]); put(p, v); return Promise.resolve(); },
+    update: (v) => { W.writes.push(["update", p, JSON.parse(JSON.stringify(v))]); Object.keys(v).forEach((k) => put(p + "/" + k, v[k])); return Promise.resolve(); },
     remove: () => { W.writes.push(["remove", p]); put(p, null); return Promise.resolve(); },
     once: () => { W.reads.push(p); const v = get(p); return Promise.resolve({ val: () => (v === undefined ? null : v) }); } }) };
   const pdf = (n) => ({ numPages: n, getPage: (p) => Promise.resolve({ getViewport: (o) => ({ width: 612 * o.scale, height: 792 * o.scale }), render: (o) => { o.canvasContext.canvas.p = p; return { promise: Promise.resolve(), cancel() {} }; } }) });
@@ -78,13 +82,14 @@ function world() {
     "var haNbContext=function(kid){ __W.base.ctx++; return {kid:kid, weekNum:'week'+__W.wk}; };\n" +
     "var nbDgPrefetch=async function(kid){ __W.base.pre++; };\nvar nbWkDgFetch=async function(kid,ctx){ __W.base.wkf++; };\n" +
     "var nbDgPersistCursor=function(kid,out){ __W.base.per++; };\nvar nbWkCarry=function(ctx,out,again,wk){ return out?Object.assign({},ctx,{carried:wk}):ctx; };\n" + blk +
-    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart," +
+    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
     "S:function(){ return notebookSettings; }, setS:function(v){ notebookSettings=v; }, B:function(){ return notebookBooks; }, setB:function(v){ notebookBooks=v; }, cache:function(){ return nbBookPageCache; }, clearCache:function(){ nbBookPageCache={}; }," +
     "draft:function(){ return _mywDraft; }, setTab:function(v){ tab=v; }, ctx:function(k){ return haNbContext(k); }, pre:function(k){ return nbDgPrefetch(k); }, wkf:function(k,c){ return nbWkDgFetch(k,c); }, per:function(k,o){ return nbDgPersistCursor(k,o); }, carry:function(c,o,a,w){ return nbWkCarry(c,o,a,w); } };", ctx);
   // the app's listeners: what is saved comes back as the app's own copy
   W.sync = () => { ctx.T.setS(JSON.parse(JSON.stringify(W.store.notebookSettings || {}))); ctx.T.setB(JSON.parse(JSON.stringify(W.store.notebookBooks || {}))); };
   const file = (name, pages) => ({ files: [{ name: name, arrayBuffer: () => Promise.resolve(pages) }] });
-  W.add = async (kid, name, pages, from, to, title) => { await ctx.T.mywPick(file(name, pages), kid); if (from != null) ctx.T.mywDraft("from", String(from)); if (to != null) ctx.T.mywDraft("to", String(to)); if (title != null) ctx.T.mywDraft("name", title); await ctx.T.mywSave(); };
+  W.add = async (kid, name, pages, from, to, title, kfrom, kto) => { await ctx.T.mywPick(file(name, pages), kid); if (from != null) ctx.T.mywDraft("from", String(from)); if (to != null) ctx.T.mywDraft("to", String(to)); if (title != null) ctx.T.mywDraft("name", title); if (kfrom != null) ctx.T.mywDraft("kfrom", String(kfrom)); if (kto != null) ctx.T.mywDraft("kto", String(kto)); await ctx.T.mywSave(); };
+  W.tick = () => new Promise((r) => setImmediate(r));
   return { W, T: ctx.T, file };
 }
 const ctxFor = (kid, grade, W, extra) => { const dates = {}; W.days.forEach((d) => { dates[d] = DATES[d]; });
@@ -236,6 +241,67 @@ const nums = (h) => { const out = [], re = /base64,PAGE(\d+)END/g; let m; while 
   W.mom = true; W.dry = true;
   T.mywToggle("lucy", id2); T.mywStep("lucy", id2, 1); T.mywRemove("lucy", id2); T.mywRemove("lucy", id2); T.per("lucy", { myPages: { cursors: { [id2]: { week: 30, day: 2, adv: 5, from: 23 } } } });
   ok("?dryrun=1: nothing reaches the database", !W.writes.length && W.store.notebookSettings.lucy.myPages[id2].on === true && !!W.store.notebookBooks[id2]);
+
+  console.log("(h) answer keys");
+  { const X = world(), W = X.W, T = X.T;
+    await T.mywPick(X.file("Grammar.pdf", 30), "ellis");
+    const f0 = T.mywCardHtml("ellis");
+    ok("the form has the answer key pages, empty to start, and says the key is for the parent book", /id="myw-kfrom"[^>]*value=""/.test(f0) && /id="myw-kto"[^>]*value=""/.test(f0) && /Answer key pages/.test(f0) && /Leave empty if there is no key/.test(f0) && /parent book only/.test(f0));
+    T.mywDraft("from", "2"); T.mywDraft("to", "25");
+    T.mywDraft("kfrom", "26"); T.mywDraft("kto", "40"); await T.mywSave();
+    ok("key pages the PDF does not have: nothing saved, it says so", !W.writes.length && /Check the answer key pages/.test(T.draft().msg));
+    T.mywDraft("kfrom", "30"); T.mywDraft("kto", "27"); await T.mywSave();
+    ok("key pages back to front: nothing saved", !W.writes.length && /Check the answer key pages/.test(T.draft().msg));
+    T.mywDraft("kfrom", "20"); T.mywDraft("kto", "30"); await T.mywSave();
+    ok("key pages that overlap the pages to use: nothing saved, it says so", !W.writes.length && /overlap/.test(T.draft().msg));
+    T.mywDraft("kfrom", "27"); T.mywDraft("kto", "30"); await T.mywSave();
+    const id = Object.keys(W.store.notebookSettings.ellis.myPages)[0], P = W.writes.map((w) => w[1]);
+    ok("the 24 pages, then the 4 key pages (each one write), then the book, then the set", W.writes.length === 30 && P.slice(0, 24).every((p, i) => p === "notebookBookPages/" + id + "/day/" + (i + 1)) && P.slice(24, 28).every((p, i) => p === "notebookBookPages/" + id + "/ans/" + (i + 1)) && P[28] === "notebookBooks/" + id && P[29] === "notebookSettings/ellis/myPages/" + id, P);
+    ok("key page 1 is PDF page 27", W.writes[24][2] === "data:image/jpeg;base64,PAGE27END" && W.writes[27][2] === "data:image/jpeg;base64,PAGE30END");
+    const meta = W.writes[28][2];
+    ok("the book record gains the key: how many, and the first match spread evenly (6 pages to a key page)", meta.keys === 4 && meta.days === 24 && meta.myPages === true && [1, 6, 7, 12, 13, 18, 19, 24].map((n) => meta.keyOf[n]).join("") === "11223344");
+    W.sync();   // the saved copy comes back; a numbered record may come back as a list
+    T.setB({ [id]: Object.assign({}, W.store.notebookBooks[id], { keyOf: [null].concat(Array.from({ length: 24 }, (_, i) => meta.keyOf[i + 1])) }) });
+    const S = T.mywList("ellis")[0];
+    ok("read back, as a keyed record or as a list", S.keys === 4 && T.mywKeyOf(S, 1) === 1 && T.mywKeyOf(S, 7) === 2 && T.mywKeyOf(S, 24) === 4 && T.mywKeyOf(S, 25) === 0);
+    const card = T.mywCardHtml("ellis");
+    ok("the row says it has a key and offers Check the key", /· 24 pages · answer key, 4 pages/.test(card) && /🔑 Check the key/.test(card) && /key pages print at the end of the parent book/.test(card) && !/id="myw-key"/.test(card));
+    W.wk = 19; T.clearCache(); W.reads.length = 0;   // week 19: pages 6–10, so key pages 1 and 2
+    const hand = T.ctx("ellis"); await T.pre("ellis");
+    ok("the week's key pages are fetched with its pages, each once", JSON.stringify(W.reads.filter((p) => /\/ans\//.test(p)).sort()) === JSON.stringify(["notebookBookPages/" + id + "/ans/1", "notebookBookPages/" + id + "/ans/2"]) && W.reads.filter((p) => /\/day\//.test(p)).length === 7, W.reads);
+    ok("the hand-over names each page's key page and what each key page covers", JSON.stringify(hand.myPages[0].dayAns[6]) === "[1]" && JSON.stringify(hand.myPages[0].dayAns[7]) === "[2]" && JSON.stringify(hand.myPages[0].ansMeta[2]) === JSON.stringify({ first: 7, last: 12 }) && Object.keys(hand.myPages[0].ansMeta).length === 4);
+    const o = NB.generate("ellis", ctxFor("ellis", "", W, { myPages: hand.myPages }));
+    ok("the builder prints pages 6–10 for the child, and key pages 1 and 2 in the parent book only", JSON.stringify(nums(o.student)) === JSON.stringify([7, 8, 9, 10, 11]) && nums(o.student).indexOf(27) < 0 && nums(o.parent).indexOf(27) >= 0 && nums(o.parent).indexOf(28) >= 0 && nums(o.parent).indexOf(29) < 0 && /Answer key · pages 1–6/.test(o.parent) && /Answer key · pages 7–12/.test(o.parent), [nums(o.student), nums(o.parent)]);
+    // the check screen
+    W.writes.length = 0; W.reads.length = 0; T.clearCache();
+    T.mywKeyOpen("ellis", id);
+    ok("Check the key opens at the week's first page, beside the key page matched to it", T.key() && T.key().n === 6 && /id="myw-key"/.test(T.mywCardHtml("ellis")) && /Page 6 of 24/.test(T.mywCardHtml("ellis")) && /Key page 1 of 4/.test(T.mywCardHtml("ellis")) && /Loading the picture/.test(T.mywCardHtml("ellis")));
+    await W.tick(); await W.tick();
+    const open = T.mywCardHtml("ellis");
+    ok("the two pictures are fetched (two reads) and shown side by side; nothing written", W.reads.length === 2 && !W.writes.length && /<img src="data:image\/jpeg;base64,PAGE7END" alt="Page 6"/.test(open) && /<img src="data:image\/jpeg;base64,PAGE27END" alt="Key page 1"/.test(open) && !/Loading the picture/.test(open));
+    T.mywKeyGo(1); await W.tick(); await W.tick();
+    ok("▶ goes to the next page and its key", /Page 7 of 24/.test(T.mywCardHtml("ellis")) && /Key page 2 of 4/.test(T.mywCardHtml("ellis")) && !W.writes.length);
+    T.mywKeyShift(-1);
+    const up = W.writes[0];
+    ok("− moves this page and the pages after it back one key page: one update of only the fields that changed", W.writes.length === 1 && up[0] === "update" && up[1] === "notebookBooks/" + id + "/keyOf" && Object.keys(up[2]).length === 18 && up[2][7] === 1 && up[2][12] === 1 && up[2][13] === 2 && up[2][24] === 3 && up[2][6] === undefined, up);
+    const S2 = T.mywList("ellis")[0];
+    ok("the pages before it stay, and the screen shows the new match", T.mywKeyOf(S2, 6) === 1 && T.mywKeyOf(S2, 7) === 1 && T.mywKeyOf(S2, 13) === 2 && /Key page 1 of 4/.test(T.mywCardHtml("ellis")));
+    W.writes.length = 0; T.mywKeyShift(-1);
+    ok("it never goes before key page 1", !W.writes.length && /disabled title="The key page before"/.test(T.mywCardHtml("ellis")));
+    T.mywKeyGo(99); T.mywKeyShift(1); T.mywKeyShift(1);
+    ok("nor past the last key page", T.key().n === 24 && W.writes.length === 1 && JSON.stringify(W.writes[0][2]) === '{"24":4}' && /disabled title="The next key page"/.test(T.mywCardHtml("ellis")));
+    W.writes.length = 0; W.dry = true; T.mywKeyGo(-10); T.mywKeyShift(1);
+    ok("?dryrun=1: a move reaches no database", !W.writes.length); W.dry = false;
+    W.mom = false; T.mywKeyShift(-1); ok("not Mom: no move", !W.writes.length); W.mom = true;
+    T.mywKeyClose(); ok("Done closes the screen", T.key() === null && !/id="myw-key"/.test(T.mywCardHtml("ellis")) && /🔑 Check the key/.test(T.mywCardHtml("ellis")));
+    // a set with no key is as it was in step 2
+    await W.add("ellis", "Plain.pdf", 5);
+    const plain = T.mywList("ellis").find((x) => x.id !== id);
+    ok("a set with no key: no key in its record, no Check the key, nothing for the parent book", plain.keys === 0 && !("keys" in W.store.notebookBooks[plain.id]) && !("keyOf" in W.store.notebookBooks[plain.id]) && JSON.stringify(T.ctx("ellis").myPages.find((x) => x.id === plain.id).dayAns) === "{}" && (T.mywCardHtml("ellis").match(/🔑 Check the key/g) || []).length === 1);
+    W.writes.length = 0; T.mywKeyOpen("ellis", plain.id); ok("and its check screen does not open", T.key() === null);
+    T.mywRemove("ellis", id); T.mywRemove("ellis", id);
+    ok("Remove takes the key pictures with the book (the whole book's pictures, one path)", W.writes.some((w) => w[0] === "remove" && w[1] === "notebookBookPages/" + id) && !W.store.notebookBookPages[id] && !!W.store.notebookBookPages[plain.id]);
+  }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);

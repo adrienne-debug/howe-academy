@@ -1,7 +1,7 @@
 // 📜 United States Path — slice 4 USHIST: the history stages 5, 6, 8, 9 (PLAN_us_unit_2026-11-16.md §4, §5, §9 row 4; her go
 // 2026-11-17: "and go with the next history"). Runs the real STARTER_UNITS block (USPATH + USPRES + USHIST + UNITATTACH + UNIT_STAGES
 // + STARTERUP) with the real us.js, us_pics_1.js, us_pics_2.js and geo.js. Fixture kids are made up (no family's names):
-//  · the code ships Stages 1–9 at version 3: 246 cards in 10 decks, stage counts 37 · 30 · 25 · 26 for the new four;
+//  · the code ships Stages 1–9 at version 3: 261 cards in 10 decks, stage counts 37 · 30 · 34 · 32 for the new four;
 //  · the U.S. History deck is the built-in one — its 20 built-in names and backs byte for byte; the 13 Colonies fronts are
 //    "<name> Colony", so NO shipped card name is a built-in back's key except those 20 (whose back is the path's), a math fact,
 //    a Geography Path card or another starter's card with a back — no surface can show a state capital as a colony's answer;
@@ -10,7 +10,7 @@
 //    decks brand new to the kid get the path's card style (newDeckStyle) — a deck they have keeps its own;
 //  · a kid with the built-in list but no live card takes the stock enroll, with no name twice in their list;
 //  · a family on version 1 or 2 gets "＋ Add the new stages": only adds, never a kid's card;
-//  · pictures: every one of the 246 resolves once geo.js and both photo files are in (colony maps, battle pins, photos).
+//  · pictures: every one of the 261 resolves once geo.js and both photo files are in (colony maps, battle pins, photos).
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = f => fs.readFileSync(path.join(__dirname, f), "utf8");
 const src = rd("index.html"), usSrc = rd("us.js"), p1Src = rd("us_pics_1.js"), p2Src = rd("us_pics_2.js"), geoSrc = rd("geo.js");
@@ -40,16 +40,16 @@ function loadAll(o) {   // the browser's way: geo.js, the photo files, us.js —
 const WIN = loadAll(), L = WIN.HoweUS;
 
 // The made-up kid with live U.S. History cards: the first 13 built-ins (Jamestown → Reconstruction) at mixed rungs, one card
-// Mom added herself ("Pony Express", not on the path), her own wording on Jamestown, the deck flip, 2 at a time.
+// Mom added herself ("Dust Bowl", not on the path), her own wording on Jamestown, the deck flip, 2 at a time.
 function fixture(G) {
   const items = [];
   for (let i = 0; i < 12; i++) items.push({ id: "kid_mf" + i, subject: "Math Facts", prompt: i + " × 4", answer: String(i * 4), status: "active", tier: "weekly", review_mode: "flash", next_due: 30 + i });
   BUILT.slice(0, 13).forEach((n, i) => items.push({ id: "kid_us" + i, subject: H, type: "u.s. history", prompt: n, answer: i === 0 ? "1607 — the first lasting English town" : VD[n.toLowerCase()],
     status: i > 10 ? "introduction" : "active", tier: i > 10 ? "daily" : ["monthly", "bi_weekly", "weekly"][i % 3], review_mode: "flip", next_due: 40 + i, consecutive_correct: i }));
-  items.push({ id: "kid_us_px", subject: H, prompt: "Pony Express", answer: "1860 — riders carried mail west", status: "active", tier: "weekly", review_mode: "flip", next_due: 60 });
+  items.push({ id: "kid_us_px", subject: H, prompt: "Dust Bowl", answer: "1930s — dry winds blew the soil off the plains", status: "active", tier: "weekly", review_mode: "flip", next_due: 60 });
   G.masteryData[KID] = items;
-  G.masteryData[KID + "_custom_items"] = [{ cat: "Vocabulary", name: "harbor" }, { cat: H, name: "Pony Express" }];
-  G.masteryData[KID + "_settings"] = { cat_modes: { [H]: "flip", "Math Facts": "quiz" }, cat_intro_max: { [H]: 2 }, definitions: { "Pony Express": "1860 — riders carried mail west" } };
+  G.masteryData[KID + "_custom_items"] = [{ cat: "Vocabulary", name: "harbor" }, { cat: H, name: "Dust Bowl" }];
+  G.masteryData[KID + "_settings"] = { cat_modes: { [H]: "flip", "Math Facts": "quiz" }, cat_intro_max: { [H]: 2 }, definitions: { "Dust Bowl": "1930s — dry winds blew the soil off the plains" } };
   G.masteryData[LISTONLY] = []; G.masteryData[LISTONLY + "_custom_items"] = []; G.masteryData[LISTONLY + "_settings"] = {};
   G.masteryData[NEW] = []; G.masteryData[NEW + "_custom_items"] = []; G.masteryData[NEW + "_settings"] = {};
   G.masteryData[LATE] = [{ id: "d1", subject: H, prompt: "Civil War", answer: VD["civil war"], status: "active", tier: "weekly", review_mode: "flip" },
@@ -91,22 +91,22 @@ console.log("── what ships ──");
 const w0 = world(), U = w0.u;
 ok("the code still ships Stages 1–9 (USCIVTEST added 10 at version 4 — this file pins USHIST's release, version 3)", PIN.stages.every(n => w0.US_PATH_SHIP.stages.includes(n)) && w0.US_PATH_SHIP.ver > PIN.ver && U.starterVer === PIN.ver);
 { const s = world({ window: {}, noUnit: true }).STARTER_UNITS.us_path();
-  ok("the shell (before us.js): 9 stages, 246 cards", s._shell && s.stages.map(x => x.n).join() === "1,2,3,4,5,6,7,8,9" && s.cardCount === 246);
+  ok("the shell (before us.js): 9 stages, 261 cards", s._shell && s.stages.map(x => x.n).join() === "1,2,3,4,5,6,7,8,9" && s.cardCount === 261);
   ok("the shell's labels, readyAt and per-stage counts are us.js's", JSON.stringify(w0.US_PATH_STAGES.filter(x => x.n <= 9).map(x => [x.n, x.label, x.readyAt || 0])) === JSON.stringify(L.stages.filter(x => x.n <= 9).map(x => [x.n, x.label, x.readyAt || 0])) &&
     [1, 2, 3, 4, 5, 6, 7, 8, 9].every(n => w0.US_PATH_STAGE_CARDS[n] === L.cards.filter(c => c.stage === n).length));
-  ok("the Starter units list names all nine stages and “246 cards”", /5\. Colonies, Revolution &amp; Constitution · 6\. The Bill of Rights &amp; all 27 amendments · 7\. Presidents in order · 8\. A growing nation &amp; the Civil War · 9\. America in the world, 1865–today/.test(world({ window: {}, noUnit: true })._starterUnitsHtml()) && /246 cards/.test(world({ window: {}, noUnit: true })._starterUnitsHtml())); }
+  ok("the Starter units list names all nine stages and “261 cards”", /5\. Colonies, Revolution &amp; Constitution · 6\. The Bill of Rights &amp; all 27 amendments · 7\. Presidents in order · 8\. A growing nation &amp; the Civil War · 9\. America in the world, 1865–today/.test(world({ window: {}, noUnit: true })._starterUnitsHtml()) && /261 cards/.test(world({ window: {}, noUnit: true })._starterUnitsHtml())); }
 ok("the description: the colonies, the amendments, the Civil War are among what's here", /the 13 colonies and the founding, all 27 amendments/.test(U.desc) && /Civil War/.test(U.desc));
 ok("How-to notes for the four new decks, each fits the 240-character box", ["13 Colonies", H, "American Battles", "Amendments"].every(k => { const t = w0.STARTER_HOWTO[k]; return t && t.main.length > 60 && t.main.length <= 240 && t.kid; }));
 
 console.log("── the record ──");
 const DECKS = [["American Symbols", "flash", 11], ["American Holidays", "flash", 11], ["Famous Presidents", "flash", 5], ["Famous Americans", "flip", 30], ["Civics", "flip", 33],
-  ["13 Colonies", "flash", 13], [H, "flip", 48], ["American Battles", "flip", 25], ["Amendments", "flip", 23], ["Presidents", "flip", 47]];
-ok("ten decks with the plan's modes and counts = 246 (the Civics Test waits)", JSON.stringify(U.decks.map(d => [d.key, d.mode, d.cards.length])) === JSON.stringify(DECKS) && U.decks.reduce((t, d) => t + d.cards.length, 0) === 246);
+  ["13 Colonies", "flash", 13], [H, "flip", 63], ["American Battles", "flip", 25], ["Amendments", "flip", 23], ["Presidents", "flip", 47]];
+ok("ten decks with the plan's modes and counts = 261 (the Civics Test waits)", JSON.stringify(U.decks.map(d => [d.key, d.mode, d.cards.length])) === JSON.stringify(DECKS) && U.decks.reduce((t, d) => t + d.cards.length, 0) === 261);
 const per = n => { const o = {}; U.decks.forEach(d => d.cards.forEach(c => { if (c.stage === n) o[d.key] = (o[d.key] || 0) + 1; })); return o; };
 ok("Stage 5 = 37: 13 Colonies 13 · U.S. History 10 · Famous Americans 6 · American Battles 8", JSON.stringify(per(5)) === JSON.stringify({ "Famous Americans": 6, "13 Colonies": 13, [H]: 10, "American Battles": 8 }));
 ok("Stage 6 = 30: Amendments 23 · U.S. History 4 (13th, 14th, 15th, 19th) · Civics 3", JSON.stringify(per(6)) === JSON.stringify({ Civics: 3, [H]: 4, Amendments: 23 }) && deck(U, H).cards.filter(c => c.stage === 6).map(c => c.name).join() === "13th Amendment,14th Amendment,15th Amendment,19th Amendment");
-ok("Stage 8 = 25: U.S. History 16 · American Battles 9; Stage 9 = 26: U.S. History 18 · American Battles 8", JSON.stringify(per(8)) === JSON.stringify({ [H]: 16, "American Battles": 9 }) && JSON.stringify(per(9)) === JSON.stringify({ [H]: 18, "American Battles": 8 }));
-ok("readyAt 33 · 26 · 22 · 23 for Stages 5 · 6 · 8 · 9", [[5, 33], [6, 26], [8, 22], [9, 23]].every(([n, r]) => U.stages.find(s => s.n === n).readyAt === r));
+ok("Stage 8 = 34: U.S. History 25 · American Battles 9; Stage 9 = 32: U.S. History 24 · American Battles 8 (the westward and immigration cards, 2026-12-25)", JSON.stringify(per(8)) === JSON.stringify({ [H]: 25, "American Battles": 9 }) && JSON.stringify(per(9)) === JSON.stringify({ [H]: 24, "American Battles": 8 }));
+ok("readyAt 33 · 26 · 30 · 28 for Stages 5 · 6 · 8 · 9", [[5, 33], [6, 26], [8, 30], [9, 28]].every(([n, r]) => U.stages.find(s => s.n === n).readyAt === r));
 ok("every card is us.js's byte for byte and holds only name, family, stage, order (and a back)", U.decks.every(d => d.cards.every(c => { const k = L.card(d.key, c.name); return k && k.family === c.family && k.stage === c.stage && k.order === c.order && (k.def == null ? c.def === undefined : k.def === c.def) && Object.keys(c).every(x => ["name", "family", "stage", "order", "def"].includes(x)); })));
 ok("the U.S. History deck holds all 20 built-in names, each back the built-in's byte for byte", BUILT.every(n => { const c = deck(U, H).cards.find(x => x.name === n); return c && c.def === VD[n.toLowerCase()]; }));
 ok("13 Colonies: “<name> Colony” fronts, flash (no back), New England 4 · Middle 4 · Southern 5 with North Carolina first", deck(U, "13 Colonies").cards.every(c => / Colony$/.test(c.name) && c.def === undefined) &&
@@ -131,11 +131,11 @@ console.log("── no card can show another deck's answer ──");
 
 console.log("── pictures ──");
 { const u = JSON.parse(JSON.stringify(U)); w0.usHydrate(u, L);
-  ok("geo.js and both photo files in → every one of the 246 cards gets {svg, credit}", Object.keys(u.visuals).length === 246 && Object.values(u.visuals).every(v => typeof v.svg === "string" && v.credit.length > 5), U.decks.flatMap(d => d.cards.filter(c => !u.visuals[d.key + "_" + c.name]).map(c => d.key + "_" + c.name)));
+  ok("geo.js and both photo files in → every one of the 261 cards gets {svg, credit}", Object.keys(u.visuals).length === 261 && Object.values(u.visuals).every(v => typeof v.svg === "string" && v.credit.length > 5), U.decks.flatMap(d => d.cards.filter(c => !u.visuals[d.key + "_" + c.name]).map(c => d.key + "_" + c.name)));
   ok("a colony is a map (SVG) lit by its STATE name — North Carolina Colony in the Southern orange", /^data:image\/svg\+xml/.test(u.visuals["13 Colonies_North Carolina Colony"].svg) && /E69F00/.test(decodeURIComponent(u.visuals["13 Colonies_North Carolina Colony"].svg)));
   ok("battles are map pins, amendments drawn icons, history photos JPEG", /^data:image\/svg/.test(u.visuals["American Battles_Yorktown"].svg) && /^data:image\/svg/.test(u.visuals["Amendments_1st Amendment"].svg) && /^data:image\/jpeg/.test(u.visuals[H + "_Jamestown"].svg));
   const nogeo = loadAll({ geo: false }).HoweUS, v = JSON.parse(JSON.stringify(U)); w0.usHydrate(v, nogeo);
-  ok("before geo.js: the 53 map cards (13 colonies, 25 battles, 15 war / event pins) wait — the unit emoji — and nothing breaks", Object.keys(v.visuals).length === 246 - 53 && U.decks.every(d => d.cards.every(c => !!v.visuals[d.key + "_" + c.name] === !/^(colony|pin):/.test(L.pic(d.key, c.name))))); }
+  ok("before geo.js: the 62 map cards (13 colonies, 25 battles, 24 war / event pins) wait — the unit emoji — and nothing breaks", Object.keys(v.visuals).length === 261 - 62 && U.decks.every(d => d.cards.every(c => !!v.visuals[d.key + "_" + c.name] === !/^(colony|pin):/.test(L.pic(d.key, c.name))))); }
 ok("the family's record asks for both photo files and geo.js", world({ window: {} }).usLazyWant([U], L).sort().join() === "geo,us_pics_1,us_pics_2");
 { const win = {}, w = world({ window: win, noUnit: true }); w.G.unitStudies[UNIT] = JSON.parse(JSON.stringify(U)); const loads = {};
   w.G.lazyLoad = n => new Promise(r => { loads[n] = r; });
@@ -143,7 +143,7 @@ ok("the family's record asks for both photo files and geo.js", world({ window: {
   const ctx = { window: win, module: undefined, console }; vm.createContext(ctx); vm.runInContext(usSrc, ctx); loads.us(true); await flush();
   ok("usHydrateAll: us.js, then the two photo files and geo.js together", w.G.lazy.join() === "us,us_pics_1,us_pics_2,geo");
   vm.runInContext(p1Src, ctx); vm.runInContext(p2Src, ctx); vm.runInContext(geoSrc, ctx); loads.us_pics_1(true); loads.us_pics_2(true); loads.geo(true); await flush();
-  ok("…all three in → all 246 pictures, maps included", Object.keys(w.G.unitStudies[UNIT].visuals).length === 246 && /^data:image\/svg/.test(w.G.unitStudies[UNIT].visuals["13 Colonies_Georgia Colony"].svg)); }
+  ok("…all three in → all 261 pictures, maps included", Object.keys(w.G.unitStudies[UNIT].visuals).length === 261 && /^data:image\/svg/.test(w.G.unitStudies[UNIT].visuals["13 Colonies_Georgia Colony"].svg)); }
 
 console.log("── a kid with live U.S. History cards: hooked up, not enrolled ──");
 { const w = world(), G = w.G, before = snap(G, KID);
@@ -153,7 +153,7 @@ console.log("── a kid with live U.S. History cards: hooked up, not enrolled 
   w.unitStageFormOpen(UNIT, KID); w.unitStageEnroll();
   ok("…so the Start form / enroll writes nothing for that kid", G.writes.length === 0 && snap(G, KID) === before);
   const P = w.uaPlanAttach(UNIT, KID, 7), S = P.sum, paths = P.writes.map(x => x.path);
-  ok("the plan is ok: 6 live stage-5 cards kept, 7 later ones kept, Mom's “Pony Express” a stray left alone", P.ok && S.liveKept === 6 && S.later === 7 && JSON.stringify(S.stray) === JSON.stringify([H + " · Pony Express"]), S);
+  ok("the plan is ok: 6 live stage-5 cards kept, 7 later ones kept, Mom's “Dust Bowl” a stray left alone", P.ok && S.liveKept === 6 && S.later === 7 && JSON.stringify(S.stray) === JSON.stringify([H + " · Dust Bowl"]), S);
   ok("ZERO card writes: nothing under mastery/kida itself, no cat_modes or intro cap for U.S. History, no back for the 20", paths.every(p => !/^mastery\/kida(\/|$)/.test(p)) && !paths.some(p => /\/(cat_modes|cat_intro_max|cat_instructions(_kid)?)\/U_S_ History$|\/(cat_modes|cat_intro_max)\/U\.S\. History$/.test(p)) &&
     !paths.some(p => /definitions\//.test(p) && BUILT.some(n => p.endsWith("/" + n))), paths);
   ok("enrolled + kidStage (stage 5, via attach)", P.writes[0].path === "unitStudies/us_path/enrolled/kida" && P.writes[1].path === "unitStudies/us_path/kidStage/kida" && P.writes[1].value.stage === 5 && P.writes[1].value.via === "attach");
@@ -205,7 +205,7 @@ console.log("── a kid with the built-in list but no live card: the stock enr
 { const w = world({ dry: true }); w.unitStageFormOpen(UNIT, NEW); w.unitStageFormSet("stage", "5"); w.unitStageEnroll(); ok("dry run: the stock enroll writes nothing", w.G.writes.length === 0); }
 
 console.log("── STARTERUP: families on version 1 or 2 ──");
-for (const [ver, ship, cards, stages] of [[2, { ver: 2, stages: [1, 2, 3, 4, 7] }, 118, 4], [1, { ver: 1, upTo: 4 }, 165, 5]]) {
+for (const [ver, ship, cards, stages] of [[2, { ver: 2, stages: [1, 2, 3, 4, 7] }, 133, 4], [1, { ver: 1, upTo: 4 }, 180, 5]]) {
   const w = world({ copy: world().usUnitRecord(null, ship) });
   w.u.enrolled = { [NEW]: true }; w.u.kidStage = { [NEW]: { stage: ver === 2 ? 7 : 4, knows: "", ts: 1 } };
   w.G.masteryData[NEW + "_custom_items"] = deck(w.u, "Civics").cards.map(c => ({ cat: "Civics", name: c.name }));

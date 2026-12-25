@@ -481,14 +481,20 @@
   // the week's plan from a tagged build: which weekly page goes on which day, and which wait
   // PT_BAND — how often a page comes, by notebook band (her pick 2026-12-24 on the card "Use these turns for 3rd–4th pages: main
   // skills weekly, the rest less often?": "Yes, and Brain break doesn't count"; beside it: "Main skill pages print every week,
-  // widening skills every other week, fact subjects about monthly, at 4 pages a day"). 📚 3rd–4th only; every other notebook
+  // widening skills every other week, fact subjects about monthly, at 4 pages a day"). 📚 3rd–4th and 5th–6th; every other notebook
   // keeps the plain turns. rest = a page that is a rest, not work, so it does not count toward the day. every = never waits.
   // alt = every other week (half of them on even weeks, half on odd, by the week number, nothing saved); placed before the
   // pool. Any page not named stays in the pool, which comes round about monthly.
   var PT_BAND = { "3-4": {
     rest: { "Brain break": 1 },
     every: { "Multiplying and dividing": 1, "Fractions and decimals": 1, "Spell it": 1, "Grammar": 1, "Story words": 1 },
-    alt: ["Big numbers", "Measure and graphs", "Word meanings", "Word building"] } };
+    alt: ["Big numbers", "Measure and graphs", "Word meanings", "Word building"] },
+    // 📚 5th–6th: the same rule (the 5th–6th build's piece 16, 2026-12-25, on her 3rd–4th pick: main skills weekly, widening
+    // skills every other week, the rest about monthly, Brain break not counted). alt is in this order so the pairs split.
+    "5-6": {
+    rest: { "Brain break": 1 },
+    every: { "Multiplying and dividing": 1, "Fractions and decimals": 1, "Spell it": 1, "Upper grammar": 1, "Story words": 1 },
+    alt: ["Ratios and percents", "Before algebra", "Factors and multiples", "Word meanings", "Measure and graphs", "Lines and angles"] } };
   function ptPlan(ctx, html, perDay, own, band) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
     var R = (band && PT_BAND[band]) || null, alt = [];
     var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
@@ -3243,6 +3249,92 @@
   }
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Money sense"] = "💰";   // 📌 WEEKPAGEDAYS: its picture on a day's strip
   // NB_MONEYSENSE_END
+  // NB_MONEY56_START — 🏦 the weekly "Money Sense" page goes on with the 🪙 Money Path's stages 16–20 (Adrienne 2026-12-25:
+  // "Build all five pieces", her tap on the card under the check of the all-grade units for 5th–6th holes; piece 3, money —
+  // banks and ways to pay, paychecks and taxes, smart shopping, investing, risk, insurance and scams; her rule 2026-12-18:
+  // everything in the notebook comes from a unit that is on and never runs ahead of the drill). The stages are index.html
+  // MONEY56; a card's name starts with its stage's words (M5_PRE, held equal to index.html M56_PRE by test_money_56.js).
+  // The same page, in the same five notebooks (the 5th–6th library notebook and Lincoln's among them), now also has:
+  //   · Work it out — an ask with new numbers every week for each of these stages the drill has reached (a bank balance, a
+  //     paycheck, the better buy by unit price, shares bought and sold, a year of insurance and a deductible).
+  //   · In your own words — three of the child's own word cards from the newest of these stages: the question is printed,
+  //     the child writes the answer. The card's back is on the grown-up's page only.
+  //   · Talk about it — one thing to ask a grown-up, from the newest stage.
+  // A child whose newest stage is 15 or lower gets the page exactly as before. With a sorting box and the own-words box both
+  // on the page, the newest two asks print instead of three, so everything fits. Writes nothing.
+  var M5_PRE = [[16, "Banking: "], [17, "Paycheck: "], [18, "Shopping: "], [19, "Investing: "], [20, "Risk: "]];
+  M5_PRE.forEach(function (m) { MS_PRE.push(m); });
+  MS_TALK[16] = "Ask a grown-up to show you a bank statement or a banking app. Find one deposit and one payment.";
+  MS_TALK[17] = "Ask a grown-up to show you a pay stub. Find the gross pay, one deduction and the net pay.";
+  MS_TALK[18] = "Next time you are in a store, find the unit price on a shelf tag. Which size is the better buy?";
+  MS_TALK[19] = "Ask a grown-up: what is one way people save or invest for when they are older?";
+  MS_TALK[20] = "Ask a grown-up: what kinds of insurance does our family have? What scam messages have you seen?";
+  var M5_BUYS = ["notebooks", "granola bars", "paint brushes", "tennis balls", "glue sticks"];
+  var msAsk15 = msAsk;
+  msAsk = function (n, rnd) {
+    if (!(n >= 16)) return msAsk15(n, rnd);
+    var a, b, c;
+    if (n === 16) { a = [40, 50, 60, 80][rnd("ka", 0, 3)]; b = rnd("kb", 10, 30); c = rnd("kc", 8, 35);
+      return { n: n, head: "💳 Banking", text: "Your checking account has $" + a + ". You deposit $" + b + ". Then you pay $" + c + " with your debit card.", blanks: ["Balance after the deposit: $", "Balance after paying: $"], own: "",
+        key: "$" + a + " + $" + b + " = $" + (a + b) + ". $" + (a + b) + " − $" + c + " = $" + (a + b - c) + "." }; }
+    if (n === 17) { a = rnd("ph", 4, 9); b = [10, 12, 15][rnd("pw", 0, 2)]; c = rnd("pt", 5, 15);
+      return { n: n, head: "🧾 Paycheck", text: "You work " + a + " hours at $" + b + " an hour. $" + c + " is taken out for taxes.", blanks: ["Gross pay: $", "Net pay (take-home): $"], own: "",
+        key: a + " × $" + b + " = $" + (a * b) + " gross pay. $" + (a * b) + " − $" + c + " = $" + (a * b - c) + " net pay." }; }
+    if (n === 18) { var qa = rnd("ua", 2, 4), ua = rnd("ub", 2, 5), qb = qa + rnd("uc", 2, 3), ub = ua + (rnd("ud", 0, 1) ? 1 : -1), th = M5_BUYS[rnd("ue", 0, M5_BUYS.length - 1)];
+      return { n: n, head: "🏷️ Smart shopping", text: "Store A sells " + qa + " " + th + " for $" + (qa * ua) + ". Store B sells " + qb + " " + th + " for $" + (qb * ub) + ".", blanks: ["Each one at Store A: $", "Each one at Store B: $", "The better buy is Store"], own: "",
+        key: "Store A: $" + (qa * ua) + " ÷ " + qa + " = $" + ua + " each. Store B: $" + (qb * ub) + " ÷ " + qb + " = $" + ub + " each. Store " + (ua < ub ? "A" : "B") + " is the better buy." }; }
+    if (n === 19) { a = rnd("ia", 3, 8); b = [10, 12, 15, 20][rnd("ib", 0, 3)]; c = b + rnd("ic", 1, 6) * (rnd("id", 0, 2) ? 1 : -1);
+      return { n: n, head: "📊 Investing", text: "You buy " + a + " shares of a company at $" + b + " each. A year later each share is worth $" + c + ".", blanks: ["I paid: $", "Now they are worth: $", "Gain or loss, and how much:"], own: "",
+        key: a + " × $" + b + " = $" + (a * b) + " paid. " + a + " × $" + c + " = $" + (a * c) + " now. A " + (c > b ? "gain" : "loss") + " of $" + Math.abs(a * c - a * b) + "." }; }
+    a = [5, 8, 10, 12][rnd("ra", 0, 3)]; b = [200, 300, 400, 500][rnd("rb", 0, 3)]; c = [50, 100][rnd("rc", 0, 1)];
+    return { n: n, head: "🛡️ Risk and insurance", text: "Insurance on a bike costs $" + a + " a month. The bike is stolen, and a new one costs $" + b + ". Your deductible is $" + c + ".", blanks: ["One year of insurance: $", "The insurance pays: $"], own: "A warning sign of a scam that I know:",
+      key: "12 × $" + a + " = $" + (12 * a) + " for the year. $" + b + " − $" + c + " = $" + (b - c) + " from the insurance; you pay the $" + c + " deductible. Scam warning signs: it rushes you, asks for secrets or gift cards, or sounds too good to be true." };
+  };
+  // the own-words box: three of the child's word cards (no number question) of the newest stage, a different three each week
+  // (five when the page has only one ask and no sorting box)
+  function m5Words(ctx, stage, wn, many) {
+    var pre = "", list = [], defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};
+    M5_PRE.forEach(function (m) { if (m[0] === stage) pre = m[1]; });
+    if (!pre) return [];
+    (msCards(ctx)[stage] || []).forEach(function (p) { if (!/\d/.test(p) && list.indexOf(p) < 0) list.push(p); });
+    var k = many ? 5 : 3, out = [], at = ((wn - 1) * k) % Math.max(list.length, 1);
+    for (var i = 0; i < Math.min(k, list.length); i++) { var p = list[(at + i) % list.length]; out.push({ q: p.slice(pre.length), a: typeof defs[p] === "string" ? defs[p] : "" }); }
+    return out;
+  }
+  var msWeek15 = msWeek;
+  msWeek = function (ctx, kidId, weekNum) {
+    var w = msWeek15(ctx, kidId, weekNum);
+    if (!w || !(w.stage >= 16)) return w;
+    var words = m5Words(ctx, w.stage, Math.max(parseInt(weekNum, 10) || 1, 1), !w.sort && w.asks.length < 2);   // one stage and nothing to sort: five words, so the page is not mostly empty
+    if (words.length) { w.words = words; if (w.sort && w.asks.length > 2) w.asks = w.asks.slice(-2); }
+    if (!w.sort && w.asks.length === 1) {   // one stage so far: a second ask of the same kind, with other numbers
+      var seed2 = "msense2|" + (kidId || "") + "|" + Math.max(parseInt(weekNum, 10) || 1, 1);
+      var again = msAsk(w.asks[0].n, function (tag, lo, hi) { return hi <= lo ? lo : lo + cbSeeded(seed2 + tag, 7) % (hi - lo + 1); });
+      if (again.text !== w.asks[0].text) { again.own = ""; w.asks.push(again); }
+    }
+    return w;
+  };
+  var msBody15 = msBody;
+  msBody = function (w, c) {
+    var h = msBody15(w, c);
+    if (!w || !w.words || !w.words.length) return h;
+    var box = '  <div class="ms-own" style="flex-shrink:0;background:#fff;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:5px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:' + c.dark + ';">✍️ In your own words — write what you know</div>\n' +
+      w.words.map(function (x) {
+        return '    <div class="ms-word" style="font-size:14px;font-weight:700;line-height:1.3;color:' + c.ink + ';">' + msEsc(x.q) + '</div>\n    <div style="border-bottom:2px solid ' + c.light + ';height:22px;"></div>\n';
+      }).join("") + '  </div>\n';
+    var at = h.indexOf('  <div class="ms-ask"');
+    if (at < 0) at = h.indexOf('  <div class="ms-talk"');
+    if (at < 0) at = h.lastIndexOf('</div>\n');
+    return h.slice(0, at) + box + h.slice(at);
+  };
+  var msKey15 = msKey;
+  msKey = function (w) {
+    var out = msKey15(w);
+    if (w && w.words) w.words.forEach(function (x, i) { out.push([i ? "" : "In your own words", x.q + " " + (x.a || "See the back of the drill card.")]); });
+    return out;
+  };
+  // NB_MONEY56_END
 
   // NB_MUSIC_START — 🎵 the weekly "Music" page, from the child's own 🎵 Music Path cards (Andrew 2026-12-24, on the "Missing
   // subjects" list of the 3rd–4th readiness report, music at every grade: "send out tons of sessions and get all the things
@@ -3791,8 +3883,11 @@
   // ones to this page), and so do the word problems. A child with no such card gets null and no page — every notebook prints
   // exactly as before. One page a week, in Lucy's notebook and the 📚 library notebooks, right after Adding & Subtracting; its
   // answers are a Companion page (Lucy's) or a line in the parent guide. Writes nothing.
+  // BIGBILLIONS (Adrienne 2026-12-25, "Build all five pieces": Stage 19, Millions and billions): the page reads numbers up to
+  // ten digits, so a child with those cards gets the same kinds of ask with new numbers in the millions and billions. A long ask
+  // takes a whole row, and its expanded form has three parts so the answer fits its line. Shorter numbers print as before.
   var BN_PV = "Place Value";
-  function bnNum(s) { s = String(s == null ? "" : s).replace(/,/g, ""); return /^\d{1,7}$/.test(s) ? +s : NaN; }
+  function bnNum(s) { s = String(s == null ? "" : s).replace(/,/g, ""); return /^\d{1,10}$/.test(s) ? +s : NaN; }
   function bnFmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
   function bnLen(n) { return String(n).length; }
   function bnExp(n) { var s = String(n), out = []; for (var i = 0; i < s.length; i++) if (+s.charAt(i)) out.push(bnFmt(+s.charAt(i) * Math.pow(10, s.length - 1 - i))); return out.join(" + "); }
@@ -3895,26 +3990,27 @@
     var words = wordsL.slice(0, 2).concat(turn(wordsK, 3)).slice(0, use.length ? 2 : 4);
     if (words.length) want = Math.min(want, 8 - words.length);
     for (var q = 0, t3 = 0; use.length && pv.length < want && t3 < 4000; t3++) {
-      var K = use[q % use.length], L = pow(K.d - 1), H = Math.min(pow(K.d) - 1, 999999), v = rnd(L, H), ask = null, key;
+      var K = use[q % use.length], L = pow(K.d - 1), H = K.d > 6 ? pow(K.d) - 1 : Math.min(pow(K.d) - 1, 999999), v = rnd(L, H), ask = null, key, long = K.d > 6;   // BIGBILLIONS: seven digits and more
+      if (long && K.t === "exp") { v = rnd(1, 9) * L; for (var xp = 0; xp < 2; xp++) { var xpl = pow(rnd(0, K.d - 2)); if (Math.floor(v / xpl) % 10 === 0) v += rnd(1, 9) * xpl; } }   // three parts at most
       if (K.t === "ml") { v = rnd(K.step + 1, K.step * 9 - 1); if (v % K.step === 0) continue; ask = { bits: [bnFmt(K.step) + " less than " + bnFmt(v) + " is ", { b: 62 }, " and " + bnFmt(K.step) + " more is ", { b: 62 }], wide: K.step > 100, a: bnFmt(v - K.step) + " and " + bnFmt(v + K.step) }; }
       else if (K.t === "cmp") {
         var s = String(v).split(""), at = rnd(1, s.length - 1), to = String(rnd(0, 9)); if (s[at] === to) continue; s[at] = to; var v2 = +s.join("");
         if (rnd(0, 1)) { var sw = v; v = v2; v2 = sw; }
         ask = { bits: [bnFmt(v) + " ", { o: 1 }, " " + bnFmt(v2)], a: bnFmt(v) + (v < v2 ? " < " : " > ") + bnFmt(v2) };
       }
-      else if (K.t === "rnd") { if (v % K.place === 0 || v < K.place / 2) continue; ask = { bits: ["Round " + bnFmt(v) + " to the nearest " + bnFmt(K.place) + ": ", { b: 90 }], a: bnFmt(Math.round(v / K.place) * K.place) }; }
+      else if (K.t === "rnd") { if (v % K.place === 0 || v < K.place / 2) continue; ask = { bits: ["Round " + bnFmt(v) + " to the nearest " + bnFmt(K.place) + ": ", { b: long ? 150 : 90 }], a: bnFmt(Math.round(v / K.place) * K.place), wide: long }; }
       else if (K.t === "val") {
         var ds = String(v), ix = rnd(0, ds.length - 1), dg2 = ds.charAt(ix); if (dg2 === "0" || ds.indexOf(dg2) !== ds.lastIndexOf(dg2)) continue;
-        ask = { bits: ["In " + bnFmt(v) + ", the " + dg2 + " is worth ", { b: 90 }], a: bnFmt(+dg2 * pow(ds.length - 1 - ix)) };
+        ask = { bits: ["In " + bnFmt(v) + ", the " + dg2 + " is worth ", { b: long ? 150 : 90 }], a: bnFmt(+dg2 * pow(ds.length - 1 - ix)), wide: long };
       }
-      else if (K.t === "exp") { if (v % 10 === 0 && rnd(0, 2)) continue; ask = { bits: [bnFmt(v) + " = ", { b: 230 }], a: bnExp(v), tag: "in parts" }; }
+      else if (K.t === "exp") { if (!long && v % 10 === 0 && rnd(0, 2)) continue; ask = { bits: [bnFmt(v) + " = ", { b: long ? 420 : 230 }], a: bnExp(v), tag: "in parts" }; }
       else if (K.t === "parts") { var pd = String(v).split(""); ask = { bits: [bnFmt(v) + " has ", { b: 26 }, " thousands, ", { b: 26 }, " hundreds, ", { b: 26 }, " tens and ", { b: 26 }, " ones"], a: pd.join(", ") }; }
       if (!ask) { q++; continue; }
       key = K.t + "|" + ask.a; if (pseen[key]) continue; pseen[key] = 1;
       ask.k = K.t; pv.push(ask); q++;
     }
     var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the kid's card backs (the app's definitions list)
-    words.forEach(function (x) { pv.push({ k: "words", bits: [x.words + ": ", { b: 110 }], a: typeof defs[x.card] === "string" ? defs[x.card] : "", wide: x.words.length > 28 }); });
+    words.forEach(function (x) { pv.push({ k: "words", bits: [x.words + ": ", { b: (typeof defs[x.card] === "string" && defs[x.card].length > 8) ? 150 : 110 }], a: typeof defs[x.card] === "string" ? defs[x.card] : "", wide: x.words.length > 28 }); });
     pv = pv.filter(function (x) { return x.k !== "exp" && !x.wide; }).concat(pv.filter(function (x) { return x.k === "exp" || x.wide; }));   // the asks that need a whole row come last
     if (!mine.length && !fresh.length && !est.length && !pv.length) return null;
     return { pv: pv, mine: mine, fresh: fresh, est: est, per: per };
@@ -12864,6 +12960,118 @@
   }
   // NB_HSPATH_END
 
+  // NB_HS56_START — ⛑️ the "My healthy habits" page follows the health unit's 5th–6th grade stages, and the 6th-grade
+  // notebook takes the page (Adrienne 2026-12-25: "Build all five pieces", to the check of the all-grade units for 5th–6th
+  // holes; this is piece 2. Her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the
+  // drill). index.html HS56 adds Stages 10–14 (feelings and stress, choices and saying no, food labels and staying well,
+  // first aid and home alone, online for older kids) and the parent's-choice Stage 15 (When a worry is too big) to the same
+  // deck. NB_HSPATH already prints its page from any question card of that deck, so the 📚 library notebooks follow the new
+  // cards with no new line. What this block adds:
+  //   · STAGE 15 IS NEVER ON THE CHILD'S PAGE: its card names join the parent's-choice list, so its cards being learned go
+  //     to the grown-up's page as "Talk it over", exactly as Stages 7–9 do;
+  //   · seven chart rows an older child's cards are about (a healthy way to calm down, asking for help, stopping to think
+  //     before a choice, reading a food label, 60 active minutes, thinking before posting, putting the screen away). No
+  //     card below Stage 10 makes one of them, so a younger child's chart is what it was;
+  //   · for a child with a Stage 10–14 card the drawing box becomes "My plan for this week" (what I will do, when and
+  //     where, what could get in the way, how it went): the steps of a goal, which Stage 11 teaches;
+  //   · the 6th-grade notebook prints the page (two lines: the page, and its answers after his Companion). No card of the
+  //     deck = null, and that notebook prints exactly as before.
+  // HS56_NB is index.html HS56_STAGES' card names by stage, kept the same by test_hs56.js. Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_HS56.
+  var HS56_NB = {
+    10: ["What are two signs your body gives when you are stressed?", "Is all stress bad?", "What would you do if you felt nervous before a test or a game?",
+      "What is a coping skill?", "What are three healthy ways to cope with stress?", "What would you do if you had too much to do and felt stuck?",
+      "What would you do if a big change, like a move, made you feel sad?", "What is grief?",
+      "What would you do if a friend was sad because someone in their family died?", "What would you do if you kept thinking mean things about yourself?",
+      "What does it mean to bounce back?", "When is a feeling too big to handle alone?", "Who could you talk to about a big feeling?",
+      "Is asking for help a sign of weakness?", "What would you do if you were angry at someone in your family?"],
+    11: ["What are the steps for making a hard choice?", "What three questions can you ask before you decide?", "What is a consequence?",
+      "What would you do if you made a choice that turned out badly?", "What makes a health goal a good one?",
+      "What would you do if saying no once did not work?", "What does it mean to be assertive?",
+      "What would you do if friends wanted you to break a family rule?", "What would you do if you were at a friend’s house and did not feel safe?",
+      "What would you do if a friend said that everyone is doing it?", "What would you do if friends dared you to copy a dangerous stunt from a video?",
+      "What is an ad trying to get you to do?", "What would you do if an ad made a snack or a drink look healthy?", "What is an influence on your choices?",
+      "What would you do if a famous person online said a product would change your life?", "What is the difference between good and bad peer pressure?"],
+    12: ["What does the serving size on a food label tell you?", "What would you do to find out how much added sugar a drink has?",
+      "About how much added sugar a day is the most a child should have?", "Which ingredient comes first in an ingredient list?",
+      "What does the percent Daily Value on a food label tell you?", "What would you do if a bag said 3 servings and you ate the whole bag?",
+      "What is caffeine?", "Are energy drinks okay for kids?", "What is a fad diet?", "What would you do if you wanted to change how you eat?",
+      "Do the bodies in ads and online look the way real bodies do?", "What would you do if you felt bad about how your body looks?",
+      "How do germs get from one person to another?", "How does your body fight germs?", "What would you do if you were sick with a fever?",
+      "About how many hours of sleep does a 5th or 6th grader need each night?", "What would you do with your phone or tablet at bedtime?",
+      "What kinds of exercise does your body need each week?"],
+    13: ["What is the first thing to do when someone is hurt?", "What would you do if a cut was bleeding a lot?", "What would you do for a small burn?",
+      "What would you do if your nose kept bleeding?", "What is the sign that someone is choking?",
+      "What would you do if someone was choking and could not talk?", "What would you do if you twisted your ankle?",
+      "What would you do if a friend with a food allergy had trouble breathing?", "What goes in a first aid kit?",
+      "What would you do if a tornado warning sounded?", "What would you do if the ground started to shake in an earthquake?",
+      "How long do you wait to go back outside after the last thunder?", "What would you do if the power went out at night?",
+      "What goes in a family emergency kit?", "Who decides if you are ready to stay home alone?",
+      "What would you do if someone knocked on the door while you were home alone?", "What would you do if a caller asked if your parents were home?",
+      "What would you do if you smelled smoke or gas while home alone?", "What should be written down before a parent leaves you home alone?",
+      "What would you do if you got hurt while home alone?"],
+    14: ["What is a digital footprint?", "What would you ask yourself before you post something?", "Can a post or a message you deleted still be out there?",
+      "What would you do if a friend wanted to post a photo of you that you did not like?", "What is the youngest age most social media sites allow?",
+      "What is cyberbullying?", "What would you do if someone kept sending you mean messages?",
+      "What would you do if a group chat started making fun of someone?", "What would you do if you were sent an embarrassing picture of a classmate?",
+      "What would you do before you send a message when you are angry?", "What is an online scam?", "What is a phishing message?",
+      "What would you do if a message said your account would close unless you typed your password?",
+      "What would you do if a player in a game offered you free coins for your login?",
+      "What would you do if someone online asked you to keep your chats a secret?", "What would you do if someone online asked for a photo of you?",
+      "What would you do if you could not stop scrolling or playing?", "How can you tell if something you read online is true?",
+      "What would you do if a website said you must be older to sign up?", "What are two signs you have had too much screen time?"],
+    15: ["What is the difference between a sad day and depression?", "What are signs that sadness has become too big?", "What is anxiety?",
+      "What are signs that worry has become too big?", "Can depression and anxiety get better?",
+      "What would you do if you felt sad or hopeless for more than two weeks?", "What would you do if a friend said they wanted to hurt themselves?",
+      "What would you do if a friend’s messages sounded hopeless, as if nothing matters?", "What number can anyone call or text for help in a crisis?",
+      "Is telling a grown-up about a friend who is in danger tattling?", "Whose job is it to help people with big feelings?"]
+  };
+  HS56_NB[15].forEach(function (n) { if (HSP_NB_SIDE.indexOf(n) < 0) HSP_NB_SIDE.push(n); });
+  var HS56_NB_OLDER = {}; [10, 11, 12, 13, 14].forEach(function (n) { HS56_NB[n].forEach(function (p) { HS56_NB_OLDER[p] = n; }); });
+  // rows of the chart, as HSP_NB_HABITS': [key, picture, the row's words, the cards it comes from, ""]
+  [["cope", "🍃", "I used a healthy way to calm down", /coping|to cope|stressed|felt nervous/i, ""],
+    ["askhelp", "🙋", "I asked for help when I needed it", /too big to handle|talk to about a big feeling|asking for help/i, ""],
+    ["think", "🧭", "I stopped and thought before a choice", /hard choice|before you decide|consequence/i, ""],
+    ["label", "🏷️", "I read a food label", /food label|added sugar|ingredient list|servings/i, ""],
+    ["active", "💪", "I was active for 60 minutes", /kinds of exercise/i, ""],
+    ["post", "💬", "I thought before I posted or sent a message", /post something|digital footprint|send a message when/i, ""],
+    ["screen", "⏱️", "I put my screen away when time was up", /scrolling|screen time/i, ""]].forEach(function (r) { HSP_NB_HABITS.push(r); });
+  // the week, as before, plus older: true for a child (not the Pre-K / K notebook) who holds a card of Stages 10–14
+  var hs56OldWeek = hspWeek;
+  hspWeek = function (ctx, wn, young) {
+    var w = hs56OldWeek(ctx, wn, young); if (!w || young) return w;
+    w.older = ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) {
+      return !!it && it.status !== "parked" && String(it.subject || "").trim() === HSP_NB_DECK && Object.prototype.hasOwnProperty.call(HS56_NB_OLDER, String(it.prompt || "").trim()); });
+    return w;
+  };
+  function hs56Line(label) { return '    <div class="hs56-row" style="display:flex;align-items:flex-end;gap:10px;"><span style="font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;">' + label + '</span><span style="flex:1 1 0;min-width:60px;height:26px;border-bottom:2px solid var(--hsp-dark);"></span></div>\n'; }
+  // the page's body, as before; for an older child the last box (the goal and its drawing) is the plan box
+  var hs56OldBody = hspBody;
+  hspBody = function (w, vars) {
+    var h = hs56OldBody(w, vars), at = (w && w.older) ? h.indexOf('  <div class="hsp-goal"') : -1; if (at < 0) return h;
+    return h.slice(0, at) + '  <div class="hsp-goal hs56-plan" style="flex:1 1 auto;min-height:170px;background:#fff;border:2px solid var(--hsp-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;">\n' +
+      '    <div style="' + HSP_NB_H + '">⭐ My plan for this week</div>\n' +
+      hs56Line("One healthy or safe thing I will do:") + hs56Line("When and where:") + hs56Line("What could get in the way:") + hs56Line("What I will do then:") +
+      '    <div style="font-size:13px;font-weight:700;color:var(--muted);">At the end of the week, circle one: &nbsp; I did it &nbsp;·&nbsp; I did some of it &nbsp;·&nbsp; I will try again</div>\n  </div>\n</div>\n';
+  };
+  // a notebook with its own colours (the 6th-grade notebook): the page, and a grown-up page with the answers; T = its theme row
+  function hs56Week(ctx, wn) { return hspWeek(ctx, wn); }
+  function hs56ThemePage(wn, w, T, answers) {
+    var vars = "--hsp-dark:" + T.GD + ";--hsp-mid:" + T.GM + ";--hsp-light:" + T.GL + ";--hsp-pale:" + T.GP + ";--ink:#1c1c1e;--muted:#6b7280;";
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">⛑️ My Healthy Habits' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    var sec = function (head, inner) { return '<div style="flex-shrink:0;border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;"><div style="font-size:14px;font-weight:800;color:' + T.GD + ';margin-bottom:6px;">' + head + '</div>\n' + inner + '\n</div>\n'; };
+    var body = answers
+      ? '<div style="font-size:12px;line-height:1.5;color:#374151;">' + HSP_NB_HOW + '</div>\n' + sec("One good answer for each", hspKeyRows(w)) +
+        (w.talk.length ? '<div class="hsp-talk">' + sec("Talk it over", '<div style="font-size:12px;line-height:1.5;color:#1c1c1e;margin-bottom:4px;">' + HSP_NB_TALK + '</div>\n' + hspTalkRows(w)) + '</div>\n' : '')
+      : hspBody(w, vars);
+    return '<div class="page-label">My Healthy Habits' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;' + (answers ? vars : '') + '">\n' + body + '</div>\n</div>';
+  }
+  // NB_HS56_END
+
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
    *  Ported from notebook_generator.py. The big NOTEBOOK_CSS and the five
@@ -15083,6 +15291,7 @@ ${extraStrip || ""}
     if (w.order) h += box("🔢 What happened first? Write 1 by the earliest, then 2, 3" + (w.order.length > 3 ? " and 4." : "."),
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px">' + w.order.map(function (nm) {
         return '<div class="wh-ord" style="display:flex;align-items:center;gap:9px"><span style="flex-shrink:0;width:30px;height:30px;border:2px solid ' + T.GD + ';border-radius:7px;background:#fff"></span><span style="font-size:14px;font-weight:700;color:' + INK + '">' + e(nm) + '</span></div>'; }).join("") + '</div>');
+    h += whdWhyBox(w, T, box, line);   // 💡 NB_WHDEEP: "Why did it matter?" for a child who has Why It Mattered cards (else nothing)
     // 4 · draw
     h += box("🎨 Draw one of them. Tell a grown-up who or what it is, where and when.", '<div style="flex:1;min-height:60px;border:1.5px dashed ' + T.GL + ';border-radius:9px"></div>', true);
     return '<div class="page-label">My Timeline — Week ' + e(weekNum) + '</div>\n<div class="page">\n' +
@@ -15099,9 +15308,66 @@ ${extraStrip || ""}
     if (!w) return [];
     if (Array.isArray(guide)) { var miss = w.strip.filter(function (c) { return c.ask; }).map(function (c) { return c.name; });
       guide.push(["🏺", "My timeline — from the World History drill cards (Units ▸ World History Path)." + (miss.length ? " Missing names, left to right: " + whEsc(miss.join(", ")) + "." : "") +
-        (w.order ? " Earliest first: " + whEsc(w.orderKey.join(", ")) + "." : "") + " Who, where and when: the back of each drill card has them."]); }
+        (w.order ? " Earliest first: " + whEsc(w.orderKey.join(", ")) + "." : "") + " Who, where and when: the back of each drill card has them." + whdGuide(w)]); }   // 💡 NB_WHDEEP: + the reasons for the "Why did it matter?" box
     return [nbTag(ctx, whNbPage(w, theme, weekNum), "week", "My timeline")];
   }
+  // NB_WHDEEP_START — 💡 the My timeline page follows the World History cards for older kids (Adrienne 2026-12-25, "Build all
+  // five pieces", on the check of the all-grade units for 5th–6th grade holes; index.html WHDEEP: more who/where/when cards for
+  // feudal Japan, early Russia, the French and Industrial Revolutions and Latin American independence, and a "Why It Mattered"
+  // side deck on stages 7–10; her rule 2026-12-18: the notebook only prints what a unit that is on has given the child).
+  //   · the new cards stand on the timeline like any other (WHD_TL: index.html WHD_MORE's names, years and short dates, held
+  //     the same by test_wh_deep.js), and more of the United States Path's westward and immigration cards can stand on it
+  //     "in America";
+  //   · a child who has "why" cards gets one more box, "Why did it matter?": the cards being learned (up to two), else one
+  //     learned card taking its turn. The page asks; the reason is never printed on the child's page (it is the back of the
+  //     drill card, and the library notebook's grown-up page gets it).
+  // A child with none of these cards gets the page exactly as before. Nothing above this mark changes but two marked hook
+  // lines (the box in whNbPage, the answers in whNbPages). Writes nothing.
+  var WHD_TL = [
+    [7, "Shogun|1192|from 1192^Kamikaze storms|1274|1274 and 1281^Daimyo|1467|about 1467 to 1868^Tokugawa shoguns|1603|1603 to 1868"],
+    [9, "Kievan Rus|880|about 880 to 1240^Ivan the Great|1480|1480^Ivan the Terrible|1547|crowned in 1547"],
+    [10, "Catherine the Great|1762|1762 to 1796^Storming of the Bastille|1789|July 14, 1789^Rights of Man|1789|August 1789^Louis XVI|1793|1793^Reign of Terror|1793|1793 to 1794^Spinning jenny|1764|about 1764^Factory cities|1800|about 1800 to 1850^Factory children|1833|1833^Telegraph|1837|1837 to 1844^Miguel Hidalgo|1810|September 16, 1810^Jos\u00E9 de San Mart\u00EDn|1817|1817^Pedro I of Brazil|1822|1822^Black ships|1853|1853^Meiji Restoration|1868|1868"]
+  ];
+  // more of the United States Path's history cards for the "in America" marks: going west, and coming to America
+  WH_US_TL += "^Lewis and Clark Expedition|1804|1804 to 1806^Erie Canal|1825|1825^Oregon Trail|1840|the 1840s^Gold Rush|1849|1849^Homestead Act|1862|1862^Chinese Exclusion Act|1882|1882^Ellis Island|1892|opened in 1892^Angel Island|1910|opened in 1910";
+  var whdTable0 = whTable;
+  whTable = function () {   // each stage's new cards after the stage's own, so "nearest in the story" still reads in path order
+    var base = whdTable0(), out = [], more = {};
+    WHD_TL.forEach(function (st) { more[st[0]] = st[1].split("^").map(function (c) { var p = c.split("|"); return { name: p[0], y: +p[1], when: p[2], stage: st[0], us: false }; }); });
+    base.forEach(function (c, k) {
+      out.push(c);
+      if (more[c.stage] && (k === base.length - 1 || base[k + 1].stage !== c.stage)) more[c.stage].forEach(function (m) { m.label = c.label; out.push(m); });
+    });
+    out.forEach(function (c, k) { c.i = k; });
+    return out;
+  };
+  // the child's "why" cards for this week: [{ name, what, back }] — the ones being learned (up to two), else one learned card
+  function whdWhy(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], learn = [], known = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "", m = /^Why (.+) mattered$/.exec(p);
+      if (!m || String(it.subject || "").trim() !== "Why It Mattered" || seen[p]) return;
+      seen[p] = 1; (it.status === "introduction" ? learn : known).push({ name: p, what: m[1], back: it.answer ? String(it.answer) : "" });
+    });
+    if (learn.length) return learn.slice(0, 2);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    return known.length ? [known[(n * 3) % known.length]] : [];
+  }
+  var whdWeek0 = whWeek;
+  whWeek = function (ctx, wn) { var w = whdWeek0(ctx, wn); if (w) w.why = whdWhy(ctx, wn); return w; };
+  function whdWhyBox(w, T, box, line) {
+    if (!w || !w.why || !w.why.length) return "";
+    var one = w.why.length === 1;
+    return box("💡 Why did it matter? Write what changed because of it. Then flip your card to check.",
+      '<div style="display:flex;gap:16px">' + w.why.map(function (c) {
+        return '<div class="wh-why" style="flex:1;min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:#1c1c1e">Why did ' + whEsc(c.what) + ' matter?</div>' + line(30) + line(30) + (one ? "" : line(30)) + '</div>'; }).join("") + '</div>');
+  }
+  function whdGuide(w) {
+    if (!w || !w.why || !w.why.length) return "";
+    var a = w.why.filter(function (c) { return c.back; }).map(function (c) { return whEsc(c.what) + ": " + whEsc(c.back); });
+    return " Why did it matter?" + (a.length ? " One true reason each (any true reason counts): " + a.join(" ") : " The back of each Why It Mattered drill card gives one reason; any true reason counts.");
+  }
+  // NB_WHDEEP_END
   // NB_WORLDHIST_END
   // NB_SCI56_START — 🔬 the weekly "Science" page, from the child's own Science cards of stages 16 and up (Adrienne 2026-12-25,
   // on the 5th–6th readiness check: "what we did for each age group to close the gaps please do for 5th 6th … and make sure
@@ -17084,11 +17350,13 @@ ${extraStrip || ""}
     var mduL = mdpWeek(ctx, wn); if (mduL) parts.push(nbTag(ctx, mdpThemePage(wn, mduL, LN_UNIT, false), "week", "Multiplying and dividing"));   // NB_MULDIVUP: after My timeline (Multiply and Divide cards and stories, else nothing)
     var mduLf = mduFmWeek(ctx, wn); if (mduLf) parts.push(nbTag(ctx, mduFmThemePage(wn, mduLf, LN_UNIT, false), "week", "Factors and multiples"));   // NB_MULDIVUP: right after it (factor, multiple and prime cards, else nothing)
     var bfnw = bfnWeek(ctx, wn); if (bfnw) parts.push(nbTag(ctx, bfnThemePage(wn, bfnw, LN_UNIT, false), "week", "Before algebra"));   // NB_BEFOREALG: the weekly Before algebra page (Before Algebra Path cards, else nothing)
+    var g56ln = (typeof gmWeek === "function" && typeof g56ThemePage === "function") ? gmWeek(ctx, wn) : null; if (g56ln) parts.push(nbTag(ctx, g56ThemePage(wn, g56ln, LN_UNIT, false), "week", "Maps and my state"));   // NB_GEO56: the weekly maps page (Geography Path side-stage cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
     var gvlp = gvlThemePages(ctx, wn, LN_UNIT); gvlp.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_GEOVOL: the Measure and graphs page and the Lines and angles page, after Spelling (Measuring / Graphs / Shapes cards, else nothing)
     var lauw = lauWeek(ctx, wn); if (lauw) parts.push(nbTag(ctx, lauThemePage(UNIT_INSERT_THEMES.lincoln, wn, lauw), "week", "Upper grammar"));   // NB_LAUPPER: after the Spelling page, before the daily pages (Upper Grammar Practice cards, else nothing)
+    var hs56ln = hs56Week(ctx, wn); if (hs56ln) parts.push(nbTag(ctx, hs56ThemePage(wn, hs56ln, LN_UNIT, false), "week", "My healthy habits"));   // NB_HS56: the weekly My healthy habits page, last of the weekly pages (the health unit's cards, else nothing)
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[schoolDays[i]];
@@ -17107,9 +17375,11 @@ ${extraStrip || ""}
     if (f56w) cp2 += "\n\n\n" + f56EnAnswers(T, f56w);   // NB_FRAC56: this week's Fractions and decimals answers, after the Companion's own pages
     if (rpnw) cp2 += "\n\n\n" + rpnThemePage(wn, rpnw, LN_UNIT, true);   // NB_RATIOPATH: this week's answers, on a grown-up page of their own
     if (swk56) cp2 += "\n\n\n" + r56ThemeParent(LN_UNIT, wn, swk56);   // NB_READ56: one good answer for each, after the Companion's own pages
+    if (hs56ln) cp2 += "\n\n\n" + hs56ThemePage(wn, hs56ln, LN_UNIT, true);   // NB_HS56: one good answer for each (and Talk it over), on a grown-up page of their own
     if (mduL) cp2 += "\n\n\n" + mdpThemePage(wn, mduL, LN_UNIT, true);   // NB_MULDIVUP: the week's answers, on a Companion page of their own
     if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
     if (bfnw) cp2 += "\n\n\n" + bfnThemePage(wn, bfnw, LN_UNIT, true);   // NB_BEFOREALG: this week's answers, on a grown-up page after the Companion's own pages
+    if (g56ln) cp2 += "\n\n\n" + g56ThemePage(wn, g56ln, LN_UNIT, true);   // NB_GEO56: this week's maps answers, on a grown-up page of their own
     if (gvlp.answers) cp2 += "\n\n\n" + gvlp.answers;   // NB_GEOVOL: those pages' answers, on a grown-up page of their own
     if (lauw) cp2 += "\n\n\n" + lauThemeParent(UNIT_INSERT_THEMES.lincoln, wn, lauw);   // NB_LAUPPER: the Upper grammar answers, only with an Upper grammar page
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
@@ -20603,6 +20873,213 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + lbEsc(bx.ans); }).join("; ") + "."];
   }
   // NB_GEOMAPS_END
+  // NB_GEO56_START — 🌐 boxes for the 5th–6th grade Geography stages on the weekly maps page (Adrienne 2026-12-25, on the check
+  // of the all-grade units for 5th–6th holes: "Build all five pieces"; her rule 2026-12-18: everything in the notebook comes
+  // from a unit that is on and feeds the drill, and the notebook should not run ahead of the drill). The stages are index.html
+  // GEO56: Finding places on the globe, Time zones, Climate and kinds of land, World regions, People and places, Great lakes
+  // and deserts. The page does on paper what the drill cannot: the child LABELS the five great lines of the globe and says
+  // which belt a latitude is in, READS and MARKS a place in any of the four quarters of the world, works out the time in
+  // another zone and changes a time to the 24-hour clock, sorts places into climates, countries into world regions and lakes
+  // and deserts onto continents, and matches the words to their meanings. A box prints only when the child holds the cards
+  // that teach it (g56Kinds), with new numbers and places each week. The boxes join the 3rd–4th boxes on the one weekly page
+  // (still up to three a week: the ones being learned first, then the learned ones in turn), so a child with no 5th–6th card
+  // gets exactly the page as before, and a child with none of either gets no page. Lincoln's own notebook gets the same page in
+  // its colours, with the answers on a grown-up page. Writes nothing.
+  var G56_GEO = "Geography", G56_TIME = "Time Zones", G56_REG = "World Regions", G56_LAKES = "Lakes & Deserts";
+  var G56_KINDS = ["belts", "coord", "time", "climate", "landkinds", "regions", "people", "lakes"];
+  var G56_LINES = ["Arctic Circle", "Tropic of Cancer", "equator", "Tropic of Capricorn", "Antarctic Circle"];
+  var G56_CLIM = ["tropical climate", "temperate climate", "polar climate"];
+  var G56_LANDW = ["arid", "monsoon", "rain shadow", "growing season", "grassland", "steppe", "prairie", "deciduous forest", "permafrost", "vegetation", "marshland", "rainfall", "biome", "rainforest", "savanna", "tundra", "taiga", "oasis"];
+  var G56_PEOPLEW = ["population density", "census", "culture", "migration of people", "immigrant", "urban", "rural", "suburb", "settlement", "official language", "agriculture", "industry", "irrigation", "raw material", "imports", "exports", "economy", "port city", "landlocked"];
+  var G56_ZONES = [["Pacific Time", -3], ["Mountain Time", -2], ["Central Time", -1], ["Eastern Time", 0]];
+  // places for the climate box: [place, belt] — by where the place is on the globe
+  var G56_PLACES = [["the Amazon rainforest, on the equator", "tropical"], ["Antarctica", "polar"], ["France, halfway between the equator and the North Pole", "temperate"],
+    ["Indonesia, on the equator", "tropical"], ["the far north of Greenland", "polar"], ["Japan", "temperate"], ["the Congo rainforest, on the equator", "tropical"],
+    ["the North Pole", "polar"], ["New Zealand", "temperate"], ["the islands of the Caribbean", "tropical"], ["the north coast of Alaska", "polar"], ["North Carolina", "temperate"]];
+  // countries for the regions box, only ones that sit plainly in one region
+  var G56_IN = { "Central America": ["Guatemala", "Costa Rica", "Panama", "Honduras"], "The Caribbean": ["Cuba", "Jamaica", "Haiti", "the Bahamas"], "Scandinavia": ["Norway", "Sweden", "Denmark"],
+    "The British Isles": ["Ireland", "the United Kingdom"], "Western Europe": ["France", "Spain", "Portugal", "the Netherlands"], "Eastern Europe": ["Poland", "Ukraine", "Romania", "Hungary"],
+    "The Middle East": ["Saudi Arabia", "Iran", "Iraq", "Jordan"], "North Africa": ["Morocco", "Algeria", "Libya", "Tunisia"], "Sub-Saharan Africa": ["Nigeria", "Kenya", "Ghana", "South Africa"],
+    "Central Asia": ["Kazakhstan", "Uzbekistan"], "South Asia": ["India", "Pakistan", "Bangladesh", "Nepal"], "East Asia": ["China", "Japan", "Mongolia", "South Korea"],
+    "Southeast Asia": ["Vietnam", "Thailand", "Indonesia", "the Philippines"], "The Pacific Islands": ["Fiji", "Samoa", "Tonga"] };
+  // what the child holds of the four decks: { cards: { "Deck|name": "learn" | "known" }, back(deck, name) }
+  function g56Has(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {}, cards = {}, backs = {};
+    items.forEach(function (it) {
+      if (!it || !it.status || it.status === "parked") return;
+      var dk = String(it.subject || "").trim(), nm = String(it.prompt == null ? "" : it.prompt).trim();
+      if ((dk !== G56_GEO && dk !== G56_TIME && dk !== G56_REG && dk !== G56_LAKES) || !nm) return;
+      var k = dk + "|" + nm; if (it.status === "introduction") cards[k] = "learn"; else if (!cards[k]) cards[k] = "known";
+      if (it.answer != null && String(it.answer).trim()) backs[k] = String(it.answer).trim();
+    });
+    return { cards: cards, back: function (dk, nm) { var d = defs[nm]; return (d != null && String(d).trim()) ? String(d).trim() : (backs[dk + "|" + nm] || ""); } };
+  }
+  // the kinds this child's cards allow → st: { kind: "learn" | "known" }, plus what each box needs
+  function g56Kinds(H) {
+    var st = {}, c = H.cards, g = function (n) { return c[G56_GEO + "|" + n]; };
+    var mark = function (k, list) { st[k] = list.some(function (s) { return s === "learn"; }) ? "learn" : "known"; };
+    var of = function (dk) { return Object.keys(c).filter(function (k) { return k.indexOf(dk + "|") === 0; }).map(function (k) { return k.slice(dk.length + 1); }); };
+    var lines = G56_LINES.filter(g), mine = lines.filter(function (n) { return n !== "equator"; });
+    if (mine.length >= 2) mark("belts", mine.map(g));
+    var four = [g("lines of latitude"), g("lines of longitude"), g("absolute location") || g("Which comes first in coordinates, latitude or longitude?")];
+    if (four[0] && four[1] && four[2]) mark("coord", four);
+    var zones = G56_ZONES.filter(function (z) { return c[G56_TIME + "|" + z[0]]; }), t24 = of(G56_TIME).filter(function (n) { return /24-hour|12-hour/.test(n); });
+    if (zones.length >= 2 || t24.length) mark("time", zones.map(function (z) { return c[G56_TIME + "|" + z[0]]; }).concat(t24.map(function (n) { return c[G56_TIME + "|" + n]; })));
+    var clim = G56_CLIM.filter(g); if (clim.length >= 2) mark("climate", clim.map(g));
+    var words = function (list) { return list.filter(function (n) { return g(n) && H.back(G56_GEO, n); }); };
+    var landw = words(G56_LANDW), fresh = landw.filter(function (n) { return G56_LANDW.indexOf(n) < 12; }); if (fresh.length >= 3) mark("landkinds", fresh.map(g));
+    var peoplew = words(G56_PEOPLEW); if (peoplew.length >= 3) mark("people", peoplew.map(g));
+    var regs = Object.keys(G56_IN).filter(function (r) { return c[G56_REG + "|" + r]; }); if (regs.length >= 2) mark("regions", regs.map(function (r) { return c[G56_REG + "|" + r]; }));
+    var lakes = of(G56_LAKES).filter(function (n) { return !/\?$/.test(n) && /;/.test(H.back(G56_LAKES, n)); }).sort(); if (lakes.length >= 3) mark("lakes", lakes.map(function (n) { return c[G56_LAKES + "|" + n]; }));
+    return { st: st, lines: lines, zones: zones, t24: t24.length > 0, clim: clim, landw: landw, peoplew: peoplew, regs: regs, lakes: lakes, town: !!(g("urban") && g("rural")) };
+  }
+  function g56Clock(h, m) { var pm = h >= 12, hh = h % 12 || 12; return hh + (m ? ":" + (m < 10 ? "0" : "") + m : "") + (pm ? " PM" : " AM"); }
+  function g56Two(n) { return (n < 10 ? "0" : "") + n; }
+  // the learned-first pick of n names from a list, turning with the week
+  function g56Pick(H, dk, list, n, seed) {
+    var learn = list.filter(function (x) { return H.cards[dk + "|" + x] === "learn"; }), known = list.filter(function (x) { return H.cards[dk + "|" + x] !== "learn"; });
+    var r = known.length ? seed % known.length : 0; return learn.slice(0, n).concat(known.slice(r)).concat(known.slice(0, r)).slice(0, n);
+  }
+  // a row of words to match with their meanings (the child's own cards and backs) → the two cells and the answers
+  function g56Match(H, dk, words, seed, cells, ans, wl, wr) {
+    var idx = words.map(function (w, k) { return k; }), order = gmMix(seed + 5, idx), left = "", right = "";
+    if (order.join("") === idx.join("")) order = idx.slice(1).concat([0]);
+    words.forEach(function (w, k) { left += '<div style="margin:8px 0;">' + gmBlank(26) + ' ' + gmEsc(w) + '</div>'; ans.push(w + " " + "abcd".charAt(order.indexOf(k))); });
+    order.forEach(function (wi, k) { right += '<div style="margin:6px 0;font-weight:600;"><b>' + "abcd".charAt(k) + '.</b> ' + gmEsc(H.back(dk, words[wi])) + '</div>'; });
+    cells.push(gmCell(left, wl)); cells.push(gmCell(right, wr));
+  }
+  // one box → { kind, label, cells (html), ans (the grown-up's line) }
+  function g56Box(kind, seed, K, H) {
+    var cells = [], ans = [], label = "", i, s, svg;
+    if (kind === "belts") {
+      var ys = [34, 66, 92, 118, 150], cx = 100, cy = 92, R = 78, bank = gmMix(seed, K.lines);
+      svg = '<svg viewBox="0 0 330 184" width="330" height="184" role="img" aria-label="A globe with five lines to label"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>';
+      ys.forEach(function (y, k) { var half = Math.sqrt(R * R - (y - cy) * (y - cy)), on = K.lines.indexOf(G56_LINES[k]) >= 0;
+        svg += '<line x1="' + (cx - half).toFixed(1) + '" y1="' + y + '" x2="' + (cx + half).toFixed(1) + '" y2="' + y + '" stroke="#1e293b" stroke-width="' + (k === 2 ? 2.5 : 1.5) + '"' + (k === 2 ? '' : ' stroke-dasharray="5 4"') + '/>' +
+          '<line x1="' + (cx + half).toFixed(1) + '" y1="' + y + '" x2="196" y2="' + y + '" stroke="#94a3b8" stroke-width="1"/>' +
+          (on ? '<rect x="196" y="' + (y - 11) + '" width="128" height="22" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>' : '<text x="200" y="' + (y + 4) + '" font-size="12" font-weight="700" fill="#475569">' + G56_LINES[k] + '</text>'); });
+      svg += '<text x="' + cx + '" y="10" font-size="11" font-weight="800" fill="#1e293b" text-anchor="middle">North Pole</text><text x="' + cx + '" y="182" font-size="11" font-weight="800" fill="#1e293b" text-anchor="middle">South Pole</text></svg>';
+      var lats = gmMix(seed + 3, [[5, "N"], [12, "S"], [18, "N"], [35, "N"], [41, "S"], [52, "N"], [60, "S"], [72, "N"], [80, "S"], [20, "S"], [48, "N"], [75, "N"]]).slice(0, 4);
+      var belt = function (d) { return d < 23.5 ? "T" : d > 66.5 ? "P" : "M"; };
+      label = "🌐 From my Geography drill (lines on the globe) — write the name of each line in its box. Word bank: " + bank.map(gmEsc).join(", ") + ".";
+      cells.push(gmCell(svg, "54%"));
+      s = '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:2px;">Where is it? Write <b>T</b> (in the tropics), <b>P</b> (inside a polar circle) or <b>M</b> (in the middle, between them).</div>';
+      lats.forEach(function (l) { s += gmQ("A place at " + l[0] + "°" + l[1] + ":", 34); });
+      cells.push(gmCell(s, "42%"));
+      ans.push("the lines, from the top: " + G56_LINES.filter(function (n) { return K.lines.indexOf(n) >= 0; }).join(", "));
+      lats.forEach(function (l) { ans.push(l[0] + "°" + l[1] + " " + belt(l[0])); });
+    } else if (kind === "coord") {
+      var la = [40, 20, 0, -20, -40], lo = [-60, -40, -20, 0, 20, 40, 60], gw = 38, gh = 32, gx = 50, gy = 14, all = [], a, b, pts;
+      var LA = function (v) { return v === 0 ? "0°" : Math.abs(v) + "°" + (v > 0 ? "N" : "S"); }, LO = function (v) { return v === 0 ? "0°" : Math.abs(v) + "°" + (v > 0 ? "E" : "W"); };
+      for (a = 0; a < 5; a++) for (b = 0; b < 7; b++) if (la[a] !== 0 && lo[b] !== 0) all.push([a, b]);
+      // one dot in each of three different quarters of the world, and a fourth place for the star
+      var quarter = function (p) { return (la[p[0]] > 0 ? "N" : "S") + (lo[p[1]] > 0 ? "E" : "W"); }, seen = {};
+      pts = []; gmMix(seed, all).forEach(function (p) { if (pts.length < 3 && !seen[quarter(p)]) { seen[quarter(p)] = 1; pts.push(p); } });
+      var star = gmMix(seed + 9, all).filter(function (p) { return !seen[quarter(p)]; })[0];
+      svg = '<svg viewBox="0 0 330 180" width="330" height="180" role="img" aria-label="A grid of latitude and longitude lines around the equator and the prime meridian">';
+      la.forEach(function (v, k) { svg += '<line x1="' + gx + '" y1="' + (gy + k * gh) + '" x2="' + (gx + 6 * gw) + '" y2="' + (gy + k * gh) + '" stroke="' + (v === 0 ? "#1e293b" : "#94a3b8") + '" stroke-width="' + (v === 0 ? 2.5 : 1.5) + '"/><text x="' + (gx - 6) + '" y="' + (gy + k * gh + 4) + '" font-size="11" font-weight="700" fill="#1e293b" text-anchor="end">' + LA(v) + '</text>'; });
+      lo.forEach(function (v, k) { svg += '<line x1="' + (gx + k * gw) + '" y1="' + gy + '" x2="' + (gx + k * gw) + '" y2="' + (gy + 4 * gh) + '" stroke="' + (v === 0 ? "#1e293b" : "#94a3b8") + '" stroke-width="' + (v === 0 ? 2.5 : 1.5) + '"/><text x="' + (gx + k * gw) + '" y="' + (gy + 4 * gh + 16) + '" font-size="11" font-weight="700" fill="#1e293b" text-anchor="middle">' + LO(v) + '</text>'; });
+      svg += '<text x="' + (gx + 6 * gw + 6) + '" y="' + (gy + 2 * gh + 4) + '" font-size="10" font-weight="700" fill="#475569">equator</text><text x="' + (gx + 3 * gw) + '" y="' + (gy + 4 * gh + 30) + '" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">prime meridian</text>';
+      pts.forEach(function (p, k) { svg += '<circle cx="' + (gx + p[1] * gw) + '" cy="' + (gy + p[0] * gh) + '" r="5" fill="#1e293b"/><text x="' + (gx + p[1] * gw + 8) + '" y="' + (gy + p[0] * gh - 6) + '" font-size="13" font-weight="800" fill="#1e293b">' + "ABC".charAt(k) + '</text>'; });
+      svg += '</svg>';
+      label = "🌐 From my Geography drill (coordinates) — where is each dot? Latitude first, then longitude. Write N or S, and E or W.";
+      cells.push(gmCell(svg, "54%"));
+      s = "";
+      pts.forEach(function (p, k) { s += '<div style="margin:7px 0;">' + "ABC".charAt(k) + ' is at ' + gmBlank(44) + ', ' + gmBlank(44) + '</div>'; ans.push("ABC".charAt(k) + " " + LA(la[p[0]]) + ", " + LO(lo[p[1]])); });
+      s += '<div style="margin:9px 0 0;">Draw a ★ at ' + LA(la[star[0]]) + ', ' + LO(lo[star[1]]) + '.</div>'; ans.push("★ where the " + LA(la[star[0]]) + " line crosses the " + LO(lo[star[1]]) + " line");
+      cells.push(gmCell(s, "42%"));
+    } else if (kind === "time") {
+      label = "🌐 From my Time Zones drill — work out the time.";
+      var left = "", right2 = "";
+      if (K.zones.length >= 2) {
+        left = '<div style="display:flex;margin-bottom:6px;">' + K.zones.map(function (z) { return '<div style="flex:1;border:1.5px solid #94a3b8;text-align:center;font-size:12px;padding:3px 2px;">' + z[0].replace(" Time", "") + '</div>'; }).join("") + '</div>' +
+          '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:2px;">West is on the left. Each zone to the east is one hour later.</div>';
+        for (i = 0; i < 3; i++) {
+          var pair = gmMix(seed + i * 7, K.zones).slice(0, 2), e = 16 + Math.floor(gmRnd(seed + i * 11) * 6);   // 4 PM to 9 PM Eastern: every zone stays in the afternoon or evening
+          left += gmQ("It is " + g56Clock(e + pair[0][1], 0) + " " + pair[0][0].replace(" Time", "") + ". In " + pair[1][0] + " it is", 70);
+          ans.push(g56Clock(e + pair[1][1], 0) + " " + pair[1][0].replace(" Time", ""));
+        }
+        cells.push(gmCell(left, K.t24 ? "58%" : "96%"));
+      }
+      if (K.t24) {
+        var h1 = 13 + Math.floor(gmRnd(seed + 2) * 10), m1 = [0, 15, 30, 45][seed % 4], h2 = 13 + Math.floor(gmRnd(seed + 4) * 10), m2 = [30, 45, 0, 15][seed % 4], h3 = 1 + Math.floor(gmRnd(seed + 6) * 10);
+        right2 = '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:2px;">The 24-hour clock</div>' +
+          gmQ(g56Two(h1) + ":" + g56Two(m1) + " is", 70) + gmQ(g56Clock(h2, m2) + " is", 60) + gmQ(g56Two(h3) + ":05 is", 70);
+        ans.push(g56Two(h1) + ":" + g56Two(m1) + " = " + g56Clock(h1, m1), g56Clock(h2, m2) + " = " + g56Two(h2) + ":" + g56Two(m2), g56Two(h3) + ":05 = " + g56Clock(h3, 5));
+        cells.push(gmCell(right2, K.zones.length >= 2 ? "38%" : "96%"));
+      }
+    } else if (kind === "climate") {
+      var names = { tropical: "tropical climate", temperate: "temperate climate", polar: "polar climate" };
+      var pl = gmMix(seed, G56_PLACES.filter(function (p) { return K.clim.indexOf(names[p[1]]) >= 0; })).slice(0, 4);
+      svg = '<svg viewBox="0 0 200 184" width="200" height="184" role="img" aria-label="The globe in its climate belts"><circle cx="100" cy="92" r="78" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>';
+      [34, 66, 92, 118, 150].forEach(function (y, k) { var half = Math.sqrt(78 * 78 - (y - 92) * (y - 92)); svg += '<line x1="' + (100 - half).toFixed(1) + '" y1="' + y + '" x2="' + (100 + half).toFixed(1) + '" y2="' + y + '" stroke="#1e293b" stroke-width="' + (k === 2 ? 2.5 : 1.5) + '"' + (k === 2 ? '' : ' stroke-dasharray="5 4"') + '/>'; });
+      [[100, 28, "1"], [100, 54, "2"], [100, 84, "3"], [100, 139, "4"], [100, 164, "5"]].forEach(function (t) { svg += '<text x="' + t[0] + '" y="' + t[1] + '" font-size="13" font-weight="800" fill="#1e293b" text-anchor="middle">' + t[2] + '</text>'; });
+      svg += '</svg>';
+      label = "🌐 From my Geography drill (climates) — which climate is each belt of the globe? Then say the climate of each place. Write " + K.clim.map(function (n) { return n.replace(" climate", ""); }).join(", ").replace(/, ([^,]*)$/, " or $1") + ".";
+      cells.push(gmCell(svg, "30%"));
+      var belts = [["1", "polar"], ["2", "temperate"], ["3", "tropical"], ["4", "temperate"], ["5", "polar"]].filter(function (x) { return K.clim.indexOf(names[x[1]]) >= 0; });
+      s = '<div style="display:flex;flex-wrap:wrap;">' + belts.map(function (x) { return '<div style="width:33%;margin:5px 0;">Belt ' + x[0] + ' ' + gmBlank(64) + '</div>'; }).join("") + '</div>';
+      pl.forEach(function (p) { s += gmQ(gmEsc(p[0].charAt(0).toUpperCase() + p[0].slice(1)) + ":", 80); });
+      cells.push(gmCell(s, "66%"));
+      belts.forEach(function (x) { ans.push("belt " + x[0] + " " + x[1]); }); pl.forEach(function (p) { ans.push(p[0] + ": " + p[1]); });
+    } else if (kind === "landkinds" || kind === "people") {
+      var list = kind === "people" ? K.peoplew : K.landw, w4 = g56Pick(H, G56_GEO, list, 4, seed);
+      label = "🌐 From my Geography drill (" + (kind === "people" ? "people and places" : "climate and kinds of land") + ") — write the letter of the meaning next to each word.";
+      g56Match(H, G56_GEO, w4, seed, cells, ans, "24%", "44%");
+      if (kind === "people" && K.town) { cells.push(gmCell('<div style="font-size:12px;color:#475569;">Is where you live urban, rural or a suburb? How can you tell?</div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div>', "28%")); ans.push("where you live: the child's own answer, with a reason"); }
+      else { cells.push(gmCell('<div style="font-size:12px;color:#475569;">Use one of the words in a sentence of your own.</div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div>', "28%")); ans.push("the sentence: any one that uses the word the right way"); }
+    } else if (kind === "regions") {
+      var rg = g56Pick(H, G56_REG, K.regs, 4, seed), pool = [];
+      rg.forEach(function (r, k) { G56_IN[r].forEach(function (cn) { pool.push([cn, "ABCD".charAt(k)]); }); });
+      var six = gmMix(seed, pool).slice(0, 6);
+      label = "🌐 From my World Regions drill — which region is each country in? Write the letter. Use a world map or a globe if you need it.";
+      cells.push('      <div class="gm-cell" style="width:100%;font-size:14px;font-weight:700;color:#1e293b;"><div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">' +
+        rg.map(function (r, k) { return '<b>' + "ABCD".charAt(k) + '</b> ' + gmEsc(r); }).join(" · ") + '</div><div style="display:flex;flex-wrap:wrap;">' +
+        six.map(function (p) { return '<div style="width:33%;margin:6px 0;">' + gmEsc(p[0].charAt(0).toUpperCase() + p[0].slice(1)) + ' ' + gmBlank(30) + '</div>'; }).join("") + '</div></div>');
+      six.forEach(function (p) { ans.push(p[0] + " " + p[1]); });
+    } else {   // lakes
+      var six2 = g56Pick(H, G56_LAKES, K.lakes, 6, seed), cont = function (n) { return H.back(G56_LAKES, n).split(";")[0].trim(); };
+      label = "🌐 From my Lakes &amp; Deserts drill — which continent is each one on? Then circle the lakes.";
+      cells.push('      <div class="gm-cell" style="width:100%;font-size:14px;font-weight:700;color:#1e293b;"><div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">Continents: Africa · Asia · Australia · Europe · North America · South America</div><div style="display:flex;flex-wrap:wrap;">' +
+        six2.map(function (n) { return '<div style="width:50%;margin:6px 0;">' + gmEsc(n) + ' ' + gmBlank(110) + '</div>'; }).join("") + '</div></div>');
+      six2.forEach(function (n) { ans.push(n + ": " + cont(n)); });
+      ans.push("circled: " + (six2.filter(function (n) { return !/Desert/.test(n); }).join(", ") || "none this week"));
+    }
+    return { kind: kind, label: label, cells: cells, ans: ans.join(" · "), g56: true };
+  }
+  // this week's boxes, the 3rd–4th kinds and these together — up to three: being learned first, then the learned ones in turn.
+  var g56WeekWas = gmWeek;
+  gmWeek = function (ctx, wn) {
+    var base = g56WeekWas(ctx, wn), H = g56Has(ctx), K = g56Kinds(H);
+    var mineLearn = G56_KINDS.filter(function (k) { return K.st[k] === "learn"; }), mineKnown = G56_KINDS.filter(function (k) { return K.st[k] === "known"; });
+    if (!mineLearn.length && !mineKnown.length) return base;
+    var ALL = GM_KINDS.concat(G56_KINDS), learn = mineLearn.concat(base ? base.learn : []), known = (base ? base.known : []).concat(mineKnown);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var picks = learn.concat(known.slice(r)).concat(known.slice(0, r)).slice(0, 3);
+    picks.sort(function (a, b) { return ALL.indexOf(a) - ALL.indexOf(b); });
+    var H0 = gmHas(ctx), K0 = gmKinds(H0);
+    return { learn: learn, known: known, state: base ? base.state : "", g56: true, boxes: picks.map(function (k) {
+      return GM_KINDS.indexOf(k) >= 0 ? gmBox(k, n * 97 + GM_KINDS.indexOf(k) * 13, K0, H0, picks.length < 3) : g56Box(k, n * 97 + ALL.indexOf(k) * 13, K, H); }) };
+  };
+  // a week with only 5th–6th boxes is headed "Maps and My World"; the guide names the 5th–6th side stages too
+  var g56PageWas = gmLbPage, g56GuideWas = gmLbGuide;
+  function g56World(w) { return !!(w && w.g56 && w.boxes.every(function (bx) { return bx.g56; })); }
+  gmLbPage = function (o, w) { var h = g56PageWas(o, w); return g56World(w) ? h.split("Maps and My State").join("Maps and My World") : h; };
+  gmLbGuide = function (w) { var g = g56GuideWas(w); if (w && w.g56) g = [g[0], g[1].replace("the 3rd–4th side stages", "the 3rd–4th and 5th–6th side stages").replace(/^Maps and my state/, g56World(w) ? "Maps and my world" : "Maps and my state")]; return g; };
+  // a notebook with its own colours (Lincoln's): the page, and a grown-up page with the answers; T = its UNIT_INSERT_THEMES row
+  function g56ThemePage(wn, w, T, answers) {
+    var title = g56World(w) ? "Maps and My World" : "Maps and My State";
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🌐 ' + title + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">' + title + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;' + (answers ? '' : 'justify-content:space-evenly;') + 'overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">This week’s maps page uses new places and numbers, of the same kinds as the Geography Path drill cards.</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;font-size:13px;line-height:1.7;">' +
+          w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + gmEsc(bx.ans); }).join("<br>") + '</div>\n'
+        : gmBody(w, [T.GD, T.GL])) + '</div>\n</div>';
+  }
+  // NB_GEO56_END
   // one page in the library look: label, header, body, footer
   function lbPage(label, eyebrow, title, right, sub, body, foot) {
     return '<div class="page-label">' + label + '</div>\n<div class="page">\n' + slHead(eyebrow, title, right, sub) +
@@ -22361,6 +22838,50 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   }
   // LIB56RULE_END
+  // LIB56MATH_START — 🧮 the 📚 5th–6th grade notebook's daily page gets "Today's math" too: three questions a day from the child's
+  // own math drill cards, as in 3rd–4th (Adrienne 2026-12-25: "so what we did for each age group to close th egaps please do for
+  // 5th 6th"; the 5th–6th build list's piece 14; her rule 2026-12-18: "Everything that he's learning in his notebook should be
+  // tied to a unit, and the unit should be on"). The readiness check of 2026-12-25 found the 5th–6th daily page had no math of
+  // the child's own. It uses LIB34MATH's own picking, card and guide lines, asked by name, so the two bands cannot drift apart.
+  //  • the decks of the 5th–6th units that landed on 2026-12-25 join the list for both bands: ratios and percents, negative
+  //    numbers, patterns and rules, before algebra. The coordinate grid deck stays out: its questions need the grid.
+  //  • a card is left out when it cannot be answered on one short line: a "What is a …?" or "How do you …?" card, a list answer
+  //    ("Factor pairs of 12"), an answer longer than 45 letters, or a question that needs its picture (a number line, a grid).
+  //  • the answers are only on the parent guide. A child with no such card gets nothing, a ⏱ Short practice notebook is left as
+  //    it is, and every other notebook and band prints byte for byte as before (test_lib56_math.js). Nothing here writes.
+  if (typeof ltmPool === "function" && typeof ltmWeek === "function" && typeof ltmCard === "function" && typeof lurBuild === "function") {   // (a test that cuts LIB34MATH out keeps this block inert)
+    var L5M_BAND = "5-6", L5M_ANSWER_MOST = 45;
+    var L5M_DECKS = ["Ratios and Percents", "Negative Numbers", "Patterns and Rules", "Before Algebra"];
+    var L5M_SKIP = /^(what is (a|an|any|absolute|the opposite of a)\b|what does|what do |how do you|how does|factor pairs|factors of|first |common |no parentheses|put parentheses|is .* always)|\bgrid\b|number line|(circles|squares|triangles|stars) to |to all the shapes|^when is /i;
+    L5M_DECKS.forEach(function (d) { if (LTM_DECKS.indexOf(d) < 0) LTM_DECKS.push(d); });
+    var l5mPool0 = ltmPool;
+    ltmPool = function (ctx) {
+      return l5mPool0(ctx).filter(function (c) { return c.a.length <= L5M_ANSWER_MOST && !L5M_SKIP.test(c.q); });
+    };
+    var l5mLur0 = lurBuild;
+    lurBuild = function (kid, g) {
+      g = l5mLur0(kid, g);
+      if (!g || g.lib !== L5M_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var c = ctx || {};
+        if (typeof shOn === "function" && shOn(c)) return g.build(ctx);
+        var G = c.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+        var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+        var wn = parseInt(String(c.weekNum == null ? "" : c.weekNum).replace(/\D/g, ""), 10) || 1;
+        var plan = ltmWeek(c, days, wn);
+        if (!plan) return g.build(ctx);
+        LTM_CUR = { plan: plan, days: days };   // the parent guide's answer lines are LIB34MATH's own
+        var l5mTop = lbDailyPage;               // around whichever builder is the daily page by now, only while this week builds
+        lbDailyPage = function (o) {
+          var list = LTM_CUR && o && LTM_CUR.plan[o.day];
+          if (!list || !list.length) return l5mTop(o);
+          return l5mTop(Object.assign({}, o, { strip: (o.strip || "") + ltmCard(lbLv(o.band), list) }));
+        };
+        try { return g.build(ctx); } finally { lbDailyPage = l5mTop; LTM_CUR = null; }
+      } });
+    };
+  }
+  // LIB56MATH_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +

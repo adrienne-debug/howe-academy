@@ -2286,6 +2286,42 @@ families have credit for what they have done").
 - Not done: no picture cards; the Date in coins page still prints for an older child who has those cards; not seen on real
   paper or a tablet; Burris / DeWalt copies.
 
+## MONEY56
+
+🏦 Money Path stages 16–20, **money for 5th and 6th grade** (Adrienne 2026-12-25: "Build all five pieces", her tap on the card
+under the check of the all-grade units for 5th–6th holes; piece 3, money. The check found banks and checking, paychecks and
+taxes, investing, insurance and risk, unit price and scams missing or one card deep).
+
+- index.html **MONEY56** (right under MONEYSENSE_END): `MON_STAGES.push` of five stages in the **Money** flip deck, 90 cards:
+  16 **Banks and ways to pay** (19), 17 **Paychecks and taxes** (19), 18 **Smart shopping** (11 words), 19 **Investing** (20),
+  20 **Risk, insurance and scams** (21). Topics = the areas of the national personal finance standards the path had not reached
+  (payment methods and accounts, what changes net income, investing, risk and insurance, keeping private information safe).
+  Only the standards' area lists were read (the benchmark PDFs would not open from the cloud). No rate, limit or date that
+  changes from year to year is on a card (deposit insurance is "up to a limit").
+- Names start with the stage's words (`M56_PRE`, joined into `MSN_PRE`): "Banking: ", "Paycheck: ", "Shopping: ",
+  "Investing: ", "Risk: ". Number backs are worked out from the card's own numbers. No `$`, `.` or `%` in a Money card's name.
+- **Shared, not copied:** Stage 18's unit price, sales and tip cards are the Ratios, Percents & Negative Numbers Path's own
+  (`M56_SHARE`: the money ones of "Unit rates" and "Using a unit rate", all of "The better buy", "Sales", "Tips and tax"; 16
+  cards). `_monDecks` is wrapped: the Money Path gets a third deck with that unit's own key, style, names, backs and families,
+  read from its stage list when the record is built (`m56Shared`; a tree without that unit gives no third deck). Same deck +
+  same name = one card for the child, credit in both units. A child put on Stage 18 starts with two words and two shared cards.
+- **Credit and place:** stages 1–15 and their cards are not touched. `money_path` is **starterVer 4**; a family that has the
+  path taps ＋ Add the new stages (STARTERUP): 90 card writes + 1 new deck + 5 stage writes, nothing under `kidStage` or `mastery`.
+- Notebook (notebooks.js **NB_MONEY56**, right under NB_MONEYSENSE; no hook-up line of its own): adds the five stages to
+  `MS_PRE` / `MS_TALK` and wraps `msAsk` (a bank balance, a paycheck, the better buy by unit price, shares bought and sold, a
+  year of insurance and a deductible; new numbers every week), `msWeek`, `msBody` and `msKey` (an **In your own words** box:
+  three of the child's own word cards of the newest stage, the backs on the grown-up's page only; five words and a second ask
+  when only one stage is reached; the newest two asks instead of three when the sorting box is also on the page). A child
+  whose newest stage is 15 or lower gets the page exactly as before. Fit measured headless only (five notebooks, 816 × 1056).
+- The places that build from the unit list: family (measure) and survey row (Math) are the path's own and unchanged; the page
+  tag stays "Money sense" (pages a day and the day menu); grade starts stay in the grade starts table (the 5th–6th grade
+  starts block sets 5th = stage 10, 6th = stage 13; the new stages are reached from there); no placement check covers money.
+- Tests: `test_money_56.js`; fixture `test_fixtures/money_56_out.js` (`out` and `nb`), which `money_sense_out.js` and
+  `ratio_path_out.js` call first; `test_money_sense.js` and `test_ratio_path.js` take it out at load.
+- Not done: the Lesson guide line on the library guide still says "needs and wants up to borrowing"; a child on Stage 18 with
+  the shared cards also gets the Ratios and percents notebook page (those cards are that page's); not seen on real paper or a
+  tablet; Burris / DeWalt copies.
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
@@ -3258,6 +3294,22 @@ it first, and `test_science_34.js` takes SCI56 out first, so the older science t
   for the setup survey; `plcPrint` / `plcPrintHtml` = the same check on paper.
 - Test: `test_place_check.js`; fixture `test_fixtures/place_check_out.js`. `test_grade_units.js` and `test_pk_units.js` take it
   out first.
+- **Every unit that needs one** (her words 2026-12-25: "make sure placement test for all units that need it are done as well"):
+  six checks now. Math also has lines `ratio` and `algebra` (from 5th grade) and rungs for the 5th–6th stages of facts,
+  multiplying and fractions; spelling runs through the 5th–6th lists. 💬 Grammar = ONE line across the three grammar paths
+  (`chain:true`: only the unit the child is in the middle of starts, the ones after it are `{later:true}` and left out of the
+  start lists). 📏 Shapes, measuring, time and money = lines colors (`upto` Kindergarten), shapes, measure, clock, money,
+  calendar (`aloud:true`: done with real things, no child's page in print). ✏️ Writing = a writing sample Mom judges and
+  cursive letters said out loud; they point to a step of the Writing path / Cursive path (`"~writing"`, `"~cursive"` in a rung;
+  `plcPathFound`, and `plcPathSet` = Mom's tap that calls the path's own setters, found by name at run time because those
+  paths' tests allow their names in their own blocks only).
+- Line options: `from` / `upto` (grades asked), `ends:{unit: last stage the line asks about}` (every rung known → the unit
+  starts at its next stage with cards if it has one, e.g. Money sense after coins, or any stage added later; else known).
+- `PLC_NOCHECK` = staged units with no check and the reason (knowledge units, interest units, the family's own book).
+  **test_place_check.js fails when a staged starter unit is neither on a line nor in PLC_NOCHECK.** A unit whose own test
+  forbids even its plain name elsewhere goes by its title ("language arts: upper steps"); `plcUnitId` finds it.
+- For the setup survey: `plcGradeFor` (it may set this: function(kid, subject row) → the grade Mom planned for that subject, so
+  the check starts there) and `plcFoundGrade(kid, row)` (the grade the checks found for a subject row). Each check has `row`.
 
 ## LAFIRST
 
@@ -3563,6 +3615,22 @@ after STAGEFRONT_END (outside STARTER_UNITS_START..END: the block sets `STARTER_
 - One shared line: the drill's `_learnFlip` names the deck. Adding a card to a Pre-K–K stage means adding its row to
   notebooks.js `HSP_NB_PK`; adding one to Stages 7–9 means adding its name to `HSP_NB_SIDE` (the test holds both).
 - Not in any one-tap start (PKUNITS / GRADEUNITS / UNITFEED). Ellis's and Lincoln's own notebooks have no page for it.
+## HS56
+⛑️ The health unit goes on for 5th and 6th grade (Adrienne 2026-12-25, "Build all five pieces" to the check of the all-grade
+units for 5th–6th holes; piece 2). index.html, the last thing inside HSPATH (right before HSPATH_END: test_frac_path pins what sits in front of FRACPATH). Test: test_hs56.js. Fixture: test_fixtures/hs56_out.js
+(hs_path_out.js calls it first; test_hs_path.js reads the tree without it).
+- `hs56Record` wraps `hspUnitRecord`: 100 new cards pushed after the 131 (order 132 up), six stages added, starterVer 2. Nothing
+  below Stage 10 changes. A family's copy gets the stages through ＋ Add the new stages (STARTERUP).
+- Stages: 10 Feelings and stress, 11 Choices and saying no, 12 Food labels and staying well, 13 First aid, emergencies and home
+  alone, 14 Online for older kids (5th–6th) · 15 When a worry is too big (a parent's choice: `sideOnly`, `openFrom:10`).
+- No function is wrapped: HSPATH's next-stage rules read sideOnly / openFrom off the record, so ➡ goes 6 → 10 and never to 15.
+- Every card is a question; no name is a card name of any other ready-made unit (the test checks all units). Money cards on
+  scams may come later: this block's are "What is an online scam?" and "What is a phishing message?".
+- Grade starts are NOT here: GRADE56 owns the 5th–6th rows (told: both grades start at Stage 10). The record's family
+  ("health") already files the unit under the survey's Health and safety row and the Units tab family.
+- The warning-signs words (depression, anxiety, 9-8-8) are in Stage 15 only; the test holds Stages 10–14 free of them.
+
+
 ## WORLDHIST
 
 🏺 World History Path (index.html, right after USNB_END; Andrew 2026-12-24, "get all the things built", on the 3rd–4th
@@ -3600,6 +3668,38 @@ stage 1:
   map by card name): the Geography Path already has Nile River, Parthenon, Colosseum, Great Wall of China and Machu Picchu,
   which is why the cards here are "Farming by the Nile", "Temple of Athena", "Gladiators", "First Great Wall" and "Inca stone
   city". The test checks every name against every other unit.
+
+## WHDEEP
+
+💡 World History for older kids (Adrienne 2026-12-25, "Build all five pieces", on the check of the all-grade units for
+5th–6th grade holes). Three parts, one pull request.
+
+- **index.html `WHDEEP`** — the last piece inside the WORLDHIST block. It wraps the unit's record (`whdRecord`), so no older
+  line changes: 21 more who/where/when cards on the World History deck (`WHD_MORE`: Japan of the shoguns in stage 7, Early
+  Russia in stage 9, and in stage 10 Russia's empress, France in revolution, Life in the factory age, Freedom in Latin America,
+  Japan opens), added after the deck's own cards so no order changes; and a side deck, "Why It Mattered" (`WHD_WHY`, 30 cards
+  on stages 7–10, flip, one new card at a time, `side:true` so it never holds a stage back). A why card's front is a name,
+  "Why the printing press mattered"; the back is one true reason. starterVer 3: a family that has the unit taps ＋ Add the
+  new cards. A child at or past a stage gets that stage's new who/where/when cards after what is there; a why card comes
+  with the next stage the child starts (the catch-up gives a new deck's cards only from the next stage on).
+- **United States Path (USWEST)** — 15 cards in `tools/build_us_js.py`, so in `us.js` (rebuilt; the photo files are byte for
+  byte as before): Stage 8 Westward gets Erie Canal, The Alamo, Manifest Destiny, Texas joins the Union, Pony Express,
+  Homestead Act, Battle of the Little Bighorn, Oklahoma Land Rush, and a Newcomers group (Irish and German newcomers);
+  Stage 9 gets a Coming to America group (Great wave of immigration, Chinese Exclusion Act, Angel Island, Great Migration,
+  Immigration Act of 1924, Immigration Act of 1965). Pictures are map pins, three routes and six new drawings in
+  `tools/us_runtime.js`; no new photo. `US_PATH_SHIP.ver` 5; "ready at" keeps its share (22 of 25 → 30 of 34, 23 of 26 → 28
+  of 32) and `STARTERUP_WAS.us_path` lets a family's copy take the new numbers with ＋ Add the new cards.
+- **notebooks.js `NB_WHDEEP`** — the last piece inside NB_WORLDHIST, plus two marked hook lines. The new cards stand on the
+  My timeline page (`WHD_TL`), eight more United States Path cards can stand on it "in America", and a child with why cards
+  gets a "Why did it matter?" box (the cards being learned, up to two; else one learned card taking its turn). The reason is
+  never printed on the child's page; the library notebook's grown-up page has it.
+
+How another stage gets a why side: add a `[stage, [...]]` row to `WHD_WHY` and bump starterVer. Nothing else is needed: no
+new stage and no new page, so the survey row, the grade starts, the weekly feed, unit families and pages a day are as before.
+
+Not done: no why cards for stages 1–6 and 11–12; no cause-and-effect matching on paper; pictures are emoji; not seen on a
+device or on paper. Test: `test_wh_deep.js`; fixture `test_fixtures/wh_deep_out.js` (test_world_history, test_faith_cards
+and test_wf_spell take it out first).
 
 ## SHAPESANG
 
@@ -3644,6 +3744,33 @@ the 3rd–4th build list, piece 11; "merge these overlaps and make sure current 
 - **Existing families** get it by ＋ Add the new stages (starterVer 6 → 7): no kid write.
 - **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
   with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
+
+## GEO56
+
+🌐 Geography Path Stages 16–21 — Finding places on the globe, Time zones, Climate and kinds of land, World regions, People and
+places, Great lakes and deserts — six side stages for 5th–6th grade (Adrienne 2026-12-25, the check of the all-grade units
+for 5th–6th holes: "Build all five pieces"). index.html `GEO56` (right after `GEOMAPS`), notebooks.js `NB_GEO56` (right after
+`NB_GEOMAPS`). Test: `test_geo56.js`; fixture `test_fixtures/geo56_out.js` (`geo_maps_out.js` takes it out first, so every
+older Geography test does).
+
+- **One block, no line outside it.** The block wraps the 3rd–4th stages' helpers and keeps the one before: `geomAdd` (the
+  record), `geoxNext` (➡), `geomPickHtml` (the menu), `geomNbDeck` (the notebook insert). The record line itself still says
+  starterVer 7; the wrap sets 8. A later stage on this unit wraps `geomAdd` again the same way.
+- **Lower level, hooked up.** Each stage shares the globe and map words of Stages 2, 4, 11, 12 and 14 through `stage.also`
+  (`G56_ALSO`), so a child who starts here in 5th grade is given them and a child who has them keeps credit.
+- **New cards (114).** 16 + 19 + 22 on the Geography deck (stages 16, 18, 20), 19 on `Time Zones`, 17 on `World Regions`, 21 on
+  `Lakes & Deserts`. No name is a card of any other ready-made unit (the test builds them all). A lake or desert back starts
+  with its continent and a `;` (the paper reads the continent off it).
+- **➡.** `pick:"5th–6th"`, `sideOnly`, `openFrom:1`. A child who came from the path goes back to it. A child who STARTED on one
+  (no `from`) goes on to the next 5th–6th stage not yet given, then to the path. One menu for each pick on the kid's row.
+- **Paper.** `NB_GEO56` wraps `gmWeek`: eight more kinds of box (globe lines, four-quarter coordinates, time, climate belts,
+  land words, world regions, people words, lakes and deserts) join the 3rd–4th kinds on the one weekly page, still three a
+  week. A week with only 5th–6th boxes is headed "Maps and My World"; the page's tag stays "Maps and my state". Lincoln's
+  notebook prints the page in its colours (`g56ThemePage`), answers on a grown-up page.
+- **Existing families** get it by ＋ Add the new stages (starterVer 7 → 8): no kid write.
+- **Not done.** The one-tap grade start still puts a 5th grader on Stage 6 and a 6th grader on Stage 7 (the grade start block
+  belongs to another piece; Stage 16 is the place to start them). No map pictures on the new cards (emoji only). Ellis's,
+  Lucy's and the Pre-K notebooks have no maps page.
 
 ## WRITEPATH · steps 8–12
 
@@ -3757,6 +3884,16 @@ is left alone (no unit teaches it).
 - Joins through `lurBuild` and `nbWaiting` (both wrapped); the guide line is LIB34RULE's (`L34_CUR`). No shared line edited.
 - Fixture `test_fixtures/lib56_rule_out.js` (.nb); `lib34_math_out.js` runs it first. Test `test_lib56_rule.js`.
 
+## LIB56MATH
+
+(New block in notebooks.js, 2026-12-25, right under LIB56RULE.) Adrienne's 5th–6th build, piece 14. The 📚 5th–6th library
+notebook's daily page gets "Today's math", three of the child's own math cards a day, through LIB34MATH's own picking, card and
+guide lines (`ltmWeek`, `ltmCard`, `LTM_CUR`). For both bands it adds the 5th–6th decks to `LTM_DECKS` (`L5M_DECKS`: ratios and
+percents, negative numbers, patterns and rules, before algebra) and leaves out a card that cannot be answered on one short line
+(`L5M_SKIP`, an answer past `L5M_ANSWER_MOST` letters).
+- A NEW MATH DECK: add its name to `L5M_DECKS`. The coordinate grid deck is left out (needs its grid).
+- Fixture `test_fixtures/lib56_math_out.js` (.nb); `lib56_rule_out.js` runs it first. Test `test_lib56_math.js`.
+
 ## GRADE56
 
 (New block in index.html, 2026-12-25, right after ONETAP.) Adrienne's 5th–6th build, piece 15. The 🌱 start button, the weekly
@@ -3791,3 +3928,35 @@ and gives the goal box and the Closing the day box the look's soft colour. No fa
 Fifteen rows added to `SAME_CARDS`: the Measure and Graphs Path's Stage 9 "Measurements" cards ("1 foot") with the Math Fluency
 Path's Stage 8 cards that ask the same fact the other way round ("Inches in a foot"), and "1 hour" / "1 day" with the Clock
 Path's Stage 1 cards. Sizes with no exact twin ("Inches in a yard", "1 week" …) are in no row. 39 rows now.
+
+## WROMNI
+
+(One row and its comment in `WR_DATA.m`, index.html, 2026-12-25; Adrienne: "Build all five pieces", piece 5 of the check of the
+all-grade units for 5th–6th holes.) `omni-` ("all", aka `omni`) joins More roots in "How many & how much", so all 30 built-in
+6th grade roots have a Word Roots card. `starterVer` stays 1 on purpose: a family that already has the unit is offered nothing,
+so Ellis's saved "omni-" and Lincoln's "omni" stay the waiting roots she sent to Our words on 2026-10-24 (`WR_OUR_WORDS` still
+lists it for a copy without the card). To give existing copies the card later, bump the version AND teach STARTERUP's kid half to
+skip a root the child holds under another spelling (`_wrKeys`), or Lincoln gets "omni-" beside his "omni".
+- Fixture `test_fixtures/wr_omni_out.js`. The two hook-up replays (`test_word_roots_attach*.js`) replay the family's copy without the card (`heldCopy`).
+
+## BIGBILLIONS
+
+(New block inside BIGNUMS, just above its end, 2026-12-25; same ask.) Stage 19 · Millions and billions on the Bigger Adding &
+Subtracting Path: 35 Place Value cards in six sets (10 of a place make the next, digit values, expanded form, number words,
+bigger or smaller, rounding). It wraps the path's record once more (`bbRecord` over `bigRecord`), `starterVer` 2 → 3; `bbWords`
+writes number words below a trillion. Stages 1–18 are untouched; nobody is past 18, so ＋ Add the new stages writes no child's list.
+- Notebook: BIGBILLIONS lines inside NB_BIGNUMS. `bnNum` reads ten digits; a kind with seven digits or more (`long`) prints on a
+  whole row with a wider blank, and its expanded form has three parts at most. Kinds of six digits or fewer print byte-for-byte as before.
+- NOT here: the 🌱 button's 5th/6th row for this path. `GST_AT`'s `addsub` row would also be pinned by GRADE56's test (`WANT`), so
+  it goes in one follow-up with the Geography start move, once GRADE56 and the Geography stages are on main. Do not put
+  `gradeStart` on the record itself: `gstRows` then stops matching the path to its 1st–2nd row in `GRU_LIST`.
+- Fixture `test_fixtures/big_billions_out.js` (`.out`, `.nb`); `test_big_numbers.js` takes it out first. Test: `test_big_billions.js` (fit measured in Chromium).
+
+## MEMTAP
+
+(New block right above MEMPATH, 2026-12-25; same ask.) The 🌱 start button (GRADEUNITS) also switches on the Memory Path for a
+child in 5th or 6th grade whose `notebookSettings/<kid>/memPath` holds nothing: `on`, `skOn` and each of the four skills at
+level 4 (`MEMTAP_LEVEL`), through the path's own `memwWrite`. No by heart piece is picked. It wraps `gruGo` and `gruRowHtml`
+(the line goes inside `#gradeunits-row`), so the setup survey's "start" step turns it on too. The grades come from `gruGrade`,
+so it does nothing until the button serves 5th and 6th grade (GRADE56). Level 4 is my pick, one under the grown-up page's rule of thumb.
+- Fixture `test_fixtures/mem_tap_out.js`; `test_mem_path.js` and `test_grade_units.js` take it out first. Test: `test_mem_tap.js`.

@@ -16,7 +16,8 @@
  * Reads the index.html and notebooks.js beside it. Writes nothing; no network.
  */
 const fs = require("fs"), path = require("path");
-const DIR = __dirname, src = fs.readFileSync(path.join(DIR, "index.html"), "utf8"), nbSrc = fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8");
+const DIR = __dirname, G56_OUT = require(path.join(DIR, "test_fixtures", "geo56_out.js"));   // 🌐 GEO56 (Stages 16–21, 2026-12-25) is newer and grows this record and this page: taken out first — test_geo56.js checks the two together
+const src = G56_OUT.out(fs.readFileSync(path.join(DIR, "index.html"), "utf8")), nbSrc = G56_OUT.nb(fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8"));
 const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, "test_fixtures", "geo_maps_out.js"));
 const OLD = FIX.out(src), OLDNB = FIX.nb(nbSrc);
 let pass = 0, fail = 0;

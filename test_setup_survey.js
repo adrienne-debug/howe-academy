@@ -66,6 +66,8 @@ function boot(o) {
   S.pkuPlan = k => (S.pku[k] || []).slice(); S.pkuGo = k => { calls.push(["pkunits", k, S.pkuPlan(k).map(p => p.name)]); return true; };
   S.paceKidRowHtml = kids => "<kid-row>"; S.saMomDayHtml = () => "<stage-notes>";
   S.rfSavedBy = o.rf || {}; S.rfSaved = k => S.rfSavedBy[k] || {}; S.rfOn = k => S.rfSaved(k).on !== false;
+  S.NBLADDER_NAMES = { reading: "📖 Reading passages", number: "🔢 Number thinking", reasoning: "🧠 Thinking puzzles", words: "📖 Word of the day", language: "✏️ Language — spelling, capitals, usage" };
+  S.lad = o.lad || {}; S.nbLadderCtx = k => S.lad[k] || null; S.haNbContext = k => ({ kid: k, ladders: S.lad[k] || null, other: 1 }); S.nbSetupRowHtml = k => "<setup-row>";
   S.keepScroll = (sel, fn) => fn(); S.renderAll = () => { calls.push(["renderAll"]); };
   S.window = S; vm.createContext(S);
   vm.runInContext(block + "\n;this.T={get svy(){return _svy;},set svy(v){_svy=v;},get fam(){return svyFam;},set fam(v){svyFam=v;},svyNew,svySave,svySavePaths,svyHtml};" +
@@ -192,6 +194,22 @@ console.log("\nThe reading paths");
   ok("Reading on \"our own\": the next reading unit does not start by itself", on("b") === false);
   ok("Mom\u2019s own switch ON for the child wins", on("c") === true);
   ok("another row on skip does not touch reading; Mom\u2019s OFF stays off", on("d") === false); }
+
+console.log("\nThe notebook\u2019s own questions");
+{ const all = () => ({ reading: { on: true, lv: 2 }, number: { on: true, lv: 3 }, reasoning: { on: true }, words: { on: true }, language: { on: false } });
+  const t = boot({ kids: ["a", "b", "c", "d"], grades: { a: "1", b: "1", c: "1", d: "1" }, lad: { a: all(), b: all(), c: all() },
+    ns: { b: { setup: { subjects: { reading: "own", math: "skip", language: "skip", science: "skip" } } }, c: { setup: { subjects: { reading: "own", math: "own" }, ownPractice: { reading: true } } } } });
+  const ctx = k => vm.runInContext("haNbContext(" + JSON.stringify(k) + ")", t.S), row = k => vm.runInContext("nbSetupRowHtml(" + JSON.stringify(k) + ")", t.S);
+  ok("a child on \"use yours\": the context is the one built before, untouched", ctx("a").ladders === t.S.lad.a && ctx("a").svyHeld === undefined && row("a") === "<setup-row>");
+  const b = ctx("b");
+  ok("own or skip: Read and answer, Number thinking and Word of the day are left out", b.ladders.reading.on === false && b.ladders.number.on === false && b.ladders.words.on === false);
+  ok("Thinking puzzles stay; a ladder that was off stays as it was; levels are kept", b.ladders.reasoning.on === true && b.ladders.language.on === false && b.ladders.reading.lv === 2 && b.other === 1);
+  ok("Mom\u2019s saved switches are not changed", t.S.lad.b.reading.on === true && t.S.lad.b.number.on === true && t.updates.length === 0 && t.sets.length === 0);
+  ok("the Customize card says what is left out and why", /svy-nb-note/.test(row("b")) && /Reading passages: Reading is on \u201CWe have our own\u201D/.test(row("b")) && /Number thinking: Math is on \u201CSkip\u201D/.test(row("b")) && row("b").indexOf("<setup-row>") === 0);
+  const c = ctx("c");
+  ok("\"Yes, a little\" keeps that row\u2019s question; the other row is still left out", c.ladders.reading.on === true && c.ladders.number.on === false && !/Reading passages/.test(row("c")));
+  ok("a child with no ladders: nothing to do", ctx("d").ladders === null && row("d") === "<setup-row>");
+  t.S._mom = false; ok("the note is Mom only", row("b") === "<setup-row>"); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

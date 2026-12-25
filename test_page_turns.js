@@ -165,8 +165,17 @@ for (const [kid, grade] of KIDS) {
   const L18 = day(w18.o), bbDays = DAYS.filter((d) => base.some((p) => p.day === d && p.name === "Brain break"));
   ok("a day with a Brain break can hold 4 work pages beside it when pages are waiting for a place", w18.o.pageTurns.waiting.filter((n) => A.indexOf(n) < 0).length === 0 || bbDays.some((d) => L18[d] === 4), [L18, w18.o.pageTurns.waiting]);
   // the other bands keep the plain turns
-  const a18 = run("ann", "1", 18, 9), a19 = run("ann", "1", 19, 9), c18 = run("cal", "5", 18, 9), c19 = run("cal", "5", 19, 9);
-  ok("1st–2nd and 5th–6th with room for all: nothing waits in either week (no every-other-week rule there)", [a18, a19, c18, c19].every((x) => x.o.pageTurns.waiting.length === 0));
+  const a18 = run("ann", "1", 18, 9), a19 = run("ann", "1", 19, 9), d18 = run("dee", "7", 18, 9), d19 = run("dee", "7", 19, 9);
+  ok("1st–2nd and 7th–8th with room for all: nothing waits in either week (no every-other-week rule there)", [a18, a19, d18, d19].every((x) => x.o.pageTurns.waiting.length === 0));
+  // 5th–6th: the same rule with its own lists (2026-12-25)
+  ok("the 5th–6th row is in the table", /"5-6": \{\s*rest: \{ "Brain break": 1 \},\s*every: \{[^}]*"Upper grammar": 1[^}]*\},\s*alt: \["Ratios and percents", "Before algebra", "Factors and multiples", "Word meanings", "Measure and graphs", "Lines and angles"\]/.test(BLK));
+  const A5 = ["Ratios and percents", "Before algebra", "Factors and multiples", "Word meanings", "Measure and graphs", "Lines and angles"], E5 = ["Multiplying and dividing", "Fractions and decimals", "Spell it", "Upper grammar", "Story words"];
+  const c18 = run("cal", "5", 18, 5), c19 = run("cal", "5", 19, 5), n5 = pagesOf(c18.b.student).filter((p) => p.day === "week").map((p) => p.name);
+  const hA5 = A5.filter((x) => n5.indexOf(x) >= 0), hE5 = E5.filter((x) => n5.indexOf(x) >= 0);
+  ok("5th–6th set-up prints at least one every-other-week page and one never-wait page", hA5.length >= 1 && hE5.length >= 1, [hA5, hE5, n5]);
+  ok("5th–6th: a never-wait page has a day in both weeks", hE5.every((x) => c18.o.pageTurns.days[x] && c19.o.pageTurns.days[x]));
+  ok("5th–6th: an every-other-week page prints in exactly one of two weeks in a row and waits in the other", hA5.every((x) => (!!c18.o.pageTurns.days[x]) !== (!!c19.o.pageTurns.days[x]) && (c18.o.pageTurns.days[x] ? c19 : c18).o.pageTurns.waiting.indexOf(x) >= 0));
+  ok("5th–6th: Brain break still prints", pagesOf(c18.o.student).filter((p) => p.name === "Brain break").length === pagesOf(c18.b.student).filter((p) => p.name === "Brain break").length);
 })();
 
 // (h) part 3: the paper prints in the order the week is done

@@ -15,8 +15,9 @@
 //      cards, rows only for habits a card is about, no answer on the child's page, a parent's-choice card never on it
 //   7. the fixture: test_fixtures/hs_path_out.js takes HSPATH out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HS56 = require("./test_fixtures/hs56_out.js");   // ⛑️ HS56 (the 5th–6th grade stages, 2026-12-25) is newer: this test reads the tree without it (test_hs56.js tests it)
+const HTML = HS56.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = HS56.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/hs_path_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
@@ -159,7 +160,7 @@ console.log("\n5. The parent's-choice stages");
     snap(); o.unitStageMoveUp("geography_path", "kidg", undefined, 11); snap(); o.unitStageMoveUp("geography_path", "kidg", undefined, 10); snap(); learnAll(o.G.masteryData, "kidg"); o.unitStageMoveUp("geography_path", "kidg"); snap();
     return [outp, o.G.writes.map(x => x[1])]; };
   let ga, gb; try { ga = J(walkGeo(a)); gb = J(walkGeo(b)); } catch (e) { ga = "T" + e.message; gb = ""; }
-  ok(ga === gb && /\[3,4,10,\[10,11(?:,12,13,14,15)?\]\]/.test(ga), "the Geography Path's side stages (Landmarks early, Maps & my community) answer exactly as before", ga.slice(0, 300)); }
+  ok(ga === gb && /\[3,4,10,\[10,11(?:,12,13,14,15)?(?:,16,17,18,19,20,21)?\]\]/.test(ga), "the Geography Path's side stages (Landmarks early, Maps & my community) answer exactly as before", ga.slice(0, 300)); }
 
 console.log("\n6. The notebook");
 const txt = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();

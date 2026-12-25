@@ -35666,6 +35666,30 @@ nbBudgetCardHtml=function(kid,pn){ const h=ownBudget0(kid,pn); try{ return ownBu
 const ownGames0=mpSettingsHtml;
 mpSettingsHtml=function(kid){ const h=ownGames0(kid); try{ return ownGamesSwap(h,kid); }catch(e){ return h; } };
 // OWNMORE_END
+// OWNNOTE_START — a note in the study session editor (2026-12-25; the last piece of her 2026-12-24 ask that the pace controls
+// "not be duplicated controls in mastery with drills … lets make it make sense"). The 🎚 Minutes a day dial (MLDIAL) also sets, on
+// each of its taps, a study session's New/day and Cards a sitting (a deck or Daily Study session that is not in the new-card
+// budget) and a Mix's Finish line. Those three STAY changeable here — one session can be given more than another, which the dial's
+// even split cannot do (the pick put to her 2026-12-25 as "Keep them changeable"; easy to change later). What was missing is
+// that nothing said the dial would set them again. So, for a child whose Minutes a day is SET, the editor shows one line under
+// those numbers: "🎚 <child>’s Minutes a day (N min) sets New/day and Cards a sitting each time it is changed. A change you make
+// here holds until then." No line for a session in the budget (the dial leaves its New/day alone), nor for a child with no
+// Minutes a day set. READ ONLY: no write, no stored key; the form, its buttons and its Save are untouched.
+function ownNoteHtml(kid,f){
+  const d=ownDial(kid); if(!d||!f) return "";
+  const what=f.kind==="mix"?"the Finish line":((f.kind==="deck"||f.kind==="all")&&!f.budgetRole)?"New/day and Cards a sitting":""; if(!what) return "";
+  return '<div class="own-note" style="font-size:11.5px;color:#334155;margin-top:6px;line-height:1.5">🎚 '+scpE((typeof scpKidName==="function")?scpKidName(kid):kid)+'’s Minutes a day ('+d.minutes+' min) sets '+what+' each time it is changed. A change you make here holds until then.</div>';
+}
+// Where the line goes in the form as drawn: under the Mix finish line's own hint, or right above "In the new-card budget".
+function ownNoteSwap(html,kid,f){
+  const note=ownNoteHtml(kid,f); if(!note||typeof html!=="string") return html;
+  if(f.kind==="mix"){ const m='done at this many; Keep going for the rest. 0 = all</div>', a=html.indexOf(m); return a<0?html:html.slice(0,a+m.length)+note+html.slice(a+m.length); }
+  const m='">In the new-card budget</div>', a=html.indexOf(m); if(a<0) return html;
+  const at=html.lastIndexOf('<div style="',a); return at<0?html:html.slice(0,at)+note+html.slice(at);
+}
+const ownSessForm0=_mhqRenderSessForm;
+_mhqRenderSessForm=function(kid){ const h=ownSessForm0(kid); try{ return ownNoteSwap(h,kid,(typeof mhqSessForm!=="undefined")?mhqSessForm:null); }catch(e){ return h; } };
+// OWNNOTE_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
@@ -60576,6 +60600,11 @@ l:[[1,2,"vinc/vince","conquer"],[1,3,"mob/mot/mote/mov","move"],[1,4,"brev","sho
 m:[["Time & change","chron","time",["chrono"],["chronological","synchronize","chronicle"]],["Time & change","morph","form or shape",0,["metamorphosis","morph","amorphous"]],["Time & change","neo-","new",["neo"],["neon","neonatal","neoclassical"]],["Time & change","retro-","backward",["retro"],["retrospect","retroactive","retrograde"]],["Time & change","post-","after",["post"],["postpone","postscript","postwar"]],
 ["People & feelings","bene","good",0,["benefit","beneficial","benefactor"]],["People & feelings","mal","bad",0,["malfunction","malice","malnutrition"]],["People & feelings","phil","love",["phile","philo"],["philosophy","philanthropy","Philadelphia"]],["People & feelings","path","feeling or suffering",["patho"],["sympathy","empathy","pathetic"]],["People & feelings","anthro","human",["anthrop","anthrope","anthropo"],["anthropology","philanthropy","anthropoid"]],["People & feelings","pseudo-","false",["pseudo","pseud"],["pseudonym","pseudoscience","pseudopod"]],
 ["How many & how much","mono-","one",["mono"],["monorail","monologue","monopoly"]],["How many & how much","hyper-","above or excessive",["hyper"],["hyperactive","hyperbole","hypersonic"]],["How many & how much","hypo-","below or under",["hypo"],["hypodermic","hypothermia","hypothesis"]],["How many & how much","super-","above",["super"],["superhero","supervise","superior"]],["How many & how much","arch","chief or ruler",["arche"],["monarch","archangel","architect"]],
+// WROMNI — omni- joins More roots (Adrienne 2026-12-25, "Build all five pieces", on the check of the all-grade units for 5th–6th
+// holes: of the 30 built-in 6th grade roots only "omni" had no Word Roots card). A NEW family's unit gets the card. starterVer stays
+// 1 on purpose: a family that already has the unit is offered nothing, so Ellis's saved "omni-" and Lincoln's "omni" stay the
+// waiting roots she sent to Our words on 2026-10-24, and neither boy gets a second card for the same root.
+["How many & how much","omni-","all",["omni"],["omnivore","omnipresent","omnidirectional"]],
 ["Where & which way","anti-","against",["anti"],["antibiotic","antifreeze","antidote"]],["Where & which way","circum-","around",["circum"],["circumference","circumnavigate","circumstance"]],["Where & which way","intra-","within",["intra"],["intramural","intravenous","intrastate"]],["Where & which way","syn-/sym-","together",["syn/sym"],["synonym","symphony","sympathy"]],
 ["Science words","bio","life",0,["biology","biography","antibiotic"]],["Science words","auto","self",0,["automatic","autograph","automobile"]],["Science words","macro","large",0,["macroscopic","macrocosm","macron"]],["Science words","photo","light",0,["photograph","photosynthesis","photon"]],["Science words","aqua","water",["aqu"],["aquarium","aquatic","aqueduct"]],["Science words","terra","land",["terr"],["terrain","territory","terrarium"]],
 ["See, say, carry","vis/vid","see",0,["visible","video","vision"]],["See, say, carry","spect","look",["spec"],["inspect","spectator","spectacles"]],["See, say, carry","cred","believe",0,["incredible","credit","credible"]],["See, say, carry","form","shape",0,["transform","uniform","formation"]],
@@ -61210,6 +61239,101 @@ MON_STAGES.push(
     ["Borrowing math",_msnF(15,[((p,b)=>["You borrow "+_msnD(p)+" and pay back "+_msnD(b)+", so what did borrowing cost?",_msnD(b-p)])(50,55),((p,r)=>["You borrow "+_msnD(p)+" at "+r+" percent interest for one year, so how much do you pay back?",_msnD(p+p*r/100)])(100,10),
       ((o,m)=>["You owe "+_msnD(o)+" and pay "+_msnD(m)+" a month, so how many months until it is paid?",(o/m)+" months"])(40,8),((c,m,n)=>["A bike costs "+_msnD(c)+" in cash or "+_msnD(m)+" a month for "+n+" months, so how much more is paying monthly?",_msnD(m*n-c)])(100,10,12)])]]});
 // MONEYSENSE_END
+// MONEY56_START — 🏦 Money Path stages 16–20, money for 5th and 6th grade (Adrienne 2026-12-25: "Build all five pieces", her
+// tap on the card under the check of the all-grade units for 5th–6th holes; this is piece 3, money. The check found the path
+// three or four stages short for that age: banks and checking, paychecks and taxes, investing — one card — and insurance and
+// risk — none — plus unit price and scams. Her rules: everything a kid learns in the notebook comes from a unit that is on and
+// feeds the drill (2026-12-18); "we actually need to merge these overlaps and make sure current families have credit for what
+// they have done" (2026-12-24)). Five stages follow Borrowing, in the same "Money" flip deck:
+//   16 Banks and ways to pay · 17 Paychecks and taxes · 18 Smart shopping · 19 Investing · 20 Risk, insurance and scams
+// The topics are the areas of the national personal finance standards the path did not reach (payment methods and accounts,
+// what changes net income, investing, risk and insurance, keeping private information safe). No tax rate, limit or date that
+// changes from year to year is on a card.
+// SHARED, NOT COPIED: unit price, sales, tips and sales tax are already cards of the Ratios, Percents & Negative Numbers
+// Path. Stage 18 takes those very cards (M56_SHARE: same deck, same name, same back, same family), so a child has ONE card
+// and credit in both units, whichever gets there first. They are read from that unit's own stage list when the decks are
+// built; a tree without that unit keeps Stage 18's own word cards only.
+// Stages 1–15 and their cards are not touched, so a child on the path keeps their place and every card's credit; a family
+// that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 4). Every Money card's
+// name starts with its stage's words (M56_PRE, joined to MSN_PRE) — notebooks.js NB_MONEY56 reads them for the weekly Money
+// Sense page. A number answer is worked out here from the card's own numbers. Money card names hold no "$", "." or "%" (they
+// are keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEY56.
+const M56_PRE={16:"Banking: ",17:"Paycheck: ",18:"Shopping: ",19:"Investing: ",20:"Risk: "};
+Object.assign(MSN_PRE,M56_PRE);
+const M56_SHARE_DECK="Ratios and Percents";
+// the families Stage 18 shares, in teaching order: [family, only the cards whose name matches (null = all of them)]
+const M56_SHARE=[["Unit rates",/ dollars /],["Using a unit rate",/ dollars /],["The better buy",null],["Sales",null],["Tips and tax",null]];
+MON_STAGES.push(
+  {n:16,label:"Banks and ways to pay",deck:"Money",fams:[
+    ["Bank accounts",_msnF(16,[["What is a checking account?","A bank account for the money you spend and pay bills with."],["What is a savings account?","A bank account for money you are keeping for later. It earns interest."],
+      ["What is a balance?","The amount of money in an account right now."],["What is a bank statement?","A list from the bank of everything that went into and out of an account."],
+      ["What is a credit union?","A kind of bank that is owned by its members."],["What keeps your money safe if a bank fails?","Deposit insurance from the government, up to a limit."],
+      ["What is a fee?","Money a bank or a business charges for a service."],["What is an overdraft?","Spending more than is in the account. Banks often charge a fee for it."]])],
+    ["Ways to pay",_msnF(16,[["What is a check?","A signed paper that tells your bank to pay someone from your account."],["What is a PIN?","A secret number that lets you use your card. Never share it."],
+      ["What is an ATM?","A machine where you can take out or put in money with your card."],["What is direct deposit?","Pay that goes straight into a bank account, with no paper check."],
+      ["What is an online payment?","Paying over the internet from a card or a bank account."],["Which is safer to carry on a trip, a lot of cash or a debit card?","A debit card. Lost cash is gone, but a lost card can be shut off."],
+      ["What should you look for on a bank statement?","Mistakes, and payments you did not make."]])],
+    ["Banking math",_msnF(16,[((a,b)=>["Your account has "+_msnD(a)+" and you deposit "+_msnD(b)+", so what is the balance?",_msnD(a+b)])(80,25),
+      ((a,b)=>["Your account has "+_msnD(a)+" and you pay "+_msnD(b)+" with your debit card, so what is the balance?",_msnD(a-b)])(60,18),
+      ((a,b,c)=>["Your account has "+_msnD(a)+", then you deposit "+_msnD(b)+" and take out "+_msnD(c)+", so what is the balance?",_msnD(a+b-c)])(40,15,20),
+      ((a,b)=>["Your account has "+_msnD(a)+" and you try to pay "+_msnD(b)+", so how much are you short?",_msnD(b-a)])(30,45)])]]},
+  {n:17,label:"Paychecks and taxes",deck:"Money",fams:[
+    ["Paycheck words",_msnF(17,[["What is gross pay?","All the pay you earn, before anything is taken out."],["What is a deduction?","Money taken out of your pay before you get it, like taxes."],
+      ["What is a pay stub?","The paper that shows your pay and everything taken out of it."],["What is a pay period?","The stretch of time one paycheck covers, like two weeks."],
+      ["Which is bigger, gross pay or net pay?","Gross pay. Net pay is what is left after the deductions."],["What is overtime?","Extra hours of work, often at higher pay."],
+      ["What do we call the person or business you work for?","An employer"],["What is a benefit at a job?","Something a job gives you besides pay, like health insurance or paid days off."]])],
+    ["Taxes",_msnF(17,[["What is income tax?","A tax on the money people earn."],["What is sales tax?","A tax added to the price of things you buy."],["What is property tax?","A tax on land and buildings that people own."],
+      ["What is Social Security?","A program, paid for by a tax on paychecks, that pays people who are retired or cannot work."],["What is Medicare?","A program, paid for by a tax on paychecks, that helps older people pay for health care."],
+      ["What is a tax return?","A form people send in each year that shows what they earned and what tax they owe."],["What is a tax refund?","Money you get back when more tax was taken out of your pay than you owed."]])],
+    ["Paycheck math",_msnF(17,[((h,w)=>["You work "+h+" hours at "+_msnD(w)+" an hour, so what is your gross pay?",_msnD(h*w)])(6,12),
+      ((g,d)=>["Your gross pay is "+_msnD(g)+" and "+_msnD(d)+" is taken out, so what is your net pay?",_msnD(g-d)])(200,40),
+      ((g,p)=>["Your gross pay is "+_msnD(g)+" and "+p+" percent is taken out for taxes, so what is your net pay?",_msnD(g-g*p/100)])(300,10),
+      ((w,h,d)=>["You earn "+_msnD(w)+" an hour and work "+h+" hours a day, so what do you earn in "+d+" days?",_msnD(w*h*d)])(15,8,5)])]]},
+  {n:18,label:"Smart shopping",deck:"Money",fams:[
+    ["Shopping words",_msnF(18,[["What is a unit price?","The price for one of something, like one ounce or one item."],["How do you find a unit price?","Divide the price by how many you get."],
+      ["What is the better buy?","The one with the lower unit price, if you will use all of it."],["Is the bigger package always the better buy?","No. Check the unit price, and buy only what you will use."],
+      ["What is a discount?","An amount taken off the price."],["What is a coupon?","A ticket or code that takes money off the price."],
+      ["What is a store brand?","A store\u2019s own product. It often costs less than a name brand."],["What is an impulse buy?","Something you buy all of a sudden, without planning to."],
+      ["What is a warranty?","A promise to fix or replace something if it breaks within a set time."],["What is a return policy?","A store\u2019s rules for bringing something back and getting your money back."],
+      ["What is comparison shopping?","Checking the price and the quality at more than one place before you buy."]])]]},
+  {n:19,label:"Investing",deck:"Money",fams:[
+    ["Investing words",_msnF(19,[["What is a stock?","A small piece of ownership in a company."],["What do we call a person who owns stock in a company?","A shareholder"],
+      ["What is a bond?","A loan you make to a company or a government. It pays you back with interest."],["What is a mutual fund?","A basket of many stocks or bonds that many people own together."],
+      ["What is a dividend?","A part of a company\u2019s profit that it pays to its shareholders."],["What is the stock market?","The place where people buy and sell stocks."],
+      ["What is a return on an investment?","The money an investment makes or loses."],["What is inflation?","Prices going up over time, so a dollar buys less."],
+      ["What is a retirement account?","An account for saving and investing for the years after you stop working."]])],
+    ["Risk and reward",_msnF(19,[["What is risk in investing?","The chance of losing some or all of your money."],["How do risk and return go together?","An investment that could earn more most often has more risk."],
+      ["What does it mean to diversify?","To spread your money over many investments, so one loss hurts less."],["Which has less risk, a savings account or a stock?","A savings account"],
+      ["Which has grown more over many years, savings accounts or stocks?","Stocks, but with ups and downs along the way."],["Why does it help to start investing when you are young?","The money has more years to grow."]])],
+    ["Investing math",_msnF(19,[((n,p)=>["You buy "+n+" shares at "+_msnD(p)+" each, so how much do you pay?",_msnD(n*p)])(5,10),
+      ((b,s)=>["You buy a share for "+_msnD(b)+" and sell it for "+_msnD(s)+", so what is your gain?",_msnD(s-b)])(20,26),
+      ((b,s)=>["You buy a share for "+_msnD(b)+" and sell it for "+_msnD(s)+", so what is your loss?",_msnD(b-s)])(30,24),
+      ((n,d)=>["You own "+n+" shares and each one pays a "+d+" dollar dividend, so how much do you get?",_msnD(n*d)])(10,2),
+      ((p,r)=>["An investment of "+_msnD(p)+" grows "+r+" percent in a year, so what is it worth then?",_msnD(p+p*r/100)])(200,10)])]]},
+  {n:20,label:"Risk, insurance and scams",deck:"Money",fams:[
+    ["Insurance words",_msnF(20,[["What is a risk?","The chance that something bad or costly will happen."],["What is insurance?","You pay a little on a schedule, and the insurance company pays most of a big cost if something bad happens."],
+      ["What is a premium?","The amount you pay for insurance, often every month."],["What is a deductible?","The part of a loss you pay yourself before the insurance pays the rest."],
+      ["What is an insurance claim?","Asking the insurance company to pay for a loss."],["What is an insurance policy?","The agreement that says what the insurance covers."],
+      ["What does health insurance help pay for?","Doctor visits, medicine and hospital care."],["What does car insurance help pay for?","Damage and injuries from a car crash."],
+      ["What does home insurance help pay for?","Damage to a home and the things in it, from a fire, a storm or a theft."],["How can you lower a risk without insurance?","Be careful: wear a helmet, lock your bike, and keep an emergency fund."]])],
+    ["Scams and staying safe",_msnF(20,[["What is a scam?","A trick to get your money or your private information."],["What is identity theft?","When someone uses your name and private information to steal money or to borrow in your name."],
+      ["What is phishing?","A fake message that pretends to be from a real company to get your password or your numbers."],["What information should you keep private?","Passwords, PINs, your Social Security number, and card and account numbers."],
+      ["A message says you won a prize but must pay first, so what should you do?","Do not pay and do not click. Tell a grown-up. It is a scam."],["What are warning signs of a scam?","It rushes you, asks you to keep a secret, asks for gift cards, or sounds too good to be true."],
+      ["A deal sounds too good to be true, so what is it most likely?","A scam"],["What makes a strong password?","It is long, hard to guess, different for every account and never shared."]])],
+    ["Insurance math",_msnF(20,[((p)=>["Insurance costs "+_msnD(p)+" a month, so how much is it for a year?",_msnD(p*12)])(10),
+      ((c,d)=>["A repair costs "+_msnD(c)+" and your deductible is "+_msnD(d)+", so how much does the insurance pay?",_msnD(c-d)])(800,100),
+      ((c,d)=>["A repair costs "+_msnD(c)+" and your deductible is "+_msnD(d)+", so how much do you pay?",_msnD(Math.min(c,d))+". The cost is less than the deductible, so you pay it all."])(300,500)])]]});
+// The decks, with Stage 18's shared cards: the other unit's own card (name, back, family), on that unit's own deck, in the
+// order above, after every Money card. A card it does not have (or a tree without that unit) is left out. Pure.
+function m56Shared(){ let src=null; try{ src=RPN_STAGES; }catch(e){ src=null; } if(!Array.isArray(src)) return [];
+  const out=[]; M56_SHARE.forEach(([fam,only])=>{ src.forEach(st=>(st.fams||[]).forEach(f=>{ if(f[0]!==fam||f[2]||!Array.isArray(f[1])) return;
+    f[1].forEach(c=>{ if(Array.isArray(c)&&(!only||only.test(c[0]))&&!out.some(x=>x.name===c[0])) out.push({name:c[0],def:c[1],family:fam}); }); })); });
+  return out; }
+const _monDecks15=_monDecks;
+_monDecks=function(){ const ds=_monDecks15(), sh=m56Shared(); if(!sh.length) return ds;
+  let o=Math.max(0,...ds.map(d=>d.cards.length?d.cards[d.cards.length-1].order:0));
+  return ds.concat([{ key:M56_SHARE_DECK, mode:"flip", introCap:2, groupBy:"family", cards:sh.map(c=>({name:c.name,def:c.def,family:c.family,stage:18,order:++o})) }]); };
+// MONEY56_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -61249,9 +61373,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:3,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense (＋ Add the new stages)
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:4,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense · 🏦 MONEY56: 4 = stages 16–20, money for 5th and 6th grade (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Then, for 5th and 6th grade: banks and ways to pay, paychecks and taxes, smart shopping (unit prices, sales and tips, on cards shared with the Ratios, Percents & Negative Numbers Path), investing, and risk, insurance and scams. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
@@ -62353,6 +62477,40 @@ function bigRecord(u){ const r=_bigBase(u), sums=r.decks[0], words=r.decks[1], p
   return r; }
 if(_bigBase) STARTER_UNITS.addsub_path=bigRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[BIG_PV]) STARTER_HOWTO[BIG_PV]={main:"Read the card out loud. They say the answer, then flip to check. For rounding, ask: which two tens (or hundreds) is it between, and which is closer? For what a digit is worth, name its place first: ones, tens, hundreds, thousands.",kid:"Say the answer out loud, then flip!"};
+// BIGBILLIONS_START — 🔢 Stage 19, Millions and billions (Adrienne 2026-12-25, "Build all five pieces", on the check of the
+// all-grade units for 5th–6th holes: the path "ends at a million; no billions card anywhere"). One more stage after Stage 18, in
+// the same Place Value deck: 10 of a place make the next one, what a digit is worth, expanded form, number words, bigger or
+// smaller, and rounding, for numbers from a million up into the billions. Stages 1 to 18, their cards and every child's place
+// stay exactly as they were. A family's copy gets the stage only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+// 2 → 3), and no child's list is written by that (nobody is past Stage 18). Mom starts a child on it on the Units tab; the
+// 🌱 button's 5th and 6th grade row for this path comes with the grade starts table's own follow-up. Every back is worked out by the code (bigPv; bbWords for the number words). The
+// notebooks' Big numbers page reads the cards (notebooks.js NB_BIGNUMS, its BIGBILLIONS lines). Nothing here writes.
+// Test: test_big_billions.js.
+// 3500000 → "three million five hundred thousand" · 2300000000 → "two billion three hundred million" (a whole number below a trillion)
+function bbWords(n){ if(!(n>0&&n<1e12)||n!==Math.floor(n)) return ""; if(n<1000000) return bigWords(n);
+  const b=Math.floor(n/1e9), m=Math.floor(n/1e6)%1000, r=n%1000000;
+  return [b?bigWords(b)+" billion":"",m?bigWords(m)+" million":"",r?bigWords(r):""].filter(Boolean).join(" "); }
+const BB_STAGE={n:19,label:"Millions and billions",deck:BIG_PV,fams:[
+    ["Millions and billions",[["raw","10 millions","10,000,000"],["raw","10 ten-millions","100,000,000"],["raw","10 hundred-millions","1,000,000,000"],
+      ["raw","How many millions make a billion?","1,000 millions"],["raw","How many zeros does one million have?","6 zeros"],
+      ["raw","How many zeros does one billion have?","9 zeros"],["raw","The 4 in 4,000,000 is how many times the 4 in 4,000?","1,000 times"]]],
+    ["What a digit is worth, millions and billions",[["val",3472081,3],["val",58206914,5],["val",61385207,1],["val",724906315,7],["val",905418362,9],["val",2640157389,2]]],
+    ["Expanded form, millions and billions",[["exp",4300000],["exp",25060000],["exp",708000400],["exp",3000500000]]],
+    ["Number words, millions and billions",[["words",3500000],["words",7250000],["words",42000000],["words",608300000],["words",1000000000],["words",2300000000]]],
+    ["Bigger or smaller, millions and billions",[["cmp",3472081,3427081,"bigger"],["cmp",9999999,10000001,"smaller"],["cmp",58206914,5820691,"bigger"],["cmp",724906315,742906315,"smaller"],
+      ["cmp",999999999,1000000000,"bigger"],["cmp",2640157389,2604157389,"smaller"]]],
+    ["Round to the nearest million and more",[["rnd",3472081,1000000],["rnd",7500000,1000000],["rnd",58206914,1000000],["rnd",24499999,1000000],["rnd",724906315,100000000],["rnd",2640157389,1000000000]]]]};
+function bbCard(c){ return c[0]==="words"?["Write it in digits: "+bbWords(c[1]),bigFmt(c[1])]:bigPv(c); }
+const _bbBase=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS.addsub_path:null;   // the eighteen-stage record, as it was
+function bbRecord(u){ const r=_bbBase(u), pv=r.decks.find(d=>d&&d.key===BIG_PV); if(!pv) return r;
+  let o=r.decks.reduce((n,d)=>n+((d&&d.cards)||[]).length,0);   // after every card the path had: none of those changes stage, order or back
+  BB_STAGE.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const x=bbCard(c); pv.cards.push({name:x[0],def:x[1],family:fam,stage:BB_STAGE.n,order:++o}); }));
+  r.stages=r.stages.concat([{n:BB_STAGE.n,label:BB_STAGE.label,weeklyFrom:0}]);
+  r.starterVer=3;   // 3 = stage 19, Millions and billions (＋ Add the new stages)
+  r.desc=r.desc+" Then one more stage for 5th and 6th grade: millions and billions.";
+  return r; }
+if(_bbBase) STARTER_UNITS.addsub_path=bbRecord;
+// BIGBILLIONS_END
 // BIGNUMS_END
 // ADDSUBPATH_END
 // MULDIVPATH_START — ✖️ Multiplying & Dividing Path: what × and ÷ mean, bigger multiplying and dividing, and word problems, as
@@ -63524,7 +63682,7 @@ const US_UNIT_ID="us_path";
 // a number is the front because two men have two numbers (Cleveland 22nd/24th, Trump 45th/47th). ➡ goes by stage number.
 // A version-1 family gets "＋ Add the new stages", nothing of theirs touched. Writes: none of its own.
 // More: NOTES_app_blocks.md § USPRES.
-const US_PATH_SHIP={ver:4,stages:[1,2,3,4,5,6,7,8,9,10]};   // the stages this code ships — 📜 USHIST added 5, 6, 8, 9 (ver 3); 🗳 USCIVTEST added 10 (ver 4)
+const US_PATH_SHIP={ver:5,stages:[1,2,3,4,5,6,7,8,9,10]};   // the stages this code ships — 📜 USHIST added 5, 6, 8, 9 (ver 3); 🗳 USCIVTEST added 10 (ver 4); 🧭 USWEST added 15 cards to 8 and 9 (ver 5, ＋ Add the new cards)
 function usShips(o,n){ return Array.isArray(o.stages)?o.stages.indexOf(n)>=0:n<=(o.upTo||0); }   // {stages:[…]} or a test's {upTo}
 // USPRES_END
 // The shell's stages and counts (us.js holds the same; test_us_path.js pins them equal)
@@ -63532,9 +63690,9 @@ const US_PATH_STAGES=[{n:1,label:"Symbols of America",weeklyFrom:0},{n:2,label:"
   {n:3,label:"Famous Americans",weeklyFrom:0,readyAt:21},{n:4,label:"How our government works",weeklyFrom:0,readyAt:27},
   {n:5,label:"Colonies, Revolution & Constitution",weeklyFrom:0,readyAt:33},{n:6,label:"The Bill of Rights & all 27 amendments",weeklyFrom:0,readyAt:26},   // 📜 USHIST
   {n:7,label:"Presidents in order",weeklyFrom:0,readyAt:42},   // 🎩 USPRES
-  {n:8,label:"A growing nation & the Civil War",weeklyFrom:0,readyAt:22},{n:9,label:"America in the world, 1865–today",weeklyFrom:0,readyAt:23},   // 📜 USHIST
+  {n:8,label:"A growing nation & the Civil War",weeklyFrom:0,readyAt:30},{n:9,label:"America in the world, 1865–today",weeklyFrom:0,readyAt:28},   // 📜 USHIST · 🧭 USWEST: 22 of 25 → 30 of 34, 23 of 26 → 28 of 32 (the same share)
   {n:10,label:"The citizen's test",weeklyFrom:0,readyAt:110}];   // 🗳 USCIVTEST
-const US_PATH_STAGE_CARDS={1:11,2:16,3:24,4:30,5:37,6:30,7:47,8:25,9:26,10:124};
+const US_PATH_STAGE_CARDS={1:11,2:16,3:24,4:30,5:37,6:30,7:47,8:34,9:32,10:124};
 const US_PATH_DESC="From the flag and the Liberty Bell to the citizenship test, one stage at a time. Symbols of America first (Pre-K–K), then the holidays and the presidents every kid knows, famous Americans, how our government works, the 13 colonies and the founding, all 27 amendments, every president in order, a growing nation and the Civil War, America in the world, and last the citizen's test: the 2025 civics test's questions in kid words. A real picture, a drawing or a map on every card but the test's.";
 function usLib(){ const w=(typeof window!=="undefined")?window:null; return (w&&w.HoweUS&&Array.isArray(w.HoweUS.cards))?w.HoweUS:null; }
 // The record. o = {ver, stages} (US_PATH_SHIP; a test passes {ver, upTo}). fam = the family's copy when STARTERUP asks.
@@ -63915,6 +64073,105 @@ function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:
   decks:_whDecks(), visuals:_whVisuals() }; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WH_DECK]) STARTER_HOWTO[WH_DECK]={main:"Read the name out loud. They say who or what it was, where in the world, and about when, then flip to check. The idea, the place and the right part of history count more than the exact year. Find the place on a map.",kid:"Say who, where and when. Then flip!"};
+// WHDEEP_START — 💡 World History for older kids: a "why it mattered" side for stages 7–10, and cards for the thin topics
+// (Adrienne 2026-12-25, "Build all five pieces", on the check of the all-grade units for 5th–6th grade holes: World History had
+// "who/where/when cards only, no why it mattered", and about one card each for feudal Japan, early Russia, the French and
+// Industrial Revolutions, none for Latin American independence; her rule 2026-12-18: everything a kid learns in the notebook
+// comes from a unit that is on and feeds the drill). Nothing above this mark changes: this piece wraps the unit's record.
+//   · MORE WHO, WHERE AND WHEN CARDS (WHD_MORE), same deck, same kind of back, in new groups of the stage they belong to:
+//     Japan of the shoguns (7) · Early Russia (9) · Russia's empress, France in revolution, Life in the factory age, Freedom in
+//     Latin America, Japan opens (10). They are added AFTER the cards the deck has, so no card a child holds changes its order.
+//   · A SIDE DECK, "Why It Mattered" (side: it follows the stage and never holds it back — the spell-it deck's rule), on
+//     stages 7–10, the 4th–6th grade stages. A card's front is a NAME, "Why the printing press mattered"; the child says in
+//     their own words what changed because of it, then flips: the back gives one true reason. One new card at a time. Never a
+//     question with its answer showing; stages 1–6 and 11–12 have none yet.
+//   · A family that has the unit gets all of it through ＋ Add the new cards (starterVer 3, Mom's tap): a child at or past a
+//     stage gets that stage's new who/where/when cards after what is there; a "why" card comes with the next stage a child
+//     starts. No child's card, back or place is touched.
+//   · NOTEBOOK: the My timeline page (notebooks.js, the piece with this name inside the timeline's block) puts the new cards
+//     on the line and adds a "Why did it matter?" box for a child who has "why" cards.
+// Reads only: nothing in this block saves anything. More: NOTES_app_blocks.md § WHDEEP.
+const WHD_DECK="Why It Mattered";
+// [stage, group, cards] — a card is written the way WH_STAGES writes one.
+const WHD_MORE=[
+  [7,"Japan of the shoguns",[
+    ["Shogun","p","the top general of Japan, who held the real power while the emperor kept only his title","Japan","the first one ruled from 1192",1192],
+    ["Kamikaze storms","t","two great storms that wrecked the Mongol fleets sent to invade Japan; the name means \u201Cdivine wind\u201D","the sea off Japan","1274 and 1281",1274],
+    ["Daimyo","p","the great lords of Japan, who owned the land and kept armies of samurai","Japan","strongest from about 1467 to 1868",1467],
+    ["Tokugawa shoguns","p","the family of rulers who kept Japan at peace, and shut out almost all foreigners, for 250 years","Edo, the city now called Tokyo","1603 to 1868",1603,"\u{1F3EF}"]]],
+  [9,"Early Russia",[
+    ["Kievan Rus","t","the first great state of the eastern Slavs, a land of river trading towns begun by Viking princes; Russia, Ukraine and Belarus all trace their beginnings to it","ruled from Kyiv","about 880 to 1240",880],
+    ["Ivan the Great","p","the grand prince of Moscow who ended 240 years of Mongol rule and made his country three times as big","Moscow, in Russia","he broke free of the Mongols in 1480",1480],
+    ["Ivan the Terrible","p","the first ruler crowned tsar of all Russia; he widened the country and ruled by fear","Moscow, in Russia","crowned in 1547",1547,"\u{1F451}"]]],
+  [10,"Russia\u2019s empress",[
+    ["Catherine the Great","p","an empress who ruled for 34 years, won her country a coast on the Black Sea and filled it with art and schools","Russia","1762 to 1796",1762,"\u{1F451}"]]],
+  [10,"France in revolution",[
+    ["Storming of the Bastille","t","an angry crowd took a royal prison and fort; France still keeps the day, July 14, as its national holiday","Paris, in France","July 14, 1789",1789],
+    ["Rights of Man","t","a paper written by France\u2019s new assembly that said all men are born free and equal in rights","Paris, in France","August 1789",1789,"\u{1F4DC}"],
+    ["Louis XVI","p","the last king of France before the revolution; he and his queen, Marie Antoinette, were put to death","Versailles and Paris, in France","1793",1793],
+    ["Reign of Terror","t","the darkest year of the revolution, when thousands of people judged to be its enemies were put to death","France","1793 to 1794",1793]]],
+  [10,"Life in the factory age",[
+    ["Spinning jenny","t","a machine that let one worker spin many threads at once","England","about 1764",1764,"\u{1F9F5}"],
+    ["Factory cities","t","towns such as Manchester that grew huge, crowded and smoky as people left their farms to work in mills","Britain","about 1800 to 1850",1800],
+    ["Factory children","p","boys and girls as young as six who worked long days in mills and mines, until new laws limited it","Britain","the first strong law came in 1833",1833],
+    ["Telegraph","t","a way to send messages along a wire in dots and dashes, in minutes and not weeks","first in Britain and the United States","1837 to 1844",1837]]],
+  [10,"Freedom in Latin America",[
+    ["Miguel Hidalgo","p","a priest whose call, the \u201CCry of Dolores\u201D, began Mexico\u2019s fight to be free of Spain","Dolores, in Mexico","September 16, 1810",1810],
+    ["Jos\u00E9 de San Mart\u00EDn","p","a general who led an army over the Andes Mountains and helped free Argentina, Chile and Peru","South America","he crossed the Andes in 1817",1817,"\u26F0\uFE0F"],
+    ["Pedro I of Brazil","p","a Portuguese prince who declared Brazil free of Portugal and became its first emperor","Brazil","1822",1822]]],
+  [10,"Japan opens",[
+    ["Black ships","t","American warships, led by Commodore Perry, that pushed Japan to open its ports to trade","Edo Bay, in Japan","1853",1853,"\u{1F6A2}"],
+    ["Meiji Restoration","t","the shoguns\u2019 rule ended, the emperor led again, and Japan hurried to build railways, factories and a modern navy","Japan","1868",1868]]]];
+// [stage, cards] — a card = [what the name says mattered ("Why <this> mattered"), one true reason: what changed because of it].
+const WHD_WHY=[
+  [7,[
+    ["the House of Wisdom","Its scholars saved and translated the books of Greece, Persia and India and added new math and medicine. Europe later learned from their work."],
+    ["gunpowder","Guns and cannons could break castle walls and armor, so knights and castles lost their power and war changed everywhere."],
+    ["the Mongol Empire","It joined much of Asia and Europe under one rule, so traders, ideas and inventions, and sickness too, could travel the whole Silk Road."],
+    ["Marco Polo","His book made Europeans eager for the riches of Asia. Later explorers, Columbus among them, went looking for a way to reach them."],
+    ["Mansa Musa","His journey showed the world how rich Mali was. Mapmakers in Europe drew him holding gold, and traders and scholars came to Timbuktu."],
+    ["Zheng He","His voyages showed that China could rule the seas. Then China stopped sailing, and the oceans were left open to the ships of Europe."],
+    ["the shoguns","For almost 700 years warriors, not the emperor, ruled Japan, and the samurai way of loyalty and honor shaped its life."]]],
+  [8,[
+    ["corn","First grown in Mexico, it fed the great cities of the Americas, and today it feeds people and animals all over the world."],
+    ["the Maya","They worked out writing, a calendar, the number zero and the paths of the stars on their own, with no help from Europe or Asia."],
+    ["Tenochtitlan","It was one of the biggest cities in the world, with stone roads over the water, canals and floating gardens. It shows how skilled Aztec builders were."],
+    ["the Inca roads","About 25,000 miles of roads and rope bridges let runners, armies and food reach every part of a mountain empire that had no horses and no carts."],
+    ["Cahokia","It shows that North America had a large city and trade across half a continent long before Europeans came."]]],
+  [9,[
+    ["the Renaissance","People began to look closely at the world and at people for themselves, which led to new art, new science and new inventions."],
+    ["the printing press","Books became quick and cheap to make, so many more people learned to read and new ideas spread fast."],
+    ["Columbus","His voyages joined two halves of the world. Plants, animals, people and sicknesses crossed the ocean, and life changed on both sides, with great loss for Native peoples."],
+    ["the sea route to India","Spices and silk could now reach Europe by ship, so trade, riches and power moved to the countries on the Atlantic Ocean."],
+    ["Magellan","His voyage showed how big the Earth really is, that the oceans are joined, and that a ship can sail all the way around."],
+    ["the Reformation","The one church of western Europe split into Catholic and Protestant churches, and many more people began to read the Bible in their own language."],
+    ["Copernicus and Galileo","They showed that the Earth goes around the sun, and that we learn about nature by looking and measuring, not only from old books."]]],
+  [10,[
+    ["Isaac Newton","His laws explained how things move on Earth and in the sky with the same few rules, so science could now say what would happen before it did."],
+    ["Peter the Great","He turned Russia toward Europe, with a navy, new schools and a port on the sea, and made it one of the great powers."],
+    ["the Enlightenment","Its ideas, that all people have rights and that rulers need the people\u2019s consent, led to the American and French Revolutions."],
+    ["the steam engine","Machines no longer needed muscle, wind or water. Factories, trains and ships could run anywhere, and far faster."],
+    ["the Industrial Revolution","Most people had been farmers. Now they moved to cities and worked for wages, and goods became cheap, though the work was long and unsafe at first."],
+    ["the French Revolution","It spread the idea that people are citizens with equal rights, not the subjects of a king, and other countries followed."],
+    ["the Haitian Revolution","It was the only time enslaved people won both their freedom and a country of their own, and it gave hope to others who were enslaved."],
+    ["Napoleon","His armies carried new laws across Europe. His wars also let Spain\u2019s colonies break free, and he sold Louisiana to the United States."],
+    ["Latin American freedom","In about 20 years Spain and Portugal lost nearly all their lands in the Americas, and many new countries were born."],
+    ["germ theory","Once people knew that germs cause sickness, clean water, hand washing and vaccines saved millions of lives."],
+    ["the Meiji Restoration","In one lifetime Japan went from samurai and closed ports to railways, factories and a modern navy, the first country in Asia to do so."]]]];
+function whdWhyName(x){ return "Why "+x+" mattered"; }
+// The unit's record with this piece on it: the cards above after the deck's own, the side deck, starterVer 3.
+function whdRecord(){
+  const r=whUnitRecord(), d=r.decks.find(x=>x.key===WH_DECK), lab={}; WH_STAGES.forEach(s=>{ lab[s.n]=s.label; });
+  let o=d.cards.reduce((m,c)=>Math.max(m,c.order||0),0), ow=0;
+  WHD_MORE.forEach(([n,fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:whBack(c),family:fam,stage:n,order:++o}); if(c[6]) r.visuals[WH_DECK+"_"+c[0]]=c[6]; }));
+  const why=[]; WHD_WHY.forEach(([n,cs])=>cs.forEach(c=>why.push({name:whdWhyName(c[0]),def:c[1],family:"Why: "+lab[n],stage:n,order:++ow})));
+  r.decks.push({key:WHD_DECK,mode:"flip",introCap:1,groupBy:"family",side:true,cards:why});
+  r.starterVer=3;   // 3 = the thin-topic cards and the Why It Mattered side deck (＋ Add the new cards)
+  r.desc+=" From stage 7 on, a second kind of card asks why it mattered: the card names something, the child says what changed because of it, then flips to check.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whdRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WHD_DECK]) STARTER_HOWTO[WHD_DECK]={main:"Read the card out loud. They tell you in their own words why it mattered: what changed because of it. Then flip to check. The card gives one reason; any true reason counts. Ask \u201CWhat happened next?\u201D",kid:"Say why it mattered. Then flip!"};
+// WHDEEP_END
 // WORLDHIST_END
 // FAITHCARDS_START — ✝ a unit card can belong to one family version: secular or Christian (her words 2026-12-24, on the World
 // History cards about religion: "im secular but i do think their will be religious versions needed as well so probably need to
@@ -64402,6 +64659,180 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[GEOM_REGIONS_DECK]={main:"Read the name; they say what it is or where it is, in their own words, then flip to check. Find it on a map of the United States together and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
   STARTER_HOWTO[GEOM_STATE_DECK]={main:"Read the question about your state; they answer, then flip to check. Find your state and the states that touch it on a map. Your state's bird, flower and nickname are for the notebook page, or add them here as your own cards.",kid:"Answer about our state, then flip!"}; }
 // GEOMAPS_END
+// GEO56_START — 🌐 GEOGRAPHY PATH, Stages 16–21 · six SIDE stages for 5th–6th grade: Finding places on the globe, Time zones,
+// Climate and kinds of land, World regions, People and places, Great lakes and deserts (Adrienne 2026-12-25, on the check of
+// the all-grade units for 5th–6th holes: she chose "Build all five pieces"; Geography was the biggest hole: past 4th grade
+// the path only named places). Her rules: everything in the notebook comes from a unit that is on and feeds the drill
+// (2026-12-18); a lower-level skill a hole leans on is hooked to the stage that already teaches it (2026-12-25).
+//   · LOWER LEVEL, hooked up and not written twice: the globe and map words of Stages 2, 4 and 12 (equator, hemispheres, lines
+//     of latitude and longitude, prime meridian, coordinates, time zone, biome, tundra …) are SHARED by the new stages through
+//     stage.also (the 3rd–4th stages' own mechanism). A child who starts here in 5th grade gets those cards on the first day;
+//     a child who has them keeps them and their place on the ladder.
+//   · New cards (114): 16 globe words and questions, 19 climate and land cards and 22 people-and-places cards on the
+//     Geography deck; a Time Zones deck (19), a World Regions deck (17) and a Lakes & Deserts deck (21). No new name is a card
+//     of this unit already (test_geo56.js). Lakes and deserts are Core Knowledge's 5th and 6th grade lists; time zones use the
+//     50 states' six zones; the 24-hour clock is taught here because no other unit has it.
+//   · Kids on the path KEEP THEIR PLACE (the side stages' rule): stages 1–15 are untouched; 16–21 are side-only with openFrom 1,
+//     offered beside ➡ in their own menu ("or a 5th–6th grade side stage…"; one menu for each grade band). A child who came
+//     from the path goes back to it with ➡. A child who STARTED on one of these (a new 5th or 6th grader) goes on to the next
+//     5th–6th stage with ➡, in order, and to the path after the last one.
+//   · Drill and paper together: while a child is ON one of these stages the unit's notebook insert reads that stage's cards,
+//     and notebooks.js NB_GEO56 adds boxes to the weekly maps page from the cards the child holds.
+//   · A family's existing copy gets all of it only through ＋ Add the new stages (Mom's tap; starterVer 7 → 8). Nothing in
+//     this block writes anything. It changes no line outside itself: it wraps the four helpers of the 3rd–4th stages.
+const G56_PICK="5th\u20136th", G56_TIME_DECK="Time Zones", G56_REGION_DECK="World Regions", G56_LAKES_DECK="Lakes & Deserts";
+// New cards: [name, back, emoji or ""], by family. A name is a database key: no periods (a back may hold them).
+const G56_WORDS={
+  16:[["Lines on the globe",[["degrees","the units that latitude and longitude are measured in; the sign is \u00B0","\u{1F4D0}"],
+      ["parallels","another name for the lines of latitude; they never meet",""],["meridians","another name for the lines of longitude; they all meet at the two poles",""],
+      ["Tropic of Cancer","the line of latitude at about 23\u00BD\u00B0 north; the Sun is straight overhead there in June","\u2600\uFE0F"],
+      ["Tropic of Capricorn","the line of latitude at about 23\u00BD\u00B0 south; the Sun is straight overhead there in December","\u2600\uFE0F"],
+      ["the tropics","the warm part of the Earth between the Tropic of Cancer and the Tropic of Capricorn","\u{1F334}"],
+      ["Arctic Circle","the line of latitude at about 66\u00BD\u00B0 north, around the North Pole","\u2744\uFE0F"],
+      ["Antarctic Circle","the line of latitude at about 66\u00BD\u00B0 south, around Antarctica","\u{1F427}"],
+      ["absolute location","the exact spot of a place, given by its latitude and longitude","\u{1F4CD}"],
+      ["relative location","where a place is compared with other places, like north of the river",""]]],
+    ["Reading coordinates",[["Which comes first in coordinates, latitude or longitude?","Latitude, then longitude",""],
+      ["What is the latitude of the equator?","0\u00B0",""],["What is the latitude of the North Pole?","90\u00B0 north",""],
+      ["What is the longitude of the prime meridian?","0\u00B0",""],["Which two hemispheres is the United States in?","The Northern and the Western Hemispheres","\u{1F30E}"],
+      ["What is the highest number of degrees of longitude?","180\u00B0",""]]]],
+  18:[["Climates",[["tropical climate","hot all year; found near the equator","\u{1F334}"],["temperate climate","warm summers and cool or cold winters; found between the tropics and the polar circles","\u{1F342}"],
+      ["polar climate","cold all year; found near the North and South Poles","\u{1F9CA}"],["arid","very dry, with little rain","\u{1F3DC}\uFE0F"],
+      ["monsoon","a season of heavy rain brought by winds from the sea, as in India","\u{1F327}\uFE0F"],["rain shadow","the dry side of a mountain range, where little rain falls",""],
+      ["growing season","the part of the year that is warm enough for crops to grow","\u{1F33D}"]]],
+    ["Kinds of land",[["grassland","wide, open land covered with grass, with few trees","\u{1F33E}"],["steppe","a dry, cool grassland, as in Central Asia",""],
+      ["prairie","the grassland in the middle of North America","\u{1F9AC}"],["deciduous forest","a forest of trees that lose their leaves in the fall","\u{1F341}"],
+      ["permafrost","ground that stays frozen all year",""],["vegetation","the plants that grow in a place","\u{1F33F}"],
+      ["marshland","low, wet land where reeds and grasses grow","\u{1F986}"],["rainfall","how much rain falls on a place",""]]],
+    ["Why climates differ",[["Why is it hotter near the equator?","The Sun's light hits the Earth most directly there","\u2600\uFE0F"],
+      ["Why are mountain tops cold?","The air gets colder the higher you go","\u{1F3D4}\uFE0F"],
+      ["How does the ocean change the climate of a coast?","It keeps the coast milder: cooler in summer and warmer in winter","\u{1F30A}"],
+      ["How is climate different from weather?","Weather is what the air is like today; climate is what it is usually like over many years",""]]]],
+  20:[["People",[["population density","how crowded a place is: how many people live on each square mile","\u{1F465}"],["census","an official count of all the people in a country",""],
+      ["culture","the way of life of a group of people: their language, food, beliefs, music and customs","\u{1F3AD}"],["migration of people","people moving from one place to live in another",""],
+      ["immigrant","a person who comes to live in a new country","\u{1F6C2}"],["urban","in or about a city","\u{1F3D9}\uFE0F"],["rural","in or about the countryside","\u{1F33B}"],
+      ["suburb","a town or neighborhood at the edge of a city","\u{1F3E1}"],["settlement","a place where people have made their homes",""],["official language","the language the government of a country uses",""]]],
+    ["Work and trade",[["agriculture","farming: growing crops and raising animals","\u{1F69C}"],["industry","making goods in factories; also one kind of business","\u{1F3ED}"],
+      ["irrigation","bringing water to dry land so crops can grow","\u{1F4A7}"],["raw material","something from nature that goods are made from, like wood, oil or cotton","\u{1FAB5}"],
+      ["imports","goods a country buys from other countries","\u{1F4E5}"],["exports","goods a country sells to other countries","\u{1F4E4}"],
+      ["economy","the way a place makes, sells and buys goods and services",""],["port city","a city on the water where ships load and unload goods","\u{1F6A2}"],
+      ["landlocked","having no coast on the sea",""]]],
+    ["Why people live where they do",[["Why did most early cities grow beside rivers?","Rivers gave water, food, good soil and a way to travel","\u{1F3DE}\uFE0F"],
+      ["Why do few people live in deserts and polar lands?","There is too little water, or it is too cold, to grow food",""],
+      ["What are the five themes of geography?","Location, place, people and their land, movement, and regions","\u{1F9ED}"]]]]};
+const G56_TIME_CARDS=[
+  ["Why the time changes",[["Why is it day in one place and night in another?","The Earth spins, so only half of it faces the Sun at a time","\u{1F317}"],
+    ["How long does the Earth take to spin around once?","24 hours, which is one day","\u{1F30D}"],["How many main time zones does the Earth have?","24, one for each hour of the day","\u{1F553}"],
+    ["When you travel east into a new time zone, is it later or earlier?","Later: set the clock ahead one hour","\u27A1\uFE0F"],
+    ["When you travel west into a new time zone, is it later or earlier?","Earlier: set the clock back one hour","\u2B05\uFE0F"],
+    ["International Date Line","the line in the Pacific Ocean, near 180\u00B0 longitude, where the calendar day changes","\u{1F4C5}"],
+    ["daylight saving time","setting the clocks one hour ahead in spring and back in fall, so summer evenings stay light longer","\u{1F305}"]]],
+  ["Time zones of our country",[["Eastern Time","the time zone of the East Coast, from Maine to most of Florida","\u{1F5FD}"],
+    ["Central Time","the time zone of the middle of our country, one hour earlier than Eastern Time","\u{1F33E}"],
+    ["Mountain Time","the time zone of the Rocky Mountain states, two hours earlier than Eastern Time","\u{1F3D4}\uFE0F"],
+    ["Pacific Time","the time zone of the West Coast, three hours earlier than Eastern Time","\u{1F307}"],
+    ["How many time zones do the 50 states use?","Six: Eastern, Central, Mountain, Pacific, Alaska and Hawaii",""],
+    ["When it is noon in New York, what time is it in Los Angeles?","9 in the morning",""],["When it is 3 PM in Chicago, what time is it in New York?","4 PM",""]]],
+  ["The 24-hour clock",[["24-hour clock","a way to write the time that counts the hours from 0 to 23, with no AM or PM","\u{1F55B}"],
+    ["What is 15:00 on a 12-hour clock?","3 PM",""],["What is 8 PM on a 24-hour clock?","20:00",""],["What is 00:00 on a 12-hour clock?","12 midnight",""],
+    ["How do you change a PM time to 24-hour time?","Add 12 to the hour (12 PM stays 12)",""]]]];
+const G56_REGION_CARDS=[
+  ["The Americas",[["Central America","the narrow land between Mexico and South America, from Guatemala and Belize to Panama","\u{1F30E}"],
+    ["The Caribbean","the sea and the islands southeast of the United States, such as Cuba, Jamaica and Haiti","\u{1F3DD}\uFE0F"],
+    ["Latin America","Mexico, Central America, South America and much of the Caribbean, where most people speak Spanish or Portuguese","\u{1F30E}"]]],
+  ["Europe",[["Scandinavia","the far north of Europe: Norway, Sweden and Denmark","\u{1F1F8}\u{1F1EA}"],["The British Isles","the islands off northwest Europe: Great Britain, Ireland and many small ones","\u2614"],
+    ["Western Europe","the countries on the Atlantic side of Europe, such as France, Spain and the Netherlands","\u{1F30D}"],
+    ["Eastern Europe","the countries on the side of Europe nearer Asia, such as Poland, Ukraine and Romania","\u{1F30D}"]]],
+  ["Africa and the Middle East",[["The Middle East","the lands where Asia, Africa and Europe meet, such as Saudi Arabia, Iran, Iraq, Israel and Egypt","\u{1F54C}"],
+    ["North Africa","the part of Africa along the Mediterranean Sea and the Sahara, from Morocco to Egypt","\u{1F42A}"],
+    ["Sub-Saharan Africa","all of Africa south of the Sahara","\u{1F418}"]]],
+  ["Asia and the Pacific",[["Central Asia","the lands in the middle of Asia, such as Kazakhstan and Uzbekistan","\u{1F30F}"],
+    ["South Asia","India and its neighbors, such as Pakistan, Bangladesh and Nepal","\u{1F30F}"],["East Asia","China, Japan, Mongolia, North Korea and South Korea","\u{1F30F}"],
+    ["Southeast Asia","the mainland and the islands south of China and east of India, such as Vietnam, Thailand and Indonesia","\u{1F30F}"],
+    ["Siberia","the huge, cold northern part of Asia, in Russia","\u{1F328}\uFE0F"],["The Pacific Islands","thousands of islands in the Pacific Ocean, such as Fiji, Samoa and Tonga","\u{1F3DD}\uFE0F"],
+    ["The Arctic","the cold lands and the frozen sea around the North Pole","\u{1F43B}\u200D\u2744\uFE0F"]]]];
+// Core Knowledge's 5th grade "Great Lakes of the World" and 6th grade "Great Deserts of the World", the back worded the way the
+// path's Rivers & mountains cards are: the continent first.
+const G56_LAKE_CARDS=[
+  ["Great lakes of the world",[["Caspian Sea","Europe and Asia; the largest lake in the world, and its water is salty","\u{1F30A}"],
+    ["Lake Superior","North America; the largest of the Great Lakes","\u{1F30A}"],["Great Salt Lake","North America; the United States (Utah)","\u{1F9C2}"],
+    ["Lake Titicaca","South America; high in the Andes, between Peru and Bolivia","\u{1F3D4}\uFE0F"],["Lake Maracaibo","South America; Venezuela","\u{1F30A}"],
+    ["Lake Victoria","Africa; the largest lake in Africa","\u{1F30A}"],["Lake Tanganyika","Africa; one of the deepest lakes in the world","\u{1F30A}"],
+    ["Lake Chad","Africa; at the south edge of the Sahara","\u{1F30A}"],["Lake Baikal","Asia; Russia; the deepest lake in the world","\u{1F30A}"],
+    ["Aral Sea","Asia; a salt lake that has shrunk to a small part of what it was","\u{1F3DC}\uFE0F"]]],
+  ["Great deserts of the world",[["Sahara Desert","Africa; the north; the largest hot desert in the world","\u{1F42A}"],
+    ["Kalahari Desert","Africa; the south","\u{1F3DC}\uFE0F"],["Arabian Desert","Asia; the Arabian Peninsula","\u{1F3DC}\uFE0F"],["Gobi Desert","Asia; Mongolia and China","\u{1F3DC}\uFE0F"],
+    ["Great Sandy Desert","Australia; the northwest","\u{1F3DC}\uFE0F"],["Mojave Desert","North America; the United States (mostly California and Nevada)","\u{1F335}"],
+    ["Sonoran Desert","North America; the United States and Mexico","\u{1F335}"],["Chihuahuan Desert","North America; Mexico and the United States","\u{1F335}"],
+    ["Atacama Desert","South America; Chile; one of the driest places on Earth","\u{1F3DC}\uFE0F"],["Patagonian Desert","South America; Argentina","\u{1F3DC}\uFE0F"],
+    ["Which continent is the largest desert of all, a cold one?","Antarctica","\u{1F9CA}"]]]];
+// The cards each stage shares with the stage that owns them ("Deck|card name", in teaching order): the lower level, hooked up.
+const G56_ALSO={
+  16:["equator","North Pole","South Pole","Northern Hemisphere","Southern Hemisphere","Eastern Hemisphere","Western Hemisphere","lines of latitude","lines of longitude","prime meridian","coordinates"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  17:["time zone","prime meridian"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  18:["biome","rainforest","savanna","desert","tundra","taiga","oasis","precipitation","elevation"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  19:[GEO_DECK_KEYS.words+"|continent",GEOM_REGIONS_DECK+"|region"],
+  20:[GEO_DECK_KEYS.words+"|border","Maps & Community|trade","Maps & Community|goods","Maps & Community|services"],
+  21:[GEO_DECK_KEYS.words+"|lake",GEO_DECK_KEYS.words+"|desert",GEO_DECK_KEYS.country+"|Great Lakes"] };
+// readyAt: a few stubborn cards never hold a child back (the path's own rule).
+const G56_STAGES=[{n:16,label:"Finding places on the globe (5th\u20136th)",weeklyFrom:0,readyAt:23,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:17,label:"Time zones (5th\u20136th)",weeklyFrom:0,readyAt:18,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:18,label:"Climate and kinds of land (5th\u20136th)",weeklyFrom:0,readyAt:24,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:19,label:"World regions (5th\u20136th)",weeklyFrom:0,readyAt:16,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:20,label:"People and places (5th\u20136th)",weeklyFrom:0,readyAt:22,openFrom:1,sideOnly:true,pick:G56_PICK},
+  {n:21,label:"Great lakes and deserts (5th\u20136th)",weeklyFrom:0,readyAt:21,openFrom:1,sideOnly:true,pick:G56_PICK}];
+const G56_MAIN={16:GEO_DECK_KEYS.words,17:G56_TIME_DECK,18:GEO_DECK_KEYS.words,19:G56_REGION_DECK,20:GEO_DECK_KEYS.words,21:G56_LAKES_DECK};
+function g56Is(u){ return !!(u&&(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)); }
+// The record: after the 3rd–4th stages, the new words onto the Geography deck, the three new decks, Stages 16–21 with what
+// they share. Card `order` keeps counting. A share whose card this record does not hold is left off the list.
+const g56AddWas=geomAdd;
+geomAdd=function(rec,home,o){
+  rec=g56AddWas(rec,home,o);
+  const words=(rec.decks.find(d=>d.key===GEO_DECK_KEYS.words)||{}).cards; if(!words||rec.stages.some(s=>s.n===16)) return rec;
+  rec.visuals=rec.visuals||{};
+  const put=(dk,fams,n,cards)=>{ _geoDeck(dk,"flip",fams.map(f=>[f[0],f[1].map(c=>[c[0],c[1]])]),n,cards,o); fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) rec.visuals[dk+"_"+c[0]]=c[2]; })); };
+  [16,18,20].forEach(n=>put(GEO_DECK_KEYS.words,G56_WORDS[n],n,words));
+  [[G56_TIME_DECK,G56_TIME_CARDS,17],[G56_REGION_DECK,G56_REGION_CARDS,19],[G56_LAKES_DECK,G56_LAKE_CARDS,21]].forEach(x=>{ const cards=[]; put(x[0],x[1],x[2],cards);
+    rec.decks.push({key:x[0],mode:"flip",introCap:2,groupBy:"family",cards:cards}); });
+  const has=x=>{ const i=x.indexOf("|"), d=rec.decks.find(dd=>dd.key===x.slice(0,i)); return !!(d&&d.cards.some(c=>c.name===x.slice(i+1))); };
+  G56_STAGES.forEach(s=>{ const st=Object.assign({},s), al=(G56_ALSO[s.n]||[]).filter(has); if(al.length) st.also=al; rec.stages.push(st); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.starterVer=8;   // 8 = Stages 16–21, the 5th–6th side stages (＋ Add the new stages)
+  rec.desc+=" Six side stages for 5th\u20136th grade can start at any time as well: Finding places on the globe, Time zones, Climate and kinds of land, World regions, People and places, and Great lakes and deserts.";
+  return rec;
+};
+// ➡ for a child who STARTED on a 5th–6th stage (no place on the path to go back to): the next 5th–6th stage not yet given, in
+// order; after the last one, the path as before. Anyone else, and any other unit: as before.
+const g56NextWas=geoxNext;
+geoxNext=function(u,ks,next,kid){
+  const was=g56NextWas(u,ks,next,kid); if(!g56Is(u)||!ks||ks.from!=null) return was;
+  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{}; if(sd.pick!==G56_PICK||!sd.sideOnly) return was;
+  return _ustStagesWithCards(u).find(s=>s.pick===G56_PICK&&s.n>cur&&!_geoxGiven(u,kid,s.n))||was;
+};
+// One menu for each grade band beside ➡ (the 3rd–4th stages' menu, drawn once for each pick). One band → as it was.
+const g56PickWas=geomPickHtml;
+geomPickHtml=function(u,k,st,esc,sel){
+  if(typeof geocSides!=="function") return "";
+  const all=geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side), mine=all.filter(s=>s.pick).sort((a,b)=>a.n-b.n), picks=[];
+  mine.forEach(s=>{ if(picks.indexOf(s.pick)<0) picks.push(s.pick); });
+  if(picks.length<2) return g56PickWas(u,k,st,esc,sel);
+  const first=!st.next&&all.length===mine.length;
+  return picks.map((p,pi)=>'<select aria-label="Start a '+esc(p)+' grade side stage" style="'+(first&&!pi?'margin-left:auto;':'')+sel+';font-weight:700;color:#1f2937" onchange="var v=this.value;this.value=\'\';if(v)unitStageMoveUp(\''+esc(u.id)+'\',\''+esc(k)+'\',undefined,Number(v))">'
+    +'<option value="">or a '+esc(p)+' grade side stage\u2026</option>'+mine.filter(s=>s.pick===p).map(s=>'<option value="'+Number(s.n)+'">Stage '+Number(s.n)+': '+esc(s.label)+'</option>').join('')+'</select>').join('');
+};
+// The cards the notebook insert reads while a child is ON one of these stages: the stage's cards of its main deck (shared and
+// new together on the Geography deck; else the stage's own deck). Any other stage: as before. Pure.
+const g56NbWas=geomNbDeck;
+geomNbDeck=function(kid,u){
+  const ks=(u&&u.kidStage||{})[kid], n=ks?Number(ks.stage):0, dk=G56_MAIN[n]; if(!dk||!_ustStageDef(u,n)) return g56NbWas(kid,u);
+  const cards=_ustCards(u,n).filter(c=>c._dk===dk).map((c,i)=>Object.assign({},c,{order:i+1})); if(!cards.length) return null;
+  return {key:dk,mode:"flip",groupBy:"family",cards:cards};
+};
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[G56_TIME_DECK]={main:"Read the card; they answer in their own words, then flip to check. Keep a globe or a map of the time zones close by and find the places together. Two at a time.",kid:"Answer, then flip to check!"};
+  STARTER_HOWTO[G56_REGION_DECK]={main:"Read the name of the region; they say where in the world it is and name a country in it, then flip to check. Find it on a world map and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
+  STARTER_HOWTO[G56_LAKES_DECK]={main:"Read the name; they say which continent it is on, then flip to check. Find it on a world map together. Two at a time.",kid:"Say the continent, then flip!"}; }
+// GEO56_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
@@ -66508,7 +66939,7 @@ function saMomDayHtml(){
 //     them the way unitEnroll gives cards (bank fields + a back only where none is saved). A deck whose words wait in the bank
 //     with their backs (AAS) gets cards on the record but nothing in a kid's list. A unit whose cards live in the code
 //     (Envirothon) is skipped. Shows only when the code's starterVer is newer than the copy's AND something would be added.
-const STARTERUP_WAS={ geography_path:{ 6:{readyAt:[96]}, 7:{readyAt:[54]} } };   // values earlier code shipped (git: d37cfd01, 3036de47)
+const STARTERUP_WAS={ geography_path:{ 6:{readyAt:[96]}, 7:{readyAt:[54]} }, us_path:{ 8:{readyAt:[22]}, 9:{readyAt:[23]} } };   // values earlier code shipped (git: d37cfd01, 3036de47; 🧭 USWEST 2026-12-25: 22 and 23 before the westward and immigration cards)
 const SU_STAGE_KEYS=["label","readyAt","weeklyFrom"];
 function _suRows(raw){ if(!raw) return []; if(Array.isArray(raw)) return raw.map((v,i)=>[i,v]).filter(e=>e[1]); return Object.keys(raw).filter(k=>/^\d+$/.test(k)).map(k=>[Number(k),raw[k]]).filter(e=>e[1]); }
 function _suNext(raw){ const ix=raw&&typeof raw==="object"?Object.keys(raw).filter(k=>/^\d+$/.test(k)).map(Number):[]; return ix.length?Math.max(...ix)+1:0; }   // past every index, a null hole too
@@ -66881,6 +67312,154 @@ if(typeof unitStageStatus==="function"){ const _hspWas=unitStageStatus;
   unitStageStatus=function(u,kid){ const r=_hspWas(u,kid);
     if(r&&hspIs(u)&&r.next&&r.next.sideOnly) r.next=null;
     return r; }; }
+// HS56_START — ⛑️ the health unit goes on for 5th and 6th grade (Adrienne 2026-12-25, on the check of the all-grade units
+// for 5th–6th holes: she tapped "Build all five pieces"; this is piece 2. The check's finding: "Both start on Safe online and
+// passwords, which was written for 3rd graders. After its 15 cards, only the parent's-choice stages are left." Her rule
+// 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Six stages in the
+// same flip deck, so a child moves straight up from Stage 6 with no switch (➡ never lands on 7–9, the parent's-choice stages):
+//   5th–6th:  10 Feelings and stress · 11 Choices and saying no · 12 Food labels and staying well ·
+//             13 First aid, emergencies and home alone · 14 Online for older kids
+//   A parent's choice:  15 When a worry is too big (the warning signs of deep sadness and worry, and how to get help)
+//   · NOTHING BELOW STAGE 10 CHANGES. Stages −2 to 9 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 131 (order 132 up).
+//   · THE WARNING-SIGNS CARDS ARE A PARENT'S CHOICE (the check's own pick, in the list she said yes to): Stage 15 is a side
+//     stage like 7–9 (sideOnly, offered from Stage 10 on, its own Mom-only button that asks first). ➡ never goes to it,
+//     "starts by itself" never goes to it, none of its cards is given before that tap, and the notebook keeps its questions
+//     off the child's page (they go to the grown-up's page as "Talk it over"). HSPATH's own next-stage rules cover it: they
+//     read sideOnly / openFrom off the record, so no function here wraps anything.
+//   · EVERY CARD IS A QUESTION with one good answer on the back, as from Stage 1 up; no card name is a card name of this
+//     unit or of any other ready-made unit (a child's backs live in one list keyed by the card's front).
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     1 → 2). Nothing in this block writes anything.
+//   · GRADE STARTS are not set here: the grade starts table for 5th and 6th is another block’s (told: 5th and 6th both start
+//     at Stage 10). The unit's family ("health") already files it under the survey's Health and safety row.
+//   · NOTEBOOK: notebooks.js NB_HS56 keeps the weekly My healthy habits page following these cards (new chart rows, a plan
+//     box in place of the drawing box for a child on these stages) and adds the page to the 6th-grade notebook. Its lists of
+//     card names are held equal to HS56_STAGES by test_hs56.js.
+//   · Where the rules come from (looked up 2026-12-25): sleep, American Academy of Sleep Medicine (9 to 12 hours, ages
+//     6–12); activity, CDC (60 minutes a day, muscle and bone building 3 days a week); added sugar, American Heart
+//     Association (under 25 grams a day); label reading, FDA (5% low, 20% high); caffeine and energy drinks, American Academy
+//     of Pediatrics; first aid, American Red Cross; storms, National Weather Service and Ready.gov; 9-8-8, the Suicide and
+//     Crisis Lifeline; signs of deep sadness and worry, SAMHSA and the National Institute of Mental Health; online, Common
+//     Sense Media and the FTC (age 13).
+// Test: test_hs56.js. More: NOTES_app_blocks.md § HS56.
+// A stage: n · label · fams [family, cards]; a card: [front, back]. choice / from as in HSP_STAGES.
+const HS56_STAGES=[
+  {n:10,label:"Feelings and stress (5th\u20136th)",fams:[
+    ["Stress and my body",[["What are two signs your body gives when you are stressed?","A fast heart, a tight stomach, a headache or trouble sleeping"],
+      ["Is all stress bad?","No. A little helps me get ready. Too much for too long wears me down"],
+      ["What would you do if you felt nervous before a test or a game?","Breathe slowly, tell myself I am ready and take one step at a time"],
+      ["What is a coping skill?","A healthy thing I do to feel better when a feeling is big"],
+      ["What are three healthy ways to cope with stress?","Move my body, talk to someone, or do something calm like reading or music"],
+      ["What would you do if you had too much to do and felt stuck?","Make a list, start with one small step and ask for help"]]],
+    ["Changes and hard times",[["What would you do if a big change, like a move, made you feel sad?","Know the feeling is normal, talk about it and give myself time"],
+      ["What is grief?","The deep sadness that comes when someone or something we love is gone"],
+      ["What would you do if a friend was sad because someone in their family died?","Be kind, listen and say I am sorry. I do not have to fix it"],
+      ["What would you do if you kept thinking mean things about yourself?","Answer the thought with something true and kind, as I would for a friend"],
+      ["What does it mean to bounce back?","To keep going and try again after something hard"]]],
+    ["Asking for help",[["When is a feeling too big to handle alone?","When it lasts many days, or gets in the way of sleep, food, school or fun"],
+      ["Who could you talk to about a big feeling?","A parent, or another trusted grown-up like a grandparent, a coach or a doctor"],
+      ["Is asking for help a sign of weakness?","No. It is a strong and smart thing to do"],
+      ["What would you do if you were angry at someone in your family?","Cool down first, then say how I feel in calm words that start with I"]]]]},
+  {n:11,label:"Choices and saying no (5th\u20136th)",fams:[
+    ["Steps for a choice",[["What are the steps for making a hard choice?","Stop, list my options, think what could happen with each, choose, then look back"],
+      ["What three questions can you ask before you decide?","Is it safe? Is it allowed? Would my parents be okay with it?"],
+      ["What is a consequence?","What happens because of a choice. It can be good or bad"],
+      ["What would you do if you made a choice that turned out badly?","Own it, tell a grown-up if I need to, fix what I can and choose better next time"],
+      ["What makes a health goal a good one?","It is clear, I can reach it, and I have a plan with small steps"]]],
+    ["Ways to say no",[["What would you do if saying no once did not work?","Say it again in a firm voice, then leave"],
+      ["What does it mean to be assertive?","To say what I think or need in a clear, calm way, without being mean"],
+      ["What would you do if friends wanted you to break a family rule?","Say no, give a reason or another idea, and leave if they keep pushing"],
+      ["What would you do if you were at a friend\u2019s house and did not feel safe?","Leave, and call or text a parent to come and get me"],
+      ["What would you do if a friend said that everyone is doing it?","Remember it is most often not true, and that I decide for myself"],
+      ["What would you do if friends dared you to copy a dangerous stunt from a video?","Say no. A dare is not worth getting hurt"]]],
+    ["Who is pushing?",[["What is an ad trying to get you to do?","Want something and buy it"],
+      ["What would you do if an ad made a snack or a drink look healthy?","Read the label myself. An ad shows only the good parts"],
+      ["What is an influence on your choices?","Anything that pushes my choices: friends, family, ads, shows and what I see online"],
+      ["What would you do if a famous person online said a product would change your life?","Remember they may be paid to say it, and ask a parent"],
+      ["What is the difference between good and bad peer pressure?","Good pressure pushes me toward safe, kind things. Bad pressure pushes me toward harm"]]]]},
+  {n:12,label:"Food labels and staying well (5th\u20136th)",fams:[
+    ["Reading a food label",[["What does the serving size on a food label tell you?","How much food the numbers on the label are for"],
+      ["What would you do to find out how much added sugar a drink has?","Read the Added Sugars line on the Nutrition Facts label"],
+      ["About how much added sugar a day is the most a child should have?","About 25 grams, which is 6 teaspoons"],
+      ["Which ingredient comes first in an ingredient list?","The one there is the most of"],
+      ["What does the percent Daily Value on a food label tell you?","How much of a whole day\u2019s need is in one serving. 5 is low and 20 is high"],
+      ["What would you do if a bag said 3 servings and you ate the whole bag?","Multiply the numbers on the label by 3"]]],
+    ["Drinks, diets and my body",[["What is caffeine?","Something in coffee, tea, soda and energy drinks that speeds up the body and can keep me awake"],
+      ["Are energy drinks okay for kids?","No. Doctors say kids should not have them: too much caffeine and sugar"],
+      ["What is a fad diet?","An eating plan that promises fast results and often cuts out foods the body needs"],
+      ["What would you do if you wanted to change how you eat?","Talk with a parent or a doctor first. A growing body needs enough of every kind of food"],
+      ["Do the bodies in ads and online look the way real bodies do?","Often not. Many pictures are changed, and healthy bodies come in many shapes and sizes"],
+      ["What would you do if you felt bad about how your body looks?","Think about what my body can do, and talk with a parent"]]],
+    ["Staying well",[["How do germs get from one person to another?","Through the air from coughs and sneezes, by touch, and on things people share"],
+      ["How does your body fight germs?","White blood cells find them and attack them. A fever is one way the body fights"],
+      ["What would you do if you were sick with a fever?","Stay home, rest, drink water and wash my hands often"],
+      ["About how many hours of sleep does a 5th or 6th grader need each night?","9 to 12 hours"],
+      ["What would you do with your phone or tablet at bedtime?","Turn it off and leave it outside my bedroom"],
+      ["What kinds of exercise does your body need each week?","Moving hard for 60 minutes every day, and muscle and bone building 3 days a week"]]]]},
+  {n:13,label:"First aid, emergencies and home alone (5th\u20136th)",fams:[
+    ["First aid",[["What is the first thing to do when someone is hurt?","Make sure I am safe, then get a grown-up or call 9-1-1"],
+      ["What would you do if a cut was bleeding a lot?","Press on it firmly with a clean cloth, keep pressing and get help"],
+      ["What would you do for a small burn?","Hold it under cool running water for at least 10 minutes. No ice and no butter"],
+      ["What would you do if your nose kept bleeding?","Sit up, lean forward and pinch the soft part of my nose for 10 minutes"],
+      ["What is the sign that someone is choking?","They hold their throat and cannot talk, cough or breathe"],
+      ["What would you do if someone was choking and could not talk?","Get a grown-up fast or call 9-1-1. A trained person gives back blows and belly thrusts"],
+      ["What would you do if you twisted your ankle?","Stop and rest it, put ice wrapped in a cloth on it and raise it up"],
+      ["What would you do if a friend with a food allergy had trouble breathing?","Get a grown-up and call 9-1-1 right away. They may need their allergy shot"],
+      ["What goes in a first aid kit?","Bandages, gauze, tape, wipes, gloves and a list of emergency numbers"]]],
+    ["Storms and disasters",[["What would you do if a tornado warning sounded?","Go to the lowest floor, to an inside room with no windows, and cover my head"],
+      ["What would you do if the ground started to shake in an earthquake?","Drop, cover and hold on"],
+      ["How long do you wait to go back outside after the last thunder?","30 minutes"],
+      ["What would you do if the power went out at night?","Stay calm and use a flashlight, not candles"],
+      ["What goes in a family emergency kit?","Water, food that keeps, a flashlight, a radio, batteries and a first aid kit"]]],
+    ["Home alone",[["Who decides if you are ready to stay home alone?","My parents"],
+      ["What would you do if someone knocked on the door while you were home alone?","Keep the door locked and not open it. Call my parent if I am worried"],
+      ["What would you do if a caller asked if your parents were home?","Say they cannot come to the phone right now. Never say I am alone"],
+      ["What would you do if you smelled smoke or gas while home alone?","Get out of the house first, then call 9-1-1 from outside"],
+      ["What should be written down before a parent leaves you home alone?","Their phone number, a neighbor\u2019s number and our house rules"],
+      ["What would you do if you got hurt while home alone?","Call my parent. For a bad injury, call 9-1-1 first"]]]]},
+  {n:14,label:"Online for older kids (5th\u20136th)",fams:[
+    ["What I post",[["What is a digital footprint?","The trail of everything I post, send and do online"],
+      ["What would you ask yourself before you post something?","Would I be okay with my parents and everyone else seeing this, for years?"],
+      ["Can a post or a message you deleted still be out there?","Yes. Someone may have saved it or shared it"],
+      ["What would you do if a friend wanted to post a photo of you that you did not like?","Ask them not to. And I ask before I post photos of others"],
+      ["What is the youngest age most social media sites allow?","13"]]],
+    ["Cyberbullying",[["What is cyberbullying?","Using phones, games or the internet to hurt or embarrass someone again and again"],
+      ["What would you do if someone kept sending you mean messages?","Not answer, save the messages, block the person and tell a parent"],
+      ["What would you do if a group chat started making fun of someone?","Not join in, stand up for them or leave the chat, and tell a grown-up"],
+      ["What would you do if you were sent an embarrassing picture of a classmate?","Not share it, delete it and tell a grown-up"],
+      ["What would you do before you send a message when you are angry?","Wait until I am calm. I cannot take a message back"]]],
+    ["Scams and strangers",[["What is an online scam?","A trick to get my money or my private information"],
+      ["What is a phishing message?","A fake message that pretends to be from someone I trust, to steal a password or money"],
+      ["What would you do if a message said your account would close unless you typed your password?","Not tap the link or type anything, and show a parent"],
+      ["What would you do if a player in a game offered you free coins for your login?","Say no and report them. No one needs my login to give a gift"],
+      ["What would you do if someone online asked you to keep your chats a secret?","Stop chatting and tell a parent right away"],
+      ["What would you do if someone online asked for a photo of you?","Say no, stop chatting and tell a parent right away"]]],
+    ["Screens and me",[["What would you do if you could not stop scrolling or playing?","Set a timer, put the screen in another room and do something else"],
+      ["How can you tell if something you read online is true?","Check who wrote it, and see if other trusted places say the same thing"],
+      ["What would you do if a website said you must be older to sign up?","Not lie about my age, and ask a parent"],
+      ["What are two signs you have had too much screen time?","Tired eyes, a headache, a bad mood or trouble sleeping"]]]]},
+  {n:15,label:"When a worry is too big (5th up, a parent\u2019s choice)",choice:true,from:10,fams:[
+    ["Signs to notice",[["What is the difference between a sad day and depression?","A sad day passes. Depression is deep sadness that stays two weeks or more and gets in the way of life"],
+      ["What are signs that sadness has become too big?","Feeling sad or empty most days, not enjoying things I used to like, big changes in sleep or eating"],
+      ["What is anxiety?","Worry or fear so strong, or so often, that it gets in the way of school, sleep or fun"],
+      ["What are signs that worry has become too big?","Worrying most days, stomachaches or headaches, staying away from things out of fear"],
+      ["Can depression and anxiety get better?","Yes. They are health problems, not anyone\u2019s fault, and doctors and counselors can help"]]],
+    ["Getting help for me or a friend",[["What would you do if you felt sad or hopeless for more than two weeks?","Tell a parent or another trusted grown-up, and keep telling until I get help"],
+      ["What would you do if a friend said they wanted to hurt themselves?","Tell a trusted grown-up right away, even if they asked me to keep it secret"],
+      ["What would you do if a friend\u2019s messages sounded hopeless, as if nothing matters?","Take it seriously, be kind and tell a trusted grown-up right away"],
+      ["What number can anyone call or text for help in a crisis?","9-8-8, day or night"],
+      ["Is telling a grown-up about a friend who is in danger tattling?","No. It is getting help for someone who needs it"],
+      ["Whose job is it to help people with big feelings?","Counselors, therapists and doctors"]]]]}];
+// The unit's record with the 5th–6th stages on top (hspUnitRecord's, untouched, then these). Pure.
+function hs56Record(){ const r=hspUnitRecord(), d=r.decks[0]; let o=d.cards.length;
+  HS56_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(HS56_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})));
+  r.starterVer=2;   // 2 = the five 5th–6th grade stages and the parent's-choice Stage 15 (＋ Add the new stages)
+  r.desc+=" Then five stages for 5th and 6th grade: feelings and stress, choices and saying no, food labels and staying well, first aid, emergencies and staying home alone, and online for older kids. One more stage is a parent\u2019s choice with its own button: When a worry is too big, on the signs of deep sadness and worry and how to get help.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[HSP_UNIT_ID]=hs56Record;
+// HS56_END
 // HSPATH_END
 // FRACPATH_START — 🍕 Fractions and Decimals Path: fractions and decimals as a unit with a drill, from a 1st grader's halves and
 // fourths to a 4th grader's decimals (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all
@@ -73863,7 +74442,7 @@ function svySubjectsHtml(){
         svyPill(v==="skip","svyPickSubject("+i+",'"+key+"','skip')","Skip",';min-height:44px;font-size:12.5px')+'</div>'+
       (v==="own"?'<div style="margin-top:8px;background:#f9fafb;border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#374151">Add a little of our practice beside your own?</div>'+
         '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">'+svyPill(!ownOn,"svyPickOwn("+i+",'"+key+"',false)","Leave it out",';min-height:44px;font-size:12.5px')+svyPill(ownOn,"svyPickOwn("+i+",'"+key+"',true)","Yes, a little",';min-height:44px;font-size:12.5px')+'</div>'+
-        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
+        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">“Yes, a little” keeps our short daily notebook questions for this subject, with no drill cards. After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
     '</div>';
   });
   return h;
@@ -74022,6 +74601,39 @@ if(typeof pkuPlan==="function"){ const svyPku0=pkuPlan;
 // switched ON by hand on the reading path card keeps flowing: her switch wins. A unit the child is already on is not touched.
 if(typeof rfOn==="function"){ const svyRfOn0=rfOn;
   rfOn=function(kid){ try{ if(svySubject(kid,"reading")!=="ours"&&rfSaved(kid).on!==true) return false; }catch(e){} return svyRfOn0(kid); }; }
+// The notebook’s own daily questions follow the survey too (survey step 3, part 2; the choice made 2026-12-25: "Drop it; ‘a little’
+// keeps it"; her rule 2026-12-18: the notebook follows what is on for the child). Three of the notebook’s questions come from no
+// unit: 📖 Read and answer (Reading), 🔢 Number thinking (Math), and 📖 Word of the day with ✏️ Language (Language and words).
+// For a child whose row is "our own" or "skip" they are left out of the notebook that is built (paper and tablet), unless the
+// row says "Yes, a little", which keeps them, with no drill cards. Nothing is saved or switched off: the Ladders card keeps
+// Mom’s own switches and levels as they are, and the questions come back by themselves when the answer changes. The 🎛 Customize
+// card says what is left out and why. 🧠 Thinking puzzles belong to no row and always print. Read only.
+const SVY_NB_ROWS={reading:["reading"],math:["number"],language:["words","language"]};
+// [{kind, name, row label, answer}] for the ladders that are on for the child and held by a survey answer
+function svyNbHeld(kid,ladders){
+  const out=[]; if(!ladders||typeof ladders!=="object") return out;
+  Object.keys(SVY_NB_ROWS).forEach(function(row){ let v="ours"; try{ v=svySubject(kid,row); if(v==="own"&&svyOwnPractice(kid,row)) v="ours"; }catch(e){ v="ours"; }
+    if(v==="ours") return; const r=SVM_ROWS.filter(function(x){ return x[0]===row; })[0];
+    SVY_NB_ROWS[row].forEach(function(kind){ const st=ladders[kind]; if(st&&st.on===true) out.push({kind:kind,name:String((typeof NBLADDER_NAMES!=="undefined"&&NBLADDER_NAMES[kind])||kind).split(" — ")[0],label:r?String(r[2]):row,answer:v}); }); });
+  return out;
+}
+const svyNbContext0=haNbContext;
+haNbContext=function(kid){ const c=svyNbContext0(kid);
+  try{ const held=c?svyNbHeld(kid,c.ladders):[]; if(!held.length) return c;
+    const L=Object.assign({},c.ladders); held.forEach(function(h){ L[h.kind]=Object.assign({},L[h.kind],{on:false}); });
+    return Object.assign({},c,{ladders:L,svyHeld:held});
+  }catch(e){ return c; } };
+function svyNbNoteHtml(kid){
+  try{ if(!(typeof momHere==="function"&&momHere())) return "";
+    const held=svyNbHeld(kid,(typeof nbLadderCtx==="function")?nbLadderCtx(kid):null); if(!held.length) return "";
+    return '<div id="svy-nb-note" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdfa;border:1.5px dashed #5eead4">'+
+      '<div style="font-size:12px;font-weight:800;color:#115e59;line-height:1.4">🧭 Left out of '+esc(cap(kid))+'’s notebook by your Set up school answers</div>'+
+      '<ul style="margin:5px 0 6px 18px;padding:0;font-size:11.5px;color:#1f2937;line-height:1.5">'+held.map(function(h){ return '<li>'+esc(h.name)+': '+esc(h.label)+' is on “'+(h.answer==="own"?"We have our own":"Skip")+'”</li>'; }).join("")+'</ul>'+
+      '<div style="font-size:11px;color:var(--muted);line-height:1.45">To bring one back, open Set up school (Mom’s Day, School, Pace) and pick “Use yours”, or “Yes, a little” under “We have our own”.</div></div>';
+  }catch(e){ return ""; }
+}
+const svyNbSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return svyNbSetupRow0(kid)+svyNbNoteHtml(kid); };
 // SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
@@ -74401,13 +75013,22 @@ if(typeof paceMoreRowsHtml==="function"){ const ptwPaceMore0=paceMoreRowsHtml; p
 //  • THE DOOR: a 🧭 row above the 🌱 start button on the Notebook tab's Customize card (only where that button is offered, or
 //    a check was already given), and the setup survey's level screen: plcChecksFor(kid), plcOpen(kid, check), plcRowHtml(kid),
 //    plcOnDone. 🖨 prints the same check on paper: the child's page and a grown-up page with the answers.
+//  • EVERY UNIT THAT NEEDS ONE (her words 2026-12-25: "make sure placement test for all units that need it are done as well"):
+//    the math check also asks ratios and percents, before algebra and the 5th–6th stages of multiplying, fractions and facts;
+//    spelling goes on through the 5th–6th lists; and three more checks: 💬 Grammar (one ladder across the three grammar paths,
+//    in order: only the one the child is in the middle of starts), 📏 Shapes, measuring, time and money (colors for Pre-K / K,
+//    shapes, measuring, the clock, coins, the calendar; done out loud with real things) and ✏️ Writing (Mom looks at a writing
+//    sample; cursive letters said out loud), which points to a step of the two notebook paths and offers one tap to turn the path
+//    on there. A line with `ends` knows the last stage it asks about: a child who knows every rung starts at the unit's next stage
+//    when there is one (Money sense after coins; any stage added later). PLC_NOCHECK lists the units with no check, and why.
+//    plcGradeFor (set by the setup survey) lets a subject be checked from another grade; plcFoundGrade(kid,row) answers back.
 //  • HOW A NEW UNIT JOINS: add a rung (or a line) to PLC_CHECKS naming the unit and stage. test_place_check.js fails when a
 //    rung names a unit or a stage that is not there, when a unit sits on two lines, or when a sum on the answer key is wrong.
 const PLC_GRADES=["PreK","K","1","2","3","4","5","6","7","8"];
 // A rung: [key, grade it is usually learned in (index into PLC_GRADES), plain name, what to ask, the things to ask (a string,
 // or [question, answer]), the units and stages that teach it ([[plain unit name, stage]]), "pre" when it sits below the line's units]
 const PLC_CHECKS=[
-  {key:"reading",pic:"\u{1F4D6}",name:"Reading",mins:5,lines:[
+  {key:"reading",pic:"\u{1F4D6}",name:"Reading",row:"reading",mins:5,lines:[
     {key:"sounds",name:"Letters and sounding out",show:"big",how:"Hold the screen so {kid} can see it. Tap each one {kid} gets right, then tap Next.",rungs:[
       ["bigL",0,"Big letters","Point to each letter and ask: what letter is this?",["B","M","S","A","R"],[["letters",1]]],
       ["littleL",0,"Little letters","Point to each letter and ask: what letter is this?",["d","g","e","n","h"],[["letters",2]]],
@@ -74435,15 +75056,16 @@ const PLC_CHECKS=[
       ["sw5",4,"Third grade sight words","Ask {kid} to read each word.",["laugh","together","eight","carry","myself"],[["sight words",5]]]
     ]}
   ]},
-  {key:"math",pic:"\u{1F522}",name:"Math",mins:10,lines:[
-    {key:"facts",name:"Numbers and facts",how:"{kid} says each answer. For the facts, it counts when the answer comes in about three seconds, without counting on fingers.",rungs:[
+  {key:"math",pic:"\u{1F522}",name:"Math",row:"math",mins:10,lines:[
+    {key:"facts",name:"Numbers and facts",ends:{"math fluency":8},how:"{kid} says each answer. For the facts, it counts when the answer comes in about three seconds, without counting on fingers.",rungs:[
       ["n10",0,"Numbers to 10","Show each number and ask: what number is this?",["3","7","5","9"],[["math fluency",1]],"big"],
       ["n20",1,"Numbers 11 to 20","Show each number and ask: what number is this?",["12","15","18","20"],[["math fluency",2]],"big"],
       ["more",1,"One more and one less","Ask each one out loud.",[["What is 1 more than 6?","7"],["What is 1 less than 9?","8"],["What is 1 more than 12?","13"],["What is 1 less than 20?","19"]],[["math fluency",3]]],
       ["tens",1,"Counting by tens","Ask each one out loud.",[["Count by tens from 10 to 100.","10, 20, 30 \u2026 100"],["What number is this? 40","forty"],["What number is this? 70","seventy"],["Counting by tens, what comes after 50?","60"]],[["math fluency",4]]],
       ["partners",2,"Number partners","Ask each one out loud.",[["2 and what make 5?","3"],["4 and what make 10?","6"],["7 and what make 10?","3"],["1 and what make 5?","4"]],[["math fluency",5]]],
       ["addFacts",3,"Adding and subtracting facts","Ask each one out loud.",[["8 + 7","15"],["6 + 9","15"],["13 \u2212 5","8"],["17 \u2212 9","8"]],[["math fluency",6]]],
-      ["timesFacts",4,"Times and divide facts","Ask each one out loud.",[["6 \u00D7 7","42"],["8 \u00D7 9","72"],["56 \u00F7 8","7"],["36 \u00F7 4","9"]],[["math fluency",7]]]
+      ["timesFacts",4,"Times and divide facts","Ask each one out loud.",[["6 \u00D7 7","42"],["8 \u00D7 9","72"],["56 \u00F7 8","7"],["36 \u00F7 4","9"]],[["math fluency",7]]],
+      ["fracFacts",6,"Fractions as decimals and percents","Ask each one out loud.",[["What is one half as a decimal?","0.5"],["What is three fourths as a percent?","75%"],["What is one fourth as a decimal?","0.25"],["What is one half as a percent?","50%"]],[["math fluency",8]]]
     ]},
     {key:"bigger",name:"Adding and subtracting bigger numbers",how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
       ["tens2",2,"Tens, and two-digit numbers without trading","Give {kid} paper and a pencil.",[["30 + 20","50"],["70 \u2212 40","30"],["23 + 5","28"],["34 + 25","59"]],[["addsub",1]]],
@@ -74455,23 +75077,48 @@ const PLC_CHECKS=[
       ["thousands",5,"Thousands and four-digit numbers","Give {kid} paper and a pencil.",[["4 thousands, 3 hundreds, 2 tens and 6 ones is what number?","4,326"],["2,314 + 4,523","6,837"],["5,000 \u2212 1,275","3,725"],["4,756 + 3,168","7,924"]],[["addsub",14]]],
       ["million",5,"Numbers to a million","Give {kid} paper and a pencil.",[["How many thousands are in 30,000?","30"],["The 5 in 500 is how many times the 5 in 50?","10"],["24,516 + 13,272","37,788"],["58,764 \u2212 23,541","35,223"]],[["addsub",16]]]
     ]},
-    {key:"times",name:"Multiplying and dividing",how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+    {key:"times",name:"Multiplying and dividing",ends:{"muldiv":16},how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
       ["groups",4,"What times and divide mean","Ask each one out loud.",[["3 groups of 5. How many in all?","15"],["4 rows of 6. How many in all?","24"],["12 cookies are shared by 3 children. How many does each child get?","4"],["20 \u00F7 5","4"]],[["muldiv",1]]],
       ["timesTens",5,"Times tens, and two-digit times one-digit","Give {kid} paper and a pencil.",[["4 \u00D7 30","120"],["6 \u00D7 200","1,200"],["23 \u00D7 3","69"],["47 \u00D7 6","282"]],[["muldiv",4]]],
       ["timesBig",5,"Bigger multiplying","Give {kid} paper and a pencil.",[["132 \u00D7 3","396"],["425 \u00D7 3","1,275"],["518 \u00D7 6","3,108"],["306 \u00D7 5","1,530"]],[["muldiv",6]]],
       ["divide",5,"Dividing with leftovers, and long division","Give {kid} paper and a pencil.",[["19 \u00F7 5","3 with 4 left over"],["84 \u00F7 4","21"],["96 \u00F7 4","24"],["85 \u00F7 5","17"]],[["muldiv",7]]],
-      ["timesStory",5,"Times and divide word problems","Read each one out loud.",[["There are 4 bags with 6 apples in each bag. How many apples in all?","24"],["A spider has 8 legs. How many legs do 5 spiders have?","40"],["Leo has 6 marbles. Ana has 4 times as many. How many marbles does Ana have?","24"],["42 chairs are put in rows of 6. How many rows are there?","7"]],[["muldiv",9]]]
+      ["timesStory",5,"Times and divide word problems","Read each one out loud.",[["There are 4 bags with 6 apples in each bag. How many apples in all?","24"],["A spider has 8 legs. How many legs do 5 spiders have?","40"],["Leo has 6 marbles. Ana has 4 times as many. How many marbles does Ana have?","24"],["42 chairs are put in rows of 6. How many rows are there?","7"]],[["muldiv",9]]],
+      ["factors",6,"Factors, multiples and primes","Ask each one out loud.",[["Name all the factor pairs of 12.","1 and 12, 2 and 6, 3 and 4"],["What are the first four multiples of 6?","6, 12, 18, 24"],["Is 17 prime or composite?","prime"],["Is 21 prime or composite?","composite (3 \u00D7 7)"]],[["muldiv",11]]],
+      ["times2",6,"Multiplying by a two-digit number","Give {kid} paper and a pencil.",[["36 \u00D7 100","3,600"],["24 \u00D7 13","312"],["45 \u00D7 22","990"],["125 \u00D7 12","1,500"]],[["muldiv",13]]],
+      ["divide2",6,"Dividing by a two-digit number","Give {kid} paper and a pencil.",[["240 \u00F7 30","8"],["1,200 \u00F7 40","30"],["156 \u00F7 12","13"],["375 \u00F7 25","15"]],[["muldiv",14]]],
+      ["gcf",7,"Greatest common factor and least common multiple","Ask each one, or let {kid} read it.",[["What is the greatest common factor of 12 and 18?","6"],["What is the greatest common factor of 15 and 25?","5"],["What is the least common multiple of 4 and 6?","12"],["What is the least common multiple of 3 and 5?","15"]],[["muldiv",15]]]
     ]},
-    {key:"parts",name:"Fractions and decimals",from:4,how:"{kid} may draw on paper. Tap each one {kid} gets right.",rungs:[
+    {key:"parts",name:"Fractions and decimals",from:4,ends:{"fractions":21},how:"{kid} may draw on paper. Tap each one {kid} gets right.",rungs:[
       ["halves",3,"Halves, thirds and fourths","Ask each one out loud.",[["A pizza is cut into 4 equal parts. What is one part called?","a fourth (a quarter)"],["How many halves make a whole?","2"],["How many thirds make a whole?","3"],["Which is bigger, a half of a pizza or a fourth of the same pizza?","a half"]],[["fractions",1]]],
       ["writeFr",4,"Writing fractions","Give {kid} paper and a pencil.",[["Write three fourths as a fraction.","3/4"],["In the fraction 2/5, what does the 5 tell?","how many equal parts the whole has"],["2 of 6 equal parts are colored. Write the fraction that is colored.","2/6"],["A number line from 0 to 1 has 4 equal jumps. What fraction is the first mark?","1/4"]],[["fractions",3]]],
       ["equalFr",5,"Equal fractions and comparing","Ask each one, or let {kid} read it.",[["1/2 is the same as how many fourths?","2 fourths"],["1/3 is the same as how many sixths?","2 sixths"],["Which is bigger, 1/4 or 3/4?","3/4"],["Which is bigger, 1/2 or 1/3?","1/2"]],[["fractions",5]]],
       ["mixed",5,"Mixed numbers, adding and taking away","Give {kid} paper and a pencil.",[["1/4 + 2/4","3/4"],["5/8 \u2212 2/8","3/8"],["Write 5/4 as a mixed number.","1 and 1/4"],["3 \u00D7 1/5","3/5"]],[["fractions",7]]],
-      ["decimals",5,"Decimals","Give {kid} paper and a pencil.",[["Write 3 tenths as a decimal.","0.3"],["Write 25 hundredths as a decimal.","0.25"],["Which is bigger, 0.3 or 0.25?","0.3"],["Which is bigger, 0.5 or 0.05?","0.5"]],[["fractions",9]]]
+      ["decimals",5,"Decimals","Give {kid} paper and a pencil.",[["Write 3 tenths as a decimal.","0.3"],["Write 25 hundredths as a decimal.","0.25"],["Which is bigger, 0.3 or 0.25?","0.3"],["Which is bigger, 0.5 or 0.05?","0.5"]],[["fractions",9]]],
+      ["simplest",6,"Simplest form and common bottom numbers","Give {kid} paper and a pencil.",[["What is 6/8 in simplest form?","3/4"],["What is 4/12 in simplest form?","1/3"],["What is a common bottom number for 1/2 and 1/3?","6"],["1/2 + 1/4","3/4"]],[["fractions",11]]],
+      ["unlike",6,"Adding and taking away with different bottom numbers","Give {kid} paper and a pencil.",[["1/3 + 1/6","1/2 (or 3/6)"],["3/4 \u2212 1/2","1/4"],["1 and 1/2 + 2 and 1/4","3 and 3/4"],["5/6 \u2212 1/3","1/2 (or 3/6)"]],[["fractions",12]]],
+      ["fracTimes",6,"Multiplying and dividing fractions","Give {kid} paper and a pencil.",[["What is 3/4 of 12?","9"],["1/2 \u00D7 1/3","1/6"],["What is the reciprocal of 3/4?","4/3"],["4 \u00F7 1/2","8"]],[["fractions",14]]],
+      ["decPlace",6,"Thousandths and rounding decimals","Ask each one, or let {kid} read it.",[["Which is bigger, 0.305 or 0.35?","0.35"],["Round 3.47 to the nearest tenth.","3.5"],["Round 6.82 to the nearest whole number.","7"],["How many thousandths make one hundredth?","10"]],[["fractions",17]]],
+      ["decOps",7,"Adding, multiplying and dividing decimals","Give {kid} paper and a pencil.",[["0.8 + 0.5","1.3"],["3.25 \u00D7 10","32.5"],["0.6 \u00D7 0.3","0.18"],["4.5 \u00F7 0.5","9"]],[["fractions",19]]]
+    ]},
+    {key:"ratio",name:"Ratios, percents and numbers below zero",from:6,ends:{"ratio":10},how:"{kid} may use paper. Read each one out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+      ["ratio",6,"Ratios","Ask each one out loud.",[["There are 3 cats and 2 dogs. What is the ratio of cats to dogs?","3 to 2"],["2 to 3 is the same as 6 to what?","9"],["1 to 4 is the same as 5 to what?","20"],["Does the order of the numbers matter in a ratio?","yes"]],[["ratio",1]]],
+      ["rate",6,"Rates","Ask each one out loud.",[["120 miles in 2 hours is how many miles per hour?","60"],["150 words in 3 minutes is how many words per minute?","50"],["6 apples cost 3 dollars. How much is one apple?","50 cents"],["What does per mean, as in miles per hour?","for each one"]],[["ratio",3]]],
+      ["percent",6,"What percent means","Ask each one out loud.",[["What does percent mean?","out of 100"],["What is 50% of something?","half of it"],["What is 25% as a fraction?","1/4"],["What is 10% as a decimal?","0.1"]],[["ratio",4]]],
+      ["percentOf",7,"Percent of a number","Give {kid} paper and a pencil.",[["What is 50% of 80?","40"],["What is 10% of 250?","25"],["What is 25% of 60?","15"],["A 40 dollar game is 25% off. What is the sale price?","30 dollars"]],[["ratio",5]]],
+      ["negative",7,"Numbers below zero","Ask each one out loud.",[["Which is greater, \u22127 or \u22123?","\u22123"],["What is the opposite of 5?","\u22125"],["What is the absolute value of \u22129?","9"],["Is zero positive or negative?","neither"]],[["ratio",7]]],
+      ["negOps",7,"Adding, subtracting and multiplying with negatives","Give {kid} paper and a pencil.",[["Start at \u22122 and go up 5. Where do you land?","3"],["Start at 4 and go down 7. Where do you land?","\u22123"],["\u22123 \u00D7 4","\u221212"],["\u22126 \u00D7 \u22122","12"]],[["ratio",9]]]
+    ]},
+    {key:"algebra",name:"Patterns and before algebra",from:6,ends:{"before algebra":10},how:"{kid} works these on paper. Tap each one {kid} gets right.",rungs:[
+      ["pattern",6,"Number patterns and rules","Ask each one, or let {kid} read it.",[["What comes next: 2, 5, 8, 11?","14"],["What comes next: 7, 11, 15, 19?","23"],["What is the rule: 2 \u2192 7, 3 \u2192 8, 5 \u2192 10?","add 5"],["What is the rule: 1 \u2192 4, 2 \u2192 8, 5 \u2192 20?","times 4"]],[["before algebra",1]]],
+      ["order",6,"Order of operations","Give {kid} paper and a pencil.",[["2 + 3 \u00D7 4","14"],["(2 + 3) \u00D7 4","20"],["20 \u2212 8 \u00F7 2","16"],["3 \u00D7 (10 \u2212 4) + 1","19"]],[["before algebra",3]]],
+      ["expo",6,"Exponents","Give {kid} paper and a pencil.",[["What does 5\u00B3 mean?","5 \u00D7 5 \u00D7 5"],["What is 2\u2074?","16"],["What is 7\u00B2?","49"],["What is 10\u00B3?","1,000"]],[["before algebra",4]]],
+      ["grid",6,"Writing expressions and the coordinate grid","Ask each one, or let {kid} read it.",[["Write with numbers: 3 times the sum of 4 and 5.","3 \u00D7 (4 + 5)"],["What is the point (0, 0) called?","the origin"],["For the point (3, 5), which number tells how far across?","3"],["Write with a letter: a number n plus 9.","n + 9"]],[["before algebra",5]]],
+      ["value",7,"The value of an expression","Give {kid} paper and a pencil.",[["What is x + 9 when x = 6?","15"],["What is 5a when a = 7?","35"],["What is 20 \u2212 k when k = 8?","12"],["Simplify 3x + 4x.","7x"]],[["before algebra",7]]],
+      ["equation",7,"Equations","Give {kid} paper and a pencil.",[["Solve x + 5 = 9.","x = 4"],["Solve 3n = 21.","n = 7"],["Solve y \u2212 6 = 10.","y = 16"],["If y = 2x, what is y when x = 6?","12"]],[["before algebra",9]]]
     ]}
   ]},
-  {key:"spelling",pic:"\u{1F41D}",name:"Spelling",mins:5,lines:[
-    {key:"dictate",name:"Spelling",from:2,secret:true,how:"Keep the screen turned to you. Say each word, use it in a short sentence, and have {kid} write it on paper. Then check the paper and tap each word spelled right.",rungs:[
+  {key:"spelling",pic:"\u{1F41D}",name:"Spelling",row:"reading",mins:5,lines:[
+    {key:"dictate",name:"Spelling",from:2,secret:true,ends:{"spelling":16},how:"Keep the screen turned to you. Say each word, use it in a short sentence, and have {kid} write it on paper. Then check the paper and tap each word spelled right.",rungs:[
       ["spAI",2,"Short a and i words","Say each word for {kid} to write.",["cat","map","sit","pin","big"],[],"pre"],
       ["spOEU",2,"Short o, e and u words","Say each word for {kid} to write.",["hot","pen","bug","red","mop"],[],"pre"],
       ["spCK",2,"Words with ck","Say each word for {kid} to write.",["back","neck","kick","rock","duck"],[],"pre"],
@@ -74484,17 +75131,159 @@ const PLC_CHECKS=[
       ["spY",5,"Changing y to i","Say each word for {kid} to write.",["babies","cities","stories","cried","tried"],[["spelling",4]]],
       ["spParts",5,"Beginnings and endings","Say each word for {kid} to write.",["unhappy","disappear","careful","quickly","question"],[["spelling",5]]],
       ["spTricky",5,"Tricky letter teams","Say each word for {kid} to write.",["believe","neighbor","through","knife","answer"],[["spelling",6]]],
-      ["spHard",6,"Hard words","Say each word for {kid} to write.",["different","necessary","separate","beautiful","temperature"],[["spelling",7]]]
+      ["spHard",6,"Hard words","Say each word for {kid} to write.",["different","necessary","separate","beautiful","temperature"],[["spelling",7]]],
+      ["spPlural",6,"Plurals that end in ves","Say each word for {kid} to write.",["leaves","wolves","shelves","knives","halves"],[["spelling",8]]],
+      ["spPre",6,"More beginnings","Say each word for {kid} to write.",["preview","preheat","prepay","preschool","forecast"],[["spelling",9]]],
+      ["spAble",6,"The able, ible and ous endings","Say each word for {kid} to write.",["comfortable","dependable","acceptable","reasonable","enjoyable"],[["spelling",10]]],
+      ["spIon",6,"The ion ending","Say each word for {kid} to write.",["collection","direction","selection","correction","protection"],[["spelling",11]]],
+      ["spDouble2",7,"Doubling in longer words","Say each word for {kid} to write.",["beginning","forgetting","admitted","permitted","occurred"],[["spelling",12]]],
+      ["spFamily",7,"Quiet letters in word families","Say each word for {kid} to write.",["sign","muscle","soften","column","autumn"],[["spelling",13]]],
+      ["spAnt",7,"The ant and ance endings","Say each word for {kid} to write.",["important","importance","distant","distance","assistant"],[["spelling",14]]],
+      ["spGreek",7,"Greek and Latin word parts","Say each word for {kid} to write.",["telephone","telescope","television","photograph","autograph"],[["spelling",15]]],
+      ["spHarder",7,"Harder words","Say each word for {kid} to write.",["accommodate","embarrass","occasion","recommend","committee"],[["spelling",16]]]
+    ]}
+  ]},
+  {key:"grammar",pic:"\u{1F4AC}",name:"Grammar",row:"language",lines:[
+    {key:"grammar",name:"Grammar and sentences",from:2,chain:true,ends:{"la first":10,"la next":12,"language arts: upper steps":11},how:"Read each one out loud. {kid} may look at the sentence. Tap each one {kid} gets right.",rungs:[
+      ["sentence",2,"Capitals and end marks","Ask each one out loud.",[["What kind of letter starts every sentence?","a capital letter"],["What goes at the end of a telling sentence?","a period"],["What goes at the end of an asking sentence?","a question mark"],["Is this a whole sentence: the big dog","no"]],[["la first",1]]],
+      ["wordKinds",2,"Naming, doing and describing words","Ask each one out loud.",[["Is jump a naming word or a doing word?","a doing word"],["Is teacher a naming word or a doing word?","a naming word"],["Which word describes: the fuzzy cat","fuzzy"],["What is the grown-up name for a naming word?","a noun"]],[["la first",2]]],
+      ["contract",3,"Contractions and compound words","Ask each one out loud.",[["What is the short way to say do not?","don\u2019t"],["What is the short way to say is not?","isn\u2019t"],["Put together: rain and bow","rainbow"],["What two words make cupcake?","cup and cake"]],[["la first",6]]],
+      ["plural1",3,"More than one, opposites and ABC order","Ask each one out loud.",[["What is more than one cat?","cats"],["What is more than one box?","boxes"],["What is the opposite of hot?","cold"],["Put in ABC order: dog, cat, bee","bee, cat, dog"]],[["la first",8]]],
+      ["nouns",4,"Nouns, pronouns and verb tenses","Ask each one out loud.",[["Find the nouns: The girl wore a blue dress.","girl, dress"],["Which word is the pronoun: She ran home.","She"],["Is baked past, present or future?","past"],["Say it in the future: Aunt Corena bakes cookies.","Aunt Corena will bake cookies."]],[["la next",1]]],
+      ["possess",4,"Plurals, and whose it is","Give {kid} paper and a pencil.",[["What is more than one child?","children"],["What is more than one leaf?","leaves"],["Write it: the bicycle that belongs to Ralph","Ralph\u2019s bicycle"],["Write it: the books that belong to the children","the children\u2019s books"]],[["la next",3]]],
+      ["adj",4,"Adjectives, adverbs, subject and predicate","Ask each one out loud.",[["Find the adjective: We climbed a steep hill.","steep"],["Find the adverb: The choir sang softly.","softly"],["Find the subject: The boys play with trucks.","The boys"],["Which fits: Rita and Melanie (is, are) good players.","are"]],[["la next",4]]],
+      ["joining",5,"Joining words, commas and quotation marks","Ask each one, or let {kid} read it.",[["Find the joining word: We were late, so we missed the concert.","so"],["Where do the commas go: Raymond likes football soccer and hockey.","after football and after soccer"],["Where do the quotation marks go: Jacob asked, Where do you live?","around Where do you live?"],["Simple or compound sentence: I ran, and my friend walked.","compound"]],[["la next",6]]],
+      ["alike",5,"Words that sound alike, and prepositions","Ask each one, or let {kid} read it.",[["Which fits: (Their, There, They\u2019re) dog is barking.","Their"],["Which fits: Put the box over (their, there, they\u2019re).","there"],["Find the preposition: The cat hid under the bed.","under"],["Which fits: (Its, It\u2019s) raining.","It\u2019s"]],[["la next",9]]],
+      ["perfect",6,"Perfect tenses, conjunctions and clauses","Ask each one, or let {kid} read it.",[["Which fits: By noon we (had, have) already eaten lunch.","had"],["Is and a coordinating or a subordinating conjunction?","coordinating"],["Independent or dependent clause: because the dog barked","dependent"],["Is because a coordinating or a subordinating conjunction?","subordinating"]],[["language arts: upper steps",1]]],
+      ["fragment",6,"Fragments, run-ons and commas","Ask each one, or let {kid} read it.",[["Whole sentence or fragment: After the long game.","fragment"],["What is wrong here: I ran home, I ate dinner.","a comma splice"],["Where does the comma go: After lunch we played chess.","after lunch"],["Whole sentence or fragment: The dog barked.","whole sentence"]],[["language arts: upper steps",4]]],
+      ["pronounCase",7,"Semicolons, colons and pronouns","Ask each one, or let {kid} read it.",[["Which fits: Dad tossed the ball to Pete and (I, me).","me"],["Which fits: Lucinda and (I, me) play the piano.","I"],["Which mark joins two whole sentences without a joining word?","a semicolon"],["Which mark comes before a list?","a colon"]],[["language arts: upper steps",6]]],
+      ["voice",7,"Verb forms, voice and modifiers","Ask each one, or let {kid} read it.",[["Active or passive: The ball was kicked by Sam.","passive"],["Find the gerund: Swimming is good exercise.","Swimming"],["Is to run a gerund or an infinitive?","an infinitive"],["Active or passive: Sam kicked the ball.","active"]],[["language arts: upper steps",9]]]
+    ]}
+  ]},
+  {key:"life",pic:"\u{1F4CF}",name:"Shapes, measuring, time and money",row:"math",lines:[
+    {key:"colors",name:"Colors",upto:1,aloud:true,how:"Point to things around the room, with the screen turned to you. Tap each one {kid} gets right.",rungs:[
+      ["colorNames",0,"Color names","Point to something of each color and ask: what color is this?",["red","blue","yellow","green","orange"],[["colors",1]]],
+      ["lightDark",0,"Light and dark","Show two shades of one color side by side.",["Picks the lighter of two blues","Picks the darker of two greens","Says a pale pink is light","Says a navy blue is dark"],[["colors",2]]],
+      ["mixing",1,"Mixing colors","Ask each one out loud.",[["What do red and yellow make?","orange"],["What do yellow and blue make?","green"],["What do red and blue make?","purple"],["What do red and white make?","pink"]],[["colors",3]]]
+    ]},
+    {key:"shapes",name:"Shapes",aloud:true,how:"Keep the screen turned to you. For the first parts, draw each shape or point to one in the room. Tap each one {kid} gets right.",rungs:[
+      ["shape1",0,"Basic shapes","Draw each shape, or point to one, and ask its name.",["circle","square","triangle","rectangle"],[["shapes",1]]],
+      ["shape2",1,"More flat shapes","Draw each shape and ask its name.",["oval","star","heart","diamond","hexagon"],[["shapes",2]]],
+      ["solid",1,"Solid shapes","Show each thing and ask the name of its shape.",["sphere (a ball)","cube (a block)","cone (a party hat)","cylinder (a can)"],[["shapes",3]]],
+      ["shapeParts",2,"Sides, corners and equal parts","Ask each one out loud.",[["How many sides does a triangle have?","3"],["How many corners does a square have?","4"],["A sandwich is cut into two equal parts. What is each part called?","a half"],["How many sides does a rectangle have?","4"]],[["shapes",4]]],
+      ["shapeLines",4,"Lines and angles","Ask each one out loud.",[["What do we call two lines that never cross?","parallel lines"],["What do we call the corner of a square?","a right angle"],["Is an angle smaller than a right angle acute or obtuse?","acute"],["What do we call a line that starts at a point and goes on forever one way?","a ray"]],[["shapes",5]]],
+      ["shapeAngles",5,"Angles in degrees","Ask each one out loud.",[["How many degrees is a right angle?","90"],["How many degrees is a straight angle?","180"],["How many degrees is a full turn?","360"],["What tool measures an angle?","a protractor"]],[["shapes",6]]],
+      ["shapeFam",6,"Shape families and symmetry","Ask each one out loud.",[["How many sides does a quadrilateral have?","4"],["Which four-sided shape has 4 equal sides and 4 right angles?","a square"],["How many lines of symmetry does a square have?","4"],["Is every square a rectangle?","yes"]],[["shapes",7]]],
+      ["shapeFaces",6,"Faces, edges and nets","Ask each one out loud.",[["How many faces does a cube have?","6"],["How many edges does a cube have?","12"],["What is a corner of a solid shape called?","a vertex"],["What is a flat pattern that folds into a solid called?","a net"]],[["shapes",10]]]
+    ]},
+    {key:"measure",name:"Measuring",from:1,aloud:true,ends:{"measure":21},how:"Some parts need two pencils, a ruler or paper. Tap each one {kid} gets right.",rungs:[
+      ["heavy",1,"Heavier, lighter and holds more","Ask each one out loud.",[["Which is heavier, a watermelon or a strawberry?","the watermelon"],["Which is lighter, a book or a feather?","the feather"],["Which holds more, a bathtub or a cup?","the bathtub"],["Which holds less, a spoon or a bucket?","the spoon"]],[["measure",-2]]],
+      ["longer",2,"Longer and shorter","Use two pencils or two spoons of different lengths.",["Picks the longer of two things","Picks the shorter of two things","Lines up the ends before comparing","Measures a book with blocks or paper clips and counts them"],[["measure",1]]],
+      ["inches",3,"Inches and centimeters","Give {kid} a ruler.",["Starts at the zero end of the ruler","Measures a pencil to the nearest inch","Measures a crayon to the nearest centimeter","Says which is longer, an inch or a centimeter"],[["measure",3]]],
+      ["tally",3,"Tally marks and graphs","Draw some tally marks and a quick bar graph on paper.",["Counts a row of tally marks","Makes tally marks for 8","Reads which bar is tallest on a bar graph","Tells how many more one bar has than another"],[["measure",6]]],
+      ["unitSizes",4,"Unit sizes","Ask each one out loud.",[["How many inches are in a foot?","12"],["How many feet are in a yard?","3"],["How many cups are in a pint?","2"],["Would you measure a road trip in feet or miles?","miles"]],[["measure",9]]],
+      ["unitChange",5,"Changing units","Give {kid} paper and a pencil.",[["How many inches are in 3 feet?","36"],["How many feet are in 4 yards?","12"],["How many centimeters are in 2 meters?","200"],["How many minutes are in 2 hours?","120"]],[["measure",11]]],
+      ["perimeter",5,"Perimeter and area","Give {kid} paper and a pencil.",[["What is the perimeter of a rectangle 5 units long and 3 units wide?","16 units"],["What is the area of a rectangle 4 units long and 3 units wide?","12 square units"],["What is the perimeter of a square with sides of 6 units?","24 units"],["What is the area of a square with sides of 5 units?","25 square units"]],[["measure",12]]],
+      ["volume",6,"Volume and units with decimals","Give {kid} paper and a pencil.",[["What is the volume of a box 3 units by 2 units by 2 units?","12 cubic units"],["How many millimeters are in 1 centimeter?","10"],["How many meters is 250 centimeters?","2.5"],["What is the volume of a cube with sides of 3 units?","27 cubic units"]],[["measure",16]]],
+      ["triArea",7,"Triangle area, and mean, median and range","Give {kid} paper and a pencil.",[["What is the area of a triangle with a base of 6 units and a height of 4 units?","12 square units"],["What is the range of 3, 9, 4 and 12?","9"],["What is the mean of 2, 4 and 9?","5"],["What is the median of 1, 5, 7, 8 and 20?","7"]],[["measure",18]]]
+    ]},
+    {key:"clock",name:"Telling time",from:1,upto:5,aloud:true,ends:{"clock":8},how:"Keep the screen turned to you. Use a real clock with hands, or draw clock faces on paper. Tap each one {kid} gets right.",rungs:[
+      ["clockParts",1,"Parts of the clock","Ask each one out loud.",[["How many numbers are on a clock face?","12"],["Which hand is the hour hand?","the short one"],["Which hand is the minute hand?","the long one"],["Which number is at the top of a clock?","12"]],[["clock",1]]],
+      ["oclock",2,"O\u2019clock and half past","Set the clock to each time and ask: what time is it?",["3:00","8:00","1:30","6:30"],[["clock",2]]],
+      ["quarterHr",3,"Quarter hours and five minutes","Set the clock to each time and ask: what time is it?",["4:15","10:45","2:10","7:35"],[["clock",4]]],
+      ["toMinute",4,"To the minute","Set the clock to each time and ask: what time is it?",["3:07","9:12","11:48","6:53"],[["clock",6]]],
+      ["hourLater",4,"Earlier, later and time that passes","Ask each one out loud.",[["What time is one hour later than 3:00?","4:00"],["What time is one hour earlier than 12:00?","11:00"],["How much time passes from 3:00 to 5:00?","2 hours"],["How much time passes from 7:30 to 9:30?","2 hours"]],[["clock",7]]]
+    ]},
+    {key:"money",name:"Coins and money",from:1,aloud:true,ends:{"money":7},how:"Use real coins, with the screen turned to you. Tap each one {kid} gets right.",rungs:[
+      ["coinNames",1,"Coin names","Show each coin and ask its name.",["penny","nickel","dime","quarter"],[["money",1]]],
+      ["coinWorth",3,"What each coin is worth","Ask each one out loud.",[["How much is a nickel worth?","5 cents"],["How much is a dime worth?","10 cents"],["How many pennies make a dime?","10"],["How many nickels make a quarter?","5"]],[["money",2]]],
+      ["countCoins",3,"Counting coins","Put the coins down and ask how much there is.",[["2 nickels and 2 pennies","12 cents"],["1 dime and 1 nickel","15 cents"],["1 quarter and 1 dime","35 cents"],["3 quarters","75 cents"]],[["money",4]]],
+      ["dollars",4,"Dollars, cents and making change","Ask each one out loud.",[["How many cents is 2 dollars and 10 cents?","210"],["You pay a dime for a 7 cent sticker. What is your change?","3 cents"],["You pay a dollar for a 75 cent drink. What is your change?","25 cents"],["How many quarters make a dollar?","4"]],[["money",6]]]
+    ]},
+    {key:"calendar",name:"Days, months and seasons",from:1,upto:5,aloud:true,ends:{"calendar":7},how:"Ask each one out loud, with no calendar in sight. Tap each one {kid} gets right.",rungs:[
+      ["weekDays",1,"Days of the week","Ask each one out loud.",[["Say the days of the week.","Sunday to Saturday, in order"],["How many days are in a week?","7"],["What day comes after Tuesday?","Wednesday"],["What day comes after Saturday?","Sunday"]],[["calendar",1]]],
+      ["seasons",2,"Seasons and months","Ask each one out loud.",[["Say the four seasons.","winter, spring, summer, fall"],["Say the months of the year.","January to December, in order"],["How many months are in a year?","12"],["What month comes after April?","May"]],[["calendar",2]]],
+      ["dayBefore",3,"What comes before, and months in their seasons","Ask each one out loud.",[["What day comes before Monday?","Sunday"],["What month comes before October?","September"],["Which season is January in?","winter"],["Which season is July in?","summer"]],[["calendar",4]]],
+      ["daysIn",3,"Days in a month and short names","Ask each one out loud.",[["How many days are in June?","30"],["How many days are in February most years?","28"],["Which day is Wed short for?","Wednesday"],["What number month is March?","3"]],[["calendar",6]]]
+    ]}
+  ]},
+  {key:"writing",pic:"\u270F\uFE0F",name:"Writing",row:"writing",lines:[
+    {key:"sample",name:"A writing sample",from:2,aloud:true,ends:{"~writing":12},how:"Look at something {kid} wrote without help in the last few weeks. Tap each thing that is true of it. {kid} does not need to be with you.",rungs:[
+      ["wr1",2,"One good sentence","Look at {kid}\u2019s own writing.",["Writes a whole sentence without help","Starts it with a capital letter","Ends it with a period or a question mark","Leaves spaces between the words"],[["~writing",1]]],
+      ["wr2",3,"A few sentences about one thing","Look at {kid}\u2019s own writing.",["Writes three or more sentences on one topic","The sentences stay on that topic","Most everyday words are spelled right","Someone else can read it without help"],[["~writing",2]]],
+      ["wr3",4,"A paragraph","Look at {kid}\u2019s own writing.",["Starts a paragraph with a sentence that tells what it is about","Gives three or more details","Ends with a closing sentence","Puts the sentences in an order that makes sense"],[["~writing",3]]],
+      ["wr4",4,"Opinions, how-to and stories","Look at {kid}\u2019s own writing.",["Gives an opinion with reasons","Writes steps in order with words like first, next and last","Writes a story with a beginning, a middle and an end","Plans before writing"],[["~writing",4]]],
+      ["wr7",5,"Fixing my own work","Think of the last few things {kid} wrote.",["Rereads and finds mistakes without being told","Fixes capitals, end marks and spelling","Swaps a plain word for a better one","Makes a neat final copy"],[["~writing",7]]],
+      ["wr8",6,"Notes, summaries and linked paragraphs","Look at {kid}\u2019s own writing.",["Takes notes in {kid}\u2019s own words","Writes a summary without adding an opinion","Writes several paragraphs that follow from one another","Uses linking words like however and for example"],[["~writing",8]]],
+      ["wr10",7,"Opinion pieces, reports and dialogue","Look at {kid}\u2019s own writing.",["Backs an opinion with facts or quotes","Writes a report from more than one source","Says where the facts came from","Writes talk between characters with quotation marks"],[["~writing",10]]]
+    ]},
+    {key:"cursive",name:"Cursive",from:4,secret:true,ends:{"~cursive":12},how:"Keep the screen turned to you. Say each letter or word for {kid} to write in cursive on paper. Tap each one that is formed and joined well enough to read.",rungs:[
+      ["cu1",4,"c, a, d, g","Say each one for {kid} to write in cursive.",["c","a","d","g"],[["~cursive",1]]],
+      ["cu2",4,"h, t, p, e, l, f","Say each one for {kid} to write in cursive.",["h","t","p","l","f"],[["~cursive",2]]],
+      ["cu4",4,"u, y, i, j, k, r, s","Say each one for {kid} to write in cursive.",["u","y","j","k","s"],[["~cursive",4]]],
+      ["cu6",4,"o, w, b, v, m, n","Say each one for {kid} to write in cursive.",["o","w","b","v","m"],[["~cursive",6]]],
+      ["cu8",4,"x, q, z and joined words","Say each one for {kid} to write in cursive.",["x","q","z","dog","jump"],[["~cursive",8]]],
+      ["cu10",5,"Capital letters","Say each one for {kid} to write in cursive.",["A","C","M","B","S"],[["~cursive",10]]]
     ]}
   ]}
 ];
+// A staged unit with NO check, and why (her words 2026-12-25: "make sure placement test for all units that need it are done as
+// well"). A unit that teaches things to know, not a skill that builds step on step, starts at its grade's stage. test_place_check.js
+// fails when a staged starter unit is neither on a line above nor listed here, so a new unit has to pick one.
+const PLC_NOCHECK={
+  "story words":"reading skills taught passage by passage; the grade's stage is the start",
+  "first vocabulary":"word meanings to learn; the grade's stage is the start, and the Check-up on the Units tab finds known words",
+  "science starters":"things to know by topic; the grade's stage is the start",
+  "geography":"things to know by topic; the grade's stage is the start",
+  "world history":"taught in time order from the start",
+  "health safety":"things to know by topic, with parent's-choice stages",
+  "art":"things to know; the grade's stage is the start",
+  "music":"things to know; the grade's stage is the start",
+  "animals":"things to know; the grade's stage is the start",
+  "word roots":"roots to learn; a family starts at the beginning level",
+  "us":"things to know by topic",
+  "language arts":"the older grammar card set with no stages of its own; the grammar check covers the three grammar paths",
+  "nc envirothon":"a contest study set",
+  "all about spelling":"follows the family's own book, level by level",
+  "construction machines":"an interest unit",
+  "cats house and wild":"an interest unit",
+  "rocks gems minerals":"an interest unit"
+};
+// The two notebook-only paths a check can place (no unit, no cards). Each path is read and set through its OWN functions, found
+// by name when needed (the paths' tests allow their names in their own blocks only, the way a unit goes by its plain name here).
+const PLC_PATHS={ writing:{name:"Writing path",max:12,pre:["nb","Wr","Path"]}, cursive:{name:"Cursive path",max:13,pre:["nb","Cursive"]} };
+function plcPathFn(which,n){ try{ const p=PLC_PATHS[which], f=(p&&typeof window!=="undefined"&&window)?window[p.pre.join("")+n]:null; return (typeof f==="function")?f:null; }catch(e){ return null; } }
+function plcPathOn(kid,which){ const f=plcPathFn(which,"On"); return !!(f&&f(kid)); }
+function plcPathStep(kid,which){ const f=plcPathFn(which,"Step"); return f?Number(f(kid))||0:0; }
+// The step a check found on a notebook path: a number, 0 when the child already does everything the path teaches, null = no result.
+function plcPathFound(kid,which){
+  const p=PLC_PATHS[which]; if(!p||!plcPathFn(which,"SetStep")) return null; let out=null;
+  PLC_CHECKS.forEach(function(c){ c.lines.forEach(function(l){
+    const at=plcAt(kid,c,l); if(at==null) return; const e=plcLineStages(l,at)["~"+which]; if(!e) return;
+    if(!e.past){ out=Math.min(e.stage,p.max); return; }
+    const nx=(l.ends&&typeof l.ends["~"+which]==="number")?l.ends["~"+which]+1:0; out=(nx&&nx<=p.max)?nx:0;
+  }); });
+  return out;
+}
+// Mom's tap on the result: the path is switched on at the step the check found (the path's own two small writes).
+function plcPathSet(which){
+  if(!plcUi||typeof momHere!=="function"||!momHere()) return false;
+  const p=PLC_PATHS[which], n=plcPathFound(plcUi.kid,which); if(!p||!n) return false;
+  const setStep=plcPathFn(which,"SetStep"), setOn=plcPathFn(which,"SetOn"); if(!setStep||!setOn) return false;
+  setStep(plcUi.kid,n); setOn(plcUi.kid,true); plcDraw(); return true;
+}
 function plcCheck(key){ return PLC_CHECKS.find(function(c){ return c.key===key; })||null; }
 function plcRung(a){ return {key:a[0],g:a[1],say:a[2],ask:a[3],items:a[4],to:a[5]||[],pre:a[6]==="pre",big:a[6]==="big",need:Math.max(1,a[4].length-1)}; }
 function plcRungs(line){ return line.rungs.map(plcRung); }
 // The grade Mom set for this child, as a place in PLC_GRADES; -1 when there is none (then a line starts at its first rung).
-function plcGi(kid){ try{ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; return g?PLC_GRADES.indexOf(String(g.key)):-1; }catch(e){ return -1; } }
+let plcGradeFor=null;   // another block may set this: function(kid, subject row) → the grade Mom planned for that subject ("3"), or nothing
+function plcGi(kid,row){ try{ const f=(typeof plcGradeFor==="function")?plcGradeFor:(typeof svyLevel==="function")?svyLevel:null;   // svyLevel(kid,row): the survey's own reader ("" = the child's own grade), agreed 2026-12-25
+    if(row&&f){ const k=f(kid,row), j=(k==null)?-1:PLC_GRADES.indexOf(String(k)); if(j>=0) return j; } }catch(e){}
+  try{ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; return g?PLC_GRADES.indexOf(String(g.key)):-1; }catch(e){ return -1; } }
 // PURE: the lines of a check that are asked of a child of this grade (a line whose first rung is past the grade is left out).
-function plcLinesFor(check,gi){ return check.lines.filter(function(l){ const from=(typeof l.from==="number")?l.from:l.rungs[0][1]; return gi<0||from<=gi; }); }
+function plcLinesFor(check,gi){ return check.lines.filter(function(l){ const from=(typeof l.from==="number")?l.from:l.rungs[0][1]; return gi<0||(from<=gi&&(typeof l.upto!=="number"||gi<=l.upto)); }); }
+// About how long a check takes for this grade: its own figure, or more when the grade is asked more parts.
+function plcMins(check,gi){ return Math.max(check.mins||5,plcLinesFor(check,gi).length*2); }
 // PURE: the rung a line starts at for this grade.
 function plcStartIdx(line,gi){ if(gi<0) return 0; const i=line.rungs.findIndex(function(r){ return r[1]>=gi; }); return i<0?line.rungs.length-1:i; }
 // PURE: what comes next on a line. marks = { <rung place>: true (known) | false (not known) }.
@@ -74511,7 +75300,10 @@ let _plcIds={}, _plcCode={};
 function plcUnitId(name){
   if(Object.prototype.hasOwnProperty.call(_plcIds,name)) return _plcIds[name];
   let id=null; try{ const n=String(name).replace(/ /g,"_"), has=function(k){ return typeof STARTER_UNITS!=="undefined"&&Object.prototype.hasOwnProperty.call(STARTER_UNITS,k); };
-    id=has(n)?n:has(n+"_path")?n+"_path":null; }catch(e){ id=null; }
+    id=has(n)?n:has(n+"_path")?n+"_path":null;
+    // a unit whose own test allows its id on its own record only goes by its title here ("language arts: upper steps")
+    if(!id&&typeof STARTER_UNITS!=="undefined") Object.keys(STARTER_UNITS).some(function(k){ let u=null; try{ u=STARTER_UNITS[k](); }catch(e){} if(u&&String(u.title||"").toLowerCase()===String(name).toLowerCase()){ id=k; return true; } return false; });
+  }catch(e){ id=null; }
   return (_plcIds[name]=id);
 }
 function plcCode(id){
@@ -74529,6 +75321,8 @@ function plcLineStages(line,at){
   const rungs=plcRungs(line), out={};
   if(at<rungs.length&&rungs[at].pre) return out;
   rungs.forEach(function(r,i){ r.to.forEach(function(t){ if(out[t[0]]&&!out[t[0]].past) return; out[t[0]]=(i>=at)?{stage:t[1]}:{past:true}; }); });
+  // A line whose units follow one another (grammar): only the unit the child is in the middle of starts; the ones after it come later.
+  if(line.chain&&at<rungs.length){ const here=rungs[at].to.map(function(t){ return t[0]; }); Object.keys(out).forEach(function(nm){ if(!out[nm].past&&here.indexOf(nm)<0) out[nm].later=true; }); }
   return out;
 }
 // What is saved for this child: { <check>: { ts, r:{ <line>: <rung key> | "top" } } }.
@@ -74545,7 +75339,10 @@ function plcStages(kid){
   const map={};
   PLC_CHECKS.forEach(function(c){ c.lines.forEach(function(l){
     const at=plcAt(kid,c,l); if(at==null) return;
-    const st=plcLineStages(l,at); Object.keys(st).forEach(function(nm){ const id=plcUnitId(nm); if(id) map[id]=Object.assign({check:c.key,line:l.key},st[nm]); });
+    const st=plcLineStages(l,at); Object.keys(st).forEach(function(nm){ const id=plcUnitId(nm); if(!id) return; let e=st[nm];
+      // every rung known: a unit with stages past the ones this line asks about starts at the first of those (so a stage added later is picked up by itself)
+      if(e.past&&at>=l.rungs.length&&l.ends&&typeof l.ends[nm]==="number"){ const nx=plcNextStage(id,l.ends[nm]); if(nx!=null) e={stage:nx}; }
+      map[id]=Object.assign({check:c.key,line:l.key},e); });
   }); });
   // The reading path starts some units by itself, in order. A unit the check would start at the very stage the path starts it
   // at, while the unit it waits on is still at or below its waiting point, is left for the path ("wait").
@@ -74554,7 +75351,7 @@ function plcStages(kid){
       const steps=rfSteps(kid), idOf=function(d){ const un=rfUnit(d); return un?un.id:null; };
       for(let turn=0, again=true; again&&turn<6; turn++){ again=false;
         steps.forEach(function(s){
-          if(s.gate||s.off) return; const id=idOf(s.deck), e=id&&map[id]; if(!e||e.wait||e.past||e.stage!==s.stage||plcKidStage(kid,id)!=null) return;
+          if(s.gate||s.off) return; const id=idOf(s.deck), e=id&&map[id]; if(!e||e.wait||e.later||e.past||e.stage!==s.stage||plcKidStage(kid,id)!=null) return;
           const aid=idOf(s.after.deck); if(!aid) return; const cur=plcKidStage(kid,aid), a=map[aid];
           const will=(cur!=null)?(cur<=s.after.stage):!!(a&&(a.wait||(!a.past&&a.stage<=s.after.stage)));
           if(will){ e.wait=true; again=true; }
@@ -74564,6 +75361,8 @@ function plcStages(kid){
   }catch(e){}
   return map;
 }
+// The first stage with cards after a stage number, or null.
+function plcNextStage(id,after){ try{ const u=plcUnitSrc(id); if(!u||!Array.isArray(u.stages)) return null; const ns=u.stages.map(function(s){ return Number(s.n); }).filter(function(n){ return n>after&&_ustCards(u,n).length>0; }).sort(function(x,y){ return x-y; }); return ns.length?ns[0]:null; }catch(e){ return null; } }
 function plcStage(kid,unitId){ const e=plcStages(kid)[unitId]; return e||null; }
 // The start buttons' and the weekly feed's lists, with the checks' answers put in. kind: "gru" (1st–4th button) · "pku"
 // (Pre-K / K button) · "feed" (the weekly feed; nothing is added to it). A list with no check behind it comes back as it is.
@@ -74575,7 +75374,7 @@ function plcPlanFix(kid,plan,kind){
     const out=[];
     plan.forEach(function(p){
       const e=p&&map[p.id]; if(!e){ out.push(p); return; }
-      if(e.past||e.wait) return;
+      if(e.past||e.wait||e.later) return;
       if(e.stage===p.stage){ out.push(p); return; }
       const src=plcUnitSrc(p.id); if(!src||!_ustCards(src,e.stage).length){ out.push(p); return; }   // a family's older copy without that stage: the grade's stage stands
       if(hasCards(src,e.stage)) return;   // the child has cards in that stage's deck: left alone, as the buttons do
@@ -74583,7 +75382,7 @@ function plcPlanFix(kid,plan,kind){
     });
     if(kind==="feed") return out;
     ids.forEach(function(id){
-      const e=map[id]; if(e.past||e.wait||plan.some(function(p){ return p&&p.id===id; })) return;
+      const e=map[id]; if(e.past||e.wait||e.later||plan.some(function(p){ return p&&p.id===id; })) return;
       const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=u||plcCode(id); if(!src) return;
       if(plcKidStage(kid,id)!=null) return;   // already in it
       if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return;   // its own hook-up step
@@ -74609,10 +75408,16 @@ function plcSays(kid,checkKey){
     if(at<rungs.length&&rungs[at].pre){ out.push({unit:"",kind:"pre",text:l.name+": "+nm+" is still learning "+rungs[at].say.toLowerCase()+". The Word Families Path teaches these, and its stage follows the reading check."}); return; }
     const seen=[]; rungs.forEach(function(r){ r.to.forEach(function(t){ if(seen.indexOf(t[0])<0) seen.push(t[0]); }); });
     seen.forEach(function(un){
+      if(un.charAt(0)==="~"){ const w=un.slice(1), p=PLC_PATHS[w], n=plcPathFound(kid,w); if(!p||n==null) return;
+        if(n===0) out.push({unit:"",kind:"past",text:p.name+": "+nm+" already does what this path teaches, so it is not needed."});
+        else if(plcPathOn(kid,w)) out.push({unit:"",kind:"in",text:p.name+": it is on, at step "+plcPathStep(kid,w)+". The check points to step "+n+"."+(plcPathStep(kid,w)===n?"":" You can change the step on the Notebook tab.")});
+        else{ const rr=rungs.find(function(r){ return r.to.some(function(x){ return x[0]===un&&x[1]===n; }); }); out.push({unit:"",kind:"start",path:w,step:n,text:p.name+": start at step "+n+(rr?" ("+rr.say+")":"")+"."}); }
+        return; }
       const id=plcUnitId(un), e=id&&map[id]; if(!e) return;
       const name=plcUnitName(id), cur=plcKidStage(kid,id);
       if(cur!=null){ out.push({unit:id,kind:"in",text:name+": "+nm+" is already in it"+(cur?", on "+plcStageWords(id,cur):"")+". "+(e.past?"The check shows "+nm+" knows what it teaches.":"The check points to "+plcStageWords(id,e.stage)+".")+" Nothing is changed; you can move it on the Units tab."}); return; }
       if(e.past) out.push({unit:id,kind:"past",text:name+": "+nm+" already knows what this unit teaches, so it is not started."});
+      else if(e.later) out.push({unit:id,kind:"wait",text:name+": comes after the unit before it. Start it on the Units tab when that one is done, or give this check again then."});
       else if(e.wait) out.push({unit:id,kind:"wait",text:name+": starts by itself later, when the reading path gets to it."});
       else out.push({unit:id,kind:"start",text:name+": start at "+plcStageWords(id,e.stage)+"."});
     });
@@ -74621,11 +75426,18 @@ function plcSays(kid,checkKey){
 }
 // For the setup survey's level screen and the door row: the checks for this child's grade, and what each one found.
 function plcChecksFor(kid){
-  const gi=plcGi(kid), saved=plcSaved(kid);
-  return PLC_CHECKS.filter(function(c){ return plcLinesFor(c,gi).length>0; }).map(function(c){
+  const saved=plcSaved(kid);
+  return PLC_CHECKS.filter(function(c){ return plcLinesFor(c,plcGi(kid,c.row)).length>0; }).map(function(c){
     const rec=saved[c.key], done=!!(rec&&rec.r&&typeof rec.r==="object"&&Object.keys(rec.r).length);
-    return {key:c.key,pic:c.pic,label:c.name+" check",mins:c.mins,done:done,ts:done?Number(rec.ts)||0:0,says:done?plcSays(kid,c.key).map(function(x){ return x.text; }):[]};
+    return {key:c.key,pic:c.pic,label:c.name+" check",mins:plcMins(c,plcGi(kid,c.row)),done:done,ts:done?Number(rec.ts)||0:0,says:done?plcSays(kid,c.key).map(function(x){ return x.text; }):[]};
   });
+}
+// For the setup survey's "Planned for 3rd grade" line: the grade the checks found for a subject row (the lowest grade among the first
+// things not known on that row's lines), as a PLC_GRADES key; null when no check of that row has a result or everything asked was known.
+function plcFoundGrade(kid,row){
+  let lo=-1;
+  PLC_CHECKS.forEach(function(c){ if(c.row!==row) return; c.lines.forEach(function(l){ const at=plcAt(kid,c,l); if(at==null||at>=l.rungs.length) return; const g=l.rungs[at][1]; if(lo<0||g<lo) lo=g; }); });
+  return lo<0?null:PLC_GRADES[lo];
 }
 // ── the one write: a check's result for one child (obj), or Clear (null). Mom only. ──
 function plcWrite(kid,checkKey,obj){
@@ -74656,7 +75468,7 @@ function plcClose(){
 function plcBegin(checkKey){
   if(!plcUi||!momHere()) return false;
   const c=plcCheck(checkKey); if(!c) return false;
-  const gi=plcGi(plcUi.kid), lines=plcLinesFor(c,gi); if(!lines.length) return false;
+  const gi=plcGi(plcUi.kid,c.row), lines=plcLinesFor(c,gi); if(!lines.length) return false;
   Object.assign(plcUi,{view:"run",check:c.key,lines:lines.map(function(l){ return l.key; }),li:0,start:plcStartIdx(lines[0],gi),marks:{},right:{},hist:[],res:{},ans:false});
   plcDraw(true); return true;
 }
@@ -74676,7 +75488,7 @@ function plcNext(){
   while(st.at!=null){
     plcUi.res[l.key]=(st.at>=l.rungs.length)?"top":l.rungs[st.at][0];
     if(plcUi.li+1>=plcUi.lines.length){ plcFinish(); return; }
-    plcUi.li++; plcUi.marks={}; l=plcLineNow(); plcUi.start=plcStartIdx(l,plcGi(plcUi.kid)); st=plcStep(l.rungs.length,plcUi.start,plcUi.marks);
+    plcUi.li++; plcUi.marks={}; l=plcLineNow(); plcUi.start=plcStartIdx(l,plcGi(plcUi.kid,plcCheck(plcUi.check).row)); st=plcStep(l.rungs.length,plcUi.start,plcUi.marks);
   }
   plcDraw(true);
 }
@@ -74697,7 +75509,7 @@ function plcFill(s,kid){ return String(s).replace(/\{kid\}/g,(typeof cap==="func
 function plcSaysHtml(kid,key){
   const col={start:"#166534",past:"#1e40af",wait:"#92400e",in:"#374151",pre:"#92400e"};
   const list=plcSays(kid,key); if(!list.length) return '<div style="font-size:12px;color:var(--muted);line-height:1.5">Nothing to start from this check.</div>';
-  return '<ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.55">'+list.map(function(x){ return '<li style="color:'+(col[x.kind]||"#1f2937")+'">'+esc(x.text)+'</li>'; }).join("")+'</ul>';
+  return '<ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.55">'+list.map(function(x){ return '<li style="color:'+(col[x.kind]||"#1f2937")+'">'+esc(x.text)+(x.path&&plcUi?' <button onclick="plcPathSet(\''+x.path+'\')" style="margin:2px 0;padding:6px 10px;border-radius:8px;border:1.5px solid #166534;background:#fff;color:#166534;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Turn it on at step '+x.step+'</button>':'')+'</li>'; }).join("")+'</ul>';
 }
 function plcHtml(){
   const u=plcUi, kid=u.kid, nm=esc((typeof cap==="function")?cap(kid):kid);
@@ -74764,15 +75576,16 @@ function plcDraw(fresh){
 // 🖨 The same check on paper: the child's page first, then a grown-up page with the rungs, the answers and where each one leads.
 function plcPrintHtml(kid,checkKey){
   const c=plcCheck(checkKey); if(!c) return "";
-  const nm=esc((typeof cap==="function")?cap(kid):kid), lines=plcLinesFor(c,plcGi(kid));
+  const nm=esc((typeof cap==="function")?cap(kid):kid), lines=plcLinesFor(c,plcGi(kid,c.row));
   const kidPage=lines.map(function(l){
+    if(l.aloud) return '<h2>'+esc(l.name)+'</h2><p class="how">This part is done out loud or with real things. There is nothing to read here.</p>';
     if(l.secret) return '<h2>'+esc(l.name)+'</h2><p class="how">Write each word you hear.</p>'+plcRungs(l).map(function(r,ri){ return '<p class="rn">Part '+(ri+1)+'</p><div class="grid">'+r.items.map(function(x,i){ return '<div class="blank">'+(i+1)+'. ____________</div>'; }).join("")+'</div>'; }).join("");
     return '<h2>'+esc(l.name)+'</h2>'+plcRungs(l).map(function(r,ri){ const big=(l.show==="big"||r.big);
       return '<p class="rn">Part '+(ri+1)+'</p><div class="'+(big?"grid big":"list")+'">'+r.items.map(function(x,i){ return '<div class="it">'+(big?'':(i+1)+'. ')+esc(Array.isArray(x)?x[0]:x)+'</div>'; }).join("")+'</div>'; }).join("");
   }).join("");
   const momPage=lines.map(function(l){
     return '<h2>'+esc(l.name)+'</h2><p class="how">'+esc(plcFill(l.how,kid))+'</p>'+plcRungs(l).map(function(r,ri){
-      const leads=r.to.map(function(t){ const id=plcUnitId(t[0]); return id?plcUnitName(id)+", "+plcStageWords(id,t[1]):""; }).filter(Boolean).join("; ");
+      const leads=r.to.map(function(t){ if(t[0].charAt(0)==="~"){ const p=PLC_PATHS[t[0].slice(1)]; return p?p.name+", step "+t[1]:""; } const id=plcUnitId(t[0]); return id?plcUnitName(id)+", "+plcStageWords(id,t[1]):""; }).filter(Boolean).join("; ");
       return '<div class="mr"><b>Part '+(ri+1)+': '+esc(r.say)+'</b> \u2610 known ('+r.need+' of '+r.items.length+' right) \u2610 not yet<br>'+
         r.items.map(function(x,i){ return (i+1)+'. '+esc(Array.isArray(x)?x[0]+"  \u2192  "+x[1]:x); }).join(" &nbsp; ")+
         (leads?'<br><i>Not known yet: start '+esc(leads)+'.</i>':'')+'</div>'; }).join("");
@@ -74796,7 +75609,7 @@ function plcRowHtml(kid){
     return '<div id="plc-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc">'+
       '<button onclick="plcOpen(\''+esc(kid)+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid #4338ca;background:#fff;color:#4338ca;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F9ED} '+(done.length?'See or redo '+nm+'\u2019s checks':'Find '+nm+'\u2019s starting place')+'</button>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+(done.length?'Checked: '+done.map(function(c){ return esc(c.label.replace(/ check$/,"")); }).join(", ")+'. Units '+nm+' has not started yet start where the checks found '+nm+' is.'
-        :'Not sure where '+nm+' should start? A short reading, math or spelling check you give yourself finds the place, and the units then start there instead of at the usual spot for the grade.')+'</div></div>';
+        :'Not sure where '+nm+' should start? A short check you give yourself (reading, math, spelling, grammar and more) finds the place, and the units then start there instead of at the usual spot for the grade.')+'</div></div>';
   }catch(e){ return ""; }
 }
 if(typeof gruRowHtml==="function"){ const _plcGruRow=gruRowHtml, _plcGruPlan0=gruPlanAll;
@@ -74823,9 +75636,16 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 //     place a print lands on is saved with the Daily Grams place, so next week goes on from there.
 // Every write is one path: a page picture, the book's record, the set's record, or one field of it. Mom only (the place after a
 // print is saved by whoever built the week, as for Daily Grams), never in ?dryrun=1. Nothing is read or written on load.
-// Not in this step: answer keys, fun pages, the page of boxes. A page a family bought stays in that family's own app data.
-const MYW_MAX=200, MYW_PX=1100, MYW_Q=0.72, MYW_ID=/^[A-Za-z0-9_-]{1,40}$/;
-let _mywDraft=null, _mywAsk="";
+// Not in this step: fun pages, the page of boxes. A page a family bought stays in that family's own app data.
+// Step 3, answer keys (her words 2026-12-24: "if it has answer keys like I do for Ellis and Lincoln, for it to show the side by
+// side … and link them up for them, so it could go into the parent part of the notebook"): the add form also takes "the answer
+// key is pages … to …". The key pages are pictures at notebookBookPages/<book>/ans/<k>, the book's record gains keys (how many)
+// and keyOf/<n> = the key page for set page n. The first match is an even spread (no reading by Claude yet: that joins here
+// when the shared service exists, her choice 2026-12-25); 🔑 Check the key shows a page beside its key, and − + there moves
+// that page and the ones after it by one key page (one update of the keyOf fields that changed). The builder prints the week's
+// key pages at the end of the parent book; a child's copy never has one.
+const MYW_MAX=200, MYW_KEYMAX=60, MYW_PX=1100, MYW_Q=0.72, MYW_ID=/^[A-Za-z0-9_-]{1,40}$/;
+let _mywDraft=null, _mywAsk="", _mywKey=null;
 function mywArg(kid){ return esc(String(kid).replace(/\\/g,"\\\\").replace(/'/g,"\\'")); }
 function mywRaw(kid){ try{ const m=(((notebookSettings||{})[kid])||{}).myPages; return (m&&typeof m==="object")?m:{}; }catch(e){ return {}; } }
 // the child's sets, oldest first: only a set whose book is one of ours and has pages
@@ -74836,13 +75656,15 @@ function mywList(kid){
     if(s.kind!=null&&s.kind!=="daily") return;   // another kind is a later step's
     const meta=(notebookBooks||{})[s.book]; if(!meta||meta.myPages!==true) return;
     const total=parseInt(meta.days,10); if(!(total>0)) return;
-    out.push({ id:id, book:String(s.book), on:s.on===true, cursor:(s.cursor&&typeof s.cursor==="object")?s.cursor:null, title:String(meta.title||"My pages"), total:total });
+    out.push({ id:id, book:String(s.book), on:s.on===true, cursor:(s.cursor&&typeof s.cursor==="object")?s.cursor:null, title:String(meta.title||"My pages"), total:total, keys:Math.max(0,Math.min(MYW_KEYMAX,parseInt(meta.keys,10)||0)), keyOf:(meta.keyOf&&typeof meta.keyOf==="object")?meta.keyOf:null });
   });
   return out;
 }
 function mywFind(kid,id){ return mywList(kid).find(function(S){ return S.id===id; })||null; }
 // the page the week being built starts at (notebooks.js owns the rule); 0 = this week is before the set started
 function mywStart(S,wk){ try{ const N=window.HoweNotebooks; return (N&&typeof N.dgStart==="function")?N.dgStart(S.cursor,wk==null?nbTargetWkNum():wk,S.total):1; }catch(e){ return 1; } }
+// the key page for set page n (0 = none); the saved list may come back as a list or as a keyed record
+function mywKeyOf(S,n){ if(!S||!S.keys||!S.keyOf) return 0; const k=parseInt(S.keyOf[n],10); return (k>=1&&k<=S.keys)?k:0; }
 function mywCache(book){ return nbBookPageCache[book]=nbBookPageCache[book]||{day:{},ans:{}}; }
 function mywRedraw(){ try{ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); } }catch(e){} }
 function mywKeepLocal(){ try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){} }
@@ -74887,15 +75709,21 @@ function mywRemove(kid,id){
 function mywSay(D,m){ if(D) D.msg=m; try{ const el=document.getElementById("myw-msg"); if(el&&_mywDraft===D) el.textContent=m; }catch(e){} }
 function mywCount(D){ const n=D.to-D.from+1; return (n>0&&D.from>=1&&D.to<=D.pages)?n:0; }
 function mywCountText(D){ const n=mywCount(D); return n?(n+" page"+(n===1?"":"s")+", one each school day: about "+Math.ceil(n/5)+" school week"+(Math.ceil(n/5)===1?"":"s")+"."):""; }
+// the key pages picked on the form: 0 = none, -1 = not a run of pages this PDF has
+function mywKeyCount(D){ if(!D.kfrom&&!D.kto) return 0; const n=D.kto-D.kfrom+1; return (n>0&&D.kfrom>=1&&D.kto<=D.pages)?n:-1; }
 function mywCheck(D){
   if(!String(D.name||"").trim()) return "Give these pages a name first.";
   if(!mywCount(D)) return "Check the page numbers: from 1 to "+D.pages+", and the first no higher than the last.";
   if(mywCount(D)>MYW_MAX) return "A set holds up to "+MYW_MAX+" pages. Pick a shorter run of pages; the rest can be a second set.";
+  const K=mywKeyCount(D);
+  if(K<0) return "Check the answer key pages: from 1 to "+D.pages+", the first no higher than the last. Leave both empty if there is no key.";
+  if(K>0&&D.kfrom<=D.to&&D.kto>=D.from) return "The answer key pages and the pages to use overlap. A page can be one or the other.";
+  if(K>MYW_KEYMAX) return "A key holds up to "+MYW_KEYMAX+" pages.";
   return "";
 }
 async function mywPick(input,kid){
   if(!momHere()) return; const f=input&&input.files&&input.files[0]; if(!f) return;
-  const D=_mywDraft={ kid:kid, name:String(f.name||"My pages").replace(/\.pdf$/i,"").replace(/[_]+/g," ").slice(0,60), pages:0, from:1, to:1, doc:null, busy:true, msg:"Reading the PDF…" };
+  const D=_mywDraft={ kid:kid, name:String(f.name||"My pages").replace(/\.pdf$/i,"").replace(/[_]+/g," ").slice(0,60), pages:0, from:1, to:1, kfrom:0, kto:0, doc:null, busy:true, msg:"Reading the PDF…" };
   mywRedraw();
   try{
     await nbLoadPdfJs();
@@ -74909,7 +75737,7 @@ async function mywPick(input,kid){
 function mywDraft(field,val){
   const D=_mywDraft; if(!D||D.busy) return;
   if(field==="name") D.name=String(val==null?"":val).slice(0,60);
-  else if(field==="from"||field==="to"){ const n=parseInt(val,10); D[field]=isNaN(n)?0:n; }
+  else if(field==="from"||field==="to"||field==="kfrom"||field==="kto"){ const n=parseInt(val,10); D[field]=isNaN(n)?0:n; }
   else return;
   try{ const el=document.getElementById("myw-count"); if(el) el.textContent=mywCountText(D); }catch(e){}
 }
@@ -74931,7 +75759,7 @@ async function mywSave(){
   const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;
   const err=mywCheck(D); if(err){ mywSay(D,err); return; }
   if(typeof db==="undefined"||!db||_dryRun()){ mywSay(D,"Not connected, so nothing was saved. Try again when the app is online."); return; }
-  const kid=D.kid, n=mywCount(D), id=Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), title=String(D.name).trim();
+  const kid=D.kid, n=mywCount(D), K=mywKeyCount(D), id=Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), title=String(D.name).trim();
   let wrote=false, booked=false;
   D.busy=true; D.msg="Saving page 1 of "+n+"…"; mywRedraw();
   try{
@@ -74944,7 +75772,15 @@ async function mywSave(){
       if(i<=7) cache.day[i]=uri;   // the first week's pages are ready at once
       if(_mywDraft!==D) throw new Error("stopped");
     }
+    for(let k=1;k<=K;k++){
+      mywSay(D,"Saving answer key page "+k+" of "+K+"… keep this screen open.");
+      const uri=await mywRender(D.doc,D.kfrom+k-1);
+      if(_mywDraft!==D) throw new Error("stopped");
+      await mywWait(db.ref("notebookBookPages/"+id+"/ans/"+k).set(uri),"saving key page "+k);   // one page, one path
+      if(_mywDraft!==D) throw new Error("stopped");
+    }
     const meta={title:title,days:n,myPages:true};
+    if(K>0){ meta.keys=K; meta.keyOf={}; for(let i=1;i<=n;i++) meta.keyOf[i]=Math.max(1,Math.min(K,Math.ceil(i*K/n))); }   // the first match: the key spread evenly over the pages
     booked=true; await mywWait(db.ref("notebookBooks/"+id).set(meta),"saving the name");
     const wk=nbTargetWkNum(), rec={book:id,on:true,kind:"daily",cursor:{week:wk,day:1,adv:nbDgWeekLen(),from:wk}};
     await mywWait(db.ref("notebookSettings/"+kid+"/myPages/"+id).set(rec),"saving the set");
@@ -74960,6 +75796,43 @@ async function mywSave(){
   }
   mywRedraw();
 }
+// ── 🔑 Check the key: a page of the set beside the key page matched to it ──
+function mywKeyOpen(kid,id){ if(!momHere()) return; const S=mywFind(kid,id); if(!S||!S.keys) return;
+  const st=mywStart(S); _mywKey={kid:kid,id:id,n:Math.max(1,Math.min(S.total,st<1?1:st))}; mywKeyLoad(); mywRedraw(); }
+function mywKeyClose(){ _mywKey=null; mywRedraw(); }
+function mywKeyGo(delta){ const V=_mywKey, S=V?mywFind(V.kid,V.id):null; if(!S) return;
+  V.n=Math.max(1,Math.min(S.total,V.n+(parseInt(delta,10)||0))); mywKeyLoad(); mywRedraw(); }
+// the two pictures on show, fetched once each; the card is drawn again when they arrive
+async function mywKeyLoad(){
+  const V=_mywKey, S=V?mywFind(V.kid,V.id):null; if(!S||typeof db==="undefined"||!db) return;
+  const cache=mywCache(S.book), n=V.n, k=mywKeyOf(S,n), want=[]; if(!cache.day[n]) want.push(["day",n]); if(k&&!cache.ans[k]) want.push(["ans",k]);
+  if(!want.length) return;
+  await Promise.all(want.map(async function(w){ try{ const s=await db.ref("notebookBookPages/"+S.book+"/"+w[0]+"/"+w[1]).once("value"); const v=s.val(); if(typeof v==="string"&&v) cache[w[0]][w[1]]=v; }catch(e){} }));
+  if(_mywKey===V&&V.n===n) mywRedraw();
+}
+// − + on the key: this page and the pages after it move by one key page (a key that is off is off from there on)
+function mywKeyShift(delta){
+  if(!momHere()) return; const V=_mywKey, S=V?mywFind(V.kid,V.id):null; if(!S||!S.keys) return;
+  delta=(parseInt(delta,10)<0)?-1:1; const cur=mywKeyOf(S,V.n)||1; if(cur+delta<1||cur+delta>S.keys) return;
+  const all={}, changed={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf(S,n)||1; all[n]=k; if(n>=V.n){ const to=Math.max(1,Math.min(S.keys,k+delta)); if(to!==k){ changed[n]=to; all[n]=to; } } }
+  if(!Object.keys(changed).length) return;
+  try{ notebookBooks[S.book].keyOf=all; }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookBooks/"+S.book+"/keyOf").update(changed); }catch(e){}   // only the fields that changed
+  mywKeyLoad(); mywRedraw();
+}
+function mywKeyHtml(S){
+  const V=_mywKey, n=V.n, k=mywKeyOf(S,n), cache=mywCache(S.book), F="font-family:'DM Sans',sans-serif";
+  const pic=function(u,alt){ return (typeof u==="string"&&/^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+$/i.test(u))?'<img src="'+u+'" alt="'+alt+'" style="display:block;width:100%;border:1px solid #cbd5e1;border-radius:6px;background:#fff">':'<div style="padding:40px 8px;text-align:center;font-size:11.5px;color:var(--muted);border:1px dashed #cbd5e1;border-radius:6px;background:#fff">Loading the picture…</div>'; };
+  const b=function(on,label,title,ok){ return '<button '+(ok?'onclick="'+on+'"':'disabled')+' title="'+title+'" style="min-width:30px;height:30px;border-radius:8px;border:1.5px solid #bfdbfe;background:#fff;font-size:14px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0 8px;color:#1e3a8a;'+F+'">'+label+'</button>'; };
+  return '<div id="myw-key" style="margin-top:9px;padding:10px 12px;border-radius:10px;background:#fff;border:1.5px solid #bfdbfe">'+
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:12.5px;color:#1e3a8a">🔑 Check the key</b>'+
+      '<span style="font-size:11px;color:var(--muted);flex:1;min-width:160px">Is the key on the right the one for the page on the left? If not, move it. The pages after it move with it.</span>'+
+      '<button onclick="mywKeyClose()" style="padding:5px 11px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">Done</button></div>'+
+    '<div style="display:flex;gap:10px;align-items:flex-start">'+
+      '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">'+b("mywKeyGo(-1)","◀","The page before",n>1)+'<b style="font-size:12px;color:#1f2937;flex:1;text-align:center">Page '+n+' of '+S.total+'</b>'+b("mywKeyGo(1)","▶","The next page",n<S.total)+'</div>'+pic(cache.day[n],"Page "+n)+'</div>'+
+      '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">'+b("mywKeyShift(-1)","−","The key page before",k>1)+'<b style="font-size:12px;color:#1f2937;flex:1;text-align:center">Key page '+(k||"?")+' of '+S.keys+'</b>'+b("mywKeyShift(1)","+","The next key page",k>0&&k<S.keys)+'</div>'+pic(k?cache.ans[k]:"","Key page "+k)+'</div>'+
+    '</div></div>';
+}
 // ── the card (Mom's Day ▸ School ▸ Notebooks) ──
 function mywCardHtml(kid){
   try{
@@ -74967,7 +75840,7 @@ function mywCardHtml(kid){
     const arg=mywArg(kid), nm=esc(cap(kid)), L=mywList(kid), D=(_mywDraft&&_mywDraft.kid===kid)?_mywDraft:null, F="font-family:'DM Sans',sans-serif";
     const btn=function(on,label,title,ok){ return '<button '+(ok?'onclick="'+on+'"':'disabled')+' title="'+title+'" style="width:28px;height:28px;border-radius:8px;border:1.5px solid #bfdbfe;background:#fff;font-size:15px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0;color:#1e3a8a">'+label+'</button>'; };
     const rows=L.map(function(S){
-      const st=mywStart(S), call="'"+arg+"','"+S.id+"'", asked=(_mywAsk===kid+"/"+S.id);
+      const st=mywStart(S), call="'"+arg+"','"+S.id+"'", asked=(_mywAsk===kid+"/"+S.id), keyOpen=!!(S.keys&&_mywKey&&_mywKey.kid===kid&&_mywKey.id===S.id);
       const where=!S.on?'Off. It waits at its place and goes on from there when you turn it back on.':
         st<1?'It has not started yet for the week you are building.':
         st>S.total?'Every page has had its day. Tap − to print some again.':
@@ -74975,8 +75848,10 @@ function mywCardHtml(kid){
       return '<div class="myw-set" style="display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid #dbeafe">'+
         '<button onclick="mywToggle('+call+')" title="'+(S.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(S.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0;margin-top:2px"><span style="position:absolute;top:2px;'+(S.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
         '<div style="flex:1;min-width:0">'+
-          '<div style="font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.35">'+esc(S.title)+' <span style="font-weight:600;font-size:11px;color:var(--muted)">· '+S.total+' page'+(S.total===1?'':'s')+'</span></div>'+
-          '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:2px">'+where+'</div>'+
+          '<div style="font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.35">'+esc(S.title)+' <span style="font-weight:600;font-size:11px;color:var(--muted)">· '+S.total+' page'+(S.total===1?'':'s')+(S.keys?' · answer key, '+S.keys+' page'+(S.keys===1?'':'s'):'')+'</span></div>'+
+          '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:2px">'+where+(S.keys?' The week’s key pages print at the end of the parent book.':'')+'</div>'+
+          ((S.keys&&!keyOpen)?'<button onclick="mywKeyOpen('+call+')" style="margin-top:6px;padding:5px 10px;border-radius:8px;border:1.5px solid #bfdbfe;background:#fff;color:#1d4ed8;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🔑 Check the key</button>':'')+
+          (keyOpen?mywKeyHtml(S):'')+
           (asked?'<div style="margin-top:7px;padding:7px 9px;border-radius:9px;background:#fef2f2;border:1.5px solid #fecaca;font-size:11.5px;line-height:1.45;color:#7f1d1d">Remove <b>'+esc(S.title)+'</b> and its page pictures for good? '+
             '<button onclick="mywRemove('+call+')" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:none;background:#b91c1c;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">Yes, remove</button> '+
             '<button onclick="mywKeep()" style="padding:4px 10px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">Keep it</button></div>':'')+
@@ -74997,6 +75872,10 @@ function mywCardHtml(kid){
             '<input id="myw-from" type="number" min="1" max="'+D.pages+'" value="'+(D.from||"")+'" '+(ready?'':'disabled ')+'oninput="mywDraft(\'from\',this.value)" style="width:68px;'+inp+'"><span>to</span>'+
             '<input id="myw-to" type="number" min="1" max="'+D.pages+'" value="'+(D.to||"")+'" '+(ready?'':'disabled ')+'oninput="mywDraft(\'to\',this.value)" style="width:68px;'+inp+'">'+
             '<span id="myw-count" style="color:var(--muted)">'+esc(mywCountText(D))+'</span></div>'+
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1f2937;margin-top:8px"><span style="font-weight:800">Answer key pages</span>'+
+            '<input id="myw-kfrom" type="number" min="1" max="'+D.pages+'" value="'+(D.kfrom||"")+'" placeholder="—" '+(ready?'':'disabled ')+'oninput="mywDraft(\'kfrom\',this.value)" style="width:68px;'+inp+'"><span>to</span>'+
+            '<input id="myw-kto" type="number" min="1" max="'+D.pages+'" value="'+(D.kto||"")+'" placeholder="—" '+(ready?'':'disabled ')+'oninput="mywDraft(\'kto\',this.value)" style="width:68px;'+inp+'">'+
+            '<span style="color:var(--muted)">Leave empty if there is no key. The key goes in the parent book only.</span></div>'+
           '<div style="display:flex;align-items:center;gap:8px;margin-top:10px">'+
             '<button '+(ready?'onclick="mywSave()"':'disabled')+' style="padding:8px 14px;border-radius:9px;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:800;cursor:'+(ready?'pointer':'default')+';opacity:'+(ready?'1':'.5')+';'+F+'">Save these pages</button>'+
             '<button onclick="mywCancel()" style="padding:8px 12px;border-radius:9px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;font-size:12px;font-weight:800;cursor:pointer;'+F+'">'+(D.busy?'Stop':'Cancel')+'</button></div>':
@@ -75012,9 +75891,11 @@ function mywCardHtml(kid){
   }catch(e){ return ""; }
 }
 // ── the hand-over to the builder ──
+function mywDayAns(S){ const o={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf(S,n); if(k) o[n]=[k]; } return o; }
+function mywAnsMeta(S){ const o={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf(S,n); if(!k) continue; if(!o[k]) o[k]={first:n,last:n}; else o[k].last=n; } return o; }
 function mywCtx(kid){
   return mywList(kid).filter(function(S){ return S.on; }).map(function(S){
-    return { id:S.id, title:S.title, kind:"daily", on:true, total:S.total, cursor:S.cursor, dayAns:{}, ansMeta:{}, pages:mywCache(S.book) }; });
+    return { id:S.id, title:S.title, kind:"daily", on:true, total:S.total, cursor:S.cursor, dayAns:mywDayAns(S), ansMeta:mywAnsMeta(S), pages:mywCache(S.book) }; });
 }
 // the pictures a week will print: a week of pages from where each set stands (cached for the session)
 async function mywFetch(kid,wk){
@@ -75022,8 +75903,8 @@ async function mywFetch(kid,wk){
   await Promise.all(mywList(kid).filter(function(S){ return S.on; }).map(async function(S){
     const start=mywStart(S,wk); if(start<1) return;
     const cache=mywCache(S.book), want=[];
-    for(let i=0;i<7;i++){ const d=start+i; if(d>S.total) break; if(!cache.day[d]) want.push(d); }
-    await Promise.all(want.map(async function(d){ try{ const s=await db.ref("notebookBookPages/"+S.book+"/day/"+d).once("value"); const v=s.val(); if(typeof v==="string"&&v) cache.day[d]=v; }catch(e){} }));
+    for(let i=0;i<7;i++){ const d=start+i; if(d>S.total) break; if(!cache.day[d]) want.push(["day",d]); const k=mywKeyOf(S,d); if(k&&!cache.ans[k]&&!want.some(function(w){ return w[0]==="ans"&&w[1]===k; })) want.push(["ans",k]); }
+    await Promise.all(want.map(async function(w){ try{ const s=await db.ref("notebookBookPages/"+S.book+"/"+w[0]+"/"+w[1]).once("value"); const v=s.val(); if(typeof v==="string"&&v) cache[w[0]][w[1]]=v; }catch(e){} }));
   }));
 }
 // after a build: where each set landed, so next week goes on (the same week built again writes nothing new)
@@ -75055,6 +75936,48 @@ nbWkCarry=function(ctx,out,again,wk){ const c=mywWkCarry0(ctx,out,again,wk);   /
   try{ const cs=out&&out.myPages&&out.myPages.cursors; if(cs&&c&&Array.isArray(c.myPages)){ const r=(c===ctx)?Object.assign({},c):c; r.myPages=c.myPages.map(function(s){ return cs[s.id]?Object.assign({},s,{cursor:cs[s.id]}):s; }); return r; } }catch(e){}
   return c; };
 // MYPAGES_WIRE_END
+// MEMTAP_START — 🎤 the 🌱 start button also switches on the Memory Path for a new 5th or 6th grader (Adrienne 2026-12-25,
+// "Build all five pieces", on the check of the all-grade units for 5th–6th holes: the Memory Path is "not a unit, so not in
+// one-tap", so a new family never met it unless Mom found its card under 📏 Level). When Mom taps the 🌱 button for a child in 5th or 6th
+// grade whose Memory Path was never touched (nothing saved for it: not on, no skills, no levels, no piece), the tap also turns on
+// the path and its 🧠 Memory skills, each kind at level 4 of 6 (say back 5 numbers, say 3 backward, 4 steps, 8 pictures): one
+// level under the rule of thumb for age 9 to 10 on the grown-up's page, by her wish to "start it at a low level for memory and
+// grow it". Mom moves each kind with − and ＋. No by heart piece is picked: the family chooses those, and a piece becomes a
+// drill card only when Mom adds it. A child whose path has anything saved is left alone. The words under the button say what the
+// tap will do, and after it what it did. Writes (Mom only, after her tap): the path's own targeted writes (memwWrite: on, skOn,
+// sk/<kind>, one field each under notebookSettings/<kid>/memPath, db && !_dryRun()). The grades come from the button (gruGrade),
+// so this serves 5th and 6th grade wherever the button does. Test: test_mem_tap.js.
+const MEMTAP_LEVEL={ "5":4, "6":4 };   // grade → the level every memory skill starts at
+let memtapDid={};   // kid → the level the tap set, for the line under the button (this device only, never saved)
+// the level the tap would set for this child, or 0 when the tap leaves the Memory Path alone
+function memtapWill(kid){
+  try{ if(!momHere()||!kid||typeof memwSaved!=="function"||typeof memwWrite!=="function") return 0;
+    const lv=MEMTAP_LEVEL[gruGrade(kid)]||0; if(!lv) return 0;
+    const S=memwSaved(kid), has=o=>!!(o&&typeof o==="object"&&Object.keys(o).length);
+    return (S.on===true||S.skOn===true||has(S.sk)||has(S.list))?0:lv; }catch(e){ return 0; }
+}
+function memtapApply(kid,lv){
+  if(!momHere()||!(lv>=1&&lv<=6)) return false;
+  if(!memwWrite(kid,"on",true)) return false;
+  memwWrite(kid,"skOn",true); MEMW_SKILLS.forEach(k=>memwWrite(kid,"sk/"+k,lv));
+  memtapDid[kid]=lv; return true;
+}
+const MEMTAP_WHAT={ 4:"say back 5 numbers, say 3 backward, follow 4 steps, tell 8 pictures" };
+function memtapLine(kid){
+  const nm=esc(cap(kid)), did=memtapDid[kid], will=did?0:memtapWill(kid); if(!did&&!will) return "";
+  const lv=did||will, what=MEMTAP_WHAT[lv]?' ('+MEMTAP_WHAT[lv]+')':'';
+  return '<div id="memtap-line" style="font-size:11px;line-height:1.45;margin-top:6px;color:'+(did?'#166534;font-weight:700':'var(--muted)')+'">'+
+    (did?'\u{1F3A4} The Memory Path is on for '+nm+': a Memory skills page each week, every kind at level '+lv+' of 6'+what+'. To move a level, or to pick a poem to learn by heart, open \u{1F4CF} Level on this card.'
+        :'The tap also turns on the \u{1F3A4} Memory Path for '+nm+': two or three minutes of memory skills a day, starting at level '+lv+' of 6'+what+'. You pick any poems to learn by heart later.')+'</div>';
+}
+// the line goes inside the button's own box (the last thing the row draws); a row without that box is left as it is
+if(typeof gruGo==="function"&&typeof gruRowHtml==="function"){
+  const memtapGo0=gruGo, memtapRow0=gruRowHtml;
+  gruGo=function(kid){ const lv=memtapWill(kid), r=memtapGo0(kid); if(r&&lv&&memtapApply(kid,lv)){ try{ gruRepaint(); }catch(e){} } return r; };
+  gruRowHtml=function(kid){ const h=memtapRow0(kid); if(!h||h.indexOf('id="gradeunits-row"')<0||!/<\/div>$/.test(h)) return h; const line=memtapLine(kid); if(!line) return h;
+    return h.slice(0,h.length-6)+line+"</div>"; };
+}
+// MEMTAP_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like

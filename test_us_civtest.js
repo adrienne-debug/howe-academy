@@ -56,12 +56,12 @@ const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 
 console.log("── what ships ──");
 const w0 = world(), U = w0.u, CTd = deck(U, CT), Q = L.uscis.teach;
-ok("version 4, Stages 1–10", w0.US_PATH_SHIP.ver === 4 && w0.US_PATH_SHIP.stages.join() === "1,2,3,4,5,6,7,8,9,10" && U.starterVer === 4);
+ok("version 5, Stages 1–10 (5 = the westward and immigration cards, 2026-12-25)", w0.US_PATH_SHIP.ver === 5 && w0.US_PATH_SHIP.stages.join() === "1,2,3,4,5,6,7,8,9,10" && U.starterVer === 5);
 { const s = world({ window: {}, noUnit: true }).STARTER_UNITS.us_path();
-  ok("the shell (before us.js): 10 stages, 370 cards", s._shell && s.stages.map(x => x.n).join() === "1,2,3,4,5,6,7,8,9,10" && s.cardCount === 370);
+  ok("the shell (before us.js): 10 stages, 385 cards", s._shell && s.stages.map(x => x.n).join() === "1,2,3,4,5,6,7,8,9,10" && s.cardCount === 385);
   ok("the shell's Stage 10 label, readyAt and count are us.js's", (st => st.label === "The citizen's test" && st.readyAt === 110)(w0.US_PATH_STAGES.find(x => x.n === 10)) &&
     w0.US_PATH_STAGES.find(x => x.n === 10).label === L.stages.find(x => x.n === 10).label && w0.US_PATH_STAGE_CARDS[10] === 124);
-  ok("the Starter units list names Stage 10 and “370 cards”", /10\. The citizen(&#39;|')s test/.test(world({ window: {}, noUnit: true })._starterUnitsHtml()) && /370 cards/.test(world({ window: {}, noUnit: true })._starterUnitsHtml())); }
+  ok("the Starter units list names Stage 10 and “385 cards”", /10\. The citizen(&#39;|')s test/.test(world({ window: {}, noUnit: true })._starterUnitsHtml()) && /385 cards/.test(world({ window: {}, noUnit: true })._starterUnitsHtml())); }
 ok("the description names the citizen's test among what's here, not as 'later'", /citizen's test/.test(U.desc) && !/comes later/.test(U.desc));
 { const t = w0.STARTER_HOWTO[CT];
   ok("a How-to note for the deck, inside the 240-character box", t && t.main.length > 60 && t.main.length <= 240 && t.kid && t.kid.length < 60, t && t.main.length);
@@ -70,7 +70,7 @@ ok("the description names the citizen's test among what's here, not as 'later'",
 
 console.log("── the Civics Test deck ──");
 ok("eleven decks; the Civics Test is the last, flip, 3 at a time, 124 cards, all Stage 10", U.decks.length === 11 && U.decks[10].key === CT && CTd.mode === "flip" && CTd.introCap === 3 && CTd.cards.length === 124 && CTd.cards.every(c => c.stage === 10) &&
-  U.decks.reduce((t, d) => t + d.cards.length, 0) === 370);
+  U.decks.reduce((t, d) => t + d.cards.length, 0) === 385);
 ok("Stage 10 is the Civics Test only, ready at 110", U.stages.find(s => s.n === 10).readyAt === 110 && U.decks.every(d => d.key === CT || d.cards.every(c => c.stage < 10)));
 ok("124 = the 2025 list's 128 minus the four 'your state' questions (23, 29, 61, 62); 1–128 all accounted for", (() => { const qs = CTd.cards.map(c => Q[c.name].q); const all = qs.concat(Object.keys(L.uscis.local).map(Number)).sort((x, y) => x - y);
   return new Set(qs).size === 124 && all.length === 128 && all.every((q, i) => q === i + 1); })());
@@ -88,7 +88,7 @@ ok("…and no other Civics Test back says “as of”", L.cards.filter(c => c.de
 ok("the record carries only name, family, stage, order, def (the changes flag stays in us.js)", CTd.cards.every(c => Object.keys(c).every(k => ["name", "family", "stage", "order", "def"].includes(k))));
 ok("the record holds no picture; the whole record is under 64 KB", !/data:|<svg|imageUrl/.test(JSON.stringify(U)) && JSON.stringify(U).length < 64000, JSON.stringify(U).length);
 { const u = JSON.parse(JSON.stringify(U)); w0.usHydrate(u, L);
-  ok("no Civics Test card gets a picture (a picture would give the answer away); every other card still does", CTd.cards.every(c => !u.visuals[CT + "_" + c.name]) && Object.keys(u.visuals).length === 246); }
+  ok("no Civics Test card gets a picture (a picture would give the answer away); every other card still does", CTd.cards.every(c => !u.visuals[CT + "_" + c.name]) && Object.keys(u.visuals).length === 261); }
 
 console.log("── no card can show another deck's answer ──");
 { const fronts = CTd.cards.map(c => c.name);
@@ -99,7 +99,7 @@ console.log("── no card can show another deck's answer ──");
   const others = Object.keys(w0.STARTER_UNITS).filter(id => id !== UNIT).flatMap(id => { try { const r = w0.STARTER_UNITS[id](); return (r.decks || []).flatMap(d => (d.cards || []).map(c => c.name)); } catch (e) { return []; } });
   ok("no Civics Test front is another starter unit's card", fronts.every(n => !others.includes(n)));
   const rest = U.decks.filter(d => d.key !== CT).flatMap(d => d.cards.map(c => c.name.toLowerCase()));
-  ok("no Civics Test front is another deck's front in this unit; no front repeats in the unit", fronts.every(n => !rest.includes(n.toLowerCase())) && new Set(U.decks.flatMap(d => d.cards.map(c => c.name))).size === 370);
+  ok("no Civics Test front is another deck's front in this unit; no front repeats in the unit", fronts.every(n => !rest.includes(n.toLowerCase())) && new Set(U.decks.flatMap(d => d.cards.map(c => c.name))).size === 385);
   ok("with nothing saved, a Civics Test card has no back from anywhere else", fronts.every(n => w0.mastGetDef(NEW, n, CT) === "")); }
 
 console.log("── where a kid starts ──");
@@ -125,17 +125,17 @@ console.log("── where a kid starts ──");
 { const w = world({ mom: false }); w.unitStageFormOpen(UNIT, NEW); w.unitStageEnroll(); ok("not Mom: no form, nothing written", w.G.writes.length === 0); }
 
 console.log("── STARTERUP: families already on the unit ──");
-for (const [ver, ship, cards, stages] of [[3, { ver: 3, stages: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, 124, 1], [2, { ver: 2, stages: [1, 2, 3, 4, 7] }, 242, 5], [1, { ver: 1, upTo: 4 }, 289, 6]]) {
+for (const [ver, ship, cards, stages] of [[3, { ver: 3, stages: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, 124, 1], [2, { ver: 2, stages: [1, 2, 3, 4, 7] }, 257, 5], [1, { ver: 1, upTo: 4 }, 304, 6]]) {
   const w = world({ copy: world().usUnitRecord(null, ship) });
   w.u.enrolled = { [NEW]: true }; w.u.kidStage = { [NEW]: { stage: 4, knows: "", ts: 1 } };
   const pend = w.suPending(w.u);
   ok("version " + ver + " copy → “＋ Add the new stages”: " + cards + " new cards, " + stages + " new stage" + (stages > 1 ? "s" : ""), pend && pend.cards === cards && pend.stages === stages, pend);
   const P = w.suPlan(UNIT, 1), paths = P.writes.map(x => x.path);
-  ok("version " + ver + ": the plan adds the Civics Test deck whole, Stage 10 and version 4 — no kid, no mastery, no picture", P.writes.some(x => /^unitStudies\/us_path\/decks\/\d+$/.test(x.path) && x.value.key === CT && x.value.cards.length === 124) &&
-    P.writes.some(x => /^unitStudies\/us_path\/stages\/\d+$/.test(x.path) && x.value.n === 10 && x.value.readyAt === 110) && P.writes.some(x => x.path === "unitStudies/us_path/starterVer" && x.value === 4) &&
+  ok("version " + ver + ": the plan adds the Civics Test deck whole, Stage 10 and the newest version — no kid, no mastery, no picture", P.writes.some(x => /^unitStudies\/us_path\/decks\/\d+$/.test(x.path) && x.value.key === CT && x.value.cards.length === 124) &&
+    P.writes.some(x => /^unitStudies\/us_path\/stages\/\d+$/.test(x.path) && x.value.n === 10 && x.value.readyAt === 110) && P.writes.some(x => x.path === "unitStudies/us_path/starterVer" && x.value === 5) &&
     paths.every(p => !/kidStage|enrolled|visuals|^mastery\//.test(p)), paths);
   if (ver === 3) ok("version 3: exactly three writes — decks/10, stages/9, starterVer", JSON.stringify(paths) === JSON.stringify(["unitStudies/us_path/decks/10", "unitStudies/us_path/stages/9", "unitStudies/us_path/starterVer"]), paths); }
-{ const w = world(); ok("a family on version 4 sees no row", w.suPending(w.u) === null); }
+{ const w = world(); ok("a family on the newest version sees no row", w.suPending(w.u) === null); }
 
 console.log("── typed judging is off for the Civics Test only ──");
 ok("usNoTyped: the Civics Test deck, a sitting card ({deck}) and a mastery item ({subject}) — and nothing else", w0.US_NO_TYPE_DECKS.join() === CT && w0.usNoTyped(CT) && w0.usNoTyped({ deck: CT }) && w0.usNoTyped({ subject: CT }) &&

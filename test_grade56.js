@@ -62,8 +62,8 @@ const sortJ = (a) => J(a.slice().sort((x, y) => (x[0] < y[0] ? -1 : 1)));
 (async () => {
   console.log("\n1. the marks");
   ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// ONETAP_END\n") + "// ONETAP_END\n".length === HTML.indexOf(A), "one GRADE56 block, right after ONETAP");
-  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/GRADE56|G56_/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture cuts exactly the block and leaves no trace");
-  ok(require("./test_fixtures/one_tap_out.js").out(HTML).indexOf("GRADE56") < 0 && require("./test_fixtures/grade_starts_out.js").out(HTML).indexOf("G56_") < 0, "the one-tap and grade starts fixtures take it out first");
+  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/GRADE56|G56_(?:AT|NOT|FLOW|GRADES)/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML, "the fixture cuts exactly the block and leaves no trace");
+  ok(require("./test_fixtures/one_tap_out.js").out(HTML).indexOf("GRADE56") < 0 && require("./test_fixtures/grade_starts_out.js").out(HTML).indexOf("G56_AT") < 0, "the one-tap and grade starts fixtures take it out first");
   ok(/2026-12-25/.test(blk) && /please do for 5th 6th/.test(blk) && /2026-12-24/.test(blk) && !/db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|localStorage|document\./i.test(code) && HTML.indexOf("\u{1F500}") < 0, "dated with her words; nothing in the block writes; no 🔀");
   ok(!/_path\b|_starters\b/.test(code.replace(/_\(path\|starters\)\$/, "")), "no unit id is written out in the block (units go by their id without the ending)");
 

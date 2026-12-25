@@ -10,6 +10,9 @@
 //   6. the start buttons and the weekly feed use it; with no check nothing changes; a child in a unit is never moved
 //   7. the sheet: taps, Next, Back, the one write at the end, dry run, not Mom
 //   8. the door row, the survey's list, the printed pages
+//   9. every unit that needs a check has one (her words 2026-12-25: "make sure placement test for all units that need it are
+//      done as well"): the guard, the grammar ladder across three units, colors to K only, "knows it all" starts the next stage,
+//      the writing and cursive paths, the survey's subject grade
 // Names in here are made up.
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -48,6 +51,9 @@ function boot(src, o) {
     function ldPin(){ return null; } function ugpCardHtml(){ return ""; } function subjName(k,s){ return s; } function gwShowToast(){}
     function masteryFromApp(){ const out={}; Object.keys(masteryData).forEach(k=>{ if(Array.isArray(masteryData[k])) out[k]=masteryData[k]; }); return out; }
     function nbLevelGrade(kid){ return G.grade[kid]||null; }
+    G.path=G.path||{};
+    window.nbWrPathOn=function(k){ return !!(G.path[k+"/w/on"]); }; window.nbWrPathStep=function(k){ return G.path[k+"/w/step"]||1; }; window.nbWrPathSetOn=function(k,v){ G.path[k+"/w/on"]=v; }; window.nbWrPathSetStep=function(k,n){ G.path[k+"/w/step"]=n; };
+    window.nbCursiveOn=function(k){ return !!(G.path[k+"/c/on"]); }; window.nbCursiveStep=function(k){ return G.path[k+"/c/step"]||1; }; window.nbCursiveSetOn=function(k,v){ G.path[k+"/c/on"]=v; }; window.nbCursiveSetStep=function(k,n){ G.path[k+"/c/step"]=n; };
     function nbSetupRowHtml(kid){ return '<div id="nbsetup-row">BASE</div>'; }
     let masteryKid="robin"; const MAST_BANK_MAP={}; const MAST_VOCAB_DEFS={};
     const navigator={}; const MAST_ANIMAL_EMOJI={};
@@ -62,7 +68,7 @@ function boot(src, o) {
     return { STARTER_UNITS, gruPlanAll:(k)=>gruPlanAll(k), gruPlan:(k)=>gruPlan(k), gruGo:(k)=>gruGo(k), gruRowHtml:(k)=>gruRowHtml(k), pkuPlan:(k)=>pkuPlan(k), pkuRowHtml:(k)=>pkuRowHtml(k), ufAll:(k)=>ufAll(k),
       units:()=>unitStudies, _ustCards, _ustStageDef, rfOn:(k)=>rfOn(k), rfSteps:(k)=>rfSteps(k), rfUnit:(d)=>rfUnit(d),
       P: has("PLC_CHECKS")?{ PLC_CHECKS, PLC_GRADES, plcCheck, plcRung, plcRungs, plcGi, plcLinesFor, plcStartIdx, plcStep, plcUnitId, plcLineStages, plcSaved, plcAt, plcStages, plcStage, plcPlanFix, plcSays, plcChecksFor,
-        plcWrite, plcOpen, plcClose, plcBegin, plcTap, plcAll, plcAns, plcNext, plcBack, plcClear, plcHome, plcPrint, plcPrintHtml, plcRowHtml, plcAskNow, ui:()=>plcUi, setDone:(f)=>{ plcOnDone=f; } }:null };`)(G, db, window, document);
+        plcWrite, plcOpen, plcClose, plcBegin, plcTap, plcAll, plcAns, plcNext, plcBack, plcClear, plcHome, plcPrint, plcPrintHtml, plcRowHtml, plcAskNow, PLC_NOCHECK, PLC_PATHS, plcPathFound, plcPathSet, plcFoundGrade, plcMins, plcNextStage, setGradeFor:(f)=>{ plcGradeFor=f; }, ui:()=>plcUi, setDone:(f)=>{ plcOnDone=f; } }:null };`)(G, db, window, document);
   w.G = G; return w;
 }
 // a saved result: { check: { line: rungKey } } → the notebookSettings shape
@@ -87,7 +93,7 @@ console.log("── 1. the block ──");
 const W = boot(HTML), P = W.P;
 console.log("\n── 2. the table ──");
 {
-  ok(P.PLC_CHECKS.map((c) => c.key).join() === "reading,math,spelling", "three checks: reading, math, spelling");
+  ok(P.PLC_CHECKS.map((c) => c.key).join() === "reading,math,spelling,grammar,life,writing", "six checks: reading, math, spelling, grammar, shapes-measuring-time-money, writing");
   const bad = [], twice = [], order = [], keys = [], sizes = [], lineOf = {};
   P.PLC_CHECKS.forEach((c) => c.lines.forEach((l) => {
     const seen = {}, last = {};
@@ -95,6 +101,7 @@ console.log("\n── 2. the table ──");
       if (seen[r.key]) keys.push([l.key, r.key]); seen[r.key] = 1;
       if (r.items.length < 4 || r.items.length > 5 || r.need !== r.items.length - 1) sizes.push([l.key, r.key]);
       r.to.forEach((t) => {
+        if (t[0][0] === "~") { const mx = { "~writing": 12, "~cursive": 13 }[t[0]]; if (!mx || t[1] < 1 || t[1] > mx) bad.push([l.key, r.key, t]); if (last[t[0]] != null && t[1] <= last[t[0]]) order.push([l.key, r.key, t]); last[t[0]] = t[1]; return; }
         const id = P.plcUnitId(t[0]), u = id && W.STARTER_UNITS[id]();
         if (!u || !u.stages || !(W._ustCards(u, t[1]).length > 0)) bad.push([l.key, r.key, t]);
         if (lineOf[t[0]] && lineOf[t[0]] !== c.key + "/" + l.key) twice.push(t[0]); lineOf[t[0]] = c.key + "/" + l.key;
@@ -153,13 +160,13 @@ console.log("\n── 4. which lines, and where they start ──");
   const lines = (kid, c) => P.plcLinesFor(P.plcCheck(c), P.plcGi(kid)).map((l) => l.key).join();
   const start = (kid, c, l) => { const L = P.plcCheck(c).lines.find((x) => x.key === l); return L.rungs[P.plcStartIdx(L, P.plcGi(kid))][0]; };
   ok(lines("pip", "reading") === "sounds" && lines("pip", "math") === "facts" && lines("pip", "spelling") === "", "Pre-K: letters and numbers only; no sight words, no spelling");
-  ok(P.plcChecksFor("pip").map((c) => c.key).join() === "reading,math", "…so a Pre-K child is offered two checks");
+  ok(P.plcChecksFor("pip").map((c) => c.key).join() === "reading,math,life", "…so a Pre-K child is offered three checks (no spelling, grammar or writing)");
   ok(start("pip", "reading", "sounds") === "bigL" && start("kit", "reading", "sounds") === "sound" && start("kit", "math", "facts") === "n20", "Pre-K starts at big letters; Kindergarten at letter sounds and numbers 11 to 20");
   ok(lines("robin", "reading") === "sounds,sight" && lines("robin", "math") === "facts,bigger" && lines("robin", "spelling") === "dictate", "1st grade: sounding out + sight words; facts + bigger adding; spelling");
   ok(start("robin", "reading", "sounds") === "shortAI" && start("sam", "reading", "sounds") === "silentE" && start("robin", "reading", "sight") === "sw3" && start("sam", "reading", "sight") === "sw4", "1st starts at short a and i words, 2nd at silent e; sight words at the grade's own list");
   ok(lines("pat", "math") === "facts,bigger,times,parts" && start("pat", "math", "facts") === "timesFacts" && start("pat", "math", "bigger") === "to1000" && start("pat", "math", "times") === "groups" && start("quinn", "math", "times") === "timesTens", "3rd and 4th grade: all four math lines, each from the grade's own spot");
-  ok(start("pat", "spelling", "dictate") === "spEnd" && start("quinn", "spelling", "dictate") === "spY" && start("big", "spelling", "dictate") === "spHard", "spelling starts on the Spelling Path's rungs from 3rd grade");
-  ok(P.plcGi("nobody") === -1 && lines("nobody", "math") === "facts,bigger,times,parts" && start("nobody", "reading", "sounds") === "bigL", "a child with no grade set is asked every line from its first rung");
+  ok(start("pat", "spelling", "dictate") === "spEnd" && start("quinn", "spelling", "dictate") === "spY" && start("big", "spelling", "dictate") === "spDouble2", "spelling starts on the Spelling Path's rungs from 3rd grade");
+  ok(P.plcGi("nobody") === -1 && lines("nobody", "math") === "facts,bigger,times,parts,ratio,algebra" && start("nobody", "reading", "sounds") === "bigL", "a child with no grade set is asked every line from its first rung");
   // the grade's starting rung leads to the stage the start button uses for that grade
   const m = byId(W.gruPlanAll("robin")), wf = P.plcUnitId("word families"), mf = P.plcUnitId("math fluency");
   ok(m[wf] === 1 && P.plcRung(P.plcCheck("reading").lines[0].rungs.find((r) => r[0] === "shortAI")).to[0][1] === m[wf], "1st grade's first reading rung is the stage the 🌱 button starts Word Families at");
@@ -311,7 +318,7 @@ console.log("\n── 6. the start buttons and the weekly feed ──");
     const wd = boot(HTML, { ns: saved("robin", { reading: { sounds: "top", sight: "top" } }) });
     ok(/See or redo Robin\u2019s checks/.test(wd.gruRowHtml("robin")) && /Checked: Reading\./.test(wd.gruRowHtml("robin")), "after a check the row says what was checked");
     const list = wd.P.plcChecksFor("robin");
-    ok(list.length === 3 && list[0].key === "reading" && list[0].done === true && list[0].says.length >= 4 && list[1].done === false && list[1].says.length === 0 && list[0].mins > 0, "plcChecksFor: the survey's list, with what each finished check found");
+    ok(list.length === 6 && list[0].key === "reading" && list[0].done === true && list[0].says.length >= 4 && list[1].done === false && list[1].says.length === 0 && list[0].mins > 0, "plcChecksFor: the survey's list, with what each finished check found");
     const pkw = boot(HTML, { pk: { pip: { units: [{ key: "letters", name: "Letters", on: false }] } } });
     ok(/plc-row/.test(pkw.pkuRowHtml("pip")) && /Find Pip/.test(pkw.pkuRowHtml("pip")), "the Pre-K / K button gets the row too");
     const html = p.plcPrintHtml("pat", "math"), kidPage = html.split('<div class="pb"></div>')[0], mom = html.split('<div class="pb"></div>')[1];
@@ -320,6 +327,74 @@ console.log("\n── 6. the start buttons and the weekly feed ──");
     ok(!/boxes|running|believe/.test(sp[0]) && /1\. ____/.test(sp[0]) && /boxes/.test(sp[1]), "printed spelling: blank lines for the child, the words on the grown-up page only");
     p.plcOpen("pat"); p.plcPrint("math");
     ok(w.G.opened.length === 1 && /Math check/.test(w.G.opened[0].html), "🖨 opens the page to print");
+  }
+
+  console.log("\n── 9. every unit that needs a check has one ──");
+  {
+    const w = boot(HTML), p = w.P, onLine = {}, lineBy = {};
+    p.PLC_CHECKS.forEach((c) => c.lines.forEach((l) => { lineBy[l.key] = l; l.rungs.forEach((r) => r[5].forEach((t) => { const id = p.plcUnitId(t[0]); if (id) onLine[id] = 1; })); }));
+    const none = {}; Object.keys(p.PLC_NOCHECK).forEach((n) => { const id = p.plcUnitId(n); none[id || ("?" + n)] = p.PLC_NOCHECK[n]; });
+    const staged = Object.keys(w.STARTER_UNITS).filter((id) => { try { const u = w.STARTER_UNITS[id](); return !!(u && Array.isArray(u.stages) && u.stages.length); } catch (e) { return false; } });
+    const missing = staged.filter((id) => !onLine[id] && !none[id]);
+    ok(staged.length >= 30 && !missing.length, "THE GUARD: every staged ready-made unit (" + staged.length + ") is on a check's line or listed in PLC_NOCHECK with a reason", missing);
+    const both = Object.keys(none).filter((id) => onLine[id]), ghost = Object.keys(none).filter((id) => id[0] === "?"), thin = Object.keys(p.PLC_NOCHECK).filter((n) => String(p.PLC_NOCHECK[n]).length < 12);
+    ok(!both.length && !ghost.length && !thin.length, "no unit is both checked and excused; every excused name is a real unit; every reason is written out", [both, ghost, thin]);
+    ok(["grammar"].every((k) => lineBy[k].chain) && ["colors", "shapes", "measure", "clock", "money", "calendar", "ratio", "algebra", "sample", "cursive"].every((k) => !!lineBy[k]), "the new lines are there: grammar, colors, shapes, measuring, clock, money, calendar, ratios, before algebra, writing sample, cursive");
+    // which grades
+    const lines = (kid, c) => p.plcLinesFor(p.plcCheck(c), p.plcGi(kid)).map((l) => l.key).join();
+    ok(lines("pip", "life") === "colors,shapes" && lines("kit", "life") === "colors,shapes,measure,clock,money,calendar" && lines("robin", "life") === "shapes,measure,clock,money,calendar" && lines("big", "life") === "shapes,measure,money", "colors are asked to Kindergarten only; clock and calendar stop after 4th grade");
+    ok(lines("quinn", "math") === "facts,bigger,times,parts" && lines("big", "math") === "facts,bigger,times,parts,ratio,algebra", "ratios and before algebra are asked from 5th grade");
+    ok(lines("kit", "grammar") === "" && lines("robin", "grammar") === "grammar" && lines("robin", "writing") === "sample" && lines("pat", "writing") === "sample,cursive", "grammar and the writing sample from 1st grade, cursive from 3rd");
+    ok(p.plcMins(p.plcCheck("life"), 1) >= 12 && p.plcMins(p.plcCheck("reading"), 2) === 5, "a check with more parts says it takes longer");
+    // grammar: one ladder over three units
+    const first = p.plcUnitId("la first"), next = p.plcUnitId("la next"), upper = p.plcUnitId("language arts: upper steps");
+    let wg = boot(HTML, { ns: saved("quinn", { grammar: { grammar: "contract" } }) }), st = wg.P.plcStages("quinn");
+    ok(st[first].stage === 6 && !st[first].later && st[next].later === true && st[upper].later === true, "grammar, a 4th grader still on contractions: First Steps starts at stage 6; Next Steps and Upper Steps come later", st);
+    ok(!wg.gruPlanAll("quinn").some((x) => x.id === next || x.id === upper) && wg.gruPlanAll("quinn").some((x) => x.id === first && x.stage === 6 && x.placed), "…the 🌱 button starts First Steps there and leaves the two later ones out");
+    ok(wg.P.plcSays("quinn", "grammar").some((x) => /comes after the unit before it/.test(x.text)), "…and the result says so in plain words");
+    wg = boot(HTML, { ns: saved("big", { grammar: { grammar: "fragment" } }) }); st = wg.P.plcStages("big");
+    ok(st[first].past && st[next].past && st[upper].stage === 4 && !st[upper].later, "a 6th grader who knows it through clauses: the first two are known, Upper Steps starts at stage 4", st);
+    wg = boot(HTML, { ns: saved("big", { grammar: { grammar: "top" } }) }); st = wg.P.plcStages("big");
+    ok(st[first].past && st[next].past && st[upper].past, "every grammar rung known: all three are known");
+    // knows it all → the next stage, when the unit has one
+    const money = p.plcUnitId("money"), clock = p.plcUnitId("clock"), fr = p.plcUnitId("fractions");
+    let wm = boot(HTML, { ns: saved("quinn", { life: { money: "top", clock: "top" }, math: { parts: "top" } }) }); st = wm.P.plcStages("quinn");
+    ok(st[money].stage === 8 && !st[money].past, "knows the coins through making change: the Money Path starts at stage 8 (money sense), not at coins", st[money]);
+    ok(st[clock].past === true, "knows the clock through time that passes, and the unit has nothing after: known");
+    ok(st[fr].stage === 22, "knows every fractions and decimals rung: starts at the stage after the last one asked", st[fr]);
+    ok(p.plcNextStage(money, 7) === 8 && p.plcNextStage(clock, 8) === null && p.plcNextStage(money, 99) === null, "plcNextStage: the first stage with cards after a number, or none (so a stage added later is picked up by itself)");
+    wm = boot(HTML, { ns: saved("robin", { life: { money: "coinWorth", shapes: "solid", measure: "longer" } }) }); st = wm.P.plcStages("robin");
+    ok(st[money].stage === 2 && st[p.plcUnitId("shapes")].stage === 3 && st[p.plcUnitId("measure")].stage === 1, "a 1st grader: coins at what each is worth, shapes at solid shapes, measuring at longer and shorter", st);
+    const wc = boot(HTML, { ns: saved("pip", { life: { colors: "mixing", shapes: "shape1" } }), pk: { pip: { units: [] } } });
+    ok(wc.P.plcStages("pip")[p.plcUnitId("colors")].stage === 3 && wc.P.plcStages("pip")[p.plcUnitId("shapes")].stage === 1, "Pre-K: colors at mixing, shapes at basic shapes");
+    const wr = boot(HTML, { ns: saved("big", { math: { ratio: "percent", algebra: "expo" }, spelling: { dictate: "spIon" } }) }); st = wr.P.plcStages("big");
+    ok(st[p.plcUnitId("ratio")].stage === 4 && st[p.plcUnitId("before algebra")].stage === 4 && st[p.plcUnitId("spelling")].stage === 11, "6th grade: ratios at what percent means, before algebra at exponents, spelling at the ion ending", st);
+    // the writing and cursive paths
+    const ww = boot(HTML, { ns: saved("pat", { writing: { sample: "wr3", cursive: "cu4" } }) }), q = ww.P, G = ww.G;
+    ok(q.plcPathFound("pat", "writing") === 3 && q.plcPathFound("pat", "cursive") === 4 && q.plcPathFound("robin", "writing") === null, "writing sample → Writing path step 3; cursive letters → Cursive path step 4; no result → nothing");
+    ok(Object.keys(q.plcStages("pat")).length === 0 && ww.gruPlanAll("pat").length === boot(HTML).gruPlanAll("pat").length, "a writing result names no unit and changes no start list");
+    const says = q.plcSays("pat", "writing");
+    ok(says.length === 2 && says[0].path === "writing" && says[0].step === 3 && /Writing path: start at step 3 \(A paragraph\)\./.test(says[0].text) && says[1].path === "cursive", "the result says the step of each path", says);
+    q.plcOpen("pat"); const before = G.writes.length;
+    ok(/plcPathSet\('writing'\)/.test(G.els["plc-sheet"].innerHTML) && /Turn it on at step 3/.test(G.els["plc-sheet"].innerHTML), "…with one button to turn the path on at that step");
+    G.mom = false; ok(q.plcPathSet("writing") === false && !G.path["pat/w/on"], "not Mom: the button does nothing"); G.mom = true;
+    ok(q.plcPathSet("writing") === true && G.path["pat/w/on"] === true && G.path["pat/w/step"] === 3 && G.writes.length === before, "Mom's tap: the Writing path's OWN two setters are called (on, step 3); this block writes nothing itself");
+    ok(q.plcSays("pat", "writing")[0].kind === "in" && !q.plcSays("pat", "writing")[0].path && !/plcPathSet\('writing'\)/.test(G.els["plc-sheet"].innerHTML), "after that the result says it is on, and the button is gone");
+    const wt = boot(HTML, { ns: saved("big", { writing: { sample: "top", cursive: "top" } }) });
+    ok(wt.P.plcPathFound("big", "writing") === 0 && wt.P.plcPathFound("big", "cursive") === 13 && /already does what this path teaches/.test(wt.P.plcSays("big", "writing")[0].text), "every writing rung true: the path is not needed; every cursive rung: the last step (a line a day)");
+    // the survey's subject grade
+    const ws = boot(HTML, { ns: saved("big", { math: { facts: "top", bigger: "top", times: "groups", parts: "mixed", ratio: "ratio", algebra: "pattern" }, grammar: { grammar: "top" } }) }), s = ws.P;
+    ok(s.plcFoundGrade("big", "math") === "3" && s.plcFoundGrade("big", "language") === null && s.plcFoundGrade("big", "reading") === null, "plcFoundGrade: the lowest grade among the first things not known on a subject's lines (math → 3rd); nothing when all was known or not checked");
+    s.setGradeFor((kid, row) => (row === "math" ? "3" : null));
+    ok(s.plcGi("big", "math") === 4 && s.plcGi("big", "language") === 7 && s.plcGi("big") === 7, "plcGradeFor (the survey's \"Planned for 3rd grade\"): that subject is checked from 3rd grade; the others from the child's own grade");
+    ok(s.plcChecksFor("big").find((c) => c.key === "math") && (s.plcOpen("big", "math"), s.plcAskNow().rung.key) === "timesFacts", "…so the math check opens at the 3rd grade rung");
+    s.setGradeFor(null);
+    ok(s.plcGi("big", "math") === 7, "with no planned grade the check goes by the child's own grade");
+    // the printed pages
+    const life = p.plcPrintHtml("robin", "life").split('<div class="pb"></div>');
+    ok(/done out loud or with real things/.test(life[0]) && !/penny|4:15/.test(life[0]) && /penny/.test(life[1]) && /Not known yet: start Money, /.test(life[1]), "printed: a part done with real things has no child's page; the grown-up page has it all");
+    const wp = p.plcPrintHtml("pat", "writing").split('<div class="pb"></div>');
+    ok(/Not known yet: start Writing path, step 3/.test(wp[1]) && /Cursive path, step 1/.test(wp[1]), "printed writing check: each part says which step of the path it leads to");
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
