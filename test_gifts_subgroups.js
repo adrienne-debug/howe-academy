@@ -64,6 +64,19 @@ start({ s_eve: { date: "2026-12-24" }, g_dad: { date: "2026-12-26" }, "p-al": { 
 W.gfGive("p-jo"); ok("a person's pop-up says what they follow", /Now: .*Dec 24, with everyone in Christmas Eve/.test(txt())); writes.length = 0; W.gfCancel(); ok("…and closing it writes nothing", !writes.length);
 W.gfSubs("dad"); writes.length = 0; W.gfSubDel(0); ok("a deleted sub-group takes its date with it", paths().indexOf("gifts/give/x/s_eve") >= 0 && !D().give.x.s_eve);
 
+console.log("\n# a party made as a section becomes a sub-group; marking someone moves them");
+start(); { const g = D().groups.dad; delete g.subs; g.secs = { gifts: { name: "Gifts", order: 0 }, eve: { name: "Christmas Eve", emoji: "🌙", order: 1 }, rock: { name: "Rockhill", order: 2 } };
+  Object.values(D().people).forEach(p => delete p.sub); const I = D().items; I.a.sec = I.b.sec = "eve"; I.c.sec = "rock"; I.k = { occ: "x", pids: ["k_ava"], sec: "eve", name: "Kid's", ts: 9 }; I.m = { occ: "x", pids: ["p-jo"], sec: "rock", name: "Mug", ts: 9 }; }
+T.draw(); ok("before: every person's row lists the sections", (html.match(/class="gf-sc"/g) || []).length >= 6);
+W.gfSubs("dad"); ok("the pop-up offers the sections, not 🎁 Gifts", /gfSubFrom\('eve'\)/.test(html) && /gfSubFrom\('rock'\)/.test(html) && !/gfSubFrom\('gifts'\)/.test(html));
+ctx.confirm = () => false; W.gfSubFrom("eve"); ok("no = nothing changes", !ups().length && !D().groups.dad.subs); let said = ""; ctx.confirm = m => { said = m; return true; }; W.gfSubFrom("eve");
+{ const S = D().groups.dad.subs, id = Object.keys(S)[0], P = D().people, I = D().items; ok("yes: one update; its people go in it", ups().length === 1 && ups()[0].path === "gifts" && S[id].name === "Christmas Eve" && P["p-jo"].sub === id && P["p-al"].sub === id && !P["p-ed"].sub && /Jo \+ Al go in it/.test(said), [ups(), said]);
+  ok("their presents go to 🎁 Gifts, the section is gone; a kid's of the same id isn't touched", I.a.sec === "gifts" && I.b.sec === "gifts" && !D().groups.dad.secs.eve && I.k.sec === "eve" && I.m.sec === "rock"); }
+W.gfSubFrom("rock"); ok("someone in both stays where they are, and it says so", /Ed goes in it.*Jo stays in Christmas Eve/.test(said) && D().items.m.sec === "gifts", said);
+W.gfCancel(); ok("people are split by party, with no sections on their rows", !/class="gf-sc"/.test(html) && /Christmas Eve 2 people · 3 presents.*Jo .*Al .*Rockhill 1 person.*Ed .*Not in a sub-group.*Mo /.test(txt()), txt().slice(-700));
+W.gfOpenPerson("p-mo"); const rk = Object.keys(D().groups.dad.subs)[1]; writes.length = 0; W.gfSubSet("p-mo", rk); ok("marked on their own page = one write", J(ups()) === J([{ op: "update", path: "gifts/people/p-mo", val: { sub: rk } }]), ups());
+W.gfBack(); ok("…and they and their gifts are under it", /Rockhill 2 people.*Mo /.test(txt()) && !/Not in a sub-group/.test(html)); W.gfSubSet("p-mo", rk); ok("tapped again = in none", !D().people["p-mo"].sub);
+
 console.log("\n# from the event's side, Mom only, dry run");
 start(); ok("groups and sub-groups can be picked there", W.giftEvChoices("ev", "").people.some(p => p.pid === "s_eve" && p.name === "Everyone in Christmas Eve") && W.giftEvChoices("ev", "").people.some(p => p.pid === "g_dad"));
 W.snGiftLink("ev", "", "x", "s_eve", 1); ok("linked, it shows how many", J(paths()) === '["gifts/give/x/s_eve"]' && W.giftEvPeople("ev", "")[0].name === "Christmas Eve (2)", W.giftEvPeople("ev", ""));
