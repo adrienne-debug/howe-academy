@@ -61771,7 +61771,7 @@ if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNI
 //     card at stage 9 and stays there. His words sit in stages 19, 20, 25, 26, 27 and 29. He joins through the hook-up
 //     (his UNITATTACH row, set below) at stage 19: it writes enrolled, the stage marker, the new stage-19 words on his list
 //     and their backs, never a card; his own cards of later stages stay as they are and count when he gets there.
-//   · GROWING-UP TOPICS are not here: they stay in the Health and Safety Path's parent's-choice stages.
+//   · GROWING-UP TOPICS are not here: they stay in the health unit's parent's-choice stages.
 //   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
 //     3 → 4). Nothing in this block writes anything.
 //   · NOTEBOOK: notebooks.js NB_SCI56 prints the weekly Science page from these cards (its table is held equal to
@@ -61916,7 +61916,7 @@ function sci56Record(){ const r=sci34Record(), d=r.decks[0]; let o=d.cards.lengt
   r.stages=r.stages.concat(SCI56_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
   Object.keys(SCI56_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI56_PIC[n]; });
   r.starterVer=4;   // 4 = the three catch-up stages and the eleven 5th–6th grade stages (＋ Add the new stages)
-  r.family="science";   // Units tab families (UNITFAM): the record says it itself
+  r.family="science";   // the Units tab groups units by family: the record says its own
   r.desc+=" Three more stages fill in what a 3rd or 4th grader should know: body systems, simple machines and the planets. Then 5th grade science, six stages: matter and its particles, mixtures and changes, food webs and cycles of matter, Earth\u2019s systems and water, stars, gravity and seasons, and fair tests. Then 6th grade science, five stages: cells, energy and heat, plates and the rock cycle, weather and climate, and atoms and elements.";
   return r; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci56Record;
