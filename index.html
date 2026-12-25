@@ -68790,6 +68790,75 @@ function ulvIsLevels(u){ return !!(u&&u.levels===true&&!u.starter&&Array.isArray
 // unitBatchSave's one line: ＋ Add cards on a levels unit says why it waits, and nothing is written
 function ulvAddHold(u,msg){ if(!ulvIsLevels(u)) return false; if(msg) msg.textContent="This unit has levels, and a new card needs a level. Adding cards to a level is not built yet, so nothing was added."; return true; }
 // ULEVELS_END
+// ULVADD_START — 🪜 ＋ Add cards on a levels unit asks "which level?" (her answer 2026-12-24, on the answers page, to "build the
+//   subject label and levels for family-made units?": "yes i think add it"; the plan she was shown that day: "＋ Add cards asks
+//   which level"). ULEVELS made the sheet wait on a family's levels unit, because a card added without a level is never handed
+//   out, and Add put new cards in the list of every child on the unit whatever their level. Now the sheet asks, and Add follows it:
+//   · THE QUESTION, in "Where do they go?" on a levels unit only: "Which level?" — one of the unit's levels, or "A new level"
+//     with a name. Nothing is chosen until she picks (the app never decides for her); Add without a pick says so in one line.
+//   · THE CARDS carry that level: `stage` and `family` (the level's name) on each card the deck transaction appends — the same two
+//     words the Builder writes — so a child who starts or reaches that level later gets them from the stage code as any other card.
+//   · A NEW LEVEL is the next number: one transaction on unitStudies/<id>/stages appends {n, label, weeklyFrom:0} (never a set of
+//     the list; a level of that number already there is left as it is).
+//   · WHO GETS THEM NOW: only the children on the unit who are AT or PAST that level (kidStage.stage >= the level). A child on a
+//     lower level gets nothing now. The sheet names who gets them. "Database or active learning?" then applies to those children.
+//   · A levels unit keeps its cards in ONE deck: "A new deck" on such a unit is refused in one line, nothing written.
+//   · Any other unit (a day-by-day unit, a ready-made path): the sheet and Add are exactly as before — no question, no change.
+//   · Mom only (the sheet is), every write behind db && !_dryRun() (Add's own dry-run stop comes first).
+function ulaOn(u){ return (typeof ulvIsLevels==="function")&&ulvIsLevels(u); }
+function ulaLevels(u){ return ((u&&u.stages)||[]).filter(function(s){ return s&&Number(s.n)>0; }).slice().sort(function(a,b){ return Number(a.n)-Number(b.n); }); }
+function ulaNextN(u){ let m=0; ((u&&u.stages)||[]).forEach(function(s){ if(s&&Number(s.n)>m) m=Number(s.n); }); (((u&&u.decks)||[])).forEach(function(d){ ((d&&d.cards)||[]).forEach(function(c){ if(c&&Number(c.stage)>m) m=Number(c.stage); }); }); return m+1; }
+// her pick on the sheet → {n, label, isNew}, or null while nothing is picked
+function ulaPick(u,S){
+  if(!ulaOn(u)||!S) return null;
+  if(S._ulaFix) return S._ulaFix;   // Add has begun: the level is fixed, whatever the unit's list says a moment later
+  if(S.level==="new"){ const n=ulaNextN(u), t=String(S.levelName==null?"":S.levelName).replace(/\s+/g," ").trim().slice(0,60); return {n:n,label:t||("Level "+n),isNew:true}; }
+  const s=ulaLevels(u).find(function(x){ return Number(x.n)===Number(S.level); });
+  return s?{n:Number(s.n),label:String(s.label||("Level "+s.n)),isNew:false}:null;
+}
+function ulaKidGets(u,kid,S){ if(!ulaOn(u)) return true; const p=ulaPick(u,S), ks=((u.kidStage||{})[kid])||null; return !!(p&&ks&&Number(ks.stage)>=p.n); }
+function ulaKids(u,S){ return Object.keys((u&&u.enrolled)||{}).filter(function(k){ return u.enrolled[k]&&ulaKidGets(u,k,S); }); }
+function ulaEsc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function ulaCap(k){ return (typeof cap==="function")?cap(k):k; }
+// the sheet's question (nothing on a unit without a family's levels)
+function ulaDestHTML(S,u){
+  if(!ulaOn(u)||!S) return "";
+  const p=ulaPick(u,S), cur=S.level==="new"?"new":(p?String(p.n):"");
+  let h='<div data-ula="1" style="margin-top:8px;padding:10px;border:1.5px solid #bbf7d0;border-radius:11px;background:#f0fdf4"><div style="font-size:12px;font-weight:800;color:#166534">\u{1FA9C} Which level?</div>'+
+    '<select data-ula-pick="1" onchange="unitLevelPick(this.value)" style="margin-top:6px;width:100%;box-sizing:border-box;min-height:38px;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13.5px;font-family:\'DM Sans\',sans-serif;background:#fff">'+
+    '<option value=""'+(cur===""?' selected':'')+'>Pick a level\u2026</option>'+
+    ulaLevels(u).map(function(s){ return '<option value="'+Number(s.n)+'"'+(cur===String(Number(s.n))?' selected':'')+'>Level '+Number(s.n)+' \u00B7 '+ulaEsc(s.label||"")+'</option>'; }).join("")+
+    '<option value="new"'+(cur==="new"?' selected':'')+'>A new level (Level '+ulaNextN(u)+')</option></select>';
+  if(S.level==="new") h+='<input value="'+ulaEsc(S.levelName||"")+'" placeholder="What this level is called" oninput="unitLevelName(this.value)" style="margin-top:6px;width:100%;box-sizing:border-box;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif">';
+  const all=Object.keys(u.enrolled||{}).filter(function(k){ return u.enrolled[k]; });
+  if(p&&all.length){ const get=ulaKids(u,S), wait=all.filter(function(k){ return get.indexOf(k)<0; });
+    h+='<div data-ula-who="1" style="font-size:11.5px;color:#374151;line-height:1.45;margin-top:6px">'+(get.length?'Gets these cards now: <b>'+ulaEsc(get.map(ulaCap).join(", "))+'</b>.':'No child gets these cards now.')+(wait.length?' '+ulaEsc(wait.map(ulaCap).join(", "))+(wait.length>1?' get':' gets')+' them on reaching Level '+p.n+'.':'')+'</div>'; }
+  return h+'</div>';
+}
+function unitLevelPick(v){ const S=(typeof cardSheet!=="undefined")?cardSheet:null; if(!S) return; if(v==="new") S.level="new"; else if(v===""||v==null) delete S.level; else S.level=Number(v); if(typeof cfRedraw==="function") cfRedraw(); }
+function unitLevelName(v){ const S=(typeof cardSheet!=="undefined")?cardSheet:null; if(S) S.levelName=String(v==null?"":v); }   // no redraw: the box keeps its place
+// unitBatchSave, first thing: true = stop (a line says why, nothing written)
+function ulaCheck(u,S,msg){
+  if(!ulaOn(u)) return false;
+  if(!S){ return true; }
+  if(typeof cfDest==="function"&&cfDest(S).kind==="new"){ if(msg) msg.textContent="A unit with levels keeps its cards in one deck. Choose \u201CThis deck\u201D, then pick the level."; return true; }
+  if(!ulaPick(u,S)){ if(msg) msg.textContent="Pick a level for these cards first."; return true; }
+  return false;
+}
+// the card the deck transaction appends: with its level on a levels unit, untouched on any other
+function ulaCard(u,S,card){ const p=ulaPick(u,S); if(p){ card.stage=p.n; card.family=p.label; } return card; }
+// Add's own step, just before its writes: the level is fixed, and a new level joins the unit's list (one transaction; a level
+// of that number already there is left alone)
+function ulaStage(u,S){
+  const p=ulaPick(u,S); if(!p) return null;
+  S._ulaFix=p;   // fixed for the writes that follow (a retried transaction stamps the same level)
+  if(!p.isNew) return null;
+  if(!(typeof db!=="undefined"&&db)||((typeof _dryRun==="function")&&_dryRun())) return null;
+  const row={n:p.n,label:p.label,weeklyFrom:0};
+  db.ref("unitStudies/"+u.id+"/stages").transaction(function(cur){ const arr=cur==null?[]:(Array.isArray(cur)?cur:Object.values(cur)); if(!arr.some(function(s){ return s&&Number(s.n)===row.n; })) arr.push(row); return arr; });
+  return row;
+}
+// ULVADD_END
 // ARTPATH_START — 🖼️ Art Path: art words and picture study of famous works, as a unit with a drill, for every grade (Andrew
 // 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions and get all the things built
 // and done"; the report: "An Art Path with two sides: art words, and picture study of famous works … Paintings old enough to be
@@ -70572,6 +70641,7 @@ function checkFixDestHTML(S){ const u=cfUnit(S); if(!u) return ""; const d=cfDes
     '<input value="'+csEsc(d.kind==="new"?d.name:((S.res&&S.res.heading)||""))+'" placeholder="deck name" oninput="checkFixDestName(this.value)" style="flex:1 1 150px;min-width:0;box-sizing:border-box;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif"></label>';
   if(d.kind==="new"&&cfNewKey(S)&&cfMatchDeck(u,cfNewKey(S))>=0) h+='<div style="font-size:11px;color:#92400e;padding:0 6px">There’s already a deck called that — the cards go into it.</div>';
   h+='</div>';
+  if(typeof ulaDestHTML==="function") h+=ulaDestHTML(S,u);   // ULVADD: 🪜 Which level? (a family's levels unit only)
   if(kids.length){ const who=kids.map(cfName).join(", ");
     h+='<div style="margin-top:8px;padding:10px;border:1.5px solid #bfdbfe;border-radius:11px;background:#eff6ff"><div style="font-size:12px;font-weight:800;color:#1e3a8a">'+csEsc(who)+(kids.length>1?" are":" is")+' enrolled — database or active learning?</div>'+
       '<label style="'+rad+'"><input type="radio" name="cf-start" data-cf-start="bank" '+(!S.start?"checked":"")+' onchange="checkFixDo(\'start\',null,false)" style="width:20px;height:20px;margin:0"> <span>\u{1F4DA} <b>Database</b> — into the bank; learned in turn</span></label>'+
@@ -71408,7 +71478,7 @@ function unitBatchSave(){
   let di=(u.decks||[]).findIndex(d=>d&&d.key===unitBatch.deckKey); if(di<0) return;
   let deck=u.decks[di];
   const msg=document.getElementById("unit-batch-msg");
-  if(typeof ulvAddHold==="function"&&ulvAddHold(u,msg)) return;   // ULEVELS: a levels unit waits for "which level?"
+  if((typeof ulaCheck==="function")?ulaCheck(u,cardSheet,msg):(typeof ulvAddHold==="function"&&ulvAddHold(u,msg))) return;   // ULVADD: a levels unit asks "which level?" (ULEVELS alone: it waits)
   // CARDSPLIT: the rows come from the ＋ Add cards preview (any list shape, no | needed); the writes below are unchanged
   if(!cardSheet||cardSheet.unitId!==unitBatch.unitId||cardSheet.deckKey!==unitBatch.deckKey) return;
   const _csEl=document.getElementById("unit-batch-txt"); if(_csEl&&typeof _csEl.value==="string"&&_csEl.value!==cardSheet.text) cardSheetInput(_csEl.value);
@@ -71428,15 +71498,16 @@ function unitBatchSave(){
   const _cfWhere=_cfNew?("a new deck, "+_cfNew):deck.key, _cfHow=cfKids(u).length?(_cfStart?" \u2014 started now":" \u2014 into the bank"):"";
   if(typeof _dryRun==="function"&&_dryRun()){ if(msg) msg.textContent="Dry run \u2014 nothing written. "+fresh.length+" card"+(fresh.length>1?"s":"")+" would go to "+_cfWhere+_cfHow+"."; return; }
   if(_cfNew){ const _k=cfKids(u); checkFixNewDeck(unitBatch.unitId,_cfNew,fresh,_k,_cfStart); unitBatchClose(); alert("\u2713 "+fresh.length+" card"+(fresh.length>1?"s":"")+" added to "+_cfWhere+(_k.length?" ("+_k.map(cap).join(", ")+_cfHow+")":"")+(_csLeft?" \u00B7 "+_csLeft+" left out (no meaning)":"")); return; }
+  const _ulaS=cardSheet; if(typeof ulaStage==="function") ulaStage(u,_ulaS);   // ULVADD: a new level joins the unit's list
   // 1) registry deck — transaction append with order numbers continuing from the freshest max
   if(db) db.ref("unitStudies/"+unitBatch.unitId+"/decks/"+di+"/cards").transaction(cur=>{
     const arr=cur==null?[]:(Array.isArray(cur)?cur:Object.values(cur));
     let mo=0; arr.forEach(c=>{ if(c&&(c.order||0)>mo) mo=c.order||0; });
-    fresh.forEach(c=>{ if(!arr.some(e=>e&&e.name===c.name)) arr.push({name:c.name,def:c.def,order:++mo}); });
+    fresh.forEach(c=>{ if(!arr.some(e=>e&&e.name===c.name)){ const nc={name:c.name,def:c.def,order:++mo}; arr.push((typeof ulaCard==="function")?ulaCard(u,_ulaS,nc):nc); } });   // ULVADD: the card carries its level on a levels unit
     return arr;
   });
   // 2) flow to every enrolled kid
-  const kids=Object.keys(u.enrolled||{}).filter(k=>u.enrolled[k]);
+  const kids=Object.keys(u.enrolled||{}).filter(k=>u.enrolled[k]&&(typeof ulaKidGets!=="function"||ulaKidGets(u,k,_ulaS)));   // ULVADD: on a levels unit, only a child at or past that level
   kids.forEach(kid=>{
     if(db) db.ref("mastery/"+kid+"_custom_items").transaction(cur=>{
       const arr=cur==null?[]:(Array.isArray(cur)?cur:Object.values(cur));
