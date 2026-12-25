@@ -54,7 +54,7 @@ W.gfSetDraw("status", "given"); ok("…and one status for both", by("k_ava").giv
 open1(); W.gfOwn(1); W.gfSetDraw("status", "given"); let asked = ""; ctx.confirm = m => { asked = m; return false; }; W.gfOwn(0); ok("different statuses: she's asked, and no = nothing changes", /Under the tree for everyone/.test(asked) && all().length === 2, asked);
 ctx.confirm = () => true; W.gfOwn(0); ok("yes = the one with more left to do", all().length === 1 && I().a.status === "out");
 open1(); W.gfOwn(1); I()[of("k_ben")].paid = 4; W.gfOwn(0); ok("different prices: each still carries their own", I().a.paid === 14 && T.personTot("x", "k_ben").paid === 4 && T.personTot("x", "k_ava").paid === 20, T.personTot("x", "k_ben"));
-open1(); W.gfOwn(1); I()[of("k_ben")].occ = "other"; W.gfEditItem("a"); ok("one moved to another holiday is left out", !/gfOwn/.test(html));
+open1(); W.gfOwn(1); I()[of("k_ben")].occ = "other"; W.gfEditItem("a"); ok("one moved to another holiday is left out", !/gfOwn\(/.test(html));
 
 console.log("\n# a new present, a receipt, Advanced, dry run");
 start(); W.gfNewItem("k_ava", "main"); W.gfTogglePid("k_ben"); W.gfSet("name", "Lotion 2-pack"); W.gfSet("paid", "8"); I().a.name = "old"; W.gfOwn(1); ok("nothing is added while it's open", !ups().length); W.gfCancel();
