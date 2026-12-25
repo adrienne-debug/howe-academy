@@ -8,6 +8,7 @@
 "use strict";
 const A = "// GRADESTARTS_START", B = "// GRADESTARTS_END\n";
 function out(s) {
+  s = require("./one_tap_out.js").out(s);   // 🌱 ONETAP (2026-12-24) sits right under this block and wraps gruPlanAll: taken out first
   const a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);

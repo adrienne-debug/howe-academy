@@ -3303,3 +3303,12 @@ only, one line per day. A child with no such card gets nothing.
 - Joins through `lurBuild` (wrapped), `lbDailyPage` (the card rides in `o.strip`) and `lbGuidePage`. No shared line edited.
 - A NEW MATH DECK: add its name to `LTM_DECKS`. Fixture `test_fixtures/lib34_math_out.js` (.nb); `lib34_rule_out.js` runs it first.
 - Fit: measured in Chromium with 8 task rows a day, no page runs over. Test: `test_lib34_math.js`.
+
+## ONETAP
+
+(New block in index.html, 2026-12-24, right after GRADESTARTS.) Her words: "so lets retire the second taps etc since we have a
+new fix for that problem". The 🌱 start button is one tap: `gruPlanAll` is wrapped so no row is `later`, which makes `gruPlan`
+the whole list and never offers "＋ Start more". The first day is held by GRADEPACE (the tap sets Minutes a day, the drill
+seats only that many learning cards) and by pages a day. `later:true` on a row no longer does anything.
+- Fixture `test_fixtures/one_tap_out.js` (controlChain "2026-12-26b"); `grade_starts_out.js` runs it first; `test_grade_starts`
+  and `test_grade_pace` pin the two taps and take it out first. Test: `test_one_tap.js`.
