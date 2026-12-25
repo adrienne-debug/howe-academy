@@ -122,7 +122,8 @@ console.log("── ＋ Add cards waits ──");
   const c = world().ctx, msg = { textContent: "" };
   ok("on a levels unit: one plain line, and Add stops", c.ulvAddHold(REC, msg) === true && /needs a level/.test(msg.textContent) && /nothing was added/.test(msg.textContent));
   ok("a day-by-day unit, a ready-made path and no unit are never held", c.ulvAddHold({ id: "a", author: {}, decks: [] }, msg) === false && c.ulvAddHold({ id: "money_path", starter: "money_path", stages: [{ n: 1 }], levels: true }, msg) === false && c.ulvAddHold({ id: "b", stages: [{ n: 1 }] }, msg) === false && c.ulvAddHold(null, msg) === false);
-  const save = fn("unitBatchSave");
+  // ULVADD (newer) turned this line into the "which level?" question: it comes out first, so this reads ULEVELS' own line
+  const old = require("./test_fixtures/unit_level_add_out.js").out(src), at = old.indexOf("function unitBatchSave("), save = old.slice(at, old.indexOf("\n}\n", at));
   ok("unitBatchSave asks before it reads the sheet or writes", /const msg=document\.getElementById\("unit-batch-msg"\);\n  if\(typeof ulvAddHold==="function"&&ulvAddHold\(u,msg\)\) return;/.test(save) && save.indexOf("ulvAddHold") < save.indexOf("db.ref("));
 }
 
