@@ -3,7 +3,7 @@
 // Adrienne 2026-12-25 ("Build all five pieces", to the check of the all-grade units for 5th–6th holes; this is piece 2);
 // her rule 2026-12-18 (everything a kid learns in the notebook comes from a unit that is on and feeds the drill).
 // Made-up kids only. Run: node test_hs56.js
-//   1. index.html: one HS56 block right after HSPATH, dated; the block is the only change
+//   1. index.html: one HS56 block, the last thing inside HSPATH, dated; the block is the only change
 //   2. the unit's record: everything below Stage 10 is what it was; 100 new question cards in six stages; no card name
 //      is another card's, here or in any other ready-made unit; the rules the cards teach
 //   3. a kid moves up: ➡ goes 6 → 10 … 14 and stops; Stage 15 is a parent's choice, offered from Stage 10 on
@@ -51,7 +51,7 @@ function boot(src) {
 console.log("\n1. index.html");
 const A = "// HS56_START", B = "// HS56_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// HSPATH_END\n" + A) > 0, "one HS56 block, right after HSPATH (whose record it builds on)");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(B + "// HSPATH_END\n") > HTML.indexOf(A), "one HS56 block, the last thing inside HSPATH (whose record it builds on)");
 ok(/2026-12-25/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § HS56/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(/## HS56/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")) && /## NB_HS56/.test(fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8")), "NOTES_app_blocks.md and NOTES_notebook_hub_blocks.md have its sections");
 ok(HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) === OLDHTML && !/HS56|hs56/.test(OLDHTML), "the block is the only change to index.html (no other line names it)");

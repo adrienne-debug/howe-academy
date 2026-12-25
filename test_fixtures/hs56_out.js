@@ -1,7 +1,7 @@
 /*
  * test_fixtures/hs56_out.js — HS56 + NB_HS56 (⛑️ the health unit's 5th–6th grade stages 10–14, the parent's-choice Stage
  * 15, and the My healthy habits page following them, 2026-12-25) taken out of this tree, for a test that rebuilds "the app
- * before" from the tree itself. In index.html the feature is one marked block, right after HSPATH_END, that shares no line
+ * before" from the tree itself. In index.html the feature is one marked block, the last thing inside HSPATH, that shares no line
  * with any other feature, so taking it out is cutting the block. In notebooks.js it is the NB_HS56 block (right after
  * NB_HSPATH_END) and two hook-up lines in the 6th-grade notebook (each a whole line that names hs56ln). A tree without the
  * block is returned as it is; a block that is not found exactly once throws. hs_path_out.js calls these first (HS56 wraps

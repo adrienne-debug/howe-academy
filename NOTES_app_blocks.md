@@ -3565,7 +3565,7 @@ after STAGEFRONT_END (outside STARTER_UNITS_START..END: the block sets `STARTER_
 - Not in any one-tap start (PKUNITS / GRADEUNITS / UNITFEED). Ellis's and Lincoln's own notebooks have no page for it.
 ## HS56
 ⛑️ The health unit goes on for 5th and 6th grade (Adrienne 2026-12-25, "Build all five pieces" to the check of the all-grade
-units for 5th–6th holes; piece 2). index.html, right after HSPATH_END. Test: test_hs56.js. Fixture: test_fixtures/hs56_out.js
+units for 5th–6th holes; piece 2). index.html, the last thing inside HSPATH (right before HSPATH_END: test_frac_path pins what sits in front of FRACPATH). Test: test_hs56.js. Fixture: test_fixtures/hs56_out.js
 (hs_path_out.js calls it first; test_hs_path.js reads the tree without it).
 - `hs56Record` wraps `hspUnitRecord`: 100 new cards pushed after the 131 (order 132 up), six stages added, starterVer 2. Nothing
   below Stage 10 changes. A family's copy gets the stages through ＋ Add the new stages (STARTERUP).
