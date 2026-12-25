@@ -13259,6 +13259,170 @@ ${extraStrip || ""}
     return [nbTag(ctx, whNbPage(w, theme, weekNum), "week", "My timeline")];
   }
   // NB_WORLDHIST_END
+  // NB_SCI56_START — 🔬 the weekly "Science" page, from the child's own Science cards of stages 16 and up (Adrienne 2026-12-25,
+  // on the 5th–6th readiness check: "what we did for each age group to close the gaps please do for 5th 6th … and make sure
+  // all is hooked up to the lower subjects"; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit
+  // that is on and feeds the drill, and the notebook never runs ahead of the drill). The stages are index.html SCI56 (three
+  // 3rd–4th catch-up stages, then 5th and 6th grade science, in the Science Starters unit's "Science" deck). The page uses the
+  // cards a different way than the drill does:
+  //   · my science words — the words being learned this week (with nothing being learned, three learned ones take a turn):
+  //     the child writes what each means in their own words, then flips the card to check;
+  //   · sort them — words from two groups of the child's cards, mixed up, to write under the right heading;
+  //   · think it through — one question about a group of cards the child holds at least half of; it asks the child to USE the
+  //     words (why, how, what would happen), never to repeat a card's back;
+  //   · draw and label — the stage's own picture to draw, with the child's words from that stage to label it.
+  // Only cards the child has are ever printed, and no meaning or answer is printed on the child's page: the answers go to
+  // the 📚 library notebook's grown-up page. A child with no card of these stages gets [] and every notebook prints exactly as
+  // before. Two notebooks take it, one line each, right after the My timeline line: the 📚 library notebook and the 6th-grade
+  // notebook. SC56 is index.html SCI56_STAGES (stage, label, group, card names), held the same by test_science_56.js; the
+  // picture to draw, the question and its answer are only here. Writes nothing.
+  // [stage, label, what to draw, [[group, "card^card…", question, answer for the grown-up]…], the group the drawing is about (its
+  // words come first in "Words to use"; -1 = the whole stage)]
+  var SC56 = [
+    [16, "Body systems (3rd\u20134th)", "Draw the outline of a body. Draw the body parts you know inside it and label them.", [
+      ["Bones and muscles", "skeletal system^skull^spine^ribs^joint^muscular system^tendon", "Bend your arm. Which body parts work together to make it bend?", "A muscle pulls on a bone through a tendon, and the arm bends at a joint, the elbow."],
+      ["Heart and lungs", "circulatory system^artery^vein^pulse^respiratory system^oxygen^diaphragm", "Why does your heart beat faster when you run?", "The muscles need more oxygen, so the heart pumps blood faster to carry it to them."],
+      ["Food and the brain", "digestive system^esophagus^small intestine^large intestine^nutrients^nervous system^spinal cord^nerve", "You touch something hot and pull your hand back. How did the message travel?", "Nerves in the skin sent it to the spinal cord and the brain, and a message came back along nerves to the muscles."]], -1],
+    [17, "Simple machines (3rd\u20134th)", "Find a simple machine at home. Draw it and label its parts.", [
+      ["The six simple machines", "simple machine^lever^wheel and axle^pulley^inclined plane^wedge^screw", "Which simple machine would you use to get a heavy box up into a truck? Why?", "An inclined plane, a ramp. Pushing a box up a slant takes less force than lifting it straight up."],
+      ["How machines help", "work^load^effort^fulcrum^gear^compound machine", "Think of a seesaw. Where is the fulcrum? What is the load, and what is the effort?", "The fulcrum is the post in the middle. The load is the person going up. The effort is the push of the person going down."]], 0],
+    [18, "The planets (3rd\u20134th)", "Draw the sun and the planets you know, in order. Label each one.", [
+      ["The inner planets", "inner planets^Mercury^Venus^Earth^Mars", "Why do you think Mercury and Venus are hotter than Earth?", "They are closer to the sun."],
+      ["The outer planets", "outer planets^Jupiter^Saturn^Uranus^Neptune", "How are the outer planets different from the inner planets? Give two ways.", "They are much bigger, they are farther from the sun, and they are made mostly of gas and ice, not rock."],
+      ["Smaller things in space", "dwarf planet^asteroid^comet^meteor^satellite", "How is a comet different from an asteroid?", "A comet is ice and dust and grows a tail near the sun. An asteroid is rock."]], -1],
+    [19, "Matter & its particles", "Draw the particles in a solid, in a liquid and in a gas, in three boxes. Label each box.", [
+      ["What matter is", "matter^mass^particle^property^density^mass vs weight", "A bowling ball and a beach ball are about the same size. Which has more mass? Which is more dense? Why?", "The bowling ball, both times: more matter is packed into the same space."],
+      ["Particles and states", "state of matter^melting point^boiling point^expand^contract^conservation of matter", "A puddle dries up in the sun. Where did the water go? Is the matter gone?", "It turned into a gas and spread into the air. The matter is not gone. It changed form."],
+      ["Telling materials apart", "hardness^magnetic^solubility^flexible", "Salt and sand can look alike. Name one property you could test to tell them apart.", "Solubility: salt dissolves in water and sand does not."]], 1],
+    [20, "Mixtures & changes", "Draw one physical change and one chemical change you saw this week. Label each.", [
+      ["Mixtures and solutions", "substance^mixture^solution^dissolve^solute^solvent^filter", "How could you get the salt back out of salt water? Would a filter work?", "Let the water dry up or boil it away, and the salt is left behind. A filter will not work, because the salt is dissolved."],
+      ["Physical and chemical changes", "physical change^chemical change^chemical reaction^reactant^product of a reaction^rust^combustion^reversible change^irreversible change", "Is tearing paper a physical change or a chemical change? What about burning paper? How do you know?", "Tearing is a physical change: it is still paper. Burning is a chemical change: new substances form, ash and smoke."]], 1],
+    [21, "Food webs & cycles of matter", "Draw a food web with at least five living things. Use arrows to show where the energy goes.", [
+      ["Energy from the sun", "organism^food web^energy pyramid^chlorophyll^glucose^scavenger", "A hawk eats a snake that ate a mouse that ate seeds. Where did the hawk\u2019s energy first come from?", "The sun. The plant used sunlight to make the food in its seeds."],
+      ["Matter goes around", "carbon dioxide^nutrient cycle^decay^compost^bacteria^fungi", "What would a forest floor look like if nothing ever decayed?", "Dead leaves, logs and animals would pile up, and their nutrients would never go back to the soil for new plants."],
+      ["Ecosystems in balance", "population^competition^invasive species^biodiversity^endangered^conservation", "A new plant with no natural enemies spreads across a pond. What might happen to the plants that lived there first?", "They have to compete with it for light, space and nutrients, so there may be fewer of them, or none."]], 0],
+    [22, "Earth\u2019s systems & water", "Draw the places where Earth\u2019s water is found. Label the ones you know.", [
+      ["Earth\u2019s four systems", "system^geosphere^hydrosphere^biosphere^interact", "Rain falls on a mountain and washes soil into a river. Which of Earth\u2019s systems are acting on each other?", "The hydrosphere, the rain and the river, acts on the geosphere, the mountain and its soil. If plants or fish are changed, the biosphere too."],
+      ["Where Earth\u2019s water is", "salt water^fresh water^glacier^polar ice cap^groundwater^aquifer^watershed^reservoir", "Most of Earth is covered with water. Why can people still run short of water to drink?", "Almost all of it is salt water, and most of the fresh water is frozen in glaciers and ice caps or is under the ground."],
+      ["Protecting Earth", "pollution^runoff^wetland^conserve^recycle", "Name two ways your family could save water or cut down on pollution.", "Answers will differ: shorter showers, fixing a leak, recycling, picking up litter."]], 1],
+    [23, "Stars, gravity & seasons", "Draw Earth going around the sun, with its tilt. Show where it is summer where you live.", [
+      ["Stars", "universe^Milky Way^nebula^apparent brightness^light-year^North Star", "The sun is a medium-sized star. Why does it look so much brighter than the other stars?", "It is far closer to Earth than any other star."],
+      ["Gravity", "gravitational force^weight^tides", "Would you weigh the same on the moon as on Earth? Why or why not?", "No, you would weigh less. The moon pulls on you with less gravity than Earth does."],
+      ["Day, year and seasons", "tilt^equator^hemisphere^solstice^equinox^sundial", "When it is summer where you live, what season is it in the other hemisphere? Why?", "Winter. Earth\u2019s tilt leans one half toward the sun while the other half leans away."]], 2],
+    [24, "Fair tests", "Plan a fair test of your own. Draw how you would set it up. Label what you change and what you measure.", [
+      ["Asking and planning", "observation^hypothesis^prediction^experiment^procedure^fair test", "You think plants grow taller with more light. Write this as a hypothesis you could test.", "One way: If a plant gets more hours of light, then it will grow taller, because plants use light to make their food."],
+      ["What changes and what stays", "variable^independent variable^dependent variable^constant^control group^trial", "You test which paper towel soaks up the most water. What do you change? What do you measure? What do you keep the same?", "Change: the kind of towel. Measure: how much water it soaks up. Keep the same: the size of the towel, the amount of water, the time."],
+      ["What the test shows", "data^evidence^conclusion^model", "Why should you repeat a test more than once before you write a conclusion?", "One result could be a mistake or luck. Results that agree again and again are stronger evidence."],
+      ["Solving a problem", "criteria^constraint^prototype", "You must build a bridge from 20 craft sticks that holds up a book. Which part is the criteria? Which part is the constraint?", "Criteria: it holds up a book. Constraint: only 20 craft sticks."]], 1],
+    [25, "Cells", "Draw a plant cell or an animal cell. Label the parts you know.", [
+      ["Parts of a cell", "cell^organelle^cell membrane^nucleus^cytoplasm^mitochondria^vacuole^cell wall^chloroplast^DNA", "Which two cell parts would you find in a plant cell but not in an animal cell? What does each one do?", "The cell wall gives support. Chloroplasts capture sunlight to make food."],
+      ["From cells to body systems", "unicellular^multicellular^tissue^organ^organ system^microscope", "Put these in order from smallest to largest: organ, cell, organ system, tissue.", "Cell, tissue, organ, organ system."],
+      ["What cells do", "cellular respiration^cell division^diffusion", "Why do your cells need food?", "Cells break food down to release its energy. That is cellular respiration."]], 0],
+    [26, "Energy & heat", "Draw something at home that changes energy from one form into another. Label the forms.", [
+      ["Kinds of energy", "kinetic energy^potential energy^thermal energy^chemical energy^mechanical energy^energy transfer^energy transformation^conservation of energy", "A roller coaster car sits at the top of a hill, then rolls down. What happens to its energy?", "At the top it has potential energy. As it rolls down, that changes into kinetic energy."],
+      ["How heat moves", "conduction^convection^radiation^particle motion^Celsius^Fahrenheit", "A metal spoon in hot soup gets hot. Which way of moving heat is that? What about the warmth you feel from the sun?", "The spoon: conduction. The sun: radiation."],
+      ["Forces and motion", "velocity^acceleration^inertia^action and reaction", "Why does your body lurch forward when a car stops quickly?", "Inertia: your body keeps moving forward until a force, the seat belt, stops it."]], 0],
+    [27, "Plates & the rock cycle", "Draw the inside of Earth. Label the layers you know.", [
+      ["Earth\u2019s layers", "mantle^outer core^inner core^tectonic plate", "Put Earth\u2019s layers in order from the outside to the center. Start with the crust.", "Crust, mantle, outer core, inner core."],
+      ["Moving plates", "plate tectonics^continental drift^Pangaea^convergent boundary^divergent boundary^transform boundary^fault^seafloor spreading^mid-ocean ridge^ocean trench", "At which kind of plate boundary would you expect mountains to be pushed up? Why?", "A convergent boundary. Two plates push together and the rock crumples upward."],
+      ["The rock cycle", "rock cycle^uplift^geologic time^index fossil", "How could a rock on a mountain top one day become part of a sandy beach?", "It is broken into small bits over a very long time, and rivers and wind carry the bits down to the sea."]], 0],
+    [28, "Weather & climate", "Draw the kinds of clouds you know and label them. Or draw today\u2019s sky and name its clouds.", [
+      ["Air and weather", "air pressure^barometer^anemometer^air mass^front^jet stream^meteorologist", "A cold air mass meets a warm air mass. What is that place called? What weather often comes with it?", "A front. Clouds, rain or storms often form there."],
+      ["Water in the air", "dew point^cumulus^stratus^cirrus", "You see thin, wispy clouds very high up. Later a low, gray blanket of cloud covers the sky. Name each kind.", "Cirrus first, then stratus."],
+      ["Climate", "climate zone^elevation^ocean current^greenhouse gas^greenhouse effect^climate change", "A town high on a mountain is colder than a town at the bottom, even on the same day. Which of your words explains why?", "Elevation: the higher a place is above the level of the sea, the colder it usually is."]], 1],
+    [29, "Atoms & elements", "Draw a model of an atom. Label the parts you know.", [
+      ["Inside an atom", "atom^proton^neutron^electron^nucleus of an atom", "Which particles are in the center of an atom? Which ones move around it?", "Protons and neutrons are in the center, the nucleus. Electrons move around it."],
+      ["Elements and compounds", "element^compound^molecule^periodic table^atomic number^chemical symbol^chemical formula^metal^nonmetal", "Water is H2O. Is water an element or a compound? How do you know?", "A compound. It is made of two elements, hydrogen and oxygen, joined together."],
+      ["Elements to know", "hydrogen^helium^carbon^nitrogen^iron", "Pick one element you know. Where could you find it in your home or in your body?", "Answers will differ: iron in a nail or a pan, carbon in every living thing, helium in a balloon, hydrogen in water, nitrogen in the air."]], 0]
+  ];
+  function scEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function scShuf(arr, seed) {   // the same order for the same week (a reprint matches)
+    var a = arr.slice(), s = ((seed | 0) * 9301 + 49297) % 233280;
+    for (var i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // every group the page knows, in path order: { stage, label, draw, fam, names:[…], q, a, i }
+  function scTable() {
+    var out = [];
+    SC56.forEach(function (st) { st[3].forEach(function (f) { out.push({ stage: st[0], label: st[1], draw: st[2], drawFam: st[4] >= 0 ? st[3][st[4]][0] : "", fam: f[0], names: f[1].split("^"), q: f[2], a: f[3], i: out.length }); }); });
+    return out;
+  }
+  // This week's page: { stage, label, words:[names], sort:{ heads:[a,b], bank:[names], key:[[names],[names]] } | null,
+  //   think:{ q, a } | null, draw, labels:[names] } or null (no card of stages 16 and up: the page is not printed).
+  function scWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Science") return;
+      if (st[p] !== "learn") st[p] = it.status === "introduction" ? "learn" : "known";
+    });
+    var G = scTable(), mine = [];   // the child's cards the page knows, in path order: { name, g }
+    G.forEach(function (g) { g.have = g.names.filter(function (nm) { return st[nm]; }); g.have.forEach(function (nm) { mine.push({ name: nm, g: g }); }); });
+    if (!mine.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var learn = mine.filter(function (c) { return st[c.name] === "learn"; }), known = mine.filter(function (c) { return st[c.name] !== "learn"; });
+    var k = known.length ? (n * 3) % known.length : 0, turn = known.slice(k).concat(known.slice(0, k));   // the learned cards, starting somewhere new each week
+    var words = (learn.length ? learn.slice(0, 4) : turn.slice(0, 3));
+    var at = (learn[0] || turn[0] || mine[mine.length - 1]).g;   // the group this week's page is about
+    // sort them: two groups with two or more of the child's cards each, the week's own stage first
+    var two = G.filter(function (g) { return g.have.length >= 2; }), same = two.filter(function (g) { return g.stage === at.stage; });
+    var pick = same.length >= 2 ? same : two, sort = null;
+    if (pick.length >= 2) {
+      var s0 = pick.indexOf(at) >= 0 ? pick.indexOf(at) : n % pick.length, A = pick[s0], B = pick[(s0 + 1 + (pick.length > 2 ? n % (pick.length - 1) : 0)) % pick.length];
+      if (B === A) B = pick[(s0 + 1) % pick.length];
+      var take = function (g, seed) { return scShuf(g.have, seed).slice(0, 4); }, ka = take(A, n * 5 + 1), kb = take(B, n * 7 + 2);
+      sort = { heads: [A.fam, B.fam], bank: scShuf(ka.concat(kb), n * 11 + 3), key: [ka, kb] };
+    }
+    // think it through: a group the child holds at least half of, the week's own group first
+    var half = G.filter(function (g) { return g.have.length * 2 >= g.names.length; }), tg = half.indexOf(at) >= 0 ? at : (half.length ? half[n % half.length] : null);
+    var inSt = mine.filter(function (c) { return c.g.stage === at.stage; }), isDraw = function (c) { return !at.drawFam || c.g.fam === at.drawFam; };
+    var labels = inSt.filter(isDraw).concat(scShuf(inSt.filter(function (c) { return !isDraw(c); }), n * 13 + 5)).map(function (c) { return c.name; });   // the words of the group the drawing is about come first
+    return { stage: at.stage, label: at.label, words: words.map(function (c) { return c.name; }), sort: sort, think: tg ? { q: tg.q, a: tg.a } : null,
+      draw: at.draw, labels: (at.drawFam ? labels : scShuf(labels, n * 13 + 5)).slice(0, 8) };
+  }
+  function scNbPage(w, theme, weekNum) {
+    var T = theme || UNIT_INSERT_THEMES.generic, e = scEsc, INK = "#1c1c1e";
+    var box = function (title, inner, grow) {
+      return '<div class="sc-box" style="' + (grow ? 'flex:1;min-height:110px;display:flex;flex-direction:column;' : 'flex-shrink:0;') + 'border:2px solid ' + T.GL + ';border-radius:12px;padding:9px 13px 11px;background:#fff">' +
+        '<div style="font-size:14px;font-weight:800;color:' + T.GD + ';margin-bottom:8px">' + title + '</div>' + inner + '</div>';
+    };
+    var line = function (h) { return '<div style="border-bottom:1.5px solid #94a3b8;height:' + h + 'px"></div>'; };
+    var chip = function (b) { return '<span class="sc-chip" style="border:1.5px solid ' + T.GL + ';background:#fff;border-radius:7px;padding:2px 8px;font-size:12px;font-weight:700;color:' + INK + '">' + e(b) + '</span>'; };
+    var bank = function (label, names) { return '<div style="display:flex;flex-wrap:wrap;gap:5px 7px;border:1.5px dashed ' + T.GOLD + ';background:' + T.CREAM + ';border-radius:10px;padding:6px 10px">' +
+      '<span style="font-size:10px;font-weight:800;color:' + T.GOLDD + ';letter-spacing:0.08em;text-transform:uppercase;align-self:center;margin-right:2px">' + label + '</span>' + names.map(chip).join("") + '</div>'; };
+    // 1 · my science words
+    var h = box("🔬 My science words. Write what each one means in your own words. Then flip your card to check.",
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 18px">' + w.words.map(function (nm) {
+        return '<div class="sc-word" style="min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:' + INK + '">' + e(nm) + '</div>' + line(26) + line(28) + '</div>'; }).join("") + '</div>');
+    // 2 · sort them
+    if (w.sort) h += box("🗂️ Sort them. Write each word under the heading where it belongs.",
+      bank("Words", w.sort.bank) + '<div style="display:flex;gap:16px;margin-top:8px">' + w.sort.heads.map(function (hd, i) {
+        var rows = ""; for (var r = 0; r < w.sort.key[i].length; r++) rows += line(27);
+        return '<div class="sc-sort" style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800;color:' + T.GM + '">' + e(hd) + '</div>' + rows + '</div>'; }).join("") + '</div>');
+    // 3 · think it through
+    if (w.think) h += box("💡 Think it through. Use your science words in your answer.",
+      '<div class="sc-q" style="font-size:14px;font-weight:700;line-height:1.35;color:' + INK + '">' + e(w.think.q) + '</div>' + line(30) + line(30) + line(30));
+    // 4 · draw and label
+    h += box("✏️ Draw and label. " + e(w.draw), (w.labels.length ? bank("Words to use", w.labels) : "") +
+      '<div style="flex:1;min-height:60px;border:1.5px dashed ' + T.GL + ';border-radius:9px;margin-top:7px"></div>', true);
+    return '<div class="page-label">Science — Week ' + e(weekNum) + '</div>\n<div class="page">\n' +
+      '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + T.GL + ';opacity:0.85;margin-bottom:3px">Science · Stage ' + e(w.stage) + ' · ' + e(w.label) + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🔬 Science</div></div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:600;color:' + T.GOLD + '">Week ' + e(weekNum) + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:repeating-linear-gradient(90deg,' + T.GM + ' 0,' + T.GM + ' 18px,' + T.GOLD + ' 18px,' + T.GOLD + ' 22px,' + T.GM + ' 22px,' + T.GM + ' 40px)"></div>' +
+      '<div style="padding:14px 40px 16px;flex:1;min-height:0;display:flex;flex-direction:column;gap:11px;overflow:hidden;font-family:\'DM Sans\',\'Nunito\',sans-serif;color:' + INK + '">' + h + '</div>\n</div>';
+  }
+  // the one call each notebook makes: [] or the tagged page. guide = the 📚 library notebook's grown-up list (gets the answers).
+  function scNbPages(ctx, weekNum, theme, guide) {
+    var w = null; try { w = scWeek(ctx, weekNum); } catch (e) { w = null; }
+    if (!w) return [];
+    if (Array.isArray(guide)) guide.push(["🔬", "Science — from the Science drill cards (Units ▸ Science Starters, Stage " + scEsc(w.stage) + "). My science words: the back of each drill card has the meaning." +
+      (w.sort ? " Sort them: " + w.sort.heads.map(function (hd, i) { return scEsc(hd) + " = " + scEsc(w.sort.key[i].join(", ")); }).join("; ") + "." : "") +
+      (w.think ? " Think it through: " + scEsc(w.think.a) : "")]);
+    return [nbTag(ctx, scNbPage(w, theme, weekNum), "week", "Science")];
+  }
+  // NB_SCI56_END
   // TRIPPAGES_START — 🚗 printed road-trip pages per kid (Trip planner slice 11; DESIGN_trip_planner_2026-11-30.md §2.3, §3.6
   // "Printed road-trip pages"; her ask 2026-11-30: for the long drive, "activities and things for them to do"). One leg of the drive
   // (trips/drive/<tid>/<leg>, as tripdrive.js stores it) → a few pages for each kid, by grade band, plus one family page in front:
@@ -15069,6 +15233,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    scNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_SCI56: the weekly Science page (Science cards of stages 16 and up, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     dailyPages.forEach(function (dp, i) {
@@ -18886,6 +19051,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     unitPackPages(ctx, wn, T).forEach(function (p) { nUnit++; parts.push(p); });   // UNITPACK
     if (nUnit) guide.push(["📘", "Unit pages: " + nUnit + " (the Units tab)."]);
     whNbPages(ctx, wn, T, guide).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    scNbPages(ctx, wn, T, guide).forEach(function (p) { parts.push(p); });   // NB_SCI56: the weekly Science page (Science cards of stages 16 and up, else nothing)
     var sp = spellNbPages(ctx, T); sp.forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     if (sp.length) guide.push(["📝", "Spelling (Units ▸ All About Spelling)."]);
     var read = lr3Week(ctx, days, { k: "gn", wn: wn, dates: dates }), num = lntWeek(ctx, days);   // the two ladders on the same school days as the daily pages, in the starter's look

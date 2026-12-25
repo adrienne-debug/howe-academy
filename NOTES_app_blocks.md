@@ -2902,6 +2902,44 @@ get it all into units", and on overlaps: "make sure current families have credit
 - Left out: body systems for 3rd–4th (stage 3 My body is the only body stage), activity pages for the new stages
   (STARTERUP does not add activities to a family's copy), pictures for most new words.
 
+
+## SCI56
+
+(New block, 2026-12-25, inside SCISTART, the last thing before `// SCISTART_END`, right after SCI34; and `NB_SCI56` in
+notebooks.js, right after NB_WORLDHIST.) Adrienne 2026-12-25, on the 5th–6th readiness check: "so what we did for each age
+group to close the gaps please do for 5th 6th and then after you do research if u find holes of things and then they have
+lower levels that should have been learned and isnt covered then add those to the units and make sure all is hooked up to the
+lower subjects that would be applicable". Test `test_science_56.js`; fixture `test_fixtures/science_56_out.js` (`.out` cuts
+the index block, `.nb` cuts the notebook block and its two hook lines; controlChain "2026-12-25s"). `science_34_out.js` calls
+it first, and `test_science_34.js` takes SCI56 out first, so the older science tests still hold the unit as it was.
+
+- Fourteen stages on top of Science Starters, in the same **Science** deck (243 new cards; the deck is now 496):
+  3rd–4th catch-up = 16 Body systems (22), 17 Simple machines (13), 18 The planets (15); 5th grade = 19 Matter & its
+  particles (16), 20 Mixtures & changes (16), 21 Food webs & cycles of matter (18), 22 Earth's systems & water (18),
+  23 Stars, gravity & seasons (15), 24 Fair tests (19); 6th grade = 25 Cells (19), 26 Energy & heat (18), 27 Plates & the
+  rock cycle (18), 28 Weather & climate (17), 29 Atoms & elements (19).
+- Sources: the Next Generation Science Standards' four grade 5 topics and 3–5 engineering design (fair tests), its middle
+  school topics for the 6th grade stages, and the Core Knowledge science units for grades 3 and 4 for body systems.
+- The catch-up stages are **plain stages in number order**, not side stages: a child who finishes stage 15 meets them
+  before 5th grade work; a new 5th grader is started at 19 and a 6th grader at 25 (the grade-start table is kept by the
+  5th–6th notebook thread, not here). Nothing below stage 16 changes.
+- **Lincoln's 30 Science words**: 29 are `SCI56_SEED`, exact names and `MAST_VOCAB_DEFS` backs (stages 19, 20, 25, 26, 27,
+  29); the 30th, photosynthesis, is already the stage-9 card. His hook-up row is set in the block, as Ellis's was
+  (`{ ...UA_ATTACH[SCI_UNIT_ID], lincoln }`: stage 19, fill, backs, keepLater, strayOk). His live cards were not seen. A
+  grown-up taps ＋ Add the new stages on the unit, then 🔗 Hook up Lincoln.
+- A new word with a built-in back uses it (variable, evidence). "nucleus of an atom" and "product of a reaction" are named
+  that way because "nucleus" is Lincoln's cell card and a child's backs are saved by card name.
+- Growing-up topics are left to the Health and Safety Path's parent's-choice stages.
+- The record now carries `family:"science"`. No `flowAfter`: science is one unit, so there is no other unit to wait for.
+- **The weekly Science page** (`scNbPages`, tag name "Science", day "week", so it joins pages a day): printed in the 📚
+  library notebook (any band) and the 6th-grade notebook, only for a child holding a Science card of stage 16 up. Four
+  boxes: my science words (write the meaning, flip to check), sort them (two groups of the child's cards), think it through
+  (one question about a group the child holds at least half of), draw and label (the stage's picture, the child's words).
+  The `SC56` table repeats the stages, groups and card names and adds the drawing, the question and the grown-up's answer;
+  the test holds the names equal to `SCI56_STAGES`. Answers go only to the library notebook's grown-up page.
+- Not done: Ellis's, Lucy's and the Pre-K/K notebooks do not take the page; no answer key in the 6th-grade notebook; no
+  activity sheets for the new stages; the unit is still titled "Science Starters"; not seen on a device or printed.
+
 ## UNITFAM
 
 - Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one

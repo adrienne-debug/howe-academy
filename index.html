@@ -61788,6 +61788,183 @@ if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci34Record;
 // Ellis's hook-up (Howe only, read by uaSpec): Life cycles & traits first; his 35 science cards stay as they are and count when he gets there.
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], ellis:{stage:8,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's row is kept as it is
 // SCI34_END
+// SCI56_START — 🔬 5th and 6th grade science on top of Science Starters, and three catch-up stages for 3rd–4th grade (Adrienne
+// 2026-12-25, on the 5th–6th readiness check: "so what we did for each age group to close the gaps please do for 5th 6th and
+// then after you do research if u find holes of things and then they have lower levels that should have been learned and isnt
+// covered then add those to the units and make sure all is hooked up to the lower subjects that would be applicable"; her rule
+// 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the unit
+// stopped at 4th grade, a 5th or 6th grader had no science unit, and Lincoln's science words were a loose list with no unit
+// behind them. Fourteen stages, in the same "Science" flip deck, so a child moves straight up from stage 15 with no switch:
+//   3rd–4th grade catch-up (the lower-level holes the check found): 16 Body systems · 17 Simple machines · 18 The planets
+//   5th grade: 19 Matter & its particles · 20 Mixtures & changes · 21 Food webs & cycles of matter ·
+//              22 Earth's systems & water · 23 Stars, gravity & seasons · 24 Fair tests
+//   6th grade: 25 Cells · 26 Energy & heat · 27 Plates & the rock cycle · 28 Weather & climate · 29 Atoms & elements
+// The 5th grade topics are the Next Generation Science Standards' four grade 5 topics and its 3–5 engineering design (fair
+// tests); the 6th grade ones are the middle school topics Lincoln's own cards already cover, filled out. Body systems follow
+// the Core Knowledge science units for grades 3 and 4 (bones and muscles, nerves, heart and lungs, digestion).
+//   · NOTHING BELOW STAGE 16 CHANGES. Stages −3 to 15 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 253 (order 254 up).
+//   · THE CATCH-UP STAGES ARE PLAIN STAGES, IN ORDER (16–18): a child who finishes the 4th grade stages meets them before
+//     any 5th grade work, and a new 5th or 6th grader is started past them (stage 19 or 25) like any staged unit. They are
+//     not side stages: nothing new is offered beside ➡.
+//   · LINCOLN'S WORDS ARE THE SEED LIST for 5th–6th, as Ellis's were for 3rd–4th. 29 of his 30 science words are here by
+//     their exact names with their exact backs (SCI56_SEED; test_science_56.js holds them equal to his built-in list and to
+//     MAST_VOCAB_DEFS), so not one of his cards is moved, renamed or written. The 30th, photosynthesis, is already the unit's
+//     card at stage 9 and stays there. His words sit in stages 19, 20, 25, 26, 27 and 29. He joins through the hook-up
+//     (his UNITATTACH row, set below) at stage 19: it writes enrolled, the stage marker, the new stage-19 words on his list
+//     and their backs, never a card; his own cards of later stages stay as they are and count when he gets there.
+//   · GROWING-UP TOPICS are not here: they stay in the health unit's parent's-choice stages.
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     3 → 4). Nothing in this block writes anything.
+//   · NOTEBOOK: notebooks.js NB_SCI56 prints the weekly Science page from these cards (its table is held equal to
+//     SCI56_STAGES by test_science_56.js) in the 5th–6th library notebook and in Lincoln's own notebook.
+// Test: test_science_56.js. More: NOTES_app_blocks.md § SCI56.
+// Lincoln's 29 words and their backs, exactly as his cards have them (MAST_LINCOLN_BANK.Science · MAST_VOCAB_DEFS).
+const SCI56_SEED={"cell membrane":"the thin outer layer that controls what enters and leaves the cell",nucleus:"the control center of a cell that holds DNA",mitochondria:"the powerhouse of the cell \u2014 converts food into energy",
+  cytoplasm:"the jelly-like substance filling the cell between the membrane and nucleus",chloroplast:"the part of a plant cell that captures sunlight for photosynthesis",
+  "cell wall":"the rigid outer layer of plant cells that provides structure and support",tissue:"a group of similar cells working together to perform a function",organ:"a structure made of tissues that performs a specific job in the body",
+  "organ system":"a group of organs working together \u2014 like the digestive or circulatory system","cellular respiration":"the process cells use to break down food and release energy",
+  "plate tectonics":"the theory that Earth's surface is made of moving plates","continental drift":"the idea that continents slowly move across Earth's surface over time",
+  "convergent boundary":"where two tectonic plates push toward each other","divergent boundary":"where two tectonic plates pull apart from each other","transform boundary":"where two tectonic plates slide past each other",
+  "kinetic energy":"the energy an object has because it is moving","potential energy":"stored energy an object has because of its position or condition","thermal energy":"heat energy from the movement of particles in matter",
+  conduction:"heat transfer through direct contact between materials",convection:"heat transfer through the movement of liquids or gases",radiation:"heat transfer through electromagnetic waves, like sunlight",
+  atom:"the smallest unit of an element that keeps its properties",element:"a pure substance made of only one type of atom",compound:"a substance made of two or more elements chemically bonded",
+  mixture:"two or more substances combined but not chemically bonded","chemical change":"a change that creates a new substance \u2014 burning, rusting, cooking",
+  "physical change":"a change in form or appearance without creating a new substance",density:"how much mass is packed into a given volume",
+  "mass vs weight":"mass is the amount of matter (stays the same); weight is the pull of gravity (changes by location)"};
+// A stage's families: [family, cards]. A card is one of Lincoln's words (a bare name — its back is SCI56_SEED's) or [name, back].
+const SCI56_STAGES=[
+  {n:16,label:"Body systems (3rd\u20134th)",fams:[
+    ["Bones and muscles",[["skeletal system","all of your bones working together. They hold you up and protect the soft parts inside"],["skull","the bones of your head. They protect your brain"],
+      ["spine","the row of small bones down the middle of your back, also called the backbone"],["ribs","the curved bones in your chest that protect your heart and lungs"],
+      ["joint","a place where two bones meet, like your knee or your elbow"],["muscular system","all of your muscles working together. They pull on your bones to move you"],
+      ["tendon","a strong cord that ties a muscle to a bone"]]],
+    ["Heart and lungs",[["circulatory system","the heart, the blood and the blood vessels. It carries food and oxygen to every part of the body"],["artery","a blood vessel that carries blood away from the heart"],
+      ["vein","a blood vessel that carries blood back to the heart"],["pulse","the beat you feel as your heart pushes blood through an artery"],
+      ["respiratory system","the nose, the windpipe and the lungs. It brings in oxygen and lets out carbon dioxide"],["oxygen","the gas in the air that living things need to stay alive"],
+      ["diaphragm","the muscle under your lungs that pulls air in and pushes it out"]]],
+    ["Food and the brain",[["digestive system","the body parts that break food down so the body can use it"],["esophagus","the tube that carries food from your mouth to your stomach"],
+      ["small intestine","the long, coiled tube after the stomach where food passes into the blood"],["large intestine","the wide tube that takes water out of what is left of your food"],
+      ["nutrients","the parts of food that a living thing uses to grow and to get energy"],["nervous system","the brain, the spinal cord and the nerves. It carries messages around the body"],
+      ["spinal cord","the thick bundle of nerves inside your backbone"],["nerve","a thin thread that carries messages between the brain and the body"]]]]},
+  {n:17,label:"Simple machines (3rd\u20134th)",fams:[
+    ["The six simple machines",[["simple machine","a tool with few or no moving parts that makes work easier"],["lever","a bar that turns on a fixed point to lift or move something, like a seesaw"],
+      ["wheel and axle","a wheel fixed to a rod so that the two turn together, like a doorknob"],["pulley","a wheel with a rope around it, used to lift things, like the one on a flagpole"],
+      ["inclined plane","a slanted surface, like a ramp, that makes it easier to raise something"],["wedge","two slanted sides that meet at an edge to split or cut, like an ax"],
+      ["screw","an inclined plane wrapped around a rod, like the lid of a jar"]]],
+    ["How machines help",[["work","using a force to move something over a distance"],["load","the thing a machine lifts or moves"],["effort","the force you put into a machine"],
+      ["fulcrum","the fixed point that a lever turns on"],["gear","a wheel with teeth that turns another wheel"],["compound machine","two or more simple machines working together, like a pair of scissors"]]]]},
+  {n:18,label:"The planets (3rd\u20134th)",fams:[
+    ["The inner planets",[["inner planets","the four small, rocky planets closest to the sun"],["Mercury","the planet closest to the sun, and the smallest planet"],["Venus","the second planet from the sun, and the hottest planet"],
+      ["Earth","the third planet from the sun, and our home"],["Mars","the fourth planet from the sun, called the red planet"]]],
+    ["The outer planets",[["outer planets","the four huge planets far from the sun, made mostly of gas and ice"],["Jupiter","the fifth planet from the sun, and the largest planet"],
+      ["Saturn","the sixth planet from the sun, known for its bright rings"],["Uranus","the seventh planet from the sun, which spins on its side"],["Neptune","the eighth planet from the sun, and the farthest"]]],
+    ["Smaller things in space",[["dwarf planet","a small, round body that orbits the sun, like Pluto"],["asteroid","a chunk of rock that orbits the sun"],["comet","a ball of ice and dust that grows a long tail when it comes near the sun"],
+      ["meteor","a streak of light made when a bit of space rock burns up in the air"],["satellite","an object that orbits a planet. The moon is a natural one"]]]]},
+  {n:19,label:"Matter & its particles",fams:[
+    ["What matter is",[["matter","anything that has mass and takes up space"],["mass","the amount of matter in an object"],["particle","a bit of matter too small to see"],
+      ["property","something you can observe or measure about a material, like its color, its hardness or its mass"],"density","mass vs weight"]],
+    ["Particles and states",[["state of matter","one of the forms matter takes: solid, liquid or gas"],["melting point","the temperature at which a solid turns into a liquid"],
+      ["boiling point","the temperature at which a liquid turns into a gas"],["expand","to get bigger, as most matter does when it is heated"],["contract","to get smaller, as most matter does when it is cooled"],
+      ["conservation of matter","matter is never made or destroyed. It only changes form, so the total mass stays the same"]]],
+    ["Telling materials apart",[["hardness","how well a material stands up to being scratched or dented"],["magnetic","pulled by a magnet"],["solubility","how well a material dissolves in a liquid"],
+      ["flexible","able to bend without breaking"]]]]},
+  {n:20,label:"Mixtures & changes",fams:[
+    ["Mixtures and solutions",[["substance","one kind of matter with its own properties"],"mixture",["solution","a mixture in which one substance is spread evenly through another, like salt in water"],
+      ["dissolve","to spread out evenly in a liquid until it seems to disappear"],["solute","the substance that gets dissolved in a solution"],["solvent","the substance that does the dissolving in a solution, often water"],
+      ["filter","to separate solid bits from a liquid by pouring it through something with tiny holes"]]],
+    ["Physical and chemical changes",["physical change","chemical change",["chemical reaction","when substances change into new substances with different properties"],
+      ["reactant","a substance you start with in a chemical reaction"],["product of a reaction","a new substance made in a chemical reaction"],
+      ["rust","the reddish-brown substance that forms when iron reacts with oxygen and water"],["combustion","burning: a fast chemical reaction with oxygen that gives off heat and light"],
+      ["reversible change","a change that can be undone, like melting and freezing"],["irreversible change","a change that cannot be undone, like baking a cake"]]]]},
+  {n:21,label:"Food webs & cycles of matter",fams:[
+    ["Energy from the sun",[["organism","any living thing"],["food web","many food chains linked together in one ecosystem"],["energy pyramid","a diagram that shows less energy is passed on at each step of a food chain"],
+      ["chlorophyll","the green material in leaves that captures sunlight"],["glucose","the sugar that plants make for food"],["scavenger","an animal that eats animals that are already dead"]]],
+    ["Matter goes around",[["carbon dioxide","a gas that animals breathe out and plants take in"],["nutrient cycle","the path nutrients take from the soil into living things and back again"],
+      ["decay","to rot and break down, which returns nutrients to the soil"],["compost","rotted plant matter that puts nutrients back in the soil"],
+      ["bacteria","tiny living things made of one cell. Many of them are decomposers"],["fungi","living things like mushrooms and molds that break down dead matter"]]],
+    ["Ecosystems in balance",[["population","all the living things of one kind that live in one place"],["competition","when living things need the same food, water or space"],
+      ["invasive species","a living thing brought to a new place, where it spreads and harms what already lives there"],["biodiversity","the variety of living things in a place"],
+      ["endangered","in danger of dying out"],["conservation","protecting living things and natural resources"]]]]},
+  {n:22,label:"Earth\u2019s systems & water",fams:[
+    ["Earth\u2019s four systems",[["system","a group of parts that work together"],["geosphere","the solid part of Earth: its rock, soil and landforms"],
+      ["hydrosphere","all the water on Earth: oceans, rivers, lakes, ice and groundwater"],["biosphere","all the living things on Earth"],["interact","to act on each other"]]],
+    ["Where Earth\u2019s water is",[["salt water","water with salt in it, like the water of the oceans. It is about 97 of every 100 drops of Earth\u2019s water"],["fresh water","water that is not salty, found in rivers, lakes, ice and under the ground"],
+      ["glacier","a huge mass of ice on land that moves very slowly"],["polar ice cap","a thick sheet of ice at the North Pole or the South Pole"],["groundwater","water held under the ground in soil and rock"],
+      ["aquifer","a layer of rock or sand under the ground that holds water"],["watershed","all the land that drains into one river or lake"],["reservoir","a place where water is stored, natural or built"]]],
+    ["Protecting Earth",[["pollution","harmful things added to the air, the water or the land"],["runoff","rain that flows over the land into streams"],["wetland","land that is covered with shallow water for much of the year"],
+      ["conserve","to use less of something so that it lasts"],["recycle","to turn used things into new things"]]]]},
+  {n:23,label:"Stars, gravity & seasons",fams:[
+    ["Stars",[["universe","everything that exists: all of space, matter and energy"],["Milky Way","the galaxy our solar system is in"],["nebula","a giant cloud of gas and dust in space where stars form"],
+      ["apparent brightness","how bright a star looks from Earth"],["light-year","the distance that light travels in one year"],["North Star","the star that stays above the North Pole, also called Polaris"]]],
+    ["Gravity",[["gravitational force","the pull between any two objects that have mass"],["weight","how strongly gravity pulls on an object"],
+      ["tides","the daily rise and fall of the ocean, caused mostly by the pull of the moon"]]],
+    ["Day, year and seasons",[["tilt","the lean of Earth\u2019s axis. It causes the seasons"],["equator","the imaginary line around the middle of Earth"],["hemisphere","half of Earth, north or south of the equator"],
+      ["solstice","the day with the most daylight or the least daylight of the year"],["equinox","one of the two days a year when day and night are about the same length"],
+      ["sundial","a tool that tells the time by the shadow the sun makes"]]]]},
+  {n:24,label:"Fair tests",fams:[
+    ["Asking and planning",[["observation","something you notice with your senses or with a tool"],["hypothesis","an idea you can test about what will happen and why"],["prediction","what you think will happen"],
+      ["experiment","a test done to answer a question"],["procedure","the steps you follow in an experiment"],["fair test","a test in which only one thing is changed at a time"]]],
+    ["What changes and what stays",[["variable","something that can change or be different"],["independent variable","the one thing you change on purpose in an experiment"],
+      ["dependent variable","the thing you measure to see what happened"],["constant","something you keep the same in an experiment"],["control group","the part of an experiment that is left unchanged, to compare with"],
+      ["trial","one run of an experiment"]]],
+    ["What the test shows",[["data","the facts and measurements you collect"],["evidence","facts or clues that help prove something"],["conclusion","what you decide after looking at the evidence"],
+      ["model","a picture, an object or an idea that shows how something works"]]],
+    ["Solving a problem",[["criteria","what a design must do to be a success"],["constraint","a limit on a design, like its cost, the time or the materials"],["prototype","a first model built to test a design"]]]]},
+  {n:25,label:"Cells",fams:[
+    ["Parts of a cell",[["cell","the smallest living part of a living thing"],["organelle","a small part inside a cell that has its own job"],"cell membrane","nucleus","cytoplasm","mitochondria",
+      ["vacuole","a storage sac in a cell that holds water, food or waste"],"cell wall","chloroplast",["DNA","the material in a cell that carries the instructions for a living thing"]]],
+    ["From cells to body systems",[["unicellular","made of only one cell"],["multicellular","made of many cells"],"tissue","organ","organ system",["microscope","a tool that makes tiny things look bigger"]]],
+    ["What cells do",["cellular respiration",["cell division","when one cell splits to make two cells"],["diffusion","the movement of particles from where there are many to where there are few"]]]]},
+  {n:26,label:"Energy & heat",fams:[
+    ["Kinds of energy",["kinetic energy","potential energy","thermal energy",["chemical energy","energy stored in food, fuel and batteries"],["mechanical energy","the energy of motion and of position together"],
+      ["energy transfer","energy moving from one object to another"],["energy transformation","energy changing from one form into another"],
+      ["conservation of energy","energy is never made or destroyed. It only changes form or moves"]]],
+    ["How heat moves",["conduction","convection","radiation",["particle motion","how fast the particles of matter move. Faster means hotter"],
+      ["Celsius","a temperature scale on which water freezes at 0 degrees and boils at 100"],["Fahrenheit","a temperature scale on which water freezes at 32 degrees and boils at 212"]]],
+    ["Forces and motion",[["velocity","speed in a certain direction"],["acceleration","a change in how fast or in which direction something moves"],
+      ["inertia","the way an object keeps doing what it is doing until a force changes it"],["action and reaction","for every push there is an equal push back the other way"]]]]},
+  {n:27,label:"Plates & the rock cycle",fams:[
+    ["Earth\u2019s layers",[["mantle","the thick layer of hot rock between Earth\u2019s crust and its core"],["outer core","the layer of liquid metal around Earth\u2019s center"],["inner core","the solid ball of metal at Earth\u2019s center"],
+      ["tectonic plate","a huge slab of Earth\u2019s crust that moves slowly"]]],
+    ["Moving plates",["plate tectonics","continental drift",["Pangaea","the one giant continent that broke apart long ago"],"convergent boundary","divergent boundary","transform boundary",
+      ["fault","a crack in Earth\u2019s crust where rock slides"],["seafloor spreading","new ocean floor forming where two plates pull apart"],
+      ["mid-ocean ridge","a long chain of mountains under the sea where two plates pull apart"],["ocean trench","a deep valley in the sea floor where one plate sinks under another"]]],
+    ["The rock cycle",[["rock cycle","the slow ways rock changes from one kind into another and back again"],["uplift","the slow rising of land"],
+      ["geologic time","the very long history of Earth, counted in millions of years"],["index fossil","a fossil that helps tell how old a layer of rock is"]]]]},
+  {n:28,label:"Weather & climate",fams:[
+    ["Air and weather",[["air pressure","the push of the air on everything it touches"],["barometer","a tool that measures air pressure"],["anemometer","a tool that measures how fast the wind blows"],
+      ["air mass","a huge body of air with about the same temperature and moisture all through"],["front","the place where two air masses meet"],["jet stream","a fast river of wind high above Earth"],
+      ["meteorologist","a scientist who studies and forecasts the weather"]]],
+    ["Water in the air",[["dew point","the temperature at which water vapor starts to turn into drops"],["cumulus","a puffy white cloud with a flat bottom"],["stratus","a low, gray cloud that spreads out like a blanket"],
+      ["cirrus","a thin, wispy cloud high in the sky"]]],
+    ["Climate",[["climate zone","a part of Earth with its own usual weather: tropical, temperate or polar"],["elevation","how high a place is above the level of the sea"],
+      ["ocean current","a stream of water that moves through the ocean"],["greenhouse gas","a gas that traps heat in the air, like carbon dioxide"],
+      ["greenhouse effect","the way gases in the air trap the sun\u2019s heat and keep Earth warm"],["climate change","a long-lasting change in Earth\u2019s usual weather"]]]]},
+  {n:29,label:"Atoms & elements",fams:[
+    ["Inside an atom",["atom",["proton","a particle with a positive charge in the center of an atom"],["neutron","a particle with no charge in the center of an atom"],
+      ["electron","a tiny particle with a negative charge that moves around the center of an atom"],["nucleus of an atom","the center of an atom, made of protons and neutrons"]]],
+    ["Elements and compounds",["element","compound",["molecule","two or more atoms joined together"],["periodic table","the chart that lists all the elements in order"],
+      ["atomic number","the number of protons in one atom of an element"],["chemical symbol","the one or two letters that stand for an element, like O for oxygen"],
+      ["chemical formula","letters and numbers that show the atoms in a substance, like H2O for water"],["metal","an element that is shiny and lets heat and electricity pass, like iron or gold"],
+      ["nonmetal","an element that is not shiny and does not let electricity pass well, like oxygen or carbon"]]],
+    ["Elements to know",[["hydrogen","the lightest element. It is part of water"],["helium","a very light gas that makes balloons float"],["carbon","the element found in every living thing"],
+      ["nitrogen","the gas that makes up most of the air"],["iron","a strong metal that magnets pull"]]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI56_PIC={Earth:"\u{1F30D}",comet:"\u2604\uFE0F",screw:"\u{1F529}",gear:"\u2699\uFE0F",fungi:"\u{1F344}",bacteria:"\u{1F9A0}",recycle:"\u267B\uFE0F","Milky Way":"\u{1F30C}",microscope:"\u{1F52C}",
+  magnetic:"\u{1F9F2}"};
+function sci56Record(){ const r=sci34Record(), d=r.decks[0]; let o=d.cards.length;
+  SCI56_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const nm=Array.isArray(c)?c[0]:c; d.cards.push({name:nm,def:Array.isArray(c)?c[1]:SCI56_SEED[nm],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(SCI56_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  Object.keys(SCI56_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI56_PIC[n]; });
+  r.starterVer=4;   // 4 = the three catch-up stages and the eleven 5th–6th grade stages (＋ Add the new stages)
+  r.family="science";   // the Units tab groups units by family: the record says its own
+  r.desc+=" Three more stages fill in what a 3rd or 4th grader should know: body systems, simple machines and the planets. Then 5th grade science, six stages: matter and its particles, mixtures and changes, food webs and cycles of matter, Earth\u2019s systems and water, stars, gravity and seasons, and fair tests. Then 6th grade science, five stages: cells, energy and heat, plates and the rock cycle, weather and climate, and atoms and elements.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci56Record;
+// Lincoln's hook-up (Howe only, read by uaSpec): Matter & its particles first; his 30 science cards stay as they are and count when he gets there.
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], lincoln:{stage:19,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's and Ellis's rows are kept as they are
+// SCI56_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";
