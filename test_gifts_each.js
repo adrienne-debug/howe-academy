@@ -1,6 +1,7 @@
 /*
  * Node tests for 🎁 Gifts — GIFTEACH (Andrew 2026-12-25: "Shared would mean that if it's checked off given, then it's given to the other
  * person. Split would mean that their portion won't be given until it's marked off").
+ *   Since GIFTOWN this is ▸ Advanced on a 🤝 shared present; ✂️ Split itself is one present each (test_gifts_split_own.js).
  *   · shared (every present for 2+ people until it's marked split) works as before: one status for everyone
  *   · split: each person's part is given on its own; the present keeps its status until the last part, then it's ✅ Given
  *   · from the sheet, a person's page, the other lists, ☑ Select, ↪ Move and Dad's page; the money never changes
@@ -31,8 +32,8 @@ const AVA = { gave: { k_ava: true } };
 console.log("\n# Shared: as it always was");
 start(); W.gfOpenPerson("k_ava"); ok("the row says 🤝 with Ben, one ✅ button", /🤝 with Ben/.test(html) && /gfNext\('a'\)/.test(html));
 W.gfNext("a"); ok("given to one = given to both", one({ status: "given" }) && by("k_ava").given === 1 && by("k_ben").given === 1, ups());
-start({}, () => W.gfEditItem("a")); ok("the sheet asks shared or split, Shared on; ✅ Given is a status", /gf-pick on" onclick="gfEach\(0\)">🤝 Shared/.test(html) && /'given'\)">✅ Given</.test(html) && !/Who has theirs/.test(html));
-start({}, () => W.gfEditItem("b")); ok("a present for one person isn't asked", !/gfEach/.test(html));
+start({}, () => W.gfEditItem("a")); ok("the sheet asks shared or split, Shared on; ✅ Given is a status", /gf-pick on" onclick="gfOwn\(0\)">🤝 Shared/.test(html) && /'given'\)">✅ Given</.test(html) && !/Who has theirs/.test(html));
+start({}, () => W.gfEditItem("b")); ok("a present for one person isn't asked", !/gfEach|gfOwn/.test(html));
 
 console.log("\n# Split, from the present");
 start({}, () => W.gfEditItem("a")); W.gfEach(1); ok("Split saves on the tap", one({ each: true }), ups());
@@ -50,7 +51,7 @@ start(split(AVA), () => W.gfEditItem("a")); W.gfTogglePid("k_ben"); ok("Ben take
 start({}, () => { W.gfEditItem("a"); }); W.gfSave(); ok("opened and closed = nothing written", writes.length === 0);
 
 console.log("\n# Split, from the lists");
-start(split()); W.gfOpenPerson("k_ava"); ok("Ava's page: ✂️ split with Ben", /✂️ split with Ben/.test(html) && /gfNext\('a','k_ava'\)/.test(html));
+start(split()); W.gfOpenPerson("k_ava"); ok("Ava's page: 🤝 with Ben (one present), Ava's own ✅", /🤝 with Ben/.test(html) && /gfNext\('a','k_ava'\)/.test(html));
 W.gfNext("a", "k_ava"); ok("✅ on Ava's page gives Ava's only, one log line", one({ status: "out", gave: { k_ava: true } }) && J(logs()) === J(["Lotion 2-pack → ✅ Given (Ava's)"]), [ups(), logs()]);
 ok("…Ava's page shows it given, with no more button", !/gfNext\('a'/.test(html)); W.gfOpenPerson("k_ben"); ok("…Ben's page still has it to give, and says Ava has theirs", /gfNext\('a','k_ben'\)/.test(html) && /✅ Ava has theirs/.test(html));
 W.gfNext("a", "k_ben"); ok("…then Ben's: all given", it().status === "given" && !it().gave);
@@ -68,7 +69,7 @@ start(split(AVA), () => W.gfMove("a")); W.gfTogglePid("k_ava"); W.gfSave(); ok("
 
 console.log("\n# Dad's page, and ?dryrun=1");
 start(split()); dad = true; W.giftDadOpen = () => true; W.renderGiftsDad(root, ""); W.gdPickOcc("x"); W.gdOpen("k_ava"); writes.length = 0;
-ok("Dad's page for Ava: ✂️ split, no name he wasn't given", /✂️ split</.test(html) && !/Ben/.test(html)); W.gdEditItem("a"); W.gdSetDraw("status", "given"); W.gdSave();
+ok("Dad's page for Ava: 🤝 shared, no name he wasn't given", /🤝 shared</.test(html) && !/Ben/.test(html)); W.gdEditItem("a"); W.gdSetDraw("status", "given"); W.gdSave();
 ok("✅ Given there = Ava's part", one({ status: "out", gave: { k_ava: true } }), ups()); W.gdEditItem("a"); W.gdSave(); ok("…saved again unchanged = nothing", ups().length === 1); dad = false; W.gfDadLock();
 dryOn = true; start(split()); W.gfNext("a", "k_ava"); ok("dry run writes nothing", writes.length === 0); dryOn = false;
 const SRC = fs.readFileSync(path.join(__dirname, "gifts.js"), "utf8"); ok("one GIFTEACH block", SRC.split("// GIFTEACH_START").length === 2 && SRC.split("// GIFTEACH_END").length === 2);
