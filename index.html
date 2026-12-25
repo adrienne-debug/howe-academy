@@ -74191,13 +74191,22 @@ nbSetupRowHtml=function(kid){ return ptwSetupRow0(kid)+ptwRowHtml(kid); };
 //  • THE DOOR: a 🧭 row above the 🌱 start button on the Notebook tab's Customize card (only where that button is offered, or
 //    a check was already given), and the setup survey's level screen: plcChecksFor(kid), plcOpen(kid, check), plcRowHtml(kid),
 //    plcOnDone. 🖨 prints the same check on paper: the child's page and a grown-up page with the answers.
+//  • EVERY UNIT THAT NEEDS ONE (her words 2026-12-25: "make sure placement test for all units that need it are done as well"):
+//    the math check also asks ratios and percents, before algebra and the 5th–6th stages of multiplying, fractions and facts;
+//    spelling goes on through the 5th–6th lists; and three more checks: 💬 Grammar (one ladder across the three grammar paths,
+//    in order: only the one the child is in the middle of starts), 📏 Shapes, measuring, time and money (colors for Pre-K / K,
+//    shapes, measuring, the clock, coins, the calendar; done out loud with real things) and ✏️ Writing (Mom looks at a writing
+//    sample; cursive letters said out loud), which points to a step of the two notebook paths and offers one tap to turn the path
+//    on there. A line with `ends` knows the last stage it asks about: a child who knows every rung starts at the unit's next stage
+//    when there is one (Money sense after coins; any stage added later). PLC_NOCHECK lists the units with no check, and why.
+//    plcGradeFor (set by the setup survey) lets a subject be checked from another grade; plcFoundGrade(kid,row) answers back.
 //  • HOW A NEW UNIT JOINS: add a rung (or a line) to PLC_CHECKS naming the unit and stage. test_place_check.js fails when a
 //    rung names a unit or a stage that is not there, when a unit sits on two lines, or when a sum on the answer key is wrong.
 const PLC_GRADES=["PreK","K","1","2","3","4","5","6","7","8"];
 // A rung: [key, grade it is usually learned in (index into PLC_GRADES), plain name, what to ask, the things to ask (a string,
 // or [question, answer]), the units and stages that teach it ([[plain unit name, stage]]), "pre" when it sits below the line's units]
 const PLC_CHECKS=[
-  {key:"reading",pic:"\u{1F4D6}",name:"Reading",mins:5,lines:[
+  {key:"reading",pic:"\u{1F4D6}",name:"Reading",row:"reading",mins:5,lines:[
     {key:"sounds",name:"Letters and sounding out",show:"big",how:"Hold the screen so {kid} can see it. Tap each one {kid} gets right, then tap Next.",rungs:[
       ["bigL",0,"Big letters","Point to each letter and ask: what letter is this?",["B","M","S","A","R"],[["letters",1]]],
       ["littleL",0,"Little letters","Point to each letter and ask: what letter is this?",["d","g","e","n","h"],[["letters",2]]],
@@ -74225,15 +74234,16 @@ const PLC_CHECKS=[
       ["sw5",4,"Third grade sight words","Ask {kid} to read each word.",["laugh","together","eight","carry","myself"],[["sight words",5]]]
     ]}
   ]},
-  {key:"math",pic:"\u{1F522}",name:"Math",mins:10,lines:[
-    {key:"facts",name:"Numbers and facts",how:"{kid} says each answer. For the facts, it counts when the answer comes in about three seconds, without counting on fingers.",rungs:[
+  {key:"math",pic:"\u{1F522}",name:"Math",row:"math",mins:10,lines:[
+    {key:"facts",name:"Numbers and facts",ends:{"math fluency":8},how:"{kid} says each answer. For the facts, it counts when the answer comes in about three seconds, without counting on fingers.",rungs:[
       ["n10",0,"Numbers to 10","Show each number and ask: what number is this?",["3","7","5","9"],[["math fluency",1]],"big"],
       ["n20",1,"Numbers 11 to 20","Show each number and ask: what number is this?",["12","15","18","20"],[["math fluency",2]],"big"],
       ["more",1,"One more and one less","Ask each one out loud.",[["What is 1 more than 6?","7"],["What is 1 less than 9?","8"],["What is 1 more than 12?","13"],["What is 1 less than 20?","19"]],[["math fluency",3]]],
       ["tens",1,"Counting by tens","Ask each one out loud.",[["Count by tens from 10 to 100.","10, 20, 30 \u2026 100"],["What number is this? 40","forty"],["What number is this? 70","seventy"],["Counting by tens, what comes after 50?","60"]],[["math fluency",4]]],
       ["partners",2,"Number partners","Ask each one out loud.",[["2 and what make 5?","3"],["4 and what make 10?","6"],["7 and what make 10?","3"],["1 and what make 5?","4"]],[["math fluency",5]]],
       ["addFacts",3,"Adding and subtracting facts","Ask each one out loud.",[["8 + 7","15"],["6 + 9","15"],["13 \u2212 5","8"],["17 \u2212 9","8"]],[["math fluency",6]]],
-      ["timesFacts",4,"Times and divide facts","Ask each one out loud.",[["6 \u00D7 7","42"],["8 \u00D7 9","72"],["56 \u00F7 8","7"],["36 \u00F7 4","9"]],[["math fluency",7]]]
+      ["timesFacts",4,"Times and divide facts","Ask each one out loud.",[["6 \u00D7 7","42"],["8 \u00D7 9","72"],["56 \u00F7 8","7"],["36 \u00F7 4","9"]],[["math fluency",7]]],
+      ["fracFacts",6,"Fractions as decimals and percents","Ask each one out loud.",[["What is one half as a decimal?","0.5"],["What is three fourths as a percent?","75%"],["What is one fourth as a decimal?","0.25"],["What is one half as a percent?","50%"]],[["math fluency",8]]]
     ]},
     {key:"bigger",name:"Adding and subtracting bigger numbers",how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
       ["tens2",2,"Tens, and two-digit numbers without trading","Give {kid} paper and a pencil.",[["30 + 20","50"],["70 \u2212 40","30"],["23 + 5","28"],["34 + 25","59"]],[["addsub",1]]],
@@ -74245,23 +74255,48 @@ const PLC_CHECKS=[
       ["thousands",5,"Thousands and four-digit numbers","Give {kid} paper and a pencil.",[["4 thousands, 3 hundreds, 2 tens and 6 ones is what number?","4,326"],["2,314 + 4,523","6,837"],["5,000 \u2212 1,275","3,725"],["4,756 + 3,168","7,924"]],[["addsub",14]]],
       ["million",5,"Numbers to a million","Give {kid} paper and a pencil.",[["How many thousands are in 30,000?","30"],["The 5 in 500 is how many times the 5 in 50?","10"],["24,516 + 13,272","37,788"],["58,764 \u2212 23,541","35,223"]],[["addsub",16]]]
     ]},
-    {key:"times",name:"Multiplying and dividing",how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+    {key:"times",name:"Multiplying and dividing",ends:{"muldiv":16},how:"{kid} works these on paper. Read a word problem out loud as often as needed. Tap each one {kid} gets right.",rungs:[
       ["groups",4,"What times and divide mean","Ask each one out loud.",[["3 groups of 5. How many in all?","15"],["4 rows of 6. How many in all?","24"],["12 cookies are shared by 3 children. How many does each child get?","4"],["20 \u00F7 5","4"]],[["muldiv",1]]],
       ["timesTens",5,"Times tens, and two-digit times one-digit","Give {kid} paper and a pencil.",[["4 \u00D7 30","120"],["6 \u00D7 200","1,200"],["23 \u00D7 3","69"],["47 \u00D7 6","282"]],[["muldiv",4]]],
       ["timesBig",5,"Bigger multiplying","Give {kid} paper and a pencil.",[["132 \u00D7 3","396"],["425 \u00D7 3","1,275"],["518 \u00D7 6","3,108"],["306 \u00D7 5","1,530"]],[["muldiv",6]]],
       ["divide",5,"Dividing with leftovers, and long division","Give {kid} paper and a pencil.",[["19 \u00F7 5","3 with 4 left over"],["84 \u00F7 4","21"],["96 \u00F7 4","24"],["85 \u00F7 5","17"]],[["muldiv",7]]],
-      ["timesStory",5,"Times and divide word problems","Read each one out loud.",[["There are 4 bags with 6 apples in each bag. How many apples in all?","24"],["A spider has 8 legs. How many legs do 5 spiders have?","40"],["Leo has 6 marbles. Ana has 4 times as many. How many marbles does Ana have?","24"],["42 chairs are put in rows of 6. How many rows are there?","7"]],[["muldiv",9]]]
+      ["timesStory",5,"Times and divide word problems","Read each one out loud.",[["There are 4 bags with 6 apples in each bag. How many apples in all?","24"],["A spider has 8 legs. How many legs do 5 spiders have?","40"],["Leo has 6 marbles. Ana has 4 times as many. How many marbles does Ana have?","24"],["42 chairs are put in rows of 6. How many rows are there?","7"]],[["muldiv",9]]],
+      ["factors",6,"Factors, multiples and primes","Ask each one out loud.",[["Name all the factor pairs of 12.","1 and 12, 2 and 6, 3 and 4"],["What are the first four multiples of 6?","6, 12, 18, 24"],["Is 17 prime or composite?","prime"],["Is 21 prime or composite?","composite (3 \u00D7 7)"]],[["muldiv",11]]],
+      ["times2",6,"Multiplying by a two-digit number","Give {kid} paper and a pencil.",[["36 \u00D7 100","3,600"],["24 \u00D7 13","312"],["45 \u00D7 22","990"],["125 \u00D7 12","1,500"]],[["muldiv",13]]],
+      ["divide2",6,"Dividing by a two-digit number","Give {kid} paper and a pencil.",[["240 \u00F7 30","8"],["1,200 \u00F7 40","30"],["156 \u00F7 12","13"],["375 \u00F7 25","15"]],[["muldiv",14]]],
+      ["gcf",7,"Greatest common factor and least common multiple","Ask each one, or let {kid} read it.",[["What is the greatest common factor of 12 and 18?","6"],["What is the greatest common factor of 15 and 25?","5"],["What is the least common multiple of 4 and 6?","12"],["What is the least common multiple of 3 and 5?","15"]],[["muldiv",15]]]
     ]},
-    {key:"parts",name:"Fractions and decimals",from:4,how:"{kid} may draw on paper. Tap each one {kid} gets right.",rungs:[
+    {key:"parts",name:"Fractions and decimals",from:4,ends:{"fractions":21},how:"{kid} may draw on paper. Tap each one {kid} gets right.",rungs:[
       ["halves",3,"Halves, thirds and fourths","Ask each one out loud.",[["A pizza is cut into 4 equal parts. What is one part called?","a fourth (a quarter)"],["How many halves make a whole?","2"],["How many thirds make a whole?","3"],["Which is bigger, a half of a pizza or a fourth of the same pizza?","a half"]],[["fractions",1]]],
       ["writeFr",4,"Writing fractions","Give {kid} paper and a pencil.",[["Write three fourths as a fraction.","3/4"],["In the fraction 2/5, what does the 5 tell?","how many equal parts the whole has"],["2 of 6 equal parts are colored. Write the fraction that is colored.","2/6"],["A number line from 0 to 1 has 4 equal jumps. What fraction is the first mark?","1/4"]],[["fractions",3]]],
       ["equalFr",5,"Equal fractions and comparing","Ask each one, or let {kid} read it.",[["1/2 is the same as how many fourths?","2 fourths"],["1/3 is the same as how many sixths?","2 sixths"],["Which is bigger, 1/4 or 3/4?","3/4"],["Which is bigger, 1/2 or 1/3?","1/2"]],[["fractions",5]]],
       ["mixed",5,"Mixed numbers, adding and taking away","Give {kid} paper and a pencil.",[["1/4 + 2/4","3/4"],["5/8 \u2212 2/8","3/8"],["Write 5/4 as a mixed number.","1 and 1/4"],["3 \u00D7 1/5","3/5"]],[["fractions",7]]],
-      ["decimals",5,"Decimals","Give {kid} paper and a pencil.",[["Write 3 tenths as a decimal.","0.3"],["Write 25 hundredths as a decimal.","0.25"],["Which is bigger, 0.3 or 0.25?","0.3"],["Which is bigger, 0.5 or 0.05?","0.5"]],[["fractions",9]]]
+      ["decimals",5,"Decimals","Give {kid} paper and a pencil.",[["Write 3 tenths as a decimal.","0.3"],["Write 25 hundredths as a decimal.","0.25"],["Which is bigger, 0.3 or 0.25?","0.3"],["Which is bigger, 0.5 or 0.05?","0.5"]],[["fractions",9]]],
+      ["simplest",6,"Simplest form and common bottom numbers","Give {kid} paper and a pencil.",[["What is 6/8 in simplest form?","3/4"],["What is 4/12 in simplest form?","1/3"],["What is a common bottom number for 1/2 and 1/3?","6"],["1/2 + 1/4","3/4"]],[["fractions",11]]],
+      ["unlike",6,"Adding and taking away with different bottom numbers","Give {kid} paper and a pencil.",[["1/3 + 1/6","1/2 (or 3/6)"],["3/4 \u2212 1/2","1/4"],["1 and 1/2 + 2 and 1/4","3 and 3/4"],["5/6 \u2212 1/3","1/2 (or 3/6)"]],[["fractions",12]]],
+      ["fracTimes",6,"Multiplying and dividing fractions","Give {kid} paper and a pencil.",[["What is 3/4 of 12?","9"],["1/2 \u00D7 1/3","1/6"],["What is the reciprocal of 3/4?","4/3"],["4 \u00F7 1/2","8"]],[["fractions",14]]],
+      ["decPlace",6,"Thousandths and rounding decimals","Ask each one, or let {kid} read it.",[["Which is bigger, 0.305 or 0.35?","0.35"],["Round 3.47 to the nearest tenth.","3.5"],["Round 6.82 to the nearest whole number.","7"],["How many thousandths make one hundredth?","10"]],[["fractions",17]]],
+      ["decOps",7,"Adding, multiplying and dividing decimals","Give {kid} paper and a pencil.",[["0.8 + 0.5","1.3"],["3.25 \u00D7 10","32.5"],["0.6 \u00D7 0.3","0.18"],["4.5 \u00F7 0.5","9"]],[["fractions",19]]]
+    ]},
+    {key:"ratio",name:"Ratios, percents and numbers below zero",from:6,ends:{"ratio":10},how:"{kid} may use paper. Read each one out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+      ["ratio",6,"Ratios","Ask each one out loud.",[["There are 3 cats and 2 dogs. What is the ratio of cats to dogs?","3 to 2"],["2 to 3 is the same as 6 to what?","9"],["1 to 4 is the same as 5 to what?","20"],["Does the order of the numbers matter in a ratio?","yes"]],[["ratio",1]]],
+      ["rate",6,"Rates","Ask each one out loud.",[["120 miles in 2 hours is how many miles per hour?","60"],["150 words in 3 minutes is how many words per minute?","50"],["6 apples cost 3 dollars. How much is one apple?","50 cents"],["What does per mean, as in miles per hour?","for each one"]],[["ratio",3]]],
+      ["percent",6,"What percent means","Ask each one out loud.",[["What does percent mean?","out of 100"],["What is 50% of something?","half of it"],["What is 25% as a fraction?","1/4"],["What is 10% as a decimal?","0.1"]],[["ratio",4]]],
+      ["percentOf",7,"Percent of a number","Give {kid} paper and a pencil.",[["What is 50% of 80?","40"],["What is 10% of 250?","25"],["What is 25% of 60?","15"],["A 40 dollar game is 25% off. What is the sale price?","30 dollars"]],[["ratio",5]]],
+      ["negative",7,"Numbers below zero","Ask each one out loud.",[["Which is greater, \u22127 or \u22123?","\u22123"],["What is the opposite of 5?","\u22125"],["What is the absolute value of \u22129?","9"],["Is zero positive or negative?","neither"]],[["ratio",7]]],
+      ["negOps",7,"Adding, subtracting and multiplying with negatives","Give {kid} paper and a pencil.",[["Start at \u22122 and go up 5. Where do you land?","3"],["Start at 4 and go down 7. Where do you land?","\u22123"],["\u22123 \u00D7 4","\u221212"],["\u22126 \u00D7 \u22122","12"]],[["ratio",9]]]
+    ]},
+    {key:"algebra",name:"Patterns and before algebra",from:6,ends:{"before algebra":10},how:"{kid} works these on paper. Tap each one {kid} gets right.",rungs:[
+      ["pattern",6,"Number patterns and rules","Ask each one, or let {kid} read it.",[["What comes next: 2, 5, 8, 11?","14"],["What comes next: 7, 11, 15, 19?","23"],["What is the rule: 2 \u2192 7, 3 \u2192 8, 5 \u2192 10?","add 5"],["What is the rule: 1 \u2192 4, 2 \u2192 8, 5 \u2192 20?","times 4"]],[["before algebra",1]]],
+      ["order",6,"Order of operations","Give {kid} paper and a pencil.",[["2 + 3 \u00D7 4","14"],["(2 + 3) \u00D7 4","20"],["20 \u2212 8 \u00F7 2","16"],["3 \u00D7 (10 \u2212 4) + 1","19"]],[["before algebra",3]]],
+      ["expo",6,"Exponents","Give {kid} paper and a pencil.",[["What does 5\u00B3 mean?","5 \u00D7 5 \u00D7 5"],["What is 2\u2074?","16"],["What is 7\u00B2?","49"],["What is 10\u00B3?","1,000"]],[["before algebra",4]]],
+      ["grid",6,"Writing expressions and the coordinate grid","Ask each one, or let {kid} read it.",[["Write with numbers: 3 times the sum of 4 and 5.","3 \u00D7 (4 + 5)"],["What is the point (0, 0) called?","the origin"],["For the point (3, 5), which number tells how far across?","3"],["Write with a letter: a number n plus 9.","n + 9"]],[["before algebra",5]]],
+      ["value",7,"The value of an expression","Give {kid} paper and a pencil.",[["What is x + 9 when x = 6?","15"],["What is 5a when a = 7?","35"],["What is 20 \u2212 k when k = 8?","12"],["Simplify 3x + 4x.","7x"]],[["before algebra",7]]],
+      ["equation",7,"Equations","Give {kid} paper and a pencil.",[["Solve x + 5 = 9.","x = 4"],["Solve 3n = 21.","n = 7"],["Solve y \u2212 6 = 10.","y = 16"],["If y = 2x, what is y when x = 6?","12"]],[["before algebra",9]]]
     ]}
   ]},
-  {key:"spelling",pic:"\u{1F41D}",name:"Spelling",mins:5,lines:[
-    {key:"dictate",name:"Spelling",from:2,secret:true,how:"Keep the screen turned to you. Say each word, use it in a short sentence, and have {kid} write it on paper. Then check the paper and tap each word spelled right.",rungs:[
+  {key:"spelling",pic:"\u{1F41D}",name:"Spelling",row:"reading",mins:5,lines:[
+    {key:"dictate",name:"Spelling",from:2,secret:true,ends:{"spelling":16},how:"Keep the screen turned to you. Say each word, use it in a short sentence, and have {kid} write it on paper. Then check the paper and tap each word spelled right.",rungs:[
       ["spAI",2,"Short a and i words","Say each word for {kid} to write.",["cat","map","sit","pin","big"],[],"pre"],
       ["spOEU",2,"Short o, e and u words","Say each word for {kid} to write.",["hot","pen","bug","red","mop"],[],"pre"],
       ["spCK",2,"Words with ck","Say each word for {kid} to write.",["back","neck","kick","rock","duck"],[],"pre"],
@@ -74274,17 +74309,159 @@ const PLC_CHECKS=[
       ["spY",5,"Changing y to i","Say each word for {kid} to write.",["babies","cities","stories","cried","tried"],[["spelling",4]]],
       ["spParts",5,"Beginnings and endings","Say each word for {kid} to write.",["unhappy","disappear","careful","quickly","question"],[["spelling",5]]],
       ["spTricky",5,"Tricky letter teams","Say each word for {kid} to write.",["believe","neighbor","through","knife","answer"],[["spelling",6]]],
-      ["spHard",6,"Hard words","Say each word for {kid} to write.",["different","necessary","separate","beautiful","temperature"],[["spelling",7]]]
+      ["spHard",6,"Hard words","Say each word for {kid} to write.",["different","necessary","separate","beautiful","temperature"],[["spelling",7]]],
+      ["spPlural",6,"Plurals that end in ves","Say each word for {kid} to write.",["leaves","wolves","shelves","knives","halves"],[["spelling",8]]],
+      ["spPre",6,"More beginnings","Say each word for {kid} to write.",["preview","preheat","prepay","preschool","forecast"],[["spelling",9]]],
+      ["spAble",6,"The able, ible and ous endings","Say each word for {kid} to write.",["comfortable","dependable","acceptable","reasonable","enjoyable"],[["spelling",10]]],
+      ["spIon",6,"The ion ending","Say each word for {kid} to write.",["collection","direction","selection","correction","protection"],[["spelling",11]]],
+      ["spDouble2",7,"Doubling in longer words","Say each word for {kid} to write.",["beginning","forgetting","admitted","permitted","occurred"],[["spelling",12]]],
+      ["spFamily",7,"Quiet letters in word families","Say each word for {kid} to write.",["sign","muscle","soften","column","autumn"],[["spelling",13]]],
+      ["spAnt",7,"The ant and ance endings","Say each word for {kid} to write.",["important","importance","distant","distance","assistant"],[["spelling",14]]],
+      ["spGreek",7,"Greek and Latin word parts","Say each word for {kid} to write.",["telephone","telescope","television","photograph","autograph"],[["spelling",15]]],
+      ["spHarder",7,"Harder words","Say each word for {kid} to write.",["accommodate","embarrass","occasion","recommend","committee"],[["spelling",16]]]
+    ]}
+  ]},
+  {key:"grammar",pic:"\u{1F4AC}",name:"Grammar",row:"language",lines:[
+    {key:"grammar",name:"Grammar and sentences",from:2,chain:true,ends:{"la first":10,"la next":12,"language arts: upper steps":11},how:"Read each one out loud. {kid} may look at the sentence. Tap each one {kid} gets right.",rungs:[
+      ["sentence",2,"Capitals and end marks","Ask each one out loud.",[["What kind of letter starts every sentence?","a capital letter"],["What goes at the end of a telling sentence?","a period"],["What goes at the end of an asking sentence?","a question mark"],["Is this a whole sentence: the big dog","no"]],[["la first",1]]],
+      ["wordKinds",2,"Naming, doing and describing words","Ask each one out loud.",[["Is jump a naming word or a doing word?","a doing word"],["Is teacher a naming word or a doing word?","a naming word"],["Which word describes: the fuzzy cat","fuzzy"],["What is the grown-up name for a naming word?","a noun"]],[["la first",2]]],
+      ["contract",3,"Contractions and compound words","Ask each one out loud.",[["What is the short way to say do not?","don\u2019t"],["What is the short way to say is not?","isn\u2019t"],["Put together: rain and bow","rainbow"],["What two words make cupcake?","cup and cake"]],[["la first",6]]],
+      ["plural1",3,"More than one, opposites and ABC order","Ask each one out loud.",[["What is more than one cat?","cats"],["What is more than one box?","boxes"],["What is the opposite of hot?","cold"],["Put in ABC order: dog, cat, bee","bee, cat, dog"]],[["la first",8]]],
+      ["nouns",4,"Nouns, pronouns and verb tenses","Ask each one out loud.",[["Find the nouns: The girl wore a blue dress.","girl, dress"],["Which word is the pronoun: She ran home.","She"],["Is baked past, present or future?","past"],["Say it in the future: Aunt Corena bakes cookies.","Aunt Corena will bake cookies."]],[["la next",1]]],
+      ["possess",4,"Plurals, and whose it is","Give {kid} paper and a pencil.",[["What is more than one child?","children"],["What is more than one leaf?","leaves"],["Write it: the bicycle that belongs to Ralph","Ralph\u2019s bicycle"],["Write it: the books that belong to the children","the children\u2019s books"]],[["la next",3]]],
+      ["adj",4,"Adjectives, adverbs, subject and predicate","Ask each one out loud.",[["Find the adjective: We climbed a steep hill.","steep"],["Find the adverb: The choir sang softly.","softly"],["Find the subject: The boys play with trucks.","The boys"],["Which fits: Rita and Melanie (is, are) good players.","are"]],[["la next",4]]],
+      ["joining",5,"Joining words, commas and quotation marks","Ask each one, or let {kid} read it.",[["Find the joining word: We were late, so we missed the concert.","so"],["Where do the commas go: Raymond likes football soccer and hockey.","after football and after soccer"],["Where do the quotation marks go: Jacob asked, Where do you live?","around Where do you live?"],["Simple or compound sentence: I ran, and my friend walked.","compound"]],[["la next",6]]],
+      ["alike",5,"Words that sound alike, and prepositions","Ask each one, or let {kid} read it.",[["Which fits: (Their, There, They\u2019re) dog is barking.","Their"],["Which fits: Put the box over (their, there, they\u2019re).","there"],["Find the preposition: The cat hid under the bed.","under"],["Which fits: (Its, It\u2019s) raining.","It\u2019s"]],[["la next",9]]],
+      ["perfect",6,"Perfect tenses, conjunctions and clauses","Ask each one, or let {kid} read it.",[["Which fits: By noon we (had, have) already eaten lunch.","had"],["Is and a coordinating or a subordinating conjunction?","coordinating"],["Independent or dependent clause: because the dog barked","dependent"],["Is because a coordinating or a subordinating conjunction?","subordinating"]],[["language arts: upper steps",1]]],
+      ["fragment",6,"Fragments, run-ons and commas","Ask each one, or let {kid} read it.",[["Whole sentence or fragment: After the long game.","fragment"],["What is wrong here: I ran home, I ate dinner.","a comma splice"],["Where does the comma go: After lunch we played chess.","after lunch"],["Whole sentence or fragment: The dog barked.","whole sentence"]],[["language arts: upper steps",4]]],
+      ["pronounCase",7,"Semicolons, colons and pronouns","Ask each one, or let {kid} read it.",[["Which fits: Dad tossed the ball to Pete and (I, me).","me"],["Which fits: Lucinda and (I, me) play the piano.","I"],["Which mark joins two whole sentences without a joining word?","a semicolon"],["Which mark comes before a list?","a colon"]],[["language arts: upper steps",6]]],
+      ["voice",7,"Verb forms, voice and modifiers","Ask each one, or let {kid} read it.",[["Active or passive: The ball was kicked by Sam.","passive"],["Find the gerund: Swimming is good exercise.","Swimming"],["Is to run a gerund or an infinitive?","an infinitive"],["Active or passive: Sam kicked the ball.","active"]],[["language arts: upper steps",9]]]
+    ]}
+  ]},
+  {key:"life",pic:"\u{1F4CF}",name:"Shapes, measuring, time and money",row:"math",lines:[
+    {key:"colors",name:"Colors",upto:1,aloud:true,how:"Point to things around the room, with the screen turned to you. Tap each one {kid} gets right.",rungs:[
+      ["colorNames",0,"Color names","Point to something of each color and ask: what color is this?",["red","blue","yellow","green","orange"],[["colors",1]]],
+      ["lightDark",0,"Light and dark","Show two shades of one color side by side.",["Picks the lighter of two blues","Picks the darker of two greens","Says a pale pink is light","Says a navy blue is dark"],[["colors",2]]],
+      ["mixing",1,"Mixing colors","Ask each one out loud.",[["What do red and yellow make?","orange"],["What do yellow and blue make?","green"],["What do red and blue make?","purple"],["What do red and white make?","pink"]],[["colors",3]]]
+    ]},
+    {key:"shapes",name:"Shapes",aloud:true,how:"Keep the screen turned to you. For the first parts, draw each shape or point to one in the room. Tap each one {kid} gets right.",rungs:[
+      ["shape1",0,"Basic shapes","Draw each shape, or point to one, and ask its name.",["circle","square","triangle","rectangle"],[["shapes",1]]],
+      ["shape2",1,"More flat shapes","Draw each shape and ask its name.",["oval","star","heart","diamond","hexagon"],[["shapes",2]]],
+      ["solid",1,"Solid shapes","Show each thing and ask the name of its shape.",["sphere (a ball)","cube (a block)","cone (a party hat)","cylinder (a can)"],[["shapes",3]]],
+      ["shapeParts",2,"Sides, corners and equal parts","Ask each one out loud.",[["How many sides does a triangle have?","3"],["How many corners does a square have?","4"],["A sandwich is cut into two equal parts. What is each part called?","a half"],["How many sides does a rectangle have?","4"]],[["shapes",4]]],
+      ["shapeLines",4,"Lines and angles","Ask each one out loud.",[["What do we call two lines that never cross?","parallel lines"],["What do we call the corner of a square?","a right angle"],["Is an angle smaller than a right angle acute or obtuse?","acute"],["What do we call a line that starts at a point and goes on forever one way?","a ray"]],[["shapes",5]]],
+      ["shapeAngles",5,"Angles in degrees","Ask each one out loud.",[["How many degrees is a right angle?","90"],["How many degrees is a straight angle?","180"],["How many degrees is a full turn?","360"],["What tool measures an angle?","a protractor"]],[["shapes",6]]],
+      ["shapeFam",6,"Shape families and symmetry","Ask each one out loud.",[["How many sides does a quadrilateral have?","4"],["Which four-sided shape has 4 equal sides and 4 right angles?","a square"],["How many lines of symmetry does a square have?","4"],["Is every square a rectangle?","yes"]],[["shapes",7]]],
+      ["shapeFaces",6,"Faces, edges and nets","Ask each one out loud.",[["How many faces does a cube have?","6"],["How many edges does a cube have?","12"],["What is a corner of a solid shape called?","a vertex"],["What is a flat pattern that folds into a solid called?","a net"]],[["shapes",10]]]
+    ]},
+    {key:"measure",name:"Measuring",from:1,aloud:true,ends:{"measure":21},how:"Some parts need two pencils, a ruler or paper. Tap each one {kid} gets right.",rungs:[
+      ["heavy",1,"Heavier, lighter and holds more","Ask each one out loud.",[["Which is heavier, a watermelon or a strawberry?","the watermelon"],["Which is lighter, a book or a feather?","the feather"],["Which holds more, a bathtub or a cup?","the bathtub"],["Which holds less, a spoon or a bucket?","the spoon"]],[["measure",-2]]],
+      ["longer",2,"Longer and shorter","Use two pencils or two spoons of different lengths.",["Picks the longer of two things","Picks the shorter of two things","Lines up the ends before comparing","Measures a book with blocks or paper clips and counts them"],[["measure",1]]],
+      ["inches",3,"Inches and centimeters","Give {kid} a ruler.",["Starts at the zero end of the ruler","Measures a pencil to the nearest inch","Measures a crayon to the nearest centimeter","Says which is longer, an inch or a centimeter"],[["measure",3]]],
+      ["tally",3,"Tally marks and graphs","Draw some tally marks and a quick bar graph on paper.",["Counts a row of tally marks","Makes tally marks for 8","Reads which bar is tallest on a bar graph","Tells how many more one bar has than another"],[["measure",6]]],
+      ["unitSizes",4,"Unit sizes","Ask each one out loud.",[["How many inches are in a foot?","12"],["How many feet are in a yard?","3"],["How many cups are in a pint?","2"],["Would you measure a road trip in feet or miles?","miles"]],[["measure",9]]],
+      ["unitChange",5,"Changing units","Give {kid} paper and a pencil.",[["How many inches are in 3 feet?","36"],["How many feet are in 4 yards?","12"],["How many centimeters are in 2 meters?","200"],["How many minutes are in 2 hours?","120"]],[["measure",11]]],
+      ["perimeter",5,"Perimeter and area","Give {kid} paper and a pencil.",[["What is the perimeter of a rectangle 5 units long and 3 units wide?","16 units"],["What is the area of a rectangle 4 units long and 3 units wide?","12 square units"],["What is the perimeter of a square with sides of 6 units?","24 units"],["What is the area of a square with sides of 5 units?","25 square units"]],[["measure",12]]],
+      ["volume",6,"Volume and units with decimals","Give {kid} paper and a pencil.",[["What is the volume of a box 3 units by 2 units by 2 units?","12 cubic units"],["How many millimeters are in 1 centimeter?","10"],["How many meters is 250 centimeters?","2.5"],["What is the volume of a cube with sides of 3 units?","27 cubic units"]],[["measure",16]]],
+      ["triArea",7,"Triangle area, and mean, median and range","Give {kid} paper and a pencil.",[["What is the area of a triangle with a base of 6 units and a height of 4 units?","12 square units"],["What is the range of 3, 9, 4 and 12?","9"],["What is the mean of 2, 4 and 9?","5"],["What is the median of 1, 5, 7, 8 and 20?","7"]],[["measure",18]]]
+    ]},
+    {key:"clock",name:"Telling time",from:1,upto:5,aloud:true,ends:{"clock":8},how:"Keep the screen turned to you. Use a real clock with hands, or draw clock faces on paper. Tap each one {kid} gets right.",rungs:[
+      ["clockParts",1,"Parts of the clock","Ask each one out loud.",[["How many numbers are on a clock face?","12"],["Which hand is the hour hand?","the short one"],["Which hand is the minute hand?","the long one"],["Which number is at the top of a clock?","12"]],[["clock",1]]],
+      ["oclock",2,"O\u2019clock and half past","Set the clock to each time and ask: what time is it?",["3:00","8:00","1:30","6:30"],[["clock",2]]],
+      ["quarterHr",3,"Quarter hours and five minutes","Set the clock to each time and ask: what time is it?",["4:15","10:45","2:10","7:35"],[["clock",4]]],
+      ["toMinute",4,"To the minute","Set the clock to each time and ask: what time is it?",["3:07","9:12","11:48","6:53"],[["clock",6]]],
+      ["hourLater",4,"Earlier, later and time that passes","Ask each one out loud.",[["What time is one hour later than 3:00?","4:00"],["What time is one hour earlier than 12:00?","11:00"],["How much time passes from 3:00 to 5:00?","2 hours"],["How much time passes from 7:30 to 9:30?","2 hours"]],[["clock",7]]]
+    ]},
+    {key:"money",name:"Coins and money",from:1,aloud:true,ends:{"money":7},how:"Use real coins, with the screen turned to you. Tap each one {kid} gets right.",rungs:[
+      ["coinNames",1,"Coin names","Show each coin and ask its name.",["penny","nickel","dime","quarter"],[["money",1]]],
+      ["coinWorth",3,"What each coin is worth","Ask each one out loud.",[["How much is a nickel worth?","5 cents"],["How much is a dime worth?","10 cents"],["How many pennies make a dime?","10"],["How many nickels make a quarter?","5"]],[["money",2]]],
+      ["countCoins",3,"Counting coins","Put the coins down and ask how much there is.",[["2 nickels and 2 pennies","12 cents"],["1 dime and 1 nickel","15 cents"],["1 quarter and 1 dime","35 cents"],["3 quarters","75 cents"]],[["money",4]]],
+      ["dollars",4,"Dollars, cents and making change","Ask each one out loud.",[["How many cents is 2 dollars and 10 cents?","210"],["You pay a dime for a 7 cent sticker. What is your change?","3 cents"],["You pay a dollar for a 75 cent drink. What is your change?","25 cents"],["How many quarters make a dollar?","4"]],[["money",6]]]
+    ]},
+    {key:"calendar",name:"Days, months and seasons",from:1,upto:5,aloud:true,ends:{"calendar":7},how:"Ask each one out loud, with no calendar in sight. Tap each one {kid} gets right.",rungs:[
+      ["weekDays",1,"Days of the week","Ask each one out loud.",[["Say the days of the week.","Sunday to Saturday, in order"],["How many days are in a week?","7"],["What day comes after Tuesday?","Wednesday"],["What day comes after Saturday?","Sunday"]],[["calendar",1]]],
+      ["seasons",2,"Seasons and months","Ask each one out loud.",[["Say the four seasons.","winter, spring, summer, fall"],["Say the months of the year.","January to December, in order"],["How many months are in a year?","12"],["What month comes after April?","May"]],[["calendar",2]]],
+      ["dayBefore",3,"What comes before, and months in their seasons","Ask each one out loud.",[["What day comes before Monday?","Sunday"],["What month comes before October?","September"],["Which season is January in?","winter"],["Which season is July in?","summer"]],[["calendar",4]]],
+      ["daysIn",3,"Days in a month and short names","Ask each one out loud.",[["How many days are in June?","30"],["How many days are in February most years?","28"],["Which day is Wed short for?","Wednesday"],["What number month is March?","3"]],[["calendar",6]]]
+    ]}
+  ]},
+  {key:"writing",pic:"\u270F\uFE0F",name:"Writing",row:"writing",lines:[
+    {key:"sample",name:"A writing sample",from:2,aloud:true,ends:{"~writing":12},how:"Look at something {kid} wrote without help in the last few weeks. Tap each thing that is true of it. {kid} does not need to be with you.",rungs:[
+      ["wr1",2,"One good sentence","Look at {kid}\u2019s own writing.",["Writes a whole sentence without help","Starts it with a capital letter","Ends it with a period or a question mark","Leaves spaces between the words"],[["~writing",1]]],
+      ["wr2",3,"A few sentences about one thing","Look at {kid}\u2019s own writing.",["Writes three or more sentences on one topic","The sentences stay on that topic","Most everyday words are spelled right","Someone else can read it without help"],[["~writing",2]]],
+      ["wr3",4,"A paragraph","Look at {kid}\u2019s own writing.",["Starts a paragraph with a sentence that tells what it is about","Gives three or more details","Ends with a closing sentence","Puts the sentences in an order that makes sense"],[["~writing",3]]],
+      ["wr4",4,"Opinions, how-to and stories","Look at {kid}\u2019s own writing.",["Gives an opinion with reasons","Writes steps in order with words like first, next and last","Writes a story with a beginning, a middle and an end","Plans before writing"],[["~writing",4]]],
+      ["wr7",5,"Fixing my own work","Think of the last few things {kid} wrote.",["Rereads and finds mistakes without being told","Fixes capitals, end marks and spelling","Swaps a plain word for a better one","Makes a neat final copy"],[["~writing",7]]],
+      ["wr8",6,"Notes, summaries and linked paragraphs","Look at {kid}\u2019s own writing.",["Takes notes in {kid}\u2019s own words","Writes a summary without adding an opinion","Writes several paragraphs that follow from one another","Uses linking words like however and for example"],[["~writing",8]]],
+      ["wr10",7,"Opinion pieces, reports and dialogue","Look at {kid}\u2019s own writing.",["Backs an opinion with facts or quotes","Writes a report from more than one source","Says where the facts came from","Writes talk between characters with quotation marks"],[["~writing",10]]]
+    ]},
+    {key:"cursive",name:"Cursive",from:4,secret:true,ends:{"~cursive":12},how:"Keep the screen turned to you. Say each letter or word for {kid} to write in cursive on paper. Tap each one that is formed and joined well enough to read.",rungs:[
+      ["cu1",4,"c, a, d, g","Say each one for {kid} to write in cursive.",["c","a","d","g"],[["~cursive",1]]],
+      ["cu2",4,"h, t, p, e, l, f","Say each one for {kid} to write in cursive.",["h","t","p","l","f"],[["~cursive",2]]],
+      ["cu4",4,"u, y, i, j, k, r, s","Say each one for {kid} to write in cursive.",["u","y","j","k","s"],[["~cursive",4]]],
+      ["cu6",4,"o, w, b, v, m, n","Say each one for {kid} to write in cursive.",["o","w","b","v","m"],[["~cursive",6]]],
+      ["cu8",4,"x, q, z and joined words","Say each one for {kid} to write in cursive.",["x","q","z","dog","jump"],[["~cursive",8]]],
+      ["cu10",5,"Capital letters","Say each one for {kid} to write in cursive.",["A","C","M","B","S"],[["~cursive",10]]]
     ]}
   ]}
 ];
+// A staged unit with NO check, and why (her words 2026-12-25: "make sure placement test for all units that need it are done as
+// well"). A unit that teaches things to know, not a skill that builds step on step, starts at its grade's stage. test_place_check.js
+// fails when a staged starter unit is neither on a line above nor listed here, so a new unit has to pick one.
+const PLC_NOCHECK={
+  "story words":"reading skills taught passage by passage; the grade's stage is the start",
+  "first vocabulary":"word meanings to learn; the grade's stage is the start, and the Check-up on the Units tab finds known words",
+  "science starters":"things to know by topic; the grade's stage is the start",
+  "geography":"things to know by topic; the grade's stage is the start",
+  "world history":"taught in time order from the start",
+  "health safety":"things to know by topic, with parent's-choice stages",
+  "art":"things to know; the grade's stage is the start",
+  "music":"things to know; the grade's stage is the start",
+  "animals":"things to know; the grade's stage is the start",
+  "word roots":"roots to learn; a family starts at the beginning level",
+  "us":"things to know by topic",
+  "language arts":"the older grammar card set with no stages of its own; the grammar check covers the three grammar paths",
+  "nc envirothon":"a contest study set",
+  "all about spelling":"follows the family's own book, level by level",
+  "construction machines":"an interest unit",
+  "cats house and wild":"an interest unit",
+  "rocks gems minerals":"an interest unit"
+};
+// The two notebook-only paths a check can place (no unit, no cards). Each path is read and set through its OWN functions, found
+// by name when needed (the paths' tests allow their names in their own blocks only, the way a unit goes by its plain name here).
+const PLC_PATHS={ writing:{name:"Writing path",max:12,pre:["nb","Wr","Path"]}, cursive:{name:"Cursive path",max:13,pre:["nb","Cursive"]} };
+function plcPathFn(which,n){ try{ const p=PLC_PATHS[which], f=(p&&typeof window!=="undefined"&&window)?window[p.pre.join("")+n]:null; return (typeof f==="function")?f:null; }catch(e){ return null; } }
+function plcPathOn(kid,which){ const f=plcPathFn(which,"On"); return !!(f&&f(kid)); }
+function plcPathStep(kid,which){ const f=plcPathFn(which,"Step"); return f?Number(f(kid))||0:0; }
+// The step a check found on a notebook path: a number, 0 when the child already does everything the path teaches, null = no result.
+function plcPathFound(kid,which){
+  const p=PLC_PATHS[which]; if(!p||!plcPathFn(which,"SetStep")) return null; let out=null;
+  PLC_CHECKS.forEach(function(c){ c.lines.forEach(function(l){
+    const at=plcAt(kid,c,l); if(at==null) return; const e=plcLineStages(l,at)["~"+which]; if(!e) return;
+    if(!e.past){ out=Math.min(e.stage,p.max); return; }
+    const nx=(l.ends&&typeof l.ends["~"+which]==="number")?l.ends["~"+which]+1:0; out=(nx&&nx<=p.max)?nx:0;
+  }); });
+  return out;
+}
+// Mom's tap on the result: the path is switched on at the step the check found (the path's own two small writes).
+function plcPathSet(which){
+  if(!plcUi||typeof momHere!=="function"||!momHere()) return false;
+  const p=PLC_PATHS[which], n=plcPathFound(plcUi.kid,which); if(!p||!n) return false;
+  const setStep=plcPathFn(which,"SetStep"), setOn=plcPathFn(which,"SetOn"); if(!setStep||!setOn) return false;
+  setStep(plcUi.kid,n); setOn(plcUi.kid,true); plcDraw(); return true;
+}
 function plcCheck(key){ return PLC_CHECKS.find(function(c){ return c.key===key; })||null; }
 function plcRung(a){ return {key:a[0],g:a[1],say:a[2],ask:a[3],items:a[4],to:a[5]||[],pre:a[6]==="pre",big:a[6]==="big",need:Math.max(1,a[4].length-1)}; }
 function plcRungs(line){ return line.rungs.map(plcRung); }
 // The grade Mom set for this child, as a place in PLC_GRADES; -1 when there is none (then a line starts at its first rung).
-function plcGi(kid){ try{ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; return g?PLC_GRADES.indexOf(String(g.key)):-1; }catch(e){ return -1; } }
+let plcGradeFor=null;   // another block may set this: function(kid, subject row) → the grade Mom planned for that subject ("3"), or nothing
+function plcGi(kid,row){ try{ const f=(typeof plcGradeFor==="function")?plcGradeFor:(typeof svyLevel==="function")?svyLevel:null;   // svyLevel(kid,row): the survey's own reader ("" = the child's own grade), agreed 2026-12-25
+    if(row&&f){ const k=f(kid,row), j=(k==null)?-1:PLC_GRADES.indexOf(String(k)); if(j>=0) return j; } }catch(e){}
+  try{ const g=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null; return g?PLC_GRADES.indexOf(String(g.key)):-1; }catch(e){ return -1; } }
 // PURE: the lines of a check that are asked of a child of this grade (a line whose first rung is past the grade is left out).
-function plcLinesFor(check,gi){ return check.lines.filter(function(l){ const from=(typeof l.from==="number")?l.from:l.rungs[0][1]; return gi<0||from<=gi; }); }
+function plcLinesFor(check,gi){ return check.lines.filter(function(l){ const from=(typeof l.from==="number")?l.from:l.rungs[0][1]; return gi<0||(from<=gi&&(typeof l.upto!=="number"||gi<=l.upto)); }); }
+// About how long a check takes for this grade: its own figure, or more when the grade is asked more parts.
+function plcMins(check,gi){ return Math.max(check.mins||5,plcLinesFor(check,gi).length*2); }
 // PURE: the rung a line starts at for this grade.
 function plcStartIdx(line,gi){ if(gi<0) return 0; const i=line.rungs.findIndex(function(r){ return r[1]>=gi; }); return i<0?line.rungs.length-1:i; }
 // PURE: what comes next on a line. marks = { <rung place>: true (known) | false (not known) }.
@@ -74301,7 +74478,10 @@ let _plcIds={}, _plcCode={};
 function plcUnitId(name){
   if(Object.prototype.hasOwnProperty.call(_plcIds,name)) return _plcIds[name];
   let id=null; try{ const n=String(name).replace(/ /g,"_"), has=function(k){ return typeof STARTER_UNITS!=="undefined"&&Object.prototype.hasOwnProperty.call(STARTER_UNITS,k); };
-    id=has(n)?n:has(n+"_path")?n+"_path":null; }catch(e){ id=null; }
+    id=has(n)?n:has(n+"_path")?n+"_path":null;
+    // a unit whose own test allows its id on its own record only goes by its title here ("language arts: upper steps")
+    if(!id&&typeof STARTER_UNITS!=="undefined") Object.keys(STARTER_UNITS).some(function(k){ let u=null; try{ u=STARTER_UNITS[k](); }catch(e){} if(u&&String(u.title||"").toLowerCase()===String(name).toLowerCase()){ id=k; return true; } return false; });
+  }catch(e){ id=null; }
   return (_plcIds[name]=id);
 }
 function plcCode(id){
@@ -74319,6 +74499,8 @@ function plcLineStages(line,at){
   const rungs=plcRungs(line), out={};
   if(at<rungs.length&&rungs[at].pre) return out;
   rungs.forEach(function(r,i){ r.to.forEach(function(t){ if(out[t[0]]&&!out[t[0]].past) return; out[t[0]]=(i>=at)?{stage:t[1]}:{past:true}; }); });
+  // A line whose units follow one another (grammar): only the unit the child is in the middle of starts; the ones after it come later.
+  if(line.chain&&at<rungs.length){ const here=rungs[at].to.map(function(t){ return t[0]; }); Object.keys(out).forEach(function(nm){ if(!out[nm].past&&here.indexOf(nm)<0) out[nm].later=true; }); }
   return out;
 }
 // What is saved for this child: { <check>: { ts, r:{ <line>: <rung key> | "top" } } }.
@@ -74335,7 +74517,10 @@ function plcStages(kid){
   const map={};
   PLC_CHECKS.forEach(function(c){ c.lines.forEach(function(l){
     const at=plcAt(kid,c,l); if(at==null) return;
-    const st=plcLineStages(l,at); Object.keys(st).forEach(function(nm){ const id=plcUnitId(nm); if(id) map[id]=Object.assign({check:c.key,line:l.key},st[nm]); });
+    const st=plcLineStages(l,at); Object.keys(st).forEach(function(nm){ const id=plcUnitId(nm); if(!id) return; let e=st[nm];
+      // every rung known: a unit with stages past the ones this line asks about starts at the first of those (so a stage added later is picked up by itself)
+      if(e.past&&at>=l.rungs.length&&l.ends&&typeof l.ends[nm]==="number"){ const nx=plcNextStage(id,l.ends[nm]); if(nx!=null) e={stage:nx}; }
+      map[id]=Object.assign({check:c.key,line:l.key},e); });
   }); });
   // The reading path starts some units by itself, in order. A unit the check would start at the very stage the path starts it
   // at, while the unit it waits on is still at or below its waiting point, is left for the path ("wait").
@@ -74344,7 +74529,7 @@ function plcStages(kid){
       const steps=rfSteps(kid), idOf=function(d){ const un=rfUnit(d); return un?un.id:null; };
       for(let turn=0, again=true; again&&turn<6; turn++){ again=false;
         steps.forEach(function(s){
-          if(s.gate||s.off) return; const id=idOf(s.deck), e=id&&map[id]; if(!e||e.wait||e.past||e.stage!==s.stage||plcKidStage(kid,id)!=null) return;
+          if(s.gate||s.off) return; const id=idOf(s.deck), e=id&&map[id]; if(!e||e.wait||e.later||e.past||e.stage!==s.stage||plcKidStage(kid,id)!=null) return;
           const aid=idOf(s.after.deck); if(!aid) return; const cur=plcKidStage(kid,aid), a=map[aid];
           const will=(cur!=null)?(cur<=s.after.stage):!!(a&&(a.wait||(!a.past&&a.stage<=s.after.stage)));
           if(will){ e.wait=true; again=true; }
@@ -74354,6 +74539,8 @@ function plcStages(kid){
   }catch(e){}
   return map;
 }
+// The first stage with cards after a stage number, or null.
+function plcNextStage(id,after){ try{ const u=plcUnitSrc(id); if(!u||!Array.isArray(u.stages)) return null; const ns=u.stages.map(function(s){ return Number(s.n); }).filter(function(n){ return n>after&&_ustCards(u,n).length>0; }).sort(function(x,y){ return x-y; }); return ns.length?ns[0]:null; }catch(e){ return null; } }
 function plcStage(kid,unitId){ const e=plcStages(kid)[unitId]; return e||null; }
 // The start buttons' and the weekly feed's lists, with the checks' answers put in. kind: "gru" (1st–4th button) · "pku"
 // (Pre-K / K button) · "feed" (the weekly feed; nothing is added to it). A list with no check behind it comes back as it is.
@@ -74365,7 +74552,7 @@ function plcPlanFix(kid,plan,kind){
     const out=[];
     plan.forEach(function(p){
       const e=p&&map[p.id]; if(!e){ out.push(p); return; }
-      if(e.past||e.wait) return;
+      if(e.past||e.wait||e.later) return;
       if(e.stage===p.stage){ out.push(p); return; }
       const src=plcUnitSrc(p.id); if(!src||!_ustCards(src,e.stage).length){ out.push(p); return; }   // a family's older copy without that stage: the grade's stage stands
       if(hasCards(src,e.stage)) return;   // the child has cards in that stage's deck: left alone, as the buttons do
@@ -74373,7 +74560,7 @@ function plcPlanFix(kid,plan,kind){
     });
     if(kind==="feed") return out;
     ids.forEach(function(id){
-      const e=map[id]; if(e.past||e.wait||plan.some(function(p){ return p&&p.id===id; })) return;
+      const e=map[id]; if(e.past||e.wait||e.later||plan.some(function(p){ return p&&p.id===id; })) return;
       const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=u||plcCode(id); if(!src) return;
       if(plcKidStage(kid,id)!=null) return;   // already in it
       if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return;   // its own hook-up step
@@ -74399,10 +74586,16 @@ function plcSays(kid,checkKey){
     if(at<rungs.length&&rungs[at].pre){ out.push({unit:"",kind:"pre",text:l.name+": "+nm+" is still learning "+rungs[at].say.toLowerCase()+". The Word Families Path teaches these, and its stage follows the reading check."}); return; }
     const seen=[]; rungs.forEach(function(r){ r.to.forEach(function(t){ if(seen.indexOf(t[0])<0) seen.push(t[0]); }); });
     seen.forEach(function(un){
+      if(un.charAt(0)==="~"){ const w=un.slice(1), p=PLC_PATHS[w], n=plcPathFound(kid,w); if(!p||n==null) return;
+        if(n===0) out.push({unit:"",kind:"past",text:p.name+": "+nm+" already does what this path teaches, so it is not needed."});
+        else if(plcPathOn(kid,w)) out.push({unit:"",kind:"in",text:p.name+": it is on, at step "+plcPathStep(kid,w)+". The check points to step "+n+"."+(plcPathStep(kid,w)===n?"":" You can change the step on the Notebook tab.")});
+        else{ const rr=rungs.find(function(r){ return r.to.some(function(x){ return x[0]===un&&x[1]===n; }); }); out.push({unit:"",kind:"start",path:w,step:n,text:p.name+": start at step "+n+(rr?" ("+rr.say+")":"")+"."}); }
+        return; }
       const id=plcUnitId(un), e=id&&map[id]; if(!e) return;
       const name=plcUnitName(id), cur=plcKidStage(kid,id);
       if(cur!=null){ out.push({unit:id,kind:"in",text:name+": "+nm+" is already in it"+(cur?", on "+plcStageWords(id,cur):"")+". "+(e.past?"The check shows "+nm+" knows what it teaches.":"The check points to "+plcStageWords(id,e.stage)+".")+" Nothing is changed; you can move it on the Units tab."}); return; }
       if(e.past) out.push({unit:id,kind:"past",text:name+": "+nm+" already knows what this unit teaches, so it is not started."});
+      else if(e.later) out.push({unit:id,kind:"wait",text:name+": comes after the unit before it. Start it on the Units tab when that one is done, or give this check again then."});
       else if(e.wait) out.push({unit:id,kind:"wait",text:name+": starts by itself later, when the reading path gets to it."});
       else out.push({unit:id,kind:"start",text:name+": start at "+plcStageWords(id,e.stage)+"."});
     });
@@ -74411,11 +74604,18 @@ function plcSays(kid,checkKey){
 }
 // For the setup survey's level screen and the door row: the checks for this child's grade, and what each one found.
 function plcChecksFor(kid){
-  const gi=plcGi(kid), saved=plcSaved(kid);
-  return PLC_CHECKS.filter(function(c){ return plcLinesFor(c,gi).length>0; }).map(function(c){
+  const saved=plcSaved(kid);
+  return PLC_CHECKS.filter(function(c){ return plcLinesFor(c,plcGi(kid,c.row)).length>0; }).map(function(c){
     const rec=saved[c.key], done=!!(rec&&rec.r&&typeof rec.r==="object"&&Object.keys(rec.r).length);
-    return {key:c.key,pic:c.pic,label:c.name+" check",mins:c.mins,done:done,ts:done?Number(rec.ts)||0:0,says:done?plcSays(kid,c.key).map(function(x){ return x.text; }):[]};
+    return {key:c.key,pic:c.pic,label:c.name+" check",mins:plcMins(c,plcGi(kid,c.row)),done:done,ts:done?Number(rec.ts)||0:0,says:done?plcSays(kid,c.key).map(function(x){ return x.text; }):[]};
   });
+}
+// For the setup survey's "Planned for 3rd grade" line: the grade the checks found for a subject row (the lowest grade among the first
+// things not known on that row's lines), as a PLC_GRADES key; null when no check of that row has a result or everything asked was known.
+function plcFoundGrade(kid,row){
+  let lo=-1;
+  PLC_CHECKS.forEach(function(c){ if(c.row!==row) return; c.lines.forEach(function(l){ const at=plcAt(kid,c,l); if(at==null||at>=l.rungs.length) return; const g=l.rungs[at][1]; if(lo<0||g<lo) lo=g; }); });
+  return lo<0?null:PLC_GRADES[lo];
 }
 // ── the one write: a check's result for one child (obj), or Clear (null). Mom only. ──
 function plcWrite(kid,checkKey,obj){
@@ -74446,7 +74646,7 @@ function plcClose(){
 function plcBegin(checkKey){
   if(!plcUi||!momHere()) return false;
   const c=plcCheck(checkKey); if(!c) return false;
-  const gi=plcGi(plcUi.kid), lines=plcLinesFor(c,gi); if(!lines.length) return false;
+  const gi=plcGi(plcUi.kid,c.row), lines=plcLinesFor(c,gi); if(!lines.length) return false;
   Object.assign(plcUi,{view:"run",check:c.key,lines:lines.map(function(l){ return l.key; }),li:0,start:plcStartIdx(lines[0],gi),marks:{},right:{},hist:[],res:{},ans:false});
   plcDraw(true); return true;
 }
@@ -74466,7 +74666,7 @@ function plcNext(){
   while(st.at!=null){
     plcUi.res[l.key]=(st.at>=l.rungs.length)?"top":l.rungs[st.at][0];
     if(plcUi.li+1>=plcUi.lines.length){ plcFinish(); return; }
-    plcUi.li++; plcUi.marks={}; l=plcLineNow(); plcUi.start=plcStartIdx(l,plcGi(plcUi.kid)); st=plcStep(l.rungs.length,plcUi.start,plcUi.marks);
+    plcUi.li++; plcUi.marks={}; l=plcLineNow(); plcUi.start=plcStartIdx(l,plcGi(plcUi.kid,plcCheck(plcUi.check).row)); st=plcStep(l.rungs.length,plcUi.start,plcUi.marks);
   }
   plcDraw(true);
 }
@@ -74487,7 +74687,7 @@ function plcFill(s,kid){ return String(s).replace(/\{kid\}/g,(typeof cap==="func
 function plcSaysHtml(kid,key){
   const col={start:"#166534",past:"#1e40af",wait:"#92400e",in:"#374151",pre:"#92400e"};
   const list=plcSays(kid,key); if(!list.length) return '<div style="font-size:12px;color:var(--muted);line-height:1.5">Nothing to start from this check.</div>';
-  return '<ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.55">'+list.map(function(x){ return '<li style="color:'+(col[x.kind]||"#1f2937")+'">'+esc(x.text)+'</li>'; }).join("")+'</ul>';
+  return '<ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px;line-height:1.55">'+list.map(function(x){ return '<li style="color:'+(col[x.kind]||"#1f2937")+'">'+esc(x.text)+(x.path&&plcUi?' <button onclick="plcPathSet(\''+x.path+'\')" style="margin:2px 0;padding:6px 10px;border-radius:8px;border:1.5px solid #166534;background:#fff;color:#166534;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Turn it on at step '+x.step+'</button>':'')+'</li>'; }).join("")+'</ul>';
 }
 function plcHtml(){
   const u=plcUi, kid=u.kid, nm=esc((typeof cap==="function")?cap(kid):kid);
@@ -74554,15 +74754,16 @@ function plcDraw(fresh){
 // 🖨 The same check on paper: the child's page first, then a grown-up page with the rungs, the answers and where each one leads.
 function plcPrintHtml(kid,checkKey){
   const c=plcCheck(checkKey); if(!c) return "";
-  const nm=esc((typeof cap==="function")?cap(kid):kid), lines=plcLinesFor(c,plcGi(kid));
+  const nm=esc((typeof cap==="function")?cap(kid):kid), lines=plcLinesFor(c,plcGi(kid,c.row));
   const kidPage=lines.map(function(l){
+    if(l.aloud) return '<h2>'+esc(l.name)+'</h2><p class="how">This part is done out loud or with real things. There is nothing to read here.</p>';
     if(l.secret) return '<h2>'+esc(l.name)+'</h2><p class="how">Write each word you hear.</p>'+plcRungs(l).map(function(r,ri){ return '<p class="rn">Part '+(ri+1)+'</p><div class="grid">'+r.items.map(function(x,i){ return '<div class="blank">'+(i+1)+'. ____________</div>'; }).join("")+'</div>'; }).join("");
     return '<h2>'+esc(l.name)+'</h2>'+plcRungs(l).map(function(r,ri){ const big=(l.show==="big"||r.big);
       return '<p class="rn">Part '+(ri+1)+'</p><div class="'+(big?"grid big":"list")+'">'+r.items.map(function(x,i){ return '<div class="it">'+(big?'':(i+1)+'. ')+esc(Array.isArray(x)?x[0]:x)+'</div>'; }).join("")+'</div>'; }).join("");
   }).join("");
   const momPage=lines.map(function(l){
     return '<h2>'+esc(l.name)+'</h2><p class="how">'+esc(plcFill(l.how,kid))+'</p>'+plcRungs(l).map(function(r,ri){
-      const leads=r.to.map(function(t){ const id=plcUnitId(t[0]); return id?plcUnitName(id)+", "+plcStageWords(id,t[1]):""; }).filter(Boolean).join("; ");
+      const leads=r.to.map(function(t){ if(t[0].charAt(0)==="~"){ const p=PLC_PATHS[t[0].slice(1)]; return p?p.name+", step "+t[1]:""; } const id=plcUnitId(t[0]); return id?plcUnitName(id)+", "+plcStageWords(id,t[1]):""; }).filter(Boolean).join("; ");
       return '<div class="mr"><b>Part '+(ri+1)+': '+esc(r.say)+'</b> \u2610 known ('+r.need+' of '+r.items.length+' right) \u2610 not yet<br>'+
         r.items.map(function(x,i){ return (i+1)+'. '+esc(Array.isArray(x)?x[0]+"  \u2192  "+x[1]:x); }).join(" &nbsp; ")+
         (leads?'<br><i>Not known yet: start '+esc(leads)+'.</i>':'')+'</div>'; }).join("");
@@ -74586,7 +74787,7 @@ function plcRowHtml(kid){
     return '<div id="plc-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc">'+
       '<button onclick="plcOpen(\''+esc(kid)+'\')" style="min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid #4338ca;background:#fff;color:#4338ca;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F9ED} '+(done.length?'See or redo '+nm+'\u2019s checks':'Find '+nm+'\u2019s starting place')+'</button>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+(done.length?'Checked: '+done.map(function(c){ return esc(c.label.replace(/ check$/,"")); }).join(", ")+'. Units '+nm+' has not started yet start where the checks found '+nm+' is.'
-        :'Not sure where '+nm+' should start? A short reading, math or spelling check you give yourself finds the place, and the units then start there instead of at the usual spot for the grade.')+'</div></div>';
+        :'Not sure where '+nm+' should start? A short check you give yourself (reading, math, spelling, grammar and more) finds the place, and the units then start there instead of at the usual spot for the grade.')+'</div></div>';
   }catch(e){ return ""; }
 }
 if(typeof gruRowHtml==="function"){ const _plcGruRow=gruRowHtml, _plcGruPlan0=gruPlanAll;

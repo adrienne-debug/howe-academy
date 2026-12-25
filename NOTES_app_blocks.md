@@ -3258,6 +3258,22 @@ it first, and `test_science_34.js` takes SCI56 out first, so the older science t
   for the setup survey; `plcPrint` / `plcPrintHtml` = the same check on paper.
 - Test: `test_place_check.js`; fixture `test_fixtures/place_check_out.js`. `test_grade_units.js` and `test_pk_units.js` take it
   out first.
+- **Every unit that needs one** (her words 2026-12-25: "make sure placement test for all units that need it are done as well"):
+  six checks now. Math also has lines `ratio` and `algebra` (from 5th grade) and rungs for the 5th–6th stages of facts,
+  multiplying and fractions; spelling runs through the 5th–6th lists. 💬 Grammar = ONE line across the three grammar paths
+  (`chain:true`: only the unit the child is in the middle of starts, the ones after it are `{later:true}` and left out of the
+  start lists). 📏 Shapes, measuring, time and money = lines colors (`upto` Kindergarten), shapes, measure, clock, money,
+  calendar (`aloud:true`: done with real things, no child's page in print). ✏️ Writing = a writing sample Mom judges and
+  cursive letters said out loud; they point to a step of the Writing path / Cursive path (`"~writing"`, `"~cursive"` in a rung;
+  `plcPathFound`, and `plcPathSet` = Mom's tap that calls the path's own setters, found by name at run time because those
+  paths' tests allow their names in their own blocks only).
+- Line options: `from` / `upto` (grades asked), `ends:{unit: last stage the line asks about}` (every rung known → the unit
+  starts at its next stage with cards if it has one, e.g. Money sense after coins, or any stage added later; else known).
+- `PLC_NOCHECK` = staged units with no check and the reason (knowledge units, interest units, the family's own book).
+  **test_place_check.js fails when a staged starter unit is neither on a line nor in PLC_NOCHECK.** A unit whose own test
+  forbids even its plain name elsewhere goes by its title ("language arts: upper steps"); `plcUnitId` finds it.
+- For the setup survey: `plcGradeFor` (it may set this: function(kid, subject row) → the grade Mom planned for that subject, so
+  the check starts there) and `plcFoundGrade(kid, row)` (the grade the checks found for a subject row). Each check has `row`.
 
 ## LAFIRST
 
