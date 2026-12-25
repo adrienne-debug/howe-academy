@@ -481,14 +481,20 @@
   // the week's plan from a tagged build: which weekly page goes on which day, and which wait
   // PT_BAND — how often a page comes, by notebook band (her pick 2026-12-24 on the card "Use these turns for 3rd–4th pages: main
   // skills weekly, the rest less often?": "Yes, and Brain break doesn't count"; beside it: "Main skill pages print every week,
-  // widening skills every other week, fact subjects about monthly, at 4 pages a day"). 📚 3rd–4th only; every other notebook
+  // widening skills every other week, fact subjects about monthly, at 4 pages a day"). 📚 3rd–4th and 5th–6th; every other notebook
   // keeps the plain turns. rest = a page that is a rest, not work, so it does not count toward the day. every = never waits.
   // alt = every other week (half of them on even weeks, half on odd, by the week number, nothing saved); placed before the
   // pool. Any page not named stays in the pool, which comes round about monthly.
   var PT_BAND = { "3-4": {
     rest: { "Brain break": 1 },
     every: { "Multiplying and dividing": 1, "Fractions and decimals": 1, "Spell it": 1, "Grammar": 1, "Story words": 1 },
-    alt: ["Big numbers", "Measure and graphs", "Word meanings", "Word building"] } };
+    alt: ["Big numbers", "Measure and graphs", "Word meanings", "Word building"] },
+    // 📚 5th–6th: the same rule (the 5th–6th build's piece 16, 2026-12-25, on her 3rd–4th pick: main skills weekly, widening
+    // skills every other week, the rest about monthly, Brain break not counted). alt is in this order so the pairs split.
+    "5-6": {
+    rest: { "Brain break": 1 },
+    every: { "Multiplying and dividing": 1, "Fractions and decimals": 1, "Spell it": 1, "Upper grammar": 1, "Story words": 1 },
+    alt: ["Ratios and percents", "Before algebra", "Factors and multiples", "Word meanings", "Measure and graphs", "Lines and angles"] } };
   function ptPlan(ctx, html, perDay, own, band) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
     var R = (band && PT_BAND[band]) || null, alt = [];
     var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
