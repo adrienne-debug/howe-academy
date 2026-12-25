@@ -73841,6 +73841,11 @@ saMomDayHtml=function(){ let a=""; try{ a=svyInviteHtml(); }catch(e){} return a+
 // The Pre-K / Kindergarten one-tap start leaves out a row the family teaches their own way or skips (the 1st grade and up start already asks).
 if(typeof pkuPlan==="function"){ const svyPku0=pkuPlan;
   pkuPlan=function(kid){ return svyPku0(kid).filter(function(p){ try{ const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[p.id]||STARTER_UNITS[p.id](); const a=svySubject(kid,svmRowOf(u,p.id)); return !(a==="own"||a==="skip"); }catch(e){ return true; } }); }; }
+// The reading paths do not start the next reading unit by themselves for a child whose Reading row is "our own" or "skip" (survey step 3,
+// her answer 2026-12-24: "we have our own" must stop paths, the one-tap and the feed from starting that subject). A child Mom has
+// switched ON by hand on the reading path card keeps flowing: her switch wins. A unit the child is already on is not touched.
+if(typeof rfOn==="function"){ const svyRfOn0=rfOn;
+  rfOn=function(kid){ try{ if(svySubject(kid,"reading")!=="ours"&&rfSaved(kid).on!==true) return false; }catch(e){} return svyRfOn0(kid); }; }
 // SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
