@@ -2442,6 +2442,53 @@ page following) and, the same day, on overlaps: "make sure current families have
   weekly feed (a 3rd grader starts at Stage 5 by the Start form); compare and contrast, text structure and poem / play parts
   beyond three word cards; Burris and DeWalt not synced; not seen on a real device or printed.
 
+## READ56
+
+(New block, 2026-12-25.) Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age group to close
+th egaps please do for 5th 6th and then after you do research if u find holes of things and then they have lower levels that
+should have been learned and isnt covered then add those to the units and make sure all is hooked up to the lower subjects
+that would be applicable" (the build list's piece 9 = reading skills for 5th–6th as more stages of the Story Words Path, the
+notebook page following, in the 5th–6th library notebook and the 6th-grade notebook). Rules that shape it: 2026-12-18
+(everything in the notebook comes from a unit that is on and feeds the drill) and 2026-12-24 ("make sure current families
+have credit for what they have done"). Test `test_read56.js`; fixture `test_fixtures/read56_out.js` (`out` for index.html,
+`nb` for notebooks.js; opted into `control_chain.js`, "2026-12-26x"; `read_skills_out.js` runs it first, and
+`test_read_skills.js` / `test_story_time.js` / `test_story_words.js` check the tree with it taken out).
+
+- **Research** (opened 2026-12-25): the Common Core reading standards for literature and informational text, grades 4, 5
+  and 6 (Kansas grade 5 and Iowa grade 6 pages, DePaul's grade 4 list). 5th–6th asks for: the parts of a plot and how a
+  character changes (RL.5.2, 6.3), theme and central idea with an objective summary (RL/RI.5.2, 6.2), comparing characters,
+  texts and accounts (RL.5.3, RI.5.6, 6.9), how a text is built (RI.5.5, RL.5.5), purpose with claims, reasons and evidence
+  (RI.5.8, 6.6, 6.8), word choice, mood and tone (RL.6.4), and first-hand against second-hand accounts (RI.4.6, 5.6).
+  The two LOWER holes it leans on, in no unit before: the words for poems and plays (RL.4.5: verse, rhythm, meter, cast,
+  dialogue, stage directions) and the kinds of stories (RL.4.9, 5.9: myth, legend, tall tale, biography …).
+- **Where**: index.html `READ56`, right after `READSKILLS_END` (above CLOCKPATH_START). It edits no other line: it wraps
+  the `story_words_path` registry row (starterVer 3 → 4), `stwText` (finds these texts by title) and `stwVis` (draws
+  them itself: 15.5px, a poem in its lines, a play in its speeches, the two accounts each under who wrote it).
+- **R56_STAGES**: 14 Poem and play words (3rd–4th) · 15 Kinds of stories (3rd–4th) · 16 Parts of a plot · 17 Theme and
+  central idea · 18 Compare and contrast · 19 How a text is built · 20 Purpose, claims and evidence · 21 Mood and tone ·
+  22 First-hand and second-hand sources. 206 cards in the same "Story Words" deck, order 223 on (32, 36, 22, 14, 11, 19, 28,
+  23, 21). The lower stages come right after Stage 13 because nothing that exists may be renumbered; a 5th grader who
+  knows them is started at 16.
+- **R56_TEXTS**: ten own texts of about a hundred words: two stories, a poem (`st` = stanzas), a scene of a play (`ls` =
+  lines), three with true facts (compare and contrast, sequence, cause and effect), two that argue (each with its claim and
+  ONE claim with nothing behind it), and one event told twice (`parts`; the town is invented). No apostrophes or quote
+  marks in a text; no period in a title or question (card names are keys).
+- **Sharing**: Lincoln's seven decks were read first: no reading card, so nothing to keep by name. No other starter unit has
+  any of these card names. Figures of speech stay with the vocabulary unit's Word Skills deck; "imagery" is here (mood).
+- **Unit family / path**: the unit is already in the Stories family (UNITFAM's own list). No `flowAfter` was put on the
+  record: it is not a new unit, and a step would start the whole path by itself for children who are not on it.
+  A child moves 13 → 14 by the stage moves that exist. Grade starts for 5th–6th are the shared thread's rows (suggested:
+  5th grade Stage 16, 6th grade Stage 19; a child with no poem or story-kind words, Stage 14).
+- **Notebook**: notebooks.js `NB_READ56` right after `NB_READSKILLS_END`, names `r56` / `R56_`. It wraps `swWeek`,
+  `swBody`, `swKey`: a child with one card of Stages 14–22 gets the same Story words page (same place, same tag
+  "Story words", day "week") drawn with these skills. One text, plus this week's Read and answer passages or a second text
+  of the other sort; a last box (plot mountain, stories or sources to sort from cards the child holds, or a book box). The
+  lines for asks are worked out from pixel estimates (`R56_PAGE`), measured in Chrome for the library, Lucy's and the
+  6th-grade page at every stage. Every fourth week a child who also holds Stage 5–13 cards gets the 3rd–4th page (review).
+  The 6th-grade notebook (generateLincoln) had no Story words page: two marked lines add `r56ThemePage` after the Spelling
+  page and `r56ThemeParent` to the Companion, only when the child has Story Words cards. Ellis's notebook still has none.
+- **Writes**: none. A family's copy gets the stages by ＋ Add the new stages (216 record writes, no kid write).
+
 ## STAGEFRONT
 
 (New block, 2026-12-23.) The follow-up to the Pre-K/K stages of the Story Words Path (STORYTIME), Science Starters and First

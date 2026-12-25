@@ -6172,6 +6172,268 @@
   swKey = function (w) { return (w && w.rdk) ? rdkKey(w) : rdkSwKey(w); };
   // NB_READSKILLS_END
 
+  // NB_READ56_START — 📖 the weekly Story words page for a child on the 5th–6th grade stages of the 📖 Story Words Path, and
+  // the page in the 6th-grade notebook (Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age
+  // group to close th egaps please do for 5th 6th … and make sure all is hooked up to the lower subjects that would be
+  // applicable"; the build list's piece 9, with the notebook page following; the rule of 2026-12-18: everything in the
+  // notebook comes from a unit that is on and feeds the drill). The stages are index.html READ56: 14 poem and play words,
+  // 15 kinds of stories, 16 parts of a plot, 17 theme and central idea, 18 compare and contrast, 19 how a text is built,
+  // 20 purpose, claims and evidence, 21 mood and tone, 22 first-hand and second-hand sources. Once a child has ONE card of
+  // those stages, the Story words page (same place in the notebook, same header, same tag for pages a day) asks these skills:
+  //   · only the skills the drill has reached (a later stage brings the earlier ones along), the newest ones first;
+  //   · one of the unit's ten texts the child has a card for (one being learned first; the learned ones take turns by week),
+  //     a poem in its stanzas, a play in its speeches, the event told twice side by side, with a line for each answer;
+  //   · this week's reading — when the 📖 Read and answer pages print this week: the same skills about those passages.
+  //     In a week without them, a second text of the other sort (a story, poem or play beside true facts or an argument);
+  //   · last, a plot mountain to fill in, stories or sources to sort (only ones the child has the card for), or a box about
+  //     a book the child is reading.
+  //   · every fourth week the page looks back: a child who also has the 3rd–4th grade cards gets that page (NB_READSKILLS),
+  //     built from those cards only.
+  // The page prints the asks only; the answers are on the grown-up's page. A child with no card of these stages gets the
+  // page the older blocks made, byte for byte. In the two notebooks that already print the page (the 1st-grade one and the
+  // 📚 library notebooks, where 5th–6th grade lives) no line changed: this block wraps swWeek, swBody and swKey. The 6th-grade
+  // notebook had no Story words page; it gets one in its own colours (two marked lines in generateLincoln), and only when
+  // the child has Story Words cards. R56_TEXTS, R56_GENRE and R56_SRC are index.html's, kept the same by test_read56.js.
+  // Writes nothing.
+  var R56_TEXTS = [
+    { t: "The Storm on Pine Ridge", e: "\u26C8\uFE0F", k: "story", x: "Nora and her little brother Sam were halfway up Pine Ridge when the sky turned the color of slate. Thunder rolled, and Sam began to cry. Nora wanted to run for the car, but the trail down was already a stream of mud. She remembered what her grandfather had taught her and led Sam away from the tall trees to a low rock shelf. Lightning split a pine not fifty steps from where they had stood. They crouched there, counting the seconds between flash and boom, until the storm moved off. When the sun came back, Nora carried Sam down the trail, and her hands had stopped shaking.", genre: "Realistic fiction", purpose: "To entertain", conflict: "Nora must keep herself and Sam safe in a thunderstorm", ckind: "A character against nature", climax: "Lightning splits a pine near where they had stood", res: "The storm moves off, and Nora carries Sam down safely", themeS: "Staying calm and using what you know can keep you safe", who: "Nora", does: "does", change: "She wants to run at first, and by the end she is calm and in charge", mood: "Tense and frightening", moodW: "Sky the color of slate, thunder rolled, lightning split a pine" },
+    { t: "The Science Fair", e: "\uD83E\uDDEA", k: "story", x: "Maya and Dev both wanted to win the science fair, and they were stuck with each other as partners. Maya drew charts and wanted to test their paper bridge ten times. Dev wanted to pile on weights right away and see what happened. On Monday they argued so loudly that the teacher moved their table. On Tuesday the bridge fell at the first test, just as the charts had warned. Dev laughed, and then he had the idea of folding the paper into triangles. Maya tested the new bridge ten times, and it held every book they owned. They did not win first prize, but they asked to be partners again.", genre: "Realistic fiction", purpose: "To entertain", conflict: "Maya and Dev cannot agree on how to work", ckind: "A character against another character", climax: "The first bridge falls, and Dev has the idea of triangles", res: "They build a strong bridge together and ask to be partners again", themeS: "People who work in different ways can do more together than apart", who: "Maya and Dev", does: "do", change: "They argue at first, and by the end they want to be partners again", cmp: { a: "Maya", b: "Dev", alike: "Both want to win, and both make the bridge better", differ: "Maya plans and tests with care, and Dev jumps in and tries things" }, mood: "Cheerful and hopeful" },
+    { t: "Night Train", e: "\uD83D\uDE82", k: "poem", st: [["The lamps of the station slide away,", "The town is a string of beads;", "I press my face to the cold dark glass", "And follow where the track leads."], ["Over the bridge and the sleeping farms", "The wheels keep a steady beat;", "A river flashes, silver and gone,", "Like a fish beneath my feet."], ["By morning the mountains will fill the pane", "And the city will be near;", "But tonight the whole wide rolling dark", "Is mine, and I am here."]], genre: "A poem", purpose: "To entertain", stanzas: "Three", plines: "Four", rhymes: [["beads", "Leads"], ["beat", "Feet"], ["near", "Here"]], speaker: "A traveler riding the train at night", themeS: "A journey can be enjoyed for itself, not only for where it ends", build: "Each one takes the trip farther: leaving the station, crossing the country, looking ahead to morning", mood: "Calm and full of wonder", moodW: "Sleeping farms, a steady beat, the whole wide rolling dark", x: "The lamps of the station slide away, / The town is a string of beads; / I press my face to the cold dark glass / And follow where the track leads. // Over the bridge and the sleeping farms / The wheels keep a steady beat; / A river flashes, silver and gone, / Like a fish beneath my feet. // By morning the mountains will fill the pane / And the city will be near; / But tonight the whole wide rolling dark / Is mine, and I am here." },
+    { t: "The Lost Key", e: "\uD83D\uDD11", k: "play", ls: ["CAST: MIA, age eleven. THEO, her cousin. AUNT RUTH.", "SETTING: An attic at dusk. Boxes everywhere.", "MIA (holding up a small iron key): This was taped under the lid of the trunk.", "THEO (backing toward the stairs): Put it back. Aunt Ruth said not to touch that trunk.", "MIA: She said not to open it. She did not say anything about keys.", "(A floorboard creaks below. Both freeze.)", "AUNT RUTH (calling from downstairs): Supper in five minutes, you two.", "THEO (whispering): Five minutes. Then we tell her. Deal?", "MIA (slipping the key into her pocket): Deal. After supper.", "(The lights fade.)"], genre: "A play, also called drama", purpose: "To entertain", cast: "Mia, Theo and Aunt Ruth", pset: "An attic at dusk", dir: "Hold up a small iron key", conflict: "Mia wants to learn what the key opens, and Theo wants to obey Aunt Ruth", ckind: "A character against another character", mood: "Mysterious and tense", moodW: "An attic at dusk, a floorboard creaks, whispering", x: "CAST: MIA, age eleven. THEO, her cousin. AUNT RUTH. SETTING: An attic at dusk. Boxes everywhere. MIA (holding up a small iron key): This was taped under the lid of the trunk. THEO (backing toward the stairs): Put it back. Aunt Ruth said not to touch that trunk. MIA: She said not to open it. She did not say anything about keys. (A floorboard creaks below. Both freeze.) AUNT RUTH (calling from downstairs): Supper in five minutes, you two. THEO (whispering): Five minutes. Then we tell her. Deal? MIA (slipping the key into her pocket): Deal. After supper. (The lights fade.)" },
+    { t: "Frogs and Toads", e: "\uD83D\uDC38", k: "facts", x: "Frogs and toads are both amphibians, which means they begin life in water and can live on land as adults. Both hatch from eggs as tadpoles, and both eat insects. However, they are not hard to tell apart. A frog has smooth, wet skin and long back legs made for leaping. A toad, in contrast, has dry, bumpy skin and short legs, so it walks or makes small hops. Frogs stay close to ponds and streams, but toads can live in gardens and woods far from water. Frogs lay their eggs in clumps, while toads lay theirs in long strings.", genre: "Informational text", purpose: "To inform", struct: "Compare and contrast", signal: "Both, however, in contrast, but and while", main: "Frogs and toads are alike in many ways, but they can be told apart", cmp: { a: "frogs", b: "toads", alike: "Both are amphibians that hatch as tadpoles and eat insects", differ: "Frogs have smooth wet skin and long legs, and toads have dry bumpy skin and short legs" } },
+    { t: "From Sap to Syrup", e: "\uD83C\uDF41", k: "facts", x: "Maple syrup begins inside a tree. First, in late winter, a farmer drills a small hole in a sugar maple and taps in a spout. Next, sap drips from the spout into a bucket or a tube, clear and thin as water. Then the sap is carried to a sugarhouse and poured into a long, flat pan. After that it is boiled for hours, and most of the water rises away as steam. Finally, when the sap has turned thick and golden, it is filtered and bottled. It takes about forty gallons of sap to make one gallon of syrup.", genre: "Informational text", purpose: "To inform", struct: "Sequence", signal: "First, next, then, after that and finally", main: "Maple syrup is made by collecting sap from trees and boiling it down" },
+    { t: "The Dust Bowl", e: "\uD83C\uDF3E", k: "facts", x: "In the 1920s farmers plowed up millions of acres of grass on the Great Plains to plant wheat. The deep roots of that grass had held the soil in place. Then, in the 1930s, the rain stopped for years. Because nothing held the dry soil down, the wind lifted it into huge black clouds of dust. As a result, crops failed, and dust buried fences and filled houses. Thousands of families gave up their farms and moved west to look for work. Afterward, farmers planted rows of trees and plowed in new ways so the soil would stay put.", genre: "Informational text", purpose: "To inform", struct: "Cause and effect", signal: "Because, as a result and so", main: "Plowing up the grass and years without rain turned the plains to dust", tone: "Serious" },
+    { t: "Why Bees Matter", e: "\uD83D\uDC1D", k: "persuade", x: "Every town should plant more flowers for bees. Bees carry pollen from blossom to blossom, and about one third of the food we eat depends on pollinators like them. Apples, almonds and blueberries would be scarce without them. Yet bees are in trouble, because wild fields are disappearing and some sprays harm them. The good news is that the fix is simple. A patch of clover, a window box or an unmowed corner gives bees food. Bees are also the most charming insects anyone could meet. Plant something that blooms this spring, before it is too late.", genre: "Persuasive writing", purpose: "To persuade", struct: "Problem and solution", claim: "Every town should plant more flowers for bees", reason: "Much of our food depends on the work bees do", evid: "About one third of the food we eat depends on pollinators", unsup: "Bees are also the most charming insects anyone could meet", tone: "Urgent but hopeful" },
+    { t: "A Walking Hour", e: "\uD83D\uDEB8", k: "persuade", x: "Dear Editor, I am in the sixth grade, and I think our town should close Oak Street to cars for one hour each school morning. Last month I counted ninety cars in line at the front door, and most of them carried one child. The line makes the air smell of exhaust and makes it unsafe to cross. Two other towns in our county tried a walking hour, and both reported fewer late students. Everybody knows that kids who walk are happier. Please give it a one-month trial. Sincerely, Jonah Reed", genre: "A persuasive letter", purpose: "To persuade", struct: "Problem and solution", claim: "The town should close Oak Street to cars for one hour each school morning", reason: "The line of cars dirties the air and makes it unsafe to cross", evid: "He counted ninety cars, and two towns that tried it had fewer late students", unsup: "Everybody knows that kids who walk are happier", tone: "Polite but firm" },
+    { t: "The Day the River Rose", e: "\uD83C\uDF0A", k: "pair", parts: [{ h: "From the diary of Ada Brooks, age eleven, written that night", x: "April 3. The river came into our street before breakfast. Papa carried me to the roof of the feed store, and we watched our kitchen chairs float away. I was so cold that my teeth would not stop. A man in a rowboat brought us bread at noon. I do not know where our dog is." }, { h: "From a book about the history of Millbrook, written sixty years later", x: "The flood of April 3 covered the lower half of Millbrook in six feet of water. It followed three days of heavy rain and the failure of a dam upstream. About two hundred homes were damaged, and no lives were lost. Neighbors with rowboats carried food to families stranded on rooftops. Within a year the town had built a higher wall along the river." }], genre: "A diary entry and a history book", first: "The diary: Ada was there and tells it with I and we", both: "The river flooded the town on April 3, and people in rowboats brought food", pdiff: "The diary tells what one girl saw and felt, and the book gives the whole picture with numbers", only1: "How it felt: the cold, the chairs floating away, the lost dog", only2: "The causes, how many homes were damaged and what the town did afterward", use: "The history book", x: "April 3. The river came into our street before breakfast. Papa carried me to the roof of the feed store, and we watched our kitchen chairs float away. I was so cold that my teeth would not stop. A man in a rowboat brought us bread at noon. I do not know where our dog is. The flood of April 3 covered the lower half of Millbrook in six feet of water. It followed three days of heavy rain and the failure of a dam upstream. About two hundred homes were damaged, and no lives were lost. Neighbors with rowboats carried food to families stranded on rooftops. Within a year the town had built a higher wall along the river." }];
+  var R56_GENRE = [["a detective follows clues to find a stolen painting", "Mystery"], ["a girl in 1776 carries a secret message for the army", "Historical fiction"], ["a crew flies a starship to a planet with two suns", "Science fiction"],
+    ["a boy finds a door to a land of dragons and wizards", "Fantasy"], ["a lumberjack so big that his footprints become lakes", "Tall tale"], ["an old Greek story tells why the seasons change", "Myth"],
+    ["a writer tells the true story of the life of Harriet Tubman", "Biography"], ["an astronaut writes the true story of her own life", "Autobiography"], ["a kind girl, a wicked queen and a magic spell", "Fairy tale"],
+    ["two friends argue at school and make up, as could happen today", "Realistic fiction"], ["a young king pulls a sword from a stone", "Legend"], ["a story told aloud for hundreds of years before anyone wrote it down", "Folktale"]];
+  var R56_SRC = [["a diary kept during a flood", "First-hand"], ["a textbook chapter about that flood", "Second-hand"], ["a letter a soldier wrote home", "First-hand"], ["an encyclopedia article", "Second-hand"],
+    ["a photograph taken at the event", "First-hand"], ["a biography written a hundred years later", "Second-hand"], ["an interview with someone who was there", "First-hand"], ["a history show made years afterward", "Second-hand"]];
+  var R56_KINDS = ["pp", "genre", "plot", "theme", "cmp", "struct", "purpose", "mood", "source"];   // Stages 14–22, in the drill's order
+  var R56_WORD = { pp: "Poem and play words", genre: "Kinds of stories", plot: "Parts of a plot", theme: "Theme", cmp: "Compare and contrast", struct: "Text structure", purpose: "Purpose and evidence", mood: "Mood and tone", source: "Sources" };
+  // a card's kind, from its name. A card about one of the ten texts (its title in “ ”) goes by its question; a word card or a
+  // sorting card by its own words. No card of Stages 1–13 has any of these names (test_read56.js looks at every card).
+  var R56_TEXTRE = [["struct", /built|fit together/], ["pp", /a poem, a play or prose|stanzas does|in each stanza|rhymes with|speaker in|in the cast|scene take place|stage direction/], ["genre", /^What kind of writing is/],
+    ["plot", /conflict|climax/], ["theme", /^State the theme|change in|central idea/], ["cmp", / alike in | different in |both accounts|two accounts differ/],
+    ["source", /first-hand|only the diary|only the history book|would you use/], ["purpose", /^Why did the author write|claim|reason given|evidence is given/], ["mood", /mood|tone of the author/]];
+  var R56_WORDRE = [
+    ["pp", /^What is (a line in a poem|rhyme|rhythm in a poem|the speaker of a poem|a poet|a verse|repetition in a poem|meter in a poem|prose|a play|another word for a play|the cast of characters|a script|dialogue|an act in a play|a playwright|a prop)\?$|^What are stage directions\?$|^How does a poem look different from prose\?$|^How is a play told differently from a story\?$/],
+    ["genre", /^What is (a genre|a myth|a legend|a folktale|a fairy tale|a tall tale|a biography|an autobiography|historical fiction|science fiction|fantasy|a mystery|realistic fiction|informational text)\?$|^Which kind of story: \S/],
+    ["plot", /^What is (the exposition of a story|the conflict in a story|the rising action|the climax of a story|the falling action|the resolution of a story|a flashback|foreshadowing)\?$|^Name the five parts of a plot in order$|^Which kind of conflict /],
+    ["theme", /^How is a theme different from a topic\?$|^Where do you find the theme of a story\?$|^Can a story have more than one theme\?$|^What does it mean that a character changes\?$|^What is the central idea of a text\?$|^What is an objective summary\?$/],
+    ["cmp", /^What does it mean to (compare|contrast)\?$|^Which words point to (things being alike|a difference)\?$|^What is a Venn diagram for\?$/],
+    ["struct", /^What is text structure\?$|^What does chronological mean\?$|^Which structure |^What is a topic sentence\?$/],
+    ["purpose", /^What is the purpose of an author\?$|^What are three common purposes for writing\?$|^What does it mean to (persuade|quote a text|cite evidence)\?$|^What is (a claim|a reason in an argument|an argument in writing|an unsupported claim|bias)\?$|^What kinds of evidence can back up a claim\?$/],
+    ["mood", /^What is (the mood of a story|the tone of a text|word choice|imagery)\?$|^What sets the mood of a story\?$|^Which (mood|tone): \S/],
+    ["source", /^What is a (source|first-hand account|second-hand account|primary source|secondary source)\?$|^What can a (first|second)-hand account give |^Why read more than one account of an event\?$|^What makes a source trustworthy\?$|^First-hand or second-hand: \S/]];
+  var R56_TITLE = {}; R56_TEXTS.forEach(function (s) { R56_TITLE[s.t] = s; });
+  function r56KindOf(p) {
+    var m = /\u201C([^\u201D]+)\u201D/.exec(p), re = R56_WORDRE;
+    if (m) { if (!R56_TITLE[m[1]]) return ""; re = R56_TEXTRE; }
+    for (var i = 0; i < re.length; i++) if (re[i][1].test(p)) return re[i][0];
+    return "";
+  }
+  // what a text can be asked
+  function r56Fits(k, s) {
+    return k === "plot" ? !!s.conflict : k === "theme" ? !!(s.themeS || s.main) : k === "cmp" ? !!(s.cmp || s.parts) : k === "struct" ? !!(s.struct || s.build) :
+      k === "purpose" ? !!s.purpose : k === "mood" ? !!(s.mood || s.tone) : k === "source" ? !!s.parts : true;
+  }
+  // the lines an ask takes on the page (s = one of the ten texts, or null for a Read and answer passage)
+  function r56Rows(k, s) {
+    if (!s) return (k === "plot" || k === "theme" || k === "struct") ? 2 : 1;
+    return k === "pp" ? (s.k === "play" ? 2 : 1) : k === "genre" ? 1 : k === "plot" ? 2 : k === "theme" ? 2 : k === "cmp" ? 2 : k === "struct" ? (s.signal ? 3 : s.struct ? 2 : 1) : k === "purpose" ? (s.claim ? 3 : 1) : k === "mood" ? 1 : 2;
+  }
+  // a Read and answer passage, by its kind
+  var R56_READ = { story: ["genre", "plot", "theme", "purpose", "mood"], facts: ["genre", "theme", "struct", "purpose"], howto: ["struct", "purpose"], poem: ["pp", "theme", "mood"], letter: ["purpose", "mood"] };
+  // from the kinds that fit (in stage order): the newest, then an older one that takes turns by week, then the rest newest
+  // first, as many as the lines there is room for; given back in stage order
+  function r56Pick(cand, rows, n, s) {
+    var newest = cand.slice().reverse(), out = [], used = 0, order = newest.slice(0, 1);
+    if (newest.length > 1) { var rest = newest.slice(1), older = rest[n % rest.length]; order.push(older); rest.forEach(function (k) { if (k !== older) order.push(k); }); }
+    order.forEach(function (k) {
+      var r = r56Rows(k, s); if (out.length && used + r > rows) return;
+      out.push(k); used += r;
+    });
+    return R56_KINDS.filter(function (k) { return out.indexOf(k) >= 0; });
+  }
+  var r56SwWeek = swWeek, r56SwBody = swBody, r56SwKey = swKey;   // the page as the older blocks make it
+  // This week's page: { r56:true, kinds:[reached], texts:[{ s, asks }], reads:[{ day, title, kind, asks }], box:{ mountain } / { genre:[[line, kind]…] } /
+  // { src:[[line, which]…] } / { book:kind } } — or the look-back page — or null (no card of Stages 14–22).
+  function r56Week(ctx, wn, read) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {}, top = -1, others = [], fresh = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words") { others.push(it); return; }
+      var k = R56_KINDS.indexOf(r56KindOf(p)); if (k < 0) { others.push(it); return; }
+      if (seen[p]) return; seen[p] = 1;
+      if (k > top) top = k;
+      mine.push({ p: p, learn: it.status === "introduction" }); if (it.status === "introduction") fresh[k] = 1;
+    });
+    if (top < 0) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    if (n % 4 === 0) { var back = r56SwWeek(Object.assign({}, ctx, { masteryItems: others }), wn, read); if (back) return back; }   // the look-back week
+    var kinds = R56_KINDS.slice(0, top + 1), newest = R56_KINDS[top], learn = [], known = [];
+    R56_TEXTS.forEach(function (s) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0; });
+      if (!cs.length) return;
+      (cs.some(function (c) { return c.learn; }) ? learn : known).push(s);
+    });
+    var k0 = known.length ? (n * 3) % known.length : 0, l0 = learn.length ? n % learn.length : 0;
+    var turn = learn.slice(l0).concat(learn.slice(0, l0)).concat(known.slice(k0)).concat(known.slice(0, k0)), s = null;
+    if (fresh[top]) turn.forEach(function (x) { if (!s && r56Fits(newest, x)) s = x; });   // while the newest skill is being learned: a text it can be asked about, when the child has one
+    if (!s) s = turn[0] || (newest === "pp" ? R56_TITLE["Night Train"] : null) || R56_TEXTS.filter(function (x) { return newest === "struct" ? !!x.struct : r56Fits(newest, x); })[0] || R56_TEXTS[0];   // only word cards so far: the first text the drill will open for that skill
+    var reads = [], pages = (read && Array.isArray(read.pages)) ? read.pages : [];
+    pages.forEach(function (pg) {
+      var p = pg && pg.x && pg.x.item, title = p ? String(p.title || "").trim() : "";
+      if (!title || reads.length >= 2 || reads.some(function (r) { return r.title === title; })) return;
+      var asks = r56Pick((R56_READ[String(p.kind || "")] || []).filter(function (k) { return kinds.indexOf(k) >= 0; }), 2, n + reads.length, null);
+      if (asks.length) reads.push({ day: pg.day, title: title, kind: String(p.kind || ""), asks: asks });
+    });
+    // the last box: stories or sources to sort (three or four the child has the card for), a plot mountain, or a book
+    var held = function (lead, list) { var h = list.filter(function (x) { return seen[lead + x[0]]; }); var o = h.length ? n % h.length : 0; return h.slice(o).concat(h.slice(0, o)); };
+    var g = held("Which kind of story: ", R56_GENRE), sr = held("First-hand or second-hand: ", R56_SRC), box;
+    var want = fresh[top] ? ({ source: "src", genre: "genre", plot: "mountain" })[newest] || "book" : ["book", "mountain", "genre", "src", "mountain"][n % 5];   // the newest skill's own box while it is being learned, then turns
+    if (want === "src" && sr.length >= 4) box = { src: sr.slice(0, 4) };
+    else if (want === "genre" && g.length >= 3) box = { genre: g.slice(0, 3) };
+    else if (want === "mountain" && kinds.indexOf("plot") >= 0) box = { mountain: true };
+    else box = { book: newest };
+    // a week with no Read and answer pages: a second text of the other sort, when the child has a card for one
+    var lit = function (x) { return x.k === "story" || x.k === "poem" || x.k === "play"; }, two = null;
+    if (!reads.length) turn.forEach(function (x) { if (!two && x !== s && lit(x) !== lit(s)) two = x; });
+    // The page is a fixed size. What is left for the asks, in lines, after the texts, the reading and the last box (px, measured
+    // in the widest and the narrowest notebook): a text's own height by its sort, 35 a line.
+    var tall = function (x) { return 52 + (x.k === "play" ? 215 : x.k === "pair" ? 205 : x.k === "poem" ? 180 : 160); };
+    var boxH = box.mountain ? 200 : box.book ? 215 : 80 + 34 * (box.genre || box.src).length, readH = 0;
+    reads.forEach(function (r) { readH += 30; r.asks.forEach(function (k) { readH += 35 * r56Rows(k, null); }); });
+    var room = function (list) { return Math.floor((R56_PAGE - 30 - boxH - (readH ? readH + 55 : 0) - list.reduce(function (t, x) { return t + tall(x) + 8; }, 0)) / 35); };
+    if (two && room([s, two]) < 4) two = null;
+    var rows = room(two ? [s, two] : [s]), r1 = two ? Math.min(Math.ceil(rows * 0.5), 5) : Math.min(rows, 7);
+    var texts = [{ s: s, asks: r56Pick(kinds.filter(function (k) { return r56Fits(k, s); }), r1, n, s) }];
+    if (two) { var used = texts[0].asks.reduce(function (t, k) { return t + r56Rows(k, s); }, 0);   // the second text gets the lines the first did not use
+      texts.push({ s: two, asks: r56Pick(kinds.filter(function (k) { return r56Fits(k, two); }), Math.min(rows - used, 5), n + 1, two) }); }
+    return { r56: true, kinds: kinds, texts: texts, reads: reads, box: box };
+  }
+  // the ask rows for one skill: about one of the unit's texts (s) or, with no s, about a passage (the same markup whatever
+  // the answer is — nothing on the page tells it)
+  var R56_PAGE = 940;
+  var R56_BUILT = ["sequence", "cause and effect", "compare and contrast", "problem and solution"];
+  function r56AskRows(k, s) {
+    var Q = rdkQ, L = rdkLine, R = rdkRow;
+    if (k === "pp") return (s && s.k === "poem") ? R(Q("How many stanzas?") + L() + Q("Two words that rhyme:") + L() + L()) : (s && s.k === "play") ? R(Q("Who is in the cast?") + L()) + R(Q("Copy one stage direction:") + L()) : R(Q("Is it a poem, a play or prose? Circle one.") + rdkPills(["a poem", "a play", "prose"]));
+    if (k === "genre") return R(Q("What kind of writing is it?") + L());
+    if (k === "plot") return R(Q("What is the conflict?") + L()) + ((s && !s.climax) ? R(Q("What kind of conflict is it?") + L()) : s ? R(Q("What is the climax, the turning point?") + L()) : R(Q("How is it settled?") + L()));
+    if (k === "theme") return R(Q(s ? (s.themeS ? "Write its theme in a sentence." : "What is its central idea?") : "Write its theme or central idea in a sentence.") + L()) + R(L());
+    if (k === "cmp") return s.cmp ? R(Q("How are " + s.cmp.a + " and " + s.cmp.b + " alike?") + L()) + R(Q("How are they different?") + L()) : R(Q("What do both accounts agree on?") + L()) + R(Q("What is one way they differ?") + L());
+    if (k === "struct") return (s && !s.struct) ? R(Q("How do the three stanzas fit together?") + L()) : R(Q("How is it built? Circle one.") + '<span style="flex:1 1 0;"></span>') + R(rdkPills(R56_BUILT)) + ((s && s.signal) ? R(Q("Write two signal words from it:") + L()) : "");
+    if (k === "purpose") return R(Q("Why was it written? Circle one.") + rdkPills(["to persuade", "to inform", "to entertain"])) + ((s && s.claim) ? R(Q("What is its claim?") + L()) + R(Q("Underline the one claim that has nothing to back it up.")) : "");
+    if (k === "mood") return (s && !s.mood) ? R(Q("What is the tone of the author?") + L()) : R(Q("What is the mood?") + L() + Q("Which words set it?") + L());
+    if (k === "source") return R(Q("Which account is first-hand? How can you tell?") + L()) + R(Q("What does only the history book tell?") + L());
+    return "";
+  }
+  // the text as it is read: a poem in its stanzas, a play in its speeches, the event told twice side by side
+  function r56TextHtml(s) {
+    var box = 'class="sw-x" style="font-size:14.5px;line-height:1.45;font-weight:600;color:var(--ink);background:var(--sw-pale);border-radius:9px;padding:7px 12px;';
+    if (s.st) return '    <div ' + box + 'display:flex;flex-wrap:wrap;gap:8px 34px;">' + s.st.map(function (a) { return '<div class="r56-stanza">' + a.map(swEsc).join("<br>") + '</div>'; }).join("") + '</div>\n';
+    if (s.ls) return '    <div ' + box + 'font-size:13.5px;line-height:1.4;">' + s.ls.map(function (l) { return '<div class="r56-speech">' + swEsc(l) + '</div>'; }).join("") + '</div>\n';
+    if (s.parts) return '    <div class="r56-pair" style="display:flex;gap:10px;">' + s.parts.map(function (p) { return '<div ' + box + 'flex:1 1 0;font-size:13.5px;line-height:1.4;"><div style="font-size:12px;font-weight:800;color:var(--sw-dark);margin-bottom:3px;">' + swEsc(p.h) + '</div>' + swEsc(p.x) + '</div>'; }).join("") + '</div>\n';
+    return '    <div ' + box + '">' + swEsc(s.x) + '</div>\n';
+  }
+  var R56_BOX = 'style="flex:1 1 auto;min-height:0;background:#fff;border:2px solid var(--sw-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:7px;overflow:hidden;"';
+  function r56Head(t) { return '    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">' + t + '</div>\n'; }
+  // a plot mountain for a story the child knows: five places, the turning point at the top
+  var R56_PLOT = ["Exposition", "Rising action", "Climax", "Falling action", "Resolution"];
+  function r56MountainBox() {
+    var pts = [[20, 86], [118, 52], [190, 10], [246, 50], [340, 70]];
+    return '  <div class="r56-mountain" ' + R56_BOX + '>\n' + r56Head("⛰️ A plot mountain. Think of a story you know well, and write what happens at each place.") +
+      rdkRow(rdkQ("The story:") + rdkLine()) +
+      '    <div style="flex:1 1 auto;min-height:0;max-height:250px;display:flex;gap:16px;align-items:stretch;">\n' +
+      '      <svg viewBox="0 0 360 96" style="flex:0 0 320px;height:100px;align-self:center;" aria-hidden="true"><polyline points="' + pts.map(function (p) { return p.join(","); }).join(" ") + '" fill="none" stroke="var(--sw-mid)" stroke-width="3" stroke-linejoin="round"/>' +
+      pts.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="var(--sw-dark)"/><text x="' + p[0] + '" y="' + (p[1] + 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">' + (i + 1) + '</text>'; }).join("") + '</svg>\n' +
+      '      <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px;justify-content:space-between;">\n' +
+      R56_PLOT.map(function (x, i) { return '        <div class="r56-part" style="display:flex;align-items:flex-end;gap:8px;"><span style="flex:0 0 112px;font-size:12.5px;font-weight:800;color:var(--ink);">' + (i + 1) + ' ' + x + '</span><span style="flex:1 1 0;height:21px;border-bottom:2px solid var(--sw-dark);"></span></div>\n'; }).join("") +
+      '      </div>\n    </div>\n  </div>\n';
+  }
+  // lines to sort: [[the line, its answer], …] with the answers as words to choose from (in ABC order, each once)
+  function r56SortBox(cls, head, list) {
+    var bank = list.map(function (x) { return x[1]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
+    return '  <div class="' + cls + '" ' + R56_BOX + '>\n' + r56Head(head) +
+      '    <div class="rdk-bank" style="display:flex;gap:6px;flex-wrap:wrap;">' + rdkPills(bank.map(function (x) { return swEsc(x.toLowerCase()); })) + '</div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;max-height:' + (list.length * 54) + 'px;display:flex;flex-direction:column;gap:7px;justify-content:space-between;">\n' +
+      list.map(function (x) { return rdkRow('<span style="font-size:14px;font-weight:700;color:var(--ink);">' + swEsc(cap(x[0])) + '</span>' + rdkLine()); }).join("") + '    </div>\n  </div>\n';
+  }
+  var R56_BOOK = { pp: "Is it a poem, a play or prose? How can you tell?", genre: "What kind of story is it? How can you tell?", plot: "What is its conflict? What is the climax?", theme: "Write its theme in a sentence. What shows it?",
+    cmp: "Pick two characters. How are they alike, and how are they different?", struct: "How is it built? Which words tell you?", purpose: "Why did the author write it? What shows it?",
+    mood: "What is its mood? Which words set it?", source: "Is it a first-hand account or a second-hand one? How can you tell?" };
+  function r56BookBox(k) {
+    return '  <div class="rdk-book r56-book" ' + R56_BOX + '>\n' + r56Head("📚 A book, a poem or an article I am reading") +
+      '    <div style="flex:1 1 auto;min-height:0;max-height:270px;display:flex;flex-direction:column;gap:7px;justify-content:space-between;">\n' +
+      rdkRow(rdkQ("Its title:") + rdkLine()) + rdkRow(rdkQ(R56_BOOK[k] || R56_BOOK.theme)) + rdkRow(rdkLine()) + rdkRow(rdkLine()) + rdkRow(rdkLine()) + '    </div>\n  </div>\n';
+  }
+  function r56Body(w, vars) {
+    var h = '<div class="sw-b rdk-b r56-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="sw-words" style="flex-shrink:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">My reading words</span>' +
+      w.kinds.slice(-4).map(function (k) { return '<span style="font-size:12px;font-weight:800;color:var(--sw-dark);background:var(--sw-pale);border-radius:999px;padding:1px 10px;">' + R56_WORD[k] + '</span>'; }).join("") + '</div>\n';
+    w.texts.forEach(function (tx) { var s = tx.s;
+      h += '  <div class="sw-text" style="' + SW_SEC + 'gap:7px;padding:8px 14px 10px;">\n' +
+        '    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:var(--sw-dark);"><span style="font-size:24px;line-height:1;">' + s.e + '</span>' + swEsc(s.t) + '</div>\n' +
+        r56TextHtml(s) + tx.asks.map(function (k) { return r56AskRows(k, s); }).join("") + '  </div>\n'; });
+    if (w.reads.length) {
+      h += '  <div class="sw-reads" style="' + SW_SEC + 'gap:7px;padding:8px 14px 10px;">\n    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">📖 This week’s reading — think back to your Read and answer pages</div>\n' +
+        w.reads.map(function (r) {
+          return '    <div class="sw-read" style="display:flex;flex-direction:column;gap:7px;"><div style="font-size:15px;font-weight:800;color:var(--sw-mid);">' + swEsc(cap(r.day)) + ' — “' + swEsc(r.title) + '”</div>\n' + r.asks.map(function (k) { return r56AskRows(k, null); }).join("") + '    </div>\n';
+        }).join("") + '  </div>\n';
+    }
+    return h + (w.box.mountain ? r56MountainBox() : w.box.genre ? r56SortBox("r56-genre", "🗂️ Which kind of story is each one? Write it on the line.", w.box.genre) :
+      w.box.src ? r56SortBox("r56-src", "🗂️ First-hand or second-hand? Write which on the line.", w.box.src) : r56BookBox(w.box.book)) + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function r56Key(w) {
+    var out = [];
+    w.texts.forEach(function (tx) { var s = tx.s, T = "“" + s.t + "” · "; tx.asks.forEach(function (k) {
+      if (k === "pp") out.push([T + "Poem and play words", s.k === "poem" ? s.stanzas + " stanzas. Rhyming pairs: " + s.rhymes.map(function (r) { return r[0] + " and " + r[1].toLowerCase(); }).join(", ") + "." : s.k === "play" ? "Cast: " + s.cast + ". A stage direction is in ( ), such as: " + s.dir.toLowerCase() + "." : "Prose."]);
+      if (k === "genre") out.push([T + "Kind of writing", s.genre + "."]);
+      if (k === "plot") out.push([T + "Conflict", s.conflict + ". " + (s.climax ? "Climax: " + s.climax + "." : "Kind: " + s.ckind.toLowerCase() + ".")]);
+      if (k === "theme") out.push([T + (s.themeS ? "Theme" : "Central idea"), (s.themeS || s.main) + " (any words that mean the same)."]);
+      if (k === "cmp") out.push([T + "Alike and different", s.cmp ? "Alike: " + s.cmp.alike + ". Different: " + s.cmp.differ + "." : "Both: " + s.both + ". A difference: " + s.pdiff + "."]);
+      if (k === "struct") out.push([T + "How it is built", s.struct ? s.struct + "." + (s.signal ? " Signal words: " + s.signal.toLowerCase() + "." : "") : s.build + "."]);
+      if (k === "purpose") out.push([T + "Purpose", s.purpose + "." + (s.claim ? " Claim: " + s.claim + ". Nothing backs up: “" + s.unsup + ".”" : "")]);
+      if (k === "mood") out.push([T + (s.mood ? "Mood" : "Tone"), s.mood ? s.mood + "." + (s.moodW ? " Words such as: " + s.moodW.toLowerCase() + "." : " Any words from the text that show it.") : s.tone + " (or a word like it)."]);
+      if (k === "source") out.push([T + "Sources", s.first + ". Only the history book: " + s.only2.toLowerCase() + "."]);
+    }); });
+    w.reads.forEach(function (r) { r.asks.forEach(function (k) { out.push([cap(r.day) + " · “" + r.title + "” · " + R56_WORD[k], "Look back at the passage together. Any answer its words support is right."]); }); });
+    if (w.box.mountain) out.push(["Plot mountain", "1 how it begins, 2 what builds up, 3 the turning point, 4 what follows, 5 how it ends. Any story your child knows."]);
+    else if (w.box.genre || w.box.src) out.push([w.box.genre ? "Which kind of story" : "First-hand or second-hand", (w.box.genre || w.box.src).map(function (x, i) { return (i + 1) + " " + x[1].toLowerCase(); }).join(", ") + "."]);
+    else out.push(["A book, a poem or an article I am reading", "Any answer the book supports. Ask your child to show you the part that tells it."]);
+    return out;
+  }
+  // The page the older blocks make is kept for every child with no card of these stages; with one, the same page is drawn from here.
+  swWeek = function (ctx, wn, read) { return r56Week(ctx, wn, read) || r56SwWeek(ctx, wn, read); };
+  swBody = function (w, vars) { return (w && w.r56) ? r56Body(w, vars) : r56SwBody(w, vars); };
+  swKey = function (w) { return (w && w.r56) ? r56Key(w) : r56SwKey(w); };
+  // a notebook with its own colours (the 6th-grade one): the page, and a grown-up page with the answers; T = its UNIT_INSERT_THEMES row
+  function r56ThemeVars(T) { return "--sw-dark:" + T.GD + ";--sw-mid:" + T.GM + ";--sw-light:" + T.GL + ";--sw-pale:" + T.GP + ";--ink:#1c1c1e;--muted:#6b7280;"; }
+  function r56ThemeHead(T, title, right) {
+    return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">' + title + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">' + right + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+  }
+  function r56ThemePage(T, wn, w) {
+    return '<div class="page-label">Story Words — Week ' + wn + '</div>\n<div class="page">\n' + r56ThemeHead(T, "📖 Story Words", "Week " + wn) +
+      '<div style="padding:12px 40px 12px;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;">\n' +
+      '<div style="font-size:11.5px;color:#4b5563;flex-shrink:0;">From my Story Words drill cards · read · think · write a few words</div>\n' + swBody(w, r56ThemeVars(T)) + '</div>\n</div>';
+  }
+  function r56ThemeParent(T, wn, w) {
+    return '<div class="page-label">Story Words answers — Week ' + wn + '</div>\n<div class="page">\n' + r56ThemeHead(T, "📖 Story Words · for the grown-up", "Week " + wn) +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;' + r56ThemeVars(T) + '">\n' +
+      '<div style="font-size:12.5px;line-height:1.5;color:#1e293b;">' + SW_HOW + '</div>\n' +
+      '<div class="r56-ans" style="border:1.5px solid ' + T.GL + ';border-radius:10px;padding:9px 14px;background:#fff;display:flex;flex-direction:column;gap:4px;">' + swKeyRows(w) + '</div>\n</div>\n</div>';
+  }
+  // NB_READ56_END
+
   // WORDPLAY_START — 🔤 "Word Play": a page that USES the week's sight words and spelling words instead of copying them again
   // (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
   // kindergarten?" … his go on the list item "Sight word and spelling activities, like word hunts, building sentences and sorting by
@@ -15754,6 +16016,7 @@ ${extraStrip || ""}
     var rpnw = rpnWeek(ctx, wn); if (rpnw) parts.push(nbTag(ctx, rpnThemePage(wn, rpnw, LN_UNIT, false), "week", "Ratios and percents"));   // NB_RATIOPATH: after My timeline (his percent and sign cards and the path's own, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
+    var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[schoolDays[i]];
@@ -15771,6 +16034,7 @@ ${extraStrip || ""}
     if (vcw56) cp2 += "\n\n\n" + v56EnAnswers(T, wn, vcw56);   // NB_VOCAB56: what a right one looks like, after the Companion’s own pages
     if (f56w) cp2 += "\n\n\n" + f56EnAnswers(T, f56w);   // NB_FRAC56: this week's Fractions and decimals answers, after the Companion's own pages
     if (rpnw) cp2 += "\n\n\n" + rpnThemePage(wn, rpnw, LN_UNIT, true);   // NB_RATIOPATH: this week's answers, on a grown-up page of their own
+    if (swk56) cp2 += "\n\n\n" + r56ThemeParent(LN_UNIT, wn, swk56);   // NB_READ56: one good answer for each, after the Companion's own pages
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
