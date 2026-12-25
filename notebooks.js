@@ -4072,6 +4072,233 @@
       (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">' + MDP_HOW + '</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;">' + mdpKeyRows(w) + '</div>\n'
         : mdpBody(w, { mid: T.GD, light: T.GL, ink: "#1c1c1e" })) + '</div>\n</div>';
   }
+  // NB_MULDIVUP_START — ✖️ the notebooks follow stages 11 to 17 of the Multiplying & Dividing Path (Adrienne 2026-12-25, the go for
+  // the 5th–6th grade build: "so what we did for each age group to close th egaps please do for 5th 6th and then after you do
+  // research if u find holes of things and then they have lower levels that should have been learned and isnt covered then add
+  // those to the units and make sure all is hooked up to the lower subjects that would be applicable" — piece 1; her rule
+  // 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead
+  // of it). The stages are index.html MULDIVUP. Two things, both only from cards the child is learning or has learned:
+  //  · the Multiplying & Dividing page (NB_MULDIV, just above) now reads the bigger problems too — a number times 10, 100 or
+  //    1,000, three- and four-digit times two-digit, dividing by tens, and long division by a two-digit number with and without a
+  //    leftover — so the child's own cards and the new problems of the same kinds print with room to work. Four wraps around
+  //    that block's own functions (mdpSolve, mdpMake, mdpProb, and its list of kinds); a child with none of these cards gets the
+  //    page exactly as before.
+  //  · a Factors and multiples page, once a week, for a child who holds factor, multiple, prime, common factor or common multiple
+  //    cards (or Math Fluency's "Prime? 7" cards): factor pairs to write, multiples to count on and to circle, prime numbers to
+  //    circle, a number to write as a product of primes, and two numbers to list out and find the greatest common factor or the
+  //    least common multiple of. Only the kinds the child's cards hold. No answer on the child's page; every answer is worked out
+  //    here for the grown-up's page. No such cards → null and no page.
+  // Both pages are in Lincoln's notebook (answers in his Teaching Companion) — he had neither; the Factors and multiples page is
+  // also in Ellis's (after Multiplying & Dividing) and the 📚 library notebooks, every band. Writes nothing.
+  // MDUCORE_START — reading a card of stages 11 to 17 (the same text in index.html MULDIVUP and notebooks.js NB_MULDIVUP; test_muldiv_up.js holds the two together)
+  function mduFactors(n) { var f = [], i; for (i = 1; i <= n; i++) if (n % i === 0) f.push(i); return f; }   // 12 → [1, 2, 3, 4, 6, 12]
+  function mduGcf(a, b) { var t; while (b) { t = a % b; a = b; b = t; } return a; }
+  function mduLcm(a, b) { return a / mduGcf(a, b) * b; }
+  function mduPairs(n) { var s = [], i; for (i = 1; i * i <= n; i++) if (n % i === 0) s.push(i + " \u00d7 " + n / i); return s; }   // 12 → ["1 × 12", "2 × 6", "3 × 4"]
+  function mduPrimes(n) { var s = [], p = 2; while (n > 1) { if (n % p === 0) { s.push(p); n = n / p; } else p++; } return s; }   // 12 → [2, 2, 3]
+  function mduCommon(a, b) { return mduFactors(a).filter(function (x) { return b % x === 0; }); }
+  // the six word cards: the only backs of these stages that are written out (every other back is worked out from the card's numbers)
+  var MDU_WORDS = {
+    "What is a factor?": "A number that divides another number evenly, with nothing left over",
+    "What is a multiple?": "What you get when you multiply a number by 1, 2, 3 and so on",
+    "What is a prime number?": "A number with exactly two factors, 1 and itself",
+    "What is a composite number?": "A number with more than two factors",
+    "What is the greatest common factor?": "The biggest number that is a factor of both numbers",
+    "What is the least common multiple?": "The smallest number that is a multiple of both numbers"
+  };
+  // the kind of a bigger times problem (one the path's first reader, mdpTimesKind, does not know): a number times 10, 100 or
+  // 1,000, three-digit times two-digit, four-digit times two-digit
+  function mduTimesKind(a, b) {
+    var hi = Math.max(a, b), lo = Math.min(a, b), ten = function (n) { return n === 10 || n === 100 || n === 1000; };
+    if (!(lo >= 10) || hi > 9999 || mdpTimesKind(a, b)) return null;
+    if (ten(lo) || ten(hi)) return (ten(lo) && ten(hi)) ? null : "p10";
+    if (lo > 99) return null;
+    return hi < 100 ? null : hi < 1000 ? "m32" : "m42";
+  }
+  // the kind of a dividing problem with a divisor of two digits (or 100): by tens and hundreds (240 ÷ 30), then a two-, three-
+  // and four-digit number by a two-digit number, and one with a leftover. A fact (132 ÷ 12) is not this path's.
+  function mduDivKind(a, b) {
+    if (!(b >= 10 && b <= 100 && a >= b && a <= 9999)) return null;
+    var q = Math.floor(a / b), r = a % b;
+    if (r) return b < 100 ? "dR2" : null;
+    if (/^[1-9]0+$/.test(String(b))) return "dT";
+    if (b <= 12 && q <= 12) return null;
+    return a < 100 ? "d22" : a < 1000 ? "d32" : "d42";
+  }
+  // a card's name, from its kind and numbers (the one place the wording of stages 11 to 17 is written)
+  function mduName(k, a, b) {
+    if (k === "fp") return "Factor pairs of " + a;
+    if (k === "fl") return "Factors of " + a;
+    if (k === "isf") return "Is " + a + " a factor of " + b + "?";
+    if (k === "mul") return "First five multiples of " + a;
+    if (k === "ism") return "Is " + a + " a multiple of " + b + "?";
+    if (k === "pf") return a + " as a product of primes";
+    if (k === "cf") return "Common factors of " + a + " and " + b;
+    if (k === "gcf") return "Greatest common factor of " + a + " and " + b;
+    if (k === "cm") return "First two common multiples of " + a + " and " + b;
+    if (k === "lcm") return "Least common multiple of " + a + " and " + b;
+    return mdpCardName(k, a, b);   // "times" and "div", written the path's own way
+  }
+  // A card of stages 11 to 17 read back from its name: { k: its kind, a, b, ans: its back, t: the name }; null for anything else
+  // (a card of stages 1 to 10 is read by mdpSolve, as before).
+  function mduSolve(name) {
+    var s = String(name == null ? "" : name).trim(), m, a, b, k, X = " \u00d7 ", R = function (kk, x, y, ans) { return { k: kk, a: x, b: y, ans: String(ans), t: s }; };
+    if (Object.prototype.hasOwnProperty.call(MDU_WORDS, s)) return R("word", 0, 0, MDU_WORDS[s]);
+    if ((m = /^Factor pairs of (\d{1,3})$/.exec(s))) { a = +m[1]; return (a >= 2 && a <= 100) ? R("fp", a, 0, mduPairs(a).join(", ")) : null; }
+    if ((m = /^Factors of (\d{1,3})$/.exec(s))) { a = +m[1]; return (a >= 2 && a <= 100) ? R("fl", a, 0, mduFactors(a).join(", ")) : null; }
+    if ((m = /^Is (\d{1,2}) a factor of (\d{1,3})\?$/.exec(s))) { a = +m[1]; b = +m[2]; return (a >= 2 && b > a) ? R("isf", a, b, b % a ? "No, " + b + " \u00f7 " + a + " leaves " + b % a : "Yes, " + a + X + b / a + " = " + b) : null; }
+    if ((m = /^First five multiples of (\d{1,2})$/.exec(s))) { a = +m[1]; return a >= 2 ? R("mul", a, 0, [1, 2, 3, 4, 5].map(function (i) { return a * i; }).join(", ")) : null; }
+    if ((m = /^Is (\d{1,3}) a multiple of (\d{1,2})\?$/.exec(s))) { a = +m[1]; b = +m[2]; return (b >= 2 && a > b) ? R("ism", a, b, a % b ? "No, " + a + " \u00f7 " + b + " leaves " + a % b : "Yes, " + b + X + a / b + " = " + a) : null; }
+    if ((m = /^(\d{1,3}) as a product of primes$/.exec(s))) { a = +m[1]; k = a >= 4 ? mduPrimes(a) : []; return k.length > 1 ? R("pf", a, 0, k.join(X)) : null; }
+    if ((m = /^(Common factors|Greatest common factor|First two common multiples|Least common multiple) of (\d{1,3}) and (\d{1,3})$/.exec(s))) {
+      a = +m[2]; b = +m[3]; if (!(a >= 2 && b >= 2 && a !== b)) return null;
+      if (m[1] === "Common factors") return R("cf", a, b, mduCommon(a, b).join(", "));
+      if (m[1] === "Greatest common factor") return R("gcf", a, b, mduGcf(a, b));
+      k = mduLcm(a, b);
+      return m[1] === "Least common multiple" ? R("lcm", a, b, k) : R("cm", a, b, k + ", " + 2 * k);
+    }
+    if ((m = /^([\d,]{1,6}) \u00d7 ([\d,]{1,6})$/.exec(s))) { a = mdpInt(m[1]); b = mdpInt(m[2]); k = mduTimesKind(a, b); return (k && m[1] === mdpNum(a) && m[2] === mdpNum(b)) ? R(k, a, b, mdpNum(a * b)) : null; }
+    if ((m = /^([\d,]{1,6}) \u00f7 (\d{2,3})$/.exec(s))) { a = mdpInt(m[1]); b = +m[2]; k = mduDivKind(a, b); return (k && m[1] === mdpNum(a)) ? R(k, a, b, a % b ? Math.floor(a / b) + " remainder " + a % b : mdpNum(a / b)) : null; }
+    return null;
+  }
+  // MDUCORE_END
+  var MDU_COMP = { p10: 1, m32: 1, m42: 1, dT: 1, d22: 1, d32: 1, d42: 1, dR2: 1 };   // the bigger problems the Multiplying & Dividing page works
+  ["p10", "m32", "m42", "dT", "d22", "d32", "d42", "dR2"].forEach(function (k) { if (MDP_RANK.indexOf(k) < 0) MDP_RANK.push(k); });   // harder than every kind of stages 1 to 8, in the path's own order
+  var mduSolve0 = mdpSolve, mduMake0 = mdpMake, mduProb0 = mdpProb;
+  mdpSolve = function (name) { var p = mduSolve0(name); if (p) return p; p = mduSolve(name); return (p && MDU_COMP[p.k]) ? p : null; };   // the page's reader: a bigger problem too (never a factor or multiple card — those have their own page)
+  // a new bigger problem of one kind; the caller keeps it only when it is read back as that kind
+  function mduMake(k, rnd) {
+    var b, q;
+    if (k === "p10") return mdpCardName("times", rnd(11, 999), [10, 100, 1000][rnd(0, 2)]);
+    if (k === "m32") return mdpCardName("times", rnd(101, 999), rnd(11, 99));
+    if (k === "m42") return mdpCardName("times", rnd(1001, 4999), rnd(11, 59));
+    if (k === "dT") { b = rnd(2, 9) * 10; return mdpCardName("div", b * rnd(2, 9) * [1, 10][rnd(0, 1)], b); }
+    if (k === "d22") { b = rnd(13, 33); q = rnd(2, 7); return b * q < 100 ? mdpCardName("div", b * q, b) : ""; }
+    if (k === "d32") { b = rnd(13, 75); q = rnd(11, 60); return b * q < 1000 ? mdpCardName("div", b * q, b) : ""; }
+    if (k === "d42") { b = rnd(13, 95); q = rnd(40, 400); return (b * q > 999 && b * q < 10000) ? mdpCardName("div", b * q, b) : ""; }
+    if (k === "dR2") { b = rnd(13, 60); q = b * rnd(5, 40) + rnd(1, b - 1); return q < 10000 ? mdpCardName("div", q, b) : ""; }
+    return "";
+  }
+  mdpMake = function (k, rnd) { return MDU_COMP[k] ? mduMake(k, rnd) : mduMake0(k, rnd); };
+  // one bigger problem with room to work (never its answer); c = { mid, light, ink } colors
+  function mduProb(p, c) {
+    var open = function (wd, extra) { return '<div class="mdp-prob" data-k="' + p.k + '" data-p="' + mdpEsc(p.t) + '" style="width:' + wd + ';box-sizing:border-box;color:' + c.ink + ';' + extra + '">'; };
+    if (p.k === "m32" || p.k === "m42") { var hi = Math.max(p.a, p.b), lo = Math.min(p.a, p.b);
+      return open(p.k === "m42" ? "22%" : "19%", "display:flex;justify-content:center;") + '<div style="display:flex;flex-direction:column;align-items:flex-end;min-width:' + (p.k === "m42" ? 122 : 100) + 'px;font-variant-numeric:tabular-nums;font-size:25px;font-weight:700;line-height:1.15;">' +
+        '<div>' + mdpNum(hi) + '</div><div style="display:flex;justify-content:space-between;width:100%;"><span>\u00d7</span><span>' + lo + '</span></div>' +
+        '<div style="width:100%;border-top:3px solid ' + c.ink + ';height:96px;margin-top:3px;"></div></div></div>'; }
+    if (p.k === "p10" || p.k === "dT") return open("48%", "font-size:19px;font-weight:700;line-height:1.5;padding:3px 0;") + mdpEsc(p.t) + ' = <span style="display:inline-block;width:96px;border-bottom:2.5px solid ' + c.ink + ';"></span></div>';
+    return open("30%", "display:flex;justify-content:center;") + '<div style="display:flex;flex-direction:column;align-items:flex-start;font-variant-numeric:tabular-nums;font-size:23px;font-weight:700;line-height:1.1;">' +
+      '<div style="height:24px;"></div><div style="display:flex;align-items:stretch;"><span style="padding:3px 7px 0 0;">' + p.b + '</span><span style="border-left:3px solid ' + c.ink + ';border-top:3px solid ' + c.ink + ';border-radius:9px 0 0 0;padding:3px 10px 0 9px;">' + mdpNum(p.a) + '</span></div>' +
+      '<div style="height:' + (p.a > 999 ? 92 : p.a > 99 ? 76 : 50) + 'px;"></div></div></div>';
+  }
+  mdpProb = function (p, c) { return MDU_COMP[p.k] ? mduProb(p, c) : mduProb0(p, c); };
+  // ── the Factors and multiples page ──
+  var MDU_FM_POOL = { pairs: [14, 22, 27, 32, 35, 42, 44, 45, 50, 54, 56, 60, 63, 64, 72], mults: [2, 5, 10, 13, 15, 20, 25], pf: [16, 24, 28, 40, 48, 50, 54, 56, 63, 70, 72, 75, 84, 90],
+    gcf: [[9, 12], [12, 30], [15, 20], [18, 24], [21, 28], [16, 40], [27, 36], [30, 45], [32, 48], [40, 60]], lcm: [[2, 7], [3, 5], [4, 5], [3, 8], [4, 9], [5, 6], [6, 7], [8, 10], [3, 10], [9, 4]] };
+  function mduIsPrime(n) { return n >= 2 && mduFactors(n).length === 2; }
+  // this week's page from the child's own cards, or null: { pairs, mults, circle: { of, list }, primes, pf, gcf, lcm } — a part
+  // is there only when the child holds a card of its kind; the child's own numbers come first (the ones being learned before
+  // the learned ones, which take turns week by week), then new numbers of the same kind
+  function mduFmWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], K = {}, own = {}, seen = {}, primeCards = false;
+    items.forEach(function (it) {
+      if (!it) return; var sub = String(it.subject || "").trim(), pr = String(it.prompt == null ? "" : it.prompt).trim(), p;
+      if (sub === "Math Facts") { if (/^Prime\? \d+$/.test(pr)) primeCards = true; return; }
+      if (sub !== MDP_DECK || seen[pr]) return;
+      p = mduSolve(pr); if (!p || MDU_COMP[p.k]) return;
+      seen[pr] = 1; K[p.k] = 1;
+      if (p.k === "word") { if (/prime|composite/.test(pr)) primeCards = true; return; }
+      (own[p.k] = own[p.k] || { learn: [], known: [] })[it.status === "introduction" ? "learn" : "known"].push(p);
+    });
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var seed = n * 7919 + 101; String((ctx && (ctx.kidName || ctx.nbKidName)) || "").split("").forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647; });
+    var rnd = function (lo, hi) { seed = (seed * 48271) % 2147483647; return lo + seed % (hi - lo + 1); };
+    var mine = function (kinds) { var l = [], k = []; kinds.forEach(function (x) { if (own[x]) { l = l.concat(own[x].learn); k = k.concat(own[x].known); } }); var t = k.length ? (n * 5) % k.length : 0; return l.concat(k.slice(t), k.slice(0, t)); };
+    // take `want` things: the child's own first (at most `ownMost`), then new ones from the pool, starting somewhere new each week
+    var pick = function (ownList, pool, want, ownMost, key) {
+      var out = [], got = {}, i, at = pool.length ? (n * 3) % pool.length : 0, v;
+      for (i = 0; i < ownList.length && out.length < ownMost; i++) { v = ownList[i]; if (!got[key(v)]) { got[key(v)] = 1; out.push(v); } }
+      for (i = 0; i < pool.length && out.length < want; i++) { v = pool[(at + i) % pool.length]; if (!got[key(v)]) { got[key(v)] = 1; out.push(v); } }
+      return out;
+    };
+    var num = function (v) { return String(v); }, pair = function (v) { return v[0] + "," + v[1]; }, w = {}, any = false;
+    if (K.fp || K.fl || K.isf) { w.pairs = pick(mine(["fp", "fl"]).map(function (p) { return p.a; }), MDU_FM_POOL.pairs, 3, 2, num); any = true; }
+    if (K.mul || K.ism) {
+      w.mults = pick(mine(["mul"]).map(function (p) { return p.a; }), MDU_FM_POOL.mults, 2, 1, num);
+      var of = [3, 4, 6, 7, 8, 9][rnd(0, 5)], list = [], tries = 0, v;
+      while (list.length < 8 && tries++ < 400) { v = list.length % 2 ? of * rnd(2, 12) : rnd(of + 1, of * 12); if (list.length % 2 === 0 && v % of === 0) continue; if (list.indexOf(v) < 0) list.push(v); }
+      w.circle = { of: of, list: list.sort(function (a, b) { return a - b; }) }; any = true;
+    }
+    if (primeCards || K.pf) {
+      var ps = [], guard = 0, x;
+      while (ps.length < 12 && guard++ < 600) { x = rnd(2, 60); if (ps.indexOf(x) >= 0) continue; if (mduIsPrime(x) ? ps.filter(mduIsPrime).length < 5 : ps.length - ps.filter(mduIsPrime).length < 7) ps.push(x); }
+      w.primes = ps; any = true;
+      if (K.pf) w.pf = pick(mine(["pf"]).map(function (p) { return p.a; }), MDU_FM_POOL.pf, 2, 1, num);
+    }
+    if (K.cf || K.gcf) { w.gcf = pick(mine(["gcf", "cf"]).map(function (p) { return [p.a, p.b]; }), MDU_FM_POOL.gcf, 2, 1, pair); any = true; }
+    if (K.cm || K.lcm) { w.lcm = pick(mine(["lcm", "cm"]).map(function (p) { return [p.a, p.b]; }), MDU_FM_POOL.lcm, 2, 1, pair); any = true; }
+    return any ? w : null;
+  }
+  // the page's boxes; c = { mid, light, ink } colors
+  function mduFmBody(w, c) {
+    var box = function (cls, label, inner) {
+      return '  <div class="' + cls + '" style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:8px;border:2px solid ' + c.light + ';border-radius:12px;padding:8px 12px 10px;background:#fff;color:' + c.ink + ';">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + c.mid + ';">' + label + '</div>\n' + inner + '  </div>\n';
+    };
+    var line = function () { return '<span style="flex:1 1 auto;min-width:60px;border-bottom:2px solid ' + c.ink + ';height:22px;"></span>'; };
+    var blank = function (wd) { return '<span style="display:inline-block;width:' + wd + 'px;border-bottom:2.5px solid ' + c.ink + ';"></span>'; };
+    var row = function (cls, lead, rest) { return '    <div class="' + cls + '" style="display:flex;align-items:flex-end;gap:10px;font-size:16px;font-weight:700;line-height:1.3;"><span style="white-space:nowrap;">' + lead + '</span>' + rest + '</div>\n'; };
+    var nums = function (cls, list) { return '    <div class="' + cls + '" style="display:flex;flex-wrap:wrap;justify-content:space-around;gap:6px 14px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;">' + list.map(function (v) { return '<span style="padding:2px 9px;">' + v + '</span>'; }).join("") + '</div>\n'; };
+    var two = function (cls, list, one) { return '    <div style="display:flex;gap:4%;">\n' + list.map(function (v) { return '      <div class="' + cls + '" data-p="' + v[0] + ',' + v[1] + '" style="flex:1 1 0;display:flex;flex-direction:column;gap:7px;font-size:15px;font-weight:700;">' + one(v) + '</div>\n'; }).join("") + '    </div>\n'; };
+    var sub = function (lead) { return '<div style="display:flex;align-items:flex-end;gap:8px;"><span style="white-space:nowrap;">' + lead + '</span>' + line() + '</div>'; };
+    var h = "";
+    if (w.pairs) h += box("mdu-pairs", "🌈 Factor pairs — write every pair of numbers that multiply to make the number.", w.pairs.map(function (v) { return row("mdu-pair", "Factor pairs of " + v + ":", line()); }).join(""));
+    if (w.mults) h += box("mdu-mults", "🔢 Multiples — count on, then circle.", w.mults.map(function (v) { return row("mdu-mult", "The first six multiples of " + v + ":", line()); }).join("") +
+      '    <div style="font-size:14px;font-weight:700;">Circle every multiple of ' + w.circle.of + '.</div>\n' + nums("mdu-circle", w.circle.list));
+    if (w.primes) h += box("mdu-primes", "⭐ Prime or composite — circle every prime number.", nums("mdu-prime-list", w.primes) +
+      (w.pf || []).map(function (v) { return row("mdu-pf", "Write " + v + " as a product of primes: " + v + " =", line()); }).join(""));
+    if (w.gcf) h += box("mdu-gcf", "🤝 Greatest common factor — list the factors, circle the ones both have, write the greatest.", two("mdu-gcf-one", w.gcf, function (v) {
+      return sub("Factors of " + v[0] + ":") + sub("Factors of " + v[1] + ":") + '<div>Greatest common factor: ' + blank(60) + '</div>'; }));
+    if (w.lcm) h += box("mdu-lcm", "🪜 Least common multiple — list multiples of each until one matches, then write it.", two("mdu-lcm-one", w.lcm, function (v) {
+      return sub("Multiples of " + v[0] + ":") + sub("Multiples of " + v[1] + ":") + '<div>Least common multiple: ' + blank(60) + '</div>'; }));
+    return h;
+  }
+  // the grown-up's lines: [[label, answers], …] — every answer is worked out here
+  function mduFmKey(w) {
+    var out = [];
+    if (w.pairs) out.push(["Factor pairs", w.pairs.map(function (v) { return v + ": " + mduPairs(v).join(", "); }).join(" · ")]);
+    if (w.mults) { out.push(["Multiples", w.mults.map(function (v) { return v + ": " + [1, 2, 3, 4, 5, 6].map(function (i) { return v * i; }).join(", "); }).join(" · ")]);
+      out.push(["Multiples of " + w.circle.of, w.circle.list.filter(function (v) { return v % w.circle.of === 0; }).join(", ")]); }
+    if (w.primes) out.push(["Prime numbers", w.primes.filter(mduIsPrime).join(", ") || "none this week"]);
+    if (w.pf) out.push(["Product of primes", w.pf.map(function (v) { return v + " = " + mduPrimes(v).join(" \u00d7 "); }).join(" · ")]);
+    if (w.gcf) out.push(["Greatest common factor", w.gcf.map(function (v) { return v[0] + " and " + v[1] + ": " + mduGcf(v[0], v[1]) + " (both have " + mduCommon(v[0], v[1]).join(", ") + ")"; }).join(" · ")]);
+    if (w.lcm) out.push(["Least common multiple", w.lcm.map(function (v) { return v[0] + " and " + v[1] + ": " + mduLcm(v[0], v[1]); }).join(" · ")]);
+    return out;
+  }
+  var MDU_FM_HOW = "This page follows the factor and multiple cards of the Multiplying & Dividing drill, and only the kinds your child’s cards have reached. Factor pairs can come in any order, and 3 × 4 is the same pair as 4 × 3. A prime number has exactly two factors, 1 and itself, so 1 is not prime. If an answer is off, list the factors or count the multiples together and let your child fix it.";
+  function mduFmKeyRows(w) { return mduFmKey(w).map(function (k) { return '<div style="display:flex;gap:10px;font-size:12px;line-height:1.5;"><span style="flex:0 0 150px;font-weight:800;">' + mdpEsc(k[0]) + '</span><span>' + mdpEsc(k[1]) + '</span></div>'; }).join("\n"); }
+  // the 📚 library notebooks
+  function mduFmLbPage(o, w) {
+    return lbPage("Factors and Multiples — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Factors & Multiples", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;">\n' + mduFmBody(w, { mid: lbT().GM, light: lbT().GL, ink: LB_INK }) + '</div>\n', [lbEsc(o.name) + " · Factors & Multiples", "Week " + o.wn]);
+  }
+  function mduFmLbGuide(w) {
+    return ["🌈", "Factors and multiples — from the factor, multiple and prime cards of the ✖️ Multiplying &amp; Dividing Path drill (the Units tab), only the kinds those cards have reached. Answers — " +
+      mduFmKey(w).map(function (k) { return mdpEsc(k[0]) + ": " + mdpEsc(k[1]); }).join(". ") + "."];
+  }
+  // a notebook with its own colours (Ellis's, Lincoln's): the page, and a grown-up page with the answers; T = its unit colours
+  function mduFmThemePage(wn, w, T, answers) {
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🌈 Factors &amp; Multiples' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">Factors and Multiples' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">' + MDU_FM_HOW + '</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;">' + mduFmKeyRows(w) + '</div>\n'
+        : mduFmBody(w, { mid: T.GD, light: T.GL, ink: "#1c1c1e" })) + '</div>\n</div>';
+  }
+  // NB_MULDIVUP_END
   // NB_MULDIV_END
   // NB_LAFIRST_START — 📝 the Sentences and Words page prints the child's own Language Arts: First Steps cards as written work
   // (Andrew 2026-12-23, "go on all", to the 1st–2nd grade list: "Extend … Language Arts (young grammar)"; his rule 2026-12-18:
@@ -14758,6 +14985,8 @@ ${extraStrip || ""}
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    var mduL = mdpWeek(ctx, wn); if (mduL) parts.push(nbTag(ctx, mdpThemePage(wn, mduL, LN_UNIT, false), "week", "Multiplying and dividing"));   // NB_MULDIVUP: after My timeline (Multiply and Divide cards and stories, else nothing)
+    var mduLf = mduFmWeek(ctx, wn); if (mduLf) parts.push(nbTag(ctx, mduFmThemePage(wn, mduLf, LN_UNIT, false), "week", "Factors and multiples"));   // NB_MULDIVUP: right after it (factor, multiple and prime cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
@@ -14772,6 +15001,8 @@ ${extraStrip || ""}
     var cp1 = lnCompanionP1(weekNum, weekDates, cfg, dayAssignments, ctx.weekNotes || []);
     var cp2 = lnCompanionP2(weekNum, weekDates, cfg, passage, schoolDays, datesMap);
     if (msen) cp2 += "\n\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the Companion's own pages
+    if (mduL) cp2 += "\n\n\n" + mdpThemePage(wn, mduL, LN_UNIT, true);   // NB_MULDIVUP: the week's answers, on a Companion page of their own
+    if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -15617,6 +15848,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     spellNbPages(ctx, UNIT_INSERT_THEMES.ellis).forEach(function (p) { pages.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var lanw = lanWeek(ctx, wn); if (lanw) pages.push(nbTag(ctx, lanThemePage(UNIT_INSERT_THEMES.ellis, wn, lanw), "week", "Grammar"));   // NB_LANEXT: after the Spelling page, before the daily pages (Grammar Practice cards, else nothing)
     var mdpw = mdpWeek(ctx, wn); if (mdpw) pages.push(nbTag(ctx, mdpThemePage(wn, mdpw, UNIT_INSERT_THEMES.ellis, false), "week", "Multiplying and dividing"));   // NB_MULDIV: after Spelling (Multiply and Divide cards and stories, else nothing)
+    var mduEf = mduFmWeek(ctx, wn); if (mduEf) pages.push(nbTag(ctx, mduFmThemePage(wn, mduEf, UNIT_INSERT_THEMES.ellis, false), "week", "Factors and multiples"));   // NB_MULDIVUP: right after Multiplying & Dividing (factor, multiple and prime cards, else nothing)
 
     var dayAssignments = [];
     var dgPlan = dgWeekPlan(ctx.dailyGrams, wn, orderedDays, datesMap), dgTitle = (ctx.dailyGrams && ctx.dailyGrams.title) || "Daily Grams";
@@ -15644,6 +15876,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     if (msen) cp2 += "\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the parent pages
     var dgAns = dgAnswerPagesHtml("ellis", dgPlan, wn, dgTitle);
     if (mdpw) dgAns = (dgAns ? dgAns + "\n\n" : "") + mdpThemePage(wn, mdpw, UNIT_INSERT_THEMES.ellis, true);   // NB_MULDIV: the week's answers, on a grown-up page of their own (after the Daily Grams answers, when there are any)
+    if (mduEf) dgAns = (dgAns ? dgAns + "\n\n" : "") + mduFmThemePage(wn, mduEf, UNIT_INSERT_THEMES.ellis, true);   // NB_MULDIVUP: its answers, on a grown-up page of their own
     var out = { student: ellShell(pages.join("\n\n")), parent: ellShell(cp1 + "\n\n" + cp2 + (dgAns ? "\n\n" + dgAns : "") + (lanw ? "\n\n" + lanThemeParent(UNIT_INSERT_THEMES.ellis, wn, lanw) : "")) };   // NB_LANEXT: the Grammar answers, only with a Grammar page
     if (dgPlan) { out.dailyGramsCursor = dgPlan.cursor; if (dgPlan.warnings.length) out.warnings = dgPlan.warnings.slice(); }
     // ELLISBANKS: where each bank landed this week, so the app stores it and next week continues (nothing before a bank's start week)
@@ -18612,6 +18845,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var adsw = adsWeek(ctx, wn); if (adsw) { parts.push(nbTag(ctx, adsLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, adsw), "week", "Adding and subtracting")); guide.push(adsLbGuide(adsw)); }   // NB_ADDSUB: before End of week (Add and Subtract / Word Problems cards, else nothing)
     var bnw = bnWeek(ctx, wn); if (bnw) { parts.push(nbTag(ctx, bnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bnw), "week", "Big numbers")); guide.push(bnLbGuide(bnw)); }   // NB_BIGNUMS: right after Adding & Subtracting (the Big Numbers cards, else null → nothing new)
     var mdpw = mdpWeek(ctx, wn); if (mdpw) { parts.push(nbTag(ctx, mdpLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mdpw), "week", "Multiplying and dividing")); guide.push(mdpLbGuide(mdpw)); }   // NB_MULDIV: before End of week (Multiply and Divide cards and stories, else nothing)
+    var mduBf = mduFmWeek(ctx, wn); if (mduBf) { parts.push(nbTag(ctx, mduFmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mduBf), "week", "Factors and multiples")); guide.push(mduFmLbGuide(mduBf)); }   // NB_MULDIVUP: right after Multiplying & Dividing (factor, multiple and prime cards, else nothing)
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var frnw = frnWeek(ctx, wn); if (frnw) { parts.push(nbTag(ctx, frnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, frnw), "week", "Fractions and decimals")); guide.push(frnLbGuide(frnw)); }   // NB_FRACPATH: before End of week (Fractions / Decimals cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)

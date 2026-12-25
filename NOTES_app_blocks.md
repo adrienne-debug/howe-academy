@@ -2560,6 +2560,49 @@ built and done"): piece 1, the Multiplying and Dividing Path, with the 2nd grade
 - Not built: the Pre-K / K and Lincoln's notebooks; factors, multiples and prime numbers; area as rows and columns; one-tap
   start / weekly feed; the Burris and DeWalt copies.
 
+## MULDIVUP
+
+(New block, 2026-12-25.) Adrienne 2026-12-25, the go for the 5th–6th grade build ("so what we did for each age group to close
+th egaps please do for 5th 6th and then after you do research if u find holes of things and then they have lower levels that
+should have been learned and isnt covered then add those to the units and make sure all is hooked up to the lower subjects that
+would be applicable"): piece 1 of that build list, Bigger multiplying and dividing. It is NOT a new unit: it is stages 11 to 17
+of the ✖️ Multiplying & Dividing Path. Test `test_muldiv_up.js`; fixture `test_fixtures/muldiv_up_out.js` (`out` for index.html,
+`nb` for notebooks.js; opted into `control_chain.js`, "2026-12-25b"). `muldiv_path_out.js` calls it first, because the block sits
+INSIDE the MULDIVPATH block (just above `// MULDIVPATH_END`), and `test_muldiv_path.js` takes it out of both files first.
+
+- **No shared line changed in index.html.** The block keeps the path's own record function (`_mduBase`) and puts `mduRecord`
+  over `STARTER_UNITS.muldiv_path`: the ten stages and their 188 cards come out of the old function untouched (same stage, order,
+  back), and the new cards are numbered after them. starterVer 1 → 2, so a family's copy gets the stages through ＋ Add the new
+  stages (STARTERUP), by Mom's tap; no child's list or place is written by that.
+- **MDU_STAGES**, 192 cards: 11 Factors and multiples (40; 4th grade, the lower level the report found in no unit) · 12 Prime
+  and composite (36: 10 of its own and Math Fluency stage 8's 26 "Prime? 7" cards) · 13 Multiplying by two digits (26: times
+  10, 100 and 1,000, more two-digit times two-digit, three- and four-digit times two-digit) · 14 Dividing by a two-digit number
+  (36: by tens and hundreds, two-, three- and four-digit numbers by a two-digit number, with a leftover) · 15 Greatest common
+  factor (19) · 16 Least common multiple (19) · 17 Word problems with bigger numbers (16 stories).
+- **Three decks.** "Multiply and Divide" and "Multiply and Divide Stories" (the path's own) get more cards. "Math Facts" is
+  the SAME deck as the Math Fluency Path: stage 12 lists that path's "Prime or not?" family by its own names and backs (read
+  from `_mfpCards()`, never typed again), so a child who has those cards already holds them here and credit runs both ways.
+  No card is in two decks, so no SAME_CARDS row is needed. Lincoln's built-in decks have no card on these topics.
+- **MDUCORE** (`mduSolve`, `mduName`, `mduTimesKind`, `mduDivKind`, the factor helpers, `MDU_WORDS`) is the same text in
+  index.html and notebooks.js (the test holds them together). It reads only what `mdpSolve` does not: a card is tried with
+  `mdpSolve` first. Every back is worked out from the card's numbers, except the six word cards (`MDU_WORDS`, "What is a
+  factor?" …). A story's back is `mduStoryAns` (the path's own rules, plus "gcf" and "lcm" for a story about a common factor
+  or multiple). Numbers of four digits and more are written with commas. No card name has a period.
+- **flowAfter** on the record: `{unit:"math_fluency",stage:6,level:"done"}` — the path's place in the numbers family for
+  UNITFLOW (🧭 Unit paths, on unless Mom turns it off): stage 1, equal groups, starts by itself once the + and − facts are
+  done. A child placed past that stage is left alone, as UNITFLOW always does. No `gradeStart` here: the 5th–6th rows belong
+  to the "Get 5th–6th grade notebooks ready" thread (GRADESTARTS).
+- **Notebook** (notebooks.js **NB_MULDIVUP**, inside NB_MULDIV just above its end): four wraps teach the Multiplying & Dividing
+  page the bigger problems (`mdpSolve`, `mdpMake`, `mdpProb`, and eight kinds pushed onto `MDP_RANK`: p10, m32, m42, dT, d22,
+  d32, d42, dR2). A new weekly **Factors and multiples** page (`mduFmWeek`; nbTag "week", name "Factors and multiples"): factor
+  pairs, multiples to count on and circle, prime numbers to circle, a product of primes, greatest common factor, least common
+  multiple — only the parts the child's cards have reached, the child's own numbers first. It is in the 📚 library notebooks
+  (every band, right after Multiplying & Dividing; answers in the parent guide), Ellis's and Lincoln's. Lincoln's notebook
+  also gets the Multiplying & Dividing page, which it did not have (both after My timeline; answers in his Teaching Companion).
+- **Not done**: Lucy's and the Pre-K / K notebooks; a picture on the drill card (a factor rainbow); the 5th–6th grade starts,
+  the weekly feed, the pages-a-day table and Today's math for 5th–6th (the shared thread; the decks are the three above, the
+  page names "Multiplying and dividing" and "Factors and multiples"); divisibility rules; the Burris and DeWalt copies.
+
 ## MEASUREPATH
 
 (New block, 2026-12-22.) Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing ("Build four new units:
