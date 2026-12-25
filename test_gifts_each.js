@@ -33,7 +33,7 @@ console.log("\n# Shared: as it always was");
 start(); W.gfOpenPerson("k_ava"); ok("the row says 🤝 with Ben, one ✅ button", /🤝 with Ben/.test(html) && /gfNext\('a'\)/.test(html));
 W.gfNext("a"); ok("given to one = given to both", one({ status: "given" }) && by("k_ava").given === 1 && by("k_ben").given === 1, ups());
 start({}, () => W.gfEditItem("a")); ok("the sheet asks shared or split, Shared on; ✅ Given is a status", /gf-pick on" onclick="gfOwn\(0\)">🤝 Shared/.test(html) && /'given'\)">✅ Given</.test(html) && !/Who has theirs/.test(html));
-start({}, () => W.gfEditItem("b")); ok("a present for one person isn't asked", !/gfEach|gfOwn/.test(html));
+start({}, () => W.gfEditItem("b")); ok("a present for one person isn't asked", !/gfEach|gfOwn\(/.test(html));
 
 console.log("\n# Split, from the present");
 start({}, () => W.gfEditItem("a")); W.gfEach(1); ok("Split saves on the tap", one({ each: true }), ups());

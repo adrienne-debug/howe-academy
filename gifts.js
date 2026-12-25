@@ -62,6 +62,7 @@
 //   gifts/items/<iid>.each = true (given person by person) · .gave = {<pid>: true} (who already has their part, while someone is still waiting)
 // GIFTOWN (Andrew's fix 2026-12-25) — ✂️ split = each person's own present, with its own status, the price divided; see GIFTOWN_START:
 //   gifts/items/<iid>.splitOf = <iid of the present they were split from> (the same on each of them)
+// GIFTEXTRA (Andrew's ask 2026-12-25) — extras of a split pack wait in the 🗄 Stash; see GIFTEXTRA_START: gifts/items/<iid> {occ:"_hold", heldFrom, splitOf, extra:true}
 // GIFTSTMENU (Andrew's ask 2026-12-25) — tap the status under a present's name for a small menu of statuses; see GIFTSTMENU_START.
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
@@ -758,7 +759,7 @@ function ownField(f){   // on the present, under who it's for
   return h+'</div>';
 }
 function ownTheirs(pid){   // "For": someone who already has their own of this one → theirs opens, instead of a second one for them
-  const E=itemOpen(),x=E&&ownSibs(Object.assign({id:E.id},gfData.items[E.id])).find(y=>pidsOf(y).indexOf(pid)>=0);if(!x)return false;
+  const E=itemOpen(),x=E&&E.form.pids.length&&ownSibs(Object.assign({id:E.id},gfData.items[E.id])).find(y=>pidsOf(y).indexOf(pid)>=0);if(!x)return false;
   toast(names([pid])+" has their own — here it is");gfOwnOpen(x.id);return true;
 }
 function gfOwnMore(){gfOwnAdv=true;gfDraw();}
@@ -772,14 +773,52 @@ function gfOwn(on){
   const keep=ownJoin(E.id);if(keep)gfEditItem(keep);
 }
 function ownPriced(id,iu){   // ✏️ Fix prices → {<iid>: fields}: a split present's line price is for all of them
-  const it=gfData.items[id],G=ownGroup(Object.assign({id},it)),out={};if(G.length<2)return {[id]:iu};
+  const G=exGroup(id),out={};if(G.length<2)return {[id]:iu};   // GIFTEXTRA: the extras in the Stash carry their part too
+ 
   const w=G.map(x=>num(x.paid)||0),W=w.some(x=>x>0)?w:G.map(()=>1),c={};Object.keys(iu).forEach(k=>{c[k]=iu[k]==null?null:ownCut(iu[k],W);});
   G.forEach((x,i)=>{out[x.id]={};Object.keys(iu).forEach(k=>{out[x.id][k]=c[k]?c[k][i]||(k==="paid"?0:null):null;});});return out;
 }
-function ownPaid(id){const it=(gfData.items||{})[id]||{},G=ownGroup(Object.assign({id},it));return G.length<2?num(it.paid):G.some(x=>num(x.paid)!=null)?Math.round(G.reduce((a,x)=>a+(num(x.paid)||0),0)*100)/100:null;}
+function ownPaid(id){const it=(gfData.items||{})[id]||{},G=exGroup(id);return G.length<2?num(it.paid):G.some(x=>num(x.paid)!=null)?Math.round(G.reduce((a,x)=>a+(num(x.paid)||0),0)*100)/100:null;}
 function ownNames(id){const it=(gfData.items||{})[id]||{},G=ownGroup(Object.assign({id},it));return G.length<2?names(pidsOf(it)):names(G.reduce((a,x)=>a.concat(pidsOf(x)),[]));}
 Object.assign(window,{gfOwn,gfOwnMore,gfOwnOpen});
 // GIFTOWN_END
+// GIFTEXTRA_START — 🗄 extras of a split present for the Stash (Andrew 2026-12-25: "the split needs an option to also add more than one stash
+// person and each stash person shows as a stash option", then "u can keep what you added as an advanced option"): ▸ Advanced on a ✂️ split
+// present (or one for just one person, from a pack) → ＋ One for the Stash, as many as she likes.
+//   · Each one is a present of its own on hold (occ "_hold", nobody picked), so 🗄 Stash lists it by itself with its own "Bring in", and 📍 Where has it.
+//   · The price is divided again over everyone and the extras when they all cost the same so far; if she's changed one, the extra starts with no price.
+//   · What an extra cost isn't in this holiday's money until it's brought in (as with anything on hold). Taking one back out divides the price again.
+// Each tap = ONE update naming only these presents.
+function exGroup(id){const it=Object.assign({id},gfData.items[id]),k=it.splitOf||id;return allItems().filter(x=>ours(x)&&live(x)&&(x.id===id||x.splitOf===k)&&(x.occ===it.occ||exStash(x,it.occ)));}
+function exStash(x,oid){return x.occ===GF_HOLD&&!!x.extra&&x.heldFrom===oid;}
+function exEven(G,n){   // the price over n parts, when they're all the same so far → [{paid,plan,tax,disc}] · null = she's changed one
+  const out=[];for(let i=0;i<n;i++)out.push({});
+  for(const k of OWN_MONEY){const v=G.map(x=>num(x[k])).filter(x=>x!=null);if(!v.length)continue;if(v.length<G.length||Math.max.apply(null,v)-Math.min.apply(null,v)>0.011)return null;
+    ownCut(v.reduce((a,b)=>a+b,0),out.map(()=>1)).forEach((c,i)=>{out[i][k]=c;});}
+  return out;
+}
+function exSave(id,G,add,drop){
+  const L=G.filter(x=>x.id!==drop).concat(add?[add]:[]),M=exEven(G,L.length),up={};
+  L.forEach((x,i)=>{const o=Object.assign({},x);delete o.id;if(M)Object.assign(o,M[i]);if(x.id===id&&!o.splitOf&&L.length>1)o.splitOf=id;up[x.id]=o;});if(drop)up[drop]=null;
+  ownWrite(up);return !!M;
+}
+function gfExtraAdd(){
+  const E=itemOpen();if(!E||E.form.from||E.form.pids.length>1)return;itemLeave();const it=gfData.items[E.id],G=exGroup(E.id),s=it.status||"idea",x=Object.assign({},it,{id:uid(),occ:GF_HOLD,heldFrom:it.occ,extra:true,splitOf:it.splitOf||E.id,status:["idea","ordered"].indexOf(s)>=0?s:"here",ts:Date.now()});
+  ["pids","split","each","gave","wish","paper","giveAt","wasStatus"].concat(OWN_MONEY).forEach(k=>{delete x[k];});
+  const even=exSave(E.id,G,x);log("🗄 One more "+it.name+" for the Stash");toast(even?"🗄 One for the Stash":"🗄 One for the Stash — prices left as they are");gfEditItem(E.id);gfOwnAdv=true;gfDraw();
+}
+function gfExtraDrop(){
+  const E=itemOpen();if(!E)return;const it=gfData.items[E.id],X=exGroup(E.id).filter(x=>exStash(x,it.occ)).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];if(!X)return;
+  itemLeave();exSave(E.id,exGroup(E.id),null,X.id);log("🗄 One less "+it.name+" in the Stash");gfEditItem(E.id);gfOwnAdv=true;gfDraw();
+}
+function exField(f){
+  const id=gfEdit.id;if(!id||f.from||f.pids.length!==1||f.occ===GF_HOLD||!(gfData.items||{})[id])return "";const n=exGroup(id).filter(x=>exStash(x,f.occ)).length;
+  if(!gfOwnAdv&&!n)return '<div class="gf-f wide"><button class="gf-tool gf-mini" style="align-self:flex-start" onclick="gfOwnMore()">▸ Advanced</button></div>';
+  return '<div class="gf-f wide"><span>🗄 Extras for the Stash</span><div class="gf-picks" style="align-items:center"><button class="gf-pick" onclick="gfExtraDrop()"'+(n?'':' disabled style="opacity:.4"')+' aria-label="One less">−</button><b style="min-width:20px;text-align:center">'+n+'</b><button class="gf-pick" onclick="gfExtraAdd()">＋ One for the Stash</button></div>'+
+    '<div class="gf-sub" style="margin:4px 0 0">For a pack with more in it than people. Each extra waits in 🗄 Stash by itself, with its part of the price.</div></div>';
+}
+Object.assign(window,{gfExtraAdd,gfExtraDrop});
+// GIFTEXTRA_END
 // GIFTSTMENU_START — the status under a present's name is a button (Andrew's ask 2026-12-25: "it would be easier if that button when clicked
 // just showed a small menu to click the status change"): a tap opens a small menu of every status right under the present; a pick saves at
 // once (setStatus: ONE update of that present) and closes it. The same button or a tap anywhere else closes it. A ✂️ split present gives
@@ -867,7 +906,7 @@ function itemSheet(){
   const f=gfEdit.form;let h='<div class="gf-form">';
   h+='<label class="gf-f wide"><span>What</span><input value="'+esc(f.name)+'" placeholder="e.g. LEGO treehouse" oninput="gfSet(\'name\',this.value)"></label>';
   h+=orderPart(f);   // GIFTORDER: 🧾 where it was bought, its order and its receipt
-  h+=forPicker()+ownField(f)+splitField(f)+secPicker(f.occ)+kindField(f);   // SPLIT · WNWR
+  h+=forPicker()+ownField(f)+exField(f)+splitField(f)+secPicker(f.occ)+kindField(f);   // SPLIT · WNWR
   h+=fromField(f);   // FROMOTHERS: 🎁 Who's buying it? — Us, or someone else (then the two ticks stand in for the status)
   if(!f.from)h+='<div class="gf-f wide"><span>Status</span><div class="gf-picks">'+GF_STATUS.filter(s=>s[0]!=="given"||!eachIn(f)).map(s=>'<button class="gf-pick'+(f.status===s[0]?" on":"")+'" onclick="gfSetDraw(\'status\',\''+s[0]+'\')">'+esc(s[1])+'</button>').join("")+'</div></div>'+(eachIn(f)?gaveField(f):"");   // GIFTEACH
   h+=field("plan","Planned $","","money")+field("paid","Paid $","","money")+field("store","Store","e.g. Target")+field("link","Link","https://…")+field("due","📦 Coming by","","date");
