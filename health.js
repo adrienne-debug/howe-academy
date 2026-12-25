@@ -62,6 +62,7 @@ function hpgDone(items){ const due=items.filter(x=>x.due); return due.length?'<s
 // 📋 Today: everyone's health items due today, by person and time of day. The 🐾 Animals slot sits under the people.
 function hpgTodayHTML(){
   let h='<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Today’s health items for everyone. Tap a name for that person’s page.</div>';
+  /*HRT*/h+=hpgSlot("hrtCardHTML",typeof hrtCardHTML==="function"?hrtCardHTML:null,"mom");/*HRT_*/   // 🏠🚗 My routines, on the page Health opens on too
   /*HLK*/h+=hpgSlot("hlkCardHTML",typeof hlkCardHTML==="function"?hlkCardHTML:null);   // 🔍 Look at these (slice 3, HEALTHLOOK below)/*HLK_*/
   hpgPeople().forEach(w=>{ const items=hpgItems(w).filter(x=>x.due); let inner='', last=null;
     items.forEach(it=>{ if(it.slot!==last){ last=it.slot; inner+=hpgSlotHead(w,it.slot); } inner+=hpgLine(it,false); });
@@ -373,7 +374,8 @@ function healthPersonCardsHTML(who){
 // HEALTHROUT_START — 🏠🚗 My routines: a routine with steps for a home day and steps for a day she leaves the house, and the app picks which
 // from her own calendar (Mom's asks 2026-12-24: "i'd like it to look at my schedule and if i have co-op or any events out of the house it
 // uses the right combo", then "lets make a builder that uses this idea that says routine for if im leaving house in health do this if home do
-// this"). On Mom's Health page only, and only where WELLPRIV lets that device hold her private pages (wpHerOk): never on a kid's page, a kid's
+// this"). On Mom's Health page and, since 2026-12-25, at the top of 📋 Today, the page Health opens on ("why is it not in health part of moms
+// day": it was a tap away, behind the Mom chip), and only where WELLPRIV lets that device hold her private pages (wpHerOk): never on a kid's page, a kid's
 // tablet or Dad's page. The app ships with no routine in it and suggests no step or product: every word is hers, typed or pasted in the app.
 //   HOME OR LEAVING (hrtSay): leaving = that date has a co-op (coopsOnDate), a trip's away day (tripDay), or a calendar event that looks like
 //     going somewhere (hrtEvOut: it has a clock time, a travel time or a 🚪 Before leaving list; one waiting for her OK does not count). An
@@ -391,7 +393,7 @@ var HRT_DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturd
 function hrtOk(){ return typeof wpHerOk==="function"&&wpHerOk(); }
 function hrtLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
 function hrtId(id){ return /^[A-Za-z0-9_-]{1,40}$/.test(String(id||"")); }
-function hrtRedraw(){ if(typeof healthPageRedraw==="function"&&hpgWho==="mom") healthPageRedraw(); }
+function hrtRedraw(){ if(typeof healthPageRedraw==="function"&&(hpgWho==="mom"||hpgWho==="today")) healthPageRedraw(); }
 function hrtFed(){ if(!hrtF) hrtRedraw(); }   // new data never redraws the page under a routine being typed
 function hrtListen(){
   if(hrtOn||typeof db==="undefined"||!db) return; hrtOn=true;

@@ -4,7 +4,7 @@
  *
  * The WHOLE app runs in the vm sandbox (test_fixtures/house_world.js) on a made-up family. Made-up steps only: this repository is public.
  *   0. the code: her words, the date, targeted saves, nothing kept on the device, no routine shipped in it.
- *   1. who sees it: Mom's page on Mom's device; not a kid's or Dad's page, not a kid's device (which reads nothing).
+ *   1. who sees it: Mom's page and 📋 Today on Mom's device; not a kid's or Dad's page, not a kid's device (which reads nothing).
  *   2. the builder: new, errors, paste, save = ONE set; change keeps its place; delete = ONE remove; cancel = nothing.
  *   3. home or leaving: co-op, a trip, events of each kind, one waiting for her OK, and no calendar yet.
  *   4. the steps: every day + home / leaving, a special day, the night before (across a week's and a year's end).
@@ -48,8 +48,11 @@ const writesOf = (w, m) => w.since(m).filter(x => x.op !== "get" && x.op !== "on
   console.log("1. who sees it");
   page(); await w.flush(5000); page(); await w.flush(5000); let p = now();   // the chore history, then her routines, arrive; the page draws itself again
   ok("Mom's page: the card, empty, with ＋ New routine", count(p, "My routines") === 1 && /hrtNew\(\)/.test(p) && /Build a routine with steps/.test(p), p.slice(0, 300));
-  ok("not on a kid's page, Dad's page or 📋 Today", ["kid_a", "dad", "today"].every(k => !/My routines/.test(draw(A, k, true))));
-  B.run("haMomOff()"); draw(B, "mom", false);
+  const td = draw(A, "today", true);
+  ok("📋 Today, the page Health opens on: the same card, once, above everyone's items (her question 2026-12-25)", count(td, "My routines") === 1 && /hrtNew\(\)/.test(td) && td.indexOf("My routines") < td.lastIndexOf("hpgGo('kid_a')\" style"), td.indexOf("My routines"));
+  R("hrtNew()"); ok("…the builder opens there too, and Cancel closes it", /id="hrt-home"/.test(now()) && (R("hrtCancel()"), !/id="hrt-home"/.test(now())));
+  ok("not on a kid's page or Dad's page", ["kid_a", "dad"].every(k => !/My routines/.test(draw(A, k, true))));
+  B.run("haMomOff()"); draw(B, "today", false); draw(B, "mom", false);
   ok("a kid's device: no card, the routines are never read, and its taps do nothing", B.run('hrtCardHTML("mom")===""&&hrtOn===false') === true && (B.run("hrtNew()"), B.run("hrtF===null")) === true && B.run('hrtFlip("2026-11-18")') === false);
 
   console.log("2. the builder");
