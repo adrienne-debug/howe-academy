@@ -64,6 +64,7 @@
 //   gifts/items/<iid>.splitOf = <iid of the present they were split from> (the same on each of them)
 // GIFTEXTRA (Andrew's ask 2026-12-25) — extras of a split pack wait in the 🗄 Stash; see GIFTEXTRA_START: gifts/items/<iid> {occ:"_hold", heldFrom, splitOf, extra:true}
 // GIFTSTMENU (Andrew's ask 2026-12-25) — tap the status under a present's name for a small menu of statuses; see GIFTSTMENU_START.
+// GIFTCATSTATUS (Andrew's ask 2026-12-25) — on a person's page, one status for a whole category at once; see GIFTCATSTATUS_START.
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -254,8 +255,8 @@ function personView(o,pid){
   S.concat(mine.some(it=>known.indexOf(it.sec)<0)?[{id:"",emoji:"📦",name:"No section"}]:[]).forEach(s=>{
     const L=mine.filter(it=>(s.id?it.sec===s.id:known.indexOf(it.sec)<0)&&ownSharedPass(it)),ST=s.id?personTot(o.id,pid,s.id):null;
     h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(s.emoji||"")+' '+esc(s.name)+'</span><span class="gf-gsum">'+(ST?money(ST.paid)+(ST.budget!=null?' / '+money(ST.budget):''):'')+'</span>'+
-      (s.id?'<button class="gf-tool" onclick="gfNewItem(\''+esc(pid)+'\',\''+esc(s.id)+'\')">＋</button>':'')+'</div>'+(ST&&ST.budget!=null?'<div style="padding:0 14px">'+bar(ST)+'</div>':'')+
-      '<div class="gf-bd">'+(L.length?stepRows(L,pid):'<div class="gf-empty">'+(gfShF==="all"?'Nothing here yet.':'None of these here.')+'</div>')+'</div></div>';
+      (s.id?'<button class="gf-tool" onclick="gfNewItem(\''+esc(pid)+'\',\''+esc(s.id)+'\')">＋</button>':'')+catBtn(pid,s.id)+'</div>'+(ST&&ST.budget!=null?'<div style="padding:0 14px">'+bar(ST)+'</div>':'')+
+      '<div class="gf-bd">'+catMenu(pid,s.id)+(L.length?stepRows(L,pid):'<div class="gf-empty">'+(gfShF==="all"?'Nothing here yet.':'None of these here.')+'</div>')+'</div></div>';
   });
   h+=fromPart(o,pid);   // FROMOTHERS: 🎁 what someone else is buying them — after the sections, outside every total
   return h;
@@ -846,6 +847,38 @@ const STM_CSS=`
 .gf-item.gf-sto{flex-wrap:wrap;opacity:1}
 `;
 // GIFTSTMENU_END
+// GIFTCATSTATUS_START — a whole category at once (Andrew's ask 2026-12-25: "an option on the gifts categories to change all status in that
+// category for that person so each individual doesn't need to be changed"): on a person's page each category's heading has "Status ▾",
+// which opens the same small menu for every present showing in it. A pick saves at once and leaves an ↩ Undo in that category.
+//   · Presents already ✅ given, ↩ returned or ✕ dropped stay as they are.
+//   · Each present = the same ONE update a single pick makes (setStatus): a ✂️ split one changes only this person's part when it's ✅ Given.
+let gfCat=null,gfCatUndo=null;   // {pid,sid} of the open menu · {pid,sid,status,was:[{id,status,gave}]} the last one changed
+function catList(pid,sid){
+  const o=occ(curOcc());if(!o)return [];const known=secsFor(o,[pid]).map(s=>s.id);
+  return items(o.id).filter(it=>pidsOf(it).indexOf(pid)>=0&&(sid?it.sec===sid:known.indexOf(it.sec)<0)&&ownSharedPass(it)&&live(it)&&forPid(it,pid).status!=="given");
+}
+function catBtn(pid,sid){return !gfSelOn&&catList(pid,sid).length?'<button class="gf-tool" onclick="gfCatMenu(\''+esc(pid)+'\',\''+esc(sid)+'\')">Status ▾</button>':"";}
+function catMenu(pid,sid){
+  const on=x=>x&&x.pid===pid&&x.sid===sid&&x.oid===curOcc();
+  if(on(gfCat)&&!gfSelOn){const L=catList(pid,sid);if(!L.length)return "";
+    return '<div class="gf-stx" onclick="gfCatMenu()"></div><div class="gf-stm" style="margin-bottom:8px"><div class="gf-sub" style="margin:0 0 6px">Change '+(L.length===1?"this present":"all "+L.length+" presents")+' to:'+(L.some(it=>pidsOf(it).length>1&&!isEach(it))?" (🤝 shared ones change for everyone)":"")+'</div><div class="gf-picks">'+
+      GF_STATUS.map(s=>'<button class="gf-pick" onclick="gfCatPick(\''+s[0]+'\')">'+esc(s[1])+'</button>').join("")+'</div></div>';}
+  if(on(gfCatUndo)){const n=gfCatUndo.was.length;return '<div class="gf-sub" style="margin:0 0 8px;display:flex;align-items:center;gap:8px"><span>✓ '+n+' present'+(n===1?"":"s")+' → '+esc(st(gfCatUndo.status)[1])+'</span><button class="gf-tool gf-mini" onclick="gfCatBack()">↩ Undo</button></div>';}
+  return "";
+}
+function gfCatMenu(pid,sid){const same=gfCat&&gfCat.pid===pid&&gfCat.sid===sid;gfCat=pid&&!same?{pid,sid:sid||"",oid:curOcc()}:null;gfDraw();}
+function gfCatPick(status){
+  const C=gfCat;gfCat=null;if(!C||C.oid!==curOcc()||!GF_STATUS.some(s=>s[0]===status))return gfDraw();
+  const L=catList(C.pid,C.sid).filter(it=>(forPid(it,C.pid).status||"idea")!==status),was=L.map(it=>({id:it.id,status:it.status||"idea",gave:it.gave||null})),n=setStatus(L.map(it=>it.id),status,C.pid);
+  if(n){gfCatUndo=Object.assign({status,was},C);const s=secsFor(occ(C.oid),[C.pid]).find(x=>x.id===C.sid);log(((person(C.pid)||{}).name||"?")+" · "+(s?s.name:"No section")+": "+n+" present"+(n===1?"":"s")+" → "+st(status)[1]);}
+  if(gfMoreQ.length){moreNext();return;}gfDraw();   // BUYMORE
+}
+function gfCatBack(){   // ↩ Undo: only the ones still as that change left them
+  const U=gfCatUndo;gfCatUndo=null;if(!U)return;let n=0;
+  U.was.forEach(w=>{const it=(gfData.items||{})[w.id];if(!it||(forPid(it,U.pid).status||"idea")!==U.status)return;const up={status:w.status};if(JSON.stringify(it.gave||null)!==JSON.stringify(w.gave))up.gave=w.gave;saveUp(w.id,up);n++;});
+  if(n)log("↩ Undid: "+n+" present"+(n===1?"":"s")+" back from "+st(U.status)[1]);gfDraw();
+}
+// GIFTCATSTATUS_END
 
 function eveDone(oid,key){return !!(((gfData.eve||{})[oid]||{}).done||{})[key];}
 function eveLines(oid){const L=(((gfData.eve||{})[oid]||{}).lines)||{};return Object.keys(L).map(id=>Object.assign({id},L[id])).sort((a,b)=>(a.order||0)-(b.order||0));}
@@ -983,7 +1016,7 @@ function gfStartOcc(kind,name,date,extra){   // extra (GIFTS_OCC) = {for?, budge
   gfOcc=id;try{HA_LS.setItem("ha_gf_occ",id);}catch(e){}gfView="people";gfDraw();
 }
 function gfPickOcc(id){gfOcc=id;try{HA_LS.setItem("ha_gf_occ",id);}catch(e){}gfView="people";gfDraw();}
-function gfOpenPerson(pid){gfPid=pid;gfView="person";gfShF="all";gfShN=0;gfDraw();try{window.scrollTo(0,0);}catch(e){}}
+function gfOpenPerson(pid){gfPid=pid;gfCat=gfCatUndo=null;gfView="person";gfShF="all";gfShN=0;gfDraw();try{window.scrollTo(0,0);}catch(e){}}
 function gfBack(){gfView="people";gfDraw();}
 function defaultPaper(pids,sec,oid){const s=((occ(oid)||{}).secs||{})[sec];if(s&&s.paper)return s.paper;
   {const m=paperFor(pids,oid);if(m)return m.name;if(pids.length>1&&papers(oid).some(x=>x.pids.length))return "";}   // GIFTPAPER: the paper for exactly these people; once papers say who they're for, a shared present never borrows one kid's
@@ -3087,7 +3120,7 @@ window.renderGifts=function(el,ah){
   gfRoot=el;gfAh=ah||"";gfListen();gfDraw();
 };
 Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick,gfFromFormTick,gfFromTick,gfFromText,gfFromToldAll,gfFromTextNo,gfTagsToggle,gfSplitMode,gfSplitSet,gfPack,gfOpened,gfGivenAt,gfSpotPick,gfSendTo,gfBringIn,gfShareSet,gfShareSize,gfGo,gfSelToggle,gfPick,gfBulk,gfBulkIds,gfGather,gfEveTick,gfLineAdd,gfLineTick,gfLineDel,gfLinesCopy,gfEvenEdit,gfNeed,gfStartOcc,gfPickOcc,gfOpenPerson,gfBack,gfNewItem,gfEditItem,gfMove,gfSet,gfSetDraw,gfTogglePid,gfSecBudget,gfEachBudget,gfSecEdit,gfSecAdd,gfCancel,gfSave,gfDelete,gfNext,gfNewPerson,gfEditPerson,gfBudget,gfGroupBudget,gfNewGroup,gfNewOcc,gfOccEdit});
-Object.assign(window,{gfStMenu,gfStPick,gfAutoIn,gfEach:autoTap(gfEach),gfGave:autoTap(gfGave),gfSetDraw:autoTap(gfSetDraw),gfTogglePid:autoTap(gfTogglePid),gfNeed:autoTap(gfNeed),gfSplitMode:autoTap(gfSplitMode),gfFromPick:autoTap(gfFromPick),gfFromFormTick:autoTap(gfFromFormTick),
+Object.assign(window,{gfStMenu,gfStPick,gfCatMenu,gfCatPick,gfCatBack,gfAutoIn,gfEach:autoTap(gfEach),gfGave:autoTap(gfGave),gfSetDraw:autoTap(gfSetDraw),gfTogglePid:autoTap(gfTogglePid),gfNeed:autoTap(gfNeed),gfSplitMode:autoTap(gfSplitMode),gfFromPick:autoTap(gfFromPick),gfFromFormTick:autoTap(gfFromFormTick),
   gfDrop,gfPaperPid:autoTap(gfPaperPid),gfPaperAll:autoTap(gfPaperAll),gfOccFor:autoTap(gfOccFor),gfPdTick:autoTap(gfPdTick),gfPdDel:autoTap(gfPdDel)});   // GIFTAUTO · GIFTAUTOALL: a tapped option saves itself
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
   setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;},find:FIND_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
