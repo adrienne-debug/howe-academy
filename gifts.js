@@ -1182,7 +1182,7 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
   h+=occForPicker(f);   // GIFTS_OCC: whose birthday
   h+=field("name","Name","e.g. a birthday 2027")+field("date","Date","","date")+field("budget","Whole budget (optional)","","money");
   h+=remOrderField(f);   // GIFTS_REMIND: 🚚 her order-by date
-  if(gfEdit.id){h+='<div class="gf-f wide"><span>Sections</span>'+f.secs.map((s,i)=>'<div style="display:flex;gap:6px;margin-top:4px"><input style="width:56px" value="'+esc(s.emoji)+'" oninput="gfSecEdit('+i+',\'emoji\',this.value)"><input value="'+esc(s.name)+'" oninput="gfSecEdit('+i+',\'name\',this.value)"></div>').join("")+
+  if(gfEdit.id){h+='<div class="gf-f wide"><span>Sections</span>'+f.secs.map((s,i)=>'<div style="display:flex;gap:6px;margin-top:4px"><input style="width:56px" value="'+esc(s.emoji)+'" oninput="gfSecEdit('+i+',\'emoji\',this.value)"><input style="flex:1;min-width:0" value="'+esc(s.name)+'" oninput="gfSecEdit('+i+',\'name\',this.value)">'+secDelBtn(f,i)+'</div>').join("")+
     '<button class="gf-tool" style="margin-top:6px;align-self:flex-start" onclick="gfSecAdd()">＋ Section</button></div>';
     h+='<label class="gf-f wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto"'+(f.closed?" checked":"")+' onchange="gfSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>';}
   return h+'</div>';
@@ -1245,6 +1245,41 @@ function gfSecBudget(sid,v){if(gfEdit&&gfEdit.form.secs)gfEdit.form.secs[sid]=v;
 function gfEachBudget(sid,v){if(gfEdit&&gfEdit.form.each)gfEdit.form.each[sid]=v;}   // GIFTTUNE 4
 function gfSecEdit(i,k,v){if(gfEdit&&gfEdit.form.secs[i])gfEdit.form.secs[i][k]=v;}
 function gfSecAdd(){if(!gfEdit)return;gfEdit.form.secs.push({id:null,emoji:"🎁",name:""});gfDraw();}
+// GIFTSECDEL_START — 🗑 delete a section (Andrew's ask 2026-12-25: "i need the ability to delete sections"), in ✏️ Sections of a group and in a
+// holiday's own ✏️ (the kids' sections):
+//   · The presents in it are never deleted: they move to the first section that's left, and she's asked first, with how many and where. A
+//     group's moves its presents in every holiday (its sections last); a holiday's, only that holiday's.
+//   · A budget set for just that section goes with it (so a new section of the same name doesn't start with an old number).
+//   · There's always one left: a holiday's last one can't be deleted; a group's last one gives way to the plain 🎁 Gifts.
+// One it hasn't saved yet just goes. Otherwise ONE update naming only the section, its presents' .sec and its budgets.
+function secKids(){return gfEdit.kind==="occ";}
+function secRest(f,i){return f.secs.filter((x,k)=>k!==i&&x.id);}
+function secDelBtn(f,i){const s=f.secs[i];if(s.id&&(s.virtual||(!secRest(f,i).length&&(secKids()||s.id===GRP_GIFTS.id))))return "";return '<button class="gf-tool" title="Delete this section" aria-label="Delete this section" onclick="gfSecDel('+i+')">🗑</button>';}
+function secItems(sid){   // the presents in it: a group's by who they're for, a holiday's by the kids (or no one yet)
+  const id=gfEdit.id;return secKids()?allItems(id).filter(it=>it.sec===sid&&grpOfPids(pidsOf(it))==="kids"):allItems().filter(it=>it.sec===sid&&pidsOf(it).length&&grpOfPids(pidsOf(it))===id);
+}
+function secPlans(sid){   // the budgets set for just this section → [[oid,key,"sec"|"secEach"]]
+  const P=gfData.plan||{},id=gfEdit.id,g=secKids()?"kids":id,out=[];
+  Object.keys(P).filter(o=>!secKids()||o===id).forEach(o=>Object.keys(P[o]||{}).forEach(k=>["sec","secEach"].forEach(w=>{
+    if(((P[o][k]||{})[w]||{})[sid]==null)return;if(w==="secEach"?k==="g_"+g:(person(k)||{}).id&&((person(k).group||"other")===g))out.push([o,k,w]);})));
+  return out;
+}
+function gfSecDel(i){
+  const E=gfEdit,f=E&&(E.kind==="occ"||E.kind==="gsecs")&&E.id&&E.form;if(!f||!f.secs[i])return;const s=f.secs[i];
+  if(!s.id){f.secs.splice(i,1);gfDraw();return;}
+  if(!secDelBtn(f,i))return;sheetAuto();
+  const occasion=secKids(),R=occasion?node("occasions")[E.id]:node("groups")[E.id],path=(occasion?"occasions/":"groups/")+E.id,old=((R||{}).secs||{})[s.id];if(!old)return;
+  const left=Object.keys(R.secs).filter(k=>k!==s.id).map(k=>Object.assign({id:k},R.secs[k])).sort((a,b)=>(a.order||0)-(b.order||0)),to=left[0]||GRP_GIFTS;if(occasion&&!left.length)return;
+  const L=secItems(s.id),B=secPlans(s.id);
+  if(!confirm("Delete the section \""+old.name+"\"?"+(L.length?" Its "+plural(L.length,"present")+(L.length===1?" moves":" move")+" to "+to.name+".":"")+(B.length?" The budget set for it goes too.":"")))return;
+  const up={};R.secs=Object.assign({},R.secs);delete R.secs[s.id];if(!left.length)delete R.secs;up[path+"/secs/"+s.id]=null;
+  L.forEach(it=>{gfData.items[it.id].sec=to.id;up["items/"+it.id+"/sec"]=to.id;});
+  B.forEach(b=>{delete gfData.plan[b[0]][b[1]][b[2]][s.id];up["plan/"+b[0]+"/"+b[1]+"/"+b[2]+"/"+s.id]=null;});
+  write("gifts",up,"update");log("🗑 Deleted the section "+old.name+(L.length?" ("+L.length+" to "+to.name+")":""));
+  f.secs.splice(i,1);if(!left.length)f.secs.unshift(Object.assign({virtual:true},GRP_GIFTS));E.key=sheetKey(E);sheetOpen(E);E.changed=true;E.note="✓ Deleted";gfDraw();
+}
+Object.assign(window,{gfSecDel});
+// GIFTSECDEL_END
 function gfCancel(){   // ✕ and a tap outside
   const E=gfEdit;
   if(itemOpen())return itemDone();   // GIFTAUTO: they close it like Done
@@ -2415,7 +2450,7 @@ function gfGrpSecs(gid){gfEdit={kind:"gsecs",id:gid,form:{gid,giveAt:(((gfData.g
 function grpSecsSheet(){
   const f=gfEdit.form,g=groups().find(x=>x.id===f.gid)||{};
   return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">'+esc((g.emoji?g.emoji+" ":"")+(g.name||""))+' — these sections are for everyone in this group, every occasion. The kids keep the occasion\'s own sections.</div>'+
-    '<div class="gf-f wide"><span>Sections</span>'+f.secs.map((s,i)=>'<div style="display:flex;gap:6px;margin-top:4px"><input style="width:56px" value="'+esc(s.emoji)+'" oninput="gfSecEdit('+i+',\'emoji\',this.value)"><input value="'+esc(s.name)+'" placeholder="e.g. Stocking" oninput="gfSecEdit('+i+',\'name\',this.value)"></div>').join("")+
+    '<div class="gf-f wide"><span>Sections</span>'+f.secs.map((s,i)=>'<div style="display:flex;gap:6px;margin-top:4px"><input style="width:56px" value="'+esc(s.emoji)+'" oninput="gfSecEdit('+i+',\'emoji\',this.value)"><input style="flex:1;min-width:0" value="'+esc(s.name)+'" placeholder="e.g. Stocking" oninput="gfSecEdit('+i+',\'name\',this.value)">'+secDelBtn(f,i)+'</div>').join("")+
     '<button class="gf-tool" style="margin-top:6px;align-self:flex-start" onclick="gfSecAdd()">＋ Section</button></div>'+
     '<div class="gf-f wide">'+field("giveAt","🎁 Usually given at (blank = 🏠 home)","e.g. Grandma's house")+picks("giveAt",placeChoices())+'</div></div>';   // JOURNEY
 }
