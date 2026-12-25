@@ -12941,18 +12941,18 @@
     ["post", "💬", "I thought before I posted or sent a message", /post something|digital footprint|send a message when/i, ""],
     ["screen", "⏱️", "I put my screen away when time was up", /scrolling|screen time/i, ""]].forEach(function (r) { HSP_NB_HABITS.push(r); });
   // the week, as before, plus older: true for a child (not the Pre-K / K notebook) who holds a card of Stages 10–14
-  var hs56WasWeek = hspWeek;
+  var hs56OldWeek = hspWeek;
   hspWeek = function (ctx, wn, young) {
-    var w = hs56WasWeek(ctx, wn, young); if (!w || young) return w;
+    var w = hs56OldWeek(ctx, wn, young); if (!w || young) return w;
     w.older = ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) {
       return !!it && it.status !== "parked" && String(it.subject || "").trim() === HSP_NB_DECK && Object.prototype.hasOwnProperty.call(HS56_NB_OLDER, String(it.prompt || "").trim()); });
     return w;
   };
   function hs56Line(label) { return '    <div class="hs56-row" style="display:flex;align-items:flex-end;gap:10px;"><span style="font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;">' + label + '</span><span style="flex:1 1 0;min-width:60px;height:26px;border-bottom:2px solid var(--hsp-dark);"></span></div>\n'; }
   // the page's body, as before; for an older child the last box (the goal and its drawing) is the plan box
-  var hs56WasBody = hspBody;
+  var hs56OldBody = hspBody;
   hspBody = function (w, vars) {
-    var h = hs56WasBody(w, vars), at = (w && w.older) ? h.indexOf('  <div class="hsp-goal"') : -1; if (at < 0) return h;
+    var h = hs56OldBody(w, vars), at = (w && w.older) ? h.indexOf('  <div class="hsp-goal"') : -1; if (at < 0) return h;
     return h.slice(0, at) + '  <div class="hsp-goal hs56-plan" style="flex:1 1 auto;min-height:170px;background:#fff;border:2px solid var(--hsp-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;">\n' +
       '    <div style="' + HSP_NB_H + '">⭐ My plan for this week</div>\n' +
       hs56Line("One healthy or safe thing I will do:") + hs56Line("When and where:") + hs56Line("What could get in the way:") + hs56Line("What I will do then:") +
