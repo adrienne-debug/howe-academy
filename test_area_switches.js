@@ -161,9 +161,9 @@ const SETCHIP = /<button onclick="mpGoto\('sset'\)"[^>]*>⚙️ Settings<\/butto
   console.log("2. every family: only Settings moves");
   const was = await world(FX.family, FX.db, { index: INDEX_BEFORE });
   const now = {}, old = {};
-  // HEALTHPAGE (2026-12-05): the ❤️ Health tab now opens Health ▸ 📋 Today and Weigh-In's sub-row has a chip per person (test_health_page.js
+  // HEALTHPAGE (2026-12-05): the ❤️ Health tab now opens Health (on Mom's page since 2026-12-25) and Weigh-In's sub-row has a chip per person (test_health_page.js
   // checks both); read back to the old tab and row here so this test still compares only the area switches.
-  const hpgN = h => h.replace(/onclick="mpGoto\('health'\)"/g, "onclick=\"mpGoto('weigh')\"").replace(/<div id="mp-health-row"[\s\S]*?<\/div>/, '<div id="mp-health-row"></div>');
+  const hpgN = h => h.replace(/onclick="hpgGo\('mom'\)"([^>]*>❤️ Health<)/g, "onclick=\"mpGoto('weigh')\"$1").replace(/<div id="mp-health-row"[\s\S]*?<\/div>/, '<div id="mp-health-row"></div>');
   // PACEPAGE (2026-12-25): School's row has one more chip, 🎚 Pace (test_pace_page.js checks it); read back out of the row here.
   const paceN = h => h.replace(/<button onclick="mpSchoolOpen\('pace'\)"[^>]*>🎚 Pace<\/button>/g, "");
   // … and on 📊 Scores the 🎚 Minutes a day dial is now a line that points to the Pace page: both are cut out whole, so the rest of the page is still compared.

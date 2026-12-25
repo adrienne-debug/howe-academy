@@ -156,7 +156,7 @@ const LABELS = /Feed the fish|Scoop the litter|Fill the dog|Clean Pip|Brush the 
   ok("…the Medicines page's row has it too", /anGo\(''\)[^>]*>🐾 Animals/.test(draw(W, "meds")));
   ok("📋 Today's 🐾 slot: no animals listed yet, so one line inviting her to add them", /<div id="hpg-animals">[\s\S]*Add your animals to see their care here →/.test(h));
   let a = animalsPage(W, "");
-  ok("🐾 Animals: ❤️ Health lit, the 🐾 chip lit, ⚖️ Weigh-In and the people not lit", /onclick="mpGoto\('health'\)"[^>]*background:#2B7A78[^>]*>❤️ Health/.test(a) && /background:#DEF2F1[^>]*>🐾 Animals/.test(a) && !/background:#DEF2F1[^>]*>(⚖️ Weigh-In|📋 Today|Mom)</.test(a));
+  ok("🐾 Animals: ❤️ Health lit, the 🐾 chip lit, ⚖️ Weigh-In and the people not lit", /onclick="hpgGo\('mom'\)"[^>]*background:#2B7A78[^>]*>❤️ Health/.test(a) && /background:#DEF2F1[^>]*>🐾 Animals/.test(a) && !/background:#DEF2F1[^>]*>(⚖️ Weigh-In|📋 Today|Mom)</.test(a));
   ok("…no animals yet: \"No animals yet\" and ＋ Add an animal; every animal chore under \"Which animal is it for?\" (not the retired one)", /No animals yet/.test(a) && /＋ Add an animal/.test(a) && ANIMAL_IDS.every(id => a.indexOf("anTap('" + id + "')") >= 0) && !/hamster wheel/.test(a) && /Add your animals first, then tag each chore here/.test(a));
   ok("the Animals page is not a Today page (no jump row); it goes with the Health area", (W.R('mpSubView="animals"'), W.R("ssJumpOn()")) === false && W.R('J=AREA_VIEWS.animals; JSON.stringify(J)') === '["health"]');
 

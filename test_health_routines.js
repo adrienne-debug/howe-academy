@@ -46,6 +46,10 @@ const writesOf = (w, m) => w.since(m).filter(x => x.op !== "get" && x.op !== "on
   const cal = async o => { R("calendarData=Object.assign({holidays:{},vacations:{},kidOverrides:{},events:{}}," + J(o) + ")"); };
 
   console.log("1. who sees it");
+  ok("a fresh start: Health is set to open on Mom's page (2026-12-25)", R("hpgWho") === "mom");
+  { const c = A.ctx.document.getElementById("content"); draw(A, "kid_a", true); const tab = /<button onclick="([^"]*)"[^>]*>❤️ Health<\/button>/.exec(String(c.innerHTML));
+    R(tab ? tab[1] : ""); ok("a tap on the ❤️ Health tab, from a kid's page: Mom's page, the Mom chip lit, her card on it", !!tab && R("hpgWho") === "mom" && R("mpSubView") === "health", tab && tab[1]);
+    R("hpgGo('today')"); ok("…and 📋 Today is still one tap away", R("hpgWho") === "today"); }
   page(); await w.flush(5000); page(); await w.flush(5000); let p = now();   // the chore history, then her routines, arrive; the page draws itself again
   ok("Mom's page: the card, empty, with ＋ New routine", count(p, "My routines") === 1 && /hrtNew\(\)/.test(p) && /Build a routine with steps/.test(p), p.slice(0, 300));
   const td = draw(A, "today", true);

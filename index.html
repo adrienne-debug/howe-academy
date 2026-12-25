@@ -30920,7 +30920,7 @@ function mpSubnav(active){
   const tbtn=(on,click,lbl)=>`<button onclick="${click}" style="flex:1 1 auto;white-space:nowrap;padding:9px 6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:none;border-radius:9px;cursor:pointer;color:${on?'#fff':'#9ca3af'};background:${on?'#2B7A78':'transparent'};transition:all .2s">${lbl}</button>`;
   const kbtn=tbtn(kit,"mpGoto(mpKitchenLast())",'🍳 Kitchen'), sbtn=tbtn(sch,"mpSchoolOpen(mpSchoolLast())",'🎓 School');
   const home=(active==='plan'||active==='hq'||active==='gen'||active==='sset'), house=(active==='house'||active==='chores'), hlth=(active==='weigh'/*MEDS*/||active==='meds'/*MEDS_*/);   // MPGROUPS: each top tab with a sub-row
-  const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,/*HPG*/(typeof renderMPHealth==="function")?"mpGoto('health')":/*HPG_*/"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
+  const hbtn=tbtn(home,"mpGoto('plan')",'🏡 Home Base'), hsbtn=tbtn(house,"mpGoto('house')",'🧹 Household'), hlbtn=tbtn(hlth,/*HPG*/(typeof renderMPHealth==="function")?"hpgGo('mom')":/*HPG_*/"mpGoto('weigh')",'❤️ Health');   // ❤️ Health (was ⚖️ Weigh-In — now its first sub-tab)
   const bud=(typeof MP_BUDGET!=="undefined")?MP_BUDGET.indexOf(active)>=0:active==='gifts';   // BUDGETTAB: on Overview / Gifts / ESA the 💰 Budget tab is the lit one
   const gbtn=tbtn(bud,(typeof mpBudgetLast==="function")?"mpGoto(mpBudgetLast())":"mpGoto('gifts')",'💰 Budget');   // GIFTS (her ask 2026-11-20: "a new tab in Mom's Day called budget") · BUDGETTAB: reopens the last Budget page
   const sub=(kit&&typeof mpKitchenRow==="function")?mpKitchenRow(active):((sch&&typeof mpSchoolRow==="function")?mpSchoolRow(active):((bud&&typeof mpBudgetRow==="function")?mpBudgetRow(active):((typeof mpGroupRow==="function")?mpGroupRow(active):'')));   // MPSUBROW: inside the sticky element
@@ -31045,7 +31045,9 @@ function renderMPGroupPage(el){
 HA_LAZY_FILES.health="health.js";   // LAZYSPLIT: health.js, fetched the first time Health opens (haLazyReady knows hpgRender)
 AREA_VIEWS.health=["health"];       // 🧩 AREAS: switched off with ❤️ Health, like Weigh-In
 SS_OTHER_VIEWS.push("health");      // not a Today page: no jump row
-var hpgWho="today";   // the Health page showing: "today", a kid's key, "mom" or "dad" (this device's memory only, never saved)
+// ❤️ Health opens on Mom's own page, her chip lit (Mom, 2026-12-25: "if your on moms day you had to have pin so mom chip will be activated
+// no matter what"): the first time and on every tap of the ❤️ Health tab. 📋 Today and everyone else stay one tap away in the row.
+var hpgWho="mom";   // the Health page showing: "today", a kid's key, "mom" or "dad" (this device's memory only, never saved)
 function hpgPeople(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER.slice():[]).concat(["mom","dad"]); }
 function hpgName(w){ return (typeof hhWhoName==="function")?hhWhoName(w):String(w); }
 function hpgRowHTML(active,chip){   // the Health page draws mpSubnav('weigh') (❤️ Health lit, as for Weigh-In); which chip is lit is read here
