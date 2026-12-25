@@ -2764,6 +2764,41 @@ notebooks.js `NB_BEFOREALG` (right after `NB_FRACPATH_END`), test `test_before_a
 - **Left for the 5th–6th thread** (its lists): GST_AT row, one-tap and weekly feed, PT_BAND, Today's math decks, SAME_CARDS.
 - **Not done**: two-step equations on paper (the page keeps to one step), negative-number arithmetic (the ratios, percents and
   negative numbers unit), a real device check.
+## GEOVOL
+
+🧊 Geometry, volume and data: the Shapes Path and the Measure and Graphs Path grow up to 5th–6th grade, with the lower stages
+they lean on (Adrienne 2026-12-25, the 5th–6th readiness list, piece 5: "what we did for each age group to close th egaps please
+do for 5th 6th … if u find holes of things and then they have lower levels that should have been learned and isnt covered then
+add those to the units and make sure all is hooked up to the lower subjects that would be applicable").
+
+- index.html **GEOVOL** (right under MEASUREUP_END, inside STARTER_UNITS). It edits no other line: it wraps the two registry rows
+  (`STARTER_UNITS.measure_path`, `.shapes_path`), `meaPic`, `meaVis` and `spAngVis`, and adds one How-to. Nothing in it writes.
+- **Shapes Path**, starterVer 4 (`GVL_SHAPES`). 7 Shape families (3rd–4th: quadrilateral, rhombus, kinds of four-sided shape,
+  triangles by sides and by angles) · 8 Symmetry (3rd–4th: how many lines, which letters and shapes have one) · 9 Sorting shapes
+  (5th: is every square a rectangle, polygons, the angles of a triangle add to 180) · 10 Faces, edges and nets (5th–6th). Six new
+  picture names in the `Shapes` deck (Quadrilateral, Rhombus, Face, Edge, Vertex, Net of a cube; drawn by `gvlShape`) and 63
+  question cards in a second deck, **`Shape Families`** (flip, text only: the drill draws pictures for Shapes names only).
+  A trapezoid here has only ONE pair of parallel sides, in every card that asks.
+- **Measure and Graphs Path**, starterVer 3 (`GVL_STAGES`). 16 Volume · 17 Changing units with decimals · 18 Area of triangles
+  and parallelograms (and a trapezoid) · 19 Surface area · 20 Mean, median, mode and range · 21 Dot plots and histograms. 97 cards,
+  ordered after the 191 that were there. A card name is a database key, so a decimal is only ever on a card's back.
+- **Hooked to what was there**: Stage 18's rule card is Ellis's built-in `Measurements` card `area of triangle`, name for name and
+  back for back (MEASUREUP left it out as "past this path"), so his whole Measurements deck is now inside the path and his hook-up
+  plan counts it as a later card. Two more rule cards join that deck (`volume of a box`, `area of parallelogram`). Lincoln's
+  built-in decks hold no shape or measuring card, so there is no hook-up row for him.
+- Every back is worked out from the card's own numbers or picture (the test works each one out again). Pictures (`GVLDRAW`, the
+  same text in notebooks.js): `gvlBox` (cubes · sides), `gvlFlat` (triangle, parallelogram, trapezoid; sides · grid), `gvlNet`,
+  `gvlDots`, `gvlHist`, `gvlShape`. A picture never shows the answer: a box shows cubes or its three lengths, a flat shape its base
+  and height, a plot its dots.
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages on each path (STARTERUP; record writes only, no kid's
+  list). A child on an earlier stage keeps stage, cards and count.
+- **Not here on purpose**: no grade start, one-tap or weekly feed (the 5th–6th notebook work owns those tables; suggested starts
+  5th = Shapes 9 / Measure 16, 6th = Shapes 10 / Measure 18). No `flowAfter`: both paths start in kindergarten and are already in
+  the measure family through UFAM_UNITS, so a path step would start them for children who are far past stage 1.
+- Left: circles (pi) and volume with fractions (7th grade); box plots; half-unit dot plots; the paths' copies for the other two
+  families; a look on a real tablet.
+- Tests: `test_geo_vol.js`; fixture `test_fixtures/geo_vol_out.js` (called first by `measure_up_out.js` and `shapes_ang_out.js`;
+  the older Shapes and Measure tests take it out at load).
 
 ## FRACPATH
 

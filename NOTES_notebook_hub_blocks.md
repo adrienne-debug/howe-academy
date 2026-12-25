@@ -1768,6 +1768,27 @@ grade. Right after SPELLIT_END (test_spell_it pins SPELLIT right after LIBREAD_E
   mixes, none past the page.
 - Not done: these pages are not on the built-in 4th and 6th grade notebooks; no day picker (they print with the week's pages).
 
+## NB_GEOVOL
+
+🧊 The paper side of GEOVOL (Adrienne 2026-12-25, the 5th–6th readiness list, piece 5; her rule 2026-12-18: everything on paper
+comes from a unit that is on and feeds the drill). One block right under OLDERUNITS_END, plus two marked lines in generateLincoln.
+
+- **Measure and graphs page**: six new kinds pushed on the end of `MEA_KINDS` (`vol dec tri sur avg dot`), through wrappers of
+  `meaNbKind` / `meaNbBox` / `meaWeek`, as NB_MEASUREUP does. `gvlScan` gates inside a kind by the cards the child holds: cubes
+  only until the length × width × height cards arrive, metric only, no trapezoid, no median or mean, no histogram.
+- **Lines and angles page**: six new kinds of box (`qf` four-sided shapes, `tk` kinds of triangle, `sm` symmetry, `srt` always /
+  sometimes / never, `asm` missing angle, `sol` faces, edges and nets) through a wrapper of `lnaWeek`. A kind being learned goes
+  first (two at most), one of the page's own boxes always keeps a place, three boxes at most. Sentences and solids are only the
+  ones the child holds a card for. The page is never called Shape parts once one of these cards is held.
+- Both pages already print in every library notebook (the 5th–6th one included), so they need no new line there and no new tag:
+  the tags stay `Measure and graphs` and `Lines and angles`.
+- **Lincoln's own notebook** (`gvlThemePages`): the same two pages in his notebook's colours when he holds such a card, and one
+  grown-up page ("Measuring and shapes answers") in his Teaching Companion. With the cards he has today nothing prints and his
+  notebook is byte for byte the same. Ellis's own notebook is not given the pages (not asked).
+- `juSvgShape` is wrapped so the six new Shapes names draw in a Pre-K / K notebook instead of the NO DRAWING box.
+- `GVLDRAW` is the same text as in index.html (the test compares). Answers go to the parent guide line, box by box.
+- Left: no day picker; real paper and tablet not looked at (cloud browser pictures only).
+
 ## YOUNGPAGE
 
 🧒 The 📚 1st–2nd grade notebook's pages fit a 6 to 7 year old (Andrew 2026-12-24: "okay yes lets do that", to "bigger type,

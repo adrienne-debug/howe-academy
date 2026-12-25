@@ -62947,6 +62947,227 @@ if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO.Measurements) STARTER_HOWT
 // his perimeter and area cards (stages 12 and 13) stay and count when he gets there; strayOk — a card past this path stays as it is.
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH.measure_path={ ellis:{stage:9,fill:true,strayOk:true,keepLater:true,noCards:"First tap \uFF0B Add the new stages on this unit \u2014 the Unit sizes stage comes with it. Then hook up Ellis."} };
 // MEASUREUP_END
+// GEOVOL_START — 🧊 Geometry, volume and data: the Shapes Path and the Measure and Graphs Path grow up to 5th–6th grade (Adrienne
+// 2026-12-25, on the 5th–6th readiness list, piece 5: "so what we did for each age group to close th egaps please do for 5th
+// 6th and then after you do research if u find holes of things and then they have lower levels that should have been learned
+// and isnt covered then add those to the units and make sure all is hooked up to the lower subjects that would be applicable";
+// her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the
+// Shapes Path stopped at measuring angles and the Measure and Graphs Path at area of rectangles and line plots (4th grade).
+//   Shapes Path, after Stage 6 — the two lower stages the check found missing (3rd–4th), then 5th–6th:
+//     7 Shape families (3rd–4th: four-sided shapes by what they have, triangles by sides and by angles) · 8 Symmetry (3rd–4th) ·
+//     9 Sorting shapes (5th: is every square a rectangle, angles inside a shape, polygons) · 10 Faces, edges and nets (5th–6th)
+//   Measure and Graphs Path, after Stage 15:
+//     16 Volume (5th) · 17 Changing units with decimals (5th) · 18 Area of triangles and parallelograms (6th) ·
+//     19 Surface area (6th) · 20 Mean, median, mode and range (6th) · 21 Dot plots and histograms (6th)
+// The Shapes Path gets a second deck, "Shape Families" (flip: a question on the front, its answer on the back); six new names
+// with pictures join its "Shapes" deck (Quadrilateral, Rhombus, Face, Edge, Vertex, Net of a cube). Ellis's own "area of
+// triangle" card (Measurements deck, the one MEASUREUP left past the path) is Stage 18's rule card, name for name and back for
+// back, so he keeps its credit when he gets there. Lincoln has no shape or measuring cards, so nothing of his is renamed.
+// A child already on either path keeps their stage and every card: nothing is renumbered or re-ordered, the new cards are
+// ordered after the ones that were there. A family's copy gets the stages only by Mom's tap on ＋ Add the new stages
+// (starterVer 3 → 4 on the Shapes Path, 2 → 3 on Measure and Graphs; no kid's list is written). Every back with a number is
+// worked out here from the card's own numbers or picture, and a picture never shows its answer. No card name has a "." in it
+// (a name is a database key), so a decimal is only ever on a back. A trapezoid here has only ONE pair of parallel sides.
+// notebooks.js keeps the same drawings (NB_GEOVOL; test_geo_vol.js holds the two together) and prints a box for each new kind
+// on the weekly Measure and graphs page and the Lines and angles page (📚 library notebooks and Lincoln's own).
+// This block edits no other line (it wraps the two registry rows, meaPic, meaVis and spAngVis) and writes nothing.
+// More: NOTES_app_blocks.md § GEOVOL.
+// GVLDRAW_START — the pictures of the 5th–6th stages (the same text in index.html GEOVOL and notebooks.js NB_GEOVOL; test_geo_vol.js holds the two together)
+function gvlLn(x1, y1, x2, y2, w, dash) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1e293b" stroke-width="' + (w || 1.5) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
+function gvlPoly(pts, fill) { return '<polygon points="' + pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + fill + '" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>'; }
+// a box l long, wd wide (going back) and h tall: mode "cubes" = every unit cube's edges drawn in, to count (no numbers) ·
+// "sides" = the plain box with its three lengths written on it
+function gvlBox(l, wd, h, mode, w) {
+  var U = 26, dx = 13, dy = 9, x0 = 30, y0 = 16 + wd * dy, X = x0 + l * U, Y = y0 + h * U, i;
+  var s = gvlPoly([[x0, y0], [X, y0], [X, Y], [x0, Y]], "#dbeafe") + gvlPoly([[x0, y0], [x0 + wd * dx, y0 - wd * dy], [X + wd * dx, y0 - wd * dy], [X, y0]], "#eff6ff") + gvlPoly([[X, y0], [X + wd * dx, y0 - wd * dy], [X + wd * dx, Y - wd * dy], [X, Y]], "#bfdbfe");
+  if (mode === "cubes") {
+    for (i = 1; i < l; i++) s += gvlLn(x0 + i * U, y0, x0 + i * U, Y) + gvlLn(x0 + i * U, y0, x0 + i * U + wd * dx, y0 - wd * dy);
+    for (i = 1; i < h; i++) s += gvlLn(x0, y0 + i * U, X, y0 + i * U) + gvlLn(X, y0 + i * U, X + wd * dx, y0 + i * U - wd * dy);
+    for (i = 1; i < wd; i++) s += gvlLn(x0 + i * dx, y0 - i * dy, X + i * dx, y0 - i * dy) + gvlLn(X + i * dx, y0 - i * dy, X + i * dx, Y - i * dy);
+  } else s += meaTxt(x0 + l * U / 2, Y + 20, l, 17) + meaTxt(x0 - 14, y0 + h * U / 2 + 6, h, 17) + meaTxt(X + wd * dx / 2 + 13, Y - wd * dy / 2 + 14, wd, 17);
+  return meaSvg(w, X + wd * dx + 34, Y + 30, s);
+}
+// a flat shape with its height as a dashed line: kind "tri" (base a, height h) · "para" (base a, height h) · "trap" (top a,
+// bottom b, height h). mode "sides" = its lengths written on it · "grid" = on unit squares, no numbers
+function gvlFlat(kind, a, b, h, mode, w) {
+  var U = 24, x0 = 34, y0 = 30, Y = y0 + h * U, wide = kind === "trap" ? b : a, k = kind === "tri" ? Math.max(1, Math.round(a / 3)) : kind === "para" ? 2 : Math.max(1, Math.floor((b - a) / 2)), i, s = "", pts, hx;
+  var cols = wide + (kind === "para" ? k : 0), vw = cols * U + 68;
+  if (mode === "grid") { for (i = 0; i <= cols; i++) s += '<line x1="' + (x0 + i * U) + '" y1="' + y0 + '" x2="' + (x0 + i * U) + '" y2="' + Y + '" stroke="#cbd5e1" stroke-width="1.2"/>';
+    for (i = 0; i <= h; i++) s += '<line x1="' + x0 + '" y1="' + (y0 + i * U) + '" x2="' + (x0 + cols * U) + '" y2="' + (y0 + i * U) + '" stroke="#cbd5e1" stroke-width="1.2"/>'; }
+  if (kind === "tri") { pts = [[x0, Y], [x0 + a * U, Y], [x0 + k * U, y0]]; hx = x0 + k * U; }
+  else if (kind === "para") { pts = [[x0, Y], [x0 + a * U, Y], [x0 + (a + k) * U, y0], [x0 + k * U, y0]]; hx = x0 + k * U; }
+  else { pts = [[x0, Y], [x0 + b * U, Y], [x0 + (k + a) * U, y0], [x0 + k * U, y0]]; hx = x0 + k * U; }
+  s += gvlPoly(pts, mode === "grid" ? "none" : "#dbeafe") + gvlLn(hx, y0, hx, Y, 2, "5 4") + '<polyline points="' + (hx + 8) + ',' + Y + ' ' + (hx + 8) + ',' + (Y - 8) + ' ' + hx + ',' + (Y - 8) + '" fill="none" stroke="#1e293b" stroke-width="1.5"/>';
+  if (mode !== "grid") { s += meaTxt(x0 + wide * U / 2, Y + 20, wide, 17) + meaTxt(hx + 14, y0 + h * U / 2 + 4, h, 17); if (kind === "trap") s += meaTxt(x0 + (k + a / 2) * U, y0 - 8, a, 17); }
+  return meaSvg(w, vw, Y + 30, s);
+}
+// the net of a box l long, wd wide and h tall (its six faces unfolded flat): mode "grid" = every face on unit squares, to
+// count (no numbers) · "sides" = the three lengths written on it
+function gvlNet(l, wd, h, mode, w) {
+  var U = 20, x0 = 30, y0 = 26, i, j, s = "", F = [[h, 0, l, h], [0, h, h, wd], [h, h, l, wd], [h + l, h, h, wd], [h + l + h, h, l, wd], [h, h + wd, l, h]];
+  F.forEach(function (f, n) {
+    var x = x0 + f[0] * U, y = y0 + f[1] * U;
+    s += '<rect x="' + x + '" y="' + y + '" width="' + (f[2] * U) + '" height="' + (f[3] * U) + '" fill="' + (n % 2 ? "#eff6ff" : "#dbeafe") + '" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>';
+    if (mode === "grid") { for (i = 1; i < f[2]; i++) s += gvlLn(x + i * U, y, x + i * U, y + f[3] * U, 1); for (j = 1; j < f[3]; j++) s += gvlLn(x, y + j * U, x + f[2] * U, y + j * U, 1); }
+  });
+  if (mode !== "grid") s += meaTxt(x0 + (h + l / 2) * U, y0 - 7, l, 16) + meaTxt(x0 + h * U - 10, y0 + h * U / 2 + 5, h, 16) + meaTxt(x0 - 12, y0 + (h + wd / 2) * U + 5, wd, 16);
+  return meaSvg(w, (2 * h + 2 * l) * U + 60, (2 * h + wd) * U + 44, s);
+}
+// a dot plot: a number line from lo to hi with one dot for each number in the data (counts[0] is how many at lo); blank = the
+// line alone, for the child's own dots
+function gvlDots(title, unit, lo, hi, counts, w, blank) {
+  var n = hi - lo + 1, vw = n * 40 + 40, s = meaTxt(vw / 2, 18, title, 15), i, j, x;
+  s += '<line x1="12" y1="150" x2="' + (vw - 12) + '" y2="150" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+  for (i = 0; i < n; i++) { x = 40 + i * 40; s += '<line x1="' + x + '" y1="144" x2="' + x + '" y2="156" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(x, 173, lo + i, 14);
+    if (!blank) for (j = 0; j < counts[i]; j++) s += '<circle cx="' + x + '" cy="' + (133 - j * 19) + '" r="7.5" fill="#1e293b"/>'; }
+  return meaSvg(w, vw, 194, s + meaTxt(vw / 2, 190, unit, 11, "middle", 600));
+}
+// a histogram: bars that touch, one for each group of numbers (bins = the groups' names, counts = how many in each); the side
+// counts by `step`; blank = the empty frame for the child to color
+function gvlHist(title, unit, bins, counts, step, w, blank) {
+  var n = bins.length, slot = 270 / n, s = meaTxt(176, 18, title, 15), i, j, bh;
+  for (j = 0; j <= 8; j++) s += '<line x1="40" y1="' + (206 - j * 22) + '" x2="312" y2="' + (206 - j * 22) + '" stroke="' + (j ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (j ? 1.5 : 2.5) + '"/>' + meaTxt(32, 210 - j * 22, j * step, 12, "end", 700);
+  for (i = 0; i < n; i++) { bh = counts[i] / step * 22;
+    s += ((!blank && bh) ? '<rect x="' + (41 + i * slot).toFixed(1) + '" y="' + (206 - bh) + '" width="' + slot.toFixed(1) + '" height="' + bh + '" fill="#93c5fd" stroke="#1e293b" stroke-width="2"/>' : "") + meaTxt((41 + i * slot + slot / 2).toFixed(1), 223, bins[i], 12, "middle", 700); }
+  return meaSvg(w, 320, 246, s + '<line x1="40" y1="30" x2="40" y2="206" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(176, 241, unit, 11, "middle", 600));
+}
+// the picture of a Shapes Path name from stages 7 and 10 (inside an 80 × 80 svg); null for any other name.
+// S = { ink, hot, fill, sw, th }
+function gvlShape(name, S) {
+  var n = String(name == null ? "" : name).trim().toLowerCase().replace(/[\s_-]+/g, " ");
+  var pg = function (pts, fill) { return '<polygon points="' + pts + '" fill="' + (fill || S.fill) + '" stroke="' + S.ink + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/>'; };
+  var tick = function (a, b) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + S.ink + '" stroke-width="' + S.th + '" stroke-linecap="round"/>'; };
+  var cube = function (front) { return pg("12,26 46,26 46,60 12,60", front) + pg("46,26 66,12 66,46 46,60") + pg("12,26 32,12 66,12 46,26"); };
+  if (n === "quadrilateral") return pg("12,24 56,12 70,58 22,68");
+  if (n === "rhombus") return pg("8,60 48,60 72,28 32,28") + tick([28, 56], [28, 64]) + tick([52, 24], [52, 32]) + tick([16.8, 41.6], [23.2, 46.4]) + tick([56.8, 41.6], [63.2, 46.4]);
+  if (n === "face") return cube("none") + '<polygon points="12,26 46,26 46,60 12,60" fill="' + S.hot + '" fill-opacity="0.45" stroke="' + S.hot + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/>';
+  if (n === "edge") return cube() + '<line x1="46" y1="26" x2="46" y2="60" stroke="' + S.hot + '" stroke-width="' + (S.sw * 2.4) + '" stroke-linecap="round"/>';
+  if (n === "vertex") return cube() + '<circle cx="46" cy="26" r="5" fill="' + S.hot + '" stroke="' + S.ink + '" stroke-width="' + S.th + '"/>';
+  if (n === "net of a cube") return [[32, 8], [16, 24], [32, 24], [48, 24], [32, 40], [32, 56]].map(function (p) { return '<rect x="' + p[0] + '" y="' + p[1] + '" width="16" height="16" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + (S.sw * 0.8) + '" stroke-linejoin="round"/>'; }).join("");
+  return null;
+}
+// GVLDRAW_END
+const GVL_FAM="Shape Families";
+// The Shapes Path's new stages: names = the new picture cards of the "Shapes" deck, [family, names]; fams = the "Shape Families"
+// cards, [family, [question, answer]].
+const GVL_SHAPES=[
+  {n:7,label:"Shape families",names:[["Four-sided shapes",["Quadrilateral","Rhombus"]]],fams:[
+    ["Four-sided shape names",[["How many sides does a quadrilateral have?","4"],["Which four-sided shape has 4 equal sides and 4 right angles?","A square"],["Which four-sided shape has 4 right angles, 2 long sides and 2 short sides?","A rectangle"],
+      ["Which four-sided shape has 4 equal sides and no right angles?","A rhombus"],["Which four-sided shape has 2 pairs of parallel sides and no right angles?","A parallelogram"],["Which four-sided shape has only 1 pair of parallel sides?","A trapezoid"],
+      ["Which four-sided shape has 2 short sides that touch and 2 long sides that touch?","A kite"]]],
+    ["Triangles by their sides",[["What is a triangle with 3 equal sides called?","Equilateral"],["What is a triangle with only 2 equal sides called?","Isosceles"],["What is a triangle with no equal sides called?","Scalene"]]],
+    ["Triangles by their angles",[["What is a triangle with 1 right angle called?","A right triangle"],["What is a triangle with 3 angles smaller than a right angle called?","An acute triangle"],["What is a triangle with 1 angle bigger than a right angle called?","An obtuse triangle"]]]]},
+  {n:8,label:"Symmetry",names:[],fams:[
+    ["Lines of symmetry",[["How many lines of symmetry does a square have?","4"],["How many lines of symmetry does a rectangle have?","2"],["How many lines of symmetry does an equilateral triangle have?","3"],["How many lines of symmetry does an isosceles triangle have?","1"],
+      ["How many lines of symmetry does a rhombus have?","2"],["How many lines of symmetry does a parallelogram have?","None"],["How many lines of symmetry does a regular hexagon have?","6"],["How many lines of symmetry does a circle have?","Too many to count"]]],
+    ["Symmetry in letters",[["Does the capital letter A have a line of symmetry?","Yes"],["Does the capital letter F have a line of symmetry?","No"],["Does the capital letter M have a line of symmetry?","Yes"],["Does the capital letter R have a line of symmetry?","No"],["How many lines of symmetry does the capital letter H have?","2"]]],
+    ["What symmetry means",[["What is a line of symmetry?","A fold line: halves match"],["A shape folds in half and both halves match: what word tells about it?","Symmetric"]]]]},
+  {n:9,label:"Sorting shapes",names:[],fams:[
+    ["Shapes inside shapes",[["Is every square a rectangle?","Yes: 4 right angles"],["Is every rectangle a square?","No: sides can differ"],["Is every square a rhombus?","Yes: 4 equal sides"],["Is every rhombus a square?","No: angles can differ"],
+      ["Is every rectangle a parallelogram?","Yes: 2 parallel pairs"],["Is every parallelogram a rectangle?","No: needs right angles"],["Is every rhombus a parallelogram?","Yes: 2 parallel pairs"],["Is a trapezoid a parallelogram?","No: 1 parallel pair"],["Is every square a quadrilateral?","Yes: it has 4 sides"]]],
+    ["Triangle facts",[["Can a triangle have 2 right angles?","No"],["Can a right triangle be isosceles?","Yes"],["Can an equilateral triangle be a right triangle?","No: each angle is 60"],["Can an obtuse triangle be isosceles?","Yes"]]],
+    ["Angles inside a shape",[["What do the 3 angles of a triangle add up to?","180 degrees"],["What do the 4 angles of a quadrilateral add up to?","360 degrees"],["How big is each angle of an equilateral triangle?","60 degrees"],
+      ["A triangle has angles of 90 and 30 degrees: how big is the third angle?",null,[90,30]],["A triangle has angles of 70 and 60 degrees: how big is the third angle?",null,[70,60]],["A triangle has angles of 100 and 45 degrees: how big is the third angle?",null,[100,45]]]],
+    ["Polygons",[["What is a flat closed shape with straight sides called?","A polygon"],["What is a polygon with all sides equal and all angles equal called?","A regular polygon"],["Is a circle a polygon?","No: no straight sides"]]]]},
+  {n:10,label:"Faces, edges and nets",names:[["Parts of a solid",["Face","Edge","Vertex"]],["Nets",["Net of a cube"]]],fams:[
+    ["Count the faces, edges and vertices",[["How many faces does a cube have?","6"],["How many edges does a cube have?","12"],["How many vertices does a cube have?","8"],["How many faces does a triangular prism have?","5"],["How many edges does a triangular prism have?","9"],
+      ["How many vertices does a triangular prism have?","6"],["How many faces does a square pyramid have?","5"],["How many edges does a square pyramid have?","8"],["How many vertices does a square pyramid have?","5"]]],
+    ["About nets",[["What is a net?","A solid unfolded flat"],["How many squares are in the net of a cube?","6"],["What shapes make the net of a square pyramid?","1 square, 4 triangles"],["What shapes make the net of a triangular prism?","2 triangles, 3 rectangles"]]]]}];
+const GVL_FMT=n=>Number(n).toLocaleString("en-US");
+// the number lists the data cards ask about, and the two dot plots and two histograms
+const GVL_SETS={range:[[3,9,4,12],[15,8,20,11,6],[40,25,31]],mode:[[2,5,5,7,9],[4,4,6,8,8,8],[10,12,10,15,12,10]],median:[[3,8,1,6,4],[12,7,9],[2,4,6,10],[5,1,9,3,7,11]],mean:[[2,4,6,8],[10,20,30],[5,7,9],[3,3,6,8],[12,15,18],[4,9,8,7,2]]};
+const GVL_DOTS={
+  Quiz:{title:"Quiz scores",unit:"points",lo:5,hi:10,counts:[1,0,2,3,4,1]},
+  Books:{title:"Books read last month",unit:"books",lo:0,hi:5,counts:[1,2,4,2,1,1]}};
+// a histogram's three questions about its groups: @ = one group ("10 to 19"), # = where the third group starts
+const GVL_HISTS={
+  Reading:{title:"Minutes read last night",unit:"minutes",bins:[[0,9],[10,19],[20,29],[30,39],[40,49]],counts:[2,5,8,4,1],step:1,who:"kids",q:["how many kids read @ minutes?","how many kids read less than # minutes?","how many kids read # minutes or more?"]},
+  Plants:{title:"Plant heights",unit:"centimeters",bins:[[0,4],[5,9],[10,14],[15,19]],counts:[3,6,4,2],step:1,who:"plants",q:["how many plants are @ centimeters tall?","how many plants are shorter than # centimeters?","how many plants are # centimeters or taller?"]}};
+// what a number list works out to (the data cards' backs)
+function gvlStat(kind,a){ const s=a.slice().sort((x,y)=>x-y), n=s.length;
+  if(kind==="range") return s[n-1]-s[0];
+  if(kind==="median") return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;
+  if(kind==="mean") return s.reduce((t,x)=>t+x,0)/n;
+  const c={}; let best=null; s.forEach(x=>{ c[x]=(c[x]||0)+1; if(best===null||c[x]>c[best]) best=x; }); return best; }
+// The Measure and Graphs Path's new stages: [family, cards]; a card is [question, answer, its picture or null, its deck when not
+// the stage's]. The picture: ["box", long, wide, tall, mode] · ["flat", kind, a, b, height] · ["net", long, wide, tall] ·
+// ["dots", its name in GVL_DOTS] · ["hist", its name in GVL_HISTS].
+const GVL_STAGES=(()=>{ const M="Measurements", u=n=>n+(n===1?" unit":" units"), list=a=>a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+  const cubes=(l,w,h)=>["Count the cubes: what is the volume of the "+l+" by "+w+" by "+h+" box?",(l*w*h)+" cubic units",["box",l,w,h,"cubes"]];
+  const vol=(l,w,h)=>["What is the volume of a box "+u(l)+" long, "+u(w)+" wide and "+u(h)+" tall?",(l*w*h)+" cubic units",["box",l,w,h,"sides"]];
+  const volC=s=>["What is the volume of a cube with sides "+u(s)+" long?",(s*s*s)+" cubic units",["box",s,s,s,"sides"]];
+  // changing a small unit to a bigger one: [the bigger unit, how many small ones make it, the small unit]
+  const up={meters:[100,"centimeters"],centimeters:[10,"millimeters"],kilometers:[1000,"meters"],kilograms:[1000,"grams"],liters:[1000,"milliliters"],feet:[12,"inches"],yards:[3,"feet"],pounds:[16,"ounces"],gallons:[4,"quarts"],hours:[60,"minutes"],minutes:[60,"seconds"]};
+  const chg=(n,big)=>["How many "+big+" are in "+GVL_FMT(n)+" "+up[big][1]+"?",String(n/up[big][0])+" "+big,null];
+  const tri=(b,h)=>["What is the area of a triangle with a base of "+u(b)+" and a height of "+u(h)+"?",(b*h/2)+" square units",["flat","tri",b,0,h]];
+  const par=(b,h)=>["What is the area of a parallelogram with a base of "+u(b)+" and a height of "+u(h)+"?",(b*h)+" square units",["flat","para",b,0,h]];
+  const trp=(a,b,h)=>["What is the area of a trapezoid with parallel sides of "+a+" and "+u(b)+" and a height of "+u(h)+"?",((a+b)*h/2)+" square units",["flat","trap",a,b,h]];
+  const sa=(l,w,h)=>["What is the surface area of a box "+u(l)+" long, "+u(w)+" wide and "+u(h)+" tall?",(2*(l*w+l*h+w*h))+" square units",["box",l,w,h,"sides"]];
+  const saC=s=>["What is the surface area of a cube with sides "+u(s)+" long?",(6*s*s)+" square units",["box",s,s,s,"sides"]];
+  const stat=k=>GVL_SETS[k].map(a=>["What is the "+k+" of "+list(a)+"?",String(gvlStat(k,a)),null]);
+  const dq=g=>{ const P=GVL_DOTS[g], c=P.counts, all=[]; c.forEach((x,i)=>{ for(let j=0;j<x;j++) all.push(P.lo+i); }); const mode=gvlStat("mode",all);
+    return [["how many dots are on the plot?",String(all.length)],["what number is the mode?",String(mode)],["what is the range?",String(gvlStat("range",all))],["what is the median?",String(gvlStat("median",all))],
+      ["how many dots are above "+mode+"?",String(all.filter(x=>x>mode).length)]].map(r=>[g+" dot plot: "+r[0],r[1],["dots",g]]); };
+  const hq=g=>{ const H=GVL_HISTS[g], c=H.counts, top=c.indexOf(Math.max(...c)), cut=H.bins[2][0], nm=b=>b[0]+" to "+b[1];
+    return [[H.q[0].replace("@",nm(H.bins[1])),String(c[1])],["which group has the most "+H.who+"?",nm(H.bins[top])+" "+H.unit],["how many "+H.who+" are there in all?",String(c.reduce((s,x)=>s+x,0))],
+      [H.q[1].replace("#",cut),String(c[0]+c[1])],[H.q[2].replace("#",cut),String(c.slice(2).reduce((s,x)=>s+x,0))]].map(r=>[g+" histogram: "+r[0],r[1],["hist",g]]); };
+  return [
+  {n:16,label:"Volume",deck:"Measuring",fams:[["Counting cubes",[cubes(3,2,2),cubes(4,2,3),cubes(2,2,2),cubes(5,2,2)]],
+    ["Length times width times height",[["volume of a box","length × width × height",null,M],vol(4,3,2),vol(5,4,3),vol(6,3,2),vol(7,2,4),vol(10,5,2),volC(3),volC(4)]],
+    ["Volume ideas",[["Which is measured in cubic units, area or volume?","Volume",null],["A box covers 12 square units on the bottom and is 5 units tall: what is its volume?","60 cubic units",null],
+      ["A box holds 40 cubic units and is 5 units long and 4 units wide: how tall is it?","2 units",null],["A box of 24 cubic units sits on a box of 10 cubic units: what is the volume of both together?","34 cubic units",null]]]]},
+  {n:17,label:"Changing units with decimals",deck:"Measuring",fams:[["Metric lengths",[["How many millimeters are in 1 centimeter?","10 millimeters",null],chg(250,"meters"),chg(75,"meters"),chg(45,"centimeters"),chg(1500,"kilometers"),chg(800,"kilometers")]],
+    ["Metric weights and liters",[chg(2750,"kilograms"),chg(500,"kilograms"),chg(1250,"liters"),chg(300,"liters")]],
+    ["Small units to bigger ones",[chg(30,"feet"),chg(12,"yards"),chg(40,"pounds"),chg(10,"gallons"),chg(90,"hours"),chg(45,"minutes")]]]},
+  {n:18,label:"Area of triangles and parallelograms",deck:"Measuring",fams:[["Area of a triangle",[["area of triangle","½ × base × height",null,M],tri(6,4),tri(8,5),tri(10,3),tri(4,4),tri(7,6)]],
+    ["Area of a parallelogram",[["area of parallelogram","base × height",null,M],par(7,3),par(5,4),par(9,2)]],
+    ["Area of a trapezoid",[trp(4,8,3),trp(3,7,4),trp(5,9,2)]],
+    ["Find the height",[["A triangle has an area of 20 square units and a base of 10 units: what is its height?","4 units",null],["A parallelogram has an area of 24 square units and a base of 8 units: what is its height?","3 units",null]]]]},
+  {n:19,label:"Surface area",deck:"Measuring",fams:[["Surface area of a cube",[saC(2),saC(3),saC(5)]],
+    ["Surface area of a box",[sa(3,2,1),sa(4,3,2),sa(5,2,2),sa(6,4,1)]],
+    ["Surface area ideas",[["Is surface area measured in square units or cubic units?","Square units",null],["How many faces do you add up for the surface area of a box?","6",null],["A cube has a surface area of 54 square units: what is the area of one face?","9 square units",null]]]]},
+  {n:20,label:"Mean, median, mode and range",deck:"Graphs",fams:[["Range",stat("range")],["Mode",stat("mode")],["Median",stat("median")],["Mean",stat("mean")],
+    ["Data words",[["Which data word means the middle number when the numbers are in order?","Median",null],["Which data word means the number that shows up most often?","Mode",null],["Which data word means the biggest number minus the smallest?","Range",null],
+      ["Which data word means add them all, then divide by how many there are?","Mean",null]]]]},
+  {n:21,label:"Dot plots and histograms",deck:"Graphs",fams:[["The quiz dot plot",dq("Quiz")],["The books dot plot",dq("Books")],["The reading histogram",hq("Reading")],["The plants histogram",hq("Plants")]]}]; })();
+// The two registry rows, with the stages and their cards added. Everything that was on a record (every card, its order, its
+// stage) is the same object it was; the new cards are numbered after them.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.measure_path){ const _gvlWas=STARTER_UNITS.measure_path;
+  STARTER_UNITS.measure_path=()=>{ const u=_gvlWas(), D={}; if(!u||!Array.isArray(u.decks)||!Array.isArray(u.stages)) return u; u.decks.forEach(d=>{ D[d.key]=d; });
+    if(!D.Measuring||!D.Graphs||!D.Measurements||u.stages.some(s=>s.n>15)) return u;
+    u.starterVer=3;   // 3 = stages 16–21 (＋ Add the new stages)
+    u.desc+=" For 5th and 6th grade it goes on again: volume, changing units with decimals, area of triangles and parallelograms, surface area, mean, median, mode and range, and dot plots and histograms.";
+    let o=u.decks.reduce((m,d)=>d.cards.reduce((x,c)=>Math.max(x,c.order||0),m),0);
+    GVL_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>D[c[3]||st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))));
+    u.stages=u.stages.concat(GVL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    return u; }; }
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.shapes_path){ const _gvlWas=STARTER_UNITS.shapes_path;
+  STARTER_UNITS.shapes_path=()=>{ const u=_gvlWas(), d=u&&(u.decks||[])[0]; if(!d||d.key!=="Shapes"||u.decks.length!==1||!Array.isArray(u.stages)||u.stages.some(s=>s.n>6)) return u;
+    u.starterVer=4;   // 4 = stages 7–10 and the Shape Families deck (＋ Add the new stages)
+    u.desc+=" Then shape families (four-sided shapes and triangles by what they have) and symmetry, and for 5th and 6th grade sorting shapes (is every square a rectangle?), the angles inside a shape, and the faces, edges and nets of solid shapes. These stages ask questions: the answer is on the back of the card.";
+    const F={ key:GVL_FAM, mode:"flip", introCap:2, groupBy:"family", cards:[] }; u.decks.push(F);
+    let o=d.cards.reduce((m,c)=>Math.max(m,c.order||0),0);
+    GVL_SHAPES.forEach(st=>{ st.names.forEach(([fam,ns])=>ns.forEach(nm=>d.cards.push({name:nm,family:fam,stage:st.n,order:++o})));
+      st.fams.forEach(([fam,cs])=>cs.forEach(c=>F.cards.push({name:c[0],def:c[1]||((180-c[2][0]-c[2][1])+" degrees"),family:fam,stage:st.n,order:++o}))); });
+    u.stages=u.stages.concat(GVL_SHAPES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    return u; }; }
+// A new card's picture; every older card is answered as before. The drill's big card draws it (never its answer).
+if(typeof meaPic==="function"){ const _gvlWas=meaPic;
+  meaPic=function(name){ const n=String(name==null?"":name);
+    for(const st of GVL_STAGES) for(const f of st.fams) for(const c of f[1]) if(c[0]===n) return c[2];
+    return _gvlWas(name); }; }
+if(typeof meaVis==="function"){ const _gvlWas=meaVis;
+  meaVis=function(prompt){ const p=meaPic(prompt), k=p&&p[0]; if(!p||["box","flat","net","dots","hist"].indexOf(k)<0) return p?_gvlWas(prompt):"";
+    const P=k==="dots"?GVL_DOTS[p[1]]:null, H=k==="hist"?GVL_HISTS[p[1]]:null;
+    const s=k==="box"?gvlBox(p[1],p[2],p[3],p[4],Math.min(460,(p[1]*26+p[2]*13+64)*1.7)):k==="flat"?gvlFlat(p[1],p[2],p[3],p[4],"sides",Math.min(460,((p[1]==="trap"?p[3]:p[2])*24+116)*1.5))
+      :k==="net"?gvlNet(p[1],p[2],p[3],"sides",460):k==="dots"?gvlDots(P.title,P.unit,P.lo,P.hi,P.counts,470):gvlHist(H.title,H.unit,H.bins.map(b=>b[0]+"–"+b[1]),H.counts,H.step,450);
+    return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+s+'</div>'; }; }
+// The drill's picture of a stage 7 or stage 10 Shapes name, px wide; every other name is drawn as before.
+if(typeof spAngVis==="function"){ const _gvlWas=spAngVis;
+  spAngVis=function(name,px){ const body=gvlShape(name,{ink:"#4338ca",hot:"#ef4444",fill:"#c7d2fe",sw:2.6,th:1.4});
+    return body?'<svg width="'+px+'" height="'+px+'" viewBox="0 0 80 80" style="vertical-align:middle;display:inline-block">'+body+'</svg>':_gvlWas(name,px); }; }
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[GVL_FAM]) STARTER_HOWTO[GVL_FAM]={main:"Read the question out loud. They say the answer and why, then flip to check. Draw the shape or fold a paper one when it helps: a real square, a real triangle, a box from the kitchen.",kid:"Think about the shape. Say the answer, then flip!"};
+// GEOVOL_END
 // GEOPATH_START — 🌍 GEOGRAPHY PATH, slice 1 (PLAN_geography_path_2026-11-10.md §9 row 1; her words 2026-11-10: "kind of like
 // the math fluency path, shapes path … I would like to make a geography one …"; 2026-11-11: "lets get that geography unit
 // started"). Stages 1–3 of ten; deck keys fixed HERE (GEO_DECK_KEYS) so nothing is ever renamed. Pictures are code-held (geo.js,
