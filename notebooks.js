@@ -21704,14 +21704,19 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         var plan = ltmWeek(c, days, wn);
         if (!plan) return g.build(ctx);
         LTM_CUR = { plan: plan, days: days };
-        try { return g.build(ctx); } finally { LTM_CUR = null; }
+        // The card is handed to the daily page ONLY while this week builds, and around whichever builder is the daily page by
+        // then (fix 2026-12-25, found walking the app as a new 3rd and 4th grade family on a pretend database: the ✨ set-up
+        // turns the daily ladders on, the day's-practice page further down this file then draws the daily page itself and
+        // never came back through a wrap made here, so the child's page lost Today's math while the parent guide still
+        // printed its answers). Both daily pages print o.strip, so the card rides there whichever one draws the day.
+        var ltmTop = lbDailyPage;
+        lbDailyPage = function (o) {
+          var list = LTM_CUR && o && LTM_CUR.plan[o.day];
+          if (!list || !list.length) return ltmTop(o);
+          return ltmTop(Object.assign({}, o, { strip: (o.strip || "") + ltmCard(lbLv(o.band), list) }));
+        };
+        try { return g.build(ctx); } finally { lbDailyPage = ltmTop; LTM_CUR = null; }
       } });
-    };
-    var ltmDaily0 = lbDailyPage;
-    lbDailyPage = function (o) {
-      var list = LTM_CUR && o && LTM_CUR.plan[o.day];
-      if (!list || !list.length) return ltmDaily0(o);
-      return ltmDaily0(Object.assign({}, o, { strip: (o.strip || "") + ltmCard(lbLv(o.band), list) }));
     };
     var ltmGuide0 = lbGuidePage;
     lbGuidePage = function (o) {
