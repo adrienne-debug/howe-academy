@@ -5,7 +5,7 @@ build_us_js.py — builds the United States Path's data and pictures (PLAN_us_un
 USDATA; her approval 2026-11-17: "great on the us", "buil the us").
 
 Writes three lazy files beside index.html:
-    us.js          the unit's 10 stages, 11 decks and 370 cards (names, backs, families, order), what picture each card
+    us.js          the unit's 10 stages, 11 decks and 385 cards (names, backs, families, order), what picture each card
                    gets, the battle-pin coordinates, every picture's credit, and the map from the 2025 USCIS civics
                    questions to the cards that teach them — plus a small runtime (tools/us_runtime.js) that draws the
                    flag, holiday, civics and amendment pictures and, with geo.js loaded, the 13-colony maps and battle pins.
@@ -40,8 +40,8 @@ STAGES = [
     {"n": 5, "label": "Colonies, Revolution & Constitution", "emoji": "📜", "weeklyFrom": 0, "readyAt": 33},
     {"n": 6, "label": "The Bill of Rights & all 27 amendments", "emoji": "⚖️", "weeklyFrom": 0, "readyAt": 26},
     {"n": 7, "label": "Presidents in order", "emoji": "🎩", "weeklyFrom": 0, "readyAt": 42},
-    {"n": 8, "label": "A growing nation & the Civil War", "emoji": "🗺", "weeklyFrom": 0, "readyAt": 22},
-    {"n": 9, "label": "America in the world, 1865–today", "emoji": "🌎", "weeklyFrom": 0, "readyAt": 23},
+    {"n": 8, "label": "A growing nation & the Civil War", "emoji": "🗺", "weeklyFrom": 0, "readyAt": 30},
+    {"n": 9, "label": "America in the world, 1865–today", "emoji": "🌎", "weeklyFrom": 0, "readyAt": 28},
     {"n": 10, "label": "The citizen's test", "emoji": "🗳", "weeklyFrom": 0, "readyAt": 110},
 ]
 # key, mode, introCap — in the order the record lists them
@@ -199,11 +199,22 @@ HISTORY = [
                      ("Lewis and Clark Expedition", "1804–1806 — explored the West to the Pacific", "photo:Lewis and Clark"),
                      ("War of 1812", BUILTIN, "pin:War of 1812"),
                      ("Monroe Doctrine", "1823 — told Europe not to start new colonies in the Americas", "icon:monroe"),
+                     ("Erie Canal", "1825 — a canal across New York joined the Great Lakes to the Atlantic; goods and settlers moved west", "pin:Erie Canal"),
                      ("Trail of Tears", BUILTIN, "pin:Trail of Tears"),
+                     ("The Alamo", "1836 — about 200 Texans held an old mission for 13 days before Mexico's army took it", "pin:The Alamo"),
+                     ("Manifest Destiny", "1840s — the belief that the United States was meant to spread from the Atlantic to the Pacific", "icon:manifest"),
                      ("Oregon Trail", "1840s — wagon trains carried families 2,000 miles west", "photo:Oregon Trail"),
+                     ("Texas joins the Union", "1845 — Texas, free of Mexico since 1836, became the 28th state", "pin:Texas joins the Union"),
                      ("Mexican-American War", "1846–1848 — the US gained California and the Southwest", "pin:Mexican-American War"),
                      ("Gold Rush", BUILTIN, "photo:Gold Rush"),
-                     ("Alaska Purchase", "1867 — the US bought Alaska from Russia", "photo:Alaska Purchase")]),
+                     ("Pony Express", "1860–1861 — riders on fast horses carried mail from Missouri to California in ten days", "pin:Pony Express"),
+                     ("Homestead Act", "1862 — gave 160 acres of western land to a family that would live on it and farm it for five years", "icon:homestead"),
+                     ("Alaska Purchase", "1867 — the US bought Alaska from Russia", "photo:Alaska Purchase"),
+                     ("Battle of the Little Bighorn", "1876 — Lakota and Cheyenne warriors defeated Custer's soldiers in Montana", "pin:Battle of the Little Bighorn"),
+                     ("Oklahoma Land Rush", "1889 — thousands raced to claim land in Oklahoma that had been set aside for Native nations", "pin:Oklahoma Land Rush")]),
+    # 2026-12-25 (the 5th–6th check: "westward expansion 1 mention, immigration 0"): the westward cards above marked with a pin or
+    # a new icon, and the newcomers below. Maps and drawings only, no new photo.
+    (8, "Newcomers", [("Irish and German newcomers", "1840s–1850s — millions came from Ireland, where the potato crop failed, and from Germany", "pin:Irish and German newcomers")]),
     (8, "Freedom", [("Seneca Falls Convention", "1848 — the first big meeting for women's rights", "icon:seneca"),
                     ("Underground Railroad", "1800s — secret routes and helpers leading enslaved people to freedom", "photo:Underground Railroad")]),
     (8, "The Civil War and after", [("Civil War", BUILTIN, "pin:Civil War"),
@@ -218,6 +229,12 @@ HISTORY = [
                           ("Great Depression", "1929–1930s — banks failed and millions lost jobs", "photo:Great Depression"),
                           ("New Deal", "1930s — Franklin Roosevelt's programs to put people back to work", "icon:newdeal"),
                           ("World War II", "1939–1945 — the US joined after Pearl Harbor; the Allies won", "pin:World War II")]),
+    (9, "Coming to America", [("Great wave of immigration", "1880–1920 — more than 20 million people came, many from southern and eastern Europe", "icon:newcomers"),
+                              ("Chinese Exclusion Act", "1882 — the first law to keep out workers from one country; it lasted until 1943", "icon:exclusion"),
+                              ("Angel Island", "1910–1940 — the immigration station in San Francisco Bay, where most newcomers from Asia arrived", "pin:Angel Island"),
+                              ("Great Migration", "1916–1970 — millions of Black Americans moved from the South to cities in the North and West", "pin:Great Migration"),
+                              ("Immigration Act of 1924", "1924 — set strict limits on how many people could come from each country", "icon:quota"),
+                              ("Immigration Act of 1965", "1965 — ended the country limits; more newcomers came from Asia, Latin America and Africa", "icon:opendoor")]),
     (9, "The Cold War years", [("Cold War", "1947–1991 — a long standoff between the US and the Soviet Union, without a war between them", "pin:Cold War"),
                                ("Korean War", "1950–1953 — the US helped South Korea stay free", "pin:Korean War"),
                                ("Brown v Board of Education", "1954 — the Supreme Court ruled that segregated public schools were unconstitutional", "icon:school"),
@@ -275,8 +292,12 @@ for st, fam, rows in BATTLES:
 PINS.update({"French and Indian War": (40.44, -80.0), "Revolutionary War": (39.95, -75.16), "War of 1812": (42.9, -79.0),
              "Mexican-American War": (29.4, -98.5), "Civil War": (37.5, -77.4), "Spanish-American War": (21.5, -79.5),
              "World War I": (49.2, 4.0), "World War II": (50.0, 10.0), "Cold War": (52.52, 13.40), "Korean War": (37.5, 127.0),
+             "The Alamo": (29.426, -98.486), "Battle of the Little Bighorn": (45.57, -107.43), "Texas joins the Union": (30.27, -97.74), "Oklahoma Land Rush": (35.47, -97.52), "Irish and German newcomers": (40.71, -74.01), "Angel Island": (37.86, -122.43),
              "Vietnam War": (14.0, 108.0), "Persian Gulf War": (29.3, 47.5), "War in Afghanistan": (34.5, 69.2), "Iraq War": (33.3, 44.4)})
-ROUTES = {"Trail of Tears": [(35.6, -84.5), (35.15, -90.05), (35.5, -95.0)]}   # from the Southeast's Cherokee lands west to Indian Territory
+ROUTES = {"Trail of Tears": [(35.6, -84.5), (35.15, -90.05), (35.5, -95.0)],
+          "Erie Canal": [(42.65, -73.75), (43.05, -76.15), (42.89, -78.88)],                     # Albany, Syracuse, Buffalo
+          "Pony Express": [(39.77, -94.85), (40.76, -111.89), (38.58, -121.49)],                # St. Joseph, Salt Lake City, Sacramento
+          "Great Migration": [(32.3, -90.18), (35.15, -90.05), (41.88, -87.63)]}   # from the Southeast's Cherokee lands west to Indian Territory
 
 # Stage 6 · Amendments (flip, 23 — the 13th, 14th, 15th and 19th are U.S. History (B) cards in this stage)
 AMENDS = [

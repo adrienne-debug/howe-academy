@@ -9,7 +9,8 @@
 //   5. the notebook's My timeline page prints the Christian version's cards for a child who has them
 //   6. the fixture: test_fixtures/faith_cards_out.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HTML = require("./test_fixtures/wh_deep_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")),   // 💡 WHDEEP (2026-12-25) adds cards and a side deck to the record: taken out first; test_wh_deep.js checks the two versions with it in
+  NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FX = require("./test_fixtures/faith_cards_out.js"), OLDHTML = FX.out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }

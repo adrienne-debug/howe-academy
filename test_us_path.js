@@ -134,7 +134,7 @@ const W1 = loadUS(1);
   ok("flash decks carry no back; Famous Americans and Civics all have one", u.decks.every(d => d.cards.every(c => d.mode === "flash" ? c.def === undefined : typeof c.def === "string" && c.def.length > 3)));
   ok("the record holds no picture and stays small (< 24 KB with Stage 7)", !/data:|<svg|imageUrl/.test(JSON.stringify(u)) && JSON.stringify(u).length < 24000, JSON.stringify(u).length);
   ok("the version-1 record (what a family added before USPRES) is the same five decks, 81 cards", (() => { const v = w.usUnitRecord(null, V1); return v.starterVer === 1 && JSON.stringify(v.decks) === JSON.stringify(u.decks.slice(0, 5)) && JSON.stringify(v.stages) === JSON.stringify(u.stages.filter(s => s.n <= 4)); })());
-  ok("a test can ship more: Stages 1–10 at version 2 → 370 cards, 11 decks", (() => { const r = w.usUnitRecord(null, { ver: 2, upTo: 10 }); return r.starterVer === 2 && r.decks.length === 11 && r.decks.reduce((t, d) => t + d.cards.length, 0) === 370 && r.stages.length === 10; })()); }
+  ok("a test can ship more: Stages 1–10 at version 2 → 385 cards, 11 decks", (() => { const r = w.usUnitRecord(null, { ver: 2, upTo: 10 }); return r.starterVer === 2 && r.decks.length === 11 && r.decks.reduce((t, d) => t + d.cards.length, 0) === 385 && r.stages.length === 10; })()); }
 
 console.log("── a Pre-K kid: Stage 1 → 2 → 3 → 4 ──");
 { const w = world({ window: W1 }); const u = w.STARTER_UNITS.us_path(); w.G.unitStudies.us_path = u;
@@ -212,7 +212,7 @@ console.log("── STARTERUP: Stages 1–4 now, the rest later ──");
   w.G.masteryData.kid_custom_items = deck(copy, "Civics").cards.map(c => ({ cat: "Civics", name: c.name }));
   w.STARTER_UNITS.us_path = fam => w.usUnitRecord(fam, { ver: 9, upTo: 10 });   // a later slice: Stages 1–10
   const pend = w.suPending(w.G.unitStudies.us_path);
-  ok("the code grows to Stages 1–10 → the row shows: 289 new cards, 6 new stages", pend && pend.cards === 289 && pend.stages === 6, pend);
+  ok("the code grows to Stages 1–10 → the row shows: 304 new cards, 6 new stages", pend && pend.cards === 304 && pend.stages === 6, pend);
   const P = w.suPlan("us_path", 1);
   const paths = P.writes.map(x => x.path);
   ok("the plan only adds: six new decks whole, the new cards of Famous Americans (6) and Civics (3) at new indexes, six stages, the version", P.writes.length > 0 &&
@@ -226,7 +226,7 @@ console.log("── STARTERUP: Stages 1–4 now, the rest later ──");
   w.STARTER_UNITS.us_path = fam => w.usUnitRecord(fam, { ver: 9, upTo: 10 });
   ok("the Units page renders before us.js arrives: no row yet, and the plan says the code's copy didn't build", w.suPending(c) === null && /didn’t build/.test(w.suPlan("us_path", 2).why));
   loadUS(0, win);
-  ok("…once us.js is here the SAME copy shows the row (a not-built answer is never remembered)", (() => { const p = w.suPending(c); return p && p.cards === 289; })()); }
+  ok("…once us.js is here the SAME copy shows the row (a not-built answer is never remembered)", (() => { const p = w.suPending(c); return p && p.cards === 304; })()); }
 
 console.log("── no card can show another deck's answer ──");
 { const w = world({ window: W1 }); const u = w.STARTER_UNITS.us_path();

@@ -3617,6 +3617,38 @@ stage 1:
   which is why the cards here are "Farming by the Nile", "Temple of Athena", "Gladiators", "First Great Wall" and "Inca stone
   city". The test checks every name against every other unit.
 
+## WHDEEP
+
+💡 World History for older kids (Adrienne 2026-12-25, "Build all five pieces", on the check of the all-grade units for
+5th–6th grade holes). Three parts, one pull request.
+
+- **index.html `WHDEEP`** — the last piece inside the WORLDHIST block. It wraps the unit's record (`whdRecord`), so no older
+  line changes: 21 more who/where/when cards on the World History deck (`WHD_MORE`: Japan of the shoguns in stage 7, Early
+  Russia in stage 9, and in stage 10 Russia's empress, France in revolution, Life in the factory age, Freedom in Latin America,
+  Japan opens), added after the deck's own cards so no order changes; and a side deck, "Why It Mattered" (`WHD_WHY`, 30 cards
+  on stages 7–10, flip, one new card at a time, `side:true` so it never holds a stage back). A why card's front is a name,
+  "Why the printing press mattered"; the back is one true reason. starterVer 3: a family that has the unit taps ＋ Add the
+  new cards. A child at or past a stage gets that stage's new who/where/when cards after what is there; a why card comes
+  with the next stage the child starts (the catch-up gives a new deck's cards only from the next stage on).
+- **United States Path (USWEST)** — 15 cards in `tools/build_us_js.py`, so in `us.js` (rebuilt; the photo files are byte for
+  byte as before): Stage 8 Westward gets Erie Canal, The Alamo, Manifest Destiny, Texas joins the Union, Pony Express,
+  Homestead Act, Battle of the Little Bighorn, Oklahoma Land Rush, and a Newcomers group (Irish and German newcomers);
+  Stage 9 gets a Coming to America group (Great wave of immigration, Chinese Exclusion Act, Angel Island, Great Migration,
+  Immigration Act of 1924, Immigration Act of 1965). Pictures are map pins, three routes and six new drawings in
+  `tools/us_runtime.js`; no new photo. `US_PATH_SHIP.ver` 5; "ready at" keeps its share (22 of 25 → 30 of 34, 23 of 26 → 28
+  of 32) and `STARTERUP_WAS.us_path` lets a family's copy take the new numbers with ＋ Add the new cards.
+- **notebooks.js `NB_WHDEEP`** — the last piece inside NB_WORLDHIST, plus two marked hook lines. The new cards stand on the
+  My timeline page (`WHD_TL`), eight more United States Path cards can stand on it "in America", and a child with why cards
+  gets a "Why did it matter?" box (the cards being learned, up to two; else one learned card taking its turn). The reason is
+  never printed on the child's page; the library notebook's grown-up page has it.
+
+How another stage gets a why side: add a `[stage, [...]]` row to `WHD_WHY` and bump starterVer. Nothing else is needed: no
+new stage and no new page, so the survey row, the grade starts, the weekly feed, unit families and pages a day are as before.
+
+Not done: no why cards for stages 1–6 and 11–12; no cause-and-effect matching on paper; pictures are emoji; not seen on a
+device or on paper. Test: `test_wh_deep.js`; fixture `test_fixtures/wh_deep_out.js` (test_world_history, test_faith_cards
+and test_wf_spell take it out first).
+
 ## SHAPESANG
 
 (New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade readiness check's build list: "send out tons of sessions and get
