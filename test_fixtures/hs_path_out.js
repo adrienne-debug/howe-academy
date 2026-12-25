@@ -13,6 +13,7 @@
 const FLIP = '||cat==="Health and Safety"', FLIP_WAS = '';   // the deck's own clause, wherever it sits on the line (newer paths add theirs after it)
 const NOTE = " \u00B7 \u26D1\uFE0F HSPATH: a Health and Safety card\u2019s too";
 function out(s) {
+  s = require("./hs56_out.js").out(s);   // ⛑️ HS56 (the 5th–6th grade stages, 2026-12-25) is newer and wraps this block's record: taken out first
   const A = "// HSPATH_START", B = "// HSPATH_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s[a - 1] !== "\n") throw new Error("hs_path_out: HSPATH is not one marked block");
@@ -23,6 +24,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./hs56_out.js").nb(s);   // ⛑️ NB_HS56 (2026-12-25) is newer and wraps two of this block's functions: taken out first
   const A = "  // NB_HSPATH_START", B = "  // NB_HSPATH_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("hs_path_out: NB_HSPATH is not one marked block");

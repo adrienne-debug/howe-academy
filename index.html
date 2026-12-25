@@ -66827,6 +66827,154 @@ if(typeof unitStageStatus==="function"){ const _hspWas=unitStageStatus;
     if(r&&hspIs(u)&&r.next&&r.next.sideOnly) r.next=null;
     return r; }; }
 // HSPATH_END
+// HS56_START — ⛑️ the health unit goes on for 5th and 6th grade (Adrienne 2026-12-25, on the check of the all-grade units
+// for 5th–6th holes: she tapped "Build all five pieces"; this is piece 2. The check's finding: "Both start on Safe online and
+// passwords, which was written for 3rd graders. After its 15 cards, only the parent's-choice stages are left." Her rule
+// 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Six stages in the
+// same flip deck, so a child moves straight up from Stage 6 with no switch (➡ never lands on 7–9, the parent's-choice stages):
+//   5th–6th:  10 Feelings and stress · 11 Choices and saying no · 12 Food labels and staying well ·
+//             13 First aid, emergencies and home alone · 14 Online for older kids
+//   A parent's choice:  15 When a worry is too big (the warning signs of deep sadness and worry, and how to get help)
+//   · NOTHING BELOW STAGE 10 CHANGES. Stages −2 to 9 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 131 (order 132 up).
+//   · THE WARNING-SIGNS CARDS ARE A PARENT'S CHOICE (the check's own pick, in the list she said yes to): Stage 15 is a side
+//     stage like 7–9 (sideOnly, offered from Stage 10 on, its own Mom-only button that asks first). ➡ never goes to it,
+//     "starts by itself" never goes to it, none of its cards is given before that tap, and the notebook keeps its questions
+//     off the child's page (they go to the grown-up's page as "Talk it over"). HSPATH's own next-stage rules cover it: they
+//     read sideOnly / openFrom off the record, so no function here wraps anything.
+//   · EVERY CARD IS A QUESTION with one good answer on the back, as from Stage 1 up; no card name is a card name of this
+//     unit or of any other ready-made unit (a child's backs live in one list keyed by the card's front).
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     1 → 2). Nothing in this block writes anything.
+//   · GRADE STARTS are not set here: the grade starts table for 5th and 6th belongs to GRADE56 (told: 5th and 6th both start
+//     at Stage 10). The unit's family ("health") already files it under the survey's Health and safety row.
+//   · NOTEBOOK: notebooks.js NB_HS56 keeps the weekly My healthy habits page following these cards (new chart rows, a plan
+//     box in place of the drawing box for a child on these stages) and adds the page to the 6th-grade notebook. Its lists of
+//     card names are held equal to HS56_STAGES by test_hs56.js.
+//   · Where the rules come from (looked up 2026-12-25): sleep, American Academy of Sleep Medicine (9 to 12 hours, ages
+//     6–12); activity, CDC (60 minutes a day, muscle and bone building 3 days a week); added sugar, American Heart
+//     Association (under 25 grams a day); label reading, FDA (5% low, 20% high); caffeine and energy drinks, American Academy
+//     of Pediatrics; first aid, American Red Cross; storms, National Weather Service and Ready.gov; 9-8-8, the Suicide and
+//     Crisis Lifeline; signs of deep sadness and worry, SAMHSA and the National Institute of Mental Health; online, Common
+//     Sense Media and the FTC (age 13).
+// Test: test_hs56.js. More: NOTES_app_blocks.md § HS56.
+// A stage: n · label · fams [family, cards]; a card: [front, back]. choice / from as in HSP_STAGES.
+const HS56_STAGES=[
+  {n:10,label:"Feelings and stress (5th\u20136th)",fams:[
+    ["Stress and my body",[["What are two signs your body gives when you are stressed?","A fast heart, a tight stomach, a headache or trouble sleeping"],
+      ["Is all stress bad?","No. A little helps me get ready. Too much for too long wears me down"],
+      ["What would you do if you felt nervous before a test or a game?","Breathe slowly, tell myself I am ready and take one step at a time"],
+      ["What is a coping skill?","A healthy thing I do to feel better when a feeling is big"],
+      ["What are three healthy ways to cope with stress?","Move my body, talk to someone, or do something calm like reading or music"],
+      ["What would you do if you had too much to do and felt stuck?","Make a list, start with one small step and ask for help"]]],
+    ["Changes and hard times",[["What would you do if a big change, like a move, made you feel sad?","Know the feeling is normal, talk about it and give myself time"],
+      ["What is grief?","The deep sadness that comes when someone or something we love is gone"],
+      ["What would you do if a friend was sad because someone in their family died?","Be kind, listen and say I am sorry. I do not have to fix it"],
+      ["What would you do if you kept thinking mean things about yourself?","Answer the thought with something true and kind, as I would for a friend"],
+      ["What does it mean to bounce back?","To keep going and try again after something hard"]]],
+    ["Asking for help",[["When is a feeling too big to handle alone?","When it lasts many days, or gets in the way of sleep, food, school or fun"],
+      ["Who could you talk to about a big feeling?","A parent, or another trusted grown-up like a grandparent, a coach or a doctor"],
+      ["Is asking for help a sign of weakness?","No. It is a strong and smart thing to do"],
+      ["What would you do if you were angry at someone in your family?","Cool down first, then say how I feel in calm words that start with I"]]]]},
+  {n:11,label:"Choices and saying no (5th\u20136th)",fams:[
+    ["Steps for a choice",[["What are the steps for making a hard choice?","Stop, list my options, think what could happen with each, choose, then look back"],
+      ["What three questions can you ask before you decide?","Is it safe? Is it allowed? Would my parents be okay with it?"],
+      ["What is a consequence?","What happens because of a choice. It can be good or bad"],
+      ["What would you do if you made a choice that turned out badly?","Own it, tell a grown-up if I need to, fix what I can and choose better next time"],
+      ["What makes a health goal a good one?","It is clear, I can reach it, and I have a plan with small steps"]]],
+    ["Ways to say no",[["What would you do if saying no once did not work?","Say it again in a firm voice, then leave"],
+      ["What does it mean to be assertive?","To say what I think or need in a clear, calm way, without being mean"],
+      ["What would you do if friends wanted you to break a family rule?","Say no, give a reason or another idea, and leave if they keep pushing"],
+      ["What would you do if you were at a friend\u2019s house and did not feel safe?","Leave, and call or text a parent to come and get me"],
+      ["What would you do if a friend said that everyone is doing it?","Remember it is most often not true, and that I decide for myself"],
+      ["What would you do if friends dared you to copy a dangerous stunt from a video?","Say no. A dare is not worth getting hurt"]]],
+    ["Who is pushing?",[["What is an ad trying to get you to do?","Want something and buy it"],
+      ["What would you do if an ad made a snack or a drink look healthy?","Read the label myself. An ad shows only the good parts"],
+      ["What is an influence on your choices?","Anything that pushes my choices: friends, family, ads, shows and what I see online"],
+      ["What would you do if a famous person online said a product would change your life?","Remember they may be paid to say it, and ask a parent"],
+      ["What is the difference between good and bad peer pressure?","Good pressure pushes me toward safe, kind things. Bad pressure pushes me toward harm"]]]]},
+  {n:12,label:"Food labels and staying well (5th\u20136th)",fams:[
+    ["Reading a food label",[["What does the serving size on a food label tell you?","How much food the numbers on the label are for"],
+      ["What would you do to find out how much added sugar a drink has?","Read the Added Sugars line on the Nutrition Facts label"],
+      ["About how much added sugar a day is the most a child should have?","About 25 grams, which is 6 teaspoons"],
+      ["Which ingredient comes first in an ingredient list?","The one there is the most of"],
+      ["What does the percent Daily Value on a food label tell you?","How much of a whole day\u2019s need is in one serving. 5 is low and 20 is high"],
+      ["What would you do if a bag said 3 servings and you ate the whole bag?","Multiply the numbers on the label by 3"]]],
+    ["Drinks, diets and my body",[["What is caffeine?","Something in coffee, tea, soda and energy drinks that speeds up the body and can keep me awake"],
+      ["Are energy drinks okay for kids?","No. Doctors say kids should not have them: too much caffeine and sugar"],
+      ["What is a fad diet?","An eating plan that promises fast results and often cuts out foods the body needs"],
+      ["What would you do if you wanted to change how you eat?","Talk with a parent or a doctor first. A growing body needs enough of every kind of food"],
+      ["Do the bodies in ads and online look the way real bodies do?","Often not. Many pictures are changed, and healthy bodies come in many shapes and sizes"],
+      ["What would you do if you felt bad about how your body looks?","Think about what my body can do, and talk with a parent"]]],
+    ["Staying well",[["How do germs get from one person to another?","Through the air from coughs and sneezes, by touch, and on things people share"],
+      ["How does your body fight germs?","White blood cells find them and attack them. A fever is one way the body fights"],
+      ["What would you do if you were sick with a fever?","Stay home, rest, drink water and wash my hands often"],
+      ["About how many hours of sleep does a 5th or 6th grader need each night?","9 to 12 hours"],
+      ["What would you do with your phone or tablet at bedtime?","Turn it off and leave it outside my bedroom"],
+      ["What kinds of exercise does your body need each week?","Moving hard for 60 minutes every day, and muscle and bone building 3 days a week"]]]]},
+  {n:13,label:"First aid, emergencies and home alone (5th\u20136th)",fams:[
+    ["First aid",[["What is the first thing to do when someone is hurt?","Make sure I am safe, then get a grown-up or call 9-1-1"],
+      ["What would you do if a cut was bleeding a lot?","Press on it firmly with a clean cloth, keep pressing and get help"],
+      ["What would you do for a small burn?","Hold it under cool running water for at least 10 minutes. No ice and no butter"],
+      ["What would you do if your nose kept bleeding?","Sit up, lean forward and pinch the soft part of my nose for 10 minutes"],
+      ["What is the sign that someone is choking?","They hold their throat and cannot talk, cough or breathe"],
+      ["What would you do if someone was choking and could not talk?","Get a grown-up fast or call 9-1-1. A trained person gives back blows and belly thrusts"],
+      ["What would you do if you twisted your ankle?","Stop and rest it, put ice wrapped in a cloth on it and raise it up"],
+      ["What would you do if a friend with a food allergy had trouble breathing?","Get a grown-up and call 9-1-1 right away. They may need their allergy shot"],
+      ["What goes in a first aid kit?","Bandages, gauze, tape, wipes, gloves and a list of emergency numbers"]]],
+    ["Storms and disasters",[["What would you do if a tornado warning sounded?","Go to the lowest floor, to an inside room with no windows, and cover my head"],
+      ["What would you do if the ground started to shake in an earthquake?","Drop, cover and hold on"],
+      ["How long do you wait to go back outside after the last thunder?","30 minutes"],
+      ["What would you do if the power went out at night?","Stay calm and use a flashlight, not candles"],
+      ["What goes in a family emergency kit?","Water, food that keeps, a flashlight, a radio, batteries and a first aid kit"]]],
+    ["Home alone",[["Who decides if you are ready to stay home alone?","My parents"],
+      ["What would you do if someone knocked on the door while you were home alone?","Keep the door locked and not open it. Call my parent if I am worried"],
+      ["What would you do if a caller asked if your parents were home?","Say they cannot come to the phone right now. Never say I am alone"],
+      ["What would you do if you smelled smoke or gas while home alone?","Get out of the house first, then call 9-1-1 from outside"],
+      ["What should be written down before a parent leaves you home alone?","Their phone number, a neighbor\u2019s number and our house rules"],
+      ["What would you do if you got hurt while home alone?","Call my parent. For a bad injury, call 9-1-1 first"]]]]},
+  {n:14,label:"Online for older kids (5th\u20136th)",fams:[
+    ["What I post",[["What is a digital footprint?","The trail of everything I post, send and do online"],
+      ["What would you ask yourself before you post something?","Would I be okay with my parents and everyone else seeing this, for years?"],
+      ["Can a post or a message you deleted still be out there?","Yes. Someone may have saved it or shared it"],
+      ["What would you do if a friend wanted to post a photo of you that you did not like?","Ask them not to. And I ask before I post photos of others"],
+      ["What is the youngest age most social media sites allow?","13"]]],
+    ["Cyberbullying",[["What is cyberbullying?","Using phones, games or the internet to hurt or embarrass someone again and again"],
+      ["What would you do if someone kept sending you mean messages?","Not answer, save the messages, block the person and tell a parent"],
+      ["What would you do if a group chat started making fun of someone?","Not join in, stand up for them or leave the chat, and tell a grown-up"],
+      ["What would you do if you were sent an embarrassing picture of a classmate?","Not share it, delete it and tell a grown-up"],
+      ["What would you do before you send a message when you are angry?","Wait until I am calm. I cannot take a message back"]]],
+    ["Scams and strangers",[["What is an online scam?","A trick to get my money or my private information"],
+      ["What is a phishing message?","A fake message that pretends to be from someone I trust, to steal a password or money"],
+      ["What would you do if a message said your account would close unless you typed your password?","Not tap the link or type anything, and show a parent"],
+      ["What would you do if a player in a game offered you free coins for your login?","Say no and report them. No one needs my login to give a gift"],
+      ["What would you do if someone online asked you to keep your chats a secret?","Stop chatting and tell a parent right away"],
+      ["What would you do if someone online asked for a photo of you?","Say no, stop chatting and tell a parent right away"]]],
+    ["Screens and me",[["What would you do if you could not stop scrolling or playing?","Set a timer, put the screen in another room and do something else"],
+      ["How can you tell if something you read online is true?","Check who wrote it, and see if other trusted places say the same thing"],
+      ["What would you do if a website said you must be older to sign up?","Not lie about my age, and ask a parent"],
+      ["What are two signs you have had too much screen time?","Tired eyes, a headache, a bad mood or trouble sleeping"]]]]},
+  {n:15,label:"When a worry is too big (5th up, a parent\u2019s choice)",choice:true,from:10,fams:[
+    ["Signs to notice",[["What is the difference between a sad day and depression?","A sad day passes. Depression is deep sadness that stays two weeks or more and gets in the way of life"],
+      ["What are signs that sadness has become too big?","Feeling sad or empty most days, not enjoying things I used to like, big changes in sleep or eating"],
+      ["What is anxiety?","Worry or fear so strong, or so often, that it gets in the way of school, sleep or fun"],
+      ["What are signs that worry has become too big?","Worrying most days, stomachaches or headaches, staying away from things out of fear"],
+      ["Can depression and anxiety get better?","Yes. They are health problems, not anyone\u2019s fault, and doctors and counselors can help"]]],
+    ["Getting help for me or a friend",[["What would you do if you felt sad or hopeless for more than two weeks?","Tell a parent or another trusted grown-up, and keep telling until I get help"],
+      ["What would you do if a friend said they wanted to hurt themselves?","Tell a trusted grown-up right away, even if they asked me to keep it secret"],
+      ["What would you do if a friend\u2019s messages sounded hopeless, as if nothing matters?","Take it seriously, be kind and tell a trusted grown-up right away"],
+      ["What number can anyone call or text for help in a crisis?","9-8-8, day or night"],
+      ["Is telling a grown-up about a friend who is in danger tattling?","No. It is getting help for someone who needs it"],
+      ["Whose job is it to help people with big feelings?","Counselors, therapists and doctors"]]]]}];
+// The unit's record with the 5th–6th stages on top (hspUnitRecord's, untouched, then these). Pure.
+function hs56Record(){ const r=hspUnitRecord(), d=r.decks[0]; let o=d.cards.length;
+  HS56_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(HS56_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})));
+  r.starterVer=2;   // 2 = the five 5th–6th grade stages and the parent's-choice Stage 15 (＋ Add the new stages)
+  r.desc+=" Then five stages for 5th and 6th grade: feelings and stress, choices and saying no, food labels and staying well, first aid, emergencies and staying home alone, and online for older kids. One more stage is a parent\u2019s choice with its own button: When a worry is too big, on the signs of deep sadness and worry and how to get help.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[HSP_UNIT_ID]=hs56Record;
+// HS56_END
 // FRACPATH_START — 🍕 Fractions and Decimals Path: fractions and decimals as a unit with a drill, from a 1st grader's halves and
 // fourths to a 4th grader's decimals (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all
 // the things built and done" — piece 2, the Fractions and Decimals Path, with the 1st–2nd grade halves, fourths and thirds

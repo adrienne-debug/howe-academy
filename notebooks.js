@@ -12864,6 +12864,118 @@
   }
   // NB_HSPATH_END
 
+  // NB_HS56_START — ⛑️ the "My healthy habits" page follows the health unit's 5th–6th grade stages, and the 6th-grade
+  // notebook takes the page (Adrienne 2026-12-25: "Build all five pieces", to the check of the all-grade units for 5th–6th
+  // holes; this is piece 2. Her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the
+  // drill). index.html HS56 adds Stages 10–14 (feelings and stress, choices and saying no, food labels and staying well,
+  // first aid and home alone, online for older kids) and the parent's-choice Stage 15 (When a worry is too big) to the same
+  // deck. NB_HSPATH already prints its page from any question card of that deck, so the 📚 library notebooks follow the new
+  // cards with no new line. What this block adds:
+  //   · STAGE 15 IS NEVER ON THE CHILD'S PAGE: its card names join the parent's-choice list, so its cards being learned go
+  //     to the grown-up's page as "Talk it over", exactly as Stages 7–9 do;
+  //   · seven chart rows an older child's cards are about (a healthy way to calm down, asking for help, stopping to think
+  //     before a choice, reading a food label, 60 active minutes, thinking before posting, putting the screen away). No
+  //     card below Stage 10 makes one of them, so a younger child's chart is what it was;
+  //   · for a child with a Stage 10–14 card the drawing box becomes "My plan for this week" (what I will do, when and
+  //     where, what could get in the way, how it went): the steps of a goal, which Stage 11 teaches;
+  //   · the 6th-grade notebook prints the page (two lines: the page, and its answers after his Companion). No card of the
+  //     deck = null, and that notebook prints exactly as before.
+  // HS56_NB is index.html HS56_STAGES' card names by stage, kept the same by test_hs56.js. Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_HS56.
+  var HS56_NB = {
+    10: ["What are two signs your body gives when you are stressed?", "Is all stress bad?", "What would you do if you felt nervous before a test or a game?",
+      "What is a coping skill?", "What are three healthy ways to cope with stress?", "What would you do if you had too much to do and felt stuck?",
+      "What would you do if a big change, like a move, made you feel sad?", "What is grief?",
+      "What would you do if a friend was sad because someone in their family died?", "What would you do if you kept thinking mean things about yourself?",
+      "What does it mean to bounce back?", "When is a feeling too big to handle alone?", "Who could you talk to about a big feeling?",
+      "Is asking for help a sign of weakness?", "What would you do if you were angry at someone in your family?"],
+    11: ["What are the steps for making a hard choice?", "What three questions can you ask before you decide?", "What is a consequence?",
+      "What would you do if you made a choice that turned out badly?", "What makes a health goal a good one?",
+      "What would you do if saying no once did not work?", "What does it mean to be assertive?",
+      "What would you do if friends wanted you to break a family rule?", "What would you do if you were at a friend’s house and did not feel safe?",
+      "What would you do if a friend said that everyone is doing it?", "What would you do if friends dared you to copy a dangerous stunt from a video?",
+      "What is an ad trying to get you to do?", "What would you do if an ad made a snack or a drink look healthy?", "What is an influence on your choices?",
+      "What would you do if a famous person online said a product would change your life?", "What is the difference between good and bad peer pressure?"],
+    12: ["What does the serving size on a food label tell you?", "What would you do to find out how much added sugar a drink has?",
+      "About how much added sugar a day is the most a child should have?", "Which ingredient comes first in an ingredient list?",
+      "What does the percent Daily Value on a food label tell you?", "What would you do if a bag said 3 servings and you ate the whole bag?",
+      "What is caffeine?", "Are energy drinks okay for kids?", "What is a fad diet?", "What would you do if you wanted to change how you eat?",
+      "Do the bodies in ads and online look the way real bodies do?", "What would you do if you felt bad about how your body looks?",
+      "How do germs get from one person to another?", "How does your body fight germs?", "What would you do if you were sick with a fever?",
+      "About how many hours of sleep does a 5th or 6th grader need each night?", "What would you do with your phone or tablet at bedtime?",
+      "What kinds of exercise does your body need each week?"],
+    13: ["What is the first thing to do when someone is hurt?", "What would you do if a cut was bleeding a lot?", "What would you do for a small burn?",
+      "What would you do if your nose kept bleeding?", "What is the sign that someone is choking?",
+      "What would you do if someone was choking and could not talk?", "What would you do if you twisted your ankle?",
+      "What would you do if a friend with a food allergy had trouble breathing?", "What goes in a first aid kit?",
+      "What would you do if a tornado warning sounded?", "What would you do if the ground started to shake in an earthquake?",
+      "How long do you wait to go back outside after the last thunder?", "What would you do if the power went out at night?",
+      "What goes in a family emergency kit?", "Who decides if you are ready to stay home alone?",
+      "What would you do if someone knocked on the door while you were home alone?", "What would you do if a caller asked if your parents were home?",
+      "What would you do if you smelled smoke or gas while home alone?", "What should be written down before a parent leaves you home alone?",
+      "What would you do if you got hurt while home alone?"],
+    14: ["What is a digital footprint?", "What would you ask yourself before you post something?", "Can a post or a message you deleted still be out there?",
+      "What would you do if a friend wanted to post a photo of you that you did not like?", "What is the youngest age most social media sites allow?",
+      "What is cyberbullying?", "What would you do if someone kept sending you mean messages?",
+      "What would you do if a group chat started making fun of someone?", "What would you do if you were sent an embarrassing picture of a classmate?",
+      "What would you do before you send a message when you are angry?", "What is an online scam?", "What is a phishing message?",
+      "What would you do if a message said your account would close unless you typed your password?",
+      "What would you do if a player in a game offered you free coins for your login?",
+      "What would you do if someone online asked you to keep your chats a secret?", "What would you do if someone online asked for a photo of you?",
+      "What would you do if you could not stop scrolling or playing?", "How can you tell if something you read online is true?",
+      "What would you do if a website said you must be older to sign up?", "What are two signs you have had too much screen time?"],
+    15: ["What is the difference between a sad day and depression?", "What are signs that sadness has become too big?", "What is anxiety?",
+      "What are signs that worry has become too big?", "Can depression and anxiety get better?",
+      "What would you do if you felt sad or hopeless for more than two weeks?", "What would you do if a friend said they wanted to hurt themselves?",
+      "What would you do if a friend’s messages sounded hopeless, as if nothing matters?", "What number can anyone call or text for help in a crisis?",
+      "Is telling a grown-up about a friend who is in danger tattling?", "Whose job is it to help people with big feelings?"]
+  };
+  HS56_NB[15].forEach(function (n) { if (HSP_NB_SIDE.indexOf(n) < 0) HSP_NB_SIDE.push(n); });
+  var HS56_NB_OLDER = {}; [10, 11, 12, 13, 14].forEach(function (n) { HS56_NB[n].forEach(function (p) { HS56_NB_OLDER[p] = n; }); });
+  // rows of the chart, as HSP_NB_HABITS': [key, picture, the row's words, the cards it comes from, ""]
+  [["cope", "🍃", "I used a healthy way to calm down", /coping|to cope|stressed|felt nervous/i, ""],
+    ["askhelp", "🙋", "I asked for help when I needed it", /too big to handle|talk to about a big feeling|asking for help/i, ""],
+    ["think", "🧭", "I stopped and thought before a choice", /hard choice|before you decide|consequence/i, ""],
+    ["label", "🏷️", "I read a food label", /food label|added sugar|ingredient list|servings/i, ""],
+    ["active", "💪", "I was active for 60 minutes", /kinds of exercise/i, ""],
+    ["post", "💬", "I thought before I posted or sent a message", /post something|digital footprint|send a message when/i, ""],
+    ["screen", "⏱️", "I put my screen away when time was up", /scrolling|screen time/i, ""]].forEach(function (r) { HSP_NB_HABITS.push(r); });
+  // the week, as before, plus older: true for a child (not the Pre-K / K notebook) who holds a card of Stages 10–14
+  var hs56WasWeek = hspWeek;
+  hspWeek = function (ctx, wn, young) {
+    var w = hs56WasWeek(ctx, wn, young); if (!w || young) return w;
+    w.older = ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) {
+      return !!it && it.status !== "parked" && String(it.subject || "").trim() === HSP_NB_DECK && Object.prototype.hasOwnProperty.call(HS56_NB_OLDER, String(it.prompt || "").trim()); });
+    return w;
+  };
+  function hs56Line(label) { return '    <div class="hs56-row" style="display:flex;align-items:flex-end;gap:10px;"><span style="font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;">' + label + '</span><span style="flex:1 1 0;min-width:60px;height:26px;border-bottom:2px solid var(--hsp-dark);"></span></div>\n'; }
+  // the page's body, as before; for an older child the last box (the goal and its drawing) is the plan box
+  var hs56WasBody = hspBody;
+  hspBody = function (w, vars) {
+    var h = hs56WasBody(w, vars), at = (w && w.older) ? h.indexOf('  <div class="hsp-goal"') : -1; if (at < 0) return h;
+    return h.slice(0, at) + '  <div class="hsp-goal hs56-plan" style="flex:1 1 auto;min-height:170px;background:#fff;border:2px solid var(--hsp-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;">\n' +
+      '    <div style="' + HSP_NB_H + '">⭐ My plan for this week</div>\n' +
+      hs56Line("One healthy or safe thing I will do:") + hs56Line("When and where:") + hs56Line("What could get in the way:") + hs56Line("What I will do then:") +
+      '    <div style="font-size:13px;font-weight:700;color:var(--muted);">At the end of the week, circle one: &nbsp; I did it &nbsp;·&nbsp; I did some of it &nbsp;·&nbsp; I will try again</div>\n  </div>\n</div>\n';
+  };
+  // a notebook with its own colours (the 6th-grade notebook): the page, and a grown-up page with the answers; T = its theme row
+  function hs56Week(ctx, wn) { return hspWeek(ctx, wn); }
+  function hs56ThemePage(wn, w, T, answers) {
+    var vars = "--hsp-dark:" + T.GD + ";--hsp-mid:" + T.GM + ";--hsp-light:" + T.GL + ";--hsp-pale:" + T.GP + ";--ink:#1c1c1e;--muted:#6b7280;";
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">⛑️ My Healthy Habits' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    var sec = function (head, inner) { return '<div style="flex-shrink:0;border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;"><div style="font-size:14px;font-weight:800;color:' + T.GD + ';margin-bottom:6px;">' + head + '</div>\n' + inner + '\n</div>\n'; };
+    var body = answers
+      ? '<div style="font-size:12px;line-height:1.5;color:#374151;">' + HSP_NB_HOW + '</div>\n' + sec("One good answer for each", hspKeyRows(w)) +
+        (w.talk.length ? '<div class="hsp-talk">' + sec("Talk it over", '<div style="font-size:12px;line-height:1.5;color:#1c1c1e;margin-bottom:4px;">' + HSP_NB_TALK + '</div>\n' + hspTalkRows(w)) + '</div>\n' : '')
+      : hspBody(w, vars);
+    return '<div class="page-label">My Healthy Habits' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;' + (answers ? vars : '') + '">\n' + body + '</div>\n</div>';
+  }
+  // NB_HS56_END
+
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
    *  Ported from notebook_generator.py. The big NOTEBOOK_CSS and the five
@@ -17089,6 +17201,7 @@ ${extraStrip || ""}
     var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
     var gvlp = gvlThemePages(ctx, wn, LN_UNIT); gvlp.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_GEOVOL: the Measure and graphs page and the Lines and angles page, after Spelling (Measuring / Graphs / Shapes cards, else nothing)
     var lauw = lauWeek(ctx, wn); if (lauw) parts.push(nbTag(ctx, lauThemePage(UNIT_INSERT_THEMES.lincoln, wn, lauw), "week", "Upper grammar"));   // NB_LAUPPER: after the Spelling page, before the daily pages (Upper Grammar Practice cards, else nothing)
+    var hs56ln = hs56Week(ctx, wn); if (hs56ln) parts.push(nbTag(ctx, hs56ThemePage(wn, hs56ln, LN_UNIT, false), "week", "My healthy habits"));   // NB_HS56: the weekly My healthy habits page, last of the weekly pages (the health unit's cards, else nothing)
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[schoolDays[i]];
@@ -17107,6 +17220,7 @@ ${extraStrip || ""}
     if (f56w) cp2 += "\n\n\n" + f56EnAnswers(T, f56w);   // NB_FRAC56: this week's Fractions and decimals answers, after the Companion's own pages
     if (rpnw) cp2 += "\n\n\n" + rpnThemePage(wn, rpnw, LN_UNIT, true);   // NB_RATIOPATH: this week's answers, on a grown-up page of their own
     if (swk56) cp2 += "\n\n\n" + r56ThemeParent(LN_UNIT, wn, swk56);   // NB_READ56: one good answer for each, after the Companion's own pages
+    if (hs56ln) cp2 += "\n\n\n" + hs56ThemePage(wn, hs56ln, LN_UNIT, true);   // NB_HS56: one good answer for each (and Talk it over), on a grown-up page of their own
     if (mduL) cp2 += "\n\n\n" + mdpThemePage(wn, mduL, LN_UNIT, true);   // NB_MULDIVUP: the week's answers, on a Companion page of their own
     if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
     if (bfnw) cp2 += "\n\n\n" + bfnThemePage(wn, bfnw, LN_UNIT, true);   // NB_BEFOREALG: this week's answers, on a grown-up page after the Companion's own pages

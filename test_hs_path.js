@@ -15,8 +15,9 @@
 //      cards, rows only for habits a card is about, no answer on the child's page, a parent's-choice card never on it
 //   7. the fixture: test_fixtures/hs_path_out.js takes HSPATH out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HS56 = require("./test_fixtures/hs56_out.js");   // ⛑️ HS56 (the 5th–6th grade stages, 2026-12-25) is newer: this test reads the tree without it (test_hs56.js tests it)
+const HTML = HS56.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = HS56.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/hs_path_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
