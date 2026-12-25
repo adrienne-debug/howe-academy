@@ -64,9 +64,11 @@ console.log("\n1. index.html");
   ok(/function paceSet\(kid,min\)\{\s*if\(!kid\|\|!\(typeof momHere==="function"&&momHere\(\)\)\) return false;/.test(C) && /function renderMPPace\(el,top\)\{\s*if\(!\(typeof momHere==="function"&&momHere\(\)\)\)/.test(C) && !/alert\(|confirm\(|prompt\(/.test(C), "Mom only (the tap and the page); no dialog");
   ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(C), "no child or family named in the code");
   ok(!/overflow(-y)?:\s*(auto|scroll)/.test(C), "no scrolling box of its own, so a tap cannot jump one to the top");
-  const FX = require("./test_fixtures/pace_page_out.js"), OUT = FX.out(HTML);
+  // ONEOWNER (2026-12-25, a later block with its own test) has a button to this page: taken out first, then these two checks see this block alone.
+  const H1 = require("./test_fixtures/one_owner_out.js").out(HTML);
+  const FX = require("./test_fixtures/pace_page_out.js"), OUT = FX.out(H1);
   ok(!/PACEPAGE|paceSet|renderMPPace|🎚 Pace/.test(OUT) && FX.out(OUT) === OUT && /^\d{4}-\d{2}-\d{2}[a-z]?$/.test(FX.controlChain), "the fixture takes the block and the one sentence that names the page out, and is in the control chain");
-  const outside = (HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length)).split("\n").filter((l) => /PACEPAGE|PACE_VIEW|\b(paceKid|pacePageOn|paceTopRowsHtml|paceMoreRowsHtml|paceLevelsFor|paceLevels|paceSet|pacePick|paceOpen|paceMeans|paceKidRowHtml|paceCardHtml|renderMPPace|paceScoresLineHtml|paceDial0|paceSchoolRow0|paceSchool0)\b/.test(l));
+  const outside = (H1.slice(0, H1.indexOf(A)) + H1.slice(H1.indexOf(B) + B.length)).split("\n").filter((l) => /PACEPAGE|PACE_VIEW|\b(paceKid|pacePageOn|paceTopRowsHtml|paceMoreRowsHtml|paceLevelsFor|paceLevels|paceSet|pacePick|paceOpen|paceMeans|paceKidRowHtml|paceCardHtml|renderMPPace|paceScoresLineHtml|paceDial0|paceSchoolRow0|paceSchool0)\b/.test(l));
   ok(outside.length === 0, "nothing outside the block calls into it", outside.map((l) => l.trim().slice(0, 70)));
 }
 
