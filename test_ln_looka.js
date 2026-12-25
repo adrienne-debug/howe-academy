@@ -17,7 +17,7 @@
 //       own look, page for page, and no page overflows (skipped when Chrome is not installed; set CHROME_BIN for another path)
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const file = path.join(__dirname, "notebooks.js");
-const src = fs.readFileSync(file, "utf8");
+const src = require("./test_fixtures/ratio_path_out.js").nb(fs.readFileSync(file, "utf8"));   // ⚖️ RATIOPATH (2026-12-25) puts a Ratios and percents page in this notebook, with the look's own colours: this test reads the notebook without it (test_ratio_path.js holds that page)
 const load = (code) => { const w = {}; new Function("window", "document", code)(w, {}); return w.HoweNotebooks; };
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + d : "")); } }

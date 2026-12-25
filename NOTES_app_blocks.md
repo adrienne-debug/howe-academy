@@ -2716,6 +2716,59 @@ or any of that. So that could be a really deep study." Test `test_animals_path.j
   four names. Ice and snow is NOT built: polar bear / seal have no picture an older tablet can draw; it waits for real photos.
   Fixture `test_fixtures/animals_desert_out.js` ("2026-12-20"; `test_colors_path` / `test_animals_path` take it out first).
 
+## RATIOPATH
+
+(New block, 2026-12-25.) Adrienne 2026-12-25, the 5th–6th grade build ("so what we did for each age group to close the gaps
+please do for 5th 6th … and make sure all is hooked up to the lower subjects that would be applicable"): piece 3 of that build
+list, a new unit in the numbers family; her rule 2026-12-18 (everything a kid learns in the notebook comes from a unit that is
+on and feeds the drill) and 2026-12-24 ("we actually need to merge these overlaps": a card another unit already teaches is
+shared, not written twice). The 5th–6th readiness check found ratios and unit rates in no unit, and percent and negative
+numbers only as from-memory facts (Math Fluency stage 8). Test `test_ratio_path.js`; fixture
+`test_fixtures/ratio_path_out.js` (opted into `control_chain.js`, "2026-12-25c"; it cuts the blocks by their marks and takes
+its own clause out of the answer-card line, so an edit inside the block needs no fixture rebuild; `story_words_out.js` calls it
+first in `out` and `nb`).
+
+- **ratio_path** — a starter path (⚖️ Ratios, Percents & Negative Numbers Path, starterVer 1). The block sits right after
+  `// FRACPATH_END` (it reads `FRA_ID` for its place in the unit paths), carries `family:"numbers"`, and registers itself
+  (`STARTER_UNITS[RPN_ID]=rpnRecord`), so no registry line is touched. It sets `STARTER_HOWTO` for its two decks.
+- **RPN_STAGES**, ten stages: 1 What a ratio is, 2 Equal ratios, 3 Rates & unit rates, 4 What percent means, 5 Percent of a
+  number, 6 Percent problems, 7 Below zero, 8 Comparing & absolute value, 9 Adding & subtracting with negatives,
+  10 Multiplying & dividing with negatives. Its own flip decks: **Ratios and Percents** (stages 1–6) and **Negative Numbers**
+  (7–10), two new cards at a time. A card is `[question, answer, its picture or nothing]`; a number answer is worked out by
+  the code from the card's own numbers, never typed in. No `. / # $ [ ]` in a name: money is "12 dollars", a decimal point in
+  a name is U+2024, a minus sign is U+2212 (as the Math Fluency cards write it).
+- **Shared cards**, all on the `Math Facts` deck (quiz; same deck + same name = one card, credit in both units):
+  Lincoln's nine built-in percent cards (`RPN_LINCOLN`: "25% of 80" …) in stage 5, behind nine easier ones, each back worked
+  out by `rpnPof` and equal to `MAST_MATH_ANS` (the test reads both tables); 22 of Math Fluency stage 8's fraction ↔ percent
+  facts (halves, fourths, fifths, tenths) in stage 4; and all 20 of its "Integer signs" cards, the + − ones in stage 9 and the
+  × ÷ ones in stage 10 (Lincoln's six sign cards are among them). `_rpnDecks` reads those from `_mfpCards()` itself, so the
+  name, back and family are that unit's own. None of its own cards has a twin in another unit's deck.
+- **Where it joins the lists** (her standing rule 2026-12-24: a new unit joins every place that builds from the unit list):
+  `family:"numbers"` (UNITFAM, and through it the setup survey's Math row, SURVEYMAP); `flowAfter:{unit:FRA_ID, stage:10,
+  level:"most"}` (UNITFLOW: it starts behind the Fractions and Decimals Path; move the stage when that path gets its 5th–6th
+  stages); `gradeStart` for "5" and "6" at stage 1 on its own record (so the survey has a starting grade; the GRADESTARTS
+  table's own row wins once it has one, and the 🌱 button and weekly feed stop at 4th grade until that table opens them).
+  Left to the 5th–6th thread: GST_AT, UNITFEED, PT_BAND (pages a day), LTM_DECKS (Today's math), SAME_CARDS.
+- **Lincoln's hook-up row** (`UA_ATTACH[RPN_ID].lincoln`, Howe family only): stage 1, `fill`, `backs`, `keepLater`,
+  `strayOk`, `newDeckStyle`. The stage-1 hook-up reads and writes only the Ratios and Percents deck, so his percent and sign
+  cards on Math Facts keep their progress and count when he reaches stages 5, 9 and 10. No card is written.
+- **Pictures** (`RPNDRAW_START … RPNDRAW_END`, the same text in index.html and notebooks.js; the test compares them):
+  `rpnDots` (two kinds of counter, told apart by shape), `rpnTable` (a ratio table; "" = an empty box, "?" = the one asked
+  for), `rpnHund`, `rpnLine` (−10 to 10; only −10, −5, 0, 5, 10 are written), `rpnPbar` (a percent bar), `rpnDraw(spec, w)`.
+  `RPN_PICS[name]` is a card's picture spec (73 cards have one); `rpnVis(prompt)` is the drill's big picture.
+- Drill, two lines: the big picture (`rpnVis`, after the Fractions line) and a clause second on the `_learnFlip` line, right behind the Fractions one (a flip
+  card of either deck with a back is an answer card: "tap to see the answer", the back shown plain).
+- Notebook (notebooks.js **NB_RATIOPATH**): `rpnWeek(ctx, wn)` reads which KINDS of card the child has (`rpnKind`: ratio,
+  table, rate, pct, pof, pprob, nline, ncmp, nadd, nmul — one per stage; a shared Math Facts card counts for its kind too) and
+  prints up to three boxes with its own numbers each week: the kinds being learned first (a kind alone gets both of its
+  pages), then the learned kinds in turn, each time round with its other page. One **Ratios and percents** page a week
+  (`nbTag` name "Ratios and percents"): in the 📚 library notebooks after Fractions and decimals (answers on the parent guide
+  line), and in Lincoln's notebook after My timeline (`rpnThemePage`, answers on a grown-up page in his Teaching Companion).
+  Lincoln's built-in percent and sign cards are enough for his page to print, before he is hooked up. No card of a kind → no
+  page, every notebook as before.
+- Not built: Lucy's, Ellis's and the Pre-K / K notebooks; percent change, proportions with cross-multiplying and
+  rational-number operations (7th grade); Burris / DeWalt.
+
 ## STAGEDONE
 
 (New block, 2026-12-18.) Andrew, on Julian's own Dinosaurs deck joining the Animals Path: "Yeah, I think dinosaurs can join the
