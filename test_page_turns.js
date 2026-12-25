@@ -134,5 +134,14 @@ for (const [kid, grade] of KIDS) {
   ok(kid + ": builds, no tags on paper, no page added, parent guide kept", !!o && !err && !/data-nb-day/.test(o.student) && pagesOf(o.student).length <= pagesOf(b.student).length && pagesOf(o.student).length >= 1 && o.parent === b.parent, [err, o && pagesOf(o.student).length, pagesOf(b.student).length, o && o.parent === b.parent]);
 }
 
+// (f) the paper copy never borrows the tablet's flag (2026-12-24: with the setting on, a printed page carried the tablet's read-aloud marks)
+(() => {
+  ["1", "4"].forEach((g) => { const kid = g === "1" ? "ann" : "bea";
+    const c = FULL(NB, kid, g, { nbPageTags: false }), off = NB.generate(kid, Object.assign({}, c, { pageTurns: null })), on = NB.generate(kid, Object.assign({}, c, { pageTurns: { on: true, perDay: 9 } }));
+    ok("grade " + g + " paper, on with room for all: no tablet mark of any kind", !/data-nb-/.test(on.student) && !/data-nb-/.test(on.parent));
+    ok("grade " + g + " paper, on with room for all: as many pages as off", on.student.split('<div class="page"').length === off.student.split('<div class="page"').length);
+  });
+})();
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

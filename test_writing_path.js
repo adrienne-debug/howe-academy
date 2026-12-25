@@ -31,21 +31,21 @@ const nS = "  // WRITEPATH_START", nE = "  // WRITEPATH_END\n", nA = SRC.indexOf
 ok("notebooks.js: one WRITEPATH block, after generate()", nA > 0 && nB > nA && count(SRC, "WRITEPATH_START") === 1 && count(SRC, "WRITEPATH_END") === 1 && SRC.lastIndexOf("  function generate(kid, ctx) {", nA) > 0);
 const NBLK = SRC.slice(nA, nB + nE.length);
 const nbMarked = (SRC.slice(0, nA) + SRC.slice(nB + nE.length)).split("\n").filter((l) => /WRITEPATH/.test(l));
-ok("two marked lines outside it: the call in generate (after the About Me path) and the export", nbMarked.length === 2 && /out = amAppend\(kid, ctx, out\);[^\n]*\n(?:    [^\n]*\n){0,6}    out = wrAppend\(kid, ctx, out\);/.test(SRC) && /writingPath: WR_PATH,/.test(nbMarked.join("\n")), nbMarked);
+ok("three marked lines outside it: the line size put on the context before the build, the call in generate (after the About Me path) and the export", nbMarked.length === 3 && /    ctx = wrLinesCtx\(kid, ctx\);[^\n]*\n[\s\S]{0,3000}?\n    var out = g\.build\(ctx\);/.test(SRC) && /out = amAppend\(kid, ctx, out\);[^\n]*\n(?:    [^\n]*\n){0,6}    out = wrAppend\(kid, ctx, out\);/.test(SRC) && /writingPath: WR_PATH,/.test(nbMarked.join("\n")), nbMarked);
 const BASE = (SRC.slice(0, nA) + SRC.slice(nB + nE.length)).split("\n").filter((l) => !/WRITEPATH/.test(l)).join("\n");
-ok("cut out, notebooks.js has no trace of it", !/wrAppend|WR_PATH|WR_STEPS|haWrPathOf|writingPath/.test(BASE));
+ok("cut out, notebooks.js has no trace of it", !/wrAppend|WR_PATH|WR_STEPS|haWrPathOf|writingPath|wrLinesCtx|haWriteLinesOf/.test(BASE));
 ok("the block dates Andrew's word and his handwriting rule", /2026-12-24/.test(NBLK) && /notebook-only/.test(NBLK) && /handwritting without tears/.test(NBLK));
 ok("no kid or family name in the block's code", !NAMES.test(code(NBLK)));
 ok("no page or font of the handwriting curriculum: the block uses no tracing font", !/NoTears|dotted\(|fontFacesCss/.test(code(NBLK)));
-ok("notebooks.js block: no DOM, no Firebase, reads the app only through window.haWrPathOf", !/db\.ref|firebase|document\.|getElementById/i.test(code(NBLK)) && (code(NBLK).match(/window\.[A-Za-z]+/g) || []).every((w) => w === "window.haWrPathOf"));
+ok("notebooks.js block: no DOM, no Firebase, reads the app only through window.haWrPathOf and window.haWriteLinesOf", !/db\.ref|firebase|document\.|getElementById/i.test(code(NBLK)) && (code(NBLK).match(/window\.[A-Za-z]+/g) || []).every((w) => w === "window.haWrPathOf" || w === "window.haWriteLinesOf"));
 const iS = "// WRITEPATH_START", iE = "// WRITEPATH_END\n", iA = IX.indexOf(iS), iB = IX.indexOf(iE);
 ok("index.html: one WRITEPATH block", iA > 0 && iB > iA && count(IX, "WRITEPATH_START") === 1 && count(IX, "WRITEPATH_END") === 1);
 const IBLK = IX.slice(iA, iB + iE.length), IREST = IX.slice(0, iA) + IX.slice(iB + iE.length);
 ok("index.html block: no kid or family name", !NAMES.test(code(IBLK)));
 const refs = IBLK.match(/db\.ref\([^)]*\)/g) || [];
-ok("index.html block: one Firebase path, a single field of notebookSettings/<kid>/writingPath", J(refs) === J(['db.ref("notebookSettings/"+kid+"/writingPath/"+field)']) && /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\)\{ const r=db\.ref/.test(IBLK) && /if\(!momHere\(\)\|\|!kid\|\|\["on","step"\]\.indexOf\(field\)<0\) return false;/.test(IBLK));
-ok("no whole-node write: only .set of one field and .remove of one field", !/\.update\(|\.push\(|\.transaction\(/.test(code(IBLK)) && count(code(IBLK), ".set(") === 1 && count(code(IBLK), ".remove()") === 1);
-ok("nothing outside the block names it in index.html", !/WRITEPATH|nbWrPath|haWrPathOf|writingPath/.test(IREST));
+ok("index.html block: two Firebase paths, a single field of notebookSettings/<kid>/writingPath and the one value notebookSettings/<kid>/writeLines", J(refs) === J(['db.ref("notebookSettings/"+kid+"/writingPath/"+field)', 'db.ref("notebookSettings/"+kid+"/writeLines")']) && /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\)\{ const w=db\.ref/.test(IBLK) && /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\)\{ const r=db\.ref/.test(IBLK) && /if\(!momHere\(\)\|\|!kid\|\|\["on","step"\]\.indexOf\(field\)<0\) return false;/.test(IBLK));
+ok("no whole-node write: only .set of one value and .remove of one value, for each of the two", !/\.update\(|\.push\(|\.transaction\(/.test(code(IBLK)) && count(code(IBLK), ".set(") === 2 && count(code(IBLK), ".remove()") === 2);
+ok("nothing outside the block names it in index.html", !/WRITEPATH|nbWrPath|haWrPathOf|writingPath|nbWriteLines|haWriteLinesOf|WRITELINES/.test(IREST));
 ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 
 // ── loading ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -106,7 +106,16 @@ ok("a child who stays on a step gets new topics the next week (steps 1–6)", [1
 ok("the same week builds the same page again", J(pagesOf(wr("ben", "2nd Grade", 4).student)) === J(pagesOf(wr("ben", "2nd Grade", 4).student)));
 // the lines follow the child's grade
 const lines = (kid, grade, n) => pagesOf(wr(kid, grade, n).student).join("\n");
-ok("1st–2nd grade and a child with no grade: double lines (a base line and a middle line), with a drawing box", /class="wr-dl" style="height:20px/.test(lines("ben", "1st Grade", 3)) && !/class="wr-sl"/.test(lines("ben", "2nd Grade", 3)) && /class="wr-dl" style="height:20px/.test(lines("zed", "", 1)) && /🎨 Draw a picture/.test(lines("zed", "", 1)));
+ok("K, 1st grade and a child with no grade: wide double lines (a base line and a middle line, 5/16 in), with a drawing box", /class="wr-dl" style="height:30px/.test(lines("ben", "1st Grade", 3)) && /class="wr-dl" style="height:30px/.test(lines("ben", "Kindergarten", 1)) && /class="wr-dl" style="height:30px/.test(lines("zed", "", 1)) && /🎨 Draw a picture/.test(lines("zed", "", 1)));
+ok("2nd grade: regular double lines, with a drawing box", /class="wr-dl" style="height:20px/.test(lines("ben", "2nd Grade", 3)) && !/class="wr-sl"|height:30px/.test(lines("ben", "2nd Grade", 3)) && /🎨 Draw a picture/.test(lines("ben", "2nd Grade", 3)));
+// 📏 a child's own line size wins over the grade (her answer 2026-12-24: "allow it to be changed per child even if in another grade level")
+const sized = (grade, w, n) => pagesOf(wr("ben", grade, n || 3, { writeLines: w }).student).join("\n");
+ok("Mom's pick wins over the grade: a 4th grader on wide lines, a 1st grader on single lines, narrow and regular too", /class="wr-dl" style="height:30px/.test(sized("4th Grade", "wide")) && /class="wr-sl"/.test(sized("1st Grade", "single")) && !/class="wr-dl"/.test(sized("1st Grade", "single")) && /class="wr-dl" style="height:13px/.test(sized("1st Grade", "narrow")) && /class="wr-dl" style="height:20px/.test(sized("7th Grade", "regular")));
+ok("a pick that is not one of the four → by grade", sized("4th Grade", "huge") === sized("4th Grade", undefined) && sized("1st Grade", "") === sized("1st Grade", undefined));
+const LHOOK = load(SRC); { const w = { haNbTypeOf: (k) => TYPES[k] || "", haWriteLinesOf: (k) => (k === "ben" ? "single" : "") }; (new Function("window", "document", SRC))(w, undefined); LHOOK.g = w.HoweNotebooks; }
+ok("the app's hook (window.haWriteLinesOf) is read when the context has none; the context wins when it has one", /class="wr-sl"/.test(pagesOf(LHOOK.g.generate("ben", ctxFor("ben", { grade: "1st Grade", writingPath: { on: true, step: 3 } })).student).join("")) && /height:30px/.test(pagesOf(LHOOK.g.generate("ben", ctxFor("ben", { grade: "1st Grade", writeLines: "wide", writingPath: { on: true, step: 3 } })).student).join("")) && /height:30px/.test(pagesOf(LHOOK.g.generate("tia", ctxFor("tia", { grade: "1st Grade", writingPath: { on: true, step: 3 } })).student).join("")));
+ok("the same setting reaches the 1st–2nd pages: a 2nd grader's library notebook changes when wide is picked, and not for a pick it has no size for", gen(NB, "ben", { grade: "2nd Grade", writeLines: "wide" }) !== gen(NB, "ben", { grade: "2nd Grade" }) && gen(LHOOK.g, "ben", { grade: "2nd Grade" }) === gen(NB, "ben", { grade: "2nd Grade" }));
+ok("no pick, no hook: the hook-less build is the build as before (off = before, above)", gen(NB, "ben", { grade: "2nd Grade" }) === gen(OLD, "ben", { grade: "2nd Grade" }));
 ok("3rd grade: narrower double lines; 4th grade and up: single lines, no drawing box on the writing page", /class="wr-dl" style="height:13px/.test(lines("tia", "3rd Grade", 3)) && /class="wr-sl"/.test(lines("zara", "4th Grade", 3)) && !/class="wr-dl"/.test(lines("sam", "7th Grade", 6)) && !/🎨 Draw a picture/.test(lines("zara", "4th Grade", 3)));
 ok("a bigger child gets more lines to write on", [["ben", "2nd Grade"], ["tia", "3rd Grade"], ["zara", "4th Grade"]].map((x) => parseInt(/data-wr-lines="(\d+)"/.exec(lines(x[0], x[1], 3))[1], 10)).every((v, i, a) => v >= 12 && (i === 0 || v > a[i - 1])));
 const short = pagesOf(wr("ben", "2nd Grade", 3, { weekData: { dates: { monday: DATES.monday, wednesday: DATES.wednesday }, tasks: [] } }).student)[0];
@@ -142,7 +151,7 @@ C.nbWrPathSetStep("ben", 7); C.nbWrPathNext("ben"); C.nbWrPathSetStep("ben", 8);
 ok("step 7 is the last: Next does nothing past it, a step out of range is never written", C.writes.length === 4 && C.writes[3][2] === 7);
 const card = C.nbWrPathCardHtml("ben");
 ok("the card: on, the seven steps with their grade guide, this week marked, no Next on the last step", /Writing path/.test(card) && /on — step 7 of 7/.test(card) && (card.match(/nbWrPathSetStep\('ben',\d\)/g) || []).length === 7 && !/nbWrPathNext/.test(card) && /this week/.test(card) && /1st grade/.test(card) && /3rd–4th grade/.test(card));
-ok("it shows right under the About Me card, and the About Me card is still there", C.nbAmPathCardHtml("ben") === "<am:ben>" + card);
+ok("it shows right under the About Me card, with the line size card after it, and the About Me card is still there", C.nbAmPathCardHtml("ben") === "<am:ben>" + card + C.nbWriteLinesCardHtml("ben"));
 C.nbWrPathSetOn("ben", false);
 ok("off: the on field removed, the step kept; the hook says off", J(C.writes[4]) === J(["remove", "notebookSettings/ben/writingPath/on"]) && C.notebookSettings.ben.writingPath.step === 7 && C.window.haWrPathOf("ben") === null);
 ok("off: the card shows only the switch and what it is", !/nbWrPathSetStep/.test(C.nbWrPathCardHtml("ben")) && /off/.test(C.nbWrPathCardHtml("ben")));
@@ -152,6 +161,16 @@ const D = mk(true, true); D.nbWrPathSetOn("ben", true);
 ok("dry run: saved on this device only, nothing to Firebase", D.writes.length === 0 && D.notebookSettings.ben.writingPath.on === true);
 const W = mk(true, false); W.nbWrPathWrite("ben", "steps", 2); W.nbWrPathWrite("ben", "on", "yes");
 ok("only the two fields; anything but true turns it off", J(W.writes) === J([["remove", "notebookSettings/ben/writingPath/on"]]));
+// 📏 the line size card
+{ const L = mk(true, false), lc = L.nbWriteLinesCardHtml("ben");
+  ok("line size card: five choices, By grade marked at first", (lc.match(/nbWriteLinesSet\('ben','[a-z]*'\)/g) || []).length === 5 && /aria-pressed="true"[^>]*>By grade</.test(lc.replace(/title="[^"]*" /g, "")) && L.window.haWriteLinesOf("ben") === "");
+  ok("pick Wide: one value written, the hook says wide, the card marks it", L.nbWriteLinesSet("ben", "wide") === true && J(L.writes) === J([["set", "notebookSettings/ben/writeLines", "wide"]]) && L.window.haWriteLinesOf("ben") === "wide" && /aria-pressed="true"[^>]*>Wide</.test(L.nbWriteLinesCardHtml("ben").replace(/title="[^"]*" /g, "")) && L.renders === 1);
+  ok("the same pick again writes nothing; a size that is not on the list is refused", L.nbWriteLinesSet("ben", "wide") === false && L.nbWriteLinesSet("ben", "huge") === false && L.writes.length === 1);
+  L.nbWriteLinesSet("ben", "single"); L.nbWriteLinesSet("ben", "");
+  ok("By grade removes the value (and only it)", J(L.writes.slice(1)) === J([["set", "notebookSettings/ben/writeLines", "single"], ["remove", "notebookSettings/ben/writeLines"]]) && !("writeLines" in L.notebookSettings.ben) && L.window.haWriteLinesOf("ben") === "");
+  const NK = mk(false, false); ok("Mom not here: nothing written, no card", NK.nbWriteLinesSet("ben", "wide") === false && NK.writes.length === 0 && NK.nbWriteLinesCardHtml("ben") === "");
+  const ND = mk(true, true); ND.nbWriteLinesSet("ben", "narrow"); ok("dry run: kept on this device only", ND.writes.length === 0 && ND.notebookSettings.ben.writeLines === "narrow");
+  const NJ = mk(true, false); NJ.notebookSettings.ben.writeLines = "enormous"; ok("a saved value that is not one of the four reads as By grade", NJ.window.haWriteLinesOf("ben") === ""); }
 ok("the About Me path's own saved place is never touched", !/aboutMePath/.test(code(IBLK)));
 
 // ── (f) the control chain ─────────────────────────────────────────────────────────────────────────────────
@@ -170,8 +189,8 @@ else (async () => {
   let b; try { b = await pw.chromium.launch(); } catch (e) { console.log("  skip — no Chromium: " + e.message.split("\n")[0]); return finish(); }
   const pg = await b.newPage({ viewport: { width: 900, height: 1100 } });
   const worst = [];
-  for (const [kid, grade] of [["ben", "1st Grade"], ["tia", "3rd Grade"], ["zara", "4th Grade"], ["zed", ""], ["lucy", ""]]) for (let n = 1; n <= 7; n++) {
-    const o = wr(kid, grade, n, { weekNum: "week" + (10 + n), kidName: kid === "zed" ? "Maximiliana-Josephine" : undefined });
+  for (const [kid, grade, w] of [["ben", "1st Grade"], ["ben", "2nd Grade"], ["tia", "3rd Grade"], ["zara", "4th Grade"], ["zed", ""], ["lucy", ""], ["zara", "4th Grade", "wide"], ["sam", "7th Grade", "regular"], ["ben", "1st Grade", "single"]]) for (let n = 1; n <= 7; n++) {
+    const o = wr(kid, grade, n, { weekNum: "week" + (10 + n), kidName: kid === "zed" ? "Maximiliana-Josephine" : undefined, writeLines: w });
     for (const h of [o.student, o.parent]) {
       await pg.setContent(h, { waitUntil: "load" });
       const ov = await pg.evaluate(() => { const ps = [...document.querySelectorAll('.page[data-wr="1"]')]; if (!ps.length) return -1; let m = 0; ps.forEach((p) => { const r = p.getBoundingClientRect(); m = Math.max(m, p.scrollHeight - p.clientHeight); p.querySelectorAll("*").forEach((e) => { const q = e.getBoundingClientRect(); if (q.bottom - r.bottom > m) m = q.bottom - r.bottom; if (q.right - r.right > m) m = q.right - r.right; }); }); return Math.round(m); });
@@ -179,7 +198,7 @@ else (async () => {
     }
   }
   await b.close();
-  ok("no Writing path page (student or parent, 5 notebooks × 7 steps) overflows its 8.5×11in sheet", worst.every((x) => x[1] >= 0 && x[1] <= 1), worst.filter((x) => x[1] < 0 || x[1] > 1));
+  ok("no Writing path page (student or parent, 9 notebooks and line sizes × 7 steps) overflows its 8.5×11in sheet", worst.every((x) => x[1] >= 0 && x[1] <= 1), worst.filter((x) => x[1] < 0 || x[1] > 1));
   finish();
 })();
 function finish() { console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0); }
