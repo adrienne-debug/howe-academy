@@ -60563,6 +60563,11 @@ l:[[1,2,"vinc/vince","conquer"],[1,3,"mob/mot/mote/mov","move"],[1,4,"brev","sho
 m:[["Time & change","chron","time",["chrono"],["chronological","synchronize","chronicle"]],["Time & change","morph","form or shape",0,["metamorphosis","morph","amorphous"]],["Time & change","neo-","new",["neo"],["neon","neonatal","neoclassical"]],["Time & change","retro-","backward",["retro"],["retrospect","retroactive","retrograde"]],["Time & change","post-","after",["post"],["postpone","postscript","postwar"]],
 ["People & feelings","bene","good",0,["benefit","beneficial","benefactor"]],["People & feelings","mal","bad",0,["malfunction","malice","malnutrition"]],["People & feelings","phil","love",["phile","philo"],["philosophy","philanthropy","Philadelphia"]],["People & feelings","path","feeling or suffering",["patho"],["sympathy","empathy","pathetic"]],["People & feelings","anthro","human",["anthrop","anthrope","anthropo"],["anthropology","philanthropy","anthropoid"]],["People & feelings","pseudo-","false",["pseudo","pseud"],["pseudonym","pseudoscience","pseudopod"]],
 ["How many & how much","mono-","one",["mono"],["monorail","monologue","monopoly"]],["How many & how much","hyper-","above or excessive",["hyper"],["hyperactive","hyperbole","hypersonic"]],["How many & how much","hypo-","below or under",["hypo"],["hypodermic","hypothermia","hypothesis"]],["How many & how much","super-","above",["super"],["superhero","supervise","superior"]],["How many & how much","arch","chief or ruler",["arche"],["monarch","archangel","architect"]],
+// WROMNI — omni- joins More roots (Adrienne 2026-12-25, "Build all five pieces", on the check of the all-grade units for 5th–6th
+// holes: of the 30 built-in 6th grade roots only "omni" had no Word Roots card). A NEW family's unit gets the card. starterVer stays
+// 1 on purpose: a family that already has the unit is offered nothing, so Ellis's saved "omni-" and Lincoln's "omni" stay the
+// waiting roots she sent to Our words on 2026-10-24, and neither boy gets a second card for the same root.
+["How many & how much","omni-","all",["omni"],["omnivore","omnipresent","omnidirectional"]],
 ["Where & which way","anti-","against",["anti"],["antibiotic","antifreeze","antidote"]],["Where & which way","circum-","around",["circum"],["circumference","circumnavigate","circumstance"]],["Where & which way","intra-","within",["intra"],["intramural","intravenous","intrastate"]],["Where & which way","syn-/sym-","together",["syn/sym"],["synonym","symphony","sympathy"]],
 ["Science words","bio","life",0,["biology","biography","antibiotic"]],["Science words","auto","self",0,["automatic","autograph","automobile"]],["Science words","macro","large",0,["macroscopic","macrocosm","macron"]],["Science words","photo","light",0,["photograph","photosynthesis","photon"]],["Science words","aqua","water",["aqu"],["aquarium","aquatic","aqueduct"]],["Science words","terra","land",["terr"],["terrain","territory","terrarium"]],
 ["See, say, carry","vis/vid","see",0,["visible","video","vision"]],["See, say, carry","spect","look",["spec"],["inspect","spectator","spectacles"]],["See, say, carry","cred","believe",0,["incredible","credit","credible"]],["See, say, carry","form","shape",0,["transform","uniform","formation"]],
@@ -62340,6 +62345,40 @@ function bigRecord(u){ const r=_bigBase(u), sums=r.decks[0], words=r.decks[1], p
   return r; }
 if(_bigBase) STARTER_UNITS.addsub_path=bigRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[BIG_PV]) STARTER_HOWTO[BIG_PV]={main:"Read the card out loud. They say the answer, then flip to check. For rounding, ask: which two tens (or hundreds) is it between, and which is closer? For what a digit is worth, name its place first: ones, tens, hundreds, thousands.",kid:"Say the answer out loud, then flip!"};
+// BIGBILLIONS_START — 🔢 Stage 19, Millions and billions (Adrienne 2026-12-25, "Build all five pieces", on the check of the
+// all-grade units for 5th–6th holes: the path "ends at a million; no billions card anywhere"). One more stage after Stage 18, in
+// the same Place Value deck: 10 of a place make the next one, what a digit is worth, expanded form, number words, bigger or
+// smaller, and rounding, for numbers from a million up into the billions. Stages 1 to 18, their cards and every child's place
+// stay exactly as they were. A family's copy gets the stage only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+// 2 → 3), and no child's list is written by that (nobody is past Stage 18). Mom starts a child on it on the Units tab; the
+// 🌱 button's 5th and 6th grade row for this path comes with the grade starts table's own follow-up. Every back is worked out by the code (bigPv; bbWords for the number words). The
+// notebooks' Big numbers page reads the cards (notebooks.js NB_BIGNUMS, its BIGBILLIONS lines). Nothing here writes.
+// Test: test_big_billions.js.
+// 3500000 → "three million five hundred thousand" · 2300000000 → "two billion three hundred million" (a whole number below a trillion)
+function bbWords(n){ if(!(n>0&&n<1e12)||n!==Math.floor(n)) return ""; if(n<1000000) return bigWords(n);
+  const b=Math.floor(n/1e9), m=Math.floor(n/1e6)%1000, r=n%1000000;
+  return [b?bigWords(b)+" billion":"",m?bigWords(m)+" million":"",r?bigWords(r):""].filter(Boolean).join(" "); }
+const BB_STAGE={n:19,label:"Millions and billions",deck:BIG_PV,fams:[
+    ["Millions and billions",[["raw","10 millions","10,000,000"],["raw","10 ten-millions","100,000,000"],["raw","10 hundred-millions","1,000,000,000"],
+      ["raw","How many millions make a billion?","1,000 millions"],["raw","How many zeros does one million have?","6 zeros"],
+      ["raw","How many zeros does one billion have?","9 zeros"],["raw","The 4 in 4,000,000 is how many times the 4 in 4,000?","1,000 times"]]],
+    ["What a digit is worth, millions and billions",[["val",3472081,3],["val",58206914,5],["val",61385207,1],["val",724906315,7],["val",905418362,9],["val",2640157389,2]]],
+    ["Expanded form, millions and billions",[["exp",4300000],["exp",25060000],["exp",708000400],["exp",3000500000]]],
+    ["Number words, millions and billions",[["words",3500000],["words",7250000],["words",42000000],["words",608300000],["words",1000000000],["words",2300000000]]],
+    ["Bigger or smaller, millions and billions",[["cmp",3472081,3427081,"bigger"],["cmp",9999999,10000001,"smaller"],["cmp",58206914,5820691,"bigger"],["cmp",724906315,742906315,"smaller"],
+      ["cmp",999999999,1000000000,"bigger"],["cmp",2640157389,2604157389,"smaller"]]],
+    ["Round to the nearest million and more",[["rnd",3472081,1000000],["rnd",7500000,1000000],["rnd",58206914,1000000],["rnd",24499999,1000000],["rnd",724906315,100000000],["rnd",2640157389,1000000000]]]]};
+function bbCard(c){ return c[0]==="words"?["Write it in digits: "+bbWords(c[1]),bigFmt(c[1])]:bigPv(c); }
+const _bbBase=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS.addsub_path:null;   // the eighteen-stage record, as it was
+function bbRecord(u){ const r=_bbBase(u), pv=r.decks.find(d=>d&&d.key===BIG_PV); if(!pv) return r;
+  let o=r.decks.reduce((n,d)=>n+((d&&d.cards)||[]).length,0);   // after every card the path had: none of those changes stage, order or back
+  BB_STAGE.fams.forEach(([fam,cs])=>cs.forEach(c=>{ const x=bbCard(c); pv.cards.push({name:x[0],def:x[1],family:fam,stage:BB_STAGE.n,order:++o}); }));
+  r.stages=r.stages.concat([{n:BB_STAGE.n,label:BB_STAGE.label,weeklyFrom:0}]);
+  r.starterVer=3;   // 3 = stage 19, Millions and billions (＋ Add the new stages)
+  r.desc=r.desc+" Then one more stage for 5th and 6th grade: millions and billions.";
+  return r; }
+if(_bbBase) STARTER_UNITS.addsub_path=bbRecord;
+// BIGBILLIONS_END
 // BIGNUMS_END
 // ADDSUBPATH_END
 // MULDIVPATH_START — ✖️ Multiplying & Dividing Path: what × and ÷ mean, bigger multiplying and dividing, and word problems, as
@@ -75243,6 +75282,48 @@ nbWkCarry=function(ctx,out,again,wk){ const c=mywWkCarry0(ctx,out,again,wk);   /
   try{ const cs=out&&out.myPages&&out.myPages.cursors; if(cs&&c&&Array.isArray(c.myPages)){ const r=(c===ctx)?Object.assign({},c):c; r.myPages=c.myPages.map(function(s){ return cs[s.id]?Object.assign({},s,{cursor:cs[s.id]}):s; }); return r; } }catch(e){}
   return c; };
 // MYPAGES_WIRE_END
+// MEMTAP_START — 🎤 the 🌱 start button also switches on the Memory Path for a new 5th or 6th grader (Adrienne 2026-12-25,
+// "Build all five pieces", on the check of the all-grade units for 5th–6th holes: the Memory Path is "not a unit, so not in
+// one-tap", so a new family never met it unless Mom found its card under 📏 Level). When Mom taps the 🌱 button for a child in 5th or 6th
+// grade whose Memory Path was never touched (nothing saved for it: not on, no skills, no levels, no piece), the tap also turns on
+// the path and its 🧠 Memory skills, each kind at level 4 of 6 (say back 5 numbers, say 3 backward, 4 steps, 8 pictures): one
+// level under the rule of thumb for age 9 to 10 on the grown-up's page, by her wish to "start it at a low level for memory and
+// grow it". Mom moves each kind with − and ＋. No by heart piece is picked: the family chooses those, and a piece becomes a
+// drill card only when Mom adds it. A child whose path has anything saved is left alone. The words under the button say what the
+// tap will do, and after it what it did. Writes (Mom only, after her tap): the path's own targeted writes (memwWrite: on, skOn,
+// sk/<kind>, one field each under notebookSettings/<kid>/memPath, db && !_dryRun()). The grades come from the button (gruGrade),
+// so this serves 5th and 6th grade once the button does (GRADE56). Test: test_mem_tap.js.
+const MEMTAP_LEVEL={ "5":4, "6":4 };   // grade → the level every memory skill starts at
+let memtapDid={};   // kid → the level the tap set, for the line under the button (this device only, never saved)
+// the level the tap would set for this child, or 0 when the tap leaves the Memory Path alone
+function memtapWill(kid){
+  try{ if(!momHere()||!kid||typeof memwSaved!=="function"||typeof memwWrite!=="function") return 0;
+    const lv=MEMTAP_LEVEL[gruGrade(kid)]||0; if(!lv) return 0;
+    const S=memwSaved(kid), has=o=>!!(o&&typeof o==="object"&&Object.keys(o).length);
+    return (S.on===true||S.skOn===true||has(S.sk)||has(S.list))?0:lv; }catch(e){ return 0; }
+}
+function memtapApply(kid,lv){
+  if(!momHere()||!(lv>=1&&lv<=6)) return false;
+  if(!memwWrite(kid,"on",true)) return false;
+  memwWrite(kid,"skOn",true); MEMW_SKILLS.forEach(k=>memwWrite(kid,"sk/"+k,lv));
+  memtapDid[kid]=lv; return true;
+}
+const MEMTAP_WHAT={ 4:"say back 5 numbers, say 3 backward, follow 4 steps, tell 8 pictures" };
+function memtapLine(kid){
+  const nm=esc(cap(kid)), did=memtapDid[kid], will=did?0:memtapWill(kid); if(!did&&!will) return "";
+  const lv=did||will, what=MEMTAP_WHAT[lv]?' ('+MEMTAP_WHAT[lv]+')':'';
+  return '<div id="memtap-line" style="font-size:11px;line-height:1.45;margin-top:6px;color:'+(did?'#166534;font-weight:700':'var(--muted)')+'">'+
+    (did?'\u{1F3A4} The Memory Path is on for '+nm+': a Memory skills page each week, every kind at level '+lv+' of 6'+what+'. To move a level, or to pick a poem to learn by heart, open \u{1F4CF} Level on this card.'
+        :'The tap also turns on the \u{1F3A4} Memory Path for '+nm+': two or three minutes of memory skills a day, starting at level '+lv+' of 6'+what+'. You pick any poems to learn by heart later.')+'</div>';
+}
+// the line goes inside the button's own box (the last thing the row draws); a row without that box is left as it is
+if(typeof gruGo==="function"&&typeof gruRowHtml==="function"){
+  const memtapGo0=gruGo, memtapRow0=gruRowHtml;
+  gruGo=function(kid){ const lv=memtapWill(kid), r=memtapGo0(kid); if(r&&lv&&memtapApply(kid,lv)){ try{ gruRepaint(); }catch(e){} } return r; };
+  gruRowHtml=function(kid){ const h=memtapRow0(kid); if(!h||h.indexOf('id="gradeunits-row"')<0||!/<\/div>$/.test(h)) return h; const line=memtapLine(kid); if(!line) return h;
+    return h.slice(0,h.length-6)+line+"</div>"; };
+}
+// MEMTAP_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like

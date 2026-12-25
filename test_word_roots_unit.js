@@ -55,7 +55,7 @@ console.log("\n── the cards ──");
 const st = n => C.filter(c => c.stage === n);
 const counts = [1, 2, 3, 4, 5, 6].map(n => st(n).length);
 console.log("     cards per stage (Beginning, L1, L2, L3, L4, More): " + counts.join(", ") + " = " + C.length);
-ok("cards per stage 99 / 40 / 42 / 49 / 106 / 33 = 369", counts.join() === "99,40,42,49,106,33" && C.length === 369, counts);
+ok("cards per stage 99 / 40 / 42 / 49 / 106 / 34 = 370 (WROMNI 2026-12-25: omni- joins More roots)", counts.join() === "99,40,42,49,106,34" && C.length === 370, counts);
 ok("names unique", byName.size === C.length);
 ok("no name has a character Firebase forbids in a value path (. # $ [ ])", C.every(c => !/[.#$\[\]]/.test(c.name)));
 ok("every card has a meaning", C.every(c => typeof c.def === "string" && c.def.trim().length > 0));
@@ -63,13 +63,19 @@ ok("order runs 1…N with no gaps", C.every((c, i) => c.order === i + 1));
 ok("Beginning: lesson 1–24, family 'Lesson N'", st(1).every(c => c.lesson >= 1 && c.lesson <= 24 && c.family === "Lesson " + c.lesson));
 ok("Levels: lesson = level×100 + book lesson, family 'Lesson <book lesson>'", [2, 3, 4, 5].every(n => st(n).every(c => Math.floor(c.lesson / 100) === n - 1 && c.family === "Lesson " + (c.lesson % 100))));
 ok("More roots: lesson 0 (open now), themed families", st(6).every(c => c.lesson === 0 && !/^Lesson/.test(c.family)));
-ok("example words: 3 each, only on Beginning + More roots", C.filter(c => c.ex).every(c => c.ex.length === 3 && (c.stage === 1 || c.stage === 6)) && C.filter(c => c.ex).length === 95 + 33);
+ok("example words: 3 each, only on Beginning + More roots", C.filter(c => c.ex).every(c => c.ex.length === 3 && (c.stage === 1 || c.stage === 6)) && C.filter(c => c.ex).length === 95 + 34);
 ok("one -ion card covers -tion / -ation", byName.get("-ion").aka.join() === "-tion,-ation,u-ation" && !byName.has("-tion") && !byName.has("-ation"));
 ok("kid's spellings kept: cycl, aud (book: cycle, audi)", byName.get("cycl").lesson === 4 && byName.get("aud").lesson === 11 && !byName.has("cycle") && !byName.has("audi"));
 ok("scope's back is 'see' (what his card shows)", byName.get("scope").def === "see");
 ok("her moves: il-, a- → Level 1; poly- → Level 3 Lesson 1", byName.get("il-").stage === 2 && byName.get("a-").stage === 2 && byName.get("poly-").stage === 4 && byName.get("poly-").lesson === 301);
 const ourWords = ["ir-", "omni-", "-quadra", "penta-", "hexa-", "hepta-", "oct-", "novem-", "deca-"];
-ok("not unit cards: ir-, omni-, the number prefixes, active", ourWords.concat(["active", "omni"]).every(n => !byName.has(n)));
+// WROMNI (2026-12-25): omni- is a More roots card for a NEW family's unit; "omni" (no dash) is its aka, never a card of its own.
+const OMNI = new Set(["omni-", "omni"]);
+ok("not unit cards: ir-, the number prefixes, active (and no bare omni)", ourWords.filter(n => !OMNI.has(n)).concat(["active", "omni"]).every(n => !byName.has(n)));
+{ const c = byName.get("omni-");
+  ok("omni- is a More roots card: 'all', open now, in How many & how much, three example words, aka omni", !!c && c.def === "all" && c.stage === 6 && c.lesson === 0 && c.family === "How many & how much" && c.ex.length === 3 && c.aka.join() === "omni");
+  ok("the unit's version stays 1, so a family that already has the unit is offered nothing (the boys keep their own omni)", U.starterVer === 1);
+  ok("the list the hook-up reads for a copy WITHOUT the card still names omni- as a waiting root", /const WR_OUR_WORDS=\[[^\]]*"omni-"/.test(src)); }
 ok("Beginning word-parts roots with no lesson open at the book's end (24)", ["capt", "centr", "mar", "pharmac"].every(n => byName.get(n).stage === 1 && byName.get(n).lesson === 24));
 { const f = api._ustFamilies(U, 1); ok("Beginning families run Lesson 1 … Lesson 24 in order", f.length === 24 && f.every((x, i) => x === "Lesson " + (i + 1)), f); }
 { const f = api._ustFamilies(U, 6); ok("More roots keep their theme order", f.join("|") === "Time & change|People & feelings|How many & how much|Where & which way|Science words|See, say, carry|Move & send", f); }
@@ -97,8 +103,9 @@ const all = [...new Set(ELLIS_CODE.concat(ELLIS_SAVED, LINCOLN_CODE, LIVE))];
 ok("110 names today → " + all.length + " distinct spellings", ELLIS_CODE.length + ELLIS_SAVED.length + LINCOLN_CODE.length === 110);
 { const bad = all.filter(n => !NOT.has(n) && find(n).length !== 1);
   ok("every existing root maps to exactly one card", !bad.length, bad.map(n => [n, find(n)])); }
-{ const bad = [...NOT].filter(n => find(n).length);
-  ok("…and the Our-words ones (and Lincoln's omni) map to none", !bad.length, bad); }
+{ const bad = [...NOT].filter(n => !OMNI.has(n) && find(n).length);
+  ok("…and the Our-words ones map to none", !bad.length, bad);
+  ok("…while both boys' spellings of omni find the one omni- card", find("omni-").join() === "omni-" && find("omni").join() === "omni-"); }
 { const bad = ELLIS_CODE.concat(ELLIS_SAVED).filter(n => !NOT.has(n) && !byName.has(n));
   ok("Ellis's names are unit names byte-for-byte (nothing renamed)", !bad.length, bad); }
 ok("the 17 live cards are unit names byte-for-byte", LIVE.every(n => byName.has(n)));
@@ -216,12 +223,12 @@ function world() {
 
 console.log("\n── 📚 starter list + Add ──");
 ok("Mom sees Word Roots with its Add button", /starterUnitAdd\('word_roots'\)/.test(api._starterUnitsHtml()) && /Word Roots/.test(api._starterUnitsHtml()));
-ok("…with its card count and stages", api._starterUnitsHtml().indexOf("369 cards") > 0 && /6\. More roots/.test(api._starterUnitsHtml()));
+ok("…with its card count and stages", api._starterUnitsHtml().indexOf("370 cards") > 0 && /6\. More roots/.test(api._starterUnitsHtml()));
 ok("kids see nothing", load({ mom: false })._starterUnitsHtml() === "");
 ok("hidden once the family has it", !/starterUnitAdd\('word_roots'\)/.test(load({ unitStudies: { word_roots: { id: "word_roots" } } })._starterUnitsHtml()));
 { const t = load({ dry: true, db: { ref() { throw new Error("db touched in dry run"); } } });
   t.starterUnitAdd("word_roots");
-  ok("dry run: added locally, no DB write", t.us.word_roots && t.us.word_roots.decks[0].cards.length === 369 && t.G.rendered === 1); }
+  ok("dry run: added locally, no DB write", t.us.word_roots && t.us.word_roots.decks[0].cards.length === 370 && t.G.rendered === 1); }
 { const calls = []; const t = load({ mom: false, db: { ref(p) { calls.push(p); return { transaction() { return Promise.resolve({}); } }; } } });
   t.starterUnitAdd("word_roots"); ok("non-Mom: Add does nothing", calls.length === 0 && !t.us.word_roots); }
 { const calls = []; let result;

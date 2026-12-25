@@ -3791,8 +3791,11 @@
   // ones to this page), and so do the word problems. A child with no such card gets null and no page — every notebook prints
   // exactly as before. One page a week, in Lucy's notebook and the 📚 library notebooks, right after Adding & Subtracting; its
   // answers are a Companion page (Lucy's) or a line in the parent guide. Writes nothing.
+  // BIGBILLIONS (Adrienne 2026-12-25, "Build all five pieces": Stage 19, Millions and billions): the page reads numbers up to
+  // ten digits, so a child with those cards gets the same kinds of ask with new numbers in the millions and billions. A long ask
+  // takes a whole row, and its expanded form has three parts so the answer fits its line. Shorter numbers print as before.
   var BN_PV = "Place Value";
-  function bnNum(s) { s = String(s == null ? "" : s).replace(/,/g, ""); return /^\d{1,7}$/.test(s) ? +s : NaN; }
+  function bnNum(s) { s = String(s == null ? "" : s).replace(/,/g, ""); return /^\d{1,10}$/.test(s) ? +s : NaN; }
   function bnFmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
   function bnLen(n) { return String(n).length; }
   function bnExp(n) { var s = String(n), out = []; for (var i = 0; i < s.length; i++) if (+s.charAt(i)) out.push(bnFmt(+s.charAt(i) * Math.pow(10, s.length - 1 - i))); return out.join(" + "); }
@@ -3895,26 +3898,27 @@
     var words = wordsL.slice(0, 2).concat(turn(wordsK, 3)).slice(0, use.length ? 2 : 4);
     if (words.length) want = Math.min(want, 8 - words.length);
     for (var q = 0, t3 = 0; use.length && pv.length < want && t3 < 4000; t3++) {
-      var K = use[q % use.length], L = pow(K.d - 1), H = Math.min(pow(K.d) - 1, 999999), v = rnd(L, H), ask = null, key;
+      var K = use[q % use.length], L = pow(K.d - 1), H = K.d > 6 ? pow(K.d) - 1 : Math.min(pow(K.d) - 1, 999999), v = rnd(L, H), ask = null, key, long = K.d > 6;   // BIGBILLIONS: seven digits and more
+      if (long && K.t === "exp") { v = rnd(1, 9) * L; for (var xp = 0; xp < 2; xp++) { var xpl = pow(rnd(0, K.d - 2)); if (Math.floor(v / xpl) % 10 === 0) v += rnd(1, 9) * xpl; } }   // three parts at most
       if (K.t === "ml") { v = rnd(K.step + 1, K.step * 9 - 1); if (v % K.step === 0) continue; ask = { bits: [bnFmt(K.step) + " less than " + bnFmt(v) + " is ", { b: 62 }, " and " + bnFmt(K.step) + " more is ", { b: 62 }], wide: K.step > 100, a: bnFmt(v - K.step) + " and " + bnFmt(v + K.step) }; }
       else if (K.t === "cmp") {
         var s = String(v).split(""), at = rnd(1, s.length - 1), to = String(rnd(0, 9)); if (s[at] === to) continue; s[at] = to; var v2 = +s.join("");
         if (rnd(0, 1)) { var sw = v; v = v2; v2 = sw; }
         ask = { bits: [bnFmt(v) + " ", { o: 1 }, " " + bnFmt(v2)], a: bnFmt(v) + (v < v2 ? " < " : " > ") + bnFmt(v2) };
       }
-      else if (K.t === "rnd") { if (v % K.place === 0 || v < K.place / 2) continue; ask = { bits: ["Round " + bnFmt(v) + " to the nearest " + bnFmt(K.place) + ": ", { b: 90 }], a: bnFmt(Math.round(v / K.place) * K.place) }; }
+      else if (K.t === "rnd") { if (v % K.place === 0 || v < K.place / 2) continue; ask = { bits: ["Round " + bnFmt(v) + " to the nearest " + bnFmt(K.place) + ": ", { b: long ? 150 : 90 }], a: bnFmt(Math.round(v / K.place) * K.place), wide: long }; }
       else if (K.t === "val") {
         var ds = String(v), ix = rnd(0, ds.length - 1), dg2 = ds.charAt(ix); if (dg2 === "0" || ds.indexOf(dg2) !== ds.lastIndexOf(dg2)) continue;
-        ask = { bits: ["In " + bnFmt(v) + ", the " + dg2 + " is worth ", { b: 90 }], a: bnFmt(+dg2 * pow(ds.length - 1 - ix)) };
+        ask = { bits: ["In " + bnFmt(v) + ", the " + dg2 + " is worth ", { b: long ? 150 : 90 }], a: bnFmt(+dg2 * pow(ds.length - 1 - ix)), wide: long };
       }
-      else if (K.t === "exp") { if (v % 10 === 0 && rnd(0, 2)) continue; ask = { bits: [bnFmt(v) + " = ", { b: 230 }], a: bnExp(v), tag: "in parts" }; }
+      else if (K.t === "exp") { if (!long && v % 10 === 0 && rnd(0, 2)) continue; ask = { bits: [bnFmt(v) + " = ", { b: long ? 420 : 230 }], a: bnExp(v), tag: "in parts" }; }
       else if (K.t === "parts") { var pd = String(v).split(""); ask = { bits: [bnFmt(v) + " has ", { b: 26 }, " thousands, ", { b: 26 }, " hundreds, ", { b: 26 }, " tens and ", { b: 26 }, " ones"], a: pd.join(", ") }; }
       if (!ask) { q++; continue; }
       key = K.t + "|" + ask.a; if (pseen[key]) continue; pseen[key] = 1;
       ask.k = K.t; pv.push(ask); q++;
     }
     var defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {};   // the kid's card backs (the app's definitions list)
-    words.forEach(function (x) { pv.push({ k: "words", bits: [x.words + ": ", { b: 110 }], a: typeof defs[x.card] === "string" ? defs[x.card] : "", wide: x.words.length > 28 }); });
+    words.forEach(function (x) { pv.push({ k: "words", bits: [x.words + ": ", { b: (typeof defs[x.card] === "string" && defs[x.card].length > 8) ? 150 : 110 }], a: typeof defs[x.card] === "string" ? defs[x.card] : "", wide: x.words.length > 28 }); });
     pv = pv.filter(function (x) { return x.k !== "exp" && !x.wide; }).concat(pv.filter(function (x) { return x.k === "exp" || x.wide; }));   // the asks that need a whole row come last
     if (!mine.length && !fresh.length && !est.length && !pv.length) return null;
     return { pv: pv, mine: mine, fresh: fresh, est: est, per: per };

@@ -34,6 +34,9 @@ const SYN = { cards: { 166: { id: "lin_chron", subject: D, prompt: "chron", stat
   settings: { cat_gate: { "Logic": { subject: "fll" } }, definitions: { a: "/ă/–/ā/–/ah/", "-al": "SHOULD NOT CHANGE" } }, bankOrder: {},
   subject: { display: "Word Roots", doneImportedAt: "2026-10-24T20:00:00.000Z", lessonSeq: SEQ, lessonIds: SEQ.map((_, i) => "L" + String(i + 1).padStart(4, "0")) }, done: {} };
 
+// The family's copy as it was added on 2026-10-24: without omni- (WROMNI, 2026-12-25, gives the card to a NEW family's unit only;
+// starterVer stays 1, so this copy is never offered it). This replay is of that copy.
+function heldCopy(u) { u.decks[0].cards = u.decks[0].cards.filter(c => c.name !== "omni-"); return u; }
 function world(o) {
   o = o || {}; const F = o.fx || SYN;
   const items = new Array(F.itemsLength).fill(null).map((_, i) => F.cards[i] ? JSON.parse(JSON.stringify(F.cards[i])) : { id: "x" + i, subject: "Other", prompt: "p" + i });
@@ -56,7 +59,7 @@ function world(o) {
     if(typeof _wrSlashDefs==="function") Object.assign(MAST_VOCAB_DEFS,_wrSlashDefs(MAST_VOCAB_DEFS));
     return { STARTER_UNITS, wrGateDone, wrPlanAttach, wrApplyAttach, wrAttachOpen, wrBuiltInRetired, _unitStageRowsHtml, mastBankEligible, mastFullBank, MAST_VOCAB_DEFS,
       unitStageFormOpen, unitStageEnroll, get view(){ return wrAttachView; } };`)(G, db, LINCOLN_CODE, ELLIS_CODE);
-  G.unitStudies.word_roots = w.STARTER_UNITS.word_roots();
+  G.unitStudies.word_roots = heldCopy(w.STARTER_UNITS.word_roots());
   if (o.ellisIn) { G.unitStudies.word_roots.enrolled = { ellis: true }; G.unitStudies.word_roots.kidStage = { ellis: { stage: 1, subject: "word_roots" } }; }
   w.G = G; return w;
 }
