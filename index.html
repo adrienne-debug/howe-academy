@@ -73561,6 +73561,9 @@ if(typeof gruPlanAll==="function"){ const _otAll=gruPlanAll; gruPlanAll=function
 // family's own or skipped, and the parent's-choice health stages (the button starts the open stage before them). The United
 // States unit is still started by Mom (it needs the family's own state). Nothing here writes: a start still goes through the
 // button's own steps (_ustApply + _ustWrite, db && !_dryRun()), Mom only, after her tap.
+// 2026-12-25, later the same day (Adrienne: "Build all five pieces", the all-grade holes): the 5th–6th stages those pieces added
+// take the rows they were built for: health starts at stage 10 (feelings and stress), maps at stage 16 (finding places on the
+// globe, the first 5th–6th side stage), and the bigger adding unit gets a row, stage 19 (millions and billions).
 const G56_GRADES={ "5":"5th grade", "6":"6th grade" };
 const G56_AT={
   math_fluency:{ "5":{stage:8,what:"fraction, decimal and percent facts"}, "6":{stage:8,what:"fraction, decimal and percent facts"} },
@@ -73573,9 +73576,10 @@ const G56_AT={
   word_roots:{ "5":{stage:1,what:"first word roots"}, "6":{stage:1,what:"first word roots"} },
   story_words:{ "5":{stage:16,what:"parts of a plot"}, "6":{stage:19,what:"how a text is built"} },
   science:{ "5":{stage:19,what:"matter and its particles"}, "6":{stage:25,what:"cells"} },
-  geography:{ "5":{stage:6,what:"countries by continent"}, "6":{stage:7,what:"world capitals"} },
+  geography:{ "5":{stage:16,what:"finding places on the globe"}, "6":{stage:16,what:"finding places on the globe"} },
+  addsub:{ "5":{stage:19,what:"millions and billions"}, "6":{stage:19,what:"millions and billions"} },
   money:{ "5":{stage:10,what:"earning money"}, "6":{stage:13,what:"budgets"} },
-  health_safety:{ "5":{stage:6,what:"safe online and passwords"}, "6":{stage:6,what:"safe online and passwords"} }
+  health_safety:{ "5":{stage:10,what:"feelings and stress"}, "6":{stage:10,what:"feelings and stress"} }
 };
 const G56_NOT={ ratio:["5"] };          // a grade a unit's own record offers that the button does not start
 const G56_FLOW={ ratio:{stage:16} };    // a unit path step that waits for a later stage than its record says
