@@ -104,7 +104,7 @@ ok("the block cites her ask, her pick, the date and the design", /turn off those
 ok("the block writes nothing and asks nothing (no db, no dialog)", !/db\.ref|\.set\(|\.update\(|alert\(|confirm\(|prompt\(/.test(BLOCK.replace(/^\s*\/\/.*$/gm, "")));
 ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
 let BEFORE = "";   // HEALTHPAGE (2026-12-05): its door (HEALTHDOOR, which adds to AREA_VIEWS) is taken out first, a newer slice with its own test
-try { BEFORE = stripAreas(require("./test_fixtures/health_page_out.js").out(MEDSO(require("./test_fixtures/animals_out.js").out(src)))); }   /* 🐾 ANIMALS (Health slice 8, 2026-12-05): taken out first too (test_health_animals.js checks it) */ catch (e) { ok("stripAreas runs (" + SLICE.length + " places)", false, String(e)); }   // MEDS: taken out too (test_medicines.js checks it)
+try { BEFORE = stripAreas(require("./test_fixtures/health_page_out.js").out(MEDSO(require("./test_fixtures/animals_out.js").out(require("./test_fixtures/pace_page_out.js").out(src))))); }   /* 🎚 PACEPAGE (2026-12-25): its page joins AREA_VIEWS from its own block, taken out first (test_pace_page.js checks it) */   /* 🐾 ANIMALS (Health slice 8, 2026-12-05): taken out first too (test_health_animals.js checks it) */ catch (e) { ok("stripAreas runs (" + SLICE.length + " places)", false, String(e)); }   // MEDS: taken out too (test_medicines.js checks it)
 const TRACE = /AREAS_START|🧩 AREAS|function areaOn|function areaViewOn|areaDefaults|\bAREA_(KEYS|LABEL|OFF_HOUSEHOLD|VIEWS)\b|_arS|_arK|_ao\(|mpGoto\('sset'\)/;   // (a later slice — 🏡 HHHOME — asks areaOn("school") in two lines of its own, behind a typeof guard)
 ok("stripped: no trace of the slice left", !!BEFORE && !TRACE.test(BEFORE), (BEFORE.match(new RegExp("[^\\n]{0,60}(" + TRACE.source + ")[^\\n]{0,40}")) || [""])[0]);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "areas-"));
@@ -164,7 +164,11 @@ const SETCHIP = /<button onclick="mpGoto\('sset'\)"[^>]*>⚙️ Settings<\/butto
   // HEALTHPAGE (2026-12-05): the ❤️ Health tab now opens Health ▸ 📋 Today and Weigh-In's sub-row has a chip per person (test_health_page.js
   // checks both); read back to the old tab and row here so this test still compares only the area switches.
   const hpgN = h => h.replace(/onclick="mpGoto\('health'\)"/g, "onclick=\"mpGoto('weigh')\"").replace(/<div id="mp-health-row"[\s\S]*?<\/div>/, '<div id="mp-health-row"></div>');
-  VIEWS.forEach(v => { now[v] = hpgN(demo.page(v)); old[v] = hpgN(was.page(v)); });
+  // PACEPAGE (2026-12-25): School's row has one more chip, 🎚 Pace (test_pace_page.js checks it); read back out of the row here.
+  const paceN = h => h.replace(/<button onclick="mpSchoolOpen\('pace'\)"[^>]*>🎚 Pace<\/button>/g, "");
+  // … and on 📊 Scores the 🎚 Minutes a day dial is now a line that points to the Pace page: both are cut out whole, so the rest of the page is still compared.
+  const dropDiv = (h, mark) => { for (;;) { const a = h.indexOf("<div " + mark); if (a < 0) return h; let d = 0, k = a; const re = /<div\b|<\/div>/g; re.lastIndex = a; let m; while ((m = re.exec(h))) { d += m[0] === "</div>" ? -1 : 1; if (!d) { k = m.index + 6; break; } } if (k === a) return h; h = h.slice(0, a) + h.slice(k); } };
+  VIEWS.forEach(v => { now[v] = dropDiv(paceN(hpgN(demo.page(v))), 'class="pace-line"'); old[v] = dropDiv(hpgN(was.page(v)), 'class="mld-dial"'); });
   const same = VIEWS.filter(v => ["plan", "hq", "gen", "sset", "meds"].indexOf(v) < 0);   // MEDS: 💊 Medicines is a later slice's new page (its chip sits in the Health row, read back above)
   const diff = same.filter(v => now[v] !== old[v]);
   ok("all switches on: " + same.length + " Mom's Day pages are byte for byte the pages before", diff.length === 0, diff);

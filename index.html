@@ -35446,6 +35446,107 @@ function mlsModeHtml(kid){
     '<span style="color:var(--muted)">'+(m==="off"?'no suggestions for this kid':'after 3 days, Mom’s Day asks — nothing changes until you tap Apply')+'</span></div>';
 }
 // MLSUGGEST_END
+// PACEPAGE_START — 🎚 Pace: one page in Mom's Day for how much each child gets a day (her words 2026-12-24, on where the pace
+// controls go: "it should be in moms day anyway" and "we need it not to be duplicated controls in mastery with drills"; her rule
+// the same day: "moms day should have all mom settings"; and to Light / Regular / Full: "yeah i like that"). Mom's Day ▸ 🎓 School
+// gets a 🎚 Pace chip after 📊 Scores. The page has a child row on top and one card for each child picked:
+//   • How much each day — three quick buttons, Light · Regular · Full, around the child's grade (K–2: 10 · 15 · 20 minutes; Pre-K
+//     7 · 12 · 17; 3rd–4th 15 · 25 · 35; 5th up 25 · 35 · 45), then the 🎚 Minutes a day dial itself (MLDIAL: − / +, Sittings, the
+//     "what moved" line, ↩ Undo and the Suggest switch), then one plain sentence of what it comes to in cards.
+//   • 📄 Pages a day — the notebook's own block adds its row from inside itself, by wrapping paceMoreRowsHtml (nothing of it is named here).
+// ONE OWNER: the dial is drawn on this page only. 📊 Scores keeps its Load meter and shows one line with the number and a button
+// that opens this page for that child, so the same control is never in two places.
+// NOTHING NEW IS STORED and no rule changes: a quick button is a tap on the dial (mldSet — the dial's one multi-path update,
+// Mom only, never in ?dryrun=1), so Undo and every Mom device see it as a dial move. The child picked is kept in memory only.
+// No other block's line changes: the chip, the page and the Scores line are joined from here (MP_SCHOOL, MP_SCHOOL_VIEWS,
+// MP_SCHOOL_SUBS and AREA_VIEWS get a 'pace' entry; mpSchoolRow, renderMPSchool and mldDialHtml are wrapped).
+// HOW ANOTHER BLOCK ADDS A ROW: wrap paceTopRowsHtml(kid) for a row above a child's lines, or paceMoreRowsHtml(kid) for one below.
+const PACE_VIEW="pace";
+let paceKid="all";
+function pacePageOn(){ try{ return tab==="moms-plan"&&mpSubView===PACE_VIEW; }catch(e){ return false; } }
+function paceTopRowsHtml(kid){ return ""; }
+function paceMoreRowsHtml(kid){ return ""; }
+// PURE: the three quick choices for a grade's starting minutes → [{key,label,min}] ([] with no starting minutes)
+function paceLevelsFor(base){
+  base=Math.floor(Number(base)||0); if(!(base>0)) return [];
+  const d=base>=25?10:5;
+  return [{key:"light",label:"Light",min:Math.max(MLD_MIN,base-d)},{key:"regular",label:"Regular",min:base},{key:"full",label:"Full",min:Math.min(MLD_MAX,base+d)}];
+}
+function paceLevels(kid){ try{ return paceLevelsFor(mldDefault(kid)); }catch(e){ return []; } }
+// A quick button: the dial's own tap at that many minutes, the sittings as they are.
+function paceSet(kid,min){
+  if(!kid||!(typeof momHere==="function"&&momHere())) return false;
+  try{ return mldSet(kid,min,mldDial(kid).sittings); }catch(e){ return false; }
+}
+function pacePick(k){ paceKid=k; try{ if(typeof renderAll==="function") renderAll(); }catch(e){} }
+// Scores (or anywhere in Mom's Day) → this page, on that child.
+function paceOpen(kid){ if(kid) paceKid=kid; try{ mpSchoolOpen(PACE_VIEW); }catch(e){} }
+// What the dial comes to, in cards, for the sentence under it.
+function paceMeans(kid){
+  const s=_mldMD()[kid+"_settings"]||{}, learn=Number(s.max_learn_per_drill)||0;
+  let rev=0; try{ if(typeof reCapInfo==="function") rev=Number(reCapInfo(kid).cap)||0; }catch(e){}
+  return {learn:learn,reviews:rev};
+}
+function paceKidRowHtml(kids){
+  const b=(k,lbl)=>{ const on=paceKid===k; return '<button onclick="pacePick(\''+scpE(k).replace(/'/g,"\\'")+'\')" style="padding:5px 14px;border-radius:20px;border:1.5px solid '+(on?'transparent':'var(--border)')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'var(--muted)')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
+  return '<div id="pace-kids" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 12px 0">'+(kids.length>1?b("all","All"):"")+kids.map(k=>b(k,scpE(scpKidName(k)))).join("")+'</div>';
+}
+function paceCardHtml(kid){
+  const d=mldDial(kid), K=scpE(kid).replace(/'/g,"\\'"), nm=scpE(scpKidName(kid)), L=paceLevels(kid);
+  const F="min-height:40px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif";
+  let h='<div class="pace-card" data-kid="'+scpE(kid)+'" style="background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin:10px 12px">';
+  h+='<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+scpKidCol(kid)+'"></span><span style="font-weight:800;font-size:15px">'+nm+'</span>'+(d.band?'<span style="font-size:11.5px;color:var(--muted)">'+scpE(d.band.label)+'</span>':'')+'</div>';
+  h+=paceTopRowsHtml(kid);
+  h+='<div style="font-weight:800;font-size:13px;margin-top:10px">How much each day</div>';
+  if(L.length){
+    h+='<div class="pace-levels" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+L.map(x=>{ const on=d.stored&&d.minutes===x.min;
+      return '<button onclick="paceSet(\''+K+'\','+x.min+')" style="'+F+';border:1.5px solid '+(on?'#2B7A78':'var(--border)')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#1f2937')+'">'+x.label+' <span style="font-weight:600;opacity:.8">'+x.min+' min</span></button>'; }).join("")+'</div>';
+  }
+  h+=paceDial0(kid);
+  if(d.stored){ const M=paceMeans(kid);
+    h+='<div class="pace-means" style="font-size:12.5px;color:#334155;line-height:1.5;margin-top:6px">'+(M.learn?'A drill shows up to <b>'+M.learn+'</b> card'+(M.learn===1?'':'s')+' '+nm+' is still learning'+(M.reviews?', and a day brings up to <b>'+M.reviews+'</b> cards back for a check':'')+'. Anything over that waits its turn on the next days.':'Tap a button above to set the day.')+'</div>'; }
+  else h+='<div class="pace-means" style="font-size:12.5px;color:#334155;line-height:1.5;margin-top:6px">Not set yet, so a drill shows every card '+nm+' is learning, however many there are. '+(L.length?'Tap Light, Regular or Full to set a day.':'Tap + on the dial to set a day.')+'</div>';
+  let more=""; try{ more=paceMoreRowsHtml(kid)||""; }catch(e){ more=""; }
+  h+=more;
+  return h+'</div>';
+}
+function renderMPPace(el,top){
+  if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=(top||'')+'<div style="text-align:center;color:var(--muted);padding:34px 12px;line-height:1.6">\u{1F512} Mom only — turn on Mom mode to see Pace.</div>'; return; }
+  const kids=(typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[];
+  if(paceKid!=="all"&&kids.indexOf(paceKid)<0) paceKid="all";
+  if(kids.length===1) paceKid=kids[0];
+  const pick=(paceKid==="all")?kids:[paceKid];
+  let h=(top||'')+paceKidRowHtml(kids);
+  h+='<div style="font-size:12.5px;color:var(--muted);line-height:1.5;padding:10px 14px 0">How much card practice each child gets in a school day. The ladder, the units and the notebooks work as they always do. This only sets how much of it comes in one day.</div>';
+  if(!kids.length) h+='<div style="font-size:13px;color:var(--muted);padding:14px">No kids on the roster yet.</div>';
+  h+=pick.map(k=>{ try{ return paceCardHtml(k); }catch(e){ console.error("[HA] pace",e); return ""; } }).join("");
+  el.innerHTML=h;
+}
+// On 📊 Scores (and anywhere else the dial used to be drawn): the number and the way to this page — never a second control.
+function paceScoresLineHtml(kid){
+  const d=mldDial(kid), K=scpE(kid).replace(/'/g,"\\'");
+  return '<div class="pace-line" style="margin-top:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;background:#fbfdff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px">'+
+    '<span><b>🎚 Minutes a day:</b> '+(d.stored?d.minutes+' · '+d.sittings+' sitting'+(d.sittings===1?'':'s'):'not set yet')+'</span>'+
+    '<button onclick="paceOpen(\''+K+'\')" style="border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Change on 🎚 Pace</button></div>';
+}
+// — joined from here —
+MP_SCHOOL.push(PACE_VIEW); MP_SCHOOL_VIEWS[PACE_VIEW]=PACE_VIEW; MP_SCHOOL_SUBS[PACE_VIEW]="How much each kid gets a day \u2014 minutes, cards, pages";
+try{ if(typeof AREA_VIEWS!=="undefined"&&AREA_VIEWS) AREA_VIEWS[PACE_VIEW]=["school"]; }catch(e){}
+const paceDial0=mldDialHtml;
+mldDialHtml=function(kid){ return pacePageOn()?paceDial0(kid):paceScoresLineHtml(kid); };
+const paceSchoolRow0=mpSchoolRow;
+mpSchoolRow=function(active){
+  const h=paceSchoolRow0(active), at=h.indexOf('</div>'); if(at<0) return h;
+  const on=active===PACE_VIEW;
+  const chip='<button onclick="mpSchoolOpen(\''+PACE_VIEW+'\')" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:\'DM Sans\',sans-serif;font-size:12px;font-weight:800;border:1.5px solid '+(on?'#2B7A78':'transparent')+';border-radius:20px;cursor:pointer;color:'+(on?'#1f5e5c':'#6b7280')+';background:'+(on?'#DEF2F1':'transparent')+'">🎚 Pace</button>';
+  return h.slice(0,at)+chip+h.slice(at);
+};
+const paceSchool0=renderMPSchool;
+renderMPSchool=function(el){
+  if(mpSubView!==PACE_VIEW) return paceSchool0(el);
+  renderMPPace(el,mwBanner(MP_SCHOOL_SUBS[PACE_VIEW]||'')+mpSubnav(PACE_VIEW));
+};
+// PACEPAGE_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
@@ -70539,7 +70640,7 @@ function gruPace(kid){
 }
 // What the tap would set, for the line under the button: the minutes, or 0 when the dial is set already (read only).
 function gruPaceWill(kid){ try{ if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function"||mldDial(kid).stored) return 0; const g=gruGrade(kid), band=g?mldBandFor(Number(g)):null; return (band&&band.min)||0; }catch(e){ return 0; } }
-function gruPaceLine(kid,p){ return p?(" Minutes a day is now "+p.min+" for "+cap(kid)+(p.learn?", so a drill shows about "+p.learn+" cards being learned and the rest wait their turn":"")+". Change it on Mom’s Day, School, 📊 Scores."):""; }
+function gruPaceLine(kid,p){ return p?(" Minutes a day is now "+p.min+" for "+cap(kid)+(p.learn?", so a drill shows about "+p.learn+" cards being learned and the rest wait their turn":"")+". Change it on Mom’s Day, School, 🎚 Pace."):""; }
 // GRADEPACE_END
 // The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
 function gruGo(kid){
