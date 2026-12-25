@@ -17088,6 +17088,7 @@ ${extraStrip || ""}
     var mduL = mdpWeek(ctx, wn); if (mduL) parts.push(nbTag(ctx, mdpThemePage(wn, mduL, LN_UNIT, false), "week", "Multiplying and dividing"));   // NB_MULDIVUP: after My timeline (Multiply and Divide cards and stories, else nothing)
     var mduLf = mduFmWeek(ctx, wn); if (mduLf) parts.push(nbTag(ctx, mduFmThemePage(wn, mduLf, LN_UNIT, false), "week", "Factors and multiples"));   // NB_MULDIVUP: right after it (factor, multiple and prime cards, else nothing)
     var bfnw = bfnWeek(ctx, wn); if (bfnw) parts.push(nbTag(ctx, bfnThemePage(wn, bfnw, LN_UNIT, false), "week", "Before algebra"));   // NB_BEFOREALG: the weekly Before algebra page (Before Algebra Path cards, else nothing)
+    var g56ln = (typeof gmWeek === "function" && typeof g56ThemePage === "function") ? gmWeek(ctx, wn) : null; if (g56ln) parts.push(nbTag(ctx, g56ThemePage(wn, g56ln, LN_UNIT, false), "week", "Maps and my state"));   // NB_GEO56: the weekly maps page (Geography Path side-stage cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
@@ -17114,6 +17115,7 @@ ${extraStrip || ""}
     if (mduL) cp2 += "\n\n\n" + mdpThemePage(wn, mduL, LN_UNIT, true);   // NB_MULDIVUP: the week's answers, on a Companion page of their own
     if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
     if (bfnw) cp2 += "\n\n\n" + bfnThemePage(wn, bfnw, LN_UNIT, true);   // NB_BEFOREALG: this week's answers, on a grown-up page after the Companion's own pages
+    if (g56ln) cp2 += "\n\n\n" + g56ThemePage(wn, g56ln, LN_UNIT, true);   // NB_GEO56: this week's maps answers, on a grown-up page of their own
     if (gvlp.answers) cp2 += "\n\n\n" + gvlp.answers;   // NB_GEOVOL: those pages' answers, on a grown-up page of their own
     if (lauw) cp2 += "\n\n\n" + lauThemeParent(UNIT_INSERT_THEMES.lincoln, wn, lauw);   // NB_LAUPPER: the Upper grammar answers, only with an Upper grammar page
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
@@ -20607,6 +20609,213 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + lbEsc(bx.ans); }).join("; ") + "."];
   }
   // NB_GEOMAPS_END
+  // NB_GEO56_START — 🌐 boxes for the 5th–6th grade Geography stages on the weekly maps page (Adrienne 2026-12-25, on the check
+  // of the all-grade units for 5th–6th holes: "Build all five pieces"; her rule 2026-12-18: everything in the notebook comes
+  // from a unit that is on and feeds the drill, and the notebook should not run ahead of the drill). The stages are index.html
+  // GEO56: Finding places on the globe, Time zones, Climate and kinds of land, World regions, People and places, Great lakes
+  // and deserts. The page does on paper what the drill cannot: the child LABELS the five great lines of the globe and says
+  // which belt a latitude is in, READS and MARKS a place in any of the four quarters of the world, works out the time in
+  // another zone and changes a time to the 24-hour clock, sorts places into climates, countries into world regions and lakes
+  // and deserts onto continents, and matches the words to their meanings. A box prints only when the child holds the cards
+  // that teach it (g56Kinds), with new numbers and places each week. The boxes join the 3rd–4th boxes on the one weekly page
+  // (still up to three a week: the ones being learned first, then the learned ones in turn), so a child with no 5th–6th card
+  // gets exactly the page as before, and a child with none of either gets no page. Lincoln's own notebook gets the same page in
+  // its colours, with the answers on a grown-up page. Writes nothing.
+  var G56_GEO = "Geography", G56_TIME = "Time Zones", G56_REG = "World Regions", G56_LAKES = "Lakes & Deserts";
+  var G56_KINDS = ["belts", "coord", "time", "climate", "landkinds", "regions", "people", "lakes"];
+  var G56_LINES = ["Arctic Circle", "Tropic of Cancer", "equator", "Tropic of Capricorn", "Antarctic Circle"];
+  var G56_CLIM = ["tropical climate", "temperate climate", "polar climate"];
+  var G56_LANDW = ["arid", "monsoon", "rain shadow", "growing season", "grassland", "steppe", "prairie", "deciduous forest", "permafrost", "vegetation", "marshland", "rainfall", "biome", "rainforest", "savanna", "tundra", "taiga", "oasis"];
+  var G56_PEOPLEW = ["population density", "census", "culture", "migration of people", "immigrant", "urban", "rural", "suburb", "settlement", "official language", "agriculture", "industry", "irrigation", "raw material", "imports", "exports", "economy", "port city", "landlocked"];
+  var G56_ZONES = [["Pacific Time", -3], ["Mountain Time", -2], ["Central Time", -1], ["Eastern Time", 0]];
+  // places for the climate box: [place, belt] — by where the place is on the globe
+  var G56_PLACES = [["the Amazon rainforest, on the equator", "tropical"], ["Antarctica", "polar"], ["France, halfway between the equator and the North Pole", "temperate"],
+    ["Indonesia, on the equator", "tropical"], ["the far north of Greenland", "polar"], ["Japan", "temperate"], ["the Congo rainforest, on the equator", "tropical"],
+    ["the North Pole", "polar"], ["New Zealand", "temperate"], ["the islands of the Caribbean", "tropical"], ["the north coast of Alaska", "polar"], ["North Carolina", "temperate"]];
+  // countries for the regions box, only ones that sit plainly in one region
+  var G56_IN = { "Central America": ["Guatemala", "Costa Rica", "Panama", "Honduras"], "The Caribbean": ["Cuba", "Jamaica", "Haiti", "the Bahamas"], "Scandinavia": ["Norway", "Sweden", "Denmark"],
+    "The British Isles": ["Ireland", "the United Kingdom"], "Western Europe": ["France", "Spain", "Portugal", "the Netherlands"], "Eastern Europe": ["Poland", "Ukraine", "Romania", "Hungary"],
+    "The Middle East": ["Saudi Arabia", "Iran", "Iraq", "Jordan"], "North Africa": ["Morocco", "Algeria", "Libya", "Tunisia"], "Sub-Saharan Africa": ["Nigeria", "Kenya", "Ghana", "South Africa"],
+    "Central Asia": ["Kazakhstan", "Uzbekistan"], "South Asia": ["India", "Pakistan", "Bangladesh", "Nepal"], "East Asia": ["China", "Japan", "Mongolia", "South Korea"],
+    "Southeast Asia": ["Vietnam", "Thailand", "Indonesia", "the Philippines"], "The Pacific Islands": ["Fiji", "Samoa", "Tonga"] };
+  // what the child holds of the four decks: { cards: { "Deck|name": "learn" | "known" }, back(deck, name) }
+  function g56Has(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], defs = (ctx && ctx.letterSounds && typeof ctx.letterSounds === "object") ? ctx.letterSounds : {}, cards = {}, backs = {};
+    items.forEach(function (it) {
+      if (!it || !it.status || it.status === "parked") return;
+      var dk = String(it.subject || "").trim(), nm = String(it.prompt == null ? "" : it.prompt).trim();
+      if ((dk !== G56_GEO && dk !== G56_TIME && dk !== G56_REG && dk !== G56_LAKES) || !nm) return;
+      var k = dk + "|" + nm; if (it.status === "introduction") cards[k] = "learn"; else if (!cards[k]) cards[k] = "known";
+      if (it.answer != null && String(it.answer).trim()) backs[k] = String(it.answer).trim();
+    });
+    return { cards: cards, back: function (dk, nm) { var d = defs[nm]; return (d != null && String(d).trim()) ? String(d).trim() : (backs[dk + "|" + nm] || ""); } };
+  }
+  // the kinds this child's cards allow → st: { kind: "learn" | "known" }, plus what each box needs
+  function g56Kinds(H) {
+    var st = {}, c = H.cards, g = function (n) { return c[G56_GEO + "|" + n]; };
+    var mark = function (k, list) { st[k] = list.some(function (s) { return s === "learn"; }) ? "learn" : "known"; };
+    var of = function (dk) { return Object.keys(c).filter(function (k) { return k.indexOf(dk + "|") === 0; }).map(function (k) { return k.slice(dk.length + 1); }); };
+    var lines = G56_LINES.filter(g), mine = lines.filter(function (n) { return n !== "equator"; });
+    if (mine.length >= 2) mark("belts", mine.map(g));
+    var four = [g("lines of latitude"), g("lines of longitude"), g("absolute location") || g("Which comes first in coordinates, latitude or longitude?")];
+    if (four[0] && four[1] && four[2]) mark("coord", four);
+    var zones = G56_ZONES.filter(function (z) { return c[G56_TIME + "|" + z[0]]; }), t24 = of(G56_TIME).filter(function (n) { return /24-hour|12-hour/.test(n); });
+    if (zones.length >= 2 || t24.length) mark("time", zones.map(function (z) { return c[G56_TIME + "|" + z[0]]; }).concat(t24.map(function (n) { return c[G56_TIME + "|" + n]; })));
+    var clim = G56_CLIM.filter(g); if (clim.length >= 2) mark("climate", clim.map(g));
+    var words = function (list) { return list.filter(function (n) { return g(n) && H.back(G56_GEO, n); }); };
+    var landw = words(G56_LANDW), fresh = landw.filter(function (n) { return G56_LANDW.indexOf(n) < 12; }); if (fresh.length >= 3) mark("landkinds", fresh.map(g));
+    var peoplew = words(G56_PEOPLEW); if (peoplew.length >= 3) mark("people", peoplew.map(g));
+    var regs = Object.keys(G56_IN).filter(function (r) { return c[G56_REG + "|" + r]; }); if (regs.length >= 2) mark("regions", regs.map(function (r) { return c[G56_REG + "|" + r]; }));
+    var lakes = of(G56_LAKES).filter(function (n) { return !/\?$/.test(n) && /;/.test(H.back(G56_LAKES, n)); }).sort(); if (lakes.length >= 3) mark("lakes", lakes.map(function (n) { return c[G56_LAKES + "|" + n]; }));
+    return { st: st, lines: lines, zones: zones, t24: t24.length > 0, clim: clim, landw: landw, peoplew: peoplew, regs: regs, lakes: lakes, town: !!(g("urban") && g("rural")) };
+  }
+  function g56Clock(h, m) { var pm = h >= 12, hh = h % 12 || 12; return hh + (m ? ":" + (m < 10 ? "0" : "") + m : "") + (pm ? " PM" : " AM"); }
+  function g56Two(n) { return (n < 10 ? "0" : "") + n; }
+  // the learned-first pick of n names from a list, turning with the week
+  function g56Pick(H, dk, list, n, seed) {
+    var learn = list.filter(function (x) { return H.cards[dk + "|" + x] === "learn"; }), known = list.filter(function (x) { return H.cards[dk + "|" + x] !== "learn"; });
+    var r = known.length ? seed % known.length : 0; return learn.slice(0, n).concat(known.slice(r)).concat(known.slice(0, r)).slice(0, n);
+  }
+  // a row of words to match with their meanings (the child's own cards and backs) → the two cells and the answers
+  function g56Match(H, dk, words, seed, cells, ans, wl, wr) {
+    var idx = words.map(function (w, k) { return k; }), order = gmMix(seed + 5, idx), left = "", right = "";
+    if (order.join("") === idx.join("")) order = idx.slice(1).concat([0]);
+    words.forEach(function (w, k) { left += '<div style="margin:8px 0;">' + gmBlank(26) + ' ' + gmEsc(w) + '</div>'; ans.push(w + " " + "abcd".charAt(order.indexOf(k))); });
+    order.forEach(function (wi, k) { right += '<div style="margin:6px 0;font-weight:600;"><b>' + "abcd".charAt(k) + '.</b> ' + gmEsc(H.back(dk, words[wi])) + '</div>'; });
+    cells.push(gmCell(left, wl)); cells.push(gmCell(right, wr));
+  }
+  // one box → { kind, label, cells (html), ans (the grown-up's line) }
+  function g56Box(kind, seed, K, H) {
+    var cells = [], ans = [], label = "", i, s, svg;
+    if (kind === "belts") {
+      var ys = [34, 66, 92, 118, 150], cx = 100, cy = 92, R = 78, bank = gmMix(seed, K.lines);
+      svg = '<svg viewBox="0 0 330 184" width="330" height="184" role="img" aria-label="A globe with five lines to label"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>';
+      ys.forEach(function (y, k) { var half = Math.sqrt(R * R - (y - cy) * (y - cy)), on = K.lines.indexOf(G56_LINES[k]) >= 0;
+        svg += '<line x1="' + (cx - half).toFixed(1) + '" y1="' + y + '" x2="' + (cx + half).toFixed(1) + '" y2="' + y + '" stroke="#1e293b" stroke-width="' + (k === 2 ? 2.5 : 1.5) + '"' + (k === 2 ? '' : ' stroke-dasharray="5 4"') + '/>' +
+          '<line x1="' + (cx + half).toFixed(1) + '" y1="' + y + '" x2="196" y2="' + y + '" stroke="#94a3b8" stroke-width="1"/>' +
+          (on ? '<rect x="196" y="' + (y - 11) + '" width="128" height="22" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>' : '<text x="200" y="' + (y + 4) + '" font-size="12" font-weight="700" fill="#475569">' + G56_LINES[k] + '</text>'); });
+      svg += '<text x="' + cx + '" y="10" font-size="11" font-weight="800" fill="#1e293b" text-anchor="middle">North Pole</text><text x="' + cx + '" y="182" font-size="11" font-weight="800" fill="#1e293b" text-anchor="middle">South Pole</text></svg>';
+      var lats = gmMix(seed + 3, [[5, "N"], [12, "S"], [18, "N"], [35, "N"], [41, "S"], [52, "N"], [60, "S"], [72, "N"], [80, "S"], [20, "S"], [48, "N"], [75, "N"]]).slice(0, 4);
+      var belt = function (d) { return d < 23.5 ? "T" : d > 66.5 ? "P" : "M"; };
+      label = "🌐 From my Geography drill (lines on the globe) — write the name of each line in its box. Word bank: " + bank.map(gmEsc).join(", ") + ".";
+      cells.push(gmCell(svg, "54%"));
+      s = '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:2px;">Where is it? Write <b>T</b> (in the tropics), <b>P</b> (inside a polar circle) or <b>M</b> (in the middle, between them).</div>';
+      lats.forEach(function (l) { s += gmQ("A place at " + l[0] + "°" + l[1] + ":", 34); });
+      cells.push(gmCell(s, "42%"));
+      ans.push("the lines, from the top: " + G56_LINES.filter(function (n) { return K.lines.indexOf(n) >= 0; }).join(", "));
+      lats.forEach(function (l) { ans.push(l[0] + "°" + l[1] + " " + belt(l[0])); });
+    } else if (kind === "coord") {
+      var la = [40, 20, 0, -20, -40], lo = [-60, -40, -20, 0, 20, 40, 60], gw = 38, gh = 32, gx = 50, gy = 14, all = [], a, b, pts;
+      var LA = function (v) { return v === 0 ? "0°" : Math.abs(v) + "°" + (v > 0 ? "N" : "S"); }, LO = function (v) { return v === 0 ? "0°" : Math.abs(v) + "°" + (v > 0 ? "E" : "W"); };
+      for (a = 0; a < 5; a++) for (b = 0; b < 7; b++) if (la[a] !== 0 && lo[b] !== 0) all.push([a, b]);
+      // one dot in each of three different quarters of the world, and a fourth place for the star
+      var quarter = function (p) { return (la[p[0]] > 0 ? "N" : "S") + (lo[p[1]] > 0 ? "E" : "W"); }, seen = {};
+      pts = []; gmMix(seed, all).forEach(function (p) { if (pts.length < 3 && !seen[quarter(p)]) { seen[quarter(p)] = 1; pts.push(p); } });
+      var star = gmMix(seed + 9, all).filter(function (p) { return !seen[quarter(p)]; })[0];
+      svg = '<svg viewBox="0 0 330 180" width="330" height="180" role="img" aria-label="A grid of latitude and longitude lines around the equator and the prime meridian">';
+      la.forEach(function (v, k) { svg += '<line x1="' + gx + '" y1="' + (gy + k * gh) + '" x2="' + (gx + 6 * gw) + '" y2="' + (gy + k * gh) + '" stroke="' + (v === 0 ? "#1e293b" : "#94a3b8") + '" stroke-width="' + (v === 0 ? 2.5 : 1.5) + '"/><text x="' + (gx - 6) + '" y="' + (gy + k * gh + 4) + '" font-size="11" font-weight="700" fill="#1e293b" text-anchor="end">' + LA(v) + '</text>'; });
+      lo.forEach(function (v, k) { svg += '<line x1="' + (gx + k * gw) + '" y1="' + gy + '" x2="' + (gx + k * gw) + '" y2="' + (gy + 4 * gh) + '" stroke="' + (v === 0 ? "#1e293b" : "#94a3b8") + '" stroke-width="' + (v === 0 ? 2.5 : 1.5) + '"/><text x="' + (gx + k * gw) + '" y="' + (gy + 4 * gh + 16) + '" font-size="11" font-weight="700" fill="#1e293b" text-anchor="middle">' + LO(v) + '</text>'; });
+      svg += '<text x="' + (gx + 6 * gw + 6) + '" y="' + (gy + 2 * gh + 4) + '" font-size="10" font-weight="700" fill="#475569">equator</text><text x="' + (gx + 3 * gw) + '" y="' + (gy + 4 * gh + 30) + '" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">prime meridian</text>';
+      pts.forEach(function (p, k) { svg += '<circle cx="' + (gx + p[1] * gw) + '" cy="' + (gy + p[0] * gh) + '" r="5" fill="#1e293b"/><text x="' + (gx + p[1] * gw + 8) + '" y="' + (gy + p[0] * gh - 6) + '" font-size="13" font-weight="800" fill="#1e293b">' + "ABC".charAt(k) + '</text>'; });
+      svg += '</svg>';
+      label = "🌐 From my Geography drill (coordinates) — where is each dot? Latitude first, then longitude. Write N or S, and E or W.";
+      cells.push(gmCell(svg, "54%"));
+      s = "";
+      pts.forEach(function (p, k) { s += '<div style="margin:7px 0;">' + "ABC".charAt(k) + ' is at ' + gmBlank(44) + ', ' + gmBlank(44) + '</div>'; ans.push("ABC".charAt(k) + " " + LA(la[p[0]]) + ", " + LO(lo[p[1]])); });
+      s += '<div style="margin:9px 0 0;">Draw a ★ at ' + LA(la[star[0]]) + ', ' + LO(lo[star[1]]) + '.</div>'; ans.push("★ where the " + LA(la[star[0]]) + " line crosses the " + LO(lo[star[1]]) + " line");
+      cells.push(gmCell(s, "42%"));
+    } else if (kind === "time") {
+      label = "🌐 From my Time Zones drill — work out the time.";
+      var left = "", right2 = "";
+      if (K.zones.length >= 2) {
+        left = '<div style="display:flex;margin-bottom:6px;">' + K.zones.map(function (z) { return '<div style="flex:1;border:1.5px solid #94a3b8;text-align:center;font-size:12px;padding:3px 2px;">' + z[0].replace(" Time", "") + '</div>'; }).join("") + '</div>' +
+          '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:2px;">West is on the left. Each zone to the east is one hour later.</div>';
+        for (i = 0; i < 3; i++) {
+          var pair = gmMix(seed + i * 7, K.zones).slice(0, 2), e = 16 + Math.floor(gmRnd(seed + i * 11) * 6);   // 4 PM to 9 PM Eastern: every zone stays in the afternoon or evening
+          left += gmQ("It is " + g56Clock(e + pair[0][1], 0) + " " + pair[0][0].replace(" Time", "") + ". In " + pair[1][0] + " it is", 70);
+          ans.push(g56Clock(e + pair[1][1], 0) + " " + pair[1][0].replace(" Time", ""));
+        }
+        cells.push(gmCell(left, K.t24 ? "58%" : "96%"));
+      }
+      if (K.t24) {
+        var h1 = 13 + Math.floor(gmRnd(seed + 2) * 10), m1 = [0, 15, 30, 45][seed % 4], h2 = 13 + Math.floor(gmRnd(seed + 4) * 10), m2 = [30, 45, 0, 15][seed % 4], h3 = 1 + Math.floor(gmRnd(seed + 6) * 10);
+        right2 = '<div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:2px;">The 24-hour clock</div>' +
+          gmQ(g56Two(h1) + ":" + g56Two(m1) + " is", 70) + gmQ(g56Clock(h2, m2) + " is", 60) + gmQ(g56Two(h3) + ":05 is", 70);
+        ans.push(g56Two(h1) + ":" + g56Two(m1) + " = " + g56Clock(h1, m1), g56Clock(h2, m2) + " = " + g56Two(h2) + ":" + g56Two(m2), g56Two(h3) + ":05 = " + g56Clock(h3, 5));
+        cells.push(gmCell(right2, K.zones.length >= 2 ? "38%" : "96%"));
+      }
+    } else if (kind === "climate") {
+      var names = { tropical: "tropical climate", temperate: "temperate climate", polar: "polar climate" };
+      var pl = gmMix(seed, G56_PLACES.filter(function (p) { return K.clim.indexOf(names[p[1]]) >= 0; })).slice(0, 4);
+      svg = '<svg viewBox="0 0 200 184" width="200" height="184" role="img" aria-label="The globe in its climate belts"><circle cx="100" cy="92" r="78" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>';
+      [34, 66, 92, 118, 150].forEach(function (y, k) { var half = Math.sqrt(78 * 78 - (y - 92) * (y - 92)); svg += '<line x1="' + (100 - half).toFixed(1) + '" y1="' + y + '" x2="' + (100 + half).toFixed(1) + '" y2="' + y + '" stroke="#1e293b" stroke-width="' + (k === 2 ? 2.5 : 1.5) + '"' + (k === 2 ? '' : ' stroke-dasharray="5 4"') + '/>'; });
+      [[100, 28, "1"], [100, 54, "2"], [100, 84, "3"], [100, 139, "4"], [100, 164, "5"]].forEach(function (t) { svg += '<text x="' + t[0] + '" y="' + t[1] + '" font-size="13" font-weight="800" fill="#1e293b" text-anchor="middle">' + t[2] + '</text>'; });
+      svg += '</svg>';
+      label = "🌐 From my Geography drill (climates) — which climate is each belt of the globe? Then say the climate of each place. Write " + K.clim.map(function (n) { return n.replace(" climate", ""); }).join(", ").replace(/, ([^,]*)$/, " or $1") + ".";
+      cells.push(gmCell(svg, "30%"));
+      var belts = [["1", "polar"], ["2", "temperate"], ["3", "tropical"], ["4", "temperate"], ["5", "polar"]].filter(function (x) { return K.clim.indexOf(names[x[1]]) >= 0; });
+      s = '<div style="display:flex;flex-wrap:wrap;">' + belts.map(function (x) { return '<div style="width:33%;margin:5px 0;">Belt ' + x[0] + ' ' + gmBlank(64) + '</div>'; }).join("") + '</div>';
+      pl.forEach(function (p) { s += gmQ(gmEsc(p[0].charAt(0).toUpperCase() + p[0].slice(1)) + ":", 80); });
+      cells.push(gmCell(s, "66%"));
+      belts.forEach(function (x) { ans.push("belt " + x[0] + " " + x[1]); }); pl.forEach(function (p) { ans.push(p[0] + ": " + p[1]); });
+    } else if (kind === "landkinds" || kind === "people") {
+      var list = kind === "people" ? K.peoplew : K.landw, w4 = g56Pick(H, G56_GEO, list, 4, seed);
+      label = "🌐 From my Geography drill (" + (kind === "people" ? "people and places" : "climate and kinds of land") + ") — write the letter of the meaning next to each word.";
+      g56Match(H, G56_GEO, w4, seed, cells, ans, "24%", "44%");
+      if (kind === "people" && K.town) { cells.push(gmCell('<div style="font-size:12px;color:#475569;">Is where you live urban, rural or a suburb? How can you tell?</div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div>', "28%")); ans.push("where you live: the child's own answer, with a reason"); }
+      else { cells.push(gmCell('<div style="font-size:12px;color:#475569;">Use one of the words in a sentence of your own.</div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div>', "28%")); ans.push("the sentence: any one that uses the word the right way"); }
+    } else if (kind === "regions") {
+      var rg = g56Pick(H, G56_REG, K.regs, 4, seed), pool = [];
+      rg.forEach(function (r, k) { G56_IN[r].forEach(function (cn) { pool.push([cn, "ABCD".charAt(k)]); }); });
+      var six = gmMix(seed, pool).slice(0, 6);
+      label = "🌐 From my World Regions drill — which region is each country in? Write the letter. Use a world map or a globe if you need it.";
+      cells.push('      <div class="gm-cell" style="width:100%;font-size:14px;font-weight:700;color:#1e293b;"><div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">' +
+        rg.map(function (r, k) { return '<b>' + "ABCD".charAt(k) + '</b> ' + gmEsc(r); }).join(" · ") + '</div><div style="display:flex;flex-wrap:wrap;">' +
+        six.map(function (p) { return '<div style="width:33%;margin:6px 0;">' + gmEsc(p[0].charAt(0).toUpperCase() + p[0].slice(1)) + ' ' + gmBlank(30) + '</div>'; }).join("") + '</div></div>');
+      six.forEach(function (p) { ans.push(p[0] + " " + p[1]); });
+    } else {   // lakes
+      var six2 = g56Pick(H, G56_LAKES, K.lakes, 6, seed), cont = function (n) { return H.back(G56_LAKES, n).split(";")[0].trim(); };
+      label = "🌐 From my Lakes &amp; Deserts drill — which continent is each one on? Then circle the lakes.";
+      cells.push('      <div class="gm-cell" style="width:100%;font-size:14px;font-weight:700;color:#1e293b;"><div style="font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;">Continents: Africa · Asia · Australia · Europe · North America · South America</div><div style="display:flex;flex-wrap:wrap;">' +
+        six2.map(function (n) { return '<div style="width:50%;margin:6px 0;">' + gmEsc(n) + ' ' + gmBlank(110) + '</div>'; }).join("") + '</div></div>');
+      six2.forEach(function (n) { ans.push(n + ": " + cont(n)); });
+      ans.push("circled: " + (six2.filter(function (n) { return !/Desert/.test(n); }).join(", ") || "none this week"));
+    }
+    return { kind: kind, label: label, cells: cells, ans: ans.join(" · "), g56: true };
+  }
+  // this week's boxes, the 3rd–4th kinds and these together — up to three: being learned first, then the learned ones in turn.
+  var g56WeekWas = gmWeek;
+  gmWeek = function (ctx, wn) {
+    var base = g56WeekWas(ctx, wn), H = g56Has(ctx), K = g56Kinds(H);
+    var mineLearn = G56_KINDS.filter(function (k) { return K.st[k] === "learn"; }), mineKnown = G56_KINDS.filter(function (k) { return K.st[k] === "known"; });
+    if (!mineLearn.length && !mineKnown.length) return base;
+    var ALL = GM_KINDS.concat(G56_KINDS), learn = mineLearn.concat(base ? base.learn : []), known = (base ? base.known : []).concat(mineKnown);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var picks = learn.concat(known.slice(r)).concat(known.slice(0, r)).slice(0, 3);
+    picks.sort(function (a, b) { return ALL.indexOf(a) - ALL.indexOf(b); });
+    var H0 = gmHas(ctx), K0 = gmKinds(H0);
+    return { learn: learn, known: known, state: base ? base.state : "", g56: true, boxes: picks.map(function (k) {
+      return GM_KINDS.indexOf(k) >= 0 ? gmBox(k, n * 97 + GM_KINDS.indexOf(k) * 13, K0, H0, picks.length < 3) : g56Box(k, n * 97 + ALL.indexOf(k) * 13, K, H); }) };
+  };
+  // a week with only 5th–6th boxes is headed "Maps and My World"; the guide names the 5th–6th side stages too
+  var g56PageWas = gmLbPage, g56GuideWas = gmLbGuide;
+  function g56World(w) { return !!(w && w.g56 && w.boxes.every(function (bx) { return bx.g56; })); }
+  gmLbPage = function (o, w) { var h = g56PageWas(o, w); return g56World(w) ? h.split("Maps and My State").join("Maps and My World") : h; };
+  gmLbGuide = function (w) { var g = g56GuideWas(w); if (w && w.g56) g = [g[0], g[1].replace("the 3rd–4th side stages", "the 3rd–4th and 5th–6th side stages").replace(/^Maps and my state/, g56World(w) ? "Maps and my world" : "Maps and my state")]; return g; };
+  // a notebook with its own colours (Lincoln's): the page, and a grown-up page with the answers; T = its UNIT_INSERT_THEMES row
+  function g56ThemePage(wn, w, T, answers) {
+    var title = g56World(w) ? "Maps and My World" : "Maps and My State";
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🌐 ' + title + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">' + title + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;' + (answers ? '' : 'justify-content:space-evenly;') + 'overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">This week’s maps page uses new places and numbers, of the same kinds as the Geography Path drill cards.</div>\n<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;font-size:13px;line-height:1.7;">' +
+          w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + gmEsc(bx.ans); }).join("<br>") + '</div>\n'
+        : gmBody(w, [T.GD, T.GL])) + '</div>\n</div>';
+  }
+  // NB_GEO56_END
   // one page in the library look: label, header, body, footer
   function lbPage(label, eyebrow, title, right, sub, body, foot) {
     return '<div class="page-label">' + label + '</div>\n<div class="page">\n' + slHead(eyebrow, title, right, sub) +

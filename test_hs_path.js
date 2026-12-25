@@ -159,7 +159,7 @@ console.log("\n5. The parent's-choice stages");
     snap(); o.unitStageMoveUp("geography_path", "kidg", undefined, 11); snap(); o.unitStageMoveUp("geography_path", "kidg", undefined, 10); snap(); learnAll(o.G.masteryData, "kidg"); o.unitStageMoveUp("geography_path", "kidg"); snap();
     return [outp, o.G.writes.map(x => x[1])]; };
   let ga, gb; try { ga = J(walkGeo(a)); gb = J(walkGeo(b)); } catch (e) { ga = "T" + e.message; gb = ""; }
-  ok(ga === gb && /\[3,4,10,\[10,11(?:,12,13,14,15)?\]\]/.test(ga), "the Geography Path's side stages (Landmarks early, Maps & my community) answer exactly as before", ga.slice(0, 300)); }
+  ok(ga === gb && /\[3,4,10,\[10,11(?:,12,13,14,15)?(?:,16,17,18,19,20,21)?\]\]/.test(ga), "the Geography Path's side stages (Landmarks early, Maps & my community) answer exactly as before", ga.slice(0, 300)); }
 
 console.log("\n6. The notebook");
 const txt = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();

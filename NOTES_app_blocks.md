@@ -3661,6 +3661,33 @@ the 3rd–4th build list, piece 11; "merge these overlaps and make sure current 
 - **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
   with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
 
+## GEO56
+
+🌐 Geography Path Stages 16–21 — Finding places on the globe, Time zones, Climate and kinds of land, World regions, People and
+places, Great lakes and deserts — six side stages for 5th–6th grade (Adrienne 2026-12-25, the check of the all-grade units
+for 5th–6th holes: "Build all five pieces"). index.html `GEO56` (right after `GEOMAPS`), notebooks.js `NB_GEO56` (right after
+`NB_GEOMAPS`). Test: `test_geo56.js`; fixture `test_fixtures/geo56_out.js` (`geo_maps_out.js` takes it out first, so every
+older Geography test does).
+
+- **One block, no line outside it.** The block wraps the 3rd–4th stages' helpers and keeps the one before: `geomAdd` (the
+  record), `geoxNext` (➡), `geomPickHtml` (the menu), `geomNbDeck` (the notebook insert). The record line itself still says
+  starterVer 7; the wrap sets 8. A later stage on this unit wraps `geomAdd` again the same way.
+- **Lower level, hooked up.** Each stage shares the globe and map words of Stages 2, 4, 11, 12 and 14 through `stage.also`
+  (`G56_ALSO`), so a child who starts here in 5th grade is given them and a child who has them keeps credit.
+- **New cards (114).** 16 + 19 + 22 on the Geography deck (stages 16, 18, 20), 19 on `Time Zones`, 17 on `World Regions`, 21 on
+  `Lakes & Deserts`. No name is a card of any other ready-made unit (the test builds them all). A lake or desert back starts
+  with its continent and a `;` (the paper reads the continent off it).
+- **➡.** `pick:"5th–6th"`, `sideOnly`, `openFrom:1`. A child who came from the path goes back to it. A child who STARTED on one
+  (no `from`) goes on to the next 5th–6th stage not yet given, then to the path. One menu for each pick on the kid's row.
+- **Paper.** `NB_GEO56` wraps `gmWeek`: eight more kinds of box (globe lines, four-quarter coordinates, time, climate belts,
+  land words, world regions, people words, lakes and deserts) join the 3rd–4th kinds on the one weekly page, still three a
+  week. A week with only 5th–6th boxes is headed "Maps and My World"; the page's tag stays "Maps and my state". Lincoln's
+  notebook prints the page in its colours (`g56ThemePage`), answers on a grown-up page.
+- **Existing families** get it by ＋ Add the new stages (starterVer 7 → 8): no kid write.
+- **Not done.** The one-tap grade start still puts a 5th grader on Stage 6 and a 6th grader on Stage 7 (the grade start block
+  belongs to another piece; Stage 16 is the place to start them). No map pictures on the new cards (emoji only). Ellis's,
+  Lucy's and the Pre-K notebooks have no maps page.
+
 ## WRITEPATH · steps 8–12
 
 ✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.
