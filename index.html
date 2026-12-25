@@ -9383,7 +9383,7 @@ function giftsLoad(onErr){   // the one gifts.js loader — 💰 Budget ▸ Gift
   if(window.renderGifts||window._gfLoading) return; window._gfLoading=true;
   const s=document.createElement("script");
   s.src=/github\.io$/.test(location.hostname)?("gifts.js?v="+Date.now()):"gifts.js";
-  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="gifts"||mpSubView==="dadgifts"||giftHomeBase())) renderAll(); };
+  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="gifts"||mpSubView==="dadgifts"||mpSubView==="seasons"/* GIFTWHEN: an event shows its people */||giftHomeBase())) renderAll(); };
   s.onerror=()=>{ window._gfLoading=false; if(onErr&&tab==="moms-plan"&&(mpSubView==="gifts"||mpSubView==="dadgifts")) onErr(); };
   document.head.appendChild(s);
 }
@@ -9434,11 +9434,11 @@ function renderMPSeasons(el){
   el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">Opening Seasons &amp; Events…</div>';
   seasonsLoad(()=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">Couldn\'t load Seasons &amp; Events — check the internet and tap it again.</div>'; });
 }
-function seasonsLoad(onErr){   // the one seasons.js loader — only ever called from renderMPSeasons, behind momHere
+function seasonsLoad(onErr){   // the one seasons.js loader — called from renderMPSeasons, Home Base and (GIFTWHEN) gifts.js, all behind momHere
   if(window.renderSeasons||window._snLoading) return; window._snLoading=true;
   const s=document.createElement("script");
   s.src=/github\.io$/.test(location.hostname)?("seasons.js?v="+Date.now()):"seasons.js";
-  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="seasons"||(typeof giftHomeBase==="function"&&giftHomeBase()))) renderAll(); };
+  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="seasons"||mpSubView==="gifts"/* GIFTWHEN: a give date can follow an event */||(typeof giftHomeBase==="function"&&giftHomeBase()))) renderAll(); };
   s.onerror=()=>{ window._snLoading=false; if(onErr&&tab==="moms-plan"&&mpSubView==="seasons") onErr(); };
   document.head.appendChild(s);
 }
