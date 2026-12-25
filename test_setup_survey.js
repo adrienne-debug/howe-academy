@@ -45,7 +45,7 @@ function boot(o) {
   };
   S.momHere = () => S._mom; S._dryRun = () => S._dry;
   S.db = o.nodb ? null : { ref: p => ({ update: v => updates.push([p || "", JSON.parse(JSON.stringify(v))]), set: v => sets.push([p, v]), on: () => {} }) };
-  S.nbLvLabel = k => k === "PreK" ? "Pre-K" : k === "K" ? "Kindergarten" : k + " Grade"; S.nbLvShort = k => k;
+  S.nbLvLabel = k => k === "PreK" ? "Pre-K" : k === "K" ? "Kindergarten" : k + " Grade"; S.nbLvShort = k => k === "PreK" ? "Pre-K" : k === "K" ? "K" : k + (k === "1" ? "st" : k === "2" ? "nd" : k === "3" ? "rd" : "th");
   S.nbLevelGrade = k => S.grades[k] ? { key: S.grades[k], from: "family" } : null;
   S.nbSetGradeOverride = (k, v) => { calls.push(["grade", k, v]); S.grades[k] = v; };
   S.mldBandFor = g => g < 0 ? { min: 12 } : g <= 2 ? { min: 15 } : g <= 4 ? { min: 25 } : { min: 35 };
@@ -68,11 +68,15 @@ function boot(o) {
   S.rfSavedBy = o.rf || {}; S.rfSaved = k => S.rfSavedBy[k] || {}; S.rfOn = k => S.rfSaved(k).on !== false;
   S.NBLADDER_NAMES = { reading: "📖 Reading passages", number: "🔢 Number thinking", reasoning: "🧠 Thinking puzzles", words: "📖 Word of the day", language: "✏️ Language — spelling, capitals, usage" };
   S.lad = o.lad || {}; S.nbLadderCtx = k => S.lad[k] || null; S.haNbContext = k => ({ kid: k, ladders: S.lad[k] || null, other: 1 }); S.nbSetupRowHtml = k => "<setup-row>";
+  S.planAll = o.planAll || {}; S.gruPlanAll = k => (S.planAll[k] || []).slice(); S.cardsOf = o.cardsOf || {}; S.items = o.items || {};
+  S.svmUnits = () => [{ id: "mf", name: "Math Fluency", row: "math", grades: { "3": { stage: 7, what: "times tables" }, "5": { stage: 9, what: "fractions" } } }, { id: "frac", name: "Fractions", row: "math", grades: { "5": { stage: 6, what: "" } } },
+    { id: "clock", name: "Clock", row: "math", grades: { "3": { stage: 6, what: "" } } }, { id: "sci", name: "Science Starters", row: "science", grades: { "3": { stage: 8, what: "" }, "5": { stage: 19, what: "" } } }];
+  S.svmCode = id => ({ id: id, code: true }); S._ustCards = (src, st) => (src && src.id === "frac" && S.noFrac) ? [] : [{ _dk: "deck-" + src.id }]; S.masteryFromApp = () => S.items;
   S.keepScroll = (sel, fn) => fn(); S.renderAll = () => { calls.push(["renderAll"]); };
   S.window = S; vm.createContext(S);
   vm.runInContext(block + "\n;this.T={get svy(){return _svy;},set svy(v){_svy=v;},get fam(){return svyFam;},set fam(v){svyFam=v;},svyNew,svySave,svySavePaths,svyHtml};" +
     "this.svySubject=svySubject;this.svyFaith=svyFaith;this.svyUse=svyUse;this.svyOwnPractice=svyOwnPractice;this.svyBand=svyBand;this.svyNbMin=svyNbMin;this.svyDrillChoices=svyDrillChoices;this.svyPageChoices=svyPageChoices;" +
-    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};", S);
+    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};this.F.svyPickLevel=svyPickLevel;this.svyLevel=svyLevel;", S);
   return { S, calls, updates, sets, store };
 }
 
@@ -210,6 +214,33 @@ console.log("\nThe notebook\u2019s own questions");
   ok("\"Yes, a little\" keeps that row\u2019s question; the other row is still left out", c.ladders.reading.on === true && c.ladders.number.on === false && !/Reading passages/.test(row("c")));
   ok("a child with no ladders: nothing to do", ctx("d").ladders === null && row("d") === "<setup-row>");
   t.S._mom = false; ok("the note is Mom only", row("b") === "<setup-row>"); }
+
+console.log("\nA subject planned for another grade");
+{ const base = [{ id: "mf", name: "Math Fluency", stage: 7 }, { id: "clock", name: "Clock", stage: 6 }, { id: "sci", name: "Science Starters", stage: 8 }];
+  const t = boot({ kids: ["sam", "ann", "jo"], grades: { sam: "3", ann: "3", jo: "K" }, gru: { sam: [], ann: [] }, planAll: { sam: base, ann: base, jo: [] },
+    units: { frac: { id: "frac", title: "Fractions", enrolled: { ann: true } } }, items: { ann: [{ subject: "deck-mf" }] },
+    ns: { ann: { setup: { level: { math: "5" } } }, jo: { setup: { level: { math: "5" } } } } });
+  const { S, updates } = t, plan = k => vm.runInContext("gruPlanAll(" + JSON.stringify(k) + ")", S);
+  ok("no level moved: the start plan is the one built before", JSON.stringify(plan("sam")) === JSON.stringify(base) && S.svyLevel("sam", "math") === "");
+  S.T.svy = S.T.svyNew(); const d = S.T.svy.kids.sam;
+  S.F.svyPickLevel(0, "math", "5"); S.F.svyPickLevel(0, "science", "3"); S.F.svyPickLevel(0, "reading", "12");
+  ok("a pick is kept on the screen only; the child\u2019s own grade or a grade off the list is no pick", d.level.math === "5" && d.level.science === "" && d.level.reading === "" && S.svyLevel("sam", "math") === "");
+  S.T.svy.step = 3; S.T.svy.tab = "sam"; const h = S.T.svyHtml();
+  ok("subjects screen: the line reads \"Work planned for\", with the child\u2019s grade marked", (h.match(/Work planned for <select/g) || []).length === 9 && />3rd grade \(Sam\u2019s grade\)</.test(h) && /<option value="5" selected>5th grade</.test(h));
+  ok("no word that judges the child", !/behind|below|suggested|remedial|catch up/i.test(h));
+  S.T.svy.step = 4; ok("plan screen names the grade the work is planned for", /Math \(planned for 5th grade\)/.test(S.T.svyHtml()));
+  S.T.svySave(); const p = updates[0][1];
+  ok("Save writes the one level answer", p["notebookSettings/sam/setup/level/math"] === "5" && Object.keys(p).filter(x => /\/level\//.test(x)).length === 1);
+  ok("the reader answers after Save", S.svyLevel("sam", "math") === "5" && S.svyLevel("sam", "science") === "");
+  const ps = plan("sam");
+  ok("the start plan swaps that row to the other grade\u2019s units and stages; other rows stay", JSON.stringify(ps.map(x => [x.id, x.stage])) === JSON.stringify([["sci", 8], ["mf", 9], ["frac", 6]]), ps);
+  ok("a unit the family does not have yet is marked to add", ps.find(x => x.id === "mf").add === true && ps.find(x => x.id === "frac").add === false);
+  ok("a unit the child is in and a deck the child has cards in are left alone", plan("ann").map(x => x.id).join() === "sci", plan("ann"));
+  S.noFrac = true; ok("a unit with no cards at that stage is left out", !plan("sam").some(x => x.id === "frac")); S.noFrac = false;
+  ok("Pre-K and Kindergarten: the plan is untouched", JSON.stringify(plan("jo")) === "[]");
+  S.notebookSettings.sam.setup.subjects = { math: "own" }; ok("a row on \"our own\" ignores its level", !plan("sam").some(x => x.id === "frac"));
+  S.T.svy = S.T.svyNew(); S.F.svyPickSubject(0, "math", "ours"); S.F.svyPickLevel(0, "math", "3"); S.T.svySave();
+  ok("back on the child\u2019s grade clears the saved level", updates[1][1]["notebookSettings/sam/setup/level/math"] === null); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
