@@ -74112,9 +74112,10 @@ nbSetupRowHtml=function(kid){ return pwSetupRow0(kid)+pwNbLineHtml(kid); };
 //     4 for 1st to 4th, 5 for 5th up) and PTW_START_ON (on: her pick 2026-12-24, "On for every child", on the card "Start
 //     pages-a-day on for every child, or off until you turn it on?"). Mom turns it off for one child with the switch.
 //   • haNbContext hands it to the builder, so the print-out, Look first and the tablet notebook all follow the one setting.
-//   • the row sits on the 🎛 Customize card and shows only inside Mom's Day (her rule 2026-12-24: "moms day should have all mom
-//     settings"). It has the switch, minus and plus for the number, and the pages that wait this week. The Pace page can call
-//     ptwRowHtml(kid) for the same row.
+//   • the row sits on the Pace page in Mom's Day ▸ School, under each child's minutes (her rule 2026-12-24: "moms day should
+//     have all mom settings", and "we need it not to be duplicated controls": so it is on that page only, moved 2026-12-25 from
+//     the 🎛 Customize card once the Pace page existed). It joins from here by wrapping paceMoreRowsHtml, as that page asks.
+//     It has the switch, minus and plus for the number, and the pages that wait this week.
 // A tap writes the one field it changes (…/pageTurns/on or …/pageTurns/perDay), Mom only, never in ?dryrun=1. Nothing on load.
 const PTW_START_ON=true, PTW_MIN=2, PTW_MAX=8;
 function ptwGradeNum(kid){
@@ -74133,15 +74134,22 @@ function ptwSet(kid,field,val){ if(!momHere()) return;
   notebookSettings[kid].pageTurns[field]=val;
   try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
   try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/pageTurns/"+field).set(val); }catch(e){}   // one field, one path
-  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+  ptwSeen={};
+  try{ if(typeof pacePageOn==="function"&&pacePageOn()&&typeof renderAll==="function") renderAll(); }catch(e){}   // the Pace page repaints (the page keeps its place: _preserveUI)
 }
+// the pages waiting this week come from a build of the child's notebook. The Pace page shows every child and repaints on each
+// tap, so one answer is kept for a minute per child and setting (a tap here starts fresh).
+let ptwSeen={};
 function ptwWaiting(kid){
-  try{ const N=window.HoweNotebooks; if(!N||typeof N.generate!=="function"||!ptwOf(kid).on) return null;
-    const out=N.generate(kid,haNbContext(kid)); return (out&&out.pageTurns)?out.pageTurns:null; }catch(e){ return null; }
+  try{ const N=window.HoweNotebooks, P=ptwOf(kid); if(!N||typeof N.generate!=="function"||!P.on) return null;
+    const key=P.perDay+"|"+((typeof nbTargetWkNum==="function")?nbTargetWkNum():""), now=Date.now(), c=ptwSeen[kid];
+    if(c&&c.key===key&&now-c.at<60000) return c.val;
+    const out=N.generate(kid,haNbContext(kid)), val=(out&&out.pageTurns)?out.pageTurns:null;
+    ptwSeen[kid]={key:key,at:now,val:val}; return val; }catch(e){ return null; }
 }
 function ptwRowHtml(kid){
   try{
-    if(typeof mdFrameOn!=="function"||!mdFrameOn("notebook")) return "";
+    if(typeof pacePageOn!=="function"||!pacePageOn()) return "";
     const P=ptwOf(kid), arg=esc(String(kid).replace(/\\/g,"\\\\").replace(/'/g,"\\'")), nm=esc(cap(kid));
     const step=function(d,label){ const to=P.perDay+d, ok=(to>=PTW_MIN&&to<=PTW_MAX);
       return '<button '+(ok?'onclick="ptwSet(\''+arg+'\',\'perDay\','+to+')"':'disabled')+' title="'+label+'" style="width:26px;height:26px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;font-size:15px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0;color:#1f2937">'+(d<0?'−':'+')+'</button>'; };
@@ -74161,8 +74169,7 @@ const ptwNbContext0=haNbContext;
 haNbContext=function(kid){ const c=ptwNbContext0(kid);
   try{ if(c&&typeof c==="object"){ const P=ptwOf(kid); c.pageTurns={on:P.on===true,perDay:P.perDay}; } }catch(e){}
   return c; };
-const ptwSetupRow0=nbSetupRowHtml;
-nbSetupRowHtml=function(kid){ return ptwSetupRow0(kid)+ptwRowHtml(kid); };
+if(typeof paceMoreRowsHtml==="function"){ const ptwPaceMore0=paceMoreRowsHtml; paceMoreRowsHtml=function(kid){ return ptwPaceMore0(kid)+ptwRowHtml(kid); }; }
 // PAGETURNS_WIRE_END
 // PLACECHECK_START — 🧭 Placement checks: a short check Mom gives on screen finds where a new child starts, so she does not have to
 // guess a level (her words 2026-12-25, to the list of what still holds a brand-new family back — "Placement tests are missing for
