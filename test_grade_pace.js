@@ -89,7 +89,7 @@ const rootWrites = (G) => G.writes.filter((x) => x[1] === "");
     ok(!G.writes.some((x) => x[0] === "set" && /^mastery\/robin(_settings)?$/.test(x[1])), "never a whole-node set");
     const other = (p) => /(^|\/)sam(_|\/|$)/.test(p);
     ok(!Object.keys(G.masteryData).some(other) && !G.writes.some((x) => other(x[1]) || (x[2] && typeof x[2] === "object" && Object.keys(x[2]).some(other))), "the other child is untouched", [Object.keys(G.masteryData), G.writes.map((x) => x[1])]);
-    ok(/^Started Sight Words, /.test(w.gruMsg.robin) && /Minutes a day is now 15 for Robin, so a drill shows about 13 cards being learned and the rest wait their turn\. Change it on Mom’s Day, School, 📊 Scores\.$/.test(w.gruMsg.robin), "the line under the button says so, and where to change it", w.gruMsg.robin);
+    ok(/^Started Sight Words, /.test(w.gruMsg.robin) && /Minutes a day is now 15 for Robin, so a drill shows about 13 cards being learned and the rest wait their turn\. Change it on Mom’s Day, School, 🎚 Pace\.$/.test(w.gruMsg.robin), "the line under the button says so, and where to change it", w.gruMsg.robin);
     ok(st.load.last && Array.isArray(st.load.last.undo) && st.load.last.undo.length > 0, "the dial's own Undo record is kept");
     w.mld.mldUndo("robin");
     const st2 = G.masteryData.robin_settings || {};
