@@ -53,9 +53,9 @@ const code = blk.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
 // each grade's units and stages: [unit id, stage]
 const WANT = {
   "5": [["math_fluency_path", 8], ["muldiv_path", 13], ["fractions_path", 11], ["before_algebra_path", 3], ["shapes_path", 9], ["measure_path", 16], ["la_upper_path", 1], ["spelling_path", 8],
-    ["first_vocabulary", 16], ["word_roots", 1], ["story_words_path", 16], ["science_starters", 19], ["geography_path", 6], ["money_path", 10], ["health_safety_path", 6], ["world_history_path", 1], ["art_path", 12], ["music_path", 7]],
+    ["first_vocabulary", 16], ["word_roots", 1], ["story_words_path", 16], ["science_starters", 19], ["geography_path", 16], ["addsub_path", 19], ["money_path", 10], ["health_safety_path", 10], ["world_history_path", 1], ["art_path", 12], ["music_path", 7]],
   "6": [["math_fluency_path", 8], ["muldiv_path", 15], ["fractions_path", 16], ["ratio_path", 1], ["before_algebra_path", 7], ["shapes_path", 10], ["measure_path", 18], ["la_upper_path", 1], ["spelling_path", 12],
-    ["first_vocabulary", 21], ["word_roots", 1], ["story_words_path", 19], ["science_starters", 25], ["geography_path", 6 + 1], ["money_path", 13], ["health_safety_path", 6], ["world_history_path", 1], ["art_path", 12], ["music_path", 8]]
+    ["first_vocabulary", 21], ["word_roots", 1], ["story_words_path", 19], ["science_starters", 25], ["geography_path", 16], ["addsub_path", 19], ["money_path", 13], ["health_safety_path", 10], ["world_history_path", 1], ["art_path", 12], ["music_path", 8]]
 };
 const sortJ = (a) => J(a.slice().sort((x, y) => (x[0] < y[0] ? -1 : 1)));
 
