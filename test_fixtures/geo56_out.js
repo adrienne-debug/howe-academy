@@ -13,7 +13,8 @@ function out(s) {
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("geo56_out: GEO56 is not one marked block");
   s = s.slice(0, a) + s.slice(b + B.length);
-  if (/g56[A-Z]|G56_|GEO56/.test(s)) throw new Error("geo56_out: something of GEO56 is left");
+  // GRADE56 (the start button's 5th and 6th grade rows) has its own G56_AT / G56_NOT / G56_FLOW / G56_GRADES, so the names are GEO56's own
+  if (/g56[A-Z]|G56_(?:ALSO|LAKES?_|MAIN|PICK|REGION_|STAGES|TIME_|WORDS)|GEO56/.test(s)) throw new Error("geo56_out: something of GEO56 is left");
   return s;
 }
 // notebooks.js: the NB_GEO56 block and its two hook-up lines in the 6th-grade notebook (whole lines that name g56ln), for a
