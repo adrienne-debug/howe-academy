@@ -62477,6 +62477,165 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[MDP_DECK]={main:"Read the card out loud. They work it out (with counters, a drawing, or on paper for the big ones) and say the answer, then flip to check. For a “what does it mean” card, any way of saying the same thing is right.",kid:"Work it out. Say the answer, then flip!"};
   STARTER_HOWTO[MDP_STORIES]={main:"Read the story out loud, twice if it helps. Ask: are these equal groups? Do we know how many in all? They say the number sentence and the answer, then flip to check. Drawing it is fine.",kid:"Listen to the story. Say the answer, then flip!"};
 }
+// MULDIVUP_START — ✖️ Bigger multiplying and dividing: stages 11 to 17 of the ✖️ Multiplying & Dividing Path, for 4th to 6th grade
+// (Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age group to close th egaps please do for 5th
+// 6th and then after you do research if u find holes of things and then they have lower levels that should have been learned and
+// isnt covered then add those to the units and make sure all is hooked up to the lower subjects that would be applicable" —
+// piece 1 of that build list; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and
+// feeds the drill). It is NOT a new unit: the path's ten stages, their cards and every child's place stay exactly as they were,
+// and seven stages follow them:
+//   11 Factors and multiples and 12 Prime and composite — the lower level (4th grade) the report found in no unit. Stage 12
+//      lists Math Fluency stage 8's own "Prime? 7" cards, in the SAME "Math Facts" deck with the same names and backs, so a
+//      child who has them there already holds them here (a card is its deck and its name) and is not asked twice.
+//   13 Multiplying by two digits (times 10, 100 and 1,000; 46 × 27; 427 × 53; 2,315 × 24) and 14 Dividing by a two-digit
+//      number (240 ÷ 30, 84 ÷ 21, 544 ÷ 32, 2,592 ÷ 36, and with a leftover) — 5th grade.
+//   15 Greatest common factor and 16 Least common multiple — 6th grade.
+//   17 Word problems with bigger numbers (stories with these sums, a leftover to decide about, two steps, and stories that
+//      need a common factor or a common multiple).
+// The problem cards join the path's own "Multiply and Divide" deck and the stories its "Multiply and Divide Stories" deck, numbered
+// after every card the path had. Every back is worked out by the code from the card's own numbers (mduSolve, mduStoryAns),
+// except the six word cards (MDU_WORDS). No card name has a period. A family's copy made before today gets the stages only
+// through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 1 → 2). The record also says where the path comes in the
+// numbers family (flowAfter, read by UNITFLOW: equal groups start once the + and − facts are done). Nothing in this block
+// writes anything. The notebooks read the cards (notebooks.js NB_MULDIVUP): the Multiplying & Dividing page knows the new kinds
+// of problem, and a Factors and multiples page prints for a child who holds those cards.
+// Test: test_muldiv_up.js. More: NOTES_app_blocks.md § MULDIVUP.
+// MDUCORE_START — reading a card of stages 11 to 17 (the same text in index.html MULDIVUP and notebooks.js NB_MULDIVUP; test_muldiv_up.js holds the two together)
+function mduFactors(n) { var f = [], i; for (i = 1; i <= n; i++) if (n % i === 0) f.push(i); return f; }   // 12 → [1, 2, 3, 4, 6, 12]
+function mduGcf(a, b) { var t; while (b) { t = a % b; a = b; b = t; } return a; }
+function mduLcm(a, b) { return a / mduGcf(a, b) * b; }
+function mduPairs(n) { var s = [], i; for (i = 1; i * i <= n; i++) if (n % i === 0) s.push(i + " \u00d7 " + n / i); return s; }   // 12 → ["1 × 12", "2 × 6", "3 × 4"]
+function mduPrimes(n) { var s = [], p = 2; while (n > 1) { if (n % p === 0) { s.push(p); n = n / p; } else p++; } return s; }   // 12 → [2, 2, 3]
+function mduCommon(a, b) { return mduFactors(a).filter(function (x) { return b % x === 0; }); }
+// the six word cards: the only backs of these stages that are written out (every other back is worked out from the card's numbers)
+var MDU_WORDS = {
+  "What is a factor?": "A number that divides another number evenly, with nothing left over",
+  "What is a multiple?": "What you get when you multiply a number by 1, 2, 3 and so on",
+  "What is a prime number?": "A number with exactly two factors, 1 and itself",
+  "What is a composite number?": "A number with more than two factors",
+  "What is the greatest common factor?": "The biggest number that is a factor of both numbers",
+  "What is the least common multiple?": "The smallest number that is a multiple of both numbers"
+};
+// the kind of a bigger times problem (one the path's first reader, mdpTimesKind, does not know): a number times 10, 100 or
+// 1,000, three-digit times two-digit, four-digit times two-digit
+function mduTimesKind(a, b) {
+  var hi = Math.max(a, b), lo = Math.min(a, b), ten = function (n) { return n === 10 || n === 100 || n === 1000; };
+  if (!(lo >= 10) || hi > 9999 || mdpTimesKind(a, b)) return null;
+  if (ten(lo) || ten(hi)) return (ten(lo) && ten(hi)) ? null : "p10";
+  if (lo > 99) return null;
+  return hi < 100 ? null : hi < 1000 ? "m32" : "m42";
+}
+// the kind of a dividing problem with a divisor of two digits (or 100): by tens and hundreds (240 ÷ 30), then a two-, three-
+// and four-digit number by a two-digit number, and one with a leftover. A fact (132 ÷ 12) is not this path's.
+function mduDivKind(a, b) {
+  if (!(b >= 10 && b <= 100 && a >= b && a <= 9999)) return null;
+  var q = Math.floor(a / b), r = a % b;
+  if (r) return b < 100 ? "dR2" : null;
+  if (/^[1-9]0+$/.test(String(b))) return "dT";
+  if (b <= 12 && q <= 12) return null;
+  return a < 100 ? "d22" : a < 1000 ? "d32" : "d42";
+}
+// a card's name, from its kind and numbers (the one place the wording of stages 11 to 17 is written)
+function mduName(k, a, b) {
+  if (k === "fp") return "Factor pairs of " + a;
+  if (k === "fl") return "Factors of " + a;
+  if (k === "isf") return "Is " + a + " a factor of " + b + "?";
+  if (k === "mul") return "First five multiples of " + a;
+  if (k === "ism") return "Is " + a + " a multiple of " + b + "?";
+  if (k === "pf") return a + " as a product of primes";
+  if (k === "cf") return "Common factors of " + a + " and " + b;
+  if (k === "gcf") return "Greatest common factor of " + a + " and " + b;
+  if (k === "cm") return "First two common multiples of " + a + " and " + b;
+  if (k === "lcm") return "Least common multiple of " + a + " and " + b;
+  return mdpCardName(k, a, b);   // "times" and "div", written the path's own way
+}
+// A card of stages 11 to 17 read back from its name: { k: its kind, a, b, ans: its back, t: the name }; null for anything else
+// (a card of stages 1 to 10 is read by mdpSolve, as before).
+function mduSolve(name) {
+  var s = String(name == null ? "" : name).trim(), m, a, b, k, X = " \u00d7 ", R = function (kk, x, y, ans) { return { k: kk, a: x, b: y, ans: String(ans), t: s }; };
+  if (Object.prototype.hasOwnProperty.call(MDU_WORDS, s)) return R("word", 0, 0, MDU_WORDS[s]);
+  if ((m = /^Factor pairs of (\d{1,3})$/.exec(s))) { a = +m[1]; return (a >= 2 && a <= 100) ? R("fp", a, 0, mduPairs(a).join(", ")) : null; }
+  if ((m = /^Factors of (\d{1,3})$/.exec(s))) { a = +m[1]; return (a >= 2 && a <= 100) ? R("fl", a, 0, mduFactors(a).join(", ")) : null; }
+  if ((m = /^Is (\d{1,2}) a factor of (\d{1,3})\?$/.exec(s))) { a = +m[1]; b = +m[2]; return (a >= 2 && b > a) ? R("isf", a, b, b % a ? "No, " + b + " \u00f7 " + a + " leaves " + b % a : "Yes, " + a + X + b / a + " = " + b) : null; }
+  if ((m = /^First five multiples of (\d{1,2})$/.exec(s))) { a = +m[1]; return a >= 2 ? R("mul", a, 0, [1, 2, 3, 4, 5].map(function (i) { return a * i; }).join(", ")) : null; }
+  if ((m = /^Is (\d{1,3}) a multiple of (\d{1,2})\?$/.exec(s))) { a = +m[1]; b = +m[2]; return (b >= 2 && a > b) ? R("ism", a, b, a % b ? "No, " + a + " \u00f7 " + b + " leaves " + a % b : "Yes, " + b + X + a / b + " = " + a) : null; }
+  if ((m = /^(\d{1,3}) as a product of primes$/.exec(s))) { a = +m[1]; k = a >= 4 ? mduPrimes(a) : []; return k.length > 1 ? R("pf", a, 0, k.join(X)) : null; }
+  if ((m = /^(Common factors|Greatest common factor|First two common multiples|Least common multiple) of (\d{1,3}) and (\d{1,3})$/.exec(s))) {
+    a = +m[2]; b = +m[3]; if (!(a >= 2 && b >= 2 && a !== b)) return null;
+    if (m[1] === "Common factors") return R("cf", a, b, mduCommon(a, b).join(", "));
+    if (m[1] === "Greatest common factor") return R("gcf", a, b, mduGcf(a, b));
+    k = mduLcm(a, b);
+    return m[1] === "Least common multiple" ? R("lcm", a, b, k) : R("cm", a, b, k + ", " + 2 * k);
+  }
+  if ((m = /^([\d,]{1,6}) \u00d7 ([\d,]{1,6})$/.exec(s))) { a = mdpInt(m[1]); b = mdpInt(m[2]); k = mduTimesKind(a, b); return (k && m[1] === mdpNum(a) && m[2] === mdpNum(b)) ? R(k, a, b, mdpNum(a * b)) : null; }
+  if ((m = /^([\d,]{1,6}) \u00f7 (\d{2,3})$/.exec(s))) { a = mdpInt(m[1]); b = +m[2]; k = mduDivKind(a, b); return (k && m[1] === mdpNum(a)) ? R(k, a, b, a % b ? Math.floor(a / b) + " remainder " + a % b : mdpNum(a / b)) : null; }
+  return null;
+}
+// MDUCORE_END
+const MDU_FACTS="Math Facts", MDU_PRIME_FAM="Prime or not?";   // Math Fluency stage 8's deck and the family of its "Prime? 7" cards
+// A story's answer: the path's own rules (mdpStoryAns), and two more for a story that needs a common factor or multiple —
+// its "number sentence" is then the two numbers ("24,36") and its rule "gcf" or "lcm".
+function mduStoryAns(c){ if(c[3]==="gcf"||c[3]==="lcm"){ const m=/^(\d+),(\d+)$/.exec(String(c[1])); return !m?null:c[3]==="gcf"?mduGcf(+m[1],+m[2]):mduLcm(+m[1],+m[2]); } return mdpStoryAns(c); }
+// A stage's families: [family, kind, [the numbers of each card…]] (the name is written by mduName) · [family, "word", [names]]
+// · [family, "prime"] (Math Fluency's own cards) · [family, "story", [[story and question, number sentence, what it counts, rule], …]].
+const MDU_STAGES=[
+  {n:11,label:"Factors and multiples",fams:[["Factor and multiple words","word",["What is a factor?","What is a multiple?"]],
+    ["Factor pairs","fp",[[6],[10],[12],[16],[18],[20],[24],[36]]],
+    ["All the factors","fl",[[8],[9],[15],[21],[28],[30],[40],[48]]],
+    ["Is it a factor?","isf",[[3,27],[4,30],[6,42],[7,54],[8,72],[9,60],[5,85],[12,96]]],
+    ["Multiples","mul",[[3],[4],[6],[7],[8],[9],[11],[12]]],
+    ["Is it a multiple?","ism",[[42,6],[50,8],[63,9],[45,7],[84,4],[100,3]]]]},
+  {n:12,label:"Prime and composite",fams:[["Prime and composite words","word",["What is a prime number?","What is a composite number?"]],
+    [MDU_PRIME_FAM,"prime"],
+    ["A product of primes","pf",[[12],[18],[20],[30],[36],[42],[45],[60]]]]},
+  {n:13,label:"Multiplying by two digits",fams:[["Times 10, 100 and 1,000","times",[[125,10],[36,100],[48,1000],[250,100],[307,10],[19,1000],[640,100],[1200,10]]],
+    ["More two-digit times two-digit","times",[[46,27],[58,36],[73,49],[84,65],[69,88],[97,78]]],
+    ["Three-digit times two-digit","times",[[124,12],[213,24],[305,36],[427,53],[618,45],[746,82],[509,67],[872,94]]],
+    ["Four-digit times two-digit","times",[[1204,13],[2315,24],[3062,47],[4518,36]]]]},
+  {n:14,label:"Dividing by a two-digit number",fams:[["Dividing by tens and hundreds","div",[[240,30],[450,50],[1200,40],[3600,90],[560,80],[4500,100],[2800,70],[7200,10]]],
+    ["A two-digit number by a two-digit number","div",[[84,21],[96,16],[91,13],[75,15],[68,17],[92,23],[87,29],[72,18]]],
+    ["A three-digit number by a two-digit number","div",[[156,13],[288,24],[544,32],[735,15],[918,27],[646,38],[871,67],[990,45]]],
+    ["A four-digit number by a two-digit number","div",[[1848,14],[2592,36],[4515,43],[7625,25],[3456,48],[9282,91]]],
+    ["Two-digit divisor with a leftover","div",[[100,12],[257,21],[500,32],[389,17],[1000,45],[2750,60]]]]},
+  {n:15,label:"Greatest common factor",fams:[["Greatest common factor words","word",["What is the greatest common factor?"]],
+    ["Common factors","cf",[[12,18],[8,20],[15,25],[24,36]]],
+    ["Greatest common factor","gcf",[[6,9],[8,12],[10,25],[12,18],[16,24],[18,27],[20,30],[14,35],[24,36],[28,42],[45,60],[36,84],[48,72],[7,15]]]]},
+  {n:16,label:"Least common multiple",fams:[["Least common multiple words","word",["What is the least common multiple?"]],
+    ["Common multiples","cm",[[2,5],[4,6],[3,9],[6,8]]],
+    ["Least common multiple","lcm",[[2,3],[3,4],[4,6],[6,8],[5,10],[6,9],[4,10],[8,12],[9,12],[3,7],[10,12],[6,10],[5,8],[7,11]]]]},
+  {n:17,label:"Word problems with bigger numbers",fams:[
+    ["Multiplying bigger numbers","story",[["A theater has 24 rows with 36 seats in each row: how many seats are in the theater?","24×36","seats"],
+      ["A school orders 125 boxes of pencils with 48 pencils in each box: how many pencils does it order?","125×48","pencils"],
+      ["A truck carries 365 crates and each crate weighs 42 pounds: how many pounds does the truck carry?","365×42","pounds"],
+      ["A farmer plants 18 rows of corn with 250 plants in each row: how many corn plants are there?","18×250","plants"]]],
+    ["Dividing by a two-digit number","story",[["A baker packs 432 muffins into boxes of 12: how many boxes does she fill?","432÷12","boxes"],
+      ["A bus holds 45 people and 300 people are going to the game: how many buses are needed?","300÷45","buses","up"],
+      ["A ribbon 500 inches long is cut into pieces 24 inches long: how many whole pieces are made?","500÷24","pieces","down"],
+      ["A class has 950 cans and packs 36 in each crate until no full crate can be made: how many cans are left over?","950÷36","cans","left"]]],
+    ["Two steps with bigger numbers","story",[["A store sells 15 bikes at 120 dollars each and 20 helmets at 25 dollars each: how many dollars does it take in?","15×120+20×25","dollars"],
+      ["A hall has 32 rows of 25 chairs and 140 chairs are taken: how many chairs are empty?","32×25-140","chairs"],
+      ["There are 4 classes of 28 children and they are put into teams of 16: how many teams are made?","4×28÷16","teams"],
+      ["A printer makes 45 pages a minute for 12 minutes and then 60 more pages: how many pages does it make?","45×12+60","pages"]]],
+    ["Common factors and multiples","story",[["Hot dogs come in packs of 10 and buns come in packs of 8: what is the smallest number of hot dogs that matches the buns with none left over?","10,8","hot dogs","lcm"],
+      ["One bell rings every 6 minutes and another rings every 9 minutes, and they ring together now: in how many minutes will they ring together again?","6,9","minutes","lcm"],
+      ["A florist has 24 roses and 36 tulips and makes bunches that are all the same with no flower left: what is the greatest number of bunches she can make?","24,36","bunches","gcf"],
+      ["A teacher has 18 pencils and 30 erasers and makes bags that are all the same with nothing left: what is the greatest number of bags she can make?","18,30","bags","gcf"]]]]}];
+const _mduBase=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS.muldiv_path:null;   // the ten-stage record, as it was
+function mduRecord(u){ const r=_mduBase(u), probs=r.decks[0], stories=r.decks[1], facts={ key:MDU_FACTS, mode:"quiz", introCap:3, groupBy:"family", cards:[] };
+  const primes=(typeof _mfpCards==="function")?_mfpCards().filter(c=>c.family===MDU_PRIME_FAM):[];   // Math Fluency stage 8's own cards, names and backs
+  let o=probs.cards.length+stories.cards.length;   // the new cards come after every card the path had: none of those changes stage, order or back
+  MDU_STAGES.forEach(st=>st.fams.forEach(([fam,kind,cs])=>{
+    if(kind==="prime") primes.forEach(m=>facts.cards.push({name:m.name,def:m.def,family:m.family,stage:st.n,order:++o}));
+    else if(kind==="story") cs.forEach(c=>stories.cards.push({name:c[0],def:mdpNum(mduStoryAns(c))+" "+c[2],family:fam,stage:st.n,order:++o}));
+    else cs.forEach(c=>{ const name=kind==="word"?c:mduName(kind,c[0],c[1]); probs.cards.push({name:name,def:(mdpSolve(name)||mduSolve(name)||{}).ans,family:fam,stage:st.n,order:++o}); }); }));
+  if(facts.cards.length) r.decks.push(facts);
+  r.stages=r.stages.concat(MDU_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  r.starterVer=2;   // 2 = stages 11 to 17, bigger multiplying and dividing (＋ Add the new stages)
+  r.flowAfter={unit:"math_fluency",stage:6,level:"done"};   // its place in the numbers family (UNITFLOW): equal groups (stage 1) once the + and − facts are done
+  r.desc=r.desc+" Then seven more stages for 4th to 6th grade: factors and multiples, prime and composite numbers (sharing the Math Fluency Path\u2019s Prime? cards), multiplying by two digits, dividing by a two-digit number, the greatest common factor, the least common multiple, and word problems with bigger numbers. The notebook\u2019s Factors and multiples page follows those cards.";
+  return r; }
+if(_mduBase) STARTER_UNITS.muldiv_path=mduRecord;
+// MULDIVUP_END
 // MULDIVPATH_END
 // MEASUREPATH_START — 📏 Measure and Graphs Path: measuring length and reading graphs as a unit with a drill, for 1st–2nd grade
 // (Andrew 2026-12-22, on the list of what a new 1st–2nd grade family is missing — "Build four new units: Bigger Adding and

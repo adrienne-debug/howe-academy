@@ -15,6 +15,7 @@ function cut(s, text, what) {
   return s.slice(0, at) + s.slice(at + text.length);
 }
 function out(s) {
+  s = require("./muldiv_up_out.js").out(s);   // MULDIVUP (stages 11 to 17, inside this block) comes out first
   const A = "// MULDIVPATH_START", B = "// MULDIVPATH_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("muldiv_path_out: MULDIVPATH is not one marked block");
@@ -31,6 +32,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./muldiv_up_out.js").nb(s);   // NB_MULDIVUP (inside this block, and its hook-up lines) comes out first
   const A = "  // NB_MULDIV_START", B = "  // NB_MULDIV_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("muldiv_path_out: NB_MULDIV is not one marked block");

@@ -11,8 +11,9 @@
 //      the same kinds only, the child's word problems, no answer on the child's page; a kid with no such cards prints as before
 //   6. the fixture: test_fixtures/muldiv_path_out.js takes MULDIVPATH out of index.html and notebooks.js
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const UP = require("./test_fixtures/muldiv_up_out.js");   // MULDIVUP (stages 11 to 17, 2026-12-25) sits inside this block: taken out first, so this file checks the ten stages as they were (test_muldiv_up.js checks the rest)
+const HTML = UP.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = UP.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FX = require("./test_fixtures/muldiv_path_out.js");
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
