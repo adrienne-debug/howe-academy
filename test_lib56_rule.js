@@ -23,8 +23,8 @@ const S = "  // LIB56RULE_START", E = "  // LIB56RULE_END\n", A = src.indexOf(S)
 ok(A > 0 && B > A && once(src, "// LIB56RULE_START") && once(src, "// LIB56RULE_END"), "one LIB56RULE block, marked start and end");
 ok(A === src.indexOf("  // LIB34MATH_END\n") + "  // LIB34MATH_END\n".length, "it sits right under LIB34MATH");
 const BLK = src.slice(A, B + E.length), BC = code(BLK), oldSrc = FX.nb(src);
-ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/l56[A-Z]|L56_|LIB56RULE/.test(oldSrc), "the fixture cuts exactly the block; a tree without it is returned as it is; nothing of it is outside the block");
-ok(!/LIB56RULE|l56[A-Z]|L56_/.test(IX), "index.html has nothing of it");
+ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/\bl56[A-Z]|\bL56_|LIB56RULE/.test(oldSrc), "the fixture cuts exactly the block; a tree without it is returned as it is; nothing of it is outside the block");
+ok(!/LIB56RULE|\bl56[A-Z]|\bL56_/.test(IX), "index.html has nothing of it");   // whole names only: SPELL56 (2026-12-25) has names of its own that end in l56 (_spl56Was, spl56…), combined 2026-12-25
 ok(/2026-12-25/.test(BLK) && /please do for 5th 6th/.test(BLK) && /2026-12-18/.test(BLK) && /should be tied to a unit/.test(BLK.replace(/\n\s*\/\/\s*/g, " ")), "the block cites the ask, the rule and their dates");
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(BC) && !/https?:\/\//.test(BLK) && !/🔀/.test(BLK), "no DOM, no Firebase, no storage, no window, no outside address, no 🔀");
 ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(BC), "no child's or family's name in the block's code");
