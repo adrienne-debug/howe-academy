@@ -469,7 +469,13 @@
     var out = [], re = /<div class="page"( data-nb-day="([^"]*)" data-nb-name="([^"]*)")?/g, m;
     while ((m = re.exec(html))) out.push({ at: m.index, day: m[2] || "", name: m[3] || "" });
     var tail = html.lastIndexOf("</body>"); if (tail < 0) tail = html.length;
-    out.forEach(function (p, i) { p.end = i + 1 < out.length ? out[i + 1].at : tail; });
+    // a page's small label sits just in front of it ("<div class="page-label">…</div>"): it belongs to the page, so a page that
+    // is taken out or moved takes its own label along, not the next page's (2026-12-25)
+    out.forEach(function (p, i) {
+      var lb = html.lastIndexOf('<div class="page-label">', p.at);
+      p.from = (lb >= (i ? out[i - 1].at : 0) && /^<div class="page-label">[^<]*<\/div>\s*$/.test(html.slice(lb, p.at))) ? lb : p.at;
+    });
+    out.forEach(function (p, i) { p.end = i + 1 < out.length ? out[i + 1].from : tail; });
     return out;
   }
   // the week's plan from a tagged build: which weekly page goes on which day, and which wait
@@ -502,7 +508,7 @@
       if (ai >= 0) { it.alt = ai; alt.push(it); return; }
       ((typeof wpdOffer === "function" && wpdOffer(p.name) && !PT_EVERY[p.name] && !mine && !(R && R.every[p.name])) ? pool : every).push(it);
     });
-    var plan = { perDay: perDay, days: {}, waiting: [] };
+    var plan = { perDay: perDay, days: {}, waiting: [], week: days.slice() };
     var room = function (d) { return perDay - load[d]; };
     var best = function () { var b = days[0]; days.forEach(function (d) { if (room(d) > room(b)) b = d; }); return b; };
     var place = function (it) { var d = best(); plan.days[it.name] = d; load[d] += it.size; };
@@ -553,12 +559,48 @@
     };
   }
   // generate() hands the finished notebook here: the pages that wait come out, and tags nobody asked for come back off
+  // PAGETURNS part 3 — the paper comes out in the order the week is done (her question 2026-12-24: "will the printed print the
+  // in order of what needs to be don ethat day"; her "love perfect!" to the layout with the quick sheets up front). First the
+  // pages with no day of their own, as the builder laid them (cover, My week, the quick daily sheets, Mom's any-day pages), then
+  // Monday's pages, Tuesday's … and the end-of-week page after the last school day's. Inside a day the builder's order stays.
+  // Paper only: the tablet copy keeps its page order (a child's writing there is kept by page), unless the app asks for the
+  // order by ctx.nbDayOrder (🖨 Print days prints paper from a tagged build).
+  function ptOrder(html, days) {
+    var pages = ptPages(html); if (pages.length < 2 || !days || !days.length) return html;
+    var rank = function (p) {
+      var plain = ptPlain(p.name); if (!p.day || p.day === "week" || PT_REF[plain] || PT_QUICK[plain]) return 0;
+      if (p.day === "last") return days.length + 0.5;
+      var best = 0; p.day.split(/\s+/).forEach(function (d) { var i = days.indexOf(d); if (i >= 0 && (!best || i + 1 < best)) best = i + 1; });
+      return best;
+    };
+    var segs = pages.map(function (p, i) { return { i: i, r: rank(p), h: html.slice(p.from, p.end) }; });
+    segs.sort(function (a, b) { return (a.r - b.r) || (a.i - b.i); });
+    return html.slice(0, pages[0].from) + segs.map(function (x) { return x.h; }).join("") + html.slice(pages[pages.length - 1].end);
+  }
+  // A write-first Read and answer day is one sheet: its page on the front, the choices on the back ("Read and answer — check"),
+  // with a Notes pad put in front when the count needs it (the write-first sheet rule, lr3Push). Pages that wait or move change the count,
+  // so the paper is walked once more: a front that would land on a back loses the pad in front of it, or gets one.
+  function ptSheets(html) {
+    for (var guard = 0; guard < 12; guard++) {
+      var pages = ptPages(html), bad = -1;
+      for (var i = 1; i < pages.length; i++) if (pages[i].name === "Read and answer — check" && (i - 1) % 2 === 1) { bad = i; break; }
+      if (bad < 0) return html;
+      var front = pages[bad - 1], pad = bad >= 2 ? pages[bad - 2] : null;
+      if (pad && pad.name === "Notes" && pad.day === front.day) { html = html.slice(0, pad.from) + html.slice(pad.end); continue; }
+      var any = null; pages.forEach(function (p) { if (!any && p.name === "Notes" && p.day !== "week") any = p; });
+      var blank = any ? html.slice(any.from, any.end).replace(/data-nb-day="[^"]*"/, 'data-nb-day="' + front.day + '"')
+        : '<div class="page-label">Notes</div>\n<div class="page" data-nb-day="' + front.day + '" data-nb-name="Notes"></div>\n';
+      html = html.slice(0, front.from) + blank + html.slice(front.from);
+    }
+    return html;
+  }
   function ptTrim(ctx, out) {
     var P = ctx && ctx._ptPlan; if (!P || !out || typeof out.student !== "string") return out;
     var html = out.student, wait = {}; P.waiting.forEach(function (n) { wait[n] = 1; });
     var cut = ptPages(html).filter(function (p) { return p.day === "week" && wait[p.name]; });
-    for (var i = cut.length - 1; i >= 0; i--) html = html.slice(0, cut[i].at) + html.slice(cut[i].end);
-    var res = Object.assign({}, out, { pageTurns: { perDay: P.perDay, days: P.days, waiting: P.waiting.slice() } });
+    for (var i = cut.length - 1; i >= 0; i--) html = html.slice(0, cut[i].from) + html.slice(cut[i].end);
+    if (!ctx._ptTags || ctx.nbDayOrder) html = ptSheets(ptOrder(html, P.week));
+    var res = Object.assign({}, out, { pageTurns: { perDay: P.perDay, days: P.days, waiting: P.waiting.slice(), ordered: !ctx._ptTags || !!ctx.nbDayOrder } });
     var bare = function (h) { return typeof h === "string" ? h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1") : h; };
     res.student = ctx._ptTags ? html : bare(html);
     if (!ctx._ptTags) res.parent = bare(out.parent);
@@ -20770,10 +20812,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     out = wrAppend(kid, ctx, out);   // ✏️ WRITEPATH: the Writing path pages (and its parent page), when it is on for this kid
     if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
+    if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out, and the paper goes in day order (before the binding margin: that one counts fronts and backs)
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
     }
-    if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
     if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens

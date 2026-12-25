@@ -12,7 +12,7 @@
 //  (e) Google Chrome headless: on the real page every 🔊 sits in the empty margin beside its number and nothing on the page moves
 const fs = require("fs"), path = require("path"), vm = require("vm"), os = require("os"), cp = require("child_process");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const IX = rd("index.html"), NBS = rd("notebooks.js"), NUM = JSON.parse(rd("ladders/number_thinking.json"));
+const IX = require("./test_fixtures/page_turns_order_out.js").out(rd("index.html")) /* PAGETURNS_ORDER (2026-12-25) adds a piece to the Print days line: out first */, NBS = rd("notebooks.js"), NUM = JSON.parse(rd("ladders/number_thinking.json"));
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) { pass++; console.log("  ✓ " + n); } else { fail++; console.log("  ✗ " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const KIDNAMES = /\b(lincoln|ellis|lucy|julian|caleb|taylor|makenzie|andrew|adrienne|howe|dewalt|burris)\b/i;

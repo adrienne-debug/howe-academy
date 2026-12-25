@@ -57706,7 +57706,7 @@ async function nbPdPrint(){
   try{ await nbDgPrefetch(kid); }catch(e){}
   const lrMsg=(typeof nbLadReadReady==="function")?await nbLadReadReady(kid):"";   // the reading ladder's passages first, as every build
   try{
-    const ctx=haNbContext(kid); ctx.nbPageTags=true;   // the tablet's page tags (data-nb-day / data-nb-name / data-nb-say attributes only) — how a page's day is known
+    const ctx=haNbContext(kid); ctx.nbPageTags=true; ctx.nbDayOrder=true /* PAGETURNS_ORDER (2026-12-25): this is paper, so with Pages a day on it prints in day order */;   // the tablet's page tags (data-nb-day / data-nb-name / data-nb-say attributes only) — how a page's day is known
     const out=lib.generate(kid,ctx);
     if(typeof nbLadReadNote==="function") nbLadReadNote(out,lrMsg);
     if(out&&out.warnings&&out.warnings.length) alert("⚠ "+cap(kid)+"'s notebook:\n\n"+out.warnings.join("\n\n"));
