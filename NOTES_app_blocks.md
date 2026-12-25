@@ -3884,6 +3884,16 @@ is left alone (no unit teaches it).
 - Joins through `lurBuild` and `nbWaiting` (both wrapped); the guide line is LIB34RULE's (`L34_CUR`). No shared line edited.
 - Fixture `test_fixtures/lib56_rule_out.js` (.nb); `lib34_math_out.js` runs it first. Test `test_lib56_rule.js`.
 
+## LIB56MATH
+
+(New block in notebooks.js, 2026-12-25, right under LIB56RULE.) Adrienne's 5th–6th build, piece 14. The 📚 5th–6th library
+notebook's daily page gets "Today's math", three of the child's own math cards a day, through LIB34MATH's own picking, card and
+guide lines (`ltmWeek`, `ltmCard`, `LTM_CUR`). For both bands it adds the 5th–6th decks to `LTM_DECKS` (`L5M_DECKS`: ratios and
+percents, negative numbers, patterns and rules, before algebra) and leaves out a card that cannot be answered on one short line
+(`L5M_SKIP`, an answer past `L5M_ANSWER_MOST` letters).
+- A NEW MATH DECK: add its name to `L5M_DECKS`. The coordinate grid deck is left out (needs its grid).
+- Fixture `test_fixtures/lib56_math_out.js` (.nb); `lib56_rule_out.js` runs it first. Test `test_lib56_math.js`.
+
 ## GRADE56
 
 (New block in index.html, 2026-12-25, right after ONETAP.) Adrienne's 5th–6th build, piece 15. The 🌱 start button, the weekly
