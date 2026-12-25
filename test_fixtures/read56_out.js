@@ -21,7 +21,7 @@ function out(s) {
 }
 // the two lines in generateLincoln: the page after the Spelling page, its answers after the Companion's own pages
 const LN = [
-  '    var swk56 = swWeek(ctx, wn, lr3); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page\n',
+  '    var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page\n',
   '    if (swk56) cp2 += "\\n\\n\\n" + r56ThemeParent(LN_UNIT, wn, swk56);   // NB_READ56: one good answer for each, after the Companion\'s own pages\n'];
 function nb(s) {
   const A = "  // NB_READ56_START", B = "  // NB_READ56_END\n\n", a = s.indexOf(A); if (a < 0) return s;

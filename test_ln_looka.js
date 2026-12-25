@@ -17,7 +17,8 @@
 //       own look, page for page, and no page overflows (skipped when Chrome is not installed; set CHROME_BIN for another path)
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const file = path.join(__dirname, "notebooks.js");
-const src = fs.readFileSync(file, "utf8");
+// 📖 NB_READ56 (2026-12-25, test_read56.js) gave this notebook a Story words page, two more calls with the shared unit colours: this test checks the tree with it taken out
+const src = require("./test_fixtures/read56_out.js").nb(fs.readFileSync(file, "utf8"));
 const load = (code) => { const w = {}; new Function("window", "document", code)(w, {}); return w.HoweNotebooks; };
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + d : "")); } }
