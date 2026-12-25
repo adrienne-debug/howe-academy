@@ -1722,6 +1722,20 @@ library's). Test: test_hs_path.js.
 - The page is tagged "My healthy habits" as a weekly page, so it gets a row in 📄 Extra pages ▸ days by itself.
 
 
+## NB_HS56
+⛑️ The My healthy habits page follows the health unit's 5th–6th stages (Adrienne 2026-12-25; index.html HS56). notebooks.js,
+right after NB_HSPATH_END, plus two lines in the 6th-grade notebook (each names `hs56ln`). Test: test_hs56.js.
+- `HS56_NB` = the card names by stage (held equal to HS56_STAGES). Stage 15's names are pushed onto `HSP_NB_SIDE`, so they are
+  never on the child's page and go to the grown-up's "Talk it over".
+- Seven rows pushed onto `HSP_NB_HABITS` (cope, askhelp, think, label, active, post, screen). No card below Stage 10 matches
+  one (the test checks), so a younger child's page is byte for byte what it was.
+- `hspWeek` and `hspBody` are wrapped: a child (not the Pre-K / K notebook) holding a Stage 10–14 card gets `older:true`, and
+  the last box becomes "My plan for this week" (class `hs56-plan`) in place of the goal-and-drawing box.
+- The 📚 library notebooks needed no new line (NB_HSPATH's hook prints from any question card of the deck). The 6th-grade
+  notebook: `hs56ThemePage(wn, w, LN_UNIT, answers)`, tagged "week" / "My healthy habits" (pages-a-day gives it a turn), last
+  of the weekly pages; its answers follow the Companion. The 4th-grade notebook does not take the page.
+
+
 ## SHAPESANG
 
 (New block, 2026-12-24.) The notebook half of index.html SHAPESANG (NOTES_app_blocks.md § SHAPESANG): the same `ANGDRAW` drawing

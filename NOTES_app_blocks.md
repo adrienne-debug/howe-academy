@@ -3615,6 +3615,22 @@ after STAGEFRONT_END (outside STARTER_UNITS_START..END: the block sets `STARTER_
 - One shared line: the drill's `_learnFlip` names the deck. Adding a card to a Pre-K–K stage means adding its row to
   notebooks.js `HSP_NB_PK`; adding one to Stages 7–9 means adding its name to `HSP_NB_SIDE` (the test holds both).
 - Not in any one-tap start (PKUNITS / GRADEUNITS / UNITFEED). Ellis's and Lincoln's own notebooks have no page for it.
+## HS56
+⛑️ The health unit goes on for 5th and 6th grade (Adrienne 2026-12-25, "Build all five pieces" to the check of the all-grade
+units for 5th–6th holes; piece 2). index.html, the last thing inside HSPATH (right before HSPATH_END: test_frac_path pins what sits in front of FRACPATH). Test: test_hs56.js. Fixture: test_fixtures/hs56_out.js
+(hs_path_out.js calls it first; test_hs_path.js reads the tree without it).
+- `hs56Record` wraps `hspUnitRecord`: 100 new cards pushed after the 131 (order 132 up), six stages added, starterVer 2. Nothing
+  below Stage 10 changes. A family's copy gets the stages through ＋ Add the new stages (STARTERUP).
+- Stages: 10 Feelings and stress, 11 Choices and saying no, 12 Food labels and staying well, 13 First aid, emergencies and home
+  alone, 14 Online for older kids (5th–6th) · 15 When a worry is too big (a parent's choice: `sideOnly`, `openFrom:10`).
+- No function is wrapped: HSPATH's next-stage rules read sideOnly / openFrom off the record, so ➡ goes 6 → 10 and never to 15.
+- Every card is a question; no name is a card name of any other ready-made unit (the test checks all units). Money cards on
+  scams may come later: this block's are "What is an online scam?" and "What is a phishing message?".
+- Grade starts are NOT here: GRADE56 owns the 5th–6th rows (told: both grades start at Stage 10). The record's family
+  ("health") already files the unit under the survey's Health and safety row and the Units tab family.
+- The warning-signs words (depression, anxiety, 9-8-8) are in Stage 15 only; the test holds Stages 10–14 free of them.
+
+
 ## WORLDHIST
 
 🏺 World History Path (index.html, right after USNB_END; Andrew 2026-12-24, "get all the things built", on the 3rd–4th
