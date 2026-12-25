@@ -35611,6 +35611,48 @@ mastAdminRulesHtml=function(){ const h=ownRules0(); try{ return ownRulesSwap(h,m
 const ownRcLine0=rcLineHtml;
 rcLineHtml=function(kid){ const h=ownRcLine0(kid); return (typeof h==="string")?h.split("on 📊 Scores").join("on 🎚 Pace"):h; };
 // ONEOWNER_END
+// OWNMORE_START — one owner, the next two numbers (her words 2026-12-24: "we need it not to be duplicated controls in mastery
+// with drills correctly"; step two of ONEOWNER above). The 🎚 Minutes a day dial (MLDIAL) also sets two numbers that Mastery ▸
+// Settings showed with − / + of their own:
+//   • 🎯 New-card budget ("N a day") — the dial sets it when a study session is in the budget (that is the only time it does);
+//   • 🎮 Missed-card games ▸ "Cards on the list at once".
+// For a child whose Minutes a day is SET, each shows its number, "Set by <child>’s Minutes a day (N min)" and one button to
+// Mom's Day ▸ School ▸ 🎚 Pace, in place of its own − / +. A child with no Minutes a day set keeps both controls as they were, and
+// so does the New-card budget when no session is in it (the dial leaves it alone then). The games list's switches and its round
+// time are untouched: the dial does not set them. The study session editor is NOT changed here (New/day, Cards a sitting and the
+// Mix finish line are one session's own choice in a form that is saved as a whole).
+// READ ONLY: no write, no stored key, nothing on load. Made from inside this block by wrapping the two drawers.
+function ownBudgetOn(kid){   // does the dial set this child's New-card budget? (a deck / Daily Study session in the budget — mlKnobsFor's own rule)
+  try{ const raw=((typeof masteryData!=="undefined"&&masteryData)||{})[kid+"_sessions"]||{};
+    return Object.keys(raw).some(sid=>{ const r=raw[sid]; if(!r||typeof r!=="object") return false;
+      if(typeof ENV_SESSION_SID!=="undefined"&&sid===ENV_SESSION_SID) return false;
+      const k=r.kind||"deck"; return (k==="deck"||k==="all")&&!!r.budgetRole; }); }catch(e){ return false; }
+}
+function ownBtnHtml(kid){ const K=scpE(kid).replace(/'/g,"\\'");
+  return '<button class="own-btn" onclick="paceOpen(\''+K+'\')" style="border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">Change on 🎚 Pace</button>'; }
+function ownByHtml(kid,d){ return 'Set by '+scpE((typeof scpKidName==="function")?scpKidName(kid):kid)+'’s Minutes a day ('+d.minutes+' min).'; }
+// 🎯 the budget card: its two buttons go, the number stays, the Pace button and the "set by" line come in.
+function ownBudgetSwap(html,kid){
+  const d=ownDial(kid); if(!d||typeof html!=="string"||!ownBudgetOn(kid)) return html;
+  const re=/<button onclick="nbSetBudget\([^"]*\)"[^>]*>[^<]*<\/button>/g, hits=html.match(re)||[]; if(hits.length!==2) return html;
+  const z=html.indexOf('</div>',html.lastIndexOf(hits[1])); if(z<0) return html;
+  let out=html.slice(0,z)+ownBtnHtml(kid)+'</div><div class="own-by" style="font-size:11.5px;color:#334155;margin-top:6px">'+ownByHtml(kid,d)+' To change it, change Minutes a day.</div>'+html.slice(z+6);
+  return out.replace(re,"");
+}
+// 🎮 "Cards on the list at once": its − / + stepper goes, the number and the Pace button come in.
+function ownGamesSwap(html,kid){
+  const d=ownDial(kid); if(!d||typeof html!=="string") return html;
+  const lab='<div class="mast-admin-label">Cards on the list at once</div><div class="mast-admin-desc">', a=html.indexOf(lab); if(a<0) return html;
+  const de=html.indexOf('</div>',a+lab.length), st=html.indexOf('<div class="mast-admin-stepper">',a); if(de<0||st<0||st-de>12) return html;
+  const z=html.indexOf('</div>',st); if(z<0) return html;
+  const m=html.slice(st,z).match(/<span class="val">([^<]*)<\/span>/); if(!m||html.slice(st,z).indexOf("'cap'")<0) return html;
+  return html.slice(0,de)+' '+ownByHtml(kid,d)+html.slice(de,st)+'<span class="val own-val" style="font-weight:800;margin-right:8px">'+m[1]+'</span>'+ownBtnHtml(kid)+html.slice(z+6);
+}
+const ownBudget0=nbBudgetCardHtml;
+nbBudgetCardHtml=function(kid,pn){ const h=ownBudget0(kid,pn); try{ return ownBudgetSwap(h,kid); }catch(e){ return h; } };
+const ownGames0=mpSettingsHtml;
+mpSettingsHtml=function(kid){ const h=ownGames0(kid); try{ return ownGamesSwap(h,kid); }catch(e){ return h; } };
+// OWNMORE_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+

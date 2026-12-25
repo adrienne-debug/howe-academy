@@ -65,7 +65,7 @@ console.log("\n1. index.html");
   ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(C), "no child or family named in the code");
   ok(!/overflow(-y)?:\s*(auto|scroll)/.test(C), "no scrolling box of its own, so a tap cannot jump one to the top");
   // ONEOWNER (2026-12-25, a later block with its own test) has a button to this page: taken out first, then these two checks see this block alone.
-  const H1 = require("./test_fixtures/one_owner_out.js").out(HTML);
+  const H1 = require("./test_fixtures/one_owner_out.js").out(require("./test_fixtures/own_more_out.js").out(HTML));   // OWNMORE (2026-12-25): the same, one block later
   const FX = require("./test_fixtures/pace_page_out.js"), OUT = FX.out(H1);
   ok(!/PACEPAGE|paceSet|renderMPPace|🎚 Pace/.test(OUT) && FX.out(OUT) === OUT && /^\d{4}-\d{2}-\d{2}[a-z]?$/.test(FX.controlChain), "the fixture takes the block and the one sentence that names the page out, and is in the control chain");
   const H2 = require("./test_fixtures/page_turns_wire_out.js").out(H1);   // PAGETURNS_WIRE (2026-12-25) adds its 📄 Pages a day row the way this page asks (it wraps paceMoreRowsHtml): out first
