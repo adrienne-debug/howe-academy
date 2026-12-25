@@ -63469,7 +63469,7 @@ const US_UNIT_ID="us_path";
 // a number is the front because two men have two numbers (Cleveland 22nd/24th, Trump 45th/47th). ➡ goes by stage number.
 // A version-1 family gets "＋ Add the new stages", nothing of theirs touched. Writes: none of its own.
 // More: NOTES_app_blocks.md § USPRES.
-const US_PATH_SHIP={ver:4,stages:[1,2,3,4,5,6,7,8,9,10]};   // the stages this code ships — 📜 USHIST added 5, 6, 8, 9 (ver 3); 🗳 USCIVTEST added 10 (ver 4)
+const US_PATH_SHIP={ver:5,stages:[1,2,3,4,5,6,7,8,9,10]};   // the stages this code ships — 📜 USHIST added 5, 6, 8, 9 (ver 3); 🗳 USCIVTEST added 10 (ver 4); 🧭 USWEST added 15 cards to 8 and 9 (ver 5, ＋ Add the new cards)
 function usShips(o,n){ return Array.isArray(o.stages)?o.stages.indexOf(n)>=0:n<=(o.upTo||0); }   // {stages:[…]} or a test's {upTo}
 // USPRES_END
 // The shell's stages and counts (us.js holds the same; test_us_path.js pins them equal)
@@ -63477,9 +63477,9 @@ const US_PATH_STAGES=[{n:1,label:"Symbols of America",weeklyFrom:0},{n:2,label:"
   {n:3,label:"Famous Americans",weeklyFrom:0,readyAt:21},{n:4,label:"How our government works",weeklyFrom:0,readyAt:27},
   {n:5,label:"Colonies, Revolution & Constitution",weeklyFrom:0,readyAt:33},{n:6,label:"The Bill of Rights & all 27 amendments",weeklyFrom:0,readyAt:26},   // 📜 USHIST
   {n:7,label:"Presidents in order",weeklyFrom:0,readyAt:42},   // 🎩 USPRES
-  {n:8,label:"A growing nation & the Civil War",weeklyFrom:0,readyAt:22},{n:9,label:"America in the world, 1865–today",weeklyFrom:0,readyAt:23},   // 📜 USHIST
+  {n:8,label:"A growing nation & the Civil War",weeklyFrom:0,readyAt:30},{n:9,label:"America in the world, 1865–today",weeklyFrom:0,readyAt:28},   // 📜 USHIST · 🧭 USWEST: 22 of 25 → 30 of 34, 23 of 26 → 28 of 32 (the same share)
   {n:10,label:"The citizen's test",weeklyFrom:0,readyAt:110}];   // 🗳 USCIVTEST
-const US_PATH_STAGE_CARDS={1:11,2:16,3:24,4:30,5:37,6:30,7:47,8:25,9:26,10:124};
+const US_PATH_STAGE_CARDS={1:11,2:16,3:24,4:30,5:37,6:30,7:47,8:34,9:32,10:124};
 const US_PATH_DESC="From the flag and the Liberty Bell to the citizenship test, one stage at a time. Symbols of America first (Pre-K–K), then the holidays and the presidents every kid knows, famous Americans, how our government works, the 13 colonies and the founding, all 27 amendments, every president in order, a growing nation and the Civil War, America in the world, and last the citizen's test: the 2025 civics test's questions in kid words. A real picture, a drawing or a map on every card but the test's.";
 function usLib(){ const w=(typeof window!=="undefined")?window:null; return (w&&w.HoweUS&&Array.isArray(w.HoweUS.cards))?w.HoweUS:null; }
 // The record. o = {ver, stages} (US_PATH_SHIP; a test passes {ver, upTo}). fam = the family's copy when STARTERUP asks.
@@ -63860,6 +63860,105 @@ function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:
   decks:_whDecks(), visuals:_whVisuals() }; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WH_DECK]) STARTER_HOWTO[WH_DECK]={main:"Read the name out loud. They say who or what it was, where in the world, and about when, then flip to check. The idea, the place and the right part of history count more than the exact year. Find the place on a map.",kid:"Say who, where and when. Then flip!"};
+// WHDEEP_START — 💡 World History for older kids: a "why it mattered" side for stages 7–10, and cards for the thin topics
+// (Adrienne 2026-12-25, "Build all five pieces", on the check of the all-grade units for 5th–6th grade holes: World History had
+// "who/where/when cards only, no why it mattered", and about one card each for feudal Japan, early Russia, the French and
+// Industrial Revolutions, none for Latin American independence; her rule 2026-12-18: everything a kid learns in the notebook
+// comes from a unit that is on and feeds the drill). Nothing above this mark changes: this piece wraps the unit's record.
+//   · MORE WHO, WHERE AND WHEN CARDS (WHD_MORE), same deck, same kind of back, in new groups of the stage they belong to:
+//     Japan of the shoguns (7) · Early Russia (9) · Russia's empress, France in revolution, Life in the factory age, Freedom in
+//     Latin America, Japan opens (10). They are added AFTER the cards the deck has, so no card a child holds changes its order.
+//   · A SIDE DECK, "Why It Mattered" (side: it follows the stage and never holds it back — the spell-it deck's rule), on
+//     stages 7–10, the 4th–6th grade stages. A card's front is a NAME, "Why the printing press mattered"; the child says in
+//     their own words what changed because of it, then flips: the back gives one true reason. One new card at a time. Never a
+//     question with its answer showing; stages 1–6 and 11–12 have none yet.
+//   · A family that has the unit gets all of it through ＋ Add the new cards (starterVer 3, Mom's tap): a child at or past a
+//     stage gets that stage's new who/where/when cards after what is there; a "why" card comes with the next stage a child
+//     starts. No child's card, back or place is touched.
+//   · NOTEBOOK: the My timeline page (notebooks.js, the piece with this name inside the timeline's block) puts the new cards
+//     on the line and adds a "Why did it matter?" box for a child who has "why" cards.
+// Reads only: nothing in this block saves anything. More: NOTES_app_blocks.md § WHDEEP.
+const WHD_DECK="Why It Mattered";
+// [stage, group, cards] — a card is written the way WH_STAGES writes one.
+const WHD_MORE=[
+  [7,"Japan of the shoguns",[
+    ["Shogun","p","the top general of Japan, who held the real power while the emperor kept only his title","Japan","the first one ruled from 1192",1192],
+    ["Kamikaze storms","t","two great storms that wrecked the Mongol fleets sent to invade Japan; the name means \u201Cdivine wind\u201D","the sea off Japan","1274 and 1281",1274],
+    ["Daimyo","p","the great lords of Japan, who owned the land and kept armies of samurai","Japan","strongest from about 1467 to 1868",1467],
+    ["Tokugawa shoguns","p","the family of rulers who kept Japan at peace, and shut out almost all foreigners, for 250 years","Edo, the city now called Tokyo","1603 to 1868",1603,"\u{1F3EF}"]]],
+  [9,"Early Russia",[
+    ["Kievan Rus","t","the first great state of the eastern Slavs, a land of river trading towns begun by Viking princes; Russia, Ukraine and Belarus all trace their beginnings to it","ruled from Kyiv","about 880 to 1240",880],
+    ["Ivan the Great","p","the grand prince of Moscow who ended 240 years of Mongol rule and made his country three times as big","Moscow, in Russia","he broke free of the Mongols in 1480",1480],
+    ["Ivan the Terrible","p","the first ruler crowned tsar of all Russia; he widened the country and ruled by fear","Moscow, in Russia","crowned in 1547",1547,"\u{1F451}"]]],
+  [10,"Russia\u2019s empress",[
+    ["Catherine the Great","p","an empress who ruled for 34 years, won her country a coast on the Black Sea and filled it with art and schools","Russia","1762 to 1796",1762,"\u{1F451}"]]],
+  [10,"France in revolution",[
+    ["Storming of the Bastille","t","an angry crowd took a royal prison and fort; France still keeps the day, July 14, as its national holiday","Paris, in France","July 14, 1789",1789],
+    ["Rights of Man","t","a paper written by France\u2019s new assembly that said all men are born free and equal in rights","Paris, in France","August 1789",1789,"\u{1F4DC}"],
+    ["Louis XVI","p","the last king of France before the revolution; he and his queen, Marie Antoinette, were put to death","Versailles and Paris, in France","1793",1793],
+    ["Reign of Terror","t","the darkest year of the revolution, when thousands of people judged to be its enemies were put to death","France","1793 to 1794",1793]]],
+  [10,"Life in the factory age",[
+    ["Spinning jenny","t","a machine that let one worker spin many threads at once","England","about 1764",1764,"\u{1F9F5}"],
+    ["Factory cities","t","towns such as Manchester that grew huge, crowded and smoky as people left their farms to work in mills","Britain","about 1800 to 1850",1800],
+    ["Factory children","p","boys and girls as young as six who worked long days in mills and mines, until new laws limited it","Britain","the first strong law came in 1833",1833],
+    ["Telegraph","t","a way to send messages along a wire in dots and dashes, in minutes and not weeks","first in Britain and the United States","1837 to 1844",1837]]],
+  [10,"Freedom in Latin America",[
+    ["Miguel Hidalgo","p","a priest whose call, the \u201CCry of Dolores\u201D, began Mexico\u2019s fight to be free of Spain","Dolores, in Mexico","September 16, 1810",1810],
+    ["Jos\u00E9 de San Mart\u00EDn","p","a general who led an army over the Andes Mountains and helped free Argentina, Chile and Peru","South America","he crossed the Andes in 1817",1817,"\u26F0\uFE0F"],
+    ["Pedro I of Brazil","p","a Portuguese prince who declared Brazil free of Portugal and became its first emperor","Brazil","1822",1822]]],
+  [10,"Japan opens",[
+    ["Black ships","t","American warships, led by Commodore Perry, that pushed Japan to open its ports to trade","Edo Bay, in Japan","1853",1853,"\u{1F6A2}"],
+    ["Meiji Restoration","t","the shoguns\u2019 rule ended, the emperor led again, and Japan hurried to build railways, factories and a modern navy","Japan","1868",1868]]]];
+// [stage, cards] — a card = [what the name says mattered ("Why <this> mattered"), one true reason: what changed because of it].
+const WHD_WHY=[
+  [7,[
+    ["the House of Wisdom","Its scholars saved and translated the books of Greece, Persia and India and added new math and medicine. Europe later learned from their work."],
+    ["gunpowder","Guns and cannons could break castle walls and armor, so knights and castles lost their power and war changed everywhere."],
+    ["the Mongol Empire","It joined much of Asia and Europe under one rule, so traders, ideas and inventions, and sickness too, could travel the whole Silk Road."],
+    ["Marco Polo","His book made Europeans eager for the riches of Asia. Later explorers, Columbus among them, went looking for a way to reach them."],
+    ["Mansa Musa","His journey showed the world how rich Mali was. Mapmakers in Europe drew him holding gold, and traders and scholars came to Timbuktu."],
+    ["Zheng He","His voyages showed that China could rule the seas. Then China stopped sailing, and the oceans were left open to the ships of Europe."],
+    ["the shoguns","For almost 700 years warriors, not the emperor, ruled Japan, and the samurai way of loyalty and honor shaped its life."]]],
+  [8,[
+    ["corn","First grown in Mexico, it fed the great cities of the Americas, and today it feeds people and animals all over the world."],
+    ["the Maya","They worked out writing, a calendar, the number zero and the paths of the stars on their own, with no help from Europe or Asia."],
+    ["Tenochtitlan","It was one of the biggest cities in the world, with stone roads over the water, canals and floating gardens. It shows how skilled Aztec builders were."],
+    ["the Inca roads","About 25,000 miles of roads and rope bridges let runners, armies and food reach every part of a mountain empire that had no horses and no carts."],
+    ["Cahokia","It shows that North America had a large city and trade across half a continent long before Europeans came."]]],
+  [9,[
+    ["the Renaissance","People began to look closely at the world and at people for themselves, which led to new art, new science and new inventions."],
+    ["the printing press","Books became quick and cheap to make, so many more people learned to read and new ideas spread fast."],
+    ["Columbus","His voyages joined two halves of the world. Plants, animals, people and sicknesses crossed the ocean, and life changed on both sides, with great loss for Native peoples."],
+    ["the sea route to India","Spices and silk could now reach Europe by ship, so trade, riches and power moved to the countries on the Atlantic Ocean."],
+    ["Magellan","His voyage showed how big the Earth really is, that the oceans are joined, and that a ship can sail all the way around."],
+    ["the Reformation","The one church of western Europe split into Catholic and Protestant churches, and many more people began to read the Bible in their own language."],
+    ["Copernicus and Galileo","They showed that the Earth goes around the sun, and that we learn about nature by looking and measuring, not only from old books."]]],
+  [10,[
+    ["Isaac Newton","His laws explained how things move on Earth and in the sky with the same few rules, so science could now say what would happen before it did."],
+    ["Peter the Great","He turned Russia toward Europe, with a navy, new schools and a port on the sea, and made it one of the great powers."],
+    ["the Enlightenment","Its ideas, that all people have rights and that rulers need the people\u2019s consent, led to the American and French Revolutions."],
+    ["the steam engine","Machines no longer needed muscle, wind or water. Factories, trains and ships could run anywhere, and far faster."],
+    ["the Industrial Revolution","Most people had been farmers. Now they moved to cities and worked for wages, and goods became cheap, though the work was long and unsafe at first."],
+    ["the French Revolution","It spread the idea that people are citizens with equal rights, not the subjects of a king, and other countries followed."],
+    ["the Haitian Revolution","It was the only time enslaved people won both their freedom and a country of their own, and it gave hope to others who were enslaved."],
+    ["Napoleon","His armies carried new laws across Europe. His wars also let Spain\u2019s colonies break free, and he sold Louisiana to the United States."],
+    ["Latin American freedom","In about 20 years Spain and Portugal lost nearly all their lands in the Americas, and many new countries were born."],
+    ["germ theory","Once people knew that germs cause sickness, clean water, hand washing and vaccines saved millions of lives."],
+    ["the Meiji Restoration","In one lifetime Japan went from samurai and closed ports to railways, factories and a modern navy, the first country in Asia to do so."]]]];
+function whdWhyName(x){ return "Why "+x+" mattered"; }
+// The unit's record with this piece on it: the cards above after the deck's own, the side deck, starterVer 3.
+function whdRecord(){
+  const r=whUnitRecord(), d=r.decks.find(x=>x.key===WH_DECK), lab={}; WH_STAGES.forEach(s=>{ lab[s.n]=s.label; });
+  let o=d.cards.reduce((m,c)=>Math.max(m,c.order||0),0), ow=0;
+  WHD_MORE.forEach(([n,fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:whBack(c),family:fam,stage:n,order:++o}); if(c[6]) r.visuals[WH_DECK+"_"+c[0]]=c[6]; }));
+  const why=[]; WHD_WHY.forEach(([n,cs])=>cs.forEach(c=>why.push({name:whdWhyName(c[0]),def:c[1],family:"Why: "+lab[n],stage:n,order:++ow})));
+  r.decks.push({key:WHD_DECK,mode:"flip",introCap:1,groupBy:"family",side:true,cards:why});
+  r.starterVer=3;   // 3 = the thin-topic cards and the Why It Mattered side deck (＋ Add the new cards)
+  r.desc+=" From stage 7 on, a second kind of card asks why it mattered: the card names something, the child says what changed because of it, then flips to check.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whdRecord;
+if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WHD_DECK]) STARTER_HOWTO[WHD_DECK]={main:"Read the card out loud. They tell you in their own words why it mattered: what changed because of it. Then flip to check. The card gives one reason; any true reason counts. Ask \u201CWhat happened next?\u201D",kid:"Say why it mattered. Then flip!"};
+// WHDEEP_END
 // WORLDHIST_END
 // FAITHCARDS_START — ✝ a unit card can belong to one family version: secular or Christian (her words 2026-12-24, on the World
 // History cards about religion: "im secular but i do think their will be religious versions needed as well so probably need to
@@ -66453,7 +66552,7 @@ function saMomDayHtml(){
 //     them the way unitEnroll gives cards (bank fields + a back only where none is saved). A deck whose words wait in the bank
 //     with their backs (AAS) gets cards on the record but nothing in a kid's list. A unit whose cards live in the code
 //     (Envirothon) is skipped. Shows only when the code's starterVer is newer than the copy's AND something would be added.
-const STARTERUP_WAS={ geography_path:{ 6:{readyAt:[96]}, 7:{readyAt:[54]} } };   // values earlier code shipped (git: d37cfd01, 3036de47)
+const STARTERUP_WAS={ geography_path:{ 6:{readyAt:[96]}, 7:{readyAt:[54]} }, us_path:{ 8:{readyAt:[22]}, 9:{readyAt:[23]} } };   // values earlier code shipped (git: d37cfd01, 3036de47; 🧭 USWEST 2026-12-25: 22 and 23 before the westward and immigration cards)
 const SU_STAGE_KEYS=["label","readyAt","weeklyFrom"];
 function _suRows(raw){ if(!raw) return []; if(Array.isArray(raw)) return raw.map((v,i)=>[i,v]).filter(e=>e[1]); return Object.keys(raw).filter(k=>/^\d+$/.test(k)).map(k=>[Number(k),raw[k]]).filter(e=>e[1]); }
 function _suNext(raw){ const ix=raw&&typeof raw==="object"?Object.keys(raw).filter(k=>/^\d+$/.test(k)).map(Number):[]; return ix.length?Math.max(...ix)+1:0; }   // past every index, a null hole too

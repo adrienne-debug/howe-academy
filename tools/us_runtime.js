@@ -108,6 +108,13 @@ const ICON = {
   newdeal: () => bg("#fefce8") + P("M60 170 Q60 80 150 76 Q240 80 240 170 Z", "#facc15", { s: "#a16207", sw: 6 }) + R(40, 166, 220, 22, "#facc15", { s: "#a16207", sw: 6, rx: 10 }) + T(150, 245, "", 10),
   school: () => bg("#fef2f2") + house(150, 190, 1.7, "#b91c1c") + R(138, 40, 24, 40, "#b91c1c") + P("M130 40 L150 22 L170 40 Z", "#7f1d1d") + Cc(150, 58, 7, COL.gold2),
   tribute: () => bg("#0f172a") + P("M118 270 L128 20 L142 20 L132 270 Z", "#bfdbfe") + P("M168 270 L158 20 L172 20 L182 270 Z", "#bfdbfe") + R(40, 262, 220, 14, "#334155", { rx: 4 }) + star(60, 50, 4, COL.white) + star(240, 80, 4, COL.white) + star(220, 40, 3, COL.white),
+  // 2026-12-25: westward and immigration cards (drawings only)
+  manifest: () => bg("#fff7ed") + Cc(60, 110, 38, "#fbbf24") + P("M0 215 Q75 180 150 205 T300 195 V300 H0 Z", "#86efac") + arrow(250, 150, 110, 150, COL.navy) + R(238, 150, 5, 80, "#78716c") + G("translate(243 150)", flagBody(0, 0, 50)),
+  homestead: () => bg("#f0fdf4") + R(0, 190, 300, 110, "#bbf7d0", { rx: 0 }) + [205, 228, 251, 274].map(y => P("M150 " + y + " H290", "none", { s: "#15803d", sw: 4 })).join("") + house(90, 170, 1.1, "#92400e") + Cc(240, 70, 30, "#fbbf24"),
+  newcomers: () => bg("#e0f2fe") + ship(105, 150, 0.95) + P("M10 215 q24 -12 48 0 t48 0 t48 0 t48 0", "none", { s: "#0284c7", sw: 6 }) + people3(215, 235, 0.8),
+  exclusion: () => bg("#fef2f2") + ship(150, 150, 1.1) + P("M40 235 q28 -12 56 0 t56 0 t56 0 t56 0", "none", { s: "#0284c7", sw: 6 }) + cross(150, 150, 70),
+  quota: () => bg("#f8fafc") + paper(105, 150, 1.3, lines(-30, -34, 5, 62, 18)) + hand(225, 170, 1.1),
+  opendoor: () => bg("#eff6ff") + globe(115, 155, 75) + arrow(185, 155, 230, 155, COL.green) + R(238, 95, 46, 120, COL.brown, { rx: 4 }) + Cc(274, 158, 5, COL.gold2),
 };
 // amendment icons by number (number badge drawn on top)
 const AMEND = {

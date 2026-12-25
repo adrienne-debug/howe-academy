@@ -15083,6 +15083,7 @@ ${extraStrip || ""}
     if (w.order) h += box("🔢 What happened first? Write 1 by the earliest, then 2, 3" + (w.order.length > 3 ? " and 4." : "."),
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px">' + w.order.map(function (nm) {
         return '<div class="wh-ord" style="display:flex;align-items:center;gap:9px"><span style="flex-shrink:0;width:30px;height:30px;border:2px solid ' + T.GD + ';border-radius:7px;background:#fff"></span><span style="font-size:14px;font-weight:700;color:' + INK + '">' + e(nm) + '</span></div>'; }).join("") + '</div>');
+    h += whdWhyBox(w, T, box, line);   // 💡 NB_WHDEEP: "Why did it matter?" for a child who has Why It Mattered cards (else nothing)
     // 4 · draw
     h += box("🎨 Draw one of them. Tell a grown-up who or what it is, where and when.", '<div style="flex:1;min-height:60px;border:1.5px dashed ' + T.GL + ';border-radius:9px"></div>', true);
     return '<div class="page-label">My Timeline — Week ' + e(weekNum) + '</div>\n<div class="page">\n' +
@@ -15099,9 +15100,66 @@ ${extraStrip || ""}
     if (!w) return [];
     if (Array.isArray(guide)) { var miss = w.strip.filter(function (c) { return c.ask; }).map(function (c) { return c.name; });
       guide.push(["🏺", "My timeline — from the World History drill cards (Units ▸ World History Path)." + (miss.length ? " Missing names, left to right: " + whEsc(miss.join(", ")) + "." : "") +
-        (w.order ? " Earliest first: " + whEsc(w.orderKey.join(", ")) + "." : "") + " Who, where and when: the back of each drill card has them."]); }
+        (w.order ? " Earliest first: " + whEsc(w.orderKey.join(", ")) + "." : "") + " Who, where and when: the back of each drill card has them." + whdGuide(w)]); }   // 💡 NB_WHDEEP: + the reasons for the "Why did it matter?" box
     return [nbTag(ctx, whNbPage(w, theme, weekNum), "week", "My timeline")];
   }
+  // NB_WHDEEP_START — 💡 the My timeline page follows the World History cards for older kids (Adrienne 2026-12-25, "Build all
+  // five pieces", on the check of the all-grade units for 5th–6th grade holes; index.html WHDEEP: more who/where/when cards for
+  // feudal Japan, early Russia, the French and Industrial Revolutions and Latin American independence, and a "Why It Mattered"
+  // side deck on stages 7–10; her rule 2026-12-18: the notebook only prints what a unit that is on has given the child).
+  //   · the new cards stand on the timeline like any other (WHD_TL: index.html WHD_MORE's names, years and short dates, held
+  //     the same by test_wh_deep.js), and more of the United States Path's westward and immigration cards can stand on it
+  //     "in America";
+  //   · a child who has "why" cards gets one more box, "Why did it matter?": the cards being learned (up to two), else one
+  //     learned card taking its turn. The page asks; the reason is never printed on the child's page (it is the back of the
+  //     drill card, and the library notebook's grown-up page gets it).
+  // A child with none of these cards gets the page exactly as before. Nothing above this mark changes but two marked hook
+  // lines (the box in whNbPage, the answers in whNbPages). Writes nothing.
+  var WHD_TL = [
+    [7, "Shogun|1192|from 1192^Kamikaze storms|1274|1274 and 1281^Daimyo|1467|about 1467 to 1868^Tokugawa shoguns|1603|1603 to 1868"],
+    [9, "Kievan Rus|880|about 880 to 1240^Ivan the Great|1480|1480^Ivan the Terrible|1547|crowned in 1547"],
+    [10, "Catherine the Great|1762|1762 to 1796^Storming of the Bastille|1789|July 14, 1789^Rights of Man|1789|August 1789^Louis XVI|1793|1793^Reign of Terror|1793|1793 to 1794^Spinning jenny|1764|about 1764^Factory cities|1800|about 1800 to 1850^Factory children|1833|1833^Telegraph|1837|1837 to 1844^Miguel Hidalgo|1810|September 16, 1810^Jos\u00E9 de San Mart\u00EDn|1817|1817^Pedro I of Brazil|1822|1822^Black ships|1853|1853^Meiji Restoration|1868|1868"]
+  ];
+  // more of the United States Path's history cards for the "in America" marks: going west, and coming to America
+  WH_US_TL += "^Lewis and Clark Expedition|1804|1804 to 1806^Erie Canal|1825|1825^Oregon Trail|1840|the 1840s^Gold Rush|1849|1849^Homestead Act|1862|1862^Chinese Exclusion Act|1882|1882^Ellis Island|1892|opened in 1892^Angel Island|1910|opened in 1910";
+  var whdTable0 = whTable;
+  whTable = function () {   // each stage's new cards after the stage's own, so "nearest in the story" still reads in path order
+    var base = whdTable0(), out = [], more = {};
+    WHD_TL.forEach(function (st) { more[st[0]] = st[1].split("^").map(function (c) { var p = c.split("|"); return { name: p[0], y: +p[1], when: p[2], stage: st[0], us: false }; }); });
+    base.forEach(function (c, k) {
+      out.push(c);
+      if (more[c.stage] && (k === base.length - 1 || base[k + 1].stage !== c.stage)) more[c.stage].forEach(function (m) { m.label = c.label; out.push(m); });
+    });
+    out.forEach(function (c, k) { c.i = k; });
+    return out;
+  };
+  // the child's "why" cards for this week: [{ name, what, back }] — the ones being learned (up to two), else one learned card
+  function whdWhy(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], learn = [], known = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "", m = /^Why (.+) mattered$/.exec(p);
+      if (!m || String(it.subject || "").trim() !== "Why It Mattered" || seen[p]) return;
+      seen[p] = 1; (it.status === "introduction" ? learn : known).push({ name: p, what: m[1], back: it.answer ? String(it.answer) : "" });
+    });
+    if (learn.length) return learn.slice(0, 2);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    return known.length ? [known[(n * 3) % known.length]] : [];
+  }
+  var whdWeek0 = whWeek;
+  whWeek = function (ctx, wn) { var w = whdWeek0(ctx, wn); if (w) w.why = whdWhy(ctx, wn); return w; };
+  function whdWhyBox(w, T, box, line) {
+    if (!w || !w.why || !w.why.length) return "";
+    var one = w.why.length === 1;
+    return box("💡 Why did it matter? Write what changed because of it. Then flip your card to check.",
+      '<div style="display:flex;gap:16px">' + w.why.map(function (c) {
+        return '<div class="wh-why" style="flex:1;min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:#1c1c1e">Why did ' + whEsc(c.what) + ' matter?</div>' + line(30) + line(30) + (one ? "" : line(30)) + '</div>'; }).join("") + '</div>');
+  }
+  function whdGuide(w) {
+    if (!w || !w.why || !w.why.length) return "";
+    var a = w.why.filter(function (c) { return c.back; }).map(function (c) { return whEsc(c.what) + ": " + whEsc(c.back); });
+    return " Why did it matter?" + (a.length ? " One true reason each (any true reason counts): " + a.join(" ") : " The back of each Why It Mattered drill card gives one reason; any true reason counts.");
+  }
+  // NB_WHDEEP_END
   // NB_WORLDHIST_END
   // NB_SCI56_START — 🔬 the weekly "Science" page, from the child's own Science cards of stages 16 and up (Adrienne 2026-12-25,
   // on the 5th–6th readiness check: "what we did for each age group to close the gaps please do for 5th 6th … and make sure
