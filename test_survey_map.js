@@ -68,8 +68,8 @@ console.log("── 1. the block ──");
   ok(!/\bdb\b|\.set\(|\.update\(|\.remove\(|\.transaction\(|unitEnroll|_ustApply|_ustWrite|starterUnitAdd|HA_LS|localStorage/.test(CODE), "it never writes and starts nothing");
   ok(!/masteryData|masteryFromApp|notebookSettings|kidStage|enrolled/.test(CODE) && !/lincoln|ellis|lucy|julian|taylor|makenzie|caleb/i.test(CODE), "it reads no child's cards or place and names no child");
   ok(!/\.on\(|addEventListener|setTimeout|setInterval|innerHTML|document\./.test(CODE), "no listener, no timer, nothing drawn");
-  const FX = require("./test_fixtures/survey_map_out.js"), OLD = FX.out(HTML);
-  ok(!/function svm[A-Z]|SVM_|SURVEYMAP/.test(OLD) && OLD.length === HTML.length - BLK.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("survey_map_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
+  const HTML1 = require("./test_fixtures/setup_survey_out.js").out(HTML), FX = require("./test_fixtures/survey_map_out.js"), OLD = FX.out(HTML1);   // 🧭 SETUPSURVEY (test_setup_survey.js) reads this block’s rows: taken out first
+  ok(!/function svm[A-Z]|SVM_|SURVEYMAP/.test(OLD) && OLD.length === HTML1.length - BLK.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("survey_map_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
   ok(HTML.indexOf("\u{1F500}") < 0, "no shuffle emoji in index.html");
 }
 

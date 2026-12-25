@@ -64,12 +64,12 @@ function boot(o) {
   S.gruPlan = k => (S.gru[k] || []).filter(p => { const a = S.svySubject(k, p.row); return a === "ours"; });
   S.gruGo = k => { calls.push(["units", k, S.gruPlan(k).map(p => p.name)]); return true; };
   S.pkuPlan = k => (S.pku[k] || []).slice(); S.pkuGo = k => { calls.push(["pkunits", k, S.pkuPlan(k).map(p => p.name)]); return true; };
-  S.mpSchoolFrame = t => (S._framed === t ? "<frame>" : ""); S.saMomDayHtml = () => "<stage-notes>";
+  S.paceKidRowHtml = kids => "<kid-row>"; S.saMomDayHtml = () => "<stage-notes>";
   S.keepScroll = (sel, fn) => fn(); S.renderAll = () => { calls.push(["renderAll"]); };
   S.window = S; vm.createContext(S);
   vm.runInContext(block + "\n;this.T={get svy(){return _svy;},set svy(v){_svy=v;},get fam(){return svyFam;},set fam(v){svyFam=v;},svyNew,svySave,svySavePaths,svyHtml};" +
     "this.svySubject=svySubject;this.svyFaith=svyFaith;this.svyUse=svyUse;this.svyOwnPractice=svyOwnPractice;this.svyBand=svyBand;this.svyNbMin=svyNbMin;this.svyDrillChoices=svyDrillChoices;this.svyPageChoices=svyPageChoices;" +
-    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={mpSchoolFrame,saMomDayHtml,pkuPlan};", S);
+    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};", S);
   return { S, calls, updates, sets, store };
 }
 
@@ -170,10 +170,8 @@ console.log("\nThe door and the note");
 { const t = boot(); const { S, sets, calls } = t;
   ok("the note shows for a family that has not answered", /Set up school/.test(S.F.svyInviteHtml()) && /Not now/.test(S.F.svyInviteHtml()));
   ok("it rides in front of the stage notes on Mom's Day", S.wrapped.saMomDayHtml !== undefined && vm.runInContext("saMomDayHtml()", S).indexOf("svy-invite") >= 0 && vm.runInContext("saMomDayHtml()", S).endsWith("<stage-notes>"));
-  S._framed = "notebook";
-  ok("the door is on Mom's Day, School, Notebooks only", /svy-door/.test(vm.runInContext('mpSchoolFrame("notebook")', S)) && vm.runInContext('mpSchoolFrame("units")', S) === "");
-  S._framed = "";
-  ok("on the plain Notebook tab there is no door", vm.runInContext('mpSchoolFrame("notebook")', S) === "");
+  ok("the door is on top of the Pace page, above the child row", /^<div id="svy-door"/.test(vm.runInContext('paceKidRowHtml([])', S)) && vm.runInContext('paceKidRowHtml([])', S).endsWith("<kid-row>"));
+  ok("no other page is given a door", (block.match(/svyDoorHtml\(\)/g) || []).length === 2 && !/mpSchoolFrame|renderNotebook/.test(block));
   S.F.svyInviteOff();
   ok("Not now writes its one field and the note is gone for good", JSON.stringify(sets) === '[["settings/setup/inviteOff",true]]' && S.F.svyInviteHtml() === "" && calls.some(c => c[0] === "renderAll"));
   ok("the door stays", /svyOpen\(\)/.test(S.F.svyDoorHtml())); }

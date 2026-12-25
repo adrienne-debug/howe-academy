@@ -9,7 +9,7 @@
 //   6. another block adds a row; not Mom; dry run
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/setup_survey_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) is newer and puts its door on top of this page from its own block: taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  \u2713 " + name); } else { fail++; console.log("  \u2717 " + name + (d !== undefined ? "  \u2192 " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;

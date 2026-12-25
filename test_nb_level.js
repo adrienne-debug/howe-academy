@@ -13,7 +13,7 @@ const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // NBLIB (2026-12-11) is a later block built on this one (the page-library notebook; its own test is test_nblib.js, which proves every
 // other notebook byte for byte): it is cut from the file here too, so this slice is tested alone.
 const cutLib = (s) => { const a = s.indexOf("  // NBLIB_START"), b = s.indexOf("  // NBLIB_END\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLIB_END\n".length); return s.split("\n").filter((l) => !/📚 NBLIB/.test(l)).join("\n"); };
-const nbSrc = cutLib(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(rd("notebooks.js")))), src = rd("index.html");   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
+const nbSrc = cutLib(require("./test_fixtures/nb_day_out.js").nb(require("./test_fixtures/nb_short_out.js").nb(rd("notebooks.js")))), src = require("./test_fixtures/setup_survey_out.js").out(rd("index.html")); /* 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) calls the grade door from its own block: taken out first */   // ☀️ NBDAYWORK (2026-12-15, test_nb_day.js): the day's practice on the library daily page — taken out first   // ⏱ NBSHORT (2026-12-18, test_nb_short.js): Short practice wraps the same builders — taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 
