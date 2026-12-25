@@ -1729,6 +1729,19 @@ text, right after `juResetUnknownShapes`, and one wrapper around `juSvgShape` th
 half / full turn, straight angle, protractor, "N degrees"). Every other name goes to the old function untouched, so every older
 shape draws byte for byte as before. Test `test_shapes_ang.js`.
 
+## NB_VOCAB56
+
+- The weekly Word meanings page opens to the 5th–6th grade library notebook and the built-in 6th grade notebook (Adrienne
+  2026-12-25, the 5th–6th build list, piece 7). notebooks.js block right after `NB_VOCAB34_END`.
+- `v56Lib(band, …)` is `v34Week` for band "5-6"; the library hook-up line tries `v34Lib` then `v56Lib`. The page, its parts and
+  its answers page are NB_VOCABPAGE's and NB_VOCAB34's, unchanged. Page tag: "Word meanings" (the same tag in every notebook).
+- The built-in 6th grade notebook: `v56EnPage` / `v56EnAnswers` put the same body in that notebook's own shell (`enShell`) and
+  colors; two lines in `generateLincoln` (the page after My timeline, the answers after the Companion's own pages). It prints
+  as soon as the child has Vocabulary cards, hooked up to the unit or not.
+- The new kinds of Word Skills question come from index.html `v56Ask` through `window.haVocab34.ask`; nothing here knows them.
+- Not done: the Word building page in the built-in notebooks (it is drawn with the library's page shell); a 5th–6th look of
+  its own for the page (it still ends with a drawing); the tablet copy.
+
 ## OLDERUNITS
 
 (New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list, piece 10: paper for units that had none past 2nd

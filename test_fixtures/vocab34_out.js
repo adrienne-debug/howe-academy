@@ -4,13 +4,14 @@
  * from the tree itself.
  *   .out(indexSrc)     — the VOCAB34 block (right after PKVOCAB_END). No other index.html line was changed.
  *   .nb(notebooksSrc)  — the NB_VOCAB34 block (right after NB_PICVOCAB_END) and the three NB_VOCABPAGE lines it changed.
- * It is newer than pk_vocab_out.js and vocab_page_out.js, which both run it first. A tree without the feature is returned as
+ * vocab56_out.js is newer and is run first, here. It is newer than pk_vocab_out.js and vocab_page_out.js, which both run it first. A tree without the feature is returned as
  * it is; anything unexpected throws.
  */
 "use strict";
 function once(s, t, what) { const a = s.indexOf(t); if (a < 0 || s.indexOf(t, a + 1) >= 0) throw new Error("vocab34_out: " + what + " not found once"); return a; }
 function swap(s, now, was, what) { const a = once(s, now, what); return s.slice(0, a) + was + s.slice(a + now.length); }
 function out(s) {
+  s = require("./vocab56_out.js").out(s);   // VOCAB56 (2026-12-25) rides on this block’s tables: it comes out first
   const A = "// VOCAB34_START", B = "// VOCAB34_END\n";
   if (s.indexOf(A) < 0) return s;
   const a = once(s, A, "VOCAB34_START"), b = once(s, B, "VOCAB34_END");
@@ -20,6 +21,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./vocab56_out.js").nb(s);   // NB_VOCAB56 changed this block’s hook-up line: it comes out first
   const A = "  // NB_VOCAB34_START", B = "  // NB_VOCAB34_END\n\n";
   if (s.indexOf(A) < 0) return s;
   const a = once(s, A, "NB_VOCAB34_START"), b = once(s, B, "NB_VOCAB34_END");

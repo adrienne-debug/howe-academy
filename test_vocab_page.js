@@ -13,7 +13,7 @@
 //   5. a kid with no Vocabulary cards prints exactly as before; the other notebooks never take the page
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/vocab56_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // NB_VOCAB56 (2026-12-25) gives Lincoln's notebook this page too; test_vocab56.js checks that, so this test looks at the tree without it
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 600) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
