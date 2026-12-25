@@ -10409,6 +10409,434 @@
     return out;
   }
   // OLDERUNITS_END
+  // NB_GEOVOL_START — 🧊 the Measure and graphs page and the Lines and angles page follow the 5th–6th stages (Adrienne 2026-12-25, the
+  // 5th–6th readiness list, piece 5, Geometry, volume and data: "what we did for each age group to close th egaps please do for
+  // 5th 6th … if u find holes … lower levels that should have been learned and isnt covered then add those to the units and
+  // make sure all is hooked up to the lower subjects"; her rule 2026-12-18: everything a kid learns in the notebook comes from a
+  // unit that is on and feeds the drill). index.html GEOVOL adds stages 16–21 to the Measure and Graphs Path (volume, changing
+  // units with decimals, area of triangles and parallelograms, surface area, mean / median / mode / range, dot plots and
+  // histograms) and stages 7–10 to the Shapes Path (shape families and symmetry for 3rd–4th, then sorting shapes and faces, edges
+  // and nets). Here each becomes a KIND of box, picked the way the pages already pick: only a kind the child has a card for, the
+  // kinds being learned first, new numbers each week, and inside a kind never past the cards (gvlScan: counting cubes before
+  // length × width × height, only the sorts of unit, shape, data word and plot reached).
+  //  • Measure and graphs page (every notebook that prints it): six kinds joined to the END of its list, so no box that printed
+  //    before changes its numbers.
+  //  • Lines and angles page (📚 library notebooks): six kinds from the "Shape Families" cards and the six new Shapes names; a
+  //    kind being learned goes first, the page's own boxes keep their turn, three boxes at most.
+  //  • Lincoln's own notebook gets both pages in its colours (after the Spelling page) and one grown-up page of answers in the
+  //    Teaching Companion. He has no such card today, so his notebook prints byte for byte as before until he is on a path.
+  // The six new Shapes names also get a real drawing wherever a notebook draws a shape (never the NO DRAWING box). The drawings
+  // are index.html GEOVOL's, kept the same by test_geo_vol.js. Outside this block: two lines in generateLincoln. Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_GEOVOL.
+  // GVLDRAW_START — the pictures of the 5th–6th stages (the same text in index.html GEOVOL and notebooks.js NB_GEOVOL; test_geo_vol.js holds the two together)
+  function gvlLn(x1, y1, x2, y2, w, dash) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1e293b" stroke-width="' + (w || 1.5) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
+  function gvlPoly(pts, fill) { return '<polygon points="' + pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + fill + '" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>'; }
+  // a box l long, wd wide (going back) and h tall: mode "cubes" = every unit cube's edges drawn in, to count (no numbers) ·
+  // "sides" = the plain box with its three lengths written on it
+  function gvlBox(l, wd, h, mode, w) {
+    var U = 26, dx = 13, dy = 9, x0 = 30, y0 = 16 + wd * dy, X = x0 + l * U, Y = y0 + h * U, i;
+    var s = gvlPoly([[x0, y0], [X, y0], [X, Y], [x0, Y]], "#dbeafe") + gvlPoly([[x0, y0], [x0 + wd * dx, y0 - wd * dy], [X + wd * dx, y0 - wd * dy], [X, y0]], "#eff6ff") + gvlPoly([[X, y0], [X + wd * dx, y0 - wd * dy], [X + wd * dx, Y - wd * dy], [X, Y]], "#bfdbfe");
+    if (mode === "cubes") {
+      for (i = 1; i < l; i++) s += gvlLn(x0 + i * U, y0, x0 + i * U, Y) + gvlLn(x0 + i * U, y0, x0 + i * U + wd * dx, y0 - wd * dy);
+      for (i = 1; i < h; i++) s += gvlLn(x0, y0 + i * U, X, y0 + i * U) + gvlLn(X, y0 + i * U, X + wd * dx, y0 + i * U - wd * dy);
+      for (i = 1; i < wd; i++) s += gvlLn(x0 + i * dx, y0 - i * dy, X + i * dx, y0 - i * dy) + gvlLn(X + i * dx, y0 - i * dy, X + i * dx, Y - i * dy);
+    } else s += meaTxt(x0 + l * U / 2, Y + 20, l, 17) + meaTxt(x0 - 14, y0 + h * U / 2 + 6, h, 17) + meaTxt(X + wd * dx / 2 + 13, Y - wd * dy / 2 + 14, wd, 17);
+    return meaSvg(w, X + wd * dx + 34, Y + 30, s);
+  }
+  // a flat shape with its height as a dashed line: kind "tri" (base a, height h) · "para" (base a, height h) · "trap" (top a,
+  // bottom b, height h). mode "sides" = its lengths written on it · "grid" = on unit squares, no numbers
+  function gvlFlat(kind, a, b, h, mode, w) {
+    var U = 24, x0 = 34, y0 = 30, Y = y0 + h * U, wide = kind === "trap" ? b : a, k = kind === "tri" ? Math.max(1, Math.round(a / 3)) : kind === "para" ? 2 : Math.max(1, Math.floor((b - a) / 2)), i, s = "", pts, hx;
+    var cols = wide + (kind === "para" ? k : 0), vw = cols * U + 68;
+    if (mode === "grid") { for (i = 0; i <= cols; i++) s += '<line x1="' + (x0 + i * U) + '" y1="' + y0 + '" x2="' + (x0 + i * U) + '" y2="' + Y + '" stroke="#cbd5e1" stroke-width="1.2"/>';
+      for (i = 0; i <= h; i++) s += '<line x1="' + x0 + '" y1="' + (y0 + i * U) + '" x2="' + (x0 + cols * U) + '" y2="' + (y0 + i * U) + '" stroke="#cbd5e1" stroke-width="1.2"/>'; }
+    if (kind === "tri") { pts = [[x0, Y], [x0 + a * U, Y], [x0 + k * U, y0]]; hx = x0 + k * U; }
+    else if (kind === "para") { pts = [[x0, Y], [x0 + a * U, Y], [x0 + (a + k) * U, y0], [x0 + k * U, y0]]; hx = x0 + k * U; }
+    else { pts = [[x0, Y], [x0 + b * U, Y], [x0 + (k + a) * U, y0], [x0 + k * U, y0]]; hx = x0 + k * U; }
+    s += gvlPoly(pts, mode === "grid" ? "none" : "#dbeafe") + gvlLn(hx, y0, hx, Y, 2, "5 4") + '<polyline points="' + (hx + 8) + ',' + Y + ' ' + (hx + 8) + ',' + (Y - 8) + ' ' + hx + ',' + (Y - 8) + '" fill="none" stroke="#1e293b" stroke-width="1.5"/>';
+    if (mode !== "grid") { s += meaTxt(x0 + wide * U / 2, Y + 20, wide, 17) + meaTxt(hx + 14, y0 + h * U / 2 + 4, h, 17); if (kind === "trap") s += meaTxt(x0 + (k + a / 2) * U, y0 - 8, a, 17); }
+    return meaSvg(w, vw, Y + 30, s);
+  }
+  // the net of a box l long, wd wide and h tall (its six faces unfolded flat): mode "grid" = every face on unit squares, to
+  // count (no numbers) · "sides" = the three lengths written on it
+  function gvlNet(l, wd, h, mode, w) {
+    var U = 20, x0 = 30, y0 = 26, i, j, s = "", F = [[h, 0, l, h], [0, h, h, wd], [h, h, l, wd], [h + l, h, h, wd], [h + l + h, h, l, wd], [h, h + wd, l, h]];
+    F.forEach(function (f, n) {
+      var x = x0 + f[0] * U, y = y0 + f[1] * U;
+      s += '<rect x="' + x + '" y="' + y + '" width="' + (f[2] * U) + '" height="' + (f[3] * U) + '" fill="' + (n % 2 ? "#eff6ff" : "#dbeafe") + '" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>';
+      if (mode === "grid") { for (i = 1; i < f[2]; i++) s += gvlLn(x + i * U, y, x + i * U, y + f[3] * U, 1); for (j = 1; j < f[3]; j++) s += gvlLn(x, y + j * U, x + f[2] * U, y + j * U, 1); }
+    });
+    if (mode !== "grid") s += meaTxt(x0 + (h + l / 2) * U, y0 - 7, l, 16) + meaTxt(x0 + h * U - 10, y0 + h * U / 2 + 5, h, 16) + meaTxt(x0 - 12, y0 + (h + wd / 2) * U + 5, wd, 16);
+    return meaSvg(w, (2 * h + 2 * l) * U + 60, (2 * h + wd) * U + 44, s);
+  }
+  // a dot plot: a number line from lo to hi with one dot for each number in the data (counts[0] is how many at lo); blank = the
+  // line alone, for the child's own dots
+  function gvlDots(title, unit, lo, hi, counts, w, blank) {
+    var n = hi - lo + 1, vw = n * 40 + 40, s = meaTxt(vw / 2, 18, title, 15), i, j, x;
+    s += '<line x1="12" y1="150" x2="' + (vw - 12) + '" y2="150" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+    for (i = 0; i < n; i++) { x = 40 + i * 40; s += '<line x1="' + x + '" y1="144" x2="' + x + '" y2="156" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(x, 173, lo + i, 14);
+      if (!blank) for (j = 0; j < counts[i]; j++) s += '<circle cx="' + x + '" cy="' + (133 - j * 19) + '" r="7.5" fill="#1e293b"/>'; }
+    return meaSvg(w, vw, 194, s + meaTxt(vw / 2, 190, unit, 11, "middle", 600));
+  }
+  // a histogram: bars that touch, one for each group of numbers (bins = the groups' names, counts = how many in each); the side
+  // counts by `step`; blank = the empty frame for the child to color
+  function gvlHist(title, unit, bins, counts, step, w, blank) {
+    var n = bins.length, slot = 270 / n, s = meaTxt(176, 18, title, 15), i, j, bh;
+    for (j = 0; j <= 8; j++) s += '<line x1="40" y1="' + (206 - j * 22) + '" x2="312" y2="' + (206 - j * 22) + '" stroke="' + (j ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (j ? 1.5 : 2.5) + '"/>' + meaTxt(32, 210 - j * 22, j * step, 12, "end", 700);
+    for (i = 0; i < n; i++) { bh = counts[i] / step * 22;
+      s += ((!blank && bh) ? '<rect x="' + (41 + i * slot).toFixed(1) + '" y="' + (206 - bh) + '" width="' + slot.toFixed(1) + '" height="' + bh + '" fill="#93c5fd" stroke="#1e293b" stroke-width="2"/>' : "") + meaTxt((41 + i * slot + slot / 2).toFixed(1), 223, bins[i], 12, "middle", 700); }
+    return meaSvg(w, 320, 246, s + '<line x1="40" y1="30" x2="40" y2="206" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(176, 241, unit, 11, "middle", 600));
+  }
+  // the picture of a Shapes Path name from stages 7 and 10 (inside an 80 × 80 svg); null for any other name.
+  // S = { ink, hot, fill, sw, th }
+  function gvlShape(name, S) {
+    var n = String(name == null ? "" : name).trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    var pg = function (pts, fill) { return '<polygon points="' + pts + '" fill="' + (fill || S.fill) + '" stroke="' + S.ink + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/>'; };
+    var tick = function (a, b) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + S.ink + '" stroke-width="' + S.th + '" stroke-linecap="round"/>'; };
+    var cube = function (front) { return pg("12,26 46,26 46,60 12,60", front) + pg("46,26 66,12 66,46 46,60") + pg("12,26 32,12 66,12 46,26"); };
+    if (n === "quadrilateral") return pg("12,24 56,12 70,58 22,68");
+    if (n === "rhombus") return pg("8,60 48,60 72,28 32,28") + tick([28, 56], [28, 64]) + tick([52, 24], [52, 32]) + tick([16.8, 41.6], [23.2, 46.4]) + tick([56.8, 41.6], [63.2, 46.4]);
+    if (n === "face") return cube("none") + '<polygon points="12,26 46,26 46,60 12,60" fill="' + S.hot + '" fill-opacity="0.45" stroke="' + S.hot + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/>';
+    if (n === "edge") return cube() + '<line x1="46" y1="26" x2="46" y2="60" stroke="' + S.hot + '" stroke-width="' + (S.sw * 2.4) + '" stroke-linecap="round"/>';
+    if (n === "vertex") return cube() + '<circle cx="46" cy="26" r="5" fill="' + S.hot + '" stroke="' + S.ink + '" stroke-width="' + S.th + '"/>';
+    if (n === "net of a cube") return [[32, 8], [16, 24], [32, 24], [48, 24], [32, 40], [32, 56]].map(function (p) { return '<rect x="' + p[0] + '" y="' + p[1] + '" width="16" height="16" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + (S.sw * 0.8) + '" stroke-linejoin="round"/>'; }).join("");
+    return null;
+  }
+  // GVLDRAW_END
+  var juSvgShapeGvl0 = juSvgShape;
+  juSvgShape = function (shape, opts) {
+    opts = opts || {};
+    var stroke = opts.stroke || "#9a6a44", size = opts.size || 70, body = null;
+    if (/^(quadrilateral|rhombus|face|edge|vertex|net of a cube)$/.test(String(shape == null ? "" : shape).trim().toLowerCase().replace(/[\s_-]+/g, " "))) body = gvlShape(shape, { ink: stroke, hot: stroke, fill: opts.fill || "none", sw: 3, th: 1.6 });
+    if (!body) return juSvgShapeGvl0(shape, opts);
+    return '<svg viewBox="0 0 80 80" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>';
+  };
+
+  // ── 📏 Measure and graphs: the six new kinds ──
+  var GVL_KINDS = ["vol", "dec", "tri", "sur", "avg", "dot"];
+  // a small unit changed to a bigger one: [the bigger unit, how many small ones make it, the small unit, its sort, numbers that come out to 2 decimal places at most]
+  var GVL_NB_UP = [["meters", 100, "centimeters", "met", [125, 150, 240, 275, 320, 90, 60, 35]], ["centimeters", 10, "millimeters", "met", [15, 28, 36, 52, 64, 87]], ["kilometers", 1000, "meters", "met", [2500, 1200, 3750, 700, 400, 4100]],
+    ["kilograms", 1000, "grams", "met", [1500, 3250, 2100, 900, 250, 4750]], ["liters", 1000, "milliliters", "met", [1750, 2500, 600, 3200, 450]],
+    ["feet", 12, "inches", "cus", [18, 42, 54, 6, 66]], ["yards", 3, "feet", "cus", [9, 15, 21, 27]], ["pounds", 16, "ounces", "cus", [8, 24, 56, 72]], ["gallons", 4, "quarts", "cus", [6, 14, 18, 22]], ["hours", 60, "minutes", "cus", [30, 150, 15, 105, 210]], ["minutes", 60, "seconds", "cus", [30, 90, 150, 15]]];
+  // number lists for the data box: five numbers each, one mode, a whole-number mean
+  var GVL_NB_SETS = [[3, 5, 5, 8, 9], [2, 4, 4, 7, 13], [6, 6, 9, 10, 14], [1, 3, 3, 5, 8], [10, 12, 12, 15, 21], [4, 7, 7, 8, 9], [5, 5, 6, 9, 10], [2, 2, 5, 7, 9], [8, 10, 10, 11, 16], [3, 6, 6, 7, 8], [11, 14, 14, 15, 16], [1, 4, 4, 9, 12]];
+  var GVL_NB_DOTS = [["Quiz scores", "points"], ["Goals in a game", "goals"], ["Books read last month", "books"], ["Hours of sleep", "hours"]];
+  var GVL_NB_HISTS = [["Minutes read last night", "minutes", 10, "kids"], ["Plant heights", "centimeters", 5, "plants"], ["Ages at the park", "years", 10, "people"]];
+  // what a new drill card practices: vol (volume) · dec (a small unit changed to a bigger one) · tri (area of a triangle,
+  // parallelogram or trapezoid) · sur (surface area) · avg (mean, median, mode, range) · dot (dot plot, histogram); "" for any other card
+  function gvlNbKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt), m;
+    if (s === "Measuring") {
+      if (/surface area/.test(p)) return "sur";
+      if (/^Count the cubes: what is the volume of /.test(p) || /^What is the volume of a (box|cube) /.test(p) || /^Which is measured in cubic units, /.test(p) || /^A box (covers|holds|of) \d+ /.test(p)) return "vol";
+      if (/^What is the area of a (triangle|parallelogram|trapezoid) with /.test(p) || /^A (triangle|parallelogram) has an area of /.test(p)) return "tri";
+      m = /^How many ([a-z]+) are in [\d,]+ ([a-z]+)\?$/.exec(p);
+      if (m && GVL_NB_UP.some(function (r) { return r[0] === m[1] && (r[2] === m[2] || r[2] === m[2] + "s"); })) return "dec";
+      if (/^How many millimeters are in 1 centimeter\?$/.test(p)) return "dec";
+    } else if (s === "Graphs") {
+      if (/^What is the (range|mode|median|mean) of [\d, ]+ and \d+\?$/.test(p) || /^Which data word means /.test(p)) return "avg";
+      if (/ dot plot: /.test(p) || / histogram: /.test(p)) return "dot";
+    } else if (s === "Measurements") {
+      if (p === "volume of a box") return "vol";
+      if (p === "area of triangle" || p === "area of parallelogram") return "tri";
+    }
+    return "";
+  }
+  // what the child's own cards have reached inside a kind, so a box never asks past them: counting cubes or length × width ×
+  // height, metric or everyday units, which flat shapes, which data words, and a dot plot or a histogram
+  function gvlScan(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], H = { vol: {}, dec: {}, tri: {}, avg: {}, dot: {} };
+    items.forEach(function (it) {
+      if (!it) return; var k = gvlNbKind(it.subject, it.prompt), p = String(it.prompt == null ? "" : it.prompt), m;
+      if (k === "vol") H.vol[/^Count the cubes/.test(p) ? "cubes" : "lwh"] = 1;
+      else if (k === "dec") { m = /^How many ([a-z]+) are in/.exec(p); GVL_NB_UP.forEach(function (r) { if (m && (r[0] === m[1] || (m[1] === "millimeters" && r[0] === "centimeters"))) H.dec[r[3]] = 1; }); }
+      else if (k === "tri") { m = /(triangle|parallelogram|trapezoid)/.exec(p); if (m) H.tri[m[1] === "triangle" ? "tri" : m[1] === "parallelogram" ? "para" : "trap"] = 1; }
+      else if (k === "avg") { m = /^What is the (range|mode|median|mean) of /.exec(p); if (m) H.avg[m[1]] = 1; }
+      else if (k === "dot") H.dot[/ histogram: /.test(p) ? "hist" : "dots"] = 1;
+    });
+    return H;
+  }
+  var gvlHeld = { vol: {}, dec: {}, tri: {}, avg: {}, dot: {} };
+  function gvlNum(x) { return String(Math.round(x * 100) / 100); }
+  // one box of a new kind ("a" and "b" are its two pages; there is no "c") → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function gvlNbBox(kind, v, seed) {
+    if (v !== "a" && v !== "b") return null;
+    var cells = [], ans = [], label = "", i, ns, l, w, h, a, b, p, tags, pool, word, qs, tbl, cnt, lo, th, list, all, top, step;
+    var from = (kind === "avg" || kind === "dot") ? "📊 From my Graphs drill — " : "📏 From my Measuring drill — ";
+    var q = function (t, wd) { return '<div style="margin:9px 0;">' + t + ' ' + MEA_BLANK(wd) + '</div>'; };
+    var side = function (inner, wd) { return '      <div class="mea-cell" style="width:' + wd + ';font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; };
+    var pick = function (j, lo2, hi2) { return lo2 + Math.floor(meaRnd(seed + j * 53 + lo2 * 7) * (hi2 - lo2 + 1)); };
+    if (kind === "vol") {
+      tags = gvlHeld.vol; word = (tags.lwh && (v === "b" || !tags.cubes)) ? "sides" : "cubes";
+      if (v === "a" || word === "cubes") {
+        label = v === "a" ? (word === "cubes" ? "find the volume: count the cubes. Do not forget the ones you cannot see!" : "find the volume: length × width × height.") : "how many cubes are in ONE layer? How many layers? Then find the volume.";
+        for (i = 0; i < 3; i++) { l = 2 + (pick(0, 0, 9) + i * 2) % (word === "cubes" ? 4 : 7); w = pick(i + 9, 2, 3); h = pick(i + 17, 2, word === "cubes" ? 3 : 4);
+          cells.push(meaNbCell(gvlBox(l, w, h, word, Math.round((l * 26 + w * 13 + 64) * 0.78)) + (v === "a" ? '<div>' + MEA_BLANK(46) + ' cubic units</div>' : '<div style="font-size:13px;">One layer ' + MEA_BLANK(30) + ' · layers ' + MEA_BLANK(30) + '</div><div>' + MEA_BLANK(46) + ' cubic units</div>'), "31%"));
+          ans.push(v === "a" ? l * w * h : (l * w) + " × " + h + " = " + (l * w * h)); }
+      } else {
+        label = "write the three lengths. Then multiply to find the volume.";
+        for (i = 0; i < 2; i++) { l = pick(i, 3, 9); w = pick(i + 9, 2, 5); h = pick(i + 17, 2, 4);
+          cells.push(meaNbCell(gvlBox(l, w, h, "sides", Math.round((l * 26 + w * 13 + 64) * 0.7)) + '<div>' + MEA_BLANK(30) + ' × ' + MEA_BLANK(30) + ' × ' + MEA_BLANK(30) + ' = ' + MEA_BLANK(46) + '</div>', "34%")); ans.push(l + " × " + w + " × " + h + " = " + (l * w * h)); }
+        l = pick(3, 3, 6); w = pick(4, 2, 4); h = pick(5, 2, 5);
+        cells.push(side('<div style="margin:6px 0;">A box holds ' + (l * w * h) + ' cubes. It is ' + l + ' long and ' + w + ' wide.</div>' + q("How tall is it?", 46), "26%")); ans.push(h + " tall");
+      }
+    } else if (kind === "dec") {
+      tags = gvlHeld.dec; pool = meaMix(seed, GVL_NB_UP.filter(function (r) { return tags[r[3]] || (!tags.met && !tags.cus); }));
+      if (v === "a") { label = "change each one to the bigger unit. The answer may be a decimal.";
+        for (i = 0; i < 4; i++) { p = pool[i % pool.length]; a = p[4][pick(i, 0, p[4].length - 1)];
+          cells.push(meaNbCell('<div style="margin:6px 0;">' + a.toLocaleString("en-US") + ' ' + p[2] + ' = ' + MEA_BLANK(64) + ' ' + p[0] + '</div>', "47%")); ans.push(a.toLocaleString("en-US") + " " + p[2] + " = " + gvlNum(a / p[1]) + " " + p[0]); }
+      } else { label = "circle the bigger amount in each pair. Change one of them first.";
+        for (i = 0; i < 4; i++) { p = pool[i % pool.length]; a = p[4][pick(i, 0, p[4].length - 1)]; b = Math.round(a / p[1] * 10) / 10 + (meaRnd(seed + i * 71) < 0.5 ? 0.5 : -0.2); if (b <= 0) b = 0.5; b = Math.round(b * 10) / 10;
+          cells.push(meaNbCell('<div style="margin:6px 0;font-size:16px;">' + a.toLocaleString("en-US") + ' ' + p[2] + ' &nbsp;·&nbsp; ' + gvlNum(b) + ' ' + p[0] + '</div>', "47%")); ans.push(a / p[1] > b ? a.toLocaleString("en-US") + " " + p[2] : gvlNum(b) + " " + p[0]); } }
+    } else if (kind === "tri") {
+      tags = gvlHeld.tri; pool = ["tri", "para", "trap"].filter(function (k) { return tags[k]; }); if (!pool.length) pool = ["tri"];
+      var names = { tri: "triangle", para: "parallelogram", trap: "trapezoid" };
+      label = v === "a" ? "find the area of each shape. The dashed line is the height." : "count the squares to find the base and the height. Then find the area.";
+      for (i = 0; i < 3; i++) { word = pool[(i + seed) % pool.length]; h = pick(i + 17, 2, 5);
+        if (word === "tri") { a = pick(i, 3, 8); if ((a * h) % 2) a++; b = 0; l = a * h / 2; }
+        else if (word === "para") { a = pick(i, 3, 7); b = 0; l = a * h; }
+        else { a = pick(i, 2, 4); b = a + 2 * pick(i + 5, 1, 2); l = (a + b) * h / 2; }
+        cells.push(meaNbCell(gvlFlat(word, a, b, h, v === "a" ? "sides" : "grid", Math.round(((word === "trap" ? b : a) * 24 + (word === "para" ? 48 : 0) + 68) * (v === "a" ? 0.82 : 0.9))) +
+          (v === "a" ? "" : '<div style="font-size:13px;">' + (word === "trap" ? 'top ' + MEA_BLANK(26) + ' · bottom ' + MEA_BLANK(26) : 'base ' + MEA_BLANK(26)) + ' · height ' + MEA_BLANK(26) + '</div>') + '<div>' + MEA_BLANK(46) + ' square units</div>', "31%"));
+        ans.push(names[word] + " " + l); }
+    } else if (kind === "sur") {
+      if (v === "a") { label = "this box is unfolded flat (a net). Count the squares on every face and add them up.";
+        for (i = 0; i < 2; i++) { l = pick(i, 2, 4); w = pick(i + 9, 2, 3); h = pick(i + 17, 1, 2);
+          cells.push(meaNbCell(gvlNet(l, w, h, "grid", Math.round(((2 * h + 2 * l) * 20 + 60) * 0.88)) + '<div>Surface area: ' + MEA_BLANK(46) + ' square units</div>', "47%")); ans.push(2 * (l * w + l * h + w * h)); }
+      } else { label = "find the area of each pair of faces. Then add them for the surface area.";
+        for (i = 0; i < 2; i++) { l = pick(i, 3, 6); w = pick(i + 9, 2, 4); h = pick(i + 17, 1, 3);
+          cells.push(meaNbCell(gvlBox(l, w, h, "sides", Math.round((l * 26 + w * 13 + 64) * 0.7)) + '<div style="font-size:13.5px;text-align:left;line-height:2;">top and bottom: ' + MEA_BLANK(34) + '<br>front and back: ' + MEA_BLANK(34) + '<br>the two ends: ' + MEA_BLANK(34) + '<br>surface area: ' + MEA_BLANK(46) + ' square units</div>', "47%"));
+          ans.push((2 * l * w) + " + " + (2 * l * h) + " + " + (2 * w * h) + " = " + (2 * (l * w + l * h + w * h))); } }
+    } else if (kind === "avg") {
+      tags = gvlHeld.avg; pool = ["range", "mode", "median", "mean"].filter(function (k) { return tags[k]; }); if (!pool.length) pool = ["range"];
+      var lines = function () { return pool.map(function (k) { return '<span style="white-space:nowrap;">' + k + ' ' + MEA_BLANK(40) + '</span>'; }).join(" &nbsp; "); };
+      var stat = function (k, s) { var n = s.length; return k === "range" ? s[n - 1] - s[0] : k === "median" ? s[(n - 1) / 2] : k === "mean" ? s.reduce(function (t, x) { return t + x; }, 0) / n : s.filter(function (x, j) { return s.indexOf(x) !== j; })[0]; };
+      if (v === "a") { label = "write the numbers in order from smallest to biggest. Then find each one.";
+        ns = meaMix(seed, GVL_NB_SETS).slice(0, 2);
+        ns.forEach(function (s, j) { cells.push(side('<div style="font-size:18px;font-weight:800;letter-spacing:1px;margin:4px 0;">' + meaMix(seed + j * 11 + 3, s).join(", ") + '</div><div style="margin:8px 0;">In order: ' + MEA_BLANK(170) + '</div><div style="line-height:2;">' + lines() + '</div>', "47%"));
+          ans.push(pool.map(function (k) { return k + " " + stat(k, s); }).join(", ")); });
+      } else { label = "make your own data: roll a number cube 5 times (or ask 5 people their age). Write the numbers, then find each one.";
+        cells.push(side('<div style="margin:6px 0;">My numbers: ' + [0, 1, 2, 3, 4].map(function () { return MEA_BLANK(40); }).join(" ") + '</div><div style="margin:8px 0;">In order: ' + MEA_BLANK(230) + '</div><div style="line-height:2;">' + lines() + '</div>', "92%"));
+        ans.push("the child's own numbers — check it together"); }
+    } else if (kind === "dot") {
+      tags = gvlHeld.dot; word = (tags.dots && tags.hist) ? (seed % 2 ? "dots" : "hist") : (tags.hist ? "hist" : "dots");
+      if (word === "dots") { th = GVL_NB_DOTS[seed % GVL_NB_DOTS.length]; lo = seed % 4; cnt = meaMix(seed, [1, 2, 4, 2, 1]); all = []; cnt.forEach(function (c, j) { for (var z = 0; z < c; z++) all.push(lo + j); }); top = lo + cnt.indexOf(4);
+        if (v === "a") { label = "read the dot plot. Each dot is one number. Write each answer.";
+          qs = q("How many dots in all?", 44) + q("Which number is the mode (the most dots)?", 44) + q("What is the range (biggest − smallest)?", 44);
+          cells.push(meaNbCell(gvlDots(th[0], th[1], lo, lo + 4, cnt, 250), "44%")); cells.push(side(qs, "52%")); ans.push(all.length, top, 4);
+        } else { label = "make the dot plot: draw one dot for each number in the list. Then answer.";
+          cells.push(side('<div>' + th[0] + ':</div><div style="font-size:17px;font-weight:800;letter-spacing:1px;margin:6px 0;">' + meaMix(seed + 5, all).join(", ") + '</div>' + q("Which number is the mode?", 44), "48%"));
+          cells.push(meaNbCell(gvlDots(th[0], th[1], lo, lo + 4, cnt, 250, true), "46%")); ans.push(cnt.map(function (c, j) { return (lo + j) + ": " + c; }).join(", "), top); }
+      } else { th = GVL_NB_HISTS[seed % GVL_NB_HISTS.length]; step = th[2]; cnt = meaMix(seed, [2, 5, 7, 3]); list = cnt.map(function (c, j) { return (j * step) + "–" + (j * step + step - 1); });
+        if (v === "a") { label = "read the histogram. Each bar is a group of numbers. Write each answer.";
+          qs = q("How many " + th[3] + " are in the tallest bar?", 44) + q("How many " + th[3] + " in all?", 44) + q("How many are in the first two bars together?", 44);
+          cells.push(meaNbCell(gvlHist(th[0], th[1], list, cnt, 1, 260), "46%")); cells.push(side(qs, "50%")); ans.push(7, 17, cnt[0] + cnt[1]);
+        } else { label = "make the histogram: color each bar up to its number. The bars touch. Then answer.";
+          tbl = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;">' + list.map(function (r, j) { return '<tr><td style="border:1.5px solid #94a3b8;padding:4px 10px;">' + r + ' ' + th[1] + '</td><td style="border:1.5px solid #94a3b8;padding:4px 10px;min-width:40px;text-align:center;">' + cnt[j] + '</td></tr>'; }).join("") + '</table>';
+          cells.push('      <div class="mea-cell" style="width:44%;display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:700;color:#1e293b;">' + tbl + q("How many in all?", 60) + '</div>');
+          cells.push(meaNbCell(gvlHist(th[0], th[1], list, cnt, 1, 260, true), "50%")); ans.push(list.map(function (r, j) { return r + ": " + cnt[j]; }).join(", "), 17); } }
+    } else return null;
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // hooked onto the page's own three: a card's kind, a box, and the week (every older kind is answered as before; the new kinds
+  // join the end of the list)
+  Array.prototype.push.apply(MEA_KINDS, GVL_KINDS);
+  var gvlKindWas = meaNbKind, gvlBoxWas = meaNbBox, gvlWeekWas = meaWeek;
+  meaNbKind = function (subject, prompt) { return gvlNbKind(subject, prompt) || gvlKindWas(subject, prompt); };
+  meaNbBox = function (kind, v, seed, has) { return GVL_KINDS.indexOf(kind) >= 0 ? gvlNbBox(kind, v, seed) : gvlBoxWas(kind, v, seed, has); };
+  meaWeek = function (ctx, wn) { gvlHeld = gvlScan(ctx); var w = gvlWeekWas(ctx, wn); if (w) w.boxes = w.boxes.filter(function (bx) { return !!bx; }); return (w && w.boxes.length) ? w : null; };
+
+  // ── 📐 Lines and angles: the six shape-family kinds ──
+  var GVL_FAM = "Shape Families";
+  var GVL_LNA = ["qf", "tk", "sm", "srt", "asm", "sol"];
+  // a "Shape Families" card, or one of the six new Shapes names → its kind; "" for any other card
+  function gvlLnaKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt).trim(), n = p.toLowerCase();
+    if (s === "Shapes") return (n === "quadrilateral" || n === "rhombus") ? "qf" : (n === "face" || n === "edge" || n === "vertex" || n === "net of a cube") ? "sol" : "";
+    if (s !== GVL_FAM) return "";
+    if (/^Which four-sided shape has /.test(p) || /^How many sides does a quadrilateral have\?$/.test(p)) return "qf";
+    if (/^What is a triangle with .+ called\?$/.test(p)) return "tk";
+    if (/symmetry/.test(p) || /folds in half/.test(p)) return "sm";
+    if (/angles? of |third angle\?$/.test(p)) return "asm";
+    if (/^(Is every|Is a trapezoid|Can an? |Is a circle)/.test(p)) return "srt";
+    if (/^How many (faces|edges|vertices) does a /.test(p) || /\bnet\b/.test(p)) return "sol";
+    return "";
+  }
+  // always / sometimes / never: a drill card → the sentence the page prints and its letter
+  var GVL_ASN = { "Is every square a rectangle?": ["A square is a rectangle.", "A"], "Is every rectangle a square?": ["A rectangle is a square.", "S"], "Is every square a rhombus?": ["A square is a rhombus.", "A"], "Is every rhombus a square?": ["A rhombus is a square.", "S"],
+    "Is every rectangle a parallelogram?": ["A rectangle is a parallelogram.", "A"], "Is every parallelogram a rectangle?": ["A parallelogram is a rectangle.", "S"], "Is every rhombus a parallelogram?": ["A rhombus is a parallelogram.", "A"],
+    "Is a trapezoid a parallelogram?": ["A trapezoid is a parallelogram.", "N"], "Is every square a quadrilateral?": ["A square is a quadrilateral.", "A"], "Can a triangle have 2 right angles?": ["A triangle has 2 right angles.", "N"],
+    "Can a right triangle be isosceles?": ["A right triangle is isosceles.", "S"], "Can an equilateral triangle be a right triangle?": ["An equilateral triangle has a right angle.", "N"], "Can an obtuse triangle be isosceles?": ["An obtuse triangle is isosceles.", "S"], "Is a circle a polygon?": ["A circle is a polygon.", "N"] };
+  // four-sided shapes for the table: [name, right angles, pairs of parallel sides, all sides equal]
+  var GVL_QUADS = [["Square", 4, 2, "yes"], ["Rectangle", 4, 2, "no"], ["Rhombus", 0, 2, "yes"], ["Parallelogram", 0, 2, "no"], ["Trapezoid", 0, 1, "no"]];
+  var GVL_SYM = [["Square", 4], ["Rectangle", 2], ["Equilateral triangle", 3], ["Isosceles triangle", 1], ["Rhombus", 2], ["Hexagon", 6], ["Parallelogram", 0], ["Kite", 1], ["Heart", 1], ["Star", 5]];
+  // half shapes to finish across a fold line (on a 6 × 6 grid of dots, the fold down the middle at x = 3): the left half's corners
+  var GVL_HALF = [[[3, 0.5], [1, 2.5], [3, 5.5]], [[3, 1], [1, 1], [1, 5], [3, 5]], [[3, 0.5], [0.5, 2], [1.5, 5.5], [3, 5.5]], [[3, 1], [2, 1], [0.5, 3], [2, 5], [3, 5]], [[3, 0.5], [2, 2], [0.5, 2.5], [2, 3.5], [1.5, 5.5], [3, 4.5]]];
+  // nets of six squares: [cells, does it fold into a cube]
+  var GVL_NETS = [[[[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [1, 3]], true], [[[0, 0], [1, 0], [2, 0], [1, 1], [1, 2], [1, 3]], true], [[[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3]], true], [[[0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [2, 2]], true],
+    [[[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], false], [[[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [0, 3]], false], [[[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [0, 2]], false]];
+  function gvlTriPic(type, seed) {   // a triangle by its angles, turned a new way
+    var pts = type === "right" ? "16,64 66,64 16,18" : type === "obtuse" ? "26,62 72,62 8,26" : "12,64 68,64 " + (34 + Math.floor(ouRnd(seed) * 3) * 6) + ",14";
+    return '<div style="transform:rotate(' + [0, 90, 180, 270][Math.floor(ouRnd(seed + 3) * 4)] + 'deg)' + (ouRnd(seed + 5) > 0.5 ? ' scaleX(-1)' : '') + ';line-height:0;">' + lnaSvg('<polygon points="' + pts + '" fill="none" stroke="' + OU_INK + '" stroke-width="3" stroke-linejoin="round"/>', 84) + '</div>';
+  }
+  function gvlHalfPic(pts) {
+    var U = 13, x0 = 7, y0 = 4, s = "", i, j;
+    for (i = 0; i <= 6; i++) for (j = 0; j <= 6; j++) s += '<circle cx="' + (x0 + i * U) + '" cy="' + (y0 + j * U) + '" r="1.1" fill="#94a3b8"/>';
+    s += '<line x1="' + (x0 + 3 * U) + '" y1="0" x2="' + (x0 + 3 * U) + '" y2="86" stroke="' + OU_INK + '" stroke-width="1.4" stroke-dasharray="4 3"/>';
+    s += '<polyline points="' + pts.map(function (p) { return (x0 + p[0] * U) + "," + (y0 + p[1] * U); }).join(" ") + '" fill="none" stroke="' + OU_INK + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 92 86" width="150" height="140" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0;">' + s + '</svg>';
+  }
+  function gvlNetPic(cellsOf) {
+    return lnaSvg(cellsOf.map(function (c) { return '<rect x="' + (14 + c[0] * 15) + '" y="' + (3 + c[1] * 15) + '" width="15" height="15" fill="none" stroke="' + OU_INK + '" stroke-width="2" stroke-linejoin="round"/>'; }).join(""), 92);
+  }
+  // a square pyramid with its hidden edges dashed, so every edge and corner can be counted
+  function gvlPyrPic() {
+    var e = function (a, b, dash) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + OU_INK + '" stroke-width="' + (dash ? 1.6 : 3) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="4 3"' : '') + '/>'; };
+    var A = [10, 60], B = [50, 70], C = [72, 54], D = [32, 46], T = [40, 8];
+    return lnaSvg(e(A, D, 1) + e(D, C, 1) + e(T, D, 1) + e(A, B) + e(B, C) + e(T, A) + e(T, B) + e(T, C), 80);
+  }
+  // a triangle that is not drawn to size, with two of its angles written in and a blank at the third
+  function gvlAnglePic(a, b) {
+    return lnaSvg('<polygon points="10,62 72,62 30,16" fill="none" stroke="' + OU_INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<text x="19" y="58" font-family="sans-serif" font-size="8.5" font-weight="700" fill="' + OU_INK + '">' + a + '°</text><text x="46" y="58" font-family="sans-serif" font-size="8.5" font-weight="700" fill="' + OU_INK + '">' + b + '°</text><text x="28" y="32" font-family="sans-serif" font-size="9" font-weight="700" fill="' + OU_INK + '">?</text>', 104);
+  }
+  // one box: kind + which of its two pages → { kind, v, label, cells, ans }; has = the child's own cards of that kind (lower-case)
+  function gvlLnaBox(kind, v, seed, has) {
+    var cells = [], ans = [], label = "", from = "📐 From my Shapes drill — ", pool, i, t;
+    var H = function (re) { return has.some(function (p) { return re.test(p); }); };
+    if (kind === "qf" && v === "a") {
+      pool = [["Square", /4 equal sides and 4 right angles/], ["Rectangle", /2 long sides and 2 short sides/], ["Rhombus", /4 equal sides and no right angles|^rhombus$/], ["Parallelogram", /2 pairs of parallel sides/], ["Trapezoid", /only 1 pair/], ["Kite", /sides that touch/]].filter(function (r) { return H(r[1]); });
+      if (pool.length < 2) pool = [["Square"], ["Rectangle"], ["Rhombus"], ["Trapezoid"]];
+      pool = ouMix(seed, pool).slice(0, 4);
+      label = "write the name of each four-sided shape: " + pool.map(function (r) { return r[0].toLowerCase(); }).sort().join(", ") + ".";
+      pool.forEach(function (r, j) { cells.push(ouCell(lnaShape(r[0], 80, r[0] === "Square" ? 0 : [0, 180, 0, 90][Math.floor(ouRnd(seed + j * 7) * 4)], ouRnd(seed + j * 3) > 0.5) + '<div>' + ouBlank(110) + '</div>', "24%")); ans.push(r[0].toLowerCase()); });
+    } else if (kind === "qf") {
+      label = "look closely at each shape. Fill in its row.";
+      pool = ouMix(seed, GVL_QUADS).slice(0, 3);
+      t = '<table style="border-collapse:collapse;font-size:13px;font-weight:700;color:' + OU_INK + ';"><tr><td></td><td style="padding:2px 10px;">right angles</td><td style="padding:2px 10px;">pairs of parallel sides</td><td style="padding:2px 10px;">all sides equal? (yes / no)</td></tr>' +
+        pool.map(function (r) { return '<tr><td style="padding:2px 8px;"><div style="display:flex;align-items:center;gap:8px;">' + lnaShape(r[0], 46) + r[0].toLowerCase() + '</div></td><td style="border:1.5px solid #94a3b8;min-width:70px;"></td><td style="border:1.5px solid #94a3b8;min-width:70px;"></td><td style="border:1.5px solid #94a3b8;min-width:70px;"></td></tr>'; }).join("") + '</table>';
+      cells.push('      <div class="ou-cell" style="width:94%;display:flex;justify-content:center;">' + t + '</div>');
+      pool.forEach(function (r) { ans.push(r[0].toLowerCase() + ": " + r[1] + ", " + r[2] + ", " + r[3]); });
+    } else if (kind === "tk" && v === "a") {
+      var ak = (H(/3 angles smaller/) ? ["acute"] : []).concat(H(/1 right angle/) ? ["right"] : []).concat(H(/1 angle bigger/) ? ["obtuse"] : []);
+      if (ak.length < 2) {   // the angle names are not on the cards yet: sort by sides, in words
+        label = "write the name: equilateral, isosceles or scalene.";
+        [["3 sides the same length", "equilateral"], ["only 2 sides the same length", "isosceles"], ["no sides the same length", "scalene"]].forEach(function (r) { cells.push(ouCell('<div>A triangle with ' + r[0] + '</div><div>' + ouBlank(120) + '</div>', "30%")); ans.push(r[1]); });
+      } else {
+        label = "circle the kind of triangle by its ANGLES. These are turned a new way!";
+        ouMix(seed, ak.concat(ak).concat(ak)).slice(0, 4).forEach(function (ty, j) { cells.push(ouCell(gvlTriPic(ty, seed + j * 19) + lnaPick(ak), "24%")); ans.push(ty); });
+      }
+    } else if (kind === "tk") {
+      label = "use a ruler. Draw each kind of triangle.";
+      [["3 angles smaller", "an <b>acute</b> triangle", "every angle smaller than a square corner"], ["1 right angle", "a <b>right</b> triangle", "one square corner"], ["1 angle bigger", "an <b>obtuse</b> triangle", "one angle wider than a square corner"]].forEach(function (r) {
+        if (H(new RegExp(r[0]))) { cells.push(ouCell(ouDash(90, "") + '<div>Draw ' + r[1] + '</div>', "30%")); ans.push(r[1].replace(/<\/?b>/g, "") + ": " + r[2]); } });
+      if (!cells.length) [["an <b>isosceles</b> triangle", "2 sides the same length"], ["a <b>scalene</b> triangle", "no sides the same length"]].forEach(function (r) { cells.push(ouCell(ouDash(90, "") + '<div>Draw ' + r[0] + '</div>', "40%")); ans.push(r[0].replace(/<\/?b>/g, "") + ": " + r[1]); });
+    } else if (kind === "sm" && v === "a") {
+      label = "draw EVERY line of symmetry on each shape. Write how many there are.";
+      ouMix(seed, GVL_SYM).slice(0, 4).forEach(function (r) { cells.push(ouCell(lnaShape(r[0], 84) + '<div>Lines: ' + ouBlank(34) + '</div>', "24%")); ans.push(r[0].toLowerCase() + " " + r[1]); });
+    } else if (kind === "sm") {
+      label = "the dashed line is a line of symmetry. Draw the other half so both sides match.";
+      ouMix(seed, GVL_HALF).slice(0, 3).forEach(function (pts) { cells.push(ouCell(gvlHalfPic(pts), "31%")); });
+      ans.push("each drawing is the same on both sides of the dashed line");
+    } else if (kind === "srt" && v === "a") {
+      label = "write A for always, S for sometimes or N for never.";
+      pool = ouMix(seed, Object.keys(GVL_ASN).filter(function (k) { return has.indexOf(k.toLowerCase()) >= 0; })).slice(0, 6);
+      pool.forEach(function (k) { cells.push('      <div class="ou-cell" style="width:47%;font-size:14px;font-weight:700;color:' + OU_INK + ';text-align:left;margin:3px 0;">' + ouBlank(30) + ' &nbsp;' + GVL_ASN[k][0] + '</div>'); ans.push(GVL_ASN[k][1]); });
+    } else if (kind === "srt") {
+      label = "draw each one. If it cannot be drawn, write CANNOT.";
+      pool = [["Is every rectangle a square?", "a rectangle that is NOT a square", "any long rectangle"], ["Is every rhombus a square?", "a rhombus that is NOT a square", "a leaning rhombus"], ["Can a triangle have 2 right angles?", "a triangle with 2 right angles", "CANNOT"],
+        ["Can a right triangle be isosceles?", "a right triangle with 2 equal sides", "half of a square"], ["Is a trapezoid a parallelogram?", "a trapezoid", "only 1 pair of parallel sides"], ["Can an obtuse triangle be isosceles?", "an obtuse triangle with 2 equal sides", "a wide, flat triangle"]].filter(function (r) { return has.indexOf(r[0].toLowerCase()) >= 0; });
+      ouMix(seed, pool).slice(0, 3).forEach(function (r) { cells.push(ouCell(ouDash(88, "") + '<div>' + r[1] + '</div>', "30%")); ans.push(r[1] + ": " + r[2]); });
+    } else if (kind === "asm") {
+      if (v !== "a") return null;
+      label = "find the missing angle. The 3 angles of a triangle add up to 180 degrees. (Not drawn to size.)";
+      if (!H(/third angle|3 angles of a triangle/)) {
+        label = "write what you know about the angles inside a shape.";
+        if (H(/each angle of an equilateral/)) { cells.push(ouCell('<div>Each angle of an equilateral triangle: ' + ouBlank(50) + ' degrees</div>', "47%")); ans.push(60); }
+        if (H(/4 angles of a quadrilateral/)) { cells.push(ouCell('<div>The 4 angles of a quadrilateral add up to ' + ouBlank(50) + ' degrees</div>', "47%")); ans.push(360); }
+      } else {
+        for (i = 0; i < 3; i++) { var a1 = [30, 40, 45, 50, 60, 70, 90, 100, 110][Math.floor(ouRnd(seed + i * 23) * 9)], a2 = [20, 25, 30, 35, 40, 45, 55][Math.floor(ouRnd(seed + i * 41 + 7) * 7)];
+          cells.push(ouCell(gvlAnglePic(a1, a2) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "24%")); ans.push(180 - a1 - a2); }
+        if (H(/4 angles of a quadrilateral/)) { cells.push(ouCell('<div style="margin-bottom:22px;">A four-sided shape has angles of 90, 90 and 110 degrees. The fourth angle is ' + ouBlank(46) + ' degrees.</div>', "24%")); ans.push(70); }
+      }
+    } else if (kind === "sol" && v === "a") {
+      var words = (H(/faces|^face$/) ? ["Faces"] : []).concat(H(/edges|^edge$/) ? ["Edges"] : []).concat(H(/vertices|^vertex$/) ? ["Vertices"] : []);
+      pool = [["Cube", "cube", [6, 12, 8], / a cube have|^(face|edge|vertex)$/], ["Triangular prism", "triangular prism", [5, 9, 6], /triangular prism have/], ["Pyramid", "square pyramid", [5, 8, 5], /square pyramid have/]].filter(function (r) { return H(r[3]); });
+      if (!words.length || !pool.length) return null;
+      label = "count the " + words.join(", ").toLowerCase().replace(/, ([a-z]+)$/, " and $1") + " of each solid. A box or a block from the house helps!";
+      pool.forEach(function (r) { cells.push(ouCell((r[0] === "Pyramid" ? gvlPyrPic() : lnaShape(r[0], 80)) + '<div style="font-size:12.5px;">' + r[1] + '</div><div style="font-size:13px;white-space:nowrap;">' + words.map(function (wd) { return wd + ' ' + ouBlank(24); }).join(" ") + '</div>', "31%"));
+        ans.push(r[1] + ": " + words.map(function (wd) { return r[2][["Faces", "Edges", "Vertices"].indexOf(wd)]; }).join(", ")); });
+    } else if (kind === "sol") {
+      if (!H(/\bnet\b/)) return null;
+      label = "a net is a solid unfolded flat. Circle each net that folds into a cube. Put an X on the others.";
+      pool = ouMix(seed, GVL_NETS.filter(function (n) { return n[1]; })).slice(0, 2).concat(ouMix(seed + 7, GVL_NETS.filter(function (n) { return !n[1]; })).slice(0, 2));
+      ouMix(seed + 3, pool).forEach(function (n) { cells.push(ouCell(gvlNetPic(n[0]), "24%")); ans.push(n[1] ? "folds" : "X"); });
+    } else return null;
+    return cells.length ? { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") } : null;
+  }
+  // this week's shape-family boxes, in the page's own way: the kinds being learned first (a kind alone gets both of its
+  // pages), then the learned kinds in turn → { learn: [boxes], known: [boxes] }
+  function gvlLnaBoxes(ctx, wn) {
+    var st = {}, has = {};
+    ouItems(ctx, "Shapes").concat(ouItems(ctx, GVL_FAM)).forEach(function (it) {
+      var k = gvlLnaKind(it.subject, it.prompt); if (!k) return;
+      (has[k] = has[k] || []).push(String(it.prompt).trim().toLowerCase());
+      if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known";
+    });
+    var learn = GVL_LNA.filter(function (k) { return st[k] === "learn"; }), known = GVL_LNA.filter(function (k) { return st[k] === "known"; });
+    var n = ouWk(wn), r = known.length ? n % known.length : 0, turn = known.slice(r).concat(known.slice(0, r)), seen = {};
+    var make = function (k, v) { if (seen[k + v]) return null; seen[k + v] = 1; return gvlLnaBox(k, v, n * 89 + GVL_LNA.indexOf(k) * 17 + (v === "b" ? 5 : 0), has[k]); };
+    var L = [], K = [];
+    learn.forEach(function (k) { L.push(make(k, "a")); });
+    if (learn.length === 1) L.push(make(learn[0], "b"));
+    turn.forEach(function (k) { K.push(make(k, ouRnd(n * 7 + GVL_LNA.indexOf(k)) < 0.5 ? "a" : "b")); });
+    learn.concat(turn).forEach(function (k) { K.push(make(k, "b")); K.push(make(k, "a")); });
+    var real = function (b) { return !!b; };
+    return { learn: L.filter(real), known: K.filter(real) };
+  }
+  // the Lines and angles week with the shape-family boxes in it: a kind being learned goes first (two at most), the page's own
+  // boxes keep their place after it, a learned shape-family kind takes a turn, three boxes at most
+  var gvlLnaWas = lnaWeek;
+  lnaWeek = function (ctx, wn) {
+    var w = gvlLnaWas(ctx, wn), mine = gvlLnaBoxes(ctx, wn);
+    if (!mine.learn.length && !mine.known.length) return w;
+    var own = w ? w.boxes : [], rest = own.slice(1);
+    var boxes = mine.learn.slice(0, 2).concat(own.slice(0, 1)).concat(mine.known.slice(0, 1)).concat(rest).concat(mine.learn.slice(2)).concat(mine.known.slice(1)).slice(0, 3);
+    return { learn: (w ? w.learn : []), known: (w ? w.known : []), boxes: boxes, young: false };
+  };
+
+  // ── Lincoln's own notebook: both pages in its colours, and one grown-up page of answers ──
+  function gvlThemeHead(T, title, right) {
+    return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">' + title + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">' + right + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+  }
+  function gvlThemeBox(T, bx) {
+    return '  <div class="gvl-box" style="flex-shrink:0;border:2px solid ' + T.GL + ';border-radius:12px;padding:8px 14px 10px;background:#fff;">\n' +
+      '    <div style="font-size:14px;font-weight:800;color:' + T.GD + ';margin-bottom:8px;">' + bx.label + '</div>\n' + ouCells(bx.cells) + '\n  </div>\n';
+  }
+  // → { pages: [{ html, name }], answers: a grown-up page or "" }; no such card → no page and ""
+  function gvlThemePages(ctx, wn, T) {
+    var out = { pages: [], answers: "" }, m = null, l = null, rows = [];
+    try { m = meaWeek(ctx, wn); } catch (e) { m = null; }
+    try { l = lnaWeek(ctx, wn); } catch (e2) { l = null; }
+    var wrap = function (title, sub, body) {
+      return '<div class="page-label">' + title + ' — Week ' + wn + '</div>\n<div class="page">\n' + gvlThemeHead(T, title, "Week " + wn) +
+        '<div style="padding:12px 40px 10px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;">\n' +
+        '<div style="font-size:11.5px;color:#4b5563;flex-shrink:0;">' + sub + '</div>\n' + body + '</div>\n</div>';
+    };
+    if (m) { out.pages.push({ html: wrap("📏 Measure and Graphs", "From my Measuring and Graphs drill cards · look · measure · count · draw", meaNbBody(m, [T.GD, T.GL])), name: "Measure and graphs" });
+      rows.push(["Measure and graphs", m.boxes]); }
+    if (l) { out.pages.push({ html: wrap("📐 Lines and Angles", "From my Shapes drill cards · look · sort · draw", l.boxes.map(function (bx) { return gvlThemeBox(T, bx); }).join("")), name: "Lines and angles" });
+      rows.push(["Lines and angles", l.boxes]); }
+    if (rows.length) out.answers = '<div class="page-label">Measuring and shapes answers — Week ' + wn + '</div>\n<div class="page">\n' + gvlThemeHead(T, "📏 Measuring and shapes · for the grown-up", "Week " + wn) +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;font-size:12.5px;line-height:1.5;color:#1e293b;">\n' +
+      '<div>These pages print only the kinds of question on the child’s own drill cards (Units ▸ Measure and Graphs Path, Units ▸ Shapes Path), with new numbers each week.</div>\n' +
+      rows.map(function (r) { return '<div class="gvl-ans" style="border:1.5px solid ' + T.GL + ';border-radius:10px;padding:9px 14px;background:#fff;"><b>' + r[0] + ', box by box:</b> ' + r[1].map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + '.</div>\n'; }).join("") + '</div>\n</div>';
+    return out;
+  }
+  // NB_GEOVOL_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
@@ -14759,6 +15187,7 @@ ${extraStrip || ""}
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
+    var gvlp = gvlThemePages(ctx, wn, LN_UNIT); gvlp.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_GEOVOL: the Measure and graphs page and the Lines and angles page, after Spelling (Measuring / Graphs / Shapes cards, else nothing)
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[schoolDays[i]];
@@ -14772,6 +15201,7 @@ ${extraStrip || ""}
     var cp1 = lnCompanionP1(weekNum, weekDates, cfg, dayAssignments, ctx.weekNotes || []);
     var cp2 = lnCompanionP2(weekNum, weekDates, cfg, passage, schoolDays, datesMap);
     if (msen) cp2 += "\n\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the Companion's own pages
+    if (gvlp.answers) cp2 += "\n\n\n" + gvlp.answers;   // NB_GEOVOL: those pages' answers, on a grown-up page of their own
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 

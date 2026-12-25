@@ -6,6 +6,7 @@
  *   require("./test_fixtures/shapes_ang_out.js").out(indexSrc)
  */
 "use strict";
+const GEOVOL = require("./geo_vol_out.js");   // GEOVOL (2026-12-25) wraps spAngVis and the Lines and angles page: taken out first
 const INDEX = [
 [
 "    [\"Symmetry\",[\"Line of symmetry\"]]]},\n  {n:6,label:\"Measuring angles\",fams:[[\"Turns\",[\"Quarter turn\",\"Half turn\",\"Full turn\"]],[\"Straight angle & protractor\",[\"Straight angle\",\"Protractor\"]],   // SHAPESANG (2026-12-24): 4th grade\n    [\"Read the protractor: small angles\",[\"30 degrees\",\"45 degrees\",\"60 degrees\"]],[\"Read the protractor: big angles\",[\"90 degrees\",\"120 degrees\",\"135 degrees\",\"150 degrees\"]]]}];\n",
@@ -25,6 +26,7 @@ const INDEX = [
 ]
 ];
 function out(s) {
+  s = GEOVOL.out(s);
   const A = "// SHAPESANG_START", B = "// SHAPESANG_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s[a - 1] !== "\n") throw new Error("shapes_ang_out: SHAPESANG is not one marked block");
@@ -40,6 +42,7 @@ function out(s) {
 // notebooks.js without SHAPESANG and without OLDERUNITS (the 📚 library pages that came with it): the two marked blocks and
 // the one line in generateLibrary. A tree without them is returned as it is.
 function nb(s) {
+  s = GEOVOL.nb(s);
   [["  // SHAPESANG_START", "  // SHAPESANG_END\n"], ["  // OLDERUNITS_START", "  // OLDERUNITS_END\n"]].forEach(function (m) {
     const a = s.indexOf(m[0]); if (a < 0) return;
     const b = s.indexOf(m[1], a);

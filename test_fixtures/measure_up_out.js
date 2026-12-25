@@ -7,6 +7,7 @@
  *   require("./test_fixtures/measure_up_out.js").out(indexSrc)   ·   .nb(notebooksSrc)
  */
 "use strict";
+const GEOVOL = require("./geo_vol_out.js");   // GEOVOL (2026-12-25) wraps this block's work and names it: taken out first
 function cut(s, A, B, who) {
   const a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
@@ -14,11 +15,13 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = GEOVOL.out(s);
   s = cut(s, "// MEASUREUP_START", "// MEASUREUP_END\n", "MEASUREUP");
   if (/MEASUREUP|MUP_|_mupWas|mupScale|mupRect|mupPlot/.test(s)) throw new Error("measure_up_out: something of MEASUREUP is left");
   return s;
 }
 function nb(s) {
+  s = GEOVOL.nb(s);
   s = cut(s, "  // NB_MEASUREUP_START", "  // NB_MEASUREUP_END\n", "NB_MEASUREUP");
   if (/NB_MEASUREUP|MUP_|mupNb|mupScan|mupHeld|mupScale/.test(s)) throw new Error("measure_up_out: something of NB_MEASUREUP is left");
   return s;

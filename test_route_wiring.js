@@ -93,7 +93,7 @@ const FIRST = ["sam", "ava", "max", "zoe", "eli", "ivy", "leo", "mia", "noa"];
 const KIDS = [];
 for (let n = 0; n <= 8; n++) for (let s = 0; s <= 3; s++) for (const p of [false, true]) KIDS.push({ id: FIRST[n] + s + (p ? "p" : ""), n, s, p });
 const MFP = NEW.dev.get("STARTER_UNITS").math_fluency_path(), SHP = NEW.dev.get("STARTER_UNITS").shapes_path();
-ok("the starter units: 8 number stages, 6 shapes stages (SHAPESUP 2026-12-13: + Shape parts, Lines & angles; SHAPESANG 2026-12-24: + Measuring angles)", MFP.stages.length === 8 && SHP.stages.length === 6);
+ok("the starter units: 8 number stages, 10 shapes stages (SHAPESUP 2026-12-13: + Shape parts, Lines & angles; SHAPESANG 2026-12-24: + Measuring angles; GEOVOL 2026-12-25: + stages 7–10)", MFP.stages.length === 8 && SHP.stages.length === 10);
 const n100 = NEW.run("_mfpNum100Cards()"), qlc = NEW.run("_mfpQlCards()"), QLD = NEW.run("MFP_QL_DECK");
 function family(shape) {   // shape: "arrays" | "objects" (Firebase lists, the number path copied under another id)
   const u = JSON.parse(J(MFP)), v = JSON.parse(J(SHP));
