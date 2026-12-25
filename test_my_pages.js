@@ -27,10 +27,10 @@ ok("one MYPAGES block, right after PAGETURNS", B0 === SRC.indexOf("  // PAGETURN
 const BLK = SRC.slice(B0, B1 + E.length);
 const REST = SRC.slice(0, B0) + SRC.slice(B1 + E.length);
 const hooks = REST.split("\n").filter((l) => /MYPAGES/.test(l));
-ok("two marked lines outside it, both in generate() and both guarded", hooks.length === 2 && /if \(typeof mpPre === "function"\) ctx = mpPre\(kid, ctx\);/.test(hooks[0]) && /if \(typeof mpAppend === "function"\) out = mpAppend\(kid, ctx, out\);/.test(hooks[1]), hooks);
+ok("two marked lines outside it, both in generate() and both guarded", hooks.length === 2 && /if \(typeof mypPre === "function"\) ctx = mypPre\(kid, ctx\);/.test(hooks[0]) && /if \(typeof mypAppend === "function"\) out = mypAppend\(kid, ctx, out\);/.test(hooks[1]), hooks);
 ok("the block dates the ask and quotes it", /2026-12-24/.test(BLK) && /add PDF things like how I have them/.test(BLK) && /for all kids/.test(BLK));
 ok("no DOM, no Firebase, no window, no storage in the block", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage/i.test(code(BLK)));
-ok("nothing else in the file names the block's parts", !/\bmp(Pre|Append|Sets|DayPages|Insert|StudentPage|KeyPage|Tag0|Url|Esc|List)\b|MP_THEME|_mp\b/.test(REST.split("\n").filter((l) => !/MYPAGES/.test(l)).join("\n")));
+ok("nothing else in the file names the block's parts", !/\bmyp(Pre|Append|Sets|DayPages|Insert|StudentPage|KeyPage|Tag0|Url|Esc|List)\b|MYP_THEME|_myp\b/.test(REST.split("\n").filter((l) => !/MYPAGES/.test(l)).join("\n")));
 const BASE = REST.split("\n").filter((l) => !/MYPAGES/.test(l)).join("\n");
 ok("the fixture takes exactly the block and the two lines back out", require("./test_fixtures/my_pages_out.js").nb(SRC) === BASE && require("./test_fixtures/my_pages_out.js").nb(BASE) === BASE);
 

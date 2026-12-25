@@ -7,7 +7,7 @@ function nb(s) {
   const a = s.indexOf(S), b = s.indexOf(E);
   if (a < 0 || b < a) return s;
   const out = (s.slice(0, a) + s.slice(b + E.length)).split("\n").filter((l) => !/\/\/ MYPAGES: /.test(l)).join("\n");
-  if (/MYPAGES|\bmp(Pre|Append)\b/.test(out)) throw new Error("my_pages_out.nb: something of MYPAGES is left");
+  if (/MYPAGES|\bmyp(Pre|Append)\b/.test(out)) throw new Error("my_pages_out.nb: something of MYPAGES is left");
   return out;
 }
 module.exports = { nb };

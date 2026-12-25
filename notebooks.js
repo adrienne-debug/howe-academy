@@ -584,94 +584,94 @@
   //  • A set with a key: the key page(s) for the days printed go at the end of the parent book. A child's copy never has one.
   //  • A page of the set is tagged with its day and the set's name, so the tablet's Today list and pages-a-day count it.
   // Pictures are data URIs or https only; a title is the family's own words and is escaped. Nothing here reads or writes saved data.
-  var MP_THEME = { accent: "#2563eb", ink: "#0f172a", muted: "#64748b", font: "'DM Sans','Nunito',Arial,sans-serif", bg: "#eff6ff" };
-  function mpEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function mpUrl(u) { return (typeof u === "string" && /^(data:image\/[a-z0-9.+-]+;base64,|https:\/\/)[^"'<>\s]*$/i.test(u)) ? u : ""; }
-  function mpList(v) { return Array.isArray(v) ? v : (v && typeof v === "object") ? Object.keys(v).map(function (k) { return v[k]; }) : []; }
+  var MYP_THEME = { accent: "#2563eb", ink: "#0f172a", muted: "#64748b", font: "'DM Sans','Nunito',Arial,sans-serif", bg: "#eff6ff" };
+  function mypEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function mypUrl(u) { return (typeof u === "string" && /^(data:image\/[a-z0-9.+-]+;base64,|https:\/\/)[^"'<>\s]*$/i.test(u)) ? u : ""; }
+  function mypList(v) { return Array.isArray(v) ? v : (v && typeof v === "object") ? Object.keys(v).map(function (k) { return v[k]; }) : []; }
   // the sets this build may print: on, a daily set, with an id
-  function mpSets(ctx) {
-    return mpList(ctx && ctx.myPages).filter(function (s) {
+  function mypSets(ctx) {
+    return mypList(ctx && ctx.myPages).filter(function (s) {
       return s && typeof s === "object" && s.on !== false && (s.kind == null || s.kind === "daily") && /^[A-Za-z0-9_-]{1,40}$/.test(String(s.id == null ? "" : s.id));
     });
   }
-  function mpStudentPage(S, d, wk) {
-    var t = mpEsc(S.title);
+  function mypStudentPage(S, d, wk) {
+    var t = mypEsc(S.title);
     return dgSheet(t + " — page " + d.n + " · " + cap(d.day),
-      dgStripHtml(MP_THEME, "📎 " + t + " · <span style='color:" + MP_THEME.accent + ";'>page " + d.n + "</span>", cap(d.day) + (d.date ? " · " + mpEsc(d.date) : "") + " · Week " + wk) +
+      dgStripHtml(MYP_THEME, "📎 " + t + " · <span style='color:" + MYP_THEME.accent + ";'>page " + d.n + "</span>", cap(d.day) + (d.date ? " · " + mypEsc(d.date) : "") + " · Week " + wk) +
       '<div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;margin-top:6px;">' +
-        dgImgHtml(MP_THEME, mpUrl(d.url), t + " page " + d.n, t + "<br>page " + d.n + "<br><span style='font-size:10px;'>the picture of this page did not load — do this page from the book or the file</span>") +
+        dgImgHtml(MYP_THEME, mypUrl(d.url), t + " page " + d.n, t + "<br>page " + d.n + "<br><span style='font-size:10px;'>the picture of this page did not load — do this page from the book or the file</span>") +
       '</div>');
   }
-  function mpKeyPage(S, a, wk) {
-    var t = mpEsc(S.title), span = (a.first != null && a.last != null) ? ("pages " + mpEsc(a.first) + "–" + mpEsc(a.last)) : ("key page " + mpEsc(a.page));
+  function mypKeyPage(S, a, wk) {
+    var t = mypEsc(S.title), span = (a.first != null && a.last != null) ? ("pages " + mypEsc(a.first) + "–" + mypEsc(a.last)) : ("key page " + mypEsc(a.page));
     var week = S.ns.length ? ("this week: page " + S.ns[0] + (S.ns.length > 1 ? "–" + S.ns[S.ns.length - 1] : "")) : "";
     return dgSheet(t + " — Answer key · " + span,
-      dgStripHtml(MP_THEME, "🔑 " + t + " · <span style='color:" + MP_THEME.accent + ";'>Answer key · " + span + "</span>", week + " · Week " + wk + " · Parent only") +
+      dgStripHtml(MYP_THEME, "🔑 " + t + " · <span style='color:" + MYP_THEME.accent + ";'>Answer key · " + span + "</span>", week + " · Week " + wk + " · Parent only") +
       '<div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;margin-top:6px;">' +
-        dgImgHtml(MP_THEME, mpUrl(a.url), t + " answer key " + span, t + " answer key<br>" + span + "<br><span style='font-size:10px;'>the picture of this key page did not load — the key is in the book or the file</span>") +
+        dgImgHtml(MYP_THEME, mypUrl(a.url), t + " answer key " + span, t + " answer key<br>" + span + "<br><span style='font-size:10px;'>the picture of this key page did not load — the key is in the book or the file</span>") +
       '</div>');
   }
   // generate() asks before the build: where each set starts this week (a fresh note for every build, so a quiet build never moves the real one)
-  function mpPre(kid, ctx) {
-    var sets = mpSets(ctx); if (!sets.length) return ctx;
+  function mypPre(kid, ctx) {
+    var sets = mypSets(ctx); if (!sets.length) return ctx;
     var wk = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
     var G = ctx.weekData ? (Array.isArray(ctx.weekData) ? ctx.weekData[0] : ctx.weekData) : null, dates = (G && G.dates) || {};
-    return Object.assign({}, ctx, { _mp: { wk: wk, dates: dates, sets: sets.map(function (s) {
+    return Object.assign({}, ctx, { _myp: { wk: wk, dates: dates, sets: sets.map(function (s) {
       var total = parseInt(s.total, 10); if (!(total > 0)) total = Object.keys((s.pages && s.pages.day) || {}).length;
       return { id: String(s.id), title: String(s.title == null || s.title === "" ? "My pages" : s.title), src: s, total: total, start: total > 0 ? dgStart(s.cursor, wk, total) : 0, byDay: {}, order: [], ns: [], over: 0 };
     }) } });
   }
   // one school day's pages, every set in turn; a day asked for twice gets the same page twice
-  function mpDayPages(ctx, M, day, tag) {
+  function mypDayPages(ctx, M, day, tag) {
     var out = [];
     M.sets.forEach(function (S) {
       if (S.start < 1) return;   // before this set started (or an empty set): nothing prints, nothing is stored
       var n = S.byDay[day];
       if (n == null) { n = S.start + S.order.length; if (n > S.total) { S.over++; return; } S.byDay[day] = n; S.order.push(day); S.ns.push(n); }
       var imgs = (S.src.pages && S.src.pages.day) || {};
-      out.push(tag(ctx, mpStudentPage(S, { day: day, date: String(M.dates[day] || ""), n: n, url: imgs[n] || imgs[String(n)] || "" }, M.wk), day, "📎 " + S.title));
+      out.push(tag(ctx, mypStudentPage(S, { day: day, date: String(M.dates[day] || ""), n: n, url: imgs[n] || imgs[String(n)] || "" }, M.wk), day, "📎 " + S.title));
     });
     return out.join("\n\n");
   }
   if (typeof nbTag === "function") {
-    var mpTag0 = nbTag;
+    var mypTag0 = nbTag;
     nbTag = function (ctx, html, day, name) {   // the day's own page, then the sets' pages for that day
-      var out = mpTag0(ctx, html, day, name), M = ctx && ctx._mp;
+      var out = mypTag0(ctx, html, day, name), M = ctx && ctx._myp;
       if (!M || name !== "Daily page" || typeof html !== "string" || !html || NB_TAG_DAYS.indexOf(day) < 0) return out;
-      var more = mpDayPages(ctx, M, day, mpTag0);
+      var more = mypDayPages(ctx, M, day, mypTag0);
       return more ? out + "\n\n" + more : out;
     };
   }
-  function mpInsert(html, pages) {
+  function mypInsert(html, pages) {
     if (typeof html !== "string" || !html || !pages) return html;
     var b = html.lastIndexOf("</body>");
     return b >= 0 ? html.slice(0, b) + "\n\n" + pages + "\n\n" + html.slice(b) : html + "\n\n" + pages;
   }
   // generate() hands the built notebook here: the starter's pages, the key pages, and where each set landed
-  function mpAppend(kid, ctx, out) {
-    var M = ctx && ctx._mp; if (!M || !out || typeof out.student !== "string") return out;
+  function mypAppend(kid, ctx, out) {
+    var M = ctx && ctx._myp; if (!M || !out || typeof out.student !== "string") return out;
     var res = Object.assign({}, out), cursors = {}, warnings = [], keys = [];
     var days = nbCalendarDays(M.dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(M.dates, d); }));
     if (!M.sets.some(function (S) { return S.order.length; })) {   // no daily page in this notebook: the week's pages go after its own pages
-      var late = days.map(function (d) { return mpDayPages(ctx, M, d, nbTag); }).filter(Boolean).join("\n\n");
-      if (late) res.student = mpInsert(res.student, late);
+      var late = days.map(function (d) { return mypDayPages(ctx, M, d, nbTag); }).filter(Boolean).join("\n\n");
+      if (late) res.student = mypInsert(res.student, late);
     }
     M.sets.forEach(function (S) {
       if (S.start < 1 || !S.order.length) return;
       var c = S.src.cursor, from = (c && c.day != null) ? Math.min(dgFrom(c), M.wk) : M.wk;
       cursors[S.id] = { week: M.wk, day: S.start, adv: S.order.length, from: from };
       if (S.over) warnings.push(S.title + ": page " + S.total + " is the last page — " + S.over + " day" + (S.over > 1 ? "s" : "") + " this week print no page of it.");
-      var imgs = (S.src.pages && S.src.pages.day) || {}, miss = S.ns.filter(function (n) { return !mpUrl(imgs[n] || imgs[String(n)]); });
+      var imgs = (S.src.pages && S.src.pages.day) || {}, miss = S.ns.filter(function (n) { return !mypUrl(imgs[n] || imgs[String(n)]); });
       if (miss.length) warnings.push(S.title + ": no picture loaded for page " + miss.join(", ") + " — a placeholder prints instead.");
       var dayAns = S.src.dayAns || {}, meta = S.src.ansMeta || {}, aimg = (S.src.pages && S.src.pages.ans) || {}, seen = {};
-      S.ns.forEach(function (n) { mpList(dayAns[n] || dayAns[String(n)]).forEach(function (p) { if (p != null && /^\d{1,5}$/.test(String(p))) seen[parseInt(p, 10)] = 1; }); });
+      S.ns.forEach(function (n) { mypList(dayAns[n] || dayAns[String(n)]).forEach(function (p) { if (p != null && /^\d{1,5}$/.test(String(p))) seen[parseInt(p, 10)] = 1; }); });
       Object.keys(seen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
         var m = meta[p] || meta[String(p)] || {}, u = aimg[p] || aimg[String(p)] || "";
-        if (!mpUrl(u)) warnings.push(S.title + ": answer-key page " + p + " not loaded — a placeholder prints in the parent book.");
-        keys.push(mpKeyPage(S, { page: p, first: m.first, last: m.last, url: u }, M.wk));
+        if (!mypUrl(u)) warnings.push(S.title + ": answer-key page " + p + " not loaded — a placeholder prints in the parent book.");
+        keys.push(mypKeyPage(S, { page: p, first: m.first, last: m.last, url: u }, M.wk));
       });
     });
-    if (keys.length && typeof res.parent === "string" && res.parent) res.parent = mpInsert(res.parent, keys.join("\n\n"));
+    if (keys.length && typeof res.parent === "string" && res.parent) res.parent = mypInsert(res.parent, keys.join("\n\n"));
     if (Object.keys(cursors).length) res.myPages = { cursors: cursors };
     if (warnings.length) res.warnings = (res.warnings || []).concat(warnings);
     return res;
@@ -20831,7 +20831,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     // the kid's notebook exactly as before. Older notebooks are untouched.
     if (typeof wpdPre === "function") ctx = wpdPre(kid, ctx);   // WEEKPAGEDAYS: a weekly page with a day → which weekly pages print, for the 📌 strip
     if (typeof ptPre === "function") ctx = ptPre(kid, ctx);   // PAGETURNS: pages a day — which weekly pages get a place this week, and which wait
-    if (typeof mpPre === "function") ctx = mpPre(kid, ctx);   // MYPAGES: where each of the family's own page sets starts this week
+    if (typeof mypPre === "function") ctx = mypPre(kid, ctx);   // MYPAGES: where each of the family's own page sets starts this week
     var sp = pkSpec(kid, ctx);
     var g = sp ? { build: function (c) { return generatePreK(c, sp.T || NB_THEMES[sp.key].theme(c, sp.L), sp.L, kid); } }
       : (nbGen(kid, ctx) || { build: generateGeneric });   // 📓 GENERICNB: any kid without a custom notebook gets the starter one · NBTYPE: or the one Mom picked
@@ -20851,7 +20851,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
     out = wrAppend(kid, ctx, out);   // ✏️ WRITEPATH: the Writing path pages (and its parent page), when it is on for this kid
     if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
-    if (typeof mpAppend === "function") out = mpAppend(kid, ctx, out);   // MYPAGES: the key pages for the parent book, and where each set landed
+    if (typeof mypAppend === "function") out = mypAppend(kid, ctx, out);   // MYPAGES: the key pages for the parent book, and where each set landed
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
