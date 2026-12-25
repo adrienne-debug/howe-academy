@@ -18,7 +18,7 @@ const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // built notebook (NB) is the whole file, so every check below also holds with slice 3 in it.
 const SKO = require("./test_fixtures/nb_skill_out.js");   // NBSKILL (2026-12-13, test_nb_skill.js): the Daily skills ladders taken out first
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
-const SRC_ALL = SKO.nb(require("./test_fixtures/read_wait_out.js").nb(rd("notebooks.js"))), IX = SKO.ix(require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(rd("index.html"))));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
+const SRC_ALL = SKO.nb(require("./test_fixtures/read_wait_out.js").nb(rd("notebooks.js"))), IX = SKO.ix(require("./test_fixtures/nb_weeks_out.js").out(require("./test_fixtures/nb_schoolyear_out.js").out(require("./test_fixtures/setup_survey_out.js").out(rd("index.html")) /* 🧭 SETUPSURVEY (2026-12-25, test_setup_survey.js) holds a ladder back in the built context, from its own block: taken out first */)));   // 🖨 NBWEEKS (2026-12-15, test_nb_weeks.js) carries every place on for Print weeks… without saving any — taken out first
 const cut3 = (s) => { const a = s.indexOf("  // NBLADREAD3_START"), b = s.indexOf("  // NBLADREAD3_END\n\n"); if (a > 0 && b > a) s = s.slice(0, a) + s.slice(b + "  // NBLADREAD3_END\n\n".length); return s.split("\n").filter((l) => !/NBLADREAD3/.test(l)).join("\n"); };
 // STARTER_LADDERS (2026-12-02, a later block built on this one: the starter notebook prints the ladders — test_starter_ladders.js) is cut
 // from the baseline too, the same way.

@@ -74418,7 +74418,7 @@ function svySubjectsHtml(){
         svyPill(v==="skip","svyPickSubject("+i+",'"+key+"','skip')","Skip",';min-height:44px;font-size:12.5px')+'</div>'+
       (v==="own"?'<div style="margin-top:8px;background:#f9fafb;border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#374151">Add a little of our practice beside your own?</div>'+
         '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">'+svyPill(!ownOn,"svyPickOwn("+i+",'"+key+"',false)","Leave it out",';min-height:44px;font-size:12.5px')+svyPill(ownOn,"svyPickOwn("+i+",'"+key+"',true)","Yes, a little",';min-height:44px;font-size:12.5px')+'</div>'+
-        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
+        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">“Yes, a little” keeps our short daily notebook questions for this subject, with no drill cards. After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
     '</div>';
   });
   return h;
@@ -74577,6 +74577,39 @@ if(typeof pkuPlan==="function"){ const svyPku0=pkuPlan;
 // switched ON by hand on the reading path card keeps flowing: her switch wins. A unit the child is already on is not touched.
 if(typeof rfOn==="function"){ const svyRfOn0=rfOn;
   rfOn=function(kid){ try{ if(svySubject(kid,"reading")!=="ours"&&rfSaved(kid).on!==true) return false; }catch(e){} return svyRfOn0(kid); }; }
+// The notebook’s own daily questions follow the survey too (survey step 3, part 2; the choice made 2026-12-25: "Drop it; ‘a little’
+// keeps it"; her rule 2026-12-18: the notebook follows what is on for the child). Three of the notebook’s questions come from no
+// unit: 📖 Read and answer (Reading), 🔢 Number thinking (Math), and 📖 Word of the day with ✏️ Language (Language and words).
+// For a child whose row is "our own" or "skip" they are left out of the notebook that is built (paper and tablet), unless the
+// row says "Yes, a little", which keeps them, with no drill cards. Nothing is saved or switched off: the Ladders card keeps
+// Mom’s own switches and levels as they are, and the questions come back by themselves when the answer changes. The 🎛 Customize
+// card says what is left out and why. 🧠 Thinking puzzles belong to no row and always print. Read only.
+const SVY_NB_ROWS={reading:["reading"],math:["number"],language:["words","language"]};
+// [{kind, name, row label, answer}] for the ladders that are on for the child and held by a survey answer
+function svyNbHeld(kid,ladders){
+  const out=[]; if(!ladders||typeof ladders!=="object") return out;
+  Object.keys(SVY_NB_ROWS).forEach(function(row){ let v="ours"; try{ v=svySubject(kid,row); if(v==="own"&&svyOwnPractice(kid,row)) v="ours"; }catch(e){ v="ours"; }
+    if(v==="ours") return; const r=SVM_ROWS.filter(function(x){ return x[0]===row; })[0];
+    SVY_NB_ROWS[row].forEach(function(kind){ const st=ladders[kind]; if(st&&st.on===true) out.push({kind:kind,name:String((typeof NBLADDER_NAMES!=="undefined"&&NBLADDER_NAMES[kind])||kind).split(" — ")[0],label:r?String(r[2]):row,answer:v}); }); });
+  return out;
+}
+const svyNbContext0=haNbContext;
+haNbContext=function(kid){ const c=svyNbContext0(kid);
+  try{ const held=c?svyNbHeld(kid,c.ladders):[]; if(!held.length) return c;
+    const L=Object.assign({},c.ladders); held.forEach(function(h){ L[h.kind]=Object.assign({},L[h.kind],{on:false}); });
+    return Object.assign({},c,{ladders:L,svyHeld:held});
+  }catch(e){ return c; } };
+function svyNbNoteHtml(kid){
+  try{ if(!(typeof momHere==="function"&&momHere())) return "";
+    const held=svyNbHeld(kid,(typeof nbLadderCtx==="function")?nbLadderCtx(kid):null); if(!held.length) return "";
+    return '<div id="svy-nb-note" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdfa;border:1.5px dashed #5eead4">'+
+      '<div style="font-size:12px;font-weight:800;color:#115e59;line-height:1.4">🧭 Left out of '+esc(cap(kid))+'’s notebook by your Set up school answers</div>'+
+      '<ul style="margin:5px 0 6px 18px;padding:0;font-size:11.5px;color:#1f2937;line-height:1.5">'+held.map(function(h){ return '<li>'+esc(h.name)+': '+esc(h.label)+' is on “'+(h.answer==="own"?"We have our own":"Skip")+'”</li>'; }).join("")+'</ul>'+
+      '<div style="font-size:11px;color:var(--muted);line-height:1.45">To bring one back, open Set up school (Mom’s Day, School, Pace) and pick “Use yours”, or “Yes, a little” under “We have our own”.</div></div>';
+  }catch(e){ return ""; }
+}
+const svyNbSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return svyNbSetupRow0(kid)+svyNbNoteHtml(kid); };
 // SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
