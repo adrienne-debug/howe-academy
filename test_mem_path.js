@@ -165,11 +165,16 @@ ok("Pre-K to 7th, levels 1 to 6: nothing throws", [["zed", "Pre-K"], ["ben", "1s
 
 // ── (f) the card's code in a sandbox ───────────────────────────────────────────────────────────
 console.log("(f) the Notebook tab card");
+// a clock that never gives the same millisecond twice: two pieces added in one millisecond tie on their order stamp and then sort
+// by id ("pledge" before "rain"), which made the order checks below fail about one run in three on a busy machine (2026-12-24).
+// A real second tap is never in the same millisecond as the first.
+let tick = Date.now();
+class TICK extends Date { static now() { tick = Math.max(tick + 1, Date.now()); return tick; } }
 const mk = (mom, dry, pre) => {
   const writes = [], calls = [];
   const ctx = { notebookSettings: { ben: {} }, masteryData: pre || {}, masteryKid: "sam", momHere: () => mom, _dryRun: () => dry, renderAll: () => { ctx.renders++; }, renders: 0,
     esc: (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), cap: (s) => s.charAt(0).toUpperCase() + s.slice(1),
-    haKey: (k) => k, HA_LS: { setItem: () => {} }, Date: Date, document: { getElementById: (id) => ctx.inputs[id] || null }, inputs: {},
+    haKey: (k) => k, HA_LS: { setItem: () => {} }, Date: TICK, document: { getElementById: (id) => ctx.inputs[id] || null }, inputs: {},
     nbAmPathCardHtml: (kid) => "<am " + kid + ">",
     mastBankAddMany: (kid, cat, entries) => { calls.push(["bank", kid, cat, J(entries)]); const k = kid + "_custom_items"; ctx.masteryData[k] = (ctx.masteryData[k] || []).concat(entries.map((e) => ({ cat, name: e.name }))); },
     mastSeedCat: (cat) => { calls.push(["seed", ctx.masteryKid, cat]); const kid = ctx.masteryKid, items = ctx.masteryData[kid] || (ctx.masteryData[kid] = []);
@@ -211,7 +216,22 @@ ok("the card: on, this week's piece named, the list with what the drill says, th
 ok("the wrap: the card sits right under the About Me path's", C.nbAmPathCardHtml("ben").indexOf("<am ben>") === 0 && C.nbAmPathCardHtml("ben").indexOf('id="memw-card"') > 0);
 C.memwOpen("ben", "pick"); C.memwGrp("ben", "us");
 const pick = C.memwCardHtml("ben");
-ok("the picker: seven groups, this group's pieces with a first line, ✓ for one already picked, ＋ Add for the rest", count(pick, "memwGrp('ben',") === 7 && /The Gettysburg Address/.test(pick) && /Four score and seven years ago/.test(pick) && /✓ on the list/.test(pick) && count(pick, "memwAdd('ben',") === 5 && !/Twinkle/.test(pick));
+ok("the picker (no survey answer = secular): six groups, this group's pieces with a first line, ✓ for one already picked, ＋ Add for the rest", count(pick, "memwGrp('ben',") === 6 && !/Verses and hymns/.test(pick) && /The Gettysburg Address/.test(pick) && /Four score and seven years ago/.test(pick) && /✓ on the list/.test(pick) && count(pick, "memwAdd('ben',") === 5 && !/Twinkle/.test(pick));
+// MEMFAITH (2026-12-24): Verses and hymns only for a family the setup survey has set to Christian; read at draw time, never saved
+ok("the tag: only the Verses and hymns group is tagged, as christian", J(G.filter((x) => x.faith).map((x) => [x.key, x.faith])) === J([["vh", "christian"]]));
+ok("the filter is in the MEMPATH block, guarded, and writes nothing", /typeof svyFaith==="function"/.test(IBLK) && !/ref\([^)]*settings\/setup/.test(IBLK));
+{ const C0 = C; let asked = []; C = mk(true, false); C.memwSetOn("ben", true); C.memwOpen("ben", "pick"); const nWf = C.writes.length;
+  C.memwGrp("ben", "vh"); const sec = C.memwCardHtml("ben");
+  ok("secular: asking for the hidden group falls back to the first group, no verse shown", !/Psalm 23|Amazing Grace|Verses and hymns/.test(sec) && /Twinkle/.test(sec));
+  C.svyFaith = (kid) => { asked.push(kid); return "christian"; };
+  const chr = C.memwCardHtml("ben");
+  ok("christian: seven groups, the verses and hymns listed, the child passed to svyFaith", count(chr, "memwGrp('ben',") === 7 && /Verses and hymns/.test(chr) && /Psalm 23/.test(chr) && /Amazing Grace/.test(chr) && asked.length > 0 && asked.every((k) => k === "ben"));
+  C.memwAdd("ben", "psalm23");
+  C.svyFaith = () => "secular"; C.memwGrp("ben", "us"); const back = C.memwCardHtml("ben");
+  ok("set back to secular: the group is gone again, a piece already picked stays on the list", count(back, "memwGrp('ben',") === 6 && !/Verses and hymns/.test(back) && /Psalm 23/.test(back) && !!C.notebookSettings.ben.memPath.list.psalm23);
+  C.svyFaith = () => { throw new Error("x"); }; ok("a broken or odd answer reads secular", count(C.memwCardHtml("ben"), "memwGrp('ben',") === 6 && (C.svyFaith = () => "Christian", count(C.memwCardHtml("ben"), "memwGrp('ben',") === 6));
+  delete C.svyFaith;
+  ok("drawing the picker under either setting wrote nothing but the one picked piece", C.writes.slice(nWf).every((w) => /memPath\/list\/psalm23|mastery\/ben_settings/.test(w[1])), C.writes.slice(nWf)); C = C0; }
 C.memwOpen("ben", "own");
 ok("the type-our-own form: a name, the words, one save button", /id="memw-own-title"/.test(C.memwCardHtml("ben")) && /id="memw-own-text"/.test(C.memwCardHtml("ben")) && /memwAddOwn\('ben'\)/.test(C.memwCardHtml("ben")));
 const nW4 = C.writes.length, nC = C.calls.length; C.memwRemove("ben", "rain");

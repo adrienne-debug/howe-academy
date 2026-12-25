@@ -415,7 +415,7 @@ console.log("\n# index.html: only the thin hook");
   ok("the NOW list asks for it right after the gift reminders, guarded", /_gf\.html; \} \}catch\(e\)\{\}[^\n]*\n  try\{ if\(typeof seasonNowHTML==="function"\)\{ const _sn=seasonNowHTML\(\); nowN\+=_sn\.n; h\+=_sn\.html; \} \}catch\(e\)\{\}[^\n]*\n(?:  try\{ if\(typeof gardenNowHTML==="function"\)[^\n]*\/\/ 🌱 GARDEN_NOW\n)?  if\(!nowN\)/.test(src));   // 🌱 GARDEN_NOW (2026-12-01) may follow it
   ok("it is asked for in exactly one place", (src.match(/seasonNowHTML\(\)/g) || []).length === 2);   // the function itself + the one guarded call
   ok("the block still writes nothing and reads no season data itself", !/\.set\(|\.update\(|\.remove\(|db\.ref/.test(BLOCK) && !/db\.ref\(["'`](seasons|seasonSecret)\b/.test(src));   // (seasonJobs/<kid> is the kids' button count — test_seasons_5)
-  ok("when seasons.js arrives for Home Base, Home Base is drawn again", /s\.onload=\(\)=>\{ if\(tab==="moms-plan"&&\(mpSubView==="seasons"\|\|\(typeof giftHomeBase==="function"&&giftHomeBase\(\)\)\)\) renderAll\(\); \};/.test(BLOCK));
+  ok("when seasons.js arrives for Home Base, Home Base is drawn again", /s\.onload=\(\)=>\{ if\(tab==="moms-plan"&&\(mpSubView==="seasons"\|\|mpSubView==="gifts"[^|]*\|\|\(typeof giftHomeBase==="function"&&giftHomeBase\(\)\)\)\) renderAll\(\); \};/.test(BLOCK));
   // run the hook
   let momOn = false, kiosk = false, loads = 0; const win = {};
   const F = new Function("momHere", "_kioskD", "window", "seasonsLoad", BLOCK.slice(BLOCK.indexOf("function seasonNowHTML")) + "\nreturn seasonNowHTML;")(() => momOn, () => kiosk, win, () => { loads++; });

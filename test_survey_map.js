@@ -29,12 +29,14 @@ const OUTSIDE = [], LOOSE = [];
     const heads = [...HTML.slice(0, at).matchAll(/^\/\/ ([A-Z0-9_]+)_START/gm)]; let found = null;
     for (let i = heads.length - 1; i >= 0 && !found; i--) { const e = HTML.indexOf("// " + heads[i][1] + "_END", heads[i].index); if (e > at) found = { name: heads[i][1], a: heads[i].index, b: e, src: HTML.slice(heads[i].index, e) }; }
     if (found) OUTSIDE.push(found); else LOOSE.push(HTML.slice(at, at + 60)); } }
+// a block that sits after the 1st–2nd button's block may use its list (the grade starts table does): loaded after it
+const GRU_AT = HTML.indexOf("// GRADEUNITS_END"), EARLY = OUTSIDE.filter((x) => x.a < GRU_AT), LATE = OUTSIDE.filter((x) => x.a > GRU_AT);
 function boot(o) {
   o = o || {};
   const fnSrc = (n) => { const i = HTML.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = HTML.indexOf("{", i); k < HTML.length; k++) { if (HTML[k] === "{") d++; else if (HTML[k] === "}") { d--; if (!d) return HTML.slice(i, k + 1); } } };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys", "haUnitOut"].map(fnSrc).join("\n");
   const cm = HTML.indexOf("const MAST_COLOR_MAP={"), CMAP = HTML.slice(cm, HTML.indexOf("};", cm) + 2), CADD = (/\nif\(typeof COLP_HEX!=="undefined"\) Object\.assign\(MAST_COLOR_MAP,COLP_HEX\);/.exec(HTML) || [""])[0];
-  const units = HTML.slice(U0, U1) + "\n" + OUTSIDE.map((x) => x.src).join("\n");
+  const units = HTML.slice(U0, U1) + "\n" + EARLY.map((x) => x.src).join("\n");
   const pk = HTML.slice(HTML.indexOf("const PKU_UNITS={"), HTML.indexOf("// What one tap would start for this child: [{key,name,id,stage,what,add}]"));
   // missing globals read as "not there": the units' own code touches many app names this test has no use for
   const sandbox = new Proxy({}, { has: (t, k) => typeof k === "string" && !(k in globalThis) && !/^(G|db|window|arguments)$/.test(k) && !(k in t), get: (t, k) => t[k], set: (t, k, v) => { t[k] = v; return true; } });
@@ -50,6 +52,7 @@ function boot(o) {
     ${cut("// UNITFAM_START", "// UNITFAM_END\n")}
     ${pk}
     ${cut("// GRADEUNITS_START", "// GRADEUNITS_END\n")}
+    ${LATE.map((x) => x.src).join("\n")}
     ${o.noBlock ? "" : BLK}
     return { STARTER_UNITS, UFAM_LIST, GRU_LIST, PKU_UNITS, pkuUnitId, gruRows, _ustCards, ufamPlace,
       SVM_ROWS: typeof SVM_ROWS!=="undefined"?SVM_ROWS:null, SVM_GRADES: typeof SVM_GRADES!=="undefined"?SVM_GRADES:null, SVM_NOSTART: typeof SVM_NOSTART!=="undefined"?SVM_NOSTART:null,
@@ -60,13 +63,13 @@ function boot(o) {
 
 console.log("── 1. the block ──");
 {
-  ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// READFLOW_END\n" + A) > 0, "one SURVEYMAP block, right after READFLOW");
+  ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// UNITFLOW_END\n" + A) > 0, "one SURVEYMAP block, right after UNITFLOW (which follows READFLOW)");
   ok(/Andrew 2026-12-24/.test(BLK) && /HOW A NEW UNIT JOINS THE SURVEY/.test(BLK), "dated, in his words, and says how a new unit joins");
   ok(!/\bdb\b|\.set\(|\.update\(|\.remove\(|\.transaction\(|unitEnroll|_ustApply|_ustWrite|starterUnitAdd|HA_LS|localStorage/.test(CODE), "it never writes and starts nothing");
   ok(!/masteryData|masteryFromApp|notebookSettings|kidStage|enrolled/.test(CODE) && !/lincoln|ellis|lucy|julian|taylor|makenzie|caleb/i.test(CODE), "it reads no child's cards or place and names no child");
   ok(!/\.on\(|addEventListener|setTimeout|setInterval|innerHTML|document\./.test(CODE), "no listener, no timer, nothing drawn");
   const FX = require("./test_fixtures/survey_map_out.js"), OLD = FX.out(HTML);
-  ok(!/svm[A-Z]|SVM_|SURVEYMAP/.test(OLD) && OLD.length === HTML.length - BLK.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("survey_map_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
+  ok(!/function svm[A-Z]|SVM_|SURVEYMAP/.test(OLD) && OLD.length === HTML.length - BLK.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("survey_map_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
   ok(HTML.indexOf("\u{1F500}") < 0, "no shuffle emoji in index.html");
 }
 
@@ -107,7 +110,7 @@ console.log("\n── 4. the starting stage ──");
   gr.forEach((r) => ["1", "2"].forEach((g) => { const a = W.svmStart(r.id, g), b = r.at[g]; if (!!a !== !!b || (a && (a.stage !== b.stage || a.later !== !!b.later))) same = false; }));
   ok(same, "1st and 2nd grade: the same units and stages as the 🌱 button (" + gr.length + " units)");
   const pkIds = Object.keys(W.PKU_UNITS).map((k) => [W.pkuUnitId(W.PKU_UNITS[k].deck), W.PKU_UNITS[k].stage]);
-  ok(pkIds.length === 5 && pkIds.every((x) => x[0] && ["PreK", "K"].every((g) => (W.svmStart(x[0], g) || {}).stage === x[1])), "Pre-K and K: the five units of the Pre-K / K 🌱 button, at its stages", pkIds);
+  ok(pkIds.length === 5 && pkIds.every((x) => x[0] && (W.svmStart(x[0], "PreK") || {}).stage === x[1] && (W.svmStart(x[0], "K") || {}).stage >= x[1]), "Pre-K: the five units of the Pre-K / K 🌱 button, at its stages; K: the same five, at that stage or the grade starts table's later one", pkIds.map((x) => [x[0], W.svmStart(x[0], "PreK"), W.svmStart(x[0], "K")]));
   ok(W.svmStart("letters_path", "13") === null && W.svmStart("letters_path", "") === null && W.svmStart("no_such_unit", "1") === null, "a grade or a unit that is not there: nothing");
   ok(ALL.filter((u) => u.grades["1"]).length >= 14 && ALL.filter((u) => u.grades["PreK"]).length >= 5, "a 1st grader is offered 14+ units, a Pre-K child 5+");
 }

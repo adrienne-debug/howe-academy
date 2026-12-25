@@ -5826,6 +5826,7 @@ function initFb() {
       if(tab==="notebook"){const el=document.getElementById("content");if(el&&!document.activeElement?.id?.startsWith("nbp-"))renderNotebook(el);}
     });
     if(typeof rfListen==="function") rfListen();   // 📖 READFLOW: the family's reading flow (settings/readFlow) arrives with the rest
+    if(typeof uflListen==="function") uflListen();   // 🧭 UNITFLOW: the family's unit-path switches (settings/unitFlow) arrive with the rest
     db.ref("notebookSettings").on("value",s=>{
       notebookSettings=s.val()||{};
       try{HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings));}catch(e){}
@@ -9383,7 +9384,7 @@ function giftsLoad(onErr){   // the one gifts.js loader — 💰 Budget ▸ Gift
   if(window.renderGifts||window._gfLoading) return; window._gfLoading=true;
   const s=document.createElement("script");
   s.src=/github\.io$/.test(location.hostname)?("gifts.js?v="+Date.now()):"gifts.js";
-  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="gifts"||mpSubView==="dadgifts"||giftHomeBase())) renderAll(); };
+  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="gifts"||mpSubView==="dadgifts"||mpSubView==="seasons"/* GIFTWHEN: an event shows its people */||giftHomeBase())) renderAll(); };
   s.onerror=()=>{ window._gfLoading=false; if(onErr&&tab==="moms-plan"&&(mpSubView==="gifts"||mpSubView==="dadgifts")) onErr(); };
   document.head.appendChild(s);
 }
@@ -9434,11 +9435,11 @@ function renderMPSeasons(el){
   el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">Opening Seasons &amp; Events…</div>';
   seasonsLoad(()=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">Couldn\'t load Seasons &amp; Events — check the internet and tap it again.</div>'; });
 }
-function seasonsLoad(onErr){   // the one seasons.js loader — only ever called from renderMPSeasons, behind momHere
+function seasonsLoad(onErr){   // the one seasons.js loader — called from renderMPSeasons, Home Base and (GIFTWHEN) gifts.js, all behind momHere
   if(window.renderSeasons||window._snLoading) return; window._snLoading=true;
   const s=document.createElement("script");
   s.src=/github\.io$/.test(location.hostname)?("seasons.js?v="+Date.now()):"seasons.js";
-  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="seasons"||(typeof giftHomeBase==="function"&&giftHomeBase()))) renderAll(); };
+  s.onload=()=>{ if(tab==="moms-plan"&&(mpSubView==="seasons"||mpSubView==="gifts"/* GIFTWHEN: a give date can follow an event */||(typeof giftHomeBase==="function"&&giftHomeBase()))) renderAll(); };
   s.onerror=()=>{ window._snLoading=false; if(onErr&&tab==="moms-plan"&&mpSubView==="seasons") onErr(); };
   document.head.appendChild(s);
 }
@@ -48878,6 +48879,7 @@ function ubRecord(f){
   if(acts.length) u.activities=acts;
   if(Object.keys(visuals).length) u.visuals=visuals;
   u.track={mode:"seq",perWeek:Math.max(1,Math.min(5,parseInt(f.perWeek,10)||4)),days:days};
+  if(typeof usbStamp==="function") usbStamp(f,u);   // USUBJ: the subject she picked, if any
   return u;
 }
 // Cards still unchecked on a unit record (Builder cards carry checked; a card flagged unchecked:true is never a starter's).
@@ -48943,6 +48945,7 @@ function ubNameHTML(f){
   h+=ubLab("One line")+'<input value="'+ubEsc(f.desc)+'" placeholder="What this unit is about, in a sentence" oninput="ubSet(\'desc\',this.value)" style="'+UB_INP+'">';
   h+=ubLab("Kind")+'<div style="display:flex;gap:6px;flex-wrap:wrap">'+UB_KINDS.map(k=>ubBtn(f.kind===k[0],k[1],"ubSet('kind','"+k[0]+"');ubRe()")).join("")+'</div>';
   if(f.kind==="book") h+='<div style="font-size:11px;color:var(--muted);margin-top:4px">A book companion stays in your family \u2014 it is never published to a catalog.</div>';
+  if(typeof usbPickHTML==="function") h+=usbPickHTML(f);   // USUBJ: 🏷 Subject (her own science, history …)
   h+=ubLab("How do you want to write it?")+'<div style="display:flex;gap:6px;flex-wrap:wrap">'+ubBtn(f.mode==="days","\u{1F4C5} Day by day \u2014 Day 1, Day 2 \u2026 each with its own boxes","ubSet('mode','days');ubRe()")+ubBtn(f.mode==="boxes","\u{1F4E6} Fill four boxes and spread them over days","ubSet('mode','boxes');ubRe()")+'</div>';
   h+='<div style="display:flex;gap:8px;margin-top:14px">'+ubBtn(false,"Next \u203A","ubGo('fill')",true)+'</div>';
   return h;
@@ -62690,7 +62693,7 @@ const WH_SHARED={"World War I":"1914–1918 — the US joined in 1917 and helped
   "Cold War":"1947–1991 — a long standoff between the US and the Soviet Union, without a war between them","Moon landing":"1969 — Apollo 11; Neil Armstrong walked on the Moon",
   "Fall of the Berlin Wall":"1989 — the wall dividing Berlin came down; the Cold War was ending"};
 // A stage's families: [family, cards]. A card = [name, "p" a person or people | "t" a place or a thing, who or what, where,
-// when, the year it sorts by (below zero = BC), picture]; a bare name = one of the United States Path's cards (WH_SHARED).
+// when, the year it sorts by (below zero = BC), picture, "christian" | "secular" when the card is for one family version only (FAITHCARDS)]; a bare name = one of the United States Path's cards (WH_SHARED).
 const WH_STAGES=[
   {n:1,label:"First people & first cities",grade:"1st",fams:[
     ["The first people",[
@@ -62703,6 +62706,7 @@ const WH_STAGES=[
       ["The wheel","t","first used to shape clay pots, then put on carts to carry heavy loads","Mesopotamia","about 3500 BC",-3500],
       ["Cuneiform","t","the first writing: wedge-shaped marks pressed into wet clay","Mesopotamia","about 3300 BC",-3300,"\u270D\uFE0F"],
       ["Ziggurat","t","a huge temple built of mud bricks in giant steps","the cities of Mesopotamia, such as Ur","about 2100 BC",-2100],
+      ["Abraham","p","the man God called to leave his home for a new land; the father of the people of Israel","from Ur, in Mesopotamia, to the land of Canaan","about 2000 BC",-2000,"","christian"],
       ["Hammurabi","p","a king of Babylon who had his laws carved in stone for everyone to see","Babylon, in Mesopotamia","about 1750 BC",-1750,"\u2696\uFE0F"]]]]},
   {n:2,label:"Ancient Egypt",grade:"1st",fams:[
     ["The gift of the Nile",[
@@ -62718,7 +62722,10 @@ const WH_STAGES=[
       ["Hatshepsut","p","a woman who ruled Egypt as pharaoh and sent trading ships far away","Egypt","about 1470 BC",-1470],
       ["Tutankhamun","p","the boy king whose tomb, full of golden treasure, was found in 1922","Egypt","about 1330 BC",-1330],
       ["Ramses the Great","p","a pharaoh who ruled for 66 years and built giant temples and statues","Egypt","about 1250 BC",-1250],
-      ["Cleopatra","p","the last pharaoh of Egypt, before Rome took her country","Egypt","she died in 30 BC",-30]]]]},
+      ["Cleopatra","p","the last pharaoh of Egypt, before Rome took her country","Egypt","she died in 30 BC",-30]]],
+    ["The people of Israel",[
+      ["Moses and the Exodus","p","the leader who brought the people of Israel out of slavery and was given the Ten Commandments","from Egypt to Mount Sinai","about 1400 BC",-1400,"","christian"],
+      ["King David","p","the shepherd boy who became the great king of Israel and made Jerusalem its capital","Israel","about 1000 BC",-1000,"\u{1F451}","christian"]]]]},
   {n:3,label:"Ancient India & China",grade:"2nd",fams:[
     ["Ancient India",[
       ["Indus Valley cities","t","well-planned brick cities with straight streets and drains, such as Mohenjo-daro","along the Indus River, where Pakistan is today","about 2500 BC",-2500],
@@ -62756,7 +62763,10 @@ const WH_STAGES=[
     ["The Roman Empire",[
       ["Julius Caesar","p","a Roman general who took power for himself and was killed by senators","Rome","he was killed in 44 BC",-44],
       ["Augustus","p","the first emperor of Rome","Rome","from 27 BC",-27],
-      ["Jesus of Nazareth","p","a Jewish teacher whose followers began the religion of Christianity","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from about then",1],
+      ["Jesus of Nazareth","p","a Jewish teacher whose followers began the religion of Christianity","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from about then",1,"","secular"],
+      ["Jesus Christ","p","the Son of God, born in Bethlehem; Christians follow his teaching and believe that he died and rose again","Judea, a land ruled by Rome","about 2,000 years ago; our calendar counts its years from his birth",1,"","christian"],
+      ["The first Christians","p","the followers of Jesus, who carried his teaching from city to city, led by apostles such as Peter","from Jerusalem across the Roman Empire","from about AD 30",30,"","christian"],
+      ["Apostle Paul","p","a traveler and letter writer who carried the news of Jesus to cities far from home","from Jerusalem to Rome","about AD 50",50,"","christian"],
       ["Pompeii","t","a Roman town buried in ash when the volcano Vesuvius blew up","Italy","AD 79",79,"\u{1F30B}"],
       ["Gladiators","p","fighters who battled in the Colosseum, a huge stone arena, while crowds watched","Rome","the arena opened in AD 80",80]]],
     ["The end of old Rome",[
@@ -62874,10 +62884,11 @@ function whBack(c){ return (c[1]==="p"?"Who: ":"What: ")+c[2]+" \u00B7 Where: "+
 function _whDecks(){ const mine=[], us=[]; let o=0, ou=0;
   WH_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
     if(typeof c==="string") us.push({name:c,def:WH_SHARED[c],family:fam,stage:st.n,order:++ou});
-    else mine.push({name:c[0],def:whBack(c),family:fam,stage:st.n,order:++o}); })));
+    else { const k={name:c[0],def:whBack(c),family:fam,stage:st.n,order:++o}; if(c[7]) k.faith=c[7]; mine.push(k); } })));   // ✝ FAITHCARDS: c[7] = the one family version this card is for
   return [{ key:WH_DECK, mode:"flip", introCap:2, groupBy:"family", cards:mine },{ key:WH_US_DECK, mode:"flip", introCap:3, groupBy:"family", cards:us }]; }
 function _whVisuals(){ const V={}; WH_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(typeof c!=="string"&&c[6]) V[WH_DECK+"_"+c[0]]=c[6]; }))); return V; }
-function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:1,
+function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:2,   // 2 = ✝ FAITHCARDS: six cards for the Christian version (＋ Add the new cards)
+ 
   title:"World History Path", emoji:"\u{1F3FA}", nbInsert:false, family:"world",   // family: its place on the Units tab, with the country and world units (the unit families piece) · drills; the notebooks' My timeline page prints this unit's cards in time order
   desc:"The story of the world in time order, twelve stages, from the first people to our own time. Every child starts at stage 1, whatever the grade, and goes forward in time: first people and first cities, ancient Egypt, India and China, Greece, Rome, the Vikings and the Middle Ages, the empires of Asia and Africa, the Americas before Columbus, the Renaissance and the explorers, revolutions and new ideas, the World Wars, and the world since 1945. Schools usually meet stages 1\u20132 in 1st grade, 3\u20134 in 2nd, 5 in 3rd, 6 in 3rd\u20134th, 7 in 4th\u20135th, 8\u20139 in 5th, 10 in 6th, 11 in 7th and 12 in 8th. Two new cards at a time: a card shows a name; the child says who or what it was, where and when, then flips to check. American history is the United States Path\u2019s: the two paths share the cards for the World Wars, the Cold War, the Moon landing and the Berlin Wall, so nothing is learned twice. The notebook\u2019s My timeline page puts the child\u2019s cards in time order. Best with a map or a globe on the table.",
   stages:WH_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
@@ -62885,6 +62896,25 @@ function whUnitRecord(){ return { id:WH_UNIT_ID, starter:WH_UNIT_ID, starterVer:
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[WH_UNIT_ID]=whUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[WH_DECK]) STARTER_HOWTO[WH_DECK]={main:"Read the name out loud. They say who or what it was, where in the world, and about when, then flip to check. The idea, the place and the right part of history count more than the exact year. Find the place on a map.",kid:"Say who, where and when. Then flip!"};
 // WORLDHIST_END
+// FAITHCARDS_START — ✝ a unit card can belong to one family version: secular or Christian (her words 2026-12-24, on the World
+// History cards about religion: "im secular but i do think their will be religious versions needed as well so probably need to
+// decide which ones need to be assigned where and adjust and then on the questionaire it can be set to secular or
+// christianity"). ONE family setting, picked in the setup survey (svyFaith(), saved at settings/setup/faith by the survey only;
+// nothing saved, or no survey yet, reads "secular" — which is what Howe is). A card with faith:"christian" or faith:"secular"
+// on it is for that version only; a card with no tag is for every family. The unit's record keeps EVERY card (the choice is
+// never frozen into a family's saved copy of a unit, so Mom can change her mind); the filter is where a stage's cards are read
+// for a child: _ustCards (starting a stage, moving up, the check-up, "already done") is wrapped here, so no shared line
+// changes and a stage's shared cards (the Geography Path) are filtered too. So a card of the other version is never
+// put on a child's list. A card a child already has is never taken away, and a change of the setting counts from the next
+// stage a child starts. First user: the World History Path — secular families get the neutral "Jesus of Nazareth"
+// card; Christian families get "Jesus Christ" in its place and five Bible history cards in their stages (Abraham, Moses and
+// the Exodus, King David, The first Christians, Apostle Paul). Every other card, the other religions' history cards included,
+// is the same for both. Reads only: nothing in this block saves anything. More: NOTES_app_blocks.md § FAITHCARDS.
+function faithNow(){ let v=""; try{ v=(typeof svyFaith==="function")?svyFaith():""; }catch(e){ v=""; } return v==="christian"?"christian":"secular"; }
+function faithOk(c){ const f=c&&c.faith; return !f||f===faithNow(); }
+const _ustCardsAll=_ustCards;   // every card of the stage, both versions (UNIT_STAGES)
+_ustCards=function(u,n){ return _ustCardsAll(u,n).filter(faithOk); };
+// FAITHCARDS_END
 // UNITCOVER_START — 📕 the unit's cover in the kids' notebook (PLAN_unit_sheet_2026-11-19.md §4.2, §5 row 3; her words 2026-11-22: "go
 // with her answers and build" — pick 3: the cover prints by itself in the notebook of the week that holds the unit's first day).
 // Which week: the kid's TARGET week has a card on the unit's first day (UNITWEEK's uwDayFor). ucCoverOf works it out fresh,
@@ -66768,6 +66798,55 @@ function renderUnits(el){
 }
 function openUnit(id){ unitOpenId=id; const el=document.getElementById("content"); if(el) renderUnits(el); if(typeof geoxOnOpen==="function") geoxOnOpen(id); }   // 🏳️ GEOEXTRA: the Flags deck's pictures
 function closeUnit(){ unitOpenId=null; const el=document.getElementById("content"); if(el) renderUnits(el); }
+// USUBJ_START — 🏷 a subject on a family-made unit (her answer 2026-12-24, on the answers page, to "build the subject label and
+//   levels for family-made units?": "yes i think add it"; the ask behind it, 2026-12-24: a mom who has her own science "could add
+//   in that information … use the same layout that we have, but with their information"). A unit a family builds in the ✚ Builder
+//   carried no subject, so nothing could tell that her own unit IS her science: the setup survey, the one-tap start and the Units
+//   tab's family headings only knew the ready-made units.
+//   · THE WORD: unitStudies/<id>/family = one of the unit families' keys (UFAM_LIST: reading, words, language, stories, writing,
+//     numbers, measure, science, world, arts, health, memory). It is the SAME word a ready-made unit carries on its record, so every
+//     reader of it (the Units tab's headings, the survey's subject rows) reads a family's own unit with no change of theirs.
+//   · IN THE ✚ BUILDER: "Subject" on Name it, one pick, "No subject" first and chosen until she picks. Saved with the unit (one
+//     line in ubRecord); no pick → the record is the one the Builder always made, byte for byte.
+//   · ON A UNIT ALREADY SAVED: a "Subject" pick on the unit's page, Mom only, for a unit the family made (no `starter`; a ready-made
+//     unit names its subject in the code). ONE targeted write of that leaf (set, or remove for "No subject"), only when
+//     db && !_dryRun().
+//   · Nothing else moves: no card, no child's list, no schedule line. With no list of families in the app (UFAM_LIST) there is no
+//     pick and nothing is drawn or written.
+function usbList(){ try{ return (typeof UFAM_LIST!=="undefined"&&Array.isArray(UFAM_LIST))?UFAM_LIST.filter(function(f){ return Array.isArray(f)&&typeof f[0]==="string"&&f[0]; }):[]; }catch(e){ return []; } }
+function usbKnown(k){ return typeof k==="string"&&usbList().some(function(f){ return f[0]===k; }); }
+function usbLabel(k){ const f=usbList().find(function(x){ return x[0]===k; }); return f?((f[1]?f[1]+" ":"")+(f[2]||f[0])):""; }
+function usbEsc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function usbLive(){ return !!(typeof db!=="undefined"&&db)&&!((typeof _dryRun==="function")&&_dryRun()); }
+function usbMom(){ return (typeof momHere==="function")?momHere():false; }
+function usbOwn(u){ return !!(u&&u.id&&!u.starter); }   // a unit the family made; a ready-made unit's subject is in the code
+function usbOptions(cur){ return '<option value=""'+(usbKnown(cur)?'':' selected')+'>No subject</option>'+usbList().map(function(f){ return '<option value="'+usbEsc(f[0])+'"'+(f[0]===cur?' selected':'')+'>'+usbEsc(usbLabel(f[0]))+'</option>'; }).join(""); }
+const USB_SEL="box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:14px;font-family:'DM Sans',sans-serif;color:#1f2937";
+// the ✚ Builder's Name it step: the pick (nothing without a list of families)
+function usbPickHTML(f){
+  if(!f||!usbList().length) return "";
+  return '<div data-usb-pick="1"><div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 5px">Subject</div><select onchange="usbPick(this.value)" style="'+USB_SEL+';width:100%">'+usbOptions(f.family)+'</select><div style="font-size:11px;color:var(--muted);margin-top:4px">Pick one if this unit is your own science, history, reading \u2026 The app then lists it with that subject.</div></div>';
+}
+function usbPick(key){ if(typeof ubForm==="undefined"||!ubForm) return false; if(usbKnown(key)) ubForm.family=key; else delete ubForm.family; return true; }
+// ubRecord's one line: the chosen subject goes on the record (no pick → the record is untouched)
+function usbStamp(f,u){ if(f&&u&&usbKnown(f.family)) u.family=f.family; return u; }
+// the unit's page: the pick for a unit already saved
+function usbRowHtml(u,esc){
+  if(!usbMom()||!usbOwn(u)||!usbList().length) return "";
+  const id=String(u.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+  return '<div data-usb-row="'+usbEsc(u.id)+'" style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap"><span style="font-size:12.5px;font-weight:800;color:#1f2937">\u{1F3F7} Subject</span><select onchange="unitSubjectSet(\''+usbEsc(id)+'\',this.value)" style="'+USB_SEL+';flex:1;min-width:170px">'+usbOptions(u.family)+'</select></div>';
+}
+function usbRe(){ const el=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("content"):null; if(el&&typeof renderUnits==="function") renderUnits(el); }
+function unitSubjectSet(id,key){
+  if(!usbMom()) return false; const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}; const u=us[id]; if(!usbOwn(u)) return false;
+  const val=usbKnown(key)?key:null; if((usbKnown(u.family)?u.family:null)===val) return false;
+  const live=usbLive();
+  if(live){ const r=db.ref("unitStudies/"+id+"/family"); if(val) r.set(val); else r.remove(); }   // ONE targeted leaf
+  if(val) u.family=val; else delete u.family;
+  if(typeof gwShowToast==="function") gwShowToast("\u{1F3F7} "+String(u.title||id)+": "+(val?usbLabel(val):"no subject")+(live?"":" (dry run \u2014 nothing saved)"));
+  usbRe(); return true;
+}
+// USUBJ_END
 // ARTPATH_START — 🖼️ Art Path: art words and picture study of famous works, as a unit with a drill, for every grade (Andrew
 // 2026-12-24, on the missing-subjects list of the 3rd–4th grade report: "send out tons of sessions and get all the things built
 // and done"; the report: "An Art Path with two sides: art words, and picture study of famous works … Paintings old enough to be
@@ -67229,6 +67308,7 @@ function renderUnitDetail(u){
     if(typeof ucCoverBtnHtml==="function") h+=ucCoverBtnHtml(u,esc);   // UNITCOVER: 📕 🖨 Print the cover
     if(typeof ukBookHtml==="function") h+=ukBookHtml(u,esc);   // UNITKEEP: 📗 🖨 Print <kid>'s unit book + 🃏 Words and facts I know
     if(typeof suHtml==="function") h+=suHtml(u,esc);   // STARTERUP: ＋ Add the new stages (a starter unit the code has grown)
+    if(typeof usbRowHtml==="function") h+=usbRowHtml(u,esc);   // USUBJ: 🏷 Subject on a unit the family made
     if(typeof udelHtml==="function") h+=udelHtml(u,esc);   // UNITDEL: 🗑 Delete unit (a Builder unit nothing uses, two taps)
     h+='</div>';
   }
@@ -67538,11 +67618,10 @@ function udpRowsHtml(u,roster,esc){
 //     stage of Words Their Way): adding s / es / ed / ing, drop the e, double the last letter, change y to i, beginnings and
 //     endings, tricky letter teams, hard words. Words come by group (the drill's family), so a rule is practised on several
 //     words in a row. Here Spelling is the MAIN deck (not a side deck): a stage is done when its words are on the ladder.
-//   · Every word of the built-in 40-word 4th grade Spelling list is a path word (stages 5–7), so the kid who has that deck
-//     keeps every card. The hook-up row is added to UA_ATTACH from here (uaSpec reads that table in the Howe family only):
-//     🔗 Hook up → the plan → Mom's Yes; never in ?dryrun=1. It writes enrolled + kidStage and the list words of that stage the
-//     kid lacks — never a card, a card style or the notebook. The stage is read, not written down: splHeldStage = the first
-//     stage the kid already holds a word of (the stages before it count as known; Mom can move the stage back).
+//   · Every word of the built-in 40-word 4th grade Spelling list is a path word (stages 5–7): same deck + same word = the
+//     same card, should that kid ever join. NO hook-up row (NOHOOK, his answer 2026-12-24: "he stays on All About Spelling,
+//     so we never hook him to our Spelling Path. Right?" — "right"): the first build offered a 🔗 Hook up button for that
+//     kid; it is gone, and no kid is named here. Any kid joins with the stock ＋ Kid, like every other unit.
 //   · LEFT OUT on purpose: words that sound alike (their / there, to / too / two). The card only says the word, so the kid
 //     cannot tell which one is asked for; that needs the drill to say a sentence first.
 // Paper: notebooks.js NB_SPELL34 (the Spell it page and a Word play page in the 3rd–4th grade notebook).
@@ -67616,22 +67695,6 @@ STARTER_UNITS.spelling_path=()=>({ id:"spelling_path", starter:"spelling_path", 
   desc:"Spelling for 3rd and 4th grade, no book needed. The word is said out loud and the kid spells it, four new words at a time. Seven stages: adding s, es, ed and ing; drop the e (make, making); double the last letter (run, running); change y to i (baby, babies); beginnings and endings (un, re, dis, ful, less, ly); tricky letter teams (ie and ei, gh, silent letters); then hard words (necessary, separate). It uses the app\u2019s Spelling deck, the same one the Word Families Path fills, so a kid\u2019s spelling stays one list and a word they already have is never added twice.",
   stages:SPL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
   decks:_splDecks() });
-// PURE (reads the loaded drills): the first stage this kid already holds a word of, as a card or on their built-in list. None → 1.
-function splHeldStage(u,kid){
-  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=1); if(!sts.length) return 1;
-  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
-  const live={}; items.forEach(i=>{ if(i&&i.subject==="Spelling") live[i.prompt]=1; });
-  const full=((typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{}).Spelling||[];
-  for(let x=0;x<sts.length;x++) if(_ustCards(u,sts[x].n).some(c=>c._dk==="Spelling"&&(live[c.name]||full.indexOf(c.name)>=0))) return sts[x].n;
-  return sts[0].n;
-}
-// The hook-up row, made when it is read. fill — the words of that stage the kid's list lacks join the end of it; keepLater — a
-// card from a later stage stays and counts when they get there; strayOk — a word Mom added to the deck herself stays as it is.
-function splSpec(kid){
-  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).spelling_path||STARTER_UNITS.spelling_path();
-  return {stage:splHeldStage(u,kid),fill:true,strayOk:true,keepLater:true};
-}
-UA_ATTACH.spelling_path={ get ellis(){ return splSpec("ellis"); } };
 // SPELLPATH_END
 // Per-deck flip style (shared): "desc" (name+pic → description) or "name" (pic → name).
 function unitSetFlipFace(unitId,deckKey,mode){
@@ -70360,13 +70423,36 @@ function gruEnroll(id,kid,stage){
   if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
   return true;
 }
+// GRADEPACE_START — 🎚 the 🌱 tap also sets the child's Minutes a day, when none is set (her "yes" 2026-12-24 to "The 🌱 tap sets
+// Minutes a day"; the finding that day: a new 1st grader's tap starts 23 cards to learn and, with no dial, a drill has no limit on
+// learning cards, so all 23 show every day). Once the tap has started at least one unit, a child whose 🎚 Minutes a day (MLDIAL,
+// 📊 Scores) was never set gets the starting minutes for the grade Mom set (K–2: 15) through the dial's own tap, mldSet — the one
+// multi-path update the dial always makes, with its "what moved" line and ↩ Undo on 📊 Scores. For a new 1st grader that makes
+// "Learning cards a drill" 13: the drill shows 13 of the cards being learned, the rest wait their turn on the next days. A child
+// whose dial is set is left alone, on the first tap and on "＋ Start more". Nothing is written unless Mom taps the 🌱 button.
+// → the minutes it set and the learning cards a drill that came of it ({min, learn}), or null when it set nothing.
+function gruPace(kid){
+  try{
+    if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function") return null;
+    if(mldDial(kid).stored) return null;   // Mom's own number stands
+    const g=gruGrade(kid), band=g?mldBandFor(Number(g)):null; if(!band||!band.min) return null;   // only a grade Mom set, 1st or 2nd
+    const b=mldSet(kid,band.min,1); if(!b||!b.upd) return null;
+    const learn=b.upd["mastery/"+kid+"_settings/max_learn_per_drill"];
+    return {min:band.min,learn:(typeof learn==="number")?learn:null};
+  }catch(e){ return null; }
+}
+// What the tap would set, for the line under the button: the minutes, or 0 when the dial is set already (read only).
+function gruPaceWill(kid){ try{ if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function"||mldDial(kid).stored) return 0; const g=gruGrade(kid), band=g?mldBandFor(Number(g)):null; return (band&&band.min)||0; }catch(e){ return 0; } }
+function gruPaceLine(kid,p){ return p?(" Minutes a day is now "+p.min+" for "+cap(kid)+(p.learn?", so a drill shows about "+p.learn+" cards being learned and the rest wait their turn":"")+". Change it on Mom’s Day, School, 📊 Scores."):""; }
+// GRADEPACE_END
 // The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
 function gruGo(kid){
   if(!momHere()) return false;
   if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db){ gruMsg[kid]="Still loading the cards. Try again in a moment."; gruRepaint(); return false; }
   const plan=gruPlan(kid); if(!plan.length) return false;
   const live=(typeof db!=="undefined"&&db)&&!_dryRun(), done=[]; let pending=0;
-  const say=()=>{ gruMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills. If a unit starts too easy or too hard, change its stage on the Units tab."):"Nothing could be started. Try again in a moment."; gruRepaint(); };
+  const say=()=>{ const pace=done.length?gruPace(kid):null;   // 🎚 GRADEPACE
+    gruMsg[kid]=done.length?("Started "+done.join(", ")+". The first new cards are in "+cap(kid)+"’s drills. If a unit starts too easy or too hard, change its stage on the Units tab."+gruPaceLine(kid,pace)):"Nothing could be started. Try again in a moment."; gruRepaint(); };
   plan.forEach(p=>{
     const id=p.id;
     if(!p.add){ if(gruEnroll(id,kid,p.stage)) done.push(p.name); return; }
@@ -70389,7 +70475,7 @@ function gruRowHtml(kid){
   const btn=more?'<button onclick="gruGo(\''+kid+'\')" style="'+F+';border:1.5px solid #15803d;background:#fff;color:#15803d">＋ Start more '+esc(g)+' units</button>'
     :'<button onclick="gruGo(\''+kid+'\')" style="'+F+';border:none;background:#15803d;color:#fff">🌱 Start '+esc(cap(kid))+'’s '+esc(g)+' units</button>';
   const say=more?'When '+esc(cap(kid))+' is ready for more, one tap starts '+list+'. That adds new cards in each one, so it is best once the first units are going well.'
-    :'One tap starts '+list+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.'+(wait.length?' Waiting for a second tap, so the first day is not too much: '+wait.join(", ")+'.':'');
+    :'One tap starts '+list+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.'+(wait.length?' Waiting for a second tap, so the first day is not too much: '+wait.join(", ")+'.':'')+(gruPaceWill(kid)?' The tap also sets '+esc(cap(kid))+'’s Minutes a day to '+gruPaceWill(kid)+', so each drill stays short.':'');   // 🎚 GRADEPACE
   return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac">'+btn+
     '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+say+'</div>'+msg+'</div>';
 }
@@ -70575,6 +70661,123 @@ saAfterDrill=function(kid){ const n=ufAfter0(kid); try{ ufAfterDrill(kid); }catc
 const ufMomDay0=saMomDayHtml;
 saMomDayHtml=function(){ return ufMomDay0()+ufMomDayHtml(); };
 // UNITFEED_END
+// GRADESTARTS_START — 🌱 one place gives every ready-made unit its starting stage for each grade, and the one-tap start and the
+// weekly feed now serve 3rd and 4th graders (Andrew 2026-12-24, the 3rd–4th build: "do research and all the things we did for
+// the prek-k and 1st-2nd with 3rd 4th … and get it all into units", then "send out tons of sessions and get all the things built
+// and done"; the build list's piece 14, "one-tap start + weekly feed for grades 3–4"). The readiness check of 2026-12-24 found
+// the 🌱 button and the weekly feed stopped at 2nd grade (GRU_GRADES 1, 2), and each new unit would have had to add its own
+// grade starts. Now:
+//  • GST_AT is the one table: unit → grade → { stage, what, later }. A unit goes by its id without the ending "_path" or "_starters". Grades are "PreK", "K", "1" … "8"; a grade left out is not
+//    offered. The table, the 1st–2nd rows of GRU_LIST and anything a unit says on its own record are put together on the
+//    unit's record as gradeStart (GRU_LIST wins for 1st and 2nd, then this table, then the record), so the setup survey and
+//    any other reader finds one answer in one spot. A unit that is still loading is left as it is until it has loaded.
+//  • the 🌱 button (GRADEUNITS) is offered to a 3rd or 4th grader too: GRU_GRADES gains "3" and "4". Two taps, as for 1st and
+//    2nd grade (her answer 2026-12-24, asked whether to keep the two taps: "yes"): the first tap starts the units without
+//    later:true and stays at 25 new cards or fewer (test_grade_starts.js counts them).
+//  • 🎨 Art joins the 1st–2nd button on the second tap (her answer 2026-12-24: "yeah i think unless the questionaire doesnt
+//    include it or mom hits a switch saying she doesnt want it").
+//  • the weekly feed (UNITFEED) lines up a 3rd or 4th grader's units the same way it does for 1st and 2nd.
+//  • a subject the family marked on the setup survey as their own or as skipped is not started, by the button or by the feed
+//    (svySubject / svmRowOf, asked only when the survey is there).
+// The stages are a starting guess for the grade: Mom moves any of them on the Units tab. Pre-K and K entries are for the survey
+// and other readers: the Pre-K / K button keeps its own list. Nothing here writes: a start still goes through GRADEUNITS'
+// own steps (_ustApply + _ustWrite, db && !_dryRun()), Mom only, after her tap.
+const GST_GRADES={ "3":"3rd grade", "4":"4th grade" };
+const GST_AT={
+  math_fluency:{ "PreK":{stage:1,what:"numbers 1 to 10"}, "K":{stage:2,what:"numbers 11 to 20"}, "3":{stage:7,what:"times and divide facts"}, "4":{stage:7,what:"times and divide facts"} },
+  muldiv:{ "3":{stage:1,what:"equal groups and what times means"}, "4":{stage:4,what:"multiplying by tens and hundreds"} },
+  fractions:{ "3":{stage:3,what:"writing fractions"}, "4":{stage:5,what:"equal fractions"} },
+  la_next:{ "3":{stage:1,what:"nouns and pronouns"}, "4":{stage:1,what:"nouns and pronouns"} },
+  spelling:{ "3":{stage:1,what:"adding s, es, ed and ing"}, "4":{stage:4,what:"changing y to i"} },
+  science:{ "PreK":{stage:-3,what:"my senses and my body"}, "K":{stage:-2,what:"weather"}, "3":{stage:8,what:"life cycles and traits"}, "4":{stage:12,what:"rocks and changing land"} },
+  sight_words:{ "K":{stage:1,what:"first sight words"}, "3":{stage:5,what:"third grade words"} },
+  // the second tap for 3rd and 4th grade (later:true)
+  addsub:{ "3":{stage:8,what:"numbers to 1,000",later:true}, "4":{stage:14,what:"thousands",later:true} },
+  measure:{ "K":{stage:-2,what:"heavier and lighter"}, "3":{stage:9,what:"unit sizes",later:true}, "4":{stage:9,what:"unit sizes",later:true} },
+  clock:{ "K":{stage:1,what:"parts of the clock"}, "3":{stage:6,what:"time to the minute",later:true}, "4":{stage:8,what:"how much time passes",later:true} },
+  shapes:{ "PreK":{stage:1,what:"basic shapes"}, "K":{stage:2,what:"more flat shapes"}, "3":{stage:5,what:"lines and angles",later:true}, "4":{stage:6,what:"measuring angles",later:true} },
+  money:{ "K":{stage:1,what:"coin names"}, "3":{stage:7,what:"making change",later:true}, "4":{stage:8,what:"needs and wants",later:true} },
+  geography:{ "3":{stage:12,what:"map skills",later:true}, "4":{stage:14,what:"US regions",later:true} },
+  story_words:{ "PreK":{stage:-4,what:"who is in the story"}, "K":{stage:-1,what:"could it really happen"}, "3":{stage:5,what:"problem and solution",later:true}, "4":{stage:9,what:"point of view",later:true} },
+  syllables:{ "3":{stage:1,what:"closed and open syllables",later:true} },
+  word_roots:{ "4":{stage:1,what:"first word roots",later:true} },
+  world_history:{ "3":{stage:1,what:"first people and first cities",later:true}, "4":{stage:1,what:"first people and first cities",later:true}, "5":{stage:1,what:"first people and first cities"}, "6":{stage:1,what:"first people and first cities"}, "7":{stage:1,what:"first people and first cities"}, "8":{stage:1,what:"first people and first cities"} },
+  health_safety:{ "PreK":{stage:-2,what:"healthy me"}, "K":{stage:-2,what:"healthy me"}, "3":{stage:4,what:"good choices",later:true}, "4":{stage:4,what:"good choices",later:true} },
+  art:{ "1":{stage:2,what:"shapes and texture in art",later:true}, "2":{stage:4,what:"color families",later:true}, "3":{stage:9,what:"light and dark, pattern and balance",later:true}, "4":{stage:9,what:"light and dark, pattern and balance",later:true} },
+  music:{ "3":{stage:4,what:"beat and notes",later:true}, "4":{stage:6,what:"the staff and note names",later:true} },   // its own record's stages, moved to the second tap
+  // Pre-K and K only (the Pre-K / K button has its own list; these are for the survey)
+  letters:{ "PreK":{stage:1,what:"big letters"}, "K":{stage:3,what:"letter sounds"} },
+  colors:{ "PreK":{stage:1,what:"color names"}, "K":{stage:1,what:"color names"} },
+  animals:{ "PreK":{stage:1,what:"animal names"}, "K":{stage:1,what:"animal names"} },
+  calendar:{ "K":{stage:1,what:"days of the week"} },
+  word_families:{ "K":{stage:1,what:"short a and i families"} },
+  first_words:{ "K":{stage:1,what:"the first 25 words"} }
+};
+Object.keys(GST_GRADES).forEach(g=>{ GRU_GRADES[g]=GST_GRADES[g]; });
+const GST_RAW={};   // each unit's own record maker, as it was before this block
+let _gstRow=null;   // unit id → its GRU_LIST row's grades (a unit is found by the deck its first stage fills, as GRADEUNITS does)
+function gstRows(){
+  if(_gstRow) return _gstRow;
+  const m={}, byDeck={}; let whole=true;
+  Object.keys(GST_RAW).forEach(id=>{ try{ const u=GST_RAW[id](); if(!u||u._shell){ if(u&&u._shell) whole=false; return; }
+      if(!u.stages||(u.gradeStart&&typeof u.gradeStart==="object")) return;
+      Array.from(new Set(_ustCards(u,1).map(c=>c._dk))).forEach(d=>{ if(byDeck[d]==null) byDeck[d]=id; }); }catch(e){} });
+  GRU_LIST.forEach(row=>{ const id=byDeck[row.deck]; if(id&&!m[id]) m[id]=row.at; });
+  if(whole) _gstRow=m;
+  return m;
+}
+function gstFor(id,u){
+  const own=(u&&u.gradeStart&&typeof u.gradeStart==="object")?u.gradeStart:null, tab=GST_AT[String(id).replace(/_(path|starters)$/,"")]||null, row=gstRows()[id]||null;
+  return (own||tab||row)?Object.assign({},own,tab,row):null;
+}
+Object.keys(STARTER_UNITS).forEach(id=>{ const f=GST_RAW[id]=STARTER_UNITS[id];
+  STARTER_UNITS[id]=function(){ const u=f.apply(this,arguments);
+    try{ if(u&&!u._shell&&u.stages){ const gs=gstFor(id,u); if(gs) u.gradeStart=gs; } }catch(e){}
+    return u; }; });
+// Every unit on the button, as GRADEUNITS lists them: the GRU_LIST units first, in that order, then the rest in the starter
+// list's order. `at` holds only the grades the button serves.
+let _gstSeen={};
+gruRows=function(){
+  const rows=gstRows(), first=[]; GRU_LIST.forEach(row=>{ Object.keys(rows).forEach(id=>{ if(rows[id]===row.at&&first.indexOf(id)<0) first.push(id); }); });
+  const ids=first.concat(Object.keys(STARTER_UNITS).filter(id=>first.indexOf(id)<0)), out=[];
+  ids.forEach(id=>{
+    let r=_gstSeen[id];
+    if(r===undefined){ try{ const u=STARTER_UNITS[id](); if(!u||u._shell) return;
+        const at={}; if(u.stages&&u.gradeStart) Object.keys(u.gradeStart).forEach(g=>{ if(GRU_GRADES[g]) at[g]=u.gradeStart[g]; });
+        r=_gstSeen[id]=Object.keys(at).length?{id:id,u:u,name:String(u.title||id).replace(/ Path$/,""),at:at}:null;
+      }catch(e){ return; } }
+    if(r) out.push(r);
+  });
+  return out;
+};
+// 🧾 the setup survey's answer for this child and this unit: true = the family teaches it their own way or skips it
+function gstSkip(kid,id){
+  try{ if(typeof svySubject!=="function"||typeof svmRowOf!=="function") return false;
+    const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||STARTER_UNITS[id](); if(!u) return false;
+    const a=svySubject(kid,svmRowOf(u)); return a==="own"||a==="skip"; }catch(e){ return false; }
+}
+{ const _gstPlan=gruPlanAll; gruPlanAll=function(kid){ return _gstPlan(kid).filter(p=>!gstSkip(kid,p.id)); }; }
+if(typeof ufAll==="function"){ const _gstFeed=ufAll;
+  ufAll=function(kid){
+    try{
+      const g=ufGrade(kid);
+      if(!GST_GRADES[g]) return _gstFeed(kid).filter(p=>!gstSkip(kid,p.id));
+      const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+      return gruRows().map(r=>{
+        const a=r.at&&r.at[g], stage=a&&Number(a.stage); if(!stage) return null;
+        const first=Array.from(new Set(_ustCards(r.u,1).map(c=>c._dk))); if(first.some(d=>UF_READ.indexOf(d)>=0)) return null;   // a reading unit
+        const u=(unitStudies||{})[r.id]||null;
+        if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return null;   // already in it
+        if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return null;   // its own hook-up step
+        const src=u||r.u, cards=_ustCards(src,stage); if(!cards.length) return null;
+        const decks=cards.map(c=>c._dk); if(items.some(it=>it&&decks.indexOf(it.subject)>=0)) return null;   // the child has cards in that deck: left alone
+        if(gstSkip(kid,r.id)) return null;
+        const sd=_ustStageDef(src,stage);
+        return {id:r.id,name:r.name,stage:stage,what:String(a.what||(sd&&sd.label)||""),add:!u,decks:first};
+      }).filter(Boolean);
+    }catch(e){ return []; }
+  }; }
+// GRADESTARTS_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
@@ -70881,6 +71084,235 @@ saRowHtml=function(u,kid,isMom){ const base=rfSaRow0(u,kid,isMom); if(!base) ret
 const rfUgpCard0=ugpCardHtml;
 ugpCardHtml=function(kid){ let a=""; try{ a=rfCardHtml(kid); }catch(e){} return a+rfUgpCard0(kid); };
 // READFLOW_END
+// UNITFLOW_START — 🧭 Unit paths: inside a family, the next unit starts by itself when a child is ready for it, the way the reading
+// paths do (Andrew 2026-12-24, on the 3rd–4th readiness report's piece 17, "math, language and science each get a flow like
+// reading has. This is display and start order only. No child's cards or place move": "send out tons of sessions and get all
+// the things built and done"). The reading family keeps its own flow (the 📖 Reading path card); this block is for every other family.
+//  • A step = start one unit at a stage once another unit has got far enough. Steps come from two places:
+//      UFL_STEPS below (units that are in the app today), and a unit's OWN starter record — a new unit joins a flow with
+//        family:"<key>", flowAfter:{unit:"<id of the unit it waits for>", stage:<n>, level:"half"|"most"|"done"}
+//      and, if it should not start at its first stage, flowStage:<n>. Nothing in this block has to change.
+//  • ON unless Mom turns it off (her answer 2026-12-24: "on as defaut but can be turned off"): each family has its own switch
+//    (settings/unitFlow/<family>/on, saved only as false), and a child can be switched off or on apart from the family
+//    (notebookSettings/<kid>/unitFlow/<family>/on, kept only when it differs). A step can be switched off for the family.
+//  • When: right after a drill's scores are saved, AFTER the reading path and the weekly unit feed have had their turn. A due
+//    step is claimed with ONE transaction on notebookSettings/<kid>/unitFlow/lastAt, so two devices can't both start it, and
+//    only ONE new unit starts for a child in a day whichever of the three starters it comes from. The start is the Units tab's
+//    own (_ustApply + _ustWrite: the child's first cards of that stage, kidStage + enrolled); a ready-made unit the family has
+//    not added is added first, create-only. kidStage carries autoAt, so Mom's Day says "started by itself".
+//  • Never: before the units and drills have loaded, on a ?dryrun=1 or local copy, a unit the child is already in, a deck the
+//    child has any card in, a unit with its own hook-up step, a subject the setup survey says the family does itself or skips, or for a child who was PLACED past the stage the step waits for
+//    (an older child started higher is not handed a younger unit; a child who has just moved up from that stage still is). Not while UFL_CAP (8) or more of that family's cards are
+//    still being learned.
+//  • Where: 🧭 Unit paths card on the Notebook tab (Mom only) and a line in Mom's Day ▸ 📅 Heads-up. Every tap is one targeted
+//    update of the fields tapped, through db only when db && !_dryRun(). Nothing here moves a card or a child's place.
+const UFL_STEPS={   // short names, as in UNITFAM (the id without its "_path" ending)
+  numbers:[{unit:"addsub",stage:1,after:{unit:"math_fluency",stage:6,level:"most"}}]   // bigger adding once the + and − facts are mostly passed off
+};
+const UFL_CAP=8, UFL_SOON=3;
+let uflFam={}, uflFamReady=false, _uflListening=false, _uflCode={}, _uflDecl=null;
+try{ const _uf=HA_LS.getItem("ha_unitflow"); if(_uf) uflFam=JSON.parse(_uf)||{}; }catch(e){}
+function uflRepaint(){ try{ if(typeof tab!=="undefined"&&tab==="notebook"){ const el=document.getElementById("content"); if(el&&!(document.activeElement&&document.activeElement.tagName==="SELECT")) keepScroll("#ufl-card",function(){ renderNotebook(el); }); } }catch(e){} }
+// The family's switches arrive with the app's other settings (one hook line where the listeners start; a drill save asks again in case).
+function uflListen(){
+  if(_uflListening||typeof db==="undefined"||!db) return; _uflListening=true;
+  try{ db.ref("settings/unitFlow").on("value",function(s){ const v=s.val(); uflFam=(v&&typeof v==="object")?v:{}; uflFamReady=true;
+      try{ HA_LS.setItem("ha_unitflow",JSON.stringify(uflFam)); }catch(e){}
+      if(typeof momHere==="function"&&momHere()) uflRepaint();
+    },function(){ uflFamReady=true; }); }catch(e){ uflFamReady=true; }
+}
+function uflId(nm){ nm=String(nm||""); if(!nm) return null; const S=STARTER_UNITS, us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, has=function(k){ return Object.prototype.hasOwnProperty.call(S,k)||!!us[k]; };
+  return has(nm)?nm:(has(nm+"_path")?nm+"_path":null); }
+function uflCode(id){ if(Object.prototype.hasOwnProperty.call(_uflCode,id)) return _uflCode[id]; let c=null;
+  try{ const mk=Object.prototype.hasOwnProperty.call(STARTER_UNITS,id)?STARTER_UNITS[id]:null; c=(typeof mk==="function")?mk():null; }catch(e){ c=null; }
+  if(!c||!c._shell) _uflCode[id]=c; return c; }
+// One unit by its id or short name: the family's copy, else the code's record. null unless it has stages.
+function uflUnit(nm){
+  const id=uflId(nm); if(!id) return null;
+  const code=uflCode(id), fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[id]||null, src=fam||code; if(!src||!src.stages) return null;
+  return {id:id,code:(code&&!code._shell)?code:null,fam:fam,src:src,name:String(src.title||id).replace(/ Path$/,""),emoji:src.emoji||"\u{1F4D8}"};
+}
+// PURE: one step from a starter record's own words, else null.
+function uflDeclStep(c){
+  const a=c&&c.flowAfter; if(!c||!c.id||!_rfId(c.id)||!ufamKnown(c.family)||c.family==="reading"||!a||typeof a!=="object"||typeof a.unit!=="string"||!Number.isInteger(a.stage)) return null;
+  return {fam:c.family,unit:c.id,stage:Number.isInteger(c.flowStage)?c.flowStage:null,after:{unit:a.unit,stage:a.stage,level:RF_LEVELS.some(function(l){ return l[0]===a.level; })?a.level:"done"}};
+}
+// Every family's steps: {<family>:[{key, unit, stage, after}]} — the listed ones first, then the units that name their own.
+function uflAll(){
+  if(_uflDecl) return _uflDecl;
+  const out={}, seen={}, add=function(fam,s){ const id=uflId(s.unit); if(!id||seen[id]||uflId(s.after.unit)===id) return; seen[id]=1; (out[fam]=out[fam]||[]).push({key:id,unit:id,stage:s.stage,after:s.after}); };
+  Object.keys(UFL_STEPS).forEach(function(f){ if(ufamKnown(f)) UFL_STEPS[f].forEach(function(s){ add(f,s); }); });
+  let whole=true;
+  Object.keys(STARTER_UNITS).forEach(function(id){ const c=uflCode(id); if(c&&c._shell&&!c.flowAfter) whole=false; const s=uflDeclStep(c); if(s) add(s.fam,s); });
+  if(whole) _uflDecl=out; return out;
+}
+function uflFams(){ const all=uflAll(); return UFAM_LIST.filter(function(f){ return (all[f[0]]||[]).some(function(s){ return uflUnit(s.unit)&&uflUnit(s.after.unit); }); }); }
+function uflStageOf(s){ const un=uflUnit(s.unit); if(!un) return null; if(s.stage!=null&&_ustCards(un.src,s.stage).length) return s.stage; const f=_ustStagesWithCards(un.src)[0]; return f?f.n:null; }
+function uflSaved(kid){ const s=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid]||{}).unitFlow; return (s&&typeof s==="object")?s:{}; }
+function uflFamOn(fam){ return !(uflFam&&uflFam[fam]&&uflFam[fam].on===false); }   // on unless the family switched it off
+function uflOn(kid,fam){ const k=uflSaved(kid)[fam], v=k&&typeof k==="object"?k.on:undefined; return v===true?true:v===false?false:uflFamOn(fam); }
+// What the setup survey says this child's family uses for a unit's subject (her answer 2026-12-24: "the questionaire that starts
+// notebook set which ones will be used etc so that they arent turned on"): "own" (the family's own curriculum) or "skip" = never
+// started here. The survey's own readers answer it (svmRowOf: a unit's subject row; svySubject(kid,row) → "ours" | "own" | "skip");
+// until the survey is in the app, or if it fails, nothing is held.
+function uflSurveyHolds(kid,un){ try{ if(typeof svySubject!=="function"||typeof svmRowOf!=="function") return ""; const row=svmRowOf(un.src,un.id), v=row?svySubject(kid,row):null; return (v==="own"||v==="skip")?v:""; }catch(e){ return ""; } }
+function uflStepOff(fam,key){ return !!(uflFam&&uflFam[fam]&&uflFam[fam].off&&uflFam[fam].off[key]===true); }
+// Has the unit a step waits for got far enough? {state: "met" | "wait" | "past" (the child was placed beyond that stage) | "out" (not in that unit)}
+function uflTrig(kid,a){
+  const un=uflUnit(a.unit), u=un&&un.fam, ks=u&&(u.kidStage||{})[kid];
+  if(!u||!ks||!(u.enrolled||{})[kid]||!Number(ks.stage)) return {state:"out"};
+  const at=Number(ks.stage); if(at<a.stage) return {state:"wait",before:true};
+  if(at>a.stage) return {state:Number(ks.from)===a.stage?"met":"past"};   // moved up from that very stage here (➡ or by itself) = finished it; placed higher from the start = past
+  const st=unitStageStatus(u,kid); if(!st) return {state:"out"};
+  const lv=RF_LEVELS.find(function(l){ return l[0]===a.level; })||RF_LEVELS[3], full=st.need||st.total||0, need=lv[2]>=1?full:Math.ceil(lv[2]*full), ok=lv[2]>=1?!!st.ready:(st.on>=need);
+  return {state:ok?"met":"wait",on:st.on||0,need:need};
+}
+// PURE-ish (reads the loaded units and drills): where one step stands for one child.
+function uflLook(kid,fam,s){
+  const un=uflUnit(s.unit), stage=uflStageOf(s); if(!un||stage==null||!uflUnit(s.after.unit)) return {kind:"none"};
+  const u=un.fam, ks=u&&(u.kidStage||{})[kid];
+  if(u&&((u.enrolled||{})[kid]||ks)) return {kind:"in",stage:Number(ks&&ks.stage)||0};
+  if(uflStepOff(fam,s.key)) return {kind:"off"};
+  { const sv=uflSurveyHolds(kid,un); if(sv) return {kind:"survey",why:sv}; }
+  try{ if((typeof uaSpec==="function"&&uaSpec(un.src,kid))||(u&&typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid))) return {kind:"own"}; }catch(e){ return {kind:"own"}; }
+  const decks=_ustCards(un.src,stage).map(function(c){ return c._dk; }); if(rfItems(kid).some(function(i){ return i&&decks.indexOf(i.subject)>=0; })) return {kind:"has"};
+  const t=uflTrig(kid,s.after);
+  return {kind:t.state==="met"?"due":t.state,t:t,stage:stage};
+}
+function uflLearning(kid,fam){ const dk={}; (uflAll()[fam]||[]).forEach(function(s){ [s.unit,s.after.unit].forEach(function(n){ const un=uflUnit(n); ((un&&un.src.decks)||[]).forEach(function(x){ if(x&&x.key) dk[x.key]=1; }); }); });
+  return rfItems(kid).filter(function(i){ return i&&i.status==="introduction"&&dk[i.subject]; }).length; }
+// Did any of the three starters (this one, the reading path, the weekly unit feed) start a unit for this child on that day?
+function uflDayUsed(kid,now){ const ns=((typeof notebookSettings!=="undefined"&&notebookSettings||{})[kid])||{};
+  return ["unitFlow","readFlow","unitFeed"].some(function(k){ const o=ns[k]; return !!(o&&typeof o==="object"&&rfSameDay(o.lastAt,now)); }); }
+// The step that is due for this child, and what (if anything) makes it wait: {fam, step, hold: "" | "cap" | "day", learning}. null = none.
+function uflNext(kid,now){
+  if(!kid) return null; const all=uflAll(); let held=null;
+  for(const f of uflFams()){ const fam=f[0]; if(!uflOn(kid,fam)) continue;
+    const s=(all[fam]||[]).find(function(x){ return uflLook(kid,fam,x).kind==="due"; }); if(!s) continue;
+    const n=uflLearning(kid,fam), r={fam:fam,step:s,hold:n>=UFL_CAP?"cap":uflDayUsed(kid,now)?"day":"",learning:n};
+    if(!r.hold) return r; if(!held) held=r; }
+  return held;
+}
+// By itself: after a drill's scores are saved. true = a claim was sent (the start follows it).
+function uflAfterDrill(kid){
+  uflListen();
+  if(!kid||!_rfId(kid)||typeof _haMastReady==="undefined"||_haMastReady!==true||typeof _haUnitsReady==="undefined"||_haUnitsReady!==true||!uflFamReady) return false;   // the units, the drills AND the family's switches have arrived
+  if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return false;   // only against the real database
+  const now=Date.now(), n=uflNext(kid,now); if(!n||n.hold) return false;
+  const fam=n.fam, key=n.step.key;
+  try{ if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.unitFlow||typeof ns.unitFlow!=="object") ns.unitFlow={}; ns.unitFlow.lastAt=now; }catch(e){}   // at once, so nothing else starts a unit for this child in the same drill save
+  db.ref("notebookSettings/"+kid+"/unitFlow/lastAt").transaction(function(cur){ return rfSameDay(cur,now)?undefined:now; })
+    .then(function(r){ if(r&&r.committed) uflGo(kid,fam,key,now); }).catch(function(){});
+  return true;
+}
+// After the claim: the Units tab's own Start for that unit at that stage, with nothing marked as known.
+function uflGo(kid,fam,key,now){
+  const s=(uflAll()[fam]||[]).find(function(x){ return x.key===key; }); if(!s||!uflOn(kid,fam)) return;
+  const L=uflLook(kid,fam,s); if(L.kind!=="due") return;
+  const un=uflUnit(s.unit), id=un.id, stage=L.stage;
+  const enroll=function(){
+    const u=unitStudies[id]; if(!u||(u.enrolled||{})[kid]||(u.kidStage||{})[kid]) return;
+    const w=_ustApply(u,kid,stage,"","",""); if(!w) return;
+    const rec={stage:stage,knows:"",subject:"",map:"",ts:now,autoAt:now,flow:true};
+    _ustWrite(id,kid,w,rec);
+    if(!u.enrolled) u.enrolled={}; u.enrolled[kid]=true;
+    if(!u.kidStage) u.kidStage={}; u.kidStage[kid]=rec;
+    try{ if(typeof gwShowToast==="function"&&typeof momHere==="function"&&momHere()) gwShowToast(cap(kid)+": "+un.name+" started"); }catch(e){}
+  };
+  if(un.fam){ enroll(); return; }
+  const mk=STARTER_UNITS[id], nu=mk&&mk(); if(!nu||nu._shell) return; nu.addedTs=now;
+  // Only ever creates the unit — if the family already has it (another device), theirs stands.
+  db.ref("unitStudies/"+id).transaction(function(cur){ return cur?undefined:(typeof haUnitOut==="function"?haUnitOut(nu):nu); })
+    .then(function(r){ if(r&&r.committed&&!unitStudies[id]) unitStudies[id]=nu; enroll(); }).catch(function(){});
+}
+function uflStageLabel(un,n){ const sd=un&&_ustStageDef(un.src,n); return (sd&&sd.label)||("Stage "+n); }
+function uflWaitWords(s){ const un=uflUnit(s.after.unit), lv=RF_LEVELS.find(function(l){ return l[0]===s.after.level; })||RF_LEVELS[3]; return (un?un.name:s.after.unit)+" \u00B7 "+uflStageLabel(un,s.after.stage)+" "+lv[1]; }
+// Mom's Day ▸ 📅 Heads-up. "" when there is nothing to say.
+function uflMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  const now=Date.now(), lines=[], all=uflAll();
+  (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(function(kid){
+    const who='<b>'+utsEsc(cap(kid))+'</b> \u00B7 ', n=uflNext(kid,now);
+    if(n){ const nm=utsEsc(uflUnit(n.step.unit).name);
+      lines.push(who+nm+(n.hold==="cap"?' is ready to start. It waits while '+n.learning+' cards of that family are still being learned (the limit is '+UFL_CAP+').':n.hold==="day"?' starts tomorrow. Only one new unit starts in a day.':' starts after the next drill.')); return; }
+    uflFams().some(function(f){ if(!uflOn(kid,f[0])) return false;
+      const s=(all[f[0]]||[]).find(function(x){ const L=uflLook(kid,f[0],x); return L.kind==="wait"&&!L.t.before&&(L.t.need-L.t.on)<=UFL_SOON; }); if(!s) return false;
+      const L=uflLook(kid,f[0],s), left=L.t.need-L.t.on; lines.push(who+utsEsc(uflUnit(s.unit).name)+' starts soon ('+(left===1?'1 more card':left+' more cards')+' of '+utsEsc(uflStageLabel(uflUnit(s.after.unit),s.after.stage))+' to pass off).'); return true; });
+  });
+  if(!lines.length) return "";
+  return '<div id="ufl-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#3730a3;margin-bottom:4px">\u{1F9ED} Unit paths</div>'+
+    lines.map(function(l){ return '<div style="font-size:12px;color:#1f2937;line-height:1.5">'+l+'</div>'; }).join("")+
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">Turn a path on or off on the Notebook tab under \u{1F9ED} Unit paths.</div></div>';
+}
+// The one writer. root = settings/unitFlow or notebookSettings/<kid>/unitFlow; paths = {"<field path>": value | null}; ONE targeted update.
+function uflSave(scope,kid,paths){
+  const root=scope==="fam"?"settings/unitFlow":"notebookSettings/"+kid+"/unitFlow";
+  let o; if(scope==="fam") o=uflFam=(uflFam&&typeof uflFam==="object")?uflFam:{};
+  else { if(!notebookSettings[kid]) notebookSettings[kid]={}; const ns=notebookSettings[kid]; if(!ns.unitFlow||typeof ns.unitFlow!=="object") ns.unitFlow={}; o=ns.unitFlow; }
+  Object.keys(paths).forEach(function(p){ const parts=p.split("/"); let t=o; for(let i=0;i<parts.length-1;i++){ if(!t[parts[i]]||typeof t[parts[i]]!=="object") t[parts[i]]={}; t=t[parts[i]]; }
+    if(paths[p]===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=paths[p]; });
+  try{ if(scope==="fam") HA_LS.setItem("ha_unitflow",JSON.stringify(uflFam)); else HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref(root).update(paths); }catch(e){}
+  uflRepaint();
+}
+// A tap on the card. what: "fam" (the whole family's switch) · "kid" (this child's own) · "step" (one step, for the family)
+function uflEdit(kid,what,fam,key){
+  if(!momHere()||!_rfId(kid)||!ufamKnown(fam)||!(uflAll()[fam]||[]).length) return;
+  const o={};
+  if(what==="fam"){ o[fam+"/on"]=uflFamOn(fam)?false:null; uflSave("fam",kid,o); return; }
+  if(what==="kid"){ const want=!uflOn(kid,fam); o[fam+"/on"]=(want===uflFamOn(fam))?null:want; uflSave("kid",kid,o); return; }
+  if(what==="step"){ if(!_rfId(key)||!(uflAll()[fam]||[]).some(function(s){ return s.key===key; })) return; o[fam+"/off/"+key]=uflStepOff(fam,key)?null:true; uflSave("fam",kid,o); return; }
+}
+function uflLookWords(kid,s,L){
+  const nm=cap(kid), aUn=uflUnit(s.after.unit);
+  switch(L.kind){
+    case "in": return ["#15803d","\u2713 "+nm+" is on it"+(L.stage?" (Stage "+L.stage+" \u00B7 "+uflStageLabel(uflUnit(s.unit),L.stage)+")":"")];
+    case "off": return ["#6b7280","Off"];
+    case "survey": return ["#6b7280",L.why==="skip"?"Your set-up answers say to skip this subject, so it is left alone":"Your set-up answers say you use your own for this subject, so it is left alone"];
+    case "own": return ["#6b7280",nm+" has a hook-up for this on the Units tab, so it is left alone"];
+    case "has": return ["#6b7280",nm+" already has cards in this deck, so it is left alone"];
+    case "due": return ["#1d4ed8","Ready. It starts after the next drill"];
+    case "wait": return ["#92400e",L.t.before?"Waiting. "+nm+" is not at "+uflStageLabel(aUn,s.after.stage)+" yet":"Waiting. "+L.t.on+" of "+L.t.need+" passed off"];
+    case "past": return ["#92400e",nm+" is already past "+uflStageLabel(aUn,s.after.stage)+", so it does not start by itself. Start it on the Units tab if you want it"];
+    case "out": return ["#92400e","Waiting for "+((aUn||{}).name||s.after.unit)+" to start"];
+    default: return ["#6b7280","Not in this app yet"];
+  }
+}
+// The card on the Notebook tab (Mom only): one part per family that has a step.
+function uflCardHtml(kid){
+  if(!momHere()||!_rfId(kid)) return "";
+  const fams=uflFams(); if(!fams.length) return "";
+  const e=utsEsc, nm=e(cap(kid)), all=uflAll();
+  const sw=function(isOn,click,label){ return '<button onclick="'+click+'" title="'+(isOn?'On. Tap to turn off':'Off. Tap to turn on')+'" aria-label="'+label+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(isOn?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(isOn?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>'; };
+  const parts=fams.map(function(f){
+    const fam=f[0], famOn=uflFamOn(fam), kidOn=uflOn(kid,fam), own=uflSaved(kid)[fam]&&typeof uflSaved(kid)[fam].on==="boolean";
+    const rows=(all[fam]||[]).map(function(s){ const un=uflUnit(s.unit); if(!un||!uflUnit(s.after.unit)) return "";
+      const L=uflLook(kid,fam,s), W=uflLookWords(kid,s,L), off=uflStepOff(fam,s.key), stage=uflStageOf(s);
+      return '<div style="padding:7px 0 0 0;'+(off?'opacity:.6':'')+'"><div style="display:flex;align-items:center;gap:8px">'+sw(!off,"uflEdit('"+e(kid)+"','step','"+fam+"','"+e(s.key)+"')",e(un.name))+
+        '<span style="flex:1;font-size:12.5px;font-weight:800;color:#1f2937">'+un.emoji+' '+e(un.name)+'</span></div>'+
+        '<div style="margin:3px 0 0 42px;font-size:11.5px;color:#374151">Starts at '+e(uflStageLabel(un,stage))+' when '+e(uflWaitWords(s))+'.</div>'+
+        '<div style="margin:2px 0 0 42px;font-size:11px;font-weight:700;color:'+(kidOn||L.kind==="in"?W[0]:'#6b7280')+'">'+e(kidOn||L.kind==="in"?W[1]:"The path is off, so nothing starts by itself")+'</div></div>'; }).join("");
+    return '<div data-ufl-fam="'+fam+'" style="padding:9px 0;border-top:1px solid var(--border)">'+
+      '<div style="font-size:12.5px;font-weight:800;color:#1f2937">'+f[1]+' '+e(f[2])+'</div>'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:#374151">'+sw(famOn,"uflEdit('"+e(kid)+"','fam','"+fam+"')","The whole family")+'<span>The whole family</span>'+
+        '<span style="width:10px"></span>'+sw(kidOn,"uflEdit('"+e(kid)+"','kid','"+fam+"')",nm)+'<span>'+nm+(own?' <span style="font-weight:700;font-size:9.5px;background:#e0e7ff;color:#3730a3;padding:1px 7px;border-radius:20px">'+nm+'’s own</span>':'')+'</span></div>'+rows+'</div>';
+  }).join("");
+  return '<div id="ufl-card" style="margin-top:16px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:14px;padding:12px 14px">'+
+    '<div style="font-size:12px;font-weight:800;color:#3730a3">\u{1F9ED} Unit paths <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#3730a3;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px">Inside a family of units, the next unit can start by itself, right after a drill is saved, when a child is ready for it. Each family of units is on unless you turn it off here. A child already on a unit keeps their place, and only one new unit starts in a day. Reading has its own card.</div>'+
+    parts+
+    ((typeof _dryRun==="function"&&_dryRun())?'<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run. Nothing is saved.</div>':'')+
+  '</div>';
+}
+// The hooks: each wraps a function that is already there, so no other block's lines change.
+const uflSaAfter0=saAfterDrill;
+saAfterDrill=function(kid){ const r=uflSaAfter0(kid); try{ uflAfterDrill(kid); }catch(e){} return r; };   // after the reading path and the weekly feed have had their turn
+const uflSaMom0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=uflMomDayHtml(); }catch(e){} return uflSaMom0()+a; };
+const uflUgpCard0=ugpCardHtml;
+ugpCardHtml=function(kid){ let a=""; try{ a=uflCardHtml(kid); }catch(e){} return uflUgpCard0(kid)+a; };
+// UNITFLOW_END
 // SURVEYMAP_START — 🧭 one place that says, for every ready-made unit, which SUBJECT a mom would file it under and which stage a
 // child of each grade starts it at (Andrew 2026-12-24, on the plan for a new family's set-up survey: "it would have almost like a
 // little survey for the mom that goes through, like, do you want this unit or do you have your own? … very simple and very easy to
@@ -70893,7 +71325,8 @@ ugpCardHtml=function(kid){ let a=""; try{ a=rfCardHtml(kid); }catch(e){} return 
 //    shapes". Every family sits in exactly one row.
 //  • THE STARTING STAGE (svmStart) is not kept here. It is read from where it already lives: the unit's own record
 //    (gradeStart:{ "3":{stage:8,what:"…"} }, any grade from "PreK" to "12"), then the 1st–2nd list (GRADEUNITS), then the
-//    Pre-K / K list (PKUNITS). So the survey and the 🌱 buttons can never disagree about a stage.
+//    Pre-K / K list (PKUNITS). So the survey and the 🌱 buttons can never disagree about a stage. Today the grade starts table
+//    (the block right after the weekly feed) puts every unit's stages on its record, so a new unit joins with ONE ROW THERE.
 //  • HOW A NEW UNIT JOINS THE SURVEY — on its own STARTER_UNITS record, no line here changes:
 //      family:"<key from UFAM_LIST>"                       → its subject row
 //      gradeStart:{ "<grade>":{stage:<n>, what:"<plain words>"} }   → the grades it is offered to, and where each starts
@@ -70914,16 +71347,8 @@ const SVM_GRADES=["PreK","K","1","2","3","4","5","6","7","8","9","10","11","12"]
 const SVM_NOSTART={   // ready-made units WITH STAGES that no grade starts by itself, and why (plain names, as UNITFAM writes them: no underscores, no
   // "path"). A unit without stages (a side interest such as rocks or cats) has no stage to start at and is not on this table.
   "all about spelling":"needs the family\u2019s own All About Spelling book",
-  "word roots":"joins through its own hook-up step",
-  "first words":"a hook-up for a child who already has the Sight Words deck",
   "language arts":"the older grammar cards, started by Mom",
   "us":"started by Mom, with the family\u2019s own state",
-  "muldiv":"waiting for its starting stage by grade (the 3rd\u20134th one-tap pass adds gradeStart to its record, then this line goes)",
-  "world history":"waiting for its starting stage by grade (the 3rd\u20134th one-tap pass adds gradeStart to its record, then this line goes)",
-  "la next":"waiting for its starting stage by grade (the 3rd\u20134th one-tap pass adds gradeStart to its record, then this line goes)",
-  "health safety":"waiting for its starting stage by grade (the 3rd\u20134th one-tap pass adds gradeStart to its record, then this line goes)",
-  "fractions":"waiting for its starting stage by grade (the 3rd\u20134th one-tap pass adds gradeStart to its record, then this line goes)",
-  "spelling":"waiting for its starting stage by grade (the 3rd\u20134th one-tap pass adds gradeStart to its record, then this line goes)",
   "nc envirothon":"a team competition, started by its teacher"
 };
 function svmPlain(id){ return String(id||"").replace(/_path$/,"").replace(/_/g," "); }
@@ -71041,6 +71466,184 @@ function nbFirstWeekHtml(kid){
 const nbFirstWeekSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return nbFirstWeekSetupRow0(kid)+nbFirstWeekHtml(kid); };
 // NBFIRSTWEEK_END
+// PLAINWEEK_START — 🗓 school weeks for a family with no lesson book (her "build steps 1 to 4", 2026-12-24, of the plan "Practice
+// week without lessons"; Andrew's ask the same day: a family should be able to use just the notebooks for "summer practice if
+// they have public school kids, or like a daily practice", or as unschoolers). The walk through the app as a brand-new family
+// (2026-12-24) found that a school week only exists once a subject with lessons in order is on the schedule: nothing else ever
+// writes a row into the plan, and with no dated row today is in no week (weekNumForDate), so the Schedule stays empty, the
+// notebook has no daily pages and no drill card shows. But a week needs only the ROWS, not lessons in them — the Builder already
+// writes empty {week,date} rows to keep a plan continuous, and the app as it is builds a full week of daily things from rows
+// like that (pinned by test_plain_week.js, step 1). So this block only LAYS those rows, when Mom asks:
+//   · Mom's Day ▸ 📅 Heads-up shows the card "🗓 Start our school weeks" ONLY to Mom and ONLY while the family's plan has no week
+//     and no dated row at all (pwShow). A family that is already going never sees it, and nothing here runs for it.
+//   · She picks the first Monday and the days (Mon–Fri to start; her "yes agreed" 2026-12-24) and taps Start our weeks: ONE
+//     targeted multi-path update under curriculum/ — lessons/<kid>/<n> = {week,date} and weekDays/<kid>/"Wk w" for every child,
+//     PW_WEEKS weeks ahead (26; "your reccommendation"), plainWeeks = {on,start,days,weeks,at} and lastEdit. A child who already
+//     has a dated row is left alone (one row per date — the Builder's rule). No whole-node write; nothing in ?dryrun=1.
+//   · The first week then builds itself: the write comes back to this device and FIRSTWEEKASK asks the usual self-build. No
+//     line of the generator, the day start, the school-end guard or the re-lay changes, and this block calls none of them.
+//   · The Notebook tab's 🧭 "Before the first week" note gains one line that says where the card is.
+// The week needs one daily thing in the plan (a notebook, a daily subject): with none the card says so and the button waits.
+// Not here yet (steps 3 and 4): adding more rows before the 26 weeks run out, and keeping the Builder's trim off these rows.
+const PW_WEEKS=26;
+const PW_DAYS=["mon","tue","wed","thu","fri","sat"], PW_DAY_NAME={mon:"Mon",tue:"Tue",wed:"Wed",thu:"Thu",fri:"Fri",sat:"Sat"};
+const PW_DEF=["mon","tue","wed","thu","fri"];
+let pwDaysPick=null, pwStartPick=null, pwMsg="";
+function pwIso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function pwDate(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); if(!m) return null; const d=new Date(parseInt(m[1],10),parseInt(m[2],10)-1,parseInt(m[3],10),12,0,0,0); return isNaN(d.getTime())?null:d; }
+// pure: the Monday of the week a date is in; a Sunday belongs to the coming week (WKB: Sunday is prep day)
+function pwMonday(iso){ const d=pwDate(iso); if(!d) return null; const g=d.getDay(); d.setDate(d.getDate()+(g===0?1:-(g-1))); return pwIso(d); }
+// pure: the rows. kids = every child of the family; has(kid) → true when the child already has a dated row (left alone).
+// → {up:{path:value}, rows:{kid:{n:{week,date}}}, weekDays:{kid:{"Wk w":[n,…]}}, kids:[…], days:n} — paths are under curriculum/
+function pwPlan(startIso,days,weeks,kids,has){
+  const mon=pwMonday(startIso), out={up:{},rows:{},weekDays:{},kids:[],days:0}; if(!mon) return out;
+  const pick=PW_DAYS.filter(function(d){ return (days||[]).indexOf(d)>=0; }); if(!pick.length) return out;
+  const W=Math.max(1,Math.min(60,parseInt(weeks,10)||0));
+  (kids||[]).forEach(function(kid){
+    if(typeof has==="function"&&has(kid)) return;
+    const rows={}, wd={}; let n=0;
+    for(let w=1;w<=W;w++){ const lbl="Wk "+w, arr=[];
+      pick.forEach(function(dn){ const d=pwDate(mon); d.setDate(d.getDate()+(w-1)*7+PW_DAYS.indexOf(dn)); n++; rows[n]={week:lbl,date:pwIso(d)}; arr.push(n); out.up["lessons/"+kid+"/"+n]=rows[n]; });
+      wd[lbl]=arr; out.up["weekDays/"+kid+"/"+lbl]=arr; }
+    out.rows[kid]=rows; out.weekDays[kid]=wd; out.kids.push(kid); out.days=n;
+  });
+  return out;
+}
+function pwKidHasRows(kid){ try{ const L=((currData||{}).lessons||{})[kid]; if(!L) return false; return Object.keys(L).some(function(dn){ return !!(L[dn]&&L[dn].date); }); }catch(e){ return true; } }
+function pwKids(){ try{ return (typeof ROSTER!=="undefined"?ROSTER:[]).slice(); }catch(e){ return []; } }
+// one daily thing in the plan (not paused) — without one the app builds no week at all
+function pwHasDaily(){ try{ const S=(currData||{}).subjects||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).some(function(sk){ const s=S[k][sk]; return !!(s&&!s.paused&&s.tracking==="daily"); }); }); }catch(e){ return false; } }
+// Mom only, a school family only, the plan has answered, and it holds no week and no dated row at all
+function pwShow(){
+  try{
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;
+    if(!momHere()) return false;
+    if(typeof fbCurrLoaded==="undefined"||!fbCurrLoaded||!currData) return false;
+    if(typeof _maxPlanWeek!=="function"||_maxPlanWeek()!==0) return false;
+    if(pwKids().some(pwKidHasRows)) return false;
+    return pwKids().length>0;
+  }catch(e){ return false; }
+}
+function pwStart(){ return pwMonday(pwStartPick||_todayStr()); }
+function pwDays(){ return (pwDaysPick||PW_DEF).slice(); }
+function pwSetStart(v){ if(!pwShow()) return; const m=pwMonday(v); if(m){ pwStartPick=m; pwMsg=""; } renderAll(); }
+function pwToggle(d){ if(!pwShow()||PW_DAYS.indexOf(d)<0) return; const a=pwDays(), i=a.indexOf(d); if(i>=0) a.splice(i,1); else a.push(d); pwDaysPick=PW_DAYS.filter(function(x){ return a.indexOf(x)>=0; }); pwMsg=""; renderAll(); }
+// Start our weeks: the one write
+function pwGo(){
+  const say=function(m){ pwMsg=m; renderAll(); return false; };
+  if(!pwShow()) return false;
+  if(!pwHasDaily()) return say("First put one daily thing on a child’s week, like the notebook. Then come back here.");
+  const days=pwDays(); if(!days.length) return say("Pick at least one day.");
+  const start=pwStart(); if(!start) return say("Pick the first Monday.");
+  const p=pwPlan(start,days,PW_WEEKS,pwKids(),pwKidHasRows);
+  if(!p.kids.length) return say("Nothing to start: every child already has school days.");
+  const at=new Date().toISOString(), rec={on:true,start:start,days:days,weeks:PW_WEEKS,at:at};
+  const up=Object.assign({},p.up); up["plainWeeks"]=rec; up["lastEdit"]=at;
+  if(!db||_dryRun()){ try{ dbg("dryrun: would start school weeks — "+Object.keys(up).length+" paths under curriculum, from "+start); }catch(e){} return say("Practice run: nothing was saved."); }
+  // this device's copy first (its own write comes back as an echo, which the plan listener does not copy)
+  if(!currData.lessons) currData.lessons={}; if(!currData.weekDays) currData.weekDays={};
+  p.kids.forEach(function(kid){ currData.lessons[kid]=p.rows[kid]; currData.weekDays[kid]=p.weekDays[kid]; });
+  currData.plainWeeks=rec; currData.lastEdit=at;
+  try{ if(typeof buildCurrPaceCum==="function") buildCurrPaceCum(); }catch(e){}
+  db.ref("curriculum").update(up).catch(function(err){ try{ dbg("start school weeks: write failed: "+(err&&err.message)); if(typeof gwShowToast==="function") gwShowToast("⚠ Not saved. Check the connection and open the app again."); }catch(e){} });
+  pwMsg=""; pwStartPick=null; pwDaysPick=null;
+  try{ if(typeof gwShowToast==="function") gwShowToast("✓ Your school weeks are started. The first week shows on the Schedule in a moment."); }catch(e){}
+  renderAll();
+  return true;
+}
+function pwNice(iso){ try{ const d=pwDate(iso); return d?d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}):""; }catch(e){ return ""; } }
+function pwMomDayHtml(){
+  try{
+    if(!pwShow()) return "";
+    const start=pwStart(), days=pwDays(), daily=pwHasDaily();
+    const chip=function(d){ const on=days.indexOf(d)>=0; return '<button onclick="pwToggle(\''+d+'\')" style="border:1.5px solid '+(on?'#4338ca':'#c7d2fe')+';background:'+(on?'#4338ca':'#fff')+';color:'+(on?'#fff':'#3730a3')+';border-radius:16px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+PW_DAY_NAME[d]+'</button>'; };
+    let h='<div id="pw-card" style="margin:8px 12px;padding:12px;border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px">'+
+      '<div style="font-size:13px;font-weight:800;color:#3730a3;margin-bottom:4px">🗓 Start our school weeks</div>'+
+      '<div style="font-size:12px;color:#1f2937;line-height:1.5">There is no school week yet. If your family uses the notebooks and card practice without a lesson book, start your weeks here. You can still add a lesson subject later.</div>';
+    if(!daily) h+='<div style="font-size:12px;color:#92400e;line-height:1.5;margin-top:6px">First put one daily thing on a child’s week, like the notebook. <button onclick="mpSchoolOpen(\'curriculum\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:12px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Open Curriculum</button></div>';
+    h+='<div style="margin-top:8px;font-size:12px;font-weight:800;color:#3730a3">First week</div>'+
+      '<div style="margin-top:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><input type="date" value="'+esc(start||"")+'" onchange="pwSetStart(this.value)" style="border:1.5px solid #c7d2fe;border-radius:8px;padding:5px 8px;font-size:12px;font-family:\'DM Sans\',sans-serif">'+
+      '<span style="font-size:12px;color:#1f2937">Week 1 starts '+esc(pwNice(start))+'.</span></div>'+
+      '<div style="margin-top:8px;font-size:12px;font-weight:800;color:#3730a3">School days</div>'+
+      '<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">'+PW_DAYS.map(chip).join("")+'</div>';
+    if(pwMsg) h+='<div style="margin-top:8px;font-size:12px;font-weight:700;color:#b45309">'+esc(pwMsg)+'</div>';
+    h+='<button onclick="pwGo()" style="margin-top:10px;border:none;background:'+(daily?'#4338ca':'#a5b4fc')+';color:#fff;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Start our weeks</button>'+
+      '<div style="margin-top:6px;font-size:11px;color:#4b5563;line-height:1.4">This makes school days for every child for the next '+PW_WEEKS+' weeks. Holidays and days off still come from the calendar.</div></div>';
+    return h;
+  }catch(e){ return ""; }
+}
+function pwNbLineHtml(kid){
+  try{
+    if(!kid||!pwShow()) return "";
+    return '<div id="pw-nbline" style="margin-top:6px;padding:8px 12px;border-radius:12px;background:#eef2ff;border:1.5px dashed #a5b4fc;font-size:11.5px;color:#1f2937;line-height:1.5">🗓 No lesson book, only the notebooks and card practice? Start your school weeks in Mom’s Day, under 📅 Heads-up.</div>';
+  }catch(e){ return ""; }
+}
+// The hooks: each chains to whatever is there, and this runs after it.
+const pwMomDay0=saMomDayHtml;
+saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml(); }catch(e){} return pwMomDay0()+a; };
+const pwSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return pwSetupRow0(kid)+pwNbLineHtml(kid); };
+// PLAINWEEK_END
+// PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
+// plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
+// "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
+// not fit wait their turn, but only when the app passes ctx.pageTurns = { on:true, perDay:N }. This block is that hand-over:
+//   • the setting is notebookSettings/<kid>/pageTurns = { on, perDay }. Nothing saved = the grade's number (3 for Pre-K and K,
+//     4 for 1st to 4th, 5 for 5th up) and PTW_START_ON (on: her pick 2026-12-24, "On for every child", on the card "Start
+//     pages-a-day on for every child, or off until you turn it on?"). Mom turns it off for one child with the switch.
+//   • haNbContext hands it to the builder, so the print-out, Look first and the tablet notebook all follow the one setting.
+//   • the row sits on the 🎛 Customize card and shows only inside Mom's Day (her rule 2026-12-24: "moms day should have all mom
+//     settings"). It has the switch, minus and plus for the number, and the pages that wait this week. The Pace page can call
+//     ptwRowHtml(kid) for the same row.
+// A tap writes the one field it changes (…/pageTurns/on or …/pageTurns/perDay), Mom only, never in ?dryrun=1. Nothing on load.
+const PTW_START_ON=true, PTW_MIN=2, PTW_MAX=8;
+function ptwGradeNum(kid){
+  try{ const lv=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null, k=lv?lv.key:"";
+    if(k==="PreK"||k==="K") return 3; const n=parseInt(k,10); if(n>=5) return 5; return 4; }catch(e){ return 4; }
+}
+function ptwOf(kid){
+  let s={}; try{ s=(((notebookSettings||{})[kid])||{}).pageTurns||{}; }catch(e){}
+  const n=parseInt(s.perDay,10), saved=(n>=PTW_MIN&&n<=PTW_MAX);
+  return { on:(typeof s.on==="boolean")?s.on:PTW_START_ON, perDay:saved?n:ptwGradeNum(kid), from:saved?"saved":"grade" };
+}
+function ptwSet(kid,field,val){ if(!momHere()) return;
+  if(field==="on") val=(val===true); else if(field==="perDay"){ val=parseInt(val,10); if(!(val>=PTW_MIN&&val<=PTW_MAX)) return; } else return;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].pageTurns) notebookSettings[kid].pageTurns={};
+  notebookSettings[kid].pageTurns[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/pageTurns/"+field).set(val); }catch(e){}   // one field, one path
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+function ptwWaiting(kid){
+  try{ const N=window.HoweNotebooks; if(!N||typeof N.generate!=="function"||!ptwOf(kid).on) return null;
+    const out=N.generate(kid,haNbContext(kid)); return (out&&out.pageTurns)?out.pageTurns:null; }catch(e){ return null; }
+}
+function ptwRowHtml(kid){
+  try{
+    if(typeof mdFrameOn!=="function"||!mdFrameOn("notebook")) return "";
+    const P=ptwOf(kid), arg=esc(String(kid).replace(/\\/g,"\\\\").replace(/'/g,"\\'")), nm=esc(cap(kid));
+    const step=function(d,label){ const to=P.perDay+d, ok=(to>=PTW_MIN&&to<=PTW_MAX);
+      return '<button '+(ok?'onclick="ptwSet(\''+arg+'\',\'perDay\','+to+')"':'disabled')+' title="'+label+'" style="width:26px;height:26px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;font-size:15px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0;color:#1f2937">'+(d<0?'−':'+')+'</button>'; };
+    let wait="";
+    if(P.on){ const W=ptwWaiting(kid), w=(W&&Array.isArray(W.waiting))?W.waiting:[];
+      wait='<div id="ptw-wait" style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px">'+(w.length?'⏳ Waiting for a turn this week: <b style="color:#1f2937">'+w.map(esc).join(", ")+'</b>. They come back in a later week.':'Every page has a place this week. Nothing waits.')+'</div>'; }
+    return '<div id="ptw-row" style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;margin-top:8px;border-top:1px solid var(--border)">'+
+        '<button onclick="ptwSet(\''+arg+'\',\'on\','+(P.on?'false':'true')+')" title="'+(P.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(P.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0;margin-top:3px"><span style="position:absolute;top:2px;'+(P.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
+        '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;line-height:1.35;color:#1f2937"><b>📄 Pages a day</b>'+
+          step(-1,"One page fewer a day")+'<b id="ptw-n" style="min-width:14px;text-align:center;font-size:13px">'+P.perDay+'</b>'+step(1,"One page more a day")+
+          (P.from==="grade"?'<span style="font-size:10.5px;color:var(--muted)">(the usual for '+nm+'’s grade)</span>':'')+'</div>'+
+          '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:3px">'+(P.on?nm+' gets up to '+P.perDay+' pages to work on each school day. When there are more unit pages than places, they take turns week by week.':'Off: every unit page prints every week. Turn on to give '+nm+' a set number of pages each school day, with extra unit pages taking turns.')+' My week and the quick daily sheets do not count.</div>'+wait+
+        '</div></div>';
+  }catch(e){ return ""; }
+}
+const ptwNbContext0=haNbContext;
+haNbContext=function(kid){ const c=ptwNbContext0(kid);
+  try{ if(c&&typeof c==="object"){ const P=ptwOf(kid); c.pageTurns={on:P.on===true,perDay:P.perDay}; } }catch(e){}
+  return c; };
+const ptwSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return ptwSetupRow0(kid)+ptwRowHtml(kid); };
+// PAGETURNS_WIRE_END
 // MEMPATH_START — 🎤 the Memory Path card (Andrew 2026-12-24, "send out tons of sessions and get all the things built", on the
 // missing-subjects list: memory work where "the family picks built-in public-domain poems or types its own verse or hymn", with
 // a recite card in the drill and a page shaped like the About Me path; and the same day: "also other things in memory, like
@@ -71064,6 +71667,12 @@ let memwUi={kid:"",open:"",grp:"r1"};   // the open picker on this device only �
 function memwSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).memPath; return (s&&typeof s==="object")?s:{}; }
 function memwOn(kid){ return memwSaved(kid).on===true; }
 function memwApi(){ try{ return (typeof window!=="undefined"&&window.HoweMemPath)||null; }catch(e){ return null; } }
+// MEMFAITH — her answer 2026-12-24: "we are secular and kinda wanna keep it secular if possible … on the questionaire it can be set to
+// secular or christianity". A group tagged faith:"christian" (Verses and hymns) is offered only when the setup survey's family
+// setting says so; svyFaith() arrives with the survey (settings/setup/faith), so until then, and when unset, a family reads secular.
+// Read each time the picker is drawn, never saved. A piece already on a child's list stays; typing our own always works.
+function memwFaith(kid){ try{ return (typeof svyFaith==="function"&&svyFaith(kid)==="christian")?"christian":"secular"; }catch(e){ return "secular"; } }
+function memwGroups(kid,A){ const f=memwFaith(kid); return (A.groups||[]).filter(g=>!g.faith||g.faith===f); }
 function memwLv(n){ n=parseInt(n,10); return n>=1&&n<=6?n:1; }
 // what Mom typed, made safe to keep and to show: no < >, tidy spaces, at most two blank lines in a row, a length cap
 function memwClean(t,max){ return String(t==null?"":t).replace(/[<>]/g,"").replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/ ?\n ?/g,"\n").replace(/\n{3,}/g,"\n\n").trim().slice(0,max); }
@@ -71146,8 +71755,8 @@ function memwCardHtml(kid){
   h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+btn("memwOpen('"+kid+"','pick')",(memwUi.kid===kid&&memwUi.open==="pick"?'▾ ':'＋ ')+'Pick a poem or verse',false)+btn("memwOpen('"+kid+"','own')",(memwUi.kid===kid&&memwUi.open==="own"?'▾ ':'✍️ ')+'Type our own',false)+'</div>';
   if(memwUi.kid===kid&&memwUi.open==="pick"){
     if(!A||!Array.isArray(A.groups)||!Array.isArray(A.pieces)) h+='<div style="font-size:11.5px;color:var(--muted);padding:8px 0">Getting the list…</div>';
-    else{ const g=A.groups.find(x=>x.key===memwUi.grp)||A.groups[0], have=S.list||{};
-      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+A.groups.map(x=>'<button onclick="memwGrp(\''+kid+'\',\''+x.key+'\')" aria-pressed="'+(x.key===g.key)+'" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1.5px solid '+(x.key===g.key?'#4338ca':'var(--border)')+';background:'+(x.key===g.key?'#4338ca':'#fff')+';color:'+(x.key===g.key?'#fff':'#374151')+';font-size:11.5px;font-weight:700;cursor:pointer;'+F+'">'+esc(x.emoji+' '+x.label)+'</button>').join("")+'</div>'+
+    else{ const GS=memwGroups(kid,A), g=GS.find(x=>x.key===memwUi.grp)||GS[0], have=S.list||{};
+      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+GS.map(x=>'<button onclick="memwGrp(\''+kid+'\',\''+x.key+'\')" aria-pressed="'+(x.key===g.key)+'" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1.5px solid '+(x.key===g.key?'#4338ca':'var(--border)')+';background:'+(x.key===g.key?'#4338ca':'#fff')+';color:'+(x.key===g.key?'#fff':'#374151')+';font-size:11.5px;font-weight:700;cursor:pointer;'+F+'">'+esc(x.emoji+' '+x.label)+'</button>').join("")+'</div>'+
         '<div style="font-size:10.5px;color:var(--muted);margin-top:6px">'+esc(g.label)+' — a good fit for '+esc(g.who)+'. Any child can learn any piece.</div>'+
         '<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">'+A.pieces.filter(p=>p.group===g.key).map(p=>{ const got=!!have[p.id];
           return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:9px;border:1px solid var(--border);background:#fff"><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#1f2937">'+esc(p.title)+(p.by?' <span style="font-weight:600;color:var(--muted)">· '+esc(p.by)+'</span>':'')+'</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(String(p.text).split("\n")[0])+' … '+String(p.text).split("\n").filter(Boolean).length+' lines</div></div>'+
@@ -71311,7 +71920,7 @@ function nbCustomCardHtml(kid,p){
 // path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
 // ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
 // pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
-// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7). Nothing else, never the whole node.
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
 const WRITEPATH_STEPS=7;
 function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
 function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
@@ -71349,8 +71958,34 @@ function nbWrPathCardHtml(kid){
   }
   return h+'</div>';
 }
+// 📏 A child's own writing line size (her answer 2026-12-24 to "writing lines by grade": "yes but allow it to be changed per child even
+// if in another grade level"). ONE setting for every page that follows it: the Writing path pages and the 1st–2nd pages (notebooks.js
+// reads it through window.haWriteLinesOf → ctx.writeLines). Mom only, here in Mom's Day ▸ School ▸ Notebooks. Writes (db && !_dryRun()):
+// notebookSettings/<kid>/writeLines = "wide" | "regular" | "narrow" | "single", or removed for "by grade". Nothing else.
+const WRITELINES=[["","By grade","the notebook picks from the grade"],["wide","Wide","double lines, most room — K and 1st"],["regular","Regular","double lines — 2nd"],["narrow","Narrow","double lines — 3rd"],["single","Single","plain lines — 4th and up"]];
+function nbWriteLinesOf(kid){ const v=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writeLines; return WRITELINES.some(o=>o[0]&&o[0]===v)?v:""; }
+window.haWriteLinesOf=function(kid){ return nbWriteLinesOf(kid); };   // notebooks.js wrLinesCtx reads it at build time
+function nbWriteLinesSet(kid,v){
+  if(!momHere()||!kid||!WRITELINES.some(o=>o[0]===v)) return false;
+  if(v===nbWriteLinesOf(kid)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(v) notebookSettings[kid].writeLines=v; else delete notebookSettings[kid].writeLines;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const w=db.ref("notebookSettings/"+kid+"/writeLines"); if(v) w.set(v); else w.remove(); } }catch(e){}
+  nbWrPathRepaint(); return true;
+}
+function nbWriteLinesCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const cur=nbWriteLinesOf(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  return '<div id="nbwritelines-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
+    '<div style="font-size:12.5px;font-weight:800;color:#3730a3">📏 Writing line size</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">How big the writing lines are for '+nm+' on the Writing path pages and the 1st–2nd grade pages. Leave it on By grade, or pick a size that fits '+nm+'’s handwriting, whatever the grade. The 1st–2nd pages have two sizes, wide and regular.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+WRITELINES.map(o=>{ const on=o[0]===cur;
+      return '<button onclick="nbWriteLinesSet(\''+kid+'\',\''+o[0]+'\')" aria-pressed="'+on+'" title="'+esc(o[2])+'" style="min-height:36px;padding:5px 12px;border-radius:9px;border:1.5px solid '+(on?'#4338ca':'var(--border)')+';background:'+(on?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(on?'800':'600')+';cursor:pointer;'+F+'">'+esc(o[1])+'</button>'; }).join("")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">'+esc(WRITELINES.filter(o=>o[0]===cur)[0][1]+': '+WRITELINES.filter(o=>o[0]===cur)[0][2])+'. It shows the next time the notebook is built.</div></div>';
+}
 const nbWrPathAmCard0=nbAmPathCardHtml;
-nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid); };   // the card sits right under the 🙋 About Me path card
+nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid)+nbWriteLinesCardHtml(kid); };   // the cards sit right under the 🙋 About Me path card
 // WRITEPATH_END
 // NBCURSIVE_START — ✍️ the Cursive path card (Andrew 2026-12-24, the 3rd–4th readiness report's "Missing subjects" list: "send out
 // tons of sessions and get all the things built and done"; the same day: "we use the handwritting without tears currciulum for

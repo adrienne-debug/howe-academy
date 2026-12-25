@@ -487,6 +487,7 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"notebookSettings/\"+kid+\"/ladders/\"+kind+\"/\"+field",   // NBLADDER (ladders slice 1, 2026-11-24): 📚 the Ladders card — on / lv / opt / cur, Mom only, one targeted field per write
   "\"notebookSettings/\"+kid+\"/aboutMePath/\"+field",   // NBAMPATH (2026-12-15): 🙋 the About Me path card — on (true / removed) and step (1–6), Mom only, one targeted field per write, ?dryrun=1 inert
   "\"notebookSettings/\"+kid+\"/writingPath/\"+field",   // WRITEPATH (2026-12-24): ✏️ the Writing path card — on (true / removed) and step (1–7), Mom only, one targeted field per write, ?dryrun=1 inert
+  "\"notebookSettings/\"+kid+\"/writeLines\"",   // WRITEPATH (2026-12-24): 📏 a child's own writing line size — one value set / removed, Mom only, ?dryrun=1 inert
   "\"notebookSettings/\"+kid+\"/unitFeed/\"+field",   // UNITFEED (2026-12-23): 📆 one new unit a week — on / lastAt / lastId / order / skip/<unit>, one targeted field per write, ?dryrun=1 inert
   "\"notebookSettings/\"+kid+\"/unitFeed/lastAt\"",   // UNITFEED: the transaction that claims the week
   "\"unitStudies/\"+p.id",   // UNITFEED: the create-only add of a starter unit (the 🌱 button's own step)
@@ -529,6 +530,8 @@ console.log("\n(h) no new Firebase write path in the curriculum region");
   "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/autoNext\"",   // ➡ STAGEAUTO 2026-12-18 (PR #800/#803, listed here with PACKAUTO: the list was not updated then): the row's switch — ONE set false / null; Mom only
   "\"notebookSettings/\"+kid+\"/readFlow/lastAt\"",   // 📖 READFLOW 2026-12-23: the claim for one new reading path a day — ONE transaction (outside the curriculum)
   "\"settings/readFlow\"",   // 📖 READFLOW 2026-12-23: the family's reading flow — one listener
+  "\"notebookSettings/\"+kid+\"/unitFlow/lastAt\"",   // 🧭 UNITFLOW 2026-12-24: the claim for one new unit a day — ONE transaction (outside the curriculum)
+  "\"settings/unitFlow\"",   // 🧭 UNITFLOW 2026-12-24: the family's unit-path switches — one listener (its writer is the "root" update below, one field a tap)
   "root",   // 📖 READFLOW 2026-12-23: the editor's one writer — root is settings/readFlow or notebookSettings/<kid>/readFlow; ONE targeted update of the fields tapped
   "\"unitStudies/\"+unitId+\"/kidStage/\"+kid+\"/stage\"",   // ➡ STAGEAUTO 2026-12-18: the claim before a stage starts by itself — ONE transaction
   "\"unitStudies/\"+uid+\"/breakAt\"",   // 🏖 UNITBREAK2 2026-12-04: under 🏖 Keep going on breaks, On break days: No set time / At a time — ONE set (minutes) / null; Mom only, ?dryrun=1 inert

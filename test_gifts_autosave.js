@@ -3,7 +3,7 @@
  * save button").
  *   · a tap on an option = ONE update of only what changed, at once; the sheet stays open; a typed box saves when she leaves it
  *   · a save from a typed box never redraws the sheet; Done / ✕ / a tap outside close it and keep what was typed
- *   · another device's change meanwhile stays; one log line and one "Done shopping?" at the end; a new present still needs Save
+ *   · another device's change meanwhile stays; one log line and one "Done shopping?" at the end; a new present is added when its sheet closes
  *
  *   run:  node test_gifts_autosave.js
  */
@@ -53,6 +53,6 @@ start(); T.data().items.a.paid = 99; W.gfSetDraw("status", "wrapped"); ok("a pri
 start("b"); W.gfSetDraw("status", "ordered"); ok("bought for someone still 🛒: not asked mid-edit", T.edit().kind === "item"); W.gfSave(); ok("…asked when it closes", T.edit() && T.edit().kind === "more", T.edit()); W.gfCancel();
 start(); W.gfSetDraw("status", "wrapped"); W.gfMove("a"); ok("↪ Move from the sheet: saved and logged first", T.edit().kind === "move" && logs().length === 1);
 start(); W.gfCancel(); W.gfNewItem("k_ava", "main"); W.gfSet("name", "Ball"); W.gfSetDraw("status", "here"); W.gfAutoIn();
-ok("a new present: nothing until Save, which is still there", writes.length === 0 && />Save</.test(html) && />Cancel</.test(html));
+ok("a new present: nothing until its sheet closes (Done · Don't add it)", writes.length === 0 && />Done</.test(html) && />Don't add it</.test(html));
 W.gfSave(); ok("…then ONE set", ups().length === 1 && ups()[0].op === "set" && ups()[0].val.status === "here" && /^Added: Ball/.test(logs()[0]));
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

@@ -212,7 +212,7 @@ const WORLDS = [NOW, BEF];
     const tags = [];
     for (const k of KIDS) {
       setLad(NOW, k.id, true, true);
-      const t = build(NOW, k.id, { nbPageTags: true }), P = pagesOf(t.student), paper = out[k.id + "|both"];
+      const t = build(NOW, k.id, { nbPageTags: true, pageTurns: null }) /* PAGETURNS_WIRE (2026-12-24): pages a day gives a weekly page a day; this check is of the page before that (test_page_turns.js) */, P = pagesOf(t.student), paper = out[k.id + "|both"];
       const ra = P.filter((p) => /^Read and Answer — /.test(p.lab)), nt = P.filter((p) => /^Number Thinking — /.test(p.lab));
       tags.push(k.id + ": " + P.map((p) => p.day + "/" + p.name).join(", "));
       ok(k.id + " on the tablet: each reading page tagged for its own day, the number page an any-time page of the week; every page tagged",

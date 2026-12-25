@@ -38,6 +38,10 @@ const root = el("content");
 const clone = o => JSON.parse(JSON.stringify(o));
 function reset(d, today) { S.writes.length = 0; S.toasts.length = 0; S.dry = false; S.mom = true; S.today = today || "2026-12-10"; T.setData(clone(d || {})); T.reset(); T.setRoot(root, "<nav/>"); }
 const nonLog = () => S.writes.filter(w => w.path !== "gifts/log");
+// GIFTAUTOALL (2026-12-24): each tap saves by itself, so a visit's updates are read together, as the database would end up
+const visit = () => { const o = {}; nonLog().forEach(w => Object.keys(w.val || {}).forEach(k => { const m = /^(dates\/[^/]+)\/(?:(gets)\/)?([^/]+)$/.exec(k), r = m && o[m[1]];
+  if (!r) { o[k] = w.val[k]; return; } const at = m[2] ? (r.gets = r.gets || {}) : r; if (w.val[k] == null) delete at[m[3]]; else at[m[3]] = w.val[k]; if (r.gets && !Object.keys(r.gets).length) delete r.gets; })); return o; };
+const onlyOn = p => nonLog().length > 0 && nonLog().every(w => w.op === "update" && w.path === p);
 const person = pid => (T.data().people || {})[pid] || {};
 
 const PEOPLE = () => ({
@@ -63,9 +67,10 @@ console.log("\n# the block");
   ok("the block writes nothing itself (ticks + dates ride the person's ONE update) and never calls db", !/\bwrite\(/.test(blk) && !/db\.ref/.test(blk));
   ok("no starter categories added (GF_GROUPS unchanged vs origin/main)", !MAIN || (MAIN.match(/const GF_GROUPS=[^\n]*/) || [])[0] === (SRC.match(/const GF_GROUPS=[^\n]*/) || [])[0]);
   const blockOf = (s, n) => { const i = s.indexOf("// " + n + "_START"), j = s.indexOf("// " + n + "_END"); return i >= 0 && j > i ? s.slice(i, j) : null; };
-  ok("reminders (GIFTS_REMIND) unchanged vs origin/main", !MAIN || blockOf(MAIN, "GIFTS_REMIND") === blockOf(SRC, "GIFTS_REMIND"));
-  ok("the 🎂 nudge + birthdays (GIFTS_OCC) unchanged vs origin/main", !MAIN || blockOf(MAIN, "GIFTS_OCC") === blockOf(SRC, "GIFTS_OCC"));
-  ok("Dad's sharing (GIFTS_DAD) unchanged vs origin/main", !MAIN || blockOf(MAIN, "GIFTS_DAD") === blockOf(SRC, "GIFTS_DAD"));
+  ok("nothing of PEOPLEDATES in the reminders (GIFTS_REMIND)", !!blockOf(SRC, "GIFTS_REMIND") && !/PEOPLEDATES|\bpd(Sheet|Changes|Apply|View|Ticks)\(/.test(blockOf(SRC, "GIFTS_REMIND")));   // it changes for its own reasons (GIFTWHEN)
+  // (2026-12-25: later features may change these two blocks — GIFTEACH does — so the check is that PEOPLEDATES stays out of them)
+  ok("nothing of PEOPLEDATES in the 🎂 nudge + birthdays (GIFTS_OCC)", !!blockOf(SRC, "GIFTS_OCC") && !/PEOPLEDATES|\bpd(Sheet|Changes|Apply|View|Ticks)\(/.test(blockOf(SRC, "GIFTS_OCC")));
+  ok("nothing of PEOPLEDATES in Dad's sharing (GIFTS_DAD)", !!blockOf(SRC, "GIFTS_DAD") && !/PEOPLEDATES|\bpd(Sheet|Changes|Apply|View|Ticks)\(/.test(blockOf(SRC, "GIFTS_DAD")));
   if (!MAIN) console.log("  (origin/main not readable — control checks skipped)");
 }
 
@@ -89,18 +94,17 @@ console.log("\n# ticks save to the right leaf, inside the person's ONE update");
   W.gfEditPerson("p-nan");
   ok("the form starts from what's saved", JSON.stringify(T.edit().form.bdayGets) === JSON.stringify({ card: true, call: true }));
   W.gfPdTick("b", "text"); W.gfPdTick("b", "call"); W.gfSave();
-  const w = nonLog();
-  ok("exactly ONE write, an update of gifts/people/p-nan", w.length === 1 && w[0].op === "update" && w[0].path === "gifts/people/p-nan", w);
-  const v = (w[0] || {}).val || {};
+  ok("one update of gifts/people/p-nan per tap, nothing else", nonLog().length === 2 && onlyOn("gifts/people/p-nan"), nonLog());
+  const v = visit();
   ok("…bdayGets/text = true, bdayGets/call = null, card untouched", v["bdayGets/text"] === true && v["bdayGets/call"] === null && !("bdayGets/card" in v), v);
   ok("…never a whole bdayGets object", !("bdayGets" in v));
-  ok("…the old fields ride along exactly as before", v.name === "Nana Fig" && v.group === "mom" && v.birthday === "1951-12-25" && "paper" in v && "sizes" in v && "note" in v);
+  ok("…only the ticks: no other field is sent again", Object.keys(v).length === 2, v);
   ok("this device's copy matches", JSON.stringify(person("p-nan").bdayGets) === JSON.stringify({ card: true, text: true }) && person("p-nan").birthday === "1951-12-25");
   ok("…and its log line, as before", S.writes.some(x => x.path === "gifts/log" && /Edited person: Nana Fig/.test(x.val.text)));
   S.writes.length = 0; W.gfEditPerson("p-nan"); W.gfSave();
-  ok("saving with nothing changed writes no tick leaves", !Object.keys(nonLog()[0].val).some(k => /bdayGets|dates/.test(k)));
+  ok("nothing changed → nothing written", S.writes.length === 0, S.writes);
   S.writes.length = 0; W.gfEditPerson("p-nan"); W.gfPdTick("b", "card"); W.gfPdTick("b", "text"); W.gfSave();
-  ok("unticking everything removes them all (nothing ticked is allowed)", nonLog()[0].val["bdayGets/card"] === null && nonLog()[0].val["bdayGets/text"] === null && !("bdayGets" in person("p-nan")));
+  ok("unticking everything removes them all (nothing ticked is allowed)", visit()["bdayGets/card"] === null && visit()["bdayGets/text"] === null && !("bdayGets" in person("p-nan")));
   // a kid (roster person never saved under gifts/people)
   reset(D()); delete T.data().people.k_kidB; W.gfEditPerson("k_kidB"); W.gfPdTick("b", "present"); W.gfSave();
   const kw = nonLog()[0] || {};
@@ -119,9 +123,9 @@ console.log("\n# extra dates: add · edit · remove");
   W.gfEditPerson("p-pip"); W.gfPdAdd(); W.gfPdSet(0, "m", "6"); W.gfPdSet(0, "d", "14"); W.gfPdSet(0, "y", "2001"); W.gfPdTick(0, "present"); W.gfPdTick(0, "call");
   W.gfPdAdd(); W.gfPdSet(1, "kind", "other"); W.gfPdSet(1, "label", "  Gotcha day "); W.gfPdSet(1, "m", "9"); W.gfPdSet(1, "d", "3");
   W.gfSave();
-  let v = (nonLog()[0] || {}).val || {};
+  let v = visit();
   const keys = Object.keys(v).filter(k => /^dates\//.test(k));
-  ok("one update; two new dates/<did> records", nonLog().length === 1 && keys.length === 2 && keys.every(k => /^dates\/[A-Za-z0-9-]+$/.test(k)) && keys[0] !== keys[1], keys);
+  ok("two new dates/<did> records, only on this person", onlyOn("gifts/people/p-pip") && keys.length === 2 && keys.every(k => /^dates\/[A-Za-z0-9-]+$/.test(k)) && keys[0] !== keys[1], keys);
   const recs = keys.map(k => v[k]);
   const ann = recs.find(r => r.kind === "anniversary"), oth = recs.find(r => r.kind === "other");
   ok("anniversary: date 2001-06-14, gets present + call, no label", ann && ann.date === "2001-06-14" && JSON.stringify(ann.gets) === JSON.stringify({ present: true, call: true }) && !("label" in ann) && ann.ts > 0, ann);
@@ -134,26 +138,26 @@ console.log("\n# extra dates: add · edit · remove");
   const fi = T.edit().form.dates.findIndex(x => x.id === annId);
   ok("the form reads month/day/year back", T.edit().form.dates[fi].m === "6" && T.edit().form.dates[fi].d === "14" && T.edit().form.dates[fi].y === "2001");
   W.gfPdSet(fi, "d", "15"); W.gfPdTick(fi, "call"); W.gfPdTick(fi, "text"); W.gfSave();
-  v = nonLog()[0].val;
+  v = visit();
   ok("edit: only the changed leaves — date, gets/call, gets/text", v["dates/" + annId + "/date"] === "2001-06-15" && v["dates/" + annId + "/gets/call"] === null && v["dates/" + annId + "/gets/text"] === true &&
     Object.keys(v).filter(k => /^dates\//.test(k)).length === 3, v);
   ok("…the other date untouched", !Object.keys(v).some(k => k.indexOf(othId) >= 0));
   ok("…this device's copy", person("p-pip").dates[annId].date === "2001-06-15" && JSON.stringify(person("p-pip").dates[annId].gets) === JSON.stringify({ present: true, text: true }) && person("p-pip").dates[annId].ts > 0);
   // edit: kind → other with a label; then back to anniversary drops the label
   S.writes.length = 0; W.gfEditPerson("p-pip"); let i2 = T.edit().form.dates.findIndex(x => x.id === annId);
-  W.gfPdSet(i2, "kind", "other", 1); W.gfPdSet(i2, "label", "Wedding vow day"); W.gfSave(); v = nonLog()[0].val;
+  W.gfPdSet(i2, "kind", "other", 1); W.gfPdSet(i2, "label", "Wedding vow day"); W.gfSave(); v = visit();
   ok("kind → other: kind + label leaves", v["dates/" + annId + "/kind"] === "other" && v["dates/" + annId + "/label"] === "Wedding vow day");
   S.writes.length = 0; W.gfEditPerson("p-pip"); i2 = T.edit().form.dates.findIndex(x => x.id === annId);
-  W.gfPdSet(i2, "kind", "anniversary", 1); W.gfSave(); v = nonLog()[0].val;
+  W.gfPdSet(i2, "kind", "anniversary", 1); W.gfSave(); v = visit();
   ok("back to anniversary: label = null", v["dates/" + annId + "/kind"] === "anniversary" && v["dates/" + annId + "/label"] === null && !("label" in person("p-pip").dates[annId]));
   // remove
-  S.writes.length = 0; W.gfEditPerson("p-pip"); i2 = T.edit().form.dates.findIndex(x => x.id === othId); W.gfPdDel(i2); W.gfSave(); v = nonLog()[0].val;
+  S.writes.length = 0; W.gfEditPerson("p-pip"); i2 = T.edit().form.dates.findIndex(x => x.id === othId); W.gfPdDel(i2); W.gfSave(); v = visit();
   ok("remove: dates/<did> = null, only that one", v["dates/" + othId] === null && Object.keys(v).filter(k => /^dates\//.test(k)).length === 1 && !(othId in person("p-pip").dates));
   // remove the last → the whole dates node goes from this device's copy
   S.writes.length = 0; W.gfEditPerson("p-pip"); W.gfPdDel(0); W.gfSave();
-  ok("the last date removed → no dates left on the person", nonLog()[0].val["dates/" + annId] === null && !("dates" in person("p-pip")));
+  ok("the last date removed → no dates left on the person", visit()["dates/" + annId] === null && !("dates" in person("p-pip")));
   // a date added on another device while the form was open stays
-  reset(D()); W.gfEditPerson("p-ann"); T.data().people["p-ann"].dates.d9 = { kind: "other", label: "From the iPad", date: "--04-01", ts: 9 }; W.gfPdDel(0); W.gfSave(); v = nonLog()[0].val;
+  reset(D()); W.gfEditPerson("p-ann"); T.data().people["p-ann"].dates.d9 = { kind: "other", label: "From the iPad", date: "--04-01", ts: 9 }; W.gfPdDel(0); W.gfSave(); v = visit();
   ok("a date this form never showed is never removed", v["dates/d1"] === null && !("dates/d9" in v) && person("p-ann").dates.d9 && person("p-ann").dates.d2);
   // bad date: nothing written, form stays open
   reset(D()); W.gfEditPerson("p-pip"); W.gfPdAdd(); W.gfPdSet(0, "m", "4"); W.gfPdSet(0, "d", "31"); W.gfSave();

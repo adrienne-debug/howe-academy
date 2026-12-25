@@ -2788,11 +2788,10 @@ from inside it. Nothing in it writes.
   holds the right answer for every built word by hand.
 - **Order and sources**: Common Core L.3.2e–f and L.4.2d (suffix rules, patterns, grade-level words), Words Their Way's
   "syllables and affixes" stage. No word is also a Word Families spelling word.
-- **The built-in 40-word 4th grade list** (`MAST_ELLIS_BANK.Spelling`) is all in stages 5–7. `UA_ATTACH.spelling_path` has one
-  getter row (`ellis`) → `splSpec` = `{stage: splHeldStage, fill, strayOk, keepLater}`. `splHeldStage(u,kid)` = the first stage
-  the kid holds a word of (a card or the built-in list); none → 1. For that list it is 5. Hook-up writes (UNITATTACH's own, on
-  Mom's Yes, never in ?dryrun=1): enrolled + kidStage + the stage's words the list lacks, appended. Never a card, deck style,
-  start count or notebookSettings. Stages 1–4 count as known for that kid; Mom can move the stage back on the unit.
+- **The built-in 40-word 4th grade list** (`MAST_ELLIS_BANK.Spelling`) is all in stages 5–7 (same deck + same word = the
+  same card). **No hook-up row** (NOHOOK, Andrew 2026-12-24: he stays on All About Spelling, "so we never hook him to our
+  Spelling Path. Right?" — "right"). The first build (PR #892) had `UA_ATTACH.spelling_path` with a getter row and
+  `splSpec` / `splHeldStage`; all three are gone. Any kid joins with the stock ＋ Kid.
 - **Left out on purpose**: words that sound alike (their / there, to / too / two). A spell card only says the word (mastSpeak
   with the slow voice, in the drill, the study sitting, the quiz list and the Build it game), so the kid cannot tell which is
   asked. It needs "say it in a sentence" in those places first. The built-in list's own weight and through stay (already his cards).
@@ -2892,6 +2891,27 @@ get it all into units", and on overlaps: "make sure current families have credit
 - Hooks, each one guarded line: `utsLibraryHTML`, `utsKidHTML` (order + two headings), `_starterUnitsHtml` (order + heading).
   Without the block every screen draws as before. `ufamGroups(units)` → `[{id,label,units}]` for any other screen.
 - Test: `test_unit_families.js`.
+
+## UNITFLOW
+
+- 🧭 Unit paths (Andrew 2026-12-24): inside a family of units (UNITFAM) the next unit starts by itself when a child is ready,
+  the way the reading paths do. Reading keeps its own flow; this block (index.html, right after the reading flow's block) is
+  for every other family. ON unless Mom turns a family off (her answer 2026-12-24); a subject the setup survey marks "own" or "skip" is never started (`svmRowOf(unit)` + `svySubject(kid,row)`, the survey's readers, behind typeof guards).
+- A step = start one unit at a stage once another unit has got far enough. `UFL_STEPS` lists the steps for units in the app
+  today (short names, as in UNITFAM). **A new unit joins from its own starter record:** `family:"<key>"` plus
+  `flowAfter:{unit:"<id>", stage:<n>, level:"start"|"half"|"most"|"done"}` and, if not its first stage, `flowStage:<n>`.
+- Switches: `settings/unitFlow/<family>/on` (the family, saved only as false), `notebookSettings/<kid>/unitFlow/<family>/on` (one child, only kept
+  when it differs from the family), `settings/unitFlow/<family>/off/<unit id>` (one step). One writer, `uflSave`: one targeted
+  update of the field tapped.
+- Start: after a drill save, AFTER the reading path and the weekly unit feed. Claim = transaction on
+  `notebookSettings/<kid>/unitFlow/lastAt`; one new unit a day per child across all three starters (`uflDayUsed`). Then the
+  Units tab's own start (`_ustApply` + `_ustWrite`), unit added create-only if the family lacks it; kidStage gets `autoAt` +
+  `flow:true`. Holds while `UFL_CAP` (8) of that family's cards are being learned.
+- Left alone: a child already in the unit, a deck with any card, hook-up units, a child PLACED past the waiting stage (a child
+  who moved up from that stage here, kidStage.from, still counts as having finished it).
+- Card: 🧭 Unit paths on the Notebook tab (Mom only), under the cards that were there; a box in Mom's Day ▸ 📅 Heads-up.
+- Test: `test_unit_flow.js`; fixture `test_fixtures/unit_flow_out.js` (block + the one `uflListen` hook line).
+  `test_stage_auto.js` and `test_unit_families.js` take it out first.
 
 ## LAFIRST
 
@@ -3216,6 +3236,10 @@ row in the Units list: the family picks or types its pieces, and each skill kind
 - `window.haMemPathOf(kid)` → `{on, cur, fresh, has, wait, sk}`. `cur` is the piece whose card is in `introduction` (else the
   first with no card yet); learned ones are `fresh`. The page follows the drill; there is no "next" button.
 
+- MEMFAITH (2026-12-24, inside this block): a group tagged `faith:"christian"` in notebooks.js (Verses and hymns) is offered in the
+  picker only when the setup survey's `svyFaith(kid)` says "christian" (guarded; missing or unset reads secular). Read at draw
+  time, never saved. A piece already on a child's list stays; typing our own always works.
+
 ## NB_MEMPATH
 
 - notebooks.js `NB_MEMPATH` sits right before `NBAMPATH_START` and wraps `amAppend` (no line outside the block). Exports
@@ -3237,3 +3261,45 @@ row in the Units list: the family picks or types its pieces, and each skill kind
 - Mom's own switch (on saved as true) wins. Guide line + `nbWaiting` (wrapped) name what waits.
 - Joins the build by wrapping `lurBuild` (no new line in generate()). Fixture `test_fixtures/lib34_rule_out.js` (.nb);
   tests that pin `lurBuild` / `nbWaiting` or build a bare 3rd–4th notebook take it out first. Test: `test_lib34_rule.js`.
+## GRADESTARTS
+
+(New block, 2026-12-24, right after UNITFEED.) Andrew's 3rd–4th build, piece 14. One table, `GST_AT`: unit → grade
+("PreK", "K", "1" … "8") → { stage, what, later }. Each ready-made unit's record gets `gradeStart` = its own record's, then
+the table, then its `GRU_LIST` row (1st–2nd) on top. `GRU_GRADES` gains "3" and "4", so the 🌱 one-tap start and the weekly
+feed serve 3rd and 4th graders (two taps; first tap 25 new cards or fewer).
+- A NEW UNIT: add one row to `GST_AT` (later:true for the second tap). Do not put gradeStart on the unit's own record.
+  A row goes by the unit id without the ending "_path" or "_starters" (so a unit's own "no trace left" fixture check stays true).
+- `gruRows` is replaced here (GRU_LIST units first, then the starter list's order; only the grades the button serves).
+- `gruPlanAll` and `ufAll` are wrapped: a subject the setup survey marks "own" or "skip" (`svySubject` / `svmRowOf`, guarded)
+  is not started. `ufAll` for grades 3–4 is this block's own copy of the feed's list.
+- All About Spelling has no grade start on purpose (needs the book). Lazy units (US Path, Language Arts) are not in the table.
+- Test `test_grade_starts.js`; fixture `test_fixtures/grade_starts_out.js` (controlChain "2026-12-26a": it comes out before every unit fixture).
+
+## FAITHCARDS
+
+✝ A unit card for one family version, secular or Christian (index.html, right after WORLDHIST_END; her words 2026-12-24 on the
+World History cards about religion: one family setting, picked in the setup survey).
+
+- The setting is the survey's: `svyFaith()` returns "secular" or "christian", saved at `settings/setup/faith`, written only by
+  the survey. `faithNow()` reads it behind a typeof guard; nothing saved or no survey yet reads "secular" (Howe).
+- A card with `faith:"christian"` or `faith:"secular"` is for that version only; no tag = every family. `faithOk(card)`.
+- The unit's record always holds every card (the choice is never frozen into a family's saved copy). The filter is where a
+  stage's cards are read for a child: the block wraps `_ustCards` (`_ustCardsAll` = the unfiltered one), so starting a stage,
+  moving up, the check-up and "already done" all leave the other version's cards out. No shared line changes.
+- A card a child already has is never taken away. A change of the setting counts from the next stage a child starts.
+- First user, the World History Path (card tuple's 8th item): secular = "Jesus of Nazareth"; Christian = "Jesus Christ" in its
+  place + Abraham, Moses and the Exodus, King David, The first Christians, Apostle Paul. Its starterVer is 2. The notebook's
+  timeline table lists all of them; the page only ever prints cards the child has, so it needs no filter.
+- Not filtered: card counts shown on the Units tab and the unit's own card list for Mom (they show the whole record).
+- Test: test_faith_cards.js. Fixture: test_fixtures/faith_cards_out.js (controlChain "2026-12-24x").
+
+## LIB34MATH
+
+(New block in notebooks.js, 2026-12-24, right under LIB34RULE.) Andrew's 3rd–4th build, piece 13. The 📚 3rd–4th library
+notebook's daily page gets a "Today's math" card: three of the child's own cards from the math decks (`LTM_DECKS`), the ones
+being learned first, then the ones missed lately, then the rest in turn (a card asked today goes to the back of the line; at
+most two from one deck a day). Parked cards and picture questions (`LTM_PICTURE`) are left out. Answers go on the parent guide
+only, one line per day. A child with no such card gets nothing.
+- Joins through `lurBuild` (wrapped), `lbDailyPage` (the card rides in `o.strip`) and `lbGuidePage`. No shared line edited.
+- A NEW MATH DECK: add its name to `LTM_DECKS`. Fixture `test_fixtures/lib34_math_out.js` (.nb); `lib34_rule_out.js` runs it first.
+- Fit: measured in Chromium with 8 task rows a day, no page runs over. Test: `test_lib34_math.js`.

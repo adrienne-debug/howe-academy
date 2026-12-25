@@ -397,7 +397,7 @@ function itemHTML(it){
   else if(st==="skip")b='<button class="sn-tool" onclick="snUnskip(\''+id+'\')">↩ Bring back</button>';
   return '<div class="sn-item'+(st==="skip"||st==="done"?" dim":"")+'"><button class="sn-ib" onclick="snOpenIdea(\''+id+'\')">'
     +'<div class="sn-it">'+esc(it.emoji||"")+(it.emoji?" ":"")+'<b>'+esc(it.t||"(no name)")+'</b> '+hideChip(it)+sizeChip(it)+byChip(it)+'</div>'
-    +'<div class="sn-im">'+wants.map(w=>whoChip(w,it.star&&it.star[w])).join("")+statusLine(it,st,W)+(st==="skip"?"":extraChips(it))+'</div>'
+    +'<div class="sn-im">'+wants.map(w=>whoChip(w,it.star&&it.star[w])).join("")+statusLine(it,st,W)+(st==="skip"?"":extraChips(it)+gtChip(it))+'</div>'
     +(it.note?'<div class="sn-note">'+esc(it.note)+'</div>':"")+'</button>'+(b?'<div class="sn-ia">'+b+'</div>':"")+'</div>';
 }
 function bookChip(it){const b=bookState(it);return !b?"":(b==="booked"?'<span class="sn-chip">🎟 booked</span>':'<span class="sn-chip'+(b==="later"?"":" warn")+'">🎟 book by '+fmtShort(it.bookBy)+(b==="late"?" — late":"")+'</span>');}
@@ -500,6 +500,7 @@ function headHTML(s){
     if(c.past)h+='<div class="sn-line" style="color:#b45309">'+c.past+' went by — did '+(c.past===1?"it":"they")+' happen?</div>';
     if(P.length)h+='<div class="sn-picks"><span class="sn-pl">Everyone’s picks</span>'+P.map(x=>'<span class="sn-pick'+(x.warn?" warn":"")+'"><i style="background:'+esc(x.color)+'"></i>'+esc(x.name)+' '+x.got+' of '+x.n+(x.stars?' ⭐'+(x.stMiss?"":"✓"):"")+(x.warn?" ⚠":"")+'</span>').join("")+'</div>';
   }
+  h+=gtHead(s);   // SNGIFTS
   h+=outHead(s);if(isOut(s))return h+'</div></div>';   // OUTING: an outing draws its own kids line (outHead)
   if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 ("Yes, fix them" 2026-11-30): no kids to open it to */)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Open to the kids.</b> They see it in Kids’ Corner ▸ ✨ Our plans, add ideas, ✋ and ⭐. Surprises never show there.":"🧒 Only you see this list.")+'</span>'
     +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Close it to the kids":"Open it to the kids")+'</button></div>';
@@ -552,7 +553,7 @@ function seasonSheet(){
   let h='<div class="sn-h2">'+(isNew?"New season or event":"✏️ "+esc(f.name||""))+'</div>';
   if(isNew)h+='<div class="sn-chips">'+SN_KINDS.map(k=>'<button class="sn-f'+(f.kind===k[0]?" on":"")+'" onclick="snKind(\''+k[0]+'\')">'+k[1]+" "+k[2]+'</button>').join("")+'</div>';
   h+='<div class="sn-form">'+field("name","Name","Christmas, Summer bucket list, Our trip…","","wide")+field("emoji","Picture","🎉")+field("start","Starts (optional)","","date")+field("end","Ends (optional)","","date")+'</div>';
-  if(!isNew)h+='<label class="sn-check"><input type="checkbox"'+(f.closed?" checked":"")+' onchange="snSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>';
+  if(!isNew)h+='<label class="sn-check"><input type="checkbox"'+(f.closed?" checked":"")+' onchange="snSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>'+gtBox(snEdit.id,"");   // SNGIFTS
   h+='<div class="sn-acts"><button class="sn-tool sn-save" onclick="snSave()">Save</button><button class="sn-tool" onclick="snCancel()">Cancel</button>';
   if(!isNew&&!ideasOf(snEdit.id).length)h+='<button class="sn-tool sn-del" onclick="snDelSeason()">'+(snEdit.ask?"Tap again to delete":"Delete")+'</button>';
   return h+'</div>'+(snEdit.msg?'<div class="sn-msg">'+esc(snEdit.msg)+'</div>':"");
@@ -587,6 +588,7 @@ function ideaSheet(){
       +SU.map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\''+id+'\',\'\')">＋ Add supplies</button>'+sendAllBtn(sid,it.id,SU)+'</div>';
     h+='<div class="sn-lab">🍿 Food</div>'+ideaLines(it,"food").sort(foodSort).map(L=>foodRow(L,false)).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'food\',\''+id+'\',\'\')">＋ Add food</button><button class="sn-tool" onclick="snMeal(\''+id+'\')">⏱ Cooking timeline</button></div>';   // SEASONFOOD · BIGMEAL: the meal's own page (bigmeal.js)
     h+='<div class="sn-lab">✅ To-dos</div>'+TD.map(L=>todoRow(L,false)).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'todo\',\''+id+'\',\'\')">＋ Add a to-do</button></div>';
+    h+=gtBox(sid,it.id);   // SNGIFTS
   }
   h+='<div class="sn-acts sn-foot"><button class="sn-tool sn-save" onclick="snSave()">Save</button><button class="sn-tool" onclick="snCancel()">Cancel</button>'
     +'<button class="sn-tool sn-del" onclick="snDelIdea()">'+(snEdit.ask?"Tap again to delete":"Delete")+'</button></div>';
@@ -1290,20 +1292,58 @@ function snMeal(iid){
   bmLoad(()=>{try{window.bmOpen(sid,iid);}catch(e){}});
 }
 
+// SNGIFTS_START — 🎁 an event and the people who get presents at it (Andrew's ask 2026-12-25: the give date "linked to the events and season and
+// events and vice versa"). gifts.js keeps the link (gifts/give/<holiday>/<person>, never in seasons/, which the kids' page reads) and does
+// every write; this page asks it who is linked, shows them with what's left, and hands it a tap. In turn gifts.js asks here for the events and
+// their days (snGiftEvents / snGiftEvent). Mom only; names of presents never show here.
+function gtOk(){try{return typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD())&&!(typeof areaOn==="function"&&!areaOn("budget"));}catch(e){return false;}}
+function gtPeople(sid,iid){   // null = the gift list isn't in yet (it is loaded, and calls snGiftRepaint)
+  if(!gtOk())return null;if(typeof window.giftEvPeople!=="function"){try{if(typeof giftsLoad==="function")giftsLoad();}catch(e){}return null;}
+  try{return window.giftEvPeople(sid,iid||"");}catch(e){return null;}
+}
+function gtChip(it){const L=gtPeople(it.sid,it.id);if(!L||!L.length)return "";const n=L.reduce((a,x)=>a+x.open,0);return '<span class="sn-chip">🎁 '+L.map(x=>esc(x.name)).join(", ")+(n?" · "+n+" to give":"")+'</span>';}
+function gtHead(s){const L=gtPeople(s.id,"");return L&&L.length?'<div class="sn-line">🎁 Presents for '+L.map(x=>esc(x.name)+(x.txt?" ("+esc(x.txt)+")":"")).join(", ")+'</div>':"";}
+function gtInner(sid,iid){
+  const L=gtPeople(sid,iid);if(!L)return '<div class="sn-sub">Opening the gift list…</div>';const C=window.giftEvChoices(sid,iid),a="'"+esc(sid)+"','"+esc(iid)+"'";
+  return L.map(x=>'<div class="sn-when"><span><b>'+esc(x.name)+'</b> · '+esc(x.occ)+' — '+(x.txt?esc(x.txt):!x.all?"nothing yet":x.open?"all ready":"all given ✅")+'</span><button class="sn-tool" onclick="snGiftGo(\''+esc(x.oid)+'\',\''+esc(x.pid)+'\')">Open</button><button class="sn-tool" onclick="snGiftLink('+a+',\''+esc(x.oid)+'\',\''+esc(x.pid)+'\',0)">✕</button></div>').join("")
+    +(C&&C.people.length?'<select class="sn-gtsel" onchange="if(this.value)snGiftLink('+a+',\''+esc(C.oid)+'\',this.value,1)"><option value="">＋ A person or group who gets presents here ('+esc(C.occ)+')…</option>'+C.people.map(p=>'<option value="'+esc(p.pid)+'">'+esc(p.name)+'</option>').join("")+'</select>':"");
+}
+function gtBox(sid,iid){return gtOk()?'<div class="sn-lab">🎁 Presents <small>— this day becomes their give date</small></div><div id="sn-gt">'+gtInner(sid,iid)+'</div>':"";}
+function gtAt(){return !snEdit||!snEdit.id?null:snEdit.type==="idea"?[snEdit.sid,snEdit.id]:snEdit.type==="season"?[snEdit.id,""]:null;}
+function gtPaint(){const at=gtAt();if(!at)return;try{const b=document.getElementById("sn-gt");if(b)b.innerHTML=gtInner(at[0],at[1]);}catch(e){}}   // only this box: the pop-up keeps its place and what she typed
+function snGiftRepaint(){if(!onPage()||!snLoaded)return;if(snEdit)gtPaint();else draw();}
+function snGiftLink(sid,iid,oid,pid,on){try{window.giftEvLink(oid,pid,sid,iid,!!on);}catch(e){}gtPaint();}
+function snGiftGo(oid,pid){if(snEdit&&snEdit.type==="idea"&&!flush(snEdit.id))return;snEdit=null;snAsk=null;try{window.giftEvOpen(oid,pid);}catch(e){}}
+// what gifts.js asks
+function gtDay(sid,iid){if(iid)return ideaDay(idea(sid,iid));const s=season(sid)||{};return isIso(s.start)?s.start:"";}
+function gtName(sid,iid){const x=iid?idea(sid,iid):season(sid);return x?((x.emoji?x.emoji+" ":"")+(iid?x.t||"(no name)":x.name||"")).trim():"";}
+function snGiftEvent(sid,iid){if(!gtOk())return null;snListen();if(!snLoaded)return null;return (iid?idea(sid,iid):season(sid))?{label:gtName(sid,iid),day:gtDay(sid,iid)}:{gone:true};}
+function snGiftEvents(){   // every open event, then its ideas that aren't done or 🌙
+  if(!gtOk())return null;snListen();if(!snLoaded)return null;const out=[];
+  seasons().filter(s=>!s.closed).forEach(s=>{out.push({id:s.id+"/",label:gtName(s.id,""),day:gtDay(s.id,"")});
+    ideasOf(s.id).filter(it=>!it.skip&&!it.did).map(it=>({id:s.id+"/"+it.id,sub:true,label:gtName(s.id,it.id),day:ideaDay(it)})).sort((a,b)=>String(a.day||"9999").localeCompare(String(b.day||"9999"))).forEach(x=>out.push(x));});
+  return out;
+}
+function snGiftOpen(sid,iid){if(!gtOk()||!season(sid))return;snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}snView="ideas";snEdit=null;snAsk=null;try{mpGoto("seasons");}catch(e){}if(iid&&idea(sid,iid))snOpenIdea(iid);}
+function gtHook(){try{if(typeof window.gfGiveRepaint==="function")window.gfGiveRepaint();}catch(e){}}
+Object.assign(window,{snGiftRepaint,snGiftLink,snGiftGo,snGiftEvent,snGiftEvents,snGiftOpen});
+// SNGIFTS_END
+
 // ── loading: only for Mom — when this page is opened, or when Home Base asks for its 🔴 NOW lines ──
 function onPage(){try{return typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="seasons";}catch(e){return false;}}
 function snListen(){
   if(snOn)return;snOn=true;
   if(typeof db==="undefined"||!db){snLoaded=true;return;}
-  const got=()=>{if(++snGot>=2&&!snLoaded){snLoaded=true;if(snNowWant)homeRepaint();}if(snLoaded&&onPage()&&!snEdit)draw();};   // Home Base asked for its lines → repaint it ONCE when the data is in
+  const got=()=>{if(++snGot>=2&&!snLoaded){snLoaded=true;if(snNowWant)homeRepaint();}if(snLoaded&&onPage()&&!snEdit)draw();if(snLoaded)gtHook();};   // SNGIFTS · Home Base asked for its lines → repaint it ONCE when the data is in
   let a=false,b=false;
   try{db.ref("dadday").once("value",()=>{snDdFresh=true;syncSoon();});}catch(e){}   // SEASONJOBS fix: wait for the server's answer for Dad's list (the app's own listener keeps daddayData current after)
-  db.ref("seasons").on("value",s=>{snData=s.val()||{};if(!a){a=true;got();}else if(onPage()&&!snEdit)draw();if(snLoaded)syncSoon();bmHook();});
-  db.ref("seasonSecret").on("value",s=>{snSecret=s.val()||{};if(!b){b=true;got();}else if(onPage()&&!snEdit)draw();if(snLoaded)syncSoon();bmHook();});
+  db.ref("seasons").on("value",s=>{snData=s.val()||{};if(!a){a=true;got();}else{if(onPage()&&!snEdit)draw();gtHook();}if(snLoaded)syncSoon();bmHook();});
+  db.ref("seasonSecret").on("value",s=>{snSecret=s.val()||{};if(!b){b=true;got();}else{if(onPage()&&!snEdit)draw();gtHook();}if(snLoaded)syncSoon();bmHook();});
   if(kidPageOk())db.ref("seasonJobs").on("value",s=>{snJobs=s.val()||{};snJobsOk=true;if(snLoaded){if(onPage()&&!snEdit)draw();syncSoon();}bmHook();});   // SEASONJOBS step B: the kids' ticks come back here
 }
 const SN_CSS=`
 .sn-wrap{padding:10px 12px 40px;max-width:760px;margin:0 auto;font-family:'DM Sans',sans-serif}
+.sn-gtsel{width:100%;padding:8px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:13px;background:#fff;margin:2px 0 6px}
 .sn-title{font-family:'Fraunces',serif;font-size:22px;font-weight:700;margin:8px 0 8px}
 .sn-h2{font-family:'Fraunces',serif;font-size:20px;font-weight:700;margin:4px 34px 6px 0}
 .sn-sub{font-size:12.5px;color:var(--muted);line-height:1.45;margin:4px 0 10px}
