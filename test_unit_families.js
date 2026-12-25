@@ -72,7 +72,7 @@ console.log("── the block: display only ──");
     once(src, 'if(typeof ufamLibraryHTML==="function") h+=ufamLibraryHTML(units,isMom);') && once(src, 'const units=(typeof ufamOrder==="function")?ufamOrder(utsUnits()):utsUnits(), mine=') &&
     once(src, 'if(typeof ufamHeadAt==="function") h+=ufamHeadAt(mine,_fi,true);') && once(src, 'if(typeof ufamHeadAt==="function") h+=ufamHeadAt(others,_fi,true);') &&
     once(src, 'if(typeof ufamStarterIds==="function") ids=ufamStarterIds(ids);') && once(src, 'if(typeof ufamStarterHead==="function") h+=ufamStarterHead(ids,_fi);'));
-  const FX = require("./test_fixtures/unit_families_out.js"), OLD = FX.out(require("./test_fixtures/unit_subject_out.js").out(require("./test_fixtures/unit_flow_out.js").out(src)));   // 🧭 UNITFLOW and USUBJ (both newer; each reads the list of families) come out first
+  const FX = require("./test_fixtures/unit_families_out.js"), OLD = FX.out(require("./test_fixtures/unit_subject_out.js").out(require("./test_fixtures/unit_flow_out.js").out(require("./test_fixtures/survey_map_out.js").out(src))));   // 🧭 UNITFLOW, USUBJ and SURVEYMAP (all newer; each reads the list of families) come out first
   ok("test_fixtures/unit_families_out.js takes every UNITFAM line out and is in the control chain", !/ufam|UFAM|UNITFAM(?!ILY\))/.test(OLD) && OLD.length < src.length && FX.out(OLD) === OLD && require("./test_fixtures/control_chain.js").files().indexOf("unit_families_out.js") >= 0);
   ok("no shuffle emoji in index.html", src.indexOf("\u{1F500}") < 0);
 }

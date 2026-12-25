@@ -67786,7 +67786,7 @@ function splParts(word, kind) {
 function _splDecks(){ const cards=[]; let o=0;
   SPL_STAGES.forEach(st=>st.groups.forEach(g=>g[2].split(" ").forEach(w=>cards.push({name:w,family:g[0],stage:st.n,order:++o}))));
   return [{ key:"Spelling", mode:"spell", introCap:4, groupBy:"family", cards }]; }
-STARTER_UNITS.spelling_path=()=>({ id:"spelling_path", starter:"spelling_path", starterVer:1,
+STARTER_UNITS.spelling_path=()=>({ id:"spelling_path", starter:"spelling_path", starterVer:1, family:"reading",
   title:"Spelling Path", emoji:"\u{1F41D}", nbInsert:false,
   desc:"Spelling for 3rd and 4th grade, no book needed. The word is said out loud and the kid spells it, four new words at a time. Seven stages: adding s, es, ed and ing; drop the e (make, making); double the last letter (run, running); change y to i (baby, babies); beginnings and endings (un, re, dis, ful, less, ly); tricky letter teams (ie and ei, gh, silent letters); then hard words (necessary, separate). It uses the app\u2019s Spelling deck, the same one the Word Families Path fills, so a kid\u2019s spelling stays one list and a word they already have is never added twice.",
   stages:SPL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
@@ -71409,6 +71409,97 @@ saMomDayHtml=function(){ let a=""; try{ a=uflMomDayHtml(); }catch(e){} return uf
 const uflUgpCard0=ugpCardHtml;
 ugpCardHtml=function(kid){ let a=""; try{ a=uflCardHtml(kid); }catch(e){} return uflUgpCard0(kid)+a; };
 // UNITFLOW_END
+// SURVEYMAP_START — 🧭 one place that says, for every ready-made unit, which SUBJECT a mom would file it under and which stage a
+// child of each grade starts it at (Andrew 2026-12-24, on the plan for a new family's set-up survey: "it would have almost like a
+// little survey for the mom that goes through, like, do you want this unit or do you have your own? … very simple and very easy to
+// set up"; his go to "Survey first", step 1 of the plan; and the same day: "will you make sure when things are added this is also
+// updated etc as well as the other areas that build notebooks and units").
+//  • READS ONLY. Nothing in this block writes, starts a unit, draws anything or reads a child's cards. No screen changes with it.
+//    It is the table the survey, and later the one-tap start, the weekly feed and the pace screen, ask the same question of.
+//  • THE SUBJECT ROWS (SVM_ROWS) are the rows a mom answers "Use yours · We have our own · Skip" on. Each row is one or more of the
+//    unit families (UNITFAM's UFAM_LIST) — a mom says "math", the Units tab says "Numbers and operations" and "Measuring and
+//    shapes". Every family sits in exactly one row.
+//  • THE STARTING STAGE (svmStart) is not kept here. It is read from where it already lives: the unit's own record
+//    (gradeStart:{ "3":{stage:8,what:"…"} }, any grade from "PreK" to "12"), then the 1st–2nd list (GRADEUNITS), then the
+//    Pre-K / K list (PKUNITS). So the survey and the 🌱 buttons can never disagree about a stage. Today the grade starts table
+//    (the block right after the weekly feed) puts every unit's stages on its record, so a new unit joins with ONE ROW THERE.
+//  • HOW A NEW UNIT JOINS THE SURVEY — on its own STARTER_UNITS record, no line here changes:
+//      family:"<key from UFAM_LIST>"                       → its subject row
+//      gradeStart:{ "<grade>":{stage:<n>, what:"<plain words>"} }   → the grades it is offered to, and where each starts
+//    test_survey_map.js fails for a ready-made unit with no family, and for one with no starting grade that is not named, with
+//    its reason, in SVM_NOSTART below (a unit Mom starts herself: it needs a book, or it is a side interest, not a grade's work).
+const SVM_ROWS=[   // [key, picture, plain name, the unit families in it]
+  ["reading","\u{1F4D6}","Reading",["reading"]],
+  ["language","\u{1F4AC}","Words and language",["words","language","stories"]],
+  ["writing","\u270D\uFE0F","Writing and handwriting",["writing"]],
+  ["math","\u{1F522}","Math",["numbers","measure"]],
+  ["science","\u{1F52C}","Science and nature",["science"]],
+  ["world","\u{1F30D}","Our country and world",["world"]],
+  ["arts","\u{1F3A8}","Art and music",["arts"]],
+  ["health","\u{1F6DF}","Health and safety",["health"]],
+  ["memory","\u{1F9E0}","Memory work",["memory"]]
+];
+const SVM_GRADES=["PreK","K","1","2","3","4","5","6","7","8","9","10","11","12"];
+const SVM_NOSTART={   // ready-made units WITH STAGES that no grade starts by itself, and why (plain names, as UNITFAM writes them: no underscores, no
+  // "path"). A unit without stages (a side interest such as rocks or cats) has no stage to start at and is not on this table.
+  "all about spelling":"needs the family\u2019s own All About Spelling book",
+  "language arts":"the older grammar cards, started by Mom",
+  "us":"started by Mom, with the family\u2019s own state",
+  "nc envirothon":"a team competition, started by its teacher"
+};
+function svmPlain(id){ return String(id||"").replace(/_path$/,"").replace(/_/g," "); }
+function svmRowKeyOfFamily(fam){ const r=SVM_ROWS.find(function(x){ return x[3].indexOf(fam)>=0; }); return r?r[0]:null; }
+// The subject row a unit belongs to: a unit record, or just a ready-made unit's id → row key, else null.
+function svmRowOf(u,id){
+  try{ const p=(typeof ufamPlace==="function")?ufamPlace(u||null,id||(u&&u.id)):null; return p?svmRowKeyOfFamily(p.key):null; }catch(e){ return null; }
+}
+// The code's own record of a ready-made unit (built once; a unit still loading — a shell — is asked again next time).
+let _svmCode={};
+function svmCode(id){
+  if(Object.prototype.hasOwnProperty.call(_svmCode,id)) return _svmCode[id];
+  let c=null; try{ const mk=(typeof STARTER_UNITS!=="undefined"&&Object.prototype.hasOwnProperty.call(STARTER_UNITS,id))?STARTER_UNITS[id]:null; c=(typeof mk==="function")?mk():null; }catch(e){ c=null; }
+  if(c&&!c._shell) _svmCode[id]=c;
+  return (c&&!c._shell)?c:null;
+}
+// Where a child of this grade starts this ready-made unit: {stage, what, later} — null when the grade is not offered it.
+function svmStart(id,grade){
+  grade=String(grade==null?"":grade); if(SVM_GRADES.indexOf(grade)<0) return null;
+  const c=svmCode(id); if(!c||!c.stages) return null;
+  const mk=function(a){ return (a&&typeof a.stage==="number")?{stage:a.stage,what:String(a.what||""),later:!!a.later}:null; };
+  const own=(c.gradeStart&&typeof c.gradeStart==="object")?mk(c.gradeStart[grade]):null; if(own) return own;
+  try{ if(typeof GRU_GRADES!=="undefined"&&GRU_GRADES[grade]&&typeof gruRows==="function"){ const r=gruRows().find(function(x){ return x.id===id; }); const a=r&&mk(r.at&&r.at[grade]); if(a) return a; } }catch(e){}
+  try{ if((grade==="PreK"||grade==="K")&&typeof PKU_UNITS!=="undefined"&&typeof pkuUnitId==="function"){
+    const k=Object.keys(PKU_UNITS).find(function(x){ return pkuUnitId(PKU_UNITS[x].deck)===id; }); if(k) return mk(PKU_UNITS[k]); } }catch(e){}
+  return null;
+}
+// Every ready-made unit with stages: [{id, name, family, row, grades:{<grade>:{stage,what,later}}}] in the code's order.
+function svmUnits(){
+  const out=[]; if(typeof STARTER_UNITS==="undefined") return out;
+  Object.keys(STARTER_UNITS).forEach(function(id){
+    const c=svmCode(id); if(!c||!c.stages) return;
+    const p=(typeof ufamPlace==="function")?ufamPlace(null,id):null, grades={};
+    SVM_GRADES.forEach(function(g){ const a=svmStart(id,g); if(a) grades[g]=a; });
+    out.push({id:id,name:String(c.title||id).replace(/ Path$/,""),family:p?p.key:null,row:p?svmRowKeyOfFamily(p.key):null,grades:grades});
+  });
+  return out;
+}
+// The survey's rows for one grade: [{key, pic, label, units:[{id,name,stage,what,later}]}] — every row, in order; a row with no
+// unit for the grade comes back with an empty list (the survey says "nothing of ours for this grade yet").
+function svmRowsFor(grade){
+  grade=String(grade==null?"":grade); const all=svmUnits();
+  return SVM_ROWS.map(function(r){
+    return {key:r[0],pic:r[1],label:r[2],units:all.filter(function(u){ return u.row===r[0]&&u.grades[grade]; }).map(function(u){ const a=u.grades[grade]; return {id:u.id,name:u.name,stage:a.stage,what:a.what,later:a.later}; })};
+  });
+}
+// What is not filed yet: [{id, why}] — a ready-made unit with no subject row, or with no starting grade and no reason. [] = all good.
+function svmMissing(){
+  return svmUnits().map(function(u){
+    if(!u.row) return {id:u.id,why:"no family"};
+    if(!Object.keys(u.grades).length&&!SVM_NOSTART[svmPlain(u.id)]) return {id:u.id,why:"no starting grade"};
+    return null;
+  }).filter(Boolean);
+}
+// SURVEYMAP_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
 // 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for
