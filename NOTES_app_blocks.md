@@ -3240,6 +3240,23 @@ the 3rd–4th build list, piece 11; "merge these overlaps and make sure current 
 - **Not done.** Ellis's / Lincoln's / Lucy's / Pre-K notebooks have no Maps and My State page; no region map picture; the twins
   with Science Starters (mountain, river … in both units' decks) are the 3rd–4th notebook thread's shared-credit table.
 
+## WRITEPATH · steps 8–12
+
+✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.
+
+- All of it is inside the two `WRITEPATH` blocks (notebooks.js and index.html); no new block, no new saved field. The step
+  number saved at `notebookSettings/<kid>/writingPath/step` means what it always did: 1–7 are unchanged, 8–12 follow.
+- 8 Notes and a summary, 9 Paragraphs that link, 10 An opinion piece with evidence, 11 A report from sources, 12 A story with
+  dialogue. Notes and linking come first because the three big pieces lean on them.
+- Each new step is two pages built by the same builders as steps 3–6 (`wrPagePlan`, `wrPageWrite`); what differs comes from
+  tables keyed by the step: `WR_TOPICS`, `WR_PICK` (what the pick card asks for), `WR_PLAN`, `WR_WORDS`, `WR_LINKS` (step 9's
+  linking words by job), `WR_CHECK`, `WR_JOBS`, `WR_GUIDE`. A new step = one row in `WR_STEPS` and one entry in each table,
+  then `WRITEPATH_STEPS` in index.html.
+- Steps past 7 drop the sketch box on the plan page and add one line on the writing page (`data-wr-more`): use a vocabulary
+  card word, check against the grammar cards, keep going on lined paper. The path reads no cards; it stays notebook-only.
+- The pages keep the tablet tag name `✏️ Writing path` (day "week"), so pages a day treats them as before.
+- Tests: `test_writing_path_56.js` (the new steps), `test_writing_path.js` (the first seven, counts moved to 12).
+
 ## MEMPATH
 
 🎤 The Memory Path (Andrew 2026-12-24): things to know by heart + memory skills. A notebook path like the About Me path, not a
