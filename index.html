@@ -8221,6 +8221,7 @@ let slotSpinDay=null;
 let slotPendingTaskId=null;
 let ptsEditUnlocked=false;
 function promptPtsPin(){
+  if(momDayHere()){ ptsEditUnlocked="md"; renderAll(); return; }   // PINONCE
   const w=document.getElementById("pts-pin-wrap"); if(!w)return;
   w.style.display="block";
   setTimeout(()=>{const i=document.getElementById("pts-pin-input");if(i)i.focus();},50);
@@ -13064,6 +13065,15 @@ function notebookBlock(){
 
 // ── MOM CHECK (verify) + SCORES ──────────────────────────────────
 function momHere(){ return momModeActive||adminPinUnlocked; }
+// PINONCE_START — inside Mom's Day the PIN is never asked a second time (her words 2026-12-25: "if your on moms day you had to have
+// pin so mom chip will be activated no matter what"; "the rule only a few things need the pin outside of moms day now"). Two doors
+// there still showed their own PIN box with Mom already on: 🎰 Slot Machine Points ▸ Edit and Attendance ▸ Edit Records (School ▸
+// History). momDayHere() = Mom is on AND the page is Mom's Day (or its ▸ Schedule). Opened that way an edit view is "md": it counts
+// only while she is on Mom's Day, so the kids' History tab never inherits it. Outside Mom's Day both doors still ask. The Star
+// Store keeps its own rule (STORELOCK, her ask 2026-10-07). No Firebase writes of its own.
+function momDayHere(){ try{ return !!momHere()&&(tab==="moms-plan"||(tab==="schedule"&&!!momSchedView)); }catch(e){ return false; } }
+function pinOnceOpen(v){ return v==="md"?momDayHere():!!v; }
+// PINONCE_END
 // 🧒 KIDCARDS (her yes 2026-10-06): on Kids' Corner the schedule cards, the tap and the check-off dialog are always the kid's — even
 // with Mom mode left on that tablet. Everywhere else they follow Mom mode as before.
 function momHereCards(){ return momHere()&&!(typeof tab!=="undefined"&&tab==="kids"); }
@@ -32950,13 +32960,13 @@ function renderHistory(el){
   h+='<div style="background:#1a1a2e;border-radius:12px;margin:6px 12px 4px;padding:14px 16px">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center">';
   h+='<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:#fbbf24">🎰 Slot Machine Points</div>';
-  if(!ptsEditUnlocked){
+  if(!pinOnceOpen(ptsEditUnlocked)){
     h+='<button onclick="promptPtsPin()" style="padding:4px 12px;border-radius:10px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">✏️ Edit</button>';
   } else {
     h+='<button onclick="ptsEditUnlocked=false;renderAll()" style="padding:4px 12px;border-radius:10px;background:#fbbf24;border:none;color:#1a1a2e;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Done</button>';
   }
   h+='</div>';
-  if(!ptsEditUnlocked){
+  if(!pinOnceOpen(ptsEditUnlocked)){
     // Read-only view
     h+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px">';
     [...ROSTER].forEach(k2=>{
@@ -33352,7 +33362,7 @@ function renderAttendanceHtml(){
   const GOAL=180, kids=(kid!=="all"&&kid!=="mom"&&ATT_KIDS.includes(kid))?[kid]:ATT_KIDS;
   const KC=KID_COLOR;
   const atd={}; kids.forEach(k=>atd[k]=buildKidAttendance(k));
-  const editing=attEditUnlocked;
+  const editing=pinOnceOpen(attEditUnlocked);   // PINONCE
 
   let h='<div style="padding:12px">';
 
@@ -33589,6 +33599,7 @@ function showAddWeekForm(){
 }
 
 function showAttPin(){
+  if(momDayHere()){ attEditUnlocked="md"; renderAll(); return; }   // PINONCE
   const w=document.getElementById('att-pin-wrap');
   if(w) w.style.display='flex';
 }
