@@ -43,9 +43,14 @@ console.log("\n# making and changing them");
 start(); W.gfSubs("dad"); W.gfSubAdd(); ok("an unnamed one isn't saved", !ups().length); W.gfSubPid(2, "p-mo"); ok("…and nobody can go in it yet", !T.edit().form.who["p-mo"]);
 W.gfSubName(2, "Mimi and Pawpaw's house"); W.gfAutoIn(); const sid = Object.keys(D().groups.dad.subs).find(k => /Mimi/.test(D().groups.dad.subs[k].name)); ok("named = one write, on that sub-group", J(paths()) === J(["gifts/groups/dad/subs/" + sid]) && ups()[0].op === "update", ups());
 writes.length = 0; W.gfSubPid(2, "p-mo"); ok("tap someone in = one write, on that person", J(ups()) === J([{ op: "update", path: "gifts/people/p-mo", val: { sub: sid } }]), ups());
-writes.length = 0; W.gfSubPid(2, "p-ed"); ok("someone from another moves over", D().people["p-ed"].sub === sid && ups().length === 1); W.gfSubPid(2, "p-ed"); ok("tapped again = in none", !D().people["p-ed"].sub);
+writes.length = 0; W.gfSubPid(2, "p-ed"); ok("someone in another isn't taken from it", D().people["p-ed"].sub === "rock" && !ups().length); W.gfSubPid(1, "p-ed"); W.gfSubPid(2, "p-ed"); ok("tapped off there, then in here = moved", D().people["p-ed"].sub === sid); W.gfSubPid(2, "p-ed"); ok("tapped again = in none", !D().people["p-ed"].sub);
 writes.length = 0; W.gfSubDel(0); ok("deleted: its people stay in the group, presents untouched", !D().groups.dad.subs.eve && !D().people["p-jo"].sub && D().people["p-jo"].group === "dad" && !paths().some(p => /items/.test(p)), ups());
 W.gfCancel(); ok("one log line for the visit", writes.filter(x => x.path === "gifts/log").length === 1);
+// Andrew 2026-12-25: "when subgroups pick a person lets take it off the list for the other subgroups"
+const lists = () => [0, 1].map(i => (html.match(new RegExp("gfSubPid\\(" + i + ",'([^']+)'", "g")) || []).map(x => x.split("'")[1].slice(2)).join());
+start(); W.gfSubs("dad"); ok("each lists its own people and whoever is in none", J(lists()) === J(["jo,al,mo", "ed,mo"]), lists());
+W.gfSubPid(0, "p-mo"); ok("picked for one = off the other's list", J(lists()) === J(["jo,al,mo", "ed"]), lists()); W.gfSubPid(0, "p-jo"); ok("tapped off = back on both", J(lists()) === J(["jo,al,mo", "jo,ed"]), lists());
+W.gfSubPid(0, "p-jo"); W.gfSubPid(0, "p-ed"); W.gfSubPid(1, "p-ed"); W.gfSubPid(0, "p-ed"); ok("when nobody's left it says so", /Everyone is already in another sub-group/.test(html) && lists()[1] === "", lists());
 start(); W.gfSubs("dad"); W.gfCancel(); ok("opened and closed = nothing written", !writes.length);
 W.gfEditPerson("p-mo"); W.gfSetDraw("sub", "rock"); ok("a person's own pop-up has it too", J(ups()) === J([{ op: "update", path: "gifts/people/p-mo", val: { sub: "rock" } }]), ups());
 writes.length = 0; W.gfSetDraw("group", "mom"); ok("moved to another group = out of it", D().people["p-mo"].group === "mom" && !D().people["p-mo"].sub, ups());

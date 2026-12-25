@@ -971,7 +971,8 @@ Object.assign(window,{gfGive,gfGiveGo,gfGiveEv:autoTap(gfGiveEv),gfGiveEvent,gfG
 // GIFTSUBS_START — 🎉 sub-groups (Andrew's asks 2026-12-25: "could we add sub groups. so like dads side then we could do sub groups of different
 // parties like christmas eve, rockhill, mimi and pawpaws house" · "this could also be linked up the whole group to the date"):
 //   · Any group but 👧 Kids can have sub-groups: 🎉 Sub-groups on the group's card names them and ticks who's in each. A person is in one at
-//     a time (or none); their own pop-up has it too. They last from one holiday to the next, like the group.
+//     a time (or none); their own pop-up has it too. Once picked for one, they're off the others' lists there ("when subgroups pick a person
+//     lets take it off the list for the other subgroups"); tapped off, they're back on all of them. They last from one holiday to the next, like the group.
 //   · The group's card lists its people under each one, with how many and what's been paid; whoever is in none comes last.
 //   · 📅 on a sub-group, or on a whole group, is one give date (a date and/or an event, GIFTWHEN) for everyone in it. Someone's own date beats
 //     their sub-group's, which beats their group's. One reminder line for all of them; Home Base never says which group.
@@ -1021,12 +1022,17 @@ function gfSubs(gid){
   if(gid==="kids"||!groups().some(g=>g.id===gid))return;const who={};grpPeople(gid).forEach(p=>{const s=subOf(p);if(s)who[p.id]=s.id;});
   const subs=subsOf(gid).map(s=>({id:s.id,name:s.name}));if(!subs.length)subs.push({id:uid(),name:""});gfEdit={kind:"gsubs",id:gid,form:{subs,who,del:[]}};gfDraw();
 }
+function subFree(f,s,pid){return !f.who[pid]||f.who[pid]===s.id;}   // in this one, or in none
+function subPicks(f,s,i,P){
+  if(!P.length)return "";const L=P.filter(p=>subFree(f,s,p.id));if(!L.length)return '<div class="gf-sub" style="margin:6px 0 0">Everyone is already in another sub-group.</div>';
+  return '<div class="gf-picks" style="margin-top:6px">'+L.map(p=>'<button class="gf-pick'+(f.who[p.id]===s.id?" on":"")+'" onclick="gfSubPid('+i+',\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")+'</div>';
+}
 function subsSheet(){
   const f=gfEdit.form,g=groups().find(x=>x.id===gfEdit.id)||{},P=grpPeople(gfEdit.id);
-  return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">'+esc((g.emoji?g.emoji+" ":"")+(g.name||""))+' — the different parties or places you give presents at. Name each one, then tap who\'s there.</div>'+
+  return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">'+esc((g.emoji?g.emoji+" ":"")+(g.name||""))+' — the different parties or places you give presents at. Name each one, then tap who\'s there. Someone in one isn\'t listed in the others; tap them off to move them.</div>'+
     (subFromSecs(gfEdit.id).length?'<div class="gf-f wide"><span>Already made one as a section? Tap it to make it a sub-group</span><div class="gf-picks">'+subFromSecs(gfEdit.id).map(s=>'<button class="gf-pick" onclick="gfSubFrom(\''+esc(s.id)+'\')">'+esc((s.emoji?s.emoji+" ":"")+s.name)+' → 🎉</button>').join("")+'</div></div>':"")+
     f.subs.map((s,i)=>'<div class="gf-f wide" style="border:1.5px solid var(--border);border-radius:12px;padding:8px"><div style="display:flex;gap:6px"><input style="flex:1;min-width:0" value="'+esc(s.name)+'" placeholder="e.g. Christmas Eve" oninput="gfSubName('+i+',this.value)"><button class="gf-tool" title="Delete this sub-group" onclick="gfSubDel('+i+')">🗑</button></div>'+
-      (P.length?'<div class="gf-picks" style="margin-top:6px">'+P.map(p=>{const at=f.who[p.id],o=at&&at!==s.id&&f.subs.find(x=>x.id===at);return '<button class="gf-pick'+(at===s.id?" on":"")+'" onclick="gfSubPid('+i+',\''+esc(p.id)+'\')">'+esc(p.name)+(o&&o.name?' <small style="opacity:.6">· '+esc(o.name)+'</small>':'')+'</button>';}).join("")+'</div>':'')+'</div>').join("")+
+      subPicks(f,s,i,P)+'</div>').join("")+
     '<div class="gf-f wide"><button class="gf-tool" style="align-self:flex-start" onclick="gfSubAdd()">＋ Sub-group</button>'+(P.length?'':'<div class="gf-sub">No one is in this group yet. Add people, then put them in a sub-group.</div>')+'</div></div>';
 }
 function subRow(p){   // on a person's page: which one they're marked for
@@ -1052,7 +1058,7 @@ function gfSubFrom(sid){
 function subF(){return gfEdit&&gfEdit.kind==="gsubs"?gfEdit.form:null;}
 function gfSubName(i,v){const f=subF();if(f&&f.subs[i])f.subs[i].name=v;}
 function gfSubAdd(){const f=subF();if(f){f.subs.push({id:uid(),name:""});gfDraw();}}
-function gfSubPid(i,pid){const f=subF(),s=f&&f.subs[i];if(!s)return;if(!String(s.name||"").trim()){toast("Name it first");return;}if(f.who[pid]===s.id)delete f.who[pid];else f.who[pid]=s.id;gfDraw();}
+function gfSubPid(i,pid){const f=subF(),s=f&&f.subs[i];if(!s||!subFree(f,s,pid))return;if(!String(s.name||"").trim()){toast("Name it first");return;}if(f.who[pid]===s.id)delete f.who[pid];else f.who[pid]=s.id;gfDraw();}
 function gfSubDel(i){
   const f=subF(),s=f&&f.subs[i];if(!s)return;const n=Object.keys(f.who).filter(x=>f.who[x]===s.id).length;
   if(subsOf(gfEdit.id).some(x=>x.id===s.id)&&!confirm("Delete the sub-group \""+(s.name||"this")+"\"?"+(n?" "+n+(n===1?" person stays":" people stay")+" in the group, and their presents stay as they are.":"")))return;
