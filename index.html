@@ -72153,8 +72153,10 @@ function nbCustomCardHtml(kid,p){
 // path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
 // ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
 // pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
-// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–7) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
-const WRITEPATH_STEPS=7;
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–12) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
+// Steps 8–12 are the 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10): notes and a summary, paragraphs that link, an opinion piece with
+// evidence, a report from sources, a story with dialogue. They follow step 7, so a child already on the path keeps the same step; no saved value changes.
+const WRITEPATH_STEPS=12;
 function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
 function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
 function nbWrPathOn(kid){ return nbWrPathSaved(kid).on===true; }
@@ -72181,7 +72183,7 @@ function nbWrPathCardHtml(kid){
   const sw='<button onclick="nbWrPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
   let h='<div id="nbwrpath-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">✏️ Writing path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+WRITEPATH_STEPS:'off')+'</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work, then on to notes and a summary, linked paragraphs, an opinion piece with evidence, a report from sources and a story with dialogue. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
   if(on){
     h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
         return '<button onclick="nbWrPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#4338ca">— this week</span>':'')+'</button>'; }).join("")+'</div>'
