@@ -7,7 +7,7 @@
 //   4. the line under the button before the tap
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/one_tap_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🌱 ONETAP (2026-12-24, test_one_tap.js) retired the second tap: this test pins the two taps, so it is taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  \u2713 " + name); } else { fail++; console.log("  \u2717 " + name + (d !== undefined ? "  \u2192 " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
@@ -89,7 +89,7 @@ const rootWrites = (G) => G.writes.filter((x) => x[1] === "");
     ok(!G.writes.some((x) => x[0] === "set" && /^mastery\/robin(_settings)?$/.test(x[1])), "never a whole-node set");
     const other = (p) => /(^|\/)sam(_|\/|$)/.test(p);
     ok(!Object.keys(G.masteryData).some(other) && !G.writes.some((x) => other(x[1]) || (x[2] && typeof x[2] === "object" && Object.keys(x[2]).some(other))), "the other child is untouched", [Object.keys(G.masteryData), G.writes.map((x) => x[1])]);
-    ok(/^Started Sight Words, /.test(w.gruMsg.robin) && /Minutes a day is now 15 for Robin, so a drill shows about 13 cards being learned and the rest wait their turn\. Change it on Mom’s Day, School, 📊 Scores\.$/.test(w.gruMsg.robin), "the line under the button says so, and where to change it", w.gruMsg.robin);
+    ok(/^Started Sight Words, /.test(w.gruMsg.robin) && /Minutes a day is now 15 for Robin, so a drill shows about 13 cards being learned and the rest wait their turn\. Change it on Mom’s Day, School, 🎚 Pace\.$/.test(w.gruMsg.robin), "the line under the button says so, and where to change it", w.gruMsg.robin);
     ok(st.load.last && Array.isArray(st.load.last.undo) && st.load.last.undo.length > 0, "the dial's own Undo record is kept");
     w.mld.mldUndo("robin");
     const st2 = G.masteryData.robin_settings || {};

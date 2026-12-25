@@ -17,7 +17,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), cp = requi
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 // 🐟 LOOKCOUNT (2026-12-24) reads this block's shapes for the Math play page; it is taken out first so this test sees LOOKFUN alone (its own test: test_look_count.js)
 // 🧒 YOUNGPAGE (2026-12-24, test_young_page.js): the 1st–2nd library pages sized for a 6 to 7 year old (bigger type, short directions, double lines) are taken out of notebooks.js first
-const SRC = require("./test_fixtures/look_count_out.js").nb(require("./test_fixtures/young_page_out.js").nb(rd("notebooks.js"))), FX = require("./test_fixtures/look_fun_out.js"), BASE = FX.nb(SRC), IX = rd("index.html");
+const SRC = require("./test_fixtures/look_count_out.js").nb(require("./test_fixtures/young_page_out.js").nb(require("./test_fixtures/look34_out.js").nb(rd("notebooks.js")))), FX = require("./test_fixtures/look_fun_out.js"), BASE = FX.nb(SRC), IX = rd("index.html");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);

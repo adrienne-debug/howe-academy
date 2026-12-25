@@ -21,7 +21,8 @@
 //     Taken = ONE set of wellness/medLog/<id>/<new key> · undo = ONE remove of that entry · fix the time = ONE update of that entry.
 //   Slice 7 (MEDREMIND, below and in index.html): reminders, the ding, the 🔴 Now row, "after another medicine", a course ending on
 //   its own. Its lines inside this block end /*MEDREMIND*/.
-//   NOT HERE (slice 9): keeping this data off the kids' devices. Reading starts only when this file loads (a parent opened it).
+//   READING: the whole list only on a parent's device (medListen). A kid's own tablet reads only the medicines a parent marked for that
+//   kid to tap (MEDKID, below).
 var medData={meds:{},log:{}}, medOn=false, medWho=null, medF=null, medFold={};
 function medLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
 // a parent = the Mom switch on, or Dad's own device (her plan §5: "Mom mode, or Dad on his device")
@@ -41,9 +42,12 @@ function medActor(m){
   return null;
 }
 function medListen(){
-  if(medOn||typeof db==="undefined"||!db) return; medOn=true;
-  db.ref("wellness/meds").on("value",function(s){ medData.meds=s.val()||{}; medRepaint(); });
+  if(medOn||typeof db==="undefined"||!db) return;
+  if(!((typeof momHereReal==="function"&&momHereReal())||medParent())) return;   // MEDKID: a kid's device never reads the whole list
+  medKidStop(); medOn=true;
+  db.ref("wellness/meds").on("value",function(s){ medData.meds=s.val()||{}; medKidSaw.meds=true; medKidSync(); medRepaint(); });
   db.ref("wellness/medLog").on("value",function(s){ medData.log=s.val()||{}; medRepaint(); });
+  db.ref("wellness/medKid").on("value",function(s){ medKidSaw.list=s.val()||{}; medKidSync(); });   // MEDKID
 }
 // redraws only a page that shows medicines: ❤️ Health ▸ 💊 Medicines, or a person's Health page (slice 1's healthPageRedraw)
 function medRepaint(){ try{
@@ -332,7 +336,8 @@ function medPage(el){
 //   saves "nothing new"). Her answers 2026-11-18 hold: "every N hours" counts from when the last one was really taken, and a kid
 //   taps Taken only where she switched it on for that medicine (medActor, slice 6). Nothing here writes: a reminder is read from
 //   wellness/meds and wellness/medLog, which load only where they did before (a parent's device: index.html's MEDREMIND loads this
-//   file where Mom mode is really on, as her private pages do; never a kid's tablet, a kiosk, Dad's link at start-up or the TV).
+//   file where Mom mode is really on, as her private pages do; never a kiosk, Dad's link at start-up or the TV; a kid's own tablet reads
+//   only that kid's marked medicines, MEDKID below).
 //   · "after another": {how:"after", after:<the other medicine's id, same person>, gap:<hours>} on the medicine itself. It waits
 //     ("Waits until … is taken.") and gets its time when the other one is ticked: due = when the other was really taken + gap.
 //     Ticked since then = waiting again. Her plan's words: it "gets its time when the antibiotic is ticked".
@@ -416,10 +421,51 @@ function medRemind(){
   medRemindArm();
   try{ if(typeof hbAlertsSoon==="function") hbAlertsSoon(); }catch(e){}
   try{ if(!(typeof medShowing==="function"&&medShowing())&&!(typeof hpgShowing==="function"&&hpgShowing())
-    &&(tab==="schedule"||(typeof giftHomeBase==="function"&&giftHomeBase()))&&typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}
+    &&(tab==="schedule"||(tab==="kids"&&!(typeof kcPlay!=="undefined"&&kcPlay)&&!(typeof kcStudyKid!=="undefined"&&kcStudyKid))||(typeof giftHomeBase==="function"&&giftHomeBase()))&&typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}
 }
 // MEDREMIND_END
-medListen();   // the file loads only when a page asks for it: start reading the two lists now (once per device)
-Object.assign(window,{medDueList,medNowHTML,medLineHTML,medAlertList,medTake,medCountOf,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage});   /*MEDREMIND*/
+// MEDKID_START — a kid's own tablet gets the medicines that kid may tap ("fix those things all go" 2026-12-24: the "can tap Taken" switch
+//   never reached the kid's tablet, because the record loads only on a parent's device). Kept private:
+//   · wellness/medKid/<kid>/<id> = true: the short list of what a parent marked for that kid (kidTap, not stopped). No name, no time. Kept
+//     by a parent's device from the medicines themselves (medKidSync): written only when it differs, one update of just those leaves, so
+//     switches set before this change are picked up the next time Mom's device opens the app.
+//   · The kid's tablet (index.html mkWatch) hands that list to medKidFeed, which reads those medicines and their own ticks one path at a
+//     time, never wellness/meds or wellness/medLog whole. One marked "after another" also needs WHEN the other was taken: only that
+//     medicine's ticks are read (times), never what it is.
+//   · What the kid can do is unchanged (medActor): tick ✓ Taken on their own marked medicine, nothing else.
+var medKidSaw={meds:false,list:null}, medKidL={}, medKidWho="", medKidIds=[];
+function medKidSync(){
+  if(!medOn||!medKidSaw.meds||!medKidSaw.list||!medLive()) return;
+  const want={}, u={};
+  Object.keys(medData.meds||{}).forEach(function(id){ const m=medOf(id); if(m&&m.kidTap===true&&!m.stopped&&medIsKid(m.who)) want[m.who+"/"+id]=1; });
+  Object.keys(medKidSaw.list).forEach(function(k){ Object.keys(medKidSaw.list[k]||{}).forEach(function(id){ const p=k+"/"+id; if(want[p]) delete want[p]; else u[p]=null; }); });
+  Object.keys(want).forEach(function(p){ u[p]=true; });
+  if(Object.keys(u).length) db.ref("wellness/medKid").update(u);
+}
+function medKidOff(p){ const l=medKidL[p]; if(!l) return; delete medKidL[p]; l.ref.off("value",l.fn); delete medData[l.at][l.id]; }
+function medKidStop(){ medKidWho=""; medKidIds=[]; Object.keys(medKidL).forEach(medKidOff); }
+function medKidOn(at,id){
+  const p="wellness/"+(at==="log"?"medLog":"meds")+"/"+id; if(medKidL[p]) return;
+  const l=medKidL[p]={ref:db.ref(p),at:at,id:id};
+  l.fn=function(s){ if(medKidL[p]!==l) return; let v=s.val();
+    if(at==="meds"&&!(v&&v.kidTap===true&&v.who===medKidWho)) v=null;   // the medicine itself decides, not the list
+    if(v) medData[at][id]=v; else delete medData[at][id];
+    if(at==="meds") medKidWire(); medRepaint(); };
+  l.ref.on("value",l.fn);
+}
+function medKidWire(){
+  const want={}; medKidIds.forEach(function(id){ want["wellness/meds/"+id]=["meds",id]; want["wellness/medLog/"+id]=["log",id];
+    const m=medOf(id); if(m&&m.how==="after"&&m.after) want["wellness/medLog/"+m.after]=["log",m.after]; });
+  Object.keys(medKidL).forEach(function(p){ if(!want[p]) medKidOff(p); });
+  Object.keys(want).forEach(function(p){ medKidOn(want[p][0],want[p][1]); });
+}
+function medKidFeed(kid,ids){
+  if(medOn||typeof db==="undefined"||!db) return;
+  if(kid!==medKidWho) medKidStop();
+  medKidWho=kid; medKidIds=ids.slice(); medKidWire(); medRepaint();
+}
+// MEDKID_END
+medListen();   // the file loads only when a page asks for it: a parent's device starts reading the lists now (once per device)
+Object.assign(window,{medDueList,medNowHTML,medLineHTML,medAlertList,medTake,medCountOf,medUndo,medFixTime,medAdd,medEdit,medFSet,medRadio,medFTime,medFTimeAdd,medFTimeDel,medFCancel,medSave,medStop,medRestart,medPick,medFoldT,medCardHTML,medPage,medListen,medKidFeed});   /*MEDREMIND*/
 // MEDS_END
 if(typeof window!=="undefined") window._haLazy_meds=true;   // haLazyReady("meds")

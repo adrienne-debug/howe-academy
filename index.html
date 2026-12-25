@@ -12652,7 +12652,7 @@ function renderSchedule(el){
   // Stage 2: the kid's own "Mom's ready for you" banner — their page only, today only.
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=mlBannerHTML(kid); }catch(e){} }
   if(day===_todayDay&&kid!=="all"&&kid!=="mom"){ try{ h+=hrKidButtonHTML(kid); }catch(e){} }   // 🙋 NEEDMOM: the kid's own page (hidden when Mom is here)
-  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&typeof mrLineHTML==="function"){ try{ h+=mrLineHTML(kid); }catch(e){} }   // 💊 MEDREMIND: the medicine line (not a checklist row)
+  if(day===_todayDay&&kid!=="all"&&kid!=="mom"&&tab!=="kids"&&typeof mrLineHTML==="function"){ try{ h+=mrLineHTML(kid); }catch(e){} }   // 💊 MEDREMIND: the medicine line (not a checklist row)
   if(day===_todayDay&&momHere()&&!momSchedView){ try{ const _hr=hrMomCardHTML((kid!=="all"&&kid!=="mom")?kid:null); if(_hr) h+='<div style="margin:0 0 10px">'+_hr+'</div>'; }catch(e){} }   // 🙋 NEEDMOM: who asked for Mom → ✓ Helped
   if(momHere()&&schedDayOffOpen) h+=schedRenderDayOffPicker(day);
   if(day===_todayDay&&typeof nstSheetHTML==="function") h+=nstSheetHTML();   // 🎄 HOLTODAY: its sheet, where Kid Off's picker opens
@@ -15484,8 +15484,7 @@ function mdCardBPDad(){
     +'<input id="dbp-pulse" type="number" inputmode="numeric" placeholder="♥ pulse" onkeydown="if(event.key===\'Enter\')ddSaveBP()" style="flex:1;min-width:70px;padding:9px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:15px;text-align:center;font-family:\'DM Sans\',sans-serif">'
     +'<button onclick="ddSaveBP()" style="padding:9px 18px;border-radius:9px;border:none;background:#1d4ed8;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Save</button></div>';
   // 7-day average — the yardstick the guidelines actually use, not any single reading.
-  const recent=[];
-  Object.keys(store).sort().slice(-7).forEach(function(d){ ["am","pm"].forEach(function(sl){ const r=(store[d]||{})[sl]; if(r) recent.push(r); }); });
+  const recent=mwBPRecent(store,today);   // BPAVG
   if(recent.length>=3){
     const s=Math.round(recent.reduce(function(n,r){return n+r.sys;},0)/recent.length);
     const di=Math.round(recent.reduce(function(n,r){return n+r.dia;},0)/recent.length);
@@ -15493,7 +15492,7 @@ function mdCardBPDad(){
     h+='<div style="margin-top:10px;padding:8px 11px;border-radius:9px;background:'+c.bg+';border-left:3px solid '+c.color+';font-size:12.5px;font-weight:700">'
       +'7-day average: <b style="color:'+c.color+'">'+s+'/'+di+'</b> <span style="color:'+c.color+'">· '+c.label+'</span></div>';
   } else if(recent.length){
-    h+='<div style="margin-top:10px;font-size:11.5px;color:var(--muted)">'+recent.length+' reading'+(recent.length>1?'s':'')+' so far — the 7-day average appears at 3.</div>';
+    h+='<div style="margin-top:10px;font-size:11.5px;color:var(--muted)">'+recent.length+' reading'+(recent.length>1?'s':'')+' in the last 7 days — the 7-day average appears at 3.</div>';
   }
   // 14-day history
   const days=Object.keys(store).sort().reverse().slice(0,14);
@@ -31151,6 +31150,7 @@ function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the 
   }catch(e){ return true; }
 }
 // ⇢ health.js: HPCARDS
+// ⇢ health.js: HEALTHROUT
 // HEALTHPARENTS_END
 // MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
 //   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
@@ -31158,18 +31158,33 @@ function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the 
 //   The working out lives in meds.js (medDueList and the rest of its MEDREMIND); this is only the doors. Saves nothing.
 //   Where the medicine record loads: only where Mom mode is really on (momHereReal, the same switch that keeps her private
 //   pages on her devices), never a kiosk, a kid's or General tablet, Dad's link (hbNotMomDevice) or the LG TV, and only with ❤️ Health on. Anywhere else these three doors
-//   answer nothing and fetch nothing, exactly as before; Dad's link still opens 💊 Medicines through Mom's Day's door, as in slice 6.
+//   answer nothing and fetch nothing, exactly as before, but for MEDKID below; Dad's link still opens 💊 Medicines through Mom's Day's door, as in slice 6.
 //   The ding plays only where hbDingHere() says (Mom mode really on, not a kiosk or Dad's link), like every other ding.
 HB_DING_KINDS.med=1;
 HB_LIST_GROUPS.splice(1,0,["med","💊 Medicine time"]);
-var _mrAsked=false;
+//   MEDKID ("fix those things all go" 2026-12-24): a kid's own tablet (the kid picked in Kids' Corner, Mom mode off) shows and ticks the
+//   medicines a parent marked "can tap Taken" for THAT kid, and no others. It reads the short list wellness/medKid/<kid> ({id:true}, kept by
+//   a parent's device, meds.js medKidSync) and, only if it names any, fetches meds.js, which reads just those medicines, one by one. Never
+//   the whole list, another kid's, Mom's or Dad's. Not on the General tablet, a play kiosk, Dad's link or the TV. The line also shows on
+//   Kids' Corner itself (mrCornerHTML), so it is there on a day with no school.
+var _mrAsked=false, _mkKid="", _mkRef=null, _mkFn=null;
 function mrHere(){ try{ return !hbNotMomDevice()&&momHereReal()&&!(typeof lgLite==="function"&&lgLite())&&areaOn("health"); }catch(e){ return false; } }
-function mrOn(){ if(typeof medDueList==="function") return true;
-  if(!_mrAsked&&mrHere()){ _mrAsked=true; haLazyLoad("meds").then(function(){ renderAllSoon(); },function(){ _mrAsked=false; }); }
+function mrOn(){ if(typeof medDueList==="function"&&typeof medOn!=="undefined"&&medOn) return true;
+  if(!_mrAsked&&mrHere()){ _mrAsked=true; haLazyLoad("meds").then(function(){ medListen(); renderAllSoon(); },function(){ _mrAsked=false; }); }
   return false; }
 function mrAlerts(){ return mrOn()?medAlertList():[]; }
 function mrNowHTML(){ return mrOn()?medNowHTML():{n:0,html:""}; }
-function mrLineHTML(k){ return mrOn()?medLineHTML(k):""; }
+function mrLineHTML(k){ if(mrOn()) return medLineHTML(k); if(!mkHere(k)) return ""; mkWatch(k); return typeof medLineHTML==="function"?medLineHTML(k):""; }
+function mrCornerHTML(k){ const sus=!_momSusp; let h=""; try{ if(sus) _momSuspend(); h=mrLineHTML(k); }catch(e){} finally{ if(sus) _momResume(); } return h?'<div style="padding:12px 12px 0">'+h+'</div>':""; }   // drawn as the kid sees it, Mom mode set aside
+function mkHere(k){ try{ if(kcKid===null) _kcLoadKid(); return !!k&&kcKid===k&&ROSTER.indexOf(k)>=0&&!momHereReal()&&!_kiosk()&&!_kioskR()&&!_kioskD()&&!lgLite()&&areaOn("health"); }catch(e){ return false; } }
+function mkWatch(k){
+  if(_mkKid===k||typeof db==="undefined"||!db) return;
+  if(_mkRef) _mkRef.off("value",_mkFn);
+  _mkKid=k; _mkRef=db.ref("wellness/medKid/"+k);
+  _mkFn=function(s){ const ids=Object.keys(s.val()||{}); if(_mkKid!==k||(!ids.length&&typeof medKidFeed!=="function")) return;
+    haLazyLoad("meds").then(function(){ if(_mkKid===k) medKidFeed(k,ids); },function(){ if(_mkKid===k) _mkKid=""; }); };
+  _mkRef.on("value",_mkFn);
+}
 // MEDREMIND_END
 // ANIMALSDOOR_START — 🐾 Animals inside ❤️ Health (slice 8 of PLAN_health_category_2026-11-17.md; her "start those other 9" 2026-12-05).
 // Her question 11/17: "Should animals be its own tab, or should animals go into health"; her answer 11/18: "animals inside health";
@@ -31543,6 +31558,15 @@ const MW_PHASES = [
 ];
 function mwPhaseFor(day){ return MW_PHASES.find(p=>day>=p.from&&day<=p.to) || MW_PHASES[3]; }
 function mwDayDiff(a,b){ return Math.round((Date.parse(a)-Date.parse(b))/86400000); }
+// BPAVG_START — the "7-day average" is the last 7 calendar days, today included ("fix those things all go" 2026-12-24). It took the last 7
+// days that HAD a reading, so a few weeks of now-and-then readings were averaged together and still called 7-day. Mom's card and Dad's
+// both read it here. Reads only: store = {iso:{am,pm}}, today = the iso day.
+function mwBPRecent(store,today){
+  const out=[];
+  Object.keys(store||{}).sort().forEach(function(d){ const n=mwDayDiff(today,d); if(!(n>=0&&n<=6)) return; ["am","pm"].forEach(function(sl){ const r=(store[d]||{})[sl]; if(r) out.push(r); }); });
+  return out;
+}
+// BPAVG_END
 function mwEffectiveCycle(){
   const ps=[...wellnessPeriods].filter(p=>p&&p.iso).map(p=>p.iso).sort();
   let anchor=wellnessCycle.anchor, len=wellnessCycle.len||28, avg=null;
@@ -31648,7 +31672,8 @@ function renderMPWeigh(el){
     const rawD=prev?mwDelta(latest.lb,prev.lb):null;
     const cycD=samePhase?mwDelta(latest.lb,samePhase.w.lb):null;
 
-    let ins=`<b>${ci.emoji} You're in your ${ci.label.toLowerCase()} phase (day ${ci.day}).</b> ${ci.note}`;
+    const nowPh=mwCycleInfo(today);   // PHASENOW ("fix those things all go" 2026-12-24): "You're in your …" is today's phase, not the last weigh-in's day; the water line below stays on the weigh-in's day
+    let ins=`<b>${nowPh.emoji} You're in your ${nowPh.label.toLowerCase()} phase (day ${nowPh.day}).</b> ${nowPh.note}`;
     if(cycD){
       const dir=cycD.d<-0.05?`down <b>${Math.abs(cycD.d).toFixed(1)} lb</b>`:(cycD.d>0.05?`up <b>${cycD.d.toFixed(1)} lb</b>`:`holding steady`);
       ins+=`<br><br>Same point in your cycle 4 weeks apart, you're ${dir} — the number that isn't fooled by water.`;
@@ -31699,7 +31724,7 @@ function renderMPWeigh(el){
       const c=mwBPCat(r.sys,r.dia);
       return '<b style="color:'+c.color+'">'+r.sys+'/'+r.dia+'</b>'+(r.pulse?' <span style="color:#6b6560;font-size:10px">♥'+r.pulse+'</span>':''); };
     const rows=days.map(d=>'<div class="wrow"><div class="wdate">'+mwFmtShort(d)+'</div><div style="flex:1">☀️ '+cell(d,"am")+'</div><div style="flex:1">🌙 '+cell(d,"pm")+'</div></div>').join('');
-    const recent=[]; Object.keys(wellnessBP).sort().slice(-7).forEach(d=>{ ["am","pm"].forEach(sl=>{ const r=(wellnessBP[d]||{})[sl]; if(r) recent.push(r); }); });
+    const recent=mwBPRecent(wellnessBP,bpToday);   // BPAVG
     let avg='';
     if(recent.length>=3){
       const s=Math.round(recent.reduce((n,r)=>n+r.sys,0)/recent.length), di=Math.round(recent.reduce((n,r)=>n+r.dia,0)/recent.length);
@@ -35446,6 +35471,107 @@ function mlsModeHtml(kid){
     '<span style="color:var(--muted)">'+(m==="off"?'no suggestions for this kid':'after 3 days, Mom’s Day asks — nothing changes until you tap Apply')+'</span></div>';
 }
 // MLSUGGEST_END
+// PACEPAGE_START — 🎚 Pace: one page in Mom's Day for how much each child gets a day (her words 2026-12-24, on where the pace
+// controls go: "it should be in moms day anyway" and "we need it not to be duplicated controls in mastery with drills"; her rule
+// the same day: "moms day should have all mom settings"; and to Light / Regular / Full: "yeah i like that"). Mom's Day ▸ 🎓 School
+// gets a 🎚 Pace chip after 📊 Scores. The page has a child row on top and one card for each child picked:
+//   • How much each day — three quick buttons, Light · Regular · Full, around the child's grade (K–2: 10 · 15 · 20 minutes; Pre-K
+//     7 · 12 · 17; 3rd–4th 15 · 25 · 35; 5th up 25 · 35 · 45), then the 🎚 Minutes a day dial itself (MLDIAL: − / +, Sittings, the
+//     "what moved" line, ↩ Undo and the Suggest switch), then one plain sentence of what it comes to in cards.
+//   • 📄 Pages a day — the notebook's own block adds its row from inside itself, by wrapping paceMoreRowsHtml (nothing of it is named here).
+// ONE OWNER: the dial is drawn on this page only. 📊 Scores keeps its Load meter and shows one line with the number and a button
+// that opens this page for that child, so the same control is never in two places.
+// NOTHING NEW IS STORED and no rule changes: a quick button is a tap on the dial (mldSet — the dial's one multi-path update,
+// Mom only, never in ?dryrun=1), so Undo and every Mom device see it as a dial move. The child picked is kept in memory only.
+// No other block's line changes: the chip, the page and the Scores line are joined from here (MP_SCHOOL, MP_SCHOOL_VIEWS,
+// MP_SCHOOL_SUBS and AREA_VIEWS get a 'pace' entry; mpSchoolRow, renderMPSchool and mldDialHtml are wrapped).
+// HOW ANOTHER BLOCK ADDS A ROW: wrap paceTopRowsHtml(kid) for a row above a child's lines, or paceMoreRowsHtml(kid) for one below.
+const PACE_VIEW="pace";
+let paceKid="all";
+function pacePageOn(){ try{ return tab==="moms-plan"&&mpSubView===PACE_VIEW; }catch(e){ return false; } }
+function paceTopRowsHtml(kid){ return ""; }
+function paceMoreRowsHtml(kid){ return ""; }
+// PURE: the three quick choices for a grade's starting minutes → [{key,label,min}] ([] with no starting minutes)
+function paceLevelsFor(base){
+  base=Math.floor(Number(base)||0); if(!(base>0)) return [];
+  const d=base>=25?10:5;
+  return [{key:"light",label:"Light",min:Math.max(MLD_MIN,base-d)},{key:"regular",label:"Regular",min:base},{key:"full",label:"Full",min:Math.min(MLD_MAX,base+d)}];
+}
+function paceLevels(kid){ try{ return paceLevelsFor(mldDefault(kid)); }catch(e){ return []; } }
+// A quick button: the dial's own tap at that many minutes, the sittings as they are.
+function paceSet(kid,min){
+  if(!kid||!(typeof momHere==="function"&&momHere())) return false;
+  try{ return mldSet(kid,min,mldDial(kid).sittings); }catch(e){ return false; }
+}
+function pacePick(k){ paceKid=k; try{ if(typeof renderAll==="function") renderAll(); }catch(e){} }
+// Scores (or anywhere in Mom's Day) → this page, on that child.
+function paceOpen(kid){ if(kid) paceKid=kid; try{ mpSchoolOpen(PACE_VIEW); }catch(e){} }
+// What the dial comes to, in cards, for the sentence under it.
+function paceMeans(kid){
+  const s=_mldMD()[kid+"_settings"]||{}, learn=Number(s.max_learn_per_drill)||0;
+  let rev=0; try{ if(typeof reCapInfo==="function") rev=Number(reCapInfo(kid).cap)||0; }catch(e){}
+  return {learn:learn,reviews:rev};
+}
+function paceKidRowHtml(kids){
+  const b=(k,lbl)=>{ const on=paceKid===k; return '<button onclick="pacePick(\''+scpE(k).replace(/'/g,"\\'")+'\')" style="padding:5px 14px;border-radius:20px;border:1.5px solid '+(on?'transparent':'var(--border)')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'var(--muted)')+';font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>'; };
+  return '<div id="pace-kids" style="display:flex;gap:6px;flex-wrap:wrap;padding:12px 12px 0">'+(kids.length>1?b("all","All"):"")+kids.map(k=>b(k,scpE(scpKidName(k)))).join("")+'</div>';
+}
+function paceCardHtml(kid){
+  const d=mldDial(kid), K=scpE(kid).replace(/'/g,"\\'"), nm=scpE(scpKidName(kid)), L=paceLevels(kid);
+  const F="min-height:40px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif";
+  let h='<div class="pace-card" data-kid="'+scpE(kid)+'" style="background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin:10px 12px">';
+  h+='<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+scpKidCol(kid)+'"></span><span style="font-weight:800;font-size:15px">'+nm+'</span>'+(d.band?'<span style="font-size:11.5px;color:var(--muted)">'+scpE(d.band.label)+'</span>':'')+'</div>';
+  h+=paceTopRowsHtml(kid);
+  h+='<div style="font-weight:800;font-size:13px;margin-top:10px">How much each day</div>';
+  if(L.length){
+    h+='<div class="pace-levels" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+L.map(x=>{ const on=d.stored&&d.minutes===x.min;
+      return '<button onclick="paceSet(\''+K+'\','+x.min+')" style="'+F+';border:1.5px solid '+(on?'#2B7A78':'var(--border)')+';background:'+(on?'#2B7A78':'#fff')+';color:'+(on?'#fff':'#1f2937')+'">'+x.label+' <span style="font-weight:600;opacity:.8">'+x.min+' min</span></button>'; }).join("")+'</div>';
+  }
+  h+=paceDial0(kid);
+  if(d.stored){ const M=paceMeans(kid);
+    h+='<div class="pace-means" style="font-size:12.5px;color:#334155;line-height:1.5;margin-top:6px">'+(M.learn?'A drill shows up to <b>'+M.learn+'</b> card'+(M.learn===1?'':'s')+' '+nm+' is still learning'+(M.reviews?', and a day brings up to <b>'+M.reviews+'</b> cards back for a check':'')+'. Anything over that waits its turn on the next days.':'Tap a button above to set the day.')+'</div>'; }
+  else h+='<div class="pace-means" style="font-size:12.5px;color:#334155;line-height:1.5;margin-top:6px">Not set yet, so a drill shows every card '+nm+' is learning, however many there are. '+(L.length?'Tap Light, Regular or Full to set a day.':'Tap + on the dial to set a day.')+'</div>';
+  let more=""; try{ more=paceMoreRowsHtml(kid)||""; }catch(e){ more=""; }
+  h+=more;
+  return h+'</div>';
+}
+function renderMPPace(el,top){
+  if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=(top||'')+'<div style="text-align:center;color:var(--muted);padding:34px 12px;line-height:1.6">\u{1F512} Mom only — turn on Mom mode to see Pace.</div>'; return; }
+  const kids=(typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[];
+  if(paceKid!=="all"&&kids.indexOf(paceKid)<0) paceKid="all";
+  if(kids.length===1) paceKid=kids[0];
+  const pick=(paceKid==="all")?kids:[paceKid];
+  let h=(top||'')+paceKidRowHtml(kids);
+  h+='<div style="font-size:12.5px;color:var(--muted);line-height:1.5;padding:10px 14px 0">How much card practice each child gets in a school day. The ladder, the units and the notebooks work as they always do. This only sets how much of it comes in one day.</div>';
+  if(!kids.length) h+='<div style="font-size:13px;color:var(--muted);padding:14px">No kids on the roster yet.</div>';
+  h+=pick.map(k=>{ try{ return paceCardHtml(k); }catch(e){ console.error("[HA] pace",e); return ""; } }).join("");
+  el.innerHTML=h;
+}
+// On 📊 Scores (and anywhere else the dial used to be drawn): the number and the way to this page — never a second control.
+function paceScoresLineHtml(kid){
+  const d=mldDial(kid), K=scpE(kid).replace(/'/g,"\\'");
+  return '<div class="pace-line" style="margin-top:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;background:#fbfdff;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px">'+
+    '<span><b>🎚 Minutes a day:</b> '+(d.stored?d.minutes+' · '+d.sittings+' sitting'+(d.sittings===1?'':'s'):'not set yet')+'</span>'+
+    '<button onclick="paceOpen(\''+K+'\')" style="border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Change on 🎚 Pace</button></div>';
+}
+// — joined from here —
+MP_SCHOOL.push(PACE_VIEW); MP_SCHOOL_VIEWS[PACE_VIEW]=PACE_VIEW; MP_SCHOOL_SUBS[PACE_VIEW]="How much each kid gets a day \u2014 minutes, cards, pages";
+try{ if(typeof AREA_VIEWS!=="undefined"&&AREA_VIEWS) AREA_VIEWS[PACE_VIEW]=["school"]; }catch(e){}
+const paceDial0=mldDialHtml;
+mldDialHtml=function(kid){ return pacePageOn()?paceDial0(kid):paceScoresLineHtml(kid); };
+const paceSchoolRow0=mpSchoolRow;
+mpSchoolRow=function(active){
+  const h=paceSchoolRow0(active), at=h.indexOf('</div>'); if(at<0) return h;
+  const on=active===PACE_VIEW;
+  const chip='<button onclick="mpSchoolOpen(\''+PACE_VIEW+'\')" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:\'DM Sans\',sans-serif;font-size:12px;font-weight:800;border:1.5px solid '+(on?'#2B7A78':'transparent')+';border-radius:20px;cursor:pointer;color:'+(on?'#1f5e5c':'#6b7280')+';background:'+(on?'#DEF2F1':'transparent')+'">🎚 Pace</button>';
+  return h.slice(0,at)+chip+h.slice(at);
+};
+const paceSchool0=renderMPSchool;
+renderMPSchool=function(el){
+  if(mpSubView!==PACE_VIEW) return paceSchool0(el);
+  renderMPPace(el,mwBanner(MP_SCHOOL_SUBS[PACE_VIEW]||'')+mpSubnav(PACE_VIEW));
+};
+// PACEPAGE_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
@@ -50528,6 +50654,7 @@ function renderKidsCorner(el){
       try{ if(typeof tfKid==="function") h+=tfKid(k); }catch(e){}   // 🧳 TRIPFACE
       if(typeof wlOn==="function"&&wlOn(k)) h+=wlPageHTML(k); else if(typeof skOn==="function"&&skOn(k)) h+=skPageHTML(k); else if(typeof tkOn==="function"&&tkOn(k)) h+=tripKidPageHTML(k); else if(window.gardenKidOn&&gardenKidOn(k)) h+=gardenKidPage(k);   // 🎁 WISHES: the kid's wish list, in place of the buttons + page · ✨ SEASONKID: or their Our plans page
       else {
+        if(typeof mrCornerHTML==="function") h+=mrCornerHTML(k);   // 💊 MEDREMIND: the medicine line on Kids' Corner, any day (the school-day mirror leaves it out)
         h+=kcCalToggleHTML(k);
         if(typeof wlTileHTML==="function") h+=wlTileHTML(k); if(typeof skTileHTML==="function") h+=skTileHTML(k); if(typeof tkTileHTML==="function") h+=tkTileHTML(k); if(typeof gdkTile==="function") h+=gdkTile(k);   // 🎁 WISHES: the 🎁 My wish list button · ✨ SEASONKID: the ✨ Our plans button
         h+=kcModeBodyHTML(k);   // KC_LISTS: Today | My Lists | Month
@@ -70539,7 +70666,7 @@ function gruPace(kid){
 }
 // What the tap would set, for the line under the button: the minutes, or 0 when the dial is set already (read only).
 function gruPaceWill(kid){ try{ if(typeof mldDial!=="function"||typeof mldSet!=="function"||typeof mldBandFor!=="function"||mldDial(kid).stored) return 0; const g=gruGrade(kid), band=g?mldBandFor(Number(g)):null; return (band&&band.min)||0; }catch(e){ return 0; } }
-function gruPaceLine(kid,p){ return p?(" Minutes a day is now "+p.min+" for "+cap(kid)+(p.learn?", so a drill shows about "+p.learn+" cards being learned and the rest wait their turn":"")+". Change it on Mom’s Day, School, 📊 Scores."):""; }
+function gruPaceLine(kid,p){ return p?(" Minutes a day is now "+p.min+" for "+cap(kid)+(p.learn?", so a drill shows about "+p.learn+" cards being learned and the rest wait their turn":"")+". Change it on Mom’s Day, School, 🎚 Pace."):""; }
 // GRADEPACE_END
 // The tap. Mom only; waits for the family's cards to be loaded (the Mastery write gate).
 function gruGo(kid){
@@ -70874,6 +71001,16 @@ if(typeof ufAll==="function"){ const _gstFeed=ufAll;
     }catch(e){ return []; }
   }; }
 // GRADESTARTS_END
+// ONETAP_START — 🌱 the start button is ONE tap again: it starts every unit for the grade (her words 2026-12-24, on hearing that
+// pages now take turns and that Minutes a day seats the learning cards: "so lets retire the second taps etc since we have a new fix
+// for that problem"). The two taps (first units, then "＋ Start more", GRADEUNITS 2026-12-23) were there so a first day was not too
+// much. That is now held by two other things: the tap sets 🎚 Minutes a day when none is set (GRADEPACE), so a drill shows only as
+// many learning cards as the minutes allow and the rest wait their turn, and 📄 pages a day (PAGETURNS) lets the units' weekly
+// pages take turns. So no row is "later" any more: the button's list is every unit the child could still start, in the list's
+// order, and "＋ Start more" is never offered. What is left alone is as before: a unit the child is in, a deck the child has cards
+// in, a unit the setup survey marks as the family's own or not used. Read-only here: the writes are the button's own (gruGo).
+if(typeof gruPlanAll==="function"){ const _otAll=gruPlanAll; gruPlanAll=function(kid){ return _otAll(kid).map(p=>(p&&p.later)?Object.assign({},p,{later:false}):p); }; }
+// ONETAP_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word

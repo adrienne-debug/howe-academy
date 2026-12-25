@@ -69,6 +69,7 @@
 //   gifts/give/<oid>/<pid> {date?, sid?, iid?}   sid (+ iid) = the season/event (and its idea) it goes with; its day is read live
 // GIFTSUBS (Andrew's ask 2026-12-25) — 🎉 sub-groups inside a group (the parties on Dad's side), and a give date for a whole sub-group or group; see GIFTSUBS_START:
 //   gifts/groups/<gid>/subs/<sid> {name, order} · gifts/people/<pid>.sub = <sid> · gifts/give/<oid>/s_<sid> or g_<gid> = the same record as a person's
+// GIFTPRICES (Andrew's ask 2026-12-25) — 💵 type prices right in a group's or sub-group's list; see GIFTPRICES_START
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -184,8 +185,8 @@ function emptyView(){
 function occHead(o){
   const T=occTot(o.id);
   return '<div class="gf-card"><div class="gf-hd"><span>'+esc(o.name)+'</span>'+(o.date?'<span class="gf-days">'+daysTo(o.date)+'</span>':'')+
-    '<button class="gf-tool gf-hdb" onclick="gfOccEdit()">✏️</button></div><div class="gf-bd">'+bar(T)+'<div class="gf-line">'+sumLine(T)+'</div>'+
-    '<div class="gf-line" style="color:#475569">'+T.count+' present'+(T.count===1?'':'s')+(T.count?' · '+counts(T):'')+'</div>'+
+    '<button class="gf-tool gf-hdb" onclick="gfOccEdit()">✏️</button></div><div class="gf-bd"><div'+prcTag("occ")+'>'+bar(T)+'<div class="gf-line">'+sumLine(T)+'</div>'+
+    '<div class="gf-line" style="color:#475569">'+T.count+' present'+(T.count===1?'':'s')+(T.count?' · '+counts(T):'')+'</div></div>'+
     dadSeesLine(o)+   // GIFTS_DAD: 👨 Dad sees: …
     (o.closed?'<div class="gf-line" style="color:#64748b">📜 Past — ✏️ and untick Done to reopen it.</div>':'')+'</div></div>';   // GIFTS_OCC
 }
@@ -199,12 +200,12 @@ function peopleView(o){
   if(!star||gfOthersOpen===o.id)groups().filter(g=>g.id===curGrp()).forEach(g=>{   // GIFTS_GROUPS: only the group she picked
     const ps=P.filter(p=>(p.group||"other")===g.id);if(!ps.length){if(g.id!=="kids")h+=grpEmptyCard(g);return;}   // GIFTS_GROUPEDIT: a new group shows, with ＋ Add a person
     const T=groupTot(o.id,g.id);
-    h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(g.emoji||"")+' '+esc(g.name)+'</span><span class="gf-gsum">'+money(T.paid)+(T.budget!=null?' / '+money(T.budget):'')+'</span>'+(g.id!=="kids"?'<button class="gf-tool" onclick="gfEditGroup(\''+esc(g.id)+'\')">✏️</button>':'')+   // GIFTS_GROUPEDIT: rename / delete this group
-      '<button class="gf-tool" onclick="gfGroupBudget(\''+esc(g.id)+'\')">💲</button></div>'+(T.budget!=null?'<div style="padding:0 14px">'+bar(T)+'</div>':'')+grpSecLine(g)+grpGiveRow(o,g)/* GIFTSUBS */+dadGroupRow(o,g)+'<div class="gf-bd">';   // GIFTS_GROUPS · GIFTS_DAD: 👨 share the whole group
+    h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(g.emoji||"")+' '+esc(g.name)+'</span><span class="gf-gsum"'+prcTag("g")+'>'+money(T.paid)+(T.budget!=null?' / '+money(T.budget):'')+'</span>'+(g.id!=="kids"?'<button class="gf-tool" onclick="gfEditGroup(\''+esc(g.id)+'\')">✏️</button>':'')+   // GIFTS_GROUPEDIT: rename / delete this group
+      '<button class="gf-tool" onclick="gfGroupBudget(\''+esc(g.id)+'\')">💲</button></div>'+(T.budget!=null?'<div style="padding:0 14px"'+prcTag("gbar")+'>'+bar(T)+'</div>':'')+grpSecLine(g)+grpGiveRow(o,g)/* GIFTSUBS */+dadGroupRow(o,g)+'<div class="gf-bd">';   // GIFTS_GROUPS · GIFTS_DAD: 👨 share the whole group
     subParts(g,ps).forEach(part=>{h+=subHead(o,g,part);part.ps.forEach(p=>{const PT=personTot(o.id,p.id),FN=othersFor(o.id,p.id).length,N=PT.count+FN;   // FROMOTHERS: their count of presents someone else is buying · GIFTTUNE: they count as gifts (N), never money
       h+='<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
-        '<span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(PT.shared?' · 👤 '+(PT.count-PT.shared)+' own · 🤝 '+PT.shared+' shared':'')+(PT.count?' · '+counts(PT):''):'nothing yet')+(FN?' · 🎁 '+FN+' from others':'')+giveTag(o.id,p.id)+'</span>'+bar(PT)+secChips(o,p.id,PT)+'</span>'+   // SECTOTALS: money by section under the row
-        moreBox(o.id,p.id)+'<span class="gf-amt">'+money(PT.paid)+(PT.budget!=null?'<small> / '+money(PT.budget)+'</small>':'')+'</span></button>';});});   // GIFTSUBS: under their sub-group
+        '<span class="gf-pn"'+prcTag("p_"+p.id)+'>'+esc(p.name)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(PT.shared?' · 👤 '+(PT.count-PT.shared)+' own · 🤝 '+PT.shared+' shared':'')+(PT.count?' · '+counts(PT):''):'nothing yet')+(FN?' · 🎁 '+FN+' from others':'')+giveTag(o.id,p.id)+'</span>'+bar(PT)+secChips(o,p.id,PT)+'</span>'+   // SECTOTALS: money by section under the row
+        moreBox(o.id,p.id)+'<span class="gf-amt"'+prcTag("a_"+p.id)+'>'+money(PT.paid)+(PT.budget!=null?'<small> / '+money(PT.budget)+'</small>':'')+'</span></button>'+prcRows(o,g,p);});});   // GIFTSUBS: under their sub-group
     h+='</div></div>';
   });
   const nobody=items(o.id).filter(it=>!pidsOf(it).length);
@@ -968,6 +969,68 @@ function giftEvLink(oid,pid,sid,iid,on){
 function giftEvOpen(oid,pid){if(!evIn())return;try{mpGoto("gifts");}catch(e){}gfGiveGo(oid,pid);}
 Object.assign(window,{gfGive,gfGiveGo,gfGiveEv:autoTap(gfGiveEv),gfGiveEvent,gfGiveRepaint,giftEvPeople,giftEvChoices,giftEvLink,giftEvOpen});
 // GIFTWHEN_END
+// GIFTPRICES_START — 💵 prices right in the list (Andrew's ask 2026-12-25: "id like to do a quick edit to the price i spent on each of the
+// hero kids in polar … in sub groups or whole groups u can edit prices directly in the list quicky"): 💵 Prices on a group's card, or 💵 on
+// one of its sub-groups, puts a price box for every present under each person, right in the list. ✓ Done puts them away.
+//   · A price saves when she leaves its box (Enter goes to the next one): ONE update of that present's paid and nothing else. An empty box
+//     clears it; something that isn't a number is refused and the old price stays. A 🤝 shared present's box is its whole price.
+//   · Someone with no present yet gets two boxes, what it is and its price: the price adds a present for them (📦 Here, as it's been bought;
+//     called "Gift" when it isn't named) and both boxes go on editing that one.
+//   · Saving never rebuilds the list (prcPatch: only the totals and the other boxes change), so the box she taps next keeps its cursor. What's
+//     being typed is kept (gfPrcD) if something else redraws the page, and saved if the list goes away.
+//   · Presents someone else is buying, returned and dropped ones have no box: they aren't in the money.
+let gfPrc=null,gfPrcD={};   // {g,s,made:{<pid>:<iid>}} the group (and sub-group) being priced · {<box id>:{v,go}} typed, not saved yet
+function prcTag(k){return gfPrc?' data-prk="'+esc(k)+'"':"";}   // a piece prcPatch may refresh
+function prcIs(g,s){return !!gfPrc&&gfPrc.g===g&&gfPrc.s===s;}
+function prcBtn(g,s){const on=prcIs(g,s);return '<button class="gf-tool gf-mini'+(on?" gf-prcon":"")+'" title="Type prices in the list" onclick="gfPrices(\''+esc(g)+'\',\''+esc(s)+'\')">'+(on?"✓ Done":s?"💵":"💵 Prices")+'</button>';}
+function gfPrices(g,s){Object.keys(gfPrcD).forEach(prcSave);gfPrc=prcIs(g,s)?null:{g,s,made:{}};gfDraw();}
+function prcBox(id,go,v,ph,cls){
+  const d=gfPrcD[id];return '<input id="'+esc(id)+'" class="'+cls+'"'+(cls==="gf-prc"?' inputmode="decimal"':'')+' autocomplete="off" aria-label="'+esc(ph)+'" placeholder="'+esc(cls==="gf-prc"?"price":ph)+'" value="'+esc(d?d.v:v==null?"":v)+'" oninput="gfPrcType(this.id,\''+esc(go)+'\',this.value)" onchange="gfPrcSet(this.id)" onkeydown="gfPrcKey(event,this)">';
+}
+function prcRows(o,g,p){
+  if(!gfPrc||gfPrc.g!==g.id||(gfPrc.s&&(subOf(p)||{}).id!==gfPrc.s))return "";
+  const L=items(o.id).filter(it=>live(it)&&pidsOf(it).indexOf(p.id)>=0).sort((a,b)=>(a.ts||0)-(b.ts||0)),made=gfPrc.made[o.id+"/"+p.id],row=(a,b)=>'<div class="gf-prcr">'+a+'<label>$'+b+'</label></div>';
+  const own=it=>row(prcBox("prc-nm-"+p.id,"n/"+o.id+"/"+p.id,it&&it.name!=="Gift"?it.name:"","What is it? (optional)","gf-prcn"),prcBox("prc-new-"+p.id,"p/"+o.id+"/"+p.id,it&&num(it.paid),"Price for "+p.name,"gf-prc"));
+  return '<div class="gf-prcs">'+(L.length?L.map(it=>it.id===made?own(it):row('<span><b>'+esc(it.name)+'</b>'+(pidsOf(it).length>1?' <small>🤝 whole price, with '+esc(names(pidsOf(it).filter(x=>x!==p.id)))+'</small>':'')+(num(it.paid)==null&&num(it.plan)!=null?' <small>plan '+money(num(it.plan))+'</small>':'')+'</span>',
+    prcBox("prc-"+it.id+"-"+p.id,"i/"+it.id,num(it.paid),"Price of "+it.name,"gf-prc"))).join(""):own(null))+'</div>';
+}
+function gfPrcType(id,go,v){gfPrcD[id]={v:String(v),go};}
+function gfPrcSet(id){if(prcSave(id))prcPatch()||gfDraw();}
+function prcSave(id){   // → true when there was something typed
+  const d=gfPrcD[id];if(!d)return false;delete gfPrcD[id];const v=d.v.trim(),go=d.go.split("/"),I=node("items");
+  const iid=go[0]==="i"?go[1]:(gfPrc&&gfPrc.made[go[1]+"/"+go[2]])||"",it=I[iid];
+  if(go[0]==="n"){if(!it){gfPrcD[id]=d;return false;}const name=v.slice(0,120)||"Gift";if(name!==it.name){it.name=name;write("gifts/items/"+iid,{name},"update");}return true;}   // no price yet: the name waits for it
+  let n=num(v);if(v&&(n==null||n<0)){toast("Type the price as a number");prcPut(id,it&&num(it.paid));return true;}if(n!=null)n=Math.round(n*100)/100;
+  if(it){const was=num(it.paid);if(n===was)return true;if(n==null)delete it.paid;else it.paid=n;write("gifts/items/"+iid,{paid:n},"update");log("💵 "+it.name+" ("+names(pidsOf(it))+"): "+(was==null?"":money(was)+" → ")+(n==null?"no price":money(n)));return true;}
+  const oid=go[1],pid=go[2];if(go[0]!=="p"||n==null||!occ(oid)||!person(pid))return true;
+  const nm=gfPrcD["prc-nm-"+pid];delete gfPrcD["prc-nm-"+pid];const sec=(secsFor(occ(oid),[pid])[0]||{}).id||"",paper=defaultPaper([pid],sec,oid),k=uid();
+  const rec={occ:oid,pids:[pid],sec,name:(nm&&nm.v.trim().slice(0,120))||"Gift",status:"here",paid:n,ts:Date.now()};if(paper)rec.paper=paper;
+  I[k]=rec;if(gfPrc)gfPrc.made[oid+"/"+pid]=k;write("gifts/items/"+k,rec,"set");log("Added: "+rec.name+" → "+names([pid])+" "+money(n));return true;
+}
+function prcPut(id,v){try{const b=document.getElementById(id);if(b)b.value=v==null?"":v;}catch(e){}}
+function prcPatch(){   // → true when the boxes are on screen: the totals and the other boxes follow, nothing is rebuilt
+  if(!gfPrc||!gfRoot||gfEdit)return false;
+  try{const page=gfRoot.querySelector("#gf-find-body");if(!page||!page.querySelector(".gf-prcs"))return false;
+    const T=document.createElement("div");T.innerHTML=gfBody();const at={};T.querySelectorAll("[data-prk]").forEach(x=>{at[x.getAttribute("data-prk")]=x.innerHTML;});
+    page.querySelectorAll("[data-prk]").forEach(x=>{const h=at[x.getAttribute("data-prk")];if(h!=null&&h!==x.innerHTML)x.innerHTML=h;});
+    const V={};T.querySelectorAll(".gf-prcs input").forEach(x=>{V[x.id]=x.value;});page.querySelectorAll(".gf-prcs input").forEach(x=>{if(V[x.id]!=null&&x!==document.activeElement&&x.value!==V[x.id])x.value=V[x.id];});
+    return true;}catch(e){return false;}
+}
+function prcSweep(){   // the list went away with something typed in it → saved
+  let n=false;Object.keys(gfPrcD).forEach(id=>{let here=true;try{here=!!document.getElementById(id);}catch(e){}if(here)return;if(prcSave(id))n=true;else delete gfPrcD[id];});return n;
+}
+function gfPrcKey(ev,box){
+  if(!ev||ev.key!=="Enter")return;if(ev.preventDefault)ev.preventDefault();gfPrcSet(box.id);
+  try{const L=Array.from(gfRoot.querySelectorAll(".gf-prcs input")),i=L.findIndex(x=>x.id===box.id),nx=box.className==="gf-prcn"?L[i+1]:L.slice(i+1).find(x=>x.className==="gf-prc");if(nx){nx.focus();nx.select();}else box.blur();}catch(e){}
+}
+const PRC_CSS=`.gf-prcs{margin:0 0 8px 20px;padding:2px 0 2px 10px;border-left:3px solid #bbf7d0}
+.gf-prcr{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px}.gf-prcr>span{flex:1;min-width:0;overflow-wrap:anywhere}.gf-prcr small{color:#64748b;font-size:11.5px}
+.gf-prcr label{display:flex;align-items:center;gap:4px;font-weight:800;color:#475569}
+.gf-prcs input{font:inherit;font-size:16px;color:#0f172a;padding:7px 9px;border:1.5px solid var(--border);border-radius:9px;background:#fff;box-sizing:border-box}
+.gf-prc{width:92px;text-align:right;font-weight:700!important}.gf-prcn{flex:1;min-width:0}.gf-tool.gf-prcon{background:#15803d;color:#fff;border-color:#15803d}
+`;
+Object.assign(window,{gfPrices,gfPrcType,gfPrcSet,gfPrcKey});
+// GIFTPRICES_END
 // GIFTSUBS_START — 🎉 sub-groups (Andrew's asks 2026-12-25: "could we add sub groups. so like dads side then we could do sub groups of different
 // parties like christmas eve, rockhill, mimi and pawpaws house" · "this could also be linked up the whole group to the date"):
 //   · Any group but 👧 Kids can have sub-groups: 🎉 Sub-groups on the group's card names them and ticks who's in each. A person is in one at
@@ -1006,11 +1069,11 @@ function giveGrpLine(oid,key){const G=giveOwn(oid,key)&&giveOf(oid,key);if(!G||!
 function subHead(o,g,part){
   if(!part.s&&!part.none)return "";if(part.none)return '<div class="gf-sub2"><span>Not in a sub-group</span></div>';
   const s=part.s,ids=part.ps.map(p=>p.id),T=tally(items(o.id),it=>ids.reduce((a,x)=>a+share(it,x),0)),k="s_"+s.id;
-  return '<div class="gf-sub2"><span>🎉 '+esc(s.name)+' <small>'+(ids.length?ids.length+(ids.length===1?" person":" people")+(T.count?' · '+T.count+' present'+(T.count===1?'':'s'):'')+(T.paid?' · '+money(T.paid):''):'no one yet')+'</small></span>'+
+  return '<div class="gf-sub2"><span'+prcTag(k)+'>🎉 '+esc(s.name)+' <small>'+(ids.length?ids.length+(ids.length===1?" person":" people")+(T.count?' · '+T.count+' present'+(T.count===1?'':'s'):'')+(T.paid?' · '+money(T.paid):''):'no one yet')+'</small></span>'+(ids.length?prcBtn(g.id,s.id):'')+
     '<button class="gf-tool gf-mini" title="Give date for everyone here" onclick="gfGive(\''+esc(k)+'\')">📅</button><button class="gf-tool gf-mini" title="Add a person here" onclick="gfSubPerson(\''+esc(g.id)+'\',\''+esc(s.id)+'\')">＋</button></div>'+giveGrpLine(o.id,k);
 }
 function grpGiveRow(o,g){   // on the group's card
-  return giveGrpLine(o.id,"g_"+g.id)+'<div style="padding:6px 14px 0;display:flex;gap:6px;flex-wrap:wrap"><button class="gf-tool gf-mini" onclick="gfGive(\'g_'+esc(g.id)+'\')">📅 Give date for everyone</button>'+(g.id==="kids"?"":'<button class="gf-tool gf-mini" onclick="gfSubs(\''+esc(g.id)+'\')">🎉 Sub-groups</button>')+'</div>';
+  return giveGrpLine(o.id,"g_"+g.id)+'<div style="padding:6px 14px 0;display:flex;gap:6px;flex-wrap:wrap"><button class="gf-tool gf-mini" onclick="gfGive(\'g_'+esc(g.id)+'\')">📅 Give date for everyone</button>'+prcBtn(g.id,"")+(g.id==="kids"?"":'<button class="gf-tool gf-mini" onclick="gfSubs(\''+esc(g.id)+'\')">🎉 Sub-groups</button>')+'</div>';
 }
 function gfSubPerson(gid,sid){gfNewPerson();if(gfEdit&&gfEdit.kind==="person"){gfEdit.form.group=gid;gfEdit.form.sub=sid;gfDraw();}}
 function subField(f){   // on a person
@@ -3236,7 +3299,7 @@ function gfBody(){   // what's under the 🔎 box: the answers while something i
     remCard()+   // GIFTS_REMIND: ⏰ reminders above the occasions + views
     (o?occBar()+viewNav()+(gfView==="person"&&gfPid?personView(o,gfPid):V[gfView]?V[gfView](o):peopleView(o)):emptyView());
 }
-function gfDraw(){gfFindFocus(gfPaint);sheetSeen();}   // GIFTFIND: keep the cursor in the 🔎 box
+function gfDraw(){gfFindFocus(gfPaint);if(prcSweep())gfFindFocus(gfPaint);sheetSeen();}   // GIFTFIND: keep the cursor in the 🔎 box
 function gfPaint(){
   if(!gfRoot)return;
   let body;
@@ -3268,7 +3331,7 @@ function gfPaint(){
 function gfListen(){
   if(gfOn)return;gfOn=true;
   if(typeof db==="undefined"||!db){gfLoaded=true;return;}
-  db.ref("gifts").on("value",s=>{const first=!gfLoaded;gfData=s.val()||{};gfLoaded=true;try{if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&!gfEdit)gfDraw();}catch(e){}
+  db.ref("gifts").on("value",s=>{const first=!gfLoaded;gfData=s.val()||{};gfLoaded=true;try{if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&!gfEdit&&!prcPatch())gfDraw();}catch(e){}
     dadOnData();   // GIFTS_DAD: Dad's own view (only ever mounted after his code) repaints too
     if(first)nowRepaint();
     try{if(typeof window.snGiftRepaint==="function")window.snGiftRepaint();}catch(e){}});   // GIFTS_REMIND: Home Base asked before gifts/ was in → its 🔴 NOW lines, once
@@ -3353,7 +3416,7 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=SUB_CSS+STM_CSS+FIND_CSS+PAPER_CSS+STEP_CSS+ORDER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=PRC_CSS+SUB_CSS+STM_CSS+FIND_CSS+PAPER_CSS+STEP_CSS+ORDER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
     if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";if(!here)gfQ="";}
   try{if(!(el&&el.querySelector&&el.querySelector("#gf-page")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit
@@ -3364,5 +3427,5 @@ Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick
 Object.assign(window,{gfStMenu,gfStPick,gfCatMenu,gfCatPick,gfCatBack,gfAutoIn,gfEach:autoTap(gfEach),gfGave:autoTap(gfGave),gfSetDraw:autoTap(gfSetDraw),gfTogglePid:autoTap(gfTogglePid),gfNeed:autoTap(gfNeed),gfSplitMode:autoTap(gfSplitMode),gfFromPick:autoTap(gfFromPick),gfFromFormTick:autoTap(gfFromFormTick),
   gfDrop,gfPaperPid:autoTap(gfPaperPid),gfPaperAll:autoTap(gfPaperAll),gfOccFor:autoTap(gfOccFor),gfPdTick:autoTap(gfPdTick),gfPdDel:autoTap(gfPdDel)});   // GIFTAUTO · GIFTAUTOALL: a tapped option saves itself
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;},find:FIND_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;gfPrc=null;gfPrcD={};},find:FIND_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();
