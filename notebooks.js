@@ -5949,6 +5949,258 @@
   }
   if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Ratios and percents"] = "⚖️";   // 📌 WEEKPAGEDAYS: its picture on a day's strip
   // NB_RATIOPATH_END
+  // NB_BEFOREALG_START — 🧩 the weekly "Before algebra" page, from the child's own Before Algebra Path cards (Adrienne 2026-12-25,
+  // on the 5th–6th readiness check: "so what we did for each age group to close the gaps please do for 5th 6th … if u find
+  // holes … and then they have lower levels that should have been learned and isnt covered then add those to the units" — the
+  // build list's piece 4; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and
+  // the notebook should not run ahead of the drill). The path is index.html BEFOREALG: the "Patterns and Rules", "Before
+  // Algebra" and "Coordinate Grid" flip decks. The page does on paper what the drill cannot: the child goes on with a pattern,
+  // fills in an in-and-out table, works a problem one step at a time, writes an expression, solves for the letter and puts
+  // points on a grid. It prints only the kinds of question the child has a card for (bfnKind reads the kind off the card), with
+  // its own numbers each week, so it never repeats the drill's cards and never runs ahead of them. Up to three boxes: the
+  // kinds being learned first, then the learned kinds in turn. No such card → null and no page: every notebook prints exactly
+  // as before (a Math Facts card alone never makes the page: that deck is the Math Fluency Path's too). One page a week in the
+  // 📚 library notebooks (whose parent guide lists the answers) and in Lincoln's (his answers go on a grown-up page after his
+  // Companion). The drawings are index.html BEFOREALG's, kept the same by test_before_algebra.js. Writes nothing.
+  // More: NOTES_app_blocks.md § BEFOREALG.
+  // BFADRAW_START — the pictures (the same text in index.html BEFOREALG and notebooks.js NB_BEFOREALG; test_before_algebra.js holds the two together)
+  var BFA_INK = "#1e293b";
+  // a coordinate grid from lo to hi both ways (lo = 0: the first quarter only; lo below 0: all four quarters), about w wide.
+  // pts = [[x, y, mark, color]]: a dot at (x, y) with its mark (a letter or a little picture) beside it. line = [[x, y], [x, y]]:
+  // a straight line through two points. Only the numbers on the two axes are written: never a point's own pair.
+  function bfaGridSvg(lo, hi, pts, w, line) {
+    var n = hi - lo, c = 28, m = 26, S = n * c + m * 2, s = "", i, v, p, X = function (x) { return m + (x - lo) * c; }, Y = function (y) { return m + (hi - y) * c; };
+    for (i = 0; i <= n; i++) { v = lo + i;
+      s += '<line x1="' + X(v) + '" y1="' + Y(lo) + '" x2="' + X(v) + '" y2="' + Y(hi) + '" stroke="' + (v === 0 ? BFA_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>' +
+        '<line x1="' + X(lo) + '" y1="' + Y(v) + '" x2="' + X(hi) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? BFA_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>';
+      if (v !== 0 && (n <= 8 || v % 2 === 0 || lo < 0)) s += '<text x="' + X(v) + '" y="' + (Y(0) + 15) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>' +
+        '<text x="' + (X(0) - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>'; }
+    s += '<text x="' + (X(0) - 6) + '" y="' + (Y(0) + 15) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">0</text>' +
+      '<text x="' + (X(hi) + 13) + '" y="' + (Y(0) + 5) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + BFA_INK + '">x</text>' +
+      '<text x="' + X(0) + '" y="' + (Y(hi) - 9) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + BFA_INK + '">y</text>';
+    if (line) s += '<line x1="' + X(line[0][0]) + '" y1="' + Y(line[0][1]) + '" x2="' + X(line[1][0]) + '" y2="' + Y(line[1][1]) + '" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>';
+    for (i = 0; i < (pts || []).length; i++) { p = pts[i];
+      s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5.5" fill="' + (p[3] || "#ef4444") + '" stroke="' + BFA_INK + '" stroke-width="1.6"/>' +
+        (p[2] ? '<text x="' + (X(p[0]) + 9) + '" y="' + (Y(p[1]) - 8) + '" font-family="\'DM Sans\',sans-serif" font-size="' + (/^[A-Z]$/.test(p[2]) ? 15 : 19) + '" font-weight="800" fill="' + BFA_INK + '">' + p[2] + '</text>' : ""); }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + Math.round(w) + '" height="' + Math.round(w) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // a table of two rows, one number under the other: heads = the two row names ("In", "Out" or "x", "y"); "" for a number = an
+  // empty box for the child to write in, "?" = the one the card asks for. px = the size of its writing.
+  function bfaTable(heads, a, b, px) {
+    var cell = function (v, head) { return '<td style="border:2px solid ' + BFA_INK + ';padding:' + Math.round(px * 0.25) + 'px ' + Math.round(px * 0.55) + 'px;min-width:' + Math.round(px * 1.7) + 'px;height:' + Math.round(px * 1.5) + 'px;text-align:center;font-weight:800;' + (head ? 'background:#e0e7ff;font-style:italic;' : 'background:#fff;') + (v === "?" ? 'color:#dc2626;' : '') + '">' + v + '</td>'; };
+    var row = function (h, vs) { return '<tr>' + cell(h, true) + vs.map(function (v) { return cell(v, false); }).join("") + '</tr>'; };
+    return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:' + px + 'px;color:' + BFA_INK + ';">' + row(heads[0], a) + row(heads[1], b) + '</table>';
+  }
+  // one picture from its spec, in a space about w wide: ["grid", lo, hi, points, line] · ["table", heads, top row, bottom row]
+  function bfaDraw(p, w) {
+    var k = p && p[0];
+    if (k === "grid") return bfaGridSvg(p[1], p[2], p[3], Math.min(w, 330), p[4]);
+    if (k === "table") return bfaTable(p[1], p[2], p[3], Math.max(15, Math.round(w / (p[2].length > 4 ? 17 : 14))));
+    return "";
+  }
+  // BFADRAW_END
+  // what a drill card practices, read from its deck and its question; "" for any other card. Patterns and Rules: pat (number
+  // patterns) · io (in and out rules). Before Algebra: ord (order of operations) · exp (exponents) · wnum (words into numbers) ·
+  // wexp (words into an expression with a letter) · val (the value of an expression) · like (like terms) · dist (multiply it
+  // out) · eq (equations) · ineq (inequalities). Coordinate Grid: grid (the first quarter) · rule (a rule with two letters) ·
+  // grid4 (all four quarters)
+  var BFN_KINDS = ["pat", "io", "ord", "exp", "wnum", "wexp", "grid", "val", "like", "dist", "eq", "ineq", "rule", "grid4"];
+  var BFN_ONE = { wnum: 1, wexp: 1, like: 1, dist: 1, ineq: 1 };   // kinds with one page only
+  var BFN_DECKS = { "Patterns and Rules": 1, "Before Algebra": 1, "Coordinate Grid": 1 };
+  function bfnKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Patterns and Rules") {
+      if (/^What comes next: /.test(p) || /^What number is missing: /.test(p) || /^What is the rule: \d+, /.test(p)) return "pat";
+      if (/\u2192/.test(p) || /^The rule is /.test(p)) return "io";
+    } else if (s === "Before Algebra") {
+      if (/^[\d\s+\u2212\u00d7\u00f7()]+$/.test(p)) return "ord";
+      if (/^[\d\s+\u2212\u00d7\u00f7()\u00b2\u00b3\u2074-\u2079]+$/.test(p) || /^What does \d+[\u00b2\u00b3\u2074-\u2079] mean\?$/.test(p)) return "exp";
+      if (/^Write it with numbers: /.test(p)) return "wnum";
+      if (/^Write it with a letter: /.test(p)) return "wexp";
+      if (/^What is .+ when [a-z] = \d+/.test(p)) return "val";
+      if (/^Simplify /.test(p)) return "like";
+      if (/^Multiply it out: /.test(p)) return "dist";
+      if (/^Solve /.test(p)) return "eq";
+      if (/^(What does|Is \d+ a solution of) [a-z] [>\u2264\u2265] /.test(p)) return "ineq";
+    } else if (s === "Coordinate Grid") {
+      if (/on the four-part grid\?$/.test(p) || /^Which quadrant is /.test(p)) return "grid4";
+      if (/^Where is the .+ on the grid\?$/.test(p) || /^What is at \(/.test(p)) return "grid";
+      if (/^y = .+: what is y when x = /.test(p) || /^What rule fits: /.test(p)) return "rule";
+    }
+    return "";
+  }
+  // the week's numbers: the same week always prints the same page
+  function bfnRnd(seed) { var x = (seed * 1103515245 + 12345) % 2147483648; x = (x * 1103515245 + 12345) % 2147483648; return (x % 100003) / 100003; }
+  function bfnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(bfnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function bfnInt(seed, lo, hi) { return lo + Math.floor(bfnRnd(seed) * (hi - lo + 1)); }
+  var BFN_M = "\u2212", BFN_X = "\u00d7", BFN_D = "\u00f7", BFN_SUP = ["\u2070", "\u00b9", "\u00b2", "\u00b3", "\u2074", "\u2075"];
+  var BFN_BLANK = function (w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid #1e293b;vertical-align:bottom;"></span>'; };
+  function bfnCell(inner, w) { return '      <div class="bfn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; }
+  function bfnBig(s) { return '<span style="font-size:20px;font-weight:800;white-space:nowrap;">' + s + '</span>'; }
+  function bfnNeg(v) { return (v < 0 ? BFN_M : "") + Math.abs(v); }
+  function bfnPair(x, y) { return "(" + bfnNeg(x) + ", " + bfnNeg(y) + ")"; }
+  // one box of the page: kind + which of its pages ("a" or "b") → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function bfnBox(kind, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, c, d, t, x, y, k, e, pool, pts, vals, row, L = ["A", "B", "C", "D"];
+    var from = (kind === "pat" || kind === "io") ? "🧩 From my Patterns and Rules drill — " : (kind === "grid" || kind === "grid4" || kind === "rule") ? "🧩 From my Coordinate Grid drill — " : "🧩 From my Before Algebra drill — ";
+    var R = function (j, lo, hi) { return bfnInt(seed + j * 53, lo, hi); };
+    var line = function (expr, w) { return '<div>' + bfnBig(expr + " =") + ' ' + BFN_BLANK(w || 54) + '</div>'; };
+    if (BFN_ONE[kind]) v = "a";
+    if (kind === "pat") {
+      label = v === "a" ? "go on with each pattern: write the next three numbers. Then write the rule." : "two numbers are missing in each pattern. Write them. Then write the rule.";
+      for (i = 0; i < 3; i++) {
+        if (i === 2 && v === "a") { a = R(i, 1, 4); d = R(i + 7, 2, 3); row = [a, a * d, a * d * d, a * d * d * d, a * d * d * d * d, a * d * d * d * d * d]; t = "times " + d; }
+        else { d = R(i, 2, 12); if ((seed + i) % 3 === 1) { a = R(i + 7, 7, 10) * d + R(i + 9, 0, 9); row = [0, 1, 2, 3, 4, 5, 6].map(function (j) { return a - j * d; }); t = "subtract " + d; }
+          else { a = R(i + 7, 1, 20); row = [0, 1, 2, 3, 4, 5, 6].map(function (j) { return a + j * d; }); t = "add " + d; } }
+        row = row.slice(0, v === "a" ? (i === 2 ? 6 : 7) : 6);
+        var hide = v === "a" ? [row.length - 3, row.length - 2, row.length - 1] : [1 + (seed + i) % 2, 4];
+        cells.push(bfnCell('<div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;justify-content:center;">' + row.map(function (n, j) { return hide.indexOf(j) >= 0 ? BFN_BLANK(46) : bfnBig(n + (j < row.length - 1 ? "," : "")); }).join("") +
+          '<span style="margin-left:18px;">Rule: ' + BFN_BLANK(130) + '</span></div>', "100%"));
+        ans.push(hide.map(function (j) { return row[j]; }).join(", ") + " (" + t + ")"); }
+    } else if (kind === "io") {
+      label = v === "a" ? "use the rule to fill in each table." : "find the rule for each table. Write it, then fill in the empty boxes.";
+      pool = bfnShuf(seed, [["+", R(1, 3, 15)], [BFN_M, R(2, 2, 9)], [BFN_X, R(3, 2, 9)], [BFN_D, R(4, 2, 6)]]).slice(0, 2);
+      pool.forEach(function (q, j) { var op = q[0], n = q[1], f = function (z) { return op === "+" ? z + n : op === BFN_M ? z - n : op === BFN_X ? z * n : z / n; };
+        var ins = bfnShuf(seed + j * 17, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 5).sort(function (p, q2) { return p - q2; }).map(function (z) { return op === BFN_M ? z + n : op === BFN_D ? z * n : z; });
+        var outs = ins.map(f), word = ({ "+": "add ", "\u2212": "subtract ", "\u00d7": "multiply by ", "\u00f7": "divide by " })[op] + n;
+        cells.push(bfnCell('<div>Rule: ' + (v === "a" ? bfnBig(word) : BFN_BLANK(150)) + '</div>' + bfaTable(["In", "Out"], ins, outs.map(function (o, m) { return v === "a" || m > 2 ? "" : o; }), 17), "47%"));
+        ans.push((v === "a" ? "" : word + ": ") + (v === "a" ? outs : outs.slice(3)).join(", ")); });
+    } else if (kind === "ord") {
+      label = v === "a" ? "work each one out. Parentheses first, then multiply and divide, then add and subtract." : "one step at a time: underline what you do first, write the new line, then finish.";
+      pool = bfnShuf(seed, [0, 1, 2, 3, 4, 5]);
+      for (i = 0; i < (v === "a" ? 4 : 2); i++) { a = R(i, 2, 9); b = R(i + 5, 2, 9); c = R(i + 11, 2, 6); d = R(i + 17, 1, 5); k = pool[i];
+        if (v === "a") { t = k === 0 ? [a + " + " + b + " " + BFN_X + " " + c, a + b * c] : k === 1 ? [(a + b) * c + " " + BFN_M + " " + b + " " + BFN_X + " " + c, a * c] : k === 2 ? ["(" + a + " + " + b + ") " + BFN_X + " " + c, (a + b) * c] :
+          k === 3 ? [a + " + " + b * c + " " + BFN_D + " " + c, a + b] : k === 4 ? [a * (b + c) + " " + BFN_D + " (" + b + " + " + c + ")", a] : [(a + b + c) + " " + BFN_M + " " + a + " + " + b, b + c + b];
+          cells.push(bfnCell(line(t[0]), "47%")); }
+        else { t = k % 2 ? ["(" + (a + b) + " " + BFN_M + " " + b + ") " + BFN_X + " " + c + " + " + d, a * c + d] : [a + " + " + b + " " + BFN_X + " " + c + " " + BFN_M + " " + d, a + b * c - d];
+          cells.push(bfnCell('<div>' + bfnBig(t[0]) + '</div><div>= ' + BFN_BLANK(170) + '</div><div>= ' + BFN_BLANK(170) + '</div>', "47%")); }
+        ans.push(t[0] + " = " + t[1]); }
+    } else if (kind === "exp") {
+      label = v === "a" ? "write each one the long way, then find it. The little number tells how many times to multiply." : "exponents come before multiplying and adding. Work each one out.";
+      if (v === "a") { pool = bfnShuf(seed, [[2, 3], [2, 4], [3, 2], [3, 3], [4, 2], [5, 2], [6, 2], [10, 2], [10, 3], [2, 5], [7, 2], [10, 4]]).slice(0, 4);
+        pool.forEach(function (q) { cells.push(bfnCell('<div>' + bfnBig(q[0] + BFN_SUP[q[1]] + " =") + ' ' + BFN_BLANK(130) + ' = ' + BFN_BLANK(60) + '</div>', "47%"));
+          ans.push(q[0] + BFN_SUP[q[1]] + " = " + Array(q[1] + 1).join(q[0] + " ").trim().split(" ").join(" " + BFN_X + " ") + " = " + Math.pow(q[0], q[1]).toLocaleString("en-US")); }); }
+      else { pool = bfnShuf(seed, [0, 1, 2, 3]);
+        for (i = 0; i < 4; i++) { a = R(i, 2, 9); b = R(i + 5, 2, 5); k = pool[i];
+          t = k === 0 ? [a + " + " + b + BFN_SUP[2], a + b * b] : k === 1 ? [a + " " + BFN_X + " " + b + BFN_SUP[2], a * b * b] : k === 2 ? ["(" + a + " + " + b + ")" + BFN_SUP[2], (a + b) * (a + b)] : [(a + 1) + BFN_SUP[2] + " " + BFN_M + " " + b, (a + 1) * (a + 1) - b];
+          cells.push(bfnCell(line(t[0]), "47%")); ans.push(t[0] + " = " + t[1]); } }
+    } else if (kind === "wnum") {
+      label = "write each one with numbers and signs. Use parentheses when you need them. Do not work it out.";
+      pool = bfnShuf(seed, [0, 1, 2, 3]).slice(0, 3);
+      pool.forEach(function (k2, j) { a = R(j, 2, 9); b = a + R(j + 5, 3, 12); c = R(j + 11, 2, 6);
+        t = k2 === 0 ? ["Add " + a + " and " + b + ", then multiply by " + c + ".", "(" + a + " + " + b + ") " + BFN_X + " " + c] : k2 === 1 ? [c + " times the sum of " + a + " and " + b + ".", c + " " + BFN_X + " (" + a + " + " + b + ")"] :
+          k2 === 2 ? ["Subtract " + a + " from " + b + ", then divide by " + c + ".", "(" + b + " " + BFN_M + " " + a + ") " + BFN_D + " " + c] : ["Double " + b + ", then add " + a + ".", "2 " + BFN_X + " " + b + " + " + a];
+        cells.push(bfnCell('<div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;justify-content:center;"><span>' + t[0] + '</span>' + BFN_BLANK(220) + '</div>', "100%")); ans.push(t[1]); });
+    } else if (kind === "wexp") {
+      label = "write each one with its letter. A number next to a letter means times: 4x is 4 times x.";
+      pool = bfnShuf(seed, [0, 1, 2, 3, 4, 5]).slice(0, 4);
+      pool.forEach(function (k2, j) { a = R(j, 2, 12); b = R(j + 5, 2, 9);
+        t = k2 === 0 ? [a + " more than n", "n + " + a] : k2 === 1 ? [a + " less than y", "y " + BFN_M + " " + a] : k2 === 2 ? [a + " times x", a + "x"] : k2 === 3 ? ["a number n divided by " + a, "n " + BFN_D + " " + a] :
+          k2 === 4 ? ["twice a number b, plus " + a, "2b + " + a] : [a + " less than " + b + " times m", b + "m " + BFN_M + " " + a];
+        cells.push(bfnCell('<div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;justify-content:center;"><span>' + t[0] + '</span>' + BFN_BLANK(110) + '</div>', "47%")); ans.push(t[1]); });
+    } else if (kind === "val" && v === "a") {
+      label = "find the value of each expression. Put the number in for the letter first.";
+      pool = bfnShuf(seed, [0, 1, 2, 3, 4]).slice(0, 4);
+      pool.forEach(function (k2, j) { a = R(j, 2, 9); b = R(j + 5, 2, 9); x = R(j + 11, 2, 8);
+        t = k2 === 0 ? ["x + " + a, x + a] : k2 === 1 ? [a + "x", a * x] : k2 === 2 ? [a + "x + " + b, a * x + b] : k2 === 3 ? [a + "(x + " + b + ")", a * (x + b)] : ["x" + BFN_SUP[2] + " + " + a, x * x + a];
+        cells.push(bfnCell('<div>' + bfnBig(t[0]) + ' when ' + bfnBig("x = " + x) + '</div><div>= ' + BFN_BLANK(90) + '</div>', "47%")); ans.push(t[0] + " = " + t[1] + " when x = " + x); });
+    } else if (kind === "val") {
+      label = "fill in the table: find the value of the expression for each x.";
+      for (i = 0; i < 2; i++) { a = R(i, 2, 6); b = R(i + 5, 1, 9); vals = [1, 2, 3, 4, 5].map(function (z) { return i ? a * z + b : a * z; }); t = i ? a + "x + " + b : a + "x";
+        cells.push(bfnCell(bfaTable(["x", t], [1, 2, 3, 4, 5], ["", "", "", "", ""], 17), "47%")); ans.push(t + ": " + vals.join(", ")); }
+    } else if (kind === "like") {
+      label = "put the like terms together. Terms with the same letter can be added: 2x + 3x = 5x.";
+      pool = bfnShuf(seed, [0, 1, 2, 3]);
+      for (i = 0; i < 4; i++) { a = R(i, 2, 9); b = R(i + 5, 2, 9); c = R(i + 11, 2, 9); k = pool[i];
+        t = k === 0 ? [a + "x + " + b + "x", (a + b) + "x"] : k === 1 ? [a + "n + " + c + " + " + b + "n", (a + b) + "n + " + c] : k === 2 ? ["y + y + " + a + "y", (a + 2) + "y"] : [(a + b) + "a " + BFN_M + " " + b + "a", a + "a"];
+        cells.push(bfnCell(line(t[0], 90), "47%")); ans.push(t[0] + " = " + t[1]); }
+    } else if (kind === "dist") {
+      label = "multiply it out: the number in front multiplies everything inside the parentheses.";
+      pool = bfnShuf(seed, [0, 1, 2, 3]);
+      for (i = 0; i < 4; i++) { a = R(i, 2, 9); b = R(i + 5, 2, 9); c = R(i + 11, 2, 5); k = pool[i];
+        t = k === 0 ? [a + "(x + " + b + ")", a + "x + " + a * b] : k === 1 ? [a + "(n " + BFN_M + " " + b + ")", a + "n " + BFN_M + " " + a * b] : k === 2 ? [a + "(" + c + "y + " + b + ")", a * c + "y + " + a * b] : [a + "(" + b + " + m)", a * b + " + " + a + "m"];
+        cells.push(bfnCell(line(t[0], 110), "47%")); ans.push(t[0] + " = " + t[1]); }
+    } else if (kind === "eq") {
+      label = v === "a" ? "solve each equation: find the number the letter stands for. Do the same thing to both sides." : "solve each equation. Then check: put your number back in and see that both sides match.";
+      pool = bfnShuf(seed, [0, 1, 2, 3, 0, 2]);
+      for (i = 0; i < (v === "a" ? 6 : 3); i++) { a = R(i, 2, 12); x = R(i + 5, 2, 12); k = pool[i]; e = ["x", "n", "y", "a", "m", "k"][i];
+        t = k === 0 ? e + " + " + a + " = " + (x + a) : k === 1 ? e + " " + BFN_M + " " + a + " = " + x : k === 2 ? a + e + " = " + a * x : e + " " + BFN_D + " " + a + " = " + x;
+        y = k === 1 ? x + a : k === 3 ? x * a : x;
+        cells.push(bfnCell('<div>' + bfnBig(t) + '</div><div>' + bfnBig(e + " =") + ' ' + BFN_BLANK(60) + '</div>' + (v === "a" ? "" : '<div>Check: ' + BFN_BLANK(170) + '</div>'), "31%")); ans.push(t + ": " + e + " = " + y); }
+    } else if (kind === "ineq") {
+      label = "circle every number that makes it true. &gt; is greater than, \u2265 is greater than or equal to, \u2264 is less than or equal to.";
+      for (i = 0; i < 3; i++) { a = R(i, 4, 15); e = ["x", "n", "y"][i]; k = [">", "\u2265", "\u2264"][(seed + i) % 3]; vals = [a - 3, a - 1, a, a + 1, a + 4];
+        cells.push(bfnCell('<div>' + bfnBig(e + " " + (k === ">" ? "&gt;" : k) + " " + a) + '</div><div style="display:flex;gap:16px;">' + vals.map(function (n) { return bfnBig(n); }).join("") + '</div>', "31%"));
+        ans.push(e + " " + (k === ">" ? "&gt;" : k) + " " + a + ": " + vals.filter(function (n) { return k === ">" ? n > a : k === "\u2265" ? n >= a : n <= a; }).join(", ")); }
+    } else if (kind === "grid" || kind === "grid4") {
+      var lo = kind === "grid" ? 0 : -5, hi = kind === "grid" ? 8 : 5, W = kind === "grid" ? 200 : 220;
+      label = v === "a" ? "write the ordered pair for each point: across first, then up" + (lo ? " (left and down are negative)." : ".") : "put a dot at each point and write its letter beside it.";
+      pool = bfnShuf(seed, lo ? [[-4, 3], [2, -3], [-2, -4], [3, 4], [-3, -1], [4, -1], [-1, 2], [1, 1]] : [[1, 6], [3, 2], [5, 7], [7, 4], [2, 4], [6, 1], [4, 5], [8, 3]]).slice(0, 4);
+      if (lo) pool = bfnShuf(seed + 5, pool.concat([[0, [-3, 2, 4][seed % 3]]])).slice(0, 4);
+      pts = pool.map(function (q, j) { return [q[0], q[1], L[j], ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b"][j]]; });
+      cells.push(bfnCell(bfaGridSvg(lo, hi, v === "a" ? pts : [], W), "44%"));
+      cells.push(bfnCell(pts.map(function (q) { return '<div>' + bfnBig(q[2] + (v === "a" ? " ( " : " " + bfnPair(q[0], q[1]))) + (v === "a" ? BFN_BLANK(34) + bfnBig(" , ") + BFN_BLANK(34) + bfnBig(" )") : "") + '</div>'; }).join(""), "44%"));
+      ans.push(pts.map(function (q) { return q[2] + " " + bfnPair(q[0], q[1]); }).join(", ") + (v === "a" ? "" : " (the child's own dots)"));
+    } else {   // rule
+      if (v === "a") { label = "fill in the table from the rule. Then put the four points on the grid: x across, y up.";
+        a = R(1, 1, 2); b = a === 2 ? R(2, 0, 2) : R(2, 1, 4); t = (a === 1 ? "x" : a + "x") + (b ? " + " + b : ""); vals = [0, 1, 2, 3].map(function (z) { return a * z + b; });
+        cells.push(bfnCell('<div>' + bfnBig("y = " + t) + '</div>' + bfaTable(["x", "y"], [0, 1, 2, 3], ["", "", "", ""], 17), "44%"));
+        cells.push(bfnCell(bfaGridSvg(0, 8, [], 200), "44%"));
+        ans.push("y = " + t + ": y is " + vals.join(", ") + "; the points " + vals.map(function (yy, z) { return bfnPair(z, yy); }).join(", ") + " make a straight line"); }
+      else { label = "find the rule for each table: what do you do to x to get y?";
+        pool = bfnShuf(seed, [0, 1, 2, 3]).slice(0, 2);
+        pool.forEach(function (k2, j) { a = R(j, 2, 6); b = R(j + 5, 1, 9); vals = [1, 2, 3, 4].map(function (z) { return k2 === 0 ? z + b : k2 === 1 ? a * z : k2 === 2 ? z + a + b : a * z + 1; });
+          t = k2 === 0 ? "x + " + b : k2 === 1 ? a + "x" : k2 === 2 ? "x + " + (a + b) : a + "x + 1";
+          cells.push(bfnCell(bfaTable(["x", "y"], [1, 2, 3, 4], vals, 17) + '<div>' + bfnBig("y =") + ' ' + BFN_BLANK(110) + '</div>', "47%")); ans.push("y = " + t); }); }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone
+  // gets both of its pages), then the learned kinds in turn by week. No card of this path's own decks → null, no page.
+  function bfnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked" || !BFN_DECKS[String(it.subject).trim()]) return;
+      var k = bfnKind(it.subject, it.prompt); if (!k) return; if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known"; });
+    var learn = BFN_KINDS.filter(function (k) { return st[k] === "learn"; }), known = BFN_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {};
+    var add = function (k, v) { if (BFN_ONE[k]) v = "a"; if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, n % 2 ? "a" : "b"); });
+    if (learn.length === 1) { add(learn[0], "a"); add(learn[0], "b"); }
+    turn.forEach(function (k, i) { add(k, (n + i) % 2 ? "a" : "b"); });
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    return { learn: learn, known: known, boxes: picks.map(function (p, i) { return bfnBox(p[0], p[1], n * 97 + i * 13 + BFN_KINDS.indexOf(p[0])); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function bfnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="bfn-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;row-gap:12px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function bfnLbPage(o, w) {
+    return lbPage("Before Algebra — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Before Algebra", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + bfnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Before Algebra", "Week " + o.wn]);
+  }
+  function bfnLbGuide(w) {
+    return ["🧩", "Before algebra — only the kinds of question on the Before Algebra Path drill cards (Units ▸ Before Algebra Path), with new numbers each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
+  }
+  // a notebook with its own colours (Lincoln's): the page, and a grown-up page with the answers; T = its unit-page colours
+  function bfnThemePage(wn, w, T, answers) {
+    var hdr = '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🧩 Before Algebra' + (answers ? ' <span style="font-size:13px;font-weight:600;">· answers, not for the child</span>' : '') + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">Week ' + wn + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+    return '<div class="page-label">Before Algebra' + (answers ? " · answers" : "") + ' — Week ' + wn + '</div>\n<div class="page">\n' + hdr +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;' + (answers ? '' : 'justify-content:space-evenly;') + 'overflow:hidden">\n' +
+      (answers ? '<div style="font-size:12px;line-height:1.5;color:#374151;">These are this week’s answers for the Before algebra page. The questions are the same kinds as the Before Algebra Path drill cards, with new numbers each week.</div>\n' +
+          '<div style="border:2px solid ' + T.GL + ';border-radius:12px;padding:10px 14px;background:#fff;color:#1c1c1e;font-size:13px;line-height:1.7;">' + w.boxes.map(function (bx, i) { return '<div><b>Box ' + (i + 1) + '.</b> ' + bx.ans + '</div>'; }).join("") + '</div>\n'
+        : bfnBody(w, [T.GD, T.GL])) + '</div>\n</div>';
+  }
+  // NB_BEFOREALG_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -16243,6 +16495,7 @@ ${extraStrip || ""}
     var rpnw = rpnWeek(ctx, wn); if (rpnw) parts.push(nbTag(ctx, rpnThemePage(wn, rpnw, LN_UNIT, false), "week", "Ratios and percents"));   // NB_RATIOPATH: after My timeline (his percent and sign cards and the path's own, else nothing)
     var mduL = mdpWeek(ctx, wn); if (mduL) parts.push(nbTag(ctx, mdpThemePage(wn, mduL, LN_UNIT, false), "week", "Multiplying and dividing"));   // NB_MULDIVUP: after My timeline (Multiply and Divide cards and stories, else nothing)
     var mduLf = mduFmWeek(ctx, wn); if (mduLf) parts.push(nbTag(ctx, mduFmThemePage(wn, mduLf, LN_UNIT, false), "week", "Factors and multiples"));   // NB_MULDIVUP: right after it (factor, multiple and prime cards, else nothing)
+    var bfnw = bfnWeek(ctx, wn); if (bfnw) parts.push(nbTag(ctx, bfnThemePage(wn, bfnw, LN_UNIT, false), "week", "Before algebra"));   // NB_BEFOREALG: the weekly Before algebra page (Before Algebra Path cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
@@ -16266,6 +16519,7 @@ ${extraStrip || ""}
     if (swk56) cp2 += "\n\n\n" + r56ThemeParent(LN_UNIT, wn, swk56);   // NB_READ56: one good answer for each, after the Companion's own pages
     if (mduL) cp2 += "\n\n\n" + mdpThemePage(wn, mduL, LN_UNIT, true);   // NB_MULDIVUP: the week's answers, on a Companion page of their own
     if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
+    if (bfnw) cp2 += "\n\n\n" + bfnThemePage(wn, bfnw, LN_UNIT, true);   // NB_BEFOREALG: this week's answers, on a grown-up page after the Companion's own pages
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -20115,6 +20369,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var meaw = meaWeek(ctx, wn); if (meaw) { parts.push(nbTag(ctx, meaLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, meaw), "week", "Measure and graphs")); guide.push(meaLbGuide(meaw)); }   // NB_MEASUREPATH: before End of week (Measuring / Graphs cards, else nothing)
     var frnw = frnWeek(ctx, wn); if (frnw) { parts.push(nbTag(ctx, frnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, frnw), "week", "Fractions and decimals")); guide.push(frnLbGuide(frnw)); }   // NB_FRACPATH: before End of week (Fractions / Decimals cards, else nothing)
     var rpnw = rpnWeek(ctx, wn); if (rpnw) { parts.push(nbTag(ctx, rpnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, rpnw), "week", "Ratios and percents")); guide.push(rpnLbGuide(rpnw)); }   // NB_RATIOPATH: before End of week (the path's own cards and the Math Facts cards it shares, else nothing)
+    var bfnw = bfnWeek(ctx, wn); if (bfnw) { parts.push(nbTag(ctx, bfnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bfnw), "week", "Before algebra")); guide.push(bfnLbGuide(bfnw)); }   // NB_BEFOREALG: after Fractions and decimals, before End of week (Before Algebra Path cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)

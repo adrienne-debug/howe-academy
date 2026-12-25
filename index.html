@@ -67123,6 +67123,243 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[RPN_DECK]={main:"Read the question out loud. They say the answer, then flip to check. A ratio compares two amounts in order. Percent means out of 100: find 10% or 50% first, then build from there. Paper and pencil are fine.",kid:"Read the card. Say the answer, then flip!"};
   STARTER_HOWTO[RPN_NEG]={main:"Read the question out loud. They say the answer, then flip to check. Keep a number line handy: left of zero is negative, and farther left is smaller. A thermometer or owing money makes it real.",kid:"Read the card. Say the answer, then flip!"}; }
 // RATIOPATH_END
+// BEFOREALG_START — 🧩 Before Algebra Path: what a 5th and 6th grader needs before algebra, as a unit with a drill, with the
+// 3rd–4th grade number patterns and in-and-out rules in front (Adrienne 2026-12-25, on the 5th–6th readiness check: "so what we
+// did for each age group to close the gaps please do for 5th 6th and then after you do research if u find holes of things and
+// then they have lower levels that should have been learned and isnt covered then add those to the units and make sure all is
+// hooked up to the lower subjects that would be applicable" — the build list's piece 4; her rule 2026-12-18: everything a kid
+// learns in the notebook comes from a unit that is on and feeds the drill; and 2026-12-24 "we actually need to merge these
+// overlaps": a card another unit already teaches is SHARED, not written twice). Until now the app had no patterns, no order of
+// operations past five loose cards of Lincoln's, no letters for numbers, no equations and no coordinate grid. Ten stages,
+// easiest first (the grades are a guide; Common Core 3.OA.9, 4.OA.5, 5.OA.1–3, 5.G.1–2, 6.EE.1–9, 6.NS.6–8):
+//   3rd–4th grade (the lower level) — 1 Number patterns · 2 In and out rules
+//   5th grade — 3 Order of operations · 4 Exponents · 5 Writing expressions · 6 The coordinate grid
+//   6th grade — 7 The value of an expression · 8 Equal expressions · 9 Equations and inequalities · 10 Rules, tables and graphs
+// Three flip decks of its own: "Patterns and Rules" (stages 1–2), "Before Algebra" (3–5, 7–9) and "Coordinate Grid" (6, 10): a
+// question on the front (a grid or a table drawn with it, never the answer), the answer on the back, two new cards at a time.
+// SHARED CARDS (same deck, same card name, so a child has ONE card and credit in both places, whichever comes first), all on
+// the "Math Facts" deck:
+//   · Lincoln's own five order of operations cards ("3 + 4 × 2" … "5 × (6 − 2) ÷ 4"), his exact names, backs from MAST_MATH_ANS;
+//   · Math Fluency stage 8's squares to 12², cubes to 5³ and powers of 10 and 2 ("5²", "2⁵", "10³" …), read from _mfpCards()
+//     itself, so the name, the back and the family are that unit's own, byte for byte (six of them are Lincoln's cards too).
+// Every number answer of its own decks is worked out by the code from the card's own words (bfaCalc reads "4(b + 2)" with
+// b = 3; an equation's answer is the number that makes it true) — only a rule in words is typed. A card NAME has no . / # $ [ ]
+// (a legal key) and no "<". notebooks.js keeps the same drawings (NB_BEFOREALG; test_before_algebra.js holds the two together)
+// for the weekly "Before algebra" page, which prints only when the child has this path's cards. Registers itself here (as the
+// fractions path's block does), so the registry's own lines are untouched. On the record: family (its family on the Units tab and its row on
+// the setup survey), flowAfter (the 🧭 unit path starts it at stage 1 once the Multiplying & Dividing Path's stage 3 is mostly
+// passed) and gradeStart for 5th and 6th (the grade starts table wins when it has a row). The drill has two lines of its own
+// (the card's picture, and the answer-card line). Lincoln joins through his hook-up row at the end of the block (UNITATTACH).
+// Nothing in this block writes anything: ＋ Add, the stage form and the hook-up step do. More: NOTES_app_blocks.md § BEFOREALG.
+const BFA_ID="before_algebra_path", BFA_PAT="Patterns and Rules", BFA_DECK="Before Algebra", BFA_GRID="Coordinate Grid";
+// BFADRAW_START — the pictures (the same text in index.html BEFOREALG and notebooks.js NB_BEFOREALG; test_before_algebra.js holds the two together)
+var BFA_INK = "#1e293b";
+// a coordinate grid from lo to hi both ways (lo = 0: the first quarter only; lo below 0: all four quarters), about w wide.
+// pts = [[x, y, mark, color]]: a dot at (x, y) with its mark (a letter or a little picture) beside it. line = [[x, y], [x, y]]:
+// a straight line through two points. Only the numbers on the two axes are written: never a point's own pair.
+function bfaGridSvg(lo, hi, pts, w, line) {
+  var n = hi - lo, c = 28, m = 26, S = n * c + m * 2, s = "", i, v, p, X = function (x) { return m + (x - lo) * c; }, Y = function (y) { return m + (hi - y) * c; };
+  for (i = 0; i <= n; i++) { v = lo + i;
+    s += '<line x1="' + X(v) + '" y1="' + Y(lo) + '" x2="' + X(v) + '" y2="' + Y(hi) + '" stroke="' + (v === 0 ? BFA_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>' +
+      '<line x1="' + X(lo) + '" y1="' + Y(v) + '" x2="' + X(hi) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? BFA_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>';
+    if (v !== 0 && (n <= 8 || v % 2 === 0 || lo < 0)) s += '<text x="' + X(v) + '" y="' + (Y(0) + 15) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>' +
+      '<text x="' + (X(0) - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>'; }
+  s += '<text x="' + (X(0) - 6) + '" y="' + (Y(0) + 15) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">0</text>' +
+    '<text x="' + (X(hi) + 13) + '" y="' + (Y(0) + 5) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + BFA_INK + '">x</text>' +
+    '<text x="' + X(0) + '" y="' + (Y(hi) - 9) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + BFA_INK + '">y</text>';
+  if (line) s += '<line x1="' + X(line[0][0]) + '" y1="' + Y(line[0][1]) + '" x2="' + X(line[1][0]) + '" y2="' + Y(line[1][1]) + '" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>';
+  for (i = 0; i < (pts || []).length; i++) { p = pts[i];
+    s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5.5" fill="' + (p[3] || "#ef4444") + '" stroke="' + BFA_INK + '" stroke-width="1.6"/>' +
+      (p[2] ? '<text x="' + (X(p[0]) + 9) + '" y="' + (Y(p[1]) - 8) + '" font-family="\'DM Sans\',sans-serif" font-size="' + (/^[A-Z]$/.test(p[2]) ? 15 : 19) + '" font-weight="800" fill="' + BFA_INK + '">' + p[2] + '</text>' : ""); }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + Math.round(w) + '" height="' + Math.round(w) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+}
+// a table of two rows, one number under the other: heads = the two row names ("In", "Out" or "x", "y"); "" for a number = an
+// empty box for the child to write in, "?" = the one the card asks for. px = the size of its writing.
+function bfaTable(heads, a, b, px) {
+  var cell = function (v, head) { return '<td style="border:2px solid ' + BFA_INK + ';padding:' + Math.round(px * 0.25) + 'px ' + Math.round(px * 0.55) + 'px;min-width:' + Math.round(px * 1.7) + 'px;height:' + Math.round(px * 1.5) + 'px;text-align:center;font-weight:800;' + (head ? 'background:#e0e7ff;font-style:italic;' : 'background:#fff;') + (v === "?" ? 'color:#dc2626;' : '') + '">' + v + '</td>'; };
+  var row = function (h, vs) { return '<tr>' + cell(h, true) + vs.map(function (v) { return cell(v, false); }).join("") + '</tr>'; };
+  return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:' + px + 'px;color:' + BFA_INK + ';">' + row(heads[0], a) + row(heads[1], b) + '</table>';
+}
+// one picture from its spec, in a space about w wide: ["grid", lo, hi, points, line] · ["table", heads, top row, bottom row]
+function bfaDraw(p, w) {
+  var k = p && p[0];
+  if (k === "grid") return bfaGridSvg(p[1], p[2], p[3], Math.min(w, 330), p[4]);
+  if (k === "table") return bfaTable(p[1], p[2], p[3], Math.max(15, Math.round(w / (p[2].length > 4 ? 17 : 14))));
+  return "";
+}
+// BFADRAW_END
+// 7 → "7" · −3 → "−3" (the real minus sign) · 1000 → "1,000"
+function bfaN(v){ return (v<0?"\u2212":"")+Math.abs(v).toLocaleString("en-US"); }
+// PURE: the value of a line of arithmetic as a child reads it — + − × ÷, parentheses, exponents written small (3²), a number
+// in front of a letter or a parenthesis meaning times (4x, 2(a + 6)); env = the letters' numbers ({x:6}). NaN when it is not
+// arithmetic. Order: parentheses, exponents, × and ÷ left to right, + and − left to right.
+function bfaCalc(s,env){
+  const SUP="\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"; s=String(s==null?"":s).replace(/\s+/g,""); let i=0;
+  function base(){ const c=s[i];
+    if(c==="("){ i++; const v=sum(); if(s[i]!==")") return NaN; i++; return v; }
+    if(c==="\u2212"){ i++; return -pow(); }
+    if(c>="0"&&c<="9"){ let j=i; while(j<s.length&&s[j]>="0"&&s[j]<="9") j++; const v=Number(s.slice(i,j)); i=j; return v; }
+    if(c>="a"&&c<="z"&&env&&Object.prototype.hasOwnProperty.call(env,c)){ i++; return env[c]; }
+    return NaN; }
+  function pow(){ const v=base(); let e=""; while(i<s.length&&SUP.indexOf(s[i])>=0){ e+=SUP.indexOf(s[i]); i++; } return e?Math.pow(v,Number(e)):v; }
+  function term(){ let v=pow(); for(;;){ const c=s[i]; if(c==="\u00d7"){ i++; v*=pow(); } else if(c==="\u00f7"){ i++; v/=pow(); } else if(c==="("||(c>="a"&&c<="z")){ v*=pow(); } else return v; } }
+  function sum(){ let v=term(); for(;;){ const c=s[i]; if(c==="+"){ i++; v+=term(); } else if(c==="\u2212"){ i++; v-=term(); } else return v; } }
+  if(!s) return NaN; const v=sum(); return i===s.length?v:NaN; }
+// PURE: the whole number from 0 to 500 that makes an equation in one letter true ("3x = 21", "x" → 7), else null
+function bfaSolve(eq,v){ const p=String(eq).split("="); if(p.length!==2) return null;
+  for(let n=0;n<=500;n++){ const e={}; e[v]=n; const a=bfaCalc(p[0],e), b=bfaCalc(p[1],e); if(a===b&&!isNaN(a)) return n; } return null; }
+// A stage's families: [family, cards, deck]. A card of this path's own decks is [question, answer, its picture or nothing]; a
+// shared card (deck "Math Facts") is its name alone — the rest is the other unit's or Lincoln's own.
+const BFA_PICS={};
+const BFA_STAGES=(()=>{ const M="\u2212", X="\u00d7", D="\u00f7", Cap=s=>s[0].toUpperCase()+s.slice(1), N=e=>bfaN(bfaCalc(e));
+  // number patterns
+  const seq=(a,d,n,mul)=>{ const o=[a]; for(let k=1;k<n;k++) o.push(mul?o[k-1]*d:o[k-1]+d); return o; };
+  const ruleW=(d,mul)=>mul?"times "+d:(d<0?"subtract "+(-d):"add "+d);
+  const nxt=(a,d,mul)=>{ const s=seq(a,d,5,mul); return ["What comes next: "+s.slice(0,4).join(", ")+"?",s[4]+" \u00b7 the rule is "+ruleW(d,mul)]; };
+  const whatRule=(a,d,mul)=>["What is the rule: "+seq(a,d,4,mul).join(", ")+"?",Cap(ruleW(d,mul))+" each time"];
+  const miss=(a,d,at)=>{ const s=seq(a,d,5); return ["What number is missing: "+s.map((v,i)=>i===at?"\u25a2":v).join(", ")+"?",s[at]+" \u00b7 the rule is "+ruleW(d)]; };
+  // in and out rules: op is + − × ÷ with its number
+  const ioW=(op,k)=>({"+":"add ","\u2212":"subtract ","\u00d7":"multiply by ","\u00f7":"divide by "})[op]+k, io=(op,k,x)=>bfaCalc(x+op+k);
+  const find=(op,k,ins)=>["What is the rule: "+ins.map(x=>x+" \u2192 "+io(op,k,x)).join(", ")+"?",Cap(ioW(op,k)),["table",["In","Out"],ins,ins.map(x=>io(op,k,x))]];
+  const use=(op,k,x)=>["The rule is "+ioW(op,k)+": what comes out when "+x+" goes in?",String(io(op,k,x)),["table",["In","Out"],[x],["?"]]];
+  const back=(op,k,x)=>["The rule is "+ioW(op,k)+": what went in when "+io(op,k,x)+" comes out?",String(x),["table",["In","Out"],["?"],[io(op,k,x)]]];
+  // order of operations and exponents: the card is the line of arithmetic itself, its back the answer and the first step
+  const ex=(e,how)=>[e,N(e)+(how?" \u00b7 "+how:"")];
+  // the value of an expression: env is {x:6} or {a:4,b:9}
+  const val=(e,env)=>{ const ks=Object.keys(env); return ["What is "+e+" when "+ks.map(k=>k+" = "+env[k]).join(" and ")+"?",bfaN(bfaCalc(e,env))]; };
+  // an equation in one letter: the back is the number that makes it true
+  const sol=(eq,how)=>{ const v=(eq.match(/[a-z]/)||["x"])[0]; return ["Solve "+eq,v+" = "+bfaSolve(eq,v)+(how?" \u00b7 "+how:"")]; };
+  // the coordinate grid: a first-quarter grid is 0 to 8, a four-part grid is −5 to 5
+  const pair=(x,y)=>"("+bfaN(x)+", "+bfaN(y)+")", side=(v,pos,neg)=>Math.abs(v)+" "+(v<0?neg:pos);
+  const where=(who,mark,x,y)=>["Where is the "+who+" on the grid?",pair(x,y)+" \u00b7 "+x+" across, "+y+" up",["grid",0,8,[[x,y,mark]]]];
+  const where4=(who,mark,x,y)=>["Where is the "+who+" on the four-part grid?",pair(x,y)+" \u00b7 "+side(x,"right","left")+", "+side(y,"up","down"),["grid",-5,5,[[x,y,mark]]]];
+  const ZOO=[["frog","\u{1F438}"],["bee","\u{1F41D}"],["snail","\u{1F40C}"],["bird","\u{1F426}"],["ant","\u{1F41C}"],["cat","\u{1F431}"]];
+  const whatAt=(at,spots)=>{ const pts=spots.map((p,i)=>[p[0],p[1],ZOO[i][1]]); return ["What is at "+pair(spots[at][0],spots[at][1])+"?","The "+ZOO[at][0],["grid",0,8,pts]]; };
+  const far=(a,b)=>["How far is it from "+pair(a[0],a[1])+" to "+pair(b[0],b[1])+"?",(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]))+" units",["grid",Math.min(a[0],a[1],b[0],b[1])<0?-5:0,Math.min(a[0],a[1],b[0],b[1])<0?5:8,[[a[0],a[1],"A"],[b[0],b[1],"B","#3b82f6"]]]];
+  const move=(x,y,way,k)=>{ const to=way==="right"?[x+k,y]:way==="left"?[x-k,y]:way==="up"?[x,y+k]:[x,y-k]; return ["Start at "+pair(x,y)+" and go "+way+" "+k+": where are you?",pair(to[0],to[1]),["grid",0,8,[[x,y,"A"]]]]; };
+  const quad=(x,y)=>["Which quadrant is "+pair(x,y)+" in?","Quadrant "+(x>0?(y>0?"I (top right)":"IV (bottom right)"):(y>0?"II (top left)":"III (bottom left)")),["grid",-5,5,[[x,y,"A"]]]];
+  // a rule in two letters: y from x, the rule that fits a table, a point on the rule's line
+  const yOf=(r,x)=>["y = "+r+": what is y when x = "+x+"?",bfaN(bfaCalc(r,{x:x})),["table",["x","y"],[x],["?"]]];
+  const fits=(r,xs)=>["What rule fits: x is "+xs.join(", ")+" and y is "+xs.map(x=>bfaCalc(r,{x:x})).join(", ")+"?","y = "+r,["table",["x","y"],xs,xs.map(x=>bfaCalc(r,{x:x}))]];
+  const onLine=(r,x)=>{ const y=bfaCalc(r,{x:x}); return ["y = "+r+": which point is on its graph, "+pair(x,y)+" or "+pair(y,x)+"?",pair(x,y)+" \u00b7 when x is "+x+", y is "+y,["grid",0,8,[[x,y,"A"],[y,x,"B","#3b82f6"]]]]; };
+  const S=[
+  {n:1,label:"Number patterns",deck:BFA_PAT,fams:[
+    ["What comes next",[nxt(2,3),nxt(7,4),nxt(10,6),nxt(15,25),nxt(50,-5),nxt(40,-4),nxt(100,-11)]],
+    ["What is the rule",[whatRule(6,5),whatRule(3,7),whatRule(12,9),whatRule(60,-6),whatRule(81,-8)]],
+    ["The missing number",[miss(8,8,2),miss(5,6,1),miss(90,-10,3),miss(4,12,2)]],
+    ["Times patterns",[nxt(2,2,true),nxt(1,3,true),nxt(5,2,true),nxt(3,3,true),whatRule(3,2,true),whatRule(2,5,true)]],
+    ["Odd and even in a pattern",[["Start at 1 and keep adding 2: are the numbers odd or even?","Odd, every one: 1, 3, 5, 7"],["Start at 4 and keep adding 2: are the numbers odd or even?","Even, every one: 4, 6, 8, 10"],
+      ["Start at 3 and keep adding 3: how do odd and even go?","They take turns: odd, even, odd, even (3, 6, 9, 12)"],["Start at 5 and keep adding 10: what digit does every number end in?","5 (5, 15, 25, 35)"]]]]},
+  {n:2,label:"In and out rules",deck:BFA_PAT,fams:[
+    ["Find the rule",[find("+",5,[2,3,5]),find(M,3,[4,7,10]),find(X,4,[1,2,5]),find(D,2,[6,10,14]),find("+",9,[1,6,11]),find(X,6,[2,3,10]),find(D,5,[15,30,45])]],
+    ["Use the rule",[use("+",8,7),use(M,6,15),use(X,4,6),use(X,7,5),use(D,3,24),use(D,6,42)]],
+    ["Work backward",[back("+",7,5),back(M,4,9),back(X,3,8),back(D,2,12)]],
+    ["Two patterns side by side",[["One pattern starts at 0 and adds 3, another starts at 0 and adds 6: how do they compare?","Each number of the second is twice the first (0, 6, 12 next to 0, 3, 6)"],
+      ["One pattern starts at 0 and adds 2, another starts at 0 and adds 8: how do they compare?","Each number of the second is 4 times the first (0, 8, 16 next to 0, 2, 4)"],
+      ["One pattern starts at 0 and adds 5, another starts at 1 and adds 5: how do they compare?","Each number of the second is 1 more than the first (1, 6, 11 next to 0, 5, 10)"]]]]},
+  {n:3,label:"Order of operations",deck:BFA_DECK,fams:[
+    ["The order",[["No parentheses: do you add first or multiply first?","Multiply first, then add"],["What do you do first when a problem has parentheses?","The work inside the parentheses"],
+      ["Only adding and subtracting: which comes first?","Whichever comes first, going left to right"],["Only multiplying and dividing: which comes first?","Whichever comes first, going left to right"],
+      ["What is the order of operations?","Parentheses, exponents, multiply and divide left to right, add and subtract left to right"]]],
+    ["Order of operations",["3 + 4 \u00d7 2","(3 + 4) \u00d7 2","8 \u2212 2 \u00d7 3 + 1","5 \u00d7 (6 \u2212 2) \u00f7 4"],"Math Facts"],
+    ["Multiply or divide first",[ex("2 + 3 "+X+" 5","first 3 "+X+" 5 = 15"),ex("20 "+M+" 12 "+D+" 4","first 12 "+D+" 4 = 3"),ex("6 "+X+" 2 + 9","first 6 "+X+" 2 = 12"),ex("18 "+D+" 3 "+M+" 4","first 18 "+D+" 3 = 6"),ex("4 + 6 "+X+" 2 "+M+" 5","first 6 "+X+" 2 = 12"),ex("30 "+M+" 4 "+X+" 7","first 4 "+X+" 7 = 28")]],
+    ["Parentheses first",[ex("(8 + 2) "+X+" 6","first 8 + 2 = 10"),ex("30 "+D+" (4 + 1)","first 4 + 1 = 5"),ex("(15 "+M+" 9) "+X+" (2 + 1)","first 15 "+M+" 9 = 6 and 2 + 1 = 3"),ex("7 "+X+" (10 "+M+" 6) + 2","first 10 "+M+" 6 = 4"),ex("40 "+M+" (6 + 4) "+X+" 3","first 6 + 4 = 10, then 10 "+X+" 3 = 30")]],
+    ["Left to right",[ex("12 "+M+" 5 + 3","first 12 "+M+" 5 = 7"),ex("24 "+D+" 6 "+X+" 2","first 24 "+D+" 6 = 4"),ex("20 "+M+" 8 "+M+" 4","first 20 "+M+" 8 = 12"),ex("36 "+D+" 4 "+D+" 3","first 36 "+D+" 4 = 9")]],
+    ["Where the parentheses go",[["Put parentheses in 4 + 2 "+X+" 5 to make 30","(4 + 2) "+X+" 5"],["Put parentheses in 20 "+M+" 8 "+M+" 2 to make 14","20 "+M+" (8 "+M+" 2)"],["Put parentheses in 3 "+X+" 6 + 4 to make 30","3 "+X+" (6 + 4)"],["Put parentheses in 24 "+D+" 4 + 2 to make 4","24 "+D+" (4 + 2)"]]]]},
+  {n:4,label:"Exponents",deck:BFA_DECK,fams:[
+    ["What an exponent means",[["What does 5\u00b3 mean?","5 "+X+" 5 "+X+" 5 = 125"],["What does 2\u2074 mean?","2 "+X+" 2 "+X+" 2 "+X+" 2 = 16"],["In 2\u2074, what is the 2 called?","The base"],["In 2\u2074, what is the little 4 called?","The exponent, or the power"],
+      ["How do you say 7\u00b2?","Seven squared"],["How do you say 4\u00b3?","Four cubed"],["Write 3 "+X+" 3 "+X+" 3 "+X+" 3 with an exponent","3\u2074"],["Write 10 "+X+" 10 "+X+" 10 with an exponent","10\u00b3"],
+      ["Is 2\u00b3 the same as 2 "+X+" 3?","No: 2\u00b3 is 2 "+X+" 2 "+X+" 2 = 8, and 2 "+X+" 3 is 6"],["What is any number to the power of 1?","The number itself: 9\u00b9 = 9"]]],
+    ["Squares to 15\u00b2",[1,2,3,4,5,6,7,8,9,10,11,12].map(n=>n+"\u00b2"),"Math Facts"],
+    ["Cubes to 5\u00b3",[1,2,3,4,5].map(n=>n+"\u00b3"),"Math Facts"],
+    ["Powers of 10 & 2",["10\u00b9","10\u00b3","10\u2074","10\u2075","10\u2076","2\u2074","2\u2075"],"Math Facts"],
+    ["Powers of ten",[["How many zeros does 10\u2075 have when you write it out?","5 zeros: 100,000"],["Write 1,000 as a power of 10","10\u00b3"],["Write 1,000,000 as a power of 10","10\u2076"],
+      ex("4 "+X+" 10\u00b3"),ex("7 "+X+" 10\u00b2"),ex("3 "+X+" 10\u2074"),ex("52 "+X+" 10\u00b2")]],
+    ["Order of operations with exponents",["12 \u00f7 4 + 3\u00b2"],"Math Facts"],
+    ["Exponents in the order",[["Where do exponents come in the order of operations?","After parentheses, before multiplying and dividing"],
+      ex("2 + 3\u00b2","first 3\u00b2 = 9"),ex("5 "+X+" 2\u00b3","first 2\u00b3 = 8"),ex("(1 + 2)\u00b2","first 1 + 2 = 3"),ex("4\u00b2 "+M+" 6 "+D+" 2","first 4\u00b2 = 16, then 6 "+D+" 2 = 3"),ex("10 "+M+" 2\u00b3","first 2\u00b3 = 8"),ex("3\u00b2 + 4\u00b2","9 + 16")]]]},
+  {n:5,label:"Writing expressions",deck:BFA_DECK,fams:[
+    ["Words into numbers",[["Write it with numbers: add 8 and 7, then multiply by 2","(8 + 7) "+X+" 2"],["Write it with numbers: 3 times the sum of 4 and 5","3 "+X+" (4 + 5)"],["Write it with numbers: subtract 6 from 20, then divide by 2","(20 "+M+" 6) "+D+" 2"],
+      ["Write it with numbers: double 9, then add 1","2 "+X+" 9 + 1"],["Write it with numbers: 5 less than the product of 6 and 4","6 "+X+" 4 "+M+" 5"]]],
+    ["Compare without working it out",[["How does 3 "+X+" (18 + 7) compare to 18 + 7?","It is 3 times as big"],["How does (40 "+M+" 15) "+D+" 5 compare to 40 "+M+" 15?","It is one fifth as big"],["How does 2 "+X+" (150 + 99) compare to 150 + 99?","It is twice as big"]]],
+    ["Words for the answer",[["What is a sum?","The answer when you add"],["What is a difference?","The answer when you subtract"],["What is a product?","The answer when you multiply"],["What is a quotient?","The answer when you divide"]]],
+    ["A letter for a number",[["What is a variable?","A letter that stands for a number"],["What does 4x mean?","4 times x"],["Write it with a letter: 5 more than n","n + 5"],["Write it with a letter: 7 less than y","y "+M+" 7"],["Write it with a letter: 4 times x","4x"],
+      ["Write it with a letter: a number n divided by 3","n "+D+" 3"],["Write it with a letter: twice a number b, plus 1","2b + 1"],["Write it with a letter: the sum of a and 6, times 2","2(a + 6)"],["Write it with a letter: 6 less than 3 times m","3m "+M+" 6"]]],
+    ["Parts of an expression",[["In 3x + 5, what is the 3 called?","The coefficient: the number in front of the letter"],["In 3x + 5, what are 3x and 5 called?","Terms: the parts that are added"],["In 3x + 5, which term is the constant?","5: it has no letter, so it never changes"],["How many terms are in 2a + 7b + 4?","3 terms"]]],
+    ["Stories into expressions",[["Tickets cost 6 dollars each: what do t tickets cost?","6t dollars"],["Sam is 4 years older than Mia, and Mia is m years old: how old is Sam?","m + 4 years old"],
+      ["24 cookies are shared the same by p people: how many does each get?","24 "+D+" p cookies"],["A book has 90 pages and you have read r of them: how many are left?","90 "+M+" r pages"]]]]},
+  {n:6,label:"The coordinate grid",deck:BFA_GRID,fams:[
+    ["Grid words",[["What is the number line that goes across a grid called?","The x-axis"],["What is the number line that goes up a grid called?","The y-axis"],["What is the point (0, 0) called?","The origin: where the two axes cross"],
+      ["What is an ordered pair?","Two numbers that tell where a point is: across first, then up"],["In (3, 5), which number tells how far across?","The first one, 3: the x-coordinate"],["In (3, 5), which number tells how far up?","The second one, 5: the y-coordinate"]]],
+    ["Where is it",[where("frog","\u{1F438}",3,4),where("bee","\u{1F41D}",6,2),where("snail","\u{1F40C}",1,7),where("bird","\u{1F426}",5,5),where("ant","\u{1F41C}",7,0),where("cat","\u{1F431}",0,6)]],
+    ["What is at the point",[whatAt(0,[[2,5],[5,2],[7,6]]),whatAt(1,[[4,1],[1,4],[6,7]]),whatAt(2,[[3,6],[6,3],[2,2]]),whatAt(1,[[0,3],[3,0],[5,8]])]],
+    ["Moving on the grid",[move(2,3,"right",4),move(5,1,"up",6),move(7,4,"left",3),move(4,8,"down",5),far([1,4],[6,4]),far([3,2],[3,7])]],
+    ["On an axis",[["Which axis is the point (0, 6) on?","The y-axis: it is 0 across",["grid",0,8,[[0,6,"A"]]]],["Which axis is the point (4, 0) on?","The x-axis: it is 0 up",["grid",0,8,[[4,0,"A"]]]],["Are (2, 5) and (5, 2) the same point?","No: the order matters",["grid",0,8,[[2,5,"A"],[5,2,"B","#3b82f6"]]]]]]]},
+  {n:7,label:"The value of an expression",deck:BFA_DECK,fams:[
+    ["Put the number in",[val("x + 9",{x:6}),val("n "+M+" 4",{n:13}),val("5a",{a:7}),val("y "+D+" 3",{y:24}),val("20 "+M+" k",{k:8}),val("12m",{m:5})]],
+    ["Two steps in one",[val("2x + 1",{x:5}),val("3n "+M+" 4",{n:6}),val("20 "+M+" 2k",{k:7}),val("4(b + 2)",{b:3}),val("(y + 6) "+D+" 2",{y:10}),val("7 + 5c",{c:4})]],
+    ["With an exponent",[val("x\u00b2",{x:6}),val("2a\u00b2",{a:3}),val("n\u00b2 + 1",{n:5}),val("s\u00b3",{s:2})]],
+    ["Two letters",[val("a + b",{a:4,b:9}),val("2x + y",{x:3,y:5}),val("ab",{a:6,b:7}),val("m "+M+" 2n",{m:20,n:6})]],
+    ["Formulas",[["The area of a rectangle is l "+X+" w: what is it when l = 8 and w = 5?",bfaN(bfaCalc("l"+X+"w",{l:8,w:5}))+" square units"],["The perimeter of a square is 4s: what is it when s = 9?",bfaN(bfaCalc("4s",{s:9}))+" units"],
+      ["The volume of a cube is s\u00b3: what is it when s = 3?",bfaN(bfaCalc("s\u00b3",{s:3}))+" cubic units"],["Distance is rate times time, d = rt: what is d when r = 50 and t = 3?",bfaN(bfaCalc("rt",{r:50,t:3}))]]]]},
+  {n:8,label:"Equal expressions",deck:BFA_DECK,fams:[
+    ["Like terms",[["Simplify 3x + 4x","7x"],["Simplify 5a + a","6a"],["Simplify 9n "+M+" 2n","7n"],["Simplify x + x + x","3x"],["Simplify 2y + 3 + 4y","6y + 3"],["Simplify 4b + 5 + b + 2","5b + 7"],["Can you add 3x and 4 into one term?","No: 3x + 4 stays as it is, they are not like terms"]]],
+    ["The distributive property",[["Multiply it out: 3(x + 2)","3x + 6"],["Multiply it out: 5(a + 4)","5a + 20"],["Multiply it out: 2(3n + 1)","6n + 2"],["Multiply it out: 4(y "+M+" 3)","4y "+M+" 12"],["Take out the common factor: 6x + 12","6(x + 2)"],["Take out the common factor: 4a + 20","4(a + 5)"],
+      ["Use the distributive property to work out 7 "+X+" 23","7 "+X+" 20 + 7 "+X+" 3 = 140 + 21 = 161"]]],
+    ["Properties",[["Which property says a + b = b + a?","The commutative property: the order does not matter"],["Which property says (a + b) + c = a + (b + c)?","The associative property: the grouping does not matter"],["Which property says a(b + c) = ab + ac?","The distributive property"],
+      ["What is a "+X+" 1?","a: multiplying by 1 changes nothing"],["What is a + 0?","a: adding 0 changes nothing"],["What is a "+X+" 0?","0"],["Is a "+M+" b always the same as b "+M+" a?","No: subtracting does not turn around"]]],
+    ["Equal or not",[["Are 2(x + 3) and 2x + 6 equal for every x?","Yes"],["Are 2(x + 3) and 2x + 3 equal for every x?","No: 2(x + 3) is 2x + 6"],["Are x + x + x and 3x equal for every x?","Yes"],["Are x\u00b2 and 2x equal for every x?","No: when x is 3, x\u00b2 is 9 and 2x is 6"],["Are 5 + y and y + 5 equal for every y?","Yes"]]]]},
+  {n:9,label:"Equations and inequalities",deck:BFA_DECK,fams:[
+    ["What an equation is",[["What is an equation?","A number sentence with an equals sign: both sides are the same amount"],["What does it mean to solve an equation?","To find the number that makes it true"],["What keeps an equation balanced?","Doing the same thing to both sides"],
+      ["Is x = 4 a solution of x + 5 = 9?","Yes: 4 + 5 = 9"],["Is x = 3 a solution of 2x = 8?","No: 2 "+X+" 3 = 6"],["Is n = 12 a solution of n "+D+" 4 = 3?","Yes: 12 "+D+" 4 = 3"]]],
+    ["Adding and subtracting equations",[sol("x + 7 = 15","subtract 7 from both sides"),sol("n "+M+" 6 = 9","add 6 to both sides"),sol("12 + a = 30","subtract 12 from both sides"),sol("y "+M+" 14 = 14","add 14 to both sides"),sol("25 = b + 9","subtract 9 from both sides"),sol("k + 38 = 100","subtract 38 from both sides")]],
+    ["Multiplying and dividing equations",[sol("3x = 21","divide both sides by 3"),sol("8n = 72","divide both sides by 8"),sol("y "+D+" 4 = 6","multiply both sides by 4"),sol("a "+D+" 5 = 9","multiply both sides by 5"),sol("42 = 6m","divide both sides by 6"),sol("12c = 60","divide both sides by 12")]],
+    ["Two-step equations",[sol("2x + 3 = 11","subtract 3, then divide by 2"),sol("3n "+M+" 4 = 14","add 4, then divide by 3"),sol("5a + 5 = 30","subtract 5, then divide by 5")]],
+    ["Stories into equations",[["Mia had some stickers, got 5 more and now has 12: what equation fits?","s + 5 = 12, so s = "+bfaSolve("s+5=12","s")],["4 friends share a bag of marbles and each gets 6: what equation fits?","m "+D+" 4 = 6, so m = "+bfaSolve("m"+D+"4=6","m")],
+      ["3 tickets cost 27 dollars: what equation fits?","3t = 27, so t = "+bfaSolve("3t=27","t")]]],
+    ["Inequalities",[["What does x > 5 mean?","x is greater than 5"],["What does n \u2264 10 mean?","n is 10 or less"],["What does y \u2265 3 mean?","y is 3 or more"],["Is 7 a solution of x > 5?","Yes: 7 is greater than 5"],["Is 5 a solution of x > 5?","No: 5 is not greater than 5"],
+      ["You must be at least 48 inches tall to ride: write it with h","h \u2265 48"],["How many numbers make x > 5 true?","More than anyone can count: every number past 5"]]]]},
+  {n:10,label:"Rules, tables and graphs",deck:BFA_GRID,fams:[
+    ["A rule with two letters",[yOf("x + 3",4),yOf("2x",6),yOf("3x + 1",2),yOf("x "+M+" 2",9),yOf("4x",5),yOf("2x + 5",3)]],
+    ["The rule from a table",[fits("x + 3",[1,2,3]),fits("3x",[1,2,3]),fits("x "+D+" 2",[2,4,6]),fits("2x + 1",[1,2,3]),fits("x "+M+" 4",[5,7,9]),fits("5x",[2,3,4])]],
+    ["Which changes which",[["You earn 8 dollars an hour, d = 8h: which letter is the independent variable?","h, the hours: it is the one you choose"],["You earn 8 dollars an hour, d = 8h: which letter is the dependent variable?","d, the dollars: it depends on the hours"],
+      ["On a graph, which axis gets the independent variable?","The x-axis"]]],
+    ["Points from a rule",[onLine("x + 2",1),onLine("2x",2),onLine("3x",1),["When you graph the points of y = 2x, what do they make?","A straight line",["grid",0,8,[[1,2],[2,4],[3,6],[4,8]],[[0,0],[4,8]]]]]],
+    ["The four-part grid",[where4("fox","\u{1F98A}",-3,2),where4("owl","\u{1F989}",4,-2),where4("fish","\u{1F41F}",-2,-4),where4("mouse","\u{1F42D}",-4,0),quad(-2,5),quad(3,-4),quad(-1,-3),quad(4,1),
+      ["Flip (3, 2) over the x-axis: where does it land?",pair(3,-2),["grid",-5,5,[[3,2,"A"]]]],["Flip (3, 2) over the y-axis: where does it land?",pair(-3,2),["grid",-5,5,[[3,2,"A"]]]],far([-2,3],[4,3]),far([1,-4],[1,2])]]]}];
+  S.forEach(st=>st.fams.forEach(f=>{ if(!f[2]) f[1].forEach(c=>{ if(c[2]) BFA_PICS[c[0]]=c[2]; }); }));
+  return S; })();
+function _bfaDecks(){ const mf={}; _mfpCards().forEach(c=>{ mf[c.name]=c; });
+  const ans=(typeof MAST_MATH_ANS!=="undefined"&&MAST_MATH_ANS)||{};   // Lincoln's own backs for his own cards
+  const mk=(key,mode,introCap)=>({ key, mode, introCap, groupBy:"family", cards:[] }), D={ "Math Facts":mk("Math Facts","quiz",3) }; [BFA_PAT,BFA_DECK,BFA_GRID].forEach(k=>{ D[k]=mk(k,"flip",2); }); let o=0;
+  BFA_STAGES.forEach(st=>st.fams.forEach(([fam,cs,dk])=>cs.forEach(c=>{
+    if(dk==="Math Facts"){ const m=mf[c];
+      if(m) D["Math Facts"].cards.push({name:m.name,def:m.def,family:m.family,stage:st.n,order:++o});   // Math Fluency stage 8's own card, back and family
+      else D["Math Facts"].cards.push({name:c,def:ans[c]||bfaN(bfaCalc(c)),family:fam,stage:st.n,order:++o}); }   // Lincoln's own card name; his back (the same number worked out when his list is not there)
+    else D[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  return [D[BFA_PAT],D[BFA_DECK],D[BFA_GRID],D["Math Facts"]]; }
+function bfaRecord(){ return { id:BFA_ID, starter:BFA_ID, starterVer:1,
+  title:"Before Algebra Path", emoji:"\u{1F9E9}", nbInsert:false, family:"numbers",   // drills; the notebooks' Before algebra page prints the kinds of question this path has reached
+  flowAfter:{unit:"muldiv",stage:3,level:"most"},   // 🧭 unit path: starts at stage 1 once the Multiplying & Dividing Path's "What ÷ means" is mostly passed (a child placed past it is left alone)
+  gradeStart:{ "5":{stage:3,what:"order of operations"}, "6":{stage:7,what:"the value of an expression"} },   // for the setup survey; the grade starts table wins when it has a row
+  desc:"What a child needs before algebra, from 3rd grade to 6th. Number patterns and in-and-out rules first (3rd\u20134th grade). Then the order of operations, exponents, writing expressions from words and the coordinate grid (5th grade). Then the value of an expression with a letter in it, equal expressions, equations and inequalities, and rules, tables and graphs on all four parts of the grid (6th grade). Two new cards at a time: the card shows a question, the child works it out and says the answer, then flips to check. It shares the order of operations and the squares, cubes and powers of ten with the Math Facts deck, so a child never gets the same card twice. The notebook\u2019s Before algebra page has the child go on with a pattern, work a problem a step at a time, solve for the letter and plot points, only of the kinds this path has reached. Negative numbers on the grid lean on the negative numbers unit: start that one first.",
+  stages:BFA_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_bfaDecks() }; }
+STARTER_UNITS[BFA_ID]=bfaRecord;
+// The drill's big card: the card's picture, drawn (never its answer). "" for any other card.
+function bfaVis(prompt){ const p=BFA_PICS[String(prompt==null?"":prompt)]; if(!p) return "";
+  return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+bfaDraw(p,p[0]==="grid"?300:440)+'</div>'; }
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[BFA_PAT]={main:"Read the question out loud. They say the answer and the rule, then flip to check. Ask \u201chow do you know?\u201d each time: saying the rule out loud is the point.",kid:"Find the rule. Say the answer, then flip!"};
+  STARTER_HOWTO[BFA_DECK]={main:"Read the card out loud. They work it out, on paper when they want, and say the answer, then flip to check. If it is off, work it together one step at a time and let them fix it. A letter is just a number we do not know yet.",kid:"Work it out. Say the answer, then flip!"};
+  STARTER_HOWTO[BFA_GRID]={main:"Look at the grid or the table and read the question out loud. They say the answer, then flip to check. On a grid it is always across first, then up.",kid:"Across first, then up. Say the answer, then flip!"}; }
+// Lincoln's hook-up row (uaSpec reads UA_ATTACH in the Howe family only): Stage 3, where four of his five order of operations
+// cards are. His own cards are never written again: the hook-up only puts him in the unit, sets the marker, and adds the
+// stage-3 cards he lacks to the end of his lists with their backs (fill, backs). His Math Facts cards of other kinds stay as
+// they are (strayOk), his powers and "12 ÷ 4 + 3²" count when he gets to Stage 4 (keepLater), and the Before Algebra deck is
+// new to him, so it gets the path's card style (newDeckStyle).
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[BFA_ID]={ lincoln:{stage:3,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true} };
+// BEFOREALG_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -102863,6 +103100,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&cat==="Story Words"&&typeof stwVis==="function") bigVis=stwVis(it.prompt)||"";   // 📖 STORYWORDS: the little story to read (never an answer)
     if(!bigVis&&(cat==="Fractions"||cat==="Decimals")&&typeof fraVis==="function") bigVis=fraVis(it.prompt)||"";   // 🍕 FRACPATH: the card's picture (never its answer)
     if(!bigVis&&(cat==="Ratios and Percents"||cat==="Negative Numbers")&&typeof rpnVis==="function") bigVis=rpnVis(it.prompt)||"";   // ⚖️ RATIOPATH: the card's picture, when it has one (never its answer)
+    if(!bigVis&&(cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&typeof bfaVis==="function") bigVis=bfaVis(it.prompt)||"";   // 🧩 BEFOREALG: the card's grid or table (never its answer)
     if(!bigVis&&cat==="Multiply and Divide"&&typeof mdpVis==="function") bigVis=mdpVis(it.prompt)||"";   // ✖️ MULDIVPATH: an equal-groups or rows card's picture (never its answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
@@ -102906,7 +103144,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too
+    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';

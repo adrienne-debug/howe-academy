@@ -25,7 +25,7 @@ const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
 const FB = /db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|localStorage|HA_LS/i;
 const A = "// RATIOPATH_START", B = "// RATIOPATH_END\n", ID = "ratio_path";
 function boot(src) {
-  const end = src.indexOf(B) >= 0 ? src.indexOf(B) + B.length : src.indexOf("// FRACPATH_END\n") + "// FRACPATH_END\n".length;
+  const end = src.indexOf(B) >= 0 ? src.indexOf(B) + B.length : HTML.indexOf(A);   // the app before ends where this block began: other 5th–6th blocks (FRAC56, RATIOPATH, BEFOREALG, combined 2026-12-25) now sit between FRACPATH_END and it, and the pieces this fixture takes out all come later in the file
   const block = src.slice(src.indexOf("// STARTER_UNITS_START"), end);
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys"].map(fnSrc).join("\n");

@@ -46,10 +46,10 @@ const KID = kidsOf(NB)[0];
 ok(kidsOf(NB).length === 1, "one notebook builder is the 6th-grade notebook (found by its builder, not a name)");
 let cut = src; for (let n = blocks.length - 1; n >= 0; n--) cut = cut.slice(0, blocks[n][0]) + cut.slice(blocks[n][1]);
 const tokens = cut.match(/\{\{ln:\w+\}\}/g) || [];
-const UNIT_REF = "UNIT_INSERT_THEMES." + KID;   // the generator's unit-page calls passed the shared entry before (two, and the 🏺 My timeline page's since WORLDHIST 2026-12-24)
+const UNIT_REF = "UNIT_INSERT_THEMES." + KID;   // the generator's unit-page calls passed the shared entry before (two, the 🏺 My timeline page's since WORLDHIST 2026-12-24, and the 🧩 Before algebra page's and its answers page's since BEFOREALG 2026-12-25)
 const baseSrc = cut.replace(/\{\{ln:(\w+)\}\}/g, (m, n) => OWN[n]).split("LN_UNIT").join(UNIT_REF);
-ok(tokens.length > 150 && (cut.match(/LN_UNIT/g) || []).length >= 4 &&   /* four or more: each new page in this notebook passes LN_UNIT too (MULDIVUP 2026-12-25 adds four) */ !/\{\{ln:/.test(baseSrc) && !/\bLN_(LOOKA|PAL|LOOKS|CSS|UNIT)\b|lnPaint|lnLook|lnSheet/.test(baseSrc),
-  "baseline: blocks cut, " + tokens.length + " colour literals put back, at least the four unit-page calls (unit pages, Spelling, since WORLDHIST 2026-12-24 the My timeline page, and since SCI56 2026-12-25 the Science page) pass the shared entry again, nothing of the look left", tokens.length);
+ok(tokens.length > 150 && (cut.match(/LN_UNIT/g) || []).length >= 5 &&   /* five or more: each new page in this notebook passes LN_UNIT too (MULDIVUP 2026-12-25 adds four) */ !/\{\{ln:/.test(baseSrc) && !/\bLN_(LOOKA|PAL|LOOKS|CSS|UNIT)\b|lnPaint|lnLook|lnSheet/.test(baseSrc),
+  "baseline: blocks cut, " + tokens.length + " colour literals put back, at least the four unit-page calls (unit pages, Spelling, since WORLDHIST 2026-12-24 the My timeline page, since SCI56 2026-12-25 the Science page, and since BEFOREALG 2026-12-25 the Before algebra page) pass the shared entry again, nothing of the look left", tokens.length);
 const OLD = load(baseSrc), OI = OLD._internal;
 ok(kidsOf(OLD)[0] === KID, "the baseline has the same 6th-grade builder");
 
