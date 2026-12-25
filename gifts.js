@@ -65,6 +65,8 @@
 // GIFTEXTRA (Andrew's ask 2026-12-25) — extras of a split pack wait in the 🗄 Stash; see GIFTEXTRA_START: gifts/items/<iid> {occ:"_hold", heldFrom, splitOf, extra:true}
 // GIFTSTMENU (Andrew's ask 2026-12-25) — tap the status under a present's name for a small menu of statuses; see GIFTSTMENU_START.
 // GIFTCATSTATUS (Andrew's ask 2026-12-25) — on a person's page, one status for a whole category at once; see GIFTCATSTATUS_START.
+// GIFTWHEN (Andrew's ask 2026-12-25) — the day each person gets their presents, with reminders, linked to 🎉 Seasons & Events; see GIFTWHEN_START:
+//   gifts/give/<oid>/<pid> {date?, sid?, iid?}   sid (+ iid) = the season/event (and its idea) it goes with; its day is read live
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -199,7 +201,7 @@ function peopleView(o){
       '<button class="gf-tool" onclick="gfGroupBudget(\''+esc(g.id)+'\')">💲</button></div>'+(T.budget!=null?'<div style="padding:0 14px">'+bar(T)+'</div>':'')+grpSecLine(g)+dadGroupRow(o,g)+'<div class="gf-bd">';   // GIFTS_GROUPS · GIFTS_DAD: 👨 share the whole group
     ps.forEach(p=>{const PT=personTot(o.id,p.id),FN=othersFor(o.id,p.id).length,N=PT.count+FN;   // FROMOTHERS: their count of presents someone else is buying · GIFTTUNE: they count as gifts (N), never money
       h+='<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
-        '<span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(PT.shared?' · 👤 '+(PT.count-PT.shared)+' own · 🤝 '+PT.shared+' shared':'')+(PT.count?' · '+counts(PT):''):'nothing yet')+(FN?' · 🎁 '+FN+' from others':'')+'</span>'+bar(PT)+secChips(o,p.id,PT)+'</span>'+   // SECTOTALS: money by section under the row
+        '<span class="gf-pn">'+esc(p.name)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(PT.shared?' · 👤 '+(PT.count-PT.shared)+' own · 🤝 '+PT.shared+' shared':'')+(PT.count?' · '+counts(PT):''):'nothing yet')+(FN?' · 🎁 '+FN+' from others':'')+giveTag(o.id,p.id)+'</span>'+bar(PT)+secChips(o,p.id,PT)+'</span>'+   // SECTOTALS: money by section under the row
         moreBox(o.id,p.id)+'<span class="gf-amt">'+money(PT.paid)+(PT.budget!=null?'<small> / '+money(PT.budget)+'</small>':'')+'</span></button>';});
     h+='</div></div>';
   });
@@ -245,7 +247,8 @@ function personView(o,pid){
     '<div class="gf-bd">'+bar(T)+'<div class="gf-line">'+sumLine(T)+'</div><div class="gf-line" style="color:#475569">'+N+' present'+(N===1?'':'s')+(T.shared?' · 👤 '+(T.count-T.shared)+' just theirs · 🤝 '+T.shared+' shared':'')+(FN?' · 🎁 '+FN+' from others':'')+(p.paper?' · 🎀 '+esc(p.paper):'')+'</div>'+
     (p.sizes?'<div class="gf-line">👕 '+esc(p.sizes)+'</div>':'')+   // GIFTS_OCC
     pdLine(p)+   // PEOPLEDATES: their dates + ticks (✏️ edits them)
-    '<div style="margin-top:6px"><button class="gf-tool" onclick="gfBudget(\''+esc(pid)+'\')">💲 Budget</button>'+moreBtn(curOcc(),pid)+'</div></div></div>';
+    giveLine(o.id,pid)+   // GIFTWHEN
+    '<div style="margin-top:6px"><button class="gf-tool" onclick="gfBudget(\''+esc(pid)+'\')">💲 Budget</button><button class="gf-tool" onclick="gfGive(\''+esc(pid)+'\')">📅 Give date</button>'+moreBtn(curOcc(),pid)+'</div></div></div>';
   h+=dadShareCard(o,pid);   // GIFTS_DAD: 👨 Share with Dad — off · look · edit, this holiday
   h+=lastTime(o,pid);   // GIFTS_OCC: 🕰 what they got before
   h+=wishCard(o,pid);   // GIFTS_WISH: 💌 a kid's own wish list
@@ -879,6 +882,87 @@ function gfCatBack(){   // ↩ Undo: only the ones still as that change left the
   if(n)log("↩ Undid: "+n+" present"+(n===1?"":"s")+" back from "+st(U.status)[1]);gfDraw();
 }
 // GIFTCATSTATUS_END
+// GIFTWHEN_START — 📅 when each person gets their presents (Andrew's ask 2026-12-25: "by person it would be awesome to have an expected date
+// to give so check list can remind to wrap or buy or pack or whatever and it would be great if it could be linked to the events and season
+// and events and vice versa"):
+//   · 📅 Give date on a person's page: a date, and/or something in 🎉 Seasons & Events (the event itself or one of its ideas). While what
+//     it's linked to has a day, THAT day is the give date, read live, so moving it there moves it here. The date saved with the link is
+//     only the fallback (nothing scheduled yet, or Seasons & Events hasn't loaded).
+//   · The person's page says what's left (to buy · on the way · to wrap · to pack), and so does an ⏰ reminder: from 14 days before while
+//     something is still to buy or on the way, from 7 days before for the rest, and until 14 days after for anything not marked given.
+//     Same places as the other reminders (top of Gifts, 🔴 NOW on Home Base), and by the same rule Home Base never says who or what.
+//   · The other way round: seasons.js asks giftEvPeople / giftEvChoices / giftEvLink below, so an event shows and links its people. The link
+//     is only ever saved here in gifts/, never in seasons/ (the kids' page reads that). Mom only.
+// One ONE-record write per change: gifts/give/<oid>/<pid>.
+const GIVE_BUY=14, GIVE_DAYS=7, GIVE_LATE=14;
+function giveMom(){try{return typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD());}catch(e){return false;}}
+function giveRec(oid,pid){const g=((gfData.give||{})[oid]||{})[pid];return g&&typeof g==="object"?g:null;}
+function evAsk(fn){   // seasons.js's answer · null = not here (yet): it is loaded, and calls gfGiveRepaint when it's in
+  if(!giveMom())return null;
+  if(typeof window.snGiftEvents!=="function"){try{if(typeof seasonsLoad==="function"&&!(typeof areaOn==="function"&&!areaOn("seasons")))seasonsLoad();}catch(e){}return null;}
+  try{return fn();}catch(e){return null;}
+}
+function giveEv(g){return g&&g.sid?evAsk(()=>window.snGiftEvent(g.sid,g.iid||"")):null;}   // {label,day} · null = not known · {gone:true} = deleted
+function giveOf(oid,pid){const g=giveRec(oid,pid);if(!g)return null;const e=giveEv(g),d=(e&&isIso(e.day)&&e.day)||(isIso(g.date)?g.date:"");return {date:d,label:e&&!e.gone?e.label:"",live:!!(e&&isIso(e.day)),gone:!!(e&&e.gone),sid:g.sid||"",iid:g.iid||""};}
+function giveLeft(oid,pid){   // what's left to do for one person
+  const L=items(oid).filter(it=>live(it)&&pidsOf(it).indexOf(pid)>=0).map(it=>forPid(it,pid)),s=it=>it.status||"idea",n=f=>L.filter(f).length;
+  const c={all:L.length,buy:n(it=>s(it)==="idea"),coming:n(it=>s(it)==="ordered"),wrap:n(it=>s(it)==="here"),pack:n(it=>s(it)==="wrapped"&&!atHome(it)),open:n(it=>s(it)!=="given")};
+  c.txt=[[c.buy,"to buy"],[c.coming,"on the way"],[c.wrap,"to wrap"],[c.pack,"to pack"]].filter(x=>x[0]).map(x=>x[0]+" "+x[1]).join(" · ");return c;
+}
+function giveLine(oid,pid){   // on the person's page
+  const G=giveOf(oid,pid);if(!G||!(G.date||G.sid))return "";const c=giveLeft(oid,pid),d=G.date?dayDiff(today(),G.date):null;
+  return '<div class="gf-line">📅 '+(G.date?"Give "+(d<0?"was "+esc(remDate(G.date)):esc(remWhen(today(),G.date))):"No day yet")+(G.label?' · '+esc(G.label):G.gone?' · <span style="color:#b45309">its event was deleted</span>':"")+
+    ' <span style="color:#475569">— '+(c.txt?esc(c.txt):!c.all?"nothing yet":c.open?"all ready":"all given ✅")+'</span></div>';
+}
+function giveTag(oid,pid){const G=giveOf(oid,pid);return G&&G.date?' · 📅 '+esc(shortDate(G.date)):"";}
+function giveReminders(t,o,add){
+  Object.keys((gfData.give||{})[o.id]||{}).forEach(pid=>{
+    const p=person(pid),G=p&&!p.gone&&giveOf(o.id,pid);if(!G||!isIso(G.date))return;const c=giveLeft(o.id,pid),d=dayDiff(t,G.date),day=d<0?remDate(G.date):remWhen(t,G.date);
+    if(d<-GIVE_LATE||d>(c.buy||c.coming||!c.all?GIVE_BUY:GIVE_DAYS)||(c.all&&!c.open)||(d<0&&!c.all))return;
+    const text=d<0?plural(c.open,"present")+" to give "+day+" "+(c.open===1?"isn't":"aren't")+" marked given":!c.all?"Nothing on the list yet for someone — their day is "+day:c.txt?"To give "+day+": "+c.txt:d<=1?plural(c.open,"present")+" to give "+day:"";
+    if(text)add("give",o,c.open,"people","📅 "+text,pid);
+  });
+}
+function gfGiveGo(oid,pid){if(!occ(oid)||!person(pid))return;gfOcc=oid;try{HA_LS.setItem("ha_gf_occ",oid);}catch(e){}gfEdit=null;gfSelOn=false;gfSel={};gfOpenPerson(pid);}
+function gfGive(pid){const oid=curOcc();if(!oid)return;const g=giveRec(oid,pid)||{};gfEdit={kind:"give",id:pid,form:{occ:oid,date:g.date||"",ev:g.sid?g.sid+"/"+(g.iid||""):""}};gfDraw();}
+function giveSheet(){
+  const f=gfEdit.form,p=person(gfEdit.id)||{},L=evAsk(()=>window.snGiftEvents()),at=f.ev.split("/"),e=f.ev?evAsk(()=>window.snGiftEvent(at[0],at[1]||"")):null,day=e&&isIso(e.day)?e.day:"";
+  let h='<div class="gf-form"><div class="gf-sub wide" style="margin:0">When '+esc(p.name||"")+' gets their presents for '+esc((occ(f.occ)||{}).name||"")+'. You\'ll be reminded what\'s left to buy, wrap or pack.</div>';
+  h+=day?'<div class="gf-f wide"><span>Give date</span><div style="font-weight:800">📅 '+esc(remDate(day))+'</div><div class="gf-sub" style="margin:2px 0 0">It follows '+esc(e.label)+'. Move it there and it moves here.</div></div>':field("date","Give date","","date");
+  h+='<label class="gf-f wide"><span>🎉 Goes with (Seasons &amp; Events)</span>'+(L?'<select onchange="gfGiveEv(this.value)"><option value="">Nothing — just the date</option>'+(f.ev&&!L.some(x=>x.id===f.ev)?'<option value="'+esc(f.ev)+'" selected>'+esc(e&&e.label||"An event that\'s gone")+'</option>':"")+
+    L.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===f.ev?" selected":"")+'>'+(x.sub?"\u00a0\u00a0":"")+esc(x.label+(x.day?" — "+remDate(x.day):""))+'</option>').join("")+'</select>':'<span class="gf-sub">Opening Seasons &amp; Events…</span>')+'</label>';
+  if(f.ev&&e&&!e.gone)h+='<div class="gf-f wide"><button class="gf-tool" onclick="gfGiveEvent()">🎉 Open it in Seasons &amp; Events</button></div>';
+  return h+'</div>';
+}
+function gfGiveEv(v){if(!gfEdit||gfEdit.kind!=="give")return;const f=gfEdit.form;f.ev=/^[^\/]+\/[^\/]*$/.test(String(v||""))?v:"";const a=f.ev.split("/"),e=f.ev?evAsk(()=>window.snGiftEvent(a[0],a[1]||"")):null;if(e&&isIso(e.day))f.date=e.day;gfDraw();}
+function gfGiveEvent(){if(!gfEdit||gfEdit.kind!=="give"||!gfEdit.form.ev)return;const a=gfEdit.form.ev.split("/");sheetDone();evAsk(()=>window.snGiftOpen(a[0],a[1]||""));}
+function giveWrite(oid,pid,rec){   // rec null = no give date
+  const N=node("give"),O=N[oid]=N[oid]||{};if(rec)O[pid]=rec;else{delete O[pid];if(!Object.keys(O).length)delete N[oid];}
+  write("gifts/give/"+oid+"/"+pid,rec,rec?"set":"remove");
+}
+function giveSave(pid,f){
+  const a=f.ev.split("/"),rec={};if(isIso(f.date))rec.date=f.date;if(f.ev){rec.sid=a[0];if(a[1])rec.iid=a[1];}
+  giveWrite(f.occ,pid,Object.keys(rec).length?rec:null);const G=giveOf(f.occ,pid);
+  log("📅 Give date: "+((person(pid)||{}).name||pid)+" → "+(G&&G.date?remDate(G.date):G?"no day yet":"none")+(G&&G.label?" · "+G.label:""));return true;
+}
+function gfGiveRepaint(){try{if(gfLoaded&&typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&(!gfEdit||gfEdit.kind==="give"))gfDraw();else nowRepaint();}catch(e){}}   // Seasons & Events came in or changed
+// what seasons.js asks (Mom only) — null = the gift list isn't in yet
+function evIn(){if(!giveMom())return false;gfListen();return gfLoaded;}
+function giftEvPeople(sid,iid){
+  if(!evIn())return null;const out=[],G=gfData.give||{};
+  occs().forEach(o=>{Object.keys(G[o.id]||{}).forEach(pid=>{const g=giveRec(o.id,pid),p=person(pid);if(!g||!p||g.sid!==sid||(g.iid||"")!==(iid||""))return;const c=giveLeft(o.id,pid);out.push({oid:o.id,pid,name:p.name,occ:o.name,all:c.all,open:c.open,txt:c.txt});});});
+  return out;
+}
+function giftEvChoices(sid,iid){const o=evIn()&&occ(curOcc());if(!o||o.closed)return null;return {oid:o.id,occ:o.name,people:people().filter(p=>{const g=giveRec(o.id,p.id);return !(g&&g.sid===sid&&(g.iid||"")===(iid||""));}).map(p=>({pid:p.id,name:p.name}))};}
+function giftEvLink(oid,pid,sid,iid,on){
+  if(!evIn()||!occ(oid)||!person(pid))return;const g=giveRec(oid,pid)||{},e=evAsk(()=>window.snGiftEvent(sid,iid||"")),date=(on&&e&&isIso(e.day)&&e.day)||(isIso(g.date)?g.date:""),rec={};
+  if(!on&&!(g.sid===sid&&(g.iid||"")===(iid||"")))return;
+  if(date)rec.date=date;if(on){rec.sid=sid;if(iid)rec.iid=iid;}
+  giveWrite(oid,pid,Object.keys(rec).length?rec:null);log("📅 "+person(pid).name+(on?" goes with ":" no longer goes with ")+((e&&e.label)||"an event"));
+}
+function giftEvOpen(oid,pid){if(!evIn())return;gfGiveGo(oid,pid);try{mpGoto("gifts");}catch(e){}}
+Object.assign(window,{gfGive,gfGiveGo,gfGiveEv:autoTap(gfGiveEv),gfGiveEvent,gfGiveRepaint,giftEvPeople,giftEvChoices,giftEvLink,giftEvOpen});
+// GIFTWHEN_END
 
 function eveDone(oid,key){return !!(((gfData.eve||{})[oid]||{}).done||{})[key];}
 function eveLines(oid){const L=(((gfData.eve||{})[oid]||{}).lines)||{};return Object.keys(L).map(id=>Object.assign({id},L[id])).sort((a,b)=>(a.order||0)-(b.order||0));}
@@ -991,14 +1075,14 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
     h+='<label class="gf-f wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto"'+(f.closed?" checked":"")+' onchange="gfSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>';}
   return h+'</div>';
 }
-const SHEETS={rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet],paper:["Wrapping paper",paperSheet]};
+const SHEETS={give:["📅 Give date",giveSheet],rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet],paper:["Wrapping paper",paperSheet]};
 function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh" onchange="gfAutoIn()">'+sheetInner()+'</div></div>':"";}   // GIFTAUTO: a changed box saves (a present already on the list only)
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   if(gfEdit.kind==="more")return moreSheet();   // BUYMORE: its own buttons
   if(gfEdit.kind==="groups")return groupsSheet();   // GIFTS_GROUPEDIT: ✏️ Groups & people — its own buttons
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
-  const title=gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
+  const title=gfEdit.kind==="give"||gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
   const del=id&&(gfEdit.kind==="item"||gfEdit.kind==="paper"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
     '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+sheetBtns()+   // GIFTAUTO · GIFTAUTOALL
@@ -1112,7 +1196,7 @@ function itemDone(stay){
 //     they save when the pop-up closes, however it closes (Done, ✕, a tap outside). Opened and left alone = nothing is added.
 //     "Don't add it" (Move: "Don't move it") is the one way to leave without saving. If something's missing it stays open and says what.
 //   · One log line per visit to a pop-up. Dad's own pop-up is not one of these.
-const AUTO_KINDS=["budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
+const AUTO_KINDS=["give","budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
 function sheetAutos(E){return !!E&&AUTO_KINDS.indexOf(E.kind)>=0&&(E.kind==="more"?!!E.form.on&&!E.form.ask:["even","remtimes","spot"].indexOf(E.kind)>=0||!!E.id);}
 function sheetCloses(E){return !!E&&(E.kind==="move"||(!E.id&&["item","person","group","occ","paper","rcpt"].indexOf(E.kind)>=0));}
 function sheetKey(E){return JSON.stringify(E.form,(k,v)=>["msg","busy","adding","was","moveTo","dateErr","datesWas"].indexOf(k)>=0?undefined:v);}   // what she can change
@@ -1166,6 +1250,7 @@ function saveKind(kind,id,f){   // one pop-up's save → true · false = somethi
   }else if(kind==="rfix"){if(!rfixSave(f))return false;   // RCPTFIX
   }else if(kind==="paper"){if(!paperSave(id,f))return false;   // GIFTPAPER
   }else if(kind==="spot"){if(!spotSave(f))return false;   // JOURNEY
+  }else if(kind==="give"){giveSave(id,f);   // GIFTWHEN
   }else if(kind==="gsecs"){grpSecsSave(f);   // GIFTS_GROUPS
   }else if(kind==="remtimes"){if(!prTimesSave(f))return;   // PEOPLEREMIND: ⏰ Reminder times — only the numbers she changed
   }else if(kind==="even"){
@@ -2083,7 +2168,7 @@ window._gfDadTest={shareLeft,dadLeftView,left:()=>gdLeft,shareMode,shareRaw,shar
 // no reminder ever names a section either (no "Santa") — only counts and neutral words (presents, orders, ideas, to wrap).
 // Data: only gifts/occasions/<oid>.orderBy, inside the occasion sheet's ONE update.
 const REM_DAYS=7, REM_EVE_HOUR=17, REM_ORDER_BY="12-15";
-const REM_KINDS=["eve","return","late","orderby","wrap","early","hidden"];   // most urgent first
+const REM_KINDS=["eve","return","late","give","orderby","wrap","early","hidden"];   // most urgent first
 const REM_WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], REM_MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 let gfNowWant=false;   // Home Base asked for its lines → repaint it once when gifts/ first arrives
 function isIso(v){return /^\d{4}-\d{2}-\d{2}$/.test(String(v||""));}
@@ -2103,7 +2188,7 @@ function giftReminders(t,hour){
   t=isIso(t)?t:today();if(hour==null)hour=new Date().getHours();
   const out=[],byOcc={},md=t.slice(5);
   items().forEach(it=>{(byOcc[it.occ]=byOcc[it.occ]||[]).push(it);});
-  const add=(kind,o,n,view,text)=>{out.push({kind,text,n,view,occ:o.id,occName:o.name||"",date:o.date||""});};
+  const add=(kind,o,n,view,text,pid)=>{out.push(Object.assign({kind,text,n,view,occ:o.id,occName:o.name||"",date:o.date||""},pid?{pid}:{}));};   // pid: GIFTWHEN
   occs().forEach(o=>{
     const L=(byOcc[o.id]||[]).filter(live),open=!o.closed,dd=isIso(o.date)?dayDiff(t,o.date):null,word=occWord(o);
     const unGiven=L.filter(it=>(it.status||"idea")!=="given"),inHouse=L.filter(it=>["here","wrapped","out","packed"].indexOf(it.status)>=0);   // JOURNEY: 🎄 / 🚗 aren't given yet
@@ -2125,7 +2210,8 @@ function giftReminders(t,hour){
     if(open&&ob&&dob>=0&&dob<=REM_DAYS&&(dd==null||dd>=0)&&ideasLeft.length)
       add("orderby",o,ideasLeft.length,"shop","🚚 Order the last presents by "+remWhen(t,ob)+" — "+plural(ideasLeft.length,"idea")+" not bought yet");
     // 🎀 the week of: still to wrap
-    const toWrap=L.filter(it=>it.status==="here"||it.status==="ordered");   // JOURNEY: everything bought, not wrapped
+    if(open)giveReminders(t,o,add);   // GIFTWHEN: 📅 each person's own day
+    const toWrap=L.filter(it=>(it.status==="here"||it.status==="ordered")&&!(pidsOf(it).length&&pidsOf(it).every(x=>(giveOf(o.id,x)||{}).date)));   // JOURNEY: everything bought, not wrapped · GIFTWHEN: a present whose people all have their own day is in that line
     if(open&&dd!=null&&dd>=0&&dd<=REM_DAYS&&toWrap.length)
       add("wrap",o,toWrap.length,"wrap","🎀 "+plural(toWrap.length,"present")+" still to wrap — "+word+(dd===0?" is today":dd===1?" is tomorrow":" in "+dd+" days"));
     // ⏰ bought early: the window ends before the day (and isn't this week's ⏰ line yet)
@@ -2153,7 +2239,7 @@ function remCard(){   // top of the Gifts page, above the occasions + views
   if(!gfLoaded)return "";const R=giftReminders(today());if(!R.length)return "";
   if(typeof document!=="undefined"&&document.getElementById&&!document.getElementById("gf-rem-style")){try{const s=document.createElement("style");s.id="gf-rem-style";s.textContent=REM_CSS;document.head.appendChild(s);}catch(e){}}
   const many=occs().filter(o=>!o.closed).length>1,cur=curOcc();
-  return '<div class="gf-card gf-rem"><div class="gf-bd">'+R.map(r=>'<button class="gf-remrow'+(r.view===gfView&&r.occ===cur?" on":"")+'" onclick="gfRemGo(\''+esc(r.view)+'\',\''+esc(r.occ)+'\')"><span class="gf-pn">'+esc(r.text)+
+  return '<div class="gf-card gf-rem"><div class="gf-bd">'+R.map(r=>'<button class="gf-remrow'+(!r.pid&&r.view===gfView&&r.occ===cur?" on":"")+'" onclick="'+(r.pid?'gfGiveGo(\''+esc(r.occ)+'\',\''+esc(r.pid)+'\')':'gfRemGo(\''+esc(r.view)+'\',\''+esc(r.occ)+'\')')+'"><span class="gf-pn">'+esc(r.pid?r.text.replace(/^📅 (.)/,(m,c)=>"📅 "+(person(r.pid)||{}).name+": "+c.toLowerCase()):r.text)+
     (many||r.occ!==cur?'<span class="gf-pc">'+esc(r.occName)+'</span>':'')+'</span><span class="gf-remgo">›</span></button>').join("")+'</div></div>';
 }
 function remOrderField(f){   // ✏️ occasion (gfEdit.id — the form itself has no id): her own order-by date (Christmas with none = Dec 15)
@@ -3030,7 +3116,8 @@ function gfListen(){
   if(typeof db==="undefined"||!db){gfLoaded=true;return;}
   db.ref("gifts").on("value",s=>{const first=!gfLoaded;gfData=s.val()||{};gfLoaded=true;try{if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&!gfEdit)gfDraw();}catch(e){}
     dadOnData();   // GIFTS_DAD: Dad's own view (only ever mounted after his code) repaints too
-    if(first)nowRepaint();});   // GIFTS_REMIND: Home Base asked before gifts/ was in → its 🔴 NOW lines, once
+    if(first)nowRepaint();
+    try{if(typeof window.snGiftRepaint==="function")window.snGiftRepaint();}catch(e){}});   // GIFTS_REMIND: Home Base asked before gifts/ was in → its 🔴 NOW lines, once
 }
 const GF_CSS=`
 .gf-wrap{padding:10px 12px 40px;max-width:760px;margin:0 auto;font-family:'DM Sans',sans-serif}

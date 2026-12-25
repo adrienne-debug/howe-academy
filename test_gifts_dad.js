@@ -362,7 +362,7 @@ console.log("\n# index.html — routes");
   ok("it is on Dad's side of the Mom gate (its own lock does the work)", /if\(mpSubView==='dadgifts'\) return true;/.test(fn("momGateOpen")));
   ok("'dadgifts' is not a Today page (SS_OTHER_VIEWS); 'gifts' is still last", (() => { const l = JSON.parse(src.match(/const SS_OTHER_VIEWS=(\[[^\]]*\])/)[1]); return l.indexOf("dadgifts") >= 0 && l[l.length - 1] === "gifts"; })());
   const GB = blk("GIFTS");
-  ok("still ONE gifts.js loader; it repaints Dad's page when the file arrives", (GB.match(/createElement\("script"\)/g) || []).length === 1 && !/createElement\("script"\)/.test(DB) && /mpSubView==="gifts"\|\|mpSubView==="dadgifts"\|\|giftHomeBase\(\)/.test(GB));
+  ok("still ONE gifts.js loader; it repaints Dad's page when the file arrives", (GB.match(/createElement\("script"\)/g) || []).length === 1 && !/createElement\("script"\)/.test(DB) && /mpSubView==="gifts"\|\|mpSubView==="dadgifts"\|\|mpSubView==="seasons"[^|]*\|\|giftHomeBase\(\)/.test(GB));
   ok("Mom's Gifts page still checks Mom before it loads anything", GB.indexOf("momHere()") > 0 && GB.indexOf("momHere()") < GB.indexOf('createElement("script")'));
   ok("the lock is checked before the loader is ever called", DB.indexOf("if(!giftDadIn){") > 0 && DB.indexOf("if(!giftDadIn){") < DB.indexOf("giftsLoad("));
 }
