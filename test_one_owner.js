@@ -48,7 +48,7 @@ console.log("\n1. index.html");
   const knobs = HTML.slice(HTML.indexOf("function mlKnobsFor("), HTML.indexOf("// MLDIAL_END"));
   ok(/knob:"max_learn_per_drill"/.test(knobs) && /knob:"max_overdue_per_drill"/.test(knobs) && !/knob:"(intro_dots|max_per_cat|max_intro_per_cat)"/.test(knobs), "…and they are the Drill Rules numbers the dial sets (the other three are not)");
   // OWNMORE (2026-12-25, the next block, with its own test) reads this block's ownDial: taken out first, so these checks see this block alone.
-  const H1 = require("./test_fixtures/own_more_out.js").out(HTML);
+  const H1 = require("./test_fixtures/own_more_out.js").out(require("./test_fixtures/own_note_out.js").out(HTML));   // OWNNOTE (2026-12-25): the same, one block later
   const FX = require("./test_fixtures/one_owner_out.js"), OUT = FX.out(H1);
   ok(!/ONEOWNER|ownRulesSwap|OWN_RULES/.test(OUT) && FX.out(OUT) === OUT && OUT.length === H1.length - BLK.length && /^\d{4}-\d{2}-\d{2}[a-z]?$/.test(FX.controlChain), "the fixture takes the block out and nothing else; it is in the control chain");
   const outside = OUT.split("\n").filter((l) => /\b(ownDial|ownRowHtml|ownRulesSwap|ownRules0|ownRcLine0|OWN_RULES)\b/.test(l));
