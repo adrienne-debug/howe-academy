@@ -3304,6 +3304,15 @@ only, one line per day. A child with no such card gets nothing.
 - A NEW MATH DECK: add its name to `LTM_DECKS`. Fixture `test_fixtures/lib34_math_out.js` (.nb); `lib34_rule_out.js` runs it first.
 - Fit: measured in Chromium with 8 task rows a day, no page runs over. Test: `test_lib34_math.js`.
 
+## LIB56RULE
+
+(New block in notebooks.js, 2026-12-25, right under LIB34MATH.) Adrienne's 5th–6th build, piece 13. In the 📚 5th–6th library
+notebook, Memory & Civics, Money & Life Skills and All About Me wait for their unit, exactly as in 3rd–4th: the block asks
+LIB34RULE's own plan (`l34Plan`) for the 5th–6th band, so the two bands share one rule. Mom's own switch wins. Wilderness Skills
+is left alone (no unit teaches it).
+- Joins through `lurBuild` and `nbWaiting` (both wrapped); the guide line is LIB34RULE's (`L34_CUR`). No shared line edited.
+- Fixture `test_fixtures/lib56_rule_out.js` (.nb); `lib34_math_out.js` runs it first. Test `test_lib56_rule.js`.
+
 ## ONETAP
 
 (New block in index.html, 2026-12-24, right after GRADESTARTS.) Her words: "so lets retire the second taps etc since we have a
