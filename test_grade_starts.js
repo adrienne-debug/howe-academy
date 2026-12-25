@@ -9,7 +9,7 @@
 //   6. the weekly feed lines up a 3rd grader's units; a 1st grader's line-up is as before plus Art
 //   7. the fixture takes the block out
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/one_tap_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🌱 ONETAP (2026-12-24, test_one_tap.js) retired the second tap: this test pins the two taps, so it is taken out first
 const FX = require("./test_fixtures/grade_starts_out.js"), OLDHTML = FX.out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }

@@ -70795,6 +70795,16 @@ if(typeof ufAll==="function"){ const _gstFeed=ufAll;
     }catch(e){ return []; }
   }; }
 // GRADESTARTS_END
+// ONETAP_START — 🌱 the start button is ONE tap again: it starts every unit for the grade (her words 2026-12-24, on hearing that
+// pages now take turns and that Minutes a day seats the learning cards: "so lets retire the second taps etc since we have a new fix
+// for that problem"). The two taps (first units, then "＋ Start more", GRADEUNITS 2026-12-23) were there so a first day was not too
+// much. That is now held by two other things: the tap sets 🎚 Minutes a day when none is set (GRADEPACE), so a drill shows only as
+// many learning cards as the minutes allow and the rest wait their turn, and 📄 pages a day (PAGETURNS) lets the units' weekly
+// pages take turns. So no row is "later" any more: the button's list is every unit the child could still start, in the list's
+// order, and "＋ Start more" is never offered. What is left alone is as before: a unit the child is in, a deck the child has cards
+// in, a unit the setup survey marks as the family's own or not used. Read-only here: the writes are the button's own (gruGo).
+if(typeof gruPlanAll==="function"){ const _otAll=gruPlanAll; gruPlanAll=function(kid){ return _otAll(kid).map(p=>(p&&p.later)?Object.assign({},p,{later:false}):p); }; }
+// ONETAP_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
