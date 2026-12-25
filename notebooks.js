@@ -22361,6 +22361,50 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   }
   // LIB56RULE_END
+  // LIB56MATH_START — 🧮 the 📚 5th–6th grade notebook's daily page gets "Today's math" too: three questions a day from the child's
+  // own math drill cards, as in 3rd–4th (Adrienne 2026-12-25: "so what we did for each age group to close th egaps please do for
+  // 5th 6th"; the 5th–6th build list's piece 14; her rule 2026-12-18: "Everything that he's learning in his notebook should be
+  // tied to a unit, and the unit should be on"). The readiness check of 2026-12-25 found the 5th–6th daily page had no math of
+  // the child's own. It uses LIB34MATH's own picking, card and guide lines, asked by name, so the two bands cannot drift apart.
+  //  • the decks of the 5th–6th units that landed on 2026-12-25 join the list for both bands: ratios and percents, negative
+  //    numbers, patterns and rules, before algebra. The coordinate grid deck stays out: its questions need the grid.
+  //  • a card is left out when it cannot be answered on one short line: a "What is a …?" or "How do you …?" card, a list answer
+  //    ("Factor pairs of 12"), an answer longer than 45 letters, or a question that needs its picture (a number line, a grid).
+  //  • the answers are only on the parent guide. A child with no such card gets nothing, a ⏱ Short practice notebook is left as
+  //    it is, and every other notebook and band prints byte for byte as before (test_lib56_math.js). Nothing here writes.
+  if (typeof ltmPool === "function" && typeof ltmWeek === "function" && typeof ltmCard === "function" && typeof lurBuild === "function") {   // (a test that cuts LIB34MATH out keeps this block inert)
+    var L5M_BAND = "5-6", L5M_ANSWER_MOST = 45;
+    var L5M_DECKS = ["Ratios and Percents", "Negative Numbers", "Patterns and Rules", "Before Algebra"];
+    var L5M_SKIP = /^(what is (a|an|any|absolute|the opposite of a)\b|what does|what do |how do you|how does|factor pairs|factors of|first |common |no parentheses|put parentheses|is .* always)|\bgrid\b|number line|(circles|squares|triangles|stars) to |to all the shapes|^when is /i;
+    L5M_DECKS.forEach(function (d) { if (LTM_DECKS.indexOf(d) < 0) LTM_DECKS.push(d); });
+    var l5mPool0 = ltmPool;
+    ltmPool = function (ctx) {
+      return l5mPool0(ctx).filter(function (c) { return c.a.length <= L5M_ANSWER_MOST && !L5M_SKIP.test(c.q); });
+    };
+    var l5mLur0 = lurBuild;
+    lurBuild = function (kid, g) {
+      g = l5mLur0(kid, g);
+      if (!g || g.lib !== L5M_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var c = ctx || {};
+        if (typeof shOn === "function" && shOn(c)) return g.build(ctx);
+        var G = c.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+        var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+        var wn = parseInt(String(c.weekNum == null ? "" : c.weekNum).replace(/\D/g, ""), 10) || 1;
+        var plan = ltmWeek(c, days, wn);
+        if (!plan) return g.build(ctx);
+        LTM_CUR = { plan: plan, days: days };   // the parent guide's answer lines are LIB34MATH's own
+        var l5mTop = lbDailyPage;               // around whichever builder is the daily page by now, only while this week builds
+        lbDailyPage = function (o) {
+          var list = LTM_CUR && o && LTM_CUR.plan[o.day];
+          if (!list || !list.length) return l5mTop(o);
+          return l5mTop(Object.assign({}, o, { strip: (o.strip || "") + ltmCard(lbLv(o.band), list) }));
+        };
+        try { return g.build(ctx); } finally { lbDailyPage = l5mTop; LTM_CUR = null; }
+      } });
+    };
+  }
+  // LIB56MATH_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
