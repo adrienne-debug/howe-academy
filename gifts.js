@@ -217,7 +217,7 @@ function peopleView(o){
 // + still to buy, / that section's budget (red over, green under). Same numbers as their page (personTot per section; shared presents
 // by share; returned/dropped don't count). No chips for someone with nothing, or for a group with just one section. Display only.
 function secChips(o,pid,PT){
-  const S=secsFor(o,[pid]);if(S.length<2)return "";
+  const S=secsFor(o,[pid]);if(S.length<2||subsOf(grpOfPids([pid])).length)return "";   // GIFTSUBS: a group with sub-groups doesn't repeat its sections under each person
   const R=S.map(s=>({s,T:personTot(o.id,pid,s.id)})),known=S.map(s=>s.id);
   if(!PT.count&&!R.some(r=>r.T.budget!=null))return "";
   const NT=tally(items(o.id).filter(it=>known.indexOf(it.sec)<0),it=>share(it,pid));NT.budget=null;   // 📦 No section, as on their page — only when it has something
@@ -249,7 +249,7 @@ function personView(o,pid){
     '<div class="gf-bd">'+bar(T)+'<div class="gf-line">'+sumLine(T)+'</div><div class="gf-line" style="color:#475569">'+N+' present'+(N===1?'':'s')+(T.shared?' · 👤 '+(T.count-T.shared)+' just theirs · 🤝 '+T.shared+' shared':'')+(FN?' · 🎁 '+FN+' from others':'')+(p.paper?' · 🎀 '+esc(p.paper):'')+'</div>'+
     (p.sizes?'<div class="gf-line">👕 '+esc(p.sizes)+'</div>':'')+   // GIFTS_OCC
     pdLine(p)+   // PEOPLEDATES: their dates + ticks (✏️ edits them)
-    giveLine(o.id,pid)+   // GIFTWHEN
+    giveLine(o.id,pid)+subRow(p)+   // GIFTWHEN · GIFTSUBS
     '<div style="margin-top:6px"><button class="gf-tool" onclick="gfBudget(\''+esc(pid)+'\')">💲 Budget</button><button class="gf-tool" onclick="gfGive(\''+esc(pid)+'\')">📅 Give date</button>'+moreBtn(curOcc(),pid)+'</div></div></div>';
   h+=dadShareCard(o,pid);   // GIFTS_DAD: 👨 Share with Dad — off · look · edit, this holiday
   h+=lastTime(o,pid);   // GIFTS_OCC: 🕰 what they got before
@@ -975,6 +975,11 @@ Object.assign(window,{gfGive,gfGiveGo,gfGiveEv:autoTap(gfGiveEv),gfGiveEvent,gfG
 //   · The group's card lists its people under each one, with how many and what's been paid; whoever is in none comes last.
 //   · 📅 on a sub-group, or on a whole group, is one give date (a date and/or an event, GIFTWHEN) for everyone in it. Someone's own date beats
 //     their sub-group's, which beats their group's. One reminder line for all of them; Home Base never says which group.
+//   · A party she'd already made as a ✏️ Section (the only way before, so it showed under every person: "i dont want the sections to show up on
+//     each person but split the people into the seperate groups … people could be marked for that location and all those gifts move with them")
+//     turns into a sub-group with one tap (gfSubFrom): whoever has presents in it is put there, those presents go to the group's first section,
+//     and the section is gone. Someone already in a sub-group stays in theirs. ONE update, naming only what changes. Once a group has
+//     sub-groups, its people's rows don't list sections. A person's page has a row to mark their sub-group.
 //   · Deleting one only takes people out of it, and its dates go with it; presents aren't touched.
 function subsOf(gid){const S=(((gfData.groups||{})[gid])||{}).subs||{};return Object.keys(S).filter(k=>S[k]&&S[k].name).map(k=>Object.assign({id:k,gid},S[k])).sort((a,b)=>(a.order||0)-(b.order||0));}
 function subOf(p){return p&&p.sub&&p.group!=="kids"?subsOf(p.group||"other").find(s=>s.id===p.sub)||null:null;}   // one from a group they've left doesn't count
@@ -1019,9 +1024,30 @@ function gfSubs(gid){
 function subsSheet(){
   const f=gfEdit.form,g=groups().find(x=>x.id===gfEdit.id)||{},P=grpPeople(gfEdit.id);
   return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">'+esc((g.emoji?g.emoji+" ":"")+(g.name||""))+' — the different parties or places you give presents at. Name each one, then tap who\'s there.</div>'+
+    (subFromSecs(gfEdit.id).length?'<div class="gf-f wide"><span>Already made one as a section? Tap it to make it a sub-group</span><div class="gf-picks">'+subFromSecs(gfEdit.id).map(s=>'<button class="gf-pick" onclick="gfSubFrom(\''+esc(s.id)+'\')">'+esc((s.emoji?s.emoji+" ":"")+s.name)+' → 🎉</button>').join("")+'</div></div>':"")+
     f.subs.map((s,i)=>'<div class="gf-f wide" style="border:1.5px solid var(--border);border-radius:12px;padding:8px"><div style="display:flex;gap:6px"><input style="flex:1;min-width:0" value="'+esc(s.name)+'" placeholder="e.g. Christmas Eve" oninput="gfSubName('+i+',this.value)"><button class="gf-tool" title="Delete this sub-group" onclick="gfSubDel('+i+')">🗑</button></div>'+
       (P.length?'<div class="gf-picks" style="margin-top:6px">'+P.map(p=>{const at=f.who[p.id],o=at&&at!==s.id&&f.subs.find(x=>x.id===at);return '<button class="gf-pick'+(at===s.id?" on":"")+'" onclick="gfSubPid('+i+',\''+esc(p.id)+'\')">'+esc(p.name)+(o&&o.name?' <small style="opacity:.6">· '+esc(o.name)+'</small>':'')+'</button>';}).join("")+'</div>':'')+'</div>').join("")+
     '<div class="gf-f wide"><button class="gf-tool" style="align-self:flex-start" onclick="gfSubAdd()">＋ Sub-group</button>'+(P.length?'':'<div class="gf-sub">No one is in this group yet. Add people, then put them in a sub-group.</div>')+'</div></div>';
+}
+function subRow(p){   // on a person's page: which one they're marked for
+  const S=p.group==="kids"?[]:subsOf(p.group||"other");if(!S.length)return "";const at=(subOf(p)||{}).id||"";
+  return '<div class="gf-picks" style="margin-top:8px">'+S.map(s=>'<button class="gf-pick'+(at===s.id?" on":"")+'" onclick="gfSubSet(\''+esc(p.id)+'\',\''+esc(s.id)+'\')">🎉 '+esc(s.name)+'</button>').join("")+'</div>';
+}
+function gfSubSet(pid,sid){   // tapped again = in none
+  const p=person(pid),s=p&&subsOf(p.group||"other").find(x=>x.id===sid);if(!s)return;const to=(subOf(p)||{}).id===sid?null:sid,r=node("people")[pid]=Object.assign({},node("people")[pid]||{});
+  if(to)r.sub=to;else delete r.sub;write("gifts/people/"+pid,{sub:to},"update");log("🎉 "+p.name+(to?" → "+s.name:" is in no sub-group"));gfDraw();
+}
+function subFromSecs(gid){return grpSecs(gid).filter(s=>!s.virtual&&s.id!==GRP_GIFTS.id);}
+function gfSubFrom(sid){
+  const E=gfEdit,gid=subF()&&E.id,sec=gid&&subFromSecs(gid).find(s=>s.id===sid);if(!sec)return;sheetAuto();
+  const L=allItems().filter(it=>it.sec===sid&&pidsOf(it).length&&grpOfPids(pidsOf(it))===gid),P=grpPeople(gid).filter(p=>L.some(it=>pidsOf(it).indexOf(p.id)>=0)),go=P.filter(p=>!subOf(p)),stay=P.filter(p=>subOf(p));
+  if(!confirm("Make \""+sec.name+"\" a sub-group? "+(go.length?names(go.map(p=>p.id))+(go.length===1?" goes":" go")+" in it, with all their presents.":"Nobody goes in it yet.")+(stay.length?" "+stay.map(p=>p.name+" stays in "+subOf(p).name).join(", ")+".":"")+" It stops being a section."))return;
+  const same=subsOf(gid).find(x=>x.name.trim().toLowerCase()===sec.name.trim().toLowerCase()),id=same?same.id:uid(),g=node("groups")[gid]=Object.assign({},node("groups")[gid]||{}),up={};
+  if(!same){const rec={name:sec.name,order:subsOf(gid).reduce((m,x)=>Math.max(m,+x.order||0),-1)+1};g.subs=Object.assign({},g.subs||{},{[id]:rec});up["groups/"+gid+"/subs/"+id]=rec;}
+  g.secs=Object.assign({},g.secs);delete g.secs[sid];if(!Object.keys(g.secs).length)delete g.secs;up["groups/"+gid+"/secs/"+sid]=null;
+  const to=grpSecs(gid)[0].id;L.forEach(it=>{gfData.items[it.id].sec=to;up["items/"+it.id+"/sec"]=to;});
+  go.forEach(p=>{node("people")[p.id]=Object.assign({},node("people")[p.id],{sub:id});up["people/"+p.id+"/sub"]=id;});
+  write("gifts",up,"update");if(E.log)log(E.log);log("🎉 "+sec.name+" is now a sub-group of "+((groups().find(x=>x.id===gid)||{}).name||gid)+(go.length?": "+names(go.map(p=>p.id)):""));gfSubs(gid);
 }
 function subF(){return gfEdit&&gfEdit.kind==="gsubs"?gfEdit.form:null;}
 function gfSubName(i,v){const f=subF();if(f&&f.subs[i])f.subs[i].name=v;}
@@ -1047,7 +1073,7 @@ function subsSave(gid,f){   // one targeted write per sub-group, person or date 
 const SUB_CSS=`.gf-sub2{display:flex;align-items:center;gap:6px;margin:10px 0 2px;padding:6px 8px 6px 14px;background:#f1f5f9;border-radius:10px;font-size:13px;font-weight:800;color:#0f172a}
 .gf-sub2 span{flex:1;min-width:0}.gf-sub2 small{font-size:11.5px;font-weight:600;color:#64748b}
 `;
-Object.assign(window,{gfSubs,gfSubPerson,gfSubName,gfSubAdd:autoTap(gfSubAdd),gfSubPid:autoTap(gfSubPid),gfSubDel:autoTap(gfSubDel)});
+Object.assign(window,{gfSubs,gfSubSet,gfSubFrom,gfSubPerson,gfSubName,gfSubAdd:autoTap(gfSubAdd),gfSubPid:autoTap(gfSubPid),gfSubDel:autoTap(gfSubDel)});
 // GIFTSUBS_END
 
 function eveDone(oid,key){return !!(((gfData.eve||{})[oid]||{}).done||{})[key];}
