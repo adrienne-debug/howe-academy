@@ -4709,6 +4709,166 @@
       (w.words.length ? '<div>Grammar words to tell you about: <b>' + w.words.map(lanEsc).join(", ") + '</b>. Each one’s meaning is on the back of its drill card; their own words count when the idea is right.</div>\n' : '') + '</div>\n</div>';
   }
   // NB_LANEXT_END
+  // NB_LAUPPER_START — 📘 the Upper grammar page prints the child's own Language Arts: Upper Steps practice cards as written
+  // work (Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age group to close th egaps please
+  // do for 5th 6th"; her rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the unit
+  // should be on … everything should be intertwined"). The path is index.html LAUPPER. Its "Upper Grammar Practice" deck is the
+  // only one this page reads for jobs: a card's NAME says what kind it is ("Find the gerund: Swimming is good exercise․",
+  // "Make it active: The cake was eaten by the twins․"), and each kind has its paper job: circle or underline the words in the
+  // sentence, circle one of the choices, or write the sentence the right way. lauWeek = this week's jobs, only from cards the
+  // child is learning or has learned (the ones being learned first, the learned ones take turns week by week), so the page
+  // never runs ahead of the drill. The page never prints an answer: a card's back is only ever on the grown-up's page. The
+  // grammar words being learned ("Grammar" deck: gerund, comma splice …) are named in one box to tell a grown-up about; the
+  // rule cards the path shares with the Language Arts unit stay in the drill. A child with no Upper Grammar Practice card gets
+  // null and no page — every notebook prints exactly as before. One page a week in the 📚 library notebooks (right after the
+  // Grammar page, before End of week) and in the 6th-grade notebook (after its Spelling page, before the daily pages).
+  var LAU_CAT = "Upper Grammar Practice", LAU_WORDS_CAT = "Grammar", LAU_OK = /^[A-Za-z0-9' ,?!.\u2024()_;:-]+$/;
+  var LAU_WORDS = ["coordinating conjunctions", "subordinating conjunctions", "correlative conjunctions", "independent clause", "dependent clause", "relative clause", "sentence fragment", "run-on sentence", "comma splice", "semicolon", "colon", "subjective case", "objective case", "possessive case", "antecedent", "appositive", "gerund", "infinitive", "participial phrase", "active voice", "passive voice", "misplaced modifier", "dangling modifier", "parallel structure"];
+  // t: "find" = a sentence to mark · "pick" = circle one of the choices · "fits" = circle the choice that fits the blank ·
+  //    "of" = a sentence, one of its words, and choices · "join" = two sentences and the word to join them with · "line" = write it out
+  var LAU_KINDS = [
+    { k: "fits", re: /^Which word fits: (.+) \(([^()]+)\)$/, t: "fits", w: 1.7, label: "Circle the word or words that fit the sentence." },
+    { k: "perfect", re: /^Which perfect tense: (.+)$/, t: "pick", w: 1.7, label: "Which perfect tense is it? Circle one.", pick: ["past perfect", "present perfect", "future perfect"] },
+    { k: "shift", re: /^Same tense or a shift: (.+)$/, t: "pick", w: 1.7, label: "Does the sentence keep the same tense, or does it shift? Circle one.", pick: ["same tense", "a shift"] },
+    { k: "fixtense", re: /^Fix the tense: (.+)$/, t: "line", w: 2.2, label: "One verb is in the wrong tense. Write the sentence so the tense stays the same." },
+    { k: "coordsub", re: /^Coordinating or subordinating: (.+)$/, t: "pick", w: 1.1, label: "Is it a coordinating or a subordinating conjunction? Circle one.", pick: ["coordinating", "subordinating"] },
+    { k: "subconj", re: /^Find the subordinating conjunction: (.+)$/, t: "find", w: 1.1, label: "Circle the subordinating conjunction." },
+    { k: "pair", re: /^Find the conjunction pair: (.+)$/, t: "find", w: 1.1, label: "Circle the two parts of the conjunction pair." },
+    { k: "join", re: /^Join the two sentences: (.+) \(([^()]+)\)$/, t: "join", w: 2.2, label: "Join the two sentences into one. Use the word in the oval." },
+    { k: "indep", re: /^Independent or dependent clause: (.+)$/, t: "pick", w: 1.1, label: "Can it stand alone? Circle independent or dependent.", pick: ["independent", "dependent"] },
+    { k: "depcl", re: /^Find the dependent clause: (.+)$/, t: "find", w: 1.1, label: "Underline the dependent clause." },
+    { k: "relcl", re: /^Find the relative clause: (.+)$/, t: "find", w: 1.1, label: "Underline the relative clause." },
+    { k: "fault", re: /^Fragment, run-on or comma splice: (.+)$/, t: "pick", w: 1.7, label: "What is wrong with it? Circle one.", pick: ["fragment", "run-on", "comma splice"] },
+    { k: "splice", re: /^Fix the comma splice: (.+)$/, t: "line", w: 2.2, label: "Fix the comma splice. Write the sentence a right way." },
+    { k: "fragjoin", re: /^Join the fragment to the sentence: (.+)$/, t: "line", w: 2.2, label: "One part is a fragment. Write both parts as one whole sentence." },
+    { k: "comma", re: /^Add the comma: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its comma." },
+    { k: "needcomma", re: /^Does it need a comma: (.+)$/, t: "pick", w: 1.1, label: "Does the sentence need a comma? Circle yes or no.", pick: ["yes", "no"] },
+    { k: "title", re: /^Underline or quotation marks: (.+)$/, t: "pick", w: 1.1, label: "When you write it by hand, do you underline it or put it in quotation marks? Circle one.", pick: ["underline", "quotation marks"] },
+    { k: "semicomma", re: /^Semicolon or comma: (.+)$/, t: "pick", w: 1.7, label: "Which mark goes in the blank? Circle one.", pick: ["semicolon", "comma"] },
+    { k: "addsemi", re: /^Add the semicolon: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its semicolon." },
+    { k: "addcolon", re: /^Add the colon: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with its colon." },
+    { k: "colonno", re: /^Colon or no colon: (.+)$/, t: "pick", w: 1.7, label: "Does a colon go in the blank? Circle one.", pick: ["colon", "no colon"] },
+    { k: "pcase", re: /^Subjective, objective or possessive: (.+)$/, t: "pick", w: 1.1, label: "Which case is the pronoun? Circle one.", pick: ["subjective", "objective", "possessive"] },
+    { k: "ante", re: /^Find the antecedent: (.+)$/, t: "find", w: 1.1, label: "Circle the antecedent: the noun that the pronoun in ( ) stands for." },
+    { k: "clearpron", re: /^Clear or unclear pronoun: (.+)$/, t: "pick", w: 1.7, label: "Can you tell who or what the pronoun stands for? Circle clear or unclear.", pick: ["clear", "unclear"] },
+    { k: "appos", re: /^Find the appositive: (.+)$/, t: "find", w: 1.1, label: "Underline the appositive." },
+    { k: "twocommas", re: /^Add the two commas: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with commas around the extra words." },
+    { k: "commasno", re: /^Commas or no commas: (.+)$/, t: "pick", w: 1.7, label: "Do the words after the noun need commas around them? Circle one.", pick: ["commas", "no commas"] },
+    { k: "dashes", re: /^Add the two dashes: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with dashes around the extra words." },
+    { k: "gerund", re: /^Find the gerund: (.+)$/, t: "find", w: 1.1, label: "Circle the gerund." },
+    { k: "infin", re: /^Find the infinitive: (.+)$/, t: "find", w: 1.1, label: "Circle the infinitive." },
+    { k: "partic", re: /^Find the participial phrase: (.+)$/, t: "find", w: 1.1, label: "Underline the participial phrase." },
+    { k: "gerpart", re: /^Gerund or participle: (.+) \(([^()]+)\)$/, t: "of", w: 1.7, label: "Look at the word in the box. Is it a gerund or a participle in this sentence? Circle one.", pick: ["gerund", "participle"] },
+    { k: "voice", re: /^Active or passive: (.+)$/, t: "pick", w: 1.7, label: "Is the sentence in the active voice or the passive voice? Circle one.", pick: ["active", "passive"] },
+    { k: "active", re: /^Make it active: (.+)$/, t: "line", w: 2.2, label: "Write the sentence in the active voice." },
+    { k: "modclear", re: /^Modifier clear or not clear: (.+)$/, t: "pick", w: 1.7, label: "Is it clear what the describing words go with? Circle one.", pick: ["clear", "not clear"] },
+    { k: "fixmod", re: /^Fix the modifier: (.+)$/, t: "line", w: 2.2, label: "Write the sentence so the describing words sit next to what they describe." },
+    { k: "parallel", re: /^Parallel or not parallel: (.+)$/, t: "pick", w: 2.2, label: "Do the parts of the list match? Circle parallel or not parallel.", pick: ["parallel", "not parallel"] },
+    { k: "makepar", re: /^Make it parallel: (.+)$/, t: "line", w: 2.2, label: "Write the sentence so the parts of the list match." }
+  ];
+  function lauEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // one card → its paper job {k, a, b, ans, learn}, or null for a card with no paper job (or words that are not plain words)
+  function lauJob(it) {
+    var p = String(it.prompt == null ? "" : it.prompt).trim();
+    for (var i = 0; i < LAU_KINDS.length; i++) {
+      var m = LAU_KINDS[i].re.exec(p); if (!m) continue;
+      var a = m[1], b = m[2] || "";
+      if (!LAU_OK.test(a) || (b && !LAU_OK.test(b))) return null;
+      var ans = (typeof it.answer === "string" && /^[A-Za-z0-9' ,?!.\u2024;:\u2014-]+$/.test(it.answer)) ? it.answer : "";
+      return { k: LAU_KINDS[i].k, ki: i, a: a.replace(/\u2024/g, "."), b: b.replace(/\u2024/g, "."), ans: ans.replace(/\u2024/g, "."), learn: it.status === "introduction", key: p };
+    }
+    return null;
+  }
+  function lauWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], seen = {}, learn = [], known = [], words = [];
+    items.forEach(function (it) {
+      if (!it) return;
+      var s = String(it.subject || "").trim();
+      if (s === LAU_WORDS_CAT && it.status === "introduction") { var t = String(it.prompt || "").trim(); if (LAU_WORDS.indexOf(t) >= 0 && words.indexOf(t) < 0) words.push(t); return; }
+      if (s !== LAU_CAT) return;
+      var j = lauJob(it); if (!j || seen[j.key]) return; seen[j.key] = 1;
+      (j.learn ? learn : known).push(j);
+    });
+    if (!learn.length && !known.length) return null;
+    words = words.slice(0, 3);
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, k = known.length ? (n * 5) % known.length : 0;
+    var step = [7, 5, 3, 11, 13].filter(function (x) { return known.length % x !== 0; })[0] || 1, mix = [];
+    for (var i = 0; i < known.length; i++) mix.push(known[(k + i * step) % known.length]);   // the learned ones: a new start each week, stepping through the whole list so the page mixes old and new kinds
+    var turn = learn.slice(0, 6).concat(mix);   // being learned first
+    var jobs = [], kinds = {}, room = words.length ? LAU_ROOM - 2.5 : LAU_ROOM;
+    turn.forEach(function (j) {
+      var cost = LAU_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.5);   // a new kind of job brings its own box and directions
+      if (jobs.length >= 16 || cost > room) return;
+      room -= cost; kinds[j.k] = 1; jobs.push(j);
+    });
+    jobs.sort(function (x, y) { return x.ki - y.ki; });   // stable in every engine this runs on: the same kind keeps its order
+    jobs.forEach(function (j, i) { j.n = i + 1; });
+    return { jobs: jobs, words: words };
+  }
+  var LAU_ROOM = 30;
+  // the page's boxes, one for each kind of job; col = [label color, box line color]
+  function lauBody(w, col) {
+    var INK = "#1e293b";
+    var blank = function (px) { return '<span style="display:inline-block;width:' + px + 'px;height:22px;border-bottom:2px solid ' + INK + ';vertical-align:bottom;"></span>'; };
+    var num = function (j) { return '<span style="font-size:12px;font-weight:800;color:' + col[0] + ';min-width:20px;">' + j.n + '.</span>'; };
+    var word = function (t) { return '<span class="lau-w" style="font-size:16px;font-weight:700;color:' + INK + ';">' + lauEsc(t).replace(/_{3,}/g, blank(56)) + '</span>'; };
+    var picks = function (list) { return '<span style="display:flex;gap:8px;margin-left:8px;">' + list.map(function (c) { return '<span class="lau-p" style="font-size:13.5px;font-weight:600;color:' + INK + ';border:1.5px dashed ' + col[1] + ';border-radius:999px;padding:1px 10px;white-space:nowrap;">' + lauEsc(c) + '</span>'; }).join("") + '</span>'; };
+    var boxed = function (t, round) { return '<span class="lau-b" style="font-size:14px;font-weight:700;color:' + INK + ';border:1.5px solid ' + col[1] + ';border-radius:' + (round ? '999px' : '6px') + ';padding:1px 9px;white-space:nowrap;">' + lauEsc(t) + '</span>'; };
+    var line = '<div style="width:100%;height:27px;border-bottom:2px solid ' + INK + ';margin-left:26px;"></div>';
+    var row = function (j) {
+      var K = LAU_KINDS[j.ki], open = '<div class="lau-job" data-k="' + j.k + '" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 9px;' + (K.half ? 'width:48%;' : 'width:100%;') + '">' + num(j);
+      if (K.t === "find") return open + word(j.a) + '</div>';
+      if (K.t === "pick") return open + word(j.a) + picks(K.pick) + '</div>';
+      if (K.t === "fits") return open + word(j.a) + picks(j.b.split(", ")) + '</div>';
+      if (K.t === "of") return open + word(j.a) + boxed(j.b, 0) + picks(K.pick) + '</div>';
+      if (K.t === "join") return open + word(j.a) + boxed(j.b, 1) + line + '</div>';
+      return open + word(j.a) + line + '</div>';   // line
+    };
+    var h = "", by = {};
+    if (w.words.length) h += '  <div class="lau-words" style="flex-shrink:0;border:2px dashed ' + col[1] + ';border-radius:12px;padding:7px 14px 9px;background:#fff;">\n' +
+      '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:6px;">Grammar words I am learning. Tell a grown-up what each one means, and give an example.</div>\n' +
+      '    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;">' + w.words.map(function (t) { return '<span class="lau-t" style="font-size:16px;font-weight:700;color:' + INK + ';border:1.5px solid ' + col[1] + ';border-radius:8px;padding:2px 12px;">' + lauEsc(t) + '</span>'; }).join("") + '</div>\n  </div>\n';
+    w.jobs.forEach(function (j) { (by[j.k] = by[j.k] || []).push(j); });
+    LAU_KINDS.forEach(function (K) {
+      var js = by[K.k]; if (!js) return;
+      h += '  <div class="lau-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:7px 14px 10px;background:#fff;">\n' +
+        '    <div style="font-size:13.5px;font-weight:800;color:' + col[0] + ';margin-bottom:7px;">' + K.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;row-gap:' + (K.half ? 13 : 10) + 'px;">\n      ' + js.map(row).join("\n      ") + '\n    </div>\n  </div>\n';
+    });
+    return h;
+  }
+  function lauAnswers(w) { return w.jobs.filter(function (j) { return j.ans; }).map(function (j) { return j.n + " " + lauEsc(j.ans); }); }
+  var LAU_MORE = " A writing job can have more than one right answer: theirs counts when the sentence is correct.";
+  function lauLbPage(o, w) {
+    return lbPage("Upper grammar — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Upper grammar", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;">\n' + lauBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Upper grammar", "Week " + o.wn]);
+  }
+  function lauLbGuide(w) {
+    var ans = lauAnswers(w);
+    return ["📘", "Upper grammar — written work from the drill cards (Units ▸ Language Arts: Upper Steps), " + w.jobs.length + " to do." + (ans.length ? " Answers: " + ans.join(" · ") + "." + LAU_MORE : " The answers are on the backs of the drill cards.") +
+      (w.words.length ? " Grammar words to tell you about: " + w.words.map(lauEsc).join(", ") + " (each one’s meaning is on the back of its drill card)." : "")];
+  }
+  // the same page for a notebook with its own colours (the 6th-grade one): T = its unit-page theme
+  function lauThemeHead(T, title, right) {
+    return '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">' + title + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + T.GOLD + '">' + right + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:' + T.GM + '"></div>';
+  }
+  function lauThemePage(T, wn, w) {
+    return '<div class="page-label">Upper grammar — Week ' + wn + '</div>\n<div class="page">\n' + lauThemeHead(T, "📘 Upper grammar", "Week " + wn) +
+      '<div style="padding:12px 40px 10px;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;">\n' +
+      '<div style="font-size:11.5px;color:#4b5563;flex-shrink:0;">From my Upper Grammar Practice drill cards · read · think · write</div>\n' + lauBody(w, [T.GD, T.GL]) + '</div>\n</div>';
+  }
+  function lauThemeParent(T, wn, w) {
+    var ans = lauAnswers(w);
+    return '<div class="page-label">Upper grammar answers — Week ' + wn + '</div>\n<div class="page">\n' + lauThemeHead(T, "📘 Upper grammar · for the grown-up", "Week " + wn) +
+      '<div style="padding:14px 40px;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-family:\'DM Sans\',system-ui,sans-serif;font-size:12.5px;line-height:1.5;color:#1e293b;">\n' +
+      '<div>The Upper grammar page is written work from the drill cards (Units ▸ Language Arts: Upper Steps), ' + w.jobs.length + ' to do this week. It prints only cards the child is learning or has learned.</div>\n' +
+      (ans.length ? '<div class="lau-ans" style="border:1.5px solid ' + T.GL + ';border-radius:10px;padding:9px 14px;background:#fff;"><b>Answers:</b> ' + ans.join(" · ") + '</div>\n<div>' + LAU_MORE.trim() + '</div>\n' : '<div>The answers are on the backs of the drill cards.</div>\n') +
+      (w.words.length ? '<div>Grammar words to tell you about: <b>' + w.words.map(lauEsc).join(", ") + '</b>. Each one’s meaning is on the back of its drill card; their own words count when the idea is right.</div>\n' : '') + '</div>\n</div>';
+  }
+  // NB_LAUPPER_END
 
   // NB_MEASUREPATH_START — 📏 the weekly "Measure and graphs" page, from the child's own Measure and Graphs Path cards (Andrew
   // 2026-12-22, on the units a new 1st–2nd grade family is missing: "go on all"; his rule 2026-12-18: everything in the notebook
@@ -16928,6 +17088,7 @@ ${extraStrip || ""}
     var sp56ln = (typeof sp56LnWeek === "function") ? sp56LnWeek(ctx, wn, LN_UNIT) : null; if (sp56ln) sp56ln.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_SPELL56: Spell it, then Word play, only when the book's own Spelling page has nothing (Spelling cards being learned or missed, else nothing)
     var swk56 = swWeek(ctx, wn, (typeof lr3 !== "undefined") ? lr3 : null); if (swk56) parts.push(nbTag(ctx, r56ThemePage(LN_UNIT, wn, swk56), "week", "Story words"));   // NB_READ56: the weekly Story words page (Story Words cards, else nothing), after the Spelling page
     var gvlp = gvlThemePages(ctx, wn, LN_UNIT); gvlp.pages.forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); });   // NB_GEOVOL: the Measure and graphs page and the Lines and angles page, after Spelling (Measuring / Graphs / Shapes cards, else nothing)
+    var lauw = lauWeek(ctx, wn); if (lauw) parts.push(nbTag(ctx, lauThemePage(UNIT_INSERT_THEMES.lincoln, wn, lauw), "week", "Upper grammar"));   // NB_LAUPPER: after the Spelling page, before the daily pages (Upper Grammar Practice cards, else nothing)
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
       var dgd = dgPlan && dgPlan.byDay[schoolDays[i]];
@@ -16950,6 +17111,7 @@ ${extraStrip || ""}
     if (mduLf) cp2 += "\n\n\n" + mduFmThemePage(wn, mduLf, LN_UNIT, true);   // NB_MULDIVUP: and the Factors and multiples answers
     if (bfnw) cp2 += "\n\n\n" + bfnThemePage(wn, bfnw, LN_UNIT, true);   // NB_BEFOREALG: this week's answers, on a grown-up page after the Companion's own pages
     if (gvlp.answers) cp2 += "\n\n\n" + gvlp.answers;   // NB_GEOVOL: those pages' answers, on a grown-up page of their own
+    if (lauw) cp2 += "\n\n\n" + lauThemeParent(UNIT_INSERT_THEMES.lincoln, wn, lauw);   // NB_LAUPPER: the Upper grammar answers, only with an Upper grammar page
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
@@ -20802,6 +20964,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var bfnw = bfnWeek(ctx, wn); if (bfnw) { parts.push(nbTag(ctx, bfnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bfnw), "week", "Before algebra")); guide.push(bfnLbGuide(bfnw)); }   // NB_BEFOREALG: after Fractions and decimals, before End of week (Before Algebra Path cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
+    var lauw = lauWeek(ctx, wn); if (lauw) { parts.push(nbTag(ctx, lauLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lauw), "week", "Upper grammar")); guide.push(lauLbGuide(lauw)); }   // NB_LAUPPER: right after the Grammar page, before End of week (Upper Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var gmw = (typeof gmWeek === "function") ? gmWeek(ctx, wn) : null; if (gmw) { parts.push(nbTag(ctx, gmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, gmw), "week", "Maps and my state")); guide.push(gmLbGuide(gmw)); }   // NB_GEOMAPS: before End of week (Geography Path 3rd–4th side-stage cards, else nothing)
     var vcw = (band === "1-2") ? vcWeek(ctx, wn) : (v34Lib(band, ctx, wn) || v56Lib(band, ctx, wn)); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too · NB_VOCAB56: 5th–6th grade too

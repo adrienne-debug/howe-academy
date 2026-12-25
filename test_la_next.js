@@ -14,8 +14,9 @@
 //      the child's page; a kid with none of these cards prints exactly as before
 //   7. the fixture: test_fixtures/la_next_out.js takes LANEXT out of index.html and notebooks.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const LAU = require("./test_fixtures/la_upper_out.js");   // 📘 LAUPPER (2026-12-25, test_la_upper.js): the 5th–6th grammar unit sits right after this block and its page right after this page; taken out first, so this test sees Next Steps as it was written
+const HTML = LAU.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const NBSRC = LAU.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FIX = require("./test_fixtures/la_next_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;
