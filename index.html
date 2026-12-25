@@ -68025,6 +68025,110 @@ STARTER_UNITS.spelling_path=()=>({ id:"spelling_path", starter:"spelling_path", 
   stages:SPL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
   decks:_splDecks() });
 // SPELLPATH_END
+// SPELL56_START — 🐝 the Spelling Path goes on for 5th–6th grade: Stages 8–16 (Adrienne 2026-12-25, the go for the 5th–6th
+// grade build: "so what we did for each age group to close th egaps please do for 5th 6th and then after you do research if u
+// find holes of things and then they have lower levels that should have been learned and isnt covered then add those to the
+// units and make sure all is hooked up to the lower subjects that would be applicable"; the 12/25 check's piece 8, "Spelling
+// 5–6": the path stopped at 4th grade "hard words"). Stages on the SAME unit and the SAME "Spelling" deck, so a child already
+// on the path keeps their place and every card they have (her rule: "current families have credit for what they have done");
+// same deck + same word = the same card; rule 2026-12-18: what a kid learns comes from a unit that is on and feeds the drill.
+//   · Stage 8 is the lower-level hole the research found (2nd–3rd grade spelling no unit taught: Common Core L.2.2c
+//     apostrophes in contractions, L.2.4d words joined from two words, L.3.1b plurals that change — leaves, heroes, children).
+//     It comes right after the 4th grade hard words, so a 3rd–4th grader meets it on the way and a 5th grader can start there.
+//   · Stages 9–16 follow the order 5th–6th grade spelling is taught (Common Core L.5.2e and L.6.2b; the "derivational
+//     relations" stage of Words Their Way, sorts 1–37): more beginnings (pre, fore, in / im / il / ir, over, under, sub,
+//     inter) · able, ible and ous · the ion ending · doubling in longer words (beginning, but opened) · words in the same
+//     family (sign / signal, compete / competition: the family keeps the spelling) · ant, ent, ary and ory · Greek and Latin
+//     word parts · harder words (accommodate, definitely).
+//   · NO hook-up row and no kid named (NOHOOK 2026-12-24 holds: a child on a spelling book stays on the book). No grade
+//     starts here (the 5th–6th notebook thread adds those rows to its own table).
+//   · STILL LEFT OUT: words that sound alike (their / there, principal / principle) — the card only says the word.
+// A family's saved copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages (STARTERUP; starterVer 1 → 2);
+// no kid's list is written by this block. Paper: notebooks.js NB_SPELL56 (Spell it + Word Play in the 5th–6th notebook).
+// Nothing in this block writes anything. Test: test_spell56.js. More: NOTES_app_blocks.md § SPELL56.
+// SPELLWORDS56_START — the Spelling Path's 5th–6th grade words (the same text in index.html SPELL56 and notebooks.js NB_SPELL56; test_spell56.js holds the two together)
+// One row per group, as in SPELLWORDS: [the group's name, how its words are built, the words]. Here a built word is WRITTEN with
+// its parts, so nothing is guessed: "comfort+able" the two parts just go together · "lovable=love+able" the word, then what it
+// is made of (a letter changed on the way). How: "add2" nothing changes · "e2" the e is dropped · "dbl2" the last letter is
+// doubled · "y2" y turns to i · "" a spelling to know. The card's name is always the plain word.
+var SPL56_STAGES = [
+  { n: 8, label: "Plurals, joined words and apostrophes", groups: [
+    ["f changes to ves", "", "leaves wolves shelves knives halves calves loaves thieves"],
+    ["Add es after o", "add2", "hero+es potato+es tomato+es echo+es volcano+es torpedo+es"],
+    ["Plurals that change the word", "", "children women teeth geese mice oxen people"],
+    ["Two words joined", "add2", "some+thing every+one out+side birth+day after+noon with+out any+thing every+where basket+ball home+work"],
+    ["Words with an apostrophe", "", "don't can't won't didn't doesn't couldn't shouldn't wouldn't isn't wasn't haven't"]] },
+  { n: 9, label: "More beginnings", groups: [
+    ["pre and fore at the front", "add2", "pre+view pre+heat pre+pay pre+school pre+historic fore+cast fore+head fore+ground"],
+    ["in and im mean not", "add2", "in+correct in+complete in+visible in+active in+direct im+possible im+patient im+perfect im+polite im+mature"],
+    ["il and ir mean not", "add2", "il+legal il+logical il+legible ir+regular ir+rational ir+resistible"],
+    ["over, under, sub and inter at the front", "add2", "over+look over+flow under+stand under+ground sub+way sub+marine inter+view inter+act"]] },
+  { n: 10, label: "able, ible and ous", groups: [
+    ["Just add able", "add2", "comfort+able depend+able accept+able reason+able enjoy+able afford+able break+able"],
+    ["Drop the e, add able or ous", "e2", "lovable=love+able valuable=value+able usable=use+able adorable=adore+able believable=believe+able famous=fame+ous nervous=nerve+ous"],
+    ["ible at the end", "", "possible terrible horrible visible sensible flexible responsible incredible"],
+    ["Just add ous", "add2", "danger+ous humor+ous poison+ous mountain+ous joy+ous hazard+ous"],
+    ["ious and eous at the end", "", "serious curious obvious previous various delicious precious conscious gorgeous courageous"],
+    ["Change y to i, add able, ous or ful", "y2", "reliable=rely+able enviable=envy+able mysterious=mystery+ous glorious=glory+ous furious=fury+ous victorious=victory+ous merciful=mercy+ful plentiful=plenty+ful"]] },
+  { n: 11, label: "The ion ending", groups: [
+    ["Just add ion", "add2", "collect+ion direct+ion select+ion correct+ion protect+ion predict+ion invent+ion express+ion discuss+ion"],
+    ["Drop the e, add ion", "e2", "education=educate+ion decoration=decorate+ion celebration=celebrate+ion operation=operate+ion location=locate+ion creation=create+ion pollution=pollute+ion confusion=confuse+ion"],
+    ["Just add ation", "add2", "inform+ation expect+ation limit+ation relax+ation adapt+ation present+ation"],
+    ["sion and cian at the end", "", "decision division explosion permission admission conclusion musician magician electrician"]] },
+  { n: 12, label: "Doubling in longer words", groups: [
+    ["Double it: the last beat is the strong one", "dbl2", "beginning=begin+ing forgetting=forget+ing forgotten=forgot+en admitted=admit+ed permitted=permit+ed occurred=occur+ed preferred=prefer+ed referred=refer+ed controlled=control+ed equipped=equip+ed"],
+    ["No doubling: the first beat is the strong one", "add2", "open+ed listen+ing visit+ed happen+ed cover+ed answer+ed offer+ed limit+ed gather+ing enter+ed"]] },
+  { n: 13, label: "Words in the same family", groups: [
+    ["A silent letter its family lets you hear", "", "sign muscle soften crumb column autumn design fasten moisten"],
+    ["A quiet vowel its family lets you hear", "", "competition definition composition invitation admiration combination preparation explanation"],
+    ["Same family, same spelling", "", "natural national pleasant pleasure health meant breathe criminal majority humanity"]] },
+  { n: 14, label: "ant, ent, ary and ory", groups: [
+    ["ant and ance at the end", "", "important importance distant distance assistant assistance instant brilliant elegant"],
+    ["ent and ence at the end", "", "confident confidence excellent excellence evident evidence silent silence obedient intelligent"],
+    ["ary, ery and ory at the end", "", "ordinary dictionary secretary military bakery mystery discovery machinery history factory memory victory"]] },
+  { n: 15, label: "Greek and Latin word parts", groups: [
+    ["Greek parts: tele, photo, graph, micro", "add2", "tele+phone tele+scope tele+vision tele+graph photo+graph auto+graph para+graph micro+phone micro+scope"],
+    ["Greek spellings: ph, ch and y", "", "rhythm rhyme system symbol physical chemical character chorus orchestra stomach schedule"],
+    ["Latin roots: port, struct, rupt, spect, dict, ject", "", "transport export support construct instruct interrupt inspect respect contradict reject project subject"]] },
+  { n: 16, label: "Harder words", groups: [
+    ["Double letters to remember", "", "accommodate embarrass occasion recommend committee success address tomorrow opposite immediately possess apparent"],
+    ["Sounds that hide", "", "definitely probably restaurant vegetable chocolate business laboratory marriage guarantee category"],
+    ["More harder words", "", "vacuum privilege sincerely apologize recognize exaggerate mischievous parallel acquire amateur ancient"]] }];
+// a built word → its two parts, filled from the marks above
+var SPL56_SPLIT = {};
+// a word → a word of its family that lets the hard part be heard (for the grown-up's page)
+var SPL56_KIN = { sign: "signal", muscle: "muscular", soften: "soft", crumb: "crumble", column: "columnist", autumn: "autumnal", design: "designate", fasten: "fast", moisten: "moist",
+  competition: "compete", definition: "define", composition: "compose", invitation: "invite", admiration: "admire", combination: "combine", preparation: "prepare", explanation: "explain",
+  natural: "nature", national: "nation", pleasant: "please", pleasure: "please", health: "heal", meant: "mean", breathe: "breath", criminal: "crime", majority: "major", humanity: "human" };
+// The stages join the path's own list (once), and splParts learns the new ways of building: a word with a mark is read from
+// SPL56_SPLIT, never guessed. Every word and answer of stages 1–7 is as it was.
+(function () {
+  if (typeof SPL_STAGES === "undefined" || SPL_STAGES.some(function (s) { return s.n >= 8; })) return;
+  SPL56_STAGES.forEach(function (st) {
+    SPL_STAGES.push({ n: st.n, label: st.label, groups: st.groups.map(function (g) {
+      return [g[0], g[1], g[2].split(" ").map(function (t) {
+        var eq = t.indexOf("="), w = eq >= 0 ? t.slice(0, eq) : t.replace("+", ""), p = (eq >= 0 ? t.slice(eq + 1) : t).split("+");
+        if (p.length === 2) SPL56_SPLIT[w] = { base: p[0], end: p[1] };
+        return w;
+      }).join(" ")];
+    }) });
+  });
+  var was = splParts;
+  splParts = function (word, kind) {
+    if (!/2$/.test(String(kind))) return was(word, kind);
+    var s = SPL56_SPLIT[String(word == null ? "" : word).trim().toLowerCase()];
+    return s ? { base: s.base, end: s.end } : null;
+  };
+})();
+// SPELLWORDS56_END
+// The registry row: the same record, with its number moved up and its words about itself brought up to date. The stages and
+// the cards come from SPL_STAGES, which now holds all sixteen; every card of stages 1–7 keeps its name, group, stage and order.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.spelling_path){ const _spl56Was=STARTER_UNITS.spelling_path;
+  STARTER_UNITS.spelling_path=()=>{ const u=_spl56Was(); if(!u||!(u.stages||[]).some(s=>s.n===16)) return u;
+    u.starterVer=2;   // 2 = the 5th–6th grade spelling, Stages 8–16 (＋ Add the new stages)
+    u.desc="Spelling for 3rd to 6th grade, no book needed. The word is said out loud and the kid spells it, four new words at a time. Stages 1 to 7 (3rd and 4th grade): adding s, es, ed and ing; drop the e; double the last letter; change y to i; beginnings and endings; tricky letter teams; hard words. Stage 8 catches up plurals that change (leaves, heroes, children), joined words and apostrophes. Stages 9 to 16 (5th and 6th grade): more beginnings (pre, in, im, il, ir); able, ible and ous; the ion ending; doubling in longer words (beginning, opened); words in the same family (sign, signal); ant, ent, ary and ory; Greek and Latin word parts; harder words (accommodate, definitely). It uses the app\u2019s Spelling deck, the same one the Word Families Path fills, so a kid\u2019s spelling stays one list and a word they already have is never added twice.";
+    return u; }; }
+// SPELL56_END
 // Per-deck flip style (shared): "desc" (name+pic → description) or "name" (pic → name).
 function unitSetFlipFace(unitId,deckKey,mode){
   if(!momHere()) return;

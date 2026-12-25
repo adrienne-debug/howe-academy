@@ -13,8 +13,8 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const HTML = require("./test_fixtures/spell56_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🐝 SPELL56 (2026-12-25, test_spell56.js) adds the 5th–6th grade stages — taken out first, so this test still reads the path as it was built
+const NBSRC = require("./test_fixtures/spell56_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FX = require("./test_fixtures/spell_path_out.js");
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
