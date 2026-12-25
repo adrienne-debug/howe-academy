@@ -2677,6 +2677,46 @@ by its marks and takes its own clause out of the answer-card line, so an edit in
 - Not built: a row on the one-tap grade start or the weekly unit feed (those lists are other threads'), Ellis's and Lincoln's
   own notebooks, the Pre-K / K notebook, answers for Lucy's page, percent, unlike denominators (5th grade), Burris / DeWalt.
 
+## FRAC56
+
+(New block, 2026-12-25.) Adrienne 2026-12-25, the go for the 5th–6th grade build ("so what we did for each age group to close th
+egaps please do for 5th 6th"): piece 2 of that build list, new stages on the Fractions and Decimals Path. Her rules: everything
+in the notebook comes from a unit that is on and feeds the drill (2026-12-18); current families keep credit for what they have
+done (2026-12-24). Test `test_frac56.js`; fixture `test_fixtures/frac56_out.js` (opted into `control_chain.js`, "2026-12-25f";
+it cuts both blocks by their marks, so an edit inside a block needs no fixture rebuild; `frac_path_out.js` calls it first in
+`out` and `nb`, and `test_frac_path.js` reads notebooks.js through it).
+
+- **index.html `// FRAC56_START … // FRAC56_END`**, right after `// FRACPATH_END`. It wraps `STARTER_UNITS.fractions_path`
+  (as READSKILLS wraps the Story Words record): `starterVer` 2, twelve stages after the path's ten, 270 cards ordered after
+  every card the unit had. Nothing that was on the record moves, so a child keeps the stage and every card. A family's copy
+  gets the stages by Mom's tap on ＋ Add the new stages (STARTERUP). The block has no line anywhere else: the new cards are in
+  the path's own "Fractions" and "Decimals" flip decks, so the drill's two FRACPATH lines already serve them, and their
+  pictures are added to `FRA_PICS`.
+- **Stages.** 11 Simplest form & common bottom numbers · 12 Adding & taking away, different bottom numbers · 13 Adding &
+  taking away mixed numbers · 14 Fractions as division & a fraction of a number · 15 Fraction times fraction · 16 Dividing
+  with fractions (Fractions deck, 136 cards) · 17 Thousandths & place value · 18 Rounding decimals · 19 Adding & taking away
+  decimals · 20 Multiplying decimals · 21 Dividing decimals · 22 Fractions as decimals from memory (Decimals deck, 110 cards,
+  and 24 shared Math Facts cards). 5th grade = 11–15 and 17–19; 16, 20, 21 reach into 6th (a fraction divided by a fraction,
+  a decimal times and divided by a decimal). A 5th grader new to the app would start at Stage 11, a 6th grader at 16; the
+  grade start rows are the shared 5th–6th thread's to add, not this block's.
+- **Shared cards.** Stage 22 takes Math Fluency stage 8's fraction ↔ decimal cards that Stage 9 does not hold yet (fifths,
+  eighths, thirds and sixths: 24), read from `_mfpCards()` on the "Math Facts" deck, so name, back and family are that unit's
+  own. With Stage 9 that covers every "as decimal" card of Lincoln's built-in Math Facts deck by its exact name. No card of
+  this block is in two decks. Percent cards stay with Math Fluency and the ratios and percents unit.
+- **Answers.** Every back is worked out by the code from the card's own numbers (decimals as whole thousandths); a rule in
+  words is typed. A card name has no `. / # $ [ ]`; a decimal point in a name is "․" (U+2024).
+- **notebooks.js `// NB_FRAC56_START … // NB_FRAC56_END`**, right after `// NB_FRACPATH_END`. `f56Kind(subject, prompt)` reads
+  thirteen kinds off Stage 11–22 questions and answers "" for every Stage 1–10 card (the five Stage 5 "simplest name" cards
+  are listed; a whole number times a fraction and a same-bottom sum stay the older kinds). `frnWeek` is wrapped: with no card
+  of these kinds it returns the older answer untouched, so every notebook prints as it did. With one: the kinds being
+  learned first, the learned ones in turn, and one box of the earlier kinds as review when there is room, three boxes in
+  all. The library notebooks and Lucy's take it through the calls they already had (tag name "Fractions and decimals").
+- **Lincoln's notebook** has two lines ending `// NB_FRAC56:`: the page after My timeline (`f56EnPage`, his colors) and the
+  answers on a grown-up page of his Teaching Companion (`f56EnAnswers`). No Fractions or Decimals card, no page.
+- **Not done here:** grade start rows, one-tap and weekly feed rows, the pages-a-day table, Today's math deck names (math
+  decks of this path: "Fractions", "Decimals"), Lincoln's hook-up row, Ellis's notebook, percents, a real print or tablet
+  check.
+
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could

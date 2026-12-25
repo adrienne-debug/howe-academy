@@ -5078,6 +5078,220 @@
       w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
   }
   // NB_FRACPATH_END
+  // NB_FRAC56_START — 🍕 the weekly "Fractions and decimals" page goes on through 5th and 6th grade, and Lincoln's notebook
+  // gets the page (Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age group to close th
+  // egaps please do for 5th 6th" — piece 2, new stages on the Fractions and Decimals Path, with "its weekly notebook page in
+  // the 5th–6th notebook and in Lincoln's own notebook"; her rule 2026-12-18: everything in the notebook comes from a unit that
+  // is on and feeds the drill, and the notebook does not run ahead of the drill). The cards are index.html FRAC56: Stages 11–22
+  // on the path's own "Fractions" and "Decimals" decks. f56Kind reads the KIND of a card of those stages off its question, and
+  // never takes a card of Stages 1–10 (test_frac56.js holds that for every card of the path):
+  //   Fractions — simp (simplest form) · ren (rename with a new bottom number, common bottom numbers) · unlike (+ and − with
+  //     different bottom numbers) · mixadd (+ and − with mixed numbers) · asdiv (a fraction is a division) · of (a fraction of
+  //     a number) · ftimes (a fraction times a fraction) · fdiv (dividing with fractions)
+  //   Decimals  — thou (thousandths) · round (rounding) · dadd (+ and −) · dmul (×) · ddiv (÷)
+  // The page does on paper what the drill cannot: the child writes the work (both fractions renamed, then the answer), colors
+  // a square to see a part of a part, lines decimals up in a column. Its numbers are its own each week, so it never repeats a
+  // drill card and never runs ahead of them. frnWeek is wrapped: with no card of these kinds it answers exactly as before, so
+  // every notebook prints as it did. With one, the kinds being learned come first, then the learned kinds in turn, and one box
+  // of the earlier kinds (Stages 1–10) stays on the page as review when there is room: three boxes in all, as before. The
+  // 📚 library notebooks (the 5th–6th one too) and Lucy's take the wider page through the calls they already had. Lincoln's
+  // notebook gets the page in its own colors, with the answers on a grown-up page of his Teaching Companion. Writes nothing.
+  // More: NOTES_app_blocks.md § FRAC56.
+  var F56_KINDS = ["simp", "ren", "unlike", "mixadd", "asdiv", "of", "ftimes", "fdiv", "thou", "round", "dadd", "dmul", "ddiv"];
+  var F56_ONE = { asdiv: 1 };   // kinds with one page only
+  var F56_DEC = { thou: 1, round: 1, dadd: 1, dmul: 1, ddiv: 1 };
+  var F56_GLYPH = { "\u00bd": [1, 2], "\u2153": [1, 3], "\u2154": [2, 3], "\u00bc": [1, 4], "\u00be": [3, 4], "\u2155": [1, 5], "\u2156": [2, 5], "\u2157": [3, 5], "\u2158": [4, 5], "\u2159": [1, 6], "\u215a": [5, 6], "\u215b": [1, 8], "\u215c": [3, 8], "\u215d": [5, 8], "\u215e": [7, 8], "\u2152": [1, 10] };
+  var F56_STAGE5 = { "\u00b2\u2044\u2084": 1, "\u00b3\u2044\u2086": 1, "\u2074\u2044\u2088": 1, "\u00b2\u2044\u2086": 1, "\u2076\u2044\u2088": 1 };   // Stage 5's own "simplest name" cards (3rd grade)
+  // a number as a card's name writes it ("3", "¾", "⁵⁄₁₂", "1¾") → { w: the whole in front (0 if none), n, d } (n, d = 0 for a whole number); null if it is not one
+  function f56Num(t) {
+    var m = /^(\d*)(?:([\u00bc-\u00be\u2150-\u215e])|([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)\u2044([\u2080-\u2089]+))?$/.exec(String(t)), g, dig;
+    if (!m || (m[1] === "" && !m[2] && !m[3])) return null;
+    if (m[2]) { g = F56_GLYPH[m[2]]; if (!g) return null; return { w: Number(m[1] || 0), n: g[0], d: g[1] }; }
+    if (!m[3]) return { w: Number(m[1]), n: 0, d: 0 };
+    dig = function (s, set) { return Number(s.split("").map(function (c) { return set.indexOf(c); }).join("")); };
+    return { w: Number(m[1] || 0), n: dig(m[3], "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"), d: dig(m[4], "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089") };
+  }
+  function f56Kind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt), m, A, B;
+    if (s === "Fractions") {
+      if ((m = /^What is the simplest name for (\S+)\?$/.exec(p))) return F56_STAGE5[m[1]] ? "" : "simp";
+      if (/^Rename \S+ with the bottom number \d+$/.test(p) || /^What is the least common denominator of \S+ and \S+\?$/.test(p)) return "ren";
+      if (/^\d+ \u00f7 \d+ as a (fraction|mixed number)$/.test(p)) return "asdiv";
+      if (/^\S+ of \d+$/.test(p)) return f56Num(p.split(" ")[0]) ? "of" : "";
+      if ((m = /^(\S+) ([+\u2212\u00d7\u00f7]) (\S+)$/.exec(p))) {
+        A = f56Num(m[1]); B = f56Num(m[3]); if (!A || !B) return "";
+        if (m[2] === "\u00d7") return A.d ? "ftimes" : "";   // a whole number times a fraction is Stage 8's kind
+        if (m[2] === "\u00f7") return (A.d || B.d) ? "fdiv" : "";
+        if ((A.w && A.d) || (B.w && B.d) || (!A.d && A.w > 1)) return "mixadd";
+        return (A.d && B.d && A.d !== B.d) ? "unlike" : "";   // the same bottom number is Stage 8's kind
+      }
+    } else if (s === "Decimals") {
+      if (/^How do you read [\d\u2024]+\?$/.test(p) || /^In [\d\u2024]+, (which digit is in the \S+ place|what is the \d worth)\?$/.test(p) || /\u2044\u2081\u2080\u2080\u2080 as a decimal$/.test(p)) return "thou";
+      if (/^Round [\d\u2024]+ to the nearest /.test(p)) return "round";
+      if ((m = /^[\d\u2024,]+ ([+\u2212\u00d7\u00f7]) [\d\u2024,]+$/.exec(p))) return m[1] === "\u00d7" ? "dmul" : m[1] === "\u00f7" ? "ddiv" : "dadd";
+    }
+    return "";
+  }
+  function f56Gcd(a, b) { return b ? f56Gcd(b, a % b) : a; }
+  // a number on the page: [n, d] a fraction · [w, n, d] a mixed number · [w] a whole number
+  function f56Fr(a) { return a.length === 3 ? [a[0] * a[2] + a[1], a[2]] : a.length === 2 ? [a[0], a[1]] : [a[0], 1]; }
+  function f56Txt(a) { return a.length === 3 ? a[0] + " " + a[1] + "/" + a[2] : a.length === 2 ? a[0] + "/" + a[1] : String(a[0]); }
+  function f56Tok(a) { return a.length === 1 ? String(a[0]) : a; }
+  // n/d in simplest form for the grown-up's line: 10, 12 → "5/6" · 7, 4 → "1 3/4" · 8, 4 → "2"
+  function f56P(n, d) { var g = f56Gcd(n, d), w, r; n /= g; d /= g; w = Math.floor(n / d); r = n % d; return r ? (w ? w + " " : "") + r + "/" + d : String(w); }
+  function f56Th(s) { return Math.round(parseFloat(String(s).replace(/,/g, "")) * 1000); }   // a decimal as whole thousandths
+  function f56D(v) { return (Math.round(v * 1e6) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 6 }); }
+  // two decimals in a column, the points under each other, with room for the answer
+  function f56Col(a, sign, b) {
+    var row = function (lead, t) { var p = String(t).split("."); return '<span style="text-align:right;">' + lead + p[0] + (p[1] != null ? "." : "") + '</span><span style="text-align:left;">' + (p[1] || "") + '</span>'; };
+    return '<div style="display:inline-grid;grid-template-columns:auto auto;font-size:22px;font-weight:800;line-height:1.25;color:#1e293b;">' + row("", a) + row(sign + "&nbsp;", b) +
+      '<span style="grid-column:1 / span 2;border-top:2.5px solid #1e293b;height:30px;"></span></div>';
+  }
+  // one box of the page: kind + which of its pages ("a" or "b") → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function f56Box(kind, v, seed) {
+    var col = FRN_COL[seed % FRN_COL.length], cells = [], ans = [], label = "", t;
+    var from = F56_DEC[kind] ? "🔟 From my Decimals drill — " : "🍕 From my Fractions drill — ";
+    var big = function (s) { return '<span style="font-size:22px;font-weight:800;">' + s + '</span>'; };
+    var take = function (arr, n) { return frnShuf(seed, arr).slice(0, n); };
+    var sgn = function (op) { return op === "-" ? "\u2212" : op === "x" ? "\u00d7" : op === "/" ? "\u00f7" : "+"; };
+    // a + b or a − b worked out: [answer in simplest form, the two renamed with one bottom number]
+    var add = function (a, op, b) { var A = f56Fr(a), B = f56Fr(b), L = A[1] * B[1] / f56Gcd(A[1], B[1]), x = A[0] * L / A[1], y = B[0] * L / B[1]; return { L: L, x: x, y: y, r: f56P(op === "-" ? x - y : x + y, L) }; };
+    var dec = function (a, op, b) { var x = f56Th(a), y = f56Th(b); return f56D(op === "-" ? (x - y) / 1000 : op === "x" ? x * y / 1e6 : op === "/" ? x / y : (x + y) / 1000); };
+    var blankRow = function (q) { return '<div>' + big(q[0] + " " + sgn(q[1]) + " " + q[2] + " =") + ' ' + FRN_BLANK(64) + '</div>'; };
+    if (F56_ONE[kind]) v = "a";
+    if (kind === "simp" && v === "a") {
+      label = "write each fraction in simplest form. Divide the top and the bottom by the same number.";
+      take([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [5, 6], [1, 6], [3, 8]], 4).forEach(function (q, i) { var m = 2 + (seed + i * 3) % 5;
+        cells.push(frnCell(fraExpr([[q[0] * m, q[1] * m], "=", ["", ""]], 22), "23%")); ans.push(q[0] * m + "/" + q[1] * m + " = " + q[0] + "/" + q[1]); });
+    } else if (kind === "simp") {
+      label = "circle each fraction that is already in simplest form.";
+      t = frnShuf(seed + 3, take([[3, 8], [5, 9], [7, 10], [4, 7], [5, 12], [2, 9], [4, 15]], 3).concat(frnShuf(seed + 7, [[4, 10], [6, 15], [9, 12], [8, 14], [10, 16], [6, 9], [12, 18]]).slice(0, 3)));
+      t.forEach(function (q) { cells.push(frnCell(fraStack(q[0], q[1], 26), "15%")); if (f56Gcd(q[0], q[1]) === 1) ans.push(q[0] + "/" + q[1]); });
+    } else if (kind === "ren" && v === "a") {
+      label = "write the missing top number to make an equal fraction. Multiply the top and the bottom by the same number.";
+      take([[1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [3, 8], [1, 6], [4, 5]], 4).forEach(function (q, i) { var m = 2 + (seed + i * 5) % 4;
+        cells.push(frnCell(fraExpr([q, "=", ["", q[1] * m]], 22), "23%")); ans.push(q[0] + "/" + q[1] + " = " + q[0] * m + "/" + q[1] * m); });
+    } else if (kind === "ren") {
+      label = "find the smallest bottom number both fractions can use. Then rename both with it.";
+      take([[[1, 2], [1, 3]], [[1, 4], [1, 6]], [[2, 3], [3, 4]], [[1, 2], [2, 5]], [[3, 4], [5, 8]], [[2, 5], [1, 3]], [[1, 6], [3, 4]], [[2, 3], [1, 9]]], 2).forEach(function (q) { var r = add(q[0], "+", q[1]);
+        cells.push(frnCell(fraExpr([q[0], "and", q[1]], 22) + fraExpr([["", ""], "and", ["", ""]], 22), "47%")); ans.push(f56Txt(q[0]) + " and " + f56Txt(q[1]) + " = " + r.x + "/" + r.L + " and " + r.y + "/" + r.L); });
+    } else if (kind === "unlike") {
+      label = v === "a" ? "rename both fractions with the same bottom number. Then add or take away." : "the bar is cut so both fractions fit. Color the first fraction, then add the second or cross it off. Write the answer.";
+      t = [[[1, 2], "+", [1, 4]], [[1, 3], "+", [1, 6]], [[3, 4], "-", [1, 2]], [[5, 6], "-", [1, 3]], [[1, 2], "+", [1, 3]], [[1, 3], "+", [1, 4]], [[2, 3], "-", [1, 2]], [[3, 4], "-", [1, 3]], [[1, 2], "+", [2, 5]], [[1, 4], "+", [3, 8]], [[5, 8], "-", [1, 4]], [[1, 2], "-", [1, 5]], [[2, 3], "-", [1, 4]], [[1, 6], "+", [1, 4]]];
+      if (v !== "a") t = t.filter(function (q) { return add(q[0], q[1], q[2]).L <= 12; });
+      frnShuf(seed, t).slice(0, v === "a" ? 3 : 2).forEach(function (q) { var r = add(q[0], q[1], q[2]), s = sgn(q[1]);
+        if (v === "a") cells.push(frnCell(fraExpr([q[0], s, q[2], "="], 20) + fraExpr([["", ""], s, ["", ""], "=", ["", ""]], 20), "31%"));
+        else cells.push(frnCell(fraExpr([q[0], s, q[2], "=", ["", ""]], 22) + fraBar(r.L, 0, 250, col), "47%"));
+        ans.push(f56Txt(q[0]) + " " + s + " " + f56Txt(q[2]) + " = " + r.x + "/" + r.L + " " + s + " " + r.y + "/" + r.L + " = " + r.r); });
+    } else if (kind === "mixadd") {
+      label = v === "a" ? "add or take away the mixed numbers. Do the fractions first, then the wholes." : "you need to trade a whole for these. One whole is the same as a fraction with the same top and bottom.";
+      t = v === "a" ? [[[1, 1, 4], "+", [2, 2, 4]], [[2, 1, 3], "+", [3, 1, 3]], [[3, 5, 8], "-", [1, 2, 8]], [[4, 4, 5], "-", [2, 1, 5]], [[1, 1, 2], "+", [1, 1, 4]], [[2, 1, 6], "+", [1, 1, 2]], [[3, 3, 4], "-", [1, 1, 8]], [[2, 2, 3], "-", [1, 1, 6]], [[1, 2, 5], "+", [3, 1, 5]], [[5, 1, 2], "-", [2, 1, 3]]]
+        : [[[3], "-", [1, 1, 3]], [[4], "-", [2, 3, 4]], [[2], "-", [3, 5]], [[3, 1, 4], "-", [1, 3, 4]], [[4, 1, 3], "-", [1, 2, 3]], [[1, 3, 4], "+", [2, 3, 4]], [[2, 2, 3], "+", [1, 2, 3]], [[5, 1, 8], "-", [2, 5, 8]], [[1, 5, 6], "+", [1, 5, 6]], [[6], "-", [3, 1, 2]]];
+      take(t, 3).forEach(function (q) { var r = add(q[0], q[1], q[2]), s = sgn(q[1]);
+        cells.push(frnCell(fraExpr([f56Tok(q[0]), s, f56Tok(q[2]), "=", ["", "", ""]], 20), "31%")); ans.push(f56Txt(q[0]) + " " + s + " " + f56Txt(q[2]) + " = " + r.r); });
+    } else if (kind === "asdiv") {
+      label = "a fraction is a division: the top divided by the bottom. Write each one as a fraction or a mixed number.";
+      take([[3, 4], [2, 3], [1, 6], [5, 8], [3, 5], [5, 2], [7, 4], [8, 3], [9, 2], [7, 5], [11, 4]], 4).forEach(function (q) {
+        cells.push(frnCell(fraExpr([String(q[0]), "\u00f7", String(q[1]), "=", q[0] > q[1] ? ["", "", ""] : ["", ""]], 20), "23%")); ans.push(q[0] + " \u00f7 " + q[1] + " = " + f56P(q[0], q[1])); });
+    } else if (kind === "of" && v === "a") {
+      label = "find the fraction of each number. Divide by the bottom number, then multiply by the top.";
+      take([[1, 2, 14], [1, 3, 21], [1, 4, 24], [3, 4, 16], [2, 3, 12], [2, 5, 20], [3, 5, 15], [5, 6, 18], [3, 8, 24], [1, 5, 30], [4, 5, 25], [3, 4, 28]], 4).forEach(function (q) {
+        cells.push(frnCell('<div style="display:flex;align-items:center;gap:8px;">' + fraStack(q[0], q[1], 22) + big("of " + q[2] + " =") + FRN_BLANK(44) + '</div>', "47%")); ans.push(q[0] + "/" + q[1] + " of " + q[2] + " = " + (q[0] * q[2] / q[1])); });
+    } else if (kind === "of") {
+      label = "ring equal groups of counters to find each one. Then write the answer.";
+      take([[1, 2, 8], [1, 4, 12], [3, 4, 8], [2, 3, 9], [1, 3, 12], [3, 4, 12], [2, 3, 6], [1, 2, 10], [3, 5, 10], [2, 5, 10]], 2).forEach(function (q) {
+        cells.push(frnCell('<div style="display:flex;align-items:center;gap:8px;">' + fraStack(q[0], q[1], 22) + big("of " + q[2] + " =") + FRN_BLANK(44) + '</div>' + fraDots(q[2], 0, 250, col), "47%")); ans.push(q[0] + "/" + q[1] + " of " + q[2] + " = " + (q[0] * q[2] / q[1])); });
+    } else if (kind === "ftimes" && v === "a") {
+      label = "multiply the tops, then multiply the bottoms. Write the answer in simplest form if you can.";
+      take([[[1, 2], [1, 4]], [[1, 2], [3, 5]], [[1, 3], [1, 2]], [[2, 3], [1, 4]], [[3, 4], [1, 3]], [[2, 3], [2, 5]], [[3, 4], [3, 5]], [[1, 2], [5, 6]], [[2, 5], [3, 4]], [[1, 4], [1, 4]], [[5, 6], [1, 2]], [[3, 8], [2, 3]]], 4).forEach(function (q) {
+        cells.push(frnCell(fraExpr([q[0], "\u00d7", q[1], "=", ["", ""]], 20), "23%")); ans.push(f56Txt(q[0]) + " \u00d7 " + f56Txt(q[1]) + " = " + f56P(q[0][0] * q[1][0], q[0][1] * q[1][1])); });
+    } else if (kind === "ftimes") {
+      label = "a part of a part. Color the second fraction of the square going across, then mark the first fraction of that going down. Write what part of the whole square is marked twice.";
+      take([[[1, 2], [1, 3]], [[1, 2], [3, 4]], [[2, 3], [1, 2]], [[1, 3], [3, 4]], [[2, 3], [3, 4]], [[1, 2], [2, 5]], [[3, 4], [1, 2]], [[1, 3], [2, 5]]], 2).forEach(function (q) {
+        cells.push(frnCell(fraGrid(q[0][1], q[1][1], 0, 120, col, 204, 204) + fraExpr([q[0], "\u00d7", q[1], "=", ["", ""]], 20), "47%")); ans.push(f56Txt(q[0]) + " \u00d7 " + f56Txt(q[1]) + " = " + f56P(q[0][0] * q[1][0], q[0][1] * q[1][1]) + " (" + q[0][0] * q[1][0] + " of the " + q[0][1] * q[1][1] + " squares)"); });
+    } else if (kind === "fdiv" && v === "a") {
+      label = "how many fit? Each bar is one whole, cut into equal parts. Count the parts in all the bars.";
+      take([[2, 2], [3, 2], [2, 3], [3, 3], [2, 4], [3, 4], [2, 6], [2, 5]], 2).forEach(function (q) { var bars = "", i;
+        for (i = 0; i < q[0]; i++) bars += fraBar(q[1], 0, 250, col);
+        cells.push(frnCell('<div style="display:flex;flex-direction:column;gap:4px;align-items:center;">' + bars + '</div>' + fraExpr([String(q[0]), "\u00f7", [1, q[1]], "=", '<span style="display:inline-block;width:44px;height:30px;border:2px solid #94a3b8;border-radius:5px;background:#fff;box-sizing:border-box;"></span>'], 20), "47%"));
+        ans.push(q[0] + " \u00f7 1/" + q[1] + " = " + q[0] * q[1]); });
+    } else if (kind === "fdiv") {
+      label = "to divide by a fraction, flip the second fraction and multiply. Write the answer in simplest form.";
+      take([[[1, 2], [1, 4]], [[3, 4], [1, 8]], [[1, 2], [1, 3]], [[2, 3], [1, 6]], [[3, 4], [1, 2]], [[1, 4], [1, 2]], [[2, 5], [1, 5]], [[1, 3], [2, 3]], [[3, 5], [3, 4]], [[5, 6], [1, 3]]], 3).forEach(function (q) {
+        cells.push(frnCell(fraExpr([q[0], "\u00f7", q[1], "="], 20) + fraExpr([q[0], "\u00d7", ["", ""], "=", ["", ""]], 20), "31%")); ans.push(f56Txt(q[0]) + " \u00f7 " + f56Txt(q[1]) + " = " + f56Txt(q[0]) + " \u00d7 " + q[1][1] + "/" + q[1][0] + " = " + f56P(q[0][0] * q[1][1], q[0][1] * q[1][0])); });
+    } else if (kind === "thou" && v === "a") {
+      label = "write each one as a decimal. The third place after the point is thousandths.";
+      take([7, 45, 125, 308, 9, 62, 540, 801, 16, 250, 4, 999], 4).forEach(function (n) {
+        cells.push(frnCell('<div>' + big(n + (n === 1 ? " thousandth" : " thousandths")) + ' = ' + FRN_BLANK(72) + '</div>', "47%")); ans.push(n + " thousandths = " + (n / 1000).toFixed(3)); });
+    } else if (kind === "thou") {
+      label = "circle the digit in the tenths place. Put a line under the digit in the thousandths place.";
+      take(["4.286", "0.519", "7.034", "2.605", "0.918", "3.472", "6.153", "9.807", "1.396"], 4).forEach(function (s) { var f = s.split(".")[1];
+        cells.push(frnCell('<div>' + big(s) + '</div>', "23%")); ans.push(s + ": circle " + f[0] + ", line under " + f[2]); });
+    } else if (kind === "round") {
+      label = "round each number two ways. Look at the digit to the right of the place: 5 or more rounds up.";
+      t = v === "a" ? ["3.72", "6.25", "0.48", "9.61", "12.37", "4.96", "7.85", "2.14", "5.53"] : ["0.278", "1.342", "0.064", "5.995", "2.716", "0.853", "3.449", "6.105"];
+      take(t, 3).forEach(function (s) { var x = f56Th(s), r1 = v === "a" ? String(Math.round(x / 1000)) : (Math.round(x / 100) / 10).toFixed(1), r2 = v === "a" ? (Math.round(x / 100) / 10).toFixed(1) : (Math.round(x / 10) / 100).toFixed(2), n1 = v === "a" ? "whole number" : "tenth", n2 = v === "a" ? "tenth" : "hundredth";
+        cells.push(frnCell('<div>' + big(s) + '</div><div style="white-space:nowrap;">nearest ' + n1 + ' ' + FRN_BLANK(44) + '</div><div style="white-space:nowrap;">nearest ' + n2 + ' ' + FRN_BLANK(44) + '</div>', "31%")); ans.push(s + ": " + r1 + " and " + r2); });
+    } else if (kind === "dadd") {
+      label = v === "a" ? "add or take away. The decimal points are lined up: bring the point straight down into your answer." : "write each one in a column with the decimal points lined up. Then add or take away.";
+      t = v === "a" ? [["2.46", "+", "1.38"], ["0.75", "+", "0.5"], ["3.2", "-", "1.15"], ["5", "-", "0.75"], ["1.35", "+", "2.4"], ["6.08", "-", "2.5"], ["0.9", "+", "0.34"], ["4.6", "-", "1.72"], ["12.5", "+", "3.75"], ["8.4", "-", "0.86"]]
+        : [["1.7", "+", "0.45"], ["3", "-", "1.2"], ["0.68", "+", "2.5"], ["7.25", "-", "3.4"], ["4.05", "+", "0.9"], ["2", "-", "0.35"], ["5.6", "-", "2.08"], ["0.125", "+", "0.5"]];
+      take(t, v === "a" ? 4 : 3).forEach(function (q) {
+        cells.push(frnCell(v === "a" ? f56Col(q[0], sgn(q[1]), q[2]) : '<div>' + big(q[0] + " " + sgn(q[1]) + " " + q[2]) + '</div><div style="width:120px;height:84px;border:2px dashed #94a3b8;border-radius:8px;background:#fff;box-sizing:border-box;"></div>', v === "a" ? "23%" : "31%"));
+        ans.push(q[0] + " " + sgn(q[1]) + " " + q[2] + " = " + dec(q[0], q[1], q[2])); });
+    } else if (kind === "dmul" && v === "a") {
+      label = "times 10, 100 and 1,000: each digit moves to the left, one place for every zero. Finish each row.";
+      take(["0.4", "3.25", "0.07", "1.5", "0.006", "2.48", "0.9", "6.3"], 2).forEach(function (s) {
+        cells.push(frnCell('<div style="display:flex;flex-direction:column;gap:9px;align-items:flex-start;">' + ["10", "100", "1,000"].map(function (m) { return '<div>' + big(s + " \u00d7 " + m + " =") + ' ' + FRN_BLANK(72) + '</div>'; }).join("") + '</div>', "47%"));
+        ans.push(s + " \u00d7 10, 100, 1,000 = " + ["10", "100", "1,000"].map(function (m) { return dec(s, "x", m); }).join(" · ")); });
+    } else if (kind === "dmul") {
+      label = "multiply as if there were no points. Then count the decimal places in both numbers and put that many in the answer.";
+      take([["3", "x", "0.2"], ["6", "x", "0.7"], ["4", "x", "0.25"], ["0.2", "x", "0.3"], ["0.5", "x", "0.5"], ["0.4", "x", "0.6"], ["1.2", "x", "0.5"], ["0.3", "x", "0.03"], ["7", "x", "1.1"], ["0.6", "x", "0.8"], ["2.5", "x", "0.4"]], 4).forEach(function (q) {
+        cells.push(frnCell(blankRow(q), "47%")); ans.push(q[0] + " \u00d7 " + q[2] + " = " + dec(q[0], "x", q[2])); });
+    } else if (kind === "ddiv" && v === "a") {
+      label = "divided by 10, 100 and 1,000: each digit moves to the right, one place for every zero. Finish each row.";
+      take(["4", "7", "150", "68", "316", "25", "9", "480"], 2).forEach(function (s) {
+        cells.push(frnCell('<div style="display:flex;flex-direction:column;gap:9px;align-items:flex-start;">' + ["10", "100", "1,000"].map(function (m) { return '<div>' + big(s + " \u00f7 " + m + " =") + ' ' + FRN_BLANK(72) + '</div>'; }).join("") + '</div>', "47%"));
+        ans.push(s + " \u00f7 10, 100, 1,000 = " + ["10", "100", "1,000"].map(function (m) { return dec(s, "/", m); }).join(" · ")); });
+    } else {   // ddiv, its second page
+      label = "divide. To divide by a decimal, move both points the same number of places first.";
+      take([["0.8", "/", "2"], ["1.2", "/", "4"], ["4.5", "/", "5"], ["0.36", "/", "6"], ["2", "/", "0.5"], ["3", "/", "0.1"], ["1.2", "/", "0.3"], ["4.8", "/", "0.6"], ["0.25", "/", "0.05"], ["6.3", "/", "0.9"], ["1", "/", "4"]], 4).forEach(function (q) {
+        cells.push(frnCell(blankRow(q), "47%")); ans.push(q[0] + " \u00f7 " + q[2] + " = " + dec(q[0], "/", q[2])); });
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes once the child has a card of Stages 11–22: those kinds first (learning, then learned in turn), and a
+  // box of the earlier kinds as review when there is room. No such card → the earlier page exactly as it was.
+  var f56Week0 = frnWeek;
+  frnWeek = function (ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {}, rest = [], k;
+    items.forEach(function (it) { var kd = it ? f56Kind(it.subject, it.prompt) : ""; if (!kd) { rest.push(it); return; } if (it.status === "parked") return;
+      if (it.status === "introduction") st[kd] = "learn"; else if (!st[kd]) st[kd] = "known"; });
+    var learn = F56_KINDS.filter(function (q) { return st[q] === "learn"; }), known = F56_KINDS.filter(function (q) { return st[q] === "known"; });
+    if (!learn.length && !known.length) return f56Week0(ctx, wn);
+    var c2 = {}; for (k in ctx) if (Object.prototype.hasOwnProperty.call(ctx, k)) c2[k] = ctx[k]; c2.masteryItems = rest;
+    var old = f56Week0(c2, wn), n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {}, room = (old && old.boxes.length && learn.length < 3) ? 2 : 3;
+    var add = function (q, v, max) { if (F56_ONE[q]) v = "a"; if (picks.length < max && !seen[q + v]) { seen[q + v] = 1; picks.push([q, v]); } };
+    learn.forEach(function (q) { add(q, "a", room); });
+    if (learn.length === 1) add(learn[0], "b", room);
+    turn.forEach(function (q, i) { add(q, (n + i) % 2 ? "a" : "b", room); });
+    var boxes = picks.map(function (p, i) { return f56Box(p[0], p[1], n * 89 + i * 17 + F56_KINDS.indexOf(p[0])); });
+    if (old) old.boxes.forEach(function (bx) { if (boxes.length < 3) boxes.push(bx); });
+    learn.concat(turn).forEach(function (q) { ["b", "a"].forEach(function (v) { if (F56_ONE[q]) v = "a"; if (boxes.length < 3 && !seen[q + v]) { seen[q + v] = 1; boxes.push(f56Box(q, v, n * 89 + boxes.length * 17 + F56_KINDS.indexOf(q))); } }); });
+    return { learn: learn.concat(old ? old.learn : []), known: known.concat(old ? old.known : []), boxes: boxes, upper: true };
+  };
+  // Lincoln's notebook (t = the notebook's own colors): the page, and the grown-up's answers for his Teaching Companion
+  function f56EnPage(t, w) {
+    return enShell(t, "Howe Academy · " + t.grade + " · Fractions and Decimals Path", "Fractions and Decimals", "write the work · from your Fractions and Decimals drill cards", "🍕 Fractions and Decimals",
+      '    <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + frnBody(w, [t.accent, t.card_bd]) + '    </div>', "gap:8px;");
+  }
+  function f56EnAnswers(t, w) {
+    var body = '    <div style="background:' + t.pale + ';border:1.5px solid ' + t.card_bd + ';border-radius:11px;padding:9px 14px;font-size:11.5px;line-height:1.5;color:' + t.ink + ';">This week’s Fractions and decimals page has only the kinds of question on the Fractions and Decimals drill cards (Units ▸ Fractions and Decimals Path), with new numbers each week. An answer that is the same amount written another way is right too; ask for simplest form where the box says so.</div>\n' +
+      '    <div style="background:#fff;border:1.5px solid ' + t.card_bd + ';border-radius:11px;padding:9px 14px;font-size:12.5px;line-height:1.6;color:' + t.ink + ';">' + w.boxes.map(function (bx, i) { return '<div style="margin:3px 0;"><b>Box ' + (i + 1) + '.</b> ' + bx.ans + '</div>'; }).join("") + '</div>';
+    return enShell(t, "Howe Academy · " + t.grade + " · for the grown-up", "Fractions and Decimals — answers", "not for the child", "💛 For Grown-Ups", body, "gap:9px;");
+  }
+  // NB_FRAC56_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -14758,6 +14972,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    var f56w = frnWeek(ctx, wn); if (f56w) parts.push(nbTag(ctx, f56EnPage(T, f56w), "week", "Fractions and decimals"));   // NB_FRAC56: after My timeline, before Spelling (Fractions / Decimals cards, else nothing)
     spellNbPages(ctx, LN_UNIT).forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });   // 📝 SPELLPAGE
     dailyPages.forEach(function (dp, i) {
       parts.push(nbTag(ctx, dp, schoolDays[i], "Daily page"));
@@ -14772,6 +14987,7 @@ ${extraStrip || ""}
     var cp1 = lnCompanionP1(weekNum, weekDates, cfg, dayAssignments, ctx.weekNotes || []);
     var cp2 = lnCompanionP2(weekNum, weekDates, cfg, passage, schoolDays, datesMap);
     if (msen) cp2 += "\n\n\n" + msEnAnswers(T, msen);   // NB_MONEYSENSE: this week's answers, after the Companion's own pages
+    if (f56w) cp2 += "\n\n\n" + f56EnAnswers(T, f56w);   // NB_FRAC56: this week's Fractions and decimals answers, after the Companion's own pages
     var dgAns = dgAnswerPagesHtml("lincoln", dgPlan, wn, dgTitle);
     var parent_html = lnFullHtml(cfg.student_short + "'s Teaching Companion — Week " + weekNum, cp1 + "\n\n\n" + cp2 + (dgAns ? "\n\n\n" + dgAns : ""));
 
