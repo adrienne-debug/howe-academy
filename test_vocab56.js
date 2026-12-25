@@ -143,7 +143,7 @@ console.log("\n4. Word Roots is linked");
   ok("nothing else of its record changes: same version, stages and cards", J(bare) === J(R0) && R.starterVer === R0.starterVer);
   ok("Stage 10 here is the Greek and Latin word parts stage", W._ustCards(U, 10).some(c => c._dk === "Word Skills" && c.name === "tele + scope"));
   const miss = NR.filter(n => !W._wrMatch(n, R.decks[0].cards));
-  ok("the built-in 6th grade roots: 29 of the 30 are Word Roots cards already (some with a dash); only omni is not (left as it is here)", NR.length === 30 && J(miss) === '["omni"]', miss);
+  ok("the built-in 6th grade roots: all 30 are Word Roots cards (some with a dash); omni joined on 2026-12-25 (WROMNI)", NR.length === 30 && J(miss) === '[]', miss);
 }
 
 console.log("\n5. REPLAY — a family that already has the unit");

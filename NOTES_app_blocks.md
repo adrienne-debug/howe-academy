@@ -3779,3 +3779,35 @@ and gives the goal box and the Closing the day box the look's soft colour. No fa
 Fifteen rows added to `SAME_CARDS`: the Measure and Graphs Path's Stage 9 "Measurements" cards ("1 foot") with the Math Fluency
 Path's Stage 8 cards that ask the same fact the other way round ("Inches in a foot"), and "1 hour" / "1 day" with the Clock
 Path's Stage 1 cards. Sizes with no exact twin ("Inches in a yard", "1 week" …) are in no row. 39 rows now.
+
+## WROMNI
+
+(One row and its comment in `WR_DATA.m`, index.html, 2026-12-25; Adrienne: "Build all five pieces", piece 5 of the check of the
+all-grade units for 5th–6th holes.) `omni-` ("all", aka `omni`) joins More roots in "How many & how much", so all 30 built-in
+6th grade roots have a Word Roots card. `starterVer` stays 1 on purpose: a family that already has the unit is offered nothing,
+so Ellis's saved "omni-" and Lincoln's "omni" stay the waiting roots she sent to Our words on 2026-10-24 (`WR_OUR_WORDS` still
+lists it for a copy without the card). To give existing copies the card later, bump the version AND teach STARTERUP's kid half to
+skip a root the child holds under another spelling (`_wrKeys`), or Lincoln gets "omni-" beside his "omni".
+- Fixture `test_fixtures/wr_omni_out.js`. The two hook-up replays (`test_word_roots_attach*.js`) replay the family's copy without the card (`heldCopy`).
+
+## BIGBILLIONS
+
+(New block inside BIGNUMS, just above its end, 2026-12-25; same ask.) Stage 19 · Millions and billions on the Bigger Adding &
+Subtracting Path: 35 Place Value cards in six sets (10 of a place make the next, digit values, expanded form, number words,
+bigger or smaller, rounding). It wraps the path's record once more (`bbRecord` over `bigRecord`), `starterVer` 2 → 3; `bbWords`
+writes number words below a trillion. Stages 1–18 are untouched; nobody is past 18, so ＋ Add the new stages writes no child's list.
+- Notebook: BIGBILLIONS lines inside NB_BIGNUMS. `bnNum` reads ten digits; a kind with seven digits or more (`long`) prints on a
+  whole row with a wider blank, and its expanded form has three parts at most. Kinds of six digits or fewer print byte-for-byte as before.
+- NOT here: the 🌱 button's 5th/6th row for this path. `GST_AT`'s `addsub` row would also be pinned by GRADE56's test (`WANT`), so
+  it goes in one follow-up with the Geography start move, once GRADE56 and the Geography stages are on main. Do not put
+  `gradeStart` on the record itself: `gstRows` then stops matching the path to its 1st–2nd row in `GRU_LIST`.
+- Fixture `test_fixtures/big_billions_out.js` (`.out`, `.nb`); `test_big_numbers.js` takes it out first. Test: `test_big_billions.js` (fit measured in Chromium).
+
+## MEMTAP
+
+(New block right above MEMPATH, 2026-12-25; same ask.) The 🌱 start button (GRADEUNITS) also switches on the Memory Path for a
+child in 5th or 6th grade whose `notebookSettings/<kid>/memPath` holds nothing: `on`, `skOn` and each of the four skills at
+level 4 (`MEMTAP_LEVEL`), through the path's own `memwWrite`. No by heart piece is picked. It wraps `gruGo` and `gruRowHtml`
+(the line goes inside `#gradeunits-row`), so the setup survey's "start" step turns it on too. The grades come from `gruGrade`,
+so it does nothing until the button serves 5th and 6th grade (GRADE56). Level 4 is my pick, one under the grown-up page's rule of thumb.
+- Fixture `test_fixtures/mem_tap_out.js`; `test_mem_path.js` and `test_grade_units.js` take it out first. Test: `test_mem_tap.js`.

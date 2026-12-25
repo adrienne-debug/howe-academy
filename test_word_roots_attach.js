@@ -20,6 +20,9 @@ const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChap
 const VOCAB = src.slice(src.indexOf("const MAST_VOCAB_DEFS={"), src.indexOf('if(typeof _wrSlashDefs==="function") Object.assign(MAST_VOCAB_DEFS'));   // the whole multi-line list
 const ELLIS_CODE = JSON.parse(/"Greek & Latin Roots":(\["bio","geo"[^\]]*\])/.exec(src)[1]);
 
+// The family's copy as it was added on 2026-10-24: without omni- (WROMNI, 2026-12-25, gives the card to a NEW family's unit only;
+// starterVer stays 1, so this copy is never offered it). This replay is of that copy.
+function heldCopy(u) { u.decks[0].cards = u.decks[0].cards.filter(c => c.name !== "omni-"); return u; }
 function world(o) {
   o = o || {};
   const items = new Array(FX.itemsLength).fill(null).map((_, i) => FX.cards[i] ? JSON.parse(JSON.stringify(FX.cards[i])) : { id: "x" + i, subject: "Other", prompt: "p" + i });
@@ -40,7 +43,7 @@ function world(o) {
     if(typeof _wrSlashDefs==="function") Object.assign(MAST_VOCAB_DEFS,_wrSlashDefs(MAST_VOCAB_DEFS));
     return { STARTER_UNITS, wrGateDone, wrPlanAttach, wrApplyAttach, wrAttachOpen, wrAttachHtml, _unitStageRowsHtml, mastBankEligible, mastFullBank, mastGateChapter, MAST_VOCAB_DEFS,
       unitStageFormOpen, unitStageEnroll, get view(){ return wrAttachView; } };`)(G, db, ELLIS_CODE);
-  if (!o.noUnit) G.unitStudies.word_roots = w.STARTER_UNITS.word_roots();
+  if (!o.noUnit) G.unitStudies.word_roots = heldCopy(w.STARTER_UNITS.word_roots());
   w.G = G; return w;
 }
 

@@ -19,7 +19,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/mem_path_out.js");
+const SRC = rd("notebooks.js"), IX = require("./test_fixtures/mem_tap_out.js").out(rd("index.html")) /* 🎤 MEMTAP (2026-12-25, test_mem_tap.js): the 🌱 button switches the path on for a 5th or 6th grader from its own block, taken out first */, FX = require("./test_fixtures/mem_path_out.js");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const J = (x) => JSON.stringify(x);
