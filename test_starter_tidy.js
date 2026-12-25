@@ -146,7 +146,8 @@ const setWeek = (W) => W.run('nbWeekOverride={wk:"week15",dates:' + J(DATES) + '
   ok("both worlds boot: the made-up kids + the built-in ids on the roster, the ladder files loaded, week 15", WORLDS.every((W) => W.run('ROSTER.length') === ROSTER.length && !!W.run('nbLadderData("reading")') && W.run("nbTargetWkNum()") === 15));
   ok("who's on the starter (the app's own nbLadStarter): Sam, Ava, Ben, Max, Zed — not Pip (Pre-K look), not the built-in kids",
     KIDS.concat([{ id: "zed" }]).every((k) => NOW.run("nbLadStarter(" + J(k.id) + ")") === true) && NOW.run('nbLadStarter("pip")') === false && BUILT.every((k) => NOW.run("nbLadStarter(" + J(k) + ")") === false));
-  const tabOf = (W, kid) => { W.run('tab="notebook"; nbSelectedKid=' + J(kid) + ';'); const el = { innerHTML: "" }; W.run("renderNotebook")(el); setWeek(W); return el.innerHTML; };
+  // NBMOMHOME (2026-12-25): the tab by itself no longer shows Mom's cards; this test reads them, so it opens the tab where they live now — inside Mom's Day (mdFrameTab).
+  const tabOf = (W, kid) => { W.run('tab="notebook"; mdFrameTab="notebook"; nbSelectedKid=' + J(kid) + ';'); const el = { innerHTML: "" }; W.run("renderNotebook")(el); setWeek(W); return el.innerHTML; };
   const txt = (h) => h.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
   const chipsOf = (h) => (h.match(/onclick="nbSelectKid\('[^']+'\)"[^>]*>[^<]*</g) || []).map((s) => s.replace(/^.*>/, "").replace(/<$/, ""));
   // the tip as a fresh Mom sees it, and after "Got it" (the ⓘ link)
