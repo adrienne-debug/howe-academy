@@ -2803,7 +2803,7 @@ from inside it. Nothing in it writes.
 (New block, 2026-12-25.) Adrienne 2026-12-25, the go for the 5th–6th grade build ("what we did for each age group to close
 th egaps please do for 5th 6th … if u find holes … lower levels that should have been learned and isnt covered then add
 those to the units"), piece 8 "Spelling 5–6". Test `test_spell56.js`; fixture `test_fixtures/spell56_out.js` (`out` for
-index.html, `nb` for notebooks.js; controlChain "2026-12-25s56"; `spell_path_out.js` takes it out first). The block sits
+index.html, `nb` for notebooks.js; controlChain "2026-12-25t"; `spell_path_out.js` takes it out first). The block sits
 right after `// SPELLPATH_END` and touches no line of SPELLPATH. Nothing in it writes.
 
 - **Stages 8–16 on the same unit** (`spelling_path`, starterVer 1 → 2) and the same **Spelling** deck: 295 words. A child on

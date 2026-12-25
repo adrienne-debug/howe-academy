@@ -22,4 +22,4 @@ function nb(s) {
   if (lines.length - keep.length !== 5) throw new Error("spell56_out: expected five lines naming s56 or sp56ln, found " + (lines.length - keep.length));
   return keep.join("\n");
 }
-module.exports = { out, nb, controlChain: "2026-12-25s56" };
+module.exports = { out, nb, controlChain: "2026-12-25t" };
