@@ -2788,11 +2788,10 @@ from inside it. Nothing in it writes.
   holds the right answer for every built word by hand.
 - **Order and sources**: Common Core L.3.2e–f and L.4.2d (suffix rules, patterns, grade-level words), Words Their Way's
   "syllables and affixes" stage. No word is also a Word Families spelling word.
-- **The built-in 40-word 4th grade list** (`MAST_ELLIS_BANK.Spelling`) is all in stages 5–7. `UA_ATTACH.spelling_path` has one
-  getter row (`ellis`) → `splSpec` = `{stage: splHeldStage, fill, strayOk, keepLater}`. `splHeldStage(u,kid)` = the first stage
-  the kid holds a word of (a card or the built-in list); none → 1. For that list it is 5. Hook-up writes (UNITATTACH's own, on
-  Mom's Yes, never in ?dryrun=1): enrolled + kidStage + the stage's words the list lacks, appended. Never a card, deck style,
-  start count or notebookSettings. Stages 1–4 count as known for that kid; Mom can move the stage back on the unit.
+- **The built-in 40-word 4th grade list** (`MAST_ELLIS_BANK.Spelling`) is all in stages 5–7 (same deck + same word = the
+  same card). **No hook-up row** (NOHOOK, Andrew 2026-12-24: he stays on All About Spelling, "so we never hook him to our
+  Spelling Path. Right?" — "right"). The first build (PR #892) had `UA_ATTACH.spelling_path` with a getter row and
+  `splSpec` / `splHeldStage`; all three are gone. Any kid joins with the stock ＋ Kid.
 - **Left out on purpose**: words that sound alike (their / there, to / too / two). A spell card only says the word (mastSpeak
   with the slow voice, in the drill, the study sitting, the quiz list and the Build it game), so the kid cannot tell which is
   asked. It needs "say it in a sentence" in those places first. The built-in list's own weight and through stay (already his cards).

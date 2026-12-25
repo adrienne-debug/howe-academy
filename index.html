@@ -67618,11 +67618,10 @@ function udpRowsHtml(u,roster,esc){
 //     stage of Words Their Way): adding s / es / ed / ing, drop the e, double the last letter, change y to i, beginnings and
 //     endings, tricky letter teams, hard words. Words come by group (the drill's family), so a rule is practised on several
 //     words in a row. Here Spelling is the MAIN deck (not a side deck): a stage is done when its words are on the ladder.
-//   · Every word of the built-in 40-word 4th grade Spelling list is a path word (stages 5–7), so the kid who has that deck
-//     keeps every card. The hook-up row is added to UA_ATTACH from here (uaSpec reads that table in the Howe family only):
-//     🔗 Hook up → the plan → Mom's Yes; never in ?dryrun=1. It writes enrolled + kidStage and the list words of that stage the
-//     kid lacks — never a card, a card style or the notebook. The stage is read, not written down: splHeldStage = the first
-//     stage the kid already holds a word of (the stages before it count as known; Mom can move the stage back).
+//   · Every word of the built-in 40-word 4th grade Spelling list is a path word (stages 5–7): same deck + same word = the
+//     same card, should that kid ever join. NO hook-up row (NOHOOK, his answer 2026-12-24: "he stays on All About Spelling,
+//     so we never hook him to our Spelling Path. Right?" — "right"): the first build offered a 🔗 Hook up button for that
+//     kid; it is gone, and no kid is named here. Any kid joins with the stock ＋ Kid, like every other unit.
 //   · LEFT OUT on purpose: words that sound alike (their / there, to / too / two). The card only says the word, so the kid
 //     cannot tell which one is asked for; that needs the drill to say a sentence first.
 // Paper: notebooks.js NB_SPELL34 (the Spell it page and a Word play page in the 3rd–4th grade notebook).
@@ -67696,22 +67695,6 @@ STARTER_UNITS.spelling_path=()=>({ id:"spelling_path", starter:"spelling_path", 
   desc:"Spelling for 3rd and 4th grade, no book needed. The word is said out loud and the kid spells it, four new words at a time. Seven stages: adding s, es, ed and ing; drop the e (make, making); double the last letter (run, running); change y to i (baby, babies); beginnings and endings (un, re, dis, ful, less, ly); tricky letter teams (ie and ei, gh, silent letters); then hard words (necessary, separate). It uses the app\u2019s Spelling deck, the same one the Word Families Path fills, so a kid\u2019s spelling stays one list and a word they already have is never added twice.",
   stages:SPL_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
   decks:_splDecks() });
-// PURE (reads the loaded drills): the first stage this kid already holds a word of, as a card or on their built-in list. None → 1.
-function splHeldStage(u,kid){
-  const sts=((u&&typeof _ustStagesWithCards==="function")?_ustStagesWithCards(u):[]).filter(s=>s.n>=1); if(!sts.length) return 1;
-  let items=((typeof masteryData!=="undefined"&&masteryData)||{})[kid]||[]; if(!Array.isArray(items)) items=Object.values(items);
-  const live={}; items.forEach(i=>{ if(i&&i.subject==="Spelling") live[i.prompt]=1; });
-  const full=((typeof mastFullBank==="function")?(mastFullBank(kid)||{}):{}).Spelling||[];
-  for(let x=0;x<sts.length;x++) if(_ustCards(u,sts[x].n).some(c=>c._dk==="Spelling"&&(live[c.name]||full.indexOf(c.name)>=0))) return sts[x].n;
-  return sts[0].n;
-}
-// The hook-up row, made when it is read. fill — the words of that stage the kid's list lacks join the end of it; keepLater — a
-// card from a later stage stays and counts when they get there; strayOk — a word Mom added to the deck herself stays as it is.
-function splSpec(kid){
-  const u=((typeof unitStudies!=="undefined"&&unitStudies)||{}).spelling_path||STARTER_UNITS.spelling_path();
-  return {stage:splHeldStage(u,kid),fill:true,strayOk:true,keepLater:true};
-}
-UA_ATTACH.spelling_path={ get ellis(){ return splSpec("ellis"); } };
 // SPELLPATH_END
 // Per-deck flip style (shared): "desc" (name+pic → description) or "name" (pic → name).
 function unitSetFlipFace(unitId,deckKey,mode){

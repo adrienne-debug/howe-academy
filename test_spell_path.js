@@ -7,7 +7,7 @@
 //   2. the words: each once, legal, short enough for the tiles; every built word comes apart the right way; the built-in
 //      40-word list is all there; no word that sounds like another
 //   3. the unit: the shared Spelling deck as the main deck; a kid joins; a word already held is not made twice
-//   4. the hook-up row: the kid's cards are kept, not one written; the stage is where their words are
+//   4. no hook-up row: the kid with the built-in list stays on his own spelling book (his answer 2026-12-24)
 //   5. paper: Spell it + Word Play in the 3rd–4th notebook only when Spelling cards are being learned or missed; else byte for byte
 //   6. the fixture: test_fixtures/spell_path_out.js takes it all out
 "use strict";
@@ -43,7 +43,7 @@ function boot(src, o) {
     ${block}
     return { STARTER_UNITS, STARTER_HOWTO, UA_ATTACH, uaLocked, uaPlanAttach, unitStageFormOpen, unitStageFormSet, unitStageEnroll, unitStageStatus,
       SPL_STAGES: typeof SPL_STAGES==="undefined"?null:SPL_STAGES, splFind: typeof splFind==="function"?splFind:null, splParts: typeof splParts==="function"?splParts:null,
-      splHeldStage: typeof splHeldStage==="function"?splHeldStage:null, wfSpellDecks: typeof _wfSpellDecks==="function"?_wfSpellDecks:null };`)(G, db);
+      wfSpellDecks: typeof _wfSpellDecks==="function"?_wfSpellDecks:null };`)(G, db);
   w.G = G; return w;
 }
 
@@ -55,7 +55,7 @@ ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_
 ok(/2026-12-24/.test(blk) && /his rule 2026-12-18/.test(blk) && /credit for what they have done/.test(blk) && /NOTES_app_blocks\.md § SPELLPATH/.test(blk) && /test_spell_path\.js/.test(blk), "its header: the dated ask, his words on credit, the rule it follows, the test, the notes pointer");
 ok(!FB.test(code(blk)) && HTML.indexOf("\u{1F500}") < 0, "no Firebase or storage in the block; no 🔀 in index.html");
 const named = code(blk).split("\n").filter((l) => NAMES.test(l));
-ok(named.length === 1 && /^UA_ATTACH\.spelling_path=/.test(named[0]), "a kid is named on one line only: the hook-up row", named);
+ok(!named.length, "no kid or family is named in the code", named);
 const shared = (s) => { const i = s.indexOf("// SPELLWORDS_START"), j = s.indexOf("// SPELLWORDS_END"); return i < 0 || j < 0 ? null : s.slice(i, j).split("\n").map((l) => l.trim()).join("\n"); };
 ok(shared(HTML) && shared(HTML) === shared(NBSRC) && once(HTML, "// SPELLWORDS_START") && once(NBSRC, "// SPELLWORDS_START"), "the word list and how a word comes apart are the same text in index.html and notebooks.js");
 ok(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8").indexOf("\n## SPELLPATH\n") > 0 && fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8").indexOf("\n## NB_SPELL34\n") > 0, "its sections in the two notes files");
@@ -131,29 +131,15 @@ ok(J(w.STARTER_HOWTO) === J(old.STARTER_HOWTO) && w.STARTER_HOWTO.Spelling, "the
   ok(md.kidb_settings.cat_intro_max.Spelling === 3 && sp.filter((i) => i.status === "introduction").length === 3 && sp.find((i) => i.prompt === "cat").tier === "monthly", "their own “new at a time” (3) stays, and their Word Families words stay where they are: one Spelling line");
 }
 
-// ── 4. the hook-up row ──
-console.log("\n4. The hook-up row");
+// ── 4. no hook-up row ──
+console.log("\n4. No hook-up row");
 {
-  const row = w.UA_ATTACH.spelling_path, kid = Object.keys(row)[0];
-  ok(Object.keys(row).length === 1 && !old.UA_ATTACH.spelling_path && J(Object.keys(w.UA_ATTACH).filter((x) => x !== "spelling_path")) === J(Object.keys(old.UA_ATTACH)), "one new row for one kid; every other row as before");
-  const item = (p, status, extra) => Object.assign({ id: "x_" + p, subject: "Spelling", prompt: p, status, tier: status === "introduction" ? "daily" : "weekly", tally_dots: 3, next_due: 41, consecutive_correct: 2 }, extra || {});
-  const mk = () => ({ [kid]: BANK4.slice(0, 30).map((x, i) => item(x, i < 27 ? "active" : "introduction")).concat([item("rhythm", "active"), { id: "v1", subject: "Vocabulary", prompt: "abundant", status: "active" }]),
-    [kid + "_custom_items"]: [{ cat: "Spelling", name: "rhythm" }], [kid + "_settings"]: { cat_modes: { Spelling: "quiz" }, cat_intro_max: { Spelling: 2 } } });
-  const h = boot(HTML, { md: mk(), bank: { [kid]: { Spelling: BANK4.slice() } } }); h.G.unitStudies.spelling_path = h.STARTER_UNITS.spelling_path();
-  const U = h.G.unitStudies.spelling_path, before = J(h.G.masteryData);
-  ok(h.uaLocked(U, kid) && !h.uaLocked(U, "kida"), "that kid joins through the hook-up; any other kid keeps the stock ＋ Kid");
-  const spec = h.UA_ATTACH.spelling_path[kid];
-  ok(spec.stage === 5 && spec.fill && spec.strayOk && spec.keepLater && h.splHeldStage(U, "kida") === 1, "the row: the first stage they hold a word of (5, Beginnings and endings), fill, keep later cards, keep Mom's own words; a kid with no words → 1", spec);
-  const P = h.uaPlanAttach("spelling_path", kid, 1), Sm = P.sum || {};
-  const s5 = cards.filter((c) => c.stage === 5).map((c) => c.name), in5 = BANK4.filter((x) => s5.indexOf(x) >= 0), live5 = BANK4.slice(0, 30).filter((x) => s5.indexOf(x) >= 0);
-  ok(P.ok && Sm.stage === 5 && Sm.liveKept === live5.length && Sm.later === 30 - live5.length && J(Sm.stray) === J(["Spelling · rhythm"]), "the plan: their stage-5 cards kept (" + live5.length + "), their " + (30 - live5.length) + " later-stage cards kept, Mom's own word left as it is", [P.why, Sm.liveKept, Sm.later, Sm.stray]);
-  const paths = P.writes.map((x) => x.path);
-  ok(!paths.some((p) => new RegExp("^mastery/" + kid + "/").test(p)) && !paths.some((p) => /_settings/.test(p)) && before === J(h.G.masteryData), "not one card is written, and the deck's style and start count are not touched (planning writes nothing)", paths.filter((p) => !/custom_items/.test(p)));
-  ok(paths.every((p) => new RegExp("^(unitStudies/spelling_path/(enrolled|kidStage)/" + kid + "|mastery/" + kid + "_custom_items/\\d+)$").test(p)), "writes: the marker and list entries only", paths.filter((p) => !/custom_items/.test(p)));
-  const added = P.writes.filter((x) => /_custom_items\//.test(x.path)).map((x) => x.value);
-  ok(J(added.map((v) => v.name)) === J(s5.filter((x) => in5.indexOf(x) < 0)) && added.every((v) => v.cat === "Spelling" && J(Object.keys(v)) === J(["cat", "name"])), "adds only the stage-5 words their list lacks (" + added.length + "), after what is there");
-  const fam = boot(HTML, { md: mk(), other: true }); fam.G.unitStudies.spelling_path = fam.STARTER_UNITS.spelling_path();
-  ok(!fam.uaLocked(fam.G.unitStudies.spelling_path, kid), "another family's kid of the same name: no row, the stock ＋ Kid");
+  // his answer 2026-12-24: the 4th grader stays on All About Spelling, so this unit never offers him a hook-up
+  ok(!w.UA_ATTACH.spelling_path && J(Object.keys(w.UA_ATTACH)) === J(Object.keys(old.UA_ATTACH)) && !/UA_ATTACH\s*[.\[=]|splSpec|splHeldStage/.test(code(blk)), "the unit adds no hook-up row: the table is exactly as without the block");
+  const kid = "ellis", md = { [kid]: [{ id: "v1", subject: "Vocabulary", prompt: "abundant", status: "active" }] };
+  const h = boot(HTML, { md, bank: { [kid]: { Spelling: BANK4.slice() } } }); h.G.unitStudies.spelling_path = h.STARTER_UNITS.spelling_path();
+  ok(!h.uaLocked(h.G.unitStudies.spelling_path, kid) && !h.uaPlanAttach("spelling_path", kid, 1).ok && !h.uaPlanAttach("spelling_path", kid, 1).writes.length, "the kid with the built-in list: no 🔗 Hook up button and no plan — the stock ＋ Kid, like any kid");
+  ok(/NOHOOK, his answer 2026-12-24/.test(blk), "the block says why, dated");
 }
 
 // ── 5. paper ──
