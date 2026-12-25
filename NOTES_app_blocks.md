@@ -3757,6 +3757,18 @@ is left alone (no unit teaches it).
 - Joins through `lurBuild` and `nbWaiting` (both wrapped); the guide line is LIB34RULE's (`L34_CUR`). No shared line edited.
 - Fixture `test_fixtures/lib56_rule_out.js` (.nb); `lib34_math_out.js` runs it first. Test `test_lib56_rule.js`.
 
+## GRADE56
+
+(New block in index.html, 2026-12-25, right after ONETAP.) Adrienne's 5th–6th build, piece 15. The 🌱 start button, the weekly
+feed and the grade starts table serve 5th and 6th graders. `G56_AT` adds the 5th and 6th grade rows to `GST_AT` (a unit goes by
+its id without the ending); `GST_GRADES` and `GRU_GRADES` gain "5" and "6". A unit whose own record names its 5th and 6th grade
+stage needs no row.
+- `G56_NOT` takes back a grade a unit's own record offers (ratios: not for 5th grade). `G56_FLOW` moves a unit path step to a
+  later stage (ratios wait for fractions stage 16, not 10).
+- A NEW UNIT for these grades: one row in `G56_AT`, or gradeStart "5"/"6" on its own record.
+- Fixture `test_fixtures/grade56_out.js` (controlChain 2026-12-27z); `one_tap_out.js` runs it first; `test_one_tap.js` takes it
+  out first. Test `test_grade56.js`.
+
 ## ONETAP
 
 (New block in index.html, 2026-12-24, right after GRADESTARTS.) Her words: "so lets retire the second taps etc since we have a

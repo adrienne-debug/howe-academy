@@ -21,6 +21,8 @@
  *
  *   Step 3: K. more school days are added before the rows run out (Mom's device, one write, the same from two devices)
  *
+ *   Step 4: L. the Builder's trim of empty rows leaves a school-weeks family's rows alone, and everyone else's trim as it was
+ *
  *   run:  node test_plain_week.js
  */
 "use strict";
@@ -259,6 +261,38 @@ const mins = t => { const m = /^(\d+):(\d+)\s*(AM|PM)$/i.exec(String(t || "").tr
     const m0 = W.db.log.length;
     ok("K: a family already going: not on, no ask, no timer, no write, no line", W.A.fn("pwOn")() === false && W.A.fn("pwTopAsk")() === false && W.A.fn("pwTopUp")() === false && timers === 0 && !W.db.writesSince(m0).length && W.A.fn("pwTopNoteHtml")() === "");
     W.A.ctx.setTimeout = st;
+  }
+  // ════ step 4: the Builder's trim leaves these rows alone ════
+  // ── L. GRIDPRUNE and a family with school weeks on ──
+  ok("L: the trim is wrapped from inside the block; GRIDPRUNE and the Builder do not name it", /const pwTrail0=cbTrailingEmptyRows;\ncbTrailingEmptyRows=function\(kid,today\)\{/.test(code) && !/pwThrough|pwTrail0/.test(src.slice(0, a) + src.slice(b)));
+  {
+    const W = world(practiceTree("none")); await W.flush(60000); W.A.fn("pwGo")(); await W.flush(60000);
+    const k = KIDS[0], today = W.A.fn("_todayStr")();
+    // a short lesson subject is put on the schedule: its last lesson is on the plan's 10th school day
+    W.A.run('currData.subjects["' + k + '"].math={display:"Math",tracking:"sequential"}; for(var i=1;i<=10;i++) currData.lessons["' + k + '"][i].math="Math "+i;');
+    const before = W.A.fn("pwTrail0")(k, today), after = W.A.fn("cbTrailingEmptyRows")(k, today);
+    ok("L premise: the trim as it was would take the 120 empty school days after the last lesson", before.end === W.A.get("currData").lessons[k][10].date && before.dayNums.length === 120 && before.dayNums[0] === 11, [before.end, before.dayNums.length]);
+    ok("L: now it takes none of them, and says the same grid end", after.dayNums.length === 0 && after.end === before.end, after.dayNums.length);
+    const up = {}; let snaps = 0;
+    ok("L: the Builder's prune step writes nothing and keeps the week labels", W.A.fn("cbPruneTrailingRows")(k, up, () => { snaps++; }) === 0 && !Object.keys(up).length && !snaps && W.A.get("currData").weekDays[k]["Wk 26"].length === 5);
+    ok("L: the weeks go on after the subject's last lesson", W.A.fn("weekNumForDate")("2027-05-03") === 26);
+    // a far-off stray row (a sparse build's placeholder) is still trimmed
+    W.A.run('currData.lessons["' + k + '"][900]={week:"Wk 140",date:"2029-07-09"};');
+    const far = W.A.fn("cbTrailingEmptyRows")(k, today);
+    ok("L: an empty row past the last school day still goes", JSON.stringify(far.dayNums) === "[900]", far.dayNums);
+    ok("L: the last school day is read from the record (26 weeks from the start = Sunday May 9)", W.A.fn("pwThrough")() === "2027-05-09");
+    W.A.run('currData.plainWeeks.through="2027-10-01"; currData.plainWeeks.weeks=47;');
+    ok("L: after a top-up it is the later day", W.A.fn("pwThrough")() === "2027-10-03");
+    W.A.run('currData.plainWeeks.on=false;');
+    ok("L: school weeks turned off in the record: the trim is as it was", W.A.fn("pwThrough")() == null && W.A.fn("cbTrailingEmptyRows")(k, today).dayNums.length === 121);
+  }
+  {
+    const W = world(JSON.parse(JSON.stringify(FX.db))); await W.flush(120000);
+    const today = W.A.fn("_todayStr")();
+    // a family already going, with trailing empty rows of its own: the list is the same with and without the wrap
+    W.A.run('var KIDS_T=' + JSON.stringify(KIDS) + '; KIDS_T.forEach(function(k){ for(var i=200;i<230;i++) currData.lessons[k][i]={week:"Wk 60",date:"2031-01-"+String(1+(i-200)%28).padStart(2,"0")}; });');
+    const same = KIDS.every(k => JSON.stringify(W.A.fn("cbTrailingEmptyRows")(k, today)) === JSON.stringify(W.A.fn("pwTrail0")(k, today)));
+    ok("L: a family already going: the trim's list is the same, child by child, and it does trim", same && KIDS.some(k => W.A.fn("cbTrailingEmptyRows")(k, today).dayNums.length >= 28), KIDS.map(k => W.A.fn("cbTrailingEmptyRows")(k, today).dayNums.length));   // (a child with lessons in order has them laid onto the far rows, so those are not empty; the child with only daily things has them trimmed)
   }
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
