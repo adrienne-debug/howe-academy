@@ -57898,6 +57898,7 @@ async function nbPdPrint(){
     if(db&&!_dryRun()) nbtPersistCursors(kid,out);   // the same cursors 🖨 Print saves (same-week reprints write the same values)
     const f=nbPdFilterHtml((out&&out.student)||"",days,week);
     if(!f.pages){ say("No notebook pages for those days."); return; }
+    if(typeof lib.cutSheets==="function") f.html=lib.cutSheets(f.html);   // ✂️ CUTSHEET (2026-12-25): with some pages left out, a paper doll still prints on a front with its blank page behind it
     const fname=kid+"_"+S.wk+"_"+(days.length?days.map(d=>NBT_DAY3[d]).join("-"):"week")+".pdf";
     if(typeof nbFitBake==="function") f.html=await nbFitBake(kid,f.html);   // NBFITWARN: the chosen days' pages, fitted
     say("📄 Building "+cap(kid)+"'s pages…");
