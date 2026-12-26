@@ -5896,6 +5896,7 @@ function initFb() {
       if(tab==="moms-plan"&&mpSubView==="cal"){const el=document.getElementById("content");if(el)renderAllSoon();}   // ONECAL: the calendar page redraws on live changes (was the Admin page)
       try{ if(typeof reLoaded==="function") reLoaded("calendar"); }catch(e){}   // 🧠 REVIEWENGINE: school days need the calendar
       try{ if(typeof tocCheck==="function") tocCheck(true); }catch(e){}   // 🗓 TIMEOFFCOST: the live calendar is the one to compare with
+      try{ if(typeof ptdSync==="function") ptdSync(); }catch(e){}   // 🥧 PARTYDISH: a dish's to-do follows its event
     });
     db.ref("session_done").on("value",s=>{ sessionDone=s.val()||{}; });
     db.ref("trophies").on("value",s=>{ trophies=s.val()||{}; trophiesLoaded=true; });   // 🏴‍☠️ TCHEST: trophiesLoaded
@@ -9631,6 +9632,83 @@ function gdkTile(k){
   return '';
 }
 // GARDENKID_END
+// PARTYDISH_START — 🥧 "Do you need to take anything?" (her ask 2026-12-26: "when there's parties, there needs to be like a question
+// like, do you need to take anything? … suggestions and then you could click it and it would remind you to make it as well and put the
+// groceries if needed or if it's in your pantry"). From PTD_AHEAD days before a get-together, 🔴 Now asks once: Yes → ideas · No · Later.
+// A get-together = an event whose name sounds like one (ptdLike), or one she marked "Ask me" on the calendar form or its idea.
+// The answer lives on the event, calendar/events/<id>/take (its shape is at the top of party.js), so a party typed on the calendar and
+// one scheduled from 🎉 Seasons & Events work the same. Picking a dish puts ONE to-do on Mom's or Dad's own list for the day to make it
+// (momday|dadday/<day>/todos/ptd_<id>) and what's missing on the Shopping List. party.js (lazy) holds the ideas and the pop-up. On the
+// day, "Don't forget" sits at the top of both parents' My day. ptdSync, on each calendar value from the server and only on a device with
+// Mom on, moves the to-do with the event's day and takes it (and its unbought groceries) off when the event is gone. Mom and Dad only.
+const PTD_AHEAD=10;
+function ptdMay(){ return !!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())); }
+function ptdLike(t){ t=String(t||"");
+  if(/\b(at home|our (house|place)|hosting|dentist|doctor|appointment|appt)\b/i.test(t)) return false;
+  if(/\b(part(y|ies)|pot ?lucks?|carry[- ]?in|get[- ]?togethers?|gathering|cook[- ]?outs?|barbecue|bbq|picnic|feast|reunion|open house|housewarming|tailgate|friendsgiving|(baby|bridal|wedding) shower|cookie (swap|exchange))\b/i.test(t)) return true;
+  if(/\b(rehearsal|practice|class|lesson|recital|show|performance|meeting|tournament|pick ?up|drop ?off|flight|trip|lights|movie|train|shopping|co-?op|vet|call)\b/i.test(t)) return false;
+  return /\b(dinner|supper|lunch|luncheon|brunch|thanksgiving|game night|book club|small group|grand(ma|pa|parents)|granny|nana|papa|paw ?paw|maw ?maw|memaw|mimi|gigi|aunt|uncle|cousins?|in-?laws)\b/i.test(t)||/['’]s (house|place)\b/i.test(t)||/\b(christmas|easter|new year['’]?s?|birthday)\b.*\b(at|with)\b/i.test(t); }
+function ptdTitle(e){ return String((e&&e.title)||"the party").slice(0,60); }
+function ptdOpen(id,view){ if(!ptdMay()||!calEvents()[id]) return;
+  if(window.partyOpen){ partyOpen(id,view); return; }
+  if(window._ptdLoading) return; window._ptdLoading=true;
+  const s=document.createElement("script"); s.src=/github\.io$/.test(location.hostname)?("party.js?v="+Date.now()):"party.js";
+  s.onload=()=>{ window._ptdLoading=false; if(window.partyOpen) partyOpen(id,view); };
+  s.onerror=()=>{ window._ptdLoading=false; mwToast("Couldn’t load the dish ideas. Check the internet and tap again."); };
+  document.head.appendChild(s); }
+function ptdRepaint(){ try{ if(tab==="moms-plan"&&mpSubView==="seasons"&&window.snPartyRepaint) snPartyRepaint(); else renderAll(); }catch(e){} }
+function ptdSave(id,take){ const e=calEvents()[id]; if(!e||_dryRun()) return; e.take=take; if(typeof db!=="undefined"&&db) db.ref("calendar/events/"+id+"/take").set(JSON.parse(JSON.stringify(take))); }
+// ── its one to-do, on Mom's or Dad's own list (the lists hide a later day's until that day; one missed carries on, as any other) ──
+function ptdTodoIn(who,day){ return ((((who==="dad"?daddayData:momdayData)||{})[day]||{}).todos)||{}; }
+function ptdTodoSet(who,day,k,v){ const dad=who==="dad", N=dad?daddayData:momdayData; const c=Object.assign({},N[day]), T=Object.assign({},c.todos); if(v) T[k]=v; else delete T[k]; c.todos=T; N[day]=c;
+  try{ HA_LS.setItem(dad?"ha_dadday":"momday_data",JSON.stringify(N)); }catch(e){}
+  if(typeof db!=="undefined"&&db){ const r=db.ref((dad?"dadday/":"momday/")+day+"/todos/"+k); if(v) r.set(v); else r.remove(); } }
+function ptdTodoTxt(id,x){ const e=calEvents()[id]||{}; return (x.st?"Buy ":"Make ")+(/^b:/.test(x.k)&&!/^Buffalo/.test(x.n)?x.n.charAt(0).toLowerCase()+x.n.slice(1):x.n)+" for "+ptdTitle(e); }
+function ptdTodoPut(id,x){ if(!_dryRun()) ptdTodoSet(x.who,x.day,"ptd_"+id,{text:ptdTodoTxt(id,x),done:false,ts:Date.now(),src:"dish",ev:id}); }
+function ptdTodoOff(id,x){ const t=ptdTodoIn(x.who,x.day)["ptd_"+id]; if(t&&!t.done&&!_dryRun()) ptdTodoSet(x.who,x.day,"ptd_"+id,null); }
+function ptdTodoDone(id,x){ const t=ptdTodoIn(x.who,x.day)["ptd_"+id]; return !!(t&&t.done); }
+function ptdTodoBtn(t){ return (t&&t.src==="dish"&&t.ev&&ptdMay()&&calEvents()[t.ev])?'<button onclick="ptdOpen(\''+esc(t.ev)+'\')" title="The dish: recipe and what it needs" style="border:1.5px solid #fcd34d;background:#fffbeb;color:#b45309;border-radius:8px;font-size:11px;font-weight:800;padding:3px 8px;cursor:pointer;white-space:nowrap;font-family:inherit">📖 Open</button>':''; }
+// a Shopping List row this made: off, unless it's in the cart or a meal wants it too
+function ptdRowOff(id,g){ const it=(grData.items||{})[g]; if(!it||it.done||!it.ref||it.ref.dish!==id||(it.src||[]).length>1||_dryRun()) return; delete grData.items[g]; grSave(); if(typeof db!=="undefined"&&db) db.ref("kitchen/grocery/items/"+g).remove(); }
+function ptdClear(id,x){ ptdTodoOff(id,x); Object.keys(x.gr||{}).forEach(k=>ptdRowOff(id,x.gr[k])); }
+let _ptdUndo={};   // this visit only: a No just tapped keeps its line, with ↩ Undo
+function ptdAnswer(id,a){ const e=calEvents()[id]; if(!e||!ptdMay()) return; if(_dryRun()){ mwToast("Dry run: nothing is saved"); return; }
+  const t=_todayStr(), rec={a:a,ts:Date.now()}; if(e.take&&e.take.dish) ptdClear(id,e.take.dish);
+  if(a==="later"){ const n=kitIsoPlus(t,3), b=kitIsoPlus(e.date,-2); rec.on=n<b?n:(b>t?b:kitIsoPlus(t,1)); }
+  _ptdUndo[id]=(a==="no"); ptdSave(id,rec); ptdRepaint(); }
+function ptdUndoNo(id){ _ptdUndo[id]=false; const e=calEvents()[id]; if(e) ptdSave(id,{a:"ask",ts:Date.now()}); ptdRepaint(); }
+function ptdAsks(e,t){ const k=e.take||{}; if(e.pending||!e.date||e.date<t||e.date>kitIsoPlus(t,PTD_AHEAD)||k.dish||k.a==="no") return false; if(k.a==="later") return (k.on||"")<=t; return k.a==="ask"||ptdLike(e.title); }
+// 🔴 Now on Mom's Home Base: one line per get-together still to answer, soonest first, three at most
+function ptdNowHTML(){ if(!(momHere()&&!_kioskD())) return {n:0,html:""};
+  const t=_todayStr(), E=calEvents(), A=Object.keys(E).filter(id=>E[id]&&(ptdAsks(E[id],t)||(_ptdUndo[id]&&(E[id].take||{}).a==="no"&&E[id].date>=t))).sort((a,b)=>String(E[a].date).localeCompare(String(E[b].date))).slice(0,3);
+  const b=(l,f,s)=>'<button onclick="'+f+'" style="padding:7px 12px;border-radius:9px;border:'+(s?'none;background:#b45309;color:#fff':'1.5px solid #fcd34d;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">'+l+'</button>';
+  let n=0,h=''; A.forEach(id=>{ const e=E[id], q="'"+esc(id)+"'", no=(e.take||{}).a==="no"; if(!no) n++;
+    h+='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;padding:8px 10px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;margin-bottom:6px"><span style="flex:1 1 100%;min-width:0;font-size:13px;line-height:1.4">🥧 <b>'+esc(ptdTitle(e))+'</b> <span style="color:#92400e;font-weight:700">'+esc(e.date===t?"today":_evWhen(e.date))+(e.time?', '+esc(e.time):'')+'</span><br>'+(no?'Not taking anything.':'Do you need to take anything?')+'</span>'
+      +(no?b("↩ Undo","ptdUndoNo("+q+")"):b("Yes, show me ideas","ptdOpen("+q+")",1)+b("No","ptdAnswer("+q+",'no')")+(e.date>t?b("Later","ptdAnswer("+q+",'later')"):''))+'</div>'; });
+  return {n:n,html:h}; }
+// the day itself, at the top of Mom's and Dad's My day until it's packed
+function ptdGoHTML(iso){ const E=calEvents(); return Object.keys(E).filter(id=>{ const e=E[id]; return e&&e.date===iso&&e.take&&e.take.dish&&!e.take.packed; }).map(id=>{ const e=E[id], x=e.take.dish, q="'"+esc(id)+"'";
+  return '<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;margin-bottom:6px;font-size:13px"><span onclick="ptdOpen('+q+')" style="flex:1;min-width:0;cursor:pointer">'+esc(x.e||"🥧")+' <b>Don’t forget: '+esc(x.n)+'</b><br><span style="font-size:12px;color:#92400e">'+esc(ptdTitle(e))+(e.time?' · '+esc(e.time):'')+(ptdTodoDone(id,x)?'':(x.st?' · not bought yet':' · not made yet'))+'</span></span><button onclick="ptdPacked('+q+')" style="padding:8px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">✓ Packed</button></div>'; }).join(""); }
+function ptdPacked(id){ const e=calEvents()[id]; if(!e||!e.take||!ptdMay()||_dryRun()) return; e.take.packed=true; if(typeof db!=="undefined"&&db) db.ref("calendar/events/"+id+"/take/packed").set(true); mwToast("🥧 Packed. Have fun!"); ptdRepaint(); }
+// the calendar form's one row, and what a save of that form keeps
+function ptdFormRow(ex){ if(!ptdMay()) return ''; const k=(ex&&ex.take)||{};
+  if(k.dish) return '<div class="gcal-form-row"><label>🥧 Taking</label><button type="button" class="gcal-cancel" onclick="ptdOpen(\''+esc(calEditId)+'\')">'+esc((k.dish.e||"")+" "+k.dish.n)+' · change</button></div>';
+  const v=k.a==="no"?"no":(k.a==="ask"||k.a==="later")?"ask":"", o=(a,l)=>'<option value="'+a+'"'+(v===a?' selected':'')+'>'+l+'</option>';
+  return '<div class="gcal-form-row"><label>🥧 Take food</label><select id="cal-ev-take">'+o("","Ask me if it sounds like a party")+o("ask","Yes, ask me what to take")+o("no","No, don’t ask")+'</select></div>'; }
+function ptdEntry(entry,was){ const el=document.getElementById("cal-ev-take"), k=was&&was.take; if(!el||!ptdMay()||(k&&k.dish)){ if(k) entry.take=JSON.parse(JSON.stringify(k)); return; }
+  if(el.value===""){ if(k&&k.a==="later"&&ptdLike(entry.title)) entry.take=JSON.parse(JSON.stringify(k)); } else entry.take=(k&&(k.a===el.value||(k.a==="later"&&el.value==="ask")))?JSON.parse(JSON.stringify(k)):{a:el.value,ts:Date.now()}; }
+// 🎉 Seasons & Events: an idea's days (its calendar events) → the next one still to come that can hold a dish
+function ptdIdea(ids){ const t=_todayStr(), E=calEvents(); return (ids||[]).filter(id=>E[id]&&E[id].date>=t).sort((a,b)=>String(E[a].date).localeCompare(String(E[b].date)))[0]||""; }
+function ptdIdeaAsk(ids){ const id=ptdIdea(ids), e=id&&calEvents()[id], k=(e&&e.take)||{}; return (e&&!k.dish&&k.a!=="no"&&(k.a||ptdLike(e.title)))?id:""; }
+function ptdIdeaDish(ids){ const id=ptdIdea(ids), x=id&&(calEvents()[id].take||{}).dish; return x?(x.e||"🥧")+" "+x.n:""; }
+function ptdSync(){ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun()) return; const E=calEvents(), t=_todayStr(); if(!Object.keys(E).length) return;
+  Object.keys(E).forEach(id=>{ const e=E[id], x=e&&e.take&&e.take.dish; if(!x||!e.date) return; const cur=ptdTodoIn(x.who,x.day)["ptd_"+id];
+    if(x.for!==e.date&&e.date>=t){ const by=Math.round((gwParseDate(e.date)-gwParseDate(x.for||e.date))/864e5); let d=kitIsoPlus(x.day,by); if(d<t) d=t; if(d>e.date) d=e.date;
+      const open=cur&&!cur.done; if(open) ptdTodoOff(id,x); if(open||!cur) x.day=d; x.for=e.date; delete e.take.packed; ptdSave(id,e.take); if(open) ptdTodoPut(id,x); }
+    else if(cur&&!cur.done&&cur.text!==ptdTodoTxt(id,x)) ptdTodoPut(id,x); });
+  ["mom","dad"].forEach(w=>{ const N=(w==="dad"?daddayData:momdayData)||{}; Object.keys(N).forEach(day=>{ const T=(N[day]||{}).todos||{}; Object.keys(T).forEach(k=>{ const r=T[k]; if(r&&r.src==="dish"&&!r.done&&!E[r.ev]) ptdTodoSet(w,day,k,null); }); }); });
+  const I=(typeof grData!=="undefined"&&grData&&grData.items)||{}; Object.keys(I).forEach(g=>{ const r=I[g]&&I[g].ref; if(r&&r.dish&&!E[r.dish]) ptdRowOff(r.dish,g); }); }
+// PARTYDISH_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
 // (GIFTS_DAD there); this block is only the entry on Dad's Day, the lock, and the loader call.
@@ -15686,6 +15764,7 @@ function renderDadsDay(el){
   // ── 👨 DADMYDAY: 🏡 My day — Mom's card, fed by HIS checklist (dadChores + dadday stamps), his to-do, the
   // Start-a-load box and his grocery add. ✎ Edit opens his full list (time of day · days · ✕) as a pop-up.
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ const _pg=(typeof ptdGoHTML==="function")?ptdGoHTML(iso):""; if(_pg) h+='<div style="margin:10px 12px 0">'+_pg+'</div>'; }catch(e){}   // 🥧 PARTYDISH: the dish to take today, on Dad's page too
   try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"dad"):""; if(_go) h+='<div style="margin:10px 12px 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: his Before leaving list, when he's ticked on an event today
   try{ h+='<div style="margin:10px 12px">'+momDayStripHTML(iso,dn,"dad")+'</div>'; }catch(e){}
   if(ddManage){ try{ h+=ddPopHTML(iso,dn); }catch(e){} }
@@ -16037,7 +16116,7 @@ function ddTodoCardHTML(today){
     const t=r.t, a='\''+r.id+'\',\''+r.iso+'\'';
     h+='<div style="display:flex;align-items:center;gap:9px;padding:9px 10px;margin-bottom:5px;border:1.5px solid '+(t.done?'#86efac':'var(--border)')+';border-radius:10px;background:'+(t.done?'#f0fdf4':'var(--card)')+'">'
       +'<div onclick="ddTodoToggle('+a+')" style="width:23px;height:23px;flex:0 0 auto;border-radius:7px;cursor:pointer;border:2px solid '+(t.done?'#15803d':'var(--border)')+';background:'+(t.done?'#15803d':'transparent')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800">'+(t.done?'✓':'')+'</div>'
-      +'<div onclick="ddTodoToggle('+a+')" style="cursor:pointer;flex:1;min-width:0;font-size:14px;font-weight:700;'+(t.done?'text-decoration:line-through;opacity:.55':'')+'">'+esc(t.text||'')+'</div>'
+      +'<div onclick="ddTodoToggle('+a+')" style="cursor:pointer;flex:1;min-width:0;font-size:14px;font-weight:700;'+(t.done?'text-decoration:line-through;opacity:.55':'')+'">'+esc(t.text||'')+'</div>'+((t.src==="dish"&&typeof ptdTodoBtn==="function")?ptdTodoBtn(t):'')   /* 🥧 PARTYDISH */
       +'<button onclick="ddTodoDel('+a+')" style="border:none;background:none;color:#9ca3af;font-size:15px;cursor:pointer;padding:2px 4px">✕</button></div>';
   });
   h+='<div style="display:flex;gap:6px;margin-top:'+(run.length?'8':'0')+'px">'
@@ -20711,7 +20790,7 @@ function momDayStripHTML(iso,today,who){
     const t=todos[id];
     h+='<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(t.done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(t.done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
       +'<div onclick="'+P.todoTog+'(\''+id+'\',\''+tIso[id]+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(t.done?'#16a34a':'#2B7A78')+';background:'+(t.done?'#16a34a':'#fff')+';color:'+(t.done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(t.done?'✓':'')+'</div>'
-      +'<div onclick="'+P.todoTog+'(\''+id+'\',\''+tIso[id]+'\')" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(t.done?'#6b6560':'#1a1a1a')+';'+(t.done?'text-decoration:line-through':'')+'">'+esc(t.text)+'</div>'
+      +'<div onclick="'+P.todoTog+'(\''+id+'\',\''+tIso[id]+'\')" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(t.done?'#6b6560':'#1a1a1a')+';'+(t.done?'text-decoration:line-through':'')+'">'+esc(t.text)+'</div>'+((t.src==="dish"&&typeof ptdTodoBtn==="function")?ptdTodoBtn(t):'')   /* 🥧 PARTYDISH */
       +'<button onclick="'+P.todoDel+'(\''+id+'\',\''+tIso[id]+'\')" style="border:none;background:none;color:#9ca3af;font-size:13px;cursor:pointer;padding:1px 3px">✕</button></div>';
   });
   h+='<div style="display:flex;gap:5px;margin-top:'+(tids.length?'6':'0')+'px">'
@@ -24141,6 +24220,7 @@ function renderMomsDay(el){
       });
     }
   }catch(e){}
+  try{ if(typeof ptdNowHTML==="function"){ const _pt=ptdNowHTML(); nowN+=_pt.n; h+=_pt.html; } }catch(e){}   // 🥧 PARTYDISH: do you need to take anything?
   try{ if(typeof giftNowHTML==="function"){ const _gf=giftNowHTML(); nowN+=_gf.n; h+=_gf.html; } }catch(e){}   // 🎁 GIFTS_NOW: gift reminders, asked of gifts.js (Mom only, never Dad's TV, never a present's name)
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
@@ -24154,6 +24234,7 @@ function renderMomsDay(el){
   try{ if(typeof ckHPreHTML==="function") h+=ckHPreHTML("mom"); }catch(e){}   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
   try{ if(typeof ckHShows==="function"&&ckHShows("mom")) h+=ckHPanelHTML("mom",iso); }catch(e){}   // 🧽 CLEANHOUR: her own hour's list
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
+  try{ const _pg=(typeof ptdGoHTML==="function")?ptdGoHTML(iso):""; if(_pg) h+='<div style="margin:10px 0 0">'+_pg+'</div>'; }catch(e){}   // 🥧 PARTYDISH: the dish to take today
   try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"mom"):""; if(_go) h+='<div style="margin:10px 0 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: her Before leaving list, when she's ticked on an event today
   try{ h+=momDayStripHTML(iso,today); }catch(e){}
   try{ h+=wsTaskHTML(); }catch(e){}   // 📋 From Adrienne — tap to answer, ✓ once sent
@@ -51431,6 +51512,7 @@ function calRenderEventForm(){
       '<option value="family"'+(who==="family"?" selected":"")+'>Whole family</option>'+
       ROSTER.map(function(k){ return '<option value="'+k+'"'+(who===k?" selected":"")+'>'+esc(cap(k))+'</option>'; }).join("")+
     '</select></div>'+
+    ((typeof ptdFormRow==="function")?ptdFormRow(ex):'')+   // 🥧 PARTYDISH
     ((typeof evDetFormRow==="function")?evDetFormRow(ex):'')+   // 📋 EVDET
     ((typeof evGoFormRow==="function")?evGoFormRow(ex):'')+   // 🚪 EVGO
     '<div class="gcal-form-btns">'+
@@ -51451,6 +51533,7 @@ function calSaveEvent(){
   if(!title||!date){ alert("Give the event a name and a date."); return; }
   const entry={title:title,date:date,time:g("cal-ev-time"),who:g("cal-ev-who")||"family",emoji:g("cal-ev-emoji")||"🎉"};
   const _evWas=calEditId?JSON.parse(JSON.stringify(calEvents()[calEditId]||null)):null; if(typeof evHoldEntry==="function"&&!evHoldEntry(entry,_evWas)) return;   // ⏰ EVHOLD
+  if(typeof ptdEntry==="function") ptdEntry(entry,_evWas);   // 🥧 PARTYDISH
   if(typeof evDetEntry==="function") evDetEntry(entry,_evWas);   // 📋 EVDET
   if(typeof evGoEntry==="function") evGoEntry(entry,_evWas);   // 🚪 EVGO
   const id=calEditId||("ev_"+date.replace(/-/g,"")+"_"+Math.random().toString(36).slice(2,7));

@@ -393,6 +393,7 @@ function itemHTML(it){
   let b="";
   if(st==="todo")b='<button class="sn-go" onclick="snSched(\''+id+'\')">📅 Schedule</button>';
   else if(st==="sched")b='<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ Did it</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W.filter(w=>w.d>=today())[0].id)+'\')">↪ Move</button>'+tmBtn(it.id,W.filter(w=>w.d>=today())[0].id);   // SEASONTIME: ⏰ Time for the next day ahead
+  if(st==="sched")b+=ptAsk(it);   // PARTYDISH
   else if(st==="past")b='<button class="sn-go" onclick="snDid(\''+id+'\')">✓ Yes</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W[W.length-1].id)+'\')">↪ Move</button><button class="sn-tool" onclick="snSkip(\''+id+'\')">🌙</button>';
   else if(st==="skip")b='<button class="sn-tool" onclick="snUnskip(\''+id+'\')">↩ Bring back</button>';
   return '<div class="sn-item'+(st==="skip"||st==="done"?" dim":"")+'"><button class="sn-ib" onclick="snOpenIdea(\''+id+'\')">'
@@ -405,8 +406,20 @@ function extraChips(it){   // on an idea's row: what it still needs
   const S=ideaLines(it,"sup").filter(L=>{const x=supState(L);return x==="need"||x==="was";}).length,T=ideaLines(it,"todo").filter(L=>!tdDone(L)),late=T.some(L=>{const x=tdState(L);return x==="late"||x==="due";});
   const F=ideaLines(it,"food").length;   // SEASONFOOD: only when it has food — an idea with none looks as before
   const E=eatTxt(it);   // BIGMEAL: an idea with an eat time is a big meal — a chip; one with none looks as before
-  return (S?'<span class="sn-chip">🧺 '+S+' to get</span>':"")+(F?'<span class="sn-chip">🍿 '+F+' food</span>':"")+(E?'<span class="sn-chip">⏱ eat '+E+'</span>':"")+(T.length?'<span class="sn-chip'+(late?" warn":"")+'">✅ '+T.length+' to do</span>':"")+bookChip(it);
+  return (S?'<span class="sn-chip">🧺 '+S+' to get</span>':"")+(F?'<span class="sn-chip">🍿 '+F+' food</span>':"")+(E?'<span class="sn-chip">⏱ eat '+E+'</span>':"")+(T.length?'<span class="sn-chip'+(late?" warn":"")+'">✅ '+T.length+' to do</span>':"")+bookChip(it)+ptChip(it);
 }
+// PARTYDISH (her ask 2026-12-26): the dish this idea's next day takes. All of it is index.html's PARTYDISH + party.js; the record is on
+// the day's calendar event, so a 🤐 (no event) has none. An old index.html without it → nothing drawn.
+function ptIds(it){return keys(it.ev);}
+function ptChip(it){const x=typeof ptdIdeaDish==="function"?ptdIdeaDish(ptIds(it)):"";return x?'<span class="sn-chip">taking '+esc(x)+'</span>':"";}
+function ptAsk(it){const id=typeof ptdIdeaAsk==="function"?ptdIdeaAsk(ptIds(it)):"";return id?'<button class="sn-tool" onclick="ptdOpen(\''+esc(id)+'\')">🥧 Take anything?</button>':"";}   // on a get-together's row until it's answered
+function ptBox(it){
+  if(typeof ptdIdea!=="function")return "";const id=ptdIdea(ptIds(it));if(!id||it.skip||it.did)return "";
+  const x=ptdIdeaDish(ptIds(it)),no=((evs()[id]||{}).take||{}).a==="no";
+  return '<div class="sn-lab">🥧 Taking food?</div>'+(x?'<div class="sn-sub">'+esc(x)+'</div>':(no?'<div class="sn-sub">Not taking anything.</div>':""))
+    +'<div class="sn-acts"><button class="sn-tool" onclick="ptdOpen(\''+esc(id)+'\')">'+(x?"See it or change it":"Pick a dish to take")+'</button></div>';
+}
+window.snPartyRepaint=function(){if(onPage()&&snLoaded)draw();};
 // One supply line: ☐ have it · its name (tap to change) · 🛒 To the list. The "already on the list / in the pantry" say-so comes first.
 function supRow(L){
   const st=supState(L),a="'"+esc(L.sid)+"','"+esc(L.iid)+"','"+esc(L.id)+"'",ask=(snAsk&&snAsk.key===L.sid+"/"+L.iid+"/"+L.id)?snAsk:null;
@@ -580,6 +593,7 @@ function ideaSheet(){
     h+='<div class="sn-acts">'+(st==="skip"?"":'<button class="sn-go" onclick="snSched(\''+id+'\')">'+(W.length?"＋ Another day":"📅 Schedule")+'</button>')
       +(st==="done"?'<button class="sn-tool" onclick="snUndid(\''+id+'\')">↩ Not done after all</button>':(st==="skip"?"":'<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ We did it</button>'))
       +(st==="skip"?'<button class="sn-tool" onclick="snUnskip(\''+id+'\')">↩ Bring it back</button>':(st==="done"?"":'<button class="sn-tool" onclick="snSkip(\''+id+'\')">🌙 Not this year</button>'))+'</div>';
+    h+=ptBox(it);   // PARTYDISH
     // slice 2: 🎟 book by · 🧺 supplies · ✅ to-dos
     const SU=supSort(ideaLines(it,"sup")),TD=todoSort(ideaLines(it,"todo")).map(x=>x.L);
     h+='<div class="sn-lab">🎟 Book by <small>— tickets, a table, a sitter (optional)</small></div><div class="sn-form">'+field("bookBy","Book it by","","date")
