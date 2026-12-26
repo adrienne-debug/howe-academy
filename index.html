@@ -74370,7 +74370,7 @@ function svmMissing(){
 // Mom's Day ▸ School ▸ 🎚 Pace, on top of the page, and one note on Mom's Day that she can close for
 // good ("could it be b and a": one invite, and the survey always there). Nothing is written when the app loads.
 const SVY_USES=[["main","\u{1F3EB}","This is our main school","Lessons, notebooks and drill cards for the whole school day."],
-  ["beside","\u{1F4DA}","Beside our own curriculum","We have books we love. Fill in around them."],
+  ["beside","\u{1F4DA}","Beside our own curriculum","Plan and track our own books here. We\u2019ll fill in only where you have gaps."],
   ["extra","\u{1F392}","Extra practice for a child in school","A little each day, after school or over the summer."],
   ["light","\u{1F33F}","A light, child-led day","A few cards and a page or two. The rest of the day is ours."]];
 const SVY_DAYS=[["monday","Mon"],["tuesday","Tue"],["wednesday","Wed"],["thursday","Thu"],["friday","Fri"]];
@@ -74438,13 +74438,18 @@ function svyKidDraft(kid){
   const using=svyUsing(kid);
   const d={kid:kid,using:using,grade:g,min:min,pages:pages,pagesOn:pagesOn,short:short,days:days,subj:subj,own:own,level:level,start:!using};
   d.was={grade:g,min:min,pages:pages,short:short,days:Object.assign({},days)};
-  if(!using) svyStartAnswers(d,svyUse());
+  const gaps=svyUse()==="beside"&&svyGapsFam();
+  if(gaps&&!using&&!sv.subjects) SVM_ROWS.forEach(function(r){ subj[r[0]]="own"; own[r[0]]=false; });   // a child new to a planner-only family: our own books for everything
+  if(!using) svyStartAnswers(d,svyUse(),gaps);
+  d.hadGap=svyHasGap(d);
   return d;
 }
 // A NEW child's starting answers, from the grade and the family's use. A child already using the app is never given these.
-function svyStartAnswers(d,use){
+function svyStartAnswers(d,use,gaps){
   if(d.using) return;
-  const b=svyBand(d.grade), dc=svyDrillChoices(d.grade); if(!b||!dc.length){ d.min=null; return; }
+  const b=svyBand(d.grade), dc=svyDrillChoices(d.grade); if(!b||!dc.length){ d.min=null; if(gaps){ d.pages=null; d.short=false; d.start=false; } return; }
+  if(gaps){   // SVYGAPS: nothing of ours unless she named a hole; a hole brings the smaller amounts
+    const has=svyHasGap(d); d.min=has?dc[0]:null; d.pages=has?b.pages-1:null; d.short=false; d.start=has; return; }
   const lightUse=(use==="extra"||use==="light");
   d.min=lightUse?dc[0]:dc[1];
   d.pages=(use==="beside"||use==="light")?b.pages-1:b.pages;
@@ -74452,24 +74457,24 @@ function svyStartAnswers(d,use){
 }
 function svyNew(){
   const kids={}; svyKids().forEach(function(k){ kids[k]=svyKidDraft(k); });
-  return {step:1,use:svyUse(),faith:svyFaith(),kids:kids,kid:svyKids()[0]||"",tab:"all",saved:null};
+  return {step:1,use:svyUse(),faith:svyFaith(),kids:kids,kid:svyKids()[0]||"",tab:"all",saved:null,gapsOk:svyGapsFam(),full:false};
 }
 function svyD(i){ const k=svyKids()[i]; return (_svy&&k&&_svy.kids[k])||null; }
 // ── taps (each changes the answers on the screen only; nothing is saved until Save) ──
-function svyPickUse(v){ if(!_svy||!SVY_USES.some(function(u){ return u[0]===v; })) return; _svy.use=v;
-  Object.keys(_svy.kids).forEach(function(k){ svyStartAnswers(_svy.kids[k],v); }); svyDraw(); }
+function svyPickUse(v){ if(!_svy||!SVY_USES.some(function(u){ return u[0]===v; })) return; const was=svyGaps(); _svy.use=v; const now=svyGaps();
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; if(now!==was) svyGapSwap(d,now); svyStartAnswers(d,v,now); if(!now&&was&&!d.using) d.start=true; d.hadGap=svyHasGap(d); }); svyDraw(); }
 function svyPickFaith(v){ if(!_svy) return; _svy.faith=(v==="christian")?"christian":"secular"; svyDraw(); }
 function svyPickKid(i){ const k=svyKids()[i]; if(!_svy||!k) return; _svy.kid=k; svyDraw(); }
 function svyPickTab(i){ if(!_svy) return; const k=svyKids()[i]; _svy.tab=(i<0||!k)?"all":k; svyDraw(); }
 function svyPickGrade(i,v){ const d=svyD(i); if(!d) return; v=String(v||""); if(v&&NB_LEVEL_CHOICES.indexOf(v)<0) return;
-  d.grade=v; if(!d.using) svyStartAnswers(d,_svy.use); svyDraw(); }
+  d.grade=v; if(!d.using) svyStartAnswers(d,_svy.use,svyGaps()); svyDraw(); }
 function svyPickMin(i,m){ const d=svyD(i); m=parseInt(m,10); if(!d||!(m>=5)) return; d.min=m; svyDraw(); }
 function svyPickPages(i,n){ const d=svyD(i); n=parseInt(n,10); if(!d||!(n>=2&&n<=8)) return; d.pages=n; d.short=false; svyDraw(); }
 function svyPickShort(i,on){ const d=svyD(i); if(!d) return; d.short=(on===true); svyDraw(); }
 function svyPickDay(i,day){ const d=svyD(i); if(!d||!SVY_DAYS.some(function(x){ return x[0]===day; })) return; if(d.days[day]) delete d.days[day]; else d.days[day]=true; svyDraw(); }
 function svyPickSubject(i,row,v){ if(!_svy||!SVM_ROWS.some(function(r){ return r[0]===row; })) return; if(v!=="own"&&v!=="skip") v="ours";
   const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
-  ks.forEach(function(k){ const d=_svy.kids[k]; if(!d) return; d.subj[row]=v; if(v!=="own") d.own[row]=false; }); svyDraw(); }
+  ks.forEach(function(k){ const d=_svy.kids[k]; if(!d) return; d.subj[row]=v; if(v!=="own") d.own[row]=false; }); if(svyGaps()) svyGapSync(); svyDraw(); }
 function svyPickOwn(i,row,on){ if(!_svy) return; const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
   ks.forEach(function(k){ const d=_svy.kids[k]; if(d&&d.subj[row]==="own") d.own[row]=(on===true); }); svyDraw(); }
 function svyPickLevel(i,row,g){ const d=svyD(i); if(!d||!SVM_ROWS.some(function(r){ return r[0]===row; })) return; g=String(g||""); if(g&&NB_LEVEL_CHOICES.indexOf(g)<0) return;
@@ -74487,6 +74492,60 @@ function svyStartPlan(kid){
   }finally{ _svyPeek=false; }
   return out;
 }
+// SVYGAPS — the planner-only set-up, piece 1 (her plan 2026-12-25, "Planner-only set-up: build plan"; her send 2026-12-26: for a
+// new family that picks "Beside our own curriculum", set-up asks "Where are the holes you'd like help with?", shows only the
+// subjects the mom picks, and starts nothing else of ours; "None, we're all set" comes first). A hole is a subject on "Use yours";
+// every other subject is "We have our own" with none of our practice, so it uses the answers Save already writes. ONLY for a
+// family where no child was using the app before (or that has answered this question before: settings/setup/gaps = true, written
+// with the answers). A child already using the app keeps every answer and amount. Opening set-up again reads the saved rows back
+// as holes: a child with none gets no amounts and no start tick (before, such a child looked brand new and was offered everything).
+function svyGapsFam(){ try{ return (svyFam&&svyFam.gaps===true)||!svyKids().some(svyUsing); }catch(e){ return false; } }
+function svyGaps(){ return !!(_svy&&_svy.use==="beside"&&_svy.gapsOk); }
+function svyHasGap(d){ return SVM_ROWS.some(function(r){ return d.subj[r[0]]==="ours"; }); }
+// Her own taps win: the holes she picked are kept while she looks at another use on screen 1, and come back with "Beside".
+function svyGapSwap(d,on){
+  if(d.using) return; const cp=function(o){ return Object.assign({},o); };
+  if(on){ d.other={subj:cp(d.subj),own:cp(d.own)};
+    if(d.gapKeep){ d.subj=cp(d.gapKeep.subj); d.own=cp(d.gapKeep.own); } else SVM_ROWS.forEach(function(r){ d.subj[r[0]]="own"; d.own[r[0]]=false; }); }
+  else { d.gapKeep={subj:cp(d.subj),own:cp(d.own)};
+    if(d.other){ d.subj=cp(d.other.subj); d.own=cp(d.other.own); } else SVM_ROWS.forEach(function(r){ d.subj[r[0]]="ours"; d.own[r[0]]=false; }); }
+}
+// After a hole is added or taken away: a new child's amounts follow (none ↔ the smaller amounts), and for a child already on a
+// hole the start tick is on only while there is a NEW hole (so a new hole starts, and nothing else does).
+function svyGapSync(){
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], has=svyHasGap(d);
+    if(!d.using){ if(has!==d.hadGap) svyStartAnswers(d,"beside",true); }
+    else { const sv=svyKidSaved(k).subjects||{}; d.start=SVM_ROWS.some(function(r){ const w=sv[r[0]]; return d.subj[r[0]]==="ours"&&(w==="own"||w==="skip"); }); }
+    d.hadGap=has; });
+}
+function svyGapNone(){ if(!svyGaps()) return; Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; SVM_ROWS.forEach(function(r){ if(d.subj[r[0]]==="ours") d.subj[r[0]]="own"; }); }); svyGapSync(); svyDraw(); }
+function svyGapRow(row){ if(!svyGaps()||!SVM_ROWS.some(function(r){ return r[0]===row; })) return;
+  const ks=Object.keys(_svy.kids), on=ks.some(function(k){ return _svy.kids[k].subj[row]==="ours"; });
+  ks.forEach(function(k){ const d=_svy.kids[k]; if(on){ if(d.subj[row]==="ours") d.subj[row]="own"; } else { d.subj[row]="ours"; d.own[row]=false; } }); svyGapSync(); svyDraw(); }
+function svyGapKid(i,row){ const d=svyD(i); if(!svyGaps()||!d||!SVM_ROWS.some(function(r){ return r[0]===row; })) return;
+  if(d.subj[row]==="ours") d.subj[row]="own"; else { d.subj[row]="ours"; d.own[row]=false; } svyGapSync(); svyDraw(); }
+function svyFull(on){ if(!_svy) return; _svy.full=(on===true); svyDraw(); try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){} }
+function svyGapAmount(i){ const k=svyKids()[i]; if(!_svy||!k) return; _svy.kid=k; svyGo(2); }
+function svyGapLink(click,lbl){ return '<button onclick="'+click+'" style="margin-top:14px;background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:44px">'+lbl+'</button>'; }
+function svyGapBackHtml(){ return svyGaps()?svyGapLink("svyFull(false)","Back to the short list"):""; }
+function svyGapsHtml(){
+  const ks=svyKids(), none=!ks.some(function(k){ return svyHasGap(_svy.kids[k]); });
+  let h=svyH("Where are the holes you\u2019d like help with?","Your own books carry the day. Tap a subject only if you would like ours to fill it in.");
+  h+='<div style="display:grid;margin-top:12px">'+svyPill(none,"svyGapNone()","None, we\u2019re all set")+'</div>';
+  h+='<div id="svy-gap-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">'+SVM_ROWS.map(function(r){ const on=ks.some(function(k){ return _svy.kids[k].subj[r[0]]==="ours"; });
+    return svyPill(on,"svyGapRow('"+r[0]+"')",'<div style="font-size:18px;line-height:1.1">'+r[1]+'</div><div style="font-size:12px;overflow-wrap:anywhere">'+esc(r[2])+'</div>',';min-height:72px;padding:8px 4px'); }).join("")+'</div>';
+  let kept=[];
+  SVM_ROWS.forEach(function(r){ const key=r[0]; if(!ks.some(function(k){ return _svy.kids[k].subj[key]==="ours"; })){
+      ks.forEach(function(k){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }); return; }
+    h+='<div class="svy-gap-line" style="margin-top:10px;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;background:#fff"><div style="font-size:13px;font-weight:800;color:#1f2937">'+r[1]+' '+esc(r[2])+' for:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+
+      ks.map(function(k,i){ const on=_svy.kids[k].subj[key]==="ours";
+        if(!on){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }
+        return svyPill(on,"svyGapKid("+i+",'"+key+"')",esc(cap(k)),';min-height:44px;padding:6px 14px;border-radius:22px;font-size:12.5px'); }).join("")+'</div></div>'; });
+  if(kept.length) h+='<div style="margin-top:10px;font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">Work already begun stays on: '+kept.join(", ")+'. Taking a subject away here does not stop it. You can stop a unit on the Units page.</div>';
+  h+=svyGapLink("svyFull(true)","See every subject");
+  return h;
+}
+// SVYGAPS (end)
 // ── drawing ──
 function svyPill(on,click,inner,extra){
   return '<button onclick="'+click+'" aria-pressed="'+(on?"true":"false")+'" style="position:relative;min-height:56px;padding:10px 6px 8px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#1f2937;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer;line-height:1.25'+(extra||'')+'">'+inner+'</button>';
@@ -74513,14 +74572,17 @@ function svyUseHtml(){
 }
 function svyKidHtml(){
   const ks=svyKids(), k=_svy.kid, i=ks.indexOf(k), d=_svy.kids[k];
-  let h=svyH("Your children","Tell us each child\u2019s grade and how much to give them each day.");
+  const gapsKid=svyGaps()&&d&&!d.using;
+  let h=svyH("Your children",gapsKid?"Tell us each child\u2019s grade.":"Tell us each child\u2019s grade and how much to give them each day.");
   if(!d) return h+'<div style="margin-top:14px;font-size:13px;color:#6b7280">Add your children first: Mom\u2019s Day, School, Settings, Family.</div>';
   h+=svyKidTabs(k,"svyPickKid",false);
   if(d.using) h+='<div style="margin-top:10px;font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">'+esc(cap(k))+' already uses the app. The blue <b>Now</b> marks show what '+esc(cap(k))+' has today. Nothing changes unless you pick something else.</div>';
   h+=svyLabel("Grade")+'<select onchange="svyPickGrade('+i+',this.value)" style="margin-top:6px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:700;background:#fff">'+
     '<option value="">Pick a grade</option>'+NB_LEVEL_CHOICES.map(function(g){ return '<option value="'+g+'"'+(d.grade===g?' selected':'')+'>'+esc(nbLvLabel(g))+'</option>'; }).join("")+'</select>';
   const b=svyBand(d.grade); if(!b) return h+'<div style="margin-top:12px;font-size:12.5px;color:#6b7280">Pick a grade to see what we recommend.</div>';
+  if(gapsKid&&!svyHasGap(d)) return h+'<div id="svy-gap-none" style="margin-top:12px;font-size:12.5px;color:#6b7280;line-height:1.45">That is all we need for '+esc(cap(k))+'. Nothing of ours is planned. If you ask for help with a subject on the next screen, you can set how much here.</div>';
   const dc=svyDrillChoices(d.grade), w=d.was;
+  if(gapsKid) h+='<div style="margin-top:12px;font-size:12.5px;color:#374151;line-height:1.45">For the help you asked for: '+svyNames(d,"ours").join(", ")+'. It starts on the smaller amounts.</div>';
   h+=svyLabel("Drill cards each day")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">The cards '+esc(cap(k))+' practices on the tablet. This sets how many new cards come in.</div>';
   h+=svyRow3(dc.map(function(m,x){ return svyChoice(d.min===m,"svyPickMin("+i+","+m+")",SVY_LEVELS[x],"about "+m+" min",x===1,d.using&&w.min===m); }));
   if(d.using&&w.min!=null&&dc.indexOf(w.min)<0) h+='<div style="font-size:11.5px;color:#1e3a8a;margin-top:6px">Now: about '+w.min+' minutes a day'+(d.min===w.min?' (kept)':'')+'.</div>';
@@ -74599,12 +74661,16 @@ function svyPlanHtml(){
     const ours=svyNames(d,"ours"), own=svyNames(d,"own"), skip=svyNames(d,"skip"), ch=svyChanges(d), sp=svyStartPlan(k);
     const li=function(t){ return '<div style="font-size:12.5px;color:#1f2937;line-height:1.5;margin-top:4px">'+t+'</div>'; };
     let c='<div style="font-size:15px;font-weight:800;color:#17252A">'+esc(cap(k))+(d.grade?' \u00B7 '+esc(nbLvLabel(d.grade)):'')+'</div>';
+    const gk=svyGaps()&&!d.using, gNone=gk&&!ours.length;
+    if(gNone){ c+=li('<b>Your own books only.</b> Nothing of ours starts.')+(d.grade?'':li('No grade picked.'));
+      h+='<div style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff">'+c+'</div>'; return; }
     if(!d.grade) c+=li('No grade picked. Only the subject answers are saved for '+esc(cap(k))+'.');
-    else c+=li('<b>Each day:</b> '+svyDayLine(d,false));
-    c+=li('<b>Ours:</b> '+(ours.length?ours.join(", "):'none'))+(own.length?li('<b>Your own:</b> '+own.join(", ")):'')+(skip.length?li('<b>Skipped:</b> '+skip.join(", ")):'');
+    else c+=li('<b>Each day:</b> '+svyDayLine(d,false)+(gk?' <button onclick="svyGapAmount('+i+')" style="background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0">Change the amount</button>':''));
+    c+=li('<b>'+(gk?'Help from us':'Ours')+':</b> '+(ours.length?ours.join(", "):'none'))+(own.length?li('<b>Your own:</b> '+own.join(", ")):'')+(skip.length?li('<b>Skipped:</b> '+skip.join(", ")):'');
     if(d.using) c+=li('<b>Changes for '+esc(cap(k))+':</b> '+(ch.length?ch.join(" \u00B7 "):'none. '+esc(cap(k))+' keeps today\u2019s amounts.'));
     const what=(sp.notebook?['the '+esc(sp.notebook)+' notebook']:[]).concat(sp.units.map(esc));
-    if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.');
+    if(gk&&d.grade&&d.grade!==d.was.grade) c+=li('<b>'+(d.start?'Starts':'Could start')+':</b> the '+esc(nbLvLabel(d.grade))+' notebook and our units for '+ours.join(", ")+'. Nothing else of ours.');
+    else if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.');
     else if(what.length) c+=li('<b>'+(d.start?'Starts now':'Could start')+':</b> '+what.join(", "));
     else if(d.grade) c+=li('Nothing new to start. Pick units any time on the Units page.');
     if(d.grade&&(what.length||d.grade!==d.was.grade)) c+='<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;font-weight:700;color:#1f2937;min-height:44px;cursor:pointer"><input type="checkbox" onchange="svyPickStart('+i+',this.checked)"'+(d.start?' checked':'')+' style="width:20px;height:20px"> Start these for '+esc(cap(k))+' when I save</label>';
@@ -74634,7 +74700,7 @@ function svyDoneHtml(){
   return h;
 }
 function svyHtml(){
-  const st=_svy.step, n=4, body=(st===1)?svyUseHtml():(st===2)?svyKidHtml():(st===3)?svySubjectsHtml():(st===4)?svyPlanHtml():svyDoneHtml();
+  const st=_svy.step, n=4, body=(st===1)?svyUseHtml():(st===2)?svyKidHtml():(st===3)?((svyGaps()&&!_svy.full)?svyGapsHtml():svySubjectsHtml()+svyGapBackHtml()):(st===4)?svyPlanHtml():svyDoneHtml();
   const dots=(st<=n)?'<div style="display:flex;gap:5px;align-items:center">'+[1,2,3,4].map(function(x){ return '<span style="width:'+(x===st?22:8)+'px;height:8px;border-radius:5px;background:'+(x<=st?'#2B7A78':'#d1d5db')+'"></span>'; }).join("")+'<span style="font-size:11px;color:#6b7280;margin-left:6px">'+st+' of '+n+'</span></div>':'<span></span>';
   const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:10px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #d1d5db')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+lbl+'</button>'; };
   const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()",_svy.busy?"Getting ready\u2026":"Save",true):btn("svyGo("+(st+1)+")","Next",true));
@@ -74669,6 +74735,7 @@ function svySavePaths(now){
   if(_svy.use&&_svy.use!==svyFam.use) p["settings/setup/use"]=_svy.use;
   if(_svy.faith!==svyFam.faith) p["settings/setup/faith"]=_svy.faith;
   p["settings/setup/doneAt"]=now;
+  if(svyGaps()&&svyFam.gaps!==true) p["settings/setup/gaps"]=true;   // SVYGAPS: this family answered the holes question
   Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], sv=svyKidSaved(k);
     SVM_ROWS.forEach(function(r){ const key=r[0], was=(sv.subjects||{})[key], v=d.subj[key];
       if(v==="ours"){ if(was!=null) p["notebookSettings/"+k+"/setup/subjects/"+key]=null; }
