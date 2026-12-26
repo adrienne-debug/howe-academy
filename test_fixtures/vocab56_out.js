@@ -13,6 +13,7 @@
 function once(s, t, what) { const a = s.indexOf(t); if (a < 0 || s.indexOf(t, a + 1) >= 0) throw new Error("vocab56_out: " + what + " not found once"); return a; }
 function swap(s, now, was, what) { const a = once(s, now, what); return s.slice(0, a) + was + s.slice(a + now.length); }
 function out(s) {
+  s = require("./lin_vocab_out.js").out(s);   // the 6th grader's hook-up row rides on this block: it comes out first
   const A = "// VOCAB56_START", B = "// VOCAB56_END\n";
   if (s.indexOf(A) < 0) return s;
   const a = once(s, A, "VOCAB56_START"), b = once(s, B, "VOCAB56_END");
