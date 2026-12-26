@@ -193,5 +193,38 @@ console.log("(i) step 5: a fun set rides with the brain break");
   ok("a fun set with a key by mistake still shows no key to the child", nums(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("fn", "Coloring", null, { kind: "fun" })] })).student, "fnKEY").length === 0);
 }
 
+console.log("(j) step 6: a page of boxes");
+{
+  const A = () => setOf("aa", "Math review"), B = () => setOf("bb", "Maps", null, { dayAns: null, ansMeta: null }), C = () => setOf("cc", "Coloring", null, { kind: "fun", dayAns: null, ansMeta: null });
+  const box = (extra) => Object.assign({ id: "bx", title: "Morning mix", on: true, layout: "2", boxes: ["aa", "bb"] }, extra || {});
+  const sheets = (h) => h.split('<div class="page"').slice(1).filter((p) => /data-myp-box="1"/.test(p));
+  const inBox = (p, id) => (new RegExp("SET" + id + "x(\\d+)END").exec(p) || [])[1];
+  for (const [kid, grade] of [["ann", "1"], ["lucy", ""], ["ellis", ""], ["julian", ""], ["zed", ""], ["bea", "4"]]) {
+    const base = NB.generate(kid, ctxFor(kid, grade, { nbPageTags: true })), o = NB.generate(kid, ctxFor(kid, grade, { nbPageTags: true, myPages: [A(), B()], myBoxes: [box()] })), sh = sheets(o.student);
+    ok(kid + ": five sheets, each with page n of both sets, and neither set prints a page of its own", sh.length === 5 && sh.every((p, i) => inBox(p, "aa") === String(i + 1) && inBox(p, "bb") === String(i + 1)) && o.student.split('<div class="page"').length === base.student.split('<div class="page"').length + 5 &&
+      JSON.stringify(o.myPages.cursors) === JSON.stringify({ aa: { week: 18, day: 1, adv: 5, from: 18 }, bb: { week: 18, day: 1, adv: 5, from: 18 } }), [sh.length, o.myPages]);
+  }
+  const o2 = NB.generate("ann", ctxFor("ann", "1", { nbPageTags: true, myPages: [A(), B()], myBoxes: [box()] })), ord = o2.student.split('<div class="page"').slice(1).map((pg) => { const m = /^ data-nb-day="([^"]*)" data-nb-name="([^"]*)"/.exec(pg); return m ? m[1] + ":" + m[2] : "-"; });
+  ok("the sheet sits right behind each day's Daily page, tagged with the page's name", ["monday", "wednesday", "friday"].every((d) => ord[ord.indexOf(d + ":📎 Morning mix") - 1] === d + ":Daily page"));
+  ok("the answer key of a set in a box still prints in the parent book, never on the sheet", /Answer key · pages 1–4/.test(o2.parent) && nums(o2.student, "aaKEY").length === 0);
+  const three = sheets(NB.generate("ann", ctxFor("ann", "1", { myPages: [A(), B(), C()], myBoxes: [box({ layout: "3", boxes: ["cc", "aa", "bb"] })] })).student);
+  ok("one big, two small: three boxes, the first spans the sheet, a fun set can sit in a box", three.length === 5 && (three[0].match(/data-myp-box=/g) || []).length === 3 && /data-myp-box="1" style="grid-column:1 \/ 3;/.test(three[0]) && inBox(three[0], "cc") === "1" && !/data-myp-box="2" style="grid-column/.test(three[0]));
+  const four = sheets(NB.generate("ann", ctxFor("ann", "1", { myPages: [A(), B()], myBoxes: [box({ layout: "4", boxes: ["aa", "", "bb"] })] })).student);
+  ok("four boxes with empty ones: four boxes drawn, two filled", (four[0].match(/data-myp-box=/g) || []).length === 4 && (four[0].match(/<img /g) || []).length === 2);
+  const mw = NB.generate("ann", ctxFor("ann", "1", { myPages: [A(), B()], myBoxes: [box({ days: ["monday", "wednesday"] })] }));
+  ok("a page of boxes with its own days: two sheets, pages 1 and 2, the place moves on by two", sheets(mw.student).length === 2 && inBox(sheets(mw.student)[1], "aa") === "2" && mw.myPages.cursors.aa.adv === 2);
+  const uneven = sheets(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("aa", "Math review", { week: 18, day: 10, adv: 5, from: 1 }), B()], myBoxes: [box()] })).student);
+  ok("each set keeps its own place; a set that runs out leaves its box empty and the sheet still prints", uneven.length === 5 && inBox(uneven[0], "aa") === "10" && inBox(uneven[0], "bb") === "1" && inBox(uneven[2], "aa") === "12" && inBox(uneven[3], "aa") === undefined && inBox(uneven[3], "bb") === "4");
+  const two = NB.generate("ann", ctxFor("ann", "1", { myPages: [A(), B(), C()], myBoxes: [box(), box({ id: "b2", title: "Second", boxes: ["aa", "cc"] })] }));
+  ok("a set named by two pages of boxes prints in the first only", sheets(two.student).length === 10 && sheets(two.student).filter((p) => inBox(p, "aa")).length === 5 && JSON.stringify(nums(two.student, "aa")) === "[1,2,3,4,5]");
+  const alone = both(NB.generate("ann", ctxFor("ann", "1", { myPages: [A(), B()] })));
+  for (const off of [null, [], [box({ on: false })], [box({ id: "bad id!" })], [box({ boxes: ["zz", "yy"] })], [box({ boxes: null })], "x", [7, null]]) {
+    ok("myBoxes " + JSON.stringify(off).slice(0, 40) + ": the sets print as pages of their own, as before", both(NB.generate("ann", ctxFor("ann", "1", { myPages: [A(), B()], myBoxes: off }))) === alone);
+  }
+  ok("pages of boxes with no sets at all change nothing", both(NB.generate("ann", ctxFor("ann", "1", { myBoxes: [box()] }))) === both(NB.generate("ann", ctxFor("ann", "1"))));
+  const evil = sheets(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("aa", "<b>x</b>"), B()], myBoxes: [box({ title: '<script>1</script>"' })] })).student)[0];
+  ok("the page's name and the sets' names are shown as words", evil.indexOf("<script>1") < 0 && evil.indexOf("&lt;script&gt;1&lt;/script&gt;&quot;") >= 0 && evil.indexOf("<b>x</b>") < 0);
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

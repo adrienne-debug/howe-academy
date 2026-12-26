@@ -75832,7 +75832,12 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 // all kids"): the add form asks "What is it? A learning page / A fun page". A fun set is saved with kind:"fun" and no key. The
 // builder prints it right behind the day's Brain break page, beside it (the built-in page stays: the pick 2026-12-25, "in its
 // place" can be added later), on the set's days.
-// Not built yet: the page of boxes. A page a family bought stays in that family's own app data.
+// Step 6, pages of boxes (her words 2026-12-24: "hers has multiple different things feeding into one page that take up a little
+// block. So maybe it has a builder where you can pick how many pages per page … make boxes and blow up one bigger than the
+// other"): 🧩 Pages of boxes on the card, once a child has two sets. A page of boxes is notebookSettings/<kid>/myBoxes/<id> =
+// { title, on, layout:"2"|"3"|"4", boxes:[setId,…], days }. Mom picks the layout and which set fills each box; the builder
+// prints one sheet behind each day's page with the next page of each set in its box. A set in a box that is on no longer prints
+// as a page of its own. Each tap writes the new record or one field of it; Remove takes only that record. A page a family bought stays in that family's own app data.
 // Step 3, answer keys (her words 2026-12-24: "if it has answer keys like I do for Ellis and Lincoln, for it to show the side by
 // side … and link them up for them, so it could go into the parent part of the notebook"): the add form also takes "the answer
 // key is pages … to …". The key pages are pictures at notebookBookPages/<book>/ans/<k>, the book's record gains keys (how many)
@@ -75901,6 +75906,104 @@ function mywStep(kid,id,delta){
   mywPut(kid,id,"cursor",{week:wk,day:day,adv:mywWeekLen(S),from:mywFrom(S.cursor,wk)}); mywRedraw();
 }
 function mywKeep(){ _mywAsk=""; mywRedraw(); }
+// ── step 6, pages of boxes: several sets share one sheet ──
+const MYW_LAYOUTS=[["2","Two halves",2],["3","One big, two small",3],["4","Four boxes",4]];
+function mywBoxRaw(kid){ try{ const m=(((notebookSettings||{})[kid])||{}).myBoxes; return (m&&typeof m==="object")?m:{}; }catch(e){ return {}; } }
+function mywBoxSlots(layout){ const L=MYW_LAYOUTS.find(function(x){ return x[0]===String(layout); }); return L?L[2]:2; }
+// the child's pages of boxes, oldest first; boxes is always as long as the layout, "" = an empty box
+function mywBoxList(kid){
+  const raw=mywBoxRaw(kid), out=[];
+  Object.keys(raw).sort().forEach(function(id){
+    const b=raw[id]; if(!b||typeof b!=="object"||!MYW_ID.test(id)) return;
+    const layout=MYW_LAYOUTS.some(function(x){ return x[0]===String(b.layout); })?String(b.layout):"2", n=mywBoxSlots(layout);
+    const src=Array.isArray(b.boxes)?b.boxes:(b.boxes&&typeof b.boxes==="object")?Object.keys(b.boxes).reduce(function(a,k){ a[k]=b.boxes[k]; return a; },[]):[], boxes=[];
+    for(let i=0;i<n;i++){ const v=String(src[i]==null?"":src[i]); boxes.push(MYW_ID.test(v)?v:""); }
+    out.push({ id:id, title:String(b.title||"Page of boxes").slice(0,60), on:b.on===true, layout:layout, boxes:boxes, days:mywDaysOf(b.days) });
+  });
+  return out;
+}
+function mywBoxFind(kid,id){ return mywBoxList(kid).find(function(B){ return B.id===id; })||null; }
+// which page of boxes a set prints in (the first one that is on and names it, as the builder reads it)
+function mywBoxedBy(kid){ const o={}; mywBoxList(kid).forEach(function(B){ if(B.on) B.boxes.forEach(function(v){ if(v&&!o[v]) o[v]=B; }); }); return o; }
+function mywBoxPut(kid,id,field,val){   // one field of one page of boxes that is already saved
+  const m=mywBoxRaw(kid); if(!m[id]||typeof m[id]!=="object") return false;
+  if(val===null) delete m[id][field]; else m[id][field]=val;
+  mywKeepLocal();
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/myBoxes/"+id+"/"+field).set(val); }catch(e){}   // one field, one path
+  return true;
+}
+function mywBoxNew(kid){
+  if(!momHere()) return; const L=mywList(kid); if(L.length<2) return;
+  const id=Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), rec={title:"Page of boxes",on:true,layout:"2",boxes:[L[0].id,L[1].id]};
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(!notebookSettings[kid].myBoxes||typeof notebookSettings[kid].myBoxes!=="object") notebookSettings[kid].myBoxes={};
+  notebookSettings[kid].myBoxes[id]=rec; mywKeepLocal();
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/myBoxes/"+id).set(rec); }catch(e){}   // the new record, one path
+  mywRedraw();
+}
+function mywBoxToggle(kid,id){ if(!momHere()) return; const B=mywBoxFind(kid,id); if(!B) return; mywBoxPut(kid,id,"on",!B.on); mywRedraw(); }
+function mywBoxLayout(kid,id,layout){
+  if(!momHere()) return; const B=mywBoxFind(kid,id); layout=String(layout); if(!B||B.layout===layout||!MYW_LAYOUTS.some(function(x){ return x[0]===layout; })) return;
+  const n=mywBoxSlots(layout), boxes=[]; for(let i=0;i<n;i++) boxes.push(B.boxes[i]||"");
+  mywBoxPut(kid,id,"layout",layout); mywBoxPut(kid,id,"boxes",boxes); mywRedraw();
+}
+// a set into a box: a set sits in one box of a page, so the box it was in is emptied
+function mywBoxSlot(kid,id,i,setId){
+  if(!momHere()) return; const B=mywBoxFind(kid,id); i=parseInt(i,10); setId=String(setId||"");
+  if(!B||!(i>=0&&i<B.boxes.length)||(setId&&!mywFind(kid,setId))) return;
+  const boxes=B.boxes.map(function(v,j){ return j===i?setId:(setId&&v===setId?"":v); });
+  mywBoxPut(kid,id,"boxes",boxes); mywRedraw();
+}
+function mywBoxName(kid,id,val){ if(!momHere()) return; const t=String(val==null?"":val).trim().slice(0,60); if(!t||!mywBoxFind(kid,id)) return; mywBoxPut(kid,id,"title",t); }
+function mywBoxDay(kid,id,day){
+  if(!momHere()) return; const B=mywBoxFind(kid,id); if(!B||!MYW_DAYS.some(function(d){ return d[0]===day; })) return;
+  const all=MYW_DAYS.map(function(d){ return d[0]; }), now=B.days||all, next=all.filter(function(d){ return d===day?now.indexOf(d)<0:now.indexOf(d)>=0; });
+  if(!next.length) return;
+  mywBoxPut(kid,id,"days",next.length===all.length?null:next); mywRedraw();
+}
+function mywBoxRemove(kid,id){
+  if(!momHere()) return; if(!mywBoxFind(kid,id)) return;
+  if(_mywAsk!==kid+"/box/"+id){ _mywAsk=kid+"/box/"+id; mywRedraw(); return; }   // the first tap only asks
+  _mywAsk=""; delete mywBoxRaw(kid)[id]; mywKeepLocal();
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/myBoxes/"+id).remove(); }catch(e){}   // the page of boxes only: its sets and their pictures stay
+  mywRedraw();
+}
+function mywBoxIcon(layout,on){ const c=on?'#fff':'#64748b', cell=function(st){ return '<span style="display:block;border:1.5px solid '+c+';border-radius:2px;'+st+'"></span>'; };
+  const g=layout==="2"?'grid-template-rows:1fr 1fr':layout==="3"?'grid-template-columns:1fr 1fr;grid-template-rows:3fr 2fr':'grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr';
+  return '<span style="display:inline-grid;'+g+';gap:2px;width:20px;height:26px;vertical-align:middle">'+(layout==="2"?cell("")+cell(""):layout==="3"?cell("grid-column:1 / 3")+cell("")+cell(""):cell("")+cell("")+cell("")+cell(""))+'</span>'; }
+function mywBoxesHtml(kid,sets){
+  const arg=mywArg(kid), F="font-family:'DM Sans',sans-serif", L=mywBoxList(kid);
+  const rows=L.map(function(B){
+    const call="'"+arg+"','"+B.id+"'", asked=(_mywAsk===kid+"/box/"+B.id);
+    const picks=B.boxes.map(function(v,i){ const label=(B.layout==="3"&&i===0)?'Big box':'Box '+(i+1);
+      return '<label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#1f2937"><span style="font-weight:800;min-width:52px">'+label+'</span>'+
+        '<select onchange="mywBoxSlot('+call+','+i+',this.value)" style="flex:1;min-width:0;max-width:260px;padding:5px 6px;border:1.5px solid #bfdbfe;border-radius:8px;font-size:12px;'+F+'">'+
+          '<option value=""'+(v&&sets.some(function(S){ return S.id===v; })?'':' selected')+'>Empty</option>'+
+          sets.map(function(S){ return '<option value="'+S.id+'"'+(S.id===v?' selected':'')+'>'+esc(S.title)+(S.on?'':' (off)')+'</option>'; }).join("")+'</select></label>'; }).join("");
+    return '<div class="myw-box" style="display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid #dbeafe">'+
+      '<button onclick="mywBoxToggle('+call+')" title="'+(B.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(B.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0;margin-top:4px"><span style="position:absolute;top:2px;'+(B.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
+      '<div style="flex:1;min-width:0">'+
+        '<input type="text" maxlength="60" value="'+esc(B.title)+'" onchange="mywBoxName('+call+',this.value)" title="The name printed at the top of the page" style="width:100%;max-width:300px;box-sizing:border-box;padding:5px 8px;border:1.5px solid #bfdbfe;border-radius:8px;font-size:12.5px;font-weight:800;color:#1f2937;'+F+'">'+
+        '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:3px">'+(B.on?'One sheet behind each day’s page. Each box shows the next page of its set, so the sets below share a sheet.':'Off. Its sets print as pages of their own again.')+'</div>'+
+        '<div class="myw-layouts" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px"><span style="font-size:11px;font-weight:800;color:#1f2937;margin-right:2px">Layout</span>'+
+          MYW_LAYOUTS.map(function(x){ const on=(B.layout===x[0]); return '<button onclick="mywBoxLayout('+call+',\''+x[0]+'\')" title="'+x[1]+'" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:9px;border:1.5px solid '+(on?'#2563eb':'#d1d5db')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#6b7280')+';font-size:11px;font-weight:800;cursor:pointer;'+F+'">'+mywBoxIcon(x[0],on)+x[1]+'</button>'; }).join("")+'</div>'+
+        '<div style="display:flex;flex-direction:column;gap:5px;margin-top:7px">'+picks+'</div>'+
+        '<div class="myw-days" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px"><span style="font-size:11px;font-weight:800;color:#1f2937;margin-right:2px">Prints on</span>'+
+          MYW_DAYS.map(function(d){ const on=!B.days||B.days.indexOf(d[0])>=0, last=on&&B.days&&B.days.length===1;
+            return '<button '+(last?'disabled':'onclick="mywBoxDay('+call+',\''+d[0]+'\')"')+' style="padding:4px 9px;border-radius:20px;border:1.5px solid '+(on?'#2563eb':'#d1d5db')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#6b7280')+';font-size:11px;font-weight:800;cursor:'+(last?'default':'pointer')+';'+F+'">'+d[1]+'</button>'; }).join("")+'</div>'+
+        (asked?'<div style="margin-top:7px;padding:7px 9px;border-radius:9px;background:#fef2f2;border:1.5px solid #fecaca;font-size:11.5px;line-height:1.45;color:#7f1d1d">Remove this page of boxes? Its sets and their pictures stay. '+
+          '<button onclick="mywBoxRemove('+call+')" style="margin-left:6px;padding:4px 10px;border-radius:8px;border:none;background:#b91c1c;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">Yes, remove</button> '+
+          '<button onclick="mywKeep()" style="padding:4px 10px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">Keep it</button></div>':'')+
+      '</div>'+
+      (asked?'':'<button onclick="mywBoxRemove('+call+')" title="Remove this page of boxes" style="flex-shrink:0;padding:5px 9px;border-radius:8px;border:1.5px solid #e5e7eb;background:#fff;color:#6b7280;font-size:11px;font-weight:700;cursor:pointer;'+F+'">Remove</button>')+
+      '</div>';
+  }).join("");
+  if(!rows&&sets.length<2) return "";
+  return '<div id="myw-boxes" style="margin-top:12px;padding-top:10px;border-top:2px solid #bfdbfe">'+
+    '<div style="font-size:12.5px;font-weight:800;color:#1e3a8a">🧩 Pages of boxes</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 '+(rows?'8px':'0')+'">Put several of the sets above on one sheet, each in its own box, one box bigger if you like.</div>'+rows+
+    (sets.length>=2?'<button onclick="mywBoxNew(\''+arg+'\')" style="margin-top:8px;padding:7px 13px;border-radius:9px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-size:12px;font-weight:800;cursor:pointer;'+F+'">＋ Make a page of boxes</button>':'')+'</div>';
+}
 function mywRemove(kid,id){
   if(!momHere()) return; const S=mywFind(kid,id); if(!S) return;
   if(_mywAsk!==kid+"/"+id){ _mywAsk=kid+"/"+id; mywRedraw(); return; }   // the first tap only asks
@@ -76050,9 +76153,11 @@ function mywCardHtml(kid){
     if(typeof mdFrameOn!=="function"||!mdFrameOn("notebook")) return "";
     const arg=mywArg(kid), nm=esc(cap(kid)), L=mywList(kid), D=(_mywDraft&&_mywDraft.kid===kid)?_mywDraft:null, F="font-family:'DM Sans',sans-serif";
     const btn=function(on,label,title,ok){ return '<button '+(ok?'onclick="'+on+'"':'disabled')+' title="'+title+'" style="width:28px;height:28px;border-radius:8px;border:1.5px solid #bfdbfe;background:#fff;font-size:15px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0;color:#1e3a8a">'+label+'</button>'; };
+    const boxedBy=mywBoxedBy(kid);
     const rows=L.map(function(S){
       const st=mywStart(S), call="'"+arg+"','"+S.id+"'", asked=(_mywAsk===kid+"/"+S.id), keyOpen=!!(S.keys&&_mywKey&&_mywKey.kid===kid&&_mywKey.id===S.id);
-      const where=(S.fun&&S.on)?(st<1?'It has not started yet for the week you are building.':st>S.total?'Every page has had its day. Tap − to print some again.':
+      const inBox=boxedBy[S.id];
+      const where=(inBox&&S.on)?('It prints in a box of <b style="color:#1f2937">'+esc(inBox.title)+'</b> below, starting at page '+(st<1?1:st)+' of '+S.total+' this week.'):(S.fun&&S.on)?(st<1?'It has not started yet for the week you are building.':st>S.total?'Every page has had its day. Tap − to print some again.':
           'A fun page. It prints right behind the brain break page on the days below, starting at <b style="color:#1f2937">page '+st+'</b> of '+S.total+' this week. A day with no brain break page puts it at the back of the notebook.'):!S.on?'Off. It waits at its place and goes on from there when you turn it back on.':
         st<1?'It has not started yet for the week you are building.':
         st>S.total?'Every page has had its day. Tap − to print some again.':
@@ -76106,7 +76211,7 @@ function mywCardHtml(kid){
     return '<div id="myw-card" style="margin-top:14px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:12px 14px">'+
       '<div style="font-size:13px;font-weight:800;color:#1e3a8a">📎 My pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#bfdbfe;color:#1e3a8a;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 '+(L.length?'8px':'0')+'">Your own PDF pages in '+nm+'’s notebook. One page of a set prints behind each day’s page, in order, a new page every school day. Add only pages you may copy for your own family; they stay in your family’s app.</div>'+
-      rows+form+add+'</div>';
+      rows+form+add+mywBoxesHtml(kid,L)+'</div>';
   }catch(e){ return ""; }
 }
 // ── the hand-over to the builder ──
@@ -76139,7 +76244,8 @@ function mywPersist(kid,out){
 }
 const mywNbContext0=haNbContext;
 haNbContext=function(kid){ const c=mywNbContext0(kid);
-  try{ if(c&&typeof c==="object"){ const L=mywCtx(kid); if(L.length) c.myPages=L; } }catch(e){}   // no set that is on: the context is what it was
+  try{ if(c&&typeof c==="object"){ const L=mywCtx(kid); if(L.length){ c.myPages=L;
+    const B=mywBoxList(kid).filter(function(b){ return b.on; }).map(function(b){ return { id:b.id, title:b.title, on:true, layout:b.layout, boxes:b.boxes.slice(), days:b.days }; }); if(B.length) c.myBoxes=B; } } }catch(e){}   // no set that is on: the context is what it was
   return c; };
 const mywDgPrefetch0=nbDgPrefetch;
 nbDgPrefetch=async function(kid){ let err=null;

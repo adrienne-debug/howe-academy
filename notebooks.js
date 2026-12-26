@@ -637,6 +637,11 @@
   //  • Step 5 (her words 2026-12-24: "let's add this into a custom brain break page like Lucy", "for like Julian and for all
   //    kids"): kind "fun" is a set of fun pages (coloring, mazes, puzzles). It rides right behind the day's Brain break page
   //    (beside it: the built-in page stays) on the set's days; a notebook with no brain break gets it after its own pages.
+  //  • Step 6 (her words 2026-12-24: "hers has multiple different things feeding into one page that take up a little block. So
+  //    maybe it has a builder where you can pick how many pages per page … make boxes and blow up one bigger than the other"):
+  //    ctx.myBoxes = [ { id, title, on, layout:"2"|"3"|"4", boxes:[setId,…], days } ]. A page of boxes prints behind the Daily
+  //    page; each box shows the next page of its set (in "3" the first box is the big one). A set in a box no longer prints as
+  //    a page of its own; its place moves on as before, by the days its page of boxes printed.
   // Pictures are data URIs or https only; a title is the family's own words and is escaped. Nothing here reads or writes saved data.
   var MYP_THEME = { accent: "#2563eb", ink: "#0f172a", muted: "#64748b", font: "'DM Sans','Nunito',Arial,sans-serif", bg: "#eff6ff" };
   function mypEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -670,16 +675,62 @@
     var sets = mypSets(ctx); if (!sets.length) return ctx;
     var wk = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
     var G = ctx.weekData ? (Array.isArray(ctx.weekData) ? ctx.weekData[0] : ctx.weekData) : null, dates = (G && G.dates) || {};
-    return Object.assign({}, ctx, { _myp: { wk: wk, dates: dates, sets: sets.map(function (s) {
+    var made = sets.map(function (s) {
       var total = parseInt(s.total, 10); if (!(total > 0)) total = Object.keys((s.pages && s.pages.day) || {}).length;
       var own = mypList(s.days).filter(function (d) { return NB_TAG_DAYS.indexOf(d) >= 0; });   // step 4: days:["monday","wednesday"] = only those days; none named = every school day
       return { id: String(s.id), title: String(s.title == null || s.title === "" ? "My pages" : s.title), src: s, total: total, fun: s.kind === "fun", days: own.length ? own : null, start: total > 0 ? dgStart(s.cursor, wk, total) : 0, byDay: {}, order: [], ns: [], over: 0 };
-    }) } });
+    });
+    // step 6, pages of boxes: each box holds one set; a set in a box prints there and not as a page of its own (the first page of boxes that names it has it)
+    var boxes = mypList(ctx.myBoxes).filter(function (b) { return b && typeof b === "object" && b.on !== false && /^[A-Za-z0-9_-]{1,40}$/.test(String(b.id == null ? "" : b.id)); }).map(function (b) {
+      var n = MYP_LAYOUTS[String(b.layout)] ? String(b.layout) : "2", own = mypList(b.days).filter(function (d) { return NB_TAG_DAYS.indexOf(d) >= 0; }), slots = [], ids = mypList(b.boxes);
+      for (var i = 0; i < MYP_LAYOUTS[n].n; i++) { var S = null; for (var j = 0; j < made.length; j++) if (made[j].id === String(ids[i]) && !made[j].boxed) { S = made[j]; S.boxed = true; break; } slots.push(S); }
+      return { id: String(b.id), title: String(b.title == null || b.title === "" ? "My page of boxes" : b.title), layout: n, days: own.length ? own : null, slots: slots, placed: false };
+    }).filter(function (B) { return B.slots.some(Boolean); });
+    return Object.assign({}, ctx, { _myp: { wk: wk, dates: dates, sets: made, boxes: boxes } });
+  }
+  var MYP_LAYOUTS = {   // the grid of each layout; in "3" the first box is the big one
+    "2": { n: 2, grid: "grid-template-columns:1fr;grid-template-rows:1fr 1fr;", big: -1 },
+    "3": { n: 3, grid: "grid-template-columns:1fr 1fr;grid-template-rows:3fr 2fr;", big: 0 },
+    "4": { n: 4, grid: "grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;", big: -1 }
+  };
+  // the next page of a set for a day (0 = none): the same day asked twice gives the same page
+  function mypTake(S, day) {
+    if (S.start < 1) return 0;
+    var n = S.byDay[day];
+    if (n == null) { n = S.start + S.order.length; if (n > S.total) { S.over++; return 0; } S.byDay[day] = n; S.order.push(day); S.ns.push(n); }
+    return n;
+  }
+  function mypBoxPage(B, cells, d, wk) {
+    var L = MYP_LAYOUTS[B.layout], t = mypEsc(B.title);
+    var grid = cells.map(function (c, i) {
+      var span = (L.big === i) ? "grid-column:1 / 3;" : "", inner = "";
+      if (c && c.n) { var st = mypEsc(c.S.title), u = mypUrl(c.url);
+        inner = '<div style="flex-shrink:0;font-family:' + MYP_THEME.font + ';font-size:8px;font-weight:700;color:' + MYP_THEME.muted + ';letter-spacing:0.04em;padding:0 2px 2px;">' + st + ' · page ' + c.n + '</div>' +
+          '<div style="flex:1;min-height:0;position:relative;">' + (u ? '<img src="' + u + '" alt="' + st + ' page ' + c.n + '" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block;"/>' :
+            '<div style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:' + MYP_THEME.font + ';font-size:10px;color:' + MYP_THEME.muted + ';">' + st + '<br>page ' + c.n + '<br>the picture did not load</div>') + '</div>'; }
+      return '<div data-myp-box="' + (i + 1) + '" style="' + span + 'min-width:0;min-height:0;display:flex;flex-direction:column;border:1.5px solid #cbd5e1;border-radius:8px;padding:4px;box-sizing:border-box;overflow:hidden;">' + inner + '</div>';
+    }).join("");
+    return dgSheet(t + " · " + cap(d.day),
+      dgStripHtml(MYP_THEME, "📎 " + t, cap(d.day) + (d.date ? " · " + mypEsc(d.date) : "") + " · Week " + wk) +
+      '<div style="flex:1;min-height:0;display:grid;' + L.grid + 'gap:8px;margin-top:6px;">' + grid + '</div>');
+  }
+  // one school day's pages of boxes: each box takes the next page of its set
+  function mypBoxPages(ctx, M, day, tag, only) {
+    var out = [];
+    (only || M.boxes || []).forEach(function (B) {
+      if (B.days && B.days.indexOf(day) < 0) return;
+      var cells = B.slots.map(function (S) { if (!S) return null; var n = mypTake(S, day), imgs = (S.src.pages && S.src.pages.day) || {}; return n ? { S: S, n: n, url: imgs[n] || imgs[String(n)] || "" } : null; });
+      if (!cells.some(Boolean)) return;
+      if (!only) B.placed = true;
+      out.push(tag(ctx, mypBoxPage(B, cells, { day: day, date: String(M.dates[day] || "") }, M.wk), day, "📎 " + B.title));
+    });
+    return out.join("\n\n");
   }
   // one school day's pages, every set in turn; a day asked for twice gets the same page twice
   function mypDayPages(ctx, M, day, tag, fun, only) {   // fun: true = the fun sets, false = the learning sets, null = both; only: just these sets
     var out = [];
     (only || M.sets).forEach(function (S) {
+      if (S.boxed) return;   // step 6: it prints in its box
       if (fun != null && S.fun !== fun) return;
       if (S.start < 1) return;   // before this set started (or an empty set): nothing prints, nothing is stored
       if (S.days && S.days.indexOf(day) < 0) return;   // step 4: a set with its own days rests on the others, and skips no page
@@ -698,6 +749,7 @@
       var out = mypTag0(ctx, html, day, name), M = ctx && ctx._myp;
       if (!M || (name !== "Daily page" && name !== "Brain break") || typeof html !== "string" || !html || NB_TAG_DAYS.indexOf(day) < 0) return out;
       var more = mypDayPages(ctx, M, day, mypTag0, name === "Brain break");   // step 5: a fun set rides with the brain break, a learning set with the Daily page
+      if (name === "Daily page") { var bx = mypBoxPages(ctx, M, day, mypTag0); if (bx) more = more ? more + "\n\n" + bx : bx; }   // step 6: the pages of boxes ride with the Daily page
       return more ? out + "\n\n" + more : out;
     };
   }
@@ -716,10 +768,14 @@
       Object.keys(S.made).forEach(function (d) { var cut = "\n\n" + S.made[d], at = res.student.indexOf(cut), more = at < 0 ? -1 : res.student.indexOf(cut, at + cut.length);
         while (more >= 0) { res.student = res.student.slice(0, more) + res.student.slice(more + cut.length); more = res.student.indexOf(cut, at + cut.length); } });
     });
-    var idle = M.sets.filter(function (S) { return !S.order.length; });   // a set the notebook had no place for (no daily page, or no brain break for a fun set): its week goes after the notebook's own pages
+    var idle = M.sets.filter(function (S) { return !S.order.length && !S.boxed; }), idleBoxes = (M.boxes || []).filter(function (B) { return !B.placed; });   // a set the notebook had no place for (no daily page, or no brain break for a fun set): its week goes after the notebook's own pages
     if (idle.length) {
       var late = days.map(function (d) { return mypDayPages(ctx, M, d, nbTag, null, idle); }).filter(Boolean).join("\n\n");
       if (late) res.student = mypInsert(res.student, late);
+    }
+    if (idleBoxes.length) {   // a page of boxes the notebook had no daily page for: after its own pages too
+      var lateB = days.map(function (d) { return mypBoxPages(ctx, M, d, nbTag, idleBoxes); }).filter(Boolean).join("\n\n");
+      if (lateB) res.student = mypInsert(res.student, lateB);
     }
     M.sets.forEach(function (S) {
       if (S.start < 1 || !S.order.length) return;
