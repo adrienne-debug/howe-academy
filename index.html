@@ -17066,6 +17066,7 @@ function hhTakeover(on){
     if(_hhWrite()) db.ref("household/meta/takeover").remove();
   }
   householdOnValue(householdData);   // materializes or restores
+  if(on&&typeof rowDoneCatch==="function") rowDoneCatch(Object.keys(hhJobs()),_hhIsoLocal(Date.now()));   // DONEROW: a chore already marked done today comes onto its list as done
   if(typeof renderAll==="function") renderAll();
   return true;
 }
@@ -19249,7 +19250,8 @@ function doneOnOff(id,j,iso,t){ const r=(typeof hdLive==="function")?hdLive(t):n
   const ends=iso>=since||(N>0&&doneOnAdd(iso,N)>t)||(set&&since===t&&hdMissedOn(t)&&g>=1&&g<=hdCoverN(j));
   return ends?x:null; }
 function doneOnJob(id,iso,t){ const j=hhJobs()[id], by=ktDoneBy();
-  if(doneOnIso(j.lastDone)&&iso<=j.lastDone) return {ok:true,none:true,msg:"Already done on "+doneOnMD(j.lastDone)};
+  if(doneOnIso(j.lastDone)&&iso<=j.lastDone){ const c=(iso===t&&j.lastDone===t)?rowDoneCatch([id],t):null;   // DONEROW: marked done today, but its row on the list is still open
+    return c?{ok:true,msg:doneOnNext(id,iso,t,true),off:"",undo:c}:{ok:true,none:true,msg:"Already done on "+doneOnMD(j.lastDone)}; }
   const off=doneOnOff(id,j,iso,t), map={}, sl={}, P="household/jobs/"+id+"/";
   if(off){ const who=off.who||by, u={}, F=["lastDone","lastBy","doneN","kidRun","deepBy"], save=JSON.parse(JSON.stringify({lastDone:j.lastDone,lastBy:j.lastBy,doneN:j.doneN,kidRun:j.kidRun,deepBy:j.deepBy}));
     const rec={who:who,ts:nowTs(),at:Date.now(),min:(typeof _lbNowMin==="function")?_lbNowMin():null,pts:0,bid:null,slot:hdSlotOf(j),by:by,prev:hdPrev(j)};
@@ -19270,6 +19272,17 @@ function doneOnListRow(id,j,t,by,map,sl){ try{ const w=j.who;
     if(!st||st.cad==="none"||st.hdHidden||!rtDueOrLate(slot,w,_todayDay,i,st)) return; sl[k]={done:true,ts:nowTs(),pts:0,bid:null,by:by}; return; }
   if(w==="mom"||w==="dad"){ const key=(j.src&&j.src.id)||id, L=w==="dad"?dcAll():mcAll(), c=L[key]; if(!c||c.hd||(w==="dad"?dcDoneOn:mcDoneOn)(t,key)) return;
     if((w==="dad"?ddDueToday:mcDueToday)(_todayDay).indexOf(key)<0) return; map[(w==="dad"?"dadday/":"momday/")+t+"/chores/"+key]=Date.now(); } }catch(e){} }
+// DONEROW_START — a chore marked done today reads done on its list too (found on a pretend family, 2026-12-25: "it saved as done and still
+// showed as not done on the child's list"). ✓ Done… ticks the row on the list, but a chore marked BEFORE the lists came from the table
+// (Take over) had no row to tick: Take over then brought it onto the child's list as not done, and a second ✓ Done… only answered "Already
+// done", so nothing on the page could close it. The same happened when a row was un-ticked on the list after Mom marked it. Now Take over
+// ticks the rows of the chores already marked done today, and ✓ Done… on such a chore ticks its row. The tick is doneOnListRow's own
+// (0 ⭐, by whoever marked it), today only, never a row that is done, waved, off today or handed out by the plan. No such row: nothing written.
+function rowDoneCatch(ids,t){ const map={}, sl={}, J=hhJobs(); ids.forEach(function(id){ const j=J[id]; if(j&&j.lastDone===t&&doneOnHas("job",id)) doneOnListRow(id,j,t,j.lastBy||ktDoneBy(),map,sl); });
+  if(!Object.keys(map).length&&!Object.keys(sl).length) return null;
+  const old=doneOnPaths(map), slOld={}; Object.keys(sl).forEach(function(k){ slOld[k]=(k in slState)?JSON.parse(JSON.stringify(slState[k])):null; });
+  doneOnApply(map,sl); return {paths:old,sl:slOld}; }
+// DONEROW_END
 // What changed, in plain words.
 function doneOnNext(id,iso,t,offToday){ const j=hhJobs()[id]||{}, cad=j.cad||"daily", N=/^\d+d$/.test(cad)?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0;
   /*CPAUSE*/if(typeof chpIs==="function"&&chpIs(j)) return "Marked done "+doneOnMD(iso)+". Still paused.";   // ⏸ CHOREPAUSE: the done is kept, the pause stays (▶ Resume counts from it)/*CPAUSE_*/
