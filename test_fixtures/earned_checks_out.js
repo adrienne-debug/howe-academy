@@ -31,10 +31,10 @@ const INDEX = [
    "\"Finish your Morning list to open your school day.\";"],
   ["  let _ck={n:0,html:''}; try{ if(typeof mcNowHTML===\"function\") _ck=mcNowHTML(); }catch(e){} if(_ck.html) h+=sub('Morning checks')+_ck.html;   // 🌅 EARNCHECK: the same boxes as Mom's 🔴 Now\n",
    ""],
-  ["need.length||fresh||(!late&&!_ck.n)) h+=sub('Needs you'",
-   "need.length||fresh||!late) h+=sub('Needs you'"],
-  ["(!need.length&&!late&&!_ck.n) h+='<div style=\"fo",
-   "(!need.length&&!late) h+='<div style=\"fo"],
+  ["||fresh||(!late&&!nx&&!_ck.n)) h+=sub('Needs you",
+   "||fresh||(!late&&!nx)) h+=sub('Needs you"],
+  ["d.length&&!late&&!nx&&!_ck.n) h+='<div style=\"fo",
+   "d.length&&!late&&!nx) h+='<div style=\"fo"],
   ["||(slot===\"morning\"&&typeof mcHold===\"function\"&&mcHold(kid,\"step\",i))",
    ""],
   ["_mcRedo!==\"undefined\"&&_mcRedo) return null; /* 🌅 EARNCHECK: an Undo puts the kid's own tick back */ if(typeof ",
@@ -68,4 +68,4 @@ function out(s) {
   }
   return s;
 }
-module.exports = { out, controlChain: "2026-12-28w" };
+module.exports = { out, controlChain: "2026-12-29a" };
