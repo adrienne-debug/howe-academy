@@ -9519,6 +9519,22 @@ function mpDatesPill(pad){   // 🎂 PEOPLEDATES (her ask + "Yes, two doors" 202
   return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-dates-pill" onclick="window.gfGoDates=1;mpGoto(\'gifts\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F382} People &amp; dates</button></div>';
 }
 // GIFTS_END
+// HOLIDAYSAVE_START — 🎄 "Set aside $___ for Christmas this month?" (Andrew's ask 2026-12-26). The question, its sums and its one record
+// (holidaySave/) are in holidaysave.js, lazy like gifts.js. Here: who may see it (hsvOn: Mom mode on, never Dad's link, 💰 Budget not switched
+// off), the loader, and the 🔴 NOW row. The red number's list asks through hbAlertItems. gifts/ is still never read by this page.
+// Hidden on a device the kids use (KIDSDEV's kidsDevice(), its own pull request), even in Mom mode: it names the Christmas savings.
+function hsvOn(){ try{ return momHereReal()&&!_kioskD()&&areaOn("budget")&&!(typeof kidsDevice==="function"&&kidsDevice()); }catch(e){ return false; } }
+function hsvReady(){ if(!hsvOn()) return false; if(window.hsvQ) return true; hsvLoad(); return false; }
+function hsvLoad(){
+  if(window._hsvLoading) return; window._hsvLoading=true;
+  const s=document.createElement("script");
+  s.src=/github\.io$/.test(location.hostname)?("holidaysave.js?v="+Date.now()):"holidaysave.js";
+  s.onload=()=>{ hbAlertsSoon(); if(tab==="moms-plan"&&(mpSubView==="gifts"||giftHomeBase())) renderAll(); };
+  s.onerror=()=>{ setTimeout(()=>{ window._hsvLoading=false; },60000); };
+  document.head.appendChild(s);
+}
+function hsvNowHTML(){ return momHere()&&hsvReady()?window.hsvNow():{n:0,html:""}; }
+// HOLIDAYSAVE_END
 // SEASONS_START — 🎉 Mom's Day ▸ 🗓 Schedule ▸ Seasons & Events: a bucket list for a season or an event whose ideas get a 📅 Schedule
 // button onto the family calendar (her ask 2026-11-20: "a planner for either an event or for a season, like Christmas season … all
 // the things that each person wants to do. And then did it get scheduled, and like a schedule button"; her answer the same day:
@@ -23866,6 +23882,7 @@ function hbAlertItems(){
   }catch(e){}
   try{ kitDuePrep().forEach(s=>add("remind","prep_"+s.iso+"_"+s.mid+"_"+s.idx,"Meal prep: "+(s.label||"a step")+(s.mealName?" ("+s.mealName+")":""))); }catch(e){}
   try{ hhLevelReadyList().forEach(it=>add("remind","level_"+it.who+"_"+it.next,(typeof hhWhoName==="function"?hhWhoName(it.who):nm(it.who))+" is ready for chores Level "+it.next)); }catch(e){}   // 🪜 LEVELREADY
+  try{ if(hsvReady()){ const q=window.hsvQ(); if(q) add("remind",q.key,q.label,"hsave-row"); } }catch(e){}   // 🎄 HOLIDAYSAVE
   try{ const iso=_todayStr(); kids.forEach(k=>rmList(k).forEach(r=>{ const st=rmState(r,iso); if(st==="over"||st==="week") add("remind","road_"+k+"_"+r.id,
     nm(k)+" roadmap: "+(r.text||"")+" — "+(st==="over"?"overdue":"due this week"),"rm-week-card"); })); }catch(e){}
   return out;
@@ -24141,6 +24158,7 @@ function renderMomsDay(el){
       });
     }
   }catch(e){}
+  try{ if(typeof hsvNowHTML==="function"){ const _hv=hsvNowHTML(); nowN+=_hv.n; h+=_hv.html; } }catch(e){}   // 🎄 HOLIDAYSAVE: this month's Christmas savings question
   try{ if(typeof giftNowHTML==="function"){ const _gf=giftNowHTML(); nowN+=_gf.n; h+=_gf.html; } }catch(e){}   // 🎁 GIFTS_NOW: gift reminders, asked of gifts.js (Mom only, never Dad's TV, never a present's name)
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
