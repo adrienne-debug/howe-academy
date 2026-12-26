@@ -48,12 +48,14 @@ console.log("\n# 📤 Send to… / 🗄 Hold for a future holiday (her ask + yes
   const O = T.occTot("x"), L = T.personTot("x", "k_lucy");
   ok("it left Christmas: total 55 (not 80), Lucy 0 presents", O.paid === 55 && O.count === 2 && L.count === 0 && L.paid === 0, [O.paid, L.count]);
   W.gfGo("people"); h = root.innerHTML;
-  ok("People shows the Stash card: 1 present on hold — bring any into Christmas 2026?", /You have <b>1 present on hold<\/b> — bring any into Christmas 2026\?/.test(h));
+  ok("the holiday it just left isn't offered it back (Andrew 2026-12-25)", !/You have <b>1 present on hold<\/b> — bring any into Christmas 2026\?/.test(h));
   W.gfGo("where"); h = root.innerHTML;
   ok("📍 Where still lists it (it's in the house), tagged 🗄 on hold", /Extra puzzle/.test(h) && /🗄 on hold/.test(h));
   W.gfGo("eve"); ok("🌙 Eve no longer counts it", !/Extra puzzle/.test(root.innerHTML));
   W.gfGo("closet"); h = root.innerHTML;
-  ok("🗄 Stash: On hold card with paid, Bring in, and Bring all", /🗄 On hold/.test(h) && /1 · \$25 paid/.test(h) && /gfBringIn\('a'\)">Bring in/.test(h) && /Bring all 1 into Christmas 2026/.test(h));
+  ok("🗄 Stash there: listed as held from it, no Bring in; ↪ can still send it back", /🗄 Held from Christmas 2026/.test(h) && /1 · \$25 paid/.test(h) && !/gfBringIn/.test(h) && /gfMove\('a'\)/.test(h));
+  T.setOcc("b"); W.gfGo("closet"); h = root.innerHTML;
+  ok("…in another holiday: On hold card with paid, Bring in, and Bring all", /🗄 On hold/.test(h) && /1 · \$25 paid/.test(h) && /gfBringIn\('a'\)">Bring in/.test(h) && /Bring all 1 into Lucy&#39;s birthday 2027/.test(h));
 }
 
 console.log("\n# a new holiday pulls it back out");

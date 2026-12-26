@@ -5650,6 +5650,7 @@ function haBusyReason(){
     if(typeof mastRecState!=="undefined"&&mastRecState) return "recording";
     if(typeof mstState!=="undefined"&&mstState) return "study sitting";
     if(document.getElementById("wb-view")||document.getElementById("ordblk-dlg")) return "viewer open";
+    if(typeof window!=="undefined"&&typeof window.gfBusy==="function"&&window.gfBusy()) return "gifts saving or open";   // 🎁 GIFTSAVE (Andrew's report 2026-12-25: presents lost to a reload)
     const ov=document.querySelectorAll(".dlg-overlay");
     for(let i=0;i<ov.length;i++){ if(ov[i].style&&ov[i].style.display==="flex") return "dialog open"; }
   }catch(e){}
@@ -57901,6 +57902,7 @@ async function nbPdPrint(){
     if(db&&!_dryRun()) nbtPersistCursors(kid,out);   // the same cursors 🖨 Print saves (same-week reprints write the same values)
     const f=nbPdFilterHtml((out&&out.student)||"",days,week);
     if(!f.pages){ say("No notebook pages for those days."); return; }
+    if(typeof lib.cutSheets==="function") f.html=lib.cutSheets(f.html);   // ✂️ CUTSHEET (2026-12-25): with some pages left out, a paper doll still prints on a front with its blank page behind it
     const fname=kid+"_"+S.wk+"_"+(days.length?days.map(d=>NBT_DAY3[d]).join("-"):"week")+".pdf";
     if(typeof nbFitBake==="function") f.html=await nbFitBake(kid,f.html);   // NBFITWARN: the chosen days' pages, fitted
     say("📄 Building "+cap(kid)+"'s pages…");

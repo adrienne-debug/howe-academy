@@ -73,7 +73,7 @@ console.log("\n# 🛍 Shop shows checked people");
   ok("🛒 Still need more card with Lucy and $40 left", /🛒 Still need more/.test(h) && /Lucy/.test(h.slice(h.indexOf("🛒 Still need more"))) && /\$40 left/.test(h));
   ok("Ellis (unchecked, has an idea) not in that card", !/Ellis<span class="gf-pc">\d+ present/.test(h));
   const d = D(); d.plan.x.p_gma = { more: { on: true, left: 15 } }; reset(d); T.setOcc("x"); W.gfGo("shop"); const h2 = root.innerHTML;
-  ok("checked + nothing yet → once, in Nothing yet, with 🛒 $15 left", /nothing added yet[^<]*· 🛒 \$15 left/.test(h2) && (h2.match(/gfOpenPerson\('p_gma'\)/g) || []).length === 1);
+  ok("checked + nothing yet → once, in Nothing yet, with 🛒 $15 left", /nothing added yet[^<]*· 🛒 \$15 left/.test(h2) && (h2.match(/gfFastNew\('','p_gma'\)/g) || []).length === 1);
 }
 
 console.log("\n# added or bought → 'Done shopping for …?'");
