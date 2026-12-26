@@ -441,6 +441,7 @@ function hhRmCell(id,iso,today,S,rc){
     if(mi>=0&&g.length>1){ const hop=(typeof _rtRotHop==="function")?_rtRotHop(j.rot,_hhDayNum(iso)):_hhDayNum(iso); who=g[(((mi-hop)%g.length)+g.length)%g.length].kid; rot=true;
       const st=S.state[who+"|"+j.slot+"|"+_hhNorm(g[mi].label)+"|"+iso]; done=!!(st&&st.act==="on"); } }
   if(!rot) done=(who===j.who)?hhDoneOnDay(j,iso,S):false;
+  if(!done&&!rot&&iso===today&&who===j.who&&hhIsKid(who)&&typeof hdOwnerKey==="function"){ try{ const k=hdOwnerKey(id,iso); done=!!(k&&slState[k]&&slState[k].done); }catch(e){} }   // DONEROW: Mom's ✓ Done… ticks the child's row with no Click-off Log line, so today asks the row too
   if(done) return {who:who,done:true};
   if(cd&&cd.sent&&cd.plan&&cd.plan[id]) return {who:who,done:false};
   if(hhLaneOf(j)==="once"||j.hold||!hhLevelOut(j)||(typeof stepCycleOk==="function"&&!stepCycleOk(j,iso))) return null;

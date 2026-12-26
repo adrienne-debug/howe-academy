@@ -34,7 +34,8 @@ const once = (src, what, from, to, label) => { const n = typeof from === "string
 const C6 = require(path.join(__dirname, "test_fixtures", "carve_c6.js"));   // C6 (test_chore_zero_daily.js) is built on this: its app before goes too
 const L5 = require(path.join(__dirname, "test_fixtures", "ledger_l5_out.js"));   // L5 (FLAGONE) out of index.html first: it reworks the 🚩 lines
 const L6 = require(path.join(__dirname, "test_fixtures", "ledger_l6_out.js"));   // L6 (↩ Do it again) sits on these lines: taken out first
-const BASE_IDX = (() => { let s = C6.idx(L5.idx(L6.idx(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))));
+const FS = require(path.join(__dirname, "test_fixtures", "fresh_start_out.js"));   // FRESHSTART (2026-12-26) counts the star rules from the fresh start on: taken out first
+const BASE_IDX = (() => { let s = C6.idx(L5.idx(L6.idx(FS.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")))));
   const R = (a, b, l) => { s = once(s, "index.html", a, b, l); };
   R(/^\/\/ STARRULES_START[^\n]*\n[\s\S]*?^\/\/ STARRULES_END\n/m, "", "the STARRULES block");
   R('  const s=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");\n  return s>=RT_FALL_FROM&&s>=starFallFrom(arguments[2])?n:0;   // STARRULES: [2] = kid\n',
