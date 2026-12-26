@@ -45,5 +45,6 @@ function world(card) {
   c.kidsDevice = () => { throw new Error("x"); }; ok("a switch that can't answer counts as off", /id="new-pin-input"/.test(c.card()));
 }
 ok("no other line of the app prints her PIN", !SRC.split("\n").some(l => !/^\s*\/\//.test(l) && /(\+|\?|:)\s*(esc\()?APP_PIN\)?\s*(\+\s*['"`]|\)\s*\+\s*['"`])/.test(l)) && !/\$\{\s*(esc\()?APP_PIN\b/.test(SRC));
+ok("taken out for the control tests: no trace left, and every hook found", !/PINHIDE|pinLocked|PIN_SET_HTML|PIN_LOCKED_HTML/.test(require("./test_fixtures/pin_hide_out.js").out(SRC)));
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
