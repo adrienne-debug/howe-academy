@@ -22,4 +22,4 @@ function out(s) {
   SWAPS.forEach(function (w, i) { if (s.split(w[0]).length !== 2) throw new Error("dad_todo_out: change " + i + " is not found once"); s = s.split(w[0]).join(w[1]); });
   return s;
 }
-module.exports = { out, controlChain: "2026-12-28zz" };
+module.exports = { out, controlChain: "2026-12-29a" };
