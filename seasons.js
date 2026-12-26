@@ -188,8 +188,11 @@ function relay(ids,was,LK){
 function seasons(){const o=snData.list||{};return Object.keys(o).filter(id=>o[id]&&typeof o[id]==="object").map(id=>Object.assign({id},o[id]))
   .sort((a,b)=>String(a.start||"9999").localeCompare(String(b.start||"9999"))||(a.ts||0)-(b.ts||0));}
 function season(sid){const o=(snData.list||{})[sid];return o?Object.assign({id:sid},o):null;}
+// 🧒 KIDSDEV (2026-12-26): with "Kids use this device" on (index.html kidsDevice), this page leaves out 📜 past plans and every 🎁 line
+function kidsDev(){try{return typeof kidsDevice==="function"&&kidsDevice();}catch(e){return false;}}
+function shownSeasons(){return kidsDev()?seasons().filter(s=>!s.closed):seasons();}
 function curSid(){
-  const S=seasons();if(snSid&&S.some(s=>s.id===snSid))return snSid;
+  const S=shownSeasons();if(snSid&&S.some(s=>s.id===snSid))return snSid;
   let saved=null;try{saved=HA_LS.getItem("ha_sn_sid");}catch(e){}
   if(saved&&S.some(s=>s.id===saved))return snSid=saved;
   const open=S.filter(s=>!s.closed);const pick=open[0]||S[0];return snSid=pick?pick.id:null;
@@ -538,7 +541,7 @@ function draw(){
   let h=snAh+'<div class="sn-wrap" id="sn-page"><div class="sn-title">🎉 Seasons &amp; Events</div>';
   if(!snLoaded)h+='<div class="sn-empty" style="padding:30px">Opening…</div>';
   else{
-    const S=seasons(),sid=curSid(),s=sid?season(sid):null;
+    const S=shownSeasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
     else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?"":addHTML())+listHTML(s)));}
   }
@@ -1296,7 +1299,7 @@ function snMeal(iid){
 // events and vice versa"). gifts.js keeps the link (gifts/give/<holiday>/<person>, never in seasons/, which the kids' page reads) and does
 // every write; this page asks it who is linked, shows them with what's left, and hands it a tap. In turn gifts.js asks here for the events and
 // their days (snGiftEvents / snGiftEvent). Mom only; names of presents never show here.
-function gtOk(){try{return typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD())&&!(typeof areaOn==="function"&&!areaOn("budget"));}catch(e){return false;}}
+function gtOk(){try{return !kidsDev()&&typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD())&&!(typeof areaOn==="function"&&!areaOn("budget"));}catch(e){return false;}}
 function gtPeople(sid,iid){   // null = the gift list isn't in yet (it is loaded, and calls snGiftRepaint)
   if(!gtOk())return null;if(typeof window.giftEvPeople!=="function"){try{if(typeof giftsLoad==="function")giftsLoad();}catch(e){}return null;}
   try{return window.giftEvPeople(sid,iid||"");}catch(e){return null;}
@@ -2540,7 +2543,7 @@ function cpPlan(sid,f){
 function cpOut(s){return typeof isOut==="function"&&isOut(s);}   // an outing is never copied (isOut lives in its own block, which a page may not have)
 function cpHead(s){
   if(!s||cpOut(s))return "";
-  const C=seasons().filter(x=>x.from===s.id);
+  const C=shownSeasons().filter(x=>x.from===s.id);
   return '<div class="sn-copy sn-kids"><span>🔁 '+(C.length?'Copied to '+C.map(x=>'<button class="sn-occ" onclick="snPick(\''+esc(x.id)+'\')">'+esc(x.emoji||"🎉")+" "+esc(x.name)+'</button>').join(" "):"Doing this again next year?")+'</span>'
     +'<button class="sn-tool" onclick="snCopyOpen()">Copy to next year</button></div>';
 }
