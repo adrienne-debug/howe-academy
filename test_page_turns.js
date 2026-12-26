@@ -134,7 +134,10 @@ console.log("(e) every notebook kind builds with it on");
 for (const [kid, grade] of KIDS) {
   let o = null, err = ""; try { o = NB.generate(kid, FULL(NB, kid, grade, { pageTurns: { on: true, perDay: 3 } })); } catch (e) { err = e.message; }
   const b = NB.generate(kid, FULL(NB, kid, grade));
-  ok(kid + ": builds, no tags on paper, no page added, parent guide kept", !!o && !err && !/data-nb-day/.test(o.student) && pagesOf(o.student).length <= pagesOf(b.student).length && pagesOf(o.student).length >= 1 && o.parent === b.parent, [err, o && pagesOf(o.student).length, pagesOf(b.student).length, o && o.parent === b.parent]);
+  // part 4 (2026-12-25, test_page_thin.js): a page that waits its turn is left out of the grown-up pages too, so the guide is the
+  // old one minus those lines and pages — the same when nothing waits, and never anything new
+  const guideOk = !!o && (o.pageTurns && o.pageTurns.waiting.length ? (o.parent.length <= b.parent.length && o.parent.split(/(?=<div )/).every((l) => b.parent.indexOf(l) >= 0)) : o.parent === b.parent);
+  ok(kid + ": builds, no tags on paper, no page added, parent guide kept", !!o && !err && !/data-nb-day/.test(o.student) && pagesOf(o.student).length <= pagesOf(b.student).length && pagesOf(o.student).length >= 1 && guideOk, [err, o && pagesOf(o.student).length, pagesOf(b.student).length, guideOk]);
 }
 
 // (f) the paper copy never borrows the tablet's flag (2026-12-24: with the setting on, a printed page carried the tablet's read-aloud marks)
