@@ -20406,7 +20406,7 @@ function llDadCardHTML(by,bare){ if(!laundryLine||!Object.keys(laundryLine).leng
 // ＋ Air dry / ＋ Basket menu, and Household's needs-you-first order + 🔴 light); "All these changes need to be on mom and dad's."
 function llMyDayLaundryHTML(who){ let h=""; who=who==="dad"?"dad":"mom";
   try{ if(typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length) h+=llDadCardHTML(who,true); }catch(e){}   // LAUNDRY_MYDAY3: today's line on top
-  try{ if(typeof mdCardLaundry==="function"){ const mc=mdCardLaundry(true,true,true); if(mc) h+=h?'<div style="margin-top:8px;border-top:1px dashed var(--border)">'+mc+'</div>':mc; } }catch(e){}   // LAUNDRY_MYDAY3: then 🫧 Machines now, with Household's stage buttons (jump)
+  try{ if(typeof mdCardLaundry==="function"){ const mc=mdCardLaundry(true,true,true,who); if(mc) h+=h?'<div style="margin-top:8px;border-top:1px dashed var(--border)">'+mc+'</div>':mc; } }catch(e){}   // LAUNDRY_MYDAY3: then 🫧 Machines now, with Household's stage buttons (jump)
   try{ if(typeof luLgHTML==="function") h+=luLgHTML(true); }catch(e){}   // 📒 LAUNDRY_LEDGER: under the laundry card (put-aways listed there)
   return h; }
 // LL_MYDAY_END
@@ -20618,8 +20618,12 @@ function llTdListRow(id,today){ const x=llTodos()[id]; if(!x) return ""; const d
   return '<div style="display:flex;align-items:center;gap:7px;padding:4px 0;font-size:12.5px'+(done?';opacity:.6':'')+'"><button onclick="llTdToggle(\''+id+'\')" title="'+(done?'Not done after all':'Done')+'" style="flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid #7c3aed;background:'+(done?'#7c3aed':'#fff')+';color:#fff;font-size:12px;font-weight:800;cursor:pointer;padding:0">'+(done?'✓':'')+'</button>'
     +'<span>'+esc(x.emoji||"📝")+'</span><span style="flex:1;font-weight:700'+(done?';text-decoration:line-through':'')+'">'+esc(x.text)+'<span style="font-weight:400;color:#6b6560">'+((x.who&&x.who!=="both")?' · 👤 '+esc(llName(x.who)):'')+when+'</span></span>'
     +(llTdCan()?'<button onclick="llTdDel(\''+id+'\')" title="Delete" style="border:none;background:none;color:#9ca3af;font-size:13px;cursor:pointer">✕</button>':'')+'</div>'; }
+// DADTODO_START — his 🏡 My day's laundry to-do list is his (her words 2026-12-26: "The laundry … to-do list … has moms on here. He wouldn't need to
+// see moms."). There the list keeps his and the "Mom or Dad" ones; Mom's and the kids' stay on Mom's Day and Household ▸ Laundry, as they were.
+function llTdHis(id){ const w=(llTodos()[id]||{}).who||"both"; return w==="dad"||w==="both"; }
+// DADTODO_END
 // The checklist; "" when there's nothing on it and this device can't add (so a kid's device with an empty list draws nothing).
-function llTdListHTML(){ if(typeof laundryLine==="undefined"||!laundryLine||!Object.keys(laundryLine).length) return "";   /* no line set up → nothing */ const t=llToday(), ids=llTdListIds(t);
+function llTdListHTML(who){ if(typeof laundryLine==="undefined"||!laundryLine||!Object.keys(laundryLine).length) return "";   /* no line set up → nothing */ const t=llToday(), ids=llTdListIds(t).filter(function(id){ return who!=="dad"||llTdHis(id); });
   if(!ids.length&&!llTdCan()) return "";
   return '<div data-lltodo="1"><div style="display:flex;align-items:center;gap:6px;margin-bottom:2px"><span style="font-size:11.5px;font-weight:800;color:#7c3aed;flex:1">📝 Laundry to-do</span>'+llTdBtn()+'</div>'+llTdFormHTML()
     +(ids.length?ids.map(function(id){ return llTdListRow(id,t); }).join(''):'<div style="font-size:11.5px;color:var(--muted)">Nothing on the list.</div>')+'</div>'; }
@@ -23217,14 +23221,14 @@ function cpLinesHTML(){ if(typeof luParentOk!=="function"||!luParentOk()) return
   if(cpUndoOk()){ const n=cpRec.did.length; h+=line('<span style="color:#166534;font-weight:700">✓ '+n+' load'+(n===1?'':'s')+' put away</span>','<button onclick="event.stopPropagation();cpUndo()" title="Bring the whole pile back" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">↩︎ Undo</button>'); }
   return h; }
 // CLEARPILE_END
-function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day, where "Start a load" sits under the to-do box · LL_MYDAY: bare = inside 🏡 My day (no card chrome) · LAUNDRY_STAGEROW: jump = Household ▸ Laundry's stage buttons
+function mdCardLaundry(noAdd,bare,jump,who){   // 🧺 LAUNDRYADD: noAdd = Mom's Day, where "Start a load" sits under the to-do box · LL_MYDAY: bare = inside 🏡 My day (no card chrome) · LAUNDRY_STAGEROW: jump = Household ▸ Laundry's stage buttons
   let h='';
   try{
     const lids=Object.keys(laundryData).sort((a,b2)=>(laundryData[a].ts||0)-(laundryData[b2].ts||0));
     const _ny=(jump&&typeof laundryNeedsYou==="function")?lids.reduce(function(o,k){ o[k]=laundryNeedsYou(k); return o; },{}):null;   // 🧺 LAUNDRY_NOWONE: Household ▸ Laundry — the loads that need a step first, a red light on each
     if(_ny) lids.sort((a,b2)=>(_ny[b2]?1:0)-(_ny[a]?1:0));
     const _hk=(jump?"j":"")+(bare?"b":"")+(noAdd?"n":"")+"c"; if(typeof laundryHold==="function"){ const _ho=laundryHold(lids,_hk); lids.splice.apply(lids,[0,lids.length].concat(_ho)); h+='<span data-lho="'+_hk+'" hidden></span>'; }   // 🧺 LAUNDRY_HOLDORDER: a load you tap keeps its place while you stay on this page
-    const td=(typeof llTdListHTML==="function")?llTdListHTML():'';   // 📝 LLTODO_LIST: the laundry to-do checklist
+    const td=(typeof llTdListHTML==="function")?llTdListHTML(who):'';   // 📝 LLTODO_LIST: the laundry to-do checklist (who = "dad": his own page, only his)
     if(noAdd&&!lids.length&&!td) return '';   // nothing running → no empty card (start a load from 🏡 My day)
     if(bare&&!lids.length) return '<div style="margin-top:8px">'+((typeof cpLinesHTML==="function")?cpLinesHTML():"")+td+'</div>';   /* CLEARPILE: ↩︎ Undo stays when the pile was everything */   // LLTODO_LIST: My day with nothing running — just the list
     h+=bare?'<div style="margin-top:8px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:11.5px;font-weight:800;flex:1">🫧 Machines now</span><button onclick="laundryEditToggle()" style="padding:2px 8px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:10.5px;font-weight:700;cursor:pointer">✎ Times</button></div>'+laundryTimesEditorHTML()+(typeof momTipLaundryHTML==="function"?momTipLaundryHTML():"")
