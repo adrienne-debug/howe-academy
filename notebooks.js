@@ -21265,6 +21265,37 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">This notebook is built from the 📚 page library for ' + lbEsc(LB_BAND_WORD[o.band] || o.band) + '. The daily pages list ' + lbEsc(o.name) + '’s own cards from the board; everything else comes from the settings named below.</div>\n' +
       lbCard(lbLabel("This week") + rows) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
   }
+  // GUIDEFLOW_START — the parent guide's first page flows onto a second page when its list is too long for one (found on the
+  // 2026-12-25 walk as a brand-new 5th–6th family, after her "lets get the brand new families scores up on these": with 19–20 units
+  // on, every unit adds a row to "This week", the list ran 136–283 px past the bottom of the page and its last rows were lost).
+  // The page is a fixed letter page that hides what runs over, so the list is cut here, by a count of the lines each row will
+  // take: what fits stays on the first page, the rest prints on a page of its own right behind it ("continued"). A list that
+  // fits prints exactly as before, one page, byte for byte. Every block that adds rows wraps lbGuidePage and passes its rows down,
+  // so this sits right under the page itself and sees the whole list. Print only: nothing is saved, no setting, no database.
+  var GFL_FIRST = 770, GFL_NEXT = 830, GFL_CHARS = 100;   // px of rows a page holds (the first has the intro line) · letters a row's line holds
+  function gflRowPx(l) {
+    var t = String(l && l[1] || "").replace(/<[^>]+>/g, "").replace(/&[a-z#0-9]+;/gi, "x");
+    return 7 + 17 * Math.max(1, Math.ceil(t.length / GFL_CHARS));
+  }
+  function gflSplit(lines) {   // → [[rows of page 1], [rows of page 2], …]; one group when everything fits
+    var out = [[]], used = 0;
+    (lines || []).forEach(function (l) {
+      var h = gflRowPx(l), cur = out[out.length - 1], room = out.length === 1 ? GFL_FIRST : GFL_NEXT;
+      if (cur.length && used + h > room) { out.push([l]); used = h; } else { cur.push(l); used += h; }
+    });
+    return out;
+  }
+  var gflGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    var parts = gflSplit(o && o.lines);
+    if (parts.length < 2) return gflGuide0(o);
+    var row = function (l) { return '<div style="display:flex;gap:8px;font-size:11.5px;line-height:1.45;color:' + LB_INK + ';padding:3px 0;border-bottom:1px solid ' + lbT().GP + ';"><span style="flex-shrink:0;width:22px;">' + l[0] + '</span><span>' + l[1] + '</span></div>'; };
+    return gflGuide0(Object.assign({}, o, { lines: parts[0] })) + parts.slice(1).map(function (rows) {
+      return '\n' + lbPage("Parent guide — Week " + o.wn, "Parent guide · for the grown-up", lbEsc(o.name) + " — this week’s pages, continued", "Week " + o.wn, lbEsc(o.weekDates || ""),
+        lbCard(lbLabel("This week, continued") + rows.map(row).join("")) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
+    }).join("");
+  };
+  // GUIDEFLOW_END
   // ── slice 2 (2026-12-13, Andrew: "whats next"; the coordinator's ask: give 2nd grade the calendar, All About Me and My Words pages
   // without changing the 1st-grade notebook): the 1st–2nd band's own pages, in the library look. They share the data with the
   // 1st-grade notebook's pages (monthGridInfo / monthGridHtml, SEASONS, the sight-word week luWordsWeek, the Spelling page) — only
