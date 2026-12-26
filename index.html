@@ -2288,7 +2288,7 @@ function toggleMorningStep(kid,i){
     const _paid=now?(_b0+((typeof zoneBonusFor==="function")?zoneBonusFor(_st&&_st.zone,_b0):0)):((cur&&cur.pts!=null)?cur.pts:_b1);
     let _bid=null;
     if(_paid>0){
-      if(now){ _bid=bankDirect(kid,_paid,(_st&&_st.emoji?_st.emoji+" ":"")+(_st?_st.label:("Step "+(i+1))),(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))); }
+      if(now){ _bid=bankDirect(kid,_paid,(_st&&_st.emoji?_st.emoji+" ":"")+(_st?_st.label:("Step "+(i+1))),(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))||(typeof mcHold==="function"&&mcHold(kid,"step",i))); }
       else if(cur&&cur.bid){ if(!(typeof cuUnpay==="function"&&cuUnpay(kid,cur.bid,_st?_st.label:("Step "+(i+1))))) bankDirectRemove(kid,cur.bid); }   // ↶ CHOREUNDO / UNDOLISTS: Mom's or Dad's uncheck banks the reversal
       else { bankDirect(kid,-_paid,"↩ unchecked: "+(_st?_st.label:("Step "+(i+1)))); }
     }
@@ -2328,11 +2328,11 @@ function mrIndividualHTML(kid){
   if(!_dueIdx.length&&!_am.length&&!_optIdx.length&&typeof tripAway==="function"&&tripAway(day)) return "";   // TRIPMODE
   const doneCount=_dueIdx.filter(i=>mStepDoneOn(kid,day,i)).length+_amDn;   // SENDAM: carried rows count
   const allDone=(_dueIdx.length+_am.length)>0&&doneCount===_dueIdx.length+_am.length;
-  const isOpen=mrOpen[kid]!==false;
-  let h='<div class="sl-check-row'+(allDone?" done":"")+'" onclick="toggleMrOpen(\''+kid+'\')" style="cursor:pointer">'+
-    '<div class="sl-checkbox'+(allDone?" done":"")+'">'+(allDone?"✓":"")+'</div>'+
+  const isOpen=mrOpen[kid]!==false, _mcW=allDone&&typeof mcWaits==="function"&&day===_todayDay&&mcWaits(kid);   // 🌅 EARNCHECK: ticked, and waiting for Mom's or Dad's OK
+  let h=(typeof mcKidHTML==="function"?mcKidHTML(kid):"")+'<div class="sl-check-row'+(allDone&&!_mcW?" done":"")+'" onclick="toggleMrOpen(\''+kid+'\')" style="cursor:pointer">'+
+    '<div class="sl-checkbox'+(allDone&&!_mcW?" done":"")+'">'+(_mcW?"⏳":allDone?"✓":"")+'</div>'+
     '<div style="flex:1"><div class="sl-slot-name">Morning <span style="color:var(--muted);font-weight:700">'+doneCount+'/'+(_dueIdx.length+_am.length)+'</span>'+((typeof lsBadgeHTML==="function")?lsBadgeHTML("morning",kid):"")+'</div>'+
-    '<div class="sl-slot-sub">'+((allDone||morningComplete(kid,day))?(gateClockHeld(day)?'✓ Done — school starts at '+fromMin(gateStartMin(day)):'✓ Schedule unlocked'):'Finish all to unlock your schedule')+'</div></div>'+
+    '<div class="sl-slot-sub">'+(_mcW?'Ticked. Waiting for '+mcParents():(allDone||morningComplete(kid,day))?(gateClockHeld(day)?'✓ Done — school starts at '+fromMin(gateStartMin(day)):'✓ Schedule unlocked'):'Finish all to unlock your schedule')+'</div></div>'+
     '<div style="font-size:14px;color:var(--muted)">'+(isOpen?"▾":"▸")+'</div></div>';
   if(isOpen){
     const _ed=routineEditable();
@@ -2754,7 +2754,7 @@ function amToggle(kid,id){
   } else {
     const paid=now?(typeof agAm==="function"?agAm(kid,it,iso,agFindA(kid,id)):typeof amPay==="function"?amPay(kid,it,iso):(it.pts||0)):((it.done.pts!=null)?it.done.pts:(it.pts||0)), full=(it.emoji?it.emoji+" ":"")+label; let bid=null;   // ↩ AGAIN
     if(paid>0){
-      if(now) bid=bankDirect(kid,paid,"\u{1F305} "+full+" (from "+amFromLbl(it)+")",(typeof choreVerifyOn==="function"&&choreVerifyOn(kid)));
+      if(now) bid=bankDirect(kid,paid,"\u{1F305} "+full+" (from "+amFromLbl(it)+")",(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))||(typeof mcHold==="function"&&mcHold(kid,"am",id)));
       else if(it.done.bid){ if(!(typeof cuUnpay==="function"&&cuUnpay(kid,it.done.bid,label))) bankDirectRemove(kid,it.done.bid); }
       else bankDirect(kid,-paid,"↩ unchecked: "+label);
     }
@@ -6273,6 +6273,8 @@ function initFb() {
     if(typeof amAttach==="function") amAttach();   // 🌅 SENDAM
     db.ref("spotChecks").on("value",s=>{ spotOnValue(s.val()||{}); if(tab==="moms-plan"&&(momHere()||_kioskD())) renderAllSoon(); });   // 🔎 SPOTCHECK
     db.ref("settings/spotCheck").on("value",s=>{ if(typeof spotSetOnValue==="function") spotSetOnValue(s.val()); if(tab==="moms-plan"&&momHere()) renderAllSoon(); });   // 🔎 SPOTCHECK ⚙
+    db.ref("morningChecks").on("value",s=>{ mcOnValue(s.val()||{}); if(mcOn()) renderAllSoon(); });   // 🌅 EARNCHECK
+    db.ref("settings/morningChecks").on("value",s=>{ const _w=mcOn(); mcSetOnValue(s.val()); if(_w||mcOn()) renderAllSoon(); });   // 🌅 EARNCHECK
     db.ref("config/routineRules").on("value",s=>{ routineRules=Object.assign({loseTechEnabled:false,loseTechHour:10}, s.val()||{}); });
     db.ref("config/rewards").on("value",s=>{ rewardCatalog=s.val()||[]; if(typeof renderAllSoon==="function") renderAllSoon(); });
     db.ref("config/storeCfg").on("value",s=>{ storeCfg=Object.assign({threshold:100,open:true,mode:"always",hour:16,closedFor:{}}, s.val()||{}); if(typeof renderAllSoon==="function") renderAllSoon(); });
@@ -6409,6 +6411,7 @@ function isScheduleUnlocked(kidFilter, viewDay){
   // ⏰ Before the day's start time the gate stays shut even with every routine step
   // checked — done-early kids wait for the start bell (settings-driven, per-day aware).
   if(gateClockHeld(viewDay,kidFilter)) return false;
+  if(typeof mcGate==="function"&&(kidFilter==="all"||kidFilter==="mom"?SL_KIDS.some(k=>mcGate(k,viewDay)):mcGate(kidFilter,viewDay))) return false;   // 🌅 EARNCHECK: a ticked list waiting for Mom's or Dad's OK
   const _mc=(typeof nlMorn==="function")?nlMorn:morningComplete;   // NOLISTS
 
   // All view or Mom view: every kid must have their Morning routine complete for this day
@@ -7178,14 +7181,15 @@ function kkListHTML(k){
   const isSteps=/onclick="toggle(?:Mr|Rt)Open\(/.test(html[cur]);
   if(isSteps&&html[cur].indexOf('<div class="mr-steps"')<0) html[cur]=kkListSlotHTML(k,cur,true);   // folded: drawn open here
   const c=st[cur], curDone=c.tot>0?c.dn===c.tot:!!done[cur];
-  const kdOn=typeof kkDoneCard==="function"&&isSteps&&curDone&&c.tot>0&&html[cur].indexOf('class="mr-step done')>=0, kdOpen=kdOn&&kkDoneIs(k,cur);   // KKDONE
+  const _mcW=cur==="morning"&&typeof mcWaits==="function"&&mcWaits(k);   // 🌅 EARNCHECK
+  const kdOn=!_mcW&&typeof kkDoneCard==="function"&&isSteps&&curDone&&c.tot>0&&html[cur].indexOf('class="mr-step done')>=0, kdOpen=kdOn&&kkDoneIs(k,cur);   // KKDONE
   const sum=c.tot>0?(c.dn+' of '+c.tot+(cur==="chores"?' chores done':' done this '+cur)):'Nothing due';
   let h='<div class="kkl'+(kcLittle(k)?' kc-little':'')+'" style="--kkl-col:'+col+';--kkl-emo:\''+(KKP_EMO[cur]||"")+'\'">';
   h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">⭐ '+bal+' · '+sum+'</span></div>';
   h+='<div class="kkl-bar"><i style="width:'+(c.tot?Math.round(c.dn/c.tot*100):(curDone?100:0))+'%"></i></div>';
   if(curDone&&c.tot>0){
     const next=slots.filter(function(s){ return s!==cur&&!done[s]&&!(st[s].tot>0&&st[s].dn===st[s].tot); })[0];
-    h+=(kdOn?kkDoneCard(k,cur,kdOpen):'<div class="kkl-card">')+'<b>'+(KKP_EMO[cur]||"")+' '+SL_SLBL[cur]+' done</b>'+(kdOn?kkDoneHint(kdOpen):'')+   // KKDONE: the card opens and shuts the finished list
+    h+=(kdOn?kkDoneCard(k,cur,kdOpen):'<div class="kkl-card">')+'<b>'+(KKP_EMO[cur]||"")+' '+SL_SLBL[cur]+(_mcW?' ticked. Go get '+mcParents():' done')+'</b>'+(kdOn?kkDoneHint(kdOpen):'')+   // KKDONE: the card opens and shuts the finished list
       (next?'<button onclick="kkListSet(\''+next+'\')">Next: '+(KKP_EMO[next]||"")+' '+SL_SLBL[next]+'</button>':'<span>Everything is done for today \u{1F389}</span>')+'</div>';
   }
   h+='<div class="kc-big kkl-wrap">'+pre;   // the lists' own wrapper (a tap on a row repaints) and whatever it puts on top — the cleaning-day panels
@@ -8203,7 +8207,7 @@ function bankDirect(kid,pts,note,hold){
   if(!kid||!pts) return null;
   const id="bd"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
   const rec={amount:pts,note:note||"",ts:nowTs(),iso:new Date().toISOString(),src:"earn",wk:activeWk(),day:day};
-  if(hold&&pts>0) rec.held=true;
+  if(hold&&pts>0){ rec.held=true; if(typeof hold==="string") rec.mc=hold; }   // 🌅 EARNCHECK: held for a morning OK, and which morning
   bank[kid]=bank[kid]||{}; bank[kid].adjustments=bank[kid].adjustments||{};
   bank[kid].adjustments[id]=rec;
   obSet("bank/"+kid+"/adjustments/"+id,rec,null);
@@ -12708,6 +12712,7 @@ function renderSchedule(el){
   if(_lookAhead) h+='<div style="margin:10px 12px 0;border-left:4px solid #f59e0b;background:#fffbeb;border-radius:0 10px 10px 0;padding:10px 12px;font-size:13px;font-weight:700;color:#92400e">\u{1F440} Look ahead \u2014 links work now, check-offs open at '+fromMin(gateStartMin(day))+'.</div>';
   let lockMsg = (kid==="all")
     ? "All four kids need to check off their Morning routine above."
+    : (typeof mcGate==="function"&&mcGate(kid,day))?"All ticked. School opens when "+mcParents()+" checks your list."   // 🌅 EARNCHECK
     : cap(kid)+"'s Morning routine needs to be checked off above.";
   // ⏰ Clock-hold wording: routine already done means the wait is the bell, not the steps
   if(!unlocked&&gateClockHeld(day)){
@@ -13040,7 +13045,7 @@ function kcMirrorHTML(k){
   return (o.unlocked?'':'<div style="padding:12px 12px 0">'+kcLockHTML(k,_todayDay)+'</div>')+el.innerHTML;
 }
 function kcLockHTML(k,dn){
-      let msg="Finish your Morning list to open your school day.";
+      let msg=(typeof mcGate==="function"&&mcGate(k,dn))?"All ticked. School opens when "+mcParents()+" checks your list.":"Finish your Morning list to open your school day.";   // 🌅 EARNCHECK
       try{ if(gateClockHeld(dn)){ const _open=fromMin(gateStartMin(dn)); msg=morningComplete(k,dn)?("Morning list done! School starts at "+_open+"."):(msg+" School starts at "+_open+"."); } }catch(e){}
       return '<div style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
         +'<span style="font-size:22px">\u{1F512}</span><div style="flex:1;font-size:13px;font-weight:700;color:#9a3412">'+esc(msg)+'</div>'
@@ -15613,13 +15618,14 @@ function dadGlanceHTML(iso,dn){
     +'<div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:#1f2937;line-height:1.2">Today at a glance</div><div style="font-size:13px;color:#475569;margin-top:2px">'+esc(date)+'</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:0 22px;align-items:start"><div>';   // a phone: one column · a tablet: two
   // Needs you
+  let _ck={n:0,html:''}; try{ if(typeof mcNowHTML==="function") _ck=mcNowHTML(); }catch(e){} if(_ck.html) h+=sub('Morning checks')+_ck.html;   // 🌅 EARNCHECK: the same boxes as Mom's 🔴 Now
   const late=dadGlLateHTML(iso); h+=late;
   const need=dadGlNeeds(iso,dn);
   let fresh=false; try{ fresh=!Object.keys(dcAll()).length&&!tdRunning(daddayData,iso).length; }catch(e){}
-  if(need.length||fresh||!late) h+=sub('Needs you');
+  if(need.length||fresh||(!late&&!_ck.n)) h+=sub('Needs you');
   need.forEach(function(x){ h+=dadGlRow(x.ic,esc(x.txt),jump(x.go)); });
   if(fresh) h+=dadGlRow('\u2795','Start your list: the things you do around here','dadGlStart()');
-  else if(!need.length&&!late) h+='<div style="font-size:14px;font-weight:600;color:#15803d;padding:2px 0 4px">You\u2019re all caught up \u{1F389}</div>';
+  else if(!need.length&&!late&&!_ck.n) h+='<div style="font-size:14px;font-weight:600;color:#15803d;padding:2px 0 4px">You\u2019re all caught up \u{1F389}</div>';
   // Tonight
   let t='';
   try{ calEventsOn(iso,"all").forEach(function(e){ t+=dadGlRow(esc(e.emoji||"\u{1F389}"),'<b>'+esc(e.title||"Event")+'</b>'+(e.time?' \u00B7 '+esc(e.time):'')+(e.who&&e.who!=="family"?' \u00B7 '+esc(cap(e.who)):''),"mpGoto('dadcal')"); }); }catch(e){}
@@ -18785,7 +18791,7 @@ function hdToggle(slot,kid,i,st){
   const _g=now&&typeof agFind==="function"&&agFind(kid,slot,i,st), b2=_g?agPay(kid,_g,agFall(st,_g,st.hdLate||0,kid)):b1;   // ↩ AGAIN: a redo pays 20% less, falling no further than its first tick
   const paid=now?(b2+((typeof zoneBonusFor==="function")?zoneBonusFor(st.zone,b2):0)):((d0.pts!=null)?d0.pts:b0); let bid=null;
   if(paid>0){
-    if(now) bid=bankDirect(kid,paid,(st.emoji?st.emoji+" ":"")+label,(typeof choreVerifyOn==="function"&&choreVerifyOn(kid)));
+    if(now) bid=bankDirect(kid,paid,(st.emoji?st.emoji+" ":"")+label,(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))||(slot==="morning"&&typeof mcHold==="function"&&mcHold(kid,"step",i)));
     else if(d0.bid){ if(!(typeof cuUnpay==="function"&&cuUnpay(kid,d0.bid,label))) bankDirectRemove(kid,d0.bid); }   // ↶ CHOREUNDO / UNDOLISTS
     else bankDirect(kid,-paid,"↩ unchecked: "+label);
   }
@@ -22123,7 +22129,7 @@ function _spSeeOk(){ return _spMomOk()||(typeof _kioskD==="function"&&_kioskD())
 function _spActOk(){ return _spMomOk()||(typeof _kioskD==="function"&&_kioskD()&&typeof dadAwardOk==="function"&&dadAwardOk()); }
 function _spByT(r){ return r&&r.by==="dad"?" · by Dad":""; }
 // Who is ticking right now, when it isn't the kid: stamped on the check-off so the pool can leave it out.
-function _spBy(){ try{ if(typeof momHere==="function"&&momHere()) return "mom"; if(typeof _kioskD==="function"&&_kioskD()) return "dad"; }catch(e){} return null; }
+function _spBy(){ try{ if(typeof _mcRedo!=="undefined"&&_mcRedo) return null; /* 🌅 EARNCHECK: an Undo puts the kid's own tick back */ if(typeof momHere==="function"&&momHere()) return "mom"; if(typeof _kioskD==="function"&&_kioskD()) return "dad"; }catch(e){} return null; }
 function _spIso(){ return (typeof mwTodayIso==="function")?mwTodayIso():""; }
 function _spTs(ts){ return String(ts||"").replace(/\s+[A-Z][a-z]{2}\s+\d+$/,""); }
 function spLevel(kid){ const l=((spotData[kid]||{}).level)||{}; const n=Math.max(SP_MIN,Math.min(SP_MAX,parseInt(l.n,10)||SP_MIN)); return {n:n,types:Object.assign({},l.types||{}),settled:l.settled||""}; }
@@ -22163,7 +22169,7 @@ function spSetToggle(){ spSetOpen=!spSetOpen; if(typeof _cuRe==="function") _cuR
 // → [{k,kind,slot,i,id,label,emoji,type,ts,pts}] — today's self-checked items for one kid.
 function spPool(kid,d){
   const out=[], wk=activeWk(), T=spTypes();
-  SL_SLOTS.forEach(function(slot){
+  SL_SLOTS.forEach(function(slot){ if(slot==="morning"&&typeof mcKidOn==="function"&&mcKidOn(kid)) return;   // 🌅 EARNCHECK: these mornings have their own checks
     const steps=(slot==="morning"&&typeof morningStepsFor==="function")?morningStepsFor(kid):(rtStepsFor(slot,kid,false,d)||[]);
     steps.forEach(function(st,i){ if(!st) return;
       if(typeof rtWaved==="function"&&rtWaved(slot,kid,d,i)) return;   // WAVE: waved, not checked
@@ -22332,6 +22338,177 @@ function mdCardSpotCheck(){
   return h+'</div></div>';
 }
 // SPOTCHECK_END
+// EARNCHECK_START — 🌅 Morning checks a child earns their way out of (her ask 2026-12-26: "i guess we need to have this reflected in the app"
+// · "and it will have mom or dad check first correct?" · "when they have another didnt do it will change them back to mom having to check
+// each individual thing then the few things then the once a week as well" · "and the things they get taken away"). Off for every family
+// until a parent taps Turn on. Three steps, one child at a time:
+//   1 every job   — a tick waits for Mom's OR Dad's OK: its stars are held, the list reads ⏳ and school stays shut until one of them taps
+//                   ✓ All done. 3 honest mornings in a row → 2.
+//   2 a few       — ticks count and pay right away; the app picks 2 of the jobs for a parent to look at. 7 honest mornings → 3.
+//   3 once a week — one job, on one day of the week the app picks. The child is told there is one, never which day.
+// For one job that isn't really done a parent has two buttons:
+//   ✗ Not done  — back on the list, its own stars back off (paid again once it is redone and OK'd), the child's own thing is gone until the
+//                 next morning, and that child starts again at every job. The others keep what they earned.
+//   Told me     — the child said so before anyone looked: back on the list, nothing taken, no step lost; the morning just isn't counted.
+//   (Why the two differ: 372 children aged 4 to 8 told the truth less when they expected a punishment, Talwar 2015; healthychildren.org, "When
+//   children lie": much less trouble for the truth than for a lie.) A job the child un-ticks themselves is never a "not done".
+// Honest = every job done and OK'd with neither button used. A morning nobody checks changes nothing: school opens by itself MC_GRACE minutes
+// after the start (or after the last tick), and the held stars pay the next day. 😷 Kid Off, an away trip and a free holiday: no check at all.
+// Only the child's own ticks are looked at (Mom's / Dad's carry by:); the 🔎 Spot check draw leaves these mornings alone, so a job is never
+// checked, or docked, twice. A child's page shows only their own step, in kind words; the wall grid shows ⏳ for any list waiting, nothing else.
+// Writes, all targeted, dry-run inert: settings/morningChecks/<key> · morningChecks/<kid>/now {step,run,at} · morningChecks/<kid>/day/<iso>
+// {step,r:{job:{r,at,by,was}},picks,fin,took,tech,fine,u} (30 days kept) · bank/<kid>/adjustments/<id>/held + /mc removed (the OK) · techOff
+// (the app's own No tech day). Un-ticks ride CHOREUNDO / the 🌅 row's own toggle.
+const MC_DEF={up1:3,up2:7,few:2,fine:0}, MC_GRACE=15, MC_KEEP=30;
+let mcData={}, mcSet={}, mcOpenKid="", mcCfgOpen=false, _mcRedo=false;
+try{ mcData=JSON.parse(HA_LS.getItem('ha_mc')||"{}")||{}; mcSet=JSON.parse(HA_LS.getItem('ha_mc_set')||"{}")||{}; }catch(e){}
+function mcOnValue(v){ mcData=v||{}; try{ HA_LS.setItem('ha_mc',JSON.stringify(mcData)); }catch(e){} }
+function mcSetOnValue(v){ mcSet=(v&&typeof v==="object")?v:{}; try{ HA_LS.setItem('ha_mc_set',JSON.stringify(mcSet)); }catch(e){} }
+function mcOn(){ return mcSet.on===true; }
+function mcNum(k){ const n=parseInt(mcSet[k],10); return n>=(k==="fine"?0:1)?Math.min(n,k==="fine"?10000:60):MC_DEF[k]; }
+function mcKidOn(kid){ return mcOn()&&ROSTER.indexOf(kid)>=0&&(mcSet.kids||{})[kid]!==false; }
+function mcNow(kid){ const n=((mcData[kid]||{}).now)||{}; return {step:[1,2,3].indexOf(n.step)>=0?n.step:1,run:Math.max(0,parseInt(n.run,10)||0)}; }
+function mcDay(kid,iso){ return (((mcData[kid]||{}).day)||{})[iso||_spIso()]||null; }
+function mcStep(kid){ const D=mcDay(kid); return (D&&D.step)||mcNow(kid).step; }   // today keeps the step it started on; a new step begins the next morning
+function mcOffDay(kid){ const iso=_spIso(); try{ if(typeof hdKidOff==="function"&&hdKidOff(kid,iso)) return true; const t=typeof tripDay==="function"?tripDay(iso):null; if(t&&t.mode==="away") return true;
+  return !!(typeof holDay==="function"&&(holDay(iso)||{}).free); }catch(e){ return false; } }
+function mcActive(kid){ return mcKidOn(kid)&&typeof _todayDay==="string"&&!mcOffDay(kid); }
+function mcThing(kid){ const l=((mcSet.lose||{})[kid])||{}; return {scr:l.scr===true,t:String(l.t||"").trim(),first:l.first===true}; }
+function mcTakes(kid){ const T=mcThing(kid), a=[]; if(T.scr) a.push("screens"); if(T.t&&!T.first) a.push(T.t); return a.join(" or "); }   // what a "not done" takes today
+function mcParents(){ const m=typeof haAdult==="function"?haAdult("mom","Mom"):"Mom", d=typeof haAdult==="function"?haAdult("dad","Dad"):"Dad"; return (typeof areaOn==="function"&&!areaOn("dad"))?m:m+" or "+d; }
+function mcNm(kid){ return (typeof KID_NAME!=="undefined"&&KID_NAME[kid])||cap(kid); }
+function _mcPin(fn){ const p=day; try{ day=_todayDay; return fn(); } finally { day=p; } }
+// Today's morning list, as the child has it → [{k,kind,i,id,label,emoji,done,by,opt,ts}]: the steps due, as-needed ones they ticked, and 🌅 leftovers.
+function mcItems(kid){ return _mcPin(function(){ const d=_todayDay, st=morningStepsFor(kid)||[], due=morningDueIdx(kid,d), out=[], seen={};
+  st.forEach(function(s,i){ if(!s) return; const on=due.indexOf(i)>=0, dn=mStepDoneOn(kid,d,i); if(!on&&!(s.cad==="asneeded"&&dn)) return;
+    const r=dn?hdSlRec("morning",kid,d,i):null; let k=s.house?"h-"+s.house:"s-"+hhSlug(s.label); if(seen[k]) k+="-"+i; seen[k]=1;
+    out.push({k:k,kind:"step",i:i,label:s.label||"",emoji:s.emoji||"",done:dn,by:(r&&r.by)||"",ts:(r&&r.ts)||"",opt:!on}); });
+  if(typeof amFor==="function"){ const iso=amIso(d); amFor(kid,d).forEach(function(it){ const dn=!!amDoneBy(it,iso), r=dn?it.done:null;
+    out.push({k:"am-"+it.id,kind:"am",id:it.id,label:it.label||"",emoji:it.emoji||"",done:dn,by:(r&&(r.by||(r.src==="list"?"list":"")))||"",ts:(r&&r.ts)||""}); }); }
+  return out; }); }
+function _mcHash(s){ let h=7; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%1000003; return h; }
+function _mcIsoAdd(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+// Step 3: the week's one check. Its day comes from the child and the week, the same on every device; missed, it waits for the next day.
+function mcWeekDue(kid){ const iso=_spIso(), dow=(new Date(iso+"T12:00:00").getDay()+6)%7, mon=_mcIsoAdd(iso,-dow), H=((mcData[kid]||{}).day)||{};
+  if(Object.keys(H).some(function(k){ return k>=mon&&k<iso&&H[k]&&H[k].step===3&&H[k].fin; })) return false; return dow>=_mcHash(kid+"|"+mon)%7; }
+// Where a child's morning stands: pend = ticked jobs a parent still has to look at, wait = the list is ticked and waits for that OK.
+function mcState(kid){ const S={on:mcActive(kid),step:1,items:[],pend:[],left:0,done:false,wait:false,D:null}; if(!S.on) return S;
+  const D=S.D=mcDay(kid), R=(D&&D.r)||{}, redo=function(x){ return !!R[x.k]&&R[x.k].r!=="ok"; }; S.step=mcStep(kid); S.items=mcItems(kid);
+  const need=S.items.filter(function(x){ return !x.opt; }); S.left=need.filter(function(x){ return !x.done; }).length; S.done=need.length>0&&!S.left;
+  const mine=S.items.filter(function(x){ return x.done&&!x.by&&(R[x.k]||{}).r!=="ok"; });
+  S.pend=S.step===1?mine:mine.filter(function(x){ return redo(x)||((D&&D.picks)||[]).indexOf(x.k)>=0; });
+  S.wait=S.done&&S.pend.some(function(x){ return S.step===1||redo(x); }); S.need=need.length; return S; }
+function mcWaits(kid){ return mcActive(kid)&&mcState(kid).wait; }
+// Do this tick's stars wait for the OK? → today's date (kept on the held line, so a morning nobody checked can pay the next day) or false.
+function mcHold(kid,kind,i){ if(!mcOn()||day!==_todayDay||!mcActive(kid)||_spBy()) return false; const D=mcDay(kid); if(mcStep(kid)===1) return _spIso(); const R=(D&&D.r)||{};
+  if(kind===undefined) return Object.keys(R).some(function(k){ return R[k].r!=="ok"; })?_spIso():false;
+  const x=mcItems(kid).filter(function(x){ return x.kind===kind&&(kind==="am"?x.id===i:x.i===i); })[0]; return x&&R[x.k]&&R[x.k].r!=="ok"?_spIso():false; }
+// School stays shut while a list waits — but never past MC_GRACE minutes after the start (or after the last tick, if that was later).
+function mcGate(kid,d){ if(!mcOn()||d!==_todayDay||(typeof isPreK==="function"&&isPreK(kid))||!mcWaits(kid)) return false; let t=gateStartMin(d);
+  mcItems(kid).forEach(function(x){ const m=x.done&&x.ts?toMin(_spTs(x.ts)):0; if(m>t) t=m; }); const n=new Date(); return n.getHours()*60+n.getMinutes()<t+MC_GRACE; }
+// ── writes ──
+function _mcPutDay(kid,D){ const iso=_spIso(), K=mcData[kid]=mcData[kid]||{}, H=K.day=K.day||{}, w=_spWrite(); if(D) H[iso]=D; else delete H[iso];
+  Object.keys(H).filter(function(k){ return k<_mcIsoAdd(iso,-MC_KEEP); }).forEach(function(k){ delete H[k]; if(w) db.ref("morningChecks/"+kid+"/day/"+k).remove(); });
+  mcOnValue(mcData); if(w){ const r=db.ref("morningChecks/"+kid+"/day/"+iso); if(D) r.set(D); else r.remove(); } }
+function _mcPutNow(kid,step,run){ const n={step:step,run:run,at:Date.now()}; (mcData[kid]=mcData[kid]||{}).now=n; mcOnValue(mcData); if(_spWrite()) db.ref("morningChecks/"+kid+"/now").set(n); }
+function _mcPay(kid,test){ const A=(bank[kid]&&bank[kid].adjustments)||{}, ids=Object.keys(A).filter(function(id){ return A[id]&&A[id].held&&test(A[id],id); }), out={};
+  ids.forEach(function(id){ out[id]=A[id].mc||""; delete A[id].held; delete A[id].mc; if(_spWrite()){ db.ref("bank/"+kid+"/adjustments/"+id+"/held").remove(); db.ref("bank/"+kid+"/adjustments/"+id+"/mc").remove(); } }); return out; }
+// A morning nobody got to: its stars pay the next day. On a parent's device or the child's own, once the date has moved on.
+function mcSweep(kid){ if(!mcOn()) return; const iso=_spIso(); (kid?[kid]:ROSTER).forEach(function(k){ try{ _mcPay(k,function(a){ return typeof a.mc==="string"&&a.mc<iso; }); }catch(e){} }); }
+function _mcBids(kid,items){ return _mcPin(function(){ return items.map(function(x){ const r=x.kind==="am"?((amCarry[kid]||{})[x.id]||{}).done:hdSlRec("morning",kid,_todayDay,x.i); return r&&r.bid; }).filter(Boolean); }); }
+function _mcRec(kid){ const D=mcDay(kid); return D?JSON.parse(JSON.stringify(D)):{step:mcNow(kid).step}; }
+function _mcSnap(kid,act,D){ const p=mcDay(kid), q=p?JSON.parse(JSON.stringify(p)):null; if(q) delete q.u; D.u={act:act,now:mcNow(kid),day:q?JSON.stringify(q):""}; }
+// ✓ All done: everything on the row was looked at. One tap for the child.
+function mcOk(kid){ if(!_spActOk()) return false; const S=mcState(kid); if(!S.pend.length) return false; const D=_mcRec(kid), by=_spBy()||"mom", iso=_spIso(), bids=_mcBids(kid,S.pend); _mcSnap(kid,"ok",D);
+  D.r=D.r||{}; S.pend.forEach(function(x){ const o=D.r[x.k], n={r:"ok",at:Date.now(),by:by}; if(o&&(o.was||o.r!=="ok")) n.was=o.was||o.r; D.r[x.k]=n; });
+  D.u.paid=_mcPay(kid,function(a,id){ return a.mc===iso||bids.indexOf(id)>=0; });
+  if(S.done&&!D.fin){ const R=D.r, all=Object.keys(R).map(function(k){ return R[k].was||R[k].r; }), N=mcNow(kid); D.fin={h:all.every(function(r){ return r==="ok"; })?1:0,at:Date.now(),by:by};
+    if(D.fin.h){ let step=N.step, run=N.run+1; D.fin.from={step:N.step,run:N.run}; if((step===1&&run>=mcNum("up1"))||(step===2&&run>=mcNum("up2"))){ step++; run=0; D.fin.up=step; } _mcPutNow(kid,step,run); } }
+  _mcPutDay(kid,D); if(mcOpenKid===kid) mcOpenKid="";
+  if(D.fin&&D.fin.up&&typeof gwShowToast==="function") gwShowToast("🎉 "+mcNm(kid)+" earned it: "+mcStepWords(D.fin.up).toLowerCase()+", from tomorrow"); _cuRe(); return true; }
+// One job that isn't done. how: "no" (✗ Not done) | "told" (they said so first).
+function mcMiss(kid,key,how){ if(!_spActOk()||(how!=="no"&&how!=="told")) return false; const x=mcItems(kid).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by||!mcActive(kid)) return false;
+  const D=_mcRec(kid), by=_spBy()||"mom"; _mcSnap(kid,how,D); D.u.k=key; D.r=D.r||{}; const o=D.r[key], worst=(o&&(o.was||o.r))==="no"||how==="no"?"no":"told";
+  if(x.kind==="am") _mcPin(function(){ amToggle(kid,x.id); }); else choreUndo("morning",kid,_todayDay,x.i);
+  if(mcItems(kid).some(function(y){ return y.k===key&&y.done; })) return false;   // the list would not take it back: nothing is recorded
+  D.r[key]={r:how,at:Date.now(),by:by}; if(worst!==how) D.r[key].was=worst; if(how==="told"&&D.fin&&D.fin.from) _mcPutNow(kid,D.fin.from.step,D.fin.from.run); delete D.fin;   // OK'd, then one turned up: this morning isn't counted
+  if(how==="no"){ _mcPutNow(kid,1,0); const T=mcThing(kid), tk=mcTakes(kid), wk=activeWk(), d=_todayDay;
+    if(tk) D.took=tk; if(T.scr&&!techTaken(kid,d)){ techOff[kid]=techOff[kid]||{}; (techOff[kid][wk]=techOff[kid][wk]||{})[d]=true; if(_spWrite()) db.ref("techOff/"+kid+"/"+wk+"/"+d).set(true); D.tech=1; }
+    const f=mcNum("fine"); if(f>0&&starTakeOk(kid)) D.u.fine=_mcPin(function(){ return bankDirect(kid,-f,"🌅 Not done: "+x.label); }); }
+  _mcPutDay(kid,D); _cuRe(); return true; }
+function _mcTechBack(kid){ const wk=activeWk(), d=_todayDay; try{ delete techOff[kid][wk][d]; }catch(e){} if(_spWrite()) db.ref("techOff/"+kid+"/"+wk+"/"+d).remove(); }
+function mcGiveBack(kid){ if(!_spActOk()) return false; const D=_mcRec(kid); if(!D.took) return false; if(D.tech) _mcTechBack(kid); delete D.took; delete D.tech; _mcPutDay(kid,D); _cuRe(); return true; }
+// ↩ Undo the last tap on this child: the step, the thing and the stars go back to where they were.
+function mcUndo(kid){ if(!_spActOk()) return false; const D=mcDay(kid), u=D&&D.u; if(!u) return false; const was=u.day?JSON.parse(u.day):null, iso=_spIso();
+  if(D.tech&&!(was&&was.tech)) _mcTechBack(kid); if(u.fine) bankDirectRemove(kid,u.fine);
+  if(u.paid) Object.keys(u.paid).forEach(function(id){ const a=((bank[kid]||{}).adjustments||{})[id]; if(!a) return; a.held=true; if(u.paid[id]) a.mc=u.paid[id]; if(_spWrite()) db.ref("bank/"+kid+"/adjustments/"+id).update({held:true,mc:u.paid[id]||null}); });
+  _mcPutNow(kid,u.now.step,u.now.run); _mcPutDay(kid,was);
+  if(u.k){ const x=mcItems(kid).filter(function(y){ return y.k===u.k; })[0]; if(x&&!x.done){ _mcRedo=true; try{ if(x.kind==="am") _mcPin(function(){ amToggle(kid,x.id); }); else choreRedo("morning",kid,_todayDay,x.i); } finally { _mcRedo=false; } } }   // ticked again as the child's own
+  _cuRe(); return true; }
+// The jobs for a parent to look at on steps 2 and 3: drawn once the list is ticked, then fixed for the day (the first device's draw stands).
+function mcDraw(kid,S){ if(S.step===1||!S.done||(S.D&&S.D.picks)||(S.step===3&&!mcWeekDue(kid))) return false; const pool=S.items.filter(function(x){ return x.done&&!x.by; }).map(function(x){ return x.k; }), out=[]; if(!pool.length) return false;
+  const n=S.step===3?1:mcNum("few"); while(out.length<n&&pool.length) out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  const D=_mcRec(kid); D.picks=out; ((mcData[kid]=mcData[kid]||{}).day=mcData[kid].day||{})[_spIso()]=D; mcOnValue(mcData);
+  if(_spWrite()) db.ref("morningChecks/"+kid+"/day/"+_spIso()).transaction(function(c){ return (c&&c.picks)?undefined:Object.assign({},c||{},{step:(c&&c.step)||D.step,picks:out}); }); return true; }
+function mcParentState(kid){ let S=mcState(kid); if(S.on&&_spSeeOk()&&mcDraw(kid,S)) S=mcState(kid); return S; }
+// ── settings (Mom) ──
+function _mcCfg(k,v,sub){ if(!_spMomOk()) return false; mcSet=Object.assign({},mcSet); if(sub){ mcSet[k]=Object.assign({},mcSet[k]||{}); mcSet[k][sub]=v; } else mcSet[k]=v; mcSetOnValue(mcSet);
+  if(_spWrite()) db.ref("settings/morningChecks/"+k+(sub?"/"+sub:"")).set(v); _cuRe(); return true; }
+function mcTurn(on){ if(!on&&_spMomOk()) ROSTER.forEach(function(k){ _mcPay(k,function(a){ return typeof a.mc==="string"; }); }); if(on) mcCfgOpen=true; return _mcCfg("on",!!on); }   // off: nothing stays held
+function mcKidTurn(kid){ const on=(mcSet.kids||{})[kid]===false; if(!on&&_spMomOk()) _mcPay(kid,function(a){ return typeof a.mc==="string"; }); return _mcCfg("kids",on,kid); }
+function mcSetNum(k,v){ const n=parseInt(v,10); if(!(n>=(k==="fine"?0:1))){ _cuRe(); return false; } return _mcCfg(k,n); }
+function mcSetThing(kid,o){ return _mcCfg("lose",Object.assign(mcThing(kid),o),kid); }
+function mcSetStep(kid,n){ if(!_spMomOk()) return false; _mcPutNow(kid,n,0); const D=mcDay(kid); if(!D||!D.r){ if(D) _mcPutDay(kid,null); } _cuRe(); return true; }   // a morning already looked at keeps its step today
+function mcCfgToggle(){ mcCfgOpen=!mcCfgOpen; _cuRe(); }
+function mcOpen(kid){ mcOpenKid=mcOpenKid===kid?"":kid; _cuRe(); }
+// ── words and screens ──
+function mcStepWords(n){ return n===1?"Every job checked":n===2?mcNum("few")+" surprise job"+(mcNum("few")===1?"":"s")+" checked":"One surprise check a week"; }
+function mcDots(run,of){ let h=''; for(let i=0;i<of;i++) h+='<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;background:'+(i<run?'#16a34a':'#fff')+';border:1.5px solid '+(i<run?'#16a34a':'#94a3b8')+'"></span>'; return '<span title="'+run+' of '+of+' honest mornings" style="white-space:nowrap">'+h+'</span>'; }
+function _mcBtn(on,tx,k){ const c={go:'border:none;background:#15803d;color:#fff',no:'border:1.5px solid #fca5a5;background:#fff;color:#b91c1c',told:'border:1.5px solid #94a3b8;background:#fff;color:#334155',q:'border:none;background:none;color:#2B7A78;text-decoration:underline;padding:6px 4px'}[k];
+  return '<button onclick="event.stopPropagation();'+on+'" style="min-height:36px;padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif;'+c+'">'+tx+'</button>'; }
+function _mcJobs(kid,list,act){ return list.map(function(x){ const q="'"+kid+"','"+String(x.k).replace(/[^\w.:-]/g,"")+"'";
+  return '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid #fde68a"><span style="flex:1;min-width:0;font-size:13.5px;font-weight:600;color:#1f2937">'+(x.emoji?x.emoji+' ':'')+esc(x.label)+'</span>'
+    +(act?_mcBtn("mcMiss("+q+",'told')","Told me","told")+_mcBtn("mcMiss("+q+",'no')","✗ Not done","no"):'')+'</div>'; }).join(''); }
+// 🔴 Now (Mom) and 👨 Today at a glance (Dad): one box per child whose list is ready to look at, or who has a job to finish. Nothing while nobody is waiting.
+function mcNowHTML(){ if(!mcOn()||!_spSeeOk()) return {n:0,html:""}; mcSweep(); const act=_spActOk(); let n=0, h='';
+  ROSTER.forEach(function(k){ let S; try{ S=mcParentState(k); }catch(e){ return; } if(!S.on) return; const R=(S.D&&S.D.r)||{}, back=S.items.filter(function(x){ return !x.done&&R[x.k]&&R[x.k].r!=="ok"; });   // back: sent back to the child, still to finish
+    if(!(S.pend.length&&(S.done||back.length))&&!back.length) return; if(S.pend.length) n++; const redo=S.pend.length&&S.pend.every(function(x){ return R[x.k]&&R[x.k].r!=="ok"; });
+    h+='<div class="mc-box" style="background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;padding:8px 10px;margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:'+(S.pend.length?6:0)+'px"><span style="flex:1;min-width:150px;font-size:13.5px;color:#1f2937">🌅 <b>'+esc(mcNm(k))+'</b>'
+      +(back.length?' has '+back.map(function(x){ return esc(x.label); }).join(' and ')+' to finish'+(S.D.took?'. No '+esc(S.D.took)+' until tomorrow morning':'')+(S.pend.length?'. Look at the rest':''):redo?' finished what was left. Look again':S.step===1?' is ready. Look at every job':S.step===2?' is done. Look at '+S.pend.length+' surprise job'+(S.pend.length===1?'':'s'):'’s surprise check this week')+'</span>'+(act&&back.length&&S.D.u?_mcBtn("mcUndo('"+k+"')","↩ Undo","q"):'')+(act&&S.pend.length?_mcBtn("mcOk('"+k+"')",back.length?"✓ The rest are done":"✓ All done","go"):'')+'</div>'+_mcJobs(k,S.pend,act)+'</div>'; });
+  if(n||(h&&!act)) h+='<div style="font-size:11.5px;color:#6b6560;margin:-1px 2px 8px">'+(act?'“Told me” means they said so before you looked. It goes back on the list and nothing is lost.':'🔒 Put your code in under Star controls to answer.')+'</div>';
+  return {n:n,html:h}; }
+// The card above 🔎 Spot check: each child on one line, and the settings.
+function mcCardHTML(){ try{ if(!_spSeeOk()||typeof _todayDay!=="string"||!ROSTER.length) return ""; const mom=_spMomOk(), act=_spActOk(); if(!mcOn()&&!mom) return ""; const W='margin:10px 12px;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden';
+  if(!mcOn()) return '<div id="mc-card" style="'+W+';padding:11px 14px;display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:13px;color:#334155"><b>🌅 Morning checks they can earn their way out of.</b> You check every job at first. Honest mornings bring it down to a few, then once a week.</span>'+_mcBtn("mcTurn(true)","Turn on","go")+'</div>';
+  let h='<div id="mc-card" style="'+W+'"><div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#92400e;color:#fff;font-weight:800;font-size:13px"><span>🌅</span> Morning checks'+(mom?'<button onclick="mcCfgToggle()" style="margin-left:auto;border:none;background:rgba(255,255,255,'+(mcCfgOpen?'0.45':'0.2')+');color:#fff;border-radius:8px;min-height:30px;padding:3px 12px;font-size:12px;font-weight:700;cursor:pointer">'+(mcCfgOpen?'✓ Done':'⚙ Change')+'</button>':'')+'</div>';
+  if(mcCfgOpen&&mom) h+=mcCfgHTML(); h+='<div style="padding:4px 14px 10px">';
+  ROSTER.filter(mcKidOn).forEach(function(k){ const S=mcParentState(k), N=mcNow(k), D=S.D, of=N.step===1?mcNum("up1"):N.step===2?mcNum("up2"):0, slip=D&&D.r&&Object.keys(D.r).some(function(x){ return (D.r[x].was||D.r[x].r)==="no"; });
+    const say=!S.on?'Day off, no check':!S.need?'No morning list today':!S.done?(S.need-S.left)+' of '+S.need+' ticked':S.pend.length?'⏳ Waiting for you':D&&D.fin?(D.fin.h?'✓ Honest morning':'✓ Checked'):S.step===3&&!(D&&D.picks)?'✓ Done, no check today':'✓ Done';
+    h+='<div style="padding:7px 0;border-top:1px solid #f3f4f6"><div onclick="mcOpen(\''+k+'\')" style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:36px"><b style="font-size:14px;color:'+((typeof SL_KCOL!=="undefined"&&SL_KCOL[k])||'#111827')+'">'+esc(mcNm(k))+'</b><span style="font-size:12.5px;color:#334155">'+(slip?'Back to every job':mcStepWords(N.step))+'</span>'+(of?mcDots(N.run,of):'')+'<span style="margin-left:auto;font-size:12.5px;font-weight:700;color:'+(S.pend.length&&S.done?'#b45309':'#475569')+'">'+say+' '+(mcOpenKid===k?'▴':'▾')+'</span></div>';
+    if(D&&(D.took||D.u)) h+='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:#7f1d1d"><span style="flex:1;min-width:140px">'+(D.took?'🚫 No '+esc(D.took)+' until tomorrow morning':'')+'</span>'+(act&&D.took?_mcBtn("mcGiveBack('"+k+"')","Give it back","q"):'')+(act&&D.u?_mcBtn("mcUndo('"+k+"')","↩ Undo","q"):'')+'</div>';
+    if(slip&&!D.took&&!mcTakes(k)&&mom) h+='<div style="font-size:12px;color:#6b6560">Nothing is set to go away for '+esc(mcNm(k))+'. '+(mcCfgOpen?'':_mcBtn("mcCfgToggle()","Pick it","q"))+'</div>';
+    if(mcOpenKid===k&&S.on){ const L=S.items.filter(function(x){ return x.done&&!x.by; }); h+='<div style="background:#fffbeb;border-radius:8px;padding:2px 10px 6px;margin-top:4px">'+(L.length?'<div style="font-size:11.5px;color:#6b6560;padding:4px 0">Found one that isn’t done? Tap it here, on any step.</div>'+_mcJobs(k,L,act):'<div style="font-size:12.5px;color:#6b6560;padding:6px 0">Nothing '+esc(mcNm(k))+' ticked yet today.</div>')+'</div>'; }
+    h+='</div>'; });
+  return h+'</div></div>'; }catch(e){ return ""; } }
+function mcCfgHTML(){ const inp=function(k,w){ return '<input type="number" min="'+(k==="fine"?0:1)+'" value="'+mcNum(k)+'" onchange="mcSetNum(\''+k+'\',this.value)" style="width:'+(w||52)+'px;padding:5px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:700;text-align:center;font-family:\'DM Sans\',sans-serif">'; };
+  let h='<div style="padding:10px 14px;background:#fffbeb;border-bottom:1px solid #fde68a;font-size:12.5px;color:#334155"><div style="line-height:2.5"><b>Every job</b> until '+inp("up1")+' honest mornings in a row, then <b>surprise jobs:</b> '+inp("few")+' until '+inp("up2")+' more, then <b>once a week</b>.</div>';
+  h+='<div style="margin:8px 0 4px;font-weight:800">What goes away for the day after a “Not done”</div>';
+  ROSTER.forEach(function(k){ const on=(mcSet.kids||{})[k]!==false, T=mcThing(k), N=mcNow(k);
+    h+='<div style="padding:7px 0;border-top:1px solid #fde68a"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+_spSwitch(on,"mcKidTurn('"+k+"')",esc(mcNm(k)))+(on?_spSwitch(T.scr,"mcSetThing('"+k+"',{scr:"+(!T.scr)+"})","📱 Screens")
+      +'<input value="'+esc(T.t).replace(/"/g,"&quot;")+'" maxlength="40" placeholder="Something of theirs" aria-label="Something else that goes away for '+esc(mcNm(k))+'" onchange="mcSetThing(\''+k+'\',{t:this.value})" style="flex:1;min-width:130px;padding:6px 9px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif">':'')+'</div>';
+    if(on){ if(T.t) h+='<div style="margin-top:6px">'+_spSwitch(T.first,"mcSetThing('"+k+"',{first:"+(!T.first)+"})","It isn’t taken away, it just waits each day until the list is done")+'</div>';
+      h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;align-items:center"><span style="color:#6b6560">Now on:</span>'+[1,2,3].map(function(n){ return '<button onclick="mcSetStep(\''+k+'\','+n+')" style="min-height:32px;padding:4px 10px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:1.5px solid '+(N.step===n?'#92400e;background:#92400e;color:#fff':'#cbd5e1;background:#fff;color:#475569')+'">'+["Every job","A few","Once a week"][n-1]+'</button>'; }).join('')+'</div>'; }
+    h+='</div>'; });
+  return h+'<div style="padding-top:8px;border-top:1px solid #fde68a;line-height:2.3">A job that wasn’t done gives its own stars back. Take off '+inp("fine",60)+' ⭐ more.</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;color:#6b6560">A child who is off, or a morning you don’t get to, changes nothing.</span>'+_mcBtn("mcTurn(false)","Turn off","told")+'</div></div>'; }
+// The child's own page, above their Morning list: what they have earned, what to do next. Never anyone else's.
+function mcKidHTML(kid){ try{ if(!mcOn()||day!==_todayDay) return ""; mcSweep(kid); if(!mcActive(kid)) return ""; const S=mcState(kid); if(!S.need) return ""; const N=mcNow(kid), P=mcParents(), D=S.D, T=mcThing(kid), R=(D&&D.r)||{}, back=S.items.filter(function(x){ return !x.done&&R[x.k]&&R[x.k].r!=="ok"; }), of=N.step===1?mcNum("up1"):N.step===2?mcNum("up2"):0, more=Math.max(1,of-N.run), few=mcNum("few");
+  const top=N.step===1?P+' check'+(P.indexOf(" or ")>0?'':'s')+' your whole list':N.step===2?'You earned it: only '+few+' surprise job'+(few===1?'':'s')+' get checked':'You run your own mornings';
+  const sub=N.step===1?more+(N.run?' more':'')+' honest morning'+(more===1?'':'s')+', then only '+few+' job'+(few===1?' gets':'s get')+' checked':N.step===2?more+' more honest morning'+(more===1?'':'s')+' and it’s once a week':'One surprise check a week';
+  let msg=''; if(back.length) msg='Finish '+back.map(function(x){ return '<b>'+esc(x.label)+'</b>'; }).join(' and ')+', then tick it.'; else if(S.wait) msg='All ticked! Is every one really done? Untick any that isn’t. That’s honest, and you lose nothing. <b>Then go get '+P+'.</b>'; else if(D&&D.fin&&S.done) msg=D.fin.h?'✓ Checked. Thank you for telling the truth.':'✓ Checked. All finished.'; else if(S.step===1&&!S.done) msg='Only tick what’s really done. If it isn’t, leave it empty or tell '+P+'.';
+  const wait=T.t&&T.first&&(S.wait||!S.done)?esc(T.t)+' comes after your '+(S.step===1?'check':'list')+'.':'', gone=D&&D.took?'No '+esc(D.took)+' today. Back tomorrow morning.':'';
+  return '<div class="mc-kid" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:10px 12px;margin-bottom:8px;color:#1f2937;font-size:14px;line-height:1.45"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1;min-width:150px;font-size:15px">🌅 '+top+'</b>'+(of?mcDots(N.run,of):'⭐')+'</div><div style="color:#57534e;font-size:13px">'+sub+'</div>'
+    +[msg,wait,gone].filter(Boolean).map(function(m){ return '<div style="margin-top:6px">'+m+'</div>'; }).join('')+'</div>'; }catch(e){ return ""; } }
+// EARNCHECK_END
 
 // ── 💳 Bills — recurring due dates that surface as they approach ──────
 // "✓ Paid" stamps paidThrough with the current cycle key, which rolls the bill
@@ -22884,13 +23061,13 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
 // cards done), the 🚿/🧺 rooms line under it, then ⭐ today + 🏦 balance with the Star Bank's − [5] + box (mpBankAdj —
 // the same give/dock path). The separate ⭐ Star Bank card folds into it. Dad's Day keeps both cards as they were.
 // The All tab's light state for one kid + slot on the global `day` (moved verbatim out of renderSkylight).
-function slCellState(slot,k2){ return slot==="morning"?{done:morningComplete(k2,day),ts:getSlot(k2,"morning").ts}:(rtIsMulti(slot)?{done:rtComplete(slot,k2,day),ts:getSlot(k2,slot).ts}:getSlot(k2,slot)); }
+function slCellState(slot,k2){ if(slot==="morning"&&typeof mcWaits==="function"&&day===_todayDay&&mcWaits(k2)) return {done:false,wait:true,ts:""};   /* 🌅 EARNCHECK */ return slot==="morning"?{done:morningComplete(k2,day),ts:getSlot(k2,"morning").ts}:(rtIsMulti(slot)?{done:rtComplete(slot,k2,day),ts:getSlot(k2,slot).ts}:getSlot(k2,slot)); }
 // The All tab's light (moved verbatim out of renderSkylight).
 function slDotHTML(k2,s,pulse,solid){   // KKPOLISH: solid (the General Console's All grid only) fills a done circle with the kid's colour, a white tick
   const cls=s.done?"done":(pulse?"alert":"");
   const bg=s.done?(solid?SL_KCOL[k2]:SL_KCOL[k2]+"22"):"";
   const bc=s.done?SL_KCOL[k2]:"";
-  return '<div class="sl-dot '+cls+'" style="'+(s.done?'background:'+bg+';border-color:'+bc+';color:'+(solid?'#fff':SL_KCOL[k2]):'')+(s.done?'':';cursor:default')+'" title="'+(s.done?s.ts:'Not checked')+'">'+( s.done?"✓":"")+'</div>';
+  return '<div class="sl-dot '+cls+'" style="'+(s.done?'background:'+bg+';border-color:'+bc+';color:'+(solid?'#fff':SL_KCOL[k2]):'')+(s.done?'':';cursor:default')+'" title="'+(s.done?s.ts:s.wait?'Ticked, waiting for a check':'Not checked')+'">'+( s.done?"✓":s.wait?"⏳":"")+'</div>';
 }
 // KIDBAR_END
 
@@ -23701,6 +23878,7 @@ function mdCardKidsToday(today,isSchoolDay,bank,dadCtl){   // bank=true: Mom's D
     h+='</div>';
   });
   h+='</div></div>';
+  if(bank&&(dadCtl===undefined||(typeof _kioskD==="function"&&_kioskD()))&&typeof mcCardHTML==="function") h+=mcCardHTML();   // 🌅 EARNCHECK: both parents' pages
   if(bank&&(dadCtl===undefined||(typeof _kioskD==="function"&&_kioskD()))&&typeof mdCardSpotCheck==="function"){ try{ h+=mdCardSpotCheck(); }catch(e){} }   // 🔎 SPOTCHECK: Mom's Day, and Dad's Day on his link (DADSPOT)
 
   return h;
@@ -23831,6 +24009,7 @@ function hbAlertItems(){
     const byId={}; (src||[]).forEach(t=>{ if(t&&t.id) byId[t.id]=t; });
     hbClaimedWaiting().forEach(id=>{ const t=byId[id]||{}; add("check",id+"@"+claimed[id],(t.who?nm(t.who)+" — ":"")+(t.title||"a card"),"hb-now"); });
   }catch(e){}
+  try{ if(typeof mcOn==="function"&&mcOn()) kids.forEach(k=>{ if(mcWaits(k)) add("need","mc_"+k+"_"+_todayStr(),nm(k)+"’s morning list is ready to check","hb-now"); }); }catch(e){}   // 🌅 EARNCHECK: a child is waiting on the OK
   try{ if(typeof mrAlerts==="function") mrAlerts().forEach(a=>add("med",a.key,a.label,"hb-now")); }catch(e){}   // 💊 MEDREMIND: a dose due (dings like a person waiting)
   // 🔴 close-out — the yes/no rows in 🔴 Now, study flags, spelling tests to grade
   kids.forEach(k=>{
@@ -24079,6 +24258,7 @@ function renderMomsDay(el){
     const _dp=kitDuePrepHTML();
     nowN+=_dp.n; h+=_dp.html;
   }catch(e){}
+  try{ if(typeof mcNowHTML==="function"){ const _ck=mcNowHTML(); nowN+=_ck.n; h+=_ck.html; } }catch(e){}   // 🌅 EARNCHECK: a child's morning list is ready to look at
   try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
@@ -42693,7 +42873,7 @@ function rtBonusSet(slot,kid,v){ if(!momHere()) return; const n=Math.max(0,parse
 function rtBonusSettle(slot,kid,wk,d,prev,allDone,dueCount){
   const bonus=rtBonusFor(slot,kid), key=wk+"_"+d+"_"+kid+"_"+slot, rec=slState[key]||{};
   const was=!!(prev&&prev.done&&prev.bonusBid);
-  if(allDone&&dueCount>0&&bonus>0&&!was){ const bid=bankDirect(kid,bonus,"🏁 "+cap(slot)+" list complete",(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))); rec.bonusBid=bid||null; rec.bonusPts=bonus; if(typeof rlogAppend==="function") rlogAppend(kid,slot,"🏁 List complete bonus","on",bonus); }
+  if(allDone&&dueCount>0&&bonus>0&&!was){ const bid=bankDirect(kid,bonus,"🏁 "+cap(slot)+" list complete",(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))||(slot==="morning"&&typeof mcHold==="function"&&mcHold(kid))); rec.bonusBid=bid||null; rec.bonusPts=bonus; if(typeof rlogAppend==="function") rlogAppend(kid,slot,"🏁 List complete bonus","on",bonus); }
   else if(!allDone&&was){ bankDirectRemove(kid,prev.bonusBid); rec.bonusBid=null; rec.bonusPts=null; if(typeof rlogAppend==="function") rlogAppend(kid,slot,"🏁 List complete bonus","off",prev.bonusPts||0); }
   else if(allDone&&was){ rec.bonusBid=prev.bonusBid; rec.bonusPts=prev.bonusPts; }
   slState[key]=rec;
@@ -42716,7 +42896,7 @@ function rtDayBonusSettle(kid,wk,d){
   const bonus=rtBonusFor("day",kid), key=wk+"_"+d+"_"+kid+"_day", prev=slState[key]||{}, rec={};
   const allDone=rtDayDone(kid,d), was=!!(prev.done&&prev.bonusBid);
   rec.done=allDone; rec.ts=allDone?(prev.ts||nowTs()):"";
-  if(allDone&&bonus>0&&!was){ const bid=bankDirect(kid,bonus,"🏆 Whole day complete",(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))); rec.bonusBid=bid||null; rec.bonusPts=bonus; if(typeof rlogAppend==="function") rlogAppend(kid,"day","🏆 Whole day complete bonus","on",bonus); }
+  if(allDone&&bonus>0&&!was){ const bid=bankDirect(kid,bonus,"🏆 Whole day complete",(typeof choreVerifyOn==="function"&&choreVerifyOn(kid))||(typeof mcWaits==="function"&&mcWaits(kid)&&mcHold(kid))); rec.bonusBid=bid||null; rec.bonusPts=bonus; if(typeof rlogAppend==="function") rlogAppend(kid,"day","🏆 Whole day complete bonus","on",bonus); }
   else if(!allDone&&was){ bankDirectRemove(kid,prev.bonusBid); rec.bonusBid=null; rec.bonusPts=null; if(typeof rlogAppend==="function") rlogAppend(kid,"day","🏆 Whole day complete bonus","off",prev.bonusPts||0); }
   else if(allDone&&was){ rec.bonusBid=prev.bonusBid; rec.bonusPts=prev.bonusPts; }
   slState[key]=rec;
