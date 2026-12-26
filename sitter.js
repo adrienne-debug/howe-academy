@@ -121,9 +121,10 @@ const SIT_CSS='<style>#ha-sitter{min-height:100vh;background:#f5f2ec;font-family
   '#ha-sitter .sit-card{background:#fff;border-radius:14px;border:2px solid #e7e5e4;padding:14px 16px;margin:12px 0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}#ha-sitter .sit-card h2{margin:0 0 6px}#ha-sitter .sit-card b{color:#57534e}</style>';
 const SIT_FEED=/\b(feed|food|supper|breakfast|dinner|meal|greens|hay|crickets?)\b/i;
 function sitInfo(a){ const x=anList()[a]; return (x&&x.info)||{}; }
-function sitRowHTML(r){ const names=r.tags.map(function(a){ return anList()[a].name; }).filter(function(n){ return String(r.j.label).toLowerCase().indexOf(n.toLowerCase())<0; });
+function sitNames(r){ return r.tags.map(function(a){ return anList()[a].name; }).filter(function(n){ return String(r.j.label).toLowerCase().indexOf(n.toLowerCase())<0; }); }   // the animals its words do not already name
+function sitRowHTML(r){ const names=sitNames(r);
   let sub=names.length?names.join(" and "):""; if(r.j.note) sub+=(sub?" · ":"")+r.j.note;
-  const food=SIT_FEED.test(r.j.label)?r.tags.map(function(a){ const f=sitInfo(a).food; return f?(r.tags.length>1?anList()[a].name+": ":"")+f:""; }).filter(Boolean).join("\n"):"";
+  const food=SIT_FEED.test(r.j.label)?r.tags.map(function(a){ const f=sitInfo(a).food; return f&&(!/cricket/i.test(r.j.label)||/cricket/i.test(f))?(r.tags.length>1?anList()[a].name+": ":"")+f:""; }).filter(Boolean).join("\n"):"";
   return '<button class="sit-row'+(r.done?' ok':'')+'" aria-pressed="'+!!r.done+'" onclick="sitTick(\''+r.id+'\')"><span class="sit-box">'+(r.done?'✓':'')+'</span><span style="flex:1;min-width:0">'+esc((r.j.emoji?r.j.emoji+" ":"")+r.j.label)
     +(r.from&&!r.done?'<small class="sit-from">Still to do from '+r.from+'</small>':'')+(sub?'<small>'+esc(sub)+'</small>':'')+(food&&!r.done?'<small>\u{1F963} '+esc(food)+'</small>':'')+(r.done&&r.done.ts?'<small>Done at '+esc(sitTime(r.done.ts))+'</small>':'')+'</span></button>'; }
 function sitTodayHTML(R){ let h=''; for(let p=0;p<4;p++){ const L=R.filter(function(r){ return r.part===p; }); if(L.length) h+='<h2>'+(p<3?SIT_PARTS[p]:'✋ If it needs it')+'</h2>'+L.map(sitRowHTML).join(''); }
@@ -141,7 +142,7 @@ function sitPaint(){ const el=document.getElementById("ha-sitter"); if(!el) retu
 function sitAwayIn(){ const w=sitterWin(), t=sitIso(); if(!w||w.s>t||/^practice_/.test(w.id)) return "";
   const R=sitRows(t,w.s), c=sitCount(R), left=R.filter(function(r){ return r.part<3&&!r.done; });
   return '<div class="tf-h">\u{1F43E} The animals at home</div><div><b>'+c.n+' of '+c.of+'</b> done today'+(c.ts?', the last at '+esc(sitTime(c.ts)):'')+'</div>'
-    +(c.of?'<details><summary style="cursor:pointer;font-weight:700;padding:6px 0">See the list</summary>'+R.filter(function(r){ return r.part<3||r.done; }).map(function(r){ return '<div style="padding:3px 0">'+(r.done?'✅ ':'☐ ')+esc(r.j.label)+(r.tags.length?' <span class="tf-soft">'+esc(r.tags.map(function(a){ return anList()[a].name; }).join(", "))+'</span>':'')+(r.done?' <span class="tf-soft">'+esc(sitTime(r.done.ts))+'</span>':'')+'</div>'; }).join('')+'</details>':''); }
+    +(c.of?'<details><summary style="cursor:pointer;font-weight:700;padding:6px 0">See the list</summary>'+R.filter(function(r){ return r.part<3||r.done; }).map(function(r){ return '<div style="padding:3px 0">'+(r.done?'✅ ':'☐ ')+esc(r.j.label)+(sitNames(r).length?' <span class="tf-soft">'+esc(sitNames(r).join(", "))+'</span>':'')+(r.done?' <span class="tf-soft">'+esc(sitTime(r.done.ts))+'</span>':'')+'</div>'; }).join('')+'</details>':''); }
 let sitAwayKey="", sitAwayT=null;
 function sitterAwayHTML(){ const h=sitAwayIn(); sitAwayKey=h; if(!h) return ""; if(!sitAwayT) sitAwayT=setInterval(function(){ const e=document.getElementById("sit-away"); if(!e) return; const n=sitAwayIn(); if(n===sitAwayKey) return; sitAwayKey=n; const o=!!(e.querySelector&&e.querySelector("details[open]")); e.innerHTML=n; if(o){ const d=e.querySelector("details"); if(d) d.open=true; } },6e4);
   return '<div class="tf-card" id="sit-away">'+h+'</div>'; }
