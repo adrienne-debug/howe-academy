@@ -77,4 +77,6 @@ console.log("4. The block's shape");
 const B=cut("// CLEARPILE_START","// CLEARPILE_END");
 ok("no question box, no emoji the app bans", !/confirm\(/.test(B)&&!/\u{1F500}/u.test(B));
 ok("every hook is typeof-guarded", n(src,'typeof cpBtnHTML==="function"')===1&&n(src,'typeof cpLinesHTML==="function"')===2);
+{ const F=require("./test_fixtures/clear_pile_out.js"), o=F.out(src);
+  ok("the fixture takes it out whole, and is in the control chain", !/CLEARPILE|\bcp(Btn|Clear|Undo|Lines|Pile)/.test(o)&&F.out(o)===o&&require("./test_fixtures/control_chain.js").files().indexOf("clear_pile_out.js")>=0); }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
