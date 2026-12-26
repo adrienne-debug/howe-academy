@@ -9583,6 +9583,49 @@ function tripsLoad(onErr){   // the one trips.js loader, called only from render
   document.head.appendChild(s);
 }
 // TRIPS_END
+// GARDEN_START — 🌱 Mom's Day ▸ Garden (her ask 2026-12-01; "your picks are great": its own tab, Mom and Dad only; PLAN_garden_2026-12-01.md
+// steps 1–2). The page is garden.js (lazy, like trips.js). Here only routes, loader, NOW line, Dad's row: never reads garden/, never writes.
+function gardenOn(){ return typeof areaOn==="function"&&areaOn("garden"); }
+function gardenDadRow(){
+  if(!(_kioskD()||momHere())||!gardenOn()) return '';
+  return '<div style="margin:10px 12px 0"><button onclick="mpGoto(\'dadgarden\')" style="display:flex;width:100%;background:#fff;border:none;border-radius:12px;padding:11px 14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;color:inherit"><span style="flex:1;text-align:left">🌱 Garden</span>›</button></div>';
+}
+function renderMPGarden(el,dad){
+  const top=dad?'<div id="mp-subnav" style="padding:10px 14px;display:flex;align-items:center;background:#fff"><b style="flex:1;font-size:21px;color:#2C5F8A">🌱 Garden</b><button onclick="mpGoto(\'dad\')" style="border-radius:20px;padding:6px 14px;font-weight:800">← Dad’s Day</button></div>'
+    :mwBanner('What to start, where, and when')+mpSubnav('garden');
+  const msg=t=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>'; };
+  if(!(momHere()||_kioskD())) return msg('🔒 Mom and Dad only.');
+  if(!gardenOn()) return msg('Garden is off in this app.');
+  if(window.renderGarden){ renderGarden(el,top,dad?'dad':'mom'); return; }
+  msg('Opening Garden…');
+  gardenLoad(()=>msg('Couldn\'t load Garden — check the internet and tap it again.'));
+}
+function gardenLoad(onErr){
+  if(window.renderGarden||window._gdLoading) return; window._gdLoading=true;
+  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&(/^(dad)?garden$/.test(mpSubView)||mpSubView==="budget"||giftHomeBase());
+  s.src=/github\.io$/.test(location.hostname)?("garden.js?v="+Date.now()):"garden.js";
+  s.onload=()=>{ if(on()) renderAll(); };
+  s.onerror=()=>{ window._gdLoading=false; if(onErr&&on()) onErr(); };
+  document.head.appendChild(s);
+}
+function gardenNowHTML(){   // Mom only, never Dad's link; garden.js reads the picks first
+  if(!momHere()||_kioskD()||!gardenOn()) return {n:0,html:""};
+  if(typeof window.gardenNowLines!=="function"){ gardenLoad(); return {n:0,html:""}; }
+  return window.gardenNowLines()||{n:0,html:""};
+}
+function gardenMoneyOpen(){ try{ HA_LS.setItem('ha_gd_sec','money'); }catch(e){} mpGoto('garden'); if(window.gardenMoneyGo) gardenMoneyGo(); }   // 📊 Overview's 🌱 card → Garden ▸ 💰 Money
+// GARDEN_END
+// GARDENKID_START — 🌱 Kids' Corner ▸ Garden jobs (plan step 7; her "do all of them" 2026-12-03). gardenkid.js loads only once this
+// kid has a job showing: ONE gardenJobs/<kid> read a minute, never garden/, no listener.
+var _gdkJ={};
+function gdkTile(k){
+  const c=_gdkJ[k],T=_todayStr(); if(!gardenOn()) return ''; if(window.gardenKidTile) return gardenKidTile(k,c&&c.J);
+  if(db&&!(c&&Date.now()-c.t<6e4)){ _gdkJ[k]={t:Date.now(),J:c&&c.J}; db.ref("gardenJobs/"+k).once("value",s=>{ _gdkJ[k].J=s.val(); gdkTile(k); },()=>0); }
+  if(c&&c.J&&!window._gdkL&&Object.values(c.J).some(j=>j&&j.show<=T&&(!j.done||j.done===T))){ window._gdkL=1; const s=document.createElement("script");
+    s.src="gardenkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():""); s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>window._gdkL=0,6e4); document.head.appendChild(s); }
+  return '';
+}
+// GARDENKID_END
 // PARTYDISH_START — 🥧 "Do you need to take anything?" (her ask 2026-12-26: "when there's parties, there needs to be like a question
 // like, do you need to take anything? … suggestions and then you could click it and it would remind you to make it as well and put the
 // groceries if needed or if it's in your pantry"). From PTD_AHEAD days before a get-together, 🔴 Now asks once: Yes → ideas · No · Later.
@@ -9660,49 +9703,6 @@ function ptdSync(){ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun(
   ["mom","dad"].forEach(w=>{ const N=(w==="dad"?daddayData:momdayData)||{}; Object.keys(N).forEach(day=>{ const T=(N[day]||{}).todos||{}; Object.keys(T).forEach(k=>{ const r=T[k]; if(r&&r.src==="dish"&&!r.done&&!E[r.ev]) ptdTodoSet(w,day,k,null); }); }); });
   const I=(typeof grData!=="undefined"&&grData&&grData.items)||{}; Object.keys(I).forEach(g=>{ const r=I[g]&&I[g].ref; if(r&&r.dish&&!E[r.dish]) ptdRowOff(r.dish,g); }); }
 // PARTYDISH_END
-// GARDEN_START — 🌱 Mom's Day ▸ Garden (her ask 2026-12-01; "your picks are great": its own tab, Mom and Dad only; PLAN_garden_2026-12-01.md
-// steps 1–2). The page is garden.js (lazy, like trips.js). Here only routes, loader, NOW line, Dad's row: never reads garden/, never writes.
-function gardenOn(){ return typeof areaOn==="function"&&areaOn("garden"); }
-function gardenDadRow(){
-  if(!(_kioskD()||momHere())||!gardenOn()) return '';
-  return '<div style="margin:10px 12px 0"><button onclick="mpGoto(\'dadgarden\')" style="display:flex;width:100%;background:#fff;border:none;border-radius:12px;padding:11px 14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;color:inherit"><span style="flex:1;text-align:left">🌱 Garden</span>›</button></div>';
-}
-function renderMPGarden(el,dad){
-  const top=dad?'<div id="mp-subnav" style="padding:10px 14px;display:flex;align-items:center;background:#fff"><b style="flex:1;font-size:21px;color:#2C5F8A">🌱 Garden</b><button onclick="mpGoto(\'dad\')" style="border-radius:20px;padding:6px 14px;font-weight:800">← Dad’s Day</button></div>'
-    :mwBanner('What to start, where, and when')+mpSubnav('garden');
-  const msg=t=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">'+t+'</div>'; };
-  if(!(momHere()||_kioskD())) return msg('🔒 Mom and Dad only.');
-  if(!gardenOn()) return msg('Garden is off in this app.');
-  if(window.renderGarden){ renderGarden(el,top,dad?'dad':'mom'); return; }
-  msg('Opening Garden…');
-  gardenLoad(()=>msg('Couldn\'t load Garden — check the internet and tap it again.'));
-}
-function gardenLoad(onErr){
-  if(window.renderGarden||window._gdLoading) return; window._gdLoading=true;
-  const s=document.createElement("script"), on=()=>tab==="moms-plan"&&(/^(dad)?garden$/.test(mpSubView)||mpSubView==="budget"||giftHomeBase());
-  s.src=/github\.io$/.test(location.hostname)?("garden.js?v="+Date.now()):"garden.js";
-  s.onload=()=>{ if(on()) renderAll(); };
-  s.onerror=()=>{ window._gdLoading=false; if(onErr&&on()) onErr(); };
-  document.head.appendChild(s);
-}
-function gardenNowHTML(){   // Mom only, never Dad's link; garden.js reads the picks first
-  if(!momHere()||_kioskD()||!gardenOn()) return {n:0,html:""};
-  if(typeof window.gardenNowLines!=="function"){ gardenLoad(); return {n:0,html:""}; }
-  return window.gardenNowLines()||{n:0,html:""};
-}
-function gardenMoneyOpen(){ try{ HA_LS.setItem('ha_gd_sec','money'); }catch(e){} mpGoto('garden'); if(window.gardenMoneyGo) gardenMoneyGo(); }   // 📊 Overview's 🌱 card → Garden ▸ 💰 Money
-// GARDEN_END
-// GARDENKID_START — 🌱 Kids' Corner ▸ Garden jobs (plan step 7; her "do all of them" 2026-12-03). gardenkid.js loads only once this
-// kid has a job showing: ONE gardenJobs/<kid> read a minute, never garden/, no listener.
-var _gdkJ={};
-function gdkTile(k){
-  const c=_gdkJ[k],T=_todayStr(); if(!gardenOn()) return ''; if(window.gardenKidTile) return gardenKidTile(k,c&&c.J);
-  if(db&&!(c&&Date.now()-c.t<6e4)){ _gdkJ[k]={t:Date.now(),J:c&&c.J}; db.ref("gardenJobs/"+k).once("value",s=>{ _gdkJ[k].J=s.val(); gdkTile(k); },()=>0); }
-  if(c&&c.J&&!window._gdkL&&Object.values(c.J).some(j=>j&&j.show<=T&&(!j.done||j.done===T))){ window._gdkL=1; const s=document.createElement("script");
-    s.src="gardenkid.js"+(/github\.io$/.test(location.hostname)?"?v="+Date.now():""); s.onload=()=>tab==="kids"&&renderAll(); s.onerror=()=>setTimeout(()=>window._gdkL=0,6e4); document.head.appendChild(s); }
-  return '';
-}
-// GARDENKID_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
 // (GIFTS_DAD there); this block is only the entry on Dad's Day, the lock, and the loader call.
