@@ -6273,9 +6273,7 @@ function initFb() {
     db.ref("waved").on("value",s=>{ wavedOnValue(s.val()||{}); if(tab==="moms-plan"||tab==="kids"||tab==="schedule") renderAllSoon(); });   // WAVE
     if(typeof amAttach==="function") amAttach();   // 🌅 SENDAM
     db.ref("spotChecks").on("value",s=>{ spotOnValue(s.val()||{}); if(tab==="moms-plan"&&(momHere()||_kioskD())) renderAllSoon(); });   // 🔎 SPOTCHECK
-    db.ref("settings/spotCheck").on("value",s=>{ if(typeof spotSetOnValue==="function") spotSetOnValue(s.val()); if(tab==="moms-plan"&&momHere()) renderAllSoon(); });   // 🔎 SPOTCHECK ⚙
-    db.ref("morningChecks").on("value",s=>{ mcOnValue(s.val()||{}); if(mcOn()) renderAllSoon(); });   // 🌅 EARNCHECK
-    db.ref("settings/morningChecks").on("value",s=>{ const _w=mcOn(); mcSetOnValue(s.val()); if(_w||mcOn()) renderAllSoon(); });   // 🌅 EARNCHECK
+    db.ref("settings/spotCheck").on("value",s=>{ if(typeof spotSetOnValue==="function") spotSetOnValue(s.val()); if(typeof mcSpotOnValue==="function") mcSpotOnValue((s.val()||{}).mornings); if(tab==="moms-plan"&&momHere()) renderAllSoon(); });   // 🔎 SPOTCHECK ⚙
     db.ref("config/routineRules").on("value",s=>{ routineRules=Object.assign({loseTechEnabled:false,loseTechHour:10}, s.val()||{}); });
     db.ref("config/rewards").on("value",s=>{ rewardCatalog=s.val()||[]; if(typeof renderAllSoon==="function") renderAllSoon(); });
     db.ref("config/storeCfg").on("value",s=>{ storeCfg=Object.assign({threshold:100,open:true,mode:"always",hour:16,closedFor:{}}, s.val()||{}); if(typeof renderAllSoon==="function") renderAllSoon(); });
@@ -22357,7 +22355,7 @@ function mdCardSpotCheck(){
 // after the start (or after the last tick), and the held stars pay the next day. 😷 Kid Off, an away trip and a free holiday: no check at all.
 // Only the child's own ticks are looked at (Mom's / Dad's carry by:); the 🔎 Spot check draw leaves these mornings alone, so a job is never
 // checked, or docked, twice. A child's page shows only their own step, in kind words; the wall grid shows ⏳ for any list waiting, nothing else.
-// Writes, all targeted, dry-run inert: settings/morningChecks/<key> · morningChecks/<kid>/now {step,run,at} · morningChecks/<kid>/day/<iso>
+// Writes, all targeted, dry-run inert: settings/spotCheck/mornings/<key> · morningChecks/<kid>/now {step,run,at} · morningChecks/<kid>/day/<iso>
 // {step,r:{job:{r,at,by,was}},picks,fin,took,tech,fine,u} (30 days kept) · bank/<kid>/adjustments/<id>/held + /mc removed (the OK) · techOff
 // (the app's own No tech day). Un-ticks ride CHOREUNDO / the 🌅 row's own toggle.
 const MC_DEF={up1:3,up2:7,few:2,fine:0}, MC_GRACE=15, MC_KEEP=30;
@@ -22367,6 +22365,11 @@ function _mcKeep(k,v){ try{ if(Object.keys(v).length) HA_LS.setItem(k,JSON.strin
 function mcOnValue(v){ mcData=v||{}; _mcKeep('ha_mc',mcData); }
 function mcSetOnValue(v){ mcSet=(v&&typeof v==="object")?v:{}; _mcKeep('ha_mc_set',mcSet); }
 function mcOn(){ return mcSet.on===true; }
+// The settings ride on Spot check's own listener; the children's records attach only once a family has it on, so a family without it opens no extra line.
+let _mcLive=false;
+function mcSpotOnValue(v){ const w=mcOn(); mcSetOnValue(v);
+  if(mcOn()&&!_mcLive&&typeof db!=="undefined"&&db){ _mcLive=true; db.ref("morningChecks").on("value",function(s){ mcOnValue(s.val()||{}); renderAllSoon(); }); }
+  if(w||mcOn()) renderAllSoon(); }
 function mcNum(k){ const n=parseInt(mcSet[k],10); return n>=(k==="fine"?0:1)?Math.min(n,k==="fine"?10000:60):MC_DEF[k]; }
 function mcKidOn(kid){ return mcOn()&&ROSTER.indexOf(kid)>=0&&(mcSet.kids||{})[kid]!==false; }
 function mcNow(kid){ const n=((mcData[kid]||{}).now)||{}; return {step:[1,2,3].indexOf(n.step)>=0?n.step:1,run:Math.max(0,parseInt(n.run,10)||0)}; }
@@ -22455,7 +22458,7 @@ function mcDraw(kid,S){ if(S.step===1||!S.done||(S.D&&S.D.picks)||(S.step===3&&!
 function mcParentState(kid){ let S=mcState(kid); if(S.on&&_spSeeOk()&&mcDraw(kid,S)) S=mcState(kid); return S; }
 // ── settings (Mom) ──
 function _mcCfg(k,v,sub){ if(!_spMomOk()) return false; mcSet=Object.assign({},mcSet); if(sub){ mcSet[k]=Object.assign({},mcSet[k]||{}); mcSet[k][sub]=v; } else mcSet[k]=v; mcSetOnValue(mcSet);
-  if(_spWrite()) db.ref("settings/morningChecks/"+k+(sub?"/"+sub:"")).set(v); _cuRe(); return true; }
+  if(_spWrite()) db.ref("settings/spotCheck/mornings/"+k+(sub?"/"+sub:"")).set(v); _cuRe(); return true; }
 function mcTurn(on){ if(!on&&_spMomOk()) ROSTER.forEach(function(k){ _mcPay(k,function(a){ return typeof a.mc==="string"; }); }); if(on) mcCfgOpen=true; return _mcCfg("on",!!on); }   // off: nothing stays held
 function mcKidTurn(kid){ const on=(mcSet.kids||{})[kid]===false; if(!on&&_spMomOk()) _mcPay(kid,function(a){ return typeof a.mc==="string"; }); return _mcCfg("kids",on,kid); }
 function mcSetNum(k,v){ const n=parseInt(v,10); if(!(n>=(k==="fine"?0:1))){ _cuRe(); return false; } return _mcCfg(k,n); }

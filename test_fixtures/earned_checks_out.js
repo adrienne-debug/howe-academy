@@ -15,7 +15,7 @@ const INDEX = [
    ""],
   ["||(typeof mcHold===\"function\"&&mcHold(kid,\"am\",id))",
    ""],
-  ["    db.ref(\"morningChecks\").on(\"value\",s=>{ mcOnValue(s.val()||{}); if(mcOn()) renderAllSoon(); });   // 🌅 EARNCHECK\n    db.ref(\"settings/morningChecks\").on(\"value\",s=>{ const _w=mcOn(); mcSetOnValue(s.val()); if(_w||mcOn()) renderAllSoon(); });   // 🌅 EARNCHECK\n",
+  ["ypeof mcSpotOnValue===\"function\") mcSpotOnValue((s.val()||{}).mornings); if(t",
    ""],
   ["  if(typeof mcGate===\"function\"&&(kidFilter===\"all\"||kidFilter===\"mom\"?SL_KIDS.some(k=>mcGate(k,viewDay)):mcGate(kidFilter,viewDay))) return false;   // 🌅 EARNCHECK: a ticked list waiting for Mom's or Dad's OK\n",
    ""],
