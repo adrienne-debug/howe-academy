@@ -495,7 +495,55 @@
     rest: { "Brain break": 1 },
     every: { "Multiplying and dividing": 1, "Fractions and decimals": 1, "Spell it": 1, "Upper grammar": 1, "Story words": 1 },
     alt: ["Ratios and percents", "Before algebra", "Factors and multiples", "Word meanings", "Measure and graphs", "Lines and angles"] } };
-  function ptPlan(ctx, html, perDay, own, band) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
+  // PAGETURNS part 4 — a blank page is not work, a nearly empty page shares a sheet, and the grown-up pages follow the week (her go
+  // 2026-12-25 to the walk as a brand-new 3rd–4th family: "lets get the brand new families scores up on these". The walk's rows:
+  // "A blank Notes page is listed as one of Monday's four pages"; "Several pages are nearly empty because the child has one or two
+  // cards in the unit … Each one uses one of the four places for a day"; the parent guide "lists and gives answers for pages that
+  // are waiting their turn this week").
+  //  • NOTES: a blank Notes page (Mom's extra page, or the pad behind a write-first Read and answer) never counts toward a day,
+  //    gets no day and is not named on the 📌 strip. It still prints where it printed. A day Mom ticked for it is kept.
+  //  • THIN: in a 📚 library notebook, a weekly page whose boxes take well under half the sheet (a child with one or two cards in
+  //    the unit) shares its sheet with the next page like it: the second page's boxes move under the first's, under a line with
+  //    its name, and the two count as ONE place on one day. The places that come free go to pages that were waiting, in turn
+  //    order. Only a page in the library frame (lbPage) whose boxes float in the page: a page with a box that stretches to fill
+  //    the sheet (a work space, a drawing box) is full by design and is left alone, and so are Mom's extra pages, a unit's own
+  //    pages and a page with a day Mom ticked. No DOM here, so the height is an estimate that is high on purpose (ptThinEst):
+  //    measured in a browser on grades 1–6 with 1, 2, 4 and 8 cards a unit, it was never under the real height.
+  //  • GUIDE: a page that waits its turn is left out of the grown-up pages as well: its line on the guide's first page and its
+  //    own answers page. They come back with the page.
+  //  • out.pageTurns.shared = [[first, second], …] names the pairs that became one sheet (only when there are any); the sheet is
+  //    tagged with both names ("Measure and graphs + Lines and angles") and plan.days gives both the same day.
+  // Her own four children: only the Notes rule reaches a built-in notebook (Ellis's Notes extra page stops taking a day), and the
+  // guide rule when one of their pages waits and has a grown-up page of its own. Sharing is for 📚 library notebooks only.
+  var PT_BLANK = { "Notes": 1 };
+  var PT_THIN_MAX = 380, PT_PAIR_MAX = 700;   // px of a body about 946 px tall: one thin page, and two on one sheet
+  function ptThinEst(inner) {
+    var svgh = 0, bare = inner.replace(/<svg[^>]*>[\s\S]*?<\/svg>/g, function (g) { var m = /^<svg[^>]*?height="([\d.]+)"/.exec(g) || /^<svg[^>]*?height:\s*([\d.]+)px/.exec(g); svgh += m ? parseFloat(m[1]) : 120; return " "; });
+    var hpx = 0; bare.replace(/[^-a-z]height:\s*([\d.]+)px/g, function (m, n) { hpx += parseFloat(n); return m; });
+    var text = bare.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, "x").replace(/\s+/g, " ").trim().length;
+    var boxes = (bare.match(/border-radius:1\dpx/g) || []).length, rows = (bare.match(/<tr[ >]/g) || []).length, img = (bare.match(/<img /g) || []).length;
+    return Math.round(64 * boxes + hpx + svgh + 12 * rows + 0.5 * text + 200 * img);
+  }
+  // one page of the library frame, cut into its parts: { head, inner, foot, est } — null for any other page, and for a page with a
+  // box that stretches (est is then meaningless)
+  function ptFrame(seg) {
+    var b = /<div class="body lb-b" style="[^"]*">\n/.exec(seg); if (!b) return null;
+    var e = seg.lastIndexOf('</div>\n<div style="flex-shrink:0;border-top:'); if (e < b.index) return null;
+    var inner = seg.slice(b.index + b[0].length, e), top = /^\s*<div[^>]*style="([^"]*)"[^>]*>/.exec(inner);
+    if (!top || !/flex:1;/.test(top[1]) || /<img |<table[^>]*height|min-height:[1-9]/.test(inner)) return null;
+    if ((inner.match(/flex:\s*1[;"\s]|flex-grow|height:\s*100%/g) || []).length !== 1) return null;
+    return { head: seg.slice(0, b.index + b[0].length), inner: inner, foot: seg.slice(e), est: ptThinEst(inner) };
+  }
+  // the second page's boxes go under the first's on one sheet; "" when either is not a page that can share
+  function ptJoin(a, b) {
+    var A = ptFrame(a), B = ptFrame(b); if (!A || !B || A.est + B.est > PT_PAIR_MAX) return "";
+    var lab = /^<div class="page-label">([^<]*)<\/div>/, la = lab.exec(a), lb = lab.exec(b); if (!la || !lb) return "";
+    var title = lb[1].split(" — ")[0];
+    var head = A.head.replace(lab, '<div class="page-label">' + la[1].split(" — ")[0] + " + " + lb[1] + '</div>')
+      .replace(/(<div class="page" data-nb-day="[^"]*" data-nb-name=")([^"]*)"/, function (m, pre, n) { var nb = /data-nb-name="([^"]*)"/.exec(B.head); return pre + n + (nb ? " + " + nb[1] : "") + '"'; });
+    return head + A.inner + '<div style="flex-shrink:0;border-top:2px dashed #94a3b8;padding-top:8px;font-family:\'Fraunces\',serif;font-size:18px;font-weight:700;color:#1e293b;line-height:1.15;">' + title + '</div>\n' + B.inner + A.foot;
+  }
+  function ptPlan(ctx, html, perDay, own, band, lib) {   // own: the names of Mom's extra pages and the units' own pages — they print every week
     var R = (band && PT_BAND[band]) || null, alt = [];
     var wn = parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1;
     var G = (ctx && ctx.weekData) || {}; if (Array.isArray(G)) G = G[0] || {};
@@ -506,10 +554,11 @@
     ptPages(html).forEach(function (p) {
       var plain = ptPlain(p.name); if (!p.day || PT_REF[plain]) return;
       var ds = p.day === "last" ? [days[days.length - 1]] : p.day.split(/\s+/).filter(function (d) { return load[d] != null; });
-      if (p.day !== "week") { if (!(R && R.rest[plain])) ds.forEach(function (d) { load[d]++; }); return; }
-      if (PT_QUICK[plain]) return;
-      var it = byName[p.name]; if (it) { it.size++; return; }
-      it = byName[p.name] = { name: p.name, size: 1 };
+      if (p.day !== "week") { if (!(R && R.rest[plain]) && !PT_BLANK[plain]) ds.forEach(function (d) { load[d]++; }); return; }
+      if (PT_QUICK[plain] || PT_BLANK[plain]) return;
+      var it = byName[p.name]; if (it) { it.size++; it.est = 0; return; }
+      it = byName[p.name] = { name: p.name, size: 1, est: 0 };
+      if (lib && !(own && own[p.name])) { var fr = ptFrame(html.slice(p.from, p.end)); if (fr && fr.est <= PT_THIN_MAX) it.est = fr.est; }
       var mine = own && own[p.name], ai = (R && !mine) ? R.alt.indexOf(p.name) : -1;
       if (ai >= 0) { it.alt = ai; alt.push(it); return; }
       ((typeof wpdOffer === "function" && wpdOffer(p.name) && !PT_EVERY[p.name] && !mine && !(R && R.every[p.name])) ? pool : every).push(it);
@@ -524,12 +573,31 @@
     });
     var free = 0; days.forEach(function (d) { free += Math.max(0, room(d)); });
     var total = 0; pool.forEach(function (it) { total += it.size; });
-    if (total <= free) { pool.forEach(place); return plan; }
-    var n = pool.length;
-    var k = 0, used = 0; while (k < n && used + pool[k].size <= free) { used += pool[k].size; k++; }   // about how many get a turn each week
-    var start = n ? (wn * Math.max(k, 1)) % n : 0, left = free, took = {};
-    for (var i = 0; i < n; i++) { var it = pool[(start + i) % n]; if (it.size <= left) { left -= it.size; took[it.name] = 1; } }
-    pool.forEach(function (it) { if (took[it.name]) place(it); else plan.waiting.push(it.name); });
+    var n = pool.length, start = 0, took = {};
+    if (total <= free) pool.forEach(function (it) { took[it.name] = 1; place(it); });
+    else {
+      var k = 0, used = 0; while (k < n && used + pool[k].size <= free) { used += pool[k].size; k++; }   // about how many get a turn each week
+      start = n ? (wn * Math.max(k, 1)) % n : 0; var left = free;
+      for (var i = 0; i < n; i++) { var it = pool[(start + i) % n]; if (it.size <= left) { left -= it.size; took[it.name] = 1; } }
+      pool.forEach(function (it) { if (took[it.name]) place(it); else plan.waiting.push(it.name); });
+    }
+    // part 4, THIN: two nearly empty pages that print this week share one sheet, on the first one's day …
+    var thin = every.concat(alt, pool).filter(function (it) { return it.est > 0 && Object.prototype.hasOwnProperty.call(plan.days, it.name); }), host = null;
+    var off = function (name) { plan.waiting = plan.waiting.filter(function (x) { return x !== name; }); };
+    thin.forEach(function (it) {
+      if (!host || host.est + it.est > PT_PAIR_MAX) { host = it; return; }
+      load[plan.days[it.name]] -= 1; plan.days[it.name] = plan.days[host.name]; (plan.share = plan.share || []).push([host.name, it.name]); host = null;
+    });
+    // … one left without a partner takes in a nearly empty page that was waiting its turn (it costs no place) …
+    for (var g = 0; host && g < n; g++) {
+      var w = pool[(start + g) % n]; if (took[w.name] || !(w.est > 0) || host.est + w.est > PT_PAIR_MAX) continue;
+      took[w.name] = 1; plan.days[w.name] = plan.days[host.name]; off(w.name); (plan.share = plan.share || []).push([host.name, w.name]); host = null;
+    }
+    // … and the places that came free go to pages that were waiting, in turn order
+    if (plan.share) for (var j = 0; j < n; j++) {
+      var v = pool[(start + j) % n]; if (took[v.name] || room(best()) < v.size) continue;
+      took[v.name] = 1; place(v); off(v.name);
+    }
     return plan;
   }
   // generate() asks before the build: one quiet build to see the week's pages, then the plan rides on ctx
@@ -538,7 +606,7 @@
     var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, _ptOwn: own })); } catch (e) { return ctx; }
     if (!probe || typeof probe.student !== "string") return ctx;
     var gk = null; try { gk = nbGen(kid, ctx); } catch (e) {}
-    var plan = ptPlan(ctx, probe.student, perDay, own, gk && gk.lib); if (!plan) return ctx;
+    var plan = ptPlan(ctx, probe.student, perDay, own, gk && gk.lib, !!(gk && gk.lib)); if (!plan) return ctx;
     // the paper build needs the page marks only to find the pages that wait (ptTrim takes them off again). It asks nbTag for
     // them by _ptMark, not by nbPageTags: that one is the tablet's, and it also puts the tablet's read-aloud words on a page
     // (found 2026-12-24 when the setting went on for every child: a printed page carried the tablet's marks).
@@ -605,12 +673,43 @@
     var html = out.student, wait = {}; P.waiting.forEach(function (n) { wait[n] = 1; });
     var cut = ptPages(html).filter(function (p) { return p.day === "week" && wait[p.name]; });
     for (var i = cut.length - 1; i >= 0; i--) html = html.slice(0, cut[i].from) + html.slice(cut[i].end);
+    var shared = [];
+    (P.share || []).forEach(function (pr) {   // part 4, THIN: the pair becomes one sheet (left as two pages when the real build differs)
+      var pages = ptPages(html), a = pages.filter(function (p) { return p.name === pr[0]; }), b = pages.filter(function (p) { return p.name === pr[1]; });
+      if (a.length !== 1 || b.length !== 1 || a[0].day !== b[0].day) return;
+      var one = ptJoin(html.slice(a[0].from, a[0].end), html.slice(b[0].from, b[0].end)); if (!one) return;
+      var lo = a[0].from < b[0].from ? a[0] : b[0], hi = lo === a[0] ? b[0] : a[0];
+      html = html.slice(0, lo.from) + (lo === a[0] ? one : "") + html.slice(lo.end, hi.from) + (hi === a[0] ? one : "") + html.slice(hi.end);
+      shared.push(pr.slice());
+    });
     if (!ctx._ptTags || ctx.nbDayOrder) html = ptSheets(ptOrder(html, P.week));
     var res = Object.assign({}, out, { pageTurns: { perDay: P.perDay, days: P.days, waiting: P.waiting.slice(), ordered: !ctx._ptTags || !!ctx.nbDayOrder } });
+    if (shared.length) res.pageTurns.shared = shared;
     var bare = function (h) { return typeof h === "string" ? h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1") : h; };
     res.student = ctx._ptTags ? html : bare(html);
     if (!ctx._ptTags) res.parent = bare(out.parent);
+    if (typeof res.parent === "string" && P.waiting.length) res.parent = ptGuide(res.parent, P.waiting);
     return res;
+  }
+  // part 4, GUIDE: the grown-up pages without the pages that wait their turn this week — the page's line on the guide's first
+  // page ("Telling time — clocks from …") and its own answers page ("Parent guide — Word Meanings", "Maps and My State · answers")
+  function ptGuide(html, waiting) {
+    var wait = {}; waiting.forEach(function (n) { wait[ptPlain(n).toLowerCase()] = 1; });
+    var low = function (t) { return ptPlain(String(t).replace(/<[^>]+>/g, "")).toLowerCase(); };
+    var pages = ptPages(html);
+    for (var i = pages.length - 1; i >= 0; i--) {
+      var lb = /^<div class="page-label">([^<]*)<\/div>/.exec(html.slice(pages[i].from, pages[i].at)); if (!lb) continue;
+      var t = low(lb[1]).replace(/^parent guide — /, "").replace(/ — week \d+$/, "").replace(/ [·—] answers$/, "");
+      if (t !== low(lb[1]) && wait[t]) html = html.slice(0, pages[i].from) + html.slice(pages[i].end);
+    }
+    var gone = 0;
+    html = html.replace(/<div style="display:flex;gap:8px;[^"]*"><span style="flex-shrink:0;width:22px;">[^<]*<\/span><span>((?:[^<]|<(?!\/?div|\/?span))*)<\/span><\/div>\n?/g, function (row, text) {
+      var cut = text.indexOf(" — "); if (cut > 0 && wait[low(text.slice(0, cut))]) { gone++; return ""; } return row;
+    });
+    // a long list runs on to a second page ("This week, continued"): when no line is left on it, that page goes too
+    if (gone) { pages = ptPages(html); for (var j = pages.length - 1; j >= 0; j--) { var pg = html.slice(pages[j].from, pages[j].end);
+      if (pg.indexOf("This week, continued") >= 0 && pg.indexOf('<span style="flex-shrink:0;width:22px;">') < 0) html = html.slice(0, pages[j].from) + html.slice(pages[j].end); } }
+    return html;
   }
   // PAGETURNS_END
   // MYPAGES_START — 📎 My pages, step 1: a family's own page sets, read by every notebook (Adrienne 2026-12-24: "for Lucy and I
