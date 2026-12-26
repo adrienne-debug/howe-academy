@@ -15659,9 +15659,8 @@ function renderDadsDay(el){
     // On his own ?kiosk=dad link there is nowhere to go back TO — hide it there only.
     (_kioskD()?'':'<button onclick="mpSubView=null;renderMomsPlan(document.getElementById(\'content\'))" style="border:1.5px solid var(--border);background:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">← Mom\'s Day</button>')+'</div>';
   h+=_ss('jump');   // STICKYSTACK: the jump row goes here, right under his row
-  h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
+  h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">'; try{ if(typeof dadGlanceHTML==="function") h+=dadGlanceHTML(iso,dn); }catch(e){}   // 👨 DADGLANCE: always first, ahead of his own section order. STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
-  try{ if(typeof dadGlanceHTML==="function") h+=dadGlanceHTML(iso,dn); }catch(e){}   // 👨 DADGLANCE: what needs him, tonight, how school went, what's next
   try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
   try{ if(typeof gardenDadRow==="function") h+=gardenDadRow(); }catch(e){}   // 🌱 GARDEN
   try{ if(typeof tfChip==="function") h+=tfChip(1); }catch(e){}   // 🧳 TRIPFACE: ＋ $ for the trip
