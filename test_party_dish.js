@@ -48,11 +48,12 @@ console.log("1. when it asks");
 { const w = world({ events: EV }), c = w.ctx, N = () => c.ptdNowHTML();
   ok("one line: the party within 10 days, not the dentist, not next month's", N().n === 1 && /Cookie party/.test(N().html) && /Do you need to take anything\?/.test(N().html), N());
   ok("drawing it writes nothing", w.W.length === 0);
+  ok("three answers", />Yes, show me ideas</.test(N().html) && />No</.test(N().html) && />Later</.test(N().html));
   c.ptdAnswer("a", "no"); ok("No: one write, on the event; the line stays with Undo and counts for nothing", w.W.length === 1 && w.W[0][1] === "calendar/events/a/take" && w.W[0][2].a === "no" && N().n === 0 && /Undo/.test(N().html), w.W);
   c.ptdUndoNo("a"); ok("Undo asks again", N().n === 1);
   c.ptdAnswer("a", "later"); ok("Later: quiet until 2 days before", N().n === 0 && w.ev("a").take.on === "2026-12-27", w.ev("a").take);
   c.TODAY = "2026-12-27"; ok("…then asks again", N().n === 1);
-  c.TODAY = "2026-12-29"; ok("on the day there is no Later", N().n === 1 && !/Ask me later/.test(N().html));
+  c.TODAY = "2026-12-29"; ok("on the day there is no Later", N().n === 1 && !/>Later</.test(N().html));
   c.TODAY = "2026-12-30"; ok("the day after: nothing", N().n === 0);
   c.TODAY = "2027-01-10"; ok("the next one from exactly 10 days before", N().n === 1); c.TODAY = "2027-01-09"; ok("…not 11", N().n === 0); }
 { const w = world({ events: { r: { title: "Rock Hill", date: "2026-12-30", take: { a: "ask" } }, k: { title: "Pizza party", date: "2026-12-30", pending: true } } });

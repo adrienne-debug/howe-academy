@@ -9635,7 +9635,7 @@ function ptdNowHTML(){ if(!(momHere()&&!_kioskD())) return {n:0,html:""};
   const b=(l,f,s)=>'<button onclick="'+f+'" style="padding:7px 12px;border-radius:9px;border:'+(s?'none;background:#b45309;color:#fff':'1.5px solid #fcd34d;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">'+l+'</button>';
   let n=0,h=''; A.forEach(id=>{ const e=E[id], q="'"+esc(id)+"'", no=(e.take||{}).a==="no"; if(!no) n++;
     h+='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;padding:8px 10px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;margin-bottom:6px"><span style="flex:1 1 100%;min-width:0;font-size:13px;line-height:1.4">🥧 <b>'+esc(ptdTitle(e))+'</b> <span style="color:#92400e;font-weight:700">'+esc(e.date===t?"today":_evWhen(e.date))+(e.time?', '+esc(e.time):'')+'</span><br>'+(no?'Not taking anything.':'Do you need to take anything?')+'</span>'
-      +(no?b("↩ Undo","ptdUndoNo("+q+")"):b("Yes, show me ideas","ptdOpen("+q+")",1)+b("No","ptdAnswer("+q+",'no')")+(e.date>t?b("Ask me later","ptdAnswer("+q+",'later')"):''))+'</div>'; });
+      +(no?b("↩ Undo","ptdUndoNo("+q+")"):b("Yes, show me ideas","ptdOpen("+q+")",1)+b("No","ptdAnswer("+q+",'no')")+(e.date>t?b("Later","ptdAnswer("+q+",'later')"):''))+'</div>'; });
   return {n:n,html:h}; }
 // the day itself, at the top of Mom's and Dad's My day until it's packed
 function ptdGoHTML(iso){ const E=calEvents(); return Object.keys(E).filter(id=>{ const e=E[id]; return e&&e.date===iso&&e.take&&e.take.dish&&!e.take.packed; }).map(id=>{ const e=E[id], x=e.take.dish, q="'"+esc(id)+"'";
