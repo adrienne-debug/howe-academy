@@ -22362,8 +22362,9 @@ function mdCardSpotCheck(){
 const MC_DEF={up1:3,up2:7,few:2,fine:0}, MC_GRACE=15, MC_KEEP=30;
 let mcData={}, mcSet={}, mcOpenKid="", mcCfgOpen=false, _mcRedo=false;
 try{ mcData=JSON.parse(HA_LS.getItem('ha_mc')||"{}")||{}; mcSet=JSON.parse(HA_LS.getItem('ha_mc_set')||"{}")||{}; }catch(e){}
-function mcOnValue(v){ mcData=v||{}; try{ HA_LS.setItem('ha_mc',JSON.stringify(mcData)); }catch(e){} }
-function mcSetOnValue(v){ mcSet=(v&&typeof v==="object")?v:{}; try{ HA_LS.setItem('ha_mc_set',JSON.stringify(mcSet)); }catch(e){} }
+function _mcKeep(k,v){ try{ if(Object.keys(v).length) HA_LS.setItem(k,JSON.stringify(v)); else HA_LS.removeItem(k); }catch(e){} }   // a family that never turned it on keeps nothing on its devices
+function mcOnValue(v){ mcData=v||{}; _mcKeep('ha_mc',mcData); }
+function mcSetOnValue(v){ mcSet=(v&&typeof v==="object")?v:{}; _mcKeep('ha_mc_set',mcSet); }
 function mcOn(){ return mcSet.on===true; }
 function mcNum(k){ const n=parseInt(mcSet[k],10); return n>=(k==="fine"?0:1)?Math.min(n,k==="fine"?10000:60):MC_DEF[k]; }
 function mcKidOn(kid){ return mcOn()&&ROSTER.indexOf(kid)>=0&&(mcSet.kids||{})[kid]!==false; }
