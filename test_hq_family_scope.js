@@ -11,7 +11,7 @@ function card(pin){
   const f=new Function("DAD_PIN","hqBaseUrl","pageOn","esc",block+";return hqLinksCard();");
   return f(pin,()=>"https://x/",()=>true,s=>String(s).replace(/</g,"&lt;"));
 }
-ok(card("4321").includes("Star code: 4321"),"shows the family's own Dad code");
+ok(card("4321").includes("Star code: set, change it in PIN Settings")&&!card("4321").includes("4321"),"says the family's own Dad code is set, never its digits");   // DADHIDE 2026-12-26: before — "Star code: 4321"
 ok(card("").includes("Star code: off"),"blank Dad code reads off");
 ok(!card("4321").includes(OLD),"never shows the retired Howe code for another code");
 const r=src.indexOf('<div class="rules-label">Reflex max');
