@@ -1104,6 +1104,7 @@ function gfSaveMore(){
 }
 const FAST_CSS=`.gf-fast{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 14px 2px;font-size:13px}.gf-fast>span{flex:1;min-width:130px}.gf-fast small{font-size:12px;color:#64748b}
 .gf-lefts{font:inherit;font-weight:800;color:#b45309;background:none;border:none;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.gf-stick{position:sticky;bottom:-28px;z-index:2;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0 14px}
 .gf-fastl{margin:4px 14px 8px;padding:2px 0 2px 10px;border-left:3px solid #fcd34d}
 `;
 Object.assign(window,{gfLeftList,gfAllGiven,gfFastNew,gfSaveMore});
@@ -1554,7 +1555,7 @@ function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only 
   const title=gfEdit.kind==="costs"||gfEdit.kind==="pay"||gfEdit.kind==="give"||gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
   const del=id&&(gfEdit.kind==="item"||gfEdit.kind==="pay"||gfEdit.kind==="paper"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
-    '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+sheetBtns()+   // GIFTAUTO · GIFTAUTOALL
+    '<div'+(gfEdit.kind==="item"&&!id?' class="gf-stick"':'')/* GIFTFAST: always in reach on a new present */+' style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+sheetBtns()+   // GIFTAUTO · GIFTAUTOALL
     (gfEdit.kind==="item"&&id?'<button class="gf-tool" onclick="gfMove(\''+esc(id)+'\')">↪ Move to…</button><button class="gf-tool" onclick="gfSendTo(\''+esc(id)+'\')">📤 Send to…</button>':'')+
     (del?'<button class="gf-tool" style="margin-left:auto;color:#b5394a;border-color:#fecaca" onclick="gfDelete()">Delete</button>':'')+'</div>';
 }
