@@ -54,8 +54,9 @@ console.log("\n1. index.html");
   const RN = HTML.slice(HTML.indexOf("function renderNotebook(el){"), HTML.indexOf("\nfunction renderActivities("));
   ok((RN.match(/momHere\(\)/g) || []).length >= 8 && /haNbPdf\(\\'/.test(RN) && !/momHere\(\)[^\n]{0,40}haNbPdf\(/.test(RN), "…and so do the tab's own Mom parts; 🖨 Print is not behind Mom mode");
   ok(/function mdFrameOn\(t\)\{ try\{ return !!t&&tab===t&&mdFrameTab===t&&momHere\(\); \}/.test(HTML) && /function mpSchoolOpen\(t\)\{[\s\S]{0,700}mdFrameOpen\(t\);/.test(HTML), "Mom's Day ▸ School ▸ Notebooks is the tab framed (mdFrameTab), opened by mpSchoolOpen");
-  const FX = require("./test_fixtures/nb_mom_home_out.js"), OUT = FX.out(HTML);
-  ok(!/NBMOMHOME|nmh[A-Z]/.test(OUT) && FX.out(OUT) === OUT && OUT.length === HTML.length - BLK.length && /^\d{4}-\d{2}-\d{2}[a-z]?$/.test(FX.controlChain), "the fixture takes the block out and nothing else; nothing outside names it; it is in the control chain");
+  const H1 = require("./test_fixtures/units_mom_home_out.js").out(HTML);   // UNITSMOMHOME (2026-12-26, the next block, with its own test) names this one in its note: taken out first
+  const FX = require("./test_fixtures/nb_mom_home_out.js"), OUT = FX.out(H1);
+  ok(!/NBMOMHOME|nmh[A-Z]/.test(OUT) && FX.out(OUT) === OUT && OUT.length === H1.length - BLK.length && /^\d{4}-\d{2}-\d{2}[a-z]?$/.test(FX.controlChain), "the fixture takes the block out and nothing else; nothing outside names it; it is in the control chain");
 }
 
 console.log("\n2. the tab by itself, Mom switch on");
