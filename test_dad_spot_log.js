@@ -42,7 +42,7 @@ const PIECES = [
   ["  if(bank&&(dadCtl===undefined||(typeof _kioskD===\"function\"&&_kioskD()))&&typeof mdCardSpotCheck===\"function\"){ try{ h+=mdCardSpotCheck(); }catch(e){} }   // 🔎 SPOTCHECK: Mom's Day, and Dad's Day on his link (DADSPOT)\n", "  if(bank&&dadCtl===undefined&&typeof mdCardSpotCheck===\"function\"){ try{ h+=mdCardSpotCheck(); }catch(e){} }   // 🔎 SPOTCHECK: Mom's Day only\n"],
   ["  if(!(typeof ckLogCanDock===\"function\"?ckLogCanDock():momHere())) return;   // DADSPOTLOG: Mom, or Dad's link with his code\n", "  if(!momHere()) return;   // Mom-only; the Log card lives behind the Admin PIN too\n"]
 ];
-const BASE_IDX = (() => { let s = require(path.join(__dirname, "test_fixtures", "ledger_l5_out.js")).idx(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // L5 (FLAGONE) out first: it reworks the ⚠️ line and the 🔒 line
+const BASE_IDX = (() => { let s = require(path.join(__dirname, "test_fixtures", "ledger_l5_out.js")).idx(require(path.join(__dirname, "test_fixtures", "earned_checks_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🌅 EARNCHECK (2026-12-26) out first: its card asks the same two gates ·   // L5 (FLAGONE) out first: it reworks the ⚠️ line and the 🔒 line
   for (const [a, b] of PIECES) { const n = s.split(a).length - 1; if (n !== 1) throw new Error("test_dad_spot_log: the app before cannot be built — " + J(a.slice(0, 70)) + " found " + n + "×"); s = s.replace(a, () => b); }
   if (/DADSPOT|_spSeeOk|_spActOk|rlDadDoorHTML/.test(s)) throw new Error("test_dad_spot_log: the app before still has DADSPOT");
   const t = path.join(os.tmpdir(), "dad_spot_log_before_" + process.pid + ".html"); fs.writeFileSync(t, s); return t; })();
@@ -109,7 +109,7 @@ ok("the setup: Thu 11/19 10 AM, the penalty on (100 ⭐), kid_a's pool 3 and kid
 // ── A ──
 console.log("\n── A · Mom: the app before, byte for byte ──");
 ok("her 🔎 card before the draw (🎲 Draw now, ⚙): byte for byte the app before's", SPC(N.A) === SPC(O.A) && /spDrawNow/.test(SPC(N.A)) && GEAR.test(SPC(N.A)) && SPC(N.A).indexOf(SPTIP) < 0);
-ok("Mom's Day: byte for byte the app before's", page(N.A, "renderMomsPlan") === page(O.A, "renderMomsPlan") && /id="sp-card"/.test(page(N.A, "renderMomsPlan")));
+ok("Mom's Day: byte for byte the app before's, but EARNCHECK's one Turn on line", page(N.A, "renderMomsPlan").replace(/<div id="mc-card"[\s\S]*?Turn on<\/button><\/div>/, "") === page(O.A, "renderMomsPlan") && /id="sp-card"/.test(page(N.A, "renderMomsPlan")));
 ok("her Chores & Stars ▸ Log tab (chSettingsClickoffLogHTML): byte for byte the app before's, ⚠️ on every line", LOG(N.A) === LOG(O.A) && (LOG(N.A).match(WARN) || []).length === 4);
 ok("Dad's Day as Mom sees it on her own device: byte for byte the app before's (no 🔎 card, no 🕵️ line)", page(N.A, "renderDadsDay") === page(O.A, "renderDadsDay") && !/sp-card|rlDadToggle/.test(page(N.A, "renderDadsDay")));
 // the draw is random per device: Mom's draw in the new world, written for the app before's too, so both check the same picks
