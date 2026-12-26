@@ -324,8 +324,11 @@ const cmp = (label, N, B0, days) => {
 // levels everywhere: every Up for Grabs row of the table at 2 or 3, two kid chores at 2, kids' own dials 1–3, the family on 1
 const lvHH = (mode, kind) => () => O.household(mode, { over: true, extra: h => { Object.keys(h.jobs).forEach((id, n) => { if (h.jobs[id].who === "grab") h.jobs[id].level = 2 + (n % 2); });
   h.jobs.c_b_tub.level = 2; h.jobs.c_a_dishes.level = 2; h.levels = { cleaning: { current: 1 }, kid_a: { current: 2 }, kid_b: { current: 3 }, kid_d: { current: 1 } }; } });
+// WKNDCAD (2026-12-26: an every-N-days chore no longer reads as due on both weekend days; a card's "on time 0/8" counted those) is not in
+// BEFORE: parts 10 and 11 run this tree with it taken out (test_weekend_chores.js checks it)
+const SRC_NW = require("./test_fixtures/weekend_chores_out.js").out(SRC_IDX), IDX_NW = path.join(os.tmpdir(), "house_grablv_nw_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, SRC_NW); MUTS.push(IDX_NW);
 if (BASE && BHJS) for (const kind of ["saved", "builtin", "none"]) for (const mode of ["preview", "on"]) {
-  const N = await replay(kind, mode, 14, lvHH(mode, kind), false, IDX, HJS), B0 = await replay(kind, mode, 14, lvHH(mode, kind), false, BASE, BHJS);
+  const N = await replay(kind, mode, 14, lvHH(mode, kind), false, IDX_NW, HJS), B0 = await replay(kind, mode, 14, lvHH(mode, kind), false, BASE, BHJS);
   cmp(kind + " · " + mode + " · not switched" + (mode === "on" ? " (every ×2 chore's ticked kids at its level; part 8 has one that is not)" : ""), N, B0, 14);
   // ❤️ HEALTHLEAVES (Health slice 4, 2026-12-07) is not in the base: the card's Area is read with its gate off (hlvOn, above), which
   // test_health_leaves_house.js checks is byte for byte the app before
@@ -337,9 +340,9 @@ if (BASE && BHJS) for (const kind of ["saved", "builtin", "none"]) for (const mo
 console.log("\n── 11 · switched, every chore at Level 1 (her data): 60 days = " + WAS + " ──");
 // Slice E (missed chores, the plan's part) changes the plan ON from HD_MISSED_FROM (12/07), inside these 60 days and not in BEFORE: the ON
 // replay runs this tree with that one constant moved past the window, so it still measures the level rule alone.
-const IDX_NOE = (() => { const n = SRC_IDX.split('const HD_MISSED_FROM="2026-12-07";').length - 1; if (n !== 1) return IDX; const p = path.join(os.tmpdir(), "house_grablv_noE_" + process.pid + ".html"); fs.writeFileSync(p, SRC_IDX.replace('const HD_MISSED_FROM="2026-12-07";', 'const HD_MISSED_FROM="2099-01-01";')); MUTS.push(p); return p; })();
+const IDX_NOE = (() => { const n = SRC_IDX.split('const HD_MISSED_FROM="2026-12-07";').length - 1; if (n !== 1) return IDX_NW; const p = path.join(os.tmpdir(), "house_grablv_noE_" + process.pid + ".html"); fs.writeFileSync(p, SRC_NW.replace('const HD_MISSED_FROM="2026-12-07";', 'const HD_MISSED_FROM="2099-01-01";')); MUTS.push(p); return p; })();
 if (BASE && BHJS) for (const kind of ["saved", "builtin"]) for (const mode of ["off", "preview", "on"]) {
-  const hh = () => O.household(mode, {}), N = await replay(kind, mode, 60, hh, true, mode === "on" ? IDX_NOE : IDX, HJS), B0 = await replay(kind, mode, 60, hh, true, BASE, BHJS);
+  const hh = () => O.household(mode, {}), N = await replay(kind, mode, 60, hh, true, mode === "on" ? IDX_NOE : IDX_NW, HJS), B0 = await replay(kind, mode, 60, hh, true, BASE, BHJS);
   cmp(kind + " · " + mode + " · switched, all Level 1", N, B0, 60);
   ok(kind + " · " + mode + " · switched, all Level 1 · Mom's card and 🔍 Checks for every Up for Grabs row: only the new 🪜 line differs from " + WAS, (() => { const a = JSON.parse(N.ex), b = JSON.parse(B0.ex); return a.every((x, i) => J(x[1]) === J(b[i][1]) && x[0].replace(/<div style="width:100%;font-size:11\.5px;color:#7c2d12;margin-top:4px">🪜 [^<]*<\/div>/, "") === b[i][0]); })());
   ok(kind + " · " + mode + " · (sanity) switched; the kids grabbed (" + N.gc + " records)" + (mode === "on" ? ", ×2 grabs done: " + N.x2 : ""), N.gc >= 30 && (mode !== "on" || N.x2 >= 20) && /gb_/.test(N.tree) && /"grabs":\{"on"/.test(N.tree), [N.gc, N.x2]);
