@@ -99,7 +99,7 @@ const fn=n=>{ const i=SRC.indexOf("function "+n+"("); return SRC.slice(i,SRC.ind
 ok("the agendas' rows (not the kid's own row) show the count", /span&&typeof evGoSum==="function"\?evGoSum\(x\.e\)/.test(fn("evRows")));
 ok("Dad's schedule shows the count", /evGoSum\(e\)/.test(fn("dadSchedHTML")));
 ok("Kids' Corner today draws the card", /evGoHTML\(iso,k\)/.test(fn("kcTodayHTML")));
-ok("the Schedule's one-kid day draws the card", /evGoHTML\(calDateForWeekDay\(day,currWeekNum\(\)\),kid\)/.test(SRC));
+ok("the Schedule's one-kid day draws the card", /evGoHTML\(evDayIso\(day\),kid\)/.test(SRC));
 ok("the form offers the box", /evGoFormRow\(ex\)/.test(fn("calRenderEventForm")));
 const sv=fn("calSaveEvent");
 ok("the one save reads it before its one targeted set", /evGoEntry\(entry,_evWas\)/.test(sv)&&sv.indexOf("evGoEntry(")<sv.indexOf('db.ref("calendar/events/"+id).set(entry)'));
@@ -109,7 +109,7 @@ ok("no named show, family or kid in the block's code", !/polar|lincoln|ellis|\bl
 // 7 — the control chain can take it out (test_fixtures/event_go_out.js)
 const OUT=require("./test_fixtures/event_go_out.js");
 ok("in the control chain", require("./test_fixtures/control_chain.js").files().indexOf("event_go_out.js")>=0&&typeof OUT.controlChain==="string");
-const S0=OUT.out(require("./test_fixtures/event_go_adults_out.js").out(require("./test_fixtures/event_bags_out.js").out(require("./test_fixtures/event_night_out.js").out(SRC))));   // the newer 🎒 bags and grown-ups changes come out first
+const S0=OUT.out(require("./test_fixtures/event_go_adults_out.js").out(require("./test_fixtures/event_bags_out.js").out(require("./test_fixtures/event_night_out.js").out(require("./test_fixtures/event_today_out.js").out(SRC)))));   // the newer 📅 today's-date, 🎒 bags and grown-ups changes come out first
 ok("taken out: no trace left", S0.indexOf("EVGO")<0&&S0.indexOf("evGo")<0&&S0.indexOf(".ev-go")<0);
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
