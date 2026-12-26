@@ -1860,3 +1860,14 @@ the same walk, trip-up 14). notebooks.js, right after LOOK34. Test: `test_mp_gra
   and `hop`. A new kind for little children needs nothing; a new stage 6 picture ask joins `MPG_PICTURE`.
 - A child on stage 6 or lower keeps every ask. A week that cannot be filled without the young asks prints as it did.
 - Pre-K / K notebooks call `mpWeek` themselves and the 1st–2nd band is not listed: byte for byte as before.
+
+## BBMAZEMARK
+🧭 A 📚 library maze's start and end marks are drawn shapes inside the first and last squares (Adrienne 2026-12-26: the marks
+printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). Test: `test_maze_marks.js`.
+- `bbMazeMark(kind, cx, cy, r)` draws the triangle ("start") or the five-point star ("end") as a `<polygon>`; `bbMaze` puts one
+  in each square and `bbMazeKey` shows the same two shapes in the line under the maze. No text, no emoji in the drawing.
+- `EMJDRAWSAFE` (right in front of `emojiToImages`, one hook line in it): a text node whose parent is not HTML (an `<svg>`
+  drawing, a math formula) is left alone. An `<img>` inside an `<svg>` is moved out when the page is read again and takes the
+  rest of the drawing with it; that was the fault. Page text in a `foreignObject` box is still swapped.
+- A new drawing: draw a mark as a shape. An emoji in a drawing's `<text>` now stays put, but it also stays an emoji in print.
+- The real-page part of the test needs Playwright; without it that part is skipped and the stand-in page check still runs.
