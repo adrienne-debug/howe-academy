@@ -78,7 +78,7 @@ function boot(o) {
   S.window = S; vm.createContext(S);
   vm.runInContext(block + "\n;this.T={get svy(){return _svy;},set svy(v){_svy=v;},get fam(){return svyFam;},set fam(v){svyFam=v;},svyNew,svySave,svySavePaths,svyHtml};" +
     "this.svySubject=svySubject;this.svyFaith=svyFaith;this.svyUse=svyUse;this.svyOwnPractice=svyOwnPractice;this.svyBand=svyBand;this.svyNbMin=svyNbMin;this.svyDrillChoices=svyDrillChoices;this.svyPageChoices=svyPageChoices;" +
-    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};this.F.svyPickLevel=svyPickLevel;this.svyLevel=svyLevel;", S);
+    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};this.F.svyPickLevel=svyPickLevel;Object.assign(this.F,{svyGapNone,svyGapRow,svyGapKid,svyFull,svyGaps,svyGapAmount,svyPickKid});this.svyLevel=svyLevel;", S);
   return { S, calls, updates, sets, store };
 }
 
@@ -286,6 +286,79 @@ console.log("\nThe school weeks step on the last screen");
   const n = updates.length; vm.runInContext("svyToWeeks()", S);
   ok("the button only goes to Mom\u2019s Day home; it writes nothing", JSON.stringify(calls[calls.length - 1]) === JSON.stringify(["goto", "plan"]) && updates.length === n);
   S.T.svy = S.T.svyNew(); S.T.svy.step = 4; ok("the step is on the last screen only", !/svy-weeks/.test(S.T.svyHtml())); }
+
+console.log("\nPlanner only: where are the holes?");
+{ const SCI = { name: "Science Starters", row: "science" }, MATH = { name: "Math Fluency Path", row: "math" };
+  const fam = () => boot({ kids: ["nora", "tess", "kit"], grades: {}, nbPlan: { nora: { type: "lib56", todo: true, label: "5th\u20136th" }, tess: { type: "lib34", todo: true, label: "3rd\u20134th" }, kit: { type: "pk", todo: true, label: "Kindergarten" } },
+    gru: { nora: [SCI, MATH], tess: [SCI, MATH] }, pku: { kit: [{ id: "pk_letters", name: "Letters" }] } });
+  const start = t => { const { S } = t; S.T.svy = S.T.svyNew(); S.F.svyPickUse("beside"); S.F.svyPickGrade(0, "6"); S.F.svyPickGrade(1, "3"); S.F.svyPickGrade(2, "K"); };
+  const page = (S, n) => { S.T.svy.step = n; return S.T.svyHtml(); };
+  const pressed = (h, lbl) => { const re = /<button[^>]*aria-pressed="(true|false)"[^>]*>(.*?)<\/button>/g; let m; while ((m = re.exec(h))) if (m[2].indexOf(lbl) >= 0) return m[1] === "true"; return false; };
+  { const t = fam(), { S, calls, updates } = t; start(t);
+    ok("the use line is the planner one", /Plan and track our own books here/.test(page(S, 1)));
+    const h3 = page(S, 3);
+    ok("screen 3 asks for the holes, with None first and already chosen", /Where are the holes you\u2019d like help with\?/.test(h3) && pressed(h3, "None, we\u2019re all set") && h3.indexOf("None, we") < h3.indexOf("svy-gap-grid"));
+    ok("nine subject names in rows of three", (h3.match(/svyGapRow\(/g) || []).length === 9 && /id="svy-gap-grid" style="display:grid;grid-template-columns:repeat\(3,/.test(h3));
+    ok("before a hole is picked: no subject details, no rows of three buttons", !/svy-gap-line/.test(h3) && !/We have our own/.test(h3) && !/Skip/.test(h3));
+    const h2 = page(S, 2);
+    ok("the children screen asks the grade only", /svy-gap-none/.test(h2) && !/Drill cards each day/.test(h2) && !/pages/.test(h2) && !/no daily limit/.test(h2));
+    const h4 = page(S, 4);
+    ok("the plan names no minutes, notebook or units", (h4.match(/Your own books only\.<\/b> Nothing of ours starts\./g) || []).length === 3 && !/ min/.test(h4) && !/Starts:/.test(h4) && !/type="checkbox"/.test(h4) && !/notebook and/.test(h4));
+    S.T.svySave();
+    ok("Save starts nothing of ours: only the three grades go through a door", calls.length === 3 && calls.every(c => c[0] === "grade"), JSON.stringify(calls));
+    const p = updates[0][1];
+    ok("every subject is saved as our own, with the family\u2019s mark", p["settings/setup/gaps"] === true && p["settings/setup/use"] === "beside" && ["nora", "tess", "kit"].every(k => S.SVM_ROWS.every(r => p["notebookSettings/" + k + "/setup/subjects/" + r[0]] === "own")) && !Object.keys(p).some(k => /ownPractice/.test(k)));
+    // opening it again
+    S.T.svy = S.T.svyNew(); const d = S.T.svy.kids.nora;
+    ok("opening set-up again: still no amounts and no start tick", S.F.svyGaps() && d.min === null && d.pages === null && d.start === false && pressed(page(S, 3), "None, we\u2019re all set"));
+    const n = calls.length; S.T.svySave();
+    ok("saving again without a change does nothing", calls.length === n && Object.keys(updates[1][1]).join() === "settings/setup/doneAt", JSON.stringify(updates[1][1])); }
+  { const t = fam(), { S, calls, updates } = t; start(t);
+    S.F.svyGapRow("science");
+    let h3 = page(S, 3);
+    ok("a picked subject opens one line with every child on, and None goes off", (h3.match(/svy-gap-line/g) || []).length === 1 && (h3.match(/svyGapKid\(/g) || []).length === 3 && !pressed(h3, "None, we\u2019re all set") && pressed(h3, "Nora") && pressed(h3, "Kit"));
+    S.F.svyGapNone(); ok("None clears the subjects she picked", !/svy-gap-line/.test(page(S, 3)) && S.T.svy.kids.nora.min === null);
+    S.F.svyGapRow("science"); S.F.svyGapKid(1, "science"); S.F.svyGapKid(2, "science");
+    const k = S.T.svy.kids;
+    ok("the child with a hole gets the smaller amounts and a start tick; the others get nothing", k.nora.min === S.svyDrillChoices("6")[0] && k.nora.pages === S.svyBand("6").pages - 1 && k.nora.start === true && k.tess.min === null && k.tess.start === false && k.kit.pages === null);
+    S.F.svyPickKid(0); const h2 = page(S, 2); ok("amounts show for the child with a hole, in rows of three", /Drill cards each day/.test(h2) && /Science/.test(h2) && !/svy-gap-none/.test(h2));
+    S.F.svyPickKid(1); ok("and not for a child without one", /svy-gap-none/.test(page(S, 2)));
+    const h4 = page(S, 4);
+    ok("the plan says what starts and about how long, with Change the amount", /Help from us:<\/b> Science/.test(h4) && /about \d+ min/.test(h4) && /svyGapAmount\(0\)/.test(h4) && /Starts:<\/b> the 6 Grade notebook and our units for Science\. Nothing else of ours\./.test(h4) && (h4.match(/Nothing of ours starts/g) || []).length === 2);
+    S.F.svyFull(true); h3 = page(S, 3);
+    ok("See every subject shows the full list with the same answers", /We have our own/.test(h3) && /Back to the short list/.test(h3) && S.T.svy.kids.nora.subj.science === "ours" && S.T.svy.kids.tess.subj.science === "own");
+    S.F.svyFull(false); h3 = page(S, 3);
+    ok("going back keeps them", /Where are the holes/.test(h3) && pressed(h3, "Nora") && !pressed(h3, "Tess"));
+    S.F.svyPickUse("main");
+    ok("another use gives that use\u2019s own start", k.nora.subj.math === "ours" && k.nora.min === S.svyDrillChoices("6")[1] && k.tess.start === true && k.tess.pages === S.svyBand("3").pages);
+    S.F.svyPickUse("beside");
+    ok("coming back to Beside, her holes are still there", k.nora.subj.science === "ours" && k.nora.subj.math === "own" && k.tess.subj.science === "own" && k.tess.min === null && k.nora.min === S.svyDrillChoices("6")[0]);
+    S.T.svySave();
+    const did = calls.filter(c => c[0] !== "grade");
+    ok("Save starts science for that child only", JSON.stringify(did.filter(c => c[0] === "units" || c[0] === "pkunits")) === JSON.stringify([["units", "nora", ["Science Starters"]]]) && did.every(c => c[1] === "nora") && did.some(c => c[0] === "notebook") && did.some(c => c[0] === "dial" && c[2] === S.svyDrillChoices("6")[0]), JSON.stringify(did));
+    ok("that child\u2019s science is left unsaved (ours); the rest is our own", !("notebookSettings/nora/setup/subjects/science" in updates[0][1]) && updates[0][1]["notebookSettings/nora/setup/subjects/math"] === "own" && updates[0][1]["notebookSettings/tess/setup/subjects/science"] === "own");
+    // later: add a hole
+    S.nbPlan.nora.todo = false; S.unitStudies["Science Starters"].family = "science";
+    S.T.svy = S.T.svyNew(); const k2 = S.T.svy.kids;
+    h3 = page(S, 3);
+    ok("opening set-up again shows the saved holes", S.F.svyGaps() && pressed(h3, "Science") && pressed(h3, "Nora") && !pressed(h3, "Tess") && k2.nora.using === true && k2.nora.start === false);
+    let n = calls.length; S.T.svySave(); ok("saving without a change starts nothing", calls.length === n);
+    S.T.svy = S.T.svyNew(); S.F.svyGapRow("math"); S.F.svyGapKid(1, "math"); S.F.svyGapKid(2, "math");
+    ok("a new hole ticks the start for that child", S.T.svy.kids.nora.start === true && S.T.svy.kids.nora.min === S.svyDrillChoices("6")[0]);
+    n = calls.length; S.T.svySave();
+    ok("adding a hole later starts only that subject", JSON.stringify(calls.slice(n)) === JSON.stringify([["units", "nora", ["Math Fluency Path"]]]), JSON.stringify(calls.slice(n)));
+    S.T.svy = S.T.svyNew(); S.F.svyGapRow("science"); h3 = page(S, 3);
+    ok("taking a hole away says the work already begun stays on", /Work already begun stays on: Nora\u2019s Science/.test(h3) && S.T.svy.kids.nora.start === false);
+    n = calls.length; S.T.svySave(); ok("and it stops nothing", calls.length === n); }
+  { const t = boot({ dials: { robin: 15 } }), { S } = t; S.T.svy = S.T.svyNew(); S.F.svyPickUse("beside");
+    const h3 = page(S, 3), d = S.T.svy.kids;
+    ok("a family with a child already using the app keeps today\u2019s subject list", !S.F.svyGaps() && /Subjects/.test(h3) && /We have our own/.test(h3) && !/Where are the holes/.test(h3));
+    ok("and the same amounts as before", d.robin.min === 15 && d.robin.subj.math === "ours" && d.sam.min === S.svyDrillChoices("4")[1] && d.sam.pages === S.svyBand("4").pages - 1 && d.sam.start === true); }
+  { const t = fam(), { S } = t; S.T.svy = S.T.svyNew(); S.F.svyPickGrade(0, "6");
+    const d = S.T.svy.kids.nora, dc = S.svyDrillChoices("6"), b = S.svyBand("6"), got = {};
+    ["main", "extra", "light"].forEach(u => { S.F.svyPickUse(u); got[u] = [d.min, d.pages, d.short, d.start, d.subj.math].join(); });
+    ok("the other three choices start as before", got.main === [dc[1], b.pages, false, true, "ours"].join() && got.extra === [dc[0], b.pages, true, true, "ours"].join() && got.light === [dc[0], b.pages - 1, false, true, "ours"].join(), JSON.stringify(got)); }
+}
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
