@@ -75683,7 +75683,11 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 // Step 4, the days (the plan's "certain days or once a week"; her go 2026-12-25): each set's row has Mon Tue Wed Thu Fri. A tap
 // saves notebookSettings/<kid>/myPages/<id>/days = the days left on (the field is cleared when all five are on). The builder
 // prints the set on those days only and skips no page.
-// Not built yet: fun pages, the page of boxes. A page a family bought stays in that family's own app data.
+// Step 5, fun pages (her words 2026-12-24: "let's add this into a custom brain break page like Lucy"; "for like Julian and for
+// all kids"): the add form asks "What is it? A learning page / A fun page". A fun set is saved with kind:"fun" and no key. The
+// builder prints it right behind the day's Brain break page, beside it (the built-in page stays: the pick 2026-12-25, "in its
+// place" can be added later), on the set's days.
+// Not built yet: the page of boxes. A page a family bought stays in that family's own app data.
 // Step 3, answer keys (her words 2026-12-24: "if it has answer keys like I do for Ellis and Lincoln, for it to show the side by
 // side … and link them up for them, so it could go into the parent part of the notebook"): the add form also takes "the answer
 // key is pages … to …". The key pages are pictures at notebookBookPages/<book>/ans/<k>, the book's record gains keys (how many)
@@ -75700,10 +75704,10 @@ function mywList(kid){
   const raw=mywRaw(kid), out=[];
   Object.keys(raw).sort().forEach(function(id){
     const s=raw[id]; if(!s||typeof s!=="object"||!MYW_ID.test(id)||!MYW_ID.test(String(s.book||""))) return;
-    if(s.kind!=null&&s.kind!=="daily") return;   // another kind is a later step's
+    if(s.kind!=null&&s.kind!=="daily"&&s.kind!=="fun") return;   // another kind is a later step's
     const meta=(notebookBooks||{})[s.book]; if(!meta||meta.myPages!==true) return;
     const total=parseInt(meta.days,10); if(!(total>0)) return;
-    out.push({ id:id, book:String(s.book), on:s.on===true, cursor:(s.cursor&&typeof s.cursor==="object")?s.cursor:null, title:String(meta.title||"My pages"), total:total, days:mywDaysOf(s.days), keys:Math.max(0,Math.min(MYW_KEYMAX,parseInt(meta.keys,10)||0)), keyOf:(meta.keyOf&&typeof meta.keyOf==="object")?meta.keyOf:null });
+    out.push({ id:id, book:String(s.book), fun:s.kind==="fun", on:s.on===true, cursor:(s.cursor&&typeof s.cursor==="object")?s.cursor:null, title:String(meta.title||"My pages"), total:total, days:mywDaysOf(s.days), keys:Math.max(0,Math.min(MYW_KEYMAX,parseInt(meta.keys,10)||0)), keyOf:(meta.keyOf&&typeof meta.keyOf==="object")?meta.keyOf:null });
   });
   return out;
 }
@@ -75776,7 +75780,7 @@ function mywCheck(D){
   if(!String(D.name||"").trim()) return "Give these pages a name first.";
   if(!mywCount(D)) return "Check the page numbers: from 1 to "+D.pages+", and the first no higher than the last.";
   if(mywCount(D)>MYW_MAX) return "A set holds up to "+MYW_MAX+" pages. Pick a shorter run of pages; the rest can be a second set.";
-  const K=mywKeyCount(D);
+  const K=D.fun?0:mywKeyCount(D);   // a fun page has no key
   if(K<0) return "Check the answer key pages: from 1 to "+D.pages+", the first no higher than the last. Leave both empty if there is no key.";
   if(K>0&&D.kfrom<=D.to&&D.kto>=D.from) return "The answer key pages and the pages to use overlap. A page can be one or the other.";
   if(K>MYW_KEYMAX) return "A key holds up to "+MYW_KEYMAX+" pages.";
@@ -75784,7 +75788,7 @@ function mywCheck(D){
 }
 async function mywPick(input,kid){
   if(!momHere()) return; const f=input&&input.files&&input.files[0]; if(!f) return;
-  const D=_mywDraft={ kid:kid, name:String(f.name||"My pages").replace(/\.pdf$/i,"").replace(/[_]+/g," ").slice(0,60), pages:0, from:1, to:1, kfrom:0, kto:0, doc:null, busy:true, msg:"Reading the PDF…" };
+  const D=_mywDraft={ kid:kid, name:String(f.name||"My pages").replace(/\.pdf$/i,"").replace(/[_]+/g," ").slice(0,60), pages:0, from:1, to:1, kfrom:0, kto:0, fun:false, doc:null, busy:true, msg:"Reading the PDF…" };
   mywRedraw();
   try{
     await nbLoadPdfJs();
@@ -75799,6 +75803,7 @@ function mywDraft(field,val){
   const D=_mywDraft; if(!D||D.busy) return;
   if(field==="name") D.name=String(val==null?"":val).slice(0,60);
   else if(field==="from"||field==="to"||field==="kfrom"||field==="kto"){ const n=parseInt(val,10); D[field]=isNaN(n)?0:n; }
+  else if(field==="fun"){ D.fun=(val===true); mywRedraw(); return; }   // a learning page or a fun page: the form is drawn again (what was typed is kept)
   else return;
   try{ const el=document.getElementById("myw-count"); if(el) el.textContent=mywCountText(D); }catch(e){}
 }
@@ -75820,7 +75825,7 @@ async function mywSave(){
   const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;
   const err=mywCheck(D); if(err){ mywSay(D,err); return; }
   if(typeof db==="undefined"||!db||_dryRun()){ mywSay(D,"Not connected, so nothing was saved. Try again when the app is online."); return; }
-  const kid=D.kid, n=mywCount(D), K=mywKeyCount(D), id=Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), title=String(D.name).trim();
+  const kid=D.kid, n=mywCount(D), K=D.fun?0:mywKeyCount(D), id=Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), title=String(D.name).trim();
   let wrote=false, booked=false;
   D.busy=true; D.msg="Saving page 1 of "+n+"…"; mywRedraw();
   try{
@@ -75843,7 +75848,7 @@ async function mywSave(){
     const meta={title:title,days:n,myPages:true};
     if(K>0){ meta.keys=K; meta.keyOf={}; for(let i=1;i<=n;i++) meta.keyOf[i]=Math.max(1,Math.min(K,Math.ceil(i*K/n))); }   // the first match: the key spread evenly over the pages
     booked=true; await mywWait(db.ref("notebookBooks/"+id).set(meta),"saving the name");
-    const wk=nbTargetWkNum(), rec={book:id,on:true,kind:"daily",cursor:{week:wk,day:1,adv:nbDgWeekLen(),from:wk}};
+    const wk=nbTargetWkNum(), rec={book:id,on:true,kind:D.fun?"fun":"daily",cursor:{week:wk,day:1,adv:nbDgWeekLen(),from:wk}};
     await mywWait(db.ref("notebookSettings/"+kid+"/myPages/"+id).set(rec),"saving the set");
     notebookBooks[id]=meta; nbBookPageCache[id]=cache;
     if(!notebookSettings[kid]) notebookSettings[kid]={};
@@ -75902,14 +75907,15 @@ function mywCardHtml(kid){
     const btn=function(on,label,title,ok){ return '<button '+(ok?'onclick="'+on+'"':'disabled')+' title="'+title+'" style="width:28px;height:28px;border-radius:8px;border:1.5px solid #bfdbfe;background:#fff;font-size:15px;font-weight:800;line-height:1;cursor:'+(ok?'pointer':'default')+';opacity:'+(ok?'1':'.4')+';padding:0;color:#1e3a8a">'+label+'</button>'; };
     const rows=L.map(function(S){
       const st=mywStart(S), call="'"+arg+"','"+S.id+"'", asked=(_mywAsk===kid+"/"+S.id), keyOpen=!!(S.keys&&_mywKey&&_mywKey.kid===kid&&_mywKey.id===S.id);
-      const where=!S.on?'Off. It waits at its place and goes on from there when you turn it back on.':
+      const where=(S.fun&&S.on)?(st<1?'It has not started yet for the week you are building.':st>S.total?'Every page has had its day. Tap − to print some again.':
+          'A fun page. It prints right behind the brain break page on the days below, starting at <b style="color:#1f2937">page '+st+'</b> of '+S.total+' this week. A day with no brain break page puts it at the back of the notebook.'):!S.on?'Off. It waits at its place and goes on from there when you turn it back on.':
         st<1?'It has not started yet for the week you are building.':
         st>S.total?'Every page has had its day. Tap − to print some again.':
         'The week you are building starts at <b style="color:#1f2937">page '+st+'</b> of '+S.total+'.';
       return '<div class="myw-set" style="display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid #dbeafe">'+
         '<button onclick="mywToggle('+call+')" title="'+(S.on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(S.on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0;margin-top:2px"><span style="position:absolute;top:2px;'+(S.on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>'+
         '<div style="flex:1;min-width:0">'+
-          '<div style="font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.35">'+esc(S.title)+' <span style="font-weight:600;font-size:11px;color:var(--muted)">· '+S.total+' page'+(S.total===1?'':'s')+(S.keys?' · answer key, '+S.keys+' page'+(S.keys===1?'':'s'):'')+'</span></div>'+
+          '<div style="font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.35">'+esc(S.title)+' <span style="font-weight:600;font-size:11px;color:var(--muted)">· '+(S.fun?'fun · ':'')+S.total+' page'+(S.total===1?'':'s')+(S.keys?' · answer key, '+S.keys+' page'+(S.keys===1?'':'s'):'')+'</span></div>'+
           '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:2px">'+where+(S.keys?' The week’s key pages print at the end of the parent book.':'')+'</div>'+
           '<div class="myw-days" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;font-weight:800;color:#1f2937;margin-right:2px">Prints on</span>'+
             MYW_DAYS.map(function(d){ const on=!S.days||S.days.indexOf(d[0])>=0, last=on&&S.days&&S.days.length===1;
@@ -75936,10 +75942,14 @@ function mywCardHtml(kid){
             '<input id="myw-from" type="number" min="1" max="'+D.pages+'" value="'+(D.from||"")+'" '+(ready?'':'disabled ')+'oninput="mywDraft(\'from\',this.value)" style="width:68px;'+inp+'"><span>to</span>'+
             '<input id="myw-to" type="number" min="1" max="'+D.pages+'" value="'+(D.to||"")+'" '+(ready?'':'disabled ')+'oninput="mywDraft(\'to\',this.value)" style="width:68px;'+inp+'">'+
             '<span id="myw-count" style="color:var(--muted)">'+esc(mywCountText(D))+'</span></div>'+
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1f2937;margin-top:8px"><span style="font-weight:800">Answer key pages</span>'+
+          '<div id="myw-kind" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#1f2937;margin-top:8px"><span style="font-weight:800;margin-right:2px">What is it?</span>'+
+            [[false,"A learning page"],[true,"A fun page"]].map(function(o){ const on=(D.fun===o[0]);
+              return '<button '+(ready?'onclick="mywDraft(\'fun\','+o[0]+')"':'disabled')+' style="padding:5px 11px;border-radius:20px;border:1.5px solid '+(on?'#2563eb':'#d1d5db')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#6b7280')+';font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">'+o[1]+'</button>'; }).join("")+
+            '<span style="color:var(--muted)">'+(D.fun?'Coloring, mazes, puzzles. It prints with the brain break page.':'It prints behind each day’s page.')+'</span></div>'+
+          (D.fun?'':'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1f2937;margin-top:8px"><span style="font-weight:800">Answer key pages</span>'+
             '<input id="myw-kfrom" type="number" min="1" max="'+D.pages+'" value="'+(D.kfrom||"")+'" placeholder="—" '+(ready?'':'disabled ')+'oninput="mywDraft(\'kfrom\',this.value)" style="width:68px;'+inp+'"><span>to</span>'+
             '<input id="myw-kto" type="number" min="1" max="'+D.pages+'" value="'+(D.kto||"")+'" placeholder="—" '+(ready?'':'disabled ')+'oninput="mywDraft(\'kto\',this.value)" style="width:68px;'+inp+'">'+
-            '<span style="color:var(--muted)">Leave empty if there is no key. The key goes in the parent book only.</span></div>'+
+            '<span style="color:var(--muted)">Leave empty if there is no key. The key goes in the parent book only.</span></div>')+
           '<div style="display:flex;align-items:center;gap:8px;margin-top:10px">'+
             '<button '+(ready?'onclick="mywSave()"':'disabled')+' style="padding:8px 14px;border-radius:9px;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:800;cursor:'+(ready?'pointer':'default')+';opacity:'+(ready?'1':'.5')+';'+F+'">Save these pages</button>'+
             '<button onclick="mywCancel()" style="padding:8px 12px;border-radius:9px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;font-size:12px;font-weight:800;cursor:pointer;'+F+'">'+(D.busy?'Stop':'Cancel')+'</button></div>':
@@ -75959,7 +75969,7 @@ function mywDayAns(S){ const o={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf
 function mywAnsMeta(S){ const o={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf(S,n); if(!k) continue; if(!o[k]) o[k]={first:n,last:n}; else o[k].last=n; } return o; }
 function mywCtx(kid){
   return mywList(kid).filter(function(S){ return S.on; }).map(function(S){
-    return { id:S.id, title:S.title, kind:"daily", on:true, total:S.total, cursor:S.cursor, days:S.days, dayAns:mywDayAns(S), ansMeta:mywAnsMeta(S), pages:mywCache(S.book) }; });
+    return { id:S.id, title:S.title, kind:S.fun?"fun":"daily", on:true, total:S.total, cursor:S.cursor, days:S.days, dayAns:mywDayAns(S), ansMeta:mywAnsMeta(S), pages:mywCache(S.book) }; });
 }
 // the pictures a week will print: a week of pages from where each set stands (cached for the session)
 async function mywFetch(kid,wk){
