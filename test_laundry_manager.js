@@ -80,7 +80,7 @@ const LINE = () => ({ caps: { "0": 2, "1": 2, "2": 2, "3": 2, "4": 1, "5": 1, "6
   once: { o_bump: { label: "Crib bumper", emoji: "🧸", from: "2026-12-07", order: 0 } } });
 const TREE = (line) => ({ laundryLine: line === undefined ? LINE() : line, household: { rooms, floors: { main: { name: "Main floor", order: 0 } }, meta: { setup: SETUP, takeover: DEC }, jobs: {
   b1: job("Unload dishwasher", "wren", "kitchen"), b2: job("Wipe counters", "ash", "kitchen"), b3: job("Clean the toilet", "wren", "bath", "wk:2"),
-  b4: job("Clean out the fridge", "mom", "kitchen", "28d", { src: { kind: "momChore", id: "b4" } }) } } });
+  b4: job("Clean out the fridge", "mom", "kitchen", "wk:1", { src: { kind: "momChore", id: "b4" } }) } } });
 
 function seededMath() { let x = 12345; const M = Object.create(Math); M.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; return M; }
 // o.house false = house.js not loaded yet · o.dadLink = Dad's own link (?kiosk=dad, Mom mode off) · o.momOff = Mom mode off, no link
