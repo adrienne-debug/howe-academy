@@ -6409,10 +6409,10 @@ function isScheduleUnlocked(kidFilter, viewDay){
   const hasTasks = weekData.tasks.some(t => t.day === viewDay);
   if(!hasTasks) return true; // day exists in week but has no tasks (e.g. wednesday off)
 
+  if(typeof mcGate==="function"&&(kidFilter==="all"||kidFilter==="mom"?SL_KIDS.some(k=>mcGate(k,viewDay)):mcGate(kidFilter,viewDay))) return false;   // 🌅 EARNCHECK: a ticked list waiting for Mom's or Dad's OK
   // ⏰ Before the day's start time the gate stays shut even with every routine step
   // checked — done-early kids wait for the start bell (settings-driven, per-day aware).
   if(gateClockHeld(viewDay,kidFilter)) return false;
-  if(typeof mcGate==="function"&&(kidFilter==="all"||kidFilter==="mom"?SL_KIDS.some(k=>mcGate(k,viewDay)):mcGate(kidFilter,viewDay))) return false;   // 🌅 EARNCHECK: a ticked list waiting for Mom's or Dad's OK
   const _mc=(typeof nlMorn==="function")?nlMorn:morningComplete;   // NOLISTS
 
   // All view or Mom view: every kid must have their Morning routine complete for this day
