@@ -15803,9 +15803,9 @@ function dadFold(id,label,html){
 //   • Done does that one step (laundryAdvance / llStart, the same taps as everywhere), with no question unless the load has a ⚠️ alert.
 //   • dadSay: one load it can mean → it moves and the card says so, with Undo. Two → it asks which. Not sure → nothing moves until he picks.
 // No new kind of write: laundry/<id> and laundryLine through the functions already there, plus laundryAdd's own set for a new load. Dry-run inert.
-let dadNxAsk=null, dadNxMsg="", dadNxStarted=null, dadNxTapAt=0, _dadNxSig="";
+let dadNxAsk=null, dadNxMsg="", dadNxStarted="", dadNxTapAt=0, _dadNxSig="";
 const DADNX_UNDO_MS=15*60000;
-function dadNxName(l){ return String((l&&l.label)||"Load").replace(/^\u{1F4A6}\s*/u,"").replace(l&&l.quick?/ \u00B7 .*$/:/$^/,"").trim()||"Load"; }   // a quick button's load carries its time and who started it after the name
+function dadNxName(l){ return String((l&&l.label)||"Load").replace(/^\u{1F4A6}\s*/u,"").trim()||"Load"; }
 function _dadNxCyc(l){ return typeof lcHas==="function"&&lcHas(l); }
 function dadNxWho(l){ if(l.line&&typeof llWho==="function"){ try{ return llWho(l.line,l.lineDay||llToday()).who||""; }catch(e){} } return l.by||""; }
 // What a load needs next: {txt, pick} — pick = the answer that goes with it, so one tap does it.
@@ -15838,7 +15838,7 @@ function dadNxJobs(now){ now=now||Date.now(); const LD=(typeof laundryData!=="un
   return {jobs:jobs.map(function(j,i){ return [j,i]; }).sort(function(a,b){ return a[0].rank-b[0].rank||a[1]-b[1]; }).map(function(x){ return x[0]; }),busy:busy}; }
 function dadNxNow(){ try{ return dadNxJobs().jobs[0]||null; }catch(e){ return null; } }
 function dadNxRe(){ const el=(typeof document!=="undefined")?document.getElementById('content'):null; if(el&&typeof renderMomsPlan==="function") renderMomsPlan(el); }
-function _dadNxClear(){ dadNxAsk=null; dadNxMsg=""; }
+function _dadNxClear(){ dadNxAsk=null; dadNxMsg=""; dadNxStarted=""; }
 // Done: only the job he was looking at, only if it is still on that step; a second tap in the same moment never lands on the next job.
 function dadNxDone(key,stage){ const now=Date.now(); if(now-dadNxTapAt<700) return false; dadNxTapAt=now; _dadNxClear();
   const j=dadNxJobs().jobs.filter(function(x){ return x.key===key&&x.stage===stage; })[0]; if(!j){ dadNxRe(); return false; }
@@ -15883,21 +15883,7 @@ function dadSayMove(id,to){ const l=laundryData[id]; if(!l) return false; const 
   else if(to==="fold"&&l.stage==="basket"){ laundryAdvance(id); return true; }
   else if((to==="dryer"||to==="wetbasket")&&(laundrySplitLeavingWasher(l)||l.stage==="wetbasket")){ laundryAdvance(id,to); return true; }
   dadNxMsg="That didn\u2019t fit "+dadNxName(l)+". Its own buttons are in My day."; return false; }
-// ⚡ The quick buttons by name (2026-12-26: typing recognizes them): "dog stuff" is that button's load, with its own steps, slot and
-// to-do. All his words have to be in the button's name; two that fit = it asks. Only the buttons set up for Dad.
-function dadSayQuick(label){ const n=dadSayNames(label); if(!n.length||typeof qlFor!=="function") return []; const A=qlAll();
-  return dadSayMatch(n,qlFor("dad").map(function(id){ return {id:id,label:String(A[id].label)}; })).filter(function(x){ const L=dadSayNames(x.label); return n.every(function(w){ return L.indexOf(w)>=0; }); }); }
-// stage "" = the button's own start (its wash-today bin, or its first step); else he said where it is.
-function dadSayQuickOn(qid,stage){ const snap=luSnap(), id=qlTap(qid,"dad"); if(!id) return ""; if(!stage||!dadSayMove(id,stage)){ dadNxMsg=""; }
-  luNote(snap); dadNxStarted={id:id,rec:luLast}; return id; }
-function dadSayQuickOff(id){ const l=laundryData[id]; if(!l) return; _cuDropBlock(id,l.stage); delete laundryData[id]; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){} if(_lbWrite()) db.ref('laundry/'+id).remove();
-  const d=l.jumpDay, j=d&&laundryLine&&laundryLine.jump&&laundryLine.jump[d]; if(j&&j[id]){ delete j[id]; llStore(); const u={}; u["jump/"+d+"/"+id]=null; llWrite(u); }   // its slot on the line back
-  const iso=mwTodayIso(), T=daddayData&&daddayData[iso]&&daddayData[iso].todos; if(T&&T[id]){ delete T[id]; try{ HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){} if(_lbWrite()) db.ref('dadday/'+iso+'/todos/'+id).remove(); }   // and the to-do it added
-  if(typeof llWetAsk!=="undefined"&&llWetAsk&&llWetAsk.load===id){ llWetAsk=null; _llWetStore(); } }
-function dadSayNew(label,stage){ const q=dadSayQuick(label); if(q.length===1&&dadSayQuickOn(q[0].id,stage)) return;
-  if(q.length>1){ dadNxAsk={q:"Which one?",opts:q.map(function(x){ return {t:x.label,a:["quick",x.id,stage]}; }).concat([{t:"Just \u201C"+label+"\u201D",a:["plain",label,stage]}])}; return; }
-  dadSayPlain(label,stage); }
-function dadSayPlain(label,stage){ const snap=luSnap(), id="l"+Date.now().toString(36);
+function dadSayNew(label,stage){ const snap=luSnap(), id="l"+Date.now().toString(36);
   laundryData[id]={label:label,stage:stage||"washer",ts:Date.now(),by:"dad"};
   try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
   if(_lbWrite()) db.ref('laundry/'+id).set(laundryData[id]);
@@ -15905,11 +15891,11 @@ function dadSayPlain(label,stage){ const snap=luSnap(), id="l"+Date.now().toStri
 // A load on today's line he never tapped Start on: start it, then put it where it really is.
 function dadSayLine(item,to){ if(to==="away"){ llMarkDone(item,"dad"); return; }
   llStart(item,"dad"); const e=llDayLog(llToday())[item], id=e&&e.load; if(!id||!laundryData[id]) return;
-  if(to&&to!=="washer"&&dadSayMove(id,to)) dadNxStarted={id:id,rec:luLast}; }   // Undo takes the whole thing back, not just the last hop
-function dadNxDo(a){ const k=a[0]; if(k==="mv") dadSayMove(a[1],a[2]); else if(k==="where") _dadSayAskWhere(a[1]); else if(k==="new") dadSayNew(a[1],a[2]); else if(k==="plain") dadSayPlain(a[1],a[2]); else if(k==="quick") dadSayQuickOn(a[1],a[2]); else if(k==="line") dadSayLine(a[1],a[2]); }
+  if(to&&to!=="washer"&&dadSayMove(id,to)) dadNxStarted=id; }   // Undo takes the whole thing back, not just the last hop
+function dadNxDo(a){ const k=a[0]; if(k==="mv") dadSayMove(a[1],a[2]); else if(k==="where") _dadSayAskWhere(a[1]); else if(k==="new") dadSayNew(a[1],a[2]); else if(k==="line") dadSayLine(a[1],a[2]); }
 function dadNxPick(i){ const o=dadNxAsk&&dadNxAsk.opts[i]; _dadNxClear(); if(o) dadNxDo(o.a); dadNxRe(); }
-function dadNxUndo(){ const s=dadNxStarted, id=s&&s.rec===luLast&&luLast&&luValid(luLast)?s.id:""; dadNxStarted=null; _dadNxClear();
-  if(id&&laundryData[id]){ if(laundryData[id].quick) dadSayQuickOff(id); else llUnstart(id,true); luLast=null; dadNxMsg="Undone."; } else luUndo();
+function dadNxUndo(){ const id=dadNxStarted; _dadNxClear();
+  if(id&&laundryData[id]&&luLast&&luLast.did&&luLast.did.some(function(x){ return x.id===id; })){ llUnstart(id,true); luLast=null; dadNxMsg="Undone."; } else luUndo();
   dadNxRe(); }
 // What he typed → what happens. Returns false when it is not about a load that is somewhere (laundryAdd then starts it as before).
 function dadSay(text){ text=String(text||"").trim(); if(!text) return false; _dadNxClear();
@@ -15922,7 +15908,7 @@ function dadSay(text){ text=String(text||"").trim(); if(!text) return false; _da
   else if(!p.to){
     if(M.length===1) _dadSayAskWhere(M[0].id); else if(M.length) _dadSayAskWhich(M,"");
     else if(line.length===1) dadSayLine(line[0].id,"washer");
-    else if(text.split(/\s+/).length<=3) dadSayNew(title,"");   // a plain name starts a load, as the box always did
+    else if(text.split(/\s+/).length<=3) dadSayNew(title,"washer");   // a plain name starts a load, as the box always did
     else dadNxAsk={q:"Is that a load of laundry?",opts:[fresh]}; }
   else if(p.to==="washer"){ const inW=M.filter(function(x){ return at(x)==="washer"||at(x)==="prewash"; }), bin=M.filter(function(x){ return at(x)==="bin"; });
     if(bin.length===1) dadSayMove(bin[0].id,"washer"); else if(inW.length) dadNxMsg=inW[0].label+" is already in the washer.";
@@ -15953,7 +15939,7 @@ function dadNxJobHTML(){ const now=Date.now(), J=dadNxJobs(now), j=J.jobs[0], nx
   J.busy.slice(0,4).forEach(function(b){ h+=line(esc(laundryMeta(b.l)[0])+' <b>'+esc(dadNxName(b.l))+'</b> '+(b.wait?'is waiting for the dryer':(b.l.stage==="dryer"?'in the dryer':b.l.stage==="airdry"?'drying':b.l.stage==="custom"?'on its way':'in the washer')+', done about '+laundrySince(b.at))); });
   return h; }
 function dadNxDidHTML(){ const r=(typeof luLast!=="undefined")?luLast:null; let h='';
-  if(r&&Date.now()-r.at<DADNX_UNDO_MS&&luValid(r)) h+='<div id="dad-next-did" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:6px 6px 6px 12px;border-radius:10px;background:#f0fdf4;color:#166534;font-size:14px;font-weight:700"><span style="flex:1;min-width:0;overflow-wrap:anywhere">'+esc(String(r.words).replace(/ \u00B7 [^\u00B7]*\u00B7 started by Dad/,""))+'</span>'
+  if(r&&Date.now()-r.at<DADNX_UNDO_MS&&luValid(r)) h+='<div id="dad-next-did" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:6px 6px 6px 12px;border-radius:10px;background:#f0fdf4;color:#166534;font-size:14px;font-weight:700"><span style="flex:1;min-width:0;overflow-wrap:anywhere">'+esc(r.words)+'</span>'
     +'<button onclick="dadNxUndo()" style="min-height:40px;padding:6px 14px;border-radius:9px;border:1.5px solid #86efac;background:#fff;color:#166534;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Undo</button></div>';
   return h; }
 function dadNextHTML(){ if(typeof laundryData==="undefined") return ""; const inner=dadNxJobHTML(); _dadNxSig=inner;
