@@ -70,6 +70,8 @@
 // GIFTSUBS (Andrew's ask 2026-12-25) — 🎉 sub-groups inside a group (the parties on Dad's side), and a give date for a whole sub-group or group; see GIFTSUBS_START:
 //   gifts/groups/<gid>/subs/<sid> {name, order} · gifts/people/<pid>.sub = <sid> · gifts/give/<oid>/s_<sid> or g_<gid> = the same record as a person's
 // GIFTPRICES (Andrew's ask 2026-12-25) — 💵 type prices right in a group's or sub-group's list; see GIFTPRICES_START
+// GIFTSHCOST (Andrew's ask 2026-12-26) — 🤝 a group's costs shared evenly with someone (Brooke in Polar); see GIFTSHCOST_START:
+//   gifts/costs/<oid>/<gid> {with:{<pid>:true}, off?, budget?} · gifts/items/<iid>.pay = {gid, who, was?}: money sent, not a present (paid − = sent to Mom)
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
 // counts once for each (🤝). Every write = one set/update/remove of ONE record (+ a log line). Nothing here touches schedules.
 (function(){
@@ -119,7 +121,7 @@ function people(){
 function person(pid){return people().find(p=>p.id===pid)||((gfData.people||{})[pid]?Object.assign({id:pid},gfData.people[pid]):null);}
 function allItems(oid){const o=gfData.items||{};return Object.keys(o).map(id=>Object.assign({id},o[id])).filter(it=>!oid||it.occ===oid);}   // FROMOTHERS: every present, someone else's too
 function ours(it){return !(it&&it.from);}   // FROMOTHERS: THE rule — a present someone else is buying is never in Mom's money or lists
-function items(oid){return allItems(oid).filter(ours);}   // Mom's own presents (every total, view, reminder and offer reads these)
+function items(oid){return allItems(oid).filter(it=>ours(it)&&!isPay(it));}   // Mom's own presents (every total, view, reminder and offer reads these)
 function pidsOf(it){return Array.isArray(it.pids)?it.pids.filter(Boolean):(it.pids&&typeof it.pids==="object"?Object.values(it.pids):[]);}
 function live(it){return GF_DEAD.indexOf(it.status)<0;}
 function curOcc(){
@@ -140,6 +142,7 @@ function tally(list,w){   // w(it) = this item's weight for whoever we're adding
   list.forEach(it=>{const f=w(it);if(!f||!live(it)||!ours(it))return;   // FROMOTHERS: never Mom's money, whatever list it's handed
     const paid=num(it.paid),pl=num(it.plan);
     if(paid!=null)T.paid+=paid*f;else if(pl!=null)T.toBuy+=pl*f;
+    if(isPay(it))return;   // GIFTSHCOST: money sent is Mom's money, but not a present
     T.count++;if(pidsOf(it).length>1)T.shared++;T.by[it.status||"idea"]=(T.by[it.status||"idea"]||0)+1;});
   return T;
 }
@@ -147,11 +150,10 @@ function personTot(oid,pid,sid){const T=tally(items(oid).filter(it=>!sid||it.sec
 function secEachOf(oid,pid){const pr=person(pid);return pr?(plan(oid,"g_"+(pr.group||"other")).secEach||{}):{};}   // GIFTTUNE 4 (worksheet: "a budget for each category … the same for every kid")
 function secBudget(oid,pid,sid){const own=num((plan(oid,pid).sec||{})[sid]);return own!=null?own:num(secEachOf(oid,pid)[sid]);}   // their own number always wins
 function groupTot(oid,gid){
-  const ids=people().filter(p=>(p.group||"other")===gid).map(p=>p.id);
-  const T=tally(items(oid),it=>pidsOf(it).reduce((a,pid)=>a+(ids.indexOf(pid)>=0?share(it,pid):0),0));
+  const T=tally(items(oid).concat(pays(oid)),grpWeight(gid));   // GIFTSHCOST: + money sent for this group
   T.budget=num(plan(oid,"g_"+gid).budget);return T;
 }
-function occTot(oid){const T=tally(items(oid),()=>1);const o=occ(oid)||{};T.budget=num(o.budget);return T;}
+function occTot(oid){const T=tally(items(oid).concat(pays(oid)),()=>1);/* GIFTSHCOST */const o=occ(oid)||{};T.budget=num(o.budget);return T;}
 function left(T){return T.budget==null?null:T.budget-T.paid-T.toBuy;}
 
 // ── drawing ──────────────────────────────────────────────────────────────────
@@ -201,7 +203,7 @@ function peopleView(o){
     const ps=P.filter(p=>(p.group||"other")===g.id);if(!ps.length){if(g.id!=="kids")h+=grpEmptyCard(g);return;}   // GIFTS_GROUPEDIT: a new group shows, with ＋ Add a person
     const T=groupTot(o.id,g.id);
     h+='<div class="gf-card"><div class="gf-ghd"><span>'+esc(g.emoji||"")+' '+esc(g.name)+'</span><span class="gf-gsum"'+prcTag("g")+'>'+money(T.paid)+(T.budget!=null?' / '+money(T.budget):'')+'</span>'+(g.id!=="kids"?'<button class="gf-tool" onclick="gfEditGroup(\''+esc(g.id)+'\')">✏️</button>':'')+   // GIFTS_GROUPEDIT: rename / delete this group
-      '<button class="gf-tool" onclick="gfGroupBudget(\''+esc(g.id)+'\')">💲</button></div>'+(T.budget!=null?'<div style="padding:0 14px"'+prcTag("gbar")+'>'+bar(T)+'</div>':'')+grpSecLine(g)+grpGiveRow(o,g)/* GIFTSUBS */+dadGroupRow(o,g)+'<div class="gf-bd">';   // GIFTS_GROUPS · GIFTS_DAD: 👨 share the whole group
+      '<button class="gf-tool" onclick="gfGroupBudget(\''+esc(g.id)+'\')">💲</button></div>'+(T.budget!=null?'<div style="padding:0 14px"'+prcTag("gbar")+'>'+bar(T)+'</div>':'')+shPart(o,g)/* GIFTSHCOST */+grpSecLine(g)+grpGiveRow(o,g)/* GIFTSUBS */+dadGroupRow(o,g)+'<div class="gf-bd">';   // GIFTS_GROUPS · GIFTS_DAD: 👨 share the whole group
     subParts(g,ps).forEach(part=>{h+=subHead(o,g,part);part.ps.forEach(p=>{const PT=personTot(o.id,p.id),FN=othersFor(o.id,p.id).length,N=PT.count+FN;   // FROMOTHERS: their count of presents someone else is buying · GIFTTUNE: they count as gifts (N), never money
       h+='<button class="gf-prow" onclick="gfOpenPerson(\''+esc(p.id)+'\')"><span class="gf-dot" style="background:'+esc(p.color||"#94a3b8")+'"></span>'+
         '<span class="gf-pn"'+prcTag("p_"+p.id)+'>'+esc(p.name)+'<span class="gf-pc">'+(N?N+' present'+(N===1?'':'s')+(PT.shared?' · 👤 '+(PT.count-PT.shared)+' own · 🤝 '+PT.shared+' shared':'')+(PT.count?' · '+counts(PT):''):'nothing yet')+(FN?' · 🎁 '+FN+' from others':'')+giveTag(o.id,p.id)+'</span>'+bar(PT)+secChips(o,p.id,PT)+'</span>'+   // SECTOTALS: money by section under the row
@@ -320,8 +322,8 @@ function tickBtns(it,click){   // click(k) → its onclick; none = read-only
 function fromRow(it,pid){
   const P=pidsOf(it),nm=x=>(person(x)||{}).name||"?";
   const who=pid?(P.length>1?chip("🤝 with "+P.filter(x=>x!==pid).map(nm).join(", "),"#0e7490"):""):(P.length?chip((P.length>1?"🤝 ":"👤 ")+P.map(nm).join(", "),P.length>1?"#0e7490":"#334155"):chip("🗄 no one yet","#64748b"));
-  return '<div class="gf-item" style="flex-wrap:wrap"><button class="gf-ib" onclick="gfEditItem(\''+esc(it.id)+'\')"><div class="gf-it"><b>'+esc(it.name)+'</b></div><div class="gf-im">'+chip("🎁 from "+giverName(it.from),"#9333ea")+who+'</div></button>'+
-    '<div class="gf-ia"><button class="gf-tool gf-mini" title="Move to…" onclick="gfMove(\''+esc(it.id)+'\')">↪</button></div>'+tickBtns(it,k=>"gfFromTick('"+esc(it.id)+"','"+k+"')")+'</div>';
+  return '<div class="gf-item" style="flex-wrap:wrap"><button class="gf-ib" onclick="gfEditItem(\''+esc(it.id)+'\')"><div class="gf-it"><b>'+esc(it.name)+'</b></div><div class="gf-im">'+chip("🎁 from "+giverName(it.from),"#9333ea")+who+shGone(it)+'</div></button>'+
+    '<div class="gf-ia">'+shPrice(it)/* GIFTSHCOST */+'<button class="gf-tool gf-mini" title="Move to…" onclick="gfMove(\''+esc(it.id)+'\')">↪</button></div>'+tickBtns(it,k=>"gfFromTick('"+esc(it.id)+"','"+k+"')")+'</div>';
 }
 function fromPart(o,pid){   // the person's page, after the sections
   const L=othersFor(o.id,pid);if(!L.length)return "";
@@ -978,7 +980,8 @@ Object.assign(window,{gfGive,gfGiveGo,gfGiveEv:autoTap(gfGiveEv),gfGiveEvent,gfG
 //     called "Gift" when it isn't named) and both boxes go on editing that one.
 //   · Saving never rebuilds the list (prcPatch: only the totals and the other boxes change), so the box she taps next keeps its cursor. What's
 //     being typed is kept (gfPrcD) if something else redraws the page, and saved if the list goes away.
-//   · Presents someone else is buying, returned and dropped ones have no box: they aren't in the money.
+//   · Presents someone else is buying, returned and dropped ones have no box: they aren't in the money. (GIFTSHCOST: one from someone sharing
+//     the group's costs has a box, under Mom's own.)
 let gfPrc=null,gfPrcD={};   // {g,s,made:{<pid>:<iid>}} the group (and sub-group) being priced · {<box id>:{v,go}} typed, not saved yet
 function prcTag(k){return gfPrc?' data-prk="'+esc(k)+'"':"";}   // a piece prcPatch may refresh
 function prcIs(g,s){return !!gfPrc&&gfPrc.g===g&&gfPrc.s===s;}
@@ -991,8 +994,9 @@ function prcRows(o,g,p){
   if(!gfPrc||gfPrc.g!==g.id||(gfPrc.s&&(subOf(p)||{}).id!==gfPrc.s))return "";
   const L=items(o.id).filter(it=>live(it)&&pidsOf(it).indexOf(p.id)>=0).sort((a,b)=>(a.ts||0)-(b.ts||0)),made=gfPrc.made[o.id+"/"+p.id],row=(a,b)=>'<div class="gf-prcr">'+a+'<label>$'+b+'</label></div>';
   const own=it=>row(prcBox("prc-nm-"+p.id,"n/"+o.id+"/"+p.id,it&&it.name!=="Gift"?it.name:"","What is it? (optional)","gf-prcn"),prcBox("prc-new-"+p.id,"p/"+o.id+"/"+p.id,it&&num(it.paid),"Price for "+p.name,"gf-prc"));
-  return '<div class="gf-prcs">'+(L.length?L.map(it=>it.id===made?own(it):row('<span><b>'+esc(it.name)+'</b>'+(pidsOf(it).length>1?' <small>🤝 whole price, with '+esc(names(pidsOf(it).filter(x=>x!==p.id)))+'</small>':'')+(num(it.paid)==null&&num(it.plan)!=null?' <small>plan '+money(num(it.plan))+'</small>':'')+'</span>',
-    prcBox("prc-"+it.id+"-"+p.id,"i/"+it.id,num(it.paid),"Price of "+it.name,"gf-prc"))).join(""):own(null))+'</div>';
+  const W=shWith(o.id,g.id),H=W.length?othersFor(o.id,p.id).filter(it=>live(it)&&W.indexOf(it.from)>=0).sort((a,b)=>(a.ts||0)-(b.ts||0)):[],line=it=>row('<span><b>'+esc(it.name)+'</b>'+(ours(it)?'':' <small>🎁 from '+esc(giverName(it.from))+'</small>')+(pidsOf(it).length>1?' <small>🤝 whole price, with '+esc(names(pidsOf(it).filter(x=>x!==p.id)))+'</small>':'')+(num(it.paid)==null&&num(it.plan)!=null?' <small>plan '+money(num(it.plan))+'</small>':'')+'</span>',
+    prcBox("prc-"+it.id+"-"+p.id,"i/"+it.id,num(it.paid),"Price of "+it.name,"gf-prc"));
+  return '<div class="gf-prcs">'+(L.length?L.map(it=>it.id===made?own(it):line(it)).join(""):own(null))+H.map(line).join("")+'</div>';
 }
 function gfPrcType(id,go,v){gfPrcD[id]={v:String(v),go};}
 function gfPrcSet(id){if(prcSave(id))prcPatch()||gfDraw();}
@@ -1031,6 +1035,152 @@ const PRC_CSS=`.gf-prcs{margin:0 0 8px 20px;padding:2px 0 2px 10px;border-left:3
 `;
 Object.assign(window,{gfPrices,gfPrcType,gfPrcSet,gfPrcKey});
 // GIFTPRICES_END
+// GIFTSHCOST_START — 🤝 shared costs for a group (Andrew's ask 2026-12-26: "I pick who shares the costs with me, for example Brooke in Polar.
+// The group's card then shows the whole cost, what I bought, what they bought, what one of us sent the other, what came out of my own pocket,
+// and whether we're even or who owes what. The split is even"):
+//   · Turned on in the group's 💲 pop-up (🤝 Shared costs). A group without it looks and adds up exactly as before.
+//   · A separate sum (shSum): FROMOTHERS' rule (ours / tally) still decides every other total, so a present from Brooke is never in Mom's money.
+//     It counts for the group the way groupTot does (its share for the people in the group); returned and dropped ones are out; a giver who
+//     isn't sharing is out. With two or more sharing, each one settles up with Mom.
+//   · 💸 Money sent is a record beside the presents, gifts/items/<iid>.pay = {gid, who, was?}, whose paid is + when Mom sent it and − when
+//     they did. So the group's and the holiday's totals stay what really left Mom's pocket. It isn't a present: items() leaves it out of
+//     every list, count and person, and Dad's side with them.
+//   · An entry she'd put in as a present ("Evening up with Brooke") becomes one with one tap that asks first (gfToPay: ONE update adding .pay;
+//     nothing else on it changes, so "Turn it back into a present" is exact). Offered on the card by its name, or from any present's pop-up.
+//   · The next holiday of the same kind starts with the same people sharing (worked out, nothing written until she changes something) and
+//     shows last time's whole cost and Mom's part. The shared budget counts what everyone sharing buys; it starts empty each time.
+//   · The price of a sharing person's present shows in Mom's lists and gets a 💵 box. It's never in the list she texts, or on Dad's side.
+// gifts/costs/<oid>/<gid> {with:{<pid>:true}, off?:true (turned off, so last time's people don't come back), budget?}   (gifts/share is Dad's)
+function isPay(it){return !!(it&&it.pay);}
+function pays(oid){return allItems(oid).filter(it=>ours(it)&&isPay(it));}
+function grpWeight(gid){const ids=people().filter(p=>(p.group||"other")===gid).map(p=>p.id);
+  return it=>isPay(it)?(it.pay.gid===gid?1:0):pidsOf(it).reduce((a,pid)=>a+(ids.indexOf(pid)>=0?share(it,pid):0),0);}
+function shPays(oid,gid){return pays(oid).filter(it=>it.pay.gid===gid).sort((a,b)=>(a.ts||0)-(b.ts||0));}
+function shOwn(oid,gid){return ((gfData.costs||{})[oid]||{})[gid]||null;}
+function shPrev(oid){   // the last holiday of the same sort (a birthday: the same person's; "other": the same name, whatever its year)
+  const o=occ(oid),sort=x=>[x.kind||"other",x.kind==="birthday"?x.for||"":"",(x.kind||"other")==="other"?slug(String(x.name||"").replace(/\d+/g,"")):""].join("|");
+  return o&&o.date?occs().filter(x=>x.date&&x.date<o.date&&sort(x)===sort(o)).pop()||null:null;
+}
+function shPicked(oid,gid){const r=shOwn(oid,gid);if(r)return Object.keys(r.with||{}).filter(k=>r.with[k]);const p=shPrev(oid);return p?shWith(p.id,gid):[];}
+function shWith(oid,gid){const L=shPicked(oid,gid);shPays(oid,gid).forEach(it=>{if(L.indexOf(it.pay.who)<0)L.push(it.pay.who);});return L;}   // someone money went to or came from is always in it
+function shTheirs(it){   // someone else's present whose cost is shared with Mom
+  return !!it&&!ours(it)&&pidsOf(it).some(x=>{const p=person(x);return p&&shWith(it.occ,p.group||"other").indexOf(it.from)>=0;});}
+function shSum(oid,gid){
+  const W=shWith(oid,gid);if(!W.length)return null;const w=grpWeight(gid),mine=tally(items(oid),w),P=shPays(oid,gid),R={who:[],mine:mine.paid,whole:mine.paid,toBuy:mine.toBuy,pocket:mine.paid,budget:num((shOwn(oid,gid)||{}).budget)};
+  W.forEach(pid=>{const t={pid,paid:0,toBuy:0,sent:0,got:0};
+    allItems(oid).forEach(it=>{const f=it.from===pid&&live(it)?w(it):0;if(!f)return;const paid=num(it.paid),pl=num(it.plan);if(paid!=null)t.paid+=paid*f;else if(pl!=null)t.toBuy+=pl*f;});
+    P.forEach(it=>{const n=num(it.paid)||0;if(it.pay.who!==pid)return;if(n>=0)t.sent+=n;else t.got-=n;});
+    R.whole+=t.paid;R.toBuy+=t.toBuy;R.pocket+=t.sent-t.got;R.who.push(t);});
+  R.part=R.whole/(W.length+1);
+  R.who.forEach(t=>{const d=R.part-(t.paid+t.got-t.sent);t.owes=Math.abs(d)<0.011?0:Math.round(d*100)/100;});   // + they owe Mom · − Mom owes them · an odd cent is even
+  return R;
+}
+function shSentTxt(it){const n=num(it.paid)||0,nm=giverName(it.pay.who);return n<0?nm+" sent you":"You sent "+nm;}
+function shLast(oid,gid){const p=shPrev(oid),R=p&&shSum(p.id,gid);return R&&(R.whole||R.pocket)?{o:p,R}:null;}
+function shPart(o,g){   // on the group's card
+  const R=shSum(o.id,g.id);if(!R)return "";const row=(a,b,c)=>'<div class="gf-shr'+(c||"")+'"><span>'+a+'</span><b>'+b+'</b></div>',nm=esc(names(R.who.map(t=>t.pid))),plus=n=>n?' <small>+ '+money(n)+' to buy</small>':"";
+  const mineToBuy=R.toBuy-R.who.reduce((a,t)=>a+t.toBuy,0),B={budget:R.budget,paid:R.whole,toBuy:R.toBuy},L=left(B),last=shLast(o.id,g.id);
+  return '<div class="gf-shc"'+prcTag("sh_"+g.id)+'><div class="gf-shh"><span>🤝 Shared costs with '+nm+'</span><button class="gf-tool gf-mini" aria-label="Change shared costs" onclick="gfCosts(\''+esc(g.id)+'\')">✏️</button></div>'+
+    bar(B)+(L==null?"":'<div class="gf-line">Budget for everyone sharing '+money(R.budget)+' · <b style="color:'+(L<-0.005?"#dc2626":"#16a34a")+'">'+(L<-0.005?money(-L)+" over":money(L)+" left")+'</b></div>')+
+    row("Whole cost"+plus(R.toBuy),money(R.whole)," top")+row("You bought"+plus(mineToBuy),money(R.mine))+R.who.map(t=>row(esc(giverName(t.pid))+" bought"+plus(t.toBuy),money(t.paid))).join("")+
+    shPays(o.id,g.id).map(it=>'<button class="gf-shr" onclick="gfPay(\''+esc(g.id)+'\',\''+esc(it.id)+'\')"><span>💸 '+esc(shSentTxt(it))+' <small>✏️</small></span><b>'+money(Math.abs(num(it.paid)||0))+'</b></button>').join("")+
+    row("Out of your own pocket",money(R.pocket)," top")+row("Your part, split evenly",money(R.part))+
+    R.who.map(t=>{const n=esc(giverName(t.pid));return '<div class="gf-she'+(t.owes?" owe":"")+'">'+(!t.owes?"✅ You and "+n+" are even":t.owes>0?n+" owes you "+money(t.owes):"You owe "+n+" "+money(-t.owes))+'</div>';}).join("")+
+    shOffers(o.id,g.id).map(x=>'<button class="gf-tool gf-sho" onclick="gfToPay(\''+esc(x.it.id)+'\',\''+esc(g.id)+'\',\''+esc(x.who)+'\')">💸 “'+esc(x.it.name)+'” '+money(num(x.it.paid))+' is counted as a present. Make it money you sent '+esc(giverName(x.who))+'?</button>').join("")+
+    '<div style="margin-top:6px"><button class="gf-tool gf-mini" onclick="gfPay(\''+esc(g.id)+'\')">💸 Add money sent</button></div>'+
+    (last?'<div class="gf-line" style="color:#475569">🕰 '+esc(last.o.name)+': '+money(last.R.whole)+' whole cost · '+money(last.R.part)+' your part</div>':"")+'</div>';
+}
+// ── an entry that was really money sent ──
+function shFor(it){   // → [{gid,who}]: whose shared costs it could be a payment in
+  if(!it||!ours(it)||isPay(it)||it.splitOf||!live(it)||!(num(it.paid)>0))return [];const P=pidsOf(it),out=[];
+  groups().forEach(g=>{const W=shWith(it.occ,g.id);if(W.length&&(!P.length||P.some(x=>W.indexOf(x)>=0||((person(x)||{}).group||"other")===g.id)))W.forEach(who=>out.push({gid:g.id,who}));});return out;
+}
+function shLooks(name,who,W){   // does its name say it's money sent to them?
+  const n=findNorm(name),first=x=>findNorm(giverName(x)).split(" ")[0],has=x=>!!first(x)&&(" "+n+" ").indexOf(" "+first(x)+" ")>=0;
+  if(!has(who)&&W.some(has))return false;   // it names someone else who's sharing
+  return /\b(even|evening|evened|settle|settled|settling)\b.*\bup\b|\b(paid|pay|paying) back\b|\breimburs/.test(n)||(has(who)&&/\b(sent|paid|owe|owed|money|cash|venmo|zelle|paypal)\b/.test(n));
+}
+function shOffers(oid,gid){const W=shWith(oid,gid),out=[];items(oid).forEach(it=>shFor(it).forEach(x=>{if(x.gid===gid&&shLooks(it.name,x.who,W))out.push({it,who:x.who});}));return out;}
+function shPayField(f){   // on a present that's already on the list
+  const id=gfEdit&&gfEdit.id,L=id&&!f.from?shFor(Object.assign({id},(gfData.items||{})[id])):[];if(!L.length)return "";const many=L.some(x=>x.gid!==L[0].gid);
+  return '<div class="gf-f wide"><span>🤝 Not really a present?</span><div class="gf-picks">'+L.map(x=>'<button class="gf-pick" onclick="gfToPay(\''+esc(id)+'\',\''+esc(x.gid)+'\',\''+esc(x.who)+'\')">💸 It\'s money I sent '+esc(giverName(x.who))+(many?" ("+esc((groups().find(g=>g.id===x.gid)||{}).name||"")+")":"")+'</button>').join("")+'</div></div>';
+}
+function gfToPay(id,gid,who){
+  itemLeave();const it=(gfData.items||{})[id];if(!it||!shFor(Object.assign({id},it)).some(x=>x.gid===gid&&x.who===who))return;
+  const n=num(it.paid),up=n*(1-grpWeight(gid)(it)),g=(groups().find(x=>x.id===gid)||{}).name||"group",nm=giverName(who),on=(occ(it.occ)||{}).name||"holiday";
+  if(!confirm("Turn \""+it.name+"\" ("+money(n)+") into money you sent "+nm+"? It stops counting as a present. "+(up>0.005?"Your "+on+" total stays the same. "+g+" goes up by "+money(up)+", because it wasn't counted there.":"Your "+g+" and "+on+" totals stay the same.")))return;
+  it.pay={gid,who,was:true};write("gifts/items/"+id,{pay:it.pay},"update");log("💸 "+it.name+" is now money sent to "+nm+" for "+g+": "+money(n));gfEdit=null;gfDraw();
+}
+function gfPayBack(){   // … and back
+  const E=gfEdit,it=E&&E.kind==="pay"&&E.id&&(gfData.items||{})[E.id];if(!it||!isPay(it)||!it.pay.was)return;
+  if(!confirm("Turn \""+it.name+"\" back into a present? It counts as something you bought again."))return;
+  const up={pay:null};if(num(it.paid)<0)up.paid=-num(it.paid);saveUp(E.id,up);log("🎁 "+it.name+" is a present again");gfEdit=null;gfDraw();
+}
+// ── its pop-ups ──
+function gfCosts(gid,oid){
+  oid=oid||curOcc();if(!occ(oid)||!groups().some(g=>g.id===gid))return;sheetAuto();if(gfEdit&&gfEdit.log)log(gfEdit.log);
+  const w={},b=(shOwn(oid,gid)||{}).budget;shWith(oid,gid).forEach(x=>{w[x]=true;});gfEdit={kind:"costs",id:oid+"/"+gid,form:{oid,gid,with:w,budget:b==null?"":String(b)}};gfDraw();
+}
+function costsSheet(){
+  const f=gfEdit.form,g=groups().find(x=>x.id===f.gid)||{},P=givers(null);Object.keys(f.with).forEach(x=>{if(!P.some(p=>p.id===x))P.push({id:x,name:giverName(x)});});
+  return '<div class="gf-form"><div class="gf-sub wide" style="margin:0">'+esc((g.emoji?g.emoji+" ":"")+(g.name||""))+' — pick who splits the cost of this group with you. Presents marked as from them count with yours, split evenly. Your own totals stay your money only.</div>'+
+    '<div class="gf-f wide"><span>Who shares the costs with you?</span>'+(P.length?'<div class="gf-picks">'+P.map(p=>'<button class="gf-pick'+(f.with[p.id]?" on":"")+'" onclick="gfShWho(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")+'</div>':'<div class="gf-sub">Add them with ＋ Person first.</div>')+'</div>'+
+    (Object.keys(f.with).length?'<div class="gf-f wide">'+field("budget","One budget for the whole group, counting what all of you buy (optional)","","money")+'</div>':"")+'</div>';
+}
+function gfShWho(pid){
+  const f=gfEdit&&gfEdit.kind==="costs"&&gfEdit.form;if(!f)return;
+  if(f.with[pid]&&shPays(f.oid,f.gid).some(it=>it.pay.who===pid)){toast("There's money sent with "+giverName(pid)+" here. Delete that first");return;}
+  if(f.with[pid])delete f.with[pid];else f.with[pid]=true;gfDraw();
+}
+function costsSave(f){
+  const cur=shOwn(f.oid,f.gid),up=onlyNew(g=>{const k=Object.keys(g.with);return {with:k.length?Object.assign({},g.with):null,off:k.length?null:true,budget:num(g.budget)};},f,cur);if(!Object.keys(up).length)return true;
+  const O=node("costs")[f.oid]=node("costs")[f.oid]||{},r=O[f.gid]=Object.assign({},cur||{});Object.keys(up).forEach(k=>{if(up[k]==null)delete r[k];else r[k]=up[k];});
+  write("gifts/costs/"+f.oid+"/"+f.gid,up,"update");
+  log("🤝 Shared costs for "+((groups().find(x=>x.id===f.gid)||{}).name||f.gid)+": "+(r.with?names(Object.keys(r.with))+(r.budget!=null?", budget "+money(r.budget):""):"off"));return true;
+}
+function gfPay(gid,id){
+  const it=id&&(gfData.items||{})[id],oid=it?it.occ:curOcc(),W=shWith(oid,gid);if(!W.length||(id&&!isPay(it)))return;
+  gfEdit={kind:"pay",id:id||null,form:{oid,gid,who:it?it.pay.who:W[0],dir:it&&num(it.paid)<0?"in":"out",amt:it?String(Math.abs(num(it.paid)||0)):""}};gfDraw();
+}
+function gfPayDir(who,dir){const f=gfEdit&&gfEdit.kind==="pay"&&gfEdit.form;if(f){f.who=who;f.dir=dir;gfDraw();}}
+function paySheet(){
+  const f=gfEdit.form,it=(gfData.items||{})[gfEdit.id],b=(who,dir,t)=>'<button class="gf-pick'+(f.who===who&&f.dir===dir?" on":"")+'" onclick="gfPayDir(\''+esc(who)+'\',\''+dir+'\')">'+esc(t)+'</button>';
+  return '<div class="gf-form"><div class="gf-f wide"><span>Who sent it?</span><div class="gf-picks">'+shWith(f.oid,f.gid).map(x=>b(x,"out","I sent "+giverName(x))+b(x,"in",giverName(x)+" sent me")).join("")+'</div></div>'+field("amt","How much?","75.50","money")+
+    '<div class="gf-sub wide" style="margin:0">Money you send is added to your own totals. Money sent to you comes off them. It never changes the whole cost.</div>'+
+    (it&&isPay(it)&&it.pay.was?'<div class="gf-f wide"><button class="gf-tool" style="align-self:flex-start" onclick="gfPayBack()">🎁 Turn “'+esc(it.name)+'” back into a present</button></div>':"")+'</div>';
+}
+function paySave(id,f){
+  let n=num(f.amt);if(n==null||!(n>0)){toast("How much was sent?");return false;}n=Math.round(n*100)/100*(f.dir==="in"?-1:1);const said=shSentTxt({paid:n,pay:{who:f.who}})+" "+money(Math.abs(n));
+  if(!id){const k=uid(),rec={occ:f.oid,name:"Money sent",status:"given",paid:n,pay:{gid:f.gid,who:f.who},ts:Date.now()};node("items")[k]=rec;write("gifts/items/"+k,rec,"set");log("💸 "+said);return true;}
+  const it=(gfData.items||{})[id];if(!isPay(it))return true;const up={};if(num(it.paid)!==n)up.paid=n;if(it.pay.who!==f.who)up.pay=Object.assign({},it.pay,{who:f.who});
+  if(Object.keys(up).length){saveUp(id,up);log("💸 "+said);}return true;
+}
+function payDelete(id){
+  const it=(gfData.items||{})[id];if(!isPay(it)||!confirm("Delete this? "+shSentTxt(it)+" "+money(Math.abs(num(it.paid)||0))+"."))return false;
+  delete gfData.items[id];write("gifts/items/"+id,null,"remove");log("Deleted: "+shSentTxt(it)+" "+money(Math.abs(num(it.paid)||0)));return true;
+}
+function shKnows(pid){const C=gfData.costs||{};return pays().some(it=>it.pay.who===pid)||Object.keys(C).some(o=>Object.keys(C[o]||{}).some(g=>((C[o][g]||{}).with||{})[pid]));}   // they stay on the record
+// ── a sharing person's presents ──
+function shPrice(it){   // on Mom's row of it
+  if(!shTheirs(it))return "";const paid=num(it.paid),pl=num(it.plan);
+  return '<div class="gf-amt">'+(paid!=null?money(paid):pl!=null?'<span style="color:#64748b">plan '+money(pl)+'</span>':"—")+'</div>';
+}
+function shGone(it){return !live(it)&&shTheirs(it)?chip(st(it.status)[1],st(it.status)[2]):"";}
+function shBackField(f){   // on its pop-up: it went back, or isn't happening (its status row is hidden, it's theirs)
+  if(!shTheirs({from:f.from,pids:f.pids,occ:f.occ}))return "";
+  return '<div class="gf-f wide"><span>🤝 '+esc(giverName(f.from))+' shares the costs, so its price counts there. Did it go back?</span><div class="gf-picks">'+GF_STATUS.filter(s=>GF_DEAD.indexOf(s[0])>=0).map(s=>'<button class="gf-pick'+(f.status===s[0]?" on":"")+'" onclick="gfShGone(\''+s[0]+'\')">'+esc(s[1])+'</button>').join("")+'</div></div>';
+}
+function gfShGone(k){const f=gfEdit&&gfEdit.kind==="item"&&gfEdit.form;if(!f||!f.from||GF_DEAD.indexOf(k)<0)return;if(f.status===k)f.status=f.liveSt||(num(f.paid)!=null?"here":"idea");else{if(live(f))f.liveSt=f.status;f.status=k;}gfDraw();}
+const SHC_CSS=`.gf-shc{margin:8px 14px 4px;padding:8px 12px 10px;border:1.5px solid #a5f3fc;border-radius:12px;background:#f0fdff}
+.gf-shh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px}.gf-shh span{flex:1;min-width:0}
+.gf-shr{display:flex;align-items:baseline;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:none;border:none;padding:4px 0;font:inherit;font-size:13px;color:inherit}button.gf-shr{cursor:pointer}
+.gf-shr span{flex:1;min-width:0;overflow-wrap:anywhere}.gf-shr small{color:#64748b}.gf-shr.top{border-top:1px solid #cffafe;margin-top:3px;padding-top:6px;font-weight:800}
+.gf-she{margin-top:5px;padding:6px 10px;border-radius:9px;background:#dcfce7;color:#166534;font-weight:800;font-size:13px}.gf-she.owe{background:#fef3c7;color:#92400e}
+.gf-tool.gf-sho{display:block;width:100%;text-align:left;margin-top:8px;border-color:#f59e0b;line-height:1.4;padding:8px 10px}
+`;
+Object.assign(window,{gfCosts,gfShWho:autoTap(gfShWho),gfPay,gfPayDir:autoTap(gfPayDir),gfPayBack,gfToPay,gfShGone:autoTap(gfShGone)});
+const SHC_TEST={sum:shSum,with:shWith,last:shLast,pays,offers:shOffers,theirs:shTheirs,looks:shLooks};
+// GIFTSHCOST_END
 // GIFTSUBS_START — 🎉 sub-groups (Andrew's asks 2026-12-25: "could we add sub groups. so like dads side then we could do sub groups of different
 // parties like christmas eve, rockhill, mimi and pawpaws house" · "this could also be linked up the whole group to the date"):
 //   · Any group but 👧 Kids can have sub-groups: 🎉 Sub-groups on the group's card names them and ticks who's in each. A person is in one at
@@ -1205,7 +1355,7 @@ function itemSheet(){
   h+='<label class="gf-f wide"><span>What</span><input value="'+esc(f.name)+'" placeholder="e.g. LEGO treehouse" oninput="gfSet(\'name\',this.value)"></label>';
   h+=orderPart(f);   // GIFTORDER: 🧾 where it was bought, its order and its receipt
   h+=forPicker()+ownField(f)+exField(f)+splitField(f)+secPicker(f.occ)+kindField(f);   // SPLIT · WNWR
-  h+=fromField(f);   // FROMOTHERS: 🎁 Who's buying it? — Us, or someone else (then the two ticks stand in for the status)
+  h+=shPayField(f)+fromField(f)+shBackField(f);   // GIFTSHCOST · FROMOTHERS: 🎁 Who's buying it? — Us, or someone else (then the two ticks stand in for the status)
   if(!f.from)h+='<div class="gf-f wide"><span>Status</span><div class="gf-picks">'+GF_STATUS.filter(s=>s[0]!=="given"||!eachIn(f)).map(s=>'<button class="gf-pick'+(f.status===s[0]?" on":"")+'" onclick="gfSetDraw(\'status\',\''+s[0]+'\')">'+esc(s[1])+'</button>').join("")+'</div></div>'+(eachIn(f)?gaveField(f):"");   // GIFTEACH
   h+=field("plan","Planned $","","money")+field("paid","Paid $","","money")+field("store","Store","e.g. Target")+field("link","Link","https://…")+field("due","📦 Coming by","","date");
   h+='<div class="gf-f wide"><span>Christmas Eve jobs</span><div class="gf-picks">'+[["batt","🔋 Batteries"],["build","🔧 Assembly"],["charge","🔌 Charge it"]].map(x=>'<button class="gf-pick'+(f.needs[x[0]]?" on":"")+'" onclick="gfNeed(\''+x[0]+'\')">'+x[1]+'</button>').join("")+'</div></div>';
@@ -1240,7 +1390,8 @@ function budgetSheet(){
   if(f.secs)secsFor(o,[f.key]).forEach(s=>{const e=num(ge[s.id]);h+='<label class="gf-f"><span>'+esc((s.emoji||"")+" "+s.name)+' (optional)</span><input inputmode="decimal" value="'+esc(f.secs[s.id]||"")+'"'+(e!=null?' placeholder="'+esc(money(e)+" — the same for "+(gk?"each kid":"each person"))+'"':'')+' oninput="gfSecBudget(\''+esc(s.id)+'\',this.value)"></label>';});   // GIFTS_GROUPS: a person in a group gets that group's sections
   if(f.each){const gk2=f.gid==="kids",S=gk2?secsOf(o):grpSecs(f.gid);   // GIFTTUNE 4: one amount per section for everyone in the group
     if(S.length)h+='<div class="gf-sub wide" style="margin:0">The same amount for everyone in this group. Anyone with their own section budget keeps theirs.</div>';
-    S.forEach(s=>{h+='<label class="gf-f"><span>'+(gk2?"Each kid's ":"Each person's ")+esc((s.emoji||"")+" "+s.name)+' budget</span><input inputmode="decimal" value="'+esc(f.each[s.id]||"")+'" oninput="gfEachBudget(\''+esc(s.id)+'\',this.value)"></label>';});}
+    S.forEach(s=>{h+='<label class="gf-f"><span>'+(gk2?"Each kid's ":"Each person's ")+esc((s.emoji||"")+" "+s.name)+' budget</span><input inputmode="decimal" value="'+esc(f.each[s.id]||"")+'" oninput="gfEachBudget(\''+esc(s.id)+'\',this.value)"></label>';});
+    h+='<div class="gf-f wide"><span>Does someone split the cost of this group with you?</span><button class="gf-tool" style="align-self:flex-start" onclick="gfCosts(\''+esc(f.gid)+'\',\''+esc(f.occ)+'\')">🤝 Shared costs</button></div>';}   // GIFTSHCOST
   return h+'</div>';
 }
 function evenSheet(){return '<div class="gf-form"><div class="gf-sub wide">Flag a kid as behind when they are more than…</div>'+field("pct","% behind in dollars","15","money")+field("n","gifts behind","2","money")+'</div>';}
@@ -1256,15 +1407,15 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
     h+='<label class="gf-f wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto"'+(f.closed?" checked":"")+' onchange="gfSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>';}
   return h+'</div>';
 }
-const SHEETS={give:["📅 Give date",giveSheet],rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],gsubs:["Sub-groups",subsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet],paper:["Wrapping paper",paperSheet]};
+const SHEETS={costs:["🤝 Shared costs",costsSheet],pay:["💸 Money sent",paySheet]/* GIFTSHCOST */,give:["📅 Give date",giveSheet],rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],gsubs:["Sub-groups",subsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet],paper:["Wrapping paper",paperSheet]};
 function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh" onchange="gfAutoIn()">'+sheetInner()+'</div></div>':"";}   // GIFTAUTO: a changed box saves (a present already on the list only)
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   if(gfEdit.kind==="more")return moreSheet();   // BUYMORE: its own buttons
   if(gfEdit.kind==="groups")return groupsSheet();   // GIFTS_GROUPEDIT: ✏️ Groups & people — its own buttons
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
-  const title=gfEdit.kind==="give"||gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
-  const del=id&&(gfEdit.kind==="item"||gfEdit.kind==="paper"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
+  const title=gfEdit.kind==="costs"||gfEdit.kind==="pay"||gfEdit.kind==="give"||gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
+  const del=id&&(gfEdit.kind==="item"||gfEdit.kind==="pay"||gfEdit.kind==="paper"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
     '<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+sheetBtns()+   // GIFTAUTO · GIFTAUTOALL
     (gfEdit.kind==="item"&&id?'<button class="gf-tool" onclick="gfMove(\''+esc(id)+'\')">↪ Move to…</button><button class="gf-tool" onclick="gfSendTo(\''+esc(id)+'\')">📤 Send to…</button>':'')+
@@ -1339,7 +1490,7 @@ function gfSecDel(i){
   if(!secDelBtn(f,i))return;sheetAuto();
   const occasion=secKids(),R=occasion?node("occasions")[E.id]:node("groups")[E.id],path=(occasion?"occasions/":"groups/")+E.id,old=((R||{}).secs||{})[s.id];if(!old)return;
   const left=Object.keys(R.secs).filter(k=>k!==s.id).map(k=>Object.assign({id:k},R.secs[k])).sort((a,b)=>(a.order||0)-(b.order||0)),to=left[0]||GRP_GIFTS;if(occasion&&!left.length)return;
-  const L=secItems(s.id),B=secPlans(s.id);
+  const L=secItems(s.id).filter(it=>!isPay(it)),B=secPlans(s.id);
   if(!confirm("Delete the section \""+old.name+"\"?"+(L.length?" Its "+plural(L.length,"present")+(L.length===1?" moves":" move")+" to "+to.name+".":"")+(B.length?" The budget set for it goes too.":"")))return;
   const up={};R.secs=Object.assign({},R.secs);delete R.secs[s.id];if(!left.length)delete R.secs;up[path+"/secs/"+s.id]=null;
   L.forEach(it=>{gfData.items[it.id].sec=to.id;up["items/"+it.id+"/sec"]=to.id;});
@@ -1412,9 +1563,9 @@ function itemDone(stay){
 //     they save when the pop-up closes, however it closes (Done, ✕, a tap outside). Opened and left alone = nothing is added.
 //     "Don't add it" (Move: "Don't move it") is the one way to leave without saving. If something's missing it stays open and says what.
 //   · One log line per visit to a pop-up. Dad's own pop-up is not one of these.
-const AUTO_KINDS=["give","gsubs","budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
+const AUTO_KINDS=["costs","pay","give","gsubs","budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
 function sheetAutos(E){return !!E&&AUTO_KINDS.indexOf(E.kind)>=0&&(E.kind==="more"?!!E.form.on&&!E.form.ask:["even","remtimes","spot"].indexOf(E.kind)>=0||!!E.id);}
-function sheetCloses(E){return !!E&&(E.kind==="move"||(!E.id&&["item","person","group","occ","paper","rcpt"].indexOf(E.kind)>=0));}
+function sheetCloses(E){return !!E&&(E.kind==="move"||(!E.id&&["pay","item","person","group","occ","paper","rcpt"].indexOf(E.kind)>=0));}
 function sheetKey(E){return JSON.stringify(E.form,(k,v)=>["msg","busy","adding","was","moveTo","dateErr","datesWas"].indexOf(k)>=0?undefined:v);}   // what she can change
 function sheetSeen(){if(gfEdit&&gfEdit.key===undefined){gfEdit.key=sheetKey(gfEdit);sheetOpen(gfEdit);}}   // as it opened (after the first draw: some boxes fill in then)
 function sheetOpen(E){if(sheetAutos(E))E.open=JSON.parse(JSON.stringify(E.form));}   // the form as it was last saved
@@ -1466,6 +1617,8 @@ function saveKind(kind,id,f){   // one pop-up's save → true · false = somethi
   }else if(kind==="rfix"){if(!rfixSave(f))return false;   // RCPTFIX
   }else if(kind==="paper"){if(!paperSave(id,f))return false;   // GIFTPAPER
   }else if(kind==="spot"){if(!spotSave(f))return false;   // JOURNEY
+  }else if(kind==="costs"){costsSave(f);   // GIFTSHCOST
+  }else if(kind==="pay"){if(!paySave(id,f))return false;
   }else if(kind==="gsubs"){subsSave(id,f);   // GIFTSUBS
   }else if(kind==="give"){giveSave(id,f);   // GIFTWHEN
   }else if(kind==="gsecs"){grpSecsSave(f);   // GIFTS_GROUPS
@@ -1539,9 +1692,10 @@ function gfDelete(){
   if(!gfEdit||!gfEdit.id)return;const {kind,id}=gfEdit;
   if(kind==="item"){const it=gfData.items[id]||{};if(!confirm("Delete \""+(it.name||"this")+"\"? (↪ Move or ✕ Dropped keep it on the record.)"))return;delete gfData.items[id];write("gifts/items/"+id,null,"remove");log("Deleted: "+(it.name||id));}
   else if(kind==="person"){const p=person(id)||{};if(!confirm("Take "+(p.name||"them")+" off the list? Their past presents stay on the record."))return;
-    const has=allItems().some(it=>pidsOf(it).indexOf(id)>=0||it.from===id);   // FROMOTHERS: a giver stays on the record too
+    const has=allItems().some(it=>pidsOf(it).indexOf(id)>=0||it.from===id)||shKnows(id);   // FROMOTHERS: a giver stays on the record too
     if(has){node("people")[id]=Object.assign({},gfData.people[id]||{},{gone:true});write("gifts/people/"+id,{gone:true},"update");}else{delete gfData.people[id];write("gifts/people/"+id,null,"remove");}
     log("Removed person: "+(p.name||id));if(gfPid===id)gfView="people";}
+  else if(kind==="pay"){if(!payDelete(id))return;}   // GIFTSHCOST
   else if(kind==="paper"){if(!paperDelete(id))return;}   // GIFTPAPER
   else if(kind==="group"){if(!grpDelete(id,gfEdit.form.moveTo))return;}   // GIFTS_GROUPEDIT: its people move to the group she picks
   gfEdit=grpBack(gfEdit);gfDraw();
@@ -2587,6 +2741,7 @@ function grpMoveField(){
 }
 function grpDelete(gid,moveTo){   // false = she said no
   const g=groups().find(x=>x.id===gid);if(!g||!grpDeletable(gid))return false;
+  if(pays().some(it=>it.pay.gid===gid)){toast("There's money sent for "+(g.name||"this group")+" in its shared costs. Delete that first");return false;}   // GIFTSHCOST: it would be left where she can't reach it
   const P=grpPeople(gid),to=groups().find(x=>x.id===(moveTo||"other")&&x.id!==gid&&x.id!=="kids")||groups().find(x=>x.id==="other")||{id:"other",name:"Everyone else"};
   if(!confirm("Delete the group \""+(g.name||gid)+"\"?"+(P.length?" "+P.length+(P.length===1?" person moves":" people move")+" to "+to.name+".":"")))return false;
   P.forEach(p=>{const r=node("people")[p.id]=Object.assign({},(gfData.people||{})[p.id]||{});r.group=to.id;write("gifts/people/"+p.id,{group:to.id},"update");});
@@ -3259,7 +3414,7 @@ function findOn(){return !!findNorm(gfQ);}
 function findHits(q){
   const W=findNorm(q).split(" ").filter(Boolean);if(!W.length)return [];
   const cur=curOcc(),rank=it=>it.occ===cur?0:it.occ===GF_HOLD?1:2,day=it=>String((occ(it.occ)||{}).date||"");
-  return allItems().filter(it=>{const n=findNorm(it.name);return W.every(w=>n.indexOf(w)>=0);})
+  return allItems().filter(it=>{if(isPay(it))return false;/* GIFTSHCOST */const n=findNorm(it.name);return W.every(w=>n.indexOf(w)>=0);})
     .sort((a,b)=>rank(a)-rank(b)||day(b).localeCompare(day(a))||String(a.occ).localeCompare(String(b.occ))||String(a.name).localeCompare(String(b.name)));
 }
 function findBar(){return '<div class="gf-find"><input id="gf-find" type="text" autocomplete="off" aria-label="Find a present by name" placeholder="🔎 Find a present by name" value="'+esc(gfQ)+'" oninput="gfFindSet(this.value)"><button id="gf-find-x" class="gf-tool" style="'+(gfQ?'':'display:none')+'" aria-label="Clear" onclick="gfFindClear()">✕</button></div>';}
@@ -3416,7 +3571,7 @@ const GF_CSS=`
 `;
 window.renderGifts=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
-  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=PRC_CSS+SUB_CSS+STM_CSS+FIND_CSS+PAPER_CSS+STEP_CSS+ORDER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
+  if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=PRC_CSS+SHC_CSS+SUB_CSS+STM_CSS+FIND_CSS+PAPER_CSS+STEP_CSS+ORDER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
     if(window.gfGoDates){window.gfGoDates=0;gfView="dates";gfSelOn=false;gfSel={};gfEdit=null;}else if(gfView==="dates"&&!here)gfView="people";if(!here)gfQ="";}
   try{if(!(el&&el.querySelector&&el.querySelector("#gf-page")))prUndo=[];}catch(e){}   // PEOPLEREMIND: ↩ Undo lasts for this visit
@@ -3427,5 +3582,5 @@ Object.assign(window,{gfRcptFix,gfRfixIn,gfMore,gfMoreSave,gfMoreDone,gfFromPick
 Object.assign(window,{gfStMenu,gfStPick,gfCatMenu,gfCatPick,gfCatBack,gfAutoIn,gfEach:autoTap(gfEach),gfGave:autoTap(gfGave),gfSetDraw:autoTap(gfSetDraw),gfTogglePid:autoTap(gfTogglePid),gfNeed:autoTap(gfNeed),gfSplitMode:autoTap(gfSplitMode),gfFromPick:autoTap(gfFromPick),gfFromFormTick:autoTap(gfFromFormTick),
   gfDrop,gfPaperPid:autoTap(gfPaperPid),gfPaperAll:autoTap(gfPaperAll),gfOccFor:autoTap(gfOccFor),gfPdTick:autoTap(gfPdTick),gfPdDel:autoTap(gfPdDel)});   // GIFTAUTO · GIFTAUTOALL: a tapped option saves itself
 window._gfTest={allItems,ours,fromOthers,othersFor,tally,giveAt,atHome,nextOf,reminders:(t,h)=>giftReminders(t,h),held,evenData,behind,evenSet,sel:()=>gfSel,selOn:()=>gfSelOn,data:()=>gfData,setData:d=>{gfData=d||{};gfLoaded=true;},people,groups,occs,secsOf,items,personTot,groupTot,occTot,left,share,curOcc,
-  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;gfPrc=null;gfPrcD={};},find:FIND_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
+  setOcc:o=>{gfOcc=o;},view:()=>gfView,edit:()=>gfEdit,draw:gfDraw,setRoot:(el,ah)=>{gfRoot=el;gfAh=ah||"";},reset:()=>{gfTextOffer=null;gfGrp="kids";gfOcc=null;gfView="people";gfPid=null;gfEdit=null;gfRcOpen=null;gfOthersOpen=null;gfUnder=null;pdCat="";gfQ="";gfPaperK=null;gfPrc=null;gfPrcD={};},find:FIND_TEST,sh:SHC_TEST,order:ORDER_TEST,papers:PAPER_TEST,rc:RC_TEST,oc:OCC_TEST,gr:GRP_TEST,ge:GRPEDIT_TEST,ap:ADDP_TEST,pd:PD_TEST};   // PEOPLEDATES: pd   // GIFTADDP: gfUnder · ap
 })();

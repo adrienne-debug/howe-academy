@@ -136,6 +136,7 @@ ok("nbGradeOf (the US Path page's grade — it changes that page's content) is u
   const sf0 = out.indexOf("// STAGEFRONT_START"), sf1 = out.indexOf("// STAGEFRONT_END");
   if (sf0 >= 0 && sf1 > sf0) out = out.slice(0, sf0) + out.slice(sf1);   // STAGEFRONT (2026-12-23): the Start form of a unit with early stages reads the grade (test_stage_front.js)
   out = require("./test_fixtures/place_check_out.js").out(out);   // PLACECHECK (2026-12-25): a placement check starts at the grade's rung (test_place_check.js)
+  out = require("./test_fixtures/nb_on_week_out.js").out(out);   // NBONWEEK (2026-12-25): the Morning Notebook's minutes read the grade (test_nb_on_week.js)
   out = require("./test_fixtures/page_turns_wire_out.js").out(out);   // PAGETURNS_WIRE (2026-12-24): pages a day reads the grade for its usual number (test_page_turns_wire.js)
   const stray = out.split("\n").filter((l) => /nbLevelCtx|nbLevelGrade|nbKidLabel|nbLevelCardHtml|nbSetGradeOverride|nbLvKey|nbLvBand|NB_LEVEL_CHOICES/.test(l))
     .filter((l) => !/const nbLv=nbLevelCtx\(kid\)|\$\{nbKidLabel\(k,g\.label\)\}|nbKidLabel\(x\.k,x\.label\)|nbKidLabel\(meta\.k,meta\.label\)|nbLevelCardHtml\(sel\)\+/.test(l));

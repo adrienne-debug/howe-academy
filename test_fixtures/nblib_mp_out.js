@@ -20,6 +20,7 @@ const CHANGED = [
 ];
 function once(s, now) { const at = s.indexOf(now); if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("nblib_mp_out: not found once: " + now.slice(0, 80)); return at; }
 function nb(s) {
+  s = require("./mp_grade_out.js").nb(s);   // MPGRADE (2026-12-26) wraps this block's week of asks too: newest, taken out first
   s = require("./look_count_out.js").nb(s);   // LOOKCOUNT (2026-12-24) wraps this block's week of asks: newer, taken out first
   s = require("./nb_bb_out.js").nb(s);   // NBLIB_BB + NBTYPE_WORDS (2026-12-15) are newer: taken out first
   const a = s.indexOf(A); if (a < 0) return s;

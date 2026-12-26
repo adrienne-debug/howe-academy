@@ -1,0 +1,103 @@
+// 🎲 MPGRADE — the Math play page of a 3rd grade and older 📚 library notebook follows the grade as well as the stage
+// (Adrienne 2026-12-26, "lets get the brand new families scores up on these": the walk as a new 3rd–4th grade family, trip-up
+// 14 — "Write 345 in hundreds, tens and ones" beside "Draw 10 things. Cross out 1."). Made-up kids only.
+// Run: node test_mp_grade.js
+//  (a) the marks: one MPGRADE block, right after LOOK34; the fixture cuts exactly it; no DOM, no Firebase, no kid name;
+//      index.html does not know about it
+//  (b) the notebooks it is not for print byte for byte what the tree without the block prints: no Math Fluency Path, the page
+//      switched off, a Pre-K / K notebook at every stage, the 1st–2nd library notebook at every stage, and a 3rd–8th library
+//      notebook for a child still on stage 1 to 6
+//  (c) 3rd–4th, 5th–6th and 7th–8th library notebooks, stage 7 and 8: five asks a week, none of the little children's asks,
+//      still a look back; the tree without the block did print them (so this test would notice)
+//  (d) the grown-up's page lists the same asks as the child's page; the engine's list of asks is put back after each week
+//  (e) a week that cannot be filled without the young asks prints as it did
+"use strict";
+process.env.TZ = "America/New_York";
+const fs = require("fs"), path = require("path");
+const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
+const SRC = rd("notebooks.js"), HTML = rd("index.html"), FX = require("./test_fixtures/mp_grade_out.js"), BASE = FX.nb(SRC);
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
+const J = (x) => JSON.stringify(x);
+const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\s\/\/ .*$/gm, "");
+
+console.log("(a) the marks");
+const END = "  // MPGRADE_END\n", B0 = SRC.indexOf("  // MPGRADE_START"), B1 = SRC.indexOf(END), PRE = "  // LOOK34_END\n";
+ok("one MPGRADE block, right after LOOK34", B0 > 0 && B1 > B0 && SRC.split("MPGRADE_START").length === 2 && B0 === SRC.indexOf(PRE) + PRE.length);
+const BLK = SRC.slice(B0, B1 + END.length), BC = code(BLK);
+ok("the fixture cuts exactly the block; a tree without it is returned as it is", BASE === SRC.slice(0, B0) + SRC.slice(B1 + END.length) && FX.nb(BASE) === BASE && !/MPGRADE|MPG_|\bmpg[A-Z]/.test(BASE));
+ok("the block dates her words", /2026-12-26/.test(BLK) && /lets get the brand new families scores up on these/.test(BLK.replace(/\n\s*\/\/ /g, " ")));
+ok("no DOM, no Firebase, no storage, no window in the block", !/db\.ref|firebase|document\.|getElementById|window\.|localStorage|\.set\(|\.update\(/i.test(BC));
+ok("no kid or family name in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(BC));
+ok("the hook-up waits on what it wraps; the engine's list is put back in a finally", /if \(typeof nbLibGen === "function" && typeof lbMpWeek === "function" && typeof mpWeek === "function"\) \{/.test(BLK) && /finally \{ MP_KINDS = all; \}/.test(BLK));
+ok("index.html does not know about it, and has no 🔀", !/MPGRADE|MPG_/.test(HTML) && HTML.indexOf("\u{1F500}") < 0 && BLK.indexOf("\u{1F500}") < 0);
+
+// ── the two trees, and ctx.mathPlay from the real 🧮 Math Fluency Path (as test_nblib_mp.js builds it) ──────────────────────
+const TYPES = { b12: "lib12", b34: "lib34", b56: "lib56", b78: "lib78" };
+const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
+const NB = load(SRC), OLD = load(BASE);
+const fnSrc = (s, n) => { const i = s.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = s.indexOf("{", i); k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}") { d--; if (!d) return s.slice(i, k + 1); } } };
+const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible"].map((n) => fnSrc(HTML, n)).join("\n");
+const VOCAB = HTML.slice(HTML.indexOf("const MAST_VOCAB_DEFS={"), HTML.indexOf('if(typeof _wrSlashDefs==="function") Object.assign(MAST_VOCAB_DEFS'));
+const SU = HTML.slice(HTML.indexOf("// STARTER_UNITS_START"), HTML.indexOf("// STARTER_UNITS_END"));
+const WIRE = HTML.slice(HTML.indexOf("// NB_MATHPLAY_WIRE_START"), HTML.indexOf("// NB_MATHPLAY_WIRE_END"));
+const G = { masteryData: { sam: [], sam_custom_items: [], sam_settings: {} }, unitStudies: {}, nbs: {} };
+const Wd = new Function("G", `
+  const masteryData=G.masteryData, currData={subjects:{},done:{}}, notebookSettings=G.nbs; let unitStudies=G.unitStudies;
+  function momHere(){ return false; } function _dryRun(){ return true; } function cap(s){ return s[0].toUpperCase()+s.slice(1); }
+  function esc(s){ return String(s||""); } function renderUnits(){} const HA_LS={ setItem(){} }; const document={ getElementById:()=>null }; const db=null; let tab="units";
+  function renderNotebook(){} function ldPin(){ return null; } let masteryKid="sam"; function subjName(k,s){ return s; } const MAST_BANK_MAP={};
+  ${VOCAB}
+  ${GATE}
+  ${SU}
+  ${WIRE}
+  return { STARTER_UNITS, nbMathPlayCtx };`)(G);
+const U = Wd.STARTER_UNITS.math_fluency_path();
+G.unitStudies.math_fluency_path = U; U.enrolled = { sam: true };
+const PV = (name, fam, st) => ({ deck: "Place Value", name: name, family: fam, stage: st, strand: "bignum", forms: ["say"], when: "now" });   // the Numbers to 1,000 pack's cards
+const MPC = {};
+for (let n = 1; n <= 8; n++) { U.kidStage = { sam: { stage: n } }; MPC[n] = JSON.parse(J(Wd.nbMathPlayCtx("sam"))); if (n >= 4) MPC[n].cards = MPC[n].cards.concat([7, 9, 12, 14, 18, 20, 36].map((v) => PV(v + ": even or odd?", "Even or odd", n))); }
+ok("the app hands a ctx.mathPlay at stages 1–8", [1, 2, 3, 4, 5, 6, 7, 8].every((n) => MPC[n] && MPC[n].on === true && MPC[n].stage === n && MPC[n].cards.length));
+const WEEK = { monday: "December 14, 2026", tuesday: "December 15, 2026", wednesday: "December 16, 2026", thursday: "December 17, 2026", friday: "December 18, 2026" };
+const GRADE = { b12: "2nd Grade", b34: "3rd Grade", b56: "5th Grade", b78: "7th Grade" };
+const ctxFor = (kid, extra, wk) => Object.assign({ nbKidName: "Sam", kidName: "Sam", grade: GRADE[kid] || "", weekNum: wk || "week16", weekDates: "Dec 14–18, 2026", weekData: { dates: Object.assign({}, WEEK), tasks: [] }, extraPages: {}, units: [],
+  personal: { name: "Kid Example", address: ["1 Elm St"] } }, extra || {});
+const both = (o) => (o ? (o.student || "") + "\n<<P>>\n" + (o.parent || "") : "null");
+const gen = (N, kid, extra, wk) => { try { return both(N.generate(kid, ctxFor(kid, extra, wk))); } catch (e) { return "THROW " + e.message; } };
+const mp = (n) => ({ mathPlay: JSON.parse(J(MPC[n])) });
+const kinds = (h) => { const s = h.split("<<P>>")[0], i = s.indexOf('<div class="page-label">Math Play'); if (i < 0) return null; const j = s.indexOf('<div class="page-label">', i + 10); return (s.slice(i, j < 0 ? s.length : j).match(/class="mp-ask lnt-q mp-(\w+)"/g) || []).map((x) => /mp-(\w+)"$/.exec(x)[1]); };
+const YOUNG = ["dots", "color", "more", "less", "line", "linepair", "bond", "bondcolor", "bondpart", "tbuild", "tread", "tenml", "tsame", "path", "draw", "hop"];
+const young = (k) => (k || []).filter((x) => YOUNG.indexOf(x) >= 0);
+const WEEKS = ["week1", "week2", "week3", "week5", "week8", "week11", "week16", "week20", "week27", "week33"];
+const OLDER = ["b34", "b56", "b78"];
+
+console.log("(b) the notebooks it is not for");
+ok("no Math Fluency Path, or the page switched off: as before, in every library notebook", ["b12"].concat(OLDER).every((k) => gen(NB, k, {}) === gen(OLD, k, {}) && gen(NB, k, { mathPlay: { on: false, stage: 7 } }) === gen(OLD, k, { mathPlay: { on: false, stage: 7 } }) &&
+  gen(NB, k, Object.assign({ extraPages: { mathPlay: { on: false } } }, mp(7))) === gen(OLD, k, Object.assign({ extraPages: { mathPlay: { on: false } } }, mp(7))) && kinds(gen(NB, k, Object.assign({ extraPages: { mathPlay: { on: false } } }, mp(7)))) === null));
+ok("a Pre-K / K notebook, stages 1–8: byte for byte", [1, 2, 3, 4, 5, 6, 7, 8].every((n) => ["week3", "week16"].every((wk) => gen(NB, "julian", mp(n), wk) === gen(OLD, "julian", mp(n), wk))) && kinds(gen(NB, "julian", mp(3))) !== null);
+ok("the 1st–2nd library notebook, stages 1–8: byte for byte", [1, 2, 3, 4, 5, 6, 7, 8].every((n) => ["week3", "week16"].every((wk) => gen(NB, "b12", mp(n), wk) === gen(OLD, "b12", mp(n), wk))));
+ok("3rd–8th library notebooks, a child still on stage 1 to 6: byte for byte, young asks and all", OLDER.every((k) => [1, 2, 3, 4, 5, 6].every((n) => ["week3", "week16"].every((wk) => gen(NB, k, mp(n), wk) === gen(OLD, k, mp(n), wk)))) &&
+  young(kinds(gen(NB, "b34", mp(6)))).length > 0);
+
+console.log("(c) 3rd grade and up, stage 7 and 8");
+const runs = []; OLDER.forEach((k) => [7, 8].forEach((n) => WEEKS.forEach((wk) => runs.push({ k, n, wk, now: gen(NB, k, mp(n), wk), was: gen(OLD, k, mp(n), wk) }))));
+ok("the page prints every week, five asks, as many as before", runs.every((r) => { const a = kinds(r.now), b = kinds(r.was); return a && b && a.length === 5 && b.length === 5; }), runs.filter((r) => (kinds(r.now) || []).length !== 5).map((r) => [r.k, r.n, r.wk, kinds(r.now)]).slice(0, 4));
+ok("none of the little children's asks on any of them", runs.every((r) => young(kinds(r.now)).length === 0), runs.filter((r) => young(kinds(r.now)).length).map((r) => [r.k, r.n, r.wk, kinds(r.now)]).slice(0, 4));
+ok("the tree without the block did print them, in most weeks", runs.filter((r) => young(kinds(r.was)).length > 0).length > runs.length / 2, runs.filter((r) => young(kinds(r.was)).length > 0).length + " of " + runs.length);
+ok("no \"Draw … things. Cross out\" and no dots to draw in a frame", runs.every((r) => !/things\. Cross out|in the (five|ten)-frames?\./.test(r.now.split("<<P>>")[0])) && runs.some((r) => /things\. Cross out|in the (five|ten)-frames?\./.test(r.was.split("<<P>>")[0])));
+ok("the week still looks back at an earlier stage, in the older asks", runs.filter((r) => /look back · stage \d/.test(r.now)).length > runs.length / 2);
+ok("what is left is the older work: fact families, rows, sharing, counting by, the big numbers, fractions and beyond", (() => { const seen = new Set(); runs.forEach((r) => kinds(r.now).forEach((x) => seen.add(x))); return ["family", "array", "share", "skip"].every((x) => seen.has(x)) && seen.has("evod"); })(),
+  (() => { const seen = new Set(); runs.forEach((r) => kinds(r.now).forEach((x) => seen.add(x))); return [...seen]; })());
+ok("the rest of the child's book is as before: only the Math play page changed", runs.every((r) => { const cut = (h) => { const s = h.split("<<P>>")[0], i = s.indexOf('<div class="page-label">Math Play'), j = s.indexOf('<div class="page-label">', i + 10); return s.slice(0, i) + (j < 0 ? "" : s.slice(j)); }; return cut(r.now) === cut(r.was); }));
+
+console.log("(d) the grown-up's page; the engine's list");
+ok("the grown-up's page has a line for each ask on the child's page, and no line for a young ask", runs.every((r) => { const p = r.now.split("<<P>>")[1], rows = p.split('class="mp-key"').length - 1; return rows === 5 && !/things\. Cross out/.test(p); }));
+ok("a reprint of the same week is the same page", gen(NB, "b34", mp(7), "week8") === gen(NB, "b34", mp(7), "week8"));
+ok("after a 3rd grade week is built, a 1st–2nd and a Pre-K / K week still print every ask as before", (() => { gen(NB, "b34", mp(7)); return gen(NB, "b12", mp(7)) === gen(OLD, "b12", mp(7)) && gen(NB, "julian", mp(5)) === gen(OLD, "julian", mp(5)) && gen(NB, "b34", mp(5)) === gen(OLD, "b34", mp(5)); })());
+
+console.log("(e) a week that cannot be filled without them");
+{ const thin = mp(7); thin.mathPlay.cards = thin.mathPlay.cards.filter((c) => c.stage <= 5);   // on stage 7 by the app's word, but only early cards handed over
+  ok("only early cards to draw from: the week prints as it did, rather than short or empty", kinds(gen(OLD, "b34", thin)) !== null && gen(NB, "b34", thin) === gen(OLD, "b34", thin)); }
+
+console.log("\n" + pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);

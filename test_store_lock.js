@@ -1,7 +1,6 @@
 /*
- * Node tests — 🔒 Star Store edits need the Mom PIN every time (her ask 2026-10-07: Kenzie set a reward to "$5 for 1 star"
- * on a tablet with Mom mode left on). Adding / renaming / re-pricing / deleting / moving rewards, the Ask-Mom threshold and
- * the store settings wait for the PIN typed into the store pop-up; Kids' Corner never shows the editor; kids still view + buy.
+ * Node tests — 🔒 the Star Store and stars are changed only inside Mom's Day (STARSDOOR, 2026-12-25), where no PIN is asked again.
+ * Outside it, even with Mom mode left on (Kenzie set a reward to "$5 for 1 star", 2026-10-07), nothing can be edited; kids still view + buy.
  *   run:  node test_store_lock.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -19,7 +18,7 @@ function world(o) {
   const el = id => els[id] || (els[id] = { id, innerHTML: "", value: "", textContent: "", focus() {} });
   const ctx = { console, JSON, Object, Array, String, Number, Math, parseInt, setTimeout: () => {},
     window: {}, document: { getElementById: id => els[id] || null, createElement: () => el("store-pin-wrap"), body: { appendChild() {} } },
-    tab: o.tab || "wins", momHere: () => true,   // Mom mode LEFT ON — the Kenzie case
+    tab: o.tab || "wins", momSchedView: false, momHere: () => o.mom !== false,   // Mom mode LEFT ON — the Kenzie case
     pinOk: v => v === "1234" || v === "0329", renderAll: () => {}, esc: s => String(s), cap: s => s[0].toUpperCase() + s.slice(1),
     RW_DEFAULT: [{ emoji: "🍬", label: "Candy", cost: 15 }, { emoji: "📺", label: "Control over the TV", cost: 60 }],
     rewardCatalog: [], storeEditOpen: false, storeCfg: { threshold: 100, open: true, mode: "always", hour: 16, closedFor: {} },
@@ -27,11 +26,13 @@ function world(o) {
     _storeFmtHour: h => h + ":00", gbList: () => [],
     db: { ref: p => ({ set: v => writes.push(["set", p, JSON.parse(JSON.stringify(v))]), update: v => writes.push(["update", p, v]) }) } };
   vm.createContext(ctx);
-  vm.runInContext(CODE + "\nObject.defineProperty(this,'_pinOk',{get:()=>storeEditPinOk});", ctx);
+  vm.runInContext(CODE + MD, ctx);
   return { ctx, writes, els };
 }
 
-console.log("── Mom mode left on, no PIN typed (Kenzie's tablet) ──");
+const MD = cut("// PINONCE_START", "// PINONCE_END") + cut("// STARSDOOR_START", "// STARSDOOR_END");
+const inMom = (o) => world(Object.assign({ tab: "moms-plan" }, o || {}));
+console.log("── outside Mom's Day, Mom switch left on (Kenzie's tablet) ──");
 {
   const { ctx: c, writes } = world();
   c.rwCatSet(0, "cost", "1"); c.rwCatSet(0, "label", "$5"); c.rwCatAdd(); c.rwCatDel(0); c.rwCatMove(0, 1);
@@ -39,46 +40,42 @@ console.log("── Mom mode left on, no PIN typed (Kenzie's tablet) ──");
   ok("no reward or store-setting change is written", writes.length === 0, writes);
   ok("the catalog and settings are untouched", c.rwCatalog()[0].cost === 15 && c.storeCfg.threshold === 100 && c.storeCfg.open === true);
   c.storeToggleEdit();
-  ok("✏️ Edit store asks for the PIN instead of opening the editor", c.storeEditOpen === false && /Mom PIN/.test(c.document.getElementById("store-pin-wrap").innerHTML));
+  ok("✏️ Edit store does nothing there and shows no PIN box", c.storeEditOpen === false && !c.document.getElementById("store-pin-wrap"));
   const h = c._storeCardHTML("taylor", true);
-  ok("the Mom store shows a 🔒 Change the store button — no settings, no editor", /Change the store \(Mom PIN\)/.test(h) && !/Store settings/.test(h) && !/rwCatSet/.test(h) && !/storeToggleOpen/.test(h));
+  ok("the store says where to change it — no settings, no editor, no PIN button", /Change the store in Mom’s Day/.test(h) && !/Store settings/.test(h) && !/rwCatSet/.test(h) && !/storeUnlockEdit/.test(h));
   ok("…and the shelf is still there to buy from", /storeBuy\('taylor',0\)/.test(h));
+  ok("a kid's own card has no line about changing it", !/Change the store/.test(c._storeCardHTML("taylor", false)));
 }
-console.log("\n── wrong PIN ──");
+console.log("\n── inside Mom's Day ──");
 {
-  const { ctx: c, writes, els } = world();
-  c.storeUnlockEdit(); c.storePinCheck("9999");
-  ok("a wrong PIN unlocks nothing and the PIN box stays up", c._pinOk === false && /Mom PIN/.test(els["store-pin-wrap"].innerHTML));
-  c.rwCatSet(0, "cost", "1");
-  ok("…edits still blocked", writes.length === 0);
-}
-console.log("\n── Mom types the PIN in the store ──");
-{
-  const { ctx: c, writes } = world();
-  c.storeToggleEdit(); c.storePinCheck("1234");
-  ok("the right PIN opens the editor it was asked for", c._pinOk === true && c.storeEditOpen === true);
+  const { ctx: c, writes } = inMom();
   const h = c._storeCardHTML("taylor", true);
-  ok("settings + editor show once unlocked", /Store settings/.test(h) && /rwCatSet\(0,'cost'/.test(h) && !/Change the store \(Mom PIN\)/.test(h));
+  ok("store settings and ✏️ Edit store show with no PIN", /Store settings/.test(h) && /storeToggleEdit/.test(h) && !/Change the store in/.test(h));
+  c.storeToggleEdit();
+  ok("the editor opens at once, no PIN box", c.storeEditOpen === true && !c.document.getElementById("store-pin-wrap") && /rwCatSet\(0,'cost'/.test(c._storeCardHTML("taylor", true)));
   c.rwCatSet(0, "cost", "20"); c.storeSetThreshold("50");
   ok("her price change and threshold are written (targeted paths)", writes.some(w => w[1] === "config/rewards" && w[2][0].cost === 20) && writes.some(w => w[1] === "config/storeCfg" && w[2].threshold === 50), writes);
-  c.storeEditLock();   // pop-up closed
-  c.rwCatSet(0, "cost", "1");
-  ok("closing the pop-up locks it again — the next edit needs the PIN", c.rwCatalog()[0].cost === 20 && c.storeEditOpen === false);
+  const n = writes.length; c.tab = "wins"; c.rwCatSet(0, "cost", "1");
+  ok("leaving Mom's Day closes it — nothing more is written", writes.length === n && c.rwCatalog()[0].cost === 20);
+  c.tab = "moms-plan"; c.storeEditLock();
+  ok("closing the pop-up closes the editor", c.storeEditOpen === false);
 }
 {
-  const { ctx: c } = world(); c.storeUnlockEdit(); c.storePinCheck("0329");
-  ok("the admin code works too (same pinOk as every Mom door)", c._pinOk === true);
+  const { ctx: c, writes } = inMom({ mom: false }); c.rwCatSet(0, "cost", "1"); c.storeToggleEdit();
+  ok("the Mom's Day page with Mom off (its door is showing) changes nothing", writes.length === 0 && c.storeEditOpen === false);
 }
 console.log("\n── Kids' Corner ──");
 {
   const { ctx: c, writes } = world({ tab: "kids" });
   ok("Kids' Corner never gets the Mom store, even with Mom mode on", c.storeMomView(true) === false && world().ctx.storeMomView(true) === true && c.storeMomView(false) === false);
-  c.storeUnlockEdit();
-  ok("no PIN box is offered there", !c.document.getElementById("store-pin-wrap"));
-  vm.runInContext("storeEditPinOk=true", c);
-  c.rwCatSet(0, "cost", "1");
-  ok("…and even a stray unlock can't edit from Kids' Corner", writes.length === 0);
+  c.storeToggleEdit(); c.rwCatSet(0, "cost", "1");
+  ok("no PIN box and no edits there", !c.document.getElementById("store-pin-wrap") && writes.length === 0);
 }
+console.log("\n── 🏦 bank card and Slot Machine Points ──");
+ok("give / dock / withdraw / restore follow Mom's Day, not just the Mom switch", world().ctx.starsMom(true) === false && world({ tab: "kids" }).ctx.starsMom(true) === false && inMom().ctx.starsMom(true) === true && inMom().ctx.starsMom(false) === false);
+ok("both bank cards Mom can open ask starsMom", /_bankCardHTML\(popKid,starsMom\(momView\)\)/.test(src) && /_bankCardHTML\(kid,starsMom\(_mv\)\)/.test(src));
+{ const i = src.indexOf("🎰 Slot Machine Points</div>"), j = src.indexOf('onclick="promptPtsPin()"', i);
+  ok("Slot Machine Points shows ✏️ Edit only on Mom's Day", i > 0 && j > i && /if\(!momDayHere\(\)\)\{[^}]*\}\s*else if\(!pinOnceOpen\(ptsEditUnlocked\)\)\{/.test(src.slice(i, j))); }
 console.log("\n── wiring in index.html ──");
 ok("the store pop-up passes momView through storeMomView", /_storeCardHTML\(popKid,storeMomView\(momView\)\)/.test(src));
 ok("opening and closing a pop-up both re-lock the store", /function popOpen\(kid,view\)\{ if\(typeof storeEditLock==="function"\) storeEditLock\(\);/.test(src) && /function popClose\(\)\{ if\(typeof storeEditLock==="function"\) storeEditLock\(\);/.test(src));

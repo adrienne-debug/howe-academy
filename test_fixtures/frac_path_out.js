@@ -31,6 +31,7 @@ function out(s) {
     return x.slice(0, at) + x.slice(at + p.length); }, t);
 }
 function nb(s) {
+  s = require("./frac_tb_out.js").nb(s);   // 🍕 NB_FRACTB (2026-12-26) wraps frnKind and frnBox: newest, taken out first
   s = require("./frac56_out.js").nb(s);   // 🍕 NB_FRAC56 (2026-12-25) wraps frnWeek: taken out first
   const t = cut(s, "  // NB_FRACPATH_START", "  // NB_FRACPATH_END\n", "frac_path_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !(/frnWeek\(ctx, wn\)/.test(l) && /\/\/ NB_FRACPATH: /.test(l)));

@@ -9,6 +9,7 @@
  */
 "use strict";
 function out(s) {
+  s = require("./side_seq_out.js").out(s);   // ➡ SIDESEQ (2026-12-25) wraps this block's ➡ and sits right after it: taken out first
   const A = "// GEO56_START", B = "// GEO56_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("geo56_out: GEO56 is not one marked block");

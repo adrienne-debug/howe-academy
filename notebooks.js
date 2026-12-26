@@ -6045,6 +6045,41 @@
     return enShell(t, "Howe Academy · " + t.grade + " · for the grown-up", "Fractions and Decimals — answers", "not for the child", "💛 For Grown-Ups", body, "gap:9px;");
   }
   // NB_FRAC56_END
+  // NB_FRACTB_START — 🍕 the "Fractions and decimals" page prints from a child's first Stage 3 cards (Adrienne 2026-12-26, "lets get
+  // the brand new families scores up on these": the walk as a new 3rd–4th grade family, trip-up 15 — a 3rd grader started on
+  // Stage 3, Writing fractions, got no Fractions and decimals page at all). The first four cards of Stage 3 are word questions
+  // (what the top and the bottom number of a fraction tell, and what they are called). The page knew no kind for them, so a
+  // child whose only fraction cards were those had no page until the picture cards came, weeks later. They are now a kind of
+  // their own, "tb" (top and bottom), with two boxes: (a) each picture has its fraction beside it, and the child rings the
+  // number that tells how many equal parts make the whole and underlines the number that tells how many are colored; (b) a
+  // fraction with no picture, and the child writes how many equal parts make the whole and how many we are counting. Nothing
+  // a child must produce is printed (the card's own answer is never on the page; the grown-up's line has it). Her rule
+  // 2026-12-18: the notebook follows the drill — the boxes come only when the child has one of those four cards, in halves,
+  // thirds, fourths, sixths and eighths, the same parts Stage 3 uses. "tb" joins the END of the kinds' list, so every other
+  // kind keeps its week's numbers; a child with none of the four cards prints byte for byte as before. Writes nothing.
+  // Test: test_frac_tb.js.
+  var FTB_RE = /^What (does the (bottom|top) number of a fraction tell|is the (bottom|top) number of a fraction called)\?$/;
+  if (typeof frnKind === "function" && typeof frnBox === "function" && typeof FRN_KINDS === "object" && FRN_KINDS.indexOf("tb") < 0) {
+    FRN_KINDS.push("tb");
+    var ftbKind0 = frnKind, ftbBox0 = frnBox;
+    frnKind = function (subject, prompt) {
+      return (String(subject == null ? "" : subject).trim() === "Fractions" && FTB_RE.test(String(prompt == null ? "" : prompt))) ? "tb" : ftbKind0(subject, prompt);
+    };
+    frnBox = function (kind, v, seed, st) {
+      if (kind !== "tb") return ftbBox0(kind, v, seed, st);
+      var col = FRN_COL[seed % FRN_COL.length], cells = [], ans = [], ds = frnShuf(seed, [2, 3, 4, 6, 8]), i, d, n, label;
+      var line = function (w) { return '<div>' + FRN_BLANK(34) + ' ' + w + '</div>'; };
+      label = v === "a" ? "each picture has its fraction beside it. Ring the number that tells how many equal parts make the whole. Underline the number that tells how many parts are colored."
+        : "look at each fraction. How many equal parts make the whole? How many of them are we counting? Write the two numbers.";
+      for (i = 0; i < 3; i++) { d = ds[i]; n = frnInt(seed + i * 53, 1, d - 1);
+        if (v === "a") { cells.push(frnCell('<div style="display:flex;align-items:center;justify-content:center;gap:14px;">' + (i % 2 ? fraBar(d, n, 130, col) : fraPie(d, n, 78, col)) + fraStack(n, d, 30) + '</div>', "31%"));
+          ans.push(n + "/" + d + ": ring the " + d + " (bottom), underline the " + n + " (top)"); }
+        else { cells.push(frnCell(fraStack(n, d, 30) + line("equal parts") + line("counted"), "31%"));
+          ans.push(n + "/" + d + ": " + d + " equal parts, " + n + " counted"); } }
+      return { kind: kind, v: v, label: "\ud83c\udf55 From my Fractions drill \u2014 " + label, cells: cells, ans: ans.join(" \u00b7 ") };
+    };
+  }
+  // NB_FRACTB_END
   // NB_RATIOPATH_START — ⚖️ the weekly "Ratios and percents" page, from the child's own Ratios, Percents & Negative Numbers Path
   // cards (Adrienne 2026-12-25, the 5th–6th grade build: "so what we did for each age group to close the gaps please do for 5th
   // 6th" — piece 3 of that build list; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the
@@ -22467,6 +22502,42 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // LOOK34_END
+  // MPGRADE_START — 🎲 the Math play page of a 3rd grade and older 📚 library notebook follows the grade as well as the
+  // stage (Adrienne 2026-12-26, "lets get the brand new families scores up on these": the walk as a new 3rd–4th grade family,
+  // trip-up 14 — a 3rd grader's page had "Write 345 in hundreds, tens and ones" beside "Draw 10 things. Cross out 1."). About
+  // two of the week's five asks look back at earlier stages, and the engine was written for Pre-K and K, so the look back reached
+  // all the way down: dots in a ten-frame, color 4 balloons, draw things and cross them out. In a 3rd–4th, 5th–6th or 7th–8th
+  // library notebook, for a child on stage 7 (× ÷) or higher, the week is now drawn without the asks made for little children:
+  // every ask kind that starts below stage 6 (the Numbers to 1,000 pack's own kinds stay), and the two picture asks of stage 6,
+  // 🎨 Draw it and 🐸 Hop it. The look back still happens, in fact families, rows, sharing, skip counting and the big numbers.
+  // A child still on stage 6 or lower keeps every ask (that IS their work, whatever the grade); if a week cannot be filled
+  // without the young asks, the week prints as it did. Pre-K / K notebooks, the 1st–2nd library notebook and every notebook
+  // that is not a library one never come through here: byte for byte as before. Writes nothing. Test: test_mp_grade.js.
+  var MPG_LIB = null;                                       // the band of the library notebook being built
+  var MPG_BANDS = { "3-4": 1, "5-6": 1, "7-8": 1 };
+  var MPG_PICTURE = { draw: 1, hop: 1 };                    // stage 6's asks drawn for a 1st grader
+  function mpgYoung(K) { var st = (K && K.stages) || [1, 99]; return !!K && ((K.own !== true && st[0] < 6) || MPG_PICTURE[K.id] === 1); }
+  // (each hook-up waits on what it wraps, so a test that cuts the page library out still loads this file)
+  if (typeof nbLibGen === "function" && typeof lbMpWeek === "function" && typeof mpWeek === "function") {
+    var mpgGen0 = nbLibGen, mpgWeek0 = lbMpWeek;
+    nbLibGen = function (t) {
+      var g = mpgGen0(t); if (!g || typeof g.build !== "function") return g;
+      var build0 = g.build;
+      return Object.assign({}, g, { build: function (c) { MPG_LIB = g.lib; try { return build0(c); } finally { MPG_LIB = null; } } });
+    };
+    lbMpWeek = function (ctx, days, kid, wn, xpOk) {
+      var play = ctx && ctx.mathPlay, lv = play ? parseInt(play.level, 10) : NaN;   // how far the child has got, as the engine reads it
+      if (play && !(lv >= 1)) lv = parseInt(play.stage, 10);
+      if (!xpOk || !MPG_BANDS[MPG_LIB] || !(lv >= 7)) return mpgWeek0(ctx, days, kid, wn, xpOk);
+      var all = MP_KINDS, w = null, want = Math.min((Array.isArray(days) ? days : []).length, MP_MOST);
+      MP_KINDS = all.filter(function (K) { return !mpgYoung(K); });
+      try { w = mpgWeek0(ctx, days, kid, wn, xpOk); } finally { MP_KINDS = all; }
+      if (w && Array.isArray(w.asks) && w.asks.length >= want) return w;
+      var w0 = mpgWeek0(ctx, days, kid, wn, xpOk);          // not enough without them: the week as it was
+      return (w && (!w0 || !Array.isArray(w0.asks) || w0.asks.length <= w.asks.length)) ? w : w0;
+    };
+  }
+  // MPGRADE_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours, lookUnitTheme its unit-page colours in that look (the Units tab's unitPageTheme).
   Object.keys(GENERATORS).forEach(function (k) {

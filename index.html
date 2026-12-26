@@ -13074,6 +13074,14 @@ function momHere(){ return momModeActive||adminPinUnlocked; }
 function momDayHere(){ try{ return !!momHere()&&(tab==="moms-plan"||(tab==="schedule"&&!!momSchedView)); }catch(e){ return false; } }
 function pinOnceOpen(v){ return v==="md"?momDayHere():!!v; }
 // PINONCE_END
+// STARSDOOR_START — stars and the Star Store are changed only inside Mom's Day (her words 2026-12-25, asked why stars and the store
+// need a PIN out on the app: "couldnt the things u need pin just be behind moms day"). Mom's Day has asked for the PIN at its door, so
+// nothing in there asks again: the store editor and settings open on 🌟 Wins with no PIN box (this replaces the every-time PIN of
+// STORELOCK, 2026-10-07; its box stays below for the record, nothing opens it). Outside Mom's Day, even with the Mom switch on: no store editor,
+// no give / dock / withdraw / restore on the 🏦 bank card, no ✏️ Edit on Slot Machine Points. Everyone still sees their stars and
+// buys; Mom's ✓ Yes / ✗ No on a buy stays where it was. No Firebase writes of its own.
+function starsMom(momView){ return !!momView&&typeof momDayHere==="function"&&momDayHere(); }
+// STARSDOOR_END
 // 🧒 KIDCARDS (her yes 2026-10-06): on Kids' Corner the schedule cards, the tap and the check-off dialog are always the kid's — even
 // with Mom mode left on that tablet. Everywhere else they follow Mom mode as before.
 function momHereCards(){ return momHere()&&!(typeof tab!=="undefined"&&tab==="kids"); }
@@ -32960,7 +32968,8 @@ function renderHistory(el){
   h+='<div style="background:#1a1a2e;border-radius:12px;margin:6px 12px 4px;padding:14px 16px">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center">';
   h+='<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:#fbbf24">🎰 Slot Machine Points</div>';
-  if(!pinOnceOpen(ptsEditUnlocked)){
+  if(!momDayHere()){ /*STARSDOOR: read-only outside Mom's Day*/ }
+  else if(!pinOnceOpen(ptsEditUnlocked)){
     h+='<button onclick="promptPtsPin()" style="padding:4px 12px;border-radius:10px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">✏️ Edit</button>';
   } else {
     h+='<button onclick="ptsEditUnlocked=false;renderAll()" style="padding:4px 12px;border-radius:10px;background:#fbbf24;border:none;color:#1a1a2e;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Done</button>';
@@ -35716,6 +35725,30 @@ renderNotebook=function(el){
   try{ const con=el||document.getElementById("content"); if(con&&typeof con.innerHTML==="string"&&con.innerHTML.indexOf('id="nmh-line"')<0) con.innerHTML=nmhLineHtml()+con.innerHTML; }catch(e){}
 };
 // NBMOMHOME_END
+// UNITSMOMHOME_START — the Units tab with Mom mode on IS the Mom's Day page (her rule 2026-12-24: "moms day should have all mom
+// settings mom mode should never be accessed anywhere else so this needs to be updated and fixed"; her go the same day: "the
+// settings ones can just live behind moms day th eversions outside of moms day can be taken access off and not shown").
+// The 📚 Units tab is drawn in two places: by itself (the Units button on the top row) and inside Mom's Day ▸ School ▸ 📚 Units,
+// under Mom's Day's banner and menu (SCHOOLTAB, mdFrameOn). Both showed every Mom control while the Mom switch was on. Unlike the
+// Notebook tab (NBMOMHOME), this page has things Mom does WITH a child beside its settings — approving a unit activity, a stage
+// check-up — and they are drawn by the same lines as the settings, so the page cannot be drawn "without Mom" and keep them.
+// So here the rule is met the other way round: while the Mom switch is on, the Units tab is always the Mom's Day page — the
+// banner and menu on top, Mom's Day lit on the top row — however she got to it (the top row's button, a link, or the switch
+// turned on while the tab is open). Nothing Mom can do is taken away and nothing moves. With the switch off the tab is the
+// plain page it always was, for a child to read.
+// HOW: only the framed-tab mark (mdFrameTab, this device's memory) is set, at the moment the tab is drawn — never through showTab,
+// which would close an open form. Nothing is written or stored and the Mom switch is not touched. A kiosk link (Dad's, Kids'
+// Corner, the General tablet, Play) is left alone, as Mom's Day's own frame is (mdFrameWanted).
+function umhWant(){ try{ return tab==="units"&&mdFrameTab!=="units"&&!_momSusp&&momHere()&&!_kioskD()&&!_kioskK()&&!_kioskR()&&!_kiosk(); }catch(e){ return false; } }
+function umhLeft(){ try{ return tab==="units"&&mdFrameTab==="units"&&!_momSusp&&!momHere(); }catch(e){ return false; } }   // the switch was turned off on the framed page
+function umhNav(lit){ try{ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===lit)); }catch(e){} }
+const umhRender0=renderUnits;
+renderUnits=function(el){
+  if(umhWant()){ mdFrameTab="units"; umhNav("moms-plan"); }
+  else if(umhLeft()){ mdFrameTab=null; umhNav("units"); }
+  return umhRender0(el);
+};
+// UNITSMOMHOME_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
@@ -36526,7 +36559,7 @@ function gbLetGo(kid,i){ var s=gbCur(i); if(!s||s.by!==kid||s.done) return; _gbW
 let storeEditPinOk=false;
 function storeKidPage(){ return typeof tab!=="undefined"&&tab==="kids"; }
 function storeMomView(momView){ return !!momView&&!storeKidPage(); }
-function storeEditCan(){ return storeEditPinOk&&!storeKidPage(); }
+function storeEditCan(){ return typeof momDayHere==="function"&&momDayHere()&&!storeKidPage(); }   // STARSDOOR
 function storeEditLock(){ storeEditPinOk=false; storeEditOpen=false; }
 function storePinGate(then){
   if(storeEditCan()){ then(); return; }
@@ -36565,7 +36598,7 @@ function gbSet(i,f,v){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); i
 function gbAdd(){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); grabs.push({emoji:"🎁",label:"New grab chore",pts:20,cad:"daily"}); _gbSave(); renderAll(); }
 function gbDel(i){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); grabs.splice(i,1); _gbSave(); renderAll(); }
 function gbCadToggle(i,dow){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); var g=grabs[i]; if(!g)return; var d=_cadDows(g.cad||"daily"); var k=d.indexOf(dow); if(k>=0)d.splice(k,1); else d.push(dow); d.sort((a,b)=>a-b); g.cad=(d.length>=7?"daily":(d.length?("wk:"+d.join(",")):"daily")); _gbSave(); renderAll(); }
-function storeToggleEdit(){ if(!storeEditCan()){ storePinGate(storeToggleEdit); return; } storeEditOpen=!storeEditOpen; renderAll(); }
+function storeToggleEdit(){ if(!storeEditCan()) return;/*STARSDOOR*/ storeEditOpen=!storeEditOpen; renderAll(); }
 function _storeEditorHTML(){
   var DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   var h='<div class="store-ed">';
@@ -36745,7 +36778,7 @@ function _popPaint(){
   let body="";
   try{
     if(popView==="list") body='<div id="sl-individual" style="display:block;padding:0">'+((popSlot==="morning"&&typeof mrIndividualHTML==="function")?mrIndividualHTML(popKid):rtSlotHTML(popSlot,popKid))+'</div>';
-    else if(popView==="bank") body=_bankCardHTML(popKid,momView);
+    else if(popView==="bank") body=_bankCardHTML(popKid,starsMom(momView));
     else body=(popView==="grabs")?_grabsHTML(popKid,momView):_storeCardHTML(popKid,storeMomView(momView));
   }catch(e){ body='<div style="padding:20px">Could not open that just now.</div>'; }
   o.innerHTML='<div class="dlg-box" style="max-width:620px;width:94%;max-height:86vh;overflow-y:auto;text-align:left">'+
@@ -36792,7 +36825,7 @@ function _storeCardHTML(kid,momView){
   });
   h+='</div>'; // close .store-shelf
   if(momView&&!storeEditCan()){
-    h+='<div style="text-align:center;margin-top:10px"><button class="se-toggle" onclick="storeUnlockEdit()">🔒 Change the store (Mom PIN)</button></div>';
+    h+='<div style="text-align:center;margin-top:10px;font-size:12px;color:var(--muted)">Change the store in Mom’s Day ▸ School ▸ Wins.</div>';   // STARSDOOR
   } else if(momView){
     const c=storeCfg||{}, closedKid=!!(c.closedFor&&c.closedFor[kid]), mode=c.mode||"always", hour=(c.hour!=null?c.hour:16);
     h+='<div class="store-set"><div class="ss-hd">⚙️ Store settings (Mom)</div>';
@@ -48907,13 +48940,31 @@ function utsPageHTML(){
   return h+'</div>';
 }
 // ── 📚 All units ──
+// UNITNBLABEL_START — 📓 the Units tab stops saying "notebook off" on a unit whose pages do print (Adrienne 2026-12-25, to
+// the list of what holds brand-new families back: "lets get the brand new families scores up on these"). The walks as a
+// brand-new 3rd–4th and 5th–6th family, 2026-12-25: 18 of 20 units read "📓 notebook off" while their pages were in the printed
+// week. The switch only decides whether a unit prints its own block on the notebook's Unit Studies page. A ready-made path
+// (a unit with stages) that comes with that block off comes that way on purpose: the notebook's own pages follow its cards
+// (Grammar, Telling time, Maps and my state …). So for such a unit, while its block is still off, the tab says "own pages"
+// instead of "off". The switch itself works as before (a tap turns the unit's block on), and any other unit (a family's
+// own, a unit with no stages, a contest unit whose cards live outside its record and no notebook page reads, one that
+// comes with its block on and Mom turned off) reads "off" as before.
+// Read only: nothing here writes anything. No unit is named here: the rule reads each ready-made unit's own record.
+let _unblShip=null;   // {starter id: true} — the ready-made paths that come with their block off (built once)
+function unblOwn(u){
+  if(!u||u.nbInsert!==false||!u.starter||typeof STARTER_UNITS==="undefined") return false;
+  if(!_unblShip){ _unblShip={}; Object.keys(STARTER_UNITS).forEach(function(id){ try{ const c=STARTER_UNITS[id](); if(c&&!c._shell&&!c.cardsInCode&&c.stages&&c.stages.length&&c.nbInsert===false) _unblShip[id]=true; }catch(e){} }); }
+  return _unblShip[String(u.starter)]===true;
+}
+function unblTip(u){ return unblOwn(u)?"This unit does not print a block on the Unit Studies page, because the notebook\u2019s own pages follow its cards. Tap to print the unit\u2019s block as well.":"In the kids\u2019 printed notebooks"; }
+// UNITNBLABEL_END
 function utsRowHTML(u,isMom){
   const enrolled=utsRoster().filter(k=>(u.enrolled||{})[k]);
   const nbOn=(u.nbInsert!==false);
   let h='<div data-uts-row="'+utsEsc(u.id)+'" onclick="openUnit(\''+utsJ(u.id)+'\')" style="background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer">';
   h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">'+(u.emoji||"\u{1F4D8}")+'</span><span style="flex:1;min-width:0;font-size:15px;font-weight:800;color:#1f2937;overflow-wrap:anywhere">'+utsEsc(u.title||u.id)+'</span>';
-  if(isMom) h+='<button onclick="event.stopPropagation();unitToggleNbInsert(\''+utsJ(u.id)+'\')" title="In the kids\u2019 printed notebooks" style="flex-shrink:0;padding:4px 9px;border-radius:9px;border:1.5px solid '+(nbOn?'#86efac':'var(--border)')+';background:'+(nbOn?'#f0fdf4':'#fff')+';color:'+(nbOn?'#15803d':'#b45309')+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4D3} '+(nbOn?'on':'off')+'</button>';
-  else if(!nbOn) h+='<span style="font-size:10px;color:#b45309;font-weight:700">\u{1F4D3} off</span>';
+  if(isMom) h+='<button onclick="event.stopPropagation();unitToggleNbInsert(\''+utsJ(u.id)+'\')" title="'+utsEsc(unblTip(u))+'" style="flex-shrink:0;padding:4px 9px;border-radius:9px;border:1.5px solid '+(nbOn?'#86efac':'var(--border)')+';background:'+(nbOn?'#f0fdf4':'#fff')+';color:'+(nbOn?'#15803d':unblOwn(u)?'#374151':'#b45309')+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4D3} '+(nbOn?'on':unblOwn(u)?'own pages':'off')+'</button>';   // 📓 UNITNBLABEL: a path the notebook's own pages follow does not read "off"
+  else if(!nbOn&&!unblOwn(u)) h+='<span style="font-size:10px;color:#b45309;font-weight:700">\u{1F4D3} off</span>';
   h+='</div>';
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:7px">'+utsDecks(u).map(d=>'<span style="background:#f3f4f6;border-radius:8px;padding:2px 8px;font-weight:700">'+utsEsc(d.key)+' \u00B7 '+utsCards(d).length+'</span>').join("")+'</div>';
   const st=utsSchedState(u);
@@ -48960,7 +49011,7 @@ function utsKidHTML(kid,isMom){
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
     const bits=[]; const ow=utsOwCount(kid,u); const nbDays=utsNbDays(kid,u); const cw=utsClaimsWaiting(kid,u);
     if(ow&&typeof owList==="function"){ const dk=utsDecks(u)[0]; const go=(typeof mhqSetKid==="function"&&typeof mhqOpenDeck==="function"&&dk)?'onclick="mhqSetKid(\''+utsJ(kid)+'\');mhqOpenDeck(\''+utsJ(dk.key)+'\');if(typeof showTab===\'function\')showTab(\'mastery\')" ':''; bits.push('<span '+go+'style="padding:3px 9px;border-radius:9px;background:#ede9fe;color:#5b21b6;font-size:10.5px;font-weight:800;'+(go?'cursor:pointer':'')+'">\u{1F4DD} Our words '+ow+'</span>'); }
-    bits.push('<span style="padding:3px 9px;border-radius:9px;background:'+(u.nbInsert!==false?'#f0fdf4':'#f3f4f6')+';color:'+(u.nbInsert!==false?'#15803d':'#9ca3af')+';font-size:10.5px;font-weight:700">\u{1F4D3} notebook '+(u.nbInsert!==false?'on':'off')+(nbDays.length?' \u00B7 '+utsEsc(nbDays.join(", ")):'')+'</span>');
+    bits.push('<span style="padding:3px 9px;border-radius:9px;background:'+((u.nbInsert!==false||unblOwn(u))?'#f0fdf4':'#f3f4f6')+';color:'+((u.nbInsert!==false||unblOwn(u))?'#15803d':'#9ca3af')+';font-size:10.5px;font-weight:700">\u{1F4D3} '+(unblOwn(u)?'notebook: own pages':'notebook '+(u.nbInsert!==false?'on':'off'))+(nbDays.length?' \u00B7 '+utsEsc(nbDays.join(", ")):'')+'</span>');
     if(cw) bits.push('<span style="padding:3px 9px;border-radius:9px;background:#fffbeb;color:#b45309;font-size:10.5px;font-weight:800">\u270B '+cw+' waiting for Mom</span>');
     inner+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">'+bits.join("")+'</div>';
     h+=card(inner); });
@@ -64859,6 +64910,29 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[G56_REGION_DECK]={main:"Read the name of the region; they say where in the world it is and name a country in it, then flip to check. Find it on a world map and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
   STARTER_HOWTO[G56_LAKES_DECK]={main:"Read the name; they say which continent it is on, then flip to check. Find it on a world map together. Two at a time.",kid:"Say the continent, then flip!"}; }
 // GEO56_END
+// SIDESEQ_START — ➡ a child STARTED on a grade's side stages of the Geography Path goes through them in order (Adrienne
+// 2026-12-25, to the list of what holds brand-new families back: "lets get the brand new families scores up on these"). The
+// walk as a brand-new 3rd–4th family, 2026-12-25: a new 3rd grader is started on Stage 12, Map skills, and the next stage "by
+// itself" was Stage 1, the continents; Landforms, US regions and My state never came unless Mom picked each from the menu.
+// And for the 5th–6th stages the order was already written for ➡, but the stage that starts BY ITSELF after a drill saved the
+// stage it came from as the child's "place on the path", so after one move (16 → 17) there was no next stage at all.
+//   · A child who started on a side stage that belongs to a grade band (stage.pick) and has no place on the path goes on to
+//     the next stage of the same band that they have not been given, in order (12 → 13 → 14 → 15; 16 → … → 21), and to the
+//     path's first stage after the last one, as before.
+//   · A saved "came from" that is itself a side stage is not a place on the path, so it is read as none. That also mends a
+//     child the by-itself move already left without a next stage. Nothing is rewritten: this only reads.
+//   · A child who came to a side stage FROM the path (stages 1–10) keeps their place and goes back with ➡, exactly as before.
+//     So does every other unit. Nothing in this block writes anything.
+const sseqNextWas=geoxNext;
+geoxNext=function(u,ks,next,kid){
+  if(!u||!ks||!(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)) return sseqNextWas(u,ks,next,kid);
+  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{}; if(!sd.sideOnly) return sseqNextWas(u,ks,next,kid);
+  let k2=ks;
+  if(ks.from!=null){ const fd=_ustStageDef(u,Number(ks.from)); if(fd&&fd.sideOnly){ k2=Object.assign({},ks); delete k2.from; } }
+  const was=sseqNextWas(u,k2,next,kid); if(k2.from!=null||!sd.pick) return was;
+  return _ustStagesWithCards(u).find(s=>s.sideOnly&&s.pick===sd.pick&&s.n>cur&&!_geoxGiven(u,kid,s.n))||was;
+};
+// SIDESEQ_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
@@ -74540,10 +74614,22 @@ function svyPlanHtml(){
   if(typeof _dryRun==="function"&&_dryRun()) h+='<div style="font-size:11.5px;color:#b45309;margin-top:6px">Dry run. Nothing is saved.</div>';
   return h;
 }
+// One more step for a family with no school week yet (the practice-week plan, 2026-12-24: with no dated row in the plan there is
+// no week, so the Schedule, the daily notebook pages and the drills stay empty). The card that lays the weeks is on Mom’s Day
+// (🗓 Start our school weeks); the survey’s last screen points to it while that card is showing, and nowhere else. Read only.
+function svyWeeksHtml(){
+  let show=false; try{ show=(typeof pwShow==="function")&&pwShow()===true; }catch(e){ show=false; }
+  if(!show) return "";
+  return '<div id="svy-weeks" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:10px 12px">'+
+    '<div style="font-size:13px;font-weight:800;color:#3730a3">🗓 One more step: start your school weeks</div>'+
+    '<div style="font-size:12px;color:#374151;line-height:1.45;margin-top:3px">Your family has no school week yet, so the Schedule and the daily notebook pages stay empty. Pick your first Monday and your school days on Mom\u2019s Day. It is one tap.</div>'+
+    '<button onclick="svyToWeeks()" style="margin-top:8px;min-height:44px;padding:8px 16px;border-radius:10px;border:none;background:#4338ca;color:#fff;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">Take me there</button></div>';
+}
+function svyToWeeks(){ svyClose(); try{ if(typeof mpGoto==="function") mpGoto("plan"); }catch(e){} }
 function svyDoneHtml(){
-  const s=_svy.saved||{lines:[]};
   let h=svyH("Saved","Your answers are saved.");
-  h+=s.lines.map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.5;margin-top:8px">'+t+'</div>'; }).join("");
+  h+=svySavedLines().map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.5;margin-top:8px">'+t+'</div>'; }).join("");
+  h+=svyWeeksHtml();
   h+='<div style="font-size:12.5px;color:#6b7280;line-height:1.5;margin-top:14px">Next: the Notebooks page builds and prints each child\u2019s notebook. The Units page shows every unit and its stage. For a subject you teach your own way, add your book on the Curriculum page.</div>';
   return h;
 }
@@ -74551,7 +74637,7 @@ function svyHtml(){
   const st=_svy.step, n=4, body=(st===1)?svyUseHtml():(st===2)?svyKidHtml():(st===3)?svySubjectsHtml():(st===4)?svyPlanHtml():svyDoneHtml();
   const dots=(st<=n)?'<div style="display:flex;gap:5px;align-items:center">'+[1,2,3,4].map(function(x){ return '<span style="width:'+(x===st?22:8)+'px;height:8px;border-radius:5px;background:'+(x<=st?'#2B7A78':'#d1d5db')+'"></span>'; }).join("")+'<span style="font-size:11px;color:#6b7280;margin-left:6px">'+st+' of '+n+'</span></div>':'<span></span>';
   const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:10px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #d1d5db')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+lbl+'</button>'; };
-  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()","Save",true):btn("svyGo("+(st+1)+")","Next",true));
+  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()",_svy.busy?"Getting ready\u2026":"Save",true):btn("svyGo("+(st+1)+")","Next",true));
   return '<div style="background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;font-weight:800;color:#2B7A78">\u{1F9ED} Set up school</div>'+dots+
       '<button onclick="svyClose()" aria-label="Close" style="min-width:44px;min-height:44px;border:none;background:none;font-size:20px;color:#6b7280;cursor:pointer">\u2715</button></div>'+
@@ -74573,6 +74659,7 @@ function svyOpen(){
     el.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(23,37,42,.55);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";
     document.body.appendChild(el); }
   svyDraw();   // keepScroll: an open sheet that is asked for again keeps its place
+  if(!svyLibReady()) svyLibAsk(svyLibIn);   // the notebook builder, for the notebook set-up and the one-tap start
 }
 function svyClose(){ try{ const el=document.getElementById("svy-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){}
   if(_svy&&_svy.saved){ _svy=null; try{ if(typeof renderAll==="function") renderAll(); }catch(e){} } }
@@ -74601,11 +74688,28 @@ function svyApplyLocal(p){
     if(val===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=val; });
   try{ HA_LS.setItem("ha_setup",JSON.stringify(svyFam)); HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
 }
+// Two things found by a walk as a brand-new family (2026-12-26, on a pretend database):
+//  · on a device that has not opened the Notebooks page yet, the notebook builder is not loaded, so the notebook set-up and the
+//    one-tap start had nothing to go on and Save started nothing. The sheet now asks for the builder when it opens, and Save
+//    waits for it (once; if it cannot load, Save goes on with what it has).
+//  · the one-tap start adds a unit the family does not have with a create-only write that comes back later. With two new
+//    children, the second child’s start ran before the first child’s units were there, so it was given almost none. The children
+//    are now started ONE AFTER ANOTHER, each waiting for the one before, and the last screen names what really started.
+function svyLibReady(){ try{ return !!window.HoweNotebooks||typeof haLoadNotebooksLib!=="function"; }catch(e){ return true; } }
+function svyLibIn(){
+  if(!_svy||_svy.saved) return;
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; if(d.short!==d.was.short||Object.keys(d.days).join()!==Object.keys(d.was.days).join()) return;   // Mom moved it: hers stands
+    try{ const sh=nbShortOf(k), days={}; (nbShortDaysOf(k)||[]).forEach(function(x){ days[x]=true; }); if(sh){ d.short=d.was.short=true; d.days=days; d.was.days=Object.assign({},days); } }catch(e){} });
+  svyDraw();
+}
+function svyLibAsk(then){ try{ haLoadNotebooksLib().then(then,then); }catch(e){ then(); } }
 function svySave(){
-  if(!_svy||_svy.saved||!(typeof momHere==="function"&&momHere())) return false;
+  if(!_svy||_svy.saved||_svy.busy||!(typeof momHere==="function"&&momHere())) return false;
+  if(!svyLibReady()&&!_svy.libTried){ _svy.libTried=true; _svy.busy=true; svyDraw();
+    svyLibAsk(function(){ if(!_svy) return; _svy.busy=false; svyLibIn(); svySave(); }); return true; }
   const p=svySavePaths(Date.now()); svyApplyLocal(p);
   try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(p); }catch(e){}   // the answers: one targeted multi-path update
-  const lines=[];
+  const by={}, order=[], queue=[];
   Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], w=d.was, did=[];
     const go=function(fn){ try{ return fn(); }catch(e){ return false; } };
     if(d.grade&&d.grade!==w.grade) go(function(){ nbSetGradeOverride(k,d.grade); did.push(nbLvLabel(d.grade)); });
@@ -74615,16 +74719,37 @@ function svySave(){
       let n=0; SVY_DAYS.forEach(function(x){ if((d.days[x[0]]===true)!==(cur[x[0]]===true)){ nbToggleShortDay(k,x[0]); n++; } }); if(n) did.push("practice days"); });
     if(d.grade&&!d.short&&d.pages!=null&&(d.pages!==w.pages||!d.using)) go(function(){ if(ptwOf(k).from==="saved"&&ptwOf(k).perDay===d.pages) return; ptwSet(k,"perDay",d.pages); did.push(d.pages+" pages a day"); });
     if(d.grade&&d.min!=null&&d.min!==w.min) go(function(){ if(mldSet(k,d.min,mldDial(k).sittings)) did.push("about "+d.min+" minutes of cards"); });
-    if(d.grade&&d.start) go(function(){ let names=[]; 
-      if(typeof gruGrade==="function"&&gruGrade(k)){ names=(gruPlan(k)||[]).map(function(x){ return x.name; }); if(!names.length||!gruGo(k)) names=[]; }
-      else if(typeof pkuPlan==="function"){ names=(pkuPlan(k)||[]).map(function(x){ return x.name; }); if(!names.length||!pkuGo(k)) names=[]; }
-      if(names.length) did.push("started "+names.join(", ")); });
-    lines.push('<b>'+esc(cap(k))+':</b> '+(did.length?did.map(esc).join(" \u00B7 "):'answers saved, nothing else changed')+'.');
+    by[k]={did:did,pending:!!(d.grade&&d.start),note:""}; order.push(k); if(by[k].pending) queue.push(k);
   });
-  if(typeof _dryRun==="function"&&_dryRun()) lines.push('<span style="color:#b45309">Dry run. Nothing was saved.</span>');
-  _svy.saved={lines:lines}; _svy.step=5; svyDraw();
+  _svy.saved={by:by,order:order,queue:queue,dry:(typeof _dryRun==="function"&&_dryRun())}; _svy.step=5; svyDraw();
   try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){}
+  svyStartNext(_svy.saved);   // goes on by itself if the sheet is closed meanwhile
   return true;
+}
+// The one-tap start, one child at a time: the next child waits until the one before has its units (or 20 seconds have passed).
+function svyStartNext(S){
+  if(!S||!S.queue) return; if(!S.queue.length){ svyDraw(); return; }
+  const k=S.queue.shift(), rec=S.by[k]; let plan=[], door=null, msgOf=null;
+  try{ if(typeof gruGrade==="function"&&gruGrade(k)){ plan=gruPlan(k)||[]; door=gruGo; msgOf=function(){ return (typeof gruMsg!=="undefined"&&gruMsg)?gruMsg[k]:""; }; }
+    else if(typeof pkuPlan==="function"){ plan=pkuPlan(k)||[]; door=pkuGo; msgOf=function(){ return (typeof pkuMsg!=="undefined"&&pkuMsg)?pkuMsg[k]:""; }; } }catch(e){ plan=[]; }
+  const fin=function(){
+    const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, got=plan.filter(function(x){ const u=us[x.id]; return !!(u&&((u.enrolled||{})[k]||(u.kidStage||{})[k])); }).map(function(x){ return String(x.name||x.id); });
+    rec.pending=false; if(got.length) rec.did.push("started "+got.join(", "));
+    if(got.length<plan.length&&!S.dry) rec.note=(plan.length-got.length)+" of "+plan.length+" units did not start. The 🌱 start button on the Notebooks page starts the rest.";
+    svyDraw(); svyStartNext(S); };
+  if(!plan.length||!door){ rec.pending=false; svyStartNext(S); return; }
+  let ok=false; try{ ok=door(k); }catch(e){ ok=false; }
+  if(!ok){ fin(); return; }
+  let n=0; const wait=function(){ let m=""; try{ m=msgOf(); }catch(e){ m=""; }
+    if(m==="Starting…"&&n++<80&&typeof setTimeout==="function"){ setTimeout(wait,250); return; } fin(); };
+  wait();
+}
+function svySavedLines(){
+  const S=(_svy&&_svy.saved)||null; if(!S||!S.order) return [];
+  const out=S.order.map(function(k){ const r=S.by[k];
+    return '<b>'+esc(cap(k))+':</b> '+(r.did.length?r.did.map(esc).join(" · "):(r.pending?'':'answers saved, nothing else changed'))+(r.pending?(r.did.length?' · ':'')+'starting the units…':'.')+(r.note?' <span style="color:#b45309">'+esc(r.note)+'</span>':''); });
+  if(S.dry) out.push('<span style="color:#b45309">Dry run. Nothing was saved.</span>');
+  return out;
 }
 // ── the door, and the one note on Mom's Day ──
 function svyInviteOff(){
@@ -75012,6 +75137,93 @@ saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml()+pwTopNoteHtml(); pwTopA
 const pwSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return pwSetupRow0(kid)+pwNbLineHtml(kid); };
 // PLAINWEEK_END
+// NBONWEEK_START — 📓 the ✨ notebook set-up tap also puts the Morning Notebook on the child's week (her go 2026-12-25: "lets get
+// the brand new families scores up on these", to the fix list of the walk as a brand-new 3rd and 4th grade family; choice A of
+// that report, "The notebook set-up tap also puts the Morning Notebook on that child's week, at minutes that match the pages a
+// day"). The walk found the one step that STOPS a new mom: after ✨ and 🌱 and card practice, "🗓 Start our school weeks" still
+// answers "First put one daily thing on a child's week, like the notebook", because the notebook she just set up is a setting,
+// not a subject on the week. She had to find Curriculum ▸ ＋ Add subject ▸ 📓 Notebook ▸ Morning Notebook, once for each child,
+// and nothing named those taps. Now the same tap does it:
+//   · after nbSetupGo has done its work (and only then), a child with NO Morning Notebook gets one — the very record ＋ Add
+//     subject ▸ 📓 Notebook saves, through ceAddSave unchanged (its targeted write of curriculum/subjects/<kid>/<key>, its
+//     lastEdit, its lay into a week that is already running). This block writes nothing of its own.
+//   · first thing in the day (rules "first"), Printed, not Mom required; the days the child's other subjects use, else Mon–Fri;
+//     minutes from the pages a day (NBOW_MIN: the figures of the set-up survey's "about N min"), 15 on Short practice.
+//   · a child who already has a Morning Notebook (paused too) is left alone, so nothing changes for a family that is going.
+//     Mom only; nothing in ?dryrun=1; never while an ＋ Add subject sheet is open (its typed name is not ours to save).
+//   · a family with no week yet: the week door is not asked (there is no week to lay into); the first week's build lays it.
+//   · the button's small print says so before the tap, and one toast says what was put on and where to change it.
+// The set-up survey calls nbSetupGo too, so its Save gets the same step. Test: test_nb_on_week.js.
+const NBOW_NAME="Morning Notebook", NBOW_DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
+// minutes a day for the grade's usual pages a day, and what one page more or less is worth (2026-12-24 estimate, no child timed)
+const NBOW_MIN={young:{pages:4,min:30,step:6},mid:{pages:4,min:40,step:8},old:{pages:5,min:45,step:8}}, NBOW_SHORT=15;
+function nbowSubs(kid){ try{ return (((currData||{}).subjects||{})[kid])||{}; }catch(e){ return {}; } }
+function nbowHas(kid){ const s=nbowSubs(kid); return Object.keys(s).some(function(k){ return k==="morning_nb"||k==="morning_notebook"||/Morning Notebook/i.test(String((s[k]||{}).display||"")); }); }
+function nbowDays(kid){
+  const on={}, s=nbowSubs(kid);
+  Object.keys(s).forEach(function(k){ const x=s[k]||{}; if(x.paused) return;
+    ((x.allowedDays&&x.allowedDays.length)?x.allowedDays:String(x.days||"").split(/[\s,]+/)).forEach(function(d){ d=String(d||""); if(d) on[d.charAt(0).toUpperCase()+d.slice(1,3).toLowerCase()]=1; }); });
+  const a=NBOW_DAYS.filter(function(d){ return on[d]; });
+  return a.length?a:NBOW_DAYS.slice(0,5);
+}
+function nbowMin(kid){
+  try{
+    if(typeof nbShortOf==="function"&&nbShortOf(kid)) return NBOW_SHORT;
+    const lv=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null, n=parseInt(lv&&lv.key,10);
+    const b=!(n>=1)?NBOW_MIN.young:(n<=2?NBOW_MIN.young:(n<=4?NBOW_MIN.mid:NBOW_MIN.old));
+    // the pages a day Mom saved (notebookSettings/<kid>/pageTurns, read only); nothing saved, or switched off = the grade's usual
+    let pt={}; try{ pt=(((notebookSettings||{})[kid])||{}).pageTurns||{}; }catch(e){}
+    const pd=parseInt(pt.perDay,10), pages=(pt.on!==false&&pd>=2&&pd<=8)?pd:b.pages;
+    return Math.max(10,Math.min(60,Math.round((b.min+(pages-b.pages)*b.step)/5)*5));
+  }catch(e){ return 30; }
+}
+// would the tap add it? (the small print asks this; the tap asks nbowCan)
+function nbowWill(kid){
+  try{
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;
+    if(!kid||!momHere()) return false;
+    if(typeof fbCurrLoaded==="undefined"||!fbCurrLoaded||!currData) return false;
+    return !nbowHas(kid);
+  }catch(e){ return false; }
+}
+function nbowCan(kid){
+  try{
+    if(!nbowWill(kid)) return false;
+    if(!db||_dryRun()) return false;
+    if(typeof ceAddSave!=="function") return false;
+    if(typeof document!=="undefined"&&document&&document.getElementById&&document.getElementById("ce-add-name")) return false;
+    return true;
+  }catch(e){ return false; }
+}
+// the add: ceAddSave on what a fresh ＋ Add subject ▸ 📓 Notebook ▸ Morning Notebook holds for this child
+function nbowAdd(kid){
+  if(!nbowCan(kid)) return false;
+  const days=nbowDays(kid), min=nbowMin(kid), keepKid=ceAddKid, keepForm=ceAddForm, keepStep=(typeof afStep!=="undefined")?afStep:0;
+  if(!currData.subjects) currData.subjects={};
+  ceAddKid=kid; if(typeof afStep!=="undefined") afStep=0;
+  ceAddForm={who:[kid],name:NBOW_NAME,tracking:"daily",device:"book",mom:"none",minutes:min,days:days.join(" "),rules:"first",priority:"normal",timesPerWeek:days.length};
+  // Before the family's first week there is nothing to lay the new subject into, and the week door would wait ten seconds for a
+  // week that is not there and then say "Another device is updating the schedule" (seen on the pretend family, 2026-12-25).
+  // So while the plan has no week at all the door is not asked; the first week's own build lays the notebook.
+  const noWeek=(typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0), door=(typeof _rlwCurrDoor==="function")?_rlwCurrDoor:null;
+  if(noWeek&&door) _rlwCurrDoor=function(){ return []; };
+  try{ ceAddSave(); }catch(e){ try{ dbg("notebook on the week: "+(e&&e.message)); }catch(e2){} }
+  finally{ if(noWeek&&door) _rlwCurrDoor=door; ceAddForm=keepForm; ceAddKid=keepKid; if(typeof afStep!=="undefined") afStep=keepStep; }
+  if(!nbowHas(kid)) return false;
+  const span=(days.join(" ")==="Mon Tue Wed Thu Fri")?"Monday to Friday":days.join(", ");
+  try{ if(typeof gwShowToast==="function") gwShowToast("📓 The Morning Notebook is on "+cap(kid)+"’s week: "+span+", about "+min+" minutes. Change it any time on Curriculum."); }catch(e){}
+  return {days:days,minutes:min};
+}
+// The hooks: each chains to whatever is there.
+const nbowGo0=nbSetupGo;
+nbSetupGo=function(kid){ const r=nbowGo0(kid); if(r===true){ try{ nbowAdd(kid); }catch(e){} } return r; };
+const nbowRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){
+  let h=nbowRow0(kid);
+  try{ if(h&&h.indexOf('onclick="nbSetupGo(')>=0&&nbowWill(kid)){ const add=" It also puts the Morning Notebook on "+esc(cap(kid))+"’s week, about "+nbowMin(kid)+" minutes each school day."; h=h.replace(". Nothing already printed changes,",function(){ return "."+add+" Nothing already printed changes,"; }); } }catch(e){}
+  return h;
+};
+// NBONWEEK_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
@@ -87980,7 +88192,7 @@ function renderPace(el){
         +_btn("grabs",'🙌 Up for Grabs'+(_gn?'<div style="font-size:11px;font-weight:700;opacity:.85">'+_gn+' open</div>':''),'flex:1;border:1.5px solid #f59e0b;background:#fffbeb;color:#b45309')
         +_btn("store",'🏪 Star Store','flex:1;border:none;background:#2B7A78;color:#fff')
       +'</div>'
-      +'<div style="flex:1 1 250px;min-width:0">'+_bankCardHTML(kid,_mv)+'</div>'
+      +'<div style="flex:1 1 250px;min-width:0">'+_bankCardHTML(kid,starsMom(_mv))+'</div>'
       +'</div>';
   }
 
