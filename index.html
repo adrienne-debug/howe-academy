@@ -4306,6 +4306,58 @@ function momSwitchTap(){
   kitPinGate(function(){ renderAll(); },"Enter the code once \u2014 everything Mom-only stays open until you switch it off.");   // on: the same code door as the kitchen (pinOk → haMomOn)
 }
 // MOMSWITCH_END
+// KIDSDEV_START — 🧒 "Kids use this device" (asked for 2026-12-26): Mom mode stays on for a device (MOMSWITCH), so a child could go Kids'
+// Corner → Mom's Day → 🎁 Gifts with no code. While this switch is on, THIS device shows no gift, gift reminder, gift count or past holiday
+// anywhere, Mom mode on or not; everything else works as before. Set in Mom's Day ▸ Home Base ▸ ⚙ Settings.
+//   · Kept in this device's own storage (HA_LS "ha_kids_device"), never in Firebase, never on another device. No database read or write.
+//   · Turning it ON needs Mom mode. Turning it OFF always asks for Mom's code, even with Mom mode on (its own box: kitPinGate opens at once then).
+//     Dad's code doesn't turn it off, and the code typed there doesn't turn Mom mode on.
+//   · It hides things on the screen; it is not a lock, and the card says so.
+// What asks kidsDevice(): giftsLoad (gifts.js isn't even fetched) · Home Base's 🎁 lines and their count · the Budget sub-row, Overview card and
+// the page itself · Schedule's 🎂 People & dates door · Dad's Day ▸ Gifts · gifts.js (gfListen, both pages, and so the Month's 🎂 marks) · seasons.js (🎁 people on an event, 📜 Past). ANYTHING NEW THAT SHOWS A GIFT ASKS IT TOO. Test: test_kids_device.js.
+const KIDSDEV_KEY="ha_kids_device";
+function kidsDevice(){ try{ return HA_LS.getItem(KIDSDEV_KEY)==="1"; }catch(e){ return false; } }
+function kidsDevApply(){   // just changed (here, or in another tab of this browser): drop any gifts already in memory, then redraw
+  if(kidsDevice()){ try{ if(typeof giftDadLock==="function") giftDadLock(); }catch(e){} try{ if(typeof window.gfForget==="function") window.gfForget(); }catch(e){} }
+  renderAll();
+}
+function kidsDevTap(){
+  if(!momHere()) return;
+  if(kidsDevice()){ kidsDevAsk(); return; }
+  try{ HA_LS.setItem(KIDSDEV_KEY,"1"); }catch(e){}
+  if(!kidsDevice()){ if(typeof gwShowToast==="function") gwShowToast("This device couldn't remember that, so the switch is still off."); return; }
+  kidsDevApply();
+}
+function kidsDevAsk(){   // off: Mom's code, every time
+  let w=document.getElementById("kidsdev-wrap"); if(!w){ w=document.createElement("div"); w.id="kidsdev-wrap"; document.body.appendChild(w); }
+  w.innerHTML='<div onclick="if(event.target===this)kidsDevAskClose()" style="position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px">'
+    +'<div style="background:#fff;border-radius:16px;padding:22px 20px;width:100%;max-width:300px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)">'
+    +'<div style="font-size:34px">🔒</div><div style="font-weight:800;font-size:15px;margin:4px 0 2px">Mom\'s code</div>'
+    +'<div style="font-size:12px;color:#64748b;margin-bottom:12px">Turning this off always asks for it.</div>'
+    +'<input id="kidsdev-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Code" autocomplete="off" aria-label="Mom\'s code" oninput="kidsDevCheck(this.value)" style="width:120px;text-align:center;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:18px;font-weight:700;letter-spacing:8px;font-family:\'DM Sans\',sans-serif">'
+    +'<div id="kidsdev-err" style="font-size:11px;color:#b5394a;margin-top:6px;min-height:14px"></div>'
+    +'<button onclick="kidsDevAskClose()" style="margin-top:4px;border:none;background:none;color:#64748b;font-size:12px;cursor:pointer">Cancel</button></div></div>';
+  setTimeout(function(){ const i=document.getElementById("kidsdev-pin"); if(i) i.focus(); },50);
+}
+function kidsDevAskClose(){ const w=document.getElementById("kidsdev-wrap"); if(w) w.innerHTML=""; }
+function kidsDevCheck(v){
+  if(String(v).length<4) return;
+  if(!pinOk(v)){ const e=document.getElementById("kidsdev-err"), i=document.getElementById("kidsdev-pin"); if(e) e.textContent="That code didn't match"; if(i) i.value=""; return; }
+  try{ HA_LS.removeItem(KIDSDEV_KEY); }catch(e){}
+  kidsDevAskClose(); kidsDevApply();
+}
+function kidsDevCardHTML(){   // the Settings card. While it is on, the words don't say what is hidden: a child may be the one reading
+  const on=kidsDevice();
+  if(!momHere()||(!on&&typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD)) return "";   // a home with no kids has no use for it
+  return '<div class="rules-wrap" id="kidsdev-card"><div class="rules-hdr">🧒 Kids use this device</div>'
+    +'<div class="rules-sub">'+(on?'Some of Mom\'s things are hidden on this device. Everything else works as usual.':'Turn this on for a device the kids pick up. It hides gifts, gift reminders and past holidays here, even while Mom mode is on. Everything else works as usual.')+'</div>'
+    +'<div class="rules-card open"><div class="rules-card-body"><div style="display:flex;align-items:center;gap:12px;padding:8px 0">'
+    +'<div style="flex:1;min-width:0;font-size:13px;font-weight:700">'+(on?'On for this device':'Off for this device')+'<div style="font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.45;margin-top:2px">It hides things on the screen. It isn\'t a lock. Only this device changes, and turning it off asks for Mom\'s code.</div></div>'
+    +'<button id="kidsdev-switch" role="switch" aria-checked="'+on+'" aria-label="Kids use this device" onclick="kidsDevTap()" style="flex:none;border:none;border-radius:14px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;background:'+(on?'#16a34a':'#e5e7eb')+';color:'+(on?'#fff':'#4b5563')+'">'+(on?'ON':'OFF')+'</button>'
+    +'</div></div></div></div>';
+}
+try{ window.addEventListener("storage",function(e){ if(e&&e.key&&String(e.key).slice(-KIDSDEV_KEY.length)===KIDSDEV_KEY) kidsDevApply(); }); }catch(e){}   // another tab of the app on this device
+// KIDSDEV_END
 let blockouts={};
 let boForm={type:"fullDay",kids:[],start:"",end:"",momReturn:"",day:""};
 
@@ -8980,6 +9032,7 @@ function renderSettings(el,ah){
   if(!el){el=document.getElementById("content");if(!el)return;}
   const o=id=>rulesOpen[id]?" open":"";
   let pinHtml=(ah||'');
+  pinHtml+=(typeof kidsDevCardHTML==='function')?kidsDevCardHTML():'';   // 🧒 KIDSDEV: first, so she sees it without scrolling
   pinHtml+=renderFamilyCard();
   pinHtml+=renderMomLoopCard();   // 👩 MOM_LOOP_SETTINGS (2026-10-04)
   pinHtml+=nfDoneSetHTML();   // 🏁 NFDONESET
@@ -9493,6 +9546,7 @@ function renderPurchasesView(el,ah){
 // gifts/ data it reads — loads only here: Mom inside Mom's Day (momHere), never at app start, never on a kid's device or Dad's TV.
 function renderMPGifts(el){
   if(!el){el=document.getElementById("content");if(!el)return;}
+  if(typeof kidsDevice==="function"&&kidsDevice()){ mpSubView='budget'; renderMPBudget(el); return; }   // 🧒 KIDSDEV: no gift page on this device
   const top=mwBanner('Presents, budgets and hiding spots')+mpSubnav('gifts');
   if(!(typeof momHere==="function"&&momHere())){ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F512} Mom only.</div>'; return; }
   if(window.renderGifts){ renderGifts(el,top); return; }
@@ -9500,6 +9554,7 @@ function renderMPGifts(el){
   giftsLoad(()=>{ el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">Couldn\'t load the gift list \u2014 check the internet and tap 💰 Budget again.</div>'; });
 }
 function giftsLoad(onErr){   // the one gifts.js loader — 💰 Budget ▸ Gifts and (GIFTS_NOW) Home Base's 🔴 NOW, both behind the Mom door · GIFTS_DAD: and Dad's Day ▸ Gifts, only after Dad's code
+  if(typeof kidsDevice==="function"&&kidsDevice()) return;   // 🧒 KIDSDEV
   if(window.renderGifts||window._gfLoading) return; window._gfLoading=true;
   const s=document.createElement("script");
   s.src=/github\.io$/.test(location.hostname)?("gifts.js?v="+Date.now()):"gifts.js";
@@ -9515,6 +9570,7 @@ function giftsLoad(onErr){   // the one gifts.js loader — 💰 Budget ▸ Gift
 function giftHomeBase(){ try{ return tab==="moms-plan"&&!momSchedView&&(!mpSubView||mpSubView==="plan"); }catch(e){ return false; } }
 function giftNowHTML(){
   if(!(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())) return {n:0,html:""};
+  if(typeof kidsDevice==="function"&&kidsDevice()) return {n:0,html:""};   // 🧒 KIDSDEV: no line, no count
   if(typeof window.giftNowLines!=="function"){ giftsLoad(); return {n:0,html:""}; }
   const L=window.giftNowLines()||[]; if(!L.length) return {n:0,html:""};
   let h='<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">🎁 Presents</div>';
@@ -9527,7 +9583,7 @@ function giftNowHTML(){
 function giftNowOpen(view,oid){ try{ if(typeof window.gfRemGo==="function") window.gfRemGo(view,oid,true); }catch(e){} mpGoto('gifts'); }
 function giftNowRepaint(){ if(!giftHomeBase()) return; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
 function mpDatesPill(pad){   // 🎂 PEOPLEDATES (her ask + "Yes, two doors" 2026-12-02): Schedule's door to gifts.js's People & dates — Mom only, where 🎁 Gifts is
-  if(!(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())||(typeof areaOn==="function"&&!areaOn("budget"))) return '';
+  if(!(typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD())||(typeof areaOn==="function"&&!areaOn("budget"))||(typeof kidsDevice==="function"&&kidsDevice())/* 🧒 KIDSDEV */) return '';
   return '<div style="padding:'+(pad||'8px 12px 0')+';max-width:520px;margin:0 auto"><button id="mp-dates-pill" onclick="window.gfGoDates=1;mpGoto(\'gifts\')" style="width:100%;padding:8px 10px;border-radius:20px;border:2px solid #2B7A78;background:#fff;color:#2B7A78;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F382} People &amp; dates</button></div>';
 }
 // GIFTS_END
@@ -9669,11 +9725,12 @@ function giftDadFlagListen(){
 function giftDadShared(){ const f=giftDadFlag; return !!f&&typeof f==="object"&&Object.keys(f).some(k=>f[k]===true); }
 function giftDadEntryHTML(){   // on Dad's Day, top of his column
   if(giftDadIn) giftDadLock();   // Dad's Day is on screen → the gift page isn't
+  if(typeof kidsDevice==="function"&&kidsDevice()) return "";   // 🧒 KIDSDEV
   giftDadFlagListen(); if(!giftDadShared()) return "";
   return '<div style="margin:10px 12px 0"><button onclick="mpGoto(\'dadgifts\')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:none;border-radius:12px;padding:11px 14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;color:#2C5F8A">'
     +'<span style="flex:1">🎁 Gifts 🔒</span><span style="font-size:16px">›</span></button></div>';
 }
-function giftDadOpen(){ try{ return giftDadIn===true&&tab==="moms-plan"&&mpSubView==="dadgifts"; }catch(e){ return false; } }   // gifts.js asks this before every read and draw
+function giftDadOpen(){ try{ return !(typeof kidsDevice==="function"&&kidsDevice())/* 🧒 KIDSDEV */&&giftDadIn===true&&tab==="moms-plan"&&mpSubView==="dadgifts"; }catch(e){ return false; } }   // gifts.js asks this before every read and draw
 function giftDadLock(){
   giftDadIn=false;
   if(giftDadIdleT){ try{ clearTimeout(giftDadIdleT); }catch(e){} giftDadIdleT=null; }
@@ -9715,6 +9772,7 @@ function giftDadTry(){
 function giftDadBack(){ giftDadLock(); mpSubView='dad'; const el=document.getElementById('content'); if(el) renderMomsPlan(el); try{ window.scrollTo(0,0); }catch(e){} }
 function renderDadGifts(el){
   if(!el){ el=document.getElementById("content"); if(!el) return; }
+  if(typeof kidsDevice==="function"&&kidsDevice()){ giftDadLock(); mpSubView='dad'; renderDadsDay(el); return; }   // 🧒 KIDSDEV: Dad's Day instead
   const top='<div id="mp-subnav" style="padding:10px 14px;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:2px solid #DEF2F1">'
     +'<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#2C5F8A">🎁 Gifts</div><span style="flex:1"></span>'
     +'<button onclick="giftDadBack()" style="border:1.5px solid #2C5F8A;background:#fff;color:#2C5F8A;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(giftDadIn?'🔒 Lock · ':'')+'← Dad’s Day</button></div>';
@@ -31597,11 +31655,11 @@ function renderMPAnimals(el){
 // money page the plan opens on, with Gifts one tap away. Overview and ESA are Mom's, like Gifts (momHere). No Firebase writes.
 const MP_BUDGET=['budget','gifts','esa'];
 function mpBudgetEsaOn(){ return (typeof pageOn!=="function")||pageOn("purchases"); }
-function mpBudgetLast(){ let v=null; try{ v=HA_LS.getItem('ha_mp_budget'); }catch(e){} if(v==='esa'&&!mpBudgetEsaOn()) v=null; return MP_BUDGET.indexOf(v)>=0?v:'budget'; }
+function mpBudgetLast(){ let v=null; try{ v=HA_LS.getItem('ha_mp_budget'); }catch(e){} if((v==='esa'&&!mpBudgetEsaOn())||(v==='gifts'&&typeof kidsDevice==="function"&&kidsDevice()/* 🧒 KIDSDEV */)) v=null; return MP_BUDGET.indexOf(v)>=0?v:'budget'; }
 function mpBudgetNote(v){ if(MP_BUDGET.indexOf(v)<0) return; try{ HA_LS.setItem('ha_mp_budget',v); }catch(e){} }
 function mpBudgetRow(active){
   const b=(v,lbl)=>`<button onclick="mpGoto('${v}')" style="flex:0 0 auto;white-space:nowrap;padding:6px 12px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:800;border:1.5px solid ${active===v?'#2B7A78':'transparent'};border-radius:20px;cursor:pointer;color:${active===v?'#1f5e5c':'#6b7280'};background:${active===v?'#DEF2F1':'transparent'}">${lbl}</button>`;
-  return `<div id="mp-budget-row" class="mp-sub">${b('budget','📊 Overview')}${b('gifts','🎁 Gifts')}${mpBudgetEsaOn()?b('esa','💰 ESA & purchases'):''}</div>`;
+  return `<div id="mp-budget-row" class="mp-sub">${b('budget','📊 Overview')}${(typeof kidsDevice==="function"&&kidsDevice())?'':b('gifts','🎁 Gifts')}${mpBudgetEsaOn()?b('esa','💰 ESA & purchases'):''}</div>`;
 }
 function mpEsaOpen(){ mpGoto(mpBudgetEsaOn()?'esa':'budget'); }
 function _budMomOnly(el,top){ if(typeof momHere==="function"&&momHere()) return false; el.innerHTML=top+'<div style="padding:40px;text-align:center;color:var(--muted)">\u{1F512} Mom only.</div>'; return true; }
@@ -31647,6 +31705,7 @@ function renderMPBudget(el){
   const note=t=>'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">'+t+'</div>';
   let h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;padding:12px;max-width:900px;margin:0 auto;box-sizing:border-box">';
   // 🎁 Gifts — a door only; the presents load inside it
+  if(!(typeof kidsDevice==="function"&&kidsDevice()))   // 🧒 KIDSDEV
   h+=card('gifts',"mpGoto('gifts')","#b5394a","🎁 Gifts",'<div style="color:#6b6560">Presents, budgets and hiding spots.</div><div style="margin-top:8px;font-weight:800;color:#b5394a">Open gifts →</div>');
   // 💰 ESA grant — esa.js's own balance
   if(mpBudgetEsaOn()){
