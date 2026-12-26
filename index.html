@@ -75012,6 +75012,93 @@ saMomDayHtml=function(){ let a=""; try{ a=pwMomDayHtml()+pwTopNoteHtml(); pwTopA
 const pwSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return pwSetupRow0(kid)+pwNbLineHtml(kid); };
 // PLAINWEEK_END
+// NBONWEEK_START — 📓 the ✨ notebook set-up tap also puts the Morning Notebook on the child's week (her go 2026-12-25: "lets get
+// the brand new families scores up on these", to the fix list of the walk as a brand-new 3rd and 4th grade family; choice A of
+// that report, "The notebook set-up tap also puts the Morning Notebook on that child's week, at minutes that match the pages a
+// day"). The walk found the one step that STOPS a new mom: after ✨ and 🌱 and card practice, "🗓 Start our school weeks" still
+// answers "First put one daily thing on a child's week, like the notebook", because the notebook she just set up is a setting,
+// not a subject on the week. She had to find Curriculum ▸ ＋ Add subject ▸ 📓 Notebook ▸ Morning Notebook, once for each child,
+// and nothing named those taps. Now the same tap does it:
+//   · after nbSetupGo has done its work (and only then), a child with NO Morning Notebook gets one — the very record ＋ Add
+//     subject ▸ 📓 Notebook saves, through ceAddSave unchanged (its targeted write of curriculum/subjects/<kid>/<key>, its
+//     lastEdit, its lay into a week that is already running). This block writes nothing of its own.
+//   · first thing in the day (rules "first"), Printed, not Mom required; the days the child's other subjects use, else Mon–Fri;
+//     minutes from the pages a day (NBOW_MIN: the figures of the set-up survey's "about N min"), 15 on Short practice.
+//   · a child who already has a Morning Notebook (paused too) is left alone, so nothing changes for a family that is going.
+//     Mom only; nothing in ?dryrun=1; never while an ＋ Add subject sheet is open (its typed name is not ours to save).
+//   · a family with no week yet: the week door is not asked (there is no week to lay into); the first week's build lays it.
+//   · the button's small print says so before the tap, and one toast says what was put on and where to change it.
+// The set-up survey calls nbSetupGo too, so its Save gets the same step. Test: test_nb_on_week.js.
+const NBOW_NAME="Morning Notebook", NBOW_DAYS=["Mon","Tue","Wed","Thu","Fri","Sat"];
+// minutes a day for the grade's usual pages a day, and what one page more or less is worth (2026-12-24 estimate, no child timed)
+const NBOW_MIN={young:{pages:4,min:30,step:6},mid:{pages:4,min:40,step:8},old:{pages:5,min:45,step:8}}, NBOW_SHORT=15;
+function nbowSubs(kid){ try{ return (((currData||{}).subjects||{})[kid])||{}; }catch(e){ return {}; } }
+function nbowHas(kid){ const s=nbowSubs(kid); return Object.keys(s).some(function(k){ return k==="morning_nb"||k==="morning_notebook"||/Morning Notebook/i.test(String((s[k]||{}).display||"")); }); }
+function nbowDays(kid){
+  const on={}, s=nbowSubs(kid);
+  Object.keys(s).forEach(function(k){ const x=s[k]||{}; if(x.paused) return;
+    ((x.allowedDays&&x.allowedDays.length)?x.allowedDays:String(x.days||"").split(/[\s,]+/)).forEach(function(d){ d=String(d||""); if(d) on[d.charAt(0).toUpperCase()+d.slice(1,3).toLowerCase()]=1; }); });
+  const a=NBOW_DAYS.filter(function(d){ return on[d]; });
+  return a.length?a:NBOW_DAYS.slice(0,5);
+}
+function nbowMin(kid){
+  try{
+    if(typeof nbShortOf==="function"&&nbShortOf(kid)) return NBOW_SHORT;
+    const lv=(typeof nbLevelGrade==="function")?nbLevelGrade(kid):null, n=parseInt(lv&&lv.key,10);
+    const b=!(n>=1)?NBOW_MIN.young:(n<=2?NBOW_MIN.young:(n<=4?NBOW_MIN.mid:NBOW_MIN.old));
+    // the pages a day Mom saved (notebookSettings/<kid>/pageTurns, read only); nothing saved, or switched off = the grade's usual
+    let pt={}; try{ pt=(((notebookSettings||{})[kid])||{}).pageTurns||{}; }catch(e){}
+    const pd=parseInt(pt.perDay,10), pages=(pt.on!==false&&pd>=2&&pd<=8)?pd:b.pages;
+    return Math.max(10,Math.min(60,Math.round((b.min+(pages-b.pages)*b.step)/5)*5));
+  }catch(e){ return 30; }
+}
+// would the tap add it? (the small print asks this; the tap asks nbowCan)
+function nbowWill(kid){
+  try{
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;
+    if(!kid||!momHere()) return false;
+    if(typeof fbCurrLoaded==="undefined"||!fbCurrLoaded||!currData) return false;
+    return !nbowHas(kid);
+  }catch(e){ return false; }
+}
+function nbowCan(kid){
+  try{
+    if(!nbowWill(kid)) return false;
+    if(!db||_dryRun()) return false;
+    if(typeof ceAddSave!=="function") return false;
+    if(typeof document!=="undefined"&&document&&document.getElementById&&document.getElementById("ce-add-name")) return false;
+    return true;
+  }catch(e){ return false; }
+}
+// the add: ceAddSave on what a fresh ＋ Add subject ▸ 📓 Notebook ▸ Morning Notebook holds for this child
+function nbowAdd(kid){
+  if(!nbowCan(kid)) return false;
+  const days=nbowDays(kid), min=nbowMin(kid), keepKid=ceAddKid, keepForm=ceAddForm, keepStep=(typeof afStep!=="undefined")?afStep:0;
+  if(!currData.subjects) currData.subjects={};
+  ceAddKid=kid; if(typeof afStep!=="undefined") afStep=0;
+  ceAddForm={who:[kid],name:NBOW_NAME,tracking:"daily",device:"book",mom:"none",minutes:min,days:days.join(" "),rules:"first",priority:"normal",timesPerWeek:days.length};
+  // Before the family's first week there is nothing to lay the new subject into, and the week door would wait ten seconds for a
+  // week that is not there and then say "Another device is updating the schedule" (seen on the pretend family, 2026-12-25).
+  // So while the plan has no week at all the door is not asked; the first week's own build lays the notebook.
+  const noWeek=(typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0), door=(typeof _rlwCurrDoor==="function")?_rlwCurrDoor:null;
+  if(noWeek&&door) _rlwCurrDoor=function(){ return []; };
+  try{ ceAddSave(); }catch(e){ try{ dbg("notebook on the week: "+(e&&e.message)); }catch(e2){} }
+  finally{ if(noWeek&&door) _rlwCurrDoor=door; ceAddForm=keepForm; ceAddKid=keepKid; if(typeof afStep!=="undefined") afStep=keepStep; }
+  if(!nbowHas(kid)) return false;
+  const span=(days.join(" ")==="Mon Tue Wed Thu Fri")?"Monday to Friday":days.join(", ");
+  try{ if(typeof gwShowToast==="function") gwShowToast("📓 The Morning Notebook is on "+cap(kid)+"’s week: "+span+", about "+min+" minutes. Change it any time on Curriculum."); }catch(e){}
+  return {days:days,minutes:min};
+}
+// The hooks: each chains to whatever is there.
+const nbowGo0=nbSetupGo;
+nbSetupGo=function(kid){ const r=nbowGo0(kid); if(r===true){ try{ nbowAdd(kid); }catch(e){} } return r; };
+const nbowRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){
+  let h=nbowRow0(kid);
+  try{ if(h&&h.indexOf('onclick="nbSetupGo(')>=0&&nbowWill(kid)){ const add=" It also puts the Morning Notebook on "+esc(cap(kid))+"’s week, about "+nbowMin(kid)+" minutes each school day."; h=h.replace(". Nothing already printed changes,",function(){ return "."+add+" Nothing already printed changes,"; }); } }catch(e){}
+  return h;
+};
+// NBONWEEK_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
