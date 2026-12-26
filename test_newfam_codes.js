@@ -71,7 +71,7 @@ function revert(t) {
     [/\n[^\n]*try\{ (?:_dspDadRaw=v; )?_nfDadDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],   // DSTARTDB: before — try\{ _nfDadDb=
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&val===_pinStr\(APP_PIN_BUILTIN\)\)[^\n]*/, ""],
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&(?:!!val&&)?val===_pinStr\(DAD_PIN_BUILTIN\)\)[^\n]*/, ""],   // DSTARTDB: before — &&val===
-    [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:(?:!APP_PIN\?'<span[^']*'\:)?APP_PIN\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+APP_PIN+'</div></div>';"],
+    [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:(?:!APP_PIN\?'<span[^']*'\:)?PIN_SET_HTML\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+(!HA_IS_HOWE&&String(APP_PIN)===\"" + STARTER + "\"?APP_PIN:PIN_SET_HTML)+'</div></div>';"],   // PINHIDE 2026-12-26: her own PIN isn't printed either, so "the app before" prints only the starter
     [/\(\(typeof nfStarter==="function"&&nfStarter\("dad"\)\)\?"none":\(DAD_PIN\?DAD_PIN:"off"\)\)([^\n]*?)   \/\/ NFCODE[^\n]*/, '(DAD_PIN?DAD_PIN:"off")$1'],
     [/\(\(typeof nfStarter==="function"&&nfStarter\("dad"\)\)\?"not chosen yet — set it in PIN Settings":\(DAD_PIN\?esc\(DAD_PIN\):"off — set it in PIN Settings"\)\):s\[3\];   \/\/ NFCODE[^\n]*/, '(DAD_PIN?esc(DAD_PIN):"off — set it in PIN Settings"):s[3];'],
   ];
@@ -262,7 +262,7 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
     // a second device of the same family
     const B = await N.mk("dev_b"); await N.flush();
     ok("D16 her other device heard it: the built-in opens nothing there, her PIN opens Mom mode, no card", !tryDoor(B, DOORS[0], BUILT.mom).opened && (() => { const x = tryDoor(B, DOORS[0], NEW_MOM); return x.opened && !x.mom; })());
-    ok("D17 PIN Settings now shows her PIN, not \"starter code\"", (() => { N.A.run('haMomOn(); tab="schedule"; schedShowAdmin=true; adminSubTab="settings"; renderSchedule(document.getElementById("content"))'); const h = String(N.A.ctx.document.getElementById("content").innerHTML); return h.indexOf(NEW_MOM) >= 0 && !/starter code/.test(h); })());
+    ok("D17 PIN Settings now says a PIN is set (never its digits), not \"starter code\"", (() => { N.A.run('haMomOn(); tab="schedule"; schedShowAdmin=true; adminSubTab="settings"; renderSchedule(document.getElementById("content"))'); const h = String(N.A.ctx.document.getElementById("content").innerHTML); return h.indexOf(NEW_MOM) < 0 && /set, and not shown here/.test(h) && !/starter code/.test(h); })());   // PINHIDE: before — h.indexOf(NEW_MOM) >= 0
   }
 
   // E. the Dad code, a new family

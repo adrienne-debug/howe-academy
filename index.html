@@ -8998,13 +8998,15 @@ function renderSettings(el,ah){
   pinHtml+='<div class="rules-card-title"><span>&#128272;</span> PIN Settings</div>';
   pinHtml+='<div class="rules-card-arrow">&#9654;</div></div>';
   pinHtml+='<div class="rules-card-body">';
-  pinHtml+='<div class="rules-row"><div class="rules-label">Current PIN</div><div style="font-size:18px;font-weight:700;letter-spacing:6px;font-family:monospace">'+((typeof nfStarter==="function"&&nfStarter("mom"))?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">the starter code — choose your own below</span>':!APP_PIN?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">none yet — choose one below</span>':APP_PIN)+'</div></div>';   // NFCODE: never the built-in digits
+  if(pinLocked()) pinHtml+=PIN_LOCKED_HTML; else {   // PINHIDE
+  pinHtml+='<div class="rules-row"><div class="rules-label">Current PIN</div><div style="font-size:18px;font-weight:700;letter-spacing:6px;font-family:monospace">'+((typeof nfStarter==="function"&&nfStarter("mom"))?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">the starter code — choose your own below</span>':!APP_PIN?'<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">none yet — choose one below</span>':PIN_SET_HTML)+'</div></div>';   // NFCODE: never the built-in digits · PINHIDE: nor Mom's own
   pinHtml+='<div class="rules-row"><div class="rules-label">New PIN</div><input id="new-pin-input" type="text" inputmode="numeric" maxlength="4" placeholder="4 digits" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';
   // 🔑 Dad code — unlocks ONLY the star give/dock on Dad's Day. Blank = off.
   pinHtml+='<div class="rules-row"><div class="rules-label">Dad code <span style="font-weight:600;color:var(--muted);font-size:11px">— lets Dad give stars, nothing else</span></div><input id="dad-pin-set" type="text" inputmode="numeric" maxlength="4" placeholder="'+((typeof nfStarter==="function"&&nfStarter("dad"))?"none":(DAD_PIN?DAD_PIN:"off"))+'" class="rules-time" style="width:100px;text-align:center;font-size:16px;letter-spacing:6px;font-family:monospace"/></div>';   // NFCODE: the hint never shows the built-in Dad code
   pinHtml+='<div class="rules-row"><div class="rules-label"></div><button onclick="saveDadPin()" style="padding:7px 14px;border-radius:9px;border:none;background:#2C5F8A;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Save Dad code</button><span id="dad-pin-save-msg" style="font-size:11px;margin-left:8px"></span></div>';
   pinHtml+='<div style="padding:8px 0"><button onclick="saveNewPin()" style="padding:6px 16px;border-radius:8px;border:none;background:#111827;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Save PIN</button>'+
     '<span id="pin-save-msg" style="font-size:12px;margin-left:10px"></span></div>';
+  }
   pinHtml+='</div></div></div>';
 
   // Adjust Slots card
@@ -9304,7 +9306,16 @@ function dadPinTry(){
   i.value=""; if(e){ e.textContent="Not right — try again."; setTimeout(function(){ if(e) e.textContent=""; },1600); }
 }
 function dadLock(){ if(typeof dswOff==="function") dswOff(); else dadUnlocked=false; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+// PINHIDE_START — PIN Settings never prints Mom's own PIN (2026-12-26). Mom mode stays on for a device (MOMSWITCH), so a child who opened
+// Settings could read the four digits and use them at every door, "Kids use this device" (KIDSDEV) included. The row now says a PIN is set;
+// a forgotten one is changed right below it, as before (that never asked for the old one).
+//   · While "Kids use this device" is on, this device can't change Mom's PIN or the Dad code either: a new PIN typed here would turn that switch off.
+const PIN_SET_HTML='<span style="font-size:12px;font-weight:600;letter-spacing:0;font-family:inherit;color:var(--muted)">set, and not shown here. To change it, type a new one below</span>';
+function pinLocked(){ try{ return typeof kidsDevice==="function"&&kidsDevice(); }catch(e){ return false; } }
+const PIN_LOCKED_HTML='<div id="pin-locked" style="font-size:12.5px;color:var(--muted);line-height:1.5;padding:8px 0">Codes can\'t be seen or changed while "Kids use this device" is on. Turn that off first, or use another device.</div>';
+// PINHIDE_END
 function saveDadPin(){
+  if(pinLocked()) return;   // PINHIDE
   const inp=document.getElementById("dad-pin-set"), msg=document.getElementById("dad-pin-save-msg");
   if(!inp||!msg) return;
   const val=inp.value.trim();
@@ -9317,6 +9328,7 @@ function saveDadPin(){
   inp.value="";
 }
 function saveNewPin(){
+  if(pinLocked()) return;   // PINHIDE
   const inp=document.getElementById("new-pin-input");
   const msg=document.getElementById("pin-save-msg");
   if(!inp||!msg) return;
