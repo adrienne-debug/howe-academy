@@ -5649,6 +5649,7 @@ function haBusyReason(){
     if(typeof mastRecState!=="undefined"&&mastRecState) return "recording";
     if(typeof mstState!=="undefined"&&mstState) return "study sitting";
     if(document.getElementById("wb-view")||document.getElementById("ordblk-dlg")) return "viewer open";
+    if(typeof window!=="undefined"&&typeof window.gfBusy==="function"&&window.gfBusy()) return "gifts saving or open";   // 🎁 GIFTSAVE (Andrew's report 2026-12-25: presents lost to a reload)
     const ov=document.querySelectorAll(".dlg-overlay");
     for(let i=0;i<ov.length;i++){ if(ov[i].style&&ov[i].style.display==="flex") return "dialog open"; }
   }catch(e){}

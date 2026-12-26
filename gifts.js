@@ -17,6 +17,7 @@
 //                            per section — used where that person has no section budget of their own; never adds to any money)
 //   gifts/items/<iid>       {occ, pids:[…], sec, name, status, plan?, paid?, store?, link?, where?, paper?, note?, ts}
 //   gifts/log/<push>        {at, text}
+// GIFTSAVE (Andrew's report 2026-12-25) — a save that doesn't get through is kept on this device and said out loud; see GIFTSAVE_START
 // GIFTS slice 2 (her "Yes, slice 2" 2026-11-20) — the Christmas views, read from the same presents:
 //   ⚖️ Even (the kids side by side: dollars AND number of gifts, her pick) · 🎀 To wrap (by paper) · 📍 Where (by hiding spot) ·
 //   📦 Coming (ordered, by "coming by") · 🛍 Shop (ideas, by store) · 🗄 Closet (presents for no one yet) · 🌙 Eve (the gather list,
@@ -90,8 +91,89 @@ function money(n){n=+n||0;return "$"+n.toFixed(2).replace(/\.00$/,"").replace(/\
 function num(v){v=String(v==null?"":v).replace(/[^0-9.\-]/g,"");return v===""||isNaN(+v)?null:+v;}
 function today(){return (typeof _todayStr==="function")?_todayStr():new Date().toISOString().slice(0,10);}
 function dry(){return typeof _dryRun==="function"&&_dryRun();}
-function write(path,val,op){if(typeof db==="undefined"||!db||dry())return;const r=db.ref(path);if(op==="set")r.set(val);else if(op==="remove")r.remove();else if(op==="push")r.push(val);else r.update(val);}
+function write(path,val,op){svWrite(path,val,op);}   // GIFTSAVE: every save is watched until the server has it
 function log(text){if(gfQuiet){gfQuiet.log=text;return;}const rec={at:Date.now(),text:String(text).slice(0,200)};const d=gfData;(d.log=d.log||{})["local"+rec.at]=rec;write("gifts/log",rec,"push");}
+// GIFTSAVE_START — a save that doesn't get through is kept and said out loud (Andrew's report 2026-12-25: two people saved, then five presents and a
+// bulk ✅ Given were gone after a reload, with no warning). Firebase holds a save in the page's memory until the server has it, so when the
+// connection goes quiet everything looks saved ("✓ Saved", the Live dot) and a reload throws it away. A refused save was never checked either.
+//   · Every write is noted on this device (localStorage ha_gf_out: where, what, and what was there before) and forgotten when the server has it.
+//   · Notes left by an earlier page load go in as soon as the gift list is in, each only where the server still has what this device saw before
+//     the change. Already there, or changed by someone since = the note is dropped, theirs stays. Kept 7 days, as index.html's 📮 OUTBOX does.
+//   · Not on the server after 4 seconds, or refused: a bar at the top of Gifts (and Dad's Gifts) says how many, with Try again. It never names a present.
+//   · window.gfBusy: a new version of the app waits while a save is on its way or a Gifts pop-up is open (haBusyReason).
+// A receipt's photos are too big to note, so the bar asks her to keep the page open for those. Dry run notes and writes nothing.
+const SV_KEY="ha_gf_out",SV_SESS=Date.now().toString(36)+Math.random().toString(36).slice(2,6),SV_SLOW=4000,SV_AGE=7*864e5,SV_BIG=60000;
+let svSnap=null,svN=0,svP={},svNoDb=false,svWarned=false,svTimer=null;   // svSnap = the list as Firebase last gave it · svP {<note id>: {at,L,quiet,kept,no}} saves on their way (no = refused)
+function svLoad(){try{const o=JSON.parse(HA_LS.getItem(SV_KEY)||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{};}catch(e){return {};}}
+function svStore(o){try{if(Object.keys(o).length)HA_LS.setItem(SV_KEY,JSON.stringify(o));else if(HA_LS.removeItem)HA_LS.removeItem(SV_KEY);else HA_LS.setItem(SV_KEY,"{}");return true;}catch(e){return false;}}
+function svForget(id){const o=svLoad();if(o[id]){delete o[id];svStore(o);}}
+function svCanon(v){   // the same value however Firebase hands it back
+  if(v==null)return "null";if(typeof v!=="object")return JSON.stringify(v);
+  const K=Object.keys(v).filter(k=>svCanon(v[k])!=="null").sort();return K.length?"{"+K.map(k=>JSON.stringify(k)+":"+svCanon(v[k])).join(",")+"}":"null";
+}
+function svAt(path){return svSnap&&/^gifts\//.test(path)?svSnap.child(path.slice(6)).val():undefined;}   // undefined = can't tell
+function svLeaves(path,val,op){   // what a write changes: [{p,v,w}] (w = what was there)
+  const L=op==="update"?Object.keys(val||{}).map(k=>({p:path+"/"+k,v:val[k]})):[{p:path,v:op==="remove"?null:val}];
+  return L.map(x=>{const w=svAt(x.p),o={p:x.p,v:x.v===undefined?null:x.v};if(w!==undefined)o.w=w;return o;});
+}
+function svWrite(path,val,op){
+  if(dry())return;if(typeof db==="undefined"||!db){svNoDb=true;svShow();return;}
+  const quiet=path==="gifts/log";let L=op==="push"?null:svLeaves(path,val,op),p=null,err=false;
+  try{const r=db.ref(path);p=op==="set"?r.set(val):op==="remove"?r.remove():op==="push"?r.push(val):r.update(val);}catch(e){err=true;try{console.error("gifts: save failed",e);}catch(x){}}
+  if(!err&&!(p&&typeof p.then==="function"))return;
+  if(!L)L=p&&p.key?[{p:path+"/"+p.key,v:val,w:null}]:[];
+  const id=SV_SESS+"_"+(++svN),txt=JSON.stringify(L),rec=svP[id]={at:Date.now(),L:JSON.parse(txt),quiet,kept:false,no:err};
+  if(L.length&&txt.length<=SV_BIG){const o=svLoad();o[id]={s:SV_SESS,n:svN,at:rec.at,L:rec.L};if(quiet)o[id].q=1;rec.kept=svStore(o);}
+  if(p&&p.then)p.then(()=>{delete svP[id];svForget(id);svShow();},()=>{rec.no=true;svShow();});
+  svShow();
+}
+function svDue(x){   // a noted change → what to do with it now: "send" · "drop" (it's there already, or someone changed it since)
+  if(!/^gifts\//.test(x.p))return "send";
+  const cur=svCanon(svAt(x.p)),it=/^gifts\/items\/([^\/]+)\/./.exec(x.p);
+  if(cur===svCanon(x.v)||(it&&svAt("gifts/items/"+it[1])==null))return "drop";   // a present deleted meanwhile doesn't come back as a scrap
+  return "w" in x&&cur===svCanon(x.w)?"send":"drop";
+}
+function svSend(L){   // → true when something was sent again
+  const up={};let n=0;
+  L.forEach(x=>{if(svDue(x)!=="send")return;n++;
+    if(/^gifts\//.test(x.p))up[x.p.slice(6)]=x.v;
+    else if(/^giftShare\//.test(x.p)){const on=shareAny(x.p.slice(10));svWrite(x.p,on?true:null,on?"set":"remove");}   // Dad's flag follows what's shared now
+    else svWrite(x.p,x.v,x.v==null?"remove":"set");});
+  if(Object.keys(up).length)svWrite("gifts",up,"update");return n>0;
+}
+function svReplay(){   // the list has just come in: what an earlier page load couldn't save
+  if(dry()||!svSnap)return;const o=svLoad(),K=Object.keys(o).filter(k=>o[k]&&o[k].s!==SV_SESS).sort((a,b)=>(o[a].at-o[b].at)||(o[a].n-o[b].n));if(!K.length)return;let n=0;
+  K.forEach(k=>{const e=o[k];if(Date.now()-(e.at||0)<SV_AGE&&Array.isArray(e.L)&&svSend(e.L)&&!e.q)n++;svForget(k);});   // sent again = noted again under this page load
+  if(n)toast("🔁 Put back "+n+" gift change"+(n===1?"":"s")+" that hadn't saved");
+}
+function gfSaveRetry(){
+  const no=Object.keys(svP).filter(k=>svP[k].no);
+  if(no.length)no.forEach(k=>{const e=svP[k];delete svP[k];svSend(e.L);svForget(k);});
+  else try{db.goOffline();db.goOnline();}catch(e){}   // a connection that went quiet: a fresh one sends everything still waiting
+  svShow();try{if(typeof gdRoot!=="undefined"&&gdRoot)gdDraw();else if(!gfEdit)gfDraw();}catch(e){}
+}
+function svText(){   // "" = nothing to say
+  const now=Date.now(),W=Object.keys(svP).map(k=>svP[k]).filter(x=>!x.quiet),no=W.filter(x=>x.no),slow=W.filter(x=>!x.no&&now-x.at>=SV_SLOW),n=no.length||(slow.length?W.length:0),what=n+" gift change"+(n===1?"":"s");
+  if(svNoDb)return "⚠ Not connected. Changes here aren't being saved. Reload the app.";
+  if(!n)return "";const keep=(no.length?no:W).every(x=>x.kept)?"":" Keep this page open until they do.";
+  return no.length?"⚠ "+what+" didn't save."+keep:"⚠ "+what+(n===1?" hasn't":" haven't")+" saved yet. Check the internet."+(keep||" Kept on this device until then.");
+}
+function svPage(){try{return !!(document.querySelector("#gf-page")||document.querySelector("#gd-page"));}catch(e){return false;}}
+function svShow(){
+  try{
+    const t=svText(),here=svPage();let b=document.getElementById("gf-unsaved");
+    if(t&&here){
+      if(!b){b=document.createElement("div");b.id="gf-unsaved";b.setAttribute("role","alert");b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:10000;background:#b91c1c;color:#fff;font:700 13px 'DM Sans',sans-serif;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+        b.innerHTML='<span style="flex:1"></span><button onclick="gfSaveRetry()" style="font:inherit;padding:7px 12px;border:none;border-radius:9px;background:#fff;color:#b91c1c;cursor:pointer">Try again</button>';document.body.appendChild(b);}
+      b.firstChild.textContent=t;b.lastChild.style.display=svNoDb?"none":"";svWarned=true;
+    }else if(b)b.remove();
+    if(!t&&svWarned){svWarned=false;toast("✓ Everything in Gifts is saved now");}
+  }catch(e){}
+  if(!svTimer&&Object.keys(svP).length&&typeof setTimeout==="function")svTimer=setTimeout(()=>{svTimer=null;svShow();},1000);
+}
+function gfBusy(){return Object.keys(svP).length>0||(svPage()&&!!(gfEdit||(typeof gdEdit!=="undefined"&&gdEdit)||Object.keys(gfPrcD).length));}
+Object.assign(window,{gfSaveRetry,gfBusy});
+// GIFTSAVE_END
 function toast(m){if(gfQuiet){gfQuiet.msg=m;return;}if(typeof gwShowToast==="function")gwShowToast(m);}
 function slug(t){return String(t||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"x";}
 function newId(node,base){let id=base,n=2;const o=gfData[node]||{};while(o[id])id=base+"-"+(n++);return id;}
@@ -2339,7 +2421,7 @@ function gfDadLock(){   // index.html: he left the page, the screen slept, or 5 
   let mom=false;try{mom=typeof momHere==="function"&&momHere();}catch(e){}
   if(mom||!gfOn)return;   // Mom's own Gifts on this device keeps its listener
   try{if(typeof db!=="undefined"&&db){const r=db.ref("gifts");if(r&&typeof r.off==="function")r.off();}}catch(e){}
-  gfData={};gfLoaded=false;gfOn=false;
+  gfData={};gfLoaded=false;gfOn=false;svSnap=null;
 }
 window.renderGiftsDad=function(el,ah){
   if(!el)return;
@@ -3331,7 +3413,7 @@ function gfPaint(){
 function gfListen(){
   if(gfOn)return;gfOn=true;
   if(typeof db==="undefined"||!db){gfLoaded=true;return;}
-  db.ref("gifts").on("value",s=>{const first=!gfLoaded;gfData=s.val()||{};gfLoaded=true;try{if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&!gfEdit&&!prcPatch())gfDraw();}catch(e){}
+  db.ref("gifts").on("value",s=>{const first=!gfLoaded;svSnap=s&&typeof s.child==="function"?s:null;gfData=s.val()||{};gfLoaded=true;if(first)svReplay();/* GIFTSAVE */try{if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&!gfEdit&&!prcPatch())gfDraw();}catch(e){}
     dadOnData();   // GIFTS_DAD: Dad's own view (only ever mounted after his code) repaints too
     if(first)nowRepaint();
     try{if(typeof window.snGiftRepaint==="function")window.snGiftRepaint();}catch(e){}});   // GIFTS_REMIND: Home Base asked before gifts/ was in → its 🔴 NOW lines, once
