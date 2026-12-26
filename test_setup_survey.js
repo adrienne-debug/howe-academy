@@ -61,9 +61,11 @@ function boot(o) {
   S.svmRowOf = (u, id) => ({ reading: "reading", numbers: "math", science: "science" })[u && u.family] || "";
   S.svmRowsFor = g => S.SVM_ROWS.map(r => ({ key: r[0], units: r[0] === "math" && g ? [{ id: "m", name: "Math Fluency Path", stage: 1 }] : [] }));
   S.gruGrade = k => (S.gru[k] ? S.grades[k] : "");
-  S.gruPlan = k => (S.gru[k] || []).filter(p => { const a = S.svySubject(k, p.row); return a === "ours"; });
-  S.gruGo = k => { calls.push(["units", k, S.gruPlan(k).map(p => p.name)]); return true; };
-  S.pkuPlan = k => (S.pku[k] || []).slice(); S.pkuGo = k => { calls.push(["pkunits", k, S.pkuPlan(k).map(p => p.name)]); return true; };
+  const enrol = (k, pl) => pl.forEach(p => { const u = S.unitStudies[p.id] = S.unitStudies[p.id] || { title: p.name }; u.enrolled = u.enrolled || {}; u.enrolled[k] = true; });
+  S.gruMsg = {}; S.pkuMsg = {}; S.slow = o.slow || null; S.timers = []; if (o.slow) S.setTimeout = fn => { S.timers.push(fn); };
+  S.gruPlan = k => (S.gru[k] || []).filter(p => { const a = S.svySubject(k, p.row); return a === "ours"; }).map(p => Object.assign({ id: p.name }, p)).filter(p => !((S.unitStudies[p.id] || {}).enrolled || {})[k]);
+  S.gruGo = k => { const pl = S.gruPlan(k); calls.push(["units", k, pl.map(p => p.name)]); if (S.slow) { S.gruMsg[k] = "Starting\u2026"; S.slow.push(() => { enrol(k, S.slowDrop ? pl.slice(1) : pl); S.gruMsg[k] = "Started"; }); } else enrol(k, pl); return true; };
+  S.pkuPlan = k => (S.pku[k] || []).slice(); S.pkuGo = k => { calls.push(["pkunits", k, S.pkuPlan(k).map(p => p.name)]); enrol(k, S.pkuPlan(k)); return true; };
   S.paceKidRowHtml = kids => "<kid-row>"; S.saMomDayHtml = () => "<stage-notes>";
   S.rfSavedBy = o.rf || {}; S.rfSaved = k => S.rfSavedBy[k] || {}; S.rfOn = k => S.rfSaved(k).on !== false;
   S.NBLADDER_NAMES = { reading: "📖 Reading passages", number: "🔢 Number thinking", reasoning: "🧠 Thinking puzzles", words: "📖 Word of the day", language: "✏️ Language — spelling, capitals, usage" };
@@ -241,6 +243,38 @@ console.log("\nA subject planned for another grade");
   S.notebookSettings.sam.setup.subjects = { math: "own" }; ok("a row on \"our own\" ignores its level", !plan("sam").some(x => x.id === "frac"));
   S.T.svy = S.T.svyNew(); S.F.svyPickSubject(0, "math", "ours"); S.F.svyPickLevel(0, "math", "3"); S.T.svySave();
   ok("back on the child\u2019s grade clears the saved level", updates[1][1]["notebookSettings/sam/setup/level/math"] === null); }
+
+console.log("\nTwo new children: one after another");
+{ const slow = [], G = [{ name: "Math Fluency Path", row: "math" }, { name: "Science Starters", row: "science" }];
+  const t = boot({ kids: ["ann", "eli"], grades: { ann: "5", eli: "5" }, gru: { ann: G, eli: G }, slow });
+  const { S, calls } = t; S.T.svy = S.T.svyNew(); S.T.svySave();
+  const starts = () => calls.filter(c => c[0] === "units").map(c => c[1]).join();
+  ok("the first child\u2019s start is asked; the second waits", starts() === "ann" && S.timers.length === 1);
+  ok("the last screen says the units are starting", /Ann:<\/b>[^<]*starting the units/.test(S.T.svyHtml()) && /Eli:<\/b>[^<]*starting the units/.test(S.T.svyHtml()));
+  S.timers.shift()();
+  ok("still waiting while the first child\u2019s units are not there", starts() === "ann" && S.timers.length === 1);
+  slow.shift()(); S.timers.shift()();
+  ok("then the second child is started", starts() === "ann,eli");
+  ok("the first child\u2019s line names what really started", /Ann:<\/b>[^<]*started Math Fluency Path, Science Starters\./.test(S.T.svyHtml()));
+  S.slowDrop = true; slow.shift()(); S.timers.shift()();
+  ok("a unit that did not start is said plainly, not named as started", /Eli:<\/b>[^<]*started Science Starters\. <span[^>]*>1 of 2 units did not start/.test(S.T.svyHtml()), S.T.svyHtml().slice(-700)); }
+{ const slow = [], G = [{ name: "Math Fluency Path", row: "math" }];
+  const t = boot({ kids: ["ann", "eli"], grades: { ann: "5", eli: "5" }, gru: { ann: G, eli: G }, slow });
+  const { S, calls } = t; S.T.svy = S.T.svyNew(); S.T.svySave(); S.T.svy = null;
+  slow.shift()(); S.timers.shift()();
+  ok("closing the sheet does not stop the second child\u2019s start", calls.filter(c => c[0] === "units").map(c => c[1]).join() === "ann,eli"); }
+
+console.log("\nThe notebook builder is not loaded yet");
+{ const t = boot({ kids: ["ann"], grades: { ann: "1" }, nbPlan: { ann: { type: "lib12", todo: true, label: "1st\u20132nd" } }, gru: { ann: [{ name: "Math Fluency Path", row: "math" }] } });
+  const { S, calls, updates } = t; let done = null, asked = 0; S.haLoadNotebooksLib = () => { asked++; return { then: (a) => { done = a; } }; };
+  S.T.svy = S.T.svyNew(); S.T.svy.step = 4;
+  ok("Save waits for it and writes nothing yet", S.T.svySave() === true && asked === 1 && updates.length === 0 && calls.length === 0 && /Getting ready/.test(S.T.svyHtml()));
+  ok("a second tap while waiting does nothing", S.T.svySave() === false && asked === 1);
+  S.HoweNotebooks = {}; done();
+  ok("once it is there, Save goes through with the notebook and the units", updates.length === 1 && calls.some(c => c[0] === "notebook") && calls.some(c => c[0] === "units"));
+  const t2 = boot({ kids: ["ann"], grades: { ann: "1" } }); let d2 = null; t2.S.haLoadNotebooksLib = () => ({ then: (a, b) => { d2 = b; } });
+  t2.S.T.svy = t2.S.T.svyNew(); t2.S.T.svySave(); d2();
+  ok("if it cannot load, Save still saves the answers (it asks once)", t2.updates.length === 1); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
