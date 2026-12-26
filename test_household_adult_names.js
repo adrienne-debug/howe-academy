@@ -61,7 +61,8 @@ const BEFORE = {}; let stripErr = "";
 Object.keys(SRC).forEach(f => { try { BEFORE[f] = strip(f, SRC[f]); } catch (e) { stripErr += String(e) + " "; BEFORE[f] = SRC[f]; } });
 ok("strip runs in every file (" + Object.keys(SLICE).map(f => f + " " + SLICE[f].length).join(", ") + ")", !stripErr, stripErr);
 const TRACE = /HHNAMES|haAdult/;
-ok("stripped: no trace of the slice left in any file", Object.keys(BEFORE).every(f => !TRACE.test(BEFORE[f])), Object.keys(BEFORE).filter(f => TRACE.test(BEFORE[f])));
+const noEC = (f, t) => f === "index.html" ? require("./test_fixtures/earned_checks_out.js").out(t) : t;   // EARNCHECK (2026-12-26) came later and asks haAdult (typeof-guarded) for the parents' names: left out of this look
+ok("stripped: no trace of the slice left in any file", Object.keys(BEFORE).every(f => !TRACE.test(noEC(f, BEFORE[f]))), Object.keys(BEFORE).filter(f => TRACE.test(noEC(f, BEFORE[f]))));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "hhnames-"));
 Object.keys(BEFORE).forEach(f => fs.writeFileSync(path.join(TMP, f), BEFORE[f]));
 
