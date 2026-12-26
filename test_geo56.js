@@ -61,7 +61,7 @@ const names = (w, u, n) => w._ustCards(u, n).map(c => c._dk + "|" + c.name);
 console.log("── 1. wiring ──");
 const c0 = src.indexOf("// GEO56_START"), c1 = src.indexOf("// GEO56_END"), blk = src.slice(c0, c1), code = blk.replace(/^\/\/.*$/gm, "");
 ok("one GEO56 block, dated, inside the STARTER_UNITS block, right after GEOMAPS", c0 > src.indexOf("// STARTER_UNITS_START") && c1 > c0 && c1 < src.indexOf("// STARTER_UNITS_END") && src.indexOf("// GEO56_START", c0 + 1) < 0 && /2026-12-25/.test(blk) && src.indexOf("// GEOMAPS_END\n") + "// GEOMAPS_END\n".length === c0);
-ok("the block is the whole change to index.html: taken out, no g56 / G56_ / GEO56 is left, and a tree without it is returned as it is", !/g56[A-Z]|G56_(?:ALSO|LAKES?_|MAIN|PICK|REGION_|STAGES|TIME_|WORDS)|GEO56/.test(OLD) && FIX.out(OLD) === OLD && OLD.length === src.length - (c1 + "// GEO56_END\n".length - c0) && OLD !== src);
+ok("the block is the whole change to index.html: taken out, no g56 / G56_ / GEO56 is left, and a tree without it is returned as it is", !/g56[A-Z]|G56_(?:ALSO|LAKES?_|MAIN|PICK|REGION_|STAGES|TIME_|WORDS)|GEO56/.test(OLD) && FIX.out(OLD) === OLD && OLD.length === require(path.join(DIR, "test_fixtures", "side_seq_out.js")).out(src).length - (c1 + "// GEO56_END\n".length - c0) && OLD !== src);   // ➡ SIDESEQ (2026-12-25) sits right after and is taken out first
 ok("the block writes nothing (no db.ref / .set( / .update( / storage) and names no kid", !/db\.ref\(|\.set\(|\.update\(|\.remove\(|HA_LS|localStorage/.test(blk) && !/\b(Julian|Lincoln|Ellis|Lucy|Sara|Sarah|Caleb|Taylor|Andrew|Makenzie|Melanie)\b/.test(code));
 ok("no 🔀 in the block or in the notebook block", blk.indexOf("\u{1F500}") < 0 && nbSrc.slice(nbSrc.indexOf("// NB_GEO56_START"), nbSrc.indexOf("// NB_GEO56_END")).indexOf("\u{1F500}") < 0);
 ok("it wraps the four helpers of the 3rd–4th stages, each keeping the one before", ["g56AddWas=geomAdd", "g56NextWas=geoxNext", "g56PickWas=geomPickHtml", "g56NbWas=geomNbDeck"].every(t => code.split(t).length === 2));
@@ -121,7 +121,7 @@ console.log("── 4. keeping the place; the 5th–6th stages in order ──")
   const w3 = world(), u3 = fresh(w3); startAt(w3, 18); w3.unitStageMoveUp(UNIT, "kid", undefined, 16);
   ok("started on 18, Mom picks 16 from the menu: ➡ next is 17 (the next one not yet given), and 18 is not given twice", w3.unitStageStatus(u3, "kid").next.n === 17 && (() => { allOn(w3, u3, 16); w3.unitStageMoveUp(UNIT, "kid"); allOn(w3, u3, 17); w3.unitStageMoveUp(UNIT, "kid"); return u3.kidStage.kid.stage === 19; })(), u3.kidStage.kid);
   const w4 = world(), u4 = fresh(w4); startAt(w4, 12);
-  ok("a child who started on a 3rd–4th side stage is as before: ➡ goes to the path (Stage 1), both menus offered", w4.unitStageStatus(u4, "kid").next.n === 1 && offered(w4, u4).indexOf(16) >= 0 && offered(w4, u4).indexOf(13) >= 0);
+  ok("a child who started on a 3rd–4th side stage goes on to the next 3rd–4th stage (➡ SIDESEQ, 2026-12-25; it was the path's Stage 1), both menus offered (13 is ➡'s own now, so the 3rd–4th menu starts at 14)", w4.unitStageStatus(u4, "kid").next.n === 13 && offered(w4, u4).indexOf(16) >= 0 && offered(w4, u4).indexOf(14) >= 0 && offered(w4, u4).indexOf(13) < 0);
   const w0 = world({ src: OLD }), u0 = fresh(w0), w5 = world(), u5 = fresh(w5); startAt(w0, 3); startAt(w5, 3);
   ok("another unit is untouched, and for stages 1–15 ➡ is what it was", w5.unitStageStatus(u5, "kid").next.n === w0.unitStageStatus(u0, "kid").next.n); }
 

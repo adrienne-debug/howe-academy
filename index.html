@@ -48940,13 +48940,31 @@ function utsPageHTML(){
   return h+'</div>';
 }
 // ── 📚 All units ──
+// UNITNBLABEL_START — 📓 the Units tab stops saying "notebook off" on a unit whose pages do print (Adrienne 2026-12-25, to
+// the list of what holds brand-new families back: "lets get the brand new families scores up on these"). The walks as a
+// brand-new 3rd–4th and 5th–6th family, 2026-12-25: 18 of 20 units read "📓 notebook off" while their pages were in the printed
+// week. The switch only decides whether a unit prints its own block on the notebook's Unit Studies page. A ready-made path
+// (a unit with stages) that comes with that block off comes that way on purpose: the notebook's own pages follow its cards
+// (Grammar, Telling time, Maps and my state …). So for such a unit, while its block is still off, the tab says "own pages"
+// instead of "off". The switch itself works as before (a tap turns the unit's block on), and any other unit (a family's
+// own, a unit with no stages, a contest unit whose cards live outside its record and no notebook page reads, one that
+// comes with its block on and Mom turned off) reads "off" as before.
+// Read only: nothing here writes anything. No unit is named here: the rule reads each ready-made unit's own record.
+let _unblShip=null;   // {starter id: true} — the ready-made paths that come with their block off (built once)
+function unblOwn(u){
+  if(!u||u.nbInsert!==false||!u.starter||typeof STARTER_UNITS==="undefined") return false;
+  if(!_unblShip){ _unblShip={}; Object.keys(STARTER_UNITS).forEach(function(id){ try{ const c=STARTER_UNITS[id](); if(c&&!c._shell&&!c.cardsInCode&&c.stages&&c.stages.length&&c.nbInsert===false) _unblShip[id]=true; }catch(e){} }); }
+  return _unblShip[String(u.starter)]===true;
+}
+function unblTip(u){ return unblOwn(u)?"This unit does not print a block on the Unit Studies page, because the notebook\u2019s own pages follow its cards. Tap to print the unit\u2019s block as well.":"In the kids\u2019 printed notebooks"; }
+// UNITNBLABEL_END
 function utsRowHTML(u,isMom){
   const enrolled=utsRoster().filter(k=>(u.enrolled||{})[k]);
   const nbOn=(u.nbInsert!==false);
   let h='<div data-uts-row="'+utsEsc(u.id)+'" onclick="openUnit(\''+utsJ(u.id)+'\')" style="background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer">';
   h+='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">'+(u.emoji||"\u{1F4D8}")+'</span><span style="flex:1;min-width:0;font-size:15px;font-weight:800;color:#1f2937;overflow-wrap:anywhere">'+utsEsc(u.title||u.id)+'</span>';
-  if(isMom) h+='<button onclick="event.stopPropagation();unitToggleNbInsert(\''+utsJ(u.id)+'\')" title="In the kids\u2019 printed notebooks" style="flex-shrink:0;padding:4px 9px;border-radius:9px;border:1.5px solid '+(nbOn?'#86efac':'var(--border)')+';background:'+(nbOn?'#f0fdf4':'#fff')+';color:'+(nbOn?'#15803d':'#b45309')+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4D3} '+(nbOn?'on':'off')+'</button>';
-  else if(!nbOn) h+='<span style="font-size:10px;color:#b45309;font-weight:700">\u{1F4D3} off</span>';
+  if(isMom) h+='<button onclick="event.stopPropagation();unitToggleNbInsert(\''+utsJ(u.id)+'\')" title="'+utsEsc(unblTip(u))+'" style="flex-shrink:0;padding:4px 9px;border-radius:9px;border:1.5px solid '+(nbOn?'#86efac':'var(--border)')+';background:'+(nbOn?'#f0fdf4':'#fff')+';color:'+(nbOn?'#15803d':unblOwn(u)?'#374151':'#b45309')+';font-size:10.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4D3} '+(nbOn?'on':unblOwn(u)?'own pages':'off')+'</button>';   // 📓 UNITNBLABEL: a path the notebook's own pages follow does not read "off"
+  else if(!nbOn&&!unblOwn(u)) h+='<span style="font-size:10px;color:#b45309;font-weight:700">\u{1F4D3} off</span>';
   h+='</div>';
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:7px">'+utsDecks(u).map(d=>'<span style="background:#f3f4f6;border-radius:8px;padding:2px 8px;font-weight:700">'+utsEsc(d.key)+' \u00B7 '+utsCards(d).length+'</span>').join("")+'</div>';
   const st=utsSchedState(u);
@@ -48993,7 +49011,7 @@ function utsKidHTML(kid,isMom){
     if(typeof envtKidCardsHtml==="function") inner+=envtKidCardsHtml(u,kid,isMom);   // 📝 ENVTEST: station check-ins (pre / post / 🎓)
     const bits=[]; const ow=utsOwCount(kid,u); const nbDays=utsNbDays(kid,u); const cw=utsClaimsWaiting(kid,u);
     if(ow&&typeof owList==="function"){ const dk=utsDecks(u)[0]; const go=(typeof mhqSetKid==="function"&&typeof mhqOpenDeck==="function"&&dk)?'onclick="mhqSetKid(\''+utsJ(kid)+'\');mhqOpenDeck(\''+utsJ(dk.key)+'\');if(typeof showTab===\'function\')showTab(\'mastery\')" ':''; bits.push('<span '+go+'style="padding:3px 9px;border-radius:9px;background:#ede9fe;color:#5b21b6;font-size:10.5px;font-weight:800;'+(go?'cursor:pointer':'')+'">\u{1F4DD} Our words '+ow+'</span>'); }
-    bits.push('<span style="padding:3px 9px;border-radius:9px;background:'+(u.nbInsert!==false?'#f0fdf4':'#f3f4f6')+';color:'+(u.nbInsert!==false?'#15803d':'#9ca3af')+';font-size:10.5px;font-weight:700">\u{1F4D3} notebook '+(u.nbInsert!==false?'on':'off')+(nbDays.length?' \u00B7 '+utsEsc(nbDays.join(", ")):'')+'</span>');
+    bits.push('<span style="padding:3px 9px;border-radius:9px;background:'+((u.nbInsert!==false||unblOwn(u))?'#f0fdf4':'#f3f4f6')+';color:'+((u.nbInsert!==false||unblOwn(u))?'#15803d':'#9ca3af')+';font-size:10.5px;font-weight:700">\u{1F4D3} '+(unblOwn(u)?'notebook: own pages':'notebook '+(u.nbInsert!==false?'on':'off'))+(nbDays.length?' \u00B7 '+utsEsc(nbDays.join(", ")):'')+'</span>');
     if(cw) bits.push('<span style="padding:3px 9px;border-radius:9px;background:#fffbeb;color:#b45309;font-size:10.5px;font-weight:800">\u270B '+cw+' waiting for Mom</span>');
     inner+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">'+bits.join("")+'</div>';
     h+=card(inner); });
@@ -64892,6 +64910,29 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[G56_REGION_DECK]={main:"Read the name of the region; they say where in the world it is and name a country in it, then flip to check. Find it on a world map and run a finger around it. Two at a time.",kid:"Say where it is, then flip!"};
   STARTER_HOWTO[G56_LAKES_DECK]={main:"Read the name; they say which continent it is on, then flip to check. Find it on a world map together. Two at a time.",kid:"Say the continent, then flip!"}; }
 // GEO56_END
+// SIDESEQ_START — ➡ a child STARTED on a grade's side stages of the Geography Path goes through them in order (Adrienne
+// 2026-12-25, to the list of what holds brand-new families back: "lets get the brand new families scores up on these"). The
+// walk as a brand-new 3rd–4th family, 2026-12-25: a new 3rd grader is started on Stage 12, Map skills, and the next stage "by
+// itself" was Stage 1, the continents; Landforms, US regions and My state never came unless Mom picked each from the menu.
+// And for the 5th–6th stages the order was already written for ➡, but the stage that starts BY ITSELF after a drill saved the
+// stage it came from as the child's "place on the path", so after one move (16 → 17) there was no next stage at all.
+//   · A child who started on a side stage that belongs to a grade band (stage.pick) and has no place on the path goes on to
+//     the next stage of the same band that they have not been given, in order (12 → 13 → 14 → 15; 16 → … → 21), and to the
+//     path's first stage after the last one, as before.
+//   · A saved "came from" that is itself a side stage is not a place on the path, so it is read as none. That also mends a
+//     child the by-itself move already left without a next stage. Nothing is rewritten: this only reads.
+//   · A child who came to a side stage FROM the path (stages 1–10) keeps their place and goes back with ➡, exactly as before.
+//     So does every other unit. Nothing in this block writes anything.
+const sseqNextWas=geoxNext;
+geoxNext=function(u,ks,next,kid){
+  if(!u||!ks||!(u.starter===GEO_UNIT_ID||u.id===GEO_UNIT_ID)) return sseqNextWas(u,ks,next,kid);
+  const cur=Number(ks.stage), sd=_ustStageDef(u,cur)||{}; if(!sd.sideOnly) return sseqNextWas(u,ks,next,kid);
+  let k2=ks;
+  if(ks.from!=null){ const fd=_ustStageDef(u,Number(ks.from)); if(fd&&fd.sideOnly){ k2=Object.assign({},ks); delete k2.from; } }
+  const was=sseqNextWas(u,k2,next,kid); if(k2.from!=null||!sd.pick) return was;
+  return _ustStagesWithCards(u).find(s=>s.sideOnly&&s.pick===sd.pick&&s.n>cur&&!_geoxGiven(u,kid,s.n))||was;
+};
+// SIDESEQ_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain
