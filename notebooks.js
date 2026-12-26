@@ -733,6 +733,9 @@
   //  • Step 4 (her words 2026-12-24: "a learning page I want the kids to do daily like Lincoln and Ellis", and the plan's
   //    "certain days or once a week"): a set may name its days, days:["monday","wednesday"]. It prints on those days only, in
   //    order, and its place moves on by the days it really printed. No days named = every school day, as before.
+  //  • Step 5 (her words 2026-12-24: "let's add this into a custom brain break page like Lucy", "for like Julian and for all
+  //    kids"): kind "fun" is a set of fun pages (coloring, mazes, puzzles). It rides right behind the day's Brain break page
+  //    (beside it: the built-in page stays) on the set's days; a notebook with no brain break gets it after its own pages.
   // Pictures are data URIs or https only; a title is the family's own words and is escaped. Nothing here reads or writes saved data.
   var MYP_THEME = { accent: "#2563eb", ink: "#0f172a", muted: "#64748b", font: "'DM Sans','Nunito',Arial,sans-serif", bg: "#eff6ff" };
   function mypEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -741,7 +744,7 @@
   // the sets this build may print: on, a daily set, with an id
   function mypSets(ctx) {
     return mypList(ctx && ctx.myPages).filter(function (s) {
-      return s && typeof s === "object" && s.on !== false && (s.kind == null || s.kind === "daily") && /^[A-Za-z0-9_-]{1,40}$/.test(String(s.id == null ? "" : s.id));
+      return s && typeof s === "object" && s.on !== false && (s.kind == null || s.kind === "daily" || s.kind === "fun") && /^[A-Za-z0-9_-]{1,40}$/.test(String(s.id == null ? "" : s.id));
     });
   }
   function mypStudentPage(S, d, wk) {
@@ -769,19 +772,22 @@
     return Object.assign({}, ctx, { _myp: { wk: wk, dates: dates, sets: sets.map(function (s) {
       var total = parseInt(s.total, 10); if (!(total > 0)) total = Object.keys((s.pages && s.pages.day) || {}).length;
       var own = mypList(s.days).filter(function (d) { return NB_TAG_DAYS.indexOf(d) >= 0; });   // step 4: days:["monday","wednesday"] = only those days; none named = every school day
-      return { id: String(s.id), title: String(s.title == null || s.title === "" ? "My pages" : s.title), src: s, total: total, days: own.length ? own : null, start: total > 0 ? dgStart(s.cursor, wk, total) : 0, byDay: {}, order: [], ns: [], over: 0 };
+      return { id: String(s.id), title: String(s.title == null || s.title === "" ? "My pages" : s.title), src: s, total: total, fun: s.kind === "fun", days: own.length ? own : null, start: total > 0 ? dgStart(s.cursor, wk, total) : 0, byDay: {}, order: [], ns: [], over: 0 };
     }) } });
   }
   // one school day's pages, every set in turn; a day asked for twice gets the same page twice
-  function mypDayPages(ctx, M, day, tag) {
+  function mypDayPages(ctx, M, day, tag, fun, only) {   // fun: true = the fun sets, false = the learning sets, null = both; only: just these sets
     var out = [];
-    M.sets.forEach(function (S) {
+    (only || M.sets).forEach(function (S) {
+      if (fun != null && S.fun !== fun) return;
       if (S.start < 1) return;   // before this set started (or an empty set): nothing prints, nothing is stored
       if (S.days && S.days.indexOf(day) < 0) return;   // step 4: a set with its own days rests on the others, and skips no page
       var n = S.byDay[day];
       if (n == null) { n = S.start + S.order.length; if (n > S.total) { S.over++; return; } S.byDay[day] = n; S.order.push(day); S.ns.push(n); }
       var imgs = (S.src.pages && S.src.pages.day) || {};
-      out.push(tag(ctx, mypStudentPage(S, { day: day, date: String(M.dates[day] || ""), n: n, url: imgs[n] || imgs[String(n)] || "" }, M.wk), day, "📎 " + S.title));
+      var pg = tag(ctx, mypStudentPage(S, { day: day, date: String(M.dates[day] || ""), n: n, url: imgs[n] || imgs[String(n)] || "" }, M.wk), day, "📎 " + S.title);
+      if (S.fun) { S.made = S.made || {}; S.made[day] = pg; }
+      out.push(pg);
     });
     return out.join("\n\n");
   }
@@ -789,8 +795,8 @@
     var mypTag0 = nbTag;
     nbTag = function (ctx, html, day, name) {   // the day's own page, then the sets' pages for that day
       var out = mypTag0(ctx, html, day, name), M = ctx && ctx._myp;
-      if (!M || name !== "Daily page" || typeof html !== "string" || !html || NB_TAG_DAYS.indexOf(day) < 0) return out;
-      var more = mypDayPages(ctx, M, day, mypTag0);
+      if (!M || (name !== "Daily page" && name !== "Brain break") || typeof html !== "string" || !html || NB_TAG_DAYS.indexOf(day) < 0) return out;
+      var more = mypDayPages(ctx, M, day, mypTag0, name === "Brain break");   // step 5: a fun set rides with the brain break, a learning set with the Daily page
       return more ? out + "\n\n" + more : out;
     };
   }
@@ -804,8 +810,14 @@
     var M = ctx && ctx._myp; if (!M || !out || typeof out.student !== "string") return out;
     var res = Object.assign({}, out), cursors = {}, warnings = [], keys = [];
     var days = nbCalendarDays(M.dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(M.dates, d); }));
-    if (!M.sets.some(function (S) { return S.order.length; })) {   // no daily page in this notebook: the week's pages go after its own pages
-      var late = days.map(function (d) { return mypDayPages(ctx, M, d, nbTag); }).filter(Boolean).join("\n\n");
+    M.sets.forEach(function (S) {   // a day with two brain break pages (some notebooks have a second one) keeps the fun page once
+      if (!S.fun || !S.made) return;
+      Object.keys(S.made).forEach(function (d) { var cut = "\n\n" + S.made[d], at = res.student.indexOf(cut), more = at < 0 ? -1 : res.student.indexOf(cut, at + cut.length);
+        while (more >= 0) { res.student = res.student.slice(0, more) + res.student.slice(more + cut.length); more = res.student.indexOf(cut, at + cut.length); } });
+    });
+    var idle = M.sets.filter(function (S) { return !S.order.length; });   // a set the notebook had no place for (no daily page, or no brain break for a fun set): its week goes after the notebook's own pages
+    if (idle.length) {
+      var late = days.map(function (d) { return mypDayPages(ctx, M, d, nbTag, null, idle); }).filter(Boolean).join("\n\n");
       if (late) res.student = mypInsert(res.student, late);
     }
     M.sets.forEach(function (S) {
@@ -21364,6 +21376,37 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">This notebook is built from the 📚 page library for ' + lbEsc(LB_BAND_WORD[o.band] || o.band) + '. The daily pages list ' + lbEsc(o.name) + '’s own cards from the board; everything else comes from the settings named below.</div>\n' +
       lbCard(lbLabel("This week") + rows) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
   }
+  // GUIDEFLOW_START — the parent guide's first page flows onto a second page when its list is too long for one (found on the
+  // 2026-12-25 walk as a brand-new 5th–6th family, after her "lets get the brand new families scores up on these": with 19–20 units
+  // on, every unit adds a row to "This week", the list ran 136–283 px past the bottom of the page and its last rows were lost).
+  // The page is a fixed letter page that hides what runs over, so the list is cut here, by a count of the lines each row will
+  // take: what fits stays on the first page, the rest prints on a page of its own right behind it ("continued"). A list that
+  // fits prints exactly as before, one page, byte for byte. Every block that adds rows wraps lbGuidePage and passes its rows down,
+  // so this sits right under the page itself and sees the whole list. Print only: nothing is saved, no setting, no database.
+  var GFL_FIRST = 770, GFL_NEXT = 830, GFL_CHARS = 100;   // px of rows a page holds (the first has the intro line) · letters a row's line holds
+  function gflRowPx(l) {
+    var t = String(l && l[1] || "").replace(/<[^>]+>/g, "").replace(/&[a-z#0-9]+;/gi, "x");
+    return 7 + 17 * Math.max(1, Math.ceil(t.length / GFL_CHARS));
+  }
+  function gflSplit(lines) {   // → [[rows of page 1], [rows of page 2], …]; one group when everything fits
+    var out = [[]], used = 0;
+    (lines || []).forEach(function (l) {
+      var h = gflRowPx(l), cur = out[out.length - 1], room = out.length === 1 ? GFL_FIRST : GFL_NEXT;
+      if (cur.length && used + h > room) { out.push([l]); used = h; } else { cur.push(l); used += h; }
+    });
+    return out;
+  }
+  var gflGuide0 = lbGuidePage;
+  lbGuidePage = function (o) {
+    var parts = gflSplit(o && o.lines);
+    if (parts.length < 2) return gflGuide0(o);
+    var row = function (l) { return '<div style="display:flex;gap:8px;font-size:11.5px;line-height:1.45;color:' + LB_INK + ';padding:3px 0;border-bottom:1px solid ' + lbT().GP + ';"><span style="flex-shrink:0;width:22px;">' + l[0] + '</span><span>' + l[1] + '</span></div>'; };
+    return gflGuide0(Object.assign({}, o, { lines: parts[0] })) + parts.slice(1).map(function (rows) {
+      return '\n' + lbPage("Parent guide — Week " + o.wn, "Parent guide · for the grown-up", lbEsc(o.name) + " — this week’s pages, continued", "Week " + o.wn, lbEsc(o.weekDates || ""),
+        lbCard(lbLabel("This week, continued") + rows.map(row).join("")) + '\n<div style="flex:1;min-height:0;"></div>\n', ["Parent guide · Not for the child", "Week " + o.wn]);
+    }).join("");
+  };
+  // GUIDEFLOW_END
   // ── slice 2 (2026-12-13, Andrew: "whats next"; the coordinator's ask: give 2nd grade the calendar, All About Me and My Words pages
   // without changing the 1st-grade notebook): the 1st–2nd band's own pages, in the library look. They share the data with the
   // 1st-grade notebook's pages (monthGridInfo / monthGridHtml, SEASONS, the sight-word week luWordsWeek, the Spelling page) — only

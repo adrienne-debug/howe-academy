@@ -3523,6 +3523,10 @@ will get". One card, one home.
 - Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
 - Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
   `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
+- 2026-12-25, 5th–6th follow-up (Adrienne: "make sure all is hooked up to the lower subjects"): eleven rows added after the new
+  stages were compared back by back. Geography + Science: equator, elevation, glacier. Geography + Vocabulary: coast, cliff.
+  Science + Vocabulary: climate, variable, evidence, melt, migrate, transparent. valley and habitat gained their Vocabulary twin.
+  Not rows (same word, another meaning): effort, reflect, switch, grow, solid. 50 rows.
 
 ## VOCAB56
 
@@ -3972,3 +3976,14 @@ level 4 (`MEMTAP_LEVEL`), through the path's own `memwWrite`. No by heart piece 
 (the line goes inside `#gradeunits-row`), so the setup survey's "start" step turns it on too. The grades come from `gruGrade`,
 so it does nothing until the button serves 5th and 6th grade (GRADE56). Level 4 is my pick, one under the grown-up page's rule of thumb.
 - Fixture `test_fixtures/mem_tap_out.js`; `test_mem_path.js` and `test_grade_units.js` take it out first. Test: `test_mem_tap.js`.
+
+## GUIDEFLOW
+
+(New block in notebooks.js, 2026-12-25, right under the base `lbGuidePage`.) Found on the walk as a brand-new 5th–6th family:
+with 19–20 units on, the parent guide's first page ("this week's pages") ran 136–283 px past the bottom and its last rows were
+lost. The block wraps `lbGuidePage` at the bottom of the wrap chain, so it sees every row the other blocks add. `gflSplit` counts
+each row's height from its letters (`gflRowPx`: 7 + 17 px a line of `GFL_CHARS` letters) and cuts the list at `GFL_FIRST` px for
+the first page and `GFL_NEXT` px for each further one; the rest prints on a page titled "…this week's pages, continued".
+- A list that fits is one page, byte for byte as before. Print only: nothing is saved.
+- A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
+- Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
