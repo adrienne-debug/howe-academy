@@ -14,6 +14,7 @@
  *  (h) step 3, answer keys (her words 2026-12-24: "if it has answer keys … show the side by side … and link them up"): the key
  *      pages on the form, saved as pictures; the first match spread evenly; the builder prints the week's key pages in the
  *      parent book only; 🔑 Check the key shows a page beside its key and − + moves that page and the ones after it
+ *  (i) step 4, the days: Mon to Fri on each set's row; a tap saves the one field; the builder prints on those days only
  */
 "use strict";
 process.env.TZ = "America/New_York";
@@ -45,7 +46,7 @@ ok("every database call is one of these, each at one path", JSON.stringify(refs)
   'db.ref("notebookSettings/"+kid+"/myPages/"+id).remove', 'db.ref("notebookSettings/"+kid+"/myPages/"+id).set', 'db.ref("notebookSettings/"+kid+"/myPages/"+id+"/"+field).set'].sort()), refs);
 ok("no whole-node write, one update (only the key fields that changed), no transaction, no Storage", (C.match(/db\.ref\(/g) || []).length === refs.length && (C.match(/\.update\(/g) || []).length === 1 && /db\.ref\("notebookBooks\/"\+S\.book\+"\/keyOf"\)\.update\(changed\)/.test(C) && !/\.transaction\(|firebase\.storage|db\.ref\("(notebookSettings|notebookBooks|notebookBookPages)"\)/.test(C));
 ok("every write sits behind db and dry run", (C.match(/db&&!_dryRun\(\)/g) || []).length === 3 && /if\(typeof db==="undefined"\|\|!db\|\|_dryRun\(\)\)\{ mywSay\(D,"Not connected/.test(C));
-ok("every tap is Mom only", ["function mywKeyOpen(kid,id){ if(!momHere()) return;", "function mywKeyShift(delta){\n  if(!momHere()) return;", "function mywToggle(kid,id){\n  if(!momHere()) return;", "function mywStep(kid,id,delta){\n  if(!momHere()) return;", "function mywRemove(kid,id){\n  if(!momHere()) return;", "async function mywPick(input,kid){\n  if(!momHere()) return;", "const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;"].every((s) => blk.indexOf(s) >= 0));
+ok("every tap is Mom only", ["function mywDay(kid,id,day){\n  if(!momHere()) return;", "function mywKeyOpen(kid,id){ if(!momHere()) return;", "function mywKeyShift(delta){\n  if(!momHere()) return;", "function mywToggle(kid,id){\n  if(!momHere()) return;", "function mywStep(kid,id,delta){\n  if(!momHere()) return;", "function mywRemove(kid,id){\n  if(!momHere()) return;", "async function mywPick(input,kid){\n  if(!momHere()) return;", "const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;"].every((s) => blk.indexOf(s) >= 0));
 ok("nothing runs on load: no listener, no interval, no redraw of the whole app, no dialogs", !/addEventListener|\.on\(|renderAll|setInterval|alert\(|confirm\(|prompt\(/.test(C));
 ok("the shuffle emoji is not used", blk.indexOf("\u{1F500}") < 0);
 ok("the builder reads the shape the block hands over", /ctx\.myPages/.test(nbSrc) && /out\.myPages\.cursors|res\.myPages = \{ cursors: cursors \}/.test(nbSrc) && /dgStart: dgStart/.test(nbSrc));
@@ -82,7 +83,7 @@ function world() {
     "var haNbContext=function(kid){ __W.base.ctx++; return {kid:kid, weekNum:'week'+__W.wk}; };\n" +
     "var nbDgPrefetch=async function(kid){ __W.base.pre++; };\nvar nbWkDgFetch=async function(kid,ctx){ __W.base.wkf++; };\n" +
     "var nbDgPersistCursor=function(kid,out){ __W.base.per++; };\nvar nbWkCarry=function(ctx,out,again,wk){ return out?Object.assign({},ctx,{carried:wk}):ctx; };\n" + blk +
-    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
+    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywDay,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
     "S:function(){ return notebookSettings; }, setS:function(v){ notebookSettings=v; }, B:function(){ return notebookBooks; }, setB:function(v){ notebookBooks=v; }, cache:function(){ return nbBookPageCache; }, clearCache:function(){ nbBookPageCache={}; }," +
     "draft:function(){ return _mywDraft; }, setTab:function(v){ tab=v; }, ctx:function(k){ return haNbContext(k); }, pre:function(k){ return nbDgPrefetch(k); }, wkf:function(k,c){ return nbWkDgFetch(k,c); }, per:function(k,o){ return nbDgPersistCursor(k,o); }, carry:function(c,o,a,w){ return nbWkCarry(c,o,a,w); } };", ctx);
   // the app's listeners: what is saved comes back as the app's own copy
@@ -301,6 +302,33 @@ const nums = (h) => { const out = [], re = /base64,PAGE(\d+)END/g; let m; while 
     W.writes.length = 0; T.mywKeyOpen("ellis", plain.id); ok("and its check screen does not open", T.key() === null);
     T.mywRemove("ellis", id); T.mywRemove("ellis", id);
     ok("Remove takes the key pictures with the book (the whole book's pictures, one path)", W.writes.some((w) => w[0] === "remove" && w[1] === "notebookBookPages/" + id) && !W.store.notebookBookPages[id] && !!W.store.notebookBookPages[plain.id]);
+  }
+
+  console.log("(i) the days");
+  { const X = world(), W = X.W, T = X.T;
+    await W.add("lucy", "Maps.pdf", 12);
+    const id = Object.keys(W.store.notebookSettings.lucy.myPages)[0], path = "notebookSettings/lucy/myPages/" + id + "/days";
+    const chips = (h) => (h.match(/<div class="myw-days"[\s\S]*?<\/div>/) || [""])[0], onDays = (h) => (chips(h).match(/background:#2563eb;color:#fff[^>]*>(\w+)</g) || []).map((x) => x.slice(-4, -1));
+    ok("a new set prints every school day: five day buttons, all on, nothing saved for it", onDays(T.mywCardHtml("lucy")).join() === "Mon,Tue,Wed,Thu,Fri" && /Prints on/.test(T.mywCardHtml("lucy")) && !("days" in W.store.notebookSettings.lucy.myPages[id]) && T.ctx("lucy").myPages[0].days === null);
+    W.writes.length = 0; T.mywDay("lucy", id, "tuesday"); T.mywDay("lucy", id, "thursday");
+    ok("a tap turns a day off: one field, one write each, in week order", W.writes.length === 2 && W.writes.every((w) => w[0] === "set" && w[1] === path) && JSON.stringify(W.writes[1][2]) === JSON.stringify(["monday", "wednesday", "friday"]) && onDays(T.mywCardHtml("lucy")).join() === "Mon,Wed,Fri");
+    W.sync();
+    ok("read back from the saved copy", JSON.stringify(T.mywList("lucy")[0].days) === JSON.stringify(["monday", "wednesday", "friday"]) && JSON.stringify(T.ctx("lucy").myPages[0].days) === JSON.stringify(["monday", "wednesday", "friday"]));
+    await T.pre("lucy");
+    const o = NB.generate("lucy", ctxFor("lucy", "", W, { myPages: T.ctx("lucy").myPages }));
+    ok("the builder prints pages 1 to 3 that week, and the place moves on by three", JSON.stringify(nums(o.student)) === "[1,2,3]" && o.myPages.cursors[id].adv === 3);
+    W.writes.length = 0; T.per("lucy", o); W.wk = 19;
+    ok("the place is saved, and next week the card says page 4", W.writes.length === 1 && /cursor$/.test(W.writes[0][1]) && /page 4<\/b> of 12/.test(T.mywCardHtml("lucy")));
+    W.writes.length = 0; T.mywStep("lucy", id, 1);
+    ok("+ counts a week as the set's own three days", JSON.stringify(W.writes[0][2]) === JSON.stringify({ week: 19, day: 5, adv: 3, from: 18 }));
+    W.writes.length = 0; T.mywDay("lucy", id, "monday"); T.mywDay("lucy", id, "wednesday");
+    ok("down to one day: that day's button is switched off, a tap on it does nothing", onDays(T.mywCardHtml("lucy")).join() === "Fri" && /disabled title="The last day left/.test(chips(T.mywCardHtml("lucy"))) && (() => { const n = W.writes.length; T.mywDay("lucy", id, "friday"); return W.writes.length === n; })());
+    W.writes.length = 0; ["monday", "tuesday", "wednesday", "thursday"].forEach((d) => T.mywDay("lucy", id, d));
+    ok("all five back on: the field is cleared, not kept as a list", W.writes.length === 4 && W.writes[3][1] === path && W.writes[3][2] === null && !("days" in W.store.notebookSettings.lucy.myPages[id]) && T.mywList("lucy")[0].days === null);
+    W.writes.length = 0; T.mywDay("lucy", id, "sunday"); T.mywDay("lucy", "nosuch", "monday");
+    ok("a day that is not a school day, or a set that is not there: nothing", !W.writes.length);
+    W.mom = false; T.mywDay("lucy", id, "monday"); ok("not Mom: nothing", !W.writes.length && T.mywList("lucy")[0].days === null); W.mom = true;
+    W.dry = true; T.mywDay("lucy", id, "monday"); ok("?dryrun=1: nothing reaches the database", !W.writes.length); W.dry = false;
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");

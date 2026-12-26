@@ -145,5 +145,28 @@ console.log("(g) a family's words and pictures are made safe");
   ok("a page with no usable picture prints a plain note and the grown-up is told which", /did not load — do this page from the book or the file/.test(o.student) && (o.warnings || []).some((w) => /no picture loaded for page 1, 2, 4 /.test(w)), o.warnings);
 }
 
+console.log("(h) step 4: a set with its own days");
+{
+  const dayOfPages = (h, id) => { const out = {}; h.split('<div class="page"').forEach((pg) => { const d = /^ data-nb-day="([^"]*)"/.exec(pg), n = new RegExp("base64,SET" + id + "x(\\d+)END").exec(pg); if (d && n) out[d[1]] = +n[1]; }); return out; };
+  const mw = setOf("mw", "Maps", null, { days: ["monday", "wednesday"] });
+  for (const [kid, grade] of [["ann", "1"], ["lucy", ""], ["julian", ""], ["zed", ""]]) {
+    const o = NB.generate(kid, ctxFor(kid, grade, { myPages: [mw], nbPageTags: true }));
+    ok(kid + ": Monday and Wednesday only, pages 1 and 2, no page skipped; the place moves on by two", JSON.stringify(dayOfPages(o.student, "mw")) === JSON.stringify({ monday: 1, wednesday: 2 }) && JSON.stringify(o.myPages.cursors.mw) === JSON.stringify({ week: 18, day: 1, adv: 2, from: 18 }), [dayOfPages(o.student, "mw"), o.myPages]);
+  }
+  const wk2 = NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("mw", "Maps", { week: 18, day: 1, adv: 2, from: 18 }, { days: ["monday", "wednesday"] })] }, 19));
+  ok("next week goes on at page 3", JSON.stringify(nums(wk2.student, "mw")) === "[3,4]");
+  const once = NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("fr", "Friday fun", null, { days: ["friday"] }), setOf("mr", "Math review")] }));
+  ok("a once a week set beside an every day set: one page and five", JSON.stringify(nums(once.student, "fr")) === "[1]" && JSON.stringify(nums(once.student, "mr")) === "[1,2,3,4,5]" && once.myPages.cursors.fr.adv === 1 && once.myPages.cursors.mr.adv === 5);
+  ok("the key follows the days printed", /this week: page 1–2/.test(NB.generate("ann", ctxFor("ann", "1", { myPages: [mw] })).parent));
+  const short = NB.generate("ann", ctxFor("ann", "1", { myPages: [mw] }, 18, ["tuesday", "wednesday", "thursday"]));
+  ok("a week without one of its days prints on the day it has", JSON.stringify(nums(short.student, "mw")) === "[1]" && short.myPages.cursors.mw.adv === 1);
+  const none = NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("fr", "Friday fun", null, { days: ["friday"] })] }, 18, ["monday", "tuesday"]));
+  ok("a week with none of its days prints nothing of it and stores no place", nums(none.student, "fr").length === 0 && !none.myPages);
+  const base = both(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("mr", "Math review")] })));
+  for (const d of [null, undefined, [], {}, ["someday"], "monday", ["monday", "tuesday", "wednesday", "thursday", "friday"]]) {
+    ok("days " + JSON.stringify(d) + ": every school day, as before", both(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("mr", "Math review", null, { days: d })] }))) === base);
+  }
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

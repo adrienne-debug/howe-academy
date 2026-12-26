@@ -75640,7 +75640,10 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 //     place a print lands on is saved with the Daily Grams place, so next week goes on from there.
 // Every write is one path: a page picture, the book's record, the set's record, or one field of it. Mom only (the place after a
 // print is saved by whoever built the week, as for Daily Grams), never in ?dryrun=1. Nothing is read or written on load.
-// Not in this step: fun pages, the page of boxes. A page a family bought stays in that family's own app data.
+// Step 4, the days (the plan's "certain days or once a week"; her go 2026-12-25): each set's row has Mon Tue Wed Thu Fri. A tap
+// saves notebookSettings/<kid>/myPages/<id>/days = the days left on (the field is cleared when all five are on). The builder
+// prints the set on those days only and skips no page.
+// Not built yet: fun pages, the page of boxes. A page a family bought stays in that family's own app data.
 // Step 3, answer keys (her words 2026-12-24: "if it has answer keys like I do for Ellis and Lincoln, for it to show the side by
 // side … and link them up for them, so it could go into the parent part of the notebook"): the add form also takes "the answer
 // key is pages … to …". The key pages are pictures at notebookBookPages/<book>/ans/<k>, the book's record gains keys (how many)
@@ -75660,9 +75663,22 @@ function mywList(kid){
     if(s.kind!=null&&s.kind!=="daily") return;   // another kind is a later step's
     const meta=(notebookBooks||{})[s.book]; if(!meta||meta.myPages!==true) return;
     const total=parseInt(meta.days,10); if(!(total>0)) return;
-    out.push({ id:id, book:String(s.book), on:s.on===true, cursor:(s.cursor&&typeof s.cursor==="object")?s.cursor:null, title:String(meta.title||"My pages"), total:total, keys:Math.max(0,Math.min(MYW_KEYMAX,parseInt(meta.keys,10)||0)), keyOf:(meta.keyOf&&typeof meta.keyOf==="object")?meta.keyOf:null });
+    out.push({ id:id, book:String(s.book), on:s.on===true, cursor:(s.cursor&&typeof s.cursor==="object")?s.cursor:null, title:String(meta.title||"My pages"), total:total, days:mywDaysOf(s.days), keys:Math.max(0,Math.min(MYW_KEYMAX,parseInt(meta.keys,10)||0)), keyOf:(meta.keyOf&&typeof meta.keyOf==="object")?meta.keyOf:null });
   });
   return out;
+}
+// step 4, the set's own days: null = every school day; else the days named, in week order
+const MYW_DAYS=[["monday","Mon"],["tuesday","Tue"],["wednesday","Wed"],["thursday","Thu"],["friday","Fri"]];
+function mywDaysOf(v){ try{ const list=Array.isArray(v)?v:(v&&typeof v==="object")?Object.keys(v).map(function(k){ return v[k]; }):[];
+  const own=MYW_DAYS.map(function(d){ return d[0]; }).filter(function(d){ return list.indexOf(d)>=0; }); return (own.length&&own.length<MYW_DAYS.length)?own:null; }catch(e){ return null; } }
+// how many pages a full week uses: the school days of the week being built, or the set's own days if fewer
+function mywWeekLen(S){ const n=nbDgWeekLen(); return (S&&S.days)?Math.max(1,Math.min(n,S.days.length)):n; }
+// a tap on a day: on or off for this set. The last day left cannot be turned off (the switch pauses a set); all five = the field is cleared
+function mywDay(kid,id,day){
+  if(!momHere()) return; const S=mywFind(kid,id); if(!S||!MYW_DAYS.some(function(d){ return d[0]===day; })) return;
+  const all=MYW_DAYS.map(function(d){ return d[0]; }), now=S.days||all, next=all.filter(function(d){ return d===day?now.indexOf(d)<0:now.indexOf(d)>=0; });
+  if(!next.length) return;
+  mywPut(kid,id,"days",next.length===all.length?null:next); mywRedraw();
 }
 function mywFind(kid,id){ return mywList(kid).find(function(S){ return S.id===id; })||null; }
 // the page the week being built starts at (notebooks.js owns the rule); 0 = this week is before the set started
@@ -75675,8 +75691,9 @@ function mywKeepLocal(){ try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(note
 // one field of one set that is already saved (never makes a set)
 function mywPut(kid,id,field,val){
   const m=mywRaw(kid); if(!m[id]||typeof m[id]!=="object") return false;
-  m[id][field]=val; mywKeepLocal();
-  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/myPages/"+id+"/"+field).set(val); }catch(e){}   // one field, one path
+  if(val===null) delete m[id][field]; else m[id][field]=val;
+  mywKeepLocal();
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("notebookSettings/"+kid+"/myPages/"+id+"/"+field).set(val); }catch(e){}   // one field, one path (null clears the field)
   return true;
 }
 function mywFrom(old,wk){ const f=old?parseInt(old.from,10):0, w=old?parseInt(old.week,10):0; return f>0?Math.min(f,wk):(w>0?Math.min(w,wk):wk); }
@@ -75685,14 +75702,14 @@ function mywToggle(kid,id){
   if(!S.on){   // back on: go on from the page after the last one built, not from where the calendar would be by now
     const c=S.cursor, wk=nbTargetWkNum(), cw=c?parseInt(c.week,10):0;
     if(c&&cw>0&&wk>cw){ const d=parseInt(c.day,10)||1, adv=(c.adv==null||isNaN(parseInt(c.adv,10)))?5:Math.max(0,parseInt(c.adv,10));
-      mywPut(kid,id,"cursor",{week:wk,day:Math.max(1,Math.min(S.total,d+adv)),adv:nbDgWeekLen(),from:mywFrom(c,wk)}); }
+      mywPut(kid,id,"cursor",{week:wk,day:Math.max(1,Math.min(S.total,d+adv)),adv:mywWeekLen(S),from:mywFrom(c,wk)}); }
   }
   mywPut(kid,id,"on",!S.on); mywRedraw();
 }
 function mywStep(kid,id,delta){
   if(!momHere()) return; const S=mywFind(kid,id); if(!S) return;
   const wk=nbTargetWkNum(), cur=mywStart(S,wk), day=Math.max(1,Math.min(S.total,(cur<1?1:cur)+(parseInt(delta,10)||0)));
-  mywPut(kid,id,"cursor",{week:wk,day:day,adv:nbDgWeekLen(),from:mywFrom(S.cursor,wk)}); mywRedraw();
+  mywPut(kid,id,"cursor",{week:wk,day:day,adv:mywWeekLen(S),from:mywFrom(S.cursor,wk)}); mywRedraw();
 }
 function mywKeep(){ _mywAsk=""; mywRedraw(); }
 function mywRemove(kid,id){
@@ -75854,6 +75871,9 @@ function mywCardHtml(kid){
         '<div style="flex:1;min-width:0">'+
           '<div style="font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.35">'+esc(S.title)+' <span style="font-weight:600;font-size:11px;color:var(--muted)">· '+S.total+' page'+(S.total===1?'':'s')+(S.keys?' · answer key, '+S.keys+' page'+(S.keys===1?'':'s'):'')+'</span></div>'+
           '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:2px">'+where+(S.keys?' The week’s key pages print at the end of the parent book.':'')+'</div>'+
+          '<div class="myw-days" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px"><span style="font-size:11px;font-weight:800;color:#1f2937;margin-right:2px">Prints on</span>'+
+            MYW_DAYS.map(function(d){ const on=!S.days||S.days.indexOf(d[0])>=0, last=on&&S.days&&S.days.length===1;
+              return '<button '+(last?'disabled':'onclick="mywDay('+call+',\''+d[0]+'\')"')+' title="'+(last?'The last day left. Use the switch to pause the set.':on?'On. Tap to skip this day':'Off. Tap to print on this day')+'" style="padding:4px 9px;border-radius:20px;border:1.5px solid '+(on?'#2563eb':'#d1d5db')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#6b7280')+';font-size:11px;font-weight:800;cursor:'+(last?'default':'pointer')+';'+F+'">'+d[1]+'</button>'; }).join("")+'</div>'+
           ((S.keys&&!keyOpen)?'<button onclick="mywKeyOpen('+call+')" style="margin-top:6px;padding:5px 10px;border-radius:8px;border:1.5px solid #bfdbfe;background:#fff;color:#1d4ed8;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🔑 Check the key</button>':'')+
           (keyOpen?mywKeyHtml(S):'')+
           (asked?'<div style="margin-top:7px;padding:7px 9px;border-radius:9px;background:#fef2f2;border:1.5px solid #fecaca;font-size:11.5px;line-height:1.45;color:#7f1d1d">Remove <b>'+esc(S.title)+'</b> and its page pictures for good? '+
@@ -75899,7 +75919,7 @@ function mywDayAns(S){ const o={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf
 function mywAnsMeta(S){ const o={}; for(let n=1;n<=S.total;n++){ const k=mywKeyOf(S,n); if(!k) continue; if(!o[k]) o[k]={first:n,last:n}; else o[k].last=n; } return o; }
 function mywCtx(kid){
   return mywList(kid).filter(function(S){ return S.on; }).map(function(S){
-    return { id:S.id, title:S.title, kind:"daily", on:true, total:S.total, cursor:S.cursor, dayAns:mywDayAns(S), ansMeta:mywAnsMeta(S), pages:mywCache(S.book) }; });
+    return { id:S.id, title:S.title, kind:"daily", on:true, total:S.total, cursor:S.cursor, days:S.days, dayAns:mywDayAns(S), ansMeta:mywAnsMeta(S), pages:mywCache(S.book) }; });
 }
 // the pictures a week will print: a week of pages from where each set stands (cached for the session)
 async function mywFetch(kid,wk){
