@@ -9579,7 +9579,7 @@ function mpDatesPill(pad){   // 🎂 PEOPLEDATES (her ask + "Yes, two doors" 202
 // HOLIDAYSAVE_START — 🎄 "Set aside $___ for Christmas this month?" (Andrew's ask 2026-12-26). The question, its sums and its one record
 // (holidaySave/) are in holidaysave.js, lazy like gifts.js. Here: who may see it (hsvOn: Mom mode on, never Dad's link, 💰 Budget not switched
 // off), the loader, and the 🔴 NOW row. The red number's list asks through hbAlertItems. gifts/ is still never read by this page.
-// Hidden on a device the kids use (KIDSDEV's kidsDevice(), its own pull request), even in Mom mode: it names the Christmas savings.
+// Hidden on a device the kids use (🧒 KIDSDEV), even in Mom mode: it names the Christmas savings.
 function hsvOn(){ try{ return momHereReal()&&!_kioskD()&&areaOn("budget")&&!(typeof kidsDevice==="function"&&kidsDevice()); }catch(e){ return false; } }
 function hsvReady(){ if(!hsvOn()) return false; if(window.hsvQ) return true; hsvLoad(); return false; }
 function hsvLoad(){
