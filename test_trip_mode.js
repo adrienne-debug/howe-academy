@@ -94,7 +94,7 @@ async function world(o) {
   const clock = S.makeClock(new Date(2027, 0, 3, 0, 0, 30).getTime()); clock.boot = clock.now; const sched = S.makeScheduler(clock);
   const db = HW.archBlind(HW.guarded(S.makeDb(tree(o), clock, sched)));
   let seed = 20270116; const M = Object.create(Math); M.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const A = S.bootDevice({ name: o.name || "A", dev: "devA", db, clock, sched, family: FX.family, indexPath: o.base ? BASE_PATH : INDEX, globals: Object.assign({ Math: M }, o.globals || {}) });
+  const A = S.bootDevice({ name: o.name || "A", dev: "devA", db, clock, sched, family: FX.family, indexPath: o.index || (o.base ? BASE_PATH : INDEX), globals: Object.assign({ Math: M }, o.globals || {}) });
   A.momOn(); await sched.run(clock.now + 60000); A.fn("dayRollCheck")(); await sched.run(clock.now + 180000);
   const W = { A, db, clock, sched, R: e => A.run(e), html: {} };
   W.at = async (iso, h, m) => { await sched.run(clock.now); const p = iso.split("-").map(Number); clock.now = new Date(p[0], p[1] - 1, p[2], h || 0, m || 0, 0).getTime();
@@ -292,7 +292,8 @@ const postKeys = W => Object.keys(W.html).filter(t => t.slice(0, 10) >= W.sh.end
 
   // ── 6. baseline: no trip, no trav — this tree minus TRIPMODE ──
   console.log("6. no trip, no trav: identical to this tree with TRIPMODE taken out");
-  { const run = async (base) => { const W = await world({ name: base ? "base" : "now", base, trav: false });
+  { fs.writeFileSync(BASE_PATH + ".now.html", require("./test_fixtures/weekend_chores_out.js").out(SRC)); process.on("exit", () => fs.rmSync(BASE_PATH + ".now.html", { force: true }));   // WKNDCAD (2026-12-26, a 🔥 streak kept over a weekend) is out of BASE with NDLATE: taken out here too
+    const run = async (base) => { const W = await world({ name: base ? "base" : "now", base, trav: false, index: base ? "" : BASE_PATH + ".now.html" });
       for (const d of days("2027-01-03", "2027-01-17")) { await W.at(d, 7, 0); await W.draw(d + " am"); await W.at(d, 20, 30);
         const skip = ({ "2027-01-05": ["Brush teeth", "Feed the fish"], "2027-01-06": ["Brush teeth", "Feed the fish", "Clean the cage"], "2027-01-07": ["Brush the dog"], "2027-01-12": ["Scoop the litter", "Take your vitamin"], "2027-01-13": ["Scoop the litter", "Take your vitamin", "Unload the dishwasher"] })[d] || [];
         if (d !== "2027-01-09" && d !== "2027-01-14") await W.tickAll(skip); await W.draw(d + " pm"); }

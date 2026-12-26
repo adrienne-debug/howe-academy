@@ -153,12 +153,15 @@ const mixHH = (mode, L) => () => O.household(mode, { extra: h => { const lv = { 
   h.levels = { cleaning: { current: L } }; } });
 const writes = (w, m) => w.since(m).map(l => l.op + " " + l.path + " " + (l.keys || []).slice().sort().join(","));
 const isoN = n => { const d = new Date(2026, 10, 16 + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
+// WKNDCAD (2026-12-26: an every-N-days chore is no longer "late" on both weekend days, on the 📅 Schedule card too) is not in 3d275fac: 4 runs
+// this tree with it taken out (test_weekend_chores.js checks it)
+const IDX_NW = path.join(os.tmpdir(), "house_movelv_nw_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, require("./test_fixtures/weekend_chores_out.js").out(SRC)); TMP.push(IDX_NW);
 async function replay(mode, L, days, index, hjs) {
   const S = await mkApp(mode, mixHH(mode, L)(), index, hjs), shots = [];
   for (let n = 0; n < days; n++) { const d = new Date(2026, 10, 16 + n), dn = DN[d.getDay()], at = (h) => S.w.at(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, 0);
     await at(7); shots.push(J(W.lists(S.B, { days: [dn] })));
     await at(16); for (const k of ["kid_a", "kid_b", "kid_c"]) { S.B.run("(function(){ const st=rtStepsFor('chores','" + k + "',false,'" + dn + "')||[]; const i=st.findIndex(function(s){ return s&&s.house; }); if(i>=0) toggleRtStep('chores','" + k + "',i); })()"); await S.w.flush(); }
-    await at(18); shots.push((index ? (x => x) : require("./test_fixtures/done_on_a_date_out.js").noBtn)(J(W.lists(S.B, { days: [dn] })) + S.A.run("if(typeof hlvOn==='function') hlvOn=function(){ return false; }; try{ hhRender(); }catch(e){} ['kid_a','kid_b','kid_c','mom'].map(function(w){ hpSel=w; return hpPersonHTML().replace(typeof hoCardHTML==='function'?hoCardHTML():'',''); }).join('')"))); }   // DONEON (2026-12-04): today's ✓ Done… buttons are not in 3d275fac · HEALTHLEAVES (2026-12-07): not in 3d275fac either; its gate off here (hlvOn), which test_health_leaves_house.js checks is byte for byte the app before
+    await at(18); shots.push((index && index !== IDX_NW ? (x => x) : require("./test_fixtures/done_on_a_date_out.js").noBtn)(J(W.lists(S.B, { days: [dn] })) + S.A.run("if(typeof hlvOn==='function') hlvOn=function(){ return false; }; try{ hhRender(); }catch(e){} ['kid_a','kid_b','kid_c','mom'].map(function(w){ hpSel=w; return hpPersonHTML().replace(typeof hoCardHTML==='function'?hoCardHTML():'',''); }).join('')"))); }   // DONEON (2026-12-04): today's ✓ Done… buttons are not in 3d275fac · HEALTHLEAVES (2026-12-07): not in 3d275fac either; its gate off here (hlvOn), which test_health_leaves_house.js checks is byte for byte the app before
   const H = J(S.w.get("houseDay") || {});
   return { shots, writes: writes(S.w, 0).join("\n"), tree: J(S.w.db.tree.root), moved: H.split('"why":"moved"').length - 1, done: H.split('"done":{').length - 1 }; }
 
@@ -196,7 +199,7 @@ const noQ = s0 => ["HOUSEQUIET", "HOUSEMIXSET", "GROWNUPCYCLE_UI", "ANIMALS"].re
 console.log("\n── 4 · the whole app, everyone at one level, chores at mixed levels: = " + WAS + " ──");
 if (HAVE_BASE) for (const mode of ["off", "preview", "on"]) for (const L of [1, 2, 3]) {
   if (mode !== "on" && L === 3) continue;   // off / preview never read the plan for lists; levels 1 and 2 cover them
-  const N = await replay(mode, L, 14, undefined, noQ(HJS)), B0 = await replay(mode, L, 14, BASE, BHJS), lab = mode + " · everyone at Level " + L;   // HOUSEQUIET: noQ
+  const N = await replay(mode, L, 14, IDX_NW, noQ(HJS)), B0 = await replay(mode, L, 14, BASE, BHJS), lab = mode + " · everyone at Level " + L;   // HOUSEQUIET: noQ
   const badDay = N.shots.map((s, i) => unLS(s) === B0.shots[i] ? null : isoN(i >> 1) + (i & 1 ? " 18:00" : " 07:00")).filter(Boolean);
   ok(lab + " · every kid's lists, Mom's and Dad's, Mom's 👤 By person, twice a day for 14 days = " + WAS, badDay.length === 0, badDay.slice(0, 3));
   ok(lab + " · every write, in order (" + N.writes.split("\n").length + ") = " + WAS, N.writes === B0.writes, (() => { const x = N.writes.split("\n"), y = B0.writes.split("\n"); const i = x.findIndex((l, j) => l !== y[j]); return [i, x[i], y[i]]; })());
