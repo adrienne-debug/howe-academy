@@ -53,7 +53,7 @@ console.log("\n# the switch");
   ok("no Firebase read or write", !w.writes.length && !w.reads.length && !/db\.ref|firebase\./.test(cut("KIDSDEV_START", "KIDSDEV_END")));
   w.full = true; c.kidsDevTap(); ok("storage full: it says the switch is still off", c.kidsDevice() === false && w.toasts.length === 1);
   w.full = false; w.renders = 0; w.win.storage({ key: "pretend:ha_kids_device" }); w.win.storage({ key: "other" }); ok("turned on in another tab: this one redraws", w.renders === 1);
-  c.hhWords = () => true; ok("a home with no kids doesn't get the card", c.kidsDevCardHTML() === "");
+  c.haHome = () => true; ok("a home with no kids doesn't get the card", c.kidsDevCardHTML() === "");
   ok("Settings draws it", /pinHtml\+=\(typeof kidsDevCardHTML==='function'\)\?kidsDevCardHTML\(\)/.test(SRC));
 }
 
@@ -77,7 +77,6 @@ console.log("\n# index.html: every way in");
   delete w.LS.ha_kids_device; c.giftsLoad(); ok("off again: it loads", w.scripts.length === 1 && /gifts\.js/.test(w.scripts[0]));
   const bud = SRC.slice(SRC.indexOf("function renderMPBudget(el)"), SRC.indexOf("// 💰 ESA grant — esa.js's own balance"));
   ok("the Overview's Gifts card asks", /kidsDevice\(\)\)\)[^\n]*\n  h\+=card\('gifts'/.test(bud));
-  ok("the Month's 🎂 marks ask", /typeof gfPdCalMarks==='function'&&!\(typeof kidsDevice==="function"&&kidsDevice\(\)\)/.test(SRC));
 }
 
 console.log("\n# gifts.js reads nothing while it is on");
@@ -89,7 +88,7 @@ console.log("\n# gifts.js reads nothing while it is on");
   delete w.LS.ha_kids_device;
   ok("off: the lines are there", c.giftNowLines().some(r => /to wrap/.test(r.text)) && w.reads.indexOf("gifts") >= 0);
   c.mpSubView = "gifts"; c.renderGifts(w.nodes.content, ""); ok("off: the page is there", /Christmas Zed/.test(w.nodes.content.innerHTML));
-  c.kidsDevTap(); ok("turned on with gifts in memory: dropped, and the listener stops", Object.keys(c._gfTest.data()).length === 0 && w.offs.indexOf("gifts") >= 0 && c.giftNowLines().length === 0);
+  c.kidsDevTap(); ok("turned on with gifts in memory: dropped, and the listener stops", Object.keys(c._gfTest.data()).length === 0 && w.offs.indexOf("gifts") >= 0 && c.giftNowLines().length === 0 && Object.keys(c.gfPdCalMarks(2026, 12)).length === 0);
   w.nodes.content.innerHTML = "other page"; c._gfTest.draw(); ok("a late redraw can't bring them back", w.nodes.content.innerHTML === "other page");
   ok("nothing written", w.writes.length === 0);
 }
