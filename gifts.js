@@ -100,14 +100,14 @@ function log(text){if(gfQuiet){gfQuiet.log=text;return;}const rec={at:Date.now()
 // GIFTSAVE_START — a save that doesn't get through is kept and said out loud (Andrew's report 2026-12-25: two people saved, then five presents and a
 // bulk ✅ Given were gone after a reload, with no warning). Firebase holds a save in the page's memory until the server has it, so when the
 // connection goes quiet everything looks saved ("✓ Saved", the Live dot) and a reload throws it away. A refused save was never checked either.
-//   · Every write is noted on this device (localStorage ha_gf_out: where, what, and what was there before) and forgotten when the server has it.
+//   · Every write (but the log's lines) is noted on this device (localStorage ha_gf_out: where, what, and what was there before) and forgotten when the server has it.
 //   · Notes left by an earlier page load go in as soon as the gift list is in, each only where the server still has what this device saw before
 //     the change. Already there, or changed by someone since = the note is dropped, theirs stays. Kept 7 days, as index.html's 📮 OUTBOX does.
 //   · Not on the server after 4 seconds, or refused: a bar at the top of Gifts (and Dad's Gifts) says how many, with Try again. It never names a present.
 //   · window.gfBusy: a new version of the app waits while a save is on its way or a Gifts pop-up is open (haBusyReason).
 // A receipt's photos are too big to note, so the bar asks her to keep the page open for those. Dry run notes and writes nothing.
 const SV_KEY="ha_gf_out",SV_SESS=Date.now().toString(36)+Math.random().toString(36).slice(2,6),SV_SLOW=4000,SV_AGE=7*864e5,SV_BIG=60000;
-let svSnap=null,svN=0,svP={},svNoDb=false,svWarned=false,svTimer=null;   // svSnap = the list as Firebase last gave it · svP {<note id>: {at,L,quiet,kept,no}} saves on their way (no = refused)
+let svSnap=null,svN=0,svP={},svNoDb=false,svWarned=false;   // svSnap = the list as Firebase last gave it · svP {<note id>: {at,L,kept,no}} saves on their way (no = refused)
 function svLoad(){try{const o=JSON.parse(HA_LS.getItem(SV_KEY)||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{};}catch(e){return {};}}
 function svStore(o){try{if(Object.keys(o).length)HA_LS.setItem(SV_KEY,JSON.stringify(o));else if(HA_LS.removeItem)HA_LS.removeItem(SV_KEY);else HA_LS.setItem(SV_KEY,"{}");return true;}catch(e){return false;}}
 function svForget(id){const o=svLoad();if(o[id]){delete o[id];svStore(o);}}
@@ -122,13 +122,14 @@ function svLeaves(path,val,op){   // what a write changes: [{p,v,w}] (w = what w
 }
 function svWrite(path,val,op){
   if(dry())return;if(typeof db==="undefined"||!db){svNoDb=true;svShow();return;}
-  const quiet=path==="gifts/log";let L=op==="push"?null:svLeaves(path,val,op),p=null,err=false;
-  try{const r=db.ref(path);p=op==="set"?r.set(val):op==="remove"?r.remove():op==="push"?r.push(val):r.update(val);}catch(e){err=true;try{console.error("gifts: save failed",e);}catch(x){}}
+  if(op==="push"){db.ref(path).push(val);return;}   // a line in the log isn't watched
+  const L=svLeaves(path,val,op);let p=null,err=false;
+  try{const r=db.ref(path);p=op==="set"?r.set(val):op==="remove"?r.remove():r.update(val);}catch(e){err=true;try{console.error("gifts: save failed",e);}catch(x){}}
   if(!err&&!(p&&typeof p.then==="function"))return;
-  if(!L)L=p&&p.key?[{p:path+"/"+p.key,v:val,w:null}]:[];
-  const id=SV_SESS+"_"+(++svN),txt=JSON.stringify(L),rec=svP[id]={at:Date.now(),L:JSON.parse(txt),quiet,kept:false,no:err};
-  if(L.length&&txt.length<=SV_BIG){const o=svLoad();o[id]={s:SV_SESS,n:svN,at:rec.at,L:rec.L};if(quiet)o[id].q=1;rec.kept=svStore(o);}
-  if(p&&p.then)p.then(()=>{delete svP[id];svForget(id);svShow();},()=>{rec.no=true;svShow();});
+  const id=SV_SESS+"_"+(++svN),txt=JSON.stringify(L),rec=svP[id]={at:Date.now(),L:JSON.parse(txt),kept:false,no:err};
+  if(L.length&&txt.length<=SV_BIG){const o=svLoad();o[id]={s:SV_SESS,n:svN,at:rec.at,L:rec.L};rec.kept=svStore(o);}
+  const t=typeof setTimeout==="function"?setTimeout(svShow,SV_SLOW+50):0,stop=()=>{if(t&&typeof clearTimeout==="function")clearTimeout(t);};   // one look, once it should have been there
+  if(p&&p.then)p.then(()=>{stop();delete svP[id];svForget(id);svShow();},()=>{stop();rec.no=true;svShow();});
   svShow();
 }
 function svDue(x,mine){   // mine = {path: what this device just sent there again}; a noted change → what to do with it now: "send" · "drop" (it's there already, or someone changed it since)
@@ -147,8 +148,8 @@ function svSend(L,mine){   // → true when something was sent again
 }
 function svReplay(){   // the list has just come in: what an earlier page load couldn't save
   if(dry()||!svSnap)return;const o=svLoad(),K=Object.keys(o).filter(k=>o[k]&&o[k].s!==SV_SESS).sort((a,b)=>(o[a].at-o[b].at)||(o[a].n-o[b].n));if(!K.length)return;let n=0;const mine={};
-  K.forEach(k=>{const e=o[k];if(Date.now()-(e.at||0)<SV_AGE&&Array.isArray(e.L)&&svSend(e.L,mine)&&!e.q)n++;svForget(k);});   // sent again = noted again under this page load
-  if(n)toast("🔁 Put back "+n+" gift change"+(n===1?"":"s")+" that hadn't saved");
+  K.forEach(k=>{const e=o[k];if(Date.now()-(e.at||0)<SV_AGE&&Array.isArray(e.L)&&svSend(e.L,mine))n++;svForget(k);});   // sent again = noted again under this page load
+  if(n){const t="🔁 Put back "+n+" gift change"+(n===1?"":"s")+" that hadn't saved";log(t);toast(t);}
 }
 function gfSaveRetry(){
   const no=Object.keys(svP).filter(k=>svP[k].no),mine={};
@@ -157,25 +158,24 @@ function gfSaveRetry(){
   svShow();try{if(typeof gdRoot!=="undefined"&&gdRoot)gdDraw();else if(!gfEdit)gfDraw();}catch(e){}
 }
 function svText(){   // "" = nothing to say
-  const now=Date.now(),W=Object.keys(svP).map(k=>svP[k]).filter(x=>!x.quiet),no=W.filter(x=>x.no),slow=W.filter(x=>!x.no&&now-x.at>=SV_SLOW),n=no.length||(slow.length?W.length:0),what=n+" gift change"+(n===1?"":"s");
+  const now=Date.now(),W=Object.keys(svP).map(k=>svP[k]),no=W.filter(x=>x.no),slow=W.filter(x=>!x.no&&now-x.at>=SV_SLOW),n=no.length||(slow.length?W.length:0),what=n+" gift change"+(n===1?"":"s");
   if(svNoDb)return "⚠ Not connected. Changes here aren't being saved. Reload the app.";
   if(!n)return "";const keep=(no.length?no:W).every(x=>x.kept)?"":" Keep this page open until they do.";
   return no.length?"⚠ "+what+" didn't save."+keep:"⚠ "+what+(n===1?" hasn't":" haven't")+" saved yet. Check the internet."+(keep||" Kept on this device until then.");
 }
-function svPage(){try{return !!(document.querySelector("#gf-page")||document.querySelector("#gd-page"));}catch(e){return false;}}
-function svShow(){
+function svPage(){try{return document.querySelector("#gf-page")||document.querySelector("#gd-page")||null;}catch(e){return null;}}
+function svShow(){   // the bar lives beside the page, so it goes when she leaves Gifts and every draw puts it back
   try{
     const t=svText(),here=svPage();let b=document.getElementById("gf-unsaved");
     if(t&&here){
       if(!b){b=document.createElement("div");b.id="gf-unsaved";b.setAttribute("role","alert");b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:10000;background:#b91c1c;color:#fff;font:700 13px 'DM Sans',sans-serif;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.25)";
-        b.innerHTML='<span style="flex:1"></span><button onclick="gfSaveRetry()" style="font:inherit;padding:7px 12px;border:none;border-radius:9px;background:#fff;color:#b91c1c;cursor:pointer">Try again</button>';document.body.appendChild(b);}
+        b.innerHTML='<span style="flex:1"></span><button onclick="gfSaveRetry()" style="font:inherit;padding:7px 12px;border:none;border-radius:9px;background:#fff;color:#b91c1c;cursor:pointer">Try again</button>';here.parentNode.appendChild(b);}
       b.firstChild.textContent=t;b.lastChild.style.display=svNoDb?"none":"";svWarned=true;
     }else if(b)b.remove();
     if(!t&&svWarned){svWarned=false;toast("✓ Everything in Gifts is saved now");}
   }catch(e){}
-  if(!svTimer&&Object.keys(svP).length&&typeof setTimeout==="function")svTimer=setTimeout(()=>{svTimer=null;svShow();},1000);
 }
-function gfBusy(){return Object.keys(svP).length>0||(svPage()&&!!(gfEdit||(typeof gdEdit!=="undefined"&&gdEdit)||Object.keys(gfPrcD).length));}
+function gfBusy(){return Object.keys(svP).length>0||(!!svPage()&&!!(gfEdit||(typeof gdEdit!=="undefined"&&gdEdit)||Object.keys(gfPrcD).length));}
 Object.assign(window,{gfSaveRetry,gfBusy});
 // GIFTSAVE_END
 function toast(m){if(gfQuiet){gfQuiet.msg=m;return;}if(typeof gwShowToast==="function")gwShowToast(m);}
@@ -2600,7 +2600,7 @@ function gdDraw(){
     if(gdLeft&&!(o&&shareLeft(o.id)))gdLeft=false;   // DADLEFT: Mom turned it off while he was looking
     body=o?dadOccBar()+(gdLeft?dadLeftView(o):gdPid?dadPersonView(o,gdPid):dadListView(o)):'<div class="gf-card"><div class="gf-empty" style="padding:24px">Nothing is shared with you right now.</div></div>';
     if(!o)gdEdit=null;}
-  gdRoot.innerHTML=gdAh+'<div id="gd-page"><div class="gf-wrap"><div class="gf-title">🎁 Gifts <span class="gd-tag">shared with Dad</span></div>'+body+'</div></div>'+gdSheet();
+  gdRoot.innerHTML=gdAh+'<div id="gd-page"><div class="gf-wrap"><div class="gf-title">🎁 Gifts <span class="gd-tag">shared with Dad</span></div>'+body+'</div></div>'+gdSheet();svShow();   // GIFTSAVE
 }
 function dadOnData(){if(gdRoot&&!gdEdit)gdDraw();}   // gifts/ changed (Mom shared or bought something) while he's looking
 function gdPickOcc(id){gdOcc=id;gdLeft=false;gdPid=null;gdEdit=null;gdDraw();}
@@ -3608,7 +3608,7 @@ function gfBody(){   // what's under the 🔎 box: the answers while something i
     remCard()+   // GIFTS_REMIND: ⏰ reminders above the occasions + views
     (o?occBar()+viewNav()+(gfView==="person"&&gfPid?personView(o,gfPid):V[gfView]?V[gfView](o):peopleView(o)):emptyView());
 }
-function gfDraw(){gfFindFocus(gfPaint);if(prcSweep())gfFindFocus(gfPaint);sheetSeen();}   // GIFTFIND: keep the cursor in the 🔎 box
+function gfDraw(){gfFindFocus(gfPaint);if(prcSweep())gfFindFocus(gfPaint);sheetSeen();svShow();/* GIFTSAVE */}   // GIFTFIND: keep the cursor in the 🔎 box
 function gfPaint(){
   if(!gfRoot)return;
   let body;

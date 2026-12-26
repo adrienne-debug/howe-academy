@@ -18,7 +18,7 @@ const LS = {}, server = {};   // this device's storage and the server outlive a 
 let mode = "ok";   // ok · quiet (nothing gets there, nothing is said) · no (refused)
 function page(o) {   // one page load
   const toasts = [], local = copy(server) || {}, held = []; let cb = null, now = Date.now(), n = 0; const timers = [];
-  const els = {}, body = { kids: [], appendChild(e) { this.kids.push(e); els[e.id] = e; } };
+  const els = {}, body = { appendChild(e) { els[e.id] = e; } };
   const mk = () => { const e = { style: {}, setAttribute() {}, firstChild: { textContent: "" }, lastChild: { style: {} }, remove() { delete els[e.id]; } }; return e; };
   const snap = v => ({ val: () => copy(v), child: p => snap(at(v, p)) }), fire = () => { if (cb) cb(snap(local.gifts || null)); };
   const go = (L) => {
@@ -28,10 +28,10 @@ function page(o) {   // one page load
     L.forEach(x => put(server, x[0], x[1])); return Promise.resolve();
   };
   const db = { ref: p => ({ on(e, f) { if (p === "gifts") { cb = f; fire(); } }, set: v => go([[p, v]]), remove: () => go([[p, null]]), update: v => go(Object.keys(v).map(k => [p + "/" + k, v[k]])),
-    push(v) { const key = "-k" + (++n) + Math.random().toString(36).slice(2), pr = go([[p + "/" + key, v]]); return { key, then: (a, b) => pr.then(a, b) }; } }),
+    push(v) { go([[p + "/-k" + (++n) + Math.random().toString(36).slice(2), v]]).catch(() => {}); } }),
     goOffline() {}, goOnline() { if (mode === "ok") held.splice(0).forEach(h => { h.L.forEach(x => put(server, x[0], x[1])); h.res(); }); } };
   const root = { querySelector() { return null; }, innerHTML: "" }, D = class extends Date { static now() { return now; } };
-  const ctx = { console: { log() {}, error() {} }, Date: D, Math, JSON, Promise, setTimeout: f => timers.push(f), db, document: { body, head: { appendChild() {} }, createElement: mk, getElementById: id => els[id] || (id === "gf-style" ? {} : null), querySelector: s => s === "#gf-page" ? {} : null, querySelectorAll: () => [] },
+  const ctx = { console: { log() {}, error() {} }, Date: D, Math, JSON, Promise, setTimeout: f => timers.push(f), clearTimeout() {}, db, document: { body, head: { appendChild() {} }, createElement: mk, getElementById: id => els[id] || (id === "gf-style" ? {} : null), querySelector: s => s === "#gf-page" ? { parentNode: body } : null, querySelectorAll: () => [] },
     _todayStr: () => "2026-12-24", _dryRun: () => !!(o && o.dry), momHere: () => true, gwShowToast: m => toasts.push(m), confirm: () => true, tab: "moms-plan", mpSubView: "gifts",
     HA_LS: { getItem: k => k in LS ? LS[k] : null, setItem: (k, v) => { LS[k] = String(v); }, removeItem: k => { delete LS[k]; } } };
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext("const ROSTER_DEF=[{id:'ava',name:'Ava',color:'#2563eb'},{id:'ben',name:'Ben',color:'#16a34a'}];", ctx); vm.runInContext(SRC, ctx); ctx.renderGifts(root, "");
