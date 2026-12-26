@@ -4342,7 +4342,7 @@ function kidsDevCheck(v){
 }
 function kidsDevCardHTML(){   // the Settings card. While it is on, the words don't say what is hidden: a child may be the one reading
   const on=kidsDevice();
-  if(!momHere()||(!on&&typeof haHome==="function"&&haHome())) return "";   // a home with no kids has no use for it
+  if(!momHere()||(!on&&typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD)) return "";   // a home with no kids has no use for it
   return '<div class="rules-wrap" id="kidsdev-card"><div class="rules-hdr">🧒 Kids use this device</div>'
     +'<div class="rules-sub">'+(on?'Some of Mom\'s things are hidden on this device. Everything else works as usual.':'Turn this on for a device the kids pick up. It hides gifts, gift reminders and past holidays here, even while Mom mode is on. Everything else works as usual.')+'</div>'
     +'<div class="rules-card open"><div class="rules-card-body"><div style="display:flex;align-items:center;gap:12px;padding:8px 0">'

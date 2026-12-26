@@ -53,7 +53,7 @@ console.log("\n# the switch");
   ok("no Firebase read or write", !w.writes.length && !w.reads.length && !/db\.ref|firebase\./.test(cut("KIDSDEV_START", "KIDSDEV_END")));
   w.full = true; c.kidsDevTap(); ok("storage full: it says the switch is still off", c.kidsDevice() === false && w.toasts.length === 1);
   w.full = false; w.renders = 0; w.win.storage({ key: "pretend:ha_kids_device" }); w.win.storage({ key: "other" }); ok("turned on in another tab: this one redraws", w.renders === 1);
-  c.haHome = () => true; ok("a home with no kids doesn't get the card", c.kidsDevCardHTML() === "");
+  c.HA_HOUSEHOLD = true; ok("a home with no kids doesn't get the card", c.kidsDevCardHTML() === "");
   ok("Settings draws it", /pinHtml\+=\(typeof kidsDevCardHTML==='function'\)\?kidsDevCardHTML\(\)/.test(SRC));
 }
 
@@ -107,6 +107,8 @@ console.log("\n# Seasons & Events");
   w.data = null; vm.runInContext("_snTest.setData({list:{old:{name:'Christmas Before',closed:true}}},{});_snTest.reset();", c); c.renderSeasons(w.nodes.content, "");
   ok("on, only past plans: the start card, not an old plan", !/Christmas Before/.test(w.nodes.content.innerHTML) && /Make one for a season/.test(w.nodes.content.innerHTML));
 }
+
+ok("taken out for the control tests: no trace left, and every hook found", !/kidsDev|KIDSDEV/.test(require("./test_fixtures/kids_device_out.js").out(SRC)));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
