@@ -6583,7 +6583,7 @@ function renderSkylight(){
     // INDIVIDUAL VIEW
     gridEl.style.display="none"; indEl.style.display="block";
     const col=SL_KCOL[kid]||"#666";
-    let h2='<div class="sl-ind-title" style="color:'+col+'">'+SL_KLBL[kid]+"'s Day</div>"+(typeof schedTipHtml==="function"?schedTipHtml(kid):"")+calEventBanner(day,kid)+((typeof evGoHTML==="function")?evGoHTML(calDateForWeekDay(day,currWeekNum()),kid):"")+calUpcomingHTML(kid)+techBanner(kid);   // 💡 FIRST_TIPS · 🚪 EVGO
+    let h2='<div class="sl-ind-title" style="color:'+col+'">'+SL_KLBL[kid]+"'s Day</div>"+(typeof schedTipHtml==="function"?schedTipHtml(kid):"")+calEventBanner(day,kid)+((typeof evGoHTML==="function")?evGoHTML(evDayIso(day),kid):"")+calUpcomingHTML(kid)+techBanner(kid);   // 💡 FIRST_TIPS · 🚪 EVGO
     if(day===_todayDay&&typeof ckHPreHTML==="function"){ try{ h2+=ckHPreHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR · CKHLATER: the heads-up line before a later hour
     if(day===_todayDay&&typeof ckHShows==="function"&&ckHShows(kid)){ try{ h2+=ckHPanelHTML(kid); }catch(e){} }   // 🧽 CLEANHOUR: their hour's list
     else if(day===_todayDay&&typeof hhCleanOn==="function"&&hhCleanOn(_todayStr())){ try{ h2+=hhCleanPanelHTML(kid,_todayStr(),day); }catch(e){} }   // 🧽 CLEANINGDAY
@@ -11944,7 +11944,7 @@ function allAgendaHtml(dayTasks,onlyKids,opt){   // 👨 DADFIX: opt.extra = {ke
         (lookAhead[k]?'<div style="font-size:9px;font-weight:700;color:#b45309;text-transform:none;letter-spacing:0">👀 checks at '+fromMin(gateStartMin(day))+'</div>':'')+'</div>';
     }).join('')+'</div>';
   const _lr=_agLunchRow(day,"all");
-  const _ev=(typeof evDayRows==="function")?evDayRows(calDateForWeekDay(day),kids.length===1?kids[0]:"all","all"):()=>"";   // 🎉 EVDAY
+  const _ev=(typeof evDayRows==="function")?evDayRows(evDayIso(day),kids.length===1?kids[0]:"all","all"):()=>"";   // 🎉 EVDAY
   let lunchDone=!_lr;
   mins.forEach(m=>{
     if(!lunchDone&&m>=_lr.s) h+=_ev(_lr.s-1);   // 🎉 EVDAY
@@ -11975,7 +11975,7 @@ function momAgendaHtml(dayTasks){
   let h='<div class="mom-agenda">';
   h+='<div class="mom-agenda-row mom-agenda-head"><div></div><div class="mom-h req">🔴 Mom Needed</div><div class="mom-h may">🟡 May Need Mom</div></div>';
   const _lr=_agLunchRow(day,"mom");
-  const _ev=(typeof evDayRows==="function")?evDayRows(calDateForWeekDay(day),"all","mom"):()=>"";   // 🎉 EVDAY
+  const _ev=(typeof evDayRows==="function")?evDayRows(evDayIso(day),"all","mom"):()=>"";   // 🎉 EVDAY
   let lunchDone=!_lr;
   mins.forEach(m=>{
     if(!lunchDone&&m>=_lr.s) h+=_ev(_lr.s-1);   // 🎉 EVDAY
@@ -12245,9 +12245,16 @@ function calDateForWeekDay(dayName,wn){
   d.setDate(d.getDate()+i);
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
+// EVTODAY_START — 📅 today's events are TODAY's (the ask 2026-12-26). The live incident: on Dec 25, a break, Home Base showed Dec 18's
+// events as today's. No week is built for a break, so calDateForWeekDay's "this week" is still the last built one and "friday" was
+// the Friday before (a Sunday whose new week is already built read the Sunday after). The date whose events a day view shows: today →
+// today's own date; every other day name → its date in the active week, as before. Read by the event banner, a kid's Before leaving
+// list and bags, and the event rows of the All / Mom agendas (Dad's ▸ Everyone today too) and a kid's list. Reads only.
+function evDayIso(dayName){ return dayName===_todayDay?_todayStr():calDateForWeekDay(dayName); }
+// EVTODAY_END
 // Banner above a kid's routine for the day being viewed.
 function calEventBanner(dayName,whoFilter){
-  const ymd=calDateForWeekDay(dayName,currWeekNum());
+  const ymd=evDayIso(dayName);   // 📅 EVTODAY
   const evs=calEventsOn(ymd,whoFilter);
   if(!evs.length) return "";
   return '<div class="ev-banner">'+evs.map(_evChip).join("")+'</div>';
@@ -12808,7 +12815,7 @@ function renderSchedule(el){
   // Only for a single-kid view (gaps are meaningless in the all-kids view), non-lunch, ≥15m.
   let _prevEnd=0;
   const _singleKid=(kid!=="all"&&kid!=="mom");
-  const _ev=(typeof evDayRows==="function")?evDayRows(calDateForWeekDay(day),kid):()=>"";   // 🎉 EVDAY
+  const _ev=(typeof evDayRows==="function")?evDayRows(evDayIso(day),kid):()=>"";   // 🎉 EVDAY
   times.forEach(t=>{
     const _ss=toMin(t);
     const _slotDone=tmap[t].every(tk=>!!checked[tk.id]);   // ✓ finished work sits at its real time — gaps there aren't breaks
