@@ -9,8 +9,8 @@ const A = "// EARNCHECK_START", B = "// EARNCHECK_END\n";
 const INDEX = [
   ["||(typeof mcHold===\"function\"&&mcHold(kid,\"step\",i))",
    ""],
-  [", _mcW=allDone&&typeof mcWaits===\"function\"&&day===_todayDay&&mcWaits(kid);   // 🌅 EARNCHECK: ticked, and waiting for Mom's or Dad's OK\n  let h=(typeof mcKidHTML===\"function\"?mcKidHTML(kid):\"\")+'<div class=\"sl-check-row'+(allDone&&!_mcW?\" done\":\"\")+'\" onclick=\"toggleMrOpen(\\''+kid+'\\')\" style=\"cursor:pointer\">'+\n    '<div class=\"sl-checkbox'+(allDone&&!_mcW?\" done\":\"\")+'\">'+(_mcW?\"⏳\":",
-   ";\n  let h='<div class=\"sl-check-row'+(allDone?\" done\":\"\")+'\" onclick=\"toggleMrOpen(\\''+kid+'\\')\" style=\"cursor:pointer\">'+\n    '<div class=\"sl-checkbox'+(allDone?\" done\":\"\")+'\">'+("],
+  ["const _mcW=allDone&&typeof mcWaits===\"function\"&&day===_todayDay&&mcWaits(kid);   // 🌅 EARNCHECK: ticked, and waiting for Mom's or Dad's OK\n  let h=(typeof mcKidHTML===\"function\"?mcKidHTML(kid):\"\")+'<div class=\"sl-check-row'+(allDone&&!_mcW?\" done\":\"\")+'\" onclick=\"toggleMrOpen(\\''+kid+'\\')\" style=\"cursor:pointer\">'+\n    '<div class=\"sl-checkbox'+(allDone&&!_mcW?\" done\":\"\")+'\">'+(_mcW?\"⏳\":",
+   "let h='<div class=\"sl-check-row'+(allDone?\" done\":\"\")+'\" onclick=\"toggleMrOpen(\\''+kid+'\\')\" style=\"cursor:pointer\">'+\n    '<div class=\"sl-checkbox'+(allDone?\" done\":\"\")+'\">'+("],
   ["_mcW?'Ticked. Waiting for '+mcParents():",
    ""],
   ["||(typeof mcHold===\"function\"&&mcHold(kid,\"am\",id))",

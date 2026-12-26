@@ -2328,7 +2328,8 @@ function mrIndividualHTML(kid){
   if(!_dueIdx.length&&!_am.length&&!_optIdx.length&&typeof tripAway==="function"&&tripAway(day)) return "";   // TRIPMODE
   const doneCount=_dueIdx.filter(i=>mStepDoneOn(kid,day,i)).length+_amDn;   // SENDAM: carried rows count
   const allDone=(_dueIdx.length+_am.length)>0&&doneCount===_dueIdx.length+_am.length;
-  const isOpen=mrOpen[kid]!==false, _mcW=allDone&&typeof mcWaits==="function"&&day===_todayDay&&mcWaits(kid);   // 🌅 EARNCHECK: ticked, and waiting for Mom's or Dad's OK
+  const isOpen=mrOpen[kid]!==false;
+  const _mcW=allDone&&typeof mcWaits==="function"&&day===_todayDay&&mcWaits(kid);   // 🌅 EARNCHECK: ticked, and waiting for Mom's or Dad's OK
   let h=(typeof mcKidHTML==="function"?mcKidHTML(kid):"")+'<div class="sl-check-row'+(allDone&&!_mcW?" done":"")+'" onclick="toggleMrOpen(\''+kid+'\')" style="cursor:pointer">'+
     '<div class="sl-checkbox'+(allDone&&!_mcW?" done":"")+'">'+(_mcW?"⏳":allDone?"✓":"")+'</div>'+
     '<div style="flex:1"><div class="sl-slot-name">Morning <span style="color:var(--muted);font-weight:700">'+doneCount+'/'+(_dueIdx.length+_am.length)+'</span>'+((typeof lsBadgeHTML==="function")?lsBadgeHTML("morning",kid):"")+'</div>'+
