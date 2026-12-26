@@ -31353,6 +31353,17 @@ function mwBanner(sub){
     +`<div class="md-sum" style="text-align:center;background:#fff;color:#2B7A78;font-size:12.5px;font-weight:700;padding:8px 12px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub||'&nbsp;'}</div>`;   // MDSMOOTH: always drawn — a blank summary still holds the line, so no section's menu row moves
 }
 // MDBANNER_END
+// MDNOWEEK_START — 🏡 Mom's Day does not say "Week 3" to a family that has no week (her go 2026-12-25, "lets get the brand new
+// families scores up on these", row 2 of the walk as a brand-new 3rd and 4th grade family; the 1st and 2nd grade walk saw it too).
+// Before a family's first week is built the app's week is the built-in "week3" placeholder, so the banner on every Mom's Day page
+// read "Monday, January 4 · Week 3" on day one. While the plan holds no week at all AND no week is built on this device, the date
+// line leaves the week number out; the day and a break's name stay. The moment a plan week exists (Start our school weeks, or a
+// lesson subject) the line is the old one again, so a family that is going never sees a difference. Display only: nothing is
+// read from or written to the database, and currWeekNum itself is untouched. Test: test_md_no_week.js.
+function mdnwNoWeek(){ try{ return typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0&&typeof _activeWeekEmpty==="function"&&_activeWeekEmpty(); }catch(e){ return false; } }
+const mdnwLine0=mdBannerDateLine;
+mdBannerDateLine=function(){ const s=mdnwLine0(); try{ if(mdnwNoWeek()) return String(s).replace(/ · Week \d+/,""); }catch(e){} return s; };
+// MDNOWEEK_END
 // MDSMOOTH_START — switching Home Base ↔ ▸ Schedule looks like every other switch: no blink, nothing above the cards moves (her
 // report 2026-10-24, right after MDBANNER went live: "It does still blink when I switch to schedule. I think it's because Homebase
 // doesn't have the little summary section, so it still has to blink and bump up and down. I would love for it to look uniform
