@@ -29,6 +29,8 @@ const BASE = (() => { let src = require(require("path").join(__dirname, "test_fi
   src = src.replace(blk, "").replace(call, ""); if (/rtWaitOwn|CARDWAIT/.test(src)) throw new Error("the app before still mentions CARDWAIT");
   const t = path.join(os.tmpdir(), "card_rules_before_" + process.pid + ".html"); fs.writeFileSync(t, src); return t; })();
 process.on("exit", () => { try { fs.unlinkSync(BASE); } catch (e) {} });
+// WKNDCAD (every-N-days chores keep their rhythm over the weekend, 2026-12-26) is out of BASE with NDLATE: D compares this tree without it too (its own test checks it)
+const IDXD = path.join(require("os").tmpdir(), "chore_card_rules_now_" + process.pid + ".html"); fs.writeFileSync(IDXD, require("./test_fixtures/weekend_chores_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))); process.on("exit", () => fs.rmSync(IDXD, { force: true }));
 console.log("(the app before: this tree's index.html with the CARDWAIT block and its call taken out)");
 
 // ── the made-up family. Day 0 = Mon 11/16; wk: 0 = Monday ──
@@ -227,7 +229,7 @@ const NOW = await runDays(withWaits(JOBS()), IDX, 14);
 
 // ── D ──
 console.log("\n── D · no setting = the app before; Rolling / 📌 / Skip = the app before on every list, pop-up and write ──");
-{ const OLD = await runDays(JOBS(), BASE, 14), PLAIN = await runDays(JOBS(), IDX, 14), PO = await runDays(withPlanOnly(JOBS()), IDX, 14);
+{ const OLD = await runDays(JOBS(), BASE, 14), PLAIN = await runDays(JOBS(), IDXD, 14), PO = await runDays(withPlanOnly(JOBS()), IDXD, 14);
   const diffDay = (x, y) => x.html.map((h, i) => J(h) === J(y.html[i]) && J(x.mom[i]) === J(y.mom[i]) ? null : i).filter(v => v !== null);
   ok("no setting anywhere: every kid's list and Mom's pop-ups on all 14 days = the app before", diffDay(PLAIN, OLD).length === 0, diffDay(PLAIN, OLD));
   ok("…every write, in order (" + PLAIN.writes.split("\n").length + "), and the whole database = the app before", PLAIN.writes === OLD.writes && J(PLAIN.tree) === J(OLD.tree));

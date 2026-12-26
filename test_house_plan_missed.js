@@ -86,6 +86,8 @@ const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dir
   return s; };
 const BASE_SRC = carve("index.html", ["MISSEDPLAN", "MISSEDDAY"], BEFORE_IDX), BASE_HJS = carve("house.js", ["LEDGERHDROP"], BEFORE_HJS);
 const BASE_IDX = path.join(os.tmpdir(), "plan_missed_before_" + process.pid + ".html"); fs.writeFileSync(BASE_IDX, BASE_SRC);
+// WKNDCAD (every-N-days chores keep their rhythm over the weekend, 2026-12-26) is out of the app before with NDLATE: E compares this tree without it too (its own test checks it)
+const IDX_NW = path.join(os.tmpdir(), "plan_missed_now_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, require("./test_fixtures/weekend_chores_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))); process.on("exit", () => fs.rmSync(IDX_NW, { force: true }));
 console.log("(the app before: this tree with MISSEDPLAN / MISSEDDAY / LEDGERHDROP taken out)");
 
 // ── dates: n = days from Mon 12/07 (the blank slate) ──
@@ -520,7 +522,7 @@ const EH = () => Object.assign(FAM12(), { an_b_cat: K({ label: "Feed the cat", e
 const pvDiff = {};
 for (const mode of ["preview", "off"]) {
   const mk = async (idx, hjs) => { const S = await mkW(idx, hjs, { jobs: EH(), mode }); S.D = S.w.boot("D", "devD"); S.D.run("HA_LS.setItem('ha_kiosk','dad');1"); S.D.run(CAP); await S.w.flush(); return S; };
-  const N = await mk(IDX, HJS), O = await mk(BASE_IDX, BASE_HJS), bad = [], pvd = [];
+  const N = await mk(IDX_NW, HJS), O = await mk(BASE_IDX, BASE_HJS), bad = [], pvd = [];
   const m0 = N.w.mark(), m1 = O.w.mark();
   for (let n = 0; n < 14; n++) { const sn = [];
     for (const S of [N, O]) { await go(S.w, n, 9);

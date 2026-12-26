@@ -108,8 +108,8 @@ console.log("\n# Seasons & Events");
   ok("on, only past plans: the start card, not an old plan", !/Christmas Before/.test(w.nodes.content.innerHTML) && /Make one for a season/.test(w.nodes.content.innerHTML));
 }
 
-// (🌅 EARNCHECK comes out first, as in the control chain: it asks kidsDev whether to stay quiet)
-ok("taken out for the control tests: no trace left, and every hook found", !/kidsDev|KIDSDEV/.test(require("./test_fixtures/kids_device_out.js").out(require("./test_fixtures/earned_checks_out.js").out(SRC))));
+// (newer features come out first, as in the control chain)
+ok("taken out for the control tests: no trace left, and every hook found", !/kidsDev|KIDSDEV/.test(require("./test_fixtures/kids_device_out.js").out(require("./test_fixtures/pin_hide_out.js").out(require("./test_fixtures/holiday_save_out.js").out(require("./test_fixtures/earned_checks_out.js").out(SRC))))));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

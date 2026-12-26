@@ -202,6 +202,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🧠 MLSUGGEST[^\n]*/g, "")   // 🧠 MLSUGGEST (2026-11-08): one 🔴 Now line (the load dial's suggestion per kid), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧳 TRIPFACE[^\n]*/g, "")   // 🧳 TRIPFACE (2026-11-30, trip slice 7b): one tagged Home Base line (the night-before line) — normalized away on both sides; test_trip_face.js covers it
   .replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "")   // 🏖 BRKTODAY (2026-11-24): a break day draws no school agenda — whole new lines, each tagged — normalized away on both sides (test_break_today.js covers them)
+  .replace(/\n[^\n]*\/\/ 🎄 HOLIDAYSAVE[^\n]*/g, "")   // 🎄 HOLIDAYSAVE (2026-12-26): one 🔴 Now line, tagged — normalized away on both sides; test_holiday_save.js covers it
   .replace(/\n[^\n]*\/\/ 🥧 PARTYDISH[^\n]*/g, "")   // 🥧 PARTYDISH (2026-12-26): one 🔴 Now line (do you need to take anything?) and one My day line (the dish to take today), tagged — normalized away on both sides; test_party_dish.js covers them
   .replace(/\n[^\n]*\/\/ 🌱 FRESHSTART: [^\n]*/g, "")   // 🌱 FRESHSTART (2026-12-26): one line on Mom's Day (the fresh start card), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌅 EARNCHECK[^\n]*/g, "")   // 🌅 EARNCHECK (2026-12-26): one 🔴 Now line (a child's morning list is ready to look at), tagged — normalized away on both sides; test_earned_checks.js covers it
