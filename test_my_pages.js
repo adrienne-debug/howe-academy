@@ -55,7 +55,7 @@ const nums = (h, id) => { const out = [], re = new RegExp("base64,SET" + id + "x
 
 console.log("(b) off: every notebook exactly as before");
 const KIDS = Object.keys(NB.GENERATORS).map((k) => [k, ""]).concat([["zed", ""], ["ann", "1"], ["bea", "4"], ["cal", "5"], ["dee", "7"]]);
-const OFFS = [undefined, null, [], {}, [setOf("a1", "Math review", null, { on: false })], [setOf("a1", "Coloring", null, { kind: "fun" })], [setOf("bad id!", "X")], [null, 7, "x"]];
+const OFFS = [undefined, null, [], {}, [setOf("a1", "Math review", null, { on: false })], [setOf("a1", "Boxes", null, { kind: "boxes" })], [setOf("bad id!", "X")], [null, 7, "x"]];
 for (const [kid, grade] of KIDS) for (const tab of [false, true]) for (const off of OFFS) {
   const mk = () => { const c = ctxFor(kid, grade, { nbPageTags: tab }); if (off !== undefined) c.myPages = off; return c; };
   let a, b; try { a = both(NB.generate(kid, mk())); } catch (e) { a = "THROW " + e.message; } try { b = both(OLD.generate(kid, mk())); } catch (e) { b = "THROW " + e.message; }
@@ -166,6 +166,31 @@ console.log("(h) step 4: a set with its own days");
   for (const d of [null, undefined, [], {}, ["someday"], "monday", ["monday", "tuesday", "wednesday", "thursday", "friday"]]) {
     ok("days " + JSON.stringify(d) + ": every school day, as before", both(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("mr", "Math review", null, { days: d })] }))) === base);
   }
+}
+
+console.log("(i) step 5: a fun set rides with the brain break");
+{
+  const order = (h) => h.split('<div class="page"').slice(1).map((pg) => { const m = /^ data-nb-day="([^"]*)" data-nb-name="([^"]*)"/.exec(pg); return m ? m[1] + ":" + m[2] : "-"; });
+  const fun = (extra) => setOf("fn", "Coloring", null, Object.assign({ kind: "fun", dayAns: null, ansMeta: null }, extra || {}));
+  for (const [kid, grade] of [["lucy", ""], ["ellis", ""], ["lincoln", ""], ["ann", "1"], ["bea", "4"], ["cal", "5"], ["dee", "7"]]) {
+    const base = NB.generate(kid, ctxFor(kid, grade, { nbPageTags: true })), o = NB.generate(kid, ctxFor(kid, grade, { nbPageTags: true, myPages: [fun()] }));
+    const ord = order(o.student), at = ord.map((x, i) => (/📎 Coloring$/.test(x) ? i : -1)).filter((i) => i >= 0), bbDays = Array.from(new Set(order(base.student).filter((x) => /:Brain break$/.test(x)).map((x) => x.split(":")[0])));
+    ok(kid + ": one fun page right behind the brain break of each day that has one, in order, and the built-in page stays", at.length === bbDays.length && at.length > 0 && at.every((i) => ord[i - 1] === ord[i].split(":")[0] + ":Brain break") &&
+      JSON.stringify(nums(o.student, "fn")) === JSON.stringify(at.map((_, i) => i + 1)) && order(o.student).filter((x) => /:Brain break$/.test(x)).length === order(base.student).filter((x) => /:Brain break$/.test(x)).length && o.myPages.cursors.fn.adv === at.length, [ord.filter((x) => /Brain|Color/.test(x)), bbDays]);
+    ok(kid + ": taking the fun pages back out leaves the notebook as it was", o.student.split('<div class="page"').filter((pg) => !/SETfnx\d+END/.test(pg)).length === base.student.split('<div class="page"').length && o.parent === base.parent);
+  }
+  for (const kid of ["julian", "zed"]) {
+    const o = NB.generate(kid, ctxFor(kid, "", { nbPageTags: true, myPages: [fun()] })), ord = order(o.student);
+    ok(kid + " (no brain break page): the week's fun pages go after the notebook's own pages", JSON.stringify(nums(o.student, "fn")) === "[1,2,3,4,5]" && ord.slice(-5).every((x) => /📎 Coloring$/.test(x)), ord.slice(-6));
+  }
+  const mix = NB.generate("ann", ctxFor("ann", "1", { nbPageTags: true, myPages: [fun({ days: ["tuesday"] }), setOf("mr", "Math review")] })), mo = order(mix.student);
+  ok("a fun set on Tuesday beside a learning set: one behind Tuesday's brain break, five behind the Daily pages", JSON.stringify(nums(mix.student, "fn")) === "[1]" && mo[mo.indexOf("tuesday:📎 Coloring") - 1] === "tuesday:Brain break" && JSON.stringify(nums(mix.student, "mr")) === "[1,2,3,4,5]" && ["monday", "friday"].every((d) => mo[mo.indexOf(d + ":📎 Math review") - 1] === d + ":Daily page"));
+  ok("a learning set never rides with the brain break", order(NB.generate("ann", ctxFor("ann", "1", { nbPageTags: true, myPages: [setOf("mr", "Math review")] })).student).every((x, i, all) => !/📎 Math review$/.test(x) || /:Daily page$/.test(all[i - 1])));
+  const fri = NB.generate("ann", ctxFor("ann", "1", { nbPageTags: true, myPages: [fun({ days: ["friday"] })] })), fo = order(fri.student);
+  ok("a fun set on a day with no brain break page: its page goes at the back", JSON.stringify(nums(fri.student, "fn")) === "[1]" && fo[fo.length - 1] === "friday:📎 Coloring");
+  const wk2 = NB.generate("ann", ctxFor("ann", "1", { myPages: [fun({ cursor: { week: 18, day: 1, adv: 4, from: 18 } })] }, 19));
+  ok("next week goes on from the page after", nums(wk2.student, "fn")[0] === 5);
+  ok("a fun set with a key by mistake still shows no key to the child", nums(NB.generate("ann", ctxFor("ann", "1", { myPages: [setOf("fn", "Coloring", null, { kind: "fun" })] })).student, "fnKEY").length === 0);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

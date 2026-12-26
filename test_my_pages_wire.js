@@ -15,6 +15,7 @@
  *      pages on the form, saved as pictures; the first match spread evenly; the builder prints the week's key pages in the
  *      parent book only; 🔑 Check the key shows a page beside its key and − + moves that page and the ones after it
  *  (i) step 4, the days: Mon to Fri on each set's row; a tap saves the one field; the builder prints on those days only
+ *  (j) step 5, fun pages: "a learning page or a fun page" on the form; saved as kind "fun" with no key; printed with the brain break
  */
 "use strict";
 process.env.TZ = "America/New_York";
@@ -329,6 +330,32 @@ const nums = (h) => { const out = [], re = /base64,PAGE(\d+)END/g; let m; while 
     ok("a day that is not a school day, or a set that is not there: nothing", !W.writes.length);
     W.mom = false; T.mywDay("lucy", id, "monday"); ok("not Mom: nothing", !W.writes.length && T.mywList("lucy")[0].days === null); W.mom = true;
     W.dry = true; T.mywDay("lucy", id, "monday"); ok("?dryrun=1: nothing reaches the database", !W.writes.length); W.dry = false;
+  }
+
+  console.log("(j) fun pages");
+  { const X = world(), W = X.W, T = X.T;
+    await T.mywPick(X.file("Mazes.pdf", 10), "julian");
+    const f0 = T.mywCardHtml("julian");
+    ok("the form asks what it is, a learning page to start, with the key row", /id="myw-kind"/.test(f0) && /What is it\?/.test(f0) && /background:#2563eb;color:#fff[^>]*>A learning page</.test(f0) && /background:#fff;color:#6b7280[^>]*>A fun page</.test(f0) && /Answer key pages/.test(f0));
+    T.mywDraft("name", "Mazes and dots"); T.mywDraft("kfrom", "9"); T.mywDraft("kto", "10"); T.mywDraft("to", "8");
+    const d0 = W.draws; T.mywDraft("fun", true);
+    const f1 = T.mywCardHtml("julian");
+    ok("a tap on A fun page: drawn again with what was typed kept, the key row gone, and it says where it prints", W.draws === d0 + 1 && T.draft().fun === true && /value="Mazes and dots"/.test(f1) && /background:#2563eb;color:#fff[^>]*>A fun page</.test(f1) && !/Answer key pages/.test(f1) && /prints with the brain break page/.test(f1) && !W.writes.length);
+    await T.mywSave();
+    const id = Object.keys(W.store.notebookSettings.julian.myPages)[0];
+    ok("saved as a fun set with no key, even though key pages were typed first", W.writes.length === 10 && !W.writes.some((w) => /\/ans\//.test(w[1])) && W.store.notebookSettings.julian.myPages[id].kind === "fun" && !("keys" in W.store.notebookBooks[id]) && W.store.notebookBooks[id].days === 8);
+    W.sync();
+    const card = T.mywCardHtml("julian");
+    ok("its row says fun, where it prints, has the day buttons, and no Check the key", T.mywList("julian")[0].fun === true && /· fun · 8 pages/.test(card) && /right behind the brain break page/.test(card) && /Prints on/.test(card) && !/Check the key/.test(card));
+    ok("the hand-over says kind fun", T.ctx("julian").myPages[0].kind === "fun");
+    await W.add("ann", "Color.pdf", 6); const fid = Object.keys(W.store.notebookSettings.ann.myPages)[0];
+    ok("a set added without the tap is a learning set, as before", W.store.notebookSettings.ann.myPages[fid].kind === "daily" && T.mywList("ann")[0].fun === false && T.ctx("ann").myPages[0].kind === "daily");
+    W.store.notebookSettings.ann.myPages[fid].kind = "fun"; W.sync(); await T.pre("ann");
+    const o = NB.generate("ann", ctxFor("ann", "1", W, { nbPageTags: true, myPages: T.ctx("ann").myPages }));
+    const ord = o.student.split('<div class="page"').slice(1).map((pg) => { const m = /^ data-nb-day="([^"]*)" data-nb-name="([^"]*)"/.exec(pg); return m ? m[1] + ":" + m[2] : "-"; });
+    ok("the real builder puts it right behind each day's brain break page", nums(o.student).length >= 1 && ord.every((x, i) => !/📎 Color$/.test(x) || ord[i - 1] === x.split(":")[0] + ":Brain break") && o.myPages.cursors[fid].adv === nums(o.student).length, ord.filter((x) => /Brain|Color/.test(x)));
+    W.store.notebookSettings.ann.myPages.box1 = { book: fid, on: true, kind: "boxes" }; W.sync();
+    ok("a kind this step does not know is still left alone", T.mywList("ann").length === 1);
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
