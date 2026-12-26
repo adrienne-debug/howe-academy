@@ -3035,6 +3035,28 @@ function cadDueOn(cad,dn){
   if(cad==="2w")return dnum==null?true:(dnum%14===0);
   return true;
 }
+// WKNDCAD_START — an "Every N days" or "Every 2 weeks" chore keeps its rhythm over the weekend (a plain bug, found 2026-12-26 while building
+// the fresh start; her standing word 2026-12-25: "finding any boo-boos and making sure that everything is seamless"). A built school week
+// has dates for its school days only, and a day with no date read as due (cadDueOn). So such a chore came up on Saturday AND Sunday of
+// every week, and on every day off, whatever its rhythm said. Now a day with no date takes it from the nearest day of the same list week
+// that has one (Sunday is the day before Monday); today is simply today, and a
+// week with no dates at all (nothing built yet) is counted from today: there such a chore came up every single day.
+//  • Every reader of cadDateNum follows: the lists, late (NDLATE), the streaks, ↩ undo on last week, the Skipped list.
+//  • A weekend or day-off turn that is missed now waits like any other turn (NDLATE), from CAD_WKND_FROM on: nothing from before it
+//    shows up late or takes a star. Reads only.
+const CAD_WKND_FROM="2026-12-28";
+function _cadNoDt(dn){ return cadDateNum.own(dn)==null; }
+function cadWkndOld(dn,iso){ return _cadNoDt(dn)&&iso<CAD_WKND_FROM; }
+cadDateNum=(function(own){
+  const at=function(s,k){ const d=new Date(s), y=d.getFullYear(); if(isNaN(d.getTime())) return null; if(k){ d.setDate(d.getDate()+k); d.setFullYear(y); } return Math.floor(d.getTime()/86400000); };   // the count own() makes: month and day, no year
+  const f=function(dn){ const n=own(dn); if(n!=null) return n;
+    try{ const i=DAYS_ALL.indexOf(dn), t=DAYS_ALL.indexOf(_todayDay), td=function(k){ return at(new Date().toLocaleDateString("en-US",{month:"long",day:"numeric"}),k); }; if(i<0) return null; if(i===t) return td(0); const p=_rtPos(i);
+      for(let k=1;k<=6;k++) for(const q of [p-k,p+k]){ if(q<-1||q>5) continue; const x=DAYS_ALL[_rtIdx(q)]; if(own(x)==null) continue;
+        const s=((typeof lwDayDt==="function")?lwDayDt(x):null)||DAY_DT[x]; return at(s,p-q); }
+      if(t>=0) return td(p-_rtPos(t));
+    }catch(e){} return null; };
+  f.own=own; return f; })(cadDateNum);
+// WKNDCAD_END
 function cadLabel(cad){
   if(!cad||cad==="daily")return "Daily"; if(cad==="once")return "Just once"; if(cad==="asneeded")return "\u270B As needed"; if(cad==="none")return "Not scheduled"; if(cad==="2w")return "Every 2 weeks";
   if(cad==="sat")return "Weekly \u00b7 Sat"; if(cad==="sun")return "Weekly \u00b7 Sun";
@@ -3539,7 +3561,7 @@ function ndLastDue(st){
   const tp=_rtPos(ti);
   for(let k=1;k<=tp+8;k++){ const p=tp-k, prev=p<-1, dn=DAYS_ALL[_rtIdx(prev?p+7:p)], num=cadDateNum(dn);
     if(!prev&&!_rtDayPassed(dn)) return null;
-    if(num==null) continue;
+    if(num==null||(typeof cadWkndOld==="function"&&cadWkndOld(dn,_ndIso(k)))) continue;   // WKNDCAD
     if(prev&&num-_ndJan1()<7) continue;   // its last-week day was in the old year, where the day count starts over: not guessed
     if(prev?(((num-7)%N+N)%N===0):cadDueOn(st.cad,dn)) return {n:k,dn:dn,prev:prev}; }
   return null;
@@ -19522,8 +19544,7 @@ const _FS_DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Su
 function _fsBack(r,key){ const b=r&&r.back&&r.back[key]; return typeof b==="string"?b:""; }
 function _fsKey(id,slot,i,kid){ return id||(slot+"-"+i+"-"+kid); }
 function _fsEvery(st){ const c=(st&&st.cad)||"daily"; return /^\d+d$/.test(c)?Math.max(1,parseInt(c,10)):c==="2w"?14:0; }
-// Is this row's own day `iso`? (the lists' rule for an every-N chore: the date itself; its week of 4, start and end days count;
-// a weekday the week has no date for reads as due, as cadDueOn has it)
+// Is this row's own day `iso`? (the lists' rule for an every-N chore: the date itself; its week of 4, start and end days count)
 function fsDay(st,iso){ const c=(st&&st.cad)||"daily", N=_fsEvery(st); if(c==="asneeded"||c==="none"||c==="once") return false; if((st.from&&iso<st.from)||(st.to&&iso>st.to)||!stepCycleOk(st,iso)) return false;
   if(N){ const dn=DAYS_ALL[_hhDow(iso)], b=cadDateNum("monday"), m=_fsYr(amIso("monday")); if(cadDateNum(dn)==null||b==null||!m) return true; return ((b+HouseEng.dnum(iso)-HouseEng.dnum(m))%N+N)%N===0; } return c==="daily"||cadDueOn(c,DAYS_ALL[_hhDow(iso)]); }
 // The first own day after `after`, up to 10 weeks on. With the plan on an every-N chore counts from the turn that was skipped.
