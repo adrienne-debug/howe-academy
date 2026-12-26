@@ -13074,6 +13074,14 @@ function momHere(){ return momModeActive||adminPinUnlocked; }
 function momDayHere(){ try{ return !!momHere()&&(tab==="moms-plan"||(tab==="schedule"&&!!momSchedView)); }catch(e){ return false; } }
 function pinOnceOpen(v){ return v==="md"?momDayHere():!!v; }
 // PINONCE_END
+// STARSDOOR_START — stars and the Star Store are changed only inside Mom's Day (her words 2026-12-25, asked why stars and the store
+// need a PIN out on the app: "couldnt the things u need pin just be behind moms day"). Mom's Day has asked for the PIN at its door, so
+// nothing in there asks again: the store editor and settings open on 🌟 Wins with no PIN box (this replaces the every-time PIN of
+// STORELOCK, 2026-10-07; its box stays below for the record, nothing opens it). Outside Mom's Day, even with the Mom switch on: no store editor,
+// no give / dock / withdraw / restore on the 🏦 bank card, no ✏️ Edit on Slot Machine Points. Everyone still sees their stars and
+// buys; Mom's ✓ Yes / ✗ No on a buy stays where it was. No Firebase writes of its own.
+function starsMom(momView){ return !!momView&&typeof momDayHere==="function"&&momDayHere(); }
+// STARSDOOR_END
 // 🧒 KIDCARDS (her yes 2026-10-06): on Kids' Corner the schedule cards, the tap and the check-off dialog are always the kid's — even
 // with Mom mode left on that tablet. Everywhere else they follow Mom mode as before.
 function momHereCards(){ return momHere()&&!(typeof tab!=="undefined"&&tab==="kids"); }
@@ -32960,7 +32968,8 @@ function renderHistory(el){
   h+='<div style="background:#1a1a2e;border-radius:12px;margin:6px 12px 4px;padding:14px 16px">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center">';
   h+='<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:#fbbf24">🎰 Slot Machine Points</div>';
-  if(!pinOnceOpen(ptsEditUnlocked)){
+  if(!momDayHere()){ /*STARSDOOR: read-only outside Mom's Day*/ }
+  else if(!pinOnceOpen(ptsEditUnlocked)){
     h+='<button onclick="promptPtsPin()" style="padding:4px 12px;border-radius:10px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">✏️ Edit</button>';
   } else {
     h+='<button onclick="ptsEditUnlocked=false;renderAll()" style="padding:4px 12px;border-radius:10px;background:#fbbf24;border:none;color:#1a1a2e;font-size:11px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Done</button>';
@@ -36526,7 +36535,7 @@ function gbLetGo(kid,i){ var s=gbCur(i); if(!s||s.by!==kid||s.done) return; _gbW
 let storeEditPinOk=false;
 function storeKidPage(){ return typeof tab!=="undefined"&&tab==="kids"; }
 function storeMomView(momView){ return !!momView&&!storeKidPage(); }
-function storeEditCan(){ return storeEditPinOk&&!storeKidPage(); }
+function storeEditCan(){ return typeof momDayHere==="function"&&momDayHere()&&!storeKidPage(); }   // STARSDOOR
 function storeEditLock(){ storeEditPinOk=false; storeEditOpen=false; }
 function storePinGate(then){
   if(storeEditCan()){ then(); return; }
@@ -36565,7 +36574,7 @@ function gbSet(i,f,v){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); i
 function gbAdd(){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); grabs.push({emoji:"🎁",label:"New grab chore",pts:20,cad:"daily"}); _gbSave(); renderAll(); }
 function gbDel(i){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); grabs.splice(i,1); _gbSave(); renderAll(); }
 function gbCadToggle(i,dow){ if(!momHere())return; if(_gbSwNo())return; _gbEnsure(); var g=grabs[i]; if(!g)return; var d=_cadDows(g.cad||"daily"); var k=d.indexOf(dow); if(k>=0)d.splice(k,1); else d.push(dow); d.sort((a,b)=>a-b); g.cad=(d.length>=7?"daily":(d.length?("wk:"+d.join(",")):"daily")); _gbSave(); renderAll(); }
-function storeToggleEdit(){ if(!storeEditCan()){ storePinGate(storeToggleEdit); return; } storeEditOpen=!storeEditOpen; renderAll(); }
+function storeToggleEdit(){ if(!storeEditCan()) return;/*STARSDOOR*/ storeEditOpen=!storeEditOpen; renderAll(); }
 function _storeEditorHTML(){
   var DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   var h='<div class="store-ed">';
@@ -36745,7 +36754,7 @@ function _popPaint(){
   let body="";
   try{
     if(popView==="list") body='<div id="sl-individual" style="display:block;padding:0">'+((popSlot==="morning"&&typeof mrIndividualHTML==="function")?mrIndividualHTML(popKid):rtSlotHTML(popSlot,popKid))+'</div>';
-    else if(popView==="bank") body=_bankCardHTML(popKid,momView);
+    else if(popView==="bank") body=_bankCardHTML(popKid,starsMom(momView));
     else body=(popView==="grabs")?_grabsHTML(popKid,momView):_storeCardHTML(popKid,storeMomView(momView));
   }catch(e){ body='<div style="padding:20px">Could not open that just now.</div>'; }
   o.innerHTML='<div class="dlg-box" style="max-width:620px;width:94%;max-height:86vh;overflow-y:auto;text-align:left">'+
@@ -36792,7 +36801,7 @@ function _storeCardHTML(kid,momView){
   });
   h+='</div>'; // close .store-shelf
   if(momView&&!storeEditCan()){
-    h+='<div style="text-align:center;margin-top:10px"><button class="se-toggle" onclick="storeUnlockEdit()">🔒 Change the store (Mom PIN)</button></div>';
+    h+='<div style="text-align:center;margin-top:10px;font-size:12px;color:var(--muted)">Change the store in Mom’s Day ▸ School ▸ Wins.</div>';   // STARSDOOR
   } else if(momView){
     const c=storeCfg||{}, closedKid=!!(c.closedFor&&c.closedFor[kid]), mode=c.mode||"always", hour=(c.hour!=null?c.hour:16);
     h+='<div class="store-set"><div class="ss-hd">⚙️ Store settings (Mom)</div>';
@@ -88067,7 +88076,7 @@ function renderPace(el){
         +_btn("grabs",'🙌 Up for Grabs'+(_gn?'<div style="font-size:11px;font-weight:700;opacity:.85">'+_gn+' open</div>':''),'flex:1;border:1.5px solid #f59e0b;background:#fffbeb;color:#b45309')
         +_btn("store",'🏪 Star Store','flex:1;border:none;background:#2B7A78;color:#fff')
       +'</div>'
-      +'<div style="flex:1 1 250px;min-width:0">'+_bankCardHTML(kid,_mv)+'</div>'
+      +'<div style="flex:1 1 250px;min-width:0">'+_bankCardHTML(kid,starsMom(_mv))+'</div>'
       +'</div>';
   }
 
