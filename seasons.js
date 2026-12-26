@@ -163,6 +163,7 @@ function apply(up){
     else if(a[0]==="dadday"){try{if(typeof daddayData!=="undefined"&&daddayData){setIn(daddayData,a.slice(1),v);if(!dry())HA_LS.setItem("ha_dadday",JSON.stringify(daddayData));}}catch(e){}}
     else{const c=cal();if(!c.events)c.events={};setIn(c.events,a.slice(2),v);}});
   if(live())db.ref().update(up);
+  if(P.some(p=>/^season/.test(p)))gmRemember();   // SNGEAR: what the red number may count, kept on this device
   if(live())relay(EV,was,LK);   // SEASONHOLD: only after a real write
   return true;
 }
@@ -367,7 +368,7 @@ function tdState(L){   // done · late (its day went by) · due (today) · open
 }
 // 🧺 a supply: have · list (its row is on the Shopping List) · was (it was sent and the row is gone: bought?) · need
 function grItems(){try{return (typeof grData!=="undefined"&&grData&&grData.items)||{};}catch(e){return {};}}
-function supState(L){const r=L.r;if(r.have)return "have";if(r.gr)return grItems()[r.gr]?"list":"was";return "need";}
+function supState(L){const r=L.r;if(r.have||gmHave(L)/* SNGEAR: last year’s still fits, or a hand-me-down does */)return "have";if(r.gr)return grItems()[r.gr]?"list":"was";return "need";}
 // 🎟 book by: "" none · booked · late · soon (within a week) · later
 function bookState(it){if(!it||!isIso(it.bookBy))return "";if(it.booked)return "booked";const n=daysTo(today(),it.bookBy);return n<0?"late":(n<=SN_BOOK_DAYS?"soon":"later");}
 // What a Shopping List row says it is for. 🤫 A surprise names the season only — never the idea.
@@ -412,7 +413,7 @@ function supRow(L){
   const st=supState(L),a="'"+esc(L.sid)+"','"+esc(L.iid)+"','"+esc(L.id)+"'",ask=(snAsk&&snAsk.key===L.sid+"/"+L.iid+"/"+L.id)?snAsk:null;
   let h='<div class="sn-ln'+(st==="have"?" dim":"")+'"><button class="sn-tick'+(st==="have"?" on":"")+'" onclick="snSupHave('+a+')">'+(st==="have"?"☑":"☐")+'</button>'
     +'<button class="sn-lt" onclick="snLine(\'sup\',\''+esc(L.iid)+'\',\''+esc(L.id)+'\')">'+esc(L.r.name)+(+L.r.qty>0?' <b>× '+(+L.r.qty)+'</b>':"")
-    +'<small>'+(st==="have"?"have it":(st==="list"?"🛒 on the Shopping List":(st==="was"?"was on the Shopping List — got it? tick the box":"")))+'</small></button>';
+    +'<small>'+[(st==="have"&&!gmHave(L)?"have it":(st==="list"?"🛒 on the Shopping List":(st==="was"?"was on the Shopping List — got it? tick the box":""))),gmBits(L)/* SNGEAR: "" without gear */].filter(Boolean).join(" · ")+'</small></button>';
   if(st==="need"||st==="was")h+='<button class="sn-tool" onclick="snSupList('+a+')">🛒 '+(st==="was"?"Again":"To the list")+'</button>';
   h+='</div>';
   if(ask)h+='<div class="sn-ask"><span>'+(ask.why==="on"?"“"+esc(L.r.name)+"” is already on the Shopping List.":"You may already have it ("+esc(ask.txt)+").")+'</span>'
@@ -439,7 +440,7 @@ function todoRow(L,showFor){
 }
 function supSort(A){return A.slice().sort((a,b)=>(supState(a)==="have")-(supState(b)==="have"));}
 function todoSort(A){const rank={late:0,due:1,open:2,done:3};return A.map(L=>({L,st:tdState(L),d:tdDue(L)})).sort((a,b)=>rank[a.st]-rank[b.st]||String(a.d||"9999").localeCompare(String(b.d||"9999")));}
-function sendAllBtn(sid,iid,A){const n=A.filter(L=>supState(L)==="need").length;return n>1?'<button class="sn-tool" onclick="snSupAll(\''+esc(sid)+'\',\''+esc(iid)+'\')">🛒 Send all '+n+'</button>':"";}
+function sendAllBtn(sid,iid,A){const n=A.filter(L=>supState(L)==="need"&&!gmTry(L)).length;return n>1?'<button class="sn-tool" onclick="snSupAll(\''+esc(sid)+'\',\''+esc(iid)+'\')">🛒 Send all '+n+'</button>':"";}
 function viewsHTML(s){
   const S=lines(s.id,"sup").filter(L=>!parked(L)),T=lines(s.id,"todo").filter(L=>!parked(L));
   const need=S.filter(L=>{const x=supState(L);return x==="need"||x==="was";}).length,open=T.filter(L=>!tdDone(L)).length,late=T.filter(L=>tdState(L)==="late").length;
@@ -447,14 +448,14 @@ function viewsHTML(s){
   const V=[["ideas","💡 Ideas",""],["sup","🧺 Supplies",need?need+" to get":""],["food","🍿 Food",nf?nf+"":""],["todo","✅ To-dos",open?open+" open"+(late?" · "+late+" overdue":""):""]].concat(isOut(s)?[["cost","💵 Cost",outTab(s)]]:[]);if(snView==="cost"&&!isOut(s))snView="ideas";   // OUTING: an outing's 💵 Cost
   if(isVisit(s))V.push(["guests","👪 Guests",gsTab(s)]);else if(snView==="guests")snView="ideas";   // GUESTSTAY: a visit's 👪 Guests
   crTab(s,V);   // CROWD: a plan with a start and an end date gets 🍽 Menu
-  return '<div class="sn-views">'+V.map(v=>'<button class="sn-v'+(snView===v[0]?" on":"")+(v[0]==="todo"&&late?" late":"")+'" onclick="snViewSet(\''+v[0]+'\')">'+v[1]+(v[2]?'<small>'+v[2]+'</small>':"")+'</button>').join("")+'</div>';
+  return '<div class="sn-views">'+V.map(v=>'<button class="sn-v'+(snView===v[0]||(v[0]==="sup"&&snView==="try"/* SNGEAR */)?" on":"")+(v[0]==="todo"&&late?" late":"")+'" onclick="snViewSet(\''+v[0]+'\')">'+v[1]+(v[2]?'<small>'+v[2]+'</small>':"")+'</button>').join("")+'</div>';
 }
 // 🧺 Supplies: each idea's lines, soonest day first, then "Not scheduled yet", then the ones for the whole season.
 function supViewHTML(s){
   const all=lines(s.id,"sup").filter(L=>!parked(L)),own=all.filter(L=>!L.iid),by={};
   all.filter(L=>L.iid).forEach(L=>{(by[L.iid]=by[L.iid]||{it:L.it,L:[]}).L.push(L);});
   const G=Object.keys(by).map(k=>Object.assign(by[k],{day:ideaDay(by[k].it)})).sort((a,b)=>String(a.day||"9999").localeCompare(String(b.day||"9999"))||(a.it.ts||0)-(b.it.ts||0));
-  let h='<div class="sn-sub">What each idea needs. <b>🛒 To the list</b> puts one line on the Shopping List. Nothing goes there by itself.</div>',none=false;
+  let h='<div class="sn-sub">What each idea needs. <b>🛒 To the list</b> puts one line on the Shopping List. Nothing goes there by itself.</div>'+gmTryBtn(s)/* SNGEAR */,none=false;
   G.forEach(g=>{
     if(!g.day&&!none){none=true;h+='<div class="sn-gh2">Not scheduled yet</div>';}
     h+='<div class="sn-grp"><div class="sn-gh"><button class="sn-gt" onclick="snOpenIdea(\''+esc(g.it.id)+'\')">'+(g.day?"For "+fmtDay(g.day)+" — ":"")+esc(g.it.emoji||"")+' <b>'+esc(g.it.t||"")+'</b> '+hideChip(g.it)+'</button>'
@@ -540,7 +541,7 @@ function draw(){
   else{
     const S=seasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
-    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?"":addHTML())+listHTML(s)));}
+    else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):snView==="try"?gmTryView(s)/* SNGEAR */:(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?"":addHTML())+listHTML(s)));}
   }
   snRoot.innerHTML=h+'</div>'+sheetHTML();
   if(snFocus){snFocus=false;try{const e=document.getElementById("sn-new");if(e&&e.focus)e.focus();}catch(e){}}
@@ -657,7 +658,7 @@ function lineSheet(){
   else if(e.kind==="sup"){
     h='<div class="sn-h2">🧺 '+(isNew?"Add supplies":"Supply")+'</div>'+whose+'<div class="sn-form">'
       +(isNew?field("name","What do you need?","4 gingerbread kits, frosting, gumdrops","","wide"):field("name","What","","","wide")+field("qty","How many (optional)","","number"))+'</div>'
-      +(isNew?'<div class="sn-sub">Commas make more than one line. A number in front is how many.</div>':"");
+      +(isNew?'<div class="sn-sub">Commas make more than one line. A number in front is how many.</div>':"")+gmFields(e,f,isNew);   // SNGEAR
   }else{
     const day=it?firstDay(it):"",many=it?whens(it).length>1:false;
     h='<div class="sn-h2">✅ To-do</div>'+whose+'<div class="sn-form">'+field("t","What needs doing","Print the scavenger hunt","","wide")+'</div>'
@@ -807,7 +808,7 @@ function snDelIdea(){
   if(!snEdit.ask){snEdit.ask=true;draw();return;}
   const sid=snEdit.sid,iid=snEdit.id,it=idea(sid,iid),up={};if(!it){snEdit=null;draw();return;}
   keys(it.ev).forEach(id=>{if(evs()[id])up["calendar/events/"+id]=null;});
-  up[base(sid,iid,hideOf(it))]=null;apply(up);snEdit=null;toast("Removed "+(it.t||"the idea"));stillOn(ideaLines(it,"food"));draw();
+  up[base(sid,iid,hideOf(it))]=null;gmDel(sid,ideaLines(it,"sup").map(L=>L.id),up);/* SNGEAR */apply(up);snEdit=null;toast("Removed "+(it.t||"the idea"));stillOn(ideaLines(it,"food"));draw();
 }
 
 // ── 📅 Schedule ──────────────────────────────────────────────────────────────
@@ -974,7 +975,7 @@ function snLine(kind,iid,lid){   // open the pop-up: lid "" = a new line · iid 
   const sid=curSid();if(!sid||(kind!=="sup"&&kind!=="todo"&&kind!=="food")||(kind==="food"&&!iid))return;   // SEASONFOOD: food belongs to an idea
   const back=!!(iid&&snEdit&&snEdit.type==="idea"&&snEdit.id===iid);if(back&&!flush(iid))return;
   if(iid&&!idea(sid,iid))return;const L=lid?line(sid,iid,kind,lid):null;if(lid&&!L)return;const r=L?L.r:{};
-  snAsk=null;snEdit={type:"line",kind,sid,iid:iid||"",id:lid||null,back,form:kind==="food"?{name:r.name||"",mid:r.mid||""}:kind==="sup"?{name:r.name||"",qty:(+r.qty>0)?String(r.qty):""}
+  snAsk=null;snEdit={type:"line",kind,sid,iid:iid||"",id:lid||null,back,form:kind==="food"?{name:r.name||"",mid:r.mid||""}:kind==="sup"?Object.assign({name:r.name||"",qty:(+r.qty>0)?String(r.qty):""},gmForm(L)/* SNGEAR */)
     :{t:r.t||"",who:r.who||"mom",due:isIso(r.due)?r.due:"",before:(r.before!=null&&!isIso(r.due))?String(r.before):"",ahead:ahead(r)?String(ahead(r)):"",stars:jobStars(r)?String(jobStars(r)):""}};draw();
 }
 function lineClose(){const e=snEdit;snEdit=null;if(e&&e.back&&e.iid&&idea(e.sid,e.iid)){snOpenIdea(e.iid);return;}draw();}
@@ -989,11 +990,13 @@ function saveLine(){
     if(!L){
       const parts=String(f.name||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean).slice(0,30);
       if(!parts.length){e.msg="Type what you need first.";draw();return;}
-      parts.forEach((p,i)=>{const m=/^(\d{1,3})\s*x?\s+(.+)$/i.exec(p),rec={name:(m?m[2]:p).slice(0,80)};if(m&&+m[1]>0)rec.qty=+m[1];up[b+rid("u")+i]=rec;});
+      const ids=[];parts.forEach((p,i)=>{const m=/^(\d{1,3})\s*x?\s+(.+)$/i.exec(p),rec={name:(m?m[2]:p).slice(0,80)};if(m&&+m[1]>0)rec.qty=+m[1];const id=rid("u")+i;ids.push(id);up[b+id]=rec;});
+      if(!gmSave(e,f,ids,up)){draw();return;}   // SNGEAR
     }else{
       const name=String(f.name||"").trim().slice(0,80),q=Math.max(0,Math.floor(+f.qty)||0);
       if(!name){e.msg="It needs a name.";draw();return;}
       if(name!==L.r.name)up[b+e.id+"/name"]=name;if(q!==(+L.r.qty||0))up[b+e.id+"/qty"]=q>0?q:null;
+      if(!gmSave(e,f,[e.id],up)){draw();return;}   // SNGEAR
     }
   }else{
     const t=String(f.t||"").trim().slice(0,120);if(!t){e.msg="It needs a few words.";draw();return;}
@@ -1013,10 +1016,10 @@ function saveLine(){
 }
 function snLineDel(){
   const e=snEdit;if(!e||e.type!=="line"||!e.id)return;if(!e.ask){e.ask=true;draw();return;}
-  const L=line(e.sid,e.iid,e.kind,e.id);if(L){const up={};up[lineBase(L,e.kind)]=null;apply(up);if(e.kind==="food")stillOn([L]);}lineClose();
+  const L=line(e.sid,e.iid,e.kind,e.id);if(L){const up={};up[lineBase(L,e.kind)]=null;if(e.kind==="sup"){gmUnhand(L,up);delete up[gmPath(e.sid,e.id)+"/to"];gmDel(e.sid,[e.id],up);}/* SNGEAR */apply(up);if(e.kind==="food")stillOn([L]);}lineClose();
 }
 // 🧺 ☐ have it — her own tick (plan §4.6: "First version: you tick 'have it' yourself")
-function snSupHave(sid,iid,lid){const L=line(sid,iid,"sup",lid);if(!L)return;const up={};up[lineBase(L,"sup")+"/have"]=L.r.have?null:true;apply(up);snAsk=null;repaint();}
+function snSupHave(sid,iid,lid){const L=line(sid,iid,"sup",lid);if(!L)return;const up={};up[lineBase(L,"sup")+"/have"]=supState(L)==="have"?null:true;if(supState(L)==="have")gmTick(L,up);/* SNGEAR */apply(up);snAsk=null;repaint();}
 // 🛒 To the list — ONE TAP per line, never by itself (her answer 8). The Shopping List row is made by the Kitchen's own grCreate, with
 // a back-link (ref.sn) and a label; here only the row's id is kept on the line. If the list already has it, or the pantry or staples
 // say she has it, the line SAYS SO FIRST and nothing is sent until she picks.
@@ -1045,7 +1048,7 @@ function snSupSame(sid,iid,lid){   // "It's the same one": link this line to the
 function snAskNo(){snAsk=null;repaint();}
 function snSupAll(sid,iid){   // "send all for this idea": every line still needed — the ones the list or the house may already have are left to ask one by one
   if(!canShop())return;let sent=0,held=0;
-  lines(sid,"sup").filter(L=>L.iid===(iid||"")&&supState(L)==="need").forEach(L=>{const c=shopCheck(L.r.name);if(c.dup||c.have){held++;return;}if(shopSend(L))sent++;});
+  lines(sid,"sup").filter(L=>L.iid===(iid||"")&&supState(L)==="need"&&!gmTry(L)/* SNGEAR: a hand-me-down is tried on first */).forEach(L=>{const c=shopCheck(L.r.name);if(c.dup||c.have){held++;return;}if(shopSend(L))sent++;});
   snAsk=null;toast("🛒 "+sent+" sent to the Shopping List"+(held?" · "+held+" may already be there or in the house — tap those":""));repaint();
 }
 function relabelLines(Ls){   // these supply lines' OWN rows on the Shopping List get the label they should have now (a row linked with "the same one" is never touched)
@@ -1252,8 +1255,8 @@ function seasonNowLines(){
   try{if(typeof momHere!=="function"||!momHere())return none;if(typeof _kioskD==="function"&&_kioskD())return none;}catch(e){return none;}
   snNowWant=true;snListen();if(!snLoaded)return none;
   syncSoon();   // SEASONJOBS: Home Base redraws when Dad's list or the planner changes — Dad's copies catch up here
-  const A=nowItems();if(!A.length)return none;
-  const open=A.filter(x=>!x.sec),sec=A.filter(x=>x.sec),row='display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;background:#f0fdfa;border-left:3px solid #2B7A78;border-radius:8px;margin-bottom:6px';
+  const G=gmItems(true);gmRemember();/* SNGEAR */const A=nowItems();if(!A.length&&!G.length)return none;
+  const open=A.filter(x=>!x.sec),sec=A.concat(G).filter(x=>x.sec),row='display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;background:#f0fdfa;border-left:3px solid #2B7A78;border-radius:8px;margin-bottom:6px';
   const btn=(fn,lbl,solid)=>'<button onclick="'+fn+'" style="padding:4px 10px;border-radius:8px;border:'+(solid?"none;background:#16a34a;color:#fff":"1.5px solid #99f6e4;background:#fff;color:#0f766e")+';font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit">'+lbl+'</button>';
   const txt=(main,sub,late,full)=>'<span style="flex:1 1 '+(full?"100%":"170px")+';min-width:0;font-size:13px;font-weight:700">'+main+' <span style="font-weight:700;color:'+(late?"#b91c1c":"#6b6560")+'">· '+sub+'</span></span>';
   const when=x=>{const n=daysTo(today(),x.d);return x.late?"overdue · "+fmtDay(x.d):(n===0?"today":(n===1?"tomorrow":fmtDay(x.d)));};
@@ -1263,12 +1266,13 @@ function seasonNowLines(){
       h+='<div style="'+row+'">'+txt("✅ "+esc(L.r.t)+' <span style="color:#6b6560">· '+esc(L.it?(L.it.t||""):((season(L.sid)||{}).name||""))+'</span>',esc(w)+when(x),x.late,true)+btn("snTodoMine("+a+")","→ My list today")+btn("snTodoTick("+a+")","✓ Done",true)+'</div>';}
     else h+='<div style="'+row+'">'+txt("🎟 Book "+esc(x.it.t||""),"by "+fmtDay(x.d)+(x.late?" — late":""),x.late)+btn("snBooked('"+esc(x.sid)+"','"+esc(x.it.id)+"')","✓ Booked",true)+'</div>';
   });
-  const more=Math.max(0,open.length-SN_NOW_MAX),first=(sec[0]||open[SN_NOW_MAX]||open[0]);
+  const more=Math.max(0,open.length-SN_NOW_MAX),first=(sec[0]||open[SN_NOW_MAX]||open[0]);h+=gmNowHTML(G,row,btn,txt);/* SNGEAR */
   if(more||sec.length)h+='<div style="'+row+'">'+'<span style="flex:1 1 170px;min-width:0;font-size:13px;font-weight:700">'+[more?"+"+more+" more":"",sec.length?"🤫 "+sec.length+" surprise thing"+(sec.length===1?" needs":"s need")+" you":""].filter(Boolean).join(" · ")+'</span>'
-    +btn("snNowOpen('"+esc(first.sid)+"')","Open ›")+'</div>';
-  return {n:A.length,html:h};
+    +btn("snNowOpen('"+esc(first.sid)+"'"+(first.k==="gear"?",'sup'":"")/* SNGEAR */+")","Open ›")+'</div>';
+  return {n:A.length+G.length,html:h};
 }
-function snNowOpen(sid){if(sid&&season(sid)){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}}snView="todo";snEdit=null;snAsk=null;try{if(typeof mpGoto==="function")mpGoto("seasons");}catch(e){}}
+function snNowOpen(sid,v){if(sid&&season(sid)){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}}snView=(v==="sup"||v==="try")?v:"todo"/* SNGEAR */;snEdit=null;snAsk=null;try{if(typeof mpGoto==="function")mpGoto("seasons");}catch(e){}
+  if(v==="try")try{setTimeout(()=>{const x=document.getElementById("sn-try");if(x&&x.scrollIntoView)x.scrollIntoView();},80);}catch(e){}}   // SNGEAR: a phone opens on the list, not on the plan's header
 
 // ── 🍗 BIGMEAL slice 1: an idea's ⏱ Cooking timeline lives in its own lazy file, bigmeal.js (PLAN_holiday_menu_2026-11-24.md) ──
 // This file only opens it: the chips, the two ⏱ buttons, the loader, and window._snApi — the planner's own readers and its ONE write
@@ -1337,8 +1341,8 @@ function snListen(){
   const got=()=>{if(++snGot>=2&&!snLoaded){snLoaded=true;if(snNowWant)homeRepaint();}if(snLoaded&&onPage()&&!snEdit)draw();if(snLoaded)gtHook();};   // SNGIFTS · Home Base asked for its lines → repaint it ONCE when the data is in
   let a=false,b=false;
   try{db.ref("dadday").once("value",()=>{snDdFresh=true;syncSoon();});}catch(e){}   // SEASONJOBS fix: wait for the server's answer for Dad's list (the app's own listener keeps daddayData current after)
-  db.ref("seasons").on("value",s=>{snData=s.val()||{};if(!a){a=true;got();}else{if(onPage()&&!snEdit)draw();gtHook();}if(snLoaded)syncSoon();bmHook();});
-  db.ref("seasonSecret").on("value",s=>{snSecret=s.val()||{};if(!b){b=true;got();}else{if(onPage()&&!snEdit)draw();gtHook();}if(snLoaded)syncSoon();bmHook();});
+  db.ref("seasons").on("value",s=>{snData=s.val()||{};if(!a){a=true;got();}else{if(onPage()&&!snEdit)draw();gtHook();}if(snLoaded)syncSoon();gmRemember();/* SNGEAR */bmHook();});
+  db.ref("seasonSecret").on("value",s=>{snSecret=s.val()||{};if(!b){b=true;got();}else{if(onPage()&&!snEdit)draw();gtHook();}if(snLoaded)syncSoon();gmRemember();/* SNGEAR */bmHook();});
   if(kidPageOk())db.ref("seasonJobs").on("value",s=>{snJobs=s.val()||{};snJobsOk=true;if(snLoaded){if(onPage()&&!snEdit)draw();syncSoon();}bmHook();});   // SEASONJOBS step B: the kids' ticks come back here
 }
 const SN_CSS=`
@@ -1457,6 +1461,11 @@ const SN_CSS=`
 .sn-kids span{flex:1 1 200px}
 .sn-kids.on span{color:#0f766e}
 .sn-chip.warn{border-color:#f59e0b;color:#92400e;background:#fffbeb}
+.sn-gm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}
+.sn-gm>span{flex:0 0 96px;font-size:12px;font-weight:700;color:#64748b}
+.sn-gt1{padding:8px 0;border-top:1px solid #f1f5f9}.sn-gt1:first-child{border-top:none}
+.sn-gt1 .sn-lt{width:100%}
+.sn-gsz{width:90px;font:inherit;font-size:14px;padding:6px 8px;border:1.5px solid var(--border);border-radius:9px}
 `;
 // OUTING_START — 🎈 an "Outing / get-together" plan with 💵 Cost: who's coming, what it costs, the split, a picture to send, and
 // who has paid. Her words 2026-12-02 (another family's mom): "wanted to plan … a painting night with cheeses and wines … But she
@@ -2477,6 +2486,7 @@ window._snCrowdTest={crDays,crHeads,crYield,crUnit,crServes,crNeed,crDiff,crAhea
 // path is a NEW season's — this year's plan is never changed (cpPlan refuses anything outside seasons/list|ideas|extra/<new>):
 //   seasons/list/<new>             {name, emoji, kind, start?, end?, stars?, from:<this year's sid>, ts}
 //   seasons/extra/<new>/sup/<id>   {name, qty?}                        every supply back to "need": no ✓ have, no Shopping List link
+//   seasons/extra/<new>/gear/<id>  {who?, size?, price?, by?, worn?}   SNGEAR: no last-year answers, no hand-downs; the month's year is worked out again
 //   seasons/extra/<new>/todo/<id>  {t, who, due?, ahead?, stars?}      not done; a dated to-do keeps its distance from the start
 //   seasons/ideas/<new>/<id>       {t, emoji?, by, size?, note?, bookBy?, sup?, todo?, food?:{name, mid?, ts}, ts}
 //                                  not scheduled, no ✋ or ⭐ (next year's wishes are next year's), not done, not 🌙
@@ -2505,13 +2515,13 @@ function cpTodo(r,mv,onIdea){
   const ah=ahead(r);if(ah)o.ahead=ah;const st=jobStars(r);if(st)o.stars=st;return o;
 }
 function cpFood(r){const o={name:String(r.name||"").trim().slice(0,80),ts:Date.now()};if(!o.name)return null;if(typeof r.mid==="string"&&r.mid)o.mid=r.mid;return o;}
-function cpMap(src,fn,pre){const o={};let i=0;Object.keys(src||{}).forEach(k=>{const v=src[k];if(!v||typeof v!=="object")return;const x=fn(v);if(x)o[rid(pre)+(i++)]=x;});return o;}
-function cpIdea(it,mv,f,n){
+function cpMap(src,fn,pre,map){const o={};let i=0;Object.keys(src||{}).forEach(k=>{const v=src[k];if(!v||typeof v!=="object")return;const x=fn(v);if(x){const id=rid(pre)+(i++);o[id]=x;if(map)map[k]=id;/* SNGEAR: which new line came from which */}});return o;}
+function cpIdea(it,mv,f,n,map){
   const t=String(it.t||"").trim().slice(0,80);if(!t)return null;
   const o={t,by:(typeof it.by==="string"&&it.by)?it.by:"mom",ts:Date.now()};
   const em=String(it.emoji||"").trim().slice(0,8),note=String(it.note||"").trim().slice(0,400);if(em)o.emoji=em;if(note)o.note=note;
   if(SN_SIZES.some(z=>z[0]===it.size))o.size=it.size;if(isIso(it.bookBy))o.bookBy=mv(it.bookBy);
-  const sup=f.sup?cpMap(it.sup,cpSup,"u"):{},todo=f.todo?cpMap(it.todo,r=>cpTodo(r,mv,true),"t"):{},food=cpMap(it.food,cpFood,"f");
+  const sup=f.sup?cpMap(it.sup,cpSup,"u",map):{},todo=f.todo?cpMap(it.todo,r=>cpTodo(r,mv,true),"t"):{},food=cpMap(it.food,cpFood,"f");
   if(Object.keys(sup).length){o.sup=sup;n.sup+=Object.keys(sup).length;}
   if(Object.keys(todo).length){o.todo=todo;n.todo+=Object.keys(todo).length;}
   if(Object.keys(food).length)o.food=food;
@@ -2523,17 +2533,18 @@ function cpPlan(sid,f){
   const name=String(f.name||"").trim().slice(0,60);if(!name)return {msg:"Give it a name first."};
   const start=isIso(f.start)?f.start:"",end=isIso(f.end)?f.end:"";
   if(start&&end&&end<start)return {msg:"It ends before it starts — check the two dates."};
-  const mv=cpMover(s,start),X=(snData.extra||{})[sid]||{},up={},n={ideas:0,sup:0,todo:0,secret:0},L=snData.list||{};
+  const mv=cpMover(s,start),X=(snData.extra||{})[sid]||{},up={},n={ideas:0,sup:0,todo:0,secret:0},L=snData.list||{},map={};
   let nid=slug(name),k=2;while(L[nid]||snSecret[nid]||(snData.ideas||{})[nid]||(snData.extra||{})[nid])nid=slug(name)+"-"+(k++);
   const rec={name,emoji:String(s.emoji||"").trim().slice(0,8)||"🎉",kind:s.kind||"season",from:sid,ts:Date.now()};
   if(start)rec.start=start;if(end)rec.end=end;const sm=Math.floor(+s.stars);if(sm>0)rec.stars=sm;
   up["seasons/list/"+nid]=rec;
-  if(f.sup){const S=cpMap(X.sup,cpSup,"u");Object.keys(S).forEach(id=>{up["seasons/extra/"+nid+"/sup/"+id]=S[id];n.sup++;});}
+  if(f.sup){const S=cpMap(X.sup,cpSup,"u",map);Object.keys(S).forEach(id=>{up["seasons/extra/"+nid+"/sup/"+id]=S[id];n.sup++;});}
   if(f.todo){const T=cpMap(X.todo,r=>cpTodo(r,mv,false),"t");Object.keys(T).forEach(id=>{up["seasons/extra/"+nid+"/todo/"+id]=T[id];n.todo++;});}
   ideasOf(sid).forEach(it=>{
     if(hideOf(it)){n.secret++;return;}if(!f.ideas)return;
-    const o=cpIdea(it,mv,f,n);if(o){up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
+    const o=cpIdea(it,mv,f,n,map);if(o){up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
   });
+  n.gear=gmCopy(sid,map,nid,start,end,up);   // SNGEAR
   if(Object.keys(up).some(p=>!CP_OK.test(p)||p.split("/")[2]!==nid))return {msg:"Something went wrong — nothing was saved."};
   return {nid,up,n};
 }
@@ -2551,7 +2562,7 @@ function copySheet(){
   let h='<div class="sn-h2">🔁 Copy '+esc(s.emoji||"🎉")+" "+esc(s.name||"")+' to next year</div>'
     +'<div class="sn-sub">This makes a new plan. This year’s plan stays just as it is. Nothing in the copy is ticked, scheduled or bought yet.</div>'
     +'<div class="sn-form">'+field("name","Name","","","wide")+field("start","Starts","","date")+field("end","Ends","","date")+'</div>'
-    +box("sup","🧺 Supplies ("+n.sup+")"," — all back to “need”")
+    +box("sup","🧺 Supplies ("+n.sup+")"," — all back to “need”"+(n.gear?"; who, size, price and month come along":""))
     +box("todo","✅ To-dos ("+n.todo+")"," — none done; dated ones move with the start")
     +box("ideas","💡 Ideas ("+n.ideas+")"," — not scheduled yet, no ⭐");
   if(n.secret)h+='<div class="sn-sub">🤫 '+n.secret+' surprise'+(n.secret===1?" stays":"s stay")+' on this year’s plan. Add '+(n.secret===1?"it":"them")+' again by hand if you want '+(n.secret===1?"it":"them")+'.</div>';
@@ -2573,6 +2584,229 @@ function snCopySave(){
 Object.assign(window,{snCopyOpen,snCopyTog,snCopySave});
 window._snCopyTest={cpPlan,cpName,cpYear,cpMover,cpHead,copySheet,OK:CP_OK};
 // SNCOPY_END
+// SNGEAR_START — 👕 gear for each child on a 🧺 supply line (approved by Mom, the app's owner, 2026-12-26; plan "Gear, piece by
+// piece"): who it's for, its size, about how much, and the month to buy it by; last year's one still fits / is too small / is handed
+// down; ONE try-on list of everything worn; what is due shows in 🔴 NOW and in the Mom's Day red number. Every field is optional, and
+// a supply line without any of them is drawn and works exactly as before.
+//   seasons/extra/<sid>/gear/<supply line id>  {who?:<person>, size?, price?:<dollars>, by?:"YYYY-MM", worn?:true|false,
+//        last?:"fits"|"small"|"hand", to?:<the line it was handed to>, hd?:{from:<person>, line, size?, made?:true, fit?:"yes"|"no"}}
+//   seasons/extra/<sid>/gearTried  "YYYY-MM-DD"   she tapped "Done trying on": the try-on row does not come back for this plan
+// WHY NOT ON THE LINE ITSELF: an idea's lines live in seasons/ideas, which a kid's device reads when the plan is open to the kids.
+// seasons/extra/<sid>/gear is read only by this file, for Mom — so a price or a size never reaches a kid's device, not even unseen.
+// For the same reason neither one is put on the Shopping List row, in 🔴 NOW or in the red number's list (a kid may walk past).
+// · worn = goes on the try-on list. Not said → a line with a size is worn.
+// · by is a MONTH. She taps a month's name; gmPick finds its year from the plan's dates (never one that has already gone by).
+//   It is due from the 1st of that month, late once the month is over. ✓ have, still fits, or on the Shopping List → not due.
+// · The try-on list comes up from the 1st of the month before the first buy-by of the things that are worn, once.
+// · Hand down: her line stays (that child needs the next size). The next child's own line of the same name — or a new line, when
+//   there is none — says "try it on first". It fits → nothing to buy. ✕ takes it back, and a line made for it goes too.
+// · A copied plan has its own gear, so last year's goes quiet once the copy has some (gmQuiet).
+const GM_MON=["January","February","March","April","May","June","July","August","September","October","November","December"], GM_DUE_LS="ha_sn_due", GM_DUE_MAX=60;
+let gmHandAsk="";   // the line whose "Hand down to…" names are showing
+function gmMap(sid){const o=((snData.extra||{})[sid]||{}).gear;return (o&&typeof o==="object")?o:{};}
+function gmOf(L){const g=gmMap(L.sid)[L.id];return (g&&typeof g==="object")?g:{};}
+function gmPath(sid,lid){return "seasons/extra/"+sid+"/gear/"+lid;}
+function gmYm(v){return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(v||""))?String(v):"";}
+function gmPrice(v){const t=String(v==null?"":v).replace(/[$,\s]/g,"");if(t==="")return 0;const n=Number(t);return (isFinite(n)&&n>=0&&n<=1e6)?Math.round(n*100)/100:null;}   // null = not an amount
+function gmPriceTxt(n){n=+n;return n>0?"$"+(n%1?n.toFixed(2):String(n)):"";}
+function gmMonTxt(ym){return gmYm(ym)?GM_MON[+ym.slice(5)-1]+(ym.slice(0,4)===today().slice(0,4)?"":" "+ym.slice(0,4)):"";}
+function gmPrev(ym){const y=+ym.slice(0,4),m=+ym.slice(5);return m===1?(y-1)+"-12":y+"-"+String(m-1).padStart(2,"0");}
+// "September" → which one? Inside the plan's dates if it can be, else the last one before the plan starts; never a month gone by.
+function gmPick(m,start,end){
+  const mm=String(m).padStart(2,"0"),now=today().slice(0,7),y=+now.slice(0,4),next=(y+"-"+mm>=now?y:y+1)+"-"+mm;
+  if(!isIso(start))return next;
+  const a=start.slice(0,7),b=(isIso(end)?end:addDays(start,60)).slice(0,7),sy=+a.slice(0,4);
+  const inn=[sy,sy+1].map(n=>n+"-"+mm).filter(x=>x>=a&&x<=b&&x>=now)[0];if(inn)return inn;
+  const pre=(sy+"-"+mm<=a?sy:sy-1)+"-"+mm;return pre>=now?pre:next;
+}
+function gmWorn(g){return g.worn===true||(g.worn!==false&&!!String(g.size||"").trim());}
+function gmTry(L){const h=gmOf(L).hd;return !!(h&&h.from&&!h.fit);}   // a hand-me-down is waiting to be tried on
+function gmHave(L){const g=gmOf(L);return g.last==="fits"||!!(g.hd&&g.hd.fit==="yes");}   // supState reads this: nothing to buy
+function gmQuiet(sid){return seasons().some(x=>x.from===sid&&Object.keys(gmMap(x.id)).length>0);}
+function gmRests(L){return parked(L)||!!(L.it&&L.it.did);}
+function gmLines(sid){const M=gmMap(sid);return Object.keys(M).length?lines(sid,"sup").filter(L=>M[L.id]&&!gmRests(L)):[];}
+function gmNeeds(L){const x=supState(L);return x==="need"||x==="was";}
+// The try-on list
+function gmWornLines(sid){return gmLines(sid).filter(L=>!(L.it&&hideOf(L.it))&&(gmWorn(gmOf(L))||!!gmOf(L).hd));}   // never a 🤫 surprise: the child is standing right there
+function gmAsks(L){return gmTry(L)||(!L.r.have&&!gmOf(L).last&&!gmOf(L).hd&&supState(L)!=="list");}   // still to try on
+function gmTryDay(sid){   // the 1st of the month before the first buy-by ("" = no month picked yet)
+  const all=gmLines(sid).filter(L=>gmYm(gmOf(L).by)),w=all.filter(L=>gmWorn(gmOf(L))&&!(L.it&&hideOf(L.it)));
+  const f=(w.length?w:all).map(L=>gmOf(L).by).sort()[0];return f?gmPrev(f)+"-01":"";
+}
+function gmTryLeft(sid){return gmWornLines(sid).filter(gmAsks);}
+function gmTryOn(s){   // {day, n} while this plan's try-on list still has something to ask, else null
+  if(((snData.extra||{})[s.id]||{}).gearTried)return null;const day=gmTryDay(s.id),n=gmTryLeft(s.id).length;return day&&n?{day,n}:null;
+}
+// Everything with a day: k "gear" (buy it) or "try" (the try-on list). now = only what is due today.
+function gmItems(now){
+  const t=today(),out=[];
+  seasons().filter(s=>!s.closed&&!gmQuiet(s.id)).forEach(s=>{
+    const over=d=>isIso(s.end)&&s.end<t&&d<=s.end;   // the plan has ended: what was for it stops asking (a month picked for next time still counts)
+    const T=gmTryOn(s);if(T&&(!now||T.day<=t)&&!over(T.day))out.push({k:"try",sid:s.id,s,d:T.day,n:T.n,sec:false});
+    gmLines(s.id).forEach(L=>{const by=gmYm(gmOf(L).by);if(!by||!gmNeeds(L)||(now&&by+"-01">t)||over(by+"-01"))return;
+      out.push({k:"gear",sid:s.id,s,L,d:by+"-01",late:by<t.slice(0,7),sec:!!(L.it&&hideOf(L.it))});});
+  });
+  return out.sort((a,b)=>String(a.d).localeCompare(String(b.d))||(a.k==="try"?-1:b.k==="try"?1:0));
+}
+// The red number (index.html HBALERT) must know what is due BEFORE this file and its data are loaded — they load only when Mom opens
+// Home Base, and opening Home Base is what clears the number. So each thing and its day is kept on THIS device: a plain-words label,
+// never a size or a price, and a surprise is never named. Nothing is written to the database.
+function gmRemember(){
+  if(!snLoaded||dry())return;
+  try{
+    if(typeof momHere!=="function"||!momHere()||(typeof _kioskD==="function"&&_kioskD()))return;
+    const A=gmItems(false).slice(0,GM_DUE_MAX).map(x=>x.k==="try"?{k:"try_"+x.sid+"_"+x.d,d:x.d,t:"Try-on time: "+(x.s.name||"your plan")}
+      :{k:"gear_"+x.L.id+"_"+x.d,d:x.d,t:x.sec?"A surprise thing to buy":"Buy: "+(x.L.r.name||"")+(gmOf(x.L).who?" for "+who(gmOf(x.L).who).name:"")});
+    const v=JSON.stringify(A);if((HA_LS.getItem(GM_DUE_LS)||"[]")!==v)HA_LS.setItem(GM_DUE_LS,v);
+  }catch(e){}
+}
+// ── drawing ──
+function gmArgs(L){return "'"+esc(L.sid)+"','"+esc(L.iid)+"','"+esc(L.id)+"'";}
+function gmBits(L){   // the small words under a supply's name (this page only: Mom's)
+  const g=gmOf(L),o=[];if(g.who)o.push("for "+esc(who(g.who).name));if(g.size)o.push("size "+esc(g.size));
+  if(gmYm(g.by))o.push("buy by "+gmMonTxt(g.by));if(+g.price>0)o.push("about "+gmPriceTxt(g.price));
+  if(g.last==="fits")o.push("still fits");else if(g.last==="small")o.push("last year’s is too small");
+  else if(g.last==="hand"){const T=g.to&&line(L.sid,L.iid,"sup",g.to)||lines(L.sid,"sup").find(x=>x.id===g.to),w=T&&gmOf(T).who;o.push("handed down"+(w?" to "+esc(who(w).name):""));}
+  if(g.hd)o.push(g.hd.fit==="yes"?esc(who(g.hd.from).name)+"’s fits":g.hd.fit==="no"?esc(who(g.hd.from).name)+"’s doesn’t fit":"<b>try "+esc(who(g.hd.from).name)+"’s on first</b>");
+  return o.join(" · ");
+}
+function gmKidsFor(L){const w=gmOf(L).who;return roster().filter(k=>k.id!==w);}
+// The one-tap answers for one thing that is worn (the try-on list, and the pop-up of a saved line)
+function gmAnswers(L){
+  const g=gmOf(L),a=gmArgs(L),b=(on,fn,t)=>'<button class="sn-f'+(on?" on":"")+'" onclick="'+fn+'">'+t+'</button>';let h="";
+  if(g.hd)h+='<div class="sn-gm"><span>'+esc(who(g.hd.from).name)+'’s'+(g.hd.size?", size "+esc(g.hd.size):"")+'</span>'+b(g.hd.fit==="yes","snGearFit("+a+",'yes')","✓ It fits")+b(g.hd.fit==="no","snGearFit("+a+",'no')","Doesn’t fit")+'</div>';
+  if(!(g.hd&&g.hd.made)){
+    const K=gmKidsFor(L),key=L.sid+"/"+L.id;
+    h+='<div class="sn-gm"><span>Last year’s</span>'+b(g.last==="fits","snGearLast("+a+",'fits')","✓ Still fits")+b(g.last==="small","snGearLast("+a+",'small')","Too small")
+      +(K.length&&g.who?b(g.last==="hand"||gmHandAsk===key,"snGearHand("+a+")",g.last==="hand"?"✓ Handed down":"Hand down to…"):"")+'</div>';
+    if(gmHandAsk===key)h+='<div class="sn-gm"><span>Who gets it?</span>'+K.map(k=>'<button class="sn-pchip" style="--c:'+esc(k.color||"#64748b")+'" onclick="snGearTo('+a+',\''+esc(k.id)+'\')">'+esc(k.name)+'</button>').join("")+'</div>';
+  }
+  return h;
+}
+function gmTryBtn(s){   // on the 🧺 Supplies page: only when something is worn
+  const n=gmWornLines(s.id).length,left=gmTryLeft(s.id).length;
+  return n?'<div class="sn-acts" style="margin:0 0 8px"><button class="sn-go" onclick="snGearView()">👕 Try-on list'+(left?" · "+left+" to try":" · all done")+'</button></div>':"";
+}
+function gmTryView(s){
+  const W=gmWornLines(s.id),by={},order=people().map(p=>p.id);
+  let h='<div id="sn-try" class="sn-acts" style="margin:0 0 6px;scroll-margin-top:130px"><button class="sn-tool" onclick="snViewSet(\'sup\')">‹ Supplies</button></div><div class="sn-h2">👕 Try-on list</div>'
+    +'<div class="sn-sub">Everything that gets worn, on one page. What still fits doesn’t need buying. Anything else stays on the list to buy.</div>';
+  if(!W.length)return h+'<div class="sn-empty">Nothing here yet. Open a supply and give it a size, or tick “It gets worn”.</div>';
+  W.forEach(L=>{const w=gmOf(L).who||"";(by[w]=by[w]||[]).push(L);});
+  Object.keys(by).sort((a,b)=>(a?order.indexOf(a):999)-(b?order.indexOf(b):999)).forEach(w=>{
+    h+='<div class="sn-gh2">'+(w?esc(who(w).name):"No one picked yet")+'</div><div class="sn-grp">';
+    by[w].forEach(L=>{const g=gmOf(L),a=gmArgs(L),next=!gmHave(L)&&(g.last==="small"||g.last==="hand"||(g.hd&&g.hd.fit==="no"));
+      h+='<div class="sn-gt1"><button class="sn-lt" onclick="snLine(\'sup\',\''+esc(L.iid)+'\',\''+esc(L.id)+'\')"><b>'+esc(L.r.name)+'</b><small>'+gmBits(L)+(L.r.have?(gmBits(L)?" · ":"")+"have it":"")+'</small></button>'+gmAnswers(L)
+        +(next?'<div class="sn-gm"><span>Size to buy</span><input class="sn-gsz" value="'+esc(g.size||"")+'" maxlength="20" onchange="snGearSize('+a+',this.value)"></div>':"")+'</div>';});
+    h+='</div>';
+  });
+  const x=(snData.extra||{})[s.id]||{};
+  return h+(x.gearTried?'<div class="sn-sub">✓ Done trying on, '+fmtDay(x.gearTried)+'.</div>':'<div class="sn-acts"><button class="sn-tool" onclick="snGearTried()">✓ Done trying on</button></div>');
+}
+function gmForm(L){const g=L?gmOf(L):{};return {gWho:g.who||"",gSize:g.size||"",gPrice:+g.price>0?String(g.price):"",gBy:gmYm(g.by),gWorn:typeof g.worn==="boolean"?g.worn:null,gOpen:!!L};}
+function gmFields(e,f,isNew){   // in the supply pop-up. A new line keeps its one-box look until she asks for more.
+  if(!f.gOpen)return '<div class="sn-acts"><button class="sn-tool" onclick="snGearMore()">👕 Who it’s for, size, when to buy</button></div>';
+  const m=f.gBy?+f.gBy.slice(5):0,L=isNew?null:line(e.sid,e.iid,"sup",e.id),worn=gmWorn({worn:f.gWorn===null?undefined:f.gWorn,size:f.gSize});
+  return '<div class="sn-lab">Who it’s for <small>— all of this is optional'+(isNew?", and goes on every line you add":"")+'</small></div><div class="sn-chips">'
+      +people().map(p=>'<button class="sn-pchip'+(f.gWho===p.id?" on":"")+'" style="--c:'+esc(p.color)+'" onclick="snGearWho(\''+esc(p.id)+'\')">'+esc(p.name)+'</button>').join("")+'</div>'
+    +'<div class="sn-form">'+field("gSize","Size","12")+field("gPrice","About how much, $","25")+'</div>'
+    +'<label class="sn-check"><input type="checkbox" id="sn-gworn"'+(worn?" checked":"")+' onchange="snSet(\'gWorn\',this.checked)"> It gets worn — put it on the try-on list</label>'
+    +'<div class="sn-lab">Buy it by the end of'+(f.gBy?" "+gmMonTxt(f.gBy):"…")+'</div><div class="sn-chips">'+GM_MON.map((n,i)=>'<button class="sn-f'+(m===i+1?" on":"")+'" onclick="snGearBy('+(i+1)+')">'+n.slice(0,3)+'</button>').join("")+'</div>'
+    +'<div class="sn-sub">When that month starts, it shows on Home Base until it’s on the Shopping List or you have it. Only you see sizes and prices.</div>'
+    +(L&&gmWorn(gmOf(L))&&!(L.it&&hideOf(L.it))?'<div class="sn-lab">👕 Trying it on <small>— saved as you tap</small></div>'+gmAnswers(L):"");
+}
+// ── her taps ──
+function gmRedraw(){if(typeof keepScroll==="function")keepScroll(".sn-sh",repaint);else repaint();}   // the pop-up keeps its place (her rule 2026-12-05)
+function snGearView(){snView="try";snAsk=null;gmHandAsk="";draw();}
+function snGearMore(){if(!snEdit||snEdit.kind!=="sup")return;snEdit.form.gOpen=true;gmRedraw();}
+function snGearWho(w){if(!snEdit||snEdit.kind!=="sup")return;const f=snEdit.form;f.gWho=f.gWho===w?"":w;gmRedraw();}
+function snGearBy(m){if(!snEdit||snEdit.kind!=="sup")return;const f=snEdit.form,s=season(snEdit.sid)||{};m=Math.floor(+m);if(!(m>=1&&m<=12))return;f.gBy=(f.gBy&&+f.gBy.slice(5)===m)?"":gmPick(m,s.start,s.end);gmRedraw();}
+// The pop-up's Save: the gear fields of these line ids, only what changed. false = a price that isn't an amount (nothing is saved).
+function gmSave(e,f,ids,up){
+  if(f.gWho===undefined)return true;
+  const p=gmPrice(f.gPrice);if(p===null){e.msg="About how much is an amount, like 25 or 25.50.";return false;}
+  const v={who:people().some(x=>x.id===f.gWho)?f.gWho:"",size:String(f.gSize||"").trim().slice(0,20),price:p||"",by:gmYm(f.gBy)};
+  ids.forEach(id=>{
+    const g=gmMap(e.sid)[id]||{},b=gmPath(e.sid,id);
+    if(v.who===""&&g.who&&!people().some(x=>x.id===g.who)&&f.gWho===g.who)v.who=g.who;   // someone no longer on the roster stays as saved
+    Object.keys(v).forEach(k=>{const was=g[k]==null?"":g[k];if(v[k]!==was)up[b+"/"+k]=v[k]===""?null:v[k];});
+    if(typeof f.gWorn==="boolean"&&f.gWorn!==g.worn&&f.gWorn!==gmWorn({size:v.size,worn:g.worn}))up[b+"/worn"]=f.gWorn;
+    if((g.who||"")!==v.who&&(g.last||g.hd)){const L=lines(e.sid,"sup").find(x=>x.id===id);if(L)gmUnhand(L,up);up[b+"/last"]=null;up[b+"/hd"]=null;}   // another child: last year's answer was about someone else
+  });
+  return true;
+}
+function gmUnhand(L,up){   // take a hand-down back: the next child's "try it on first" goes, and so does a line made only for it
+  const g=gmOf(L);if(g.to){const T=lines(L.sid,"sup").find(x=>x.id===g.to),h=T&&gmOf(T).hd;
+    if(h&&h.line===L.id&&!h.fit){if(h.made&&!T.r.have&&!T.r.gr){up[lineBase(T,"sup")]=null;up[gmPath(L.sid,T.id)]=null;}else up[gmPath(L.sid,T.id)+"/hd"]=null;}}
+  up[gmPath(L.sid,L.id)+"/to"]=null;
+}
+function gmBuyAgain(L,up){   // it doesn't fit after all → back to "need": no ✓ have, and no link to a Shopping List row that is gone
+  if(L.r.have)up[lineBase(L,"sup")+"/have"]=null;if(L.r.gr&&!grItems()[L.r.gr])up[lineBase(L,"sup")+"/gr"]=null;
+}
+function snGearLast(sid,iid,lid,v){
+  const L=line(sid,iid,"sup",lid);if(!L||(v!=="fits"&&v!=="small"))return;const g=gmOf(L),up={},b=gmPath(sid,lid),off=g.last===v;
+  if(g.last==="hand")gmUnhand(L,up);up[b+"/last"]=off?null:v;if(v==="small"&&!off)gmBuyAgain(L,up);
+  gmHandAsk="";apply(up);if(v==="fits"&&!off&&L.r.gr&&grItems()[L.r.gr])toast("It’s still on the Shopping List — take it off there if you don’t need it");gmRedraw();
+}
+function snGearHand(sid,iid,lid){   // names to pick from; a second tap on a handed-down one takes it back
+  const L=line(sid,iid,"sup",lid);if(!L)return;const key=sid+"/"+lid;
+  if(gmOf(L).last==="hand"){const up={};gmUnhand(L,up);up[gmPath(sid,lid)+"/last"]=null;apply(up);gmHandAsk="";}else gmHandAsk=gmHandAsk===key?"":key;
+  gmRedraw();
+}
+function gmSame(a,b){const n=x=>String(x||"").trim().toLowerCase().replace(/\s+/g," ");return n(a)===n(b);}
+function snGearTo(sid,iid,lid,kid){
+  const L=line(sid,iid,"sup",lid),g=L?gmOf(L):{};if(!L||!isKidId(kid)||kid===g.who||!g.who||g.last==="hand")return;   // (a double tap hands it down once)
+  const up={},b=gmPath(sid,lid),hd={from:g.who,line:lid};if(g.size)hd.size=g.size;
+  const T=gmLines(sid).find(x=>x.id!==lid&&x.iid===(iid||"")&&gmOf(x).who===kid&&gmSame(x.r.name,L.r.name)&&!gmOf(x).hd);   // the next child's own line of the same name
+  let to;
+  if(T){to=T.id;up[gmPath(sid,to)+"/hd"]=hd;if(T.r.have)up[lineBase(T,"sup")+"/have"]=null;if(gmOf(T).last==="fits")up[gmPath(sid,to)+"/last"]=null;}
+  else{to=rid("u");hd.made=true;const rec={name:L.r.name};if(+L.r.qty>0)rec.qty=+L.r.qty;up[lineBase({sid,iid:L.iid,it:L.it,id:to},"sup")]=rec;
+    const n={who:kid,worn:true,hd};if(gmYm(g.by))n.by=g.by;if(+g.price>0)n.price=+g.price;up[gmPath(sid,to)]=n;}
+  up[b+"/last"]="hand";up[b+"/to"]=to;gmBuyAgain(L,up);
+  gmHandAsk="";apply(up);toast("👕 "+who(kid).name+": try "+who(g.who).name+"’s on first");gmRedraw();
+}
+function snGearFit(sid,iid,lid,v){
+  const L=line(sid,iid,"sup",lid),h=L&&gmOf(L).hd;if(!h||(v!=="yes"&&v!=="no"))return;const up={},b=gmPath(sid,lid)+"/hd/fit",off=h.fit===v;
+  up[b]=off?null:v;if(v==="no"&&!off)gmBuyAgain(L,up);if(v==="yes"&&!off&&h.size&&!gmOf(L).size)up[gmPath(sid,lid)+"/size"]=h.size;apply(up);gmRedraw();
+}
+// The size box saves when she leaves it. A beat later, so a tap on the next button isn't lost to the redraw a save causes.
+function snGearSize(sid,iid,lid,v){try{setTimeout(()=>gmSizeSave(sid,iid,lid,v),200);}catch(e){}}
+function gmSizeSave(sid,iid,lid,v){const L=line(sid,iid,"sup",lid);if(!L)return;const up={};up[gmPath(sid,lid)+"/size"]=String(v||"").trim().slice(0,20)||null;if(typeof gmOf(L).worn!=="boolean")up[gmPath(sid,lid)+"/worn"]=true;apply(up);gmRedraw();}
+function snGearTried(){const s=season(curSid());if(!s)return;const up={};up["seasons/extra/"+s.id+"/gearTried"]=today();apply(up);snView="sup";toast("👕 Done trying on");draw();}
+function gmTick(L,up){   // ☑ → ☐ on a line that is "have" because something fits: the answer goes too, so the box really un-ticks
+  const g=gmOf(L),b=gmPath(L.sid,L.id);if(g.last==="fits")up[b+"/last"]=null;if(g.hd&&g.hd.fit==="yes")up[b+"/hd/fit"]=null;
+}
+function gmDel(sid,ids,up){ids.forEach(id=>{if(gmMap(sid)[id])up[gmPath(sid,id)]=null;});}   // a deleted line takes its gear with it
+// ── 🔴 NOW rows: the try-on list, then what to buy. Never a size or a price; a surprise is only counted (seasonNowLines' own line). ──
+function gmNowHTML(A,row,btn,txt){
+  let h="";const open=A.filter(x=>!x.sec);
+  open.slice(0,SN_NOW_MAX).forEach(x=>{
+    const plan=' <span style="color:#6b6560">· '+esc(x.s.name||"")+'</span>';
+    if(x.k==="try"){h+='<div style="'+row+'">'+txt("👕 Try-on time"+plan,x.n+" thing"+(x.n===1?"":"s")+" to try on",false)+btn("snNowOpen('"+esc(x.sid)+"','try')","Open the list ›",true)+'</div>';return;}
+    const L=x.L,g=gmOf(L),a=gmArgs(L),was=supState(L)==="was",t=gmTry(L),n=g.who?" · "+esc(who(g.who).name):"",m=gmMonTxt(g.by);
+    const ask=(snAsk&&snAsk.key===L.sid+"/"+L.iid+"/"+L.id)?snAsk:null;
+    h+='<div style="'+row+'">'+txt("🧺 "+esc(L.r.name)+n+plan,(x.late?"overdue · "+m:"buy by the end of "+m)+(t?" · try "+esc(who(g.hd.from).name)+"’s on first":"")+(was?" · was on the Shopping List, got it?":""),x.late,true);
+    if(ask)h+='<span style="flex:1 1 100%;font-size:12.5px;font-weight:700;color:#92400e">'+(ask.why==="on"?"It’s already on the Shopping List.":"You may already have it ("+esc(ask.txt)+").")+'</span>'
+      +(ask.dup?btn("snSupSame("+a+")","✓ It’s the same one"):"")+btn("snSupList("+a+",1)","🛒 Add anyway")+btn("snAskNo()","Leave it");
+    else h+=(t?btn("snGearFit("+a+",'yes')","✓ It fits"):btn("snSupHave("+a+")","✓ Have it"))+btn("snSupList("+a+")",was?"🛒 Again":"🛒 To the list",true);
+    h+='</div>';
+  });
+  const more=open.length-SN_NOW_MAX;
+  if(more>0)h+='<div style="'+row+'"><span style="flex:1 1 170px;min-width:0;font-size:13px;font-weight:700">🧺 +'+more+' more to buy</span>'+btn("snNowOpen('"+esc(open[SN_NOW_MAX].sid)+"','sup')","Open ›")+'</div>';
+  return h;
+}
+// 🔁 Copy to next year: who, size, price, month and "gets worn" — never last year's answers or a hand-down
+function gmCopy(sid,map,nid,start,end,up){
+  let n=0;const M=gmMap(sid);
+  Object.keys(map).forEach(old=>{const g=M[old];if(!g||typeof g!=="object")return;const o={};
+    if(typeof g.who==="string"&&g.who)o.who=g.who;const z=String(g.size||"").trim().slice(0,20);if(z)o.size=z;if(+g.price>0)o.price=+g.price;
+    if(typeof g.worn==="boolean")o.worn=g.worn;if(gmYm(g.by))o.by=gmPick(+g.by.slice(5),start,end);
+    if(Object.keys(o).length){up["seasons/extra/"+nid+"/gear/"+map[old]]=o;n++;}});
+  return n;
+}
+Object.assign(window,{snGearView,snGearMore,snGearWho,snGearBy,snGearLast,snGearHand,snGearTo,snGearFit,snGearSize,snGearTried});
+window._snGearTest={gmPick,gmOf,gmItems,gmTryDay,gmTryLeft,gmTryView,gmWorn,gmRemember,gmMonTxt,gmSizeSave};
+// SNGEAR_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
   if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */document.head.appendChild(s);}

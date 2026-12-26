@@ -23677,6 +23677,7 @@ function hbAlertItems(){
       "Laundry: "+String(x.l.label||"Load").replace(/^💦\s*/,"")+" "+(WHERE[x.kind]||WHERE.washer)));
   }catch(e){}
   try{ kitDuePrep().forEach(s=>add("remind","prep_"+s.iso+"_"+s.mid+"_"+s.idx,"Meal prep: "+(s.label||"a step")+(s.mealName?" ("+s.mealName+")":""))); }catch(e){}
+  try{ if((typeof areaOn!=="function")||areaOn("seasons")){ const iso=_todayStr(); hbLoad("ha_sn_due").forEach(x=>{ if(x&&x.k&&x.t&&x.d<=iso) add("remind","sn_"+x.k,x.t); }); } }catch(e){}   // 👕 SNGEAR (2026-12-26): gear to buy + try-on time, as seasons.js left it on this device the last time Home Base was open (no sizes, no prices)
   try{ hhLevelReadyList().forEach(it=>add("remind","level_"+it.who+"_"+it.next,(typeof hhWhoName==="function"?hhWhoName(it.who):nm(it.who))+" is ready for chores Level "+it.next)); }catch(e){}   // 🪜 LEVELREADY
   try{ const iso=_todayStr(); kids.forEach(k=>rmList(k).forEach(r=>{ const st=rmState(r,iso); if(st==="over"||st==="week") add("remind","road_"+k+"_"+r.id,
     nm(k)+" roadmap: "+(r.text||"")+" — "+(st==="over"?"overdue":"due this week"),"rm-week-card"); })); }catch(e){}
@@ -23743,7 +23744,7 @@ function hbTipHTML(){
   return '<div id="hb-tip" style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:12px 14px 13px;border-left:4px solid #b5394a">'+
     '<div style="font-weight:800;font-size:13px;color:#0f172a">🔔 How Home Base gets your attention</div>'+
     row('🔔','Ding + red number','someone is waiting on you: a kid tapped “I need Mom”, a new message, or a card sent to you for checking. The ding plays only on a device in Mom mode.')+
-    row('<span style="display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#dc2626;color:#fff;font-size:10px;font-weight:800">1</span>','Red number only','things to close out (a finished book, a star ask, the Star Store, study flags, spelling tests to grade) and reminders (bills, laundry, kitchen prep, the roadmap).')+
+    row('<span style="display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#dc2626;color:#fff;font-size:10px;font-weight:800">1</span>','Red number only','things to close out (a finished book, a star ask, the Star Store, study flags, spelling tests to grade) and reminders (bills, laundry, kitchen prep, gear to buy, the roadmap).')+
     row('·','Neither','everything else just waits here on Home Base.')+
     '<div style="font-size:12px;color:#64748b;margin-top:8px">The red number on the Mom\'s Day tab counts what\'s new since you last opened Home Base. Opening Home Base clears it.</div>'+
     '<button onclick="hbTipGotIt()" style="margin-top:10px;padding:8px 20px;border-radius:10px;border:none;background:#2B7A78;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Got it</button></div>';
