@@ -19416,14 +19416,14 @@ function fsKeep(x,id){ if(!x) return true; const j=(id||x._hh||x.house)?(hhJobs(
 function fsLetGo(due,x,id){ const r=fsRec(); return !!r&&!!due&&due<_amToday()&&due<=r.until&&!fsKeep(x,id); }
 function _fsFrom(){ const r=fsRec(); return r?r.from:""; }
 if(typeof rtLateDays==="function"&&typeof hdOv==="function"&&typeof amFor==="function"&&typeof amBlocks==="function"&&typeof starRules==="function"){
-  const L=rtLateDays, O=hdOv, F=amFor, B=amBlocks, SR=starRules, old=function(it){ const r=fsRec(); return !!r&&!it.done&&it.fromIso<r.from&&!fsKeep(it,it.house); };
+  const L=rtLateDays, O=hdOv, F=amFor, B=amBlocks, SR=starRules, old=function(it){ const r=fsRec(); return !!r&&!it.done&&it.fromIso<r.from&&!fsKeep(it,it.house)&&!_fsBack(r,"am-"+it.id); };
   rtLateDays=function(slot,kid,i,raw){ const n=L(slot,kid,i,raw); if(!(n>0)||!fsRec()) return n; const st=(rtStepsFor(slot,kid)||[])[i]; return (st&&!st.house&&fsLetGo(_fsAdd(_amToday(),-n),st))?0:n; };
   amFor=function(kid,d){ const a=F(kid,d); return fsRec()?a.filter(function(it){ return !old(it); }):a; };
   amBlocks=function(kid,d){ return B(kid,d)&&(!fsRec()||amFor(kid,d).some(function(it){ return !(it.done&&it.done.iso); })); };
   starRules=function(){ const R=SR(), f=_fsFrom(), p=R.pause; if(!f||(!p&&typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE)||((p||{}).from||"")>=f) return R; return Object.assign({},R,{pause:Object.assign({},p,{from:f})}); };   // counts from the fresh start on, as after ⏸ Star rules; where the star rules are off they stay off
   hdOv=function(iso,x){ const o=O(iso,x); return fsRec()?fsHdOv(o,iso,old):o; };
-  const RS=hdRtSteps; hdRtSteps=function(slot,kid,steps,dn){ const a=RS(slot,kid,steps,dn), r=_fsIn?null:fsRec(); if(!r) return a; try{ const d=dn||day, iso=hdIsoOf(d); if(!iso||iso<r.from||iso>r.until||hdLive(iso)) return a;
-    const H=fsOff(kid,d,iso); return a.some(function(st,i){ return H[slot+"|"+i]; })?a.map(function(st,i){ return H[slot+"|"+i]&&!_fsDone(slot,kid,d,i)?Object.assign({},st,{cad:"none",hdHidden:true}):st; }):a; }catch(e){ return a; } };
+  const RS=hdRtSteps; hdRtSteps=function(slot,kid,steps,dn){ let a=RS(slot,kid,steps,dn); const r=_fsIn?null:fsRec(); if(!r) return a; try{ const d=dn||day, iso=hdIsoOf(d); if(!iso||iso<r.from||hdLive(iso)) return a; if(r.back) a=fsBackRows(r,slot,kid,a,iso); if(iso>r.until) return a;
+    const H=fsOff(kid,d,iso); return a.some(function(st,i){ return H[slot+"|"+i]; })?a.map(function(st,i){ return H[slot+"|"+i]&&!st.fsBack&&!_fsDone(slot,kid,d,i)?Object.assign({},st,{cad:"none",hdHidden:true}):st; }):a; }catch(e){ return a; } };
 }
 let _fsIn=false, _fsM={};
 function _fsDone(slot,kid,dn,i){ return slot==="morning"?mStepDoneOn(kid,dn,i):rtDoneOn(slot,kid,dn,i); }
@@ -19435,10 +19435,10 @@ function _fsRows(kid,dn){ const o=[], J=hhJobs(), was=_fsIn; _fsIn=true; try{ SL
 function fsFit(kid,iso,rows){ const lim=hhBudget(kid,iso), H={}; if(!(lim>0)) return H; let left=lim; const R=rows.filter(function(x){ return x.hm>0; }), rk=function(x){ return x.keep?0:(x.st.cad||"daily")==="daily"?1:2; };
   R.map(function(x,n){ return [rk(x),n,x]; }).sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; }).forEach(function(e){ const x=e[2]; if(e[0]===0||x.hm<=left) left-=x.hm; else H[x.s+"|"+x.i]=1; }); return H; }
 function fsOff(kid,dn,iso){ const k=kid+"|"+dn, m=_fsM[k], J=hhJobs(), r=fsRec(); if(m&&Date.now()-m.t<3000&&Date.now()>=m.t&&m.c===routineCfg2&&m.J===J&&m.r===r&&m.w===wavedData&&m.iso===iso) return m.v;
-  const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return x.keep||!(x.late>0); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
+  const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return (x.keep||!(x.late>0))&&!_fsBack(r,_fsKey(x.id,x.s,x.i,kid)); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
 // The stored day's inputs: no let-go turn carried, an every-N chore's let-go turn counted as its last one, a let-go 🌅 row no longer holding its chore.
 function fsHdOv(o,iso,old){ const r=fsRec(), J=hhJobs(), n=HouseEng.dnum(iso), R=(o.missed&&o.missed.roll)||{}, day0=houseDayData[iso]||{};
-  o.carry=(o.carry||[]).filter(function(c){ return !(c.since<iso&&c.since<=r.until&&!fsKeep(J[c.id],c.id)); });
+  o.carry=(o.carry||[]).filter(function(c){ return !(c.since<iso&&c.since<=r.until&&!fsKeep(J[c.id],c.id)&&!_fsBack(r,c.id)); });
   Object.keys(J).forEach(function(id){ const j=J[id], m=/^(\d+)d$/.exec(j.cad||""), N=R[id]||(m?+m[1]:j.cad==="2w"?14:0), l=o.lastDone[id]||j.lastDone||o.on; if(!(N>0)||!/^\d{4}-\d{2}-\d{2}$/.test(l||"")||fsKeep(j,id)) return;
     const b=HouseEng.dnum(l), k=Math.floor((n-b)/N), at=b+k*N; if(k>=1&&at<n&&HouseEng.isoOf(at)<=r.until) o.lastDone[id]=HouseEng.isoOf(at); });
   Object.keys(amCarry||{}).forEach(function(k){ const M=amCarry[k]||{}; Object.keys(M).forEach(function(c){ const it=M[c]; if(it&&it.house&&old(it)&&hdManaged(J[it.house])&&!((day0.skip||{})[it.house])) delete o.skip[it.house]; }); });
@@ -19460,17 +19460,90 @@ function _fsSet(rec){ householdData.meta=Object.assign({},householdData.meta); i
   _hdM={}; _fsM={}; householdOnValue(householdData); ROSTER.forEach(function(k){ if(amList(k).length) _amSettleSave(k); });
   const t=_amToday(), done=function(){ _fsBusy=false; _amRedraw(); }; if(!hdLive(t)){ done(); return Promise.resolve(); }
   return haLazyLoad("house").then(function(){ _fsLight=!!rec; try{ if(typeof hdRelay==="function") hdRelay(t); }finally{ _fsLight=false; } done(); },done); }   // the plan is on: today is handed out again
-function fsGo(){ if(!momHere()||_fsBusy) return null; const c=fsCount(), n=c.plan?c.late:c.go, t=_amToday(), p=(householdData.meta||{}).freshStart, rec={from:t,until:_fsAdd(t,FS_DAYS-1),at:Date.now(),by:"mom",n:n}; _fsBusy=true;
-  if(p&&typeof p==="object"&&p.from&&p.from!==t) rec.was={from:p.from,until:p.until||"",at:p.at||0,by:p.by||"mom"};
+function fsGo(){ if(!momHere()||_fsBusy) return null; const c=fsCount(), n=c.plan?c.late:c.go, t=_amToday(), p=(householdData.meta||{}).freshStart, rec={from:t,until:_fsAdd(t,FS_DAYS-1),at:Date.now(),by:"mom",n:n}, names=fsNames(p); _fsBusy=true; if(Object.keys(names).length) rec.rows=names;
+  if(p&&typeof p==="object"&&p.from&&p.from!==t){ rec.was={from:p.from,until:p.until||"",at:p.at||0,by:p.by||"mom"}; ["n","rows","back","hide"].forEach(function(k){ if(p[k]) rec.was[k]=p[k]; }); }
   if(typeof mwToast==="function") mwToast("🌱 Fresh start: "+n+" chore"+(n===1?"":"s")+" taken off today"); return _fsSet(rec); }
 function fsUndo(){ const r=fsRec(); if(!momHere()||_fsBusy||!r) return null; _fsBusy=true; if(typeof mwToast==="function") mwToast("↩ The old chores are back"); return _fsSet(r.was||null); }
 function fsCardHTML(){ try{ if(!momHere()||typeof ROSTER==="undefined"||!ROSTER.length) return ""; const r=fsRec(), t=_amToday(), B=function(fn,tx,main){ return '<button onclick="'+fn+'" style="min-height:44px;padding:9px 16px;border-radius:10px;border:'+(main?'none;background:#15803d;color:#fff':'1.5px solid #cbd5e1;background:#fff;color:#475569')+';font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+tx+'</button>'; };
   const box=function(x){ return '<div id="fs-card" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px 14px">'+x+'</div>'; };
-  if(r&&t<=r.until) return box('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px;font-size:13px;color:#14532d"><b>🌱 Fresh start.</b> Through '+["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][_hhDow(r.until)]+', missed chores don’t come back'+(hdLive(t)?'':' and each child stays inside their minutes')+'. Pets, medicine and trash always stay.</span>'+(r.from===t?B("fsUndo()","↩ Undo"):"")+'</div>');
-  if(_fsNot()) return ""; const c=fsCount(); if(!fsPiled(c)) return "";
+  if(r&&t<=r.until) return box('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px;font-size:13px;color:#14532d"><b>🌱 Fresh start.</b> Through '+["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][_hhDow(r.until)]+', missed chores don’t come back'+(hdLive(t)?'':' and each child stays inside their minutes')+'. Pets, medicine and trash always stay.</span>'+fsSkipBtn(B)+(r.from===t?B("fsUndo()","↩ Undo"):"")+'</div>'+fsSkipHTML());
+  const c=_fsNot()?null:fsCount(); if(!c||!fsPiled(c)) return r&&!r.hide?fsLeftHTML(box,B):"";
   return box('<div style="font-size:15px;font-weight:800;color:#14532d">Things piled up. Want a fresh start?</div><div style="font-size:13px;color:#334155;margin:4px 0 8px">'+(c.plan?c.late+' missed chores can go, and today is planned again inside each child’s minutes.':c.go+' chores can go.'+(c.kids.every(function(k){ return k.fit; })?' What’s left fits each child’s minutes.':''))+' Pets, medicine and trash stay, and it costs no stars.</div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+c.kids.filter(function(k){ return c.plan?k.late>0:k.now>k.after; }).map(function(k){ return '<span style="background:#fff;border:1px solid #bbf7d0;border-radius:999px;padding:4px 11px;font-size:13px;color:#14532d"><b>'+esc(hhWhoName(k.kid))+'</b> '+(c.plan?k.late+' missed':k.now+' → '+k.after)+'</span>'; }).join('')+'</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap">'+B("fsGo()","🌱 Start fresh",1)+B("fsNotNow()","Not now")+'</div>'); }catch(e){ return ""; } }
+// 🌱 FRESHSKIP_START — the Skipped list on the fresh start line (her question 2026-12-26: "it's supposed to keep track of all chores that need to
+// be done in the app. Will those disappear …?", and her "Build the Skipped list"). The line gets one button, "Skipped (6)": which chores were
+// left off, whose they are, the day each comes back, and "Put back" beside each. A chore put back is on that child's list today, on time
+// and for its full stars, and stays until it is done or its own next day comes (plan off: 7 days at most; plan on: its usual wait); "Take off" skips it again.
+//  • Written at the tap, inside its one record: rows/<chore id> = {k: whose, d: the day it was due}, the chores cleared then. No labels,
+//    no history. Put back writes back/<chore id> = today (with the plan on, also that chore's row in today's plan). Nothing else.
+//  • Chores missed or left off DURING the 7 days are worked out from the check-offs already here (this list week and last), never stored.
+//  • A chore leaves the list when it is done or its own next day has come. After the 7 days one quiet line stays while a cleared chore
+//    (a monthly one) has not come back yet; "Hide" puts it away.
+//  • A fresh start made before this list has no rows: the same check-offs name what was waiting then, while they are still here.
+let _fsOpen=false;
+const _FS_DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+function _fsBack(r,key){ const b=r&&r.back&&r.back[key]; return typeof b==="string"?b:""; }
+function _fsKey(id,slot,i,kid){ return id||(slot+"-"+i+"-"+kid); }
+function _fsEvery(st){ const c=(st&&st.cad)||"daily"; return /^\d+d$/.test(c)?Math.max(1,parseInt(c,10)):c==="2w"?14:0; }
+// Is this row's own day `iso`? (the lists' rule for an every-N chore: the date itself; its week of 4, start and end days count;
+// a weekday the week has no date for reads as due, as cadDueOn has it)
+function fsDay(st,iso){ const c=(st&&st.cad)||"daily", N=_fsEvery(st); if(c==="asneeded"||c==="none"||c==="once") return false; if((st.from&&iso<st.from)||(st.to&&iso>st.to)||!stepCycleOk(st,iso)) return false;
+  if(N){ const dn=DAYS_ALL[_hhDow(iso)], b=cadDateNum("monday"), m=_fsYr(amIso("monday")); if(cadDateNum(dn)==null||b==null||!m) return true; return ((b+HouseEng.dnum(iso)-HouseEng.dnum(m))%N+N)%N===0; } return c==="daily"||cadDueOn(c,DAYS_ALL[_hhDow(iso)]); }
+// The first own day after `after`, up to 10 weeks on. With the plan on an every-N chore counts from the turn that was skipped.
+function fsNext(e,after){ const N=_fsEvery(e.st); if(N&&e.plan){ let d=e.due; while(d<=after) d=_fsAdd(d,N); return d; } for(let n=1;n<=70;n++){ const d=_fsAdd(after,n); if(fsDay(e.st,d)) return d; } return ""; }
+// The list days whose check-offs this device holds: {iso: [week key, day name]}, this list week and the one before.
+function _fsYr(iso){ if(!iso) return iso; const n=HouseEng.dnum(iso)-HouseEng.dnum(_amToday()); return n>180?(+iso.slice(0,4)-1)+iso.slice(4):n<-180?(+iso.slice(0,4)+1)+iso.slice(4):iso; }   // a list week over New Year: its dates carry no year
+function _fsDays(){ const M={}; const w=activeWk(), p=_prevWkKey(); DAYS_ALL.forEach(function(dn){ const a=_fsYr(amIso(dn)), b=_fsYr(amIso(dn,true)); if(b&&p&&prevSlState&&_prevSlWk===p) M[b]=[p,dn]; if(a) M[a]=[w,dn]; }); return M; }
+function _fsTick(M,slot,kid,i,iso){ const m=M[iso]; return !!m&&(slot==="morning"&&m[0]===activeWk()?mStepDoneOn(kid,m[1],i):rtDoneOnWk(m[0],slot,kid,m[1],i)); }
+function _fsDid(e,M){ const t=_amToday(), j=e.id&&hhJobs()[e.id]; if(j&&/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone||"")&&j.lastDone>=e.due) return true; if(e.am) return !!e.am.done;
+  for(let d=e.due;d<=t;d=_fsAdd(d,1)) if((e.id&&hdLive(d)&&hdDone(d,e.id))||(e.s&&_fsTick(M,e.s,e.kid,e.i,d))) return true; return false; }
+// The chores the tap clears, for the record (and the ones an earlier fresh start cleared that have not come back yet).
+function fsNames(p){ const t=_amToday(), dn=_todayDay, o={}, J=hhJobs(), pl=hdLive(t), old=fsRec(); if(old&&p===old&&old.rows) fsSkipped().forEach(function(e){ if(old.rows[e.key]&&!e.on) o[e.key]=old.rows[e.key]; });
+  const put=function(key,k,d,x){ o[key]=Object.assign({k:k,d:d},x||{}); };
+  ROSTER.forEach(function(kid){ _fsRows(kid,dn).forEach(function(x){ if(!(x.late>0)||x.keep||_fsDone(x.s,kid,dn,x.i)) return; put(_fsKey(x.id,x.s,x.i,kid),kid,_fsAdd(t,-x.late),x.id?null:{s:x.s,i:x.i}); });
+    amFor(kid,dn).forEach(function(it){ if(!it.done&&it.fromIso<t&&!fsKeep(it,it.house)) put("am-"+it.id,kid,it.fromIso); }); });
+  if(pl) ["wait","over"].forEach(function(w){ const W=pl[w]||{}; Object.keys(W).forEach(function(id){ if(J[id]&&!fsKeep(J[id],id)&&W[id].k!=="daily"&&!hdDone(t,id)) put(id,W[id].who||W[id].turn||J[id].who,W[id].since||t); }); });
+  return o; }
+// Every skipped chore that has not come round again: [{key, id, kid, label, emoji, due, next, on: put back}], by child. Reads only.
+function fsSkipped(){ const r=fsRec(); if(!r) return []; const t=_amToday(), J=hhJobs(), E={}, M=_fsDays(), l0=r.rows?r.from:_fsAdd(r.from,-7), l1=_fsAdd(t,-14), lo=l0>l1?l0:l1, live=r.until>=l1;   // two weeks of check-offs at most, so an old fresh start costs nothing to draw
+  const add=function(e){ const x=E[e.key]; if(!x||x.due<e.due) E[e.key]=e; }, row=function(slot,kid,i){ const was=_fsIn; _fsIn=true; try{ return (rtStepsFor(slot,kid,false,_todayDay)||[])[i]; }finally{ _fsIn=was; } };
+  Object.keys(r.rows||{}).forEach(function(key){ const x=r.rows[key]; if(!x||typeof x!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(x.d||"")) return;
+    if(key.indexOf("am-")===0){ const it=amList(x.k).find(function(a){ return "am-"+a.id===key; }); if(it) add({key:key,id:it.house||"",kid:x.k,am:it,st:{cad:"none"},label:it.label,emoji:it.emoji,due:x.d}); return; }
+    if(x.s){ const st=row(x.s,x.k,x.i); if(st) add({key:key,id:"",kid:x.k,s:x.s,i:x.i,st:st,label:st.label,emoji:st.emoji,due:x.d}); return; }
+    const j=J[key]; if(!j||j.status==="retired") return; let at=null; if(!hdLive(t)) SL_SLOTS.some(function(s){ const R=(routineCfg2[s]&&routineCfg2[s][x.k])||[], i=R.findIndex(function(q){ return q&&q._hh===key; }); if(i>=0) at=[s,i]; return i>=0; });
+    add({key:key,id:key,kid:x.k,s:at?at[0]:"",i:at?at[1]:0,st:j,plan:!!hdLive(t),label:j.label,emoji:j.emoji,due:x.d}); });
+  if(live&&prevSlState===null&&typeof _loadPrevSl==="function"&&lo<(amIso("sunday")||lo)) _loadPrevSl();   // last week's check-offs: the app's own read
+  const P=hdLive(t); if(!live){} else if(P){ for(let d=_fsAdd(t,-1);d>=lo;d=_fsAdd(d,-1)){ const q=hdLive(d); if(!q||d>r.until) continue; ["plan"].concat(d<r.from?["wait","over"]:[]).forEach(function(w){ const W=q[w]||{}; Object.keys(W).forEach(function(id){ const p=W[id], j=J[id], due=p.since||d;
+      if(!j||j.status==="retired"||p.k==="daily"||p.own||fsKeep(j,id)||hdSkipped(d,id)||(P.plan||{})[id]||(d<r.from&&d!==_fsAdd(r.from,-1))) return; add({key:id,id:id,kid:p.who||p.turn||j.who,s:"",i:0,st:j,plan:true,label:j.label,emoji:j.emoji,due:due}); }); }); } }
+  else ROSTER.forEach(function(kid){ const H=t<=r.until?fsOff(kid,_todayDay,t):{}; SL_SLOTS.forEach(function(slot){ const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[], was=_fsIn; let S; _fsIn=true; try{ S=rtStepsFor(slot,kid,false,_todayDay)||[]; }finally{ _fsIn=was; }
+    S.forEach(function(st,i){ if(!st||(st.cad||"daily")==="daily"||st.hdHidden||st.llHidden||st.line||st.laundry) return; const id=(raw[i]&&raw[i]._hh)||""; if(fsKeep(st,id)) return;
+      for(let d=t;d>=lo;d=_fsAdd(d,-1)){ if(!fsDay(st,d)) continue; const m=M[d]; if(!m||d>r.until||rtWaved(slot,kid,m[1],i,m[0])||(d<t&&_lsOff(slot,kid,d))) break; if(d===t){ if(!H[slot+"|"+i]) break; }
+        else if(d<r.from&&HouseEng.dnum(r.from)-HouseEng.dnum(d)>rtWaitDays(st)) break;
+        add({key:_fsKey(id,slot,i,kid),id:id,kid:kid,s:slot,i:i,st:st,label:st.label,emoji:st.emoji,due:d}); break; } }); }); });
+  return Object.keys(E).map(function(k){ const e=E[k], b=_fsBack(r,k); e.on=!!b&&b>=e.due&&(!P||e.am||!!(P.plan||{})[e.id]||!!(P.wait||{})[e.id]); e.old=!P&&!e.am&&!!b&&b>=e.due&&t>_fsAdd(b,FS_DAYS-1); e.next=e.am?"":fsNext(e,e.due); return e; }).filter(function(e){ return !e.old&&!(e.next&&e.next<=t)&&!_fsDid(e,M); })
+    .sort(function(a,b){ return (ROSTER.indexOf(a.kid)+99)%99-(ROSTER.indexOf(b.kid)+99)%99||(a.due<b.due?-1:a.due>b.due?1:0)||(a.key<b.key?-1:1); }); }
+// The lists with the plan off: a chore put back is due each day from then until it is ticked or its own next day comes, 7 days at most (the check-offs both devices hold).
+function fsBackRows(r,slot,kid,a,iso){ const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[]; let M=null, any=false;
+  const o=a.map(function(st,i){ if(!st||st.cad==="none") return st; const b=_fsBack(r,_fsKey((raw[i]&&raw[i]._hh)||"",slot,i,kid)); if(!b||iso<b||iso>_fsAdd(b,FS_DAYS-1)) return st; if(!M){ M=_fsDays(); if(!M[b]&&typeof _loadPrevSl==="function") _loadPrevSl(); }
+    for(let d=b;d<iso;d=_fsAdd(d,1)) if((d>b&&fsDay(st,d))||_fsTick(M,slot,kid,i,d)) return st; if(iso>b&&fsDay(st,iso)) return st; any=true;
+    const n=Object.assign({},st,{cad:"wk:"+_hhDow(iso),fsBack:1}); ["cycW","cycN","cycStart"].forEach(function(k){ delete n[k]; }); if(st._hh) Object.defineProperty(n,"_hh",{value:st._hh,enumerable:false,configurable:true,writable:true}); return n; });
+  return any?o:a; }
+function fsPut(key,on){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e||e.on===!!on) return null;
+  const upd={}, q=hdLive(t), id=e.id; householdData.meta=Object.assign({},householdData.meta); const n=householdData.meta.freshStart=Object.assign({},r,{back:Object.assign({},r.back)}); if(on) n.back[key]=t; else delete n.back[key]; upd["household/meta/freshStart/back/"+key]=on?t:null;
+  if(q&&id&&!e.am){ const P="houseDay/"+t+"/"; q.plan=Object.assign({},q.plan); if(on){ const mx=Object.keys(q.plan).reduce(function(a,x){ return q.plan[x].who===e.kid?Math.max(a,(q.plan[x].order||0)+1):a; },0); upd[P+"plan/"+id]=q.plan[id]={who:e.kid,mins:hhMinutesOf(e.st),order:mx,why:"put back",late:0,k:_fsEvery(e.st)?"every":"set",since:t}; ["over","wait"].forEach(function(w){ if((q[w]||{})[id]){ q[w]=Object.assign({},q[w]); delete q[w][id]; upd[P+w+"/"+id]=null; } }); }
+    else { delete q.plan[id]; upd[P+"plan/"+id]=null; } }
+  if(_hhWrite()) db.ref().update(upd); _hdM={}; _fsM={}; householdOnValue(householdData); if(e.am&&amList(e.kid).length) _amSettleSave(e.kid); try{ hhMaterialize(); }catch(x){}
+  if(typeof mwToast==="function") mwToast(on?"↩ "+(e.label||"Chore")+" is on "+hhWhoName(e.kid)+"’s list today":"Skipped again"); _amRedraw(); return upd; }
+function fsHide(){ const r=fsRec(); if(!momHere()||!r) return; householdData.meta=Object.assign({},householdData.meta,{freshStart:Object.assign({},r,{hide:true})}); if(_hhWrite()) db.ref("household/meta/freshStart/hide").set(true); _amRedraw(); }
+function fsToggle(){ _fsOpen=!_fsOpen; _amRedraw(); }
+function fsSkipBtn(B){ const n=fsSkipped().length; return n?B("fsToggle()",(_fsOpen?"▾ ":"▸ ")+"Skipped ("+n+")"):""; }
+function _fsWhen(iso){ if(!iso) return ""; const n=HouseEng.dnum(iso)-HouseEng.dnum(_amToday()); return n===1?"tomorrow":n<7?_FS_DOW[_hhDow(iso)]:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+iso.slice(5,7)-1]+" "+(+iso.slice(8)); }
+function fsSkipHTML(){ if(!_fsOpen) return ""; let who=""; return '<div id="fs-skipped" style="margin-top:8px">'+fsSkipped().map(function(e){ const h=e.kid===who?"":'<div style="font-size:12px;font-weight:800;color:#14532d;margin-top:8px">'+esc(hhWhoName(e.kid))+'</div>'; who=e.kid;
+    return h+'<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #dcfce7"><span style="flex:1;min-width:0;font-size:13.5px;color:#1f2937">'+(e.emoji?esc(e.emoji)+" ":"")+esc(e.label||"Chore")+'<span style="display:block;font-size:12px;color:#64748b">'+(e.on?"On the list now":e.next?"Comes back "+esc(_fsWhen(e.next)):"Doesn’t come back by itself")+'</span></span>'
+      +'<button onclick="fsPut(\''+esc(e.key)+'\','+(e.on?"false":"true")+')" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid '+(e.on?"#cbd5e1;color:#475569":"#15803d;color:#15803d")+';background:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.on?"Take off":"Put back")+'</button></div>'; }).join("")+'</div>'; }
+function fsLeftHTML(box,B){ const n=fsSkipped().filter(function(e){ return !e.on; }).length; if(!n) return ""; return box('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px;font-size:13px;color:#14532d"><b>🌱 '+n+' skipped chore'+(n===1?' hasn’t':'s haven’t')+' come back yet.</b></span>'+fsSkipBtn(B)+B("fsHide()","Hide")+'</div>'+fsSkipHTML()); }
+// 🌱 FRESHSKIP_END
 // 🌱 FRESHSTART_END
 // HH_LAUNDRY_START — 🧺 Laundry view (her 2026-10-12: "a laundry section that shows who has laundry which days"). A readout of the
 // same rows: the machines right now (the 🧺 card's loads), a who × weekday grid of every laundry row (tap a cell for the rows
