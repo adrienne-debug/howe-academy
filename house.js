@@ -2919,13 +2919,16 @@ function lgSendBack(kid,wk,dn,ref,a,t){
   if(!lgSbOk()||!LG_SBA.some(function(x){ return x.a===a; })) return false; lgSbAsk=""; const R=lgSbR(kid,wk,dn,ref), L=R&&R.rec&&lgSbLine(R), dz=a==="d"&&lgDaPre(R,L);   // LEDGERDA (L6): can it be done again today?
   if(!R||!R.rec||!lgSbCan(dn)||(a==="w"&&(!L||L.r.flagged))||(a==="d"&&!dz)){ lgSbRe(); return false; }
   const q0=typeof _obSeq!=="undefined"?_obSeq:0, W=lgSbW(kid), b=lgSbSnap(W), x=R.st, iso=amIso(dn), e=x&&x.line&&x.laundry===true&&laundryLine&&laundryLine.log&&laundryLine.log[iso]&&laundryLine.log[iso][x.line];
+  if(typeof mcQuiet==="function") mcQuiet(1);   // 🌅 EARNCHECK: this button speaks for itself (below)
   if(R.it) amMomTick(kid,R.id,dn); else { if(a==="w"&&e&&e.load&&lgSbMom()&&_leBackLineOk(e.load)) laundryEditBackLine(e.load); if((lgSbR(kid,wk,dn,ref)||{}).rec) mdKidTick(R.slot,kid,dn,R.i); }
+  if(typeof mcQuiet==="function") mcQuiet(0);   // 🌅 EARNCHECK
   if((lgSbR(kid,wk,dn,ref)||{}).rec){ lgSbRe(); return false; }   // the un-tick did not happen
   const j=lgSbDiff(b,lgSbSnap(W)), by=lgSbMom()?"mom":"dad", pd=day, ob=[q0,typeof _obSeq!=="undefined"?_obSeq:0], at=Date.now();
   if(a==="m") lgSbJ[kid+"|"+wk+"|"+dn+"|"+ref]={j:j,c:R.c,at:at,ob:ob};
   else if(a==="d") lgDaSet(R,j,at,ob,by,t,dz);   // LEDGERDA: its one line on the Click-off Log
   else { day=dn; try{ flagSet(kid,L.r,"routineLog/"+kid+"/"+L.ref,"flg_"+L.wk+"_"+L.d+"_"+L.key,"🚩 Wasn't done: "+R.lab+" · by "+(by==="dad"?"Dad":"Mom"),by,{sb:{wk:wk,dn:dn,r:ref,c:R.c,j:j,at:at}},flagN(kid,"step",L.ref)); } finally{ day=pd; }
     lgSbOb(ob,["routineLog/"+kid+"/"+L.ref+"/sb/at",at]); }   // SPOTONE: none if a spot check ✗ took it
+  if(a==="w"&&typeof mcMarked==="function") mcMarked(kid,R.it?"morning":R.slot,R.lab,iso,"ledger");   // 🌅 EARNCHECK: a slip on a checked list, or the offer to check it
   lgSbRe(); return true; }
 // 📮 the un-tick's own outbox notes (this tap's, ob = [before, after]): a Wasn't done's replay only while its 🚩 is on the server (k);
 // Just a mistake's Undo drops them (an exact Undo makes the server look as before the tap, which a replay would read as "not landed").
@@ -2939,7 +2942,9 @@ function lgFlagUndo(kind,kid,ref,ask){
   if(r.flagBid&&A&&A[r.flagBid]){ delete A[r.flagBid]; u["bank/"+kid+"/adjustments/"+r.flagBid]=null; }
   ["flagged","penalty","flagTs","flagBy","flagBid","sb"].forEach(function(f){ if(f in r){ delete r[f]; u[P+"/"+f]=null; } });
   if(kind==="task") try{ const hs=ld(WK+"_history")||{}, h=hs[ref]; if(h){ ["flagged","penalty","flagTs","flagBy","flagBid"].forEach(function(f){ delete h[f]; }); sv(WK+"_history",hs); } }catch(e){}
-  if(db&&!_dryRun()) db.ref().update(u); lgSbDone(u); return true; }
+  if(db&&!_dryRun()) db.ref().update(u); lgSbDone(u);
+  if(kind!=="task"&&typeof mcLogUnmarked==="function") mcLogUnmarked(kid,r,ref);   // 🌅 EARNCHECK: the slip it counted goes too
+  return true; }
 function lgSbUndo(kid,wk,dn,ref){ const k=kid+"|"+wk+"|"+dn+"|"+ref, J=lgSbJ[k]; if(!lgSbOk()||!J) return false; delete lgSbJ[k];
   const u=lgSbBack(kid,J.j,J.c); if(u){ lgSbMiss(lgSbR(kid,wk,dn,ref),J.at,u); if(J.ob) lgSbOb(J.ob); } if(u&&db&&!_dryRun()) db.ref().update(u); lgSbDone(u); return !!u; }
 // every Wasn't done mark on this kid's log: "<wk>|<day>|<ref>" → {r, ref of its line}
