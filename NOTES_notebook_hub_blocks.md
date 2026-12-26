@@ -1836,3 +1836,27 @@ LIBUNITRULE's lines). Test: `test_young_page.js`; fixture `test_fixtures/young_p
 - No colour is put behind a page's boxes for a look (her answer 2026-12-24: "drop"; the first build had it).
 - Tests that check a 1st–2nd library page as its builder wrote it (a size, a direction's words, a line) take the fixture out
   first, as they do for LIBUNITRULE and READWAIT.
+
+## NB_FRACTB
+🍕 The Fractions and decimals page prints from a child's first Stage 3 cards (Adrienne 2026-12-26; the walk as a new 3rd–4th
+grade family, trip-up 15). notebooks.js, right after NB_FRAC56. Test: `test_frac_tb.js`. Fixture: `test_fixtures/frac_tb_out.js`.
+- The first four cards of Stage 3 (what the top and bottom number of a fraction tell, and what they are called) had no kind,
+  so a child who held only those had no page. They are the kind `tb`, pushed on the END of `FRN_KINDS` (every other kind
+  keeps its place, so its week's numbers do not move). `frnKind` and `frnBox` are wrapped; nothing in NB_FRACPATH is edited.
+- Two boxes: "a" = a picture with its fraction beside it, ring the number for the equal parts in the whole and underline the
+  number for the colored parts; "b" = a written fraction, write the equal parts and how many are counted. The child's page
+  never says top, bottom, numerator or denominator (that is what the cards ask). Halves, thirds, fourths, sixths, eighths.
+- A child with none of the four cards prints byte for byte as before. A child who has them as learned cards gets the kind in
+  the usual turn of learned kinds, three boxes at most.
+- A test that checks the page for a child holding every Stage 3 card as its builder wrote it takes the fixture out first.
+
+## MPGRADE
+🎲 The Math play page of a 3rd grade and older library notebook follows the grade as well as the stage (Adrienne 2026-12-26;
+the same walk, trip-up 14). notebooks.js, right after LOOK34. Test: `test_mp_grade.js`. Fixture:
+`test_fixtures/mp_grade_out.js`.
+- Wraps `nbLibGen` (to know the band being built) and `lbMpWeek`. Bands 3-4, 5-6, 7-8, and only for a child whose level is
+  7 or higher: the week is drawn with `MP_KINDS` narrowed to the kinds that are not "young" (put back in a `finally`).
+- Young = a kind whose `stages[0]` is below 6 and that is not `own` (the Numbers to 1,000 pack's kinds stay), plus `draw`
+  and `hop`. A new kind for little children needs nothing; a new stage 6 picture ask joins `MPG_PICTURE`.
+- A child on stage 6 or lower keeps every ask. A week that cannot be filled without the young asks prints as it did.
+- Pre-K / K notebooks call `mpWeek` themselves and the 1st–2nd band is not listed: byte for byte as before.
