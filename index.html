@@ -74546,6 +74546,26 @@ function svyGapsHtml(){
   return h;
 }
 // SVYGAPS (end)
+// SVYPLC — 🧭 the placement checks on the survey's screens (her ask 2026-12-24: the level is "picked or found by placement test
+// per child"; agreed with the placement checks block 2026-12-25). Children screen: the checks' own door row under the grade, so
+// Mom can give a short check before she saves. Subjects screen: on a "Use yours" row, the grade a check found for that subject
+// ("planned for", her wording pick 2026-12-25), with one tap to plan that subject for it. A check starts from the grade on the
+// screen (plcGradeFor), and the screen redraws when the check sheet closes (plcOnDone). The check saves its own result when Mom
+// finishes it, through its own door; nothing is written here.
+function svyPlcGrade(kid,row){ const d=_svy&&!_svy.saved&&_svy.kids[kid]; if(d&&d.grade) return d.level[row]||d.grade; const lv=svyLevel(kid,row); return lv||null; }
+function svyPlcHook(){ try{ if(typeof plcOpen==="function"){ plcGradeFor=svyPlcGrade; plcOnDone=function(){ svyDraw(); }; } }catch(e){} }
+function svyPlcRowHtml(kid){
+  let row=""; try{ row=(typeof plcRowHtml==="function")?plcRowHtml(kid):""; }catch(e){ row=""; }
+  return row?row+'<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:4px">A check is kept as soon as you finish it, even if you close set-up without saving.</div>':"";
+}
+function svyPlcFoundHtml(kid,i,row){
+  let f=null; try{ f=(typeof plcFoundGrade==="function")?plcFoundGrade(kid,row):null; }catch(e){ f=null; }
+  const d=_svy&&_svy.kids[kid]; if(!f||!d||NB_LEVEL_CHOICES.indexOf(f)<0) return "";
+  const cur=d.level[row]||d.grade, same=(cur===f);
+  return '<div class="svy-plc-found" style="margin-top:8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:8px 10px;font-size:12px;color:#3730a3;line-height:1.4">\u{1F9ED} '+esc(cap(kid))+'\u2019s check points to work planned for '+esc(svyGradeWords(f))+'.'+
+    (same?' That is what is planned here.':' <button onclick="svyPickLevel('+i+',\''+row+'\',\''+f+'\')" style="margin-top:6px;display:block;min-height:44px;padding:6px 14px;border-radius:10px;border:1.5px solid #4338ca;background:#fff;color:#4338ca;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">Plan for '+esc(svyGradeWords(f))+'</button>')+'</div>';
+}
+// SVYPLC (end)
 // ── drawing ──
 function svyPill(on,click,inner,extra){
   return '<button onclick="'+click+'" aria-pressed="'+(on?"true":"false")+'" style="position:relative;min-height:56px;padding:10px 6px 8px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#1f2937;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer;line-height:1.25'+(extra||'')+'">'+inner+'</button>';
@@ -74580,6 +74600,7 @@ function svyKidHtml(){
   h+=svyLabel("Grade")+'<select onchange="svyPickGrade('+i+',this.value)" style="margin-top:6px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:700;background:#fff">'+
     '<option value="">Pick a grade</option>'+NB_LEVEL_CHOICES.map(function(g){ return '<option value="'+g+'"'+(d.grade===g?' selected':'')+'>'+esc(nbLvLabel(g))+'</option>'; }).join("")+'</select>';
   const b=svyBand(d.grade); if(!b) return h+'<div style="margin-top:12px;font-size:12.5px;color:#6b7280">Pick a grade to see what we recommend.</div>';
+  if(!(gapsKid&&!svyHasGap(d))) h+=svyPlcRowHtml(k);
   if(gapsKid&&!svyHasGap(d)) return h+'<div id="svy-gap-none" style="margin-top:12px;font-size:12.5px;color:#6b7280;line-height:1.45">That is all we need for '+esc(cap(k))+'. Nothing of ours is planned. If you ask for help with a subject on the next screen, you can set how much here.</div>';
   const dc=svyDrillChoices(d.grade), w=d.was;
   if(gapsKid) h+='<div style="margin-top:12px;font-size:12.5px;color:#374151;line-height:1.45">For the help you asked for: '+svyNames(d,"ours").join(", ")+'. It starts on the smaller amounts.</div>';
@@ -74634,6 +74655,7 @@ function svySubjectsHtml(){
         svyPill(v==="own","svyPickSubject("+i+",'"+key+"','own')","We have our own",';min-height:44px;font-size:12.5px')+
         svyPill(v==="skip","svyPickSubject("+i+",'"+key+"','skip')","Skip",';min-height:44px;font-size:12.5px')+'</div>'+
       ((d&&g&&v==="ours")?'<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:700;color:#374151">Work planned for <select onchange="svyPickLevel('+i+',\''+key+'\',this.value)" aria-label="'+esc(r[2])+': work planned for which grade" style="min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid '+(d.level[key]?'#2B7A78':'#d1d5db')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:700;background:#fff">'+NB_LEVEL_CHOICES.map(function(c){ return '<option value="'+c+'"'+((d.level[key]||g)===c?' selected':'')+'>'+esc(svyGradeWords(c))+(c===g?' ('+esc(cap(k))+'\u2019s grade)':'')+'</option>'; }).join("")+'</select></label>':'')+
+      ((d&&g&&v==="ours")?svyPlcFoundHtml(k,i,key):'')+
       (v==="own"?'<div style="margin-top:8px;background:#f9fafb;border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#374151">Add a little of our practice beside your own?</div>'+
         '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">'+svyPill(!ownOn,"svyPickOwn("+i+",'"+key+"',false)","Leave it out",';min-height:44px;font-size:12.5px')+svyPill(ownOn,"svyPickOwn("+i+",'"+key+"',true)","Yes, a little",';min-height:44px;font-size:12.5px')+'</div>'+
         '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">“Yes, a little” keeps our short daily notebook questions for this subject, with no drill cards. After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
@@ -74724,6 +74746,7 @@ function svyOpen(){
   if(!el){ el=document.createElement("div"); el.id="svy-sheet"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Set up school");
     el.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(23,37,42,.55);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";
     document.body.appendChild(el); }
+  svyPlcHook();
   svyDraw();   // keepScroll: an open sheet that is asked for again keeps its place
   if(!svyLibReady()) svyLibAsk(svyLibIn);   // the notebook builder, for the notebook set-up and the one-tap start
 }
