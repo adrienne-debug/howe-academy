@@ -515,7 +515,7 @@
   //    tagged with both names ("Measure and graphs + Lines and angles") and plan.days gives both the same day.
   // Her own four children: only the Notes rule reaches a built-in notebook (Ellis's Notes extra page stops taking a day), and the
   // guide rule when one of their pages waits and has a grown-up page of its own. Sharing is for 📚 library notebooks only.
-  var PT_BLANK = { "Notes": 1 };
+  var PT_BLANK = { "Notes": 1, "Blank page": 1, "Paper doll": 1, "Paper doll outfit": 1 };   // + part 5: a cut-out and its blank back
   var PT_THIN_MAX = 380, PT_PAIR_MAX = 700;   // px of a body about 946 px tall: one thin page, and two on one sheet
   function ptThinEst(inner) {
     var svgh = 0, bare = inner.replace(/<svg[^>]*>[\s\S]*?<\/svg>/g, function (g) { var m = /^<svg[^>]*?height="([\d.]+)"/.exec(g) || /^<svg[^>]*?height:\s*([\d.]+)px/.exec(g); svgh += m ? parseFloat(m[1]) : 120; return " "; });
@@ -668,6 +668,54 @@
     }
     return html;
   }
+  // PAGETURNS part 5 — a page that is cut out keeps its blank back (found 2026-12-25 on 384 made-up weeks of the built-in 1st
+  // grade notebook: with pages a day on, every week had a paper doll on the back of a work page or work on the back of a doll —
+  // "the doll sat behind Music and the outfit behind Date in Coins, and the blanks printed together on another day"; her rule
+  // from the builder: each doll "on its OWN sheet with a blank back so Lucy can cut them out without losing anything on the
+  // reverse. Goes last in the book"). ptPlan gave "Paper doll", "Paper doll outfit" and "Blank page" days of their own and
+  // ptOrder then sorted the pages by day, and a page that waits its turn moved every page after it from a front to a back.
+  //  • A cut-out and its blank back get no day, take no place in a day and are never named on a 📌 strip (PT_BLANK).
+  //  • After the pages that wait are out and the rest are in order, every cut-out goes to the end of the notebook as ONE SHEET:
+  //    the cut-out on a front, its own blank page behind it, with one blank page in front of the first when the pages before
+  //    them are an odd number. Paper, the tablet copy and 🖨 Print days (HoweNotebooks.cutSheets, on the pages it keeps).
+  // The cut-out pages are the ones in PT_CUT: the paper doll and its outfit are the only pages a child cuts out today. A new
+  // one joins by its tag name here.
+  var PT_CUT = { "Paper doll": 1, "Paper doll outfit": 1 }, PT_CUT_BACK = "Blank page";
+  function ptCutPages(html) {   // like ptPages, and it also reads a page after the binding margin gave it a side (🖨 Print days)
+    var out = [], re = /<div class="page(?: pg-(?:front|back))?"(?: data-nb-day="([^"]*)" data-nb-name="([^"]*)")?/g, m;
+    while ((m = re.exec(html))) out.push({ at: m.index, day: m[1] || "", name: m[2] || "" });
+    var tail = html.lastIndexOf("</body>"); if (tail < 0) tail = html.length;
+    out.forEach(function (p, i) {
+      var lb = html.lastIndexOf('<div class="page-label">', p.at);
+      p.from = (lb >= (i ? out[i - 1].at : 0) && /^<div class="page-label">[^<]*<\/div>\s*$/.test(html.slice(lb, p.at))) ? lb : p.at;
+    });
+    out.forEach(function (p, i) { p.end = i + 1 < out.length ? out[i + 1].from : tail; });
+    return out;
+  }
+  // the cut-outs and their blank pages come out of the notebook: { html (the rest), cuts: [page html], blank: one blank page's html }
+  function ptCutTake(html) {
+    var pages = ptCutPages(html), cuts = [], blank = "";
+    if (!pages.some(function (p) { return PT_CUT[p.name]; })) return { html: html, cuts: cuts, blank: blank };
+    for (var i = pages.length - 1; i >= 0; i--) {
+      var p = pages[i], seg = html.slice(p.from, p.end);
+      if (PT_CUT[p.name]) cuts.unshift(seg); else if (p.name === PT_CUT_BACK) blank = blank || seg; else continue;
+      html = html.slice(0, p.from) + html.slice(p.end);
+    }
+    return { html: html, cuts: cuts, blank: blank };
+  }
+  // … and go back at the end, each on a front with a blank page behind it; the sides the binding margin gave are counted again
+  function ptCutPut(html, T) {
+    if (!T.cuts.length) return html;
+    var pages = ptCutPages(html), side = function (g) { return g.replace(/^((?:<div class="page-label">[^<]*<\/div>\s*)?<div class="page) pg-(?:front|back)"/, '$1"'); };
+    var blank = T.blank ? side(T.blank) : ('<div class="page-label">Blank — back of a cut-out page (leave empty so it cuts out clean)</div>\n<div class="page"' +
+      (/data-nb-name="/.test(T.cuts[0]) ? ' data-nb-day="week" data-nb-name="' + PT_CUT_BACK + '"' : '') + ' style="background:#fff;"></div>\n');
+    var at = pages.length ? pages[pages.length - 1].end : (html.lastIndexOf("</body>") < 0 ? html.length : html.lastIndexOf("</body>"));
+    var add = (pages.length % 2 ? blank : "") + T.cuts.map(function (c) { return side(c) + blank; }).join("");
+    html = html.slice(0, at) + add + html.slice(at);
+    if (!/<div class="page pg-(?:front|back)"/.test(html)) return html;
+    var n = 0; return html.replace(/<div class="page(?: pg-(?:front|back))?"/g, function () { n++; return '<div class="page ' + (n % 2 ? "pg-front" : "pg-back") + '"'; });
+  }
+  function ptCutSheets(html) { return typeof html === "string" ? ptCutPut.apply(null, (function (T) { return [T.html, T]; })(ptCutTake(html))) : html; }
   function ptTrim(ctx, out) {
     var P = ctx && ctx._ptPlan; if (!P || !out || typeof out.student !== "string") return out;
     var html = out.student, wait = {}; P.waiting.forEach(function (n) { wait[n] = 1; });
@@ -682,7 +730,9 @@
       html = html.slice(0, lo.from) + (lo === a[0] ? one : "") + html.slice(lo.end, hi.from) + (hi === a[0] ? one : "") + html.slice(hi.end);
       shared.push(pr.slice());
     });
+    var cutT = ptCutTake(html); html = cutT.html;   // part 5: the cut-outs step out while the pages are put in order …
     if (!ctx._ptTags || ctx.nbDayOrder) html = ptSheets(ptOrder(html, P.week));
+    html = ptCutPut(html, cutT);   // … and go last, each on a front with its blank back
     var res = Object.assign({}, out, { pageTurns: { perDay: P.perDay, days: P.days, waiting: P.waiting.slice(), ordered: !ctx._ptTags || !!ctx.nbDayOrder } });
     if (shared.length) res.pageTurns.shared = shared;
     var bare = function (h) { return typeof h === "string" ? h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1") : h; };
@@ -25434,6 +25484,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
     startUnits: pkStartInfo,            // 🌱 PKSTART: a new Pre-K / K child's daily notebook and which of its units are on
+    cutSheets: (typeof ptCutSheets === "function") ? ptCutSheets : function (h) { return h; },   // ✂️ a cut-out page and its blank back stay one sheet in a print of some of the pages (🖨 Print days)
     waitingPages: nbWaiting,            // 🌱 NBWAITNOTE: the pages that are waiting for a unit, for the Notebook tab's note
     weekPages: (typeof weekPages === "function") ? weekPages : function () { return []; },   // 📌 WEEKPAGEDAYS: the weekly pages a child's notebook prints (Notebook tab ▸ Extra pages)
     notebookOptions: notebookOptions,   // PREKLEVEL: a kid's looks, the one on, the level switches + extra pages (Notebook tab)
