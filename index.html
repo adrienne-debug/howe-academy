@@ -15723,7 +15723,8 @@ function dadGlNeeds(iso,dn){
 // button, so moving it clears it on both pages), plus bills past due and dinner prep that is due. "" when nothing is late.
 function dadGlLateHTML(iso){
   let n=0, h='';
-  try{ laundryNudgeList(Date.now()).forEach(function(x){ n++; h+=laundryNudgeRowHTML(x); }); }catch(e){}
+  const nx=(typeof dadNxNow==="function")?dadNxNow():null;   // 🧺 DADNEXT: the load on the Next card isn't listed twice
+  try{ laundryNudgeList(Date.now()).filter(function(x){ return !nx||x.id!==nx.id; }).forEach(function(x){ n++; h+=laundryNudgeRowHTML(x); }); }catch(e){}
   try{ Object.keys(billsData||{}).map(function(id){ return {id:id,b:billsData[id],st:billState(billsData[id],iso)}; }).filter(function(x){ return x.st.state==="overdue"; })
       .sort(function(a,b){ return a.st.days-b.st.days; })
       .forEach(function(x){ n++; h+=dadGlRow("\u{1F4B3}",esc((x.b.name||"Bill")+(x.b.amt?" ("+x.b.amt+")":"")+": "+(-x.st.days)+" day"+(x.st.days===-1?"":"s")+" late"),"ssJumpTo('bills')",true); }); }catch(e){}
@@ -15759,10 +15760,11 @@ function dadGlanceHTML(iso,dn){
   const late=dadGlLateHTML(iso); h+=late;
   const need=dadGlNeeds(iso,dn);
   let fresh=false; try{ fresh=!Object.keys(dcAll()).length&&!tdRunning(daddayData,iso).length; }catch(e){}
-  if(need.length||fresh||!late) h+=sub('Needs you');
+  const nx=(typeof dadNxNow==="function")?dadNxNow():null;   // 🧺 DADNEXT: a laundry job waiting = not all caught up
+  if(need.length||fresh||(!late&&!nx)) h+=sub('Needs you');
   need.forEach(function(x){ h+=dadGlRow(x.ic,esc(x.txt),jump(x.go)); });
   if(fresh) h+=dadGlRow('\u2795','Start your list: the things you do around here','dadGlStart()');
-  else if(!need.length&&!late) h+='<div style="font-size:14px;font-weight:600;color:#15803d;padding:2px 0 4px">You\u2019re all caught up \u{1F389}</div>';
+  else if(!need.length&&!late&&!nx) h+='<div style="font-size:14px;font-weight:600;color:#15803d;padding:2px 0 4px">You\u2019re all caught up \u{1F389}</div>';
   // Tonight
   let t='';
   try{ calEventsOn(iso,"all").forEach(function(e){ t+=dadGlRow(esc(e.emoji||"\u{1F389}"),'<b>'+esc(e.title||"Event")+'</b>'+(e.time?' \u00B7 '+esc(e.time):'')+(e.who&&e.who!=="family"?' \u00B7 '+esc(cap(e.who)):''),"mpGoto('dadcal')"); }); }catch(e){}
@@ -15791,6 +15793,169 @@ function dadFold(id,label,html){
 }
 // DADGLANCE_END
 
+// DADNEXT_START — 🧺 the one next laundry job, one Done button, and a box that understands what he types (her ask 2026-12-26: "the schedule
+// of the laundry and what should be done next, is it obvious enough? Because it is not something that he follows, and he also tries to type in
+// things and send it instead of follow what should be next and using the quick buttons"; her yes the same day to: one big Next card at the top,
+// typing works too, the box under the card). Before, the box always started a NEW wash called whatever he typed, so "towels are in the dryer"
+// put a load with that name in the washer.
+//   • dadNxJobs: the jobs that can be done now, in order. A finished dryer comes first when something wet waits for it, and nothing is offered
+//     that needs a machine still running. His loads, and ones nobody is named on; Mom's or a child's only when late or in his way.
+//   • Done does that one step (laundryAdvance / llStart, the same taps as everywhere), with no question unless the load has a ⚠️ alert.
+//   • dadSay: one load it can mean → it moves and the card says so, with Undo. Two → it asks which. Not sure → nothing moves until he picks.
+// No new kind of write: laundry/<id> and laundryLine through the functions already there, plus laundryAdd's own set for a new load. Dry-run inert.
+let dadNxAsk=null, dadNxMsg="", dadNxStarted="", dadNxTapAt=0, _dadNxSig="";
+const DADNX_UNDO_MS=15*60000;
+function dadNxName(l){ return String((l&&l.label)||"Load").replace(/^\u{1F4A6}\s*/u,"").trim()||"Load"; }
+function _dadNxCyc(l){ return typeof lcHas==="function"&&lcHas(l); }
+function dadNxWho(l){ if(l.line&&typeof llWho==="function"){ try{ return llWho(l.line,l.lineDay||llToday()).who||""; }catch(e){} } return l.by||""; }
+// What a load needs next: {txt, pick} — pick = the answer that goes with it, so one tap does it.
+function dadNxStep(l){ const n=dadNxName(l), cyc=_dadNxCyc(l);
+  if(l.stage==="fold") return {txt:"Put "+n+" away"};
+  if(l.stage==="basket") return {txt:"Fold "+n};
+  if(l.stage==="bin") return {txt:"Start washing "+n};
+  if(l.stage==="wetbasket"||laundrySplitLeavingWasher(l)) return {txt:"Move "+n+" to the dryer",pick:"dryer"};
+  if(laundryBasketLeavingDryer(l)) return {txt:"Take "+n+(l.stage==="airdry"?" down":" out")+" and fold",pick:"fold"};
+  if(cyc){ const x=lcSteps(l)[lcStep(l)+1]; return {txt:n+": next step, "+(x?lcStepName(x).toLowerCase():"fold")}; }
+  return {txt:"Start the second wash for "+n}; }   // 💦 a plain load out of its prewash
+// → {jobs:[{key,id|item,stage,txt,sub,late,pick}], busy:[{l,at,wait}]}
+function dadNxJobs(now){ now=now||Date.now(); const LD=(typeof laundryData!=="undefined"&&laundryData)||{}, jobs=[], busy=[];
+  const ids=Object.keys(LD).filter(function(id){ return LD[id]&&LD[id].stage; }).sort(function(a,b){ return (LD[a].ts||0)-(LD[b].ts||0); });
+  const inW=function(l){ return l.stage==="washer"||l.stage==="prewash"; }, inD=function(l){ return l.stage==="dryer"; }, run=function(l){ return laundryDoneAt(l)>now; };
+  const mine=function(l){ const w=dadNxWho(l); return !w||w==="dad"||w==="both"; }, toDry=function(l){ return l.stage==="wetbasket"||laundrySplitLeavingWasher(l); };
+  const dryRun=ids.some(function(id){ return inD(LD[id])&&run(LD[id]); }), washFull=ids.some(function(id){ return inW(LD[id]); });
+  const wet=ids.some(function(id){ const l=LD[id]; return mine(l)&&toDry(l)&&!run(l); });   // something wet of his is waiting for the dryer
+  ids.forEach(function(id){ const l=LD[id];
+    if(run(l)){ busy.push({l:l,at:laundryDoneAt(l)}); return; }
+    if(toDry(l)&&dryRun){ if(mine(l)) busy.push({l:l,wait:true}); return; }
+    if(l.stage==="bin"&&washFull) return;
+    const late=!!laundryNudgeKind(l,now), way=wet&&inD(l); if(!mine(l)&&!late&&!way) return;
+    const st=dadNxStep(l), w=dadNxWho(l), d=laundryDoneAt(l), whose=mine(l)?"":(typeof llName==="function"?llName(w):w)+"\u2019s load. ";
+    jobs.push({key:id,id:id,stage:l.stage+"|"+(l.step==null?"":l.step),txt:st.txt,pick:st.pick,late:late,
+      sub:whose+(d?(inD(l)?"The dryer":inW(l)?"The washer":"It")+" finished at "+laundrySince(d):(l.stage==="wetbasket"?"Waiting since ":l.stage==="bin"?"In the bin since ":l.stage==="fold"?"Folded since ":"In the basket since ")+laundrySince(l.ts)),
+      rank:(way?0:toDry(l)?1:inD(l)?2:inW(l)?3:l.stage==="bin"?4:(l.stage==="fold"?7:6))+(mine(l)||way?0:.5)}); });
+  if(!washFull&&typeof llParentRows==="function") try{ ["morning"].concat(new Date(now).getHours()>=12?["afternoon"]:[]).forEach(function(sl){
+    llParentRows("dad",sl).forEach(function(r){ if(r.kind==="start"&&!r.done) jobs.push({key:"+"+r.id,item:r.id,stage:"",txt:"Start washing "+llLabelFull(r.id),sub:"The washer is free",late:false,rank:5}); }); }); }catch(e){}
+  return {jobs:jobs.map(function(j,i){ return [j,i]; }).sort(function(a,b){ return a[0].rank-b[0].rank||a[1]-b[1]; }).map(function(x){ return x[0]; }),busy:busy}; }
+function dadNxNow(){ try{ return dadNxJobs().jobs[0]||null; }catch(e){ return null; } }
+function dadNxRe(){ const el=(typeof document!=="undefined")?document.getElementById('content'):null; if(el&&typeof renderMomsPlan==="function") renderMomsPlan(el); }
+function _dadNxClear(){ dadNxAsk=null; dadNxMsg=""; dadNxStarted=""; }
+// Done: only the job he was looking at, only if it is still on that step; a second tap in the same moment never lands on the next job.
+function dadNxDone(key,stage){ const now=Date.now(); if(now-dadNxTapAt<700) return false; dadNxTapAt=now; _dadNxClear();
+  const j=dadNxJobs().jobs.filter(function(x){ return x.key===key&&x.stage===stage; })[0]; if(!j){ dadNxRe(); return false; }
+  if(j.item) llParentTick(j.item,"start","dad"); else laundryAdvance(j.id,j.pick); return true; }
+// ── what he types ──
+const DADSAY_SKIP=" a an the is are it its they them their these those this that my our i ive im we just now in into to of on at from out off and then with put putting away moved move moving took take taking taken got get getting load loads laundry stuff everything all some washer washing wash washed machine dryer drier drying dry dried fold folded folding basket wet waiting wait hang hanging hung air start started starting done finished ready clean for up go going gone been be was were has have had did do still please ok okay yes next new another more other empty stopped not isnt arent dont didnt havent hasnt need needs should later tomorrow what whats where when who how why ";
+function _dadSayWords(s){ return String(s||"").toLowerCase().replace(/['\u2019]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
+function dadSayNames(s){ return _dadSayWords(s).split(" ").filter(function(w){ return w&&DADSAY_SKIP.indexOf(" "+w+" ")<0; }).map(function(w){ return w.length>3?w.replace(/s$/,""):w; }); }
+// → {to, from, names, next, unsure}. to = washer · dryer · wetbasket · basket · hang · fold · away · "out" (it came out, he didn't say where to).
+function dadSayParse(text){ const raw=String(text||""), s=_dadSayWords(raw), out={to:"",from:"",names:dadSayNames(raw),next:false,unsure:false};
+  if(/\?/.test(raw)||/\b(not|isnt|arent|dont|didnt|havent|hasnt|need|needs|should|later|tomorrow|what|whats|where|when|who|how|why)\b/.test(s)){ out.unsure=true; return out; }
+  const m=/\b(?:out of|from) (?:the )?(washer|washing machine|dryer|drier)\b/.exec(s), t=s.replace(/\b(?:out of|from) (?:the )?(?:washer|washing machine|dryer|drier|basket)\b/g," ");
+  if(m) out.from=/^d/.test(m[1])?"dryer":"washer";
+  out.to=/\baway\b/.test(t)?"away":/\bfold(ed|ing)?\b/.test(t)?"fold":/\b(hang|hanging|hung|air dry|air drying)\b/.test(t)?"hang"
+    :/\bwet basket\b|\bwait(ing)? (for|on) (the )?(dryer|drier)\b/.test(t)?"wetbasket":/\b(dryer|drier|drying)\b/.test(t)?"dryer":/\bbasket\b/.test(t)?"basket"
+    :/\b(washer|washing|wash|start|started|starting)\b/.test(t)?"washer":"";
+  if(/\b(done|finished|ready|stopped)\b/.test(t)&&(out.to==="washer"||out.to==="dryer")){ out.from=out.to; out.to="out"; }   // "the washer is done" = it can come out
+  else if(!out.to&&(out.from||/\b(dry|dried|washed)\b/.test(t))){ out.to="out"; if(!out.from) out.from=/\bwashed\b/.test(t)?"washer":"dryer"; }
+  if(!out.to&&!out.names.length&&/\b(done|did|moved|finished)\b/.test(t)) out.next=true;   // just "done" = the job on the card
+  return out; }
+// The best matches for the words he used, from [{id,label}]. More than one = he has to say which.
+function dadSayMatch(names,list){ let best=0; const S=list.map(function(x){ const L=dadSayNames(x.label), hit=names.filter(function(n){ return L.indexOf(n)>=0; }).length, sc=hit?hit+hit/Math.max(1,L.length)/2:0; if(sc>best) best=sc; return {x:x,sc:sc}; });
+  return best?S.filter(function(r){ return r.sc===best; }).map(function(r){ return r.x; }):[]; }
+function _dadSayLoads(){ const LD=laundryData||{}; return Object.keys(LD).filter(function(id){ return LD[id]&&LD[id].stage; }).map(function(id){ return {id:id,label:dadNxName(LD[id])}; }); }
+function _dadSayTitle(text,names){ const w=String(text).replace(/[.!,]+/g," ").trim().split(/\s+/), keep=w.filter(function(x){ return dadSayNames(x).length; }), t=(dadSayParse(text).to?keep:w).join(" ")||"Load"; return t.charAt(0).toUpperCase()+t.slice(1,60); }
+const DADSAY_AT={washer:"In the washer",dryer:"In the dryer",wetbasket:"Waiting for the dryer",basket:"In the basket",fold:"Folded",away:"Put away"};
+function _dadSayAskWhere(id){ const l=laundryData[id]; if(!l) return; const m=laundryMeta(l);
+  dadNxAsk={q:dadNxName(l)+": "+String(m[1]).split(" \u2014 ")[0].toLowerCase()+" right now. Where is it?",opts:["washer","dryer","fold","away"].filter(function(t){ return t!==l.stage; }).map(function(t){ return {t:DADSAY_AT[t],a:["mv",id,t]}; }).concat([{t:"Start a new load",a:["new",dadNxName(l),"washer"]}])}; }
+function _dadSayAskWhich(L,to){ dadNxAsk={q:"Which load?",opts:L.slice(0,6).map(function(x){ return {t:x.label+" ("+String(laundryMeta(laundryData[x.id])[1]).split(" \u2014 ")[0].toLowerCase()+")",a:to?["mv",x.id,to]:["where",x.id]}; })}; }
+// Put load id where he says it is. Uses the stage buttons' own jump, so skipped steps, alerts, blocks and the undo record all work as there.
+function dadSayMove(id,to){ const l=laundryData[id]; if(!l) return false; const leaveD=laundryBasketLeavingDryer(l);
+  if(to===l.stage||(to==="hang"&&l.stage==="airdry")){ dadNxMsg=dadNxName(l)+" is already there."; return false; }
+  if(to==="away"){ if(l.stage==="fold") laundryAdvance(id); else llPutAway(id); return true; }
+  if(to==="out"){ laundryAdvance(id); return true; }   // the app's own "where is it going?"
+  if(to==="hang"){ if(laundrySplitLeavingWasher(l)){ laundryAdvance(id,"hang"); return true; } }
+  else if(to==="washer"&&l.stage==="bin"){ laundryAdvance(id); return true; }
+  else if(ldsrOn(l)){
+    if(to==="basket"||to==="wetbasket") return !!ldsrBk(id,to==="basket"?"d":"w");
+    let t=to; if(_dadNxCyc(l)&&to!=="fold"){ const S=lcSteps(l), k=to==="dryer"?"dry":"wash", j=S.map(function(x){ return x.k; }).lastIndexOf(k); t=j<0?"":"s"+j; if(t&&t===ldsrCur(l)){ dadNxMsg=dadNxName(l)+" is already there."; return false; } }
+    if(t) return !!ldsrJump(id,t); }
+  else if((to==="fold"||to==="basket")&&leaveD){ laundryAdvance(id,to); return true; }   // a hung load, or half of a split one: one step at a time
+  else if(to==="fold"&&l.stage==="basket"){ laundryAdvance(id); return true; }
+  else if((to==="dryer"||to==="wetbasket")&&(laundrySplitLeavingWasher(l)||l.stage==="wetbasket")){ laundryAdvance(id,to); return true; }
+  dadNxMsg="That didn\u2019t fit "+dadNxName(l)+". Its own buttons are in My day."; return false; }
+function dadSayNew(label,stage){ const snap=luSnap(), id="l"+Date.now().toString(36);
+  laundryData[id]={label:label,stage:stage||"washer",ts:Date.now(),by:"dad"};
+  try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
+  if(_lbWrite()) db.ref('laundry/'+id).set(laundryData[id]);
+  luNote(snap); return id; }
+// A load on today's line he never tapped Start on: start it, then put it where it really is.
+function dadSayLine(item,to){ if(to==="away"){ llMarkDone(item,"dad"); return; }
+  llStart(item,"dad"); const e=llDayLog(llToday())[item], id=e&&e.load; if(!id||!laundryData[id]) return;
+  if(to&&to!=="washer"&&dadSayMove(id,to)) dadNxStarted=id; }   // Undo takes the whole thing back, not just the last hop
+function dadNxDo(a){ const k=a[0]; if(k==="mv") dadSayMove(a[1],a[2]); else if(k==="where") _dadSayAskWhere(a[1]); else if(k==="new") dadSayNew(a[1],a[2]); else if(k==="line") dadSayLine(a[1],a[2]); }
+function dadNxPick(i){ const o=dadNxAsk&&dadNxAsk.opts[i]; _dadNxClear(); if(o) dadNxDo(o.a); dadNxRe(); }
+function dadNxUndo(){ const id=dadNxStarted; _dadNxClear();
+  if(id&&laundryData[id]&&luLast&&luLast.did&&luLast.did.some(function(x){ return x.id===id; })){ llUnstart(id,true); luLast=null; dadNxMsg="Undone."; } else luUndo();
+  dadNxRe(); }
+// What he typed → what happens. Returns false when it is not about a load that is somewhere (laundryAdd then starts it as before).
+function dadSay(text){ text=String(text||"").trim(); if(!text) return false; _dadNxClear();
+  const p=dadSayParse(text), L=_dadSayLoads(), at=function(x){ return laundryData[x.id].stage; }, title=_dadSayTitle(text,p.names);
+  let rows=[]; try{ rows=llParentRows("dad","morning").concat(llParentRows("dad","afternoon")).concat(llParentRows("mom","morning"),llParentRows("mom","afternoon")).filter(function(r,i,A){ return r.kind==="start"&&!r.done&&A.map(function(x){ return x.id; }).indexOf(r.id)===i; }).map(function(r){ return {id:r.id,label:llLabelFull(r.id)}; }); }catch(e){}
+  const all=dadSayMatch(p.names,L.concat(rows.map(function(r){ return {id:r.id,label:r.label,row:true}; }))), M=all.filter(function(x){ return !x.row; }), line=M.length?[]:all;   // a load that is out comes before one still to start, unless the name fits that one better
+  const fresh={t:"Start a new load: "+title,a:["new",title,"washer"]};
+  if(p.next){ const j=dadNxNow(); if(j){ dadNxTapAt=0; return dadNxDone(j.key,j.stage); } dadNxMsg="Nothing was waiting. Say which load, like \u201Ctowels are folded\u201D."; }
+  else if(p.unsure){ if(M.length===1) _dadSayAskWhere(M[0].id); else if(M.length) _dadSayAskWhich(M,""); else if(dadNxNow()) dadNxMsg="Nothing changed. Next: "+dadNxNow().txt+"."; else dadNxMsg="Nothing changed. Say where a load is now, like \u201Ctowels are in the dryer\u201D."; }
+  else if(!p.to){
+    if(M.length===1) _dadSayAskWhere(M[0].id); else if(M.length) _dadSayAskWhich(M,"");
+    else if(line.length===1) dadSayLine(line[0].id,"washer");
+    else if(text.split(/\s+/).length<=3) dadSayNew(title,"washer");   // a plain name starts a load, as the box always did
+    else dadNxAsk={q:"Is that a load of laundry?",opts:[fresh]}; }
+  else if(p.to==="washer"){ const inW=M.filter(function(x){ return at(x)==="washer"||at(x)==="prewash"; }), bin=M.filter(function(x){ return at(x)==="bin"; });
+    if(bin.length===1) dadSayMove(bin[0].id,"washer"); else if(inW.length) dadNxMsg=inW[0].label+" is already in the washer.";
+    else if(M.length) dadNxAsk={q:M[0].label+": "+String(laundryMeta(laundryData[M[0].id])[1]).split(" \u2014 ")[0].toLowerCase()+" right now. Is this a new load?",opts:[{t:"Yes, a new load",a:["new",title,"washer"]},{t:"No, it went back in the washer",a:["mv",M[0].id,"washer"]}]};
+    else if(line.length===1) dadSayLine(line[0].id,"washer");
+    else if(p.names.length) dadSayNew(title,"washer");
+    else if(rows.length) dadNxAsk={q:"Which load went in?",opts:rows.slice(0,6).map(function(r){ return {t:r.label,a:["line",r.id,"washer"]}; })};
+    else dadNxMsg="Which load? Type its name, like \u201Cstarted towels\u201D."; }
+  else { const src=p.to==="out"?(p.from==="washer"?["washer","prewash"]:["dryer","airdry"]):p.to==="dryer"?["washer","prewash","wetbasket"]:p.to==="fold"?["dryer","basket","airdry"]:p.to==="away"?["fold"]:p.to==="basket"?["dryer","airdry"]:["washer","prewash"];
+    const fits=function(x){ return src.indexOf(at(x))>=0; };
+    if(p.names.length&&!M.length){
+      if(line.length===1&&p.to!=="hang"&&p.to!=="out") dadSayLine(line[0].id,p.to);
+      else { const o=L.filter(fits).slice(0,4).map(function(x){ return {t:"It\u2019s "+x.label,a:["mv",x.id,p.to]}; });
+        if(["dryer","wetbasket","basket","fold"].indexOf(p.to)>=0) o.push({t:"New load: "+title+", "+DADSAY_AT[p.to].toLowerCase(),a:["new",title,p.to]});
+        if(o.length) dadNxAsk={q:"There\u2019s no load called \u201C"+title+"\u201D.",opts:o}; else dadNxMsg="There\u2019s no load called \u201C"+title+"\u201D."; } }
+    else { let c=p.names.length?M:L.filter(fits); if(p.names.length&&c.length>1&&c.filter(fits).length) c=c.filter(fits);
+      if(c.length===1) dadSayMove(c[0].id,p.to); else if(c.length) _dadSayAskWhich(c,p.to); else dadNxMsg="Which load? Type its name too, like \u201Ctowels are in the dryer\u201D."; } }
+  dadNxRe(); return true; }
+function dadSaySend(){ const i=document.getElementById('dad-say'), v=((i&&i.value)||"").trim(); if(!v) return; i.value=""; dadSay(v); }
+// ── the card ──
+function dadNxJobHTML(){ const now=Date.now(), J=dadNxJobs(now), j=J.jobs[0], nx=J.jobs[1], line=function(t){ return '<div style="font-size:13.5px;color:#475569;line-height:1.45;margin-top:8px">'+t+'</div>'; };
+  const soon=J.busy.filter(function(b){ return b.at; }).sort(function(a,b){ return a.at-b.at; })[0]; let h='';
+  if(j) h+='<div style="font-size:21px;font-weight:800;line-height:1.25;color:#1f2937;overflow-wrap:anywhere">'+esc(j.txt)+'</div>'
+    +'<div style="font-size:13.5px;font-weight:600;margin-top:3px;color:'+(j.late?'#b91c1c':'#475569')+'">'+(j.late?'Late. ':'')+esc(j.sub)+'</div>'
+    +'<button onclick="dadNxDone(\''+_lbQ(j.key)+'\',\''+_lbQ(j.stage)+'\')" style="display:block;width:100%;min-height:54px;margin-top:12px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-family:\'DM Sans\',sans-serif;font-size:18px;font-weight:800;cursor:pointer">\u2713 Done</button>'
+    +(nx?line('<b>Then:</b> '+esc(nx.txt)):'');
+  else h+='<div style="font-size:19px;font-weight:800;line-height:1.3;color:#1f2937">'+(soon?'Nothing to do right now':'No laundry waiting')+'</div>'+line(soon?'The next job shows here at about '+laundrySince(soon.at)+'.':'Started one? Type it below.');
+  J.busy.slice(0,4).forEach(function(b){ h+=line(esc(laundryMeta(b.l)[0])+' <b>'+esc(dadNxName(b.l))+'</b> '+(b.wait?'is waiting for the dryer':(b.l.stage==="dryer"?'in the dryer':b.l.stage==="airdry"?'drying':b.l.stage==="custom"?'on its way':'in the washer')+', done about '+laundrySince(b.at))); });
+  return h; }
+function dadNxDidHTML(){ const r=(typeof luLast!=="undefined")?luLast:null; let h='';
+  if(r&&Date.now()-r.at<DADNX_UNDO_MS&&luValid(r)) h+='<div id="dad-next-did" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:6px 6px 6px 12px;border-radius:10px;background:#f0fdf4;color:#166534;font-size:14px;font-weight:700"><span style="flex:1;min-width:0;overflow-wrap:anywhere">'+esc(r.words)+'</span>'
+    +'<button onclick="dadNxUndo()" style="min-height:40px;padding:6px 14px;border-radius:9px;border:1.5px solid #86efac;background:#fff;color:#166534;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Undo</button></div>';
+  return h; }
+function dadNextHTML(){ if(typeof laundryData==="undefined") return ""; const inner=dadNxJobHTML(); _dadNxSig=inner;
+  let h='<div id="dad-next" style="margin:10px 12px 0;background:#fff;border:2px solid #2563eb;border-radius:14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:14px">'
+    +'<div style="font-size:13px;font-weight:800;color:#1d4ed8;margin-bottom:6px">\u{1F9FA} Laundry: next job</div><div id="dad-next-job">'+inner+'</div>'+dadNxDidHTML();
+  h+='<div style="display:flex;gap:8px;margin-top:12px"><input type="text" id="dad-say" aria-label="Type what you did with the laundry" placeholder="Or type: towels in dryer" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key===\'Enter\')dadSaySend()" style="flex:1;min-width:0;min-height:46px;box-sizing:border-box;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:16px;font-family:\'DM Sans\',sans-serif">'
+    +'<button onclick="dadSaySend()" style="min-height:46px;padding:0 16px;border-radius:11px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-family:\'DM Sans\',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Send</button></div>';
+  if(dadNxMsg) h+='<div role="status" style="margin-top:8px;font-size:14px;font-weight:600;color:#92400e;overflow-wrap:anywhere">'+esc(dadNxMsg)+'</div>';
+  if(dadNxAsk) h+='<div id="dad-next-ask" style="margin-top:10px;padding:10px 12px;border-radius:11px;background:#eff6ff"><div style="font-size:14.5px;font-weight:800;color:#1e3a8a;margin-bottom:8px;overflow-wrap:anywhere">'+esc(dadNxAsk.q)+'</div><div style="display:flex;flex-wrap:wrap;gap:8px">'
+    +dadNxAsk.opts.map(function(o,i){ return '<button onclick="dadNxPick('+i+')" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #93c5fd;background:#fff;color:#1d4ed8;font-family:\'DM Sans\',sans-serif;font-size:14.5px;font-weight:700;text-align:left;overflow-wrap:anywhere;cursor:pointer">'+esc(o.t)+'</button>'; }).join('')
+    +'<button onclick="dadNxPick(-1)" style="min-height:44px;padding:8px 10px;border:none;background:none;color:#475569;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:700;cursor:pointer">Never mind</button></div></div>';
+  return h+'</div>'; }
+// His page has no minute tick of its own: when a machine finishes, the job part alone is redrawn (what he is typing is left alone).
+function dadNxTick(){ const el=document.getElementById('dad-next-job'); if(!el) return; const h=dadNxJobHTML(); if(h!==_dadNxSig){ _dadNxSig=h; el.innerHTML=h; } }
+try{ if(typeof window!=="undefined"&&typeof setInterval==="function") setInterval(function(){ try{ dadNxTick(); }catch(e){} },60000); }catch(e){}
+// DADNEXT_END
 function renderDadsDay(el){
   const iso=_todayStr(), dn=mdTodayName(), today=mdTodayName();
   const _ss=(typeof ssSec==="function")?ssSec:function(){ return ""; };   // STICKYSTACK: section markers, as on Mom's Day ▸ Today
@@ -15802,7 +15967,7 @@ function renderDadsDay(el){
     // On his own ?kiosk=dad link there is nowhere to go back TO — hide it there only.
     (_kioskD()?'':'<button onclick="mpSubView=null;renderMomsPlan(document.getElementById(\'content\'))" style="border:1.5px solid var(--border);background:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">← Mom\'s Day</button>')+'</div>';
   h+=_ss('jump');   // STICKYSTACK: the jump row goes here, right under his row
-  h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">'; try{ if(typeof dadGlanceHTML==="function") h+=dadGlanceHTML(iso,dn); }catch(e){}   // 👨 DADGLANCE: always first, ahead of his own section order. STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
+  h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">'; try{ if(typeof dadNextHTML==="function") h+=dadNextHTML(); }catch(e){} try{ if(typeof dadGlanceHTML==="function") h+=dadGlanceHTML(iso,dn); }catch(e){}   // 👨 DADGLANCE: always first, ahead of his own section order. STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
   try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
   try{ if(typeof gardenDadRow==="function") h+=gardenDadRow(); }catch(e){}   // 🌱 GARDEN
@@ -20905,13 +21070,14 @@ function momDayStripHTML(iso,today,who){
   // then 🫧 Machines now and 🧺 The laundry line (LL_MYDAY), the kitchen question and 💦 wash today
   { let _ln=0; try{ _ln=Object.keys(laundryData||{}).length; }catch(e){}
     h+=colHd('🧺','Laundry',_ln?'<span style="margin-left:auto;color:#2563eb">'+_ln+' running</span>':'','laundry')
+      +((P.dad&&typeof dadNextHTML==="function")?'<details class="dad-fold"'+(dadFoldOpen.ldstart?' open':'')+' ontoggle="dadFoldOpen.ldstart=this.open"><summary>More ways to start a load</summary>':'')   // 🧺 DADNEXT: his typing box is under the Next card
       +'<div style="display:flex;gap:5px">'
       +((typeof laundryCyclePickHTML==="function")?laundryCyclePickHTML():'')   // 🌀 Normal, or like a quick button
       +'<input type="text" id="laundry-label" placeholder="Start a load (Towels…)" onkeydown="if(event.key===\'Enter\')laundryAdd('+(P.dad?'\'dad\'':'')+')" style="flex:1;min-width:0;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'
       +((typeof llOnceFromBox==="function"&&typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length)
         ?'<button onclick="laundryAdd('+(P.dad?'\'dad\'':'')+')" title="Straight into the washer — extra, the laundry line isn\'t touched" style="padding:8px 12px;border-radius:9px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">🫧 Start now</button>'
         :'<button onclick="laundryAdd('+(P.dad?'\'dad\'':'')+')" style="padding:8px 12px;border-radius:9px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">🫧 Start</button>')   // no line set up: the box exactly as before
-      +((typeof llOnceFromBox==="function"&&typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length)?'<button onclick="llOnceFromBox('+(P.dad?'\'dad\'':'\'mom\'')+')" title="A one-time load in the next open room on the laundry line" style="padding:8px 10px;border-radius:9px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">☑️ Add to the line</button>':'')+'</div>'   // ☑️ her pick 2026-10-18: start now, or the line   // 👨 DADFIX: his loads are his
+      +((typeof llOnceFromBox==="function"&&typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length)?'<button onclick="llOnceFromBox('+(P.dad?'\'dad\'':'\'mom\'')+')" title="A one-time load in the next open room on the laundry line" style="padding:8px 10px;border-radius:9px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">☑️ Add to the line</button>':'')+'</div>'+((P.dad&&typeof dadNextHTML==="function")?'</details>':'')   // ☑️ her pick 2026-10-18: start now, or the line   // 👨 DADFIX: his loads are his
       +((typeof llMyDayLaundryHTML==="function")?llMyDayLaundryHTML(P.dad?'dad':'mom'):"")   // 🧺 LL_MYDAY: machines now + the laundry line (was llStripHTML's chips)
       +((typeof ktAskHTML==="function")?ktAskHTML():"")   // 🍳 KITCHEN_ASK: the weekly kitchen question, next to the bedding one
       +((typeof wtRowHTML==="function")?wtRowHTML(who):""); }   // 💦 WASHTODAY
@@ -21199,6 +21365,7 @@ function laundryCyclePickHTML(){ const ids=(typeof qlIds==="function")?qlIds():[
 function laundryAdd(by){   // 👨 DADFIX: by="dad" from his Day → the load is his (his 🗓 schedule); Mom's call is unchanged
   const inp=document.getElementById('laundry-label'); const label=((inp&&inp.value)||"").trim();
   if(!label) return;
+  if(by==="dad"&&typeof dadSay==="function"){ const p=dadSayParse(label); if(p.to||p.unsure||p.next){ inp.value=""; dadSay(label); return; } }   // 🧺 DADNEXT: "towels are in the dryer" is not a new load's name
   const id="l"+Date.now().toString(36);
   laundryData[id]={label,stage:"washer",ts:Date.now()};
   if(by==="dad") laundryData[id].by="dad";
