@@ -52,7 +52,7 @@ ok("what's left, with no name of anyone or anything", REM().length === 1 && /1 t
   W.gfOpenPerson("k_ava"); ok("Gifts' own card names the person and opens their page", /gfGiveGo\('x','k_ava'\)/.test(html) && /📅 Ava: to give/.test(html)); }
 today = "2026-12-07"; ok("nothing 15 days before", !REM().length, REM()); today = "2026-12-09"; ok("13 days before: still something to buy", REM().length === 1);
 start({ x: { k_ava: { date: "2026-12-29" } } }, { a: "here" }); ok("only wrapping left: not until 7 days before", !REM().length, REM()); today = "2026-12-22"; ok("…then it says so", /2 to wrap/.test(REM()[0] || ""), REM());
-start({ x: { k_ava: { date: "2026-12-18" } } }); ok("the day has gone by: not marked given", /2 presents .*aren't marked given/.test(REM()[0] || ""), REM());
+start({ x: { k_ava: { date: "2026-12-18" } } }); ok("the day has gone by: not marked given (GIFTFAST: the one bought, not the idea)", /1 present .*isn't marked given/.test(REM()[0] || ""), REM());
 start({ x: { k_ava: { date: "2026-12-18" } } }, { a: "given", b: "given" }); ok("all given = quiet", !REM().length, REM());
 
 console.log("\n# from the event's side");
