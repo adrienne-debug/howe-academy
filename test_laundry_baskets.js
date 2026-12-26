@@ -207,7 +207,7 @@ console.log("10. The block and the hook");
   ok("one marked LAUNDRY_BASKETS block, citing her words and dates", src.split("// LAUNDRY_BASKETS_START").length===2&&src.split("// LAUNDRY_BASKETS_END").length===2&&/2026-11-29/.test(B)&&/2026-11-30/.test(B)&&/overwhelming for me and my husband/.test(B));
   ok("the hook in mdCardLaundry: bare (🏡 My day) only, typeof-guarded", /const _lb=\(bare&&typeof lbRows==="function"\)\?lbRows\(lids,_ny\):null;/.test(md));
   ok("the full rows are still drawn by the one loop (no second copy of the row)", count(md,"onclick=\"laundryAdvance(\\''+id+'\\')\"")===1&&count(src,"onclick=\"laundryAdvance(\\''+id+'\\')\"")===1&&!/laundryAdvance|laundryDel|laundryBackBtnHTML|ldsrRowHTML/.test(B));
-  ok("kids' rows untouched: no lbOpenId / lbRows outside the block and its hook", src.replace(B,"").replace(md,"").search(/\blb(OpenId|Rows|Toggle|IsBasket|Name)\b/)<0);
+  ok("kids' rows untouched: no lbOpenId / lbRows outside the block, its hook and CLEARPILE (its line reads lbName)", src.replace(B,"").replace(md,"").replace(cut("// CLEARPILE_START","// CLEARPILE_END"),"").search(/\blb(OpenId|Rows|Toggle|IsBasket|Name)\b/)<0);
   ok("no 🔀", src.indexOf("🔀")<0);
 }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

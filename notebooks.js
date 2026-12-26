@@ -22016,7 +22016,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       (hint ? '<span style="position:absolute;left:10px;bottom:6px;font-size:10px;color:' + LB_MUTED + ';">' + hint + '</span>' : '') + '</div>';
   }
   function bbLine(h) { return '<div style="border-bottom:1.5px solid ' + lbT().GL + ';height:' + h + 'px;"></div>'; }
-  // a maze as one drawing: the walls of lnMakeMaze's grid, ▶ at the start and ★ at the end
+  // a maze as one drawing: the walls of lnMakeMaze's grid, a triangle in the first square and a star in the last
+  // BBMAZEMARK_START — the start and end marks are drawn shapes, not letters (her ask 2026-12-26: "a maze's start arrow and end star
+  // print under the maze, not inside it, so a child can't see where to begin"). They were ▶ and ★ written as text inside the drawing;
+  // emojiToImages swapped the ▶ for a picture tag inside the drawing, and a picture tag cannot live there: when the page was read
+  // again the picture fell out under the maze and took the ★ with it (every 📚 library maze: 1st–2nd Thursday, 5th–8th Monday and
+  // Wednesday). A shape has no letter in it, so nothing can swap it. The line under the maze shows the same two shapes.
+  function bbMazeMark(kind, cx, cy, r) {
+    var pts = [], f = function (n) { return Math.round(n * 100) / 100; };
+    if (kind === "start") pts = [[cx - r * 0.75, cy - r], [cx + r, cy], [cx - r * 0.75, cy + r]];
+    else for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r * 1.1; pts.push([cx + q * Math.cos(a), cy + q * Math.sin(a)]); }
+    return '<polygon class="bb-maze-' + kind + '" points="' + pts.map(function (p) { return f(p[0]) + "," + f(p[1]); }).join(" ") + '" fill="' + lbT().GM + '"/>';
+  }
   function bbMaze(cols, rows, seed, px) {
     var g = lnMakeMaze(cols, rows, seed), d = "", w = cols * px, h = rows * px;
     for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
@@ -22024,11 +22035,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (!g[y][x].W) d += "M" + (x * px) + " " + (y * px) + "v" + px;
     }
     d += "M0 " + h + "h" + w + "M" + w + " 0v" + h;
-    var mark = function (cx, cy, t) { return '<text x="' + (cx * px + px / 2) + '" y="' + (cy * px + px / 2) + '" font-size="' + Math.round(px * 0.6) + '" text-anchor="middle" dominant-baseline="central" fill="' + lbT().GM + '">' + t + '</text>'; };
+    var mark = function (cx, cy, kind) { return bbMazeMark(kind, cx * px + px / 2, cy * px + px / 2, px * 0.28); };
     return '<svg class="bb-maze" viewBox="-2 -2 ' + (w + 4) + ' ' + (h + 4) + '" width="' + (w + 4) + '" height="' + (h + 4) + '" style="display:block;">' +
-      '<path d="' + d + '" fill="none" stroke="' + LB_INK + '" stroke-width="2" stroke-linecap="square"/>' + mark(0, 0, "▶") + mark(cols - 1, rows - 1, "★") + '</svg>';
+      '<path d="' + d + '" fill="none" stroke="' + LB_INK + '" stroke-width="2" stroke-linecap="square"/>' + mark(0, 0, "start") + mark(cols - 1, rows - 1, "end") + '</svg>';
   }
-  function bbMazeKey() { return '<div style="font-size:10px;color:' + LB_MUTED + ';margin-top:4px;">▶ = start &nbsp;&nbsp; ★ = end</div>'; }
+  function bbMazeKey() {
+    var pic = function (kind) { return '<svg class="bb-maze-key" viewBox="0 0 12 12" width="11" height="11" style="display:inline-block;vertical-align:-1px;">' + bbMazeMark(kind, 6, 6, 4.6) + '</svg>'; };
+    return '<div style="font-size:10px;color:' + LB_MUTED + ';margin-top:4px;">' + pic("start") + ' = start &nbsp;&nbsp; ' + pic("end") + ' = end</div>';
+  }
+  // BBMAZEMARK_END
   function bbDots(pts, size) {
     var cx = 0, cy = 0; pts.forEach(function (p) { cx += p[0] / pts.length; cy += p[1] / pts.length; });
     var s = pts.map(function (p, i) {
@@ -25254,6 +25269,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     } catch (e) { out = null; }
     _emjCache[ch] = out; return out;
   }
+  // EMJDRAWSAFE_START — text inside a drawing is left as it is (her ask 2026-12-26, the maze marks that printed under the maze). A
+  // picture tag (<img>) is not allowed inside an <svg> drawing: the browser moves it out when the page is read again, and what came
+  // after it in the drawing goes with it. So a letter in a drawing (or in a math formula) stays a letter; only the words of the page
+  // itself are swapped. Words in a box of page text set inside a drawing (foreignObject) are page text, and are still swapped.
+  function _emjInDrawing(t) {
+    var p = t && t.parentNode, ns = p && p.namespaceURI;
+    return !!ns && ns !== "http://www.w3.org/1999/xhtml";
+  }
+  // EMJDRAWSAFE_END
   function emojiToImages(html) {
     if (!html || !_emjRx || typeof document === "undefined" || typeof DOMParser === "undefined") return html;
     if (!_emjRxOne.test(html)) return html;
@@ -25264,6 +25288,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var nodes = [];
       while (walker.nextNode()) {
         var t = walker.currentNode, pn = t.parentNode && t.parentNode.nodeName;
+        if (_emjInDrawing(t)) continue;   // EMJDRAWSAFE
         if (pn !== "STYLE" && pn !== "SCRIPT" && _emjRxOne.test(t.nodeValue)) nodes.push(t);
       }
       if (!nodes.length) return html;
