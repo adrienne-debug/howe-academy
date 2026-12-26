@@ -35711,6 +35711,40 @@ function ownNoteSwap(html,kid,f){
 const ownSessForm0=_mhqRenderSessForm;
 _mhqRenderSessForm=function(kid){ const h=ownSessForm0(kid); try{ return ownNoteSwap(h,kid,(typeof mhqSessForm!=="undefined")?mhqSessForm:null); }catch(e){ return h; } };
 // OWNNOTE_END
+// DIALMIN_START — 🎚 CARD PRACTICE'S MINUTES FOLLOW "MINUTES A DAY" (her ask 2026-12-25: "lets get the brand new families scores up on
+// these". The walk as a brand-new family, 2026-12-25: the Card practice card on the Schedule said 5 minutes while that child's Minutes a
+// day was 25, and the ＋ Add subject ▸ Card practice sheet said "About 5 min"; a new 5th grader on 35 minutes had 31 new cards on day one
+// under a help line that read "about 5 minutes".) Why: a drill slot's length (retrSlotMinutes) is the minutes typed in Mastery, else the
+// child's own measured drill time, else the usual 5. A new child has no measured time yet, so every new family saw 5.
+//   · THE RULE — for the Daily Drill ("drill") only, when nobody typed its minutes and the child has no measured time yet, and Mom has SET
+//     the dial (mldDial(kid).stored — the 🌱 tap, the set-up survey or her own tap; the grade's suggestion alone changes nothing), the slot
+//     is Minutes a day ÷ Sittings, never under the usual 5. Typed minutes still win; the child's measured time still takes over after the
+//     first timed sittings, as before. Sprint, re-check and Match & Play are untouched.
+//   · WHAT FOLLOWS IT — everything that reads retrSlotMinutes: the Schedule's card, the Grid's Min column, the ＋ Add subject sheet's
+//     "About N min", the switch-to-drill confirm. The drill's help line says "about N minutes" in place of "about 5 minutes" for that child.
+//   · Read only: nothing is written. A wrap (one <script>, so the function declarations hoist); no line of the scheduler is changed.
+function dmnFor(kid,track){
+  try{
+    if(!kid||typeof mldDial!=="function") return null;
+    const rp=(typeof masteryData!=="undefined"&&masteryData&&masteryData.retrievalPlan)||{};
+    if(((rp._defaults||{}).slot_min_drill!==undefined)||(((rp[kid]||{}).settings||{}).slot_min_drill!==undefined)||(((track||{}).settings||{}).slot_min_drill!==undefined)) return null;   // typed in Mastery: hers
+    if(typeof mastMeasuredDrillMin==="function"&&mastMeasuredDrillMin(kid)) return null;   // the child's own measured time
+    const d=mldDial(kid); if(!d||!d.stored||!(d.minutes>0)) return null;
+    return Math.max(dmnSlot0(kid,"drill",track)||1,Math.round(d.minutes/Math.max(1,d.sittings||1)));   // the usual length, as the function below it answers, is the floor
+  }catch(e){ return null; }
+}
+const dmnSlot0=retrSlotMinutes;
+retrSlotMinutes=function(kid,kind,track){
+  if(kind==="drill"){ const m=dmnFor(kid,track); if(m) return m; }
+  return dmnSlot0(kid,kind,track);
+};
+const dmnTip0=drillTipHtml;
+drillTipHtml=function(logging,n,kid){
+  const h=dmnTip0(logging,n,kid);
+  try{ const m=dmnFor(kid); if(m&&typeof h==="string") return h.replace("about 5 minutes","about "+m+" minutes"); }catch(e){}
+  return h;
+};
+// DIALMIN_END
 // NBMOMHOME_START — the Notebook tab's Mom settings live in Mom's Day only (her rule 2026-12-24: "moms day should have all mom
 // settings mom mode should never be accessed anywhere else so this needs to be updated and fixed"; and her go the same day: "the
 // settings ones can just live behind moms day th eversions outside of moms day can be taken access off and not shown").
