@@ -93,7 +93,7 @@ console.log("\n# 🚚 order-by — Christmas default Dec 15, her own date wins")
   const d2 = D(); d2.occasions.x.orderBy = "2026-12-10";
   ok("her own date (Dec 10): on from Dec 3, off Dec 2", (one(at("2026-12-03", 10, d2), "orderby", "x") || {}).text === "🚚 Order the last presents by Thu Dec 10 — 1 idea not bought yet" && !one(at("2026-12-02", 10, d2), "orderby"));
   ok("orderByOf: Christmas default / her date / a birthday has none", R.orderByOf(D().occasions.x) === "2026-12-15" && R.orderByOf(d2.occasions.x) === "2026-12-10" && R.orderByOf(D().occasions.bd) === "");
-  const d3 = D(); d3.occasions.bd.orderBy = "2026-11-24"; d3.items.z.status = "idea";
+  const d3 = D(); d3.occasions.bd.orderBy = "2026-11-24"; d3.items.z.status = "idea"; delete d3.items.z.paid;   // GIFTPAIDST: one with a price paid isn't still to buy
   ok("a birthday with her order-by date gets the line too", !!one(at("2026-11-20", 10, d3), "orderby", "bd"));
   const d4 = D(); d4.occasions.x.closed = true;
   ok("a closed occasion: no 🚚", !one(at("2026-12-08", 10, d4), "orderby"));

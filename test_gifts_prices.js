@@ -41,7 +41,7 @@ ok("it says a shared one's box is the whole price", /🤝 whole price, with Al/.
 W.gfPrices("dad", ""); ok("✓ Done puts them away, nothing written", !boxes().length && !writes.length);
 
 console.log("\n# prices");
-start(); W.gfPrices("dad", ""); type("prc-a-p-jo", "$12.50"); ok("one update, only the price", J(ups()) === J([{ op: "update", path: "gifts/items/a", val: { paid: 12.5 } }]) && I().a.status === "idea", ups());
+start(); W.gfPrices("dad", ""); type("prc-a-p-jo", "$12.50"); ok("one update: the price, and an idea with a price is here (GIFTPAIDST)", J(ups()) === J([{ op: "update", path: "gifts/items/a", val: { paid: 12.5, status: "here" } }]) && I().a.status === "here", ups());
 ok("the totals follow", T.personTot("x", "p-jo").paid === 22.5 && T.groupTot("x", "dad").paid === 39.5); writes.length = 0; type("prc-a-p-jo", "12.5"); W.gfPrcSet("prc-a-p-jo"); ok("the same again, or untouched = nothing", !writes.length);
 type("prc-b-p-al", "30"); ok("a shared one = its whole price", I().b.paid === 30 && T.personTot("x", "p-al").paid === 15); writes.length = 0; type("prc-c-p-ed", "abc"); type("prc-c-p-ed", "-4"); ok("not a price: refused, the old one stays", !writes.length && I().c.paid === 7 && toasts.filter(x => /number/.test(x)).length === 2, toasts);
 type("prc-c-p-ed", ""); ok("emptied = no price", J(ups()) === J([{ op: "update", path: "gifts/items/c", val: { paid: null } }]) && !("paid" in I().c), ups()); type("prc-c-p-ed", "0"); ok("0 is a price", I().c.paid === 0);

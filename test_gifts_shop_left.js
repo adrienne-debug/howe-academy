@@ -51,7 +51,7 @@ console.log("\n# 🛍 Shop — what's left");
   ok("Lucy has one, Uncle Bob has a shared one → not listed", !/Lucy/.test(ny) && !/Uncle Bob/.test(ny));
   ok("Julian's present is from someone else → not 'nothing yet'", !/Julian/.test(ny));
   ok("count says 2 people", /2 people/.test(ny));
-  ok("tap opens their page", /gfOpenPerson\('p_gma'\)/.test(ny));
+  ok("tap starts a new present for them (GIFTFAST)", /gfFastNew\('','p_gma'\)/.test(ny));
   writes.length = 0; W.gfGo("shop"); ok("display only — no writes", writes.length === 0);
 }
 {
