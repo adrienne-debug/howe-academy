@@ -22641,12 +22641,50 @@ function lbRows(lids,ny){ const L=(typeof laundryData!=="undefined"&&laundryData
   if(B.indexOf(lbOpenId)<0) lbOpenId=null; if(!B.length) return {ids:lids,strip:""};
   const grp=function(st,name,fg,bg,bd,on){ const g=B.filter(function(id){ return L[id].stage===st; }); if(!g.length) return "";
     return '<span style="font-size:10px;font-weight:800;color:'+fg+'">'+name+'</span>'+g.map(function(id){ const o=id===lbOpenId;
-      return _ldsrBtn("lbToggle('"+_lbQ(id)+"')",((ny&&ny[id])?laundryLightHTML()+' ':'')+esc(lbName(L[id].label)),o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg); }).join(""); };
+      return _ldsrBtn("lbToggle('"+_lbQ(id)+"')",((ny&&ny[id])?laundryLightHTML()+' ':'')+esc(lbName(L[id].label)),o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg); }).join("")+((typeof cpBtnHTML==="function")?cpBtnHTML(st,B):""); };   // ✓ CLEARPILE
   const strip='<div class="lb-row" style="display:flex;align-items:center;gap:4px 6px;padding:7px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;margin-right:2px">🧺 Baskets</span>'
     +grp("basket","To fold","#92400e","#fffbeb","#fcd34d","#d97706")+grp("fold","Put away","#166534","#f0fdf4","#bbf7d0","#16a34a")+'</div>';
   return {ids:lids.filter(function(id){ return !lbIsBasket(L[id]); }).concat(["\u0000lb"],lbOpenId?[lbOpenId]:[]),strip:strip}; }
 function lbToggle(id){ lbOpenId=lbOpenId===id?null:id; if(typeof _leRe==="function") _leRe(); }
 // LAUNDRY_BASKETS_END
+// CLEARPILE_START — ✓ Cleared the pile (her ask 2026-12-26: "after drying it gets weird on moms day i have all of tose things in a smaller area so
+// its like a fold pile or put up pile and it would be great to have a cleared the pile for all the things"). The 🧺 Baskets row took 3 taps a load
+// from "To fold" (name, Folded ✓, ✓ Put away) and 2 from "Put away": five loads = 15 and 10. Now each pile has one button: every load in that pile
+// is put away at once, straight from "To fold" too.
+//   • ↩︎ Undo sits right under the row for the rest of the day on that device, and brings the whole pile back where it was — it is one step on the
+//     📒 Laundry ledger (luNote / luUndo, the ledger's own path). Another device undoes a load at a time from its ledger, as before.
+//   • Loads left in a washer or dryer over CP_OLD_HRS get one line of their own with a ✓ Put away button.
+//   • Mom, or Dad on his link (luParentOk). A kid's own load cleared here ticks their Fold row with no stars, exactly as ✓ Put away on it does.
+// One load's put-away here = llPutAway's: ends its block, remembers it for ↩︎, removes laundry/<id>, leaves the FOLD_BACK note. The removes go as
+// one targeted multi-path update, and the page redraws once, not once a load. 🏡 My day only (bare); Household ▸ Laundry is unchanged.
+const CP_OLD_HRS=48;
+let cpRec=null;   // the last pile cleared on this device: the ledger's own step record
+function cpPile(st){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now();
+  return Object.keys(L).filter(function(id){ const l=L[id]; if(!l) return false; if(st!=="old") return l.stage===st;
+    return (l.stage==="washer"||l.stage==="dryer"||l.stage==="prewash")&&!!l.ts&&now-l.ts>=CP_OLD_HRS*3600000; }); }
+function cpBtn(st){ return '<button onclick="event.stopPropagation();cpClear(\''+st+'\')" title="Everything in this pile is put away" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">'+(st==="old"?"✓ Put away":"✓ Cleared the pile")+'</button>'; }
+// In the 🧺 Baskets row, after a pile's names. B = the row's loads: with both piles showing, "Put away" starts its own line.
+function cpBtnHTML(st,B){ if(typeof luParentOk!=="function"||!luParentOk()) return ""; const L=laundryData||{};
+  return cpBtn(st)+((st==="basket"&&B.some(function(id){ return L[id].stage==="fold"; }))?'<span style="flex-basis:100%;height:0"></span>':''); }
+function cpClear(st){ if(typeof luParentOk!=="function"||!luParentOk()) return 0; const LD=laundryData||{}, ids=cpPile(st); if(!ids.length) return 0;
+  const snap=luSnap(), u={};
+  ids.forEach(function(id){ const l=LD[id];
+    try{ laundryBlockDone(id,l.stage); }catch(e){} try{ laundryAwayRemember(id,l); }catch(e){}
+    delete LD[id]; u[id]=null; try{ llNoteAway(id,l); }catch(e){} });
+  try{ HA_LS.setItem('ha_laundry',JSON.stringify(LD)); }catch(e){} if(_lbWrite()) db.ref('laundry').update(u);
+  try{ llSyncKidRows(); }catch(e){}   // a kid's Fold row ticks itself, once for the lot
+  const n=ids.length, r=luNote(snap); if(r&&n>1) r.words="🧺 The pile ("+n+" loads) — put away"; cpRec=r;
+  if(typeof mwToast==="function") mwToast("🧺 Pile cleared — "+n+" load"+(n===1?"":"s")+" put away");
+  if(typeof llMemoReset==="function") llMemoReset(); _leRe(); return n; }
+function cpUndoOk(){ return !!cpRec&&_hhIsoLocal(cpRec.at)===llToday()&&luSteps.indexOf(cpRec)>=0&&luValid(cpRec); }
+function cpUndo(){ if(!cpUndoOk()) return false; const r=cpRec; cpRec=null; return luLgUndo(luSteps.indexOf(r)); }
+// Under the Baskets row: the loads forgotten in a machine, then ↩︎ Undo.
+function cpLinesHTML(){ if(typeof luParentOk!=="function"||!luParentOk()) return ""; const L=laundryData||{}, old=cpPile("old"); let h="";
+  const line=function(x,btn){ return '<div class="cp-line" style="display:flex;align-items:center;gap:6px;padding:6px 10px;margin-bottom:6px;font-size:12px;flex-wrap:wrap"><span style="flex:1;min-width:140px">'+x+'</span>'+btn+'</div>'; };
+  if(old.length) h+=line('In a machine over 2 days: <b>'+old.map(function(id){ return esc(lbName(L[id].label||"Load")); }).join(", ")+'</b>',cpBtn("old"));
+  if(cpUndoOk()){ const n=cpRec.did.length; h+=line('<span style="color:#166534;font-weight:700">✓ '+n+' load'+(n===1?'':'s')+' put away</span>','<button onclick="event.stopPropagation();cpUndo()" title="Bring the whole pile back" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">↩︎ Undo</button>'); }
+  return h; }
+// CLEARPILE_END
 function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day, where "Start a load" sits under the to-do box · LL_MYDAY: bare = inside 🏡 My day (no card chrome) · LAUNDRY_STAGEROW: jump = Household ▸ Laundry's stage buttons
   let h='';
   try{
@@ -22656,7 +22694,7 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
     const _hk=(jump?"j":"")+(bare?"b":"")+(noAdd?"n":"")+"c"; if(typeof laundryHold==="function"){ const _ho=laundryHold(lids,_hk); lids.splice.apply(lids,[0,lids.length].concat(_ho)); h+='<span data-lho="'+_hk+'" hidden></span>'; }   // 🧺 LAUNDRY_HOLDORDER: a load you tap keeps its place while you stay on this page
     const td=(typeof llTdListHTML==="function")?llTdListHTML():'';   // 📝 LLTODO_LIST: the laundry to-do checklist
     if(noAdd&&!lids.length&&!td) return '';   // nothing running → no empty card (start a load from 🏡 My day)
-    if(bare&&!lids.length) return '<div style="margin-top:8px">'+td+'</div>';   // LLTODO_LIST: My day with nothing running — just the list
+    if(bare&&!lids.length) return '<div style="margin-top:8px">'+((typeof cpLinesHTML==="function")?cpLinesHTML():"")+td+'</div>';   /* CLEARPILE: ↩︎ Undo stays when the pile was everything */   // LLTODO_LIST: My day with nothing running — just the list
     h+=bare?'<div style="margin-top:8px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:11.5px;font-weight:800;flex:1">🫧 Machines now</span><button onclick="laundryEditToggle()" style="padding:2px 8px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:10.5px;font-weight:700;cursor:pointer">✎ Times</button></div>'+laundryTimesEditorHTML()+(typeof momTipLaundryHTML==="function"?momTipLaundryHTML():"")
       :'<div style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
       +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2563eb;color:#fff;font-weight:800;font-size:13px"><span>🧺</span> Laundry<span style="flex:1"></span><button onclick="laundryEditToggle()" style="border:none;background:rgba(255,255,255,0.22);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer">✎ Times</button></div>'+laundryTimesEditorHTML()+(typeof momTipLaundryHTML==="function"?momTipLaundryHTML():"")
@@ -22680,6 +22718,7 @@ function mdCardLaundry(noAdd,bare,jump){   // 🧺 LAUNDRYADD: noAdd = Mom's Day
         +'<button onclick="laundryDel(\''+id+'\')" style="border:none;background:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px 4px">✕</button>'
         +((typeof laundryEditSheetHTML==="function")?laundryEditSheetHTML(id):'')+((jump&&typeof ldsrMenuHTML==="function")?ldsrMenuHTML(id,l):'')+'</div>';   // LAUNDRY_STAGEROW: the ＋ menu
     });
+    if(bare&&typeof cpLinesHTML==="function") h+=cpLinesHTML();   // ✓ CLEARPILE
     if(!lids.length) h+='<div style="font-size:12px;color:var(--muted);margin-bottom:8px">'+(noAdd?'Nothing running. Start a load from 🏡 My day.':'Nothing running. Start a load below — it\'ll nudge you in 🔴 NOW if it sits in the washer.')+'</div>';
     if(td) h+='<div style="'+(lids.length?'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);':'')+'margin-bottom:'+(noAdd?'0':'8')+'px">'+td+'</div>';   // 📝 LLTODO_LIST
     if(!noAdd) h+='<div style="display:flex;gap:8px;margin-top:'+(lids.length?'8':'0')+'px">'
