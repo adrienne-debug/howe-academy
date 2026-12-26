@@ -162,6 +162,7 @@ function render(el,o){
   h+=spendHTML(o,tr,open);
   if(mom&&!o.prev){try{if(typeof hrMomCardHTML==="function")h+='<div class="tf-pad">'+hrMomCardHTML(null,"md")+'</div>';}catch(e){}}   // 🙋 NEEDMOM: kept on her first screen
   h+=todayHTML(o,tr);
+  if(!o.prev&&typeof sitterCard==="function")h+=sitterCard();   // 🐾 SITTERSCREEN: the animals at home, as the sitter ticks them
   h+=myListHTML(o);
   const js=jobsSpot(o,tr);h+=js;
   if(typeof areaOn!=="function"||areaOn("trips"))h+=doorsHTML(o,tr);

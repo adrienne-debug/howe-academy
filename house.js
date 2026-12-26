@@ -1417,6 +1417,7 @@ function anListHTML(){ const mom=anMom(), ids=anIds(), J=hhJobs(), T=anToday(); 
   if(!ids.length) inner+=anMuted('No animals yet. Add each one (a flock or a tank can be one).');
   if(mom) inner+=anAddOpen?anFormHTML(''):'<div style="padding:8px 0 2px">'+_hhBtn("anAddToggle()",'＋ Add an animal',false,'#A0622D')+'</div>';
   let h=anCard('🐾 Your animals',inner);
+  /*SITTERSCREEN*/if(mom&&ids.length&&typeof sitterGo==="function") h+='<div style="margin:0 2px 10px">'+_hhBtn("sitterGo('sitterSheet')",'🧳 House sitter',false,'#A0622D')+'</div>';/*SITTERSCREEN_*/
   const rows=anRows().filter(function(id){ return hhLaneOf(J[id])!=="once"||!anTagOf(J[id]); });
   let t='<div style="font-size:11.5px;color:var(--muted);padding:6px 0 2px">'+(ids.length?'Tap the animal each chore is for; ＋ Another animal when it is for more than one. A dashed one is a guess from the words: nothing is saved until you tap.':'Add your animals first, then tag each chore here.')+'</div>';
   const loose=rows.filter(function(id){ return !anTagOf(J[id]); }), tagged=rows.filter(function(id){ return !!anTagOf(J[id]); });
