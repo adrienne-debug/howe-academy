@@ -9523,7 +9523,7 @@ function hsvLoad(){
   if(window._hsvLoading) return; window._hsvLoading=true;
   const s=document.createElement("script");
   s.src=/github\.io$/.test(location.hostname)?("holidaysave.js?v="+Date.now()):"holidaysave.js";
-  s.onload=()=>{ hbAlertsSoon(); if(tab==="moms-plan"&&(mpSubView==="gifts"||giftHomeBase())) renderAllSoon(); };
+  s.onload=()=>{ hbAlertsSoon(); if(tab==="moms-plan"&&(mpSubView==="gifts"||giftHomeBase())) renderAll(); };
   s.onerror=()=>{ setTimeout(()=>{ window._hsvLoading=false; },60000); };
   document.head.appendChild(s);
 }
