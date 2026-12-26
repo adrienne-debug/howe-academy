@@ -73,6 +73,7 @@
 // GIFTPRICES (Andrew's ask 2026-12-25) — 💵 type prices right in a group's or sub-group's list; see GIFTPRICES_START
 // GIFTFAST (Andrew's ask 2026-12-25) — ✅ All given and "4 left to give" on each group and sub-group, ＋ Present and Save and add another; see
 //   GIFTFAST_START. A price paid on an 💭 Idea makes it 📦 Here (🛒 Ordered with a "coming by" date): GIFTPAIDST. No new data.
+// GIFTHSAVE (Andrew's ask 2026-12-26) — 🎄 the monthly Christmas savings goal, on the newest Christmas's Budget; see GIFTHSAVE_START and holidaysave.js
 // GIFTSHCOST (Andrew's ask 2026-12-26) — 🤝 a group's costs shared evenly with someone (Brooke in Polar); see GIFTSHCOST_START:
 //   gifts/costs/<oid>/<gid> {with:{<pid>:true}, off?, budget?} · gifts/items/<iid>.pay = {gid, who, was?}: money sent, not a present (paid − = sent to Mom)
 // Totals are COMPUTED here, never stored (the esa.js rule). A gift for several people splits its cost evenly between them and
@@ -278,7 +279,7 @@ function occHead(o){
 }
 function daysTo(iso){const a=new Date(today()+"T12:00:00"),b=new Date(String(iso)+"T12:00:00");const d=Math.round((b-a)/864e5);return isNaN(d)?"":d>1?d+" days to go":d===1?"tomorrow":d===0?"today":"";}
 function peopleView(o){
-  let h=occHead(o)+stashCard(o);   // STASH: presents on hold, offered to this holiday
+  let h=occHead(o)+hsCard(o)/* GIFTHSAVE */+stashCard(o);   // STASH: presents on hold, offered to this holiday
   const star=occStar(o);   // GIFTS_OCC: a birthday's person first and open; everyone else folds under "Others giving or getting"
   if(star)h+=starCard(o,star)+othersBtn(o,star);
   const P=people().filter(p=>p.id!==star);
@@ -1319,6 +1320,30 @@ const SHC_CSS=`.gf-shc{margin:8px 14px 4px;padding:8px 12px 10px;border:1.5px so
 Object.assign(window,{gfCosts,gfShWho:autoTap(gfShWho),gfPay,gfPayDir:autoTap(gfPayDir),gfPayBack,gfToPay,gfShGone:autoTap(gfShGone)});
 const SHC_TEST={sum:shSum,with:shWith,last:shLast,pays,offers:shOffers,theirs:shTheirs,looks:shLooks};
 // GIFTSHCOST_END
+// GIFTHSAVE_START — 🎄 Christmas savings on the holiday's Budget (Andrew's ask 2026-12-26: a monthly "Set aside $___ for Christmas?"). The record,
+// the sums and the question are holidaysave.js (loaded by index.html's hsvReady, Mom only); here only where the card sits and its pop-up,
+// which saves the GIFTAUTOALL way. On the newest Christmas only, since there is one savings record. Never on Dad's side.
+function hsCard(o){
+  if(o.kind!=="christmas"||occs().some(x=>x.kind==="christmas"&&String(x.date||"")>String(o.date||"")))return "";
+  try{return giveMom()&&typeof hsvReady==="function"&&hsvReady()?window.hsvCard():"";}catch(e){return "";}
+}
+function gfHs(fresh){if(!window.hsvForm)return;gfEdit={kind:"hsave",id:"hs",form:window.hsvForm(fresh)};gfDraw();}
+function gfHsSet(k,v){   // as she types: the monthly amount follows, the box she's in is left alone
+  gfSet(k,v);const f=gfEdit&&gfEdit.form,m=document.getElementById("hs-math"),a=document.getElementById("hs-monthly");if(!f)return;
+  if(m)m.innerHTML=window.hsvMath(f);if(a)a.placeholder=window.hsvAuto(f);
+}
+function hsSheet(){
+  const f=gfEdit.form,box=(k,l,date)=>'<label class="gf-f"><span>'+l+'</span><input id="hs-'+k+'"'+(date?' type="date"':' inputmode="decimal"')+' value="'+esc(f[k])+'"'+(k==="monthly"?' placeholder="'+esc(window.hsvAuto(f))+'"':'')+' oninput="gfHsSet(\''+k+'\',this.value)"></label>';
+  return '<div class="gf-form">'+(f.fresh?'<div class="gf-sub wide" style="margin:0">This starts a new count in place of the last one.</div>':'')+
+    box("goal","Goal $")+box("saved","Saved so far $")+box("by","Have it saved by",true)+box("monthly","Each month $ (worked out for you, or type your own)")+
+    '<div class="gf-sub wide" id="hs-math" style="margin:0">'+window.hsvMath(f)+'</div>'+
+    '<div class="gf-sub wide" style="margin:0">'+(today()<"2027-01-01"?'The first question comes in January 2027 or later. ':'')+'The app only keeps count and never moves money. Empty the goal to stop the questions.</div></div>';
+}
+function gfHsRepaint(data){   // data = the record just came in: never under a pop-up or a box she's typing in
+  if(!gfRoot||data&&(gfEdit||(document.activeElement||{}).id==="hsv-amt"))return;gfDraw();
+}
+Object.assign(window,{gfHs,gfHsSet,gfHsRepaint});
+// GIFTHSAVE_END
 // GIFTSUBS_START — 🎉 sub-groups (Andrew's asks 2026-12-25: "could we add sub groups. so like dads side then we could do sub groups of different
 // parties like christmas eve, rockhill, mimi and pawpaws house" · "this could also be linked up the whole group to the date"):
 //   · Any group but 👧 Kids can have sub-groups: 🎉 Sub-groups on the group's card names them and ticks who's in each. A person is in one at
@@ -1545,14 +1570,14 @@ function occSheet(){   // OCCFIX (2026-11-20): editing an occasion shows its Sec
     h+='<label class="gf-f wide" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:auto"'+(f.closed?" checked":"")+' onchange="gfSet(\'closed\',this.checked)"> Done — move it to 📜 Past</label>';}
   return h+'</div>';
 }
-const SHEETS={costs:["🤝 Shared costs",costsSheet],pay:["💸 Money sent",paySheet]/* GIFTSHCOST */,give:["📅 Give date",giveSheet],rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],gsubs:["Sub-groups",subsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet],paper:["Wrapping paper",paperSheet]};
+const SHEETS={hsave:["🎄 Christmas savings",hsSheet]/* GIFTHSAVE */,costs:["🤝 Shared costs",costsSheet],pay:["💸 Money sent",paySheet]/* GIFTSHCOST */,give:["📅 Give date",giveSheet],rfix:["Fix prices",rfixSheet],spot:["📍 Put in…",spotSheet],gsecs:["Sections",grpSecsSheet],gsubs:["Sub-groups",subsSheet],even:["⚖️ When is a kid behind?",evenSheet],item:["Present",itemSheet],move:["↪ Move to…",moveSheet],person:["Person",personSheet],budget:["💲 Budget",budgetSheet],group:["Group",groupSheet],occ:["Occasion",occSheet],rcpt:["Receipt",rcptSheet],paper:["Wrapping paper",paperSheet]};
 function sheet(){if(addpLive())return addpSheets();   // GIFTADDP: the pop-up underneath + ➕ Add a person on top
   return gfEdit?'<div id="gf-sheet" onclick="if(event.target.id===\'gf-sheet\')gfCancel()"><div class="gf-sh" onchange="gfAutoIn()">'+sheetInner()+'</div></div>':"";}   // GIFTAUTO: a changed box saves (a present already on the list only)
 function sheetInner(){   // what's inside the pop-up (SHEETINPLACE redraws only this when the same pop-up stays open)
   if(gfEdit.kind==="more")return moreSheet();   // BUYMORE: its own buttons
   if(gfEdit.kind==="groups")return groupsSheet();   // GIFTS_GROUPEDIT: ✏️ Groups & people — its own buttons
   const S=SHEETS[gfEdit.kind];const id=gfEdit.id;
-  const title=gfEdit.kind==="costs"||gfEdit.kind==="pay"||gfEdit.kind==="give"||gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
+  const title=gfEdit.kind==="hsave"||gfEdit.kind==="costs"||gfEdit.kind==="pay"||gfEdit.kind==="give"||gfEdit.kind==="move"||gfEdit.kind==="budget"||gfEdit.kind==="even"||gfEdit.kind==="spot"||gfEdit.kind==="remtimes"?S[0]:(id?"✏️ "+S[0]:"➕ New "+S[0].toLowerCase());   // PEOPLEREMIND: + remtimes
   const del=id&&(gfEdit.kind==="item"||gfEdit.kind==="pay"||gfEdit.kind==="paper"||(gfEdit.kind==="person"&&!/^k_/.test(id))||(gfEdit.kind==="group"&&grpDeletable(id)));   // GIFTS_GROUPEDIT: never 👧 Kids or 🎁 Everyone else
   return '<button class="gf-x" onclick="gfCancel()">✕</button><div style="font-weight:800;font-size:15px;margin-bottom:8px">'+esc(title)+'</div>'+S[1]()+
     '<div'+(gfEdit.kind==="item"&&!id?' class="gf-stick"':'')/* GIFTFAST: always in reach on a new present */+' style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center">'+sheetBtns()+   // GIFTAUTO · GIFTAUTOALL
@@ -1715,7 +1740,7 @@ function paidFlip(f){
 //     they save when the pop-up closes, however it closes (Done, ✕, a tap outside). Opened and left alone = nothing is added.
 //     "Don't add it" (Move: "Don't move it") is the one way to leave without saving. If something's missing it stays open and says what.
 //   · One log line per visit to a pop-up. Dad's own pop-up is not one of these.
-const AUTO_KINDS=["costs","pay","give","gsubs","budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
+const AUTO_KINDS=["hsave","costs","pay","give","gsubs","budget","person","group","gsecs","occ","paper","rfix","even","remtimes","spot","more"];
 function sheetAutos(E){return !!E&&AUTO_KINDS.indexOf(E.kind)>=0&&(E.kind==="more"?!!E.form.on&&!E.form.ask:["even","remtimes","spot"].indexOf(E.kind)>=0||!!E.id);}
 function sheetCloses(E){return !!E&&(E.kind==="move"||(!E.id&&["pay","item","person","group","occ","paper","rcpt"].indexOf(E.kind)>=0));}
 function sheetKey(E){return JSON.stringify(E.form,(k,v)=>["msg","busy","adding","was","moveTo","dateErr","datesWas","paidSeen","paidAuto","added"].indexOf(k)>=0?undefined:v);}   // what she can change
@@ -1769,6 +1794,7 @@ function saveKind(kind,id,f){   // one pop-up's save → true · false = somethi
   }else if(kind==="rfix"){if(!rfixSave(f))return false;   // RCPTFIX
   }else if(kind==="paper"){if(!paperSave(id,f))return false;   // GIFTPAPER
   }else if(kind==="spot"){if(!spotSave(f))return false;   // JOURNEY
+  }else if(kind==="hsave"){const why=window.hsvSave(f);if(why){toast(why);return false;}   // GIFTHSAVE
   }else if(kind==="costs"){costsSave(f);   // GIFTSHCOST
   }else if(kind==="pay"){if(!paySave(id,f))return false;
   }else if(kind==="gsubs"){subsSave(id,f);   // GIFTSUBS
