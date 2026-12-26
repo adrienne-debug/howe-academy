@@ -74492,9 +74492,8 @@ function svyPlanHtml(){
   return h;
 }
 function svyDoneHtml(){
-  const s=_svy.saved||{lines:[]};
   let h=svyH("Saved","Your answers are saved.");
-  h+=s.lines.map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.5;margin-top:8px">'+t+'</div>'; }).join("");
+  h+=svySavedLines().map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.5;margin-top:8px">'+t+'</div>'; }).join("");
   h+='<div style="font-size:12.5px;color:#6b7280;line-height:1.5;margin-top:14px">Next: the Notebooks page builds and prints each child\u2019s notebook. The Units page shows every unit and its stage. For a subject you teach your own way, add your book on the Curriculum page.</div>';
   return h;
 }
@@ -74502,7 +74501,7 @@ function svyHtml(){
   const st=_svy.step, n=4, body=(st===1)?svyUseHtml():(st===2)?svyKidHtml():(st===3)?svySubjectsHtml():(st===4)?svyPlanHtml():svyDoneHtml();
   const dots=(st<=n)?'<div style="display:flex;gap:5px;align-items:center">'+[1,2,3,4].map(function(x){ return '<span style="width:'+(x===st?22:8)+'px;height:8px;border-radius:5px;background:'+(x<=st?'#2B7A78':'#d1d5db')+'"></span>'; }).join("")+'<span style="font-size:11px;color:#6b7280;margin-left:6px">'+st+' of '+n+'</span></div>':'<span></span>';
   const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:10px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #d1d5db')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+lbl+'</button>'; };
-  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()","Save",true):btn("svyGo("+(st+1)+")","Next",true));
+  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()",_svy.busy?"Getting ready\u2026":"Save",true):btn("svyGo("+(st+1)+")","Next",true));
   return '<div style="background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;font-weight:800;color:#2B7A78">\u{1F9ED} Set up school</div>'+dots+
       '<button onclick="svyClose()" aria-label="Close" style="min-width:44px;min-height:44px;border:none;background:none;font-size:20px;color:#6b7280;cursor:pointer">\u2715</button></div>'+
@@ -74524,6 +74523,7 @@ function svyOpen(){
     el.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(23,37,42,.55);display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box";
     document.body.appendChild(el); }
   svyDraw();   // keepScroll: an open sheet that is asked for again keeps its place
+  if(!svyLibReady()) svyLibAsk(svyLibIn);   // the notebook builder, for the notebook set-up and the one-tap start
 }
 function svyClose(){ try{ const el=document.getElementById("svy-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){}
   if(_svy&&_svy.saved){ _svy=null; try{ if(typeof renderAll==="function") renderAll(); }catch(e){} } }
@@ -74552,11 +74552,28 @@ function svyApplyLocal(p){
     if(val===null) delete t[parts[parts.length-1]]; else t[parts[parts.length-1]]=val; });
   try{ HA_LS.setItem("ha_setup",JSON.stringify(svyFam)); HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
 }
+// Two things found by a walk as a brand-new family (2026-12-26, on a pretend database):
+//  · on a device that has not opened the Notebooks page yet, the notebook builder is not loaded, so the notebook set-up and the
+//    one-tap start had nothing to go on and Save started nothing. The sheet now asks for the builder when it opens, and Save
+//    waits for it (once; if it cannot load, Save goes on with what it has).
+//  · the one-tap start adds a unit the family does not have with a create-only write that comes back later. With two new
+//    children, the second child’s start ran before the first child’s units were there, so it was given almost none. The children
+//    are now started ONE AFTER ANOTHER, each waiting for the one before, and the last screen names what really started.
+function svyLibReady(){ try{ return !!window.HoweNotebooks||typeof haLoadNotebooksLib!=="function"; }catch(e){ return true; } }
+function svyLibIn(){
+  if(!_svy||_svy.saved) return;
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; if(d.short!==d.was.short||Object.keys(d.days).join()!==Object.keys(d.was.days).join()) return;   // Mom moved it: hers stands
+    try{ const sh=nbShortOf(k), days={}; (nbShortDaysOf(k)||[]).forEach(function(x){ days[x]=true; }); if(sh){ d.short=d.was.short=true; d.days=days; d.was.days=Object.assign({},days); } }catch(e){} });
+  svyDraw();
+}
+function svyLibAsk(then){ try{ haLoadNotebooksLib().then(then,then); }catch(e){ then(); } }
 function svySave(){
-  if(!_svy||_svy.saved||!(typeof momHere==="function"&&momHere())) return false;
+  if(!_svy||_svy.saved||_svy.busy||!(typeof momHere==="function"&&momHere())) return false;
+  if(!svyLibReady()&&!_svy.libTried){ _svy.libTried=true; _svy.busy=true; svyDraw();
+    svyLibAsk(function(){ if(!_svy) return; _svy.busy=false; svyLibIn(); svySave(); }); return true; }
   const p=svySavePaths(Date.now()); svyApplyLocal(p);
   try{ if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(p); }catch(e){}   // the answers: one targeted multi-path update
-  const lines=[];
+  const by={}, order=[], queue=[];
   Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], w=d.was, did=[];
     const go=function(fn){ try{ return fn(); }catch(e){ return false; } };
     if(d.grade&&d.grade!==w.grade) go(function(){ nbSetGradeOverride(k,d.grade); did.push(nbLvLabel(d.grade)); });
@@ -74566,16 +74583,37 @@ function svySave(){
       let n=0; SVY_DAYS.forEach(function(x){ if((d.days[x[0]]===true)!==(cur[x[0]]===true)){ nbToggleShortDay(k,x[0]); n++; } }); if(n) did.push("practice days"); });
     if(d.grade&&!d.short&&d.pages!=null&&(d.pages!==w.pages||!d.using)) go(function(){ if(ptwOf(k).from==="saved"&&ptwOf(k).perDay===d.pages) return; ptwSet(k,"perDay",d.pages); did.push(d.pages+" pages a day"); });
     if(d.grade&&d.min!=null&&d.min!==w.min) go(function(){ if(mldSet(k,d.min,mldDial(k).sittings)) did.push("about "+d.min+" minutes of cards"); });
-    if(d.grade&&d.start) go(function(){ let names=[]; 
-      if(typeof gruGrade==="function"&&gruGrade(k)){ names=(gruPlan(k)||[]).map(function(x){ return x.name; }); if(!names.length||!gruGo(k)) names=[]; }
-      else if(typeof pkuPlan==="function"){ names=(pkuPlan(k)||[]).map(function(x){ return x.name; }); if(!names.length||!pkuGo(k)) names=[]; }
-      if(names.length) did.push("started "+names.join(", ")); });
-    lines.push('<b>'+esc(cap(k))+':</b> '+(did.length?did.map(esc).join(" \u00B7 "):'answers saved, nothing else changed')+'.');
+    by[k]={did:did,pending:!!(d.grade&&d.start),note:""}; order.push(k); if(by[k].pending) queue.push(k);
   });
-  if(typeof _dryRun==="function"&&_dryRun()) lines.push('<span style="color:#b45309">Dry run. Nothing was saved.</span>');
-  _svy.saved={lines:lines}; _svy.step=5; svyDraw();
+  _svy.saved={by:by,order:order,queue:queue,dry:(typeof _dryRun==="function"&&_dryRun())}; _svy.step=5; svyDraw();
   try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){}
+  svyStartNext(_svy.saved);   // goes on by itself if the sheet is closed meanwhile
   return true;
+}
+// The one-tap start, one child at a time: the next child waits until the one before has its units (or 20 seconds have passed).
+function svyStartNext(S){
+  if(!S||!S.queue) return; if(!S.queue.length){ svyDraw(); return; }
+  const k=S.queue.shift(), rec=S.by[k]; let plan=[], door=null, msgOf=null;
+  try{ if(typeof gruGrade==="function"&&gruGrade(k)){ plan=gruPlan(k)||[]; door=gruGo; msgOf=function(){ return (typeof gruMsg!=="undefined"&&gruMsg)?gruMsg[k]:""; }; }
+    else if(typeof pkuPlan==="function"){ plan=pkuPlan(k)||[]; door=pkuGo; msgOf=function(){ return (typeof pkuMsg!=="undefined"&&pkuMsg)?pkuMsg[k]:""; }; } }catch(e){ plan=[]; }
+  const fin=function(){
+    const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, got=plan.filter(function(x){ const u=us[x.id]; return !!(u&&((u.enrolled||{})[k]||(u.kidStage||{})[k])); }).map(function(x){ return String(x.name||x.id); });
+    rec.pending=false; if(got.length) rec.did.push("started "+got.join(", "));
+    if(got.length<plan.length&&!S.dry) rec.note=(plan.length-got.length)+" of "+plan.length+" units did not start. The 🌱 start button on the Notebooks page starts the rest.";
+    svyDraw(); svyStartNext(S); };
+  if(!plan.length||!door){ rec.pending=false; svyStartNext(S); return; }
+  let ok=false; try{ ok=door(k); }catch(e){ ok=false; }
+  if(!ok){ fin(); return; }
+  let n=0; const wait=function(){ let m=""; try{ m=msgOf(); }catch(e){ m=""; }
+    if(m==="Starting…"&&n++<80&&typeof setTimeout==="function"){ setTimeout(wait,250); return; } fin(); };
+  wait();
+}
+function svySavedLines(){
+  const S=(_svy&&_svy.saved)||null; if(!S||!S.order) return [];
+  const out=S.order.map(function(k){ const r=S.by[k];
+    return '<b>'+esc(cap(k))+':</b> '+(r.did.length?r.did.map(esc).join(" · "):(r.pending?'':'answers saved, nothing else changed'))+(r.pending?(r.did.length?' · ':'')+'starting the units…':'.')+(r.note?' <span style="color:#b45309">'+esc(r.note)+'</span>':''); });
+  if(S.dry) out.push('<span style="color:#b45309">Dry run. Nothing was saved.</span>');
+  return out;
 }
 // ── the door, and the one note on Mom's Day ──
 function svyInviteOff(){
