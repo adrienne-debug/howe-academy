@@ -20659,11 +20659,42 @@ function mdwOver(x,y){ const d=_mdw; if(!d) return; const t=_mdwTarget(x,y);
 function mdwDrop(x,y){ const d=_mdw; if(!d) return; const t=_mdwTarget(x,y); _mdw=null; if(d.line&&d.line.parentNode) d.line.parentNode.removeChild(d.line); d.el.style.opacity="";
   if(!t) return; mdwMove(d.who,d.id,t.ci,t.idx); _mdwRe(); }
 // MYDAY_WIDGETS_END
+// DADOPEN_START — 📋 everything still open today on Dad's 🏡 My day, whatever the hour (piece 2 of her "Dad's page plan", 2026-12-26:
+// "After 5 PM the page opens on Night, and open day jobs hide behind small counters. Show everything still open today."). His card
+// opens on a new first chip, 📋 Today: every job with a time of day, open ones first under their own time, the done ones after them
+// (still there to un-tick), his laundry-line rows (llParentRows) in with them. ☀️ / 🌤 / 🌙 still show one list; a second tap on a
+// picked chip goes back to Today. His pick is his own (page memory only), so a chip tapped on Mom's card never narrows his. The rows
+// and ticks are the same ones (_mcRow, llParentRowHTML). Mom's card is untouched. Nothing new is saved.
+let dadSlotPick="";   // "" = 📋 Today
+function dadSlotSet(v){ dadSlotPick=(MC_SLOTS[v]&&dadSlotPick!==v)?v:""; const el=document.getElementById("content"); if(el) renderMomsPlan(el); }
+function dadOpenRows(P,iso,today){   // [{slot,done,html()}] in clock order
+  const out=[], list=P.list, live=typeof llParentRows==="function"&&typeof llToday==="function"&&iso===llToday();
+  MC_SLOT_ORDER.forEach(function(sl){
+    P.due(today).forEach(function(id){ if(mcSlotOf(list[id])===sl) out.push({slot:sl,done:!!P.doneOn(iso,id),html:function(){ return _mcRow(id,list[id],iso,P); }}); });
+    if(live) llParentRows("dad",sl).forEach(function(r){ out.push({slot:sl,done:!!r.done,html:function(){ return llParentRowHTML(r,"dad"); }}); });
+  });
+  return out;
+}
+function dadOpenChipHTML(rows){
+  const on=!dadSlotPick, dn=rows.filter(function(r){ return r.done; }).length, all=rows.length&&dn===rows.length;
+  return '<span onclick="dadSlotSet(\'\')" style="cursor:pointer;flex:1;text-align:center;padding:5px 6px;border-radius:10px;border:1.5px solid '+(on?'#2B7A78':'var(--border)')+';background:'+(on?'#e6f4f3':'#fff')+';font-size:11px;font-weight:'+(on?'800':'600')+';color:'+(on?'#2B7A78':'#6b7280')+'">\u{1F4CB} Today'
+    +'<div style="font-size:10px;font-weight:800;color:'+(all?'#16a34a':(on?'#2B7A78':'#9ca3af'))+'">'+dn+'/'+rows.length+'</div></span>';
+}
+function dadOpenHTML(rows){
+  const hd=function(t){ return '<div style="font-size:11px;font-weight:800;color:#6b6560;margin:6px 0 5px">'+t+'</div>'; };
+  if(!rows.length) return '<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">Nothing with a time of day today.</div>';
+  const open=rows.filter(function(r){ return !r.done; }), done=rows.filter(function(r){ return r.done; });
+  let h=open.length?'':'<div style="font-size:13px;font-weight:700;color:#15803d;padding:2px 0 6px">All done for today \u{1F389}</div>';
+  MC_SLOT_ORDER.forEach(function(sl){ const g=open.filter(function(r){ return r.slot===sl; }); if(g.length) h+=hd(MC_SLOTS[sl].ic+' '+MC_SLOTS[sl].nm)+g.map(function(r){ return r.html(); }).join(''); });
+  if(done.length) h+=hd('Done \u00B7 '+done.length)+done.map(function(r){ return r.html(); }).join('');
+  return h;
+}
+// DADOPEN_END
 function momDayStripHTML(iso,today,who){
   const P=mdMine(who);   // 👨 DADMYDAY
   const list=P.list;
   const dueIn=function(sl){ return P.due(today).filter(id=>mcSlotOf(list[id])===sl); };
-  const slotNow=mpSlotNow();
+  const _dadT=P.dad&&typeof dadOpenHTML==="function", _dadR=_dadT?dadOpenRows(P,iso,today):null, slotNow=_dadT?dadSlotPick:mpSlotNow();   // 📋 DADOPEN: his opens on everything today
   let spR=null; if(!P.dad){ try{ spR=(typeof spMomRow==="function")?spMomRow():null; }catch(e){} }   // 🔎 SPOTCHECK: her derived Afternoon row (never in momChores)
   const CH=(!P.dad&&typeof hmixChips==="function")?hmixChips(iso,today):null;   // 🏡 HOUSECHIP: once per draw
   const _mw=P.dad?"dad":"mom", grip=id=>(id&&typeof mdwGrip==="function")?mdwGrip(id,_mw,true):'';   // MYDAY_WIDGETS: the ⋮⋮ by a header
@@ -20675,18 +20706,20 @@ function momDayStripHTML(iso,today,who){
 
   // ── widget "chores": the time of day, with the current one already chosen (MYDAY_COLS default: column 1)
   h+='<div style="display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap">';
+  if(_dadT) h+=dadOpenChipHTML(_dadR);   // 📋 DADOPEN
   MC_SLOT_ORDER.forEach(sl=>{
     const S=MC_SLOTS[sl], ids=dueIn(sl), on=slotNow===sl, sp=(sl==="afternoon"&&spR)?1:0, _lr=typeof llParentRows==="function"&&typeof llToday==="function"&&iso===llToday()?llParentRows(P.dad?"dad":"mom",sl):[];   // 🧺 LINE_CHORES
     const dn=ids.filter(id=>P.doneOn(iso,id)).length+(sp&&spR.done?1:0)+_lr.filter(r=>r.done).length, tot=ids.length+sp+_lr.length;
     const all=tot&&dn===tot;
-    h+='<span onclick="mpSetSlot(\''+sl+'\')" style="cursor:pointer;flex:1;text-align:center;padding:5px 6px;border-radius:10px;border:1.5px solid '+(on?'#2B7A78':'var(--border)')+';background:'+(on?'#e6f4f3':'#fff')+';font-size:11px;font-weight:'+(on?'800':'600')+';color:'+(on?'#2B7A78':'#6b7280')+'">'+S.ic+' '+S.nm
+    h+='<span onclick="'+(_dadT?'dadSlotSet':'mpSetSlot')+'(\''+sl+'\')" style="cursor:pointer;flex:1;text-align:center;padding:5px 6px;border-radius:10px;border:1.5px solid '+(on?'#2B7A78':'var(--border)')+';background:'+(on?'#e6f4f3':'#fff')+';font-size:11px;font-weight:'+(on?'800':'600')+';color:'+(on?'#2B7A78':'#6b7280')+'">'+S.ic+' '+S.nm
       +'<div style="font-size:10px;font-weight:800;color:'+(all?'#16a34a':(on?'#2B7A78':'#9ca3af'))+'">'+dn+'/'+tot+'</div></span>';
   });
   h+=grip('chores')+'</div>';
   const cur=dueIn(slotNow), _lrc=typeof llParentRows==="function"&&typeof llToday==="function"&&iso===llToday()?llParentRows(P.dad?"dad":"mom",slotNow):[];   // 🧺 LINE_CHORES: her / his line rows
+  if(_dadT&&!slotNow) h+=dadOpenHTML(_dadR); else   // 📋 DADOPEN
   h+=cur.length?cur.map(id=>_mcRow(id,list[id],iso,P.dad?P:undefined,CH)).join('')
     :(_lrc.length?'':P.emptySlot(slotNow));
-  h+=_lrc.map(r=>llParentRowHTML(r,P.dad?"dad":"mom")).join('');
+  if(!(_dadT&&!slotNow)) h+=_lrc.map(r=>llParentRowHTML(r,P.dad?"dad":"mom")).join('');
   if(slotNow==="afternoon"&&spR&&typeof spMomRowHTML==="function") h+=spMomRowHTML(spR);   // 🔎 SPOTCHECK
   h+='\u0001';
 
