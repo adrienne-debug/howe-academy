@@ -78,7 +78,7 @@ function boot(o) {
   S.window = S; vm.createContext(S);
   vm.runInContext(block + "\n;this.T={get svy(){return _svy;},set svy(v){_svy=v;},get fam(){return svyFam;},set fam(v){svyFam=v;},svyNew,svySave,svySavePaths,svyHtml};" +
     "this.svySubject=svySubject;this.svyFaith=svyFaith;this.svyUse=svyUse;this.svyOwnPractice=svyOwnPractice;this.svyBand=svyBand;this.svyNbMin=svyNbMin;this.svyDrillChoices=svyDrillChoices;this.svyPageChoices=svyPageChoices;" +
-    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};this.F.svyPickLevel=svyPickLevel;Object.assign(this.F,{svyGapNone,svyGapRow,svyGapKid,svyFull,svyGaps,svyGapAmount,svyPickKid});this.svyLevel=svyLevel;", S);
+    "this.F={svyPickUse,svyPickFaith,svyPickGrade,svyPickMin,svyPickPages,svyPickShort,svyPickDay,svyPickSubject,svyPickOwn,svyPickStart,svyStartPlan,svyGo,svyInviteHtml,svyInviteOff,svyDoorHtml,svyOpen,svyUsing,svyDayLine,svyChanges};this.wrapped={paceKidRowHtml,saMomDayHtml,pkuPlan};this.F.svyPickLevel=svyPickLevel;this.F.svyPlcGrade=svyPlcGrade;this.F.svyPlcHook=svyPlcHook;this.F.svyPickTab=svyPickTab;Object.assign(this.F,{svyGapNone,svyGapRow,svyGapKid,svyFull,svyGaps,svyGapAmount,svyPickKid});this.svyLevel=svyLevel;", S);
   return { S, calls, updates, sets, store };
 }
 
@@ -359,6 +359,30 @@ console.log("\nPlanner only: where are the holes?");
     ["main", "extra", "light"].forEach(u => { S.F.svyPickUse(u); got[u] = [d.min, d.pages, d.short, d.start, d.subj.math].join(); });
     ok("the other three choices start as before", got.main === [dc[1], b.pages, false, true, "ours"].join() && got.extra === [dc[0], b.pages, true, true, "ours"].join() && got.light === [dc[0], b.pages - 1, false, true, "ours"].join(), JSON.stringify(got)); }
 }
+
+console.log("\nPlacement checks on the survey screens");
+{ const t = boot({ kids: ["robin", "sam"], grades: { robin: "3", sam: "" } }), { S, updates, sets } = t;
+  S.T.svy = S.T.svyNew(); S.T.svy.step = 2;
+  ok("without the checks block the screens are as before", !/plc-row/.test(S.T.svyHtml()) && !/svy-plc-found/.test((S.T.svy.step = 3, S.F.svyPickTab(0), S.T.svyHtml())));
+  S.found = {}; S.plcRowHtml = k => '<div id="plc-row">check ' + k + '</div>'; S.plcFoundGrade = (k, row) => (S.found[k] || {})[row] || null; S.plcOpen = () => true; S.plcGradeFor = null; S.plcOnDone = null;
+  S.T.svy.step = 2; S.F.svyPickKid(0);
+  ok("the children screen shows the check\u2019s own door under the grade", /id="plc-row">check robin/.test(S.T.svyHtml()) && /kept as soon as you finish it/.test(S.T.svyHtml()));
+  S.F.svyPickKid(1); ok("not before a grade is picked", !/plc-row/.test(S.T.svyHtml()));
+  S.F.svyPlcHook();
+  ok("a check starts from the grade on the screen", typeof S.plcGradeFor === "function" && S.plcGradeFor("robin", "math") === "3" && (S.F.svyPickGrade(1, "5"), S.plcGradeFor("sam", "math") === "5"));
+  S.F.svyPickLevel(0, "math", "2"); ok("or from the grade a subject is planned for", S.plcGradeFor("robin", "math") === "2" && S.plcGradeFor("robin", "reading") === "3");
+  S.F.svyPickLevel(0, "math", "3");
+  S.found.robin = { math: "2", reading: "3" }; S.T.svy.step = 3; S.F.svyPickTab(0);
+  let h = S.T.svyHtml();
+  ok("the subjects screen says what a check found, in \u201Cplanned for\u201D words", (h.match(/svy-plc-found/g) || []).length === 2 && /Robin\u2019s check points to work planned for 2nd grade\./.test(h) && /Plan for 2nd grade/.test(h) && !/behind|below|suggest/i.test(h));
+  ok("a subject already planned for that grade has no button", /planned for 3rd grade\. That is what is planned here\./.test(h) && (h.match(/Plan for /g) || []).length === 1);
+  const m = /onclick="(svyPickLevel\(0,'math','2'\))"/.exec(h); ok("the button plans that subject for the found grade", !!m && (vm.runInContext(m[1], S), S.T.svy.kids.robin.level.math === "2") && !/Plan for 2nd grade/.test(S.T.svyHtml()));
+  S.F.svyPickSubject(0, "math", "own"); ok("no check line on a subject that is our own", (S.T.svyHtml().match(/svy-plc-found/g) || []).length === 1);
+  S.F.svyPickTab(-1); ok("nor on Same for everyone", !/svy-plc-found/.test(S.T.svyHtml()));
+  ok("nothing is written by any of this", updates.length === 0 && sets.length === 0);
+  const g = boot({ kids: ["nora"], grades: {} }); g.S.plcRowHtml = k => '<div id="plc-row"></div>'; g.S.T.svy = g.S.T.svyNew(); g.S.F.svyPickUse("beside"); g.S.F.svyPickGrade(0, "6"); g.S.T.svy.step = 2;
+  ok("a planner-only child with no hole is not offered a check", !/plc-row/.test(g.S.T.svyHtml()));
+  g.S.F.svyGapRow("math"); ok("with a hole, the check is offered", /plc-row/.test(g.S.T.svyHtml())); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
