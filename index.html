@@ -100,7 +100,13 @@ body.md-frame .mast-sticky{top:calc(var(--hdr-h) + var(--nav-h) + var(--mp-h))!i
 .ss-sec{position:relative}
 .ss-sec,.ss-sec>*{scroll-margin-top:calc(var(--hdr-h) + var(--nav-h) + var(--mp-h) + var(--jump-h))}   /* scrollIntoView (hbListGo's 🔴 line → the Now card) lands under the pinned stack */
 .ss-grip{position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:2;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#c4bfb8;font-size:13px;line-height:1;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.75)}   /* centred on the card's top edge — card headers keep their title at the left and their button at the right */
-.ss-col-dad>.ss-sec>.ss-grip{top:12px}   /* Dad's cards carry their own 10px top margin */
+.ss-col-dad>.ss-sec{padding-top:8px}
+.ss-col-dad>.ss-sec>.ss-grip{top:0;padding:2px 14px;background:none;color:#8a837b}   /* DADGLANCE: in the gap above the card (8px here + the card's own 10px margin), never on its buttons: it covered "We ate it" and his code box */
+.dad-fold>summary{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:#fff;color:#2C5F8A;border:1.5px solid #d5e0ea;font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.dad-fold>summary::-webkit-details-marker{display:none}
+.dad-fold>summary::after{content:"\25BC";margin-left:auto;font-size:10px;color:#64748b}
+.dad-fold[open]>summary::after{content:"\25B2"}
+.dad-fold[open]>summary{margin-bottom:6px}
 .ss-line{height:3px;border-radius:2px;background:#2B7A78;margin:2px 12px}
 /* NOSEL_CSS — drag/draw surfaces never select the page (her report 2026-11-08, tablet: "when you try to click and drag stuff, the background
    turns blue and everything on that page kind of gets selected" — the 🧩 Picture Puzzle and the tablet notebook). No touch-action here:
@@ -15534,6 +15540,114 @@ function mdCardBPDad(){
   return h;
 }
 
+// DADGLANCE_START — 👨 Today at a glance, the first card on Dad's Day (her ask 2026-12-26: "do all the things here to make this page
+// great for my husband where he will use it as well as other dads"). The page answered "how did today go?" only after four phone
+// screens of forms, and never said how school went. Five short parts, each drawn only when it has something to say:
+//   · Late — laundry past its time, bills past due, dinner prep due (dadGlLateHTML).
+//   · Needs you — his cards from Mom, his list (checklist + to-do), bills due soon.
+//   · Tonight — today's events and dinner.
+//   · School today — school cards done of today's cards (the Board's own count and rules), and what each one finished, to ask about.
+//     A tap on a kid opens today's cards. On a break day the app's own "no school" words stand in.
+//   · Coming up — the calendar's next three (calUpcoming).
+// A line's tap goes to the section that already does the job; a late load carries its own next-step button (laundryAdvance, the same one
+// as everywhere). Nothing here writes, listens or sets a timer of its own. Every name, meal word and area switch is the family's own, nothing here is one family's.
+let dadGlKid="";   // the kid whose cards are open (page memory only)
+function dadGlOpen(k){ dadGlKid=(dadGlKid===k)?"":k; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
+// today's break words, from the app's own line ("No school today — Winter Break"); "" on a school day
+function dadGlOff(dn){ try{ return dn===_todayDay?brkTodayLineHTML().replace(/<[^>]*>/g,""):""; }catch(e){ return ""; } }
+function dadGlCards(k,dn){   // _boardTaskCounts' rules, as a list
+  if(dadGlOff(dn)) return [];
+  return getActiveTasks().filter(function(t){ return t.who===k&&effectiveDay(t)===dn&&!String(t.id).endsWith("_c")&&!t._eowOverflow&&!/lunch/i.test(t.title||""); });
+}
+function dadGlNames(a){ return a.slice(0,2).join(", ")+(a.length>2?" + "+(a.length-2)+" more":""); }
+function dadGlStart(){ dadFoldOpen.add=true; dcRepaint(); ssJumpTo('myday'); }   // a dad with an empty list: his add form, already open
+// [{ic,txt,go}] — go = the section it jumps to
+function dadGlNeeds(iso,dn){
+  const out=[], pl=function(n,w){ return n+" "+w+(n===1?"":"s"); };
+  try{ const id=(typeof helperDadId==="function"&&pageOn("helpers"))?helperDadId():null;
+    const mine=id?helperDadMine(id).filter(function(t){ return !(checked&&checked[t.id]); }):[];
+    if(mine.length) out.push({ic:"\u{1F4DA}",txt:pl(mine.length,"school card")+" to do with the kids",go:"sched"}); }catch(e){}
+  try{ const list=dcAll(), left=ddDueToday(dn).filter(function(id){ return !dcDoneOn(iso,id); }).map(function(id){ return list[id].label||""; })
+      .concat(tdRunning(daddayData,iso).filter(function(r){ return !r.t.done; }).map(function(r){ return r.t.text||""; }));
+    if(left.length) out.push({ic:"\u{1F4CB}",txt:left.length+" left on your list: "+dadGlNames(left),go:"myday"}); }catch(e){}
+  try{ Object.keys(billsData||{}).map(function(id){ return {b:billsData[id],st:billState(billsData[id],iso)}; }).filter(function(x){ return x.st.state==="due"||x.st.state==="soon"; })
+      .sort(function(a,b){ return a.st.days-b.st.days; }).slice(0,3)
+      .forEach(function(x){ out.push({ic:"\u{1F4B3}",txt:(x.b.name||"Bill")+(x.b.amt?" ("+x.b.amt+")":"")+": "+billDueLabel(x.st),go:"bills"}); }); }catch(e){}
+  return out;
+}
+// What's late, first thing on the page (her "Dad's page plan" 2026-12-26, piece 1: "Dad's page never says laundry is waiting"). The same
+// list and rows Mom's 🔴 Now reads: laundryNudgeList (a wash, dryer, basket or fold pile past its time, how long, and its own next-step
+// button, so moving it clears it on both pages), plus bills past due and dinner prep that is due. "" when nothing is late.
+function dadGlLateHTML(iso){
+  let n=0, h='';
+  try{ laundryNudgeList(Date.now()).forEach(function(x){ n++; h+=laundryNudgeRowHTML(x); }); }catch(e){}
+  try{ Object.keys(billsData||{}).map(function(id){ return {id:id,b:billsData[id],st:billState(billsData[id],iso)}; }).filter(function(x){ return x.st.state==="overdue"; })
+      .sort(function(a,b){ return a.st.days-b.st.days; })
+      .forEach(function(x){ n++; h+=dadGlRow("\u{1F4B3}",esc((x.b.name||"Bill")+(x.b.amt?" ("+x.b.amt+")":"")+": "+(-x.st.days)+" day"+(x.st.days===-1?"":"s")+" late"),"ssJumpTo('bills')",true); }); }catch(e){}
+  try{ const k=kitDuePrepHTML().n; if(k){ n+=k; h+=dadGlRow("\u23F2\uFE0F",k+" kitchen prep step"+(k===1?"":"s")+" due now","ssJumpTo('kitchen')",true); } }catch(e){}
+  return n?'<div id="dad-late"><div style="font-size:12px;font-weight:800;color:#b91c1c;margin:12px 0 6px">Late \u00B7 '+n+'</div>'+h+'</div>':'';
+}
+function dadGlRow(ic,html,on,hot){
+  return '<button onclick="'+on+'" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 10px;margin:0 0 5px;border:none;border-radius:10px;background:'+(hot?'#fef2f2':'#f3f7fb')+';color:'+(hot?'#991b1b':'#1f2937')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer">'
+    +'<span style="flex:0 0 22px;text-align:center;font-size:17px">'+ic+'</span><span style="flex:1;min-width:0">'+html+'</span><span style="color:#64748b">\u203A</span></button>';
+}
+function dadGlKidHTML(k,dn){
+  const ts=dadGlCards(k,dn), col=(typeof KID_COLOR!=="undefined"&&KID_COLOR[k])||"#2C5F8A", ttl=function(t){ return typeof taskTitleShow==="function"?taskTitleShow(t):(t.title||""); };
+  const done=ts.filter(function(t){ return !!checked[t.id]; }), n=ts.length, open=dadGlKid===k&&n>0;
+  const ask=done.filter(function(t){ return !/notebook|daily mix|study session/i.test(t.title||""); }).map(ttl);
+  let h='<div style="padding:8px 0;border-top:1px solid #eef2f6"><button '+(n?'onclick="dadGlOpen(\''+k+'\')" aria-expanded="'+open+'"':'disabled')+' style="display:block;width:100%;min-height:44px;padding:2px 0;border:none;background:none;font-family:\'DM Sans\',sans-serif;text-align:left;color:#1f2937;cursor:'+(n?'pointer':'default')+'">'
+    +'<span style="display:flex;align-items:baseline;gap:8px"><b style="font-size:15px;color:'+col+'">'+esc(cap(k))+'</b><span style="flex:1"></span><span style="font-size:13px;font-weight:700;color:'+(n&&done.length===n?'#15803d':'#475569')+'">'
+    +(!n?'No school cards today':done.length===n?'\u2713 School done':done.length+' of '+n+' done')+'</span>'+(n?'<span style="font-size:11px;color:#64748b">'+(open?'\u25B2':'\u25BC')+'</span>':'')+'</span>';
+  if(n) h+='<span style="display:block;height:7px;border-radius:4px;background:#e8edf3;margin:6px 0 0;overflow:hidden"><span style="display:block;height:100%;border-radius:4px;width:'+Math.round(done.length/n*100)+'%;background:'+col+'"></span></span>';
+  if(ask.length&&!open) h+='<span style="display:block;font-size:13px;color:#475569;margin-top:5px;line-height:1.4">Ask about: '+esc(dadGlNames(ask.slice(-2)))+'</span>';
+  h+='</button>';
+  if(open) h+='<div style="padding:4px 0 2px">'+ts.map(function(t){ const d=!!checked[t.id];
+    return '<div style="display:flex;gap:8px;font-size:13px;line-height:1.4;padding:3px 0;color:'+(d?'#15803d':'#475569')+'"><span style="flex:0 0 16px">'+(d?'\u2713':'\u25CB')+'</span><span>'+esc(ttl(t))+'</span></div>'; }).join("")+'</div>';
+  return h+'</div>';
+}
+function dadGlanceHTML(iso,dn){
+  const sub=function(t){ return '<div style="font-size:12px;font-weight:800;color:#2C5F8A;margin:12px 0 6px">'+t+'</div>'; }, on=function(a){ return typeof areaOn!=="function"||areaOn(a); };
+  const jump=function(id){ return "ssJumpTo('"+id+"')"; };
+  let date=''; try{ date=gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); }catch(e){}
+  let h='<div id="dad-glance" style="margin:10px 12px 0;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:14px 14px 10px">'
+    +'<div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:#1f2937;line-height:1.2">Today at a glance</div><div style="font-size:13px;color:#475569;margin-top:2px">'+esc(date)+'</div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:0 22px;align-items:start"><div>';   // a phone: one column · a tablet: two
+  // Needs you
+  const late=dadGlLateHTML(iso); h+=late;
+  const need=dadGlNeeds(iso,dn);
+  let fresh=false; try{ fresh=!Object.keys(dcAll()).length&&!tdRunning(daddayData,iso).length; }catch(e){}
+  if(need.length||fresh||!late) h+=sub('Needs you');
+  need.forEach(function(x){ h+=dadGlRow(x.ic,esc(x.txt),jump(x.go)); });
+  if(fresh) h+=dadGlRow('\u2795','Start your list: the things you do around here','dadGlStart()');
+  else if(!need.length&&!late) h+='<div style="font-size:14px;font-weight:600;color:#15803d;padding:2px 0 4px">You\u2019re all caught up \u{1F389}</div>';
+  // Tonight
+  let t='';
+  try{ calEventsOn(iso,"all").forEach(function(e){ t+=dadGlRow(esc(e.emoji||"\u{1F389}"),'<b>'+esc(e.title||"Event")+'</b>'+(e.time?' \u00B7 '+esc(e.time):'')+(e.who&&e.who!=="family"?' \u00B7 '+esc(cap(e.who)):''),"mpGoto('dadcal')"); }); }catch(e){}
+  if(on('kitchen')) try{
+    const w=typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner", p=kitPlanFor(iso), out=typeof kitOutIs==="function"&&kitOutIs(iso,'d'), side=p?kitSidesTxt(p):"";
+    const nm=out?"Eating out":(p?((p.meal&&p.meal.name)||p.txt||""):momdayGet("dinner"));
+    t+=dadGlRow('\u{1F37D}\uFE0F',nm?w+': <b>'+esc(nm)+'</b>'+(side&&!out?' \u00B7 '+esc(side):''):w+' isn\u2019t planned yet',jump('dinner'));
+  }catch(e){}
+  if(t) h+=sub('Today and tonight')+t;
+  h+='</div><div>';
+  // The kids
+  if(on('school')) try{
+    const off=dadGlOff(dn);   // already escaped by brkTodayLineHTML
+    if(off) h+=sub('The kids')+'<div style="font-size:14px;font-weight:600;color:#475569;padding:0 0 4px">'+off+'</div>';
+    else if(SL_KIDS.length) h+=sub('School today')+(SL_KIDS.some(function(k){ return dadGlCards(k,dn).length; })?SL_KIDS.map(function(k){ return dadGlKidHTML(k,dn); }).join(""):'<div style="font-size:14px;font-weight:600;color:#475569;padding:0 0 4px">No school cards today</div>');
+  }catch(e){}
+  // Coming up
+  try{ const up=calUpcoming("all",14,4).filter(function(e){ return e.date>iso; }).slice(0,3);
+    if(up.length) h+=sub('Coming up')+up.map(function(e){ return '<div style="display:flex;gap:10px;font-size:13.5px;line-height:1.4;padding:4px 0;color:#1f2937"><span style="flex:0 0 78px;font-weight:700;color:#475569">'+esc(_evWhen(e.date))+'</span><span style="flex:1;min-width:0">'+esc(e.emoji||"\u{1F389}")+' '+esc(e.title||"Event")+(e.time?' \u00B7 '+esc(e.time):'')+(e.who&&e.who!=="family"?' \u00B7 '+esc(cap(e.who)):'')+'</span></div>'; }).join(""); }catch(e){}
+  return h+'</div></div></div>';
+}
+// A form or card that stays folded until he wants it. The open state is page memory, so a redraw (a tap, data arriving) keeps it.
+const dadFoldOpen={};
+function dadFold(id,label,html){
+  return '<details class="dad-fold"'+(dadFoldOpen[id]?' open':'')+' ontoggle="dadFoldOpen[\''+id+'\']=this.open"><summary>'+label+'</summary>'+html+'</details>';
+}
+// DADGLANCE_END
+
 function renderDadsDay(el){
   const iso=_todayStr(), dn=mdTodayName(), today=mdTodayName();
   const _ss=(typeof ssSec==="function")?ssSec:function(){ return ""; };   // STICKYSTACK: section markers, as on Mom's Day ▸ Today
@@ -15545,7 +15659,7 @@ function renderDadsDay(el){
     // On his own ?kiosk=dad link there is nowhere to go back TO — hide it there only.
     (_kioskD()?'':'<button onclick="mpSubView=null;renderMomsPlan(document.getElementById(\'content\'))" style="border:1.5px solid var(--border);background:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">← Mom\'s Day</button>')+'</div>';
   h+=_ss('jump');   // STICKYSTACK: the jump row goes here, right under his row
-  h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">';   // STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
+  h+='<div class="ss-col ss-col-dad" style="padding-bottom:28px">'; try{ if(typeof dadGlanceHTML==="function") h+=dadGlanceHTML(iso,dn); }catch(e){}   // 👨 DADGLANCE: always first, ahead of his own section order. STICKYSTACK: one column for every card (each carries its own 10px 12px margins), so any of them can be dragged anywhere
   try{ if(typeof giftDadEntryHTML==="function") h+=giftDadEntryHTML(); }catch(e){}   // 🎁 GIFTS_DAD: "🎁 Gifts 🔒" — only when Mom shared something; never a name or a count
   try{ if(typeof tripsDadRow==="function") h+=tripsDadRow(); }catch(e){}   // 🧳 TRIPS
   try{ if(typeof gardenDadRow==="function") h+=gardenDadRow(); }catch(e){}   // 🌱 GARDEN
@@ -15559,7 +15673,7 @@ function renderDadsDay(el){
       +'<div style="font-size:11px;font-weight:800;color:#ea580c;letter-spacing:.04em;margin-bottom:6px">🔴 KITCHEN NOW</div>'+_dp.html+'</div>';
   }catch(e){}
   h+=_ss('laundry','💦 Laundry');   // STICKYSTACK
-  try{ h+=laundryBinNowHTML(); }catch(e){}   // 💦 LAUNDRY_NUDGE (hole 9): a load still in the wash-today bin
+  try{ if(typeof dadGlanceHTML!=="function") h+=laundryBinNowHTML(); }catch(e){}   // 💦 LAUNDRY_NUDGE (hole 9): a load still in the wash-today bin
   h+=_ss('helper','🙋 Helping');   // STICKYSTACK
   try{ h+=helperDadCardHTML(); }catch(e){} h+=_ss('sched','🗓 Schedule');   // 🙋 "I'm here — ready to help with school"   // STICKYSTACK: the next marker rides this line (test_dads_day_helper reads the two lines together)
   try{ h+=dadSchedHTML(dn); }catch(e){}   // 👨 DADFIX: 🗓 My schedule today
@@ -15579,7 +15693,8 @@ function renderDadsDay(el){
   // ── the shared cards — same functions Mom's Day calls, same data ──
   // STICKYSTACK: these used to sit in their own padded column; now each is a section in the one column above, with the same 12px gutters.
   h+=_ss('bp','🫀 BP');   // STICKYSTACK
-  try{ h+='<div style="margin:10px 12px 0">'+mdCardBPDad()+'</div>'; }catch(e){}
+  try{ const _bp=mdCardBPDad(), _bpNew=typeof dadFold==="function"&&typeof wellnessBPDad!=="undefined"&&!Object.keys(wellnessBPDad||{}).length;   // DADGLANCE: never logged one → one folded line
+    h+='<div style="margin:10px 12px 0">'+(_bpNew?dadFold('bp','\u{1FAC0} Track blood pressure',_bp):_bp)+'</div>'; }catch(e){}
   h+=_ss('kids','🧒 Kids');   // STICKYSTACK: the 🔒 Star controls row belongs with the kid rows it unlocks
   // The ONLY place dadAwardOk() is consulted. Every other momHere() gate in the app is
   // untouched — the Dad code buys exactly this card's buttons and nothing more.
@@ -16274,11 +16389,11 @@ function mdMine(who){
     hd:'#2C5F8A', manage:ddManage, manageFn:'ddToggleManage', todoData:daddayData,
     todoTog:'ddTodoToggle', todoDel:'ddTodoDel', todoInp:'dd-todo-new', todoAdd:'ddTodoAdd',
     emptySlot:function(sl){ return '<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">Nothing set for '+MC_SLOTS[sl].nm.toLowerCase()+' yet — add one under 🧹 Ongoing and pick '+MC_SLOTS[sl].nm+'.</div>'; },
-    addRow:function(){ return '<div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'
+    addRow:function(){ const f='<div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'
       +'<input type="text" id="dc-new" placeholder="Add something…" onkeydown="if(event.key===\'Enter\')dcAdd()" style="flex:1 1 100%;min-width:0;padding:8px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'
       +'<select id="dc-slot" style="flex:1;min-width:0;padding:7px 6px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12px;font-family:\'DM Sans\',sans-serif"><option value="">Ongoing</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="night">Night</option></select>'
       +'<div style="flex:1 1 100%">'+cadChipsHTML("dc-cad","daily",[["2w","2 wks"]])+'</div>'   // 📅 CAD_CHIPS
-      +'<button onclick="dcAdd()" style="padding:8px 12px;border-radius:9px;border:none;background:#A0622D;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer">＋</button></div>'; },
+      +'<button onclick="dcAdd()" style="padding:8px 12px;border-radius:9px;border:none;background:#A0622D;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer">＋</button></div>'; return typeof dadFold==="function"?dadFold('add','\uFF0B Add a chore',f):f; },   // DADGLANCE: folded until he wants it
     shop:grDadShopHTML };
   return { list:mcAll(), doneOn:mcDoneOn, tog:'mcToggle', due:mcDueToday,
     hd:'#6B4C93', manage:mcManage, manageFn:'mcToggleManage', todoData:momdayData,
