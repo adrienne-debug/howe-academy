@@ -24,8 +24,8 @@ function world(loads, o) {
     kcKid: null, kid: "", laundryData: copy(loads || {}), laundryTimes: {}, momBlocks: {}, tab: "moms-plan", mpSubView: "dad", renderAll() {}, renderMomsPlan() { ctx.paints++; }, paints: 0,
     calendarData: {}, ROSTER: ["ava", "ben"], SL_KIDS: ["ava", "ben"], KID_NAME: { ava: "Ava", ben: "Ben" }, cap: s => s.charAt(0).toUpperCase() + s.slice(1), _hhIsoLocal: iso, mwTodayIso: () => DAY, _todayStr: () => DAY,
     esc: s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), hhRender() {}, mwToast() {}, kitPinGate() {}, confirm: () => o.confirm !== false, setInterval: () => 0, setTimeout: () => 0,
-    document: { body: { appendChild(e) { els[e.id] = e; } }, createElement: () => ({ id: "", innerHTML: "", style: {} }), getElementById: id => els[id] || null, querySelector: () => null }, dadFoldOpen: {} };
-  vm.createContext(ctx); vm.runInContext(LINE + "\n" + REST + "\n" + NEXT + "\nllSyncKidRows=function(){}; laundryLine=" + JSON.stringify(o.line || {}) + ";", ctx);
+    document: { body: { appendChild(e) { els[e.id] = e; } }, createElement: () => ({ id: "", innerHTML: "", style: {} }), getElementById: id => els[id] || null, querySelector: () => null }, dadFoldOpen: {}, daddayData: {} };
+  vm.createContext(ctx); vm.runInContext(LINE + "\n" + REST + "\n" + NEXT + "\nllSyncKidRows=function(){}; laundryLine=" + JSON.stringify(o.line || {}) + ";" + (o.quick ? "qlData=" + JSON.stringify(o.quick) + ";" : ""), ctx);
   const c = { writes, els, run: e => vm.runInContext(e, ctx), tick: ms => { now += ms; } };
   c.L = () => { const d = c.run("laundryData"), r = {}; Object.keys(d).forEach(k => { r[d[k].label] = d[k].stage; }); return r; };
   c.jobs = () => copy(c.run("dadNxJobs().jobs.map(function(j){ return j.txt; })")); c.next = () => c.jobs()[0] || "";
@@ -88,6 +88,24 @@ const S = () => world({ a: W("Towels", 1.5), b: W("Ben's clothes", 1.2, { stage:
 { const c = world({ a: W("Towels", 1.5) }, { link: false }); c.say("towels are in the dryer"); ok("Dad's Day opened off his link: the ordinary next step still works", c.L().Towels === "dryer"); }
 { const c = S(); c.els["laundry-label"].value = "towels are in the dryer"; c.run("laundryAdd('dad')"); ok("the same words in My day's box move the load too", c.L().Towels === "dryer" && Object.keys(c.L()).length === 3, c.L());
   c.els["laundry-label"].value = "towels are in the dryer"; c.tick(50); c.run("laundryAdd()"); ok("Mom's box is as it was", c.L()["towels are in the dryer"] === "washer"); }
+
+console.log("2b. The quick buttons, by name");
+{ const PW = [{ k: "prewash" }, { k: "wash" }, { k: "dry" }], Q = { _set: true, dog: { emoji: "\u{1F415}", label: "Dog stuff", steps: PW, who: { mom: true, dad: true }, slot: true, bin: true, todo: "Wash the dog bed cover", order: 0 }, king: { label: "Sheets (king)", steps: PW, who: { dad: true }, order: 1 }, queen: { label: "Sheets (queen)", steps: PW, who: { dad: true }, order: 2 }, mums: { label: "Silks", steps: PW, who: { mom: true }, order: 3 } };
+  const w = () => world({}, { line: LINEUP, quick: Q }), one = c => { const d = c.run("laundryData"), k = Object.keys(d); return k.length === 1 ? Object.assign({ id: k[0] }, d[k[0]]) : null; };
+  let c = w(); c.say("dog stuff"); let l = one(c);
+  ok("\u201Cdog stuff\u201D = its button: that button's steps, the wash-today bin, a slot on the line, the to-do", l && l.quick === "dog" && l.stage === "bin" && l.cycle.length === 3 && l.by === "dad" && !!c.run("laundryLine.jump['" + DAY + "']")[l.id] && !!c.run("daddayData['" + DAY + "'].todos")[l.id], l);
+  ok("the card shows the plain name", /Dog stuff/.test(c.html()) && !/started by Dad/.test(c.html()), c.html());
+  c.say("what now?"); c.run("dadNxUndo()"); ok("Undo takes back the load, the slot and the to-do, even after typing something else", !one(c) && !c.run("laundryLine.jump['" + DAY + "']")[l.id] && !c.run("daddayData['" + DAY + "'].todos")[l.id] && ["laundry/", "dadday/" + DAY + "/todos/"].every(p => c.writes.some(x => x[0] === "rm" && x[1] === p + l.id)), c.writes);
+  c = w(); c.say("started the dog stuff"); l = one(c); ok("\u201Cstarted the dog stuff\u201D: past the bin, in its first step", l && l.quick === "dog" && l.stage === "prewash", l);
+  c = w(); c.say("dog stuff is in the dryer"); c.pick("New load"); l = one(c); ok("\u2026 in the dryer: its own dryer step", l && l.quick === "dog" && l.stage === "dryer" && l.step === 2, l); c.run("dadNxUndo()"); ok("\u2026 one Undo", !one(c));
+  c = w(); c.say("sheets"); ok("two buttons fit: it asks", !c.writes.length && c.ask().length === 3, c.ask()); c.pick("queen"); l = one(c); ok("\u2026 the tap starts that one", l && l.quick === "queen" && l.stage === "prewash", l);
+  c = w(); c.say("dog towels"); l = one(c); ok("a name that isn't the button's stays a plain load", l && !l.quick && l.stage === "washer", l);
+  c = w(); c.say("silks"); l = one(c); ok("a button that isn't his is a plain load too", l && !l.quick, l);
+  c = w(); const row = c.html().split('id="dad-next-quick"')[1] || "", at = c.html().indexOf('id="dad-next-quick"');
+  ok("a row of his buttons above the box, not Mom's", (row.match(/dadNxQuick\(/g) || []).length === 3 && !/Silks/.test(row) && at > c.html().indexOf('id="dad-next-job"') && at < c.html().indexOf('id="dad-say"'), row.slice(0, 200));
+  c.tick(1000); c.run("dadNxQuick('dog')"); c.tick(100); c.run("dadNxQuick('dog')"); l = one(c); ok("a tap starts that load once, a double tap too", l && l.quick === "dog" && l.stage === "bin", c.L()); c.run("dadNxUndo()"); ok("\u2026 with Undo", !one(c) && !c.run("laundryLine.jump['" + DAY + "']")[l.id]);
+  ok("no quick buttons set up for him: no row", !/dad-next-quick/.test(world({}).html()));
+  c = w(); c.say("dog stuff"); c.tick(2000); c.say("dog stuff is in the washer"); l = one(c); ok("a second line about it moves the same load", !!l && l.stage !== "bin", c.L()); }
 
 console.log("3. On the page");
 { const c = world({ a: W("<b>Rugs", 1.5) }); c.say("rugs\"<img src=x onerror=1> maybe if so"); ok("names are escaped", !/<b>Rugs|<img/.test(c.html())); }
