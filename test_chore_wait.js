@@ -94,7 +94,7 @@ console.log("\n── A · the wait, by how often (rtWaitDays: a third of the ga
   ok("weekly (Tue) → 2 days", wt({ cad: "wk:1" }) === 2 && wt({ cad: "wk:5" }) === 2);
   ok("every 2 weeks (a 2-week cycle) → 4 days", wt({ cad: "wk:1", cycW: 1, cycN: 2, cycStart: "2026-11-16" }) === 4);
   ok("the 4-week cycle and rarer → 7 days", wt({ cad: "wk:2", cycW: 1, cycN: 4, cycStart: "2026-11-16" }) === 7 && wt({ cad: "wk:2", cycW: 1, cycN: 8 }) === 7);
-  ok("one function for every row (a later slice reads a per-chore setting there)", A.run("rtLateDays.toString()").indexOf("rtWaitCut") >= 0 && A.run("rtWaitCut.toString()").indexOf("rtWaitDays(") >= 0);
+  ok("one function for every row (a later slice reads a per-chore setting there)", /^function rtLateDays\([\s\S]*?^}/m.exec(require("fs").readFileSync(require("path").join(__dirname, "index.html"), "utf8"))[0].indexOf("rtWaitCut") >= 0 && A.run("rtWaitCut.toString()").indexOf("rtWaitDays(") >= 0);
   void w;
 }
 
