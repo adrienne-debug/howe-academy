@@ -53,14 +53,21 @@ ok(/Andrew 2026-12-24/.test(blk) && !FB.test(blk) && !/masteryData\[[^\]]+\]\s*=
 { const w = boot(HTML), all = {};
   Object.keys(w.STARTER_UNITS).forEach(id => { let u; try { u = w.STARTER_UNITS[id]({ home: "" }); } catch (e) { return; } ((u && u.decks) || []).forEach(d => (d.cards || []).forEach(c => { all[d.key + "\u0001" + String(c.name).trim().toLowerCase()] = 1; })); });
   const lucy = /"Science":\[([^\]]*)\]/g; let m; const own = {}; while ((m = lucy.exec(HTML))) m[1].split(",").forEach(x => { own["Science\u0001" + x.replace(/"/g, "").trim().toLowerCase()] = 1; });
+  // the Vocabulary deck's words are built outside STARTER_UNITS, from the word tables of the vocabulary blocks: a word is a row that starts ["word", there
+  { const va = HTML.indexOf("// LOOSEDECKS_START"), vb = HTML.indexOf("// VOCAB56_END"), tab = va >= 0 && vb > va ? HTML.slice(va, vb) : "", re = /\[\["?([a-z]+)"?,|\],\["([a-z]+)",/g; let v;
+    while ((v = re.exec(tab))) own["Vocabulary\u0001" + (v[1] || v[2])] = 1; }
   const miss = []; w.SAME_CARDS.forEach(row => row.forEach(a => { const k = a[0] + "\u0001" + a[1].toLowerCase(); if (!all[k] && !own[k]) miss.push(a.join("/")); }));
   // The 3rd–4th grade science stages (SCI34, its own PR) bring these Science words; until that block is in the tree a row may name them ahead of time.
   const COMING = ["ocean", "island", "lake", "river", "mountain", "valley", "plain", "canyon", "atmosphere", "mineral", "magma", "lava", "fossil", "carnivore", "camouflage"];
   const sci34 = HTML.indexOf("// SCI34_START") >= 0, wait = miss.filter(x => /^Science\//.test(x) && COMING.indexOf(x.slice(8)) >= 0 && !sci34), real = miss.filter(x => wait.indexOf(x) < 0);
-  ok(w.SAME_CARDS.length === 39 && real.length === 0, "39 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
+  ok(w.SAME_CARDS.length === 50 && real.length === 0, "50 rows; every [deck, name] is a card of a starter or interest unit or of a child's own Science deck" + (wait.length ? " (" + wait.length + " Science words wait for the 3rd–4th science stages)" : ""), real);
   { const has = (x, y) => w.SAME_CARDS.some(r => r.length === 2 && r[0].join("/") === x && r[1].join("/") === y);   // the unit sizes, compared card by card 2026-12-25
     ok(has("Measurements/1 foot", "Math Facts/Inches in a foot") && has("Measurements/1 kilogram", "Math Facts/Grams in a kilogram") && has("Measurements/1 hour", "Clock/How many minutes are in one hour?") && has("Measurements/1 day", "Clock/How many hours are in one day?")
       && !w.SAME_CARDS.some(r => r.some(c => /Inches in a yard|Cups in a quart|Cups in a gallon|Millimeters in a meter|1 minute|1 week|1 year/.test(c[1]))), "unit sizes: the 15 pairs that ask the very same fact are rows; a size with no twin is in no row"); }
+  { const row = (...n) => w.SAME_CARDS.some(r => r.length === n.length && n.every((x, i) => r[i].join("/") === x));   // the 5th–6th grade stages' twins, compared back by back 2026-12-25
+    ok(row("Geography/equator", "Science/equator") && row("Geography/elevation", "Science/elevation") && row("Geography/glacier", "Science/glacier") && row("Geography/coast", "Vocabulary/coast") && row("Geography/cliff", "Vocabulary/cliff")
+      && ["climate", "variable", "evidence", "melt", "migrate", "transparent"].every(x => row("Science/" + x, "Vocabulary/" + x)) && row("Geography/valley", "Science/valley", "Vocabulary/valley") && row("Cat Words/Habitat", "Science/habitat", "Vocabulary/habitat")
+      && !w.SAME_CARDS.some(r => r.some(c => /^(effort|reflect|switch|grow|solid)$/i.test(c[1]))), "5th–6th: eleven new rows, valley and habitat gain their Vocabulary twin; a word with another meaning in the other deck (effort, reflect, switch, grow, solid) is in no row"); }
   const seen = {}; let dup = 0, same = 0; w.SAME_CARDS.forEach(row => { if (new Set(row.map(a => a[0])).size !== row.length) same++; row.forEach(a => { const k = a.join("\u0001").toLowerCase(); if (seen[k]) dup++; seen[k] = 1; }); });
   ok(dup === 0 && same === 0, "no card is in two rows, and a row never names one deck twice", [dup, same]); }
 

@@ -3523,6 +3523,10 @@ will get". One card, one home.
 - Reads only. No saved card, score or place is moved or removed; a child who already has both twins keeps both.
 - Not covered: notebook pages still ask only the cards of their own deck. Test: `test_same_card.js`; fixture
   `test_fixtures/same_card_out.js` (older tests that pin `sdoneIs` or the "Animal Groups" deck name take it out first).
+- 2026-12-25, 5th–6th follow-up (Adrienne: "make sure all is hooked up to the lower subjects"): eleven rows added after the new
+  stages were compared back by back. Geography + Science: equator, elevation, glacier. Geography + Vocabulary: coast, cliff.
+  Science + Vocabulary: climate, variable, evidence, melt, migrate, transparent. valley and habitat gained their Vocabulary twin.
+  Not rows (same word, another meaning): effort, reflect, switch, grow, solid. 50 rows.
 
 ## VOCAB56
 
