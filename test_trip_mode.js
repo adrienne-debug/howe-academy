@@ -55,7 +55,7 @@ const BASE_PATH = path.join(os.tmpdir(), "trip_mode_base_" + process.pid + ".htm
 console.log("the change in the source");
 ok("one TRIPMODE block, after BRKTODAY_END", count(SRC, "// 🧳 TRIPMODE_START") === 1 && count(SRC, "// TRIPMODE_END") === 1 && SRC.indexOf("// 🏖 BRKTODAY_END") < SRC.indexOf("// 🧳 TRIPMODE_START"));
 ok("every piece of trip_mode_changes.json is in index.html exactly once", TM.CHANGES.every(c => count(BSO(SRC), c[2]) === 1), TM.CHANGES.filter(c => count(BSO(SRC), c[2]) !== 1).map(c => c[0]));
-const BASE = TM.idx(require(require("path").join(__dirname, "test_fixtures", "nd_late_out.js")).out(require("./test_fixtures/sitter_screen_out.js").out(SRC)));   // SITTERSCREEN (2026-12-25) asks tripList: taken out first · NDLATE (2026-12-15) came later and asks tripLate: taken out first
+const BASE = TM.idx(require(require("path").join(__dirname, "test_fixtures", "nd_late_out.js")).out(require("./test_fixtures/sitter_screen_out.js").out(require("./test_fixtures/earned_checks_out.js").out(SRC))));   // EARNCHECK (2026-12-26) asks tripDay: taken out first · SITTERSCREEN (2026-12-25) asks tripList: taken out first · NDLATE (2026-12-15) came later and asks tripLate: taken out first
 ok("taken out, nothing of it is left (no trip reader, no trav field, no TRIPMODE mark)", !/\b(tripDay|tripFrom|tripLate|tripRowOff|tripAny|tripAway|tripLineHTML|tripEasyHTML|tripFormHTML|tripFormRead|tripList)\b|TRIPMODE|TRIPTRAV|"trav"|\.trav\b/.test(BASE) && BASE.length < SRC.length);
 { const blk = SRC.slice(SRC.indexOf("// 🧳 TRIPMODE_START"), SRC.indexOf("// TRIPMODE_END"));
   const outside = TM.CHANGES.filter(c => c[0] !== "block anchor").map(c => c[2]).join("\n");
