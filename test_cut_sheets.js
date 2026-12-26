@@ -26,6 +26,8 @@ ok("outside the block only the guarded hand-out names it", (SRC.slice(0, B0) + S
   ok("index.html: one guarded line, inside 🖨 Print days, after the pages are picked and before they are fitted", lines.length === 1 && /if\(typeof lib\.cutSheets==="function"\) f\.html=lib\.cutSheets\(f\.html\);/.test(lines[0]) && HTML.indexOf(lines[0]) > a && HTML.indexOf(lines[0]) < b &&
     HTML.indexOf(lines[0]) > HTML.indexOf("const f=nbPdFilterHtml(", a) && HTML.indexOf(lines[0]) < HTML.indexOf("nbFitBake(kid,f.html)", a));
   ok("the line writes nothing", !/db\.|\.set\(|\.update\(/.test(lines[0] || "x.set("));
+  const FX = require("./test_fixtures/cut_sheet_out.js"), OUT = FX.out(HTML);
+  ok("the fixture takes exactly that line out, and it is in the control chain", !/cutSheets|CUTSHEET/.test(OUT) && OUT.length === HTML.length - (lines[0].length + 1) && FX.out(OUT) === OUT && require("./test_fixtures/control_chain.js").files().indexOf("cut_sheet_out.js") >= 0);
 }
 
 const w = { haNbTypeOf: () => "" }; (new Function("window", "document", SRC))(w, undefined); const NB = w.HoweNotebooks;
