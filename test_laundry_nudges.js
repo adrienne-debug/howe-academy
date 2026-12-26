@@ -107,7 +107,7 @@ console.log("── hole 9: the 💦 wash-today bin nags from ts + 14 h ──")
   T.ctx.laundryData.s.stage="prewash"; T.ctx.laundryData.s.ts=B+840*MIN;
   ok("once the prewash starts the bin nudge is gone (and the washer clock takes over)", T.run("laundryBinNowHTML("+(B+841*MIN)+")")===""&&!/s:bin/.test(kinds(T,B+841*MIN)));
 }
-ok("renderDadsDay draws the bin box near the top, beside 🔴 KITCHEN NOW", /function renderDadsDay\(el\)\{[\s\S]*?🔴 KITCHEN NOW[\s\S]*?try\{ h\+=laundryBinNowHTML\(\); \}catch\(e\)\{\}[\s\S]*?try\{ h\+=helperDadCardHTML\(\); \}/.test(src));
+ok("renderDadsDay keeps the bin box beside 🔴 KITCHEN NOW for a page with no glance card (DADGLANCE's Late list has every nudge kind, the bin too)", /function renderDadsDay\(el\)\{[\s\S]*?🔴 KITCHEN NOW[\s\S]*?try\{ if\(typeof dadGlanceHTML!=="function"\) h\+=laundryBinNowHTML\(\); \}catch\(e\)\{\}[\s\S]*?try\{ h\+=helperDadCardHTML\(\); \}/.test(src));
 console.log("── no new write paths ──");
 ok("the nudge block writes nothing (no db, no set/update/remove)", !/db\.|\.set\(|\.update\(|\.remove\(/.test(nudge));
 ok("renderMomsDay's old washer||dryer-only filter is gone", !/l\.stage!=="washer"&&l\.stage!=="dryer"\)\) return;/.test(src));
