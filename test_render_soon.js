@@ -128,6 +128,7 @@ const ALLOWED_FN=["cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog en
   "skJobsN",   // 🧹 SEASONJOBS (2026-11-21): a kid's planner-job count arriving for the ✨ Our plans button (seasonJobs/<kid>, read once) — never a tap
   "csmOnValue",   // 🧭 CURRSIMPLE (slice 6, 2026-11-23): the family's Simple / Everything switch arriving (config/ui/curriculum/view listener) — never a tap
   "currOnValue",   // 📚 CURRLIVE (2026-11-08): the curriculum arriving (first load, or another device's edit) — the listener's one helper
+  "mcSpotOnValue",   // 🌅 EARNCHECK (2026-12-26): the morning-check settings and records arriving (settings/spotCheck and morningChecks listeners) — never a tap
   "rlWindowAttach",   // 🔁 RLREDRAW (2026-12-05): a check-off arriving from another device (routineLog/<kid>/<wk> listener) — never a tap
   "nbtAutoBuild",   // 📱 NBTAUTOANY (2026-12-16): the week's tablet notebook finishing its automatic build in the background — the card gets its Open notebook chip; never a tap
   "mrOn",   // 💊 MEDREMIND (2026-12-07): meds.js arriving on a Mom-mode device for the medicine reminders (a file landing, never a tap)

@@ -189,8 +189,11 @@ function relay(ids,was,LK){
 function seasons(){const o=snData.list||{};return Object.keys(o).filter(id=>o[id]&&typeof o[id]==="object").map(id=>Object.assign({id},o[id]))
   .sort((a,b)=>String(a.start||"9999").localeCompare(String(b.start||"9999"))||(a.ts||0)-(b.ts||0));}
 function season(sid){const o=(snData.list||{})[sid];return o?Object.assign({id:sid},o):null;}
+// 🧒 KIDSDEV (2026-12-26): with "Kids use this device" on (index.html kidsDevice), this page leaves out 📜 past plans and every 🎁 line
+function kidsDev(){try{return typeof kidsDevice==="function"&&kidsDevice();}catch(e){return false;}}
+function shownSeasons(){return kidsDev()?seasons().filter(s=>!s.closed):seasons();}
 function curSid(){
-  const S=seasons();if(snSid&&S.some(s=>s.id===snSid))return snSid;
+  const S=shownSeasons();if(snSid&&S.some(s=>s.id===snSid))return snSid;
   let saved=null;try{saved=HA_LS.getItem("ha_sn_sid");}catch(e){}
   if(saved&&S.some(s=>s.id===saved))return snSid=saved;
   const open=S.filter(s=>!s.closed);const pick=open[0]||S[0];return snSid=pick?pick.id:null;
@@ -394,6 +397,7 @@ function itemHTML(it){
   let b="";
   if(st==="todo")b='<button class="sn-go" onclick="snSched(\''+id+'\')">📅 Schedule</button>';
   else if(st==="sched")b='<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ Did it</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W.filter(w=>w.d>=today())[0].id)+'\')">↪ Move</button>'+tmBtn(it.id,W.filter(w=>w.d>=today())[0].id);   // SEASONTIME: ⏰ Time for the next day ahead
+  if(st==="sched")b+=ptAsk(it);   // PARTYDISH
   else if(st==="past")b='<button class="sn-go" onclick="snDid(\''+id+'\')">✓ Yes</button><button class="sn-tool" onclick="snSched(\''+id+'\',\''+esc(W[W.length-1].id)+'\')">↪ Move</button><button class="sn-tool" onclick="snSkip(\''+id+'\')">🌙</button>';
   else if(st==="skip")b='<button class="sn-tool" onclick="snUnskip(\''+id+'\')">↩ Bring back</button>';
   return '<div class="sn-item'+(st==="skip"||st==="done"?" dim":"")+'"><button class="sn-ib" onclick="snOpenIdea(\''+id+'\')">'
@@ -406,8 +410,20 @@ function extraChips(it){   // on an idea's row: what it still needs
   const S=ideaLines(it,"sup").filter(L=>{const x=supState(L);return x==="need"||x==="was";}).length,T=ideaLines(it,"todo").filter(L=>!tdDone(L)),late=T.some(L=>{const x=tdState(L);return x==="late"||x==="due";});
   const F=ideaLines(it,"food").length;   // SEASONFOOD: only when it has food — an idea with none looks as before
   const E=eatTxt(it);   // BIGMEAL: an idea with an eat time is a big meal — a chip; one with none looks as before
-  return (S?'<span class="sn-chip">🧺 '+S+' to get</span>':"")+(F?'<span class="sn-chip">🍿 '+F+' food</span>':"")+(E?'<span class="sn-chip">⏱ eat '+E+'</span>':"")+(T.length?'<span class="sn-chip'+(late?" warn":"")+'">✅ '+T.length+' to do</span>':"")+bookChip(it);
+  return (S?'<span class="sn-chip">🧺 '+S+' to get</span>':"")+(F?'<span class="sn-chip">🍿 '+F+' food</span>':"")+(E?'<span class="sn-chip">⏱ eat '+E+'</span>':"")+(T.length?'<span class="sn-chip'+(late?" warn":"")+'">✅ '+T.length+' to do</span>':"")+bookChip(it)+ptChip(it);
 }
+// PARTYDISH (her ask 2026-12-26): the dish this idea's next day takes. All of it is index.html's PARTYDISH + party.js; the record is on
+// the day's calendar event, so a 🤐 (no event) has none. An old index.html without it → nothing drawn.
+function ptIds(it){return keys(it.ev);}
+function ptChip(it){const x=typeof ptdIdeaDish==="function"?ptdIdeaDish(ptIds(it)):"";return x?'<span class="sn-chip">taking '+esc(x)+'</span>':"";}
+function ptAsk(it){const id=typeof ptdIdeaAsk==="function"?ptdIdeaAsk(ptIds(it)):"";return id?'<button class="sn-tool" onclick="ptdOpen(\''+esc(id)+'\')">🥧 Take anything?</button>':"";}   // on a get-together's row until it's answered
+function ptBox(it){
+  if(typeof ptdIdea!=="function")return "";const id=ptdIdea(ptIds(it));if(!id||it.skip||it.did)return "";
+  const x=ptdIdeaDish(ptIds(it)),no=((evs()[id]||{}).take||{}).a==="no";
+  return '<div class="sn-lab">🥧 Taking food?</div>'+(x?'<div class="sn-sub">'+esc(x)+'</div>':(no?'<div class="sn-sub">Not taking anything.</div>':""))
+    +'<div class="sn-acts"><button class="sn-tool" onclick="ptdOpen(\''+esc(id)+'\')">'+(x?"See it or change it":"Pick a dish to take")+'</button></div>';
+}
+window.snPartyRepaint=function(){if(onPage()&&snLoaded)draw();};
 // One supply line: ☐ have it · its name (tap to change) · 🛒 To the list. The "already on the list / in the pantry" say-so comes first.
 function supRow(L){
   const st=supState(L),a="'"+esc(L.sid)+"','"+esc(L.iid)+"','"+esc(L.id)+"'",ask=(snAsk&&snAsk.key===L.sid+"/"+L.iid+"/"+L.id)?snAsk:null;
@@ -539,7 +555,7 @@ function draw(){
   let h=snAh+'<div class="sn-wrap" id="sn-page"><div class="sn-title">🎉 Seasons &amp; Events</div>';
   if(!snLoaded)h+='<div class="sn-empty" style="padding:30px">Opening…</div>';
   else{
-    const S=seasons(),sid=curSid(),s=sid?season(sid):null;
+    const S=shownSeasons(),sid=curSid(),s=sid?season(sid):null;
     if(!S.length)h+=startHTML();
     else{h+=barHTML(S,sid);if(s)h+=headHTML(s)+viewsHTML(s)+(snView==="cost"?costViewHTML(s)/* OUTING */:snView==="sup"?supViewHTML(s):snView==="guests"?gsViewHTML(s)/* GUESTSTAY */:snView==="food"?foodViewHTML(s):snView==="try"?gmTryView(s)/* SNGEAR */:(snView==="todo"?todoViewHTML(s):snView==="crowd"?crowdViewHTML(s)/* CROWD */:(s.closed?"":addHTML())+listHTML(s)));}
   }
@@ -581,6 +597,7 @@ function ideaSheet(){
     h+='<div class="sn-acts">'+(st==="skip"?"":'<button class="sn-go" onclick="snSched(\''+id+'\')">'+(W.length?"＋ Another day":"📅 Schedule")+'</button>')
       +(st==="done"?'<button class="sn-tool" onclick="snUndid(\''+id+'\')">↩ Not done after all</button>':(st==="skip"?"":'<button class="sn-tool" onclick="snDid(\''+id+'\')">✓ We did it</button>'))
       +(st==="skip"?'<button class="sn-tool" onclick="snUnskip(\''+id+'\')">↩ Bring it back</button>':(st==="done"?"":'<button class="sn-tool" onclick="snSkip(\''+id+'\')">🌙 Not this year</button>'))+'</div>';
+    h+=ptBox(it);   // PARTYDISH
     // slice 2: 🎟 book by · 🧺 supplies · ✅ to-dos
     const SU=supSort(ideaLines(it,"sup")),TD=todoSort(ideaLines(it,"todo")).map(x=>x.L);
     h+='<div class="sn-lab">🎟 Book by <small>— tickets, a table, a sitter (optional)</small></div><div class="sn-form">'+field("bookBy","Book it by","","date")
@@ -1300,7 +1317,7 @@ function snMeal(iid){
 // events and vice versa"). gifts.js keeps the link (gifts/give/<holiday>/<person>, never in seasons/, which the kids' page reads) and does
 // every write; this page asks it who is linked, shows them with what's left, and hands it a tap. In turn gifts.js asks here for the events and
 // their days (snGiftEvents / snGiftEvent). Mom only; names of presents never show here.
-function gtOk(){try{return typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD())&&!(typeof areaOn==="function"&&!areaOn("budget"));}catch(e){return false;}}
+function gtOk(){try{return !kidsDev()&&typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD())&&!(typeof areaOn==="function"&&!areaOn("budget"));}catch(e){return false;}}
 function gtPeople(sid,iid){   // null = the gift list isn't in yet (it is loaded, and calls snGiftRepaint)
   if(!gtOk())return null;if(typeof window.giftEvPeople!=="function"){try{if(typeof giftsLoad==="function")giftsLoad();}catch(e){}return null;}
   try{return window.giftEvPeople(sid,iid||"");}catch(e){return null;}
@@ -2551,7 +2568,7 @@ function cpPlan(sid,f){
 function cpOut(s){return typeof isOut==="function"&&isOut(s);}   // an outing is never copied (isOut lives in its own block, which a page may not have)
 function cpHead(s){
   if(!s||cpOut(s))return "";
-  const C=seasons().filter(x=>x.from===s.id);
+  const C=shownSeasons().filter(x=>x.from===s.id);
   return '<div class="sn-copy sn-kids"><span>🔁 '+(C.length?'Copied to '+C.map(x=>'<button class="sn-occ" onclick="snPick(\''+esc(x.id)+'\')">'+esc(x.emoji||"🎉")+" "+esc(x.name)+'</button>').join(" "):"Doing this again next year?")+'</span>'
     +'<button class="sn-tool" onclick="snCopyOpen()">Copy to next year</button></div>';
 }

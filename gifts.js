@@ -2650,7 +2650,7 @@ function gfDadLock(){   // index.html: he left the page, the screen slept, or 5 
   gfData={};gfLoaded=false;gfOn=false;svSnap=null;
 }
 window.renderGiftsDad=function(el,ah){
-  if(!el)return;
+  if(!el||kidsDev())return;
   if(!dadIn()){gdRoot=null;el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Dad\'s code first.</div>';return;}   // no code this visit → nothing is read, nothing is drawn
   dadStyle();gdRoot=el;gdAh=ah||"";gfListen();gdDraw();
 };
@@ -3637,8 +3637,16 @@ function gfPaint(){
   gfShKey=shKey;
   if(shTop){try{const nw=document.querySelector&&document.querySelector(".gf-sh");if(nw)nw.scrollTop=shTop;}catch(e){}}
 }
+// 🧒 KIDSDEV (2026-12-26): "Kids use this device" is on (index.html kidsDevice) → nothing here is read or drawn; gfForget drops what was already in
+function kidsDev(){try{return typeof kidsDevice==="function"&&kidsDevice();}catch(e){return false;}}
+function gfForget(){   // saves on their way still go through; the ones noted on the device (GIFTSAVE) wait for the switch to go off
+  gfRoot=null;gdRoot=null;gfEdit=null;gdEdit=null;gfPid=null;gdPid=null;gfView="people";gfQ="";gfSelOn=false;gfSel={};gfNowWant=false;
+  try{if(typeof db!=="undefined"&&db)["gifts","wishes"].forEach(p=>{if(p==="gifts"?gfOn:gfWishOn)db.ref(p).off();});}catch(e){}
+  gfData={};gfLoaded=false;gfOn=false;svSnap=null;gfWishes={};gfWishOn=false;gfWishLoaded=false;
+}
+window.gfForget=gfForget;
 function gfListen(){
-  if(gfOn)return;gfOn=true;
+  if(gfOn||kidsDev())return;gfOn=true;
   if(typeof db==="undefined"||!db){gfLoaded=true;return;}
   db.ref("gifts").on("value",s=>{const first=!gfLoaded;svSnap=s&&typeof s.child==="function"?s:null;gfData=s.val()||{};gfLoaded=true;if(first)svReplay();/* GIFTSAVE */try{if(typeof tab!=="undefined"&&tab==="moms-plan"&&typeof mpSubView!=="undefined"&&mpSubView==="gifts"&&!gfEdit&&!prcPatch())gfDraw();}catch(e){}
     dadOnData();   // GIFTS_DAD: Dad's own view (only ever mounted after his code) repaints too
@@ -3724,6 +3732,7 @@ const GF_CSS=`
 .gf-selbar .gf-pick{background:#fff}
 `;
 window.renderGifts=function(el,ah){
+  if(kidsDev())return;   // KIDSDEV: index.html opens the Budget page instead
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="gf-empty" style="padding:40px">🔒 Mom only.</div>';return;}   // the presents are a secret: no data loads without Mom
   if(!document.getElementById("gf-style")){const s=document.createElement("style");s.id="gf-style";s.textContent=FAST_CSS+PRC_CSS+SHC_CSS+SUB_CSS+STM_CSS+FIND_CSS+PAPER_CSS+STEP_CSS+ORDER_CSS+GF_CSS+RC_CSS+OCC_CSS+GRP_CSS+PD_CSS+PR_CSS;document.head.appendChild(s);}   // PEOPLEDATES: + PD_CSS · PEOPLEREMIND: + PR_CSS
   {let here=false;try{here=!!(el&&el.querySelector&&el.querySelector("#gf-page"));}catch(e){}   // PEOPLEDATES: Schedule's 🎂 door asks for the list; a fresh visit to Gifts opens on the presents
