@@ -74309,10 +74309,11 @@ function svyKidDraft(kid){
   let min=null; try{ const d=mldDial(kid); if(d.stored) min=d.minutes; }catch(e){}
   let pages=null, pagesOn=true; try{ const p=ptwOf(kid); pages=p.perDay; pagesOn=p.on; }catch(e){}
   let short=false, days={}; try{ short=nbShortOf(kid); (nbShortDaysOf(kid)||[]).forEach(function(d){ days[d]=true; }); }catch(e){}
-  const sv=svyKidSaved(kid), subj={}, own={};
-  SVM_ROWS.forEach(function(r){ const v=(sv.subjects||{})[r[0]]; subj[r[0]]=(v==="own"||v==="skip")?v:"ours"; own[r[0]]=(sv.ownPractice||{})[r[0]]===true; });
+  const sv=svyKidSaved(kid), subj={}, own={}, level={};
+  SVM_ROWS.forEach(function(r){ const v=(sv.subjects||{})[r[0]]; subj[r[0]]=(v==="own"||v==="skip")?v:"ours"; own[r[0]]=(sv.ownPractice||{})[r[0]]===true;
+    const lv=(sv.level||{})[r[0]]; level[r[0]]=(typeof lv==="string"&&NB_LEVEL_CHOICES.indexOf(lv)>=0&&lv!==g)?lv:""; });   // "" = the child’s own grade
   const using=svyUsing(kid);
-  const d={kid:kid,using:using,grade:g,min:min,pages:pages,pagesOn:pagesOn,short:short,days:days,subj:subj,own:own,start:!using};
+  const d={kid:kid,using:using,grade:g,min:min,pages:pages,pagesOn:pagesOn,short:short,days:days,subj:subj,own:own,level:level,start:!using};
   d.was={grade:g,min:min,pages:pages,short:short,days:Object.assign({},days)};
   if(!using) svyStartAnswers(d,svyUse());
   return d;
@@ -74348,6 +74349,8 @@ function svyPickSubject(i,row,v){ if(!_svy||!SVM_ROWS.some(function(r){ return r
   ks.forEach(function(k){ const d=_svy.kids[k]; if(!d) return; d.subj[row]=v; if(v!=="own") d.own[row]=false; }); svyDraw(); }
 function svyPickOwn(i,row,on){ if(!_svy) return; const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
   ks.forEach(function(k){ const d=_svy.kids[k]; if(d&&d.subj[row]==="own") d.own[row]=(on===true); }); svyDraw(); }
+function svyPickLevel(i,row,g){ const d=svyD(i); if(!d||!SVM_ROWS.some(function(r){ return r[0]===row; })) return; g=String(g||""); if(g&&NB_LEVEL_CHOICES.indexOf(g)<0) return;
+  d.level[row]=(g===d.grade)?"":g; svyDraw(); }
 function svyPickStart(i,on){ const d=svyD(i); if(!d) return; d.start=(on===true); svyDraw(); }
 // ── what Save would start for a child, with the answers on the screen: {notebook:"<name>"|"", units:[names]} ──
 function svyStartPlan(kid){
@@ -74433,10 +74436,11 @@ function svySubjectsHtml(){
     else { const vs=ks.map(function(c){ return _svy.kids[c].subj[key]; }); v=vs.every(function(a){ return a===vs[0]; })?vs[0]:""; ownOn=v==="own"&&ks.every(function(c){ return _svy.kids[c].own[key]; }); }
     let sub="";
     if(d){ const mine=on.filter(function(u){ return u.row===key; }).map(function(u){ return esc(u.name)+(u.stage!==""&&isFinite(Number(u.stage))?' (Stage '+esc(u.stage)+')':''); });
-      const ready=((rows[x]||{}).units||[]).map(function(u){ return esc(u.name); });
+      const lg=d.level[key]||g, lrows=(lg===g)?rows:(function(){ try{ return svmRowsFor(lg); }catch(e){ return []; } })();
+      const ready=((lrows[x]||{}).units||[]).map(function(u){ return esc(u.name); });
       if(mine.length) sub='<span style="color:#1e3a8a"><b>On now:</b> '+mine.join(", ")+'</span>';
-      else if(ready.length) sub='Ours for '+esc(nbLvShort(g)||"this grade")+': '+ready.slice(0,4).join(", ")+(ready.length>4?' and '+(ready.length-4)+' more':'');
-      else if(g) sub='Nothing ready-made for this grade yet.';
+      else if(ready.length) sub='Ours, planned for '+esc(svyGradeWords(lg))+': '+ready.slice(0,4).join(", ")+(ready.length>4?' and '+(ready.length-4)+' more':'');
+      else if(g) sub='Nothing ready-made planned for '+esc(svyGradeWords(lg))+' yet.';
     } else if(!v) sub='The children have different answers here.';
     h+='<div style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff"><div style="font-size:14px;font-weight:800;color:#1f2937">'+r[1]+' '+esc(r[2])+'</div>'+
       (sub?'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">'+sub+'</div>':'')+
@@ -74444,6 +74448,7 @@ function svySubjectsHtml(){
         svyPill(v==="ours","svyPickSubject("+i+",'"+key+"','ours')","Use yours",';min-height:44px;font-size:12.5px')+
         svyPill(v==="own","svyPickSubject("+i+",'"+key+"','own')","We have our own",';min-height:44px;font-size:12.5px')+
         svyPill(v==="skip","svyPickSubject("+i+",'"+key+"','skip')","Skip",';min-height:44px;font-size:12.5px')+'</div>'+
+      ((d&&g&&v==="ours")?'<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:700;color:#374151">Work planned for <select onchange="svyPickLevel('+i+',\''+key+'\',this.value)" aria-label="'+esc(r[2])+': work planned for which grade" style="min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid '+(d.level[key]?'#2B7A78':'#d1d5db')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:700;background:#fff">'+NB_LEVEL_CHOICES.map(function(c){ return '<option value="'+c+'"'+((d.level[key]||g)===c?' selected':'')+'>'+esc(svyGradeWords(c))+(c===g?' ('+esc(cap(k))+'\u2019s grade)':'')+'</option>'; }).join("")+'</select></label>':'')+
       (v==="own"?'<div style="margin-top:8px;background:#f9fafb;border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#374151">Add a little of our practice beside your own?</div>'+
         '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">'+svyPill(!ownOn,"svyPickOwn("+i+",'"+key+"',false)","Leave it out",';min-height:44px;font-size:12.5px')+svyPill(ownOn,"svyPickOwn("+i+",'"+key+"',true)","Yes, a little",';min-height:44px;font-size:12.5px')+'</div>'+
         '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">“Yes, a little” keeps our short daily notebook questions for this subject, with no drill cards. After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
@@ -74451,7 +74456,8 @@ function svySubjectsHtml(){
   });
   return h;
 }
-function svyNames(d,v){ return SVM_ROWS.filter(function(r){ return d.subj[r[0]]===v; }).map(function(r){ return esc(r[2]); }); }
+function svyGradeWords(g){ return g==="PreK"?"Pre-K":g==="K"?"Kindergarten":(nbLvShort(g)+" grade"); }
+function svyNames(d,v){ return SVM_ROWS.filter(function(r){ return d.subj[r[0]]===v; }).map(function(r){ return esc(r[2])+((v==="ours"&&d.level[r[0]])?' (planned for '+esc(svyGradeWords(d.level[r[0]]))+')':''); }); }
 function svyChanges(d){
   const w=d.was, out=[];
   if(d.grade&&d.grade!==w.grade) out.push("Notebook grade: "+esc(nbLvLabel(d.grade)));
@@ -74533,6 +74539,8 @@ function svySavePaths(now){
       else if(was!==v) p["notebookSettings/"+k+"/setup/subjects/"+key]=v;
       const ow=(sv.ownPractice||{})[key]===true, on=(v==="own"&&d.own[key]===true);
       if(on&&!ow) p["notebookSettings/"+k+"/setup/ownPractice/"+key]=true; else if(!on&&ow) p["notebookSettings/"+k+"/setup/ownPractice/"+key]=null;
+      const lw=(sv.level||{})[key], lv=(v==="ours"&&d.level[key]&&d.level[key]!==d.grade)?d.level[key]:null;
+      if(lv){ if(lw!==lv) p["notebookSettings/"+k+"/setup/level/"+key]=lv; } else if(lw!=null) p["notebookSettings/"+k+"/setup/level/"+key]=null;
     }); });
   return p;
 }
@@ -74638,6 +74646,38 @@ function svyNbNoteHtml(kid){
 }
 const svyNbSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return svyNbSetupRow0(kid)+svyNbNoteHtml(kid); };
+// A subject at another grade’s level (her words 2026-12-25: "a person may be behind but ahead on some subjects. So a mom could also
+// access other grades for different subjects or different units ... the right wording to suggest that the grade it is planned
+// for"; her pick that day: "Planned for 3rd grade"). On the Subjects screen a row on "Use yours" has a line "Work planned for
+// <grade>", starting on the child’s own grade; Mom can move it for that subject only. Saved with the other answers at
+// notebookSettings/<kid>/setup/level/<row> = the grade (nothing saved = the child’s grade). The one-tap start then offers that
+// row’s units at the stages planned for that grade, with the same rules as before: a unit the child is in, a unit with its own
+// hook-up step, and a deck the child has cards in are left alone. The words never say behind, below or suggested. Read only.
+function svyLevel(kid,row){
+  let v="", g="";
+  if(_svyPeek&&_svy&&_svy.kids[kid]){ v=_svy.kids[kid].level[row]; g=_svy.kids[kid].grade; }
+  else { v=(svyKidSaved(kid).level||{})[row]; try{ const lv=nbLevelGrade(kid); g=(lv&&lv.from!=="before")?lv.key:""; }catch(e){} }
+  return (typeof v==="string"&&NB_LEVEL_CHOICES.indexOf(v)>=0&&v!==g)?v:"";
+}
+function svyLevelPlan(kid,base){
+  if(!(typeof gruGrade==="function"&&gruGrade(kid))) return base;   // only where the one-tap start is offered (1st grade and up)
+  const moved={}; let any=false;
+  SVM_ROWS.forEach(function(r){ const L=svyLevel(kid,r[0]); if(L&&svySubject(kid,r[0])==="ours"){ moved[r[0]]=L; any=true; } });
+  if(!any) return base;
+  const units=svmUnits(), rowOf={}; units.forEach(function(u){ rowOf[u.id]=u.row; });
+  const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[];
+  const out=base.filter(function(p){ return !moved[rowOf[p.id]]; });
+  units.forEach(function(x){ const L=moved[x.row], a=L&&x.grades[L]; if(!a) return;
+    const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[x.id]||null;
+    if(u&&((u.enrolled||{})[kid]||(u.kidStage||{})[kid])) return;   // already in it
+    if(u&&((typeof uaLocked==="function"&&uaLocked(u,kid))||(typeof _wrEnrollLocked==="function"&&_wrEnrollLocked(u,kid)))) return;   // its own hook-up step
+    const src=u||svmCode(x.id), cards=src?_ustCards(src,a.stage):[]; if(!cards.length) return;
+    const decks=cards.map(function(c){ return c._dk; }); if(items.some(function(it){ return it&&decks.indexOf(it.subject)>=0; })) return;   // the child has cards in that deck: left alone
+    out.push({id:x.id,name:x.name,stage:a.stage,what:String(a.what||""),add:!u,later:false}); });
+  return out;
+}
+if(typeof gruPlanAll==="function"){ const svyPlanAll0=gruPlanAll;
+  gruPlanAll=function(kid){ const base=svyPlanAll0(kid); try{ return svyLevelPlan(kid,base); }catch(e){ return base; } }; }
 // SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
