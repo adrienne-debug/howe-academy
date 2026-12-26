@@ -11246,6 +11246,7 @@ function brkTodayAgendaHTML(who,d,extra){
     if(who==="mom"){ const h=momAgendaHtml([]); if(h.indexOf('class="mom-agenda"')>=0) rest=h; }
     else if(extra&&Array.isArray(extra.items)&&extra.items.length) rest=allAgendaHtml([],null,{extra:extra});
   }catch(e){ rest=""; } finally{ kid=_pk; day=_pd; }
+  if(typeof brkEventsHTML==="function") rest=brkEventsHTML(who,rest)+rest;   // BRKEVENTS: today's events, whether or not anything else is on
   rest=((typeof ubrHTML==="function")?ubrHTML("agenda",who):"")+rest;   // UNITBREAK: a unit still going this break, under the line
   return brkTodayLineHTML()+rest;
 }
@@ -12258,6 +12259,17 @@ function calDateForWeekDay(dayName,wn){
 // list and bags, and the event rows of the All / Mom agendas (Dad's ▸ Everyone today too) and a kid's list. Reads only.
 function evDayIso(dayName){ return dayName===_todayDay?_todayStr():calDateForWeekDay(dayName); }
 // EVTODAY_END
+// BRKEVENTS_START — 📅 a break day's agenda shows today's events even when nothing else is on it (the ask 2026-12-26, after #1021).
+// The gap: brkTodayAgendaHTML drew an agenda only when Dad (Dad's ▸ Everyone today) or Mom (her Schedule ▸ Today) had a row of their
+// own, and the event rows live inside that agenda, so a day with only an event on it said just "No school today". An event with no
+// clock time ("Christmas meal") never got a row at all. Now, under the break line: an event without a time is a chip, as on Home Base;
+// events with a time are rows, drawn here only when `rest` (that agenda) is empty, so none shows twice. Break days only. Reads only.
+function brkEventsHTML(who,rest){ try{
+  const iso=_todayStr(), un=calEventsOn(iso,who).filter(e=>evMin(e.time)==null), rows=rest?"":evDayRows(iso,who,"all")();
+  return (un.length?'<div class="ev-banner" style="justify-content:center;margin:0 8px 10px">'+un.map(_evChip).join("")+'</div>':"")+
+    (rows?'<div class="all-agenda"><div class="all-agenda-in" style="--allk:1">'+rows+'</div></div>':"");
+}catch(e){ return ""; } }
+// BRKEVENTS_END
 // Banner above a kid's routine for the day being viewed.
 function calEventBanner(dayName,whoFilter){
   const ymd=evDayIso(dayName);   // 📅 EVTODAY

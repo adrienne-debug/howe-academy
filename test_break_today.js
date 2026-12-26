@@ -29,7 +29,7 @@ const INDEX=path.join(__dirname,"index.html");
 // copy (test_activity_time.js covers it — its break-day part asks this feature's ubrBreakDay).
 function noAct(s){ const i=s.indexOf("// ACTTIME_START"), j=s.indexOf("// ACTTIME_END\n"); if(i<0||j<i||s.indexOf("// ACTTIME_START",i+1)>=0) throw new Error("ACTTIME block not found once");
   return (s.slice(0,i)+s.slice(j+"// ACTTIME_END\n".length)).replace(/^[^\n]*\/\/ ACTTIME: [^\n]*\n/gm,""); }
-const SRC=noAct(fs.readFileSync(INDEX,"utf8")).replace(/^[^\n]*\/\/ UNITBREAK: [^\n]*\n/gm,"");   // 🏖 UNITBREAK's hooks are whole tagged lines (a unit still going this break): dropped before the pinned text is matched
+const SRC=require("./test_fixtures/brk_events_out.js").out(noAct(fs.readFileSync(INDEX,"utf8"))).replace(/^[^\n]*\/\/ UNITBREAK: [^\n]*\n/gm,"");   // 🏖 UNITBREAK's hooks are whole tagged lines (a unit still going this break): dropped before the pinned text is matched; 📅 BRKEVENTS (its own test) comes out first
 const T0=Date.now();
 
 let pass=0, fail=0;
