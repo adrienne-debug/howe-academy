@@ -35690,6 +35690,32 @@ function ownNoteSwap(html,kid,f){
 const ownSessForm0=_mhqRenderSessForm;
 _mhqRenderSessForm=function(kid){ const h=ownSessForm0(kid); try{ return ownNoteSwap(h,kid,(typeof mhqSessForm!=="undefined")?mhqSessForm:null); }catch(e){ return h; } };
 // OWNNOTE_END
+// NBMOMHOME_START — the Notebook tab's Mom settings live in Mom's Day only (her rule 2026-12-24: "moms day should have all mom
+// settings mom mode should never be accessed anywhere else so this needs to be updated and fixed"; and her go the same day: "the
+// settings ones can just live behind moms day th eversions outside of moms day can be taken access off and not shown").
+// The 📓 Notebook tab is drawn in two places: by itself (the Notebook button on the top row) and inside Mom's Day ▸ School ▸
+// 📓 Notebooks, under Mom's Day's banner and menu (SCHOOLTAB, mdFrameOn). Both showed every Mom card while the Mom switch was on.
+// Now the tab BY ITSELF is drawn the way it is with the Mom switch off — 🖨 Print, 👁 Look first, the print-ahead buttons and the
+// child's pages stay; the level, look, extra pages, unit and planner cards and every other Mom-only card do not show — with one
+// line on top and a button that opens the same page inside Mom's Day, where everything is as it was.
+// HOW: Mom mode is set aside only while the plain tab is being DRAWN (KIDSLENS's own _momSuspend / _momResume, the way the main
+// Schedule and Kids' Corner cards are drawn), then put straight back. Nothing is written and no setting is stored; the Mom switch
+// itself is not touched, so Mom's Day opens with no code as before. Every redraw of the tab goes through renderNotebook, so the
+// wrap below is the only place. Inside Mom's Day (mdFrameTab) this block does nothing at all.
+function nmhPlain(){ try{ return tab==="notebook"&&mdFrameTab!=="notebook"&&!_momSusp&&momHere(); }catch(e){ return false; } }
+function nmhLineHtml(){
+  return '<div id="nmh-line" style="max-width:560px;margin:0 auto;padding:12px 18px 0;font-family:\'DM Sans\',sans-serif"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px solid #DEF2F1;background:#f4fbfb;border-radius:12px;padding:10px 12px">'+
+    '<span style="flex:1;min-width:180px;font-size:12.5px;color:#17252A;line-height:1.45">Notebook settings are in Mom’s Day now: level, look, extra pages and the rest. Printing still works here.</span>'+
+    '<button onclick="mpSchoolOpen(\'notebook\')" style="border:1.5px solid #2B7A78;background:#2B7A78;color:#fff;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;white-space:nowrap">Open in Mom’s Day</button></div></div>';
+}
+const nmhRender0=renderNotebook;
+renderNotebook=function(el){
+  const plain=nmhPlain();
+  try{ if(plain) _momSuspend(); nmhRender0(el); } finally{ if(plain) _momResume(); }
+  if(!plain) return;
+  try{ const con=el||document.getElementById("content"); if(con&&typeof con.innerHTML==="string"&&con.innerHTML.indexOf('id="nmh-line"')<0) con.innerHTML=nmhLineHtml()+con.innerHTML; }catch(e){}
+};
+// NBMOMHOME_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
