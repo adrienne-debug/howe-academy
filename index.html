@@ -21223,10 +21223,11 @@ function momDayStripHTML(iso,today,who){
   // ── widget "ongoing" — MYDAY_COLS (her ask 2026-10-21: "chores in first column and ongoing under then middle to do and shopping, then
   // last column the laundry line up"): everything with no particular time; by default under the chores
   const loose=P.due(today).filter(id=>!mcSlotOf(list[id]));
-  const looseDone=loose.filter(id=>P.doneOn(iso,id)).length;
-  h+=colHd('🧹','Ongoing',loose.length?'<span style="margin-left:auto;color:#A0622D">'+looseDone+'/'+loose.length+'</span>':'','ongoing');
+  const _hr=(!P.dad&&typeof hrdMyDay==="function")?hrdMyDay(iso):{n:0,done:0,html:''};   // 🏡 HRTDAY: her routines, one line each
+  const looseDone=loose.filter(id=>P.doneOn(iso,id)).length+_hr.done, _looseN=loose.length+_hr.n;
+  h+=colHd('🧹','Ongoing',_looseN?'<span style="margin-left:auto;color:#A0622D">'+looseDone+'/'+_looseN+'</span>':'','ongoing')+_hr.html;
   h+=loose.length?loose.map(id=>_mcRow(id,list[id],iso,P.dad?P:undefined,CH)).join('')
-    :'<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">'+((!P.dad&&typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE&&!Object.keys(list).length)?'Nothing here yet — add the things you actually do.':'Nothing of yours due today. 🎉')+'</div>';   // MCNEWFAM: her list is empty
+    :_hr.n?'':'<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">'+((!P.dad&&typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE&&!Object.keys(list).length)?'Nothing here yet — add the things you actually do.':'Nothing of yours due today. 🎉')+'</div>';   // MCNEWFAM: her list is empty
   /*DUTY*/if(typeof dutyParentHTML==="function"){ try{ h+=dutyParentHTML(P.dad?"dad":"mom",iso); }catch(e){} }/*DUTY_*/
   h+=P.addRow();
   h+='\u0001';
@@ -32349,7 +32350,22 @@ function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the 
 }
 // ⇢ health.js: HPCARDS
 // ⇢ health.js: HEALTHROUT
+// ⇢ health.js: HRTDAY
 // HEALTHPARENTS_END
+// HRTDAYDOOR_START — 🏡 the door for a routine's line on her My day list (2026-12-26; the line itself is HRTDAY, in the Health page's own file). Asked when the page
+// draws, at most every 15 minutes, on her devices only: does she have a routine that belongs on the list? Only then is that file fetched, so a family with no
+// routine downloads nothing more. One read, no listener; saves nothing.
+var _hrdAsk=0;   // when it last asked
+function hrdOk(){ return typeof wpHerOk==="function"&&wpHerOk()&&!(typeof kidsDevice==="function"&&kidsDevice())&&(typeof areaOn!=="function"||areaOn("health")); }
+function hrdShowing(){ try{ return tab==="moms-plan"&&(!mpSubView||mpSubView==="plan")&&!momSchedView; }catch(e){ return false; } }
+function hrdMyDay(iso){
+  const none={n:0,done:0,html:''}; if(!hrdOk()) return none;
+  if(typeof hrdRows==="function"){ try{ return hrdRows(iso); }catch(e){ return none; } }
+  if(Date.now()-_hrdAsk>9e5&&typeof db!=="undefined"&&db&&typeof haLazyLoad==="function"){ _hrdAsk=Date.now();
+    db.ref("wellness/routines").once("value").then(function(s){ const L=s.val()||{}; if(!Object.keys(L).some(function(k){ return L[k]&&L[k].offDay!==true; })) return;
+      return haLazyLoad("health").then(function(){ if(hrdShowing()) renderAllSoon(); }); }).catch(function(){ _hrdAsk=0; }); }
+  return none; }
+// HRTDAYDOOR_END
 // MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
 //   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
 //   in 🔴 Now on Home Base, the red number, and the ding on a device in Mom mode" · "A line at the top of that person's list page".
