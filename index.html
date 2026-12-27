@@ -75795,7 +75795,7 @@ function svySubjectsHtml(){
     let sub="";
     if(d){ const mine=on.filter(function(u){ return u.row===key; }).map(function(u){ return esc(u.name)+(u.stage!==""&&isFinite(Number(u.stage))?' (Stage '+esc(u.stage)+')':''); });
       const lg=d.level[key]||g, lrows=(lg===g)?rows:(function(){ try{ return svmRowsFor(lg); }catch(e){ return []; } })();
-      const ready=((lrows[x]||{}).units||[]).map(function(u){ return esc(u.name); });
+      const ready=((lrows[x]||{}).units||[]).map(function(u){ return esc(u.name); }).concat(key==="writing"?svyWriteSub(k,d):[]);   // SVYWRITE
       if(mine.length) sub='<span style="color:#1e3a8a"><b>On now:</b> '+mine.join(", ")+'</span>';
       else if(ready.length) sub='Ours, planned for '+esc(svyGradeWords(lg))+': '+ready.slice(0,4).join(", ")+(ready.length>4?' and '+(ready.length-4)+' more':'');
       else if(g) sub='Nothing ready-made planned for '+esc(svyGradeWords(lg))+' yet.';
@@ -75842,8 +75842,8 @@ function svyPlanHtml(){
     c+=li('<b>'+(gk?'Help from us':'Ours')+':</b> '+(ours.length?ours.join(", "):'none'))+(own.length?li('<b>Your own:</b> '+own.join(", ")):'')+(skip.length?li('<b>Skipped:</b> '+skip.join(", ")):'');
     if(d.using) c+=li('<b>Changes for '+esc(cap(k))+':</b> '+(ch.length?ch.join(" \u00B7 "):'none. '+esc(cap(k))+' keeps today\u2019s amounts.'));
     const what=(sp.notebook?['the '+esc(sp.notebook)+' notebook']:[]).concat(sp.units.map(esc));
-    if(gk&&d.grade&&d.grade!==d.was.grade) c+=li('<b>'+(d.start?'Starts':'Could start')+':</b> the '+esc(nbLvLabel(d.grade))+' notebook and our units for '+ours.join(", ")+'. Nothing else of ours.');
-    else if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.');
+    if(gk&&d.grade&&d.grade!==d.was.grade) c+=li('<b>'+(d.start?'Starts':'Could start')+':</b> the '+esc(nbLvLabel(d.grade))+' notebook and our units for '+ours.join(", ")+'. Nothing else of ours.'+svyWriteAlso(k,d));
+    else if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.'+svyWriteAlso(k,d));
     else if(what.length) c+=li('<b>'+(d.start?'Starts now':'Could start')+':</b> '+what.join(", "));
     else if(d.grade) c+=li('Nothing new to start. Pick units any time on the Units page.');
     if(d.grade&&(what.length||d.grade!==d.was.grade)) c+='<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;font-weight:700;color:#1f2937;min-height:44px;cursor:pointer"><input type="checkbox" onchange="svyPickStart('+i+',this.checked)"'+(d.start?' checked':'')+' style="width:20px;height:20px"> Start these for '+esc(cap(k))+' when I save</label>';
@@ -76092,6 +76092,48 @@ function svyLevelPlan(kid,base){
 }
 if(typeof gruPlanAll==="function"){ const svyPlanAll0=gruPlanAll;
   gruPlanAll=function(kid){ const base=svyPlanAll0(kid); try{ return svyLevelPlan(kid,base); }catch(e){ return base; } }; }
+// SVYWRITE — "Writing and handwriting: use yours" really starts something (Adrienne 2026-12-26: "5th to 6th what do we need to do to
+// get it higher" and "lets get new families higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10: the survey lists
+// Writing and handwriting as ours, but picking it switched on no writing step and no cursive). No ready-made unit is filed under
+// writing: ours is two notebook-only paths, ✏️ the Writing path and ✍️ the Cursive path, each with its own switch on the Notebooks
+// page. Now, for a child whose Writing row is on "Use yours" and whose "Start these" box is ticked, Save switches on the Writing
+// path at the step for the grade the work is planned for (1st grade and up) and the Cursive path at its first letters (work
+// planned for 3rd to 6th grade; Handwriting Without Tears is the family's guide and teaches cursive from 3rd grade). The steps and
+// the grades are kept by the two paths' own blocks, and the switching goes through their doors (asked behind typeof guards), so
+// this block writes nothing itself. A path that is already on is never touched, and a step Mom picked before stands. The Subjects
+// screen, the plan and the last screen name the two paths. A child already using the app has the box unticked, as before.
+function svyWriteGrade(d){ return (d&&d.grade)?(d.level.writing||d.grade):""; }
+// What Save would switch on for this child: [{key:"writing"|"cursive", name}] — [] when the row is not ours or nothing is left to start.
+function svyWritePlan(kid,d){
+  const out=[], g=svyWriteGrade(d); if(!g||d.subj.writing!=="ours") return out;
+  const nm=function(t,p){ return t+" (step "+p.step+(p.label?", "+p.label:"")+")"; };
+  try{ const p=(typeof nbWrPathStartPlan==="function")?nbWrPathStartPlan(kid,g):null; if(p) out.push({key:"writing",name:nm("Writing path",p)}); }catch(e){}
+  try{ const p=(typeof nbCursiveStartPlan==="function")?nbCursiveStartPlan(kid,g):null; if(p) out.push({key:"cursive",name:nm("Cursive path",p)}); }catch(e){}
+  return out;
+}
+// The Subjects screen's line for the Writing row: what would start, and what is on now (escaped).
+function svyWriteSub(kid,d){
+  const out=svyWritePlan(kid,d).map(function(x){ return esc(x.name); });
+  if(!d||d.subj.writing!=="ours") return out;
+  try{ const w=(typeof window!=="undefined"&&typeof window.haWrPathOf==="function")?window.haWrPathOf(kid):null; if(w) out.push("Writing path (on now, step "+esc(w.step)+")"); }catch(e){}
+  try{ const c=(typeof window!=="undefined"&&typeof window.haCursivePathOf==="function")?window.haCursivePathOf(kid):null; if(c) out.push("Cursive path (on now, step "+esc(c.step)+")"); }catch(e){}
+  return out;
+}
+// The plan screen, for a child whose grade is new (the unit list is only known after Save): one more sentence.
+function svyWriteAlso(kid,d){ const a=svyWritePlan(kid,d).map(function(x){ return esc(x.name); }); return a.length?' Also: '+a.join(", ")+'.':''; }
+const svyWriteStartPlan0=svyStartPlan;
+svyStartPlan=function(kid){ const out=svyWriteStartPlan0(kid);
+  try{ const d=_svy&&_svy.kids[kid]; if(d&&d.grade&&d.grade===d.was.grade) svyWritePlan(kid,d).forEach(function(x){ out.units.push(x.name); }); }catch(e){}
+  return out; };
+const svyWriteSave0=svySave;
+svySave=function(){ const r=svyWriteSave0();
+  try{ const S=_svy&&_svy.saved; if(r&&S&&S.by&&!S.wrote){ S.wrote=true;   // once, after the answers and the grade are saved
+    Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], rec=S.by[k]; if(!rec||!(d.grade&&d.start)) return;
+      svyWritePlan(k,d).forEach(function(x){ let p=null; try{ p=(x.key==="writing")?nbWrPathStart(k,svyWriteGrade(d)):nbCursiveStart(k,svyWriteGrade(d)); }catch(e){ p=null; }
+        if(p) rec.did.push("the "+x.name); }); });
+    svyDraw(); } }catch(e){}
+  return r; };
+// SVYWRITE (end)
 // SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
@@ -77895,6 +77937,26 @@ function nbWriteLinesCardHtml(kid){
       return '<button onclick="nbWriteLinesSet(\''+kid+'\',\''+o[0]+'\')" aria-pressed="'+on+'" title="'+esc(o[2])+'" style="min-height:36px;padding:5px 12px;border-radius:9px;border:1.5px solid '+(on?'#4338ca':'var(--border)')+';background:'+(on?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(on?'800':'600')+';cursor:pointer;'+F+'">'+esc(o[1])+'</button>'; }).join("")+'</div>'+
     '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">'+esc(WRITELINES.filter(o=>o[0]===cur)[0][1]+': '+WRITELINES.filter(o=>o[0]===cur)[0][2])+'. It shows the next time the notebook is built.</div></div>';
 }
+// 🧭 Started from Set up school (Adrienne 2026-12-26: "5th to 6th what do we need to do to get it higher" and "lets get new families
+// higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10: the survey lists Writing and handwriting as ours, but
+// picking it switched on no writing step). nbWrPathStartPlan(kid, grade) → {step, kept, label}: the step a child of that grade
+// starts on, the first step whose grade guide reaches the grade (1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th and up → 10; "start
+// where the writing is easy"). null for a child the path is already on for, and for Pre-K and Kindergarten (the steps start in
+// 1st grade). A step Mom saved before stands (kept). nbWrPathStart(kid, grade) switches it on through this block's own one-field
+// writes (Mom only, never in ?dryrun=1). Nothing calls it by itself: only Save on the survey, for a child with "Start these" ticked.
+const WRITEPATH_GRADE_STEP={"1":1,"2":3,"3":3,"4":6,"5":8,"6":10,"7":10,"8":10,"9":10,"10":10,"11":10,"12":10};
+function nbWrPathStartPlan(kid,grade){
+  if(!kid||nbWrPathOn(kid)) return null;
+  const st=WRITEPATH_GRADE_STEP[String(grade==null?"":grade)]; if(!st) return null;
+  const kept=nbWrPathSaved(kid).step!==undefined, step=kept?nbWrPathStep(kid):st;
+  let label=""; try{ const P=window.HoweNotebooks&&window.HoweNotebooks.writingPath, x=(P&&Array.isArray(P.steps))?P.steps.filter(q=>q.n===step)[0]:null; label=x?String(x.label||""):""; }catch(e){}
+  return {step:step,kept:kept,label:label};
+}
+function nbWrPathStart(kid,grade){
+  const p=nbWrPathStartPlan(kid,grade); if(!p) return null;
+  if(!p.kept&&!nbWrPathWrite(kid,"step",p.step)) return null;
+  return nbWrPathWrite(kid,"on",true)?p:null;
+}
 const nbWrPathAmCard0=nbAmPathCardHtml;
 nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid)+nbWriteLinesCardHtml(kid); };   // the cards sit right under the 🙋 About Me path card
 // WRITEPATH_END
@@ -77941,6 +78003,25 @@ function nbCursiveCardHtml(kid){
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when this step’s letters look right and join without stopping. Stay another week if it needs it; the words change each week.</div>';
   }
   return h+'</div>';
+}
+// 🧭 Started from Set up school (Adrienne 2026-12-26: "lets get new families higher"; the walk as a brand-new 5th–6th family,
+// 2026-12-25, row 10: picking Writing and handwriting as ours switched on no cursive). nbCursiveStartPlan(kid, grade) → {step, kept,
+// label} for a child whose writing is planned for 3rd to 6th grade (her rule 2026-12-24: Handwriting Without Tears is the guide; it
+// teaches cursive in 3rd grade, keeps it going in 4th, and has a book for 5th grade and up), starting on step 1, the first letters.
+// null for any other grade and for a child the path is already on for. A step Mom saved before stands (kept). nbCursiveStart
+// switches it on through this block's own one-field writes (Mom only, never in ?dryrun=1). Nothing calls it by itself: only Save
+// on the survey, for a child with "Start these" ticked.
+const NBCURSIVE_GRADES=["3","4","5","6"];
+function nbCursiveStartPlan(kid,grade){
+  if(!kid||nbCursiveOn(kid)||NBCURSIVE_GRADES.indexOf(String(grade==null?"":grade))<0) return null;
+  const kept=nbCursiveSaved(kid).step!==undefined, step=kept?nbCursiveStep(kid):1;
+  let label=""; try{ const P=window.HoweNotebooks&&window.HoweNotebooks.cursivePath, x=(P&&Array.isArray(P.steps))?P.steps.filter(q=>q.n===step)[0]:null; label=x?String(x.label||""):""; }catch(e){}
+  return {step:step,kept:kept,label:label};
+}
+function nbCursiveStart(kid,grade){
+  const p=nbCursiveStartPlan(kid,grade); if(!p) return null;
+  if(!p.kept&&!nbCursiveWrite(kid,"step",p.step)) return null;
+  return nbCursiveWrite(kid,"on",true)?p:null;
 }
 // The card sits right under the 📚 Ladders card: that card's builder is wrapped here, so no shared line of the Customize card changes.
 if(typeof nbLadderCardHtml==="function"){ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function(kid){ return nbCursiveLad0(kid)+nbCursiveCardHtml(kid); }; }
