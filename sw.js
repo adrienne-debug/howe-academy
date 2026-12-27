@@ -4,7 +4,13 @@
 // user is stuck on old code (the pain we kept hitting). With this SW active, the page is
 // always fetched fresh from the network when online; the cached copy is ONLY an offline
 // fallback. Everything else (Firebase, etc.) passes straight through — we never cache it.
-const CACHE = 'ha-shell-v1';
+// SWSITE_START — each site keeps its own offline copy (2026-12-27). Every family's site is a folder on one web address, and a
+// browser shares offline copies across the whole address. All of them used one name, 'ha-shell-v1', so the site opened last
+// overwrote the others: offline, the Howe app could open as another family's site. Now the site's folder is part of the name,
+// and a new worker clears only its OWN older copies. 'ha-shell-v1' is left alone: sites not updated yet still use it.
+const SITE = (() => { try { return new URL(self.registration.scope).pathname; } catch (e) { return '/'; } })();
+const CACHE = 'ha-shell-v2:' + SITE;
+// SWSITE_END
 const FALLBACK = 'ha-index-fallback';
 const CFG_FALLBACK = 'ha-family-config-fallback';   // FAMCFG_GUARD
 
@@ -38,8 +44,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     await self.clients.claim();               // control existing pages immediately
-    const keys = await caches.keys();          // drop any old cache buckets
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    const keys = await caches.keys();          // drop this site's own older copies, nobody else's (SWSITE)
+    await Promise.all(keys.filter(k => k !== CACHE && /^ha-shell-v\d+:/.test(k) && k.slice(k.indexOf(':') + 1) === SITE).map(k => caches.delete(k)));
   })());
 });
 
