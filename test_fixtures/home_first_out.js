@@ -1,0 +1,19 @@
+/*
+ * test_fixtures/home_first_out.js — 🏠 HOMEFIRST (a new family's first screen, 2026-12-27) taken out of a tree, for a test that rebuilds
+ * "the app before" from the tree itself: its block and its two marked lines. A tree without it is returned as it is; a change that is no
+ * longer found throws.   require("./test_fixtures/home_first_out.js").out(indexSrc)
+ */
+"use strict";
+function out(s) {
+  const a = s.indexOf("// HOMEFIRST_START"), end = "// HOMEFIRST_END\n", b = s.indexOf(end);
+  if (a < 0) return s;
+  if (b < a) throw new Error("home_first_out: the block's end is gone");
+  s = s.slice(0, a) + s.slice(b + end.length);
+  [[/  f\.noKids=!f\.roster\.length;[^\n]*\/\/ HOMEFIRST[^\n]*\n/, ""],
+   [/return typeof homeFirstHold==="function"&&homeFirstHold\(\);   \/\/ HOMEFIRST\n/, "return false;\n"]].forEach(function (c, i) {
+    if (s.split(c[0]).length !== 2) throw new Error("home_first_out: change " + i + " not found once");
+    s = s.replace(c[0], c[1]);
+  });
+  return s;
+}
+module.exports = { out, controlChain: "2026-12-29p" };
