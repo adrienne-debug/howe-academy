@@ -37574,6 +37574,17 @@ function rejectDayPoints(kid,d){                        // Mom → false claim, 
 // before the claim feature existed (spins with no claim path) must NEVER be retroactively
 // swept — that would wipe legitimately-earned points on first load.
 const FORFEIT_EPOCH=new Date(2026,6,6);                 // Jul 6 2026 (0-indexed month), launch guard
+// FORFEITASK_START — ⭐ a day's stars are forfeited only when the SERVER holds no claim (found 2026-12-27, looking for more saves like the
+// laundry roll's: a device saving by itself from an older copy). The sweep runs whenever a Schedule page is drawn and judged by the claims in
+// that device's memory. A tablet asleep since the afternoon never heard the child's claim that evening (or Mom's ✓), and on waking wrote
+// "forfeited" over it: the day's banked stars were gone until Mom restored them. Now it is a create-only save the server decides: any record
+// there already → nothing is written, and the claims listener brings that record. A real forfeit is the same record as before, and this
+// device shows it at once, as before.
+const _ffAsk={};   // asked and not answered yet (a device off line asks once, not at every draw)
+function _forfeitIfNone(kid,d,rec){ const wk=WK, p="pointClaims/"+kid+"/"+wk+"/"+d; if(_ffAsk[p]) return; _ffAsk[p]=true;
+  const mine=function(v){ if(!pointClaims[kid]) pointClaims[kid]={}; if(!pointClaims[kid][wk]) pointClaims[kid][wk]={}; pointClaims[kid][wk][d]=v; }; mine(rec);
+  try{ db.ref(p).transaction(function(cur){ return cur?undefined:rec; },function(err,won,snap){ delete _ffAsk[p]; const v=(!err&&!won&&snap&&snap.val)?snap.val():null; if(v) mine(v); },false); }catch(e){ delete _ffAsk[p]; } }
+// FORFEITASK_END
 function forfeitSweep(){
   // pointClaimsLoaded: NEVER sweep before the claims listener has delivered — a boot-time
   // sweep against the empty map rewrites forfeits over real claimed/cashed records.
@@ -37589,7 +37600,7 @@ function forfeitSweep(){
       const earned=getKidDayPoints(kid,d);
       if(earned<=0) return;
       if(getPointClaim(kid,d)) return;                 // any status already → leave it
-      _setPointClaim(kid,d,{status:"forfeited",earned,forfeitedTs:nowTs()});
+      _forfeitIfNone(kid,d,{status:"forfeited",earned,forfeitedTs:nowTs()});   // FORFEITASK
     });
   });
 }
