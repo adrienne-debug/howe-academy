@@ -11965,7 +11965,7 @@ function renderScheduleBreakCard(brk){
     const md=r.toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"});
     resumeTxt=days<=1?"Back tomorrow":("Back "+wkday+", "+md);
   }
-  return '<div style="padding:52px 24px;text-align:center;display:flex;flex-direction:column;align-items:center">'+
+  return ((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")/*LL_BRKCARD*/+'<div style="padding:52px 24px;text-align:center;display:flex;flex-direction:column;align-items:center">'+
     '<div style="font-size:64px;line-height:1;margin-bottom:14px">'+emoji+'</div>'+
     '<div style="font-family:\'Fraunces\',serif;font-size:27px;font-weight:700;color:var(--text);margin-bottom:4px">'+esc(nm)+'</div>'+
     '<div style="font-size:13px;font-weight:800;color:#1a6b5a;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px">'+scope+'</div>'+
@@ -17841,7 +17841,7 @@ function hhCleanPanelHTML(who,iso,dn,title){
 function hhCleanDayBtnHTML(dayName){ if(typeof momHere==="function"&&!momHere()) return ""; const iso=(typeof calDateForWeekDay==="function")?calDateForWeekDay(dayName):null; if(!iso) return ""; return '<button class="bo-btn" onclick="hhCleanDayToggle(\''+iso+'\')" title="Pause school today and put the house list on every page">🧽 Cleaning day</button>'; }
 function hhCleanCardHTML(){
   const iso=_todayStr(), dn=(typeof mdTodayName==="function")?mdTodayName():_todayDay; const mom=(typeof momHere==="function")&&momHere(); const k=(typeof kcKid!=="undefined"&&kcKid&&ROSTER.indexOf(kcKid)>=0)?kcKid:"";
-  let h='<div style="padding:28px 16px 8px;text-align:center"><div style="font-size:56px;line-height:1;margin-bottom:10px">🧽</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:700">Cleaning day</div>'
+  let h=((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")/*LL_BRKCARD, cleaning day*/+'<div style="padding:28px 16px 8px;text-align:center"><div style="font-size:56px;line-height:1;margin-bottom:10px">🧽</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:700">Cleaning day</div>'
     +'<div style="font-size:13px;font-weight:800;color:#166534;text-transform:uppercase;letter-spacing:.6px;margin:4px 0 10px">School is paused today</div>'
     +'<div style="font-size:13px;color:var(--muted);max-width:320px;margin:0 auto 12px">'+(k?'Your house list is below — tap each job when it’s done.':'Each kid’s list is on their own page and in Kids’ Corner; yours is on Home Base.')+'</div>'
     +(mom?'<button class="bo-btn" onclick="hhCleanDayToggle(\''+iso+'\')">Not a cleaning day after all</button>':'')+'</div>';
@@ -20539,6 +20539,12 @@ function llMyDayLaundryHTML(who){ let h=""; who=who==="dad"?"dad":"mom";
 function llKidIso(dn){ if(!dn) return null; if(typeof _todayDay==="string"&&dn===_todayDay) return llToday();
   return ((typeof lwDateISO==="function")?lwDateISO(dn):null)||((typeof calDateForWeekDay==="function")?calDateForWeekDay(dn):null); }
 // LL_KIDBREAK_END
+// LL_BRKCARD_START — 🧺 "Your laundry" on a break day too (her ask 2026-12-27, the laundry double check). On a break a child's page draws the
+// break card in place of the school day, and the 🧺 Your laundry card is drawn inside the school day, so it was gone: today's load still had
+// its Start / Fold rows on the lists, but clothes washed on an EARLIER day and waiting in the basket were nowhere on the child's page (live
+// 12/27: Lincoln's, washed 12/26). The same card, above the break card, today only, one child's page. Nothing of theirs → as before.
+function llBrkKidHTML(){ try{ return (typeof kid==="string"&&kid&&kid!=="all"&&kid!=="mom"&&typeof day!=="undefined"&&day===_todayDay)?llKidCardHTML(kid,_todayDay):""; }catch(e){ return ""; } }
+// LL_BRKCARD_END
 // 🧒 the kid's derived "🧺 Your laundry" card (their Day page, after the 🏡 House card). Only the loads this kid runs that day.
 function llKidCardHTML(kid,dayName){ if(!laundryLine||!Object.keys(laundryLine).length||llPeople().indexOf(kid)<2) return "";
   const iso=llKidIso(dayName), t=llToday(); if(!iso||iso<t) return "";   // LL_KIDBREAK
