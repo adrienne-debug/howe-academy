@@ -16,12 +16,13 @@ let BASE=process.env.BASE_HTML;
 if(!BASE){ try{ const t=path.join(os.tmpdir(),"house_parity_base_"+process.pid+".html"); fs.writeFileSync(t,cp.execSync("git show origin/main:index.html",{cwd:__dirname,maxBuffer:64<<20,stdio:["ignore","pipe","ignore"]})); BASE=t; }catch(e){ BASE=null; } }
 console.log("(base: "+(BASE||"none — git show failed; comparing off with no switch at all on this branch")+")");
 const MON="2026-11-16";
-const strip=t=>{ const o=JSON.parse(JSON.stringify(t)); delete o.houseDay; if(!BASE&&o.household&&o.household.meta) delete o.household.meta.engine; return o; };   // no base: the switch node itself is the one difference
+const isCv=l=>/^settings\/codeVersion/.test(l.path);   // CVFLEET (2026-12-27): the page's own version stamp is not part of the comparison
+const strip=t=>{ const o=JSON.parse(JSON.stringify(t)); delete o.houseDay; if(o.settings){ delete o.settings.codeVersion; delete o.settings.codeVersionBuild; if(!Object.keys(o.settings).length) delete o.settings; } if(!BASE&&o.household&&o.household.meta) delete o.household.meta.engine; return o; };   // no base: the switch node itself is the one difference
 const tick=(d,slot,kid,label)=>d.run("(function(){ const s=rtStepsFor('"+slot+"','"+kid+"',false,day)||[]; const i=s.findIndex(function(x){ return x&&x.label==="+JSON.stringify(label)+"&&x.cad!=='none'; }); if(i<0) return -1; "+(slot==="morning"?"toggleMorningStep('"+kid+"',i)":"toggleRtStep('"+slot+"','"+kid+"',i)")+"; return i; })()");
 // the script of taps; each step returns a snapshot
 async function script(o){
   const w=await W.world({mode:o.mode,index:o.index}); const A=w.boot("A","devA",{mom:true}), B=w.boot("B","devB"); await w.flush();
-  const snaps=[]; const snap=async(name)=>{ await w.flush(); snaps.push({name,lists:JSON.stringify(W.lists(B)),mom:JSON.stringify(W.lists(A,{days:["monday"]})),tree:JSON.stringify(strip(w.db.tree.root)),writes:w.db.log.map(l=>l.op+" "+l.path+" "+(l.keys||[]).join(",")).join("\n")}); };
+  const snaps=[]; const snap=async(name)=>{ await w.flush(); snaps.push({name,lists:JSON.stringify(W.lists(B)),mom:JSON.stringify(W.lists(A,{days:["monday"]})),tree:JSON.stringify(strip(w.db.tree.root)),writes:w.db.log.filter(l=>!isCv(l)).map(l=>l.op+" "+l.path+" "+(l.keys||[]).join(",")).join("\n")}); };
   await w.at(2026,11,16,7,0); await snap("Mon 7:00 open");
   tick(B,"morning","kid_a","Brush teeth"); tick(B,"morning","kid_a","Feed the fish"); tick(B,"morning","kid_a","Make your bed"); await snap("morning ticks (health, animal, house)");
   await w.at(2026,11,16,16,30);
