@@ -76463,6 +76463,21 @@ nbSetupRowHtml=function(kid){
   try{ if(h&&h.indexOf('onclick="nbSetupGo(')>=0&&nbowWill(kid)){ const add=" It also puts the Morning Notebook on "+esc(cap(kid))+"’s week, about "+nbowMin(kid)+" minutes each school day."; h=h.replace(". Nothing already printed changes,",function(){ return "."+add+" Nothing already printed changes,"; }); } }catch(e){}
   return h;
 };
+// 🧒 Pre-K and Kindergarten (the walk again as brand-new families, 2026-12-26, her go that day: "and lets get new families
+// higher"). The set-up survey starts a Pre-K or K child through 🌱 Start first units (pkuGo), not through nbSetupGo: their
+// daily notebook is on by itself, so there is no ✨ tap to hang the step above on. The walk's Pre-K and K family finished the
+// survey, tapped "Take me there", and "🗓 Start our school weeks" answered "First put one daily thing on a child's week"; the
+// card practice sheet does not count as one. So the 🌱 tap gets the same step, by the same nbowAdd (a child who has a Morning
+// Notebook is left alone, Mom only, nothing in ?dryrun=1), and its small print says so before the tap.
+if(typeof pkuGo==="function"&&typeof pkuRowHtml==="function"){
+  const nbowPkGo0=pkuGo, nbowPkRow0=pkuRowHtml;
+  pkuGo=function(kid){ const r=nbowPkGo0(kid); if(r===true){ try{ nbowAdd(kid); }catch(e){} } return r; };
+  pkuRowHtml=function(kid){
+    let h=nbowPkRow0(kid);
+    try{ if(h&&h.indexOf('onclick="pkuGo(')>=0&&nbowWill(kid)){ const add=" It also puts the Morning Notebook on "+esc(cap(kid))+"’s week, about "+nbowMin(kid)+" minutes each school day."; h=h.replace(", a few new cards at a time.",function(m){ return m+add; }); } }catch(e){}
+    return h;
+  };
+}
 // NBONWEEK_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
