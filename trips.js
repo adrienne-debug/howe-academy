@@ -588,7 +588,9 @@ function tpDateAdd(){
 }
 function tpDateTick(id){const x=((tpData.dates||{})[tpTid]||{})[id];if(!x)return;put({["trips/dates/"+tpTid+"/"+id+"/done"]:x.done?null:true});draw();}
 function tpDateOnSet(id,v){const x=((tpData.dates||{})[tpTid]||{})[id];if(!x||!isIso(v))return;put({["trips/dates/"+tpTid+"/"+id+"/on"]:v});draw();}
-function tpDateDel(id){if(!((tpData.dates||{})[tpTid]||{})[id])return;put({["trips/dates/"+tpTid+"/"+id]:null});draw();}
+function tpDateDel(id){   // one tap takes it off; ↩ Undo puts the same date back, on the trip it came from
+  const tid=tpTid,x=((tpData.dates||{})[tid]||{})[id];if(!x)return;const was=clone(x);if(put({["trips/dates/"+tid+"/"+id]:null})===false)return;draw();
+  if(typeof toastUndo==="function")toastUndo("Removed "+(was.t||"the date"),()=>{if(!trip(tid)||((tpData.dates||{})[tid]||{})[id])return;put({["trips/dates/"+tid+"/"+id]:was});draw();});}
 function tpPasteOpen(){tpPaste="";tpPasteMsg="";draw();}
 function tpPasteClose(){tpPaste=null;tpPasteMsg="";draw();}
 function tpPasteF(v){tpPaste=v;}
