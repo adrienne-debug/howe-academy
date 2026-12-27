@@ -63017,7 +63017,7 @@ function uaApplyAttach(plan){
 function uaAttachHtml(u,kid,esc,btn){
   const V=uaAttachView, name=cap(kid);
   if(!V||V.kid!==kid||V.unitId!==u.id) return '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(name)+'</span><button onclick="uaAttachOpen(\''+esc(u.id)+'\',\''+esc(kid)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">\u{1F517} Hook up '+esc(name)+'</button></div>';
-  const P=V.plan, S=P.sum||{}, li=t=>'<li style="margin:3px 0">'+t+'</li>', list=a=>a.map(x=>esc(String(x).replace(/<\/?u>/g,""))).join(", ");   // HOOKSTART: an underlined word prints as a word, not as <u> marks
+  const P=V.plan, S=P.sum||{}, li=t=>'<li style="margin:3px 0">'+t+'</li>', plain=x=>esc(String(x).replace(/<\/?u>/g,"")), list=a=>a.map(plain).join(", ");   // HOOKSTART: an underlined word prints as a word, not as <u> marks
   let h='<div style="font-size:12.5px;font-weight:800;color:#1f2937;margin-bottom:6px">Hook up '+esc(name)+' to '+esc(u.title||u.id)+'</div>';
   if(V.msg) h+='<div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px">'+esc(V.msg)+'</div>';
   if(!P.ok) return h+'<div style="font-size:11.5px;color:#374151;line-height:1.5">'+esc(P.why)+'</div><div style="margin-top:8px"><button onclick="uaAttachClose()" style="'+btn("#fff","var(--muted)","var(--border)")+'">Close</button></div>';
@@ -63036,7 +63036,7 @@ function uaAttachHtml(u,kid,esc,btn){
   h+=li('Not touched: the cards '+esc(name)+' already has, '+(S.styled&&S.styled.length?'the card style and start count of every deck '+esc(name)+' already has':'the deck’s card style, how many start at a time')+', the answers, the notebook, every other kid.');
   h+='</ul>';
   if(S.reorderable&&S.reorderable.length){ const fams=_ustCards(u,S.stage).filter(c=>c._dk===S.reorderable[0]).map(c=>c.family).filter((f,ix,a)=>f&&a.indexOf(f)===ix).slice(0,3); h+='<label style="display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#374151;line-height:1.4;margin-top:6px;cursor:pointer"><input type="checkbox"'+(P.opts&&P.opts.pathOrder?' checked':'')+' onchange="uaAttachReorder(this.checked)" style="margin-top:2px"><span>New '+list(S.reorderable)+' cards in the path’s order from here'+(fams.length?' ('+list(fams)+'…)':'')+'. Off: they keep coming in '+esc(name)+'’s list order.</span></label>'; }   // 🏛🌐 GEOADOPT (Q4)
-  h+='<details style="margin-top:6px"><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">'+P.writes.length+' saved changes</summary><div style="font-size:10.5px;color:#374151;line-height:1.45;margin-top:4px;max-height:220px;overflow:auto">'+P.writes.map(w=>esc(w.what)).join('<br>')+'</div></details>';
+  h+='<details style="margin-top:6px"><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">'+P.writes.length+' saved changes</summary><div style="font-size:10.5px;color:#374151;line-height:1.45;margin-top:4px;max-height:220px;overflow:auto">'+P.writes.map(w=>plain(w.what)).join('<br>')+'</div></details>';
   h+='<div style="display:flex;gap:6px;margin-top:9px"><button onclick="uaApplyAttach(uaAttachView&&uaAttachView.plan)" style="'+btn("#2d6a4f","#fff","#2d6a4f")+'">✓ Yes, hook up '+esc(name)+'</button><button onclick="uaAttachClose()" style="'+btn("#fff","var(--muted)","var(--border)")+'">Cancel</button></div>';
   if(typeof _dryRun==="function"&&_dryRun()) h+='<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run — Yes writes nothing.</div>';
   return h;
