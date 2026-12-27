@@ -24042,6 +24042,85 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var o = Object.assign({}, out); delete o.dyReasonDone; return o;
   };
   // NBDAYWORK_END
+  // NB_TESTPREP_START — ✏️ "Language practice" for 1st and 2nd grade: the two rungs the Language ladder was missing (Adrienne
+  // 2026-12-27, "Build test prep": one Test prep switch that starts each child at their grade, "plus that missing level" — the
+  // language questions in the yearly tests' format began at 3rd grade). ladders/language.json now has a 1st-grade rung (three
+  // choices, one of them wrong) and a 2nd-grade rung (three choices and "(No mistake)"), 125 questions each, every one written
+  // for this ladder (ladders/src/g1_conv_bank.json, g2_conv_bank.json; tools/gen_skill_ladders.js). The Word of the day ladder
+  // still starts at 3rd grade.
+  //  • The level: 1st grade starts on g1, 2nd grade on g2 (LADDER_GRADE_LEVEL.language), and the ladder walks on into 3rd grade.
+  //  • Where it prints: the 📚 1st–2nd grade library notebook — ONE page a week, "Language practice", after its last page: the
+  //    week's questions (one for each school day, the ladder's own week), big type, a line to write it the right way. A grown-up
+  //    may read each one aloud. The answers and rules are on a page in the parent copy. The page never shows the answer.
+  //    The 3rd-grade-and-up notebooks keep their Daily skills page (NBSKILL), byte for byte; a child's own notebook is untouched.
+  //  • The place saves as the other Daily skills ladders' do (out.skillCursors.language → index.html NBSKILL_WIRE).
+  //  • Off until Mom turns it on (index.html TESTPREP: the 📝 Test prep switch, or the Ladders card).
+  var TPY_BANDS = { "1-2": 1 };
+  var TPY_OK = typeof skWeek === "function" && typeof rsInsert === "function" && !!LADDER_GRADE_LEVEL.language;   // a tree without the Daily skills ladders or the puzzles page: nothing here switches on
+  if (TPY_OK) { LADDER_GRADE_LEVEL.language["1"] = "g1"; LADDER_GRADE_LEVEL.language["2"] = "g2"; }
+  function tpyPrintsBand(band) { return TPY_OK && !!TPY_BANDS[band]; }
+  var tpyPages0 = nbLadReadPages;   // the Ladders card's question "does this child's notebook print this ladder?": + Language in the 1st–2nd library notebook
+  nbLadReadPages = function (kid, opt) {
+    var r = tpyPages0(kid, opt);
+    try { var g = pkSpec(kid, opt || {}) ? null : nbGen(kid, opt || {}); if (r && g && g.lib && tpyPrintsBand(g.lib)) r = Object.assign({}, r, { language: true }); } catch (e) {}
+    return r;
+  };
+  function tpyWeek(ctx, band, days) { return tpyPrintsBand(band) ? skWeek(ctx, "language", days) : null; }
+  var TPY_KIND = { SP: "Spelling: which word is spelled wrong?", CP: "Capital letters: which part has a mistake?", US: "Saying it right: which part has a mistake?" };
+  function tpyBox(L, x, n) {
+    var it = x.item, T = lbT(), L5 = "ABCDE";
+    var ch = it.c.map(function (c, k) {
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:' + LB_INK + ';"><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;border:2px solid ' + T.GM + ';border-radius:50%;font-size:13px;font-weight:800;color:' + T.GD + ';">' + L5.charAt(k) + '</span><span>' + lbEsc(c) + '</span></div>';
+    }).join("");
+    return lbCard('<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px;"><span style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:' + T.GD + ';line-height:1;">' + n + '</span>' +
+        '<span style="font-size:' + (L.small + 1) + 'px;font-weight:800;color:' + LB_INK + ';">' + lbEsc(TPY_KIND[it.type] || it.text) + '</span></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px 26px;">' + ch + '</div>' +
+      '<div style="display:flex;align-items:flex-end;gap:8px;margin-top:4px;font-size:' + L.small + 'px;font-weight:700;color:' + T.GM + ';"><span style="flex-shrink:0;">Write it the right way:</span><span style="flex:1;border-bottom:1.5px solid ' + T.GL + ';height:' + L.line + 'px;"></span></div>');
+  }
+  function tpySpan(w) { var a = w.items[0], b = w.items[w.items.length - 1]; return lbEsc(a.label) + " · " + (a.num === b.num ? "question " + a.num : "questions " + a.num + "–" + b.num) + " of " + a.of; }
+  // The child's page: the week's questions, numbered.
+  function tpyPage(o, w) {
+    var L = lbLv("1-2");
+    var body = lbCard('<div style="font-size:' + L.text + 'px;font-weight:700;color:' + LB_INK + ';line-height:1.4;">Do one each day. Circle the letter of the one that is <b>wrong</b>. Then write it the right way.' +
+        (w.items.some(function (x) { return x.item.c.indexOf("(No mistake)") >= 0; }) ? ' If nothing is wrong, circle <b>(No mistake)</b>.' : '') + '</div>') + '\n' +
+      w.items.map(function (x, i) { return tpyBox(L, x, i + 1); }).join("\n") + '\n<div style="flex:1;min-height:0;"></div>\n';
+    return lbPage("Language practice — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Language practice", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Language practice", "Week " + o.wn + " · " + tpySpan(w)]);
+  }
+  // The parent page: each answer with its rule.
+  function tpyKey(o, w) {
+    var T = lbT(), rows = w.items.map(function (x, i) {
+      var it = x.item;
+      return '<div style="padding:5px 0;border-bottom:1px solid ' + T.GP + ';font-size:11.5px;line-height:1.45;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">' + (i + 1) + '.</b> <b>' + lbEsc(it.ans) + ' — ' + lbEsc(it.c["ABCDE".indexOf(it.ans)] || "") + '</b>' +
+        (it.rule ? ' · <span style="color:' + LB_MUTED + ';">' + lbEsc(it.rule) + '</span>' : '') + '</div>';
+    }).join("");
+    return lbPage("Language practice — answers — Week " + o.wn, "Parent guide · for the grown-up", "Language practice — answers", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      lbCard(lbLabel("How to use this page") + '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">These are in the format of the yearly tests. You may read each one aloud while your child looks at the page; for a capital-letter question, let your child look closely at the letters. Check together. If an answer is off, read the rule together and let your child find the mistake again.</div>') + '\n' +
+      lbCard(lbLabel(tpySpan(w)) + rows) + '\n<div style="flex:1;min-height:0;"></div>\n',
+      ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // The 1st–2nd library notebook, with the page after its last page and the answers after the parent copy's last page (the way
+  // the Thinking puzzles page joins, rsInsert) — generateLibrary itself is not edited. Nothing on, or another band → unchanged.
+  // This block sits after NBDAYWORK on purpose: that wrapper puts the day's puzzle and number question on the daily page and
+  // builds the rest with those ladders held back; this one must see the week before anything is held. The 1st–2nd daily page
+  // is already full (sight word, puzzle, number question), so Language is one page for the week, not one more box a day.
+  var tpyLib0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    var out = tpyLib0(ctx, band), w = null;
+    if (!tpyPrintsBand(band) || !out || typeof out.student !== "string") return out;
+    try {
+      var c = ctx || {}, G = c.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+      var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+      w = tpyWeek(c, band, days);
+      if (!w) return out;
+      var kid = String(c.nbKid || ""), o = { name: String(c.kidName || c.nbKidName || cap(kid) || "Student").trim() || "Student", grade: nbLvWord(c, LB_BAND_WORD[band] || "", "long"),
+        wn: parseInt(String(c.weekNum == null ? "" : c.weekNum).replace(/\D/g, ""), 10) || 1, weekDates: c.weekDates || "" };
+      var res = Object.assign({}, out, { student: rsInsert(out.student, nbTag(c, tpyPage(o, w), "week", "✏️ Language practice")) });   // named picture first: it prints every week and is not one of the pages that take turns
+      if (typeof out.parent === "string" && out.parent) res.parent = rsInsert(out.parent, tpyKey(o, w));
+      if (w.cursor) res.skillCursors = Object.assign({}, out.skillCursors || {}, { language: w.cursor });   // the 1st–2nd notebook has no Daily skills page, so this is its only one
+      return res;
+    } catch (e) { return out; }
+  };
+  // NB_TESTPREP_END
   // NBSHORT_START — ⏱ "Short practice": a 📚 library notebook cut down to the day's practice, for a child who is in school all day
   // and does a little extra at home (Andrew 2026-12-18: "would these notebooks be ideal for a family who has a kid in public school
   // or private school and just wants to do a little extra help at home"; his "ok go" the same day to the plan's first piece, "a short

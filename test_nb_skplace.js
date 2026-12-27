@@ -34,7 +34,7 @@ ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const TYPES = { ben: "lib12", cat: "lib34", sam: "lib78", zara: "g4" };
 const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
 const NB = load(SRC), OLD = load(BASE), L = NB.ladders, LO = OLD.ladders;
-const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = JSON.parse(rd("ladders/language.json")), RJ = JSON.parse(rd("ladders/reasoning.json")), NJ = JSON.parse(rd("ladders/number_thinking.json")), AJ = JSON.parse(rd("ladders/read_and_answer.json"));
+const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = require("./test_fixtures/testprep_out.js").lang(JSON.parse(rd("ladders/language.json"))) /* 📝 TESTPREP (2026-12-27, test_testprep.js): the 1st- and 2nd-grade Language rungs and the Test prep switch — taken out first */, RJ = JSON.parse(rd("ladders/reasoning.json")), NJ = JSON.parse(rd("ladders/number_thinking.json")), AJ = JSON.parse(rd("ladders/read_and_answer.json"));
 
 console.log("(b) nothing else moves");
 {
