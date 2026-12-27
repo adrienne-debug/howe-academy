@@ -26651,6 +26651,7 @@ function renderGrocery(el){
     +(grFromDad?'':'<button onclick="grRcptOpen()" style="margin:7px 0 0 6px;padding:7px 12px;border-radius:9px;border:1.5px solid #6B4C93;background:#f5f3ff;color:#5b21b6;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">📸 Read a receipt</button>')
     +((!grFromDad&&grWeekNeeds().length)?'<div><button onclick="grNeedsOpen()" style="margin-top:7px;padding:7px 12px;border-radius:9px;border:1.5px solid #ea580c;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🍽 This week\'s meals need '+grWeekNeeds().length+' — check</button></div>':'')
     +(grFromDad?'':'<div><button onclick="grPreShopOpen()" style="margin-top:7px;padding:9px 14px;border-radius:9px;border:1.5px solid #b91c1c;background:#fef2f2;color:#b91c1c;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">🛒 Pre-shop check — the next 7 days</button></div>')   // PRESHOP
+    +((typeof grCameBtnHTML==="function")?grCameBtnHTML(sid):'')   // ALLCAME: one tap after a delivery or pickup
     +grShelfHTML(grFromDad?"dad":"list")
     +((sid==='all'&&grSortCount())?grQsBtnHTML():'');
   let any=false;
@@ -28272,6 +28273,90 @@ function grCheckoutDraw(){
   grPop(h);
 }
 function grCoSet(k,v){ if(!_grCo) return; _grCo[k]=v; if(k==="other") _grCo.budget=v?null:grBudgetDefault(); grCheckoutDraw(); }
+// ALLCAME_START — 📦 It all came: one button after a delivery or a pickup (meals walk 2026-12-27; her yes the same day: "go ahead and
+//   start those builds"). An order that comes to the door meant tapping every circle, turning on Store mode, then Checkout: 26 taps for
+//   23 things. That is the step a busy week skips, and a skipped one leaves the list and the pantry wrong for good.
+//   Now: 📦 It all came → a sheet with everything on the list ticked (to get and in the cart) → ✅. Untick what didn't come: it stays
+//   on the list. Everything ticked goes through grDoneRun, the same path Checkout takes (pantry, buy history, staples back to ✅ have, the
+//   trip and its budget, Recently cleared), so nothing about a normal shop changes. ↩ Undo puts the list, pantry and staples back.
+//   Mom, or Dad on his page (grGate, as Checkout). ?dryrun=1 shows the sheet and changes nothing.
+//   GR_SNAP: the undo behind it. grSnapTake() copies the lists a run may touch; grSnapDiff() keeps only the entries the run changed;
+//   grSnapUndo() writes those entries back, one path each, and leaves alone any that someone changed since.
+let _grCame=null;       // the open sheet: {sid, off:{key:true}, total}
+let _grCameUndo=null;   // {diff, n, ts} — the last run on this device, until a reload
+function grSnapSets(){   // [path, live object]
+  const iso=_todayStr(), more=[];
+  try{ if(typeof lrStaples!=="undefined"&&lrStaples) more.push(["supplies/staples",lrStaples]);   // BUYLINK: a school supply bought ticks the Sunday list
+    if(typeof lrWk==="function"&&typeof supplies!=="undefined"&&supplies){ more.push([lrWk()+"/supplies",supplies]); if(typeof lrTicksNext!=="undefined"&&lrTicksNext) more.push([lrWk(1)+"/supplies",lrTicksNext]); } }catch(e){}
+  return [["kitchen/grocery/items",grData.items],["kitchen/grocery/vchk",grData.vchk],["kitchen/grocery/vpaid",grData.vpaid],["kitchen/grocery/cleared",grData.cleared],
+    ["kitchen/grocery/putaway",grData.putaway],["kitchen/grocery/trips",grData.trips],["kitchen/grocery/prices",grData.prices],["kitchen/grocery/mem",grData.mem],["kitchen/grocery/stores",grData.stores],
+    ["kitchen/pantry",kitPantry],["kitchen/staples",kitStaples],["kitchen/buyLog/"+iso,kitBuyLog[iso]]].concat(more);
+}
+function grSnapKey(v){   // the same entry reads the same whatever order its fields came back in
+  if(v===null||v===undefined) return ""; if(typeof v!=="object") return JSON.stringify(v);
+  return "{"+Object.keys(v).sort().map(k=>{ const x=grSnapKey(v[k]); return (x===""||x==="{}")?"":k+":"+x; }).filter(Boolean).join(",")+"}";
+}
+function grSnapTake(sets){ const out={}; sets.forEach(x=>{ out[x[0]]=JSON.parse(JSON.stringify(x[1]||{})); }); return out; }
+function grSnapDiff(before,sets){   // [{path,key,was,now}] — was/now null = not there
+  const out=[]; sets.forEach(x=>{ const a=before[x[0]]||{}, b=x[1]||{}, ks={}; Object.keys(a).concat(Object.keys(b)).forEach(k=>{ ks[k]=1; });
+    Object.keys(ks).forEach(k=>{ if(grSnapKey(a[k])!==grSnapKey(b[k])) out.push({path:x[0],key:k,was:a[k]===undefined?null:a[k],now:b[k]===undefined?null:JSON.parse(JSON.stringify(b[k]))}); }); });
+  return out;
+}
+function grSnapUndo(diff,sets){   // → how many entries were left because they changed since
+  const by={}; sets.forEach(x=>{ by[x[0]]=x[1]; }); let left=0; const d=(typeof db!=='undefined'&&db&&!_dryRun())?db:null;
+  diff.forEach(e=>{ const o=by[e.path]; if(!o||grSnapKey(o[e.key])!==grSnapKey(e.now)){ left++; return; }
+    if(e.was===null) delete o[e.key]; else o[e.key]=JSON.parse(JSON.stringify(e.was));
+    if(d){ const ref=d.ref(e.path+"/"+e.key); if(e.was===null) ref.remove(); else ref.set(e.was); } });
+  return left;
+}
+function grSnapSave(){ grSave(); [["ha_kit_pantry",kitPantry],["ha_kit_staples",kitStaples],["ha_kit_buylog",kitBuyLog]].forEach(x=>{ try{ HA_LS.setItem(x[0],JSON.stringify(x[1])); }catch(e){} }); }
+function grCameRows(sid){   // everything the list shows for this store, to get and in the cart
+  const out=[], g=grGroups(sid||"all"); GR_SECS.map(x=>x[0]).forEach(sec=>(g[sec]||[]).forEach(r=>out.push({key:r.id?"i:"+r.id:"v:"+r.key,name:r.name,q:r.q,sec:sec})));
+  return out;
+}
+function grCameBtnHTML(sid){
+  if(typeof grBig!=="undefined"&&grBig) return '';   // in the store the circles and 🧾 Checkout do this
+  const n=grCameRows(sid).length, u=_grCameUndo; let h='';
+  if(n) h+='<div><button onclick="grCameOpen(\''+esc(sid||"all")+'\')" style="margin-top:7px;padding:9px 14px;border-radius:9px;border:1.5px solid #3A7D44;background:#f0fdf4;color:#166534;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">📦 It all came</button></div>';
+  if(u) h+='<div style="font-size:12px;color:#475569;margin-top:8px">📦 '+u.n+' thing'+(u.n===1?'':'s')+' came home. <button onclick="grCameUndo()" style="border:none;background:none;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;padding:6px 4px;font-family:\'DM Sans\',sans-serif">↩ Undo</button></div>';
+  return h;
+}
+function grCameOpen(sid){ grGate(function(){
+  if(!grCameRows(sid).length){ mwToast("Nothing on the list"); return; }
+  _grCame={sid:sid||"all",off:{},total:""}; grCameDraw();
+}); }
+function grCameTick(key,on){ if(!_grCame) return; if(on) delete _grCame.off[key]; else _grCame.off[key]=true; grCameDraw(); }
+function grCameDraw(){
+  const C=_grCame; if(!C) return grPopClose();
+  const rows=grCameRows(C.sid), n=rows.filter(r=>!C.off[r.key]).length, left=rows.length-n, where=C.sid==="all"?"":" from "+grStoreName(C.sid);
+  let h='<div style="font-weight:800;font-size:16px">📦 It all came'+esc(where)+'</div><div style="font-size:12.5px;color:#64748b;margin:2px 0 8px">Untick anything that didn\'t come. It stays on your list.</div>'
+    +'<button onclick="grCameGo()"'+(n?'':' disabled')+' style="'+GR_BTN+'border:none;background:'+(n?'#3A7D44':'#cbd5e1')+';color:#fff;margin:0 0 8px">✅ '+(left?n+' came, '+left+' didn\'t':(n===1?'It came':'Got all '+n))+'</button><div style="border-top:1px solid #eef2f0">';
+  rows.forEach(r=>{ const on=!C.off[r.key];
+    h+='<label style="display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 2px;border-bottom:1px solid #eef2f0;cursor:pointer"><input type="checkbox" '+(on?'checked ':'')+'onchange="grCameTick(\''+esc(r.key)+'\',this.checked)" style="width:20px;height:20px;flex:0 0 auto">'
+      +'<span style="flex:1;min-width:0;font-size:13.5px;font-weight:700'+(on?'':';color:#94a3b8')+'">'+esc(r.name)+(r.q?' <span style="color:#3A7D44">'+esc(r.q)+'</span>':'')+(on?'':' <span style="font-weight:600;font-size:12px">stays on the list</span>')+'</span></label>'; });
+  h+='</div><label style="display:block;font-size:12px;color:#64748b;font-weight:700;margin-top:10px">What it cost, if you want it counted<input type="text" inputmode="decimal" value="'+esc(C.total)+'" placeholder="$ (optional)" oninput="_grCame.total=this.value" style="width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-weight:700;font-family:\'DM Sans\',sans-serif"></label>'
+    +'<button onclick="_grCame=null;grPopClose()" style="'+GR_BTN+'border:none;background:#f1f5f9;color:#334155">Cancel</button>';
+  grPop(h);
+}
+function grCameGo(){ grGate(function(){
+  const C=_grCame; if(!C) return; const rows=grCameRows(C.sid), came=rows.filter(r=>!C.off[r.key]); if(!came.length) return;
+  _grCame=null; grPopClose();
+  if(_dryRun()){ mwToast("Practice mode: nothing was changed"); return; }
+  const before=grSnapTake(grSnapSets()), d=(typeof db!=='undefined'&&db)?db:null;
+  rows.forEach(r=>{ const id=r.key.slice(2), on=!C.off[r.key];   // grDoneRun takes what is in the cart, so the ticks decide that first
+    if(r.key[0]==="i"){ const it=grData.items[id]; if(!it) return; if(on){ if(!it.done){ it.done=true; it.doneTs=Date.now(); } } else if(it.done){ delete it.done; delete it.doneTs; if(d) d.ref('kitchen/grocery/items/'+id).update({done:null,doneTs:null}); } }
+    else if(on) grData.vchk[id]=true; else if(grData.vchk[id]){ delete grData.vchk[id]; if(d) d.ref('kitchen/grocery/vchk/'+id).remove(); } });
+  grDoneRun(C.sid,grMoney(C.total),{house:{},freeze:{},budget:grBudgetDefault()});
+  _grCameUndo={diff:grSnapDiff(before,grSnapSets()),n:came.length,ts:Date.now()};
+  if(typeof toastUndo==="function") toastUndo("📦 "+came.length+" came home and "+(came.length===1?"is":"are")+" in the pantry",grCameUndo);
+  grRepaint();
+}); }
+function grCameUndo(){ grGate(function(){
+  const u=_grCameUndo; if(!u) return; _grCameUndo=null;
+  const left=grSnapUndo(u.diff,grSnapSets()); grSnapSave();
+  mwToast(left?"↩ Put back. "+left+" thing"+(left===1?" was":"s were")+" changed since, so "+(left===1?"it stays":"they stay")+" as "+(left===1?"it is":"they are"):"↩ Back on the list, as it was"); grRepaint();
+}); }
+// ALLCAME_END
 function grCheckoutGo(){
   const C=_grCo; if(!C) return;
   const total=grMoney(C.total);
