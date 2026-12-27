@@ -307,7 +307,7 @@ console.log("\n── 8. ✕ Clear in the dinner picker clears only the dinner �
   const B=world({plan:JSON.parse(J(plan)),base:true}); B.run("kitDinPickOpen('"+MON+"','sheet')"); B.writes.length=0; B.run("kitRotPickClear()");
   ok("(before this block the same tap set the whole day to its stamp — b/l/s gone)", J(B.plan()[MON])===J({fromRot:{d:{id:"fall",wk:0,dow:0}}})&&B.pw()[0][0]==="set");
   W.writes.length=0; W.run("kitAssign('"+MON+"',null)");
-  ok("the Meals page week-list ✕ Clear is unchanged (whole day, stamp kept)", J(W.plan()[MON])===J({fromRot:{d:{id:"fall",wk:0,dow:0}}})&&W.pw()[0][0]==="set");
+  ok("kitAssign(iso,null) itself is unchanged (whole day, stamp kept) — the week list stopped using it, see test_kit_clear_day.js", J(W.plan()[MON])===J({fromRot:{d:{id:"fall",wk:0,dow:0}}})&&W.pw()[0][0]==="set");
   W.mom=false; W.run("kitPlan['"+TUE+"']={mid:'m2',b:{mid:'m4'}}"); W.writes.length=0; W.run("grSyncDinClear('"+TUE+"')");
   ok("a kid's screen can't clear a dinner", W.writes.length===0&&W.plan()[TUE].mid==="m2");
 }

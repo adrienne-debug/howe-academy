@@ -56,16 +56,16 @@ console.log("\n── …and lands the moment the device is idle ──");
   w.idle(); w.timers[0][0]();
   ok("a newer version arriving while waiting replaces the pending one", w.reloads.length === 1 && /_cv=333/.test(w.reloads[0]), w.reloads);
 }
-console.log("\n── a kiosk left busy for 30 minutes still gets the deploy ──");
+console.log("\n── a kiosk left busy and untouched for 4 hours still gets the deploy (CVFLEET 2026-12-27; was 30 minutes) ──");
 {
   const w = world({ overlays: [{ style: { display: "flex" } }] }); w.call("haCvReloadWhenIdle(222)");
   w.tick(29 * 60 * 1000); w.timers[0][0]();
   ok("29 minutes busy → still waiting", w.reloads.length === 0);
-  w.tick(2 * 60 * 1000); w.timers[0][0]();
-  ok("31 minutes busy → reloads anyway", w.reloads.length === 1);
+  w.tick(212 * 60 * 1000); w.timers[0][0]();
+  ok("241 minutes busy and untouched → reloads anyway", w.reloads.length === 1);
 }
 console.log("\n── wiring ──");
-ok("the codeVersion listener defers through haCvReloadWhenIdle", /if\(sessionStorage\.getItem\("ha_cv_reload"\)===String\(remote\)\) return;\s*haCvReloadWhenIdle\(remote\);/.test(src));
+ok("the version watch defers through haCvReloadWhenIdle", /function haCvSync\(\)\{[\s\S]*?haCvReloadWhenIdle\(v\)/.test(src) && !/settings\/codeVersion"\)\.on\("value",s=>\{/.test(src));   // CVFLEET (2026-12-27): which number counts is test_cv_fleet.js
 ok("no other immediate location.replace on a version mismatch remains", (src.match(/u\.searchParams\.set\("_cv",remote\); location\.replace\(u\.href\);/g) || []).length === 1);
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -10,7 +10,7 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
-const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const SRC = require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) fills the nearly empty pages this test uses to show two sharing a sheet: taken out first, so the sharing rule is tested as it was built (it still serves every thin page part 2 does not fill)
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
 const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\s\/\/ .*$/gm, "");
