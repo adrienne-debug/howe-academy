@@ -11965,7 +11965,7 @@ function renderScheduleBreakCard(brk){
     const md=r.toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"});
     resumeTxt=days<=1?"Back tomorrow":("Back "+wkday+", "+md);
   }
-  return '<div style="padding:52px 24px;text-align:center;display:flex;flex-direction:column;align-items:center">'+
+  return ((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")/*LL_BRKCARD*/+'<div style="padding:52px 24px;text-align:center;display:flex;flex-direction:column;align-items:center">'+
     '<div style="font-size:64px;line-height:1;margin-bottom:14px">'+emoji+'</div>'+
     '<div style="font-family:\'Fraunces\',serif;font-size:27px;font-weight:700;color:var(--text);margin-bottom:4px">'+esc(nm)+'</div>'+
     '<div style="font-size:13px;font-weight:800;color:#1a6b5a;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px">'+scope+'</div>'+
@@ -17843,7 +17843,7 @@ function hhCleanPanelHTML(who,iso,dn,title){
 function hhCleanDayBtnHTML(dayName){ if(typeof momHere==="function"&&!momHere()) return ""; const iso=(typeof calDateForWeekDay==="function")?calDateForWeekDay(dayName):null; if(!iso) return ""; return '<button class="bo-btn" onclick="hhCleanDayToggle(\''+iso+'\')" title="Pause school today and put the house list on every page">🧽 Cleaning day</button>'; }
 function hhCleanCardHTML(){
   const iso=_todayStr(), dn=(typeof mdTodayName==="function")?mdTodayName():_todayDay; const mom=(typeof momHere==="function")&&momHere(); const k=(typeof kcKid!=="undefined"&&kcKid&&ROSTER.indexOf(kcKid)>=0)?kcKid:"";
-  let h='<div style="padding:28px 16px 8px;text-align:center"><div style="font-size:56px;line-height:1;margin-bottom:10px">🧽</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:700">Cleaning day</div>'
+  let h=((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")/*LL_BRKCARD, cleaning day*/+'<div style="padding:28px 16px 8px;text-align:center"><div style="font-size:56px;line-height:1;margin-bottom:10px">🧽</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:700">Cleaning day</div>'
     +'<div style="font-size:13px;font-weight:800;color:#166534;text-transform:uppercase;letter-spacing:.6px;margin:4px 0 10px">School is paused today</div>'
     +'<div style="font-size:13px;color:var(--muted);max-width:320px;margin:0 auto 12px">'+(k?'Your house list is below — tap each job when it’s done.':'Each kid’s list is on their own page and in Kids’ Corner; yours is on Home Base.')+'</div>'
     +(mom?'<button class="bo-btn" onclick="hhCleanDayToggle(\''+iso+'\')">Not a cleaning day after all</button>':'')+'</div>';
@@ -20224,7 +20224,7 @@ function _llProjectRaw(fromIso,nDays,closeToday){ const Q=llStateAt(fromIso), ou
 function llProjectNow(nDays){ return llProject(llToday(),nDays,llNowMin()>=LL_SWEEP_MIN); }
 // The roll, saved: once a day is behind us, write where the line stands so the fold stays short. It is the fold — every device gets the
 // same answer — so two devices writing it agree. Only once the line has been set up (anything saved under laundryLine).
-function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; const today=llToday(); if(laundryLine.asOf&&laundryLine.asOf>=today) return;
+function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; const today=llToday(); if(laundryLine.asOf&&laundryLine.asOf>=today){ _llRollU=null; /* LL_ROLLSAFE: the line is already on today — a roll still waiting to save is out of date */ return; }
   const fresh=llHomeFresh(), s=llStateAt(today).state(); laundryLine.carry=s.carry; laundryLine.next=s.next; laundryLine.asOf=today; if(fresh) laundryLine.homeFrom=today; llStore();
   if(Object.keys(s.credit).length) laundryLine.credit=s.credit; else delete laundryLine.credit;
   const u={carry:s.carry.length?s.carry:null,next:s.next,asOf:today,credit:Object.keys(s.credit).length?s.credit:null}; if(fresh) u.homeFrom=today;
@@ -20232,7 +20232,22 @@ function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; co
   if(laundryLine.more) Object.keys(laundryLine.more).forEach(function(d){ if(d<today){ delete laundryLine.more[d]; u["more/"+d]=null; } });   // LL_ROUND: a past day's extra washes are history
   if(laundryLine.round&&s.rleft){ if(s.rleft.length){ laundryLine.round.left=s.rleft; u["round/left"]=s.rleft; } else { delete laundryLine.round; u.round=null; } }   // LL_ROUND: the round shrinks as its loads go in; empty = over
   { const LG=laundryLine.log||{}; Object.keys(llOnce()).forEach(function(id){ if(Object.keys(LG).some(function(d){ return d<today&&LG[d]&&LG[d][id]; })){ delete laundryLine.once[id]; u["once/"+id]=null; } }); llStore(); }   // ☑️ washed → off the list
-  llWrite(u); }
+  llRollSave(today,u); }   // LL_ROLLSAFE
+// LL_ROLLSAFE_START — 🧺 the day's roll never saves an older copy over the plan (found 2026-12-27, in her ask "double check that everything is
+// working properly"). The live incident: at 11:12 AM her catch-up round stood with its "washed yesterday" notes; by 11:56 the line's waiting
+// list and those notes were back to how they stood the night before, so two loads washed on Saturday were planned again for Wednesday. The
+// roll saves by itself on the first look at a new day, from the copy in that device's memory. A device that slept through her changes still
+// held yesterday's; Firebase keeps such a save and sends it when the device is back online, on top of whatever was changed since.
+// Now the roll asks the server first: one claim a day on laundryLine/rolled (a transaction, which waits for the server's own value).
+// Somebody rolled today already → nothing is saved. The claim is won → it saves the roll of the copy this device holds THEN, which is the
+// server's (the listener is caught up before a waiting claim is answered). Won and never saved (the device closed) → nothing is lost: every
+// device folds the days since asOf in memory, as always, and tomorrow's roll saves them. Nothing on screen waits for any of this.
+let _llRollU=null, _llRollBusy=false;   // the newest roll this device worked out and has not saved
+function llRollSave(today,u){ _llRollU={day:today,u:u}; if(!(typeof _lbWrite==="function"&&_lbWrite())) return;
+  const ref=db.ref("laundryLine/rolled"); if(typeof ref.transaction!=="function"){ _llRollU=null; llWrite(u); return; }
+  if(_llRollBusy) return; _llRollBusy=true;
+  ref.transaction(function(cur){ return (cur&&cur>=today)?undefined:today; },function(err,won){ _llRollBusy=false; const r=_llRollU; if(err||!won||!r||r.day!==today) return; _llRollU=null; llWrite(r.u); },false); }
+// LL_ROLLSAFE_END
 function llMomGo(go){ if(typeof momHere==="function"&&momHere()) go(); else if(typeof kitPinGate==="function") kitPinGate(go,"The laundry line is set by Mom."); }
 function llWrite(upd){ if(typeof _lbWrite==="function"&&_lbWrite()) db.ref("laundryLine").update(upd); }   // multi-path, targeted keys only
 function llEnsureItems(upd){ if(!(laundryLine.items&&Object.keys(laundryLine.items).length)){ const d=llDefaultItems(); laundryLine.items=d; Object.keys(d).forEach(function(id){ upd["items/"+id]=d[id]; }); } if(!laundryLine.asOf){ laundryLine.asOf=llToday(); upd.asOf=laundryLine.asOf; } }   // first edit writes the six defaults, one path each
@@ -20526,6 +20541,12 @@ function llMyDayLaundryHTML(who){ let h=""; who=who==="dad"?"dad":"mom";
 function llKidIso(dn){ if(!dn) return null; if(typeof _todayDay==="string"&&dn===_todayDay) return llToday();
   return ((typeof lwDateISO==="function")?lwDateISO(dn):null)||((typeof calDateForWeekDay==="function")?calDateForWeekDay(dn):null); }
 // LL_KIDBREAK_END
+// LL_BRKCARD_START — 🧺 "Your laundry" on a break day too (her ask 2026-12-27, the laundry double check). On a break a child's page draws the
+// break card in place of the school day, and the 🧺 Your laundry card is drawn inside the school day, so it was gone: today's load still had
+// its Start / Fold rows on the lists, but clothes washed on an EARLIER day and waiting in the basket were nowhere on the child's page (live
+// 12/27: Lincoln's, washed 12/26). The same card, above the break card, today only, one child's page. Nothing of theirs → as before.
+function llBrkKidHTML(){ try{ return (typeof kid==="string"&&kid&&kid!=="all"&&kid!=="mom"&&typeof day!=="undefined"&&day===_todayDay)?llKidCardHTML(kid,_todayDay):""; }catch(e){ return ""; } }
+// LL_BRKCARD_END
 // 🧒 the kid's derived "🧺 Your laundry" card (their Day page, after the 🏡 House card). Only the loads this kid runs that day.
 function llKidCardHTML(kid,dayName){ if(!laundryLine||!Object.keys(laundryLine).length||llPeople().indexOf(kid)<2) return "";
   const iso=llKidIso(dayName), t=llToday(); if(!iso||iso<t) return "";   // LL_KIDBREAK
