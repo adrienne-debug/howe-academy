@@ -1485,6 +1485,22 @@ In `STARTER_UNITS`, above `const WR_ATTACH_KIDS=["ellis","lincoln"];   // step 4
 //     words later. Never written: mastery/ellis (cards), cat_modes, notebookSettings, any other kid.
 ```
 
+## HOOKSTART
+
+In `UNITATTACH` (`uaPlanAttach`), 2026-12-27. Found while turning on the January units: two hook-ups saved 46 grammar cards with no
+answer, and a deck brand new to the child never began.
+
+- **Answers.** The two grammar hook-up rows (Language Arts: Next Steps and Upper Steps) carry `backs:true` like the others. A front
+  with a period or slash saves its back under its coded key (`haKey`), where `mastGetDef` looks. A back already saved is never replaced.
+- **First cards.** A deck the child has no card in and nothing on their list for starts its first cards on Yes, up to the child's own
+  "new at a time" for it (else the deck's `introCap`, else 3): the same card "+ Kid" makes, at new indexes after every card there is.
+  Auto-pull only fires when a learning card of the same deck graduates, so without this the deck waited for good.
+- **Starts nothing:** a deck the child has a card in or on their list, a held deck (`cat_hold`), a deck its book opens (`cat_gate`), a row
+  without `fill`, and a quiz/flip deck whose style the hook-up does not set.
+- **Not a repair.** A child already hooked up is not changed; Mom starts a waiting deck in Mastery ▸ Settings ▸ Decks.
+- **SUYES** (`suHtml`, `suShow`): more than 4 new stages fold to one line, and opening "＋ Add the new stages" scrolls the plan into view.
+- Test: `test_hook_start.js`, which also checks that every hook-up row leaves each added card with an answer.
+
 ## UNITATTACH
 
 In `STARTER_UNITS`, above `const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,f` (44 lines, verbatim):

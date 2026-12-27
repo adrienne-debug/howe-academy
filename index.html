@@ -62409,8 +62409,11 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Start step 1: Lucy on the Math Fluency path …"). WRATTACH made general: the stock paths (_ustApply / unitEnroll) overwrite
 // cat_modes / cat_intro_max / definitions — not safe for a kid whose cards already exist. UA_ATTACH = one row per step (Lucy,
 // Ellis, Lincoln, Julian). uaPlanAttach is pure; unit cards match by kid + deck + EXACT prompt (never by name alone — two units
-// share "Real Science-4-Kids"). Writes only enrolled, kidStage and appended bank entries — never a card, cat_modes, cat_intro_max,
-// definitions, notebookSettings or another kid; only on Mom's "Yes", never in ?dryrun=1, the plan rebuilt and matched.
+// share "Real Science-4-Kids"). Writes only enrolled, kidStage and appended bank entries — never a card he has, cat_modes,
+// cat_intro_max, definitions, notebookSettings or another kid; only on Mom's "Yes", never in ?dryrun=1, the plan rebuilt and matched.
+// HOOKSTART (2026-12-27, found hooking up the January units): a deck BRAND NEW to the kid (no card, nothing in their list) starts
+// its first cards, up to its "new at a time", as "+ Kid" does (_ustApply). Auto-pull only fires when a learning card of that same
+// deck graduates, so such a deck never began. A deck the kid already has, or one held or opened by a book, is left as it was.
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
@@ -62461,7 +62464,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
     S.added.push(c.name); addedIn[c._dk].push(c.name); S.addedByDeck[c._dk]=(S.addedByDeck[c._dk]||0)+1;
     // 🏛🌐 GEOADOPT backs: a word with no saved back gets the path's (as the stock enroll would) unless the code's back is already
     // the same — so a capital (the code's own back) writes nothing, and a back the kid has saved is never replaced
-    if(spec.backs&&c.def!=null&&!savedDefs[c.name]&&((typeof MAST_VOCAB_DEFS!=="undefined")&&MAST_VOCAB_DEFS[String(c.name).toLowerCase()])!==String(c.def)&&(typeof mastDefKeyOk!=="function"||mastDefKeyOk(c.name))){
+    if(spec.backs&&c.def!=null&&!savedDefs[c.name]&&!(typeof haKey==="function"&&savedDefs[haKey(c.name)])&&((typeof MAST_VOCAB_DEFS!=="undefined")&&MAST_VOCAB_DEFS[String(c.name).toLowerCase()])!==String(c.def)&&(typeof haKey==="function"||typeof mastDefKeyOk!=="function"||mastDefKeyOk(c.name))){   // HOOKSTART: a front with a period or slash saves its back too, under its coded key (haKey), where mastGetDef looks
       W("mastery/"+kid+"_settings/definitions/"+(typeof haKey==="function"?haKey(c.name):c.name),String(c.def),"saves the back of "+c.name); S.backsAdded.push(c.name); } });
   // 📜 USHIST newDeckStyle: a deck new to the kid (no card, no list, no saved style) gets the path's style, start count and How-to.
   if(spec.newDeckStyle){ S.styled=[]; const kst=masteryData[kid+"_settings"]||{}, hk=k=>(typeof haKey==="function"?haKey(k):k), sp="mastery/"+kid+"_settings/";
@@ -62471,6 +62474,15 @@ function uaPlanAttach(unitId,kid,ts,opts){
       const t=(typeof STARTER_HOWTO!=="undefined")&&STARTER_HOWTO[d];
       if(t&&!((kst.cat_instructions||{})[d])&&!((kst.cat_instructions_kid||{})[d])){ W(sp+"cat_instructions/"+hk(d),t.main,"the How-to note for "+d); W(sp+"cat_instructions_kid/"+hk(d),t.kid,"the kid’s How-to line for "+d); }
       S.styled.push(d); }); }
+  // HOOKSTART: the first cards of a deck new to the kid, appended after every card there is — the same card "+ Kid" makes
+  if(spec.fill){ const kst=masteryData[kid+"_settings"]||{}, raw=masteryData[kid]||[], ids=new Set(items.map(i=>i&&i.id));
+    let at=Object.keys(raw).reduce((m,k)=>/^\d+$/.test(k)?Math.max(m,Number(k)+1):m,0);
+    dks.forEach(d=>{ if(items.some(i=>i&&i.subject===d)||(full[d]||[]).length||(kst.cat_hold||{})[d]||(kst.cat_gate||{})[d]) return;
+      if(((deckOf[d]||{}).mode||"flash")!=="flash"&&(S.styled||[]).indexOf(d)<0&&!(kst.cat_modes||{})[d]) return;   // a deck whose card style this hook-up does not set would never flip
+      const own=(kst.cat_intro_max||{})[d], capN=own!=null?own:((deckOf[d]||{}).introCap||3);
+      cards.filter(c=>c._dk===d).slice(0,capN).forEach(c=>{ const b=kid.slice(0,3)+"_"+_ustSlug(c.name); let id=b,n=2; while(ids.has(id)) id=b+"_"+(n++); ids.add(id);
+        const card={id,subject:d,type:d.toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1}; if(c.def!=null) card.answer=String(c.def);
+        W("mastery/"+kid+"/"+(at++),Object.assign(card,{status:"introduction",tier:"daily",tally_dots:0}),"starts "+c.name+" in "+d); (S.starts=S.starts||{})[d]=((S.starts||{})[d]||[]).concat(c.name); }); }); }
   // 🏛🌐 GEOADOPT reorder (Q4): offered when the path's order differs from the kid's list; written only with the checkbox on.
   const reordered={};
   if(spec.reorder){ S.reorderable=[]; dks.forEach(d=>{ const list=(full[d]||[]).concat(addedIn[d]).filter((n,ix,a)=>a.indexOf(n)===ix), path=cards.filter(c=>c._dk===d).map(c=>c.name);
@@ -62479,7 +62491,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
     S.reorderable.push(d);
     if(opts&&opts.pathOrder){ reordered[d]=order; W("mastery/"+kid+"_bank_order/"+(typeof haKey==="function"?haKey(d):d),order,"new "+d+" cards come in the path’s order from here"); } }); }
   // What would start next: the auto-pull reads the list in order (gate applied) and skips what's a card already.
-  dks.forEach(d=>{ const el=eligible(d), notLive=n=>!liveNames[d].has(n);
+  dks.forEach(d=>{ const el=eligible(d), notLive=n=>!liveNames[d].has(n)&&((S.starts||{})[d]||[]).indexOf(n)<0;
     S.next10Before=S.next10Before.concat(el.filter(notLive).slice(0,10));
     S.next10After=S.next10After.concat((reordered[d]||el.concat(addedIn[d])).filter(notLive).slice(0,10)); });
   P.ok=true; return P;
@@ -62510,15 +62522,16 @@ function uaAttachHtml(u,kid,esc,btn){
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Here’s everything it does. Nothing is written until you tap Yes.</div><ul style="font-size:11.5px;color:#374151;line-height:1.45;padding-left:18px;margin:0">';
   h+=li(esc(name)+'’s <b>'+S.liveKept+' '+list(S.decks)+' card'+(S.liveKept===1?'':'s')+' stay exactly as they are</b> — same progress, same due days, nothing redone. Not one is written.');
   h+=li('Marker: <b>Stage '+S.stage+' · '+esc(S.label)+'</b> — '+S.onLadder+' of '+S.total+' on the ladder, '+S.learning+' learning.');
-  h+=li(S.added.length?'Adds <b>'+S.added.length+'</b> stage words to the list, after what’s already there. They start only as room opens, in the path’s order.':'Adds nothing to the list — every stage word is already there.');
+  h+=li(S.added.length?'Adds <b>'+S.added.length+'</b> stage words to the list, after what’s already there. '+(S.starts?'Except for the cards below that start now, they':'They')+' start only as room opens, in the path’s order.':'Adds nothing to the list — every stage word is already there.');
   h+=li(JSON.stringify(S.next10Before)===JSON.stringify(S.next10After)?'The next new cards don’t change: '+list(S.next10After)+'.':'Next new cards: '+list(S.next10After)+' (today: '+list(S.next10Before)+').');
+  Object.keys(S.starts||{}).forEach(d=>{ const a=S.starts[d]; h+=li('<b>'+esc(d)+'</b> is new to '+esc(name)+', so its first '+(a.length===1?'card starts':'<b>'+a.length+'</b> cards start')+' now: '+list(a)+'. The next ones come as those are learned.'); });   // HOOKSTART
   if(S.backDiffers.length) h+=li('<b>'+S.backDiffers.length+' answer'+(S.backDiffers.length>1?'s':'')+' differ'+(S.backDiffers.length>1?'':'s')+'</b> from the path’s and stay as they are: '+list(S.backDiffers.slice(0,5))+(S.backDiffers.length>5?' …':'')+'.');
   if(S.earlier) h+=li(S.earlier+' card'+(S.earlier===1?'':'s')+' from earlier stages stay exactly as they are too.');
   if(S.later) h+=li(S.later+' card'+(S.later===1?'':'s')+' from later stages of the path stay exactly as they are too — they count when '+esc(name)+' gets there.');   // 🏛🌐 GEOADOPT
   if(S.backsAdded&&S.backsAdded.length) h+=li('Saves the back of <b>'+S.backsAdded.length+'</b> new word'+(S.backsAdded.length===1?'':'s')+' that '+(S.backsAdded.length===1?'has':'have')+' none yet. A back '+esc(name)+' already has is never replaced.');   // 🏛🌐 GEOADOPT
   if(S.stray.length) h+=li('Not part of this stage, left as they are: '+list(S.stray)+'.');
   if(S.styled&&S.styled.length) h+=li('New to '+esc(name)+': <b>'+list(S.styled)+'</b> — '+(S.styled.length===1?'its':'their')+' card style, how many start at a time and the How-to note are set the path’s way.');   // 📜 USHIST
-  h+=li('Not touched: the cards, '+(S.styled&&S.styled.length?'the card style and start count of every deck '+esc(name)+' already has':'the deck’s card style, how many start at a time')+', the answers, the notebook, every other kid.');
+  h+=li('Not touched: the cards '+esc(name)+' already has, '+(S.styled&&S.styled.length?'the card style and start count of every deck '+esc(name)+' already has':'the deck’s card style, how many start at a time')+', the answers, the notebook, every other kid.');
   h+='</ul>';
   if(S.reorderable&&S.reorderable.length){ const fams=_ustCards(u,S.stage).filter(c=>c._dk===S.reorderable[0]).map(c=>c.family).filter((f,ix,a)=>f&&a.indexOf(f)===ix).slice(0,3); h+='<label style="display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#374151;line-height:1.4;margin-top:6px;cursor:pointer"><input type="checkbox"'+(P.opts&&P.opts.pathOrder?' checked':'')+' onchange="uaAttachReorder(this.checked)" style="margin-top:2px"><span>New '+list(S.reorderable)+' cards in the path’s order from here'+(fams.length?' ('+list(fams)+'…)':'')+'. Off: they keep coming in '+esc(name)+'’s list order.</span></label>'; }   // 🏛🌐 GEOADOPT (Q4)
   h+='<details style="margin-top:6px"><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">'+P.writes.length+' saved changes</summary><div style="font-size:10.5px;color:#374151;line-height:1.45;margin-top:4px;max-height:220px;overflow:auto">'+P.writes.map(w=>esc(w.what)).join('<br>')+'</div></details>';
@@ -66635,7 +66648,7 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // card stays as it is too (strayOk); the stage-1 cards he lacks join the end of his lists (fill); the Grammar Practice deck is new
 // to him, so it gets the path's card style (newDeckStyle). No row once Language Arts was grown (LAGROW) for him: that step moved
 // nine of his grammar words onto First Language Lessons cards, and this hook-up would start those nine again as new cards.
-if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAN_ID]={ get ellis(){ return (typeof laGrowRetired==="function"&&laGrowRetired("ellis",LAN_TERMS_DECK))?undefined:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAN_ID]={ get ellis(){ return (typeof laGrowRetired==="function"&&laGrowRetired("ellis",LAN_TERMS_DECK))?undefined:{stage:1,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
 // LANEXT_END
 // LAUPPER_START — 📘 Language Arts: Upper Steps — the 5th and 6th grade grammar that comes AFTER Language Arts: Next Steps
 // (Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age group to close th egaps please do for
@@ -66750,7 +66763,7 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // later copy of the unit put another deck in stage 1). The stage-1 cards join the end of his lists (fill); the practice deck is
 // new to him, so it gets the path's card style (newDeckStyle). No row once Language Arts was grown (LAGROW) for him: that
 // step retires his whole Grammar list, and the path would start those 24 words again as new cards when he reached them.
-if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAU_ID]={ get lincoln(){ return (typeof laGrowRetired==="function"&&laGrowRetired("lincoln",LAU_TERMS_DECK))?undefined:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAU_ID]={ get lincoln(){ return (typeof laGrowRetired==="function"&&laGrowRetired("lincoln",LAU_TERMS_DECK))?undefined:{stage:1,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
 // LAUPPER_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
@@ -68635,7 +68648,10 @@ function suPlan(unitId,ts){
 }
 let suView=null;   // {unitId, plan, msg} while the panel is open
 function _suRe(){ const el=(typeof document!=="undefined")&&document.getElementById("content"); if(el) renderUnits(el); }
-function suOpen(unitId){ if(!momHere()) return; suView={unitId,plan:suPlan(unitId),msg:""}; if(typeof openUnit==="function") openUnit(unitId); else _suRe(); }
+function suOpen(unitId){ if(!momHere()) return; suView={unitId,plan:suPlan(unitId),msg:""}; if(typeof openUnit==="function") openUnit(unitId); else _suRe(); suShow(); }
+// SUYES (2026-12-27): the plan sits low on the unit's page and listed every stage, so its Yes was about two screens down (28 stages
+// on First Vocabulary). A long stage list folds to one line, and opening the plan brings it into view.
+function suShow(){ try{ const p=document.getElementById("su-panel"); if(p&&p.scrollIntoView) p.scrollIntoView({block:"center"}); }catch(e){} }
 function suClose(){ suView=null; _suRe(); }
 function suApply(plan){
   if(!momHere()||!plan||!plan.ok) return false;
@@ -68667,12 +68683,13 @@ function suHtml(u,esc){
   if(!V){ const n=suPending(u); if(!n) return "";
     return '<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap"><span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">\u{1F195} The path grew<div style="font-size:10.5px;font-weight:600;color:var(--muted)">This unit has more in the app than your copy. Nothing changes until you look and say yes.</div></span><button onclick="suOpen(\''+esc(u.id)+'\')" style="'+_suBtn("#fff","#1f2937","var(--border)")+'">\uFF0B Add the new stages ('+_suLabel(n)+')</button></div>'; }
   const P=V.plan, S=P.sum||{}, li=t=>'<li style="margin:3px 0">'+t+'</li>';
-  let h='<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border)"><div style="font-size:12.5px;font-weight:800;color:#1f2937;margin-bottom:6px">Add the new stages to '+esc(u.title||u.id)+'</div>';
+  let h='<div id="su-panel" style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border)"><div style="font-size:12.5px;font-weight:800;color:#1f2937;margin-bottom:6px">Add the new stages to '+esc(u.title||u.id)+'</div>';
   if(V.msg) h+='<div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px">'+esc(V.msg)+'</div>';
   if(!P.ok) return h+'<div style="font-size:11.5px;color:#374151;line-height:1.5">'+esc(P.why)+'</div><div style="margin-top:8px"><button onclick="suClose()" style="'+_suBtn("#fff","var(--muted)","var(--border)")+'">Close</button></div></div>';
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Here’s everything it does. Nothing is written until you tap Yes.</div><ul style="font-size:11.5px;color:#374151;line-height:1.45;padding-left:18px;margin:0">';
   S.decks.forEach(d=>{ h+=li(d.isNew?'Adds the <b>'+esc(d.key)+'</b> deck — <b>'+d.added+'</b> card'+(d.added===1?'':'s')+'.':'<b>'+esc(d.key)+'</b>: <b>'+d.added+'</b> new card'+(d.added===1?'':'s')+', after the '+d.had+' already there.'); });
-  S.stages.forEach(s=>{ h+=li('Adds <b>Stage '+s.n+' · '+esc(s.label)+'</b>.'); });
+  const stLi=S.stages.map(s=>li('Adds <b>Stage '+s.n+' · '+esc(s.label)+'</b>.')).join("");
+  h+=S.stages.length>4?li('Adds <b>'+S.stages.length+' new stages</b>.<details><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">See the stages</summary><ul style="padding-left:18px;margin:0">'+stLi+'</ul></details>'):stLi;   // SUYES
   const word={readyAt:"‘ready’ number",weeklyFrom:"weekly-review start",label:"name"};
   S.settings.forEach(s=>{ h+=li('New '+(word[s.k]||s.k)+' for <b>Stage '+s.n+'</b> · '+esc(s.label)+': <b>'+esc(s.to)+'</b>'+(s.from===undefined?'':' (was '+esc(s.from)+')')+'.'); });
   S.kept.forEach(s=>{ h+=li('Stage '+s.n+'’s '+(word[s.k]||s.k)+' is '+esc(s.mine)+' here — kept as it is (the path says '+esc(s.code)+').'); });
