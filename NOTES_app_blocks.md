@@ -4010,3 +4010,17 @@ the first page and `GFL_NEXT` px for each further one; the rest prints on a page
 - A list that fits is one page, byte for byte as before. Print only: nothing is saved.
 - A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
 - Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
+
+## AASPAST
+
+In `mastBankEligible` (the lesson gate) and `nbSpellCtx`, 2026-12-27, getting the All About Spelling unit ready for Level 5.
+
+- A card's `ch` is its lesson in its own book. When a child's next level is a new subject with plain lesson numbers, the gate read
+  Level 4's Lesson 31 against Level 5's Lesson 1: every Level 4 phonogram, rule and sound card not started yet was shut, and the
+  ones past the new book's last lesson never opened. `aasPastNames` opens the earlier levels' cards when the linked book is clearly
+  the current level's own book (its lessons say that level, or its name ends in it). Anything else keeps the old rule.
+- The notebook's Spelling page said "Lesson 0" on the review days before a new book's Lesson 1; those days now show no lesson number.
+- Reads only. Test `test_aas_past_level.js`; fixture `test_fixtures/aas_past_out.js`.
+- **To add a level's cards:** put its rows in `AAS_DATA` (p, r, s, w: level, lesson, name, back or sentence, Rule Breaker; words by
+  first appearance only), raise `starterVer` on `all_about_spelling` by one, and change `test_aas_unit.js`'s "only 1–4 have cards".
+  Families that already have the unit get the cards by Mom's ＋ Add the new stages tap; no child's list, stage or progress is written.

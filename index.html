@@ -92883,8 +92883,33 @@ function mastBankEligible(kid,cat){
   let cust=masteryData[kid+"_custom_items"]||[]; if(!Array.isArray(cust)) cust=Object.values(cust);
   const chOf={};
   cust.forEach(c=>{ if(c&&c.cat===cat&&c.ch!=null&&c.ch!=="") chOf[c.name]=Number(c.ch); });
-  return all.filter(n=>!(n in chOf)||chOf[n]<=upto);
+  const past=(g.subject&&typeof aasPastNames==="function")?aasPastNames(kid,cat,g.subject):null;   // 📘 AASPAST: a finished level's cards stay open
+  return all.filter(n=>!(n in chOf)||chOf[n]<=upto||(past&&past.has(n)));
 }
+// AASPAST_START — 📘 a finished level's cards stay open in the next book (found 2026-12-27 getting ready for Level 5: her ask that a
+// child finishing AAS 4 goes on to Level 5). A card's ch is its lesson in ITS book. When the next level is a NEW subject whose
+// lessons are plain numbers ("Lesson 1", "L1 …"), the gate read Level 4's Lesson 31 against Level 5's Lesson 1, so every Level 4
+// phonogram, rule and sound card the kid hadn't started was shut, and those past the new book's last lesson never opened again.
+// Now: on a cardLessons unit, when the kid's linked book is clearly the CURRENT level's own book (its lessons say that level, or
+// its name ends in it: "AAS 5" on Level 5), cards of the earlier levels are open. Any other book (one book for every level, a
+// name with no number) keeps the old rule. Reads only. Test: test_aas_past_level.js.
+function _aasBookLevel(kid,sk){
+  const s=(((typeof currData!=="undefined"&&currData||{}).subjects||{})[kid]||{})[sk]; if(!s) return null;
+  const lv=new Set(); (s.lessonSeq||[]).forEach(t=>{ const m=/^L(\d+)-\d+\b/.exec(String(t==null?"":t).trim()); if(m) lv.add(+m[1]); });
+  if(lv.size) return lv.size===1?[...lv][0]:null;
+  const st=(typeof _unbStem==="function")?(_unbStem(s.display)||_unbStem(sk)):null; return st?st.n:null;
+}
+function aasPastNames(kid,cat,sk){
+  try{
+    const us=(typeof unitStudies!=="undefined"&&unitStudies)||{};
+    for(const id of Object.keys(us)){ const u=us[id], ks=u&&u.cardLessons&&(u.kidStage||{})[kid];
+      if(!ks||ks.subject!==sk||!(ks.stage>1)) continue;
+      const d=(u.decks||[]).find(x=>x&&x.key===cat); if(!d||_aasBookLevel(kid,sk)!==ks.stage) return null;
+      return new Set((d.cards||[]).filter(c=>c&&c.stage<ks.stage).map(c=>c.name)); }
+  }catch(e){}
+  return null;
+}
+// AASPAST_END
 // ── RS4K_GATE_END ──
 let mastFlipped=false;
 function mastFlip(){ mastFlipped=!mastFlipped; mastFlipKey=mastSlideKeyNow; _mastRe(); }
@@ -99346,8 +99371,8 @@ function nbSpellCtx(kid,tasks,dates){
           // ST_REVIEW: an empty lesson prints one review set per day — the same 10 the ✏️ row shows that calendar day;
           // no pool → the ST_NOWORDS note
           const review=(L,ds,lbl)=>{ let any=false; ds.forEach(dy=>{ const rv=stReviewWords(kid,en.u,L.level||lv,L.lesson,stReviewDayIdx(dy,(dates||{})[dy])); if(!rv) return; any=true;
-              out.sections.push({label:_nbsDayLbl(dy)+" · Review",lesson:L.lesson,words:rv.words,review:true}); });
-            if(!any) out.sections.push({label:lbl,lesson:L.lesson,words:[],note:ST_NOWORDS_NOTE}); };
+              out.sections.push({label:_nbsDayLbl(dy)+" · Review",lesson:L.lesson>0?L.lesson:null,words:rv.words,review:true}); });   // the days before a new book's Lesson 1 said "Lesson 0"
+            if(!any&&L.lesson>0) out.sections.push({label:lbl,lesson:L.lesson,words:[],note:ST_NOWORDS_NOTE}); };
           if(path==="week"&&before.length){ const prevL=(last&&last.lesson!==p.lesson)?last:{level:lv,lesson:p.lesson-1};
             const w=words(prevL.level||lv,prevL.lesson), bl=_nbsDayLbl(before[0])+(before.length>1?" – "+_nbsDayLbl(before[before.length-1]):"");
             if(w.length) out.sections.push({label:bl,lesson:prevL.lesson,words:w}); else review(prevL,before,bl); }
