@@ -82,10 +82,10 @@ const wave = (A, slot, kid, label) => A.run("rtWave('" + slot + "','" + kid + "'
 const send = (A, slot, kid, label) => A.run("amSend('" + slot + "','" + kid + "',_todayDay," + idxOf(A, slot, kid, label) + ")");
 // the ledger on a device: house.js run in it (the file the tap fetches), then its own functions
 const loadH = d => { if (d.run("typeof lgShow") !== "function") d.run(HJS); };
-const LG = (d, js) => d.run("(function(){ __pop=''; " + js + "; return __pop; })()");
+const LG = (d, js) => require(path.join(__dirname, "test_fixtures", "check_all_out.js")).unDraw(d.run("(function(){ __pop=''; " + js + "; return __pop; })()"));   // CHECKALL (2026-12-27): its buttons and ✗ Not done's words left out (test_check_all.js checks them)
 const data = (d, kid, k) => JSON.parse(d.run("JSON.stringify(lgDayData(" + J(kid) + "," + k + "))"));
 const txt = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-const rowsH = h => String(h).split('<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;').slice(1).map(r => txt(('<div ' + r.split("</div>")[0]).replace(/<button onclick="lgExcuse(Undo)?\([^"]*\)"[^>]*>(➖ Excuse|Undo)<\/button>/g, "")));   // L3's ➖ Excuse / Undo left out of a row's words (line 219 checks where they are)
+const rowsH = h => String(h).split('<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;').slice(1).map(r => txt(('<div ' + r.split("</div>")[0]).replace(/<button onclick="lgExcuse(Undo)?\([^"]*\)"[^>]*>(➖ Excuse|Undo)<\/button>/g, "").replace(/<button onclick="kalOne\([^"]*"[^>]*>✓ Done<\/button>/g, "")));   // CHECKALL's ✓ Done (test_check_all.js checks it) and L3's ➖ Excuse / Undo left out of a row's words (line 219 checks where they are)
 const rowT = (h, name) => rowsH(h).filter(r => r.indexOf(name) >= 0)[0] || "";
 const top = h => txt((/<div style="font-size:13\.5px;padding:6px 2px 2px">([\s\S]*?)<\/div>/.exec(h) || ["", ""])[1]);
 // the bank lines of a kid's day as the database holds them (src earn, this week key and day), held apart
