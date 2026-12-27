@@ -25664,6 +25664,15 @@ function kitDelPrepRow(i){
   kitEditPrep.splice(i,1);
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
 }
+// KITKEEPREC_START — changing a recipe keeps what the editor doesn't show (meals walk 2026-12-27, her yes the same day: "go ahead and
+//   start those builds"). 💾 Save meal rebuilt the record from the editor's own boxes and set() it, so fixing a typo wiped the kids'
+//   😍 🙂 🚫 votes (ratings) and the "what it uses" list that ✓ We ate it takes off the pantry shelf. 📥 Import week did the same to a
+//   recipe's picture, link, labels and servings. Now both carry over every field they don't own, and an existing recipe is
+//   saved with update(), so a vote a kid taps while Mom is typing stays too. A field Mom empties in the editor still goes.
+const KIT_EDIT_FIELDS=["name","ing","steps","prep","ts","emoji","url","yield","tags","photo"];   // what the editor owns
+function kitKeepRec(prev,m,own){ const out=Object.assign({},m); Object.keys(prev||{}).forEach(k=>{ if(!(k in out)&&own.indexOf(k)<0) out[k]=prev[k]; }); return out; }   // pure
+function kitKeepUp(m,own){ const up={}; own.forEach(k=>{ up[k]=(k in m)?m[k]:null; }); return up; }   // pure: only the owned fields, null = emptied
+// KITKEEPREC_END
 function kitSaveMeal(){
   _kitStash();
   const d=kitEditDraft||{};
@@ -25678,10 +25687,14 @@ function kitSaveMeal(){
   if((d.yield||"").trim()) m.yield=String(d.yield).trim();
   const tg=(typeof kitLabTagsClean==="function")?kitLabTagsClean(d.tags):(Array.isArray(d.tags)?d.tags.slice():[]); if(tg.length) m.tags=tg;   // KITLABELS: built-in ids + label ids; an id nobody knows is never written back
   if(d.photo&&String(d.photo).slice(0,10)==="data:image") m.photo=d.photo;
-  kitMeals[id]=m;
+  const prev=kitMeals[id];
+  kitMeals[id]=kitKeepRec(prev,m,KIT_EDIT_FIELDS);   // KITKEEPREC: votes and the uses list stay
   kitEditId=null; kitEditDraft=null; kitEditPrep=[]; kitView=id;
   kitMealsLSSave();
-  if(typeof db!=='undefined'&&db) db.ref('kitchen/meals/'+id).set(m);
+  if(typeof db!=='undefined'&&db){
+    if(prev) db.ref('kitchen/meals/'+id).update(kitKeepUp(m,KIT_EDIT_FIELDS));
+    else db.ref('kitchen/meals/'+id).set(m);
+  }
   if(typeof mwToast==='function') mwToast('🍽 '+m.name+' saved');
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
 }
@@ -29496,12 +29509,13 @@ function kitImportWeekApply(){
     let id=Object.keys(kitMeals).find(k=>String((kitMeals[k]||{}).name||"").toLowerCase()===key);
     const prev=id?kitMeals[id]:null;
     if(!id) id="m"+Date.now().toString(36)+"_"+Object.keys(kitMeals).length;
-    const m={name:prev?prev.name:pm.name,ing:pm.ing.join("\n"),steps:pm.steps.join("\n"),
+    let m={name:prev?prev.name:pm.name,ing:pm.ing.join("\n"),steps:pm.steps.join("\n"),
       prep:pm.prep,ts:(prev&&prev.ts)||Date.now()};
     if(pm.uses&&pm.uses.length) m.uses=pm.uses;
     else if(prev&&prev.uses) m.uses=prev.uses;
     if(pm.emoji) m.emoji=pm.emoji; else if(prev&&prev.emoji) m.emoji=prev.emoji;
     if(prev&&prev.ratings) m.ratings=prev.ratings;
+    m=kitKeepRec(prev,m,[]);   // KITKEEPREC: the picture, link, labels and servings stay with a re-imported recipe
     kitMeals[id]=m; nm++;
     if(typeof db!=='undefined'&&db) db.ref('kitchen/meals/'+id).set(m);
   });
