@@ -16826,6 +16826,7 @@ function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitt
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
+    +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
     +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+cadLabel(cad)+'</span>':'')
     +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*/   // HCGO: ✎ → the chore card (Mom only)
     +'</div>';
@@ -32186,6 +32187,17 @@ function dadTap(id){
   try{ tapTask(id); }
   finally{ try{ const d=document.getElementById("dlg"); if(!d||d.style.display!=="flex") dadTapCtx=false; }catch(e){ dadTapCtx=false; } }   // no dialog (toast / gate) → off again
 }
+// DADFROM_START — "from Monday" on a job he missed (his page's plan, piece 4, yes 2026-12-26: "A job missed Monday looks new on Tuesday").
+// The day plan already carries a missed job on and keeps the day it was due (houseDay/<day>/plan/<job>.since); his page never said so.
+// Now a carried job says it in My day, on 🗓 My schedule today and on the wall console's Dad page: the weekday, or the date when it is a week
+// old or more. Not on a daily job (it starts over each day), and not once it's ticked. Mom's rows are unchanged. Reads only.
+function dadFrom(c,iso){ try{
+  const r=(c&&c.hd)?hdLive(iso):null, p=r&&r.plan&&r.plan[c.hd]; if(!p||p.k==="daily"||!/^\d{4}-\d{2}-\d{2}$/.test(p.since||"")||!(p.since<iso)) return "";
+  const d=new Date(p.since+"T12:00:00");
+  return "from "+(p.since>hdAdd(iso,-7)?d.toLocaleDateString("en-US",{weekday:"long"}):d.toLocaleDateString("en-US",{month:"short",day:"numeric"})); }catch(e){ return ""; } }
+function dadFromHTML(c,iso){ const t=dadFrom(c,iso); return t?'<span style="font-size:11px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:7px;padding:2px 7px;white-space:nowrap">'+t+'</span>':''; }
+function dadFromAll(list){ const iso=_todayStr(); Object.keys(list).forEach(function(id){ const t=dcDoneOn(iso,id)?"":dadFrom(list[id],iso); if(t) list[id]=Object.assign({},list[id],{label:(list[id].label||"")+" · "+t}); }); return list; }
+// DADFROM_END
 // DADLOADS_START — 🧺 the loads given to him are on his Schedule card and on the wall console, not only in My day (his page's plan, piece 3,
 // yes 2026-12-26). Before, 🗓 My schedule today knew only loads HE had started, and the General Console's Dad page and column knew only his
 // checklist, so a load the laundry line gave him showed in neither.
@@ -32204,7 +32216,7 @@ function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToda
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
-  return {all:function(){ const out=dcAll(), R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
+  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll(dcAll()):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
     doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
     toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
 // Is the wall console up? The two laundry listeners ask: a load moved on a phone redraws it at once, so a tap there never lands on a row
@@ -32249,7 +32261,7 @@ function dadSchedItems(dn){
   try{ if(typeof dadLineItems==="function") dadLineItems().forEach(function(x){ out.push(x); }); }catch(e){}   // DADLOADS: his loads to start, and the ones put away
   try{ const iso=_todayStr(), list=dcAll();
     ddDueToday(dn).forEach(function(id){ const c=list[id]||{}, sl=mcSlotOf(c), done=dcDoneOn(iso,id);
-      out.push({m:sl?DAD_SLOT_MIN[sl]:null,o:sl?0:3,kind:"chore",id:id,html:_ddSchedBox(done,"dcToggle('"+_lbQ(id)+"')",esc(c.label||""),sl?(MC_SLOTS[sl].ic+' '+MC_SLOTS[sl].nm):'🧹 Any time')}); }); }catch(e){}
+      out.push({m:sl?DAD_SLOT_MIN[sl]:null,o:sl?0:3,kind:"chore",id:id,html:_ddSchedBox(done,"dcToggle('"+_lbQ(id)+"')",esc(c.label||""),(sl?(MC_SLOTS[sl].ic+' '+MC_SLOTS[sl].nm):'🧹 Any time')+((!done&&typeof dadFrom==="function"&&dadFrom(c,iso))?' · <b style="color:#b45309">'+dadFrom(c,iso)+'</b>':''))}); }); }catch(e){}   // DADFROM
   return out.sort(function(a,b){ return ((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o); });
 }
 // 🗓 My schedule today — on Dad's Day, under his helper card.
