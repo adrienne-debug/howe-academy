@@ -1996,6 +1996,7 @@ function haHomeRecOk(r){ return !!(r&&typeof r==="object"&&/^[a-z0-9][a-z0-9_-]{
   var r=null; try{ r=JSON.parse(localStorage.getItem("ha_home_family")||"null"); }catch(e){ r=null; }
   var ok=haHomeRecOk(r); f.homeRemembered=ok;
   f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[];
+  f.noKids=!f.roster.length; if(f.noKids) f.roster=[{id:"child",name:"Your child",color:"#2B7A78",badge:"#DEF2F1",schoolAge:true}];   // HOMEFIRST: never the built-in (Howe) children behind a card
 }catch(e){} })();
 // HOMEBOOT_END
 </script>
@@ -5672,7 +5673,7 @@ function homeSiteHold(){
   if(!homeSiteOn()) return false;
   let u=null; try{ u=_haAuthUser||(firebase.auth?firebase.auth().currentUser:null)||null; }catch(e){}
   if(!u){ if(firebase.auth) haAuthShow(""); else homeSiteMsg("error","sign-in didn't load"); return true; }
-  if(window.HA_FAMILY.homeRemembered) return false;
+  if(window.HA_FAMILY.homeRemembered) return typeof homeFirstHold==="function"&&homeFirstHold();   // HOMEFIRST
   homeSiteRoute(u); return true;
 }
 function homeSiteRoute(u){
@@ -5714,6 +5715,98 @@ function homeSiteMsg(kind,err){
   return true;
 }
 // HOMESITE_END
+// HOMEFIRST_START — 🏠 a new family's first screen (2026-12-27, the first real sign-in as the pretend family: the app opened straight on a
+// schedule with the four built-in children, Mom mode asked for a code nobody had been given, and "Set up school" sits behind that code, so a
+// new mom could not get in at all). Home edition only (edition:"home"); every function returns false at once anywhere else.
+//   · homeFirstHold (from homeSiteHold, before the app connects): this device has no children saved for the family → read settings/family
+//     once from the family's own database. Children there → keep them on this device and reload. None → the card. Unreadable → "Try again".
+//     A second device goes through the same door, so it never draws a wrong child even for a moment.
+//   · the card: each child's name and grade, and a 4-digit code Mom picks herself (not asked when the family already has one saved).
+//   · Start writes settings/family and settings/pin in ONE targeted update, turns Mom mode on here, reloads, and opens Set up school once.
+// Children get the same fields the Kids editor saves (Admin ▸ Settings ▸ Family), so everything stays changeable there.
+const HOME_KID_COLORS=["#1e3a5f","#2d5a3d","#5b3a8c","#c45e1a","#0f766e","#b5394a","#1d4ed8","#a16207"];
+const HOME_GRADES=[["","Grade"],["PreK","Pre-K"],["K","Kindergarten"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){ return [String(n),n+(n===1?"st":n===2?"nd":n===3?"rd":"th")+" grade"]; }));
+let _homeFirst=null;   // {kids:[{name,grade}], pin, needPin, busy}
+function homeFirstKids(v){ if(v&&!Array.isArray(v)&&typeof v==="object") v=Object.values(v); return Array.isArray(v)&&v.length&&v.every(function(k){ return k&&k.id&&k.name&&k.color; })?v:null; }
+function homeFirstKeep(list){ try{ const s=JSON.stringify(list); HA_LS.setItem("ha_family",s); return HA_LS.getItem("ha_family")===s; }catch(e){ return false; } }
+function homeFirstReload(why){ try{ sessionStorage.setItem("ha_reload_why",why); }catch(e){} try{ location.reload(); }catch(e){} }
+function homeFirstHold(){
+  if(!homeSiteOn()||!window.HA_FAMILY.homeRemembered) return false;
+  if(!window.HA_FAMILY.noKids){ homeFirstOpenLater(); return false; }
+  let mine=null; try{ mine=homeFirstKids(JSON.parse(HA_LS.getItem("ha_family")||"null")); }catch(e){}
+  if(mine){ homeFirstOpenLater(); return false; }
+  if(_homeFirst) return true;   // already asking
+  _homeFirst={kids:[{name:"",grade:""}],pin:"",needPin:true,busy:false}; homeSiteMsg("wait");
+  const fdb=homeDb(); if(!fdb){ homeSiteMsg("error"); return true; }
+  const val=function(s){ return (s&&typeof s.val==="function")?s.val():null; };
+  Promise.all([fdb.ref("settings/family").once("value"),fdb.ref("settings/pin").once("value"),fdb.ref("settings/starterPin").once("value")]).then(function(r){
+    const kids=homeFirstKids(val(r[0]));
+    if(kids){ if(homeFirstKeep(kids)) homeFirstReload("home-kids"); else homeSiteMsg("error","this device couldn't save it (storage full?)"); return; }
+    _homeFirst.needPin=!String(val(r[1])||val(r[2])||"").trim(); homeFirstDraw();
+  }).catch(function(e){ _homeFirst=null; homeSiteMsg("error",e); });
+  return true;
+}
+function homeFirstDraw(){
+  const o=document.getElementById("ha-home"), F=_homeFirst; if(!o||!F) return;
+  const I="box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#111827;";
+  const q=function(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); };
+  o.style.alignItems="flex-start"; o.style.overflow="auto";
+  o.innerHTML='<form id="ha-first" onsubmit="return homeFirstSave(event)" style="width:100%;max-width:420px;margin:auto;text-align:left">'+
+    '<div style="font-size:34px;text-align:center">👋</div><div style="font-weight:800;font-size:20px;text-align:center;color:#111827;margin:4px 0">Welcome! Who are you teaching?</div>'+
+    '<div style="font-size:14px;color:#475569;text-align:center;line-height:1.45;margin-bottom:14px">Add each child. You can change any of this later.</div>'+
+    F.kids.map(function(k,i){ return '<div style="display:flex;gap:8px;margin-bottom:8px"><input aria-label="Child '+(i+1)+' first name" placeholder="First name" maxlength="24" value="'+q(k.name)+'" oninput="_homeFirst.kids['+i+'].name=this.value" style="'+I+'flex:1;min-width:0">'+
+      '<select aria-label="Child '+(i+1)+' grade" onchange="_homeFirst.kids['+i+'].grade=this.value" style="'+I+'">'+HOME_GRADES.map(function(g){ return '<option value="'+g[0]+'"'+(g[0]===k.grade?" selected":"")+'>'+g[1]+'</option>'; }).join("")+'</select>'+
+      (F.kids.length>1?'<button type="button" aria-label="Take child '+(i+1)+' off" onclick="homeFirstLess('+i+')" style="'+I+'color:#64748b;cursor:pointer">✕</button>':'')+'</div>'; }).join("")+
+    '<button type="button" onclick="homeFirstMore()" style="'+I+'width:100%;border-style:dashed;font-weight:700;color:#334155;cursor:pointer">+ Add another child</button>'+
+    (F.needPin?'<label for="ha-first-pin" style="display:block;font-weight:800;font-size:15px;color:#111827;margin:18px 0 2px">Pick a 4-digit code for yourself</label><div style="font-size:13px;color:#475569;line-height:1.45;margin-bottom:6px">It keeps the grown-up pages closed to the kids.</div>'+
+      '<input id="ha-first-pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 digits" value="'+q(F.pin)+'" oninput="_homeFirst.pin=this.value" style="'+I+'width:140px;letter-spacing:.2em">':'')+
+    '<div id="ha-first-m" role="alert" style="min-height:20px;font-size:14px;color:#b5394a;margin:10px 0 4px"></div>'+
+    '<button id="ha-first-b" type="submit" style="width:100%;font:inherit;font-weight:800;font-size:16px;padding:13px;min-height:48px;border:none;border-radius:12px;background:#111827;color:#fff;cursor:pointer">Start</button></form>';
+}
+function homeFirstMore(){ if(!_homeFirst) return; _homeFirst.kids.push({name:"",grade:""}); homeFirstDraw(); try{ const n=document.querySelectorAll("#ha-first input[placeholder='First name']"); n[n.length-1].focus(); }catch(e){} }
+function homeFirstLess(i){ if(!_homeFirst||_homeFirst.kids.length<2) return; _homeFirst.kids.splice(i,1); homeFirstDraw(); }
+// What Start would save, or the one thing still missing. An empty extra row is simply left out.
+function homeFirstPlan(F){
+  const rows=F.kids.filter(function(k){ return String(k.name||"").trim()||k.grade; }), seen={}, out=[];
+  if(!rows.length) return {ask:"Add at least one child."};
+  for(let i=0;i<rows.length;i++){
+    const name=String(rows[i].name||"").trim(), grade=rows[i].grade;
+    if(!name) return {ask:"One child still needs a name."};
+    if(!grade) return {ask:"Pick a grade for "+name+"."};
+    const base=famSlug(name)||("kid"+(i+1)); let id=base, n=2; while(seen[id]){ id=base+n; n++; } seen[id]=1;
+    const color=HOME_KID_COLORS[i%HOME_KID_COLORS.length];
+    out.push({id:id,name:name,color:color,badge:famTint(color),schoolAge:grade!=="PreK",grade:grade});
+  }
+  const pin=String(F.pin||"").trim();
+  if(F.needPin&&!/^\d{4}$/.test(pin)) return {ask:"Your code needs 4 digits."};
+  const up={"settings/family":out}; if(F.needPin) up["settings/pin"]=pin;
+  return {kids:out,pin:F.needPin?pin:"",up:up};
+}
+function homeFirstSave(ev){
+  if(ev&&ev.preventDefault) ev.preventDefault(); const F=_homeFirst; if(!F||F.busy) return false;
+  const say=function(t){ const m=document.getElementById("ha-first-m"); if(m) m.textContent=t; }, b=document.getElementById("ha-first-b"), P=homeFirstPlan(F);
+  if(P.ask){ say(P.ask); return false; }
+  const fdb=homeDb(); if(!fdb||(typeof _dryRun==="function"&&_dryRun())){ say("Couldn't save just now. Try again."); return false; }
+  F.busy=true; say(""); if(b){ b.disabled=true; b.textContent="Saving…"; }
+  fdb.ref().update(P.up).then(function(){
+    if(!homeFirstKeep(P.kids)){ say("This device is out of room. Clear some space, then try again."); F.busy=false; if(b){ b.disabled=false; b.textContent="Start"; } return; }
+    try{ if(P.pin){ HA_LS.setItem("ha_app_pin",P.pin); HA_LS.setItem("ha_mom_on","1"); HA_LS.setItem("ha_first_open","1"); } }catch(e){}
+    homeFirstReload("home-first");
+  }).catch(function(e){ try{ console.warn("[HA] first screen",e); }catch(_){} F.busy=false; if(b){ b.disabled=false; b.textContent="Start"; } say("Couldn't save. Check the connection and try again."); });
+  return false;
+}
+// Once, right after Start: when the family's own data has arrived, go to Mom's Day and open Set up school.
+function homeFirstOpenLater(){
+  let on=false; try{ on=HA_LS.getItem("ha_first_open")==="1"; }catch(e){} if(!on) return false;
+  let n=0; const t=setInterval(function(){
+    if(++n>60){ clearInterval(t); return; }
+    if(typeof _haFbLive==="undefined"||!_haFbLive||typeof svyOpen!=="function"||n<3) return;
+    clearInterval(t); try{ HA_LS.removeItem("ha_first_open"); }catch(e){}
+    try{ if(momHere()){ showTab("moms-plan"); svyOpen(); } }catch(e){}
+  },500);
+  return true;
+}
+// HOMEFIRST_END
 // CVRELOAD_START — a code-version reload waits for an idle moment (her report 2026-09-22)
 // Every deploy — and every stale device that reconnects and republishes its OLD hash — used to
 // reload the whole fleet on the spot: she and Ellis were thrown out of the workbook viewer on two
