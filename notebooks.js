@@ -12879,12 +12879,13 @@
   // Nothing here is an answer the app supplies: every line is the child's own writing, finding or drawing, and the parent
   // guide says so. 📚 library notebooks of the 5th–6th and 7th–8th grade bands only (FF_BANDS): her own four children's
   // notebooks, the Pre-K / K and Lucy's Art page, the 6th-grade notebook's Upper grammar and Lines and angles pages and the
-  // 1st–4th grade library notebooks print byte for byte as before (a thin page there still shares a sheet, PAGETURNS part 4).
+  // 1st–4th grade library notebooks print byte for byte as before (a nearly empty page there still shares a sheet, the pages-a-day rule).
   // A filled page is a full sheet, so it no longer shares one. No new page, tag or unit; reads ctx only; writes nothing.
+  // Every hook-up is typeof-guarded, so an older test that cuts one of those pages' blocks out still loads this file.
   // Test: test_first_fill.js. Fixture: test_fixtures/first_fill_out.js. More: NOTES_notebook_hub_blocks.md § FIRSTFILL.
   var FF_BANDS = { "5-6": 1, "7-8": 1 }, ffBand = "", FF_INK = "#1e293b";
-  var ffGen0 = generateLibrary;
-  generateLibrary = function (ctx, band) { var was = ffBand; ffBand = band; try { return ffGen0(ctx, band); } finally { ffBand = was; } };
+  var ffGen0 = (typeof generateLibrary === "function") ? generateLibrary : null;
+  if (ffGen0) generateLibrary = function (ctx, band) { var was = ffBand; ffBand = band; try { return ffGen0(ctx, band); } finally { ffBand = was; } };
   function ffOn() { return !!FF_BANDS[ffBand]; }
   function ffLines(n, h) { var s = ""; for (var i = 0; i < n; i++) s += '<div class="ff-line" style="flex-shrink:0;height:' + h + 'px;border-bottom:2px solid ' + FF_INK + ';"></div>'; return s; }
   function ffAsk(t) { return '    <div class="ff-ask" style="font-size:14.5px;font-weight:700;line-height:1.35;color:' + FF_INK + ';margin-top:7px;">' + t + '</div>\n'; }
@@ -12955,13 +12956,13 @@
       '  <style>@container ffw (max-height:' + FF_LAU_HIDE + 'px){.ff-write{display:none!important}}</style></div>\n';
     return h;
   }
-  var ffLauPage0 = lauLbPage, ffLauGuide0 = lauLbGuide;
-  lauLbPage = function (o, w) {
+  var ffLauPage0 = (typeof lauLbPage === "function") ? lauLbPage : null, ffLauGuide0 = (typeof lauLbGuide === "function") ? lauLbGuide : null;
+  if (ffLauPage0) lauLbPage = function (o, w) {
     var add = ffLauFill(w); if (!add) return ffLauPage0(o, w);
     return lbPage("Upper grammar — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Upper grammar", "Week " + o.wn, lbEsc(o.weekDates || ""),
       '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;">\n' + lauBody(w, [lbT().GM, lbT().GL]) + add + '</div>\n', [lbEsc(o.name) + " · Upper grammar", "Week " + o.wn]);
   };
-  lauLbGuide = function (w) {
+  if (ffLauGuide0) lauLbGuide = function (w) {
     var g = ffLauGuide0(w); if (!ffLauFill(w)) return g;
     return [g[0], g[1] + " The ✍️ Now you and 📝 Put it to work boxes are your child’s own writing with what these cards teach: any correct sentence counts."];
   };
@@ -12996,12 +12997,12 @@
         '</div><div style="flex:1 1 0;min-height:0;border:2px dashed #94a3b8;border-radius:8px;"></div></div>\n'; }).join("") + '    </div>\n');
     return [find, draw.replace("min-height:170px;", "min-height:170px;max-height:" + (kinds.length > 1 ? 300 : 330) + "px;")];
   }
-  var ffLnaPage0 = lnaPage, ffLnaGuide0 = lnaGuide;
-  lnaPage = function (o, w) {
+  var ffLnaPage0 = (typeof lnaPage === "function") ? lnaPage : null, ffLnaGuide0 = (typeof lnaGuide === "function") ? lnaGuide : null;
+  if (ffLnaPage0) lnaPage = function (o, w) {
     var add = ffLnaFill(w); if (!add.length) return ffLnaPage0(o, w);
     return ouPage(o, w.young ? "Shape Parts" : "Lines and Angles", w.boxes.map(function (bx) { return ouBox(bx.label, ouCells(bx.cells)); }).concat(add));
   };
-  lnaGuide = function (w) {
+  if (ffLnaGuide0) lnaGuide = function (w) {
     var g = ffLnaGuide0(w); if (!ffLnaFill(w).length) return g;
     return [g[0], g[1] + " The 🔎 Find it and ✏️ Draw it boxes have no one right answer: ask your child to show you and tell why."];
   };
@@ -13010,20 +13011,20 @@
   function ffArtOn(w) { return ffOn() && !!w && !w.pic && !(w.hunt && w.hunt.length) && Array.isArray(w.words) && w.words.length > 0; }
   var FF_ART_DRAW = "Make a picture of your own. Under it, write one sentence about it that uses one of your art words.";
   function ffArtLook(w) {
-    var row = function (q, cls) { return '    <div class="' + cls + '" style="display:flex;align-items:flex-end;gap:10px;"><span style="' + ART_Q + 'white-space:nowrap;">' + q + '</span>' + artLine() + '</div>\n'; };
-    return '  <div class="art-look ff-art" style="' + ART_SEC + '">\n    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">👀 Look and tell — my art words at work</div>\n' +
+    var row = function (q, cls) { return '    <div class="' + cls + '" style="display:flex;align-items:flex-end;gap:10px;"><span style="font-size:15.5px;font-weight:800;color:var(--art-ink);white-space:nowrap;">' + q + '</span><span class="art-line" style="flex:1 1 0;min-width:60px;height:28px;border-bottom:2px solid var(--art-dark);"></span></div>\n'; };
+    return '  <div class="art-look ff-art" style="flex-shrink:0;background:#fff;border:2px solid var(--art-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px;">\n    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">👀 Look and tell — my art words at work</div>\n' +
       '    <div class="art-steps" style="font-size:14.5px;line-height:1.45;font-weight:600;color:var(--art-ink);background:var(--art-pale);border-radius:9px;padding:6px 12px;">1. Choose a real picture: one on a wall, in a book or on a box. &nbsp; 2. Look at it for one whole minute. &nbsp; 3. Answer in your own words.</div>\n' +
       row("The picture I chose:", "ff-art-pick") +
-      w.words.slice(0, 3).map(function (x) { return row('<b style="color:var(--art-dark);">' + artEsc(x.w) + '</b> means', "ff-art-means") + row("In my picture:", "ff-art-show"); }).join("") + '  </div>\n';
+      w.words.slice(0, 3).map(function (x) { return row('<b style="color:var(--art-dark);">' + lbEsc(x.w) + '</b> means', "ff-art-means") + row("In my picture:", "ff-art-show"); }).join("") + '  </div>\n';
   }
-  var ffArtPage0 = artLbPage, ffArtGuide0 = artGuide;
-  artLbPage = function (o, w) {
+  var ffArtPage0 = (typeof artLbPage === "function") ? artLbPage : null, ffArtGuide0 = (typeof artGuide === "function") ? artGuide : null;
+  if (ffArtPage0) artLbPage = function (o, w) {
     if (!ffArtOn(w)) return ffArtPage0(o, w);
     var w2 = Object.assign({}, w, { draw: w.draw && w.draw.word ? w.draw : { text: FF_ART_DRAW, word: "" } });
-    var body = artBody(w2, artLbVars(), { write: true }), at = body.indexOf('  <div class="art-draw"'); if (at < 0) return ffArtPage0(o, w);
-    return lbPage("Art — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Art", "Week " + o.wn, lbEsc(o.weekDates || ""), body.slice(0, at) + ffArtLook(w) + body.slice(at), [lbEsc(o.name) + " · Art", "Week " + o.wn]);
+    var pg = ffArtPage0(o, w2), at = pg.indexOf('  <div class="art-draw"'); if (at < 0) return ffArtPage0(o, w);
+    return pg.slice(0, at) + ffArtLook(w) + pg.slice(at);
   };
-  artGuide = function (w) {
+  if (ffArtGuide0) artGuide = function (w) {
     var g = ffArtGuide0(w); if (!ffArtOn(w)) return g;
     return [g[0], g[1].replace(". This week is an art word hunt.", ". This week your child picks a real picture and tells about it with this week’s art words. Each word’s meaning is at the back; their own words count when the idea is right.")];
   };
