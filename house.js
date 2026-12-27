@@ -2603,7 +2603,7 @@ function lgDayData(kid,k){
         const f=lgFate(slot,kid,i,st,E,D.k); if(f&&f.gone&&f.gone.k===D.k){ const g={ic:"✖",nm:(st.emoji?st.emoji+" ":"")+(st.label||"Chore"),id:st.house||st._hh||"",note:"due "+lgWd(E.iso)+", not done in time"}; if(typeof lgXGone==="function") lgXGone(g,slot,kid,D,E,i,st); out.gone.push(g); } });
       if(typeof lgDropGones==="function") lgDropGones(out.gone,g0,slot,kid,D,steps);   // 📒 LEDGERDROP (C3): what each drop took
     });
-    if(typeof dutyLedger==="function"){ const dl=dutyLedger(kid,D.iso); if(dl) out.lists.push(dl); }   // 🧹 the all-day jobs (duty.js), as on the kid's own page
+    if(typeof dutyLedger==="function"){ const dl=dutyLedger(kid,D.iso,lgHeld); if(dl) out.lists.push(dl); }   // 🧹 the all-day jobs (duty.js), as on the kid's own page
     if(typeof lgHDropDay==="function") lgHDropDay(out,kid,D);   // 📒 LEDGERHDROP (slice E): the plan's own drops that morning, and what a skipped plan row paid
     const db2=lgBonus(kid,m[D.wk+"_"+D.dn+"_"+kid+"_day"],"🏆","Whole day complete"); if(db2) out.lists.push({slot:"day",title:"🏆 Whole day",rows:[db2],done:0,tot:0});
   } finally { day=pd; _prevSlWk=pw; }

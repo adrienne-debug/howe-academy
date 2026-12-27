@@ -87,11 +87,11 @@ function dutyKidHTML(kid,iso){ if(!dutyOn()) return ''; dutyAttach(); iso=iso||d
 function dutyMateKt(r){ return r.mate?(r.role==="buddy"?' 🤝 helps ':' + ')+dutyEsc(dutyName(r.mate)):''; }
 // 📒 The Ledger's list of a child's all-day jobs on one day, so it holds what their page holds: {slot:"duty", title, rows, done, tot} or null.
 // Look only: they are ticked on the child's own list. A day is judged only once the ticks are in, and none before DUTY_MISS_FROM or older than
-// the two weeks this file listens to.
-function dutyLedger(kid,iso){ if(!dutyOn()||!dutyIsIso(iso)) return null; dutyAttach(); const t=dutyToday(); if(!_dutyHeard||iso>t||iso<DUTY_MISS_FROM||iso<dutyIsoAdd(t,-13)) return null;
+// the two weeks this file listens to. heldBy(kid, bid) = is this bank line still waiting for a parent's ✓ (the Ledger's own reader).
+function dutyLedger(kid,iso,heldBy){ if(!dutyOn()||!dutyIsIso(iso)) return null; dutyAttach(); const t=dutyToday(); if(!_dutyHeard||iso>t||iso<DUTY_MISS_FROM||iso<dutyIsoAdd(t,-13)) return null;
   const rows=dutyRows(kid,iso).map(function(r){ const d=dutyRec(iso,r.id,kid), nm=r.emoji+" "+r.label+(r.role==="lead"&&r.mate?" + "+dutyName(r.mate):"");
     if(!d) return {ic:iso===t?"○":"✖",nm:nm,id:"",c:0,want:r.pts,note:iso===t?"not checked off yet, all day":"not checked off"};
-    const held=typeof lgHeld==="function"&&d.bid&&lgHeld(kid,d.bid); return held?{ic:"⏸",nm:nm,id:"",c:1,held:d.pts||0,ts:d.ts||"",note:"waiting for your ✓ · "+(d.pts||0)+" ⭐"}:{ic:"✅",nm:nm,id:"",c:1,pts:d.pts||0,ts:d.ts||""}; });
+    const held=!!(heldBy&&d.bid&&heldBy(kid,d.bid)); return held?{ic:"⏸",nm:nm,id:"",c:1,held:d.pts||0,ts:d.ts||"",note:"waiting for your ✓ · "+(d.pts||0)+" ⭐"}:{ic:"✅",nm:nm,id:"",c:1,pts:d.pts||0,ts:d.ts||""}; });
   return rows.length?{slot:"duty",title:"🧹 Ongoing, all day",rows:rows,done:rows.filter(function(r){ return r.c===1; }).length,tot:rows.length}:null; }
 // Mom's Day ▸ 🧒 Kids today: "🗑️ down" / "🗑️ up" / "🗑️ none", a ✓ once ticked; Julian's reads "🗑️ up 🤝 Lucy". DUTYTABLE: "🧽 table" for whoever has it.
 function dutyKtHTML(kid,iso){ if(!dutyOn()||!dutyIsIso(iso)) return ''; dutyAttach(); const all=dutyRows(kid,iso), one=function(r){ return '<b>'+r.short+'</b>'+dutyMateKt(r)+(dutyRec(iso,r.id,kid)?' <span style="color:#16a34a;font-weight:800">✓</span>':''); };

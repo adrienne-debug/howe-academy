@@ -7600,7 +7600,7 @@ function kkSameRows(who){
   t(function(){ if(typeof dutyRows!=="function") return; if(typeof dutyAttach==="function") dutyAttach(); dutyRows(who,iso).forEach(function(r){
     out["du~"+r.id]={label:r.emoji+" "+r.label+(r.role==="lead"&&r.mate?" + "+dutyName(r.mate):""),slot:"",done:!!dutyRec(iso,r.id,who),tap:function(){ dutyToggle(who,iso,r.id); }}; }); });
   if(who==="mom") t(function(){ if(typeof hrdWall!=="function") return; hrdWall(iso).forEach(function(r){
-    out["rt~"+r.id]={label:"\u{1F3E1} "+r.name,slot:"",done:r.done,tap:function(){ hrdTick(r.id); },steps:r.steps,rt:r.id}; }); });
+    out["rt~"+r.id]={label:"\u{1F3E1} "+r.name,slot:"",done:r.done,tap:function(){ if(typeof hrdTick==="function") hrdTick(r.id); },steps:r.steps,rt:r.id}; }); });
   return out;
 }
 function kkSame(who,L){ let rows=null; const get=function(){ return rows||(rows=kkSameRows(who)); }, is=function(id){ return /^(ll|du|rt)~/.test(String(id))&&!!get()[id]; };
