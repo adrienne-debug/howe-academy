@@ -65,6 +65,8 @@ const starts = (P, k) => P.writes.filter(x => new RegExp("^mastery/" + (k || KID
     ok(z.length === 2 && J(z.map(shape)) === J(st.map(x => shape(x.value))), "card for card what “+ Kid” starts", [z[0], st[0] && st[0].value]);
     w.uaAttachOpen(LAN, KID); const html = w.uaAttachHtml(w.G.unitStudies[LAN], KID, esc, () => "");
     ok(/<b>Grammar Practice<\/b> is new to Ellis, so its first <b>2<\/b> cards start now: /.test(html) && /The next ones come as those are learned/.test(html), "the plan says so before Yes");
+    { const f = boot({ [KID]: [] }); f.G.unitStudies[LAN] = f.STARTER_UNITS[LAN](); f.uaAttachOpen(LAN, KID); const t = f.uaAttachHtml(f.G.unitStudies[LAN], KID, esc, () => "");
+      ok(starts(f.view.plan).some(x => /<u>/.test(x.value.prompt)) && !/&lt;\/?u\b|<u>/.test(t), "an underlined word reads as a word in the plan, not as <u> marks (the card keeps its underline)"); }
     ok(w.uaApplyAttach(w.view.plan) === true, "Yes is taken"); await flush();
     const it = w.G.masteryData[KID];
     ok(w.G.writes.length === 1 && w.G.writes[0][0] === "update" && J(it.slice(0, 1)) === before.slice(0) && it.filter(i => i.subject === PRAC).length === 2 && new Set(it.map(i => i.id)).size === it.length, "one update; the card the child had is byte for byte the same; no id twice", it.map(i => i.id));

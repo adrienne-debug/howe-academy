@@ -13,6 +13,8 @@ const CHANGES = [   // [with the feature, without it]
    ""],
   ["  dks.forEach(d=>{ const el=eligible(d), notLive=n=>!liveNames[d].has(n)&&((S.starts||{})[d]||[]).indexOf(n)<0;\n",
    "  dks.forEach(d=>{ const el=eligible(d), notLive=n=>!liveNames[d].has(n);\n"],
+  ["  const P=V.plan, S=P.sum||{}, li=t=>'<li style=\"margin:3px 0\">'+t+'</li>', list=a=>a.map(x=>esc(String(x).replace(/<\\/?u>/g,\"\"))).join(\", \");   // HOOKSTART: an underlined word prints as a word, not as <u> marks\n",
+   "  const P=V.plan, S=P.sum||{}, li=t=>'<li style=\"margin:3px 0\">'+t+'</li>', list=a=>a.map(esc).join(\", \");\n"],
   ["  h+=li(S.added.length?'Adds <b>'+S.added.length+'</b> stage words to the list, after what’s already there. '+(S.starts?'Except for the cards below that start now, they':'They')+' start only as room opens, in the path’s order.':'Adds nothing to the list — every stage word is already there.');\n",
    "  h+=li(S.added.length?'Adds <b>'+S.added.length+'</b> stage words to the list, after what’s already there. They start only as room opens, in the path’s order.':'Adds nothing to the list — every stage word is already there.');\n"],
   ["  Object.keys(S.starts||{}).forEach(d=>{ const a=S.starts[d]; h+=li('<b>'+esc(d)+'</b> is new to '+esc(name)+', so its first '+(a.length===1?'card starts':'<b>'+a.length+'</b> cards start')+' now: '+list(a)+'. The next ones come as those are learned.'); });   // HOOKSTART\n",
