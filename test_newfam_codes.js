@@ -71,7 +71,7 @@ function revert(t) {
     [/\n[^\n]*try\{ (?:_dspDadRaw=v; )?_nfDadDb=[^\n]*\}catch\(e\)\{\}   \/\/ NFCODE[^\n]*/, ""],   // DSTARTDB: before — try\{ _nfDadDb=
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&val===_pinStr\(APP_PIN_BUILTIN\)\)[^\n]*/, ""],
     [/\n  if\(typeof _nfOn==="function"&&_nfOn\(\)&&(?:!!val&&)?val===_pinStr\(DAD_PIN_BUILTIN\)\)[^\n]*/, ""],   // DSTARTDB: before — &&val===
-    [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:(?:!APP_PIN\?'<span[^']*'\:)?APP_PIN\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+APP_PIN+'</div></div>';"],
+    [/'\+\(\(typeof nfStarter==="function"&&nfStarter\("mom"\)\)\?'<span[^']*'\:(?:!APP_PIN\?'<span[^']*'\:)?PIN_SET_HTML\)\+'<\/div><\/div>';   \/\/ NFCODE[^\n]*/, "'+(!HA_IS_HOWE&&String(APP_PIN)===\"" + STARTER + "\"?APP_PIN:PIN_SET_HTML)+'</div></div>';"],   // PINHIDE 2026-12-26: her own PIN isn't printed either, so "the app before" prints only the starter
     [/\(\(typeof nfStarter==="function"&&nfStarter\("dad"\)\)\?"none":\(DAD_PIN\?DAD_PIN:"off"\)\)([^\n]*?)   \/\/ NFCODE[^\n]*/, '(DAD_PIN?DAD_PIN:"off")$1'],
     [/\(\(typeof nfStarter==="function"&&nfStarter\("dad"\)\)\?"not chosen yet — set it in PIN Settings":\(DAD_PIN\?esc\(DAD_PIN\):"off — set it in PIN Settings"\)\):s\[3\];   \/\/ NFCODE[^\n]*/, '(DAD_PIN?esc(DAD_PIN):"off — set it in PIN Settings"):s[3];'],
   ];
@@ -154,6 +154,7 @@ const DOORS = [
   { n: "Library (library.js lbPinTry)", mode: "check", run: 'window._plMomOk=false; window._lbPinThen=null; lbPinTry(V)', open: 'window._plMomOk===true' },
   { n: "Envirothon class (classes.js cpdrPinOk)", mode: "check", run: '__k=cpdrPinOk(V)?1:0', open: '__k===1' },
   { n: "Her Weigh-In on Dad's link (wpLockTry)", mode: "check", run: '_wpOpen=false; wpLockTry({value:V,focus:function(){}},true)', open: '_wpOpen===true' },   // WELLPRIV (Health slice 9, 2026-12-05): her code only, this page load
+  { n: "Kids use this device ▸ off (kidsDevCheck)", mode: "check", run: 'HA_LS.setItem("ha_kids_device","1"); kidsDevCheck(V)', open: '!kidsDevice()' },   // KIDSDEV 2026-12-26: Mom's code only, never Dad's
   { n: "Dad's 🔒 Star controls (dadPinTry)", mode: "dad", dad: true, dadOnly: true, run: 'dadUnlocked=false; document.getElementById("dad-pin-input").value=V; dadPinTry()', open: 'dadUnlocked===true' },
   { n: "Dad's gifts (giftDadTry)", mode: "check", dad: true, dadOnly: true, run: 'giftDadIn=false; HA_LS.removeItem("ha_gd_try"); document.getElementById("gd-pin").value=V; giftDadTry()', open: 'giftDadIn===true' },
 ];
@@ -165,7 +166,7 @@ ok("A6 the door list is every door in the app: each pinOk / dadPinOk caller in i
       const m = k >= 0 ? t.split("\n")[k].match(/function ([A-Za-z_$0-9]+)\(/) : null; callers.add(m ? m[1] : file + ":" + i); } });
     scan(src, "index.html"); ["play.js", "library.js", "classes.js"].forEach(f => scan(fs.readFileSync(path.join(__dirname, f), "utf8"), f));
     ["_nfMark", "nfAfterOpen", "nfAskSave"].forEach(x => callers.delete(x));
-    const listed = ["checkMomPin", "checkAdminPin", "momGateTry", "mastAdminCheckPin", "openBoDialog", "kitPinCheck", "checkPtsPin", "checkAttPin", "storePinCheck", "mastListEditCheck", "kcLogCode", "gameJudgeCode", "plMomPinTry", "lbPinTry", "cpdrPinOk", "dadPinTry", "giftDadTry", "wpLockTry"];   // WELLPRIV: wpLockTry
+    const listed = ["checkMomPin", "checkAdminPin", "momGateTry", "mastAdminCheckPin", "openBoDialog", "kitPinCheck", "checkPtsPin", "checkAttPin", "storePinCheck", "mastListEditCheck", "kcLogCode", "gameJudgeCode", "plMomPinTry", "lbPinTry", "cpdrPinOk", "dadPinTry", "giftDadTry", "wpLockTry", "kidsDevCheck"];   // WELLPRIV: wpLockTry
     const miss = [...callers].filter(c => listed.indexOf(c) < 0);
     if (miss.length) console.log("    (not on the list: " + miss.join(", ") + ")");
     return miss.length === 0 && listed.every(c => callers.has(c));
@@ -262,7 +263,7 @@ const writesOf = (F, mark) => F.db.log.slice(mark).filter(w => w.op !== "tx" || 
     // a second device of the same family
     const B = await N.mk("dev_b"); await N.flush();
     ok("D16 her other device heard it: the built-in opens nothing there, her PIN opens Mom mode, no card", !tryDoor(B, DOORS[0], BUILT.mom).opened && (() => { const x = tryDoor(B, DOORS[0], NEW_MOM); return x.opened && !x.mom; })());
-    ok("D17 PIN Settings now shows her PIN, not \"starter code\"", (() => { N.A.run('haMomOn(); tab="schedule"; schedShowAdmin=true; adminSubTab="settings"; renderSchedule(document.getElementById("content"))'); const h = String(N.A.ctx.document.getElementById("content").innerHTML); return h.indexOf(NEW_MOM) >= 0 && !/starter code/.test(h); })());
+    ok("D17 PIN Settings now says a PIN is set (never its digits), not \"starter code\"", (() => { N.A.run('haMomOn(); tab="schedule"; schedShowAdmin=true; adminSubTab="settings"; renderSchedule(document.getElementById("content"))'); const h = String(N.A.ctx.document.getElementById("content").innerHTML); return h.indexOf(NEW_MOM) < 0 && /set, and not shown here/.test(h) && !/starter code/.test(h); })());   // PINHIDE: before — h.indexOf(NEW_MOM) >= 0
   }
 
   // E. the Dad code, a new family

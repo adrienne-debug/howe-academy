@@ -55,7 +55,7 @@ const BASE_PATH = path.join(os.tmpdir(), "trip_mode_base_" + process.pid + ".htm
 console.log("the change in the source");
 ok("one TRIPMODE block, after BRKTODAY_END", count(SRC, "// 🧳 TRIPMODE_START") === 1 && count(SRC, "// TRIPMODE_END") === 1 && SRC.indexOf("// 🏖 BRKTODAY_END") < SRC.indexOf("// 🧳 TRIPMODE_START"));
 ok("every piece of trip_mode_changes.json is in index.html exactly once", TM.CHANGES.every(c => count(BSO(SRC), c[2]) === 1), TM.CHANGES.filter(c => count(BSO(SRC), c[2]) !== 1).map(c => c[0]));
-const BASE = TM.idx(require(require("path").join(__dirname, "test_fixtures", "nd_late_out.js")).out(require("./test_fixtures/sitter_screen_out.js").out(SRC)));   // SITTERSCREEN (2026-12-25) asks tripList: taken out first · NDLATE (2026-12-15) came later and asks tripLate: taken out first
+const BASE = TM.idx(require(require("path").join(__dirname, "test_fixtures", "nd_late_out.js")).out(require("./test_fixtures/sitter_screen_out.js").out(require("./test_fixtures/earned_checks_out.js").out(SRC))));   // EARNCHECK (2026-12-26) asks tripDay: taken out first · SITTERSCREEN (2026-12-25) asks tripList: taken out first · NDLATE (2026-12-15) came later and asks tripLate: taken out first
 ok("taken out, nothing of it is left (no trip reader, no trav field, no TRIPMODE mark)", !/\b(tripDay|tripFrom|tripLate|tripRowOff|tripAny|tripAway|tripLineHTML|tripEasyHTML|tripFormHTML|tripFormRead|tripList)\b|TRIPMODE|TRIPTRAV|"trav"|\.trav\b/.test(BASE) && BASE.length < SRC.length);
 { const blk = SRC.slice(SRC.indexOf("// 🧳 TRIPMODE_START"), SRC.indexOf("// TRIPMODE_END"));
   const outside = TM.CHANGES.filter(c => c[0] !== "block anchor").map(c => c[2]).join("\n");
@@ -94,7 +94,7 @@ async function world(o) {
   const clock = S.makeClock(new Date(2027, 0, 3, 0, 0, 30).getTime()); clock.boot = clock.now; const sched = S.makeScheduler(clock);
   const db = HW.archBlind(HW.guarded(S.makeDb(tree(o), clock, sched)));
   let seed = 20270116; const M = Object.create(Math); M.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const A = S.bootDevice({ name: o.name || "A", dev: "devA", db, clock, sched, family: FX.family, indexPath: o.base ? BASE_PATH : INDEX, globals: Object.assign({ Math: M }, o.globals || {}) });
+  const A = S.bootDevice({ name: o.name || "A", dev: "devA", db, clock, sched, family: FX.family, indexPath: o.index || (o.base ? BASE_PATH : INDEX), globals: Object.assign({ Math: M }, o.globals || {}) });
   A.momOn(); await sched.run(clock.now + 60000); A.fn("dayRollCheck")(); await sched.run(clock.now + 180000);
   const W = { A, db, clock, sched, R: e => A.run(e), html: {} };
   W.at = async (iso, h, m) => { await sched.run(clock.now); const p = iso.split("-").map(Number); clock.now = new Date(p[0], p[1] - 1, p[2], h || 0, m || 0, 0).getTime();
@@ -292,7 +292,8 @@ const postKeys = W => Object.keys(W.html).filter(t => t.slice(0, 10) >= W.sh.end
 
   // ── 6. baseline: no trip, no trav — this tree minus TRIPMODE ──
   console.log("6. no trip, no trav: identical to this tree with TRIPMODE taken out");
-  { const run = async (base) => { const W = await world({ name: base ? "base" : "now", base, trav: false });
+  { fs.writeFileSync(BASE_PATH + ".now.html", require("./test_fixtures/weekend_chores_out.js").out(SRC)); process.on("exit", () => fs.rmSync(BASE_PATH + ".now.html", { force: true }));   // WKNDCAD (2026-12-26, a 🔥 streak kept over a weekend) is out of BASE with NDLATE: taken out here too
+    const run = async (base) => { const W = await world({ name: base ? "base" : "now", base, trav: false, index: base ? "" : BASE_PATH + ".now.html" });
       for (const d of days("2027-01-03", "2027-01-17")) { await W.at(d, 7, 0); await W.draw(d + " am"); await W.at(d, 20, 30);
         const skip = ({ "2027-01-05": ["Brush teeth", "Feed the fish"], "2027-01-06": ["Brush teeth", "Feed the fish", "Clean the cage"], "2027-01-07": ["Brush the dog"], "2027-01-12": ["Scoop the litter", "Take your vitamin"], "2027-01-13": ["Scoop the litter", "Take your vitamin", "Unload the dishwasher"] })[d] || [];
         if (d !== "2027-01-09" && d !== "2027-01-14") await W.tickAll(skip); await W.draw(d + " pm"); }
