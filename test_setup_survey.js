@@ -14,7 +14,8 @@ const block = src.slice(A, B);
 ok("it sits right after the subject map", src.slice(0, A).endsWith("// SURVEYMAP_END\n"));
 ok("the listener hook line is there once", src.split('if(typeof svyListen==="function") svyListen();').length === 2);
 ok("no shuffle emoji", block.indexOf("\u{1F500}") < 0);
-ok("every write is guarded for the dry run", (block.match(/db\.ref\(/g) || []).length === 3 && (block.match(/db&&!_dryRun\(\)\) db\.ref\(/g) || []).length === 2 && /_svyListening\|\|typeof db==="undefined"\|\|!db/.test(block));
+const noBooks = b => b.slice(0, b.indexOf("// SVYBOOKS — ")) + b.slice(b.indexOf("// SVYBOOKS (end)"));   // 📚 SVYBOOKS (2026-12-27, test_setup_books.js) has its own writes and its own test
+ok("every write is guarded for the dry run", (noBooks(block).match(/db\.ref\(/g) || []).length === 3 && (noBooks(block).match(/db&&!_dryRun\(\)\) db\.ref\(/g) || []).length === 2 && /_svyListening\|\|typeof db==="undefined"\|\|!db/.test(block));
 ok("no whole-node set", !/db\.ref\("(settings|notebookSettings|settings\/setup)"\)\.set\(/.test(block));
 ok("a same-screen redraw keeps its scroll place", /function svyDraw\(\)\{[^]*?keepScroll\("#svy-body"/.test(block));
 const FX = require("./test_fixtures/setup_survey_out.js");

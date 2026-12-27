@@ -4010,3 +4010,18 @@ the first page and `GFL_NEXT` px for each further one; the rest prints on a page
 - A list that fits is one page, byte for byte as before. Print only: nothing is saved.
 - A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
 - Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
+
+## 📚 SVYBOOKS — set-up knows the books already in the app (2026-12-27)
+
+Her words: "I think the app should recognize what books they already have in curriculum. So if the app already has the information once,
+they shouldn't need to do it again." A marked piece inside `SETUPSURVEY`, after `SVYGAPS`. Test: `test_setup_books.js`.
+
+- **Found, not asked.** `svbFind(kid)` reads every Curriculum subject and Family time subject with the lesson the child is on. A family that
+  has any gets one more screen, "Your books" (step `"b"`), between the children and the subjects. A family with none keeps the four screens.
+- **Matched by name** (`svbMatch`, `SVB_WORDS`): one row fits → that row; none or two → one line asks. Nothing is guessed.
+- **The rows follow** (`svbApply`): a book → "We have our own"; a book and a unit of ours that is on → stays "Use yours". Notebook questions a
+  child gets now are kept ("Yes, a little"). Finished and paused books do not count; spelling alone does not answer Reading.
+- **Lessons** can be put right for a plan-backed book, saved through `_ceMarkDoneApply` / `lidUnfinish`, with one Undo on the last screen. Other
+  books open their own card. "＋ Add a book" is the Curriculum page's Add a subject sheet, raised over set-up.
+- **A child with books, in a family that already uses the app, counts as already going**: "Start these" is not ticked for them.
+- **Writes** `notebookSettings/<kid>/setup/book/<subject key>` = row | "other" and `…/setup/both/<row>` = true, only for what Mom picked.

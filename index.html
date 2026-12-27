@@ -75917,7 +75917,7 @@ function svyKids(){ return (typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?
 function svyOnNow(kid){
   const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, out=[];
   Object.keys(us).sort().forEach(function(id){ const u=us[id]; if(!u||typeof u!=="object") return;
-    const st=(u.kidStage||{})[kid]; if(!((u.enrolled||{})[kid]||st)) return;
+    let st=(u.kidStage||{})[kid]; if(!((u.enrolled||{})[kid]||st)) return; if(st&&typeof st==="object") st=st.stage;   // the app keeps {stage, …}
     let row=""; try{ row=svmRowOf(u,id)||""; }catch(e){}
     out.push({id:id,name:String(u.title||id),row:row,stage:(typeof st==="number"||typeof st==="string")?st:""}); });
   return out;
@@ -75929,19 +75929,20 @@ function svyUsing(kid){
 }
 // ── the answers on the screen (kept in memory until Save; closing the sheet keeps them, a reload drops them) ──
 function svyKidDraft(kid){
-  let g=""; try{ const lv=nbLevelGrade(kid); if(lv&&lv.from!=="before") g=lv.key; }catch(e){}
+  let g="", g0=""; try{ const lv=nbLevelGrade(kid); if(lv&&NB_LEVEL_CHOICES.indexOf(lv.key)>=0){ g=lv.key; if(lv.from!=="before") g0=g; } }catch(e){}   // SVYBOOKS: a grade the app knows only from the child's record is filled in too, and saved like a picked one
   let min=null; try{ const d=mldDial(kid); if(d.stored) min=d.minutes; }catch(e){}
   let pages=null, pagesOn=true; try{ const p=ptwOf(kid); pages=p.perDay; pagesOn=p.on; }catch(e){}
   let short=false, days={}; try{ short=nbShortOf(kid); (nbShortDaysOf(kid)||[]).forEach(function(d){ days[d]=true; }); }catch(e){}
   const sv=svyKidSaved(kid), subj={}, own={}, level={};
   SVM_ROWS.forEach(function(r){ const v=(sv.subjects||{})[r[0]]; subj[r[0]]=(v==="own"||v==="skip")?v:"ours"; own[r[0]]=(sv.ownPractice||{})[r[0]]===true;
     const lv=(sv.level||{})[r[0]]; level[r[0]]=(typeof lv==="string"&&NB_LEVEL_CHOICES.indexOf(lv)>=0&&lv!==g)?lv:""; });   // "" = the child’s own grade
-  const using=svyUsing(kid);
+  const using=svyUsing(kid)||(!svyGapsFam()&&svbHas(kid));   // SVYBOOKS: where the family already uses the app, a child with books is going too
   const d={kid:kid,using:using,grade:g,min:min,pages:pages,pagesOn:pagesOn,short:short,days:days,subj:subj,own:own,level:level,start:!using};
-  d.was={grade:g,min:min,pages:pages,short:short,days:Object.assign({},days)};
+  d.was={grade:g0,min:min,pages:pages,short:short,days:Object.assign({},days)};
   const gaps=svyUse()==="beside"&&svyGapsFam();
   if(gaps&&!using&&!sv.subjects) SVM_ROWS.forEach(function(r){ subj[r[0]]="own"; own[r[0]]=false; });   // a child new to a planner-only family: our own books for everything
   if(!using) svyStartAnswers(d,svyUse(),gaps);
+  svbLoad(d); if(!(gaps&&!using)) svbApply(d);
   d.hadGap=svyHasGap(d);
   return d;
 }
@@ -75958,12 +75959,12 @@ function svyStartAnswers(d,use,gaps){
 }
 function svyNew(){
   const kids={}; svyKids().forEach(function(k){ kids[k]=svyKidDraft(k); });
-  return {step:1,use:svyUse(),faith:svyFaith(),kids:kids,kid:svyKids()[0]||"",tab:"all",saved:null,gapsOk:svyGapsFam(),full:false};
+  return {step:1,use:svyUse(),faith:svyFaith(),kids:kids,kid:svyKids()[0]||"",tab:"all",saved:null,gapsOk:svyGapsFam(),full:false,hadBooks:svbAny()};
 }
 function svyD(i){ const k=svyKids()[i]; return (_svy&&k&&_svy.kids[k])||null; }
 // ── taps (each changes the answers on the screen only; nothing is saved until Save) ──
 function svyPickUse(v){ if(!_svy||!SVY_USES.some(function(u){ return u[0]===v; })) return; const was=svyGaps(); _svy.use=v; const now=svyGaps();
-  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; if(now!==was) svyGapSwap(d,now); svyStartAnswers(d,v,now); if(!now&&was&&!d.using) d.start=true; d.hadGap=svyHasGap(d); }); svyDraw(); }
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; if(now!==was) svyGapSwap(d,now); svyStartAnswers(d,v,now); if(!now&&was&&!d.using) d.start=true; svbApply(d); d.hadGap=svyHasGap(d); }); svyDraw(); }
 function svyPickFaith(v){ if(!_svy) return; _svy.faith=(v==="christian")?"christian":"secular"; svyDraw(); }
 function svyPickKid(i){ const k=svyKids()[i]; if(!_svy||!k) return; _svy.kid=k; svyDraw(); }
 function svyPickTab(i){ if(!_svy) return; const k=svyKids()[i]; _svy.tab=(i<0||!k)?"all":k; svyDraw(); }
@@ -75974,9 +75975,9 @@ function svyPickPages(i,n){ const d=svyD(i); n=parseInt(n,10); if(!d||!(n>=2&&n<
 function svyPickShort(i,on){ const d=svyD(i); if(!d) return; d.short=(on===true); svyDraw(); }
 function svyPickDay(i,day){ const d=svyD(i); if(!d||!SVY_DAYS.some(function(x){ return x[0]===day; })) return; if(d.days[day]) delete d.days[day]; else d.days[day]=true; svyDraw(); }
 function svyPickSubject(i,row,v){ if(!_svy||!SVM_ROWS.some(function(r){ return r[0]===row; })) return; if(v!=="own"&&v!=="skip") v="ours";
-  const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
-  ks.forEach(function(k){ const d=_svy.kids[k]; if(!d) return; d.subj[row]=v; if(v!=="own") d.own[row]=false; }); if(svyGaps()) svyGapSync(); svyDraw(); }
-function svyPickOwn(i,row,on){ if(!_svy) return; const ks=(i<0)?Object.keys(_svy.kids):[svyKids()[i]];
+  const ks=(i<0)?svbAsked(row):[svyKids()[i]];   // SVYBOOKS: "everyone" is everyone without a book for it
+  ks.forEach(function(k){ const d=_svy.kids[k]; if(!d) return; d.touched[row]=true; d.subj[row]=v; if(v!=="own") d.own[row]=false; }); if(svyGaps()) svyGapSync(); svyDraw(); }
+function svyPickOwn(i,row,on){ if(!_svy) return; const ks=(i<0)?svbAsked(row):[svyKids()[i]];
   ks.forEach(function(k){ const d=_svy.kids[k]; if(d&&d.subj[row]==="own") d.own[row]=(on===true); }); svyDraw(); }
 function svyPickLevel(i,row,g){ const d=svyD(i); if(!d||!SVM_ROWS.some(function(r){ return r[0]===row; })) return; g=String(g||""); if(g&&NB_LEVEL_CHOICES.indexOf(g)<0) return;
   d.level[row]=(g===d.grade)?"":g; svyDraw(); }
@@ -76032,9 +76033,10 @@ function svyGapBackHtml(){ return svyGaps()?svyGapLink("svyFull(false)","Back to
 function svyGapsHtml(){
   const ks=svyKids(), none=!ks.some(function(k){ return svyHasGap(_svy.kids[k]); });
   let h=svyH("Where are the holes you\u2019d like help with?","Your own books carry the day. Tap a subject only if you would like ours to fill it in.");
+  const booked=SVM_ROWS.filter(function(r){ return ks.some(function(k){ return svbIn(_svy.kids[k],r[0]).length; }); }).map(function(r){ return r[0]; });   // SVYBOOKS
   h+='<div style="display:grid;margin-top:12px">'+svyPill(none,"svyGapNone()","None, we\u2019re all set")+'</div>';
   h+='<div id="svy-gap-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">'+SVM_ROWS.map(function(r){ const on=ks.some(function(k){ return _svy.kids[k].subj[r[0]]==="ours"; });
-    return svyPill(on,"svyGapRow('"+r[0]+"')",'<div style="font-size:18px;line-height:1.1">'+r[1]+'</div><div style="font-size:12px;overflow-wrap:anywhere">'+esc(r[2])+'</div>',';min-height:72px;padding:8px 4px'); }).join("")+'</div>';
+    return svyPill(on,"svyGapRow('"+r[0]+"')",'<div style="font-size:18px;line-height:1.1">'+r[1]+'</div><div style="font-size:12px;overflow-wrap:anywhere">'+esc(r[2])+'</div>'+(booked.indexOf(r[0])>=0?'<div style="font-size:11px;font-weight:600;color:#6b7280">you have a book</div>':''),';min-height:72px;padding:8px 4px'); }).join("")+'</div>';
   let kept=[];
   SVM_ROWS.forEach(function(r){ const key=r[0]; if(!ks.some(function(k){ return _svy.kids[k].subj[key]==="ours"; })){
       ks.forEach(function(k){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }); return; }
@@ -76043,10 +76045,215 @@ function svyGapsHtml(){
         if(!on){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }
         return svyPill(on,"svyGapKid("+i+",'"+key+"')",esc(cap(k)),';min-height:44px;padding:6px 14px;border-radius:22px;font-size:12.5px'); }).join("")+'</div></div>'; });
   if(kept.length) h+='<div style="margin-top:10px;font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">Work already begun stays on: '+kept.join(", ")+'. Taking a subject away here does not stop it. You can stop a unit on the Units page.</div>';
+  if(!_svy.hadBooks) h+=svyLabel("Your own books")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">Add them here, or later on the Curriculum page.</div>'+ks.map(svbKidCard).join("")+svbTogether();   // SVYBOOKS
   h+=svyGapLink("svyFull(true)","See every subject");
   return h;
 }
 // SVYGAPS (end)
+// SVYBOOKS — 📚 set-up knows the books that are already in the app (her words 2026-12-27: "I think the app should recognize what
+// books they already have in curriculum. So if the app already has the information once, they shouldn't need to do it again").
+//  • FOUND, NOT ASKED. For each child: every subject on the Curriculum page and every Family time subject, with the lesson the
+//    child is on. A family that has any gets one more screen, "Your books", after the children: one tap says it is right.
+//  • MATCHED BY NAME to one of the nine subject rows (svbMatch). A name that fits no row, or two, is asked about in one line;
+//    nothing is guessed. A thing that is none of the nine (typing, co-op, Bible) is shown and left alone. Spelling is kept with
+//    Reading, where the ready-made spelling units are filed, but a spelling book alone does not answer "what do you use for reading".
+//  • THE ANSWER FOLLOWS. A row with a book starts on "We have our own", unless a unit of ours is on for the child in that row:
+//    then both stay as they are. The daily notebook questions a child gets now are kept ("Yes, a little"), so nothing a child has
+//    today is taken away. The Subjects screen then asks only about the rows with nothing. A finished or paused book does not count.
+//  • THE LESSON can be put right here for a book whose list is the record (plan-backed): picking a later lesson marks the ones
+//    before it done, an earlier one makes them owed again. Both go through the Curriculum page's own doors at Save, with one Undo on
+//    the last screen. Any other book opens its own card. ＋ Add a book is the Curriculum page's own Add a subject sheet.
+//  • WRITES with the other answers, only for what Mom changed: notebookSettings/<kid>/setup/book/<subject key> = a row or "other"
+//    (a match she picked) and …/setup/both/<row> = true (a book AND "Use yours", so it is not asked again). Books are read only.
+const SVB_WORDS=[
+  ["reading",/\bread(ing|ers?)?\b|\bread[- ]?alouds?\b|phonics|literature|sight words|explode the code|bob books|mcguffey|reading eggs/i],
+  ["language",/grammar|language arts|\bl\.?a\.?\b|vocab|wordly wise|fix[- ]?it\b|editor in chief|word roots|conventions|dictation|language smarts|punctuation|\benglish\b/i],
+  ["writing",/handwriting|\bhwt\b|cursive|penmanship|\bwriting\b|\bwriter\b|wordsmith|composition|essays?\b|copywork|written expression|night zookeeper|\bnzk\b/i],
+  ["math",/math|arithmetic|algebra|geometry|multiplication|division|times tables?|\bttrs\b|fractions|life of fred|beast academy|rightstart|teaching textbooks|\bcounting\b|addition|subtraction/i],
+  ["science",/science|biology|chemistry|physics|nature|astronomy|anatomy|botany|zoology|envirothon|\bstem\b|geology/i],
+  ["world",/history|geograph|social studies|civics|government|\bmaps?\b|\bworld\b|notgrass|economics/i],
+  ["arts",/\barts?\b|music|piano|violin|guitar|ukulele|cello|recorder|drawing|painting|choir|orchestra|theat(er|re)|drama/i],
+  ["health",/\bhealth\b|safety|first aid|nutrition|life skills/i],
+  ["memory",/memory work|memoriz|recitation|by heart/i]];
+const SVB_WEAK=[["writing",/\biew\b|structure and style/i],["math",/saxon|singapore|\bkumon\b|\bfacts\b|reflex/i],["science",/apologia/i]];   // a maker's name, when the title says no subject
+const SVB_SPELL=/spell|\baas\b/i, SVB_ASK=/logic of english/i;   // Logic of English is phonics, spelling and grammar in one: always asked
+const SVB_OTHER=/\bp\.?\s?e\b|physical education|typing|keyboard|coding|robotics|logic|latin|spanish|french|german|rosetta|\basl\b|foreign language|bible|devotion|co-?op|\bgym\b|sports?\b|swim|dance|ballet|karate|therapy|speech|chess|recess|lunch|snack|chores?\b|free play|morning time|circle time|\bnap\b/i;
+// a book's name → {row, part} · {row:"other"} · {row:""} = ask Mom
+function svbMatch(name){
+  const t=String(name||"").replace(/language arts?/ig," language arts ").trim(), bare=t.replace(/language arts/ig,"grammar");   // "Language Arts" is not Art
+  if(SVB_ASK.test(t)) return {row:"",part:false};
+  const hit=SVB_WORDS.filter(function(x){ return x[1].test(bare); }).map(function(x){ return x[0]; });
+  if(hit.length===1) return {row:hit[0],part:false};
+  if(hit.length>1) return {row:"",part:false};
+  if(SVB_SPELL.test(t)) return {row:"reading",part:true};
+  const weak=SVB_WEAK.filter(function(x){ return x[1].test(t); }); if(weak.length===1) return {row:weak[0][0],part:false};
+  return {row:SVB_OTHER.test(t)?"other":"",part:false};
+}
+function svbSkip(sk,s){ return /^drills(_|$)/.test(sk)||/^(morning|closing)_n(b|otebook)/.test(sk)||/(morning|closing) notebook/i.test(String(s.display||""))||!!s.study; }   // the app's own cards, not a book
+// where the child is: {total, done, at (index of the next lesson, only when the list is the record), next (its words)}
+function svbPlace(kid,sk,s){
+  const out={total:0,done:0,at:null,next:"",list:null};
+  try{ const seq=Array.isArray(s.lessonSeq)?s.lessonSeq:[], dn=(seq.length&&typeof lidDoneIdx==="function")?lidDoneIdx(kid,sk):null;
+    if(dn){ let i=0; while(i<seq.length&&dn.has(i)) i++; out.total=seq.length; out.done=dn.size; out.next=i<seq.length?String(seq[i]):"";
+      if(typeof planBacked==="function"&&planBacked(kid,sk)){ out.at=i; out.list=seq; } return out; }
+    const all=seq.length?seq.length:((typeof buildSubjectLessons==="function")?buildSubjectLessons(kid,sk).length:0); if(!all) return out;
+    const key=kid+"|"+sk, had=(typeof cbBacklogStash!=="undefined")?cbBacklogStash[key]:undefined, left=(typeof cbRemainingContent==="function")?cbRemainingContent(kid,sk):[];
+    if(typeof cbBacklogStash!=="undefined"){ if(had===undefined) delete cbBacklogStash[key]; else cbBacklogStash[key]=had; }   // asked, never kept
+    out.total=all; out.done=Math.max(0,all-left.length); out.next=left.length?String(left[0]):"";
+  }catch(e){} return out;
+}
+// [{sk, name, state:"on"|"daily"|"paused"|"finished", fam, total, done, at, next, list}] — read only
+function svbFind(kid){
+  const out=[]; try{ const subs=((((typeof currData!=="undefined"&&currData)||{}).subjects)||{})[kid]||{};
+    Object.keys(subs).forEach(function(sk){ const s=subs[sk]; if(!s||typeof s!=="object"||svbSkip(sk,s)) return;
+      const daily=s.tracking==="daily", p=daily?{total:0,done:0,at:null,next:"",list:null}:svbPlace(kid,sk,s);
+      out.push(Object.assign({sk:sk,name:String(s.display||sk),fam:false,state:s.paused?"paused":(!daily&&p.total&&!p.next)?"finished":daily?"daily":"on"},p)); }); }catch(e){}
+  try{ const defs=(typeof famDefs==="function")?famDefs():{};
+    Object.keys(defs).forEach(function(id){ const b=defs[id]; if(!b||b.off===true) return;
+      famList(b.items).forEach(function(it){ if(!it||!it.key||!it.name||it.study||famItemKids(b,it).indexOf(kid)<0) return;
+        let now=""; try{ now=String(famLessonMap(b,id,it).now||""); }catch(e){}
+        out.push({sk:"fam_"+id+"_"+it.key,name:String(it.name),fam:true,state:"on",total:0,done:0,at:null,next:now,list:null}); }); }); }catch(e){}
+  return out;
+}
+function svbAny(){ return svyKids().some(function(k){ return svbFind(k).some(function(b){ return b.state!=="paused"; }); }); }
+function svbRow(d,b){ const m=d.bookRow[b.sk]; return m?{row:m,part:false}:svbMatch(b.name); }
+function svbLive(b){ return b.state==="on"||b.state==="daily"; }
+function svbIn(d,row,parts){ return d.books.filter(function(b){ if(!svbLive(b)) return false; const m=svbRow(d,b); return m.row===row&&(parts||!m.part); }); }
+function svbHas(kid){ return svbFind(kid).some(svbLive); }
+function svbLoad(d){
+  d.books=svbFind(d.kid); d.bookRow=Object.assign({},svyKidSaved(d.kid).book||{}); d.at={}; d.fix=""; d.open={}; d.auto={}; d.touched={};
+  d.ladders={}; try{ const L=(typeof nbLadderCtx==="function"&&nbLadderCtx(d.kid))||{}; Object.keys(SVY_NB_ROWS).forEach(function(r){ d.ladders[r]=SVY_NB_ROWS[r].some(function(x){ return !!(L[x]&&L[x].on===true); }); }); }catch(e){}
+  d.ours={}; svyOnNow(d.kid).forEach(function(u){ if(u.row) d.ours[u.row]=true; });
+}
+// The rows follow the books: only a row Mom has not answered, here or before. Not in the planner-only set-up, where every row is hers already.
+function svbApply(d){
+  if(_svy&&svyGaps()&&!d.using) return; const sv=svyKidSaved(d.kid);
+  SVM_ROWS.forEach(function(r){ const k=r[0]; if(d.touched[k]||(sv.subjects||{})[k]||(sv.both||{})[k]) return;
+    if(svbIn(d,k).length&&!d.ours[k]){ d.subj[k]="own"; d.own[k]=d.ladders[k]===true; d.auto[k]=true; }
+    else if(d.auto[k]){ d.subj[k]="ours"; d.own[k]=false; delete d.auto[k]; } });
+}
+// A row is settled for a child when a book is in it. Mom can still open it ("Change").
+function svbSettled(d,row){ return !!(d&&!d.open[row]&&svbIn(d,row).length); }
+function svbAsked(row){ const ks=svyKids(), a=ks.filter(function(k){ return _svy.kids[k]&&!svbSettled(_svy.kids[k],row); }); return a; }
+function svbShort(t){ t=String(t||""); return t.length>46?t.slice(0,45)+"\u2026":t; }
+function svbWhere(b){
+  if(b.state==="finished") return "finished, all "+b.total+" lessons"; if(b.state==="paused") return "paused"; if(b.state==="daily") return "every school day";
+  if(b.fam) return "Family time"+(b.next?", on "+esc(svbShort(b.next)):"");
+  return b.next?("on "+esc(svbShort(b.next))+" ("+b.done+" of "+b.total+" done)"):"no lessons listed yet";
+}
+function svbNames(d,row){ return svbIn(d,row,true).map(function(b){ return esc(b.name); }); }
+function svbLabel(row,part){ const r=SVM_ROWS.filter(function(x){ return x[0]===row; })[0]; return r?(part?"Spelling, kept with "+esc(r[2]):esc(r[2])):(row==="other"?"Not one of our subjects":""); }
+// ── taps: the screen's answers only, until Save ──
+function svbB(i,j){ const d=svyD(i); return d&&d.books[j]?{d:d,b:d.books[j]}:null; }
+function svbFix(i,j){ const x=svbB(i,j); if(!x) return; x.d.fix=(x.d.fix===x.b.sk)?"":x.b.sk; svyDraw(); }
+function svbPickRow(i,j,v){ const x=svbB(i,j); if(!x) return; v=String(v||""); if(v!=="other"&&!SVM_ROWS.some(function(r){ return r[0]===v; })) return;
+  const m=svbMatch(x.b.name); if(m.row===v&&!m.part) delete x.d.bookRow[x.b.sk]; else x.d.bookRow[x.b.sk]=v;
+  Object.keys(_svy.kids).forEach(function(k){ const c=_svy.kids[k]; if(c!==x.d&&!x.b.fam) return;   // a Family time subject is the same one for every child in it
+    if(c!==x.d&&c.books.some(function(b){ return b.sk===x.b.sk; })){ if(x.d.bookRow[x.b.sk]) c.bookRow[x.b.sk]=v; else delete c.bookRow[x.b.sk]; } svbApply(c); c.hadGap=svyHasGap(c); }); svyDraw(); }
+function svbPickLesson(i,j,n){ const x=svbB(i,j); n=parseInt(n,10); if(!x||x.b.at==null||!(n>=0&&n<=x.b.total)) return; if(n===x.b.at) delete x.d.at[x.b.sk]; else x.d.at[x.b.sk]=n; svyDraw(); }
+function svbOpenRow(i,row){ const d=svyD(i); if(!d) return; d.open[row]=true; svyDraw(); }
+// ＋ Add a book and "open its card" are the Curriculum page's own sheets, shown on top of set-up; when they close, the books are read again.
+let _svbOut=null;
+function svbRaise(on){ try{ const w=document.getElementById("ce-sheet-wrap"); if(w){ w.style.position=on?"relative":""; w.style.zIndex=on?"9500":""; } }catch(e){} }
+function svbAdd(i,row){ const k=svyKids()[i]; if(!_svy||!k||typeof ceOpenAdd!=="function") return; const had={}; svbFind(k).forEach(function(b){ had[b.sk]=true; }); _svbOut={kid:k,row:row||"",had:had}; svbRaise(true); ceOpenAdd(k); }
+function svbCard(i,j){ const x=svbB(i,j); if(!x||x.b.fam||typeof ceOpenEdit!=="function") return; _svbOut={kid:x.d.kid,row:"",had:null}; svbRaise(true); ceOpenEdit(x.d.kid,x.b.sk); }
+function svbBack(){
+  const o=_svbOut; if(!o||!_svy||_svy.saved) return; const d=_svy.kids[o.kid]; if(!d) return;
+  Object.keys(_svy.kids).forEach(function(k){ const c=_svy.kids[k]; c.books=svbFind(k);   // every child: a Family time subject belongs to more than one
+    c.books.forEach(function(b){ if(c.at[b.sk]!=null&&(b.at==null||c.at[b.sk]===b.at||c.at[b.sk]>b.total)) delete c.at[b.sk]; }); });
+  if(o.had&&o.row) d.books.forEach(function(b){ if(!o.had[b.sk]){ const m=svbMatch(b.name); if(m.row!==o.row||m.part) d.bookRow[b.sk]=o.row; } });   // added from a subject's own row: that is its subject
+  Object.keys(_svy.kids).forEach(function(k){ const c=_svy.kids[k]; svbApply(c); c.hadGap=svyHasGap(c); });
+  svyDraw();
+}
+if(typeof ceCloseSheet==="function"){ const svbClose0=ceCloseSheet;
+  ceCloseSheet=function(){ const r=svbClose0.apply(this,arguments); if(_svbOut){ try{ svbBack(); }catch(e){} if(!document.getElementById("svy-sheet")){ _svbOut=null; svbRaise(false); } } return r; }; }
+// ── drawing ──
+function svbSel(change,label,opts){ return '<label style="display:block;margin-top:8px;font-size:12px;font-weight:700;color:#374151">'+label+'<select onchange="'+change+'" style="display:block;margin-top:4px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:700;background:#fff;color:#1f2937">'+opts+'</select></label>'; }
+function svbRowOpts(cur){ return (cur?'':'<option value="" selected>Pick a subject</option>')+SVM_ROWS.map(function(r){ return '<option value="'+r[0]+'"'+(cur===r[0]?' selected':'')+'>'+esc(r[2])+'</option>'; }).join("")+'<option value="other"'+(cur==="other"?' selected':'')+'>None of these</option>'; }
+function svbLink(click,lbl){ return '<button onclick="'+click+'" style="flex:0 0 auto;min-width:44px;min-height:44px;background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 4px">'+lbl+'</button>'; }
+function svbAddBtn(i,row,lbl){ return '<button onclick="svbAdd('+i+',\''+(row||"")+'\')" style="margin-top:8px;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:#fff;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">'+lbl+'</button>'; }
+function svbBookHtml(d,i,b,j){
+  const m=svbRow(d,b), ask=svbLive(b)&&!m.row, open=d.fix===b.sk, to=d.at[b.sk], live=svbLive(b);
+  let h='<div class="svb-book" style="border-top:1px solid #e5e7eb;padding:8px 0"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1 1 auto;min-width:0"><div style="font-size:13px;font-weight:800;color:'+(live?'#1f2937':'#6b7280')+'">'+esc(b.name)+'</div>'+
+    '<div style="font-size:12px;color:#6b7280;line-height:1.4;margin-top:1px">'+(ask||!live?'':svbLabel(m.row,m.part)+' \u00B7 ')+(to!=null?'moves to '+(to>=b.total?'finished':esc(svbShort(b.list[to])))+' when you save':svbWhere(b))+'</div></div>'+
+    ((live&&!ask)?svbLink("svbFix("+i+","+j+")",open?"Close":"Fix"):'')+'</div>';
+  if(ask) h+=svbSel("svbPickRow("+i+","+j+",this.value)","What subject is this for "+esc(cap(d.kid))+"?",svbRowOpts(""));
+  else if(open&&live){ h+=svbSel("svbPickRow("+i+","+j+",this.value)","Subject",svbRowOpts(m.row));
+    if(b.at!=null) h+=svbSel("svbPickLesson("+i+","+j+",this.value)",esc(cap(d.kid))+" is on",b.list.map(function(t,n){ return '<option value="'+n+'"'+((to!=null?to:b.at)===n?' selected':'')+'>'+esc(svbShort(t))+(n===b.at?' (now)':'')+'</option>'; }).join("")+'<option value="'+b.total+'"'+(to===b.total?' selected':'')+'>Finished this book</option>');
+    else if(b.fam) h+='<div style="font-size:12px;color:#6b7280;line-height:1.4;margin-top:8px">The lesson for a Family time subject is on its own card, on the Curriculum page.</div>';
+    else h+='<div style="margin-top:4px">'+svbLink("svbCard("+i+","+j+")","Open its card to change the lesson")+'</div>'; }
+  return h+'</div>';
+}
+function svbMore(i){ const d=svyD(i); if(!d) return; d.more=!d.more; svyDraw(); }
+function svbBox(title,inner){ return '<div class="svb-kid" style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px 12px;background:#fff"><div style="font-size:15px;font-weight:800;color:#17252A;margin-bottom:6px">'+title+'</div>'+inner+'</div>'; }
+// One child: a line that needs an answer first, then the books with lessons; the rest (every-day subjects, finished, paused) in one line until she asks.
+function svbKidCard(k,i){
+  const d=_svy.kids[k]; if(!d) return ""; const ask=[], on=[], rest=[];
+  d.books.forEach(function(b,j){ if(svbLive(b)&&!svbRow(d,b).row&&!(b.fam&&svbFamOwner(b)!==k)) ask.push(j); else if(b.fam) return; else if(b.state==="on") on.push(j); else rest.push(j); });
+  const draw=function(j){ return svbBookHtml(d,i,d.books[j],j); };
+  let h=ask.concat(on).map(draw).join("");
+  if(rest.length) h+=d.more?rest.map(draw).join(""):'<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #e5e7eb;padding:4px 0"><div style="flex:1 1 auto;min-width:0;font-size:12px;color:#6b7280;line-height:1.45"><b>Also here:</b> '+rest.map(function(j){ const b=d.books[j]; return esc(b.name)+(b.state==="daily"?"":" ("+b.state+")"); }).join(", ")+'</div>'+svbLink("svbMore("+i+")","Show")+'</div>';
+  return svbBox(esc(cap(k)),(h||'<div style="font-size:12.5px;color:#6b7280;line-height:1.45">'+(d.books.some(function(b){ return b.fam; })?'Only the subjects you do together.':'No books in the app yet.')+'</div>')+svbAddBtn(i,"","\uFF0B Add a book for "+esc(cap(k))));
+}
+// Family time subjects once, not once for every child
+function svbFamOwner(b){ return svyKids().filter(function(k){ const d=_svy.kids[k]; return d&&d.books.some(function(x){ return x.sk===b.sk; }); })[0]; }
+function svbTogether(){
+  const ks=svyKids(); let h="";
+  ks.forEach(function(k,i){ const d=_svy.kids[k]; if(!d) return; d.books.forEach(function(b,j){ if(b.fam&&svbFamOwner(b)===k&&svbRow(d,b).row) h+=svbBookHtml(d,i,b,j); }); });
+  return h?svbBox("Together",h):"";
+}
+function svbAsks(){ let n=0; svyKids().forEach(function(k){ const d=_svy.kids[k]; if(d) d.books.forEach(function(b){ if(svbLive(b)&&!svbRow(d,b).row&&!(b.fam&&svbFamOwner(b)!==k)) n++; }); }); return n; }
+function svbHtml(){
+  const n=svbAsks();
+  return svyH("Your books","These are already in the app, so there is nothing to type again. If they look right, tap Next.")+
+    (n?'<div id="svb-asks" style="margin-top:10px;font-size:12.5px;font-weight:700;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">'+(n===1?'One book needs a subject. It is at the top of its child\u2019s list.':n+' books need a subject. They are at the top of each child\u2019s list.')+'</div>':'')+
+    ((typeof cbGate!=="undefined"&&cbGate)?'<div style="margin-top:10px;font-size:12.5px;color:#374151;line-height:1.45">The app has one question about leftover lessons. It waits for you on the Curriculum page.</div>':'')+   // the Keep or Dismiss sheet is drawn there
+    svyKids().map(svbKidCard).join("")+svbTogether();
+}
+// The Subjects screen: what the books already answer, in one box, so the rows under it are only the ones with nothing.
+function svbCoveredHtml(k,i){
+  const ks=k?[k]:svyKids(), out=[];
+  SVM_ROWS.forEach(function(r){ const who=ks.filter(function(c){ return _svy.kids[c]&&svbSettled(_svy.kids[c],r[0]); }); if(!who.length) return;
+    const says=function(c){ return svbNames(_svy.kids[c],r[0]).join()+(_svy.kids[c].subj[r[0]]==="ours"?"+":""); }, same=!k&&ks.length>1&&who.length===ks.length&&who.every(function(c){ return says(c)===says(ks[0]); })&&says(ks[0]).slice(-1)!=="+";
+    out.push('<div style="display:flex;align-items:center;gap:8px;border-top:1px solid #e5e7eb;padding:4px 0;min-height:44px"><div style="flex:1 1 auto;min-width:0;font-size:12.5px;color:#374151;line-height:1.45"><b>'+r[1]+' '+esc(r[2])+':</b> '+
+      (same?'everyone <span style="color:#6b7280">('+svbNames(_svy.kids[ks[0]],r[0]).join(", ")+')</span>':who.map(function(c){ const d=_svy.kids[c]; return (k?'':esc(cap(c))+' ')+'<span style="color:#6b7280">'+(k?'':'(')+svbNames(d,r[0]).join(", ")+(d.subj[r[0]]==="ours"?', and ours':'')+(k?'':')')+'</span>'; }).join(", "))+'</div>'+
+      (k?svbLink("svbOpenRow("+i+",'"+r[0]+"')","Change"):'')+'</div>'); });
+  return out.length?'<div id="svb-covered" style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px 6px;background:#f9fafb"><div style="font-size:13px;font-weight:800;color:#1f2937;margin-bottom:4px">\u2713 You already have these</div>'+out.join("")+(k?'':'<div style="font-size:11.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding:8px 0">To change one, tap the child\u2019s name above.</div>')+'</div>':"";
+}
+// ── the plan's words, and Save ──
+function svbNote(d,row,v){ const n=svbIn(d,row).map(function(b){ return esc(b.name); }); return !n.length?"":(v==="own"?' ('+n.join(", ")+')':v==="ours"?' (with your own '+n.join(", ")+')':""); }
+function svbMoves(d){ return d.books.filter(function(b){ return d.at[b.sk]!=null; }).map(function(b){ const to=d.at[b.sk], n=Math.abs(to-b.at);
+  return esc(b.name)+(to>=b.total?': finished':': on '+esc(svbShort(b.list[to])))+(to>b.at?' ('+n+' more marked done)':' (the lessons from there on are to do again)'); }); }
+function svbPaths(p,k,d,sv){
+  Object.keys(d.bookRow).forEach(function(sk){ if((sv.book||{})[sk]!==d.bookRow[sk]) p["notebookSettings/"+k+"/setup/book/"+sk]=d.bookRow[sk]; });
+  Object.keys(sv.book||{}).forEach(function(sk){ if(!d.bookRow[sk]) p["notebookSettings/"+k+"/setup/book/"+sk]=null; });
+  SVM_ROWS.forEach(function(r){ const on=d.subj[r[0]]==="ours"&&svbIn(d,r[0]).length>0, was=(sv.both||{})[r[0]]===true; if(on!==was) p["notebookSettings/"+k+"/setup/both/"+r[0]]=on?true:null; });
+}
+function svbDone(k,sk){ try{ return JSON.parse(JSON.stringify((((currData.done||{})[k])||{})[sk]||{})); }catch(e){ return {}; } }
+// The lessons Mom put right, one book after another: forward = the card's own "✓ through here", back = its own "not done". → [words]
+function svbSave(k,d){
+  const did=[]; if(typeof _dryRun==="function"&&_dryRun()) return did;
+  d.books.forEach(function(b){ const to=d.at[b.sk]; if(to==null||typeof planBacked!=="function"||!planBacked(k,b.sk)) return;
+    try{ const s=currData.subjects[k][b.sk], ids=lidsFor(k,b.sk), was=svbDone(k,b.sk), dn=lidDoneIdx(k,b.sk);
+      if(s.lessonSeq.length!==b.total||svbPlace(k,b.sk,s).at!==b.at){ did.push(b.name+" changed on another device meanwhile, so its lesson was left alone"); return; }
+      if(to>b.at) _ceMarkDoneApply(k,b.sk,s.lessonSeq.filter(function(t,n){ return n<to&&!dn.has(n); }),"");
+      else { const up={}; for(let n=to;n<ids.length;n++) if(dn.has(n)) lidUnfinish(k,b.sk,ids[n],up,null); up.lastEdit=currData.lastEdit=new Date().toISOString(); db.ref("curriculum").update(up); _ceRelayAfterMark(k,b.sk,"\u21A9 "+b.name+" is on "+b.list[to]); }
+      const said=b.name+(to>=b.total?" finished":" on "+svbShort(b.list[to])); did.push(said);
+      (_svy.lessonUndo=_svy.lessonUndo||[]).push({kid:k,sk:b.sk,name:b.name,said:said,was:was,now:svbDone(k,b.sk)});
+    }catch(e){ did.push(b.name+"\u2019s lesson could not be changed. Try its card on the Curriculum page"); } });
+  return did;
+}
+function svbUndo(){
+  const L=_svy&&_svy.lessonUndo; if(!L||!L.length||!(typeof momHere==="function"&&momHere())||typeof db==="undefined"||!db||_dryRun()) return;
+  L.forEach(function(x){ const up={}, node=((currData.done=currData.done||{})[x.kid]=currData.done[x.kid]||{}), cur=node[x.sk]=node[x.sk]||{};
+    Object.keys(Object.assign({},x.was,x.now)).forEach(function(id){ if(JSON.stringify(x.was[id])===JSON.stringify(x.now[id])) return; if(JSON.stringify(cur[id])!==JSON.stringify(x.now[id])) return;   // checked since: left alone
+      if(x.was[id]) cur[id]=x.was[id]; else delete cur[id]; up["done/"+x.kid+"/"+x.sk+"/"+id]=x.was[id]||null; });
+    up.lastEdit=currData.lastEdit=new Date().toISOString(); db.ref("curriculum").update(up); try{ _ceRelayAfterMark(x.kid,x.sk,"\u21A9 "+x.name+" is back where it was"); }catch(e){}
+    const S=_svy.saved&&_svy.saved.by[x.kid]; if(S) S.did=S.did.filter(function(t){ return t!==x.said; }); });
+  _svy.lessonUndo=null; _svy.undone=true; svyDraw();
+}
+function svbUndoHtml(){ return (_svy.lessonUndo&&_svy.lessonUndo.length)?svyGapLink("svbUndo()","Put the lessons back where they were"):(_svy.undone?'<div style="font-size:12.5px;color:#1f2937;margin-top:10px">The lessons are back where they were.</div>':""); }
+// SVYBOOKS (end)
 // ── drawing ──
 function svyPill(on,click,inner,extra){
   return '<button onclick="'+click+'" aria-pressed="'+(on?"true":"false")+'" style="position:relative;min-height:56px;padding:10px 6px 8px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#1f2937;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer;line-height:1.25'+(extra||'')+'">'+inner+'</button>';
@@ -76064,8 +76271,9 @@ function svyKidTabs(cur,fn,withAll){
   return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">'+(withAll?b(cur==="all",fn+'(-1)','Same for everyone'):'')+svyKids().map(function(k,i){ return b(cur===k,fn+'('+i+')',esc(cap(k))); }).join("")+'</div>';
 }
 function svyUseHtml(){
-  let h=svyH("How will you use this?","Pick the one that sounds most like your family. It only sets where a new child starts. You can change anything on the next screens.");
-  h+='<div style="display:grid;gap:8px;margin-top:12px">'+SVY_USES.map(function(u){ const on=_svy.use===u[0];
+  const going=svyKids().length>0&&svyKids().every(function(k){ return _svy.kids[k]&&_svy.kids[k].using; });   // SVYBOOKS: the answer only sets where a NEW child starts, so it is not asked when there is none
+  let h=going?svyH("Let\u2019s look over your school","The app already knows your children and what they are doing. Check it, and answer only what is missing."):svyH("How will you use this?","Pick the one that sounds most like your family. It only sets where a new child starts. You can change anything on the next screens.");
+  if(!going) h+='<div style="display:grid;gap:8px;margin-top:12px">'+SVY_USES.map(function(u){ const on=_svy.use===u[0];
     return svyPill(on,"svyPickUse('"+u[0]+"')",'<div style="display:flex;gap:10px;align-items:center;text-align:left"><span style="font-size:24px">'+u[1]+'</span><span><span style="display:block">'+esc(u[2])+'</span><span style="display:block;font-size:11.5px;font-weight:600;color:#6b7280;margin-top:2px">'+esc(u[3])+'</span></span></div>',';padding:10px 12px'); }).join("")+'</div>';
   h+=svyLabel("History and memory work")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">Some history cards and by-heart pieces come two ways. Pick the one for your family.</div>';
   h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px">'+svyPill(_svy.faith!=="christian","svyPickFaith('secular')","Secular")+svyPill(_svy.faith==="christian","svyPickFaith('christian')","Christian")+'</div>';
@@ -76113,13 +76321,15 @@ function svyDayLine(d,now){
 }
 function svySubjectsHtml(){
   const ks=svyKids(), all=_svy.tab==="all", k=all?"":_svy.tab, i=all?-1:ks.indexOf(k), d=all?null:_svy.kids[k];
-  let h=svyH("Subjects","For each subject: use our ready-made units, tell us you have your own, or skip it.");
+  const cov=svbCoveredHtml(k,i), asked=function(key){ return d?(svbSettled(d,key)?[]:[k]):svbAsked(key); }, open=SVM_ROWS.some(function(r){ return asked(r[0]).length; });   // SVYBOOKS
+  let h=svyH("Subjects",cov?(open?"Your books already answer some of these. For the rest: use our ready-made units, tell us you have your own, or skip it.":"Your books already answer every subject. Nothing to pick here."):"For each subject: use our ready-made units, tell us you have your own, or skip it.");
   if(ks.length>1) h+=svyKidTabs(_svy.tab,"svyPickTab",true);
+  h+=cov;
   const g=d?d.grade:"", rows=(function(){ try{ return svmRowsFor(g); }catch(e){ return []; } })(), on=d?svyOnNow(k):[];
   SVM_ROWS.forEach(function(r,x){
-    const key=r[0]; let v, ownOn;
+    const key=r[0], ask=asked(key); let v, ownOn; if(!ask.length) return;   // SVYBOOKS: a book answers it
     if(d){ v=d.subj[key]; ownOn=d.own[key]; }
-    else { const vs=ks.map(function(c){ return _svy.kids[c].subj[key]; }); v=vs.every(function(a){ return a===vs[0]; })?vs[0]:""; ownOn=v==="own"&&ks.every(function(c){ return _svy.kids[c].own[key]; }); }
+    else { const vs=ask.map(function(c){ return _svy.kids[c].subj[key]; }); v=vs.every(function(a){ return a===vs[0]; })?vs[0]:""; ownOn=v==="own"&&ask.every(function(c){ return _svy.kids[c].own[key]; }); }
     let sub="";
     if(d){ const mine=on.filter(function(u){ return u.row===key; }).map(function(u){ return esc(u.name)+(u.stage!==""&&isFinite(Number(u.stage))?' (Stage '+esc(u.stage)+')':''); });
       const lg=d.level[key]||g, lrows=(lg===g)?rows:(function(){ try{ return svmRowsFor(lg); }catch(e){ return []; } })();
@@ -76128,6 +76338,8 @@ function svySubjectsHtml(){
       else if(ready.length) sub='Ours, planned for '+esc(svyGradeWords(lg))+': '+ready.slice(0,4).join(", ")+(ready.length>4?' and '+(ready.length-4)+' more':'');
       else if(g) sub='Nothing ready-made planned for '+esc(svyGradeWords(lg))+' yet.';
     } else if(!v) sub='The children have different answers here.';
+    if(!d&&ask.length<ks.length) sub='<b>For '+ask.map(function(c){ return esc(cap(c)); }).join(", ")+'.</b>'+(sub?' '+sub:'');   // SVYBOOKS
+    const mineToo=d?svbNames(d,key):[]; if(mineToo.length) sub='<b>Your book:</b> '+mineToo.join(", ")+(sub?'<br>'+sub:'');
     h+='<div style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff"><div style="font-size:14px;font-weight:800;color:#1f2937">'+r[1]+' '+esc(r[2])+'</div>'+
       (sub?'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">'+sub+'</div>':'')+
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">'+
@@ -76137,13 +76349,13 @@ function svySubjectsHtml(){
       ((d&&g&&v==="ours")?'<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:700;color:#374151">Work planned for <select onchange="svyPickLevel('+i+',\''+key+'\',this.value)" aria-label="'+esc(r[2])+': work planned for which grade" style="min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid '+(d.level[key]?'#2B7A78':'#d1d5db')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:700;background:#fff">'+NB_LEVEL_CHOICES.map(function(c){ return '<option value="'+c+'"'+((d.level[key]||g)===c?' selected':'')+'>'+esc(svyGradeWords(c))+(c===g?' ('+esc(cap(k))+'\u2019s grade)':'')+'</option>'; }).join("")+'</select></label>':'')+
       (v==="own"?'<div style="margin-top:8px;background:#f9fafb;border-radius:10px;padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#374151">Add a little of our practice beside your own?</div>'+
         '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px">'+svyPill(!ownOn,"svyPickOwn("+i+",'"+key+"',false)","Leave it out",';min-height:44px;font-size:12.5px')+svyPill(ownOn,"svyPickOwn("+i+",'"+key+"',true)","Yes, a little",';min-height:44px;font-size:12.5px')+'</div>'+
-        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">“Yes, a little” keeps our short daily notebook questions for this subject, with no drill cards. After you save, you can add your book on the Curriculum page, or build your own unit on the Units page.</div></div>':'')+
+        '<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:6px">“Yes, a little” keeps our short daily notebook questions for this subject, with no drill cards.</div>'+ask.filter(function(c){ return !svbNames(_svy.kids[c],key).length; }).map(function(c){ return svbAddBtn(ks.indexOf(c),key,"\uFF0B Add "+esc(cap(c))+"\u2019s book"); }).join(" ")+'</div>':'')+
     '</div>';
   });
   return h;
 }
 function svyGradeWords(g){ return g==="PreK"?"Pre-K":g==="K"?"Kindergarten":(nbLvShort(g)+" grade"); }
-function svyNames(d,v){ return SVM_ROWS.filter(function(r){ return d.subj[r[0]]===v; }).map(function(r){ return esc(r[2])+((v==="ours"&&d.level[r[0]])?' (planned for '+esc(svyGradeWords(d.level[r[0]]))+')':''); }); }
+function svyNames(d,v){ return SVM_ROWS.filter(function(r){ return d.subj[r[0]]===v; }).map(function(r){ return esc(r[2])+((v==="ours"&&d.level[r[0]])?' (planned for '+esc(svyGradeWords(d.level[r[0]]))+')':'')+svbNote(d,r[0],v); }); }   // SVYBOOKS: + the book
 function svyChanges(d){
   const w=d.was, out=[];
   if(d.grade&&d.grade!==w.grade) out.push("Notebook grade: "+esc(nbLvLabel(d.grade)));
@@ -76157,18 +76369,21 @@ function svyChanges(d){
 function svyPlanHtml(){
   const ks=svyKids(), use=SVY_USES.filter(function(u){ return u[0]===_svy.use; })[0];
   let h=svyH("Here is the plan","Look it over. Nothing is saved until you tap Save.");
-  h+='<div style="margin-top:12px;font-size:13px;color:#1f2937;line-height:1.5"><b>Your family:</b> '+(use?esc(use[2]):'no use picked')+' \u00B7 '+(_svy.faith==="christian"?"Christian":"Secular")+'</div>';
+  h+='<div style="margin-top:12px;font-size:13px;color:#1f2937;line-height:1.5"><b>Your family:</b> '+(use?esc(use[2])+' \u00B7 ':ks.every(function(k){ return _svy.kids[k]&&_svy.kids[k].using; })?'':'no use picked \u00B7 ')+(_svy.faith==="christian"?"Christian":"Secular")+'</div>';
   ks.forEach(function(k,i){ const d=_svy.kids[k]; if(!d) return;
     const ours=svyNames(d,"ours"), own=svyNames(d,"own"), skip=svyNames(d,"skip"), ch=svyChanges(d), sp=svyStartPlan(k);
+    const mv=svbMoves(d);
     const li=function(t){ return '<div style="font-size:12.5px;color:#1f2937;line-height:1.5;margin-top:4px">'+t+'</div>'; };
     let c='<div style="font-size:15px;font-weight:800;color:#17252A">'+esc(cap(k))+(d.grade?' \u00B7 '+esc(nbLvLabel(d.grade)):'')+'</div>';
     const gk=svyGaps()&&!d.using, gNone=gk&&!ours.length;
-    if(gNone){ c+=li('<b>Your own books only.</b> Nothing of ours starts.')+(d.grade?'':li('No grade picked.'));
+    if(gNone){ c+=li('<b>Your own books only.</b> Nothing of ours starts.')+(d.grade?'':li('No grade picked.'))+(d.books.some(svbLive)?li('<b>In the app:</b> '+d.books.filter(svbLive).map(function(b){ return esc(b.name); }).join(", ")):'')+(mv.length?li('<b>Lessons put right:</b> '+mv.join(" \u00B7 ")):'');
       h+='<div style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff">'+c+'</div>'; return; }
     if(!d.grade) c+=li('No grade picked. Only the subject answers are saved for '+esc(cap(k))+'.');
     else c+=li('<b>Each day:</b> '+svyDayLine(d,false)+(gk?' <button onclick="svyGapAmount('+i+')" style="background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0">Change the amount</button>':''));
     c+=li('<b>'+(gk?'Help from us':'Ours')+':</b> '+(ours.length?ours.join(", "):'none'))+(own.length?li('<b>Your own:</b> '+own.join(", ")):'')+(skip.length?li('<b>Skipped:</b> '+skip.join(", ")):'');
     if(d.using) c+=li('<b>Changes for '+esc(cap(k))+':</b> '+(ch.length?ch.join(" \u00B7 "):'none. '+esc(cap(k))+' keeps today\u2019s amounts.'));
+    if(mv.length) c+=li('<b>Lessons put right:</b> '+mv.join(" \u00B7 "));
+    const lost=d.books.filter(function(b){ return svbLive(b)&&!svbRow(d,b).row; }).map(function(b){ return esc(b.name); }); if(lost.length) c+=li('<b>No subject picked for:</b> '+lost.join(", ")+'. It stays on the schedule as it is.');
     const what=(sp.notebook?['the '+esc(sp.notebook)+' notebook']:[]).concat(sp.units.map(esc));
     if(gk&&d.grade&&d.grade!==d.was.grade) c+=li('<b>'+(d.start?'Starts':'Could start')+':</b> the '+esc(nbLvLabel(d.grade))+' notebook and our units for '+ours.join(", ")+'. Nothing else of ours.'+svyWriteAlso(k,d));
     else if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.'+svyWriteAlso(k,d));
@@ -76196,15 +76411,16 @@ function svyToWeeks(){ svyClose(); try{ if(typeof mpGoto==="function") mpGoto("p
 function svyDoneHtml(){
   let h=svyH("Saved","Your answers are saved.");
   h+=svySavedLines().map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.5;margin-top:8px">'+t+'</div>'; }).join("");
-  h+=svyWeeksHtml();
-  h+='<div style="font-size:12.5px;color:#6b7280;line-height:1.5;margin-top:14px">Next: the Notebooks page builds and prints each child\u2019s notebook. The Units page shows every unit and its stage. For a subject you teach your own way, add your book on the Curriculum page.</div>';
+  h+=svbUndoHtml()+svyWeeksHtml();
+  h+='<div style="font-size:12.5px;color:#6b7280;line-height:1.5;margin-top:14px">Next: the Notebooks page builds and prints each child\u2019s notebook. The Units page shows every unit and its stage. For a subject you teach your own way, add your book on the Curriculum page, or open Set up school again.</div>';
   return h;
 }
 function svyHtml(){
-  const st=_svy.step, n=4, body=(st===1)?svyUseHtml():(st===2)?svyKidHtml():(st===3)?((svyGaps()&&!_svy.full)?svyGapsHtml():svySubjectsHtml()+svyGapBackHtml()):(st===4)?svyPlanHtml():svyDoneHtml();
-  const dots=(st<=n)?'<div style="display:flex;gap:5px;align-items:center">'+[1,2,3,4].map(function(x){ return '<span style="width:'+(x===st?22:8)+'px;height:8px;border-radius:5px;background:'+(x<=st?'#2B7A78':'#d1d5db')+'"></span>'; }).join("")+'<span style="font-size:11px;color:#6b7280;margin-left:6px">'+st+' of '+n+'</span></div>':'<span></span>';
+  const ord=_svy.hadBooks?[1,2,"b",3,4]:[1,2,3,4], at=ord.indexOf(_svy.step), st=at<0?9:at+1, n=ord.length, s0=_svy.step, go=function(x){ return ord[x]==="b"?"svyGo(\'b\')":"svyGo("+ord[x]+")"; };   // SVYBOOKS: "b" = Your books, only for a family that has some
+  const body=(s0==="b")?svbHtml():(s0===1)?svyUseHtml():(s0===2)?svyKidHtml():(s0===3)?((svyGaps()&&!_svy.full)?svyGapsHtml():svySubjectsHtml()+svyGapBackHtml()):(s0===4)?svyPlanHtml():svyDoneHtml();
+  const dots=(st<=n)?'<div style="display:flex;gap:5px;align-items:center">'+ord.map(function(o,x0){ const x=x0+1; return '<span style="width:'+(x===st?22:8)+'px;height:8px;border-radius:5px;background:'+(x<=st?'#2B7A78':'#d1d5db')+'"></span>'; }).join("")+'<span style="font-size:11px;color:#6b7280;margin-left:6px;white-space:nowrap">'+st+' of '+n+'</span></div>':'<span></span>';
   const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:10px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #d1d5db')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+lbl+'</button>'; };
-  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn("svyGo("+(st-1)+")","Back",false))+(st===n?btn("svySave()",_svy.busy?"Getting ready\u2026":"Save",true):btn("svyGo("+(st+1)+")","Next",true));
+  const foot=(st>n)?'<span></span>'+btn("svyClose()","Done",true):(st===1?'<span></span>':btn(go(at-1),"Back",false))+(st===n?btn("svySave()",_svy.busy?"Getting ready\u2026":"Save",true):btn(go(at+1),"Next",true));
   return '<div style="background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;font-weight:800;color:#2B7A78">\u{1F9ED} Set up school</div>'+dots+
       '<button onclick="svyClose()" aria-label="Close" style="min-width:44px;min-height:44px;border:none;background:none;font-size:20px;color:#6b7280;cursor:pointer">\u2715</button></div>'+
@@ -76216,7 +76432,7 @@ function svyDraw(){
   if(!_svy||typeof document==="undefined") return; const el=document.getElementById("svy-sheet"); if(!el) return;
   keepScroll("#svy-body",function(){ el.innerHTML=svyHtml(); });
 }
-function svyGo(step){ if(!_svy) return; step=parseInt(step,10); if(!(step>=1&&step<=4)) return; _svy.step=step; svyDraw();
+function svyGo(step){ if(!_svy) return; if(step!=="b"){ step=parseInt(step,10); if(!(step>=1&&step<=4)) return; } _svy.step=step; svyDraw();
   try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){} }
 function svyOpen(){
   if(!(typeof momHere==="function"&&momHere())||typeof document==="undefined") return;
@@ -76228,7 +76444,7 @@ function svyOpen(){
   svyDraw();   // keepScroll: an open sheet that is asked for again keeps its place
   if(!svyLibReady()) svyLibAsk(svyLibIn);   // the notebook builder, for the notebook set-up and the one-tap start
 }
-function svyClose(){ try{ const el=document.getElementById("svy-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){}
+function svyClose(){ if(_svbOut){ _svbOut=null; svbRaise(false); } try{ const el=document.getElementById("svy-sheet"); if(el&&el.parentNode) el.parentNode.removeChild(el); }catch(e){}
   if(_svy&&_svy.saved){ _svy=null; try{ if(typeof renderAll==="function") renderAll(); }catch(e){} } }
 // ── Save: the answers in ONE multi-path update, then the doors that were already there (see the top of the block) ──
 function svySavePaths(now){
@@ -76245,7 +76461,7 @@ function svySavePaths(now){
       if(on&&!ow) p["notebookSettings/"+k+"/setup/ownPractice/"+key]=true; else if(!on&&ow) p["notebookSettings/"+k+"/setup/ownPractice/"+key]=null;
       const lw=(sv.level||{})[key], lv=(v==="ours"&&d.level[key]&&d.level[key]!==d.grade)?d.level[key]:null;
       if(lv){ if(lw!==lv) p["notebookSettings/"+k+"/setup/level/"+key]=lv; } else if(lw!=null) p["notebookSettings/"+k+"/setup/level/"+key]=null;
-    }); });
+    }); svbPaths(p,k,d,sv); });
   return p;
 }
 function svyApplyLocal(p){
@@ -76287,6 +76503,7 @@ function svySave(){
       let n=0; SVY_DAYS.forEach(function(x){ if((d.days[x[0]]===true)!==(cur[x[0]]===true)){ nbToggleShortDay(k,x[0]); n++; } }); if(n) did.push("practice days"); });
     if(d.grade&&!d.short&&d.pages!=null&&(d.pages!==w.pages||!d.using)) go(function(){ if(ptwOf(k).from==="saved"&&ptwOf(k).perDay===d.pages) return; ptwSet(k,"perDay",d.pages); did.push(d.pages+" pages a day"); });
     if(d.grade&&d.min!=null&&d.min!==w.min) go(function(){ if(mldSet(k,d.min,mldDial(k).sittings)) did.push("about "+d.min+" minutes of cards"); });
+    svbSave(k,d).forEach(function(t){ did.push(t); });   // SVYBOOKS: the lessons Mom put right
     by[k]={did:did,pending:!!(d.grade&&d.start),note:""}; order.push(k); if(by[k].pending) queue.push(k);
   });
   _svy.saved={by:by,order:order,queue:queue,dry:(typeof _dryRun==="function"&&_dryRun())}; _svy.step=5; svyDraw();
