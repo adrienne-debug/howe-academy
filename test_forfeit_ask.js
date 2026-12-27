@@ -10,15 +10,15 @@ const P="pointClaims/ana/week9/monday";
 // tree = the server's records by path; mem = what this device heard; off = off line (its saves wait in q)
 function dev(code,server,mem,o){ o=o||{}; const q=[], n={asks:0,sets:0}; const send=f=>{ if(d.off) q.push(f); else f(); };
   const c={Date,Object,parseInt,isNaN,WK:"week9",DAY_DT:{monday:"October 5",tuesday:"October 6"},PACE_KIDS:["ana"],pointClaims:mem,pointClaimsLoaded:o.loaded!==false,nowTs:()=>"now",getKidDayPoints:(k,x)=>x==="monday"?(o.earned==null?40:o.earned):0,
-    db:{ref:p=>({set:v=>{ n.sets++; send(()=>{ server[p]=v; }); },transaction:(fn,cb)=>{ n.asks++; send(()=>{ const v=fn(server[p]||null); if(v!==undefined) server[p]=v; cb&&cb(null,v!==undefined); }); }})}};
+    db:{ref:p=>({set:v=>{ n.sets++; send(()=>{ server[p]=v; }); },transaction:(fn,cb)=>{ n.asks++; send(()=>{ const v=fn(server[p]||null); if(v!==undefined) server[p]=v; cb&&cb(null,v!==undefined,{val:()=>server[p]}); }); }})}};
   c.obSet=(p,v)=>c.db.ref(p).set(v); vm.createContext(c);
   const RD=Date; c.Date=class extends RD{ constructor(...a){ if(a.length) super(...a); else super(2026,9,8,9,0); } };
   vm.runInContext(cut(code,"function getPointClaim(kid,d){","function claimDayPoints(")+cut(code,"const FORFEIT_EPOCH=","// Wallet totals:"),c);
-  const d={off:!!o.off,n,sweep:()=>vm.runInContext("forfeitSweep()",c),back(){ d.off=false; while(q.length) q.shift()(); }}; return d; }
+  const d={off:!!o.off,n,mem:()=>c.pointClaims.ana.week9.monday,sweep:()=>vm.runInContext("forfeitSweep()",c),back(){ d.off=false; while(q.length) q.shift()(); }}; return d; }
 console.log("1. a tablet asleep when the child claimed and Mom approved");
 { const cashed={status:"cashed",earned:40}; const a={[P]:cashed}, b={[P]:cashed};
   const o=dev(before,a,{},{off:true}); o.sweep(); o.back(); ok("before: the approved stars became forfeited (the bug)", a[P].status==="forfeited",a[P]);
-  const n=dev(src,b,{},{off:true}); n.sweep(); n.sweep(); n.sweep(); n.back(); ok("now: Mom's approval stands", b[P]===cashed,b[P]); ok("asked once, however often the page is drawn", n.n.asks===1&&n.n.sets===0,n.n); }
+  const n=dev(src,b,{},{off:true}); n.sweep(); n.sweep(); n.sweep(); n.back(); ok("now: Mom's approval stands", b[P]===cashed,b[P]); ok("…and the tablet shows it too", n.mem().status==="cashed",n.mem()); ok("asked once, however often the page is drawn", n.n.asks===1&&n.n.sets===0,n.n); }
 console.log("2. a day nobody claimed is forfeited as before");
 { const a={}, b={}; dev(before,a,{}).sweep(); dev(src,b,{}).sweep(); ok("the same record", b[P]&&JSON.stringify(a)===JSON.stringify(b),[a,b]); }
 console.log("3. nothing is asked when there is nothing to do");
