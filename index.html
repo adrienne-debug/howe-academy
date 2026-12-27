@@ -15979,7 +15979,7 @@ function dadNxQuick(qid){ const now=Date.now(); if(now-dadNxTapAt<700) return fa
 function dadNxQuickHTML(){ if(typeof qlFor!=="function") return ""; const A=qlAll(), ids=qlFor("dad"); if(!ids.length) return "";
   return '<div id="dad-next-quick" style="margin-top:14px"><div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:6px">Start a quick load</div><div style="display:flex;flex-wrap:wrap;gap:6px">'
     +ids.map(function(id){ return '<button onclick="dadNxQuick(\''+_lbQ(id)+'\')" style="min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#1f2937;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:700;overflow-wrap:anywhere;cursor:pointer">'+esc(A[id].emoji||"\u{1F9FA}")+' '+esc(A[id].label)+'</button>'; }).join('')+'</div></div>'; }
-function dadSayQuickOff(id){ const l=laundryData[id]; if(!l) return; _cuDropBlock(id,l.stage); delete laundryData[id]; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){} if(_lbWrite()) db.ref('laundry/'+id).remove();
+function dadSayQuickOff(id){ const l=laundryData[id]; if(!l) return; if(typeof llPlanOff==="function") llPlanOff(id); /* LL_PLANASK */ _cuDropBlock(id,l.stage); delete laundryData[id]; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){} if(_lbWrite()) db.ref('laundry/'+id).remove();
   const d=l.jumpDay, j=d&&laundryLine&&laundryLine.jump&&laundryLine.jump[d]; if(j&&j[id]){ delete j[id]; llStore(); const u={}; u["jump/"+d+"/"+id]=null; llWrite(u); }   // its slot on the line back
   const iso=mwTodayIso(), T=daddayData&&daddayData[iso]&&daddayData[iso].todos; if(T&&T[id]){ delete T[id]; try{ HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){} if(_lbWrite()) db.ref('dadday/'+iso+'/todos/'+id).remove(); }   // and the to-do it added
   if(typeof llWetAsk!=="undefined"&&llWetAsk&&llWetAsk.load===id){ llWetAsk=null; _llWetStore(); } }
@@ -15990,7 +15990,7 @@ function dadSayPlain(label,stage){ const snap=luSnap(), id="l"+Date.now().toStri
   laundryData[id]={label:label,stage:stage||"washer",ts:Date.now(),by:"dad"};
   try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
   if(_lbWrite()) db.ref('laundry/'+id).set(laundryData[id]);
-  luNote(snap); return id; }
+  luNote(snap); if(typeof llPlanOpen==="function") llPlanOpen(id,"dad"); /* LL_PLANASK */ return id; }
 // A load on today's line he never tapped Start on: start it, then put it where it really is.
 function dadSayLine(item,to){ if(to==="away"){ llMarkDone(item,"dad"); return; }
   llStart(item,"dad"); const e=llDayLog(llToday())[item], id=e&&e.load; if(!id||!laundryData[id]) return;
@@ -16045,9 +16045,9 @@ function dadNxDidHTML(){ const r=(typeof luLast!=="undefined")?luLast:null; let 
   if(r&&Date.now()-r.at<DADNX_UNDO_MS&&luValid(r)) h+='<div id="dad-next-did" style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:6px 6px 6px 12px;border-radius:10px;background:#f0fdf4;color:#166534;font-size:14px;font-weight:700"><span style="flex:1;min-width:0;overflow-wrap:anywhere">'+esc(String(r.words).replace(/ \u00B7 [^\u00B7]*\u00B7 started by Dad/,"").replace(/^\u{1FAE7} (?=\u{1F4A6})/u,"").replace(/ started$/,r.did&&r.did.some(function(x){ return x.after&&x.after.stage==="bin"; })?" in the wash-today bin":" started"))+'</span>'
     +'<button onclick="dadNxUndo()" style="min-height:40px;padding:6px 14px;border-radius:9px;border:1.5px solid #86efac;background:#fff;color:#166534;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Undo</button></div>';
   return h; }
-function dadNextHTML(){ if(typeof laundryData==="undefined") return ""; const inner=dadNxJobHTML(); _dadNxSig=inner;
+function dadNextHTML(){ if(typeof laundryData==="undefined") return ""; const inner=dadNxJobHTML(); _dadNxSig=inner; const plan=(typeof llPlanAskHTML==="function")?llPlanAskHTML():"";   // LL_PLANASK
   let h='<div id="dad-next" style="margin:10px 12px 0;background:#fff;border:2px solid #2563eb;border-radius:14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);padding:14px">'
-    +'<div style="font-size:13px;font-weight:800;color:#1d4ed8;margin-bottom:6px">\u{1F9FA} Laundry: next job</div><div id="dad-next-job">'+inner+'</div>'+dadNxDidHTML()+dadNxQuickHTML();
+    +'<div style="font-size:13px;font-weight:800;color:#1d4ed8;margin-bottom:6px">\u{1F9FA} Laundry: next job</div><div id="dad-next-job">'+inner+'</div>'+dadNxDidHTML()+plan+dadNxQuickHTML();
   h+='<div style="display:flex;gap:8px;margin-top:12px"><input type="text" id="dad-say" aria-label="Type what you did with the laundry" placeholder="Or type: towels in dryer" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key===\'Enter\')dadSaySend()" style="flex:1;min-width:0;min-height:46px;box-sizing:border-box;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:16px;font-family:\'DM Sans\',sans-serif">'
     +'<button onclick="dadSaySend()" style="min-height:46px;padding:0 16px;border-radius:11px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-family:\'DM Sans\',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Send</button></div>';
   if(dadNxMsg) h+='<div role="status" style="margin-top:8px;font-size:14px;font-weight:600;color:#92400e;overflow-wrap:anywhere">'+esc(dadNxMsg)+'</div>';
@@ -20504,7 +20504,7 @@ function llLoadStage(id,iso){ const e=llDayLog(iso)[id]; if(!e){ const o=(typeof
 // 🧺 LL_MYDAY (her ask 2026-10-21: "move that up to be merged into the bottom of my day … for both Mom and for Dad"): by = "dad" (default, Dad's
 // card as before) or "mom" — the taps log as that parent. bare = drawn inside 🏡 My day's Laundry section (no card chrome of its own).
 function llDadCardHTML(by,bare){ if(!laundryLine||!Object.keys(laundryLine).length) return ""; const t=llToday(), r=llProjectNow(1)[0], A=llAll(); by=by==="mom"?"mom":"dad";
-  let h=(bare?'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">':'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;padding:10px 12px">')+'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:13px;font-weight:800;flex:1">🧺 The laundry line</span>'+llMomSickBtn()/*LMGR*/+((typeof lmBtnHTML==="function")?lmBtnHTML():'')/*LMGR_*/+'</div>'+llWetAskHTML(by)+llBedAskHTML()+llCoverAskHTML();
+  let h=(bare?'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">':'<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;padding:10px 12px">')+'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-size:13px;font-weight:800;flex:1">🧺 The laundry line</span>'+llMomSickBtn()/*LMGR*/+((typeof lmBtnHTML==="function")?lmBtnHTML():'')/*LMGR_*/+'</div>'+llWetAskHTML(by)+llBedAskHTML()+llCoverAskHTML()+((by!=="dad"&&typeof llPlanAskHTML==="function")?llPlanAskHTML():"")/*LL_PLANASK: his is on his Next card*/;
   h+='<div style="display:flex;align-items:center;gap:6px;margin:8px 0 3px"><span style="font-size:11.5px;font-weight:800;flex:1">Today</span>'+(bare?'':llTdBtn())+'</div>'+(bare?'':llTdFormHTML()+llTdTodayHTML(by));   // 📝 LLTODO_LIST: in 🏡 My day (bare) the to-dos are the 🧺 card's checklist just above — not drawn twice
   h+=(r.loads.length||r.jumps.length)?r.jumps.map(function(j){ return '<div style="font-size:12px;padding:3px 0;color:#1d4ed8">💦 '+esc(String(j.label))+' <span style="color:#6b6560">· jump-in</span></div>'; }).join('')+r.loads.map(function(id){ const w=llWho(id,t), st=llLoadStage(id,t), wtd=r.waited.indexOf(id)>=0, mv=r.moved.indexOf(id)>=0;
       return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12px'+(wtd||mv?';opacity:.55':'')+'"><span>'+esc(A[id].emoji||'🧺')+'</span><span style="flex:1;font-weight:700">'+esc(llLabelFull(id))+' <span style="font-weight:400;color:#6b6560">· '+(wtd?'⏸ waits a day':mv?'→ tomorrow':st?'👤 '+esc(llName(((laundryLine.log[t]||{})[id]||{}).by||w.who)):w.need?'❓ who?':'👤 '+esc(llName(w.who)))+(st?' · '+st:'')+'</span></span>'
@@ -20547,6 +20547,38 @@ function llKidIso(dn){ if(!dn) return null; if(typeof _todayDay==="string"&&dn==
 // 12/27: Lincoln's, washed 12/26). The same card, above the break card, today only, one child's page. Nothing of theirs → as before.
 function llBrkKidHTML(){ try{ return (typeof kid==="string"&&kid&&kid!=="all"&&kid!=="mom"&&typeof day!=="undefined"&&day===_todayDay)?llKidCardHTML(kid,_todayDay):""; }catch(e){ return ""; } }
 // LL_BRKCARD_END
+// LL_PLANASK_START — 🧺 a load started with a quick button or by typing can check off the planned one (found 2026-12-27, in her ask "double
+// check that everything is working properly … so I can check off things properly"). Such a load stood beside the line, never on it: she
+// tapped ⚡ Towels, washed them, and the line still had Towels due on Tuesday. Only a bed's sheets asked (WET_ASK). Now, when the name fits a
+// planned load that is not in yet and comes up within a week, one question shows where the load was started: "Is this your planned Towels
+// load?" ✓ Yes = that load is on the line from here on, as if its own 🫧 Start had been tapped (checked off, its Fold row, its credit for
+// the day; the 💦 slot it held goes back). No = extra, as before. No answer = extra, and the question goes with the day. Every word typed has
+// to be in the planned load's name; two or three that fit are offered by name. Undo or ✕ of the load puts the planned one back in line.
+// Writes on Yes only: laundry/<id> line + lineDay (jumpDay off), laundryLine/log/<day>/<item>, jump/<day>/<id> null. This device's question.
+let llPlanQ=null; try{ llPlanQ=JSON.parse(HA_LS.getItem("ha_ll_planask")||"null"); }catch(e){}
+function _llPlanStore(){ try{ HA_LS.setItem("ha_ll_planask",JSON.stringify(llPlanQ)); }catch(e){} }
+function llPlanFits(label){ if(typeof dadSayNames!=="function"||!laundryLine||!Object.keys(laundryLine).length) return []; const n=dadSayNames(String(label||"").replace(/ \u00B7 .*$/,"")); if(!n.length) return [];
+  const t=llToday(), LD=(typeof laundryData!=="undefined"&&laundryData)||{}, out=Object.keys(LD).map(function(k){ return LD[k]&&LD[k].line; }), inT=llLog(t), I=llItems();
+  let F=llLineOrder(t).map(function(id){ return {id:id,w:dadSayNames(I[id].label)}; }).filter(function(x){ return inT.indexOf(x.id)<0&&out.indexOf(x.id)<0&&n.every(function(w){ return x.w.indexOf(w)>=0; }); });
+  const same=F.filter(function(x){ return x.w.length===n.length; }); if(same.length) F=same; if(!F.length||F.length>3) return [];
+  const R=llProjectNow(8); return F.map(function(x){ const d=R.filter(function(r){ return r.loads.indexOf(x.id)>=0&&r.started.indexOf(x.id)<0; })[0]; return d?{id:x.id,day:d.iso}:null; }).filter(Boolean); }
+function llPlanOpen(lid,by){ if(by!=="mom"&&by!=="dad") return; const l=laundryData[lid]; if(!l||l.line) return; const F=llPlanFits(l.label); if(!F.length) return; llPlanQ={load:lid,day:llToday(),fits:F}; _llPlanStore(); }
+function llPlanNo(){ llPlanQ=null; _llPlanStore(); llRerender(); }
+function llPlanYes(item){ const a=llPlanQ, t=llToday(), l=a&&laundryData[a.load]; llPlanQ=null; _llPlanStore(); if(!l||l.line||a.day!==t||llLog(t).indexOf(item)>=0||!llItems()[item]){ llRerender(); return; }
+  const by=l.by==="dad"?"dad":"mom", u={}, G=laundryLine.log=laundryLine.log||{}; G[t]=G[t]||{}; l.line=item; l.lineDay=t; delete l.jumpDay;
+  G[t][item]={at:l.ts||Date.now(),load:a.load,by:by}; u["log/"+t+"/"+item]=G[t][item];
+  llRiders(item,t).forEach(function(r){ G[t][r]={at:G[t][item].at,load:a.load,by:by,with:item}; u["log/"+t+"/"+r]=G[t][r]; });
+  const j=laundryLine.jump&&laundryLine.jump[t]; if(j&&j[a.load]){ delete j[a.load]; u["jump/"+t+"/"+a.load]=null; }
+  ((typeof luSteps!=="undefined")?luSteps:[]).concat((typeof luLast!=="undefined"&&luLast)?[luLast]:[]).forEach(function(s){ (s.did||[]).forEach(function(x){ if(x.id===a.load&&x.after){ x.after.line=item; x.after.lineDay=t; } }); });   // its Undo knows the line too
+  llEnsureItems(u); llStore(); try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
+  if(typeof _lbWrite==="function"&&_lbWrite()) db.ref('laundry/'+a.load).update({line:item,lineDay:t,jumpDay:null}); llWrite(u); try{ llSyncKidRows(); }catch(e){}
+  if(typeof mwToast==="function") mwToast("✓ "+llLabelFull(item)+" \u2014 checked off the plan"); llRerender(); }
+function llPlanOff(lid){ const l=laundryData[lid]; if(l&&l.line&&l.lineDay&&!l.jumpDay&&typeof llUnlog==="function") llUnlog(lid,l,true); }   // the load never happened: the planned one is back in line
+function llPlanAskHTML(){ const a=llPlanQ, l=a&&laundryData[a.load]; if(!a||a.day!==llToday()||!l||l.line) return ""; const t=llToday(), I=llItems(), F=llArr(a.fits).filter(function(f){ return I[f.id]&&llLog(t).indexOf(f.id)<0; }); if(!F.length) return "";
+  const b=function(on,tx,solid){ return '<button onclick="'+on+'" style="flex:1 1 auto;min-height:40px;padding:7px 12px;border-radius:8px;border:'+(solid?'none;background:#2563eb;color:#fff':'1.5px solid #cbd5e1;background:#fff;color:#475569')+';font-size:12.5px;font-weight:800;cursor:pointer">'+tx+'</button>'; };
+  return '<div style="background:#eff6ff;border:1.5px solid #93c5fd;border-radius:11px;padding:9px 11px;margin-top:8px"><div style="font-size:13px;font-weight:800;color:#1d4ed8;margin-bottom:6px">🧺 '+(F.length===1?'Is this your planned '+esc(llShort(I[F[0].id]))+' load?':'Is this one of the planned loads?')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'
+    +F.map(function(f){ return b("llPlanYes('"+f.id+"')",F.length===1?"✓ Yes, check it off":"✓ "+esc(llShort(I[f.id]))+llLabelTag(f.id),true); }).join('')+b("llPlanNo()","No, it\u2019s extra")+'</div></div>'; }
+// LL_PLANASK_END
 // 🧒 the kid's derived "🧺 Your laundry" card (their Day page, after the 🏡 House card). Only the loads this kid runs that day.
 function llKidCardHTML(kid,dayName){ if(!laundryLine||!Object.keys(laundryLine).length||llPeople().indexOf(kid)<2) return "";
   const iso=llKidIso(dayName), t=llToday(); if(!iso||iso<t) return "";   // LL_KIDBREAK
@@ -21594,6 +21626,7 @@ function laundryAdd(by){   // 👨 DADFIX: by="dad" from his Day → the load is
     if(S.length){ laundryData[id].cycle=S; laundryData[id].step=0; laundryData[id].stage=lcStageOf(S,0); } }
   try{HA_LS.setItem('ha_laundry',JSON.stringify(laundryData));}catch(e){}
   if(_lbWrite()) db.ref('laundry/'+id).set(laundryData[id]);
+  if(typeof llPlanOpen==="function") llPlanOpen(id,by==="dad"?"dad":"mom");   // LL_PLANASK
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
 }
 function laundryAdvance(id,pick){   // BASKET: pick = "fold" | "basket", the answer to the dryer's question; nothing passed = ask first
@@ -21630,6 +21663,7 @@ function laundryAdvance(id,pick){   // BASKET: pick = "fold" | "basket", the ans
 function laundryDel(id){
   const l=laundryData[id]; if(!l) return;
   if(!confirm('Remove "'+(l.label||'this load')+'"?')) return;
+  if(l.stage==="bin"&&typeof llPlanOff==="function") llPlanOff(id);   // LL_PLANASK: ✕ in the bin = not washed
   _cuDropBlock(id,l.stage);   // LAUNDRY_TINY hole 10 (audit_laundry 2026-10-15): the load's open block went with it — targeted momBlocks/<iso>/<load>_<stage> remove, dry-run inert
   delete laundryData[id];
   try{HA_LS.setItem('ha_laundry',JSON.stringify(laundryData));}catch(e){}
@@ -22367,7 +22401,7 @@ function qlTap(id,person){ const q=qlAll()[id]; if(!q) return null; const S=qlSt
   laundryData[lid]=rec; try{ HA_LS.setItem('ha_laundry',JSON.stringify(laundryData)); }catch(e){}
   if(_qlWrite()) db.ref('laundry/'+lid).set(rec);
   let slid=""; if(q.slot){ try{ if(typeof llJumpAdd==="function") slid=llJumpAdd(lid,q.label); }catch(e){} }   // 🧺 LAUNDRYLINE: holds a slot today
-  try{ if(typeof llBedHostFor==="function"){ const bh=llBedHostFor(q); if(bh) llWetOpen(bh,lid); } }catch(e){}   // 💦 WET_ASK: the bed's "what got wet?"
+  try{ if(typeof llBedHostFor==="function"){ const bh=llBedHostFor(q); if(bh) llWetOpen(bh,lid); else if(typeof llPlanOpen==="function") llPlanOpen(lid,person); /* LL_PLANASK */ } }catch(e){}   // 💦 WET_ASK: the bed's "what got wet?"
   const td=String(q.todo||"").trim();
   if(td){ const t={text:td,done:false,ts:Date.now(),src:"quickload"};
     if(person==="dad"){ try{ const cur=Object.assign({},daddayData[iso]); const T=Object.assign({},cur.todos); T[lid]=t; cur.todos=T; daddayData[iso]=cur; HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){} if(_qlWrite()) db.ref('dadday/'+iso+'/todos/'+lid).set(t); }
@@ -22595,7 +22629,7 @@ function luUndo(){ const r=luLast; luLast=null; luPaint(); if(!r) return false;
     else if(x.before){ _cuDropBlock(x.id,x.after.stage); _cuDropBlock(x.id,x.before.stage); LD[x.id]=_luCopy(x.before); if(_lbWrite()) db.ref('laundry/'+x.id).set(LD[x.id]); }   // moved → the stage, step and clock it had
     else { const a=x.after, g=a.line&&typeof laundryLine!=="undefined"&&laundryLine&&laundryLine.log&&laundryLine.log[a.lineDay], e=g&&g[a.line];   // started (or a split's hung half) → gone
       if(e&&e.load===x.id&&typeof llUnstart==="function"&&llUnstart(x.id)) return;   // a line load: back in line, its log entry off
-      _cuDropBlock(x.id,a.stage); delete LD[x.id]; if(_lbWrite()) db.ref('laundry/'+x.id).remove(); } });
+      if(typeof llPlanOff==="function") llPlanOff(x.id); /* LL_PLANASK */ _cuDropBlock(x.id,a.stage); delete LD[x.id]; if(_lbWrite()) db.ref('laundry/'+x.id).remove(); } });
   _luAfter("↩︎ Undone — "+r.words.replace(/ — .*$/,"")+" is back"); return true; }
 function luBarHTML(r){ return '<div style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom, 0px));z-index:9998;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:7px 7px 7px 14px;background:#475569;color:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:700">'
   +'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.words)+'</span>'
