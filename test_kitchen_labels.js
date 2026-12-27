@@ -43,7 +43,7 @@ function world(o){
   vm.createContext(ctx);
   const run=e=>vm.runInContext(e,ctx);
   run("var kitMeals="+J(o.meals||{})+"; var kitPlan={}; var kitView=null, kitEditId=null, kitEditPrep=[], kitEditDraft=null; var kitCap={}; var kitImp={open:false}; var kitLibQ='', kitLibTag=''; const KIT_ROT_DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; var kitRotPick=null;");
-  run(line("const KIT_TAGS=")+fn("kitTagLabel")+fn("kitTagToggle")+fn("kitFlagDb")+fn("_kitStash")+fn("kitSaveMeal")+fn("kitRecipeExtrasEditorHTML")+fn("kitRecipeExtrasHTML")
+  run(line("const KIT_TAGS=")+fn("kitTagLabel")+fn("kitTagToggle")+fn("kitFlagDb")+fn("_kitStash")+src.slice(src.indexOf("// KITKEEPREC_START"),src.indexOf("// KITKEEPREC_END"))+fn("kitSaveMeal")+fn("kitRecipeExtrasEditorHTML")+fn("kitRecipeExtrasHTML")
      +fn("kitLibMatch")+fn("kitLibTagSet")+fn("kitRotPickOpen")+fn("kitRotPickTag")+fn("kitRotPickMatch")+fn("kitRotNorm")+fn("kitRotPickHTML")+fn("kitSideLibPick")+"\n"+libCard+"\n"+batchLine);
   if(!o.base) run(src.slice(ka,kb));
   if(!o.base&&o.labels) run("kitLabApply("+J(o.labels)+")");
