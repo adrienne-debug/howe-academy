@@ -76912,6 +76912,71 @@ if(typeof _rlwCurrDoor==="function"){ const nflDoor0=_rlwCurrDoor;
   _rlwCurrDoor=function(label,pairs,undo,o){ if(nflNoWeek()) return []; return nflDoor0(label,pairs,undo,o); };
 }
 // NEWFAMLEFT_END
+// CARDSONWEEK_START — 🃏 card practice goes on a new child's week by itself when their units start (Adrienne 2026-12-27, to
+// "Should card practice go on by itself?": "Yes, put it on", and: "Well, it also looked for when the school day starts for that
+// particular family"). The walks as a brand-new family, 2026-12-24 to 2026-12-26: Mom started a child's units (the 🌱 tap, the
+// Pre-K / K start, or the set-up survey's Save, which uses the same two taps) and the new cards had nowhere to show until she
+// found "Set it up" on the Notebooks page and saved its sheet, seven taps for each child.
+// Now, a moment after the units have started, a child who has cards and whose card practice was NEVER set gets the 🃏 Daily
+// Drill on Monday to Friday: exactly what that sheet saves when Mom opens it and taps Save without changing anything (the same
+// kind test daKindsFrom, the same room rule daRoom / daPlan, the same one write drPlanWrite at mastery/retrievalPlan/<kid>).
+// Who is left alone, always: a child whose card practice days were ever saved (so every child who has it now, and a child whose
+// Mom turned it off), a child with an old every-day drills subject, a child whose practice already runs from a ladder, a child
+// with no card the drill can show, and a household app. Mom only, and never in ?dryrun=1 beyond the app's own practice copy.
+// Where it lands on the day is not decided here: the week builder (gwInjectRetrieval) and the live pass place the card in the
+// first free time inside THAT family's own school day, from Settings ▸ school starts / ends and a day's own ⏰ times, after the
+// child's other work and before the Closing Notebook. Replay with a late start and a day of its own: test_cards_on_week.js.
+// While the family has no week at all the live pass is not asked (there is no week to lay into, and it would only say
+// "Another device is updating the schedule"); the first week's own build lays the card.
+const COW_TRY_MS=1500, COW_TRIES=12;
+let cowTimers={};
+function cowNoWeek(){ try{ return typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0&&typeof _activeWeekEmpty==="function"&&_activeWeekEmpty(); }catch(e){ return false; } }
+// What would be saved for this child, or null when the child is one of those left alone. Reads only.
+function cowPlan(kid){
+  try{
+    if(!kid||typeof kid!=="string"||!momHere()) return null;
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return null;
+    if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db) return null;   // the family's cards are not loaded yet
+    const rp=((masteryData||{}).retrievalPlan||{})[kid];
+    if(rp&&(rp.week||rp.week2||rp.week3)) return null;                 // days were saved once: Mom's own word stands, on or off
+    if(drHasOldDrills(kid)) return null;
+    const info=daInfo(kid); if(Object.keys(info.has||{}).length) return null;   // some practice already runs
+    if(!daKindsFrom(info).some(function(x){ return x.kind==="drill"&&x.ok; })) return null;
+    const w1=retrWeek(kid), w2=retrWeek2(kid), w3=retrWeek3(kid), room=daRoom(w1,w2,"drill",w3);
+    const days=Object.keys(DR_DAY_SHORT).filter(function(d){ return room[d]===true; }); if(!days.length) return null;
+    const p=daPlan(w1,w2,"drill",days,w3);
+    return (p.on.length&&p.changed)?p:null;
+  }catch(e){ return null; }
+}
+// The one write, then one plain word to Mom. true = card practice was put on.
+function cowAdd(kid){
+  const p=cowPlan(kid); if(!p) return false;
+  const pl={week:p.week,week2:p.week2}; if(drThreeIn(kid,p.week3)) pl.week3=p.week3;
+  if(!drPlanWrite(kid,pl,{rhythm:!cowNoWeek()})) return false;
+  try{ if(retrAdminLocal&&retrAdminLocal.kid===kid) retrAdminLocal=null; }catch(e){}
+  const word=_daTitle("drill")+" is on "+cap(kid)+"’s week, "+p.on.map(function(d){ return DR_DAY_SHORT[d]; }).join(" ")+". It comes after "+cap(kid)+"’s other work, inside your school day. Change the days on Curriculum.";
+  try{ if(typeof gruMsg!=="undefined"&&typeof gruMsg[kid]==="string"&&/^Started /.test(gruMsg[kid])) gruMsg[kid]+=" "+word; }catch(e){}
+  try{ if(typeof pkuMsg!=="undefined"&&typeof pkuMsg[kid]==="string"&&/^Started /.test(pkuMsg[kid])) pkuMsg[kid]+=" "+word; }catch(e){}
+  try{ if(typeof gwShowToast==="function") gwShowToast("✓ "+word); }catch(e){}
+  try{ if(typeof renderAll==="function") renderAll(); }catch(e){}
+  return true;
+}
+// After a start tap: wait for the units' cards to land (the tap creates units one by one), then add once.
+function cowWatch(kid,n){
+  try{ clearTimeout(cowTimers[kid]); }catch(e){}
+  cowTimers[kid]=setTimeout(function(){
+    delete cowTimers[kid];
+    try{
+      const busy=(typeof gruMsg!=="undefined"&&gruMsg[kid]==="Starting…")||(typeof pkuMsg!=="undefined"&&pkuMsg[kid]==="Starting…");
+      if(!busy&&cowAdd(kid)) return;
+      if((n||0)+1<COW_TRIES) cowWatch(kid,(n||0)+1);
+    }catch(e){}
+  },COW_TRY_MS);
+}
+// (each wrap waits on what it wraps, so a test that takes another block out of the app still boots it)
+if(typeof gruGo==="function"){ const cowGru0=gruGo; gruGo=function(kid){ const r=cowGru0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
+if(typeof pkuGo==="function"){ const cowPku0=pkuGo; pkuGo=function(kid){ const r=cowPku0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
+// CARDSONWEEK_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
