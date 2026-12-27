@@ -58,6 +58,7 @@ ok("Ann: shower (ticked), the kitchen pickup, trash down, the table (marked) —
 ok("Bo: no shower step due today but a late one carried over → Shower; the playroom; own laundry reads Laundry; his trash turn names his helper",JSON.stringify(T("kid_b"))===JSON.stringify(["\u{1F6BF} Shower","\u{1F9FA} playroom","\u{1F5D1}️ Trash up + Di","\u{1F455} Laundry"]),T("kid_b"));
 ok("Cy: a shower waved for today is not shown; the den pickup is ticked",JSON.stringify(T("kid_c"))===JSON.stringify(["\u{1F9FA} den ✓"]),T("kid_c"));
 ok("Di: the buddy turn on upstairs trash names who she helps; a duty the family made reads its own name, not Table",JSON.stringify(T("kid_d"))===JSON.stringify(["\u{1F91D} Helps Bo: trash up","\u{1F436} Feed the dog"]),T("kid_d"));
+ok("a tag that names a second child wraps, so the name is never cut",w.kkTodayRowHTML([["kid_d","#000"]]).split("kkt-mate").length===2&&/#sl-grid \.kkt-tag\.kkt-mate\{white-space:normal/.test(src),w.kkTodayRowHTML([["kid_d","#000"]]));
 ok("Mom: the loads she does — Towels (started, so marked) and Sheets (Mom or Dad)",JSON.stringify(T("mom"))===JSON.stringify(["\u{1F455} Towels ✓","\u{1F455} Sheets"]),T("mom"));
 ok("Dad: his trash turn, and the Mom-or-Dad load",JSON.stringify(T("dad"))===JSON.stringify(["\u{1F5D1}️ Trash up","\u{1F455} Sheets"]),T("dad"));
 w.renderSkylight(); let g=w.els["sl-grid"].innerHTML;
