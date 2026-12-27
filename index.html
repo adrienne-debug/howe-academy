@@ -5256,7 +5256,12 @@ function osMix(b,v,s,Q,at){ const key=at[at.length-1];
     if(same&&names.length<=25) return s;                                          // one record, two people: the newer one whole, never half of each
     return o; }
   if(osSaidAny(Q.own,at,s)) return s;                  // not somebody else: this device's own next save, already there
+  if(osSaidAny(Q.mine,at,s)) return v;                 // the server still holds what this device put there itself: nobody newer has been there
   Q.n++; return s; }
+// v from a device that never heard what stands there: both together, nothing removed. The very same thing: a small save stands, a big one doesn't.
+function osAdd(v,s,few){ if(osNone(v)) return s; if(osNone(s)||osEq(v,s)) return v; if(!osObj(v)||!osObj(s)) return few?v:s;
+  if(osList(v)&&osList(s)){ const Q={n:0,own:[],mine:[]}, L=osMixList(null,v,s,Q,[]); return L&&!Q.n?L.v:few?v:s; }
+  const o={}; Object.keys(s).concat(Object.keys(v)).forEach(function(k){ o[k]=osAdd(v[k],s[k],few); }); return o; }
 function osSaidAny(L,at,s){ return L.some(function(q){ return osSaid(q,at,s); }); }
 function osSaid(op,at,s){ return osParts(op).some(function(p){ const w=op.a.concat(p.rel); return w.length<=at.length&&osOver(w,at)&&osEq(osGet(p.v,at.slice(w.length)),s); }); }
 function osList(x){ if(osNone(x)) return []; if(!osObj(x)) return null; const k=Object.keys(x); for(let i=0;i<k.length;i++) if(k.indexOf(String(i))<0) return null; return k.map(function(_,i){ return x[i]; }); }
@@ -5269,8 +5274,10 @@ function osMixList(b,v,s,Q,at){
   const out=[]; S.forEach(function(x){ const d=id(x); if(d in b1&&!(d in v1)){ if(osEq(b1[d],x)) return; Q.n++; out.push(x); return; } out.push(d in v1?osMix(d in b1?b1[d]:null,v1[d],x,Q,at.concat(d)):x); });
   V.forEach(function(x){ const d=id(x); if(d in s1) return; if(d in b1){ if(!osEq(b1[d],x)) Q.n++; return; } out.push(x); });
   return {v:out}; }
-function osDiff(s,r,at,out){ if(osEq(s,r)) return out; const L=osList(s), M=osList(r); if(!osObj(s)||!osObj(r)||(L&&M&&L.length!==M.length)){ out[at.join("/")]=osNone(r)?null:r; return out; }
-  const ks={}; Object.keys(s).concat(Object.keys(r)).forEach(function(k){ ks[k]=1; }); Object.keys(ks).forEach(function(k){ osDiff(s[k],r[k],at.concat(k),out); }); return out; }
+function osDiff(s,r,at,out,deep){ if(osEq(s,r)) return out; if(deep&&osNone(s)&&osObj(r)&&!osList(r)) s={}; const L=osList(s), M=osList(r); if(!osObj(s)||!osObj(r)||(L&&M&&L.length!==M.length)){ out[at.join("/")]=osNone(r)?null:r; return out; }
+  const ks={}; Object.keys(s).concat(Object.keys(r)).forEach(function(k){ ks[k]=1; }); Object.keys(ks).forEach(function(k){ osDiff(s[k],r[k],at.concat(k),out,deep); }); return out; }
+// The fewest pieces that say the same: a brand-new thing goes out as its own parts, so two devices starting it in the same moment both keep theirs.
+function osPieces(s,r){ for(const deep of [true,false]){ const d=osDiff(s,r,[],{},deep), k=Object.keys(d); if(k.length&&k.length<=20&&!("" in d)) return d; } return null; }
 
 // ── what this device has heard from the server at a path (its own unsent saves left out) ──
 function osSeen(O,at){
@@ -5291,7 +5298,7 @@ function osNow(O,op,i,rel,tent){ const at=op.a.concat(rel), n=osSeen(O,at); let 
 // ── one held save: send it, send only this device's part, or keep the newer one ──
 function osJudge(O,op,tent,own){
   if(op.h!==undefined||OS_FREE.test(op.a.join("/"))) return {r:"send"};
-  const P=osParts(op), self=!op.tap||(op.k==="p"&&OS_LAID.test(op.a.join("/"))), Q={n:0,own:own||[]}, out=[]; let keep=0, landed=0;
+  const P=osParts(op), self=!op.tap||(op.k==="p"&&OS_LAID.test(op.a.join("/"))), Q={n:0,own:own||[],mine:O.did.concat(O.live,tent)}, out=[]; let keep=0, landed=0;
   for(let i=0;i<P.length;i++){ const p=P[i], b=osWas(op,i,p.rel), s=osNow(O,op,i,p.rel,tent);
     if(s&&osEq(p.v,s.v)){ landed++; out.push(null); continue; }
     if(s&&b&&op.k==="p"&&osObj(p.v)&&osObj(s.v)&&!self&&osEq(b.v,s.v)){ out.push({s:s.v,r:p.v}); continue; }   // nobody else: still only what is different, not the whole thing again
@@ -5299,11 +5306,12 @@ function osJudge(O,op,tent,own){
     if(self) return {r:osSaidAny(Q.own,op.a.concat(p.rel),s.v)?"ok":"no"};
     let r; if(b) r=osMix(b.v,p.v,s.v,Q,op.a.concat(p.rel));
     else if(!osObj(p.v)||!osObj(s.v)) r=p.v===undefined?null:p.v;                 // never heard here (just opened): a tap on one thing stands…
-    else { const few=JSON.stringify(p.v).length<1500; r={}; Object.keys(s.v).concat(Object.keys(p.v)).forEach(function(k){ r[k]=few?(k in p.v?p.v[k]:s.v[k]):(k in s.v?s.v[k]:p.v[k]); }); }   // …a big map only adds what the server lacks
+    else r=osAdd(p.v,s.v,JSON.stringify(p.v).length<1500);                       // …and a map or a list only adds: what this device never saw, it can't mean to remove
     out.push({s:s.v,r:r}); }
   if(op.k==="m"&&Q.n) return {r:"no"};                                            // several things saved as one: all or nothing
-  if(landed===P.length) return {r:"ok"}; if(keep===P.length) return {r:"send"};
-  const d={}; out.forEach(function(x,i){ if(!x) return; const rel=P[i].rel; if(x.all){ d[rel.join("/")]=P[i].v===undefined?null:P[i].v; return; } osDiff(x.s,x.r,rel,d); });
+  if(landed===P.length) return {r:"ok"};
+  if(keep===P.length){ const s=op.k==="p"&&osObj(op.d)&&!OS_LAID.test(op.a.join("/"))&&osNow(O,op,0,[],tent), d=s&&osPieces(s.v,op.d); return d?{r:"send",as:{k:"m",p:op.p,a:op.a,d:d}}:{r:"send"}; }
+  const d={}; out.forEach(function(x,i){ if(!x) return; const rel=P[i].rel; if(x.all){ d[rel.join("/")]=P[i].v===undefined?null:P[i].v; return; } const y=osPieces(x.s,x.r); if(y) Object.keys(y).forEach(function(k){ d[rel.concat(k).join("/")]=y[k]; }); else osDiff(x.s,x.r,rel,d); });
   if(!Object.keys(d).length) return {r:Q.n?"no":"ok"};
   if("" in d) return {r:"send",as:{k:"p",p:op.p,a:op.a,d:d[""]},n:Q.n};
   return {r:"send",as:{k:"m",p:op.p,a:op.a,d:d},n:Q.n}; }
@@ -5320,10 +5328,12 @@ function osTake(O,k,p,d,cb,h){
   O.q.push(op); osKeepSoon(O); osAsk(O); if(osFresh(O)) osSoon(O); }
 // A whole record or list saved while up to date: only the parts that are different go out, so two people saving the same list in the same
 // second both keep their change. The same thing on the server, fewer letters on the line. null = send it as it is.
-function osPart(op){ try{ if(op.h!==undefined||op.k!=="p"||!osObj(op.d)||!op.seen||!op.seen.node||op.seen.node.isEmpty()||OS_LAID.test(op.a.join("/"))||OS_FREE.test(op.a.join("/"))) return null;
-    const d=osDiff(osWas(op,0,[]).v,op.d,[],{}), k=Object.keys(d); return k.length&&k.length<=20&&!("" in d)?d:null; }catch(e){ return null; } }
+function osPart(op){ try{ if(op.h!==undefined||op.k!=="p"||!osObj(op.d)||!op.seen||!op.seen.node||OS_LAID.test(op.a.join("/"))||OS_FREE.test(op.a.join("/"))) return null;
+    return osPieces(osWas(op,0,[]).v,op.d); }catch(e){ return null; } }
+function osDid(O,op){ O.did.push(op); if(O.did.length>40) O.did.shift(); }   // this device's own last saves that the server has
 function osSend(O,op,part){ O.live.push(op); op.sent=true; op.part=part?{k:"m",a:op.a,d:part}:null;
   op.done=function(st,why){ const i=O.live.indexOf(op); if(i>=0) O.live.splice(i,1);
+    if(st==="ok") osDid(O,op);
     if(st==="ok") O.reads.forEach(function(r){ if(osOver(r.a,op.a)) try{ r.v=osLay(r.v,r.a,op); }catch(e){} });
     if(O.saved) osKeepSoon(O); try{ if(op.cb) op.cb(st,why); }finally{ if(O.q.length) osSoon(O); } };
   if(part) O.merge.call(O.S,op.p,part,op.done); else (op.k==="p"?O.put:O.merge).call(O.S,op.p,op.d,op.done,op.h); }
@@ -5341,7 +5351,7 @@ function osFlush(O){
   O.q.forEach(function(op){ let w=wait.some(function(q){ return osOver(q.a,op.a); });
     if(!w&&late&&op.h===undefined) O.asks.forEach(function(x){ if(osOver(x.a,op.a)||(!op.tap&&x.first)) w=true; });
     if(!w&&op.h===undefined&&osFetch(O,op)) w=true; (w?wait:go).push(op); });
-  O.q=wait; const tent=[], ans=go.map(function(op,n){ let j; try{ j=osJudge(O,op,tent,op.sent?go.slice(n+1).filter(function(q){ return q.sent&&q.h===undefined; }):[]); }catch(e){ j={r:"send"}; try{ console.warn("[HA] oldsafe",op.p,e); }catch(x){} } if(j.r==="send"&&op.h===undefined) tent.push(j.as||op); return j; });
+  O.q=wait; const tent=[], ans=go.map(function(op,n){ let j; try{ j=osJudge(O,op,tent,op.sent?go.slice(n+1).filter(function(q){ return q.sent&&q.h===undefined; }):[]); }catch(e){ j={r:"send"}; try{ console.warn("[HA] oldsafe",op.p,e); }catch(x){} } if(j.r==="send"&&op.h===undefined) tent.push(j.as||op); if(j.r==="ok") osDid(O,op); return j; });
   go.forEach(function(op,i){ if(ans[i].r!=="no"||(op.k==="p"&&OS_LAID.test(op.a.join("/")))) return;   // its stars go with it
     go.forEach(function(x,j){ if(x!==op&&x.turn===op.turn&&x.a[0]==="bank"&&x.k==="p"&&!osNone(x.d)&&ans[j].r==="send") ans[j]={r:"no",with:1}; }); });
   let told=0; go.forEach(function(op,i){ const j=ans[i];
@@ -5386,7 +5396,7 @@ function osAttach(d){
   const repo=d&&(d._delegate||d)._repo, S=repo&&repo.server_;
   if(!S||!repo.serverSyncTree_||!repo.serverSyncTree_.syncPointTree_||["put","merge","sendRequest","restoreState_","onDataUpdate_"].some(function(k){ return typeof S[k]!=="function"; })||!Array.isArray(S.outstandingPuts_)||S._osOn) return null;
   S._osOn=true; const now=Date.now();
-  const O=_os={db:d,repo:repo,S:S,put:S.put,merge:S.merge,send:S.sendRequest,q:[],live:[],asks:new Map(),reads:new Map(),jobs:{},kept:[],fresh:false,beat:now,touch:0,kick:0,up:now,turn:0,line:0,ping:null,id:now.toString(36)+Math.floor(Math.random()*1e6).toString(36)};
+  const O=_os={db:d,repo:repo,S:S,put:S.put,merge:S.merge,send:S.sendRequest,q:[],live:[],asks:new Map(),reads:new Map(),jobs:{},kept:[],did:[],fresh:false,beat:now,touch:0,kick:0,up:now,turn:0,line:0,ping:null,id:now.toString(36)+Math.floor(Math.random()*1e6).toString(36)};
   S.put=function(p,v,cb,h){ osTake(O,"p",p,v,cb,h); }; S.merge=function(p,v,cb,h){ osTake(O,"m",p,v,cb,h); };
   S.sendRequest=function(a,b,cb){ if(a!=="q") return O.send.call(S,a,b,cb); const t={}; O.asks.set(t,{a:osArr(b&&b.p),first:O.first}); return O.send.call(S,a,b,function(r){ O.asks.delete(t); try{ if(cb) cb(r); }finally{ if(O.q.length||Object.keys(O.jobs).length) osSoon(O); } }); };
   const heard=S.onDataUpdate_; S.onDataUpdate_=function(p,v,m,tag){ if(!m&&!tag) osHeard(O,p,v); return heard.apply(S,arguments); };
@@ -108357,9 +108367,9 @@ let eveningSweeps={};      // {day: ISO stamp} for the active week (mirrors <wee
 let _mlSweepArmed=false;   // ⏩ is a two-tap button: arm, then tap again within 6 s
 const ML_SWEEP_MIN=20*60;
 function _mlSweepDue(nowMin,marker,force){ return !!force||(nowMin>=ML_SWEEP_MIN&&!marker); }
-function mlEveningSweep(force){/*OLDSAFE*/if(!force&&typeof haWait==="function"&&haWait("mlEveningSweep",mlEveningSweep)) return false;/*OLDSAFE_*/
+function mlEveningSweep(force){
   if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;   // HHKIND: a household has no school day to sweep
-  try{
+  try{/*OLDSAFE*/if(!force&&typeof haWait==="function"&&haWait("mlEveningSweep",mlEveningSweep)) return false;/*OLDSAFE_*/
     if(typeof weekData==="undefined"||!weekData||!Array.isArray(weekData.tasks)) return false;
     if(typeof fbTasksLoaded!=="undefined"&&!fbTasksLoaded) return false;
     if(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()) return false;   // 📅 BWNOWEEK: the sweep rests on last school week — nothing moved, no marker written
@@ -117383,9 +117393,9 @@ function autoBuildOnDayRoll(){
   _autoGenTried=false; autoGenerateWeekIfNeeded(); return true;
 }
 let _autoGenTried=false;
-function autoGenerateWeekIfNeeded(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("autoGenerateWeekIfNeeded",autoGenerateWeekIfNeeded)) return;/*OLDSAFE_*/
+function autoGenerateWeekIfNeeded(){
   if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return;   // HHKIND: a household has no school week to build
-  if(_autoGenTried) return;
+  if(_autoGenTried) return;/*OLDSAFE*/if(typeof haWait==="function"&&haWait("autoGenerateWeekIfNeeded",autoGenerateWeekIfNeeded)) return;/*OLDSAFE_*/
   if(!db||!currData||!currData.subjects||!currData.weekDays||!currData.lessons) return;
   const wn=weekNumForDate(_todayStr());
   if(!wn) return;

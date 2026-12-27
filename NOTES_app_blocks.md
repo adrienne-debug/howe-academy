@@ -4023,6 +4023,9 @@ file. `osAttach(db)` (one line in `initFb`) stands in front of the Firebase SDK'
   Nobody else changed it → sent. Changed elsewhere in the same thing → only this device's part. The very same thing → the server's stays and
   the person who tapped is told (`osTell`). The app's own save (no touch in 2 minutes) on an older copy → dropped. `week<N>/tasks` as a whole
   (`OS_LAID`) is never mixed. A bank line made in the same tap as a refused one is refused with it.
+- **Tapped before the first load** (the device never heard what stands there): `osAdd` only adds, it removes nothing. A brand-new record goes out as
+  its own parts (`osPieces`), so two devices starting it in the same moment both keep theirs. `O.did` = this device's own last 40 saves: while the
+  server still holds one of those, nobody newer has been there and the tap stands.
 - Sent but never answered saves come back on a reconnect (`restoreState_`) and are judged again, not blindly sent again.
 - `ha_held`: taps held off line, kept over a reload with what the device had seen. A path 📮 OUTBOX notes is left to OUTBOX.
 - `haWait(name, job)`: put it at the top of any NEW job that saves by itself and decides from more than the one record it writes. true = the
@@ -4034,4 +4037,4 @@ file. `osAttach(db)` (one line in `initFb`) stands in front of the Firebase SDK'
 - It reads the vendored SDK by names it keeps (8.10.1). After swapping that file run `test_old_safe.js`; with a name missing the guard is off
   and the app saves as before.
 - Tests: `test_old_safe.js` (two pretend devices on the app's own Firebase files, `test_fixtures/pretend_devices.js`; `SEEDS=200 node
-  test_old_safe.js 18` runs more random days). Fixture `test_fixtures/old_safe_out.js`.
+  test_old_safe.js 18` runs more random days, `23` the same with taps before the first load). Fixture `test_fixtures/old_safe_out.js`.
