@@ -2675,6 +2675,10 @@ function lgGo(kid,k,w){ if(kid&&SL_KIDS.indexOf(kid)>=0) lgKid=kid; if(k!=null) 
 // LGKAL_START — CHECKALL: the 📒 Ledger's side of ✓ Check all (index.html's CHECKALL block draws the buttons on its rows and lists)
 // ↩ Send back tapped in a Kids today pop-up: the ledger on that child and day, its question open on that job (no job: just the day)
 function lgAskAt(kid,d,ref){ lgShow(); lgSbAsk=ref?kid+"|"+activeWk()+"|"+d+"|"+ref:""; lgGo(kid,_rtPos(DAYS_ALL.indexOf(d))-lgNow(),0); }
+// ✗ Not done's answers here: 🚩 Wasn't done, start checks (a list with none) on top; Wasn't done is lgSendBack's, with the checks settled in the same tap (kalWas)
+function lgKalW(kid,wk,dn,ref,a){ const R=lgSbR(kid,wk,dn,ref), go=function(){ return lgSendBack(kid,wk,dn,ref,"w"); }; return R&&typeof kalWas==="function"?kalWas(kid,R.it?"morning":R.slot,dn,R.lab,a==="c",go):go(); }
+function lgKalUndo(kid,d,ref){ const M=lgSbMarks(kid)[activeWk()+"|"+d+"|"+ref]; return !!M&&lgFlagUndo("step",kid,M.ref,0); }   // ↩ Undo of a pop-up's Wasn't done
+function lgKalStart(R,js){ const s=R.it?"morning":R.slot; if(typeof mcKidOn!=="function"||mcKidOn(R.kid,s)) return ''; return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgKalW('+js+',\'c\')" style="flex-shrink:0;border:1.5px solid #ef4444;color:#b91c1c;background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">🚩 Wasn\'t done, start checks</button><span style="color:#6b7280;font-size:11.5px">'+esc(kalChecks(R.kid,s))+'</span></div>'; }
 // Under today's lists: the way to the pop-up that sends what is left to the next morning
 function lgKalFoot(kid,D){ if(!D||D.k!==0||typeof kalOk!=="function"||!kalOk()||typeof amRest!=="function") return ''; const L=_kalNoRead(function(){ return amRest(kid,D.dn); }); return L.length?'<div style="margin-top:12px"><button onclick="lgClose();boardStatPop(\''+kid+'\',\''+L[0].slot+'\',\''+D.dn+'\')" style="width:100%;padding:8px 10px;border-radius:9px;border:1.5px solid #fde68a;background:#fffbeb;color:#92400e;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">🌅 Send unfinished jobs to the next morning ('+L.length+')</button></div>':''; }
 // LGKAL_END
@@ -2881,7 +2885,7 @@ function lgSbOk(){ return (typeof momHere==="function"&&momHere())||(typeof _kio
 function lgSbRe(){ if(typeof renderAll==="function"){ try{ renderAll(); }catch(e){} } if(document.getElementById("lg-pop")) lgDraw(); }
 function lgSbDay(wk,dn){ for(let k=0;k>=lgMin();k--){ const D=lgDay(k); if(D&&D.wk===wk&&D.dn===dn) return D; } return null; }
 function lgSbBtn(fn,args,lab,tip){ const u=lab==="Undo"; return '<button onclick="'+fn+'('+args+')"'+(tip?' title="'+tip+'"':'')+' style="border:1.5px solid '+(u?'var(--border)':'#d1d5db')+';background:#fff;color:'+(u?'#374151':'#6b7280')+';border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:'+(u?700:800)+';cursor:pointer;white-space:nowrap">'+lab+'</button>'; }
-const LG_SBA=[{a:"w",lab:"🚩 Wasn't done"},{a:"m",lab:"Just a mistake"}];
+const LG_SBA=[{a:"w",lab:"🚩 Wasn't done"},{a:"m",lab:"Just un-tick it"/* CHECKALL */}];
 function lgSbMom(){ return typeof momHere==="function"&&momHere(); }
 function lgSbCan(dn){ const p=_rtPos(DAYS_ALL.indexOf(dn)); return p>=-1&&p<=lgNow(); }   // this week up to today, for Mom and Dad alike (DADPAST)
 // the row as it is now: {kid,wk,dn,ref,lab,c (its check-off's path),rec (the tick, or null)} · a 🌅 carry also it, id; a list row slot, i, st
@@ -2962,21 +2966,21 @@ function lgSbMarks(kid){ const o={}, G=routineLog[kid]||{}; Object.keys(G).forEa
 function lgSbMark(kid,r,ref,lab){ return '<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#b91c1c">'+esc(lab||flagMarkTxt(r))+'</span>'+(lgSbOk()&&(r.flagBid||r.penalty===0)?lgSbBtn("lgFlagUndo","'step','"+kid+"','"+ref+"',0","Undo",""):'')+'</span>'; }
 function lgSbAskHTML(R,js){ const k=R.kid, p=(R.rec&&R.rec.pts)||0, n=flagN(k), who=lgName(k), back="It goes back on "+who+"'s list"+(p?" and its "+p+" ⭐ come off":""), dz=lgDaPre(R,lgSbLine(R));   // LEDGERDA
   const say={d:dz&&lgDaSay(R,dz,back),w:back+", "+(n?"and "+n+" ⭐ more come off (the penalty).":"and no more come off ("+(starTakeOk(k)?"the penalty is off":starTakeWhy(k))+").")+" The Click-off Log gets a 🚩.",m:back+". Nothing more, and nothing is said to "+who+"."};
-  return '<div style="flex-basis:100%;margin:4px 0 2px 24px;padding:8px 10px;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;font-size:12px;color:#1f2937"><b>↩ Send back "'+esc(R.lab)+'"?</b>'
-    +LG_SBA.filter(function(x){ return x.a!=="d"||dz; }).map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgSendBack('+js+',\''+x.a+'\''+(x.a==="d"?',lgDaT()':'')+')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'+(x.a==="d"?lgDaIn(R):''); }).join('')
-    +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","Cancel","")+'</div></div>'; }
+  return '<div style="flex-basis:100%;margin:4px 0 2px 24px;padding:8px 10px;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;font-size:12px;color:#1f2937"><b>✗ "'+esc(R.lab)+'" wasn\'t done?</b>'+lgKalStart(R,js)/* CHECKALL */
+    +LG_SBA.filter(function(x){ return x.a!=="d"||dz; }).map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="'+(x.a==="w"?"lgKalW":"lgSendBack")/* CHECKALL */+'('+js+',\''+x.a+'\''+(x.a==="d"?',lgDaT()':'')+')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'+(x.a==="d"?lgDaIn(R):''); }).join('')
+    +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","It was a mistake"/* CHECKALL */,"The tick stays and nothing changes.")+'</div></div>'; }
 function lgSbAskSet(k){ lgSbAsk=k||""; lgDraw(); }
 // The hook on a row (LEDGERVIEW): a ticked row gets ↩ Send back, or its 🚩 from the log / 🧾 with Undo; a row sent back says so, with Undo.
 function lgSbRow(r,kid,D,ref){
   if(!r||D.prev) return r; r.sbRef=ref; const ok=lgSbOk(), js="'"+kid+"','"+D.wk+"','"+D.dn+"','"+ref+"'", k=kid+"|"+D.wk+"|"+D.dn+"|"+ref, R=lgSbR(kid,D.wk,D.dn,ref);
   if(R&&R.rec){ delete lgSbJ[k]; const L=lgSbLine(R);
     if(L&&L.r.flagged){ r.sbH=lgSbMark(kid,L.r,L.ref); return r; } lgDaDone(r,R);   // LEDGERDA: a redo says so
-    if(ok&&lgSbCan(D.dn)) r.sbH=lgSbAsk===k?lgSbAskHTML(R,js):lgSbBtn("lgSbAskSet","'"+k+"'","↩ Send back","It was not done, or it was a mistake: it goes back on the list and its stars come off. Asks which.");
+    if(ok&&lgSbCan(D.dn)) r.sbH=lgSbAsk===k?lgSbAskHTML(R,js):lgSbBtn("lgSbAskSet","'"+k+"'","✗ Not done"/* CHECKALL */,"It was not done, or it was a mistake: it goes back on the list and its stars come off. Asks which.");
     return r; }
   const M=lgSbMarks(kid)[D.wk+"|"+D.dn+"|"+ref];
   if(M&&M.r.act==="again") r.sbH=lgDaMark(kid,D,ref,M.r,js);   // LEDGERDA
   else if(M) r.sbH=lgSbMark(kid,M.r,M.ref,"↩ sent back · "+flagMarkTxt(M.r).slice(3));
-  else if(lgSbJ[k]) r.sbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#6b7280">↩ sent back · just a mistake</span>'+(ok?lgSbBtn("lgSbUndo",js,"Undo",""):'')+'</span>';
+  else if(lgSbJ[k]) r.sbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#6b7280">↩ sent back · just un-ticked</span>'+(ok?lgSbBtn("lgSbUndo",js,"Undo",""):'')+'</span>';
   const o=r; if(o.sbH&&o.xH&&o.gbH) o.xH="";   // never more than two buttons (design §3): Undo and ⭐ Give stars back (C3 / C6) stay; ➖ Excuse is back after the Undo
   return r; }
 // A row sent back from a day it was not due (a late tick) has no list row that day any more: it gets its own line, with Undo.

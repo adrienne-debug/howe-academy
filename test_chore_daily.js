@@ -126,7 +126,7 @@ const popRow = (h, label) => txt(String(h).split('<div style="display:flex;align
 const kcLeft = (d, kid) => { const m = /\+(\d+) still to get/.exec(txt(d.run("kcPointsHTML(" + J(kid) + ")"))); return m ? +m[1] : null; };
 const hhFall = (d, kid, label) => { const r = JSON.parse(d.run("JSON.stringify(hhCleanRows(" + J(kid) + ",mwTodayIso(),_todayDay).map(function(r){ return {label:r.label,pts:r.pts,fall:r.fall}; }))")).filter(x => x.label === label)[0]; return r ? (r.fall === undefined ? r.pts : r.fall) : "missing"; };
 const hhPanel = (d, kid) => d.run("hhCleanPanelHTML(" + J(kid) + ",mwTodayIso(),_todayDay,'House')");
-const LG = (d, js) => d.run("(function(){ __pop=''; " + js + "; return __pop; })()");
+const LG = (d, js) => require(path.join(__dirname, "test_fixtures", "check_all_out.js")).unDraw(d.run("(function(){ __pop=''; " + js + "; return __pop; })()"));   // CHECKALL (2026-12-27): its buttons and ✗ Not done's words left out (test_check_all.js checks them)
 const ROWSPLIT = '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;';
 const lgRow = (h, name) => txt(String(h).split(ROWSPLIT).slice(1).map(r => '<div ' + r.split("</div>")[0]).filter(r => r.indexOf(name) >= 0)[0] || "");
 // the kid's own tick on today's tab (Morning: toggleMorningStep), Mom's ○ in her pop-up (mdKidTick)
