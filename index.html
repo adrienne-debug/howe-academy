@@ -2941,7 +2941,7 @@ function mealSettingsHTML(){
 // Covers the days of the active week; runs at most every 10 minutes from renderSkylight. st.since (set when the
 // chore is tagged as a meal job) keeps days from BEFORE the job existed out of the record.
 let _mealMissAt=0;
-function mealMissSweep(){
+function mealMissSweep(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   if(Date.now()-_mealMissAt<600000) return; _mealMissAt=Date.now();
   const wk=activeWk(), todayIso=routineDateISO(_todayDay); if(!wk||!todayIso) return;
   SL_KIDS.forEach(kid=>{ ["morning","afternoon","evening"].forEach(slot=>{
@@ -3648,7 +3648,7 @@ function rtLateDays(slot,kid,i,raw){   // raw (CHOREWAIT): the days since it was
 }
 // Record the miss once, filed under the day it was actually missed. The key is deterministic so
 // several devices noticing the same miss write the same entry instead of piling up duplicates.
-function _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn){
+function _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const wk=wkIn||activeWk(), key="miss_"+slot+"_"+i;
   routineLog[kid]=routineLog[kid]||{}; routineLog[kid][wk]=routineLog[kid][wk]||{};
   routineLog[kid][wk][dueDay]=routineLog[kid][wk][dueDay]||{};
@@ -3704,7 +3704,7 @@ function rtDropTake(kid,st,iso,slot,n){
   const no=starTakeAt(kid,iso); if(no) return {n:0,why:no};   // the 📒 ⚙ switches, as they are at the drop
   return {n:s-rtFallPts(s,1)};
 }
-function _rtDropFileC3(kid,slot,i,dueDay,label,pts,wkIn,n){
+function _rtDropFileC3(kid,slot,i,dueDay,label,pts,wkIn,n){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const st=(rtStepsFor(slot,kid)||[])[i], t=new Date(), d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-n,12);
   const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), tk=n>0&&RT_ABBR[slot]?rtDropTake(kid,st,iso,slot,n):null;
   if(!tk) return _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn);   // as before
@@ -3747,7 +3747,7 @@ function amCostN(kid,it,iso){ const p=it.pts||0, n=amFallN(kid,it,iso); let z=1;
   [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const a=calNormDate(v&&(v.start||v.date)), b=calNormDate(v&&(v.end||v.start||v.date)); if(a&&iso>=a&&iso<=b&&v.pause==="all") off=true; }); });
   if(off) return {n:0,why:"away"};
   const no=starTakeAt(kid,amOwn(kid,it)); return no?{n:0,why:no}:{n:p-rtFallPts(p,1)}; }
-function amCostSee(kid,it){
+function amCostSee(kid,it){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const iso=amIso(_todayDay), tk=(iso&&!it.done)?amCostN(kid,it,iso):null; if(!tk) return;
   const wk=activeWk(), dn=_todayDay, key="amz_"+it.id, L=(routineLog[kid]=routineLog[kid]||{}), W=(L[wk]=L[wk]||{}), D=(W[dn]=W[dn]||{}); if(D[key]) return;
   const bid="camz_"+wk+"_"+dn+"_"+kid+"_"+it.id; tk.id=it.id; tk.day=iso; if(tk.n>0) tk.bid=bid;
@@ -5200,6 +5200,212 @@ function obReplay(){
   }catch(err){ _obBusy=false; dbg("outbox replay error: "+err); }
 }
 // OUTBOX_END
+// OLDSAFE_START — 🛟 nothing old takes over something new (her words 2026-12-27: "there should be a safeguard that something old doesn't take
+// over something new. Is there a way the app could check if something is old and then update it to the new thing"). The live incident: a
+// device that had slept saved its older laundry plan over her newer one. Firebase keeps a save made while a device is off line, or in the
+// moment after it wakes, and sends it on top of whatever changed since: the last save wins, and nothing compares ages.
+// ONE place for the whole app: every set / update / remove / transaction in every file goes through the database's two send functions, and
+// this block stands in front of them (osAttach, called once in initFb). Nothing else in the app has to know about it.
+//   · A device is UP TO DATE when it is connected and the server has answered since it last slept or lost the line. Then a save goes
+//     straight out: no wait, no extra reading.
+//   · Otherwise the save is HELD. The screen shows it at once, as always (Firebase draws a save before it is sent). The device asks the
+//     server one tiny question, its listeners are caught up, and only then is each held save looked at, in order, with three copies:
+//     what this device had seen when it saved, what it wanted to save, and what the server holds now.
+//       nobody else changed it  → it goes out as it is.
+//       somebody did, elsewhere in the same thing → only what THIS device changed goes out; the newer changes stay.
+//       somebody changed the very same thing → the server's newer one stays, the screen goes back to it, and a person who tapped is told.
+//     A save the app made BY ITSELF (nobody touched the screen in the last 2 minutes), and the week's cards worked out by the scheduler, are
+//     never mixed: based on an older copy, they are dropped, and the job works again from the newest copy.
+//   · Stars paid for a tap that was not taken are not paid either (the other device paid them).
+//   · A tap held off line is also kept on the device (ha_held) and looked at the same way after a reload. What 📮 OUTBOX keeps stays its own.
+//   · haWait(name, job): for a job that decides from SEVERAL records (stars taken for a missed chore, cleaning up ticks). "true" = not now,
+//     the device is behind; the job is run again by itself once it has caught up.
+// Reaches into the vendored Firebase 8 file by the names it keeps (server_.put / merge / sendRequest / restoreState_, serverSyncTree_);
+// test_old_safe.js runs that very file, and if a name is ever missing osAttach does nothing and the app saves as it did before.
+const OS_KEY="ha_held", OS_NAP=90000, OS_TOUCH=120000, OS_ANSWER=8000, OS_READ=30000, OS_KEEP_MAX=250000, OS_KEEP_DAYS=7*864e5;
+const OS_FREE=/^(settings\/codeVersion\w*|_debug|connDiary|regen_lock)(\/|$)/;       // a device's own notes about itself: never held back
+const OS_LAID=/^week\d+\/tasks$/;                                                 // the whole week, worked out by the scheduler: never mixed
+const OS_STAMP=/^(at|ts|iso|asOf|lastEdit|updated|saved|edited)$|(At|Ts)$|^last[A-Z]/;   // "when": the later one, never a quarrel
+let _os=null;
+function osArr(p){ return String(p||"").split("/").filter(Boolean); }
+function osOver(a,b){ const n=Math.min(a.length,b.length); for(let i=0;i<n;i++) if(a[i]!==b[i]) return false; return true; }   // one holds the other
+function osObj(v){ return !!v&&typeof v==="object"&&!(".sv" in v); }
+function osNone(v){ return v===undefined||v===null||(osObj(v)&&!Object.keys(v).some(function(k){ return !osNone(v[k]); })); }   // Firebase stores an empty thing as nothing
+function osEq(a,b){ if(a===b) return true; const x=osNone(a), y=osNone(b); if(x||y) return x&&y; if(!osObj(a)||!osObj(b)) return false;
+  for(const k in a) if(!osEq(a[k],b[k])) return false; for(const k in b) if(!(k in a)&&!osNone(b[k])) return false; return true; }
+function osGet(v,rel){ for(let i=0;i<rel.length;i++){ if(!osObj(v)) return null; v=v[rel[i]]; } return v===undefined?null:v; }
+// v with x put at rel. Copies only the way down, so nothing shared is changed.
+function osPut(v,rel,x){ if(!rel.length) return x===undefined?null:x; const o={}; if(osObj(v)) Object.keys(v).forEach(function(k){ o[k]=v[k]; });
+  const y=osPut(o[rel[0]],rel.slice(1),x); if(osNone(y)) delete o[rel[0]]; else o[rel[0]]=y; return o; }
+function osParts(op){ return op.k==="p"?[{rel:[],v:op.d}]:Object.keys(op.d||{}).map(function(k){ return {rel:osArr(k),v:op.d[k]}; }); }
+function osLay(v,at,op){ osParts(op).forEach(function(p){ const w=op.a.concat(p.rel); if(!osOver(w,at)) return;   // v (what stands at `at`) after op
+    v=w.length<=at.length?osGet(p.v,at.slice(w.length)):osPut(v,w.slice(at.length),p.v); }); return v; }
+
+// ── the three copies ──
+// b = what this device had seen, v = what it wants, s = the server's now. Q.n counts the very same thing changed twice.
+function osMix(b,v,s,Q,at){ const key=at[at.length-1];
+  if(v&&typeof v==="object"&&".sv" in v) return v;                                // the server's own clock or a count: always right
+  if(osEq(b,v)) return s; if(osEq(b,s)||osEq(v,s)) return v;
+  if(OS_STAMP.test(key||"")&&!osNone(v)&&!osNone(s)&&!osObj(v)&&!osObj(s)) return (typeof v===typeof s&&typeof v==="number"||/^\d{4}-\d\d-\d\d/.test(v)&&/^\d{4}-\d\d-\d\d/.test(s))?(v>s?v:s):s;
+  if(typeof v==="number"&&typeof s==="number"&&v>1e12&&s>1e12) return Math.max(v,s);
+  if(osNone(b)&&typeof v==="string"&&typeof s==="string"&&/\d:\d\d ?[AP]M/i.test(v)&&/\d:\d\d ?[AP]M/i.test(s)) return s;   // ticked on both: the first tick stands
+  if(osObj(v)&&osObj(s)&&(osObj(b)||osNone(b))){
+    const L=osMixList(b,v,s,Q,at); if(L) return L.v;
+    const o={}, ks={}; [b,v,s].forEach(function(x){ if(osObj(x)) Object.keys(x).forEach(function(k){ ks[k]=1; }); });
+    let same=0; const names=Object.keys(ks); names.forEach(function(k){ const n=Q.n, B=osObj(b)?b[k]:null; o[k]=osMix(B,v[k],s[k],Q,at.concat(k)); if(osNone(o[k])) delete o[k]; if(Q.n>n&&!(osObj(v[k])&&osObj(s[k]))) same++; });
+    if(same&&names.length<=25) return s;                                          // one record, two people: the newer one whole, never half of each
+    return o; }
+  if(osSaidAny(Q.own,at,s)) return s;                  // not somebody else: this device's own next save, already there
+  Q.n++; return s; }
+function osSaidAny(L,at,s){ return L.some(function(q){ return osSaid(q,at,s); }); }
+function osSaid(op,at,s){ return osParts(op).some(function(p){ const w=op.a.concat(p.rel); return w.length<=at.length&&osOver(w,at)&&osEq(osGet(p.v,at.slice(w.length)),s); }); }
+function osList(x){ if(osNone(x)) return []; if(!osObj(x)) return null; const k=Object.keys(x); for(let i=0;i<k.length;i++) if(k.indexOf(String(i))<0) return null; return k.map(function(_,i){ return x[i]; }); }
+// A list (saved as 0,1,2…): things put on and things taken off by either device. Same length = the same places (a week's seven numbers).
+function osMixList(b,v,s,Q,at){
+  const B=osList(b), V=osList(v), S=osList(s); if(!B||!V||!S||!V.length||!S.length) return null; if(B.length===V.length&&V.length===S.length) return null;
+  const id=function(x){ return osObj(x)?(x.id!=null?"i"+x.id:x.key!=null?"k"+x.key:x.sid!=null?"s"+x.sid:x.name!=null?"n"+x.name:JSON.stringify(x)):typeof x==="number"?null:"="+x; };
+  const map=function(A){ const m={}; for(let i=0;i<A.length;i++){ const d=id(A[i]); if(d===null||d in m) return null; m[d]=A[i]; } return m; };
+  const b1=map(B), v1=map(V), s1=map(S); if(!b1||!v1||!s1){ Q.n++; return {v:s}; }
+  const out=[]; S.forEach(function(x){ const d=id(x); if(d in b1&&!(d in v1)){ if(osEq(b1[d],x)) return; Q.n++; out.push(x); return; } out.push(d in v1?osMix(d in b1?b1[d]:null,v1[d],x,Q,at.concat(d)):x); });
+  V.forEach(function(x){ const d=id(x); if(d in s1) return; if(d in b1){ if(!osEq(b1[d],x)) Q.n++; return; } out.push(x); });
+  return {v:out}; }
+function osDiff(s,r,at,out){ if(osEq(s,r)) return out; const L=osList(s), M=osList(r); if(!osObj(s)||!osObj(r)||(L&&M&&L.length!==M.length)){ out[at.join("/")]=osNone(r)?null:r; return out; }
+  const ks={}; Object.keys(s).concat(Object.keys(r)).forEach(function(k){ ks[k]=1; }); Object.keys(ks).forEach(function(k){ osDiff(s[k],r[k],at.concat(k),out); }); return out; }
+
+// ── what this device has heard from the server at a path (its own unsent saves left out) ──
+function osSeen(O,at){
+  let t=O.repo.serverSyncTree_.syncPointTree_, i=0;
+  for(;;){ const sp=t&&t.value; if(sp&&sp.views){ let hit=null; sp.views.forEach(function(w){ if(hit||(i>=at.length&&!w.query._queryParams.loadsAllData())) return; const c=w.viewCache_.serverCache; if(c.isFullyInitialized()) hit=c.getNode(); });   // the last weeks only (houseDay): good for one day in it
+      if(hit){ let n=hit; for(let j=i;j<at.length;j++) n=n.getImmediateChild(at[j]); return {node:n}; } }
+    if(i>=at.length||!t) return null; t=t.children.get(at[i]); i++; } }
+function osRead(O,at){ let r=null; O.reads.forEach(function(x){ if(x.a.length<=at.length&&osOver(x.a,at)&&(!r||x.at>r.at)) r=x; }); return r; }   // read once, not listened to
+function osBase(O,op){ const pend=O.live.concat(O.q).filter(function(q){ return osOver(q.a,op.a); }).map(function(q){ return q.from||q; });   // as they were tapped: the screen shows them so until the server has answered
+  const one=function(at){ const n=osSeen(O,at); if(n) return {node:n.node}; const r=osRead(O,at); return r?{v:osGet(r.v,at.slice(r.a.length)),old:r}:null; };
+  const top=one(op.a); op.pend=pend; op.seen=top; if(!top&&op.k==="m") op.seens=osParts(op).map(function(p){ return one(op.a.concat(p.rel)); }); }
+function osWas(op,i,rel){ const at=op.a.concat(rel), x=op.seen||(op.seens&&op.seens[i]); if(op.kept) return op.kept[i]&&op.kept[i].k?{v:op.kept[i].b}:null; if(!x) return null;
+  let v=x.node?(op.seen?osNodeAt(x.node,rel):x.node).val():(op.seen?osGet(x.v,rel):x.v); (op.pend||[]).forEach(function(q){ v=osLay(v,at,q); }); return {v:v}; }
+function osNodeAt(n,rel){ rel.forEach(function(k){ n=n.getImmediateChild(k); }); return n; }
+function osNow(O,op,i,rel,tent){ const at=op.a.concat(rel), n=osSeen(O,at); let v; if(n) v=n.node.val(); else if(op.got&&i in op.got) v=op.got[i]; else return null;
+  O.live.concat(tent).forEach(function(q){ if(osOver(q.a,at)) v=osLay(v,at,q.part||q); }); return {v:v}; }
+
+// ── one held save: send it, send only this device's part, or keep the newer one ──
+function osJudge(O,op,tent,own){
+  if(op.h!==undefined||OS_FREE.test(op.a.join("/"))) return {r:"send"};
+  const P=osParts(op), self=!op.tap||(op.k==="p"&&OS_LAID.test(op.a.join("/"))), Q={n:0,own:own||[]}, out=[]; let keep=0, landed=0;
+  for(let i=0;i<P.length;i++){ const p=P[i], b=osWas(op,i,p.rel), s=osNow(O,op,i,p.rel,tent);
+    if(s&&osEq(p.v,s.v)){ landed++; out.push(null); continue; }
+    if(s&&b&&op.k==="p"&&osObj(p.v)&&osObj(s.v)&&!self&&osEq(b.v,s.v)){ out.push({s:s.v,r:p.v}); continue; }   // nobody else: still only what is different, not the whole thing again
+    if(!s||(b&&osEq(b.v,s.v))||(!b&&osNone(s.v))){ keep++; out.push({all:1}); continue; }
+    if(self) return {r:osSaidAny(Q.own,op.a.concat(p.rel),s.v)?"ok":"no"};
+    let r; if(b) r=osMix(b.v,p.v,s.v,Q,op.a.concat(p.rel));
+    else if(!osObj(p.v)||!osObj(s.v)) r=p.v===undefined?null:p.v;                 // never heard here (just opened): a tap on one thing stands…
+    else { const few=JSON.stringify(p.v).length<1500; r={}; Object.keys(s.v).concat(Object.keys(p.v)).forEach(function(k){ r[k]=few?(k in p.v?p.v[k]:s.v[k]):(k in s.v?s.v[k]:p.v[k]); }); }   // …a big map only adds what the server lacks
+    out.push({s:s.v,r:r}); }
+  if(op.k==="m"&&Q.n) return {r:"no"};                                            // several things saved as one: all or nothing
+  if(landed===P.length) return {r:"ok"}; if(keep===P.length) return {r:"send"};
+  const d={}; out.forEach(function(x,i){ if(!x) return; const rel=P[i].rel; if(x.all){ d[rel.join("/")]=P[i].v===undefined?null:P[i].v; return; } osDiff(x.s,x.r,rel,d); });
+  if(!Object.keys(d).length) return {r:Q.n?"no":"ok"};
+  if("" in d) return {r:"send",as:{k:"p",p:op.p,a:op.a,d:d[""]},n:Q.n};
+  return {r:"send",as:{k:"m",p:op.p,a:op.a,d:d},n:Q.n}; }
+
+// ── the line ──
+function osFresh(O){ return O.fresh&&O.S.connected_&&Date.now()-O.beat<OS_NAP; }
+function osTake(O,k,p,d,cb,h){
+  const now=Date.now(); if(now-O.beat>=OS_NAP) O.fresh=false;                     // no heartbeat for a while: this device slept, whatever the line says
+  if(!O.inTurn){ O.inTurn=true; O.turn++; Promise.resolve().then(function(){ O.inTurn=false; }); }
+  const op={k:k,p:p,a:osArr(p),d:d,cb:cb,h:h,at:now,turn:O.turn,tap:now-O.touch<OS_TOUCH};
+  if(h===undefined) try{ osBase(O,op); }catch(e){}
+  const asked=function(){ let y=false; O.asks.forEach(function(x){ if(osOver(x.a,op.a)) y=true; }); return y; };
+  if(osFresh(O)&&!O.q.some(function(q){ return osOver(q.a,op.a); })&&!(h===undefined&&O.asks.size&&asked())&&!osOldRead(O,op)){ osSend(O,op,osPart(op)); return; }
+  O.q.push(op); osKeepSoon(O); osAsk(O); if(osFresh(O)) osSoon(O); }
+// A whole record or list saved while up to date: only the parts that are different go out, so two people saving the same list in the same
+// second both keep their change. The same thing on the server, fewer letters on the line. null = send it as it is.
+function osPart(op){ try{ if(op.h!==undefined||op.k!=="p"||!osObj(op.d)||!op.seen||!op.seen.node||op.seen.node.isEmpty()||OS_LAID.test(op.a.join("/"))||OS_FREE.test(op.a.join("/"))) return null;
+    const d=osDiff(osWas(op,0,[]).v,op.d,[],{}), k=Object.keys(d); return k.length&&k.length<=20&&!("" in d)?d:null; }catch(e){ return null; } }
+function osSend(O,op,part){ O.live.push(op); op.sent=true; op.part=part?{k:"m",a:op.a,d:part}:null;
+  op.done=function(st,why){ const i=O.live.indexOf(op); if(i>=0) O.live.splice(i,1);
+    if(st==="ok") O.reads.forEach(function(r){ if(osOver(r.a,op.a)) try{ r.v=osLay(r.v,r.a,op); }catch(e){} });
+    if(O.saved) osKeepSoon(O); try{ if(op.cb) op.cb(st,why); }finally{ if(O.q.length) osSoon(O); } };
+  if(part) O.merge.call(O.S,op.p,part,op.done); else (op.k==="p"?O.put:O.merge).call(O.S,op.p,op.d,op.done,op.h); }
+// A whole record worked out from something read a while ago and not listened to since: look at it again before it is saved.
+function osOldRead(O,op){ if(op.h!==undefined||op.kept) return false; const now=Date.now(); return osParts(op).some(function(p,i){ const x=op.seen||(op.seens&&op.seens[i]); if(!x||!x.old||now-x.old.at<OS_READ) return false;
+    const w=osWas(op,i,p.rel); return (osObj(p.v)||osNone(p.v))&&!!w&&!osNone(w.v); }); }
+function osAsk(O){ if(O.ping||!O.S.connected_||osFresh(O)) return; const t=O.ping={idle:!O.asks.size};
+  t.t=setTimeout(function(){ if(O.ping!==t) return; O.ping=null; if(!O.S.connected_) return; const now=Date.now();   // the line looks open and nobody answers: a new one. Never while it is still loading (a slow line, a big first load): that would start it over
+    if(t.idle&&now-O.kick>60000){ O.kick=now; try{ O.db.goOffline(); O.db.goOnline(); }catch(e){} } else osAsk(O); },OS_ANSWER);
+  O.send.call(O.S,"s",{c:{}},function(){ clearTimeout(t.t); if(O.ping!==t) return; O.ping=null; O.fresh=true; O.beat=Date.now(); O.up=O.beat; osFlush(O); }); }
+function osSoon(O){ if(O.soon) return; O.soon=setTimeout(function(){ O.soon=null; osFlush(O); },0); }
+function osFlush(O){
+  if(!osFresh(O)){ if(O.q.length) osAsk(O); return; }
+  const wait=[], go=[], late=O.asks.size>0&&Date.now()-O.up<60000;
+  O.q.forEach(function(op){ let w=wait.some(function(q){ return osOver(q.a,op.a); });
+    if(!w&&late&&op.h===undefined) O.asks.forEach(function(x){ if(osOver(x.a,op.a)||(!op.tap&&x.first)) w=true; });
+    if(!w&&op.h===undefined&&osFetch(O,op)) w=true; (w?wait:go).push(op); });
+  O.q=wait; const tent=[], ans=go.map(function(op,n){ let j; try{ j=osJudge(O,op,tent,op.sent?go.slice(n+1).filter(function(q){ return q.sent&&q.h===undefined; }):[]); }catch(e){ j={r:"send"}; try{ console.warn("[HA] oldsafe",op.p,e); }catch(x){} } if(j.r==="send"&&op.h===undefined) tent.push(j.as||op); return j; });
+  go.forEach(function(op,i){ if(ans[i].r!=="no"||(op.k==="p"&&OS_LAID.test(op.a.join("/")))) return;   // its stars go with it
+    go.forEach(function(x,j){ if(x!==op&&x.turn===op.turn&&x.a[0]==="bank"&&x.k==="p"&&!osNone(x.d)&&ans[j].r==="send") ans[j]={r:"no",with:1}; }); });
+  let told=0; go.forEach(function(op,i){ const j=ans[i];
+    if(j.r==="send"){ const x=j.as?Object.assign(j.as,{from:op.from||op,cb:op.cb,at:op.at,turn:op.turn,tap:op.tap}):op; if(j.as) try{ osBase(O,x); }catch(e){} if(j.as) osNoEcho(); if(j.n&&op.tap) told++; osSend(O,x); return; }
+    if(j.r==="no"){ osNote(O,op); if(op.tap&&!j.with&&!(op.k==="p"&&OS_LAID.test(op.a.join("/")))) told++; }
+    if(j.r==="no") osNoEcho(); try{ if(op.cb) op.cb(j.r==="ok"?"ok":"newer",j.r==="ok"?"":"a newer copy was already saved"); }catch(e){ try{ console.warn("[HA] oldsafe",op.p,e); }catch(x){} } });
+  if(O.newLine&&!late){ O.newLine=false; osEchoNow(); }
+  if(told) osTell();
+  osKeepSoon(O); osJobs(O); if(!O.back) osBack(O); }
+// a path nobody listens to, whose older copy we know: ask for the server's before judging. true = the answer is on its way
+function osFetch(O,op){ if(OS_FREE.test(op.a.join("/"))) return false; let busy=false; const P=osParts(op); if(P.length>40) return false; op.got=op.got||{}; op.ask=op.ask||{};
+  P.forEach(function(p,i){ if(i in op.got) return; const at=op.a.concat(p.rel); if(osSeen(O,at)||!osWas(op,i,p.rel)) return; busy=true; if(op.ask[i]===O.line) return; op.ask[i]=O.line;
+    O.send.call(O.S,"g",{p:"/"+at.join("/"),q:{}},function(m){ if(m&&m.s==="ok") op.got[i]=m.d===undefined?null:m.d; else op.got[i]=(osWas(op,i,p.rel)||{}).v; osSoon(O); }); });
+  return busy; }
+function osNote(O,op){ O.kept.push({p:op.p,at:op.at,tap:op.tap}); if(O.kept.length>30) O.kept.shift(); try{ console.log("[HA] kept the newer copy of "+op.p+(op.tap?" (a tap)":" (the app's own save)")); }catch(e){} }
+function osTell(){ const m="Another device changed that first, so you're seeing the newest. If it still needs your change, make it again."; try{ if(typeof toastSeen==="function") toastSeen(m); else if(typeof gwShowToast==="function") gwShowToast(m); }catch(e){} }
+// ── jobs that decide from several records ──
+function haWait(name,job){ const O=_os; if(!O) return false; if(osFresh(O)){ let first=false; if(Date.now()-O.up<60000) O.asks.forEach(function(x){ if(x.first) first=true; }); if(!first) return false; } if(job) O.jobs[name]=job; osAsk(O); return true; }
+function osJobs(O){ if(!Object.keys(O.jobs).length||haWait("",null)) return; const J=O.jobs; O.jobs={}; setTimeout(function(){ Object.keys(J).forEach(function(k){ try{ J[k](); }catch(e){} }); },300); }   // after the screens have the newest copy
+// ── a change that came in right behind this device's own save ──
+// The week's cards, the check-offs and the curriculum skip whatever comes in for 2–3 seconds after their own save (it is nearly always their
+// own echo). Another device's change in those seconds was skipped too and never looked at again: the screen stayed old, and its next save
+// put the old week back. Now it is looked at once the seconds are over, and before the scheduler lays the week again.
+let _osE={};
+function osEcho(name,ms,look){ const e=_osE[name]||(_osE[name]={}); e.look=look; if(!e.t) e.t=setTimeout(function(){ osEchoNow(name); },Math.max(50,ms)); }
+function osEchoNow(name){ Object.keys(_osE).forEach(function(k){ if(name&&k!==name) return; const e=_osE[k]; delete _osE[k]; clearTimeout(e.t); try{ e.look(); }catch(x){} }); }
+function osNoEcho(){ if(typeof lastTasksWrite!=="undefined") lastTasksWrite=0; if(typeof lastCheckedWrite!=="undefined") lastCheckedWrite=0; if(typeof lastCurrWrite!=="undefined") lastCurrWrite=0; }   // what comes in next is not an echo
+function osCards(L){ return L.map(function(t){ return t.id+"|"+t.day+"|"+t.time; }).sort().join(); }
+// ── a tap held off line survives a reload ──
+function osKeepSoon(O){ if(O.keepT) return; O.keepT=setTimeout(function(){ O.keepT=null; osKeep(O); },700); }
+function osKeep(O){ try{ const out=osObj(ld(OS_KEY))?ld(OS_KEY):{}, had=!!out[O.id], mine=[], ob={}; let n=0;
+    if(typeof _obLoad==="function"){ const o=_obLoad(); Object.keys(o).forEach(function(k){ ob[osArr(o[k].p).join("/")]=1; }); }
+    O.live.concat(O.q).forEach(function(op){ if(!op.tap||op.h!==undefined||ob[op.a.join("/")]||OS_LAID.test(op.a.join("/"))||op.a[0]==="notebookWork") return;
+      const e={k:op.k,p:op.p,d:op.d===undefined?null:op.d,at:op.at,turn:op.turn,b:osParts(op).map(function(p,i){ const w=osWas(op,i,p.rel); return w?{k:1,b:w.v}:{k:0}; })}, z=JSON.stringify(e).length; if(z>60000||n+z>OS_KEEP_MAX) return; n+=z; mine.push(e); });
+    if(!mine.length&&!had) return; if(mine.length) out[O.id]={at:Date.now(),ops:mine}; else delete out[O.id]; O.saved=!!mine.length;
+    Object.keys(out).forEach(function(k){ if(!out[k]||Date.now()-(out[k].at||0)>OS_KEEP_DAYS) delete out[k]; }); sv(OS_KEY,out); }catch(e){} }
+function osBack(O){ try{ if(typeof firebase!=="undefined"&&firebase.auth&&!firebase.auth().currentUser) return; O.back=true; const all=ld(OS_KEY); if(!osObj(all)) return; let n=0;
+    Object.keys(all).filter(function(k){ return k!==O.id; }).sort(function(a,b){ return all[a].at-all[b].at; }).forEach(function(k){ ((all[k]||{}).ops||[]).forEach(function(e){ n++; O.q.push({k:e.k,p:e.p,a:osArr(e.p),d:e.d,at:e.at,turn:k+e.turn,tap:true,kept:e.b}); }); delete all[k]; });
+    if(n){ sv(OS_KEY,all); osKeepSoon(O); osSoon(O); } }catch(e){} }
+
+function osAttach(d){
+  const repo=d&&(d._delegate||d)._repo, S=repo&&repo.server_;
+  if(!S||!repo.serverSyncTree_||!repo.serverSyncTree_.syncPointTree_||["put","merge","sendRequest","restoreState_","onDataUpdate_"].some(function(k){ return typeof S[k]!=="function"; })||!Array.isArray(S.outstandingPuts_)||S._osOn) return null;
+  S._osOn=true; const now=Date.now();
+  const O=_os={db:d,repo:repo,S:S,put:S.put,merge:S.merge,send:S.sendRequest,q:[],live:[],asks:new Map(),reads:new Map(),jobs:{},kept:[],fresh:false,beat:now,touch:0,kick:0,up:now,turn:0,line:0,ping:null,id:now.toString(36)+Math.floor(Math.random()*1e6).toString(36)};
+  S.put=function(p,v,cb,h){ osTake(O,"p",p,v,cb,h); }; S.merge=function(p,v,cb,h){ osTake(O,"m",p,v,cb,h); };
+  S.sendRequest=function(a,b,cb){ if(a!=="q") return O.send.call(S,a,b,cb); const t={}; O.asks.set(t,{a:osArr(b&&b.p),first:O.first}); return O.send.call(S,a,b,function(r){ O.asks.delete(t); try{ if(cb) cb(r); }finally{ if(O.q.length||Object.keys(O.jobs).length) osSoon(O); } }); };
+  const heard=S.onDataUpdate_; S.onDataUpdate_=function(p,v,m,tag){ if(!m&&!tag) osHeard(O,p,v); return heard.apply(S,arguments); };
+  const again=S.restoreState_;
+  S.restoreState_=function(){   // the line is back. What was sent and never answered comes back here too: it may have been sent into a dead line hours ago
+    const back=[], L=S.outstandingPuts_; L.forEach(function(e,i){ const op=e&&O.live.filter(function(x){ return x.done===e.onComplete; })[0]; if(!op||op.h!==undefined) return; back.push(op); delete L[i]; S.outstandingPutCount_--; });
+    if(S.outstandingPutCount_<=0){ S.outstandingPuts_=[]; S.outstandingPutCount_=0; }
+    O.live=O.live.filter(function(x){ return back.indexOf(x)<0; }); O.q=back.concat(O.q); O.fresh=false; O.newLine=true; O.line++; if(O.ping){ clearTimeout(O.ping.t); O.ping=null; } O.asks.clear();
+    O.first=true; try{ again.apply(S,arguments); }finally{ O.first=false; } osAsk(O); };
+  // asleep or awake?
+  const nap=function(){ O.fresh=false; O.beat=Date.now(); osAsk(O); }; let hid=0;
+  const beat=setInterval(function(){ const t=Date.now(); if(t-O.beat>=OS_NAP){ O.fresh=false; if(!(typeof document!=="undefined"&&document.hidden)||O.q.length) osAsk(O); } O.beat=t; },60000);   // once a minute, as the app's other clocks (battery)
+  if(beat&&beat.unref) beat.unref();
+  try{ document.addEventListener("visibilitychange",function(){ if(document.hidden){ hid=Date.now(); osKeep(O); } else if(hid&&Date.now()-hid>5000) nap(); });
+    window.addEventListener("pageshow",function(e){ if(e&&e.persisted) nap(); }); window.addEventListener("pagehide",function(){ osKeep(O); });
+    ["pointerdown","touchstart","keydown","input","change","drop"].forEach(function(n){ window.addEventListener(n,function(){ O.touch=Date.now(); },{capture:true,passive:true}); }); }catch(e){}
+  return O; }
+function osHeard(O,p,v){ const a=osArr(p), k=a.join("/"); if(!osObj(v)){ O.reads.delete(k); return; } setTimeout(function(){ try{ if(osSeen(O,a)||JSON.stringify(v).length>200000) { O.reads.delete(k); return; } O.reads.delete(k); O.reads.set(k,{a:a,v:v,at:Date.now()}); if(O.reads.size>60) O.reads.delete(O.reads.keys().next().value); }catch(e){} },1500); }
+// OLDSAFE_END
 // CKRECOVER_START — check-offs the server REFUSED are kept and replayed (her yes 2026-09-22)
 // A device that is signed out (the 9/14 lockout class: dot says Live, every write refused) shows
 // its check-offs on its own screen only; the first server snapshot after a sign-in replaced them
@@ -5280,7 +5486,7 @@ function attachWeekListeners(wk){
   const r1=db.ref(wk+"/checked");
   r1.on("value",s=>{
     if(isUploading){ dbg("skip:uploading"); return; }
-    if(Date.now()-lastCheckedWrite<2000){ dbg("skip:echo"); return; }
+    if(Date.now()-lastCheckedWrite<2000){ dbg("skip:echo");/*OLDSAFE*/ if(typeof osEcho==="function") osEcho("checked",2050,function(){ r1.once("value",function(q){ if(wk!==WK) return; const v=q.val()||{}; manualUnchecks.forEach(id=>delete v[id]); if(osEq(v,checked)) return; lastCheckedWrite=0; checked=v; sv(wk+"_checked",checked); schedCascade(); renderAllSoon(); }); });/*OLDSAFE_*/ return; }
     const v=s.val()||{};
     manualUnchecks.forEach(id=>delete v[id]);
     dbg("FB checked keys="+Object.keys(v).length+" local="+Object.keys(checked).length);
@@ -5345,7 +5551,7 @@ function attachWeekListeners(wk){
     if(isUploading) return;
     if(!s.val()){ _abTasksNullWk=wk; return; }   // 🆕 ABFIRST: never "loaded" on an empty node (a live week's wipe stays harmless) — the self-build alone reads this
     // Suppress echo from our own cascade writes (prevents runaway cascade chains)
-    if(Date.now()-lastTasksWrite<3000){ dbg("skip:tasks echo"); return; }
+    if(Date.now()-lastTasksWrite<3000){ dbg("skip:tasks echo");/*OLDSAFE*/ if(typeof osEcho==="function") osEcho("tasks",3050,function(){ r5.once("value",function(q){ if(wk!==WK||!fbTasksLoaded||!q.val()) return; const L=_haRealCards(Object.values(q.val())); if(!L.length||osCards(L)===osCards(weekData.tasks)) return; dbg("tasks from another device, behind this one's own save: count="+L.length); weekData.tasks=L; sv(wk+"_tasks",L); renderAllSoon(); }); });/*OLDSAFE_*/ return; }
     const incoming=_haRealCards(Object.values(s.val()));   // GHOSTCARD
     // Track high-water mark to prevent accidental wipes
     if(incoming.length>fbTasksHighWater) fbTasksHighWater=incoming.length;
@@ -5441,10 +5647,10 @@ function attachWeekListeners(wk){
       coManualSat[wk]=v;
       try{HA_LS.setItem("ha_co_manual_sat",JSON.stringify(coManualSat));}catch(e){}
     } else if(coManualSat[wk]&&Object.keys(coManualSat[wk]).length){
-      // Firebase empty but this device has local choices — sync them up (listener refires)
-      r15.set(coManualSat[wk]);
-      return;
-    }
+/*OLDSAFE*/      // the server has none: the last card was taken off Saturday, maybe on another device. This device's older list used to be saved
+      // back here, and the card returned (a choice made off line is kept by OLDSAFE itself now)
+      delete coManualSat[wk]; try{HA_LS.setItem("ha_co_manual_sat",JSON.stringify(coManualSat));}catch(e){}
+/*OLDSAFE_*/    }
     runDisplacement();
     if(tab==="schedule") renderAllSoon();
   });
@@ -5867,6 +6073,7 @@ function initFb() {
       }catch(e){ console.warn("dryrun patch failed",e); }
     }
 
+    try{ if(typeof osAttach==="function") osAttach(db); }catch(eOS){}   // 🛟 OLDSAFE: nothing old takes over something new
     // MASTGATE — no Mastery write until Firebase's real Mastery data has arrived (2026-09-23).
     // Many Mastery writes go by LIST INDEX (mastery/<kid>/<i>). Before the first value event,
     // masteryData is only the device's local copy — possibly old (a full localStorage stops it
@@ -9819,7 +10026,7 @@ function ptdEntry(entry,was){ const el=document.getElementById("cal-ev-take"), k
 function ptdIdea(ids){ const t=_todayStr(), E=calEvents(); return (ids||[]).filter(id=>E[id]&&E[id].date>=t).sort((a,b)=>String(E[a].date).localeCompare(String(E[b].date)))[0]||""; }
 function ptdIdeaAsk(ids){ const id=ptdIdea(ids), e=id&&calEvents()[id], k=(e&&e.take)||{}; return (e&&!k.dish&&k.a!=="no"&&(k.a||ptdLike(e.title)))?id:""; }
 function ptdIdeaDish(ids){ const id=ptdIdea(ids), x=id&&(calEvents()[id].take||{}).dish; return x?(x.e||"🥧")+" "+x.n:""; }
-function ptdSync(){ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun()) return; const E=calEvents(), t=_todayStr(); if(!Object.keys(E).length) return;
+function ptdSync(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("ptdSync",ptdSync)) return;/*OLDSAFE_*/ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun()) return; const E=calEvents(), t=_todayStr(); if(!Object.keys(E).length) return;
   Object.keys(E).forEach(id=>{ const e=E[id], x=e&&e.take&&e.take.dish; if(!x||!e.date) return; const cur=ptdTodoIn(x.who,x.day)["ptd_"+id];
     if(x.for!==e.date&&e.date>=t){ const by=Math.round((gwParseDate(e.date)-gwParseDate(x.for||e.date))/864e5); let d=kitIsoPlus(x.day,by); if(d<t) d=t; if(d>e.date) d=e.date;
       const open=cur&&!cur.done; if(open) ptdTodoOff(id,x); if(open||!cur) x.day=d; x.for=e.date; delete e.take.packed; ptdSave(id,e.take); if(open) ptdTodoPut(id,x); }
@@ -13986,7 +14193,7 @@ function rvRemove(id){
 }
 // After the week's cards load: a booked review of THIS week whose card vanished (a rebuild) comes back;
 // a pending one is placed once a school day exists. Once per id per page load — never a loop.
-function rvHeal(){
+function rvHeal(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("rvHeal",rvHeal)) return;/*OLDSAFE_*/
   try{
     if(!db||_dryRun()||!(typeof momHereReal==="function"?momHereReal():momHere())) return;   // 🧒 KIDSLENS: not paused by the kids' Schedule
     const ids=new Set(((weekData&&weekData.tasks)||[]).map(t=>t&&t.id));
@@ -19263,7 +19470,7 @@ function hdUsed(r,skipId){ const u={}; Object.keys(r.plan||{}).forEach(function(
 function hdLimitOn(who,iso){ const P=hdPeople()[who]; if(!P) return 0; return _hhDow(iso)>=5?P.weekend:P.school; }
 // 😷 Kid Off (§4.3): a kid marked off today has their unstarted house chores handed out again — each to the person ticked on its card
 // with the most minutes left today, else onto "fit nobody" (first in line tomorrow). Run on Mom's device; idempotent.
-function hdSweepOff(iso){ const r=hdLive(iso); if(!r||!_hdWrite()) return 0; const J=hhJobs(), P=hdPeople(), upd={}, ng=[]; let n=0;
+function hdSweepOff(iso){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/ const r=hdLive(iso); if(!r||!_hdWrite()) return 0; const J=hhJobs(), P=hdPeople(), upd={}, ng=[]; let n=0;
   Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||!hhIsKid(p.who)||!hdKidOff(p.who,iso)||hdDone(iso,id)||!J[id]/*CAREGRID*/||p.own/*CAREGRID_*/) return;
     if(hdMissedOn(iso)&&p.sk>0){ r.plan=Object.assign({},r.plan); delete r.plan[id]; r.wait=Object.assign({},r.wait); r.wait[id]={who:p.who,mins:p.mins,k:p.k,late:p.late||0,since:p.since||iso,sk:p.sk}; upd["houseDay/"+iso+"/plan/"+id]=null; upd["houseDay/"+iso+"/wait/"+id]=r.wait[id]; n++; return; }   // MISSEDDAY: skipped → it stays theirs, waiting
     const used=hdUsed(r,id); let best=null, bl=-1; HouseEng.canOf(J[id],P).forEach(function(w){ if(w===p.who||(hhIsKid(w)&&hdKidOff(w,iso))) return; const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });/*GUC*/ if(!best&&typeof hdGuMore==="function") hdGuMore(J[id],P).forEach(function(w){ const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });   // GROWNUPCYCLE: no kid ticked has room → a grown-up/*GUC_*/
@@ -20123,7 +20330,7 @@ function llBreakOn(iso){ const _t=typeof tripDay==="function"&&tripDay(iso); if(
 function llDayLog(iso){ const L=Object.assign({},(laundryLine&&laundryLine.log&&laundryLine.log[iso])||{}), LD=(typeof laundryData!=="undefined"&&laundryData)||{};
   Object.keys(LD).forEach(function(lid){ const l=LD[lid]; if(!l||!l.line||l.lineDay!==iso||!llKnown(l.line)||L[l.line]) return; L[l.line]={at:l.ts||0,load:lid,by:l.by||"mom",heal:true}; });
   return L; }
-function llHealLog(){ if(!laundryLine||!Object.keys(laundryLine).length) return 0; const LD=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now(), u={};
+function llHealLog(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/ if(!laundryLine||!Object.keys(laundryLine).length) return 0; const LD=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now(), u={};
   Object.keys(LD).forEach(function(lid){ const l=LD[lid]; if(!l||!l.line||!l.lineDay||!llKnown(l.line)||now-(l.ts||now)<120000) return; if(laundryLine.asOf&&l.lineDay<llAddDays(laundryLine.asOf,-1)) return;
     const g=laundryLine.log&&laundryLine.log[l.lineDay]; if(g&&g[l.line]) return; const e={at:l.ts||now,load:lid,by:l.by||"mom"};
     laundryLine.log=laundryLine.log||{}; laundryLine.log[l.lineDay]=laundryLine.log[l.lineDay]||{}; laundryLine.log[l.lineDay][l.line]=e; u["log/"+l.lineDay+"/"+l.line]=e; });
@@ -23044,7 +23251,7 @@ function _mcPay(kid,test){ const A=(bank[kid]&&bank[kid].adjustments)||{}, ids=O
   ids.forEach(function(id){ out[id]=A[id].mc||""; delete A[id].held; delete A[id].mc; if(_spWrite()){ db.ref("bank/"+kid+"/adjustments/"+id+"/held").remove(); db.ref("bank/"+kid+"/adjustments/"+id+"/mc").remove(); } }); return out; }
 function _mcPayList(kid,slot){ _mcPay(kid,function(a){ return typeof a.mc==="string"&&(slot==="morning"?a.mc.indexOf("|")<0:a.mc.slice(11)===slot); }); if(!mcWaiting(kid).length) _mcPay(kid,function(a){ return typeof a.mc==="string"&&a.mc.slice(11)==="day"; }); }   // a list turned off holds nothing
 // A list nobody got to: its stars pay the next day, and what a 🌙 Evening "not done" took starts that day. On a parent's device or the child's own, once the date has moved on.
-function mcSweep(kid){ if(!mcOn()) return; const iso=_spIso(), y=_mcIsoAdd(iso,-1); (kid?[kid]:ROSTER).forEach(function(k){ try{ _mcPay(k,function(a){ return typeof a.mc==="string"&&a.mc.slice(0,10)<iso; });
+function mcSweep(kid){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/ if(!mcOn()) return; const iso=_spIso(), y=_mcIsoAdd(iso,-1); (kid?[kid]:ROSTER).forEach(function(k){ try{ _mcPay(k,function(a){ return typeof a.mc==="string"&&a.mc.slice(0,10)<iso; });
   const E=mcDay(k,"evening",y); if(E&&E.nxt&&!mcOffDay(k)){ const D=JSON.parse(JSON.stringify(E)); delete D.nxt; if(_mcTechOff(k)) D.tech=1; _mcPutDay(k,"evening",D,y); } }catch(e){} }); }
 function _mcBids(kid,items){ return _mcPin(function(){ return items.map(function(x){ const r=x.kind==="am"?((amCarry[kid]||{})[x.id]||{}).done:hdSlRec(x.slot,kid,_todayDay,x.i); return r&&r.bid; }).filter(Boolean); }); }
 function _mcRec(kid,slot){ const D=mcDay(kid,slot); return D?JSON.parse(JSON.stringify(D)):{step:mcNow(kid,slot).step}; }
@@ -24025,7 +24232,7 @@ function tsStreaks(kid){
 // The stars settle here, from the kid's own page (her decision 2026-10-22): a day kept → owed (recorded, never banked by itself);
 // a new best → 5 ⭐ once per run. Routines waits for the whole history (and asks for it). → {best:[ids paid], owed:[ids recorded]}.
 function tsBonusSettle(kid,S){
-  const out={best:[],owed:[]};
+  const out={best:[],owed:[]};/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return out;/*OLDSAFE_*/
   if(!kid||!S) return out; if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return out;
   const today=S.today;
   TS_STREAKS.forEach(function(st){
@@ -28393,7 +28600,7 @@ function blStoreAdd(name){
 }
 function blPickAdd(){ const inp=(typeof document!=="undefined")?document.getElementById("bl-store-new"):null; const v=((inp&&inp.value)||"").trim(); if(!v) return; blPickGo(blStoreAdd(v)); }
 // ── sends by itself: the rule, on the Sunday list's draw (Mom's device only) ──
-function blAutoSend(L){
+function blAutoSend(L){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/
   const r=blRule(); if(!r||!r.auto||!blMom()||!L||!L.items||!L.items.length) return 0; let n=0;
   L.items.forEach(it=>{
     if(it.print||blFind(it.id)||blCleared(it.id)) return;   // UACTPRINT: 🖨 Print rows are not shopping
@@ -29825,7 +30032,7 @@ function kitRotRun(id,opts){
 }
 // On Mom's device: a running rotation whose days aren't on the calendar yet gets them written from today on — the
 // queued → running hand-off. Hand-edited days are kept (nothing asked); days already carrying its stamp are left alone.
-function kitRotAutoStart(){
+function kitRotAutoStart(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/
   if(typeof momHere!=="function"||!momHere()||!kitRotSynced.plan||!kitRotSynced.rots) return 0;
   const today=_todayStr(); const rots=kitRotAll(); let n=0;
   Object.keys(rots).forEach(id=>{ const rot=rots[id]; if(kitRotStatus(rot,today)!=="running") return;
@@ -33772,7 +33979,7 @@ function digestEnsure(){
 // DIGESTLAZY_END
 // Archived week: return the frozen report, freezing it now if this is the first
 // Mom view since close. Current week: always computed live by the renderer.
-function digestFreezeIfNeeded(wkKey){
+function digestFreezeIfNeeded(wkKey){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return null;/*OLDSAFE_*/
   if(wkKey===WK) return null;
   if(typeof digestEnsure==="function"&&!digestEnsure()) return null;   // DIGESTLAZY: never freeze before digest/ has arrived
   if(typeof archiveEnsureAll==="function"&&!archiveEnsureAll()) return null;   // ARCHENSURE: never freeze a week from part of the archive
@@ -53590,7 +53797,7 @@ function currOnValue(v){
     return;
   }
   if(typeof isUploading!=="undefined"&&isUploading) return;
-  if(Date.now()-lastCurrWrite<CURR_ECHO_MS){ if(typeof dbg==="function") dbg("skip:curriculum echo"); return; }
+  if(Date.now()-lastCurrWrite<CURR_ECHO_MS){ if(typeof dbg==="function") dbg("skip:curriculum echo");/*OLDSAFE*/ if(typeof osEcho==="function"&&db) osEcho("curriculum",CURR_ECHO_MS+50,function(){ const c=db.ref("curriculum"); c.once("value",function(q){ const w=q.val(); if(!w||Object.keys(w).every(function(k){ return osEq(w[k],currData[k]); })) return; lastCurrWrite=0; currOnValue(w); }); });/*OLDSAFE_*/ return; }
   if(!v||typeof v!=="object") return;   // a wiped node is never copied over a working screen
   // another device's change: the copy follows, key by key (memory-only bits this device holds stay)
   if(!currData||typeof currData!=="object") currData={};
@@ -53679,7 +53886,7 @@ function _parseCheckTs(ts){
   return d;
 }
 
-function cascadeIntraWeek(sweepTodayElapsed){
+function cascadeIntraWeek(sweepTodayElapsed){/*OLDSAFE*/if(typeof osEchoNow==="function") osEchoNow("tasks");/*OLDSAFE_*/
   // Never sweep before the curriculum answers (direct callers like gwCommit always have
   // currData) — a sweep that can't see subjNoCarry flags would move day-bound work.
   if(!fbCurrLoaded&&!currData) return;
@@ -54729,7 +54936,7 @@ function cascadeIntraWeek(sweepTodayElapsed){
   renderAll();
 }
 
-function runCascade(){
+function runCascade(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("runCascade",runCascade)) return;/*OLDSAFE_*/
   if(!fbHistoryLoaded||!fbCheckedLoaded||!fbTasksLoaded) return;
   if(lockHeldByOther()) return; // another device is scheduling — read-only until it's done
   // GC: remove checked/history entries that don't belong to any current task
@@ -79090,7 +79297,7 @@ function deletePaceSubject(kid,key){
   renderAll();
 }
 
-function syncPaceData(){
+function syncPaceData(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const hasSavedPlans=paceData.plans&&Object.keys(paceData.plans).length>0;
   // 🏠 Howe's own two sessions (Lincoln / Ellis+Lucy dates) seed only Howe — they were being written into every
   // new family's pace/plans (Dewalt + Burris, found 2026-10-03). Another family starts empty and adds its own.
@@ -97760,7 +97967,7 @@ function ckSpentText(g,kidName){
   if(g.why==="done") return head+(g.early?"ended early":"done")+(sc.last?" "+ckSpentDate(sc.last):"")+(nums?": "+nums:"")+miss;   // 🩺 CKWEND
   return head+"ended by Mom"+(nums?": "+nums+" so far":"")+miss;
 }
-function ckSpentHeal(){
+function ckSpentHeal(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("ckSpentHeal",ckSpentHeal)) return;/*OLDSAFE_*/
   try{
     if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return;
     if(typeof fbCheckedLoaded!=="undefined"&&!fbCheckedLoaded) return;
@@ -108051,7 +108258,7 @@ let eveningSweeps={};      // {day: ISO stamp} for the active week (mirrors <wee
 let _mlSweepArmed=false;   // ⏩ is a two-tap button: arm, then tap again within 6 s
 const ML_SWEEP_MIN=20*60;
 function _mlSweepDue(nowMin,marker,force){ return !!force||(nowMin>=ML_SWEEP_MIN&&!marker); }
-function mlEveningSweep(force){
+function mlEveningSweep(force){/*OLDSAFE*/if(!force&&typeof haWait==="function"&&haWait("mlEveningSweep",mlEveningSweep)) return false;/*OLDSAFE_*/
   if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;   // HHKIND: a household has no school day to sweep
   try{
     if(typeof weekData==="undefined"||!weekData||!Array.isArray(weekData.tasks)) return false;
@@ -117077,7 +117284,7 @@ function autoBuildOnDayRoll(){
   _autoGenTried=false; autoGenerateWeekIfNeeded(); return true;
 }
 let _autoGenTried=false;
-function autoGenerateWeekIfNeeded(){
+function autoGenerateWeekIfNeeded(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("autoGenerateWeekIfNeeded",autoGenerateWeekIfNeeded)) return;/*OLDSAFE_*/
   if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return;   // HHKIND: a household has no school week to build
   if(_autoGenTried) return;
   if(!db||!currData||!currData.subjects||!currData.weekDays||!currData.lessons) return;
