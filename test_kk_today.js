@@ -41,7 +41,7 @@ function world(o){
     rtDoneOn:(slot,kid,dn,i)=>!!done[kid+"/"+slot+"/"+i], rtWaved:(slot,kid,dn,i)=>!!(o.waved||{})[kid+"/"+slot+"/"+i],
     showerLate:(kid)=>(o.late||{})[kid]||0,
     els };
-  if(o.duty){ w.dutyAttach=()=>{ w.attached=(w.attached||0)+1; }; w.dutyRows=(who,iso)=>iso==="2026-12-10"?(o.duty[who]||[]):[]; w.dutyRec=(iso,id,who)=>(o.dutyDone||{})[who+"/"+id]||null; }
+  if(o.duty){ w.dutyName=k=>({kid_b:"Bo",kid_d:"Di"})[k]; w.dutyAttach=()=>{ w.attached=(w.attached||0)+1; }; w.dutyRows=(who,iso)=>iso==="2026-12-10"?(o.duty[who]||[]):[]; w.dutyRec=(iso,id,who)=>(o.dutyDone||{})[who+"/"+id]||null; }
   if(o.loads){ w.laundryLine={items:{x:1}}; w.llToday=()=>"2026-12-10"; w.llAll=()=>o.items; w.llDayLog=()=>o.started||{}; w.llProjectNow=n=>[{loads:o.loads}]; w.llWho=id=>({who:o.items[id].doer||id}); w.llShort=x=>String(x.label).replace(/ clothes$/,""); }
   vm.createContext(w);
   vm.runInContext(sl("// KKPOLISH_START","// KKPOLISH_END")+"\n"+sl("// KKNAV_START","// KKNAV_END")+"\n"+sl("// KKPAR_START","// KKPAR_END")+"\n"+blk+"\n"+sl("function slDotHTML(","// KIDBAR_END")+"\n"+sl("function renderSkylight(){","// ── TAB ROUTING"),w);
@@ -50,14 +50,14 @@ function world(o){
 const STEPS={kid_a:{afternoon:[{label:"Take a shower"},{label:"Pickup kitchen"},{label:"Read"}],evening:[{label:"Pick up living room",cad:"fri"}]},
   kid_b:{evening:[{label:"Shower",cad:"fri"},{label:"Pickup playroom"}]},
   kid_c:{afternoon:[{label:"Shower"}],evening:[{label:"Pickup den"}]}};
-const DUTY={kid_a:[{id:"trash_down",emoji:"\u{1F5D1}️",short:"down",role:"lead"},{id:"table",emoji:"\u{1F9FD}",short:"table",role:"lead"}],kid_d:[{id:"trash_up",emoji:"\u{1F91D}",short:"up",role:"buddy"}],dad:[{id:"trash_up",emoji:"\u{1F5D1}️",short:"up",role:"lead"}]};
+const DUTY={kid_a:[{id:"trash_down",emoji:"\u{1F5D1}️",short:"down",role:"lead"},{id:"table",emoji:"\u{1F9FD}",short:"table",role:"lead"}],kid_b:[{id:"trash_up",emoji:"\u{1F5D1}️",short:"up",role:"lead",mate:"kid_d"}],kid_d:[{id:"trash_up",emoji:"\u{1F91D}",short:"up",role:"buddy",mate:"kid_b"},{id:"own_x",emoji:"\u{1F436}",short:"Feed the dog",role:"lead"}],dad:[{id:"trash_up",emoji:"\u{1F5D1}️",short:"up",role:"lead"}]};
 const ITEMS={kid_b:{label:"Bo's clothes"},towels:{label:"Towels",doer:"mom"},sheets:{label:"Sheets",doer:"both"}};
 let w=world({steps:STEPS,done:{"kid_a/afternoon/0":1,"kid_c/evening/0":1},late:{kid_b:1},waved:{"kid_c/afternoon/0":1},duty:DUTY,dutyDone:{"kid_a/table":{at:1}},loads:["kid_b","towels","sheets"],items:ITEMS,started:{towels:{at:1}}});
 const T=who=>w.kkTodayTags(who).map(t=>t.t+(t.done?" ✓":""));
 ok("Ann: shower (ticked), the kitchen pickup, trash down, the table (marked) — not Friday's pickup, not Read",JSON.stringify(T("kid_a"))===JSON.stringify(["\u{1F6BF} Shower ✓","\u{1F9FA} kitchen","\u{1F5D1}️ Trash down","\u{1F9FD} Table ✓"]),T("kid_a"));
-ok("Bo: no shower step due today but a late one carried over → Shower; the playroom; own laundry reads Laundry",JSON.stringify(T("kid_b"))===JSON.stringify(["\u{1F6BF} Shower","\u{1F9FA} playroom","\u{1F455} Laundry"]),T("kid_b"));
+ok("Bo: no shower step due today but a late one carried over → Shower; the playroom; own laundry reads Laundry; his trash turn names his helper",JSON.stringify(T("kid_b"))===JSON.stringify(["\u{1F6BF} Shower","\u{1F9FA} playroom","\u{1F5D1}️ Trash up + Di","\u{1F455} Laundry"]),T("kid_b"));
 ok("Cy: a shower waved for today is not shown; the den pickup is ticked",JSON.stringify(T("kid_c"))===JSON.stringify(["\u{1F9FA} den ✓"]),T("kid_c"));
-ok("Di: the buddy turn on upstairs trash",JSON.stringify(T("kid_d"))===JSON.stringify(["\u{1F91D} Trash up"]),T("kid_d"));
+ok("Di: the buddy turn on upstairs trash names who she helps; a duty the family made reads its own name, not Table",JSON.stringify(T("kid_d"))===JSON.stringify(["\u{1F91D} Helps Bo: trash up","\u{1F436} Feed the dog"]),T("kid_d"));
 ok("Mom: the loads she does — Towels (started, so marked) and Sheets (Mom or Dad)",JSON.stringify(T("mom"))===JSON.stringify(["\u{1F455} Towels ✓","\u{1F455} Sheets"]),T("mom"));
 ok("Dad: his trash turn, and the Mom-or-Dad load",JSON.stringify(T("dad"))===JSON.stringify(["\u{1F5D1}️ Trash up","\u{1F455} Sheets"]),T("dad"));
 w.renderSkylight(); let g=w.els["sl-grid"].innerHTML;

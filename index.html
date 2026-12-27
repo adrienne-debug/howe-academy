@@ -553,6 +553,12 @@ body.kioskr #sl-grid .kkq-pb{display:flex;align-items:center;justify-content:cen
 body.kioskr #sl-grid .kkp-card.kkm-on .sl-header,body.kioskr #sl-grid .kkp-card.kkm-on .sl-row{grid-template-columns:clamp(112px,16vw,210px) repeat(var(--kkm-n),1fr)}
 body.kioskr #sl-grid .kkm-none{color:#cfcac2;font-size:22px;font-weight:700}
 /* KKPAR_END */
+/* KKSAME — a routine's steps on Mom's console page (index.html KKSAME) */
+body.kioskr .kkl .kk-rt{flex-wrap:wrap}
+body.kioskr .kkl .kk-rtb{border:none;background:none;color:#2B7A78;font:800 16px 'DM Sans',sans-serif;padding:12px 6px;order:2;min-height:44px;cursor:pointer;white-space:nowrap}
+body.kioskr .kkl .kk-rts{flex:0 0 100%;order:4;cursor:default;padding:0 6px 8px;text-decoration:none;color:#374151}
+body.kioskr .kkl .kk-rts ol{font-size:19px!important}
+body.kioskr .kkl .kk-rts div{font-size:16px!important}
 /* KKTODAY_START — the 📌 Today row under the General Console's All grid (Andrew's ask 2026-12-10: "the quick needs a shower, which room is in rotation, like on the mom's home base kids today … where they're doing trash, and maybe even like a little laundry thing. That would be a quick note for mom to look at on this view"; he picked "Both, notes and Mom and Dad"). One quiet row under the lists: under each person, small tags in their colour — 🚿 shower, 🧺 pickup room, 🗑️ trash, 🧽 table, 🤝 buddy, 👕 laundry — and a finished one fades with a tick. With the row on, the list rows sit a little closer so it all fits a Fire tablet. Looks only, console only. */
 body.kioskr #sl-grid .kkp-card.kkt-on .sl-row{min-height:clamp(44px,min(8vw,11vh),104px)}
 body.kioskr #sl-grid .kkp-card .sl-row.kkt-row{min-height:0;align-items:start;margin-top:6px;padding-top:8px;padding-bottom:4px;border-top:1px solid var(--border);border-radius:0}
@@ -7357,7 +7363,7 @@ function kkLaneHTML(who){
   const fin=function(sl){ return dnN[sl]===ids[sl].length; };
   let cur; const p=kkLanePick, t=Date.now();
   if(p&&p.who===who&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; cur=p.slot; }
-  else { kkLanePick=null; const hr=new Date().getHours(), now=hr<12?"morning":(hr<18?"afternoon":"night"); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
+  else { kkLanePick=null; const now=mpSlotAuto(); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
   const tot=ids[cur].length, dnC=dnN[cur];
   const kdOn=typeof kkDoneCard==="function"&&fin(cur), kdOpen=kdOn&&kkDoneIs(who,cur);   // KKDONE
   h+=KKLANE_EMO[cur]+'\'">'+head(dnC+' of '+tot+(cur===""?' ongoing done':cur==="night"?' done tonight':' done this '+cur),Math.round(dnC/tot*100));
@@ -7367,9 +7373,10 @@ function kkLaneHTML(who){
   }
   h+='<div class="kkl-list kkl-steps'+((dnC>0&&!fin(cur))?' kkl-hasdone':'')+((kdOn&&!kdOpen)?' kkd-shut':'')+'"><div class="sl-check-row"><div class="sl-checkbox"></div><div style="flex:1"><div class="sl-slot-name">'+KKLANE_NM[cur]+'</div></div></div><div class="mr-steps">';
   ids[cur].forEach(function(id){
-    const d=lane.doneOn(iso,id);
-    h+='<div class="mr-step'+(d?" done":"")+'" onclick="kkPersonToggle(\''+id+'\')">'+((d&&kdOpen)?kkDoneAtHTML(kkDoneParAt(who,iso,id)):'')+'<div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
-      esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div></div>';
+    const d=lane.doneOn(iso,id), rt=(all[id]||{}).rt, rtO=!!rt&&kkRtIs(rt);   // KKSAME: a routine's steps, only after a tap
+    h+='<div class="mr-step'+(d?" done":"")+(rtO?' kk-rt':'')+'" onclick="kkPersonToggle(\''+id+'\')">'+((d&&kdOpen)?kkDoneAtHTML(kkDoneParAt(who,iso,id)):'')+'<div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
+      esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div>'+
+      (rt?'<button class="kk-rtb" aria-expanded="'+rtO+'" onclick="event.stopPropagation();kkRtTap(\''+rt+'\')">steps '+(rtO?'\u25BE':'\u25B8')+'</button>'+(rtO?'<div class="kk-rts" onclick="event.stopPropagation()">'+all[id].steps()+'</div>':''):'')+'</div>';
   });
   h+='</div></div><div class="kkl-tabs">';
   slots.forEach(function(sl){ const left=ids[sl].length-dnN[sl];
@@ -7569,10 +7576,39 @@ function kkEvtClose(){
 // KKEVT_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
-  return (who==="dad")
+  const L=(who==="dad")
     ? {all:dcAll, doneOn:dcDoneOn, toggle:dcToggle, ...(typeof dadLaneLoads==="function"?dadLaneLoads():null), title:"\uD83D\uDC68 Dad's chores", color:"#2C5F8A"}
     : {all:mcAll, doneOn:mcDoneOn, toggle:mcToggle, title:"\uD83E\uDDF9 My chores",     color:"#b5394a"};
+  return (typeof kkSame==="function")?kkSame(who,L):L;   // KKSAME: the rest of their My day
 }
+// KKSAME_START — Mom's and Dad's page on the General Console holds what their own 🏡 My day holds (her words 2026-12-27: "I don't know if
+// things are the same between all the different views, and that needs to be what is the case"). Live that day: her routine was on My day and
+// not on the console, and neither parent's console page knew their 🔁 rotating duties; Mom's had no laundry rows (Dad's got his in DADLOADS).
+// kkLane is the one door every console view reads (the page, the All grid's circles and count), so the rows join there, each asked of the
+// same function My day asks, with the same tick:
+//   "ll~start~<load>"  🧺 her laundry-line rows (llParentRows / llParentTick) · "du~<duty>"  🗑️ today's rotating duty, lead or helper (dutyRows /
+//   dutyToggle) · "rt~<routine>"  🏡 her routines (the Health page's own file: hrdWallRows / hrdTick), under Ongoing: the name and a circle, and the steps only
+//   after a tap on "steps", because this screen hangs where everyone sees it. They fold again after the console's idle time.
+// Left off this shared screen on purpose: to-dos (they can name a surprise) and 🔎 spot checks. ONE PLACE to add a kind of row: kkSameRows.
+var kkRtOpen=null;   // {id,at} — the routine whose steps are open on this tablet (page state, never saved)
+function kkRtTap(id){ kkRtOpen=(kkRtOpen&&kkRtOpen.id===id)?null:{id:id,at:Date.now()}; if(typeof kkTouch==="function") kkTouch(); renderAll(); }
+function kkRtIs(id){ return !!kkRtOpen&&kkRtOpen.id===id&&Date.now()-kkRtOpen.at<KK_IDLE_MS; }
+function kkSameRows(who){
+  const out={}, iso=_todayStr(), t=function(f){ try{ f(); }catch(e){} };   // one source that throws is left out, the rest stay
+  if(who==="mom") t(function(){ if(typeof llParentRows!=="function") return; MC_SLOT_ORDER.forEach(function(sl){ llParentRows("mom",sl).forEach(function(r){
+    out["ll~"+r.kind+"~"+r.id]={label:r.emoji+" "+r.label,slot:sl,done:!!r.done,tap:function(){ llParentTick(r.id,r.kind,"mom"); }}; }); }); });
+  t(function(){ if(typeof dutyRows!=="function") return; if(typeof dutyAttach==="function") dutyAttach(); dutyRows(who,iso).forEach(function(r){
+    out["du~"+r.id]={label:r.emoji+" "+r.label+(r.role==="lead"&&r.mate?" + "+dutyName(r.mate):""),slot:"",done:!!dutyRec(iso,r.id,who),tap:function(){ dutyToggle(who,iso,r.id); }}; }); });
+  if(who==="mom") t(function(){ if(typeof hrdWall!=="function") return; hrdWall(iso).forEach(function(r){
+    out["rt~"+r.id]={label:"\u{1F3E1} "+r.name,slot:"",done:r.done,tap:function(){ hrdTick(r.id); },steps:r.steps,rt:r.id}; }); });
+  return out;
+}
+function kkSame(who,L){ let rows=null; const get=function(){ return rows||(rows=kkSameRows(who)); }, is=function(id){ return /^(ll|du|rt)~/.test(String(id))&&!!get()[id]; };
+  return Object.assign({},L,{
+    all:function(){ const out=Object.assign({},L.all()), R=get(); Object.keys(R).forEach(function(k,i){ if(!out[k]) out[k]={label:R[k].label,slot:R[k].slot,cad:"daily",ts:9.1e15+i,steps:R[k].steps,rt:R[k].rt}; }); return out; },
+    doneOn:function(iso,id){ return is(id)?get()[id].done:L.doneOn(iso,id); },
+    toggle:function(id){ if(is(id)) return get()[id].tap(); return L.toggle(id); }}); }
+// KKSAME_END
 // KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10: "I would like the names to be clickable in the grid, and
 // then … when you clicked each name … the small little buttons to then switch to other people"). kkNavAttr ends a name button's style
 // with its colour (--kc) and adds its badge letter (data-kkq) — the CSS draws the round badge from those two; the button, its words and
@@ -7660,7 +7696,8 @@ function kkTodayTags(who){
     if(typeof dutyRows==="function"&&typeof dutyRec==="function"){
       const iso=_todayStr(); if(typeof dutyAttach==="function") dutyAttach();
       dutyRows(who,iso).forEach(function(r){
-        out.push({t:(r.role==="buddy"?"\u{1F91D}":r.emoji)+" "+(/^trash/.test(r.id)?"Trash "+r.short:"Table"),done:!!dutyRec(iso,r.id,who)});
+        const w=/^trash/.test(r.id)?"Trash "+r.short:r.id==="table"?"Table":r.short;   // KKSAME: a duty of their own reads its name (it read "Table"), and the helper is named on both
+        out.push({t:r.role==="buddy"?"\u{1F91D} Helps "+dutyName(r.mate)+": "+w.toLowerCase():r.emoji+" "+w+(r.mate?" + "+dutyName(r.mate):""),done:!!dutyRec(iso,r.id,who)});
       });
     }
   }catch(e){}
@@ -32534,14 +32571,18 @@ function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the 
 // routine downloads nothing more. One read, no listener; saves nothing.
 var _hrdAsk=0;   // when it last asked
 function hrdOk(){ return typeof wpHerOk==="function"&&wpHerOk()&&!(typeof kidsDevice==="function"&&kidsDevice())&&(typeof areaOn!=="function"||areaOn("health")); }
-function hrdShowing(){ try{ return tab==="moms-plan"&&(!mpSubView||mpSubView==="plan")&&!momSchedView; }catch(e){ return false; } }
+function hrdWallOk(){ try{ return _kioskR()&&(typeof areaOn!=="function"||areaOn("health")); }catch(e){ return false; } }   // KKSAME: her page on the General Console
+function hrdShowing(){ try{ return (hrdWallOk()&&tab==="schedule")||tab==="moms-plan"&&(!mpSubView||mpSubView==="plan")&&!momSchedView; }catch(e){ return false; } }
 function hrdMyDay(iso){
   const none={n:0,done:0,html:''}; if(!hrdOk()) return none;
   if(typeof hrdRows==="function"){ try{ return hrdRows(iso); }catch(e){ return none; } }
+  hrdFetch(false); return none; }
+function hrdFetch(wall){
   if(Date.now()-_hrdAsk>9e5&&typeof db!=="undefined"&&db&&typeof haLazyLoad==="function"){ _hrdAsk=Date.now();
-    db.ref("wellness/routines").once("value").then(function(s){ const L=s.val()||{}; if(!Object.keys(L).some(function(k){ return L[k]&&L[k].offDay!==true; })) return;
-      return haLazyLoad("health").then(function(){ if(hrdShowing()) renderAllSoon(); }); }).catch(function(){ _hrdAsk=0; }); }
-  return none; }
+    db.ref("wellness/routines").once("value").then(function(s){ const L=s.val()||{}; if(!Object.keys(L).some(function(k){ return L[k]&&L[k].offDay!==true&&!(wall&&L[k].noWall===true); })) return;
+      return haLazyLoad("health").then(function(){ if(hrdShowing()) renderAllSoon(); }); }).catch(function(){ _hrdAsk=0; }); } }
+// Her routines for the General Console: [{id, name, done, steps()}]. A routine off My day, or kept off the console, is not in it.
+function hrdWall(iso){ if(!hrdWallOk()) return []; if(typeof hrdWallRows==="function") return hrdWallRows(iso); hrdFetch(true); return []; }
 // HRTDAYDOOR_END
 // MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
 //   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
