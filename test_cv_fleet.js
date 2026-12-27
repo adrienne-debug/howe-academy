@@ -30,21 +30,23 @@ function house() {
       const ref = p => ({ on: (t, cb) => { (d.L[p] = d.L[p] || []).push(cb); H.at(150, () => { if (g === d.gen && d.awake) cb({ val: () => get(p) }); }); }, set: v => put(p, v, name),
         transaction: fn => { const n = fn(get(p)); if (n !== undefined) put(p, n, name); return Promise.resolve({ committed: n !== undefined }); } });
       const ctx = { console: { log() {} }, CODE_VERSION: s.cv, HA_BUILD: o.noDate ? "?" : s.b, db: { ref },
-        wbView: null, mastLogMode: false, mastRecState: null, mstState: null, tab: "moms-plan", kid: "all", masteryKid: "", mastView: "", mastSlideIdx: 0,
+        innerWidth: 800, innerHeight: 600, getComputedStyle: e => ({ position: e.pos || "static" }),
+        wbView: null, mastLogMode: false, mastRecState: null, mstState: null, tab: "moms-plan", nbtView: null, ckRun: null, nbChkState: null, envFlash: null, envtState: null, msTimer: null, bbTimerInt: null, sprintLive: {},
+        fxClassOpen: null, dcState: null, singState: null, kcPlay: null, kcStudyOn: () => false, kid: "all", masteryKid: "", mastView: "", mastSlideIdx: 0,
         schedShowAdmin: false, adminSubTab: "", mhqKid: "", mhqView: "", mhqDeck: null, mpSubView: "house",
         _kiosk: () => false, _kioskR: () => false, _kioskD: () => false, _kioskK: () => false,
-        document: { getElementById: () => null, querySelectorAll: q => q === ".dlg-overlay" ? [] : d.fields, addEventListener: (e, f) => { d.handlers[e] = f; }, get hidden() { return d.hidden; } },
+        document: { getElementById: () => null, querySelectorAll: q => /^textarea/.test(q) ? d.fields : (d.dom && d.dom[q]) || [], elementFromPoint: () => d.over || null, body: {}, documentElement: {}, addEventListener: (e, f) => { d.handlers[e] = f; }, get hidden() { return d.hidden; } },
         sessionStorage: { getItem: k => (k in d.session ? d.session[k] : null), setItem: (k, v) => { d.session[k] = String(v); }, removeItem: k => { delete d.session[k]; } },
         location: { href: "https://x.test/app/", replace: restart }, URL,
         setInterval: (fn, ms) => { const T = { on: true }; const go = () => { if (g !== d.gen || !T.on) return; fn(); H.at(ms, go); }; H.at(ms, go); return T; }, clearInterval: T => { if (T) T.on = false; },
         Date: { now: () => H.t }, String, Object, JSON };
-      vm.createContext(ctx); vm.runInContext(BLOCK, ctx); d.ctx = ctx;
-      if (d.old) d.oldWire(); else vm.runInContext("haCvWatch()", ctx);
+      ctx.window = ctx; vm.createContext(ctx); vm.runInContext(BLOCK, ctx); d.ctx = ctx;
+      if (d.old) d.oldWire(); else vm.runInContext("haCvHello(); haCvWatch()", ctx);
     };
     // a page from before CVFLEET: publishes its number on every connect, restarts for any other number
     d.oldWire = () => { put("settings/codeVersion", d.v.cv, name); d.ctx.db.ref("settings/codeVersion").on("value", s => { const r = s.val(); if (!r || r === d.v.cv || d.session.ha_cv_reload === String(r)) return; d.ctx.haCvReloadWhenIdle(r); }); };
     d.sleep = () => { d.awake = false; };
-    d.wake = () => { d.awake = true; if (d.old) put("settings/codeVersion", d.v.cv, name); Object.keys(d.L).forEach(p => d.tell(p, 150)); };
+    d.wake = () => { d.awake = true; if (d.old) put("settings/codeVersion", d.v.cv, name); else vm.runInContext("haCvHello()", d.ctx); Object.keys(d.L).forEach(p => d.tell(p, 150)); };
     d.tap = () => d.handlers.pointerdown && d.handlers.pointerdown();
     H.devs.push(d); d.boot(); return d;
   };
@@ -90,17 +92,17 @@ console.log("\n── no loops ──");
 {
   const H = house(); H.device("Mac", 1000); const t = H.device("No date", 2000, { noDate: true }); H.run(5000); const w = H.writes.filter(x => x[0] === "No date").length;
   H.served = V(2); H.devs[0].boot(); H.run(600000);
-  ok("a page that can't read its date writes nothing, restarts once and is up to date", w === 0 && t.loads.length === 2 && t.v.cv === V(2).cv, [w, t.loads]);
+  ok("a page that can't read its date publishes only its load, restarts once and is up to date", w === 1 && t.loads.length === 2 && t.v.cv === V(2).cv, [w, t.loads]);
 }
 console.log("\n── a screen in use waits ──");
 {
   const H = house(); H.device("Mac", 1000); const t = H.device("Mom", 1000); H.run(60000);
-  t.tap(); H.served = V(2); H.devs[0].boot(); H.run(30000);
-  ok("tapped a moment ago → no restart", t.loads.length === 1);
-  for (let i = 0; i < 6; i++) { t.tap(); H.run(30000); }
-  H.served = V(3); H.devs[0].boot(); t.tap(); H.run(30000);
-  ok("still tapping three minutes later → still none", t.loads.length === 1);
-  H.run(90000); ok("a minute without a tap → one restart, straight to the newest of two updates", t.loads.join() === [V(1).cv, V(3).cv].join(), t.loads);
+  t.tap(); H.served = V(2); H.devs[0].boot(); H.run(4 * 60000);
+  ok("tapped 4 minutes ago → no restart", t.loads.length === 1);
+  for (let i = 0; i < 10; i++) { t.tap(); H.run(4 * 60000); }
+  H.served = V(3); H.devs[0].boot(); t.tap(); H.run(60000);
+  ok("a tap every few minutes for 40 minutes → still none", t.loads.length === 1);
+  H.run(6 * 60000); ok("5 minutes without a tap → one restart, straight to the newest of two updates", t.loads.join() === [V(1).cv, V(3).cv].join(), t.loads);
 }
 {
   const H = house(); H.device("Mac", 1000); const t = H.device("Mom", 1000); H.run(60000);
@@ -112,12 +114,40 @@ console.log("\n── a screen in use waits ──");
 {
   const H = house(); H.device("Mac", 1000); const t = H.device("Mom", 1000); H.run(60000);
   t.tap(); t.hidden = true; H.served = V(2); H.devs[0].boot(); H.run(10000);
-  ok("a page nobody can see restarts without waiting for the minute", t.loads.length === 2);
+  ok("a page nobody can see restarts without waiting for the 5 minutes", t.loads.length === 2);
 }
+console.log("\n── her rule: active work is never cut off (2026-12-27, \"with the drills … not to reset that one until that person is done\") ──");
 {
-  const H = house(); H.device("Mac", 1000); const t = H.device("Mom", 1000); H.run(60000);
-  t.fields = [{ offsetParent: {}, value: "left here", defaultValue: "" }]; H.served = V(2); H.devs[0].boot(); H.run(29 * 60000);
-  const early = t.loads.length; H.run(3 * 60000); ok("the 30-minute cap still brings the update", early === 1 && t.loads.length === 2, [early, t.loads.length]);
+  const open = {   // screen → [open it, finish or close it]
+    "a drill (Mastery)": [d => { d.ctx.tab = "mastery"; }, d => { d.ctx.tab = "schedule"; }],
+    "a drill in Kids' Corner": [d => { d.ctx.kcPlay = { who: "a" }; }, d => { d.ctx.kcPlay = null; }],
+    "study cards in Kids' Corner": [d => { d.ctx.kcStudyOn = () => true; }, d => { d.ctx.kcStudyOn = () => false; }],
+    "a study sitting": [d => { d.ctx.mstState = {}; }, d => { d.ctx.mstState = null; }],
+    "a check-up": [d => { d.ctx.ckRun = {}; }, d => { d.ctx.ckRun = null; }],
+    "a sprint": [d => { d.ctx.sprintLive = { s1: { running: true } }; }, d => { d.ctx.sprintLive = { s1: { running: false } }; }],
+    "a minute timer": [d => { d.ctx.msTimer = 1; }, d => { d.ctx.msTimer = null; }],
+    "a brain break timer": [d => { d.ctx.bbTimerInt = 1; }, d => { d.ctx.bbTimerInt = null; }],
+    "the School Room": [d => { d.ctx.tab = "play"; }, d => { d.ctx.tab = "schedule"; }],
+    "a unit lesson": [d => { d.ctx.tab = "units"; }, d => { d.ctx.tab = "schedule"; }],
+    "a workbook": [d => { d.ctx.wbView = {}; }, d => { d.ctx.wbView = null; }],
+    "a notebook page": [d => { d.ctx.nbtView = {}; }, d => { d.ctx.nbtView = null; }],
+    "a drawing": [d => { d.dom = { canvas: [{ id: "x", offsetWidth: 600, offsetHeight: 400 }] }; }, d => { d.dom = null; }],
+    "a class": [d => { d.ctx.fxClassOpen = {}; }, d => { d.ctx.fxClassOpen = null; }],
+    "a recording being made": [d => { d.ctx.mastRecState = {}; }, d => { d.ctx.mastRecState = null; }],
+    "a recording being played": [d => { d.dom = { "audio,video": [{ paused: false, ended: false }] }; }, d => { d.dom = null; }],
+    "any pop-up or sheet": [d => { d.over = { parentElement: { pos: "fixed" } }; }, d => { d.over = null; }],
+  };
+  Object.keys(open).forEach(k => {
+    const H = house(); H.device("Mac", 1000); const t = H.device("Tablet", 1000), idle = H.device("Idle", 1000); H.run(60000);
+    t.tap(); open[k][0](t); H.served = V(2); H.devs[0].boot(); H.run(90 * 60000);
+    const held = t.loads.length === 1, other = idle.loads.length === 2; open[k][1](t); H.run(30000);
+    ok(k + ": untouched for 90 minutes → never restarted; finished → updated; the idle screen beside it updated at once", held && other && t.loads.length === 2 && t.v.cv === V(2).cv, [held, other, t.loads]);
+  });
+  const H = house(); H.device("Mac", 1000); const t = H.device("Tablet", 1000); H.run(60000);
+  t.ctx.tab = "mastery"; H.served = V(2); H.devs[0].boot(); for (let i = 0; i < 12; i++) { t.tap(); H.run(30 * 60000); }
+  ok("drills used on and off for 6 hours → never restarted", t.loads.length === 1);
+  H.run(3.9 * 3600000 - 30 * 60000); const at39 = t.loads.length; H.run(20 * 60000);
+  ok("left open and untouched: still held at 3.9 hours, updated after 4", at39 === 1 && t.loads.length === 2, [at39, t.loads.length]);
 }
 console.log("\n── back on the same Mom's Day page ──");
 {
@@ -128,6 +158,7 @@ console.log("\n── back on the same Mom's Day page ──");
   ok("Dad's gifts don't reopen past their lock", t.ctx.mpSubView === "plan");
 }
 console.log("\n── the wiring ──");
-ok("no page publishes its number just for connecting", !/if\(on *&& *!isLocal\) *db\.ref\("settings\/codeVersion"\)\.set/.test(src));
+ok("a new service worker and a changed kid list wait for a quiet moment too", /haWhenQuiet\(function\(\)\{ try\{ sessionStorage\.setItem\('ha_reload_why','sw-update'\)/.test(src) && /haWhenQuiet\(function\(\)\{ try\{ sessionStorage\.setItem\("ha_reload_why","family"\)/.test(src));
+ok("a reconnect publishes nothing", !/if\(on *&& *!isLocal\) *db\.ref\("settings\/codeVersion"\)\.set/.test(src));
 ok("initFb watches through haCvWatch, never on localhost", /location\.hostname!=='127\.0\.0\.1'\) haCvWatch\(\);/.test(src));
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

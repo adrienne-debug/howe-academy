@@ -27,9 +27,7 @@ console.log("(base: " + (BASE && BHJS ? BASE : "none — git show failed; A, B's
 const J = o => JSON.stringify(o), clone = o => o == null ? o : JSON.parse(J(o)), KIDS = F.KIDS;
 const dOf = n => new Date(2026, 10, 16 + n), isoN = n => { const d = dOf(n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const go = (w, n, h, mi) => { const d = dOf(n); return w.at(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, mi || 0); };
-// CVFLEET (2026-12-27): the page's own version stamp is not part of the comparison, on either side
-const noCv = t => { const o = clone(t); if (o && o.settings) { delete o.settings.codeVersion; delete o.settings.codeVersionBuild; if(!Object.keys(o.settings).length) delete o.settings; } return o; };
-const writes = (w, m) => w.since(m).filter(l => !/^settings\/codeVersion/.test(l.path)).map(l => l.op + " " + l.path + " " + (l.keys || []).slice().sort().join(","));
+const writes = (w, m) => w.since(m).map(l => l.op + " " + l.path + " " + (l.keys || []).slice().sort().join(","));
 const R = (d, expr) => JSON.parse(d.run("JSON.stringify((function(){ " + expr + " })())"));
 const mkW = async (kind, mode, o) => { o = o || {}; const w = await F.world(kind, mode, Object.assign({ longPlan: true }, o));   /* 📅 LISTWK: 60 school days (test_fixtures/house_world.js) */ const A = w.boot("A", "devA", { mom: true }), B = w.boot("B", "devB"); A.run(o.hjs || HJS); await w.flush();
   if (o.sw) { A.run("hgOpen(); hgSwitch()"); await w.flush(); } return { w, A, B }; };
@@ -68,7 +66,7 @@ if (BASE && BHJS) for (const c of combos) {
   const o = { roomy: c.mode === "on", sw: !!c.sw }, label = c.kind + (c.sw ? " switched" : "") + " · " + c.mode + (c.mode === "on" ? " (room for all)" : "");
   const replay = async (index, hjs) => { const S = await mkW(c.kind, c.mode, Object.assign({ index, hjs }, o)), shots = [], ls = [];
     for (let n = 0; n < 60; n++) { await normalDay(S, n); shots.push(snap(S)); ls.push(lists(S)); }
-    return { shots, ls, writes: writes(S.w, 0).join("\n"), tree: J(noCv(S.w.db.tree.root)), gc: Object.keys(S.w.get("grabClaims") || {}).length, over: Object.values(S.w.get("houseDay") || {}).filter(d => d.over).length, x2: Object.values(S.w.get("houseDay") || {}).filter(d => d.grabs).length }; };
+    return { shots, ls, writes: writes(S.w, 0).join("\n"), tree: J(S.w.db.tree.root), gc: Object.keys(S.w.get("grabClaims") || {}).length, over: Object.values(S.w.get("houseDay") || {}).filter(d => d.over).length, x2: Object.values(S.w.get("houseDay") || {}).filter(d => d.grabs).length }; };
   const N = await replay(IDX, HJS), O = await replay(BASE, BHJS);
   const bad = N.shots.map((s, i) => s === O.shots[i] ? null : isoN(i)).filter(Boolean), badL = N.ls.map((s, i) => s === O.ls[i] ? null : isoN(i)).filter(Boolean);
   ok(label + " · every kid's Up for Grabs (their screen and Mom's) = main's on all 60 days", bad.length === 0, bad.slice(0, 3));

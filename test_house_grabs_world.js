@@ -29,9 +29,7 @@ const J = o => JSON.stringify(o), clone = o => JSON.parse(J(o)), KIDS = F.KIDS;
 const dOf = n => new Date(2026, 10, 16 + n);   // day n of the replay (day 0 = Mon 11/16)
 const isoN = n => { const d = dOf(n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const go = (w, n, h, mi) => { const d = dOf(n); return w.at(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, mi || 0); };
-// CVFLEET (2026-12-27): the page's own version stamp is not part of the comparison, on either side
-const noCv = t => { const o = clone(t); if (o && o.settings) { delete o.settings.codeVersion; delete o.settings.codeVersionBuild; if(!Object.keys(o.settings).length) delete o.settings; } return o; };
-const writes = (w, m) => w.since(m).filter(l => !/^settings\/codeVersion/.test(l.path)).map(l => l.op + " " + l.path + " " + (l.keys || []).slice().sort().join(","));
+const writes = (w, m) => w.since(m).map(l => l.op + " " + l.path + " " + (l.keys || []).slice().sort().join(","));
 const noHH = t => { const o = clone(t); delete o.household; return J(o); };
 // With the plan ON a day's record keeps a signature of the table (built/sig) so Mom is asked "Re-lay today too / Keep today" after a
 // table change; the switch IS a table change (as any Up for Grabs card edit is on main), so C and D compare that part on its own.
@@ -59,7 +57,7 @@ console.log("\n── A · nothing switched: 60 days, every kid's Up for Grabs, 
 if (BASE && BHJS) for (const kind of ["builtin", "saved", "none"]) for (const mode of ["off", "preview", "on"]) {
   const replay = async (index, hjs) => { const S = await mkW(kind, mode, { index, hjs, extra: mode === "on" ? h => Object.keys(h.people).forEach(k => { h.people[k] = { school: 300, weekend: 300 }; }) : undefined }), shots = [];   // step 6b: ON = main only where nothing fits nobody (what does is test_house_overflow_world B)
     for (let n = 0; n < 60; n++) { await dayOf(S, n); shots.push(snap(S)); }
-    return { shots, writes: writes(S.w, 0).join("\n"), tree: J(noCv(S.w.db.tree.root)), gc: Object.keys(S.w.get("grabClaims") || {}).length }; };
+    return { shots, writes: writes(S.w, 0).join("\n"), tree: J(S.w.db.tree.root), gc: Object.keys(S.w.get("grabClaims") || {}).length }; };
   const N = await replay(undefined, HJS), O = await replay(BASE, BHJS);
   const bad = N.shots.map((s, i) => s === O.shots[i] ? null : isoN(i)).filter(Boolean);
   ok(kind + " · " + mode + " · every kid's Up for Grabs (their screen and Mom's) = main's on all 60 days", bad.length === 0, bad.slice(0, 3));
