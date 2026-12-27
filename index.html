@@ -20515,9 +20515,18 @@ function llMyDayLaundryHTML(who){ let h=""; who=who==="dad"?"dad":"mom";
   try{ if(typeof luLgHTML==="function") h+=luLgHTML(true); }catch(e){}   // 📒 LAUNDRY_LEDGER: under the laundry card (put-aways listed there)
   return h; }
 // LL_MYDAY_END
+// LL_KIDBREAK_START — 🧺 the kids' laundry stays on their pages over a break (her ask 2026-12-27: "double check that everything is working
+// properly" … "so I can check off things properly"). What was wrong: no school week is built for a break, so calDateForWeekDay's "this week"
+// is still the last built one — on Sunday Dec 27 "sunday" read Dec 20, a day gone by, and every child's 🧺 Your laundry card and their
+// Start / Fold rows vanished until school came back, while the line, Mom's page and Dad's page kept running (the same trap as today's
+// events had on Dec 25). The date a kid's laundry is for: today → today's own date; in a week with no school week, that list week's date (LISTWK:
+// lwDateISO, the week the lists' ticks are already filed under); any other day → its date in the school week, as before. Reads only.
+function llKidIso(dn){ if(!dn) return null; if(typeof _todayDay==="string"&&dn===_todayDay) return llToday();
+  return ((typeof lwDateISO==="function")?lwDateISO(dn):null)||((typeof calDateForWeekDay==="function")?calDateForWeekDay(dn):null); }
+// LL_KIDBREAK_END
 // 🧒 the kid's derived "🧺 Your laundry" card (their Day page, after the 🏡 House card). Only the loads this kid runs that day.
 function llKidCardHTML(kid,dayName){ if(!laundryLine||!Object.keys(laundryLine).length||llPeople().indexOf(kid)<2) return "";
-  const iso=(typeof calDateForWeekDay==="function")?calDateForWeekDay(dayName):null, t=llToday(); if(!iso||iso<t) return "";
+  const iso=llKidIso(dayName), t=llToday(); if(!iso||iso<t) return "";   // LL_KIDBREAK
   const n=Math.round((new Date(iso+"T12:00")-new Date(t+"T12:00"))/864e5); if(n>13) return "";
   const r=llProject(t,n+1,llNowMin()>=LL_SWEEP_MIN)[n], A=llAll(), mine=r.loads.filter(function(id){ return llWho(id,iso).who===kid&&r.waited.indexOf(id)<0&&r.moved.indexOf(id)<0; });
   const tdk=llTodosOn(iso,t).filter(function(id){ return llTodos()[id].who===kid; });   // 📝 her to-dos for this kid
@@ -20868,7 +20877,7 @@ function llRtSteps(slot,kid,steps,dayName){ if(typeof window==="undefined") retu
   if(m&&m.s===steps&&now-m.t<15000) return m.v; const v=_llRtStepsRaw(slot,kid,steps,dayName); _llM[key]={t:now,v:v,s:steps}; return v; }
 function _llRtStepsRaw(slot,kid,steps,dayName){ if(!llDrivesKid(kid)) return steps;
   const out=steps.map(function(st){ return llOldLaundryRow(st)?Object.assign({},st,{cad:"none",llHidden:true}):st; });
-  const dn=dayName||(typeof day!=="undefined"?day:""), iso=(dn&&typeof calDateForWeekDay==="function")?calDateForWeekDay(dn):null; if(!iso) return out;
+  const dn=dayName||(typeof day!=="undefined"?day:""), iso=llKidIso(dn); if(!iso) return out;   // LL_KIDBREAK
   const A=llAll();
   if(slot==="morning"||slot==="afternoon") llKidDayLoads(kid,iso).forEach(function(id){ if(A[id]&&llWhen(id)===slot) out.push({emoji:A[id].emoji||"🧺",label:"Start your laundry: "+llLabelFull(id),pts:llKidPts(kid,"start"),cad:"daily",laundry:true,line:id}); });   // 🌤 LL_WHEN: an Afternoon load's Start row goes ahead of the Fold rows (they only grow at the end, so no tick key moves)
   if(slot==="afternoon") llKidFoldLoads(kid,iso).forEach(function(id){ if(A[id]) out.push(llFoldRow(kid,id,iso)); });   // FOLDREADY: hidden in place until ready; then shown, never holding the list
