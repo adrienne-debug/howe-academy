@@ -29192,6 +29192,20 @@ function kitMoveChain(iso,slot,to){   // MEAL_MOVE_TO: `to` = the day it lands o
   }
   return null;
 }
+// KITMVNOTE_START — a dinner moves, and a typed lunch like "leftover spaghetti" on the day after stays behind and is now wrong (meals walk
+//   2026-12-27, her yes the same day). The move's own question now names it, so she knows before she taps OK. No extra tap, nothing moved
+//   or changed for her: a lunch in her own words is hers to fix.
+const KIT_MVN_STOP=/^(with|night|dinner|supper|leftovers?|lunch|and|the|from|over|easy|crock|sheet|style|homemade|family|bowls?|plates?)$/;
+function kitMvNoteWords(name){ return String(name||"").toLowerCase().replace(/[^a-z ]+/g," ").split(/\s+/).filter(w=>w.length>=4&&!KIT_MVN_STOP.test(w)).map(w=>w.replace(/s$/,"")); }
+function kitMvNotes(chains){   // [[slot,chain]…] → [{iso,slot,txt}] typed breakfasts, lunches and snacks that name a dinner that is moving away
+  const c=(chains.find(x=>x[0]==="d")||[])[1], out=[]; if(!c) return out; const moved=slot=>chains.some(x=>x[0]===slot);
+  c.forEach(d=>{ if(!d.val) return; const words=kitMvNoteWords(d.val.mid?(kitMeals[d.val.mid]||{}).name:d.val.txt); if(!words.length) return;
+    [0,1,2].forEach(n=>{ const iso=kitIsoPlus(d.iso,n), p=kitPlan[iso]||{}; ["b","l","s"].forEach(k=>{ const v=p[k]; if(!v||moved(k)) return; const t=[v.txt].concat(Array.isArray(v.parts)?v.parts.map(x=>x&&x.txt):[]).filter(Boolean).join(" ");
+      if(!t||out.some(o=>o.iso===iso&&o.slot===k)) return; const low=t.toLowerCase(); if(words.some(w=>new RegExp("\\b"+w).test(low))) out.push({iso:iso,slot:k,txt:t}); }); }); });
+  return out;
+}
+function kitMvNoteTxt(chains){ const L=kitMvNotes(chains).slice(0,3); return L.length?"\n\n"+L.map(o=>gwParseDate(o.iso).toLocaleDateString("en-US",{weekday:"long"})+"\u2019s "+KIT_MOVE_NAMES[o.slot][0]+" says \u201C"+o.txt+"\u201D. It stays there, so change it if it no longer fits.").join("\n"):""; }
+// KITMVNOTE_END
 function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
   if(!kitEatGate()) return;
   if(typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: a move inside the window carries the list's srcs along; one that leaves it asks
@@ -29208,6 +29222,7 @@ function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
   } else {
     msg="Move ALL of "+lbl(iso)+"'s meals forward?\n\n"+chains.map(x=>{ const t=tail(x[0],x[1]); return "\u2022 "+KIT_MOVE_NAMES[x[0]][0]+" \u2192 "+lbl(x[1][1].iso)+(t?" ("+t+")":""); }).join("\n")+"\n\nThe order stays the same.";
   }
+  if(typeof kitMvNoteTxt==="function") msg+=kitMvNoteTxt(chains);   // KITMVNOTE: a lunch that names the dinner that is leaving
   if(!confirm(msg)) return;
   const up={};
   const put=(dIso,s,val)=>{
