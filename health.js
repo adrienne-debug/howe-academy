@@ -411,9 +411,11 @@ function hrtWhy(iso){
   const out=[], add=function(s){ s=String(s||"").trim(); if(s&&out.indexOf(s)<0) out.push(s); };
   coopsOnDate(iso).forEach(function(c){ add(c.name||"Co-op"); });
   const t=tripDay(iso); if(t&&t.mode==="away") add(t.name||"Trip");
-  calEventsOn(iso,"all").filter(hrtEvOut).forEach(function(e){ add((e.title||"Event")+(e.time?" "+e.time:"")); });
+  calEventsOn(iso,"all").filter(function(e){ return e.who!=="dad"&&hrtEvOut(e); }).forEach(function(e){ add((e.title||"Event")+(e.time?" "+e.time:"")); });   // Just Dad's event does not take her out
   return out;
 }
+// an event with no time on it is read as a home day: the card names it, so a day out is never missed without a word (2026-12-26)
+function hrtNoTime(iso){ return calEventsOn(iso,"all").filter(function(e){ return e.who!=="dad"&&!hrtEvOut(e); }).map(function(e){ return String(e.title||"").trim(); }).filter(Boolean).slice(0,2); }
 function hrtSay(iso){ const why=hrtWhy(iso), set=hrtData.days[iso], mine=set==="home"||set==="out"; return {out:mine?set==="out":why.length>0,why:why,mine:mine}; }
 function hrtFlip(iso){
   if(!hrtOk()||!/^\d{4}-\d\d-\d\d$/.test(String(iso))||!hrtCalIn()) return false;
@@ -457,7 +459,7 @@ function hrtCardHTML(who){
   const iso=hrtIso(hrtDay), say=hrtSay(iso);
   const chips=[0,1,2,3,4,5,6].map(function(n){ const d=hrtIso(n), on=n===hrtDay, o=hrtSay(d).out;
     return '<button onclick="hrtPick('+n+')" aria-pressed="'+on+'" aria-label="'+hrtDayName(d)+', '+(o?'leaving the house':'home')+'" style="flex:1;min-width:0;padding:6px 0;border-radius:9px;border:1.5px solid '+(on?'#2B7A78':'#e5e7eb')+';background:'+(on?'#DEF2F1':'#fff')+';font-size:11px;font-weight:800;color:#1f2937;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(n?HRT_DOW[hrtDow(d)].slice(0,3):'Today')+'<br><span style="font-size:15px">'+(o?'🚗':'🏠')+'</span></button>'; }).join('');
-  const why=say.mine?'You set this day.'+(say.why.length?' On your calendar: '+say.why.slice(0,3).join(', ')+'.':''):say.why.length?'Because of '+say.why.slice(0,3).join(', ')+(say.why.length>3?' and more':'')+'.':'Nothing on your calendar takes you out.';
+  const why=say.mine?'You set this day.'+(say.why.length?' On your calendar: '+say.why.slice(0,3).join(', ')+'.':''):say.why.length?'Because of '+say.why.slice(0,3).join(', ')+(say.why.length>3?' and more':'')+'.':hrtNoTime(iso).length?hrtNoTime(iso).join(' and ')+(hrtNoTime(iso).length>1?' have':' has')+' no clock time on your calendar. Going out for it? Tap I’m leaving.':'Nothing on your calendar takes you out.';
   return hpgCard(title,col,'<div style="display:flex;gap:4px;padding:4px 0 8px">'+chips+'</div>'
     +'<div style="display:flex;align-items:center;gap:8px;padding-bottom:8px"><div style="flex:1;font-size:13px"><b>'+hrtDayName(iso)+': '+(say.out?'🚗 leaving the house':'🏠 home')+'</b><div style="font-size:12px;color:var(--muted)">'+esc(why)+'</div></div>'+_hhBtn("hrtFlip('"+iso+"')",say.out?'I’ll be home':'I’m leaving')+'</div>'
     +ids.map(function(id){ return hrtRowHTML(id,iso); }).join('')+add);
