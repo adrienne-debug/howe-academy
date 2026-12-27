@@ -22800,13 +22800,19 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // 5th grade and up (Adrienne 2026-12-26, "5th to 6th what do we need to do to get it higher"; the walk again as a new
   // 5th–6th grade family the same day: a 5th grader's page asked "Draw 2 rows of 3 dots" and the fact family for 4, 9 and 13).
   // In a 5th–6th or 7th–8th library notebook, for a child on stage 8 or higher, the week also leaves out the three asks drawn
-  // for a 2nd and 3rd grader: 🔺 Fact family, ⬛ Rows and 🍪 Share it. 🦘 Count by and the Numbers to 1,000 asks stay as the
-  // look back. If that cannot fill the week, the week is drawn by the 3rd–4th rule above, and if that cannot either, as it was.
+  // for a 2nd and 3rd grader: 🔺 Fact family, ⬛ Rows and 🍪 Share it. If that cannot fill the week, the week is drawn by
+  // the 3rd–4th rule above, and if that cannot either, as it was.
+  // 🦘 Count by goes too (Adrienne 2026-12-27, "lets get the number up by doing those fixes in notebooks"; the walk after the
+  // batch: a brand-new 5th grader's page still had "Count by 5s. Fill in the boxes." and "Count by 10s." beside "Shade ³⁄₁₀ of
+  // the hundred square. What percent is that?"). It was the one look back left, read from the × tables of stage 7, and two of
+  // the week's five days went to it. So that week is all stage 8's own work (fractions, decimals and percents, squares, primes,
+  // powers, below zero, units), unless Mom has put the Numbers to 1,000 pack on for the child: its asks come from a pack that
+  // is on, so they stay. A 5th grader placed on stage 7 keeps Count by: the × tables are that child's drill.
   var MPG_LIB = null;                                       // the band of the library notebook being built
   var MPG_BANDS = { "3-4": 1, "5-6": 1, "7-8": 1 };
   var MPG_PICTURE = { draw: 1, hop: 1 };                    // stage 6's asks drawn for a 1st grader
   var MPG_OLDER_BANDS = { "5-6": 1, "7-8": 1 };
-  var MPG_OLDER = { family: 1, array: 1, share: 1 };        // stage 6 and 7 asks drawn for a 2nd and 3rd grader
+  var MPG_OLDER = { family: 1, array: 1, share: 1, skip: 1 };   // stage 6 and 7 asks drawn for a 2nd and 3rd grader
   function mpgYoung(K) { var st = (K && K.stages) || [1, 99]; return !!K && ((K.own !== true && st[0] < 6) || MPG_PICTURE[K.id] === 1); }
   // (each hook-up waits on what it wraps, so a test that cuts the page library out still loads this file)
   if (typeof nbLibGen === "function" && typeof lbMpWeek === "function" && typeof mpWeek === "function") {

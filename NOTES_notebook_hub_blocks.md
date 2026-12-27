@@ -1860,6 +1860,9 @@ the same walk, trip-up 14). notebooks.js, right after LOOK34. Test: `test_mp_gra
   and `hop`. A new kind for little children needs nothing; a new stage 6 picture ask joins `MPG_PICTURE`.
 - A child on stage 6 or lower keeps every ask. A week that cannot be filled without the young asks prints as it did.
 - Pre-K / K notebooks call `mpWeek` themselves and the 1st–2nd band is not listed: byte for byte as before.
+- 5th–6th and 7th–8th bands, level 8 or higher (2026-12-26, then 2026-12-27): `MPG_OLDER` = `family`, `array`, `share`, `skip` are left
+  out too, so a new 5th grader's week is all stage 8's own asks (no "Count by 5s"). The Numbers to 1,000 pack's `own` kinds stay
+  when Mom has put the pack on. Falls back to the 3rd–4th rule, then to the week as it was.
 
 ## BBMAZEMARK
 🧭 A 📚 library maze's start and end marks are drawn shapes inside the first and last squares (Adrienne 2026-12-26: the marks
