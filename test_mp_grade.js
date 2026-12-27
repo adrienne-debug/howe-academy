@@ -115,6 +115,20 @@ console.log("(c2) 5th grade and up on stage 8 (her words 2026-12-26; the walk ag
   ok("a 5th grade week with almost nothing to draw from still prints what the old tree prints, or its own full week", (() => { const n = kinds(gen(NB, "b56", thin8)), o = kinds(gen(OLD, "b56", thin8)); return (n === null && o === null) || (n && o && n.length === o.length); })());
 }
 
+console.log("(c3) 4th grade (2026-12-27): no + − fact family; a 3rd grader keeps it");
+{ const g4 = (N, n, wk, pack) => { const m = mp(n); if (!pack) m.mathPlay.cards = m.mathPlay.cards.filter((c) => c.deck !== "Place Value"); try { return both(N.generate("b34", Object.assign(ctxFor("b34", m, wk), { grade: "4th Grade" }))); } catch (e) { return "THROW " + e.message; } };
+  const PREV = load(SRC.replace('if (MPG_LIB === "3-4" && parseInt(', 'if (false && parseInt('));
+  const r4 = []; [7, 8].forEach((n) => [false, true].forEach((pack) => WEEKS.forEach((wk) => r4.push({ n, wk, pack, now: g4(NB, n, wk, pack), was: g4(PREV, n, wk, pack) }))));
+  ok("the block dates it and reads the grade from the notebook's own ctx", /4th grade \(the same day/.test(BLK.replace(/\n\s*\/\/ /g, " ")) && /if \(MPG_LIB === "3-4" && parseInt\(String\(\(ctx && ctx\.grade\) \|\| ""\), 10\) === 4\) \{/.test(BLK));
+  ok("a 4th grader, stage 7 and 8, with or without the pack: five asks every week, no fact family, no young ask", r4.length === 40 && r4.every((r) => { const a = kinds(r.now); return a && a.length === 5 && a.indexOf("family") < 0 && young(a).length === 0; }), r4.filter((r) => (kinds(r.now) || []).indexOf("family") >= 0 || (kinds(r.now) || []).length !== 5).map((r) => [r.n, r.wk, kinds(r.now)]).slice(0, 4));
+  ok("no \"Write the fact family\" on the child's page or the grown-up's; without the rule most weeks had one", r4.every((r) => !/Write the fact family/.test(r.now)) && r4.filter((r) => /Write the fact family/.test(r.was)).length > r4.length / 2);
+  ok("a new 4th grader's week is the × ÷ work of the stage: rows, sharing, counting by", (() => { const seen = new Set(); r4.filter((r) => r.n === 7 && !r.pack).forEach((r) => kinds(r.now).forEach((x) => seen.add(x))); return J([...seen].sort()) === J(["array", "share", "skip"]); })());
+  ok("a week does not lean on one kind", r4.every((r) => new Set(kinds(r.now)).size >= 3));
+  ok("a 3rd grader's page is what it was, fact families and all (the runs above are 3rd grade)", runs.filter((r) => r.k === "b34").every((r) => r.now === gen(PREV, "b34", mp(r.n), r.wk)) && runs.filter((r) => r.k === "b34").some((r) => kinds(r.now).indexOf("family") >= 0));
+  ok("a 4th grader still on stage 1 to 6 keeps every ask", [3, 6].every((n) => g4(NB, n, "week3", true) === g4(OLD, n, "week3", true)) && WEEKS.some((wk) => (kinds(g4(NB, 6, wk, true)) || []).indexOf("family") >= 0));
+  ok("only the Math play page changed", r4.every((r) => { const cut = (h) => { const s = h.split("<<P>>")[0], i = s.indexOf('<div class="page-label">Math Play'), j = s.indexOf('<div class="page-label">', i + 10); return s.slice(0, i) + (j < 0 ? "" : s.slice(j)); }; return cut(r.now) === cut(r.was); }));
+}
+
 console.log("(d) the grown-up's page; the engine's list");
 ok("the grown-up's page has a line for each ask on the child's page, and no line for a young ask", runs.every((r) => { const p = r.now.split("<<P>>")[1], rows = p.split('class="mp-key"').length - 1; return rows === 5 && !/things\. Cross out/.test(p); }));
 ok("a reprint of the same week is the same page", gen(NB, "b34", mp(7), "week8") === gen(NB, "b34", mp(7), "week8"));

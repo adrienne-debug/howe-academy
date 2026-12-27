@@ -22808,6 +22808,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // the week's five days went to it. So that week is all stage 8's own work (fractions, decimals and percents, squares, primes,
   // powers, below zero, units), unless Mom has put the Numbers to 1,000 pack on for the child: its asks come from a pack that
   // is on, so they stay. A 5th grader placed on stage 7 keeps Count by: the × tables are that child's drill.
+  // 4th grade (the same day, the check of the other grades; the coordinator's go, hers to say no to): a brand-new 4th grader
+  // starts on stage 7 beside the 3rd grader, and the page looked back at the + − facts, "Write the fact family for 1, 4 and 5".
+  // In a 3rd–4th library notebook whose child is in 4th grade (ctx.grade), the week leaves 🔺 Fact family out: rows, sharing
+  // and counting by, the × ÷ work of the stage, fill it. A 3rd grader keeps the fact families. Not enough without → as above.
   var MPG_LIB = null;                                       // the band of the library notebook being built
   var MPG_BANDS = { "3-4": 1, "5-6": 1, "7-8": 1 };
   var MPG_PICTURE = { draw: 1, hop: 1 };                    // stage 6's asks drawn for a 1st grader
@@ -22827,6 +22831,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (play && !(lv >= 1)) lv = parseInt(play.stage, 10);
       if (!xpOk || !MPG_BANDS[MPG_LIB] || !(lv >= 7)) return mpgWeek0(ctx, days, kid, wn, xpOk);
       var all = MP_KINDS, w = null, want = Math.min((Array.isArray(days) ? days : []).length, MP_MOST);
+      if (MPG_LIB === "3-4" && parseInt(String((ctx && ctx.grade) || ""), 10) === 4) {   // 4th grade: no + − fact family
+        MP_KINDS = all.filter(function (K) { return !mpgYoung(K) && !(K && K.id === "family"); });
+        try { w = mpgWeek0(ctx, days, kid, wn, xpOk); } finally { MP_KINDS = all; }
+        if (w && Array.isArray(w.asks) && w.asks.length >= want) return w;
+        w = null;
+      }
       if (MPG_OLDER_BANDS[MPG_LIB] && lv >= 8) {
         MP_KINDS = all.filter(function (K) { return !mpgYoung(K) && !(K && MPG_OLDER[K.id] === 1); });
         try { w = mpgWeek0(ctx, days, kid, wn, xpOk); } finally { MP_KINDS = all; }
