@@ -274,7 +274,7 @@ console.log("B2. an event that holds its time");
   quiet("a held event wholly inside lunch", { title: "Call", date: "2027-01-12", time: "1:00 PM", mins: 60, hold: true, who: "family" });
   quiet("an event that does not hold its time", { title: "Party", date: "2027-01-12", time: "11:00 AM", mins: 90, who: "family" });
   quiet("a held event in the past", { title: "Old", date: "2026-12-01", time: "11:00 AM", mins: 90, hold: true, who: "family" });
-  quiet("a held event for someone not on the roster", { title: "Dad", date: "2027-01-12", time: "11:00 AM", mins: 90, hold: true, who: "dad" });
+  quiet("a held event for someone not on the roster", { title: "Dad", date: "2027-01-12", time: "11:00 AM", mins: 90, hold: true, who: "someone" });   // Mom's and Dad's own held events count for every kid (test_calendar_savers.js)
   // a vacation and a held event together: both are said
   const e = world(); e.tocCheck(true);
   e.cal().vacations.v1 = { name: "Florida", start: "2027-01-18", end: "2027-01-22" };

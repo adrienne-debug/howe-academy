@@ -9826,6 +9826,11 @@ function ptdSync(){ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun(
     else if(cur&&!cur.done&&cur.text!==ptdTodoTxt(id,x)) ptdTodoPut(id,x); });
   ["mom","dad"].forEach(w=>{ const N=(w==="dad"?daddayData:momdayData)||{}; Object.keys(N).forEach(day=>{ const T=(N[day]||{}).todos||{}; Object.keys(T).forEach(k=>{ const r=T[k]; if(r&&r.src==="dish"&&!r.done&&!E[r.ev]) ptdTodoSet(w,day,k,null); }); }); });
   const I=(typeof grData!=="undefined"&&grData&&grData.items)||{}; Object.keys(I).forEach(g=>{ const r=I[g]&&I[g].ref; if(r&&r.dish&&!E[r.dish]) ptdRowOff(r.dish,g); }); }
+function ptdKeep(id,ev){   // 🥧 a deleted event takes its dish's open to-do and Shopping List rows with it (ptdSync): → what puts them back
+  const x=ev&&ev.take&&ev.take.dish; if(!x) return null; const td=ptdTodoIn(x.who,x.day)["ptd_"+id], rows={}, I=(typeof grData!=="undefined"&&grData&&grData.items)||{};
+  Object.keys(x.gr||{}).forEach(function(k){ const g=x.gr[k]; if(I[g]) rows[g]=JSON.parse(JSON.stringify(I[g])); }); const t=td?JSON.parse(JSON.stringify(td)):null;
+  return function(){ if(typeof _dryRun==="function"&&_dryRun()) return; if(t&&!ptdTodoIn(x.who,x.day)["ptd_"+id]) ptdTodoSet(x.who,x.day,"ptd_"+id,t);
+    Object.keys(rows).forEach(function(g){ if((grData.items||{})[g]) return; grData.items=grData.items||{}; grData.items[g]=rows[g]; grSave(); if(db) db.ref("kitchen/grocery/items/"+g).set(rows[g]); }); }; }
 // PARTYDISH_END
 // GIFTS_DAD_START — 👨 Dad's Day ▸ 🎁 Gifts: what Mom shared with Dad (her answer 2026-11-20 to "Who can see the gift list?":
 // "dad can too if given permission from mom and that can be per person per holiday etc"). The list itself is drawn by gifts.js
@@ -12682,7 +12687,7 @@ function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBag
 function evHoldMins(time,end){ const s=evMin(time), e=evMin(end); return (s!=null&&e!=null&&e>s)?e-s:null; }
 function evHeld(e){ const s=(e&&e.hold===true&&!e.pending)?evMin(e.time):null, n=(s==null)?0:+e.mins; return (n>0&&s+n<=1440)?[s,s+n]:null; }   // → [start,end] minutes, or null
 function evEndTxt(e){ const s=evMin(e.time), n=+e.mins; return (s!=null&&n>0&&s+n<=1440)?'–'+fromMin(s+n)+(evHeld(e)?' ⏰':''):''; }
-function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid)){ const w=evHeld(e); if(w) out.push(w); } } return out; }
+function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } return out; }
 // a packer ctx with this date's held blocks added to busy (copy-on-write; no held block → the very same ctx)
 function evHoldCtx(ctx,iso){ let busy=null; ROSTER.forEach(k=>{ evHoldFor(k,iso).forEach(w=>{ if(!busy){ busy={}; for(const x in (ctx.busy||{})) busy[x]=ctx.busy[x].slice(); } (busy[k]=busy[k]||[]).push({s:w[0],e:w[1]}); }); }); return busy?Object.assign({},ctx,{busy:busy}):ctx; }
 // minutes of the school window st–en (lunch aside) this kid is held that date — taken off the balancer's room
@@ -12692,7 +12697,8 @@ function evHoldFormRow(ex){ if(!momHere()) return ''; const s=ex?evMin(ex.time):
   return '<div class="gcal-form-row"><label>Ends</label><input type="text" id="cal-ev-end" placeholder="4:00 PM" maxlength="12" value="'+esc(end)+'"></div>'+
     '<div class="gcal-form-row"><label style="width:auto;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-hold"'+(evHeld(ex)?' checked':'')+' onchange="evHoldTick(this)"> ⏰ Hold this time — school is planned around it</label></div>'+
     '<div id="cal-ev-hold-why" style="font-size:11px;color:var(--muted);margin:-2px 0 8px">To hold the time, give a start and an end like 2:30 PM and 4:00 PM.</div>'; }
-function evHoldTick(el){ if(!el.checked) return; const v=i=>((document.getElementById(i)||{}).value||"").trim(); if(evHoldMins(v("cal-ev-time"),v("cal-ev-end"))!=null) return;
+function evHoldTick(el){ if(!el.checked) return; if(typeof calTimesTidy==="function") calTimesTidy(true);   // 🗓 CALSAVERS: "14:30" to "4"
+  const v=i=>((document.getElementById(i)||{}).value||"").trim(); if(evHoldMins(v("cal-ev-time"),v("cal-ev-end"))!=null) return;
   el.checked=false; const y=document.getElementById("cal-ev-hold-why"); if(y){ y.style.color="#b91c1c"; y.style.fontWeight="700"; } }   // can't be turned on yet — the line under it says why
 // the form's end + switch onto the record about to be saved. false = said why, nothing saved. Not Mom's lens → what the event had stays.
 function evHoldEntry(entry,was){ const eEl=document.getElementById("cal-ev-end"), hEl=document.getElementById("cal-ev-hold");
@@ -45088,7 +45094,7 @@ function famBoMissedWords(tr){ const m=(typeof famMissedMode==="function")?famMi
 function evFamBos(){ const out=[];
   try{ if(typeof calEvents!=="function"||typeof evHeld!=="function") return out; const all=calEvents();
     for(const id in all){ const e=all[id], w=e?evHeld(e):null; if(!w||!e.date) continue; const dn=famBoDayOf(e.date); if(!dn) continue;
-      const fam=!e.who||e.who==="family"; if(!fam&&ROSTER.indexOf(e.who)<0) continue;
+      const fam=!e.who||e.who==="family"||e.who==="mom"||e.who==="dad"; if(!fam&&ROSTER.indexOf(e.who)<0) continue;
       out.push({day:dn,type:"event",name:String(e.title||"Event"),start:fromMin(w[0]),end:fromMin(w[1]),kids:fam?ROSTER.slice():[e.who]}); } }catch(e){}
   return out; }
 // EVFAM_END
@@ -52304,7 +52310,8 @@ function calSave(type){
 function calRenderEventForm(){
   const isEdit=!!calEditId, ex=isEdit?(calEvents()[calEditId]||null):null;
   const who=(ex&&ex.who)||"family";
-  return '<div class="gcal-form">'+
+  if(typeof calEvKeep==="function") calEvKeep();   // 🗓 CALSAVERS
+  return '<div class="gcal-form"'+((typeof calEvKey==="function")?' id="cal-ev-form" data-key="'+esc(calEvKey())+'"':'')+'>'+
     '<div class="gcal-form-title">'+(isEdit?"Edit":"Add")+' Family Event</div>'+
     '<div class="gcal-form-row"><label>What</label><input type="text" id="cal-ev-title" placeholder="e.g. Emma’s birthday party" value="'+esc((ex&&ex.title)||"")+'">'+
       '<label>Icon</label><input type="text" id="cal-ev-emoji" style="width:52px;text-align:center" value="'+esc((ex&&ex.emoji)||"🎉")+'"></div>'+
@@ -52314,13 +52321,16 @@ function calRenderEventForm(){
     '<div class="gcal-form-row"><label>Who</label><select id="cal-ev-who">'+
       '<option value="family"'+(who==="family"?" selected":"")+'>Whole family</option>'+
       ROSTER.map(function(k){ return '<option value="'+k+'"'+(who===k?" selected":"")+'>'+esc(cap(k))+'</option>'; }).join("")+
+      ["mom","dad"].map(function(k){ return '<option value="'+k+'"'+(who===k?" selected":"")+'>Just '+esc(cap(k))+'</option>'; }).join("")+   // 🗓 CALSAVERS
     '</select></div>'+
     ((typeof ptdFormRow==="function")?ptdFormRow(ex):'')+   // 🥧 PARTYDISH
     ((typeof evDetFormRow==="function")?evDetFormRow(ex):'')+   // 📋 EVDET
     ((typeof evGoFormRow==="function")?evGoFormRow(ex):'')+   // 🚪 EVGO
     '<div class="gcal-form-btns">'+
     '<button class="gcal-save" onclick="calSaveEvent()">'+(isEdit?"Update":"Add")+'</button>'+
+    (isEdit?'':'<button class="gcal-cancel" onclick="calSaveEvent(true)">Add, then another</button>')+   // 🗓 CALSAVERS
     '<button class="gcal-cancel" onclick="calCancelAdd()">Cancel</button>'+
+    (isEdit?'<button class="gcal-cancel" style="color:#b91c1c" onclick="calRemoveOpenEvent()">Delete</button>':'')+   // 🗓 CALSAVERS
     '</div></div>';
 }
 // Tap a day in the month → start a new event on that date (or edit the one that's there).
@@ -52330,7 +52340,43 @@ function calDayAddEvent(iso){
   setTimeout(function(){ const el=document.getElementById("cal-ev-title"); if(el) el.focus(); },60);
 }
 function calEditEvent(id){ calAddMode="event"; calEditId=id; renderAll(); }
-function calSaveEvent(){
+// CALSAVERS_START — 🗓 fewer taps and no silent misses when adding events (2026-12-26, from putting a mom's own dates in):
+//  · "Add, then another" saves and keeps the form open on the same date, so the next event is type + one tap, not four taps.
+//  · Who: "Just Mom" / "Just Dad". A grown-up's event stays off the kids' days (calEventsOn's own rule) and shows on Mom's and Dad's.
+//    ⏰ Hold on one plans every kid's school around it, and a 🚪 Before leaving list typed on it is that grown-up's.
+//  · A time with no AM or PM was kept as words: no row in the day, no hold, and My routines called the day a home day. Now "14:30" and "noon"
+//    are read, an Ends time takes the first AM/PM after the start, and a start that could be either is asked about before anything is saved.
+//  · Delete is on the ✎ form too (it was only in the folded list under the month), and a deleted event has an ↩ Undo.
+//  · What is typed stays typed: a redraw while the form was open (a message ending, another device's change) put the date, the Who and
+//    an edited name back to what they were. The boxes are read as the form is drawn again and put back in the new one.
+let calEvN=0;
+function calEvKey(){ return (calEditId||"new")+"|"+(calPrefillDate||"")+"|"+calEvN; }   // the same open form, not another day's or the next event's
+function calEvBoxes(f){ return Array.prototype.filter.call(f.querySelectorAll('[id^="cal-ev-"]'),function(e){ return /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName); }); }
+function calEvKeep(){ try{
+  const k=calEvKey(), f=document.getElementById("cal-ev-form"); if(!f||f.getAttribute("data-key")!==k) return;
+  const v={}, op=Array.prototype.map.call(f.querySelectorAll("details"),function(x){ return x.open; }); calEvBoxes(f).forEach(function(e){ v[e.id]=e.type==="checkbox"?e.checked:e.value; });
+  Promise.resolve().then(function(){ const n=document.getElementById("cal-ev-form"); if(!n||n===f||n.getAttribute("data-key")!==k) return;
+    calEvBoxes(n).forEach(function(e){ if(!(e.id in v)) return; if(e.type==="checkbox") e.checked=v[e.id]; else if(e.value!==v[e.id]) e.value=v[e.id]; });
+    Array.prototype.forEach.call(n.querySelectorAll("details"),function(x,i){ if(op[i]) x.open=true; }); }); }catch(e){} }
+function calTimeTidy(s,after){   // → the time as the app reads it · words stay as typed · null = AM or PM?
+  const t=String(s==null?"":s).trim(); if(!t||evMin(t)!=null) return t;
+  if(/^(12\s*)?noon$/i.test(t)) return "12:00 PM";
+  const m=/^(\d{1,2})(?::(\d\d))?$/.exec(t); if(!m) return t;
+  const h=+m[1], n=+(m[2]||0); if(h>23||n>59) return t;
+  if(h>12||h===0) return fromMin(h*60+n);
+  if(after!=null){ const a=(h%12)*60+n; if(a>after) return fromMin(a); if(a+720>after) return fromMin(a+720); }
+  return null; }
+function calTimesTidy(quiet){   // the form's two boxes, before they are read. false = said why, nothing saved (quiet: the ⏰ tick reads them, and has its own line)
+  const a=document.getElementById("cal-ev-time"), b=document.getElementById("cal-ev-end"); if(!a) return true;
+  const v=calTimeTidy(a.value); if(v===null){ if(quiet) return false; alert("Is "+a.value.trim()+" AM or PM? Type it like "+a.value.trim()+" PM."); try{ a.focus(); }catch(e){} return false; } a.value=v;
+  if(b){ const e=calTimeTidy(b.value,evMin(v)); if(e!==null) b.value=e; }
+  return true; }
+function calRemoveOpenEvent(){ const id=calEditId; if(!id||!calEvents()[id]) return; if(calDeleteEvent(id)===false) return; calAddMode=null; calEditId=null; renderAll(); }
+function calPutBackEvent(id,ev){ if(!ev||calEvents()[id]) return false; if(!calendarData.events) calendarData.events={}; calendarData.events[id]=ev; if(db) db.ref("calendar/events/"+id).set(ev);
+  if(typeof evHoldRelay==="function") evHoldRelay(id,null,ev); renderAll(); return true; }
+// CALSAVERS_END
+function calSaveEvent(more){
+  if(typeof calTimesTidy==="function"&&!calTimesTidy()) return;   // 🗓 CALSAVERS
   const g=function(i){ return ((document.getElementById(i)||{}).value||"").trim(); };
   const title=g("cal-ev-title"), date=g("cal-ev-date");
   if(!title||!date){ alert("Give the event a name and a date."); return; }
@@ -52340,20 +52386,27 @@ function calSaveEvent(){
   if(typeof evDetEntry==="function") evDetEntry(entry,_evWas);   // 📋 EVDET
   if(typeof evGoEntry==="function") evGoEntry(entry,_evWas);   // 🚪 EVGO
   const id=calEditId||("ev_"+date.replace(/-/g,"")+"_"+Math.random().toString(36).slice(2,7));
+  if((entry.who==="mom"||entry.who==="dad")&&entry.go&&String(entry.go.adults||"").split(",").indexOf(entry.who)<0) entry.go.adults=["mom","dad"].filter(function(a){ return a===entry.who||String(entry.go.adults||"").split(",").indexOf(a)>=0; }).join(",");   // 🗓 CALSAVERS: a grown-up's own event, their own list
   if(!calendarData.events) calendarData.events={};
   calendarData.events[id]=entry;
   if(db) db.ref("calendar/events/"+id).set(entry);
   if(typeof evHoldRelay==="function") evHoldRelay(id,_evWas,entry);   // ⏰ EVHOLD
-  calAddMode=null; calEditId=null; calPrefillDate=""; renderAll();
+  const again=more===true&&!calEditId; if(typeof calEvN==="number") calEvN++;   // 🗓 CALSAVERS: the form comes back empty, on the same date
+  if(again) try{ document.querySelectorAll('#content [id^="cal-ev-"]').forEach(function(el){ if(/^(INPUT|TEXTAREA)$/.test(el.tagName)&&el.type!=="checkbox") el.value=""; }); }catch(e){}   // a redraw puts typed words back (_preserveUI): these are saved
+  calAddMode=again?"event":null; calEditId=null; calPrefillDate=again?date:""; renderAll();
+  if(again) setTimeout(function(){ const el=document.getElementById("cal-ev-title"); if(el) el.focus(); },60);
   if(typeof gwShowToast==="function") gwShowToast("Saved "+title);
 }
 function calDeleteEvent(id){
   const ev=calEvents()[id];
-  if(!confirm('Remove "'+((ev&&ev.title)||"this event")+'"?')) return;
+  if(!confirm('Remove "'+((ev&&ev.title)||"this event")+'"?')) return false;
+  const back=ev?JSON.parse(JSON.stringify(ev)):null; let dish=null;   // 🗓 CALSAVERS
+  if(back&&typeof ptdKeep==="function") dish=ptdKeep(id,back);   // 🥧 PARTYDISH
   if(calendarData.events) delete calendarData.events[id];
   if(db) db.ref("calendar/events/"+id).remove();
   if(typeof evHoldRelay==="function") evHoldRelay(id,ev,null);   // ⏰ EVHOLD
   renderAll();
+  if(back&&typeof toastUndo==="function") toastUndo("Removed "+(back.title||"the event"),function(){ if(calPutBackEvent(id,back)&&dish) dish(); });   // 🗓 CALSAVERS
 }
 function calRenderEventForm_END(){}
 function calDeleteHoliday(id){
@@ -84165,7 +84218,7 @@ function tocPart(cal){ const o={}; TOC_KEYS.forEach(function(k){ o[k]=(cal&&cal[
 // the held blocks among a calendar's events → {id:{t:title, d:date, w:who, s:startMin, e:endMin}} (evHeld is EVHOLD's own reading of "held")
 function tocHolds(events){
   const out={}; if(typeof evHeld!=="function") return out;
-  Object.keys(events||{}).forEach(function(id){ try{ const ev=events[id], w=ev?evHeld(ev):null, d=ev?_tocD(ev.date):""; if(w&&d) out[id]={t:String(ev.title||"Event"),d:d,w:String(ev.who||"family"),s:w[0],e:w[1]}; }catch(e){} });
+  Object.keys(events||{}).forEach(function(id){ try{ const ev=events[id], w=ev?evHeld(ev):null, d=ev?_tocD(ev.date):""; if(w&&d) out[id]={t:String(ev.title||"Event"),d:d,w:(ev.who==="mom"||ev.who==="dad")?"family":String(ev.who||"family"),s:w[0],e:w[1]}; }catch(e){} });
   return out;
 }
 function _tocClock(m){ const h=Math.floor(m/60), n=m%60; return ((h%12)||12)+":"+("0"+n).slice(-2)+" "+(h>=12?"PM":"AM"); }
@@ -84420,7 +84473,7 @@ function tocHypo(part,form){
   }else if(form.mode==="event"){
     const d=_tocD(form.date), id=form.id||"__new__"; now.holds=now.holds||{};
     const w=(typeof evHeld==="function"&&typeof evHoldMins==="function"&&form.hold)?evHeld({hold:true,time:form.time,mins:evHoldMins(form.time,form.end)}):null;
-    if(d&&w) now.holds[id]={t:String(form.title||"This event"),d:d,w:String(form.who||"family"),s:w[0],e:w[1]}; else delete now.holds[id];
+    if(d&&w) now.holds[id]={t:String(form.title||"This event"),d:d,w:(form.who==="mom"||form.who==="dad")?"family":String(form.who||"family"),s:w[0],e:w[1]}; else delete now.holds[id];
   }else return null;
   return now;
 }
@@ -85259,8 +85312,8 @@ function gvMenuDone(kid,dn,sk){
     const _idn=(typeof gvCellIdentity==="function")?gvCellIdentity(kid,dn,sk):{mode:"stored"};
     if(_idn.mode==="plan"){
       const s2=(((currData||{}).subjects||{})[kid]||{})[sk]||{};
-      if(_idn.src==="card"){ if(typeof gwShowToast==="function") gwShowToast("That&#39;s this week&#39;s card — check it off on the schedule instead."); gvMenu=null; renderAll(); return; }
-      if(!_idn.lid){ if(typeof gwShowToast==="function") gwShowToast("Can&#39;t identify that lesson on the card&#39;s list — nothing marked."); gvMenu=null; renderAll(); return; }
+      if(_idn.src==="card"){ if(typeof gwShowToast==="function") gwShowToast("That’s this week’s card — check it off on the schedule instead."); gvMenu=null; renderAll(); return; }
+      if(!_idn.lid){ if(typeof gwShowToast==="function") gwShowToast("Can’t identify that lesson on the card’s list — nothing marked."); gvMenu=null; renderAll(); return; }
       if((lidDoneSet(kid,sk)||new Set()).has(_idn.lid)){ if(typeof gwShowToast==="function") gwShowToast("“"+_idn.text+"” is already finished."); gvMenu=null; renderAll(); return; }
       if(!confirm("Mark “"+_idn.text+"” done?\n\nIt comes out of the plan and the lessons after it move up to fill its day. You can undo this.")) return;
       gvGrabScroll(); gvMenu=null; gvEdit=null;
@@ -85526,9 +85579,9 @@ function gvDeleteLesson(kid,dn,sk){
     if(_idn.mode==="plan"){
       const s2=(((currData||{}).subjects||{})[kid]||{})[sk]||{};
       const disp2=s2.display||sk;
-      if(_idn.src==="card"){ if(typeof gwShowToast==="function") gwShowToast("That&#39;s this week&#39;s card — ✕ it off the day, or check it off on the schedule. The plan updates at the next regenerate."); gvMenu=null; gvEdit=null; renderAll(); return; }
+      if(_idn.src==="card"){ if(typeof gwShowToast==="function") gwShowToast("That’s this week’s card — ✕ it off the day, or check it off on the schedule. The plan updates at the next regenerate."); gvMenu=null; gvEdit=null; renderAll(); return; }
       const ids2=lidsFor(kid,sk)||[]; const li=_idn.lid?ids2.indexOf(_idn.lid):-1;
-      if(li<0){ if(typeof gwShowToast==="function") gwShowToast("Can&#39;t find “"+_idn.text+"” on the card&#39;s list — nothing deleted."); gvMenu=null; gvEdit=null; renderAll(); return; }
+      if(li<0){ if(typeof gwShowToast==="function") gwShowToast("Can’t find “"+_idn.text+"” on the card’s list — nothing deleted."); gvMenu=null; gvEdit=null; renderAll(); return; }
       if((lidDoneSet(kid,sk)||new Set()).has(_idn.lid)){ if(typeof gwShowToast==="function") gwShowToast("“"+_idn.text+"” is finished — its record stays."); gvMenu=null; gvEdit=null; renderAll(); return; }
       if(!confirm("Delete “"+_idn.text+"” from "+disp2+" entirely?\n\nIt comes off the subject card and the plan re-flows from where "+cap(kid)+" is. You can Undo.")) return;
       gvGrabScroll(); gvEdit=null; gvMenu=null;
@@ -111187,7 +111240,7 @@ function renderAdminGenerate(el,headerHtml){
     h+=gwGoneHintHTML();   // GWGONE: "Regenerate Week N" / "Plan Week N →" were here
     h+='<div style="margin:0 0 8px"><button onclick="haOpenNotebookPicker()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid #fed7aa;background:#fff7ed;font-size:12px;font-weight:700;color:#9a3412;cursor:pointer;font-family:\'DM Sans\',sans-serif">📓 Generate Notebooks — in-app (beta)</button><div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4">Builds print-ready notebooks right here, no terminal.</div></div>';
     h+='<div style="margin:0 0 14px"><button onclick="downloadWeekJSON()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:700;color:#1f2937;cursor:pointer;font-family:\'DM Sans\',sans-serif">⬇️ Download '+WK.replace("week","Week ")+' JSON — for notebooks</button><div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4">Exports the current committed week to feed the desktop generators (the older Python path).</div></div>';
-    if(gwStatus) h+='<div style="background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700;color:#15803d;margin-bottom:12px">'+gwStatus+'</div>';
+    if(gwStatus) h+='<div data-gwstatus="1" style="background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700;color:#15803d;margin-bottom:12px">'+gwStatus+'</div>';
     if(gwResult){
       const tc=gwResult.tasks.length;
       const dc=Object.keys(gwResult.dates).length;
@@ -114939,8 +114992,27 @@ function gwRolloverReportHTML(tasks,cursors,targetWeekNum){
 function gwShowToast(msg){
   gwStatus=msg;
   renderAll();
+  if(typeof toastSeen==="function") toastSeen(msg);   // 💬 TOASTSEEN
   setTimeout(()=>{ gwStatus=""; renderAll(); },3000);
 }
+// TOASTSEEN_START — 💬 every short message is SEEN, on whatever page it was said (found 2026-12-26 while adding dates to the calendar: "Saved" never
+// showed). gwShowToast put its words only in the green box on Admin ▸ Generate, so on every other page about 390 messages ("Saved", "Pick the date
+// too", "Enter the Mom code first", "Not saved. Check the connection") were said to nobody. Now, where that box is not on the screen, the same words
+// come up on a dark strip at the bottom for a few seconds, longer for a longer message; a new one takes the last one's place.
+// toastUndo(words, fn) is the same strip with an ↩ Undo on it for 10 seconds: one tap runs fn, once. Display only: writes nothing by itself.
+// The two never share a strip: a plain message said while an Undo waits comes up above it, so no other message can take the Undo away.
+const _toasts={say:null,undo:null};   // {el, t, fn} — at most one of each on the screen
+function toastGone(k){ const x=_toasts[k]; _toasts[k]=null; if(!x) return; clearTimeout(x.t); try{ x.el.remove(); }catch(e){} }
+function toastStrip(msg,fn){
+  const t=String(msg==null?"":msg).trim(), k=fn?"undo":"say"; if(!t||typeof document==="undefined"||!document.body||!document.createElement) return false;
+  try{ toastGone(k); if(fn) toastGone("say"); const m=document.createElement("div"), s=document.createElement("span"); s.textContent=t; m.id="toast-"+k; m.setAttribute("role","status"); m.appendChild(s);
+    Object.assign(m.style,{position:"fixed",bottom:(!fn&&_toasts.undo)?"146px":"80px",left:"50%",transform:"translateX(-50%)",width:"max-content",maxWidth:"min(92vw,520px)",boxSizing:"border-box",display:"flex",alignItems:"center",gap:"12px",background:"#1f2937",color:"#fff",padding:"10px 16px",borderRadius:"14px",fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:"700",lineHeight:"1.4",zIndex:100600,boxShadow:"0 6px 24px rgba(0,0,0,.28)",pointerEvents:fn?"auto":"none"});
+    if(fn){ const b=document.createElement("button"); b.textContent="\u21A9 Undo"; b.onclick=toastUndoGo; Object.assign(b.style,{flexShrink:"0",minHeight:"36px",padding:"6px 14px",borderRadius:"9px",border:"none",background:"#fff",color:"#1f2937",fontFamily:"'DM Sans',sans-serif",fontSize:"14px",fontWeight:"800",cursor:"pointer"}); m.appendChild(b); }
+    document.body.appendChild(m); _toasts[k]={el:m,fn:fn||null,t:setTimeout(function(){ toastGone(k); },fn?10000:Math.min(8000,2500+t.length*45))}; return true; }catch(e){ return false; } }
+function toastUndoGo(){ const x=_toasts.undo; toastGone("undo"); if(x&&x.fn) x.fn(); }
+function toastSeen(msg){ try{ if(document.querySelector("[data-gwstatus]")) return false; }catch(e){} return toastStrip(msg,null); }   // the green box is on the screen: said once
+function toastUndo(msg,fn){ return toastStrip(msg,typeof fn==="function"?fn:null); }
+// TOASTSEEN_END
 
 function gwNormSitter(v){
   if(typeof v==="string") return {start:"10:00 AM",end:v};
