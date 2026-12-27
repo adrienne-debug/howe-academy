@@ -5747,23 +5747,32 @@ function homeFirstHold(){
   return true;
 }
 function homeFirstDraw(){
-  const o=document.getElementById("ha-home"), F=_homeFirst; if(!o||!F) return;
-  const I="box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#111827;";
+  const o=document.getElementById("ha-home"), F=_homeFirst; if(!o||!F) return; if(typeof homeLookCss==="function") homeLookCss();
   const q=function(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); };
-  o.style.alignItems="flex-start"; o.style.overflow="auto";
-  o.innerHTML='<form id="ha-first" onsubmit="return homeFirstSave(event)" style="width:100%;max-width:420px;margin:auto;text-align:left">'+
-    '<div style="font-size:34px;text-align:center">👋</div><div style="font-weight:800;font-size:20px;text-align:center;color:#111827;margin:4px 0">Welcome! Who are you teaching?</div>'+
-    '<div style="font-size:14px;color:#475569;text-align:center;line-height:1.45;margin-bottom:14px">Add each child. You can change any of this later.</div>'+
-    F.kids.map(function(k,i){ return '<div style="display:flex;gap:8px;margin-bottom:8px"><input aria-label="Child '+(i+1)+' first name" placeholder="First name" maxlength="24" value="'+q(k.name)+'" oninput="_homeFirst.kids['+i+'].name=this.value" style="'+I+'flex:1;min-width:0">'+
-      '<select aria-label="Child '+(i+1)+' grade" onchange="_homeFirst.kids['+i+'].grade=this.value" style="'+I+'">'+HOME_GRADES.map(function(g){ return '<option value="'+g[0]+'"'+(g[0]===k.grade?" selected":"")+'>'+g[1]+'</option>'; }).join("")+'</select>'+
-      (F.kids.length>1?'<button type="button" aria-label="Take child '+(i+1)+' off" onclick="homeFirstLess('+i+')" style="'+I+'color:#64748b;cursor:pointer">✕</button>':'')+'</div>'; }).join("")+
-    '<button type="button" onclick="homeFirstMore()" style="'+I+'width:100%;border-style:dashed;font-weight:700;color:#334155;cursor:pointer">+ Add another child</button>'+
-    (F.needPin?'<label for="ha-first-pin" style="display:block;font-weight:800;font-size:15px;color:#111827;margin:18px 0 2px">Pick a 4-digit code for yourself</label><div style="font-size:13px;color:#475569;line-height:1.45;margin-bottom:6px">It keeps the grown-up pages closed to the kids.</div>'+
-      '<input id="ha-first-pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 digits" value="'+q(F.pin)+'" oninput="_homeFirst.pin=this.value" style="'+I+'width:140px;letter-spacing:.2em">':'')+
-    '<div id="ha-first-m" role="alert" style="min-height:20px;font-size:14px;color:#b5394a;margin:10px 0 4px"></div>'+
-    '<button id="ha-first-b" type="submit" style="width:100%;font:inherit;font-weight:800;font-size:16px;padding:13px;min-height:48px;border:none;border-radius:12px;background:#111827;color:#fff;cursor:pointer">Start</button></form>';
+  o.className="ha-eve"; o.style.alignItems="stretch"; o.style.overflow="auto"; o.style.padding="0"; o.style.textAlign="left"; o.style.background="#111827";
+  o.innerHTML='<form id="ha-first" class="eve-page" onsubmit="return homeFirstSave(event)">'+homeEveBrand()+
+    '<h1>Welcome. Who’s in your class?</h1><p class="eve-sub">Two quick things and you’re in.</p>'+
+    F.kids.map(function(k,i){ return '<div class="eve-row"><span class="eve-dot'+(i%2?' b':'')+'" id="ha-first-i'+i+'" aria-hidden="true">'+q(homeFirstInit(k.name))+'</span>'+
+      '<input aria-label="Child '+(i+1)+' first name" placeholder="First name" maxlength="24" autocomplete="off" value="'+q(k.name)+'" oninput="homeFirstName('+i+',this.value)">'+
+      '<select aria-label="Child '+(i+1)+' grade" onchange="_homeFirst.kids['+i+'].grade=this.value">'+HOME_GRADES.map(function(g){ return '<option value="'+g[0]+'"'+(g[0]===k.grade?" selected":"")+'>'+g[1]+'</option>'; }).join("")+'</select>'+
+      (F.kids.length>1?'<button type="button" class="eve-x" aria-label="Take child '+(i+1)+' off" onclick="homeFirstLess('+i+')">✕</button>':'')+'</div>'; }).join("")+
+    '<button type="button" class="eve-link" onclick="homeFirstMore()">+ Add a child</button>'+
+    (F.needPin?'<label class="eve-lbl" for="ha-first-pin">Your 4-digit code</label><p class="eve-hint">You pick it. It keeps the grown-up pages closed to the kids.</p>'+
+      '<div class="eve-pin"><input id="ha-first-pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" value="'+q(F.pin)+'" oninput="homeFirstPin(this)" onfocus="homeFirstPins()" onblur="homeFirstPins()"><span></span><span></span><span></span><span></span></div>':'')+
+    '<div id="ha-first-m" class="eve-err" role="alert"></div><button id="ha-first-b" class="eve-go" type="submit">Start our school</button></form>';
+  homeFirstPins();
 }
-function homeFirstMore(){ if(!_homeFirst) return; _homeFirst.kids.push({name:"",grade:""}); homeFirstDraw(); try{ const n=document.querySelectorAll("#ha-first input[placeholder='First name']"); n[n.length-1].focus(); }catch(e){} }
+function homeEveBrand(){ const a=(typeof haAppName==="function")?haAppName():"Howe Academy", i=a.indexOf(" "), s=function(x){ return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }; return '<div class="eve-brand">'+s(i<0?a:a.slice(0,i))+(i<0?'':' <b>'+s(a.slice(i+1))+'</b>')+'</div>'; }
+function homeFirstInit(n){ n=String(n||"").trim(); return n?Array.from(n)[0].toUpperCase():""; }
+function homeFirstName(i,v){ if(!_homeFirst||!_homeFirst.kids[i]) return; _homeFirst.kids[i].name=v; const d=document.getElementById("ha-first-i"+i); if(d) d.textContent=homeFirstInit(v); }
+// The four boxes are a picture of one real field: digits only; the newest digit shows for a moment, then turns into a dot, so a slip is seen.
+let _homePinT=null, _homePinShow=false;
+function homeFirstPin(el){ const was=_homeFirst.pin.length, v=String(el.value||"").replace(/\D/g,"").slice(0,4); if(el.value!==v) el.value=v; _homeFirst.pin=v; _homePinShow=v.length>was; clearTimeout(_homePinT); if(_homePinShow) _homePinT=setTimeout(function(){ _homePinShow=false; homeFirstPins(); },900); homeFirstPins(); }
+function homeFirstPins(){
+  const el=document.getElementById("ha-first-pin"); if(!el||!el.parentNode||!el.parentNode.children) return; const v=_homeFirst?_homeFirst.pin:"", b=el.parentNode.children, on=document.activeElement===el;
+  for(let i=1;i<b.length;i++){ const n=i-1; b[i].textContent=n<v.length?((_homePinShow&&n===v.length-1)?v[n]:"•"):""; b[i].className=(on&&n===Math.min(v.length,3))?"on":""; }
+}
+function homeFirstMore(){ if(!_homeFirst) return; _homeFirst.kids.push({name:"",grade:""}); homeFirstDraw(); try{ const n=document.querySelectorAll("#ha-first .eve-row input"); n[n.length-1].focus(); }catch(e){} }
 function homeFirstLess(i){ if(!_homeFirst||_homeFirst.kids.length<2) return; _homeFirst.kids.splice(i,1); homeFirstDraw(); }
 // What Start would save, or the one thing still missing. An empty extra row is simply left out.
 function homeFirstPlan(F){
@@ -5789,10 +5798,10 @@ function homeFirstSave(ev){
   const fdb=homeDb(); if(!fdb||(typeof _dryRun==="function"&&_dryRun())){ say("Couldn't save just now. Try again."); return false; }
   F.busy=true; say(""); if(b){ b.disabled=true; b.textContent="Saving…"; }
   fdb.ref().update(P.up).then(function(){
-    if(!homeFirstKeep(P.kids)){ say("This device is out of room. Clear some space, then try again."); F.busy=false; if(b){ b.disabled=false; b.textContent="Start"; } return; }
+    if(!homeFirstKeep(P.kids)){ say("This device is out of room. Clear some space, then try again."); F.busy=false; if(b){ b.disabled=false; b.textContent="Start our school"; } return; }
     try{ if(P.pin){ HA_LS.setItem("ha_app_pin",P.pin); HA_LS.setItem("ha_mom_on","1"); HA_LS.setItem("ha_first_open","1"); } }catch(e){}
     homeFirstReload("home-first");
-  }).catch(function(e){ try{ console.warn("[HA] first screen",e); }catch(_){} F.busy=false; if(b){ b.disabled=false; b.textContent="Start"; } say("Couldn't save. Check the connection and try again."); });
+  }).catch(function(e){ try{ console.warn("[HA] first screen",e); }catch(_){} F.busy=false; if(b){ b.disabled=false; b.textContent="Start our school"; } say("Couldn't save. Check the connection and try again."); });
   return false;
 }
 // Once, right after Start: when the family's own data has arrived, go to Mom's Day and open Set up school.
@@ -5802,7 +5811,7 @@ function homeFirstOpenLater(){
     if(++n>60){ clearInterval(t); return; }
     if(typeof _haFbLive==="undefined"||!_haFbLive||typeof svyOpen!=="function"||n<3) return;
     clearInterval(t); try{ HA_LS.removeItem("ha_first_open"); }catch(e){}
-    try{ if(momHere()){ showTab("moms-plan"); svyOpen(); } }catch(e){}
+    try{ if(momHereReal()){ showTab("moms-plan"); svyOpen(); } }catch(e){}   // momHereReal: the Schedule, where the app opens, sets Mom mode aside (KIDSLENS), so momHere() is false there
   },500);
   return true;
 }
@@ -76544,6 +76553,58 @@ svySave=function(){ const r=svyWriteSave0();
   return r; };
 // SVYWRITE (end)
 // SETUPSURVEY_END
+// HOMELOOK_START — 🌙 the "Evening" look (her pick 2026-12-27, "I pick look 3, Evening", after the welcome screen felt "a little plain … very
+// simple, but just a little bit more elite"): navy page, lavender button, for the home edition's sign-in card, welcome screen and Set up
+// school, so a new mom's first minutes read as one flow. Only edition:"home" wears it: elsewhere nothing here runs, and no other line
+// changes (haAuthShow and svyHtml are wrapped, the way the survey itself wraps Mom’s Day). Looks only: same fields, same ids, same taps.
+function homeLookCss(){
+  if(document.getElementById("ha-eve-css")) return; const s=document.createElement("style"); s.id="ha-eve-css";
+  s.textContent='.ha-eve,.ha-eve input,.ha-eve select,.ha-eve button{font-family:"DM Sans",system-ui,sans-serif}'+
+  '.ha-eve{color:#fff;color-scheme:dark;-webkit-text-size-adjust:100%}.ha-eve *{box-sizing:border-box}'+
+  '.eve-page{display:flex;flex-direction:column;width:100%;max-width:440px;min-height:100%;margin:0 auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}'+
+  '.eve-brand{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:17px;color:#fff}.eve-brand b{font-weight:600;color:#a5b4fc}'+
+  '.eve-page h1{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:25px;line-height:1.2;color:#fff;margin:30px 0 6px}'+
+  '.eve-sub{font-size:15px;line-height:1.45;color:#c7d2fe;margin:0 0 20px}'+
+  '.eve-row{display:flex;align-items:center;gap:10px;background:#1f2937;border-radius:14px;padding:4px 6px 4px 12px;margin-bottom:8px;min-height:54px;border:2px solid transparent}.eve-row:focus-within{border-color:#a5b4fc}'+
+  '.eve-dot{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#a5b4fc;color:#1e1b4b}.eve-dot.b{background:#9fd8d4;color:#0f3a38}.eve-dot:empty{background:#374151}'+
+  '.eve-row input{flex:1 1 90px;min-width:0;height:46px;font-size:16px;font-weight:500;color:#fff;background:none;border:none;outline:none;padding:0}'+
+  '.eve-row select{flex:0 1 auto;max-width:138px;height:46px;font-size:15px;color:#c7d2fe;background:#1f2937;border:none;outline:none;padding:0 2px;text-align:right}.eve-row select:focus-visible{text-decoration:underline}'+
+  '.ha-eve ::placeholder{color:#9ca3af;opacity:1}.eve-x{flex:0 0 44px;height:44px;background:none;border:none;color:#9ca3af;font-size:16px;cursor:pointer}'+
+  '.eve-link{align-self:flex-start;background:none;border:none;color:#a5b4fc;font-size:15px;font-weight:700;min-height:44px;padding:0 4px;cursor:pointer}'+
+  '.eve-lbl{font-size:15px;font-weight:700;color:#fff;margin:16px 0 2px}.eve-hint{font-size:13.5px;line-height:1.45;color:#c7d2fe;margin:0 0 10px}'+
+  '.eve-pin{position:relative;display:flex;gap:10px;align-self:flex-start}.eve-pin span{width:46px;height:52px;border-radius:10px;background:#1f2937;border:2px solid #374151;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff}.eve-pin span.on{border-color:#a5b4fc}'+
+  '.eve-pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}'+
+  '.eve-field{width:100%;height:52px;font-size:16px;color:#fff;background:#1f2937;border:2px solid transparent;border-radius:14px;padding:0 14px;margin-bottom:10px;outline:none}.eve-field:focus{border-color:#a5b4fc}'+
+  '.ha-eve input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 60px #1f2937 inset;caret-color:#fff}'+
+  '.eve-err{min-height:22px;font-size:15px;line-height:1.45;color:#fca5a5;margin:14px 0 8px}'+
+  '.eve-go{width:100%;min-height:52px;margin-top:auto;border:none;border-radius:14px;background:#a5b4fc;color:#111827;font-size:16px;font-weight:700;cursor:pointer}.eve-go:disabled{opacity:.7}.ha-eve button:focus-visible{outline:3px solid #fff;outline-offset:2px}'+
+  '#svy-sheet.ha-eve select{color:#fff}#svy-sheet.ha-eve input[type=checkbox]{accent-color:#a5b4fc}'+
+  '#ha-home:not(.ha-eve){background:#111827!important}#ha-home:not(.ha-eve) div{color:#fff!important}#ha-home:not(.ha-eve) div+div+div{color:#c7d2fe!important}#ha-home:not(.ha-eve) button{min-height:48px;border-radius:14px!important;border:1.5px solid #a5b4fc!important;background:none!important;color:#a5b4fc!important}#ha-home:not(.ha-eve) button:first-of-type{background:#a5b4fc!important;color:#111827!important}';
+  (document.head||document.documentElement).appendChild(s);
+}
+function homeSignInHtml(){
+  return '<form class="eve-page" onsubmit="haAuthSubmit(event)">'+homeEveBrand()+'<h1>Welcome. Sign in to your school.</h1><p class="eve-sub">Just once on each device.</p>'+
+    '<input id="ha-auth-e" class="eve-field" type="email" autocomplete="username" aria-label="Email" placeholder="Email" required>'+
+    '<input id="ha-auth-p" class="eve-field" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>'+
+    '<div id="ha-auth-m" class="eve-err" role="alert"></div><button id="ha-auth-b" class="eve-go" type="submit">Sign in</button></form>';
+}
+// Set up school in the same colors: its own markup, each light color swapped for its evening one (a tag's own colors are kept).
+const HOME_EVE=[[/background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px/g,"background:#111827;width:100%;max-width:560px;height:100%;max-height:100%;border-radius:0"],[/box-shadow:0 10px 40px[^;"]*/g,"box-shadow:none"],
+  [/background:#bfdbfe;color:#1e3a8a/g,"background:#9fd8d4;color:#0f3a38"],[/background:#eff6ff/g,"background:#1e2a4a"],
+  [/background:#2B7A78;color:#fff/g,"background:#a5b4fc;color:#111827"],[/background:#fff\b/g,"background:#1f2937"],[/background:#f9fafb/g,"background:#273449"],[/background:#DEF2F1/g,"background:#312e81"],[/background:#2B7A78/g,"background:#a5b4fc"],[/background:#d1d5db/g,"background:#374151"],
+  [/solid #2B7A78/g,"solid #a5b4fc"],[/solid #(?:d1d5db|e5e7eb|bfdbfe|DEF2F1)/g,"solid #374151"],
+  [/color:#(?:1f2937|17252A)\b/g,"color:#fff"],[/color:#374151/g,"color:#e0e7ff"],[/color:#6b7280/g,"color:#c7d2fe"],[/color:#(?:2B7A78|1e3a8a)\b/g,"color:#a5b4fc"],
+  [/font-size:9\.5px/g,"font-size:11px"],[/font-size:1[12](?:\.5)?px/g,"font-size:14px"]];
+function homeEve(h){ HOME_EVE.forEach(function(r){ h=h.replace(r[0],function(){ return r[1]; }); }); return h; }
+if(homeSiteOn()){
+  try{ homeLookCss(); }catch(e){}
+  const homeAuth0=haAuthShow; haAuthShow=function(msg){
+    if(document.getElementById("ha-auth")) return homeAuth0(msg);
+    homeLookCss(); homeAuth0(msg); const o=document.getElementById("ha-auth"); if(!o) return;
+    o.className="ha-eve"; o.style.cssText="position:fixed;inset:0;z-index:100000;background:#111827;overflow:auto"; o.innerHTML=homeSignInHtml(); const m=document.getElementById("ha-auth-m"); if(m) m.textContent=msg||""; };
+  const homeSvy0=svyHtml; svyHtml=function(){ try{ const s=document.getElementById("svy-sheet"); if(s&&s.className!=="ha-eve"){ s.className="ha-eve"; s.style.background="#111827"; s.style.padding="0"; } }catch(e){} return homeEve(homeSvy0()); };
+}
+// HOMELOOK_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
 // 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for

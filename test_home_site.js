@@ -43,7 +43,7 @@ console.log("── the blocks, where they sit, how they are hooked ──");
     /if\(window\.HA_NO_FAMILY\) return;[^\n]*\n  if\(typeof homeSiteHold==="function"&&homeSiteHold\(\)\) return;/.test(INITFB)&&
     /firebase\.initializeApp\(FB_CFG\);[^\n]*\n    if\(typeof homeSiteRecheck==="function"\) homeSiteRecheck\(\);[^\n]*\n    db = \(typeof envSiteDb==="function"&&envSiteDb\(\)\)\|\|\(typeof homeDb==="function"&&homeDb\(\)\)\|\|firebase\.database\(\);/.test(INITFB));
   // the change taken out = the lines as they were (origin/main 36b80678)
-  let base=RAW.replace("<script>\n"+slice(RAW,"// HOMEBOOT_START","// HOMEBOOT_END")+"\n</script>\n","").replace(slice(RAW,"// HOMESITE_START","// HOMESITE_END")+"\n","").replace(slice(RAW,"// HOMEFIRST_START","// HOMEFIRST_END")+"\n","");   // HOMEFIRST (12/27) has its own test: test_home_first.js
+  let base=RAW.replace("<script>\n"+slice(RAW,"// HOMEBOOT_START","// HOMEBOOT_END")+"\n</script>\n","").replace(slice(RAW,"// HOMESITE_START","// HOMESITE_END")+"\n","").replace(slice(RAW,"// HOMEFIRST_START","// HOMEFIRST_END")+"\n","").replace(slice(RAW,"// HOMELOOK_START","// HOMELOOK_END")+"\n","");   // HOMEFIRST (12/27) has its own test: test_home_first.js
   base=base.split("\n").filter(l=>!/^\s*if\(typeof homeSite(Hold|Recheck)==="function"/.test(l)).join("\n")
     .replace('||(typeof homeDb==="function"&&homeDb())||firebase.database();','||firebase.database();').replace(" · 🏠 HOMESITE: homeDb = the home edition's family database","")
     .replace('function haSignOut(){ try{ if(typeof homeSiteForget==="function") homeSiteForget(); }catch(e){} ','function haSignOut(){ ').replace(" · 🏠 HOMESITE: on the home edition it also forgets the family (homeSiteForget; false everywhere else)","");

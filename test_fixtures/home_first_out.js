@@ -14,6 +14,9 @@ function out(s) {
     if (s.split(c[0]).length !== 2) throw new Error("home_first_out: change " + i + " not found once");
     s = s.replace(c[0], c[1]);
   });
+  // 🌙 HOMELOOK (the Evening look for the same screens) is one block of its own
+  const la = s.indexOf("// HOMELOOK_START"), le = "// HOMELOOK_END\n", lb = s.indexOf(le);
+  if (la >= 0) { if (lb < la) throw new Error("home_first_out: HOMELOOK's end is gone"); s = s.slice(0, la) + s.slice(lb + le.length); }
   return s;
 }
 module.exports = { out, controlChain: "2026-12-29p" };
