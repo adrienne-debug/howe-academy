@@ -9,7 +9,7 @@
 //    with its own fixed height is the one thing left alone); the "Coming up next" box grows with its line;
 //  · nothing else on the page changes: with the line spacing and box heights taken out, the new page IS the old page;
 //  · the grown-up's pages, ctx.ageFit === false, the 📚 3rd–4th notebook and the starter are byte for byte the baseline;
-//  · the Unit Studies page holds less: three small units still share one page; two tall ones no longer do;
+//  · the Unit Studies page holds less: three small units all print (two share a page); two tall ones each have their own;
 //  · the packer's own room is put back after a 1st–2nd build (a 3rd–4th notebook built next is the baseline's);
 //  · read-only: no database call.   run: node test_ygp_lead.js
 const fs = require("fs"), path = require("path");
@@ -77,9 +77,11 @@ const tight = L => L.filter(s => s.l < s.f * 1.15 - 0.01);
 
 console.log("── the Unit Studies page holds less ──");
 const t3 = unitPages(gen(NB, "kone", "1st Grade", THREE).student), t30 = unitPages(gen(NB0, "kone", "1st Grade", THREE).student);
-ok("three small units still share one page", t3.length === 1 && t30.length === 1 && cnt(t3[0], "Coming up next:") === 3, [t3.length, t30.length]);
+// YGPUNITLINE (2026-12-27, test_ygp_unit_line.js): a unit block's writing lines are taller, so three small units are two on one page and one on the next
+const s3 = gen(NB, "kone", "1st Grade", THREE).student, s30 = gen(NB0, "kone", "1st Grade", THREE).student;
+ok("three small units: two share the Unit Studies page, the third has its own, with this block on or off", t3.length === 1 && t30.length === 1 && cnt(t3[0], "Coming up next:") === 2 && cnt(s3, '<div class="page"') === cnt(s30, '<div class="page"'), [t3.length, t30.length, cnt(s3, "Coming up next:"), cnt(t3[0], "Coming up next:")]);
 const tall = gen(NB, "kone", "1st Grade", TALL).student, tall0 = gen(NB0, "kone", "1st Grade", TALL).student;
-ok("two tall units shared a page before; now each has its own (nothing runs into the footer)", unitPages(tall0).length === 1 && unitPages(tall).length === 0 && cnt(tall, '<div class="page"') === cnt(tall0, '<div class="page"') + 1, [unitPages(tall0).length, unitPages(tall).length, cnt(tall, '<div class="page"'), cnt(tall0, '<div class="page"')]);
+ok("two tall units each have their own page (nothing runs into the footer); with the taller lines they do so with this block off too", unitPages(tall).length === 0 && unitPages(tall0).length <= 1 && cnt(tall, '<div class="page"') === cnt(tall0, '<div class="page"') + unitPages(tall0).length, [unitPages(tall0).length, unitPages(tall).length, cnt(tall, '<div class="page"'), cnt(tall0, '<div class="page"')]);
 ok("every card of the two tall units still prints", [1, 2, 3, 4, 5].every(i => tall.indexOf("Plants word " + i) > 0 && tall.indexOf("Helpers word " + i) > 0));
 
 console.log("── every other notebook is untouched ──");
