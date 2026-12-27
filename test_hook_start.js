@@ -92,5 +92,8 @@ const starts = (P, k) => P.writes.filter(x => new RegExp("^mastery/" + (k || KID
     ok(h.split("</details>").join("").indexOf("Yes, add them") > 0 && (h.replace(/<details[\s\S]*?<\/details>/g, "").match(/<li/g) || []).length <= 8, "eight lines or fewer before Yes");
     ok(/id="su-panel"/.test(h) && J(w.G.scrolled) === J([["su-panel", "center"]]), "opening the plan brings it into view", w.G.scrolled); }
 
+  console.log("\n5. The fixture");
+  { const FIX = require("./test_fixtures/hook_start_out.js"), old = FIX.out(HTML); ok(!/HOOKSTART|SUYES|su-panel/.test(old) && old !== HTML && FIX.out(old) === old && /^\d{4}-\d\d-\d\d/.test(FIX.controlChain), "test_fixtures/hook_start_out.js takes it all back out, and leaves a tree without it as it is"); }
+
   console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
 })();
