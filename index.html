@@ -29844,9 +29844,10 @@ function kitRotPickHTML(){
   h+='<div style="font-size:11px;font-weight:800;color:#92400e;margin-bottom:5px">'+meta[1]+' '+meta[2]+' · '+esc(where)+(cur?' · now: '+esc(cur):'')+'</div>';
   h+='<input type="search" value="'+esc(P.q||"")+'" oninput="kitRotPickQ(this.value)" placeholder="🔎 From the library — search" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
   if(tags.length) h+='<div style="display:flex;gap:4px;flex-wrap:wrap;margin:5px 0">'+tags.map(t=>'<span onclick="kitRotPickTag(\''+t[0]+'\')" style="cursor:pointer;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;border:1.5px solid '+(((typeof kitLabFiltActive==="function")?kitLabFiltActive("pick").includes(t[0]):P.tag===t[0])?'#6B4C93;background:#6B4C93;color:#fff':'#ddd6fe;background:#fff;color:#6B4C93')+'">'+esc(t[1])+'</span>').join('')+'</div>';   // KITLABELS
+  if(typeof kitPaceChipsHTML==="function") h+='<div style="margin-top:6px">'+kitPaceChipsHTML("pick")+'</div>';   // KITPACE
   h+='<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;max-height:170px;overflow:auto">';
   let shown=0;
-  mids.forEach(k=>{ const m=kitMeals[k]||{}; if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("pick",m):(P.tag&&!(Array.isArray(m.tags)&&m.tags.includes(P.tag)))) return; shown++;   // KITLABELS: every picked label must be on it
+  mids.forEach(k=>{ const m=kitMeals[k]||{}; if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("pick",m):(P.tag&&!(Array.isArray(m.tags)&&m.tags.includes(P.tag)))) return; if(typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return; shown++;   // KITLABELS: every picked label must be on it
     const on=kitRotNorm(m.name)===kitRotNorm(cur);
     h+='<span data-rotpick="'+k+'" onclick="kitRotPickGo(\''+k+'\')" style="display:'+(kitRotPickMatch(m,q)?'inline-block':'none')+';'+btn+'border:1.5px solid '+(on?'#B45309;background:#fff7ed;color:#92400e':'#e5e7eb;color:#4b5563')+'">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name||"")+'</span>'; });
   if(!shown) h+='<span style="font-size:11px;color:var(--muted)">'+(mids.length?'Nothing with that tag — ':'Nothing in the library yet — ')+'type it instead.</span>';
@@ -31196,7 +31197,79 @@ function kitStartHTML(){
 }
 // ── 🔎 library search + tag filter (phase 4): shows once the box holds 8+ recipes ──
 let kitLibQ="", kitLibTag="";
+// KITPACE_START — how much work a meal is, and what kind of day it suits (her words 2026-12-27: "I'd also like to add a level of difficulty
+//   for each meal or each recipe, so that way the app could, if someone said, I have a really fast day that I need something done quick, or
+//   ... crock pot ... like a prep ahead meal, because they're not going to be home to make it. It needs to be ready when they get there").
+//   Two things, because they are different: the WORK (Easy / Medium / More work = minutes with your hands on it) and the DAY it suits:
+//     ⚡ Quick = on the table in about 30 minutes · 🍲 Cooks while you're out = a slow cooker does it (never an oven left on) ·
+//     🥡 Make ahead = the work is done the night before or earlier (a freezer bag, a casserole that sits overnight).
+//   Nobody types any of it: kitPace() works it out from the recipe's own steps and ingredients, and says nothing when
+//   the recipe doesn't say. On the recipe, one tap fixes a wrong one: kitchen/meals/{id}/pace/{lv|quick|out|ahead}, the only thing written,
+//   and it wins over the working-out from then on ("Use the app's guess" clears it). The chips narrow the library, the week list's picker and
+//   the shared dinner picker. The filter is this screen's only: nothing saved. Works out nothing a kid sees. Later: Fill my week picks by day.
+const KIT_PACE_LV=[["easy","Easy"],["mid","Medium"],["more","More work"]];
+const KIT_PACE_DAY=[["quick","⚡","Quick"],["out","🍲","Cooks while you're out"],["ahead","🥡","Make ahead"]];
+let kitPaceF="";      // the chip that is on: quick | out | ahead | easy | ""
+const _kitPaceC={};   // worked out once per recipe text
+// Pure: minutes named in one step → [{m, wait}] — wait = the food cooks or sits by itself
+function kitPaceMins(step){
+  const out=[], t=String(step||"").toLowerCase().replace(/½/g,".5").replace(/(\d)\s+\.5/g,"$1.5").replace(/\ban hour\b/g,"1 hour").replace(/\bhalf an? hour\b/g,"30 minutes");
+  const waits=/\b(bake|baking|roast|simmer|oven|slow|crock|low|high|rest|chill|refrigerat\w*|fridge|marinat\w*|rise|soak|boil|cover\w*|steam|pressure|instant pot|air fr\w+|freez\w*|thaw|stand|cool)\b/;
+  t.split(/[.;](?=\s|$)/).forEach(part=>{ const re=/(\d+(?:\.\d+)?)(?:\s*(?:-|–|to|or)\s*(\d+(?:\.\d+)?))?\s*(hours?|hrs?|h|minutes?|mins?|min)\b/g; let x; while((x=re.exec(part))){ const n=parseFloat(x[2]||x[1]); out.push({m:Math.round(n*(/^h/.test(x[3])?60:1)),wait:waits.test(part)}); } });
+  return out;
+}
+// Pure: the recipe → {lv, hands, total, quick, out, ahead} or null when its own words don't say enough
+function kitPaceGuess(m){
+  const steps=String((m&&m.steps)||"").split("\n").map(x=>x.trim()).filter(Boolean), ing=String((m&&m.ing)||"").split("\n").map(x=>x.trim()).filter(x=>x&&!/:$/.test(x)&&!/^[—–]/.test(x));
+  const all=steps.join("\n").toLowerCase(), named=(String((m&&m.name)||"")+" "+((m&&m.tags)||[]).join(" ")).toLowerCase();
+  const slow=/slow.?cook|crock.?pot|\b(on\s+)?(low|high)\b[^.\n]{0,14}\d[^.\n]{0,8}\b(h|hr|hrs|hours?)\b|\d[^.\n]{0,8}\b(hr|hrs|hours?)\b[^.\n]{0,8}\bon\s+(low|high)\b/;
+  const mins=[].concat(...steps.map(kitPaceMins)), long=mins.filter(x=>x.m>=180).length;
+  const out=slow.test(all)||(/slow.?cook|crock.?pot/.test(named)&&(!!long||!steps.length));
+  const ahead=/\b(the )?night before\b|\bovernight\b|\bfreezer (bag|meal)|\bmake.?ahead\b|\bahead of time\b|\bassemble\b[^.\n]{0,40}\b(fridge|refrigerat|freez)/.test(all+"\n"+named)||((m&&m.tags)||[]).indexOf("batch")>=0;   // a night-before "thaw the meat" row alone is not make-ahead
+  const known=mins.length||out; if(!known&&!ahead) return null;
+  const chop=(all.match(/\b(chop|dice|mince|slice|peel|shred|grate|cut)\w*/g)||[]).length;
+  const waits=mins.filter(x=>x.wait).map(x=>x.m), wait=out?Math.max(0,...waits):waits.reduce((n,x)=>n+x,0);   // "LOW 8 hours or HIGH 4" is one wait
+  const hands=Math.min(90,5+ing.length+Math.min(chop,4)*2+Math.min(steps.length,10)+mins.filter(x=>!x.wait).reduce((n,x)=>n+Math.min(x.m,40),0));
+  const total=hands+wait;
+  return {lv:!known?"":(hands<=25?"easy":(hands<=45?"mid":"more")),hands:Math.round(hands/5)*5,total:Math.round(total/5)*5,quick:!!mins.length&&!out&&total<=35&&!/\bovernight\b/.test(all),out:out,ahead:ahead};
+}
+function kitPace(m){   // the working-out with Mom's own taps on top · null = nothing known
+  if(!m) return null; const k=[m.name,m.ing,m.steps,(m.tags||[]).join()].join("\u0001"); let g=_kitPaceC[k]; if(g===undefined) g=_kitPaceC[k]=kitPaceGuess(m);
+  const own=m.pace&&typeof m.pace==="object"?m.pace:null; if(!own) return g;
+  const o=Object.assign({lv:"",hands:0,total:0,quick:false,out:false,ahead:false},g||{},{own:true}); if(own.lv) o.lv=own.lv; KIT_PACE_DAY.forEach(d=>{ if(typeof own[d[0]]==="boolean") o[d[0]]=own[d[0]]; });
+  return o;
+}
+function kitPaceIs(m,f){ if(!f) return true; const p=kitPace(m); return !!p&&(f==="easy"?p.lv==="easy":!!p[f]); }
+function kitPaceTime(n){ return n<60?n+" min":(Math.round(n/30)/2+" hr").replace(".5 hr","½ hr").replace(/^0½/,"½"); }
+function kitPaceMark(m){   // on a library row: the days it suits, small
+  const p=kitPace(m); if(!p) return ''; const t=KIT_PACE_DAY.filter(d=>p[d[0]]).map(d=>'<span title="'+esc(d[2])+'">'+d[1]+'</span>').join(''); const lv=(KIT_PACE_LV.find(x=>x[0]===p.lv)||["",""])[1];
+  return (t||lv)?'<span style="font-size:11px;font-weight:700;color:#6b6560;white-space:nowrap">'+t+(t&&lv?' ':'')+esc(lv)+'</span>':'';
+}
+function kitPaceChipsHTML(where){   // where: lib | week | pick — the same chip is on in all three
+  const ids=Object.keys(kitMeals||{}).filter(id=>kitMeals[id]&&kitMeals[id].name); if(ids.length<4) return '';
+  const ch=KIT_PACE_DAY.map(d=>[d[0],d[1]+" "+d[2]]).concat([["easy","Easy"]]).map(c=>[c[0],c[1],ids.filter(id=>kitPaceIs(kitMeals[id],c[0])).length]).filter(c=>c[2]||kitPaceF===c[0]); if(!ch.length) return '';
+  return '<div data-pace="'+where+'" style="display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px;flex-basis:100%">'+ch.map(c=>'<span onclick="kitPaceTap(\''+c[0]+'\')" role="button" aria-pressed="'+(kitPaceF===c[0])+'" style="cursor:pointer;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;border:1.5px solid '+(kitPaceF===c[0]?'#B45309;background:#B45309;color:#fff':'#fed7aa;background:#fff7ed;color:#92400e')+'">'+esc(c[1])+' '+c[2]+'</span>').join('')+'</div>';
+}
+function kitPaceTap(f){ kitPaceF=(kitPaceF===f)?"":f; if(typeof _kitRefresh==="function") _kitRefresh(); }
+function kitPaceCardHTML(mid){   // on the recipe: what the app worked out, one tap to change it
+  const m=kitMeals[mid]; if(!m) return ''; const p=kitPace(m), can=typeof kitEatGate==="function"&&kitEatGate(); if(!p&&!can) return '';
+  const chip=(on,l,click)=>'<button '+(can?'onclick="'+click+'" ':'disabled ')+'aria-pressed="'+on+'" style="min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid '+(on?'#B45309;background:#B45309;color:#fff':'#fed7aa;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:'+(can?'pointer':'default')+';font-family:\'DM Sans\',sans-serif">'+esc(l)+'</button>';
+  const say=!p?"The steps don't say how long it takes. Tap what fits.":(p.own?"":"Worked out from the steps"+(p.hands?": about "+kitPaceTime(p.hands)+" of your time"+(p.total>p.hands+4?", "+kitPaceTime(p.total)+" in all":""):"")+". Tap to change it.");
+  return '<div id="kit-pace" style="margin-bottom:10px"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:2px 0 5px">How much work</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
+    +KIT_PACE_LV.map(l=>chip(!!p&&p.lv===l[0],l[1],"kitPaceSet('"+mid+"','lv','"+l[0]+"')")).join('')+'</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">'
+    +KIT_PACE_DAY.map(d=>chip(!!p&&!!p[d[0]],d[1]+" "+d[2],"kitPaceSet('"+mid+"','"+d[0]+"')")).join('')+'</div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-top:5px">'+esc(say)+(p&&p.own&&can?'<button onclick="kitPaceClear(\''+mid+'\')" style="border:none;background:none;color:#2B7A78;font-size:11.5px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">Use the app\'s guess</button>':'')+'</div></div>';
+}
+function kitPaceSet(mid,k,v){
+  const m=kitMeals[mid]; if(!m||!kitEatGate()) return; const p=kitPace(m)||{}; const val=k==="lv"?v:!p[k];
+  m.pace=Object.assign({},m.pace); m.pace[k]=val; try{ kitMealsLSSave(); }catch(e){}
+  if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/meals/'+mid+'/pace/'+k).set(val);
+  _kitRefresh();
+}
+function kitPaceClear(mid){ const m=kitMeals[mid]; if(!m||!kitEatGate()) return; delete m.pace; try{ kitMealsLSSave(); }catch(e){} if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/meals/'+mid+'/pace').remove(); _kitRefresh(); }
+// KITPACE_END
 function kitLibMatch(m){ if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("lib",m):(kitLibTag&&!(Array.isArray(m.tags)&&m.tags.includes(kitLibTag)))) return false;   // KITLABELS: chips combine
+  if(typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return false;   // KITPACE
   const q=kitLibQ.trim().toLowerCase(); if(!q) return true; return (String(m.name||"")+" \n"+String(m.ing||"")).toLowerCase().includes(q); }
 function kitLibFilter(v){ kitLibQ=String(v||""); document.querySelectorAll('[data-kit-mid]').forEach(r=>{ const m=kitMeals[r.getAttribute('data-kit-mid')]||{}; r.style.display=kitLibMatch(m)?"":"none"; }); }
 function kitLibTagSet(t){ if(typeof kitLabFiltToggle==="function") kitLabFiltToggle("lib",t); else kitLibTag=(kitLibTag===t)?"":t; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }   // KITLABELS: on/off in the session's set
@@ -31236,6 +31309,7 @@ function kitRecipeHTML(mid){
     +'<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#E07B39;color:#fff"><span style="font-size:22px">'+(m.emoji?esc(m.emoji):'🍽')+'</span><span style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700">'+esc(m.name||"")+'</span></div>'
     +'<div style="padding:12px 14px">'
     +kitRecipeExtrasHTML(m)
+    +(typeof kitPaceCardHTML==="function"?kitPaceCardHTML(mid):'')   // KITPACE: how much work, and the day it suits
     +(String(m.ing||'').trim()?'<button onclick="grFromRecipe(\''+mid+'\')" style="padding:8px 12px;border-radius:9px;border:none;background:#3A7D44;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:10px">🛒 Add ingredients to the '+SHOP_LIST_NAME+'</button>':'')
     +(days.length?'<div style="font-size:11px;font-weight:800;color:#c2410c;margin-bottom:8px">🗓 Planned: '+esc(days.join(", "))+'</div>':'')
     +(Array.isArray(m.uses)&&m.uses.length?'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">🧮 On ✓ eaten: '+m.uses.map(u=>esc(u.name)+' ×'+u.qty).join(' · ')+'</div>':'')
@@ -31402,9 +31476,11 @@ function renderKitchen(el){
     if(slotBits.length) h+='<div style="margin:-3px 0 7px;padding:0 10px;font-size:11px;color:#6b6560;line-height:1.5">'+slotBits.join(' · ')+'</div>';
     if(kitPickIso===iso){
       h+='<div style="padding:9px 10px;background:#fff;border:1.5px dashed #E07B39;border-radius:9px;margin:-2px 0 8px;display:flex;flex-wrap:wrap;gap:6px">';
+      if(typeof kitPaceChipsHTML==="function") h+=kitPaceChipsHTML("week");   // KITPACE: quick day, away day
       sortedMids.forEach(mid=>{
         const m=kitMeals[mid];
         const on=!!(pl&&pl.mid===mid);
+        if(!on&&typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return;
         h+='<span onclick="kitAssign(\''+iso+'\',{mid:\''+mid+'\'})" style="cursor:pointer;font-size:12px;font-weight:700;padding:4px 11px;border-radius:12px;border:1.5px solid '+(on?'#E07B39':'#e5e7eb')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#c2410c':'#4b5563')+'">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name)+'</span>';
       });
       if(!sortedMids.length) h+='<span style="font-size:12px;color:var(--muted)">No meals in the library yet — add one below.</span>';
@@ -31428,6 +31504,7 @@ function renderKitchen(el){
     h+='<input id="kit-lib-q" type="search" value="'+esc(kitLibQ)+'" oninput="kitLibFilter(this.value)" placeholder="🔎 Search recipes or ingredients" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif;margin-bottom:6px">';
     h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">'+((typeof kitLabLibChipsHTML==="function")?kitLabLibChipsHTML():KIT_TAGS.map(t=>'<span onclick="kitLibTagSet(\''+t[0]+'\')" style="cursor:pointer;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1.5px solid '+(kitLibTag===t[0]?'#6B4C93;background:#6B4C93;color:#fff':'#ddd6fe;background:#fff;color:#5b21b6')+'">'+esc(t[1])+'</span>').join(''))+'</div>';   // KITLABELS: visible built-ins + the family's labels, combined
   }
+  if(typeof kitPaceChipsHTML==="function") h+=kitPaceChipsHTML("lib");   // KITPACE
   if(typeof kitLabGroupSwitchHTML==="function") h+=kitLabGroupSwitchHTML();   // KITLABELS: "group by label" (this device), only once the family has a label
   const kitLibRow=mid=>{
     const m=kitMeals[mid];
@@ -31436,6 +31513,7 @@ function renderKitchen(el){
       +(m.photo?'<img src="'+m.photo+'" alt="" onclick="kitOpenRecipe(\''+mid+'\')" style="width:34px;height:34px;object-fit:cover;border-radius:8px;cursor:pointer;flex:none">':'')
       +'<span onclick="kitOpenRecipe(\''+mid+'\')" style="cursor:pointer;flex:1;font-size:13px;font-weight:700">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name)+'</span>'+(typeof kitFlagMark==="function"?kitFlagMark(mid):'')   // KITFLAG: ⚠ the kids rate it low
       +kitRateChips('meal',mid)
+      +(typeof kitPaceMark==="function"?kitPaceMark(m):'')   // KITPACE
       +(nPrep?'<span style="font-size:10px;font-weight:800;color:#c2410c">⏲ '+nPrep+'</span>':'')
       +'<button onclick="kitOpenRecipe(\''+mid+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid #E07B39;background:#fff;color:#c2410c;font-size:11px;font-weight:700;cursor:pointer">📖</button>'
       +'<button onclick="kitEditMeal(\''+mid+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid #6B4C93;background:#fff;color:#6B4C93;font-size:11px;font-weight:700;cursor:pointer">✎</button>'
