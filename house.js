@@ -2583,6 +2583,7 @@ function lgDayData(kid,k){
         else { r.c=0; r.ic=D.k===0?"○":"✖"; r.note+=D.k===0?" · not done yet":" · not done"; }
         if(typeof lgAmzRow==="function") lgAmzRow(r,kid,D,it);   // LEDGERAMZ (C4)
         if(typeof lgSbRow==="function") lgSbRow(r,kid,D,"a:"+it.id);   // ↩ LEDGERSB
+        if(typeof kalLgRow==="function") kalLgRow(r,slot,kid,D,"a:"+it.id,"lgDraw()");   // ✓ CHECKALL: ✓ Done, who ticked it
         rows.push(r); });
       if(slot==="morning"&&typeof lgAmzLost==="function") lgAmzLost(rows,kid,D);   // LEDGERAMZ
       steps.forEach(function(st,i){ if(!st||(D.prev&&st.house)) return; let r=lgRow(slot,kid,D,i,st); if(typeof lgXRow==="function") r=lgXRow(r,slot,kid,D,i,st);   // ➖ LEDGERX (L3): Excuse / Undo on the row
@@ -2590,6 +2591,7 @@ function lgDayData(kid,k){
         if(!r) return;
         if(D.prev&&st.rot) r.nm="🔄 a job that takes turns";   // last week's turn is not worked out again here (rtApplyRot reads this week's dates)
         if(typeof lgSbRow==="function") lgSbRow(r,kid,D,"s:"+slot+":"+i);   // ↩ LEDGERSB (L5): Send back / what it did
+        if(typeof kalLgRow==="function") kalLgRow(r,slot,kid,D,"s:"+slot+":"+i,"lgDraw()");   // ✓ CHECKALL
         rows.push(r); });
       if(typeof lgSbMore==="function") lgSbMore(rows,kid,D,slot);   // ↩ LEDGERSB: a row sent back from a day it was not due
       const b=lgBonus(kid,m[D.wk+"_"+D.dn+"_"+kid+"_"+slot],"🏁","List complete bonus"); if(b) rows.push(b);
@@ -2621,10 +2623,10 @@ function lgRowHTML(r){
   return '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;border-bottom:1px solid #f3f4f6;font-size:13px'+(r.c===0||r.ic==="➖"?';color:#6b7280':'')+'">'
     +'<span style="width:18px;text-align:center;flex-shrink:0">'+r.ic+'</span><span style="flex:1 1 180px;min-width:0">'+nm+(r.note?' <span style="font-size:11.5px;color:#6b7280">'+esc(r.note)+'</span>':'')+'</span>'
     +(r.pts?'<span style="font-weight:800;color:#b45309;white-space:nowrap">+'+lgStar(r.pts)+'</span>':(r.c===0&&r.want?'<span style="color:#9ca3af;white-space:nowrap">'+lgStar(r.want)+'</span>':''))
-    +(r.ts?'<span style="font-size:10.5px;color:#9ca3af;white-space:nowrap">'+esc(String(r.ts).replace(/\s+[A-Z][a-z]{2} \d{1,2}$/,""))+'</span>':'')+(r.sbH||'')+(r.xH||'')+(r.gbH||'')+'</div>'; }   // the time: the stamp's date is the day on screen
+    +(r.ts?'<span style="font-size:10.5px;color:#9ca3af;white-space:nowrap">'+esc(String(r.ts).replace(/\s+[A-Z][a-z]{2} \d{1,2}$/,""))+'</span>':'')+(r.tkH||'')/* CHECKALL */+(r.sbH||'')+(r.xH||'')+(r.gbH||'')+'</div>'; }   // the time: the stamp's date is the day on screen
 function lgListsHTML(x,kid){
   let h='';
-  x.lists.forEach(function(L){ h+='<div style="margin-top:9px;font-size:12.5px;font-weight:800;color:#374151">'+L.title+(L.tot?' <span style="font-weight:700;color:#9ca3af">'+L.done+' of '+L.tot+'</span>':'')+'</div>'+L.rows.map(lgRowHTML).join(''); });
+  x.lists.forEach(function(L){ h+='<div style="margin-top:9px;font-size:12.5px;font-weight:800;color:#374151">'+((typeof kalAllBtn==="function"&&!x.D.prev)?(function(b){ return b?'<span style="float:right">'+b+'</span>':''; })(kalAllBtn(kid,L.slot,x.D.dn,"lgDraw()",1)):'')/* CHECKALL */+L.title+(L.tot?' <span style="font-weight:700;color:#9ca3af">'+L.done+' of '+L.tot+'</span>':'')+'</div>'+L.rows.map(lgRowHTML).join(''); });
   if(x.gone.length) h+='<div style="margin-top:9px;font-size:12.5px;font-weight:800;color:#374151">Gone from '+esc(lgName(kid))+'\'s list '+(x.D.k===0?'this morning':'that morning')+'</div>'+x.gone.map(lgRowHTML).join('');
   return h||'<div style="font-size:13px;color:#6b7280;padding:12px 2px">Nothing was on '+esc(lgName(kid))+'\'s lists this day.</div>'; }
 function lgFar(why){ return '<div style="font-size:13px;color:#6b7280;padding:12px 2px">'+why+'</div>'; }
@@ -2632,7 +2634,7 @@ const LG_FAR="Only this week and last week are on this device.", LG_NOTYET="Last
 function lgDayHTML(kid,k){
   const x=lgDayData(kid,k); if(x.none) return lgFar(LG_FAR); if(x.notYet) return lgFar(LG_NOTYET);
   const lbl=k===0?"Today":k===-1?"Yesterday":lgDate(x.D.iso,true);
-  return '<div style="font-size:13.5px;padding:6px 2px 2px"><b>'+lbl+':</b> '+lgSum(x,k===0)+'</div>'+lgListsHTML(x,kid); }
+  return '<div style="font-size:13.5px;padding:6px 2px 2px"><b>'+lbl+':</b> '+lgSum(x,k===0)+'</div>'+lgListsHTML(x,kid)+(typeof lgKalFoot==="function"?lgKalFoot(kid,x.D):'')/* CHECKALL */; }
 // This week = Sunday … today (or last week's Sunday … Saturday): every day's rows under its date, the week's totals on top
 function lgWeekHTML(kid){
   const t=lgNow(), last=lgDay(lgOff)&&lgDay(lgOff).prev, a=last?-(t+8):-(t+1), b=last?-(t+2):0, days=[], tot={earned:0,short:0,open:0,held:0,taken:0};
@@ -2670,6 +2672,16 @@ function lgClose(){ const o=document.getElementById("lg-pop"); if(o) o.remove();
 function lgShow(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return; if(SL_KIDS.indexOf(lgKid)<0) lgKid=SL_KIDS[0]; lgOff=0; lgWeek=false; lgAt=""; lgDraw(); }
 function lgGo(kid,k,w){ if(kid&&SL_KIDS.indexOf(kid)>=0) lgKid=kid; if(k!=null) lgOff=Math.max(lgMin(),Math.min(0,k)); if(w!=null) lgWeek=!!w; lgDraw(); }
 // LEDGERVIEW_END
+// LGKAL_START — CHECKALL: the 📒 Ledger's side of ✓ Check all (index.html's CHECKALL block draws the buttons on its rows and lists)
+// ↩ Send back tapped in a Kids today pop-up: the ledger on that child and day, its question open on that job (no job: just the day)
+function lgAskAt(kid,d,ref){ lgShow(); lgSbAsk=ref?kid+"|"+activeWk()+"|"+d+"|"+ref:""; lgGo(kid,_rtPos(DAYS_ALL.indexOf(d))-lgNow(),0); }
+// ✗ Not done's answers here: 🚩 Wasn't done, start checks (a list with none) on top; Wasn't done is lgSendBack's, with the checks settled in the same tap (kalWas)
+function lgKalW(kid,wk,dn,ref,a){ const R=lgSbR(kid,wk,dn,ref), go=function(){ return lgSendBack(kid,wk,dn,ref,"w"); }; return R&&typeof kalWas==="function"?kalWas(kid,R.it?"morning":R.slot,dn,R.lab,a==="c",go):go(); }
+function lgKalUndo(kid,d,ref){ const M=lgSbMarks(kid)[activeWk()+"|"+d+"|"+ref]; return !!M&&lgFlagUndo("step",kid,M.ref,0); }   // ↩ Undo of a pop-up's Wasn't done
+function lgKalStart(R,js){ const s=R.it?"morning":R.slot; if(typeof mcKidOn!=="function"||mcKidOn(R.kid,s)) return ''; return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgKalW('+js+',\'c\')" style="flex-shrink:0;border:1.5px solid #ef4444;color:#b91c1c;background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">🚩 Wasn\'t done, start checks</button><span style="color:#6b7280;font-size:11.5px">'+esc(kalChecks(R.kid,s))+'</span></div>'; }
+// Under today's lists: the way to the pop-up that sends what is left to the next morning
+function lgKalFoot(kid,D){ if(!D||D.k!==0||typeof kalOk!=="function"||!kalOk()||typeof amRest!=="function") return ''; const L=_kalNoRead(function(){ return amRest(kid,D.dn); }); return L.length?'<div style="margin-top:12px"><button onclick="lgClose();boardStatPop(\''+kid+'\',\''+L[0].slot+'\',\''+D.dn+'\')" style="width:100%;padding:8px 10px;border-radius:9px;border:1.5px solid #fde68a;background:#fffbeb;color:#92400e;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">🌅 Send unfinished jobs to the next morning ('+L.length+')</button></div>':''; }
+// LGKAL_END
 // LEDGERGB_START — ⭐ Give stars back on a 📒 Ledger row (DESIGN_chore_ledger_2026-11-21 §3, slice L2; her "go" 2026-11-21). Her words
 // 11/21: "adjust if there was mistakes and say like, no, let's don't take that away for this one". A row whose tick paid less than the
 // chore's stars because it was late (CHOREFALL: "paid 6 of 10 ⭐ · due Tue") gets one button. One tap pays the missing stars as ONE plus
@@ -2873,7 +2885,7 @@ function lgSbOk(){ return (typeof momHere==="function"&&momHere())||(typeof _kio
 function lgSbRe(){ if(typeof renderAll==="function"){ try{ renderAll(); }catch(e){} } if(document.getElementById("lg-pop")) lgDraw(); }
 function lgSbDay(wk,dn){ for(let k=0;k>=lgMin();k--){ const D=lgDay(k); if(D&&D.wk===wk&&D.dn===dn) return D; } return null; }
 function lgSbBtn(fn,args,lab,tip){ const u=lab==="Undo"; return '<button onclick="'+fn+'('+args+')"'+(tip?' title="'+tip+'"':'')+' style="border:1.5px solid '+(u?'var(--border)':'#d1d5db')+';background:#fff;color:'+(u?'#374151':'#6b7280')+';border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:'+(u?700:800)+';cursor:pointer;white-space:nowrap">'+lab+'</button>'; }
-const LG_SBA=[{a:"w",lab:"🚩 Wasn't done"},{a:"m",lab:"Just a mistake"}];
+const LG_SBA=[{a:"w",lab:"🚩 Wasn't done"},{a:"m",lab:"Just un-tick it"/* CHECKALL */}];
 function lgSbMom(){ return typeof momHere==="function"&&momHere(); }
 function lgSbCan(dn){ const p=_rtPos(DAYS_ALL.indexOf(dn)); return p>=-1&&p<=lgNow(); }   // this week up to today, for Mom and Dad alike (DADPAST)
 // the row as it is now: {kid,wk,dn,ref,lab,c (its check-off's path),rec (the tick, or null)} · a 🌅 carry also it, id; a list row slot, i, st
@@ -2954,21 +2966,21 @@ function lgSbMarks(kid){ const o={}, G=routineLog[kid]||{}; Object.keys(G).forEa
 function lgSbMark(kid,r,ref,lab){ return '<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#b91c1c">'+esc(lab||flagMarkTxt(r))+'</span>'+(lgSbOk()&&(r.flagBid||r.penalty===0)?lgSbBtn("lgFlagUndo","'step','"+kid+"','"+ref+"',0","Undo",""):'')+'</span>'; }
 function lgSbAskHTML(R,js){ const k=R.kid, p=(R.rec&&R.rec.pts)||0, n=flagN(k), who=lgName(k), back="It goes back on "+who+"'s list"+(p?" and its "+p+" ⭐ come off":""), dz=lgDaPre(R,lgSbLine(R));   // LEDGERDA
   const say={d:dz&&lgDaSay(R,dz,back),w:back+", "+(n?"and "+n+" ⭐ more come off (the penalty).":"and no more come off ("+(starTakeOk(k)?"the penalty is off":starTakeWhy(k))+").")+" The Click-off Log gets a 🚩.",m:back+". Nothing more, and nothing is said to "+who+"."};
-  return '<div style="flex-basis:100%;margin:4px 0 2px 24px;padding:8px 10px;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;font-size:12px;color:#1f2937"><b>↩ Send back "'+esc(R.lab)+'"?</b>'
-    +LG_SBA.filter(function(x){ return x.a!=="d"||dz; }).map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgSendBack('+js+',\''+x.a+'\''+(x.a==="d"?',lgDaT()':'')+')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'+(x.a==="d"?lgDaIn(R):''); }).join('')
-    +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","Cancel","")+'</div></div>'; }
+  return '<div style="flex-basis:100%;margin:4px 0 2px 24px;padding:8px 10px;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;font-size:12px;color:#1f2937"><b>✗ "'+esc(R.lab)+'" wasn\'t done?</b>'+lgKalStart(R,js)/* CHECKALL */
+    +LG_SBA.filter(function(x){ return x.a!=="d"||dz; }).map(function(x){ return '<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="'+(x.a==="w"?"lgKalW":"lgSendBack")/* CHECKALL */+'('+js+',\''+x.a+'\''+(x.a==="d"?',lgDaT()':'')+')" style="flex-shrink:0;border:1.5px solid '+(x.a==="w"?'#ef4444;color:#b91c1c':'#d1d5db;color:#374151')+';background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">'+x.lab+'</button><span style="color:#6b7280;font-size:11.5px">'+esc(say[x.a]||"")+'</span></div>'+(x.a==="d"?lgDaIn(R):''); }).join('')
+    +'<div style="margin-top:6px">'+lgSbBtn("lgSbAskSet","''","It was a mistake"/* CHECKALL */,"The tick stays and nothing changes.")+'</div></div>'; }
 function lgSbAskSet(k){ lgSbAsk=k||""; lgDraw(); }
 // The hook on a row (LEDGERVIEW): a ticked row gets ↩ Send back, or its 🚩 from the log / 🧾 with Undo; a row sent back says so, with Undo.
 function lgSbRow(r,kid,D,ref){
   if(!r||D.prev) return r; r.sbRef=ref; const ok=lgSbOk(), js="'"+kid+"','"+D.wk+"','"+D.dn+"','"+ref+"'", k=kid+"|"+D.wk+"|"+D.dn+"|"+ref, R=lgSbR(kid,D.wk,D.dn,ref);
   if(R&&R.rec){ delete lgSbJ[k]; const L=lgSbLine(R);
     if(L&&L.r.flagged){ r.sbH=lgSbMark(kid,L.r,L.ref); return r; } lgDaDone(r,R);   // LEDGERDA: a redo says so
-    if(ok&&lgSbCan(D.dn)) r.sbH=lgSbAsk===k?lgSbAskHTML(R,js):lgSbBtn("lgSbAskSet","'"+k+"'","↩ Send back","It was not done, or it was a mistake: it goes back on the list and its stars come off. Asks which.");
+    if(ok&&lgSbCan(D.dn)) r.sbH=lgSbAsk===k?lgSbAskHTML(R,js):lgSbBtn("lgSbAskSet","'"+k+"'","✗ Not done"/* CHECKALL */,"It was not done, or it was a mistake: it goes back on the list and its stars come off. Asks which.");
     return r; }
   const M=lgSbMarks(kid)[D.wk+"|"+D.dn+"|"+ref];
   if(M&&M.r.act==="again") r.sbH=lgDaMark(kid,D,ref,M.r,js);   // LEDGERDA
   else if(M) r.sbH=lgSbMark(kid,M.r,M.ref,"↩ sent back · "+flagMarkTxt(M.r).slice(3));
-  else if(lgSbJ[k]) r.sbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#6b7280">↩ sent back · just a mistake</span>'+(ok?lgSbBtn("lgSbUndo",js,"Undo",""):'')+'</span>';
+  else if(lgSbJ[k]) r.sbH='<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="font-size:11.5px;font-weight:800;color:#6b7280">↩ sent back · just un-ticked</span>'+(ok?lgSbBtn("lgSbUndo",js,"Undo",""):'')+'</span>';
   const o=r; if(o.sbH&&o.xH&&o.gbH) o.xH="";   // never more than two buttons (design §3): Undo and ⭐ Give stars back (C3 / C6) stay; ➖ Excuse is back after the Undo
   return r; }
 // A row sent back from a day it was not due (a late tick) has no list row that day any more: it gets its own line, with Undo.

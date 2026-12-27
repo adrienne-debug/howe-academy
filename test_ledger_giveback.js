@@ -67,7 +67,7 @@ async function mkWorld(index, hjs) {
 const idxOf = (d, slot, kid, label) => d.run("(function(){ day=_todayDay; return (rtStepsFor('" + slot + "','" + kid + "',false,day)||[]).findIndex(function(x){ return x&&x.label.indexOf(" + J(label) + ")===0&&x.cad!=='none'; }); })()");
 const tick = (d, slot, kid, label) => { const i = idxOf(d, slot, kid, label); if (i < 0) return -1; d.run("(function(){ day=_todayDay; " + (slot === "morning" ? "toggleMorningStep('" + kid + "'," + i + ")" : "toggleRtStep('" + slot + "','" + kid + "'," + i + ")") + "; })()"); return i; };
 const loadH = (d, hjs) => { if (d.run("typeof lgShow") !== "function") d.run(hjs); };
-const LG = (d, js) => d.run("(function(){ __pop=''; " + js + "; return __pop; })()");
+const LG = (d, js) => require(path.join(__dirname, "test_fixtures", "check_all_out.js")).unDraw(d.run("(function(){ __pop=''; " + js + "; return __pop; })()"));   // CHECKALL (2026-12-27): its buttons and ✗ Not done's words left out (test_check_all.js checks them)
 const txt = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const rowsH = h => String(h).split('<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;').slice(1).map(r => '<div ' + r.split("</div>")[0]);
 const rowT = (h, name) => txt(rowsH(h).filter(r => r.indexOf(name) >= 0)[0] || "");
