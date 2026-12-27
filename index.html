@@ -20132,8 +20132,8 @@ function llQueue(carry,next){
     if(i<0&&(o.indexOf(id)<0||Q.home)) return;   // an extra isn't in the rotation — nothing to pull forward
     for(let g=0;i<0&&g<n;g++){ if(!Q.extend()) break; i=Q.q.indexOf(id); } if(i>=0) Q.q.splice(i,1); };   // a load started ahead of its turn leaves the line where it stood
   Q.draw=function(ex){ for(let g=0;g<=n;g++){ for(let i=0;i<Q.q.length;i++){ if(ex.indexOf(Q.q[i])<0) return Q.q.splice(i,1)[0]; } if(!Q.extend()) return null; } return null; };
-  Q.clone=function(){ const C=llQueue([],""); C.q=Q.q.slice(); C.ptr=Q.ptr; C.lastX=Object.assign({},Q.lastX); C.credit=Object.assign({},Q.credit); C.onceDone=Object.assign({},Q.onceDone); return C; };   // ⏩ LL_EARLY: a copy to lay a day without its washes
-  Q.state=function(){ const cr={}; Object.keys(Q.credit).forEach(function(k){ if(Q.credit[k]&&o.indexOf(k)>=0) cr[k]=true; }); return {carry:Q.q.slice(),next:n?o[Q.ptr%n]:"",credit:cr}; };
+  Q.clone=function(){ const C=llQueue([],""); C.q=Q.q.slice(); C.ptr=Q.ptr; C.lastX=Object.assign({},Q.lastX); C.credit=Object.assign({},Q.credit); C.onceDone=Object.assign({},Q.onceDone); if(Q.rleft) C.rleft=Q.rleft.slice(); /* LL_ROUND */ return C; };   // ⏩ LL_EARLY: a copy to lay a day without its washes
+  Q.state=function(){ const cr={}; Object.keys(Q.credit).forEach(function(k){ if(Q.credit[k]&&o.indexOf(k)>=0) cr[k]=(typeof Q.credit[k]==="string"&&/^r:/.test(Q.credit[k]))?Q.credit[k]:true; /* LL_ROUND: a catch-up wash keeps its date */ }); const S={carry:Q.q.slice(),next:n?o[Q.ptr%n]:"",credit:cr}; if(Q.rleft) S.rleft=Q.rleft.slice(); return S; };
   return Q;
 }
 // One day of the lay: the loads started that day first (they leave the line wherever they stood), then the line fills the day to its
@@ -20151,10 +20151,10 @@ function llEarlyOn(Q,iso,closed){ const st=llLog(iso); if(!st.length||typeof Q.c
 // LL_EARLY_END
 function llLayDay(Q,iso,closed,plain){
   const ear=plain?{}:llEarlyOn(Q,iso,closed);   // ⏩ LL_EARLY (before _llLx is set below — the plain lay walks its own copy)
-  const dow=llDow(iso), b=llBreakOn(iso), br=(b&&!b.run)?b:null, c=br?0:llCap(dow), st=plain?[]:llLog(iso), bu=llBumps(iso), jp=llJumps(iso), ov=(plain||closed||typeof llOvers!=="function")?[]:llOvers(iso),   /* ➕ LL_OVER: extra today, over the cap — never in the plain lay (so a started one rides over the cap, LL_EARLY) or a closed day (unstarted = gone at 8 PM) */ o=(_llLx=Q.lastX,llLineOrder(iso)), fz=laundryLine&&laundryLine.plan&&laundryLine.plan[iso], loads=[], LGd=llDayLog(iso);   // 🛏 the walking last-washed for blanket checks
+  const dow=llDow(iso), b=llBreakOn(iso), br=(b&&!b.run)?b:null, c0=br?0:llCap(dow), c=c0+((!br&&Q.home&&!plain&&typeof llMoreOn==="function")?llMoreOn(iso):0),   /* LL_ROUND: the extra washes he said yes to for that day */ st=plain?[]:llLog(iso), bu=llBumps(iso), jp=llJumps(iso), ov=(plain||closed||typeof llOvers!=="function")?[]:llOvers(iso),   /* ➕ LL_OVER: extra today, over the cap — never in the plain lay (so a started one rides over the cap, LL_EARLY) or a closed day (unstarted = gone at 8 PM) */ o=(_llLx=Q.lastX,llLineOrder(iso)), fz=laundryLine&&laundryLine.plan&&laundryLine.plan[iso], loads=[], LGd=llDayLog(iso);   // 🛏 the walking last-washed for blanket checks
   if(Q.home) o.forEach(function(id){ if(llHome(id)!==dow||Q.q.indexOf(id)>=0) return;   // 📅 its home day: joins behind what's waiting…
     if(Q.credit[id]){ const c=Q.credit[id]; delete Q.credit[id];   // …unless an early wash already covered this one
-      const wd=(typeof c==="string"&&/^w:/.test(c))?c.slice(2):"";   // 💦 an accident wash covers it only within 3 days (her pick 2026-10-19)
+      const wd=(typeof c==="string"&&/^[wr]:/.test(c))?c.slice(2):"";   /* LL_ROUND: r:<day> = washed in a catch-up round, the same 3 days */   // 💦 an accident wash covers it only within 3 days (her pick 2026-10-19)
       if(!wd||wd>=llAddDays(iso,-LL_WET_WIN)){ llRiders(id,iso).forEach(function(r){ if(Q.q.indexOf(r)<0) Q.q.push(r); }); return; } }   // a rider that rode it goes on its own that day
     Q.q.push(id); });
   if(fz) llArr(fz).forEach(function(id){ if(llKnown(id)&&!llWith(id,iso)&&loads.indexOf(id)<0){ Q.take(id); loads.push(id); } });
@@ -20175,6 +20175,7 @@ function llLayDay(Q,iso,closed,plain){
     F.sort(function(a,b){ return (_rk(a[1])-_rk(b[1]))||(a[0]<b[0]?-1:a[0]>b[0]?1:0); }).forEach(function(f){ if(cnt()+jp.length>=c) return; Q.take(f[1]); loads.push(f[1]); }); }
   ov.forEach(function(id){ if(loads.indexOf(id)<0) loads.push(id); });   // ➕ LL_OVER: after the day's own loads, no slot, the line untouched until it goes in (then the st path above takes it)
   const left=loads.filter(function(id){ return st.indexOf(id)<0&&ov.indexOf(id)<0; });   // ➕ LL_OVER: an unstarted extra assumes nothing (no extra/blanket marked washed)
+  if(Q.rleft&&Q.rleft.length) loads.forEach(function(id){ const k=Q.rleft.indexOf(id); if(k<0) return; if(st.indexOf(id)<0&&(closed||wt(id)||ov.indexOf(id)>=0)) return; Q.rleft.splice(k,1); if(!Q.credit[id]) Q.credit[id]="r:"+iso; });   // LL_ROUND: its catch-up wash is in (or laid) — out of the round; its own day within 3 days is covered
   if(!closed) left.forEach(function(id){ if(id in Q.lastX&&!wt(id)) Q.lastX[id]=iso; if(llOnce()[id]&&!wt(id)) Q.onceDone[id]=true;
     if(!wt(id)) [id].concat(llRiders(id,iso)).forEach(function(h){ llBlanketsDueOn(h,iso).forEach(function(b){ Q.lastX[b]=iso; }); }); });   // 🛏 the lay assumes its blanket goes in with it   // the lay assumes a laid extra / one-time load gets washed that day
   if(!closed){ const w=loads.filter(wt); if(w.length) Q.q=w.concat(Q.q.filter(function(id){ return w.indexOf(id)<0; })); }   // ⏸ waits a day: at the front tomorrow
@@ -20189,7 +20190,7 @@ function llJumps(iso){ const J=(laundryLine&&laundryLine.jump&&laundryLine.jump[
 // 📅 homeFrom = the day home days began. Until it is saved, a carry from the old round-and-round is not "missed turns" (the loads were
 // done by the old chores, not the line — her real 10/17 data washed Ellis and Lucy twice): home days start clean from `day`.
 function llHomeFresh(){ return llMode()==="home"&&!(laundryLine&&laundryLine.homeFrom); }
-function llStateAt(day){ const fresh=llHomeFresh(), Q=llQueue(fresh?[]:(laundryLine&&laundryLine.carry),llNext()); let iso=fresh?day:((laundryLine&&laundryLine.asOf)||day);
+function llStateAt(day){ const fresh=llHomeFresh(), Q=llQueue(fresh?[]:(laundryLine&&laundryLine.carry),llNext()); if(!fresh&&typeof llRoundSeat==="function") llRoundSeat(Q); /* LL_ROUND */ let iso=fresh?day:((laundryLine&&laundryLine.asOf)||day);
   if(iso<llAddDays(day,-LL_FOLD_MAX)) iso=llAddDays(day,-LL_FOLD_MAX);
   try{ for(let g=0;iso<day&&g<=LL_FOLD_MAX;g++){ llLayDay(Q,iso,true); iso=llAddDays(iso,1); } } finally { _llLx=null; } return Q; }
 // The re-lay: nDays from fromIso (today). closeToday = it's past 8 PM, so today's unstarted loads are already back at the front.
@@ -20204,6 +20205,8 @@ function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; co
   if(Object.keys(s.credit).length) laundryLine.credit=s.credit; else delete laundryLine.credit;
   const u={carry:s.carry.length?s.carry:null,next:s.next,asOf:today,credit:Object.keys(s.credit).length?s.credit:null}; if(fresh) u.homeFrom=today;
   Object.keys(llTodos()).forEach(function(id){ const x=laundryLine.todo[id]; if(x.done&&x.done<today){ delete laundryLine.todo[id]; u["todo/"+id]=null; } });   // 📝 ticked → gone the next day
+  if(laundryLine.more) Object.keys(laundryLine.more).forEach(function(d){ if(d<today){ delete laundryLine.more[d]; u["more/"+d]=null; } });   // LL_ROUND: a past day's extra washes are history
+  if(laundryLine.round&&s.rleft){ if(s.rleft.length){ laundryLine.round.left=s.rleft; u["round/left"]=s.rleft; } else { delete laundryLine.round; u.round=null; } }   // LL_ROUND: the round shrinks as its loads go in; empty = over
   { const LG=laundryLine.log||{}; Object.keys(llOnce()).forEach(function(id){ if(Object.keys(LG).some(function(d){ return d<today&&LG[d]&&LG[d][id]; })){ delete laundryLine.once[id]; u["once/"+id]=null; } }); llStore(); }   // ☑️ washed → off the list
   llWrite(u); }
 function llMomGo(go){ if(typeof momHere==="function"&&momHere()) go(); else if(typeof kitPinGate==="function") kitPinGate(go,"The laundry line is set by Mom."); }
@@ -20219,6 +20222,7 @@ function llAskPick(keep){ const a=llAsk; llAsk=null;
   hhRender(); }
 function llMove(id,dir){ llChange(function(){ const o=llOrder(), i=o.indexOf(id), j=i+dir; if(i<0||j<0||j>=o.length) return false; const upd={}; llEnsureItems(upd);
   o.splice(j,0,o.splice(i,1)[0]); o.forEach(function(x,n){ if(laundryLine.items[x].order!==n){ laundryLine.items[x].order=n; if(!upd["items/"+x]) upd["items/"+x+"/order"]=n; } });
+  if(typeof llRoundPin==="function") llRoundPin(id,upd);   // LL_ROUND: ↑ ↓ on a load that is waiting = "this one first"
   llStore(); llWrite(upd); }); }
 // Up next = "the line starts here, today": the front of the line is cleared and `next` is this load.
 function llSetNext(id){ llChange(function(){ if(llOrder().indexOf(id)<0) return false; const upd={next:id}; llEnsureItems(upd); laundryLine.next=id;
@@ -20533,7 +20537,7 @@ function llCyEditorHTML(id){ if(llCyEdit!==id||!llCyDraft) return "";
 // 📅 the home-day chip (tap: Mon → Tue → … → Sun) and the Home days / Plain rotation switch — Mom, re-lay like any change.
 function llHomeNext(id){ llChange(function(){ if(llOrder().indexOf(id)<0) return false; const v=(llHome(id)+1)%7, u={}; llEnsureItems(u); laundryLine.items[id].home=v; if(!u["items/"+id]) u["items/"+id+"/home"]=v; llStore(); llWrite(u); }); }
 function llModeSet(m){ llChange(function(){ if(m!=="home"&&m!=="rotate"||m===llMode()) return false; const u={mode:m}; llEnsureItems(u); laundryLine.mode=m;
-  if(laundryLine.carry){ delete laundryLine.carry; u.carry=null; } if(laundryLine.credit){ delete laundryLine.credit; u.credit=null; } laundryLine.asOf=llToday(); u.asOf=laundryLine.asOf;
+  if(laundryLine.carry){ delete laundryLine.carry; u.carry=null; } if(laundryLine.credit){ delete laundryLine.credit; u.credit=null; } laundryLine.asOf=llToday(); u.asOf=laundryLine.asOf; if(laundryLine.round){ delete laundryLine.round; u.round=null; } /* LL_ROUND */
   if(m==="home"){ laundryLine.homeFrom=llToday(); u.homeFrom=laundryLine.homeFrom; } llStore(); llWrite(u); }); }   // the line starts fresh from today in the new mode
 // LL_OPENSPACE_START — "Open space goes to" (her ask 2026-10-25: "i think one time has prescedence over every few weeks but would like a
 // control like the kids cycle on schedule where i can switch the order"; her name for it: "open space goes to"; her "then go").
@@ -20550,6 +20554,84 @@ function llOpenHTML(mom){ const o=llOpenOrder(), btn=function(on,t,dis){ return 
     +o.map(function(k,n){ const K=LL_OPEN_KINDS[k]; return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:12.5px"><span style="width:16px;color:#6b6560;font-size:11px">'+(n+1)+'</span><span>'+K[0]+'</span><span style="flex:1;font-weight:700">'+K[1]+'</span>'
       +(mom?btn("llOpenMove('"+k+"',-1)","↑",n===0)+btn("llOpenMove('"+k+"',1)","↓",n===o.length-1):'')+'</div>'; }).join('')+'</div>'; }
 // LL_OPENSPACE_END
+// LL_ROUND_START — 🧺 the catch-up round (his words 2026-12-26, the laundry "all fell apart … done out of order and some things are freshly
+// done": "the arrows would mean this is how I need it to be this week or this round. The days of the week is how it would need once that
+// round is done to reorder itself … say it's Sunday and I just finished something that needs to be done on Monday, then its priority
+// wouldn't be as high … the goal is to get each thing back on its desired day"; "if we have order changed it with the arrows, then that
+// is what we currently need. But once that current loop of those things is done, then you are able to readjust it to get it closer to
+// the goal dates"; "a little thing that says … We really need to have an extra wash today to get back on track, or maybe even 2").
+// In 📅 Home days the ↑ ↓ arrows never moved a load to another day, so his new order changed nothing on the schedule. Now:
+// • 🧺 Start a catch-up round → put the loads in order with ↑ ↓ (top goes first), mark the freshly done ones, Start. The round's loads
+//   stand at the FRONT of the line in the list's order (the arrows keep working while it runs) and each laundry day takes them first.
+//   A load leaves the round once it is in the washer. The order holds until that loop is done; then the days take over by themselves.
+// • Back to its day: washed within 3 days before its day (LL_ROUND_WIN) → that day is covered, so nothing is washed twice in a row and
+//   the week after a catch-up is lighter; otherwise it is on its own day again. A freshly done load is left out, covered the same way.
+// • With no round on, ↑ ↓ on a load that is waiting behind its day puts the waiting loads in the list's order (llRoundPin).
+// • The note: when loads are behind and won't fit today, the card says an extra wash today (or 2) would help — a suggestion with a
+//   button, never added silently. A yes is for that day only: laundryLine/more/<iso> = 1|2, on top of that day's cap.
+// laundryLine/round = {from:<iso>, left:[ids not yet washed]}; credit/<id> = "r:<iso>" (a dated cover, like the 💦 "w:").
+// Mom-gated (llMomGo); targeted writes through llWrite (dry-run inert). Only in 📅 Home days; 🔁 Plain rotation clears a round.
+const LL_MORE_MAX=2, LL_ROUND_WIN=3;
+let llRoundEd=null;   // the set-up box, on this device only: {skip:{<id>:true}}
+function llRoundRaw(){ const R=laundryLine&&laundryLine.round; return (R&&typeof R==="object"&&llMode()==="home")?R:null; }
+function llMoreOn(iso){ const v=parseInt(laundryLine&&laundryLine.more&&laundryLine.more[iso],10); return (v>0&&v<=LL_MORE_MAX)?v:0; }
+// How many extra washes today would help: the loads behind their day that today has no room for — 1 as a rule, 2 when 3 or more are behind.
+function llMoreBehind(){ if(llMode()!=="home"||llNowMin()>=LL_SWEEP_MIN) return 0; const t=llToday(), b=llBreakOn(t); if(b&&!b.run) return 0; const R=llProjectNow(2), on=R[0].loads, line=llLineOrder(t);
+  return llStateAt(llAddDays(t,1)).state().carry.filter(function(id){ return line.indexOf(id)>=0&&on.indexOf(id)<0; }).length; }
+function llMoreSet(n){ llMomGo(function(){ const t=llToday(), v=Math.max(0,Math.min(LL_MORE_MAX,parseInt(n,10)||0)); if(v===llMoreOn(t)) return; const u={}; llEnsureItems(u);
+  laundryLine.more=laundryLine.more||{}; if(v) laundryLine.more[t]=v; else delete laundryLine.more[t]; u["more/"+t]=v||null; llStore(); llWrite(u); hhRender(); }); }   // his own yes for today — no "re-lay today?" question
+function llMoreNoteHTML(mom){ if(llMode()!=="home") return ""; const t=llToday(), on=llMoreOn(t), bh=llMoreBehind(), b=function(n,tx){ return '<button onclick="llMoreSet('+n+')" style="padding:4px 9px;border-radius:9px;border:1.5px solid #b45309;background:#fff;color:#b45309;font-size:11.5px;font-weight:800;cursor:pointer">'+tx+'</button>'; };
+  if(!on&&!bh) return ""; const want=bh>=3?2:1;
+  return '<div style="margin:0 12px 8px;padding:7px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:11.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+    +(on?'<span style="flex:1;min-width:150px"><b>'+on+' extra wash'+(on===1?'':'es')+' today</b> to get back on track.'+(bh?' '+bh+' load'+(bh===1?' is':'s are')+' still behind.':'')+'</span>'+(mom?((on<LL_MORE_MAX&&bh)?b(on+1,"＋ 1 more"):'')+b(0,"↩ Not today"):'')
+        :'<span style="flex:1;min-width:150px"><b>'+bh+' load'+(bh===1?' is':'s are')+' behind.</b> '+(want===2?'2 extra washes':'An extra wash')+' today would help get back on track.</span>'+(mom?b(1,"＋ 1 extra today")+(bh>=2?b(2,"＋ 2 extra today"):''):''))+'</div>'; }
+// The round's loads take the front of the line, in the list's order (called once per fold, on the saved carry).
+function llRoundSeat(Q){ const R=llRoundRaw(); if(!R||!Q.home) return; const o=llOrder(), left=llArr(R.left).filter(function(id,i,a){ return Q.q.indexOf(id)>=0&&a.indexOf(id)===i; });
+  left.sort(function(a,b){ return o.indexOf(a)-o.indexOf(b); }); Q.rleft=left; Q.q=left.concat(Q.q.filter(function(id){ return left.indexOf(id)<0; })); }
+// What the round still has to wash right now (today's washes already out), in order.
+function llRoundLeftNow(){ const R=llRoundRaw(); if(!R) return []; const o=llOrder(), st=llLog(llToday()); return llArr(R.left).filter(function(id){ return o.indexOf(id)>=0&&st.indexOf(id)<0; }).sort(function(a,b){ return o.indexOf(a)-o.indexOf(b); }); }
+function llRoundOn(){ return llRoundLeftNow().length>0; }
+// The last day a load went in, within the last week ("" = not known to the app).
+function llRoundLast(id){ const t=llToday(); for(let d=0;d<7;d++){ const iso=llAddDays(t,-d); if(llLog(iso).indexOf(id)>=0) return iso; } return ""; }
+function llRoundOpen(){ llMomGo(function(){ if(llMode()!=="home") return; const sk={}, t=llToday(); llLineOrder(t).forEach(function(id){ const l=llRoundLast(id); if(l&&l>=llAddDays(t,-(LL_ROUND_WIN-1))) sk[id]=true; });
+  llRoundEd={skip:sk}; hhRender(); }); }
+function llRoundCancel(){ llRoundEd=null; hhRender(); }
+function llRoundSkip(id){ if(!llRoundEd) return; if(llRoundEd.skip[id]) delete llRoundEd.skip[id]; else llRoundEd.skip[id]=true; hhRender(); }
+function llRoundStart(){ const ed=llRoundEd; if(!ed) return; llChange(function(){ if(llMode()!=="home") return false; const t=llToday(), u={}; llEnsureItems(u);
+  const fresh=llHomeFresh(), s=llStateAt(t).state(), line=llLineOrder(t), mem=line.filter(function(id){ return !ed.skip[id]; }), out=line.filter(function(id){ return !!ed.skip[id]; }); if(!mem.length) return false;
+  const carry=mem.concat(s.carry.filter(function(id){ return mem.indexOf(id)<0&&out.indexOf(id)<0; })), cr=Object.assign({},s.credit);
+  mem.forEach(function(id){ delete cr[id]; }); out.forEach(function(id){ if(!cr[id]) cr[id]="r:"+(llRoundLast(id)||t); });   // freshly done: its own day within 3 days is covered
+  laundryLine.carry=carry; laundryLine.next=s.next; laundryLine.asOf=t; if(Object.keys(cr).length) laundryLine.credit=cr; else delete laundryLine.credit;
+  laundryLine.round={from:t,left:mem.slice()}; if(fresh){ laundryLine.homeFrom=t; u.homeFrom=t; }
+  u.carry=carry; u.next=s.next; u.asOf=t; u.credit=Object.keys(cr).length?cr:null; u.round=laundryLine.round; llRoundEd=null; llStore(); llWrite(u);
+  if(typeof mwToast==="function") mwToast("🧺 Catch-up round started — "+mem.length+" load"+(mem.length===1?"":"s")+", top first"); }); }
+// ↑ ↓ with no round on (his words 2026-12-26: the day "is not set in stone. That's the goal day, and this is where the arrows could help …
+// We need to do this one first"): if the moved load is one of the loads waiting at the front, the waiting loads take the list's order from
+// here on — a round over just those loads, no extra loads a day. A load that is not waiting only changes its place in the list, as before.
+function llRoundWaiting(){ if(llMode()!=="home"||llHomeFresh()) return []; const t=llToday(), line=llLineOrder(t), st=llLog(t); return llStateAt(t).state().carry.filter(function(id){ return line.indexOf(id)>=0&&st.indexOf(id)<0; }); }
+function llRoundPin(id,u){ if(llMode()!=="home"||llHomeFresh()||llRoundRaw()||llRoundEd) return; const t=llToday(), s=llStateAt(t).state(), line=llLineOrder(t), W=s.carry.filter(function(x){ return line.indexOf(x)>=0; });
+  if(W.length<2||W.indexOf(id)<0) return; const o=llOrder(), S=W.slice().sort(function(a,b){ return o.indexOf(a)-o.indexOf(b); }); if(S.join()===W.join()) return;
+  const carry=S.concat(s.carry.filter(function(x){ return S.indexOf(x)<0; })); laundryLine.carry=carry; laundryLine.next=s.next; laundryLine.asOf=t; if(Object.keys(s.credit).length) laundryLine.credit=s.credit; else delete laundryLine.credit;
+  laundryLine.round={from:t,left:S}; u.carry=carry; u.next=s.next; u.asOf=t; u.credit=Object.keys(s.credit).length?s.credit:null; u.round=laundryLine.round; }
+// End it early: the loads still waiting stay at the front as missed loads, in that order; the days take over.
+function llRoundEnd(){ llChange(function(){ if(!(laundryLine&&laundryLine.round)) return false; const t=llToday(), s=llStateAt(t).state(), u={round:null,carry:s.carry.length?s.carry:null,next:s.next,asOf:t,credit:Object.keys(s.credit).length?s.credit:null};
+  laundryLine.carry=s.carry; laundryLine.next=s.next; laundryLine.asOf=t; if(u.credit) laundryLine.credit=s.credit; else delete laundryLine.credit; delete laundryLine.round; llStore(); llWrite(u); }); }
+function llRoundTag(id){ if(llRoundEd) return ""; const L=llRoundLeftNow(), i=L.indexOf(id); return i<0?"":' <span style="color:#b45309;font-size:11px">🧺 catch-up '+(i+1)+'</span>'; }
+function llRoundRowChip(id,btn){ if(!llRoundEd||llWith(id)) return ""; const sk=!!llRoundEd.skip[id], l=llRoundLast(id);
+  return btn("llRoundSkip('"+id+"')",sk?"✗ Freshly done — left out":"✓ In this round")+(l?'<span style="font-size:10.5px;color:#6b6560;align-self:center">washed '+LL_DL[llDow(l)]+'</span>':''); }
+function llRoundBarHTML(mom){ if(llMode()!=="home") return ""; const A=llAll(), b=function(on,t,solid){ return '<button onclick="'+on+'" style="padding:5px 10px;border-radius:9px;border:1.5px solid '+(solid?'#b45309':'#cbd5e1')+';background:'+(solid?'#b45309':'#fff')+';color:'+(solid?'#fff':'#475569')+';font-size:11.5px;font-weight:800;cursor:pointer">'+t+'</button>'; };
+  const more=(typeof llMoreNoteHTML==="function")?llMoreNoteHTML(mom):"";
+  if(llRoundEd&&mom) return '<div style="margin:0 12px 8px;padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:12px;font-weight:800;margin-bottom:3px">🧺 Set up a catch-up round</div>'
+    +'<div style="font-size:11px;color:#6b6560;margin-bottom:6px">Put the loads in the order you need them with ↑ ↓ — the top one goes first. Tap a load that was just washed to leave it out. When the round is done, every load goes back to its own day.</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+b("llRoundStart()","Start the round",true)+b("llRoundCancel()","Cancel")+'</div></div>';
+  const L=llRoundLeftNow();
+  if(L.length) return '<div style="margin:0 12px 8px;padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:12px;font-weight:800;margin-bottom:3px">🧺 Catch-up round — '+L.length+' load'+(L.length===1?'':'s')+' to go</div>'
+    +'<div style="font-size:11px;color:#6b6560;margin-bottom:6px">Next, in this order: '+L.map(function(id){ return esc(llShort(A[id])); }).join(', ')+'. ↑ ↓ change the order. When these are in, every load goes back to its own day.</div>'
+    +(mom?'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+b("llRoundEnd()","End the round")+'</div>':'')+'</div>'+more;
+  const Wt=llRoundWaiting();   // nothing set by hand: the app's own order for what is behind
+  return more+((Wt.length||mom)?'<div style="padding:0 12px 8px;font-size:11px;color:#6b6560">'+(Wt.length?'<div style="margin-bottom:5px"><b style="color:#b45309">Behind its day:</b> '+Wt.map(function(id){ return esc(llShort(A[id])); }).join(', ')+' — next, in this order.'+(mom&&Wt.length>1?' ↑ ↓ on one of them puts it first.':'')+'</div>':'')
+    +(mom?'<button onclick="llRoundOpen()" style="padding:5px 10px;border-radius:9px;border:1.5px solid #b45309;background:#fff;color:#b45309;font-size:11.5px;font-weight:800;cursor:pointer">🧺 Start a catch-up round</button> <span>Everything out of order? Pick the order for one round; the days take over after.</span>':'')+'</div>':''); }
+// LL_ROUND_END
 // ＋ / ✎ / ✕ everywhere on the line (step 2, her ask 2026-10-17: "add buttons to add to like the lineup and add to the one-time list
 // um, and add anything, anywhere there's not add buttons so that way I can customize"). Mom only; every write one path.
 let llAddOpen="", llEdId="";   // llAddOpen: "load" | "once" | ""; llEdId: the load / extra with its ✎ open
@@ -20872,13 +20954,14 @@ function llCardHTML(noGrid){
   let h='<div style="background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px;overflow:hidden"><div style="padding:9px 12px 2px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px"><span style="flex:1">🧺 The laundry line</span>'+((mom||(typeof _kioskD==="function"&&_kioskD()))?llMomSickBtn():'')+'</div>'
     +'<div style="padding:0 12px 6px;font-size:11px;color:var(--muted)">'+(llMode()==="home"?'Each load has a home day. On a caught-up week it goes on its day; anything missed waits at the front, in order, and fills the caps first.':'The loads keep their order and go round again. Each day fills to its cap.')+' A load counts once it\'s in the washer; one not started by 8 PM stays at the front and everything behind it slides a day. A load washed ahead of its day goes over that day\'s cap, so nothing else moves.</div>';
   if(mom){ const md=llMode(), mb=function(m,t){ return '<button onclick="llModeSet(\''+m+'\')" style="padding:3px 9px;border-radius:8px;border:1.5px solid '+(md===m?'#2563eb':'#cbd5e1')+';background:'+(md===m?'#2563eb':'#fff')+';color:'+(md===m?'#fff':'#475569')+';font-size:11px;font-weight:700;cursor:pointer">'+t+'</button>'; };
-    h+='<div style="display:flex;gap:5px;padding:0 12px 8px">'+mb("home","📅 Home days")+mb("rotate","🔁 Plain rotation")+'</div>'; }   // 📅 HOME DAYS: her switch
+    h+='<div style="display:flex;gap:5px;padding:0 12px 8px">'+mb("home","📅 Home days")+mb("rotate","🔁 Plain rotation")+'</div>'; }
+  if(typeof llRoundBarHTML==="function") h+=llRoundBarHTML(mom);   // LL_ROUND   // 📅 HOME DAYS: her switch
   { const ask=llCoverAskHTML(); if(ask&&(mom||(typeof _kioskD==="function"&&_kioskD()))) h+='<div style="padding:0 12px 8px">'+ask+'</div>'; }   // 👤 who's doing it
   // the order
   if(mom) h+='<div style="display:flex;justify-content:flex-end;padding:0 12px 6px"><button onclick="llAddToggle(\'load\')" style="padding:3px 10px;border-radius:8px;border:1.5px solid #2563eb;background:'+(llAddOpen==="load"?'#2563eb':'#fff')+';color:'+(llAddOpen==="load"?'#fff':'#1d4ed8')+';font-size:11.5px;font-weight:800;cursor:pointer">'+(llAddOpen==="load"?'Cancel':'＋ Add a load')+'</button></div>'+llAddLoadHTML();
   o.forEach(function(id,n){ const x=it[id], up=id===nx;
-    h+='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:5px 12px;border-top:1px solid #eef2f0;font-size:12.5px;'+(up?'background:#f0fdf4':'')+'"><span style="width:16px;color:#6b6560;font-size:11px">'+(n+1)+'</span><span>'+esc(x.emoji||'🧺')+'</span><span style="flex:1;min-width:130px;font-weight:700">'+esc(x.label)+(up?' <span style="color:#16a34a;font-size:11px">▶ up next</span>':'')+'</span>'
-      /*DONEON*/+(typeof doneOnBtn==="function"?doneOnBtn("lli",id):'')/*DONEON_*/+(mom?'<span style="display:flex;gap:4px;flex-wrap:wrap;margin-left:auto">'+(llWith(id)?btn("llEdToggle('"+id+"')","🔗 with "+esc(llShort(it[llWith(id)]))):(llMode()==="home"?btn("llHomeNext('"+id+"')","📅 "+LL_DL[llHome(id)]):''))+btn("llEdToggle('"+id+"')","✎")+btn("llDoerNext('"+id+"')","👤 "+esc(llName(llDoer(id))))+llWhenChip(id,btn)+llCyChip(id,btn)+btn("llMove('"+id+"',-1)","↑",n===0)+btn("llMove('"+id+"',1)","↓",n===o.length-1)+((up||llMode()==="home"||llWith(id))?'':btn("llSetNext('"+id+"')","Up next"))
+    h+='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:5px 12px;border-top:1px solid #eef2f0;font-size:12.5px;'+(up?'background:#f0fdf4':'')+'"><span style="width:16px;color:#6b6560;font-size:11px">'+(n+1)+'</span><span>'+esc(x.emoji||'🧺')+'</span><span style="flex:1;min-width:130px;font-weight:700">'+esc(x.label)+(up?' <span style="color:#16a34a;font-size:11px">▶ up next</span>':'')+((typeof llRoundTag==="function")?llRoundTag(id):'')+'</span>'
+      /*DONEON*/+(typeof doneOnBtn==="function"?doneOnBtn("lli",id):'')/*DONEON_*/+(mom?'<span style="display:flex;gap:4px;flex-wrap:wrap;margin-left:auto">'+(llWith(id)?btn("llEdToggle('"+id+"')","🔗 with "+esc(llShort(it[llWith(id)]))):(llMode()==="home"?btn("llHomeNext('"+id+"')","📅 "+LL_DL[llHome(id)]):''))+btn("llEdToggle('"+id+"')","✎")+btn("llDoerNext('"+id+"')","👤 "+esc(llName(llDoer(id))))+llWhenChip(id,btn)+llCyChip(id,btn)+btn("llMove('"+id+"',-1)","↑",n===0)+btn("llMove('"+id+"',1)","↓",n===o.length-1)+((typeof llRoundRowChip==="function")?llRoundRowChip(id,btn):'')+((up||llMode()==="home"||llWith(id))?'':btn("llSetNext('"+id+"')","Up next"))
         +(llWith(id)?'':tb.indexOf(id)>=0&&ts.indexOf(id)<0?btn("llBump('"+id+"')","↩ Unbump"):tov.indexOf(id)>=0&&ts.indexOf(id)<0?btn("llOverToggle('"+id+"')","↩ Unbump"):(tl.indexOf(id)<0?btn("llBumpAskOpen('"+id+"')","⏫ Today"):''))+'</span>':'')+((mom&&typeof llBumpAskHTML==="function")?llBumpAskHTML(id):'')+(mom?llCyEditorHTML(id)+llEdLoadHTML(id):'')+'</div>'; });   // ➕ LL_OVER: ⏫ Today asks Instead / Extra
   // caps per weekday
   h+='<div style="padding:8px 12px;border-top:1px solid #eef2f0"><div style="font-size:11.5px;font-weight:800;margin-bottom:5px">Loads a day (cap)</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
