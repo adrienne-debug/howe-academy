@@ -22800,13 +22800,23 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // 5th grade and up (Adrienne 2026-12-26, "5th to 6th what do we need to do to get it higher"; the walk again as a new
   // 5th–6th grade family the same day: a 5th grader's page asked "Draw 2 rows of 3 dots" and the fact family for 4, 9 and 13).
   // In a 5th–6th or 7th–8th library notebook, for a child on stage 8 or higher, the week also leaves out the three asks drawn
-  // for a 2nd and 3rd grader: 🔺 Fact family, ⬛ Rows and 🍪 Share it. 🦘 Count by and the Numbers to 1,000 asks stay as the
-  // look back. If that cannot fill the week, the week is drawn by the 3rd–4th rule above, and if that cannot either, as it was.
+  // for a 2nd and 3rd grader: 🔺 Fact family, ⬛ Rows and 🍪 Share it. If that cannot fill the week, the week is drawn by
+  // the 3rd–4th rule above, and if that cannot either, as it was.
+  // 🦘 Count by goes too (Adrienne 2026-12-27, "lets get the number up by doing those fixes in notebooks"; the walk after the
+  // batch: a brand-new 5th grader's page still had "Count by 5s. Fill in the boxes." and "Count by 10s." beside "Shade ³⁄₁₀ of
+  // the hundred square. What percent is that?"). It was the one look back left, read from the × tables of stage 7, and two of
+  // the week's five days went to it. So that week is all stage 8's own work (fractions, decimals and percents, squares, primes,
+  // powers, below zero, units), unless Mom has put the Numbers to 1,000 pack on for the child: its asks come from a pack that
+  // is on, so they stay. A 5th grader placed on stage 7 keeps Count by: the × tables are that child's drill.
+  // 4th grade (the same day, the check of the other grades; the coordinator's go, hers to say no to): a brand-new 4th grader
+  // starts on stage 7 beside the 3rd grader, and the page looked back at the + − facts, "Write the fact family for 1, 4 and 5".
+  // In a 3rd–4th library notebook whose child is in 4th grade (ctx.grade), the week leaves 🔺 Fact family out: rows, sharing
+  // and counting by, the × ÷ work of the stage, fill it. A 3rd grader keeps the fact families. Not enough without → as above.
   var MPG_LIB = null;                                       // the band of the library notebook being built
   var MPG_BANDS = { "3-4": 1, "5-6": 1, "7-8": 1 };
   var MPG_PICTURE = { draw: 1, hop: 1 };                    // stage 6's asks drawn for a 1st grader
   var MPG_OLDER_BANDS = { "5-6": 1, "7-8": 1 };
-  var MPG_OLDER = { family: 1, array: 1, share: 1 };        // stage 6 and 7 asks drawn for a 2nd and 3rd grader
+  var MPG_OLDER = { family: 1, array: 1, share: 1, skip: 1 };   // stage 6 and 7 asks drawn for a 2nd and 3rd grader
   function mpgYoung(K) { var st = (K && K.stages) || [1, 99]; return !!K && ((K.own !== true && st[0] < 6) || MPG_PICTURE[K.id] === 1); }
   // (each hook-up waits on what it wraps, so a test that cuts the page library out still loads this file)
   if (typeof nbLibGen === "function" && typeof lbMpWeek === "function" && typeof mpWeek === "function") {
@@ -22821,6 +22831,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (play && !(lv >= 1)) lv = parseInt(play.stage, 10);
       if (!xpOk || !MPG_BANDS[MPG_LIB] || !(lv >= 7)) return mpgWeek0(ctx, days, kid, wn, xpOk);
       var all = MP_KINDS, w = null, want = Math.min((Array.isArray(days) ? days : []).length, MP_MOST);
+      if (MPG_LIB === "3-4" && parseInt(String((ctx && ctx.grade) || ""), 10) === 4) {   // 4th grade: no + − fact family
+        MP_KINDS = all.filter(function (K) { return !mpgYoung(K) && !(K && K.id === "family"); });
+        try { w = mpgWeek0(ctx, days, kid, wn, xpOk); } finally { MP_KINDS = all; }
+        if (w && Array.isArray(w.asks) && w.asks.length >= want) return w;
+        w = null;
+      }
       if (MPG_OLDER_BANDS[MPG_LIB] && lv >= 8) {
         MP_KINDS = all.filter(function (K) { return !mpgYoung(K) && !(K && MPG_OLDER[K.id] === 1); });
         try { w = mpgWeek0(ctx, days, kid, wn, xpOk); } finally { MP_KINDS = all; }
