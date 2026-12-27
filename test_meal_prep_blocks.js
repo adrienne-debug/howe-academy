@@ -15,7 +15,7 @@ const LTIMES=src.slice(src.indexOf("// 🧺 LAUNDRYTIMES (her ask"), src.indexOf
 const MS=cut("// MOMSCHED_LAUNDRY_START","// MOMSCHED_LAUNDRY_END");
 const MP=cut("// MEALPREP_BLOCK_START","// MEALPREP_BLOCK_END");
 const KIT=[line("kitPrepMins"),fn("kitWhenMin"),fn("kitWhenLabel"),fn("kitIsoPlus"),cut("// KITSIDES_START","// KITSIDES_END"),fn("kitPlanFor"),fn("kitPrepSteps"),fn("kitDuePrepHTML"),
-  fn("kitDuePrep"),fn("kitMarkPrep"),fn("_kitEditMealGo"),fn("_kitStash"),fn("kitAddPrepRow"),fn("kitSaveMeal"),fn("kitEditorHTML")].join("\n");
+  fn("kitDuePrep"),fn("kitMarkPrep"),fn("_kitEditMealGo"),fn("_kitStash"),fn("kitAddPrepRow"),src.slice(src.indexOf("// KITKEEPREC_START"),src.indexOf("// KITKEEPREC_END")),fn("kitSaveMeal"),fn("kitEditorHTML")].join("\n");
 const H=(h,m)=>h*60+(m||0);
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const TODAY=iso(new Date()), TOM=iso(new Date(new Date().setDate(new Date().getDate()+1)));
@@ -78,7 +78,7 @@ console.log("── how long, in the meal editor ──");
   ok("…a blank box → 10", T.run("kitEditPrep[2].mins")===10);
   T.ctx.inputs["kit-name"]={value:"Tacos"}; T.run("kitSaveMeal()");
   const w=T.writes.find(x=>x[1]==="kitchen/meals/old");
-  ok("💾 Save writes each step with its minutes (one targeted meal write)", w&&w[0]==="set"&&JSON.stringify(w[2].prep.map(s=>s.mins))==="[10,25,10]", w&&w[2].prep);
+  ok("💾 Save writes each step with its minutes (one targeted meal write)", w&&(w[0]==="update"||w[0]==="set")&&JSON.stringify(w[2].prep.map(s=>s.mins))==="[10,25,10]", w&&w[2].prep);
 }
 { const T=mk({meals,plan});
   ok("kitPrepSteps carries mins (15 given, 10 when the meal never said)", JSON.stringify(T.run("kitPrepSteps('"+TODAY+"').map(s=>s.mins)"))==="[15,10]");
