@@ -2583,6 +2583,7 @@ function lgDayData(kid,k){
         else { r.c=0; r.ic=D.k===0?"○":"✖"; r.note+=D.k===0?" · not done yet":" · not done"; }
         if(typeof lgAmzRow==="function") lgAmzRow(r,kid,D,it);   // LEDGERAMZ (C4)
         if(typeof lgSbRow==="function") lgSbRow(r,kid,D,"a:"+it.id);   // ↩ LEDGERSB
+        if(typeof kalLgRow==="function") kalLgRow(r,slot,kid,D,"a:"+it.id,"lgDraw()");   // ✓ CHECKALL: ✓ Done, who ticked it
         rows.push(r); });
       if(slot==="morning"&&typeof lgAmzLost==="function") lgAmzLost(rows,kid,D);   // LEDGERAMZ
       steps.forEach(function(st,i){ if(!st||(D.prev&&st.house)) return; let r=lgRow(slot,kid,D,i,st); if(typeof lgXRow==="function") r=lgXRow(r,slot,kid,D,i,st);   // ➖ LEDGERX (L3): Excuse / Undo on the row
@@ -2590,6 +2591,7 @@ function lgDayData(kid,k){
         if(!r) return;
         if(D.prev&&st.rot) r.nm="🔄 a job that takes turns";   // last week's turn is not worked out again here (rtApplyRot reads this week's dates)
         if(typeof lgSbRow==="function") lgSbRow(r,kid,D,"s:"+slot+":"+i);   // ↩ LEDGERSB (L5): Send back / what it did
+        if(typeof kalLgRow==="function") kalLgRow(r,slot,kid,D,"s:"+slot+":"+i,"lgDraw()");   // ✓ CHECKALL
         rows.push(r); });
       if(typeof lgSbMore==="function") lgSbMore(rows,kid,D,slot);   // ↩ LEDGERSB: a row sent back from a day it was not due
       const b=lgBonus(kid,m[D.wk+"_"+D.dn+"_"+kid+"_"+slot],"🏁","List complete bonus"); if(b) rows.push(b);
@@ -2621,10 +2623,10 @@ function lgRowHTML(r){
   return '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;border-bottom:1px solid #f3f4f6;font-size:13px'+(r.c===0||r.ic==="➖"?';color:#6b7280':'')+'">'
     +'<span style="width:18px;text-align:center;flex-shrink:0">'+r.ic+'</span><span style="flex:1 1 180px;min-width:0">'+nm+(r.note?' <span style="font-size:11.5px;color:#6b7280">'+esc(r.note)+'</span>':'')+'</span>'
     +(r.pts?'<span style="font-weight:800;color:#b45309;white-space:nowrap">+'+lgStar(r.pts)+'</span>':(r.c===0&&r.want?'<span style="color:#9ca3af;white-space:nowrap">'+lgStar(r.want)+'</span>':''))
-    +(r.ts?'<span style="font-size:10.5px;color:#9ca3af;white-space:nowrap">'+esc(String(r.ts).replace(/\s+[A-Z][a-z]{2} \d{1,2}$/,""))+'</span>':'')+(r.sbH||'')+(r.xH||'')+(r.gbH||'')+'</div>'; }   // the time: the stamp's date is the day on screen
+    +(r.ts?'<span style="font-size:10.5px;color:#9ca3af;white-space:nowrap">'+esc(String(r.ts).replace(/\s+[A-Z][a-z]{2} \d{1,2}$/,""))+'</span>':'')+(r.tkH||'')/* CHECKALL */+(r.sbH||'')+(r.xH||'')+(r.gbH||'')+'</div>'; }   // the time: the stamp's date is the day on screen
 function lgListsHTML(x,kid){
   let h='';
-  x.lists.forEach(function(L){ h+='<div style="margin-top:9px;font-size:12.5px;font-weight:800;color:#374151">'+L.title+(L.tot?' <span style="font-weight:700;color:#9ca3af">'+L.done+' of '+L.tot+'</span>':'')+'</div>'+L.rows.map(lgRowHTML).join(''); });
+  x.lists.forEach(function(L){ h+='<div style="margin-top:9px;font-size:12.5px;font-weight:800;color:#374151">'+((typeof kalAllBtn==="function"&&!x.D.prev)?(function(b){ return b?'<span style="float:right">'+b+'</span>':''; })(kalAllBtn(kid,L.slot,x.D.dn,"lgDraw()",1)):'')/* CHECKALL */+L.title+(L.tot?' <span style="font-weight:700;color:#9ca3af">'+L.done+' of '+L.tot+'</span>':'')+'</div>'+L.rows.map(lgRowHTML).join(''); });
   if(x.gone.length) h+='<div style="margin-top:9px;font-size:12.5px;font-weight:800;color:#374151">Gone from '+esc(lgName(kid))+'\'s list '+(x.D.k===0?'this morning':'that morning')+'</div>'+x.gone.map(lgRowHTML).join('');
   return h||'<div style="font-size:13px;color:#6b7280;padding:12px 2px">Nothing was on '+esc(lgName(kid))+'\'s lists this day.</div>'; }
 function lgFar(why){ return '<div style="font-size:13px;color:#6b7280;padding:12px 2px">'+why+'</div>'; }
@@ -2632,7 +2634,7 @@ const LG_FAR="Only this week and last week are on this device.", LG_NOTYET="Last
 function lgDayHTML(kid,k){
   const x=lgDayData(kid,k); if(x.none) return lgFar(LG_FAR); if(x.notYet) return lgFar(LG_NOTYET);
   const lbl=k===0?"Today":k===-1?"Yesterday":lgDate(x.D.iso,true);
-  return '<div style="font-size:13.5px;padding:6px 2px 2px"><b>'+lbl+':</b> '+lgSum(x,k===0)+'</div>'+lgListsHTML(x,kid); }
+  return '<div style="font-size:13.5px;padding:6px 2px 2px"><b>'+lbl+':</b> '+lgSum(x,k===0)+'</div>'+lgListsHTML(x,kid)+(typeof lgKalFoot==="function"?lgKalFoot(kid,x.D):'')/* CHECKALL */; }
 // This week = Sunday … today (or last week's Sunday … Saturday): every day's rows under its date, the week's totals on top
 function lgWeekHTML(kid){
   const t=lgNow(), last=lgDay(lgOff)&&lgDay(lgOff).prev, a=last?-(t+8):-(t+1), b=last?-(t+2):0, days=[], tot={earned:0,short:0,open:0,held:0,taken:0};
@@ -2670,6 +2672,12 @@ function lgClose(){ const o=document.getElementById("lg-pop"); if(o) o.remove();
 function lgShow(){ if(!((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()))) return; if(SL_KIDS.indexOf(lgKid)<0) lgKid=SL_KIDS[0]; lgOff=0; lgWeek=false; lgAt=""; lgDraw(); }
 function lgGo(kid,k,w){ if(kid&&SL_KIDS.indexOf(kid)>=0) lgKid=kid; if(k!=null) lgOff=Math.max(lgMin(),Math.min(0,k)); if(w!=null) lgWeek=!!w; lgDraw(); }
 // LEDGERVIEW_END
+// LGKAL_START — CHECKALL: the 📒 Ledger's side of ✓ Check all (index.html's CHECKALL block draws the buttons on its rows and lists)
+// ↩ Send back tapped in a Kids today pop-up: the ledger on that child and day, its question open on that job (no job: just the day)
+function lgAskAt(kid,d,ref){ lgShow(); lgSbAsk=ref?kid+"|"+activeWk()+"|"+d+"|"+ref:""; lgGo(kid,_rtPos(DAYS_ALL.indexOf(d))-lgNow(),0); }
+// Under today's lists: the way to the pop-up that sends what is left to the next morning
+function lgKalFoot(kid,D){ if(!D||D.k!==0||typeof kalOk!=="function"||!kalOk()||typeof amRest!=="function") return ''; const L=_kalNoRead(function(){ return amRest(kid,D.dn); }); return L.length?'<div style="margin-top:12px"><button onclick="lgClose();boardStatPop(\''+kid+'\',\''+L[0].slot+'\',\''+D.dn+'\')" style="width:100%;padding:8px 10px;border-radius:9px;border:1.5px solid #fde68a;background:#fffbeb;color:#92400e;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">🌅 Send unfinished jobs to the next morning ('+L.length+')</button></div>':''; }
+// LGKAL_END
 // LEDGERGB_START — ⭐ Give stars back on a 📒 Ledger row (DESIGN_chore_ledger_2026-11-21 §3, slice L2; her "go" 2026-11-21). Her words
 // 11/21: "adjust if there was mistakes and say like, no, let's don't take that away for this one". A row whose tick paid less than the
 // chore's stars because it was late (CHOREFALL: "paid 6 of 10 ⭐ · due Tue") gets one button. One tap pays the missing stars as ONE plus

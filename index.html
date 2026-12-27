@@ -12349,13 +12349,15 @@ function boardStatPop(kid,slot,d){
       (isStars?'':'<span'+((_tapOk&&r.i!=null&&!r.wv)?' onclick="event.stopPropagation();mdKidTick(\''+slot+'\',\''+kid+'\',\''+_d+'\','+r.i+');boardStatPop(\''+kid+'\',\''+slot+'\',\''+_d+'\')" style="width:20px;text-align:center;cursor:pointer"':' style="width:20px;text-align:center"')+'>'+(r.done?"✅":r.wv?"–":"○")+'</span>')+   // LISTS_TAP; KIDROWS2: a waved row has no tick
       '<span style="flex:1;min-width:0;'+(r.done?'':'color:var(--muted)')+(r.wv?';text-decoration:line-through':'')+'">'+esc(r.lab)+((r.late>0&&!r.done&&!r.wv)?((typeof rtWaitAsBefore==="function"&&rtWaitAsBefore(r.hs))?'<span class="rt-late">'+r.late+' day'+(r.late>1?'s':'')+' late</span>':(_note?'<span style="font-size:10.5px;font-weight:700;color:#6b7280;margin-left:6px;white-space:nowrap">'+rtWaitNote(r.late,r.hs)+((r.pay!==((r.hs&&r.hs.pts)||0))?' \u00b7 pays '+r.pay+' of '+r.hs.pts+' ⭐':'')+'</span>':'')):'')+((r.dly&&_note&&!r.done&&!r.wv)?'<span style="font-size:10.5px;font-weight:700;color:#6b7280;margin-left:6px;white-space:nowrap">'+r.dly+'</span>':'')+'</span>'+   // CHOREDAILY: "missed 2 days · pays 8 of 10 ⭐"; CHOREWAIT: 3+ a week: the red tag, as before; other waiting rows: Mom's note ("from Tue · day 2 of 2"), a kid's screen nothing
       (r.amt!=null?'<span style="font-weight:800;color:'+(r.amt<0?"#b91c1c":"#b45309")+';white-space:nowrap">'+(r.amt<0?"−"+(-r.amt):"+"+r.amt)+' ⭐</span>':'')+
-      (r.ts?'<span style="font-size:10.5px;color:var(--muted);white-space:nowrap">'+esc(r.ts)+'</span>':'')+
+      ((typeof kalTs==="function"&&kalTs(r,slot,kid,_d))||/* CHECKALL */(r.ts?'<span style="font-size:10.5px;color:var(--muted);white-space:nowrap">'+esc(r.ts)+'</span>':''))+
+      ((typeof kalRowHTML==="function")?kalRowHTML(r,slot,kid,_d):'')+   // ✓ CHECKALL: who ticked it, ↩ Send back
       ((_waveOk&&r.i!=null&&!r.done)?kr2WaveBtnHTML(slot,kid,_d,r.i,!!r.wv):'')+((typeof amPopBtnsHTML==="function")?amPopBtnsHTML(r,slot,kid,_d,_tapOk):'')+(typeof hcGoBtn==="function"?hcGoBtn(r.hs):'')+'</div>').join('')   // KIDROWS2: ✕ today / undo
     :'<div style="font-size:12px;color:var(--muted);padding:8px 2px">'+(isStars?"no stars yet today":"nothing due today")+'</div>';
   const html='<div id="board-stat-pop" onclick="boardStatPopClose()" style="position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px">'+
     '<div onclick="event.stopPropagation()" style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:75vh;overflow:auto;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,0.3)">'+
     '<div style="display:flex;align-items:center;margin-bottom:8px"><div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:16px;flex:1">'+cap(kid)+' — '+title+' <span style="color:var(--muted);font-size:13px">('+hdrCount+')</span></div>'+
-    '<button onclick="boardStatPopClose()" style="border:none;background:#f3f4f6;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer">✕</button></div>'+((SL_SLOTS.indexOf(slot)>=0&&day===_todayDay&&typeof lsFourHTML==="function")?lsFourHTML(kid,"margin:-2px 0 6px"):"")+inner+((_tapOk&&typeof amPopFootHTML==="function")?amPopFootHTML(kid,slot,_d):'')+'</div></div>';   // SENDAM: 🌅 Send all
+    ((typeof kalAllBtn==="function")?kalAllBtn(kid,slot,_d,"boardStatPop('"+kid+"','"+slot+"','"+_d+"')"):'')+   // ✓ CHECKALL
+    '<button onclick="boardStatPopClose()" style="border:none;background:#f3f4f6;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer">✕</button></div>'+((SL_SLOTS.indexOf(slot)>=0&&day===_todayDay&&typeof lsFourHTML==="function")?lsFourHTML(kid,"margin:-2px 0 6px"):"")+inner+((_tapOk&&typeof amPopFootHTML==="function")?amPopFootHTML(kid,slot,_d):'')+((typeof kalFoot==="function"&&SL_SLOTS.indexOf(slot)>=0)?kalFoot(kid,slot,_d):'')/* CHECKALL */+'</div></div>';   // SENDAM: 🌅 Send all
   document.body.insertAdjacentHTML("beforeend",html);
 }
 // ── T2: read-only peek at the week that's built but hasn't started ──────────
@@ -23161,6 +23163,76 @@ function mcListWrap(slot,kid,h,allDone){ try{ if(!mcKidOn(kid,slot)||day!==_toda
   if(allDone&&mcWaits(kid,slot)) h=h.replace('<div class="sl-check-row done"','<div class="sl-check-row"').replace('<div class="sl-checkbox done">✓</div>','<div class="sl-checkbox">⏳</div>').replace('✓ '+SL_SLBL[slot]+' done','Ticked. Waiting for '+mcParents());
   return mcKidHTML(kid,slot)+h; }catch(e){ return h; } }
 // EARNCHECK_END
+// CHECKALL_START — ✓ Check all, and the 📒 Ledger and 🧒 Kids today doing the same things. Her words 2026-12-27: "the ledger versus the little
+// daily things, like for each kid, their morning on Kids Today don't have the check all, and they kind of are not covering all the bases in
+// both spots. Is there a way you could walk through those and figure out the holes and fix them?" The two listed the same jobs; the buttons
+// differed. Now each list, in the pop-up and in the ledger, has: ✓ Check all (one tap, one ↩ Undo), a tick for one job, ↩ Send back (the
+// ledger's own question), who ticked it, and whether it waits for the check. One code path: every tick here is the row's own tap
+// (toggleMorningStep / toggleRtStep / amToggle on that day), so stars, log, laundry, late rules and Undo are what one tap at a time gives.
+// Who: Mom, or Dad with his code (mdKidTick's gate). So a tick made here is a parent's (by:), which counts as checked (her rule 2026-12-26);
+// jobs the child ticked and a parent hasn't looked at are answered by the same tap (mcOk). A child has no way to this button.
+// Left out of Check all: a row excused or sent to the next morning, as-needed rows, any day after today; and on an earlier day the rows
+// that carry over or belong to the chore plan, because those may have been done, or paid, on a later day (one at a time still works).
+let _kalU={};   // what the last Check all on a list did, for its Undo (this device, until reload; one at a time after that)
+function kalOk(){ return (typeof momHere==="function"&&momHere())||(typeof dadAwardOk==="function"&&dadAwardOk()); }
+function kalDayOk(d){ return typeof _todayDay==="string"&&_rtPos(DAYS_ALL.indexOf(d))<=_rtPos(DAYS_ALL.indexOf(_todayDay)); }
+function _kalPin(d,f){ const p=day; day=d; try{ return f(); } finally { day=p; } }
+// The open jobs one tap may tick, as the pop-up lists them: [{am:id}|{i,l}]
+function kalOpen(kid,slot,d){ if(!kalDayOk(d)) return []; return _kalPin(d,function(){ const out=[], iso=amIso(d), old=d!==_todayDay;
+  const steps=(slot==="morning"?morningStepsFor(kid):rtStepsFor(slot,kid,false,d))||[], due=slot==="morning"?morningDueIdx(kid,d):null;
+  if(slot==="morning"&&typeof amFor==="function") amFor(kid,d).forEach(function(it){ if(!amDoneBy(it,iso)) out.push({am:it.id}); });
+  steps.forEach(function(st,i){ if(!st||st.cad==="asneeded"||(due?due.indexOf(i)<0:!cadDueOn(st.cad||"daily",d)&&!(mdLateDays(slot,kid,d,i,st)>0))) return;
+    if(rtWaved(slot,kid,d,i)||(slot==="morning"?mStepDoneOn(kid,d,i):rtDoneOn(slot,kid,d,i))) return; if(slot!=="morning"&&amGet(kid,slot,i,iso)) return;
+    if(old&&(st.house||(rtIsMulti(slot)&&/^wk:/.test(st.cad||"")))) return; out.push({i:i,l:st.label||""}); });
+  return out; }); }
+function _kalDone(kid,slot,d,x){ return _kalPin(d,function(){ if(x.am){ const it=amCarry[kid]&&amCarry[kid][x.am]; return !!(it&&amDoneBy(it,amIso(d))); } const st=((slot==="morning"?morningStepsFor(kid):rtStepsFor(slot,kid,false,d))||[])[x.i];
+  if(!st||(st.label||"")!==x.l) return null; return slot==="morning"?!!mStepDoneOn(kid,d,x.i):!!rtDoneOn(slot,kid,d,x.i); }); }
+function _kalTap(kid,slot,d,x){ return _kalPin(d,function(){ _rtMomTick=true; try{ if(x.am) amToggle(kid,x.am); else if(slot==="morning") toggleMorningStep(kid,x.i); else toggleRtStep(slot,kid,x.i); } finally { _rtMomTick=false; } }); }
+function _kalRe(){ try{ const el=document.getElementById('content'); if(el&&typeof renderMomsPlan==="function") renderMomsPlan(el); }catch(e){}}
+function _kalPend(kid,slot,d){ if(d!==_todayDay||typeof mcState!=="function") return 0; const S=mcState(kid,slot); return S.on&&S.ask?S.pend.length:0; }
+// Stars held by 🕵️ Mom-checked chores (bankHeldRelease is Mom's only) on this list's done rows and its 🏁 bonus: [bank line id]
+function _kalHeld(kid,slot,d){ if(typeof momHere!=="function"||!momHere()) return []; const A=(bank[kid]&&bank[kid].adjustments)||{}, out=[], add=function(b){ if(b&&A[b]&&A[b].held&&!A[b].mc&&out.indexOf(b)<0) out.push(b); };
+  _kalPin(d,function(){ (rtStepsFor(slot,kid,false,d)||[]).forEach(function(st,i){ const q=st&&hdSlRec(slot,kid,d,i); if(q&&q.done&&!q.am) add(q.bid); }); if(slot==="morning"&&typeof amFor==="function") amFor(kid,d).forEach(function(it){ if(amDoneBy(it,amIso(d))) add(it.done.bid); });
+    const b=slState[activeWk()+"_"+d+"_"+kid+"_"+slot]; add(b&&b.bonusBid); }); return out; }
+function kalAll(kid,slot,d){ if(!kalOk()||ROSTER.indexOf(kid)<0||SL_SLOTS.indexOf(slot)<0) return false; const L=kalOpen(kid,slot,d), did=[];
+  L.forEach(function(x){ if(_kalDone(kid,slot,d,x)!==false) return; _kalTap(kid,slot,d,x); if(_kalDone(kid,slot,d,x)) did.push(x); });
+  const ok=_kalPend(kid,slot,d)>0&&mcOk(kid,slot), H=_kalHeld(kid,slot,d); H.forEach(function(b){ bankHeldRelease(kid,b); });
+  if(!did.length&&!ok&&!H.length){ _kalRe(); return false; } _kalU[kid+"|"+slot+"|"+d]={L:did,ok:!!ok,H:H}; _kalRe(); return true; }
+function kalAllUndo(kid,slot,d){ const k=kid+"|"+slot+"|"+d, U=_kalU[k]; if(!U||!kalOk()) return false; delete _kalU[k];
+  U.H.forEach(function(b){ const a=bank[kid]&&bank[kid].adjustments&&bank[kid].adjustments[b]; if(!a||a.held) return; a.held=true; if(_spWrite()) db.ref("bank/"+kid+"/adjustments/"+b+"/held").set(true); });
+  if(U.ok&&d===_todayDay) mcUndo(kid,slot);
+  if(typeof mcQuiet==="function") mcQuiet(1); try{ U.L.slice().reverse().forEach(function(x){ if(_kalDone(kid,slot,d,x)===true) _kalTap(kid,slot,d,x); }); } finally { if(typeof mcQuiet==="function") mcQuiet(0); } _kalRe(); return true; }
+// One job from the 📒 Ledger: the pop-up's own tick
+function kalOne(kid,slot,d,ref){ if(!kalOk()) return false; const x=kalOpen(kid,slot,d).filter(function(y){ return y.am?ref==="a:"+y.am:ref==="s:"+slot+":"+y.i; })[0]; if(!x) return false; _kalTap(kid,slot,d,x); _kalRe(); return _kalDone(kid,slot,d,x)===true; }
+// The button in a list's heading. re: what draws the pop-up or the ledger (led) again after the tap.
+function _kalNoRead(f){ const p=_prevSlWk; try{ if(typeof _prevWkKey==="function") _prevSlWk=_prevWkKey(); return f(); } finally { _prevSlWk=p; } }   // drawing the ledger never starts a read of last week (its own rule)
+function kalAllBtn(kid,slot,d,re,led){ if(led) return _kalNoRead(function(){ return kalAllBtn(kid,slot,d,re); }); if(!kalOk()||SL_SLOTS.indexOf(slot)<0||!kalDayOk(d)) return ''; const n=kalOpen(kid,slot,d).length, p=_kalPend(kid,slot,d)||_kalHeld(kid,slot,d).length, a="('"+kid+"','"+slot+"','"+d+"');"+(re||"");
+  const b=function(js,t,go){ return '<button onclick="event.stopPropagation();'+js+a+'" style="margin-right:8px;min-height:32px;padding:4px 12px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif;'+(go?'border:none;background:#15803d;color:#fff':'border:1.5px solid #94a3b8;background:#fff;color:#334155')+'">'+t+'</button>'; };
+  return n?b("kalAll","✓ Check all"+(n>1?" "+n:""),1):p?b("kalAll","✓ All done",1):_kalU[kid+"|"+slot+"|"+d]?b("kalAllUndo","↩ Undo"):''; }
+// The way across: the pop-up's foot opens the 📒 Ledger on that child and day (give stars back, last week); the ledger's 🌅 (lgKalFoot, house.js) opens the pop-up that sends jobs to the morning.
+function kalFoot(kid,slot,d){ return kalTip()+(kalOk()&&kalDayOk(d)?'<div style="margin-top:8px;text-align:right"><button onclick="event.stopPropagation();kalBack(\''+kid+'\',\''+d+'\')" style="border:none;background:none;color:#2B7A78;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 2px;font-family:inherit">📒 This day in the ledger</button></div>':''); }
+function kalTip(){ return !kalOk()&&typeof _kioskD==="function"&&_kioskD()?'<div style="margin-top:10px;font-size:12px;color:#6b7280">🔒 Put your code in under Star controls to tick or check all.</div>':''; }
+// The one item behind a row ({k,…} of the checks), and ✓ OK on a row whose stars wait: the check's own answer, or 🕵️ Mom-checked chores' release
+function _kalItem(kid,slot,d,ref){ if(d!==_todayDay||typeof mcItems!=="function") return null; const am=ref.charAt(0)==="a"; return _kalPin(d,function(){ return mcItems(kid,slot).filter(function(y){ return am?y.kind==="am"&&y.id===ref.slice(2):y.kind==="step"&&y.i===+ref.split(":")[2]; })[0]||null; }); }
+function _kalBid(kid,slot,d,ref){ const am=ref.charAt(0)==="a", it=am&&amCarry[kid]&&amCarry[kid][ref.slice(2)], q=am?it&&it.done:_kalPin(d,function(){ return hdSlRec(slot,kid,d,+ref.split(":")[2]); }); return q&&(am||q.done)&&q.bid||""; }
+function kalCanOk(kid,slot,d,ref){ if(!kalOk()) return ""; const x=_kalPend(kid,slot,d)&&_kalItem(kid,slot,d,ref); if(x&&mcState(kid,slot).pend.some(function(y){ return y.k===x.k; })) return "mc"; const b=_kalBid(kid,slot,d,ref); return b&&_kalHeld(kid,slot,d).indexOf(b)>=0?"hold":""; }
+function kalOkOne(kid,slot,d,ref){ const w=kalCanOk(kid,slot,d,ref); if(!w) return false; if(w==="mc") mcJobOk(kid,_kalItem(kid,slot,d,ref).k,slot); else bankHeldRelease(kid,_kalBid(kid,slot,d,ref)); _kalRe(); return true; }
+function _kalOkBtn(kid,slot,d,ref,re){ return kalCanOk(kid,slot,d,ref)?'<button onclick="event.stopPropagation();kalOkOne(\''+kid+'\',\''+slot+'\',\''+d+'\',\''+ref+'\');'+(re||'')+'" title="It is done: its stars count" style="padding:2px 9px;border-radius:8px;border:1.5px solid #86efac;background:#fff;color:#15803d;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">✓ OK</button>':''; }
+// Who ticked it, and whether it still waits for the check ("" for a child's own tick on a list nobody checks)
+function kalWho(kid,slot,d,ref){ return _kalPin(d,function(){ const am=ref.charAt(0)==="a", i=am?-1:+ref.split(":")[2], it=am&&amCarry[kid]&&amCarry[kid][ref.slice(2)], r=am?(it&&it.done):hdSlRec(slot,kid,d,i); if(!r||(!am&&!r.done)) return "";
+  const nm=function(b){ return typeof _mcByNm==="function"?_mcByNm(b):""; }; if(nm(r.by)) return nm(r.by)+" ticked";
+  const x=_kalItem(kid,slot,d,ref), D=x&&mcDay(kid,slot), o=D&&D.r&&D.r[x.k]; if(o&&o.r==="ok"&&nm(o.by)) return nm(o.by)+" checked"; const a=r.bid&&bank[kid]&&bank[kid].adjustments&&bank[kid].adjustments[r.bid]; return a&&a.held?"⏸ waiting for your ✓":""; }); }
+function _kalRef(r,slot){ return SL_SLOTS.indexOf(slot)<0||!r.done||r.wv||(!r.am&&r.i==null)?"":r.am?"a:"+r.am:"s:"+slot+":"+r.i; }
+// The pop-up's done row: the time with who ticked it under it (one narrow column, so a job's name keeps its room on a phone), then ✓ OK and ↩ Send back
+function kalTs(r,slot,kid,d){ const ref=_kalRef(r,slot), w=ref?kalWho(kid,slot,d,ref):""; return w?'<span style="font-size:10.5px;line-height:1.3;color:var(--muted);text-align:right;'+(w.charAt(0)==="⏸"?'max-width:74px':'white-space:nowrap')+'">'+esc(String(r.ts||"").replace(/\s+[A-Z][a-z]{2} \d{1,2}$/,""))+'<br><b style="color:#57534e">'+esc(w)+'</b></span>':""; }
+function kalRowHTML(r,slot,kid,d){ const ref=_kalRef(r,slot); if(!ref||!kalOk()||!kalDayOk(d)) return '';
+  return _kalOkBtn(kid,slot,d,ref,"boardStatPop('"+kid+"','"+slot+"','"+d+"')")+'<button onclick="event.stopPropagation();kalBack(\''+kid+'\',\''+d+'\',\''+ref+'\')" title="It was not done, or it was a mistake. Asks which." style="padding:2px 8px;border-radius:7px;border:1.5px solid #d1d5db;background:#fff;color:#6b7280;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">↩ Send back</button>'; }
+// ↩ Send back from the pop-up: the ledger's own question, open on that job
+function kalBack(kid,d,ref){ if(!kalOk()) return; haLazyLoad("house").then(function(){ if(typeof lgAskAt!=="function") return; boardStatPopClose(); lgAskAt(kid,d,ref||""); },function(){}); }
+// 📒 Ledger: ✓ Done on an open row, who ticked a done one
+function kalLgRow(r,slot,kid,D,ref,re){ if(!r||D.prev) return r; if(r.c===1){ const w=kalWho(kid,slot,D.dn,ref); if(/ checked$/.test(w)&&r.held&&r.note) r.note=r.note.replace("waiting for your ✓","waiting for the rest of the list"); r.tkH=(w&&w.charAt(0)!=="⏸"?'<span style="font-size:10.5px;font-weight:700;color:#57534e;white-space:nowrap">'+esc(w)+'</span>':'')+_kalOkBtn(kid,slot,D.dn,ref,re); return r; }
+  if(r.c===0&&!r.sbH&&!r.gbH&&!(r.tk>0)&&!(r.atk>0)&&kalOk()&&kalOpen(kid,slot,D.dn).some(function(y){ return y.am?ref==="a:"+y.am:ref==="s:"+slot+":"+y.i; })) r.tkH='<button onclick="kalOne(\''+kid+'\',\''+slot+'\',\''+D.dn+'\',\''+ref+'\');'+(re||'')+'" style="border:1.5px solid #86efac;background:#fff;color:#15803d;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap">✓ Done</button>'; return r; }
+// CHECKALL_END
 
 // ── 💳 Bills — recurring due dates that surface as they approach ──────
 // "✓ Paid" stamps paidThrough with the current cycle key, which rolls the bill

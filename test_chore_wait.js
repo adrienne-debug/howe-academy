@@ -31,6 +31,7 @@ const J = x => JSON.stringify(x), clone = x => JSON.parse(J(x));
 const unLS = s => String(s).replace(/ <span class=\\*"ls-fire\\*"[^>]*>🔥 \d+<\/span>/g, "").replace(/<div class=\\*"ls-four\\*"[^>]*>.*?<\/div>/g, "");   // LISTSTREAK (P2): the 🔥 streak's own markup, left out of the comparisons with older copies (test_list_streak.js checks it)
 const BASE_SHA = "2faffd06";
 let BASE = null; try { const t = path.join(os.tmpdir(), "chore_wait_base_" + process.pid + ".html"); fs.writeFileSync(t, cp.execSync("git show " + BASE_SHA + ":index.html", { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] })); BASE = t; } catch (e) { BASE = null; }
+const NOWX = path.join(os.tmpdir(), "chore_wait_now_" + process.pid + ".html"); fs.writeFileSync(NOWX, require(path.join(__dirname, "test_fixtures", "check_all_out.js")).out(fs.readFileSync(process.env.HOUSE_INDEX || path.join(__dirname, "index.html"), "utf8")));   // CHECKALL (2026-12-27) taken out of the side held against the old copy: its buttons sit in the same pop-ups
 console.log("(the app before: " + (BASE ? BASE_SHA : "none — git show " + BASE_SHA + " failed; the checks against it are skipped") + ")");
 
 // ── the made-up family's table. Day 0 = Mon 11/16; wk: 0 = Monday ──
@@ -184,7 +185,7 @@ console.log("\n── C · done in its wait: full stars, counted done, the list'
       if (n === 7) { tick(B, "chores", "kid_b", "Rinse the sink"); await w.flush(); const m = w.mark(); tick(B, "chores", "kid_b", "Wash the bikes"); await w.flush(); out.tick2 = writes(w, m); out.bank2 = J(w.get("bank/kid_b")); }
       draw(B, "chores", "kid_a"); draw(B, "chores", "kid_b"); await w.flush(); }
     out.miss = misses(w); return out; };
-  const N = await run(undefined);
+  const N = await run(NOWX);
   ok("no \"— not done\" for Vacuum the den (done Wed, wait day 1) or Wash the bikes (done Mon, wait day 2)", !N.miss.some(x => /Vacuum the den|Wash the bikes/.test(x[4])), N.miss);
   ok("…the list counts it done: Chores ✓ on Wednesday (a late row ticked leaves the count, as before: 2/2)", /sl-check-row done/.test(N.html1) && /2\/2/.test(N.html1), N.html1.slice(0, 300));
   if (BASE) { const O = await run(BASE);
@@ -209,7 +210,7 @@ if (BASE) { const run = async index => { let { w, A, B } = await mkWorld("previe
       ["kid_a", "kid_b"].forEach(k => { const i = stepIdx(B, "afternoon", k, B.run("(rtStepsFor('afternoon','" + k + "',false,day)[0]||{}).label")); if (i >= 0) B.run("toggleRtStep('afternoon','" + k + "'," + i + ")"); }); await w.flush();
       snaps.push(J([s0, draw(B, "chores", "kid_a"), draw(B, "chores", "kid_b"), pop(A, "kid_a", "chores"), pop(A, "kid_b", "chores"), J(W.lists(B, { days: [DN[dOf(n).getDay()]] }))])); }
     return { snaps, writes: writes(w, 0).join("\n"), tree: treeJ(w), miss: misses(w) }; };
-  const N = await run(undefined), O = await run(BASE);
+  const N = await run(NOWX), O = await run(BASE);
   const bad = N.snaps.map((s, i) => unLS(s) === O.snaps[i] ? null : isoN(i)).filter(Boolean);
   ok("every kid list (morning and evening draw), Mom's pop-ups and every list's rows: the app before on all 14 days", bad.length === 0, bad);
   ok("every write in 14 days is the app before's, in order (" + N.writes.split("\n").length + " writes)", N.writes === O.writes, (() => { const x = N.writes.split("\n"), y = O.writes.split("\n"); const i = x.findIndex((l, j) => l !== y[j]); return [i, x[i], y[i]]; })());
@@ -228,7 +229,7 @@ if (BASE) { const run = async index => { const { w, A, B } = await mkWorld("prev
       out.day.push(J([keep(a0), keep(b0), keep(a), keep(b), pa, pb, B.run("JSON.stringify(typeof amFor==='function'?amFor('kid_b',_todayDay):[])"), B.run("typeof mrIndividualHTML==='function'?mrIndividualHTML('kid_b'):''")]));
       out.vacOn = (out.vacOn || []).concat(onList(a, "a_vac") ? [n] : []); out.bikesOn = (out.bikesOn || []).concat(onList(b, "b_bikes") ? [n] : []); await w.flush(); }
     out.miss = misses(w); out.am = J(w.get("amCarry")); out.waved = J(w.get("waved")); return out; };
-  const N = await run(undefined), O = await run(BASE);
+  const N = await run(NOWX), O = await run(BASE);
   const bad = N.day.map((s, i) => unLS(s) === O.day[i] ? null : isoN(i)).filter(Boolean);
   ok("the daily rows (Wipe the table, Rinse the sink), the turn wheel's rows (Pickup the den / porch), the 3-a-week row on its late days (tag and all), the waved row, the 🌅 morning list: the app before on all 10 days", bad.length === 0, bad);
   ok("✕ today on Vacuum the den (Tuesday): the same writes as before (the wave record + its log line)", J(N.wave) === J(O.wave) && N.waved === O.waved, [N.wave, O.wave]);
@@ -243,7 +244,7 @@ console.log("\n── F · the plan ON, a missed week: the stored days are the a
 if (BASE) { const run = async index => { const { w, B } = await mkWorld("on", index); const out = { cage: [] };
     for (let n = 0; n < 9; n++) { await go(w, n, 7, 0); const h = draw(B, "chores", "kid_b"); out.cage.push(onList(h, "b_cage")); await w.flush(); await go(w, n, 17, 0); draw(B, "chores", "kid_a"); draw(B, "chores", "kid_b"); teeth(B); await w.flush(); }
     const t = w.db.tree.root; out.houseDay = J(t.houseDay); out.hdWrites = writes(w, 0).filter(l => /houseDay/.test(l)); out.miss = misses(w); out.built = Object.keys(t.houseDay || {}).length; return out; };
-  const N = await run(undefined), O = await run(BASE);
+  const N = await run(NOWX), O = await run(BASE);
   ok("every stored day (houseDay: plans, carries, drops, notes) = the app before's, byte for byte (" + N.built + " days)", N.houseDay === O.houseDay && N.built >= 8, N.built);
   ok("…and every houseDay write, in order", J(N.hdWrites) === J(O.hdWrites));
   ok("Clean the hamster cage (an animal row: the lists' own rule under ON) on Thu and its 2 wait days, then gone", J(N.cage.map((c, i) => c ? i : -1).filter(i => i >= 0)) === J([3, 4, 5]), N.cage);
