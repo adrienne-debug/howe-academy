@@ -25572,8 +25572,31 @@ function kitPlanText(iso){
   const cur=kitPlanFor(iso);
   const v=prompt((typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+" plan:",(cur&&cur.txt)||"");   // KITDINNEREDIT: the family's word
   if(v===null) return;
+  if(!v.trim()&&typeof kitWkClear==="function") return kitWkClear(iso);   // KITCLEARDAY: an emptied dinner takes only the dinner
   kitAssign(iso,v.trim()?{txt:v.trim()}:null);
 }
+// KITCLEARDAY_START — taking a dinner off never takes the day with it (meals walk 2026-12-27; her yes the same day: "go ahead and
+//   start those builds"). Her rule 2026-10-23 was already "✕ Clear takes only the dinner — breakfast, lunch and snack stay", but only
+//   the dinner picker followed it. Three other taps still removed the whole kitchen/plan/{iso} node, lunch notes and all:
+//   ✕ Clear on the Menu page's week list, "✎ Type it" left blank there, and removing a recipe (every day that had it for dinner).
+//   Now each one is a targeted update of the dinner's own keys. kitAssign(iso,null) itself is unchanged.
+function kitWkClear(iso){   // the week list's ✕ Clear: the dinner picker's own clear (grocery follow-up included), row closed
+  if(!kitEatGate()) return;
+  kitPickIso=null;
+  grSyncDinClear(iso);
+}
+// Pure: what to write on a day whose dinner recipe is being removed. The dinner's rotation stamp goes with it, as it did when
+// the whole day went, so a running rotation may fill that dinner again.
+const KIT_DEL_DIN=["mid","sides","sideList","eaten","skipped","rate"];   // the dinner and what was said about it; never b / l / s
+function kitDelDinUp(rec){ const up={}; KIT_DEL_DIN.forEach(k=>{ up[k]=null; }); if(rec&&rec.fromRot&&rec.fromRot.d) up["fromRot/d"]=null; return up; }
+function kitDelDinOff(iso){
+  const cur=Object.assign({},kitPlan[iso]), up=kitDelDinUp(cur);
+  KIT_DEL_DIN.forEach(k=>{ delete cur[k]; });
+  if(cur.fromRot){ cur.fromRot=Object.assign({},cur.fromRot); delete cur.fromRot.d; if(!Object.keys(cur.fromRot).length) delete cur.fromRot; }
+  if(Object.keys(cur).length) kitPlan[iso]=cur; else delete kitPlan[iso];
+  if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/plan/'+iso).update(up);
+}
+// KITCLEARDAY_END
 
 // ── recipe view / editor plumbing ──────────────────────────────────
 function kitOpenRecipe(mid){ kitView=mid; kitEditId=null; kitScale=1; mpGoto('meals'); }
@@ -25674,8 +25697,7 @@ function _kitDelMealGo(id){
   // clear any week-grid day still pointing at it
   Object.keys(kitPlan).forEach(iso=>{
     if(kitPlan[iso]&&kitPlan[iso].mid===id){
-      delete kitPlan[iso];
-      if(typeof db!=='undefined'&&db) db.ref('kitchen/plan/'+iso).remove();
+      kitDelDinOff(iso);   // KITCLEARDAY: the dinner only — that day's breakfast, lunch and snack stay
     }
   });
   if(kitView===id) kitView=null;
@@ -28636,7 +28658,7 @@ function stpOtherHTML(own,manage){
 //   7. ✕ CLEAR ON THE DINNER ROW. kitDinPickSet(P,null) comes here: ONE targeted update kitchen/plan/{iso}
 //      {mid,txt,sides,sideList: null} — breakfast, lunch and snack stay. The day's fromRot stamp is KEPT on purpose (KITROT2's
 //      rule: a cleared rotation day is not refilled by the running rotation — without the stamp kitRotAutoStart would put the
-//      dinner back at the next load). The Meals page week-list ✕ Clear (kitAssign(iso,null)) is unchanged.
+//      dinner back at the next load). The Menu page's week-list ✕ Clear comes here too since KITCLEARDAY (2026-12-27).
 //   Kid screens are untouched (every hook and row asks kitEatGate / momHere). ?dryrun=1: the sheets show, nothing is written
 //   (grSyncDb). grWeekNeeds is unchanged. No auto-removal anywhere.
 const GR_SYNC_DAYS=14;
@@ -31572,7 +31594,7 @@ function renderKitchen(el){
       });
       if(!sortedMids.length) h+='<span style="font-size:12px;color:var(--muted)">No meals in the library yet — add one below.</span>';
       h+='<span onclick="kitPlanText(\''+iso+'\')" style="cursor:pointer;font-size:12px;font-weight:800;padding:4px 11px;border-radius:12px;border:1.5px dashed #9ca3af;color:#6b7280;background:#fff">✎ Type it…</span>';
-      if(pl&&!_cm) h+='<span onclick="kitAssign(\''+iso+'\',null)" style="cursor:pointer;font-size:12px;font-weight:800;padding:4px 11px;border-radius:12px;border:1.5px solid #fca5a5;color:#b91c1c;background:#fff">✕ Clear</span>';
+      if(pl&&!_cm) h+='<span onclick="kitWkClear(\''+iso+'\')" style="cursor:pointer;font-size:12px;font-weight:800;padding:4px 11px;border-radius:12px;border:1.5px solid #fca5a5;color:#b91c1c;background:#fff">✕ Clear</span>';
       h+='</div>';
     }
   }
