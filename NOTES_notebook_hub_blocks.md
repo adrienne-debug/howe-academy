@@ -1892,3 +1892,16 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
   stage 12 and later words). The child picks a real picture and writes what each art word means and how it shows there.
 - A filled page has a box that stretches, so PAGETURNS part 4 no longer counts it as nearly empty: it is a sheet of its own.
 - A new weekly page that is thin in week one joins by wrapping its library page function here the same way.
+- PART 2 (Adrienne 2026-12-27: "lets get the number up by doing those fixes in notebooks"), at the end of the same block,
+  for the 1st–2nd and 3rd–4th bands only (`FF_LOW`). Test: `test_first_fill_low.js`. Fixture:
+  `test_fixtures/first_fill_low_out.js` (cuts part 2 only; `first_fill_out.js` still cuts the whole block).
+  - Grammar (`lanLbPage`, `lanLbGuide` wrapped): as Upper grammar, with `FF_LAN_OWN` (a row for every kind in `LAN_KINDS`)
+    and the Grammar page's own room count (14 left for one line, 19 for two, 20 for the hunt).
+  - The pages made of boxes (`lnaPage`, `frnLbPage`, `meaLbPage`, `gmLbPage` with one or two boxes; `clkLbPage` with one or
+    two rows of clocks; `wstPage` with one box) go through `ffWrap`: after the page's own boxes comes one slot (`ffMore`)
+    with Find it around you, Draw it yourself and Tell about it. The rows are per KIND of box: `FF_FRN`, `FF_MEA`, `FF_GM`,
+    `FF_LNA` (part 1's), `FF_CLK`, `FF_WST`, and `FF_YOUNG` = the 1st–2nd band's shorter line for a kind. A kind with no row
+    adds nothing, and the test fails when a kind of those pages has no row.
+  - The slot takes the room the page's own boxes leave, and container queries on the page hide Tell about it, then Draw
+    it, then Find it when the real page is short of room, so no estimate of heights is needed and nothing can run off.
+  - A new kind of box on one of those pages: add its row to the page's table. A new weekly page of boxes: one `ffWrap`.

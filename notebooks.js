@@ -12929,11 +12929,12 @@
   //    picture, before the drawing. The page never prints a meaning: it is on the card's back and on the grown-up's page.
   // Nothing here is an answer the app supplies: every line is the child's own writing, finding or drawing, and the parent
   // guide says so. 📚 library notebooks of the 5th–6th and 7th–8th grade bands only (FF_BANDS): her own four children's
-  // notebooks, the Pre-K / K and Lucy's Art page, the 6th-grade notebook's Upper grammar and Lines and angles pages and the
-  // 1st–4th grade library notebooks print byte for byte as before (a nearly empty page there still shares a sheet, the pages-a-day rule).
+  // notebooks, the Pre-K / K and Lucy's Art page and the 6th-grade notebook's Upper grammar and Lines and angles pages print
+  // byte for byte as before. (The 1st–4th grade library notebooks are part 2, at the end of this block, 2026-12-27.)
   // A filled page is a full sheet, so it no longer shares one. No new page, tag or unit; reads ctx only; writes nothing.
   // Every hook-up is typeof-guarded, so an older test that cuts one of those pages' blocks out still loads this file.
-  // Test: test_first_fill.js. Fixture: test_fixtures/first_fill_out.js. More: NOTES_notebook_hub_blocks.md § FIRSTFILL.
+  // Test: test_first_fill.js, test_first_fill_low.js (part 2). Fixture: test_fixtures/first_fill_out.js (the block),
+  // test_fixtures/first_fill_low_out.js (part 2 only). More: NOTES_notebook_hub_blocks.md § FIRSTFILL.
   var FF_BANDS = { "5-6": 1, "7-8": 1 }, ffBand = "", FF_INK = "#1e293b";
   var ffGen0 = (typeof generateLibrary === "function") ? generateLibrary : null;
   if (ffGen0) generateLibrary = function (ctx, band) { var was = ffBand; ffBand = band; try { return ffGen0(ctx, band); } finally { ffBand = was; } };
@@ -13079,6 +13080,219 @@
     var g = ffArtGuide0(w); if (!ffArtOn(w)) return g;
     return [g[0], g[1].replace(". This week is an art word hunt.", ". This week your child picks a real picture and tells about it with this week’s art words. Each word’s meaning is at the back; their own words count when the idea is right.")];
   };
+  // ── FIRSTFILL part 2 — the same for the younger 📚 library notebooks (Adrienne 2026-12-27, from her main chat: "lets get the
+  // number up by doing those fixes in notebooks"; the fix list's row: thin, nearly empty unit pages in a brand-new child's
+  // first school week below 5th grade). A walk as a new 1st, 2nd, 3rd and 4th grader with their real first cards found: Grammar
+  // two sentences, Shape Parts / Lines and Angles one box, Fractions and Decimals and Measure and Graphs one or two small
+  // boxes, Telling Time two clocks, Maps and My State one box, Sight Words one box. (A new Pre-K / K child's pages were full.)
+  // The 1st–2nd and 3rd–4th grade bands only (FF_LOW). Still only MORE TO DO WITH THE SAME CARDS, never a new card:
+  //  • 📗 Grammar: "Now you" (one write-your-own line for each kind of job on the page, FF_LAN_OWN), the book hunt and "Put
+  //    it to work", as Upper grammar above, by the Grammar page's own room count.
+  //  • the pages made of boxes (Shape Parts / Lines and Angles, Fractions and Decimals, Measure and Graphs, Maps and My State,
+  //    with one or two boxes; Telling Time with one or two rows of clocks; Sight Words / Syllables with one box): after the
+  //    page's own boxes comes "Find it around you" (a real thing for each kind of box on the page), "Draw it yourself" and,
+  //    with room, "Tell about it". Each line is written for ONE kind of box (FF_FRN, FF_MEA, FF_GM, FF_LNA, FF_YOUNG) and
+  //    asks only for what that kind's cards teach. A kind with no line of its own adds nothing.
+  // The added boxes sit in the room the page's own boxes leave (ffMore): the browser shows Draw it and Tell about it only
+  // when the real page has that much room (one rule on the page itself), so a page that is already full prints as before.
+  // Her own four children's notebooks, the Pre-K / K notebook and the 5th grade and up pages above print byte for byte as before.
+  var FF_LOW = { "1-2": 1, "3-4": 1 };
+  function ffLow() { return !!FF_LOW[ffBand]; }
+  // rows = [[kind, find, draw]] → the boxes that fill the rest of the sheet; say = the Tell about it line
+  function ffMore(rows) {
+    if (!rows.length) return "";
+    var young = ffBand === "1-2", n = rows.length, F = Math.round((44 + 62 * n) * (young ? 1.35 : 1)), D = F + 10 + 130, T = F + 20 + 330, tag = n + (young ? "y" : "");
+    var find = ffBox("ff-find ff-mf" + tag, 0, ffHead("🔎 Find it around you — real things, not pictures.") +
+      rows.map(function (r) { return ffAsk(r[1]).replace('class="ff-ask"', 'class="ff-ask" data-k="' + r[0] + '"') + '    ' + ffLines(1, 30) + '\n'; }).join(""));
+    var draw = ffBox("ff-draw ff-md" + tag, 1, ffHead("✏️ Draw it yourself.") + '    <div style="flex:1 1 0;min-height:0;display:flex;gap:14px;margin-top:6px;">\n' +
+      rows.map(function (r) { return '      <div class="ff-cell" data-k="' + r[0] + '" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;"><div style="flex-shrink:0;font-size:14px;font-weight:700;line-height:1.35;color:' + FF_INK + ';">' + r[2] +
+        '</div><div style="flex:1 1 0;min-height:0;border:2px dashed #94a3b8;border-radius:8px;"></div></div>\n'; }).join("") + '    </div>\n').replace("flex:1 1 0;min-height:1px;", "flex:2 1 0;min-height:0;max-height:340px;");
+    var tell = ffBox("ff-tell ff-mt" + tag, 1, ffHead(young ? "✍️ Tell about it — write one sentence about what you found or drew. Read it to a grown-up." : "✍️ Tell about it — write 2 or 3 sentences about what you found or drew. Use a word from this page. Read it to a grown-up.") +
+      '    <div style="flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;">' + ffLines(young ? 3 : 6, 30).split("flex-shrink:0;height:30px;").join("flex:1 0 30px;max-height:44px;") + '</div>\n').replace("flex:1 1 0;min-height:1px;", "flex:1 1 0;min-height:0;max-height:" + (young ? 200 : 300) + "px;");
+    return '  <div class="ff-slot ff-more" style="flex:1 1 0;min-height:0;container-type:size;container-name:ffm;display:flex;flex-direction:column;gap:10px;justify-content:flex-start;">\n' + find + draw + tell +
+      '  <style>@container ffm (max-height:' + F + 'px){.ff-mf' + tag + '{display:none!important}}@container ffm (max-height:' + D + 'px){.ff-md' + tag + '{display:none!important}}@container ffm (max-height:' + T + 'px){.ff-mt' + tag + '{display:none!important}}</style></div>\n';
+  }
+  // the kinds of box on the page that have a line in the table (the 1st–2nd band's own shorter line first), no line twice
+  function ffRows(kinds, table) {
+    var out = [];
+    kinds.forEach(function (k) {
+      var r = (ffBand === "1-2" && FF_YOUNG[k]) || table[k]; if (!r || out.length >= 2) return;
+      if (out.some(function (x) { return x[0] === k || x[1] === r[0]; })) return;
+      out.push([k, r[0], r[1]]);
+    });
+    return out;
+  }
+  // put the boxes after the page's own, inside the page's own column (the last thing before the sheet's footer)
+  function ffPut(pg, add) {
+    var at = add ? pg.lastIndexOf('</div>\n</div>\n<div style="flex-shrink:0;border-top:') : -1;
+    return at < 0 ? pg : pg.slice(0, at) + add + pg.slice(at);
+  }
+  var FF_NOTE = " The 🔎 Find it, ✏️ Draw it and ✍️ Tell about it boxes are more to do with the same cards and have no one right answer: ask your child to show you and tell why.";
+  function ffBoxKinds(w) { return (w && Array.isArray(w.boxes) && w.boxes.length && w.boxes.length <= 2) ? w.boxes.map(function (b) { return b.kind; }) : []; }
+  // wrap one page and its line in the parent guide: rowsOf(w) → the rows for this week ([] = leave the page alone)
+  function ffWrap(page0, guide0, rowsOf) {
+    return [function (o, w) { var pg = page0(o, w); return ffLow() ? ffPut(pg, ffMore(rowsOf(w))) : pg; },
+      function (w) { var g = guide0(w); return (ffLow() && rowsOf(w).length && Array.isArray(g) && typeof g[1] === "string") ? [g[0], g[1] + FF_NOTE] : g; }];
+  }
+  // the 1st–2nd grade band's own lines (a 6 or 7 year old: short, one thing to do)
+  var FF_YOUNG = {
+    sc: ["Find 3 flat shapes at home. Write or draw each one. Count its sides.", "Draw a shape with straight sides. Write how many sides and corners."],
+    pr: ["Find 2 boxes at home. Write what is in each one.", "Draw one of the boxes you found."],
+    cmp: ["Find a spoon and a fork. Put them side by side. Write which is longer.", "Draw something long and something short. Circle the longer one."],
+    blk: ["Line up blocks or paper clips along a book. Write how many long it is.", "Draw your shoe. Write how many blocks or paper clips long it is."]
+  };
+
+  // ── 📐 Shape Parts / Lines and Angles (the lines above, FF_LNA) ──
+  if (ffLnaPage0) (function () {
+    var page5 = lnaPage, guide5 = lnaGuide, rowsOf = function (w) { return ffRows(ffBoxKinds(w), FF_LNA); }, wr = ffWrap(page5, guide5, rowsOf);
+    lnaPage = wr[0]; if (ffLnaGuide0) lnaGuide = wr[1];
+  })();
+
+  // ── 🍕 Fractions and Decimals: each kind of box → [a real thing to find or do, a drawing of the child's own] ──
+  var FF_FRN = {
+    eq: ["Find something cut into equal parts (a window, a bar, a door with panels). Write what it is and how many parts.", "Draw a shape. Cut it into equal parts. Write how many parts there are."],
+    part: ["Fold a sheet of paper in half, then in half again. Open it. Write how many equal parts you see.", "Draw a sandwich. Cut it into equal parts and color one part. Write what part you colored."],
+    frac: ["Find something that comes in equal parts (an egg carton, a muffin tin). Write what it is and how many parts it has.", "Draw a shape. Cut it into equal parts and color some. Write the fraction you colored."],
+    line: ["Fold a strip of paper into equal parts. Write a fraction on each fold, in order. Write the last one here.", "Draw a number line from 0 to 1. Mark one fraction from this page on it."],
+    equiv: ["Fold a sheet of paper in half and color one half. Fold it in half again and open it. Write how many fourths are colored.", "Draw two bars the same size. Color them to show two fractions that are the same amount."],
+    cmp: ["Fill two glasses that are the same: one half full, one a fourth full. Write which holds more.", "Draw two bars the same size. Color a different fraction of each. Circle the bigger one."],
+    mixed: ["Use paper plates or circles of paper to show one whole and one half. Write it as a mixed number.", "Draw wholes and a part to show a mixed number of your own. Write the number."],
+    add: ["Cut a strip of paper into fourths. Push 1 fourth and 2 fourths together. Write the adding sentence you made.", "Draw a bar that shows one of the adding or subtracting problems on this page."],
+    times: ["Fold a sheet of paper into fourths. Color 3 of the fourths, one at a time. Write it as a times sentence.", "Draw a picture that shows one of the times problems on this page."],
+    ten: ["Line up 10 things that are alike (coins, blocks, crayons). Push 3 away. Write the decimal for the 3.", "Draw a bar cut into 10 equal parts. Color some. Write the decimal."],
+    hun: ["Count out some pennies, fewer than 100. Write them as a decimal part of a dollar.", "Draw 10 dimes. Color some. Write the part of a dollar you colored as a decimal."],
+    dcmp: ["Find two prices on things at home or in an ad. Write both. Circle the bigger one.", "Draw two bars cut into 10 parts. Color a different number of parts in each. Write both decimals."],
+    dline: ["Look at a centimeter ruler. The little marks are tenths. Measure something small. Write how long it is as a decimal.", "Draw a number line from 0 to 1 with 10 jumps. Mark one decimal from this page on it."],
+    money: ["Find some coins. Count them. Write the amount with a dollar sign and a decimal point.", "Draw coins that make one amount from this page."],
+    tb: ["Find something cut into equal parts (a pizza, a window, a bar). Write how many equal parts make the whole.", "Draw a shape. Cut it into equal parts and color some. Write the two numbers: equal parts, and parts colored."]
+  };
+  if (typeof frnLbPage === "function" && typeof frnLbGuide === "function") (function () {
+    var wr = ffWrap(frnLbPage, frnLbGuide, function (w) { return ffRows(ffBoxKinds(w), FF_FRN); });
+    frnLbPage = wr[0]; frnLbGuide = wr[1];
+  })();
+
+  // ── 📏 Measure and Graphs ──
+  var FF_MEA = {
+    cmp: ["Find 2 things at home, like a spoon and a fork. Put them side by side. Write which is longer.", "Draw something long and something short. Circle the longer one."],
+    blk: ["Line up blocks or paper clips along a book. Write how many long the book is.", "Draw your shoe. Write how many blocks or paper clips long it is."],
+    "in": ["Use a ruler. Measure 2 things in inches. Write each thing and how long it is.", "Use a ruler. Draw a line 3 inches long and a line 5 inches long. Label them."],
+    cm: ["Use a ruler. Measure 2 small things in centimeters. Write each thing and how long it is.", "Use a ruler. Draw a line 4 centimeters long and a line 9 centimeters long. Label them."],
+    dif: ["Measure 2 things with a ruler. Write how long each one is and how much longer the long one is.", "Use a ruler. Draw 2 lines. Write how long each one is and the difference."],
+    tal: ["Ask 4 people which they like best: apples, bananas or grapes. Make a tally mark for each answer. Write which won.", "Draw a tally chart of the shoes by your door: one row for each color."],
+    pic: ["Count the forks, the spoons and the knives in a drawer. Write the three numbers.", "Draw a picture graph of what you counted: 1 circle for each one."],
+    bar: ["Count the windows, the doors and the chairs in one room. Write the three numbers.", "Draw a bar graph of what you counted. Label each bar."],
+    hvy: ["Hold one thing in each hand, like a book and a spoon. Write which is heavier.", "Draw something heavy and something light. Circle the heavier one."],
+    cap: ["Find 2 cups or bowls. Fill one with water and pour it into the other. Write which holds more.", "Draw something that holds a lot and something that holds a little. Circle the one that holds more."],
+    siz: ["Find a real thing about as big as each unit on this page. Write each thing next to its unit.", "Draw one of the things you found. Write about how big it is."],
+    unt: ["Pick 3 things at home: one small, one big, one heavy. Write the unit you would measure each one with.", "Draw one of them. Write its unit and your best guess for its measure."],
+    chg: ["Measure something longer than 1 foot in inches. Write it in inches, then in feet and inches.", "Draw what you measured. Label it both ways."],
+    per: ["Measure each side of a book cover with a ruler. Add the sides. Write its perimeter.", "Use a ruler. Draw a rectangle. Write the length of each side and its perimeter."],
+    are: ["Cover a book with sticky notes or cards that are all the same, with no gaps. Write how many it takes.", "Draw a rectangle made of squares. Write its area in squares."],
+    scl: ["Count the books on 3 shelves or in 3 stacks. Write the three numbers.", "Draw a bar graph of what you counted. Let each box stand for 2."],
+    plt: ["Measure 5 pencils or crayons to the nearest inch. Write the 5 lengths.", "Draw a line plot of the lengths: one X above each number."],
+    ela: ["Write the time you start a meal today and the time you finish. Write how long it took.", "Draw two clocks: one for the start of your school day and one for its end. Write how much time passes."]
+  };
+  if (typeof meaLbPage === "function" && typeof meaLbGuide === "function") (function () {
+    var wr = ffWrap(meaLbPage, meaLbGuide, function (w) { return ffRows(ffBoxKinds(w), FF_MEA); });
+    meaLbPage = wr[0]; meaLbGuide = wr[1];
+  })();
+
+  // ── 🧭 Maps and My State ──
+  var FF_GM = {
+    rose: ["Ask a grown-up which way is north from your front door. Write one thing you see to the north and one to the south.", "Draw a map of a room in your home. Put a compass rose on it."],
+    scale: ["Find a map in a book, on a wall or on a phone with a grown-up. Find its scale. Write what it says.", "Draw a map of your street. Give it a scale of your own: 1 inch stands for ___."],
+    grid: ["Find a map with a grid, or a game board with letters and numbers. Write the square one thing is in.", "Draw a grid with letters across and numbers down. Draw 3 things on it. Write the square each one is in."],
+    land: ["Write 2 landforms or bodies of water near where you live, or that you have visited.", "Draw one landform from this page. Label it."],
+    region: ["Find your state on a map of the United States. Write its region and one state that touches it.", "Draw the shape of your state or of one near it. Label it."],
+    state: ["Ask a grown-up one thing your state is known for. Write it.", "Draw the shape of your state. Put a star about where you live."]
+  };
+  if (typeof gmLbPage === "function" && typeof gmLbGuide === "function") (function () {
+    var wr = ffWrap(gmLbPage, gmLbGuide, function (w) { return ffRows(ffBoxKinds(w), FF_GM); });
+    gmLbPage = wr[0]; gmLbGuide = wr[1];
+  })();
+
+  // ── 🕐 Telling Time (one or two rows of clocks): the hands on a real clock, at the very times on this page ──
+  var FF_CLK = { clk: ["Move the hands of a real or toy clock to each time on this page. Write the time you liked making best.", "Pick one time on this page. Draw a clock that shows it. Draw what you might be doing then."] };
+  function ffClkRows(w) {
+    if (!w || !Array.isArray(w.read) || !Array.isArray(w.draw) || !(w.read.length + w.draw.length)) return [];
+    return (Math.ceil(w.read.length / 3) + Math.ceil(w.draw.length / 3) <= 2) ? ffRows(["clk"], FF_CLK) : [];
+  }
+  if (typeof clkLbPage === "function" && typeof clkLbGuide === "function") (function () {
+    var wr = ffWrap(clkLbPage, clkLbGuide, ffClkRows);
+    clkLbPage = wr[0]; clkLbGuide = wr[1];
+  })();
+
+  // ── 👀 Sight Words / ✂️ Syllables (one box): the same words, in a book and in the child's own sentences ──
+  var FF_WST = {
+    sight: ["Open a book you are reading. Hunt for these words. Write the one you found the most times.", "Pick one word from this page. Draw a picture of a sentence that uses it. Write the sentence under it."],
+    syl: ["Open a book you are reading. Find a word with two syllables. Write it with a line where it splits.", "Pick one word from this page. Draw what it means. Write the word in its parts under your picture."]
+  };
+  function ffWstRows(w) {
+    if (!w || !Array.isArray(w.syl) || !Array.isArray(w.sight) || (w.syl.length && w.sight.length)) return [];
+    return ffRows([w.sight.length ? "sight" : "syl"], FF_WST);
+  }
+  if (typeof wstPage === "function" && typeof wstGuide === "function") (function () {
+    var wr = ffWrap(wstPage, wstGuide, ffWstRows);
+    wstPage = wr[0]; wstGuide = wr[1];
+  })();
+
+  // ── 📗 Grammar: each kind of job → a sentence of the child's own with the very thing that kind practices ──
+  var FF_LAN_OWN = {
+    nouns: "Write a sentence of your own with two nouns. Circle both nouns.",
+    proper: "Write one common noun and one proper noun of your own. Label each.",
+    touch: "Write two nouns of your own: one you can touch and one you cannot touch.",
+    helping: "Write a sentence of your own with a helping verb. Circle it.",
+    linking: "Write a sentence of your own with a linking verb. Circle it.",
+    past: "Write a sentence of your own about yesterday. Circle the past tense verb.",
+    tense: "Write a sentence of your own about tomorrow. Under it, write past, present or future.",
+    plural: "Write a sentence of your own with a word that means more than one. Circle it.",
+    owns: "Write a sentence of your own that shows who owns something. Use an apostrophe.",
+    adj: "Write a sentence of your own with an adjective. Circle it.",
+    adv: "Write a sentence of your own with an adverb. Circle it.",
+    adjadv: "Write a sentence of your own with an adjective or an adverb. Circle it and write which it is.",
+    two: "Write a sentence of your own that compares two things.",
+    most: "Write a sentence of your own that compares three or more things.",
+    subject: "Write a sentence of your own. Underline its subject.",
+    predicate: "Write a sentence of your own. Underline its predicate.",
+    conj: "Write a sentence of your own with a conjunction. Circle it.",
+    kind: "Write a sentence of your own. Under it, write simple, compound or complex.",
+    commas: "Write a sentence of your own that needs commas. Put the commas in.",
+    quotes: "Write a sentence of your own that tells what someone said. Use quotation marks.",
+    title: "Write the title of a book you like with its capital letters.",
+    fits: "Write a sentence of your own that uses one of the words in the ovals.",
+    prep: "Write a sentence of your own with a preposition. Circle it.",
+    phrase: "Write a sentence of your own with a prepositional phrase. Underline it.",
+    dobj: "Write a sentence of your own with a direct object. Circle it.",
+    iobj: "Write a sentence of your own with an indirect object. Circle it.",
+    interj: "Write a sentence of your own that starts with an interjection.",
+    order: "Write a sentence of your own with two describing words in front of a noun. Read it out loud.",
+    whole: "Write one whole sentence of your own: not a fragment and not a run-on.",
+    runon: "Write two short sentences of your own that belong together. Keep them as two sentences."
+  };
+  // how much of the Grammar page's room the week's jobs leave (the page's own count in lanWeek: 28, or 25.5 with a words box)
+  function ffLanLeft(w) {
+    var room = w.words.length ? 25.5 : 28, kinds = {};
+    w.jobs.forEach(function (j) { room -= LAN_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.5); kinds[j.k] = 1; });
+    return room;
+  }
+  function ffLanFill(w) {
+    if (!ffLow() || !w || !Array.isArray(w.jobs) || !w.jobs.length || !Array.isArray(w.words)) return "";
+    var left = ffLanLeft(w), kinds = [], h = "", own = "";
+    w.jobs.forEach(function (j) { if (kinds.indexOf(j.k) < 0 && FF_LAN_OWN[j.k] && kinds.every(function (k) { return FF_LAN_OWN[k] !== FF_LAN_OWN[j.k]; })) kinds.push(j.k); });
+    if (left >= 14) kinds.slice(0, left >= 19 ? 2 : 1).forEach(function (k) { own += ffAsk(FF_LAN_OWN[k]).replace('class="ff-ask"', 'class="ff-ask" data-k="' + k + '"') + '    ' + ffLines(2, 30) + '\n'; });
+    if (left >= 20) own += ffAsk("📖 Open a book you are reading. Find one sentence like the ones on this page. Copy it here.").replace('class="ff-ask"', 'class="ff-ask ff-hunt"') + '    ' + ffLines(2, 30) + '\n';
+    if (own) h += ffBox("ff-own", 0, ffHead("✍️ Now you — use what these cards teach.") + own);
+    h += '  <div class="ff-slot" style="flex:1 1 0;min-height:0;container-type:size;container-name:ffw;display:flex;flex-direction:column;">\n' + ffBox("ff-write", 1, ffHead("📝 Put it to work — write 3 or 4 sentences about something you did this week. Use what this page practiced at least two times, and circle each place you used it. Then read it to a grown-up.") +
+      '    <div style="flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;">' + ffLines(12, 30).split("flex-shrink:0;height:30px;").join("flex:1 0 30px;") + '</div>\n' +
+      '    <div class="ff-check" style="flex-shrink:0;font-size:12.5px;font-weight:700;color:' + FF_INK + ';margin-top:9px;">Check your work: &nbsp;☐ capital letters &nbsp; ☐ end marks &nbsp; ☐ I circled where I used it &nbsp; ☐ I read it out loud</div>\n').replace("min-height:1px;", "min-height:0;") +
+      '  <style>@container ffw (max-height:' + FF_LAU_HIDE + 'px){.ff-write{display:none!important}}</style></div>\n';
+    return h;
+  }
+  if (typeof lanLbPage === "function" && typeof lanLbGuide === "function") (function () {
+    var page0 = lanLbPage, guide0 = lanLbGuide;
+    lanLbPage = function (o, w) { return ffPut(page0(o, w), ffLanFill(w)); };
+    lanLbGuide = function (w) { var g = guide0(w); return ffLanFill(w) ? [g[0], g[1] + " The ✍️ Now you and 📝 Put it to work boxes are your child’s own writing with what these cards teach: any correct sentence counts."] : g; };
+  })();
   // FIRSTFILL_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
