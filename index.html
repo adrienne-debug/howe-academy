@@ -78161,6 +78161,9 @@ if(typeof pkuRowHtml==="function"){ const _plcPkuRow=pkuRowHtml, _plcPkuPlan0=pk
 // all kids"): the add form asks "What is it? A learning page / A fun page". A fun set is saved with kind:"fun" and no key. The
 // builder prints it right behind the day's Brain break page, beside it (the built-in page stays: the pick 2026-12-25, "in its
 // place" can be added later), on the set's days.
+// Step 7, ideas (her words 2026-12-24: "in the survey you could add ideas, kind of like what I have used … and give them suggested
+// websites to look and maybe even links"): 💡 Ideas for pages to add on the card, and a 📎 Your own printed pages box on the set-up
+// survey's plan screen and its Saved screen (it wraps svyPlanHtml and svyDoneHtml from here). Words and links only, nothing saved.
 // Step 6, pages of boxes (her words 2026-12-24: "hers has multiple different things feeding into one page that take up a little
 // block. So maybe it has a builder where you can pick how many pages per page … make boxes and blow up one bigger than the
 // other"): 🧩 Pages of boxes on the card, once a child has two sets. A page of boxes is notebookSettings/<kid>/myBoxes/<id> =
@@ -78235,6 +78238,47 @@ function mywStep(kid,id,delta){
   mywPut(kid,id,"cursor",{week:wk,day:day,adv:mywWeekLen(S),from:mywFrom(S.cursor,wk)}); mywRedraw();
 }
 function mywKeep(){ _mywAsk=""; mywRedraw(); }
+// ── step 7, ideas: what a family could add, with places to look. Words and links only; nothing is saved, nothing is fetched. ──
+// [fun?, picture, name, what it is, [[site name, link], …]]. Links are each site's front page (https only), opened in a new tab.
+const MYW_IDEAS=[
+  [false,"✏️","A daily grammar page","One short page of fix-the-sentence and grammar review each school day, with its answer key. A favorite of ours.",[["Easy Grammar (Daily Grams)","https://www.easygrammar.com/"],["Evan-Moor daily practice books","https://www.evan-moor.com/"]]],
+  [false,"➕","A daily math review page","A mixed page that keeps old skills fresh: facts, word problems, a little of everything.",[["Math-Drills","https://www.math-drills.com/"],["K5 Learning","https://www.k5learning.com/"],["Dad’s Worksheets","https://www.dadsworksheets.com/"],["Common Core Sheets","https://www.commoncoresheets.com/"]]],
+  [false,"📖","A reading passage with questions","A short story or article and a few questions, most with an answer key.",[["ReadWorks","https://www.readworks.org/"],["K5 Learning","https://www.k5learning.com/"]]],
+  [false,"📘","Pages from a workbook you bought","The student pages of your own curriculum, a page a day, with the answer key pages if the PDF has them.",[["Teachers Pay Teachers","https://www.teacherspayteachers.com/"],["Super Teacher Worksheets","https://www.superteacherworksheets.com/"]]],
+  [false,"🖊️","Handwriting or copywork","A letter page, a copywork line or a verse to copy each day.",[["Learning Without Tears","https://www.lwtears.com/"],["K5 Learning","https://www.k5learning.com/"]]],
+  [false,"🗺️","Maps, science or history sheets","A map to label, a diagram, a timeline page that goes with what you are reading.",[["Super Teacher Worksheets","https://www.superteacherworksheets.com/"],["NASA Space Place","https://spaceplace.nasa.gov/"]]],
+  [true,"🌀","Mazes and puzzles","A maze, a number puzzle or a logic puzzle beside the brain break. A favorite of ours.",[["KrazyDad","https://krazydad.com/"],["All Kids Network","https://www.allkidsnetwork.com/"]]],
+  [true,"🖍️","Coloring pages","A picture to color, by season or by what you are studying.",[["Crayola free coloring pages","https://www.crayola.com/free-coloring-pages"],["All Kids Network","https://www.allkidsnetwork.com/"]]],
+  [true,"🔎","Dot-to-dots and hidden pictures","Quiet, fun pages for little hands that still build counting and looking closely.",[["Highlights","https://www.highlights.com/"],["All Kids Network","https://www.allkidsnetwork.com/"]]]
+];
+let _mywIdeas=false;
+function mywIdeasToggle(){ _mywIdeas=!_mywIdeas; mywRedraw(); try{ if(typeof svyDraw==="function") svyDraw(); }catch(e){} }
+function mywIdeasListHtml(){
+  const F="font-family:'DM Sans',sans-serif", group=function(fun,head){
+    return '<div style="font-size:11.5px;font-weight:800;color:#1e3a8a;margin-top:10px">'+head+'</div>'+
+      MYW_IDEAS.filter(function(x){ return x[0]===fun; }).map(function(x){
+        return '<div class="myw-idea" style="margin-top:7px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #dbeafe">'+
+          '<div style="font-size:12.5px;font-weight:800;color:#1f2937">'+x[1]+' '+esc(x[2])+'</div>'+
+          '<div style="font-size:11.5px;color:#4b5563;line-height:1.45;margin-top:2px">'+esc(x[3])+'</div>'+
+          '<div style="font-size:11.5px;line-height:1.7;margin-top:3px"><span style="color:#6b7280">Places to look: </span>'+
+            x[4].map(function(l){ return '<a href="'+esc(l[1])+'" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;font-weight:700;'+F+'">'+esc(l[0])+'</a>'; }).join(' · ')+'</div></div>'; }).join(""); };
+  return '<div id="myw-ideas" style="margin-top:4px">'+group(false,'A learning page each day')+group(true,'A fun page beside the brain break')+
+    '<div style="font-size:11px;color:#6b7280;line-height:1.45;margin-top:9px">Save the pages as a PDF, then add the PDF here. Some sites are free and some sell their pages. Pages you add stay in your own family’s app only.</div></div>';
+}
+function mywIdeasBtnHtml(){ return '<button onclick="mywIdeasToggle()" style="margin-top:10px;margin-left:8px;padding:8px 14px;border-radius:9px;border:1.5px solid #bfdbfe;background:#fff;color:#1e3a8a;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(_mywIdeas?'Hide the ideas':'💡 Ideas for pages to add')+'</button>'; }
+// In the set-up survey (her words 2026-12-24: "in the survey you could add ideas, kind of like what I have used, and also research
+// and come up with other ideas … and give them suggested websites to look and maybe even links"): a box on the plan screen with the
+// same ideas, and after Save a button that lands on this card. A family app without the survey skips both.
+function mywSurveyBoxHtml(done){
+  const F="font-family:'DM Sans',sans-serif";
+  return '<div id="myw-survey" style="margin-top:14px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:10px 12px">'+
+    '<div style="font-size:13px;font-weight:800;color:#1e3a8a">📎 Your own printed pages</div>'+
+    '<div style="font-size:12px;color:#374151;line-height:1.45;margin-top:3px">Have a PDF you want in a child’s notebook, like a daily review page or a page of mazes? Add it once and the notebook prints the next page each day, with its answer key in your book.'+(done?'':' You add it after you save, on the Notebooks page.')+'</div>'+
+    (done?'<button onclick="mywSurveyGo()" style="margin-top:8px;min-height:44px;padding:8px 16px;border-radius:10px;border:none;background:#2563eb;color:#fff;font-size:13px;font-weight:800;cursor:pointer;'+F+'">📎 Add my own pages</button>':'')+
+    '<button onclick="mywIdeasToggle()" style="margin-top:8px;'+(done?'margin-left:8px;':'')+'min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid #bfdbfe;background:#fff;color:#1e3a8a;font-size:13px;font-weight:800;cursor:pointer;'+F+'">'+(_mywIdeas?'Hide the ideas':'💡 See ideas')+'</button>'+
+    (_mywIdeas?mywIdeasListHtml():'')+'</div>';
+}
+function mywSurveyGo(){ try{ if(typeof svyClose==="function") svyClose(); }catch(e){} try{ if(typeof mpSchoolOpen==="function") mpSchoolOpen('notebook'); }catch(e){} }
 // ── step 6, pages of boxes: several sets share one sheet ──
 const MYW_LAYOUTS=[["2","Two halves",2],["3","One big, two small",3],["4","Four boxes",4]];
 function mywBoxRaw(kid){ try{ const m=(((notebookSettings||{})[kid])||{}).myBoxes; return (m&&typeof m==="object")?m:{}; }catch(e){ return {}; } }
@@ -78540,7 +78584,7 @@ function mywCardHtml(kid){
     return '<div id="myw-card" style="margin-top:14px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:12px 14px">'+
       '<div style="font-size:13px;font-weight:800;color:#1e3a8a">📎 My pages <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#bfdbfe;color:#1e3a8a;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span></div>'+
       '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 '+(L.length?'8px':'0')+'">Your own PDF pages in '+nm+'’s notebook. One page of a set prints behind each day’s page, in order, a new page every school day. Add only pages you may copy for your own family; they stay in your family’s app.</div>'+
-      rows+form+add+mywBoxesHtml(kid,L)+'</div>';
+      rows+form+add+((D&&D.busy)?'':mywIdeasBtnHtml())+(_mywIdeas?mywIdeasListHtml():'')+mywBoxesHtml(kid,L)+'</div>';
   }catch(e){ return ""; }
 }
 // ── the hand-over to the builder ──
@@ -78589,6 +78633,8 @@ const mywWkCarry0=nbWkCarry;
 nbWkCarry=function(ctx,out,again,wk){ const c=mywWkCarry0(ctx,out,again,wk);   // 🖨 Print weeks: each week goes on from the one before
   try{ const cs=out&&out.myPages&&out.myPages.cursors; if(cs&&c&&Array.isArray(c.myPages)){ const r=(c===ctx)?Object.assign({},c):c; r.myPages=c.myPages.map(function(s){ return cs[s.id]?Object.assign({},s,{cursor:cs[s.id]}):s; }); return r; } }catch(e){}
   return c; };
+if(typeof svyPlanHtml==="function"){ const mywSvyPlan0=svyPlanHtml; svyPlanHtml=function(){ const h=mywSvyPlan0(); try{ return h+mywSurveyBoxHtml(false); }catch(e){ return h; } }; }
+if(typeof svyDoneHtml==="function"){ const mywSvyDone0=svyDoneHtml; svyDoneHtml=function(){ const h=mywSvyDone0(); try{ return h+mywSurveyBoxHtml(true); }catch(e){ return h; } }; }
 // MYPAGES_WIRE_END
 // MEMTAP_START — 🎤 the 🌱 start button also switches on the Memory Path for a new 5th or 6th grader (Adrienne 2026-12-25,
 // "Build all five pieces", on the check of the all-grade units for 5th–6th holes: the Memory Path is "not a unit, so not in

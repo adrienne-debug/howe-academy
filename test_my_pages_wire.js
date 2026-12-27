@@ -18,6 +18,7 @@
  *  (j) step 5, fun pages: "a learning page or a fun page" on the form; saved as kind "fun" with no key; printed with the brain break
  *  (k) step 6, pages of boxes: made once a child has two sets; layout, which set in each box, days, name; one write a tap;
  *      the real builder prints one sheet with the next page of each set; Remove takes only the record
+ *  (l) step 7, ideas: the list on the card and in the set-up survey (plan screen and Saved screen), https links only, nothing saved
  */
 "use strict";
 process.env.TZ = "America/New_York";
@@ -59,8 +60,8 @@ const TYPES = { ann: "lib12", bea: "lib34" };
 const NB = (() => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", nbSrc))(w, undefined); return w.HoweNotebooks; })();
 const DATES = { monday: "January 11, 2027", tuesday: "January 12, 2027", wednesday: "January 13, 2027", thursday: "January 14, 2027", friday: "January 15, 2027" };
 const TITLES = ["📓 Morning Notebook", "📖 Reading — Lesson 4", "🧮 Math — Lesson 12", "📓 Closing Notebook"];
-function world() {
-  const W = { mom: true, dry: false, framed: true, wk: 18, days: Object.keys(DATES), store: {}, writes: [], reads: [], ls: [], draws: 0, toasts: [], failAt: null, base: { ctx: 0, pre: 0, wkf: 0, per: 0 }, els: {} };
+function world(noSurvey) {
+  const W = { noSurvey: !!noSurvey, svyDraws: 0, went: [], mom: true, dry: false, framed: true, wk: 18, days: Object.keys(DATES), store: {}, writes: [], reads: [], ls: [], draws: 0, toasts: [], failAt: null, base: { ctx: 0, pre: 0, wkf: 0, per: 0 }, els: {} };
   const get = (p) => p.split("/").reduce((o, k) => (o && typeof o === "object") ? o[k] : undefined, W.store);
   const put = (p, v) => { const ks = p.split("/"); let o = W.store; ks.slice(0, -1).forEach((k) => { if (!o[k] || typeof o[k] !== "object") o[k] = {}; o = o[k]; }); if (v === null) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = JSON.parse(JSON.stringify(v)); };
   const db = { ref: (p) => ({
@@ -85,8 +86,9 @@ function world() {
   vm.runInContext("var notebookSettings={}, notebookBooks={}, nbBookPageCache={}, tab='notebook';\n" +
     "var haNbContext=function(kid){ __W.base.ctx++; return {kid:kid, weekNum:'week'+__W.wk}; };\n" +
     "var nbDgPrefetch=async function(kid){ __W.base.pre++; };\nvar nbWkDgFetch=async function(kid,ctx){ __W.base.wkf++; };\n" +
-    "var nbDgPersistCursor=function(kid,out){ __W.base.per++; };\nvar nbWkCarry=function(ctx,out,again,wk){ return out?Object.assign({},ctx,{carried:wk}):ctx; };\n" + blk +
-    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywDay,mywBoxList,mywBoxNew,mywBoxToggle,mywBoxLayout,mywBoxSlot,mywBoxName,mywBoxDay,mywBoxRemove,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
+    "var nbDgPersistCursor=function(kid,out){ __W.base.per++; };\nvar nbWkCarry=function(ctx,out,again,wk){ return out?Object.assign({},ctx,{carried:wk}):ctx; };\n" +
+    (W.noSurvey ? "" : "var svyPlanHtml=function(){ return 'PLAN'; }, svyDoneHtml=function(){ return 'DONE'; }, svyDraw=function(){ __W.svyDraws++; }, svyClose=function(){ __W.went.push('close'); }, mpSchoolOpen=function(t){ __W.went.push(t); };\n") + blk +
+    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywDay,mywIdeasToggle,mywSurveyGo,MYW_IDEAS,plan:function(){ return typeof svyPlanHtml==='function'?svyPlanHtml():null; },done:function(){ return typeof svyDoneHtml==='function'?svyDoneHtml():null; },mywBoxList,mywBoxNew,mywBoxToggle,mywBoxLayout,mywBoxSlot,mywBoxName,mywBoxDay,mywBoxRemove,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
     "S:function(){ return notebookSettings; }, setS:function(v){ notebookSettings=v; }, B:function(){ return notebookBooks; }, setB:function(v){ notebookBooks=v; }, cache:function(){ return nbBookPageCache; }, clearCache:function(){ nbBookPageCache={}; }," +
     "draft:function(){ return _mywDraft; }, setTab:function(v){ tab=v; }, ctx:function(k){ return haNbContext(k); }, pre:function(k){ return nbDgPrefetch(k); }, wkf:function(k,c){ return nbWkDgFetch(k,c); }, per:function(k,o){ return nbDgPersistCursor(k,o); }, carry:function(c,o,a,w){ return nbWkCarry(c,o,a,w); } };", ctx);
   // the app's listeners: what is saved comes back as the app's own copy
@@ -412,6 +414,30 @@ const nums = (h) => { const out = [], re = /base64,PAGE(\d+)END/g; let m; while 
     ok("?dryrun=1: nothing reaches the database", !W.writes.length); W.dry = false;
     T.setS({ lucy: Object.assign({}, T.S().lucy, { myBoxes: { ok1: { title: "A", on: true, layout: "3", boxes: { 0: a, 2: c } }, "bad id!": { on: true }, junk: 7 } }) });
     ok("saved data read back oddly (a keyed list, a bad id, junk) is read safely", T.mywBoxList("lucy").length === 1 && JSON.stringify(T.mywBoxList("lucy")[0].boxes) === JSON.stringify([a, "", c]));
+  }
+
+  console.log("(l) ideas, on the card and in the set-up survey");
+  { const X = world(), W = X.W, T = X.T;
+    let card = T.mywCardHtml("lucy");
+    ok("the card has an Ideas button and the list is closed", /💡 Ideas for pages to add/.test(card) && !/id="myw-ideas"/.test(card));
+    W.draws = 0; T.mywIdeasToggle(); card = T.mywCardHtml("lucy");
+    ok("a tap opens the list: learning pages and fun pages, each with places to look", W.draws === 1 && W.svyDraws === 1 && /id="myw-ideas"/.test(card) && /A learning page each day/.test(card) && /A fun page beside the brain break/.test(card) && (card.match(/class="myw-idea"/g) || []).length === T.MYW_IDEAS.length && /Hide the ideas/.test(card));
+    const links = card.match(/<a [^>]*>/g) || [];
+    ok("every idea has a name, words and at least one site; every link is https, opens in a new tab, and passes nothing on", T.MYW_IDEAS.length >= 8 && T.MYW_IDEAS.every((x) => typeof x[0] === "boolean" && x[2] && x[3] && x[4].length >= 1 && x[4].every((l) => l[0] && /^https:\/\/[a-z0-9.-]+\/[a-z0-9\/-]*$/.test(l[1]))) &&
+      links.length === T.MYW_IDEAS.reduce((n, x) => n + x[4].length, 0) && links.every((a) => /href="https:\/\//.test(a) && /target="_blank"/.test(a) && /rel="noopener noreferrer"/.test(a)));
+    ok("both kinds are there: ideas for a learning page and for a fun page", T.MYW_IDEAS.some((x) => x[0]) && T.MYW_IDEAS.some((x) => !x[0]));
+    ok("it says the pages stay in the family's own app", /Pages you add stay in your own family’s app only\./.test(card));
+    ok("the survey's plan screen keeps its own words and gains the box, with the list open and no Add button yet", T.plan().indexOf("PLAN") === 0 && /id="myw-survey"/.test(T.plan()) && /📎 Your own printed pages/.test(T.plan()) && /id="myw-ideas"/.test(T.plan()) && !/mywSurveyGo/.test(T.plan()) && /You add it after you save/.test(T.plan()));
+    T.mywIdeasToggle();
+    ok("a second tap closes it, on the card and in the survey", !/id="myw-ideas"/.test(T.mywCardHtml("lucy")) && !/id="myw-ideas"/.test(T.plan()) && /💡 See ideas/.test(T.plan()));
+    ok("the Saved screen keeps its own words and gains the box with Add my own pages", T.done().indexOf("DONE") === 0 && /onclick="mywSurveyGo\(\)"/.test(T.done()) && /📎 Add my own pages/.test(T.done()));
+    T.mywSurveyGo();
+    ok("the button closes the survey and opens the Notebooks page in Mom's Day", JSON.stringify(W.went) === JSON.stringify(["close", "notebook"]));
+    ok("none of it writes or reads anything", !W.writes.length && !W.reads.length && !W.ls.length);
+    W.mom = false; ok("not Mom: no card, so no ideas", T.mywCardHtml("lucy") === ""); W.mom = true;
+    const Y = world(true);
+    ok("a family app with no survey: the block loads, the card still has its ideas, the button does no harm", Y.T.plan() === null && /💡 Ideas for pages to add/.test(Y.T.mywCardHtml("lucy")) && (Y.T.mywIdeasToggle(), Y.T.mywSurveyGo(), /id="myw-ideas"/.test(Y.T.mywCardHtml("lucy"))));
+    ok("the two survey wraps are guarded and sit at the end of the block", /if\(typeof svyPlanHtml==="function"\)\{ const mywSvyPlan0=svyPlanHtml;/.test(C) && /if\(typeof svyDoneHtml==="function"\)\{ const mywSvyDone0=svyDoneHtml;/.test(C));
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
