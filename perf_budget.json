@@ -296,6 +296,13 @@
     },
     {
       "file": "index.html",
+      "line": 5840,
+      "periodMs": 20000,
+      "purpose": "CVFLEET: a new service worker's or a changed kid list's restart waiting for the device to be idle — only while one is waiting",
+      "key": "index.html|iv|function(){if(haBusyReason()&&Date.now()|20000"
+    },
+    {
+      "file": "index.html",
       "line": 6405,
       "periodMs": 15000,
       "purpose": "KKPOLISH General Console clock, greeting and NOW row, every 15 s — starts only once the console (?kiosk=general) draws its top bar; text and one class only",

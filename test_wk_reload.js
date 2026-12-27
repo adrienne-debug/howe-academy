@@ -48,8 +48,8 @@ console.log("\n── busy screen: waits, then reloads ──");
 }
 {
   const w = world({ wbView: { page: 2 } }); w.call('haWkReloadWhenIdle("week31")');
-  w.tick(31 * 60 * 1000); w.timers[0][0]();
-  ok("still busy after 30 min → reloads anyway (same cap as a code update)", w.reloads.length === 1);
+  w.tick(241 * 60 * 1000); w.timers[0][0]();
+  ok("still busy and untouched after 4 hours → reloads anyway (same cap as a code update)", w.reloads.length === 1);
 }
 console.log("\n── dry run never reloads ──");
 {
