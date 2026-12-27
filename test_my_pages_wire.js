@@ -16,6 +16,8 @@
  *      parent book only; 🔑 Check the key shows a page beside its key and − + moves that page and the ones after it
  *  (i) step 4, the days: Mon to Fri on each set's row; a tap saves the one field; the builder prints on those days only
  *  (j) step 5, fun pages: "a learning page or a fun page" on the form; saved as kind "fun" with no key; printed with the brain break
+ *  (k) step 6, pages of boxes: made once a child has two sets; layout, which set in each box, days, name; one write a tap;
+ *      the real builder prints one sheet with the next page of each set; Remove takes only the record
  */
 "use strict";
 process.env.TZ = "America/New_York";
@@ -44,10 +46,10 @@ const refs = (C.match(/db\.ref\("[^"]*"[^)]*\)\.[a-z]+/g) || []).map((s) => s.re
 ok("every database call is one of these, each at one path", JSON.stringify(refs) === JSON.stringify([
   'db.ref("notebookBookPages/"+S.book).remove', 'db.ref("notebookBookPages/"+S.book+"/"+w[0]+"/"+w[1]).once', 'db.ref("notebookBookPages/"+S.book+"/"+w[0]+"/"+w[1]).once', 'db.ref("notebookBookPages/"+id).remove',
   'db.ref("notebookBookPages/"+id+"/day/"+i).set', 'db.ref("notebookBookPages/"+id+"/ans/"+k).set', 'db.ref("notebookBooks/"+S.book+"/keyOf").update', 'db.ref("notebookBooks/"+S.book).remove', 'db.ref("notebookBooks/"+id).remove', 'db.ref("notebookBooks/"+id).set',
-  'db.ref("notebookSettings/"+kid+"/myPages/"+id).remove', 'db.ref("notebookSettings/"+kid+"/myPages/"+id).set', 'db.ref("notebookSettings/"+kid+"/myPages/"+id+"/"+field).set'].sort()), refs);
+  'db.ref("notebookSettings/"+kid+"/myBoxes/"+id).remove', 'db.ref("notebookSettings/"+kid+"/myBoxes/"+id).set', 'db.ref("notebookSettings/"+kid+"/myBoxes/"+id+"/"+field).set', 'db.ref("notebookSettings/"+kid+"/myPages/"+id).remove', 'db.ref("notebookSettings/"+kid+"/myPages/"+id).set', 'db.ref("notebookSettings/"+kid+"/myPages/"+id+"/"+field).set'].sort()), refs);
 ok("no whole-node write, one update (only the key fields that changed), no transaction, no Storage", (C.match(/db\.ref\(/g) || []).length === refs.length && (C.match(/\.update\(/g) || []).length === 1 && /db\.ref\("notebookBooks\/"\+S\.book\+"\/keyOf"\)\.update\(changed\)/.test(C) && !/\.transaction\(|firebase\.storage|db\.ref\("(notebookSettings|notebookBooks|notebookBookPages)"\)/.test(C));
-ok("every write sits behind db and dry run", (C.match(/db&&!_dryRun\(\)/g) || []).length === 3 && /if\(typeof db==="undefined"\|\|!db\|\|_dryRun\(\)\)\{ mywSay\(D,"Not connected/.test(C));
-ok("every tap is Mom only", ["function mywDay(kid,id,day){\n  if(!momHere()) return;", "function mywKeyOpen(kid,id){ if(!momHere()) return;", "function mywKeyShift(delta){\n  if(!momHere()) return;", "function mywToggle(kid,id){\n  if(!momHere()) return;", "function mywStep(kid,id,delta){\n  if(!momHere()) return;", "function mywRemove(kid,id){\n  if(!momHere()) return;", "async function mywPick(input,kid){\n  if(!momHere()) return;", "const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;"].every((s) => blk.indexOf(s) >= 0));
+ok("every write sits behind db and dry run", (C.match(/db&&!_dryRun\(\)/g) || []).length === 6 && /if\(typeof db==="undefined"\|\|!db\|\|_dryRun\(\)\)\{ mywSay\(D,"Not connected/.test(C));
+ok("every tap is Mom only", ["function mywBoxNew(kid){\n  if(!momHere()) return;", "function mywBoxToggle(kid,id){ if(!momHere()) return;", "function mywBoxLayout(kid,id,layout){\n  if(!momHere()) return;", "function mywBoxSlot(kid,id,i,setId){\n  if(!momHere()) return;", "function mywBoxName(kid,id,val){ if(!momHere()) return;", "function mywBoxDay(kid,id,day){\n  if(!momHere()) return;", "function mywBoxRemove(kid,id){\n  if(!momHere()) return;", "function mywDay(kid,id,day){\n  if(!momHere()) return;", "function mywKeyOpen(kid,id){ if(!momHere()) return;", "function mywKeyShift(delta){\n  if(!momHere()) return;", "function mywToggle(kid,id){\n  if(!momHere()) return;", "function mywStep(kid,id,delta){\n  if(!momHere()) return;", "function mywRemove(kid,id){\n  if(!momHere()) return;", "async function mywPick(input,kid){\n  if(!momHere()) return;", "const D=_mywDraft; if(!momHere()||!D||D.busy||!D.doc) return;"].every((s) => blk.indexOf(s) >= 0));
 ok("nothing runs on load: no listener, no interval, no redraw of the whole app, no dialogs", !/addEventListener|\.on\(|renderAll|setInterval|alert\(|confirm\(|prompt\(/.test(C));
 ok("the shuffle emoji is not used", blk.indexOf("\u{1F500}") < 0);
 ok("the builder reads the shape the block hands over", /ctx\.myPages/.test(nbSrc) && /out\.myPages\.cursors|res\.myPages = \{ cursors: cursors \}/.test(nbSrc) && /dgStart: dgStart/.test(nbSrc));
@@ -84,7 +86,7 @@ function world() {
     "var haNbContext=function(kid){ __W.base.ctx++; return {kid:kid, weekNum:'week'+__W.wk}; };\n" +
     "var nbDgPrefetch=async function(kid){ __W.base.pre++; };\nvar nbWkDgFetch=async function(kid,ctx){ __W.base.wkf++; };\n" +
     "var nbDgPersistCursor=function(kid,out){ __W.base.per++; };\nvar nbWkCarry=function(ctx,out,again,wk){ return out?Object.assign({},ctx,{carried:wk}):ctx; };\n" + blk +
-    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywDay,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
+    "\nthis.T={mywList,mywCardHtml,mywPick,mywDraft,mywSave,mywCancel,mywToggle,mywStep,mywRemove,mywKeep,mywCtx,mywStart,mywDay,mywBoxList,mywBoxNew,mywBoxToggle,mywBoxLayout,mywBoxSlot,mywBoxName,mywBoxDay,mywBoxRemove,mywKeyOpen,mywKeyGo,mywKeyShift,mywKeyClose,mywKeyOf,key:function(){ return _mywKey; }," +
     "S:function(){ return notebookSettings; }, setS:function(v){ notebookSettings=v; }, B:function(){ return notebookBooks; }, setB:function(v){ notebookBooks=v; }, cache:function(){ return nbBookPageCache; }, clearCache:function(){ nbBookPageCache={}; }," +
     "draft:function(){ return _mywDraft; }, setTab:function(v){ tab=v; }, ctx:function(k){ return haNbContext(k); }, pre:function(k){ return nbDgPrefetch(k); }, wkf:function(k,c){ return nbWkDgFetch(k,c); }, per:function(k,o){ return nbDgPersistCursor(k,o); }, carry:function(c,o,a,w){ return nbWkCarry(c,o,a,w); } };", ctx);
   // the app's listeners: what is saved comes back as the app's own copy
@@ -356,6 +358,60 @@ const nums = (h) => { const out = [], re = /base64,PAGE(\d+)END/g; let m; while 
     ok("the real builder puts it right behind each day's brain break page", nums(o.student).length >= 1 && ord.every((x, i) => !/📎 Color$/.test(x) || ord[i - 1] === x.split(":")[0] + ":Brain break") && o.myPages.cursors[fid].adv === nums(o.student).length, ord.filter((x) => /Brain|Color/.test(x)));
     W.store.notebookSettings.ann.myPages.box1 = { book: fid, on: true, kind: "boxes" }; W.sync();
     ok("a kind this step does not know is still left alone", T.mywList("ann").length === 1);
+  }
+
+  console.log("(k) pages of boxes");
+  { const X = world(), W = X.W, T = X.T, root = "notebookSettings/lucy/myBoxes/";
+    await W.add("lucy", "Math.pdf", 10);
+    ok("one set: no pages of boxes section yet, nothing handed over", !/id="myw-boxes"/.test(T.mywCardHtml("lucy")) && !("myBoxes" in T.ctx("lucy")));
+    W.writes.length = 0; T.mywBoxNew("lucy"); ok("and one cannot be made", !W.writes.length);
+    await W.add("lucy", "Maps.pdf", 10); await W.add("lucy", "Color.pdf", 10);
+    const [a, b, c] = T.mywList("lucy").map((S) => S.id);
+    ok("two sets or more: the section shows with Make a page of boxes", /id="myw-boxes"/.test(T.mywCardHtml("lucy")) && /＋ Make a page of boxes/.test(T.mywCardHtml("lucy")) && !/class="myw-box"/.test(T.mywCardHtml("lucy")));
+    W.writes.length = 0; T.mywBoxNew("lucy");
+    const bid = Object.keys(W.store.notebookSettings.lucy.myBoxes)[0];
+    ok("Make a page of boxes: one write of the new record, two halves with the first two sets", W.writes.length === 1 && W.writes[0][0] === "set" && W.writes[0][1] === root + bid && JSON.stringify(W.writes[0][2]) === JSON.stringify({ title: "Page of boxes", on: true, layout: "2", boxes: [a, b] }));
+    W.sync();
+    let card = T.mywCardHtml("lucy");
+    ok("its row: name box, three layouts with Two halves on, a pick for each box, day buttons, Remove", /class="myw-box"/.test(card) && /value="Page of boxes"/.test(card) && /background:#2563eb;color:#fff[^"]*"[^>]*>.*?Two halves<\/button>/.test(card) && /One big, two small/.test(card) && /Four boxes/.test(card) && (card.match(/<select onchange="mywBoxSlot\(/g) || []).length === 2 && /<option value="[a-z0-9]+" selected>Math<\/option>/.test(card));
+    ok("the sets in it say they print in a box; the third set does not", (card.match(/It prints in a box of <b[^>]*>Page of boxes<\/b>/g) || []).length === 2);
+    const hand = T.ctx("lucy");
+    ok("the hand-over names the page of boxes", JSON.stringify(hand.myBoxes) === JSON.stringify([{ id: bid, title: "Page of boxes", on: true, layout: "2", boxes: [a, b], days: null }]) && hand.myPages.length === 3);
+    await T.pre("lucy");
+    const o = NB.generate("lucy", ctxFor("lucy", "", W, { nbPageTags: true, myPages: hand.myPages, myBoxes: hand.myBoxes }));
+    const pages = o.student.split('<div class="page"').slice(1), boxPages = pages.filter((p) => /data-myp-box="1"/.test(p));
+    ok("the real builder: five sheets of boxes, each with page n of both sets, and the third set as pages of its own", boxPages.length === 5 && boxPages.every((p, i) => (p.match(/base64,PAGE(\d+)END/g) || []).join() === "base64,PAGE" + (i + 1) + "END,base64,PAGE" + (i + 1) + "END") && pages.filter((p) => /base64,PAGE\d+END/.test(p) && !/data-myp-box/.test(p)).length === 5, boxPages.length);
+    ok("each set's place is reported as before", [a, b, c].every((k) => JSON.stringify(o.myPages.cursors[k]) === JSON.stringify({ week: 18, day: 1, adv: 5, from: 18 })));
+    W.writes.length = 0; T.mywBoxLayout("lucy", bid, "3");
+    ok("a layout tap: two fields, the boxes list grows by an empty box", W.writes.length === 2 && W.writes[0][1] === root + bid + "/layout" && W.writes[0][2] === "3" && W.writes[1][1] === root + bid + "/boxes" && JSON.stringify(W.writes[1][2]) === JSON.stringify([a, b, ""]) && /Big box/.test(T.mywCardHtml("lucy")) && (T.mywCardHtml("lucy").match(/<select /g) || []).length === 3);
+    W.writes.length = 0; T.mywBoxLayout("lucy", bid, "3"); T.mywBoxLayout("lucy", bid, "9"); ok("the same layout, or one that does not exist: nothing", !W.writes.length);
+    T.mywBoxSlot("lucy", bid, 2, c);
+    ok("a set into the third box: one field", W.writes.length === 1 && W.writes[0][1] === root + bid + "/boxes" && JSON.stringify(W.writes[0][2]) === JSON.stringify([a, b, c]));
+    W.writes.length = 0; T.mywBoxSlot("lucy", bid, 0, c);
+    ok("a set that is already in another box moves: its old box is emptied", JSON.stringify(W.writes[0][2]) === JSON.stringify([c, b, ""]));
+    W.writes.length = 0; T.mywBoxSlot("lucy", bid, 1, "nosuchset"); T.mywBoxSlot("lucy", bid, 7, a); ok("a set that is not there, or a box the layout does not have: nothing", !W.writes.length);
+    T.mywBoxSlot("lucy", bid, 1, "");
+    ok("Empty clears a box", JSON.stringify(W.writes[0][2]) === JSON.stringify([c, "", ""]));
+    W.sync(); W.writes.length = 0; T.mywBoxLayout("lucy", bid, "2");
+    ok("back to two halves keeps the first two boxes", JSON.stringify(W.writes[1][2]) === JSON.stringify([c, ""]));
+    W.writes.length = 0; T.mywBoxName("lucy", bid, "  Morning <mix>  "); T.mywBoxName("lucy", bid, "   ");
+    ok("the name: one field, trimmed; an empty name is not saved; shown safely", W.writes.length === 1 && W.writes[0][1] === root + bid + "/title" && W.writes[0][2] === "Morning <mix>" && /value="Morning &lt;mix&gt;"/.test(T.mywCardHtml("lucy")));
+    W.writes.length = 0; T.mywBoxDay("lucy", bid, "friday");
+    ok("a day off: one field", W.writes.length === 1 && W.writes[0][1] === root + bid + "/days" && JSON.stringify(W.writes[0][2]) === JSON.stringify(["monday", "tuesday", "wednesday", "thursday"]) && JSON.stringify(T.ctx("lucy").myBoxes[0].days) === JSON.stringify(["monday", "tuesday", "wednesday", "thursday"]));
+    W.writes.length = 0; T.mywBoxToggle("lucy", bid);
+    ok("off: one field; nothing handed over, and its sets print as their own pages again", W.writes.length === 1 && W.writes[0][1] === root + bid + "/on" && W.writes[0][2] === false && !("myBoxes" in T.ctx("lucy")) && !/It prints in a box/.test(T.mywCardHtml("lucy")) && /Its sets print as pages of their own again/.test(T.mywCardHtml("lucy")));
+    T.mywBoxToggle("lucy", bid); W.writes.length = 0;
+    T.mywBoxRemove("lucy", bid);
+    ok("Remove asks first and says the sets stay", !W.writes.length && /Remove this page of boxes\? Its sets and their pictures stay\./.test(T.mywCardHtml("lucy")));
+    T.mywBoxRemove("lucy", bid);
+    ok("the second tap removes only that record", W.writes.length === 1 && W.writes[0][0] === "remove" && W.writes[0][1] === root + bid && T.mywList("lucy").length === 3 && T.mywBoxList("lucy").length === 0 && Object.keys(W.store.notebookBooks).length === 3);
+    T.mywBoxNew("lucy"); const b2 = T.mywBoxList("lucy")[0].id; W.writes.length = 0;
+    W.mom = false; T.mywBoxNew("lucy"); T.mywBoxToggle("lucy", b2); T.mywBoxLayout("lucy", b2, "4"); T.mywBoxSlot("lucy", b2, 0, c); T.mywBoxName("lucy", b2, "x"); T.mywBoxDay("lucy", b2, "monday"); T.mywBoxRemove("lucy", b2); T.mywBoxRemove("lucy", b2);
+    ok("not Mom: no tap does anything", !W.writes.length && T.mywBoxList("lucy").length === 1); W.mom = true;
+    W.dry = true; T.mywBoxNew("lucy"); T.mywBoxLayout("lucy", b2, "4"); T.mywBoxDay("lucy", b2, "monday");
+    ok("?dryrun=1: nothing reaches the database", !W.writes.length); W.dry = false;
+    T.setS({ lucy: Object.assign({}, T.S().lucy, { myBoxes: { ok1: { title: "A", on: true, layout: "3", boxes: { 0: a, 2: c } }, "bad id!": { on: true }, junk: 7 } }) });
+    ok("saved data read back oddly (a keyed list, a bad id, junk) is read safely", T.mywBoxList("lucy").length === 1 && JSON.stringify(T.mywBoxList("lucy")[0].boxes) === JSON.stringify([a, "", c]));
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");
