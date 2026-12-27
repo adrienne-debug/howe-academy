@@ -7,12 +7,12 @@
 const A = "// LL_BRKCARD_START", B = "// LL_BRKCARD_END\n";
 const HOOKS = [
   [
-    "el.innerHTML=((typeof llBrkKidHTML===\"function\")?llBrkKidHTML():\"\")+((_brk.type===\"cleaning\"&&typeof hhCleanCardHTML===\"function\")?hhCleanCardHTML():renderScheduleBreakCard(_brk)); return; }   // 🧽 CLEANINGDAY · LL_BRKCARD\n",
-    "el.innerHTML=(_brk.type===\"cleaning\"&&typeof hhCleanCardHTML===\"function\")?hhCleanCardHTML():renderScheduleBreakCard(_brk); return; }   // 🧽 CLEANINGDAY\n"
+    "((typeof llBrkKidHTML===\"function\")?llBrkKidHTML():\"\")/*LL_BRKCARD, cleaning day*/+",
+    ""
   ],
   [
-    "el.innerHTML=((typeof llBrkKidHTML===\"function\")?llBrkKidHTML():\"\")+renderScheduleBreakCard({name:\"No school week planned\",type:\"noweek\"}); return; } /* LL_BRKCARD */",
-    "el.innerHTML=renderScheduleBreakCard({name:\"No school week planned\",type:\"noweek\"}); return; }"
+    "((typeof llBrkKidHTML===\"function\")?llBrkKidHTML():\"\")/*LL_BRKCARD*/+",
+    ""
   ]
 ];
 function out(s) {

@@ -12,12 +12,12 @@ function page(tree,o){ const el={innerHTML:""}, writes=[], ls={}, c={console,Obj
     db:{ref:p=>({update:v=>writes.push(p),set:v=>writes.push(p),remove:()=>writes.push(p)})},_lbWrite:()=>true,momHere:()=>false,_kioskD:()=>false,kitPinGate:()=>{},calendarData:{holidays:{b:{name:"Winter break",start:"2026-12-19",end:"2027-01-03"}},vacations:{}},
     calNormDate:s=>s,breakLaundryOn:()=>true,calDateForWeekDay:()=>"2026-12-20",lwDateISO:()=>SUN,ROSTER:["ana","ben"],KID_NAME:{ana:"Ana",ben:"Ben"},cap:s=>s.charAt(0).toUpperCase()+s.slice(1),rtStepsFor:()=>[],
     _hhIsoLocal:ms=>new Date(ms).toISOString().slice(0,10),esc:s=>String(s==null?"":s),hhRender:()=>{},mwToast:()=>{},renderAll:()=>{},tab:"schedule",laundryAdvanceLabel:()=>"→",laundryMeta:()=>["🧺","basket"],
-    _todayDay:"sunday",day:o.day||"sunday",kid:o.kid,el,scheduleBreakToday:()=>o.brk,hhCleanCardHTML:()=>"[clean card]",renderScheduleBreakCard:b=>"[break: "+b.name+"]",boardWeekIsThisWeek:()=>!!o.school,
+    _todayDay:"sunday",day:o.day||"sunday",kid:o.kid,el,scheduleBreakToday:()=>o.brk,_nextSchoolDayAfterToday:()=>null,gwParseDate:s=>new Date(s+"T12:00"),_todayStr:()=>SUN,boardWeekIsThisWeek:()=>!!o.school,
     laundryData:o.loads||{}};
-  vm.createContext(c); vm.runInContext(cut(tree,"// LAUNDRYLINE_START","// LAUNDRYLINE_END")+cut(tree,"// LAUNDRY_SYNC_START","// LAUNDRY_SYNC_END"),c);
+  vm.createContext(c); vm.runInContext(cut(tree,"function renderScheduleBreakCard(brk){","\n// ── One-tap kid off")+cut(tree,"function hhCleanCardHTML(){","\n}\n")+"\n}\n"+cut(tree,"// LAUNDRYLINE_START","// LAUNDRYLINE_END")+cut(tree,"// LAUNDRY_SYNC_START","// LAUNDRY_SYNC_END"),c);
   vm.runInContext("llToday=function(){ return '"+SUN+"'; }; llNowMin=function(){ return 600; }; laundryLine="+JSON.stringify({caps:{0:3,1:3,2:3,3:3,4:3,5:3,6:2},asOf:SUN,homeFrom:"2026-10-18",next:"ana",items:{ana:{label:"Ana's clothes",doer:"ana",home:0,order:0},ben:{label:"Ben's clothes",doer:"ben",home:1,order:1}},log:{[SAT]:{ana:{at:1,by:"ana",load:"a1"}}}})+";",c);
   const i=tree.indexOf("  const _brk=scheduleBreakToday();\n  if(_brk){ el.innerHTML="), j=tree.indexOf("\n",tree.indexOf('type:"noweek"}); return;',i)); if(i<0) throw new Error("the page's break lines moved");
-  vm.runInContext("(function(){\n"+tree.slice(i,j)+"\n el.innerHTML='[school day]'; })()",c); return {h:el.innerHTML,t:el.innerHTML.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim(),writes}; }
+  vm.runInContext("(function(){\n"+tree.slice(i,j)+"\n el.innerHTML='[school day]'; })()",c); return {h:el.innerHTML,t:el.innerHTML.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().replace(/(\S+ )?(Winter break|No school week planned) No school today\..*$/,"[break: $2]").replace(/\S+ Cleaning day School is paused.*$/,"[clean card]"),writes}; }
 const basket={a1:{label:"Ana's clothes",stage:"basket",ts:1,line:"ana",lineDay:SAT,by:"ana"}}, brk={name:"Winter break",type:"holiday"};
 console.log("1. clothes washed yesterday, waiting in the basket, on a break day");
 { const o={kid:"ana",brk,loads:basket}, b=page(before,o), n=page(src,o);
@@ -28,7 +28,7 @@ console.log("2. everyone else, and other days: as before");
 [["Ben, nothing of his",{kid:"ben",brk,loads:basket}],["everyone's page",{kid:"all",brk,loads:basket}],["Mom's page",{kid:"mom",brk,loads:basket}],["another day",{kid:"ana",day:"monday",brk,loads:basket}],["put away already",{kid:"ana",brk,loads:{}}],["a school day",{kid:"ana",brk:null,school:true,loads:basket}]]
   .forEach(([n,o])=>{ const a=page(src,o).h, b=page(before,o).h; ok(n, a===b&&a.length>5,[a,b]); });
 console.log("3. the other two break pages");
-ok("a cleaning day", /Ana's clothes.*\[clean card\]$/.test(page(src,{kid:"ana",brk:{name:"Clean",type:"cleaning"},loads:basket}).t)&&page(src,{kid:"ben",brk:{type:"cleaning"}}).h==="[clean card]");
+ok("a cleaning day", /Ana's clothes.*\[clean card\]$/.test(page(src,{kid:"ana",brk:{name:"Clean",type:"cleaning"},loads:basket}).t)&&page(src,{kid:"ben",brk:{type:"cleaning"}}).t==="[clean card]");
 ok("no school week planned", /Ana's clothes.*\[break: No school week planned\]$/.test(page(src,{kid:"ana",brk:null,loads:basket}).t));
 ok("taken out: no LL_BRKCARD left, and taking it out again changes nothing", !/LL_BRKCARD|llBrkKidHTML/.test(before)&&OUT.out(before)===before);
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

@@ -11965,7 +11965,7 @@ function renderScheduleBreakCard(brk){
     const md=r.toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"});
     resumeTxt=days<=1?"Back tomorrow":("Back "+wkday+", "+md);
   }
-  return '<div style="padding:52px 24px;text-align:center;display:flex;flex-direction:column;align-items:center">'+
+  return ((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")/*LL_BRKCARD*/+'<div style="padding:52px 24px;text-align:center;display:flex;flex-direction:column;align-items:center">'+
     '<div style="font-size:64px;line-height:1;margin-bottom:14px">'+emoji+'</div>'+
     '<div style="font-family:\'Fraunces\',serif;font-size:27px;font-weight:700;color:var(--text);margin-bottom:4px">'+esc(nm)+'</div>'+
     '<div style="font-size:13px;font-weight:800;color:#1a6b5a;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:14px">'+scope+'</div>'+
@@ -12801,8 +12801,8 @@ function renderSchedule(el){
   // On a holiday/vacation, replace the (often stale last-week) tasks with a
   // friendly "no school" card. Top nav stays, so Admin/Pace are still reachable.
   const _brk=scheduleBreakToday();
-  if(_brk){ el.innerHTML=((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")+((_brk.type==="cleaning"&&typeof hhCleanCardHTML==="function")?hhCleanCardHTML():renderScheduleBreakCard(_brk)); return; }   // 🧽 CLEANINGDAY · LL_BRKCARD
-  if(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()){ el.innerHTML=((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")+renderScheduleBreakCard({name:"No school week planned",type:"noweek"}); return; } /* LL_BRKCARD */   // 📅 BWNOWEEK: …and a week the board doesn't hold gets the same card, in her answer 1's words (no last-week cards, no 💰 Claim box)
+  if(_brk){ el.innerHTML=(_brk.type==="cleaning"&&typeof hhCleanCardHTML==="function")?hhCleanCardHTML():renderScheduleBreakCard(_brk); return; }   // 🧽 CLEANINGDAY
+  if(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()){ el.innerHTML=renderScheduleBreakCard({name:"No school week planned",type:"noweek"}); return; }   // 📅 BWNOWEEK: …and a week the board doesn't hold gets the same card, in her answer 1's words (no last-week cards, no 💰 Claim box)
   function _dayDate(d){
     if(DAY_DT[d]) return DAY_DT[d];
     // ☀️ SUNDAY_DISPLAY (2026-10-04, her ask): the week stores Mon–Fri dates only, so Sunday showed no date. Sunday is
@@ -17841,7 +17841,7 @@ function hhCleanPanelHTML(who,iso,dn,title){
 function hhCleanDayBtnHTML(dayName){ if(typeof momHere==="function"&&!momHere()) return ""; const iso=(typeof calDateForWeekDay==="function")?calDateForWeekDay(dayName):null; if(!iso) return ""; return '<button class="bo-btn" onclick="hhCleanDayToggle(\''+iso+'\')" title="Pause school today and put the house list on every page">🧽 Cleaning day</button>'; }
 function hhCleanCardHTML(){
   const iso=_todayStr(), dn=(typeof mdTodayName==="function")?mdTodayName():_todayDay; const mom=(typeof momHere==="function")&&momHere(); const k=(typeof kcKid!=="undefined"&&kcKid&&ROSTER.indexOf(kcKid)>=0)?kcKid:"";
-  let h='<div style="padding:28px 16px 8px;text-align:center"><div style="font-size:56px;line-height:1;margin-bottom:10px">🧽</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:700">Cleaning day</div>'
+  let h=((typeof llBrkKidHTML==="function")?llBrkKidHTML():"")/*LL_BRKCARD, cleaning day*/+'<div style="padding:28px 16px 8px;text-align:center"><div style="font-size:56px;line-height:1;margin-bottom:10px">🧽</div><div style="font-family:\'Fraunces\',serif;font-size:26px;font-weight:700">Cleaning day</div>'
     +'<div style="font-size:13px;font-weight:800;color:#166534;text-transform:uppercase;letter-spacing:.6px;margin:4px 0 10px">School is paused today</div>'
     +'<div style="font-size:13px;color:var(--muted);max-width:320px;margin:0 auto 12px">'+(k?'Your house list is below — tap each job when it’s done.':'Each kid’s list is on their own page and in Kids’ Corner; yours is on Home Base.')+'</div>'
     +(mom?'<button class="bo-btn" onclick="hhCleanDayToggle(\''+iso+'\')">Not a cleaning day after all</button>':'')+'</div>';
