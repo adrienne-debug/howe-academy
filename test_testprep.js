@@ -31,8 +31,8 @@ const slice = (S, a, b) => { const i = S.indexOf(a), j = S.indexOf(b, i + 1); if
 // ── (a) ─────────────────────────────────────────────────────────────────────────────────────────
 console.log("(a) the marks");
 ok("one TESTPREP block in index.html", IX.split("// TESTPREP_START").length === 2 && IX.split("// TESTPREP_END").length === 2);
-ok("one NB_TESTPREP block in notebooks.js, right after NBDAYWORK (which holds ladders back for the daily page: this one must wrap it)", SRC.split("// NB_TESTPREP_START").length === 2 && SRC.split("// NB_TESTPREP_END").length === 2 &&
-  SRC.indexOf("  // NBDAYWORK_END\n  // NB_TESTPREP_START") > 0);
+ok("one NB_TESTPREP block in notebooks.js, after NBDAYWORK (which holds ladders back for the daily page: this one must wrap it) and the Short practice blocks, right before generate()", SRC.split("// NB_TESTPREP_START").length === 2 && SRC.split("// NB_TESTPREP_END").length === 2 &&
+  SRC.indexOf("  // NBSHORTDAYS_END\n  // NB_TESTPREP_START") > SRC.indexOf("  // NBDAYWORK_END") && SRC.indexOf("  // NB_TESTPREP_END\n  function generate(kid, ctx) {") > 0);
 const WIRE = slice(IX, "// TESTPREP_START", "// TESTPREP_END"), BLK = slice(SRC, "  // NB_TESTPREP_START", "  // NB_TESTPREP_END");
 ok("both blocks cite her words and the date", /Build test prep/.test(WIRE) && /2026-12-27/.test(WIRE) && /Build test prep/.test(BLK) && /2026-12-27/.test(BLK));
 ok("no child's or family's name in either block's code (the bank children come from NB_WB_KIDS)", !NAMES.test(code(WIRE)) && !NAMES.test(code(BLK)), (code(WIRE) + code(BLK)).match(NAMES));
@@ -144,6 +144,8 @@ const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g
   }
   const o2 = NB.generate("ben", ctxFor("ben", { ladders: { language: lad(L, TG, { lv: "g2" }) } })), t2 = text(pageOf(o2.student, "Language practice — Week 16"));
   ok("2nd grade: its own questions, and the (No mistake) line", TG.levels.g2.items.slice(0, 5).every((it) => it.c.every((c) => t2.indexOf(c) >= 0)) && /If nothing is wrong, circle\s+\(No mistake\)\s*\./.test(t2) && /2nd grade/.test(t2));
+  const oS = NB.generate("ben", ctxFor("ben", { nbShort: true, ladders: { language: lad(L, TG, { lv: "g1" }) } }));
+  ok("⏱ Short practice (one page a day): no weekly Language practice page is added, and the place does not move", labels(oS.student).every((l) => l.indexOf("Language practice") < 0) && !(oS.skillCursors && oS.skillCursors.language));
   const o3 = NB.generate("ben", ctxFor("ben", { dates: D3, ladders: { language: lad(L, TG, { lv: "g1" }) } }));
   ok("a 3-day week: three questions, and the place moves by three", (pageOf(o3.student, "Language practice — Week 16").match(/Write it the right way:/g) || []).length === 3 && o3.skillCursors.language.adv === 3);
   const tab = NB.generate("ben", ctxFor("ben", { nbPageTags: true, ladders: { language: lad(L, TG, { lv: "g1" }) } }));
