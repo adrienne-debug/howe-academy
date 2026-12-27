@@ -25598,6 +25598,101 @@ function kitDelDinOff(iso){
 }
 // KITCLEARDAY_END
 
+// KITFILL_START — ✨ Fill my week (meals walk 2026-12-27; her yes the same day: "go ahead and start those builds"). Planning seven
+//   dinners took 14 taps, and it starts from a wall of every recipe. Now the week list offers one button while any of the next seven nights
+//   is empty → a sheet with a dinner already picked for each empty night → ✅. Two taps. 🔄 gives a night another idea, "Leave empty" skips it.
+//   Two ways to fill, on chips: 😋 Ones we like (the family's own dinners, by the kids' votes, what lands on that weekday, and how long
+//   since you had it; never one that gets low votes, never a repeat this week) and 🔁 Same as last week.
+//   Nights already planned, eating out, or waiting for a rotation are never touched. One multi-path write of each night's mid / txt. The
+//   Shopping List hears it as it hears any dinner put on (GROSYNC). ↩ Undo empties only the nights it filled that still hold its dinner.
+//   Mom, or Dad on his page (kitEatGate). ?dryrun=1 shows the sheet and writes nothing.
+let _kitFill=null;       // the open sheet: {how:"like"|"last", nights:[{iso,mid?,txt?,why,off}], skip:{iso:[ids seen]}}
+let _kitFillUndo=null;   // {nights} — the last fill on this device, until a reload
+function kitFillNights(){   // the empty nights in the next seven
+  const t=_todayStr(), out=[]; for(let i=0;i<7;i++){ const iso=kitIsoPlus(t,i), p=kitPlan[iso]||{};
+    if(p.mid||p.txt||p.eaten||p.skipped||(typeof kitOutIs==="function"&&kitOutIs(iso,"d"))||(typeof kitRotComingAt==="function"&&kitRotComingAt(iso,"d"))) continue; out.push(iso); }
+  return out;
+}
+// Pure: what the plan says about each recipe as a DINNER → {id:{n, last, dow:[7], other}} (other = times it was a breakfast, lunch or snack)
+function kitFillHist(plan,today){
+  const H={}, at=id=>H[id]=H[id]||{n:0,last:"",dow:[0,0,0,0,0,0,0],other:0};
+  Object.keys(plan||{}).forEach(iso=>{ const p=plan[iso]||{}; if(p.mid&&!p.skipped){ const h=at(p.mid); if(iso<today){ h.n++; h.dow[new Date(iso+"T12:00:00").getDay()]++; } if(iso>h.last) h.last=iso; }
+    ["b","l","s"].forEach(k=>{ const v=p[k]; if(v&&v.mid) at(v.mid).other++; if(v&&Array.isArray(v.parts)) v.parts.forEach(x=>{ if(x&&x.mid) at(x.mid).other++; }); }); });
+  return H;
+}
+const KIT_FILL_NOT=["juice","side"];   // labels that are never a dinner on their own
+function kitFillIdeas(iso,used){   // recipe ids for this night, best first
+  const today=_todayStr(), H=kitFillHist(kitPlan,today), dow=gwParseDate(iso).getDay(), out=[];
+  const rots={}; try{ Object.values(kitRotAll()||{}).forEach(r=>(r&&r.weeks||[]).forEach(w=>(w||[]).forEach(d=>{ if(d&&d.d) rots[String(d.d).trim().toLowerCase()]=1; }))); }catch(e){}
+  Object.keys(kitMeals||{}).forEach(id=>{ const m=kitMeals[id]; if(!m||!m.name||used[id]) return;
+    if((m.tags||[]).some(t=>KIT_FILL_NOT.indexOf(t)>=0)||(typeof kitMealFlagged==="function"&&kitMealFlagged(id))) return;
+    const h=H[id]||{n:0,last:"",dow:[0,0,0,0,0,0,0],other:0}, inRot=!!rots[String(m.name).trim().toLowerCase()];
+    if(!h.n&&!inRot&&h.other) return;   // only ever a breakfast, lunch or snack
+    const v=Object.values(m.ratings||{}).reduce((n,x)=>n+({love:2,like:1,no:-3}[x]||0),0), gap=h.last?Math.round((gwParseDate(iso)-gwParseDate(h.last))/86400000):999;
+    if(v<0||(gap<6&&gap>-6)) return;
+    let sc=v*3+Math.min(h.n,5)+(inRot?3:0)+Math.min(h.dow[dow],3)*2; if(gap<=7) sc-=9; else if(gap<14) sc-=6; else if(gap>=28&&h.n) sc+=2; if(!h.n&&!inRot) sc-=4;
+    const why=h.dow[dow]>=2?"often on "+gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long"})+"s":(v>=2?"the kids like it":(h.last&&h.last<today?"last had "+gwParseDate(h.last).toLocaleDateString("en-US",{month:"short",day:"numeric"}):(inRot?"from your rotation":"not tried yet")));
+    out.push({id:id,sc:sc,name:String(m.name),why:why});
+  });
+  return out.sort((a,b)=>b.sc-a.sc||a.name.localeCompare(b.name));
+}
+function kitFillUsed(but){ const u={}, t=_todayStr(); for(let i=0;i<7;i++){ const p=kitPlan[kitIsoPlus(t,i)]; if(p&&p.mid) u[p.mid]=1; } (_kitFill?_kitFill.nights:[]).forEach(n=>{ if(n.mid&&!n.off&&n.iso!==but) u[n.mid]=1; }); return u; }
+function kitFillPick(n){   // put the best unused, unseen idea on this night
+  const F=_kitFill; if(F.how==="last"){ const p=kitPlan[kitIsoPlus(n.iso,-7)]; if(p&&p.mid&&kitMeals[p.mid]){ n.mid=p.mid; n.why="same as last week"; return; } if(p&&p.txt){ n.txt=p.txt; n.why="same as last week"; return; } n.off=true; n.why=""; return; }
+  const used=kitFillUsed(n.iso), seen=F.skip[n.iso]=F.skip[n.iso]||[]; let L=kitFillIdeas(n.iso,used), x=L.find(i=>seen.indexOf(i.id)<0);
+  if(!x&&seen.length){ F.skip[n.iso]=[]; x=L[0]; }   // round again
+  if(!x){ n.off=true; n.why=""; return; } F.skip[n.iso].push(x.id); n.mid=x.id; n.why=x.why;
+}
+function kitFillSet(how){ _kitFill={how:how,nights:kitFillNights().map(iso=>({iso:iso})),skip:{}}; _kitFill.nights.forEach(kitFillPick); }
+function kitFillHasLast(){ return kitFillNights().some(iso=>{ const p=kitPlan[kitIsoPlus(iso,-7)]; return p&&((p.mid&&kitMeals[p.mid])||p.txt); }); }
+function kitFillBtnHTML(){
+  if(!kitEatGate()) return ''; const u=_kitFillUndo, n=kitFillNights().length; let h='';
+  if(u) h+='<div style="font-size:12.5px;color:#475569;margin:2px 0 8px">✨ '+u.nights.length+' night'+(u.nights.length===1?'':'s')+' filled. <button onclick="kitFillUndo()" style="border:none;background:none;color:#2B7A78;font-size:12.5px;font-weight:800;cursor:pointer;padding:6px 4px;font-family:\'DM Sans\',sans-serif">↩ Undo</button></div>';
+  if(n&&(Object.keys(kitMeals||{}).length>=3||kitFillHasLast())) h+='<button onclick="kitFillOpen()" style="width:100%;min-height:42px;margin-bottom:8px;border-radius:10px;border:1.5px solid #E07B39;background:#fff7ed;color:#c2410c;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">✨ Fill my week · '+n+' empty night'+(n===1?'':'s')+'</button>';
+  return h;
+}
+function kitFillOpen(){ if(!kitEatGate()) return; if(!kitFillNights().length){ mwToast("Every night has a plan"); return; }
+  kitFillSet("like"); if(!_kitFill.nights.some(n=>!n.off)&&kitFillHasLast()) kitFillSet("last"); kitFillDraw(); }
+function kitFillHow(how){ kitFillSet(how); kitFillDraw(); }
+function kitFillSwap(iso){
+  const n=_kitFill&&_kitFill.nights.find(x=>x.iso===iso); if(!n) return;
+  const how=_kitFill.how, was=n.off?null:n.mid, why=n.why; delete n.txt; delete n.mid; n.off=false; _kitFill.how="like"; kitFillPick(n); _kitFill.how=how;
+  if(was&&(n.off||n.mid===was)){   // nothing new left: trade with the next night, so a tap always does something
+    n.off=false; n.mid=was; n.why=why; const N=_kitFill.nights, at=N.indexOf(n), o=N.slice(at+1).concat(N.slice(0,at)).find(x=>!x.off&&x.mid&&x.mid!==was); if(o){ n.mid=o.mid; n.why=o.why; o.mid=was; o.why=why; } }
+  kitFillDraw();
+}
+function kitFillOff(iso){ const n=_kitFill&&_kitFill.nights.find(x=>x.iso===iso); if(!n) return; if(n.off) return kitFillSwap(iso); n.off=true; kitFillDraw(); }
+function kitFillDraw(){
+  const F=_kitFill; if(!F) return grPopClose(); const on=F.nights.filter(n=>!n.off).length, b='min-height:38px;padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+  const chip=(v,l)=>'<button onclick="kitFillHow(\''+v+'\')" aria-pressed="'+(F.how===v)+'" style="'+b+'flex:1;border:2px solid '+(F.how===v?'#E07B39':'#e2e8f0')+';background:'+(F.how===v?'#fff7ed':'#fff')+';color:#1f2937">'+l+'</button>';
+  let h='<div style="font-weight:800;font-size:16px">✨ Fill my week</div><div style="font-size:12.5px;color:#64748b;margin:2px 0 8px">Nights you already planned stay as they are.</div>';
+  if(kitFillHasLast()) h+='<div style="display:flex;gap:6px;margin-bottom:6px">'+chip('like','😋 Ones we like')+chip('last','🔁 Same as last week')+'</div>';
+  F.nights.forEach(n=>{ const m=n.mid&&kitMeals[n.mid], nm=n.off?'Left empty':(m?(m.emoji?m.emoji+' ':'')+m.name:(n.txt||''));
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef2f0"><span style="flex:0 0 40px;font-size:12px;font-weight:800;color:#6b6560">'+(n.iso===_todayStr()?'Today':gwParseDate(n.iso).toLocaleDateString("en-US",{weekday:"short"}))+'</span>'
+      +'<span style="flex:1;min-width:0;font-size:13.5px;font-weight:700'+(n.off?';color:#94a3b8':'')+'">'+esc(nm)+(n.off||!n.why?'':'<span style="display:block;font-size:11px;font-weight:600;color:#94a3b8">'+esc(n.why)+'</span>')+'</span>'
+      +'<button onclick="kitFillSwap(\''+n.iso+'\')" aria-label="Another idea for this night" style="'+b+'border:1.5px solid #e2e8f0;background:#fff;color:#1f2937">🔄</button>'
+      +(n.off?'':'<button onclick="kitFillOff(\''+n.iso+'\')" aria-label="Leave this night empty" style="'+b+'border:none;background:none;color:#94a3b8;padding:6px 4px">✕</button>')+'</div>'; });
+  h+='<button onclick="kitFillGo()"'+(on?'':' disabled')+' style="'+GR_BTN+'border:none;background:'+(on?'#E07B39':'#cbd5e1')+';color:#fff;margin-top:10px">✅ Put '+(on===1?'it':(on===2?'both':'all '+on))+' on my week</button>'
+    +'<button onclick="_kitFill=null;grPopClose()" style="'+GR_BTN+'border:none;background:#f1f5f9;color:#334155">Cancel</button>';
+  grPop(h);
+}
+function kitFillGo(){
+  const F=_kitFill; if(!F||!kitEatGate()) return; const open=kitFillNights(), put=F.nights.filter(n=>!n.off&&(n.mid||n.txt)&&open.indexOf(n.iso)>=0); _kitFill=null; grPopClose(); if(!put.length) return;
+  if(typeof grSyncWatch==="function") grSyncWatch();   // the Shopping List asks about the new dinners, as it does for one
+  const up={}; put.forEach(n=>{ const cur=Object.assign({},kitPlan[n.iso]); if(n.mid){ cur.mid=n.mid; up[n.iso+"/mid"]=n.mid; } else { cur.txt=n.txt; up[n.iso+"/txt"]=n.txt; } kitPlan[n.iso]=cur; });
+  try{HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan));}catch(e){}
+  if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/plan').update(up);
+  _kitFillUndo={nights:put};
+  if(typeof toastUndo==="function") toastUndo("✨ "+put.length+" dinner"+(put.length===1?"":"s")+" planned",kitFillUndo); _kitRefresh();
+}
+function kitFillUndo(){
+  const u=_kitFillUndo; if(!u||!kitEatGate()) return; _kitFillUndo=null; if(typeof grSyncWatch==="function") grSyncWatch();
+  const up={}; u.nights.forEach(n=>{ const cur=Object.assign({},kitPlan[n.iso]), k=n.mid?"mid":"txt"; if(cur[k]!==n[k]||cur.eaten) return; delete cur[k]; up[n.iso+"/"+k]=null; if(Object.keys(cur).length) kitPlan[n.iso]=cur; else delete kitPlan[n.iso]; });
+  try{HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan));}catch(e){}
+  if(Object.keys(up).length&&typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/plan').update(up);
+  mwToast("↩ Those nights are open again"); _kitRefresh();
+}
+// KITFILL_END
 // ── recipe view / editor plumbing ──────────────────────────────────
 function kitOpenRecipe(mid){ kitView=mid; kitEditId=null; kitScale=1; mpGoto('meals'); }
 function kitCloseRecipe(){ kitView=null; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
@@ -31757,6 +31852,7 @@ function renderKitchen(el){
       +'<div style="font-size:11px;color:var(--muted);margin:6px 0 8px">One paste plans the week — meals (with recipes and prep timers) and the day lines: <b>tue: Meal Name</b> for dinner, <b>tue breakfast:</b> / <b>tue lunch:</b> / <b>tue snack:</b> for the rest of the day; <b>next sun:</b> or an exact date when today IS that weekday. Hand Claude your week in a session, paste what you get back. Re-importing a meal updates its recipe and keeps its 😋 votes.</div>'
       +'<button onclick="kitImportWeekApply()" style="width:100%;padding:11px;border-radius:10px;border:none;background:#E07B39;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:8px">📥 Import the week</button>';
   }
+  if(typeof kitFillBtnHTML==="function") h+=kitFillBtnHTML();   // KITFILL: ✨ Fill my week, while a night is empty
   const sortedMids=Object.keys(kitMeals).sort((a,b)=>String((kitMeals[a]||{}).name||"").localeCompare(String((kitMeals[b]||{}).name||"")));
   for(let i=0;i<7;i++){
     const iso=kitIsoPlus(today,i);
