@@ -9,6 +9,8 @@
  *   3. left alone: a child who has one (any key, paused too); a tap that did nothing; not Mom; ?dryrun=1; the plan not loaded;
  *      a household app; an open ＋ Add subject sheet (and what Mom had typed there is kept)
  *   4. the small print on the button
+ *   5. Pre-K and Kindergarten (the walk again as new families, 2026-12-26): the 🌱 Start first units tap, which is the one the
+ *      set-up survey uses for them, gets the same step and the same small print
  *   run: node test_nb_on_week.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -39,7 +41,10 @@ function W(o) {
   });
   if (o.noDb) c.db = null;
   // the real row and the real "one daily thing" check; nbSetupGo's own work is a stub that says whether it did anything
-  vm.runInContext(["function nbSetupGo(kid){ __st.setup.push(kid); return __st.did; }", fnIn(SRC, "nbSetupRowHtml"), fnIn(SRC, "pwHasDaily"), BLK].join("\n"), c);
+  // part 5 only: 🌱 Start first units as a stub that says whether it did anything, and a row with the real row's words
+  const PK = o.pk ? ["function pkuGo(kid){ __st.pk.push(kid); return __st.did; }", "function pkuRowHtml(kid){ return __st.pkRow===false?'':'<button onclick=\"pkuGo(\\''+kid+'\\')\">🌱</button><div>One tap starts Letters (letter names) for Kid, a few new cards at a time. Anything Kid already has is left alone.</div>'; }"] : [];
+  st.pk = []; st.pkRow = o.pkRow;
+  vm.runInContext(["function nbSetupGo(kid){ __st.setup.push(kid); return __st.did; }", fnIn(SRC, "nbSetupRowHtml"), fnIn(SRC, "pwHasDaily")].concat(PK, [BLK]).join("\n"), c);
   w.st = st;
   return w;
 }
@@ -130,6 +135,33 @@ console.log("\n── 4. the small print ──");
   ok("no button (nothing to set up): the row is as it was", W({ plan: false }).run("nbSetupRowHtml('kid_a')") === "");
   ok("not Mom: no row", W({ mom: false }).run("nbSetupRowHtml('kid_a')") === "");
   ok("the words the note is put in front of are still in NBSETUP", block(SRC, "// NBSETUP_START", "// NBSETUP_END").indexOf(". Nothing already printed changes,") > 0);
+}
+
+console.log("\n── 5. Pre-K and Kindergarten: the 🌱 Start first units tap ──");
+{
+  ok("the block cites the walk, the date and her go", /2026-12-26/.test(BLK) && /and lets get new families\s+(\/\/ )?higher/.test(BLK.replace(/\n/g, " ")) && /pkuGo/.test(BLK));
+  const w = W({ pk: true, grade: "PreK", pt: { perDay: 3 } });
+  ok("before the tap: no daily thing, so the school-weeks card would refuse", w.run("pwHasDaily()") === false);
+  ok("the tap returns what 🌱 returned (true), after 🌱's own work", w.run("pkuGo('kid_a')") === true && J(w.st.pk) === J(["kid_a"]));
+  const s = subjW(w);
+  ok("one Morning Notebook, the same record as the ✨ tap saves, 25 minutes for Pre-K at 3 pages a day", s.length === 1 && s[0][1] === "curriculum/subjects/kid_a/morning_notebook"
+    && J(s[0][2]) === J({ display: "Morning Notebook", device: "book", mom: "none", minutes: 25, days: "Mon Tue Wed Thu Fri", allowedDays: ["Mon", "Tue", "Wed", "Thu", "Fri"], rules: "first", tracking: "daily", priority: "normal", timesPerWeek: 5 }), s[0] && s[0][2]);
+  ok("now the school-weeks card's check passes, and one note says so", w.run("pwHasDaily()") === true && w.log.toasts.length === 1 && /Morning Notebook is on Kid_a’s week/.test(w.log.toasts[0]));
+  ok("a second tap adds nothing more", w.run("pkuGo('kid_a')") === true && subjW(w).length === 1);
+  ok("Kindergarten with nothing saved for pages a day: 30 minutes", (() => { const k = W({ pk: true, grade: "K" }); k.run("pkuGo('kid_a')"); return subjW(k)[0][2].minutes; })() === 30);
+  const none = (name, o) => { const x = W(Object.assign({ pk: true, grade: "PreK" }, o)); x.run("pkuGo('kid_a')"); ok(name, x.writes.length === 0 && x.log.toasts.length === 0 && J(x.st.pk) === J(["kid_a"]), x.writes); };
+  none("left alone: a child who has a Morning Notebook", { currData: { subjects: { kid_a: { morning_nb: { display: "Morning Notebook", tracking: "daily" } } } } });
+  none("left alone: a tap that did nothing", { did: false });
+  none("left alone: not Mom", { mom: false });
+  none("left alone: ?dryrun=1", { dry: true });
+  none("left alone: a household app", { house: true });
+  const h = w.run("pkuRowHtml('kid_b')");
+  ok("the 🌱 button's note says the Morning Notebook goes on the week, with the minutes", /a few new cards at a time\. It also puts the Morning Notebook on Kid_b’s week, about 30 minutes each school day\. Anything Kid already has/.test(h), h);
+  ok("a child who has one: the note is as it was", !/It also puts/.test(w.run("pkuRowHtml('kid_a')")));
+  ok("no button: the row is as it was", W({ pk: true, pkRow: false }).run("pkuRowHtml('kid_a')") === "");
+  ok("the ✨ tap still works beside it", (() => { const b = W({ pk: true }); return b.run("nbSetupGo('kid_a')") === true && subjW(b).length === 1; })());
+  ok("without the Pre-K start (an app that has none) the block still loads", W().run("typeof pkuGo") === "undefined");
+  ok("the words the note is put behind are still in PKUNITS", block(SRC, "// PKUNITS_START", "// PKUNITS_END").indexOf(", a few new cards at a time.") > 0);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed");

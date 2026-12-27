@@ -17,7 +17,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html");
+const SRC = rd("notebooks.js"), IX = require("./test_fixtures/setup_survey_out.js").out(rd("index.html"));   // 🧭 SETUPSURVEY (2026-12-26, SVYWRITE) starts this path through its doors, so it names them: taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 400) : "")); } };
 const J = (x) => JSON.stringify(x);

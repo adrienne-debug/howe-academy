@@ -79,7 +79,7 @@ ok("grade → starting rung: each grade its own (3rd → 3rd … 6th → 6th), 7
   const n2 = L.next(TW, { lv: "g4", cur: { week: 10, lv: "g4", from: 123, adv: 0 } }, 11, 5);
   ok("the end of 4th carries straight into 5th (124–125, then 5th 1–3) — no wrap", J(n2.items.map((x) => x.lv + x.num)) === J(["g4124", "g4125", "g51", "g52", "g53"]), n2.items.map((x) => x.lv + x.num));
   const n2b = L.next(TG, { lv: "g5", cur: { week: 10, lv: "g5", from: 123, adv: 0 } }, 11, 5);
-  ok("…and the end of 5th into 6th", J(n2b.items.map((x) => x.lv + x.num)) === J(["g5124", "g5125", "g61", "g62", "g63"]), n2b.items.map((x) => x.lv + x.num));
+  ok("…and the end of 5th into 6th, at 6th's start item (🚪 NBLADSTART 2026-12-26: past the catch-up items)", J(n2b.items.map((x) => x.lv + x.num)) === J(["g5124", "g5125", "g626", "g627", "g628"]), n2b.items.map((x) => x.lv + x.num));
   const n2c = L.next(TW, { lv: "g6", cur: { week: 10, lv: "g6", from: 123, adv: 0 } }, 11, 5);
   ok("…and the end of 6th into 7th–8th", J(n2c.items.map((x) => x.lv + x.num)) === J(["g6124", "g6125", "g71", "g72", "g73"]), n2c.items.map((x) => x.lv + x.num));
   const n2d = L.next(TW, { lv: "g3", cur: { week: 10, lv: "g3", from: 124, adv: 0 } }, 11, 5);
@@ -124,9 +124,9 @@ const labels = (html) => (html.match(/<div class="page-label">[^<]*<\/div>/g) ||
   const o = NB.generate(kid, ctxFor(kid, { ladders: bothOn() })), ls = labels(o.student);
   ok(kid + " (" + TYPES[kid] + "): a Daily skills page for each of the 5 school days", ls.filter((l) => /— Daily skills$/.test(l)).length === 5, ls);
   ok(kid + ": each right after that day's own daily page (and its Daily Grams page, if any)", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].every((d) => { const i = ls.indexOf(d + " — Daily page"), j = ls.indexOf(d + " — Daily skills"); return i >= 0 && j > i && ls.slice(i + 1, j).every((l) => !/Daily page|Daily skills/.test(l)); }));
-  ok(kid + ": Monday is word 1 (portion) and 6th-grade question 1 (quik)", /portion/.test(o.student) && /quik/.test(o.student));
-  ok(kid + ": the answers page is in the parent copy only, with each day's answer and rule", /Daily skills — answers/.test(o.parent) && !/Daily skills — answers/.test(o.student) && /C — quik/.test(o.parent) && /quik → quick/.test(o.parent) && !/quik → quick/.test(o.student));
-  ok(kid + ": both places to save", J(o.skillCursors) === J({ words: { week: 16, lv: "g4", from: 0, adv: 5, opt: false }, language: { week: 16, lv: "g6", from: 0, adv: 5, opt: false } }), o.skillCursors);
+  ok(kid + ": Monday is word 1 (portion) and 6th-grade question 26 (theif) — 🚪 NBLADSTART 2026-12-26: a new child starts past the catch-up items", /portion/.test(o.student) && /theif/.test(o.student) && !/quik/.test(o.student));
+  ok(kid + ": the answers page is in the parent copy only, with each day's answer and rule", /Daily skills — answers/.test(o.parent) && !/Daily skills — answers/.test(o.student) && /B — theif/.test(o.parent) && /theif → thief/.test(o.parent) && !/theif → thief/.test(o.student));
+  ok(kid + ": both places to save", J(o.skillCursors) === J({ words: { week: 16, lv: "g4", from: 0, adv: 5, opt: false }, language: { week: 16, lv: "g6", from: 25, adv: 5, opt: false, hop: 1 } }), o.skillCursors);
   ok(kid + ": the parent guide names both", /Daily skills — 📖 Word of the day \(4th grade\) and ✏️ Language \(6th grade\)/.test(o.parent));
   ok(kid + ": no other child's name or theme on any page", !NAMES.test(o.student.replace(new RegExp(kid, "ig"), "").replace(/Abraham Lincoln|→ Lincoln/g, "")) && !THEME.test(o.student.replace(/<style[\s\S]*?<\/style>/g, "")));
 });
@@ -137,7 +137,7 @@ const labels = (html) => (html.match(/<div class="page-label">[^<]*<\/div>/g) ||
   ok("a ladder switched off prints nothing and saves nothing", !/Daily skills/.test(o2.student) && !o2.skillCursors);
   const o3 = NB.generate("sam", ctxFor("sam", { dates: D3, ladders: bothOn() }));
   ok("a 3-day week: three pages, and each place moves on by 3", labels(o3.student).filter((l) => /Daily skills$/.test(l)).length === 3 && o3.skillCursors.words.adv === 3 && o3.skillCursors.language.adv === 3);
-  const st = { words: { cur: { week: 16, lv: "g4", from: 0, adv: 3 } }, language: { cur: { week: 16, lv: "g6", from: 0, adv: 3 } } };
+  const st = { words: { cur: { week: 16, lv: "g4", from: 0, adv: 3 } }, language: { cur: { week: 16, lv: "g6", from: 25, adv: 3, hop: 1 } } };
   const re = NB.generate("sam", ctxFor("sam", { ladders: bothOn(16, st) }));
   ok("a reprint of that week (full days now) prints the same 3, same place", labels(re.student).filter((l) => /Daily skills$/.test(l)).length === 3 && J(re.skillCursors) === J(o3.skillCursors));
   const nx = NB.generate("sam", ctxFor("sam", { weekNum: 17, ladders: bothOn(17, st) }));

@@ -13,7 +13,7 @@
 const fs = require("fs"), path = require("path");
 const DIR = __dirname, src = fs.readFileSync(path.join(DIR, "index.html"), "utf8");
 const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, "test_fixtures", "unit_nb_label_out.js"));
-const OLD = FIX.out(src);
+const OLD = FIX.out(require(path.join(DIR, "test_fixtures", "new_fam_left_out.js")).out(src));   // 🧹 NEWFAMLEFT (2026-12-26, test_new_fam_left.js) asks unblOwn for the Notebook tab's 🧩 list: taken out first
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  " + JSON.stringify(extra).slice(0, 700) : "")); } }
 const c0 = src.indexOf("// UNITNBLABEL_START"), c1 = src.indexOf("// UNITNBLABEL_END"), blk = src.slice(c0, c1), code = blk.replace(/^\/\/.*$/gm, "");
@@ -44,7 +44,7 @@ ok("the fixture takes it out whole (the block and three lines), and a tree witho
 ok("it writes nothing (no db.ref / .set( / .update( / storage)", !/db\.ref\(|\.set\(|\.update\(|\.remove\(|HA_LS|localStorage/.test(blk));
 ok("it names no kid and no unit: the rule reads each ready-made unit's own record", !/\b(Julian|Lincoln|Ellis|Lucy|Sara|Sarah|Caleb|Taylor|Andrew|Makenzie|Melanie)\b/.test(code) && !/_path\b|["'][a-z]+_[a-z_]+["']/.test(code));
 ok("no 🔀 in the block", blk.indexOf("\u{1F500}") < 0);
-ok("outside the block the helpers are used only in the two Units tab functions", (() => { const rest = src.slice(0, c0) + src.slice(c1); const n = (rest.match(/unbl(?:Own|Tip)\(/g) || []).length; const row = fn(src, "utsRowHTML"), kid = fn(src, "utsKidHTML"); return n === ((row + kid).match(/unbl(?:Own|Tip)\(/g) || []).length && n === 7; })());
+ok("outside the block the helpers are used only in the two Units tab functions", (() => { const rest = require(path.join(DIR, "test_fixtures", "new_fam_left_out.js")).out(src.slice(0, c0) + src.slice(c1)); const n = (rest.match(/unbl(?:Own|Tip)\(/g) || []).length; const row = fn(src, "utsRowHTML"), kid = fn(src, "utsKidHTML"); return n === ((row + kid).match(/unbl(?:Own|Tip)\(/g) || []).length && n === 7; })());
 
 console.log("── 2. the rule ──");
 { const w = world(), S = w.STARTER_UNITS, rec = id => S[id]();

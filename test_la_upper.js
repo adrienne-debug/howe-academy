@@ -20,7 +20,7 @@ const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const FIX = require("./test_fixtures/la_upper_out.js");
-const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
+const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(require("./test_fixtures/first_fill_out.js").nb(NBSRC));   // ✍️ FIRSTFILL (2026-12-26) adds to this page in the 5th–8th grade library notebooks and names its pieces: taken out first
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 700) : "")); } }
 const J = (o) => JSON.stringify(o), once = (s, a) => s.split(a).length === 2;
