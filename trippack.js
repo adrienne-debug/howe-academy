@@ -120,7 +120,7 @@ function draft(trip,days,person){
       rows.push(R("Zip bags for phones","🛍",1,"park"));
       rows.push(R("Park snacks","🍫",1,"park"));
     }
-    if(does.drive){
+    if(does.ride||does.drive){   // "Long car ride" is saved as does.ride (trips.js TP_DOES); only does.drive was read, so these never came
       rows.push(R("Trash bags","🗑",1,"car"));
       rows.push(R("Paper towels and wipes","🧻",1,"car"));
       rows.push(R("Sick bags and an old towel","🪣",1,"car"));

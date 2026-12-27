@@ -133,6 +133,7 @@ const ALLOWED_FN=["cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog en
   "nbtAutoBuild",   // 📱 NBTAUTOANY (2026-12-16): the week's tablet notebook finishing its automatic build in the background — the card gets its Open notebook chip; never a tap
   "mrOn",   // 💊 MEDREMIND (2026-12-07): meds.js arriving on a Mom-mode device for the medicine reminders (a file landing, never a tap)
   "lwAttachSl",   // 📅 LISTWK (break week slice 2, 2026-11-24): the sl feed arriving — moved here from attachWeekListeners, never a tap
+  "hrdRedraw","hrdMyDay",   // 🏡 HRTDAY (2026-12-26): her routines, today's ticks and the calendar arriving (hrdRedraw(true), from listeners only: a tap calls renderAll()), and health.js landing
   "attachWeekListeners","initFb","_loadPrevSl","mmAttachWeek","momBlocksListen","peekLoad","lrListen","rbLogListen","wsOnValue","hrOnValue","helpersOnValue","helperDaysOnValue","helperGiveOnValue","famProgOnValue","msgOnValue","pagesApply","envmRelease","envtFinalAttach","envsReadShared","envsHomeReadHowe","envcSub","envClsKidLoad"];   // 🌿 ENVMIRROR / ENVSITE: listener-attach helpers whose arrivals combine; the teacher's release listener (data arrived)
 const stray=[]; { let cur=null; html.split("\n").forEach((l,i)=>{ const m=l.match(/^(?:async\s+)?function\s+([\w$]+)/); if(m) cur=m[1];
   if(/renderAllSoon\(\)/.test(l)&&!/^function renderAllSoon|^\/\//.test(l)&&!/^\/\/ /.test(l.trim())&&!ALLOWED_FN.includes(cur)) stray.push((i+1)+" in "+cur); }); }

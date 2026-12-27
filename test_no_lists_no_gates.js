@@ -100,7 +100,7 @@ function world(s, o) {
     _haLunchMin: () => 780, lunchBlock: () => "", taskCard: t => "[card " + t.id + "]",
     hhTakeoverOn: () => !!o.plan, hhEngineMode: () => o.plan ? "on" : "off", _hdHeard: o.hdHeard !== false, SL_SLOTS: ["morning", "afternoon", "chores", "evening"],
     // 🧺 the laundry line's stubs under the real _llRtStepsRaw: o.laundry = {kid, iso, when}
-    llDrivesKid: k => !!(o.laundry && o.laundry.kid === k), llOldLaundryRow: () => false, calDateForWeekDay: dn => ISO[dn] || null, llAll: () => ({ L1: { emoji: "\u{1F9FA}" } }),
+    llDrivesKid: k => !!(o.laundry && o.laundry.kid === k), llOldLaundryRow: () => false, calDateForWeekDay: dn => ISO[dn] || null, llKidIso: dn => ISO[dn] || null, llAll: () => ({ L1: { emoji: "\u{1F9FA}" } }),
     llKidDayLoads: (k, iso) => (o.laundry && o.laundry.kid === k && o.laundry.iso === iso) ? ["L1"] : [], llWhen: () => (o.laundry && o.laundry.when) || "morning",
     llLabelFull: () => "Load", llKidPts: () => 0, llKidFoldLoads: () => [], llFoldRow: () => null,
     // 🚪 the house plan's stubs under the real hdRtSteps: o.plan = {kid, iso, slot}
