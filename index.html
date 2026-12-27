@@ -26419,6 +26419,7 @@ function renderGrocery(el){
     });
     h+='</div></div>';
   }
+  if(!grFromDad&&typeof kitFreshCardHTML==="function") h+=kitFreshCardHTML();   // KITFRESH
   h+=grSortBoxHTML();   // 📥 items waiting for a store
   if(grBig&&Object.keys(grStores()).length) h+=grStoreTotalBarHTML(sid);   // 🧾 running total along the top
   // 🏬 first run: where do you shop?
@@ -26554,7 +26555,7 @@ function grIsBasic(name){ const k=grKey(name); return GR_BASICS.some(b=>grKey(b)
 // Do we already have it? pantry (not gone) or a ✅ have staple → starts unticked
 function grHaveIt(name){
   const k=grKey(name);
-  try{ if(Object.keys(kitPantry||{}).some(id=>{ const it=kitPantry[id]; return it&&grKey(it.name)===k&&panStatus(it)!=="gone"; })) return "🥫 in pantry"; }catch(e){}
+  try{ if(Object.keys(kitPantry||{}).some(id=>{ const it=kitPantry[id]; return it&&grKey(it.name)===k&&panStatus(it)!=="gone"&&!(typeof kitFreshOld==="function"&&kitFreshOld(it)); })) return "🥫 in pantry"; }catch(e){}
   try{ if(Object.keys(kitStaples||{}).some(id=>{ const s=kitStaples[id]; return s&&s.state==="have"&&grKey(s.name)===k; })) return "🧺 have"; }catch(e){}
   return "";
 }
@@ -26570,6 +26571,8 @@ function grIngRows(sources){
   return order.map(k=>{
     const r=by[k], dup=grFindDup(r.p.name), have=grHaveIt(r.p.name), basic=grIsBasic(r.p.name);
     const why=dup?("on list"+(dup.kind==="item"&&grQtyTxt(dup.it)?" "+grQtyTxt(dup.it):"")):(have||(basic?"🧂 basic":""));
+    const was=(!why&&typeof kitFreshWas==="function")?kitFreshWas(r.p.name):"";   // KITFRESH: in the pantry before the quiet stretch → ticked, and it says to look
+    if(was) return {p:r.p,meals:r.meals,why:was,on:true};
     return {p:r.p,meals:r.meals,why:why,on:!why};
   });
 }
@@ -27713,7 +27716,7 @@ function grWeekNeeds(){
         :String(m.ing||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]).map(l=>grIngParse(l)).filter(x=>x&&!/^(tsps?|t|teaspoons?|tbsps?|tbs|tablespoons?|pinch|dash)$/i.test(x.unit||"")).map(x=>x.name);
       names.forEach(n=>{
         if(grIsBasic(n)||grNeedSkip(n)) return;
-        const f=grPanFind(n); const have=f&&!(kitPantry[f.pid]&&kitPantry[f.pid].qty===0);
+        const f=grPanFind(n); const have=f&&!(kitPantry[f.pid]&&kitPantry[f.pid].qty===0)&&!(typeof kitFreshOld==="function"&&kitFreshOld(kitPantry[f.pid]));
         if(have||grFindDup(n)) return;
         const k=grKey(n); if(seen[k]){ if(seen[k].meals.indexOf(m.name+" ("+day+")")<0) seen[k].meals.push(m.name+" ("+day+")"); return; }
         seen[k]={name:n,meals:[m.name+" ("+day+")"]}; out.push(seen[k]);
@@ -27800,14 +27803,17 @@ function grPreShop(startIso){
         const f=grPanFind(n.name), sure=!!(f&&f.how!=="close"&&P[f.pid]), it=sure?P[f.pid]:null;
         const sid=grIsStapleName(n.name)||(it?grIsStapleName(it.name):null), st=(sid&&S[sid])?S[sid].state:"";
         const key=sure?"p:"+f.pid:(sid?"s:"+sid:"n:"+grKey(n.name));
+        const old=!!(it&&typeof kitFreshOld==="function"&&kitFreshOld(it));   // KITFRESH: not seen since the kitchen went quiet
         let g=G[key];
         if(!g){ g=G[key]={key:key,gi:groups.length,name:it?String(it.name):(sid?String(S[sid].name):n.name),names:[],pid:sure?f.pid:null,sid:sid||null,
-            guess:(f&&!sure&&P[f.pid])?String(P[f.pid].name):"",have:(it&&typeof it.qty==="number")?it.qty:null,need:0,unit:n.unit||"",meals:[],lines:[],lastBy:""};
+            guess:(f&&!sure&&P[f.pid])?String(P[f.pid].name):"",have:(it&&!old&&typeof it.qty==="number")?it.qty:null,need:0,unit:n.unit||"",meals:[],lines:[],lastBy:""};
+          if(old) g.old=true;
           groups.push(g); left[key]=g.have; }
         if(g.names.indexOf(n.name)<0) g.names.push(n.name); if(g.meals.indexOf(who)<0) g.meals.push(who); g.need+=n.need;
         const ln={name:n.name,need:n.need,gi:g.gi}, l=left[key];
         if(st==="out"){ ln.st="out"; ln.why="⭐ staple — marked out"; }
         else if(st==="low"){ ln.st="low"; ln.why="⭐ staple — running low"; }
+        else if(old){ ln.st="check"; ln.why="had it on "+kitFreshWhen(it)+", so take a look"; }
         else if(it&&typeof l!=="number"){ ln.st="have"; ln.why="in the house · not counted"; }
         else if(it){
           if(l>=n.need){ ln.st="have"; ln.why="have "+l+" → "+(Math.round((l-n.need)*100)/100)+" left after this"; }
@@ -27827,7 +27833,7 @@ function grPreShop(startIso){
     g.skip=g.names.concat(g.pid?[g.name]:[]).some(grNeedSkip);
     g.dup=!!(grFindDup(g.name)||g.names.some(n=>grFindDup(n)));
     g.bad=g.lines.some(l=>l.st==="out"||l.st==="low"); g.unsure=!g.bad&&g.lines.some(l=>l.st==="check");
-    g.qty=(typeof g.have==="number")?Math.max(0,Math.ceil(g.need-g.have)):(g.pid?0:Math.ceil(g.need));   // 🛒 Add: the week's shortfall
+    g.qty=(typeof g.have==="number")?Math.max(0,Math.ceil(g.need-g.have)):((g.pid&&!g.old)?0:Math.ceil(g.need));   // 🛒 Add: the week's shortfall
     g.lines.forEach(l=>{ l.view=(g.skip&&l.st!=="have")?"skip":l.st; });
     if(g.skip||!(g.bad||g.unsure)) return;
     if(g.dup) sum.onList++; else if(g.bad) sum.buy++; else sum.check++;
@@ -28143,6 +28149,97 @@ function grCameUndo(){ grGate(function(){
   mwToast(left?"↩ Put back. "+left+" thing"+(left===1?" was":"s were")+" changed since, so "+(left===1?"it stays":"they stay")+" as "+(left===1?"it is":"they are"):"↩ Back on the list, as it was"); grRepaint();
 }); }
 // ALLCAME_END
+// KITFRESH_START — 🌱 Start the kitchen fresh (her words 2026-12-27: "my kitchen isnt up to date because of polar it crashed so thinking of
+//   soultions for that ... to help next year would be good as well"; her yes the same day: "go ahead and start those builds").
+//   A busy season stops the taps, and everything the app thinks it knows goes stale at once: past dinners all ask "did you eat it?",
+//   things sit "in the cart" for weeks and so are missing from the list, and food from before counts as in the house, so Shop for the
+//   week leaves it off. Now, after 14 quiet days, one card on the Menu page and the Shopping List offers a fresh start (2 taps):
+//     · past dinners stop asking (they read "Not tracked"; ✓ We ate it is still one tap)
+//     · pantry food not touched since then is "check first": Shop for the week ticks it and says when you had it, the pre-shop check
+//       says to look. Buying it, or any tap on it in the pantry, makes it count again. No food is removed.
+//     · what sat in the cart goes back on the list, or comes off as bought: her pick on the sheet. Old Put away reminders go.
+//   One mark does the first two: kitchen/grocery/cfg/freshTs (nothing written per day or per food). ↩ Undo puts all of it back (GR_SNAP).
+//   The quiet stretch is found from the dates on the marks themselves, and it still shows for 14 days after she starts again, so a new
+//   order put away first doesn't hide it; food from that order is not marked. Not now → cfg/freshNo, quiet for 14 days. Mom only.
+const KIT_FRESH_DAYS=14;
+let _kitFresh=null;       // the open sheet: {info, cart:"back"|"bought"}
+let _kitFreshUndo=null;   // the last run on this device, until a reload
+function kitFreshMs(it){ if(!it) return 0; if(it.ts>0) return it.ts; return it.addedIso?gwParseDate(it.addedIso).getTime():0; }
+function kitFreshOld(it){ const t=Number((grData.cfg||{}).freshTs)||0; return !!(t&&it&&kitFreshMs(it)<t); }   // "check first"
+function kitFreshDay(iso){ const f=(grData.cfg||{}).freshIso; return !!(f&&iso<f); }
+function kitFreshWhen(it){ return new Date(kitFreshMs(it)).toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+function kitFreshWas(name){ const k=grKey(name), id=Object.keys(kitPantry||{}).find(x=>{ const it=kitPantry[x]; return it&&it.qty!==0&&grKey(it.name)===k&&kitFreshOld(it)&&panStatus(it)!=="gone"; }); return id?"❓ had it "+kitFreshWhen(kitPantry[id])+", check":""; }
+// Pure: the marks' times → the newest stretch of KIT_FRESH_DAYS or more with none in it, {since, at} — at = when the marks start again, or now
+function kitFreshGap(times,now){
+  const D=86400000, T=times.filter(t=>t>0&&t<=now).sort((a,b)=>b-a); if(!T.length) return null;
+  if(now-T[0]>=KIT_FRESH_DAYS*D) return {since:T[0],at:now};
+  for(let i=1;i<T.length;i++){ if(now-T[i-1]>KIT_FRESH_DAYS*D) return null; if(T[i-1]-T[i]>=KIT_FRESH_DAYS*D) return {since:T[i],at:T[i-1]}; }
+  return null;
+}
+function kitFreshTimes(){
+  const out=[]; Object.keys(kitPlan||{}).forEach(iso=>{ const p=kitPlan[iso]||{}; [p.eaten,p.skipped].forEach(x=>{ const t=Number(x&&x.ts||x); if(t>0) out.push(t); }); });
+  Object.keys(kitPantry||{}).forEach(id=>{ const t=kitFreshMs(kitPantry[id]); if(t) out.push(t); });
+  Object.keys(kitBuyLog||{}).forEach(iso=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(iso)) out.push(gwParseDate(iso).getTime()); });
+  return out;
+}
+function kitFreshCart(before){   // what was ticked into the cart before then and never checked out (a staple's tick carries no date)
+  const out=[]; Object.keys(grData.items||{}).forEach(id=>{ const it=grData.items[id]; if(it&&it.done&&(it.doneTs||0)<before) out.push({id:id,name:it.name}); });
+  grVirtualRows().forEach(r=>{ if(grData.vchk[r.key]) out.push({v:r.key,sid:r.virt==="staple"?r.sid:"",name:r.name}); });
+  return out;
+}
+function kitFreshInfo(){   // null = nothing to offer
+  const cfg=grData.cfg||{}, now=Date.now(), today=_todayStr(), g=kitFreshGap(kitFreshTimes(),now);
+  if(!g||g.at<=(Number(cfg.freshTs)||0)||now-(Number(cfg.freshNo)||0)<KIT_FRESH_DAYS*86400000) return null;
+  const at=new Date(g.at), iso=g.at===now?today:at.getFullYear()+"-"+String(at.getMonth()+1).padStart(2,"0")+"-"+String(at.getDate()).padStart(2,"0");
+  const days=Object.keys(kitPlan||{}).filter(d=>{ const p=kitPlan[d]; return d<iso&&!kitFreshDay(d)&&p&&(p.mid||p.txt)&&!p.eaten&&!p.skipped; }).length;
+  const food=Object.keys(kitPantry||{}).filter(id=>{ const it=kitPantry[id]; return it&&it.name&&it.qty!==0&&kitFreshMs(it)<g.at&&panStatus(it)!=="gone"; }).length;
+  const cart=kitFreshCart(g.at===now?now-3*86400000:g.at);
+  if(!food&&!cart.length&&days<5) return null;
+  return {since:g.since,at:g.at,iso:iso,days:days,food:food,cart:cart};
+}
+function kitFreshCardHTML(){
+  if(!(typeof momHere==="function"&&momHere())) return '';
+  if(_kitFreshUndo) return '<div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:9px 14px;font-size:13px;color:#166534;font-weight:700">🌱 The kitchen started fresh. <button onclick="kitFreshUndo()" style="border:none;background:none;color:#2B7A78;font-size:13px;font-weight:800;cursor:pointer;padding:6px 4px;font-family:\'DM Sans\',sans-serif">↩ Undo</button></div>';
+  let i=null; try{ i=kitFreshInfo(); }catch(e){} if(!i) return '';
+  return '<div id="kit-fresh" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:180px;font-size:13px;line-height:1.45">🌱 <b>Busy stretch?</b> Nothing was marked here for a while after '+esc(kitFreshWhen({ts:i.since}))+'. You don\'t have to catch up.</span>'
+    +'<button onclick="kitFreshOpen()" style="min-height:40px;padding:8px 14px;border-radius:10px;border:none;background:#3A7D44;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Start fresh</button>'
+    +'<button onclick="kitFreshNo()" style="min-height:40px;padding:8px 10px;border-radius:10px;border:none;background:none;color:#64748b;font-size:12.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Not now</button></div>';
+}
+function kitFreshOpen(){ if(!momHere()) return; const i=kitFreshInfo(); if(!i) return; _kitFresh={info:i,cart:"back"}; kitFreshDraw(); }
+function kitFreshDraw(){
+  const F=_kitFresh; if(!F) return grPopClose(); const i=F.info, n=i.cart.length;
+  const li=t=>'<div style="display:flex;gap:8px;font-size:13.5px;line-height:1.45;padding:6px 0"><span>✓</span><span style="flex:1">'+t+'</span></div>';
+  const chip=(v,l)=>'<button onclick="_kitFresh.cart=\''+v+'\';kitFreshDraw()" aria-pressed="'+(F.cart===v)+'" style="flex:1;min-height:42px;padding:8px;border-radius:11px;border:2px solid '+(F.cart===v?'#3A7D44':'#e2e8f0')+';background:'+(F.cart===v?'#f0fdf4':'#fff')+';color:#1f2937;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+l+'</button>';
+  let h='<div style="font-weight:800;font-size:16px">🌱 Start the kitchen fresh</div><div style="font-size:12.5px;color:#64748b;margin:2px 0 6px">Your recipes, plan and pantry all stay.</div>';
+  if(i.days) h+=li('<b>'+i.days+' past dinner'+(i.days===1?'':'s')+'</b> stop asking if you ate '+(i.days===1?'it':'them')+'.');
+  if(i.food) h+=li('<b>'+i.food+' food'+(i.food===1?'':'s')+'</b> from before say “check” when you shop, so nothing is left off by mistake.');
+  if(n) h+=li('<b>'+n+' thing'+(n===1?'':'s')+'</b> still sit'+(n===1?'s':'')+' in the cart. What should happen to '+(n===1?'it':'them')+'?')+'<div style="font-size:12px;color:#64748b;margin:0 0 6px 22px">'+esc(i.cart.slice(0,6).map(x=>x.name).join(", "))+(n>6?" and "+(n-6)+" more":"")+'</div><div style="display:flex;gap:6px;margin-left:22px">'+chip('back','Back on the list')+chip('bought','We bought '+(n===1?'it':'them'))+'</div>';
+  h+='<button onclick="kitFreshGo()" style="'+GR_BTN+'border:none;background:#3A7D44;color:#fff;margin-top:14px">🌱 Start fresh</button><button onclick="_kitFresh=null;grPopClose()" style="'+GR_BTN+'border:none;background:#f1f5f9;color:#334155">Cancel</button>';
+  grPop(h);
+}
+function kitFreshSets(){ return grSnapSets().concat([["kitchen/grocery/cfg",grData.cfg]]); }
+function kitFreshNo(){ if(!momHere()) return; grData.cfg=grData.cfg||{}; grData.cfg.freshNo=Date.now(); grSave(); if(typeof db!=='undefined'&&db&&!_dryRun()) db.ref('kitchen/grocery/cfg/freshNo').set(grData.cfg.freshNo); grRepaint(); }
+function kitFreshGo(){
+  if(!momHere()) return; const F=_kitFresh; if(!F) return; const i=F.info; _kitFresh=null; grPopClose();
+  if(_dryRun()){ mwToast("Practice mode: nothing was changed"); return; }
+  grData.cfg=grData.cfg||{}; const before=grSnapTake(kitFreshSets()), d=(typeof db!=='undefined'&&db)?db:null, up=(p,v)=>{ if(d){ if(v===null) d.ref(p).remove(); else d.ref(p).set(v); } };
+  grData.cfg.freshTs=i.at; grData.cfg.freshIso=i.iso; up('kitchen/grocery/cfg/freshTs',i.at); up('kitchen/grocery/cfg/freshIso',i.iso);
+  i.cart.forEach(x=>{
+    if(x.v){ if(!grData.vchk[x.v]) return; delete grData.vchk[x.v]; up('kitchen/grocery/vchk/'+x.v,null);
+      if(F.cart==="bought"&&x.sid&&kitStaples[x.sid]){ kitStaples[x.sid].state="have"; kitStaples[x.sid].ts=Date.now(); up('kitchen/staples/'+x.sid,kitStaples[x.sid]); } return; }
+    const it=grData.items[x.id]; if(!it) return;
+    if(F.cart==="bought"){ grClearedPush(x.id,it,"done"); delete grData.items[x.id]; up('kitchen/grocery/items/'+x.id,null); }
+    else { delete it.done; delete it.doneTs; if(d) d.ref('kitchen/grocery/items/'+x.id).update({done:null,doneTs:null}); }
+  });
+  Object.keys(grData.putaway||{}).forEach(id=>{ if(kitPantry[id]&&kitFreshMs(kitPantry[id])>=i.at) return; delete grData.putaway[id]; up('kitchen/grocery/putaway/'+id,null); });
+  _kitFreshUndo=grSnapDiff(before,kitFreshSets()); grSnapSave();
+  if(typeof toastUndo==="function") toastUndo("🌱 Done. The kitchen starts from today",kitFreshUndo); grRepaint();
+}
+function kitFreshUndo(){
+  if(!momHere()||!_kitFreshUndo) return; const u=_kitFreshUndo; _kitFreshUndo=null;
+  grSnapUndo(u,kitFreshSets()); grSnapSave(); mwToast("↩ The kitchen is back as it was"); grRepaint();
+}
+// KITFRESH_END
 function grCheckoutGo(){
   const C=_grCo; if(!C) return;
   const total=grMoney(C.total);
@@ -31432,6 +31529,7 @@ function renderKitchen(el){
   if(kitEditId){ h+=kitEditorHTML(); h+='</div></div>'; el.innerHTML=h; return; }
   if(kitView&&kitMeals[kitView]){ h+=kitRecipeHTML(kitView); h+='</div></div>'; el.innerHTML=h; return; }
 
+  if(typeof kitFreshCardHTML==="function") h+=kitFreshCardHTML();   // KITFRESH
   h+=kitStartHTML();   // 🧭 disappears once recipes, a planned week and a rotation exist
   // ── 🗓 The week — tonight + the next six days, tap a day to plan it ──
   h+='<div style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">';
@@ -51156,7 +51254,7 @@ function _calDinnerOf(iso){
   let name=pl.meal?((pl.meal.emoji?pl.meal.emoji+" ":"")+(pl.meal.name||"")):(pl.txt?pl.txt:(pl.mid?"(meal removed)":""));
   if(!name) return null;
   if(pl.sides) name+=" · "+pl.sides;
-  const st=raw.eaten?"ate":(raw.skipped?"skip":((typeof kitOutIs==="function"&&kitOutIs(iso,'d'))?"out":(iso<calToday()?"owed":"planned")));   // KITFLAG: 🍽 eating out is its own state
+  const st=raw.eaten?"ate":(raw.skipped?"skip":((typeof kitOutIs==="function"&&kitOutIs(iso,'d'))?"out":(iso<calToday()?((typeof kitFreshDay==="function"&&kitFreshDay(iso))?"past":"owed"):"planned")));   // KITFLAG: 🍽 eating out is its own state
   return {name:name,st:st,pl:pl};
 }
 // 🧒 KCLENS (her report 2026-11-02: "None of those things should be on the kids' part … That is for Mom and Dad only"): on
@@ -51471,6 +51569,7 @@ function calDaySheetHTML(iso,L,dinnerOf,who,opts){
       h+='<span style="flex:1;min-width:130px"><b>'+esc(din.name)+'</b>'+(typeof kitFlagMark==="function"?kitFlagMark(din.pl&&din.pl.mid):'')+(din.pl&&din.pl.mid&&din.pl.meal?' <span onclick="kitOpenRecipe(\''+din.pl.mid+'\')" style="cursor:pointer;font-size:11px;font-weight:700;color:#E07B39">\u{1F4D6} recipe</span>':'');
       if(din.st==="ate"){ const ts=(kitPlan[iso]||{}).eaten; h+='<div style="font-size:11px;color:#15803d;font-weight:700">✓ Eaten'+(ts?' · '+new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):'')+'</div>'; }
       else if(din.st==="skip") h+='<div style="font-size:11px;color:#9ca3af;font-weight:700">✗ Didn’t happen</div>';
+      else if(din.st==="past") h+='<div style="font-size:11px;color:#9ca3af;font-weight:700">Not tracked</div>';   // KITFRESH: a day from before a fresh start never owes a tap
       else if(din.st==="owed") h+='<div style="font-size:11px;color:#c2410c;font-weight:700">● Not marked yet</div>';
       else if(din.st==="out") h+='<div style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} Eating out</div>';   // KITFLAG
       else { const _cm=(typeof kitRotComingAt==='function')?kitRotComingAt(iso,'d'):null; h+='<div style="font-size:11px;color:'+(_cm?'#9ca3af':'#6b7280')+';font-weight:700">'+(_cm?esc(kitRotComingLbl(_cm)):'planned')+'</div>'; }   // KITROT2: a queued day says so
@@ -51479,7 +51578,7 @@ function calDaySheetHTML(iso,L,dinnerOf,who,opts){
       else if(din.st==="owed"||(din.st==="planned"&&iso===todayIso)) h+='<button class="act" style="background:#dcfce7;color:#166534" onclick="kitMarkEaten(\''+iso+'\')">✓ We ate it</button><button class="act" style="background:#f1f5f9;color:#475569" onclick="kitMarkSkipped(\''+iso+'\')">✗ Didn’t happen</button>'+_mvBtn;
       else if(din.st==="planned") h+=_mvBtn;
       else if(din.st==="out") h+=(typeof kitOutBtn==="function"?kitOutBtn(iso,'d'):'');   // KITFLAG: tap again puts the day back
-      else if(din.st==="skip") h+='<button class="act" style="background:#dcfce7;color:#166534" onclick="kitMarkEaten(\''+iso+'\')">Actually, we ate it</button>';
+      else if(din.st==="skip"||din.st==="past") h+='<button class="act" style="background:#dcfce7;color:#166534" onclick="kitMarkEaten(\''+iso+'\')">Actually, we ate it</button>';
       if(typeof kitDinEditBtn==="function") h+=kitDinEditBtn(iso,din.st);   // KITDINNEREDIT: ✎ Change on a planned / owed / eating-out dinner (her report 2026-10-23)
     } else {
       h+='<span style="flex:1;color:#9ca3af">No '+(typeof kitDinnerWord==="function"?kitDinnerWord().toLowerCase():"dinner")+' planned</span>'+((typeof kitDinPlanBtns==="function")?kitDinPlanBtns(iso):((typeof tab!=="undefined"&&tab==="moms-plan"&&kitEatGate())?'<button class="act" style="background:#fff7ed;color:#c2410c" onclick="mpGoto(\'meals\');kitPickDay(\''+iso+'\')">\u{1F5D3} Plan it</button>':''));   // KITDINNEREDIT: 🗓 Plan it opens the picker here
