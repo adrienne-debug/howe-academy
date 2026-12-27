@@ -24211,11 +24211,51 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
     if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens
+    if (out && g && g.lib && typeof olbDoc === "function") out = olbDoc(g, ctx, out);   // OLDLABEL: a 📚 3rd–6th notebook's small labels are big enough to read
     if (out && g && g.lib && typeof lbfDoc === "function") out = lbfDoc(out);   // LIBPAGEFIT: a 📚 library notebook fits its own pages too
     if (out && juLike) { var unk = juUnknownShapes(); if (unk.length) out.warnings = (out.warnings || []).concat(["No drawing for shape" + (unk.length > 1 ? "s" : "") + ": " + unk.join(", ") + " — it prints as a dashed “NO DRAWING” box. Add the drawing in notebooks.js (juSvgShape) or rename the shape."]); juResetUnknownShapes(); }
     return out;
   }
 
+  // OLDLABEL_START — 🔎 the small labels on a 📚 3rd–6th grade notebook's pages are big enough to read (her "Build all four",
+  // 2026-12-27, to the print and tablet check of a brand-new family's first week: at letter size about one letter in six on a
+  // 3rd to 6th grader's pages was under 7.5 point: the small capital labels over a box and a few directions printed at 6 to
+  // 6.75 point, and an upright tablet shows the page at about 70% of that). On the child's pages of a 📚 3rd–4th or 5th–6th
+  // notebook every letter size under 10px (7.5 point) is raised to 10px. A page's header and footer (the grown-up's labels)
+  // keep their size. Nothing on a page is rewritten: the notebook gets one small style sheet in its head, made from the sizes
+  // the pages really use (the sizes written on a box, and the page classes that set one), so a page added later is covered
+  // without being named here. The grown-up's pages, each child's own notebook, the starter, Pre-K / K, 📚 1st–2nd (its own
+  // bigger type) and 📚 7th–8th are byte for byte as before; ctx.bigLabels === false gives the old pages. The library's
+  // shrink-to-fit rule stays the net under a page that grows too tall. Writes nothing. Test: test_old_label.js.
+  var OLB_BANDS = { "3-4": 1, "5-6": 1 }, OLB_MIN = 10, OLB_GAP = ".page > .body.lb-b{gap:8px!important}", OLB_IN = ".page > :nth-child(3) ";   // a page is its header, the colour bar under it, the body, the footer: the body is the third
+  function olbCss(h) {
+    var seen = {}, sel = [];
+    var add = function (x) { if (!seen[x]) { seen[x] = 1; sel.push(OLB_IN + x); } };
+    // a size a page class sets (the notebook's own style sheets, as they are written)
+    String(h).replace(/<style[^>]*>([\s\S]*?)<\/style>/g, function (m, css) {
+      css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/([^{}]+)\{([^{}]*)\}/g, function (r, names, body) {
+        var f = /(?:^|;)\s*font-size:\s*(\d+(?:\.\d+)?)px/.exec(body);
+        if (f && +f[1] >= 5 && +f[1] < OLB_MIN) names.split(",").forEach(function (n) { n = n.trim(); if (n && n.charAt(0) !== "@" && !/^(html|body|:root)\b/.test(n)) add(n); });
+        return r;
+      });
+      return m;
+    });
+    // a size written on a box itself (the words exactly as the page builders write them, with or without the space)
+    String(h).replace(/ style="([^"]*)"/g, function (m, st) {
+      st.replace(/font-size:( ?)(\d+(?:\.\d+)?)px/g, function (x, sp, n) { if (+n >= 5 && +n < OLB_MIN) add('[style*="' + x + '"]'); return x; });
+      return m;
+    });
+    // a raised label makes its box 1 to 2px taller; the gap between a page's boxes (10px) gives that back, so a daily page that was
+    // built to fill the sheet exactly (a long task list) still ends inside it
+    return sel.length ? sel.join(",") + "{font-size:" + OLB_MIN + "px!important}" + OLB_GAP : "";
+  }
+  function olbDoc(g, ctx, out) {
+    if (!g || !OLB_BANDS[g.lib] || !out || typeof out.student !== "string" || (ctx && ctx.bigLabels === false)) return out;
+    var at = out.student.indexOf("</head>"), css = at > 0 ? olbCss(out.student) : "";
+    if (!css) return out;
+    return Object.assign({}, out, { student: out.student.slice(0, at) + '<style id="olb-labels">' + css + "</style>" + out.student.slice(at) });
+  }
+  // OLDLABEL_END
   // WRITEPATH_START — ✏️ the Writing path, a notebook-only pathway like the About Me path (Andrew 2026-12-24: the 3rd–4th build
   // list's choice 4, "writing path yes (notebook-only)", with lower steps from 1st grade; his "send out tons of sessions and get
   // all the things built and done"; his rule the same day: "we use the handwritting without tears currciulum for all writing just
