@@ -76781,7 +76781,7 @@ function svyKidHtml(){
 }
 // "about 15 min of cards + about 30 min of notebook = about 45 min" (now = what the child has today)
 function svyDayLine(d,now){
-  const g=now?d.was.grade:d.grade, m=now?d.was.min:d.min, sh=now?d.was.short:d.short, p=now?d.was.pages:d.pages;
+  const g=now?(d.was.grade||d.grade):d.grade, m=now?d.was.min:d.min, sh=now?d.was.short:d.short, p=now?d.was.pages:d.pages;
   const nb=sh?12:svyNbMin(g,p), parts=[];
   parts.push(m!=null?('about '+m+' min of cards'):'cards with no daily limit');
   if(nb!=null) parts.push('about '+nb+' min of notebook');
