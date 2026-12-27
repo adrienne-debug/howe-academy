@@ -6186,9 +6186,9 @@ function initFb() {
       try{ if(typeof luPaint==="function") luPaint(); }catch(e){}   // ↩︎ LAUNDRYUNDO: the undo bar goes if its load moved on another device
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
       else if(tab==="schedule"&&kid==="mom") renderAllSoon();   // MOMSCHED_LAUNDRY
-      if(typeof dadWallPaint==="function") dadWallPaint();   // DADLOADS
+      if(typeof dadWallUp==="function"&&dadWallUp()) renderAllSoon();   // DADLOADS
     });
-    db.ref("laundryLine").on("value",s=>{ if(typeof laundryLineOnValue==="function") laundryLineOnValue(s.val()); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); }/*LMGR*/ else if(typeof lmOn==="function"&&lmOn()&&typeof lmPaint==="function") lmPaint();/*LMGR_*/ if(typeof dadWallPaint==="function") dadWallPaint();/*DADLOADS*/ });   // 🧺 LAUNDRYLINE
+    db.ref("laundryLine").on("value",s=>{ if(typeof laundryLineOnValue==="function") laundryLineOnValue(s.val()); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); }/*LMGR*/ else if(typeof lmOn==="function"&&lmOn()&&typeof lmPaint==="function") lmPaint();/*LMGR_*/ if(typeof dadWallUp==="function"&&dadWallUp()) renderAllSoon();/*DADLOADS*/ });   // 🧺 LAUNDRYLINE
     db.ref("laundryAway").on("value",s=>{ if(typeof luAwayOnValue==="function") luAwayOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // ↩︎ LAUNDRYUNDO: 🧺 Put away today, every device
     db.ref("household").on("value",s=>{ householdOnValue(s.val()||{}); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🏡 HOUSEHOLD
     db.ref("momChores").on("value",s=>{
@@ -31986,8 +31986,9 @@ function dadLaneLoads(){ let rows=null;
   return {all:function(){ const out=dcAll(), R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
     doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
     toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
-// A load moved on a phone redraws the wall console at once, so a tap there never lands on a row that has already changed.
-function dadWallPaint(){ if(typeof _kioskR==="function"&&_kioskR()&&tab==="schedule"&&typeof renderAllSoon==="function") renderAllSoon(); }
+// Is the wall console up? The two laundry listeners ask: a load moved on a phone redraws it at once, so a tap there never lands on a row
+// that has already changed.
+function dadWallUp(){ return typeof _kioskR==="function"&&_kioskR()&&tab==="schedule"; }
 // DADLOADS_END
 // 👨 DADFIX (her answer 2026-10-11: "add a timed schedule to his dads day"): his day on the clock, the shape Mom's agenda lanes use
 // ({m,o,html}; m=null → any time): his helper cards (picked + Mom-sent) at their laid time, the loads HE started (by:"dad") on the

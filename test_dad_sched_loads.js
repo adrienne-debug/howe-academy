@@ -17,7 +17,7 @@ const iso=ms=>{ const d=new Date(ms); return d.getFullYear()+"-"+String(d.getMon
 const item=(label,doer,order)=>({label,emoji:"👕",doer,order,home:1});
 function mk(o){ o=o||{}; const w=[], calls=[], ref=p=>({update:v=>w.push([p,v]),set:v=>w.push([p,v]),remove:()=>w.push([p,null])});
   const ctx={console,Date:Clock,w,calls,HA_LS:{getItem:()=>null,setItem(){}},db:{ref},_lbWrite:()=>true,momHere:()=>false,_kioskD:()=>false,_kioskR:()=>o.wall!==false,calendarData:{},ROSTER:["ava","ben"],KID_NAME:{ava:"Ava",ben:"Ben"},
-    cap:s=>s,_hhIsoLocal:iso,_todayStr:()=>D,mdTodayName:()=>"tuesday",cadDueOn:()=>true,esc:s=>String(s==null?"":s),hhRender(){},renderAll(){},renderAllSoon(){ calls.push("paint"); },mwToast(){},document:{getElementById:()=>null},tab:"schedule",
+    cap:s=>s,_hhIsoLocal:iso,_todayStr:()=>D,mdTodayName:()=>"tuesday",cadDueOn:()=>true,esc:s=>String(s==null?"":s),hhRender(){},renderAll(){},mwToast(){},document:{getElementById:()=>null},tab:"schedule",
     laundryData:o.loads||{},dadChoresData:{c1:{label:"Walk the dog",slot:"morning",cad:"daily",ts:1}},daddayData:{},momChoresData:{},momdayData:{},mcAll:()=>({m1:{label:"Mom chore",slot:"morning",ts:1}}),mcDoneOn:()=>false,mcToggle:id=>calls.push("mom "+id),
     dcToggle:id=>calls.push("dad "+id),ddDueToday:()=>["c1"],_lbNowMin:()=>780,laundryDoneAt:l=>l.ts+60*M,laundrySince:()=>"then",laundryMeta:l=>["🫧","In the "+l.stage],laundryAdvanceLabel:()=>"Next",KK_IDLE_MS:1e5,kkTouch(){}};
   vm.createContext(ctx);
@@ -50,7 +50,7 @@ const has=(R,re)=>R.filter(r=>re.test(r)).length;
 
 { const c=mk({line:{items:{tow:item("Towels","both",0)}}}); ok("a load for Mom or Dad counts as his", has(c.rows(),/Start: Towels/)===1, c.rows()); }
 { const c=mk({line:{items:{},order:[]}}); c.h("laundryLine={}"); ok("no laundry line set up: only his checklist, in both places", c.rows().length===1&&c.h("kkParDay('dad')").due===1, c.rows()); }
-{ const c=mk(); c.h("dadWallPaint()"); const e=mk({wall:false}); e.h("dadWallPaint()"); ok("a load moved elsewhere redraws the wall console, no other page", c.calls.join()==="paint"&&e.calls.length===0, [c.calls,e.calls]);
-  const L=cut('db.ref("laundry").on("value"','// 🧺 LAUNDRYLINE'); ok("both laundry listeners ask for it", (L.match(/dadWallPaint\(\)/g)||[]).length===2); }
+{ ok("a load moved elsewhere redraws the wall console, no other page", mk().h("dadWallUp()")===true&&mk({wall:false}).h("dadWallUp()")===false);
+  const L=cut('db.ref("laundry").on("value"','// 🧺 LAUNDRYLINE'); ok("both laundry listeners ask for it", (L.match(/dadWallUp\(\)\) renderAllSoon\(\)/g)||[]).length===2); }
 ok("no timer, no new kind of write, no family's names", !/setInterval|setTimeout|db\.ref|\.set\(|\.update\(/.test(block)&&!/lincoln|ellis|lucy|julian|adrienne/i.test(block));
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
