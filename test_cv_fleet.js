@@ -158,7 +158,7 @@ console.log("\n── back on the same Mom's Day page ──");
   ok("Dad's gifts don't reopen past their lock", t.ctx.mpSubView === "plan");
 }
 console.log("\n── the wiring ──");
-ok("a new service worker and a changed kid list wait for a quiet moment too", /haWhenQuiet\(function\(\)\{ try\{ sessionStorage\.setItem\('ha_reload_why','sw-update'\)/.test(src) && /haWhenQuiet\(function\(\)\{ try\{ sessionStorage\.setItem\("ha_reload_why","family"\)/.test(src));
+ok("a new service worker and a changed kid list wait for a quiet moment too", /haWhenQuiet\(function\(\)\{ try\{ sessionStorage\.setItem\('ha_reload_why','sw-update'\)/.test(src) && ["family", "family-empty"].every(w => src.indexOf('haWhenQuiet:function(f){ f(); })(function(){ try{ sessionStorage.setItem("ha_reload_why","' + w + '")') > 0));
 ok("a reconnect publishes nothing", !/if\(on *&& *!isLocal\) *db\.ref\("settings\/codeVersion"\)\.set/.test(src));
 ok("initFb watches through haCvWatch, never on localhost", /location\.hostname!=='127\.0\.0\.1'\) haCvWatch\(\);/.test(src));
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

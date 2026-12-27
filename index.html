@@ -6145,9 +6145,9 @@ function initFb() {
       if(v&&!Array.isArray(v)&&typeof v==="object") v=Object.values(v);
       if(Array.isArray(v)&&v.length){
         var str=JSON.stringify(v);
-        if(str!==HA_LS.getItem("ha_family")){ HA_LS.setItem("ha_family",str); haWhenQuiet(function(){ try{ sessionStorage.setItem("ha_reload_why","family"); }catch(e){} location.reload(); }); }   // ⏱ CDBOOTS label
+        if(str!==HA_LS.getItem("ha_family")){ HA_LS.setItem("ha_family",str); (typeof haWhenQuiet==="function"?haWhenQuiet:function(f){ f(); })(function(){ try{ sessionStorage.setItem("ha_reload_why","family"); }catch(e){} location.reload(); }); }   // ⏱ CDBOOTS label
       }
-      else if(HA_HOUSEHOLD&&v==null){ var c0=HA_LS.getItem("ha_family"); if(c0&&c0!=="[]"){ HA_LS.setItem("ha_family","[]"); try{ sessionStorage.setItem("ha_reload_why","family-empty"); }catch(e){} location.reload(); } }   // HHKIND: a household's last kid was removed on another device
+      else if(HA_HOUSEHOLD&&v==null){ var c0=HA_LS.getItem("ha_family"); if(c0&&c0!=="[]"){ HA_LS.setItem("ha_family","[]"); (typeof haWhenQuiet==="function"?haWhenQuiet:function(f){ f(); })(function(){ try{ sessionStorage.setItem("ha_reload_why","family-empty"); }catch(e){} location.reload(); }); } }   // HHKIND: a household's last kid was removed on another device
     });
     db.ref("settings/celebration_songs").on("value",s=>{
       if(s.val()) celebSongs=Object.values(s.val());
