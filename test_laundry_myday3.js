@@ -125,7 +125,7 @@ console.log("8. Nothing to show");
 
 console.log("9. Wiring and the block");
 { const my=fn("llMyDayLaundryHTML"), dc=fn("llDadCardHTML");
-  ok("llMyDayLaundryHTML: llDadCardHTML(who,true) first, then mdCardLaundry(true,true,true)", my.indexOf("llDadCardHTML(who,true)")>0&&my.indexOf("mdCardLaundry(true,true,true)")>my.indexOf("llDadCardHTML(who,true)"));
+  ok("llMyDayLaundryHTML: llDadCardHTML(who,true) first, then mdCardLaundry(true,true,true,who)", my.indexOf("llDadCardHTML(who,true)")>0&&my.indexOf("mdCardLaundry(true,true,true,who)")>my.indexOf("llDadCardHTML(who,true)"));
   ok("llDadCardHTML draws Still out only when not bare", /!bare&&typeof llStillOutHTML==="function"/.test(dc));
   ok("ldsrOn = ldsrPersonOk (Mom, or Dad on his link)", /ldsrPersonOk\(\)/.test(fn("ldsrOn"))&&/momHere\(\)/.test(fn("ldsrPersonOk"))&&/_kioskD\(\)/.test(fn("ldsrPersonOk")));
   ok("✎ Edit stays Mom only", /momHere\(\)/.test(fn("laundryEditBtnHTML"))&&!/_kioskD/.test(fn("laundryEditBtnHTML"))&&!/_kioskD/.test(fn("laundryEditLoad"))&&!/ldsrPersonOk/.test(fn("laundryEditLoad")));

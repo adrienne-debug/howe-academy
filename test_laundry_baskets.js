@@ -92,7 +92,7 @@ for(const who of ["mom","dad","kid"]){
   ok(who+": a chip opened on Home Base changes nothing on Household", n.get("hhLaundryHTML()")===o.get("hhLaundryHTML()"));
   ok(who+": the plain card (mdCardLaundry(false,false,false)) is today's too", mk({who}).get("mdCardLaundry(false,false,false)")===o.get("mdCardLaundry(false,false,false)"));
 }
-ok("hhLaundryHTML draws the card with bare off; llMyDayLaundryHTML with bare on", /mdCardLaundry\(true,false,true\)/.test(fn("hhLaundryHTML"))&&/mdCardLaundry\(true,true,true\)/.test(fn("llMyDayLaundryHTML")));
+ok("hhLaundryHTML draws the card with bare off; llMyDayLaundryHTML with bare on", /mdCardLaundry\(true,false,true\)/.test(fn("hhLaundryHTML"))&&/mdCardLaundry\(true,true,true,who\)/.test(fn("llMyDayLaundryHTML")));
 
 console.log("3. A chip tap opens that load's row — and writes nothing");
 { const c=mk(), before=JSON.stringify(c.get("laundryData")), lsBefore=JSON.stringify(c.ls);
