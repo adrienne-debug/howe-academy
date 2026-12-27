@@ -13,6 +13,11 @@
  * What changes on the way in: nothing a child answers. Each word keeps its word, part of speech, meaning, synonyms, root and
  * family; its example is the bank's PLAIN sentence (ex2) — never ex1, which names Ellis's Transformers or Lincoln's snakes.
  * Language items are copied as they are (same words, same choices, same answer letter, same rule).
+ * NBLADSTART (2026-12-26, walk as a new family: a new 6th grader's first spelling question was "was / many / quik / they", a new
+ * 4th grader's "trak / chess / hand / lamp"): the two boys' language banks open with catch-up items (Ellis's c001–c060: short
+ * vowels, floss, vowel teams, first capitals; Lincoln's c001–c025: the same kind). convStart names the bank item a NEW child
+ * starts on; the level gets start = that item's place (o). Nothing is moved, dropped or renumbered, so every id and every saved
+ * place stays what it was, and the boys' own notebooks read their banks as before. notebooks.js NBLADSTART reads it.
  * Run: node tools/gen_skill_ladders.js            (writes both files)
  *      node tools/gen_skill_ladders.js --check    (exit 1 if a written file differs from what this would write)
  */
@@ -23,9 +28,9 @@ const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
 const byO = o => Object.keys(o).map(id => Object.assign({ src: id }, o[id])).sort((a, b) => (a.o || 0) - (b.o || 0));
 const LEVELS = [
   { lv: "g3", label: "3rd grade", words: "ladders/src/g3_word_bank.json", conv: "ladders/src/g3_conv_bank.json" },   // slice 3 (2026-12-13): new, one rung below
-  { lv: "g4", label: "4th grade", words: "ellis_word_bank.json", conv: "ellis_conv_bank.json" },
+  { lv: "g4", label: "4th grade", words: "ellis_word_bank.json", conv: "ellis_conv_bank.json", convStart: "c061" },
   { lv: "g5", label: "5th grade", words: "ladders/src/g5_word_bank.json", conv: "ladders/src/g5_conv_bank.json" },   // slice 2 (2026-12-13): new, written to sit between the two
-  { lv: "g6", label: "6th grade", words: "lincoln_word_bank.json", conv: "lincoln_conv_bank.json" },
+  { lv: "g6", label: "6th grade", words: "lincoln_word_bank.json", conv: "lincoln_conv_bank.json", convStart: "c026" },
   { lv: "g7", label: "7th–8th grade", words: "ladders/src/g7_word_bank.json", conv: "ladders/src/g7_conv_bank.json" }   // slice 3 (2026-12-13): new, one rung above
 ];
 const NAMES = /\b(Ellis|Lincoln|Lucy|Julian|Howe|energon|Autobots?|Bumblebee|Optimus|Cybertron|Ratchet|Megatron|Decepticons?)\b/i;
@@ -58,6 +63,11 @@ function build(kind) {
       items[id] = it;
     });
     out.levels[lv.lv] = { label: lv.label, items: items };
+    if (kind === "language" && lv.convStart) {   // NBLADSTART: where a new child starts on this rung
+      const at = list.findIndex(x => x.src === lv.convStart);
+      if (at < 1) throw new Error("language " + lv.lv + ": convStart " + lv.convStart + " is not an item past the first");
+      out.levels[lv.lv] = { label: lv.label, start: at + 1, items: items };
+    }
   });
   return out;
 }

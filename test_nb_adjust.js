@@ -274,7 +274,7 @@ console.log("(f) slice 3: the banks");
 // ════════════ (g) slice 4 (NBADJUST4): the ladders ════════════
 console.log("(g) slice 4: the ladders");
 {
-  const NBS = rd("notebooks.js");
+  const NBS = require("./test_fixtures/nb_ladstart_out.js").nb(rd("notebooks.js"));   // 🚪 NBLADSTART (2026-12-26) taken out first: it changed lines this baseline looks for
   // the baseline: the engine without NBADJUST4
   const cutA = NBS.indexOf("  // 🎛 NBADJUST4 (Mom's Advanced adjust"), cutB = NBS.indexOf("  // The next unprinted place (for the card's \"up next\")");
   let base = NBS.slice(0, cutA) + NBS.slice(cutB);
@@ -290,7 +290,7 @@ console.log("(g) slice 4: the ladders");
   { const tr = base.match(/[^\n]*(NBADJUST4|ladLead|ladAfter|lead\.forEach|c\.lead)[^\n]*/); ok("the baseline has no trace of slice 4", !tr, tr && tr[0].slice(0, 200)); }
   const w0 = {}; (new Function("window", "document", base))(w0, undefined); const OLD = w0.HoweNotebooks.ladders, LD = NB.ladders;
   const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
-  const T = {}, T0 = {}; Object.keys(FILES).forEach((k) => { const j = JSON.parse(rd("ladders/" + FILES[k] + ".json")); T[k] = LD.track(k, j); T0[k] = OLD.track(k, j); });
+  const T = {}, T0 = {}; Object.keys(FILES).forEach((k) => { const j = JSON.parse(rd("ladders/" + FILES[k] + ".json")); Object.keys(j.levels || {}).forEach((l) => { delete j.levels[l].start; });   /* 🚪 NBLADSTART: without the rungs' start items (its own test_nb_ladstart.js), so this stays "the same as before" */ T[k] = LD.track(k, j); T0[k] = OLD.track(k, j); });
   // no lead: every kind, many places, every week around them → the same as before
   let same = true, n = 0;
   Object.keys(T).forEach((k) => {
