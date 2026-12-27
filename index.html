@@ -32150,6 +32150,12 @@ function dadTap(id){
   try{ tapTask(id); }
   finally{ try{ const d=document.getElementById("dlg"); if(!d||d.style.display!=="flex") dadTapCtx=false; }catch(e){ dadTapCtx=false; } }   // no dialog (toast / gate) → off again
 }
+// DADONCE_START — each of his chores once on his page (his page's plan, piece 5, yes 2026-12-26: "Every chore is drawn twice, in Schedule and in
+// My day" → "One list"). My day keeps every chore and every Start / Fold + put away row, to tick. 🗓 My schedule today keeps what has a clock of
+// its own: school cards, events, and the loads in a machine or a basket. The ▸ Everyone page still shows all of it in his column, since My day
+// isn't on that page, and so does the wall console. Reads only.
+function dadOnce(items){ return items.filter(function(x){ return x.kind!=="chore"&&x.kind!=="lineRow"; }); }
+// DADONCE_END
 // DADFROM_START — "from Monday" on a job he missed (his page's plan, piece 4, yes 2026-12-26: "A job missed Monday looks new on Tuesday").
 // The day plan already carries a missed job on and keeps the day it was due (houseDay/<day>/plan/<job>.since); his page never said so.
 // Now a carried job says it in My day, on 🗓 My schedule today and on the wall console's Dad page: the weekday, or the date when it is a week
@@ -32175,7 +32181,7 @@ function dadLineRows(){ const out=[]; if(typeof llParentRows!=="function") retur
 function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToday()))||{};
   return dadLineRows().filter(function(r){ return r.kind==="start"?!r.done:r.done; }).map(function(r){   // in between, the load itself is on the card
     const e=LG[r.id]||{}, at=(r.kind==="fold"&&e.away&&e.away.at)?_lbMin(e.away.at):-1;
-    return {m:at>=0?at:DAD_SLOT_MIN[r.slot],o:1,kind:"laundry",id:r.id,html:_ddSchedBox(r.done,"llParentTick('"+_lbQ(r.id)+"','"+r.kind+"','dad')",esc(r.emoji)+' '+esc(r.label),'🧺 Laundry')}; }); }
+    return {m:at>=0?at:DAD_SLOT_MIN[r.slot],o:1,kind:"lineRow",id:r.id,html:_ddSchedBox(r.done,"llParentTick('"+_lbQ(r.id)+"','"+r.kind+"','dad')",esc(r.emoji)+' '+esc(r.label),'🧺 Laundry')}; }); }
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
@@ -32229,11 +32235,11 @@ function dadSchedItems(dn){
 }
 // 🗓 My schedule today — on Dad's Day, under his helper card.
 function dadSchedHTML(dn){
-  const items=dadSchedItems(dn);
+  const items=(typeof dadOnce==="function")?dadOnce(dadSchedItems(dn)):dadSchedItems(dn);   // DADONCE
   try{ calEventsOn(_todayStr(),"all").forEach(e=>items.push({m:evMin(e.time),o:-1,html:'<div class="ev-blk">'+evLbl(e,1)+(typeof evDet==="function"?evDet(e):'')+(typeof evGoSum==="function"?evGoSum(e):'')+'</div>'})); items.sort((a,b)=>((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o)); }catch(x){}   // 🎉 EVDAY
   let h='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
     +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2C5F8A;color:#fff;font-weight:800;font-size:13px"><span>\u{1F5D3}</span> My schedule today</div><div style="padding:6px 12px 10px">';
-  if(!items.length) h+='<div style="font-size:12px;color:var(--muted);padding:8px 2px">Nothing on the clock yet &mdash; your checklist, the loads you start and your school cards land here.</div>';
+  if(!items.length) h+='<div style="font-size:12px;color:var(--muted);padding:8px 2px">Nothing on the clock today &mdash; your loads, school cards and events land here. Your chores are in My day.</div>';
   let last="§";
   items.forEach(function(x){
     const key=(x.m==null)?"any":String(x.m);
