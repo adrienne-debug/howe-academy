@@ -20222,7 +20222,7 @@ function _llProjectRaw(fromIso,nDays,closeToday){ const Q=llStateAt(fromIso), ou
 function llProjectNow(nDays){ return llProject(llToday(),nDays,llNowMin()>=LL_SWEEP_MIN); }
 // The roll, saved: once a day is behind us, write where the line stands so the fold stays short. It is the fold — every device gets the
 // same answer — so two devices writing it agree. Only once the line has been set up (anything saved under laundryLine).
-function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; const today=llToday(); if(laundryLine.asOf&&laundryLine.asOf>=today) return;
+function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; const today=llToday(); if(laundryLine.asOf&&laundryLine.asOf>=today){ _llRollU=null; /* LL_ROLLSAFE: the line is already on today — a roll still waiting to save is out of date */ return; }
   const fresh=llHomeFresh(), s=llStateAt(today).state(); laundryLine.carry=s.carry; laundryLine.next=s.next; laundryLine.asOf=today; if(fresh) laundryLine.homeFrom=today; llStore();
   if(Object.keys(s.credit).length) laundryLine.credit=s.credit; else delete laundryLine.credit;
   const u={carry:s.carry.length?s.carry:null,next:s.next,asOf:today,credit:Object.keys(s.credit).length?s.credit:null}; if(fresh) u.homeFrom=today;
@@ -20230,7 +20230,22 @@ function llRoll(){ if(!laundryLine||!Object.keys(laundryLine).length) return; co
   if(laundryLine.more) Object.keys(laundryLine.more).forEach(function(d){ if(d<today){ delete laundryLine.more[d]; u["more/"+d]=null; } });   // LL_ROUND: a past day's extra washes are history
   if(laundryLine.round&&s.rleft){ if(s.rleft.length){ laundryLine.round.left=s.rleft; u["round/left"]=s.rleft; } else { delete laundryLine.round; u.round=null; } }   // LL_ROUND: the round shrinks as its loads go in; empty = over
   { const LG=laundryLine.log||{}; Object.keys(llOnce()).forEach(function(id){ if(Object.keys(LG).some(function(d){ return d<today&&LG[d]&&LG[d][id]; })){ delete laundryLine.once[id]; u["once/"+id]=null; } }); llStore(); }   // ☑️ washed → off the list
-  llWrite(u); }
+  llRollSave(today,u); }   // LL_ROLLSAFE
+// LL_ROLLSAFE_START — 🧺 the day's roll never saves an older copy over the plan (found 2026-12-27, in her ask "double check that everything is
+// working properly"). The live incident: at 11:12 AM her catch-up round stood with its "washed yesterday" notes; by 11:56 the line's waiting
+// list and those notes were back to how they stood the night before, so two loads washed on Saturday were planned again for Wednesday. The
+// roll saves by itself on the first look at a new day, from the copy in that device's memory. A device that slept through her changes still
+// held yesterday's; Firebase keeps such a save and sends it when the device is back online, on top of whatever was changed since.
+// Now the roll asks the server first: one claim a day on laundryLine/rolled (a transaction, which waits for the server's own value).
+// Somebody rolled today already → nothing is saved. The claim is won → it saves the roll of the copy this device holds THEN, which is the
+// server's (the listener is caught up before a waiting claim is answered). Won and never saved (the device closed) → nothing is lost: every
+// device folds the days since asOf in memory, as always, and tomorrow's roll saves them. Nothing on screen waits for any of this.
+let _llRollU=null, _llRollBusy=false;   // the newest roll this device worked out and has not saved
+function llRollSave(today,u){ _llRollU={day:today,u:u}; if(!(typeof _lbWrite==="function"&&_lbWrite())) return;
+  const ref=db.ref("laundryLine/rolled"); if(typeof ref.transaction!=="function"){ _llRollU=null; llWrite(u); return; }
+  if(_llRollBusy) return; _llRollBusy=true;
+  ref.transaction(function(cur){ return (cur&&cur>=today)?undefined:today; },function(err,won){ _llRollBusy=false; const r=_llRollU; if(err||!won||!r||r.day!==today) return; _llRollU=null; llWrite(r.u); },false); }
+// LL_ROLLSAFE_END
 function llMomGo(go){ if(typeof momHere==="function"&&momHere()) go(); else if(typeof kitPinGate==="function") kitPinGate(go,"The laundry line is set by Mom."); }
 function llWrite(upd){ if(typeof _lbWrite==="function"&&_lbWrite()) db.ref("laundryLine").update(upd); }   // multi-path, targeted keys only
 function llEnsureItems(upd){ if(!(laundryLine.items&&Object.keys(laundryLine.items).length)){ const d=llDefaultItems(); laundryLine.items=d; Object.keys(d).forEach(function(id){ upd["items/"+id]=d[id]; }); } if(!laundryLine.asOf){ laundryLine.asOf=llToday(); upd.asOf=laundryLine.asOf; } }   // first edit writes the six defaults, one path each
