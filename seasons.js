@@ -627,7 +627,8 @@ function schedSheet(){
     :(h0==="none"?"🤐 Nothing goes on the family calendar. Only you see the day, here.":((!mv&&e.mode&&e.mode!=="one")?"Each day goes on the family calendar for everyone.":"Tap a day. It goes on the family calendar for everyone.")))+'</div>';
   h+='<div class="sn-form">'+field("time",(mv||e.mode==="week")?"Time (optional)":TM_FIRST/* SEASONTIME */,"2:00 PM")+holdRows(e,h0);
   if(h0!=="none")h+='<label class="sn-fl"><span>For</span><select onchange="snSet(\'who\',this.value)"><option value="family"'+(e.form.who==="family"?" selected":"")+'>The whole family</option>'
-    +roster().map(k=>'<option value="'+esc(k.id)+'"'+(e.form.who===k.id?" selected":"")+'>'+esc(k.name)+'</option>').join("")+'</select></label>';
+    +roster().map(k=>'<option value="'+esc(k.id)+'"'+(e.form.who===k.id?" selected":"")+'>'+esc(k.name)+'</option>').join("")
+    +[["mom","Just Mom"],["dad","Just Dad"]].map(k=>'<option value="'+k[0]+'"'+(e.form.who===k[0]?" selected":"")+'>'+k[1]+'</option>').join("")+'</select></label>';   // the calendar form's own two (CALSAVERS)
   h+='</div>';
   const mode=mv?"one":(e.mode||"one"),had=nightsOf(it),t=today(),foot='<div class="sn-acts sn-foot"><button class="sn-tool" onclick="snCancel()">Cancel</button></div>';
   // SEASONREPEAT: one day (as before) · the same weekday for some weeks · several days picked by hand. Moving is always one day.
@@ -903,7 +904,7 @@ function snUnschedAll(iid){   // take every day off at once (one ✕ per day is 
   snUnsched(iid);
 }
 function schedTime(e){return String(e.form.time||"").trim().slice(0,12);}
-function schedWho(e){return (e.form.who&&e.form.who!=="family"&&roster().some(k=>k.id===e.form.who))?e.form.who:"family";}
+function schedWho(e){return (e.form.who&&e.form.who!=="family"&&(e.form.who==="mom"||e.form.who==="dad"||roster().some(k=>k.id===e.form.who)))?e.form.who:"family";}
 function nightPaths(it,h,b,d,time,forWho,up,hb){   // ONE new day for an idea: a calendar event (+ ⏰ hb {mins?,hold?}) + the idea's link to it, or a 🤐 date
   if(h==="none"){let k;do k=rid("o");while(up[b+"/on/"+k]);const o={d};if(time)o.time=time;up[b+"/on/"+k]=o;}
   else{let id;do id=newEvId(d);while(up["calendar/events/"+id]);up["calendar/events/"+id]=Object.assign(eventFor(it,h,d,time,forWho),hb||{});up[b+"/ev/"+id]=true;}
