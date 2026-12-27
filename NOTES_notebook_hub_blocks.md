@@ -1871,3 +1871,24 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
   rest of the drawing with it; that was the fault. Page text in a `foreignObject` box is still swapped.
 - A new drawing: draw a mark as a shape. An emoji in a drawing's `<text>` now stays put, but it also stays an emoji in print.
 - The real-page part of the test needs Playwright; without it that part is skipped and the stand-in page check still runs.
+
+## FIRSTFILL
+✍️ A first-week unit page is worth a child's time (Adrienne 2026-12-26: "5th to 6th what do we need to do to get it higher",
+"lets get new families higher"; row 9 of the walk as a brand-new 5th–6th family). notebooks.js, right after NB_GEOVOL. Test:
+`test_first_fill.js`. Fixture: `test_fixtures/first_fill_out.js`.
+- A child who has just started holds two cards in a unit, so Upper grammar was two sentences, Lines and angles one cube and
+  Art a blank drawing box. The block adds more to do WITH THE SAME CARDS, never a new card and never an answer.
+- 📚 library notebooks of the 5th–6th and 7th–8th bands only (`FF_BANDS`; `generateLibrary` is wrapped to know the band).
+  Every built-in notebook and the 1st–4th grade library notebooks print byte for byte as before.
+- Upper grammar (`lauLbPage`, `lauLbGuide` wrapped): "Now you" = one line for each kind of job on the page (`FF_LAU_OWN`,
+  a row for every kind in `LAU_KINDS`; the test fails when a new kind has none), then a book hunt, by the room the jobs
+  leave (the page's own count: 16 of 30 left for one line, 21 for two, 24 for the hunt). "Put it to work" is always in the
+  page and the browser hides it when under `FF_LAU_HIDE` px are left (a container query on the page itself), because the
+  page's own count is far too careful to tell how much sheet is really free.
+- Lines and angles (`lnaPage`, `lnaGuide` wrapped): a page with one or two boxes gets "Find it around you" and "Draw it
+  yourself", one row of `FF_LNA` for each kind of box on the page (a row for every kind in `LNA_KINDS` and `GVL_LNA`).
+  Three boxes: untouched.
+- Art (`artLbPage`, `artGuide` wrapped): only when there is no picture card and no word with a drawing to hunt for (the
+  stage 12 and later words). The child picks a real picture and writes what each art word means and how it shows there.
+- A filled page has a box that stretches, so PAGETURNS part 4 no longer counts it as nearly empty: it is a sheet of its own.
+- A new weekly page that is thin in week one joins by wrapping its library page function here the same way.

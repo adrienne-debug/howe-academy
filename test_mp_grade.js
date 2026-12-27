@@ -90,6 +90,21 @@ ok("what is left is the older work: fact families, rows, sharing, counting by, t
   (() => { const seen = new Set(); runs.forEach((r) => kinds(r.now).forEach((x) => seen.add(x))); return [...seen]; })());
 ok("the rest of the child's book is as before: only the Math play page changed", runs.every((r) => { const cut = (h) => { const s = h.split("<<P>>")[0], i = s.indexOf('<div class="page-label">Math Play'), j = s.indexOf('<div class="page-label">', i + 10); return s.slice(0, i) + (j < 0 ? "" : s.slice(j)); }; return cut(r.now) === cut(r.was); }));
 
+console.log("(c2) 5th grade and up on stage 8 (her words 2026-12-26; the walk again as a new 5th–6th grade family)");
+{ const OLDK = ["family", "array", "share"], has = (r) => (kinds(r.now) || []).filter((x) => OLDK.indexOf(x) >= 0);
+  const up = runs.filter((r) => (r.k === "b56" || r.k === "b78") && r.n === 8), rest = runs.filter((r) => !((r.k === "b56" || r.k === "b78") && r.n === 8));
+  ok("the block dates it", /2026-12-26, "5th to 6th what do we need to do to get it higher"/.test(BLK));
+  ok("5th–6th and 7th–8th, stage 8: no fact family, no rows of dots, no sharing, in any week; still five asks", up.length === 20 && up.every((r) => has(r).length === 0 && kinds(r.now).length === 5), up.filter((r) => has(r).length).map((r) => [r.k, r.wk, kinds(r.now)]).slice(0, 4));
+  ok("no \"rows of … dots\" on those pages, child's or grown-up's; the 3rd–4th rule alone did print them", up.every((r) => !/rows of <b class="mp-num">\d+<\/b> dots/.test(r.now)) && rest.some((r) => /rows of <b class="mp-num">\d+<\/b> dots/.test(r.now)));
+  ok("those weeks still look back (counting by, the Numbers to 1,000 asks) and do stage 8's own work", up.filter((r) => /look back · stage \d/.test(r.now)).length > up.length / 2 && (() => { const seen = new Set(); up.forEach((r) => kinds(r.now).forEach((x) => seen.add(x))); return seen.has("skip") && ["fshade", "fline", "pgrid", "sqr", "prime", "pow", "ihop", "utab"].some((x) => seen.has(x)); })(),
+    (() => { const seen = new Set(); up.forEach((r) => kinds(r.now).forEach((x) => seen.add(x))); return [...seen]; })());
+  ok("a 3rd–4th notebook on stage 8, and a 5th–8th one on stage 7, keep those three asks", ["b34"].every((k) => runs.filter((r) => r.k === k && r.n === 8).some((r) => has(r).length > 0)) && ["b56", "b78"].every((k) => runs.filter((r) => r.k === k && r.n === 7).some((r) => has(r).length > 0)));
+  ok("the 5th grade rule is tried first and falls back a step: to the 3rd–4th rule, then to the week as it was; the list is put back each time",
+    /if \(MPG_OLDER_BANDS\[MPG_LIB\] && lv >= 8\) \{\n\s+MP_KINDS = all\.filter\(function \(K\) \{ return !mpgYoung\(K\) && !\(K && MPG_OLDER\[K\.id\] === 1\); \}\);\n\s+try \{ w = mpgWeek0\(ctx, days, kid, wn, xpOk\); \} finally \{ MP_KINDS = all; \}\n\s+if \(w && Array\.isArray\(w\.asks\) && w\.asks\.length >= want\) return w;\n\s+w = null;\n\s+\}\n\s+MP_KINDS = all\.filter\(function \(K\) \{ return !mpgYoung\(K\); \}\);/.test(BLK));
+  const thin8 = mp(8); thin8.mathPlay.cards = thin8.mathPlay.cards.filter((c) => c.stage <= 5 || c.stage === 8).filter((c, i, a) => c.stage <= 5 || a.filter((x) => x.stage === 8).indexOf(c) < 2);   // two stage 8 cards and early ones only
+  ok("a 5th grade week with almost nothing to draw from still prints what the old tree prints, or its own full week", (() => { const n = kinds(gen(NB, "b56", thin8)), o = kinds(gen(OLD, "b56", thin8)); return (n === null && o === null) || (n && o && n.length === o.length); })());
+}
+
 console.log("(d) the grown-up's page; the engine's list");
 ok("the grown-up's page has a line for each ask on the child's page, and no line for a young ask", runs.every((r) => { const p = r.now.split("<<P>>")[1], rows = p.split('class="mp-key"').length - 1; return rows === 5 && !/things\. Cross out/.test(p); }));
 ok("a reprint of the same week is the same page", gen(NB, "b34", mp(7), "week8") === gen(NB, "b34", mp(7), "week8"));

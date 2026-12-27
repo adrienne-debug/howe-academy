@@ -36262,7 +36262,7 @@ function renderMPScores(el,top){
   if(!kids.length) h+='<div style="font-size:13px;color:var(--muted);padding:14px">No kids on the roster yet.</div>';
   if(pick.length>1) h+=scpFamilyHtml(rows);
   h+=rows.map(r=>scpCardHtml(r)+(typeof scgSectionHtml==="function"?scgSectionHtml(r.kid):"")).join("");   // 🎮 SCORESGAMES: the Games section under each card ("" without game records)
-  h+='<div style="font-size:11px;color:var(--muted);padding:6px 14px 16px">Read-only. Drills, study, sprints, games and the rest get their own sections next (PLAN_scores_page_2026-11-03.md).</div>';
+  h+='<div style="font-size:11px;color:var(--muted);padding:6px 14px 16px">Read-only. Drills, study, sprints, games and the rest get their own sections next.</div>';   // 🧹 NEWFAMLEFT: the builder's file name is not shown to Mom
   el.innerHTML=h;
 }
 // SCORESPAGE_END
@@ -56138,6 +56138,37 @@ function nsLadLineHtml(kid){
     ' <span style="font-weight:600;color:#374151">— follows '+S.emoji+' '+esc(S.title)+' · stage '+S.stage+(S.stageLabel?' ('+esc(S.stageLabel)+')':'')+'.</span> '+
     '<button onclick="showTab(\'units\');openUnit(\''+id+'\')" style="border:none;background:none;padding:0;color:#4338ca;font-size:11.5px;font-weight:800;cursor:pointer;text-decoration:underline;font-family:\'DM Sans\',sans-serif">Change the stage on the unit</button></div>';
 }
+// NTGRADE_START — 🔢 Number thinking matches the child's grade on a stage that more than one grade shares (new-family walks
+// 2026-12-25: a 4th grader started on stage 7 printed 3rd grade Number thinking, a 6th grader on stage 8 printed 5th grade — the
+// same cause; her "5th to 6th what do we need to do to get it higher" and "lets get new families higher", 2026-12-26; built as a
+// change she can say no to). The map above stays as she confirmed it: it is the FLOOR. Stage 7 is where 3rd and 4th graders both
+// start, stage 8 is where 5th grade and up start, so on those two stages only, a child whose notebook grade (Mom's pick or the
+// Family grade) is higher than the stage's level and still inside the stage's span gets the grade's level: stage 7 + 4th grade →
+// 4th; stage 8 + 6th, 7th or 8th grade → that grade. Everything else is as before: stages 1–6; a grade at or below the stage's
+// level; a grade past the span (a 5th grader still on stage 7 keeps 3rd — the stage says where the child is); no grade set; and a
+// child with their own Number Reasoning bank (nbLadderHasBank), whose 4th / 6th rungs are that bank. Read-only: nothing written,
+// the saved level never touched. The place follows NSLADLVL's floor rule (nsLadState): it starts at the grade's first question
+// when the next one would be below it, and never goes back.
+// Keyed by the stage's own level in NSLADLVL_MAP (g3 = stage 7, g5 = stage 8): the levels a child on that stage may print.
+const NTGRADE_SPAN={g3:["g3","g4"],g5:["g5","g6","g7","g8"]};
+// The level for a path child: the stage's own (lv), or the grade's when the rule above says so.
+function ntGradeLv(kid,lv){
+  try{ const span=NTGRADE_SPAN[lv]; if(!span) return lv;
+    if(typeof nbLadderHasBank==="function"&&nbLadderHasBank(kid)) return lv;
+    const d=(typeof nbLadderDefault==="function")?nbLadderDefault(kid,"number"):"";
+    return span.indexOf(d)>0?d:lv; }catch(e){ return lv; }
+}
+const _ntgLevel=nsLadLevel, _ntgLine=nsLadLineHtml;
+nsLadLevel=function(kid){
+  const S=_ntgLevel(kid); if(!S) return S;
+  try{ const lv=ntGradeLv(kid,S.lv); return lv===S.lv?S:Object.assign({},S,{lv:lv,byGrade:true}); }catch(e){ return S; }
+};
+// The card's line says why the level is not the stage's own.
+nsLadLineHtml=function(kid){
+  const h=_ntgLine(kid), S=h?nsLadLevel(kid):null;
+  return (S&&S.byGrade)?h.replace('.</span> ',', matched to the notebook grade.</span> '):h;
+};
+// NTGRADE_END
 // NSLADLVL_END
 // STARTER_LADDERS_START — 📚 the starter notebook prints the two ladders (her "Yes, start it" 2026-12-02, route step 1 of the
 // "another family" check). notebooks.js STARTER_LADDERS prints the pages; ladderPages answers {reading, number, starter:true} for
@@ -74646,7 +74677,7 @@ function gruRowHtml(kid){
   const say=more?'When '+esc(cap(kid))+' is ready for more, one tap starts '+list+'. That adds new cards in each one, so it is best once the first units are going well.'
     :'One tap starts '+list+' for '+esc(cap(kid))+', a few new cards at a time. Each one starts where most '+esc(g)+'rs are. Anything '+esc(cap(kid))+' already has is left alone, and you can change each one on the Units tab.'+(wait.length?' Waiting for a second tap, so the first day is not too much: '+wait.join(", ")+'.':'')+(gruPaceWill(kid)?' The tap also sets '+esc(cap(kid))+'’s Minutes a day to '+gruPaceWill(kid)+', so each drill stays short.':'');   // 🎚 GRADEPACE
   return '<div id="gradeunits-row" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px dashed #86efac">'+btn+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+say+'</div>'+msg+'</div>';
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px">'+((typeof nflShortSay==="function")?nflShortSay(say,list,plan.length):say)+'</div>'+msg+'</div>';   // 🧹 NEWFAMLEFT: a long list folds under "See the N units"
 }
 const gruSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return gruSetupRow0(kid)+gruRowHtml(kid); };
@@ -75915,7 +75946,7 @@ function svySubjectsHtml(){
     let sub="";
     if(d){ const mine=on.filter(function(u){ return u.row===key; }).map(function(u){ return esc(u.name)+(u.stage!==""&&isFinite(Number(u.stage))?' (Stage '+esc(u.stage)+')':''); });
       const lg=d.level[key]||g, lrows=(lg===g)?rows:(function(){ try{ return svmRowsFor(lg); }catch(e){ return []; } })();
-      const ready=((lrows[x]||{}).units||[]).map(function(u){ return esc(u.name); });
+      const ready=((lrows[x]||{}).units||[]).map(function(u){ return esc(u.name); }).concat(key==="writing"?svyWriteSub(k,d):[]);   // SVYWRITE
       if(mine.length) sub='<span style="color:#1e3a8a"><b>On now:</b> '+mine.join(", ")+'</span>';
       else if(ready.length) sub='Ours, planned for '+esc(svyGradeWords(lg))+': '+ready.slice(0,4).join(", ")+(ready.length>4?' and '+(ready.length-4)+' more':'');
       else if(g) sub='Nothing ready-made planned for '+esc(svyGradeWords(lg))+' yet.';
@@ -75962,8 +75993,8 @@ function svyPlanHtml(){
     c+=li('<b>'+(gk?'Help from us':'Ours')+':</b> '+(ours.length?ours.join(", "):'none'))+(own.length?li('<b>Your own:</b> '+own.join(", ")):'')+(skip.length?li('<b>Skipped:</b> '+skip.join(", ")):'');
     if(d.using) c+=li('<b>Changes for '+esc(cap(k))+':</b> '+(ch.length?ch.join(" \u00B7 "):'none. '+esc(cap(k))+' keeps today\u2019s amounts.'));
     const what=(sp.notebook?['the '+esc(sp.notebook)+' notebook']:[]).concat(sp.units.map(esc));
-    if(gk&&d.grade&&d.grade!==d.was.grade) c+=li('<b>'+(d.start?'Starts':'Could start')+':</b> the '+esc(nbLvLabel(d.grade))+' notebook and our units for '+ours.join(", ")+'. Nothing else of ours.');
-    else if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.');
+    if(gk&&d.grade&&d.grade!==d.was.grade) c+=li('<b>'+(d.start?'Starts':'Could start')+':</b> the '+esc(nbLvLabel(d.grade))+' notebook and our units for '+ours.join(", ")+'. Nothing else of ours.'+svyWriteAlso(k,d));
+    else if(d.grade&&d.grade!==d.was.grade) c+=li('<b>Starts:</b> the notebook and units for '+esc(nbLvLabel(d.grade))+(d.using?', only if you tick the box':'')+'.'+svyWriteAlso(k,d));
     else if(what.length) c+=li('<b>'+(d.start?'Starts now':'Could start')+':</b> '+what.join(", "));
     else if(d.grade) c+=li('Nothing new to start. Pick units any time on the Units page.');
     if(d.grade&&(what.length||d.grade!==d.was.grade)) c+='<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;font-weight:700;color:#1f2937;min-height:44px;cursor:pointer"><input type="checkbox" onchange="svyPickStart('+i+',this.checked)"'+(d.start?' checked':'')+' style="width:20px;height:20px"> Start these for '+esc(cap(k))+' when I save</label>';
@@ -76212,6 +76243,48 @@ function svyLevelPlan(kid,base){
 }
 if(typeof gruPlanAll==="function"){ const svyPlanAll0=gruPlanAll;
   gruPlanAll=function(kid){ const base=svyPlanAll0(kid); try{ return svyLevelPlan(kid,base); }catch(e){ return base; } }; }
+// SVYWRITE — "Writing and handwriting: use yours" really starts something (Adrienne 2026-12-26: "5th to 6th what do we need to do to
+// get it higher" and "lets get new families higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10: the survey lists
+// Writing and handwriting as ours, but picking it switched on no writing step and no cursive). No ready-made unit is filed under
+// writing: ours is two notebook-only paths, ✏️ the Writing path and ✍️ the Cursive path, each with its own switch on the Notebooks
+// page. Now, for a child whose Writing row is on "Use yours" and whose "Start these" box is ticked, Save switches on the Writing
+// path at the step for the grade the work is planned for (1st grade and up) and the Cursive path at its first letters (work
+// planned for 3rd to 6th grade; Handwriting Without Tears is the family's guide and teaches cursive from 3rd grade). The steps and
+// the grades are kept by the two paths' own blocks, and the switching goes through their doors (asked behind typeof guards), so
+// this block writes nothing itself. A path that is already on is never touched, and a step Mom picked before stands. The Subjects
+// screen, the plan and the last screen name the two paths. A child already using the app has the box unticked, as before.
+function svyWriteGrade(d){ return (d&&d.grade)?(d.level.writing||d.grade):""; }
+// What Save would switch on for this child: [{key:"writing"|"cursive", name}] — [] when the row is not ours or nothing is left to start.
+function svyWritePlan(kid,d){
+  const out=[], g=svyWriteGrade(d); if(!g||d.subj.writing!=="ours") return out;
+  const nm=function(t,p){ return t+" (step "+p.step+(p.label?", "+p.label:"")+")"; };
+  try{ const p=(typeof nbWrPathStartPlan==="function")?nbWrPathStartPlan(kid,g):null; if(p) out.push({key:"writing",name:nm("Writing path",p)}); }catch(e){}
+  try{ const p=(typeof nbCursiveStartPlan==="function")?nbCursiveStartPlan(kid,g):null; if(p) out.push({key:"cursive",name:nm("Cursive path",p)}); }catch(e){}
+  return out;
+}
+// The Subjects screen's line for the Writing row: what would start, and what is on now (escaped).
+function svyWriteSub(kid,d){
+  const out=svyWritePlan(kid,d).map(function(x){ return esc(x.name); });
+  if(!d||d.subj.writing!=="ours") return out;
+  try{ const w=(typeof window!=="undefined"&&typeof window.haWrPathOf==="function")?window.haWrPathOf(kid):null; if(w) out.push("Writing path (on now, step "+esc(w.step)+")"); }catch(e){}
+  try{ const c=(typeof window!=="undefined"&&typeof window.haCursivePathOf==="function")?window.haCursivePathOf(kid):null; if(c) out.push("Cursive path (on now, step "+esc(c.step)+")"); }catch(e){}
+  return out;
+}
+// The plan screen, for a child whose grade is new (the unit list is only known after Save): one more sentence.
+function svyWriteAlso(kid,d){ const a=svyWritePlan(kid,d).map(function(x){ return esc(x.name); }); return a.length?' Also: '+a.join(", ")+'.':''; }
+const svyWriteStartPlan0=svyStartPlan;
+svyStartPlan=function(kid){ const out=svyWriteStartPlan0(kid);
+  try{ const d=_svy&&_svy.kids[kid]; if(d&&d.grade&&d.grade===d.was.grade) svyWritePlan(kid,d).forEach(function(x){ out.units.push(x.name); }); }catch(e){}
+  return out; };
+const svyWriteSave0=svySave;
+svySave=function(){ const r=svyWriteSave0();
+  try{ const S=_svy&&_svy.saved; if(r&&S&&S.by&&!S.wrote){ S.wrote=true;   // once, after the answers and the grade are saved
+    Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], rec=S.by[k]; if(!rec||!(d.grade&&d.start)) return;
+      svyWritePlan(k,d).forEach(function(x){ let p=null; try{ p=(x.key==="writing")?nbWrPathStart(k,svyWriteGrade(d)):nbCursiveStart(k,svyWriteGrade(d)); }catch(e){ p=null; }
+        if(p) rec.did.push("the "+x.name); }); });
+    svyDraw(); } }catch(e){}
+  return r; };
+// SVYWRITE (end)
 // SETUPSURVEY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
@@ -76583,7 +76656,85 @@ nbSetupRowHtml=function(kid){
   try{ if(h&&h.indexOf('onclick="nbSetupGo(')>=0&&nbowWill(kid)){ const add=" It also puts the Morning Notebook on "+esc(cap(kid))+"’s week, about "+nbowMin(kid)+" minutes each school day."; h=h.replace(". Nothing already printed changes,",function(){ return "."+add+" Nothing already printed changes,"; }); } }catch(e){}
   return h;
 };
+// 🧒 Pre-K and Kindergarten (the walk again as brand-new families, 2026-12-26, her go that day: "and lets get new families
+// higher"). The set-up survey starts a Pre-K or K child through 🌱 Start first units (pkuGo), not through nbSetupGo: their
+// daily notebook is on by itself, so there is no ✨ tap to hang the step above on. The walk's Pre-K and K family finished the
+// survey, tapped "Take me there", and "🗓 Start our school weeks" answered "First put one daily thing on a child's week"; the
+// card practice sheet does not count as one. So the 🌱 tap gets the same step, by the same nbowAdd (a child who has a Morning
+// Notebook is left alone, Mom only, nothing in ?dryrun=1), and its small print says so before the tap.
+if(typeof pkuGo==="function"&&typeof pkuRowHtml==="function"){
+  const nbowPkGo0=pkuGo, nbowPkRow0=pkuRowHtml;
+  pkuGo=function(kid){ const r=nbowPkGo0(kid); if(r===true){ try{ nbowAdd(kid); }catch(e){} } return r; };
+  pkuRowHtml=function(kid){
+    let h=nbowPkRow0(kid);
+    try{ if(h&&h.indexOf('onclick="pkuGo(')>=0&&nbowWill(kid)){ const add=" It also puts the Morning Notebook on "+esc(cap(kid))+"’s week, about "+nbowMin(kid)+" minutes each school day."; h=h.replace(", a few new cards at a time.",function(m){ return m+add; }); } }catch(e){}
+    return h;
+  };
+}
 // NBONWEEK_END
+// NEWFAMLEFT_START — 🧹 small leftovers from the two walks as a brand-new family (Adrienne 2026-12-26: "and lets get new
+// families higher"; the walks: 1st and 2nd grade 2026-12-24, 3rd and 4th grade 2026-12-25). Each was seen on a pretend family and
+// left open because it was small. None of them writes anything, and a family that already has school weeks sees no difference
+// except the two wordings marked "every family".
+//   1. Mom's Day said "Nothing waiting on you right now — school is on the schedule below" over an empty Schedule (3rd–4th walk,
+//      row 2). While the plan holds no week and none is built here, the line stops at "right now." (That one line of text is
+//      changed after the page is drawn; renderMomsDay's own source is pinned by other tests and is not edited.)
+//      The Notebooks page header said "— Week 3" the same way (the placeholder week, as the Mom's Day banner did until 2026-12-25); it leaves
+//      the week out for the same family.
+//   2. "First put one daily thing on a child's week" stayed on the 🗓 Start our school weeks card after Mom had put the
+//      notebook on the week, until she tapped the button again (row 6). The card now drops that word once a daily thing is there.
+//   3. The Scores page ended with a builder's file name (row 18). Every family: the sentence stays, the file name goes.
+//   4. The Notebook tab's 🧩 list said "no pages in the notebook" for a ready-made unit whose pages do print (left open by the
+//      Units tab fix of 2026-12-25). Every family: such a unit reads "its own pages print", by the same rule the Units tab uses.
+//   5. Adding the first subject before any week exists said "Another device is updating the schedule" ten seconds later (found
+//      2026-12-25): the week door waited for a week that is not there. While the plan has answered, holds no week at all and no
+//      week is built on this device, the door is not asked; the first week's own build lays the subject. The moment a plan week
+//      exists the door is the old one, so a family that is going is never touched. Replay: test_new_fam_left.js part E.
+//   6. The 🌱 start button's words were one sentence naming up to 20 units, and the 📆 One new unit a week card under it listed
+//      the same units with nothing saying which to use (row 3). More than NFL_LIST_MAX units fold under "See the N units", and
+//      the weekly card says in one line that it is the slower way to do the green button's job.
+// Test: test_new_fam_left.js.
+const NFL_LIST_MAX=6;
+function nflNoWeek(){ try{ return typeof fbCurrLoaded!=="undefined"&&!!fbCurrLoaded&&typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0&&typeof _activeWeekEmpty==="function"&&_activeWeekEmpty(); }catch(e){ return false; } }
+function nflOwnPages(u){ try{ return typeof unblOwn==="function"&&unblOwn(u)===true; }catch(e){ return false; } }
+function nflShortSay(say,list,n){
+  try{
+    if(!(n>NFL_LIST_MAX)||!list||String(say).indexOf(list)<0) return say;
+    return String(say).replace(list,function(){ return n+' units'; })+
+      '<details class="nfl-units" style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;color:#166534">See the '+n+' units</summary><div style="margin-top:3px">'+list+'</div></details>';
+  }catch(e){ return say; }
+}
+const NFL_SCHED_WORD="Nothing waiting on you right now — school is on the schedule below.";
+// (each wrap waits on what it wraps, so a test that takes another block out of the app still boots it)
+if(typeof renderMomsDay==="function"){ const nflMd0=renderMomsDay;
+  renderMomsDay=function(el){
+    const r=nflMd0.apply(this,arguments);
+    try{
+      if(nflNoWeek()){
+        const box=el||document.getElementById("content"), ds=box?box.querySelectorAll("div"):[];
+        for(let i=0;i<ds.length;i++){ const d=ds[i]; if(!d.childElementCount&&String(d.textContent).indexOf(NFL_SCHED_WORD)===0){ d.textContent="Nothing waiting on you right now. 🎉"; break; } }
+      }
+    }catch(e){}
+    return r;
+  };
+}
+if(typeof pwMomDayHtml==="function"){ const nflPw0=pwMomDayHtml;
+  pwMomDayHtml=function(){ try{ if(pwMsg&&/^First put one daily thing/.test(pwMsg)&&pwHasDaily()) pwMsg=""; }catch(e){} return nflPw0(); };
+}
+if(typeof ufRowHtml==="function"){ const nflUf0=ufRowHtml;
+  ufRowHtml=function(kid){
+    const h=nflUf0(kid);
+    try{
+      if(!h||h.indexOf('Turn this on and a new unit starts')<0||!/<\/div>$/.test(h)||typeof gruPlan!=="function") return h;
+      const p=gruPlan(kid); if(!p.length||p[0].later===true) return h;
+      return h.slice(0,-6)+'<div id="nfl-feed-tip" style="font-size:11px;font-weight:700;color:#1e3a8a;line-height:1.45;margin-top:5px">This is the slower way to do the green button’s job. Tap the green button to start them all now, or turn this on to start one a week instead.</div></div>';
+    }catch(e){ return h; }
+  };
+}
+if(typeof _rlwCurrDoor==="function"){ const nflDoor0=_rlwCurrDoor;
+  _rlwCurrDoor=function(label,pairs,undo,o){ if(nflNoWeek()) return []; return nflDoor0(label,pairs,undo,o); };
+}
+// NEWFAMLEFT_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
@@ -77901,7 +78052,7 @@ function nbCustomUnitsHtml(kid){
   const mu=t=>' <span style="color:var(--muted)">— '+t+'</span>', D={monday:"Mon",tuesday:"Tue",wednesday:"Wed",thursday:"Thu",friday:"Fri"};
   let us=[]; try{ us=haKidUnits(kid); }catch(e){}
   let h=us.map(u=>{ const ud=nbUnitDays(kid,u.id), ds=Object.keys(D).filter(k=>ud[k]).map(k=>D[k]).join(" ");
-    return line('<b>'+esc((u.emoji||"📘")+" "+(u.title||""))+'</b>'+mu(u.nbInsert!==false?'pages print'+(ds?' · 📌 '+ds:''):'no pages in the notebook'),u.id); }).join("");
+    return line('<b>'+esc((u.emoji||"📘")+" "+(u.title||""))+'</b>'+mu(u.nbInsert!==false?'pages print'+(ds?' · 📌 '+ds:''):((typeof nflOwnPages==="function"&&nflOwnPages(u))?'its own pages print':'no pages in the notebook')),u.id); }).join("");   // 🧹 NEWFAMLEFT
   if(!us.length) h=line(esc(cap(kid))+' isn’t in a unit yet.',"");
   try{ const en=(typeof stEnroll==="function")?stEnroll(kid):null; if(en){ const w=en.ks.nbWords;
     const on=[w==="all"?"This Week’s Words":w==="missed"?"This Week’s Words (missed only)":"",en.ks.nbPractice?"Practice Words":""].filter(Boolean).join(" · ");
@@ -78015,6 +78166,26 @@ function nbWriteLinesCardHtml(kid){
       return '<button onclick="nbWriteLinesSet(\''+kid+'\',\''+o[0]+'\')" aria-pressed="'+on+'" title="'+esc(o[2])+'" style="min-height:36px;padding:5px 12px;border-radius:9px;border:1.5px solid '+(on?'#4338ca':'var(--border)')+';background:'+(on?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(on?'800':'600')+';cursor:pointer;'+F+'">'+esc(o[1])+'</button>'; }).join("")+'</div>'+
     '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">'+esc(WRITELINES.filter(o=>o[0]===cur)[0][1]+': '+WRITELINES.filter(o=>o[0]===cur)[0][2])+'. It shows the next time the notebook is built.</div></div>';
 }
+// 🧭 Started from Set up school (Adrienne 2026-12-26: "5th to 6th what do we need to do to get it higher" and "lets get new families
+// higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10: the survey lists Writing and handwriting as ours, but
+// picking it switched on no writing step). nbWrPathStartPlan(kid, grade) → {step, kept, label}: the step a child of that grade
+// starts on, the first step whose grade guide reaches the grade (1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th and up → 10; "start
+// where the writing is easy"). null for a child the path is already on for, and for Pre-K and Kindergarten (the steps start in
+// 1st grade). A step Mom saved before stands (kept). nbWrPathStart(kid, grade) switches it on through this block's own one-field
+// writes (Mom only, never in ?dryrun=1). Nothing calls it by itself: only Save on the survey, for a child with "Start these" ticked.
+const WRITEPATH_GRADE_STEP={"1":1,"2":3,"3":3,"4":6,"5":8,"6":10,"7":10,"8":10,"9":10,"10":10,"11":10,"12":10};
+function nbWrPathStartPlan(kid,grade){
+  if(!kid||nbWrPathOn(kid)) return null;
+  const st=WRITEPATH_GRADE_STEP[String(grade==null?"":grade)]; if(!st) return null;
+  const kept=nbWrPathSaved(kid).step!==undefined, step=kept?nbWrPathStep(kid):st;
+  let label=""; try{ const P=window.HoweNotebooks&&window.HoweNotebooks.writingPath, x=(P&&Array.isArray(P.steps))?P.steps.filter(q=>q.n===step)[0]:null; label=x?String(x.label||""):""; }catch(e){}
+  return {step:step,kept:kept,label:label};
+}
+function nbWrPathStart(kid,grade){
+  const p=nbWrPathStartPlan(kid,grade); if(!p) return null;
+  if(!p.kept&&!nbWrPathWrite(kid,"step",p.step)) return null;
+  return nbWrPathWrite(kid,"on",true)?p:null;
+}
 const nbWrPathAmCard0=nbAmPathCardHtml;
 nbAmPathCardHtml=function(kid){ return nbWrPathAmCard0(kid)+nbWrPathCardHtml(kid)+nbWriteLinesCardHtml(kid); };   // the cards sit right under the 🙋 About Me path card
 // WRITEPATH_END
@@ -78061,6 +78232,25 @@ function nbCursiveCardHtml(kid){
       '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">Move on when this step’s letters look right and join without stopping. Stay another week if it needs it; the words change each week.</div>';
   }
   return h+'</div>';
+}
+// 🧭 Started from Set up school (Adrienne 2026-12-26: "lets get new families higher"; the walk as a brand-new 5th–6th family,
+// 2026-12-25, row 10: picking Writing and handwriting as ours switched on no cursive). nbCursiveStartPlan(kid, grade) → {step, kept,
+// label} for a child whose writing is planned for 3rd to 6th grade (her rule 2026-12-24: Handwriting Without Tears is the guide; it
+// teaches cursive in 3rd grade, keeps it going in 4th, and has a book for 5th grade and up), starting on step 1, the first letters.
+// null for any other grade and for a child the path is already on for. A step Mom saved before stands (kept). nbCursiveStart
+// switches it on through this block's own one-field writes (Mom only, never in ?dryrun=1). Nothing calls it by itself: only Save
+// on the survey, for a child with "Start these" ticked.
+const NBCURSIVE_GRADES=["3","4","5","6"];
+function nbCursiveStartPlan(kid,grade){
+  if(!kid||nbCursiveOn(kid)||NBCURSIVE_GRADES.indexOf(String(grade==null?"":grade))<0) return null;
+  const kept=nbCursiveSaved(kid).step!==undefined, step=kept?nbCursiveStep(kid):1;
+  let label=""; try{ const P=window.HoweNotebooks&&window.HoweNotebooks.cursivePath, x=(P&&Array.isArray(P.steps))?P.steps.filter(q=>q.n===step)[0]:null; label=x?String(x.label||""):""; }catch(e){}
+  return {step:step,kept:kept,label:label};
+}
+function nbCursiveStart(kid,grade){
+  const p=nbCursiveStartPlan(kid,grade); if(!p) return null;
+  if(!p.kept&&!nbCursiveWrite(kid,"step",p.step)) return null;
+  return nbCursiveWrite(kid,"on",true)?p:null;
 }
 // The card sits right under the 📚 Ladders card: that card's builder is wrapped here, so no shared line of the Customize card changes.
 if(typeof nbLadderCardHtml==="function"){ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function(kid){ return nbCursiveLad0(kid)+nbCursiveCardHtml(kid); }; }
@@ -78448,7 +78638,7 @@ function renderNotebook(el){
     '<div style="max-width:560px;margin:0 auto;padding:20px 18px;font-family:\'DM Sans\',sans-serif">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'+
         '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:var(--text)">\u{1F4D3} Notebooks</div>'+
-        '<div style="font-size:13px;font-weight:700;color:#9a3412">— '+wkLabel+'</div>'+
+        ((typeof nflNoWeek==="function"&&nflNoWeek())?'':'<div style="font-size:13px;font-weight:700;color:#9a3412">— '+wkLabel+'</div>')+   // 🧹 NEWFAMLEFT: no week number while no week exists
         '<span style="margin-left:auto">'+_nbMomLockHtml()+'</span>'+
       '</div>'+
       '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px">Pick a kid, then tap 🖨 Print — it makes a letter-size PDF that prints from any browser, iPad or iPhone.</div>'+   // QA_BATCH1 (10/4): was the old Cmd/Ctrl+P instructions
