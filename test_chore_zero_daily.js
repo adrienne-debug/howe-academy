@@ -76,7 +76,7 @@ const LG = (d, js) => d.run("(function(){ __pop=''; " + js + "; return __pop; })
 const txt = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const ROWSPLIT = '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;';
 const rowsRaw = h => String(h).split(ROWSPLIT).slice(1).map(r => '<div ' + r.split("</div>")[0]);
-const rowOf = (h, name) => rowsRaw(h).filter(r => r.indexOf(name) >= 0)[0] || "";
+const rowOf = (h, name) => (rowsRaw(h).filter(r => r.indexOf(name) >= 0)[0] || "").replace(/<button onclick="kalOne\([^"]*"[^>]*>✓ Done<\/button>/g, "");   // CHECKALL (2026-12-27): the ledger's ✓ Done left out of a row's words (test_check_all.js checks it)
 const top = h => txt((/<div style="font-size:13\.5px;padding:6px 2px 2px">([\s\S]*?)<\/div>/.exec(h) || ["", ""])[1]);
 const root = w => w.db.tree.root;
 const adj = (w, kid) => (((root(w).bank || {})[kid] || {}).adjustments) || {};
