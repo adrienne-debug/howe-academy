@@ -583,7 +583,7 @@ const M = new Function(block + `; return {stpAskGo:(typeof stpAskGo==="function"
   M.kitPickDay("2026-08-12");
   M.renderKitchen(elStub); h = elStub.innerHTML;
   ok("picker open on tapped day", h.includes("kitAssign('2026-08-12',{mid:'mchili'})") && h.includes("Type it"), null);
-  ok("clear chip offered when day planned", h.includes("kitAssign('2026-08-12',null)"), null);
+  ok("clear chip offered when day planned", h.includes("kitWkClear('2026-08-12')"), null);
   M.kitPickDay("2026-08-12");
   M.renderKitchen(elStub);
   ok("picker toggles closed", !elStub.innerHTML.includes("Type it"), null);
@@ -643,7 +643,7 @@ const M = new Function(block + `; return {stpAskGo:(typeof stpAskGo==="function"
   ok("delete declined keeps the meal", !!M.kitMeals[sid], null);
   CONFIRM = true; dbRemoves.length = 0;
   M.kitDelMeal(sid);
-  ok("delete removes meal + its planned day", !M.kitMeals[sid] && !M.kitPlan["2026-08-15"] && dbRemoves.includes("kitchen/meals/" + sid) && dbRemoves.includes("kitchen/plan/2026-08-15"), dbRemoves);
+  ok("delete removes meal + its planned day", !M.kitMeals[sid] && !M.kitPlan["2026-08-15"] && dbRemoves.includes("kitchen/meals/" + sid) && dbWrites.some(x => x[0] === "kitchen/plan/2026-08-15" && x[1].mid === null), dbRemoves);   // KITCLEARDAY 2026-12-27: the dinner's own keys, never the whole day
   ["kit-name", "kit-emoji", "kit-ing", "kit-steps", "kit-prep-mode", "kit-prep-time", "kit-prep-label"].forEach(k => delete domVals[k]);
 })();
 
