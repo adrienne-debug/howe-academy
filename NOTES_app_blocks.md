@@ -3776,6 +3776,29 @@ older Geography test does).
   belongs to another piece; Stage 16 is the place to start them). No map pictures on the new cards (emoji only). Ellis's,
   Lucy's and the Pre-K notebooks have no maps page.
 
+## SVYWRITE · Set up school starts the Writing path and the Cursive path
+
+🧭 "Writing and handwriting: use yours" really starts something (Adrienne 2026-12-26: "5th to 6th what do we need to do to get
+it higher", "lets get new families higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10).
+
+- **Why.** No ready-made unit is filed under writing. Ours is two notebook-only paths with their own switches, so the survey
+  row said "Nothing ready-made planned" and Save switched on nothing.
+- **Survey** (`SVYWRITE`, a marked piece at the end of `SETUPSURVEY`). For a child whose Writing row is "Use yours" and whose
+  "Start these" box is ticked, Save switches on the Writing path and, for work planned for 3rd to 6th grade, the Cursive path.
+  The grade is the row's "Work planned for" grade when Mom moved it, else the child's grade. `svyStartPlan` and `svySave` are
+  wrapped; the Subjects row and the plan screen's two "Starts:" lines each gained one call. The piece writes nothing itself.
+- **The doors** live in the paths' own blocks: `nbWrPathStartPlan / nbWrPathStart` (WRITEPATH; `WRITEPATH_GRADE_STEP`: 1st → 1,
+  2nd and 3rd → 3, 4th → 6, 5th → 8, 6th and up → 10; nothing for Pre-K and Kindergarten) and `nbCursiveStartPlan /
+  nbCursiveStart` (NBCURSIVE; `NBCURSIVE_GRADES` 3rd–6th, step 1). Writes are the blocks' own one-field writes: `step`, then `on`.
+- **Never changed:** a path that is already on; a step Mom saved before (only the switch is written). A child already using
+  the app opens with the box unticked, as before, so nothing starts for them unless Mom ticks it.
+- **Adding a step to either path:** check the table in that path's block. `test_svy_write.js` fails when a starting step is
+  not the first step whose printed grade guide reaches the grade.
+- **Tests.** `test_svy_write.js`. `test_writing_path.js`, `test_writing_path_56.js` and `test_nb_cursive.js` take the survey
+  out first (it names the doors). `test_fixtures/nb_cursive_out.js` now cuts its block by the marks.
+- **Not done.** The 🌱 one-tap button on the Notebooks page and the weekly feed do not switch the paths on. The survey has no
+  "already writes cursive" question: a child who does can be moved to a later step, or switched off, on the Notebooks page.
+
 ## WRITEPATH · steps 8–12
 
 ✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.
