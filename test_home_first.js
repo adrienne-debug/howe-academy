@@ -16,7 +16,7 @@ function world(o){
   const ctx={window:{HA_FAMILY:Object.assign({},o.fam||{edition:"home",firebase:{}})},localStorage:LS,HA_LS:HA,sessionStorage:{setItem(k,v){ if(k==="ha_reload_why") G.why=v; }},location:{reload(){ G.reloads.push(G.why); }},
     document:{getElementById:id=>G.els[id]||null,createElement:()=>({style:{},innerHTML:""}),body:{appendChild(e){ G.els[e.id]=e; }},querySelectorAll:()=>[]},
     firebase:{app:()=>({database:()=>fdb}),auth:()=>({currentUser:{uid:"u"}})},_haAuthUser:{uid:"u"},haAuthShow(){},haAuthHide(){},console:{warn(){},log(){}},
-    setTimeout(){ return 0; },clearTimeout(){},setInterval(f){ G.timers.push(f); return G.timers.length; },clearInterval(){ G.cleared=true; },_haFbLive:true,svyOpen(){ if(G.tabs.length) G.svy++; },momHereReal:()=>true,momHere:()=>G.tabs.length>0,showTab(t){ G.tabs.push(t); }};
+    setTimeout(f,ms){ if(ms===500) G.timers.push(f); return 0; },clearTimeout(){},setInterval(){ G.interval=true; return 1; },clearInterval(){ G.cleared=true; },_haFbLive:true,svyOpen(){ if(G.tabs.length) G.svy++; },momHereReal:()=>true,momHere:()=>G.tabs.length>0,showTab(t){ G.tabs.push(t); }};
   vm.createContext(ctx); vm.runInContext(BOOT+"\n"+HELP+"\n"+SITE.replace("let _home=","var _home=")+"\n"+FIRST.replace("let _homeFirst=","var _homeFirst="),ctx);
   return {G,s,run:c=>vm.runInContext(c,ctx),flush:async()=>{ for(let i=0;i<30;i++) await Promise.resolve(); },html:()=>(G.els["ha-home"]||{}).innerHTML||""};
 }
@@ -48,7 +48,7 @@ function world(o){
   { const w=world({writeFail:true}); w.run("homeSiteHold()"); await w.flush(); const m={textContent:""}; w.G.els["ha-first-m"]=m; w.run('_homeFirst.kids[0]={name:"Bo",grade:"K"}; _homeFirst.pin="1234"; homeFirstSave()'); await w.flush();
     ok("the save fails → says so, stays, keeps what was typed", /Couldn't save/.test(m.textContent)&&!w.G.reloads.length&&w.run("_homeFirst.kids[0].name")==="Bo"&&w.run("_homeFirst.busy")===false); }
   { const w=world({store:{"smith:ha_family":JSON.stringify([{id:"a",name:"Ada",color:"#111"}]),"smith:ha_first_open":"1"}}); ok("children on this device → the app opens, nothing read", w.run("homeSiteHold()")===false&&!w.G.reads.length);
-    for(let i=0;i<5;i++) w.G.timers[0](); ok("right after Start: Mom's Day and Set up school open, and the note is cleared", w.G.tabs[0]==="moms-plan"&&w.G.svy>0&&!("smith:ha_first_open" in w.s)); }
+    for(let i=0;i<5;i++){ const f=w.G.timers.shift(); if(f) f(); } ok("…without a repeating timer, and it stops looking once it has opened", !w.G.interval&&w.G.timers.length===0); ok("right after Start: Mom's Day and Set up school open, and the note is cleared", w.G.tabs[0]==="moms-plan"&&w.G.svy>0&&!("smith:ha_first_open" in w.s)); }
   { const w=world({store:{"smith:ha_family":JSON.stringify([{id:"a",name:"Ada",color:"#111"}])}}); w.run("homeSiteHold()"); ok("any later start opens nothing by itself", w.G.timers.length===0); }
   { const w=world(); w.run("homeSiteHold()"); await w.flush(); w.run('_homeFirst.kids[0].name=\'"><img src=x>\'; homeFirstDraw()'); ok("a typed name can't become page code", !/<img/.test(w.html())); }
   { const w=world(); w.run("homeSiteHold()"); await w.flush(); const el={value:"1a2 34567"}; w.ctx=el; w.run("var pinEl={value:'1a2 34567'}; homeFirstPin(pinEl)"); ok("the code keeps digits only, four at most", w.run("_homeFirst.pin")==="1234"&&w.run("pinEl.value")==="1234"); }

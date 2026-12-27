@@ -5807,13 +5807,13 @@ function homeFirstSave(ev){
 // Once, right after Start: when the family's own data has arrived, go to Mom's Day and open Set up school.
 function homeFirstOpenLater(){
   let on=false; try{ on=HA_LS.getItem("ha_first_open")==="1"; }catch(e){} if(!on) return false;
-  let n=0; const t=setInterval(function(){
-    if(++n>60){ clearInterval(t); return; }
-    if(typeof _haFbLive==="undefined"||!_haFbLive||typeof svyOpen!=="function"||n<3) return;
-    clearInterval(t); try{ HA_LS.removeItem("ha_first_open"); }catch(e){}
+  let n=0; const look=function(){
+    if(++n>60) return;
+    if(typeof _haFbLive==="undefined"||!_haFbLive||typeof svyOpen!=="function"||n<3){ setTimeout(look,500); return; }
+    try{ HA_LS.removeItem("ha_first_open"); }catch(e){}
     try{ if(momHereReal()){ showTab("moms-plan"); svyOpen(); } }catch(e){}   // momHereReal: the Schedule, where the app opens, sets Mom mode aside (KIDSLENS), so momHere() is false there
-  },500);
-  return true;
+  };
+  setTimeout(look,500); return true;
 }
 // HOMEFIRST_END
 // CVRELOAD_START — a code-version reload waits for an idle moment (her report 2026-09-22)
