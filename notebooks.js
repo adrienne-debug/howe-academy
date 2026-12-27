@@ -23535,9 +23535,37 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     YGP_STAY.forEach(function (k) { h = h.split(k).join(k.replace("font-size:", "font-size:" + YGP_KEEP)); });
     h = h.split(YGP_LABEL).join("font-size:14px;font-weight:800;");
     h = ygpSay(ygpLines(h, wide));
+    h = ygpLead(h);   // YGPLEAD: line spacing follows the bigger letters
     h = h.replace(/font-size:\s*(\d+(?:\.\d+)?)px/g, function (m, n) { return "font-size:" + ygpPx(+n) + "px"; });
     return h.split(YGP_KEEP).join("");
   }
+  // YGPLEAD_START — 📏 line spacing follows the bigger letters (found 2026-12-27 on the print and tablet check of a brand-new
+  // family's first week, asked by her the same day: "lets get the number up by doing those fixes in notebooks"). The bigger type
+  // above raises every letter size, but a box that sets its line spacing in fixed pixels kept the spacing made for the small
+  // letters. On a 1st or 2nd grader's Unit Studies page a card's name printed 16px tall on a 15px line, its group 13px on 11px
+  // and its story 14px on 13.5px, so the lines of a card touched each other and "Coming up next" lost 3px off its top (measured
+  // at letter size in Chrome with the notebook's own fonts). Every other page sets its spacing as a multiple and was never hit.
+  // Rule: on a child's page, where a raised letter size sits beside a fixed line spacing that is now tighter than 1.15 times the
+  // letter, the spacing becomes 1.15 times the letter, rounded up (and a one-line box with a fixed height, such as the "Coming up next" line, grows by the same amount).
+  // A size that stays (header, footer, the reading skills page) is not touched. The unit blocks get a little taller, so while a
+  // 📚 1st–2nd notebook is built the Unit Studies page holds less (YGP_UPROOM instead of the packer's own room): a full page moves
+  // its last block to the next page instead of running into the footer. Writes nothing. Test: test_ygp_lead.js.
+  var YGP_UPROOM = 880;
+  function ygpRoom(fn) { var room0 = UP_ROOM; UP_ROOM = Math.min(UP_ROOM, YGP_UPROOM); try { return fn(); } finally { UP_ROOM = room0; } }   // the packer's own room is put back, whatever happens
+  function ygpLead(h) {
+    return h.replace(/ style="([^"]*)"/g, function (m, st) {
+      var f = /(?:^|;)\s*font-size:\s*(\d+(?:\.\d+)?)px/.exec(st), l = /(?:^|;)\s*line-height:\s*(\d+(?:\.\d+)?)px/.exec(st);
+      if (!f || !l) return m;
+      var up = ygpPx(+f[1]), lh = +l[1], want = Math.ceil(up * 1.15);
+      if (up <= +f[1] || lh >= want) return m;
+      var ht = /(?:^|;)\s*height:\s*(\d+(?:\.\d+)?)px/.exec(st);
+      if (ht && (+ht[1] < lh || +ht[1] - lh > 8)) return m;   // a taller box with its own fixed height is laid out by hand: left as it is
+      st = st.replace(/((?:^|;)\s*line-height:\s*)\d+(?:\.\d+)?px/, "$1" + want + "px");
+      if (ht) st = st.replace(/((?:^|;)\s*height:\s*)\d+(?:\.\d+)?px/, "$1" + (+ht[1] + want - lh) + "px");   // one line and its padding: the box grows by what the line grew
+      return ' style="' + st + '"';
+    });
+  }
+  // YGPLEAD_END
   // a number as tens sticks and ones (a drawing, 34px tall)
   function ygpBlocks(n, c) {
     var t = Math.floor(n / 10), o = n % 10, cols = Math.ceil(o / 5), x0 = t * 11 + (t && o ? 5 : 0), wd = Math.max(x0 + cols * 8, t * 11, 1), s = "", i, j;
@@ -23568,7 +23596,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       return Object.assign({}, g, { build: function (c) {
         if (c && c.ageFit === false) return build0(c);
         var out; YGP_ON = true;
-        try { out = build0(c); } finally { YGP_ON = false; }
+        try { out = ygpRoom(function () { return build0(c); }); } finally { YGP_ON = false; }   // YGPLEAD: taller unit blocks, so fewer to a page
         if (!out || typeof out.student !== "string") return out;
         var gr = /^\s*(\d+)/.exec(String((c && c.grade) || ""));   // "2nd Grade" → 2; no grade number → null
         var wide = c && c.writeLines === "wide" ? true : c && c.writeLines === "regular" ? false : !(gr && +gr[1] >= 2);   // 1st grade (or no grade known) = wide, 2nd = regular; ctx.writeLines is there for a per-child pick later
