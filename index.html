@@ -59093,6 +59093,23 @@ function nbtSegHtml(kid){
   return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"");   // 🔍 NBTFOCUS
 }
 // NBTABLET_END
+// NBTTODAYFOLD_START — 📋 on a short screen the tablet notebook opens with the Today list folded (her "Build all four", 2026-12-27,
+// to the print and tablet check: on a small tablet held on its side, 960 by 600, the buttons and the Today strip took 285 of the
+// 600 pixels and left a strip of the page 315 high). Where the list sits ABOVE the page (a window narrower than NBT_TODAY_WIDE)
+// and the window is shorter than NBT_TODAY_SHORT, the list starts folded; the 📋 Today button in the bar opens it, exactly as
+// before, and that choice is kept on the device as before (ha_nbt_today). A device where the child has already opened or folded
+// the list keeps its choice. Beside the page (a wide window) and on a tall upright screen nothing changes. Reads only; writes
+// nothing to the database. Test: test_nbt_today_fold.js.
+const NBT_TODAY_SHORT=700;   // px of window height: under this, with the list above the page, it starts folded
+function nbtTodayShort(){ const w=window.innerWidth||0, h=window.innerHeight||0; return w>0&&h>0&&w<NBT_TODAY_WIDE&&h<NBT_TODAY_SHORT; }
+(function(){
+  const ntfOpen0=nbtTodayOpen;
+  nbtTodayOpen=function(v){
+    if(v&&v._tdOpen==null){ let o=null; try{ o=HA_LS.getItem("ha_nbt_today"); }catch(e){} if(o==null&&nbtTodayShort()) v._tdOpen=false; }   // no choice made on this device yet
+    return ntfOpen0(v);
+  };
+})();
+// NBTTODAYFOLD_END
 // NBTAUTO_START — 📱 the tablet's weekly notebook builds by itself (Andrew's ask 2026-12-11: "it would not need to be, I guess,
 // brought in each week"; plan doc "Notebooks: print by days, tablet day-by-day" step 3). On MOM's device only, the first time a
 // tablet kid's card or Notebook tab is drawn in a week that has no tablet copy yet, the app does what 📱 Send does — the same
