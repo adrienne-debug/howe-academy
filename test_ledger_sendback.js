@@ -33,10 +33,10 @@ const IDX = process.env.LGS_INDEX || path.join(__dirname, "index.html"), HJS = f
 
 // ── the app before: this tree, L5 taken out ──
 const L5 = require(path.join(__dirname, "test_fixtures", "ledger_l5_out.js"));   // the pieces (shared with test_flag_mark_who and test_ledger_rules)
-const BASE_IDX = (() => { const s = L5.idx(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const BASE_IDX = (() => { const s = L5.idx(require(path.join(__dirname, "test_fixtures", "check_all_out.js")).out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));
   if (/FLAGONE|flagSet|flagN\(|flagLbl|flagUndo/.test(s)) throw new Error("test_ledger_sendback: the app before still mentions FLAGONE");
   const t = path.join(os.tmpdir(), "ledger_sb_before_" + process.pid + ".html"); fs.writeFileSync(t, s); return t; })();
-const BASE_HJS = (() => { const s = L5.hjs(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+const BASE_HJS = (() => { const s = L5.hjs(require(path.join(__dirname, "test_fixtures", "check_all_out.js")).outHouse(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));   // CHECKALL (2026-12-27) out first: its ↩ Send back asks this question
   if (/lgSb|LEDGERSB|sbH|lgFlagUndo|lgSendBack/.test(s)) throw new Error("test_ledger_sendback: the app before's house.js still mentions LEDGERSB"); return s; })();
 console.log("(the app before: this tree with LEDGERSB taken out of house.js and FLAGONE out of index.html)");
 
@@ -70,7 +70,7 @@ async function mkWorld(index, hjs, o) { o = o || {};
 const idxOf = (d, slot, kid, label, dn) => d.run("(function(){ const d0=day; day=" + (dn ? J(dn) : "_todayDay") + "; try{ return (rtStepsFor('" + slot + "','" + kid + "',false,day)||[]).findIndex(function(x){ return x&&x.label.indexOf(" + J(label) + ")===0&&x.cad!=='none'; }); } finally{ day=d0; } })()");
 const tick = (d, slot, kid, label) => { const i = idxOf(d, slot, kid, label); if (i < 0) return -1; d.run("(function(){ day=_todayDay; " + (slot === "morning" ? "toggleMorningStep('" + kid + "'," + i + ")" : "toggleRtStep('" + slot + "','" + kid + "'," + i + ")") + "; })()"); return i; };
 const loadH = (d, hjs) => { if (d.run("typeof lgShow") !== "function") d.run(hjs); };
-const LG = (d, js) => d.run("(function(){ __pop=''; " + js + "; return __pop; })()");
+const LG = (d, js) => require(path.join(__dirname, "test_fixtures", "check_all_out.js")).unDraw(d.run("(function(){ __pop=''; " + js + "; return __pop; })()"));   // CHECKALL (2026-12-27): its buttons left out of the rows' words (test_check_all.js checks them)
 const txt = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const ROWSPLIT = '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;';
 const rowsRaw = h => String(h).split(ROWSPLIT).slice(1).map(r => { const k = r.indexOf("</div>" + ROWSPLIT.slice(0, 20)); return '<div ' + r; });

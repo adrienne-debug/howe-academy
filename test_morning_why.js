@@ -94,7 +94,7 @@ const pin = (d, js) => d.run("(function(){ const d0=day; day=_todayDay; try{ rtO
 const kidList = (d, kid) => pin(d, "mrIndividualHTML(" + J(kid) + ")+['afternoon','chores','evening'].map(function(s){ return rtSlotHTML(s," + J(kid) + "); }).join('')");
 const drawAll = (d, kids) => (kids || KIDS).map(k => kidList(d, k)).join("");
 const pop = (d, kid, slot, dn) => d.run("(function(){ __pop=''; boardStatPop(" + J(kid) + "," + J(slot) + "," + (dn ? J(dn) : "_todayDay") + "); return __pop; })()");
-const LG = (d, js) => d.run("(function(){ __pop=''; " + js + "; return __pop; })()");
+const LG = (d, js) => require(path.join(__dirname, "test_fixtures", "check_all_out.js")).unDraw(d.run("(function(){ __pop=''; " + js + "; return __pop; })()"));   // CHECKALL (2026-12-27): its buttons and ✗ Not done's words left out (test_check_all.js checks them)
 const txt = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const ROWSPLIT = '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 2px;';
 const lgRows = h => String(h).split(ROWSPLIT).slice(1).map(r => '<div ' + r.split("</div>")[0]);
