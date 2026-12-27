@@ -6186,8 +6186,9 @@ function initFb() {
       try{ if(typeof luPaint==="function") luPaint(); }catch(e){}   // ↩︎ LAUNDRYUNDO: the undo bar goes if its load moved on another device
       if(tab==="moms-plan"){const el=document.getElementById("content");if(el)renderMomsPlan(el);}
       else if(tab==="schedule"&&kid==="mom") renderAllSoon();   // MOMSCHED_LAUNDRY
+      if(typeof dadWallPaint==="function") dadWallPaint();   // DADLOADS
     });
-    db.ref("laundryLine").on("value",s=>{ if(typeof laundryLineOnValue==="function") laundryLineOnValue(s.val()); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); }/*LMGR*/ else if(typeof lmOn==="function"&&lmOn()&&typeof lmPaint==="function") lmPaint();/*LMGR_*/ });   // 🧺 LAUNDRYLINE
+    db.ref("laundryLine").on("value",s=>{ if(typeof laundryLineOnValue==="function") laundryLineOnValue(s.val()); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); }/*LMGR*/ else if(typeof lmOn==="function"&&lmOn()&&typeof lmPaint==="function") lmPaint();/*LMGR_*/ if(typeof dadWallPaint==="function") dadWallPaint();/*DADLOADS*/ });   // 🧺 LAUNDRYLINE
     db.ref("laundryAway").on("value",s=>{ if(typeof luAwayOnValue==="function") luAwayOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // ↩︎ LAUNDRYUNDO: 🧺 Put away today, every device
     db.ref("household").on("value",s=>{ householdOnValue(s.val()||{}); if(tab==="moms-plan"&&mpSubView==="house"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🏡 HOUSEHOLD
     db.ref("momChores").on("value",s=>{
@@ -7569,7 +7570,7 @@ function kkEvtClose(){
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
   return (who==="dad")
-    ? {all:dcAll, doneOn:dcDoneOn, toggle:dcToggle, title:"\uD83D\uDC68 Dad's chores", color:"#2C5F8A"}
+    ? {all:dcAll, doneOn:dcDoneOn, toggle:dcToggle, ...(typeof dadLaneLoads==="function"?dadLaneLoads():null), title:"\uD83D\uDC68 Dad's chores", color:"#2C5F8A"}
     : {all:mcAll, doneOn:mcDoneOn, toggle:mcToggle, title:"\uD83E\uDDF9 My chores",     color:"#b5394a"};
 }
 // KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10: "I would like the names to be clickable in the grid, and
@@ -31964,6 +31965,30 @@ function dadTap(id){
   try{ tapTask(id); }
   finally{ try{ const d=document.getElementById("dlg"); if(!d||d.style.display!=="flex") dadTapCtx=false; }catch(e){ dadTapCtx=false; } }   // no dialog (toast / gate) → off again
 }
+// DADLOADS_START — 🧺 the loads given to him are on his Schedule card and on the wall console, not only in My day (his page's plan, piece 3,
+// yes 2026-12-26). Before, 🗓 My schedule today knew only loads HE had started, and the General Console's Dad page and column knew only his
+// checklist, so a load the laundry line gave him showed in neither.
+//   • Schedule card (and the Dad column of ▸ Everyone): a load on the line that is his shows whoever started it, one waiting for the dryer
+//     too; one not started yet is a Start row in its own time of day; one put away today stays, ticked, at the time it was put away.
+//   • Console: the same Start / Fold + put away rows My day has (llParentRows), at the end of their Morning / Afternoon list, and counted.
+// The tick is My day's own (llParentTick), so what is saved is what a tick there saves. Mom's page and column are untouched. No timer.
+function dadLoadHis(l){ try{ if(!l||!l.line||typeof llWho!=="function") return false; const w=llWho(l.line,l.lineDay||llToday()).who; return w==="dad"||w==="both"; }catch(e){ return false; } }
+function dadWetRow(id,l){ return _lbBox('#eff6ff','#2563eb','<span style="flex:1;font-size:13px">🧺 <b>'+esc(l.label||"Load")+'</b> — wet, waiting for the dryer</span>'+_lbBtn(id,l.stage)); }
+function dadLineRows(){ const out=[]; if(typeof llParentRows!=="function") return out;   // [{id,kind,emoji,label,done,slot}]
+  ["morning","afternoon"].forEach(function(sl){ llParentRows("dad",sl).forEach(function(r){ out.push(Object.assign({slot:sl},r)); }); }); return out; }
+function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToday()))||{};
+  return dadLineRows().filter(function(r){ return r.kind==="start"?!r.done:r.done; }).map(function(r){   // in between, the load itself is on the card
+    const e=LG[r.id]||{}, at=(r.kind==="fold"&&e.away&&e.away.at)?_lbMin(e.away.at):-1;
+    return {m:at>=0?at:DAD_SLOT_MIN[r.slot],o:1,kind:"laundry",id:r.id,html:_ddSchedBox(r.done,"llParentTick('"+_lbQ(r.id)+"','"+r.kind+"','dad')",esc(r.emoji)+' '+esc(r.label),'🧺 Laundry')}; }); }
+// The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
+function dadLaneLoads(){ let rows=null;
+  const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
+  return {all:function(){ const out=dcAll(), R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
+    doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
+    toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
+// A load moved on a phone redraws the wall console at once, so a tap there never lands on a row that has already changed.
+function dadWallPaint(){ if(typeof _kioskR==="function"&&_kioskR()&&tab==="schedule"&&typeof renderAllSoon==="function") renderAllSoon(); }
+// DADLOADS_END
 // 👨 DADFIX (her answer 2026-10-11: "add a timed schedule to his dads day"): his day on the clock, the shape Mom's agenda lanes use
 // ({m,o,html}; m=null → any time): his helper cards (picked + Mom-sent) at their laid time, the loads HE started (by:"dad") on the
 // laundry clock, and his checklist (dadChores due today) in its time-of-day — mpSlotAuto's boundaries: ☀️ morning 7:00 AM (no
@@ -31979,7 +32004,8 @@ function dadSchedLaundry(){
   const out=[], nowM=_lbNowMin();
   const place=function(m,o,html){ if(m<0) m=nowM; if(m>=24*60) return; out.push({m:m,o:o,html:html}); };   // Mom's rule: an earlier day → now
   Object.keys(laundryData||{}).forEach(function(id){
-    const l=laundryData[id]; if(!l||l.by!=="dad") return;
+    const l=laundryData[id]; if(!l||!(l.by==="dad"||(typeof dadLoadHis==="function"&&dadLoadHis(l)))) return;   // DADLOADS: his on the laundry line too, whoever started it
+    if(l.stage==="wetbasket"&&typeof dadWetRow==="function"){ place(_lbMin(l.ts||0),0,dadWetRow(id,l)); return; }   // DADLOADS
     const lbl='<b>'+esc(l.label||"Load")+'</b>', meta=(typeof laundryMeta==="function")?laundryMeta(l):(LAUNDRY_STAGE_META[l.stage]||["🧺",l.stage]);   // LAUNDRY_CYCLE
     if(l.stage==="bin"||l.stage==="fold"||l.stage==="basket"){ place(_lbMin(l.ts||0),0,_lbBox('#eff6ff','#2563eb','<span style="flex:1;font-size:13px">'+meta[0]+' '+lbl+' — '+meta[1].toLowerCase()+'</span>'+_lbBtn(id,l.stage))); return; }
     if(["washer","dryer","prewash","airdry","custom"].indexOf(l.stage)<0) return;
@@ -31998,6 +32024,7 @@ function dadSchedItems(dn){
       helperDadMine(hid).forEach(function(t){ const m=toMin(lay[t.id]||t.time); out.push({m:(m==null?null:m),o:1,kind:"card",id:t.id,html:helperDadRowsHTML(hid,[t])}); });
     } }catch(e){}
   try{ dadSchedLaundry().forEach(function(x){ x.kind="laundry"; out.push(x); }); }catch(e){}
+  try{ if(typeof dadLineItems==="function") dadLineItems().forEach(function(x){ out.push(x); }); }catch(e){}   // DADLOADS: his loads to start, and the ones put away
   try{ const iso=_todayStr(), list=dcAll();
     ddDueToday(dn).forEach(function(id){ const c=list[id]||{}, sl=mcSlotOf(c), done=dcDoneOn(iso,id);
       out.push({m:sl?DAD_SLOT_MIN[sl]:null,o:sl?0:3,kind:"chore",id:id,html:_ddSchedBox(done,"dcToggle('"+_lbQ(id)+"')",esc(c.label||""),sl?(MC_SLOTS[sl].ic+' '+MC_SLOTS[sl].nm):'🧹 Any time')}); }); }catch(e){}
