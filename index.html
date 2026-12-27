@@ -25901,14 +25901,14 @@ const GR_SECS=[   // [id, label, pantry zone on 🏁 Done ("" = not food, stays 
   ["drinks","🧃 Drinks","pantry"],["household","🧻 Household",""],["personal","🧴 Health & personal",""],
   ["baby","🍼 Baby",""],["pets","🐾 Pets",""],["other","🛒 Other","pantry"]];
 const GR_WORDS={
-  produce:"apple|banana|orange|lemon|lime|grape|strawberry|strawberries|blueberry|blueberries|raspberry|raspberries|blackberry|blackberries|berries|cherry|cherries|peach|peaches|pear|plum|mango|mangoes|pineapple|watermelon|cantaloupe|melon|kiwi|avocado|tomato|tomatoes|potato|potatoes|sweet potato|sweet potatoes|onion|garlic|ginger|carrot|celery|cucumber|lettuce|romaine|spinach|kale|arugula|cabbage|broccoli|cauliflower|zucchini|squash|pepper|bell pepper|jalapeno|mushroom|asparagus|green bean|corn|cilantro|parsley|basil|mint|rosemary|thyme|scallion|green onion|leek|beet|radish|radishes|brussels sprouts|salad|spring mix|greens|microgreens|pomegranate|grapefruit|clementine|cranberries|fresh herbs|produce|fruit|veggies|vegetables",
-  bakery:"bread|bagel|bun|roll|tortilla|corn tortilla|pita|naan|english muffin|muffin|croissant|sourdough|hamburger bun|hot dog bun|wrap|cake|pie|donut|biscuit",
-  meat:"chicken|chicken breast|chicken thigh|beef|ground beef|steak|roast|pork|pork chop|bacon|sausage|ham|turkey|ground turkey|lamb|salmon|shrimp|fish|cod|tilapia|meatball|rib|brisket|hot dog|bratwurst|chorizo|scallops|meat",
+  produce:"apple|banana|orange|lemon|lime|grape|strawberry|strawberries|blueberry|blueberries|raspberry|raspberries|blackberry|blackberries|berries|cherry|cherries|peach|peaches|pear|plum|mango|mangoes|pineapple|watermelon|cantaloupe|melon|kiwi|avocado|tomato|tomatoes|potato|potatoes|sweet potato|sweet potatoes|onion|garlic|ginger|carrot|celery|cucumber|lettuce|romaine|spinach|kale|arugula|cabbage|broccoli|cauliflower|zucchini|squash|pepper|bell pepper|jalapeno|mushroom|asparagus|green bean|corn|coleslaw mix|cilantro|parsley|basil|mint|rosemary|thyme|scallion|green onion|leek|beet|radish|radishes|brussels sprouts|salad|spring mix|greens|microgreens|pomegranate|grapefruit|clementine|cranberries|fresh herbs|produce|fruit|veggies|vegetables",
+  bakery:"bread|bagel|bun|roll|tortilla|corn tortilla|pita|naan|english muffin|muffin|croissant|taco shell|tostada|sourdough|hamburger bun|hot dog bun|wrap|cake|pie|donut|biscuit",
+  meat:"chicken|chicken breast|chicken thigh|beef|ground beef|steak|roast|pork|pork chop|bacon|sausage|ham|turkey|ground turkey|lamb|salmon|shrimp|fish|cod|tilapia|meatball|rib|brisket|hot dog|bratwurst|chorizo|kielbasa|scallops|meat",
   deli:"deli|deli meat|lunch meat|sliced turkey|salami|pepperoni|prosciutto|rotisserie|rotisserie chicken|hummus|guacamole",
-  dairy:"milk|almond milk|oat milk|coconut milk|cashew milk|egg|butter|cheese|yogurt|sour cream|cream cheese|cream|heavy cream|half and half|creamer|cottage cheese|kefir|string cheese|dairy",
+  dairy:"milk|almond milk|oat milk|coconut milk|cashew milk|egg|butter|cheese|yogurt|sour cream|cream cheese|cream|heavy cream|half and half|creamer|cottage cheese|kefir|string cheese|cheddar|mozzarella|parmesan|monterey jack|colby|provolone|dairy",
   frozen:"frozen|ice cream|ice|popsicle|frozen pizza|waffles|tater tots|fries|frozen fruit|frozen vegetables",
   pantry:"rice|pasta|noodles|spaghetti|quinoa|oats|oatmeal|cereal|granola|beans|black beans|pinto beans|chickpeas|lentils|canned|soup|broth|stock|chicken broth|bone broth|tomato sauce|tomato paste|diced tomatoes|pasta sauce|marinara|salsa|peanut butter|almond butter|sunflower butter|jelly|jam|honey|maple syrup|syrup|olive oil|oil|avocado oil|coconut oil|vinegar|apple cider vinegar|soy sauce|coconut aminos|ketchup|mustard|mayo|mayonnaise|ranch|dressing|bbq sauce|hot sauce|pickles|olives|tuna|ghee|dates|raisins|dried fruit|pizza sauce|enchilada sauce|taco seasoning",
-  baking:"flour|almond flour|coconut flour|gf flour|sugar|brown sugar|coconut sugar|powdered sugar|baking soda|baking powder|yeast|vanilla|chocolate chips|cocoa|salt|black pepper|cinnamon|spice|seasoning|cumin|paprika|oregano|chili powder|garlic powder|onion powder|cornstarch|arrowroot|sprinkles|gelatin|collagen|nutmeg|turmeric",
+  baking:"flour|almond flour|coconut flour|gf flour|sugar|brown sugar|coconut sugar|powdered sugar|baking soda|baking powder|yeast|vanilla|chocolate chips|cocoa|salt|black pepper|cinnamon|spice|seasoning|cumin|paprika|oregano|chili powder|garlic powder|onion powder|cornstarch|arrowroot|pancake mix|sprinkles|gelatin|collagen|nutmeg|turmeric",
   snacks:"chips|tortilla chips|crackers|pretzels|popcorn|cookies|granola bar|bar|protein bar|nuts|almonds|cashews|pecans|walnuts|trail mix|fruit snacks|applesauce|candy|chocolate|rice cakes|jerky|seaweed|snack",
   drinks:"water|sparkling water|juice|soda|coffee|tea|kombucha|lemonade|gatorade|electrolytes|coconut water|la croix",
   household:"paper towel|paper towels|toilet paper|napkins|trash bags|garbage bags|foil|aluminum foil|plastic wrap|ziploc|zip bags|sandwich bags|dish soap|dishwasher|detergent|laundry|bleach|cleaner|sponge|batteries|light bulb|tissues|kleenex|paper plates|cups|parchment|wax paper|dryer sheets",
@@ -26735,8 +26735,10 @@ function grKidBoxHTML(k){
 }
 // ── 🍽 step 3: everything feeds in — a recipe, the week's meals, a pantry chip, a Mom's Day to-do ──
 // Recipe lines become list items through a tick-list first; nothing lands without her "Add".
-const GR_ING_UNITS="cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp\\.|T|teaspoons?|tsps?|tsp\\.|t|pounds?|lbs?|lb\\.|ounces?|oz\\.?|grams?|g|kilograms?|kg|ml|milliliters?|liters?|l|quarts?|qts?|pints?|pts?|gallons?|gal|cans?|jars?|packages?|pkgs?|pkg\\.|packets?|bags?|box(?:es)?|bottles?|cartons?|containers?|cloves?|bunch(?:es)?|heads?|stalks?|sprigs?|slices?|sticks?|pinch(?:es)?|dash(?:es)?|handfuls?|pieces?|fillets?|breasts?|thighs?|links?|loaf|loaves|dozen|whole";
+const GR_ING_UNITS="cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp\\.|T|teaspoons?|tsps?|tsp\\.|t|pounds?|lbs?|lb\\.|ounces?|oz\\.?|grams?|g|kilograms?|kg|ml|milliliters?|liters?|l|quarts?|qts?|pints?|pts?|gallons?|gal|cans?|jars?|packages?|pkgs?|pkg\\.|packets?|(?:family |value |big )?packs?|bags?|box(?:es)?|bottles?|cartons?|containers?|cloves?|bunch(?:es)?|heads?|stalks?|sprigs?|slices?|sticks?|pinch(?:es)?|dash(?:es)?|handfuls?|pieces?|fillets?|breasts?|thighs?|links?|loaf|loaves|dozen|whole";
 const GR_ING_DROP=/\b(finely|roughly|coarsely|thinly|freshly|lightly|well|chopped|diced|minced|sliced|grated|shredded|peeled|seeded|cubed|crushed|julienned|halved|quartered|trimmed|rinsed|drained|softened|melted|divided|packed|heaping|level|room temperature|large|medium|small|extra[- ]large|fresh|organic|boneless|skinless|cooked|uncooked|raw|optional|to taste|for serving|to serve|squeeze of|squeeze|splash of|zest of|for garnish|plus more|or more|about|approximately|of)\b/gi;
+// GRWORDS (meals walk 2026-12-27, her yes the same day: "go ahead and start those builds"): "1 pack tortillas" was read as a food called
+//   "Pack tortillas", so it never matched the tortillas already on the list or in the pantry. pack / family pack / value pack are amounts now.
 const GR_BASICS=["salt","sea salt","kosher salt","pepper","black pepper","salt and pepper","water","ice","oil","cooking spray","olive oil"];
 // "2 1/2 cups chopped yellow onion (about 1 large)" → {name:"Yellow onion", qty:2.5, unit:"cups"} · headers ("For the sauce:") → null
 function grIngParse(line){
@@ -26751,7 +26753,7 @@ function grIngParse(line){
   if(um&&(qty!=null||/^(pinch|dash|handful)/i.test(um[1]))){ unit=um[1].toLowerCase().replace(/\.$/,""); s=s.slice(um[0].length); }
   s=s.split(/,| - | – /)[0];   // "1 lemon, juiced" → lemon
   // a can/jar/box of something keeps its product words: "1 can diced tomatoes" → Diced tomatoes
-  const pkg=/^(cans?|jars?|bags?|box(es)?|packages?|pkgs?|pkg|packets?|cartons?|containers?|bottles?)$/i.test(unit);
+  const pkg=/^(cans?|jars?|bags?|box(es)?|packages?|pkgs?|pkg|packets?|(family |value |big )?packs?|cartons?|containers?|bottles?)$/i.test(unit);
   s=(pkg?s.replace(/\bof\b/gi," "):s.replace(GR_ING_DROP," "))
     .replace(/\s+(packets?|packs?|packages?|bags?|box(es)?|cans?|jars?|bottles?)$/i,"")   // "taco seasoning packet" → taco seasoning
     .replace(/\s+/g," ").replace(/^(and|or)\s+/i,"").trim();
@@ -27568,7 +27570,7 @@ function grPaidMult(r){ if(r.id){ const it=grData.items[r.id]||{}; if(it.paidPer
 // that item's name (grMem.per), so next time it just applies; the row shows the math and a tap flips it. Checkout saves the PER-UNIT
 // price (with per:"lb"…) so the usual price and next week's estimate multiply by the amount.
 function grUnitWord(u){ u=String(u||"").toLowerCase().trim();
-  const M=[[/^(lb|lbs|pound)/,"lb"],[/^(oz|ounce)/,"oz"],[/^gal/,"gallon"],[/^(pk|pack)/,"pack"],[/^bag/,"bag"],[/^box/,"box"],[/^can/,"can"],[/^jar/,"jar"],[/^bottle/,"bottle"],[/^(dozen|doz)/,"dozen"],[/^(ct|count|each|ea)$/,"each"],[/^bunch/,"bunch"],[/^loa/,"loaf"],[/^carton/,"carton"],[/^tube/,"tube"],[/^tub/,"tub"],[/^head/,"head"]];
+  const M=[[/^(lb|lbs|pound)/,"lb"],[/^(oz|ounce)/,"oz"],[/^gal/,"gallon"],[/^((family|value|big) )?(pk|pack)/,"pack"],[/^bag/,"bag"],[/^box/,"box"],[/^can/,"can"],[/^jar/,"jar"],[/^bottle/,"bottle"],[/^(dozen|doz)/,"dozen"],[/^(ct|count|each|ea)$/,"each"],[/^bunch/,"bunch"],[/^loa/,"loaf"],[/^carton/,"carton"],[/^tube/,"tube"],[/^tub/,"tub"],[/^head/,"head"]];
   for(const m of M){ if(m[0].test(u)) return m[1]; } return u?u.replace(/(es|s)$/,""):"each"; }
 function grPerWord(it){ const w=grUnitWord(it&&it.unit); return w==="each"?"each":"per "+w; }
 function grQtyN(it){ return (it&&it.qty>0)?it.qty:1; }
@@ -27964,7 +27966,7 @@ function grNeedSkipTap(i){ grGate(function(){ const r=grWeekNeeds()[i]; if(!r) r
 //   Opening it writes nothing.
 const GR_PS_SLOT={b:"Breakfast",l:"Lunch",d:"Dinner",side:"Side",s:"Snack"};
 const GR_PS_COOK=/^(tsps?|t|teaspoons?|tbsps?|tbs|tablespoons?|pinch|dash)$/i;
-const GR_PS_PKG=/^(cans?|jars?|bags?|box(es)?|packages?|pkgs?|pkg|packets?|cartons?|containers?|bottles?|loaf|loaves|heads?|bunch(es)?)$/i;
+const GR_PS_PKG=/^(cans?|jars?|bags?|box(es)?|packages?|pkgs?|pkg|packets?|(family |value |big )?packs?|cartons?|containers?|bottles?|loaf|loaves|heads?|bunch(es)?)$/i;
 const GR_PS_WEEKDAYS=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
 function _grPsWrite(){ return typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()); }
 // one day's planned slots in eating order: [{slot,mid}|{slot,txt}] — eating-out slots and an eaten/skipped dinner drop out
@@ -30506,7 +30508,7 @@ function kitRotationsCardHTML(){
   });
   if(!ids.length) h+='<div style="font-size:12px;color:var(--muted)">No rotations yet. ＋ New rotation builds one from the library, or plan a few weeks on the grid and ＋ Save current plan.</div>';
   if(typeof kitRotMonthHTML==='function') h+=kitRotMonthHTML();   // KITROT2: 🗓 This month, in rotation shape
-  h+='<div style="font-size:11px;color:var(--muted);margin-top:6px">▶ Run puts a rotation on the calendar from its start to its cut-off — week 1 begins on the start\'s weekday, the weeks repeat, and the cut-off is the last day it fills. A start that is still ahead queues it: those days show pale as \'coming\' until then, and the '+SHOP_LIST_NAME+' already sees them. Days you changed by hand are kept unless you tick overwrite.</div>';
+  h+='<div style="font-size:11px;color:var(--muted);margin-top:6px">▶ Run puts a rotation on the calendar from its start to its cut-off — week 1 begins on the start\'s weekday, the weeks repeat, and the cut-off is the last day it fills. A start that is still ahead queues it: those days show pale as \'coming\' until then, and the '+SHOP_LIST_NAME+' already sees them. If it meets days you already planned, it asks what to do with them.</div>';
   h+='</div></div>';
   return h;
 }
