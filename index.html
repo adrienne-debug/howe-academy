@@ -75994,62 +75994,6 @@ function svyStartPlan(kid){
   }finally{ _svyPeek=false; }
   return out;
 }
-// SVYGAPS — the planner-only set-up, piece 1 (her plan 2026-12-25, "Planner-only set-up: build plan"; her send 2026-12-26: for a
-// new family that picks "Beside our own curriculum", set-up asks "Where are the holes you'd like help with?", shows only the
-// subjects the mom picks, and starts nothing else of ours; "None, we're all set" comes first). A hole is a subject on "Use yours";
-// every other subject is "We have our own" with none of our practice, so it uses the answers Save already writes. ONLY for a
-// family where no child was using the app before (or that has answered this question before: settings/setup/gaps = true, written
-// with the answers). A child already using the app keeps every answer and amount. Opening set-up again reads the saved rows back
-// as holes: a child with none gets no amounts and no start tick (before, such a child looked brand new and was offered everything).
-function svyGapsFam(){ try{ return (svyFam&&svyFam.gaps===true)||!svyKids().some(svyUsing); }catch(e){ return false; } }
-function svyGaps(){ return !!(_svy&&_svy.use==="beside"&&_svy.gapsOk); }
-function svyHasGap(d){ return SVM_ROWS.some(function(r){ return d.subj[r[0]]==="ours"; }); }
-// Her own taps win: the holes she picked are kept while she looks at another use on screen 1, and come back with "Beside".
-function svyGapSwap(d,on){
-  if(d.using) return; const cp=function(o){ return Object.assign({},o); };
-  if(on){ d.other={subj:cp(d.subj),own:cp(d.own)};
-    if(d.gapKeep){ d.subj=cp(d.gapKeep.subj); d.own=cp(d.gapKeep.own); } else SVM_ROWS.forEach(function(r){ d.subj[r[0]]="own"; d.own[r[0]]=false; }); }
-  else { d.gapKeep={subj:cp(d.subj),own:cp(d.own)};
-    if(d.other){ d.subj=cp(d.other.subj); d.own=cp(d.other.own); } else SVM_ROWS.forEach(function(r){ d.subj[r[0]]="ours"; d.own[r[0]]=false; }); }
-}
-// After a hole is added or taken away: a new child's amounts follow (none ↔ the smaller amounts), and for a child already on a
-// hole the start tick is on only while there is a NEW hole (so a new hole starts, and nothing else does).
-function svyGapSync(){
-  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], has=svyHasGap(d);
-    if(!d.using){ if(has!==d.hadGap) svyStartAnswers(d,"beside",true); }
-    else { const sv=svyKidSaved(k).subjects||{}; d.start=SVM_ROWS.some(function(r){ const w=sv[r[0]]; return d.subj[r[0]]==="ours"&&(w==="own"||w==="skip"); }); }
-    d.hadGap=has; });
-}
-function svyGapNone(){ if(!svyGaps()) return; Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; SVM_ROWS.forEach(function(r){ if(d.subj[r[0]]==="ours") d.subj[r[0]]="own"; }); }); svyGapSync(); svyDraw(); }
-function svyGapRow(row){ if(!svyGaps()||!SVM_ROWS.some(function(r){ return r[0]===row; })) return;
-  const ks=Object.keys(_svy.kids), on=ks.some(function(k){ return _svy.kids[k].subj[row]==="ours"; });
-  ks.forEach(function(k){ const d=_svy.kids[k]; if(on){ if(d.subj[row]==="ours") d.subj[row]="own"; } else { d.subj[row]="ours"; d.own[row]=false; } }); svyGapSync(); svyDraw(); }
-function svyGapKid(i,row){ const d=svyD(i); if(!svyGaps()||!d||!SVM_ROWS.some(function(r){ return r[0]===row; })) return;
-  if(d.subj[row]==="ours") d.subj[row]="own"; else { d.subj[row]="ours"; d.own[row]=false; } svyGapSync(); svyDraw(); }
-function svyFull(on){ if(!_svy) return; _svy.full=(on===true); svyDraw(); try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){} }
-function svyGapAmount(i){ const k=svyKids()[i]; if(!_svy||!k) return; _svy.kid=k; svyGo(2); }
-function svyGapLink(click,lbl){ return '<button onclick="'+click+'" style="margin-top:14px;background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:44px">'+lbl+'</button>'; }
-function svyGapBackHtml(){ return svyGaps()?svyGapLink("svyFull(false)","Back to the short list"):""; }
-function svyGapsHtml(){
-  const ks=svyKids(), none=!ks.some(function(k){ return svyHasGap(_svy.kids[k]); });
-  let h=svyH("Where are the holes you\u2019d like help with?","Your own books carry the day. Tap a subject only if you would like ours to fill it in.");
-  const booked=SVM_ROWS.filter(function(r){ return ks.some(function(k){ return svbIn(_svy.kids[k],r[0]).length; }); }).map(function(r){ return r[0]; });   // SVYBOOKS
-  h+='<div style="display:grid;margin-top:12px">'+svyPill(none,"svyGapNone()","None, we\u2019re all set")+'</div>';
-  h+='<div id="svy-gap-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">'+SVM_ROWS.map(function(r){ const on=ks.some(function(k){ return _svy.kids[k].subj[r[0]]==="ours"; });
-    return svyPill(on,"svyGapRow('"+r[0]+"')",'<div style="font-size:18px;line-height:1.1">'+r[1]+'</div><div style="font-size:12px;overflow-wrap:anywhere">'+esc(r[2])+'</div>'+(booked.indexOf(r[0])>=0?'<div style="font-size:11px;font-weight:600;color:#6b7280">you have a book</div>':''),';min-height:72px;padding:8px 4px'); }).join("")+'</div>';
-  let kept=[];
-  SVM_ROWS.forEach(function(r){ const key=r[0]; if(!ks.some(function(k){ return _svy.kids[k].subj[key]==="ours"; })){
-      ks.forEach(function(k){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }); return; }
-    h+='<div class="svy-gap-line" style="margin-top:10px;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;background:#fff"><div style="font-size:13px;font-weight:800;color:#1f2937">'+r[1]+' '+esc(r[2])+' for:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+
-      ks.map(function(k,i){ const on=_svy.kids[k].subj[key]==="ours";
-        if(!on){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }
-        return svyPill(on,"svyGapKid("+i+",'"+key+"')",esc(cap(k)),';min-height:44px;padding:6px 14px;border-radius:22px;font-size:12.5px'); }).join("")+'</div></div>'; });
-  if(kept.length) h+='<div style="margin-top:10px;font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">Work already begun stays on: '+kept.join(", ")+'. Taking a subject away here does not stop it. You can stop a unit on the Units page.</div>';
-  if(!_svy.hadBooks) h+=svyLabel("Your own books")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">Add them here, or later on the Curriculum page.</div>'+ks.map(svbKidCard).join("")+svbTogether();   // SVYBOOKS
-  h+=svyGapLink("svyFull(true)","See every subject");
-  return h;
-}
-// SVYGAPS (end)
 // SVYBOOKS — 📚 set-up knows the books that are already in the app (her words 2026-12-27: "I think the app should recognize what
 // books they already have in curriculum. So if the app already has the information once, they shouldn't need to do it again").
 //  • FOUND, NOT ASKED. For each child: every subject on the Curriculum page and every Family time subject, with the lesson the
@@ -76254,6 +76198,62 @@ function svbUndo(){
 }
 function svbUndoHtml(){ return (_svy.lessonUndo&&_svy.lessonUndo.length)?svyGapLink("svbUndo()","Put the lessons back where they were"):(_svy.undone?'<div style="font-size:12.5px;color:#1f2937;margin-top:10px">The lessons are back where they were.</div>':""); }
 // SVYBOOKS (end)
+// SVYGAPS — the planner-only set-up, piece 1 (her plan 2026-12-25, "Planner-only set-up: build plan"; her send 2026-12-26: for a
+// new family that picks "Beside our own curriculum", set-up asks "Where are the holes you'd like help with?", shows only the
+// subjects the mom picks, and starts nothing else of ours; "None, we're all set" comes first). A hole is a subject on "Use yours";
+// every other subject is "We have our own" with none of our practice, so it uses the answers Save already writes. ONLY for a
+// family where no child was using the app before (or that has answered this question before: settings/setup/gaps = true, written
+// with the answers). A child already using the app keeps every answer and amount. Opening set-up again reads the saved rows back
+// as holes: a child with none gets no amounts and no start tick (before, such a child looked brand new and was offered everything).
+function svyGapsFam(){ try{ return (svyFam&&svyFam.gaps===true)||!svyKids().some(svyUsing); }catch(e){ return false; } }
+function svyGaps(){ return !!(_svy&&_svy.use==="beside"&&_svy.gapsOk); }
+function svyHasGap(d){ return SVM_ROWS.some(function(r){ return d.subj[r[0]]==="ours"; }); }
+// Her own taps win: the holes she picked are kept while she looks at another use on screen 1, and come back with "Beside".
+function svyGapSwap(d,on){
+  if(d.using) return; const cp=function(o){ return Object.assign({},o); };
+  if(on){ d.other={subj:cp(d.subj),own:cp(d.own)};
+    if(d.gapKeep){ d.subj=cp(d.gapKeep.subj); d.own=cp(d.gapKeep.own); } else SVM_ROWS.forEach(function(r){ d.subj[r[0]]="own"; d.own[r[0]]=false; }); }
+  else { d.gapKeep={subj:cp(d.subj),own:cp(d.own)};
+    if(d.other){ d.subj=cp(d.other.subj); d.own=cp(d.other.own); } else SVM_ROWS.forEach(function(r){ d.subj[r[0]]="ours"; d.own[r[0]]=false; }); }
+}
+// After a hole is added or taken away: a new child's amounts follow (none ↔ the smaller amounts), and for a child already on a
+// hole the start tick is on only while there is a NEW hole (so a new hole starts, and nothing else does).
+function svyGapSync(){
+  Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], has=svyHasGap(d);
+    if(!d.using){ if(has!==d.hadGap) svyStartAnswers(d,"beside",true); }
+    else { const sv=svyKidSaved(k).subjects||{}; d.start=SVM_ROWS.some(function(r){ const w=sv[r[0]]; return d.subj[r[0]]==="ours"&&(w==="own"||w==="skip"); }); }
+    d.hadGap=has; });
+}
+function svyGapNone(){ if(!svyGaps()) return; Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k]; SVM_ROWS.forEach(function(r){ if(d.subj[r[0]]==="ours") d.subj[r[0]]="own"; }); }); svyGapSync(); svyDraw(); }
+function svyGapRow(row){ if(!svyGaps()||!SVM_ROWS.some(function(r){ return r[0]===row; })) return;
+  const ks=Object.keys(_svy.kids), on=ks.some(function(k){ return _svy.kids[k].subj[row]==="ours"; });
+  ks.forEach(function(k){ const d=_svy.kids[k]; if(on){ if(d.subj[row]==="ours") d.subj[row]="own"; } else { d.subj[row]="ours"; d.own[row]=false; } }); svyGapSync(); svyDraw(); }
+function svyGapKid(i,row){ const d=svyD(i); if(!svyGaps()||!d||!SVM_ROWS.some(function(r){ return r[0]===row; })) return;
+  if(d.subj[row]==="ours") d.subj[row]="own"; else { d.subj[row]="ours"; d.own[row]=false; } svyGapSync(); svyDraw(); }
+function svyFull(on){ if(!_svy) return; _svy.full=(on===true); svyDraw(); try{ const b=document.getElementById("svy-body"); if(b) b.scrollTop=0; }catch(e){} }
+function svyGapAmount(i){ const k=svyKids()[i]; if(!_svy||!k) return; _svy.kid=k; svyGo(2); }
+function svyGapLink(click,lbl){ return '<button onclick="'+click+'" style="margin-top:14px;background:none;border:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:12.5px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:44px">'+lbl+'</button>'; }
+function svyGapBackHtml(){ return svyGaps()?svyGapLink("svyFull(false)","Back to the short list"):""; }
+function svyGapsHtml(){
+  const ks=svyKids(), none=!ks.some(function(k){ return svyHasGap(_svy.kids[k]); });
+  let h=svyH("Where are the holes you\u2019d like help with?","Your own books carry the day. Tap a subject only if you would like ours to fill it in.");
+  const booked=SVM_ROWS.filter(function(r){ return ks.some(function(k){ return svbIn(_svy.kids[k],r[0]).length; }); }).map(function(r){ return r[0]; });   // SVYBOOKS
+  h+='<div style="display:grid;margin-top:12px">'+svyPill(none,"svyGapNone()","None, we\u2019re all set")+'</div>';
+  h+='<div id="svy-gap-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">'+SVM_ROWS.map(function(r){ const on=ks.some(function(k){ return _svy.kids[k].subj[r[0]]==="ours"; });
+    return svyPill(on,"svyGapRow('"+r[0]+"')",'<div style="font-size:18px;line-height:1.1">'+r[1]+'</div><div style="font-size:12px;overflow-wrap:anywhere">'+esc(r[2])+'</div>'+(booked.indexOf(r[0])>=0?'<div style="font-size:11px;font-weight:600;color:#6b7280">you have a book</div>':''),';min-height:72px;padding:8px 4px'); }).join("")+'</div>';
+  let kept=[];
+  SVM_ROWS.forEach(function(r){ const key=r[0]; if(!ks.some(function(k){ return _svy.kids[k].subj[key]==="ours"; })){
+      ks.forEach(function(k){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }); return; }
+    h+='<div class="svy-gap-line" style="margin-top:10px;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;background:#fff"><div style="font-size:13px;font-weight:800;color:#1f2937">'+r[1]+' '+esc(r[2])+' for:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+
+      ks.map(function(k,i){ const on=_svy.kids[k].subj[key]==="ours";
+        if(!on){ try{ if(svyOnNow(k).some(function(u){ return u.row===key; })) kept.push(esc(cap(k))+'\u2019s '+esc(r[2])); }catch(e){} }
+        return svyPill(on,"svyGapKid("+i+",'"+key+"')",esc(cap(k)),';min-height:44px;padding:6px 14px;border-radius:22px;font-size:12.5px'); }).join("")+'</div></div>'; });
+  if(kept.length) h+='<div style="margin-top:10px;font-size:12px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;line-height:1.4">Work already begun stays on: '+kept.join(", ")+'. Taking a subject away here does not stop it. You can stop a unit on the Units page.</div>';
+  if(!_svy.hadBooks) h+=svyLabel("Your own books")+'<div style="font-size:11.5px;color:#6b7280;line-height:1.4;margin-top:2px">Add them here, or later on the Curriculum page.</div>'+ks.map(svbKidCard).join("")+svbTogether();   // SVYBOOKS
+  h+=svyGapLink("svyFull(true)","See every subject");
+  return h;
+}
+// SVYGAPS (end)
 // ── drawing ──
 function svyPill(on,click,inner,extra){
   return '<button onclick="'+click+'" aria-pressed="'+(on?"true":"false")+'" style="position:relative;min-height:56px;padding:10px 6px 8px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#1f2937;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer;line-height:1.25'+(extra||'')+'">'+inner+'</button>';
