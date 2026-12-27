@@ -81,7 +81,7 @@ async function world(family, tree, o) {
   const clock = SB.makeClock(o.at || AT); clock.boot = clock.now; const sched = SB.makeScheduler(clock);
   const db = SB.makeDb(tree || {}, clock, sched);
   const d = SB.bootDevice({ name: "A", dev: "devA", db, clock, sched, family, indexPath: o.index || INDEX });
-  d.run("__alerts=[]; alert=function(m){ __alerts.push(String(m)); }; __reloads=0; location.reload=function(){ __reloads++; };");
+  d.run("__alerts=[]; alert=function(m){ __alerts.push(String(m)); }; __reloads=0; location.reload=function(){ __reloads++; }; haBusyReason=function(){ return null; };");   // CVFLEET (2026-12-27): a changed kid list waits for a quiet moment; this sandbox answers "open" for every element, so say idle
   d.momOn(); await sched.run(clock.now + 30000);
   d.db = db; d.clock = clock; d.sched = sched;
   d.lazy = () => LAZY.forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), d.ctx, { filename: f }));
