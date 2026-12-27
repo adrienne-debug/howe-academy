@@ -12861,6 +12861,174 @@
     return out;
   }
   // NB_GEOVOL_END
+  // FIRSTFILL_START — ✍️ a first-week unit page is worth a child's time (Adrienne 2026-12-26, to the walk as a brand-new 5th–6th
+  // family: "5th to 6th what do we need to do to get it higher" and "lets get new families higher"; the walk's row 9: "thin
+  // week-one pages: Upper grammar 2 sentences, Lines and angles one cube, Art = blank draw box"; her rule 2026-12-18: everything in
+  // the notebook comes from a unit that is on and feeds the drill, and the notebook does not run ahead of the drill). A child who
+  // has just started holds two cards in a unit, so the page built from those cards was two sentences or one drawing on a blank
+  // sheet. The page still prints only what the cards teach; what it adds is MORE TO DO WITH THE SAME CARDS, never a new card:
+  //  • 📘 Upper grammar (while the written work leaves well over a third of the sheet): "Now you", one line of directions for each
+  //    kind of job on the page (write a sentence of your own with the very thing that kind practices), a book hunt (find a
+  //    sentence like these in a book you are reading and copy it), and "Put it to work", a few sentences of the child's own
+  //    that use it, on lines that fill the rest of the sheet. The boxes drop away one by one as the drill's cards fill the page.
+  //  • 📐 Lines and angles (while the page has one or two boxes): "Find it around you", one hunt for each kind of box on the
+  //    page (a real thing in the house), and "Draw it yourself", one drawing for each, in a box that fills the rest of the sheet.
+  //  • 🖼️ Art (art words with no picture card and no drawing to hunt for, which is how a 5th or 6th grader starts): the child
+  //    picks a real picture, looks for a minute, and writes what each of this week's art words means and how it shows in that
+  //    picture, before the drawing. The page never prints a meaning: it is on the card's back and on the grown-up's page.
+  // Nothing here is an answer the app supplies: every line is the child's own writing, finding or drawing, and the parent
+  // guide says so. 📚 library notebooks of the 5th–6th and 7th–8th grade bands only (FF_BANDS): her own four children's
+  // notebooks, the Pre-K / K and Lucy's Art page, the 6th-grade notebook's Upper grammar and Lines and angles pages and the
+  // 1st–4th grade library notebooks print byte for byte as before (a nearly empty page there still shares a sheet, the pages-a-day rule).
+  // A filled page is a full sheet, so it no longer shares one. No new page, tag or unit; reads ctx only; writes nothing.
+  // Every hook-up is typeof-guarded, so an older test that cuts one of those pages' blocks out still loads this file.
+  // Test: test_first_fill.js. Fixture: test_fixtures/first_fill_out.js. More: NOTES_notebook_hub_blocks.md § FIRSTFILL.
+  var FF_BANDS = { "5-6": 1, "7-8": 1 }, ffBand = "", FF_INK = "#1e293b";
+  var ffGen0 = (typeof generateLibrary === "function") ? generateLibrary : null;
+  if (ffGen0) generateLibrary = function (ctx, band) { var was = ffBand; ffBand = band; try { return ffGen0(ctx, band); } finally { ffBand = was; } };
+  function ffOn() { return !!FF_BANDS[ffBand]; }
+  function ffLines(n, h) { var s = ""; for (var i = 0; i < n; i++) s += '<div class="ff-line" style="flex-shrink:0;height:' + h + 'px;border-bottom:2px solid ' + FF_INK + ';"></div>'; return s; }
+  function ffAsk(t) { return '    <div class="ff-ask" style="font-size:14.5px;font-weight:700;line-height:1.35;color:' + FF_INK + ';margin-top:7px;">' + t + '</div>\n'; }
+  function ffHead(t) { return '    <div style="flex-shrink:0;font-size:13.5px;font-weight:800;line-height:1.35;color:' + lbT().GM + ';">' + t + '</div>\n'; }
+  function ffBox(cls, grow, inner) {
+    return '  <div class="ff-box ' + cls + '" style="' + (grow ? 'flex:1 1 0;min-height:' + grow + 'px;overflow:hidden;display:flex;flex-direction:column;' : 'flex-shrink:0;') +
+      'border:2px solid ' + lbT().GL + ';border-radius:12px;padding:7px 14px 10px;background:#fff;">\n' + inner + '  </div>\n';
+  }
+
+  // ── 📘 Upper grammar: each kind of job → a sentence of the child's own with the very thing that kind practices ──
+  var FF_LAU_OWN = {
+    fits: "Write a sentence of your own that uses one of the words in the ovals.",
+    perfect: "Write a sentence of your own in one of these tenses. Under it, write which tense you used.",
+    shift: "Write a sentence of your own with two verbs. Keep both in the same tense.",
+    fixtense: "Write a sentence of your own with two verbs. Keep both in the same tense.",
+    coordsub: "Write a sentence of your own with a conjunction. Circle it and write which kind it is.",
+    subconj: "Write a sentence of your own with a subordinating conjunction. Circle it.",
+    pair: "Write a sentence of your own with a conjunction pair. Circle both parts.",
+    join: "Write two short sentences of your own. Then write them joined into one.",
+    indep: "Write one independent clause and one dependent clause of your own. Label each.",
+    depcl: "Write a sentence of your own with a dependent clause. Underline the clause.",
+    relcl: "Write a sentence of your own with a relative clause. Underline the clause.",
+    fault: "Write one whole sentence of your own: not a fragment, not a run-on, no comma splice.",
+    splice: "Write two sentences of your own that belong together. Join them a right way.",
+    fragjoin: "Write a fragment of your own. Then write it as a whole sentence.",
+    comma: "Write a sentence of your own that needs a comma. Put the comma in.",
+    needcomma: "Write a sentence of your own that needs a comma. Put the comma in.",
+    title: "Write the title of a book you like and the title of a song or a poem you like, each the right way.",
+    semicomma: "Write a sentence of your own that uses a semicolon.",
+    addsemi: "Write a sentence of your own that uses a semicolon.",
+    addcolon: "Write a sentence of your own that uses a colon.",
+    colonno: "Write a sentence of your own that uses a colon.",
+    pcase: "Write a sentence of your own with a pronoun. Circle the pronoun and write its case.",
+    ante: "Write a sentence of your own with a pronoun. Circle its antecedent.",
+    clearpron: "Write a sentence of your own where it is clear who or what the pronoun stands for.",
+    appos: "Write a sentence of your own with an appositive. Underline it.",
+    twocommas: "Write a sentence of your own with extra words that need commas around them.",
+    commasno: "Write a sentence of your own with extra words that need commas around them.",
+    dashes: "Write a sentence of your own with extra words set off by two dashes.",
+    gerund: "Write a sentence of your own with a gerund. Circle it.",
+    infin: "Write a sentence of your own with an infinitive. Circle it.",
+    partic: "Write a sentence of your own with a participial phrase. Underline it.",
+    gerpart: "Write a sentence of your own with a word that ends in -ing. Is it a gerund or a participle? Write which.",
+    voice: "Write a sentence of your own in the active voice.",
+    active: "Write a sentence of your own in the active voice.",
+    modclear: "Write a sentence of your own. Put the describing words right next to what they describe.",
+    fixmod: "Write a sentence of your own. Put the describing words right next to what they describe.",
+    parallel: "Write a sentence of your own with a list of three things. Make the parts of the list match.",
+    makepar: "Write a sentence of your own with a list of three things. Make the parts of the list match."
+  };
+  // how much of the page's room the week's jobs leave (the page's own count: LAU_ROOM, a job's weight, 1.5 for a new kind)
+  function ffLauLeft(w) {
+    var room = w.words.length ? LAU_ROOM - 2.5 : LAU_ROOM, kinds = {};
+    w.jobs.forEach(function (j) { room -= LAU_KINDS[j.ki].w + (kinds[j.k] ? 0 : 1.5); kinds[j.k] = 1; });
+    return room;
+  }
+  var FF_LAU_HIDE = 260;   // px: with less room than this left on the sheet, "Put it to work" is not shown (the browser decides, from the real page)
+  function ffLauFill(w) {
+    var left = ffLauLeft(w); if (!ffOn() || !w.jobs.length) return "";
+    var kinds = [], h = "", own = "";
+    w.jobs.forEach(function (j) { if (kinds.indexOf(j.k) < 0 && FF_LAU_OWN[j.k] && kinds.every(function (k) { return FF_LAU_OWN[k] !== FF_LAU_OWN[j.k]; })) kinds.push(j.k); });
+    if (left >= 16) kinds.slice(0, left >= 21 ? 2 : 1).forEach(function (k) { own += ffAsk(FF_LAU_OWN[k]).replace('class="ff-ask"', 'class="ff-ask" data-k="' + k + '"') + '    ' + ffLines(2, 30) + '\n'; });
+    if (left >= 24) own += ffAsk("📖 Open a book you are reading. Find one sentence like the ones on this page. Copy it here.").replace('class="ff-ask"', 'class="ff-ask ff-hunt"') + '    ' + ffLines(2, 30) + '\n';
+    if (own) h += ffBox("ff-own", 0, ffHead("✍️ Now you — use what these cards teach.") + own);
+    h += '  <div class="ff-slot" style="flex:1 1 0;min-height:0;container-type:size;container-name:ffw;display:flex;flex-direction:column;">\n' + ffBox("ff-write", 1, ffHead("📝 Put it to work — write 4 or 5 sentences about something you did this week. Use what this page practiced at least two times, and circle each place you used it. Then read it to a grown-up.") +
+      '    <div style="flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;">' + ffLines(14, 29).split("flex-shrink:0;height:29px;").join("flex:1 0 29px;") + '</div>\n' +
+      '    <div class="ff-check" style="flex-shrink:0;font-size:12.5px;font-weight:700;color:' + FF_INK + ';margin-top:9px;">Check your work: &nbsp;☐ capital letters &nbsp; ☐ end marks &nbsp; ☐ I circled where I used it &nbsp; ☐ I read it out loud</div>\n').replace("min-height:1px;", "min-height:0;") +
+      '  <style>@container ffw (max-height:' + FF_LAU_HIDE + 'px){.ff-write{display:none!important}}</style></div>\n';
+    return h;
+  }
+  var ffLauPage0 = (typeof lauLbPage === "function") ? lauLbPage : null, ffLauGuide0 = (typeof lauLbGuide === "function") ? lauLbGuide : null;
+  if (ffLauPage0) lauLbPage = function (o, w) {
+    var add = ffLauFill(w); if (!add) return ffLauPage0(o, w);
+    return lbPage("Upper grammar — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Upper grammar", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:flex-start;">\n' + lauBody(w, [lbT().GM, lbT().GL]) + add + '</div>\n', [lbEsc(o.name) + " · Upper grammar", "Week " + o.wn]);
+  };
+  if (ffLauGuide0) lauLbGuide = function (w) {
+    var g = ffLauGuide0(w); if (!ffLauFill(w)) return g;
+    return [g[0], g[1] + " The ✍️ Now you and 📝 Put it to work boxes are your child’s own writing with what these cards teach: any correct sentence counts."];
+  };
+
+  // ── 📐 Lines and angles: each kind of box → [a real thing to find, a drawing of the child's own] ──
+  var FF_LNA = {
+    sc: ["Find 3 flat shapes around you (a book cover, a plate, a sign). Write each thing and how many sides it has.", "Draw a shape of your own with straight sides. Write how many sides and corners it has."],
+    eq: ["Find something cut into equal parts (a window, a bar, a door with panels). Write what it is and how many parts.", "Draw a shape. Cut it into equal parts. Write how many parts there are."],
+    pr: ["Find 2 more boxes in the house. Write what each one holds and how many faces it has.", "Draw one of the boxes you found."],
+    ln: ["Find 2 straight edges around you. Measure each with a ruler. Write what it is and how long.", "Draw a picture made only of straight lines. Use a ruler."],
+    pp: ["Look at a door, a window or a shelf. Write where you see lines like the pairs on this page.", "Draw a window with a ruler. Mark two lines that are a pair like the ones on this page."],
+    an: ["Find 3 angles around you (the corner of a book, open scissors, a roof). Write where each one is.", "Open a book a little, then wide. Draw the two angles it makes."],
+    tr: ["Find a triangle around you or outside (a roof, a sign, a slice). Write what it is.", "Draw the triangle you found. Mark the sides that are the same length."],
+    sy: ["Write your name in capital letters. Circle each letter that has a line of symmetry.", "Draw half of a picture on one side of a line (a butterfly, a face). Then draw the other half to match."],
+    tu: ["Face a wall. Make each turn on this page. Write what you face after each one.", "Draw a clock hand that points up. Draw where it points after each turn on this page."],
+    dg: ["Open a door a little, then halfway, then all the way. Write your best guess for each angle in degrees.", "Draw any angle with a ruler. Write your best guess for its degrees."],
+    qf: ["Find 3 four-sided shapes around you. Write each thing and the name of its shape.", "Draw a four-sided shape with a ruler. Write its name and how you know."],
+    tk: ["Find a triangle around you or outside (a roof, a sign, a slice). Write what it is.", "Draw the triangle you found. Write what kind it is and how you know."],
+    sm: ["Write your name in capital letters. Circle each letter that has a line of symmetry.", "Draw a shape of your own that has a line of symmetry. Draw the line."],
+    srt: ["Pick one sentence in the box above. Find a real thing that shows your answer. Write what it is.", "Pick another sentence on this page. Draw a shape that shows your answer. Write why."],
+    asm: ["Find a triangle around you or outside. Write what it is and which of its angles looks biggest.", "Draw any triangle with a ruler. Write your best guess for each angle. Add the three."],
+    sol: ["Find 3 things in the house shaped like the solids on this page. Write them.", "Draw one of the things you found. Count again on the real thing: does it match your answers?"]
+  };
+  function ffLnaFill(w) {
+    if (!ffOn() || !w || !Array.isArray(w.boxes) || !w.boxes.length || w.boxes.length > 2) return [];
+    var kinds = []; w.boxes.forEach(function (b) { if (FF_LNA[b.kind] && kinds.indexOf(b.kind) < 0 && kinds.every(function (k) { return FF_LNA[k][0] !== FF_LNA[b.kind][0]; })) kinds.push(b.kind); });
+    if (!kinds.length) return [];
+    var find = ffBox("ff-find", 0, ffHead("🔎 Find it around you — real things, not pictures.") +
+      kinds.map(function (k) { return ffAsk(FF_LNA[k][0]).replace('class="ff-ask"', 'class="ff-ask" data-k="' + k + '"') + '    ' + ffLines(1, 30) + '\n'; }).join(""));
+    var draw = ffBox("ff-draw", 170, ffHead("✏️ Draw it yourself.") + '    <div style="flex:1 1 0;min-height:0;display:flex;gap:14px;margin-top:6px;">\n' +
+      kinds.map(function (k) { return '      <div class="ff-cell" data-k="' + k + '" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;"><div style="flex-shrink:0;font-size:14px;font-weight:700;line-height:1.35;color:' + FF_INK + ';">' + FF_LNA[k][1] +
+        '</div><div style="flex:1 1 0;min-height:0;border:2px dashed #94a3b8;border-radius:8px;"></div></div>\n'; }).join("") + '    </div>\n');
+    return [find, draw.replace("min-height:170px;", "min-height:170px;max-height:" + (kinds.length > 1 ? 300 : 330) + "px;")];
+  }
+  var ffLnaPage0 = (typeof lnaPage === "function") ? lnaPage : null, ffLnaGuide0 = (typeof lnaGuide === "function") ? lnaGuide : null;
+  if (ffLnaPage0) lnaPage = function (o, w) {
+    var add = ffLnaFill(w); if (!add.length) return ffLnaPage0(o, w);
+    return ouPage(o, w.young ? "Shape Parts" : "Lines and Angles", w.boxes.map(function (bx) { return ouBox(bx.label, ouCells(bx.cells)); }).concat(add));
+  };
+  if (ffLnaGuide0) lnaGuide = function (w) {
+    var g = ffLnaGuide0(w); if (!ffLnaFill(w).length) return g;
+    return [g[0], g[1] + " The 🔎 Find it and ✏️ Draw it boxes have no one right answer: ask your child to show you and tell why."];
+  };
+
+  // ── 🖼️ Art: art words with no picture card and nothing drawn to hunt for → the child's own picture, told with those words ──
+  function ffArtOn(w) { return ffOn() && !!w && !w.pic && !(w.hunt && w.hunt.length) && Array.isArray(w.words) && w.words.length > 0; }
+  var FF_ART_DRAW = "Make a picture of your own. Under it, write one sentence about it that uses one of your art words.";
+  function ffArtLook(w) {
+    var row = function (q, cls) { return '    <div class="' + cls + '" style="display:flex;align-items:flex-end;gap:10px;"><span style="font-size:15.5px;font-weight:800;color:var(--art-ink);white-space:nowrap;">' + q + '</span><span class="art-line" style="flex:1 1 0;min-width:60px;height:28px;border-bottom:2px solid var(--art-dark);"></span></div>\n'; };
+    return '  <div class="art-look ff-art" style="flex-shrink:0;background:#fff;border:2px solid var(--art-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px;">\n    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">👀 Look and tell — my art words at work</div>\n' +
+      '    <div class="art-steps" style="font-size:14.5px;line-height:1.45;font-weight:600;color:var(--art-ink);background:var(--art-pale);border-radius:9px;padding:6px 12px;">1. Choose a real picture: one on a wall, in a book or on a box. &nbsp; 2. Look at it for one whole minute. &nbsp; 3. Answer in your own words.</div>\n' +
+      row("The picture I chose:", "ff-art-pick") +
+      w.words.slice(0, 3).map(function (x) { return row('<b style="color:var(--art-dark);">' + lbEsc(x.w) + '</b> means', "ff-art-means") + row("In my picture:", "ff-art-show"); }).join("") + '  </div>\n';
+  }
+  var ffArtPage0 = (typeof artLbPage === "function") ? artLbPage : null, ffArtGuide0 = (typeof artGuide === "function") ? artGuide : null;
+  if (ffArtPage0) artLbPage = function (o, w) {
+    if (!ffArtOn(w)) return ffArtPage0(o, w);
+    var w2 = Object.assign({}, w, { draw: w.draw && w.draw.word ? w.draw : { text: FF_ART_DRAW, word: "" } });
+    var pg = ffArtPage0(o, w2), at = pg.indexOf('  <div class="art-draw"'); if (at < 0) return ffArtPage0(o, w);
+    return pg.slice(0, at) + ffArtLook(w) + pg.slice(at);
+  };
+  if (ffArtGuide0) artGuide = function (w) {
+    var g = ffArtGuide0(w); if (!ffArtOn(w)) return g;
+    return [g[0], g[1].replace(". This week is an art word hunt.", ". This week your child picks a real picture and tells about it with this week’s art words. Each word’s meaning is at the back; their own words count when the idea is right.")];
+  };
+  // FIRSTFILL_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
