@@ -393,8 +393,8 @@ var HRT_DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturd
 function hrtOk(){ return typeof wpHerOk==="function"&&wpHerOk(); }
 function hrtLive(){ return !!(typeof db!=="undefined"&&db)&&!(typeof _dryRun==="function"&&_dryRun()); }
 function hrtId(id){ return /^[A-Za-z0-9_-]{1,40}$/.test(String(id||"")); }
-function hrtRedraw(){ if(typeof healthPageRedraw==="function"&&(hpgWho==="mom"||hpgWho==="today")) healthPageRedraw(); }
-function hrtFed(){ if(!hrtF) hrtRedraw(); }   // new data never redraws the page under a routine being typed
+function hrtRedraw(){ if(typeof hrdRedraw==="function") hrdRedraw(); if(typeof healthPageRedraw==="function"&&(hpgWho==="mom"||hpgWho==="today")) healthPageRedraw(); }
+function hrtFed(){ if(typeof hrdRedraw==="function") hrdRedraw(true); if(!hrtF&&typeof healthPageRedraw==="function"&&(hpgWho==="mom"||hpgWho==="today")) healthPageRedraw(); }   // new data never redraws the page under a routine being typed
 function hrtListen(){
   if(hrtOn||typeof db==="undefined"||!db) return; hrtOn=true;
   const bad=function(){ hrtFail=true; hrtFed(); };
@@ -436,12 +436,13 @@ function hrtFor(r,iso){   // → {out, forIso, star, parts:[[heading, steps]]}
 function hrtIds(){ const L=hrtData.list||{}; return Object.keys(L).filter(function(id){ return hrtId(id)&&L[id]&&typeof L[id]==="object"; }).sort(function(a,b){ return ((+L[a].ts||0)-(+L[b].ts||0))||(a<b?-1:1); }); }
 function hrtNote(t){ return '<div style="font-size:12.5px;color:var(--muted);padding:6px 0">'+t+'</div>'; }
 function hrtDayName(iso){ return iso===hrtIso(0)?"Today":iso===hrtIso(1)?"Tomorrow":HRT_DOW[hrtDow(iso)]; }
+function hrtStepsHTML(f){ return f.parts.length?f.parts.map(function(p){ return '<div style="font-size:11.5px;font-weight:800;color:#6b6560;margin-top:7px">'+p[0]+'</div><ol style="margin:3px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5">'+p[1].map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ol>'; }).join(''):hrtNote('No steps for this kind of day yet.'); }
 function hrtRowHTML(id,iso){
   const r=hrtData.list[id], f=hrtFor(r,iso), notes=hrtLines(r.notes);
-  return '<div style="border-top:1px solid #f3f4f6;padding:9px 0 6px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px">'+esc(r.name||"Routine")+'</b>'+_hhBtn("hrtEdit('"+id+"')","✎ Change")+'</div>'
+  return '<div style="border-top:1px solid #f3f4f6;padding:9px 0 6px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px">'+esc(r.name||"Routine")+'</b>'+(r.offDay===true&&typeof hrdSet==="function"?_hhBtn("hrdSet('"+id+"',true)","＋ My day"):'')+_hhBtn("hrtEdit('"+id+"')","✎ Change")+'</div>'
     +(f.star?'<div style="display:inline-block;margin-top:5px;font-size:11.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:2px 8px">⭐ '+esc(f.star)+'</div>':'')
     +(r.when==="eve"?'<div style="font-size:11.5px;color:var(--muted);margin-top:4px">Done the night before: these steps are for '+esc(HRT_DOW[hrtDow(f.forIso)])+'.</div>':'')
-    +(f.parts.length?f.parts.map(function(p){ return '<div style="font-size:11.5px;font-weight:800;color:#6b6560;margin-top:7px">'+p[0]+'</div><ol style="margin:3px 0 0;padding-left:22px;font-size:13.5px;line-height:1.5">'+p[1].map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ol>'; }).join(''):hrtNote('No steps for this kind of day yet.'))
+    +hrtStepsHTML(f)
     +(notes.length?'<details style="margin-top:8px;font-size:12.5px"><summary style="cursor:pointer;font-weight:700;color:#2B7A78">My rules and notes</summary><ul style="margin:4px 0 0;padding-left:20px;line-height:1.5">'+notes.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul></details>':'')+'</div>';
 }
 function hrtCardHTML(who){
@@ -463,10 +464,10 @@ function hrtCardHTML(who){
     +ids.map(function(id){ return hrtRowHTML(id,iso); }).join('')+add);
 }
 // ── the builder ──
-function hrtBlank(){ return {id:null,name:"",when:"day",all:"",home:"",out:"",notes:"",special:[],paste:"",err:""}; }
+function hrtBlank(){ return {id:null,name:"",when:"day",myday:true,all:"",home:"",out:"",notes:"",special:[],paste:"",err:""}; }
 function hrtNew(){ if(!hrtOk()) return; hrtF=hrtBlank(); hrtRedraw(); }
 function hrtEdit(id){ const r=hrtId(id)&&hrtData.list[id]; if(!hrtOk()||!r) return; const f=hrtBlank(); f.id=id;
-  ["name","all","home","out","notes"].forEach(function(k){ f[k]=String(r[k]||""); }); f.when=r.when==="eve"?"eve":"day";
+  ["name","all","home","out","notes"].forEach(function(k){ f[k]=String(r[k]||""); }); f.when=r.when==="eve"?"eve":"day"; f.myday=r.offDay!==true;   // 🏡 HRTDAY
   f.special=hrtSpecials(r).map(function(x){ return {name:String(x.name||""),day:String(+x.day||0),first:String(x.first||""),instead:String(x.instead||"")}; }); hrtF=f; hrtRedraw(); }
 function hrtCancel(){ hrtF=null; hrtRedraw(); }
 function hrtSet(k,v){ if(hrtF&&["name","when","all","home","out","notes","paste"].indexOf(k)>=0) hrtF[k]=String(v==null?"":v); }   // typing never redraws
@@ -500,7 +501,7 @@ function hrtSave(){
   const sp=F.special.map(function(x){ return {name:t(x.name,60),day:/^[0-6]$/.test(x.day)?+x.day:-1,first:t(x.first,2000),instead:t(x.instead,2000)}; }).filter(function(x){ return x.name||x.first||x.instead; });
   if(sp.some(function(x){ return x.day<0; })) return err("Pick a day of the week for each special day.");
   if(sp.some(function(x,i){ return sp.findIndex(function(y){ return y.day===x.day; })!==i; })) return err("Two special days are on the same day. Pick a different day for one.");
-  if(sp.length) rec.special=sp;
+  if(sp.length) rec.special=sp; if(F.myday===false) rec.offDay=true;   // 🏡 HRTDAY: only written when she took it off
   const was=F.id&&hrtData.list[F.id], id=F.id||("r"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36));
   rec.ts=(was&&+was.ts)||Date.now();   // its place in the list stays
   hrtData.list[id]=rec; if(hrtLive()) db.ref("wellness/routines/"+id).set(rec);
@@ -518,6 +519,7 @@ function hrtFormHTML(){
   return '<details style="margin-top:12px;font-size:12.5px"'+(F.paste?' open':'')+'><summary style="cursor:pointer;font-weight:800;color:#2B7A78">📋 Paste a whole routine</summary>'+area("hrt-paste","Start each part with its label: Name, When, Every day, Home, Leaving the house, Special day, First, Instead, Notes",F.paste,"hrtSet('paste',this.value)",5,"Home:")+'<div style="margin-top:6px">'+_hhBtn("hrtFill()","Fill in the boxes")+'</div></details>'
     +'<label for="hrt-name" style="'+lab+'">Name</label><input id="hrt-name" type="text" maxlength="60" oninput="hrtSet(\'name\',this.value)" value="'+esc(F.name)+'" style="'+st+'">'
     +'<label for="hrt-when" style="'+lab+'">When you do it</label><select id="hrt-when" onchange="hrtSet(\'when\',this.value)" style="'+st+'"><option value="day">The same day</option><option value="eve"'+(F.when==="eve"?' selected':'')+'>The night before, for the next day</option></select>'
+    +'<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-top:12px;cursor:pointer"><input id="hrt-myday" type="checkbox"'+(F.myday!==false?' checked':'')+' onchange="if(hrtF)hrtF.myday=this.checked" style="width:20px;height:20px"> Show it as one line on 🏡 My day</label>'   // 🏡 HRTDAY
     +area("hrt-all","Every day",F.all,"hrtSet('all',this.value)",2,"Steps that are the same either way")
     +area("hrt-home","🏠 If I’m home",F.home,"hrtSet('home',this.value)",3)
     +area("hrt-out","🚗 If I’m leaving the house",F.out,"hrtSet('out',this.value)",3)
@@ -531,5 +533,46 @@ function hrtFormHTML(){
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0">'+_hhBtn("hrtSave()","Save routine",true)+_hhBtn("hrtCancel()","Cancel")+(F.id?_hhBtn("hrtDelete()","Delete",false,"#b91c1c"):'')+'</div>';
 }
 // HEALTHROUT_END
+// HRTDAY_START — 🏡 each routine is one line on her My day list, under 🧹 Ongoing (Mom, 2026-12-26: "will the routine show up in my daily
+// checklist", then "Yes, build it"). The circle checks it off once for the day; a tap on the name opens that day's steps, the same ones her
+// Health page shows (hrtFor: home or leaving, the ⭐ special day, and a night-before routine opens tomorrow's). It comes by itself for every
+// routine; "Take off my list" on the open line takes it off with an ↩ Undo, and "＋ My day" on the Health page (or the box in the builder)
+// puts it back. WHO SEES IT (hrdOk, index.html): only where her private pages may show (wpHerOk), and never while "Kids use this device" is on,
+// Mom mode or not. Not on Dad's page, a kid's list or a count anyone else sees. No stars.
+//   THE RECORD: wellness/routineDone/<YYYY-MM-DD>/<routine id> = when she ticked it · wellness/routines/<id>/offDay = true, only when taken off.
+//   Only today's ticks are read. Every save is one leaf, behind hrtLive().
+var hrdDone={}, hrdIso="", hrdRef=null, hrdOpen="", _hrdT=0;   // hrdOpen = the line whose steps are open
+function hrdRedraw(fed){   // a tap draws at once; data that arrived rides with the other feeds (RENDERSOON)
+  if(typeof hrdShowing!=="function"||!hrdShowing()) return; if(fed&&typeof renderAllSoon==="function"){ renderAllSoon(); return; } if(_hrdT) return; _hrdT=1; Promise.resolve().then(function(){ _hrdT=0; if(hrdShowing()&&typeof renderAll==="function") renderAll(); }); }
+function hrdListen(iso){   // today's ticks only; a new day drops yesterday's
+  if(typeof db==="undefined"||!db||hrdIso===iso) return; if(hrdRef) try{ hrdRef.off(); }catch(e){} hrdIso=iso; hrdDone={};
+  hrdRef=db.ref("wellness/routineDone/"+iso); hrdRef.on("value",function(s){ if(hrdIso!==iso) return; hrdDone=s.val()||{}; hrdRedraw(true); },function(){});
+}
+function hrdIds(){ return hrtIds().filter(function(id){ return hrtData.list[id].offDay!==true; }); }
+function hrdTick(id){
+  if(!hrdOk()||!hrtId(id)||!hrtData.list[id]||!hrdIso) return false; const on=!hrdDone[id]; if(on) hrdDone[id]=Date.now(); else delete hrdDone[id];
+  if(hrtLive()){ const r=db.ref("wellness/routineDone/"+hrdIso+"/"+id); if(on) r.set(hrdDone[id]); else r.remove(); } hrdRedraw(); return true;
+}
+function hrdTap(id){ hrdOpen=hrdOpen===id?"":(hrtId(id)?id:""); hrdRedraw(); }
+function hrdSet(id,on){   // on her list, or off it
+  const r=hrtId(id)&&hrtData.list[id]; if(!r||!hrtOk()) return false; if(on) delete r.offDay; else { r.offDay=true; hrdOpen=""; } if(hrtF&&hrtF.id===id) hrtF.myday=!!on;   // the same routine open in the builder: its box follows
+  if(hrtLive()){ const x=db.ref("wellness/routines/"+id+"/offDay"); if(on) x.remove(); else x.set(true); }
+  hrtRedraw(); const nm=String(r.name||"Routine"); if(!on&&typeof toastUndo==="function") toastUndo(nm+" is off your list",function(){ hrdSet(id,true); }); else if(typeof mwToast==="function") mwToast(on?nm+" is on your My day list":nm+" is off your list. ＋ My day on ❤️ Health puts it back"); return true;
+}
+function hrdRows(iso){   // → {n, done, html} for 🏡 My day
+  hrtListen(); hrdListen(iso); if(!hrtReady) return {n:0,done:0,html:""}; const ids=hrdIds(); let done=0;
+  const html=ids.map(function(id){ const r=hrtData.list[id], d=!!hrdDone[id], open=hrdOpen===id, eve=r.when==="eve"; if(d) done++;
+    let h='<div class="hrd-row" style="background:'+(d?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(d?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px;padding:7px 9px"><div style="display:flex;align-items:center;gap:9px">'
+      +'<div role="checkbox" aria-checked="'+d+'" aria-label="'+esc(r.name||"Routine")+'" onclick="hrdTick(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(d?'#16a34a':'#A0622D')+';background:'+(d?'#16a34a':'#fff')+';color:'+(d?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(d?'✓':'')+'</div>'
+      +'<div onclick="hrdTap(\''+id+'\')" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(d?'#6b6560':'#1a1a1a')+';'+(d?'text-decoration:line-through':'')+'">'+esc(r.name||"Routine")+'</div>'
+      +'<button onclick="hrdTap(\''+id+'\')" aria-expanded="'+open+'" style="border:none;background:none;color:#2B7A78;font-size:11px;font-weight:800;cursor:pointer;padding:2px 4px;white-space:nowrap;font-family:inherit">'+(eve?'tonight ':'steps ')+(open?'▾':'▸')+'</button></div>';
+    if(open){ if(!hrtCalIn()) h+=hrtNote('⏳ Checking your calendar…'); else { const f=hrtFor(r,iso), why=hrtSay(f.forIso);
+        h+='<div style="padding:4px 0 2px 28px">'+(f.star?'<div style="display:inline-block;font-size:11.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:2px 8px">⭐ '+esc(f.star)+'</div>':'')
+          +(eve?'<div style="font-size:11.5px;color:var(--muted);margin-top:3px">For tomorrow: '+(why.out?'🚗 leaving the house':'🏠 home')+'</div>':'')+hrtStepsHTML(f)+'</div>'; }
+      h+='<div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 0 2px 28px">'+_hhBtn("hrtFlip('"+(eve?hrtIso(1):iso)+"')",hrtCalIn()&&hrtSay(eve?hrtIso(1):iso).out?'I’ll be home':'I’m leaving')+_hhBtn("hrdSet('"+id+"',false)","Take off my list")+'</div>'; }
+    return h+'</div>'; }).join('');
+  return {n:ids.length,done:done,html:html};
+}
+// HRTDAY_END
 // ── end of health.js — the flag below tells index.html the whole file ran (haLazyReady) ──
 if(typeof window!=="undefined") window._haLazy_health=true;
