@@ -34,7 +34,10 @@ console.log("\n── B · Save ──");
   ok("the saved chore: Every 5 days, Ada's, the kitchen, 8 stars; the card is shut and the pick forgotten", j.cad === "5d" && j.who === "ada" && j.room === "kitchen" && j.pts === 8 && j.label === "Water the plants" && c.get("hcId") === "" && c.get("hcAddN") === 0, j);
   // the old two-step way, on a twin
   const o = mk({ jobs: JOBS() }); o.hcAdd("kitchen"); o.hhAddSet("who", "ada"); type(o, "Water the plants"); const oid = o.hcAddSave(); o.hhEditSet(oid, "cad", "5d");
-  ok("it is the same chore the old way made (save Daily, open it, change to Every 5 days)", J(noStamp(j)) === J(noStamp(o.get("householdData.jobs['" + oid + "']"))) && j.order === o.get("householdData.jobs['" + oid + "']").order, [noStamp(j), noStamp(o.get("householdData.jobs['" + oid + "']"))]);
+  // CHORESTART (2026-12-28): the card now also says when it starts (Today, unless she picks): its first turn, and the clock it counts from.
+  const noStart = x => { const y = noStamp(x); ["from", "resumeOn", "resumeLast"].forEach(k => delete y[k]); return y; };
+  ok("…it starts today, and the next one counts from then", /^\d{4}-\d{2}-\d{2}$/.test(j.from) && j.resumeOn === j.from && Date.parse(j.from) - Date.parse(j.resumeLast) === 5 * 864e5, [j.from, j.resumeOn, j.resumeLast]);
+  ok("it is the same chore the old way made (save Daily, open it, change to Every 5 days)", J(noStart(j)) === J(noStart(o.get("householdData.jobs['" + oid + "']"))) && j.order === o.get("householdData.jobs['" + oid + "']").order, [noStart(j), noStart(o.get("householdData.jobs['" + oid + "']"))]);
   const e = mk({ jobs: JOBS() }); e.hcAdd(); e.hcAddNSet(0); const a0 = e.get("hcAddN"); e.hcAddNSet(500); const a1 = e.get("hcAddN"); e.hcAddNSet("abc"); const a2 = e.get("hcAddN"); e.hcAddNSet(1);
   ok("the number stays 1–99 (nothing typed = 3)", a0 === 3 && a1 === 99 && a2 === 3 && e.get("hcAddN") === 1, [a0, a1, a2]);
   const m = mk({ jobs: JOBS() }); m.hcAdd(); m.hhAddSet("who", "mom"); m.hcAddNSet(10); m.els["hh-add-label"] = { value: "Check the filters" }; const mid = m.hcAddSave();
