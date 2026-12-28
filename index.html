@@ -10808,7 +10808,7 @@ const QF_NEW=[
 function qfOn(){ try{ const f=window.HA_FAMILY||{}; return (f.quickFeedback===true||f.familyId==="howe")&&momHere()&&!(_kiosk()||_kioskR()||_kioskD()||_kioskK())&&!(typeof kidsDevice==="function"&&kidsDevice()); }catch(e){ return false; } }
 function qfFile(f,ok){ if(window["_ld_"+f]) return; window["_ld_"+f]=true; const s=document.createElement("script"); s.src=/github\.io$/.test(location.hostname)?(f+"?v="+Date.now()):f; s.onload=ok; s.onerror=()=>{ window["_ld_"+f]=false; }; document.head.appendChild(s); }
 function qfPaint(){ try{ const on=tab==="moms-plan"&&qfOn(); if(window.qfDraw) qfDraw(on); else if(on) qfFile("quickfb.js",qfPaint);
-  if(on&&(window.HA_FAMILY||{}).familyId==="howe"&&!window.fbNowHTML) qfFile("fblist.js",()=>{ renderAllSoon(); }); }catch(e){} }
+  if(on&&(window.HA_FAMILY||{}).familyId==="howe"&&!window.fbNowHTML) qfFile("fblist.js",()=>renderAll()); }catch(e){} }
 // QUICKFB_END
 // ── NEEDMOM_START ── 🙋 "I need Mom" — a kid asks for help from their own schedule (ask 2026-10-07) ──────────
 // Her ask 10/7: a "🙋 I need Mom" button on a kid's own schedule view (kid device). Tapping it asks
