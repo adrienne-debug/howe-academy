@@ -13172,6 +13172,9 @@ function maArr(x){ return Array.isArray(x)?x.filter(Boolean):Object.values(x||{}
 // one person's weekly times on a day of the week
 function maWeekly(who,dn){ const out=[], m=momAwayMap(); for(const id in m){ const r=m[id]; if(!r||maArr(r.who).indexOf(who)<0||maArr(r.days).indexOf(dn)<0) continue; const a=evMin(r.start), b=evMin(r.end); if(a!=null&&b!=null&&b>a) out.push({s:a,e:b,label:String(r.label||"")}); } return out; }
 function momAwayKid(kid,iso){ try{ const dn=maDayName(iso); return dn?maWeekly(kid,dn).map(w=>[w.s,w.e]):[]; }catch(e){ return []; } }   // a CHILD's → evHoldFor
+// Is this child away for family time? A set start: away over an hour from then. "Scheduler picks" (no start): under an hour of the school day left.
+function momAwayOut(kid,iso,at){ const L=momAwayKid(kid,iso); if(!L.length) return false; if(isFinite(at)) return L.some(w=>at>=w[0]&&w[1]-at>60);
+  const sd=(rulesData&&rulesData.schoolDay)||{}, ov=(sd.overrides||{})[maDayName(iso)]||{}, a=toMin(ov.start||sd.defaultStart||"10:00 AM"), b=toMin(ov.end||sd.defaultEnd||"4:15 PM"); let n=0; for(let t=a;t<b;t+=5) if(!L.some(w=>t>=w[0]&&t<w[1])) n+=5; return n<60; }
 // that date's hours, joined where they touch → [[start,end]…] in minutes
 function momAwayList(iso){ const out=[], dn=maDayName(iso); if(!dn) return out;
   maWeekly("mom",dn).forEach(w=>out.push(w));
@@ -46007,6 +46010,7 @@ function famKidIn(kid,ds,startMin,hasSchool){
   try{ if(ds&&typeof smapIsKidOff==="function"&&smapIsKidOff(kid,ds)) return false; }catch(e){}
   try{ if(ds&&typeof coopTimedEndMin==="function"&&(coopTimedEndMin(kid,ds)||0)>startMin) return false; }catch(e){}
   if(ds&&typeof coopLateWins==="function"&&coopLateWins(kid,ds).some(function(w){ return startMin>=w[0]&&startMin<w[1]; })) return false;   // 🏫 COOPLATE: out just then
+  if(ds&&typeof momAwayOut==="function"&&momAwayOut(kid,ds,startMin)) return false;   // 👩 MOMAWAY: away then, so the others don't wait
   return true;
 }
 // Who does this subject: its own kids (only block members count), else everyone in the block.

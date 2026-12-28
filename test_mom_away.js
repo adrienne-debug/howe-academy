@@ -120,6 +120,12 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   ok("the others and Mom go on",KIDS.some(k=>k!=="kid_c"&&kc(SP,k).length>0)&&R(SP,"momAwayWins('"+TUE+"')").length===0);
   ok("no card is lost, nothing stacks, the other days are the same",ids(SP)===ids(P)&&lost(SP)===0&&noStack(SP,"tuesday")&&["monday","wednesday","thursday","friday"].every(d=>shapeFp(SP,d)===shapeFp(P,d)));
 
+  const FT=(W,day)=>W.board().filter(t=>live(t)&&t.day===day&&t.famBlock).map(t=>t.who).sort(), fams=d=>{ d.config.rules.familyBlocks=Object.assign({},d.config.rules.familyBlocks,{fb1:{name:"Morning time",kids:KIDS,days:["Mon","Tue","Wed","Thu","Fri"],at:"auto",items:[{key:"i1",name:"Morning time",minutes:30}]}}); };
+  const Q0=await world({name:"fam0",db:away({},fams)}), Q1=await world({name:"fam1",db:away({a1:{who:["kid_d"],days:["tuesday"],start:"9:00 AM",end:"3:30 PM",label:"Preschool"},a2:{who:["kid_d"],days:["thursday"],start:"9:00 AM",end:"9:30 AM",label:"Starts later"}},fams)});
+  ok("(family time is on every child's Tuesday)",FT(Q0,"tuesday").length===4,FT(Q0,"tuesday"));
+  ok("a child away all day: the others still have family time",FT(Q1,"tuesday").join()==="kid_a,kid_b,kid_c",FT(Q1,"tuesday"));
+  ok("a child who starts half an hour later: family time waits for them",FT(Q1,"thursday").length===4&&Q1.board().filter(t=>t.day==="thursday"&&t.famBlock).every(t=>toMin(t.time)>=570),FT(Q1,"thursday"));
+
   console.log("children with a saved Workflow Order (the other packer)");
   const wf=d=>{ const r=d.config=d.config||{}; r.rules=r.rules||{}; r.rules.workflow={}; KIDS.forEach(k=>{ r.rules.workflow[k]={normal:[{tier:"required"},{tier:"independent"},{tier:"maybe"},{tier:"computer"}]}; }); };
   const F0=await world({name:"wf0",db:wf}), F1=await world({name:"wf1",db:away(one(["monday"],"9:30 AM","11:30 AM"),wf)});
