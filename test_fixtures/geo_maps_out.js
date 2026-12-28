@@ -40,6 +40,7 @@ function out(s) {
 // notebooks.js: the NB_GEOMAPS block and its one hook-up line (a whole line that names gmw), for a test that rebuilds "the
 // notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./geo56_out.js").nb(s);   // 🌐 NB_GEO56 wraps this block's week: taken out first
   const A = "  // NB_GEOMAPS_START", B = "  // NB_GEOMAPS_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);

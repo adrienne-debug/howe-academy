@@ -7702,7 +7702,7 @@
     var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction"; });
     var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
     var pick = [], seen = {};
-    learn.concat(missed).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 8) { seen[k] = 1; pick.push(w); } });
+    (typeof mbSpell === "function" ? mbSpell(learn, missed, 8, wn) : learn.concat(missed)).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 8) { seen[k] = 1; pick.push(w); } });
     if (!pick.length) return null;
     var wk = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
     var out = { wk: wk, words: pick, again: pick.filter(function (w) { return sp.status[w] !== "introduction"; }) };
@@ -12182,7 +12182,7 @@
     var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction"; });
     var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
     var pick = [], seen = {};
-    learn.concat(missed).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 6) { seen[k] = 1; pick.push(w); } });
+    (typeof mbSpell === "function" ? mbSpell(learn, missed, 6, (ctx || {}).weekNum) : learn.concat(missed)).forEach(function (w) { var k = String(w).toLowerCase(); if (!seen[k] && pick.length < 6) { seen[k] = 1; pick.push(w); } });
     return pick.length ? { words: pick, again: pick.filter(function (w) { return sp.status[w] !== "introduction"; }) } : null;
   }
   function spItPage(o, sw) {
@@ -20253,7 +20253,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (sp) {
       var learn = sp.list.filter(function (w) { return sp.status[w] === "introduction" || sp.status[w] === "parked"; });
       var missed = sp.list.filter(function (w) { return sp.flag[w]; }).sort(function (a, b) { return (sp.flagScore[b] || 0) - (sp.flagScore[a] || 0); });
-      learn.concat(missed).forEach(function (w) { var k = w.toLowerCase(); if (!seen[k] && practice.length < 9) { seen[k] = 1; practice.push(w); } });
+      (typeof mbSpell === "function" ? mbSpell(learn, missed, 9, wk) : learn.concat(missed)).forEach(function (w) { var k = w.toLowerCase(); if (!seen[k] && practice.length < 9) { seen[k] = 1; practice.push(w); } });
     }
     var res = { src: src, days: days, practice: practice, cursor: { week: wk, idx: picks._letters.start, adv: picks._letters.adv } };
     res.list = m.list;   // 🎛 NBADJUST2: the whole word list, for Mom's Advanced adjust (wordsPlan); nothing prints it
@@ -26044,6 +26044,300 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return { key: k, emoji: String(T.emoji || row[0] || ""), row: row, colors: colors, label: String(D.chip || D.label || k) };
   }
   // NB_LOOKPICK_END
+
+  // MISSBACK_START — 🔁 a card the child missed comes back on EVERY notebook page that is tied to a drill deck (Adrienne 2026-12-27:
+  // "for the ones that don't have where missed cards come back, we need to probably add that correct, especially because they're
+  // linked to drills, and that should always be something that happens"). Before this, only the Pre-K daily boxes, the sight words,
+  // the 1st-grade math facts, "Today's math" and Spelling read a miss; about thirty weekly pages printed the cards being learned,
+  // then learned ones by the week number, whatever the child had got wrong.
+  //  • Missed = the notebook's one rule for it (juCurriculumFromMastery): recentMiss > 0 (index.html NBMISSRULE: until the card is
+  //    right on 3 separate drill days), or demoted and not yet back on a slow tier.
+  //  • The page stays the same length. A missed card takes a NEW card's place, never an extra one, and about half of a box's places
+  //    for new cards at most, so something fresh still comes in. A box with one place (one story, one picture) takes turns.
+  //  • More missed than fit: they wait in line and the line moves on every week (mbTurn), so each gets its week. Meanwhile the
+  //    drill keeps asking them, and one that is right on three days leaves the line.
+  //  • How: every page picks "being learned first" from ctx.masteryItems. mbShape hands a page's own picker the same cards with this
+  //    week's missed ones counted as being learned and put first. The pages that go by KIND of question (measuring, fractions, maps …)
+  //    get mbKinds: the kind of the missed card leads, with new numbers. Nothing else on a page changes.
+  //  • A child with no missed card: every page byte for byte as before (test_miss_back.js). Not touched: the Iowa, CogAT, language and
+  //    word-of-the-day boxes and the ladders — they read question banks, not drill cards. Nothing here writes anything.
+  var MB_SLOW = { weekly: 1, bi_weekly: 1, biweekly: 1, monthly: 1, graduated: 1 };   // = juCurriculumFromMastery's SLOW_TIER
+  var MB_SKILL = "";   // the reading skill of this week's missed Story Words card (rdkPick / r56Pick give it their look-back place)
+  function mbScore(it) {
+    if (!it || it.status === "parked") return 0;
+    var rm = parseInt(it.recentMiss, 10) || 0, dc = parseInt(it.drop_count, 10) || 0;
+    return (rm > 0 || (dc > 0 && !MB_SLOW[String(it.tier || "")])) ? rm * 3 + dc * 2 : 0;
+  }
+  function mbItems(ctx) { return (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []; }
+  function mbAny(ctx) { return mbItems(ctx).some(function (it) { return mbScore(it) > 0; }); }
+  function mbNum(wn) { return parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1; }
+  function mbS(it) { return String((it && it.subject) || "").trim(); }
+  function mbP(it) { return String(it && it.prompt != null ? it.prompt : "").trim(); }
+  // how many of a box's `s` places the missed ones may take (freshN = the new cards waiting for the same places)
+  function mbCap(s, freshN, n) { return s <= 1 ? (freshN ? (Math.floor(n / 2) + n) % 2 : 1) : Math.floor(s / 2); }
+  function mbCapCards(s, freshN, n) { return s === 3 || s === 5 ? (s + 1) / 2 : mbCap(s, freshN, n); }   // three places: two missed and one new
+  // this week's `cap` of the line: every one within a few weeks, also on a page that prints every other week
+  function mbTurn(list, cap, n) {
+    var M = list.length; if (M <= cap) return list.slice(); if (cap < 1) return [];
+    var at = ((n - 1) * cap + Math.floor((n - 1) / M)) % M, out = [];
+    for (var i = 0; i < cap; i++) out.push(list[(at + i) % M]);
+    return out;
+  }
+  function mbAs(it, status) { return Object.assign({}, it, { status: status, mbWas: it }); }
+  function mbWith(ctx, items) { return Object.assign({}, ctx, { masteryItems: items }); }
+  // groups: [{ is: card → true when it is one of this box's cards, s: its places for new cards, fill: print at least this many,
+  // fixed: the page goes by its own list, not the card order }] → the ctx for the page's picker (the same ctx when nothing was missed)
+  function mbShape(ctx, groups, wn) {
+    var items = mbItems(ctx), n = mbNum(wn), swap = {}, front = [], back = [], gone = {}, any = false;
+    groups.forEach(function (g) {
+      var miss = [], fresh = [], rest = [];
+      items.forEach(function (it, i) {
+        if (!it || it.status === "parked" || gone[i] || !g.is(it)) return;
+        var sc = mbScore(it);
+        if (sc > 0) miss.push({ i: i, sc: sc }); else if (it.status === "introduction") fresh.push(i); else rest.push(i);
+      });
+      if (!miss.length) return;
+      any = true;
+      miss.sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+      var pick = mbTurn(miss, mbCapCards(g.s, fresh.length, n), n).map(function (m) { return m.i; }), left = Math.max(0, g.s - pick.length);
+      pick.forEach(function (i) { gone[i] = 1; front.push(mbAs(items[i], "introduction")); });
+      miss.forEach(function (m) { if (!gone[m.i] && items[m.i].status === "introduction") { gone[m.i] = 1; back.push(g.fixed ? mbAs(items[m.i], "active") : items[m.i]); } });   // a new card that was missed too, and not its week: after the fresh ones
+      if (g.fixed && pick.length) fresh.slice(left).forEach(function (i) { swap[i] = mbAs(items[i], "active"); });
+      if (g.fill) { var have = pick.length + Math.min(left, fresh.length); for (var k = rest.length - 1; k >= 0 && have && have < g.fill; k--, have++) swap[rest[k]] = mbAs(items[rest[k]], "introduction"); }
+    });
+    if (!any) return ctx;
+    return mbWith(ctx, front.concat(items.map(function (it, i) { return gone[i] ? null : (swap[i] || it); }).filter(function (it) { return it !== null; })).concat(back));
+  }
+  // the pages that go by kind: kindOf(card) → its kind, a list of kinds, or "" / null; order = the page's own list of kinds; s = its
+  // boxes. A card counts as missed by its score, or by the mark mbShape left on it.
+  function mbKinds(ctx, kindOf, order, s, wn) {
+    var items = mbItems(ctx), n = mbNum(wn), ks = [], miss = {}, fresh = {}, line = [];
+    items.forEach(function (it, i) {
+      if (!it || it.status === "parked") return;
+      var k = kindOf(it); k = Array.isArray(k) ? k : k ? [k] : []; ks[i] = k;
+      var sc = mbScore(it.mbWas || it);
+      k.forEach(function (q) { if (sc > 0) miss[q] = Math.max(miss[q] || 0, sc); else if (it.status === "introduction") fresh[q] = 1; });
+    });
+    Object.keys(miss).forEach(function (q) { line.push({ q: q, sc: miss[q], at: order.indexOf(q) }); });
+    if (!line.length) return ctx;
+    line.sort(function (a, b) { return b.sc - a.sc || a.at - b.at; });
+    var freshK = order.filter(function (q) { return fresh[q] && !miss[q]; }), pick = mbTurn(line, mbCap(s, freshK.length, n), n).map(function (x) { return x.q; });
+    var keep = pick.length ? freshK.slice(0, Math.max(0, s - pick.length)) : freshK, front = [];
+    var out = items.map(function (it, i) {
+      var k = ks[i] || []; if (!k.length) return it;
+      if (k.some(function (q) { return pick.indexOf(q) >= 0; })) { if (mbScore(it.mbWas || it) > 0) { front.push(it.status === "introduction" ? it : mbAs(it, "introduction")); return null; } return it; }
+      return (it.status === "introduction" && !k.some(function (q) { return keep.indexOf(q) >= 0; })) ? mbAs(it, "active") : it;
+    }).filter(function (it) { return it !== null; });
+    return mbWith(ctx, front.concat(out));
+  }
+  function mbDeck(name, test) { return function (it) { return mbS(it) === name && (!test || !!test(mbP(it), it)); }; }
+  function mbTitle(it) { var m = mbS(it) === "Story Words" ? /\u201C([^\u201D]+)\u201D/.exec(mbP(it)) : null; return m ? m[1] : ""; }
+  // Spelling: the words being learned first, then the missed ones — and when they don't all fit, half the places are the missed ones'
+  function mbSpell(learn, missed, most, wn) {
+    var back = missed.filter(function (w) { return learn.indexOf(w) < 0; }), all = learn.concat(missed);
+    if (!back.length || learn.length + back.length <= most) return all;
+    var m = Math.min(back.length, Math.max(Math.floor(most / 2), most - learn.length));
+    return learn.slice(0, most - m).concat(mbTurn(back, m, mbNum(wn)));
+  }
+  // a unit's own block: up to two missed cards take new cards' places among the cards being learned (the page stays the same length); a United States card is marked for usNbPick
+  function mbUnits(ctx) {
+    var units = ctx && ctx.units; if (!Array.isArray(units) || !units.length) return ctx;
+    var bad = {}, by = {}, n = mbNum(ctx.weekNum), hit = false;
+    mbItems(ctx).forEach(function (it) { var s = mbS(it), p = mbP(it); if (!s || !p) return; (by[p] = by[p] || {})[s] = 1; var sc = mbScore(it); if (sc > 0) (bad[p] = bad[p] || {})[s] = sc; });
+    var out = units.map(function (u) {
+      if (!u) return u;
+      var L = Array.isArray(u.learning) ? u.learning : [], D = Array.isArray(u.learned) ? u.learned : [], votes = {}, deck = "", o = null;
+      L.concat(D).forEach(function (c) { Object.keys(by[c && c.name] || {}).forEach(function (s) { votes[s] = (votes[s] || 0) + 1; }); });   // the unit's deck: the one that holds its cards
+      Object.keys(votes).forEach(function (s) { if (!deck || votes[s] > votes[deck]) deck = s; });
+      var sc = function (c) { return (c && bad[c.name] && bad[c.name][deck]) || 0; };
+      var line = L.concat(D).filter(function (c) { return sc(c) > 0; }).sort(function (a, b) { return sc(b) - sc(a); });
+      if (line.length) {
+        var fresh = L.filter(function (c) { return !sc(c); }), size = L.length || 2, pick = mbTurn(line, fresh.length ? Math.min(2, Math.ceil(size / 2)) : Math.min(2, size), n);   // as many as before: a missed one takes a new one's place
+        o = Object.assign({}, u, { learning: pick.concat(mbTurn(fresh, Math.max(fresh.length ? 1 : 0, size - pick.length), n)), learned: D.filter(function (c) { return pick.indexOf(c) < 0; }) });
+      }
+      if (u.us && Array.isArray(u.us.cards) && u.us.cards.some(function (c) { return c && bad[c.name] && bad[c.name][c.deck]; }))
+        o = Object.assign({}, o || u, { us: Object.assign({}, u.us, { cards: u.us.cards.map(function (c) { var b = c && bad[c.name] && bad[c.name][c.deck]; return b ? Object.assign({}, c, { mbBack: b }) : c; }) }) });
+      if (o) hit = true;
+      return o || u;
+    });
+    return hit ? Object.assign({}, ctx, { units: out }) : ctx;
+  }
+  var MB_CUR = { wn: 1 };
+  (function () {
+    // one picker, wrapped: `shape(ctx, wn, args)` gives it the cards to look at; no missed card anywhere → the picker as it was
+    var wrap = function (f, shape) { return function (ctx, wn) { var a = Array.prototype.slice.call(arguments); if (ctx && mbAny(ctx)) a[0] = shape(ctx, wn, a); return f.apply(this, a); }; };
+    var boxes = function (list) { return function (ctx, wn) { return mbShape(ctx, list, wn == null ? MB_CUR.wn : wn); }; };
+    var word = function (re) { return function (p) { return re.test(p); }; };
+    if (typeof adsWeek === "function") adsWeek = wrap(adsWeek, boxes([{ is: mbDeck(ADS_DECK, function (p) { return adsParse(p); }), s: 4 }, { is: mbDeck(ADS_WORDS), s: 2 }]));
+    if (typeof bnWeek === "function") bnWeek = wrap(bnWeek, function (ctx, wn) {
+      var c = mbShape(ctx, [{ is: mbDeck(ADS_DECK, function (p) { var q = bnSum(p); return q && bnBig(q); }), s: 4 }, { is: mbDeck(BN_PV, function (p) { var k = bnPvKind(p); return k && k.t === "words"; }), s: 2 }], wn);
+      // place value goes by kind, the six hardest held: a missed easier kind takes the easiest of the six's place
+      var pv = {}, kindOf = function (it) { var k = mbS(it) === BN_PV ? bnPvKind(mbP(it)) : null; return (k && k.t !== "words") ? k : null; };
+      mbItems(c).forEach(function (it) { var k = kindOf(it); if (!k) return; var key = bnPvKey(k); pv[key] = pv[key] || { key: key, r: bnPvRank(k), sc: 0 }; pv[key].sc = Math.max(pv[key].sc, mbScore(it.mbWas || it)); });
+      var L = Object.keys(pv).map(function (x) { return pv[x]; }).sort(function (a, b) { return a.r - b.r || (a.key < b.key ? -1 : 1); }), top = L.slice(-6);
+      var line = L.slice(0, -6).filter(function (x) { return x.sc > 0; }).sort(function (a, b) { return b.sc - a.sc; }), pick = mbTurn(line, 3, mbNum(wn)), out = top.filter(function (x) { return !x.sc; }).slice(0, pick.length);
+      if (!pick.length || !out.length) return c;
+      pick = pick.slice(0, out.length); var stay = top.filter(function (x) { return out.indexOf(x) < 0; }).concat(pick).map(function (x) { return x.key; });
+      return mbWith(c, mbItems(c).filter(function (it) { var k = kindOf(it); return !k || stay.indexOf(bnPvKey(k)) >= 0; }));
+    });
+    if (typeof mdpWeek === "function") mdpWeek = wrap(mdpWeek, boxes([{ is: mbDeck(MDP_DECK, function (p) { var q = mdpSolve(p); return q && q.k !== "fact" && q.k !== "dfact"; }), s: 4 }, { is: mbDeck(MDP_STORIES), s: 2 }]));
+    if (typeof mduFmWeek === "function") mduFmWeek = wrap(mduFmWeek, boxes([[["fp", "fl"], 2], [["mul"], 1], [["pf"], 1], [["gcf", "cf"], 1], [["lcm", "cm"], 1]].map(function (g) {
+      return { is: mbDeck(MDP_DECK, function (p) { var q = mduSolve(p); return q && g[0].indexOf(q.k) >= 0; }), s: g[1] }; })));
+    if (typeof lafWeek === "function") lafWeek = wrap(lafWeek, boxes([{ is: mbDeck(LAF_CAT, function (p, it) { return lafJob(it); }), s: 4 }]));
+    if (typeof lanWeek === "function") lanWeek = wrap(lanWeek, boxes([{ is: mbDeck(LAN_CAT, function (p, it) { return lanJob(it); }), s: 6 }, { is: mbDeck(LAN_WORDS_CAT, function (p) { return LAN_WORDS.indexOf(p) >= 0; }), s: 4 }]));
+    if (typeof lauWeek === "function") lauWeek = wrap(lauWeek, boxes([{ is: mbDeck(LAU_CAT, function (p, it) { return lauJob(it); }), s: 6 }, { is: mbDeck(LAU_WORDS_CAT, function (p) { return LAU_WORDS.indexOf(p) >= 0; }), s: 3 }]));
+    if (typeof clkWeek === "function") clkWeek = wrap(clkWeek, boxes([{ is: mbDeck("Clock", function (p) { return clkNbTime(p); }), s: 3, fixed: true }]));
+    if (typeof calAsk === "function") calAsk = wrap(calAsk, function (ctx, n, a) { return mbShape(ctx, [{ is: mbDeck("Calendar", function (p) { return !(a[2] && /^(Say|Name) /.test(p)); }), s: n, fill: n }], MB_CUR.wn); });
+    if (typeof mnWeek === "function") mnWeek = wrap(mnWeek, function (ctx) { return mbShape(ctx, [{ is: mbDeck("Coins", function (p) { return MN_COINS[p]; }), s: 2, fill: 2 }], MB_CUR.wn); });
+    if (typeof artWeek === "function") artWeek = wrap(artWeek, boxes([{ is: mbDeck("Famous Pictures"), s: 1, fixed: true }, { is: mbDeck("Art Words"), s: 4, fill: 3, fixed: true }]));
+    if (typeof muWeek === "function") muWeek = wrap(muWeek, function (ctx, wn) {
+      var T = [["inst", MUS_INST, 1], ["comp", MUS_COMP, 1], ["doIt", MU_DO, 1], ["staff", MUS_STAFF, 6], ["rhythm", MUS_NOTE, 6]];
+      var kind = function (it) { if (mbS(it) !== "Music") return ""; var p = mbP(it), k = T.filter(function (t) { return muHas(t[1], p); })[0]; return k ? k[0] : "words"; };
+      var c = mbShape(ctx, T.map(function (t) { return { is: function (it) { return kind(it) === t[0]; }, s: t[2] }; }).concat([{ is: function (it) { return kind(it) === "words"; }, s: 4 }]), wn);
+      return mbKinds(c, kind, ["inst", "rhythm", "staff", "comp", "doIt", "words"], 3, wn);
+    });
+    var pairs = function (f, kindOf, order, s) { return wrap(f, function (ctx, wn) { return mbKinds(ctx, kindOf, order, s, wn); }); };
+    if (typeof meaWeek === "function") meaWeek = pairs(meaWeek, function (it) { return meaNbKind(it.subject, it.prompt); }, MEA_KINDS, 3);
+    if (typeof frnWeek === "function") frnWeek = pairs(frnWeek, function (it) { return (typeof f56Kind === "function" && f56Kind(it.subject, it.prompt)) || frnKind(it.subject, it.prompt); }, (typeof F56_KINDS === "object" ? F56_KINDS : []).concat(FRN_KINDS), 3);
+    if (typeof rpnWeek === "function") rpnWeek = pairs(rpnWeek, function (it) { return rpnKind(it.subject, it.prompt); }, RPN_KINDS, 3);
+    if (typeof bfnWeek === "function") bfnWeek = pairs(bfnWeek, function (it) { return BFN_DECKS[mbS(it)] ? bfnKind(it.subject, it.prompt) : ""; }, BFN_KINDS, 3);
+    if (typeof lnaWeek === "function") lnaWeek = pairs(lnaWeek, function (it) { return (typeof gvlLnaKind === "function" && gvlLnaKind(it.subject, it.prompt)) || (mbS(it) === "Shapes" ? lnaKindOf(mbP(it)) : ""); }, (typeof GVL_LNA === "object" ? GVL_LNA : []).concat(LNA_KINDS), 2);
+    if (typeof gmWeek === "function") gmWeek = wrap(gmWeek, function (ctx, wn) {   // a map kind can need several cards: ask the page's own rule which kinds a card would make "being learned"
+      var D = {}; [GM_DECK, GM_REG_DECK, GM_STATE_DECK, "State Capitals"].concat(typeof G56_KINDS === "object" ? [G56_GEO, G56_TIME, G56_REG, G56_LAKES] : []).forEach(function (d) { D[d] = 1; });
+      var all = mbItems(ctx).filter(function (it) { return it && it.status && it.status !== "parked" && D[mbS(it)]; });
+      return mbKinds(ctx, function (it) {
+        if (!D[mbS(it)] || !(mbScore(it) > 0 || it.status === "introduction")) return "";
+        var c = mbWith(ctx, all.map(function (x) { return x === it ? mbAs(x, "introduction") : mbAs(x, "active"); })), out = [];
+        [gmKinds(gmHas(c)).st, (typeof g56Kinds === "function") ? g56Kinds(g56Has(c)).st : {}].forEach(function (st) { Object.keys(st).forEach(function (k) { if (st[k] === "learn") out.push(k); }); });
+        return out;
+      }, GM_KINDS.concat(typeof G56_KINDS === "object" ? G56_KINDS : []), 3, wn);
+    });
+    // Story Words: the missed card's story or its skill. The text takes turns with a new one; the skill gets the page's look-back place
+    var skillOf = function (it) { var p = mbP(it); return mbS(it) !== "Story Words" ? "" : ((typeof r56KindOf === "function" && r56KindOf(p)) || (typeof rdkKindOf === "function" && rdkKindOf(p)) || ""); };
+    if (typeof swWeek === "function") { var sw0 = swWeek;
+      swWeek = function (ctx, wn, read) {
+        if (!ctx || !mbAny(ctx)) return sw0(ctx, wn, read);
+        var line = mbItems(ctx).filter(function (it) { return mbScore(it) > 0 && skillOf(it); }).sort(function (a, b) { return mbScore(b) - mbScore(a); }), one = mbTurn(line, 1, mbNum(wn))[0], was = MB_SKILL;
+        MB_SKILL = one ? skillOf(one) : "";
+        try { return sw0(mbKinds(ctx, mbTitle, mbItems(ctx).map(mbTitle).filter(function (t, i, a) { return t && a.indexOf(t) === i; }), 1, wn), wn, read); } finally { MB_SKILL = was; }
+      }; }
+    if (typeof stkWeek === "function") stkWeek = wrap(stkWeek, function (ctx, wn) { return mbKinds(ctx, mbTitle, mbItems(ctx).map(mbTitle).filter(function (t, i, a) { return t && a.indexOf(t) === i; }), 1, wn); });
+    if (typeof rdkPick === "function") { var rdk0 = rdkPick;
+      rdkPick = function (cand, max, n) { var nw = cand.slice().reverse(), i = MB_SKILL ? nw.indexOf(MB_SKILL) : -1; return rdk0(cand, max, i < 0 ? n : max > 1 ? Math.max(0, i - (max - 1)) : i < 3 ? i : n); }; }
+    if (typeof r56Pick === "function") { var r560 = r56Pick;
+      r56Pick = function (cand, rows, n, s) { var nw = cand.slice().reverse(), i = MB_SKILL ? nw.indexOf(MB_SKILL) : -1; return r560(cand, rows, i < 1 ? n : i - 1, s); }; }
+    if (typeof vcWeek === "function") vcWeek = wrap(vcWeek, boxes([{ is: mbDeck(VC_CAT, function (p) { return VC_OK.test(p); }), s: 3 }]));
+    if (typeof v34Week === "function") v34Week = wrap(v34Week, boxes([{ is: mbDeck(VC_CAT, function (p) { return VC_OK.test(p); }), s: 3 }, { is: mbDeck(V34_CAT), s: 2 }]));
+    if (typeof picvWeek === "function") picvWeek = wrap(picvWeek, boxes([{ is: mbDeck(PICV_CAT, function (p) { return p.length <= 16; }), s: 3 }]));
+    if (typeof wbWeek === "function") wbWeek = wrap(wbWeek, boxes([{ is: mbDeck(WB_DECK), s: 4 }]));
+    if (typeof wstWeek === "function") wstWeek = wrap(wstWeek, function (ctx) { return mbShape(ctx, [{ is: mbDeck("Syllables"), s: 3 }, { is: mbDeck("Sight Words", word(/^[A-Za-z][A-Za-z']*$/)), s: 5 }], MB_CUR.wn); });
+    if (typeof sckWeek === "function") { var sck0 = wrap(sckWeek, function (ctx, d, a) { return mbShape(ctx, [{ is: mbDeck("Science", function (p) { return Object.prototype.hasOwnProperty.call(SCK, p); }), s: 3 }], a[2]); });
+      sckWeek = function (ctx, days, wn) { var w = sck0(ctx, days, wn), st = {}; if (w && mbAny(ctx)) { mbItems(ctx).forEach(function (it) { if (mbS(it) === "Science") st[mbP(it)] = it.status; }); w.cards.forEach(function (c) { c.learning = st[c.name] === "introduction"; }); } return w; }; }   // "New this week" stays true
+    if (typeof hspWeek === "function") hspWeek = wrap(hspWeek, boxes([{ is: mbDeck(HSP_NB_DECK, function (p) { return !Object.prototype.hasOwnProperty.call(HSP_NB_PK, p) && HSP_NB_SIDE.indexOf(p) < 0 && /\?$/.test(p); }), s: 2 }, { is: mbDeck(HSP_NB_DECK, function (p) { return Object.prototype.hasOwnProperty.call(HSP_NB_PK, p); }), s: 3 }]));
+    if (typeof whWeek === "function") whWeek = wrap(whWeek, function (ctx, wn) {
+      var on = {}; whTable().forEach(function (c) { on[(c.us ? "U.S. History" : "World History") + "\u0001" + c.name] = 1; });
+      return mbShape(ctx, [{ is: function (it) { return !!on[mbS(it) + "\u0001" + mbP(it)]; }, s: 3, fill: 2, fixed: true }, { is: mbDeck("Why It Mattered", word(/^Why .+ mattered$/)), s: 2 }], wn);
+    });
+    if (typeof scWeek === "function") { var sc0 = scWeek;   // only the word box: the week's own stage still leads the page
+      scWeek = function (ctx, wn) {
+        var w = sc0(ctx, wn); if (!w || !w.words || !w.words.length || !mbAny(ctx)) return w;
+        var on = {}, st = {}; scTable().forEach(function (g) { g.names.forEach(function (nm) { on[nm] = 1; }); });
+        var line = mbItems(ctx).filter(function (it) { var p = mbP(it); if (mbS(it) !== "Science" || !on[p]) return false; st[p] = mbScore(it); return st[p] > 0; }).sort(function (a, b) { return mbScore(b) - mbScore(a); }).map(mbP);
+        if (!line.length) return w;
+        var pick = mbTurn(line, Math.max(1, Math.floor(w.words.length / 2)), mbNum(wn)), rest = w.words.filter(function (x) { return !st[x]; });
+        rest = rest.concat(w.words.filter(function (x) { return st[x] && pick.indexOf(x) < 0; }));
+        w.words = pick.concat(rest).slice(0, Math.max(w.words.length, Math.min(4, pick.length))); return w;
+      }; }
+    if (typeof rpPick === "function") { var rp0 = rpPick;   // Reading play, Word work, Animal Study, the 1st–2nd reading pages
+      rpPick = function (items, subject, n) {
+        var c = { masteryItems: Array.isArray(items) ? items : [] }; if (!mbAny(c)) return rp0(items, subject, n);
+        var r = rp0(mbShape(c, [{ is: function (it) { return mbS(it) === subject && !!mbP(it); }, s: n, fill: n }], MB_CUR.wn).masteryItems, subject, n), own = function (it) { return it.mbWas || it; };
+        return { pick: r.pick.map(own), known: r.known.map(own) };   // the cards themselves again, so "New" stays true
+      }; }
+    if (typeof msWeek === "function") { var ms0 = msWeek;   // Money sense: a missed older stage's work-it-out takes the oldest place of the three; a missed word goes first
+      msWeek = function (ctx, kidId, weekNum) {
+        var bad = !ctx ? [] : mbItems(ctx).filter(function (it) { return mbS(it) === "Money" && mbScore(it) > 0; }).sort(function (a, b) { return mbScore(b) - mbScore(a); });
+        var stOf = function (it) { var p = mbP(it), m = MS_PRE.filter(function (x) { return p.indexOf(x[1]) === 0; })[0]; return (mbS(it) === "Money" && m) ? m[0] : 0; };
+        bad = bad.filter(stOf); if (!bad.length) return ms0(ctx, kidId, weekNum);
+        var n = Math.max(mbNum(weekNum), 1), held = {}, items = mbItems(ctx);
+        items.forEach(function (it) { var s = stOf(it); if (s >= 10) held[s] = 1; });
+        var top = Object.keys(held).map(Number).sort(function (a, b) { return a - b; }), last = top.slice(-3);
+        var old = bad.map(stOf).filter(function (s, i, a) { return s >= 10 && last.indexOf(s) < 0 && a.indexOf(s) === i; }), one = mbTurn(old, 1, n)[0];
+        if (one) { var keep = [one].concat(last.slice(-2)); items = items.filter(function (it) { var s = stOf(it); return s < 10 || keep.indexOf(s) >= 0; }); }
+        // the lists are read in card order from a place that moves by week: put the missed ones at that place
+        var lead = function (list, at) { var m = list.filter(function (it) { return mbScore(it) > 0; }); if (!m.length || !list.length) return list; m = mbTurn(m, 2, n); var r = list.filter(function (it) { return m.indexOf(it) < 0; }), out = m.concat(r), L = out.length, k = at % L; return out.slice(L - k).concat(out.slice(0, L - k)); };
+        var stage = Math.max.apply(null, items.map(stOf)), isWord = function (it) { return stOf(it) === stage && !/\d/.test(mbP(it)); };
+        if (stage >= 16) [3, 5].forEach(function (k, x) { if (x) return; var W = lead(items.filter(isWord), (n - 1) * k), i = 0; items = items.map(function (it) { return isWord(it) ? W[i++] : it; }); });
+        [8, 9].forEach(function (s) { var S = items.filter(function (it) { return stOf(it) === s; }), m = S.filter(function (it) { return mbScore(it) > 0; }); if (!m.length || S.length <= 8) return; m = m.slice(0, 4); var stay = m.concat(mbTurn(S.filter(function (it) { return m.indexOf(it) < 0; }), 8 - m.length, n)); items = items.filter(function (it) { return stOf(it) !== s || stay.indexOf(it) >= 0; }); });
+        return ms0(mbWith(ctx, items), kidId, weekNum);
+      }; }
+    if (typeof ltmWeek === "function" && typeof ltmPool === "function") { var ltm0 = ltmWeek;   // Today's math: one of the day's three is a missed card, each on two or more days when there is room
+      ltmWeek = function (ctx, days, wn) {
+        var pool = ltmPool(ctx), bad = {};
+        mbItems(ctx).forEach(function (it) { var s = mbScore(it); if (s > 0) bad[mbS(it) + "\u0001" + mbP(it)] = s; });
+        var sc = function (c) { return bad[c.deck + "\u0001" + c.q] || 0; }, line = pool.filter(sc).sort(function (a, b) { return sc(b) - sc(a); });
+        if (!line.length || !days.length) return ltm0(ctx, days, wn);
+        var plan = ltm0(mbWith(ctx, mbItems(ctx).filter(function (it) { return !bad[mbS(it) + "\u0001" + mbP(it)]; })), days, wn) || {};
+        var wk = mbTurn(line, Math.min(line.length, Math.max(1, Math.floor(days.length / 2) + (days.length % 2))), mbNum(wn));
+        days.forEach(function (day, d) {
+          var got = (plan[day] || []).slice(), c = wk[d % wk.length];
+          if (wk.length === 1 && d % 2 && got.length >= LTM_PER_DAY) return;   // one missed card: every other day
+          if (got.length >= LTM_PER_DAY) { var same = got.filter(function (x) { return x.deck === c.deck; }), out = same.length >= LTM_DECK_MOST ? same[same.length - 1] : got[got.length - 1]; got.splice(got.indexOf(out), 1); }
+          plan[day] = [c].concat(got);
+        });
+        return plan;
+      }; }
+    if (typeof mpWeek === "function") { var mp0 = mpWeek;   // Math play: up to two of the week's five asks are about a missed card, in a look-back ask's place when there is one
+      mpWeek = function (ctx, days, kidId, weekNum) {
+        var w = mp0(ctx, days, kidId, weekNum), M = ctx && ctx.mathPlay, bad = {}; if (!w || !M || !mbAny(ctx)) return w;
+        var line = mbItems(ctx).filter(function (it) { return mbScore(it) > 0; }).sort(function (a, b) { return mbScore(b) - mbScore(a); });
+        line = line.filter(function (it) { return M.cards.some(function (c) { return c && String(c.deck || "").trim() === mbS(it) && String(c.name == null ? "" : c.name).trim() === mbP(it); }); });
+        mbTurn(line, 6, mbNum(weekNum)).forEach(function (it) { bad[mbS(it) + "\u0001" + mbP(it)] = 1; });
+        if (!line.length) return w;
+        var hit = function (c) { return !!c && bad[String(c.deck || "").trim() + "\u0001" + String(c.name == null ? "" : c.name).trim()]; };
+        var b = mp0(Object.assign({}, ctx, { mathPlay: Object.assign({}, M, { cards: M.cards.map(function (c) { return c ? Object.assign({}, c, { when: hit(c) ? "now" : "notyet" }) : c; }) }) }), days, kidId, weekNum);
+        if (!b) return w;
+        var asks = w.asks.slice(), done = 0, big = { s: 0, m: 1, l: 2 }, mpBig = function (x) { return MP_SIZES[x.b.size] || big[x.b.size] || 0; };
+        b.asks.forEach(function (x) {
+          if (done >= 2 || asks.some(function (q) { return q.kind === x.kind && JSON.stringify(q.v) === JSON.stringify(x.v); })) return;
+          var at = -1; asks.forEach(function (q, i) { if (!q.mb && mpBig(q) >= mpBig(x) && (at < 0 || (asks[at].current && !q.current) || (asks[at].current === q.current && i > at))) at = i; });
+          if (at < 0 || (done && asks[at].current && asks.filter(function (q) { return q.current; }).length < 2)) return;
+          asks[at] = Object.assign({}, x, { day: asks[at].day, dayName: asks[at].dayName, current: false, mb: true }); done++;
+        });
+        return done ? Object.assign({}, w, { asks: asks, nCur: asks.filter(function (q) { return q.current; }).length, nRev: asks.filter(function (q) { return !q.current; }).length }) : w;
+      }; }
+    if (typeof usNbPick === "function") { var us0 = usNbPick;
+      usNbPick = function (cards, n, fill) {
+        var line = cards.filter(function (c) { return c && c.mbBack; }).sort(function (a, b) { return b.mbBack - a.mbBack; }); if (!line.length) return us0(cards, n, fill);
+        var pick = mbTurn(line, Math.max(1, Math.floor(n / 2)), MB_CUR.wn), rest = us0(cards.filter(function (c) { return pick.indexOf(c) < 0; }), n - pick.length, fill);
+        return pick.concat(rest);
+      }; }
+    if (typeof generate === "function") { var gen0 = generate;
+      generate = function (kid, ctx) {
+        MB_CUR.wn = mbNum(ctx && ctx.weekNum);
+        return gen0(kid, (ctx && mbAny(ctx)) ? mbUnits(ctx) : ctx);
+      }; }
+    // Mom's "Giving trouble this week" card: which decks this child's notebook brings back to paper
+    if (typeof nbReviewDecks === "function") { var rd0 = nbReviewDecks;
+      var MATH = "Add and Subtract|Word Problems|Place Value|Multiply and Divide|Multiply and Divide Stories|Measuring|Graphs|Measurements|Fractions|Decimals", HIST = "World History|U.S. History|Why It Mattered", UP = "Ratios and Percents|Negative Numbers|Patterns and Rules|Before Algebra|Coordinate Grid",
+        MAPS = "Geography|US Regions|My State|State Capitals|Time Zones|World Regions|Lakes & Deserts", GRAM = "Grammar|Grammar Practice", ART = "Music|Art Words|Famous Pictures", FEW = "Coins|Money|Clock|Calendar";
+      var LIB = [FEW, MATH, UP, MAPS, HIST, GRAM, ART, "Upper Grammar Practice|Sentences and Words|Shapes|Shape Families|Story Words|Greek & Latin Roots|Science|Health and Safety|Sight Words|Syllables"].join("|");
+      var MB_ON = { "1-2": LIB + "|Letter Teams|Word Families|Blends|Spelling|Vocabulary|Math Facts", "3-4": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "5-6": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "7-8": LIB,
+        lincoln: [MATH.split("|").slice(3).join("|"), UP, MAPS, HIST, "Shapes|Shape Families|Spelling|Money|Story Words|Science|Grammar|Upper Grammar Practice|Health and Safety|Vocabulary|Word Skills"].join("|"),
+        ellis: ["Money|Multiply and Divide|Multiply and Divide Stories", HIST, GRAM].join("|"),
+        lucy: [FEW, MATH, HIST, ART, "Math Facts|Story Words|Sentences and Words|Health and Safety|Vocabulary"].join("|"),
+        prek: [FEW, HIST, ART, "Letter Teams|Word Families|Blends|Syllables|Sight Words|Animal Homes|Animal Groups|Measuring|Graphs|Measurements|Science|Health and Safety|Picture Vocabulary|Story Words"].join("|") };
+      nbReviewDecks = function (kid, opt) {
+        var r = rd0(kid, opt), g = null, key = "";
+        try { if (pkSpec(kid, opt || {})) key = "prek"; else { g = nbGen(kid, opt || {}); key = !g ? "" : g.lib ? g.lib : g.typeOf || (typeof generateLucy === "function" && g.build === generateLucy ? "lucy" : kid); } } catch (e) { key = ""; }
+        var more = Object.prototype.hasOwnProperty.call(MB_ON, key) ? MB_ON[key].split("|") : []; if (!more.length) return r;
+        var have = {}; r.decks.forEach(function (d) { have[String(d.deck).toLowerCase()] = 1; });
+        var out = Object.assign({}, r, { decks: r.decks.concat(more.filter(function (d) { return !have[d.toLowerCase()]; }).map(function (d) { return { deck: d, how: "comes back on its own page, in a new card’s place", cap: false }; })) });
+        if (r.off) delete out.off;
+        return out;
+      }; }
+  })();
+  // MISSBACK_END
 
   window.HoweNotebooks = {
     version: "1-julian",

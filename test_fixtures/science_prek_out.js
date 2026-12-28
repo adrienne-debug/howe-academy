@@ -18,6 +18,7 @@ const NA = "  // NB_SCIPK_START", NB = "  // NB_SCIPK_END\n";
 const H1 = '    var scipk = sckWeek(ctx, days, weekNum); if (scipk) css += ((rplay || wwork || astudy) ? "" : RP_CSS) + SCK_CSS;   // NB_SCIPK: the weekly First Science page (a kid with Pre-K–K Science cards), else null → nothing new\n';
 const H2 = '    if (scipk) parts.push(nbTag(ctx, sckPage(weekNum, weekDates, scipk, P), "week", "First science"));   // NB_SCIPK: before Animal study (that page stays last)\n';
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf(NA) < 0) return s;
   s = cut(s, NA, NB, "NB_SCIPK");
   [H1, H2].forEach((h) => { if (s.split(h).length !== 2) throw new Error("science_prek_out: a NB_SCIPK hook line is not found once"); s = s.replace(h, ""); });

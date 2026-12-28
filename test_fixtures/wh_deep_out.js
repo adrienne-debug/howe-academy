@@ -38,6 +38,7 @@ const NBH = [
   [" + whdGuide(w)]); }   // 💡 NB_WHDEEP: + the reasons for the \"Why did it matter?\" box", "]); }"]
 ];
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("  // NB_WHDEEP_START") < 0) return s;
   s = swap(cut(s, "  // NB_WHDEEP_START", "  // NB_WHDEEP_END\n", "NB_WHDEEP"), NBH);
   if (/NB_WHDEEP|WHD_TL|whdWhy|whdGuide|whdTable0|whdWeek0/.test(s)) throw new Error("wh_deep_out: something of NB_WHDEEP is left");

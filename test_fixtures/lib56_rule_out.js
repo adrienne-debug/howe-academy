@@ -9,6 +9,7 @@
 "use strict";
 const S = "  // LIB56RULE_START", E = "  // LIB56RULE_END\n";
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./lib56_math_out.js").nb(s);   // 🧮 LIB56MATH (2026-12-25) sits right under this block, wraps lurBuild after it and asks LIB34MATH by name: taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;

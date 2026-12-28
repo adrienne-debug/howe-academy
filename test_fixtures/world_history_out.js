@@ -16,6 +16,7 @@ function cut(s, A, B, who) {
 }
 function out(s) { return cut(s, "// WORLDHIST_START", "// WORLDHIST_END\n", "WORLDHIST"); }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("  // NB_WORLDHIST_START") < 0) return s;
   s = cut(s, "  // NB_WORLDHIST_START", "  // NB_WORLDHIST_END\n", "NB_WORLDHIST");
   const hook = /^    whNbPages\([^\n]*\n/gm, n = (s.match(hook) || []).length;

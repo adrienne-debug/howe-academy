@@ -47,6 +47,7 @@ function out(s) {
 // notebooks.js: the NB_MONEYPATH block and its nine hook-up lines (each a whole line that names mcoin), for the older notebook
 // tests that rebuild "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./money_sense_out.js").nb(s);   // 💰 NB_MONEYSENSE (2026-12-24) sits under these blocks: taken out first
   s = require("./coin_pics_out.js").nb(s);   // 🪙 NB_COINPICS (2026-12-23) rides on this block: taken out first
   s = require("./money_change_out.js").nb(s);   // 💵 NB_MONEYCHANGE (2026-12-23) wraps this block: taken out first
