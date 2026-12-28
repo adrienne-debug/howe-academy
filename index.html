@@ -87325,7 +87325,7 @@ function _reprojectPlan(kid,sk,liveTasks,desired,opts){
         const mine=after.filter(x=>x&&x.who===kid&&x.day===day&&x!==t&&x.time!=null&&!String(x.id||"").endsWith("_c")&&!isCloseT(x))
           .sort((a,b)=>opts.toMin(a.time)-opts.toMin(b.time));
         const endOf=x=>opts.toMin(x.time)+durOf(x);
-        const lastEnd=mine.reduce((m,x)=>Math.max(m,endOf(x)),ctx.start||600);
+        const lastEnd=mine.reduce((m,x)=>Math.max(m,endOf(x)),Math.max(ctx.start||600,(ctx.kidStart&&ctx.kidStart[kid])||0));   // 🏫 COOPHOME
         let ins=wantedAt(t);
         if(ins==null){
           ins=lastEnd;                                                              // no slot of its own → after the kid's last card…
@@ -87337,6 +87337,7 @@ function _reprojectPlan(kid,sk,liveTasks,desired,opts){
         }
         else {
           if(ctx.start!=null&&ins<ctx.start) ins=ctx.start;
+          if(ctx.kidStart&&ins<(ctx.kidStart[kid]||0)) ins=ctx.kidStart[kid];   // 🏫 COOPHOME: a timed co-op, not before he is home
           if(ctx.lunchStart!=null&&ctx.lunchEnd!=null&&ins>=ctx.lunchStart&&ins<ctx.lunchEnd) ins=ctx.lunchEnd;
           // never ahead of an EARLIER lesson of this subject already on the day
           mine.forEach(x=>{ if(isPlanCard(x)&&rankOf(x)<rankOf(t)&&endOf(x)>ins) ins=endOf(x); });
