@@ -18109,8 +18109,8 @@ ${extraStrip || ""}
     DAY_ORDER.concat(Object.keys(days).filter(function (d) { return DAY_ORDER.indexOf(d) < 0; })).filter(function (d) { return days[d]; }).forEach(function (d) { all = all.concat(lnDaySubjects(w.tasks, w.student, d)); });
     return lscNames(all);
   }
-  function lscTable(names) {
-    var per = Math.ceil(names.length / 3), h = per <= 3 ? 30 : (per === 4 ? 26 : (per === 5 ? 22 : (per === 6 ? 18 : 15))), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
+  function lscTable(names, tight) {   // tight: a day with the "pages to do today" strip has about 30px less
+    var per = Math.ceil(names.length / 3), h = Math.max(14, ([30, 30, 30, 30, 26, 22, 18][per] || 15) - (tight && per > 3 ? 4 : 0)), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
     var cell = 'flex-shrink:0;width:36px;text-align:center;', head = function (t) { return '<span style="' + cell + 'font-size:7.5px;">' + t + '</span>'; };
     var bub = '<span style="' + cell + 'display:flex;justify-content:center;"><span class="bubble" style="width:' + dot + 'px;height:' + dot + 'px;"></span></span>';
     for (var i = 0; i < 3; i++) {
@@ -18124,7 +18124,7 @@ ${extraStrip || ""}
   }
   var LSC_RULED = '<div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(transparent,transparent 18.5px,{{ln:line}} 18.5px,{{ln:line}} 20px);-webkit-print-color-adjust:exact;print-color-adjust:exact;"></div>';
   var LSC_LABEL = '<div class="slabel" style="letter-spacing:0.1em;">', LSC_OPEN = '    <div class="col2">\n\n      <div style="display:flex;flex-direction:column;gap:8px;">\n        <div class="card card-green">\n', LSC_END = '\n\n  </div>\n\n  <div class="footer">';
-  function lscCloseHtml(names) {
+  function lscCloseHtml(names, tight) {
     var face = function (f, w) { return '<div class="mood-opt" style="flex:1;min-width:0;"><div class="mood-circle sm">' + f + '</div><div class="mood-word" style="white-space:nowrap;">' + w + '</div></div>'; };
     var grat = function (n) { return '            <div class="grat-item"><div class="grat-num">' + n + '</div><div class="grat-line"></div></div>\n'; };
     return '    <div class="lsc-close" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;">\n' +
@@ -18137,14 +18137,14 @@ ${extraStrip || ""}
       '          <div class="reflection-prompt" style="margin:4px 0 0;font-size:11.5px;">One thing to remember for tomorrow:</div>\n          ' + lscLines() + '\n        </div>\n' +
       '        <div class="card card-plain" style="padding:6px 12px;display:flex;flex-direction:column;overflow:hidden;">\n          ' + LSC_LABEL + "3 things I'm grateful for today</div>\n" +
       '          <div style="margin-top:4px;">\n' + grat(1) + grat(2) + grat(3) + '          </div>\n          ' + LSC_RULED + '\n        </div>\n      </div>\n' +
-      '      <div style="flex-shrink:0;">\n        <div class="slabel">Skill self-check — now you\'ve done them, circle one for each</div>\n        ' + lscTable(names) + '\n      </div>\n    </div>';
+      '      <div style="flex-shrink:0;">\n        <div class="slabel">Skill self-check — now you\'ve done them, circle one for each</div>\n        ' + lscTable(names, tight) + '\n      </div>\n    </div>';
   }
   // one line always, and as many more (20px apart) as the day leaves room for
   function lscLines() { return '<div class="write-line" style="height:16px;margin:0;flex-shrink:0;"></div>' + LSC_RULED; }
   var lscDay0 = lnDailyPage, lscEow0 = lnEndOfWeekPage;
   lnDailyPage = function (dayName, dateStr, weekNum, config, daySubjects) {
     var h = lscDay0.apply(this, arguments), names = lscNames(daySubjects), a = h.indexOf(LSC_OPEN), b = h.indexOf(LSC_END);
-    return !names.length || a < 0 || b < a ? h : h.slice(0, a) + lscCloseHtml(names) + h.slice(b);
+    return !names.length || a < 0 || b < a ? h : h.slice(0, a) + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
   };
   lnEndOfWeekPage = function (weekNum, weekDates, config, skillSubjects) {
     var h = lscEow0.apply(this, arguments), names = lscWeekNames(LSC_WK), old = lnSkillTable(skillSubjects);
