@@ -155,6 +155,12 @@ The original header of `// NSLADLVL_START` (15 lines, verbatim):
 //     the stage's level — the same as Mom picking a new level by hand. At or above it → the place carries on, untouched.
 ```
 
+## ELROOM (2026-12-28) — ✍️ Ellis's daily page gives its spare room to the writing lines
+- Found while checking the pages Adrienne put in with "Put both in". Not something she asked for, so it waits for her yes.
+- Measured in Chrome over 125 days with his question banks, extra pages and the look back box: 9 subjects left 42 to 186 px empty, 12 left 23 to 167. With 15 or 16 the Tuesday page (the capital-letters question is the tallest) ran 15 px over.
+- "Write your own sentence" and the two debrief lines grow with the room left (`flex:1 1 0`, old size as the least; `background-repeat: round` keeps ruled lines whole). The debrief stops at 190 px. 13 or more subjects: the mission check goes three across. After: 9 and 16 subjects, no day cut and no name cut.
+- `notebooks.js` `// ELROOM_START … // ELROOM_END`, just before LOOKBACK (which wraps it and still finds its own spots). Test `test_el_room.js`; `test_fixtures/el_room_out.js` gives the older file back.
+
 ## NB_COUNTPIC
 
 The original header of `// NB_COUNTPIC_START` (6 lines, verbatim):
@@ -1990,3 +1996,27 @@ in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
   `since`, `bt`. One update at a time, never in dry run. A grown-up's tap is trusted: on the tablet a child could tap the word too, but a tap
   only ever leads to a question for Mom.
 - To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.
+
+## READCHECK
+**The reading check: finds the level a child reads at, not the grade, and a child sees only a level name** (Adrienne 2026-12-28: "finding out
+where a kid's level is, like doing an assessment, so that way it's not limited to just a grade … Let them read and then say, go a little
+higher, go a little lower"; asked if a child should see just a level name, and only she the grade: "Just the level name").
+- **Where:** Notebook tab ▸ Ladders ▸ Reading passages ▸ 🔎 Find the reading level (Mom mode). It took the place of 🖨 Print placement for reading.
+- **How it goes:** starts one level below where the child is (Mom can change it). The child reads a short page out loud and answers 3 or 4
+  questions; a grown-up taps how many words were hard. Easy goes up a level, Hard goes down, and a level is believed after two pages, one story
+  and one facts. Never more than 6 pages. From a 1st-grade start, ten words come first; fewer than 7 read = no level yet.
+- **From research:** 5 in 100 words or fewer is easy and more than 10 in 100 is too hard, with questions (informal reading inventories); two
+  passages, not one (Burns 2015: one passage and another agree on a child's level only about 70 times in 100); three times a year (DIBELS,
+  Acadience). **Our own picks:** starting one below, the 6-page stop, the ten words and the 7, which step a result lands on.
+- **How sure:** in test_reading_check.js's pretend children it lands within one level 97 to 99 times in 100. No real child has been timed or
+  checked against a paid test. So the last screen says it can be off by a level, and Mom can change it there.
+- **Its pages** (`ladders/reading_check.json`, sources in LADDER_READING_SOURCES.md) are never the notebook's. Two forms; a second check uses the other.
+- **Paper:** a stack of eight pages around the start (plus the ten words from 1st grade), each with a letter that says nothing about its level,
+  and one page for the grown-up. The app says which letter is next.
+- **Level names** (notebooks.js READCHECK, `RK_NAMES`): every reading page a child gets, printed or on the tablet, says "Falcon level" and no grade
+  or step. The grown-up's answer page has the grade and the name. A child reading below the notebook's grade keeps that grade's print size (`gl`).
+- **Saved** on `notebookSettings/<kid>/ladders/reading`: `chk` {ts,d,at,f,n,s,w}, `was` (the check before), `chkNow` (stopped part way), and the
+  level itself (`lv`, `at`). All through `rsWrite`, only in Mom mode.
+- **A new family's set-up:** it would fit after the notebooks are picked and before the first one is made, with "Skip, use the grade". Not built.
+- 2nd, 3rd, 5th and 7th–8th have few notebook passages (31, 11, 11, 11), so a child who lands there meets them again sooner. The last screen says so.
+- Tests: `test_reading_check.js`. Older tests take it out with `test_fixtures/reading_check_out.js` (through `read_steps_out.js`).

@@ -9854,6 +9854,17 @@
     var o = function (n) { n = parseInt(n, 10); return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); };
     return (m[2] ? o(m[1]) + "–" + o(m[2]) : o(m[1])) + " grade";
   }
+  // READCHECK_START — 🔎 the level's name (Adrienne 2026-12-28: "finding out where a kid's level is … so that way it's not limited to just a
+  // grade"; asked if a child should see just a level name, and only she the grade it matches: "Just the level name"). A child's reading
+  // pages, printed or on the tablet, never say a grade: they say "Falcon level". One name a step, in no order a child could rank; the
+  // grown-up's answer page has the grade beside it. The check that finds the level is index.html READCHECK.
+  //  • ctx.ladders.reading.gl = the notebook's own grade: a child reading below it gets no bigger print than that grade's children (rkTier).
+  var RK_NAMES = { g1: ["Fox", "Hawk", "Seal"], g2: ["Otter", "Crane", "Lynx"], g3: ["Badger", "Raven", "Dolphin"], g4: ["Falcon", "Beaver", "Heron"],
+    g5: ["Moose", "Osprey", "Bobcat"], g6: ["Bison", "Puffin", "Panther"], g78: ["Condor", "Narwhal", "Jaguar"] };
+  function rkName(lv, st) { var n = RK_NAMES[lv]; return n ? n[(st || 1) - 1] + " level" : ""; }
+  function rkLab(x) { return rkName(x.lv, x.st) || x.label || ""; }
+  function rkTier(x, t) { var g = x.gl ? Math.min(LR_TIER[x.gl] || 0, 4) : 0; return Math.max(t, g); }
+  // READCHECK_END
   // READSTEP_START — 🪜 small steps inside a grade for the reading passages (Adrienne 2026-12-27: "is there a way to help move up that
   // number slowly? … maybe they need to stay on that level a little longer … give them a lot more at a certain level, or go back down a
   // level and then give them more at that level"; "Write the rest" to 24 passages a step). A level of ladders/read_and_answer.json may
@@ -10430,6 +10441,7 @@
   var NB_LADDERS = { kinds: LADDER_KINDS, perWeek: LADDER_PER_WEEK, defaultLevel: ladderDefaultLevel, word: ladWord, track: ladTrack,
     levels: ladderLevels, where: ladderWhere, next: ladderNext, placementPair: ladderPlacementPair, placementPages: ladderPlacementPages,
     placementDoc: ladderPlacementDoc,
+    levelName: rkName,   // 🔎 READCHECK: "Falcon level", what a child's reading pages say
     view: function (track, state, wk) { return rsView(track, state || {}, wk == null ? null : ladInt(String(wk).replace(/\D/g, ""))).track; } };   // 🪜 READSTEP: the lists as that week walks them
   NB_LADDERS.list = function (track, lv, opt) { return track && track.levels[lv] ? ladList(track, lv, !!opt) : []; };   // 🎛 NBADJUST4: a level's items (Mom's Advanced adjust)
   NB_LADDERS.readDays = function (days, saved) { return lrDays(days, saved); };   // 🎛 NBADJUST4: which school days get a reading page
@@ -20904,7 +20916,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var on = lrDays(days, r.days), items = r.next.items.filter(function (x) { return x && x.item && x.item.text; });
     var n = Math.min(on.length, items.length), pages = [];
     if (!n || items.length !== r.next.items.length) return null;   // a passage of the wrong shape → print none rather than a broken page
-    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (items[i].st && ctx.nbPageTags && !ctx.nbDayOrder) ? Object.assign({}, items[i], { tab: true }) : items[i] });   // 🪜 READSTEP: tab = the tablet copy (🖨 Print days asks for the tags too, and for day order: that is paper)
+    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (r.gl || (items[i].st && ctx.nbPageTags && !ctx.nbDayOrder)) ? Object.assign({}, items[i], (items[i].st && ctx.nbPageTags && !ctx.nbDayOrder) ? { tab: true } : {}, r.gl ? { gl: r.gl } : {}) : items[i] });   // 🪜 READSTEP: tab = the tablet copy (🖨 Print days asks for the tags too, and for day order: that is paper)
     return { pages: pages, cursor: r.next.cursor ? Object.assign({}, r.next.cursor, { adv: n }) : null };
   }
   // Type sizes by level: big for the youngest readers, smaller as passages and questions get longer (measured in
@@ -20978,18 +20990,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // The child's page. x = the engine's item; the kid-facing words are short enough for a 1st grader to read alone.
   function lrPage(wn, day, dateStr, x) {
-    var p = x.item || {}, qs = Array.isArray(p.q) ? p.q : [], lv = x.lv || p.lv || "", t = lrTier(lv, p);
+    var p = x.item || {}, qs = Array.isArray(p.q) ? p.q : [], lv = x.lv || p.lv || "", t = rkTier(x, lrTier(lv, p));   // 🔎 READCHECK
     var how = t <= 2 ? "Read it. Then circle the best answer." : "Read the passage. Then read each question and circle the letter of the best answer.";
     var tx = lrText(p, t);
     return '<div class="page-label">Read and Answer — ' + cap(day) + '</div>\n<div class="page">\n' +
-      luStdHeader("Read and Answer · " + lrEsc(x.label || "") + " reading", cap(day) + " — Read and answer", "read it · think · circle", cap(day), lrEsc(dateStr), "📖 I can read!") +
+      luStdHeader("Read and Answer · " + lrEsc(rkLab(x)), cap(day) + " — Read and answer", "read it · think · circle", cap(day), lrEsc(dateStr), "📖 I can read!") +
       '\n<div class="body lr-body lr-t' + t + '">\n' +
       '  <div class="lr-how">📖 ' + how + '</div>\n' +
       '  <div class="lr-psg"><div class="lr-title">' + lrEsc(p.title) + '</div><div class="lr-text' + (tx.two ? " lr-two" : "") + '">' + tx.html + '</div></div>\n' +
       '  <div class="lr-qs"' + rsAttr(x) + '>' + qs.map(function (q, i) {
         return '<div class="lr-q"><div class="lr-stem"><span class="lr-n">' + (i + 1) + '</span><span>' + lrEsc(q && q.text) + '</span></div>' + lrChoices(q && q.c, t, x.st) + '</div>';
       }).join("\n") + '</div>\n' + rsStrip(x, "lu") +
-      '</div>\n' + luFooter("Read and Answer", "Week " + wn + " · " + lrEsc(x.label || "") + rsFoot(x) + " · passage " + x.num + " of " + x.of) + '\n</div>';
+      '</div>\n' + luFooter("Read and Answer", "Week " + wn + " · " + lrEsc(rkLab(x)) + " · passage " + x.num + " of " + x.of) + '\n</div>';
   }
   // The grown-up's page: for each reading page — the day, title and level, each question's right letter + the right
   // choice's words, and the why line (the words in the passage that prove it).
@@ -21002,7 +21014,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
           lrWfMark(pg, q) +   // LR_WFMARK: "✍ written first" after the answer of a question that printed write-first this week
           '<div class="lr-why">' + lrEsc(q.why) + '</div></div></div>';
       }).join("\n");
-      return '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + rsFoot(pg.x) + ' · passage ' + pg.x.num + ' of ' + pg.x.of + '</div>\n' +
+      return '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + rsFoot(pg.x) + ' · passage ' + pg.x.num + ' of ' + pg.x.of + ' · the page says ' + lrEsc(rkLab(pg.x)) + '</div>\n' +
         '    <div class="key-body">' + rows + '</div>\n  </div>';
     }).join("\n");
     return '<div class="page-label">Teaching Companion — Read and Answer · answers</div>\n<div class="page">\n' +
@@ -21059,7 +21071,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       "--lu-pink": "var(--tf-red)", "--ink": "{{el:ink}}", "--muted": "{{el:lrMuted}}" }, font: "'Nunito',sans-serif", line: "{{el:silver}}",
       page: function (o) {
         return '<!-- READ AND ANSWER' + (o.mode === "back" ? " (BACK)" : "") + ': ' + o.day.toUpperCase() + ' -->\n<div class="page">\n' +
-          ellHeader("Read and Answer · " + o.lab + " reading", "<span class='hl'>" + o.day.toUpperCase() + "</span> —", o.mode === "back" ? "Check" : "Read and answer", "Week", ellPad2(o.wn), lrEsc(o.date)) +
+          ellHeader("Read and Answer · " + o.lab, "<span class='hl'>" + o.day.toUpperCase() + "</span> —", o.mode === "back" ? "Check" : "Read and answer", "Week", ellPad2(o.wn), lrEsc(o.date)) +
           '\n<div class="page-body ' + o.cls + '">\n' + o.body + '</div>\n' + ellFooter("Read and Answer · " + cap(o.day), o.foot) + '\n</div>';
       },
       parent: function (o) {
@@ -21070,7 +21082,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       "--lu-pink": "var(--green-mid)", "--ink": "var(--ink)", "--muted": "var(--muted)" }, font: "'Fraunces',serif", line: "{{ln:pcLine}}",
       page: function (o) {
         return '<div class="page-label">Read and Answer — ' + cap(o.day) + (o.mode === "back" ? " (back)" : "") + '</div>\n<div class="page">\n\n  <div class="header">\n    <div>\n' +
-          '      <div class="header-eyebrow">Read and Answer · ' + o.lab + ' reading</div>\n      <div class="header-name">' + o.title + '</div>\n' +
+          '      <div class="header-eyebrow">Read and Answer · ' + o.lab + '</div>\n      <div class="header-name">' + o.title + '</div>\n' +
           '      <div class="header-sub">' + (o.mode === "back" ? "check · circle" : "read · think · answer") + '</div>\n    </div>\n    <div class="header-right">\n' +
           '      <div class="header-week">' + cap(o.day) + '</div>\n      <div class="header-date">' + lrEsc(o.date) + '</div>\n    </div>\n  </div>\n  <div class="accent-bar"></div>\n\n' +
           '  <div class="body ' + o.cls + '">\n' + o.body + '  </div>\n\n  <div class="footer">\n    <div class="footer-txt">Read and Answer · ' + cap(o.day) + '</div>\n' +
@@ -21088,7 +21100,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     lu: { line: "{{lu:lilac}}",
       page: function (o) {
         return '<div class="page-label">Read and Answer — ' + cap(o.day) + (o.mode === "back" ? " (back)" : "") + '</div>\n<div class="page">\n' +
-          luStdHeader("Read and Answer · " + o.lab + " reading", o.title, o.mode === "back" ? "check · circle" : "read it · think · write", cap(o.day), lrEsc(o.date), "📖 I can read!") +
+          luStdHeader("Read and Answer · " + o.lab, o.title, o.mode === "back" ? "check · circle" : "read it · think · write", cap(o.day), lrEsc(o.date), "📖 I can read!") +
           '\n<div class="body ' + o.cls + '">\n' + o.body + '</div>\n' + luFooter("Read and Answer", o.foot) + '\n</div>';
       },
       pad: function () {
@@ -21130,10 +21142,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }).join("\n") + '</div>\n' + (wf ? "" : rsStrip(x, k));   // 🪜 READSTEP
   }
   function lr3Page(look, day, x, mode) {
-    var p = x.item || {}, t = rsTier(x, lrTier(x.lv || p.lv || "", p), mode), lab = lrEsc(x.label || "");
+    var p = x.item || {}, t = rkTier(x, rsTier(x, lrTier(x.lv || p.lv || "", p), mode)), lab = lrEsc(rkLab(x));   // 🔎 READCHECK
     return LR3_LOOKS[look.k].page({ mode: mode, day: day, date: (look.dates || {})[day] || "", wn: look.wn, lab: lab, emoji: look.emoji,
       title: cap(day) + (mode === "back" ? " — check your answers" : " — Read and answer"), cls: "lr-body lr-t" + t + (mode === "plain" ? "" : " lr-wf"),
-      body: lr3Body(p, t, mode, x, look.k), foot: "Week " + look.wn + " · " + lab + rsFoot(x) + " · passage " + x.num + " of " + x.of });
+      body: lr3Body(p, t, mode, x, look.k), foot: "Week " + look.wn + " · " + lab + " · passage " + x.num + " of " + x.of });
   }
   function lr3Pages(html) { return (String(html).match(/<div class="page"[ >]/g) || []).length; }
   // Push this day's reading page(s) onto the notebook's page list. A write-first page and its back share a sheet: when the
@@ -21190,7 +21202,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         return '<div class="key-row"><div class="key-label" style="min-width:16px;">' + (i + 1) + '.</div><div><span class="key-ans">' + lrEsc(q.ans) + ' — ' + lrEsc(word) + '</span>' +
           ((pg.wf && lr3Flagged(q)) ? ' <span class="lr-kwf">✍ written first</span>' : '') + '<div class="lr-why">' + lrEsc(q.why) + '</div></div></div>';
       }).join("\n");
-      return '  <div style="flex-shrink:0;">\n    <div class="lr-khead">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + rsFoot(pg.x) + ' · passage ' + pg.x.num + ' of ' + pg.x.of +
+      return '  <div style="flex-shrink:0;">\n    <div class="lr-khead">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + rsFoot(pg.x) + ' · passage ' + pg.x.num + ' of ' + pg.x.of + ' · the page says ' + lrEsc(rkLab(pg.x)) +
         (pg.wf ? ' · write-first day' : '') + '</div>\n    <div>' + rows + '</div>\n  </div>';
     }).join("\n");
     var any = w.pages.some(function (pg) { return pg.wf; });
@@ -21394,7 +21406,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     font: "'Fraunces',serif", line: SL_T.GL,
     page: function (o) {
       return '<div class="page-label">Read and Answer — ' + cap(o.day) + (o.mode === "back" ? " (back)" : "") + '</div>\n<div class="page">\n' +
-        slHead("Read and Answer · " + o.lab + " reading", o.title, cap(o.day), lrEsc(o.date)) +
+        slHead("Read and Answer · " + o.lab, o.title, cap(o.day), lrEsc(o.date)) +
         '\n<div class="body sl-b ' + o.cls + '">\n' + o.body + '</div>\n' + slFoot("Read and Answer · " + cap(o.day), o.foot) + '\n</div>';
     },
     parent: function (o) {
@@ -26815,6 +26827,35 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   })();
   // MISSBACK_END
+
+  // ELROOM_START — ✍️ Ellis's daily page gives its spare room to the writing lines (2026-12-28, found while checking the pages Adrienne put in
+  //   with "Put both in"; NOT asked for by her yet, waits for her yes). Measured in a real browser on 125 days with his question banks, extra
+  //   pages, the look back box: 9 subjects left 42 to 186 px empty at the bottom, while "Write your own sentence" and the two debrief
+  //   questions had one tight line each. Now those three grow with the room that day has (whole ruled lines, never a part of one) and are
+  //   exactly their old size when there is none. 13 or more subjects: "How hard was each mission?" goes three across, because with 15 and the
+  //   look back box a Tuesday ran 15 px over the page. Questions, words and answers are not touched. Test: test_el_room.js.
+  if (typeof ellDailyPage === "function") { var elr0 = ellDailyPage;
+    ellDailyPage = function () {
+      var h = elr0.apply(this, arguments);
+      var rule = function (least) { return "height:auto;min-height:" + least + "px;flex:1 1 0;margin-bottom:1px;border-bottom:0;background:linear-gradient(to top,{{el:red@0.28}} 1px,transparent 1px) 0 0/100% 28px repeat round;"; };
+      var swap = function (a, b) { if (h.split(a).length === 2) { h = h.replace(a, function () { return b; }); return true; } return false; };
+      if (swap('<div class="write-line" style="margin-top:4px;"></div>', '<div class="write-line" style="margin-top:4px;' + rule(22) + '"></div>'))
+        swap('<div class="card card-word">', '<div class="card card-word" style="flex:1 1 auto;display:flex;flex-direction:column;">');
+      var at = h.indexOf('🧠 Mission Debrief'), g = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">\n      <div>', s = at < 0 ? -1 : h.lastIndexOf(g, at);
+      if (s >= 0) {
+        var top = h.slice(0, s), low = h.slice(s);
+        low = low.replace(g, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 0 auto;max-height:190px;">\n      <div style="display:flex;flex-direction:column;">')
+          .replace('<div class="card card-sub" style="padding:4px 8px;">', '<div class="card card-sub" style="padding:4px 8px;flex:1 1 auto;display:flex;flex-direction:column;">')
+          .split('<div class="write-line" style="height:14px;"></div>').join('<div class="write-line" style="' + rule(14) + '"></div>');
+        if (top.split('class="sc-item"').length - 1 > 12) {
+          var w = top.lastIndexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">');
+          if (w >= 0) top = top.slice(0, w) + top.slice(w).replace('grid-template-columns:1fr 1fr;', 'grid-template-columns:0.5fr 1fr;').replace('<div class="sc-grid">', '<div class="sc-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">');
+        }
+        h = top + low;
+      }
+      return h;
+    }; }
+  // ELROOM_END
 
   // LOOKBACK_START — 🔁 the daily "Look back" box: a few quick questions a day from the child's own cards, so old skills keep coming
   // back while the weekly pages stay for new ones (Adrienne 2026-12-27: "making notebooks more of a spiral type review … where that
