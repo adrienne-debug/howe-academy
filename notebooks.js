@@ -28143,7 +28143,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       body = body.replace(/^<div style="/, '<div style="zoom:' + Z + ';').replace(/padding:11px 30px 9px;/, "padding:9px 26px 7px;");
       if (Z === 1.3) body = body.replace(/padding:5px 0;(?="><span style="width:16px)/g, "padding:8px 0;").replace(/flex:1;min-height:0;(">\s*<div[^>]*>[^<]*Making Change)/, "flex:1;min-height:0;display:flex;flex-direction:column;$1").replace(/(for borrowing\)\.<\/div>)/, '$1<div style="flex:1;min-height:0;position:relative;overflow:hidden;margin-top:6px;">' + trlRuled(d, 1) + "</div>");
     }
-    var kind = trlPageKind(title); if (!kind) return body;
+    var kind = trlPageKind(title); if (!kind || d.pk || d.grade < 1) return body;   // Pre-K and Kindergarten: their pages are full, and lines to write on aren't for them
     var at = 0, end = body.length, open, inner, kids, i, flex = function (o) { return (/(?:^|[;"])\s*flex:\s*([\d.]+)/.exec(o) || ["", "0"])[1] > 0; };
     for (i = 0; i < 3; i++) {
       open = trlOpen(body.slice(at, end)); inner = body.slice(at + open.length, end - 6); kids = trlSplit(inner).filter(function (x) { return !/^<style/.test(x); });
@@ -28193,7 +28193,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       rows.push({ c: [card(s, " tkw")], g: 0 });
     });
     if (first || todo) rows.unshift({ c: [{ h: '<div class="tc tk tk1">', b: first + todo }], g: 0 });
-    var html = rows.map(function (r, i) { var last = i === rows.length - 1, odd = i % 2 === 1 && !last && !d.skin; return '<div class="tr' + (odd ? " tro" : "") + (i ? "" : " tr1") + (last ? " trz" : "") + '" style="flex:' + (r.g || 0) + ' 0 auto;">' + r.c.map(function (c, j) { var b = !last && (odd ? j === r.c.length - 1 : j === 0); return c.h + (b ? '<div class="tn">' + (++num) + '</div>' : "") + c.b + '</div>'; }).join("") + '</div>'; }).join("\n");
+    var tens = function (h) {   // a teen number has two ten frames: ten on top, the extra ones under it, so the words beside them stay in the box
+      var a = h.indexOf('<div class="ten-frame">'), z = h.indexOf('<span class="lab"', a); if (a < 0 || z < 0 || h.indexOf('<div class="ten-frame">', a + 9) < 0 || h.indexOf('<div class="ten-frame">', a + 9) > z) return h;
+      return h.slice(0, a) + '<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">' + h.slice(a, z).replace(/width:28px;height:28px;font-size:18px;/g, "width:24px;height:24px;font-size:15px;") + '</div>' + h.slice(z);
+    };
+    var html = rows.map(function (r, i) { var last = i === rows.length - 1, odd = i % 2 === 1 && !last && !d.skin; return '<div class="tr' + (odd ? " tro" : "") + (i ? "" : " tr1") + (last ? " trz" : "") + '" style="flex:' + (r.g || 0) + ' 0 auto;">' + r.c.map(function (c, j) { var b = !last && (odd ? j === r.c.length - 1 : j === 0); return c.h + (b ? '<div class="tn">' + (++num) + '</div>' : "") + tens(c.b) + '</div>'; }).join("") + '</div>'; }).join("\n");
     return open.replace(/class="page([^"]*)"/, 'class="page$1 trl trl-y trl-full trl-k' + (d.ink ? " trl-ink" : "") + '"') + trlSvg(816, 1056, trlBg(d, 0.76), "position:absolute;left:0;top:0;") +
       (d.skin ? d.skin.head(d, { k: 0.76, day: trlEsc(day), date: dt ? dt[1] : "", when: trlEsc([day, dt ? dt[1] : ""].filter(Boolean).join(", ")), wk: d.n || "", pg: "" }) : '<div class="tt0"><div class="tnm" style="font-size:44px;">' + trlEsc(d.name) + (/s$/i.test(d.name) ? "’" : "’s") + '</div><div class="tti">' + trlEsc(d.names.title) + '</div><div class="twh">' + trlEsc([day, dt ? dt[1] : ""].filter(Boolean).join(", ")) + '<span>With a grown-up</span></div></div>') + '<div class="body trl-b">' + html + '</div></div>';
   }
