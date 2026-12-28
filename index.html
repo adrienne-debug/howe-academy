@@ -13042,7 +13042,7 @@ function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBag
 function evHoldMins(time,end){ const s=evMin(time), e=evMin(end); return (s!=null&&e!=null&&e>s)?e-s:null; }
 function evHeld(e){ const s=(e&&e.hold===true&&!e.pending)?evMin(e.time):null, n=(s==null)?0:+e.mins; return (n>0&&s+n<=1440)?[s,s+n]:null; }   // → [start,end] minutes, or null
 function evEndTxt(e){ const s=evMin(e.time), n=+e.mins; return (s!=null&&n>0&&s+n<=1440)?'–'+fromMin(s+n)+(evHeld(e)?' ⏰':''):''; }
-function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo==="function"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof momAwayKid==="function") momAwayKid(kid,iso).forEach(w=>out.push(w)); return out; }   // 👩 MOMAWAY: a child's own weekly time
+function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo==="function"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof momAwayKid==="function") momAwayKid(kid,iso).forEach(w=>out.push(w)); if(iso&&typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } return out; }   // 🧑 SITLATE
 // a packer ctx with this date's held blocks added to busy (copy-on-write; no held block → the very same ctx)
 function evHoldCtx(ctx,iso){ let busy=null; ROSTER.forEach(k=>{ evHoldFor(k,iso).forEach(w=>{ if(!busy){ busy={}; for(const x in (ctx.busy||{})) busy[x]=ctx.busy[x].slice(); } (busy[k]=busy[k]||[]).push({s:w[0],e:w[1]}); }); }); return busy?Object.assign({},ctx,{busy:busy}):ctx; }
 // minutes of the school window st–en (lunch aside) this kid is held that date — taken off the balancer's room
@@ -13097,6 +13097,7 @@ function momAwayOut(kid,iso,at){ const L=momAwayKid(kid,iso); if(!L.length) retu
 function momAwayList(iso){ const out=[], dn=maDayName(iso); if(!dn) return out;
   maWeekly("mom",dn).forEach(w=>out.push(w));
   const all=calEvents(); for(const id in all){ const e=all[id]; if(!e||e.date!==iso||e.who!=="mom"||!maKidsGo(e)) continue; const w=evHeld(e); if(w) out.push({s:w[0],e:w[1],label:String(e.title||"")}); }
+  if(typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s) out.push({s:_s.w[0],e:_s.w[1],label:"Sitter"}); }   // 🧑 SITLATE
   return out.sort((x,y)=>x.s-y.s); }
 function momAwayWins(iso){ const out=[]; try{ momAwayList(iso).forEach(w=>{ const l=out[out.length-1]; if(l&&w.s<=l[1]) l[1]=Math.max(l[1],w.e); else out.push([w.s,w.e]); }); }catch(e){} return out; }
 function momAwayNow(){ try{ const n=new Date(), iso=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"), x=n.getHours()*60+n.getMinutes(); return momAwayWins(iso).find(w=>x>=w[0]&&x<w[1])||null; }catch(e){ return null; } }
@@ -13150,6 +13151,27 @@ function maFormRow(ex){ const w=(ex&&ex.who)||"family", on=maKidsGo(ex); return 
 function maFormWho(v){ const r=document.getElementById("cal-ev-go-row"); if(r) r.style.display=(v==="mom"||v==="dad")?"":"none"; }
 function maEntry(entry,was){ const el=document.getElementById("cal-ev-go"); if(entry.hold!==true||!(entry.who==="mom"||entry.who==="dad")) return entry; if(!el||!momHere()){ if(was&&was.kids==="go") entry.kids="go"; } else if(el.checked) entry.kids="go"; return entry; }
 // MOMAWAY_END
+// SITLATE_START — 🧑 a sitter who comes AFTER school has begun (1:00 to 4:00). Until now every sitter day was read as "Mom is back at the
+// end": nobody with the sitter, and no lesson that needs Mom, started before 4:00, though she was home all morning. When the sitter
+// comes at least SIT_ROOM minutes after that day's school start, her hours are a WINDOW: school goes on before and after them.
+//   children marked "with the sitter" → a held block for them (evHoldFor) · Mom → away (momAwayList), like her own hours
+// A sitter who is there when school starts → exactly as before (start when Mom is back). Nothing new is stored: the hours are the
+// ones a week already carries (week<N>/babysitter hours + mom_return; weekConfig/<n>/babysitter while a week is being built).
+const SIT_ROOM=30;
+let _sitGen=null;   // while a week is being built: {map,kids} — the week being built, not the one on the board
+function sitLate(st,s,e){ return (st!=null&&s!=null&&e!=null&&!isNaN(st)&&!isNaN(s)&&!isNaN(e)&&s-st>=SIT_ROOM&&e>s)?[s,e]:null; }
+function sitDayStart(dn,iso){ try{ const u=dtUsual(dn).s; return (typeof dtSM==="function")?dtSM(dn,u,iso):u; }catch(e){ return null; } }
+// the board's own node: that day's hours when the sitter comes late → [start,end], else null
+function sitBoardWin(dn,iso){ const m=(typeof weekData!=="undefined"&&weekData&&weekData.babysitter)||null; if(!m||!Array.isArray(m.days)||m.days.indexOf(dn)<0) return null;
+  const h=String(m["hours_"+dn]||m.hours||"").split(" - "); return sitLate(sitDayStart(dn,iso),evMin(h[0]),evMin(m["mom_return_"+dn]||m.mom_return||h[1])); }
+// a DATE's window and who is with the sitter → {w:[s,e],kids} or null (a date that is not on the board's week, or being built → null)
+function sitLateOn(iso){ try{ const dn=maDayName(iso); if(!dn) return null;
+  if(_sitGen){ const v=(_sitGen.map||{})[dn]; if(!v) return null; const n=gwNormSitter(v), w=sitLate(_sitGen.st!=null?_sitGen.st:sitDayStart(dn,iso),toMin(n.start),toMin(n.end)); return w?{w:w,kids:_sitGen.kids||[]}:null; }
+  if(typeof routineDateISO!=="function"||routineDateISO(dn)!==iso) return null;
+  const w=sitBoardWin(dn,iso); if(!w) return null; const m=weekData.babysitter; return {w:w,kids:m.withSitter||(typeof rulesData!=="undefined"&&rulesData&&rulesData.withSitter)||[]}; }catch(e){ return null; } }
+// for the readers that hold "when Mom is back" as the day's start: 0 on a late-sitter day (its window does the work), else as given
+function sitBack(dn,min){ try{ return (min&&sitBoardWin(dn,(typeof routineDateISO==="function")?routineDateISO(dn):null))?0:min; }catch(e){ return min; } }
+// SITLATE_END
 function renderWeekPeek(el){
   if(!el){el=document.getElementById("content");if(!el)return;}
   const wn=currWeekNum()+1, r=(typeof gwWeekDateRange==="function")?gwWeekDateRange(wn):null;
@@ -56279,7 +56301,7 @@ function cascadeIntraWeek(sweepTodayElapsed){/*OLDSAFE*/if(typeof osEchoNow==="f
         // does). Days without it keep their workflow-ordered layout untouched.
         if(!openAll.some(t=>toMin(t.time)+(t.dur||20)>dEndR)) continue;
         const isSit=_rmag.days&&_rmag.days.includes(dn);
-        const sitRet=isSit?toMin(_rmag["mom_return_"+dn]||_rmag.mom_return||"2:00 PM"):0;
+        const sitRet=isSit?sitBack(dn,toMin(_rmag["mom_return_"+dn]||_rmag.mom_return||"2:00 PM")):0;   // 🧑 SITLATE
         const kidStart={}; if(isSit) _rsitKids.forEach(k=>{ kidStart[k]=sitRet; });
         if(typeof coopApplyStart==="function") coopApplyStart(kidStart,_cascDate(dn)); // 🏫 timed co-op: home at its end
         const ctx={start:toMin(ov.start||_rsd.defaultStart||"10:00 AM"),
@@ -56334,7 +56356,7 @@ function cascadeIntraWeek(sweepTodayElapsed){/*OLDSAFE*/if(typeof osEchoNow==="f
     if(cs){for(const sk in cs){if((cs[sk].rules||"").includes("first")){const lbl=(cs[sk].label||sk.replace(/_/g," ")).toLowerCase();if(title.includes(lbl)) return -1;}}}
     const kidWf=wf[t.who];
     if(!kidWf) return 500;
-    const useSitter=!!(mag.days&&mag.days.indexOf(dn)>=0);
+    const useSitter=!!(mag.days&&mag.days.indexOf(dn)>=0&&sitBack(dn,1));   // 🧑 SITLATE
     const steps=(useSitter?kidWf.babysitter:kidWf.normal)||kidWf.normal||[];
     const subj=taskSubject(t).toLowerCase();
     // Subject-name match first
@@ -56478,7 +56500,7 @@ function cascadeIntraWeek(sweepTodayElapsed){/*OLDSAFE*/if(typeof osEchoNow==="f
     const lunchS=_dw?_dw.ls:toMin(sdOv.lunchStart||sd.lunchStart||"1:00 PM");
     const lunchE=_dw?_dw.le:toMin(sdOv.lunchEnd||sd.lunchEnd||"2:00 PM");
     const isSitterDay=mag.days&&mag.days.includes(dn);
-    const sitterReturn=isSitterDay?toMin(mag["mom_return_"+dn]||mag.mom_return||"2:00 PM"):0;
+    const sitterReturn=isSitterDay?sitBack(dn,toMin(mag["mom_return_"+dn]||mag.mom_return||"2:00 PM")):0;   // 🧑 SITLATE
     const dStr=_cascDate(dn);
     const offHere=t=>!!(dStr&&smapIsKidOff(t.who,dStr)); // holiday/vacation/kid-off → wait for a later day
     let tryHere=pool.filter(t=>!offHere(t)&&_prefIdx(t)<=di); // wait for the assigned day; overflow chains forward
@@ -112630,7 +112652,7 @@ function runDisplacement(){
     if(_isMorningNb(t)) return -1;
     const kidWf=wf[t.who];
     if(!kidWf) return 0;
-    const useSitter=!(opts&&opts.momBack)&&!!(weekData.babysitter&&weekData.babysitter.days&&weekData.babysitter.days.indexOf(d||t.day)>=0);
+    const useSitter=!(opts&&opts.momBack)&&!!(weekData.babysitter&&weekData.babysitter.days&&weekData.babysitter.days.indexOf(d||t.day)>=0&&sitBack(d||t.day,1));   // 🧑 SITLATE
     const steps=(useSitter?kidWf.babysitter:kidWf.normal)||kidWf.normal||[];
     const tier=taskTier(t);
     const subj=taskSubject(t).toLowerCase();
@@ -112719,7 +112741,7 @@ function runDisplacement(){
   function _momReturn(d){
     var mag=weekData.babysitter||{};
     if(!mag.days||mag.days.indexOf(d)<0) return 0;
-    return toMin(mag["mom_return_"+d]||mag.mom_return||"2:00 PM");
+    return sitBack(d,toMin(mag["mom_return_"+d]||mag.mom_return||"2:00 PM"));   // 🧑 SITLATE
   }
 
   // "Checked before the blockout started" — ahead-of-schedule tasks keep their
@@ -119009,7 +119031,8 @@ function gwWorkflowRank(kid, key, s, dayName, isSitterDay){
 function gwBuildDayTasks(kidAssignments,dayConfig,prefix,counter){
   const schoolStart=dayConfig.schoolStart;
   const momAvailable=dayConfig.momAvailable;
-  const isSitter=dayConfig.isSitter;
+  const _sitW=(dayConfig.isSitter&&dayConfig.dateStr&&typeof sitLate==="function")?sitLate(dayConfig.schoolStart,dayConfig.sitterStart,dayConfig.sitterEnd):null;   // 🧑 SITLATE: her hours are a window, below
+  const isSitter=dayConfig.isSitter&&!_sitW;
   const sitterStart=dayConfig.sitterStart;
   const sitterEnd=dayConfig.sitterEnd;
   const withSitter=dayConfig.withSitter||[];
@@ -119133,8 +119156,10 @@ function gwBuildDayTasks(kidAssignments,dayConfig,prefix,counter){
     if(_ln&&_ln!=="paper") (fxLaneBusy[_ln]=fxLaneBusy[_ln]||[]).push({s:w.s,e:w.e});
   });
 
+  if(dayConfig.dateStr&&typeof sitLate==="function"){ _sitGen={map:{},kids:withSitter,st:dayConfig.schoolStart}; if(_sitW) _sitGen.map[dayName]={start:fromMin(_sitW[0]),end:fromMin(_sitW[1])}; }   // 🧑 SITLATE: the day being built, never the board's
   if(dayConfig.dateStr&&typeof evHoldFor==="function") KIDS.forEach(function(k){ evHoldFor(k,dayConfig.dateStr).forEach(function(w){ (fxBusy[k]=fxBusy[k]||[]).push({s:w[0],e:w[1]}); }); });   // ⏰ EVHOLD
   const _maW=(dayConfig.dateStr&&typeof momAwayWins==="function")?momAwayWins(dayConfig.dateStr).map(function(w){ return {s:w[0],e:w[1]}; }):[];   // 👩 MOMAWAY
+  if(typeof sitLate==="function") _sitGen=null;   // 🧑 SITLATE
   _maW.forEach(function(w){ fxMomBusy.push(w); });
   // 👨‍👩‍👧 Family time (FAMBLOCK): every member gets the block's cards at the block's own time — even a kid with no
   // subjects of his own yet (DeWalt's Caleb is in all three) — unless marked off or still at co-op. A window for
@@ -120720,7 +120745,9 @@ function generateWeek(config){
   let balanced=JSON.parse(JSON.stringify(dayData));
 
   // Auto-balance
+  if(typeof sitLate==="function") _sitGen={map:config.babysitter||config.maggie||{},kids:config.withSitter||[]};   // 🧑 SITLATE: the balancer's room
   balanced=gwAutoBalance(balanced,config.lateStart||{},config.skipDays||[],(typeof _todayStr==="function")?_todayStr():null);
+  if(typeof sitLate==="function") _sitGen=null;
 
   // Inject daily curriculum subjects (notebooks, drills) into every school day — reads from curriculum data
   const _WDAY_ABBR2={0:"Sun",1:"Mon",2:"Tue",3:"Wed",4:"Thu",5:"Fri",6:"Sat"};
