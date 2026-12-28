@@ -28403,6 +28403,55 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   };
   // NBTRAIL_END
 
+  // NBOWNREADY_START — 🏡 a child who has a notebook built just for them can move to the ready-made one, with the page designs (Adrienne
+  // 2026-12-28: "I'm not set on my kids' notebooks staying the same. I'm good with switching them to these as well."). The app says from
+  // which week (window.haNbReady, index.html NBOWNREADY): a week before it is still built from the child's own notebook, byte for byte,
+  // and taking the switch back brings that notebook back as it was. Nothing is changed for a child who has not moved.
+  //  • "Which notebook does this child get?" (nbGen, nbTypeKey, nbTypeChoices) is asked as if the child had none of their own, so the
+  //    ready-made one for the grade answers, with the same levels, look-backs and pages every other child on it has.
+  //  • A Pre-K child keeps his own notebook: it is the ready-made one already. Moving only lets it wear a design.
+  //  • What the ready-made one did not have and theirs do comes along: the pictures from the family's activity books on the Brain Break
+  //    pages (ctx.dotdot, coloring, symmetry, pattern, maze) and the paper dolls (ctx.dolls), each on a front with an empty back.
+  function nbReadyMade(kid, o) {
+    var r = o && o.readyMade; if (r === true || r === false) return r;
+    try { if (typeof window !== "undefined" && typeof window.haNbReady === "function") return window.haNbReady(kid, o && o.weekNum) === true; } catch (e) {}
+    return false;
+  }
+  function nbHasOwn(kid) { return Object.prototype.hasOwnProperty.call(GENERATORS, kid); }
+  function nbMoved(kid, o) { return nbHasOwn(kid) && !GENERATORS[kid].prek && nbReadyMade(kid, o); }
+  function nbMovedOpt(kid, o) {   // the same question for a name without a notebook of its own
+    var t = o && typeof o.notebookType === "string" ? o.notebookType : ""; if (!t) { try { t = window.haNbTypeOf(kid) || ""; } catch (e) { t = ""; } }
+    return Object.assign({}, o, { notebookType: t });
+  }
+  var nbGenOwn = nbGen, nbTypeKeyOwn = nbTypeKey, nbTypeChoicesOwn = nbTypeChoices, pkSpecOwn = pkSpec;
+  nbGen = function (kid, o) { return nbMoved(kid, o) ? nbGenOwn("~" + kid, nbMovedOpt(kid, o)) : nbGenOwn(kid, o); };
+  nbTypeKey = function (kid, o) { return nbMoved(kid, o) ? nbTypeKeyOwn("~" + kid, nbMovedOpt(kid, o)) : nbTypeKeyOwn(kid, o); };
+  nbTypeChoices = function (kid, o) { return nbMoved(kid, o) ? nbTypeChoicesOwn("~" + kid) : nbTypeChoicesOwn(kid); };
+  pkSpec = function (kid, ctx) {   // his own colors step aside for the design's
+    var s = pkSpecOwn(kid, ctx); return s && s.T && ctx && ctx.nbDesign && nbHasOwn(kid) && nbReadyMade(kid, ctx) ? Object.assign({}, s, { T: null }) : s;
+  };
+  // the pictures of the family's own activity books, in the place of the drawn puzzle of that day
+  var NBOWN_BB = [["dotdot", "Connect the dots", "Connect the dots. Then color your picture."], ["coloring", "Color me", "Color the picture any way you like."], ["symmetry", "Mirror pictures", "Finish the other half. Make it match, like a mirror."], ["maze", "Maze time", "Find your way through the maze."]];
+  if (typeof bbBreakPage === "function") { var bbBreakPageOwn = bbBreakPage; bbBreakPage = function (o, pos) {
+    var b = NBOWN_BB[pos], c = (o && o.ctx) || {}, img = o && o.band === "1-2" && b ? c[b[0]] : null; if (!img) return bbBreakPageOwn(o, pos);
+    var wd = cap(o.day), L = lbLv(o.band), two = b[0] === "symmetry" && c.pattern, pic = function (u, alt) { return '<div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;"><img src="' + luImgSrc(u) + '" style="max-width:100%;max-height:100%;object-fit:contain;" alt="' + alt + '"/></div>'; };
+    var say = function (t) { return '<div style="flex-shrink:0;font-size:' + (L.text + 1) + 'px;font-weight:700;color:' + LB_INK + ';line-height:1.4;margin-bottom:6px;">' + t + '</div>'; };
+    return lbPage(wd + " — Brain break", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "🧠 " + b[1], "Challenge " + (pos + 1), "Week " + o.wn, lbCard(say("✏️ " + b[2]) + pic(img, b[1]), true) + "\n" + (two ? lbCard(say("🔷 What comes next? Finish the pattern.") + pic(c.pattern, "Patterns"), true) + "\n" : ""), [lbEsc(o.name) + " · Brain Break", "Week " + o.wn + " · after " + wd]);
+  }; }
+  // the paper dolls, last in the book, and only the words and the picture on the page: they are for cutting out, so no design goes on them
+  if (typeof generate === "function") { var nbOwnGen0 = generate; generate = function (kid, ctx) {
+    var out = nbOwnGen0(kid, ctx), D = ctx && ctx.dolls; if (!out || !out.student || !D || !(D.doll || D.outfit) || !nbMoved(kid, ctx)) return out;
+    var lab = '<div class="page-label">Paper doll — cut out (blank on the back)</div>\n', blank = '<div class="page-label">Blank — back of a paper-doll page (leave empty so the doll cuts out clean)</div>\n<div class="page" style="background:#fff;"></div>', one = function (u, t) { return nbTag(ctx, lab + '<div class="page" style="display:flex;flex-direction:column;background:#fff;padding:0.3in;box-sizing:border-box;"><div style="flex-shrink:0;text-align:center;font-weight:700;font-size:14px;color:#374151;margin-bottom:6px;">✂️ ' + t + '</div><div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:center;"><img src="' + luImgSrc(u) + '" style="max-width:100%;max-height:100%;object-fit:contain;" alt="paper doll"/></div></div>', "week", "Paper doll") + "\n" + nbTag(ctx, blank, "week", "Blank page"); };
+    var n = (out.student.match(/<div class="page[ "]/g) || []).length, add = (n % 2 ? [nbTag(ctx, blank, "week", "Blank page")] : []).concat(D.doll ? [one(D.doll, "Cut out the doll")] : [], D.outfit ? [one(D.outfit, "Cut out the outfit")] : []).join("\n"), at = out.student.lastIndexOf("</body>");
+    return at < 0 ? out : Object.assign({}, out, { student: out.student.slice(0, at) + add + "\n" + out.student.slice(at) });
+  }; }
+  // can this child move? the ready-made notebook for a grade: "lib12" …, "pk" for a Pre-K child with his own notebook, "" when there is none
+  function nbReadyFor(kid, grade) {
+    if (!nbHasOwn(kid)) return ""; if (GENERATORS[kid].prek) return "pk";
+    var b = lbBandOf(grade), T = (typeof NB_TYPES === "object" && NB_TYPES) || {}; return Object.keys(LB_TYPES).filter(function (k) { return T[k] && LB_TYPES[k].band === b; })[0] || "";
+  }
+  // NBOWNREADY_END
+
   window.HoweNotebooks = {
     version: "1-julian",
     fontsOk: FONTS_OK,
@@ -28410,6 +28459,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     GENERATORS: GENERATORS,
     extraPageCatalog: EXTRA_PAGE_CATALOG,
     themes: NB_THEMES,                  // PREKTHEME: notebook looks any kid can be given (Family record notebookTheme)
+    readyFor: nbReadyFor,   // 🏡 NBOWNREADY: the ready-made notebook a child with their own could move to
     notebookTypes: nbTypeChoices,       // 📓 NBTYPE: the notebooks a child with none of their own can be given (Notebook tab)
     pageLibrary: { pages: LB_PAGES, bands: LB_BANDS, bandOf: lbBandOf, pagesFor: lbPagesFor, types: LB_TYPES, subjects: SB_SUBJECTS, writeBands: SB_WRITE_BANDS, subjectLevels: sbLevels },   // 📚 NBLIB: the page library (data; the picker reads it later)
     startUnits: pkStartInfo,            // 🌱 PKSTART: a new Pre-K / K child's daily notebook and which of its units are on

@@ -79964,6 +79964,98 @@ if(typeof svyKidDraft==="function"){
   };
 }
 // TESTPREP_END
+// NBOWNREADY_START — 🏡 a child with a notebook built just for them can move to the ready-made one, with the page designs (Adrienne
+// 2026-12-28: "And I'm not set on my kids' notebooks staying the same. I'm good with switching them to these as well."; and "I think we
+// stick with the designs that you have and that you're building and see if they like them"). Mom only, on the 🎛 Customize card:
+//  • "See it in the new pages" opens the design picker (NBDESIGN) with this child's own next pages in it. Looking saves nothing.
+//  • "Start next week" on its last screen moves the child from NEXT week on. The week that is on now, and every week before it, stay the
+//    child's own notebook, on paper and on the tablet, so nothing changes in the middle of a week and no page they wrote on moves.
+//  • The move does what the ✨ set-up tap does for a new child: the 📚 notebook of the grade and its daily work (nbSetupPlan). The word and
+//    language questions go on where the child's own list stopped, so nothing is asked twice and nothing is skipped.
+//  • "Go back to Lucy's own notebook" is one tap, at any time. The own notebook, its lists and its places were never touched.
+// Saved: notebookSettings/<kid>/readyMade = { from: the first week, at: the day it was picked, add: [the daily work it switched on] }, set or
+// removed as one path; the notebook, the daily work and the design through their own writers. All of it only when db && !_dryRun().
+// Built by wrapping: it stands after everything it wraps. notebooks.js NBOWNREADY has the pages. Test: test_nb_own_ready.js.
+let nbReadyPeek="", nbReadyBare=false;   // while the picker draws a child's sample pages: this child counts as moved, on this screen only
+function nbReadyOf(kid){ const v=(((notebookSettings||{})[kid])||{}).readyMade; return (v&&typeof v==="object"&&parseInt(v.from,10)>0)?v:null; }
+function nbReadyOwn(kid){ try{ const N=window.HoweNotebooks; return (N&&typeof N.readyFor==="function")?N.readyFor(kid,nbLevelCtx(kid).grade):""; }catch(e){ return ""; } }   // "lib12" … | "pk" | "" (no notebook of their own, or none to move to)
+// Is this child on the ready-made notebook in that week (none named = the week on the Notebook tab)? The weeks count from 1 again each school
+// year, so half a year after the move every week does.
+window.haNbReady=function(kid,wk){
+  try{ if(kid&&nbReadyPeek===kid) return true; const v=nbReadyOf(kid); if(!v) return false;
+    const n=parseInt(String(wk==null||wk===""?nbTargetWkNum():wk).replace(/\D/g,""),10)||0; if(n>=parseInt(v.from,10)) return true;
+    const t=Date.parse(v.at||""); return t>0&&Date.now()-t>183*864e5; }catch(e){ return false; }
+};
+function nbReadyAs(kid,fn){ const was=nbReadyPeek; nbReadyPeek=kid; try{ return fn(); }finally{ nbReadyPeek=was; } }
+function nbReadyNext(){ return (parseInt(String(WK).replace(/\D/g,""),10)||nbTargetWkNum())+1; }   // next week, never the one that is on
+function nbReadyPlan(kid){ return nbReadyAs(kid,function(){ nbReadyBare=true; try{ const p=(typeof nbSetupPlan==="function")?nbSetupPlan(kid):null; return (p&&p.type)?p:null; }finally{ nbReadyBare=false; } }); }   // asked as for a child with no notebook yet
+// ── what is wrapped ──
+{ // a child's own question lists rest while the ready-made notebook asks from its own (every place that prints, grades or counts them asks NB_WB_KIDS)
+  Object.keys(NB_WB_KIDS).forEach(function(k){ const v=NB_WB_KIDS[k]; Object.defineProperty(NB_WB_KIDS,k,{enumerable:true,configurable:true,get:function(){ return window.haNbReady(k)?0:v; }}); });
+  // the sample pages: the notebook of the grade, before it is saved
+  const was=window.haNbTypeOf; window.haNbTypeOf=function(kid){ const t=was(kid); return t||(nbReadyPeek===kid&&!nbReadyBare?nbReadyOwn(kid):""); };
+}
+const nbReadyKinds0=nbLadderCtx;
+nbLadderCtx=function(kid){
+  const own=nbReadyOwn(kid); if(!own) return nbReadyKinds0(kid);
+  if(nbReadyPeek===kid){   // the sample pages show the daily work the move would switch on
+    const L=nbLadderLib(), out=nbReadyKinds0(kid)||{}, p=nbReadyPlan(kid);
+    ((p&&p.kinds)||[]).forEach(function(k){ if(out[k]&&out[k].on) return; const st=Object.assign(nbLadderState(kid,k),{on:true}), t=nbLadderTrack(k,kid); if(!t||!L){ nbLadderWant(k); return; } out[k]=Object.assign(st,{ready:true,next:L.next(t,st,nbTargetWkNum(),L.perWeek[k])}); });
+    return Object.keys(out).length?out:null;
+  }
+  const v=nbReadyOf(kid), out=nbReadyKinds0(kid); if(!v||!out||window.haNbReady(kid)) return out;
+  (v.add||[]).forEach(function(k){ delete out[k]; });   // switched on by the move: not before its first week
+  return Object.keys(out).length?out:null;
+};
+// The word of the day and the language questions of the 4th and 6th grade steps are the boys' own two lists. A child whose list was in use
+// goes on after the last one it printed: { week, lv, from } as the step's own saved place, until the first ready-made week saves its own.
+const NBREADY_LISTS={words:["wordBank","words"],language:["convBank","items"]};
+function nbReadyPlace(kid,kind){
+  const m=NBREADY_LISTS[kind]; if(!m) return null; const b=(((notebookSettings||{})[kid])||{})[m[0]], c=b&&b.cursor, t=nbLadderTrack(kind,kid); if(!c||!t||!t.levels) return null;
+  const src=b[m[1]]||b.words||b.items||{}, list=Object.keys(src).map(function(id){ return Object.assign({id:id},src[id]); }).filter(function(e){ return e&&(e.word||e.text); }).sort(function(x,y){ return (x.o||0)-(y.o||0); });
+  if(!list.length) return null; const say=function(e){ return [e.word||e.text].concat(Array.isArray(e.c)?e.c:[]).join("|").replace(/\s+/g," ").trim().toLowerCase(); }, i=(((parseInt(c.day,10)||1)-1+(c.adv==null?5:parseInt(c.adv,10)||0))%list.length), next=say(list[i]);
+  for(const lv of Object.keys(t.levels)){ const L=t.levels[lv], items=Array.isArray(L.items)?L.items:Object.keys(L.items||{}).map(function(id){ return L.items[id]; }).sort(function(x,y){ return (x.o||0)-(y.o||0); }), at=items.findIndex(function(x){ return x&&x.text&&say({text:x.text,c:x.c})===next; }); if(at>=0) return {week:Math.max(1,(parseInt(c.week,10)||1)),lv:lv,from:at,adv:0,hop:1}; }
+  return null;
+}
+const nbReadyState0=nbLadderState;
+nbLadderState=function(kid,kind){ const o=nbReadyState0(kid,kind); if(!o||o.cur||!NBREADY_LISTS[kind]||!nbReadyOwn(kid)||!(nbReadyPeek===kid||window.haNbReady(kid))) return o; try{ const p=nbReadyPlace(kid,kind); if(p){ o.cur=p; o.lv=p.lv; } }catch(e){} return o; };
+// ── the picker (NBDESIGN) for a child who has not moved: the same screens, with their pages as they would be ──
+const nbReadyLooks0=nbDesLooks, nbReadyPages0=nbDesPages, nbReadyUse0=nbDesUse, nbReadyRow0=nbDesRowHtml, nbReadyDress0=nbDesDress;
+nbDesLooks=function(kid){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyLooks0(kid); }):nbReadyLooks0(kid); };
+nbDesPages=function(kid,v){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyPages0(kid,v); }):nbReadyPages0(kid,v); };
+nbDesDress=function(kid,html){ return nbReadyOwn(kid)&&!window.haNbReady(kid)?html:nbReadyDress0(kid,html); };
+nbDesUse=function(){ const kid=nbDes&&nbDes.kid, go=kid&&nbReadyOwn(kid)&&!nbReadyOf(kid), ok=nbReadyUse0(); if(ok&&go) nbReadyGo(kid); return ok; };
+function nbReadyWord(kid){ const v=nbReadyOf(kid); return v&&!window.haNbReady(kid,WK)?"week "+parseInt(v.from,10):""; }   // "week 21" while the move is still ahead
+function nbReadyFoot(kid){ if(!nbReadyOwn(kid)) return ""; const n=esc(cap(kid)); return nbReadyOf(kid)?"":n+"’s own notebook stays for this week. The new pages start with week "+nbReadyNext()+", and one tap brings "+n+"’s own notebook back."; }
+// ── the two taps ──
+function nbReadySave(kid,v){
+  if(!notebookSettings[kid]) notebookSettings[kid]={}; if(v) notebookSettings[kid].readyMade=v; else delete notebookSettings[kid].readyMade;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/readyMade"); if(v) r.set(v); else r.remove(); } }catch(e){}
+}
+function nbReadyDraw(){ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#content",function(){ renderNotebook(el); }); } }
+function nbReadyGo(kid){
+  if(!momHere()||!nbReadyOwn(kid)||nbReadyOf(kid)) return false;
+  const p=nbReadyPlan(kid), add=((p&&p.add)||[]).slice(), d=new Date(), iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+  nbReadySave(kid,Object.assign({from:nbReadyNext(),at:iso},add.length?{add:add}:{}));
+  nbReadyAs(kid,function(){ add.forEach(function(k){ if(nbLadderWrite(kid,k,"on",true)) nbLadderWant(k); }); if(p&&nbTypeOf(kid)!==p.type) nbSetType(kid,p.type); });
+  nbReadyDraw(); return true;
+}
+function nbReadyBack(kid){
+  const v=nbReadyOf(kid); if(!momHere()||!v) return false;
+  (v.add||[]).forEach(function(k){ nbLadderWrite(kid,k,"on",false); }); nbReadySave(kid,null); nbReadyDraw(); return true;
+}
+// ── the row on the card ──
+nbDesRowHtml=function(kid,looksHtml){
+  if(!momHere()||!nbReadyOwn(kid)||!nbDesCan(kid)) return nbReadyRow0(kid,looksHtml);
+  const n=esc(cap(kid)), v=nbReadyOf(kid), wait=nbReadyWord(kid), btn=NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937', back='<button onclick="nbReadyBack(\''+kid+'\')" style="'+btn+'">Go back to '+n+'’s own notebook</button>';
+  if(!v) return looksHtml+'<div id="nbready-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:10px 12px;margin-top:10px">'+
+    '<div style="flex:1 1 200px;min-width:0"><div style="font-size:14px;font-weight:800;color:#1f2937">Try '+n+'’s notebook in the new pages</div><div style="font-size:12px;color:var(--muted);line-height:1.45">See '+n+'’s own next pages drawn around what '+n+' loves. Nothing changes until you say so.</div></div>'+
+    '<button onclick="nbDesOpen(\''+kid+'\')" style="'+NBDES_BTN+'border:none;background:#ea580c;color:#fff">See it</button></div>';
+  return (wait?looksHtml:'')+'<div style="margin-top:'+(wait?10:0)+'px">'+nbReadyRow0(kid,"").replace(/<button onclick="nbDesPlain[\s\S]*?<\/button>/,"")+'</div>'+
+    '<div id="nbready-row" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px"><span style="flex:1 1 180px;font-size:12px;color:var(--muted);line-height:1.45">'+(wait?'The new pages start with '+wait+'. Until then '+n+' has the notebook from before.':n+' is on the new pages. The notebook from before is kept just as it was.')+'</span>'+back+'</div>';
+};
+// NBOWNREADY_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
