@@ -439,3 +439,87 @@ The fact pieces written for the small steps (2026-12-27). Every passage is origi
 **The Sky in a Shoebox** (`ra_g6_72`): Scientific American, Decoding an Ancient Computer; Astronomy magazine, Dissecting an ancient computer, https://www.scientificamerican.com/article/decoding-an-ancient-computer/
 - Sponge divers sheltering in 1900, bronzes, glassware, jewelry, lump that broke apart and showed gears, teeth about 1.5 mm (a U.S. penny is 1.52 mm thick), 30 surviving gears, over 2,000 hidden characters found by X-ray and about 3,000 read in all, 223-tooth gear and 223-month eclipse cycle, Olympic dial, crank (proposed, so the text says 'apparently'): Scientific American
 - Case about the size of a shoebox; 223 teeth confirmed in 2005: Astronomy
+
+## The reading check's own pages (reading_check.json, 2026-12-28)
+
+The stories are made up. The facts pages:
+
+**A Rough Tongue** (`c-g1A2`): PBS NOVA, Cat tongues are covered in hundreds of body-cooling, moisture-wicking quill pens, https://www.pbs.org/wgbh/nova/article/cat-tongues-keep-them-cool
+- Tongue has hundreds of small backward-facing spines: PBS NOVA; NPR, Nov 21 2018
+- Used in grooming, reach down into fur, help keep the cat clean: PBS NOVA; NPR
+- Grooming takes up loose hair, tongue roughened by backward-slanted projections: Cornell Feline Health Center, The Danger of Hairballs
+
+**Lunch Comes Back** (`c-g2A2`): U.S. Food and Drug Administration, How Cows Eat Grass, https://www.fda.gov/animal-veterinary/animal-health-literacy/how-cows-eat-grass
+- Bites off grass, chews very little before swallowing: FDA
+- Later finds a place to lie down and chew more: FDA
+- Food comes back up to the mouth, is chewed again and swallowed again; called cud: FDA; University of Kentucky, Why Do Cattle Chew Their Cud?
+
+**What Makes the Hic?** (`c-g3A2`): Cleveland Clinic, Hiccups, https://my.clevelandclinic.org/health/symptoms/17672-hiccups
+- Diaphragm is a thin muscle below the lungs; in a hiccup it pulls down suddenly and air is sucked in: Cleveland Clinic; MedlinePlus
+- Space between the vocal cords closes, stopping air and making the hic: Cleveland Clinic
+- Eating too fast and carbonated drinks can cause hiccups: Cleveland Clinic
+- Hiccups begin in the womb: University College London release on EurekAlert, Nov 2019
+
+**Why Onions Make You Cry** (`c-g4A2`): University of Wisconsin-Madison, Curiosities: Why do onions make us cry when we cut them?, https://news.wisc.edu/curiosities-why-do-onions-make-us-cry-when-we-cut-them
+- Chemicals are kept in separate parts of the cell until cutting mixes them: UW-Madison; PBS NewsHour
+- The reaction makes a gas that rises to the eyes and irritates them: PBS NewsHour; American Academy of Ophthalmology
+- Tears help wash it out: UW-Madison; American Academy of Ophthalmology
+- Chilling the onion slows the reaction: UW-Madison; WSU Ask Dr. Universe
+
+**How a Pothole Is Born** (`c-g5A2`): Colorado Department of Transportation, Pothole Repairs, https://codot.gov/travel/potholerepairs
+- Water seeps in through small cracks and collects under the pavement: TxDOT, Lifecycle of a pothole; Maryland State Highway Administration
+- Freezing water takes more space, pushes the pavement; melting leaves gaps; the cycle repeats: Colorado DOT
+- Cracks can start as hairlines: University of Illinois News Bureau
+- Vehicle weight breaks the unsupported surface, and more traffic makes the hole bigger: Maryland SHA; Colorado DOT
+
+**Proof on Paper** (`c-g6A2`): Smithsonian American Women's History Museum, Margaret Knight Invented a Machine that Shapes the Way We Shop, https://womenshistory.si.edu/blog/margaret-knight-invented-machine-shapes-way-we-shop
+- Worked at the Columbia Paper Bag Company in Springfield, Massachusetts, from about 1867; flat-bottomed bags were made by hand: Smithsonian women's history blog; Lemelson-MIT
+- Wooden prototype, hired machinists, Charles Annan claimed the design: Smithsonian women's history blog
+- Sleds the envy of the town's boys; Annan argued no woman could design it; patent 1871: Smithsonian Magazine
+- Evidence was drawings, notes, diary entries and witnesses; Knight was awarded the patent: Smithsonian women's history blog
+- Flat base made packing much easier: Lemelson-MIT
+
+**The Color of the School Bus** (`c-g78A2`): Smithsonian Magazine, The History of How School Buses Became Yellow, https://www.smithsonianmag.com/history/history-how-school-buses-became-yellow-180973041/
+- Cyr's study found trucks, buses of many colors and horse-drawn wagons; no construction standards before 1939: Smithsonian Magazine; Teachers College, Columbia University, 1995 obituary
+- April 1939 conference in New York with engineers, bus makers and paint companies; strips from lemon yellow to deep orange-red; small group made the final pick: Smithsonian Magazine; Teachers College 2006
+- Black lettering easiest to see in semi-darkness of early morning and late afternoon; Cyr thought it more orange than yellow: Teachers College 1995
+- Color stimulates the red and green cones equally and is noticed in peripheral vision: Smithsonian Magazine
+
+**Why Pigs Like Mud** (`c-g1B2`): University of Missouri Extension, Pigs can't sweat to cool off; give them help on hot days, https://extension.missouri.edu/news/pigs-cant-sweat-to-cool-off-give-them-help-on-hot-days
+- Pigs have few working sweat glands: MU Extension
+- Rolling in mud cools their skin and prevents sunburn: MU Extension
+- People cool by sweating: general knowledge, same source
+
+**A Nap on Its Feet** (`c-g2B2`): Scientific American, Horses Stand Up to Sleep, but Lie Down, Perchance to Dream, https://www.scientificamerican.com/article/horses-stand-up-to-sleep-but-lie-down-perchance-to-dream/
+- Stay apparatus steadies the leg joints so a horse can doze standing: Scientific American
+- Hind limb locks: The Horse (thehorse.com), Horses' Sleep Stay Apparatus Can Cause Limb to Lock
+- Standing gives a head start on predators: Scientific American
+- Full REM sleep happens only lying down: Scientific American; Live Science
+
+**Why You Get Goose Bumps** (`c-g3B2`): Harvard Health, Wondering about goosebumps? Of course you are, https://www.health.harvard.edu/blog/wondering-about-goosebumps-of-course-you-are-2020080320688
+- Tiny muscles in the skin make hairs stand up: Harvard Health; WSU Ask Dr. Universe
+- Raised hairs trap a layer of air and hold body heat; matters more for furry animals: Harvard Health
+- Raised fur makes an animal look bigger, as with a scared cat: Harvard Health; WSU Ask Dr. Universe
+- Moving music can cause them: Harvard Health
+
+**The Nut That Isn't a Nut** (`c-g4B2`): National Peanut Board, How Peanuts Grow, https://nationalpeanutboard.org/news/how-peanuts-grow/
+- Legume, not a true nut (pea and bean family, Fabaceae): NC State Extension Plant Toolbox
+- Yellow flowers above ground, petals fall, peg grows down into soil, tip becomes the peanut: National Peanut Board; USDA ARS National Peanut Research Laboratory
+- Dug up at harvest; pecans and walnuts grow on trees: National Peanut Board
+
+**The Smell of Rain** (`c-g5B2`): MIT News, Rainfall can release aerosols, study finds, https://news.mit.edu/2015/rainfall-can-release-aerosols-0114
+- Drops trap tiny air bubbles that shoot up and burst in a fizz, filmed with high-speed cameras: MIT News
+- Light and moderate rain make more spray than heavy rain; may explain the smell of rain: MIT News
+- Geosmin is an oil made by soil bacteria (Streptomyces), and people detect it at about 100 parts per trillion: John Innes Centre; Smithsonian Magazine
+
+**Lines in the Sand** (`c-g6B2`): Smithsonian Magazine, The History of the Bar Code, https://www.smithsonianmag.com/innovation/history-bar-code-180956704/
+- Supermarket manager pleaded with a dean at Drexel in Philadelphia; Silver overheard and told Woodland: Smithsonian Magazine
+- January 1949, Miami Beach, Morse code, four fingers in the sand, wide and narrow lines: Smithsonian Magazine
+- Prototype was desk-sized with a 500-watt bulb, judged about 20 years ahead of its time; filed 1949, patent 1952; needed lasers and small computers: Smithsonian Magazine
+- First UPC scan June 26, 1974, Troy, Ohio; the magazine calls the gum detail legend, so the text says "according to the story": Smithsonian Magazine; History.com
+
+**Eight Sides** (`c-g78B2`): Federal Highway Administration, The Evolution of MUTCD, https://mutcd.fhwa.dot.gov/kno-history.htm
+- First STOP sign in Detroit, 1915; early 1920s officials (Mississippi Valley Association) classed shapes by level of danger, round for railroad crossings, octagon next for stopping: FHWA; Texas A&M MUTCD history (Hawkins)
+- Red rejected in 1924 for poor visibility at night, yellow recommended: FHWA; Hawkins
+- 1954 change to white on red after fade-resistant finishes: FHWA
+- Only STOP signs are octagons: City of Las Vegas Traffic Engineering, Traffic Signs; SlashGear on the octagon
