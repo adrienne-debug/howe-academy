@@ -1579,6 +1579,27 @@ rule 2026-12-18. The block sits right above NB_MONEYPATH_START; ARTDATA inside i
   Five hook-up lines, each names `artw`. In the Pre-K / K book the page goes just before First science, so Animal study stays last.
 - Writes nothing. A picture needs the internet when the notebook is opened or printed.
 
+## NB_ART78
+
+(New block, 2026-12-28, the last thing inside NB_ARTPATH.) The weekly Art page follows the Art Path's 7th–8th grade stages
+(index.html ART78; Adrienne 2026-12-28, piece 17 of the 7th–8th build list). Test `test_art78.js`; fixture
+`test_fixtures/art78_out.js` (`nb`). No hook-up line outside the block: it wraps `artAskText`, `artWeek`, `artBody`, `artKey`
+and `artGuide`, so all three notebooks that print the Art page take it.
+
+- **ART78DATA** pushes the new words and pictures onto the path's own lists, so they join the page the way the old ones do.
+- **One more ask** (kind "modern", pushed onto ART_KINDS): once the child's furthest card is at Stage 16 or past it, the asks
+  under the picture can include "What style is it? What in the picture tells you so?" or, on even weeks for a child with the
+  Mood card, "What mood does it give you? What in the picture makes that mood?".
+- **🔎 Look it up** (`w.look`, class `art78-look`): for a child with a Stage 21 Artists card. Those artists are still under
+  copyright, so no picture is printed; the child finds one in a library book or on a museum's website with a grown-up and
+  writes its name and what they noticed first. An artist still being learned is named; a learned one is asked for by the
+  card's own question (the name is on the grown-up's page only). Learned artists take turns by week. With the box on the page
+  the asks drop to two. A child whose only Art Path card is a Stage 21 card gets the page too.
+- The grown-up's page gains a "Look it up" row (says to look first: some modern art is not for every age) and two picture
+  kinds, a photograph and abstract art.
+- A child with no card from Stage 16 on gets every notebook byte for byte as before (the test holds it). Writes nothing.
+- For the older-kid look: the new part to match is the `art78-look` box; the page keeps its name, Art.
+
 ## NB_PATTERN
 🔁 What comes next? (Andrew 2026-12-18 "1 go yes" to patterns next, after the research answer; his pick 2026-12-20: "Daily box,
 some days"). notebooks.js only, block right above `juPageDaily`.
