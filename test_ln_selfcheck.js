@@ -22,6 +22,8 @@ const rows = (p) => [...p.matchAll(/class="lsc-name"[^>]*>([^<]*)</g)].map((m) =
   ok("now: every daily page lists the same subjects as Today's subjects, in the same order", P.length === 5 && P.every((p) => rows(p).length === 9 && rows(p).join() === subj(p).join()), rows(P[0]));
   ok("three circles for each", P.every((p) => (p.slice(p.indexOf("lsc-table")).match(/class="bubble"/g) || []).length === 27));
   ok("the old table is gone, the words are kept", P.every((p) => p.indexOf("skill-table") < 0 && ["Skill self-check", "How school felt today", "Crushed it", "One thing that clicked or surprised you:", "One thing to remember for tomorrow:", "3 things I'm grateful for today"].every((w) => p.split(w).length === 2)));
+  // the 📄 PDF maker (html2canvas) can't draw repeating-linear-gradient: on paper only the first line came out (2026-12-28)
+  ok("the spare writing lines are real lines, not a striped background", P.every((p) => { const c = p.slice(p.indexOf('class="lsc-close"')); return c.indexOf("repeating-linear-gradient") < 0 && c.split('<div style="height:20px;border-bottom:1.5px solid ').length === 25; }));
   ok("three grateful lines", P.every((p) => (p.match(/class="grat-item"/g) || []).length === 3));
   ok("everything above the close, and the footer, is as it was", P.every((p, i) => { const a = p.indexOf('<div class="lsc-close"'), b = Q[i].indexOf('<div class="col2">\n\n      <div style="display:flex;flex-direction:column;gap:8px;">\n        <div class="card card-green">'); return a > 0 && p.slice(0, a) === Q[i].slice(0, b) && p.slice(p.indexOf('<div class="footer">')) === Q[i].slice(Q[i].indexOf('<div class="footer">')); }));
   ok("same number of pages, and the grown-up's copy is byte for byte the same", pages(h.student).length === pages(o.student).length && h.parent === o.parent);
@@ -47,5 +49,13 @@ const rows = (p) => [...p.matchAll(/class="lsc-name"[^>]*>([^<]*)</g)].map((m) =
   const none = ctx(() => []);
   ok("no cards at all: the notebook is byte for byte as before", NB.generate("lincoln", none).student === NB0.generate("lincoln", none).student);
   ok("every other notebook is byte for byte as before", ["ellis", "lucy", "julian", "cy", "dee"].every((k) => { const c = ctx(() => NINE); c.weekData.tasks.forEach((t) => { t.who = k; }); const a = NB.generate(k, c), b = NB0.generate(k, c); return a.student === b.student && a.parent === b.parent; }));
+}
+{   // a full day: the heading ran into the boxes above it, or the last writing line was squeezed out (seen in Chrome, 2026-12-28)
+  const xp = { extraPages: { memoryCivics: { on: true, days: { monday: 1, tuesday: 1, wednesday: 1, thursday: 1, friday: 1 } } } };
+  const day = (n, strip) => daily(NB.generate("lincoln", ctx(() => Array.from({ length: n }, (_, i) => "📄 Subject " + (i + 1)), strip ? xp : {})).student)[1];
+  const row = (p) => +/class="lsc-row" style="[^"]*height:(\d+)px/.exec(p)[1], close = (p) => /padding-top:1px;padding-bottom:1px;" class="subj-row /.test(p);
+  ok("13 or more subjects with extra pages: lower rows and a closer list", row(day(13, 1)) === 15 && row(day(16, 1)) === 13 && close(day(13, 1)) && close(day(16, 1)), [row(day(13, 1)), row(day(16, 1))]);
+  ok("15 or more without them: only the closer list", row(day(16, 0)) === 18 && close(day(16, 0)), row(day(16, 0)));
+  ok("12 with them, 14 without: as it was", row(day(12, 1)) === 22 && row(day(14, 0)) === 22 && !close(day(12, 1)) && !close(day(14, 0)) && close(day(15, 0)), [row(day(12, 1)), row(day(14, 0))]);
 }
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
