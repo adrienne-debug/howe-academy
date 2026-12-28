@@ -27280,7 +27280,7 @@ function grImpOpen(title,rows,empty,many){
 }
 function grImpDraw(){
   const I=_grImp; if(!I) return;
-  const n=I.rows.filter(r=>r.on).length, key=(typeof kitCapKey==="function")&&kitCapKey();
+  const n=I.rows.filter(r=>r.on).length, key=((typeof kitCapKey==="function")&&kitCapKey())||(typeof haSvcOn==="function"&&haSvcOn("grocery-names"));   // CLAUDESVC
   let h='<div style="font-weight:800;font-size:15px">🛒 '+esc(I.title)+'</div>'
     +'<div style="font-size:12px;color:#64748b;margin:2px 0 8px">Untick what you don\'t need. Things you already have start unticked.</div>'
     +'<div style="max-height:52vh;overflow:auto;border-top:1px solid #eef2f0">';
@@ -27322,11 +27322,11 @@ async function grImpTidy(){
   const b=document.getElementById("gr-imp-tidy"); if(b){ b.disabled=true; b.textContent="✨ Tidying…"; }
   try{
     const list=I.rows.map((r,i)=>i+": "+r.p.name+(grQtyTxt(r.p)?" | "+grQtyTxt(r.p):"")).join("\n");
-    const txt=await kitCapAsk([{type:"text",text:"These are grocery-list rows made from recipe ingredients. For each row, give the plain grocery name a shopper would look for (e.g. \"Yellow onion\", \"Chicken thighs\", \"Coconut aminos\") and keep the amount. Never add or drop rows; never invent items. Reply with ONLY strict JSON: [{\"i\":0,\"name\":\"…\"}]\n\n"+list}],null,{raw:true,maxTokens:2000});
+    const txt=await kitCapAsk([{type:"text",text:"These are grocery-list rows made from recipe ingredients. For each row, give the plain grocery name a shopper would look for (e.g. \"Yellow onion\", \"Chicken thighs\", \"Coconut aminos\") and keep the amount. Never add or drop rows; never invent items. Reply with ONLY strict JSON: [{\"i\":0,\"name\":\"…\"}]\n\n"+list}],null,{raw:true,maxTokens:2000,job:"grocery-names",send:()=>({rows:I.rows.slice(0,200).map(r=>haSvcLine(r.p.name+(grQtyTxt(r.p)?" | "+grQtyTxt(r.p):""),200))})});
     const m=String(txt).match(/\[[\s\S]*\]/); const arr=m?JSON.parse(m[0]):[];
     arr.forEach(o=>{ const r=I.rows[o.i]; if(r&&o.name&&typeof o.name==="string") r.p.name=o.name.trim().slice(0,60); });
     grImpDraw(); mwToast("✨ Tidied");
-  }catch(e){ mwToast(String(e&&e.message||e).slice(0,90)); if(b){ b.disabled=false; b.textContent="✨ Tidy the names with Claude"; } }
+  }catch(e){ mwToast(e&&e.svc?e.message:String(e&&e.message||e).slice(0,90)); if(b){ b.disabled=false; b.textContent="✨ Tidy the names with Claude"; } }
 }
 // 🍽 one recipe
 function grFromRecipe(mid){
@@ -27608,7 +27608,7 @@ function grMoneyMgrHTML(){
 // ── 📸 receipts: Claude reads the store, date, lines, prices + sales; you check the matches before anything saves ──
 let _grRc=null;   // {imgs:[b64], busy, data, sid, rows:[{line,name,price,reg,sale,qty,match}], msg}
 function grRcptOpen(){ grGate(function(){
-  if(!(typeof kitCapKey==="function"&&kitCapKey())){ mwToast("Reading receipts needs the family Claude key — Admin ▸ Settings"); return; }
+  if(!(typeof kitCapKey==="function"&&kitCapKey())&&!(typeof haSvcOn==="function"&&haSvcOn("grocery-receipt"))){ mwToast("Reading receipts needs the family Claude key — Admin ▸ Settings"); return; }
   if(!grActiveStores().length){ mwToast("Add your stores first (⚙️ Stores)"); return; }
   _grRc={imgs:[],busy:false,msg:""}; grRcptDraw();
 }); }
@@ -27653,7 +27653,7 @@ async function grRcptRead(){
   R.busy=true; R.msg=""; grRcptDraw();
   try{
     const content=R.imgs.reduce((a,b,i)=>a.concat(R.imgs.length>1?[{type:"text",text:"Photo "+(i+1)+" of "+R.imgs.length+(i===0?" (top of the receipt)":i===R.imgs.length-1?" (bottom of the receipt)":"")}]:[],[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b}}]),[]).concat((R.pdfs||[]).reduce((a,b,i,arr)=>a.concat([{type:"text",text:"PDF of the receipt"+(arr.length>1?" ("+(i+1)+" of "+arr.length+")":"")},{type:"document",source:{type:"base64",media_type:"application/pdf",data:b}}]),[])).concat([{type:"text",text:GR_RCPT_PROMPT+grRcptListHint()}]);   // GR_RCPT6: photos labelled in order
-    const ans=await kitCapAsk(content,null,{raw:true,withStop:true,maxTokens:16000});   // GR_RCPTLONG: room for the "list" field on every line
+    const ans=await kitCapAsk(content,null,{raw:true,withStop:true,maxTokens:16000,job:"grocery-receipt",send:()=>Object.assign(haSvcFiles(content),{list:grRcptListNames().map(n=>haSvcLine(n,200))})});   // GR_RCPTLONG: room for the "list" field on every line
     const txt=(ans&&typeof ans==="object")?ans.text:ans, stop=(ans&&typeof ans==="object")?ans.stop:null;
     if(stop==="max_tokens"){ grRcptSaveBad(txt); throw new Error("That receipt came back incomplete — try again, or read it in two parts"); }
     const js=grRcptJson(txt); if(js==null){ grRcptSaveBad(txt); throw new Error("Claude didn't send back a receipt — try a clearer photo"); }
@@ -27708,11 +27708,15 @@ function grRcptScore(row,c){
   const nt=grRcptToks(row.name);
   return Math.round(70*hit/ct.length+10*Math.min(1,hit/Math.max(1,nt.length||rt.length))+(c.done?5:0));
 }
-function grRcptListHint(){
+function grRcptListNames(){   // what is on her list, each name once (CLAUDESVC: the hint and the shared service both read it)
   try{ const names=[], seen={}; const add=function(n){ const k=String(n||"").trim(); if(k&&!seen[k.toLowerCase()]){ seen[k.toLowerCase()]=1; names.push(k); } };
     Object.keys(grData.items||{}).forEach(function(id){ add((grData.items[id]||{}).name); }); grVirtualRows().forEach(function(r){ add(r.name); });
+    return names.slice(0,200); }catch(e){ return []; }
+}
+function grRcptListHint(){
+  try{ const names=grRcptListNames();
     if(!names.length) return "";
-    return '\nHer shopping list (use these EXACT names): '+JSON.stringify(names.slice(0,200))+'\nFor each receipt item set "list" to the exact name from her list that it is — receipts abbreviate (GRND BF = Ground beef, BNLS CHKN BRST = Chicken breast) — or null when it is not on her list. Use one list name for two lines only when she clearly bought it twice.';
+    return '\nHer shopping list (use these EXACT names): '+JSON.stringify(names)+'\nFor each receipt item set "list" to the exact name from her list that it is — receipts abbreviate (GRND BF = Ground beef, BNLS CHKN BRST = Chicken breast) — or null when it is not on her list. Use one list name for two lines only when she clearly bought it twice.';
   }catch(e){ return ""; }
 }
 function grRcptMatch(){
@@ -27901,7 +27905,7 @@ function grStoreFromText(t){
 }
 let _grPl=null;   // {imgs, busy, msg, rows:[{p, sid ("" = to sort), on}]}
 function grPhotoListOpen(){ grGate(function(){
-  if(!(typeof kitCapKey==="function"&&kitCapKey())){ mwToast("Reading a list needs the family Claude key — Admin ▸ Settings"); return; }
+  if(!(typeof kitCapKey==="function"&&kitCapKey())&&!(typeof haSvcOn==="function"&&haSvcOn("shopping-list"))){ mwToast("Reading a list needs the family Claude key — Admin ▸ Settings"); return; }
   _grPl={imgs:[],busy:false,msg:""}; grPlDraw();
 }); }
 function grPlPick(input){
@@ -27920,7 +27924,7 @@ async function grPlRead(){
   P.busy=true; P.msg=""; grPlDraw();
   try{
     const content=P.imgs.map(b=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data:b}})).concat([{type:"text",text:GR_PL_PROMPT}]);
-    const txt=await kitCapAsk(content,null,{raw:true,maxTokens:4000});
+    const txt=await kitCapAsk(content,null,{raw:true,maxTokens:4000,job:"shopping-list"});
     const m=String(txt).match(/\{[\s\S]*\}/); if(!m) throw new Error("Claude couldn't find a list in that photo — try a clearer one");
     grPlLoad(JSON.parse(m[0]));
   }catch(e){ P.msg=String(e&&e.message||e); }
@@ -31660,7 +31664,7 @@ let kitCap={mode:null,busy:false,msg:"",photos:[],url:""};   // KITLINKHOLD: url
 function kitCapKey(){ return (typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"?haGetKey():"")||""; }
 function kitCapToggle(mode){ _kitStash(); kitCap.mode=(kitCap.mode===mode)?null:mode; kitCap.msg=""; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
 function kitCaptureHTML(){
-  const key=kitCapKey();
+  const key=kitCapKey()||(typeof haSvcOn==="function"&&haSvcOn("recipe"));   // CLAUDESVC
   let h='<div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:10px;padding:9px 11px;margin-bottom:10px">';
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;font-weight:800;color:#15803d">✨ Fill it in from</span>';
   h+='<button onclick="kitCapToggle(\'paste\')" style="padding:5px 11px;border-radius:999px;border:1.5px solid #86efac;background:'+(kitCap.mode==='paste'?'#16a34a;color:#fff':'#fff;color:#15803d')+';font-size:12px;font-weight:700;cursor:pointer">📋 Pasted text</button>';
@@ -31668,7 +31672,7 @@ function kitCaptureHTML(){
   h+='<button onclick="kitCapToggle(\'link\')" style="padding:5px 11px;border-radius:999px;border:1.5px solid #86efac;background:'+(kitCap.mode==='link'?'#16a34a;color:#fff':'#fff;color:#15803d')+';font-size:12px;font-weight:700;cursor:pointer">🔗 A link</button>';
   h+='</div>';
   if(!key) h+='<div style="font-size:11px;color:#92400e;margin-top:6px">Needs a Claude key — '+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+'. Typing a recipe in by hand always works.</div>';   // 🧹 HHDEADENDS D4
-  if(kitCap.mode==='paste') h+='<textarea id="kit-cap-text" rows="6" placeholder="Paste the whole recipe — title, ingredients, directions, anything. Claude sorts it into the boxes below for you to check." style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif"></textarea>'
+  if(kitCap.mode==='paste') h+='<textarea id="kit-cap-text" rows="6" placeholder="Paste the whole recipe — title, ingredients, directions, anything. Claude sorts it into the boxes below for you to check." style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'+esc(kitCap.text||"")+'</textarea>'
     +'<button onclick="kitCapRunText()" '+(kitCap.busy?'disabled':'')+' style="margin-top:6px;padding:8px 14px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">'+(kitCap.busy?'⏳ Reading…':'Turn it into a recipe')+'</button>';
   if(kitCap.mode==='link') h+='<input id="kit-cap-url" type="url" value="'+esc(kitCap.url||"")+'" oninput="kitCap.url=this.value" placeholder="https://… the recipe page" style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'
     +'<button onclick="kitCapRunLink()" '+(kitCap.busy?'disabled':'')+' style="margin-top:6px;padding:8px 14px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">'+(kitCap.busy?'⏳ Reading the page…':'Read the recipe')+'</button>'
@@ -31680,8 +31684,70 @@ function kitCaptureHTML(){
 const KIT_CAP_PROMPT='Turn this into one recipe record. Use ONLY what is in the material — never invent ingredients, amounts or steps; leave a field empty if it is not there. '
   +'Return ONLY strict JSON, no commentary: {"name":"","ingredients":["one per line, with amounts as written"],"steps":["one step per line, in order"],"yield":"what it makes, e.g. 6 servings or 1 gallon","tags":["any of: gf, df, kid, batch, juice"],"prep":[{"when":"nb","label":"a night-before step such as thaw or soak"}]}. '
   +'Tags: gf only if clearly gluten-free, df only if clearly dairy-free, batch for make-ahead or freezer recipes, juice for juices and smoothies. prep may be empty.';
+// CLAUDESVC_START — 🤝 the shared Claude service: a family with no Claude key of its own can still use the photo and paste readers
+//   (her words 2026-12-25: "a small service I own that the Howe Academy app calls, so families never need their own Claude key";
+//   her go 2026-12-27: "okay go on those too"). The service is the private repository howe-academy-service.
+//   · A family's OWN key always wins. With one saved (family or device), every reader works exactly as before and nothing here runs.
+//   · OFF until the family file names the service: window.HA_FAMILY.claudeService = "https://….workers.dev". No family file does yet.
+//   · What goes: the job's name, its photos / PDF / text, and this device's Firebase sign-in, which proves the family. The instruction
+//     to Claude lives in the service. Only the jobs named here can go. Nothing with a child's name, work or scores has a job.
+//   · Every "no" comes back as one plain line that says what to do next (HA_SVC_MSG). Reads nothing and writes nothing in the database.
+const HA_SVC_JOBS=["read-cards","read-books","read-links","read-activities","card-meanings","cards-from-text","book-lessons","book-units","class-dates","materials-list",
+  "recipe","recipes","shopping-list","grocery-names","grocery-receipt"];   // the kitchen
+const HA_SVC_MSG={
+  limit:"This month’s reading allowance is used up.", hand:"Typing it in always works.", paste:"Typing or pasting always works.",
+  paused:"Reading with Claude is paused for now. It isn’t your file.",
+  busy:"Claude is busy just now. Try again in a minute.",
+  unreadable:"Claude couldn’t open that file. Try a clearer photo, or a smaller PDF.",
+  big:"That’s too much to send at once. Try fewer photos, or a smaller PDF.",
+  off:"Reading with Claude isn’t turned on for your family yet.",
+  down:"Claude can’t be reached just now. Check your internet and try again.",
+  slow:"That took too long. Try again with fewer photos."};
+function haSvcUrl(){ try{ const u=String((window.HA_FAMILY&&window.HA_FAMILY.claudeService)||"").trim().replace(/\/+$/,""); return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u)?u:""; }catch(e){ return ""; } }
+function haSvcUser(){ try{ return (typeof firebase!=="undefined"&&firebase.auth&&firebase.auth().currentUser)||null; }catch(e){ return null; } }
+// may this job go to the service? Only when the family has no key of its own, the file names the service and this device is signed in
+function haSvcOn(job){ return HA_SVC_JOBS.indexOf(job)>=0&&!(typeof kitCapKey==="function"&&kitCapKey())&&!!haSvcUrl()&&!!haSvcUser(); }
+function haSvcFail(code,usage,job){ const M=HA_SVC_MSG, hand=/^read-/.test(job||"")?M.paste:M.hand; let m;   // only the card and list boxes can take a paste with no Claude
+  if(code==="limit_reached"){ let d=""; try{ const t=new Date(usage&&usage.resetsAt); if(!isNaN(t)) d=" It starts fresh on "+t.toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"})+"."; }catch(e){} m=M.limit+d+" "+hand; }
+  else if(code==="paused") m=M.paused+" "+hand;
+  else if(code==="busy") m=M.busy;
+  else if(code==="unreadable"||code==="bad_request") m=M.unreadable;
+  else if(code==="too_large") m=M.big;
+  else if(code==="not_allowed"||code==="not_configured"||code==="unauthorized"||code==="unknown_job"||code==="origin_not_allowed") m=M.off+" "+hand;
+  else if(code==="slow") m=M.slow;
+  else m=M.down;
+  const e=new Error(m); e.svc=code||"down"; return e; }
+// the photos, PDFs and pasted text in a request's content blocks → what the service takes
+function haSvcFiles(content){ const o={}, add=(k,v)=>{ (o[k]=o[k]||[]).push(v); };
+  (content||[]).forEach(b=>{ if(!b) return; if(b.type==="image") add("photos",b.source.data); else if(b.type==="document") add("pdfs",b.source.data);
+    else if(b.type==="text"&&/^Pasted text:\n/.test(b.text||"")) o.text=b.text.replace(/^Pasted text:\n/,""); });
+  return o; }
+const haSvcLine=(v,n)=>String(v==null?"":v).replace(/[\u0000-\u001f\u007f]+/g," ").replace(/\s+/g," ").trim().slice(0,n);   // one line, never longer than the service takes
+async function haSvcAsk(job,input,ms){   // → {text, stop}, or throws one plain line (e.svc says which "no" it was)
+  const u=haSvcUser(), url=haSvcUrl(); if(!u||!url) throw haSvcFail("not_configured",null,job);
+  const ctl=(typeof AbortController==="function")?new AbortController():null, tm=ctl?setTimeout(()=>ctl.abort(),ms>0?ms:240000):null;
+  try{
+    for(let again=0;;again++){
+      const tok=await u.getIdToken(again>0);
+      const resp=await fetch(url+"/v1/jobs/"+job,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+tok},body:JSON.stringify(input),signal:ctl?ctl.signal:undefined});
+      let d=null; try{ d=await resp.json(); }catch(e){ d=null; }
+      if(resp.ok&&d&&typeof d.text==="string") return {text:d.text,stop:d.stop||null};
+      const er=(d&&d.error)||{};
+      if(er.code==="unauthorized"&&!again) continue;   // the sign-in had just run out: once more with a fresh one
+      throw haSvcFail(er.code||(resp.status===413?"too_large":""),er.usage,job);
+    }
+  }catch(e){ if(e&&e.svc) throw e; throw haSvcFail(ctl&&ctl.signal.aborted?"slow":"down"); }
+  finally{ if(tm) clearTimeout(tm); }
+}
+// CLAUDESVC_END
 async function kitCapAsk(content,tools,opt){
-  const key=kitCapKey(); if(!key) throw new Error("No Claude key — "+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+".");   // 🧹 HHDEADENDS D4
+  const key=kitCapKey();
+  if(!key&&opt&&opt.job&&typeof haSvcOn==="function"&&haSvcOn(opt.job)){   // CLAUDESVC: no key of their own → the shared service, for a named job only
+    const r=await haSvcAsk(opt.job,opt.send?opt.send():haSvcFiles(content),opt.timeoutMs);
+    if(r.stop==="refusal"&&!opt.withStop) throw new Error("Claude declined that one — try 📋 Pasted text.");
+    return opt.raw?(opt.withStop?r:r.text):kitCapParse(r.text);
+  }
+  if(!key) throw new Error("No Claude key — "+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+".");   // 🧹 HHDEADENDS D4
   const msgs=[{role:"user",content:content}]; let data=null;
   const ctl=(opt&&opt.timeoutMs>0&&typeof AbortController==="function")?new AbortController():null;   // KITLINKHOLD: only a caller that asks gets a clock
   const tm=ctl?setTimeout(()=>ctl.abort(),opt.timeoutMs):null;
@@ -31769,7 +31835,8 @@ async function kitCapRunLink(){
   try{
     const d=await kitLinkDirect(u);   // KITLINKDIRECT: the site's own recipe card first (WordPress, CORS open) — no Claude, no key, under a second
     if(d&&d.rec){ kitCapApply(d.rec); kitCap.msg="\u2713 Filled in from the site\u2019s recipe card \u2014 check every box, then Save. Nothing is saved until you do."; }
-    else if(d&&d.text){ kitCapApply(await kitCapAsk([{type:"text",text:KIT_CAP_PROMPT+"\n\nMATERIAL:\n"+d.text}],null,{timeoutMs:KIT_CAP_LINK_MS})); }   // KITLINKDIRECT: a WordPress post with another card → its text, like 📋 Pasted text
+    else if(d&&d.text){ kitCapApply(await kitCapAsk([{type:"text",text:KIT_CAP_PROMPT+"\n\nMATERIAL:\n"+d.text}],null,{timeoutMs:KIT_CAP_LINK_MS,job:"recipe",send:()=>({text:d.text.slice(0,12100)})})); }   // KITLINKDIRECT: a WordPress post with another card → its text, like 📋 Pasted text
+    else if(typeof haSvcOn==="function"&&haSvcOn("recipe")) throw new Error("This site can\u2019t be read from its link. Copy the recipe off the page and use 📋 Pasted text.");   // CLAUDESVC: the service reads what it is sent, never the web
     else kitCapApply(await kitCapAsk([{type:"text",text:"Use web_fetch to read the recipe on this page: "+u+"\n\n"+KIT_CAP_PROMPT}],
       [{type:"web_fetch_20260209",name:"web_fetch",max_uses:2,max_content_tokens:20000}],{timeoutMs:KIT_CAP_LINK_MS}));   // KITLINKHOLD: 90 s, then a message
     kitEditDraft.url=u; kitCap.mode=null; kitCap.url="";
@@ -31796,8 +31863,8 @@ function kitCapApply(r){
 }
 async function kitCapRunText(){
   const t=((document.getElementById('kit-cap-text')||{}).value||"").trim(); if(!t){ kitCap.msg="Paste the recipe first."; const el=document.getElementById('content'); if(el) renderMomsPlan(el); return; }
-  kitCap.busy=true; kitCap.msg=""; const el0=document.getElementById('content'); if(el0) renderMomsPlan(el0);
-  try{ const r=await kitCapAsk([{type:"text",text:KIT_CAP_PROMPT+"\n\nMATERIAL:\n"+t.slice(0,12000)}]); kitCapApply(r); kitCap.mode=null; }
+  kitCap.busy=true; kitCap.msg=""; kitCap.text=t; const el0=document.getElementById('content'); if(el0) renderMomsPlan(el0);   // CLAUDESVC: the paste stays in its box until it has been read
+  try{ const r=await kitCapAsk([{type:"text",text:KIT_CAP_PROMPT+"\n\nMATERIAL:\n"+t.slice(0,12000)}],null,{job:"recipe",send:()=>({text:t.slice(0,12000)})}); kitCapApply(r); kitCap.mode=null; kitCap.text=""; }
   catch(e){ kitCap.msg=String(e&&e.message||e); }
   kitCap.busy=false; const el=document.getElementById('content'); if(el) renderMomsPlan(el);
 }
@@ -31841,7 +31908,7 @@ async function kitCapPhotos(){   // reads the whole tray as one recipe
   try{
     const content=kitCapImages(ph,kitPhotoLabel);
     content.push({type:"text",text:KIT_CAP_PROMPT+" The material is the photo(s) above — the front, back or pages of ONE recipe card, cookbook page or screenshot. Put them together into one recipe."});
-    const r=await kitCapAsk(content); kitCapApply(r);
+    const r=await kitCapAsk(content,null,{job:"recipe"}); kitCapApply(r);
     if(!(kitEditDraft.photo)) kitEditDraft.photo=ph[0].thumb;   // the front becomes the picture
     kitCap.photos=[]; kitCap.mode=null;
   }catch(e){ kitCap.msg=String(e&&e.message||e); }
@@ -31971,7 +32038,7 @@ async function kitImpReadPhotos(){
   kitImp.busy=true; kitImp.msg=""; kitImp.items=[]; kitImp.src=ph.length+" photo"+(ph.length!==1?"s":""); kitImpRender();
   try{
     const content=kitCapImages(ph); content.push({type:"text",text:KIT_CAP_MULTI_PROMPT});
-    const recs=kitImpParsePhotos(await kitCapAsk(content,null,{maxTokens:12000,raw:true}),ph.length);
+    const recs=kitImpParsePhotos(await kitCapAsk(content,null,{maxTokens:12000,raw:true,job:"recipes"}),ph.length);
     const have=new Set(Object.values(kitMeals||{}).map(m=>String((m||{}).name||"").trim().toLowerCase()));
     recs.forEach(r=>{ r.photo=r.photoIdx>=0&&ph[r.photoIdx]?ph[r.photoIdx].thumb:""; delete r.photoIdx; r.dupe=have.has(r.name.toLowerCase()); r.on=!r.dupe; });
     kitImp.items=recs; kitImp.photos=[];
@@ -31984,7 +32051,7 @@ function kitImpPhotosHTML(){
   let h='<div style="border-top:1px dashed #ddd6fe;margin-top:10px;padding-top:9px">';
   h+='<div style="font-size:12.5px;font-weight:800;color:#5b21b6">📸 Photos of recipe cards</div>';
   h+='<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin:2px 0 7px">Snap as many cards as you like — fronts and backs (up to '+KIT_IMP_PHOTO_MAX+' photos at a time). Claude keeps each card\'s front and back together and makes one recipe per card.</div>';
-  if(!kitCapKey()) h+='<div style="font-size:11px;color:#92400e;margin-bottom:6px">Needs a Claude key — '+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+'.</div>';   // 🧹 HHDEADENDS D4
+  if(!kitCapKey()&&!(typeof haSvcOn==="function"&&haSvcOn("recipes"))) h+='<div style="font-size:11px;color:#92400e;margin-bottom:6px">Needs a Claude key — '+(typeof hhKeyWhere==="function"?hhKeyWhere():"Admin ▸ Settings ▸ ✨ AI key")+'.</div>';   // 🧹 HHDEADENDS D4
   if(n){ h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
     kitImp.photos.forEach((p,i)=>{ h+='<div style="position:relative;text-align:center"><img src="'+p.thumb+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1.5px solid #ddd6fe;display:block"><div style="font-size:10px;font-weight:700;color:#5b21b6">'+(i+1)+'</div>'
       +(busy?'':'<button onclick="kitImpDropPhoto('+i+')" title="Remove this photo" style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;border:none;background:#475569;color:#fff;font-size:11px;line-height:20px;padding:0;cursor:pointer">✕</button>')+'</div>'; });
@@ -43616,7 +43683,7 @@ function afSheetHTML(kid,f,col){
     h+='<div class="ce-sheet-actions">'+nav+'</div><div style="text-align:center;margin-top:10px"><button onclick="afAll()" style="border:none;background:none;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer">Show all options at once</button></div>';
     nav='';
   } else if(afStep===2){
-    const src=p.pages?"pages":f.lessonSource, key=(typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"&&haGetKey());
+    const src=p.pages?"pages":f.lessonSource, key=(typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"&&haGetKey())||(typeof haSvcOn==="function"&&haSvcOn("book-units"));   // CLAUDESVC
     h+='<div class="ce-chips">'+C(src==="auto","afSrc('auto')","Number them for me")+C(src==="manual","afSrc('manual')","Type the list")+C(src==="pages","afSrc('pages')","It’s a workbook — go by pages");
     if(key) h+='<label class="ce-chip">'+cw("scanToc")+'<input type="file" accept="image/*" multiple style="display:none" onchange="afScan(this)"></label>';
     h+='</div>';
@@ -48260,7 +48327,7 @@ const LR_CAP_PROMPT='This is a photo (or the text) of a homeschool materials lis
   +'List every item it asks for. Use ONLY what is there — never invent items, amounts or lesson numbers; leave a field empty if it is not printed. '
   +'Return ONLY strict JSON, no commentary: {"items":[{"item":"the thing, short","qty":"the amount as printed, or empty","ref":"the lesson or chapter it is for, exactly as printed (e.g. Lesson 12, Ch. 3), or empty","kind":"supply|book|order"}]}. '
   +'kind: book for a book to borrow or read, order for something that must be bought or ordered, otherwise supply.';
-function lrCapKey(){ return (typeof kitCapKey==="function")?kitCapKey():((typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"?haGetKey():"")||""); }
+function lrCapKey(){ return ((typeof kitCapKey==="function")?kitCapKey():((typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"?haGetKey():"")||""))||((typeof haSvcOn==="function"&&haSvcOn("materials-list"))?"service":""); }   // a yes/no for this box — CLAUDESVC: the shared service counts
 function lrCapRerender(){ if(typeof renderAll==="function") renderAll(); }
 function lrCapOpen(where){
   if(!lrMom()) return;
@@ -48295,7 +48362,7 @@ function lrCapHTML(){
     h+='<button onclick="lrCapSet(\'mode\',\''+(C.mode==="text"?'':'text')+'\')" style="padding:5px 11px;border-radius:999px;border:1.5px solid #67e8f9;background:'+(C.mode==="text"?'#0e7490;color:#fff':'#fff;color:#0e7490')+';font-size:12px;font-weight:700;cursor:pointer">📋 Pasted text</button>';
     if(C.busy) h+='<span style="font-size:12px;font-weight:700;color:#0e7490">⏳ Reading…</span>';
     h+='</div>';
-    if(C.mode==="text") h+='<textarea id="lr-cap-text" rows="5" placeholder="Paste the list — Claude sorts it into items for you to check." style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif"></textarea><button onclick="lrCapRunText()" '+(C.busy?'disabled':'')+' style="margin-top:6px;padding:8px 14px;border-radius:9px;border:none;background:#0e7490;color:#fff;font-size:12px;font-weight:800;cursor:pointer">Turn it into items</button>';
+    if(C.mode==="text") h+='<textarea id="lr-cap-text" rows="5" placeholder="Paste the list — Claude sorts it into items for you to check." style="width:100%;box-sizing:border-box;margin-top:8px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'+esc(C.text||"")+'</textarea><button onclick="lrCapRunText()" '+(C.busy?'disabled':'')+' style="margin-top:6px;padding:8px 14px;border-radius:9px;border:none;background:#0e7490;color:#fff;font-size:12px;font-weight:800;cursor:pointer">Turn it into items</button>';
   } else h+=lrCapDraftsHTML();
   if(C.msg) h+='<div style="font-size:11.5px;color:'+(/^✓/.test(C.msg)?'#15803d':'#b45309')+';margin-top:6px">'+lrEsc(C.msg)+'</div>';
   return h+'</div>';
@@ -48350,7 +48417,7 @@ async function lrCapAddPhotos(input){
     const imgs=await Promise.all(files.slice(0,6).map(_cbShrinkImage));
     const content=[]; imgs.forEach((b64,i)=>{ content.push({type:"text",text:"Photo "+(i+1)+":"}); content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64}}); });
     content.push({type:"text",text:LR_CAP_PROMPT});
-    const txt=await kitCapAsk(content,null,{raw:true,maxTokens:2500});
+    const txt=await kitCapAsk(content,null,{raw:true,maxTokens:2500,job:"materials-list"});
     lrCapApply(lrCapParse(txt));
   }catch(e){ if(lrCapState) lrCapState.msg=String(e&&e.message||e); }
   if(lrCapState) lrCapState.busy=false; lrCapRerender();
@@ -48359,8 +48426,8 @@ async function lrCapRunText(){
   const C=lrCapState; if(!C) return; const t=((document.getElementById("lr-cap-text")||{}).value||"").trim();
   if(!t){ C.msg="Paste the list first."; lrCapRerender(); return; }
   if(typeof kitCapAsk!=="function"){ C.msg="The reader isn't in this build."; lrCapRerender(); return; }
-  C.busy=true; C.msg=""; lrCapRerender();
-  try{ const txt=await kitCapAsk([{type:"text",text:LR_CAP_PROMPT+"\n\nMATERIAL:\n"+t.slice(0,12000)}],null,{raw:true,maxTokens:2500}); lrCapApply(lrCapParse(txt)); }
+  C.busy=true; C.msg=""; C.text=t; lrCapRerender();   // CLAUDESVC: the paste stays in its box until it has been read
+  try{ const txt=await kitCapAsk([{type:"text",text:LR_CAP_PROMPT+"\n\nMATERIAL:\n"+t.slice(0,12000)}],null,{raw:true,maxTokens:2500,job:"materials-list",send:()=>({text:t.slice(0,12000)})}); lrCapApply(lrCapParse(txt)); C.text=""; }
   catch(e){ if(lrCapState) lrCapState.msg=String(e&&e.message||e); }
   if(lrCapState) lrCapState.busy=false; lrCapRerender();
 }
@@ -51472,13 +51539,15 @@ function ubParseAI(kind,txt){
     if(kind==="videos"){ const u=ubUrl(x.url||x.link); return u?{id:ubId(),url:u,label:ubStr(x.label||x.title||"",60),draft:true}:null; }
     const t=ubStr(x.title||x.item,120); return t?{id:ubId(),title:t,points:5,desc:ubStr(x.desc||x.note||"",240),draft:true}:null; }).filter(Boolean);
 }
-function ubCanAsk(){ return !!((typeof kitCapKey==="function")&&kitCapKey()&&typeof kitCapAsk==="function"); }
+const UB_JOBS={cards:"read-cards",books:"read-books",videos:"read-links",acts:"read-activities"};   // CLAUDESVC: each box's job on the shared service
+function ubSvc(){ return typeof haSvcOn==="function"&&haSvcOn("read-cards"); }
+function ubCanAsk(){ return !!((((typeof kitCapKey==="function")&&kitCapKey())||ubSvc())&&typeof kitCapAsk==="function"); }
 const ubIsPdf=x=>/pdf/i.test((x&&x.type)||"")||/\.pdf$/i.test((x&&x.name)||"");
 function ubPdfB64(file){ return new Promise((res,rej)=>{ if(file&&file.size>15*1024*1024) return rej(new Error("That PDF is too big (over 15 MB) \u2014 try a screenshot of the page instead.")); const rd=new FileReader(); rd.onload=()=>{ const b=String(rd.result||"").split(",")[1]; b?res(b):rej(new Error("Couldn\u2019t open that PDF.")); }; rd.onerror=()=>rej(new Error("Couldn\u2019t open that PDF.")); rd.readAsDataURL(file); }); }
 // one reader for photos, PDFs and messy pastes: Claude drafts the lines into the box (drafted = waits for her tick)
 // PHOTOCARDS: the Builder's one request (photo / PDF / paste → reply text) and the picked files → its content blocks, made callable
 //   from the saved unit's ＋ Add cards sheet too — the same request shape and prompt as before
-function ubReq(kind,content,withStop){ const o={raw:true,maxTokens:8000}; if(withStop) o.withStop=true; return kitCapAsk(content.concat([{type:"text",text:UB_PROMPTS[kind]}]),null,o); }
+function ubReq(kind,content,withStop){ const o={raw:true,maxTokens:8000}; if(ubSvc()) o.job=UB_JOBS[kind]; if(withStop) o.withStop=true; return kitCapAsk(content.concat([{type:"text",text:UB_PROMPTS[kind]}]),null,o); }
 async function ubFilesContent(pics,pdfs){ const content=[];
   const imgs=await Promise.all((pics||[]).map(_cbShrinkImage)), docs=await Promise.all((pdfs||[]).map(ubPdfB64));
   imgs.forEach((b64,i)=>{ content.push({type:"text",text:"Photo "+(i+1)+":"}); content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64}}); });
@@ -51491,14 +51560,14 @@ async function ubAsk(di,kind,content,src){
     const txt=await ubReq(kind,content);
     const items=ubParseAI(kind,txt); const L=ubList(di,kind); if(L&&ubForm===f){ items.forEach(x=>L.push(x)); n=items.length; const s={kind:src.kind,box:kind,n:n,ts:Date.now()}; if(src.photos) s.photos=src.photos; if(src.pdfs) s.pdfs=src.pdfs; f.sources.push(s); f.msg=n?("\u2713 "+n+" drafted from "+what+(kind==="cards"?" \u2014 each one waits for your tick":"")):"Couldn\u2019t find anything in "+what+"."; }
   }catch(e){ if(ubForm===f){
-    if(src.kind==="pasted"){ const items=ubParse(kind,src.text), L=ubList(di,kind); if(L){ items.forEach(x=>L.push(x)); n=items.length; if(n) f.sources.push({kind:"typed",box:kind,n:n,ts:Date.now()}); } f.msg="Claude couldn\u2019t read it ("+String(e&&e.message||e).slice(0,60)+"), so the app split it line by line \u2014 check each one."; }   // the paste is never lost
+    if(src.kind==="pasted"){ const items=ubParse(kind,src.text), L=ubList(di,kind); if(L){ items.forEach(x=>L.push(x)); n=items.length; if(n) f.sources.push({kind:"typed",box:kind,n:n,ts:Date.now()}); } f.msg=(e&&e.svc?e.message:"Claude couldn\u2019t read it ("+String(e&&e.message||e).slice(0,60)+")")+(e&&e.svc?" The app split it line by line instead \u2014 check each one.":", so the app split it line by line \u2014 check each one."); }   // the paste is never lost
     else f.msg=String(e&&e.message||e); } }
   if(ubForm===f) f.busy=false; ubRe(); return n;
 }
 async function ubPhoto(di,kind,input){
   const files=[...((input&&input.files)||[])]; if(input) input.value=""; if(!files.length||!ubForm) return;
   if(kind==="cards"&&typeof pdfCardsBuilder==="function"&&files.every(ubIsPdf)) return pdfCardsBuilder(di,files);   // PDFCARDS: a PDF's own text first, on this device — no key, no AI
-  const key=(typeof kitCapKey==="function")?kitCapKey():""; if(!key){ ubForm.msg="Needs a Claude key \u2014 Admin \u25B8 Settings \u25B8 \u2728 AI key. Typing or pasting the lines always works."; ubRe(); return; }
+  const key=(typeof kitCapKey==="function")?kitCapKey():""; if(!key&&!ubSvc()){ ubForm.msg="Needs a Claude key \u2014 Admin \u25B8 Settings \u25B8 \u2728 AI key. Typing or pasting the lines always works."; ubRe(); return; }
   const pdfs=files.filter(ubIsPdf).slice(0,3), pics=files.filter(x=>!ubIsPdf(x)).slice(0,6);
   if((pics.length&&typeof _cbShrinkImage!=="function")||typeof kitCapAsk!=="function"){ ubForm.msg="The photo reader isn\u2019t in this build."; ubRe(); return; }
   const f=ubForm; let content=[];
@@ -52001,8 +52070,8 @@ async function coopScanSchedule(input){
   const files=[...(input.files||[])];
   input.value="";
   if(!files.length||!coopForm) return;
-  const key=mastAIKey||haGetKey();
-  if(!key){ coopScanStatus="⚠ No AI key set — add one in Admin → Settings."; renderAll(); return; }
+  const key=mastAIKey||haGetKey(), svc=!key&&typeof haSvcOn==="function"&&haSvcOn("class-dates");   // CLAUDESVC
+  if(!key&&!svc){ coopScanStatus="⚠ No AI key set — add one in Admin → Settings."; renderAll(); return; }
   coopScanStatus="Reading "+files.length+" photo"+(files.length!==1?"s":"")+"…"; renderAll();
   try{
     const imgs=await Promise.all(files.slice(0,8).map(_cbShrinkImage));
@@ -52014,12 +52083,16 @@ async function coopScanSchedule(input){
       '{"dates":["2026-09-02","2026-09-09"],"start":"9:00 AM","end":"12:00 PM"}\n'+
       "Rules: dates as ISO YYYY-MM-DD; if a year isn't printed, infer it so each date is the nearest upcoming occurrence on or after today (a fall schedule belongs to this school year); "+
       "start/end = the class start and end time if the schedule shows them, otherwise omit those two keys; skip header rows and any 'no class'/holiday rows."});
-    const resp=await fetch("https://api.anthropic.com/v1/messages",{ method:"POST",
-      headers:{ "content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true" },
-      body:JSON.stringify({ model:"claude-sonnet-5", max_tokens:2000, messages:[{role:"user",content}] }) });
-    if(!resp.ok){ const t=await resp.text(); throw new Error("Claude API "+resp.status+" — "+t.slice(0,120)); }
-    const data=await resp.json();
-    let txt=(data.content||[]).filter(b=>b&&b.type==="text").map(b=>b.text||"").join("");
+    let txt="";
+    if(svc) txt=(await haSvcAsk("class-dates",{photos:imgs,today:_todayStr()})).text;
+    else{
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{ method:"POST",
+        headers:{ "content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true" },
+        body:JSON.stringify({ model:"claude-sonnet-5", max_tokens:2000, messages:[{role:"user",content}] }) });
+      if(!resp.ok){ const t=await resp.text(); throw new Error("Claude API "+resp.status+" — "+t.slice(0,120)); }
+      const data=await resp.json();
+      txt=(data.content||[]).filter(b=>b&&b.type==="text").map(b=>b.text||"").join("");
+    }
     window._coopScanRaw=txt;
     const a=txt.indexOf("{"), b=txt.lastIndexOf("}");
     if(a<0||b<=a) throw new Error("Couldn't read any dates — try a clearer photo.");
@@ -73997,7 +74070,8 @@ async function pdfCardsBuilderScan(){
 //   · "📸 Photo" on a saved unit's ＋ Add cards sheet: the Builder's own request (ubFilesContent → ubReq: photos shrunk to 1568 px
 //     JPEG, the PDF whole, then UB_PROMPTS.cards — "Use ONLY what is there — never invent") made callable here. Nothing else
 //     rides the request: no kid's name, no unit, no deck, nothing from the database. It goes from her browser straight to
-//     api.anthropic.com with the family's own key (kitCapAsk); there is no server of ours in between.
+//     api.anthropic.com with the family's own key (kitCapAsk); there is no server of ours in between. A family with NO key whose
+//     family file names the shared service sends the same photo there instead (CLAUDESVC), and nothing more.
 //   · The scan route from PDFCARDS ("✨ Read it with Claude") sends that PDF the same way.
 //   · Rows Claude read are amber and marked "drafted"; each waits for her ✓ ("Looks right") before Add takes it (the plan's
 //     rule for AI rows); she can still fix them with the check screen's tools. They ride along when the paste is re-read.
@@ -74031,7 +74105,7 @@ async function cardSheetAsk(S,pics,pdfs,what){
   try{ content=await ubFilesContent(pics,pdfs); }catch(e){ return say(String(e&&e.message||e)); }
   if(!content.length) return say(PHC_MSG.none);
   try{ res=await ubReq("cards",content,true); }
-  catch(e){ const m=String(e&&e.message||e), code=/^Claude (\d{3})\b/.exec(m); return say(/declined/i.test(m)?PHC_MSG.refused:PHC_MSG.failed+(code?" (Claude "+code[1]+")":"")); }
+  catch(e){ const m=String(e&&e.message||e), code=/^Claude (\d{3})\b/.exec(m); return say(e&&e.svc?m:/declined/i.test(m)?PHC_MSG.refused:PHC_MSG.failed+(code?" (Claude "+code[1]+")":"")); }
   if(cardSheet!==S) return 0;   // she closed the sheet while Claude read
   const stop=res&&typeof res==="object"?res.stop:null, txt=res&&typeof res==="object"?res.text:res;
   if(stop==="refusal") return say(PHC_MSG.refused);
@@ -74547,7 +74621,7 @@ function dmPrompt(names,title,topic,age){
     'Use only well-known facts that fit the unit. If you are not sure what a name means here, leave its back empty ("") — never guess or invent. '+
     'Give every name back exactly as written. Return ONLY strict JSON: {"items":[{"front":"","back":""}]}.\n\nNames:\n'+names.map((n,i)=>(i+1)+". "+n).join("\n"); }
 function dmBlank(b){ b=String(b==null?"":b).trim(); return !b||/^(?:not sure|unsure|unknown|n\/?a|none|\?+|-+|—)\.?$/i.test(b); }
-function dmAsk(content){ return kitCapAsk(content,null,{raw:true,withStop:true,maxTokens:8000,model:DM_MODEL}); }
+function dmAsk(content,job,send){ return kitCapAsk(content,null,{raw:true,withStop:true,maxTokens:8000,model:DM_MODEL,job:job,send:send}); }
 // after every re-read of the paste (cardSheetSplit): her drafted meanings stay on their names; the sentences she turned into
 // cards are not cards themselves
 function draftMeanAfterSplit(S){ const D=draftMean; if(!D||D.S!==S||!S||!S.rows) return;
@@ -74562,8 +74636,8 @@ function dmRun(S,what){ const D=dmState(S); const seq=++D.seq; D.busy=true; D.wh
   const mine=()=>dmSheet()===S&&draftMean===D&&D.seq===seq;
   const say=(m,ok)=>{ if(mine()){ D.busy=false; D.msg=m; D.ok=!!ok; cfRedraw(); } return 0; };
   return {D:D,mine:mine,say:say}; }
-async function dmCall(run,content){ let res;
-  try{ res=await dmAsk(content); }catch(e){ if(!run.mine()) return null; const m=String(e&&e.message||e), code=/^Claude (\d{3})\b/.exec(m); run.say(/declined/i.test(m)?DM_MSG.refused:DM_MSG.failed+(code?" (Claude "+code[1]+")":"")); return null; }
+async function dmCall(run,content,job,send){ let res;
+  try{ res=await dmAsk(content,job,send); }catch(e){ if(!run.mine()) return null; const m=String(e&&e.message||e), code=/^Claude (\d{3})\b/.exec(m); run.say(e&&e.svc?m+" Nothing was changed.":/declined/i.test(m)?DM_MSG.refused:DM_MSG.failed+(code?" (Claude "+code[1]+")":"")); return null; }
   if(!run.mine()) return null;   // she closed the sheet while Claude worked
   const stop=res&&typeof res==="object"?res.stop:null, txt=res&&typeof res==="object"?res.text:res;
   if(stop==="refusal"){ run.say(DM_MSG.refused); return null; }
@@ -74574,7 +74648,8 @@ async function draftMeanGo(){ const S=dmSheet(); if(!S||!pdfcMom()) return 0; co
   if(!pdfcCanAsk()){ D.msg=DM_MSG.noKeyMean; D.ok=false; cfRedraw(); return 0; }
   const rows=dmNameRows(S).slice(0,DM_MAX_NAMES); if(!rows.length) return 0;
   const u=cfUnit(S), priv=dmPrivate(S), names=rows.map(r=>String(r.name).trim());
-  const run=dmRun(S,"mean"), items=await dmCall(run,[{type:"text",text:dmPrompt(names,dmScrub(u&&u.title,priv),dmScrub(S.deckKey,priv),dmAge(S))}]);
+  const run=dmRun(S,"mean"), title=dmScrub(u&&u.title,priv), topic=dmScrub(S.deckKey,priv), items=await dmCall(run,[{type:"text",text:dmPrompt(names,title,topic,dmAge(S))}],
+    "card-meanings",()=>({names:names.map(n=>haSvcLine(n,200)),title:haSvcLine(title,120),topic:haSvcLine(topic,120),age:dmAge(S)}));   // CLAUDESVC
   if(!items) return 0;
   const asked=new Set(names.map(csNorm)), got=new Set(); let n=0;
   items.forEach(x=>{ const k=csNorm(x.front); if(!asked.has(k)||got.has(k)||dmBlank(x.back)) return; got.add(k); D.by[k]={back:String(x.back).trim(),seen:false,row:null}; n++; });   // only names it was asked; an empty or "not sure" answer stays empty
@@ -74587,7 +74662,7 @@ async function draftMeanGo(){ const S=dmSheet(); if(!S||!pdfcMom()) return 0; co
 async function draftMeanProse(){ const S=dmSheet(); if(!S||!pdfcMom()) return 0; const D=dmState(S); if(D.busy) return 0;
   if(!pdfcCanAsk()){ D.msg=DM_MSG.noKeyProse; D.ok=false; cfRedraw(); return 0; }
   if(!dmProse(S)) return 0; const text=String(S.text||"").slice(0,60000), norm=csNorm(S.text);
-  const run=dmRun(S,"prose"), items=await dmCall(run,[{type:"text",text:"Pasted text:\n"+text},{type:"text",text:UB_PROMPTS.cards}]);
+  const run=dmRun(S,"prose"), items=await dmCall(run,[{type:"text",text:"Pasted text:\n"+text},{type:"text",text:UB_PROMPTS.cards}],"cards-from-text");
   if(!items) return 0;
   if(!items.length) return run.say(DM_MSG.noneProse);
   S.ai=(S.ai||[]).concat(items.map(x=>({id:"a"+(++_csSeq),name:x.front,back:x.back||"",how:"ai",drafted:true})));   // PHOTOCARDS' drafted rows: they ride every re-read
@@ -82546,8 +82621,8 @@ async function cbScanBook(input){
   const files=[...(input.files||[])];
   input.value="";
   if(!files.length) return;
-  const key=mastAIKey||haGetKey();
-  if(!key){ cbScanStatus="⚠ No AI key set — add one in Admin → Settings."; renderAll(); return; }
+  const key=mastAIKey||haGetKey(), svc=!key&&typeof haSvcOn==="function"&&haSvcOn("book-units");   // CLAUDESVC
+  if(!key&&!svc){ cbScanStatus="⚠ No AI key set — add one in Admin → Settings."; renderAll(); return; }
   cbScanStatus="Reading "+files.length+" photo"+(files.length!==1?"s":"")+"…"; renderAll();
   try{
     const imgs=await Promise.all(files.slice(0,8).map(_cbShrinkImage));
@@ -82556,7 +82631,7 @@ async function cbScanBook(input){
     // back in the family's house style ("5B Ch.3 L4") instead of the book's prose
     // ("Chapter 9: Fractions of a Set") — 2026-08-11: a Singapore scan produced
     // labels so long the cells were unreadable.
-    let _styleHint="";
+    let _styleHint="", _names=[];
     try{
       const _s=((currData.subjects||{})[cbKid]||{})[cbSubjKey]||{};
       let _ex=(_s.lessonSeq||[]).filter(Boolean).map(String);
@@ -82566,7 +82641,7 @@ async function cbScanBook(input){
           .map(dn=>(_L[dn]||{})[cbSubjKey]).filter(v=>v&&v!=="—"&&v!=="nan"&&String(v).trim()).map(String);
       }
       if(_ex.length){
-        const _samp=[..._ex.slice(0,4),..._ex.slice(-4)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,8);
+        const _samp=[..._ex.slice(0,4),..._ex.slice(-4)].filter((v,i,a)=>a.indexOf(v)===i).slice(0,8); _names=_samp;
         const _maxLen=Math.max(12,...(_samp.map(x=>x.length)));
         _styleHint="\nNAMING — this is the most important rule. This subject's existing lessons are named EXACTLY like this:\n"+
           _samp.map(x=>"  "+x).join("\n")+
@@ -82584,12 +82659,16 @@ async function cbScanBook(input){
       "Rules: page ranges ascend and never overlap; derive endPage from the next unit's start minus 1 when reading a table of contents "+
       "(last unit: the book's final page if visible, else its own start page); estMinutes = one sitting for a child (15–30 typical); "+
       "skip front matter (title pages, prefaces)."+_styleHint});
-    const resp=await fetch("https://api.anthropic.com/v1/messages",{ method:"POST",
-      headers:{ "content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true" },
-      body:JSON.stringify({ model:"claude-sonnet-5", max_tokens:4000, messages:[{role:"user",content}] }) });
-    if(!resp.ok){ const t=await resp.text(); throw new Error("Claude API "+resp.status+" — "+t.slice(0,140)); }
-    const data=await resp.json();
-    let txt=(data.content||[]).filter(b=>b&&b.type==="text").map(b=>b.text||"").join("");
+    let txt="";
+    if(svc) txt=(await haSvcAsk("book-units",{photos:imgs,samples:_names.map(x=>haSvcLine(x,120)).filter(Boolean)})).text;
+    else{
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{ method:"POST",
+        headers:{ "content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true" },
+        body:JSON.stringify({ model:"claude-sonnet-5", max_tokens:4000, messages:[{role:"user",content}] }) });
+      if(!resp.ok){ const t=await resp.text(); throw new Error("Claude API "+resp.status+" — "+t.slice(0,140)); }
+      const data=await resp.json();
+      txt=(data.content||[]).filter(b=>b&&b.type==="text").map(b=>b.text||"").join("");
+    }
     window._cbScanRaw=txt; // kept for debugging a bad scan
     const a=txt.indexOf("{"), b=txt.lastIndexOf("}");
     if(a<0||b<=a) throw new Error("The AI didn't return a page map — try a clearer photo.");
@@ -112575,6 +112654,7 @@ function renderAIKeyCard(){
   let h='<div class="rules-wrap"><div class="rules-hdr">✨ AI key</div>';
   h+='<div class="rules-sub">A Claude API key lets Mom turn a pasted or photographed recipe into a card, scan a book\'s contents, and write reading stories. Without one, everything still works by typing. Usage is billed to the key\'s own account.</div>';
   h+='<div class="rules-card open"><div class="rules-card-body">';
+  if(typeof haSvcOn==="function"&&haSvcOn("read-cards")) h+='<div data-svc-on="1" style="font-size:13px;font-weight:700;color:#15803d;padding:2px 0 8px;line-height:1.45">✓ Reading photos and pasted lists is included, up to a monthly allowance. You don\u2019t need a key.</div>';   // CLAUDESVC
   if(fam) h+='<div class="rules-row"><div class="rules-label">Family key</div><div style="font-size:13px;font-weight:700;color:#15803d">Set ✓ <span style="font-weight:400;color:var(--muted)">(sk-ant-…'+esc(String(mastAIKey).slice(-4))+')</span></div></div><div class="rules-row"><div class="rules-label"></div><button onclick="haFamilyKeyClear()" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fecaca;background:#fff;color:#b91c1c;font-size:12px;font-weight:700;cursor:pointer">Remove the family key</button></div>';
   else h+='<div class="rules-row"><div class="rules-label">Family key</div><input id="ha-famkey" type="password" placeholder="sk-ant-…" autocomplete="off" style="flex:1;min-width:0;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif"></div><div class="rules-row"><div class="rules-label"></div><button onclick="haFamilyKeySave()" style="padding:7px 14px;border-radius:9px;border:none;background:#111827;color:#fff;font-size:12px;font-weight:700;cursor:pointer">Save for the whole family</button></div>'
     +(dev?'<div style="font-size:11px;color:var(--muted);padding:4px 0">A key saved on this device only is in use ✓</div>':'');
