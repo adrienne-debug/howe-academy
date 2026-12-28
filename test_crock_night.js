@@ -42,8 +42,9 @@ const STEW = { name: "Beef Stew", ing: "2 lb stew beef, frozen\n4 potatoes", ste
   ok("and the recipe's own “night before” thaw step is not said too late", !S.some(s => /thaw/.test(s.label)));
   console.log("5. what she sees");
   W = await World(); W.run("ckbGo('prep')"); await W.settle(200); let t = W.text();
-  ok("Prep: the step under tomorrow's lunch, with the 4 hour line", /White Bean Chicken Chili\nLunch\nStart the crock pot on low at midnight, set for 8 hours\n[^\n]*no more than 4 hours/.test(t), t.slice(300, 900));
+  ok("Prep: the step under tomorrow's lunch, with the 4 hour line", /White Bean Chicken Chili\nLunch\nStart the crock pot on low at midnight, set for 8 hours\n[^\n]*On warm 4 hours at most/.test(t), t.slice(300, 900));
   ok("tonight's dinner card: under Tonight for tomorrow", /Tonight for tomorrow\nStart the crock pot on low at midnight/.test(W.text(W.run("ckbDinnerCard(_todayStr())"))));
+  W.run("ckbFold={rem:1};kitOpenRecipe(Object.keys(kitMeals).find(k=>/Chicken Chili/.test(kitMeals[k].name)))"); await W.settle(100); ok("the recipe says why, and what to do if the pot doesn't switch to warm", /doesn't switch to warm by itself, cook it in the evening/.test(W.text()));
   ok("nothing threw", !W.sched.errors.length, W.sched.errors.slice(0, 2));
   console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
