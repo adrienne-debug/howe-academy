@@ -110406,9 +110406,8 @@ function _mlQueueLayCore(tasks){
     }); }catch(e){}
     try{ if(typeof kitPrepBlocksOpen==="function") kitPrepBlocksOpen().forEach(function(b){ _blkIv.push([b.startMin,b.startMin+b.mins]); _mlBlkLaid[b.key]=b.startMin; }); }catch(e){}   // 🍳 MEALPREP_BLOCK: at its time
     try{ if(typeof fdtHeld==="function") tasks.forEach(function(x){ if(x&&isToday(x)&&_mr(x)&&fdtHeld(x)&&!_mlFinished(x.id,x)) _blkIv.push([toMin(x.time),toMin(x.time)+(x.dur||20)]); }); }catch(e){}   // ⏰ FIXEDDAYTIME: a Mom-required card set for a time holds Mom there — her other cards step over it
-    try{ if(typeof ckHMomHold==="function"&&typeof routineDateISO==="function") ckHMomHold(routineDateISO(_todayDay)).forEach(function(w){ _blkIv.push(w); }); }catch(e){}
     try{ if(typeof momAwayWins==="function"&&typeof routineDateISO==="function") momAwayWins(routineDateISO(_todayDay)).forEach(function(w){ _blkIv.push(w); }); }catch(e){}   // 👩 MOMAWAY
-    // 🧽 CKHLATER: "Hold my time too" — her time in a later cleaning hour is held like her laundry block
+    try{ if(typeof ckHMomHold==="function"&&typeof routineDateISO==="function") ckHMomHold(routineDateISO(_todayDay)).forEach(function(w){ _blkIv.push(w); }); }catch(e){}   // 🧽 CKHLATER: "Hold my time too" — her time in a later cleaning hour is held like her laundry block
     // 🙋 HLPBUSY: the later of `until` and the end of his held cards as his own lay places them (his own cards up to the
     // last held one, chained over lunch and checked cards — the same start rules as the per-kid lay below).
     const _hbFloor=function(k){

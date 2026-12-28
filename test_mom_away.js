@@ -171,6 +171,10 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   const pe=gd(P)('(function(){ const it=[{id:"m",who:"a",lane:null,durMin:40,momRequired:true},{id:"w",who:"a",lane:null,durMin:30,momRequired:false},{id:"g",who:"b",lane:null,durMin:30,momRequired:true,helper:{id:"h",s:540,e:700}}]; const w=[{s:560,e:700}]; const x=packDay(it,{start:540,end:900,momBusy:w,momAway:w}).byId, y=packDay(it,{start:540,end:900}).byId; return {x:x,y:y}; })()');
   ok("a whole card waits and the next goes first; a helper's card stays with the helper; no hours → as before",pe.x.w===540&&pe.x.m===700&&pe.x.g===540&&pe.y.m===540&&pe.y.w===580,pe);
 
+  const G2=on=>gd(P)('(function(){ const c=(id,w,time,mom)=>({id:id,who:w,day:"monday",time:time,dur:30,mom:mom,subjectKey:id,title:id}); const T=[c("a1","kid_a","1:00 PM","required"),c("b1","kid_b","1:10 PM","required"),c("b2","kid_b","2:00 PM","none")]; const r=seGuardWeek(T,Object.assign(seGuardCtx({kids:["kid_b"],todayDay:null,nowMin:null,checked:{},claimed:{}}),{momHolds:function(){ return '+(on?'[[600,780]]':'[]')+'; },holds:function(){ return []; }})); return T.map(function(t){ return t.id+" "+t.time; }).join(); })()');
+  ok("a day her hours squeeze: a card laid on another child's turn with her moves after it",G2(true)==="a1 1:00 PM,b1 1:30 PM,b2 2:00 PM",G2(true));
+  ok("…and a day without her hours is judged exactly as before",G2(false)==="a1 1:00 PM,b1 1:10 PM,b2 2:00 PM",G2(false));
+
   console.log("taken out, the app is the one before");
   const FXO=require(path.join(__dirname,"test_fixtures","mom_away_out.js")), bare=FXO.out(SRC);
   ok("the fixture finds every change once and leaves no trace",!/MOMAWAY|momAway|maKidsGo|maFormRow/.test(bare)&&FXO.out(bare)===bare);
