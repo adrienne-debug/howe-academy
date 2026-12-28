@@ -21,6 +21,8 @@ t("a child without a notebook of their own is never asked", N.readyFor("somebody
 { TY.lucy = "lib12"; const P = "data:image/png;base64,AAAA", h = go("lucy", Object.assign({ readyMade: true, notebookType: "lib12", dotdot: P + "1", coloring: P + "2", dolls: { doll: P + "3", outfit: P + "4" } }, D)); TY.lucy = "";
   t("her connect the dots and coloring pictures are on Brain Break pages", h.includes(P + "1") && h.includes(P + "2"));
   t("the paper dolls come last, each with an empty back", h.indexOf(P + "3") > 0 && h.indexOf(P + "4") > h.indexOf(P + "3") && /leave empty so the doll cuts out clean/.test(h) && pages(h) % 2 === 0, pages(h)); }
+// the sight words go on by the same rule: a child whose words follow the drills still does after the move (found on a real week, 2026-12-28)
+if (N.followsDrills) t("follow the drills stays as it was", ["lucy", "ellis", "lincoln", "julian"].every(k => N.followsDrills(k, { readyMade: true, notebookType: G[k][1] }) === N.followsDrills(k, { readyMade: false })) && N.followsDrills("lucy", { readyMade: true, notebookType: "lib12" }) === true); else t("nbFollowsDrills is there to ask", false);
 // index.html: when it starts, what is saved, and that every write is one small field and never on a dry run
 const A = IX.indexOf("// NBOWNREADY_START"), Z = IX.indexOf("// NBOWNREADY_END"), B = IX.slice(A, Z);
 t("index.html has one marked block with her words", A > 0 && Z > A && IX.indexOf("// NBOWNREADY_START", A + 1) < 0 && /2026-12-28/.test(B));

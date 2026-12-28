@@ -28450,6 +28450,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   nbGen = function (kid, o) { return nbMoved(kid, o) ? nbGenOwn("~" + kid, nbMovedOpt(kid, o)) : nbGenOwn(kid, o); };
   nbTypeKey = function (kid, o) { return nbMoved(kid, o) ? nbTypeKeyOwn("~" + kid, nbMovedOpt(kid, o)) : nbTypeKeyOwn(kid, o); };
   nbTypeChoices = function (kid, o) { return nbMoved(kid, o) ? nbTypeChoicesOwn("~" + kid) : nbTypeChoicesOwn(kid); };
+  // "follow the drills" stays as it was for the child: the week's sight words go on from the same place, by the same rule
+  if (typeof nbFollowsDrills === "function") { var nbFollowsOwn = nbFollowsDrills; nbFollowsDrills = function (kid, opt) { return nbMoved(kid, opt) ? nbFollowsOwn(kid, Object.assign({}, opt, { readyMade: false })) : nbFollowsOwn(kid, opt); }; }
   pkSpec = function (kid, ctx) {   // his own colors step aside for the design's
     var s = pkSpecOwn(kid, ctx); return s && s.T && ctx && ctx.nbDesign && nbHasOwn(kid) && nbReadyMade(kid, ctx) ? Object.assign({}, s, { T: null }) : s;
   };
