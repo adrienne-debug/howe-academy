@@ -12,7 +12,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/nb_skplace_out.js"), BASE = FX.nb(SRC), IXB = FX.out(IX);
+const RSO = require("./test_fixtures/read_steps_out.js"), SRC = RSO.nb(rd("notebooks.js")), IX = RSO.out(rd("index.html")), FX = require("./test_fixtures/nb_skplace_out.js"), BASE = FX.nb(SRC), IXB = FX.out(IX);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);
@@ -22,7 +22,7 @@ console.log("(a) the marks");
 const S = "  // NBSKPLACE_START", E = "  // NBSKPLACE_END\n", B0 = SRC.indexOf(S), B1 = SRC.indexOf(E);
 ok("one NBSKPLACE block, right after NBREASON", B0 === SRC.indexOf("  // NBREASON_END\n") + "  // NBREASON_END\n".length && B1 > B0 && SRC.split("NBSKPLACE_START").length === 2);
 const BLK = SRC.slice(B0, B1 + E.length), BC = code(BLK);
-ok("the fixture cuts exactly the block; a tree without it is returned as it is", BASE === SRC.slice(0, B0) + SRC.slice(B1 + E.length) && FX.nb(BASE) === BASE && !/NBSKPLACE|skpPlacementDoc|SKP_/.test(BASE));
+ok("the fixture cuts exactly the block; a tree without it is returned as it is", BASE === require("./test_fixtures/lad_stay_out.js").nb(SRC).replace(BLK, () => "") && FX.nb(BASE) === BASE && !/NBSKPLACE|skpPlacementDoc|SKP_/.test(BASE));
 ok("the block dates his words", /2026-12-18/.test(BLK) && /2026-12-20/.test(BLK) && /a little extra help at home/.test(BLK));
 ok("no DOM, no Firebase, no window in the block", !/db\.ref|firebase|document\.|getElementById|window\./i.test(BC));
 ok("no kid or family name, no theme word in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(BC) && !/snake|transformer|autobot|unicorn|dinosaur/i.test(BC));
@@ -34,7 +34,7 @@ ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const TYPES = { ben: "lib12", cat: "lib34", sam: "lib78", zara: "g4" };
 const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
 const NB = load(SRC), OLD = load(BASE), L = NB.ladders, LO = OLD.ladders;
-const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = JSON.parse(rd("ladders/language.json")), RJ = JSON.parse(rd("ladders/reasoning.json")), NJ = JSON.parse(rd("ladders/number_thinking.json")), AJ = JSON.parse(rd("ladders/read_and_answer.json"));
+const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = require("./test_fixtures/testprep_out.js").lang(JSON.parse(rd("ladders/language.json"))) /* 📝 TESTPREP (2026-12-27, test_testprep.js): the 1st- and 2nd-grade Language rungs and the Test prep switch — taken out first */, RJ = JSON.parse(rd("ladders/reasoning.json")), NJ = JSON.parse(rd("ladders/number_thinking.json")), AJ = RSO.data(JSON.parse(rd("ladders/read_and_answer.json")));
 
 console.log("(b) nothing else moves");
 {

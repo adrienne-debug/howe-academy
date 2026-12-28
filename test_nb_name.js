@@ -35,7 +35,7 @@ const FIX = {
 // sheet so the cover's cards can't run off the page; with that block cut out of notebooks.js the old hashes come back exactly.
 // …and again ON PURPOSE 2026-11-25 (PK_DAILYFIT, test_prek_daily_fit.js): the daily page's fit rules join the shared Pre-K sheet and the
 // daily pages (the closing card's gaps, two row classes, one name size rule); with that block cut out the hashes above it come back exactly.
-const BEFORE = {"julian/empty":"401ad528008c582e","julian/big":"ca718feb49aa3291","julian/jWeek":"e1a392e36631fc6e","julian/extras":"e353771923e4120c",
+const BEFORE = {"julian/empty":"3373e3155bb90c05","julian/big":"658ec2f7d4f86d89","julian/jWeek":"20338eeaffaf504f","julian/extras":"836b1db9826c1113",
   "caleb/empty":"a39cc77da9202673","caleb/big":"f8b0eb658feaf7c9","caleb/jWeek":"b3d8472899d33c79","caleb/extras":"a0a7b6829a48747e"};
 const KIDS = ["julian", "caleb"];
 const snap = {};

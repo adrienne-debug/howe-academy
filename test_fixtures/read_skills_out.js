@@ -21,6 +21,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./read56_out.js").nb(s);   // 📖 NB_READ56 (2026-12-25) is newer and sits right after NB_READSKILLS_END: taken out first
   const A = "  // NB_READSKILLS_START", B = "  // NB_READSKILLS_END\n\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);

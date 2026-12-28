@@ -54,7 +54,7 @@ ok(planNums(ctx(5, numItems(range(1, 16), []), cur4)) === "22 23 24 25 26", "pla
 
 console.log("— review, short weeks, the top —");
 o = NB.generate("julian", ctx(1, numItems(range(1, 10), [11, 12, 13], { 7: { recentMiss: 2 } })));
-ok(nums(o) === "7 11 12 13 14" && /Practice Again 🔁 · 7/.test(o.student), "missed 7 comes back once with 🔁 ahead of the new numbers", nums(o));
+ok(nums(o) === "7 11 12 13 14" && /data-num="7">Practice Again 🔁</.test(o.student), "missed 7 comes back once with 🔁 ahead of the new numbers", nums(o));
 ok(same(o.numberCursor, { week: 1, from: 11, adv: 4 }), "a review day means only 4 new numbers showed (adv 4)", JSON.stringify(o.numberCursor));
 o = NB.generate("julian", ctx(2, numItems(range(1, 10), [11, 12, 13], { 7: { recentMiss: 2 } }), { week: 1, from: 11, adv: 4 }));
 ok(nums(o).startsWith("7 15 16 17 18") || nums(o) === "7 15 16 17 18", "next week picks up at 15 — the displaced number isn't skipped", nums(o));
@@ -73,7 +73,7 @@ NB.juPlanPreview({ weekNum: "week3", weekData: { dates }, curriculum: curObj });
 ok(curObj.numbers.join(" ") === before, "juPlanPreview leaves a passed-in curriculum untouched", curObj.numbers.join(" "));
 
 console.log("— the page past 20: tens and ones —");
-const page = (o, num) => { const i = o.student.indexOf('Number of the Day · ' + num); return i < 0 ? "" : o.student.slice(i, i + 6000); };
+const page = (o, num) => { const i = o.student.indexOf('data-num="' + num); return i < 0 ? "" : o.student.slice(i, i + 6000); };
 o = NB.generate("julian", ctx(5, numItems(range(1, 20), []), { week: 4, from: 42, adv: 5 }));
 let pg = page(o, "47");
 ok((pg.match(/class="ten-tile"/g) || []).length === 4, "47 → four ten-tiles", String((pg.match(/class="ten-tile"/g) || []).length));

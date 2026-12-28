@@ -24,6 +24,7 @@
  *   run: node test_dad_done_today.js
  */
 "use strict";
+require("./test_fixtures/chore_remove_out.js").first();   // CHOREREMOVE (✕ Remove on each chore, 2026-12-27) is taken out first: this file compares with an older app; test_chore_remove.js checks the button
 const fs = require("fs"), path = require("path"), os = require("os");
 const W = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 900) + ")" : "")); } };

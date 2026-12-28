@@ -21,6 +21,7 @@ function out(s) {
 // notebooks.js: the NB_GEO56 block and its two hook-up lines in the 6th-grade notebook (whole lines that name g56ln), for a
 // test that rebuilds "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const A = "  // NB_GEO56_START", B = "  // NB_GEO56_END\n", a = s.indexOf(A); if (a < 0) return s;
   const b = s.indexOf(B, a);
   if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("geo56_out: NB_GEO56 is not one marked block");

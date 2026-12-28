@@ -96,10 +96,10 @@ const BLOCK = sliceIn(src, "// DRILLPAUSE_START", "// DRILLPAUSE_END"), SHEET = 
   ok("stripped: no trace left", !/DRILLPAUSE|retrPausedOn|retrPauseOf|drPause|pausedKinds|drPlanMirrorLeaf|_dpKinds|_dpLeaf/.test(stripPause(src)));
   if (BASE) ok("stripped == the tree the branch grew from, byte for byte (merged: the merged tree stripped the same way)", stripPause(CHAIN.stripAll(src)) === CHAIN.stripAll(BASE), "a newer feature on one side only? give its test_fixtures/<name>_out.js controlChain: \"<date>\" (see test_fixtures/control_chain.js)");   // every newer feature taken out on both sides: test_fixtures/control_chain.js (the 2026-12-15 chain, frozen, + each fixture that opts in)
   if (MAIN) {
-    const S0 = stripPause(src);
+    const S0 = stripPause(CHAIN.stripAll(src)), OLD_ = stripPause(CHAIN.stripAll(MAIN));   // newer features (Mom's hours in the school-end guard) out on both sides
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"], ["// SCHOOLEND_START", "// SCHOOLEND_END"],
       ["// DRILLROWS_START", "// DRILLROWS_END"], ["// DRILLDAYS_START", "// DRILLDAYS_END"], ["// DRILLADD_START", "// DRILLADD_END"], ["// DRILLSAVE_START", "// DRILLSAVE_END"], ["// DRILLPOINT_START", "// DRILLPOINT_END"]];
-    const diff = regions.filter(r => sliceIn(S0, r[0], r[1]) !== sliceIn(OLD, r[0], r[1])).map(r => r[0]);
+    const diff = regions.filter(r => sliceIn(S0, r[0], r[1]) !== sliceIn(OLD_, r[0], r[1])).map(r => r[0]);
     const fns = ["retrSchedStripHtml", "renderCurrGrid", "relayWeek", "coopNoMomBaseFor"].filter(n => fnIn(S0, n) !== fnIn(OLD, n));
     ok("stripped, every touched region equals origin/main's (RETRWEEK, GWRETR, RETRLIVE, SCHOOLEND, the drill blocks, the strip, the Grid, the door)", diff.length === 0 && fns.length === 0, diff.concat(fns));
   } else console.log("  (origin/main not readable here — compare skipped)");

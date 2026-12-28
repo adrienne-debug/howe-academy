@@ -130,7 +130,7 @@ ok((blk.match(/db\.ref\(/g) || []).length === 1 && blk.indexOf('db.ref(nbtInkPat
 ok(!/checked|toggleCheck|markDone|completeTask|bankDirect|renderAll/.test(blk), "never ticks or touches the Notebook card (Mom's default)");
 ok(/try\{ HA_LS\.setItem\("ha_nbt_today"/.test(blk), "the fold choice is this device's only (local)");
 // call sites
-ok(src.indexOf("v.meta=nbtTodayMeta(fr.contentDocument,v.days);   // NBT_TODAY") > 0 && src.indexOf("nbtLoadInk(); nbtAcPrep(v); }") > 0, "the viewer reads the pages' days once the document is up (auto-check still armed after)");
+ok(src.indexOf("v.meta=nbtTodayMeta(fr.contentDocument,v.days);   // NBT_TODAY") > 0 && /nbtLoadInk\(\); nbtAcPrep\(v\);( if\(typeof rsArm==="function"\) rsArm\(v\);)? \}/.test(src), "the viewer reads the pages' days once the document is up (auto-check still armed after)");
 ok(src.indexOf("const first=(v.days.indexOf(day)+1)||nbtTodayFirst(v,day); if(!first) return;") > 0, "the day strip still works; a day only a ticked page names is reachable");
 ok(src.indexOf('have=NBT_DAYS.filter(d=>v.days.indexOf(d)>=0||nbtTodayHas(v,d))') > 0, "…and shows in the strip");
 ok(src.indexOf('btn(nbtTodayOpen(v)?"📋 Today ▾":"📋 Today ▸","nbtTodayToggle()",nbtTodayOpen(v),true)+') > 0, "one button folds the list");
@@ -149,7 +149,7 @@ ok(/function nbtFitAll\(\)\{[\s\S]*?const w=Math\.max\(200,st\.clientWidth-20\);
 const fnOf = (s, name) => { const i = s.indexOf("function " + name + "("); if (i < 0) return ""; const a = s.lastIndexOf("\n", i) + 1; let d = 0; for (let k = s.indexOf("{", i); k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}" && --d === 0) return s.slice(a, k + 1); } return ""; };
 const tab = src.slice(tb, te);
 const constOf = c => { const i = tab.indexOf("const " + c + "="); return tab.slice(i, tab.indexOf("\n", i)); };
-const pieces = [constOf("NBT_DAYS"), constOf("NBT_DAY3"), ["nbtDayOf", "nbtResolveLast", "nbtPageLabel", "nbtPageDays", "nbtPages", "nbtTodayDay", "nbtInkPath", "nbtPt", "nbtAcHit", "nbtAcCanTap", "nbtAcRec"].map(n => fnOf(tab, n)).join("\n"), blk].join("\n");
+const pieces = [constOf("NBT_DAYS"), constOf("NBT_DAY3"), ["nbtDayOf", "nbtResolveLast", "nbtPageLabel", "nbtPageDays", "nbtPages", "nbtTodayDay", "nbtInkPath", "nbtPt", "nbtAcArms", "nbtAcHit", "nbtAcCanTap", "nbtAcRec"].map(n => fnOf(tab, n)).join("\n"), blk].join("\n");
 // a tiny document: the builder's HTML → pages with attributes, their labels and text (what the viewer's DOM calls return)
 function fakeDoc(html) {
   const re = /<div class="page-label">([^<]*)<\/div>|<div class="page[" ][^>]*>/g, pages = []; let m, lastLabel = null, lastEnd = -1;

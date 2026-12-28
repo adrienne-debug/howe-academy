@@ -101,8 +101,8 @@ const BANNER="Projected — if every lesson is done on its day. It will change."
     A.fn("mpSchWkDaySet")(null); }
   // ── saved week settings ──
   await W.step(1); { A.fn("mpSchWkDaySet")("tuesday"); const hd=text(W.html("kid_c")); A.fn("mpSchWkDaySet")(null);
-    ok("SAVED WEEK SETTINGS: weekConfig is read once (once()) on the way in, so week 4's sitter Tuesday is in its projection — kid_c's Tuesday starts 1:00 PM",
-      /In 2 weeks Week 4 · Nov 30 – Dec 4 · Projected/.test(text(W.html()))&&/Tuesday Dec 1/.test(hd)&&/^.*?Tuesday Dec 1 (🎉[^0-9]*)?1:00 PM/.test(hd)&&!/9:0\d AM/.test(hd)&&JSON.stringify(A.get("wkvSavedCfg"))===JSON.stringify(P.readSavedConfigs(W)),hd.slice(0,200)); }
+    ok("SAVED WEEK SETTINGS: weekConfig is read once (once()) on the way in, so week 4's sitter Tuesday is in its projection — kid_c's Tuesday has nothing from 10:00 to 1:00, while she is with the sitter (SITLATE)",
+      /In 2 weeks Week 4 · Nov 30 – Dec 4 · Projected/.test(text(W.html()))&&/Tuesday Dec 1/.test(hd)&&/ 1:\d\d PM /.test(hd)&&!/ 1[0-2]:\d\d [AP]M /.test(hd.replace(/^.*?Tuesday Dec 1/,""))&&JSON.stringify(A.get("wkvSavedCfg"))===JSON.stringify(P.readSavedConfigs(W)),hd.slice(0,200)); }
   // ── on to the break ──
   await W.step(1); await W.step(1); const h4=W.html();
   const first5=await W.step(1); const h5=W.html();

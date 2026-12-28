@@ -292,12 +292,14 @@ console.log("(g) slice 4: the ladders");
   const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
   const T = {}, T0 = {}; Object.keys(FILES).forEach((k) => { const j = JSON.parse(rd("ladders/" + FILES[k] + ".json")); Object.keys(j.levels || {}).forEach((l) => { delete j.levels[l].start; });   /* 🚪 NBLADSTART: without the rungs' start items (its own test_nb_ladstart.js), so this stays "the same as before" */ T[k] = LD.track(k, j); T0[k] = OLD.track(k, j); });
   // no lead: every kind, many places, every week around them → the same as before
+  // 🪜 LADSTAY (2026-12-27) is newer: reading and number stay at the child's level (test_lad_stay.js), so this check runs with it taken out
+  const wc = {}; (new Function("window", "document", require("./test_fixtures/lad_stay_out.js").nb(rd("notebooks.js"))))(wc, undefined); const LDC = wc.HoweNotebooks.ladders;
   let same = true, n = 0;
   Object.keys(T).forEach((k) => {
     const t = T[k], lvs = t.order.filter((x) => LD.list(t, x, false).length);
     lvs.forEach((lv) => [0, 3, 57, 58, 59].forEach((from) => [0, 2, 5, 6].forEach((adv) => [14, 16, 17, 20].forEach((wk) => {
       const st = { on: true, lv: lv, opt: false, cur: { week: 16, lv: lv, from: from, adv: adv, opt: false } };
-      n++; if (J(LD.next(t, st, wk, LD.perWeek[k])) !== J(OLD.next(T0[k], st, wk, OLD.perWeek[k])) || J(LD.where(t, st)) !== J(OLD.where(T0[k], st))) same = false;
+      n++; if (J(LDC.next(t, st, wk, LDC.perWeek[k])) !== J(OLD.next(T0[k], st, wk, OLD.perWeek[k])) || J(LDC.where(t, st)) !== J(OLD.where(T0[k], st))) same = false;
     }))));
   });
   ok("no lead: next and where are the same as before for every ladder (" + n + " places)", same);
@@ -322,9 +324,9 @@ console.log("(g) slice 4: the ladders");
   const lnt = NB._internal && NB._internal.lntDays;
   const c4 = Object.assign({}, cur, { adv: 4 });
   ok("a week that printed 4 (adv 4): next week starts at #22", nums(LD.next(t, Object.assign({}, st0, { cur: c4 }), 17, 5)).indexOf("g1#22 ") === 0);
-  // past the level's end: the walk goes on into the next level as always
+  // past the level's end: number stays at the child's level (🪜 LADSTAY 2026-12-27; it went on into the next level before)
   const cEnd = S3.nbAdjLadCur(st0.cur, 16, w16.items, 2, "g1", 59, false);
-  ok("Mom picks the level's last item: #5, #6, #60, then the next level's #1, #2", nums(LD.next(t, Object.assign({}, st0, { cur: cEnd }), 16, 5)) === "g1#5 g1#6 g1#60 g2#1 g2#2", nums(LD.next(t, Object.assign({}, st0, { cur: cEnd }), 16, 5)));
+  ok("Mom picks the level's last item: #5, #6, #60, then the level's #1, #2 again", nums(LD.next(t, Object.assign({}, st0, { cur: cEnd }), 16, 5)) === "g1#5 g1#6 g1#60 g1#1 g1#2", nums(LD.next(t, Object.assign({}, st0, { cur: cEnd }), 16, 5)));
   ok("a lead naming a level that isn't there → no lead (the walk as the place says)", nums(LD.next(t, Object.assign({}, st0, { cur: Object.assign({}, cur, { lead: [{ lv: "zz", i: 1 }] }) }), 16, 5)) === "g1#20 g1#21 g1#22 g1#23 g1#24");
   // the real notebooks: a lead prints its items, and no lead prints as before
   const kids = Object.keys(NB.GENERATORS), D = { monday: "December 14", tuesday: "December 15", wednesday: "December 16", thursday: "December 17", friday: "December 18" };

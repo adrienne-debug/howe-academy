@@ -4042,6 +4042,18 @@ the first page and `GFL_NEXT` px for each further one; the rest prints on a page
 - A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
 - Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
 
+## 🏁 HOMEREADY — a new family's last set-up page, Sign out, Forgot password (2026-12-27)
+
+Home edition only (`edition:"home"`), one marked block after `HOMELOOK`, plus one line in `renderSettings` and one word in `cbExtendInfo`.
+Test: `test_home_ready.js`. Taken out by `test_fixtures/home_first_out.js`.
+
+- **Weeks start with Save.** The plan screen asks the first week and the school days while the family has none; Save then runs `pwGo` unchanged.
+- **"You're ready"** replaces the Saved screen that one time: print each notebook, starter lists, her own books (`svbAdd`), the kids' devices.
+- **Starter lists** write `config/routines/<slot>/<kid>`, only where the list is empty, no stars.
+- **Empty lists** are not drawn, counted or warned about (`activeSlots`, `slCellState` and `renderSkylight` are wrapped).
+- **Sign out** is on ⚙ Settings, asked twice, stopped by unsaved changes; it takes this device's `<familyId>:` keys off.
+- **Forgot password** asks Firebase to mail its own reset link; the answer never tells whether the email has a login.
+
 ## OLDSAFE
 
 (New block in index.html, 2026-12-27, right above CKRECOVER; Adrienne: "there should be a safeguard that something old doesn't take over
@@ -4069,3 +4081,74 @@ file. `osAttach(db)` (one line in `initFb`) stands in front of the Firebase SDK'
   and the app saves as before.
 - Tests: `test_old_safe.js` (two pretend devices on the app's own Firebase files, `test_fixtures/pretend_devices.js`; `SEEDS=200 node
   test_old_safe.js 18` runs more random days, `23` the same with taps before the first load). Fixture `test_fixtures/old_safe_out.js`.
+
+## 🥜 KITAVOID and 📅 MEALPLANNER (2026-12-28) — foods this family can't have; plan weeks of dinners
+Her ask, Dec 27: "can you build a ai builder in the app that could do this for other moms just like you are and let me review and them review
+and ask for adjustments as well".
+- KITAVOID (index.html): one answer for the whole Kitchen. `kitchen/settings/avoid/<food>` (9 foods in KIT_AV), `avoidOwn/<slug>` (typed), `avoidNone`
+  (asked, "no one": never ask again), `avoidSwap/<food>` (gluten, milk or meat only: one person swaps theirs). Set them through `kitAvoidPut`,
+  `kitAvoidAdd`, `kitAvoidSwap`, `kitAvoidNone`; `kitAvoidAsked()` says whether she has answered. Nothing else writes them.
+- `kitAvoidMeal(recipe)` → no (has it), ask (read the label), swap (what to use instead), bare (nothing listed to check). Any new thing that picks
+  food for a family calls `kitAvoidOut(recipe)` first. ✨ Fill my week and the party ideas do. New words go in KIT_AV_W with a line in the test.
+- MEALPLANNER: the door is in index.html, the rest in `mealplan.js` (loaded on the first tap; goes along when the app is copied to a family).
+  Only the Howe family sees it; another only with `mealPlanner:true` in family-config.js.
+- The app plans by itself from her recipes and the plain dinners in mealplan.js. Claude is asked only for new ideas or words the app can't read,
+  and every night of its answer goes through `broken`/`mend`, the same rules as the app's own. Nothing is on the menu before "Looks good".
+- Answers: `kitchen/settings/plan`; never again: `kitchen/settings/planNo/<slug>`. Day labels are read with `dayLabel(iso,"d")` and set with
+  `dayLabelSet` when DAYLABELS is in the app; until then a label counts for the plan only.
+- Single dates (her ask, Dec 27: "a button where it could show all the dates that are in that 6 week and be able to click the ones that are also busy"):
+  `kitchen/settings/plan/dates/<day>` = {busy, no:{b,l,d}}, only what she tapped, until the plan is saved. Events and co-ops are flagged there; an evening
+  one counts as busy until she taps it off (Dad's own never does). Weekday "busy nights" stay as they were.
+- 🍽 NOMEAL (index.html, after KITFLAG): no breakfast, lunch or supper needed = `kitchen/plan/<day>/<slot>/none` beside `/out`, so whatever leaves an
+  eating-out meal alone leaves this alone. Ask `kitNoMeal(iso,slot)`; change it with `kitNoMealPut` (gives the targeted leaves) or `kitNoMealOff`.
+- Breakfast, lunch and snacks (her ask, Dec 27: "lets get lunches and breakfast and snacks or whatever added"): off until a mom turns them on
+  (`kitchen/settings/plan/meals`). The app plans them itself, never Claude. In the plan they are `P.m` = {b, l: by day, s: by week's Monday}; saved as
+  `kitchen/plan/<day>/<b|l>/mid` or `/txt` "Leftovers", and a week's snacks as ONE recipe ("Snacks: …") on that week's first free day, so the grocery
+  list reads it like any other. `lunchOut(day)` = the lunch has to pack. Test: `test_meal_more.js`.
+- The shared service's job is `dinner-plan` (same words as PROMPT in mealplan.js: change one, change both).
+- Tests: `test_meal_planner.js` with `test_fixtures/meal_world.js`; taken out by `test_fixtures/meal_planner_out.js`.
+
+## QUICKFB — two-tap feedback on new features, across the app (2026-12-28)
+Her asks: "could we add beta features like this an opportunity to send quick feedback so we can get fixes faster"; "this can be something we do across the app".
+- ➕ **A new feature gets it with one line** in `QF_NEW` (index.html): `{id, name, tap, done}`. `tap` = how the onclick of the button that opens it begins (it gets
+  the "New" tag, by CSS); `done` = a piece of the onclick of the button that finishes it. No other code. No such button? Call `qfUsed("id")` when she's done.
+- Files: `quickfb.js` (every family with `quickFeedback:true` in family-config.js, and Howe), `fblist.js` (Howe only: her list). Both fetched on Mom's Day only.
+- It asks once, after she finishes, never on opening, never in school hours, one ask a day for the whole app. The rules are `pick()` in quickfb.js.
+- A note = an ordinary `messages/<id>` in the family's own database plus `fb` = {f, n, a:"good"|"off", w, p, v, d}. So the families dashboard shows it unchanged.
+  Adrienne's marks: `mark` = seen · later · fixed (`again` = the mom said still off), `markAt`; ✓ Fixed also sets `status:"done"`, `doneAt`, as the dashboard does.
+  The mom's answer to a fix: `fixedSeenAt`. The ask's memory: `settings/quickFeedback/<id>`.
+- NEVER add a name, a score, health or typed text from elsewhere to `along()`; the mom is told what goes along (`sentLine`), so change both together.
+- `fblist.js` opens `messages` and `messagePhotos/<id>` in another family's database and nothing else (`P()`); keep it that way.
+- Test: `test_quick_feedback.js`.
+
+## KITNOPE — keep a new recipe or don't use it again, and foods they don't like (2026-12-28)
+Her asks, Dec 27, 10:39 to 10:44 PM: "new recipes when made the first time should ask keep recipe or nope and dont use again", "a certain ingredient
+that really shouldn't be used in recipes for yours, or very little of", "if a recipe is denied in the beginning of the plan, that could also go in the list".
+- One list of no's for the kitchen, by the recipe's name: `kitchen/settings/planNo/<slug>`, why in `planNoWhy/<slug>`. Anything new that SUGGESTS a
+  recipe skips `kitNope(id)`, or runs its list through `kitNopeOff(ids)`. The recipe is never deleted; the link is at the bottom of the Meal library.
+- Asked once, the first time it's made (`kitFirstTime`): in We ate it, and one line in Now for up to three days. `kitchen/meals/<id>/kept` = asked.
+- `kitchen/settings/dislike/<slug>` = {n, lv:"no"|"little"} is taste, never an allergy. A food on KITAVOID's list can't be put here, and KITAVOID is
+  always checked as well. "little" = 2 tablespoons or less (`kitSmallAmt`), one dinner in 7 nights. `kitDisMeal(recipe)` says what a recipe holds.
+- `kitTaste()` = the note Claude reads before it writes new recipes: keeps, whys, her own words. No health, no names (`kitTasteClean`). She can change it.
+- Test: `test_kitnope.js`; taken out by `test_fixtures/kitnope_out.js`.
+
+## KCLIVECAL — a calendar change from another device shows on Kids' Corner and the Schedule (2026-12-27)
+- `kcLiveCal(was)` says whether to redraw; the `calendar` listener in `initFb` calls it last and draws through `renderAllSoon`.
+- It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
+- Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
+
+
+## ONESETUP + setup.js — one set-up for school and home, and "Something changed?" (2026-12-27)
+- `index.html` ONESETUP is the door only: the row on Mom's Day, the next-part card, "Something changed?" (`wvChgHtml`). Every screen and write is in
+  `setup.js` (lazy, `wvOpen(part)`). `_wv` is the draft; it is kept on the device for 14 days and nothing is written until Save.
+- Blocks in `setup.js`: WVBOOK (how long a book takes), WVPROG (one program, many subjects), WVLIFE (each child's week, when Mom is busy),
+  WVCOOP (days off, co-ops), WVHOME (getting ready, stars, laundry, Dad, turns), WVFOOD (foods to leave out), WVCHG (something changed).
+- Set-up writes only what the app already reads. Its own leaves are `settings/setup/plan/*`; `calendar/vacations/<id>.open` = a break with no end picked
+  (28 days are held, the Mom's Day card asks in the last week); `curriculum/subjects/<kid>/<key>.after` = the book this one followed.
+- A changed book is a new class with the old one's settings. The old one is paused, never deleted.
+- Tests: `test_one_setup`, `test_book_length`, `test_set_program`, `test_own_week`, `test_coop_setup`, `test_home_setup`, `test_something_changed`.
+- 2026-12-28, "Looks good, change both": Friday's leftover starts on "Move it to next week" unless the family saved Saturday (`wvWk`, asked only of a family
+  with no week yet). ONLYMED (inside ONESETUP): "Everything" keeps a medicine row on its list (`only:"med"` beside `lists:"short"`), only when a list has one.
+  PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
+- A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
+  notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.

@@ -197,13 +197,16 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🎉 EVDAY[^\n]*/g, "")
   .replace(/\n[^\n]*\/\/ 🚪 EVGO[^\n]*/g, "")   // 🚪 EVGO (2026-12-16): one My day line (Mom's Before leaving list when she's on an event's list), tagged — normalized away on both sides (test_event_go_adults.js covers it)   // 🎉 EVDAY (2026-11-22): a calendar event's row in Mom's agenda — whole new lines, each tagged — normalized away on both sides (test_event_day_note.js covers them)
   .replace(/\n[^\n]*\/\/ 🎉 SEASONS_NOW[^\n]*/g, "")
+  .replace(/\n[^\n]*\/\/ 💬 QUICKFB[^\n]*/g, "")/* 💬 QUICKFB (2026-12-28): one tagged line, the same way; test_quick_feedback.js covers it */
+  .replace(/\n[^\n]*\/\/ 🤝 FAMUSE[^\n]*/g, "")/* 🤝 FAMUSE (2026-12-28): one 🔴 Now line, tagged, the same way; test_family_limit_alert.js covers it */
   .replace(/\n[^\n]*\/\/ 🌱 GARDEN_NOW[^\n]*/g, "")   // 🌱 GARDEN_NOW (2026-12-01, garden page): one 🔴 Now line (what to start this week, asked of garden.js), tagged — normalized away on both sides (test_garden.js covers it)   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌿 CPLINCOLNPARITY[^\n]*/g, "")   // 🌿 CPLINCOLNPARITY (2026-10-29): one My day line (Brittany's drills with Lincoln this week, Q23), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧠 MLSUGGEST[^\n]*/g, "")   // 🧠 MLSUGGEST (2026-11-08): one 🔴 Now line (the load dial's suggestion per kid), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧳 TRIPFACE[^\n]*/g, "")   // 🧳 TRIPFACE (2026-11-30, trip slice 7b): one tagged Home Base line (the night-before line) — normalized away on both sides; test_trip_face.js covers it
   .replace(/\n[^\n]*\/\/ 🏖 BRKTODAY[^\n]*/g, "")   // 🏖 BRKTODAY (2026-11-24): a break day draws no school agenda — whole new lines, each tagged — normalized away on both sides (test_break_today.js covers them)
   .replace(/\n[^\n]*\/\/ 🎄 HOLIDAYSAVE[^\n]*/g, "")   // 🎄 HOLIDAYSAVE (2026-12-26): one 🔴 Now line, tagged — normalized away on both sides; test_holiday_save.js covers it
-  .replace(/\n[^\n]*\/\/ 🥧 PARTYDISH[^\n]*/g, "")   // 🥧 PARTYDISH (2026-12-26): one 🔴 Now line (do you need to take anything?) and one My day line (the dish to take today), tagged — normalized away on both sides; test_party_dish.js covers them
+  .replace(/\n[^\n]*\/\/ 🪜 READSTEP[^\n]*/g, "")   // 🪜 READSTEP (2026-12-27): one 🔴 Now line (a child has a passage to read to you), tagged — normalized away on both sides; test_read_steps.js covers it
+  .replace(/\n[^\n]*\/\/ 🍽 KITNOPE: [^\n]*/g, "").replace(/\n[^\n]*\/\/ 🥧 PARTYDISH[^\n]*/g, "")   // 🥧 PARTYDISH (2026-12-26): one 🔴 Now line (do you need to take anything?) and one My day line (the dish to take today), tagged — normalized away on both sides; test_party_dish.js covers them
   .replace(/\n[^\n]*\/\/ 🌱 FRESHSTART: [^\n]*/g, "")   // 🌱 FRESHSTART (2026-12-26): one line on Mom's Day (the fresh start card), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌅 EARNCHECK[^\n]*/g, "")   // 🌅 EARNCHECK (2026-12-26): one 🔴 Now line (a child's morning list is ready to look at), tagged — normalized away on both sides; test_earned_checks.js covers it
   .replace(/\n[^\n]*\/\/ 📺 DAYCARD[^\n]*/g, "")   // 📺 DAYCARD (2026-10-27): one 🔴 Now line (Today's card for a family block running today), tagged — normalized away on both sides

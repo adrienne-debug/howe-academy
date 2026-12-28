@@ -21,6 +21,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./vocab56_out.js").nb(s);   // NB_VOCAB56 changed this block’s hook-up line: it comes out first
   const A = "  // NB_VOCAB34_START", B = "  // NB_VOCAB34_END\n\n";
   if (s.indexOf(A) < 0) return s;

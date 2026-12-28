@@ -49,14 +49,14 @@ console.log("── Review: 🗑 Delete for good ──");
   ok("asks first, names the row, says it can't come back", /Delete "Old kitchen job" \(Mom\) for good\?/.test(c.confirms[0])&&/can't be brought back/.test(c.confirms[0]));
   ok("one targeted null at household/jobs/old, and it's gone", c.writes.length===1&&JSON.stringify(c.writes[0][2])==='{"household/jobs/old":null}'&&!c.J.old);
   const a=mk(); a.hhDeleteForGood("k_close"); ok("an active row can be deleted for good too", !a.J.k_close&&a.writes[0][2]["household/jobs/k_close"]===null);
-  const r=mk(); r.hhDeleteForGood("lu_pick"); ok("a rotating row that's still active is refused: retire it first", !!r.J.lu_pick&&r.writes.length===0&&/Retire it first/.test(r.toasts[0]));
+  const r=mk(); r.hhDeleteForGood("lu_pick"); ok("a rotating row that's still active is refused: remove it first", !!r.J.lu_pick&&r.writes.length===0&&/Tap ✕ Remove first/.test(r.toasts[0]));
   const t=mk({takeoverOff:true}); t.hhDeleteForGood("k_close"); ok("takeover off: the confirm warns it is still on your Mom chores", /still on your Mom chores/.test(t.confirms[0]));
   const n=mk({say:false}); n.hhDeleteForGood("old"); ok("saying no deletes nothing", !!n.J.old&&n.writes.length===0);
   ok("not in Mom mode → nothing", (()=>{ const m=mk({mom:false}); m.hhDeleteForGood("old"); return !!m.J.old&&m.writes.length===0; })()); }
 console.log("── wiring ──");
 const KT=src.slice(src.indexOf("// KITCHEN_TAB_START"),src.indexOf("// KITCHEN_TAB_END"))+src.slice(src.indexOf("// KITCHENROOM_START"),src.indexOf("// KITCHENROOM_END"));   // KITCHENROOM (2026-12-05): the chip's rows are drawn on 🗺 Rooms ▸ Kitchen (house.js)
 ok("🔴 Today rows get ✎ + 🚫 and the editor opens under the row", /'👤','','#475569'\)\+ktActsHTML\(r\.id\)/.test(KT)&&/hhEditHTML\(r\.id\)\?'<div style="padding:0 12px 8px">'\+hhEditHTML\(r\.id\)/.test(KT));
-ok("section rows get 🚫 Retire beside ✎ Edit", /hhEditBtn\(id\):''\)\+_hhBtn\("ktRetire\('"\+id\+"'\)",'🚫 Retire'/.test(KT));
+ok("section rows get ✕ Remove (🚫 Retire with the takeover off) beside ✎ Edit", /hhEditBtn\(id\):''\)\+\/\*CREMOVE\*\/\(\(typeof chxActBtn==="function"&&chxActBtn\(id\)\)\|\|\/\*CREMOVE_\*\/_hhBtn\("ktRetire\('"\+id\+"'\)",'🚫 Retire'/.test(KT));
 ok("same-job-twice: both rows are in the Kitchen room's 🔍 Checks, each opening its card with ✎ and 🚫 Retire (KITCHENROOM: the chip's ⚠️ card is not drawn twice)", /if\(typeof ktOverlaps==="function"\) ktOverlaps\(ids\)\.forEach\(function\(o\)\{ line\("twice",'Might be the same chore twice: '\+J\[o\[1\]\]\.label,o\[0\]\); line\("twice",'Might be the same chore twice: '\+J\[o\[0\]\]\.label,o\[1\]\); \}\);/.test(src)&&/_hhBtn\("hhSet\('"\+id\+"','verdict','retire'\)",'🚫 Retire'/.test(fnIn("hcCardHTML"))&&!/>⚠️ Might be the same job twice </.test(KT));
 ok("Pull in rows get ✕ Dismiss, the list ends in ✕ Dismiss the rest, and a Dismissed fold follows", /ktPullDismiss\('"\+id\+"'\)",'✕ Dismiss'/.test(KT)&&/ktPullDismissRest\(\)",'✕ Dismiss the rest'/.test(KT)&&/Dismissed · '\+ds\.length/.test(KT)&&/↩ Suggest again/.test(KT));
 ok("Review rows get 🗑 Delete for good (Mom only)", /hhDeleteForGood\('"\+id\+"'\)",'🗑 Delete for good'/.test(fnIn("hhRowHTML")));

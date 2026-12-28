@@ -22,7 +22,7 @@ ok(/2026-12-18/.test(blk) && /NOTES_notebook_hub_blocks\.md § NB_ANIMALSTUDY/.t
 const H1 = '    var astudy = asWeek(ctx); if (astudy) css += ((rplay || wwork) ? "" : RP_CSS) + AS_CSS;   // NB_ANIMALSTUDY: the weekly Animal study page (Animal Homes / Animal Groups cards), else null → nothing new\n';
 const H2 = '    if (astudy) parts.push(nbTag(ctx, asPage(weekNum, weekDates, astudy, P), "week", "Animal study"));   // NB_ANIMALSTUDY: after Word work, so no page moves\n';
 ok(once(SRC, H1) && once(SRC, H2) && SRC.indexOf(H2) + H2.length === SRC.indexOf('    parts.push("</body>\\n</html>");', SRC.indexOf(H2)), "two hook lines in generatePreK (its CSS, its page last in the book)");
-const OLDSRC = SRC.replace(blk, "").replace(H1, "").replace(H2, "");
+const OLDSRC = require("./test_fixtures/miss_back_out.js").nb(SRC).replace(blk, "").replace(H1, "").replace(H2, "");
 ok(!/NB_ANIMALSTUDY|asWeek|AS_CSS|Animal Homes/.test(OLDSRC), "taken out, nothing of it is left");
 function load(src) { const c = { window: {}, console }; vm.createContext(c); vm.runInContext(src, c); return c.window.HoweNotebooks; }
 const NEW = load(SRC), OLD = load(OLDSRC);
