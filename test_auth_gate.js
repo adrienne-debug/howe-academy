@@ -56,13 +56,24 @@ const tick = () => new Promise(r => setTimeout(r, 5));
     ok("probe 401 → sign-in card, boot waits", !!m.els["ha-auth"] && m.calls.initFb === 0 && m.T("_haAuthOk") === false);
     m.els["ha-auth-e"] = Object.assign({ id: "ha-auth-e", value: " fam@x ", focus() {} }, {}); m.els["ha-auth-p"] = { id: "ha-auth-p", value: "pw" }; m.els["ha-auth-b"] = { id: "ha-auth-b", disabled: false, textContent: "" }; m.els["ha-auth-m"] = { id: "ha-auth-m", textContent: "" };
     m.T("haAuthSubmit")({ preventDefault() {} }); await tick(); await tick();
-    ok("wrong password → message, card stays, email trimmed", /isn't right/.test(m.els["ha-auth-m"].textContent) && !!m.els["ha-auth"] && m.calls.signIn[0][0] === "fam@x" && m.calls.initFb === 0, m.els["ha-auth-m"].textContent);
+    ok("wrong password → message, card stays, email trimmed", /don't match/.test(m.els["ha-auth-m"].textContent) && !!m.els["ha-auth"] && m.calls.signIn[0][0] === "fam@x" && m.calls.initFb === 0, m.els["ha-auth-m"].textContent);
     ok("button re-enabled after the failure", m.els["ha-auth-b"].disabled === false && m.els["ha-auth-b"].textContent === "Sign in"); }
   { const m = mk({ probe: 403, signInOk: true }); m.T("haAuthGate")(); await tick(); await tick();
     ok("probe 403 → card", !!m.els["ha-auth"]);
     m.els["ha-auth-e"] = { id: "ha-auth-e", value: "fam@x", focus() {} }; m.els["ha-auth-p"] = { id: "ha-auth-p", value: "pw" };
     m.T("haAuthSubmit")({ preventDefault() {} }); await tick(); await tick();
     ok("sign-in OK → card gone, boot continues once", !m.els["ha-auth"] && m.calls.initFb === 1 && m.calls.renderAll === 1 && m.T("_haAuthOk") === true && m.T("_haAuthUser").email === "fam@x"); }
+  console.log("\n# AUTHWORDS: plain words for every failure, never Firebase's raw reply");
+  { const m = mk({}), w = m.T("haAuthWords"), raw = '{"error":{"code":400,"message":"INVALID_LOGIN_CREDENTIALS","errors":[{"message":"INVALID_LOGIN_CREDENTIALS","domain":"global","reason":"invalid"}]}}';
+    ok("the 12/27 reply (internal-error + JSON) reads as a mismatch", w({ code: "auth/internal-error", message: raw }) === "That email and password don't match. Try again.");
+    ["auth/wrong-password", "auth/user-not-found", "auth/invalid-credential", "auth/invalid-login-credentials"].forEach(c => ok(c + " → same words", /don't match/.test(w({ code: c, message: "x" }))));
+    ok("too many tries", /Too many tries/.test(w({ code: "auth/too-many-requests" })));
+    ok("too many tries, as raw JSON", /Too many tries/.test(w({ code: "auth/internal-error", message: '{"error":{"message":"TOO_MANY_ATTEMPTS_TRY_LATER"}}' })));
+    ok("no internet", /No internet/.test(w({ code: "auth/network-request-failed" })));
+    ok("not an email", /email address/.test(w({ code: "auth/invalid-email" })));
+    ok("login turned off", /turned off/.test(w({ code: "auth/user-disabled" })));
+    const odd = [{ code: "auth/internal-error", message: '{"error":{"message":"API key not valid"}}' }, { message: "TypeError: x is undefined" }, null, undefined, {}].map(w);
+    ok("anything else → one plain line, no code or JSON", odd.every(x => x === "Couldn't sign in just now. Try again in a minute."), odd); }
   console.log("\n# never strand a device");
   { const m = mk({ fetchFail: true }); m.T("haAuthGate")(); await tick(); await tick();
     ok("probe can't reach the network → boots anyway", m.calls.initFb === 1 && !m.els["ha-auth"]); }
