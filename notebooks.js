@@ -27210,7 +27210,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       y: ["Reef Dive", "Dive in!", "Fish count", "Look back to the surface", "Reef puzzle", "Count the waves", "Check the sign", "Word in the waves", "Word in the waves", "Today’s dive", "Reef story", "Fix the sign", "Found on the dive", "Back on the boat"],
       o: ["Deep Dive", "Gear check", "Depth check", "Look back up", "Which way?", "Next reading", "Read the chart", "Word of the dive", "Word of the dive", "Dive plan", "Reef math", "Fix the log", "Dive log", "Surface"],
       scene: function (p) { return trlSea(p); }, band: function (p) { return trlOldSea(p); }, pat: trlContour },
-    { key: "space", nick: "Space", label: "Space", emoji: "🚀", row: ["🚀", "🪐", "⭐"], styles: ["bold", "every"], color: "blue", pk: "space", buddy: "Zip", one: "astronaut", many: "astronauts", food: "snacks", place: "the station", away: "the moon",
+    { key: "space", night: 1, nick: "Space", label: "Space", emoji: "🚀", row: ["🚀", "🪐", "⭐"], styles: ["bold", "every"], color: "blue", pk: "space", buddy: "Zip", one: "astronaut", many: "astronauts", food: "snacks", place: "the station", away: "the moon",
       y: ["Moon Walk", "Blast off!", "Count the stars", "Look back at Earth", "Star puzzle", "Count down", "Check the sign", "Word on the radio", "Word on the radio", "Flight plan", "Space story", "Fix the message", "Found in space", "Touchdown"],
       o: ["Star Route", "Lift-off", "Work it out", "Signal check", "Which way?", "Next reading", "Read the message", "Word on the radio", "Word on the radio", "Flight plan", "Flight math", "Repair the message", "Captain’s log", "Touchdown"],
       scene: function (p) { return trlNight(p); }, band: function (p) { return trlOldSpace(p); }, pat: trlPlus, dash: "dotted", title: "#ffb65c" },
@@ -27501,10 +27501,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // css(d) what its boxes look like; font, its reading letters; say, a few stop names of its own.
   // styles: sweet = Trail, Storybook, Scrapbook · bold = Trail, Board game, Comic · every = Trail, Field journal, Newspaper.
   var TRL_SHELF = { sweet: ["trail", "storybook", "scrapbook"], bold: ["trail", "board", "comic"], every: ["trail", "journal", "newspaper"] };
+  // the picture at the top with the sky or the water behind it, under names of its own (n), so two pictures can stand on one sheet
+  function trlSky0(s, n) { var i = s.indexOf(TRL_H), bg = s.slice(0, i); return ((/<defs>[\s\S]*?<\/defs>/.exec(bg) || [""])[0] + (/<rect width="816" height="1056"[^>]*>/.exec(bg) || [""])[0] + s.slice(i + TRL_H.length)).replace(/\btrlS(ky|ea)(?=[")])/g, "trlS$1" + n); }
   // the favorite's own picture, cut to a window: x, y, w, h on the sheet
   function trlWin(d, x, y, w, h) {
     var y0 = d.young, H = y0 ? 184 : 147, W = H * w / h, mid = y0 ? (d.fav.mid || 662) : 690, x0 = Math.max(0, Math.min(816 - W, mid - W * (W > 260 ? 0.66 : 0.5))), s = y0 ? d.fav.scene(d.p, d.name) : d.fav.band(d.p, d.name);
-    if (y0) s = s.slice(s.indexOf(TRL_H) + TRL_H.length);
+    if (y0) s = trlSky0(s, "w" + Math.round(x) + "x" + Math.round(y));
+    if (d.ink) s = y0 ? (d.fav.night ? s.split('fill="' + d.p[0] + '"').join('fill="' + d.p[3] + '"') : s) : s.replace(/<(rect|path) class="b"[^>]*>/g, "");   // Save ink: no night sky behind the picture
     var id = "trlWin" + Math.round(x) + "x" + Math.round(y) + "x" + w, k = (h / H).toFixed(4);   // a clipped group, not a picture in the picture: the shrink-to-fit rule reads a picture's hidden edges as cut
     return '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/></clipPath><g clip-path="url(#' + id + ')"><g transform="translate(' + (x - x0 * k).toFixed(1) + ' ' + y + ') scale(' + k + ')">' + s + '</g></g>';
   }
@@ -27516,7 +27519,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       say: { y: { start: "Once upon a morning", look: "The owl asks old questions", end: "And so the day ended", jobs: "Jobs in the kingdom" }, o: { start: "The day begins", look: "Earlier in the story", end: "The last page", story: "A problem in the plot", jobs: "In this chapter" } },
       bg: function (d, k) {
         var p = d.p, big = k === 1, w = big ? 288 : 214, h = big ? (d.young ? 142 : 116) : (d.young ? 100 : 82), x = 816 - 42 - w, y = big ? 34 : 28, G = "#d3a03a", A = 'M' + x + ' ' + (y + h) + 'V' + (y + h * 0.42) + 'C' + x + ' ' + y + ' ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + h * 0.42) + 'V' + (y + h) + 'Z', id = "trlArch" + (big ? 1 : 2);
-        return '<rect width="816" height="1056" fill="' + (d.ink ? "#fff" : p[2]) + '"/>' + (d.ink ? "" : trlStarsOn("#fff", [[7, 60], [809, 130], [8, 420], [808, 560], [7, 800], [809, 940]])) + '<rect x="16" y="12" width="784" height="1034" rx="16" fill="#fffdf8" stroke="' + G + '" stroke-width="4"/><rect x="24" y="20" width="768" height="1018" rx="10" fill="none" stroke="' + G + '" stroke-width="1.5"/>' +
+        return '<rect width="816" height="1056" fill="' + (d.ink ? "#fff" : p[2]) + '"/>' + (d.ink ? "" : trlStarsOn("#fff", [[7, 60], [809, 130], [8, 420], [808, 560], [7, 800], [809, 940]])) + '<rect x="16" y="12" width="784" height="1034" rx="16" fill="' + (d.ink ? "#fff" : "#fffdf8") + '" stroke="' + G + '" stroke-width="4"/><rect x="24" y="20" width="768" height="1018" rx="10" fill="none" stroke="' + G + '" stroke-width="1.5"/>' +
           '<defs><clipPath id="' + id + '"><path d="' + A + '"/></clipPath></defs><g clip-path="url(#' + id + ')">' + trlWin(d, x, y, w, h) + '</g><path d="' + A + '" fill="none" stroke="' + G + '" stroke-width="5"/>';
       },
       head: function (d, o) {
@@ -27547,7 +27550,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       bg: function (d, k) {
         var p = d.p, big = k === 1, top = big ? (d.young ? 172 : 146) : (d.young ? 130 : 108), n = big ? 13 : 14, h = (1044 - top) / n, F = d.ink ? ["#fff", "#fff", "#fff", "#fff"] : [p[6], p[3], "#fff", p[4]], s = "", i, w = big ? 236 : 190;
         for (i = 0; i < n; i++) s += [4, 776].map(function (x, z) { var end = !z && !i ? "GO" : z && i === n - 1 ? "WIN" : ""; return '<rect x="' + x + '" y="' + (top + i * h).toFixed(1) + '" width="36" height="' + h.toFixed(1) + '" fill="' + (end && !d.ink ? "#ffce4a" : F[(i + z * 2) % 4]) + '" stroke="' + p[0] + '" stroke-width="3"/>' + (end ? '<text x="' + (x + 18) + '" y="' + (top + i * h + h * (z ? 0.6 : 0.78)).toFixed(1) + '" text-anchor="middle" font-family="\'Lilita One\',sans-serif" font-size="' + (end === "GO" ? 18 : 15) + '" fill="' + p[0] + '">' + end + '</text>' : ""); }).join("");
-        return '<rect width="816" height="1056" fill="' + (d.ink ? "#fff" : p[4]) + '"/><rect width="816" height="' + top + '" fill="' + (d.ink ? "#fff" : p[0]) + '"/>' + s + '<rect x="' + (764 - w) + '" y="' + (big ? 16 : 12) + '" width="' + (w + 8) + '" height="' + (top - (big ? 32 : 24)) + '" rx="14" fill="#ffce4a" stroke="' + p[0] + '" stroke-width="2"/>' + trlWin(d, 768 - w, big ? 20 : 16, w, top - (big ? 40 : 32)) + trlDie(big ? 470 : 512, big ? 30 : 20, big ? 46 : 38, 5, p) + trlDie(big ? 452 : 496, big ? 92 : 70, big ? 34 : 28, 3, p);
+        return '<rect width="816" height="1056" fill="' + (d.ink ? "#fff" : p[4]) + '"/><rect width="816" height="' + top + '" fill="' + (d.ink ? "#fff" : p[0]) + '"/>' + s + '<rect x="' + (764 - w) + '" y="' + (big ? 16 : 12) + '" width="' + (w + 8) + '" height="' + (top - (big ? 32 : 24)) + '" rx="14" fill="' + (d.ink ? "#fff" : "#ffce4a") + '" stroke="' + p[0] + '" stroke-width="2"/>' + trlWin(d, 768 - w, big ? 20 : 16, w, top - (big ? 40 : 32)) + trlDie(big ? 470 : 512, big ? 30 : 20, big ? 46 : 38, 5, p) + trlDie(big ? 452 : 496, big ? 92 : 70, big ? 34 : 28, 3, p);
       },
       head: function (d, o) {
         var p = d.p, big = o.k === 1, c = d.ink ? p[0] : "#fff", t = d.fav.nick + " Dash", n = trlPoss(d.name);
@@ -27702,13 +27705,14 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (d.skin) return d.skin.bg(d, k);
     if (!d.young) return trlBand(d.p, d.fav.band(d.p, d.name), d.fav.pat(d.p), d.ink, k);
     var s = d.fav.scene(d.p, d.name), i = s.indexOf(TRL_H), page = s.slice(0, i), top = trlTop(s.slice(i + TRL_H.length), k);
-    return d.ink ? page.replace(/<rect[^>]*>|<path[^>]*>/g, "") + '<svg width="816" height="' + Math.round(184 * k) + '">' + top + '</svg>' : page + top;
+    if (d.ink) { var w = k < 1 ? 212 : 280, h = k < 1 ? 118 : 156; return trlWin(d, 772 - w, 14, w, h) + '<rect x="' + (772 - w) + '" y="14" width="' + w + '" height="' + h + '" rx="3" fill="none" stroke="' + d.p[1] + '" stroke-width="3"/>'; }   // white paper: the picture is a small one, beside the name
+    return page + top;
   }
   function trlCss(d) {
     var p = d.p, S = d.S, k = "#8d86a3", y = d.young, road = d.fav.key === "sharks" ? ["#f3deb0", "#c9a96a"] : d.fav.key === "space" ? ["#e6e8f6", "#8d95c4"] : ["#ead3a4", "#b58d54"], ink = d.ink, u = "border-bottom:" + (y ? "2.5px" : "1.5px") + " solid " + (y ? k : "#8f96a8") + ";";
     var C = ".trl", s = [
       C + "{position:relative!important;background:#fff!important;padding:0!important;--tn:" + (y ? k : "#8f96a8") + ";color:" + (y ? "#2a2438" : "#1b2233") + "!important;font-family:" + (y ? "Andika" : "Barlow") + ",sans-serif!important;font-size:" + S.ty + "px;line-height:1.36;-webkit-print-color-adjust:exact;print-color-adjust:exact;}", C + " *{box-sizing:border-box;}",
-      C + " .tt0{position:absolute;left:44px;white-space:nowrap;" + (y ? "top:20px;font-family:'Lilita One',sans-serif;color:" + p[0] : "top:12px;font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-1px;color:" + (ink ? p[0] : "#fff")) + ";}",
+      C + " .tt0{position:absolute;left:44px;white-space:nowrap;" + (y ? "top:20px;font-family:'Lilita One',sans-serif;color:" + (d.fav.night && !ink ? "#fff" : p[0]) : "top:12px;font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-1px;color:" + (ink ? p[0] : "#fff")) + ";}",
       C + " .tnm{line-height:" + (y ? 58 : 46) + "px;}", C + " .tti{" + (y ? "font-size:36px;line-height:36px;color:" + p[1] + ";-webkit-text-stroke:6px #fff;paint-order:stroke fill;" : "font-size:44px;line-height:46px;color:" + (ink ? p[1] : d.fav.title || p[3]) + ";") + "}",
       C + " .twh{display:inline-block;background:" + p[5] + ";color:#fff;letter-spacing:0;" + (y ? "font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;line-height:23px;border-radius:9px;padding:4px 14px;margin-top:12px;" : "font-size:15px;line-height:20px;font-weight:600;border-radius:3px;padding:3px 10px;margin-top:6px;") + "}", C + " .twh span{opacity:.85;font-weight:500;margin-left:8px;}",
       C + " .trl-b{position:relative;margin:0;padding:" + (y ? "190px 44px 20px" : "162px 45px 16px") + "!important;flex:1;display:flex;flex-direction:column;gap:13px!important;overflow:hidden;min-height:0;}",
@@ -27800,8 +27804,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   var trlCardN = 0;
   function trlArt(key, color, old, name) {
     var F = trlFav(key); if (!F) return ""; var p = TRL_COLOR[color] || TRL_COLOR[F.color], id = "trlc" + (++trlCardN), nm = String(name || "").trim() || "Me", s = old ? F.band(p, nm) : F.scene(p, nm);
-    if (!old) { var i = s.indexOf(TRL_H), bg = s.slice(0, i); s = (/<defs>[\s\S]*?<\/defs>/.exec(bg) || [""])[0] + (/<rect width="816" height="1056"[^>]*>/.exec(bg) || [""])[0] + s.slice(i + TRL_H.length); }
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (old ? "424 0 372 156" : "404 0 400 168") + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="display:block;width:100%;height:100%">' + (old ? '<rect width="816" height="160" fill="' + p[0] + '"/>' : "") + s.replace(/\btrlS(ky|ea)(?=[")])/g, id) + '</svg>';
+    if (!old) s = trlSky0(s, id);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (old ? "424 0 372 156" : "404 0 400 168") + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="display:block;width:100%;height:100%">' + (old ? '<rect width="816" height="160" fill="' + p[0] + '"/>' : "") + s + '</svg>';
   }
   function trlKey(html, d) {   // the answers to the extra stops, on the first page of the grown-up's guide
     if (!d.extra.length || typeof html !== "string") return html;
