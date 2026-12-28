@@ -106,7 +106,7 @@ function wvIn(id,val,set,ph,num){ return '<input id="'+id+'"'+(num?' type="text"
 function wvList(a){ return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
 function wvDayWords(ds){ const i=ds.map(function(d){ return WV_DAYS.indexOf(d); }), run=i.every(function(x,n){ return !n||x===i[n-1]+1; }); return ds.length>2&&run?ds[0]+" to "+ds[ds.length-1]:ds.join(" "); }
 function wvHtml(){
-  const s=_wv.scr, C={prog:1,cls:1,c1:1,c2:1,c3:1,c4:1,fam:2,week:3,each:4,busy:5}, cu=(_wv.part||"curriculum")==="curriculum", n=cu?C[s]:0, life=wvAskWeek()?wvLifePages():[], at=life.indexOf(s), tot=2+life.length, V=WV_VIEW[s]||WV_LIFE_VIEW[s]||WV_VIEW.plan, v=V();
+  const s=_wv.scr, C={prog:1,cls:1,c1:1,c2:1,c3:1,c4:1,fam:2,week:3,each:4,busy:5,co1:6,co3:7,co4:8}, cu=(_wv.part||"curriculum")==="curriculum", n=cu?C[s]:0, life=wvAskWeek()?wvLifePages():[], at=life.indexOf(wvLifeAt()), tot=2+life.length, V=WV_VIEW[s]||WV_LIFE_VIEW[s]||WV_VIEW.plan, v=V();
   const step=n?(at>=0?3+at:Math.min(n,tot))+" of "+tot:(v.step||"");
   return '<div style="background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;font-weight:800;color:#2B7A78">\u{1F9ED} '+esc(v.top||"Set up")+'</div><span style="font-size:11px;color:#6b7280">'+step+'</span>'+
@@ -346,7 +346,7 @@ function wvOm(r){ return r.bk.om||Math.max(5,Math.min(15,r.min)); }
 function wvBkMin(r){ return wvBkMomDays(r)?{base:wvOm(r),mom:wvMm(r)}:{base:r.min,mom:0}; }
 function wvRowTop(r){ return wvBkOn(r)&&wvBkMomDays(r)?Math.max(wvMm(r),wvOm(r)):r.min; }
 // the fields the Add form has no box for
-function wvExtra(r){ const o={}, _ck=_wv.wk&&_wv.wk.on.chk&&_wv.wk.chk[wvKidOf(r)]; if(_ck) o.momVerify=true; if(r.mom==="required"&&r.ps&&wvStartMin(r)<(wvBkOn(r)?(wvBkMin(r).mom||r.min):r.min)){ o.momPartMins=wvStartMin(r); o.momPartStart=true; }
+function wvExtra(r){ const o={}, _ck=_wv.wk&&_wv.wk.on.chk&&_wv.wk.chk[wvKidOf(r)]; if(_ck) o.momVerify=true; if(_wv.wk&&wvCoSkips(r)) o.coopDay="skip"; if(r.mom==="required"&&r.ps&&wvStartMin(r)<(wvBkOn(r)?(wvBkMin(r).mom||r.min):r.min)){ o.momPartMins=wvStartMin(r); o.momPartStart=true; }
   if(wvBkOn(r)){ const d=wvBkMomDays(r); if(d){ o.momDays=d; o.momDayMin=wvMm(r); } } return o; }
 // ── the finish date ──
 function wvBkFrom(){ return wvAskWeek()?(_wv.start||wvFirstMonday()):_todayStr(); }
@@ -542,6 +542,7 @@ function wvWkOn(x){ const w=wvWk(), ks=wvKids(); if(w.on[x]) delete w.on[x]; els
   if(x==="one"&&w.on.one&&!w.one.day) w.one.day=_wv.days[_wv.days.length-1];
   if(x==="mom"){ if(w.on.mom){ if(!w.busy.some(function(b){ return b.mom; })) wvBzAdd("work",true); } else w.busy=w.busy.filter(function(b){ return !b.mom||b.kids.length&&b.act; }); }
   if(x==="act"){ if(w.on.act){ if(!w.busy.some(function(b){ return b.act; })) wvBzAdd("sport",true); } else w.busy=w.busy.filter(function(b){ return !b.act; }); }
+  if(x==="co"&&w.on.co&&!(w.co||[]).length) wvCoNew();
   if(x==="kid"&&w.on.kid&&!Object.keys(w.kids).length&&ks.length) _wv.open="k0";
   wvDraw(); }
 function wvOne(f,v){ const o=wvWk().one; if(f==="day") o.day=v; else { const t=to12h(v); if(t) o.end=t; } wvDraw(); }
@@ -572,21 +573,24 @@ function wvBzDays(ds){ const t=wvDayWords(ds); return t===ds.join(" ")?wvList(ds
 function wvBzAfter(b){ return toMin(b.s)>=toMin(_wv.e)||toMin(b.e)<=toMin(_wv.s); }
 function wvBzLive(){ const w=wvWk(); return w.busy.filter(function(b){ return (w.on.mom||w.on.act)&&!wvBzBad(b); }); }
 // ── the pages: only the ones she tapped ──
-function wvLifePages(){ const w=wvWk(), a=["week"]; if(w.on.kid&&wvKids().length>1) a.push("each"); if(w.on.mom||w.on.act) a.push("busy"); return a; }
+function wvLifePages(){ const w=wvWk(), a=["week"]; if(w.on.kid&&wvKids().length>1) a.push("each"); if(w.on.mom||w.on.act) a.push("busy"); return a.concat(wvCoPages()); }
 function wvLifeFoot(s){ const P=wvLifePages(), i=P.indexOf(s), nx=P[i+1], cu=(_wv.part||"curriculum")==="curriculum";
-  return {back:i>0?wvBtn("wvGo('"+P[i-1]+"')","Back"):cu?wvBtn("wvGo('fam')","Back"):wvBtn("wvKidPart("+(wvKids().length-1)+")","Back"),go:nx?wvBtn("wvLifeNext('"+nx+"')","Next",true):wvBtn("wvLifeNext('')",_wv.busy?"Laying it out\u2026":"Save and start",true,_wv.busy)}; }
+  return {back:i>0?wvBtn("wvLifeGo('"+P[i-1]+"')","Back"):cu?wvBtn("wvGo('fam')","Back"):wvBtn("wvKidPart("+(wvKids().length-1)+")","Back"),go:nx?wvBtn("wvLifeNext('"+nx+"')","Next",true):wvBtn("wvLifeNext('')",_wv.busy?"Laying it out\u2026":"Save and start",true,_wv.busy)}; }
 function wvLifeBad(){ if(!wvAskWeek()||!_wv.wk) return null; const w=wvWk(); if(toMin(_wv.e)<=toMin(_wv.s)) return {scr:"week",msg:"School needs to end after it starts."};
   if(w.on.one&&w.one.day&&toMin(w.one.end)<=toMin(_wv.s)) return {scr:"week",msg:WV_FULL[w.one.day]+" needs to end after school starts."};
   if(w.on.kid){ let out=null; wvKids().forEach(function(k,i){ const o=wvKw(k); if(!out&&o&&toMin(o.e||_wv.e)<=toMin(o.s||_wv.s)) out={scr:"each",id:"k"+i,msg:cap(k)+"\u2019s day needs to end after it starts."}; }); if(out) return out; }
-  if(w.on.mom||w.on.act){ const b=w.busy.filter(wvBzBad)[0]; if(b) return {scr:"busy",id:"b"+b.i,msg:wvBzBad(b)}; } return null; }
-function wvLifeNext(nx){ const P=wvLifePages(), b=wvLifeBad(); if(b&&(P.indexOf(b.scr)<=P.indexOf(_wv.scr))){ if(b.id) _wv.open=b.id; _wv.scr=b.scr; _wv.msg=b.msg; wvDraw(); return; } _wv.open=""; if(nx){ if(nx==="busy"){ const f=wvBz().filter(wvBzBad)[0]; if(f) _wv.open="b"+f.i; } wvGo(nx); } else wvSave(); }
+  if(w.on.mom||w.on.act){ const b=w.busy.filter(wvBzBad)[0]; if(b) return {scr:"busy",id:"b"+b.i,msg:wvBzBad(b)}; } let cb=null; wvCos().forEach(function(c,x){ const q=cb?null:wvCoBad(c); if(q) cb={scr:q.p+":"+x,id:q.id,msg:q.m}; }); return cb; }
+function wvLifeAt(){ return /^co[134]$/.test(_wv.scr)?_wv.scr+":"+(_wv.co||0):_wv.scr; }
+function wvLifeGo(p){ const q=String(p).split(":"); if(q[1]!=null){ _wv.co=+q[1]; _wv.cd=null; } wvGo(q[0]); }
+function wvLifeTo(b){ if(b.id) _wv.open=b.id; const q=String(b.scr).split(":"); if(q[1]!=null) _wv.co=+q[1]; _wv.scr=q[0]; _wv.msg=b.msg; wvDraw(); }
+function wvLifeNext(nx){ const P=wvLifePages(), b=wvLifeBad(); if(b&&(P.indexOf(b.scr)<=P.indexOf(wvLifeAt()))){ wvLifeTo(b); return; } _wv.open=""; if(nx){ if(nx==="busy"){ const f=wvBz().filter(wvBzBad)[0]; if(f) _wv.open="b"+f.i; } wvLifeGo(nx); if(_wv.scr==="co4"){ const p=wvCo().bills.filter(wvBlBad)[0]; if(p){ _wv.open="p"+p.i; wvDraw(); } } } else wvSave(); }
 function wvTimeIn(lbl,val,set){ return '<label style="flex:1 1 0;min-width:0;font-size:12px;font-weight:700;color:#374151">'+lbl+'<input type="time" value="'+esc(ampmTo24(val))+'" onchange="'+set+'" style="display:block;margin-top:4px;width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;'+WV_F+'font-size:16px"></label>'; }
 function wvTwo(a,b){ return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+a+b+'</div>'; }
 function wvWeekMore(){   // under the hours: what fits this family, and a line for each one that needs no page of its own
   const w=wvWk(), ks=wvKids(), many=ks.length>1, sat=_wv.days.indexOf("Sat")>=0, last=_wv.days[_wv.days.length-1];
-  const Q=[["one","One day ends early"],["mom",wvParentWord()],["act","Someone has sports, lessons or therapy"]].concat(many?[["kid","A child has a different week"],["go","Who goes with me first"]]:[]).concat([["chk","I check their work before it counts"]]);
+  const Q=[["one","One day ends early"],["mom",wvParentWord()],["act","Someone has sports, lessons or therapy"]].concat(many?[["kid","A child has a different week"],["go","Who goes with me first"]]:[]).concat([["chk","I check their work before it counts"],["co","We go to a co-op"]]);
   let h=sat?"":svyLabel("Work left over on "+WV_FULL[last])+wvTwo(svyPill(w.left==="sat","wvWkSet('left','sat')","Do it Saturday"),svyPill(w.left==="next","wvWkSet('left','next')","Move it to next week"));
-  h+=svyLabel("Does any of this fit you?")+wvP("Tap what does. Leave the rest.")+wvChips(Q.map(function(q){ return wvChip(!!w.on[q[0]],"wvWkOn('"+q[0]+"')",q[1]); }));
+  h+=wvOffHtml()+svyLabel("Does any of this fit you?")+wvP("Tap what does. Leave the rest.")+wvChips(Q.map(function(q){ return wvChip(!!w.on[q[0]],"wvWkOn('"+q[0]+"')",q[1]); }));
   if(w.on.one) h+=wvBox(wvT("Which day ends early?")+wvChips(_wv.days.map(function(d){ return wvChip(w.one.day===d,"wvOne('day','"+d+"')",d); }))+'<div style="display:flex;gap:10px;margin-top:10px">'+wvTimeIn("School ends at",w.one.end,"wvOne('end',this.value)")+'</div>',true);
   if(w.on.go&&many) h+=wvBox(wvT("Who goes with you first?")+w.order.map(function(k,i){ return '<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div style="flex:1 1 auto;font-size:14px;font-weight:700;color:#1f2937">'+(i+1)+". "+esc(cap(k))+'</div>'+(i?wvBtn("wvFirst("+i+")","\u2191 Sooner"):'')+'</div>'; }).join("")+
     svyLabel("Each morning")+wvTwo(svyPill(w.mode==="carry","wvWkSet('mode','carry')","Pick up where we stopped"),svyPill(w.mode==="first","wvWkSet('mode','first')",esc(cap(w.order[0]||""))+" first every day"))+wvP("A child who is behind on work with you is offered first."),true);
@@ -637,7 +641,7 @@ function wvLifeAway(){ const w=wvWk(), out=[], full=function(ds){ return ds.map(
     if(o.s&&toMin(o.s)>toMin(_wv.s)) out.push({who:[k],days:full(home),start:_wv.s,end:o.s,label:cap(k)+" starts later"});
     if(o.e&&toMin(o.e)<toMin(_wv.e)) out.push({who:[k],days:full(home),start:o.e,end:_wv.e,label:cap(k)+" is done early"}); });
   return out; }
-function wvSaveLife(){ if(!_wv.wk) return; const w=wvWk(), sd=rulesData.schoolDay, up={}, le=fromMin(toMin(w.ls)+w.lm);
+function wvSaveLife(){ wvSaveCal(); if(!_wv.wk) return; const w=wvWk(), sd=rulesData.schoolDay, up={}, le=fromMin(toMin(w.ls)+w.lm);
   if(w.ls!==(sd.lunchStart||"1:00 PM")||le!==(sd.lunchEnd||"2:00 PM")){ sd.lunchStart=up.lunchStart=w.ls; sd.lunchEnd=up.lunchEnd=le; }
   if(w.on.one&&w.one.day){ const d=WV_FULL[w.one.day].toLowerCase(); if(!sd.overrides) sd.overrides={}; const o=sd.overrides[d]=Object.assign({},sd.overrides[d],{start:(sd.overrides[d]||{}).start||_wv.s,end:w.one.end}); up["overrides/"+d+"/start"]=o.start; up["overrides/"+d+"/end"]=o.end; }
   const A=wvLifeAway(); if(A.length){ if(!sd.away) sd.away={}; let n=1; A.forEach(function(r){ while(sd.away["a"+n]) n++; sd.away["a"+n]=r; up["away/a"+n]=r; }); }
@@ -653,6 +657,144 @@ function wvSaveTeach(){ const L=wvBzLive().filter(function(b){ return b.mom&&!b.
     const id="h"+Date.now().toString(36)+n, rec=(names.push(h.name),{name:h.name,icon:"\u{1F64B}",pick:false,cover:true,createdAt:Date.now(),days:h.days,help:help}); helpersData[id]=rec; db.ref("config/helpers/"+id).set(rec); n++; });
   if(n&&!pageOn("helpers")){ PAGES.helpers=true; db.ref("settings/pages/helpers").set(true); } return names.length?wvList(names.map(esc))+(names.length>1?" teach":" teaches")+" while you\u2019re out":""; }
 // WVLIFE_END
+// WVCOOP_START — days off and co-ops (Adrienne 2026-12-27, part 4: "they need to know when holidays are, and there should be some suggested
+// ones", "it could need a adjust dates maybe easter messes up the typical every other", "Mom teaching or helping there, supplies or lunch
+// to pack, dues, and make-up days. all could be useful and when dues are due and are they paid", "a snack thats not shared", "overall coop
+// dues and individual class dues and maybe fees"; drawings 8 and 12). Behind the same "Does any of this fit you?": no co-op, no page.
+//   days off → calendar/holidays/<id> · a co-op → calendar/coops/<id> (its dates filled in, days off left out) + COOPMORE's role, bring,
+//   classes, at · "Light" → a class's coopDay "skip" · work sent home → that child's own class on the other days · what to pay → bills/<id>
+const WV_BIG=["labor","thanks","xmas","memorial","july4"];
+function wvIsoOf(y,m,d){ return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"); }
+function wvNth(y,m,wd,n){ if(n>0){ const f=new Date(y,m-1,1,12).getDay(); return wvIsoOf(y,m,1+((wd-f+7)%7)+7*(n-1)); } const L=new Date(y,m,0,12); return wvIsoOf(y,m,L.getDate()-((L.getDay()-wd+7)%7)); }
+function wvEaster(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114; return wvIsoOf(y,Math.floor(n/31),n%31+1); }
+const WV_HOL=[["labor","Labor Day",function(y){ return [wvNth(y,9,1,1)]; }],["columbus","Columbus Day",function(y){ return [wvNth(y,10,1,2)]; }],["veterans","Veterans Day",function(y){ return [wvIsoOf(y,11,11)]; }],["thanks","Thanksgiving",function(y){ const t=wvNth(y,11,4,4); return [t,pwAddDays(t,1)]; }],["xmas","Christmas break",function(y){ return [wvIsoOf(y,12,24),wvIsoOf(y+1,1,1)]; }],
+  ["mlk","Martin Luther King Jr. Day",function(y){ return [wvNth(y,1,1,3)]; }],["pres","Presidents\u2019 Day",function(y){ return [wvNth(y,2,1,3)]; }],["friday","Good Friday",function(y){ return [pwAddDays(wvEaster(y),-2)]; }],["emonday","Easter Monday",function(y){ return [pwAddDays(wvEaster(y),1)]; }],["memorial","Memorial Day",function(y){ return [wvNth(y,5,1,-1)]; }],["june","Juneteenth",function(y){ return [wvIsoOf(y,6,19)]; }],["july4","Independence Day",function(y){ return [wvIsoOf(y,7,4)]; }]];
+function wvWdOf(iso){ return ["Sun"].concat(WV_DAYS)[pwDate(iso).getDay()]; }
+function wvSpan(a,b){ const o=[]; for(let d=a,n=0;d<=b&&n<120;d=pwAddDays(d,1),n++) o.push(d); return o; }
+function wvHols(){   // the next one of each, from the first school week on, when it takes a school day; soonest first
+  const st=_wv.start||wvFirstMonday(), y=+st.slice(0,4), have=Object.values((typeof calendarData!=="undefined"&&calendarData&&calendarData.holidays)||{}); return WV_HOL.map(function(h){ let r=null; for(let k=y-1;k<=y+1&&!r;k++){ const p=h[2](k), e=p[1]||p[0]; if(e>=st) r={k:h[0],n:h[1],s:p[0],e:e}; } return r; })
+    .filter(function(r){ return r&&wvSpan(r.s,r.e).some(function(d){ return _wv.days.indexOf(wvWdOf(d))>=0; })&&!have.some(function(x){ return x&&(x.start||"")<=r.e&&(x.end||x.start||"")>=r.s; }); }).sort(function(a,b){ return a.s<b.s?-1:1; }); }
+function wvOffOn(k){ const o=wvWk().off||{}; return o[k]==null?WV_BIG.indexOf(k)>=0:!!o[k]; }
+function wvOffTap(k){ const w=wvWk(), was=wvOffOn(k); if(!w.off) w.off={}; w.off[k]=!was; wvDraw(); }
+function wvOwnOff(){ const w=wvWk(); return (w.own||[]).filter(function(o){ return String(o.n||"").trim()&&o.s; }).map(function(o){ return {k:"own",n:String(o.n).trim(),s:o.s,e:o.e&&o.e>=o.s?o.e:o.s}; }); }
+function wvOffs(){ return wvHols().filter(function(h){ return wvOffOn(h.k); }).concat(wvOwnOff()); }
+function wvOffAdd(){ const w=wvWk(); if(!w.own) w.own=[]; w.own.push({n:"",s:"",e:""}); wvDraw(); }
+function wvOffOwn(x,f,v){ const o=(wvWk().own||[])[x]; if(!o) return; o[f]=f==="n"?String(v).slice(0,40):v; if(f!=="n") wvDraw(); }
+function wvOffDrop(x){ wvWk().own.splice(x,1); wvDraw(); }
+function wvShort(iso){ return pwDate(iso).toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+function wvLong(iso){ return pwDate(iso).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}); }
+function wvDateIn(lbl,val,set){ return '<label style="flex:1 1 0;min-width:0;font-size:12px;font-weight:700;color:#374151">'+lbl+'<input type="date" value="'+esc(val||"")+'" onchange="'+set+'" style="display:block;margin-top:4px;width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;'+WV_F+'font-size:16px"></label>'; }
+function wvRow2(a,b){ return '<div style="display:flex;gap:10px;margin-top:12px">'+a+b+'</div>'; }
+function wvOffHtml(){ const w=wvWk(), L=wvOffs(), open=_wv.open==="off";
+  let c='<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT("Days off")+wvP(L.length?esc(wvList(L.map(function(h){ return h.n; }))):"None yet")+'</div>'+wvLink("wvOpenRow('off')",open?"Done":"Change")+'</div>';
+  if(open) c+=wvP("Tap a day to take it off or do school.")+wvChips(wvHols().map(function(h){ return wvChip(wvOffOn(h.k),"wvOffTap('"+h.k+"')",h.n+" \u00B7 "+wvShort(h.s)); }))+(w.own||[]).map(function(o,x){ return '<div style="border-top:1px solid #d1d5db;margin-top:12px;padding-top:10px">'+wvIn("wv-off"+x,o.n,"wvOffOwn("+x+",'n',this.value)","Spring break, a trip, a birthday\u2026")+wvRow2(wvDateIn("From",o.s,"wvOffOwn("+x+",'s',this.value)"),wvDateIn("To",o.e,"wvOffOwn("+x+",'e',this.value)"))+wvLink("wvOffDrop("+x+")","Take it off","#6b7280")+'</div>'; }).join("")+
+    '<div style="margin-top:8px">'+wvLink("wvOffAdd()","\uFF0B Our own days off")+'</div>'+wvP("Lessons move past a day off by themselves. Chores keep going.");
+  return wvBox(c,open); }
+// ── a co-op ──
+function wvCos(){ const w=wvWk(); return w.on.co?(w.co||[]):[]; }
+function wvCo(){ return wvCos()[_wv.co||0]||null; }
+function wvCoNew(){ const w=wvWk(), st=_wv.start||wvFirstMonday(), m=+st.slice(5,7), y=+st.slice(0,4), e=wvIsoOf(m>=6?y+1:y,5,15); if(!w.co) w.co=[]; w.co.push({i:_wv.n++,name:"",kids:wvKids().slice(),day:"",ev:1,s:"9:00 AM",e:"12:30 PM",first:st,last:e>pwAddDays(st,28)?e:pwAddDays(st,84),list:null,skip:{},home:"",work:{},role:"",prep:"",cls:{},pack:{},ownp:{},pay:"",bills:[]}); }
+function wvCoAdd(){ wvCoNew(); _wv.co=wvWk().co.length-1; _wv.open=""; wvGo("co1"); }
+function wvCoOff(){ const w=wvWk(); w.co.splice(_wv.co||0,1); _wv.co=0; _wv.open=""; if(!w.co.length) delete w.on.co; wvGo("week"); }
+function wvCoSet(f,v){ const c=wvCo(); if(!c) return; if(f==="s"||f==="e"){ v=to12h(v); if(!v) return; } if((f==="first"||f==="last")&&!v) return; c[f]=v; if(f==="day"||f==="ev"||f==="first"||f==="last"){ c.list=f==="ev"&&v===0?[]:null; c.skip={}; c.at={}; } wvDraw(); }
+function wvCoType(f,v,k){ const c=wvCo(); if(!c) return; v=String(v).slice(0,f==="ownp"||f==="cls"?120:60); if(k) c[f][k]=v; else c[f]=v; if(_wv.msg){ _wv.msg=""; wvDraw(); } }
+function wvCoKid(i){ const c=wvCo(), k=wvKids()[i]; if(!c||!k) return; const n=c.kids.indexOf(k); if(n>=0){ if(c.kids.length<2) return; c.kids.splice(n,1); } else c.kids.push(k); c.kids=wvKids().filter(function(x){ return c.kids.indexOf(x)>=0; }); wvDraw(); }
+function wvCoLate(c){ return toMin(c.s)-toMin(_wv.s)>=30; }
+function wvCoHome(c){ return c.home||(wvCoLate(c)?"full":"alone"); }
+function wvCoWork(i){ const c=wvCo(), k=wvKids()[i]; if(!c||!k) return; if(c.work[k]) delete c.work[k]; else c.work[k]=1; wvDraw(); }
+function wvCoKeep(k,i){ const c=wvCo(); if(!c) return; if(!c.keep) c.keep={}; const id=k+"|"+i; if(c.keep[id]) delete c.keep[id]; else c.keep[id]=1; wvDraw(); }
+// the dates: every week or every other from the first, her days off left out and said so; once she changes one, the list is hers
+function wvCoList(c){ if(c.list) return c.list.slice().sort(function(a,b){ return a.d<b.d?-1:1; }); if(!c.day||!c.ev) return []; const out=[], off=wvOffs(); let d=c.first, n=0; while(wvWdOf(d)!==c.day&&n++<7) d=pwAddDays(d,1); c.auto={};
+  for(;d<=c.last&&out.length<80;d=pwAddDays(d,7*c.ev)){ const h=off.filter(function(o){ return o.s<=d&&d<=o.e; })[0]; if(h) c.auto[d]=h.n; else out.push({d:d}); } return out; }
+function wvCoMine(c){ if(!c.list){ c.list=wvCoList(c); c.skip=Object.assign({},c.auto,c.skip); } return c.list; }
+function wvCoPick(d){ const c=wvCo(); _wv.cd=_wv.cd&&_wv.cd.d===d?null:{d:d,what:"",to:pwAddDays(d,7),rest:false,s:c.s,e:c.e}; wvDraw(); }
+function wvCoWhat(f,v){ const x=_wv.cd; if(!x) return; if(f==="s"||f==="e"){ v=to12h(v); if(!v) return; } if(f==="to"&&!v) return; x[f]=v; wvDraw(); }
+function wvCoAfter(c,x){ const gap=Math.round((pwDate(x.to)-pwDate(x.d))/86400000); return wvCoList(c).filter(function(y){ return y.d>x.d; }).map(function(y){ return [y.d,pwAddDays(y.d,gap)]; }); }
+function wvCoDo(){ const c=wvCo(), x=_wv.cd; if(!c||!x||!x.what) return; const L=wvCoMine(c), at=L.filter(function(y){ return y.d===x.d; })[0]; if(!at) return;
+  if(x.what==="off"){ c.list=L.filter(function(y){ return y!==at; }); c.skip[x.d]=c.skip[x.d]||"Not meeting"; }
+  else if(x.what==="hours"){ if(toMin(x.e)<=toMin(x.s)){ _wv.msg="The end needs to be after the start."; wvDraw(); return; } at.s=x.s; at.e=x.e; }
+  else { if(x.to===x.d){ _wv.msg="Pick the new day."; wvDraw(); return; } const A=x.rest?wvCoAfter(c,x):[]; if(!x.rest&&L.some(function(y){ return y.d===x.to; })){ _wv.msg="Co-op already meets that day."; wvDraw(); return; }
+    A.forEach(function(p){ const y=L.filter(function(z){ return z.d===p[0]&&!z._m; })[0]; if(y){ y._to=p[1]; y._m=1; } }); L.forEach(function(y){ if(y._to){ y.d=y._to; delete y._to; delete y._m; } }); at.from=at.from||x.d; at.d=x.to; }
+  _wv.cd=null; _wv.msg=""; wvDraw(); }
+function wvCoBack(d){ const c=wvCo(); if(!c) return; wvCoMine(c); delete c.skip[d]; if(!c.list.some(function(y){ return y.d===d; })) c.list.push({d:d}); wvDraw(); }
+function wvCoDate(v){ const c=wvCo(); if(!c||!/^\d{4}-\d\d-\d\d$/.test(v||"")) return; wvCoMine(c); if(!c.list.some(function(y){ return y.d===v; })) c.list.push({d:v,add:c.ev?1:0}); delete c.skip[v]; wvDraw(); }
+function wvCoRead(inp){ const c=wvCo(); if(!c||typeof coopScanSchedule!=="function") return; const was=coopForm; coopForm={dates:[],mode:"timed",start:"",end:""}; const f=coopForm; _wv.reading="Reading your dates\u2026"; wvDraw();
+  coopScanSchedule(inp).then(function(){ _wv.reading=""; coopForm=was; if(f.dates.length){ wvCoMine(c); f.dates.forEach(function(d){ if(!c.list.some(function(y){ return y.d===d; })) c.list.push({d:d}); }); _wv.msg=""; } else _wv.msg="That picture didn\u2019t read. Try a clearer one, or add the dates here."; wvDraw(); }); }
+// ── what to pack, what to pay ──
+const WV_PACK=["Lunch","Their own snack","A snack to share","Supplies"];
+function wvCoPack(x){ const p=wvCo().pack; if(p[x]) delete p[x]; else p[x]=1; wvDraw(); }
+function wvCoCls(c){ const out=[]; c.kids.forEach(function(k){ String(c.cls[k]||"").split(",").map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(n){ out.push({k:k,n:n}); }); }); return out; }
+function wvCoPay(v){ const c=wvCo(); c.pay=v; if(v==="yes"&&!c.bills.length) wvBlAdd(true); wvDraw(); }
+function wvBlAdd(q){ const c=wvCo(), first=(wvCoList(c)[0]||{}).d||_todayStr(), b={i:_wv.n++,w:c.bills.some(function(x){ return x.w==="dues"; })?"class":"dues",c:"",n:"",amt:"",due:first,ev:"once",two:pwAddDays(first,126),more:[],paid:false}; c.bills.push(b); _wv.open="p"+b.i; if(q!==true) wvDraw(); }
+function wvBl(i){ return wvCo().bills.filter(function(b){ return b.i===i; })[0]; }
+function wvBlSet(i,f,v){ const b=wvBl(i); if(!b) return; if((f==="due"||f==="two")&&!v) return; if(f==="amt"){ b.amt=String(v).replace(/[^0-9.]/g,"").slice(0,8); return; } if(f==="n"){ b.n=String(v).slice(0,40); return; } if(f==="more"){ if(v&&b.more.indexOf(v)<0) b.more.push(v); } else b[f]=v; wvDraw(); }
+function wvBlOff(i){ const c=wvCo(); c.bills=c.bills.filter(function(b){ return b.i!==i; }); if(!c.bills.length) c.pay=""; _wv.open=""; wvDraw(); }
+function wvBlName(c,b){ const x=wvCoCls(c)[+b.c]; return b.w==="dues"?"Co-op dues":b.w==="fee"?(String(b.n||"").trim()||"A fee"):b.c!==""&&x?x.n+" class \u00B7 "+cap(x.k):(String(b.n||"").trim()||"A class"); }
+function wvBlDates(c,b){ if(b.ev==="twice") return [b.due,b.two].sort(); if(b.ev==="dates") return [b.due].concat(b.more).sort(); if(b.ev==="month"){ const out=[], d0=+b.due.slice(8), end=(wvCoList(c).slice(-1)[0]||{}).d||c.last; for(let n=0;n<24;n++){ const y=+b.due.slice(0,4)+Math.floor((+b.due.slice(5,7)-1+n)/12), m=(+b.due.slice(5,7)-1+n)%12+1, x=wvIsoOf(y,m,Math.min(d0,new Date(y,m,0).getDate())); if(n&&x>end) break; out.push(x); } return out; } return [b.due]; }
+function wvBlWords(c,b){ const D=wvBlDates(c,b); return "$"+esc(b.amt||"0")+" \u00B7 "+(b.ev==="month"?"every month, "+D.length+" times, first on "+wvShort(D[0]):wvList(D.map(wvShort))); }
+function wvBlBad(b){ return !(+b.amt>0)?"How much is it?":""; }
+function wvCoBad(c){ if(!String(c.name||"").trim()) return {p:"co1",m:"What is it called?"}; if(c.ev&&!c.day) return {p:"co1",m:"Which day is it?"}; if(toMin(c.e)<=toMin(c.s)) return {p:"co1",m:"You need to be home after you leave."}; if(!wvCoList(c).length) return {p:"co1",m:"Add at least one date."};
+  if(c.pay==="yes"){ const b=c.bills.filter(wvBlBad)[0]; if(b) return {p:"co4",id:"p"+b.i,m:wvBlBad(b)}; } return null; }
+function wvCoPages(){ const out=[]; wvCos().forEach(function(c,x){ out.push("co1:"+x,"co3:"+x); if(c.pay==="yes") out.push("co4:"+x); }); return out; }
+Object.assign(WV_LIFE_VIEW,{
+  co1:function(){ const c=wvCo(); if(!c) return WV_VIEW.week(); const ks=wvKids(), L=wvCoList(c), H=wvCoHome(c), nD=c.skip&&c.list?Object.keys(c.skip).length:Object.keys(c.auto||{}).length;
+    let h=svyH("Your co-op","We plan home school around it.")+'<div style="margin-top:10px">'+wvIn("wv-coname",c.name,"wvCoType('name',this.value)","What\u2019s it called?")+'</div>';
+    if(ks.length>1) h+=svyLabel("Who goes?")+wvChips(ks.map(function(k,i){ return wvChip(c.kids.indexOf(k)>=0,"wvCoKid("+i+")",esc(cap(k))); }));
+    h+=svyLabel("How often?")+svyRow3([[1,"Every week"],[2,"Every other week"],[0,"Certain dates"]].map(function(o){ return svyPill(c.ev===o[0],"wvCoSet('ev',"+o[0]+")",o[1]); }));
+    if(c.ev) h+=svyLabel("Which day?")+wvChips(WV_DAYS.map(function(d){ return wvChip(c.day===d,"wvCoSet('day','"+d+"')",d); }));
+    h+=wvRow2(wvTimeIn("Leave at",c.s,"wvCoSet('s',this.value)"),wvTimeIn("Home by",c.e,"wvCoSet('e',this.value)"));
+    if(c.ev) h+=wvRow2(wvDateIn("First day",c.first,"wvCoSet('first',this.value)"),wvDateIn("Last day",c.last,"wvCoSet('last',this.value)"));
+    if(!c.ev||c.day) h+=wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(L.length?L.length+(c.ev&&!c.list?" dates, filled in for you":L.length===1?" date":" dates"):"No dates yet")+wvP(L.length?(nD?nD+(nD===1?" is":" are")+" off for a holiday or not meeting. ":"")+"Move or take off any one.":"Add them, or take a picture of the list.")+'</div>'+wvLink("wvGo('co2')",L.length?"See them":"Add them")+'</div>');
+    h+=svyLabel("School at home that day?")+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+[["none","None"],["light","Only a few classes"],["alone","What they can do alone"],["full","A full day"]].map(function(o){ return svyPill(H===o[0],"wvCoSet('home','"+o[0]+"')",o[1]); }).join("")+'</div>';
+    if(H==="light") h+=c.kids.map(function(k){ const R=_wv.kids[k].rows; return R.length?wvBox(wvT("What does "+esc(cap(k))+" still do?")+wvChips(R.map(function(r){ return wvChip(!!(c.keep||{})[k+"|"+r.i],"wvCoKeep('"+k+"',"+r.i+")",esc(wvRowName(r))); }))):""; }).join("");
+    h+=svyLabel("Does it send work home?")+wvChips(c.kids.map(function(k){ return wvChip(!!c.work[k],"wvCoWork("+ks.indexOf(k)+")",c.kids.length>1?"With "+esc(cap(k)):"Yes"); }))+(Object.keys(c.work).length?wvP("It gets its own spot on the other school days, so it\u2019s done by the next co-op."):"");
+    h+='<div style="margin-top:12px">'+wvLink("wvCoOff()","Take this co-op off","#6b7280")+'</div>'; return Object.assign({top:"Co-op",body:h},wvLifeFoot("co1:"+(_wv.co||0))); },
+  co2:function(){ const c=wvCo(); if(!c) return WV_VIEW.week(); const L=wvCoList(c), x=_wv.cd, S=c.list?c.skip:Object.assign({},c.auto,c.skip), sk=Object.keys(S).sort(), can=typeof haSvcOn==="function"&&haSvcOn("class-dates")||(typeof kitCapKey==="function"&&!!kitCapKey());
+    const tag=function(t){ return '<span style="flex:0 0 auto;background:#DEF2F1;color:#2B7A78;font-size:11px;font-weight:800;padding:3px 9px;border-radius:12px">'+t+'</span>'; };
+    let h=svyH("Co-op dates",L.length?"Tap any date to move it or take it off.":"Add the days you meet.")+L.map(function(y){ const on=x&&x.d===y.d;
+      let t='<button onclick="wvCoPick(\''+y.d+'\')" aria-expanded="'+(on?"true":"false")+'" style="display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:none;padding:0;cursor:pointer;'+WV_F+'"><span style="flex:1 1 auto;min-width:0">'+wvT(wvLong(y.d))+wvP((y.s||c.s)+" to "+(y.e||c.e)+(y.from?" \u00B7 moved from "+wvShort(y.from):""))+'</span>'+(y.from?tag("Moved"):y.s?tag("Other hours"):y.add?tag("Added"):'<span aria-hidden="true" style="color:#6b7280">\u203A</span>')+'</button>';
+      if(on){ t+=svyLabel("What changed?")+svyRow3([["move","Another day"],["off","Not meeting"],["hours","Other hours"]].map(function(o){ return svyPill(x.what===o[0],"wvCoWhat('what','"+o[0]+"')",o[1]); }));
+        if(x.what==="move"){ const A=wvCoAfter(c,x); t+='<div style="margin-top:12px">'+wvDateIn("New day",x.to,"wvCoWhat('to',this.value)")+'</div>'+(A.length?svyLabel("Change")+wvTwo(svyPill(!x.rest,"wvCoWhat('rest',false)","Only this date"),svyPill(x.rest,"wvCoWhat('rest',true)","Every date after it too"))+(x.rest?wvP(A.slice(0,2).map(function(p){ return wvShort(p[0])+" becomes "+wvShort(p[1]); }).join(", ")+(A.length>2?", and so on.":".")):""):""); }
+        if(x.what==="hours") t+=wvRow2(wvTimeIn("Leave at",x.s,"wvCoWhat('s',this.value)"),wvTimeIn("Home by",x.e,"wvCoWhat('e',this.value)"));
+        if(x.what) t+='<div style="margin-top:12px">'+wvBtn("wvCoDo()",x.what==="move"?"Move it":x.what==="off"?"Take it off":"Save the hours",true)+'</div>'; }
+      return wvBox(t,on); }).join("");
+    if(sk.length) h+=svyLabel("Not meeting")+sk.map(function(d){ return wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(wvLong(d))+wvP(esc(S[d]))+'</div>'+wvLink("wvCoBack('"+d+"')","Put back")+'</div>'); }).join("");
+    h+='<div style="margin-top:14px">'+wvDateIn("Add a date, like a make-up day","","wvCoDate(this.value)")+'</div>'+(can?(_wv.reading?'<div role="status" style="margin-top:10px;font-size:13px;font-weight:800;color:#2B7A78">'+esc(_wv.reading)+'</div>':'<label style="display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;border-radius:12px;border:1.5px solid #d1d5db;cursor:pointer;'+WV_F+'font-size:14px;font-weight:800;color:#374151">\u{1F4F7} Read them from a picture<input type="file" accept="image/*" multiple style="display:none" onchange="wvCoRead(this)"></label>'):"");
+    return {top:"Co-op",body:h,back:"",go:wvBtn("wvGo('co1')","Looks right",true)}; },
+  co3:function(){ const c=wvCo(); if(!c) return WV_VIEW.week(); const ks=c.kids; let h=svyH("About "+esc(String(c.name||"").trim()||"co-op"),"Tap only what fits. The rest stays away.")+svyLabel("Where are you that day?")+svyRow3([["","At home"],["stay","I stay and help"],["teach","I teach"]].map(function(o){ return svyPill(c.role===o[0],"wvCoSet('role','"+o[0]+"')",o[1]); }));
+    if(c.role) h+=wvP("You\u2019re not free for lessons until "+esc(c.e)+". "+(ks.length<wvKids().length?"Children at home keep working on their own.":""))+'<div style="margin-top:8px">'+wvIn("wv-coprep",c.prep,"wvCoType('prep',this.value)",c.role==="teach"?"Anything you get ready? Art supplies\u2026":"Anything you bring?")+'</div>';
+    h+=svyLabel("What do they take there?")+ks.map(function(k){ return '<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span style="flex:0 0 64px;font-size:13px;font-weight:800;color:#1f2937">'+esc(cap(k))+'</span>'+wvIn("wv-cocls-"+k,c.cls[k]||"","wvCoType('cls',this.value,'"+k+"')","Art, Nature study")+'</div>'; }).join("");
+    h+=svyLabel("Anything to pack?")+wvChips(WV_PACK.map(function(x){ return wvChip(!!c.pack[x],"wvCoPack('"+x+"')",x); }));
+    if(Object.keys(c.pack).length){ h+=ks.length>1?(c.diff?ks.map(function(k){ return '<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span style="flex:0 0 64px;font-size:13px;font-weight:800;color:#1f2937">'+esc(cap(k))+'</span>'+wvIn("wv-coown-"+k,c.ownp[k]||"","wvCoType('ownp',this.value,'"+k+"')","Anything just for "+esc(cap(k))+"?")+'</div>'; }).join(""):'<div style="margin-top:6px">'+wvLink("wvCoSet('diff',1)","One child takes something more")+'</div>'):""; h+=wvP("They see boxes to tick the night before and before you leave."); }
+    h+=svyLabel("Anything to pay?")+wvTwo(svyPill(c.pay!=="yes","wvCoPay('')","No"),svyPill(c.pay==="yes","wvCoPay('yes')","Yes"));
+    if((_wv.co||0)===wvCos().length-1&&c.pay!=="yes") h+='<div style="margin-top:12px">'+wvLink("wvCoAdd()","\uFF0B Another co-op")+'</div>';
+    return Object.assign({top:"Co-op",body:h},wvLifeFoot("co3:"+(_wv.co||0))); },
+  co4:function(){ const c=wvCo(); if(!c) return WV_VIEW.week(); const C=wvCoCls(c); let h=svyH("What do you pay?","One line is fine. Add more only if you need them.");
+    h+=c.bills.map(function(b){ const id="p"+b.i, open=_wv.open===id, bad=wvBlBad(b); let t='<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(esc(wvBlName(c,b)))+(open?"":wvP(bad?'<span style="color:#b45309">'+bad+'</span>':wvBlWords(c,b)+(b.paid?" \u00B7 "+(wvBlDates(c,b).length>1?wvShort(wvBlDates(c,b)[0])+" is paid":"paid"):"")))+'</div>'+wvLink("wvOpenRow('"+id+"')",open?"Done":"Change")+'</div>';
+      if(open){ t+=svyRow3([["dues","Co-op dues"],["class","A class"],["fee","A fee"]].map(function(o){ return svyPill(b.w===o[0],"wvBlSet("+b.i+",'w','"+o[0]+"')",o[1]); }));
+        if(b.w==="class"&&C.length) t+=svyLabel("Which class?")+wvChips(C.map(function(x,n){ return wvChip(b.c!==""&&+b.c===n,"wvBlSet("+b.i+",'c','"+n+"')",esc(x.n)+(c.kids.length>1?" \u00B7 "+esc(cap(x.k)):"")); }));
+        else if(b.w!=="dues") t+='<div style="margin-top:8px">'+wvIn("wv-bn"+b.i,b.n,"wvBlSet("+b.i+",'n',this.value)",b.w==="fee"?"Building fee, supply fee\u2026":"Which class?")+'</div>';
+        t+='<div style="display:flex;gap:10px;margin-top:12px"><label style="flex:1 1 0;min-width:0;font-size:12px;font-weight:700;color:#374151">How much? ($)<div style="margin-top:4px">'+wvIn("wv-ba"+b.i,b.amt,"wvBlSet("+b.i+",'amt',this.value)","85")+'</div></label>'+wvDateIn(b.ev==="once"?"Due":"First due",b.due,"wvBlSet("+b.i+",'due',this.value)")+'</div>'+
+          svyLabel("How often?")+wvChips([["once","Once"],["twice","Twice a year"],["month","Every month"],["dates","Dates I pick"]].map(function(o){ return wvChip(b.ev===o[0],"wvBlSet("+b.i+",'ev','"+o[0]+"')",o[1]); }))+(b.ev==="twice"?'<div style="margin-top:12px">'+wvDateIn("Due again",b.two,"wvBlSet("+b.i+",'two',this.value)")+'</div>':b.ev==="dates"?wvP(wvList(wvBlDates(c,b).map(wvShort)))+'<div style="margin-top:8px">'+wvDateIn("Add a date","","wvBlSet("+b.i+",'more',this.value)")+'</div>':"")+
+          svyLabel(b.ev==="once"?"Is it paid?":"Is the first one paid?")+wvTwo(svyPill(!b.paid,"wvBlSet("+b.i+",'paid',false)","Not yet"),svyPill(!!b.paid,"wvBlSet("+b.i+",'paid',true)","Paid"))+'<div style="margin-top:8px">'+wvLink("wvBlOff("+b.i+")","Take it off","#6b7280")+'</div>'; }
+      return wvBox(t,open); }).join("")+'<div style="margin-top:12px">'+wvLink("wvBlAdd()","\uFF0B Another class or fee")+'</div>'+wvNote("Each one is on your bills, and reminds you when it\u2019s due. Tick it paid there.");
+    if((_wv.co||0)===wvCos().length-1) h+='<div style="margin-top:12px">'+wvLink("wvCoAdd()","\uFF0B Another co-op")+'</div>';
+    return Object.assign({top:"Co-op",body:h},wvLifeFoot("co4:"+(_wv.co||0))); }
+});
+// ── what it writes ──
+function wvCoRec(c,x){ const L=wvCoList(c), H=wvCoHome(c), o={name:String(c.name).trim(),color:COOP_COLORS[x%COOP_COLORS.length],kids:c.kids.slice(),mode:H==="none"?"fullDay":"timed",start:c.s,end:c.e,dates:L.map(function(y){ return y.d; }),created:Date.now(),noMomBase:H!=="full"&&H!=="light"}, at={}, mv={}, sk=c.list?c.skip:Object.assign({},c.auto,c.skip), cl={}, ex={};
+  L.forEach(function(y){ if(y.s) at[y.d]={start:y.s,end:y.e}; if(y.from) mv[y.d]=y.from; }); if(Object.keys(at).length) o.at=at; if(Object.keys(mv).length) o.moved=mv; if(Object.keys(sk).length) o.skip=sk; if(c.role) o.role=c.role;
+  c.kids.forEach(function(k){ const t=String(c.cls[k]||"").trim(), p=c.diff?String(c.ownp[k]||"").trim():""; if(t) cl[k]=t; if(p) ex[k]=p; }); if(c.role&&String(c.prep||"").trim()) ex.mom=String(c.prep).trim(); if(Object.keys(cl).length) o.classes=cl;
+  const all=WV_PACK.filter(function(p){ return c.pack[p]; }).join("\n"); if(all||Object.keys(ex).length){ o.bring={}; if(all) o.bring.all=all; if(Object.keys(ex).length) o.bring.extra=ex; } return o; }
+function wvCoRows(){   // work a co-op sends home: that child's own class, on the school days that aren't co-op
+  wvCos().forEach(function(c){ Object.keys(c.work).forEach(function(k){ if(c.kids.indexOf(k)<0||_wv.kids[k].rows.some(function(r){ return r.cw===c.i; })) return; const wd=c.ev?[c.day]:wvCoList(c).map(function(y){ return wvWdOf(y.d); }), ds=wvKidDays(k).filter(function(d){ return wd.indexOf(d)<0; }); if(!ds.length) return;
+    const cs=String(c.cls[k]||"").split(",")[0].trim(); _wv.kids[k].rows.push({i:_wv.n++,s:"other",name:(cs&&String(c.cls[k]).indexOf(",")<0?cs:String(c.name).trim())+" work",tot:"",at:"",days:ds,min:20,mom:"maybe",kind:"",time:"",cw:c.i}); }); }); }
+function wvCoSkips(r){ const k=wvKidOf(r); return !r.cw&&wvCos().some(function(c){ return wvCoHome(c)==="light"&&c.kids.indexOf(k)>=0&&!(c.keep||{})[k+"|"+r.i]; }); }
+function wvSaveCal(){ if(typeof calendarData==="undefined"||!calendarData) return; const now=new Date().toISOString();
+  wvOffs().forEach(function(h){ const id=calGenId(h.n), e={name:h.n,start:h.s,end:h.e,pause:"school",laundry:"on",createdAt:now}; if(!calendarData.holidays) calendarData.holidays={}; calendarData.holidays[id]=e; db.ref("calendar/holidays/"+id).set(e); });
+  wvCos().forEach(function(c,x){ const id="coop_"+Date.now()+x, o=wvCoRec(c,x); if(!calendarData.coops) calendarData.coops={}; calendarData.coops[id]=o; db.ref("calendar/coops/"+id).set(o);
+    if(c.pay==="yes") c.bills.filter(function(b){ return !wvBlBad(b); }).forEach(function(b,n){ const D=wvBlDates(c,b), r={name:wvBlName(c,b)+(b.w==="dues"&&wvCos().length>1?" \u00B7 "+o.name:""),amt:"$"+b.amt,freq:"dates",dates:D,lead:7,ts:Date.now(),coop:id,what:b.w}; if(b.paid){ r.paid={}; r.paid[D[0]]=true; } const bid="b"+Date.now().toString(36)+x+n; billsData[bid]=r; db.ref("bills/"+bid).set(r); }); }); }
+// WVCOOP_END
 // ── curriculum: family classes ──
 // the same class typed for two children: offered once as one family class. Reading and math with no book named are two separate lessons, so never those.
 function wvSame(){ const by={}, out=[]; wvKids().forEach(function(k){ _wv.kids[k].rows.forEach(function(r){ const n=wvRowName(r), key=wvKeyOf(n); if(!key||r.kind==="class"||r.prog) return; if(!String(r.name||"").trim()&&["science","history","art","music","bible","pe"].indexOf(r.s)<0) return; const o=by[key]||(by[key]={key:key,name:n,kids:[],rows:[]}); if(o.kids.indexOf(k)<0){ o.kids.push(k); o.rows.push(r); } }); });
@@ -691,7 +833,7 @@ function wvSave(){
   if(_wv&&_wv.part&&_wv.part!=="curriculum") return wvSavePart();
   if(!_wv||_wv.busy||_wv.saved||!momHere()) return false;
   const bad=wvFirstBad(); if(bad){ if(bad.kid) _wv.kid=bad.kid; _wv.open=bad.id; _wv.scr=bad.kid?"cls":"fam"; _wv.msg=bad.msg; wvDraw(); return false; }
-  const lb=wvLifeBad(); if(lb){ if(lb.id) _wv.open=lb.id; _wv.scr=lb.scr; _wv.msg=lb.msg; wvDraw(); return false; }
+  const lb=wvLifeBad(); if(lb){ wvLifeTo(lb); return false; }
   if(!wvKids().some(function(k){ return _wv.kids[k].rows.length||_wv.kids[k].grade; })&&!_wv.fam.length){ if(wvHas("curriculum")){ wvGo("plan"); return true; } _wv.msg="Nothing to save yet. Tap a subject first."; _wv.scr="cls"; wvDraw(); return false; }
   if(typeof fbCurrLoaded==="undefined"||!fbCurrLoaded||!currData){ _wv.msg="Still loading your school. Try again in a moment."; wvDraw(); return false; }
   if(!db||_dryRun()){ _wv.saved={dry:true,lines:[]}; wvGo("done"); return true; }
@@ -707,7 +849,7 @@ function wvSaveNow(){
     renderAll=function(){}; afSaved=function(){ return true; }; afStep=0;   // ceAddSave's own writes, without its sheet; one redraw at the end
     wvKids().forEach(function(k){ const g=_wv.kids[k].grade; if(g){ nbSetGradeOverride(k,g); ng++; } });
     if(ask) wvSaveTimes();
-    nf=wvSaveFam();
+    nf=wvSaveFam(); if(ask) wvCoRows();
     if(!currData.subjects) currData.subjects={};
     wvKids().forEach(function(k){ _wv.kids[k].rows.forEach(function(r){ const was=Object.keys(currData.subjects[k]||{});
       try{ ceAddKid=k; ceAddForm=wvForm(k,r); ceAddSave(); }catch(e){ try{ dbg("set-up: "+wvRowName(r)+" "+e.message); }catch(x){} }
@@ -720,7 +862,7 @@ function wvSaveNow(){
   } finally { renderAll=keep.draw; afSaved=keep.saved; ceAddKid=keep.kid; ceAddForm=keep.form; afStep=keep.step; cbKid=null; cbSubjKey=null; cbForm=null; cbPreviewRes=null; }
   const p={}; wvKids().forEach(function(k){ const sv=svyKidSaved(k).subjects||{}; _wv.kids[k].rows.forEach(function(r){ const row=wvSub(r.s)[3]; if(row&&!sv[row]&&!svyOnNow(k).some(function(u){ return u.row===row; })) p["notebookSettings/"+k+"/setup/subjects/"+row]="own"; }); });   // her own class answers that subject: nothing of ours starts there by itself
   if(Object.keys(p).length) wvSet(p);
-  if(n) S.lines.push(n+" class"+(n===1?"":"es")+" on the schedule"); if(nf) S.lines.push(nf+" family class"+(nf===1?"":"es")); if(ng) S.lines.push("Grades saved"); if(S.tch) S.lines.push(S.tch);
+  if(n) S.lines.push(n+" class"+(n===1?"":"es")+" on the schedule"); if(nf) S.lines.push(nf+" family class"+(nf===1?"":"es")); if(ng) S.lines.push("Grades saved"); if(S.tch) S.lines.push(S.tch); if(ask){ const off=wvOffs(); wvCos().forEach(function(c){ S.lines.push(esc(String(c.name).trim())+": "+wvPl(wvCoList(c).length,"date")); }); if(off.length) S.lines.push("Days off: "+esc(wvList(off.map(function(h){ return h.n; })))); }
   wvFinish(S,"curriculum"); return true;
 }
 function wvSaveFam(){   // joins the family time those children already share, else one new family time for them all
