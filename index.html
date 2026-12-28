@@ -12866,7 +12866,7 @@ function evGoCount(e,kid){ const ls=evGoList(e,kid), b=(typeof evBagCount==="fun
 function _evGoId(s){ return /^[\w-]{1,80}$/.test(String(s||"")); }
 // the kid's card(s) for that date — one per event that has a list for them
 function evGoHTML(iso,kid){ let h=''; if(!iso||!_evGoPerson(kid)) return h;
-  try{ calEventsOn(iso,ROSTER.indexOf(kid)>=0?kid:"all").concat((typeof coopEvs==="function")?coopEvs(iso,kid):[]).forEach(e=>{ const ls=evGoList(e,kid), bg=(typeof evBagHTML==="function")?evBagHTML(e,kid):''; if(!(ls.length||bg)||!_evGoId(e.id)) return;   // 🎒 EVBAG: a bag alone draws the card
+  try{ calEventsOn(iso,ROSTER.indexOf(kid)>=0?kid:"all").forEach(e=>{ const ls=evGoList(e,kid), bg=(typeof evBagHTML==="function")?evBagHTML(e,kid):''; if(!(ls.length||bg)||!_evGoId(e.id)) return;   // 🎒 EVBAG: a bag alone draws the card
     const c=evGoCount(e,kid), all=c.d===c.n, lv=(typeof evLeave==="function")?evLeave(e):null, t=evMin(e.time);
     h+='<div class="ev-go'+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(all?'✅ Ready to go!':'🚪 Before we leave')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (lv!=null?' · leave by '+fromMin(lv):(t!=null?' · '+fromMin(t):''))+'</span><b>'+c.d+'/'+c.n+'</b></div>'+
@@ -12876,8 +12876,7 @@ function evGoHTML(iso,kid){ let h=''; if(!iso||!_evGoPerson(kid)) return h;
 function evGoSum(e){ const _o=ROSTER.concat(EVGO_ADULTS), ks=evGoWho(e).concat((typeof evBagWho==="function")?evBagWho(e):[]).filter((k,i,a)=>a.indexOf(k)===i&&evGoCount(e,k).n).sort((a,b)=>_o.indexOf(a)-_o.indexOf(b)); if(!ks.length) return '';   // 🎒 EVBAG: + bag owners
   return '<div class="ev-go-sum">🚪 '+ks.map(k=>{ const c=evGoCount(e,k); return esc(cap(k))+' '+(c.d===c.n?'✅':c.d+'/'+c.n); }).join(' · ')+'</div>'; }
 // a tap: one targeted write; this device's mirror first, the listener confirms
-function evGoTick(id,kid,key){ if(/^coop__/.test(id)&&typeof coopGoTick==="function") return coopGoTick(id,kid,key);   // 🏫 COOPMORE
-  const e=calEvents()[id]; if(!e||!_evGoId(id)||!_evGoPerson(kid)) return;
+function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||!_evGoPerson(kid)) return;
   const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line&&!(typeof evBagHas==="function"&&evBagHas(e,kid,key))) return;   // 🎒 EVBAG: a bag's box too
   const now=!(line?evGoIsDone(e,kid,line):evBagIsDone(e,kid,key)), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
   e.goDone=e.goDone||{}; e.goDone[kid]=e.goDone[kid]||{}; if(now) e.goDone[kid][key]=true; else delete e.goDone[kid][key];
@@ -12991,7 +12990,7 @@ function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBag
     let n=0, d=0; L.forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,k,it.key)) d++; })); const t=evMin(e.time);
     h+='<div class="ev-go ev-night'+(d===n?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(d===n?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (t!=null?' · '+fromMin(t):'')+'</span><b>'+d+'/'+n+'</b></div>'+evBagHTML(e,k,true)+'</div>'; }); }catch(x){}
-  return h+((typeof coopNightHTML==="function")?coopNightHTML(nx,k):''); }   // 🏫 COOPMORE
+  return h; }
 // EVNIGHT_END
 // EVHOLD_START — ⏰ a calendar event can HOLD its time (her choices 2026-11-22: "Holds the time" · "Before and after" · "Only that
 // kid" · "Re-plan right away"). calendar/events/<id> gains  mins:<minutes it lasts>  and  hold:true  (only ever written true;
@@ -13143,7 +13142,7 @@ function sitBack(dn,min){ try{ return (min&&sitBoardWin(dn,(typeof routineDateIS
 // start, the co-op is a WINDOW for its children: school goes on before and after it (evHoldFor carries it to every reader a held event
 // has), and coopTimedEndMin, "they start when they are back", no longer counts it. A morning co-op, or one with no "Out from" → exactly
 // as before. "No Mom-required lessons on these days" still does what its box says.
-function coopLateWin(c,ds){ c=coopAt(c,ds); if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); return dn?sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")):null; }
+function coopLateWin(c,ds){ if(typeof coopAt==="function") c=coopAt(c,ds); if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); return dn?sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")):null; }
 function coopLateWins(kid,ds){ const out=[]; try{ const m=coopsMap(); for(const id in m){ const c=m[id]; if(c&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)){ const w=coopLateWin(c,ds); if(w) out.push(w); } } }catch(e){} return out; }
 // COOPLATE_END
 function renderWeekPeek(el){
@@ -52498,17 +52497,20 @@ function coopMomWins(iso){ const out=[], m=coopsMap(); for(const id in m){ if(!m
 function coopEvs(iso,who){ const out=[], m=coopsMap(); if(iso) for(const id in m){ if(!m[id]||!m[id].bring||!/^[\w-]{1,40}$/.test(id)||!_coopHasDate(m[id],iso)) continue; const c=coopAt(m[id],iso), b=c.bring, x=b.extra||{};
     const e={id:"coop__"+id+"__"+iso,title:(c.name||"Co-op")+(((c.classes||{})[who])?" · "+c.classes[who]:""),emoji:"🏫",time:c.start||"",who:"family",go:{all:b.all||"",who:(c.kids||[]).join(","),extra:x},goDone:(c.goDone||{})[iso]||{}};
     if(who==="mom"){ e.go={all:"",who:"",adults:"mom",extra:x}; } out.push(e); } return out; }
-function coopGoTick(eid,who,key){ const q=String(eid).split("__"), c=coopsMap()[q[1]], iso=q[2]; if(!c||!_evGoPerson(who)) return; const e=coopEvs(iso,who).find(x=>x.id===eid); if(!e||!(evGoList(e,who).some(l=>evGoKey(l)===key)||evBagHas(e,who,key))) return;
+function coopGoTick(eid,who,key){ const q=String(eid).split("__"), c=coopsMap()[q[1]], iso=q[2]; if(!c||!_evGoPerson(who)) return; const e=coopEvs(iso,who).find(x=>x.id===eid); if(!e||!evGoList(e,who).some(l=>evGoKey(l)===key)) return;
   const D=c.goDone=c.goDone||{}, d=D[iso]=D[iso]||{}, w=d[who]=d[who]||{}, now=!w[key], p="calendar/coops/"+q[1]+"/goDone/"+iso+"/"+who+"/"+key; if(now) w[key]=true; else delete w[key]; if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); } renderAll(); }
-function coopNightHTML(iso,who){ return coopEvs(iso,who).map(e=>{ const L=evGoList(e,who); if(!L.length) return ''; const d=L.filter(l=>evGoIsDone(e,who,l)).length;
-  return '<div class="ev-go ev-night'+(d===L.length?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(d===L.length?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow')+'</span><span class="ev-go-for">🏫 '+esc(e.title)+(evMin(e.time)!=null?' · '+fromMin(evMin(e.time)):'')+'</span><b>'+d+'/'+L.length+'</b></div>'+L.map(l=>{ const on=evGoIsDone(e,who,l); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+who+'\',\''+evGoKey(l)+'\')">'+(on?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }).join(''); }
+function coopGoHTML(iso,who,night){ return coopEvs(iso,who).map(e=>{ const L=evGoList(e,who); if(!L.length) return ''; const d=L.filter(l=>evGoIsDone(e,who,l)).length, all=d===L.length, t=evMin(e.time);
+  return '<div class="ev-go'+(night?' ev-night':'')+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(night?(all?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow'):(all?'✅ Ready to go!':'🚪 Before we leave'))+'</span><span class="ev-go-for">🏫 '+esc(e.title)+(t!=null?' · '+fromMin(t):'')+'</span><b>'+d+'/'+L.length+'</b></div>'+
+    L.map(l=>{ const on=evGoIsDone(e,who,l); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+who+'\',\''+evGoKey(l)+'\')">'+(on?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }).join(''); }
+// the events' own three doors, with the co-op's boxes joined on (a family with none: the very same page)
+if(typeof evGoHTML==="function"&&typeof evNightHTML==="function"&&typeof evGoTick==="function"){ const g0=evGoHTML, n0=evNightHTML, t0=evGoTick; evGoHTML=function(iso,k){ return coopGoHTML(iso,k)+g0(iso,k); }; evNightHTML=function(iso,k){ return coopGoHTML(evNightNext(iso),k,true)+n0(iso,k); }; evGoTick=function(id,k,key){ return /^coop__/.test(id)?coopGoTick(id,k,key):t0(id,k,key); }; }
 function coopMoreForm(f){ const c=coopsMap()[coopEditId]||{}, role=f.role!==undefined?f.role:(c.role||""), br=f.bring!==undefined?f.bring:((c.bring||{}).all||""), lab=t=>'<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">'+t+'</div>';
   return lab("Where are you that day?")+'<select onchange="coopSet(\'role\',this.value)" style="width:100%;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:10px;background:#fff">'+[["","At home"],["stay","I stay and help"],["teach","I teach there"]].map(o=>'<option value="'+o[0]+'"'+(o[0]===role?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
     lab("What to pack, commas between")+'<input type="text" value="'+esc(evGoLines(br).join(", "))+'" oninput="coopSet(\'bring\',this.value)" placeholder="Lunch, Their own snack, Art supplies" maxlength="300" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif;margin-bottom:4px"><div style="font-size:10px;color:var(--muted);margin-bottom:12px">Each child gets boxes to tick the night before and before you leave.</div>'; }
 // COOPMORE_END
 function coopTimedEndMin(kid,ds){
   const m=coopsMap(); let mx=0;
-  for(const id in m){ const c=coopAt(m[id],ds); if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
+  for(const id in m){ const c=typeof coopAt==="function"?coopAt(m[id],ds):m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
   return mx;
 }
 // Raise each kid's earliest start on `ds` to their timed co-op end. ONE source of truth for
@@ -52522,7 +52524,7 @@ function coopApplyStart(kidStart,ds,kids){
   list.forEach(function(kid){ const ce=coopTimedEndMin(kid,ds); if(ce>0) kidStart[kid]=Math.max(kidStart[kid]||0,ce); });
   return kidStart;
 }
-function coopsOnDate(ds){ const out=[]; const m=coopsMap(); for(const id in m){ if(_coopHasDate(m[id],ds)){ const c=coopAt(m[id],ds); out.push(c===m[id]?c:Object.assign(c,{id:id})); } } return out; }   // 🏫 COOPMORE: that date's own hours
+function coopsOnDate(ds){ const out=[]; const m=coopsMap(); for(const id in m){ if(_coopHasDate(m[id],ds)){ const c=typeof coopAt==="function"?coopAt(m[id],ds):m[id]; out.push(c===m[id]?c:Object.assign(c,{id:id})); } } return out; }   // 🏫 COOPMORE: that date's own hours
 // "No Mom-required lessons" co-op option (calendar/coops/{id}.noMomBase): a subject flagged Mom
 // Required has no BASE slot on that co-op's dates for its kids — the plan's own slot vanishes and
 // the cursor serves that lesson on the next slot. Everything else on the day stays: may-need-Mom,
@@ -52761,7 +52763,7 @@ function coopSave(){
   if(coopForm.mode==="timed"){ obj.start=to12h(coopForm.start); obj.end=to12h(coopForm.end); }
   obj.noMomBase=coopForm.noMomBase!==false;   // stored explicitly: false is the only way to turn the natural default off
   const _prev=coopsMap()[coopEditId]||null;   // 🏫 COOPWEEKDAYS: what the dates / kids were before this save
-  coopKeep(_prev,obj);   // 🏫 COOPMORE: what the form doesn't show stays
+  if(typeof coopKeep==="function") coopKeep(_prev,obj);   // 🏫 COOPMORE: what the form doesn't show stays
   db.ref("calendar/coops/"+id).set(obj);
   calendarData.coops=calendarData.coops||{}; calendarData.coops[id]=obj;   // optimistic local
   // 🏫 COOPWEEKDAYS: a changed date list or kid list changes which weeks have a co-op → re-lay noCoopDays subjects
