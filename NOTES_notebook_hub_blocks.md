@@ -2078,5 +2078,6 @@ Adrienne: "I'm not set on my kids' notebooks staying the same. I'm good with swi
 - Notebooks page, Customize card, Look row: "Try <name>'s notebook in the new pages". Picking a design there starts it from the NEXT week; this week's notebook is not touched.
 - Saved as one field, `notebookSettings/<kid>/readyMade = {from, at, add}`: the first week, the day of the tap, and the ladders the move switched on. "Go back to <name>'s own notebook" removes it and switches those ladders off again; the own notebook is then byte for byte what it was.
 - notebooks.js asks `window.haNbReady(kid, week)`. True: the ready-made notebook for the grade answers, the family's activity-book pictures print on the Brain Break pages, and paper dolls print last with an empty back. A Pre-K child keeps his own notebook and only wears the design.
-- The word and language ladders go on after the last item the child's own list printed.
+- The word and language ladders go on after the last item the child's own list printed. The CogAT and number questions go on in the child's own list, with the ladder's own questions after it.
+- Letter Team Play (the letter teams the child's phonics book has taught, ctx.loe) comes along, with its answers in the parent guide.
 - Test: `node test_nb_own_ready.js`.

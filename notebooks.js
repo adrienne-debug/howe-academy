@@ -28470,6 +28470,23 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var n = (out.student.match(/<div class="page[ "]/g) || []).length, add = (n % 2 ? [nbTag(ctx, blank, "week", "Blank page")] : []).concat(D.doll ? [one(D.doll, "Cut out the doll")] : [], D.outfit ? [one(D.outfit, "Cut out the outfit")] : []).join("\n"), at = out.student.lastIndexOf("</body>");
     return at < 0 ? out : Object.assign({}, out, { student: out.student.slice(0, at) + add + "\n" + out.student.slice(at) });
   }; }
+  // the week's Letter Team Play page (the letter teams the child's own phonics book has taught so far, ctx.loe) follows My Words, and its
+  // answers come last in the parent guide; on the ready-made page it is drawn in that page's colors, so a design can go on it
+  if (typeof ltpLuPage === "function" && typeof lbMyWordsPages === "function") {
+    var nbTeamW = null, nbWordsOwn = lbMyWordsPages, nbLibOwn = generateLibrary, nbTeamCss = function () { var T = lbT(); return '<style>' + LTP_CSS.replace(/\s*\n\s*/g, " ").replace(/font-family:'Nunito',sans-serif;\s*/g, "") + '</style>\n<div class="ltp-body" style="display:flex;flex-direction:column;flex:1;min-height:0;--lu-dark:' + T.GD + ";--lu-mid:" + T.GM + ";--lu-light:" + T.GL + ";--lu-pale:" + T.GP + ";--ink:" + LB_INK + ";--muted:" + LB_MUTED + ';--white:#fff;">\n'; };
+    lbMyWordsPages = function (ctx, words, wn) {
+      var out = nbWordsOwn(ctx, words, wn), kid = String((ctx && ctx.nbKid) || "").replace(/^~/, ""); nbTeamW = null; if (!nbMoved(kid, ctx)) return out;
+      var w = ltpWeek(ctx.loe, wn), name = lbEsc(String(ctx.kidName || ctx.nbKidName || cap(kid))); if (!w) return out; nbTeamW = w;
+      var h = ltpLuPage(wn, "", w), a = h.indexOf('<div class="ltp-mine">'), z = h.lastIndexOf('</div>\n<div class="footer'); if (a < 0) return out; if (z < 0) z = h.lastIndexOf("</div>\n", h.lastIndexOf("Letter Team Play") - 1);
+      return out.concat(nbTag(ctx, lbPage("Letter Team Play — Week " + wn, name + "’s notebook · my letter teams", "Letter Team Play", "Week " + wn, lbEsc(ctx.weekDates || ""), nbTeamCss() + h.slice(a, z) + "</div>\n", [name + " · Letter Team Play", "Week " + wn]), "week", "Letter team play"));
+    };
+    generateLibrary = function (ctx, band) {
+      nbTeamW = null; var out = nbLibOwn(ctx, band), t = nbTeamW, wn = ctx && ctx.weekNum; nbTeamW = null; if (!t || !out || typeof out.parent !== "string") return out;
+      var h = ltpLuCompanion(wn, "", t), a = h.indexOf('<div class="key-body">'), z = h.indexOf("</div>\n  </div>\n</div>", a), at = out.parent.lastIndexOf("</body>"); if (a < 0 || z < 0 || at < 0) return out;
+      var pg = lbPage("Parent guide — Letter Team Play", "Parent guide · for the grown-up", "Letter Team Play — answers", "Week " + wn, lbEsc(ctx.weekDates || ""), '<div style="--ink:' + LB_INK + ';display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;">\n' + lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + LTP_HOW + '</div>') + "\n" + lbCard(h.slice(a + 22, z)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n', ["Parent guide · Not for the child", "Week " + wn]);
+      return Object.assign({}, out, { parent: out.parent.slice(0, at) + pg + "\n" + out.parent.slice(at) });
+    };
+  }
   // can this child move? the ready-made notebook for a grade: "lib12" …, "pk" for a Pre-K child with his own notebook, "" when there is none
   function nbReadyFor(kid, grade) {
     if (!nbHasOwn(kid)) return ""; if (GENERATORS[kid].prek) return "pk";
