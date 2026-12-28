@@ -24,7 +24,7 @@ function world(o){
     db:{ref:()=>({update(u){ G.updates.push(JSON.parse(JSON.stringify(u))); return Promise.resolve(); }})},_dryRun:()=>!!o.dry,momHere:()=>o.mom!==false,_haFbLive:o.live!==false,_todayDay:"monday",day:"monday",tab:"schedule",kid:"all",SL_KIDS:["ada","ben"],
     svyPlanHtml:()=>"PLAN",svySave(){ c._svy.saved={by:{ada:{pending:false,did:[]},ben:{pending:false,did:[]}},order:["ada","ben"],queue:[]}; c.svyStartNext(c._svy.saved); return true; },svyStartNext(){},svyDoneHtml:()=>"OLD DONE",svbBack(){},svyClose(){},mpGoto(v){ G.went=v; },
     activeSlots:()=>["morning","afternoon","chores","evening"],slCellState:()=>({done:true,ts:"x"}),slDotHTML:()=>"DOT",renderSkylight(){},getSlot:()=>({done:false}),homeSignInHtml:()=>"<form></form>",
-    kcListsHTML:k=>c.activeSlots().join(),kcChoresHTML(){},kcPointsHTML(){},rtDayLists:k=>c.activeSlots(),tsRoutinesDay(){},_calChoresFor(){},kkListHTML(){},_cbParseDate:x=>{ const p=x.split("-"); return new Date(+p[0],+p[1]-1,+p[2],12); } };
+    kcListsHTML:k=>c.activeSlots().join()||"0 of 0 lists done",kcChoresHTML(){},kcPointsHTML(){},rtDayLists:k=>c.activeSlots(),tsRoutinesDay(){},_calChoresFor(){},kkListHTML(){},_cbParseDate:x=>{ const p=x.split("-"); return new Date(+p[0],+p[1]-1,+p[2],12); } };
   c._svy={kids:{ada:{grade:"3",start:true,subj:{math:"ours",reading:"ours"}},ben:{grade:o.benGrade||"PreK",start:true,subj:{math:"ours",reading:"ours"}}}};
   if(o.svy) o.svy(c); vm.createContext(c); vm.runInContext(PW+"\n"+BLOCK,c);
   return {G,s,c,run:x=>vm.runInContext(x,c),tick:async()=>{ for(let r=0;r<6;r++){ const t=G.timers.splice(0); t.forEach(f=>f()); for(let i=0;i<10;i++) await Promise.resolve(); } }};
@@ -59,6 +59,7 @@ function world(o){
   // empty lists
   { const L={morning:{ada:[{label:"x"}]},evening:{ada:[{label:"x"}],ben:[{label:"y"}]}}; const w=world({lists:L}); ok("only lists with something on them are drawn", w.c.activeSlots().join()==="morning,evening"); ok("one child's page counts that child's lists", w.c.kcListsHTML("ben")==="evening"&&w.c.activeSlots().join()==="morning,evening");
     ok("a child without that list gets a dash, not a circle", /–/.test(w.c.slDotHTML("ben",w.c.slCellState("morning","ben")))&&w.c.slDotHTML("ada",w.c.slCellState("morning","ada"))==="DOT"); }
+  ok("no lists at all: the child's page says so", world().c.kcListsHTML("ada")==="No lists yet");
   ok("no lists at all: none is drawn", world().c.activeSlots().length===0); ok("lists not loaded yet: as before", world({notLoaded:true}).c.activeSlots().length===4);
   { const a={className:"afternoon",textContent:"warn"}, w=world({els:{"sl-alert":a},lists:{morning:{ada:[{label:"x"}]}}}); w.c.renderSkylight(); ok("no evening warning about lists nobody has", a.textContent===""); const b={className:"afternoon",textContent:"warn"}, v=world({els:{"sl-alert":b},lists:{chores:{ada:[{label:"x"}]}}}); v.c.renderSkylight(); ok("…a real one stays", b.textContent==="warn"); }
   // sign out
