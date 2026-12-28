@@ -40,7 +40,7 @@ function boot(src) {
     ${GATE}
     ${block}
     return { STARTER_UNITS, STARTER_HOWTO, UA_ATTACH, unitStageFormOpen, unitStageFormSet, unitStageEnroll, rpnVis, RPN_PICS, rpnDraw,
-      R78: (typeof R78_STAGES!=="undefined") ? R78_STAGES : null };`)(G, db);
+      RP78: (typeof RP78_STAGES!=="undefined") ? RP78_STAGES : null };`)(G, db);
   w.G = G; return w;
 }
 const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -112,8 +112,8 @@ const fam = (f) => nw.filter(c => c.family === f), bad = (list, f) => list.filte
   ok(fd.length === 6 && df.length === 3 && gt.length === 6 && io.length === 3 && oa.length === 6 && !b2.concat(b3, b4, b5, b6).length, "fractions ↔ decimals below zero, which is greater, in order, opposites and absolute value", b2.concat(b3, b4, b5, b6)); }
 
 console.log("\n3. The pictures");
-{ const draw = (s) => { const i = s.indexOf("// R78DRAW_START"), j = s.indexOf("// R78DRAW_END"); return i < 0 || j < 0 ? null : s.slice(i, j).split("\n").map(l => l.trim()).join("\n"); };
-  ok(draw(HTML) && draw(HTML) === draw(NBSRC) && once(HTML, "// R78DRAW_START") && once(NBSRC, "// R78DRAW_START"), "the three new drawings (a number line with fractions, a graph, a scale drawing) are the same text in index.html and notebooks.js");
+{ const draw = (s) => { const i = s.indexOf("// RP78DRAW_START"), j = s.indexOf("// RP78DRAW_END"); return i < 0 || j < 0 ? null : s.slice(i, j).split("\n").map(l => l.trim()).join("\n"); };
+  ok(draw(HTML) && draw(HTML) === draw(NBSRC) && once(HTML, "// RP78DRAW_START") && once(NBSRC, "// RP78DRAW_START"), "the three new drawings (a number line with fractions, a graph, a scale drawing) are the same text in index.html and notebooks.js");
   const pics = nw.filter(c => w.RPN_PICS[c.name]), kinds = {}; pics.forEach(c => { kinds[w.RPN_PICS[c.name][0]] = (kinds[w.RPN_PICS[c.name][0]] || 0) + 1; });
   ok(pics.length >= 50 && kinds.fline >= 10 && kinds.graph >= 4 && kinds.scale >= 10 && kinds.table >= 15 && pics.every(c => /^<div[^>]*><svg /.test(w.rpnVis(c.name)) && !/NaN|undefined/.test(w.rpnVis(c.name))), pics.length + " of the new cards have a picture on the drill's big card, and each one draws", kinds);
   ok(cards0.filter(c => w0.RPN_PICS[c.name]).every(c => w.rpnVis(c.name) === w0.rpnVis(c.name)) && w.rpnVis("no such card") === "", "every picture the path had draws exactly as it did; a card with none draws nothing");
@@ -145,7 +145,7 @@ console.log("\n5. The notebooks");
   // the kind reader as the page uses it: this block's in front, the path's own behind
   const oblk = NBSRC.slice(NBSRC.indexOf("  // NB_RATIOPATH_START"), a);
   const kindOld = new Function(oblk.slice(oblk.indexOf("  function rpnKind("), oblk.indexOf("  // the week's numbers")) + " return rpnKind;")();
-  const k78 = new Function(nblk.slice(nblk.indexOf("  var R78_KINDS"), nblk.indexOf("  var R78_G =")) + " return r78Kind;")();
+  const k78 = new Function(nblk.slice(nblk.indexOf("  var RP78_KINDS"), nblk.indexOf("  var RP78_G =")) + " return rp78Kind;")();
   const kind = (s, p) => k78(s, p) || kindOld(s, p), KS = ["ratio", "table", "rate", "pct", "pof", "pprob", "nline", "ncmp", "nadd", "nmul", "prop", "prel", "scale", "pchg", "ptax", "pint", "rline", "radd", "rmul"];
   ok(cards0.every(c => k78(c.deck, c.name) === "" && kindOld(c.deck, c.name) === KS[c.stage - 1]), "every card of Stages 1–10 reads as it did: none is taken for a 7th grade kind", cards0.filter(c => k78(c.deck, c.name) !== "").map(c => c.stage + ":" + c.name + "→" + k78(c.deck, c.name)));
   const ahead = nw.filter(c => k78(c.deck, c.name) !== KS[c.stage - 1]);
@@ -205,10 +205,10 @@ console.log("\n5. The notebooks");
 
 console.log("\n6. The fixture");
 { const chain = require("./test_fixtures/control_chain.js");
-  ok(OLDHTML.indexOf("RATIO78") < 0 && OLDHTML.indexOf("R78_") < 0 && OLDHTML.indexOf("r78") < 0 && OLDHTML.indexOf('["proportion",8,') < 0 && OLDHTML.indexOf('ends:{"ratio":10}') > 0 && OLDNB.indexOf("RATIO78") < 0 && OLDNB.indexOf("r78") < 0, "ratio78_out takes the feature out of both files: the two blocks, the three placement rungs, the line's last stage");
+  ok(OLDHTML.indexOf("RATIO78") < 0 && OLDHTML.indexOf("RP78_") < 0 && OLDHTML.indexOf("rp78") < 0 && OLDHTML.indexOf('["proportion",8,') < 0 && OLDHTML.indexOf('ends:{"ratio":10}') > 0 && OLDNB.indexOf("RATIO78") < 0 && OLDNB.indexOf("rp78") < 0, "ratio78_out takes the feature out of both files: the two blocks, the three placement rungs, the line's last stage");
   ok(FIX.out(OLDHTML) === OLDHTML && FIX.nb(OLDNB) === OLDNB && typeof FIX.controlChain === "string" && FIX.controlChain > require("./test_fixtures/ratio_path_out.js").controlChain, "a tree without it comes back as it is; it is newer than ratio_path_out on the control chain");
   ok(typeof chain.stripAll !== "function" || chain.stripAll(HTML).indexOf("RATIO78") < 0, "control_chain.js finds it");
-  ok(require("./test_fixtures/ratio_path_out.js").out(HTML).indexOf("RATIO78") < 0 && require("./test_fixtures/ratio_path_out.js").out(HTML).indexOf("R78_") < 0 && require("./test_fixtures/ratio_path_out.js").nb(NBSRC).indexOf("r78") < 0, "ratio_path_out takes it out first, so the older tests still rebuild the app before the path"); }
+  ok(require("./test_fixtures/ratio_path_out.js").out(HTML).indexOf("RATIO78") < 0 && require("./test_fixtures/ratio_path_out.js").out(HTML).indexOf("RP78_") < 0 && require("./test_fixtures/ratio_path_out.js").nb(NBSRC).indexOf("rp78") < 0, "ratio_path_out takes it out first, so the older tests still rebuild the app before the path"); }
 
 console.log("\n7. The places that build from the unit list");
 { ok(J(Object.keys(u.gradeStart).sort()) === J(["5", "6", "7", "8"]) && J([u.gradeStart["5"], u.gradeStart["6"]]) === J([u0.gradeStart["5"], u0.gradeStart["6"]]) && u.gradeStart["7"].stage === 11 && u.gradeStart["8"].stage === 11 && u.gradeStart["7"].what === "proportions", "the setup survey: 7th and 8th grade are offered the unit at Stage 11, proportions; 5th and 6th grade start where they did", u.gradeStart);

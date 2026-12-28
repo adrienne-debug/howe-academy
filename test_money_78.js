@@ -43,7 +43,7 @@ function boot(src, to, o) {
     ${GATE}
     ${block}
     return { STARTER_UNITS, STARTER_HOWTO, UA_ATTACH, unitStageFormOpen, unitStageFormSet, unitStageEnroll, _suUnitDiff,
-      mon: { monVis, monPic, MON_STAGES, MSN_PRE, M78_PRE: (typeof M78_PRE === "object") ? M78_PRE : null },
+      mon: { monVis, monPic, MON_STAGES, MSN_PRE, MNY78_PRE: (typeof MNY78_PRE === "object") ? MNY78_PRE : null },
       rpnVis: (typeof rpnVis === "function") ? rpnVis : null };`)(G, db);
   w.G = G; return w;
 }
@@ -62,7 +62,7 @@ const noOrd = d => Object.assign({}, d, { cards: d.cards.map(c => Object.assign(
 const money = u.decks[1].cards, money0 = u0.decks[1].cards, sN = money.filter(c => c.stage >= 21), TOTAL = COUNTS.reduce((a, b) => a + b, 0);
 ok(u.decks.length === u0.decks.length && J(u.decks[0]) === J(u0.decks[0]) && J(noOrd(u.decks[2])) === J(noOrd(u0.decks[2])) && u.decks[2].cards.every((c, i) => c.order === money[money.length - 1].order + 1 + i) && u.decks[1].key === "Money" && J(money.slice(0, money0.length)) === J(money0) && money0.length === 260 && sN.length === TOTAL && J(money.slice(money0.length)) === J(sN), "the Coins deck and the 260 older Money cards are untouched (name, back, family, stage, order), and the shared Ratios and Percents deck holds the same cards, still numbered after every Money card; " + TOTAL + " new Money cards follow them", [money0.length, money.length]);
 ok(sN.every((c, i) => c.order === money0[money0.length - 1].order + 1 + i) && new Set(money.map(c => c.name)).size === money.length && sN.every(c => !/[.$#\[\]\/%]/.test(c.name) && c.def && c.family), "the new cards carry on the running order; names are unique and legal keys (no $ . or %)");
-ok(J(M.M78_PRE) === J(PRE) && Object.keys(PRE).every(n => M.MSN_PRE[n] === PRE[n]) && sN.every(c => c.name.indexOf(PRE[c.stage]) === 0 && Object.keys(M.MSN_PRE).every(n => +n === c.stage || c.name.indexOf(M.MSN_PRE[n]) !== 0)) && money0.every(c => Object.keys(PRE).every(n => c.name.indexOf(PRE[n]) !== 0)), "every new card's name starts with its own stage's words, and no older card's does");
+ok(J(M.MNY78_PRE) === J(PRE) && Object.keys(PRE).every(n => M.MSN_PRE[n] === PRE[n]) && sN.every(c => c.name.indexOf(PRE[c.stage]) === 0 && Object.keys(M.MSN_PRE).every(n => +n === c.stage || c.name.indexOf(M.MSN_PRE[n]) !== 0)) && money0.every(c => Object.keys(PRE).every(n => c.name.indexOf(PRE[n]) !== 0)), "every new card's name starts with its own stage's words, and no older card's does");
 ok(J([21, 22, 23, 24].map(n => sN.filter(c => c.stage === n).length)) === J(COUNTS) && sN.every((c, i) => !i || c.stage >= sN[i - 1].stage), COUNTS.join(" · ") + " Money cards, stage by stage", [21, 22, 23, 24].map(n => sN.filter(c => c.stage === n).length));
 { // every number answer, worked out again from the numbers in the question
   const by = n => sN.find(c => c.name.indexOf(n) >= 0), nums = c => (c.name.match(/\d+/g) || []).map(Number), val = c => parseInt(c.def, 10);
@@ -106,7 +106,7 @@ console.log("\n4. The notebooks");
   const a = NBSRC.indexOf("  // NB_MONEY78_START"), e = NBSRC.indexOf("  // NB_MONEY78_END\n");
   ok(a > 0 && e > a && once(NBSRC, "// NB_MONEY78_START") && a === NBSRC.indexOf("  // NB_MONEY56_END\n") + "  // NB_MONEY56_END\n".length && /2026-12-28/.test(NBSRC.slice(a, e)) && !FB.test(NBSRC.slice(a, e)), "notebooks.js: one NB_MONEY78 block right under NB_MONEY56, dated, writes nothing");
   { const m = /var M7_PRE = (\[\[[\s\S]*?\]\]);/.exec(NBSRC.slice(a, e)), list = m ? JSON.parse(m[1]) : [];
-    ok(J(list) === J(Object.keys(PRE).map(n => [+n, PRE[n]])), "the notebook's stage words (M7_PRE) are index.html's (M78_PRE)", list); }
+    ok(J(list) === J(Object.keys(PRE).map(n => [+n, PRE[n]])), "the notebook's stage words (M7_PRE) are index.html's (MNY78_PRE)", list); }
   ok(!/MP_|lvG\(|mplay/.test(NBSRC.slice(a, e)) && NBSRC.split("NB_MONEYSENSE").length === OLDNB.split("NB_MONEYSENSE").length && !/class="/.test(NBSRC.slice(a, e)), "the block has no hook-up line of its own and draws no new kind of box: it rides on the Money Sense page as it is");
   const NB = load(NBSRC), OLD = load(OLDNB);
   const W16 = { dates: { monday: "December 14", tuesday: "December 15", wednesday: "December 16", thursday: "December 17", friday: "December 18" }, weekDates: "December 14–18, 2026" };
@@ -166,7 +166,7 @@ console.log("\n4. The notebooks");
 }
 
 console.log("\n5. The fixture");
-ok(!/MONEY78|M78_/.test(OLDHTML) && OLDHTML.length < HTML.length && FX.out(OLDHTML) === OLDHTML && !/NB_MONEY78|M7_PRE|msAsk20/.test(OLDNB) && FX.nb(OLDNB) === OLDNB, "test_fixtures/money_78_out.js takes every MONEY78 change out of index.html and notebooks.js");
+ok(!/MONEY78|\bMNY78_/.test(OLDHTML) && OLDHTML.length < HTML.length && FX.out(OLDHTML) === OLDHTML && !/NB_MONEY78|M7_PRE|msAsk20/.test(OLDNB) && FX.nb(OLDNB) === OLDNB, "test_fixtures/money_78_out.js takes every MONEY78 change out of index.html and notebooks.js");
 { const m56 = require("./test_fixtures/money_56_out.js"), ms = require("./test_fixtures/money_sense_out.js");
   ok(!/MONEY78|MONEY56/.test(m56.out(HTML)) && !/NB_MONEY78|NB_MONEY56/.test(m56.nb(NBSRC)) && !/MONEY78|MONEYSENSE/.test(ms.out(HTML)), "the 5th–6th money fixture takes it out first, and so the money sense fixture does too");
   const files = require(path.join(__dirname, "test_fixtures", "control_chain.js")).files();

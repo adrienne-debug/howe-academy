@@ -65404,11 +65404,11 @@ _monDecks=function(){ const ds=_monDecks15(), sh=m56Shared(); if(!sh.length) ret
 // No wage, rate, score range, age or law that changes from year to year or state to state is on a card.
 // Stages 1–20 and their cards are not touched, so a child on the path keeps their place and every card's credit; a family
 // that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 5). Every card's name
-// starts with its stage's words (M78_PRE, joined to MSN_PRE) — notebooks.js NB_MONEY78 reads them for the weekly Money
+// starts with its stage's words (MNY78_PRE, joined to MSN_PRE) — notebooks.js NB_MONEY78 reads them for the weekly Money
 // Sense page. A number answer is worked out here from the card's own numbers. Card names hold no "$", "." or "%" (they are
 // keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEY78.
-const M78_PRE={21:"Careers: ",22:"Credit: ",23:"Loans: ",24:"Contracts: "};
-Object.assign(MSN_PRE,M78_PRE);
+const MNY78_PRE={21:"Careers: ",22:"Credit: ",23:"Loans: ",24:"Contracts: "};
+Object.assign(MSN_PRE,MNY78_PRE);
 MON_STAGES.push(
   {n:21,label:"Careers and pay",deck:"Money",fams:[
     ["Career words",_msnF(21,[["What is a career?","The work a person builds over many years, often through several jobs in one field."],["What is a skill?","Something you have learned to do well."],
@@ -73726,10 +73726,10 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // new drawings: a number line with fractions, a graph, a scale drawing — the same text in notebooks.js NB_RATIO78, which adds
 // the matching boxes to the weekly Ratios and percents page). Nothing in this block writes anything.
 // More: NOTES_app_blocks.md § RATIO78.
-// R78DRAW_START — the 7th grade stages' pictures (the same text in index.html RATIO78 and notebooks.js NB_RATIO78; test_ratio78.js holds the two together)
+// RP78DRAW_START — the 7th grade stages' pictures (the same text in index.html RATIO78 and notebooks.js NB_RATIO78; test_ratio78.js holds the two together)
 // a number line from lo to hi (whole numbers) with every whole number written and `parts` small steps in each whole (4 =
 // fourths, 10 = tenths); dots = [[where, the mark over it], …] ([] = none, for the child to put dots on)
-function r78Line(lo, hi, parts, dots, w) {
+function rp78Line(lo, hi, parts, dots, w) {
   var U = 300 / (hi - lo), X = function (v) { return (20 + (v - lo) * U).toFixed(1); }, v, x, i, n = (hi - lo) * parts;
   var s = '<line x1="6" y1="50" x2="334" y2="50" stroke="' + RPN_INK + '" stroke-width="3" stroke-linecap="round"/>' +
     '<polygon points="2,50 12,44 12,56" fill="' + RPN_INK + '"/><polygon points="338,50 328,44 328,56" fill="' + RPN_INK + '"/>';
@@ -73741,7 +73741,7 @@ function r78Line(lo, hi, parts, dots, w) {
 }
 // a graph on a grid from (0, 0): x to xmax by ones, y to ymax with a number at every ystep; pts = [[x, y], …] are dots;
 // line = [x, y] draws a straight line from (0, 0) through that point to the edge of the grid (nothing = no line)
-function r78Graph(xmax, ymax, ystep, pts, line, w) {
+function rp78Graph(xmax, ymax, ystep, pts, line, w) {
   var L = 34, T = 8, W = 200, H = 160, X = function (v) { return (L + v * W / xmax).toFixed(1); }, Y = function (v) { return (T + H - v * H / ymax).toFixed(1); }, s = "", i, e;
   for (i = 0; i <= xmax; i++) s += '<line x1="' + X(i) + '" y1="' + T + '" x2="' + X(i) + '" y2="' + (T + H) + '" stroke="' + (i ? "#cbd5e1" : RPN_INK) + '" stroke-width="' + (i ? 1 : 2.5) + '"/>' + rpnTxt(X(i), T + H + 16, i, 12);
   for (i = 0; i <= ymax; i += ystep) s += '<line x1="' + L + '" y1="' + Y(i) + '" x2="' + (L + W) + '" y2="' + Y(i) + '" stroke="' + (i ? "#cbd5e1" : RPN_INK) + '" stroke-width="' + (i ? 1 : 2.5) + '"/>' + (i ? rpnTxt(L - 14, Number(Y(i)) + 4, i, 12) : "");
@@ -73751,7 +73751,7 @@ function r78Graph(xmax, ymax, ystep, pts, line, w) {
 }
 // a scale drawing: a floor plan shape with a length written along its top and its side ("" = none; "?" = the one asked for)
 // and the scale written under it
-function r78Scale(top, side, scale, w) {
+function rp78Scale(top, side, scale, w) {
   var s = '<rect x="50" y="36" width="190" height="96" fill="#eff6ff" stroke="' + RPN_INK + '" stroke-width="3"/>' +
     '<line x1="50" y1="84" x2="124" y2="84" stroke="' + RPN_INK + '" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="124" y1="84" x2="124" y2="132" stroke="' + RPN_INK + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
   if (top) s += rpnTxt(145, 26, top, 22, top === "?" ? "#dc2626" : RPN_INK);
@@ -73760,16 +73760,16 @@ function r78Scale(top, side, scale, w) {
 }
 // one picture of these stages from its spec, "" for any other: ["fline", lo, hi, parts, dots] · ["graph", xmax, ymax, ystep,
 // pts, line] · ["scale", top, side, scale]
-function r78Draw(p, w) {
+function rp78Draw(p, w) {
   var k = p && p[0];
-  if (k === "fline") return r78Line(p[1], p[2], p[3], p[4], w);
-  if (k === "graph") return r78Graph(p[1], p[2], p[3], p[4], p[5], w * 0.62);
-  if (k === "scale") return r78Scale(p[1], p[2], p[3], w * 0.7);
+  if (k === "fline") return rp78Line(p[1], p[2], p[3], p[4], w);
+  if (k === "graph") return rp78Graph(p[1], p[2], p[3], p[4], p[5], w * 0.62);
+  if (k === "scale") return rp78Scale(p[1], p[2], p[3], w * 0.7);
   return "";
 }
-rpnDraw = (function (was) { return function (p, w) { return r78Draw(p, w) || was(p, w); }; })(rpnDraw);   // the path's own picture maker draws these too
-// R78DRAW_END
-const R78_STAGES=(()=>{ const M="\u2212", X="\u00d7", DV="\u00f7", dl=t=>String(t).replace(/\./g,"\u2024").replace(/-/g,M);
+rpnDraw = (function (was) { return function (p, w) { return rp78Draw(p, w) || was(p, w); }; })(rpnDraw);   // the path's own picture maker draws these too
+// RP78DRAW_END
+const RP78_STAGES=(()=>{ const M="\u2212", X="\u00d7", DV="\u00f7", dl=t=>String(t).replace(/\./g,"\u2024").replace(/-/g,M);
   const cm=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,",");   // 1240 → "1,240" (whole numbers)
   const mny=v=>(Number.isInteger(v)?cm(v):v.toFixed(2))+(v===1?" dollar":" dollars");   // on a back: "42 dollars" · "49.50 dollars"
   // a fraction [top, bottom] (the top carries the sign) in simplest form, a mixed number past a whole: [-3,2] → "−1½"
@@ -73912,15 +73912,15 @@ const R78_STAGES=(()=>{ const M="\u2212", X="\u00d7", DV="\u00f7", dl=t=>String(
   return S; })();
 // The registry row, with the nine stages after the path's own and the cards after every card it had. Everything that was on
 // the record (every card, its order, every stage, its 5th and 6th grade start) is the same object it was.
-if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[RPN_ID]){ const _r78Was=STARTER_UNITS[RPN_ID];
-  STARTER_UNITS[RPN_ID]=(...a)=>{ const u=_r78Was(...a), by={}; (u.decks||[]).forEach(d=>{ by[d.key]=d; });
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[RPN_ID]){ const _rp78Was=STARTER_UNITS[RPN_ID];
+  STARTER_UNITS[RPN_ID]=(...a)=>{ const u=_rp78Was(...a), by={}; (u.decks||[]).forEach(d=>{ by[d.key]=d; });
     if(!by[RPN_DECK]||!by[RPN_NEG]) return u;
     u.starterVer=2;   // 2 = the 7th grade stages, 11–19 (＋ Add the new stages)
     u.desc=u.desc.replace("for 5th and 6th grade.","for 5th grade to 8th.")+" For 7th grade the path goes on with nine more stages: proportions and cross multiplying, proportional relationships (the constant of proportionality, y = kx, tables and graphs), scale drawings, percent change, tax, tip, markup and discount, simple interest, and then fractions and decimals below zero: on the number line, adding and subtracting them, multiplying and dividing them.";
-    u.stages=u.stages.concat(R78_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    u.stages=u.stages.concat(RP78_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
     u.gradeStart=Object.assign({},u.gradeStart,{ "7":{stage:11,what:"proportions"}, "8":{stage:11,what:"proportions"} });   // the setup survey (the grade starts table's own row wins once it has one)
     let o=0; u.decks.forEach(d=>d.cards.forEach(c=>{ o=Math.max(o,c.order||0); }));
-    R78_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>by[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))));
+    RP78_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>by[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))));
     return u; }; }
 // RATIO78_END
 // BEFOREALG_START — 🧩 Before Algebra Path: what a 5th and 6th grader needs before algebra, as a unit with a drill, with the

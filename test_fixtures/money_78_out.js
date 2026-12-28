@@ -27,14 +27,14 @@ function out(s) {
     if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("money_78_out: change " + i + " not found once");
     s = s.slice(0, at) + before + s.slice(at + now.length);
   });
-  if (/MONEY78|M78_/.test(s)) throw new Error("money_78_out: something of MONEY78 is left");
+  if (/MONEY78|MNY78_/.test(s)) throw new Error("money_78_out: something of MONEY78 is left");
   return s;
 }
 function nb(s) {
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks the Money Sense page by name: taken out first, as money_56_out.js does
   if (s.indexOf("// NB_MONEY78_START") < 0) return s;
   s = cut(s, "  // NB_MONEY78_START", "  // NB_MONEY78_END\n", "NB_MONEY78");
-  if (/NB_MONEY78|M7_PRE|m78Num|msAsk20/.test(s)) throw new Error("money_78_out: something of NB_MONEY78 is left");
+  if (/NB_MONEY78|M7_PRE|mny78Num|msAsk20/.test(s)) throw new Error("money_78_out: something of NB_MONEY78 is left");
   return s;
 }
 module.exports = { out, nb, controlChain: "2026-12-28m" };

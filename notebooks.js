@@ -3756,7 +3756,7 @@
   // (Adrienne 2026-12-28, the 7th–8th grade build, piece 16: careers and pay, credit and credit scores, comparing loans,
   // contracts; her rule 2026-12-18: everything in the notebook comes from a unit that is on and never runs ahead of the
   // drill). The stages are index.html MONEY78; a card's name starts with its stage's words (M7_PRE, held equal to index.html
-  // M78_PRE by test_money_78.js). The same page, in the same five notebooks (the 7th–8th library notebook among them), has
+  // MNY78_PRE by test_money_78.js). The same page, in the same five notebooks (the 7th–8th library notebook among them), has
   // for these stages what it has for stages 16–20 — no new page and no new kind of box:
   //   · Work it out — an ask with new numbers every week for each of these stages the drill has reached (a week and a year
   //     of pay, a credit card bill that is not paid in full, two loans for the same amount side by side, a phone contract
@@ -3770,24 +3770,24 @@
   MS_TALK[22] = "Ask a grown-up: what is a credit score used for, and what keeps one high?";
   MS_TALK[23] = "Ask a grown-up: what did you look at the last time you picked a loan or a payment plan?";
   MS_TALK[24] = "Ask a grown-up to show you a contract our family has signed, like a phone plan or a lease. Find how long it lasts and what it costs to end it early.";
-  var m78Num = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };   // 12000 → 12,000
+  var mny78Num = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };   // 12000 → 12,000
   var msAsk20 = msAsk;
   msAsk = function (n, rnd) {
     if (!(n >= 21)) return msAsk20(n, rnd);
     var a, b, c, d;
     if (n === 21) { a = [12, 15, 18, 20][rnd("ca", 0, 3)]; b = [20, 30, 40][rnd("cb", 0, 2)];
       return { n: n, head: "🎓 Careers and pay", text: "A job pays $" + a + " an hour. You work " + b + " hours a week, for 50 weeks of the year.", blanks: ["Pay for one week: $", "Pay for the year: $"], own: "A career I am curious about, and the training it takes:",
-        key: b + " × $" + a + " = $" + m78Num(a * b) + " a week. 50 × $" + m78Num(a * b) + " = $" + m78Num(a * b * 50) + " a year, before taxes. Any career is right if your child can name the training." }; }
+        key: b + " × $" + a + " = $" + mny78Num(a * b) + " a week. 50 × $" + mny78Num(a * b) + " = $" + mny78Num(a * b * 50) + " a year, before taxes. Any career is right if your child can name the training." }; }
     if (n === 22) { c = [100, 200, 300][rnd("rc", 0, 2)]; b = [50, 100, 150, 200][rnd("rb", 0, 3)]; a = b + c; d = [1, 2][rnd("rd", 0, 1)];
       return { n: n, head: "💳 Credit", text: "Your credit card bill is $" + a + ". You pay $" + b + ". The card charges " + d + " percent interest a month on what is left.", blanks: ["Still owed: $", "Interest added next month: $"], own: "One habit that keeps a credit score high:",
         key: "$" + a + " − $" + b + " = $" + c + " still owed. " + d + " percent of $" + c + " is $" + (c * d / 100) + ". Habits: pay every bill on time, stay well under the limit, borrow only what you need." }; }
     if (n === 23) { a = [1200, 2400, 3600, 4800][rnd("la", 0, 3)]; b = rnd("lb", 5, 20); c = rnd("lc", 4, 12); if (b === 2 * c) b += 1;
       var ta = a + 12 * b, tb = a + 24 * c;
-      return { n: n, head: "⚖️ Comparing loans", text: "Two loans for $" + m78Num(a) + ". Loan A: $" + (a / 12 + b) + " a month for 12 months. Loan B: $" + (a / 24 + c) + " a month for 24 months.", blanks: ["Loan A, paid in all: $", "Loan B, paid in all: $", "The loan that costs less is Loan"], own: "",
-        key: "Loan A: 12 × $" + (a / 12 + b) + " = $" + m78Num(ta) + " ($" + (12 * b) + " interest). Loan B: 24 × $" + (a / 24 + c) + " = $" + m78Num(tb) + " ($" + (24 * c) + " interest). Loan " + (ta < tb ? "A" : "B") + " costs less. The smaller monthly payment is not always the cheaper loan." }; }
+      return { n: n, head: "⚖️ Comparing loans", text: "Two loans for $" + mny78Num(a) + ". Loan A: $" + (a / 12 + b) + " a month for 12 months. Loan B: $" + (a / 24 + c) + " a month for 24 months.", blanks: ["Loan A, paid in all: $", "Loan B, paid in all: $", "The loan that costs less is Loan"], own: "",
+        key: "Loan A: 12 × $" + (a / 12 + b) + " = $" + mny78Num(ta) + " ($" + (12 * b) + " interest). Loan B: 24 × $" + (a / 24 + c) + " = $" + mny78Num(tb) + " ($" + (24 * c) + " interest). Loan " + (ta < tb ? "A" : "B") + " costs less. The smaller monthly payment is not always the cheaper loan." }; }
     a = [20, 25, 30, 35, 40, 45][rnd("ka", 0, 5)]; b = [12, 24][rnd("kb", 0, 1)]; c = [50, 100, 150][rnd("kc", 0, 2)]; d = rnd("kd", 3, 9);
     return { n: n, head: "📝 Contracts", text: "A phone plan contract: $" + a + " a month for " + b + " months. Ending it early costs a $" + c + " fee. You end it after " + d + " months.", blanks: ["The whole contract would cost: $", "What I paid, with the fee: $"], own: "One thing I would check before I sign a contract:",
-      key: b + " × $" + a + " = $" + m78Num(a * b) + " for the whole contract. " + d + " × $" + a + " + $" + c + " = $" + m78Num(a * d + c) + " paid. Things to check: how long it lasts, the fees, how to cancel, and whether it renews by itself." };
+      key: b + " × $" + a + " = $" + mny78Num(a * b) + " for the whole contract. " + d + " × $" + a + " + $" + c + " = $" + mny78Num(a * d + c) + " paid. Things to check: how long it lasts, the fees, how to cancel, and whether it renews by itself." };
   };
   // NB_MONEY78_END
 
@@ -6840,14 +6840,14 @@
   // own numbers every week: solve a proportion · is it proportional? (a table, a graph) · use a scale · percent change · tax,
   // tip, markup and commission · simple interest · fractions and decimals below zero on the number line · adding and
   // subtracting them · multiplying and dividing them. No new page and no new line anywhere: the page's own three pieces are
-  // wrapped (r78Kind in front of rpnKind, r78Box behind rpnBox, the kinds joined to RPN_KINDS), so the library notebooks,
+  // wrapped (rp78Kind in front of rpnKind, rp78Box behind rpnBox, the kinds joined to RPN_KINDS), so the library notebooks,
   // Lincoln's notebook and the missed-card turn all get them through the calls they already make. A child with none of these
   // cards prints exactly as before. The drawings are index.html RATIO78's, kept the same by test_ratio78.js. Writes nothing.
   // More: NOTES_app_blocks.md § RATIO78.
-  // R78DRAW_START — the 7th grade stages' pictures (the same text in index.html RATIO78 and notebooks.js NB_RATIO78; test_ratio78.js holds the two together)
+  // RP78DRAW_START — the 7th grade stages' pictures (the same text in index.html RATIO78 and notebooks.js NB_RATIO78; test_ratio78.js holds the two together)
   // a number line from lo to hi (whole numbers) with every whole number written and `parts` small steps in each whole (4 =
   // fourths, 10 = tenths); dots = [[where, the mark over it], …] ([] = none, for the child to put dots on)
-  function r78Line(lo, hi, parts, dots, w) {
+  function rp78Line(lo, hi, parts, dots, w) {
     var U = 300 / (hi - lo), X = function (v) { return (20 + (v - lo) * U).toFixed(1); }, v, x, i, n = (hi - lo) * parts;
     var s = '<line x1="6" y1="50" x2="334" y2="50" stroke="' + RPN_INK + '" stroke-width="3" stroke-linecap="round"/>' +
       '<polygon points="2,50 12,44 12,56" fill="' + RPN_INK + '"/><polygon points="338,50 328,44 328,56" fill="' + RPN_INK + '"/>';
@@ -6859,7 +6859,7 @@
   }
   // a graph on a grid from (0, 0): x to xmax by ones, y to ymax with a number at every ystep; pts = [[x, y], …] are dots;
   // line = [x, y] draws a straight line from (0, 0) through that point to the edge of the grid (nothing = no line)
-  function r78Graph(xmax, ymax, ystep, pts, line, w) {
+  function rp78Graph(xmax, ymax, ystep, pts, line, w) {
     var L = 34, T = 8, W = 200, H = 160, X = function (v) { return (L + v * W / xmax).toFixed(1); }, Y = function (v) { return (T + H - v * H / ymax).toFixed(1); }, s = "", i, e;
     for (i = 0; i <= xmax; i++) s += '<line x1="' + X(i) + '" y1="' + T + '" x2="' + X(i) + '" y2="' + (T + H) + '" stroke="' + (i ? "#cbd5e1" : RPN_INK) + '" stroke-width="' + (i ? 1 : 2.5) + '"/>' + rpnTxt(X(i), T + H + 16, i, 12);
     for (i = 0; i <= ymax; i += ystep) s += '<line x1="' + L + '" y1="' + Y(i) + '" x2="' + (L + W) + '" y2="' + Y(i) + '" stroke="' + (i ? "#cbd5e1" : RPN_INK) + '" stroke-width="' + (i ? 1 : 2.5) + '"/>' + (i ? rpnTxt(L - 14, Number(Y(i)) + 4, i, 12) : "");
@@ -6869,7 +6869,7 @@
   }
   // a scale drawing: a floor plan shape with a length written along its top and its side ("" = none; "?" = the one asked for)
   // and the scale written under it
-  function r78Scale(top, side, scale, w) {
+  function rp78Scale(top, side, scale, w) {
     var s = '<rect x="50" y="36" width="190" height="96" fill="#eff6ff" stroke="' + RPN_INK + '" stroke-width="3"/>' +
       '<line x1="50" y1="84" x2="124" y2="84" stroke="' + RPN_INK + '" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="124" y1="84" x2="124" y2="132" stroke="' + RPN_INK + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
     if (top) s += rpnTxt(145, 26, top, 22, top === "?" ? "#dc2626" : RPN_INK);
@@ -6878,19 +6878,19 @@
   }
   // one picture of these stages from its spec, "" for any other: ["fline", lo, hi, parts, dots] · ["graph", xmax, ymax, ystep,
   // pts, line] · ["scale", top, side, scale]
-  function r78Draw(p, w) {
+  function rp78Draw(p, w) {
     var k = p && p[0];
-    if (k === "fline") return r78Line(p[1], p[2], p[3], p[4], w);
-    if (k === "graph") return r78Graph(p[1], p[2], p[3], p[4], p[5], w * 0.62);
-    if (k === "scale") return r78Scale(p[1], p[2], p[3], w * 0.7);
+    if (k === "fline") return rp78Line(p[1], p[2], p[3], p[4], w);
+    if (k === "graph") return rp78Graph(p[1], p[2], p[3], p[4], p[5], w * 0.62);
+    if (k === "scale") return rp78Scale(p[1], p[2], p[3], w * 0.7);
     return "";
   }
-  rpnDraw = (function (was) { return function (p, w) { return r78Draw(p, w) || was(p, w); }; })(rpnDraw);   // the path's own picture maker draws these too
-  // R78DRAW_END
-  var R78_KINDS = ["prop", "prel", "scale", "pchg", "ptax", "pint", "rline", "radd", "rmul"];   // Stages 11–19, in order
-  var R78_FRAC = /[\u2024\u00bc-\u00be\u2150-\u215e\u2044]/;   // a fraction or a decimal point in a card's name
+  rpnDraw = (function (was) { return function (p, w) { return rp78Draw(p, w) || was(p, w); }; })(rpnDraw);   // the path's own picture maker draws these too
+  // RP78DRAW_END
+  var RP78_KINDS = ["prop", "prel", "scale", "pchg", "ptax", "pint", "rline", "radd", "rmul"];   // Stages 11–19, in order
+  var RP78_FRAC = /[\u2024\u00bc-\u00be\u2150-\u215e\u2044]/;   // a fraction or a decimal point in a card's name
   // what kind of question a Stage 11–19 card is, read off its deck and name ("" = not one of them: the path's own rpnKind answers)
-  function r78Kind(subject, prompt) {
+  function rp78Kind(subject, prompt) {
     var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
     if (s === "Ratios and Percents") {
       if (/scale/.test(p)) return "scale";
@@ -6900,23 +6900,23 @@
       if (/proportional|proportionality|^y = |what equation gives|is that in 1 (hour|minute)\?$|in 1 whole batch\?$|^In the equation y = kx/.test(p)) return "prel";
       if (/proportion\?$|^Solve the proportion|^In the proportion |missing number in a proportion|: how much do \d+ pounds cost\?$|: how far does it go on |: how many pages do(es)? (you|it) (read|print) in |: how many kids are there if /.test(p)) return "prop";
     } else if (s === "Negative Numbers") {
-      if (!R78_FRAC.test(p) && !/rational number|how far apart two numbers|negative fraction|shared equally|^What (fraction|decimal) is the /.test(p)) return "";
+      if (!RP78_FRAC.test(p) && !/rational number|how far apart two numbers|negative fraction|shared equally|^What (fraction|decimal) is the /.test(p)) return "";
       if (/[\u00d7\u00f7]|reciprocal|three ways|ends or one that repeats|into a decimal\?$|[\u215b-\u215e] as a decimal\?$|each second|each hour|shared equally|a day:/.test(p)) return "rmul";   // (an eighth as a decimal is Stage 19's)
       if (/ [+\u2212] |far apart|^Subtracting |it drops|you spend|rises |and then by/.test(p)) return "radd";
       return "rline";
     }
     return "";
   }
-  var R78_G = { "1/2": "\u00bd", "1/4": "\u00bc", "3/4": "\u00be", "1/3": "\u2153", "2/3": "\u2154", "1/5": "\u2155", "2/5": "\u2156", "3/5": "\u2157", "4/5": "\u2158", "1/8": "\u215b", "3/8": "\u215c", "5/8": "\u215d", "7/8": "\u215e" };
-  function r78Gcd(a, b) { return b ? r78Gcd(b, a % b) : a; }
+  var RP78_G = { "1/2": "\u00bd", "1/4": "\u00bc", "3/4": "\u00be", "1/3": "\u2153", "2/3": "\u2154", "1/5": "\u2155", "2/5": "\u2156", "3/5": "\u2157", "4/5": "\u2158", "1/8": "\u215b", "3/8": "\u215c", "5/8": "\u215d", "7/8": "\u215e" };
+  function rp78Gcd(a, b) { return b ? rp78Gcd(b, a % b) : a; }
   // n over d (n carries the sign) as the page writes it, in simplest form: −3, 2 → "−1½" · 3, 16 → "3/16"
-  function r78Fs(n, d) { var g = r78Gcd(Math.abs(n), d) || 1, a = Math.abs(n) / g, b = d / g, w = Math.floor(a / b), r = a % b; return (n < 0 ? "\u2212" : "") + (r ? (w ? w + (R78_G[r + "/" + b] ? "" : " ") : "") + (R78_G[r + "/" + b] || r + "/" + b) : String(w)); }
-  function r78Ds(t) { var a = Math.abs(t); return (t < 0 ? "\u2212" : "") + Math.floor(a / 10) + (a % 10 ? "." + (a % 10) : ""); }   // whole tenths → "−2.5"
-  function r78Fr(t, b) { return '<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:20px;font-weight:800;line-height:1.2;"><span style="padding:0 6px 1px;">' + t + '</span><span style="border-top:2.5px solid #1e293b;padding:1px 6px 0;">' + b + '</span></span>'; }
-  var R78_SLOT = '<span style="display:inline-block;width:30px;height:22px;border:2px solid #94a3b8;border-radius:5px;background:#fff;box-sizing:border-box;vertical-align:middle;"></span>';
-  var R78_YN = '<div style="font-weight:600;">yes &nbsp;\u00b7&nbsp; no</div>';
+  function rp78Fs(n, d) { var g = rp78Gcd(Math.abs(n), d) || 1, a = Math.abs(n) / g, b = d / g, w = Math.floor(a / b), r = a % b; return (n < 0 ? "\u2212" : "") + (r ? (w ? w + (RP78_G[r + "/" + b] ? "" : " ") : "") + (RP78_G[r + "/" + b] || r + "/" + b) : String(w)); }
+  function rp78Ds(t) { var a = Math.abs(t); return (t < 0 ? "\u2212" : "") + Math.floor(a / 10) + (a % 10 ? "." + (a % 10) : ""); }   // whole tenths → "−2.5"
+  function rp78Fr(t, b) { return '<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:20px;font-weight:800;line-height:1.2;"><span style="padding:0 6px 1px;">' + t + '</span><span style="border-top:2.5px solid #1e293b;padding:1px 6px 0;">' + b + '</span></span>'; }
+  var RP78_SLOT = '<span style="display:inline-block;width:30px;height:22px;border:2px solid #94a3b8;border-radius:5px;background:#fff;box-sizing:border-box;vertical-align:middle;"></span>';
+  var RP78_YN = '<div style="font-weight:600;">yes &nbsp;\u00b7&nbsp; no</div>';
   // one box of the page for a Stage 11–19 kind: kind + which of its two pages ("a" or "b") → what rpnBox gives
-  function r78Box(kind, v, seed) {
+  function rp78Box(kind, v, seed) {
     var cells = [], ans = [], label = "", i, a, b, c, k, p, t, q, x, y, pool, vals, things;
     var below = kind === "rline" || kind === "radd" || kind === "rmul", from = below ? "\u2796 From my below-zero cards \u2014 " : "\u2696\ufe0f From my ratio and percent cards \u2014 ";
     var big = function (s) { return '<span style="font-size:21px;font-weight:800;white-space:nowrap;">' + s + '</span>'; }, bigf = function (s) { return '<span style="font-size:25px;font-weight:800;white-space:nowrap;">' + s + '</span>'; };
@@ -6926,14 +6926,14 @@
       label = "solve each proportion. Cross multiply, or find what one ratio was multiplied by.";
       pool = rpnShuf(seed, [[2, 3], [3, 4], [2, 5], [4, 5], [3, 5], [5, 6], [1, 4], [3, 2], [5, 2]]);
       for (i = 0; i < 6; i++) { a = pool[i][0]; b = pool[i][1]; k = rpnInt(seed + i * 53, 2, 4); q = rpnInt(seed + i * 29 + 7, 5, 9); if (q === k) q++;
-        cells.push(rpnCell('<div style="display:flex;align-items:center;">' + (i % 3 === 1 ? r78Fr(a * k, b * k) + eq + r78Fr(R78_SLOT, b * q) : i % 3 === 2 ? r78Fr(a * k, R78_SLOT) + eq + r78Fr(a * q, b * q) : r78Fr(a * k, b * k) + eq + r78Fr(a * q, R78_SLOT)) + '</div>', "31%"));
+        cells.push(rpnCell('<div style="display:flex;align-items:center;">' + (i % 3 === 1 ? rp78Fr(a * k, b * k) + eq + rp78Fr(RP78_SLOT, b * q) : i % 3 === 2 ? rp78Fr(a * k, RP78_SLOT) + eq + rp78Fr(a * q, b * q) : rp78Fr(a * k, b * k) + eq + rp78Fr(a * q, RP78_SLOT)) + '</div>', "31%"));
         ans.push(i % 3 === 1 ? (a * k) + "/" + (b * k) + " = " + (a * q) + "/" + (b * q) : i % 3 === 2 ? (a * k) + "/" + (b * k) + " = " + (a * q) + "/" + (b * q) : (a * k) + "/" + (b * k) + " = " + (a * q) + "/" + (b * q)); }
     } else if (kind === "prop") {
       label = "is each one a true proportion? Cross multiply to check, then circle yes or no.";
       pool = rpnShuf(seed, [[2, 3], [3, 4], [2, 5], [4, 5], [3, 5], [5, 6], [1, 4], [3, 2], [5, 2]]);
       for (i = 0; i < 6; i++) { a = pool[i][0]; b = pool[i][1]; k = rpnInt(seed + i * 53, 2, 4); q = rpnInt(seed + i * 29 + 7, 5, 8); t = rpnInt(seed + i * 17 + 3, 0, 1) === 1; if (i === 0) t = true; if (i === 1) t = false;
         x = a * q; y = t ? b * q : b * q + (i % 2 ? 1 : 2);
-        cells.push(rpnCell('<div style="display:flex;align-items:center;">' + r78Fr(a * k, b * k) + eq + r78Fr(x, y) + '</div>' + R78_YN, "31%"));
+        cells.push(rpnCell('<div style="display:flex;align-items:center;">' + rp78Fr(a * k, b * k) + eq + rp78Fr(x, y) + '</div>' + RP78_YN, "31%"));
         ans.push((a * k) + "/" + (b * k) + " = " + x + "/" + y + ": " + (t ? "yes (both cross products are " + (a * k * y) + ")" : "no (" + (a * k * y) + " and " + (b * k * x) + ")")); }
     } else if (kind === "prel" && v === "a") {
       label = "is y proportional to x? Divide each y by its x. Circle yes or no. If yes, write the constant k.";
@@ -6946,13 +6946,13 @@
       label = "each graph shows a proportional relationship. Write its unit rate k, then its equation.";
       vals = rpnShuf(seed, [1, 2, 3, 4, 5]);
       for (i = 0; i < 3; i++) { k = vals[i]; x = Math.max(1, Math.min(5, Math.floor(10 / k)) - rpnInt(seed + i * 53, 0, 1)); if (k === 1 && x < 3) x = 4;
-        cells.push(rpnCell(r78Graph(5, 10, 2, [[x, k * x]], [1, k], 180) + row('k = ' + RPN_BLANK(34) + ' &nbsp; y = ' + RPN_BLANK(34) + ' x'), "31%"));
+        cells.push(rpnCell(rp78Graph(5, 10, 2, [[x, k * x]], [1, k], 180) + row('k = ' + RPN_BLANK(34) + ' &nbsp; y = ' + RPN_BLANK(34) + ' x'), "31%"));
         ans.push("through (" + x + ", " + (k * x) + "): k = " + k + ", y = " + (k === 1 ? "" : k) + "x"); }
     } else if (kind === "scale" && v === "a") {
       label = "use the scale to find each real length.";
       things = rpnShuf(seed, ["room", "garden", "barn", "deck", "pool", "stage"]); vals = rpnShuf(seed + 7, [3, 4, 5, 6, 8, 10, 12]);
       for (i = 0; i < 4; i++) { p = vals[i]; a = rpnInt(seed + i * 53, 2, 9); q = i === 3;
-        cells.push(rpnCell(r78Scale(a + (q ? ".5" : "") + " in", "", "1 in = " + p + " ft", 165) + row('The ' + things[i] + ' is really ' + RPN_BLANK(44) + ' feet long.'), "47%"));
+        cells.push(rpnCell(rp78Scale(a + (q ? ".5" : "") + " in", "", "1 in = " + p + " ft", 165) + row('The ' + things[i] + ' is really ' + RPN_BLANK(44) + ' feet long.'), "47%"));
         ans.push(things[i] + ": " + (p * a + (q ? p / 2 : 0)) + " feet"); }
     } else if (kind === "scale") {
       label = "how long is each one on the drawing? Then find each scale factor.";
@@ -7002,49 +7002,49 @@
     } else if (kind === "rline" && v === "a") {
       label = "write the number at each letter, as a fraction or a decimal. Each small step is one fourth. Then write &lt; or &gt; in each circle.";
       vals = rpnShuf(seed, [-7, -6, -5, -3, -2, -1, 1, 2, 3, 5, 6, 7]).slice(0, 4).sort(function (m, n) { return m - n; });
-      cells.push(rpnCell(r78Line(-2, 2, 4, vals.map(function (m, j) { return [m / 4, "ABCD"[j]]; }), 480) + row(vals.map(function (m, j) { return "ABCD"[j] + ' = ' + RPN_BLANK(44); }).join(' &nbsp; ')), "100%"));
-      ans.push(vals.map(function (m, j) { return "ABCD"[j] + " = " + r78Fs(m, 4); }).join(", "));
+      cells.push(rpnCell(rp78Line(-2, 2, 4, vals.map(function (m, j) { return [m / 4, "ABCD"[j]]; }), 480) + row(vals.map(function (m, j) { return "ABCD"[j] + ' = ' + RPN_BLANK(44); }).join(' &nbsp; ')), "100%"));
+      ans.push(vals.map(function (m, j) { return "ABCD"[j] + " = " + rp78Fs(m, 4); }).join(", "));
       pool = rpnShuf(seed + 5, [1, 2, 3, 5, 6, 7]); vals = rpnShuf(seed + 9, [1, 2, 3, 4, 5, 6, 7]);
       for (i = 0; i < 4; i++) { a = -pool[i]; b = (i === 3 ? 1 : -1) * vals[i]; if (a === b) b = a - 1;
-        cells.push(rpnCell('<div style="display:flex;align-items:center;gap:8px;">' + bigf(r78Fs(a, 4)) + RPN_RING + bigf(r78Fs(b, 4)) + '</div>', "23%")); ans.push(r78Fs(a, 4) + (a > b ? " &gt; " : " &lt; ") + r78Fs(b, 4)); }
+        cells.push(rpnCell('<div style="display:flex;align-items:center;gap:8px;">' + bigf(rp78Fs(a, 4)) + RPN_RING + bigf(rp78Fs(b, 4)) + '</div>', "23%")); ans.push(rp78Fs(a, 4) + (a > b ? " &gt; " : " &lt; ") + rp78Fs(b, 4)); }
     } else if (kind === "rline") {
       label = "put a dot on the line at each number. Each small step is one fourth. Then write the numbers in order, the least first.";
       vals = rpnShuf(seed, [-7, -6, -5, -3, -2, -1, 1, 3, 6]).slice(0, 4);
-      t = function (m) { return m % 2 === 0 ? r78Ds(m * 10 / 4) : r78Fs(m, 4); };   // halves as decimals (−1.5), fourths as fractions
-      cells.push(rpnCell(row('Dots at ' + bigf(vals.map(t).join(", &nbsp;"))) + r78Line(-2, 2, 4, [], 480), "100%"));
+      t = function (m) { return m % 2 === 0 ? rp78Ds(m * 10 / 4) : rp78Fs(m, 4); };   // halves as decimals (−1.5), fourths as fractions
+      cells.push(rpnCell(row('Dots at ' + bigf(vals.map(t).join(", &nbsp;"))) + rp78Line(-2, 2, 4, [], 480), "100%"));
       ans.push("dots at " + vals.map(t).join(", "));
       for (i = 0; i < 2; i++) { pool = rpnShuf(seed + 11 + i * 101, [-15, -12, -9, -5, -3, 0, 2, 5, 12]).slice(0, 4);
-        q = function (m) { return i ? r78Ds(m) : r78Fs(m, 4); };
+        q = function (m) { return i ? rp78Ds(m) : rp78Fs(m, 4); };
         cells.push(rpnCell('<div style="display:flex;gap:22px;">' + pool.map(function (m) { return bigf(q(m)); }).join("") + '</div><div style="margin-top:6px;">' + RPN_BLANK(44) + ' &nbsp; ' + RPN_BLANK(44) + ' &nbsp; ' + RPN_BLANK(44) + ' &nbsp; ' + RPN_BLANK(44) + '</div>', "47%"));
         ans.push(pool.slice().sort(function (m, n) { return m - n; }).map(q).join(", ")); }
     } else if (kind === "radd" && v === "a") {
       label = "add or take away the decimals. Think of the number line.";
       for (i = 0; i < 8; i++) { a = rpnInt(seed + i * 53, 3, 48); b = rpnInt(seed + i * 29 + 7, 3, 48); if (a % 10 === 0) a++; k = i % 4;
-        t = k === 0 ? [r78Ds(-a) + " + " + r78Ds(b), b - a] : k === 1 ? [r78Ds(a) + " \u2212 " + r78Ds(a + b), -b] : k === 2 ? [r78Ds(-a) + " \u2212 " + r78Ds(b), -a - b] : [r78Ds(a) + " + (" + r78Ds(-b) + ")", a - b];
-        cells.push(rpnCell(row(big(t[0]) + ' = ' + RPN_BLANK(50)), "23%")); ans.push(t[0] + " = " + r78Ds(t[1])); }
+        t = k === 0 ? [rp78Ds(-a) + " + " + rp78Ds(b), b - a] : k === 1 ? [rp78Ds(a) + " \u2212 " + rp78Ds(a + b), -b] : k === 2 ? [rp78Ds(-a) + " \u2212 " + rp78Ds(b), -a - b] : [rp78Ds(a) + " + (" + rp78Ds(-b) + ")", a - b];
+        cells.push(rpnCell(row(big(t[0]) + ' = ' + RPN_BLANK(50)), "23%")); ans.push(t[0] + " = " + rp78Ds(t[1])); }
     } else if (kind === "radd") {
       label = "add or take away the fractions. Make the bottom numbers the same first.";
       for (i = 0; i < 6; i++) { a = [1, 2, 3, 5, 6, 7][rpnInt(seed + i * 53, 0, 5)]; b = [1, 2, 3, 5, 6][rpnInt(seed + i * 29 + 7, 0, 4)]; k = i % 3;
-        t = k === 0 ? [r78Fs(-a, 4) + " + " + r78Fs(b, 4), b - a] : k === 1 ? [r78Fs(a, 4) + " \u2212 " + r78Fs(a + b, 4), -b] : [r78Fs(-a, 4) + " \u2212 " + r78Fs(b, 4), -a - b];
-        cells.push(rpnCell(row(bigf(t[0]) + ' = ' + RPN_BLANK(50)), "31%")); ans.push(t[0] + " = " + r78Fs(t[1], 4)); }
+        t = k === 0 ? [rp78Fs(-a, 4) + " + " + rp78Fs(b, 4), b - a] : k === 1 ? [rp78Fs(a, 4) + " \u2212 " + rp78Fs(a + b, 4), -b] : [rp78Fs(-a, 4) + " \u2212 " + rp78Fs(b, 4), -a - b];
+        cells.push(rpnCell(row(bigf(t[0]) + ' = ' + RPN_BLANK(50)), "31%")); ans.push(t[0] + " = " + rp78Fs(t[1], 4)); }
     } else if (kind === "rmul" && v === "a") {
       label = "multiply or divide the decimals. Same signs give a positive answer, different signs a negative one.";
       for (i = 0; i < 8; i++) { a = rpnInt(seed + i * 53, 2, 25); if (a % 10 === 0) a++; b = rpnInt(seed + i * 29 + 7, 2, 6); k = i % 4;
-        t = k === 0 ? [r78Ds(-a) + " \u00d7 " + b, -a * b] : k === 1 ? [r78Ds(-a) + " \u00d7 " + rpnNeg(-b), a * b] : k === 2 ? [r78Ds(-a * b) + " \u00f7 " + b, -a] : [r78Ds(a * b) + " \u00f7 (" + rpnNeg(-b) + ")", -a];
-        cells.push(rpnCell(row(big(t[0]) + ' = ' + RPN_BLANK(50)), "23%")); ans.push(t[0] + " = " + r78Ds(t[1])); }
+        t = k === 0 ? [rp78Ds(-a) + " \u00d7 " + b, -a * b] : k === 1 ? [rp78Ds(-a) + " \u00d7 " + rpnNeg(-b), a * b] : k === 2 ? [rp78Ds(-a * b) + " \u00f7 " + b, -a] : [rp78Ds(a * b) + " \u00f7 (" + rpnNeg(-b) + ")", -a];
+        cells.push(rpnCell(row(big(t[0]) + ' = ' + RPN_BLANK(50)), "23%")); ans.push(t[0] + " = " + rp78Ds(t[1])); }
     } else {   // rmul, its second page
       label = "multiply or divide the fractions. To divide, multiply by the fraction turned upside down.";
       pool = rpnShuf(seed, [[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [1, 2], [3, 4]]);
       for (i = 0; i < 6; i++) { a = pool[i]; k = i % 3; b = rpnInt(seed + i * 53, 2, 4); c = [2, 4, 3][rpnInt(seed + i * 29 + 7, 0, 2)];
-        t = k === 0 ? [r78Fs(-a[0], a[1]) + " \u00d7 " + (a[1] * b), [-a[0] * a[1] * b, a[1]]] : k === 1 ? [r78Fs(-a[0], a[1]) + " \u00d7 " + r78Fs(-1, 2), [a[0], a[1] * 2]] : [r78Fs(-a[0], a[1]) + " \u00f7 " + r78Fs(1, c), [-a[0] * c, a[1]]];
-        cells.push(rpnCell(row(bigf(t[0]) + ' = ' + RPN_BLANK(50)), "31%")); ans.push(t[0] + " = " + r78Fs(t[1][0], t[1][1])); }
+        t = k === 0 ? [rp78Fs(-a[0], a[1]) + " \u00d7 " + (a[1] * b), [-a[0] * a[1] * b, a[1]]] : k === 1 ? [rp78Fs(-a[0], a[1]) + " \u00d7 " + rp78Fs(-1, 2), [a[0], a[1] * 2]] : [rp78Fs(-a[0], a[1]) + " \u00f7 " + rp78Fs(1, c), [-a[0] * c, a[1]]];
+        cells.push(rpnCell(row(bigf(t[0]) + ' = ' + RPN_BLANK(50)), "31%")); ans.push(t[0] + " = " + rp78Fs(t[1][0], t[1][1])); }
     }
     return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" \u00b7 ") };
   }
   // joined to the page's own three pieces: the kinds after the path's ten, the kind of a card asked here first, the box made here
-  R78_KINDS.forEach(function (k) { if (RPN_KINDS.indexOf(k) < 0) RPN_KINDS.push(k); });
-  rpnKind = (function (was) { return function (subject, prompt) { return r78Kind(subject, prompt) || was(subject, prompt); }; })(rpnKind);
-  rpnBox = (function (was) { return function (kind, v, seed) { return R78_KINDS.indexOf(kind) >= 0 ? r78Box(kind, v, seed) : was(kind, v, seed); }; })(rpnBox);
+  RP78_KINDS.forEach(function (k) { if (RPN_KINDS.indexOf(k) < 0) RPN_KINDS.push(k); });
+  rpnKind = (function (was) { return function (subject, prompt) { return rp78Kind(subject, prompt) || was(subject, prompt); }; })(rpnKind);
+  rpnBox = (function (was) { return function (kind, v, seed) { return RP78_KINDS.indexOf(kind) >= 0 ? rp78Box(kind, v, seed) : was(kind, v, seed); }; })(rpnBox);
   // NB_RATIO78_END
   // NB_BEFOREALG_START — 🧩 the weekly "Before algebra" page, from the child's own Before Algebra Path cards (Adrienne 2026-12-25,
   // on the 5th–6th readiness check: "so what we did for each age group to close the gaps please do for 5th 6th … if u find

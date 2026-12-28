@@ -22,7 +22,7 @@ function out(s) {
 }
 function nb(s) {
   s = cut(s, "  // NB_MUSIC78_START", "  // NB_MUSIC78_END\n", "NB_MUSIC78");
-  if (/MUSIC78|M78_|\bm78[A-Z]|m78-/.test(s)) throw new Error("music78_out: something of NB_MUSIC78 is left");
+  if (/MUSIC78|\bM78_|\bm78[A-Z]|\bm78-/.test(s)) throw new Error("music78_out: something of NB_MUSIC78 is left");
   return s;
 }
 module.exports = { out, nb, controlChain: "2026-12-28m" };

@@ -2377,7 +2377,7 @@ and pay, credit scores, comparing loans, contracts. The check found the path alr
   use credit and why rates differ; working out a loan's cost) plus a head start on two 12th grade topics a teen meets early
   (credit reports and scores, what signing a contract means). Only a university's summary page of the standards opened from
   the cloud. No wage, rate, score range, age, law or company name is on a card.
-- Names start with the stage's words (`M78_PRE`, joined into `MSN_PRE`): "Careers: ", "Credit: ", "Loans: ", "Contracts: ".
+- Names start with the stage's words (`MNY78_PRE`, joined into `MSN_PRE`): "Careers: ", "Credit: ", "Loans: ", "Contracts: ".
   Number backs are worked out from the card's own numbers (21 number cards). No `$`, `.` or `%` in a name.
 - **Credit and place:** stages 1–20 and their cards are not touched. `money_path` is **starterVer 5**; a family that has the
   path taps ＋ Add the new stages (STARTERUP): 92 card writes + 4 stage writes, nothing under `kidStage` or `mastery`. In a
@@ -3241,7 +3241,7 @@ first in `out` and `nb`).
   relationships, 13 Scale drawings, 14 Percent change, 15 Tax, tip, markup & discount, 16 Simple interest; **Negative
   Numbers** 17 Negative fractions & decimals, 18 Adding & subtracting them, 19 Multiplying & dividing them. Nothing that was
   on the record moves (the test compares it with the record before).
-- **R78_STAGES**: a card is `[question, answer, its picture or nothing]`. Every number answer is worked out from the card's own
+- **RP78_STAGES**: a card is `[question, answer, its picture or nothing]`. Every number answer is worked out from the card's own
   numbers (decimals as whole thousandths, fractions as `[top, bottom]`, so nothing rounds); the test works each one out
   again from the card's NAME. A name has no `. / # $ [ ]`: money is "12 dollars", a decimal point is U+2024, a fraction is
   `fraG`'s glyph, a minus is U+2212. A new family name is never an old one (the Money Path's Stage 18 shares whole families
@@ -3249,10 +3249,10 @@ first in `out` and `nb`).
 - **Not shared**: the Money Path's interest stage has simple interest cards on the `Money` deck, which no other unit may hold
   (test_money_path.js). The cards here ask in other words with other numbers. Slope and lines are the 8th grade Lines and
   functions unit's.
-- **Pictures** (`R78DRAW_START … R78DRAW_END`, the same text in index.html and notebooks.js; the test compares them):
-  `r78Line` (a number line with every whole number written and small steps between), `r78Graph` (a grid from (0, 0), dots,
-  a line through the origin), `r78Scale` (a floor plan with a length and its scale), `r78Draw(spec, w)`. The last line of
-  the block puts `r78Draw` in front of `rpnDraw`, so `RPN_PICS` and `rpnVis` (the drill's big picture) need no change. No
+- **Pictures** (`RP78DRAW_START … RP78DRAW_END`, the same text in index.html and notebooks.js; the test compares them):
+  `rp78Line` (a number line with every whole number written and small steps between), `rp78Graph` (a grid from (0, 0), dots,
+  a line through the origin), `rp78Scale` (a floor plan with a length and its scale), `rp78Draw(spec, w)`. The last line of
+  the block puts `rp78Draw` in front of `rpnDraw`, so `RPN_PICS` and `rpnVis` (the drill's big picture) need no change. No
   new line in the drill.
 - **Where it joins the lists**: `gradeStart` "7" and "8" at Stage 11 on the record (the setup survey; the GRADESTARTS
   table's own row wins once it has one, and the 🌱 button and the weekly feed open for 7th–8th when that table does);
@@ -3261,8 +3261,8 @@ first in `out` and `nb`).
   Suggested starts handed to the 7th–8th thread: 7th grade Stage 11, 8th grade Stage 11 (Stage 17 for a child sure of
   percents).
 - **Notebook** (notebooks.js **NB_RATIO78**, right after `// NB_RATIOPATH_END`): nine more kinds on the Ratios and percents
-  page — prop, prel, scale, pchg, ptax, pint, rline, radd, rmul — one per stage, two pages each (`r78Box`), read off the card
-  by `r78Kind`. The page's own three pieces are wrapped at the end of the block (`rpnKind`, `rpnBox`, the kinds pushed onto
+  page — prop, prel, scale, pchg, ptax, pint, rline, radd, rmul — one per stage, two pages each (`rp78Box`), read off the card
+  by `rp78Kind`. The page's own three pieces are wrapped at the end of the block (`rpnKind`, `rpnBox`, the kinds pushed onto
   `RPN_KINDS`), so the library notebooks (7th–8th included), Lincoln's notebook and the missed-card turn get them through
   the calls they already make. No new page, no new tag. 406 made-up pages were measured in Chromium: none off the sheet.
 - Not built: Lucy's, Ellis's and the Pre-K / K notebooks (not their level); the GRADESTARTS / weekly feed / pages-a-day
