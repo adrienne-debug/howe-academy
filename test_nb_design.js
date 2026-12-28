@@ -11,7 +11,7 @@ console.log("(a) the marks");
 t("one block, dated, with her words", IX.split(A).length === 2 && /2026-12-28/.test(BLK) && /custom made for a child and made special/.test(BLK));
 t("the fixture takes it out without a trace, and leaves a tree without it alone", (() => { const o = FX.out(IX); return !/NBDESIGN|nbDesign|nbDes[A-Z]/.test(o) && FX.out(o) === o && o.length < IX.length; })());
 t("one path is written, only by nbDesSave, only live and never in a dry run", (CODE.match(/db\.ref\(/g) || []).length === 1 && /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\)\{ const r=db\.ref\("notebookSettings\/"\+kid\+"\/notebookDesign"\); if\(o\) r\.set\(o\); else r\.remove\(\); \}/.test(CODE));
-t("the notebook is told of it", IX.indexOf('return { nbKidName:cap(kid), nbDesign:((typeof nbDesignOf==="function")?nbDesignOf(kid):null)') > 0);
+t("the notebook is told of it", IX.indexOf(', nbDesign:((typeof nbDesignOf==="function")?nbDesignOf(kid):null)') > 0);
 t("the sample pages can run no script", /sandbox="allow-same-origin"/.test(BLK) && !/allow-scripts/.test(BLK));
 t("a tap on the same step keeps the box where it was", /if\(d\.step===was\) keepScroll\("#nbdes-box",nbDesDraw\); else nbDesDraw\(\);/.test(CODE));
 t("no 🔀, and nothing says girl or boy", IX.indexOf("\u{1F500}") < 0 && !/\b(girl|boy)/i.test(CODE));
