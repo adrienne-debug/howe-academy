@@ -6,6 +6,8 @@
 //   (d) Today's math: three questions a day from the child's own cards, the 7th–8th decks count, no card that needs a picture,
 //       answers only on the grown-up's page; the 7th–8th decks are not asked in 3rd–4th or 5th–6th
 //   (e) pages a day: the band's main pages never wait, the widening pages take every other week
+//   (g) Money & Life Skills: an older list of things to do alone and older sums, in the 7th–8th notebook only
+//   (f) Mom's Giving trouble card lists the decks the 7th–8th notebook brings back to paper, as 5th–6th (one word in MISSBACK)
 // Names, words and numbers in here are made up, but for part (e)'s cards, which are the units' own day-one cards.
 "use strict";
 process.env.TZ = "America/New_York";
@@ -24,6 +26,7 @@ const BLK = src.slice(A, B + E.length), BC = code(BLK), oldSrc = FX.nb(src);
 ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/\bl78[A-Z]|\bL78_|LIB78/.test(oldSrc) && !/LIB78|\bl78[A-Z]|\bL78_/.test(IX), "the fixture cuts exactly the block; nothing of it is outside the block or in index.html");
 ok(!/LIB78/.test(require("./test_fixtures/lib56_math_out.js").nb(src)) && !/LIB78/.test(require("./test_fixtures/lib56_rule_out.js").nb(src)) && !/LIB78/.test(require("./test_fixtures/lib34_math_out.js").nb(src)), "the older fixtures take it out first");
 ok(/2026-12-28/.test(BLK) && /let's get that rolling/.test(BLK.replace(/\n\s*\/\/\s*/g, " ")) && /2026-12-18/.test(BLK) && /should be tied to a unit/.test(BLK.replace(/\n\s*\/\/\s*/g, " ")), "the block cites the ask, the rule and their dates");
+ok(/finally \{ enPageMoneyLife = l78Life0; l78Life0 = null; \}/.test(BLK), "the Money & Life Skills builder is put back after a build");
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(BC) && !/https?:\/\//.test(BLK) && !/🔀/.test(BLK), "no DOM, no Firebase, no storage, no window, no outside address, no 🔀");
 ok(!/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(BC), "no child's or family's name in the block's code");
 ok(/finally \{ lbDailyPage = l78Top; LTM_CUR = null; \}/.test(BLK) && /finally \{ l78On = false; l78Decks\(false\); \}/.test(BLK) && /finally \{ L34_CUR = null; \}/.test(BLK), "the week's state is put back after a build");
@@ -141,6 +144,23 @@ console.log("(e) pages a day");
   const o1 = run(16, 12, OLD), o2 = run(17, 12, OLD);
   ok(ALT.every((n) => o1.names.indexOf(n) >= 0 && o2.names.indexOf(n) >= 0), "before: with room for all, every one of them printed every week (plain turns)", [o1.names, o2.names]);
   ok(w1.names.indexOf("Brain break") >= 0 && w2.names.indexOf("Brain break") >= 0, "Brain break is a rest: it prints both weeks at three pages a day"); }
+
+console.log("(f) Mom's Giving trouble card");
+{ const d = (kid, g) => NB.reviewDecks(kid, ctxFor(kid, g)).decks.map((x) => x.deck), d7 = d("sam", "7th Grade"), d5 = d("dee", "6th Grade");
+  ok(["Spelling", "Vocabulary", "Word Skills", "Math Facts", "Algebra Steps", "Solving Equations"].every((x) => d7.indexOf(x) >= 0), "the 7th–8th notebook's list names spelling, vocabulary, word skills and math facts with the rest", d7);
+  ok(JSON.stringify(d7.slice().sort()) === JSON.stringify(d5.slice().sort()), "it is the 5th–6th list"); }
+
+console.log("(g) Money & Life Skills for an older child");
+{ const M = [c("Money", "What is a budget?", "a plan for money")], pg = (o) => text(pagesOf(o).find((p) => /data-nb-name="Money &amp; Life Skills"/.test(p)) || "");
+  const now = pg(NB.generate("sam", ctxFor("sam", "7th Grade", { masteryItems: M }))), was = pg(OLD.generate("sam", ctxFor("sam", "7th Grade", { masteryItems: M })));
+  ok(/Tie my shoes/.test(was) && /Paid \$5\.00 for \$3\.75/.test(was), "before: a 7th grader got the young list (Tie my shoes) and change from $5");
+  ok(!/Tie my shoes|Make my bed|Paid \$|Making Change/.test(now) && /Cook a simple dinner/.test(now) && /Keep a budget for a month/.test(now) && /\$40\.00 jacket is 25% off → you pay:/.test(now) && /tip is 15% → the tip:/.test(now) && /3 notebooks cost \$4\.50 → one costs:/.test(now), "now: ten things for a 12 to 14 year old, and three sums on sales, tips and unit prices", now.slice(300, 1000));
+  ok(!/\$30|\$2\.70|\$1\.50/.test(now), "no answer to a sum is printed on the child's page");
+  const f1 = (/Skill Focus This Week (.+?) ✏️/.exec(now) || [])[1], f2 = (/Skill Focus This Week (.+?) ✏️/.exec(pg(NB.generate("sam", ctxFor("sam", "7th Grade", { masteryItems: M, weekNum: "week17" })))) || [])[1];
+  ok(f1 && f2 && f1 !== f2 && /Cook|laundry|shopping|unit prices|budget|email|button|map|burn|bike/.test(f1), "the week's Skill Focus comes from the new list and moves on each week", [f1, f2]);
+  const same = [["dee", "6th Grade"], ["cy", "4th Grade"], ["ben", "2nd Grade"], ["ellis", "4th Grade"], ["lincoln", "6th Grade"]].filter((k) => both(NB.generate(k[0], ctxFor(k[0], k[1], { masteryItems: M }))) !== both(OLD.generate(k[0], ctxFor(k[0], k[1], { masteryItems: M })))).map((k) => k[1]);
+  ok(same.length === 0, "the page of every other notebook is byte for byte as before, and the list is put back after a build", same);
+  ok(pg(NB.generate("dee", ctxFor("dee", "6th Grade", { masteryItems: M }))).indexOf("Tie my shoes") > 0, "(a 5th–6th page built right after a 7th–8th one still has its own list)"); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

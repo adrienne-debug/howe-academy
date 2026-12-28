@@ -26802,6 +26802,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   //  • 📄 pages a day: main skill pages print every week, widening skills every other week, the rest about monthly, Brain break
   //    not counted (her 3rd–4th pick of 2026-12-25, as 5th–6th has it). 7th–8th has more units than a week has places, so
   //    only the two math pages every child of the band has, upper grammar and story words never wait.
+  //  • 💰 Money & Life Skills gets a list and sums for a 12 to 14 year old (piece 25; the note is at that part).
   // Left alone: 🏕️ Wilderness Skills, Notes, Brain Breaks, the Creative page, the daily ladders, a ⏱ Short practice notebook,
   // and every other notebook and band, each child's own notebook included (test_lib78.js: byte for byte as before). Nothing
   // here writes anything.
@@ -26867,6 +26868,31 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
           };
           try { return g.build(ctx); } finally { lbDailyPage = l78Top; LTM_CUR = null; }
         } finally { l78On = false; l78Decks(false); }
+      } });
+    };
+  }
+  // 💰 Money & Life Skills for a 12 to 14 year old (the build list's piece 25): the page a 7th–8th grader got was the one written
+  // for a 3rd grader ("Tie my shoes", change from $5). In the 7th–8th notebook only, the list of things to do alone and the
+  // three money sums are the older ones below; the page's boxes, sizes and the week's Skill Focus turn are enPageMoneyLife's
+  // own, so it fits as it did. The child works each sum: no answer is printed.
+  if (typeof enPageMoneyLife === "function" && typeof EN_LIFE_SKILLS === "object" && EN_LIFE_SKILLS && typeof lurBuild === "function") {
+    var L78_SKILLS = ["Cook a simple dinner", "Do a load of laundry, start to finish", "Write a shopping list and keep to it", "Compare unit prices at the store", "Keep a budget for a month", "Write a polite email to a grown-up", "Sew on a button", "Read a map and plan a route", "Treat a small burn or a sprain", "Pump up a bike tire"];
+    var L78_SUMS = [["A <strong>$40.00</strong> jacket is <strong>25% off</strong>", "you pay"], ["A meal is <strong>$18.00</strong>, the tip is <strong>15%</strong>", "the tip"], ["<strong>3</strong> notebooks cost <strong>$4.50</strong>", "one costs"]];
+    var l78Life = function (t, wn) {
+      var keys = Object.keys(EN_LIFE_SKILLS), was = keys.map(function (k) { return EN_LIFE_SKILLS[k]; }), h;   // whichever list the page would pick, it is the older one while this page builds
+      keys.forEach(function (k) { EN_LIFE_SKILLS[k] = L78_SKILLS; });
+      try { h = l78Life0(t, wn); } finally { keys.forEach(function (k, i) { EN_LIFE_SKILLS[k] = was[i]; }); }
+      var n = 0;
+      h = String(h).replace(/Paid <strong>[^<]*<\/strong> for <strong>[^<]*<\/strong> → change:/g, function (m) { var q = L78_SUMS[n++]; return q ? q[0] + " → " + q[1] + ":" : m; });
+      return h.replace("🧮 Making Change", "🧮 Sales, tips and unit prices");
+    };
+    var l78Life0 = null, l78LifeLur0 = lurBuild;
+    lurBuild = function (kid, g) {
+      g = l78LifeLur0(kid, g);
+      if (!g || g.lib !== "7-8" || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        l78Life0 = enPageMoneyLife; enPageMoneyLife = l78Life;
+        try { return g.build(ctx); } finally { enPageMoneyLife = l78Life0; l78Life0 = null; }
       } });
     };
   }
@@ -29968,7 +29994,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var MATH = "Add and Subtract|Word Problems|Place Value|Multiply and Divide|Multiply and Divide Stories|Measuring|Graphs|Measurements|Fractions|Decimals", HIST = "World History|U.S. History|Why It Mattered", UP = "Ratios and Percents|Negative Numbers|Patterns and Rules|Before Algebra|Coordinate Grid|Algebra Steps|Slope and Lines|Functions|Solving Equations",
         MAPS = "Geography|US Regions|My State|State Capitals|Time Zones|World Regions|Lakes & Deserts", GRAM = "Grammar|Grammar Practice", ART = "Music|Art Words|Famous Pictures", FEW = "Coins|Money|Clock|Calendar";
       var LIB = [FEW, MATH, UP, MAPS, HIST, GRAM, ART, "Upper Grammar Practice|Sentences and Words|Shapes|Shape Families|Story Words|Greek & Latin Roots|Science|Health and Safety|Sight Words|Syllables"].join("|");
-      var MB_ON = { "1-2": LIB + "|Letter Teams|Word Families|Blends|Spelling|Vocabulary|Math Facts", "3-4": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "5-6": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "7-8": LIB,
+      var MB_ON = { "1-2": LIB + "|Letter Teams|Word Families|Blends|Spelling|Vocabulary|Math Facts", "3-4": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "5-6": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "7-8": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts",   // 7th–8th as 5th–6th (2026-12-28, the 7th–8th build: Spell it, Word meanings and Today's math print there now)
         lincoln: [MATH.split("|").slice(3).join("|"), UP, MAPS, HIST, "Shapes|Shape Families|Spelling|Money|Story Words|Science|Grammar|Upper Grammar Practice|Health and Safety|Vocabulary|Word Skills"].join("|"),
         ellis: ["Money|Multiply and Divide|Multiply and Divide Stories", HIST, GRAM].join("|"),
         lucy: [FEW, MATH, HIST, ART, "Math Facts|Story Words|Sentences and Words|Health and Safety|Vocabulary"].join("|"),
