@@ -45135,6 +45135,115 @@ function luWordsPersistCursor(kid,out){
   }catch(e){}
 }
 // LU_WORDS_WIRE_END
+// NBPAPER_START — 🔁 "Look back" on the Notebook tab, and a notebook that brings review back by itself for a child who does no drills
+// (Adrienne 2026-12-27: "if someone's not using drills, there needs to be a button that will then send a few review randomly every
+// little bit as well to mimic what that does"; her "Build this mix" the same night to the 1, 3, 7 and 15 week returns).
+// Mom only, on the 🎛 Customize card, three choices for each child:
+//  • From the drills — nothing saved; notebooks.js LOOKBACK asks from the child's cards the way the drills left them.
+//  • No drills — the notebook runs its own turn. Each notebook week takes the next few cards of every deck as that week's new ones,
+//    and a card is up again for the look back box 1, 3, 7 and 15 NOTEBOOK weeks later (a week off school does not count).
+//    "What was hard?" is one tap on a subject: that week's cards of it come back for the next three notebooks.
+//  • Off — no look back box.
+// Saved: notebookSettings/<kid>/lookBack = "paper" | "off"; and, for No drills only, notebookSettings/<kid>/paper = { weeks:{<week>:
+// its place in line}, seen:{<card>: the place it was new}, hard:{<place>_<deck>: true} } — written when a week is printed, saved as a
+// PDF or sent, never under ?dryrun=1. The cards themselves (masteryData) are never written: the notebook builder is handed a copy
+// that says which cards are new and which are known, so a child who starts drills later starts with every card where it was.
+// A stage whose cards have all had their week starts the next one by the drills' own rule (STAGEAUTO), Mom's switch included.
+const NBPAPER_BACK={1:"recent",3:"recent",7:"older",15:"older"};
+function nbPaperMode(kid){ let v=""; try{ v=(((notebookSettings||{})[kid])||{}).lookBack; }catch(e){} return v==="paper"||v==="off"?v:""; }
+function nbPaperKey(s){ return String(s==null?"":s).replace(/[.#$\/\[\]\s]/g,"_"); }
+function nbPaperId(it){ return nbPaperKey(it.subject+"_"+it.prompt); }
+const NBPAPER_NEW=3;   // new cards a deck a week: what the weekly pages teach from, and the drills' own usual number
+// PURE: one notebook week. items = the child's cards in their order, rec = the saved record, wk = "week20". Nothing is changed.
+function nbPaperPlan(items,rec,wk,each){
+  const R=rec&&typeof rec==="object"?rec:{}, weeks=R.weeks||{}, seen=R.seen||{}, hard=R.hard||{}, now={};
+  const had=Number(weeks[wk])||0, n=had||(Object.keys(weeks).reduce(function(m,k){ return Math.max(m,Number(weeks[k])||0); },0)+1), count={};
+  const isHard=function(it,at){ const d=nbPaperKey(it.subject); return n>at&&n<=at+3&&hard[at+"_"+d]===true; };
+  const out=(items||[]).filter(Boolean).map(function(it){
+    const id=nbPaperId(it), waiting=it.status==="introduction"||it.status==="parked", at=Number(seen[id])||0, c=Object.assign({},it,{recentMiss:0,drop_count:0});
+    if(!at&&!waiting) return c;   // known from drills before the switch: asked by turns, as LOOKBACK does
+    if(!at||at>n){   // still in line
+      const d=String(it.subject||""); if(!had&&!at&&(count[d]=(count[d]||0)+1)<=each){ now[id]=n; c.status="introduction"; return c; }
+      c.status="parked"; return c; }
+    if(at===n){ c.status="introduction"; return c; }
+    const ago=n-at; c.status="active"; c.tier=ago<=1?"weekly":ago<=3?"bi_weekly":ago<=15?"monthly":"graduated";
+    c.lookBack=NBPAPER_BACK[ago]||(ago>15&&ago%16===15?"older":"wait");
+    if(isHard(it,at)){ c.lookBack="missed"; c.recentMiss=2; c.tier="daily"; }
+    return c;
+  });
+  return {n:n,items:out,now:now,fresh:!had};
+}
+// The child's cards, and after them the ones still in the card bank of the same decks: a drill would bring those in as cards are
+// learned. The bank's own rules hold (a deck on hold, a book's lesson not reached).
+function nbPaperItems(kid){
+  let list=(typeof masteryData!=="undefined"&&masteryData)?masteryData[kid]:null; if(!Array.isArray(list)) list=Object.values(list||{});
+  list=list.filter(Boolean); const out=list.slice(), decks=[], have={}; list.forEach(function(it){ if(decks.indexOf(it.subject)<0) decks.push(it.subject); have[it.subject+"\u0001"+it.prompt]=1; });
+  decks.forEach(function(d){ let names=[]; try{ names=mastBankEligible(kid,d)||[]; }catch(e){}
+    names.forEach(function(n){ if(have[d+"\u0001"+n]) return; have[d+"\u0001"+n]=1; let a=""; try{ a=mastGetDef(kid,n,d)||""; }catch(e){}
+      const it={id:"nb_"+nbPaperKey(d+"_"+n),subject:d,type:String(d).toLowerCase(),prompt:n,tier:"daily",review_mode:"flash",status:"parked",drop_count:0,consecutive_correct:0,cycle:1,tally_dots:0}; if(a) it.answer=String(a); out.push(it); }); });
+  return out;
+}
+function nbPaperFor(kid){
+  return nbPaperPlan(nbPaperItems(kid),(((notebookSettings||{})[kid])||{}).paper,nbTargetWk(),NBPAPER_NEW);
+}
+// run fn while the notebook builder sees the copy
+function nbPaperWith(kid,items,fn){ const was=masteryData[kid]; masteryData[kid]=items; try{ return fn(); } finally { masteryData[kid]=was; } }
+(function(){
+  if(typeof haNbContext==="function"){ const ctx0=haNbContext;
+    haNbContext=function(kid){
+      const m=nbPaperMode(kid); if(!m) return ctx0.apply(this,arguments);
+      if(m==="off"){ const c=ctx0.apply(this,arguments); c.lookBack=false; return c; }
+      const me=this, a=arguments, P=nbPaperFor(kid), miss={}; P.items.forEach(function(it){ if(it.recentMiss) miss[nbPaperId(it)]=it.recentMiss; });
+      const c=nbPaperWith(kid,P.items,function(){ return ctx0.apply(me,a); });
+      c.masteryItems=(c.masteryItems||[]).map(function(it){ return Object.assign({},it,{recentMiss:miss[nbPaperId(it)]||0}); });   // an old drill miss is not this week's news
+      c.lookBack="paper"; return c;
+    }; }
+  if(typeof luWordsPersistCursor==="function"){ const save0=luWordsPersistCursor;   // every print, PDF and tablet send comes through here
+    luWordsPersistCursor=function(kid){ const r=save0.apply(this,arguments); try{ nbPaperSave(kid); }catch(e){} return r; }; }
+})();
+function nbPaperSave(kid){
+  if(nbPaperMode(kid)!=="paper"||typeof db==="undefined"||!db||_dryRun()) return false;
+  if(typeof _haMastReady!=="undefined"&&_haMastReady!==true) return false;   // the cards have not arrived yet
+  const P=nbPaperFor(kid); if(!P.fresh||!P.items.length) return false;   // a reprint moves nothing
+  const p={}; p["weeks/"+nbTargetWk()]=P.n; Object.keys(P.now).forEach(function(id){ p["seen/"+id]=P.now[id]; });
+  db.ref("notebookSettings/"+kid+"/paper").update(p);
+  const s=notebookSettings[kid], R=s.paper=(s.paper&&typeof s.paper==="object")?s.paper:{};   // this device now, the others by the listener
+  R.weeks=Object.assign({},R.weeks); R.weeks[nbTargetWk()]=P.n; R.seen=Object.assign({},R.seen,P.now);
+  if(typeof saAfterDrill==="function") nbPaperWith(kid,P.items.map(function(it){ return it.status==="introduction"?Object.assign({},it,{status:"active"}):it; }),function(){ saAfterDrill(kid); });
+  return true;
+}
+function nbSetLookBack(kid,v){ if(!momHere()) return; v=v==="paper"||v==="off"?v:"";
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(v) notebookSettings[kid].lookBack=v; else delete notebookSettings[kid].lookBack;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/lookBack"); if(v) r.set(v); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+// The newest printed week's subjects: [{deck, on}] and its place in line
+function nbPaperLast(kid){
+  const R=(((notebookSettings||{})[kid])||{}).paper||{}, W=R.weeks||{}; let wk="",n=0; Object.keys(W).forEach(function(k){ if(Number(W[k])>n){ n=Number(W[k]); wk=k; } });
+  const d=[]; if(n) nbPaperItems(kid).forEach(function(it){ if(Number((R.seen||{})[nbPaperId(it)])===n&&d.indexOf(it.subject)<0) d.push(it.subject); });
+  return {n:n,wk:wk,decks:d.map(function(x){ return {deck:x,on:(R.hard||{})[n+"_"+nbPaperKey(x)]===true}; })};
+}
+function nbPaperHard(kid,i){ if(!momHere()||nbPaperMode(kid)!=="paper") return; const L=nbPaperLast(kid), x=L.decks[i]; if(!x) return;
+  const R=notebookSettings[kid].paper, key=L.n+"_"+nbPaperKey(x.deck); if(!R.hard||typeof R.hard!=="object") R.hard={};
+  if(x.on) delete R.hard[key]; else R.hard[key]=true;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/paper/hard/"+key); if(x.on) r.remove(); else r.set(true); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+}
+function nbPaperRowHtml(kid){
+  if(!momHere()) return "";
+  const m=nbPaperMode(kid), who=esc(cap(kid));
+  const pill=function(v,label){ const on=m===v; return '<button onclick="nbSetLookBack(\''+kid+'\',\''+v+'\')" aria-pressed="'+on+'" style="min-height:44px;padding:6px 14px;border-radius:20px;border:1.5px solid '+(on?'#9a3412':'#fed7aa')+';background:'+(on?'#9a3412':'#fff')+';color:'+(on?'#fff':'#9a3412')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+label+'</button>'; };
+  const say=m==="paper"?'For a child who does no drills. Every notebook takes a few new cards in each subject. They come back a few at a time, 1, 3, 7 and 15 notebooks later. Weeks off don’t count.'
+    :m==="off"?'No look back box on the daily page.':'A few quick questions a day from cards '+who+' has learned in drills, missed ones first. No drills? The notebook can bring review back by itself.';
+  let hard=""; if(m==="paper"){ const L=nbPaperLast(kid); if(L.decks.length) hard='<div style="font-size:11.5px;font-weight:800;color:#1f2937;margin-top:9px">What was hard in '+esc(L.wk.replace(/^week/,"Week "))+'? Tap it and it comes back for three notebooks.</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">'+
+    L.decks.map(function(x,i){ return '<button onclick="nbPaperHard(\''+kid+'\','+i+')" aria-pressed="'+x.on+'" style="min-height:40px;padding:5px 12px;border-radius:20px;border:1.5px solid '+(x.on?'#9a3412':'#fed7aa')+';background:'+(x.on?'#ffedd5':'#fff')+';color:#9a3412;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(x.on?'🔁 ':'')+esc(x.deck)+'</button>'; }).join("")+'</div>'; }
+  return '<div id="nbpaper-row" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex-shrink:0;font-size:12px;font-weight:800;color:#1f2937">Look back:</span>'+pill("","🃏 From the drills")+pill("paper","📄 No drills")+pill("off","Off")+'</div>'+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:4px">'+say+' It changes the next notebook you build.</div>'+hard+'</div>';
+}
+// NBPAPER_END
 // NBFITWARN_START — 📐 a Pre-K / K notebook page that runs off the paper is shrunk to fit, and Mom is told only when that was
 // not enough (Andrew 2026-12-18: "pages are a fixed size, so anything too tall gets cut off without warning"; 2026-12-20: "if a
 // page runs off shouldnt the builder be smart and adjust things to make it work?"). The rule lives in notebooks.js (NB_AUTOFIT):
@@ -80636,6 +80745,7 @@ function nbCustomCardHtml(kid,p){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+lab("This notebook is:")+nbtSegHtml(kid)+'</div>'+   // 📱 NBTABLET
     ((typeof nbShortRowHtml==="function")?nbShortRowHtml(kid):"")+   // ⏱ NBSHORT_WIRE: Size (a 📚 library notebook)
     ((typeof nbShortDaysRowHtml==="function")?nbShortDaysRowHtml(kid):"")+   // 📅 NBSHORTDAYS_WIRE: Practice days (a ⏱ Short practice notebook)
+    ((typeof nbPaperRowHtml==="function")?nbPaperRowHtml(kid):"")+   // 🔁 NBPAPER: Look back
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--muted)">'+
       '<span style="flex:1;min-width:180px">'+(changed.length?'Changed from the usual'+forG+': <b style="color:#9a3412">'+changed.join(' · ')+'</b>':'Everything else is the usual'+forG+'.')+'</span>'+
       '<button onclick="nbCustomToggle(\''+kid+'\')" aria-expanded="'+open+'" style="min-height:36px;padding:6px 12px;border-radius:9px;border:1.5px solid #fed7aa;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(open?'▾':'▸')+' Customize</button>'+

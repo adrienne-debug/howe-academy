@@ -26684,6 +26684,225 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   })();
   // MISSBACK_END
 
+  // LOOKBACK_START — 🔁 the daily "Look back" box: a few quick questions a day from the child's own cards, so old skills keep coming
+  // back while the weekly pages stay for new ones (Adrienne 2026-12-27: "making notebooks more of a spiral type review … where that
+  // means things are still coming in fresh for kids as well?"; she picked this mix from a sample week for each child: "Build this mix").
+  //  • how many: 2 a day in 1st–2nd, 3 in 3rd–4th, 4 from 5th up. Pre-K and K have no box: their daily boxes already mix old and new.
+  //  • which: one the child missed, then recent ones (still asked weekly or sooner) and older ones (every two weeks or longer),
+  //    different subjects on a day, no card twice in a week, and the line moves on every week. Never a card still being learned (the
+  //    weekly pages teach those), a parked card, one that needs its picture, or one the same page already asks (Today's math, the sight
+  //    word, the 1st-grade math facts).
+  //  • it takes the place of something: two of the three grateful lines, and on the 6th-grade page the line about yesterday's word. A
+  //    library page gives up some writing lines. No page is added. The 6th-grade page never gets more than two long answers a day.
+  //  • the answers are on the parent guide only. A child with no card to ask, a ⏱ Short practice notebook, and ctx.lookBack === false
+  //    print byte for byte as before (test_look_back.js). The Iowa, CogAT, language and word-of-the-day boxes are not touched.
+  var LBK_CUR = null;
+  var LBK_FAST = { daily: 1, every_other_day: 1, weekly: 1 };
+  var LBK_MEAN = ["Vocabulary", "Science", "Geography", "Grammar", "Art Words", "Rock Words", "Cat Words", "Machine Parts", "Music"];   // a word and what it means
+  var LBK_TELL = ["U.S. History", "World History", "Famous Americans", "World Regions", "US Regions"];              // a name and what to know about it
+  var LBK_SUMS = ["Math Facts", "Multiply and Divide", "Add and Subtract", "Place Value", "Fractions", "Decimals", "Number Sense", "Before Algebra", "Negative Numbers", "Ratios and Percents", "Patterns and Rules"];
+  var LBK_ASKED = LBK_SUMS.concat(["Multiply and Divide Stories", "Word Problems", "Measuring", "Shape Families", "Calendar", "Animal Homes", "Animal Groups", "Artists", "Civics Test", "My State", "Time Zones", "Money", "Sentences and Words", "Grammar Practice", "Upper Grammar Practice", "Story Words", "Coordinate Grid"]);   // the card is a question already
+  var LBK_LABEL = { "Math Facts": "Math", "Multiply and Divide": "Math", "Multiply and Divide Stories": "Math", "Add and Subtract": "Math", "Word Problems": "Math", "Place Value": "Math", "Number Sense": "Math", "Fractions": "Fractions", "Decimals": "Fractions", "Before Algebra": "Algebra", "Patterns and Rules": "Algebra", "Coordinate Grid": "Algebra",
+    "State Capitals": "Geography", "World Geography": "Geography", "Rivers & Mountains": "Geography", "Lakes & Deserts": "Geography", "Landmarks": "Geography", "World Regions": "Geography", "US Regions": "Geography", "My State": "Geography", "Time Zones": "Geography",
+    "U.S. History": "History", "World History": "History", "Why It Mattered": "History", "Famous Americans": "History", "American Battles": "History", "Presidents": "History", "Amendments": "Civics", "Civics Test": "Civics",
+    "Grammar Practice": "Grammar", "Upper Grammar Practice": "Grammar", "Sentences and Words": "Grammar", "Word Skills": "Vocabulary", "Measurements": "Measuring", "Famous Pictures": "Art", "Artists": "Art", "Art Words": "Art", "Animal Homes": "Animals", "Animal Groups": "Animals" };
+  var LBK_PICTURE = /colou?red|sitting on|cut into|shaded|picture|\bgraph|tally|\bplot\b|shown|look at|point to|this (shape|coin|clock)|\bcount the\b|number line|on the (four-part )?grid|grid called|\bA or B\b|\bA, B\b|(circles|squares|triangles|stars|hearts) (to|are|is)\b|to all the shapes|^what is at \(|“/i;
+  var LBK_MEASURE = /^(would you|is an? |how many [\w ]+ are in |what is the (perimeter|area|volume) of a |which measures|which is (longer|shorter|lighter|heavier), )/i;
+  function lbkText(v) { return String(v == null ? "" : v).replace(/\u2024/g, ".").replace(/\s+/g, " ").trim(); }
+  function lbkFirst(a) { return a.split(" · ")[0].split("; ")[0].trim(); }
+  function lbkIn(list, d) { return list.indexOf(d) >= 0; }
+  // one card as a printed question: { q, a, d: its subject for taking turns, long: it needs a line of its own } — or null
+  function lbkAsk(it, backs) {
+    var deck = String((it && it.subject) || "").trim(), p = lbkText(it && it.prompt), a = lbkText((it && it.answer) || (backs && it && typeof backs[it.prompt] === "string" ? backs[it.prompt] : "")), q = "", m;
+    if (!deck || !p || !a || /[<>]/.test(p + a) || LBK_PICTURE.test(p)) return null;
+    if (deck === "State Capitals" || deck === "World Geography") { if (/[(,;·]/.test(a)) return null; q = "What is the capital of " + (/^(United |Philippines|Republic|Ivory|Seychelles|Gambia|Netherlands|Solomon|Bahamas|Dominican|Maldives|Democratic|Marshall|Comoros|Central African)/.test(p) ? "the " : "") + p + "?"; }
+    else if (deck === "Greek & Latin Roots") q = "The word part “" + p + "” means";
+    else if (deck === "Measurements") { m = /^[\d,.½¼¾]+ ([a-z ]+)$/i.exec(a); if (!m || !/^1 /.test(p)) return null; q = "How many " + m[1] + " are in " + p.replace(/^1 /, "one ") + "?"; }
+    else if (deck === "Rivers & Mountains" || deck === "Lakes & Deserts") q = p + ": on which continent?";
+    else if (deck === "Landmarks") q = p + ": where is it?";
+    else if (deck === "Famous Pictures") q = "Who made “" + p + "”?";
+    else if (deck === "Presidents") { if (!/President$/.test(p)) return null; q = "Who was the " + p + "?"; }
+    else if (deck === "Amendments") q = "What is the " + p + " about?";
+    else if (deck === "Why It Mattered") { m = /^Why (.+) mattered$/.exec(p); if (!m) return null; q = "Why did " + m[1] + " matter?"; }
+    else if (deck === "Civics") q = "What does “" + p + "” mean?";
+    else if (deck === "Word Skills") {
+      if (/^the opposite of |^a synonym for /.test(p)) q = "What is " + p + "?";
+      else if (/^which is stronger: /.test(p)) q = p.replace(/^which is stronger: /, "Which is stronger, ") + "?";
+      else if (/^two meanings: /.test(p)) q = "What are two meanings of “" + p.slice(14) + "”?";
+      else if (/ is to /.test(p)) q = p + " ___";
+      else if (/\+/.test(p)) { q = "Put together: " + p; a = a.split(":")[0]; }
+      else if (/^[a-z' -]+$/.test(p)) q = "What does “" + p + "” mean?"; else return null; }
+    else if (deck === "American Battles") q = p + ": what year was it?";
+    else if (lbkIn(LBK_TELL, deck)) { q = /^[a-z]/.test(p) ? "What does “" + p + "” mean?" : p + ": tell one thing you know."; a = a.replace(/^(What|Who|Where): /, ""); }
+    else if (lbkIn(LBK_ASKED, deck) || (/\?$/.test(p) && lbkIn(LBK_MEAN, deck))) {
+      if (deck === "Measuring" && !LBK_MEASURE.test(p)) return null;
+      if (deck === "Calendar" && !/\?$/.test(p)) return null;
+      if (deck === "Money") p = p.replace(/^(Earning|Spending|Saving|Budget|Interest|Borrowing|Banking|Paycheck|Shopping|Investing): /, "");
+      if (/\?$/.test(p)) q = p;
+      else if (/^Prime\? \d+$/.test(p)) q = "Is " + p.slice(7) + " prime?";
+      else if (lbkIn(LBK_SUMS, deck)) q = /_|▢/.test(p) ? p : / \? /.test(" " + p + " ") ? p.replace("?", "___") : /^[A-Z][a-z]+ |:/.test(p) ? p + (/:/.test(p) ? "" : ":") : p.replace(/^(\d+)([+\-−×÷])(\d+)$/, "$1 $2 $3") + " =";
+      else if (/: /.test(p)) q = p; else return null; }
+    else if (lbkIn(LBK_MEAN, deck)) {
+      if (deck === "Music" && /^(treble|bass) (line|space)/.test(p)) return null;
+      if ((deck === "Science" || deck === "Music" || deck === "Vocabulary") && /^(you|on a|a baby|nonliving|a home)\b/i.test(a)) return null;
+      if ((deck === "Vocabulary" || deck === "Science") && a.toLowerCase().indexOf(p.toLowerCase()) >= 0 && !/^\s*\S*.*\b(is|are|means)\b/i.test(a.slice(a.toLowerCase().indexOf(p.toLowerCase())))) return null;   // a picture word's sentence, not a meaning
+      if (deck !== "Vocabulary" && a.toLowerCase().indexOf(" " + p.toLowerCase() + " ") > 0) return null;   // the answer only says the word again
+      if (deck === "Music" && /composer/.test(a)) q = "Who was " + p + "?";
+      else q = (deck === "Music" ? "In music, what" : "What") + " does “" + p.replace(/ \(music\)$/, "") + "” mean?"; }
+    else return null;
+    q = q.replace(/-/g, function (c, i) { return /\d\s?$/.test(q.slice(0, i)) && /^\s?\d/.test(q.slice(i + 1)) ? "−" : c; });
+    var first = /^What are two/.test(q) ? a : lbkFirst(a);
+    return { q: q, a: first.length > 62 ? first.slice(0, 60).replace(/\s+\S*$/, "") + "…" : first, d: LBK_LABEL[deck] || deck, deck: deck, long: q.length > 36 || first.length > 22 };
+  }
+  // a 1st-grade fact is no use to an older child who has it: 5 − 3, 1 more than 8, which is bigger 18 or 11
+  function lbkLittle(c) {
+    var ns = (c.q.match(/[\d,]+/g) || []).map(function (x) { return +x.replace(/,/g, ""); });
+    return ns.length > 0 && Math.max.apply(null, ns) <= 100 && (+c.a <= 20 && /^\d+ [+−] \d+ =$/.test(c.q) || c.deck === "Number Sense" || /^Which is (bigger|smaller): |^\d+ (more|less) than \d+ =$|^How many tens in /.test(c.q));
+  }
+  // the card's group: ctx.masteryItems from a drill go by their tier; a notebook with no drills marks the group itself (it.lookBack)
+  function lbkGroup(it) {
+    if (!it || it.status === "introduction" || it.status === "parked") return "";
+    if (it.lookBack) return it.lookBack === "wait" ? "" : it.lookBack;
+    return mbScore(it) > 0 ? "missed" : LBK_FAST[String(it.tier || "")] ? "recent" : "older";
+  }
+  var LBK_PLAN = { 2: [["missed", "recent", "older"], ["older", "recent"]], 3: [["missed", "older", "recent"], ["recent", "older"], ["older", "recent"]], 4: [["missed", "older", "recent"], ["recent", "older"], ["older", "recent"], ["recent", "older"]] };
+  // the week: { <day>: [question …] } or null. o = { n a day, most letters in a question, longs: long answers a day, skip: decks }
+  function lbkWeek(ctx, days, wn, o) {
+    var G = { missed: [], recent: [], older: [] }, seen = {}, used = [], at = {}, plan = {}, any = false;
+    mbItems(ctx).forEach(function (it) {
+      var g = lbkGroup(it); if (!G[g] || lbkIn(o.skip || [], String(it.subject || "").trim())) return;
+      var c = lbkAsk(it, (ctx && ctx.letterSounds) || null); if (!c || c.q.length > o.most || seen[c.q]) return;
+      if (o.n > 2 && g !== "missed" && lbkLittle(c)) return;
+      seen[c.q] = 1; c.g = g; c.sc = mbScore(it); G[g].push(c);
+    });
+    G.missed.sort(function (a, b) { return b.sc - a.sc; });
+    var step = { missed: days.length, recent: o.n === 4 ? days.length + Math.ceil(days.length / 2) : days.length, older: o.n === 4 ? days.length + Math.floor(days.length / 2) : days.length };
+    var take = function (g, on, longs) {
+      var by = {}, ds = []; G[g].forEach(function (c) { if (!by[c.d]) { by[c.d] = []; ds.push(c.d); } by[c.d].push(c); });
+      if (!ds.length) return null;
+      var t = at[g] == null ? (Math.max(1, wn) - 1) * step[g] : at[g];
+      for (var pass = 0; pass < 2; pass++) for (var k = 0; k < ds.length; k++) {
+        var d = ds[(t + k) % ds.length]; if (!pass && on[d]) continue;
+        var L = by[d], from = Math.floor((t + k) / ds.length);
+        for (var j = 0; j < L.length; j++) { var c = L[(from + j) % L.length]; if (used.indexOf(c) < 0 && !(c.long && longs >= o.longs)) { at[g] = t + k + 1; used.push(c); return c; } }
+      }
+      return null;
+    };
+    days.forEach(function (day, i) {
+      var list = [], on = {}, longs = 0;
+      LBK_PLAN[o.n].forEach(function (order, s) {
+        if (s === o.n - 1 && s !== 2 && i % 2) order = order.slice().reverse();   // the last place: older one day, recent the next
+        order.some(function (g) { var c = take(g, on, longs); if (!c) return false; on[c.d] = 1; if (c.long) longs++; list.push(c); return true; });
+      });
+      if (list.length) any = true;
+      plan[day] = list;
+    });
+    return any ? plan : null;
+  }
+  // this build's plan for one kind of daily page, worked out once
+  function lbkFor(kind, o) {
+    var C = LBK_CUR; if (!C || C.off) return null;
+    if (!C.plans[kind]) C.plans[kind] = { plan: lbkWeek(C.ctx, C.days, C.wn, o) };
+    if (C.plans[kind].plan) C.last = C.plans[kind].plan;
+    return C.plans[kind].plan;
+  }
+  function lbkEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function lbkRow(c, i, S) {
+    return '<div class="lbk-q" style="flex:1;min-width:0;display:flex;align-items:flex-end;gap:7px;min-height:' + S.row + 'px;"><span style="flex-shrink:0;font-size:' + S.px + 'px;font-weight:700;color:' + S.dot + ';">' + (i + 1) + '.</span><span style="font-size:' + S.px + 'px;font-weight:600;line-height:1.25;color:' + S.ink + ';">' + lbkEsc(c.q) + (c.g === "missed" ? " 🔁" : "") + '</span><span style="flex:1;min-width:56px;border-bottom:1.5px solid ' + S.line + ';"></span></div>';
+  }
+  function lbkRows(list, S) {
+    if (!S.pair) return list.map(function (c, i) { return lbkRow(c, i, S); }).join("");
+    var short = list.filter(function (c) { return !c.long; }), rows = [];   // two short ones share a row
+    for (var i = 0; i < short.length; i += 2) rows.push(short.slice(i, i + 2));
+    list.forEach(function (c) { if (c.long) rows.push([c]); });
+    var n = 0; return rows.map(function (r) { return '<div style="display:flex;gap:18px;">' + r.map(function (c) { return lbkRow(c, n++, S); }).join("") + '</div>'; }).join("");
+  }
+  function lbkOrder(list, pair) { return pair ? list.filter(function (c) { return !c.long; }).concat(list.filter(function (c) { return c.long; })) : list; }   // the order they are numbered in
+  // two of the three grateful lines make room
+  function lbkOneThanks(h) {
+    return h.replace(/<div class="grat-item"><div class="grat-num">[23]<\/div><div class="grat-line"><\/div><\/div>\s*/g, "")
+      .replace("3 things I'm grateful for today", "One thing I'm grateful for today").replace("3 things I'm thankful for", "One thing I'm thankful for").replace("Write 3 things you're grateful for today:", "Write one thing you're grateful for today:");
+  }
+  function lbkAnswers(day, pair) { var L = LBK_CUR && LBK_CUR.last && LBK_CUR.last[day]; return L && L.length ? lbkOrder(L, pair).map(function (c, i) { return (i + 1) + ". " + lbkEsc(c.a); }).join(" &nbsp;·&nbsp; ") : ""; }
+  // 📄 a notebook with no drills (ctx.lookBack "paper"): one page for the grown-up with the week's new cards and their backs, since no
+  // drill will show them. The child's pages are not touched.
+  function lbkNewCards(out, ctx) {
+    var by = {}, ds = [], n = 0, D = "#1f2937";
+    mbItems(ctx).forEach(function (it) { if (!it || it.status !== "introduction" || !it.prompt || LBK_PICTURE.test(lbkText(it.prompt))) return; var d = lbkText(it.subject), p = lbkText(it.prompt), a = lbkText(it.answer || ((ctx.letterSounds || {})[it.prompt]) || "");
+      if (/[<>]/.test(p + a)) { p = p.replace(/<[^>]*>/g, ""); a = a.replace(/<[^>]*>/g, ""); } if (!by[d]) { by[d] = []; ds.push(d); } n++;
+      by[d].push('<div style="padding:2px 0 2px 10px;text-indent:-10px;break-inside:avoid;"><strong>' + lbkEsc(p) + '</strong>' + (a ? " — " + lbkEsc(a.length > 110 ? a.slice(0, 108).replace(/\s+\S*$/, "") + "…" : a) : "") + '</div>'); });
+    // a child who does no drills has cards, not drills: the pages' own words for where a question came from
+    var say = function (h) { return typeof h !== "string" ? h : h.replace(/>[^<]+</g, function (t) { return t.replace(/\b(my|the) ((?:[A-Z][\w’']*)(?: (?:and|&amp;|&|[A-Z][\w’']*))*) drill( cards| words)?\b/g, "$1 $2 cards").replace(/\bmy drill (cards|words)\b/g, "my $1"); }); };
+    if (out) out = Object.assign({}, out, { student: say(out.student), parent: say(out.parent) });
+    if (!n || !out || typeof out.parent !== "string" || !out.parent) return out;
+    var page = '<div class="page-label">New cards this week — for the grown-up</div>\n<div class="page">\n<div style="background:' + D + ';padding:14px 40px;flex-shrink:0;color:#fff"><div style="font-family:\'DM Mono\',monospace;font-size:9px;letter-spacing:0.12em;opacity:0.85;margin-bottom:3px">For the grown-up · Week ' + (mbNum(ctx.weekNum) || 1) + '</div><div style="font-size:21px;font-weight:800;line-height:1.1">🌱 New cards this week</div></div>\n' +
+      '<div style="flex:1;min-height:0;padding:14px 40px;color:' + D + ';"><div style="font-size:12.5px;line-height:1.5;margin-bottom:10px;">Go over a few of these together each day: read the first part, let ' + lbkEsc(ctx.nbKidName || ctx.kidName || "your child") + ' answer, then check. They come back on the daily page in later notebooks.</div><div style="columns:2;column-gap:26px;font-size:' + (n > 60 ? 10 : 11.5) + 'px;line-height:1.35;">' +
+      ds.map(function (d) { return '<div style="margin-bottom:9px;' + (by[d].length < 7 ? "break-inside:avoid;" : "") + '"><div style="font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid #cbd5e1;padding-bottom:2px;margin-bottom:2px;">' + lbkEsc(d) + '</div>' + by[d].join("") + '</div>'; }).join("") + '</div></div>\n</div>';
+    var b = out.parent.lastIndexOf("</body>");
+    return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
+  }
+  var LBK_LN = { n: 4, most: 74, longs: 2, pair: true, row: 22, px: 11, ink: "var(--ink)", dot: "var(--green-mid)", line: "#d1d5db" };
+  var LBK_EL = { n: 3, most: 70, longs: 9, row: 21, px: 11, ink: "var(--tf-dark)", dot: "var(--tf-red)", line: "#9aa9c0" };
+  var LBK_LU = { n: 2, most: 34, longs: 9, row: 27, px: 12, ink: "var(--ink)", dot: "var(--lu-mid)", line: "#d1d5db", skip: ["Math Facts", "Sight Words"] };
+  var LBK_LB = { "1-2": { n: 2, most: 46, longs: 9, row: 30, px: 14 }, "3-4": { n: 3, most: 66, longs: 9, row: 26, px: 13 }, "5-6": { n: 4, most: 72, longs: 9, row: 24, px: 12.5 }, "7-8": { n: 4, most: 72, longs: 9, row: 24, px: 12.5 } };
+  (function () {
+    var WHERE = function () { return LBK_CUR && LBK_CUR.paper ? "From earlier weeks" : "From my drills"; };
+    if (typeof lnDailyPage === "function") { var ln0 = lnDailyPage;
+      lnDailyPage = function (day) {
+        var h = ln0.apply(this, arguments), W = lbkFor("ln", LBK_LN), L = W && W[String(day).toLowerCase()]; if (!L || !L.length) return h;
+        var re = /<div class="card card-plain" style="padding:4px 12px;">\s*<div style="display:flex;align-items:flex-end;gap:8px;">\s*<div class="q-tag"[^>]*>🔁 Recall<\/div>[\s\S]*?<div class="write-line"[^>]*><\/div>\s*<\/div>\s*<\/div>/;
+        if (!re.test(h)) return h;
+        return lbkOneThanks(h.replace(re, function () { return '<div class="card card-plain lbk-box" style="padding:5px 12px 6px;">\n      <div style="display:flex;align-items:center;gap:8px;">\n        <div class="q-tag" style="background:var(--green-mid);margin-bottom:0;flex-shrink:0;">🔁 Look back</div>\n        <div style="font-size:10px;color:var(--ink);">' + WHERE() + '. Answer from memory.</div>\n      </div>\n      ' + lbkRows(L, LBK_LN) + '\n    </div>'; }));
+      }; }
+    if (typeof ellDailyPage === "function") { var el0 = ellDailyPage;
+      ellDailyPage = function (day) {
+        var h = el0.apply(this, arguments), W = lbkFor("el", LBK_EL), L = W && W[String(day).toLowerCase()]; if (!L || !L.length) return h;
+        var at = h.indexOf('<div class="bookend bookend-close"'); if (at < 0) return h;
+        return lbkOneThanks(h.slice(0, at) + '<div class="sec-label sec-navy">🔁 Look Back — ' + WHERE() + '</div>\n    <div class="card card-sub lbk-box" style="padding:3px 9px 6px;">' + lbkRows(L, LBK_EL) + '</div>\n\n    ' + h.slice(at));
+      }; }
+    if (typeof luPageDaily === "function") { var lu0 = luPageDaily;
+      luPageDaily = function (wn, day) {
+        var h = lu0.apply(this, arguments), W = lbkFor("lu", LBK_LU), L = W && W[String(day).toLowerCase()]; if (!L || !L.length) return h;
+        var t = h.indexOf("<div class=\"slabel\">3 things I'm thankful for"), at = t < 0 ? -1 : h.lastIndexOf('<div class="card', t); if (at < 0) return h;
+        return lbkOneThanks(h.slice(0, at) + '<div class="card card-plain lbk-box" style="flex-shrink:0;padding:6px 12px 8px;">\n        <div class="slabel">🔁 Look back · tell a grown-up, then write</div>\n        ' + lbkRows(L, LBK_LU) + '\n      </div>\n      ' + h.slice(at));
+      }; }
+    if (typeof lbDailyPage === "function") { var lb0 = lbDailyPage;
+      lbDailyPage = function (o) {
+        var S = o && LBK_LB[o.band]; if (!S || (typeof SH_CUR !== "undefined" && SH_CUR)) return lb0(o);
+        S = Object.assign({ ink: LB_INK, dot: lbT().GM, line: "#cbd5e1", skip: (typeof LTM_CUR !== "undefined" && LTM_CUR) ? LTM_DECKS : [] }, S);
+        var W = lbkFor("lb", S), L = W && W[String(o.day).toLowerCase()]; if (!L || !L.length) return lb0(o);
+        return lb0(Object.assign({}, o, { strip: (o.strip || "") + (o.strip ? '<div style="height:8px;"></div>' : "") + lbCard(lbLabel("🔁 Look back" + (o.band === "1-2" ? " · tell a grown-up, then write" : "")) + lbkRows(L, S)) }));
+      }; }
+    // the answers, on the parent's pages only
+    var keyRow = function (h, pair) { return h.replace(/(<span class="key-day">)([A-Z][a-z]+)(<\/span><span class="key-date">[^<]*<\/span><\/div>)/g, function (m, a, d, b) { var x = lbkAnswers(d.toLowerCase(), pair); return x ? a + d + b + '<div class="key-row"><div class="key-label">Look back</div><div>' + x + '</div></div>' : m; }); };
+    var lines = function (pair) { return LBK_CUR.days.map(function (d) { var x = lbkAnswers(d, pair); return x ? "<div><strong>" + cap(d).slice(0, 3) + "</strong> &nbsp;" + x + "</div>" : ""; }).join(""); };
+    if (typeof lnCompanionP1 === "function") { var lc0 = lnCompanionP1;
+      lnCompanionP1 = function () { var h = lc0.apply(this, arguments); return LBK_CUR && LBK_CUR.last ? h.replace(/<div><strong>Quick Recall warm-up<\/strong>[^\n]*<\/div>/, "<div><strong>Look back</strong> — the answers are on page 2. The one marked 🔁 was missed lately.</div>") : h; }; }
+    if (typeof lnCompanionP2 === "function") { var ld0 = lnCompanionP2;   // page 1 is full, page 2 has the room
+      lnCompanionP2 = function () { var h = ld0.apply(this, arguments), a = '<div class="slabel">Running Record'; return LBK_CUR && LBK_CUR.last ? h.replace(a, function () { return '<div class="slabel">🔁 Look Back — Answers</div>\n    <div class="card card-plain" style="padding:8px 13px;font-size:11px;line-height:1.7;">' + lines(true) + '</div>\n\n    <div class="divider"></div>\n\n    ' + a; }) : h; }; }
+    if (typeof ellParentPage1 === "function") { var ec0 = ellParentPage1; ellParentPage1 = function () { var h = ec0.apply(this, arguments); return LBK_CUR && LBK_CUR.last ? keyRow(h, false) : h; }; }
+    if (typeof luPageTeachingCompanion === "function") { var lt0 = luPageTeachingCompanion;
+      luPageTeachingCompanion = function () {
+        var h = lt0.apply(this, arguments); if (!LBK_CUR || !LBK_CUR.last) return h;
+        return h.replace(/(lots of praise\.<\/div>\s*<\/div>\s*<\/div>)/, function (m) { return m + '\n      <div class="key-section">\n        <div class="key-head">🔁 Look back — answers</div>\n        <div class="key-body" style="font-size:10.5px;line-height:1.55;">' + lines(false) + '</div>\n      </div>'; });
+      }; }
+    if (typeof lbGuidePage === "function") { var lg0 = lbGuidePage;
+      lbGuidePage = function (o) {
+        if (!LBK_CUR || !LBK_CUR.last) return lg0(o);
+        var lines = [["🔁", "Look back on each daily page — quick questions " + (LBK_CUR.paper ? "from earlier weeks" : "from cards " + lbkEsc(o.name) + " has already learned; the one marked 🔁 was missed lately") + ". The answers:"]];
+        LBK_CUR.days.forEach(function (d) { var x = lbkAnswers(d, false); if (x) lines.push(["", "<strong>" + cap(d) + ":</strong> " + x]); });
+        return lg0(Object.assign({}, o, { lines: o.lines.concat(lines) }));
+      }; }
+    if (typeof generate === "function") { var gen0 = generate;
+      generate = function (kid, ctx) {
+        var c = ctx || {}, W = c.weekData || {}; if (Array.isArray(W)) W = W[0] || {};
+        var dates = W.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })), was = LBK_CUR;
+        LBK_CUR = { ctx: c, days: days, wn: mbNum(c.weekNum), plans: {}, last: null, paper: c.lookBack === "paper", off: c.lookBack === false || !days.length || (typeof shOn === "function" && shOn(c)) };
+        try { var out = gen0(kid, ctx); return LBK_CUR.paper ? lbkNewCards(out, c) : out; } finally { LBK_CUR = was; }
+      }; }
+  })();
+  // LOOKBACK_END
+
   window.HoweNotebooks = {
     version: "1-julian",
     fontsOk: FONTS_OK,
