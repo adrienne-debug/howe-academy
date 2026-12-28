@@ -174,7 +174,7 @@ const WV_VIEW={
     h+=_wv.fam.map(function(f,x){ const id="f"+x, open=_wv.open===id, bad=wvFamBad(f);
       let c='<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvIn("wv-fn"+x,f.name,"wvFamSet("+x+",'name',this.value)","Name")+'</div>'+wvLink("wvOpenRow('"+id+"')",open?"Done":"Change")+'</div>'+
         '<div id="wv-fs'+x+'" style="font-size:12.5px;color:'+(bad?'#b45309':'#6b7280')+';line-height:1.45;margin-top:3px">'+(bad||wvFamWords(f))+'</div>';
-      if(open) c+=(ks.length>2?svyLabel("Who")+wvChips(ks.map(function(k,y){ return wvChip(f.kids.indexOf(k)>=0,"wvFamKid("+x+","+y+")",esc(cap(k))); })):'')+wvDaysHtml(f.days||_wv.days,"wvFamDay("+x+",")+wvMinsHtml(f.min,"wvFamSet("+x+",'min',")+wvLessonsHtml(f,"wvFamSet("+x+",","We are on lesson","wv-f"+x)+wvLink("wvFamOff("+x+")","Take it off",'#b45309');
+      if(open) c+=(ks.length>2?svyLabel("Who")+wvChips(ks.map(function(k,y){ return wvChip(f.kids.indexOf(k)>=0,"wvFamKid("+x+","+y+")",esc(cap(k))); })):'')+wvDaysHtml(f.days||_wv.days,"wvFamDay("+x+",")+wvMinsHtml(f.min,"wvFamSet("+x+",'min',")+wvLessonsHtml(f,"wvFamSet("+x+",","We are on lesson","wv-f"+x)+wvLink("wvFamOff("+x+")","Take it off",'#6b7280');
       return wvBox(c,open); }).join("");
     if(_wv.fam.length&&!blocks.length) h+=svyLabel("When?")+svyRow3([svyChoice(_wv.famAt==="auto","wvFamAt('auto')","In the morning",""),svyChoice(_wv.famAt==="lunch","wvFamAt('lunch')","After lunch",""),svyChoice(_wv.famAt==="time","wvFamAt('time')","A set time","")])+
       (_wv.famAt==="time"?'<input type="time" aria-label="Family time starts" value="'+esc(ampmTo24(_wv.famTime))+'" onchange="wvTime(\'famTime\',this.value)" style="margin-top:8px;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;'+WV_F+'font-size:16px">':'');
@@ -285,7 +285,7 @@ function wvRowHtml(k,r,x){
     svyLabel("Who does it?")+svyRow3([["required","With me"],["none","On their own"],["maybe","Some of both"]].map(function(m){ return svyChoice(r.mom===m[0],"wvField("+r.i+",'mom','"+m[0]+"')",m[1],""); }))+
     svyLabel("When?")+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+svyPill(r.kind!=="class","wvField("+r.i+",'kind','')","Fit it in the day")+svyPill(r.kind==="class","wvField("+r.i+",'kind','class')","A set time")+'</div>'+
     (r.kind==="class"?'<input type="time" aria-label="Starts at" value="'+esc(ampmTo24(r.time))+'" onchange="wvField('+r.i+",'time',this.value)"+'" style="margin-top:8px;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;color:#1f2937;'+WV_F+'font-size:16px">':'')+
-    wvP("Finish dates, page counts, lesson names and class links are on the Curriculum page, once it is saved.")+wvLink("wvRowOff("+r.i+")","Take it off",'#b45309');
+    wvP("Finish dates, page counts, lesson names and class links are on the Curriculum page, once it is saved.")+wvLink("wvRowOff("+r.i+")","Take it off",'#6b7280');
   return wvBox(h,open);
 }
 // ── curriculum: family classes ──
