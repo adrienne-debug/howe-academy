@@ -20541,6 +20541,7 @@ function fsNames(p){ const t=_amToday(), dn=_todayDay, o={}, J=hhJobs(), pl=hdLi
   const put=function(key,k,d,x){ o[key]=Object.assign({k:k,d:d},x||{}); };
   ROSTER.forEach(function(kid){ _fsRows(kid,dn).forEach(function(x){ if(!(x.late>0)||x.keep||_fsDone(x.s,kid,dn,x.i)) return; put(_fsKey(x.id,x.s,x.i,kid),kid,_fsAdd(t,-x.late),x.id?null:{s:x.s,i:x.i}); });
     amFor(kid,dn).forEach(function(it){ if(!it.done&&it.fromIso<t&&!fsKeep(it,it.house)) put("am-"+it.id,kid,it.fromIso); }); });
+  if(pl) Object.keys(pl.plan||{}).forEach(function(id){ const x=pl.plan[id]; if(J[id]&&ROSTER.indexOf(x.who)<0&&x.late>0&&x.k!=="daily"&&!x.own&&!fsKeep(J[id],id)&&!hdDone(t,id)&&!hdSkipped(t,id)) put(id,x.who,x.since||t); });   // FSGROWN: Mom's and Dad's own late chores too (the rows above are the kids')
   if(pl) ["wait","over"].forEach(function(w){ const W=pl[w]||{}; Object.keys(W).forEach(function(id){ if(J[id]&&!fsKeep(J[id],id)&&W[id].k!=="daily"&&!hdDone(t,id)) put(id,W[id].who||W[id].turn||J[id].who,W[id].since||t); }); });
   return o; }
 // Every skipped chore that has not come round again: [{key, id, kid, label, emoji, due, next, on: put back}], by child. Reads only.
@@ -20552,7 +20553,10 @@ function fsSkipped(){ const r=fsRec(); if(!r) return []; const t=_amToday(), J=h
     const j=J[key]; if(!j||j.status==="retired") return; let at=null; if(!hdLive(t)) SL_SLOTS.some(function(s){ const R=(routineCfg2[s]&&routineCfg2[s][x.k])||[], i=R.findIndex(function(q){ return q&&q._hh===key; }); if(i>=0) at=[s,i]; return i>=0; });
     add({key:key,id:key,kid:x.k,s:at?at[0]:"",i:at?at[1]:0,st:j,plan:!!hdLive(t),label:j.label,emoji:j.emoji,due:x.d}); });
   if(live&&prevSlState===null&&typeof _loadPrevSl==="function"&&lo<(amIso("sunday")||lo)) _loadPrevSl();   // last week's check-offs: the app's own read
-  const P=hdLive(t); if(!live){} else if(P){ for(let d=_fsAdd(t,-1);d>=lo;d=_fsAdd(d,-1)){ const q=hdLive(d); if(!q||d>r.until) continue; ["plan"].concat(d<r.from?["wait","over"]:[]).forEach(function(w){ const W=q[w]||{}; Object.keys(W).forEach(function(id){ const p=W[id], j=J[id], due=p.since||d;
+  const P=hdLive(t); if(!live){} else if(P){ const g=r.rows&&hdLive(_fsAdd(r.from,-1)), g0=houseDayData[r.from]||{};   // FSGROWN: a record from before that names no grown-up's row, so the plan of the day before does (not one that had dropped by itself that morning)
+    if(g) Object.keys(g.plan||{}).forEach(function(id){ const p=g.plan[id], j=J[id], due=p.since||_fsAdd(r.from,-1); if(!j||j.status==="retired"||ROSTER.indexOf(p.who)>=0||r.rows[id]||p.k==="daily"||p.own||fsKeep(j,id)||(g0.miss||{})[id]||hdSkipped(r.from,id)||hdSkipped(_fsAdd(r.from,-1),id)||(P.plan||{})[id]) return;
+      add({key:id,id:id,kid:p.who,s:"",i:0,st:j,plan:true,label:j.label,emoji:j.emoji,due:due}); });
+    for(let d=_fsAdd(t,-1);d>=lo;d=_fsAdd(d,-1)){ const q=hdLive(d); if(!q||d>r.until) continue; ["plan"].concat(d<r.from?["wait","over"]:[]).forEach(function(w){ const W=q[w]||{}; Object.keys(W).forEach(function(id){ const p=W[id], j=J[id], due=p.since||d;
       if(!j||j.status==="retired"||p.k==="daily"||p.own||fsKeep(j,id)||hdSkipped(d,id)||(P.plan||{})[id]||(d<r.from&&d!==_fsAdd(r.from,-1))) return; add({key:id,id:id,kid:p.who||p.turn||j.who,s:"",i:0,st:j,plan:true,label:j.label,emoji:j.emoji,due:due}); }); }); } }
   else ROSTER.forEach(function(kid){ const H=t<=r.until?fsOff(kid,_todayDay,t):{}; SL_SLOTS.forEach(function(slot){ const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[], was=_fsIn; let S; _fsIn=true; try{ S=rtStepsFor(slot,kid,false,_todayDay)||[]; }finally{ _fsIn=was; }
     S.forEach(function(st,i){ if(!st||(st.cad||"daily")==="daily"||st.hdHidden||st.llHidden||st.line||st.laundry) return; const id=(raw[i]&&raw[i]._hh)||""; if(fsKeep(st,id)) return;
