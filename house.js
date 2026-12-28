@@ -3678,7 +3678,7 @@ const WC_LIMIT=[8,15,25,30,30];   // school-day minutes per band (design 3.2, th
 const WC_CADS=[["daily","Every day"],["wk:0","Mon"],["wk:1","Tue"],["wk:2","Wed"],["wk:3","Thu"],["wk:4","Fri"],["wk:5","Sat"],["wk:6","Sun"],["2w","Every 2 weeks"],["28d","Every 4 weeks"],["asneeded","As needed"]];
 let wcOpen=false, wcScr="", wcDraft=null, wcEdit=-1;
 // a kid's band from the family list's grade ("PreK", "K", "1"–"12"); no grade → null (shown on 👪 Your people, gets no suggestion)
-function wcGradeOf(k){ const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[], r=L.find(function(x){ return x&&x.id===k; }); let g=String((r&&r.grade!=null)?r.grade:"").trim().toUpperCase(); if(!g) try{ const l=nbLevelGrade(k); if(l&&l.from!=="before") g=String(l.key||"").toUpperCase(); }catch(e){}   // ONESETUP: a grade picked in set-up counts here too
+function wcGradeOf(k){ const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[], r=L.find(function(x){ return x&&x.id===k; }); let g=String((r&&r.grade!=null)?r.grade:"").trim().toUpperCase(); if(!g) try{ const l=nbLevelGrade(k); if(l&&l.from==="override") g=String(l.key||"").toUpperCase(); }catch(e){}   // ONESETUP: a grade picked in set-up counts here too
   if(g==="PREK"||g==="PRE-K") return -1; if(g==="K") return 0; const n=parseInt(g,10); return (isFinite(n)&&n>=1&&n<=12)?n:null; }
 function wcBand(k){ const g=wcGradeOf(k); return g==null?null:g<=0?0:g<=2?1:g<=5?2:g<=8?3:4; }
 function wcGradeWord(k){ const g=wcGradeOf(k); return g==null?"":g===-1?"Pre-K":g===0?"Kindergarten":g+(g===1?"st":g===2?"nd":g===3?"rd":"th")+" grade"; }
