@@ -32318,7 +32318,7 @@ function dayLabelKidHTML(iso,who){   // a kid's day: only what they need to know
 }
 // ── changing it: the chips, on the week list's open day and on the day sheet ──
 function dayLabelChips(slot,cur,click){
-  const b=(k,l,on)=>'<button type="button" data-dl="'+slot+':'+k+'" onclick="'+click(slot,k)+'" aria-pressed="'+on+'" style="min-height:36px;padding:6px 11px;border-radius:999px;border:1.5px solid '+(on?(k==="no"?'#64748b;background:#64748b;color:#fff':'#B45309;background:#B45309;color:#fff'):'#fed7aa;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+l+'</button>';
+  const b=(k,l,on)=>'<button type="button" data-dl="'+slot+':'+k+'" onclick="'+click(slot,k)+'" aria-pressed="'+on+'" style="min-height:36px;padding:6px 11px;border-radius:999px;border:1.5px solid '+(on?(k==="no"?'#64748b;background:#64748b;color:#fff':'#B45309;background:#B45309;color:#fff'):'#fed7aa;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+l+'</button>';
   return '<div style="display:flex;gap:5px;flex-wrap:wrap">'+KIT_PACE_DAY.map(d=>b(d[0],d[1]+' '+esc(d[2]),cur===d[0])).join('')+b("no","No label",!cur)+'</div>';
 }
 function dayLabelEditHTML(iso){
@@ -32326,9 +32326,9 @@ function dayLabelEditHTML(iso){
   const one=s=>{ const x=dayLabel(iso,s), co=dayLabelOutings(iso).find(o=>o.kind==="coop"&&o.id), mine=((dayLabels.day||{})[iso]||{})[s];
     return head(dayLabelMeal(s)+(s==="d"?" on this day":""),x)+dayLabelChips(s,x.k,(q,k)=>"dayLabelSet('"+iso+"','"+q+"','"+k+"')")
       +(mine&&co?'<button onclick="dayLabelCoop(\''+iso+'\',\''+s+'\')" style="min-height:36px;margin-top:5px;padding:6px 12px;border-radius:999px;border:1.5px dashed #2B7A78;background:#fff;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Every '+esc(co.name)+' day</button>':''); };
-  const rest=DAYL_SLOTS.slice(1), show=more?rest:rest.filter(s=>dayLabel(iso,s).k);
-  return '<div class="day-label-edit" onclick="event.stopPropagation()" style="flex-basis:100%;margin-bottom:6px">'+one("d")+show.map(one).join('')
-    +(more?'':'<button onclick="dayLabelMore=\''+iso+'\';_kitRefresh()" style="min-height:36px;margin-top:4px;border:none;background:none;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">＋ '+rest.filter(s=>show.indexOf(s)<0).map((s,i)=>i?dayLabelMeal(s).toLowerCase():dayLabelMeal(s)).join(', ')+'</button>')+'</div>';
+  const rest=DAYL_SLOTS.slice(1), tags=more?[]:rest.map(s=>Object.assign({slot:s},dayLabel(iso,s))).filter(x=>x.k);   // the other meals stay folded: a label one of them has is a tag, its chips open with the rest
+  return '<div class="day-label-edit" onclick="event.stopPropagation()" style="flex-basis:100%;margin-bottom:6px">'+one("d")+(more?rest.map(one).join(''):'')+(tags.length?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">'+tags.map(dayLabelTag).join('')+'</div>':'')
+    +(more?'':'<button onclick="dayLabelMore=\''+iso+'\';_kitRefresh()" style="min-height:36px;margin-top:4px;border:none;background:none;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">＋ '+rest.map((s,i)=>i?dayLabelMeal(s).toLowerCase():dayLabelMeal(s)).join(', ')+'</button>')+'</div>';
 }
 function dayLabelDb(){ return (typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()))?db:null; }
 function dayLabelSet(iso,slot,k){   // k = a label, or "no". The one already on (hers) tapped again → back to the guess
@@ -32351,8 +32351,8 @@ function dayLabelSheetHTML(iso){   // on the day sheet, under dinner
 function dayLabelEvNow(){ const v=i=>((document.getElementById(i)||{}).value||"").trim(), s=evMin(v("cal-ev-time")), e=evMin(v("cal-ev-end")); return {title:v("cal-ev-title"),time:v("cal-ev-time"),mins:(s!=null&&e!=null&&e>s)?e-s:0,travel:v("cal-ev-travel"),who:v("cal-ev-who")}; }
 function dayLabelEvK(slot,ev){ const own=dayLabelEv.meal[slot]; if(own) return own==="no"?"":own; if(ev.who==="dad") return ""; return dayLabelGuess(dayLabelSpan(ev),slot); }
 function dayLabelEvInner(ev){
-  const rest=DAYL_SLOTS.slice(1), show=dayLabelEv.more?rest:rest.filter(s=>dayLabelEv.meal[s]||dayLabelEvK(s,ev)), one=s=>'<div class="gcal-form-row" style="align-items:flex-start"><label style="padding-top:10px">'+esc(dayLabelMeal(s))+(s==="d"?" that day":"")+'</label><div style="flex:1;min-width:0">'+dayLabelChips(s,dayLabelEvK(s,ev),(q,k)=>"dayLabelEvTap('"+q+"','"+k+"')")+'</div></div>';
-  return one("d")+show.map(one).join('')+(show.length<rest.length?'<button type="button" onclick="dayLabelEv.more=true;dayLabelEvRe()" style="min-height:36px;margin:-4px 0 8px;border:none;background:none;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">＋ '+rest.filter(s=>show.indexOf(s)<0).map((s,i)=>i?dayLabelMeal(s).toLowerCase():dayLabelMeal(s)).join(', ')+'</button>':'');
+  const rest=DAYL_SLOTS.slice(1), more=dayLabelEv.more, tags=more?[]:rest.map(s=>({slot:s,k:dayLabelEvK(s,ev),why:'',from:dayLabelEv.meal[s]?'event':'guess'})).filter(x=>x.k), one=s=>'<div class="gcal-form-row" style="align-items:flex-start"><label style="padding-top:10px">'+esc(dayLabelMeal(s))+(s==="d"?" that day":"")+'</label><div style="flex:1;min-width:0">'+dayLabelChips(s,dayLabelEvK(s,ev),(q,k)=>"dayLabelEvTap('"+q+"','"+k+"')")+'</div></div>';
+  return one("d")+(more?rest.map(one).join(''):'<div style="display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;margin:-4px 0 8px">'+tags.map(dayLabelTag).join('')+'<button type="button" onclick="dayLabelEv.more=true;dayLabelEvRe()" style="min-height:36px;border:none;background:none;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">＋ '+rest.map((s,i)=>i?dayLabelMeal(s).toLowerCase():dayLabelMeal(s)).join(', ')+'</button></div>');
 }
 function dayLabelEvRow(ex){
   if(!(momHere()||_kioskD())||typeof kitMeals==="undefined") return ''; const key=(typeof calEvKey==="function"?calEvKey():""), was=document.getElementById("cal-ev-form");
@@ -32581,7 +32581,7 @@ function renderKitchen(el){
     if(slotBits.length) h+='<div style="margin:-3px 0 7px;padding:0 10px;font-size:11px;color:#6b6560;line-height:1.5">'+slotBits.join(' · ')+'</div>';
     if(kitPickIso===iso){
       h+='<div style="padding:9px 10px;background:#fff;border:1.5px dashed #E07B39;border-radius:9px;margin:-2px 0 8px;display:flex;flex-wrap:wrap;gap:6px">';
-      if(typeof dayLabelEditHTML==="function") h+=dayLabelEditHTML(iso);   // DAYLABELS
+      if(typeof dayLabelEditHTML==="function"){ h+=dayLabelEditHTML(iso); if(kitPaceChipsHTML("week")) h+='<div style="flex-basis:100%;font-size:11.5px;font-weight:800;color:#6b6560">Show only</div>'; }   // DAYLABELS
       if(typeof kitPaceChipsHTML==="function") h+=kitPaceChipsHTML("week");   // KITPACE: quick day, away day
       const atU=(typeof mealAtUsed==="function")?mealAtUsed():null; let atHid=0;   // MEALLABELS: the dinners; the rest one tap away
       const dlFit=(typeof dayLabelSort==="function")?dayLabelSort(sortedMids,iso,"d"):sortedMids; if(typeof dayLabelHeadHTML==="function") h+=dayLabelHeadHTML(iso,"d",dlFit!==sortedMids);   // DAYLABELS: what fits the day first
