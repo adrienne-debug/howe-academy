@@ -27526,6 +27526,29 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function trlCan(kid, ctx) { try { return !!trlDesign(kid, Object.assign({}, ctx, { nbDesign: { design: "trail", fav: TRL_FAVS[0].key } })); } catch (e) { return false; } }
   function trlDays(ctx) { var G = ctx.weekData || {}; if (Array.isArray(G)) G = G[0] || {}; var D = G.dates || {}; return nbCalendarDays(D, DAY_ORDER.filter(function (x) { return Object.prototype.hasOwnProperty.call(D, x); })); }
   function trlPal(p) { return { dark: p[0], main: p[1], accent: p[5], deep: p[0], wash: p[4], tint: p[3], line: "#c9c6d6", pale: p[4] }; }
+  // a day that takes two sides starts on the front of a sheet, so it prints front and back on one: where the count is off by one, a
+  // practice page of the week (Word building, Grammar …) moves up to fill the back, or else a later brain break. No page is added or left out.
+  function trlSheets(h) {
+    var re = /<div class="page[ "]/g, tag = /<\/?div\b[^>]*>/g, P = [], at = -1, m, t, n;
+    while ((m = re.exec(h))) {
+      tag.lastIndex = m.index; n = 0; while ((t = tag.exec(h))) { n += t[0].charAt(1) === "/" ? -1 : 1; if (!n) break; }
+      if (n) return h;
+      if (at < 0) { at = h.lastIndexOf('<div class="page-label"', m.index); if (at < 0 || h.slice(at, m.index).replace(/<div class="page-label"[^>]*>[^<]*<\/div>/, "").trim()) at = m.index; P.from = at; }
+      var s = h.slice(at, tag.lastIndex), lab = (/^\s*<div class="page-label"[^>]*>([^<]*)/.exec(s) || ["", ""])[1];
+      P.push({ s: s, lab: lab, day: /daily page/i.test(lab), second: /second side/.test(lab), free: !!lab && !/daily page|monday|tuesday|wednesday|thursday|friday|end of week|thinking puzzles|wrap/i.test(lab) });
+      at = re.lastIndex = tag.lastIndex;
+    }
+    if (!P.some(function (p) { return p.second; })) return h;
+    var last = 0, out = [], i, j; P.forEach(function (p, k) { if (p.day) last = k; });
+    var later = function (i, re) { return P.slice(i).filter(function (p) { return !p.used && !p.day && (re ? re.test(p.lab) : true); })[0]; };
+    var spare = P.slice(last + 1).filter(function (p) { return p.free; });
+    for (i = 0; i < P.length; i++) {
+      if (P[i].used) continue;
+      if (P[i].day && !P[i].second && P[i + 1] && P[i + 1].second && out.length % 2) { j = spare.shift() || later(i, /brain break/i) || later(i, /./) || later(i, null); if (j) { j.used = true; out.push(j); } }
+      out.push(P[i]);
+    }
+    return h.slice(0, P.from) + out.map(function (p) { return p.s; }).join("") + h.slice(at);
+  }
   function trlDoc(html, d, ctx) {
     var cut = '<div class="page-label">', bits = String(html).split(cut), hit = 0;
     bits = bits.map(function (b, i) {
@@ -27536,7 +27559,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       hit++; return b.slice(0, at) + (d.pk ? trlPkPage : trlPage)(lab, pg, d, ctx) + b.slice(at + pg.length);
     });
     if (!hit) return html;
-    return bits.join(cut).replace(/(<html[^>]* data-nb-fonts=")([^"]*)"/, "$1$2" + (d.pk ? "" : d.young ? ",Andika" : ",Barlow") + '"').replace("</head>", function () { return TRL_FONTS + "\n" + trlCss(d) + "\n</head>"; });
+    return trlSheets(bits.join(cut)).replace(/(<html[^>]* data-nb-fonts=")([^"]*)"/, "$1$2" + (d.pk ? "" : d.young ? ",Andika" : ",Barlow") + '"').replace("</head>", function () { return TRL_FONTS + "\n" + trlCss(d) + "\n</head>"; });
   }
   function trlKey(html, d) {   // the answers to the extra stops, on the first page of the grown-up's guide
     if (!d.extra.length || typeof html !== "string") return html;

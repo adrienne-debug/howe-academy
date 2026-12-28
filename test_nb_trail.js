@@ -36,6 +36,9 @@ Object.keys(GR).forEach(k => [{}, { full: true, name: "Maximiliana" }, { bare: t
   const out = N.generate(k, ctx(k, Object.assign({}, o, des("horses")))), A = labels(plain.student), B = labels(out.student);
   t(w + ": no page is left out", A.every(x => B.includes(x)), A.filter(x => !B.includes(x)).join());
   const p = days(plain.student), q = days(out.student); t(w + ": five daily pages", Object.keys(q).length === 5 && /class="page[^"]* trl /.test(out.student));
+  const PG = h => { const o = []; let l = ""; for (const m of h.matchAll(/<div class="page-label"[^>]*>([^<]*)|<div class="page[ "]/g)) { if (m[1] !== undefined) l = m[1]; else { o.push(l); l = ""; } } return o; }, G = PG(out.student);
+  t(w + ": the same pages, plus the second sides", G.filter(x => !/second side/.test(x)).sort().join() === PG(plain.student).sort().join());
+  if (!o.bare) t(w + ": a two sided day is the front and back of one sheet", G.every((x, i) => !/second side/.test(x) || i % 2 === 1), G.map((x, i) => i % 2 + x).filter(x => /daily/i.test(x)).join());
   DN.forEach(d => { const V = text(q[d]), miss = text(p[d]).split(" ").filter(x => /[a-z0-9]/.test(x) && !FREE.has(x) && !V.includes(x) && !/^\d+$/.test(x)); if (!/^g[PK]/.test(k)) t(w + " " + d + ": every word of the day's boxes is on the design", !miss.length, miss.join(" ")); else t(w + " " + d + ": every box of the day is on the design", ["letter of the day", "trace my name", "number of the day", "shape", "weather?", "yesterday", "favorite part"].every(x => !text(p[d]).includes(x) || V.includes(x))); });
   if (/^g[PK]/.test(k)) return;
   const V = text(q.tuesday), n = +k.slice(1), has = (x, y) => t(w + ": has " + x, V.includes(y || x));
