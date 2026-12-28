@@ -1134,7 +1134,7 @@ function wvStarBuy(k){ const b=wvStar().buy; if(b[k]) delete b[k]; else b[k]=1; 
 function wvStarOwn(v){ wvStar().own=String(v).slice(0,40); }
 function wvHasShop(){ return Array.isArray(rewardCatalog)&&rewardCatalog.length>0; }
 function wvStarBuys(){ const s=wvStar(), out=WV_BUY.filter(function(b){ return s.buy[b[0]]; }).map(function(b){ return {emoji:b[1],label:b[2],cost:b[3]}; }); if(s.own.trim()) out.push({emoji:"\u{1F381}",label:s.own.trim(),cost:50}); return out; }
-function wvStarWords(){ const s=wvStar(), B=wvStarBuys(); return s.marks?"Just check marks":"Stars as soon as they tick"+(s.look?", after you look":"")+". "+(wvHasShop()?"Your store stays as it is.":B.length?"They buy "+wvList(B.map(function(b){ return esc(b.label.charAt(0).toLowerCase()+b.label.slice(1)); }))+".":"Nothing to buy yet."); }
+function wvStarWords(){ const s=wvStar(), B=wvStarBuys(); return s.marks?"Just check marks":"Stars as soon as they tick"+(s.look?", after you look":"")+". "+(wvHasShop()?"Your store stays as it is.":B.length?"For sale: "+wvList(B.map(function(b){ return esc(b.label.charAt(0).toLowerCase()+b.label.slice(1)); }))+".":"Nothing to buy yet."); }
 // Dad, or whoever the family calls the second grown-up
 function wvDad(){ return wgAdults().indexOf("dad")>=0; }
 function wvDadIs(){ const c=wvCh(); return c.dad==="eve"?[5,6]:c.dad==="days"&&Object.keys(c.dadOn||{}).length?Object.keys(c.dadOn).map(Number).sort():null; }
@@ -1174,7 +1174,7 @@ WV_VIEW.care=function(){ const ks=wvKids(), k=ks.indexOf(_wv.kid)>=0?_wv.kid:(_w
 function wvMoreBox(id,title,words,inner,lab){ const open=_wv.open===id; return wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(title)+(open?"":wvP(words))+'</div>'+wvLink("wvOpenRow('"+id+"')",open?"Done":lab||"Change")+'</div>'+(open?inner():""),open); }
 WV_VIEW.chmore=function(){ const c=wvCh(), s=wvStar(), L=wvLau(), R=wvChRows(), ks=wvKids(); let h=svyH("How your house runs","These are our guesses. Change only what doesn\u2019t fit.");
   if(ks.length){ const on=R.cares.filter(function(r){ return r.on; }), n=function(sl){ return on.filter(function(r){ return r.slot===sl; }).length; };
-    h+=wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT("Getting ready lists")+wvP(wvCare()?n("morning")+" morning steps and "+n("evening")+" for bedtime"+(ks.length>1?", for "+wvList(ks.map(function(k){ return esc(cap(k)); })):""):"None")+'</div>'+wvLink(wvCare()?"wvGo('care')":"wvCareSet(true)",wvCare()?"See them":"Add them")+'</div>'+
+    h+=wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT("Getting ready lists")+wvP(wvCare()&&on.length?(ks.length>1?"A short one for each child":"A short one")+(n("morning")&&n("evening")?", morning and bedtime":n("morning")?", for the morning":", for bedtime"):"None")+'</div>'+wvLink(wvCare()?"wvGo('care')":"wvCareSet(true)",wvCare()?"See them":"Add them")+'</div>'+
       (wvCare()?svyLabel("Must the morning list be done before school opens?")+wvTwo(svyPill(!s.wait,"wvStarSet('wait',false)","No"),svyPill(s.wait,"wvStarSet('wait',true)","Yes")):""));
     h+=wvMoreBox("star","Stars, or just check marks?",wvStarWords(),function(){ let t='<div style="margin-top:8px">'+wvTwo(svyPill(!s.marks,"wvStarSet('marks',false)","Stars"),svyPill(s.marks,"wvStarSet('marks',true)","Just check marks"))+'</div>'; if(s.marks) return t+wvP("They tick, and that\u2019s it. No stars, prizes or spins.");
       if(!wvHasShop()) t+=svyLabel("What can stars buy?")+wvChips(WV_BUY.map(function(b){ return wvChip(!!s.buy[b[0]],"wvStarBuy('"+b[0]+"')",b[1]+" "+b[2]+" \u00B7 "+b[3]); }))+'<div style="margin-top:8px">'+wvIn("wv-buy",s.own,"wvStarOwn(this.value)","Our own prize, for 50 stars")+'</div>'+wvP("Nothing is for sale until you tap it. Change a price any time.");
@@ -1238,20 +1238,40 @@ function wvMeHave(){ return Object.keys(kitMeals||{}).filter(function(id){ const
 function wvMeList(){ const m=wvMe(), have={}, out=[]; wvMeHave().forEach(function(id){ have[kitSlug(kitMeals[id].name)]=id; });
   const add=function(o){ const s=kitSlug(o.name); if(!s||out.some(function(x){ return kitSlug(x.name)===s; })) return; if(have[s]) o.id=have[s]; out.push(o); };
   m.own.forEach(function(n){ n=String(n).trim(); if(n) add({name:n}); }); Object.keys(m.ideas).forEach(function(i){ const d=WV_DINNERS[i]; add({name:d[0],idea:+i}); }); wvMeHave().forEach(function(id){ add({name:kitMeals[id].name,id:id}); }); return out; }
+// WVFOOD_START — foods someone can't have, dinner or supper, nights she won't cook (part 5; drawing 14). The foods are the Kitchen's own record and
+//   its own word-by-word check (KITAVOID), so what she says here is what every planner in the app goes by. It sorts recipes; it never promises a food is safe.
+function wvAv(){ const m=wvMe(); if(!m.av){ m.av={}; m.avOwn=""; m.none=false; try{ kitAvoidList().forEach(function(x){ if(x.k.indexOf("own:")===0) m.avOwn+=(m.avOwn?", ":"")+x.n; else m.av[x.k]=1; }); m.none=!!kitSettings.avoidNone; }catch(e){} } return m; }
+function wvAvTap(k){ const m=wvAv(); if(k==="none"){ m.none=!m.none; if(m.none){ m.av={}; m.avOwn=""; } } else { if(m.av[k]) delete m.av[k]; else m.av[k]=1; m.none=false; } wvAvIdeas(); wvDraw(); }
+function wvAvType(v){ const m=wvAv(); m.avOwn=String(v).slice(0,120); if(m.avOwn.trim()) m.none=false; wvAvIdeas(); }
+function wvAvList(){ const m=wvAv(), out=KIT_AV.filter(function(x){ return m.av[x[0]]; }).map(function(x){ return {k:x[0],n:x[1]}; }); m.avOwn.split(",").map(function(t){ return t.trim(); }).filter(Boolean).forEach(function(t){ const q=KIT_AV_SAME.filter(function(x){ return x[0].test(t); })[0]; (q?q[1].map(function(k){ return {k:k,n:KIT_AV.filter(function(x){ return x[0]===k; })[0][1]}; }):[{k:"own:"+kitSlug(t),n:t}]).forEach(function(o){ if(!out.some(function(x){ return x.k===o.k; })) out.push(o); }); }); return out; }
+function wvAvBad(i){ const L=wvAvList(), d=WV_DINNERS[i]; return L.length>0&&kitAvoidMeal({name:d[0],ing:d[2],steps:d[3]},L,true).no.length>0; }
+function wvAvAsk(i){ const L=wvAvList(), d=WV_DINNERS[i]; return L.length>0&&kitAvoidMeal({name:d[0],ing:d[2],steps:d[3]},L,true).ask.length>0; }
+function wvAvIdeas(){ const m=wvMe(); Object.keys(m.ideas).forEach(function(i){ if(wvAvBad(+i)) delete m.ideas[i]; }); m.week=null; }
+function wvWord(){ const m=wvMe(); return m.word||kitDinnerWord(); }
+function wvWordSet(w){ wvMe().word=w; wvDraw(); }
+function wvOutTap(iso){ const m=wvMe(); if(!m.out) m.out={}; if(m.out[iso]) delete m.out[iso]; else m.out[iso]=1; m.week=null; wvDraw(); }
+function wvFoodHtml(){ const m=wvAv(), n=WV_DINNERS.filter(function(d,i){ return wvAvBad(i); }).length; return svyLabel("Any food someone can\u2019t have?")+wvChips([wvChip(m.none,"wvAvTap('none')","None")].concat(KIT_AV.map(function(x){ return wvChip(!!m.av[x[0]],"wvAvTap('"+x[0]+"')",x[2]||x[1]); })))+'<div style="margin-top:8px">'+wvIn("wv-avown",m.avOwn,"wvAvType(this.value)","Another food")+'</div>'+
+  (wvAvList().length?wvP((n?"We took "+n+" idea"+(n===1?"":"s")+" off the list below. ":"")+"Every planner in the app leaves these out. Always read the label too."):""); }
+function wvSaveFood(S){ const m=wvAv(), L=wvAvList(), up={}, was=kitAvoidList(); L.forEach(function(x){ if(was.some(function(y){ return y.k===x.k; })) return; if(x.k.indexOf("own:")===0) up["avoidOwn/"+x.k.slice(4)]=x.n.charAt(0).toUpperCase()+x.n.slice(1); else up["avoid/"+x.k]=true; });
+  was.forEach(function(y){ if(!L.some(function(x){ return x.k===y.k; })) up[y.k.indexOf("own:")===0?"avoidOwn/"+y.k.slice(4):"avoid/"+y.k]=null; }); if(L.length&&kitSettings.avoidNone) up.avoidNone=null; if(!L.length&&m.none&&!kitSettings.avoidNone) up.avoidNone=Date.now();
+  if(Object.keys(up).length) kitAvoidSave(up); if(L.length) S.lines.push("Left out of every dinner idea: "+L.map(function(x){ return x.n.toLowerCase(); }).join(", ")); if(m.word&&m.word!==kitDinnerWord()) wvQuiet(function(){ kitDinnerWordSet(m.word); }); }
+// WVFOOD_END
 const WV_WD=[["Mon","Mon"],["Tue","Tue"],["Wed","Wed"],["Thu","Thu"],["Fri","Fri"],["Sat","Sat"],["Sun","Sun"]];
 WV_VIEW.meals=function(){
   const m=wvMe(), have=wvMeHave(), S=(typeof grStores==="function")?grStores():{}, shops=WV_SHOPS.concat(Object.keys(S).filter(function(s){ return S[s]&&S[s].name&&WV_SHOPS.indexOf(s)<0; }));
-  let h=svyH("What does your family eat?","Seven dinners is plenty. Names are fine for now.");
+  let h=svyH("What does your family eat?","Seven dinners is plenty. Names are fine for now.")+wvFoodHtml();
   if(have.length) h+=svyLabel("Already in the app")+wvBox('<div style="font-size:12.5px;color:#374151;line-height:1.6">'+have.slice(0,12).map(function(id){ return esc(kitMeals[id].name); }).join(" \u00B7 ")+(have.length>12?" and "+(have.length-12)+" more":"")+'</div>');
   h+=svyLabel("Type yours")+'<div style="display:grid;gap:8px;margin-top:8px">'+m.own.map(function(v,i){ return wvIn("wv-d"+i,v,"wvMeOwn("+i+",this.value)","A dinner you make"); }).join("")+'</div>'+wvLink("wvMeMore()","\uFF0B Another dinner");
-  h+=svyLabel("Or start from ideas")+wvP("These come with what to buy and how to make them. Check them for any food your family can\u2019t have.")+wvChips(WV_DINNERS.map(function(d,i){ return wvChip(!!m.ideas[i],"wvMeIdea("+i+")",d[1]+" "+esc(d[0])); }));
+  h+=svyLabel("Or start from ideas")+wvP("These come with what to buy and how to make them."+(WV_DINNERS.some(function(d,i){ return !wvAvBad(i)&&wvAvAsk(i); })?" A star means one thing in it can hide a food you leave out, so read that label.":""))+wvChips(WV_DINNERS.map(function(d,i){ return wvAvBad(i)?"":wvChip(!!m.ideas[i],"wvMeIdea("+i+")",d[1]+" "+esc(d[0])+(wvAvAsk(i)?" *":"")); }));
   h+=svyLabel("Where do you shop?")+wvChips(shops.map(function(s){ const c=GR_CHAINS.filter(function(x){ return x[0]===s; })[0]; return wvChip(!!m.shops[s],"wvMeShop('"+s+"')",esc(S[s]&&S[s].name||(c&&c[1])||s)); }))+'<div style="margin-top:8px">'+wvIn("wv-shop",m.shop,"wvMeOther(this.value)","Another store")+'</div>';
+  h+=svyLabel("Any night you won\u2019t cook this week?")+wvChips(kitFillNights().map(function(iso){ return wvChip(!!(m.out||{})[iso],"wvOutTap('"+iso+"')",pwDate(iso).toLocaleDateString("en-US",{weekday:"short"})); }));
+  h+=svyLabel("What do you call it?")+wvTwo(svyPill(wvWord()==="Dinner","wvWordSet('Dinner')","Dinner"),svyPill(wvWord()==="Supper","wvWordSet('Supper')","Supper"));
   h+=svyLabel("Shopping day")+wvChips(WV_WD.map(function(d){ return wvChip(m.day===wvMeDayKey(d[0]),"wvMeDay('"+wvMeDayKey(d[0])+"')",d[1]); }));
   return {top:"Meals",step:"1 of 2",body:h,back:wvBtn("wvGo('plan')","Back"),go:wvBtn("wvMeNext()","Fill my week",true)};
 };
 function wvMeDayKey(d){ return {Mon:"monday",Tue:"tuesday",Wed:"wednesday",Thu:"thursday",Fri:"friday",Sat:"saturday",Sun:"sunday"}[d]; }
 function wvMeNext(){ if(!wvMeList().length){ _wv.msg="Type a dinner or tap an idea first."; wvDraw(); return; } wvMeFill(); wvGo("mealweek"); }
-function wvMeFill(){ const m=wvMe(); if(m.week) return; const L=wvMeList(); m.week=kitFillNights().map(function(iso,i){ return {iso:iso,n:i<L.length?i:-1}; }); }   // each dinner once; the rest stay open
+function wvMeFill(){ const m=wvMe(); if(m.week) return; const L=wvMeList(); m.week=kitFillNights().filter(function(iso){ return !(m.out||{})[iso]; }).map(function(iso,i){ return {iso:iso,n:i<L.length?i:-1}; }); }   // each dinner once; the rest stay open
 function wvMeSwap(x){ const m=wvMe(), w=m.week[x], L=wvMeList(), used=m.week.filter(function(o,i){ return i!==x; }).map(function(o){ return o.n; }); let n=w.n; for(let i=0;i<=L.length;i++){ n=n+1>=L.length?-1:n+1; if(n===-1||used.indexOf(n)<0) break; }
   if(n===w.n||(n===-1&&w.n>=0&&used.length>=L.length-1&&m.week.length>1)){ const o=m.week[(x+1)%m.week.length], t=o.n; o.n=w.n; w.n=t; } else w.n=n; wvDraw(); }
 WV_VIEW.mealweek=function(){
@@ -1266,6 +1286,7 @@ function wvSaveMeals(S){
   L.forEach(function(d,i){ if(d.id) return; d.id="m"+(now+i).toString(36); const x=d.idea!=null?WV_DINNERS[d.idea]:null, r={name:d.name,ing:x?x[2]:"",steps:x?x[3]:"",ts:now+i}; if(x) r.emoji=x[1]; kitMeals[d.id]=r; up[d.id]=r; n++; });
   (m.week||[]).forEach(function(w){ const d=L[w.n]; if(!d||open.indexOf(w.iso)<0) return; kitPlan[w.iso]=Object.assign({},kitPlan[w.iso],{mid:d.id}); pl[w.iso+"/mid"]=d.id; nights++; });
   if(n){ kitMealsLSSave(); db.ref("kitchen/meals").update(up); } if(nights){ try{ HA_LS.setItem("ha_kit_plan",JSON.stringify(kitPlan)); }catch(e){} db.ref("kitchen/plan").update(pl); }
+  wvSaveFood(S); { const po={}; Object.keys(m.out||{}).forEach(function(iso){ if(open.indexOf(iso)<0) return; kitPlan[iso]=Object.assign({},kitPlan[iso],{d:Object.assign({},(kitPlan[iso]||{}).d,{out:true})}); po[iso+"/d/out"]=true; }); if(Object.keys(po).length){ try{ HA_LS.setItem("ha_kit_plan",JSON.stringify(kitPlan)); }catch(e){} db.ref("kitchen/plan").update(po); S.lines.push(Object.keys(po).length+" night"+(Object.keys(po).length===1?"":"s")+" off from cooking"); } }
   const have=grStores(); let sn=0; Object.keys(m.shops).forEach(function(s){ const c=GR_CHAINS.filter(function(x){ return x[0]===s; })[0]; if(c&&!have[s]){ grStorePut(s,{name:c[1],color:c[2],ts:now}); sn++; } }); if(m.shop.trim()){ grStorePut("c"+now.toString(36),{name:m.shop.trim(),color:"#475569",ts:now}); sn++; }
   wvQuiet(function(){ if(m.day&&m.day!==kitSettings.orderDay) kitSetOrderDay(m.day); });
   if(n) S.lines.push(n+" dinner"+(n===1?"":"s")+" in your kitchen"); if(nights) S.lines.push(nights+" night"+(nights===1?"":"s")+" planned"); if(sn) S.lines.push(sn+" store"+(sn===1?"":"s")+" on your shopping list"); if(m.day) S.lines.push("Shopping day: "+m.day.charAt(0).toUpperCase()+m.day.slice(1)); if(!S.lines.length) S.lines.push("Nothing new to save"); _wv.me=null; wvFinish(S,"meals");
