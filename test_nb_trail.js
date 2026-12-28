@@ -52,6 +52,22 @@ Object.keys(GR).forEach(k => [{}, { full: true, name: "Maximiliana" }, { bare: t
   t(w + ": answers are not on the child's page", !/Answers for/.test(out.student) && /Answers for/.test(out.parent));
   t(w + ": nothing new to save", Object.keys(out).sort().join() === Object.keys(plain).sort().join(), Object.keys(out).join());
 }));
+// the word problem and the day's math fit the grade, and a day never asks the same sum twice
+{ const up = (L, x) => L.map((c, i) => Object.assign(card(c[0], c[1], c[2], i), x)), nrm = s => s.replace(/[−–]/g, "-").replace(/[\s=]/g, "");
+  const HARD = [["Before Algebra", "Solve 3x + 4 = 19", "x = 5"], ["Before Algebra", "What is 4(b + 2) when b = 3?", "20"], ["Before Algebra", "Solve 5n + 10 = 45", "n = 7"], ["Ratios and Percents", "30 is 75% of what number?", "40"], ["Negative Numbers", "Start at −3 and go down 4: where do you land?", "−7"], ["Math Facts", "25% of 80", "20"], ["Math Facts", "75% of 200", "150"], ["Math Facts", "12²", "144"], ["Multiply and Divide", "12 × 8", "96"], ["Multiply and Divide", "63 ÷ 9", "7"], ["Math Facts", "7+5", "12"]];
+  const EASY = [["7+5", "12"], ["12-5", "7"], ["9+4", "13"], ["15-8", "7"], ["3+9", "12"], ["8+6", "14"], ["11-4", "7"]].map(c => ["Math Facts", c[0], c[1]]);
+  const KIND = { 1: /in all|are left/, 2: /in all|are left/, 3: /share|in all/, 4: /use|more/, 5: /%|boxes/, 6: /%|boxes/, 7: /equation|% off/, 8: /equation|% off/ };
+  Object.keys(BAND).forEach(k => { const g = +k.slice(1), items = up(g < 3 ? EASY : HARD), all = [];
+    [18, 19, 20, 21].forEach(wk => { const o = N.generate(k, ctx(k, { ctx: { masteryItems: items, weekNum: "week" + wk, nbDesign: { design: "trail", fav: "sharks" } } })), q = days(o.student);
+      DN.forEach(d => { const S = (/k-story"[^>]*>([\s\S]*?)<div class="tdraw/.exec(q[d]) || ["", ""])[1], T = text(S); if (T) all.push(T);
+        if (T && g > 2) t(k + " the story is at the grade: " + T.slice(0, 60), KIND[g].test(T) && !(g > 3 && /how many \w+ do they have in all/.test(T)));
+        const body = nrm(q[d].replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "|").replace(/&nbsp;/g, "")); items.forEach(c => { const x = nrm(c.prompt).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), hits = (body.match(new RegExp("(^|[^\\d])" + x + "(?!\\d)", "g")) || []).length; if (hits > 1) t(k + " week " + wk + " " + d + ": " + c.prompt + " is asked once", false, String(hits)); });
+        if (g > 2) t(k + " week " + wk + " " + d + ": math from the drills", /k-math/.test(q[d])); });
+      if (g > 6) t(k + ": 7 + 5 is not asked of an older child", !/7\+5(?!\d)/.test(nrm(text(Object.values(q).join(" "))))); });
+    t(k + ": the stories change", new Set(all).size >= Math.min(4, all.length), all.length + " stories, " + new Set(all).size + " different"); });
+  // every answer in the guide is worked out again from its own words
+  const W0 = N.generate("g7", ctx("g7", { ctx: { masteryItems: up(HARD), nbDesign: { design: "trail", fav: "sharks" } } })).parent, hows = [...W0.matchAll(/(\d+) visits \((\d+)v \+ (\d+) = (\d+)\)/g)], price = [...W0.matchAll(/\$(\d+) \((\d+) − (\d+) is (\d+), then times (\d)\)/g)];
+  t("7th: equation answers are right", hows.length > 0 && hows.every(m => +m[1] * +m[2] + +m[3] === +m[4])); t("7th: sale answers are right", price.length > 0 && price.every(m => m[2] - m[3] === +m[4] && m[4] * m[5] === +m[1])); }
 // every favorite, both ages; colors; save ink; a child's own notebook
 const T = N.trail; t("the test can see the favorites", !!T && T.favs.length >= 10);
 if (T) { T.favs.forEach(F => { t(F.key + ": a name for every stop, both ages", F.y.length === 14 && F.o.length === 14 && F.y.concat(F.o).every(x => x && x.length < 28), F.y.concat(F.o).filter(x => x.length > 27).join()); ["gPK", "g2", "g5"].forEach(k => { const h = N.generate(k, ctx(k, des(F.key))).student; t(F.key + " " + k, h.includes('class="page trl') && !/undefined|NaN/.test(h.slice(h.indexOf("<body"))), (/.{40}(undefined|NaN).{20}/.exec(h.slice(h.indexOf("<body"))) || [""])[0]); }); });

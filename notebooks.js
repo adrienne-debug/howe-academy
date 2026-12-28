@@ -27213,22 +27213,38 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return String(s).replace(/\{(\w+)\}/g, function (m, k) { return by[k]; });
   }
   function trlFix(d, n) { var L = TRL_FIX[d.grade] || TRL_FIX[d.grade - 1], t = L[n % L.length], k = n + Math.floor(n / L.length); return { q: trlSay(t[0], d, k), a: trlSay(t[1], d, k), n: t[2] }; }
-  // a number card as a story: { q, a } or null (no card fits)
+  // the numbers of a card or a page, all written one way: "7+5", "7 + 5 =" and "7 + 5" are the same question
+  function trlSum(t) { return String(t).replace(/[\u2212–]/g, "-").replace(/[x*]/g, "×").replace(/[\s=]/g, ""); }
+  function trlAsks(page, q) { var x = trlSum(trlEsc(q)), p = trlSum(page), at = -1; while (x && (at = p.indexOf(x, at + 1)) >= 0) if (!/\d/.test(p.charAt(at - 1)) && !/\d/.test(p.charAt(at + x.length))) return true; return false; }
+  // a story from the child's own number cards: { q, a } or null (no card fits). The cards give the numbers, the grade gives the thinking:
+  // 1st and 2nd one step, 3rd one step with × or ÷, 4th two steps, 5th and 6th three steps or a percent, 7th and 8th an equation to
+  // write and solve or a percent of a price. A percent is asked only of a child with percent cards.
   function trlStory(d, ctx, n, page) {
-    var out = [], RX = /^\s*(\d{1,3})\s*([+\-−–×x*÷\/])\s*(\d{1,3})\s*=?\s*\??\s*$/;
+    var add = [], times = [], pct = [], eq = [], lv = d.grade < 3 ? 1 : d.grade < 4 ? 2 : d.grade < 5 ? 3 : d.grade < 7 ? 4 : 5, seen = {};
     ((ctx && ctx.masteryItems) || []).forEach(function (it) {
       if (!it || (it.status && it.status !== "active")) return;
-      var m = RX.exec(String(it.prompt == null ? "" : it.prompt)); if (!m) return;
-      var a = +m[1], c = +m[3], op = m[2]; if (a < 2 || c < 2) return;
-      if (page.indexOf(trlEsc(String(it.prompt).trim())) >= 0) return;
-      if (op === "+") out.push({ q: "{B} has " + a + " {food}. Then {B} finds " + c + " more. How many {food} in all?", a: a + c, w: "{food}" });
-      else if (/[\-−–]/.test(op)) { if (a - c > 0) out.push({ q: "There are " + a + " {food} at {place}. {B} takes " + c + ". How many {food} are left?", a: a - c, w: "{food}" }); }
-      else if (/[÷\/]/.test(op)) { if (a % c === 0) out.push({ q: c + " {many} share " + a + " {food}. Each one gets the same number. How many {food} does each one get?", a: a / c, w: "{food}", x: 1 }); }
-      else out.push({ q: a + " {many} have " + c + " {food} each. How many {food} do they have in all?", a: a * c, w: "{food}", x: 1 });
+      var q = String(it.prompt == null ? "" : it.prompt).trim(), m = /^(\d{1,4})\s*([+\-−–×x*÷\/])\s*(\d{1,3})\s*=?\s*\??$/.exec(q); if (seen[q] || trlAsks(page, q)) return; seen[q] = 1;
+      if (m) { var a = +m[1], c = +m[3], op = m[2]; if (a < 2 || c < 2) return; if (op === "+") add.push([a, c, 1]); else if (/[\-−–]/.test(op)) { if (a - c > 0) add.push([a, c, 0]); } else if (/[÷\/]/.test(op)) { if (a % c === 0 && a / c > 1) times.push([c, a / c, 0]); } else times.push([Math.min(a, c), Math.max(a, c), 1]); }
+      else if ((m = /^(\d{1,2})% of (\d{2,3})$/.exec(q)) && m[1] * m[2] % 100 === 0) pct.push([+m[1], +m[2]]);
+      else if ((m = /^Solve (\d{1,2})[a-z] \+ (\d{1,2}) = (\d{1,3})$/.exec(q)) && +m[1] > 1 && (m[3] - m[2]) % m[1] === 0) eq.push([+m[1], (m[3] - m[2]) / m[1], +m[2]]);
     });
-    var hard = d.grade > 2 ? out.filter(function (x) { return x.x; }) : []; if (hard.length) out = hard;   // 3rd grade and up: a times or sharing story first
+    var out = [], w = "{food}", e = 2 + n % 4, put = function (q, a, u, how) { out.push({ q: q, a: a, w: u == null ? w : u, how: how || "" }); };
+    var hard = lv > 1 && (times.length || pct.length || eq.length);
+    if (!hard) add.forEach(function (x) { var a = x[0], c = x[1];
+      if (lv > 2) { if (x[2]) put("There are " + a + " {food} at {place} and " + c + " more at {away}. {B} uses " + e + " of them. How many are left?", a + c - e, w, a + " + " + c + " − " + e); else put("{B} had " + a + " {food}, used " + c + ", then found " + (e * 5) + " more. How many are there now?", a - c + e * 5, w, a + " − " + c + " + " + e * 5); }
+      else if (x[2]) put("{B} has " + a + " {food}. Then {B} finds " + c + " more. How many {food} in all?", a + c); else put("There are " + a + " {food} at {place}. {B} takes " + c + ". How many {food} are left?", a - c); });
+    else if (lv === 2) times.forEach(function (x) { var a = x[0], c = x[1]; if (x[2]) put(a + " {many} have " + c + " {food} each. How many {food} do they have in all?", a * c); else put(a + " {many} share " + a * c + " {food}. Each one gets the same number. How many {food} does each one get?", c); });
+    else if (lv === 3) times.forEach(function (x) { var a = x[0], c = x[1], t = a * c; if (x[2]) put(a + " {many} have " + c + " {food} each. They use " + (e + 3) + " of the {food}. How many are left?", t - e - 3, w, a + " × " + c + " − " + (e + 3)); else put(a + " {many} share " + t + " {food} evenly. Then each one finds " + e + " more. How many does each one have now?", c + e, w, t + " ÷ " + a + " + " + e); });
+    else {
+      pct.forEach(function (x) { var p = x[0], k = x[1], part = p * k / 100;
+        if (lv === 4) put("The {one} club has " + k + " {food}. They use " + p + "% on Monday. How many are left?", k - part, w, p + "% of " + k + " is " + part + ", then " + k + " − " + part);
+        else put("A {one} club jacket costs $" + k + ". It goes on sale for " + p + "% off. How much do " + (2 + n % 2) + " jackets cost on sale?", "$" + (k - part) * (2 + n % 2), "", k + " − " + part + " is " + (k - part) + ", then times " + (2 + n % 2)); });
+      if (lv === 5) eq.concat(times.map(function (x) { return [x[1], x[0], 5 + n % 4]; })).forEach(function (x) { put("The {one} club costs $" + x[2] + " to join and $" + x[0] + " for each visit. {B}’s family paid $" + (x[0] * x[1] + x[2]) + " in all. Write an equation for the number of visits. Then solve it.", x[1] + " visits", "", x[0] + "v + " + x[2] + " = " + (x[0] * x[1] + x[2])); });
+      else times.forEach(function (x) { var t = x[0] * x[1] * 3, b = 10; put(x[0] + " {many} need " + x[1] + " {food} each day. The {food} come in boxes of " + b + ". How many boxes will they open to last 3 days?", Math.ceil(t / b) + " boxes", "", x[0] + " × " + x[1] + " × 3 = " + t + ", and " + t + " ÷ " + b + " rounds up"); });
+      if (pct.length && out.length > pct.length) { var A = out.slice(0, pct.length), T = out.slice(pct.length); out = []; for (var i = 0; i < Math.max(A.length, T.length) * 2; i++) out.push(i % 2 ? T[(i >> 1) % T.length] : A[(i >> 1) % A.length]); }   // a percent one day, the other kind the next
+    }
     if (!out.length) return null;
-    var s = out[n % out.length]; return { q: trlSay(s.q, d, n), a: s.a + " " + trlSay(s.w, d, n) };
+    var s = out[n % out.length]; return { q: trlSay(s.q, d, n), a: s.a + (s.w ? " " + trlSay(s.w, d, n) : "") + (s.how ? " (" + s.how + ")" : "") };
   }
   // ── the parts a child's own notebook has every day and the ready-made one did not ── (Adrienne 2026-12-28: "maybe there's things
   // missing, like some of the calendar practice that was for Lucy … Is everything in there that's supposed to be in there?").
@@ -27237,15 +27253,20 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // that is on: the calendar asks what the Calendar Path has reached (calStage), the sums are the child's own cards, and the
   // sound is one their phonics book has taught (ctx.loe); none of those = that part is not there.
   function trlTrace(t, px) { return FONTS_OK ? '<div class="tntx" style="font-size:' + px + 'px;">' + trlEsc(dotted(t)) + '</div>' : ""; }
-  function trlParts(d, ctx, day, n) {
+  function trlParts(d, ctx, day, n, page) {
     var out = [], key = day.toLowerCase(), G = (ctx && ctx.weekData) || {}; if (Array.isArray(G)) G = G[0] || {};
+    if (d.grade > 6 && day && typeof ltmWeek === "function" && typeof ltmCard === "function" && !/Today.s math/.test(page)) {   // 7th and 8th: math from the child's own cards every day, as the 3rd to 6th grade notebooks have
+      var deep = ((ctx && ctx.masteryItems) || []).filter(function (it) { return !it || it.recentMiss || !/^\s*\d{1,2}\s*[+\-−]\s*\d{1,2}\s*$/.test(it.prompt); }), W = ltmWeek(Object.assign({}, ctx, { masteryItems: deep }), d.days, Math.max(1, d.n)), L = ((W || {})[key] || []).filter(function (c) { return !trlAsks(page, c.q); });
+      var wk = d.days.reduce(function (o, k) { return o.concat((W || {})[k] || []); }, []); if (W && L.length < 3) { var more = ltmPool({ masteryItems: deep }).filter(function (c) { return !trlAsks(page, c.q) && !wk.some(function (w) { return w.q === c.q; }); }); if (more.length) L = L.concat(more[n % more.length]); }   // one the page already asks gives its place to another
+      if (L.length) { out.push(trlCard(ltmCard(lbLv("7-8"), L))); d.extra.push([day, d.names.math, L.map(function (c, i) { return (i + 1) + ". " + c.a; }).join(" \u00a0 ")]); }
+    }
     if (d.pk || d.grade > 2 || !day) return out;
     var dt = String((G.dates || {})[key] || ""), mon = monthFromDate(dt);
     if (mon) out.push({ k: "cal", day: day, date: dt.replace(/,\s*\d{4}\s*$/, "") + ", " + nbDayYear(dt), month: mon, S: calStage(ctx) });
     // three of the child's own adding and taking-away cards a day: the ones being learned or missed lately first, the rest in turn
-    var pool = (typeof ltmPool === "function" ? ltmPool(ctx || {}) : []).filter(function (c) { var m = /^\s*(\d{1,3})\s*([+\-−–])\s*(\d{1,3})\s*=?\s*$/.exec(c.q); return m && (m[2] === "+" || +m[1] >= +m[3]); });
+    var pool = (typeof ltmPool === "function" ? ltmPool(ctx || {}) : []).filter(function (c) { var m = /^\s*(\d{1,3})\s*([+\-−–])\s*(\d{1,3})\s*=?\s*$/.exec(c.q); return m && !trlAsks(page, c.q) && (m[2] === "+" || +m[1] >= +m[3]); });
     var turn = function (L, k) { return L.length ? [L[(n * k) % L.length]].concat(k > 1 ? [L[(n * k + 1) % L.length]] : []) : []; }, first = pool.filter(function (c) { return c.rank < 2; }), rest = pool.filter(function (c) { return c.rank === 2; }), list = [];
-    turn(first, 2).concat(turn(rest, 2), turn(first, 2)).forEach(function (c) { if (list.length < 3 && list.indexOf(c) < 0) list.push(c); });
+    turn(first, 2).concat(turn(rest, 2), turn(first, 2), rest.slice(n % (rest.length || 1)), rest).forEach(function (c) { if (list.length < 3 && list.indexOf(c) < 0) list.push(c); });
     if (list.length) { var m = list.map(function (c) { return /(\d+)\s*([+\-−–])\s*(\d+)/.exec(c.q); }), big = m.reduce(function (a, x) { return Math.max(a, +x[1], x[2] === "+" ? +x[1] + +x[3] : 0); }, 0), add = m.filter(function (x) { return x[2] === "+" && +x[1] <= 10 && +x[3] <= 10; })[0];
       out.push({ k: "sums", m: m, line: big <= 20, frame: d.grade < 2 && add ? [+add[1], +add[3]] : null }); d.extra.push([day, d.names.math, m.map(function (x) { return x[1] + " " + (x[2] === "+" ? "+" : "−") + " " + x[3] + " = " + (x[2] === "+" ? +x[1] + +x[3] : +x[1] - +x[3]); }).join(", ")]); }
     var ph = typeof luPhonoWeek === "function" ? luPhonoWeek(ctx && ctx.loe, d.days.length) : null, x = ph && ph[d.days.indexOf(key)];
@@ -27367,7 +27388,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function trlTall(c, d, w) {
     var S = d.S, cw = w - (d.young ? 50 : 30), lh = S.ty * 1.38, rows = function (t, ty, x) { return Math.max(1, Math.ceil(String(t).length * (ty || S.ty) * 0.5 / (x || cw))); }, hd = d.young ? S.ty + 23 : 40, t = trlText(c.b || ""), n;
     if (c.k === "feel") return 78; if (c.k === "goal") return hd + 36;
-    if (c.k === "math") return hd + trlSplit(c.b).length * (S.gap ? 37 : 37) + 8; if (c.k === "cal") return hd + 36 + (d.grade < 2 ? 46 : S.line + 6) + 70; if (c.k === "sums") return hd + 46 + (c.line ? 50 : 0) + (c.frame && c.line ? 4 : 0); if (c.k === "sound") return hd + 34 * rows(c.x.words.slice(0, 5).join("   ") + "   ", S.ty) + 2 * lh + (S.gap > 24 ? 60 : 38);
+    if (c.k === "math") return hd + trlSplit(c.b).reduce(function (a, r) { var q = trlText(r).length * S.ty * 0.5; return a + (q + 110 < cw ? 37 : 32 + rows(trlText(r)) * lh); }, 0) + 8; if (c.k === "cal") return hd + 36 + (d.grade < 2 ? 46 : S.line + 6) + 70; if (c.k === "sums") return hd + 46 + (c.line ? 50 : 0) + (c.frame && c.line ? 4 : 0); if (c.k === "sound") return hd + 34 * rows(c.x.words.slice(0, 5).join("   ") + "   ", S.ty) + 2 * lh + (S.gap > 24 ? 60 : 38);
     if (c.k === "look") return (d.grade === 3 ? 16 : 0) + hd + trlSplit(c.b).reduce(function (a, r) { var q = trlText(r).length * S.ty * 0.5, one = q + 130 < cw; return a + (one ? (S.gap && w > 500 ? S.line : 32) : 32 + rows(trlText(r)) * lh); }, 0);
     if (c.k === "puzzle" || c.k === "number") return (d.young ? d.grade > 2 ? 12 : /class="rs-grid/.test(c.b) ? 30 : 0 : -18) + hd + (/class="rs-grid/.test(c.b) ? 124 + rows(trlText((/<span class="rs-ask">.*?<\/span>/.exec(c.b) || [""])[0]), S.ty, cw - 74) * lh + (/rs-say/.test(c.b) ? 40 : 0) : /<svg/.test(c.b) ? 130 : rows(t, S.ty) * lh + 62);
     if (c.k === "jobs") { var J = trlJobRows(c), H = 0, q = Math.ceil(J.length / 2) || 1; for (n = 0; n < q; n++) H += [J[n], J[n + q]].some(function (x) { return x && trlText(x).length * S.sm * 0.52 > cw / 2 - 118; }) ? 40 : 26; return hd + H; }
@@ -27426,16 +27447,17 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var top = parts.slice(0, at).join(""), day = (/^(\w+day)/.exec(label) || /(\w+day)\s*$/.exec(label) || ["", ""])[1], dt = /([A-Z][a-z]+ \d{1,2})(?:, \d{4})?/.exec(trlText(top).replace(/^.*?day/, "")), wk = /Week \w+/.exec(trlText(top));
     var F = d.fav, y = d.young, S = d.S, cards = trlCards(trlInner(parts[at])), W = y ? 684 : 726, HF = y ? 335 : 356;
     var pick = function (k) { return cards.filter(function (c) { return k.indexOf(c.k) >= 0; }); }, start = pick(["feel", "goal"]), end = pick(["end"]), jobs = pick(["jobs"]), mid = cards.filter(function (c) { return ["feel", "goal", "end", "jobs"].indexOf(c.k) < 0; });
-    var n = d.n * 5 + Math.max(0, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].indexOf(day)), own = trlParts(d, ctx, day, n), math = mid.some(function (c) { return c.k === "math"; });
+    var n = d.n * 5 + Math.max(0, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].indexOf(day)), own = trlParts(d, ctx, day, n, pg), long = false, math = own.concat(mid).some(function (c) { return c.k === "math"; });
+    own.concat(mid).forEach(function (c) { if (c.k === "math") long = trlSplit(c.b).some(function (r) { return trlText(r).length > (y ? 20 : 24); }); });   // a question in words needs the whole width
     // two at a time, in the order the notebook has them; a box that needs the whole width gets it
-    var full = function (c) { return c.k === "learn" || (c.k === "look" && !math) || (c.k === "other" && trlText(c.b).length > 260) || c.k === "cal" || c.k === "sums"; }, rows = [], half = [];
+    var full = function (c) { return c.k === "learn" || (c.k === "math" && long) || (c.k === "look" && (!math || long)) || (c.k === "other" && trlText(c.b).length > 260) || c.k === "cal" || c.k === "sums"; }, rows = [], half = [];
     start.forEach(function (c) { rows.push([c]); });
     own.concat(mid).forEach(function (c) { if (full(c)) rows.push([c]); else half.push(c); });
     if (half.length % 2 && half[half.length - 1].k === "look") { rows.push([half.pop()]); }
     for (var i = 0; i < half.length; i += 2) rows.push(half.slice(i, i + 2));
     var cell = function (c, r) { return trlTall(c, d, r.length > 1 ? (r[0].k === "math" && r[1].k === "look" ? (c.k === "math" ? W * 0.36 : W * 0.62) : HF) : W); };
     var tall = function (r) { return Math.max.apply(null, r.map(function (c) { return cell(c, r); })); }, sum = function (rs, gap) { return rs.reduce(function (a, r) { return a + tall(r) + gap; }, 0); };
-    var story = { k: "story" }, st = trlStory(d, ctx, n, pg + own.map(function (c) { return c.m ? c.m.map(function (x) { return x[0]; }).join(" ") : ""; }).join(" ")), fx = trlFix(d, n), fix = { k: "fix", q: fx.q, n: fx.n }, add = [], had = mid.some(function (c) { return c.k === "lang"; }); if (st) story.q = st.q;
+    var story = { k: "story" }, st = trlStory(d, ctx, n, pg + own.map(function (c) { return c.m ? c.m.map(function (x) { return x[0]; }).join("|") : c.k === "math" ? c.b : ""; }).join("|")), fx = trlFix(d, n), fix = { k: "fix", q: fx.q, n: fx.n }, add = [], had = mid.some(function (c) { return c.k === "lang"; }); if (st) story.q = st.q;
     var use = function (c) { add.push(c === fix ? ["fix", fx.a] : ["story", st.a]); if (c === fix) had = true; else st = null; return c; };
     var one = rows.filter(function (r) { return r.length === 1 && half.indexOf(r[0]) >= 0; })[0];
     if (one && st) one.push(use(story)); else if (one && !had) one.push(use(fix));
