@@ -37,13 +37,13 @@ const HOUSE = [
    ""],
   ["+(typeof lgKalFoot===\"function\"?lgKalFoot(kid,x.D):'')/* CHECKALL */",
    ""],
-  ["un-tick it\"/* CHECKALL */",
-   "a mistake\""],
+  ["It was a mistake\"/* CHECKALL */",
+   "Just a mistake\""],
   ["✗ \"'+esc(R.lab)+'\" wasn\\'t done?</b>'+lgKalStart(R,js)/* CHECKALL */",
    "↩ Send back \"'+esc(R.lab)+'\"?</b>'"],
   ["'+(x.a===\"w\"?\"lgKalW\":\"lgSendBack\")/* CHECKALL */+'",
    "lgSendBack"],
-  ["It was a mistake\"/* CHECKALL */,\"The tick stays and nothing changes.",
+  ["Never mind\"/* CHECKALL */,\"The tick stays and nothing changes.",
    "Cancel\",\""],
   ["✗ Not done\"/* CHECKALL */",
    "↩ Send back\""],
@@ -55,5 +55,5 @@ function undo(s, pairs, what) { const ec = /^\/\/ EARNCHECK_START/m.test(s); pai
 function out(s) { const a = s.indexOf(A), b = s.indexOf(B); if (a < 0) return s; if (b < a || s.indexOf(A, a + 1) >= 0) throw new Error("check_all_out: the block"); return undo(s.slice(0, a) + s.slice(b + B.length), INDEX, "index.html"); }
 function outHouse(s) { const A = "// LGKAL_START", B = "// LGKAL_END\n", a = s.indexOf(A), b = s.indexOf(B); if (a < 0) return s; if (b < a) throw new Error("check_all_out: the house.js block"); return undo(s.slice(0, a) + s.slice(b + B.length), HOUSE, "house.js"); }
 // A drawn ledger without its ✓ Check all / ✓ Done / 🌅 buttons, "Mom ticked" and ✗ Not done's new words (back to ↩ Send back), for tests that read a row's own words (test_check_all.js checks them)
-function unDraw(h) { return String(h).replace(/<span style="float:right"><button onclick="event\.stopPropagation\(\);kalAll[^]*?<\/span>/g, "").replace(/<button onclick="(event\.stopPropagation\(\);)?kalO(ne|kOne)\([^"]*"[^>]*>✓ (Done|OK)<\/button>/g, "").replace(/<span [^>]*>(Mom|Dad) (ticked|checked)<\/span>/g, "").replace(/<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgKalW\([^"]*'c'\)[^]*?<\/span><\/div>/g, "").replace(/lgKalW\(([^"]*'w'\))/g, "lgSendBack($1").replace(/✗ Not done<\/button>/g, "↩ Send back</button>").replace(/Just un-tick it/g, "Just a mistake").replace(/just un-ticked/g, "just a mistake").replace(/ title="The tick stays and nothing changes\."/g, "").replace(/>It was a mistake<\/button>/g, ">Cancel</button>").replace(/<b>✗ "([^<]*)" wasn't done\?<\/b>/g, "<b>↩ Send back \"$1\"?</b>").replace(/<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgKalW\([^"]*'c'\)[^]*?<\/span><\/div>/g, "").replace(/lgKalW\(([^"]*'w'\))/g, "lgSendBack($1").replace(/✗ Not done<\/button>/g, "↩ Send back</button>").replace(/Just un-tick it/g, "Just a mistake").replace(/just un-ticked/g, "just a mistake").replace(/ title="The tick stays and nothing changes\."/g, "").replace(/>It was a mistake<\/button>/g, ">Cancel</button>").replace(/<b>✗ "([^<]*)" wasn't done\?<\/b>/g, "<b>↩ Send back \"$1\"?</b>").replace(/<div style="margin-top:12px"><button onclick="lgClose\(\);boardStatPop[^]*?<\/button><\/div>/g, ""); }
+function unDraw(h) { return String(h).replace(/<span style="float:right"><button onclick="event\.stopPropagation\(\);kalAll[^]*?<\/span>/g, "").replace(/<button onclick="(event\.stopPropagation\(\);)?kalO(ne|kOne)\([^"]*"[^>]*>✓ (Done|OK)<\/button>/g, "").replace(/<span [^>]*>(Mom|Dad) (ticked|checked)<\/span>/g, "").replace(/<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgKalW\([^"]*'c'\)[^]*?<\/span><\/div>/g, "").replace(/lgKalW\(([^"]*'w'\))/g, "lgSendBack($1").replace(/✗ Not done<\/button>/g, "↩ Send back</button>").replace(/>It was a mistake<\/button>/g, ">Just a mistake</button>").replace(/just un-ticked/g, "just a mistake").replace(/ title="The tick stays and nothing changes\."/g, "").replace(/>Never mind<\/button>/g, ">Cancel</button>").replace(/<b>✗ "([^<]*)" wasn't done\?<\/b>/g, "<b>↩ Send back \"$1\"?</b>").replace(/<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><button onclick="lgKalW\([^"]*'c'\)[^]*?<\/span><\/div>/g, "").replace(/lgKalW\(([^"]*'w'\))/g, "lgSendBack($1").replace(/✗ Not done<\/button>/g, "↩ Send back</button>").replace(/>It was a mistake<\/button>/g, ">Just a mistake</button>").replace(/just un-ticked/g, "just a mistake").replace(/ title="The tick stays and nothing changes\."/g, "").replace(/>Never mind<\/button>/g, ">Cancel</button>").replace(/<b>✗ "([^<]*)" wasn't done\?<\/b>/g, "<b>↩ Send back \"$1\"?</b>").replace(/<div style="margin-top:12px"><button onclick="lgClose\(\);boardStatPop[^]*?<\/button><\/div>/g, ""); }
 module.exports = { unDraw, out, outHouse, controlChain: "2026-12-27" };
