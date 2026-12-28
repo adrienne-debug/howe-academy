@@ -1877,6 +1877,21 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
 - A new drawing: draw a mark as a shape. An emoji in a drawing's `<text>` now stays put, but it also stays an emoji in print.
 - The real-page part of the test needs Playwright; without it that part is skipped and the stand-in page check still runs.
 
+## LNSELFCHECK
+☑ The 6th-grade notebook's Skill self-check lists every subject of the day (Adrienne, 2026-12-28: "it's kind of pointless that it
+doesn't have … all his subjects on the bottom at the subject thing. So either we take it out or we find a way to fit everything in").
+
+- One block right before `generateLincoln`. It wraps `lnDailyPage` and `lnEndOfWeekPage`; the templates are unchanged.
+- Before: `lnSkillSubjects` counted only cards with a paper picture and kept the week's six most common, the same on every day.
+- Daily page: the names in "Today's subjects", same order, in three short columns across the page. The close's three cards (how
+  school felt, look back on today, grateful) stand side by side above it. Spare room turns into lines to write on.
+- End of week page: every subject of the week once.
+- Row height goes 30, 26, 22, 18, 15px as the day fills, and 4px less on a day with the pages-to-do strip.
+- LOOKBACK still finds the grateful lines (their markup is unchanged).
+- Seen in a real browser: up to 20 subjects, and 16 with the strip and the look back box over 36 weeks. Nothing cut.
+- The ready-made notebooks' End of week check still stops at 6 (1st–2nd) or 8 subjects (`lbWkSkills`); not changed here.
+- Tests: `test_ln_selfcheck.js`. Older tests take it out with `test_fixtures/ln_selfcheck_out.js`.
+
 ## FIRSTFILL
 ✍️ A first-week unit page is worth a child's time (Adrienne 2026-12-26: "5th to 6th what do we need to do to get it higher",
 "lets get new families higher"; row 9 of the walk as a brand-new 5th–6th family). notebooks.js, right after NB_GEOVOL. Test:
@@ -1910,6 +1925,22 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
   - The slot takes the room the page's own boxes leave, and container queries on the page hide Tell about it, then Draw
     it, then Find it when the real page is short of room, so no estimate of heights is needed and nothing can run off.
   - A new kind of box on one of those pages: add its row to the page's table. A new weekly page of boxes: one `ffWrap`.
+
+## LOOKBACK
+🔁 The daily "Look back" box (Adrienne 2026-12-27: "more of a spiral type review ... where that means things are still coming in fresh for kids as well?"; "Build this mix"). Block `LOOKBACK` in notebooks.js, right under MISSBACK. It wraps the four daily page builders, the parent guide pages and `generate`.
+- How many a day: 2 in 1st to 2nd, 3 in 3rd to 4th, 4 from 5th up. Pre-K, K and Short practice: none.
+- Which: missed first (MISSBACK's `mbScore`), then recent (tier weekly or sooner) and older. Different subjects on a day, no card twice in a week. `lbkAsk` turns a card into a printed question, or null when it needs its picture or has no written back.
+- It takes the place of two grateful lines (and yesterday's word on the 6th grade page, some writing lines on a library page). No page is added. Lincoln: two long answers a day at most, because his full day is the tightest page.
+- Answers: the guide only. No cards, `ctx.lookBack === false`, Short practice: byte for byte as before.
+- Tests: `test_look_back.js`; `test_fixtures/look_back_out.js` takes this and NBPAPER out for older tests.
+
+## NBPAPER
+📄 "Look back" on the 🎛 Customize card (index.html, block `NBPAPER`): From the drills · No drills · Off. For her "if someone's not using drills, there needs to be a button that will then send a few review".
+- No drills: each notebook week takes the next 3 cards a deck (the child's cards, then the card bank), and they are up again 1, 3, 7 and 15 notebook weeks later. The builder is handed a copy; `mastery/<kid>` is never written by it. A stage whose cards have all had their week goes to `saAfterDrill`, so Mom's own switch and the ready rule hold.
+- Saved: `notebookSettings/<kid>/lookBack` = "paper" | "off", and `notebookSettings/<kid>/paper` = {weeks, seen, hard}, one targeted update the first time a week is printed, saved as a PDF or sent. A reprint writes nothing.
+- "What was hard?": one tap on a subject; that week's cards of it come back for three notebooks.
+- The guide gets one page, "New cards this week", because no drill shows them.
+- Test: `test_nb_paper.js`.
 
 ## MISSBACK
 
