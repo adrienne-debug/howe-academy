@@ -83,7 +83,7 @@ const co=(start,end,more)=>d=>{ const c=d.calendar.coops[CID]; if(start===undefi
   ok("(the pretend co-op is on Thursday, kid_b's)",FX.db.calendar.coops[CID].mode==="timed"&&(FX.db.calendar.coops[CID].kids||[]).join()==="kid_b"&&(FX.db.calendar.coops[CID].dates||[]).indexOf(THU)>=0,FX.db.calendar.coops[CID]);
 
   console.log("exactly as before");
-  for(const c of [["9:00 AM","1:00 PM"],["8:30 AM","12:00 PM"],["9:25 AM","2:00 PM"],[null,"1:00 PM"],[undefined]]){
+  for(const c of [["9:00 AM","1:00 PM"],["8:30 AM","12:00 PM"],["9:25 AM","2:00 PM"],["9:45 AM","2:00 PM"],["10:25 AM","2:00 PM"],[null,"1:00 PM"],[undefined]]){
     const A=await old({name:"o",db:co(c[0],c[1])}), B=await world({name:"n",db:co(c[0],c[1])});
     ok((c[0]===undefined?"no co-op":(c[0]||"no time out")+" to "+c[1])+": every card and every write",boardFp(A)===boardFp(B)&&logFp(A)===logFp(B)); }
 

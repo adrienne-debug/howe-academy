@@ -13138,11 +13138,12 @@ function sitLateOn(iso){ try{ const dn=maDayName(iso); if(!dn) return null;
 function sitBack(dn,min){ try{ return (min&&sitBoardWin(dn,(typeof routineDateISO==="function")?routineDateISO(dn):null))?0:min; }catch(e){ return min; } }
 // SITLATE_END
 // COOPLATE_START — 🏫 a co-op they leave for AFTER school has begun (out from 1:00, back by 3:00). Only "Back by" was ever read, so an
-// afternoon co-op held the whole morning and school began at 3:00. When "Out from" is at least SIT_ROOM minutes after that day's school
+// afternoon co-op held the whole morning and school began at 3:00. When "Out from" is at least COOP_ROOM minutes after that day's school
 // start, the co-op is a WINDOW for its children: school goes on before and after it (evHoldFor carries it to every reader a held event
 // has), and coopTimedEndMin, "they start when they are back", no longer counts it. A morning co-op, or one with no "Out from" → exactly
 // as before. "No Mom-required lessons on these days" still does what its box says.
-function coopLateWin(c,ds){ if(typeof coopAt==="function") c=coopAt(c,ds); if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); return dn?sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")):null; }
+const COOP_ROOM=90;   // less than this before they leave (school at 9:00, out from 9:45) is time to get ready and go, not a school morning: as before
+function coopLateWin(c,ds){ if(typeof coopAt==="function") c=coopAt(c,ds); if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); if(!dn) return null; const w=sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")); return w&&w[0]-sitDayStart(dn,ds)>=COOP_ROOM?w:null; }
 function coopLateWins(kid,ds){ const out=[]; try{ const m=coopsMap(); for(const id in m){ const c=m[id]; if(c&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)){ const w=coopLateWin(c,ds); if(w) out.push(w); } } }catch(e){} return out; }
 // COOPLATE_END
 function renderWeekPeek(el){
