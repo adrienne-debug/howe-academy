@@ -5529,6 +5529,23 @@ function haAuthShow(msg){
   const m=document.getElementById("ha-auth-m"); if(m) m.textContent=msg||"";
 }
 function haAuthHide(){ const o=document.getElementById("ha-auth"); if(o&&o.parentNode) o.parentNode.removeChild(o); }
+// AUTHWORDS_START — the sign-in card says what went wrong in plain words (2026-12-27: a mistyped password on the families' test
+// site printed Firebase's raw reply, a long line of code that ran off the card). Newer Firebase projects answer a wrong email or
+// password with INVALID_LOGIN_CREDENTIALS; the v8 library here doesn't know that word, so it arrives as "auth/internal-error" with
+// the server's JSON as the message. So: look in the code AND the message, and never show either. The real error goes to the console.
+function haAuthErrText(err){ return (String((err&&err.code)||"")+" "+String((err&&err.message)||"")).toLowerCase(); }
+function haAuthNoMatch(err){ return /wrong-password|user-not-found|invalid-credential|invalid-login|invalid_login_credentials|invalid_password|email_not_found/.test(haAuthErrText(err)); }
+function haAuthWords(err){
+  const s=haAuthErrText(err);
+  try{ console.warn("[HA] sign-in:",err&&err.code,err&&err.message); }catch(e){}
+  if(haAuthNoMatch(err)) return "That email and password don't match. Try again.";
+  if(/too-many|too_many/.test(s)) return "Too many tries. Wait a few minutes, then try again.";
+  if(/network/.test(s)) return "No internet right now. Check the connection and try again.";
+  if(/invalid-email|invalid_email|missing_email/.test(s)) return "That doesn't look like an email address. Check it and try again.";
+  if(/user-disabled|user_disabled/.test(s)) return "This login is turned off. Ask for help to turn it back on.";
+  return "Couldn't sign in just now. Try again in a minute.";
+}
+// AUTHWORDS_END
 function haAuthSubmit(ev){
   if(ev&&ev.preventDefault) ev.preventDefault();
   const e=(document.getElementById("ha-auth-e")||{}).value||"", p=(document.getElementById("ha-auth-p")||{}).value||"";
@@ -5541,9 +5558,7 @@ function haAuthSubmit(ev){
     setTimeout(function(){ try{ haAuthDiagReport("after sign-in"); }catch(eAD){} },2500);
   }).catch(function(err){
     if(b){ b.disabled=false; b.textContent="Sign in"; }
-    const code=String(err&&err.code||"");
-    haAuthShow(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(code)?"That email or password isn't right.":
-      /too-many/.test(code)?"Too many tries — wait a minute.":/network/.test(code)?"No connection — try again.":(err&&err.message)||"Couldn't sign in.");
+    haAuthShow(haAuthWords(err));
   });
   return false;
 }
