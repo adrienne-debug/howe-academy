@@ -18201,7 +18201,8 @@ ${extraStrip || ""}
     }
     return '<div class="lsc-table" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;">' + cols.join("") + '</div>';
   }
-  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(transparent,transparent 18.5px,{{ln:line}} 18.5px,{{ln:line}} 20px);-webkit-print-color-adjust:exact;print-color-adjust:exact;"></div>';
+  // real lines, 20 px apart, as many as the room shows: the 📄 PDF maker can't draw a repeating stripe, so on paper only the first line came out (2026-12-28)
+  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;position:relative;overflow:hidden;"><div style="position:absolute;top:0;left:0;right:0;">' + new Array(9).join('<div style="height:20px;border-bottom:1.5px solid {{ln:line}};"></div>') + '</div></div>';
   var LSC_LABEL = '<div class="slabel" style="letter-spacing:0.1em;">', LSC_OPEN = '    <div class="col2">\n\n      <div style="display:flex;flex-direction:column;gap:8px;">\n        <div class="card card-green">\n', LSC_END = '\n\n  </div>\n\n  <div class="footer">';
   function lscCloseHtml(names, tight) {
     var face = function (f, w) { return '<div class="mood-opt" style="flex:1;min-width:0;"><div class="mood-circle sm">' + f + '</div><div class="mood-word" style="white-space:nowrap;">' + w + '</div></div>'; };
