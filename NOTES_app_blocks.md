@@ -4698,3 +4698,11 @@ they've actually seen what it says." · "It doesn't need to be every card, but j
 - **Limits**: a stage has no date, so "coming up" is one stage away (not two weeks). A custom path (✎) that names such a
   stage stops there until the yes. The answer is Mom's (momHere); Dad's link reads.
 - Tests: test_pcgate.js; fixture test_fixtures/pcgate_out.js (controlChain "2026-12-28z").
+- **Cards that stay unless left out** (inside PCGATE; her words 2026-12-28: "there needs to be a note that they should stay,
+  but allow them the option, because some families like to leave things out in history"): `PCG_OPTIONAL` = rows of
+  [card, cards that lean on it…] (Jim Crow laws · Triangle Shirtwaist fire + its why card · Selma to Montgomery march ·
+  Malcolm X). In by default. The sheet shows the note (`PCG_OPT_NOTE`) and Leave out / Put back per child. Saved:
+  `unitStudies/<unit>/pcgOut/<kid>/<card key>` = true. A second `_ustApply` wrap hands the stage out without those cards
+  (a view of the unit; the unit is untouched). Put back after the stage was given → the card goes in at once. A card the
+  child already holds has no button (nothing is removed from a drill), so rows also show before the child starts the unit.
+  Another such card joins by adding its exact name to PCG_OPTIONAL.

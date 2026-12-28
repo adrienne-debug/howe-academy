@@ -10,6 +10,7 @@
 //   5. a yes given early waits and goes in by itself; changed words ask again; Dad reads, Mom answers
 //   6. ＋ Add the new stages and a check-up over several stages leave these cards out
 //   7. every start in the app goes through the gate; the notebooks print only cards a child holds
+//   8. the four regular history cards a family may leave out: in by default, a note, Leave out / Put back
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
@@ -51,7 +52,7 @@ function boot(src) {
     return { STARTER_UNITS, apply:(u,k,n)=>_ustApply(u,k,n,"","",""), unitStageFormOpen:(a,b)=>unitStageFormOpen(a,b), unitStageFormSet:(a,b)=>unitStageFormSet(a,b), unitStageEnroll:()=>unitStageEnroll(), unitStageStatus:(u,k)=>unitStageStatus(u,k),
       unitStageMoveUp:(a,b,c,d)=>unitStageMoveUp(a,b,c,d), sides:(u,k)=>{ const st=unitStageStatus(u,k); return geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side).map(s=>s.n); },
       rows:(u,r)=>_unitStageRowsHtml(u,r), suPlan:(id)=>suPlan(id), span:(u,s)=>ckSpanCards(u,s), cards:(u,n)=>_ustCards(u,n), momDay:()=>saMomDayHtml(), spot:()=>mdCardKidsToday(), nbCard:(k)=>ugpCardHtml(k),
-      P: (typeof pcgIs==="function") ? { is:pcgIs, title:pcgTitle, sig:pcgSig, ans:pcgAns, ok:pcgOk, topics:pcgTopics, waiting:pcgWaiting, open:pcgOpen, close:pcgClose, yes:pcgYes, no:pcgNo, undo:pcgUndo, later:pcgLaterTap, toggle:pcgToggle, more:pcgMore, laterList:pcgLaterList, sheet:()=>pcgSheet, html:()=>pcgSheetHtml(), needs:pcgNeedsLook, plain:PCG_PLAIN, cardsOf:pcgCards, held:pcgHeld } : null };`)(G, db);
+      P: (typeof pcgIs==="function") ? { is:pcgIs, title:pcgTitle, sig:pcgSig, ans:pcgAns, ok:pcgOk, topics:pcgTopics, waiting:pcgWaiting, open:pcgOpen, close:pcgClose, yes:pcgYes, no:pcgNo, undo:pcgUndo, later:pcgLaterTap, toggle:pcgToggle, more:pcgMore, laterList:pcgLaterList, sheet:()=>pcgSheet, html:()=>pcgSheetHtml(), needs:pcgNeedsLook, plain:PCG_PLAIN, cardsOf:pcgCards, held:pcgHeld, optRows:pcgOptRows, leave:pcgLeave, optional:PCG_OPTIONAL, note:PCG_OPT_NOTE } : null };`)(G, db);
   w.G = G; return w;
 }
 const mk = (w, ids) => { ids.forEach(id => { const u = w.STARTER_UNITS[id]({}); w.G.unitStudies[id] = JSON.parse(J(u)); }); return w; };
@@ -63,7 +64,7 @@ ok(/2026-12-28/.test(blk) && /NOTES_app_blocks\.md § PCGATE/.test(blk) && /neve
 ok(/## PCGATE/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 ok(HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) === OLDHTML && !/PCGATE|PCG_|\bpcg[A-Z]/.test(OLDHTML) && FIX.out(OLDHTML) === OLDHTML && typeof FIX.controlChain === "string", "the block is the only change to index.html; the fixture takes it out and opts in to the control chain");
 { const code = blk.replace(/^\/\/.*$/gm, ""), refs = code.match(/db\.ref\([^)]*\)\.[a-z]+\(/g) || [];
-  ok(refs.length === 2 && refs.every(r => /unitStudies\/"\+unitId\+"\/pcgAns\/"\+kid\+"\/s"\+n\)\.(set|remove)\($/.test(r)) && (code.match(/db&&!_dryRun\(\)/g) || []).length === 2, "its own writes: one targeted set and one remove of unitStudies/<unit>/pcgAns/<kid>/s<stage>, each only when db && !_dryRun()", refs);
+  ok(refs.length === 4 && refs.slice(0, 2).every(r => /unitStudies\/"\+unitId\+"\/pcgAns\/"\+kid\+"\/s"\+n\)\.(set|remove)\($/.test(r)) && refs.slice(2).every(r => /pcgOut\/"\+kid\+"\/"\+key\)\.(set|remove)\($/.test(r)) && (code.match(/db&&!_dryRun\(\)/g) || []).length === 3, "its own writes: a targeted set or remove of unitStudies/<unit>/pcgAns/<kid>/s<stage> and of unitStudies/<unit>/pcgOut/<kid>/<card>, each only when db && !_dryRun()", refs);
   ok(!/health_safety|science_starters|geography_path|united_states/.test(code), "no unit is named in the block: a stage is held by what its label says"); }
 
 const w = mk(boot(HTML), [HS, SCI, GEO]), P = w.P, G = w.G, US = G.unitStudies;
@@ -221,6 +222,36 @@ console.log("\n7. Every start goes through the gate · the notebooks");
   [{ kidName: "Taylor", grade: "7th grade", notebookType: "lib78" }, { kidName: "Sam", grade: "8th grade", notebookType: "lib78" }, { kidName: "Mak", grade: "5th grade", notebookType: "lib56" }].forEach(L => { ["week16", "week17", "week18", "week19"].forEach(wk => {
     const g = NB.generate("zed", ctx("zed", L, wk)), all = text(J(g)); pages += all.length; PC.forEach(n => { if (all.indexOf(n) >= 0 && leaked.indexOf(n) < 0) leaked.push(n); }); }); });
   ok(pages > 100000 && PC.length > 60 && !leaked.length, "12 printed weeks (7th, 8th, 5th grade notebooks) for a child who holds every other card of the three units and no parent's-choice card: not one of the " + PC.length + " review cards is on a page", leaked.slice(0, 8)); }
+
+console.log("\n8. Cards that stay unless a parent leaves one out (Jim Crow laws, the Triangle fire, the Selma march, Malcolm X)");
+{ const usSrc = fs.readFileSync(path.join(__dirname, "us.js"), "utf8");
+  ok(P.optional.length === 4 && P.optional.every(g => g.every(n => usSrc.indexOf(JSON.stringify(n)) >= 0)) && J(P.optional[1]) === J(["Triangle Shirtwaist fire", "Why the Triangle fire mattered"]), "the four cards (and the one why card that leans on the Triangle fire) are cards of the United States Path by these exact names", P.optional);
+  ok(/suggest keeping/.test(P.note) && /leave any of them out/.test(P.note) && /put it back any time/.test(P.note), "the note says they should stay, that she may leave one out, and that she can put it back");
+  const mkc = (name, stage, o) => ({ name, def: "back of " + name, family: "f", stage, order: o });
+  const X = { id: "x_path", title: "Pretend History", stages: [{ n: 11, label: "Reconstruction", weeklyFrom: 0, readyAt: 3 }, { n: 13, label: "Progressive years", weeklyFrom: 0, readyAt: 2 }],
+    decks: [{ key: "Hist X", mode: "flip", introCap: 9, cards: [mkc("Freedmen", 11, 1), mkc("Jim Crow laws", 11, 2), mkc("Plessy", 11, 3), mkc("Homestead", 11, 4), mkc("Triangle Shirtwaist fire", 13, 5), mkc("Muckrakers", 13, 6), mkc("Pure food law", 13, 7)] },
+      { key: "Why X", mode: "flip", introCap: 9, cards: [mkc("Why the Triangle fire mattered", 13, 1), mkc("Why muckrakers mattered", 13, 2)] }] };
+  US.x_path = JSON.parse(J(X)); const u = US.x_path, has = (kid, n) => (md[kid] || []).concat(md[kid + "_custom_items"] || []).some(i => (i.prompt || i.name) === n);
+  start(w, "x_path", "kida", 11); start(w, "x_path", "kidb", 11);
+  ok(has("kida", "Jim Crow laws") && has("kidb", "Jim Crow laws"), "no tap: a child who starts Stage 11 gets Jim Crow laws like any card");
+  const R = P.optRows("kida");
+  ok(J(R.map(r => r.name + "|" + r.stage + "|" + r.out + "|" + r.held)) === J(["Jim Crow laws|11|false|true", "Triangle Shirtwaist fire|13|false|false"]) && J(R[1].also) === J(["Why the Triangle fire mattered"]), "the sheet's rows for Kida: the cards of the units Kida is on (Malcolm X and Selma are not in this pretend unit)", R.map(r => r.name + "|" + r.stage + "|" + r.out + "|" + r.held));
+  P.open("kida"); const h = P.html(), tx = text(h);
+  ok(/Cards that stay, unless you leave one out \(2\)/.test(tx) && tx.indexOf(P.note) >= 0 && tx.indexOf("back of Triangle Shirtwaist fire") >= 0 && /Goes with it: Why the Triangle fire mattered/.test(tx) && /pcgLeave\('x_path','kida','Triangle Shirtwaist fire',true\)/.test(h) && !/pcgLeave\('x_path','kida','Jim Crow laws'/.test(h) && /In Kida’s cards/.test(tx), "the sheet shows the note, each card with its answer, and one Leave out button; a card the child already has shows “In Kida's cards” and no button");
+  const n0 = G.writes.length; ok(P.leave("x_path", "kida", "Jim Crow laws", true) === false && G.writes.length === n0 && has("kida", "Jim Crow laws"), "a card already in a child's drill cannot be left out from here: nothing is taken away");
+  ok(P.leave("x_path", "kida", "Triangle Shirtwaist fire", true) === true && G.writes.length === n0 + 1 && J(G.writes[n0]) === J(["set", "unitStudies/x_path/pcgOut/kida/triangle_shirtwaist_fire", true]), "one tap leaves the Triangle fire out for Kida: one write", G.writes[n0]);
+  ok(/Left out for Kida/.test(text(P.html())) && /pcgLeave\('x_path','kida','Triangle Shirtwaist fire',false\)/.test(P.html()), "the row now says Left out for Kida, with Put back");
+  const before = J(u.decks);
+  w.unitStageMoveUp("x_path", "kida"); w.unitStageMoveUp("x_path", "kidb");
+  ok(stage("x_path", "kida") === 13 && !has("kida", "Triangle Shirtwaist fire") && !has("kida", "Why the Triangle fire mattered") && has("kida", "Muckrakers") && has("kida", "Pure food law") && has("kida", "Why muckrakers mattered"), "Kida moves up to Stage 13: every card of it goes in except the Triangle fire and the why card that leans on it");
+  ok(has("kidb", "Triangle Shirtwaist fire") && has("kidb", "Why the Triangle fire mattered") && J(u.decks) === before, "Kidb (no tap) gets both, and the unit itself is untouched");
+  const st13 = w.unitStageStatus(u, "kida"); ok(st13.need === 2, "Kida's stage is ready at the stage's own number (2), so nothing waits on the card left out", [st13.total, st13.need]);
+  const n1 = G.writes.length; ok(P.leave("x_path", "kida", "Triangle Shirtwaist fire", false) === true && J(G.writes[n1]) === J(["remove", "unitStudies/x_path/pcgOut/kida/triangle_shirtwaist_fire"]) && has("kida", "Triangle Shirtwaist fire") && has("kida", "Why the Triangle fire mattered") && stage("x_path", "kida") === 13, "Put back: one remove, and since Kida is already on Stage 13 the two cards go in at once; the place does not move");
+  G.mom = false; const n2 = G.writes.length; ok(P.leave("x_path", "kidb", "Triangle Shirtwaist fire", true) === false && G.writes.length === n2, "only Mom can leave a card out"); G.mom = true;
+  ok(P.leave("x_path", "kidn", "Jim Crow laws", true) === true && (start(w, "x_path", "kidn", 11), !has("kidn", "Jim Crow laws") && has("kidn", "Freedmen") && has("kidn", "Plessy")), "before a child starts the unit, Mom can leave Jim Crow laws out; the start then hands out Stage 11 without it");
+  delete US.x_path;
+  ok(P.optRows("kidq").length === 0 && !/pcg-leave/.test((P.open("kidc"), P.html())), "a family without these cards in its units sees no such section");
+  P.close(); }
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

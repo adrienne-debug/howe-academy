@@ -84859,6 +84859,7 @@ nbAmPathCardHtml=function(kid){ return nbPlanPathAmCard0(kid)+nbPlanPathCardHtml
 //     a child a new card of one (the topic asks again instead).
 //   · PCG_PLAIN lists the cards that need no look (the ordinary ones). A card of a parent's-choice stage that is NOT listed is
 //     shown for review, so a card written later is reviewed unless someone decides it is plain.
+//   · CARDS THAT STAY UNLESS LEFT OUT (PCG_OPTIONAL, further down): regular cards a family may leave out, with a note.
 // Writes: unitStudies/<unit>/pcgAns/<kid>/s<stage> = {a:"yes"|"no",sig,ts} (one targeted set, or a remove for "look again"),
 // and for a yes the unit's own start writes (_ustWrite, the child's place unchanged). momHere() only; db && !_dryRun() only.
 // More: NOTES_app_blocks.md § PCGATE.
@@ -84991,11 +84992,12 @@ function pcgSheetHtml(){
   let h='<div id="pcg-box" style="background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow-y:auto;padding:16px 16px 20px;box-sizing:border-box">';
   h+='<div style="display:flex;align-items:center;gap:8px"><div style="font-size:16px;font-weight:800;color:#1f2937">\u{1F440} A parent\u2019s choice \u00B7 '+who+'</div><button onclick="pcgClose()" aria-label="Close" style="margin-left:auto;background:#f3f4f6;border:none;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:800;color:#374151;cursor:pointer;font-family:inherit">Close</button></div>';
   h+='<div style="font-size:12px;color:#4b5563;line-height:1.5;margin-top:6px">These topics stay out of '+who+'\u2019s cards and notebook until you have read the cards and said yes. Nothing else waits on them: '+who+'\u2019s other work goes on.</div>';
-  if(!T.length) h+='<div style="font-size:12.5px;color:#6b7280;margin-top:14px">'+who+' has no unit with a parent\u2019s-choice topic.</div>';
+  if(!T.length&&!pcgOptRows(kid).length) h+='<div style="font-size:12.5px;color:#6b7280;margin-top:14px">'+who+' has no unit with a parent\u2019s-choice topic.</div>';
   if(now.length){ h+='<div style="font-size:12px;font-weight:800;color:#b45309;margin-top:14px">Waiting for your look ('+now.length+')</div>'+now.map(t=>pcgTopicHtml(t,kid,S)).join(""); }
   if(done.length){ h+='<div style="font-size:12px;font-weight:800;color:#374151;margin-top:16px">Answered ('+done.length+')</div>'+done.map(t=>pcgTopicHtml(t,kid,S)).join(""); }
   if(later.length){ h+='<button onclick="pcgLaterList()" style="margin-top:16px;background:none;border:none;padding:4px 0;font-size:12px;font-weight:800;color:#2563eb;cursor:pointer;font-family:inherit">'+(S.later?'\u25BE':'\u25B8')+' Further on in '+who+'\u2019s units ('+later.length+'). You can read these early</button>';
     if(S.later) h+=later.map(t=>pcgTopicHtml(t,kid,S)).join(""); }
+  h+=pcgLeaveHtml(kid);
   return h+'</div>'; }
 function pcgDraw(fresh){ if(typeof document==="undefined"||!document.getElementById) return;
   const paint=function(){ let el=document.getElementById("pcg-sheet");
@@ -85030,6 +85032,50 @@ function pcgUndo(unitId,kid,n){
   delete u.pcgAns[kid]["s"+n];
   if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref("unitStudies/"+unitId+"/pcgAns/"+kid+"/s"+n).remove();
   if(pcgSheet) pcgRedraw(); }
+// ── cards that stay unless a parent leaves them out ── (her words 2026-12-28, about Jim Crow laws, the Triangle factory fire,
+// the Selma march and Malcolm X, which are regular cards of the United States Path: "I think there needs to be a note that
+// they should stay, but allow them the option, because some families like to leave things out in history. I don't love it,
+// but I think we have all types that will be here."). These are NOT read-first cards: no tap means the child gets them. On
+// the same sheet a mom sees the note and one button a card: Leave out / Put back. A card left out is never handed out by a
+// start (_ustApply is given the unit without it); put back, it goes in at once if the child's place has passed its stage.
+// A card the child already holds has no button here (nothing is taken from a child's drill), so the rows show for a unit
+// the child has not started too: the time to leave a Stage 11 card out is before Stage 11 starts. Each row: the card, then the
+// cards that lean on it and go with it. Saved: unitStudies/<unit>/pcgOut/<kid>/<card key> = true (one set, or a remove).
+const PCG_OPTIONAL=[["Jim Crow laws"],["Triangle Shirtwaist fire","Why the Triangle fire mattered"],["Selma to Montgomery march"],["Malcolm X"]];
+const PCG_OPT_NOTE="We suggest keeping these. They are hard parts of the story, and the years around them are hard to follow without them. You can still leave any of them out for this child, and put it back any time.";
+function pcgOptKey(name){ return String(name).toLowerCase().replace(/[^a-z0-9]+/g,"_"); }
+function pcgOptIsOut(u,kid,name){ return !!((((u&&u.pcgOut)||{})[kid]||{})[pcgOptKey(name)]); }
+// PURE: the card names held back from this child on this unit (a left-out card and the cards that lean on it). {} = none.
+function pcgOutNames(u,kid){ const out={}; if(!u||!u.pcgOut||!u.pcgOut[kid]) return out; PCG_OPTIONAL.forEach(g=>{ if(pcgOptIsOut(u,kid,g[0])) g.forEach(n=>{ out[n]=1; }); }); return out; }
+function pcgHasCard(kid,dk,name){ const items=Array.isArray(masteryData[kid])?masteryData[kid]:Object.values(masteryData[kid]||{}), bank=Array.isArray(masteryData[kid+"_custom_items"])?masteryData[kid+"_custom_items"]:Object.values(masteryData[kid+"_custom_items"]||{});
+  return items.some(i=>i&&i.subject===dk&&i.prompt===name)||bank.some(b=>b&&b.cat===dk&&b.name===name); }
+// PURE-ish: the stay-unless-left-out cards of the units this child is on. [{unitId,unit,name,def,dk,stage,also,out,held}]
+function pcgOptRows(kid){ const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, rows=[];
+  Object.keys(us).sort().forEach(id=>{ const u=us[id]; if(!u||!Array.isArray(u.decks)||!Array.isArray(u.stages)) return;   // also a unit the child has not started: a card can be left out before it is ever handed out
+    PCG_OPTIONAL.forEach(g=>{ let hit=null; u.decks.forEach(d=>{ ((d&&Array.isArray(d.cards))?d.cards:[]).forEach(c=>{ if(!hit&&c&&c.name===g[0]&&c.stage!=null) hit={c:c,dk:d.key}; }); }); if(!hit) return;
+      rows.push({unitId:id,unit:String(u.title||id),name:g[0],def:hit.c.def,dk:hit.dk,stage:hit.c.stage,also:g.slice(1),out:pcgOptIsOut(u,kid,g[0]),held:pcgHasCard(kid,hit.dk,g[0])}); }); });
+  return rows; }
+// A start hands out the stage without the cards left out for this child (the unit itself is untouched).
+const pcgLeaveApplyWas=_ustApply;
+_ustApply=function(u,kid,stageN,knows,subject,mapId){ let v=u; try{ const O=pcgOutNames(u,kid);
+    if(Object.keys(O).length&&_ustCards(u,Number(stageN)).some(c=>O[c.name])){ v=Object.assign({},u,{decks:u.decks.map(d=>(d&&Array.isArray(d.cards))?Object.assign({},d,{cards:d.cards.filter(c=>!(c&&O[c.name]))}):d)}); if(!_ustCards(v,Number(stageN)).length) v=u; } }catch(e){ v=u; }
+  return pcgLeaveApplyWas(v,kid,stageN,knows,subject,mapId); };
+function pcgLeave(unitId,kid,name,out){
+  if(!pcgCanAnswer()) return false; const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[unitId], ks=u&&(u.kidStage||{})[kid]; if(!u) return false;
+  const row=pcgOptRows(kid).find(r=>r.unitId===unitId&&r.name===name); if(!row||row.out===!!out) return false; if(out&&row.held) return false;
+  const key=pcgOptKey(name), live=typeof db!=="undefined"&&db&&!_dryRun();
+  if(out){ if(!u.pcgOut) u.pcgOut={}; if(!u.pcgOut[kid]) u.pcgOut[kid]={}; u.pcgOut[kid][key]=true; if(live) db.ref("unitStudies/"+unitId+"/pcgOut/"+kid+"/"+key).set(true); }
+  else { delete u.pcgOut[kid][key]; if(live) db.ref("unitStudies/"+unitId+"/pcgOut/"+kid+"/"+key).remove();
+    if(ks&&_geoxGiven(u,kid,row.stage)){ const w=_ustApply(u,kid,row.stage,"","",""); if(w){ pcgWriteWas(unitId,kid,w,ks); try{ HA_LS.setItem("ha_mastery",JSON.stringify(masteryData)); }catch(e){} } } }   // put back after its stage was given: it goes in now
+  if(pcgSheet) pcgRedraw(); return true; }
+function pcgLeaveHtml(kid){ const R=pcgOptRows(kid); if(!R.length) return ""; const who=pcgEsc(cap(kid)), can=pcgCanAnswer();
+  let h='<div id="pcg-leave" style="margin-top:18px;padding-top:12px;border-top:1.5px solid var(--border,#e5e7eb)"><div style="font-size:12px;font-weight:800;color:#374151">Cards that stay, unless you leave one out ('+R.length+')</div><div style="font-size:12px;color:#4b5563;line-height:1.5;margin-top:4px">'+pcgEsc(PCG_OPT_NOTE)+'</div>';
+  R.forEach(r=>{ h+='<div class="pcg-opt" style="padding:8px 10px;border:1px solid #e7e5e4;border-radius:10px;margin-top:6px;background:'+(r.out?'#f3f4f6':'#fff')+'"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:13px;font-weight:800;color:#1f2937;line-height:1.4">'+pcgEsc(r.name)+' <span style="font-size:11px;color:#6b7280;font-weight:700">'+pcgEsc(r.unit)+' \u00B7 Stage '+Number(r.stage)+'</span></div>'+
+      (r.def!=null&&r.def!==""?'<div style="font-size:12.5px;color:#374151;line-height:1.45;margin-top:3px">'+pcgEsc(r.def)+'</div>':'')+(r.also.length?'<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:3px">Goes with it: '+r.also.map(pcgEsc).join(", ")+'</div>':'')+'</div>'+
+      (r.held?'<span style="font-size:10.5px;font-weight:800;color:#15803d;background:#f0fdf4;border-radius:8px;padding:2px 8px;white-space:nowrap">In '+who+'\u2019s cards</span>'
+        :can?'<button onclick="pcgLeave(\''+pcgEsc(r.unitId)+'\',\''+pcgEsc(kid)+'\',\''+pcgEsc(r.name)+'\','+(r.out?'false':'true')+')" style="background:#fff;color:#1f2937;border:1.5px solid var(--border,#d1d5db);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">'+(r.out?'Put back':'Leave out')+'</button>':'')+'</div>'+
+      (r.out?'<div style="font-size:11px;font-weight:800;color:#6b7280;margin-top:4px">Left out for '+who+'</div>':'')+'</div>'; });
+  return h+'</div>'; }
 // ── where it shows ──
 function pcgCountWords(kid){ const T=pcgTopics(kid), ask=T.filter(t=>t.state==="ask"), now=ask.filter(t=>t.when==="open").length, soon=ask.filter(t=>t.when==="soon").length; return {all:T.length,now:now,soon:soon,later:ask.length-now-soon,yes:T.filter(t=>t.state==="yes"||t.state==="added").length,no:T.filter(t=>t.state==="no").length}; }
 // Mom's Day ▸ heads-up, and Dad's page (to read): one line per child with a topic open or one stage away and no answer.
@@ -85047,11 +85093,11 @@ if(typeof mdCardKidsToday==="function"){ const pcgKids0=mdCardKidsToday;
   mdCardKidsToday=function(){ let a=""; try{ if(!pcgCanAnswer()&&typeof _kioskD==="function"&&_kioskD()) a=pcgAlertHtml(); }catch(e){} return a+pcgKids0.apply(this,arguments); }; }   // Dad's page: his link only (Mom's Day has it in the heads-up)
 // The Notebook tab: one card for the child picked, with every topic of their units.
 function pcgCardHtml(kid){
-  if(!pcgCanAnswer()||!kid) return ""; let c=null; try{ c=pcgCountWords(kid); }catch(e){ c=null; } if(!c||!c.all) return "";
+  if(!pcgCanAnswer()||!kid) return ""; let c=null; try{ c=pcgCountWords(kid); }catch(e){ c=null; } const nOpt=pcgOptRows(kid).length; if(!c||!(c.all+nOpt)) return "";
   const bits=[]; if(c.now+c.soon) bits.push((c.now+c.soon)+' wait'+((c.now+c.soon)===1?'s':'')+' for your look'); if(c.later) bits.push(c.later+' further on'); if(c.yes) bits.push(c.yes+' yes'); if(c.no) bits.push(c.no+' no thank you');
   return '<div id="pcg-card" style="margin:10px 0;padding:12px 14px;border:1.5px solid '+((c.now+c.soon)?'#fcd34d':'var(--border,#e5e7eb)')+';background:'+((c.now+c.soon)?'#fffbeb':'#fff')+';border-radius:14px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13.5px;font-weight:800;color:#1f2937">\u{1F440} A parent\u2019s choice</div>'+
     '<button onclick="pcgOpen(\''+pcgEsc(kid)+'\')" style="margin-left:auto;background:#1f2937;color:#fff;border:none;border-radius:10px;padding:7px 13px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit">See the cards</button></div>'+
-    '<div style="font-size:12px;color:#4b5563;line-height:1.5;margin-top:4px">'+c.all+' topic'+(c.all===1?'':'s')+' in '+pcgEsc(cap(kid))+'\u2019s units stay out until you have read the cards and said yes: '+bits.join(' \u00B7 ')+'. Read them all in one sitting and the notebook never waits.</div></div>'; }
+    '<div style="font-size:12px;color:#4b5563;line-height:1.5;margin-top:4px">'+c.all+' topic'+(c.all===1?'':'s')+' in '+pcgEsc(cap(kid))+'\u2019s units stay out until you have read the cards and said yes: '+bits.join(' \u00B7 ')+'. Read them all in one sitting and the notebook never waits.'+(nOpt?' Also here: '+nOpt+' card'+(nOpt===1?'':'s')+' that stay unless you leave one out.':'')+'</div></div>'; }
 if(typeof ugpCardHtml==="function"){ const pcgUgp0=ugpCardHtml; ugpCardHtml=function(kid){ let a=""; try{ a=pcgCardHtml(kid); }catch(e){} return a+pcgUgp0(kid); }; }
 // Units: on the child's row, where the "or ➡ Stage …" buttons were.
 const pcgPickWas=geomPickHtml;
