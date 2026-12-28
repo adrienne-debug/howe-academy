@@ -22784,7 +22784,7 @@ function momSchedPrep(dayName){
   if(typeof _todayDay!=="string"||dayName!==_todayDay) return [];
   const out=[];
   kitPrepTodaySteps().forEach(function(x){
-    const s=x.s, nb=s.when==="nb", lbl='<b>'+esc(s.label)+'</b> <span style="color:#6b6560">· '+esc(s.mealName)+(nb?' (tomorrow)':'')+'</span>';
+    const s=x.s, nb=s.when==="nb", lbl='<b>'+esc(s.label)+'</b> <span style="color:#6b6560">· '+esc(s.mealName)+(typeof kitSlotTail==="function"?kitSlotTail(s):"")+(nb?' (tomorrow)':'')+'</span>';
     const doneBtn=_kpBtn('✓ Done',"kitMarkPrep('"+_lbQ(s.iso)+"','"+_lbQ(s.mid+"_"+s.idx)+"')",true);
     if(s.done){
       const ts=((kitPrepDone[s.iso]||{})[s.mid+"_"+s.idx]), dm=(typeof ts==="number")?_lbMin(ts):x.at;
@@ -25443,7 +25443,7 @@ function mdCardDinner(iso){
   if(typeof dayLabelLineHTML==="function") h+=dayLabelLineHTML(iso,null,'padding:10px 14px 0;');   // DAYLABELS
   if(typeof kitDinPickerHTML==="function") h+=kitDinPickerHTML(iso,"card");   // KITDINNEREDIT: the same library picker, under the header
   if(dMeal){
-    const dSteps=kitPrepSteps(iso);
+    const dSteps=kitPrepSteps(iso,'d');   // KITDAYPREP: dinner's own on the dinner card
     h+='<div onclick="kitOpenRecipe(\''+dpl.mid+'\')" style="cursor:pointer;padding:12px 14px">'
       +'<div style="font-size:15px;font-weight:800">'+(dMeal.emoji?esc(dMeal.emoji)+' ':'')+esc(dMeal.name)+' <span style="font-size:11px;font-weight:700;color:#E07B39">📖 recipe →</span></div>'
       +(kitSidesTxt(dpl)?'<div style="font-size:12px;font-weight:700;color:#6b6560;margin-top:2px">🥗 '+esc(kitSidesTxt(dpl))+'</div>':'')
@@ -25462,7 +25462,10 @@ function mdCardDinner(iso){
   try{
     const nbTom=kitIsoPlus(iso,1);
     const nbs=kitPrepSteps(nbTom).filter(s=>s.when==="nb"&&!s.done);
-    if(nbs.length){
+    const nbBy=nbs.reduce((a,s)=>{ if(a.indexOf(s.mid)<0) a.push(s.mid); return a; },[]);
+    if(nbs.length&&nbs.some(s=>s.slot&&s.slot!=="d")){   // KITDAYPREP: a lunch or breakfast has a step tonight too → each meal by name
+      h+='<div style="padding:0 14px 12px;font-size:12px;color:#6b6560">🌙 Tonight for tomorrow: '+nbBy.map(m=>{ const L=nbs.filter(s=>s.mid===m); return esc(L[0].mealName+kitSlotTail(L[0]))+': '+L.map(s=>esc(s.label)).join(', '); }).join(' · ')+'</div>';
+    } else if(nbs.length){
       const tpl=kitPlanFor(nbTom);
       h+='<div style="padding:0 14px 12px;font-size:12px;color:#6b6560">🌙 Tonight for tomorrow'+(tpl&&tpl.meal?' ('+esc(tpl.meal.name)+')':'')+': '+nbs.map(s=>esc(s.label)).join(' · ')+'</div>';
     }
@@ -26150,7 +26153,36 @@ function kitWhenLabel(w){
 // 🍳 MEALPREP_BLOCK: "how long" for a prep step (her ask 2026-10-08) — optional, 10 min when the meal never said.
 function kitPrepMins(s){ const v=parseInt(s&&s.mins,10); return (v>0&&v<=240)?v:10; }
 // Every prep step for the meal planned on `iso`, with its done flag.
-function kitPrepSteps(iso){
+// KITDAYPREP_START — breakfast, lunch and snack recipes remind too, not only dinner (found on her meals look-over 2026-12-28: "Can you do
+//   a look over of all the meals and the recipes and the pantry?"). A lunch with prep steps or frozen meat never said a word: every reminder
+//   read the dinner only. Now the day's meals are read in one place (kitDayMeals: breakfast, lunch, snack, dinner and dinner's side recipes),
+//   and 🔴 Now, the schedule, Prep, Dad's Day and "move the chicken to the fridge" all use it. The dinner card still lists dinner's own steps.
+//   A recipe written with dinner times and used for lunch or breakfast gets its steps earlier by the same amount (supper at 6 → lunch at
+//   noon), unless that would land before 6 AM: a crock pot started at 8 stays at 8. Ticks keep their old key, {meal}_{step}. No new data.
+const KIT_SLOT_AT={b:480,l:720};   // 8 AM and noon, minutes from midnight; the times on a recipe are for a 6 PM dinner
+function kitDayMeals(iso){   // → [{slot,mid,meal}] in the order they're eaten; a recipe used twice counts once (as dinner, if it is one)
+  const got=[], seen={}, off=s=>typeof kitOutIs==="function"&&kitOutIs(iso,s), put=(slot,mid)=>{ const meal=mid&&kitMeals[mid]; if(!meal||seen[mid]) return; seen[mid]=1; got.push({slot:slot,mid:mid,meal:meal}); };
+  const pl=kitPlanFor(iso), p=((typeof kitPlanRec==="function")?kitPlanRec(iso):kitPlan[iso])||{};
+  if(!off("d")){ if(pl) put("d",pl.mid); (Array.isArray(p.sideList)?p.sideList:[]).forEach(x=>{ if(x&&x.mid) put("d",x.mid); }); }
+  ["b","l","s"].forEach(k=>{ const v=p[k]; if(!v||off(k)) return; if(v.parts&&typeof kitSlotsMids==="function") kitSlotsMids(v).forEach(m=>put(k,m)); else put(k,v.mid); });
+  return ["b","l","s","d"].reduce((a,k)=>a.concat(got.filter(x=>x.slot===k)),[]);
+}
+function kitPrepEarlier(meal,slot){   // minutes to take off this recipe's step times for that meal of the day
+  const eat=KIT_SLOT_AT[slot], T=((meal&&meal.prep)||[]).map(s=>kitWhenMin(s&&s.when)).filter(m=>m!=null); if(!eat||!T.length) return 0;
+  const by=1080-eat; return Math.max.apply(null,T)>eat+60&&Math.min.apply(null,T)-by>=360?by:0;
+}
+function kitSlotWord(slot){ return ({b:"breakfast",l:"lunch",s:"snack"})[slot]||""; }
+function kitSlotTail(s){ const w=s&&s.slot?kitSlotWord(s.slot):""; return w?", "+w:""; }   // "Chicken Salad, lunch" — dinner says nothing, as before
+function kitDayPrepSteps(iso,only){
+  const done=kitPrepDone[iso]||{}, out=[];
+  kitDayMeals(iso).forEach(x=>{ if((only&&x.slot!==only)||!Array.isArray(x.meal.prep)) return; const by=kitPrepEarlier(x.meal,x.slot);
+    x.meal.prep.forEach((s,i)=>{ if(!s) return; const m=by?kitWhenMin(s.when):null, w=m==null?s.when:String(Math.floor((m-by)/60)).padStart(2,"0")+":"+String((m-by)%60).padStart(2,"0");
+      out.push({iso:iso,mid:x.mid,idx:i,when:w,label:s.label||"",mins:kitPrepMins(s),mealName:x.meal.name||"",done:!!done[x.mid+"_"+i],slot:x.slot}); }); });
+  return out;
+}
+// KITDAYPREP_END
+function kitPrepSteps(iso,only){
+  if(typeof kitDayPrepSteps==="function") return kitDayPrepSteps(iso,only);   // KITDAYPREP: every meal of the day; only="d" → dinner's own
   const pl=kitPlanFor(iso);
   if(!pl||!pl.meal||!Array.isArray(pl.meal.prep)) return [];
   if(typeof kitOutIs==="function"&&kitOutIs(iso,'d')) return [];   // KITFLAG: 🍽 eating out — no prep tonight
@@ -26186,7 +26218,7 @@ function kitDuePrepHTML(){
     const nb=s.when==="nb";
     const _kb=(typeof kitPrepRowExtras==="function")?kitPrepRowExtras(s):{cd:'',btns:''};   // 🍳 MEALPREP_BLOCK: ⏱ + ⏰ 10 min later / Not now
     html+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff7ed;border-left:3px solid #ea580c;border-radius:8px;margin-bottom:6px">'
-      +'<span style="flex:1;font-size:13px">'+(nb?'🌙':'⏲')+' <b>'+esc(s.label)+'</b> <span style="color:#6b6560">· '+esc(s.mealName)+(nb?' (tomorrow)':' · '+kitWhenLabel(s.when))+'</span>'+_kb.cd+'</span>'
+      +'<span style="flex:1;font-size:13px">'+(nb?'🌙':'⏲')+' <b>'+esc(s.label)+'</b> <span style="color:#6b6560">· '+esc(s.mealName)+(typeof kitSlotTail==="function"?kitSlotTail(s):"")+(nb?' (tomorrow)':' · '+kitWhenLabel(s.when))+'</span>'+_kb.cd+'</span>'
       +'<button onclick="kitMarkPrep(\''+s.iso+'\',\''+s.mid+'_'+s.idx+'\')" style="padding:4px 10px;border-radius:8px;border:none;background:#ea580c;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Done</button>'+(typeof nowRecipeBtn==="function"?nowRecipeBtn(s.mid):'')+_kb.btns+'</div>';
   });
   if(typeof kitThawRowsHTML==="function"){ const th=kitThawRowsHTML(); if(th){ html+=th; n+=th.split('data-thaw=').length-1; } }   // THAWAHEAD
@@ -27616,11 +27648,15 @@ function grKidBoxHTML(k){
 }
 // ── 🍽 step 3: everything feeds in — a recipe, the week's meals, a pantry chip, a Mom's Day to-do ──
 // Recipe lines become list items through a tick-list first; nothing lands without her "Add".
-const GR_ING_UNITS="cups?|c\\.|tablespoons?|tbsps?|tbs|tbsp\\.|T|teaspoons?|tsps?|tsp\\.|t|pounds?|lbs?|lb\\.|ounces?|oz\\.?|grams?|g|kilograms?|kg|ml|milliliters?|liters?|l|quarts?|qts?|pints?|pts?|gallons?|gal|cans?|jars?|packages?|pkgs?|pkg\\.|packets?|(?:family |value |big )?packs?|bags?|box(?:es)?|bottles?|cartons?|containers?|cloves?|bunch(?:es)?|heads?|stalks?|sprigs?|slices?|sticks?|pinch(?:es)?|dash(?:es)?|handfuls?|pieces?|fillets?|breasts?|thighs?|links?|loaf|loaves|dozen|whole";
+const GR_ING_UNITS="cups?|c\\.?|tablespoons?|tbsps?|tbs|tbsp\\.|T|teaspoons?|tsps?|tsp\\.|t|pounds?|lbs?|lb\\.|ounces?|oz\\.?|grams?|g|kilograms?|kg|ml|milliliters?|liters?|l|quarts?|qts?|pints?|pts?|gallons?|gal|cans?|jars?|packages?|pkgs?|pkg\\.|packets?|(?:family |value |big )?packs?|bags?|box(?:es)?|bottles?|cartons?|containers?|cloves?|bunch(?:es)?|heads?|stalks?|sprigs?|slices?|sticks?|pinch(?:es)?|dash(?:es)?|handfuls?|pieces?|fillets?|breasts?|thighs?|links?|loaf|loaves|dozen|whole";
 const GR_ING_DROP=/\b(finely|roughly|coarsely|thinly|freshly|lightly|well|chopped|diced|minced|sliced|grated|shredded|peeled|seeded|cubed|crushed|julienned|halved|quartered|trimmed|rinsed|drained|softened|melted|divided|packed|heaping|level|room temperature|large|medium|small|extra[- ]large|fresh|organic|boneless|skinless|cooked|uncooked|raw|optional|to taste|for serving|to serve|squeeze of|squeeze|splash of|zest of|for garnish|plus more|or more|about|approximately|of)\b/gi;
 // GRWORDS (meals walk 2026-12-27, her yes the same day: "go ahead and start those builds"): "1 pack tortillas" was read as a food called
 //   "Pack tortillas", so it never matched the tortillas already on the list or in the pantry. pack / family pack / value pack are amounts now.
 const GR_BASICS=["salt","sea salt","kosher salt","pepper","black pepper","salt and pepper","water","ice","oil","cooking spray","olive oil"];
+// GRLINES (her meals look-over 2026-12-28): a line can hold several foods. "1 onion + 1 bell pepper" was already two; "¼ c mayo · 1 c grapes ·
+//   salt" kept only the first food, so the rest never reached the Shopping List. A dot between spaces splits too, never inside ( ).
+function grIngSplit(line){ const L=String(line||""), out=[]; let d=0, cur=""; for(let i=0;i<L.length;i++){ const c=L[i]; if(c==="(") d++; else if(c===")") d=Math.max(0,d-1);
+  if(!d&&(c==="+"||((c==="·"||c==="•")&&cur.trim()))&&/\s/.test(L[i-1]||"")&&/\s/.test(L[i+1]||"")){ out.push(cur); cur=""; } else cur+=c; } out.push(cur); return out.map(x=>x.trim()).filter(Boolean); }
 // "2 1/2 cups chopped yellow onion (about 1 large)" → {name:"Yellow onion", qty:2.5, unit:"cups"} · headers ("For the sauce:") → null
 function grIngParse(line){
   let s=String(line||"").replace(/\([^)]*\)/g," ").replace(/\s+/g," ").trim();
@@ -27632,7 +27668,8 @@ function grIngParse(line){
   if(am){ qty=kitQtyParse(am[1].trim()); s=s.slice(am[0].length); }
   const um=s.match(new RegExp("^("+GR_ING_UNITS+")(?=\\s|$)\\.?\\s*","i"));
   if(um&&(qty!=null||/^(pinch|dash|handful)/i.test(um[1]))){ unit=um[1].toLowerCase().replace(/\.$/,""); s=s.slice(um[0].length); }
-  s=s.split(/,| - | – /)[0];   // "1 lemon, juiced" → lemon
+  if(unit==="c") unit="cup";   // GRLINES: "1 c grapes" is a cup of grapes, not a food called "C grapes"
+  s=s.split(/,| - | – | or (?=\d|[½¼¾⅓⅔⅛])/)[0];   // "1 lemon, juiced" → lemon · "½ c chia or 1 c chia pudding mix" → the first one
   // a can/jar/box of something keeps its product words: "1 can diced tomatoes" → Diced tomatoes
   const pkg=/^(cans?|jars?|bags?|box(es)?|packages?|pkgs?|pkg|packets?|(family |value |big )?packs?|cartons?|containers?|bottles?)$/i.test(unit);
   s=(pkg?s.replace(/\bof\b/gi," "):s.replace(GR_ING_DROP," "))
@@ -27655,7 +27692,7 @@ function grHaveIt(name){
 // Ingredient rows from [{lines, lbl}] — same food from different meals combines (amounts add; mismatched units ride along)
 function grIngRows(sources){
   const by={}, order=[];
-  sources.forEach(src=>String(src.lines||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]).forEach(line=>{   // "1 onion + 1 bell pepper" = two
+  sources.forEach(src=>String(src.lines||"").split("\n").reduce((a,l)=>a.concat(grIngSplit(l)),[]).forEach(line=>{   // "1 onion + 1 bell pepper" = two
     const p=grIngParse(line); if(!p) return;
     const k=grKey(p.name); if(!k) return;
     if(!by[k]){ by[k]={p:p,meals:[src.lbl]}; order.push(k); }
@@ -28543,8 +28580,19 @@ function grPanFind(name){
   // close: the same MAIN food word (the last one) — "flour tortillas" ↔ "soft taco tortillas", never "ground beef" ↔ "beef shank"
   const sig=grPanSig(name); if(!sig.length) return null;
   const last=sig[sig.length-1];
-  id=all.filter(fresh).find(i=>{ const s2=grPanSig(P[i].name); return s2.length&&s2[s2.length-1]===last; });
+  const near=all.filter(fresh).filter(i=>{ const s2=grPanSig(P[i].name); return s2.length&&s2[s2.length-1]===last; });
+  id=near.find(i=>grPanTrue(name,P[i].name))||near[0];   // PANTRUE: the real one before a lookalike
   return id?{pid:id,how:"close"}:null;
+}
+// PANTRUE (her meals look-over 2026-12-28): 🍽 on a pantry row said a meal this week uses it when it only shared a last word — cheese bread for
+//   garlic bread, hot honey for honey, crispy onions for an onion. Same food = the smaller name's words are all in the bigger one, nothing in
+//   between changes what it is (hot, crispy, dried…), and foods named by their first word (peanut butter, almond milk) match in full.
+const GR_PAN_OTHER=new Set(["hot","crispy","crunchy","fried","candied","smoked","pickled","spicy","dried","powdered","toasted","flavored","instant","imitation","veggie","vegan","style"]);
+const GR_PAN_FULL=new Set(["butter","milk","sauce","bread","oil","flour","sugar","powder","bean","soup","mix","seed","vinegar","juice","broth","stock","cream","cheese","syrup","dressing","cracker","chip","water","paste","noodle","roll","cake"]);
+function grPanTrue(need,have){
+  const a=grPanSig(need), b=grPanSig(have); if(!a.length||!b.length||a[a.length-1]!==b[b.length-1]) return false;
+  const only=(x,y)=>x.filter(w=>y.indexOf(w)<0), A=only(a,b), B=only(b,a); if(A.length&&B.length) return false;
+  const diff=A.concat(B); return !diff.length||(!GR_PAN_FULL.has(a[a.length-1])&&!diff.some(w=>GR_PAN_OTHER.has(w)));
 }
 function grIsStapleName(name){ const k=grKey(name); return Object.keys(kitStaples||{}).find(s=>kitStaples[s]&&grKey(kitStaples[s].name)===k)||null; }
 function grEatRows(meal){
@@ -28555,7 +28603,7 @@ function grEatRows(meal){
     rows.push({name:name,pid:pid,how:f?f.how:"",pname:it?it.name:"",have:(it&&typeof it.qty==="number")?it.qty:null,qty:qty>0?qty:1,on:!grIsBasic(name)&&!cook,auto:!!auto,toList:false});
   };
   if(meal&&Array.isArray(meal.uses)&&meal.uses.length) meal.uses.forEach(u=>u&&u.name&&add(u.name,u.qty,u.auto,""));
-  else if(meal) String(meal.ing||"").split("\n").forEach(line=>line.split(/\s\+\s/).forEach(part=>{ const p=grIngParse(part); if(p&&grPanFind(p.name)) add(p.name,1,false,p.unit); }));
+  else if(meal) String(meal.ing||"").split("\n").forEach(line=>grIngSplit(line).forEach(part=>{ const p=grIngParse(part); if(p&&grPanFind(p.name)) add(p.name,1,false,p.unit); }));
   return rows;
 }
 let _grEat=null;   // {iso, mid, rows, remember}
@@ -28811,7 +28859,7 @@ function grWeekNeeds(){
     const meals=[]; if(p.mid&&!p.eaten&&!p.skipped) meals.push(p.mid); ["b","l","s"].forEach(sl=>{ const v=p[sl]; if(v&&v.parts&&typeof kitSlotsMids==="function"){ kitSlotsMids(v).forEach(m=>meals.push(m)); return; } if(v&&v.mid) meals.push(v.mid); });   // KITSLOTS: every linked part
     meals.forEach(mid=>{ const m=kitMeals[mid]; if(!m) return;
       const names=(Array.isArray(m.uses)&&m.uses.length)?m.uses.map(u=>u&&u.name).filter(Boolean)
-        :String(m.ing||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]).map(l=>grIngParse(l)).filter(x=>x&&!/^(tsps?|t|teaspoons?|tbsps?|tbs|tablespoons?|pinch|dash)$/i.test(x.unit||"")).map(x=>x.name);
+        :String(m.ing||"").split("\n").reduce((a,l)=>a.concat(grIngSplit(l)),[]).map(l=>grIngParse(l)).filter(x=>x&&!/^(tsps?|t|teaspoons?|tbsps?|tbs|tablespoons?|pinch|dash)$/i.test(x.unit||"")).map(x=>x.name);
       names.forEach(n=>{
         if(grIsBasic(n)||grNeedSkip(n)) return;
         const f=grPanFind(n); const have=f&&!(kitPantry[f.pid]&&kitPantry[f.pid].qty===0)&&!(typeof kitFreshOld==="function"&&kitFreshOld(kitPantry[f.pid]));
@@ -28878,7 +28926,7 @@ function grPreShopNeeds(m){
   const add=(name,need,unit)=>{ const k=grKey(name); if(!k||seen[k]||grIsBasic(name)) return; seen[k]=1; const r={name:String(name).trim(),need:need>0?need:1}; if(unit) r.unit=unit; out.push(r); };
   const U=m&&m.uses&&(Array.isArray(m.uses)?m.uses:Object.keys(m.uses).map(k=>m.uses[k]));   // Firebase may hand a list back as {0:…}
   if(U&&U.length){ U.forEach(u=>u&&u.name&&add(u.name,Number(u.qty)||1,"")); return out; }
-  String((m&&m.ing)||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]).forEach(l=>{
+  String((m&&m.ing)||"").split("\n").reduce((a,l)=>a.concat(grIngSplit(l)),[]).forEach(l=>{
     const p=grIngParse(l); if(!p||GR_PS_COOK.test(p.unit||"")) return;
     const pkg=!p.unit||GR_PS_PKG.test(p.unit); add(p.name,pkg&&p.qty>0?p.qty:1,pkg&&p.unit?p.unit:"");   // "2 cans beans" → 2 · "1 cup rice" → 1 of whatever's on the shelf
   });
@@ -29772,7 +29820,7 @@ function grSyncSnap(){ const o={}; grSyncWinMeals(_todayStr(),GR_SYNC_DAYS).forE
 // one meal's lines → {grKey: {name, qty?, unit?}} — the very split and merge grIngRows uses, so a row and its srcs agree
 function grSyncParse(lines){
   const by={};
-  String(lines||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]).forEach(line=>{ const p=grIngParse(line); if(!p) return; const k=grKey(p.name); if(!k) return; by[k]=by[k]?grMergeQty(by[k],p):p; });
+  String(lines||"").split("\n").reduce((a,l)=>a.concat(grIngSplit(l)),[]).forEach(line=>{ const p=grIngParse(line); if(!p) return; const k=grKey(p.name); if(!k) return; by[k]=by[k]?grMergeQty(by[k],p):p; });
   return by;
 }
 function grSyncNames(list){   // "Tacos (Tue)" · "Tacos, Roasted Broccoli (Tue)" · "Tacos (Tue), Burgers (Thu)"
@@ -30161,7 +30209,7 @@ function panIsSpice(name){ return PAN_SPICE_RE.test(String(name||"")); }
 // a meal's `uses` list, else its ingredient lines; dinners already ✓ eaten / ✗ skipped don't count.
 function panMealNames(m){
   return (Array.isArray(m.uses)&&m.uses.length)?m.uses.map(u=>u&&u.name).filter(Boolean)
-    :String(m.ing||"").split("\n").reduce((a,l)=>a.concat(l.split(/\s\+\s/)),[]).map(l=>grIngParse(l)).filter(x=>x&&x.name).map(x=>x.name);
+    :String(m.ing||"").split("\n").reduce((a,l)=>a.concat(grIngSplit(l)),[]).map(l=>grIngParse(l)).filter(x=>x&&x.name).map(x=>x.name);
 }
 function panUsedByMap(){
   const out={}, from=_todayStr();
@@ -30170,7 +30218,7 @@ function panUsedByMap(){
     const lbl=i===0?"Today":gwParseDate(iso).toLocaleDateString("en-US",{weekday:"short"});
     const mids=[]; if(p.mid&&!p.eaten&&!p.skipped) mids.push(p.mid); ["b","l","s"].forEach(sl=>{ const v=p[sl]; if(v&&v.parts&&typeof kitSlotsMids==="function"){ kitSlotsMids(v).forEach(m=>mids.push(m)); return; } if(v&&v.mid) mids.push(v.mid); });
     mids.forEach(mid=>{ const m=kitMeals[mid]; if(!m) return;
-      panMealNames(m).forEach(n=>{ if(typeof grIsBasic==="function"&&grIsBasic(n)) return; const f=grPanFind(n); if(f&&f.pid&&!out[f.pid]) out[f.pid]=lbl; }); });
+      panMealNames(m).forEach(n=>{ if(typeof grIsBasic==="function"&&grIsBasic(n)) return; const f=grPanFind(n); if(f&&f.pid&&!out[f.pid]&&(f.how!=="close"||typeof grPanTrue!=="function"||grPanTrue(n,(kitPantry[f.pid]||{}).name))) out[f.pid]=lbl; }); });   // PANTRUE
   }
   return out;
 }
@@ -30520,12 +30568,12 @@ function kitMoveForward(iso,slot,to){   // MEAL_MOVE_TO: kitMoveTo passes `to`
   };
   chains.forEach(x=>{
     const s=x[0], c=x[1];
-    if(s==="d"){
-      // prep ticks ride with their dinner: lift them all off first, then set them down a day on
+    {
+      // prep ticks ride with their meal (KITDAYPREP: breakfast, lunch and snack too): lift them all off first, then set them down a day on
       const lifted=c.map(d=>{
-        const out={}; if(!d.val||!d.val.mid) return out;
+        const out={}, mids=!d.val?[]:(d.val.parts&&typeof kitSlotsMids==="function")?kitSlotsMids(d.val):[d.val.mid].filter(Boolean);
         const map=kitPrepDone[d.iso]||{};
-        Object.keys(map).forEach(k=>{ if(k.indexOf(d.val.mid+"_")===0&&/^\d+$/.test(k.slice(d.val.mid.length+1))) out[k]=map[k]; });
+        mids.forEach(mid=>Object.keys(map).forEach(k=>{ if(k.indexOf(mid+"_")===0&&/^(\d+|thaw)$/.test(k.slice(mid.length+1))) out[k]=map[k]; }));
         return out;
       });
       c.forEach((d,i)=>{ Object.keys(lifted[i]).forEach(k=>{
@@ -33053,14 +33101,15 @@ function kitThawGuess(m){   // pure: → {what, days} or null
 }
 function kitThawOf(m){ const g=kitThawGuess(m), o=m&&m.thaw; if(o===0||o===1||o===2) return o?{what:(g&&g.what)||(String(m.ing||"").toLowerCase().split("\n").filter(l=>!/broth|stock|bouillon/.test(l)).join("\n").match(KIT_THAW_MEAT)||["meat"])[0],days:o,own:true}:null; return g; }
 function kitThawDue(){   // → [{iso, mid, what, off, name}] to move today
-  const t=_todayStr(), out=[]; for(let off=1;off<=2;off++){ const iso=kitIsoPlus(t,off), p=(typeof kitPlanFor==="function")?kitPlanFor(iso):null, m=p&&p.meal; if(!m||(typeof kitOutIs==="function"&&kitOutIs(iso,"d"))) continue;
-    const th=kitThawOf(m); if(!th||th.days<off||(kitPrepDone[iso]||{})[p.mid+"_thaw"]) continue;
-    if(off===1&&(m.prep||[]).some(s=>s&&s.when==="nb"&&/thaw|defrost|fridge/i.test(s.label||""))) continue;   // the recipe's own night-before step says it
-    out.push({iso:iso,mid:p.mid,what:th.what,off:off,name:String(m.name||"")}); }
+  const t=_todayStr(), out=[]; for(let off=1;off<=2;off++){ const iso=kitIsoPlus(t,off), p=(typeof kitPlanFor==="function")?kitPlanFor(iso):null;
+    const day=typeof kitDayMeals==="function"?kitDayMeals(iso):(p&&p.meal&&!(typeof kitOutIs==="function"&&kitOutIs(iso,"d"))?[{slot:"d",mid:p.mid,meal:p.meal}]:[]);   // KITDAYPREP: lunch's chicken thaws too
+    day.forEach(x=>{ const m=x.meal, th=kitThawOf(m); if(!th||th.days<off||(kitPrepDone[iso]||{})[x.mid+"_thaw"]) return;
+      if(off===1&&(m.prep||[]).some(s=>s&&s.when==="nb"&&/thaw|defrost|fridge/i.test(s.label||""))) return;   // the recipe's own night-before step says it
+      out.push({iso:iso,mid:x.mid,what:th.what,off:off,name:String(m.name||""),slot:x.slot}); }); }
   return out;
 }
 function kitThawRowsHTML(){
-  return kitThawDue().map(x=>'<div data-thaw="'+x.iso+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px"><span style="flex:1;font-size:13px">🧊 <b>Move the '+esc(x.what)+' to the fridge</b> <span style="color:#6b6560">· '+esc(x.name)+', '+(x.off===1?'tomorrow':gwParseDate(x.iso).toLocaleDateString("en-US",{weekday:"long"}))+'</span></span>'
+  return kitThawDue().map(x=>'<div data-thaw="'+x.iso+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px"><span style="flex:1;font-size:13px">🧊 <b>Move the '+esc(x.what)+' to the fridge</b> <span style="color:#6b6560">· '+esc(x.name)+(typeof kitSlotTail==="function"?kitSlotTail(x):"")+', '+(x.off===1?'tomorrow':gwParseDate(x.iso).toLocaleDateString("en-US",{weekday:"long"}))+'</span></span>'
     +'<button onclick="kitMarkPrep(\''+x.iso+'\',\''+x.mid+'_thaw\')" style="min-height:36px;padding:6px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Done</button></div>').join('');
 }
 function kitThawCardHTML(mid){   // on the recipe
