@@ -189,5 +189,22 @@ const card = (W, id) => W.R('(function(){ hcId=' + J(id) + '; var h=hcCardHTML()
     ok("28 stored days and everyone's lists the same as the app before", J(a.o) === J(b.o), a.o.findIndex((x, i) => x !== b.o[i]));
     Object.keys(a.T).forEach(v => ok("Household ▸ " + v + " draws the same", a.T[v] === b.T[v], (function () { let i = 0; while (a.T[v][i] === b.T[v][i] && i < a.T[v].length) i++; return a.T[v].slice(i - 60, i + 160); })())); }
 
+  // 2026-12-28, after test_render_soon.js named csRun / pcRun: they redraw through renderAllSoon (80 ms), so a tap must not wait for that redraw.
+  // (_renderAllInner is what renderAll draws; Mom's and Dad's ticks redraw their page themselves.) The clock stands still from the tap to the look; a chore whose day has come is waiting at that very moment (the hardest case).
+  console.log("\na tap shows at once, also while a chore is starting");
+  { const Z = await world(); await Z.at("2027-01-20", 18, 30); const H = () => Z.R('String(document.getElementById("content").innerHTML)');
+    const tapAt = async (name, page, tap, seen) => { Z.R(page); await Z.sched.run(Z.clock.now + 3000); Z.R(page);
+      Z.db.api("x").ref("household/jobs/wait_" + name).set(K({ label: "Waits " + name, emoji: "🧹", who: "mom", slot: "", cad: "daily", hold: true, pausedAt: "2027-01-19", pausedBy: "mom", startAfter: "d_gut", startOn: "2027-01-20", src: { kind: "momChore", id: "w" + name }, order: 30 })); await Z.sched.run(Z.clock.now + 400);
+      const held = Z.JR('!!(hhJobs()["wait_' + name + '"]||{}).hold'), h0 = H(), on0 = Z.R(seen), t0 = Z.clock.now; Z.R(tap); const h1 = H(), still = Z.clock.now === t0, on1 = Z.R(seen); await Z.sched.run(Z.clock.now + 65000); Z.R("hdTick()"); await Z.sched.run(Z.clock.now + 3000);
+      ok(name + ": the page has changed before the clock moves, and the waiting chore starts too", held && still && h0 !== h1 && on0 !== on1 && !(Z.job("wait_" + name) || {}).hold, [held, still, h0 !== h1, on0, on1, (Z.job("wait_" + name) || {}).hold]); };
+    const due = f => Z.JR("Object.keys(" + (f === "mom" ? "mcAll()" : "dcAll()") + ").filter(function(k){ return " + (f === "mom" ? "mcDueToday" : "ddDueToday") + '(_todayDay).map(function(x){ return typeof x==="string"?x:x.id; }).indexOf(k)>=0; })');
+    const on = async (page, ks) => { Z.R(page); await Z.sched.run(Z.clock.now + 3000); Z.R(page); return ks.find(k => H().indexOf("Toggle('" + k + "')") >= 0); }, MP = 'haMomOn(); tab="moms-plan"; momDayIn=true; mpSubView="plan"; _renderAllInner();', DP = 'haMomOn(); tab="moms-plan"; momDayIn=true; mpSubView="dad"; _renderAllInner();', mk = await on(MP, due("mom")), dk = await on(DP, due("dad")), row = k => '(String(document.getElementById("content").innerHTML).split("Toggle(\'' + k + '\')")[1]||"").slice(0,200)';
+    await tapAt("mom", MP, "mcToggle(" + J(mk) + ")", row(mk));
+    await tapAt("dad", DP, "dcToggle(" + J(dk) + ")", row(dk));
+    // a kid's page: the row's tap is toggleRtStep, and the page redraws itself with a plain renderAll 30 ms later (it did before this change too)
+    const st = Z.JR('(function(){ var r=null; (rtStepsFor("chores","kid_a")||[]).forEach(function(s,i){ if(s&&s.house&&!r) r=[i,s.label]; }); return r; })()');
+    await tapAt("kid", 'haMomOff(); tab="kids"; day=_todayDay; kcKid="kid_a"; kcView="chores"; _renderAllInner();', '_rtMomTick=true; toggleRtStep("chores","kid_a",' + st[0] + '); _rtMomTick=false; _renderAllInner()', 'String(rtDoneOn("chores","kid_a",_todayDay,' + st[0] + "))");
+    ok("…that redraw is still the page's own, never the waiting one", /setTimeout\(renderAll,30\)/.test(SRC) && !/setTimeout\(renderAllSoon/.test(SRC)); }
+
   console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
