@@ -2338,6 +2338,39 @@ taxes, investing, insurance and risk, unit price and scams missing or one card d
   the shared cards also gets the Ratios and percents notebook page (those cards are that page's); not seen on real paper or a
   tablet; Burris / DeWalt copies.
 
+## MONEY78
+
+🎓 Money Path stages 21–24, **money for teens** (Adrienne 2026-12-28, the 7th–8th grade build, piece 16 of its list: careers
+and pay, credit scores, comparing loans, contracts. The check found the path already reached most 8th grade standards, with
+0 cards on credit scores and 0 on careers).
+
+- index.html **MONEY78** (right under MONEY56_END): `MON_STAGES.push` of four stages in the **Money** flip deck, 92 cards:
+  21 **Careers and pay** (25), 22 **Credit and credit scores** (22), 23 **Comparing loans** (23), 24 **Contracts** (22).
+  Topics = the 8th grade end of the national personal finance standards (schooling and skills change earnings; why people
+  use credit and why rates differ; working out a loan's cost) plus a head start on two 12th grade topics a teen meets early
+  (credit reports and scores, what signing a contract means). Only a university's summary page of the standards opened from
+  the cloud. No wage, rate, score range, age, law or company name is on a card.
+- Names start with the stage's words (`M78_PRE`, joined into `MSN_PRE`): "Careers: ", "Credit: ", "Loans: ", "Contracts: ".
+  Number backs are worked out from the card's own numbers (21 number cards). No `$`, `.` or `%` in a name.
+- **Credit and place:** stages 1–20 and their cards are not touched. `money_path` is **starterVer 5**; a family that has the
+  path taps ＋ Add the new stages (STARTERUP): 92 card writes + 4 stage writes, nothing under `kidStage` or `mastery`. In a
+  freshly built record the shared Ratios and Percents deck (MONEY56) is numbered 92 higher, since it counts on from the last
+  Money card; a family's stored copy is not rewritten.
+- Nothing is shared with another unit yet. The 7th–8th Proportions and percents piece (simple interest) and the Civics and
+  economics unit were being built at the same time; twin cards, if any, go to the shared credit table (the 7th–8th thread).
+- Notebook (notebooks.js **NB_MONEY78**, right under NB_MONEY56; no hook-up line of its own, no new page, no new kind of
+  box): adds the four stages to `MS_PRE`, `M5_PRE` (so the In your own words box finds them) and `MS_TALK`, and wraps `msAsk`
+  (a week and a year of pay; a credit card bill not paid in full; two loans for the same amount, 12 against 24 months; a
+  phone contract ended early). Amounts of a thousand or more print with a comma. A child whose newest stage is 20 or lower
+  gets the page exactly as before.
+- The places that build from the unit list: family (measure), survey row (Math) and the page tag "Money sense" are the
+  path's own and unchanged; the 7th–8th library notebook prints the page like every band. Grade starts are the shared
+  piece's (GRADE78): suggested 7th = stage 16, 8th = stage 18. No placement check covers money past coins.
+- Tests: `test_money_78.js`; fixture `test_fixtures/money_78_out.js` (`out` and `nb`), which `money_56_out.js` calls first;
+  `test_money_56.js` takes it out at load.
+- Not done: not seen on real paper or a tablet; the library guide line still says "needs and wants up to borrowing";
+  Burris / DeWalt copies.
+
 ## CALENDARPATH
 
 (New block, 2026-12-18.) Andrew's rule 2026-12-18: "Everything that he's learning in his notebook should be tied to a unit, and the
