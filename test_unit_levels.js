@@ -114,7 +114,8 @@ console.log("── the stage code reads her levels ──");
   c2._ustApply(c2.unitStudies.our_rocks, "kid", 1, "Kinds of rock", "", "");
   ok("Start at Level 1, already knows it → its cards go straight on the ladder as review", (c2.masteryData.kid || []).length === 2 && c2.masteryData.kid.every(i => i.status === "active" && i.placed === true));
   const ins = c.haBuildUnitInsight("kid", u);
-  ok("the notebook's unit reader builds its block from her cards", !!ins && ins.title === "Our Rocks" && JSON.stringify(ins.learned.map(x => x.name)) === '["granite","basalt"]' && ins.learned[0].bio === "a hard speckled rock" && ins.next.length === 3, ins && ins.next);
+  // PAGETHINK (2026-12-27): coming up next leaves out the levels below the child's own
+  ok("the notebook's unit reader builds its block from her cards", !!ins && ins.title === "Our Rocks" && JSON.stringify(ins.learned.map(x => x.name)) === '["granite","basalt"]' && ins.learned[0].bio === "a hard speckled rock" && JSON.stringify(ins.next.map(x => x.name)) === '["geode"]', ins && ins.next);
 }
 
 console.log("── ＋ Add cards waits ──");

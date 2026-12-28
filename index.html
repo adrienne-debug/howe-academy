@@ -61658,11 +61658,13 @@ function haBuildUnitInsight(kid,u){
   const isMast=it=>!!(it&&it.status!=="introduction"&&it.status!=="parked"&&typeof mastTierAtLeast==="function"&&mastTierAtLeast(it.tier,mTier));
   const cards=(cd.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
   const learning=[],learned=[],next=[];
+  // PAGETHINK (Adrienne 2026-12-27, "Start the fixes"): "Coming up next" never shows cards from stages below the child's own (a 5th grader's page listed seed and stem). A child on Mom's own path keeps the old list.
+  const _kst=((u.kidStage||{})[kid])||null, _ks=(_kst&&!_kst.route)?Number(_kst.stage)||0:0;
   cards.forEach(c=>{ const it=byName[c.name];
     const base={name:c.name,group:(gb?c[gb]:"")||"",sub:c.reign||c.altmode||"",bio:c.bio||c.info||c.def||"",portrait:_unitPortrait(u,kid,cd.key,c.name)};
     if(it&&it.status==="introduction") learning.push(base);
     else if(it&&it.status!=="parked"&&it.status) learned.push(base);
-    else if(next.length<6) next.push({name:c.name,portrait:base.portrait}); });
+    else if(next.length<6&&!(_ks>0&&Number(c.stage)>0&&Number(c.stage)<_ks)) next.push({name:c.name,portrait:base.portrait}); });
   let extras=[],extrasTitle="";
   const ed=_gc?null:(u.decks||[]).find(d=>d&&d!==cd);
   if(ed){ extrasTitle=ed.key; extras=(ed.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>({name:c.name,year:c.year||"",text:c.sig||c.def||c.bio||""})); }
@@ -79456,7 +79458,7 @@ function memtapLine(kid){
   const lv=did||will, what=MEMTAP_WHAT[lv]?' ('+MEMTAP_WHAT[lv]+')':'';
   return '<div id="memtap-line" style="font-size:11px;line-height:1.45;margin-top:6px;color:'+(did?'#166534;font-weight:700':'var(--muted)')+'">'+
     (did?'\u{1F3A4} The Memory Path is on for '+nm+': a Memory skills page each week, every kind at level '+lv+' of 6'+what+'. To move a level, or to pick a poem to learn by heart, open \u{1F4CF} Level on this card.'
-        :'The tap also turns on the \u{1F3A4} Memory Path for '+nm+': two or three minutes of memory skills a day, starting at level '+lv+' of 6'+what+'. You pick any poems to learn by heart later.')+'</div>';
+        :'The tap also turns on the \u{1F3A4} Memory Path for '+nm+': two or three minutes of memory skills a day, starting at level '+lv+' of 6'+what+'. You pick any poems to learn by heart later. The memory skills page is optional, and \u{1F4CF} Level turns it off.')+'</div>';
 }
 // the line goes inside the button's own box (the last thing the row draws); a row without that box is left as it is
 if(typeof gruGo==="function"&&typeof gruRowHtml==="function"){

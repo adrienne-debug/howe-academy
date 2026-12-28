@@ -102,39 +102,41 @@ const ANS = {};
 for (const [kid, name, grade, band] of KIDS) {
   const o = NB.generate(kid, ctxFor(kid, name, grade)), was = OLD.generate(kid, ctxFor(kid, name, grade)), L = labels(o.student), L0 = labels(was.student);
   const mine = L.filter((l) => / — (Brain break|Creative page)$/.test(l));
-  ok(kid + ": four Brain Breaks (Mon–Thu) and the Creative page (Fri), nothing else new", J(mine) === J(DAYS.slice(0, 4).map((d) => cap(d) + " — Brain break").concat(["Friday — Creative page"])) && J(L.filter((l) => mine.indexOf(l) < 0)) === J(L0), mine);
-  ok(kid + ": each comes after its own day's pages and before the next day's daily page", DAYS.every((d, i) => { const at = L.indexOf(cap(d) + (i < 4 ? " — Brain break" : " — Creative page")); return at > L.indexOf(cap(d) + " — Daily page") && (i === 4 ? at < L.indexOf("End of week — Week 16") : at === L.indexOf(cap(DAYS[i + 1]) + " — Daily page") - 1); }));
-  const bbPages = DAYS.slice(0, 4).map((d) => pageOf(o.student, cap(d) + " — Brain break")), cr = pageOf(o.student, "Friday — Creative page");
+  // PAGETHINK (2026-12-27): 3rd grade and up get two a week, Tuesday and Wednesday in week 16, Monday and Thursday in week 17
+  const BI = band === "1-2" ? [0, 1, 2, 3] : [1, 2], BD = BI.map((i) => DAYS[i]), BN = band === "1-2" ? BI : [0, 3], tag = (i) => band === "1-2" ? "Challenge " + (i + 1) + " · after " + cap(DAYS[i]) : "After " + cap(DAYS[i]);
+  ok(kid + ": its Brain Breaks and the Creative page (Fri), nothing else new", J(mine) === J(BD.map((d) => cap(d) + " — Brain break").concat(["Friday — Creative page"])) && J(L.filter((l) => mine.indexOf(l) < 0)) === J(L0), mine);
+  ok(kid + ": each comes after its own day's pages and before the next day's daily page", DAYS.every((d, i) => { if (i < 4 && BI.indexOf(i) < 0) return true; const at = L.indexOf(cap(d) + (i < 4 ? " — Brain break" : " — Creative page")); return at > L.indexOf(cap(d) + " — Daily page") && (i === 4 ? at < L.indexOf("End of week — Week 16") : at === L.indexOf(cap(DAYS[i + 1]) + " — Daily page") - 1); }));
+  const bbPages = BD.map((d) => pageOf(o.student, cap(d) + " — Brain break")), cr = pageOf(o.student, "Friday — Creative page");
   ok(kid + ": every one is a whole page in the library look with the child's name and grade", bbPages.concat([cr]).every((p) => (p.match(/<div class="page">/g) || []).length === 1 && p.indexOf(name + "’s notebook · " + grade) > 0 && /class="body lb-b"/.test(p)));
-  ok(kid + ": challenges are numbered 1–4", bbPages.every((p, i) => p.indexOf("Challenge " + (i + 1)) > 0));
+  ok(kid + ": 1st–2nd's are numbered 1–4; from 3rd grade each says it is just for fun", bbPages.every((p, i) => band === "1-2" ? p.indexOf("Challenge " + (i + 1)) > 0 : p.indexOf("Just for fun, skip any time") > 0 && !/Challenge \d/.test(p)));
   ok(kid + ": no other child's name, no mascot", !NAMES.test(text(bbPages.join("") + cr)) && !THEME.test(bbPages.join("") + cr), (text(bbPages.join("") + cr).match(NAMES) || (bbPages.join("") + cr).match(THEME) || [])[0]);
   ok(kid + ": no unfilled colour token, no 'undefined' / 'NaN' on the pages", !/\{\{\w+:|undefined|NaN/.test(bbPages.join("") + cr));
   // the answers
   const key = pageOf(o.parent, "Brain Breaks — answers — Week 16");
   ok(kid + ": the parent copy gains one page, the answers; every other parent page but the guide is as it was", labels(o.parent).length === labels(was.parent).length + 1 && key.length > 0 && /Parent guide · Not for the child/.test(key));
-  const ans = DAYS.slice(0, 4).map((d, i) => I.bbBreak(band, 16, i).ans); ANS[kid] = ans;
-  ok(kid + ": the answers page names each challenge and holds each answer", ans.every((list, i) => key.indexOf("Challenge " + (i + 1) + " · after " + cap(DAYS[i])) > 0 && list.every((a) => key.indexOf("<b>" + a[0] + ":</b> " + a[1]) > 0)));
+  const ans = BI.map((i) => I.bbBreak(band, 16, i).ans); ANS[kid] = ans;
+  ok(kid + ": the answers page names each challenge and holds each answer", ans.every((list, i) => key.indexOf(tag(BI[i])) > 0 && list.every((a) => key.indexOf("<b>" + a[0] + ":</b> " + a[1]) > 0)));
   const flat = [].concat.apply([], ans.map((list, i) => list.filter((a) => !/^(Sudoku|What comes next|Connect the dots|Mirror)$/.test(a[0])).map((a) => [i, a])));
   const leaks = flat.filter(([i, a]) => text(a[1]).split(" · ").some((bit) => bit.trim().length > 3 && text(bbPages[i]).toLowerCase().indexOf(bit.trim().toLowerCase()) >= 0));
   ok(kid + ": no riddle, code, logic or unscramble answer is printed on the child's page", flat.length > 0 === (band !== "1-2") && leaks.length === 0, leaks.slice(0, 2));
   ok(kid + ": 'Answer' is not a word on the child's pages", !/answer/i.test(text(bbPages.join(""))));
   const guide = pageOf(o.parent, "Parent guide — Week 16");
-  ok(kid + ": the guide has a Brain Breaks line and a Creative page line", /Brain Breaks — 4 puzzle pages, one after each school day but the last/.test(guide) && /Creative page — after the last school day/.test(guide));
+  ok(kid + ": the guide has a Brain Breaks line and a Creative page line", (band === "1-2" ? /Brain Breaks — 4 puzzle pages, one after each school day but the last/ : /Brain Breaks — 2 puzzle pages, just for fun, so skip any of them/).test(guide) && /Creative page — after the last school day/.test(guide));
   // each switch alone
   const noBb = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { brainBreaks: { on: false } } })), noCr = NB.generate(kid, ctxFor(kid, name, grade, { extraPages: { creative: { on: false } } }));
   ok(kid + ": Brain Breaks off → none print, no answers page, the Creative page stays", !/Brain break/.test(labels(noBb.student).join("|")) && /Friday — Creative page/.test(labels(noBb.student).join("|")) && !/Brain Breaks — answers/.test(noBb.parent) && !/Brain Breaks — \d/.test(noBb.parent));
-  ok(kid + ": Creative page off → it does not print, the Brain Breaks and their answers stay", !/Creative page/.test(labels(noCr.student).join("|")) && labels(noCr.student).filter((l) => /Brain break/.test(l)).length === 4 && /Brain Breaks — answers/.test(noCr.parent) && !/Creative page — after/.test(noCr.parent));
+  ok(kid + ": Creative page off → it does not print, the Brain Breaks and their answers stay", !/Creative page/.test(labels(noCr.student).join("|")) && labels(noCr.student).filter((l) => /Brain break/.test(l)).length === BI.length && /Brain Breaks — answers/.test(noCr.parent) && !/Creative page — after/.test(noCr.parent));
   // a one-day week, a three-day week
   const one = NB.generate(kid, ctxFor(kid, name, grade, {}, { wednesday: DATES.wednesday })), three = NB.generate(kid, ctxFor(kid, name, grade, {}, { monday: DATES.monday, wednesday: DATES.wednesday, thursday: DATES.thursday }));
   ok(kid + ": a one-day week → the Creative page only, no answers page", J(labels(one.student).filter((l) => /Brain break|Creative/.test(l))) === '["Wednesday — Creative page"]' && !/Brain Breaks/.test(one.parent));
   ok(kid + ": a three-day week → two Brain Breaks, then the Creative page after the last day", J(labels(three.student).filter((l) => /Brain break|Creative/.test(l))) === '["Monday — Brain break","Wednesday — Brain break","Thursday — Creative page"]' && /Brain Breaks — 2 puzzle pages/.test(three.parent));
   // the tablet
   const tab = NB.generate(kid, ctxFor(kid, name, grade, { nbPageTags: true }));
-  ok(kid + ": tablet tags — each Brain Break is its day's, named 'Brain break'; the Creative page is the last day's", DAYS.slice(0, 4).every((d) => new RegExp('<div class="page" data-nb-day="' + d + '" data-nb-name="Brain break">').test(pageOf(tab.student, cap(d) + " — Brain break"))) && /<div class="page" data-nb-day="friday" data-nb-name="Creative page">/.test(pageOf(tab.student, "Friday — Creative page")));
+  ok(kid + ": tablet tags — each Brain Break is its day's, named 'Brain break'; the Creative page is the last day's", BD.every((d) => new RegExp('<div class="page" data-nb-day="' + d + '" data-nb-name="Brain break">').test(pageOf(tab.student, cap(d) + " — Brain break"))) && /<div class="page" data-nb-day="friday" data-nb-name="Creative page">/.test(pageOf(tab.student, "Friday — Creative page")));
   ok(kid + ": tablet tags change nothing else", tab.student.replace(/ data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "") === o.student);
   ok(kid + ": the same week twice is the same notebook", both(NB.generate(kid, ctxFor(kid, name, grade))) === both(o));
   const next = NB.generate(kid, ctxFor(kid, name, grade, { weekNum: "week17" }));
-  ok(kid + ": next week's Brain Breaks and Creative page are new ones (1st–2nd's Make a Creature is the one page that stays)", DAYS.slice(0, 4).every((d, i) => (band === "1-2" && i === 1) || pageOf(next.student, cap(d) + " — Brain break").replace(/Week 17/g, "Week 16") !== bbPages[i]) && pageOf(next.student, "Friday — Creative page").replace(/Week 17/g, "Week 16") !== cr);
+  ok(kid + ": next week's Brain Breaks and Creative page are new ones (1st–2nd's Make a Creature is the one page that stays)", BN.every((i, k) => { const p = pageOf(next.student, cap(DAYS[i]) + " — Brain break"); return p.length > 0 && ((band === "1-2" && i === 1) || p.replace(/Week 17/g, "Week 16") !== bbPages[k]); }) && pageOf(next.student, "Friday — Creative page").replace(/Week 17/g, "Week 16") !== cr);
 }
 ok("the name is escaped", pageOf(NB.generate("ben", ctxFor("ben", "A<b>&", "2nd Grade")).student, "Friday — Creative page").indexOf("Way to go, A&lt;b&gt;&amp;!") > 0);
 ok("1st–2nd: the four kinds in turn (dots, creature, mirror + patterns, maze)", J(DAYS.slice(0, 4).map((d, i) => I.bbBreak("1-2", 16, i).title)) === '["Brain Break","Make a Creature","Mirror & Patterns","Maze Time"]' && /class="bb-dots"/.test(I.bbBreak("1-2", 16, 0).body) && /class="bb-mirror"/.test(I.bbBreak("1-2", 16, 2).body) && /class="bb-maze"/.test(I.bbBreak("1-2", 16, 3).body));
@@ -191,7 +193,7 @@ ok("word-search words: capitals only, 3–7 letters, six to a set", I.BB_WORDS.e
 console.log("(f) looks");
 {
   const plain = NB.generate("sam", ctxFor("sam", "Samira", "7th Grade")), navy = NB.generate("sam", ctxFor("sam", "Samira", "7th Grade", { notebookTheme: "lb-navy" }));
-  const p0 = pageOf(plain.student, "Monday — Brain break"), p1 = pageOf(navy.student, "Monday — Brain break"), c1 = pageOf(navy.student, "Friday — Creative page");
+  const p0 = pageOf(plain.student, "Tuesday — Brain break"), p1 = pageOf(navy.student, "Tuesday — Brain break"), c1 = pageOf(navy.student, "Friday — Creative page");
   ok("📚 Plain: the pages wear the starter's teal", /#0f766e/.test(p0));
   ok("⚓ Navy: the Brain Break and the Creative page wear the look's colours and none of the plain look's", p1 !== p0 && !/#0f766e|#1e293b|#cbd5e1/.test(p1 + c1) && /#0369a1/.test(p1) && /#0369a1/.test(c1));
   ok("⚓ Navy: the answers page too", !/#0f766e/.test(pageOf(navy.parent, "Brain Breaks — answers — Week 16")));
