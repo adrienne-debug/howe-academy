@@ -66541,6 +66541,250 @@ if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci56Record;
 // Lincoln's hook-up (Howe only, read by uaSpec): Matter & its particles first; his 30 science cards stay as they are and count when he gets there.
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNIT_ID], lincoln:{stage:19,fill:true,backs:true,keepLater:true,strayOk:true} };   // Lucy's and Ellis's rows are kept as they are
 // SCI56_END
+// SCI78_START — 🔬 7th and 8th grade science on top of Science Starters, and two catch-up stages for the grades below (Adrienne
+// 2026-12-28, on the 7th–8th readiness check: the same steps as 3rd–4th and 5th–6th, lower-level gaps included, "let's get
+// that rolling"; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the
+// drill). Until now the unit stopped at 6th grade (stage 29, Atoms & elements), so a 7th or 8th grader had no science unit.
+// Fourteen stages, in the same "Science" flip deck, so a child moves straight up from stage 29 with no switch:
+//   catch-up (the two thin spots the check found below 7th): 30 Germs & how cells divide · 31 Waves, light & sound
+//   7th grade: 32 Chemical reactions · 33 Energy in the body · 34 Photosynthesis & cycles · 35 Ecosystems ·
+//              36 People & resources
+//   8th grade: 37 Forces & motion · 38 Sound & light waves · 39 Electricity & magnetism · 40 Earth in space · 41 Genetics
+// The grade split follows the Core Knowledge science units for grades 7 and 8 (chemical reactions and matter, chemical
+// reactions and energy, metabolic reactions, matter cycling and photosynthesis, ecosystem dynamics, Earth's resources and
+// human impact · contact forces, sound waves, forces at a distance, Earth in space, genetics); the words inside each stage
+// follow the Next Generation Science Standards' middle school topics.
+//   A parent's choice (below): 42 Natural selection · 43 Earth's history
+//   · THE TWO PARENT'S-CHOICE STAGES STAY OFF UNLESS A PARENT TURNS THEM ON (her answer 2026-12-28, asked because families
+//     differ on these two: "I like the parent choice"). Stages 42 and 43 are side stages (sideOnly, offered from Stage 37
+//     on, the first 8th grade stage), each its own Mom-only button that asks first, like the growing-up stages of the health
+//     unit. ➡ never goes to either, "starts by itself" never goes to either, and none of their cards is given before that
+//     tap. Every card that tells how living things changed over time, how old Earth is or how the universe began is in those
+//     two stages and nowhere else in this block. The wording says what scientists measure and think; it takes no side.
+//   · ➡ ON THIS UNIT (the wraps at the foot of the block, for this unit only; every other unit gets the answer it always
+//     got): from a stage of the path, the next stage of the path; from a parent's-choice stage, back to the stage after the
+//     child's own place, read from the cards the child holds (the stock rule keeps one "came from" and loses the place
+//     after two side stages in a row).
+//   · NOTHING BELOW STAGE 30 CHANGES. Stages −3 to 29 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 496 (order 497 up).
+//   · THE CATCH-UP STAGES ARE PLAIN STAGES, IN ORDER (30–31), as 16–18 were: a child who finishes 6th grade science meets
+//     them before any 7th grade work, and a new 7th or 8th grader is started past them (stage 32 or 37) like any staged
+//     unit. They are not side stages: nothing new is offered beside ➡.
+//   · NO CHILD'S HOOK-UP ROW CHANGES. None of the four is in 7th or 8th grade; Lincoln reaches these stages by moving up.
+//   · GROWING-UP TOPICS are not here: they stay in the health unit's parent's-choice stages. Genetics tells of genes, traits
+//     and Punnett squares with plants and animals; the one card about making offspring is the one-parent kind (a cutting, a
+//     one-celled thing).
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+//     4 → 5). Nothing in this block writes anything.
+//   · NOTEBOOK: notebooks.js NB_SCI78 adds these stages to the weekly Science page's table (held equal to SCI78_STAGES by
+//     test_science_78.js), so the page that NB_SCI56 prints goes on from stage 30 in the same notebooks.
+// Test: test_science_78.js. More: NOTES_app_blocks.md § SCI78.
+//   · NO NAME HERE IS A CARD NAME OF THE GEOGRAPHY PATH'S OWN STAGES (its tests hold that): the ecosystems card is
+//     "ecological community", and two words that unit already teaches are left to it.
+// A stage's families: [family, cards]. A card is [name, back]. choice = a parent's-choice stage (sideOnly), from = the child's
+// own place it is offered from (openFrom).
+const SCI78_STAGES=[
+  {n:30,label:"Germs & how cells divide (5th\u20136th)",fams:[
+    ["Germs",[["microbe","a living thing too small to see without a microscope"],["virus","a tiny germ that is not a cell. It can only make copies of itself inside a living cell"],["pathogen","a germ that causes disease"],
+      ["infection","when germs get into the body and start to multiply"],["contagious","able to spread from one person to another"]]],
+    ["How the body fights germs",[["immune system","the body parts and cells that work together to fight germs"],["white blood cell","a blood cell that finds and destroys germs"],
+      ["antibody","a protein the body makes that sticks to one kind of germ and marks it to be destroyed"],["vaccine","a medicine that trains the body to fight one kind of germ before it causes sickness"],
+      ["antibiotic","a medicine that kills bacteria. It does not work on viruses"],["fever","a body temperature higher than normal, often a sign the body is fighting germs"],
+      ["hygiene","habits that keep you clean and stop germs from spreading, like washing your hands"]]],
+    ["How cells divide",[["mitosis","the way a cell\u2019s nucleus divides so that each new cell gets a full copy of the DNA"],["chromosome","a tightly wound strand of DNA inside the nucleus of a cell"],
+      ["parent cell","the one cell that divides to make new cells"],["daughter cells","the two new cells made when one cell divides"],["cell cycle","the life of a cell: it grows, copies its DNA and divides"],
+      ["DNA replication","when a cell copies its DNA before it divides"],["growth and repair","the two main reasons body cells divide: to make the body bigger and to replace worn or hurt cells"]]]]},
+  {n:31,label:"Waves, light & sound (4th\u20136th)",fams:[
+    ["Parts of a wave",[["crest","the highest point of a wave"],["trough","the lowest point of a wave"],["frequency","how many waves pass a point each second"],["medium","the matter a wave travels through, like air, water or a string"],
+      ["rest position","where the medium sits when no wave is passing"]]],
+    ["Sound",[["sound wave","a wave made by a vibration that travels through air, water or solids"],["eardrum","the thin skin inside the ear that vibrates when sound reaches it"],
+      ["vocal cords","the folds in your throat that vibrate to make your voice"],["decibel","the unit for measuring how loud a sound is"],["speed of sound","how fast sound travels: about 343 meters each second in air"],
+      ["sonar","a way to find things under water by sending out sound and timing the echo"]]],
+    ["Light",[["light ray","a thin, straight line of light"],["light source","something that gives off its own light, like the sun or a lamp"],["reflection","light bouncing off a surface"],
+      ["mirror","a smooth, shiny surface that bounces light back so you can see an image"],["prism","a clear block that bends white light and spreads it into colors"],
+      ["spectrum","the band of colors that white light spreads into: red, orange, yellow, green, blue, violet"],["image","the picture of an object made by a mirror or a lens"]]]]},
+  {n:32,label:"Chemical reactions",fams:[
+    ["What happens in a reaction",[["chemical bond","the force that holds atoms together in a molecule"],["chemical equation","a way to write a reaction with symbols: what goes in, an arrow, and what comes out"],
+      ["conservation of mass","in a reaction the atoms are only rearranged, so the mass at the end equals the mass at the start"],
+      ["balanced equation","a chemical equation with the same number of each kind of atom on both sides"],["subscript","the small number in a formula that tells how many atoms of an element, like the 2 in H2O"],
+      ["coefficient","the big number in front of a formula that tells how many molecules"]]],
+    ["Signs and speed",[["sign of a reaction","a clue that new substances formed: a color change, a gas, a solid, light, or a temperature change"],["precipitate","a solid that forms when two liquids react"],
+      ["catalyst","a substance that speeds up a reaction without being used up"],["reaction rate","how fast a reaction happens"],["concentration","how much of a substance is dissolved in a certain amount of a mixture"]]],
+    ["Reactions and energy",[["exothermic","giving off heat. The surroundings get warmer"],["endothermic","taking in heat. The surroundings get cooler"],["activation energy","the push of energy needed to get a reaction started"],
+      ["oxidation","a reaction in which a substance joins with oxygen, as when iron rusts"],["synthetic material","a material people make by chemical reactions from natural resources, like plastic or nylon"]]],
+    ["Acids and bases",[["acid","a substance that tastes sour and turns litmus paper red, like lemon juice or vinegar"],["base","a substance that feels slippery and turns litmus paper blue, like soap or baking soda"],
+      ["pH scale","the scale from 0 to 14 that tells how strong an acid or a base is. Water is 7"],["neutral","neither an acid nor a base, like pure water"],
+      ["indicator","a substance that changes color to show whether something is an acid or a base"],["neutralize","to mix an acid and a base so that they cancel each other out"]]]]},
+  {n:33,label:"Energy in the body",fams:[
+    ["Food as fuel",[["carbohydrate","a nutrient the body uses first for energy: sugars and starches"],["protein","a nutrient the body uses to build and repair cells, found in meat, beans and eggs"],
+      ["fat","a nutrient that stores a lot of energy in a small space"],["starch","a carbohydrate made of many sugar molecules linked in a chain, found in bread and potatoes"],
+      ["calorie","a unit that measures how much energy a food gives"],["vitamin","a nutrient needed in tiny amounts to keep the body working well"]]],
+    ["Breaking food down",[["mechanical digestion","breaking food into smaller pieces by chewing and churning"],["chemical digestion","breaking food into smaller molecules with acids and enzymes"],
+      ["enzyme","a protein that speeds up a chemical reaction in a living thing"],["saliva","the liquid in your mouth that starts to break down starch"],
+      ["absorption","when small food molecules pass through the wall of the small intestine into the blood"],["villi","tiny finger-shaped bumps lining the small intestine that take food molecules into the blood"]]],
+    ["Energy for cells",[["metabolism","all the chemical reactions in the body that build things up and break things down"],["aerobic respiration","releasing energy from glucose using oxygen. It makes carbon dioxide and water"],
+      ["ATP","the small molecule that carries energy inside a cell, ready to use"],["red blood cell","a blood cell that carries oxygen to every part of the body"],
+      ["capillary","the tiniest blood vessel, where oxygen and food pass from the blood into the cells"],["lactic acid","what muscle cells make when they release energy without enough oxygen"],
+      ["homeostasis","the way the body keeps its inside steady, like its temperature, as things change outside"],["kidney","an organ that filters wastes out of the blood"]]]]},
+  {n:34,label:"Photosynthesis & cycles",fams:[
+    ["How plants make food",[["stomata","tiny openings in a leaf that let gases in and out"],["xylem","the tubes in a plant that carry water up from the roots"],
+      ["phloem","the tubes in a plant that carry sugar from the leaves to the rest of the plant"],["light energy","energy that travels as light. Plants capture it to make food"],
+      ["raw materials","what a plant takes in to make food: carbon dioxide and water"],["autotroph","a living thing that makes its own food"],["heterotroph","a living thing that gets food by eating other living things"],
+      ["cellulose","the tough material that plants build from sugar to make their cell walls"]]],
+    ["Where the matter goes",[["biomass","the total mass of living things, or of what they are made of"],["carbon cycle","the path carbon takes through the air, living things, the oceans and the ground"],
+      ["oxygen cycle","the way oxygen moves from plants to the air to animals and back"],["nitrogen cycle","the path nitrogen takes from the air into the soil, into living things and back"],
+      ["carbon sink","something that takes in more carbon than it gives off, like a forest or an ocean"],["transpiration","when water vapor leaves a plant through its leaves"],
+      ["fermentation","a way some cells release energy from sugar without oxygen, as yeast does in bread dough"],["algae","simple living things in water that make food from sunlight, like seaweed"],
+      ["phytoplankton","tiny floating living things in the ocean that make food from sunlight"]]]]},
+  {n:35,label:"Ecosystems",fams:[
+    ["Living together",[["ecological community","all the populations that live together in one place"],["biotic factor","a living part of an ecosystem, like a plant or an animal"],
+      ["abiotic factor","a nonliving part of an ecosystem, like water, sunlight or soil"],["niche","the role a living thing has in its ecosystem: what it eats, where it lives, what it does"],
+      ["symbiosis","a close relationship between two different kinds of living things"],["mutualism","a relationship in which both living things are helped"],
+      ["parasitism","a relationship in which one living thing is helped and the other is harmed"],["commensalism","a relationship in which one living thing is helped and the other is not affected"],
+      ["host","the living thing that a parasite lives on or in"]]],
+    ["How populations change",[["limiting factor","something that keeps a population from growing, like too little food or space"],["carrying capacity","the largest population an ecosystem can support over time"],
+      ["predation","one animal hunting and eating another"],["resource","something a living thing needs to live, like food, water or shelter"],
+      ["keystone species","a living thing that many others in its ecosystem depend on"]]],
+    ["Ecosystems change",[["succession","the slow change in what lives in a place over many years, as after a fire"],["pioneer species","the first living things to grow in a bare place, like lichens and mosses"],
+      ["disturbance","an event that changes an ecosystem, like a fire, a flood or a drought"],["resilience","how well an ecosystem bounces back after it is changed"],
+      ["biome","a large region of Earth with its own climate and its own plants and animals"],["trophic level","a step in a food chain: producers first, then the animals that eat them, and so on"]]]]},
+  {n:36,label:"People & resources",fams:[
+    ["Earth\u2019s resources",[["ore","rock that holds enough of a metal to be worth mining"],["mining","digging minerals, metals or coal out of the ground"],["petroleum","a thick liquid fossil fuel, also called oil"],
+      ["natural gas","a fossil fuel that is a gas, burned for heat and cooking"],["coal","a black rock that is a fossil fuel, formed from plants that died long ago"],
+      ["geothermal energy","heat energy from deep inside Earth"],["hydroelectric power","electricity made from moving water, often at a dam"],["wind turbine","a tall machine with blades that turns wind into electricity"]]],
+    ["Human impact",[["deforestation","cutting down or burning a forest and not growing it back"],["habitat loss","when the place a living thing needs to live is destroyed or broken up"],
+      ["overfishing","catching fish faster than they can be replaced"],["emissions","gases and tiny bits sent into the air, as from cars and factories"],
+      ["acid rain","rain made sour by air pollution. It can harm forests, lakes and buildings"],["landfill","a place where trash is buried"],
+      ["ozone layer","a layer of gas high in the air that blocks much of the sun\u2019s harmful rays"]]],
+    ["Taking care",[["sustainable","used in a way that can go on for a long time without running out"],["stewardship","taking good care of something you are responsible for, like land and water"],
+      ["natural hazard","a natural event that can harm people, like an earthquake, a flood or a wildfire"],["restoration","bringing a damaged place back to health"],
+      ["water treatment","cleaning water so that it is safe to drink or to put back into a river"],["carbon footprint","the amount of carbon dioxide put into the air by what a person or a group does"],
+      ["reforestation","planting trees where a forest was cut down"]]]]},
+  {n:37,label:"Forces & motion",fams:[
+    ["Describing motion",[["reference point","a place or object you compare with to tell whether something is moving"],["distance","how far something travels along its path"],
+      ["displacement","how far something is from where it started, in a straight line, and in which direction"],["average speed","the total distance traveled divided by the total time it took"],
+      ["deceleration","slowing down"],["distance-time graph","a graph that shows how far something has gone as time passes. A steeper line means faster"]]],
+    ["Newton\u2019s laws",[["Newton's first law","an object stays at rest or keeps moving the same way unless an unbalanced force acts on it"],
+      ["Newton's second law","force equals mass times acceleration. More force, more speeding up; more mass, less"],
+      ["Newton's third law","when one object pushes on a second, the second pushes back just as hard the other way"],["net force","all the forces on an object added together"],["newton","the unit for measuring force"],
+      ["momentum","mass times velocity: how hard it is to stop a moving object"]]],
+    ["Forces you can feel",[["contact force","a force between two objects that are touching"],["normal force","the push of a surface back up on an object resting on it"],
+      ["tension","the pull along a rope, string or cable that is stretched tight"],["air resistance","the push of air against something moving through it"],
+      ["elastic force","the push or pull of something stretched or squashed as it springs back"],["pressure","how much force pushes on each bit of a surface"],["free fall","falling with only gravity pulling"],
+      ["terminal velocity","the steady top speed of a falling object, when air resistance matches the pull of gravity"]]]]},
+  {n:38,label:"Sound & light waves",fams:[
+    ["Kinds of waves",[["mechanical wave","a wave that needs matter to travel through, like sound or a water wave"],["transverse wave","a wave that shakes the medium up and down while it travels forward"],
+      ["longitudinal wave","a wave that squeezes and stretches the medium along the way it travels, like sound"],["compression","the part of a sound wave where the particles are squeezed close together"],
+      ["rarefaction","the part of a sound wave where the particles are spread apart"],["hertz","the unit for frequency: one wave each second"],["wave speed","how fast a wave travels: its frequency times its wavelength"]]],
+    ["Sound",[["resonance","when one vibrating thing makes another vibrate strongly at the same frequency"],["ultrasound","sound too high for people to hear, used to make pictures of the inside of the body"],
+      ["Doppler effect","the change in pitch you hear as the source of a sound moves toward you or away"],["intensity","how much energy a wave carries. For sound, it is heard as loudness"]]],
+    ["Light",[["electromagnetic wave","a wave that can travel through empty space, like light or radio waves"],["electromagnetic spectrum","all the kinds of electromagnetic waves in order, from radio waves to gamma rays"],
+      ["visible light","the small part of the electromagnetic spectrum that eyes can see"],["infrared","light just past red that we cannot see but can feel as heat"],
+      ["ultraviolet","light just past violet that we cannot see. It can burn the skin"],["X-ray","a high-energy wave that passes through skin but not bone"],
+      ["radio wave","the electromagnetic wave with the longest wavelength, used to send signals"],["transmit","to let light or another wave pass through"],
+      ["refraction","the bending of light as it passes from one material into another"],["speed of light","how fast light travels: about 300,000 kilometers each second in empty space"]]],
+    ["Waves carry information",[["signal","a message sent by a wave"],["analog signal","a signal that changes smoothly, like the groove of a record"],
+      ["digital signal","a signal sent as a code of ons and offs, which keeps it clear over long distances"],["optical fiber","a thin glass thread that carries signals as flashes of light"]]]]},
+  {n:39,label:"Electricity & magnetism",fams:[
+    ["Electric charge",[["electric charge","a property of matter that is positive or negative. Like ones push apart; unlike ones pull together"],["electric force","the push or pull between charged objects"],
+      ["electric field","the space around a charged object where its push or pull can be felt"],["discharge","the sudden jump of built-up charge, like a spark or lightning"],
+      ["grounding","giving extra charge a safe path into the earth"],["force at a distance","a force that acts between objects that are not touching, like gravity or magnetism"]]],
+    ["Circuits",[["voltage","the push that moves electric charge through a circuit, measured in volts"],["resistance","how much a material slows the flow of electric current, measured in ohms"],
+      ["ampere","the unit for electric current, called an amp for short"],["Ohm's law","voltage equals current times resistance"],["series circuit","a circuit with only one path for the current"],
+      ["parallel circuit","a circuit with more than one path for the current"],["resistor","a part that slows the current in a circuit"],["short circuit","an unsafe shortcut in a circuit that lets too much current flow"],
+      ["fuse","a safety part that melts and breaks a circuit when too much current flows"]]],
+    ["Magnets and motors",[["electromagnet","a magnet made by running current through a coil of wire, often around an iron core"],["electric motor","a machine that uses electricity and magnets to make something spin"],
+      ["generator","a machine that turns motion into electricity by spinning a coil near a magnet"],["induction","making a current flow in a wire by moving a magnet near it"],
+      ["compass","a tool with a magnetic needle that points north"],["magnetic domain","a tiny region in a material where the magnetism of the atoms all points the same way"],
+      ["permanent magnet","a magnet that keeps its magnetism for a long time"],["transformer","a device that raises or lowers voltage"],["turbine","a wheel with blades that spins when water, steam or wind pushes on it"]]]]},
+  {n:40,label:"Earth in space",fams:[
+    ["Sun, Earth and moon",[["lunar eclipse","when Earth\u2019s shadow falls on the moon"],["solar eclipse","when the moon passes between Earth and the sun and blocks the light of the sun"],
+      ["waxing","growing: the lit part of the moon we see gets bigger each night"],["waning","shrinking: the lit part of the moon we see gets smaller each night"],
+      ["gibbous","the moon phase when more than half, but not all, of the face we see is lit"],["crescent","the moon phase when only a thin curved sliver is lit"],
+      ["spring tide","the extra-high and extra-low tides when the sun, Earth and moon line up"],["neap tide","the weakest tides, when the sun and moon pull at right angles"],
+      ["angle of sunlight","how straight down the light of the sun hits the ground. Straighter means warmer"]]],
+    ["Gravity and orbits",[["ellipse","an oval shape. The orbits of the planets are this shape"],["orbital period","the time an object takes to go once around another"],
+      ["astronomical unit","the average distance from Earth to the sun, about 150 million kilometers"],["universal gravitation","every object pulls on every other. More mass pulls harder; more distance pulls weaker"],
+      ["scale model","a copy of something made bigger or smaller, with every part kept in proportion"],["space probe","a spacecraft with no people aboard, sent to study space"]]],
+    ["Stars and galaxies",[["red giant","a huge, cool star near the end of its life"],["white dwarf","the small, hot core left when a star like the sun dies"],["supernova","the explosion of a very large star at the end of its life"],
+      ["black hole","a place in space where gravity is so strong that not even light can escape"],["nuclear fusion","atoms joining together in the core of a star, which gives off huge amounts of energy"],
+      ["spiral galaxy","a galaxy shaped like a pinwheel, like the Milky Way"],["star cluster","a group of stars held together by gravity"]]]]},
+  {n:41,label:"Genetics",fams:[
+    ["Genes",[["heredity","the passing of traits from parents to offspring"],["gene","a section of DNA that carries the instructions for one trait"],["allele","one of the different forms a gene can have"],
+      ["genome","the full set of DNA instructions in a living thing"],["genetic code","the order of the chemical letters in DNA, which tells a cell what proteins to make"],
+      ["mutation","a change in a gene. It may help, harm or make no difference"],["inherited trait","a trait passed down from parents, like eye color"],
+      ["acquired trait","a trait gained during life and not passed on, like a scar or a skill"]]],
+    ["Dominant and recessive",[["dominant","the form of a gene that shows even when only one copy is there"],["recessive","the form of a gene that shows only when both copies are the same"],
+      ["genotype","the pair of genes a living thing has for a trait, like Bb"],["phenotype","the trait you can see, like brown eyes"],["purebred","having two of the same form of a gene for a trait"],
+      ["hybrid","having two different forms of a gene for a trait"],["Punnett square","a grid that shows the possible gene pairs offspring can get from two parents"],["probability","the chance that something will happen"],
+      ["Gregor Mendel","the monk who discovered the rules of heredity by growing pea plants"],["pedigree","a family chart that shows how a trait is passed down"]]],
+    ["Passing traits on",[["asexual reproduction","making offspring from one parent. The offspring have the same genes as the parent"],["genetic variation","the differences in genes among the members of one kind of living thing"],
+      ["clone","a living thing with exactly the same genes as its parent"],["selective breeding","choosing which plants or animals become parents to get the traits people want"],
+      ["genetic engineering","changing the genes of a living thing on purpose in a lab"],["carrier","someone who has a hidden recessive gene and can pass it on"]]]]},
+  {n:42,label:"Natural selection (8th, a parent\u2019s choice)",choice:true,from:37,fams:[
+    ["How populations change",[["natural selection","the way living things with traits that fit their surroundings survive and have more offspring"],["species","a group of living things that can have offspring together"],
+      ["evolution","the change in the inherited traits of a population over many generations"],["generation","all the offspring born at about the same time; one step in a family line"],
+      ["overproduction","having more offspring than can survive"],["fitness","how well a living thing survives and has offspring in its surroundings"],
+      ["selective pressure","something in the surroundings that makes some traits more helpful than others"],["artificial selection","people choosing which plants or animals have offspring, to get the traits they want"],
+      ["Charles Darwin","the naturalist who described natural selection after studying finches and other animals"]]],
+    ["Evidence scientists study",[["fossil record","all the fossils found so far, and what they show about living things of the past"],["common ancestor","an earlier living thing that two or more kinds of living things are descended from"],
+      ["homologous structures","body parts with the same bone pattern but different uses, like a bat wing and a human arm"],["comparative anatomy","comparing the body structures of different living things"],
+      ["transitional fossil","a fossil that shows traits of two different groups of living things"],["vestigial structure","a body part that no longer has the use it has in related living things"],
+      ["embryo","a living thing in its earliest stage of growth, before it is born or hatched"]]],
+    ["New kinds and lost kinds",[["speciation","the forming of a new species"],["extinction","when the last member of a species dies"],["isolation","when one group is cut off from the rest of its species, as on an island"],
+      ["Galapagos finches","the island birds whose different beaks fit the different foods on each island"],
+      ["peppered moth","the moth that became mostly dark in sooty cities, where dark ones were harder for birds to see"],["antibiotic resistance","when bacteria are no longer killed by a medicine that used to kill them"]]]]},
+  {n:43,label:"Earth\u2019s history (8th, a parent\u2019s choice)",choice:true,from:37,fams:[
+    ["Reading the rocks",[["strata","layers of rock"],["superposition","in rock layers that have not been disturbed, the oldest are on the bottom"],["relative age","how old something is compared with something else: older or younger"],
+      ["absolute age","how old something is in years"],["radiometric dating","finding the age of a rock by measuring how much of an element in it has broken down"],
+      ["half-life","the time it takes for half of a radioactive element to break down"],["unconformity","a gap in the rock layers where some were worn away before new ones formed"],
+      ["ice core","a long tube of ice drilled from a glacier. Its layers hold a record of past climates"]]],
+    ["Deep time",[["geologic time scale","the calendar scientists use to divide the history of Earth into eons, eras and periods"],["era","one of the big blocks of time on the calendar of the history of Earth"],
+      ["Precambrian","the earliest and longest part of the history of Earth"],["Paleozoic Era","the era of early fish, insects, land plants and amphibians"],["Mesozoic Era","the era of the dinosaurs"],
+      ["Cenozoic Era","the era of mammals, which goes on today"],["age of Earth","about 4.6 billion years, by the measurements scientists have made of rocks and meteorites"],
+      ["big bang theory","the idea that the universe began very hot and tightly packed and has been expanding ever since"]]],
+    ["Life and big changes",[["mass extinction","a time when a great many kinds of living things die out in a short span"],["trilobite","a sea animal with a hard, segmented shell, common in Paleozoic rocks"],
+      ["dinosaur","one of a group of reptiles that lived in the Mesozoic Era"],["ice age","a long, cold span when ice sheets covered much of the land"],
+      ["asteroid impact","a rock from space striking Earth. One is linked to the end of the dinosaurs"],["trace fossil","a mark left by a living thing, like a footprint or a burrow"]]]]}];
+// A word's picture on its card. Only emoji an older tablet can draw; a word with none shows the unit's 🌱.
+const SCI78_PIC={fever:"\u{1F912}",vaccine:"\u{1F489}",antibiotic:"\u{1F48A}","light source":"\u{1F4A1}",mining:"\u26CF\uFE0F",petroleum:"\u{1F6E2}\uFE0F",landfill:"\u{1F5D1}\uFE0F",
+  "radio wave":"\u{1F4FB}",signal:"\u{1F4F6}",compass:"\u{1F9ED}",crescent:"\u{1F319}",gibbous:"\u{1F314}",gene:"\u{1F9EC}"};
+function sci78Record(){ const r=sci56Record(), d=r.decks[0]; let o=d.cards.length;
+  SCI78_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(SCI78_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})));
+  Object.keys(SCI78_PIC).forEach(n=>{ r.visuals[SCI_DECK+"_"+n]=SCI78_PIC[n]; });
+  r.starterVer=5;   // 5 = the two catch-up stages, the ten 7th–8th grade stages and the two parent's-choice stages (＋ Add the new stages)
+  r.desc+=" Two more stages fill in germs and how cells divide, and waves, light and sound. Then 7th grade science, five stages: chemical reactions, energy in the body, photosynthesis and cycles, ecosystems, and people and resources. Then 8th grade science, five stages: forces and motion, sound and light waves, electricity and magnetism, Earth in space, and genetics. Two more stages are a parent\u2019s choice, each with its own button: natural selection and Earth\u2019s history.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[SCI_UNIT_ID]=sci78Record;
+// PURE: is this Science Starters (the family's copy or the code's record)?
+function sci78Is(u){ return !!(u&&(u.starter===SCI_UNIT_ID||u.id===SCI_UNIT_ID)); }
+// PURE-ish (reads the loaded drills): the highest stage of the path itself (not a parent's-choice stage) this child has been
+// given a card of. null = none yet (a child started right on a parent's-choice stage).
+function sci78Place(u,kid){ let top=null;
+  _ustStagesWithCards(u).forEach(s=>{ if(!s.sideOnly&&_geoxGiven(u,kid,s.n)) top=s.n; });
+  return top; }
+// ➡'s stage: from a stage of the path, the next one up; from a parent's-choice stage, the one after the child's own place (for a
+// child Mom started right on one, the stage it opens from). Never a parent's-choice stage. null = none.
+function sci78PathNext(u,ks,kid){
+  const main=_ustStagesWithCards(u).filter(s=>!s.sideOnly), cur=Number(ks&&ks.stage), sd=_ustStageDef(u,cur)||{};
+  if(!sd.sideOnly) return main.find(s=>s.n>cur)||null;
+  const at=sci78Place(u,kid); if(at!=null) return main.find(s=>s.n>at)||null;
+  const from=Number(sd.openFrom); return main.find(s=>s.n>=from)||main[0]||null; }
+// The parent's-choice stages open to this child now: not the one they are on, not one already given, and only from the child's
+// own place on the path (Stage 37 on).
+function sci78Sides(u,ks,kid){
+  const cur=Number(ks&&ks.stage), sd=_ustStageDef(u,cur)||{}, held=sd.sideOnly?sci78Place(u,kid):cur, at=(held==null)?Number(sd.openFrom):held;
+  return _ustStagesWithCards(u).filter(s=>s.sideOnly&&s.n!==cur&&at>=Number(s.openFrom)&&!_geoxGiven(u,kid,s.n)); }
+if(typeof geoxNext==="function"){ const _sci78Was=geoxNext; geoxNext=function(u,ks,next,kid){ return sci78Is(u)?sci78PathNext(u,ks,kid):_sci78Was(u,ks,next,kid); }; }
+if(typeof geoxSide==="function"){ const _sci78Was=geoxSide; geoxSide=function(u,ks,next,kid){ return sci78Is(u)?null:_sci78Was(u,ks,next,kid); }; }
+if(typeof geocSides==="function"){ const _sci78Was=geocSides; geocSides=function(u,ks,next,kid,side){ return sci78Is(u)?sci78Sides(u,ks,kid):_sci78Was(u,ks,next,kid,side); }; }
+// A stage already done is passed over by ➡ (the rule for every unit); on this unit that never lands on a parent's-choice stage.
+if(typeof unitStageStatus==="function"){ const _sci78Was=unitStageStatus;
+  unitStageStatus=function(u,kid){ const r=_sci78Was(u,kid);
+    if(r&&sci78Is(u)&&r.next&&r.next.sideOnly) r.next=null;
+    return r; }; }
+// SCI78_END
 // SCISTART_END
 // ADDSUBPATH_START — ➕ Bigger Adding & Subtracting Path: two-digit adding and subtracting as a unit with a drill (Andrew
 // 2026-12-22, on the 1st–2nd grade readiness list: "go on all" — item 5, "Build four new units: Bigger Adding and Subtracting …";

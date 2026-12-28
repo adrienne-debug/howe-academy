@@ -3351,6 +3351,40 @@ it first, and `test_science_34.js` takes SCI56 out first, so the older science t
 - Not done: Ellis's, Lucy's and the Pre-K/K notebooks do not take the page; no answer key in the 6th-grade notebook; no
   activity sheets for the new stages; the unit is still titled "Science Starters"; not seen on a device or printed.
 
+
+## SCI78
+
+(New block, 2026-12-28, inside SCISTART, the last thing before `// SCISTART_END`, right after SCI56; and `NB_SCI78` in
+notebooks.js, right after NB_SCI56.) Adrienne 2026-12-28, on the 7th–8th readiness check: the same steps as 3rd–4th and
+5th–6th, lower-level gaps included ("let's get that rolling"). Her answer the same day on the two stages families differ on:
+"I like the parent choice". Test `test_science_78.js`; fixture `test_fixtures/science_78_out.js` (`.out` cuts the index block,
+`.nb` cuts the notebook block; controlChain "2026-12-28s"). `science_56_out.js` calls both first, and `test_science_56.js`
+takes SCI78 out first, so the older science tests still hold the unit as it was.
+
+- Fourteen stages on top of Science Starters, in the same **Science** deck (297 new cards; the deck is now 793):
+  catch-up = 30 Germs & how cells divide (19), 31 Waves, light & sound (18); 7th grade = 32 Chemical reactions (22),
+  33 Energy in the body (20), 34 Photosynthesis & cycles (17), 35 Ecosystems (20), 36 People & resources (22); 8th grade =
+  37 Forces & motion (20), 38 Sound & light waves (25), 39 Electricity & magnetism (24), 40 Earth in space (22),
+  41 Genetics (24); a parent's choice = 42 Natural selection (22), 43 Earth's history (22). starterVer 4 → 5.
+- Grade split: the Core Knowledge science units for grades 7 and 8; words inside each stage: the Next Generation Science
+  Standards' middle school topics. A new 7th grader starts at stage 32, an 8th grader at 37 (the one-tap table belongs to
+  the grade-start block, not to this one).
+- **Parent's choice.** Stages 42 and 43 are `sideOnly` with `openFrom: 37`. ➡ never goes to them, "starts by itself" never
+  goes to them, each has its own "or ➡ Stage …" button from stage 37 on, Mom-only, and the button asks first. Every card on
+  how living things changed over time, the age of Earth or the start of the universe is in those two stages only (the test
+  holds a word list against the open stages, and against the open stages' questions and answers in the notebook).
+- ➡ on this unit is wrapped at the foot of the block (`sci78Is` / `sci78Place` / `sci78PathNext` / `sci78Sides`, wrapping
+  `geoxNext`, `geoxSide`, `geocSides`, `unitStageStatus` for Science Starters only): from a side stage ➡ returns to the
+  stage after the child's own place, read from the cards the child holds, so two side stages in a row do not lose it.
+- No hook-up row changes: none of the four children is in 7th or 8th grade.
+- Notebook: `SC78` rows are pushed onto `SC56`, the table the weekly Science page reads, so no notebook has a new line and
+  no page has a new name. The page still prints only cards the child holds.
+- No name is a card name of the Geography Path's own stages (test_geo56 and test_geo_community hold that): the
+  ecosystems card is "ecological community"; population density and irrigation are left to that unit.
+- Growing-up topics are not here. The one card about making offspring is "asexual reproduction".
+- Not done: no page in Ellis's, Lucy's or the Pre-K/K notebooks; no activity sheets for the new stages; the unit is still
+  titled "Science Starters"; not seen on a device or printed.
+
 ## UNITFAM
 
 - Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one
