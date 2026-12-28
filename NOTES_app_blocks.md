@@ -3614,6 +3614,35 @@ will get". One card, one home.
 - Lucy's notebook and the 1st–2nd band still use `vcWeek`: a child there who reaches Stage 4 gets a sentence and a drawing for
   those words (not the new asks).
 
+## CIVECON
+
+🏛️ Civics & Economics Path (Adrienne 2026-12-28, the 7th–8th grade readiness check, piece 12 of its build list). A NEW starter
+unit, `civics_econ_path`, for 7th and 8th grade: eleven stages, seven of civics (why we have government · three branches,
+checks and balances · how a law is made · the courts · rights and duties · elections · state and local government) and four of
+economics (scarcity and choices · supply and demand · trade · inflation and the whole economy).
+
+- **index.html `CIVECON`** (right after `STAGEFRONT_END`, so outside the STARTER_UNITS region; it registers itself in
+  `STARTER_UNITS` and `STARTER_HOWTO`). Two flip decks of its own, "Government" (125 words, stages 1–7) and "Economics"
+  (75 words, stages 8–11); a card is a word, its back the meaning. Reads only.
+- **Shared, never repeated** (`CE_SHARED`): all 33 "Civics" words and 7 "Amendments" of the United States Path, and 9 "Money"
+  cards of the Money Path, listed on those decks by exact name with exact back, so they are the same cards. The test holds each
+  equal to us.js and to the Money Path's record: if one of those backs is reworded, reword it in `CE_SHARED` too. Imports and
+  exports are left to the Geography Path.
+- **A word here must not be the name of any other unit's card** (a child's backs are kept by card name). That is why some are
+  longer than the textbook's word: "congressional committee", "trial evidence", "labor as a resource", "consumer demand",
+  "market supply", "market shortage", "business competition".
+- **Joins by its own record**: `family:"world"` (Units tab family, survey row "Our country and world"), `gradeStart` 7 and 8 at
+  stage 1, and one row on `PLC_NOCHECK` ("civics econ"). The 🌱 button and the weekly feed stop at 6th grade; the 7th–8th
+  grade starts piece adds the unit there.
+- **notebooks.js `NB_CIVECON`** (right after `NB_WORLDHIST_END`): the weekly "Civics and economics" page, tagged "week" (it
+  takes its turn with pages a day). Match (up to six of the child's words to their meanings) · Think it through (two problems
+  from `CE_ASK`; a problem prints only when the child has every card it leans on) · Use it · Find it in real life. Two hook
+  lines that call `ceNbPages`: the library notebook (every band; the grown-up guide gets the answers) and the 6th grader's own.
+  `CE_NB` is the unit's own words by stage, held equal to `CE_STAGES` by the test: a card added to a stage is added there too.
+- **Side effect to know**: a child who reaches stage 7 holds Money cards, so the notebook's Money sense page can print for them
+  even when the Money Path itself is not on.
+- Tests: `test_civ_econ.js`; fixture `test_fixtures/civ_econ_out.js` (controlChain "2026-12-28c").
+
 ## HSPATH
 ⛑️ Health and Safety Path (Andrew 2026-12-24, the report's "Missing subjects" list: "what would you do" cards, a weekly habits
 page, sensitive stages off unless a parent turns them on, one stage on passwords and staying safe online). index.html, right
