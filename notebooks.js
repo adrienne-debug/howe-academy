@@ -28309,7 +28309,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function trlDesign(kid, ctx) {
     var a = ctx && ctx.nbDesign; if (!a || !(a.design === "trail" || Object.prototype.hasOwnProperty.call(TRL_SKIN, a.design)) || !trlFavLook(a.fav, "little")) return null;
     var g = nbGen(kid, ctx), sp = pkSpec(kid, ctx), band = !sp && g && g.lib, name = String(ctx.nbKidName || ctx.kidName || kid).trim();
-    if (!sp && !TRL_BAND_GRADE[band]) return null; if (sp && g) return null;   // a child's own notebook keeps its own pages
+    if (!sp && !TRL_BAND_GRADE[band]) return null; if (sp && g && !(typeof nbReadyMade === "function" && nbReadyMade(kid, ctx))) return null;   // a child's own notebook keeps its own pages
     var base = sp ? 0 : TRL_BAND_GRADE[band], gr = parseInt(String(ctx.nbGrade || ctx.grade || ""), 10); if (!sp) gr = gr === base + 1 ? gr : base;
     var young = sp || gr < 4, look = trlLookOf(sp ? 0 : gr, a), F = trlFavLook(trlFavIn(look, a.fav), look), ds = trlDesignIn(look, a.design), skin = ds === "trail" ? null : TRL_SKIN[ds], cute = look === "little", W = cute && young && F && F.y ? "y" : "o"; if (!F) return null;
     var names = { title: F[W][0] }; TRL_STOPS.forEach(function (k, i) { names[k] = F[W][i + 1]; }); if (skin) { var say = skin.say[W] || {}; Object.keys(say).forEach(function (k) { names[k] = say[k]; }); } names.goal = names.feel = names.start;

@@ -58094,7 +58094,7 @@ function nbDesDraw(){
       (look!=="little"?'':lab("The buddy on the page")+'<input id="nbdes-buddy" type="text" maxlength="14" value="'+esc(d.buddy||f.buddy)+'" onchange="nbDesBuddy(this.value)" aria-label="The buddy’s name" style="width:180px;max-width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1.5px solid var(--border);font-size:16px;font-family:\'DM Sans\',sans-serif">')+
       lab("Change")+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+link("step",3,"The page")+link("step",2,"The favorite")+link("step",1,LK.list.length>1?"The look and style":"The style")+'</div></div></div>';
     docs=[["nbdes-big",{look:look,design:d.design,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy},d.side]];
-    foot='<span style="flex:1 1 200px;font-size:12px;color:var(--muted);line-height:1.45">'+(saved?'This is the one '+name+' has now.':'It starts with the next notebook you print or send. Nothing already printed changes.')+'</span>'+
+    foot='<span style="flex:1 1 200px;font-size:12px;color:var(--muted);line-height:1.45">'+(saved?'This is the one '+name+' has now.':((typeof nbReadyFoot==="function"&&nbReadyFoot(d.kid))||'It starts with the next notebook you print or send. Nothing already printed changes.'))+'</span>'+
       '<button id="nbdes-use" onclick="'+'nbDesUse()'+'" style="'+NBDES_BTN+'border:none;background:#ea580c;color:#fff">'+(saved?'Done':'Use this notebook')+'</button>';
   }else{ d.step=1; return nbDesDraw(); }
   let ov=document.getElementById("nbdes-ov");
