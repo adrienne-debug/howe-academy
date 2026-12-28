@@ -18225,7 +18225,10 @@ ${extraStrip || ""}
   var lscDay0 = lnDailyPage, lscEow0 = lnEndOfWeekPage;
   lnDailyPage = function (dayName, dateStr, weekNum, config, daySubjects) {
     var h = lscDay0.apply(this, arguments), names = lscNames(daySubjects), a = h.indexOf(LSC_OPEN), b = h.indexOf(LSC_END);
-    return !names.length || a < 0 || b < a ? h : h.slice(0, a) + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
+    if (!names.length || a < 0 || b < a) return h;
+    var top = h.slice(0, a);
+    if (arguments[10] && names.length > 12) top = top.split('<div class="subj-row ').join('<div style="padding-top:1px;padding-bottom:1px;" class="subj-row ');   // … and its list of subjects sits closer, so both writing lines stay
+    return top + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
   };
   lnEndOfWeekPage = function (weekNum, weekDates, config, skillSubjects) {
     var h = lscEow0.apply(this, arguments), names = lscSubjectsOfWeek(LSC_WK), old = lnSkillTable(skillSubjects);
