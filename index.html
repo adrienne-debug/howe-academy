@@ -55419,7 +55419,7 @@ function _rlwFire(att){
   const ready=(typeof fbCheckedLoaded==="undefined"||fbCheckedLoaded)&&(typeof fbTasksLoaded==="undefined"||fbTasksLoaded)&&(typeof fbHistoryLoaded==="undefined"||fbHistoryLoaded)&&(typeof fbCurrLoaded==="undefined"||fbCurrLoaded)&&(typeof archiveEnsureAll!=="function"||archiveEnsureAll());   // ARCHENSURE: a re-lay builds from every past week — wait for them like the rest
   if(!ready||(typeof lockHeldByOther==="function"&&lockHeldByOther())){
     if(att<20){ _rlwTimer=setTimeout(function(){ _rlwFire(att+1); },500); return; }   // ~10 s for a passing sweep / the data
-    _rlwPend=null; if(typeof gwShowToast==="function") gwShowToast("Another device is updating the schedule — the week catches up on its next sweep"); return;
+    _rlwPend=null; if(typeof lockHeldByOther==="function"&&lockHeldByOther()&&typeof gwShowToast==="function") gwShowToast("Another device is updating the schedule — the week catches up on its next sweep"); return;   // ONESETUP: only when one really is. A new family whose first week is still ahead has no cards this week, and read this on her only device
   }
   _rlwPend=null;
   if(typeof haClaimSchedLock!=="function"||typeof cascadeIntraWeek!=="function") return;
