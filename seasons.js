@@ -521,7 +521,7 @@ function headHTML(s){
   h+=outHead(s);if(isOut(s))return h+'</div></div>';   // OUTING: an outing draws its own kids line (outHead)
   if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 ("Yes, fix them" 2026-11-30): no kids to open it to */)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Open to the kids.</b> They see it in Kids’ Corner ▸ ✨ Our plans, add ideas, ✋ and ⭐. Surprises never show there.":"🧒 Only you see this list.")+'</span>'
     +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Close it to the kids":"Open it to the kids")+'</button></div>';
-  h+=cpHead(s);   // SNCOPY: 🔁 Copy to next year
+  {const c=clCard(s);h+=c;if(!c||!window.coEnds({sid:s.id}))h+=cpHead(s);}   // SNCLOSE: 🏁 Wrap it up, once it's over · SNCOPY: 🔁 Copy to next year
   return h+'</div></div>';
 }
 function addHTML(){
@@ -703,7 +703,8 @@ function sheetHTML(){
 function kindDefaults(kind){
   const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),K=SN_KINDS.find(k=>k[0]===kind)||["","🎉",""];
   const f={kind:K[0]||"season",emoji:K[1],name:"",start:"",end:""};
-  if(kind==="holiday"&&m>=10){f.name="Christmas "+y;f.start=t;f.end=y+"-12-31";}
+  if(kind==="holiday"&&t.slice(5)>"12-25"){f.name="Christmas "+(y+1);f.start=(y+1)+"-12-01";f.end=(y+1)+"-12-31";}   // SNCLOSE: this year's is over
+  else if(kind==="holiday"&&m>=10){f.name="Christmas "+y;f.start=t;f.end=y+"-12-31";}
   else if(kind==="summer"){const sy=m<=8?y:y+1;f.name="Summer "+sy+" bucket list";f.start=sy+"-06-01";f.end=sy+"-08-31";}
   else if(kind==="season"){f.name=(m<=2||m===12?"Winter":m<=5?"Spring":m<=8?"Summer":"Fall")+" "+y;}
   else if(kind==="someday")f.name="Someday list";
@@ -2559,8 +2560,8 @@ function cpPlan(sid,f){
   if(f.sup){const S=cpMap(X.sup,cpSup,"u",map);Object.keys(S).forEach(id=>{up["seasons/extra/"+nid+"/sup/"+id]=S[id];n.sup++;});}
   if(f.todo){const T=cpMap(X.todo,r=>cpTodo(r,mv,false),"t");Object.keys(T).forEach(id=>{up["seasons/extra/"+nid+"/todo/"+id]=T[id];n.todo++;});}
   ideasOf(sid).forEach(it=>{
-    if(hideOf(it)){n.secret++;return;}if(!f.ideas)return;
-    const o=cpIdea(it,mv,f,n,map);if(o){up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
+    if(it.gone||(f.pick&&!f.pick(it)))return;/* SNCLOSE: ✕ Let it go, or not one she's bringing along */if(hideOf(it)){n.secret++;return;}if(!f.ideas)return;
+    const o=cpIdea(it,mv,f,n,map);if(o){if(f.mark)f.mark(it,o);/* SNCLOSE */up["seasons/ideas/"+nid+"/"+rid("i")]=o;n.ideas++;}
   });
   n.gear=gmCopy(sid,map,nid,start,end,up);   // SNGEAR
   if(Object.keys(up).some(p=>!CP_OK.test(p)||p.split("/")[2]!==nid))return {msg:"Something went wrong — nothing was saved."};
@@ -2825,6 +2826,31 @@ function gmCopy(sid,map,nid,start,end,up){
 Object.assign(window,{snGearView,snGearMore,snGearWho,snGearBy,snGearLast,snGearHand,snGearTo,snGearFit,snGearSize,snGearTried});
 window._snGearTest={gmPick,gmOf,gmItems,gmTryDay,gmTryLeft,gmTryView,gmWorn,gmRemember,gmMonTxt,gmSizeSave};
 // SNGEAR_END
+// SNCLOSE_START — 🏁 Wrap up a season and budget the next one (Adrienne's ask 2026-12-27). The steps are closeout.js, a lazy file that also asks
+// gifts.js; here its card on a plan's header, its loader and what it may use. Mom only, never on a device the kids use.
+//   on an idea she didn't get to: skip:true (🌙, as before) + keep:true (💾 Save for next year) or gone:true (✕ Let it go: never copied) ·
+//   supOk:"have"|"soon" (its supplies are in the house, to keep or to use up)
+//   on an idea in the plan it starts: was:<this year's idea id>, so closing again after a reopen never brings it twice
+//   seasons/extra/<sid>/wrap {act?, extra?, again?, change?, left?, at?}   only for a plan with no holiday in 🎁 Gifts (it's kept there otherwise)
+let clLoading=false;
+function clOk(){try{return !kidsDev()&&typeof momHere==="function"&&!!momHere()&&!(typeof _kioskD==="function"&&_kioskD());}catch(e){return false;}}
+function clCard(s){
+  if(!clOk())return "";
+  if(gtOk()&&typeof window._gfClose==="undefined"){try{if(typeof giftsLoad==="function")giftsLoad();}catch(e){}}   // its gifts, for what was spent
+  if(!window.coCard){clLoad();return "";}
+  try{return window.coCard({sid:s.id});}catch(e){try{console.error("closeout",e);}catch(x){}return "";}
+}
+function clLoad(){
+  if(window.coCard||clLoading)return;clLoading=true;
+  const s=document.createElement("script");let gh=false;try{gh=/github\.io$/.test(location.hostname);}catch(e){}
+  s.src=gh?("closeout.js?v="+Date.now()):"closeout.js";
+  s.onload=()=>{clLoading=false;if(onPage()&&!snEdit)draw();};
+  s.onerror=()=>{setTimeout(()=>{clLoading=false;},60000);};
+  document.head.appendChild(s);
+}
+window._snClose={ok:clOk,money:gtOk,ready:()=>{if(!clOk())return false;snListen();return snLoaded;},seasons,season,ideasOf,state,whens,hideOf,base,lines,supState,lineBase,apply,offPaths,cpPlan,cpName,cpYear,wrap:sid=>((snData.extra||{})[sid]||{}).wrap||null,get:p=>{const a=p.split("/");return a.slice(1).reduce((o,k)=>o==null?null:o[k],a[0]==="seasons"?snData:a[0]==="seasonSecret"?snSecret:a[0]==="calendar"?cal():{});},area:()=>!(typeof areaOn==="function"&&!areaOn("seasons")),
+  open:sid=>{if(season(sid)){snSid=sid;try{HA_LS.setItem("ha_sn_sid",sid);}catch(e){}snView="ideas";snEdit=null;snAsk=null;}},repaint:()=>{if(onPage())draw();}};
+// SNCLOSE_END
 window.renderSeasons=function(el,ah){
   if(typeof momHere==="function"&&!momHere()){el.innerHTML=(ah||"")+'<div class="sn-empty" style="padding:40px;text-align:center">🔒 Mom only.</div>';return;}   // surprises live here: nothing loads without Mom
   if(!document.getElementById("sn-style")){const s=document.createElement("style");s.id="sn-style";s.textContent=SN_CSS+OUT_CSS;/* OUTING */s.textContent+=GS_CSS;/* GUESTSTAY */document.head.appendChild(s);}

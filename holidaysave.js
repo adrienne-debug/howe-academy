@@ -9,6 +9,8 @@
 //   · The same question shows in 🔴 NOW on Home Base, in the red number's list and on the Christmas Budget. All three read the record, so one
 //     answer clears it everywhere. An answer is kept under its month, so two devices answering at once can't count a month twice.
 //   · There is only ever this month's question. A month never answered is not asked again; what's left spreads over the months still to come.
+//   · CLOSEOUT (2026-12-27): wrapping up a holiday can start the goal for the next one, which needn't be a Christmas: + name (no year), emoji and
+//     occ (the holiday in 🎁 Gifts whose page shows it). A goal without them is Christmas's, as before.
 //   · A different amount drops her own monthly amount and spreads the rest.
 // It never moves money and has nothing to do with the kids' ⭐ savings (config/savingsCfg).
 (function(){
@@ -59,19 +61,20 @@ function put(up){   // ONE targeted update
 }
 function failed(err){ if(err) say("⚠ That didn't save. Check the internet and try again."); }
 function say(m){ try{ mwToast(m); }catch(e){} }   // mwToast shows on every page; gwShowToast only on the week builder's
-function text(q){ return "Set aside "+usd(q.amt)+" for Christmas this month?"; }
+const what=()=>(D&&D.name)||"Christmas", face=()=>(D&&D.emoji)||"🎄";   // whose savings these are
+function text(q){ return "Set aside "+usd(q.amt)+" for "+what()+" this month?"; }
 
 function hsvQ(){   // → this month's question for the red number, or null. The key changes after "Not yet", so it counts as new when it comes back
-  listen(); const q=now(); return q&&q.ask?{key:"hsave_"+q.ym+"_"+((D&&D.later)||""),label:"🎄 "+text(q)}:null;
+  listen(); const q=now(); return q&&q.ask?{key:"hsave_"+q.ym+"_"+((D&&D.later)||""),label:face()+" "+text(q)}:null;
 }
 function row(q){
   const b=(k,l,main)=>'<button onclick="hsvAns(\''+q.ym+'\',\''+k+'\')" style="flex:1 1 auto;min-height:40px;padding:8px 12px;border-radius:10px;border:1.5px solid #166534;background:'+(main?"#166534;color:#fff":"#fff;color:#166534")+';font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">'+l+'</button>';
-  let h='<div id="hsave-row" style="padding:10px;background:#f0fdf4;border-left:3px solid #166534;border-radius:8px;margin-bottom:6px"><div style="font-size:13px;font-weight:700;margin-bottom:8px">🎄 '+text(q)+'</div>';
+  let h='<div id="hsave-row" style="padding:10px;background:#f0fdf4;border-left:3px solid #166534;border-radius:8px;margin-bottom:6px"><div style="font-size:13px;font-weight:700;margin-bottom:8px">'+esc(face()+" "+text(q))+'</div>';
   if(diff===q.ym) h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:13px">$</span><input id="hsv-amt" inputmode="decimal" autocomplete="off" aria-label="How much did you set aside?" placeholder="How much did you set aside?" value="'+esc(typed)+'" oninput="hsvType(this.value)" onkeydown="if(event.key===\'Enter\')hsvAns(\''+q.ym+'\',\'amt\')" style="flex:1 1 150px;min-width:0;box-sizing:border-box;padding:9px 10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:inherit">'+b("amt","Save",true)+b("back","Back")+'</div>';
   else h+='<div style="display:flex;flex-wrap:wrap;gap:6px">'+b("yes","Yes, saved",true)+b("diff","Different amount")+b("later","Not yet")+'</div>';
   return h+'</div>';
 }
-function hsvNow(){ listen(); const q=now(); return q&&q.ask?{n:1,html:'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">🎄 Christmas savings</div>'+row(q)}:{n:0,html:""}; }
+function hsvNow(){ listen(); const q=now(); return q&&q.ask?{n:1,html:'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 6px">'+esc(face()+" "+what())+' savings</div>'+row(q)}:{n:0,html:""}; }
 function hsvType(v){ typed=v; }
 function hsvAns(ym,k){
   const q=now();
@@ -136,7 +139,7 @@ function hsvMath(f){   // the line under the boxes, as she types
 }
 function hsvCard(){   // on the Christmas Budget
   listen(); if(!loaded) return "";
-  const q=now(), wrap=b=>'<div class="gf-card" id="hsave-card"><div class="gf-ghd"><span>🎄 Christmas savings</span>'+(q&&!q.over?'<button class="gf-tool" onclick="gfHs()" aria-label="Change the savings goal">✏️</button>':'')+'</div><div class="gf-bd">'+b+'</div></div>';
+  const q=now(), wrap=b=>'<div class="gf-card" id="hsave-card"><div class="gf-ghd"><span>'+esc(face()+" "+what())+' savings</span>'+(q&&!q.over?'<button class="gf-tool" onclick="gfHs()" aria-label="Change the savings goal">✏️</button>':'')+'</div><div class="gf-bd">'+b+'</div></div>';
   if(!q) return wrap('<div class="gf-line">Set a goal and the app asks once a month if you put some aside. It only keeps count and never moves money.</div><button class="gf-tool" style="margin-top:8px" onclick="gfHs()">Set a savings goal</button>');
   const p=Math.min(100,q.saved/q.goal*100);
   let h='<div class="gf-bar"><i style="width:'+p.toFixed(1)+'%;background:#166534"></i></div><div class="gf-line"><b>'+usd(q.saved)+'</b> of '+usd(q.goal)+' set aside · by '+dayName(q.by)+'</div>';
@@ -151,6 +154,17 @@ function hsvCard(){   // on the Christmas Budget
   if(q.over) h+='<button class="gf-tool" style="margin-top:8px" onclick="gfHs(true)">Start a new savings goal</button>';
   return wrap(h);
 }
+// CLOSEOUT_START — for closeout.js: the sums for a goal it is drafting, whether a goal is running, starting one, and putting back the one before
+function hsvSum(goal,by){ return calc({goal,by,had:0},_todayStr()); }
+function hsvLive(){ const q=now(); return q&&!q.over?{goal:q.goal,saved:q.saved,what:what(),occ:(D&&D.occ)||""}:null; }
+function hsvWhose(){ return D&&D.occ&&now()&&!now().over?D.occ:""; }
+function hsvGoal(r){   // {goal,by,name,emoji,occ} → the record before, for ↩ Undo
+  const was=D?JSON.parse(JSON.stringify(D)):null; hsvBack(Object.assign({had:0},r)); return was;
+}
+function hsvBack(r){ D=r?JSON.parse(JSON.stringify(r)):null; if(db&&!_dryRun()) db.ref("holidaySave").set(D,failed); try{ hbAlertsSoon(); }catch(e){} }
+function hsvRaise(goal){ const was=D?JSON.parse(JSON.stringify(D)):null; put({goal}); return was; }   // her running goal, changed to a new amount; what's saved so far stays
+Object.assign(window,{hsvSum,hsvLive,hsvWhose,hsvGoal,hsvBack,hsvRaise,hsvIn:()=>{ listen(); return loaded; }});
+// CLOSEOUT_END
 Object.assign(window,{hsvQ,hsvNow,hsvAns,hsvType,hsvForm,hsvSave,hsvMath,hsvAuto,hsvCard});
 window._hsvTest={calc,num,data:()=>D};
 })();
