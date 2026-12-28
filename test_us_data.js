@@ -29,12 +29,12 @@ ok("us.js also loads as a Node module", !!(Unode && Unode.cards && Unode.cards.l
 const cards = U.cards;
 
 // ── stages, decks, counts ──
-const STAGE_N = { 1: 11, 2: 16, 3: 24, 4: 30, 5: 37, 6: 30, 7: 47, 8: 34, 9: 32, 10: 124, 11: 25, 12: 35, 13: 30, 14: 36, 15: 34 };   // 11–15: the closer looks (USDEEP, 2026-12-28)
+const STAGE_N = { 1: 11, 2: 16, 3: 24, 4: 30, 5: 37, 6: 30, 7: 47, 8: 34, 9: 32, 10: 124, 11: 21, 12: 34, 13: 30, 14: 36, 15: 31, 16: 8 };   // 11–15: the closer looks; 16: the parent's-choice stage (USDEEP, 2026-12-28)
 const DECK_N = { "American Symbols": 11, "American Holidays": 11, "Famous Presidents": 5, "Famous Americans": 67, "Civics": 33, "13 Colonies": 13,
   "U.S. History": 157, "American Battles": 25, "Amendments": 23, "Presidents": 47, "Civics Test": 124, "Why It Mattered in America": 29 };
 const byStage = {}, byDeck = {}; cards.forEach(c => { byStage[c.stage] = (byStage[c.stage] || 0) + 1; byDeck[c.deck] = (byDeck[c.deck] || 0) + 1; });
 ok("545 cards (370 + the 15 westward and immigration cards, 2026-12-25, + the 160 of Stages 11–15, 2026-12-28)", cards.length === 545, cards.length);
-ok("15 stages, numbered 1–15, each with its plan count", U.stages.length === 15 && U.stages.every((s, i) => s.n === i + 1) && JSON.stringify(byStage) === JSON.stringify(STAGE_N), byStage);
+ok("16 stages, numbered 1–16, each with its plan count", U.stages.length === 16 && U.stages.every((s, i) => s.n === i + 1) && JSON.stringify(byStage) === JSON.stringify(STAGE_N), byStage);
 ok("12 decks in the plan's order, each with its count", JSON.stringify(U.decks.map(d => d.key)) === JSON.stringify(Object.keys(DECK_N)) && JSON.stringify(byDeck) === JSON.stringify(Object.fromEntries(Object.keys(DECK_N).map(k => [k, byDeck[k]]))) && Object.keys(DECK_N).every(k => byDeck[k] === DECK_N[k]), byDeck);
 ok("readyAt never above a stage's card count, and set where the plan sets it", U.stages.every(s => s.readyAt == null || s.readyAt <= STAGE_N[s.n]) && U.stages.filter(s => s.readyAt).length === 14);
 ok("order runs 1…545, stage by stage", cards.every((c, i) => c.order === i + 1) && cards.every((c, i) => !i || cards[i - 1].stage <= c.stage));

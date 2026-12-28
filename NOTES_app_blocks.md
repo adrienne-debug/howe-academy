@@ -4134,3 +4134,13 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
   stage's first cards. Never a back.
 - Test `test_us_deep.js`; fixture `test_fixtures/us_deep_out.js` (`out` + `nb`, controlChain "2026-12-28u";
   `wh_deep_out.js` takes it out first because it puts the same United States Path lines back).
+- **A parent's choice, Stage 16 (2026-12-28, her words: "Parent's choice for all")**: the eight hardest cards (`DEEP_HARD` in
+  `tools/build_us_js.py`: Assassination of Lincoln, Ku Klux Klan, Enforcement Acts, Wounded Knee, Japanese American
+  incarceration, Murder of Emmett Till, Assassination of Martin Luther King Jr, Ida B Wells) are not in Stages 11–15. They
+  are Stage 16, "Hard chapters of American history (a parent's choice)", a side stage (`sideOnly`, `openFrom` 11, carried
+  from us.js onto the record by `usUnitRecord`). The Geography Path's side-stage rule does the work: ➡ never goes there,
+  nothing starts it by itself, its own Mom-only button on the child's row asks first, and ➡ afterwards goes back to the
+  path. USDEEP adds two rules for this unit only: a child started right on Stage 16 goes to Stage 11 next, and a
+  passed-over stage never lands ➡ on Stage 16. A grade start must never name Stage 16. Its page is the same "A Closer
+  Look" page with "Talk it over" (with a grown-up) in place of Take a side. Card counts now: 11 = 21, 12 = 34, 15 = 31,
+  16 = 8; ready at 14, 24 and 22.

@@ -56,9 +56,9 @@ const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 
 console.log("── what ships ──");
 const w0 = world(), U = w0.u, CTd = deck(U, CT), Q = L.uscis.teach;
-ok("version 6, Stages 1–15 (5 = the westward and immigration cards, 2026-12-25; 6 = the closer looks, Stages 11–15, 2026-12-28)", w0.US_PATH_SHIP.ver === 6 && w0.US_PATH_SHIP.stages.join() === "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15" && U.starterVer === 6);
+ok("version 6, Stages 1–16 (5 = the westward and immigration cards, 2026-12-25; 6 = the closer looks, Stages 11–15, 2026-12-28)", w0.US_PATH_SHIP.ver === 6 && w0.US_PATH_SHIP.stages.join() === "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16" && U.starterVer === 6);
 { const s = world({ window: {}, noUnit: true }).STARTER_UNITS.us_path();
-  ok("the shell (before us.js): 15 stages, 545 cards", s._shell && s.stages.map(x => x.n).join() === "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15" && s.cardCount === 545);
+  ok("the shell (before us.js): 16 stages, 545 cards", s._shell && s.stages.map(x => x.n).join() === "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16" && s.cardCount === 545);
   ok("the shell's Stage 10 label, readyAt and count are us.js's", (st => st.label === "The citizen's test" && st.readyAt === 110)(w0.US_PATH_STAGES.find(x => x.n === 10)) &&
     w0.US_PATH_STAGES.find(x => x.n === 10).label === L.stages.find(x => x.n === 10).label && w0.US_PATH_STAGE_CARDS[10] === 124);
   ok("the Starter units list names Stage 10 and “545 cards”", /10\. The citizen(&#39;|')s test/.test(world({ window: {}, noUnit: true })._starterUnitsHtml()) && /545 cards/.test(world({ window: {}, noUnit: true })._starterUnitsHtml())); }
@@ -125,7 +125,7 @@ console.log("── where a kid starts ──");
 { const w = world({ mom: false }); w.unitStageFormOpen(UNIT, NEW); w.unitStageEnroll(); ok("not Mom: no form, nothing written", w.G.writes.length === 0); }
 
 console.log("── STARTERUP: families already on the unit ──");
-for (const [ver, ship, cards, stages] of [[3, { ver: 3, stages: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, 124 + 160, 1 + 5], [2, { ver: 2, stages: [1, 2, 3, 4, 7] }, 257 + 160, 5 + 5], [1, { ver: 1, upTo: 4 }, 304 + 160, 6 + 5]]) {   // + the 160 cards and five stages of the closer looks (2026-12-28)
+for (const [ver, ship, cards, stages] of [[3, { ver: 3, stages: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, 124 + 160, 1 + 6], [2, { ver: 2, stages: [1, 2, 3, 4, 7] }, 257 + 160, 5 + 6], [1, { ver: 1, upTo: 4 }, 304 + 160, 6 + 6]]) {   // + the 160 cards and six stages of the closer looks, the parent's-choice stage among them (2026-12-28)
   const w = world({ copy: world().usUnitRecord(null, ship) });
   w.u.enrolled = { [NEW]: true }; w.u.kidStage = { [NEW]: { stage: 4, knows: "", ts: 1 } };
   const pend = w.suPending(w.u);
@@ -134,8 +134,8 @@ for (const [ver, ship, cards, stages] of [[3, { ver: 3, stages: [1, 2, 3, 4, 5, 
   ok("version " + ver + ": the plan adds the Civics Test deck whole, Stage 10 and the newest version — no kid, no mastery, no picture", P.writes.some(x => /^unitStudies\/us_path\/decks\/\d+$/.test(x.path) && x.value.key === CT && x.value.cards.length === 124) &&
     P.writes.some(x => /^unitStudies\/us_path\/stages\/\d+$/.test(x.path) && x.value.n === 10 && x.value.readyAt === 110) && P.writes.some(x => x.path === "unitStudies/us_path/starterVer" && x.value === 6) &&
     paths.every(p => !/kidStage|enrolled|visuals|^mastery\//.test(p)), paths);
-  if (ver === 3) ok("version 3: the Civics Test deck whole (decks/10), the why deck whole (decks/11), Stages 10–15 (stages/9…14), the 131 closer-look cards added to the two decks it has, starterVer — and nothing else",
-    JSON.stringify(paths.filter(p => !/\/decks\/\d+\/cards\/\d+$/.test(p))) === JSON.stringify(["unitStudies/us_path/decks/10", "unitStudies/us_path/decks/11", "unitStudies/us_path/stages/9", "unitStudies/us_path/stages/10", "unitStudies/us_path/stages/11", "unitStudies/us_path/stages/12", "unitStudies/us_path/stages/13", "unitStudies/us_path/stages/14", "unitStudies/us_path/starterVer"]) &&
+  if (ver === 3) ok("version 3: the Civics Test deck whole (decks/10), the why deck whole (decks/11), Stages 10–16 (stages/9…15), the 131 closer-look cards added to the two decks it has, starterVer — and nothing else",
+    JSON.stringify(paths.filter(p => !/\/decks\/\d+\/cards\/\d+$/.test(p))) === JSON.stringify(["unitStudies/us_path/decks/10", "unitStudies/us_path/decks/11", "unitStudies/us_path/stages/9", "unitStudies/us_path/stages/10", "unitStudies/us_path/stages/11", "unitStudies/us_path/stages/12", "unitStudies/us_path/stages/13", "unitStudies/us_path/stages/14", "unitStudies/us_path/stages/15", "unitStudies/us_path/starterVer"]) &&
     paths.filter(p => /\/decks\/\d+\/cards\/\d+$/.test(p)).length === 131, paths.filter(p => !/\/cards\//.test(p))); }
 { const w = world(); ok("a family on the newest version sees no row", w.suPending(w.u) === null); }
 

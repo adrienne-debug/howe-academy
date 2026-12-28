@@ -67530,7 +67530,7 @@ const US_UNIT_ID="us_path";
 // a number is the front because two men have two numbers (Cleveland 22nd/24th, Trump 45th/47th). ➡ goes by stage number.
 // A version-1 family gets "＋ Add the new stages", nothing of theirs touched. Writes: none of its own.
 // More: NOTES_app_blocks.md § USPRES.
-const US_PATH_SHIP={ver:6,stages:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]};   // the stages this code ships — 📜 USHIST added 5, 6, 8, 9 (ver 3); 🗳 USCIVTEST added 10 (ver 4); 🧭 USWEST added 15 cards to 8 and 9 (ver 5, ＋ Add the new cards); 🔎 USDEEP added 11–15 (ver 6, ＋ Add the new stages)
+const US_PATH_SHIP={ver:6,stages:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]};   // the stages this code ships — 📜 USHIST added 5, 6, 8, 9 (ver 3); 🗳 USCIVTEST added 10 (ver 4); 🧭 USWEST added 15 cards to 8 and 9 (ver 5, ＋ Add the new cards); 🔎 USDEEP added 11–15 (ver 6, ＋ Add the new stages)
 function usShips(o,n){ return Array.isArray(o.stages)?o.stages.indexOf(n)>=0:n<=(o.upTo||0); }   // {stages:[…]} or a test's {upTo}
 // USPRES_END
 // The shell's stages and counts (us.js holds the same; test_us_path.js pins them equal)
@@ -67540,11 +67540,12 @@ const US_PATH_STAGES=[{n:1,label:"Symbols of America",weeklyFrom:0},{n:2,label:"
   {n:7,label:"Presidents in order",weeklyFrom:0,readyAt:42},   // 🎩 USPRES
   {n:8,label:"A growing nation & the Civil War",weeklyFrom:0,readyAt:30},{n:9,label:"America in the world, 1865–today",weeklyFrom:0,readyAt:28},   // 📜 USHIST · 🧭 USWEST: 22 of 25 → 30 of 34, 23 of 26 → 28 of 32 (the same share)
   {n:10,label:"The citizen's test",weeklyFrom:0,readyAt:110},   // 🗳 USCIVTEST
-  {n:11,label:"A closer look: Reconstruction, 1865–1900",weeklyFrom:0,readyAt:18},{n:12,label:"A closer look: industry, cities & immigration",weeklyFrom:0,readyAt:25},   // 🔎 USDEEP
+  {n:11,label:"A closer look: Reconstruction, 1865–1900",weeklyFrom:0,readyAt:14},{n:12,label:"A closer look: industry, cities & immigration",weeklyFrom:0,readyAt:24},   // 🔎 USDEEP
   {n:13,label:"A closer look: the Progressive years",weeklyFrom:0,readyAt:21},{n:14,label:"A closer look: boom, Depression & New Deal",weeklyFrom:0,readyAt:26},
-  {n:15,label:"A closer look: the civil rights years",weeklyFrom:0,readyAt:25}];   // 🔎 USDEEP
-const US_PATH_STAGE_CARDS={1:11,2:16,3:24,4:30,5:37,6:30,7:47,8:34,9:32,10:124,11:25,12:35,13:30,14:36,15:34};
-const US_PATH_DESC="From the flag and the Liberty Bell to the citizenship test, one stage at a time. Symbols of America first (Pre-K–K), then the holidays and the presidents every kid knows, famous Americans, how our government works, the 13 colonies and the founding, all 27 amendments, every president in order, a growing nation and the Civil War, America in the world, and the citizen's test: the 2025 civics test's questions in kid words. Then, for 7th and 8th grade, five closer looks in time order: Reconstruction, industry and immigration, the Progressive years, the Depression and the New Deal, and the civil rights years, each with its events, its people and a few cards that ask why it mattered. A real picture, a drawing or a map on every card but the test's.";
+  {n:15,label:"A closer look: the civil rights years",weeklyFrom:0,readyAt:22},   // 🔎 USDEEP
+  {n:16,label:"Hard chapters of American history (a parent\u2019s choice)",weeklyFrom:0,openFrom:11,sideOnly:true}];   // 🕯 USDEEP: a parent's choice, a side stage
+const US_PATH_STAGE_CARDS={1:11,2:16,3:24,4:30,5:37,6:30,7:47,8:34,9:32,10:124,11:21,12:34,13:30,14:36,15:31,16:8};
+const US_PATH_DESC="From the flag and the Liberty Bell to the citizenship test, one stage at a time. Symbols of America first (Pre-K–K), then the holidays and the presidents every kid knows, famous Americans, how our government works, the 13 colonies and the founding, all 27 amendments, every president in order, a growing nation and the Civil War, America in the world, and the citizen's test: the 2025 civics test's questions in kid words. Then, for 7th and 8th grade, five closer looks in time order: Reconstruction, industry and immigration, the Progressive years, the Depression and the New Deal, and the civil rights years, each with its events, its people and a few cards that ask why it mattered. One more stage is a parent\u2019s choice and never starts by itself: Hard chapters of American history (the Ku Klux Klan, Wounded Knee, the killing of Emmett Till and others). It has its own button on the child\u2019s row from Stage 11 on. A real picture, a drawing or a map on every card but the test's.";
 function usLib(){ const w=(typeof window!=="undefined")?window:null; return (w&&w.HoweUS&&Array.isArray(w.HoweUS.cards))?w.HoweUS:null; }
 // The record. o = {ver, stages} (US_PATH_SHIP; a test passes {ver, upTo}). fam = the family's copy when STARTERUP asks.
 function usUnitRecord(fam,o){
@@ -67553,7 +67554,7 @@ function usUnitRecord(fam,o){
   if(!L){ if(fam) return null;   // STARTERUP: the code's copy isn't here yet — "didn't build", never "nothing to add"
     rec._shell=true; rec.stages=US_PATH_STAGES.filter(s=>usShips(o,s.n)).map(s=>Object.assign({},s)); rec.decks=[];
     rec.cardCount=rec.stages.reduce((t,s)=>t+(US_PATH_STAGE_CARDS[s.n]||0),0); return rec; }
-  rec.stages=L.stages.filter(s=>usShips(o,s.n)).map(s=>{ const t={n:s.n,label:s.label,weeklyFrom:s.weeklyFrom||0}; if(s.readyAt) t.readyAt=s.readyAt; return t; });
+  rec.stages=L.stages.filter(s=>usShips(o,s.n)).map(s=>{ const t={n:s.n,label:s.label,weeklyFrom:s.weeklyFrom||0}; if(s.readyAt) t.readyAt=s.readyAt; if(s.sideOnly){ t.openFrom=s.openFrom; t.sideOnly=true; } return t; });   // 🕯 USDEEP: a parent's-choice stage says so on the record
   rec.decks=L.decks.map(d=>Object.assign({key:d.key,mode:d.mode,introCap:d.introCap,groupBy:"family"},d.side?{side:true}:{},{   // 🔎 USDEEP: a side deck (the why cards) says so on the record
     cards:L.cards.filter(c=>c.deck===d.key&&usShips(o,c.stage)).map(c=>{ const k={name:c.name,family:c.family,stage:c.stage,order:c.order}; if(c.def!=null) k.def=c.def; return k; })}))
     .filter(d=>d.cards.length);
@@ -67714,9 +67715,30 @@ function usNbAttach(kid,units){
 // This piece (the last thing inside the notebook block, so the blocks before it keep their places): the deck's name and the
 // how-to a grown-up sees. Reads only; nothing here saves anything. The one line it adds
 // above is in usUnitRecord (a side deck says so on the record). More: NOTES_app_blocks.md § USDEEP.
-const US_WHY_DECK="Why It Mattered in America", US_DEEP_STAGES=[11,12,13,14,15];
+const US_WHY_DECK="Why It Mattered in America", US_DEEP_STAGES=[11,12,13,14,15,16];
 function usDeepStage(n){ return US_DEEP_STAGES.indexOf(Number(n))>=0; }
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[US_WHY_DECK]) STARTER_HOWTO[US_WHY_DECK]={main:"Read the card out loud. They tell you in their own words why it mattered: what changed because of it. Then flip to check. The card gives one reason; any true reason counts. Ask \u201CWhat happened next?\u201D",kid:"Say why it mattered. Then flip!"};
+// 🕯 THE HARDEST CARDS ARE A PARENT'S CHOICE (her words 2026-12-28, asked whether the hard history cards should all be a
+// parent's choice: "Parent's choice for all"). Eight cards that tell of a killing, of terror or of people locked away
+// (the Ku Klux Klan, Wounded Knee, the two assassinations, the wartime camps, the killing of Emmett Till, the reporter of the
+// lynchings; the list is DEEP_HARD in tools/build_us_js.py) are not in Stages 11–15. They are Stage 16, "Hard chapters of
+// American history", a side stage like the health unit's parent's-choice stages (sideOnly, openFrom 11; the Geography Path's
+// side-stage rule does the work): ➡ never goes to it, "starts by itself" never goes to it, a grade start never names it, and
+// none of its cards is given, drilled or printed until a grown-up taps "or ➡ Stage 16" on the child's row in Units (Mom only,
+// and it asks first). After it ➡ goes back to where the path was left. Two things the shared rule does not cover, for this
+// unit only: a child STARTED right on Stage 16 goes to Stage 11 next (not back to Stage 1), and a stage that is passed over
+// because it is already done never lands ➡ on Stage 16. Reads only.
+const US_HARD_STAGE=16;
+function usHardIs(u){ return !!(u&&(u.starter===US_UNIT_ID||u.id===US_UNIT_ID)); }
+if(typeof geoxNext==="function"){ const _usHardWas=geoxNext;
+  geoxNext=function(u,ks,next,kid){ const r=_usHardWas(u,ks,next,kid);
+    if(!usHardIs(u)||!ks||ks.from!=null) return r;
+    const sd=_ustStageDef(u,Number(ks.stage))||{}; if(!sd.sideOnly) return r;
+    return _ustStagesWithCards(u).find(s=>!s.sideOnly&&s.n>=Number(sd.openFrom))||r; }; }
+if(typeof unitStageStatus==="function"){ const _usHardWas=unitStageStatus;
+  unitStageStatus=function(u,kid){ const r=_usHardWas(u,kid);
+    if(r&&usHardIs(u)&&r.next&&r.next.sideOnly) r.next=null;
+    return r; }; }
 // USDEEP_END
 // USNB_END
 // WORLDHIST_START — 🏺 World History Path: the story of the world in time order, as a unit with a drill (Andrew 2026-12-24,
