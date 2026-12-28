@@ -18372,7 +18372,8 @@ ${extraStrip || ""}
     return lscNames(all);
   }
   function lscTable(names, tight) {   // tight: a day with the "pages to do today" strip has about 30px less
-    var per = Math.ceil(names.length / 3), h = Math.max(14, ([30, 30, 30, 30, 26, 22, 18][per] || 15) - (tight && per > 3 ? 4 : 0)), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
+    // 13 or more subjects on such a day: lower rows, or the heading ran into the boxes above it on a few days (2026-12-28)
+    var per = Math.ceil(names.length / 3), h = tight && per > 4 ? (per > 5 ? 13 : 15) : Math.max(14, ([30, 30, 30, 30, 26, 22, 18][per] || 15) - (tight && per > 3 ? 4 : 0)), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
     var cell = 'flex-shrink:0;width:36px;text-align:center;', head = function (t) { return '<span style="' + cell + 'font-size:7.5px;">' + t + '</span>'; };
     var bub = '<span style="' + cell + 'display:flex;justify-content:center;"><span class="bubble" style="width:' + dot + 'px;height:' + dot + 'px;"></span></span>';
     for (var i = 0; i < 3; i++) {
@@ -18384,7 +18385,8 @@ ${extraStrip || ""}
     }
     return '<div class="lsc-table" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;">' + cols.join("") + '</div>';
   }
-  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(transparent,transparent 18.5px,{{ln:line}} 18.5px,{{ln:line}} 20px);-webkit-print-color-adjust:exact;print-color-adjust:exact;"></div>';
+  // real lines, 20 px apart, as many as the room shows: the 📄 PDF maker can't draw a repeating stripe, so on paper only the first line came out (2026-12-28)
+  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;position:relative;overflow:hidden;"><div style="position:absolute;top:0;left:0;right:0;">' + new Array(9).join('<div style="height:20px;border-bottom:1.5px solid {{ln:line}};"></div>') + '</div></div>';
   var LSC_LABEL = '<div class="slabel" style="letter-spacing:0.1em;">', LSC_OPEN = '    <div class="col2">\n\n      <div style="display:flex;flex-direction:column;gap:8px;">\n        <div class="card card-green">\n', LSC_END = '\n\n  </div>\n\n  <div class="footer">';
   function lscCloseHtml(names, tight) {
     var face = function (f, w) { return '<div class="mood-opt" style="flex:1;min-width:0;"><div class="mood-circle sm">' + f + '</div><div class="mood-word" style="white-space:nowrap;">' + w + '</div></div>'; };
@@ -18392,7 +18394,7 @@ ${extraStrip || ""}
     return '    <div class="lsc-close" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;">\n' +
       '      <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;">\n' +
       '        <div class="card card-green" style="display:flex;flex-direction:column;">\n          ' + LSC_LABEL + 'How school felt today</div>\n' +
-      '          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;">\n          <div style="font-size:11.5px;font-weight:600;color:var(--green-dark);">Circle one to close:</div>\n' +
+      '          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:' + (tight && names.length > 12 ? 4 : 9) + 'px;">\n          <div style="font-size:11.5px;font-weight:600;color:var(--green-dark);">Circle one to close:</div>\n' +
       '          <div style="display:flex;align-items:center;">' + face("😩", "Rough") + face("😐", "Fine") + face("😊", "Good") + face("🏆", "Crushed it") + '</div>\n          </div>\n        </div>\n' +
       '        <div class="card card-plain" style="padding:6px 12px;display:flex;flex-direction:column;overflow:hidden;">\n          ' + LSC_LABEL + 'Look back on today</div>\n' +
       '          <div class="reflection-prompt" style="margin-bottom:0;font-size:11.5px;">One thing that clicked or surprised you:</div>\n          ' + lscLines() + '\n' +
@@ -18406,7 +18408,10 @@ ${extraStrip || ""}
   var lscDay0 = lnDailyPage, lscEow0 = lnEndOfWeekPage;
   lnDailyPage = function (dayName, dateStr, weekNum, config, daySubjects) {
     var h = lscDay0.apply(this, arguments), names = lscNames(daySubjects), a = h.indexOf(LSC_OPEN), b = h.indexOf(LSC_END);
-    return !names.length || a < 0 || b < a ? h : h.slice(0, a) + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
+    if (!names.length || a < 0 || b < a) return h;
+    var top = h.slice(0, a);
+    if (names.length > (arguments[10] ? 12 : 14)) top = top.split('<div class="subj-row ').join('<div style="padding-top:1px;padding-bottom:1px;" class="subj-row ');   // … and its list of subjects sits closer, so both writing lines stay
+    return top + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
   };
   lnEndOfWeekPage = function (weekNum, weekDates, config, skillSubjects) {
     var h = lscEow0.apply(this, arguments), names = lscSubjectsOfWeek(LSC_WK), old = lnSkillTable(skillSubjects);
@@ -18713,7 +18718,7 @@ ${extraStrip || ""}
     }).join("");
   }
   function ellHeader(academyLine, mainLeft, mainHl, badgeLabel, badgeVal, subInfo) {
-    return '<div class="page-header">\n  <div class="logo-slot"><img src="' + ELL_LOGO + '" alt="Autobot"></div>\n  <div class="hdr-divider"></div>\n  <div class="header-titles">\n    <div class="header-academy">' + academyLine + '</div>\n    <div class="header-main">' + mainLeft + ' <span class="hl">' + mainHl + '</span></div>\n  </div>\n  <div class="hdr-chevron">›</div>\n  <div class="header-info">\n    <span class="header-tag">' + badgeLabel + '</span>\n    <span class="header-week-badge">' + badgeVal + '</span>\n    <div class="header-sub-info">' + subInfo + '</div>\n  </div>\n</div>';
+    return '<div class="page-header">\n  <div class="logo-slot"><img src="' + elLogo() + '" alt="Autobot"></div>\n  <div class="hdr-divider"></div>\n  <div class="header-titles">\n    <div class="header-academy">' + academyLine + '</div>\n    <div class="header-main">' + mainLeft + ' <span class="hl">' + mainHl + '</span></div>\n  </div>\n  <div class="hdr-chevron">›</div>\n  <div class="header-info">\n    <span class="header-tag">' + badgeLabel + '</span>\n    <span class="header-week-badge">' + badgeVal + '</span>\n    <div class="header-sub-info">' + subInfo + '</div>\n  </div>\n</div>';
   }
   function ellFooter(left, right) { right = right || "Autobots Roll Out 🤖"; return '<div class="page-footer">\n  <span class="footer-text">' + left + '</span>\n  <span class="footer-text">' + right + '</span>\n</div>'; }
   function ellDivider() { return '<div style="width:1px;background:linear-gradient(to bottom,var(--tf-red),var(--tf-silver),var(--tf-red));opacity:0.25;flex-shrink:0;"></div>'; }
@@ -19264,6 +19269,70 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
 </div>`;
   }
 
+  // NBTYPE_BANKS_START — 🤖 the 4th-grade notebook's daily questions and picture for another family's child, in words of our own
+  // (Adrienne 2026-12-28 asked why the ready-made notebooks look plain beside her kids'; checking them, the 🤖 4th grade type still
+  // printed another company's robot characters in the daily Language / Math / Word boxes, and that company's badge on every page, for
+  // any family's child). The notebook's own child keeps ELLIS_DATA.banks and ELL_LOGO byte for byte; every other child gets these.
+  //  • The same 12 / 15 / 12 items under the same ids, in the same order, so the same day asks the same skill. Every answer letter,
+  //    number, choice and worked line in math is ELLIS_DATA's own; only the sentence changes. Words keep their meaning and root.
+  //  • The robots are made up here (Captain Beacon, Copper, Tango, Nickel, Juniper, Domino; Harbor City) and are nobody's characters.
+  //  • An item with no name in it is ELLIS_DATA's own ("" below). Mom's own banks still replace these box by box.
+  // Writes nothing. Test: test_nbtype_banks.js.
+  var EL_LOGO_OTHER = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNDAgMjAwIj48ZyBzdHJva2U9IiMxYTJhNDQiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTIwIDM0VjE2IiBmaWxsPSJub25lIi8+PGNpcmNsZSBjeD0iMTIwIiBjeT0iMTMiIHI9IjgiIGZpbGw9IiNlOGI0MDAiLz48cmVjdCB4PSIxOCIgeT0iODIiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1MiIgcng9IjgiIGZpbGw9IiNiNjNjM2QiLz48cmVjdCB4PSIxOTgiIHk9IjgyIiB3aWR0aD0iMjQiIGhlaWdodD0iNTIiIHJ4PSI4IiBmaWxsPSIjYjYzYzNkIi8+PHJlY3QgeD0iNDIiIHk9IjM0IiB3aWR0aD0iMTU2IiBoZWlnaHQ9IjE0NiIgcng9IjM0IiBmaWxsPSIjZGZlNWVlIi8+PGNpcmNsZSBjeD0iODgiIGN5PSI5MiIgcj0iMjAiIGZpbGw9IiNmZmZmZmYiLz48Y2lyY2xlIGN4PSIxNTIiIGN5PSI5MiIgcj0iMjAiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNODQgMTQySDE1NiIgZmlsbD0ibm9uZSIvPjxwYXRoIGQ9Ik0xMDIgMTM0VjE1ME0xMjAgMTM0VjE1ME0xMzggMTM0VjE1MCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI1Ii8+PC9nPjxjaXJjbGUgY3g9Ijg4IiBjeT0iOTIiIHI9IjgiIGZpbGw9IiMxYTJhNDQiLz48Y2lyY2xlIGN4PSIxNTIiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzFhMmE0NCIvPjwvc3ZnPg==";
+  var EL_LANG_OTHER = [
+    {"id": "l01", "bad": "\"yesterday me and copper finded the battery pack in the old building\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Yesterday me and Copper found the battery pack in the old building."], ["B", "Yesterday Copper and I found the battery pack in the old building."], ["C", "Yesterday Copper and me finded the Battery pack in the old building."], ["D", "Yesterday I and Copper found the battery pack in the old building."]], "answer": "B", "errors": "capital letter · subject pronoun (I not me) · irregular past tense (found)"},
+    {"id": "l02", "bad": "\"captain beacon dont want nobody to get hurt during the mission\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Captain Beacon doesn't want nobody to get hurt during the mission."], ["B", "Captain Beacon don't want anyone to get hurt during the mission."], ["C", "Captain Beacon doesn't want anyone to get hurt during the mission."], ["D", "captain beacon doesn't want anyone to get hurt during the mission."]], "answer": "C", "errors": "capital letter · subject-verb agreement (doesn't) · double negative (nobody→anyone)"},
+    {"id": "l03", "bad": "\"the three robots — tango copper and nickel — runned to the warehouse\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "The three robots — Tango, Copper, and Nickel — ran to the warehouse."], ["B", "The three Robots — Tango, Copper, and Nickel — ran to the warehouse."], ["C", "The three robots — Tango Copper and Nickel — ran to the warehouse."], ["D", "The three robots — Tango, Copper, and Nickel — runned to the warehouse."]], "answer": "A", "errors": "capitals (the names, not the common noun robots) · commas in series · irregular past tense (ran)"},
+    {"id": "l04", "bad": "\"copper said im going to help you no matter what\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Copper said, \"I'm going to help you no matter what.\""], ["B", "copper said \"Im going to help you no matter what.\""], ["C", "Copper said \"Im going to help you, no matter what\""], ["D", "Copper said, I'm going to help you no matter what."]], "answer": "A", "errors": "capital letter · comma before quoted speech · quotation marks · apostrophe in I'm"},
+    {"id": "l05", "bad": "\"she holded the glass lamp careful so it wouldnt break\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "She held the glass lamp careful so it wouldn't break."], ["B", "She held the glass lamp carefully so it wouldn't break."], ["C", "She holded the glass lamp carefully so it wouldn't break."], ["D", "She held the glass lamp carefully so it would'nt break."]], "answer": "B", "errors": "irregular past tense (held) · adverb form (carefully) · apostrophe in wouldn't"},
+    {"id": "l06", "bad": "\"the robots flyed over the mountains and landed near the river\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "The robots flyed over the mountains and landed near the river."], ["B", "the robots flew over the mountains and landed near the river."], ["C", "The robots flew over the mountains and landed near the river."], ["D", "The robots flew over the Mountains and landed near the river."]], "answer": "C", "errors": "capital letter · irregular past tense (flew) · no capital for common noun (mountains)"},
+    {"id": "l07", "bad": "\"me and my sister seen captain beacon at the science fair last saturday\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Me and my sister saw Captain Beacon at the science fair last Saturday."], ["B", "My sister and me seen Captain Beacon at the science fair last Saturday."], ["C", "My sister and I saw Captain Beacon at the science fair last Saturday."], ["D", "My sister and I seen Captain Beacon at the science fair last Saturday."]], "answer": "C", "errors": "subject pronoun (My sister and I) · irregular past tense (saw) · capital (Captain Beacon, Saturday)"},
+    {"id": "l08", "bad": "\"juniper the medic fixed nickels arm quick after the storm\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Juniper the medic, fixed Nickel's arm quickly after the storm."], ["B", "Juniper, the medic, fixed Nickel's arm quickly after the storm."], ["C", "Juniper, the medic, fixed Nickels arm quickly after the storm."], ["D", "Juniper, the medic, fixed Nickel's arm quick after the storm."]], "answer": "B", "errors": "commas around appositive · possessive apostrophe (Nickel's) · adverb form (quickly)"},
+    "",
+    "",
+    {"id": "l11", "bad": "\"both of the boys wanted to visit new york but there parents said no\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Both of the boys wanted to visit New York, but their parents said no."], ["B", "Both of the boys wanted to visit New York but there parents said no."], ["C", "Both of the boys wanted to visit new york, but their parents said no."], ["D", "Both of the boys wanted to visit New york, but their parents said no."]], "answer": "A", "errors": "capitals (New York) · comma before coordinating conjunction · there/their"},
+    {"id": "l12", "bad": "\"the fastest robot in harbor city is tango he can outrun any truck\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "The fastest robot in Harbor City is Tango. He can outrun any truck."], ["B", "The fastest robot in Harbor City is Tango, he can outrun any truck."], ["C", "The fastest robot in harbor city is Tango. He can outrun any truck."], ["D", "The fastest Robot in Harbor City is Tango. He can outrun any truck."]], "answer": "A", "errors": "capitals (Harbor City, Tango) · run-on sentence → period between clauses"}
+  ];
+  var EL_MATH_OTHER = [
+    "Copper collected batteries for 6 days. Copper collected 7 batteries each day. How many batteries is that in all?",
+    "The robots had 48 batteries. They split them equally among 6 teams. How many batteries did each team get?",
+    "Captain Beacon drove 127 miles on Monday and 94 miles on Tuesday. How many miles is that in all?",
+    "There were 215 robots. After the storm, 78 needed repairs. How many robots did NOT need repairs?",
+    "Copper's tank holds 24 gallons of fuel. One mission used ¾ of the tank. How many gallons did it use?",
+    "Nickel is 32 feet tall. Tango is 25 feet tall. How much taller is Nickel than Tango?",
+    "Each robot needs 9 batteries per day. There are 8 robots at the base. How many batteries are needed per day in all?",
+    "Juniper has 5 repair kits. Each kit has 12 tools. How many tools is that in all?",
+    "The power line is 3 km long. The robots have repaired ⅓ of it. How many km have they repaired?",
+    "Domino made 4 batches of crystals. Each batch had 15 crystals. Domino gave away 18 crystals. How many crystals are left?",
+    "A box holds 9 batteries. Copper needs 63 batteries. How many full boxes is that?",
+    "The robot base is a rectangle 40 feet long and 25 feet wide. What is the perimeter?",
+    "Tango traveled 56 miles in 7 equal trips. How far was each trip?",
+    "Captain Beacon has 3 trucks. Each truck can carry 250 pounds. How many pounds can all 3 trucks carry?",
+    ""
+  ];
+  var EL_WORDEX_OTHER = [
+    "A caterpillar can <strong>transform</strong> into a butterfly in a few weeks.",
+    "A new battery will <strong>energize</strong> the robot for the whole mission.",
+    "Tango used a sensor to <strong>detect</strong> the hidden signal.",
+    "Captain Beacon called the team to <strong>assemble</strong> at the base.",
+    "Domino worked hard to <strong>decode</strong> the secret message.",
+    "Copper used a radio to <strong>transmit</strong> a warning to Captain Beacon.",
+    "The robots built a wall to <strong>defend</strong> the city from the flood.",
+    "Domino figured out how to <strong>convert</strong> sunlight into power.",
+    "Juniper kept a close watch to <strong>monitor</strong> Nickel's repair.",
+    "Every robot trained hard to be ready for the next <strong>mission</strong>.",
+    "Captain Beacon thought of a clever <strong>strategy</strong> to win the race.",
+    "Nickel's work was known for its <strong>precision</strong> — every bolt fit."
+  ];
+  var EL_FAMILY_OTHER = { v01: ["transformation", "transformed", "transforming", "transformative"] };   // the word's relatives, where one is the cartoon's own name
+  var EL_BANKS_OTHER = {
+    lang: ELLIS_DATA.banks.lang.map(function (x, i) { return EL_LANG_OTHER[i] || x; }),
+    math: ELLIS_DATA.banks.math.map(function (x, i) { return EL_MATH_OTHER[i] ? Object.assign({}, x, { q: EL_MATH_OTHER[i] }) : x; }),
+    words: ELLIS_DATA.banks.words.map(function (x, i) { return Object.assign({}, x, { ex: EL_WORDEX_OTHER[i] }, EL_FAMILY_OTHER[x.id] ? { word_family: EL_FAMILY_OTHER[x.id] } : {}); })
+  };
+  function elBanks() { return _elKid ? EL_BANKS_OTHER : ELLIS_DATA.banks; }
+  function elLogo() { return _elKid ? EL_LOGO_OTHER : ELL_LOGO; }
+  // NBTYPE_BANKS_END
   // NBTYPE_WORDS_START — 🤖 the 4th-grade notebook's words for another family's child (Andrew 2026-12-15: "yes" to the new-kid fix
   // order, step 5 "fix the 4th-grade wording that still says Howe Academy"; the new-kid walk that day: the 🤖 4th grade type "prints
   // 'Howe Academy' + Autobot wording for another family"). When the notebook is built for a child other than its own (_elKid, NBTYPE)
@@ -19273,12 +19342,11 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
   //  • the page furniture and the Brain Break / Creative pages lose the cartoon's names and keep the robot idea: the header and
   //    footer lines, the word search and its list, the scrambled words, the four riddles, the would-you-rathers, the design
   //    prompts, the code-name box (the child's own letters instead of E · S · H).
-  // Not changed: the daily Language / Math / Word boxes, whose 25 weeks of sentences are written around the same cartoon — that is
-  // the banks' own content (Mom's banks replace them; the 📚 3rd–4th library notebook has none of it).
+  // The daily Language / Math / Word boxes and the picture in the header are NBTYPE_BANKS's, just above.
   // The notebook's own child is never passed through here: every page byte for byte (test_nbtype_words.js). Writes nothing.
   var EL_WS_ROWS_OTHER = ["CIRCUITABC", "BATTERYLQR", "DFGHIJKAIM", "LMNOPQRSKE", "ZYXWVUTEST", "TARMORURVW", "ROBOTCDAFG", "HIJKLMNROP", "QRSTUVWOXY", "ZABCDEFRGH"];
   var EL_WORDS_OTHER = [
-    ['alt="Autobot"', 'alt="Robot"'], ["Autobots Roll Out 🤖", "Robots Roll Out 🤖"], ["Autobot Training Facility", "Robot Training Facility"],
+    ['alt="Autobot"', 'alt="Robot"'], ["Autobots Roll Out 🤖", "Robots On Duty 🤖"], ["Autobot Training Facility", "Robot Training Facility"],
     [">ENERGON</span>", ">CIRCUIT</span>"], [">AUTOBOT</span>", ">BATTERY</span>"], [">PRIME</span>", ">LASER</span>"],
     ['Do 10 "Transformer" jumping jacks! Arms up = transform pose. Crouch = vehicle mode. GO! 🤖', 'Do 10 "robot" jumping jacks! Arms up = power-up pose. Crouch = car mode. GO! 🤖'],
     ["Rearrange the letters to reveal a Transformers word!", "Rearrange the letters to reveal a robot word!"],
@@ -19292,7 +19360,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     ["be Optimus Prime for a day 🤖 OR be Bumblebee for a day 🐝", "be a giant robot for a day 🤖 OR be a tiny robot for a day 🔧"],
     ["have Ironhide's strength 💪 OR Jazz's speed ⚡", "have super strength 💪 OR super speed ⚡"], ["live on Cybertron 🌍 OR Earth 🌎", "live on a robot planet 🌍 OR Earth 🌎"],
     ["Design your own Autobot! Name + one special power.", "Design your own robot! Name + one special power."], ["DRAW YOUR AUTOBOT HERE", "DRAW YOUR ROBOT HERE"],
-    ["</em> as a Transformer.", "</em> as a robot that can change shape."], ["🎨 Design Your Transformer", "🎨 Design Your Robot"], ["Draw your Transformer form —", "Draw your robot form —"],
+    ["</em> as a Transformer.", "</em> as a robot."], ["🎨 Design Your Transformer", "🎨 Design Your Robot"], ["Draw your Transformer form —", "Draw your robot form —"],
     ["Your Transformer form</span>", "Your robot form</span>"], ["⚡ Autobot Code Name", "⚡ Robot Code Name"], ["MY AUTOBOT CODE NAME:", "MY ROBOT CODE NAME:"],
     ["My favorite Transformer this week:", "My favorite robot this week:"], ["Use your initials to build a code name!", "Use the letters of your name to build a code name!"]
   ];
@@ -19328,6 +19396,119 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     return Object.assign({}, out, { student: pass(out.student), parent: pass(out.parent) });
   }
   // NBTYPE_WORDS_END
+  // ELPLAIN_START — 📓 the 4th-grade notebook's own child reads plain words: no Transformers theme, no mission talk (Adrienne 2026-12-28:
+  //   "I don't need LSs to be in transformer theme and say things like debrief and stuff if they don't need to", then "yes fix away").
+  //   Words and themed art only: the pages, boxes, sizes, colours, Mom's own question banks and every answer stay as they were.
+  //  • EL_PLAIN_WORDS: one pass of exact swaps over the finished pages' furniture, headings, Brain Break and Creative pages.
+  //  • EL_PLAIN_BANKS: the built-in Language / Math / Word boxes (they print only where Mom has no bank of her own): same ids, answers, numbers and
+  //    skills as ELLIS_DATA, everyday sentences. The Language ones start from NBTYPE_BANKS' own rewrites.
+  //  • Mom's Word bank is not changed: where a first example names a cartoon character, her own second example prints in its place.
+  //  • The picture at the top of each page is an open notebook, drawn here (with a width and height: the 📄 PDF maker leaves out an SVG with none).
+  // Another family's child keeps NBTYPE_BANKS and NBTYPE_WORDS as they are. Writes nothing. Test: test_el_plain.js.
+  var EL_CARTOON = /autobot|decepticon|transformers?\b|optimus|bumblebee|ratchet|ironhide|\bjazz\b|wheeljack|perceptor|cybertron|energon|iacon|\bthe ark\b|megatron|starscream/i;
+  var EL_LOGO_PLAIN = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjQwIDIwMCI+PGcgc3Ryb2tlPSIjMWMzMjU2IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTEyMCA1MkM5NiAzNCA1NiAzMiAyMiA0MFYxNjJDNTYgMTU0IDk2IDE1NiAxMjAgMTc0QzE0NCAxNTYgMTg0IDE1NCAyMTggMTYyVjQwQzE4NCAzMiAxNDQgMzQgMTIwIDUyWiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMjAgNTJWMTc0IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTQ0IDcwQzYyIDY2IDgyIDY4IDk4IDc1TTQ0IDk2QzYyIDkyIDgyIDk0IDk4IDEwMU00NCAxMjJDNjIgMTE4IDgyIDEyMCA5OCAxMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhlYTVjNCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTE0NiAxMzJMMTkyIDYwTDIxMCA3MkwxNjQgMTQzTDE0NCAxNDhaIiBmaWxsPSIjZjVjMjAwIi8+PHBhdGggZD0iTTE4MiA3NkwyMDAgODciIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iNSIvPjwvZz48L3N2Zz4=";
+  var EL_PLAIN_LANG = {   // id → [from, to] over NBTYPE_BANKS' version (each pair also in small letters, for the sentence to fix)
+    l01: [["Copper", "Maya"]], l02: [["Captain Beacon", "Coach Rivera"], ["mission", "game"]],
+    l03: [["Tango", "Leo"], ["Copper", "Maya"], ["Nickel", "Sam"], ["Robots", "Friends"], ["warehouse", "library"]], l04: [["Copper", "Maya"]],
+    l06: [["robots", "geese"]], l07: [["Captain Beacon", "Coach Rivera"]], l08: [["Juniper", "Nora"], ["medic", "mechanic"], ["Nickel", "Sam"], [" arm ", " bike "]],
+    l10: [["in the base", "in the gym"]], l11: [["New York", "San Diego"], ["New york", "San diego"]],   // no state name: the US map page counts them
+    l12: [["Tango", "Leo"], ["Robot", "Runner"], ["truck", "dog"]]
+  };
+  var EL_PLAIN_MATH = [
+    "Maya collected shells for 6 days. She collected 7 shells each day. How many shells did she collect in all?",
+    "The team had 48 oranges. They split them equally among 6 boxes. How many oranges went in each box?",
+    "The Rivera family drove 127 miles on Monday and 94 miles on Tuesday. How many miles did they drive in all?",
+    "There were 215 books on the library cart. After lunch, 78 were put away. How many books were NOT put away?",
+    "A van's tank holds 24 gallons of gas. One long trip used ¾ of the tank. How many gallons did it use?",
+    "The oak tree is 32 feet tall. The maple tree is 25 feet tall. How much taller is the oak than the maple?",
+    "Each horse needs 9 pounds of hay per day. There are 8 horses in the barn. How many pounds are needed per day in all?",
+    "Nora has 5 toolboxes. Each toolbox has 12 tools. How many tools does she have in all?",
+    "The trail is 3 km long. The hikers have walked ⅓ of it. How many km have they walked?",
+    "Sam made 4 batches of muffins. Each batch had 15 muffins. He gave away 18 muffins. How many does he have left?",
+    "A box holds 9 crayons. Maya needs 63 crayons. How many full boxes does she need?",
+    "The school garden is a rectangle 40 feet long and 25 feet wide. What is the perimeter?",
+    "Leo biked 56 miles in 7 equal trips. How far was each trip?",
+    "A farmer has 3 trucks. Each truck can carry 250 pounds. How many pounds can all 3 trucks carry?",
+    "A reading log shows 145 pages in January and 128 in February. How many pages total?"
+  ];
+  var EL_PLAIN_EX = [
+    "A caterpillar can <strong>transform</strong> into a butterfly in a few weeks.",
+    "A good breakfast will <strong>energize</strong> you for the whole morning.",
+    "A smoke alarm can <strong>detect</strong> smoke before you see it.",
+    "The coach asked the team to <strong>assemble</strong> on the field.",
+    "Leo worked hard to <strong>decode</strong> the secret message.",
+    "A radio station can <strong>transmit</strong> music for many miles.",
+    "The goose will <strong>defend</strong> her nest from the fox.",
+    "Solar panels <strong>convert</strong> sunlight into power.",
+    "The nurse came back to <strong>monitor</strong> his fever.",
+    "The rescue team finished its <strong>mission</strong> before dark.",
+    "Maya thought of a clever <strong>strategy</strong> to win the chess game.",
+    "The watchmaker is known for her <strong>precision</strong> — every part fits."
+  ];
+  var EL_PLAIN_BANKS = (function () {
+    var B = EL_BANKS_OTHER, low = function (s) { return s.toLowerCase(); };
+    return {
+      lang: B.lang.map(function (x) {
+        var t = JSON.stringify(x); (EL_PLAIN_LANG[x.id] || []).forEach(function (p) { t = t.split(p[0]).join(p[1]).split(low(p[0])).join(low(p[1])); });
+        return JSON.parse(t);
+      }),
+      math: ELLIS_DATA.banks.math.map(function (x, i) { return Object.assign({}, x, { q: EL_PLAIN_MATH[i] }); }),
+      words: B.words.map(function (x, i) { return Object.assign({}, x, { ex: EL_PLAIN_EX[i] }); })
+    };
+  })();
+  var elpBanks0 = elBanks, elpLogo0 = elLogo, elpWord0 = ellBankWord;
+  elBanks = function () { return _elKid ? elpBanks0() : EL_PLAIN_BANKS; };
+  elLogo = function () { return _elKid ? elpLogo0() : EL_LOGO_PLAIN; };
+  ellBankWord = function (w) {
+    var o = elpWord0(w); if (_elKid || !EL_CARTOON.test(o.ex.replace(/<[^>]*>/g, "")) || !o.ex2 || EL_CARTOON.test(o.ex2)) return o;
+    return Object.assign({}, o, { ex: o.ex2, ex2: "" });
+  };
+  var EL_WS_ROWS_PLAIN = ["EXPLOREABC", "LIBRARYRQR", "DFGHIJKIOM", "LMNOPQRVKE", "ZYXWVUTEKJ", "TOCEANURVW", "MUSICCDAFG", "HIJKLMNROP", "QRSTUVWOXY", "ZABCDEFRGH"];
+  var EL_PLAIN_WORDS = [
+    ['alt="Autobot"', 'alt="Notebook"'], ["Autobots Roll Out 🤖", "Do your best ⭐"], ["Mission Complete — Roll Out! 🤖", "Great work this week ⭐"], ['<div style="font-size:13px;">🤖</div>', '<div style="font-size:13px;">⭐</div>'],
+    // the week's page
+    ['MISSION <span class="hl">BRIEFING</span>', 'WEEKLY <span class="hl">PLAN</span>'], ["Last Mission Report — Week", "How Last Week Went — Week"], ["Field Intel — Iowa", "Test Scores — Iowa"],
+    [">Mission Progress<", ">Subject Progress<"], [">Command Notes<", ">Notes for the Week<"], ["Howe Academy · Mission Briefing · ", "Howe Academy · Weekly Plan · "],
+    // the daily page
+    ["Daily Operations · Week", "Daily Notebook · Week"], ['<div class="bookend-icon">🤖</div>', '<div class="bookend-icon">🌅</div>'], ["Boot Up · Morning Notebook", "Start Here · Morning Notebook"], ["Do this first — before your missions", "Do this first — before your subjects"],
+    ["🤖 Morning System Check", "☀️ How I Feel This Morning"], ['"mood-label">OFFLINE<', '"mood-label">TIRED<'], ['"mood-label">LOW POWER<', '"mood-label">NOT GREAT<'], ['"mood-label">STANDBY<', '"mood-label">OKAY<'],
+    ['"mood-label">ONLINE<', '"mood-label">GOOD<'], ['"mood-label">MAX POWER<', '"mood-label">GREAT<'],
+    ['<div class="bookend-icon">🔋</div>', '<div class="bookend-icon">🌙</div>'], ["Power Down · Closing Notebook", "Close the Day · Closing Notebook"], ["Do this last — log how today went", "Do this last — look back on today"],
+    ["🔋 End-of-Day Power Level", "😊 How Today Went"], ['"mood-label">DRAINED<', '"mood-label">TIRED<'], ['"mood-label">LOW<', '"mood-label">ROUGH<'], ['"mood-label">CHARGED<', '"mood-label">GREAT<'],
+    ["⚙️ How Hard Was Each Mission?", "✏️ How Hard Was Each Subject?"], ["circle one per mission", "circle one per subject"], ["🧠 Mission Debrief", "💭 Look Back on Today"], ["🌟 Gratitude Log", "💛 I'm Grateful"],
+    // the brain break
+    ["Autobot Training Facility · Week", "Howe Academy · Week"], ['TRAINING <span class="hl">SIMULATION</span>', 'BRAIN <span class="hl">BREAK</span>'], ['<div class="header-sub-info">BRAIN BREAK</div>', '<div class="header-sub-info">JUST FOR FUN</div>'],
+    ["Howe Academy · Training Simulation · ", "Howe Academy · Brain Break · "], ["📡 Signal Decoding — Word Search", "🔎 Word Search"], [">ENERGON</span>", ">EXPLORE</span>"], [">AUTOBOT</span>", ">LIBRARY</span>"], [">PRIME</span>", ">RIVER</span>"], [">ARMOR</span>", ">OCEAN</span>"], [">ROBOT</span>", ">MUSIC</span>"],
+    ["⚡ POWER-UP MOVE!", "⚡ GET MOVING!"], ['Do 10 "Transformer" jumping jacks! Arms up = transform pose. Crouch = vehicle mode. GO! 🤖', "Do 10 jumping jacks! Reach up high, then touch your toes after each one. GO! ⭐"],
+    ["🔀 Scrambled Intel", "🔀 Scrambled Words"], ["Rearrange the letters to reveal a Transformers word!", "Put the letters in order to make a word!"],
+    ['"bb-scrambled">MRIEP<', '"bb-scrambled">RVIRE<'], ['"bb-scrambled">OMRAR<', '"bb-scrambled">ACNEO<'], ['"bb-scrambled">ORBTO<', '"bb-scrambled">UCISM<'], ['"bb-scrambled">DLHISE<', '"bb-scrambled">LPNATE<'], ['"bb-scrambled">TOBTAU<', '"bb-scrambled">BRALIRY<'], ['"bb-scrambled">GRONEEN<', '"bb-scrambled">XELROPE<'],
+    ["🧠 Autobot Riddle", "🧠 Riddle"],
+    ["I roll on four wheels but I'm more than a truck. Big, brave, and I never give up. Who am I?", "I have 88 keys, but I can't open a single door. What am I?"], ["Answer: Optimus Prime", "Answer: A piano"],
+    ["I change my shape from one thing to two — a vehicle and a robot through and through. What am I?", "The more of these you take, the more you leave behind. What are they?"], ["Answer: A Transformer", "Answer: Footsteps"],
+    ["I'm small and yellow, full of cheer, the bravest Autobot who protects those dear. Who am I?", "I have a face but I can't smile, and hands but I can't clap. What am I?"], ["Answer: Bumblebee", "Answer: A clock"],
+    ["I fix and heal and never fight, but I keep every Autobot in the fight. Who am I?", "I'm full of holes, but I can still hold water. What am I?"], ["Answer: Ratchet", "Answer: A sponge"],
+    ["transform into a race car 🏎️ OR a fighter jet ✈️", "drive a race car 🏎️ OR fly a jet ✈️"], ["be Optimus Prime for a day 🤖 OR be Bumblebee for a day 🐝", "be an inventor for a day 💡 OR be an explorer for a day 🧭"],
+    ["have Ironhide's strength 💪 OR Jazz's speed ⚡", "be super strong 💪 OR super fast ⚡"], ["live on Cybertron 🌍 OR Earth 🌎", "live by the ocean 🌊 OR in the mountains 🌲"],
+    ["✏️ Mission Doodle Zone", "✏️ Doodle Time"], ["Design your own Autobot! Name + one special power.", "Invent a new animal! Give it a name and one special skill."], ["DRAW YOUR AUTOBOT HERE", "DRAW YOUR ANIMAL HERE"], ["NAME: _____________________ &nbsp; POWER: _____________________", "NAME: _____________________ &nbsp; SKILL: _____________________"],
+    // the end-of-week creative page
+    [" Creative Mission</div>", " Creative Page</div>"], ['CREATIVE <span class="hl">LAUNCH</span>', 'CREATIVE <span class="hl">PAGE</span>'], [">FIELD JOURNAL<", ">MY JOURNAL<"], ["Howe Academy · Creative Launch · ", "Howe Academy · Creative Page · "],
+    ["✍️ Mission Story — Write Your Own!", "✍️ Write Your Own Story!"], ["⚡ YOUR MISSION PROMPT:", "⚡ STORY IDEA:"], ["You just discovered you can transform! Write a story about your", "You found a door you have never seen before! Write a story about your"], ["</em> as a Transformer.", "</em> on the other side."],
+    ["What do you turn into? What mission do you go on? Who helps you?", "What do you find there? What goes wrong? Who helps you?"], [" Final Debrief</div>", " — Look Back</div>"], [">🔋 Week ", ">💭 Week "],
+    ["🎨 Design Your Transformer", "🎨 Design Your Own Invention"], ["Draw your Transformer form — panels, jets, wheels, weapons, colors!", "Draw an invention of your own — wheels, buttons, tools, colors!"], ["Your Transformer form</span>", "Your invention</span>"],
+    ["VEHICLE MODE: ______________________ &nbsp; POWER: ______________________", "NAME: ______________________ &nbsp; WHAT IT DOES: ______________________"],
+    ["⚡ Autobot Code Name", "⭐ Words About Me"], ["Use your initials to build a code name!", "Use your initials to find words about you!"], [">CODE PREFIX<", ">A WORD ABOUT ME<"], [">ELECTRO<", ">EAGER<"], [">STEALTH<", ">STRONG<"], [">HYPER<", ">HELPFUL<"], ["MY AUTOBOT CODE NAME:", "ONE MORE WORD ABOUT ME:"],
+    ["🤖 This Week's Favorite", "⭐ This Week's Favorite"], ["My favorite Transformer this week:", "My favorite book character this week:"],
+    ["📡 Full Answer Keys", "📋 Full Answer Keys"]
+  ];
+  function elPlainWords(out) {
+    if (_elKid || !out) return out;
+    var own = ELL_WS_GRID.slice(ELL_WS_GRID.indexOf("<tr>"), ELL_WS_GRID.lastIndexOf("</tr>") + 5);
+    var grid = EL_WS_ROWS_PLAIN.map(function (row) { return '<tr>' + row.split("").map(function (ch) { return '<td class="ws-cell">' + ch + '</td>'; }).join("") + '</tr>'; }).join("");
+    var pass = function (h) { return typeof h !== "string" ? h : EL_PLAIN_WORDS.reduce(function (s, p) { return s.split(p[0]).join(p[1]); }, h.split(own).join(grid)); };
+    return Object.assign({}, out, { student: pass(out.student), parent: pass(out.parent) });
+  }
+  // ELPLAIN_END
+
   function generateEllis(ctx) {
     ctx = ctx || {};
     _nbLvCtx = ctx;   // NBLEVEL: the grade word the page builders print (lvG)
@@ -19374,9 +19555,9 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     orderedDays.forEach(function (day, i) {
       var dateStr = datesMap[day] || "";
       var dayTasks = nbByTime(ellisTasks.filter(function (t) { return t.day === day; }));
-      var lang = ellPick(ELLIS_DATA.banks.lang, wn, i);
-      var mathQ = ellPick(ELLIS_DATA.banks.math, wn, i);
-      var word = ellPick(ELLIS_DATA.banks.words, wn, i);
+      var lang = ellPick(elBanks().lang, wn, i);
+      var mathQ = ellPick(elBanks().math, wn, i);
+      var word = ellPick(elBanks().words, wn, i);
       var bank = ellBankFor(bankPlans, i);
       if (bank && bank.word) word = ellBankWord(bank.word);
       pages.push(nbTag(ctx, ellDailyPage(day, dateStr, wn, dayTasks, lang, mathQ, word,
@@ -19408,6 +19589,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     out.student = elPaint(out.student, elP); out.parent = elPaint(out.parent, elP);
     // EL_LOOKA_END
     if (_elKid) out = elOtherWords(ctx, out);   // NBTYPE_WORDS: another family's child — their family's name, no cartoon names on the page furniture
+    out = elPlainWords(out);   // ELPLAIN: the notebook's own child, plain words
     return out;
   }
 
@@ -26957,16 +27139,22 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   if (typeof ellDailyPage === "function") { var elr0 = ellDailyPage;
     ellDailyPage = function () {
       var h = elr0.apply(this, arguments);
-      var rule = function (least) { return "height:auto;min-height:" + least + "px;flex:1 1 0;margin-bottom:1px;border-bottom:0;background:linear-gradient(to top,{{el:red@0.28}} 1px,transparent 1px) 0 0/100% 28px repeat round;"; };
+      // real lines, not a striped background: the 📄 PDF maker can't draw one that stretches to fit, so on paper lines went missing (2026-12-28).
+      //   As many lines as fit at 24 px, sharing the room evenly; the ones that don't fit wrap to a second column, out of sight.
+      var rule = function (least, more) {
+        var one = '<div style="flex:1 1 24px;width:100%;min-height:0;border-bottom:1px solid {{el:red@0.28}};"></div>';
+        return '<div class="write-line" style="' + (more || "") + 'position:relative;overflow:hidden;height:auto;min-height:' + least + 'px;flex:1 1 0;margin-bottom:1px;border-bottom:0;background:none;">' +
+          '<div style="position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;">' + one + one + one + one + one + '</div></div>';
+      };
       var swap = function (a, b) { if (h.split(a).length === 2) { h = h.replace(a, function () { return b; }); return true; } return false; };
-      if (swap('<div class="write-line" style="margin-top:4px;"></div>', '<div class="write-line" style="margin-top:4px;' + rule(22) + '"></div>'))
+      if (swap('<div class="write-line" style="margin-top:4px;"></div>', rule(22, "margin-top:4px;")))
         swap('<div class="card card-word">', '<div class="card card-word" style="flex:1 1 auto;display:flex;flex-direction:column;">');
       var at = h.indexOf('🧠 Mission Debrief'), g = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">\n      <div>', s = at < 0 ? -1 : h.lastIndexOf(g, at);
       if (s >= 0) {
         var top = h.slice(0, s), low = h.slice(s);
         low = low.replace(g, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 0 auto;max-height:190px;">\n      <div style="display:flex;flex-direction:column;">')
           .replace('<div class="card card-sub" style="padding:4px 8px;">', '<div class="card card-sub" style="padding:4px 8px;flex:1 1 auto;display:flex;flex-direction:column;">')
-          .split('<div class="write-line" style="height:14px;"></div>').join('<div class="write-line" style="' + rule(14) + '"></div>');
+          .split('<div class="write-line" style="height:14px;"></div>').join(rule(14));
         if (top.split('class="sc-item"').length - 1 > 12) {
           var w = top.lastIndexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">');
           if (w >= 0) top = top.slice(0, w) + top.slice(w).replace('grid-template-columns:1fr 1fr;', 'grid-template-columns:0.5fr 1fr;').replace('<div class="sc-grid">', '<div class="sc-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">');
