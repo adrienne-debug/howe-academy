@@ -2594,7 +2594,7 @@
   }
   function luCalAskHtml(asks) {
     if (!asks || !asks.length) return "";
-    return '\n  <div class="card card-purple" style="flex-shrink:0;">\n    <div class="slabel">📅 From my Calendar drill — write the answer</div>\n' +
+    return '\n  <div class="card card-purple" style="flex-shrink:0;">\n    <div class="slabel">📅 From my Calendar drill — cover the months above, then write the answer</div>\n' +
       asks.map(function (q) { return '    <div class="lm-q">' + calEsc(q) + '<span class="blank" style="flex:1 1 90px;"></span></div>\n'; }).join("") + '  </div>';
   }
   // NB_CALPATH_END
@@ -8545,6 +8545,10 @@
     // NB_COUNTPIC: generatePreK passes {pic} — the one answer (pkCountPic) to "what does the number card count"; "" = the animal.
     var countVis = juCountVisual(n, (countEmoji && typeof countEmoji === "object") ? (countEmoji.pic || aemoji)
       : T.countEmoji ? (countEmoji || T.countEmoji) : aemoji), countAni = countVis.ani;
+    // PAGETHINK: every look but the original construction notebook (kept word for word) hides the big number until the child has counted
+    var pt = !T.legacyFindLayout; if (pt) numberLab = numberLab.replace(/ · .*$/, "") + (lv.nbTeens && n > 10 && n < 20 ? ' · <span style="color:var(--ju-green);">10 and ? more</span>' : "");
+    var ptBox = '<span style="border:2px dashed var(--ju-green);border-radius:9px;padding:0 9px;">?</span>';
+    var ptAsk = pt ? "What sound? Cover it. Now write it! ✏️" : "Now you try! ✏️", ptNum = pt ? "Cover the numbers. Now write it! ✏️" : "Now you try! ✏️";
 
     var tidx = dowIndex(day);
     var ar = aroundDay(day), yest = ar[0], tod = ar[1], tom = ar[2];
@@ -8590,7 +8594,7 @@
         '          <span class="nt-disp" style="font-size:' + (lv.nbLowercase ? '40px;color:var(--ju-deep)' : '30px;color:var(--ju-mid)') + ';">' + l + '</span>\n' +
         '          <div style="flex:1;min-width:0;font-size:8.5px;font-weight:700;color:var(--ju-deep);line-height:1.3;">' + strokeTxt + '</div>\n        </div>\n' +
         '        ' + (lv.nbLowercase ? juTrace(l.repeat(3), 46, null, "0.12em") : juTrace(U.repeat(3), 46)) + '\n' +
-        '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:3px;">Now you try! ✏️</div>\n' +
+        '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:3px;">' + ptAsk + '</div>\n' +
         '        <div class="hwt-line" style="flex-shrink:0;margin-top:4px;"></div>\n'
       : lv.nbLowercase
       ? '        <div style="display:flex;align-items:baseline;gap:9px;margin-top:2px;">\n' +
@@ -8602,7 +8606,7 @@
         '        ' + juTrace(l.repeat(3), 54, null, "0.12em") + '\n' +
         '        <div style="font-size:8.5px;font-weight:700;color:var(--ju-deep);margin-top:2px;line-height:1.35;">🖍 ' + l + ' — ' + (CB_LOWER_STROKES[l] || "start at the top, trace slowly") + '</div>\n' +
         // Her ask 10/2: a "Now you try" line — written alone, not only traced.
-        '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:3px;">Now you try! ✏️</div>\n' +
+        '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:3px;">' + ptAsk + '</div>\n' +
         '        <div class="hwt-line" style="flex-shrink:0;margin-top:4px;"></div>\n'
       : '        <div style="display:flex;align-items:baseline;gap:9px;margin-top:3px;">\n' +
         '          <span class="nt-disp" style="font-size:48px;color:var(--ju-deep);">' + L + '</span>\n' +
@@ -8610,7 +8614,7 @@
         '          <div style="font-size:10px;font-weight:700;color:var(--muted);">Trace the dotted letters ➜</div>\n        </div>\n' +
         '        ' + juTrace(L.repeat(4), 58) + '\n' +
         '        <div style="font-size:8.5px;font-weight:700;color:var(--ju-deep);margin-top:3px;line-height:1.35;">🖍 ' + L + ' — start at the top: ' + (JU_LETTER_STROKES[L] || "trace slowly") + '</div>\n' +
-        '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:4px;">Now you try! ✏️</div>\n' +
+        '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-mid);margin-top:4px;">' + ptAsk + '</div>\n' +
         '        <div class="hwt-line" style="flex-shrink:0;"></div>\n';
     // Find it: "circle every a" (the letter ×3 among the kid's other letters) and its other-case partner among 3 others.
     // With capitals as the letter of the day, the partner is the little letter.
@@ -8655,7 +8659,7 @@
       '        <div class="slabel">Trace My Name</div>\n        ' + nameTrace + '\n      </div>\n    </div>\n\n' +
       '    <div class="col">\n' +
       '      <div class="card card-green" style="flex:1;display:flex;flex-direction:column;">\n' +
-      '        <div class="slabel">' + numberLab + '</div>\n' +
+      '        <div class="slabel"' + (pt ? ' data-num="' + number + '"' : "") + '>' + numberLab + '</div>\n' +
       // The ten-frames (b02d2cb) added 48px as their own row above the digit, which the
       // column could not absorb: the green card is flex:1 and already at its floor, so the
       // overflow shoved the Shape & Color card 39px out the bottom and the "Trace the path"
@@ -8665,7 +8669,7 @@
       // costs 25px and puts the card back over the edge); the label flexes and wraps its own
       // text instead, which is also what keeps 11–20 (two frames) on one line.
       '        <div class="count-row" style="align-items:center;gap:12px;margin:2px 0 0;flex-wrap:nowrap;">\n' +
-      '          <span class="nt-disp" style="font-size:42px;color:var(--ju-green);' + (String(number).length > 1 ? 'letter-spacing:-0.05em;' : '') + '">' + number + '</span>\n' +
+      '          <span class="nt-disp" style="font-size:42px;color:var(--ju-green);' + (String(number).length > 1 ? 'letter-spacing:-0.05em;' : '') + '">' + (pt ? ptBox : number) + '</span>\n' +
       '          ' + countAni + '\n' +
       (countVis.wide ? countVis.wide :   // PK_NUMFIT: past 20 the words and the chart row go under the tiles
       '          <span class="lab" style="font-size:11px;font-weight:800;color:var(--ink);flex:1;min-width:0;">' + countVis.lab + '</span>\n        </div>\n') +
@@ -8676,7 +8680,7 @@
       '        ' + (String(number).length > 1
         ? juTrace(Array(3).fill(String(number)).join(" "), 46, null, "-0.05em")
         : juTrace(String(number).repeat(3), 58)) + '\n' +
-      '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-green);margin-top:7px;">Now you try! ✏️</div>\n' +
+      '        <div style="font-size:9.5px;font-weight:800;color:var(--ju-green);margin-top:7px;">' + ptNum + '</div>\n' +
       '        <div class="hwt-line" style="flex-shrink:0;"></div>\n      </div>\n' +
       '      <div class="card card-blue" style="flex-shrink:0;">\n' +
       '        <div style="display:flex;align-items:center;justify-content:space-between;">\n' +
@@ -15538,6 +15542,53 @@ ${extraStrip || ""}
       theme: function (ctx) { var T = lk2Theme(k, ctx); return LK3[k].plain ? Object.assign(T, LK3[k].plain(T)) : T; } };
   });
   // NB_LOOKS3_END
+  // PAGETHINK_START — 🧠 small changes that make a page ask for thinking, not copying (Adrienne 2026-12-27, "Start the fixes", on the
+  // check of whether each notebook page is worth a child's time: "a tool but not going to be something that is a waste of time").
+  // Words and picks only; nothing is stored, and no page gains or loses a line's height:
+  //  • My Words (never the real Spelling page): copy a word once, cover it, write it from memory, check. sp.cover asks for it.
+  //  • Brain Breaks in a 3rd grade and up library notebook: two a week, Monday and Wednesday one week, Tuesday and Thursday the
+  //    next, so every kind still takes its turn; each says it is just for fun. 1st-2nd, and Lincoln's, Ellis's and Lucy's own
+  //    notebooks, keep theirs.
+  //  • Months of the Year asks for the chart to be covered first. The Pre-K and K daily page hides the big number beside "How
+  //    many?" and asks for the letter's sound and for one letter and one number written with the model covered.
+  //  • Unit blocks: "Tell it back" about a card printed above says to cover the cards; "Compare two" takes two cards of one group
+  //    when it can and asks how they go together. (Coming up next never goes back to younger stages: index.html, same name.)
+  //  • Math play: a 3rd grader's fact family starts at 11, and taking away a negative number waits for 6th grade.
+  //  • Cursive: two extra lines at most. Memory skills says it is optional.
+  // Test: test_page_think.js.
+  var PT_SAY = { 3: "Read each word. Copy it on the first line. Cover it and write it on the next. Check it, then write it once more.",
+    2: "Read each word. Copy it one time. Cover it and write it again. Then check it!",
+    1: "Read each word. Cover it and write it. Then check it!" };
+  var PT_PRACTICE = "🩺 Practice Words — cover each one, spell it out loud, then check";
+  // the days (places in the week's list) that get a Brain Break: every school day but the last, or two of them from 3rd grade up
+  function ptBreaks(band, days, wn) {
+    var n = Math.max(0, days.length - 1), all = [], k; for (k = 0; k < n; k++) all.push(k);
+    if (band === "1-2" || band === "k" || n <= 2) return all;
+    var odd = (parseInt(wn, 10) || 1) % 2 === 1 ? 0 : 1, two = all.filter(function (i) { return i % 2 === odd; }).slice(0, 2);
+    return two.length === 2 ? two : all.slice(0, 2);
+  }
+  // the card to set beside card a: one of its own group, a learned one first; null when its group holds no other
+  function ptPair(a, old, pool, wk) {
+    var kin = pool.filter(function (m) { return m !== a && a.group && m.group === a.group; }), kinOld = kin.filter(function (m) { return old.indexOf(m) >= 0; }), from = kinOld.length ? kinOld : kin;
+    return from.length ? from[wk % from.length] : null;
+  }
+  function ptFun(band) { return band !== "1-2" && band !== "k"; }
+  // a Math play week without the boxes at the wrong grade: 3rd grade's fact family past ten and with no 1 in it; taking away a
+  // negative number only from 6th grade. Not enough boxes without them → the week as it was.
+  function ptMathWeek(week0, gradeOf) {
+    var fine = { family: function (v, g) { return !(g === 3 && (v.n < 11 || v.a < 2)); }, ihop: function (v, g) { return !(g < 6 && v.op !== "+" && v.y < 0); } };
+    return function (ctx) {
+      var g = gradeOf(ctx), own = MP_KINDS, w = null; if (!g) return week0.apply(this, arguments);
+      MP_KINDS = own.map(function (K) {
+        if (!K || !fine[K.id] || typeof K.value !== "function") return K;
+        return Object.assign({}, K, { value: function () { var v = K.value.apply(K, arguments); return v && fine[K.id](v, g) ? v : null; } });
+      });
+      try { w = week0.apply(this, arguments); } finally { MP_KINDS = own; }
+      var w0 = week0.apply(this, arguments), many = function (x) { return (x && Array.isArray(x.asks)) ? x.asks.length : 0; };
+      return many(w) >= many(w0) ? w : w0;
+    };
+  }
+  // PAGETHINK_END
   // SPELLPAGE_START — 📝 the weekly Spelling page (her ask 2026-10-04: "the list of their words that they will be learning
   // that week starting on their learning day … and the spelling checkup section"). Built by the app (ctx.spelling, see
   // nbSpellCtx in index.html); every kid's notebook adds it right after the unit pages. One page: "This Week's Words"
@@ -15571,7 +15622,7 @@ ${extraStrip || ""}
     });
     var pr = (sp.practice || []).slice(0, 12);
     var prH = pr.length ? '<div style="margin-top:4px;border:2px dashed ' + GOLD + ';border-radius:10px;padding:8px 12px;background:' + GP + '">' +
-      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:700;color:' + GD + ';margin-bottom:5px">🩺 Practice Words — write each one twice, then spell it out loud</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:700;color:' + GD + ';margin-bottom:5px">' + (sp.cover ? PT_PRACTICE : '🩺 Practice Words — write each one twice, then spell it out loud') + '</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 14px">' + pr.map(function (w) {
         return '<div style="font-size:13px;font-weight:700;color:#1c1c1e;border-bottom:1.5px solid ' + GL + ';padding:3px 0 9px">' + esc(String(w).replace(/․/g, ".")) + '</div>';
       }).join('') + '</div></div>' : '';
@@ -15579,7 +15630,7 @@ ${extraStrip || ""}
       '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">📝 ' + esc(sp.title || "Spelling") + '</div>' +
       '<div style="font-family:\'Fraunces\',serif;font-size:14px;font-weight:600;color:' + GOLD + '">Week ' + esc(wkN) + '</div></div>' +   // NBWORDING
       '<div style="height:5px;flex-shrink:0;background:' + GM + '"></div>';
-    var intro = anyWords ? '<div style="font-size:11.5px;color:#4b5563;margin-bottom:8px">Write each word three times on its lines. Say the sounds as you write.</div>' : '';
+    var intro = anyWords ? '<div style="font-size:11.5px;color:#4b5563;margin-bottom:8px">' + (sp.cover ? PT_SAY[3] : 'Write each word three times on its lines. Say the sounds as you write.') + '</div>' : '';
     if (anyReview) intro += '<div style="font-size:11.5px;color:#4b5563;margin-bottom:8px">Review days: read each word, cover it, then spell it out loud.</div>';   // ST_REVIEW
     return ['<div class="page-label">Spelling — Week ' + esc(wkN) + '</div>\n<div class="page">\n' + hdr +   // NBWORDING
       '<div style="padding:14px 40px;flex:1;display:flex;flex-direction:column;overflow:hidden">' + intro + sec + prH + '</div>\n</div>'];
@@ -17528,10 +17579,10 @@ ${extraStrip || ""}
     var fits = UD_KINDS.filter(function (kd) { return kd === "sort" ? (names.length >= 4 && !st.little) : kd === "compare" ? n >= 2 : true; });
     var kind = fits.indexOf(ins.doBox) >= 0 ? ins.doBox : fits[(st.wk + st.i) % fits.length];
     var p = { kind: kind, little: st.little, a: at(pool, st.wk), b: null, names: names };
-    if (kind === "tell" && old.length) p.a = at(old, st.wk);
+    if (kind === "tell") { if (old.length) p.a = at(old, st.wk); else p.above = true; }   // PAGETHINK: its story is printed above
     if (kind === "compare") {
-      if (now.length && old.length) { p.a = at(now, st.wk); p.b = at(old, st.wk); }
-      else p.b = at(pool, st.wk + 1);
+      if (now.length && old.length) p.a = at(now, st.wk);
+      p.b = ptPair(p.a, old, pool, st.wk) || ((now.length && old.length) ? at(old, st.wk) : at(pool, st.wk + 1));   // PAGETHINK
     }
     return p;
   }
@@ -17554,9 +17605,9 @@ ${extraStrip || ""}
         '<div style="display:flex;gap:9px;margin-top:3px">' + grp + grp + '</div>');
     }
     if (p.kind === "compare")
-      return box(head("🔍 Compare two", nm(p.a) + " and " + nm(p.b) + (p.little ? " — tell a grown-up. They write what you say." : "")) + row("One way they are alike:", 21) + row("One way they are different:", 21));
+      return box(head("🔍 Compare two", nm(p.a) + " and " + nm(p.b) + (p.little ? " — tell a grown-up. They write what you say." : "")) + row("One way they go together:", 21) + row("One way they are different:", 21));
     if (p.kind === "tell")
-      return box(head("🧠 Tell it back", p.little ? "No peeking! Tell a grown-up one thing you remember about " + nm(p.a) + ". They write it:" : "No peeking! Write one thing you remember about " + nm(p.a) + ":") + row("", 21) + row("", 21));
+      return box(head("🧠 Tell it back", p.little ? (p.above ? "Cover the cards above! " : "No peeking! ") + "Tell a grown-up one thing you remember about " + nm(p.a) + ". They write it:" : (p.above ? "Cover the cards above! " : "No peeking! ") + "Write one thing you remember about " + nm(p.a) + ":") + row("", 21) + row("", 21));
     return box(head("🏠 Teach someone", "Teach someone at home what you know about " + nm(p.a) + ".") +
       '<div style="display:flex;gap:14px"><div style="flex:1;min-width:0">' + row("I taught:", 21) + '</div><div style="flex:1;min-width:0">' + row("They sign here:", 21) + '</div></div>' + row("One thing they learned:", 21));
   }
@@ -17858,7 +17909,7 @@ ${extraStrip || ""}
     if (!words || nbTagDays(xpConf(ctx, "myWords").days) !== "week") return null;   // My Words with days Mom ticked stays a page of those days
     var list = [], seen = {};
     words.days.forEach(function (d) { var k = d.word.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(d.word); } });
-    return { title: "My Words", sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] };
+    return { title: "My Words", cover: true, sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] };
   }
   function usOffer(ctx, words) { US_OFFER = null; US_SHARED = null; try { var sp = usSpec(ctx, words); if (sp && usFits(sp)) US_OFFER = { ctx: ctx, sp: sp }; } catch (e) { US_OFFER = null; } }
   // only lists whose printed height is known: every section has new words to write (no review chips, no note-only lesson)
@@ -17884,7 +17935,7 @@ ${extraStrip || ""}
       '<span style="font-size:16px;line-height:1">📝</span><span style="flex:1;min-width:0;' + serif + 'font-size:15.5px;font-weight:700;color:' + GD + ';line-height:20px;' + one + '">' + usEsc(sp.title || "Spelling") + '</span>' +
       '<span style="flex-shrink:0;' + mono + 'font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:' + GM + '">This week\'s words</span></div>' +
       '<div style="padding:8px 12px 9px;display:flex;flex-direction:column;gap:7px">';
-    if (secs.length) h += '<div style="height:14px;font-size:10.5px;line-height:14px;color:#4b5563;' + one + '">Write each word three times on its lines. Say the sounds as you write.</div>';
+    if (secs.length) h += '<div style="height:14px;font-size:10.5px;line-height:14px;color:#4b5563;' + one + '">' + (sp.cover ? PT_SAY[3] : 'Write each word three times on its lines. Say the sounds as you write.') + '</div>';
     secs.forEach(function (s) {
       h += '<div><div style="height:20px;' + serif + 'font-size:13.5px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">' + usEsc(s.label) +
         (s.lesson != null ? ' <span style="font-size:10.5px;font-weight:600;color:' + GM + '">· Lesson ' + usEsc(s.lesson) + '</span>' : '') + '</div>' +
@@ -17893,7 +17944,7 @@ ${extraStrip || ""}
         }).join("") + '</div></div>';
     });
     if (pr.length) h += '<div style="border:2px dashed ' + GOLD + ';border-radius:10px;padding:6px 12px;background:' + GP + '">' +
-      '<div style="height:22px;' + serif + 'font-size:13px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">🩺 Practice Words — write each one twice, then spell it out loud</div>' +
+      '<div style="height:22px;' + serif + 'font-size:13px;font-weight:700;color:' + GD + ';line-height:18px;' + one + '">' + (sp.cover ? PT_PRACTICE : '🩺 Practice Words — write each one twice, then spell it out loud') + '</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 14px">' + pr.map(function (w) {
         return '<div style="height:' + US_PRAC + 'px;box-sizing:border-box;min-width:0;font-size:13px;font-weight:700;color:#1c1c1e;line-height:18px;border-bottom:1.5px solid ' + GL + ';' + one + '">' + usWord(w) + '</div>';
       }).join("") + '</div></div>';
@@ -20295,7 +20346,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (!words || spellNbPages(ctx, UNIT_INSERT_THEMES.lucy).length) return [];
     var list = [], seen = {};
     words.days.forEach(function (d) { var k = d.word.toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(d.word); } });
-    return spellNbPages({ weekNum: wn, spelling: { title: "My Words", sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] } }, UNIT_INSERT_THEMES.lucy)
+    return spellNbPages({ weekNum: wn, spelling: { title: "My Words", cover: true, sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] } }, UNIT_INSERT_THEMES.lucy)
       .map(function (pg) { return pg.replace('<div class="page-label">Spelling — ', '<div class="page-label">My Words — '); });   // the on-screen label too
   }
   // The Companion's section (compact — the right column has ~180px free with the book's phonogram tips): each day's word,
@@ -22082,7 +22133,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (!words || spellNbPages(ctx, lbT()).length) return [];
     var list = [], seen = {};
     words.days.forEach(function (d) { var k = String(d.word).toLowerCase(); if (!seen[k]) { seen[k] = 1; list.push(d.word); } });
-    return spellNbPages({ weekNum: wn, spelling: { title: "My Words", sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] } }, lbT())
+    return spellNbPages({ weekNum: wn, spelling: { title: "My Words", cover: true, sections: [{ label: "This week's sight words", words: list }], practice: words.practice || [] } }, lbT())
       .map(function (pg) { return pg.replace('<div class="page-label">Spelling — ', '<div class="page-label">My Words — '); });
   }
   // The notebook. ctx is the app's context (haNbContext) plus nbKid (generate passes it for a picked type).
@@ -22725,7 +22776,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   function bbBreakPage(o, pos) {
     var b = bbBreak(o.band, o.wn, pos), wd = cap(o.day);
-    return lbPage(wd + " — Brain break", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "🧠 " + b.title, "Challenge " + (pos + 1), "Week " + o.wn, b.body, [lbEsc(o.name) + " · Brain Break", "Week " + o.wn + " · after " + wd]);
+    return lbPage(wd + " — Brain break", lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "🧠 " + b.title, ptFun(o.band) ? "Just for fun, skip any time" : "Challenge " + (pos + 1), "Week " + o.wn, b.body, [lbEsc(o.name) + " · Brain Break", "Week " + o.wn + " · after " + wd]);
   }
   // ── the Creative page, after the last school day ──
   function bbCreativePage(o) {
@@ -22758,16 +22809,17 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function lbBbDay(parts, o) {
     var i = o.days.indexOf(o.day), last = i === o.days.length - 1, bbOn = o.xp("brainBreaks");
     if (i < 0) return;
-    if (!last) { if (bbOn) parts.push(nbTag(o.ctx, bbBreakPage(o, i), o.day, "Brain break")); return; }
-    if (bbOn && i > 0) o.guide.push(["🧠", "Brain Breaks — " + i + " puzzle page" + (i === 1 ? "" : "s") + ", one after each school day but the last; the answers are at the back (Notebook tab ▸ Extra pages)."]);
+    var brk = ptBreaks(o.band, o.days, o.wn), nb = brk.length;   // PAGETHINK
+    if (!last) { if (bbOn && brk.indexOf(i) >= 0) parts.push(nbTag(o.ctx, bbBreakPage(o, i), o.day, "Brain break")); return; }
+    if (bbOn && i > 0) o.guide.push(["🧠", "Brain Breaks — " + nb + " puzzle page" + (nb === 1 ? "" : "s") + ", " + (nb === i ? "one after each school day but the last" : "just for fun, so skip any of them") + "; the answers are at the back (Notebook tab ▸ Extra pages)."]);
     if (o.xp("creative")) { parts.push(nbTag(o.ctx, bbCreativePage(o), o.day, "Creative page")); o.guide.push(["🎨", "Creative page — after the last school day’s pages (Notebook tab ▸ Extra pages)."]); }
   }
   // the parent copy's page: every Brain Break's answers, or null when no Brain Break prints
   function lbBbAnswers(o) {
     if (!o.xp("brainBreaks") || o.days.length < 2) return null;
-    var T = lbT(), blocks = o.days.slice(0, -1).map(function (day, i) {
-      var b = bbBreak(o.band, o.wn, i);
-      return '<div style="padding:6px 0;border-bottom:1px solid ' + T.GP + ';font-size:11.5px;line-height:1.5;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">Challenge ' + (i + 1) + ' · after ' + cap(day) + '</b>' +
+    var T = lbT(), blocks = ptBreaks(o.band, o.days, o.wn).map(function (i) {   // PAGETHINK
+      var b = bbBreak(o.band, o.wn, i), day = o.days[i];
+      return '<div style="padding:6px 0;border-bottom:1px solid ' + T.GP + ';font-size:11.5px;line-height:1.5;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">' + (ptFun(o.band) ? "After " : "Challenge " + (i + 1) + " · after ") + cap(day) + '</b>' +
         (b.ans.length ? b.ans.map(function (a) { return '<div><b>' + a[0] + ':</b> ' + a[1] + '</div>'; }).join("") : '<div style="color:' + LB_MUTED + ';">Drawing only — nothing to check.</div>') + '</div>';
     }).join("");
     return lbPage("Brain Breaks — answers — Week " + o.wn, "Parent guide · for the grown-up", "Brain Breaks — answers", "Week " + o.wn, lbEsc(o.weekDates || ""),
@@ -23123,6 +23175,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var w0 = mpgWeek0(ctx, days, kid, wn, xpOk);          // not enough without them: the week as it was
       return (w && (!w0 || !Array.isArray(w0.asks) || w0.asks.length <= w.asks.length)) ? w : w0;
     };
+    lbMpWeek = ptMathWeek(lbMpWeek, function (ctx) {   // PAGETHINK: the grade of a library notebook's child who is on × ÷ or past it, else 0
+      var P = (ctx && ctx.mathPlay) || {}, lv = parseInt(P.level, 10); if (!(lv >= 1)) lv = parseInt(P.stage, 10);
+      return (MPG_BANDS[MPG_LIB] && lv >= 7) ? parseInt(String(ctx.grade || ""), 10) || 0 : 0;
+    });
   }
   // MPGRADE_END
   // LN_LOOKA_START — the 6th-grade notebook offers its colour sets on the same look card (the one home for a look); lookOf says
@@ -23738,7 +23794,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     ["Open a book you are reading. Each time you spot one of these words, make a tally mark in its box.", "Find these words in a book. Make a tally mark each time."],
     ["Say the word slowly. One part does not sound the way it looks. Draw a heart over that part.", "Say the word slowly. Draw a heart over the tricky part."],
     ["Write these words in ABC order. If two words start with the same letter, look at the next letter.", "Write the words in ABC order. Same first letter? Look at the next one."],
-    ["Write each word three times on its lines. Say the sounds as you write.", "Write each word two times. Say the sounds as you write."]
+    ["Write each word three times on its lines. Say the sounds as you write.", "Write each word two times. Say the sounds as you write."],
+    [PT_SAY[3], PT_SAY[2]]   // PAGETHINK
   ];
   function ygpSay(h) {
     h = h.replace(/From my [A-Z][A-Za-z&; ]{2,40} drills? — ([a-zA-Z])/g, function (m, c) { return c.toUpperCase(); });
@@ -23769,7 +23826,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var gap = w ? YGP_WIDE.gap : YGP_REG.gap;
       // My Words: three thin rows a word → two double lines (one a word when a wide page has more than twelve words)
       var n = (pg.match(TRI) || []).length, one = w && n > 12;
-      if (one) pg = pg.split("Write each word three times on its lines.").join("Write each word.");
+      if (one) pg = pg.split("Write each word three times on its lines.").join("Write each word.").split(PT_SAY[3]).join(PT_SAY[1]);   // PAGETHINK
       if (n) pg = pg.replace(TRI, function (m, x, col) {
         var l = '<div class="ygp-line" style="border-bottom:2.5px solid ' + col + ';height:' + (w ? YGP_WIDE.box : 36) + 'px;' + ygpMid(col, gap) + '"></div>'; return one ? l : l + l; });
       // a line a child writes words on: an empty box with a rule under it and room for a tall letter
@@ -25103,7 +25160,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       add("🔗 Joins to watch — trace each one, then write it", cuRow(m.joins.map(function (j) { return cuModel(j, 1); }).join(sep)) + cuBlank(1), 2);
       add("✏️ Words — trace, then write the word again on the line", m.words.map(function (w) { return cuRow(cuModel(w, 1)); }).join(""), m.words.length);
       add("📜 A short phrase — trace it, then copy it", cuRow(cuEsc(m.line), CU_LINE + 3) + cuRow('<span class="cu-g">' + cuEsc(m.line) + '</span>', CU_LINE + 3) + cuBlank(2, CU_LINE + 3), 4, CU_LINE + 3);
-      more("✏️ More room — your best words again", CU_BIG, 1, 3);
+      more("✏️ More room — your best words again", CU_BIG, 1, 2);   // PAGETHINK
       star = "Circle your best join on this page.";
     } else {
       var L = o.letters, k = L.length, joins = [], words = [];
@@ -25128,7 +25185,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (words.length) add("✏️ Words — trace, then write the word again on the line", words.map(function (w) { return cuRow(cuModel(w, 1)); }).join(""), words.length);
       var old = cuEarlier(o.step);
       if (old.length && CU_ROOM - used >= cuH(1)) add("🔁 Keep it fresh — trace these letters from before", cuRow('<span class="cu-g">' + cuPick(old, 7, seed * 3).map(cuEsc).join(CU_SP) + '</span>'), 1);
-      more("✏️ More room — write " + (k === 1 && !o.review ? "this letter" : "these letters") + (words.length ? " and words" : "") + " again, as neat as you can", CU_BIG, 1, 6);
+      more("✏️ More room — write " + (k === 1 && !o.review ? "this letter" : "these letters") + (words.length ? " and words" : "") + " again, as neat as you can", CU_BIG, 1, 2);   // PAGETHINK
       star = "Circle your best " + (o.review ? "word" : "letter") + " on this page." + (st.cap ? "" : " Sit tall, and keep the paper tilted a little.");
     }
     return cards.join("") + '<div class="cu-tip" style="flex-shrink:0;">⭐ ' + star + '</div>\n';
@@ -25470,7 +25527,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div style="flex-shrink:0;display:flex;align-items:center;gap:10px;font-family:\'DM Mono\',monospace;font-size:9px;letter-spacing:0.12em;color:#475569;"><div style="flex:1;border-top:2px dashed #94a3b8;"></div>COVER EVERYTHING ABOVE THIS LINE WITH A BOOK<div style="flex:1;border-top:2px dashed #94a3b8;"></div></div>\n' +
       memwLookTell(A, "A") + memwLookTell(B, "B") + '<div style="flex:1;min-height:0;"></div>\n';
     return memwPageWrap("Memory Path — Memory skills — Week " + o.wn,
-      memwHead("🧠 Memory Path · memory skills", "Memory skills", "2 or 3 minutes a day", "Week " + o.wn + (o.dates ? " · " + memwEsc(o.dates) : "")), body,
+      memwHead("🧠 Memory Path · memory skills", "Memory skills", "Optional, 2 or 3 minutes a day", "Week " + o.wn + (o.dates ? " · " + memwEsc(o.dates) : "")), body,
       memwFoot(memwEsc(o.name), "Memory Path · memory skills"));
   }
   // the grown-up's page for By heart
