@@ -44,11 +44,12 @@ function wvHas(part){   // is this part going already, however it was set up?
   try{
     if(part==="curriculum") return wvKids().some(function(k){ return wvBooks(k).length>0; });
     if(part==="notebooks") return wvKids().some(function(k){ return nbowHas(k); });
-    if(part==="drills") return wvKids().some(function(k){ return svyOnNow(k).length>0; });
+    if(part==="drills") return wvKids().some(function(k){ return wvLive(k).length>0||wvDrOnWeek(k); });
     if(part==="chores") return hhLiveRows().length>0;
     if(part==="meals") return Object.keys(kitMeals||{}).length>=3||Object.keys(kitPlan||{}).some(function(d){ return d>=_todayStr(); });
   }catch(e){} return false;
 }
+function wvLive(k){ return svyOnNow(k).filter(function(u){ return u.id!=="all_about_spelling"; }); }   // the card sets a child is on. All About Spelling follows her own book, so it has its own line and never answers for Reading
 function wvOn(part){ const p=(wvPlan().part||{})[part]; return !!(p&&p.st==="on")||wvHas(part); }
 function wvSkipped(part){ const p=(wvPlan().part||{})[part]; return !!(p&&p.st==="skip")&&!wvHas(part); }
 function wvAnswers(){ return (_wv&&_wv.ans)||wvPlan(); }
@@ -134,7 +135,7 @@ const WV_VIEW={
     const g=wvGroups(), a=wvAnswers(), left=g.now.concat(g.next,g.later), first=left[0]||"";
     const row=function(p,st,why){ const x=WV_PARTS[p];
       return '<div class="wv-part" style="margin-top:8px;border:1.5px solid '+(st==="now"?'#2B7A78':'#e5e7eb')+';border-radius:12px;padding:10px 12px;background:'+(st==="now"?'#DEF2F1':'#fff')+'"><div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT(x.name)+wvP(why||x.sub)+'</div>'+
-        (st==="on"?wvLink("wvPart('"+p+"')","Change"):st==="skip"?wvLink("wvSkip('"+p+"',false)","Bring back"):wvLink("wvPart('"+p+"')","Start"))+'</div>'+((st==="now"||st==="next"||st==="later")?wvLink("wvSkip('"+p+"',true)","We don\u2019t need this",'#6b7280'):'')+'</div>'; };
+        (st==="on"?wvLink("wvPart('"+p+"')","Change"):st==="skip"?wvLink("wvSkip('"+p+"',false)","Bring back"):wvLink("wvPart('"+p+"')","Start"))+'</div>'+((_wv.skip&&st!=="on"&&st!=="skip")?wvLink("wvSkip('"+p+"',true)","We don\u2019t need this",'#6b7280'):'')+'</div>'; };
     let h=svyH("Your plan",g.on.length?"Tap any part to change it or start it.":"This is the order we suggest. Start with any part you like.");
     if(a.have==="none"&&!wvHas("curriculum")) h+='<div id="wv-add">'+wvNote("<b>What to add beside the app:</b> "+WV_SAY.alone+" For a child who is learning to read, that means a reading or phonics program too. When you pick one, tap Curriculum to put it on the schedule.")+'</div>';
     if(g.on.length) h+=svyLabel("Going")+g.on.map(function(p){ return row(p,"on",wvOnWords(p)); }).join("");
@@ -143,7 +144,7 @@ const WV_VIEW={
     if(g.later.length) h+=svyLabel("Later")+g.later.map(function(p){ return row(p,"later"); }).join("");
     if(g.skip.length) h+=svyLabel("Not for us")+g.skip.map(function(p){ return row(p,"skip"); }).join("");
     if(left.length) h+=wvNote("The order is yours. Chores or meals can come first, and you can leave any part out.");
-    h+=wvLink("wvGo('ask')","Answer the questions again");
+    h+='<div style="display:flex;gap:18px;flex-wrap:wrap">'+(left.length?wvLink("wvSkipShow()",_wv.skip?"Done":"Leave a part out"):"")+wvLink("wvGo('ask')","Answer the questions again")+'</div>';
     return {body:h,back:wvBtn("wvClose()","Close"),go:first?wvBtn("wvPart('"+first+"')",g.on.length?"\u{1F331} I\u2019m ready for the next thing":"Start "+WV_PARTS[first].name.toLowerCase(),true):""};
   },
   // ── curriculum 1: each child's classes ──
@@ -205,7 +206,7 @@ function wvOnWords(p){
   try{
     if(p==="curriculum"){ let n=0, fam={}; wvKids().forEach(function(k){ wvBooks(k).forEach(function(b){ if(b.fam) fam[b.sk]=1; else n++; }); }); const f=Object.keys(fam).length; return n+" class"+(n===1?"":"es")+(f?" and "+f+" family class"+(f===1?"":"es"):"")+" on the schedule."; }
     if(p==="notebooks") return wvList(wvKids().filter(nbowHas).map(function(k){ return esc(cap(k)); }))+", on the schedule.";
-    if(p==="drills") return wvList(wvKids().filter(function(k){ return svyOnNow(k).length; }).map(function(k){ return esc(cap(k)); }))+", with cards to practice.";
+    if(p==="drills") return wvList(wvKids().filter(function(k){ return wvLive(k).length||wvDrOnWeek(k); }).map(function(k){ return esc(cap(k)); }))+", with cards to practice.";
     if(p==="chores") return "Your lists are going.";
     if(p==="meals") return "Your kitchen is going.";
   }catch(e){} return "";
@@ -221,6 +222,7 @@ function wvSet(p){ svyApplyLocal(p); try{ if(typeof db!=="undefined"&&db&&!_dryR
 function wvPlanPaths(){ const a=_wv.ans, p={}, R="settings/setup/plan/"; p[R+"v"]=1; p[R+"at"]=Date.now(); p[R+"pace"]=+a.pace||1; p[R+"have"]=a.have||null; p[R+"order"]=wvRank(a); WV_WANTS.forEach(function(w){ p[R+"want/"+w[0]]=a.want[w[0]]?true:null; });
   WV_ORDER.forEach(function(x){ if(wvHas(x)&&!((wvPlan().part||{})[x]||{}).st) p[R+"part/"+x]={st:"on",at:Date.now()}; }); return p; }   // what is going already counts as started
 function wvPlanGo(){ if(!momHere()) return; const p=wvPlanPaths(); _wv.ans={want:Object.assign({},_wv.ans.want),have:_wv.ans.have,pace:_wv.ans.pace}; wvSet(p); wvGo("plan"); }
+function wvSkipShow(){ _wv.skip=!_wv.skip; wvDraw(); }
 function wvSkip(part,on){ if(!momHere()||!WV_PARTS[part]) return; const p={}; p["settings/setup/plan/part/"+part]=on?{st:"skip",at:Date.now()}:null; wvSet(p); wvDraw(); }
 function wvMark(part){ const p={}; p["settings/setup/plan/part/"+part]={st:"on",at:Date.now()}; p["settings/setup/plan/not"]=null; return p; }
 function wvPart(part){
@@ -388,13 +390,13 @@ function wvSpell(k){ const all=wvBooks(k).filter(function(b){ return !b.fam&&/al
 function wvSpellOn(k){ const u=(unitStudies||{}).all_about_spelling; return !!(u&&((u.enrolled||{})[k]||(u.kidStage||{})[k])); }
 function wvBookIn(k,row){ return wvBooks(k).filter(function(b){ const r=svyKidSaved(k).book||{}, m=r[b.sk]?{row:r[b.sk]}:svbMatch(b.name); return m.row===row&&!m.part; }); }
 function wvDr(k){ if(!_wv.dr) _wv.dr={}; const D=_wv.dr; if(D[k]) return D[k];
-  const g=wvGradeKey(k), c=svyDrillChoices(g), dial=(function(){ try{ return mldDial(k); }catch(e){ return {}; } })(), on={}, live={}; svyOnNow(k).forEach(function(u){ if(u.row) live[u.row]=(live[u.row]||[]).concat([u.name]); });
+  const g=wvGradeKey(k), c=svyDrillChoices(g), dial=(function(){ try{ return mldDial(k); }catch(e){ return {}; } })(), on={}, live={}; wvLive(k).forEach(function(u){ if(u.row) live[u.row]=(live[u.row]||[]).concat([u.name]); });
   const rows=g?svmRowsFor(g).filter(function(r){ return live[r.key]||r.units.length; }):[];
   const sp=wvSpell(k), any=Object.keys(live).length>0; rows.forEach(function(r){ on[r.key]=!!live[r.key]||(!any&&(r.key==="math"||(r.key==="reading"&&!(sp&&sp.ok)))); });
-  if(sp&&sp.ok) on.spell=wvSpellOn(k)||!any;
+  if(sp&&sp.ok) on.spell=(wvSpellOn(k)&&wvDrOnWeek(k))||!any;
   return D[k]={off:false,min:dial.stored?dial.minutes:(c[0]||10),had:dial.stored?dial.minutes:null,rows:rows,live:live,on:on,days:["Mon","Tue","Wed","Thu","Fri"].filter(function(d){ return _wv.days.indexOf(d)>=0; })}; }
 function wvDrMin(m){ wvDr(_wv.kid).min=m; wvDraw(); }
-function wvDrRow(r){ const d=wvDr(_wv.kid); if(d.live[r]||(r==="spell"&&wvSpellOn(_wv.kid))){ _wv.msg="Those cards are going already. To stop one, open it on the Units page."; wvDraw(); return; } _wv.msg=""; d.on[r]=!d.on[r]; wvDraw(); }
+function wvDrRow(r){ const d=wvDr(_wv.kid); if(d.live[r]||(r==="spell"&&wvSpellOn(_wv.kid)&&wvDrOnWeek(_wv.kid))){ _wv.msg="Those cards are going already. To stop one, open it on the Units page."; wvDraw(); return; } _wv.msg=""; d.on[r]=!d.on[r]; wvDraw(); }
 function wvDrDay(x){ const d=wvDr(_wv.kid), y=WV_DAYS[x], i=d.days.indexOf(y); if(i>=0){ if(d.days.length<2) return; d.days.splice(i,1); } else d.days.push(y); d.days=WV_DAYS.filter(function(z){ return d.days.indexOf(z)>=0; }); wvDraw(); }
 function wvDrOff(v){ wvDr(_wv.kid).off=v; wvDraw(); }
 function wvDrOnWeek(k){ try{ return !!daInfo(k).has.drill||daOldDrills(k); }catch(e){ return false; } }
@@ -440,7 +442,7 @@ function wvSaveDrills(S){
     if(d.min!==d.had) try{ mldSet(k,d.min,mldDial(k).sittings); }catch(e){} });
   if(Object.keys(p).length) wvSet(p);
   const q=ks.slice(), next=function(){ const k=q.shift(); if(!k){ wvFinish(S,"drills"); return; } const d=wvDr(k);
-    const end=function(names,want){ wvQuiet(function(){ const n=wvDrillWeek(k,d.days), all=(d.on.spell&&wvSpellOn(k)&&!Object.keys(d.live).length?["Spelling words"]:[]).concat(names); if(!all.length&&!Object.keys(d.live).length){ S.bad.push("No new cards started for "+esc(cap(k))+". The Units page has more to pick from."); return; } S.lines.push("<b>"+esc(cap(k))+":</b> "+(all.length?esc(wvList(all)):"cards as they were")+(n?", "+wvDayWords(d.days):"")+", about "+d.min+" min a day"); });
+    const end=function(names,want){ wvQuiet(function(){ const n=wvDrillWeek(k,d.days), all=(d.on.spell&&wvSpellOn(k)?["Spelling words"]:[]).concat(names); if(!all.length&&!Object.keys(d.live).length){ S.bad.push("No new cards started for "+esc(cap(k))+". The Units page has more to pick from."); return; } S.lines.push("<b>"+esc(cap(k))+":</b> "+(all.length?esc(wvList(all)):"cards as they were")+(n?", "+wvDayWords(d.days):"")+", about "+d.min+" min a day"); });
       if(names.length<want) S.bad.push((want-names.length)+" of "+want+" card sets did not start for "+esc(cap(k))+". Start them on the Units page."); next(); };
     const units=function(){ wvQuiet(function(){ wvUnitsStart(k,end); }); }; if(d.on.spell) wvSpellStart(k,units); else units(); };
   next();
@@ -450,7 +452,7 @@ function wvSaveDrills(S){
 // The questions a notebook asks follow three of the survey's rows (reading, math, words). "Grade pages" on a subject with no cards of ours
 // = the survey's own answer "We have our own" + "Yes, a little": the pages, and no cards. Pages that follow a book exist only for All About
 // Spelling 1 to 4 today, and the screen says so for every other book. Pages of her own are a PDF on the Notebooks page (My pages).
-function wvNb(k){ if(!_wv.nb) _wv.nb={}; const N=_wv.nb; if(N[k]) return N[k]; const g=wvGradeKey(k), b=svyBand(g), sv=svyKidSaved(k), has=nbowHas(k), pick={}, live={}; svyOnNow(k).forEach(function(u){ if(u.row) live[u.row]=true; });
+function wvNb(k){ if(!_wv.nb) _wv.nb={}; const N=_wv.nb; if(N[k]) return N[k]; const g=wvGradeKey(k), b=svyBand(g), sv=svyKidSaved(k), has=nbowHas(k), pick={}, live={}; wvLive(k).forEach(function(u){ if(u.row) live[u.row]=true; });
   ["reading","math","language"].forEach(function(r){ const was=(sv.subjects||{})[r]; pick[r]=(live[r]||!was||(sv.ownPractice||{})[r])?"grade":(has?"none":"grade"); });
   const sp=wvSpell(k); pick.spell=(sp&&sp.ok)?((has&&wvSpellOn(k)&&!((((unitStudies||{}).all_about_spelling||{}).kidStage||{})[k]||{}).nbWords)?"none":"book"):"none";
   let pages=null, short=false; try{ short=nbShortOf(k); const p=ptwOf(k); if(p.from==="saved") pages=p.perDay; }catch(e){}
@@ -471,9 +473,9 @@ WV_VIEW.note=function(){
   const badge=function(t,ok){ return '<span style="flex:0 0 auto;background:'+(ok?'#DEF2F1':'#fde68a')+';color:'+(ok?'#2B7A78':'#78350f')+';font-size:11px;font-weight:800;padding:3px 9px;border-radius:12px">'+t+'</span>'; };
   const card=function(name,book,bd,opts,note){ return wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(name)+wvP(book)+'</div>'+bd+'</div>'+opts+(note?wvP(note):'')); };
   const two=function(r,a,b){ return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+[a,b].map(function(o){ return svyPill(d.pick[r]===o[0],"wvNbPick('"+r+"','"+o[0]+"')",o[1],';min-height:44px'); }).join("")+'</div>'; };
-  const sp=wvSpell(k); if(sp) h+=sp.ok?card("Spelling",esc(sp.b.name),badge("Pages ready",true),two("spell",["book","Follow my book"],["none","None"]),"Each week\u2019s words, from the lesson "+nm+" is on."):card("Spelling",esc(sp.b.name),badge("Not made yet",false),"",sp.lv?"Pages that follow this level aren\u2019t made yet.":"Put the level number in the book\u2019s name on the Curriculum page, and pages for Levels 1 to 4 can follow it.");
+  const sp=wvSpell(k); if(sp) h+=sp.ok?card("Spelling",esc(sp.b.name),badge("Pages ready",true),two("spell",["book","Follow my book"],["none","None"]),"Each week\u2019s words, from the lesson "+nm+" is on."+(wvDrOnWeek(k)?"":" The word cards wait until you add drills.")):card("Spelling",esc(sp.b.name),badge("Not made yet",false),"",sp.lv?"Pages that follow this level aren\u2019t made yet.":"Put the level number in the book\u2019s name on the Curriculum page, and pages for Levels 1 to 4 can follow it.");
   let anyBook=!!sp;
-  [["reading","Reading"],["math","Math"],["language","Words and grammar"]].forEach(function(r){ const bk=wvBookIn(k,r[0]).filter(function(b){ return !WV_SUBJ.some(function(s){ return s[2]===b.name; }); }); if(bk.length) anyBook=true;
+  [["reading","Reading"],["math","Math"],["language","Words and grammar"]].forEach(function(r){ const bk=wvBookIn(k,r[0]).filter(function(b){ return !WV_SUBJ.some(function(s){ return s[2]===b.name; })&&WV_FAM.indexOf(b.name)<0; }); if(bk.length) anyBook=true;
     h+=card(r[1],bk.length?bk.map(function(b){ return esc(b.name); }).join(", "):"No book picked",bk.length?badge("Book pages not made yet",false):"",d.live[r[0]]?"":two(r[0],["grade","Ready-made, "+gw],["none","None"]),d.live[r[0]]?"Its pages come with the cards "+nm+" is on.":bk.length?"Pages that follow this book aren\u2019t made yet. The ready-made ones practice "+gw+" work in their own order.":""); });
   h+=wvP("Science, history and the rest get pages from their drill cards. Add those in Drills.")+(anyBook?"":wvNote("No books in yet? Start with the ready-made pages. When you add a book, come back here to match it. Nothing gets redone."));
   h+='<div id="wv-own-pages">'+wvNote("Have pages of your own? Once this is saved, add them as a PDF on the Notebooks page, under My pages. One prints each school day.")+'</div>';   // WVOWNPAGES: what a mom does when her book's pages aren't made waits for Adrienne's answer (2026-12-27)
