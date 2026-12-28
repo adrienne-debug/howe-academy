@@ -16171,7 +16171,7 @@ function dadGlanceHTML(iso,dn){
   try{ calEventsOn(iso,"all").forEach(function(e){ t+=dadGlRow(esc(e.emoji||"\u{1F389}"),'<b>'+esc(e.title||"Event")+'</b>'+(e.time?' \u00B7 '+esc(e.time):'')+(e.who&&e.who!=="family"?' \u00B7 '+esc(cap(e.who)):''),"mpGoto('dadcal')"); }); }catch(e){}
   if(on('kitchen')) try{
     const w=typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner", p=kitPlanFor(iso), out=typeof kitOutIs==="function"&&kitOutIs(iso,'d'), side=p?kitSidesTxt(p):"";
-    const nm=out?"Eating out":(p?((p.meal&&p.meal.name)||p.txt||""):momdayGet("dinner"));
+    const nm=out?((typeof dayLabelOutWord==="function"&&dayLabelOutWord(iso,'d'))||"Eating out"):(p?((p.meal&&p.meal.name)||p.txt||""):momdayGet("dinner"));
     t+=dadGlRow('\u{1F37D}\uFE0F',nm?w+': <b>'+esc(nm)+'</b>'+(side&&!out?' \u00B7 '+esc(side):''):w+' isn\u2019t planned yet',jump('dinner'));
     if(typeof dayLabelSlots==="function") dayLabelSlots(iso).forEach(function(x){ t+=dadGlRow(dayLabelMeta(x.k)[1],esc(dayLabelSay(x.k,x.slot))+(x.why?' \u00B7 '+esc(x.why):''),jump('dinner')); });   // DAYLABELS
   }catch(e){}
@@ -25159,7 +25159,7 @@ function mdCardDinner(iso){
     +'<span style="margin-left:auto;display:flex;gap:6px;align-items:center">'
     +((kitPlan[iso]||{}).eaten
       ?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">✓ Eaten</span>'
-      :((typeof kitOutIs==="function"&&kitOutIs(iso,'d'))?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">\u{1F37D} Eating out</span>'   // KITFLAG: no ✓ We ate it, so no rating is asked
+      :((typeof kitOutIs==="function"&&kitOutIs(iso,'d'))?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">'+((typeof dayLabelOutWord==="function"&&dayLabelOutWord(iso,'d'))||'\u{1F37D} Eating out')+'</span>'   // KITFLAG: no ✓ We ate it, so no rating is asked
       :((dpl&&kitEatGate())?'<button onclick="kitMarkEaten(\''+iso+'\')" style="border:none;background:rgba(255,255,255,0.25);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">✓ We ate it</button>':'')))
     +((typeof kitDinCardBtn==="function")?kitDinCardBtn(iso,dpl):'')   // KITDINNEREDIT: ✎ Change the planned dinner (the card had no way to)
     +'<button onclick="mpGoto(\'meals\')" style="border:none;background:rgba(255,255,255,0.2);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">🗓 Plan week →</button></span></div>';
@@ -26037,7 +26037,7 @@ function kitFillPick(n){   // put the best unused, unseen idea on this night
   if(!x&&seen.length){ F.skip[n.iso]=[]; x=L[0]; }   // round again
   if(!x){ n.off=true; n.why=""; return; } F.skip[n.iso].push(x.id); n.mid=x.id; n.why=x.why;
 }
-function kitFillSet(how){ _kitFill={how:how,nights:kitFillNights().map(iso=>({iso:iso})),skip:{}}; _kitFill.nights.forEach(kitFillPick); }
+function kitFillSet(how){ _kitFill={how:how,nights:kitFillNights().map(iso=>({iso:iso})),skip:{}}; _kitFill.nights.forEach(n=>{ const x=(typeof dayLabel==="function")?dayLabel(n.iso,"d"):{}; if(x.k==="off"){ n.off=true; n.no=dayLabelSay("off","d")+(x.why?": "+x.why:""); return; } kitFillPick(n); }); }   // DAYLABELS: a night that looks fed starts empty, 🔄 fills it
 function kitFillHasLast(){ return kitFillNights().some(iso=>{ const p=kitPlan[kitIsoPlus(iso,-7)]; return p&&((p.mid&&kitMeals[p.mid])||p.txt); }); }
 function kitFillBtnHTML(){
   if(!kitEatGate()) return ''; const u=_kitFillUndo, n=kitFillNights().length; let h='';
@@ -26063,7 +26063,7 @@ function kitFillDraw(){
   if(kitFillHasLast()) h+='<div style="display:flex;gap:6px;margin-bottom:6px">'+chip('like','😋 Ones we like')+chip('last','🔁 Same as last week')+'</div>';
   F.nights.forEach(n=>{ const m=n.mid&&kitMeals[n.mid], nm=n.off?'Left empty':(m?(m.emoji?m.emoji+' ':'')+m.name:(n.txt||''));
     h+='<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef2f0"><span style="flex:0 0 40px;font-size:12px;font-weight:800;color:#6b6560">'+(n.iso===_todayStr()?'Today':gwParseDate(n.iso).toLocaleDateString("en-US",{weekday:"short"}))+'</span>'
-      +'<span style="flex:1;min-width:0;font-size:13.5px;font-weight:700'+(n.off?';color:#94a3b8':'')+'">'+esc(nm)+(n.off||!n.why?'':'<span style="display:block;font-size:11px;font-weight:600;color:#94a3b8">'+esc(n.why)+'</span>')+'</span>'
+      +'<span style="flex:1;min-width:0;font-size:13.5px;font-weight:700'+(n.off?';color:#94a3b8':'')+'">'+esc(nm)+(n.off&&n.no?'<span style="display:block;font-size:11px;font-weight:600">✋ '+esc(n.no)+'</span>':'')+(n.off||!n.why?'':'<span style="display:block;font-size:11px;font-weight:600;color:#94a3b8">'+esc(n.why)+'</span>')+'</span>'
       +'<button onclick="kitFillSwap(\''+n.iso+'\')" aria-label="Another idea for this night" style="'+b+'border:1.5px solid #e2e8f0;background:#fff;color:#1f2937">🔄</button>'
       +(n.off?'':'<button onclick="kitFillOff(\''+n.iso+'\')" aria-label="Leave this night empty" style="'+b+'border:none;background:none;color:#94a3b8;padding:6px 4px">✕</button>')+'</div>'; });
   h+='<button onclick="kitFillGo()"'+(on?'':' disabled')+' style="'+GR_BTN+'border:none;background:'+(on?'#E07B39':'#cbd5e1')+';color:#fff;margin-top:10px">✅ Put '+(on===1?'it':(on===2?'both':'all '+on))+' on my week</button>'
@@ -31396,7 +31396,7 @@ function kitFlagSwap(mid){
 }
 // ── 🍽 Eating out ──
 // Read off the day as it is on the calendar (kitPlan), never a queued "coming" copy — a run would overwrite the slot.
-function kitOutIs(iso,slot){ const p=kitPlan[iso]; const v=p&&p[slot]; return !!(v&&typeof v==="object"&&v.out); }
+function kitOutIs(iso,slot){ const p=kitPlan[iso]; const v=p&&p[slot]; return !!(v&&typeof v==="object"&&v.out)||(typeof dayLabelOff==="function"&&dayLabelOff(iso,slot)); }   // DAYLABELS: ✋ No meal needed counts as out
 function kitOutToggle(iso,slot){
   if(!kitEatGate()) return;
   if(!/^[dbls]$/.test(slot)||!kitPlan[iso]) return;
@@ -31409,9 +31409,10 @@ function kitOutToggle(iso,slot){
   if(typeof mwToast==='function') mwToast(on?'\u{1F37D} Eating out — off the '+SHOP_LIST_NAME+', the plan stays put':'Back on the plan');
   _kitRefresh();
 }
-function kitOutLbl(iso,slot){ return kitOutIs(iso,slot)?' <span style="font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:1px 6px;white-space:nowrap">\u{1F37D} eating out</span>':''; }
-function kitOutTxt(iso,slot){ return kitOutIs(iso,slot)?" · eating out":""; }
+function kitOutLbl(iso,slot){ if(typeof dayLabelOff==="function"&&dayLabelOff(iso,slot)) return ' <span style="font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:1px 6px;white-space:nowrap">'+esc(dayLabelOutWord(iso,slot))+'</span>'; return kitOutIs(iso,slot)?' <span style="font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:1px 6px;white-space:nowrap">\u{1F37D} eating out</span>':''; }
+function kitOutTxt(iso,slot){ return typeof dayLabelOff==="function"&&dayLabelOff(iso,slot)?" · not needed":(kitOutIs(iso,slot)?" · eating out":""); }
 function kitOutBtn(iso,slot){
+  if(typeof dayLabelOff==="function"&&dayLabelOff(iso,slot)) return '';   // DAYLABELS: 🏷 Label undoes it
   if(!kitPlan[iso]||(typeof kitRotComingAt==="function"&&kitRotComingAt(iso,slot))) return '';   // not on the calendar yet — nothing to mark
   const on=kitOutIs(iso,slot);
   return '<button class="act" style="background:'+(on?'#0f766e;color:#fff':'#f0fdfa;color:#0f766e')+'" onclick="kitOutToggle(\''+iso+'\',\''+slot+'\')">\u{1F37D} Eating out'+(on?' ✓':'')+'</button>';
@@ -32264,7 +32265,10 @@ function mealLabelListHTML(mids){
 //     calendar/events/{id}/meal/{slot}   = the same            — asked on the event form, already lit; saved only when she taps one
 //     kitchen/kind/coop/{coop}/{slot}    = the same            — every day of that co-op, from "Every … day" under the chips
 //   What it does: the week list, the day sheet, tonight's card, Dad's page and a kid's day show it, and a picker or Fill my week opened on
-//   that day puts the recipes with that label first. Nothing is hidden and nothing on the plan changes. Dad's own events are left out of the
+//   that day puts the recipes with that label first. ✋ No meal needed (her words, 10:10 PM: "days that we don't need to have a meal planned ...
+//   lunch, breakfast, or supper, because we're going to be at an event ... or there's already food that is going to be provided") is the sixth
+//   pick, for a day, an event or a co-op, never a recipe: that meal counts as eating out, so nothing for it shops, preps, or waits to be marked,
+//   and Fill my week leaves it empty. The app may guess it from a "potluck" or "birthday dinner"; a guess takes nothing off the list. Nothing is hidden and nothing on the plan changes. Dad's own events are left out of the
 //   guessing. A meal that is the event itself (a birthday dinner, a potluck) gets no label. Every save is one targeted write.
 const DAYL_SLOTS=["d","l","b","s"];
 let dayLabels={day:{},coop:{}}, dayLabelsHeard=false, dayLabelMore="", dayLabelOn="", dayLabelEv=null;
@@ -32275,13 +32279,20 @@ function dayLabelsListen(){   // once, from the kitchen listeners: this device's
   if(typeof db==='undefined'||!db) return;
   db.ref("kitchen/kind").on("value",s=>{ dayLabelsApply(s.val()); dayLabelsLS(); if(typeof tab!=='undefined'&&tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });
 }
-function dayLabelMeta(k){ return KIT_PACE_DAY.find(d=>d[0]===k)||null; }
+const DAYL_OFF=["off","✋","No meal needed"];
+function dayLabelMeta(k){ return KIT_PACE_DAY.find(d=>d[0]===k)||(k==="off"?DAYL_OFF:null); }
+function dayLabelOff(iso,slot){   // she said no meal is needed (never a guess): on the day, or on an event or co-op that day
+  const own=((dayLabels.day||{})[iso]||{})[slot]; if(own) return own==="off";
+  const E=typeof calEvents==="function"?calEvents():{}; if(Object.keys(E).some(id=>E[id]&&E[id].date===iso&&!E[id].pending&&E[id].meal&&E[id].meal[slot]==="off")) return true;
+  const C=dayLabels.coop||{}; return Object.keys(C).some(id=>C[id]&&C[id][slot]==="off"&&typeof coopsMap==="function"&&coopsMap()[id]&&(coopsMap()[id].dates||[]).indexOf(iso)>=0);
+}
+function dayLabelOutWord(iso,slot){ return dayLabelOff(iso,slot)?"✋ No "+dayLabelMeal(slot).toLowerCase()+" needed":""; }   // what "eating out" says instead
 function dayLabelMeal(slot){ return slot==="d"&&typeof kitDinnerWord==="function"?kitDinnerWord():(MEAL_AT.find(x=>x[0]===slot)||["","","Meal"])[2]; }
-function dayLabelSay(k,slot){ const w=dayLabelMeal(slot).toLowerCase(); return ({out:"Crock pot "+w,quick:"Quick "+w,ahead:"Make ahead "+w,road:dayLabelMeal(slot)+" on the road",pack:"Packed "+w})[k]||""; }
+function dayLabelSay(k,slot){ const w=dayLabelMeal(slot).toLowerCase(); return ({out:"Crock pot "+w,quick:"Quick "+w,ahead:"Make ahead "+w,road:dayLabelMeal(slot)+" on the road",pack:"Packed "+w,off:"No "+w+" needed"})[k]||""; }
 // Pure: one outing {a: leaves, b: back (minutes, travel counted), title} and a meal → the label it asks for, or ""
 function dayLabelGuess(o,slot){
   if(!o||o.a==null||o.b==null||o.b<=o.a) return ''; const a=o.a, b=o.b;
-  if(/\b(dinner|supper|feast|banquet|potluck|cookout|bbq|picnic|restaurant|party|reception|wedding|lunch|brunch|luncheon|breakfast)\b/i.test(o.title||"")&&((slot==="l"&&a<810&&b>660)||(slot==="d"&&a<1170&&b>960)||(slot==="b"&&a<570))) return '';   // the food is there
+  if((slot==="l"&&a<810&&b>660)||(slot==="d"&&a<1170&&b>960)||(slot==="b"&&a<570)){ if(/\b(dinner|supper|feast|banquet|potluck|restaurant|reception|wedding|lunch|brunch|luncheon|breakfast)\b/i.test(o.title||"")) return "off"; if(/\b(cookout|bbq|picnic|party)\b/i.test(o.title||"")) return ''; }   // the food is there · a party may be hers to feed: no guess
   if(slot==="d") return a<=1065&&b>=1095?"road":(b-a>=120&&b>=840&&b<=1110?"out":((b>=990&&b<=1110)||(a>1065&&a<=1200)?"quick":""));
   if(slot==="l") return a<=705&&b>=750?"pack":"";
   if(slot==="b") return a<=435?"road":"";
@@ -32298,10 +32309,10 @@ function dayLabelOutings(iso,who){   // the day's events and co-ops, with what s
   (typeof calEventsOn==="function"?calEventsOn(iso,who||"all"):[]).forEach(e=>{ const own=(e.meal&&typeof e.meal==="object")?e.meal:{}, sp=dayLabelSpan(e)||{a:null,b:null,title:String(e.title||"")}; if(e.who==="dad"&&!Object.keys(own).length) return; out.push(Object.assign({kind:"event",id:e.id,own:own},sp)); });
   return out;
 }
-const DAYL_RANK=["road","pack","out","quick","ahead"];   // two outings on one day: the one that asks the most
+const DAYL_RANK=["off","road","pack","out","quick","ahead"];   // two outings on one day: the one that asks the most
 function dayLabel(iso,slot,who){   // → {k, why, from: day|event|coop|guess, src} · k "" = none
   const own=((dayLabels.day||{})[iso]||{})[slot]; if(own) return {k:own==="no"?"":own,why:"",from:"day"};
-  if(slot==="d"&&typeof kitOutIs==="function"&&kitOutIs(iso,"d")) return {k:"",why:"",from:""};
+  const pv=((kitPlan||{})[iso]||{})[slot]; if(pv&&typeof pv==="object"&&pv.out) return {k:"",why:"",from:""};   // already marked 🍽 Eating out
   let best=null; const O=dayLabelOutings(iso,who);
   O.forEach(o=>{ const sv=o.own[slot], k=sv?(sv==="no"?"":sv):dayLabelGuess(o,slot); if(!k||!dayLabelMeta(k)) return; const r={k:k,why:o.s==null?o.title:dayLabelWhy(o,slot),from:sv?o.kind:"guess",src:o,n:(sv?0:10)+DAYL_RANK.indexOf(k)}; if(!best||r.n<best.n) best=r; });
   return best||{k:"",why:"",from:""};
@@ -32319,7 +32330,7 @@ function dayLabelKidHTML(iso,who){   // a kid's day: only what they need to know
 // ── changing it: the chips, on the week list's open day and on the day sheet ──
 function dayLabelChips(slot,cur,click){
   const b=(k,l,on)=>'<button type="button" data-dl="'+slot+':'+k+'" onclick="'+click(slot,k)+'" aria-pressed="'+on+'" style="min-height:36px;padding:6px 11px;border-radius:999px;border:1.5px solid '+(on?(k==="no"?'#64748b;background:#64748b;color:#fff':'#B45309;background:#B45309;color:#fff'):'#fed7aa;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+l+'</button>';
-  return '<div style="display:flex;gap:5px;flex-wrap:wrap">'+KIT_PACE_DAY.map(d=>b(d[0],d[1]+' '+esc(d[2]),cur===d[0])).join('')+b("no","No label",!cur)+'</div>';
+  return '<div style="display:flex;gap:5px;flex-wrap:wrap">'+KIT_PACE_DAY.map(d=>b(d[0],d[1]+' '+esc(d[2]),cur===d[0])).join('')+b("off",DAYL_OFF[1]+' '+DAYL_OFF[2],cur==="off")+b("no","No label",!cur)+'</div>';
 }
 function dayLabelEditHTML(iso){
   if(!kitEatGate()) return ''; const more=dayLabelMore===iso, head=(t,x)=>'<div style="font-size:11.5px;font-weight:800;color:#6b6560;margin:8px 0 4px">'+esc(t)+(x.why&&x.k?'<span style="font-weight:600"> · '+(x.from==="guess"?'guessed from ':'')+esc(x.why)+'</span>':'')+'</div>';
@@ -32333,12 +32344,14 @@ function dayLabelEditHTML(iso){
 function dayLabelDb(){ return (typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()))?db:null; }
 function dayLabelSet(iso,slot,k){   // k = a label, or "no". The one already on (hers) tapped again → back to the guess
   if(!kitEatGate()||DAYL_SLOTS.indexOf(slot)<0||!/^\d{4}-\d{2}-\d{2}$/.test(iso)||(k!=="no"&&!dayLabelMeta(k))) return;
+  if((k==="off"||dayLabelOff(iso,slot))&&typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: the Shopping List hears a meal come off, or back
   const D=dayLabels.day=dayLabels.day||{}, r=Object.assign({},D[iso]), off=r[slot]===k; if(off) delete r[slot]; else r[slot]=k; if(Object.keys(r).length) D[iso]=r; else delete D[iso]; dayLabelsLS();
   const d=dayLabelDb(); if(d){ const p=d.ref('kitchen/kind/day/'+iso+'/'+slot); if(off) p.remove(); else p.set(k); }
   _kitRefresh();
 }
 function dayLabelCoop(iso,slot){   // this day's pick becomes that co-op's, for all its days
   if(!kitEatGate()) return; const D=dayLabels.day||{}, k=(D[iso]||{})[slot], co=dayLabelOutings(iso).find(o=>o.kind==="coop"&&o.id); if(!k||!co) return;
+  if((k==="off"||dayLabelOff(iso,slot))&&typeof grSyncWatch==="function") grSyncWatch();
   const C=dayLabels.coop=dayLabels.coop||{}; C[co.id]=Object.assign({},C[co.id]); C[co.id][slot]=k; const r=Object.assign({},D[iso]); delete r[slot]; if(Object.keys(r).length) D[iso]=r; else delete D[iso]; dayLabelsLS();
   const d=dayLabelDb(), up={}; up['coop/'+co.id+'/'+slot]=k; up['day/'+iso+'/'+slot]=null; if(d) d.ref('kitchen/kind').update(up);
   if(typeof mwToast==="function") mwToast((k==="no"?"No label":dayLabelMeta(k)[1]+" "+dayLabelSay(k,slot))+" on every "+co.name+" day"); _kitRefresh();
@@ -32362,12 +32375,13 @@ function dayLabelEvRow(ex){
 }
 function dayLabelEvRe(){ const el=document.getElementById("cal-ev-meal"); if(el&&dayLabelEv) el.innerHTML=dayLabelEvInner(dayLabelEvNow()); }
 function dayLabelEvTap(slot,k){ if(!dayLabelEv) return; dayLabelEv.meal=Object.assign({},dayLabelEv.meal); if(dayLabelEv.meal[slot]===k) delete dayLabelEv.meal[slot]; else dayLabelEv.meal[slot]=k; dayLabelEvRe(); }
-function dayLabelEvEntry(entry,was){ const m=(document.getElementById("cal-ev-meal")&&dayLabelEv&&(momHere()||_kioskD()))?dayLabelEv.meal:((was&&was.meal)||null); if(m&&Object.keys(m).length) entry.meal=Object.assign({},m); }
+function dayLabelEvEntry(entry,was){ const m=(document.getElementById("cal-ev-meal")&&dayLabelEv&&(momHere()||_kioskD()))?dayLabelEv.meal:((was&&was.meal)||null); if(m&&Object.keys(m).length) entry.meal=Object.assign({},m);
+  if([m,was&&was.meal].some(x=>x&&Object.values(x).indexOf("off")>=0)&&typeof grSyncWatch==="function") grSyncWatch(); }
 // ── matching: which recipes fit the day ──
 const DAYL_NEAR={out:["ahead"],quick:["ahead","out"],ahead:["out"],road:["pack"],pack:["road"]};
 function dayLabelFit(m,k){ if(!k) return 0; const L=mealLabelsOf(m); return L.indexOf(k)>=0?2:((DAYL_NEAR[k]||[]).some(x=>L.indexOf(x)>=0)?1:0); }   // 2 = has the label, 1 = would do
 function dayLabelSort(mids,iso,slot){ const k=(iso&&mealAtKey(slot))?dayLabel(iso,slot).k:""; if(!k) return mids; const f={}; mids.forEach(id=>{ f[id]=dayLabelFit(kitMeals[id],k); }); return mids.some(id=>f[id]===2)?mids.slice().sort((a,b)=>(f[b]===2)-(f[a]===2)):mids; }   // the ones with the label first, the rest in their own order
-function dayLabelHeadHTML(iso,slot,n){ const x=(iso&&mealAtKey(slot))?dayLabel(iso,slot):{k:""}; if(!x.k) return ''; const m=dayLabelMeta(x.k); return '<div style="flex-basis:100%;font-size:11.5px;font-weight:800;color:#92400e">'+m[1]+' '+(n?'These fit first':'No recipe has this label yet')+'<span style="font-weight:600;color:#6b6560"> · '+esc(dayLabelSay(x.k,slot))+(x.why?', '+esc(x.why):'')+'</span></div>'; }
+function dayLabelHeadHTML(iso,slot,n){ const x=(iso&&mealAtKey(slot))?dayLabel(iso,slot):{k:""}; if(!x.k||x.k==="off") return ''; const m=dayLabelMeta(x.k); return '<div style="flex-basis:100%;font-size:11.5px;font-weight:800;color:#92400e">'+m[1]+' '+(n?'These fit first':'No recipe has this label yet')+'<span style="font-weight:600;color:#6b6560"> · '+esc(dayLabelSay(x.k,slot))+(x.why?', '+esc(x.why):'')+'</span></div>'; }
 // DAYLABELS_END
 function kitLibMatch(m){ if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("lib",m):(kitLibTag&&!(Array.isArray(m.tags)&&m.tags.includes(kitLibTag)))) return false;   // KITLABELS: chips combine
   if(typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return false;   // KITPACE
@@ -32562,7 +32576,7 @@ function renderKitchen(el){
     if(pl&&pl.meal) what=kitWkNameHTML(pl)+(kitSidesTxt(pl)?' <span style="font-size:11px;color:#6b6560">· '+esc(kitSidesTxt(pl))+'</span>':'');
     else if(pl&&pl.mid) what='<span style="color:#b91c1c;font-weight:700">(meal removed — tap to re-pick)</span>';
     else if(pl&&pl.txt) what='<b>'+esc(pl.txt)+'</b>'+(kitSidesTxt(pl)?' <span style="font-size:11px;color:#6b6560">· '+esc(kitSidesTxt(pl))+'</span>':'')+' <span style="font-size:10px;color:var(--muted)">(typed)</span>';
-    else what='<span style="color:var(--muted)">tap to plan</span>';
+    else what='<span style="color:var(--muted)">'+((typeof dayLabelOutWord==="function"&&esc(dayLabelOutWord(iso,"d")))||'tap to plan')+'</span>';
     if(_cm) what+=' <span style="font-size:10px;font-weight:800;color:#9ca3af">'+esc(kitRotComingLbl(_cm))+'</span>';   // KITROT2
     if(typeof kitOutLbl==="function") what+=kitFlagMark(pl&&pl.mid)+kitOutLbl(iso,'d');   // KITFLAG: ⚠ + 🍽 eating out
     const nPrep=(pl&&pl.meal&&Array.isArray(pl.meal.prep))?pl.meal.prep.length:0;
@@ -52685,7 +52699,7 @@ function calDaySheetHTML(iso,L,dinnerOf,who,opts){
       else if(din.st==="skip") h+='<div style="font-size:11px;color:#9ca3af;font-weight:700">✗ Didn’t happen</div>';
       else if(din.st==="past") h+='<div style="font-size:11px;color:#9ca3af;font-weight:700">Not tracked</div>';   // KITFRESH: a day from before a fresh start never owes a tap
       else if(din.st==="owed") h+='<div style="font-size:11px;color:#c2410c;font-weight:700">● Not marked yet</div>';
-      else if(din.st==="out") h+='<div style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} Eating out</div>';   // KITFLAG
+      else if(din.st==="out") h+='<div style="font-size:11px;color:#0f766e;font-weight:700">'+((typeof dayLabelOutWord==="function"&&dayLabelOutWord(iso,'d'))||'\u{1F37D} Eating out')+'</div>';   // KITFLAG
       else { const _cm=(typeof kitRotComingAt==='function')?kitRotComingAt(iso,'d'):null; h+='<div style="font-size:11px;color:'+(_cm?'#9ca3af':'#6b7280')+';font-weight:700">'+(_cm?esc(kitRotComingLbl(_cm)):'planned')+'</div>'; }   // KITROT2: a queued day says so
       h+='</span>';
       if(!kitEatGate()){ /* a kid on a shared screen: status only, no buttons */ }
