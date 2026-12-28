@@ -33,8 +33,8 @@ function mk(o){
     return s?{kind:"virt"}:null; };
   ctx.grCreate=(p,srcx,stores)=>{ const id="g"+created.length; ctx.grData.items[id]=Object.assign({},p,{src:[srcx]}); created.push([p,srcx]); return id; };
   vm.createContext(ctx);
-  [line("const GR_PAN_STOP="),line("const GR_BASICS="),line("const GR_ING_UNITS="),line("const GR_ING_DROP="),line("const KIT_FRAC_GLYPH="),line("const KIT_PARTS="),
-   fn("gwParseDate"),fn("kitIsoPlus"),fn("grKey"),fn1("grPanSig"),fn("grPanFind"),fn1("grIsStapleName"),fn("grIngParse"),fn1("grIsBasic"),fn1("grNeedSkip"),
+  [line("const GR_PAN_STOP="),line("const GR_PAN_OTHER="),line("const GR_PAN_FULL="),line("const GR_BASICS="),line("const GR_ING_UNITS="),line("const GR_ING_DROP="),line("const KIT_FRAC_GLYPH="),line("const KIT_PARTS="),
+   fn("gwParseDate"),fn("kitIsoPlus"),fn("grKey"),fn1("grPanSig"),fn("grPanTrue"),fn("grPanFind"),fn1("grIsStapleName"),fn("grIngSplit"),fn("grIngParse"),fn1("grIsBasic"),fn1("grNeedSkip"),
    fn1("kitSlug"),fn("kitQtyParse"),fn1("kitSlotsPartVal"),fn("kitSlotsParts"),fn1("kitSlotsList"),fn("kitSideRaw"),fn("grPanSet")].forEach(c=>vm.runInContext(c,ctx));
   vm.runInContext(src.slice(a,b),ctx);
   const run=e=>vm.runInContext(e,ctx);
