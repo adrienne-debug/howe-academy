@@ -4025,3 +4025,15 @@ the first page and `GFL_NEXT` px for each further one; the rest prints on a page
 - A list that fits is one page, byte for byte as before. Print only: nothing is saved.
 - A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
 - Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
+
+## 🏁 HOMEREADY — a new family's last set-up page, Sign out, Forgot password (2026-12-27)
+
+Home edition only (`edition:"home"`), one marked block after `HOMELOOK`, plus one line in `renderSettings` and one word in `cbExtendInfo`.
+Test: `test_home_ready.js`. Taken out by `test_fixtures/home_first_out.js`.
+
+- **Weeks start with Save.** The plan screen asks the first week and the school days while the family has none; Save then runs `pwGo` unchanged.
+- **"You're ready"** replaces the Saved screen that one time: print each notebook, starter lists, her own books (`svbAdd`), the kids' devices.
+- **Starter lists** write `config/routines/<slot>/<kid>`, only where the list is empty, no stars.
+- **Empty lists** are not drawn, counted or warned about (`activeSlots`, `slCellState` and `renderSkylight` are wrapped).
+- **Sign out** is on ⚙ Settings, asked twice, stopped by unsaved changes; it takes this device's `<familyId>:` keys off.
+- **Forgot password** asks Firebase to mail its own reset link; the answer never tells whether the email has a login.

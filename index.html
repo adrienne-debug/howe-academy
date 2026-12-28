@@ -9238,6 +9238,7 @@ function renderSettings(el,ah){
   if(!el){el=document.getElementById("content");if(!el)return;}
   const o=id=>rulesOpen[id]?" open":"";
   let pinHtml=(ah||'');
+  if(typeof homeOutCardHTML==='function') pinHtml+=homeOutCardHTML();   // HOMEREADY: Sign out, home edition only
   pinHtml+=(typeof kidsDevCardHTML==='function')?kidsDevCardHTML():'';   // 🧒 KIDSDEV: first, so she sees it without scrolling
   pinHtml+=renderFamilyCard();
   pinHtml+=renderMomLoopCard();   // 👩 MOM_LOOP_SETTINGS (2026-10-04)
@@ -77374,6 +77375,139 @@ if(homeSiteOn()){
   const homeSvy0=svyHtml; svyHtml=function(){ try{ const s=document.getElementById("svy-sheet"); if(s&&s.className!=="ha-eve"){ s.className="ha-eve"; s.style.background="#111827"; s.style.padding="0"; } }catch(e){} return homeEve(homeSvy0()); };
 }
 // HOMELOOK_END
+// HOMEREADY_START — 🏁 a new family's last set-up page, and three things a new mom could not do (her "yes start 1" 2026-12-27, after a walk as a
+// new mom: the school weeks started on another page, printing and the kids' devices were a line of text, the daily lists were empty yet
+// counted as done, and nothing signed a device out or helped with a lost password). Home edition only: nothing here runs anywhere else.
+//   · Set up school ▸ the plan screen asks the first school week and the school days, and Save starts the weeks (pwGo, unchanged) once the
+//     children's pages are on. Only while the family has no week (pwShow).
+//   · After that first Save the last screen is "You're ready": print each child's notebook · starter lists · her own books · the kids' devices.
+//     Opening Set up school again later shows the screen it always had.
+//   · Starter lists: config/routines/<slot>/<child>, one targeted update, only a list that is empty, no stars. Mom edits them like any other.
+//   · A daily list with nothing on it is not drawn, not counted and not warned about. Before the lists have loaded, everything is as before.
+//   · Sign out: Mom's Day ▸ ⚙ Settings, asked twice. Unsaved changes stop it. This device's copy of the family is taken off; the family's
+//     own data is not touched.
+//   · Forgot password: the sign-in card asks Firebase to mail its own reset link. The answer is the same whether or not the email has a login.
+let _hrOut="", _hrForgot=0, _hrKid="";
+function hrWeekend(iso){ return homeSiteOn()&&[0,6].indexOf(_cbParseDate(iso).getDay())>=0; }   // cbExtendInfo: a weekend start is not a week yet, so the Monday after it is Week 1, not Week 2
+function hrFirstMonday(){ const t=_todayStr(), g=pwDate(t).getDay(), m=pwMonday(t); return (g===0||g===1)?m:pwAddDays(m,7); }   // later in a week: next Monday, so no day is already missed
+function hrWeekAsk(){ try{ return homeSiteOn()&&pwShow(); }catch(e){ return false; } }
+function hrDate(iso,o){ const d=pwDate(iso); return d?d.toLocaleDateString("en-US",o||{weekday:"long",month:"long",day:"numeric"}):""; }
+function hrStart(v){ const m=pwMonday(v); if(m){ pwStartPick=m; svyDraw(); } }
+function hrDay(d){ const a=pwDays(), i=a.indexOf(d); if(PW_DAYS.indexOf(d)<0||(i>=0&&a.length<2)) return; if(i>=0) a.splice(i,1); else a.push(d); pwDaysPick=PW_DAYS.filter(function(x){ return a.indexOf(x)>=0; }); svyDraw(); }
+function hrPill(on,click,inner){ return '<button aria-pressed="'+(on?'true':'false')+'" onclick="'+click+'" style="min-height:46px;padding:8px 4px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#17252A;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:700;cursor:pointer">'+inner+'</button>'; }
+function hrWeekHtml(){
+  if(!hrWeekAsk()||!svyKids().some(hrOurs)) return ""; if(!pwStartPick) pwStartPick=hrFirstMonday();
+  const a=hrFirstMonday(), b=pwAddDays(a,7), st=pwStart(), days=pwDays(), f={month:"short",day:"numeric"};
+  return '<div id="hr-week">'+svyLabel("Your first school week")+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'+hrPill(st===a,"hrStart('"+a+"')","Mon, "+hrDate(a,f))+hrPill(st===b,"hrStart('"+b+"')","Mon, "+hrDate(b,f))+'</div>'+
+    '<label style="display:flex;align-items:center;gap:10px;font-size:12.5px;color:#374151;margin-top:8px">Another week <input type="date" aria-label="Another first week" value="'+esc(st||"")+'" onchange="hrStart(this.value)" style="min-height:44px;flex:1;min-width:0;padding:6px 10px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;color:#17252A;font-family:\'DM Sans\',sans-serif;font-size:13px"></label>'+
+    svyLabel("School days")+'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px">'+PW_DAYS.map(function(d){ return hrPill(days.indexOf(d)>=0,"hrDay('"+d+"')",PW_DAY_NAME[d]); }).join("")+'</div></div>';
+}
+// Save starts the weeks: wait (up to 15 seconds) for the first child's daily pages, then the one tap Mom would have made on Mom's Day.
+function hrWeeks(S){
+  if(!S||!S.first||S.hrWait) return; S.hrWait=true; S.weeks="wait"; let n=0;
+  const look=function(){ let show=false, daily=false; try{ show=pwShow(); daily=pwHasDaily(); }catch(e){}
+    if(show&&daily){ S.start=pwStart(); let ok=false; try{ ok=pwGo()===true; }catch(e){} S.weeks=ok?"on":"none"; svyDraw(); hrPagesWait(S); return; }
+    if(++n<60&&S.order.some(hrOurs)){ setTimeout(look,250); return; }
+    S.weeks="none"; svyDraw(); };
+  setTimeout(look,250);
+}
+function hrOurs(k){ try{ return nbowHas(k)||!!(_svy&&_svy.kids[k]&&_svy.kids[k].start&&_svy.kids[k].grade&&SVM_ROWS.some(function(r){ return _svy.kids[k].subj[r[0]]==="ours"; })); }catch(e){ return false; } }
+function hrPagesWait(S){ let n=0; const look=function(){ if(hrPagesOk(S)||n++>80){ S.pages=true; svyDraw(); return; } setTimeout(look,250); }; look(); }
+function hrPagesOk(S){ try{ if(svyLibReady()&&hrAhead(S)) return true; return svyLibReady()&&!nflNoWeek()&&String((weekData&&weekData.week)||"")===String(WK)&&Array.isArray(weekData.tasks)&&weekData.tasks.length>0; }catch(e){ return false; } }
+// ── starter lists ──
+const HR_LISTS={ little:{morning:[["Get dressed","👕"],["Brush my teeth","🦷"]],afternoon:[["Put my toys away","🧸"]],evening:[["Put on pajamas","🌙"],["Brush my teeth","🦷"],["Pick a bedtime book","📖"]]},
+  mid:{morning:[["Get dressed","👕"],["Make my bed","🛏"],["Brush my teeth","🦷"]],afternoon:[["Put my school things away","🎒"]],chores:[["Clear the table","🍽"]],evening:[["Tidy my room","🧺"],["Brush my teeth","🦷"]]},
+  big:{morning:[["Get dressed","👕"],["Make my bed","🛏"],["Brush my teeth","🦷"]],afternoon:[["Put my school things away","🎒"]],chores:[["Load or empty the dishwasher","🍽"],["Take out the trash","🗑"]],evening:[["Set out clothes for tomorrow","👚"],["Brush my teeth","🦷"]]} };
+function hrBand(k){ const g=(_svy&&_svy.kids[k]&&_svy.kids[k].grade)||"", n=parseInt(g,10); return !(n>=1)?"little":(n<=4?"mid":"big"); }
+function hrListsPlan(){   // {path:steps} for the lists that are empty now
+  const up={}; try{ if(hhTakeoverOn()||hhLive.routines===null) return up; svyKids().forEach(function(k){ const L=HR_LISTS[hrBand(k)]; Object.keys(L).forEach(function(s){ if(!hrHasList(k,s)) up["config/routines/"+s+"/"+k]=L[s].map(function(x){ return {label:x[0],emoji:x[1],pts:0,cad:"daily"}; }); }); }); }catch(e){} return up; }
+function hrLists(){
+  const S=_svy&&_svy.saved, up=hrListsPlan(), ks=Object.keys(up); if(!S||!ks.length||!momHere()) return;
+  ks.forEach(function(p){ const x=p.split("/"); if(!routineCfg2[x[2]]) routineCfg2[x[2]]={}; routineCfg2[x[2]][x[3]]=up[p]; });
+  try{ if(db&&!_dryRun()) db.ref().update(up).catch(function(){ S.lists="bad"; svyDraw(); }); }catch(e){} S.lists="on"; svyDraw(); }
+function hrListsEdit(){ svyClose(); try{ mpGoto("chores"); }catch(e){} }
+// ── the page ──
+function hrCard(title,inner){ return '<div class="hr-card" style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px 14px;background:#fff"><div style="font-size:15px;font-weight:800;color:#17252A">'+title+'</div>'+inner+'</div>'; }
+function hrP(t){ return '<div style="font-size:12.5px;color:#374151;line-height:1.5;margin-top:4px">'+t+'</div>'; }
+function hrBtn(click,lbl,off){ return '<button '+(off?'disabled ':'')+'onclick="'+click+'" style="display:block;width:100%;margin-top:10px;min-height:46px;padding:8px 14px;border-radius:12px;border:1.5px solid #2B7A78;background:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer'+(off?';opacity:.55':'')+'">'+lbl+'</button>'; }
+function hrOk(t){ return '<div role="status" style="font-size:13px;font-weight:700;color:#1f2937;margin-top:10px">✓ '+t+'</div>'; }
+function hrPrint(i){ const k=svyKids()[i], S=_svy&&_svy.saved; if(!k||!S) return; S.printed=S.printed||{}; S.printed[k]=true; svyDraw(); 
+  const was=nbWeekOverride, a=hrAhead(S); if(a) nbWeekOverride=a; const back=function(){ if(a&&nbWeekOverride===a) nbWeekOverride=was; }, bad=function(){ back(); S.printed[k]=false; svyDraw(); };
+  try{ Promise.resolve(haNbPdf(k,"student")).then(back,bad); }catch(e){ bad(); } }
+// school starts in a later week: its pages print now, with that week's dates (the shape the Notebooks page uses for a week built ahead)
+function hrAhead(S){ if(!S||!S.start||S.start<=pwMonday(_todayStr())) return null; const f={month:"long",day:"numeric"}, names=["monday","tuesday","wednesday","thursday","friday","saturday"], on=((currData||{}).plainWeeks||{}).days||PW_DEF, dates={};
+  PW_DAYS.forEach(function(d,i){ if(on.indexOf(d)>=0) dates[names[i]]=hrDate(pwAddDays(S.start,i),f); }); return {wk:"week1",dates:dates,tasks:[]}; }
+function hrAddress(){ try{ return location.host+location.pathname.replace(/index\.html$/,"").replace(/\/$/,""); }catch(e){ return ""; } }
+function hrCopy(){ const S=_svy&&_svy.saved; try{ navigator.clipboard.writeText("https://"+hrAddress()).then(function(){ if(S){ S.copied=true; svyDraw(); } },function(){}); }catch(e){} }
+function hrFold(){ if(_svy&&_svy.saved){ _svy.saved.fold=!_svy.saved.fold; svyDraw(); } }
+function hrBookRows(k){ const s=svyKidSaved(k).subjects||{}; return SVM_ROWS.filter(function(r){ return s[r[0]]==="own"; }); }
+function hrReadyHtml(S){
+  const kids=svyKids(), nm=function(k){ return esc(cap(k)); }, busy=S.order.some(function(k){ return S.by[k].pending; })||S.weeks==="wait"||!S.weeks;
+  if(S.weeks==="none"&&!hrWeekAsk()) S.weeks="book";
+  let h=svyH("You\u2019re ready",busy?"Getting your school set up\u2026":S.weeks==="on"?"School starts "+esc(hrDate(S.start))+". Do these now or come back to them.":S.weeks==="book"?"Your first book is on the schedule. Do these now or come back to them.":"Add your first book, and your school weeks start with it.");
+  if(S.dry) h+=svySavedLines().slice(-1).map(hrP).join("");
+  const own=kids.map(function(k,i){ return [k,i,hrBookRows(k)]; }).filter(function(x){ return x[2].length; });
+  const books=own.length?hrCard("📚 Your own books",hrP("Add a book once. The app lays its lessons on your school days.")+own.map(function(x){ const have=svbFind(x[0]).filter(svbLive).map(function(b){ return esc(b.name); });
+    return hrBtn("svbAdd("+x[1]+",'"+(x[2].length===1?x[2][0][0]:"")+"')",(have.length?"Add another book for ":"Add a book for ")+nm(x[0]))+(have.length?hrP("✓ "+have.join(", ")):""); }).join("")):"";
+  if(S.weeks==="none") h+=books;
+  const nb=kids.map(function(k,i){ return [k,i]; }).filter(function(x){ return nbowHas(x[0]); });
+  if(nb.length&&S.weeks!=="none") h+=hrCard("🖨 Print the first notebooks",hrP("Each one is a PDF with the first week\u2019s pages. On an iPad it opens in Files: tap Share, then Print.")+nb.map(function(x){ const done=(S.printed||{})[x[0]];
+    return hrBtn("hrPrint("+x[1]+")",!S.pages?"Getting "+nm(x[0])+"\u2019s pages ready\u2026":done?"✓ "+nm(x[0])+"\u2019s notebook. Make it again":"Print "+nm(x[0])+"\u2019s notebook",!S.pages); }).join(""));
+  const plan=hrListsPlan(), want={}; Object.keys(plan).forEach(function(p){ const x=p.split("/"); (want[x[3]]=want[x[3]]||[]).push.apply(want[x[3]],plan[p].map(function(s){ return s.label; })); });
+  if(S.lists==="on") h+=hrCard("✅ Daily lists",hrOk("Added. The kids tick them off each day.")+hrBtn("hrListsEdit()","Change these lists"));
+  else if(Object.keys(want).length) h+=hrCard("✅ Daily lists",hrP(S.lists==="bad"?"That didn\u2019t save. Check the connection and tap again.":"A short list for each child to tick off. School cards open once the morning list is done.")+kids.filter(function(k){ return want[k]; }).map(function(k){ return hrP("<b>"+nm(k)+":</b> "+want[k].filter(function(v,i,a){ return a.indexOf(v)===i; }).map(esc).join(", ")); }).join("")+hrBtn("hrLists()","Add these lists"));
+  if(S.weeks!=="none") h+=books;
+  h+=hrCard("📱 The kids\u2019 devices",hrP("On each one, open this address and sign in the way you did:")+'<div style="font-size:14px;font-weight:700;color:#17252A;margin-top:6px;overflow-wrap:anywhere">'+esc(hrAddress())+'</div>'+hrP("It opens on the kids\u2019 side. The grown-up pages ask for your 4-digit code.")+hrBtn("hrCopy()",S.copied?"✓ Copied":"Copy the address"));
+  h+=svyGapLink("hrFold()",S.fold?"Hide what was set up":"See what was set up")+(S.fold?svySavedLines().map(hrP).join(""):"");
+  return h;
+}
+// ── a list with nothing on it ──
+function hrHasList(k,slot){ try{ return rtStepsFor(slot,k,true).length>0||rtStepsFor(slot,k,false,(typeof day==="string"&&day)||_todayDay).length>0; }catch(e){ return true; } }
+function hrListsIn(){ try{ return hhLive.routines!==null&&hhLive.morningRoutine!==null&&!(hdOn()&&!_hdHeard); }catch(e){ return false; } }
+// ── sign out ──
+function hrUnsaved(){ let n=0; ["ha_outbox","ha_nbt_outbox"].forEach(function(k){ try{ const o=JSON.parse(HA_LS.getItem(k)||"null"); if(o&&typeof o==="object") n+=Object.keys(o).length; }catch(e){} }); return n; }
+function hrOutTap(){ if(!momHere()) return; _hrOut=(hrUnsaved()||!_haFbLive)?"unsaved":"ask"; renderAll(); }
+function hrOutNo(){ _hrOut=""; renderAll(); }
+function hrOutKeys(){ const p=String(window.HA_FAMILY.familyId||"")+":", out=[]; if(p.length<2) return out; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf(p)===0) out.push(k); } return out; }
+function hrOutGo(){
+  if(!homeSiteOn()||!momHere()||!_hrOut) return false; _hrOut="going"; renderAll();
+  const fin=function(){ try{ hrOutKeys().forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} homeSiteForget(); try{ sessionStorage.setItem("ha_reload_why","signout"); }catch(e){} location.reload(); };
+  try{ firebase.auth().signOut().then(fin,function(){ _hrOut="bad"; renderAll(); }); }catch(e){ _hrOut="bad"; renderAll(); } return true; }
+function homeOutCardHTML(){
+  if(!homeSiteOn()||!momHere()) return ""; const B='min-height:44px;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+  const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="'+B+(main?'border:none;background:#111827;color:#fff':'border:1.5px solid #cbd5e1;background:#fff;color:#334155')+'">'+lbl+'</button>'; }, say=function(t){ return '<div style="font-size:13px;line-height:1.5;color:#1f2937;margin-bottom:10px">'+t+'</div>'; };
+  const body=_hrOut==="ask"?say("<b>Sign out on this device?</b> Your school stays saved. To come back you’ll need your email and password.")+btn("hrOutGo()","Sign out",true)+' '+btn("hrOutNo()","Stay signed in"):
+    _hrOut==="unsaved"?say("<b>Something on this device hasn’t saved yet.</b> Connect to the internet, wait a moment, then try again. If you sign out now, those last changes are lost.")+btn("hrOutTap()","Try again",true)+' '+btn("hrOutNo()","Stay signed in")+' '+btn("hrOutGo()","Sign out anyway"):
+    _hrOut==="going"?say("Signing out…"):(_hrOut==="bad"?say("That didn’t work. Try again."):"")+btn("hrOutTap()","Sign out on this device",true);
+  return '<div class="rules-wrap" id="ha-out-card"><div class="rules-hdr">👋 Sign out</div><div class="rules-sub">For a device you’re lending, selling or giving away.</div><div class="rules-card open"><div class="rules-card-body"><div style="padding:8px 0">'+body+'</div></div></div></div>';
+}
+// ── forgot password ──
+function homeForgot(){
+  const el=document.getElementById("ha-auth-e"), m=document.getElementById("ha-auth-m"), e=String((el&&el.value)||"").trim(), say=function(t,good){ if(m){ m.textContent=t; m.style.color=good?"#9fd8d4":""; } };
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ say("Type your email first, then tap Forgot password."); try{ el.focus(); }catch(x){} return false; }
+  const sent="Check your email for a link to pick a new password. It can take a few minutes. Look in spam too."; if(Date.now()-_hrForgot<30000){ say(sent,true); return false; }
+  _hrForgot=Date.now(); say("Sending…",true);
+  firebase.auth().sendPasswordResetEmail(e).then(function(){ say(sent,true); }).catch(function(err){ const c=String((err&&err.code)||"");
+    if(c==="auth/user-not-found"){ say(sent,true); return; } _hrForgot=0;
+    say(c==="auth/invalid-email"?"That email doesn’t look right. Check it and try again.":c==="auth/too-many-requests"?"Too many tries. Wait a few minutes, then try again.":"Couldn’t send it. Check the connection and try again."); });
+  return false;
+}
+if(homeSiteOn()){
+  const hrPlan0=svyPlanHtml; svyPlanHtml=function(){ return hrPlan0()+hrWeekHtml(); };
+  const hrSave0=svySave; svySave=function(){ const first=hrWeekAsk(), was=_svy&&_svy.saved, r=hrSave0(); if(_svy&&_svy.saved&&!was&&_svy.saved.first==null){ _svy.saved.first=first; if(first) svyDraw(); } return r; };
+  const hrNext0=svyStartNext; svyStartNext=function(S){ const end=!!(S&&S.queue&&!S.queue.length); hrNext0(S); if(end) setTimeout(function(){ hrWeeks(S); },0); };
+  const hrDone0=svyDoneHtml; svyDoneHtml=function(){ const S=_svy&&_svy.saved; return S&&S.first?hrReadyHtml(S):hrDone0(); };
+  const hrBack0=svbBack; svbBack=function(){ hrBack0(); if(_svy&&_svy.saved&&_svy.saved.first) svyDraw(); };
+  const hrSlots0=activeSlots; activeSlots=function(){ const a=hrSlots0(); if(!hrListsIn()) return a; const one=_hrKid||(tab==="schedule"&&SL_KIDS.indexOf(kid)>=0?kid:""), ks=one?[one]:SL_KIDS; return a.filter(function(s){ return ks.some(function(k){ return hrHasList(k,s); }); }); };
+  const hrOne=function(f){ return function(k){ const was=_hrKid; _hrKid=k; try{ return f.apply(this,arguments); }finally{ _hrKid=was; } }; };   // one child's own page or count: only that child's lists
+  kcListsHTML=hrOne(kcListsHTML); kcChoresHTML=hrOne(kcChoresHTML); kcPointsHTML=hrOne(kcPointsHTML); rtDayLists=hrOne(rtDayLists); tsRoutinesDay=hrOne(tsRoutinesDay); _calChoresFor=hrOne(_calChoresFor); kkListHTML=hrOne(kkListHTML);
+  const hrCell0=slCellState; slCellState=function(slot,k){ const s=hrCell0(slot,k); return hrListsIn()&&!hrHasList(k,slot)?{done:false,none:true,ts:""}:s; };
+  const hrDot0=slDotHTML; slDotHTML=function(k,s,pulse,solid){ return s&&s.none?'<span title="No list" style="color:#c4c4c4">–</span>':hrDot0(k,s,pulse,solid); };
+  const hrSky0=renderSkylight; renderSkylight=function(){ hrSky0(); try{ const a=document.getElementById("sl-alert"); if(a&&a.className==="afternoon"&&hrListsIn()&&!SL_KIDS.some(function(k){ return ["afternoon","chores"].some(function(s){ return hrHasList(k,s)&&!getSlot(k,s).done; }); })){ a.className=""; a.textContent=""; } }catch(e){} };
+  const hrIn0=homeSignInHtml; homeSignInHtml=function(){ return hrIn0().replace('</form>','<button type="button" class="eve-link" style="align-self:center;margin-top:8px" onclick="homeForgot()">Forgot password?</button></form>'); };
+}
+// HOMEREADY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
 // 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for
@@ -81408,7 +81542,7 @@ function cbExtendInfo(kid,startISO,sk){
     // mid-week start keeps "Wk 1" for the rest of that week; a Monday start begins at Wk 1 too.
     const st=(startISO&&/^\d{4}-\d{2}-\d{2}$/.test(startISO))?startISO:((typeof cbPlanTodayISO=="function")?cbPlanTodayISO():cbTodayISO());
     const d0=_cbParseDate(st); const monday=d0.getDay()===1; d0.setDate(d0.getDate()-1);
-    return {lastDayNum:0,lastDate:_cbISO(d0),lastWeekNum:monday?0:1,lastWeekLabel:monday?"":"Wk 1",synthetic:true,
+    return {lastDayNum:0,lastDate:_cbISO(d0),lastWeekNum:(monday||hrWeekend(st))?0:1,lastWeekLabel:monday?"":"Wk 1",synthetic:true,
       isOff:ds=>!!(ds<st||smapIsKidOff(kid,ds)||schedOvKidOff(kid,ds)||_coopOff(ds))};
   }
   let lastWeekNum=0;
