@@ -120,7 +120,7 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   ok("the others and Mom go on",KIDS.some(k=>k!=="kid_c"&&kc(SP,k).length>0)&&R(SP,"momAwayWins('"+TUE+"')").length===0);
   ok("no card is lost, nothing stacks, the other days are the same",ids(SP)===ids(P)&&lost(SP)===0&&noStack(SP,"tuesday")&&["monday","wednesday","thursday","friday"].every(d=>shapeFp(SP,d)===shapeFp(P,d)));
 
-  const FT=(W,day)=>W.board().filter(t=>live(t)&&t.day===day&&t.famBlock).map(t=>t.who).sort(), fams=d=>{ d.config.familyBlocks=Object.assign({},d.config.familyBlocks,{fb1:{name:"Morning time",kids:KIDS,days:["Mon","Tue","Wed","Thu","Fri"],at:"auto",items:[{key:"i1",name:"Morning time",minutes:30}]}}); };
+  const FT=(W,day)=>W.board().filter(t=>live(t)&&t.day===day&&t.famBlock).map(t=>t.who).sort(), fams=d=>{ d.config.rules.familyBlocks=Object.assign({},d.config.rules.familyBlocks,{fb1:{name:"Morning time",kids:KIDS,days:["Mon","Tue","Wed","Thu","Fri"],at:"auto",items:[{key:"i1",name:"Morning time",minutes:30}]}}); };
   const Q0=await world({name:"fam0",db:away({},fams)}), Q1=await world({name:"fam1",db:away({a1:{who:["kid_d"],days:["tuesday"],start:"9:00 AM",end:"3:30 PM",label:"Preschool"},a2:{who:["kid_d"],days:["thursday"],start:"9:00 AM",end:"9:30 AM",label:"Starts later"}},fams)});
   ok("(family time is on every child's Tuesday)",FT(Q0,"tuesday").length===4,FT(Q0,"tuesday"));
   ok("a child away all day: the others still have family time",FT(Q1,"tuesday").join()==="kid_a,kid_b,kid_c",FT(Q1,"tuesday"));
