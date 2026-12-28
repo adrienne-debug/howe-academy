@@ -101,7 +101,7 @@ const LADS = {
     "on, no level (no grade set, none picked)": { ladders: { reading: lad("reading", {}), number: lad("number", {}) } },
     "number at 4th grade only, the bank rung (a kid with a bank)": { ladders: { number: lad("number", { lv: "g4" }) } },
     "number at 6th grade only, the bank rung": { ladders: { number: lad("number", { lv: "g6" }) } },
-    "reading past the last passage": { ladders: { reading: lad("reading", { lv: "g78", cur: { week: 14, lv: "g78", from: TR.levels.g78.items.length - 1, adv: 1, opt: false } }) } },
+    "reading past the last passage": { ladders: { reading: Object.assign({}, r2, { next: { kind: "reading", items: [], stop: null, end: true, cursor: null } }) } },   // 🪜 LADSTAY (2026-12-27): the app no longer hands this over; a page handed it still prints nothing
     "a week with no dates": { weekData: { dates: {}, tasks: [] }, ladders: { reading: r2, number: lad("number", { lv: "g2" }) } },
     "with a unit + the tablet tags, ladders off": { nbPageTags: true, units: [{ title: "Backyard Birds", emoji: "🐦", days: { tuesday: true }, cards: [] }] },
   };

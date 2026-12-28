@@ -143,7 +143,7 @@ const nblk = SRC.slice(SRC.indexOf(NA), SRC.indexOf(NB) + NB.length);
 ok(once(SRC, NA) && once(SRC, NB) && SRC.indexOf(NA) > SRC.indexOf("  // NB_ANIMALSTUDY_END"), "one NB_SCIPK block, after Animal study's");
 ok(/2026-12-23/.test(nblk) && /2026-12-18/.test(nblk) && /NOTES_notebook_hub_blocks\.md § NB_SCIPK/.test(nblk) && !FB.test(nblk) && !NAMES.test(nblk.replace(/Andrew/g, "")) && !/\beval\s*\(/.test(nblk) && fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8").indexOf("\n## NB_SCIPK\n") > 0, "dated, the notes pointer and its section; no Firebase or storage, no kid or family name, no eval");
 ok(once(SRC, FX.H1) && once(SRC, FX.H2) && SRC.indexOf(FX.H2) + FX.H2.length === SRC.indexOf('    if (astudy) parts.push(nbTag(ctx, asPage('), "two hook lines in generatePreK (its CSS; its page just before Animal study, which stays last)");
-ok(!/NB_SCIPK|sckWeek|SCK_CSS|sckPage/.test(OLDSRC) && OLDSRC.length === SRC.length - nblk.length - FX.H1.length - FX.H2.length && FX.nb(OLDSRC) === OLDSRC, "the fixture takes the block and the two lines out, and nothing else");
+ok(!/NB_SCIPK|sckWeek|SCK_CSS|sckPage/.test(OLDSRC) && OLDSRC.length === require("./test_fixtures/miss_back_out.js").nb(SRC).length - nblk.length - FX.H1.length - FX.H2.length && FX.nb(OLDSRC) === OLDSRC, "the fixture takes the block and the two lines out, and nothing else");
 function load(src) { const c = { window: {}, console }; vm.createContext(c); vm.runInContext(src, c); return c.window.HoweNotebooks; }
 const NEW = load(SRC), OLD = load(OLDSRC), GEN = NEW.GENERATORS, kids = Object.keys(GEN);
 const preK = kids.find((k) => GEN[k].prek && GEN[k].prek.ownPlanner), kinder = kids.find((k) => GEN[k].prek && !GEN[k].prek.ownPlanner);

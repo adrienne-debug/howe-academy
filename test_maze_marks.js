@@ -93,7 +93,7 @@ const DATES = { monday: "December 14, 2026", tuesday: "December 15, 2026", wedne
 const TITLES = ["📓 Morning Notebook", "📖 Reading — Lesson 4", "🧮 Math — Lesson 12", "📝 Spelling — List 9", "📓 Closing Notebook"];
 const ctxFor = (kid, name, grade, wk) => ({ nbKidName: kid.charAt(0).toUpperCase() + kid.slice(1), kidName: name, grade: grade, weekNum: "week" + wk, weekDates: "Dec 14–18, 2026",
   weekData: { dates: Object.assign({}, DATES), tasks: [].concat.apply([], Object.keys(DATES).map((d) => TITLES.map((t, i) => ({ who: kid, day: d, title: t, time: (8 + i) + ":10 AM" })))) }, extraPages: {} });
-const KIDS = [["ben", "Benno", "2nd Grade", 1], ["cam", "Camila", "4th Grade", 0], ["dot", "Dorothea", "5th Grade", 2], ["sam", "Samira", "7th Grade", 2]];   // [, , , mazes in a week]
+const KIDS = [["ben", "Benno", "2nd Grade", 1], ["cam", "Camila", "4th Grade", 0], ["dot", "Dorothea", "5th Grade", 1], ["sam", "Samira", "7th Grade", 1]];   // [, , , mazes in a week]
 const WEEKS = [1, 2, 3, 4, 5, 6, 7, 8, 16, 33];
 const BYW = { 356: [11, 12, 32], 704: [25, 17, 28], 364: [15, 13, 24] };   // the three mazes the 📚 notebooks print, by drawing width
 const mazes = (h) => String(h).match(/<svg class="bb-maze"[\s\S]*?<\/svg>/g) || [];
@@ -105,7 +105,7 @@ const mazes = (h) => String(h).match(/<svg class="bb-maze"[\s\S]*?<\/svg>/g) || 
     if ((o.student.match(/= start/g) || []).length !== want || (o.student.match(/class="bb-maze-key"/g) || []).length !== want * 2) bad.push([kid, wk, "key lines"]);
     for (const svg of ms) { n++; const dim = BYW[+(svg.match(/ width="(\d+)"/) || [])[1]]; const b = dim ? checkMaze(svg, dim[0], dim[1], dim[2]) : ["unknown size"]; if (b.length) bad.push([kid, wk, b]); }
   }
-  ok(n + " mazes in the 📚 notebooks (1st–2nd one a week, 5th–6th and 7th–8th two, ten weeks): each mark in its square, each with its line", n === 50 && bad.length === 0, bad.slice(0, 4));
+  ok(n + " mazes in the 📚 notebooks (one a week in 1st–2nd, 5th–6th and 7th–8th since PAGETHINK, ten weeks): each mark in its square, each with its line", n === 30 && bad.length === 0, bad.slice(0, 4));
 }
 
 // ── (c) emojiToImages with a stand-in page ──────────────────────────────────────────────────────────
