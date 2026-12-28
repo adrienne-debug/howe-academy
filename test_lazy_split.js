@@ -40,6 +40,8 @@ const SPLITS = {
   "numcheck.js": { name: "numcheck", sentinel: "numCheckHtml", locals: [] },
   // ⚙ bookset.js — About this book, Mom's ⚙ Set up on a Workbooks row (step 1 of PLAN_linked_book_builder_2026-11-30): new code, born lazy (BOOKSETBTN is its door)
   "bookset.js": { name: "bookset", sentinel: "bksOpen", locals: [] },
+  // 📸 spellphoto.js — a family's own spelling cards by photo (her ask 2026-12-27): new code, born lazy (SPELLPHOTOBTN is its door)
+  "spellphoto.js": { name: "spellphoto", sentinel: "spcOpen", locals: [] },
   // 🎨 draw.js — Kids' Corner's Draw page and My Art shelf (her ask 2026-11-30): new code, born lazy (KCDRAW is its door)
   "draw.js": { name: "draw", sentinel: "kcdOpen", locals: [] },
   // 🎲 raceboard.js — the printed Race to 100 board game (slice 11 of PLAN_number_sense_2026-11-25): new code, born lazy (RACEBOARDBTN is its door)

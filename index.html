@@ -10311,7 +10311,7 @@ function eicPanelOpen(kid){
 //     typeof-guarded, nothing at boot reads one, sw.js keeps an offline copy of each file.
 //   · Same loading pattern as notebooks.js / envirothon.js: a classic <script> (its functions and top-level const/let join this
 //     page's one global scope), cache-bust only on GitHub Pages. A file that fails to load is tried again on the next need.
-const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",raceboard:"raceboard.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
+const HA_LAZY_FILES={env:"env.js",classes:"classes.js",games:"games.js",geo:"geo.js",geoflags:"geoflags.js",house:"house.js",us:"us.js",us_pics_1:"us_pics_1.js",us_pics_2:"us_pics_2.js",numcheck:"numcheck.js",bookset:"bookset.js",spellphoto:"spellphoto.js",raceboard:"raceboard.js",draw:"draw.js"};   // 🌍 GEOPATH: geo.js = the Geography Path's pictures (HoweGeo), fetched only by a family that has the unit · 🚪 house.js = the Household page's own code + the plan preview (HOUSESLIM, HH_PEOPLE), fetched the first time the Household page opens · 🇺🇸 USPATH: us.js = the United States Path's cards + drawings (HoweUS), us_pics_1/2.js = its photos (Stages 1–4 / 5–9); each sets window._haLazy_<name>
 const HA_LAZY_NEEDS={classes:"env"};   // loaded first, in this order (classes.js's top-level lines read ENVCS_FIELDS from env.js)
 const _haLazyP={};
 // Ready = the file ran (its last line sets window._haLazy_<name>) — or its code is already in this page: a one-page copy (the
@@ -10326,6 +10326,7 @@ function haLazyReady(name){
   if(name==="geo") return !!(typeof window!=="undefined"&&window.HoweGeo);   // 🌍 GEOPATH (geo.js is an IIFE that sets window.HoweGeo — no sentinel function)
   if(name==="numcheck") return typeof numCheckHtml==="function";   // 🧮 NUMCHECK (numcheck.js: the printable number check)
   if(name==="bookset") return typeof bksOpen==="function";   // ⚙ BOOKSET (bookset.js: About this book, Mom's ⚙ Set up)
+  if(name==="spellphoto") return typeof spcOpen==="function";   // 📸 SPELLPHOTO (spellphoto.js: a family's own spelling cards by photo)
   if(name==="draw") return typeof kcdOpen==="function";   // 🎨 KCDRAW (draw.js: the Draw page and My Art)
   if(name==="raceboard") return typeof raceBoardHtml==="function";   // 🎲 RACEBOARD (raceboard.js: the printed Race to 100 board game)
   /*HPG*/ /* ❤️ HEALTHPAGE (health.js: the Health page) */ if(name==="health") return typeof hpgRender==="function";/*HPG_*/
@@ -62665,6 +62666,17 @@ function _aasMultiLevel(kid,sk){
   return !!(s&&(s.lessonSeq||[]).some(t=>/^L\d+-\d+\b/.test(String(t||""))));
 }
 // AAS_END
+// SPELLPHOTOBTN_START — 📸 the door to spellphoto.js: a mom adds her own All About Spelling cards from pictures (Adrienne's ask
+// 2026-12-27: "take a picture on this page and it will upload it for you kind of thing and link it up to the lessons in the book").
+// Two places: the unit's own page, and the ready-made unit's card for a family that hasn't added it. Mom only; writes nothing.
+// Set-up (or any page) can call spellPhotoOpen(level, kid): both may be left out.
+function spellPhotoBtn(t){ return '<button type="button" onclick="spellPhotoOpen()" style="padding:7px 14px;min-height:36px;border-radius:10px;border:1.5px solid #2d6a4f;background:#fff;color:#2d6a4f;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">\u{1F4F8} '+t+'</button><span data-spc-msg style="font-size:11px;color:#b45309;font-weight:700"></span>'; }
+function spellPhotoRow(u){ if(!u||u.id!=="all_about_spelling"||!momHere()) return "";
+  return '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px solid var(--border)"><span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">Your own cards<div style="font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:2px">Take pictures of your book or cards, any level. Each card opens at its lesson.</div></span>'+spellPhotoBtn("Add by photo")+'</div>'; }
+function spellPhotoOpen(level,kid){ if(!momHere()) return;
+  haLazyLoad("spellphoto").then(()=>{ if(typeof spcOpen==="function") spcOpen(level,kid); }).catch(()=>{ document.querySelectorAll("[data-spc-msg]").forEach(e=>{ e.textContent="Couldn\u2019t open it. Check the internet and tap again."; }); }); }
+// ⇢ spellphoto.js: SPELLPHOTO
+// SPELLPHOTOBTN_END
 // SIGHTWORDS_START — 👀 Sight Words Path: the words a reader should know on sight, not sound out (the, said, was), for any kid.
 // Andrew's ask 2026-12-13: "i think syllable types is a hole and maybe even some sightwords?" The Dolch lists (public, 1948) by
 // level: Pre-primer 40, Primer 52, First grade 41, Second grade 46, Third grade 41 — 220 words, each list in its own (alphabetical)
@@ -68074,6 +68086,7 @@ function _starterUnitsHtml(){
     if(id==="geography_path"&&typeof geoAddHomeHtml==="function") h+=geoAddHomeHtml(esc);
     if(typeof starterLazyNote==="function") h+=starterLazyNote(id,esc);   // 🇺🇸 USPATH: "Getting the unit ready…" / "Needs the internet once"   // 🌍 GEOPATH: "Your state", asked once — Stage 3's my-state card
     h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10.5px;color:var(--muted);font-weight:700">'+n+' cards</span>';
+    if(id==="all_about_spelling"&&typeof spellPhotoBtn==="function") h+=spellPhotoBtn("Use my own cards");   // 📸 SPELLPHOTO
     h+='<button onclick="starterUnitAdd(\''+id+'\')" style="margin-left:auto;padding:7px 14px;border-radius:10px;border:none;background:#2d6a4f;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">＋ Add to our family</button></div>';
     h+='</div>'; });
   return h;
@@ -72460,6 +72473,7 @@ function renderUnitDetail(u){
     if(typeof laGrowHtml==="function") h+=laGrowHtml(u,esc);   // LAGROW: ＋ Grow Language Arts (Language Arts unit only, 2026-11-02)
     if(typeof ucCoverBtnHtml==="function") h+=ucCoverBtnHtml(u,esc);   // UNITCOVER: 📕 🖨 Print the cover
     if(typeof ukBookHtml==="function") h+=ukBookHtml(u,esc);   // UNITKEEP: 📗 🖨 Print <kid>'s unit book + 🃏 Words and facts I know
+    if(typeof spellPhotoRow==="function") h+=spellPhotoRow(u);   // 📸 SPELLPHOTO: her own spelling cards by photo
     if(typeof suHtml==="function") h+=suHtml(u,esc);   // STARTERUP: ＋ Add the new stages (a starter unit the code has grown)
     if(typeof usbRowHtml==="function") h+=usbRowHtml(u,esc);   // USUBJ: 🏷 Subject on a unit the family made
     if(typeof udelHtml==="function") h+=udelHtml(u,esc);   // UNITDEL: 🗑 Delete unit (a Builder unit nothing uses, two taps)
