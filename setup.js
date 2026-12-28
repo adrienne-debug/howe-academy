@@ -709,12 +709,15 @@ function wvCoList(c){ if(c.list) return c.list.slice().sort(function(a,b){ retur
 function wvCoMine(c){ if(!c.list){ c.list=wvCoList(c); c.skip=Object.assign({},c.auto,c.skip); } return c.list; }
 function wvCoPick(d){ const c=wvCo(); _wv.cd=_wv.cd&&_wv.cd.d===d?null:{d:d,what:"",to:pwAddDays(d,7),rest:false,s:c.s,e:c.e}; wvDraw(); }
 function wvCoWhat(f,v){ const x=_wv.cd; if(!x) return; if(f==="s"||f==="e"){ v=to12h(v); if(!v) return; } if(f==="to"&&!v) return; x[f]=v; wvDraw(); }
-function wvCoAfter(c,x){ const gap=Math.round((pwDate(x.to)-pwDate(x.d))/86400000); return wvCoList(c).filter(function(y){ return y.d>x.d; }).map(function(y){ return [y.d,pwAddDays(y.d,gap)]; }); }
+function wvCoAfter(c,x){ const gap=Math.round((pwDate(x.to)-pwDate(x.d))/86400000); return wvCoList(c).map(function(y){ return y.d; }).concat(wvCoHol(c)).filter(function(d){ return d>x.d; }).sort().map(function(d){ return [d,pwAddDays(d,gap)]; }); }
+// dates her days off took: they move with the rest, and one that lands on a day off is left out the same way
+function wvOffAt(d){ return wvOffs().filter(function(o){ return o.s<=d&&d<=o.e; })[0]||null; }
+function wvCoHol(c){ const S=c.list?c.skip:(c.auto||{}); return Object.keys(S).filter(function(d){ const o=wvOffAt(d); return o&&o.n===S[d]; }); }
 function wvCoDo(){ const c=wvCo(), x=_wv.cd; if(!c||!x||!x.what) return; const L=wvCoMine(c), at=L.filter(function(y){ return y.d===x.d; })[0]; if(!at) return;
   if(x.what==="off"){ c.list=L.filter(function(y){ return y!==at; }); c.skip[x.d]=c.skip[x.d]||"Not meeting"; }
   else if(x.what==="hours"){ if(toMin(x.e)<=toMin(x.s)){ _wv.msg="The end needs to be after the start."; wvDraw(); return; } at.s=x.s; at.e=x.e; }
   else { if(x.to===x.d){ _wv.msg="Pick the new day."; wvDraw(); return; } const A=x.rest?wvCoAfter(c,x):[]; if(!x.rest&&L.some(function(y){ return y.d===x.to; })){ _wv.msg="Co-op already meets that day."; wvDraw(); return; }
-    A.forEach(function(p){ const y=L.filter(function(z){ return z.d===p[0]&&!z._m; })[0]; if(y){ y._to=p[1]; y._m=1; } }); L.forEach(function(y){ if(y._to){ y.d=y._to; delete y._to; delete y._m; } }); at.from=at.from||x.d; at.d=x.to; }
+    A.forEach(function(p){ let y=L.filter(function(z){ return z.d===p[0]&&!z._m; })[0]; if(!y){ y={d:p[0]}; L.push(y); delete c.skip[p[0]]; } y._to=p[1]; y._m=1; }); L.forEach(function(y){ if(y._to){ y.d=y._to; delete y._to; delete y._m; } }); at.from=at.from||x.d; at.d=x.to; if(x.rest) c.list=L.filter(function(y){ const h=y!==at&&wvOffAt(y.d); if(h) c.skip[y.d]=h.n; return !h; }); }
   _wv.cd=null; _wv.msg=""; wvDraw(); }
 function wvCoBack(d){ const c=wvCo(); if(!c) return; wvCoMine(c); delete c.skip[d]; if(!c.list.some(function(y){ return y.d===d; })) c.list.push({d:d}); wvDraw(); }
 function wvCoDate(v){ const c=wvCo(); if(!c||!/^\d{4}-\d\d-\d\d$/.test(v||"")) return; wvCoMine(c); if(!c.list.some(function(y){ return y.d===v; })) c.list.push({d:v,add:c.ev?1:0}); delete c.skip[v]; wvDraw(); }
@@ -848,7 +851,7 @@ function wvSaveNow(){
   try{
     renderAll=function(){}; afSaved=function(){ return true; }; afStep=0;   // ceAddSave's own writes, without its sheet; one redraw at the end
     wvKids().forEach(function(k){ const g=_wv.kids[k].grade; if(g){ nbSetGradeOverride(k,g); ng++; } });
-    if(ask) wvSaveTimes();
+    if(ask){ S.off=wvOffs(); wvSaveTimes(); }
     nf=wvSaveFam(); if(ask) wvCoRows();
     if(!currData.subjects) currData.subjects={};
     wvKids().forEach(function(k){ _wv.kids[k].rows.forEach(function(r){ const was=Object.keys(currData.subjects[k]||{});
@@ -862,7 +865,7 @@ function wvSaveNow(){
   } finally { renderAll=keep.draw; afSaved=keep.saved; ceAddKid=keep.kid; ceAddForm=keep.form; afStep=keep.step; cbKid=null; cbSubjKey=null; cbForm=null; cbPreviewRes=null; }
   const p={}; wvKids().forEach(function(k){ const sv=svyKidSaved(k).subjects||{}; _wv.kids[k].rows.forEach(function(r){ const row=wvSub(r.s)[3]; if(row&&!sv[row]&&!svyOnNow(k).some(function(u){ return u.row===row; })) p["notebookSettings/"+k+"/setup/subjects/"+row]="own"; }); });   // her own class answers that subject: nothing of ours starts there by itself
   if(Object.keys(p).length) wvSet(p);
-  if(n) S.lines.push(n+" class"+(n===1?"":"es")+" on the schedule"); if(nf) S.lines.push(nf+" family class"+(nf===1?"":"es")); if(ng) S.lines.push("Grades saved"); if(S.tch) S.lines.push(S.tch); if(ask){ const off=wvOffs(); wvCos().forEach(function(c){ S.lines.push(esc(String(c.name).trim())+": "+wvPl(wvCoList(c).length,"date")); }); if(off.length) S.lines.push("Days off: "+esc(wvList(off.map(function(h){ return h.n; })))); }
+  if(n) S.lines.push(n+" class"+(n===1?"":"es")+" on the schedule"); if(nf) S.lines.push(nf+" family class"+(nf===1?"":"es")); if(ng) S.lines.push("Grades saved"); if(S.tch) S.lines.push(S.tch); if(ask){ const off=S.off||[]; wvCos().forEach(function(c){ S.lines.push(esc(String(c.name).trim())+": "+wvPl(wvCoList(c).length,"date")); }); if(off.length) S.lines.push("Days off: "+esc(wvList(off.map(function(h){ return h.n; })))); }
   wvFinish(S,"curriculum"); return true;
 }
 function wvSaveFam(){   // joins the family time those children already share, else one new family time for them all
