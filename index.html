@@ -22010,7 +22010,7 @@ function llUnputawayLine(id){ if(typeof laundrySplitUnputaway==="function"&&laun
   try{ llSyncKidRows(); }catch(x){} if(typeof mwToast==="function") mwToast('🧺 '+(rec.label||'Laundry')+' — back, '+llAwayStageWords(rec)); return true; }
 // FOLD_BACK_END
 // ✓ a Start row = 🫧 Start (Dad's is his); again while it's still on its first step = back in line. ✓ a Fold row = put away; un-✓ = back (FOLD_BACK).
-function llParentTick(id,kind,who){ if(String(id).charAt(0)==="@"&&typeof ftTick==="function") return ftTickAs(who,function(){ ftTick(String(id).slice(1)); });/*FOLDTIME*/ if(kind==="fold"&&typeof ftTickAs==="function"&&!ftAs) return ftTickAs(who,function(){ llParentTick(id,kind,who); });/*FOLDTIME*/ const t=llToday(), e=llDayLog(t)[id], LD=(typeof laundryData!=="undefined"&&laundryData)||{};
+function llParentTick(id,kind,who){ if(kind==="fold"&&typeof ftHold==="function"&&ftHold(id)) return;/*FOLDTIME*/ if(String(id).charAt(0)==="@"&&typeof ftTick==="function") return ftTickAs(who,function(){ ftTick(String(id).slice(1)); });/*FOLDTIME*/ if(kind==="fold"&&typeof ftTickAs==="function"&&!ftAs) return ftTickAs(who,function(){ llParentTick(id,kind,who); });/*FOLDTIME*/ const t=llToday(), e=llDayLog(t)[id], LD=(typeof laundryData!=="undefined"&&laundryData)||{};
   if(kind==="start"){ if(!e) llStart(id,who==="dad"?"dad":undefined); else if(e.load&&LD[e.load]) llUnstart(e.load); llRerender(); return; }
   if(kind==="fold"&&e&&e.load){ if(LD[e.load]) llPutAway(e.load); else if(typeof laundrySplitHung==="function"&&laundrySplitHung(e.load)) llPutAway(laundrySplitHalfId(e.load)); else llUnputawayLine(id); } llRerender(); }   // LAUNDRY_SPLIT: the hung half next
 // Put a line load away (the kids' Fold row and Mom's / Dad's): ends its block, remembers it for ↶, removes laundry/<id>.
@@ -24982,6 +24982,15 @@ function ftParentRows(who,slot){ const t=llToday(), L=ftList(who,t).filter(funct
 function ftBack(key){ const G=(typeof laundryAway!=="undefined"&&laundryAway)||{}; let load=null; Object.keys(G).forEach(function(d){ if(G[d]&&G[d][key]&&G[d][key].load) load=G[d][key].load; });
   if(!load) Object.keys((laundryLine&&laundryLine.log)||{}).forEach(function(d){ const g=laundryLine.log[d]; Object.keys(g||{}).forEach(function(id){ if(g[id]&&g[id].load===key&&g[id].away) load=g[id].away.load; }); });
   if(!load||!_luBack(key,load,false)) return false; _luAfter("🧺 "+(load.label||"Laundry")+" is back"); return true; }
+// A tap on the circle of a load that is still in a machine (or wet, or hanging) checks nothing off: it says where the load is, and on Mom's and
+// Dad's lists opens one button for a load that really is put away and was never moved along here. The wall console has the words alone.
+let ftAsk="", ftSure=false;
+function ftHold(id){ if(ftSure) return false; let k=String(id); if(k.charAt(0)==="@") k=k.slice(1); else { const e=llDayLog(llToday())[id]; k=(e&&e.load)||""; if(k&&!laundryData[k]&&laundryData[k+"_h"]) k+="_h"; }
+  const u=k&&laundryData[k]&&ftUnits().filter(function(x){ return x.key===k&&!x.done&&x.c===4; })[0]; if(!u) return false;
+  ftAsk=ftAsk===k?"":k; if(ftAsk&&typeof mwToast==="function") mwToast("🧺 "+ftName(u.item,u.l)+". "+ftSubOf(u)); llRerender(); return true; }
+function ftPutAway(id,who){ ftAsk=""; ftSure=true; try{ llParentTick(id,"fold",who); }finally{ ftSure=false; } }
+function ftAskHTML(r,who){ const u=r.ft; if(ftAsk!==u.key||u.done||u.c!==4) return "";
+  return '<div style="display:flex;align-items:center;gap:8px;margin:-1px 0 6px;padding:8px 10px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:9px"><span style="flex:1;font-size:12px;color:#334155">Nothing was checked off. Is it already put away?</span><button onclick="ftPutAway(\''+_lbQ(r.id)+'\',\''+who+'\')" style="min-height:36px;padding:6px 10px;border-radius:9px;border:1.5px solid #2563eb;background:#fff;color:#1d4ed8;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap">Yes, put away</button></div>'; }
 let ftAs="";   // a tick on Mom's or Dad's list is theirs, whoever's device it is on
 function ftTickAs(who,f){ ftAs=who||""; try{ f(); }finally{ ftAs=""; } }
 function ftTick(key){ if(laundryData&&laundryData[key]) llPutAway(key); else ftBack(key); llRerender(); }
@@ -25003,7 +25012,7 @@ function ftPickHTML(u){ if(ftEdit!==u.key||u.done||!(typeof momHere==="function"
 function ftRowHTML(r,who){ const u=r.ft, d=r.done, wait=u.c===4, on="llParentTick('"+_lbQ(r.id)+"','fold','"+who+"')";
   return '<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(d?'#f0fdf4':wait?'#fff':'#eff6ff')+';border:1.5px '+(wait?'dashed #cbd5e1':'solid '+(d?'#86efac':'#bfdbfe'))+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+on+'" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(d?'#16a34a':wait?'#94a3b8':'#2563eb')+';background:'+(d?'#16a34a':'#fff')+';color:'+(d?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0">✓</div>'
-    +'<div onclick="'+on+'" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(d?'#6b6560':wait?'#475569':'#1a1a1a')+'"><span style="'+(d?'text-decoration:line-through':'')+'">'+esc(r.emoji)+' '+esc(r.label)+'</span>'+(r.sub?'<div style="font-size:11px;font-weight:500;color:#475569;margin-top:1px">'+esc(r.sub)+'</div>':'')+'</div>'+ftMinsHTML(u)+'</div>'+ftPickHTML(u); }
+    +'<div onclick="'+on+'" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(d?'#6b6560':wait?'#475569':'#1a1a1a')+'"><span style="'+(d?'text-decoration:line-through':'')+'">'+esc(r.emoji)+' '+esc(r.label)+'</span>'+(r.sub?'<div style="font-size:11px;font-weight:500;color:#475569;margin-top:1px">'+esc(r.sub)+'</div>':'')+'</div>'+ftMinsHTML(u)+'</div>'+ftAskHTML(r,who)+ftPickHTML(u); }
 // ── the one line for what is ready but has nobody's time today ──
 function ftMore(who,t){ t=t||llToday(); const U=ftUnits(t), to=ftToday(t,U); if(!to||ftBreak(t)) return []; return U.filter(function(u){ return !u.done&&u.c<4&&(u.who===who||u.who==="both")&&to[u.key]!==who; }).map(function(u){ const r=ftRowOf(u,t), w=to[u.key]; r.sub=(w?llName(w)+" has time for this today":"No time left for this today")+". "+r.sub; return r; }); }
 function ftMoreTap(k){ ftMoreOpen=ftMoreOpen===k?"":k; llRerender(); }

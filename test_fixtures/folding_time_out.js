@@ -25,6 +25,8 @@ const HOOKS = [
    "out[k]={label:R[k].emoji+\" \"+R[k].label,slot"],
   ["out[\"ll~\"+r.kind+\"~\"+r.id]={label:r.emoji+\" \"+r.label+(r.wall||\"\")/*FOLDTIME*/,",
    "out[\"ll~\"+r.kind+\"~\"+r.id]={label:r.emoji+\" \"+r.label,"],
+  ["function llParentTick(id,kind,who){ if(kind===\"fold\"&&typeof ftHold===\"function\"&&ftHold(id)) return;/*FOLDTIME*/ if(String(id)",
+   "function llParentTick(id,kind,who){ if(String(id)"],
   ["return ftTickAs(who,function(){ ftTick(String(id).slice(1)); });/*FOLDTIME*/ if(kind===\"fold\"&&typeof ftTickAs===\"function\"&&!ftAs) return ftTickAs(who,function(){ llParentTick(id,kind,who); });/*FOLDTIME*/ const t",
    "return ftTick(String(id).slice(1));/*FOLDTIME*/ const t"],
   ["function luWho(){ /*FOLDTIME*/if(typeof ftAs!==\"undefined\"&&ftAs) return ftAs;/*FOLDTIME_*/ if(typeof momHere",

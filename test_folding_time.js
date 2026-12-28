@@ -33,6 +33,15 @@ console.log("1. What is ready is on the list, ahead of what is still in a machin
   ok("Dad has the shared ones, not her quick load or a child's", c.rows("dad","afternoon").join()==="Mom & Dad's clothes,Towels", c.rows("dad","afternoon"));
   const h=c.get("llParentRowHTML(llParentRows('mom','afternoon').filter(function(r){return r.kind==='fold'})[2],'mom')"); ok("the one in the dryer says it is not ready, and until when", /Not ready yet: in the dryer until about 3:10\s?PM/.test(h), h);
   c.set(DAY,"15:20"); ok("a dryer that has finished says so", /The dryer finished at/.test(c.get("ftSubOf(ftUnits().filter(function(u){return u.key==='T1'})[0])"))); }
+{ const c=base({plan:null}), H=()=>c.get("llParentRows('mom','afternoon').filter(function(r){return r.kind==='fold'}).map(function(r){return llParentRowHTML(r,'mom')}).join('')"); c.said=[]; c.get("mwToast=function(m){ said.push(m); }"); c.writes.length=0;
+  c.get("llParentTick('towels','fold','mom')"); ok("a tap on the one in the dryer checks nothing off, writes nothing, and says where it is", c.get("laundryData.T1.stage")==="dryer"&&c.writes.length===0&&/^🧺 Towels\. Not ready yet: in the dryer until about 3:10/.test(c.said.join()), [c.writes,c.said]);
+  ok("…with one button under its row for a load that really is put away", (H().match(/ftPutAway\('towels','mom'\)/g)||[]).length===1);
+  c.get("llParentTick('towels','fold','mom')"); ok("a second tap only closes it", !!c.get("laundryData.T1")&&!/ftPutAway/.test(H()));
+  c.get("llParentTick('towels','fold','dad')"); ok("the same from Dad's page and the console", !!c.get("laundryData.T1")&&c.writes.length===0);
+  c.get("ftPutAway('towels','mom')"); ok("the button puts it away", !c.get("laundryData.T1")&&c.rows("mom","afternoon").indexOf("✓ Towels")>=0, c.rows("mom","afternoon"));
+  c.get("llParentTick('towels','fold','mom')"); ok("un-tick: back in the dryer", c.get("laundryData.T1.stage")==="dryer");
+  const f=base({plan:null,time:"15:20"}); f.get("llParentTick('towels','fold','mom')"); ok("once the dryer has finished, one tap puts it away", !f.get("laundryData.T1")); }
+{ const c=mk({plan:null,loads:{W1:LOAD("Dog stuff","washer",YEST,"11:00")}}); c.get("llParentTick('@W1','fold','mom')"); ok("a quick-button load in the washer, any day: the same", c.get("laundryData.W1.stage")==="washer"&&c.writes.length===0); }
 console.log("2. Not done: the evening, then tomorrow");
 { const c=base({plan:null}); c.set(DAY,"17:05"); ok("after 5 PM the rows are on Night, none left on Afternoon", c.rows("mom","afternoon").length===0&&c.rows("mom","night").length===3, [c.rows("mom","afternoon"),c.rows("mom","night")]);
   c.get("llParentTick('@B1','fold','mom')"); ok("ticked in the evening: it stays there, ticked, last", c.rows("mom","night").join()==="Dog stuff,Towels,✓ Mom & Dad's clothes", c.rows("mom","night"));
