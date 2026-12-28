@@ -25617,6 +25617,7 @@ function renderMomsDay(el){
   try{ if(typeof giftNowHTML==="function"){ const _gf=giftNowHTML(); nowN+=_gf.n; h+=_gf.html; } }catch(e){}   // 🎁 GIFTS_NOW: gift reminders, asked of gifts.js (Mom only, never Dad's TV, never a present's name)
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
+  try{ if(typeof fuNowHTML==="function"){ const _fu=fuNowHTML(); nowN+=_fu.n; h+=_fu.html; } }catch(e){}   // 🤝 FAMUSE: a family is close to its Claude limit → her families page
   if(!nowN) h+='<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">Nothing waiting on you right now'+(((typeof areaOn!=="function")||areaOn("school"))?' — school is on the schedule below.':'.')+' 🎉</div>';
   if((typeof areaOn!=="function")||areaOn("chores")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on
   h+='</div></div>';
@@ -31924,6 +31925,34 @@ async function haSvcAsk(job,input,ms){   // → {text, stop}, or throws one plai
   finally{ if(tm) clearTimeout(tm); }
 }
 // CLAUDESVC_END
+// FAMUSE_START — 🤝 a family is close to its Claude limit: one row in Mom's Day ▸ Now (her words 2026-12-27: "Can we also make alerts
+//   for me when they're getting close? So maybe I can extend it as well, because I want the people to use the service, but I don't
+//   want them to abuse it").
+//   · OFF until this family's own file says where to look: window.HA_FAMILY.claudeAlerts = {service:"https://…", page:"https://…"}. No
+//     file does. The service also has to list this family's sign-in, so another family's app can't show it.
+//   · Dollars and last names only. The $3 is added on her families page, which has its own sign-in; this row only opens it.
+//   · Asks the service at most once every 30 minutes, only while Mom's Day is on the screen with Mom mode on, and never in a dry run
+//     or on a console, the kids' or Dad's (only she sees it).
+//     A tap on Look asks again at the next redraw, so the row goes once she has answered. Reads nothing and writes nothing in the database.
+let _fuGot=null, _fuAt=0, _fuBusy=false;
+function fuCfg(){ try{ const c=(window.HA_FAMILY&&window.HA_FAMILY.claudeAlerts)||{}, ok=u=>{ u=String(u||"").trim(); return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[\w./-]*)?$/i.test(u)?u.replace(/\/+$/,""):""; }, s=ok(c.service), p=ok(c.page); return s&&p?{service:s,page:p}:null; }catch(e){ return null; } }
+async function fuAsk(cfg){
+  const u=haSvcUser(); if(!u||_fuBusy||Date.now()-_fuAt<1800000) return;
+  _fuBusy=true; _fuAt=Date.now(); const was=JSON.stringify(_fuGot);
+  try{ const tok=await u.getIdToken(), r=await fetch(cfg.service+"/v1/owner/alerts",{headers:{"authorization":"Bearer "+tok}}); _fuGot=r.ok?await r.json():null; }catch(e){}   // can't reach it: keep what was there
+  _fuBusy=false;
+  if(JSON.stringify(_fuGot)!==was&&typeof tab!=="undefined"&&tab==="moms-plan"&&typeof renderAllSoon==="function") renderAllSoon();
+}
+function fuNowHTML(){
+  const cfg=fuCfg(); if(!cfg||!momHere()||_dryRun()||_kiosk()||_kioskR()||_kioskD()) return {n:0,html:""};
+  fuAsk(cfg); const g=_fuGot||{}, F=Array.isArray(g.families)?g.families:[], m=v=>"$"+(Number.isInteger(+v)?+v:(+v||0).toFixed(2)), L=[];
+  if(g.all) L.push(g.all.reached?"All families have used the "+m(g.all.limitUsd)+" of Claude for this month, so photo reading is paused.":"All families together have used "+m(g.all.spentUsd)+" of "+m(g.all.limitUsd)+" of Claude this month.");
+  F.slice(0,4).forEach(f=>{ L.push(String(f.name||"A family")+(f.level==="reached"?" used all "+m(f.limitUsd)+" of their Claude reading, so it’s paused for them.":" has used "+m(f.spentUsd)+" of their "+m(f.limitUsd)+" of Claude reading.")); });
+  if(F.length>4) L.push((F.length-4)+" more "+(F.length===5?"family is":"families are")+" close too.");
+  if(!L.length) return {n:0,html:""};
+  return {n:L.length,html:'<div data-famuse="1" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;margin-bottom:6px"><span style="flex:1;font-size:13px;line-height:1.45">'+L.map(x=>'<span style="display:block">🤝 '+esc(x)+'</span>').join("")+'</span><a href="'+esc(cfg.page)+'" target="_blank" rel="noopener" onclick="_fuAt=0" style="padding:8px 12px;border-radius:8px;background:#2b7a78;color:#fff;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap">Look ›</a></div>'};
+}
+// FAMUSE_END
 async function kitCapAsk(content,tools,opt){
   const key=kitCapKey();
   if(!key&&opt&&opt.job&&typeof haSvcOn==="function"&&haSvcOn(opt.job)){   // CLAUDESVC: no key of their own → the shared service, for a named job only
