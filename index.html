@@ -13180,6 +13180,7 @@ function momAwayList(iso){ const out=[], dn=maDayName(iso); if(!dn) return out;
   maWeekly("mom",dn).forEach(w=>out.push(w));
   const all=calEvents(); for(const id in all){ const e=all[id]; if(!e||e.date!==iso||e.who!=="mom"||!maKidsGo(e)) continue; const w=evHeld(e); if(w) out.push({s:w[0],e:w[1],label:String(e.title||"")}); }
   if(typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s) out.push({s:_s.w[0],e:_s.w[1],label:"Sitter"}); }   // 🧑 SITLATE
+  if(typeof coopMomWins==="function") coopMomWins(iso).forEach(w=>out.push(w));   // 🏫 COOPMORE: she stays or teaches there
   return out.sort((x,y)=>x.s-y.s); }
 function momAwayWins(iso){ const out=[]; try{ momAwayList(iso).forEach(w=>{ const l=out[out.length-1]; if(l&&w.s<=l[1]) l[1]=Math.max(l[1],w.e); else out.push([w.s,w.e]); }); }catch(e){} return out; }
 function momAwayNow(){ try{ const n=new Date(), iso=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"), x=n.getHours()*60+n.getMinutes(); return momAwayWins(iso).find(w=>x>=w[0]&&x<w[1])||null; }catch(e){ return null; } }
@@ -13259,7 +13260,7 @@ function sitBack(dn,min){ try{ return (min&&sitBoardWin(dn,(typeof routineDateIS
 // start, the co-op is a WINDOW for its children: school goes on before and after it (evHoldFor carries it to every reader a held event
 // has), and coopTimedEndMin, "they start when they are back", no longer counts it. A morning co-op, or one with no "Out from" → exactly
 // as before. "No Mom-required lessons on these days" still does what its box says.
-function coopLateWin(c,ds){ if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); return dn?sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")):null; }
+function coopLateWin(c,ds){ if(typeof coopAt==="function") c=coopAt(c,ds); if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); return dn?sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")):null; }
 function coopLateWins(kid,ds){ const out=[]; try{ const m=coopsMap(); for(const id in m){ const c=m[id]; if(c&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)){ const w=coopLateWin(c,ds); if(w) out.push(w); } } }catch(e){} return out; }
 // COOPLATE_END
 function renderWeekPeek(el){
@@ -23987,7 +23988,13 @@ function kalLgRow(r,slot,kid,D,ref,re){ if(!r||D.prev) return r; if(r.c===1){ co
 // "✓ Paid" stamps paidThrough with the current cycle key, which rolls the bill
 // forward to its next due date. Monthly cycle key "YYYY-MM", yearly "YYYY".
 // dueDay clamps to short months (the 31st works in February).
+// BILLDATES_START — 📅 a bill due on certain dates (co-op dues twice a year, one class fee): bills/<id>.freq = "dates",
+// dates:["<iso>"…], paid:{<iso>:true}. The next unpaid date is what's due; all paid → it says so and never pops up again.
+function billDatesNext(b){ return (Array.isArray(b.dates)?b.dates:Object.values(b.dates||{})).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!(b.paid||{})[d]).sort()[0]||""; }
+function billDatesPaid(id,b){ const d=billDatesNext(b); if(!d) return; (b.paid=b.paid||{})[d]=true; try{ HA_LS.setItem('ha_bills',JSON.stringify(billsData)); }catch(e){} if(typeof db!=='undefined'&&db&&!_dryRun()) db.ref('bills/'+id+'/paid/'+d).set(true); }
+// BILLDATES_END
 function billDueInfo(b,todayIso){
+  if(b.freq==="dates"){ const d=billDatesNext(b); return {due:d||"9999-12-31",cycleKey:d}; }   // 📅 BILLDATES
   const p=todayIso.split("-").map(Number); const ty=p[0], tm=p[1];
   const pad=n=>String(n).padStart(2,"0");
   const clampDay=(yy,mm)=>Math.min(b.dueDay||1,new Date(yy,mm,0).getDate());
@@ -24001,7 +24008,7 @@ function billDueInfo(b,todayIso){
   return {due:cy+"-"+pad(cm)+"-"+pad(clampDay(cy,cm)),cycleKey:cy+"-"+pad(cm)};
 }
 function billState(b,todayIso){
-  const info=billDueInfo(b,todayIso);
+  const info=billDueInfo(b,todayIso); if(b.freq==="dates"&&!info.cycleKey) return {due:info.due,cycleKey:"",days:99999,state:"paid"};   // 📅 BILLDATES
   const days=Math.round((gwParseDate(info.due)-gwParseDate(todayIso))/86400000);
   const lead=(b.lead!=null)?b.lead:5;
   const state=days<0?"overdue":(days===0?"due":(days<=lead?"soon":"later"));
@@ -24009,9 +24016,10 @@ function billState(b,todayIso){
 }
 function billMarkPaid(id){
   const b=billsData[id]; if(!b) return;
+  if(b.freq==="dates") billDatesPaid(id,b); else {   // 📅 BILLDATES
   b.paidThrough=billDueInfo(b,_todayStr()).cycleKey;
   try{HA_LS.setItem('ha_bills',JSON.stringify(billsData));}catch(e){}
-  if(typeof db!=='undefined'&&db) db.ref('bills/'+id+'/paidThrough').set(b.paidThrough);
+  if(typeof db!=='undefined'&&db) db.ref('bills/'+id+'/paidThrough').set(b.paidThrough); }
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
   mwToast('💳 '+(b.name||'Bill')+' marked paid');
 }
@@ -24039,6 +24047,7 @@ function billDel(id){
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
 }
 function billDueLabel(st){
+  if(st.state==="paid") return "✓ all paid";   // 📅 BILLDATES
   const d=gwParseDate(st.due);
   const nice=d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
   if(st.state==="overdue") return nice+" — "+(-st.days)+"d overdue";
@@ -24202,7 +24211,7 @@ function mdCardBills(iso){
         +'<span style="flex:1;font-size:13px;font-weight:700">'+esc(b.name)+(b.amt?' <span style="color:#6b6560;font-weight:600">· '+esc(b.amt)+'</span>':'')
         +(b.freq==="yearly"?' <span style="font-size:9px;font-weight:800;color:#6b7280;text-transform:uppercase">yearly</span>':'')+'</span>'
         +'<span style="font-size:11px;font-weight:800;color:'+c[0]+';white-space:nowrap">'+billDueLabel(st)+'</span>'
-        +'<button onclick="billMarkPaid(\''+id+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid #16a34a;background:#fff;color:#15803d;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Paid</button>'
+        +(st.state==="paid"?'':'<button onclick="billMarkPaid(\''+id+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid #16a34a;background:#fff;color:#15803d;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Paid</button>')
         +'<button onclick="billDel(\''+id+'\')" style="border:none;background:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px 4px">✕</button></div>';
     });
     if(!ids.length) h+='<div style="font-size:12px;color:var(--muted);margin-bottom:8px">No bills yet — add the usuals below and they\'ll pop into 🔴 NOW when due.</div>';
@@ -34223,6 +34232,7 @@ function budBillsMonth(iso){
   const ym=iso.slice(0,7), yy=iso.slice(0,4), mm=+iso.slice(5,7), B=(typeof billsData!=="undefined"&&billsData)||{};
   const r={n:0,nDue:0,nPaid:0,due:0,paid:0,noAmt:0,all:0};
   Object.keys(B).forEach(id=>{ const b=B[id]; if(!b||!b.name) return; r.all++;
+    if(b.freq==="dates"){ const D=(Array.isArray(b.dates)?b.dates:Object.values(b.dates||{})).filter(d=>String(d).slice(0,7)===ym), m=_budAmt(b.amt); D.forEach(d=>{ r.n++; if(!m) r.noAmt++; if((b.paid||{})[d]){ r.nPaid++; r.paid+=m; } else { r.nDue++; r.due+=m; } }); return; }   // 📅 BILLDATES
     const yearly=b.freq==="yearly"; if(yearly&&(+b.dueMonth||1)!==mm) return;
     const paid=!!b.paidThrough&&String(b.paidThrough)>=(yearly?yy:ym), a=_budAmt(b.amt);
     if(!a) r.noAmt++;
@@ -52592,9 +52602,33 @@ function coopFullDayFor(kid,ds){
   for(const id in m){ const c=m[id]; if(c&&c.mode==="fullDay"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)) return c.name||"Co-op"; }
   return null;
 }
+// COOPMORE_START — 🏫 what else goes with a co-op day (Adrienne 2026-12-27: "Mom teaching or helping there, supplies or lunch to pack, dues, and
+// make-up days. all could be useful", "adjust dates", "a snack thats not shared"). All optional on calendar/coops/<id>; missing = as before.
+//   role:"stay"|"teach"  Mom is there too: those hours are hers (MOMAWAY), and a child at home keeps working on their own
+//   bring:{all:"<lines>", extra:{<kid>|mom:"<lines>"}}  the app's own boxes: "Before we leave" that morning, "Tonight, for tomorrow" the night before
+//   classes:{<kid>:"Art, Nature study"}  said on that card    at:{<iso>:{start,end}}  other hours on one date
+//   goDone/<iso>/<who>/<key>  a tick, one targeted write. Dues are bills with dates (BILLDATES), made by the set-up.
+const COOP_MORE=["role","bring","classes","at","moved","skip","goDone"];
+function coopKeep(was,obj){ if(was) COOP_MORE.forEach(k=>{ if(was[k]!=null&&obj[k]===undefined) obj[k]=was[k]; }); const f=coopForm||{}; if(f.role!==undefined){ if(f.role) obj.role=f.role; else delete obj.role; } if(f.bring!==undefined){ const b=Object.assign({},obj.bring), l=evGoLines(f.bring).join("\n"); if(l) b.all=l; else delete b.all; if(b.all||b.extra) obj.bring=b; else delete obj.bring; } return obj; }
+function coopAt(c,ds){ const h=c&&c.at&&c.at[ds]; return (h&&h.start&&h.end)?Object.assign({},c,{start:h.start,end:h.end}):c; }
+function coopMomWins(iso){ const out=[], m=coopsMap(); for(const id in m){ if(!m[id]||!(m[id].role==="stay"||m[id].role==="teach")||!_coopHasDate(m[id],iso)) continue; const c=coopAt(m[id],iso), a=evMin(c.start), b=evMin(c.end); if(a!=null&&b>a) out.push({s:a,e:b,label:c.name||"Co-op"}); } return out; }
+function coopEvs(iso,who){ const out=[], m=coopsMap(); if(iso) for(const id in m){ if(!m[id]||!m[id].bring||!/^[\w-]{1,40}$/.test(id)||!_coopHasDate(m[id],iso)) continue; const c=coopAt(m[id],iso), b=c.bring, x=b.extra||{};
+    const e={id:"coop__"+id+"__"+iso,title:(c.name||"Co-op")+(((c.classes||{})[who])?" · "+c.classes[who]:""),emoji:"🏫",time:c.start||"",who:"family",go:{all:b.all||"",who:(c.kids||[]).join(","),extra:x},goDone:(c.goDone||{})[iso]||{}};
+    if(who==="mom"){ e.go={all:"",who:"",adults:"mom",extra:x}; } out.push(e); } return out; }
+function coopGoTick(eid,who,key){ const q=String(eid).split("__"), c=coopsMap()[q[1]], iso=q[2]; if(!c||!_evGoPerson(who)) return; const e=coopEvs(iso,who).find(x=>x.id===eid); if(!e||!evGoList(e,who).some(l=>evGoKey(l)===key)) return;
+  const D=c.goDone=c.goDone||{}, d=D[iso]=D[iso]||{}, w=d[who]=d[who]||{}, now=!w[key], p="calendar/coops/"+q[1]+"/goDone/"+iso+"/"+who+"/"+key; if(now) w[key]=true; else delete w[key]; if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); } renderAll(); }
+function coopGoHTML(iso,who,night){ return coopEvs(iso,who).map(e=>{ const L=evGoList(e,who); if(!L.length) return ''; const d=L.filter(l=>evGoIsDone(e,who,l)).length, all=d===L.length, t=evMin(e.time);
+  return '<div class="ev-go'+(night?' ev-night':'')+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(night?(all?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow'):(all?'✅ Ready to go!':'🚪 Before we leave'))+'</span><span class="ev-go-for">🏫 '+esc(e.title)+(t!=null?' · '+fromMin(t):'')+'</span><b>'+d+'/'+L.length+'</b></div>'+
+    L.map(l=>{ const on=evGoIsDone(e,who,l); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+who+'\',\''+evGoKey(l)+'\')">'+(on?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }).join(''); }
+// the events' own three doors, with the co-op's boxes joined on (a family with none: the very same page)
+if(typeof evGoHTML==="function"&&typeof evNightHTML==="function"&&typeof evGoTick==="function"){ const g0=evGoHTML, n0=evNightHTML, t0=evGoTick; evGoHTML=function(iso,k){ return coopGoHTML(iso,k)+g0(iso,k); }; evNightHTML=function(iso,k){ return coopGoHTML(evNightNext(iso),k,true)+n0(iso,k); }; evGoTick=function(id,k,key){ return /^coop__/.test(id)?coopGoTick(id,k,key):t0(id,k,key); }; }
+function coopMoreForm(f){ const c=coopsMap()[coopEditId]||{}, role=f.role!==undefined?f.role:(c.role||""), br=f.bring!==undefined?f.bring:((c.bring||{}).all||""), lab=t=>'<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">'+t+'</div>';
+  return lab("Where are you that day?")+'<select onchange="coopSet(\'role\',this.value)" style="width:100%;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:10px;background:#fff">'+[["","At home"],["stay","I stay and help"],["teach","I teach there"]].map(o=>'<option value="'+o[0]+'"'+(o[0]===role?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    lab("What to pack, commas between")+'<input type="text" value="'+esc(evGoLines(br).join(", "))+'" oninput="coopSet(\'bring\',this.value)" placeholder="Lunch, Their own snack, Art supplies" maxlength="300" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif;margin-bottom:4px"><div style="font-size:10px;color:var(--muted);margin-bottom:12px">Each child gets boxes to tick the night before and before you leave.</div>'; }
+// COOPMORE_END
 function coopTimedEndMin(kid,ds){
   const m=coopsMap(); let mx=0;
-  for(const id in m){ const c=m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
+  for(const id in m){ const c=typeof coopAt==="function"?coopAt(m[id],ds):m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
   return mx;
 }
 // Raise each kid's earliest start on `ds` to their timed co-op end. ONE source of truth for
@@ -52608,7 +52642,7 @@ function coopApplyStart(kidStart,ds,kids){
   list.forEach(function(kid){ const ce=coopTimedEndMin(kid,ds); if(ce>0) kidStart[kid]=Math.max(kidStart[kid]||0,ce); });
   return kidStart;
 }
-function coopsOnDate(ds){ const out=[]; const m=coopsMap(); for(const id in m){ if(_coopHasDate(m[id],ds)) out.push(m[id]); } return out; }
+function coopsOnDate(ds){ const out=[]; const m=coopsMap(); for(const id in m){ if(_coopHasDate(m[id],ds)){ const c=typeof coopAt==="function"?coopAt(m[id],ds):m[id]; out.push(c===m[id]?c:Object.assign(c,{id:id})); } } return out; }   // 🏫 COOPMORE: that date's own hours
 // "No Mom-required lessons" co-op option (calendar/coops/{id}.noMomBase): a subject flagged Mom
 // Required has no BASE slot on that co-op's dates for its kids — the plan's own slot vanishes and
 // the cursor serves that lesson on the next slot. Everything else on the day stays: may-need-Mom,
@@ -52847,6 +52881,7 @@ function coopSave(){
   if(coopForm.mode==="timed"){ obj.start=to12h(coopForm.start); obj.end=to12h(coopForm.end); }
   obj.noMomBase=coopForm.noMomBase!==false;   // stored explicitly: false is the only way to turn the natural default off
   const _prev=coopsMap()[coopEditId]||null;   // 🏫 COOPWEEKDAYS: what the dates / kids were before this save
+  if(typeof coopKeep==="function") coopKeep(_prev,obj);   // 🏫 COOPMORE: what the form doesn't show stays
   db.ref("calendar/coops/"+id).set(obj);
   calendarData.coops=calendarData.coops||{}; calendarData.coops[id]=obj;   // optimistic local
   // 🏫 COOPWEEKDAYS: a changed date list or kid list changes which weeks have a co-op → re-lay noCoopDays subjects
@@ -52899,6 +52934,7 @@ function renderCoopForm(){
   if(f.mode==="timed"){
     h+='<label style="display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;font-size:12px;cursor:pointer"><input type="checkbox" '+(f.noMomBase!==false?'checked':'')+' onchange="coopSet(\'noMomBase\',this.checked)" style="margin-top:2px"><span><b>No Mom-required lessons on these days</b><br><span style="font-size:10px;color:var(--muted)">Subjects marked Mom Required skip their planned slot here (the lesson moves to the next one). Independent, May-need-Mom, notebooks, drills, make-ups and catch-up still run after \u201cBack by.\u201d</span></span></label>';
   }
+  if(typeof coopMoreForm==="function") h+=coopMoreForm(f);   // 🏫 COOPMORE
   h+='<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Dates</div>';
   h+='<label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;border:none;background:#7c3aed;color:#fff;font-size:12px;font-weight:800;cursor:pointer;margin-bottom:8px">\u{1F4F8} Scan schedule photo<input type="file" accept="image/*" multiple style="display:none" onchange="coopScanSchedule(this)"></label>';
   if(coopScanStatus) h+='<div style="font-size:11px;margin:0 0 8px;color:'+((coopScanStatus[0]==="❌"||coopScanStatus[0]==="⚠")?"#b5394a":"#6d28d9")+'">'+esc(coopScanStatus)+'</div>';
@@ -54386,7 +54422,7 @@ function onecalBreakActs(b,kidMode){
 }
 function onecalCoopActs(c,kidMode){
   if(kidMode||!onecalMom()||!c) return '';
-  const m=coopsMap(); const id=Object.keys(m).find(function(k){ return m[k]===c; }); if(!id) return '';
+  const m=coopsMap(); const id=Object.keys(m).find(function(k){ return m[k]===c||(!!c.id&&c.id===k); }); if(!id) return '';
   return '<button class="act" style="background:#fdf2f8;color:#9d174d" onclick="onecalS();coopStartEdit(\''+esc(id)+'\')">✎</button>';
 }
 // "＋ Add to this day" → the six choices; a co-op date and a kid off ask one more question in the same row.
