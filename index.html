@@ -80018,7 +80018,8 @@ nbLadderCtx=function(kid){
   return Object.keys(out).length?out:null;
 };
 // The word of the day and the language questions of the 4th and 6th grade steps are the boys' own two lists. A child whose list was in use
-// goes on after the last one it printed: { week, lv, from } as the step's own saved place, until the first ready-made week saves its own.
+// goes on after the last one it printed: { week, lv, from } as the step's own saved place, until the first ready-made week saves its own. The week is always one before
+// this one: with this very week's number the notebook would take it for a second print of a week that asked nothing.
 // Their two thinking lists (the verbal questions, the number patterns) are not in the steps, so for them the 4th or 6th grade step IS their
 // own list, with the step's own questions after it: the test practice goes on question by question, and none of theirs is lost.
 const NBREADY_LISTS={words:["wordBank","words"],language:["convBank","items"],reasoning:["cogatBank","items"],number:["quantBank","items"]};
@@ -80037,7 +80038,7 @@ function nbReadyPlace(kid,kind){
   const m=NBREADY_LISTS[kind]; if(!m) return null; const b=(((notebookSettings||{})[kid])||{})[m[0]], c=b&&b.cursor, t=nbLadderTrack(kind,kid); if(!c||!t||!t.levels) return null;
   const src=b[m[1]]||b.words||b.items||{}, list=Object.keys(src).map(function(id){ return Object.assign({id:id},src[id]); }).filter(function(e){ return e&&(e.word||e.text); }).sort(function(x,y){ return (x.o||0)-(y.o||0); });
   if(!list.length) return null; const say=function(e){ return [e.word||e.text].concat(Array.isArray(e.c)?e.c:[]).join("|").replace(/\s+/g," ").trim().toLowerCase(); }, i=(((parseInt(c.day,10)||1)-1+(c.adv==null?5:parseInt(c.adv,10)||0))%list.length), next=say(list[i]);
-  for(const lv of Object.keys(t.levels)){ const L=t.levels[lv], items=Array.isArray(L.items)?L.items:Object.keys(L.items||{}).map(function(id){ return L.items[id]; }).sort(function(x,y){ return (x.o||0)-(y.o||0); }), at=items.findIndex(function(x){ return x&&x.text&&say({text:x.text,c:x.c})===next; }); if(at>=0) return {week:Math.max(1,(parseInt(c.week,10)||1)),lv:lv,from:at,adv:0,hop:1}; }
+  for(const lv of Object.keys(t.levels)){ const L=t.levels[lv], items=Array.isArray(L.items)?L.items:Object.keys(L.items||{}).map(function(id){ return L.items[id]; }).sort(function(x,y){ return (x.o||0)-(y.o||0); }), at=items.findIndex(function(x){ return x&&x.text&&say({text:x.text,c:x.c})===next; }); if(at>=0) return {week:Math.max(1,Math.min(parseInt(c.week,10)||1,nbTargetWkNum()-1)),lv:lv,from:at,adv:0,hop:1}; }
   return null;
 }
 const nbReadyState0=nbLadderState;
