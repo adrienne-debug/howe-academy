@@ -4124,3 +4124,13 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
 - It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
 - Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
 
+
+## ONESETUP + setup.js — one set-up for school and home, and "Something changed?" (2026-12-27)
+- `index.html` ONESETUP is the door only: the row on Mom's Day, the next-part card, "Something changed?" (`wvChgHtml`). Every screen and write is in
+  `setup.js` (lazy, `wvOpen(part)`). `_wv` is the draft; it is kept on the device for 14 days and nothing is written until Save.
+- Blocks in `setup.js`: WVBOOK (how long a book takes), WVPROG (one program, many subjects), WVLIFE (each child's week, when Mom is busy),
+  WVCOOP (days off, co-ops), WVHOME (getting ready, stars, laundry, Dad, turns), WVFOOD (foods to leave out), WVCHG (something changed).
+- Set-up writes only what the app already reads. Its own leaves are `settings/setup/plan/*`; `calendar/vacations/<id>.open` = a break with no end picked
+  (28 days are held, the Mom's Day card asks in the last week); `curriculum/subjects/<kid>/<key>.after` = the book this one followed.
+- A changed book is a new class with the old one's settings. The old one is paused, never deleted.
+- Tests: `test_one_setup`, `test_book_length`, `test_set_program`, `test_own_week`, `test_coop_setup`, `test_home_setup`, `test_something_changed`.
