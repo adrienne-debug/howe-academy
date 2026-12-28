@@ -2,6 +2,8 @@
 /*
  * tools/gen_skill_ladders.js — builds ladders/word_of_day.json and ladders/language.json (NBSKILL, 2026-12-13) from the two
  * boys' banks in the repo root, so any child can climb them:
+ *   g1, g2 = new for the Language ladder only (ladders/src/g1_conv_bank.json, g2_conv_bank.json — 1st and 2nd grade, TESTPREP
+ *        2026-12-27, her "Build test prep": the level that was missing below 3rd; every question written for this ladder)
  *   g3 = new for this ladder (ladders/src/g3_word_bank.json, ladders/src/g3_conv_bank.json — 3rd grade, slice 3: one below)
  *   g4 = Ellis's banks  (ellis_word_bank.json, ellis_conv_bank.json — 4th grade, Iowa Level 10)
  *   g5 = new for this ladder (ladders/src/g5_word_bank.json, ladders/src/g5_conv_bank.json — 5th grade, slice 2: the gap)
@@ -27,6 +29,8 @@ const ROOT = path.join(__dirname, "..");
 const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
 const byO = o => Object.keys(o).map(id => Object.assign({ src: id }, o[id])).sort((a, b) => (a.o || 0) - (b.o || 0));
 const LEVELS = [
+  { lv: "g1", label: "1st grade", conv: "ladders/src/g1_conv_bank.json" },   // TESTPREP (2026-12-27): new, Language only — three choices, a grown-up may read it aloud
+  { lv: "g2", label: "2nd grade", conv: "ladders/src/g2_conv_bank.json" },   // TESTPREP (2026-12-27): new, Language only — three choices and "(No mistake)"
   { lv: "g3", label: "3rd grade", words: "ladders/src/g3_word_bank.json", conv: "ladders/src/g3_conv_bank.json" },   // slice 3 (2026-12-13): new, one rung below
   { lv: "g4", label: "4th grade", words: "ellis_word_bank.json", conv: "ellis_conv_bank.json", convStart: "c061" },
   { lv: "g5", label: "5th grade", words: "ladders/src/g5_word_bank.json", conv: "ladders/src/g5_conv_bank.json" },   // slice 2 (2026-12-13): new, written to sit between the two
@@ -52,8 +56,10 @@ function convItem(c, i, lv) {
 function build(kind) {
   const out = { ladder: kind === "words" ? "Word of the day" : "Language — spelling, capitals and usage",
     version: 1, made: "2026-12-13", note: "Built by tools/gen_skill_ladders.js from the 4th-grade and 6th-grade daily banks beside the app and the 3rd, 5th and 7th–8th-grade banks in ladders/src (src = the bank item it came from). Do not edit by hand.",
-    order: LEVELS.map(l => l.lv), levels: {} };
+    order: [], levels: {} };
   LEVELS.forEach(lv => {
+    if (!(kind === "words" ? lv.words : lv.conv)) return;   // TESTPREP: a rung only one of the two ladders has (1st and 2nd grade: Language only)
+    out.order.push(lv.lv);
     const list = byO(read(kind === "words" ? lv.words : lv.conv)), items = {};
     list.forEach((x, i) => {
       const it = kind === "words" ? wordItem(x, i, lv) : convItem(x, i, lv);
