@@ -1925,3 +1925,18 @@ should always be something that happens").
 - Not touched: Iowa, CogAT, language and word-of-the-day boxes and the ladders. They read question banks.
 - Can't come back on paper yet: decks with no page in a child's notebook, and cards that need their picture.
 - Tests: `test_miss_back.js`. Older tests take it out with `test_fixtures/miss_back_out.js`.
+
+## LNSELFCHECK
+☑ The 6th-grade notebook's Skill self-check lists every subject of the day (Adrienne, 2026-12-28: "it's kind of pointless that it
+doesn't have … all his subjects on the bottom at the subject thing. So either we take it out or we find a way to fit everything in").
+
+- One block right before `generateLincoln`. It wraps `lnDailyPage` and `lnEndOfWeekPage`; the templates are unchanged.
+- Before: `lnSkillSubjects` counted only cards with a paper picture and kept the week's six most common, the same on every day.
+- Daily page: the names in "Today's subjects", same order, in three short columns across the page. The close's three cards (how
+  school felt, look back on today, grateful) stand side by side above it. Spare room turns into lines to write on.
+- End of week page: every subject of the week once.
+- Row height goes 30, 26, 22, 18, 15px as the day fills, and 4px less on a day with the pages-to-do strip.
+- LOOKBACK still finds the grateful lines (their markup is unchanged).
+- Seen in a real browser: up to 20 subjects, and 16 with the strip and the look back box over 36 weeks. Nothing cut.
+- The ready-made notebooks' End of week check still stops at 6 (1st–2nd) or 8 subjects (`lbWkSkills`); not changed here.
+- Tests: `test_ln_selfcheck.js`. Older tests take it out with `test_fixtures/ln_selfcheck_out.js`.
