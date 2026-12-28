@@ -26140,7 +26140,8 @@ function renderMomsDay(el){
       .filter(it=>it&&(it.zone==="produce"||((it.zone==="fridge"||it.zone==="counter")&&typeof grIsProduceName==="function"&&grIsProduceName(it.name)))&&panStatus(it,iso)==="aging")
       .map(it=>it.name).sort();
     if(soon.length){
-      h+='<div style="background:linear-gradient(135deg,#f0fdf4,#fff);border:1.5px solid #16a34a;border-radius:12px;padding:10px 14px;font-size:13px"><b style="color:#166534">🥬 Use soon:</b> '+soon.map(esc).join(' · ')+'</div>';
+      if(typeof ckbDress==="function") h+='<div class="ckb ckb-card" style="padding:12px 18px"><div class="ckb-eb q" style="margin-bottom:2px">Use soon</div>'+soon.map(esc).join(", ")+'</div>';   // COOKBOOK
+      else h+='<div style="background:linear-gradient(135deg,#f0fdf4,#fff);border:1.5px solid #16a34a;border-radius:12px;padding:10px 14px;font-size:13px"><b style="color:#166534">🥬 Use soon:</b> '+soon.map(esc).join(' · ')+'</div>';
     }
   }catch(e){}
 
@@ -26362,7 +26363,7 @@ function kitPrepEarlier(meal,slot){   // minutes to take off this recipe's step 
 //   "Use slow cookers properly to avoid foodborne illness"). 8 hours for a noon lunch → midnight; 9 → 11 PM; 6 or less → the same morning, no warm.
 //   7 hours would mean 1 AM, so it says midnight and set it for 8. The step is a night-before one, but Now holds it until 9 PM (or an hour ahead):
 //   raw food should not sit out in the pot. Thawing moves a day earlier with it. Suppers are untouched, and so is every recipe: nothing is written.
-const KIT_WARM_MAX=240, KIT_CROCK_NOTE="Done in time to sit on warm no more than 4 hours. If your crock pot doesn't switch to warm by itself, cook it in the evening, put it in the fridge, and heat it on the stove at lunch.";
+const KIT_WARM_MAX=240, KIT_CROCK_NOTE="Then it is on warm no more than 4 hours. If yours doesn't switch to warm by itself, cook it in the evening, put it in the fridge, and heat it on the stove at lunch.";
 function kitCrockCook(meal){   // → {set:"low"|"high"|"", mins} or null
   if(!meal||typeof kitPace!=="function") return null; const pc=kitPace(meal); if(!pc||!pc.out) return null;
   const t=[meal.steps].concat((meal.prep||[]).map(x=>x&&x.label)).join("\n").toLowerCase().replace(/½/g,".5"), N="(\\d+(?:\\.\\d+)?)(?:\\s*(?:-|–|to|or)\\s*(\\d+(?:\\.\\d+)?))?\\s*(?:h|hr|hrs|hours?)\\b";
@@ -26378,7 +26379,7 @@ function kitClockSay(min){ const m=(min+1440)%1440; return m===0?"midnight":kitW
 function kitCrockSteps(meal,slot,c){   // the recipe's steps for that meal of the day → [{idx, when, label, night, nbAt, note}]
   const P=(meal.prep||[]), go=P.findIndex(s=>s&&kitWhenMin(s.when)!=null&&/crock|slow.?cook|\bstart\b|\blow\b|\bhigh\b/i.test(s.label||"")), T=go>=0?kitWhenMin(P[go].when):480, eat=KIT_SLOT_AT[slot], out=[];
   const hh=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"), h=String(Math.round(c.hours*10)/10), set=(c.set?" on "+c.set:""), nbAt=Math.min(1260,1440+c.at-60);
-  const lab=c.night?"Start the crock pot"+set+" at "+kitClockSay(c.at)+", set for "+h+" hours":"Start the crock pot"+set+", "+h+" hours", row=i=>c.night?{idx:i,when:"nb",label:lab,night:true,nbAt:nbAt,note:(c.more?"The recipe says less time; the extra time on low keeps it from sitting on warm too long. ":"")+KIT_CROCK_NOTE}:{idx:i,when:hh(c.at),label:lab};
+  const lab=c.night?"Start the crock pot"+set+" at "+kitClockSay(c.at)+", set for "+h+" hours":"Start the crock pot"+set+", "+h+" hours", row=i=>c.night?{idx:i,when:"nb",label:lab,night:true,nbAt:nbAt,note:(c.more?"Longer than the recipe says, so it can start at bedtime. ":"")+KIT_CROCK_NOTE}:{idx:i,when:hh(c.at),label:lab};
   if(go<0) out.push(row("cp"));
   P.forEach((s,i)=>{ if(!s) return; const m=kitWhenMin(s.when); if(i===go) return out.push(row(i)); if(m==null){ if(c.night&&/thaw|defrost|fridge/i.test(s.label||"")) return; return out.push({idx:i,when:s.when,label:s.label||""}); }   // its thaw step is a day too late now: kitThawDue says it
     if(m<T||(m===T&&i<go)) return out.push(c.night?{idx:i,when:"nb",label:s.label||""}:{idx:i,when:hh(Math.max(360,c.at-(T-m))),label:s.label||""}); out.push({idx:i,when:hh(Math.max(Math.max(0,c.at),m>eat+60?m-(1080-eat):m)),label:s.label||""}); });
@@ -33714,6 +33715,7 @@ const CKB_I={ // line icons, 24 box, drawn for this
  check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>', cart:'<path d="M3 5h3l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.200"/><circle cx="17" cy="19" r="1.200"/>', trash:'<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>', swap:'<path d="M4 9h14l-3-3M20 15H6l3 3"/>', pen:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>', photo:'<rect x="3.500" y="7" width="17" height="12.500" rx="2"/><path d="M8.500 7l1.300-2.500h4.400L15.500 7"/><circle cx="12" cy="13" r="3.200"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', heart:'<path d="M12 19.500S4.500 15 4.500 9.500A3.900 3.900 0 0 1 12 7.800a3.900 3.900 0 0 1 7.500 1.700c0 5.500-7.500 10-7.500 10z"/>', smile:'<circle cx="12" cy="12" r="8"/><path d="M8.500 14a4.300 4.300 0 0 0 7 0M9.300 9.700v.1M14.700 9.700v.1"/>', no:'<circle cx="12" cy="12" r="8"/><path d="M6.500 6.500l11 11"/>', print:'<path d="M7 9V4h10v5M7 17H4.500V9.500h15V17H17M7 14h10v6H7z"/>'};
 function ckbI(n,s){ return '<svg width="'+(s||20)+'" height="'+(s||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">'+(CKB_I[n]||"")+'</svg>'; }
 function ckbQ(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'")); }   // inside onclick="f('…')"
+function ckbY(){ return typeof window!=="undefined"?(window.pageYOffset||0):0; }
 function ckbWide(){ try{ return window.innerWidth>=1000; }catch(e){ return false; } }
 function ckbCan(){ return typeof kitEatGate==="function"&&kitEatGate(); }
 function ckbMom(){ return typeof momHere==="function"&&momHere(); }
@@ -33739,8 +33741,11 @@ function ckbStyle(st,tag){
     else if(k==="font-weight"){ if(/^([789]00|bold)$/.test(v)) v=bar?"500":"600"; }
     else if(k==="font-size"){ const n=parseFloat(v); if(/px/.test(v)){ if(bar) v="19px"; else if(field) v="16px"; else if(n<13) v=(n<11.5?12.5:13.5)+"px"; else if(n<15) v="15px"; } }
     else if(k==="font-family"&&bar) return; else v=hue(v,ckbInkOf); o.push(k+":"+v); });
+  const fs=parseFloat((D.find(d=>d[0]==="font-size")||[])[1])||0, fw=(D.find(d=>d[0]==="font-weight")||[])[1]||"";   // a pop-up's own title → the serif
+  if(!bar&&/^(div|b)$/.test(tag)&&fs>=15.5&&fs<30&&/^[89]00$/.test(fw)&&!/min-width|text-align:\s*center|cursor/.test(st)) return (_ckbStyC[key]=o.filter(x=>!/^font-(size|weight|family)/.test(x)).concat("font-family:'Fraunces',serif","font-weight:500","font-size:20px","line-height:1.25").join(";"));
   if(bar) o.push("font-family:'Fraunces',serif","border-bottom:1px solid #E4DDD1");
   if(tag==="button"&&!/height/.test(st)&&!D.some(d=>d[0]==="width"&&/px/.test(d[1]))) o.push("min-height:44px");
+  if(tag==="label"&&/cursor:\s*pointer/.test(st)&&/border:/.test(st)) o.push("min-height:44px","display:inline-flex","align-items:center");
   if((tag==="button"||tag==="span")&&/cursor:\s*pointer/.test(st)&&/border:/.test(st)&&tag==="span") o.push("min-height:36px","display:inline-flex","align-items:center");
   return (_ckbStyC[key]=o.join(";"));
 }
@@ -33778,8 +33783,8 @@ function ckbKitchenRow(active){
 }
 const CKB_FROM={plan:1,dad:1,grocery:1,prep:1};
 function ckbOpenRecipe(mid){   // before a recipe opens: remember the list, the page and the spot it was opened from
-  if(mpSubView==="meals"){ if(!kitView) ckbBack={page:ckbPage,y:(window.pageYOffset||0)}; } else ckbBack=(typeof tab!=="undefined"&&tab==="moms-plan"&&CKB_FROM[mpSubView])?{sub:mpSubView,y:(window.pageYOffset||0)}:null; ckbPage="recipes"; }
-function ckbCloseRecipe(){ const b=ckbBack; ckbBack=null; kitView=null; if(b&&b.sub) mpGoto(b.sub); else { if(b) ckbPage=b.page; ckbDraw(); } if(b&&window.scrollTo) try{ window.scrollTo(0,b.y); }catch(e){} }
+  if(mpSubView==="meals"){ if(!kitView) ckbBack={page:ckbPage,y:ckbY()}; } else ckbBack=(typeof tab!=="undefined"&&tab==="moms-plan"&&CKB_FROM[mpSubView])?{sub:mpSubView,y:ckbY()}:null; ckbPage="recipes"; }
+function ckbCloseRecipe(){ const b=ckbBack; ckbBack=null; kitView=null; if(b&&b.sub) mpGoto(b.sub); else { if(b) ckbPage=b.page; ckbDraw(); } if(b&&typeof window!=="undefined"&&window.scrollTo) try{ window.scrollTo(0,b.y); }catch(e){} }
 function ckbBackSay(){ const b=ckbBack; if(b&&b.sub) return ({plan:typeof haDay==="function"?haDay():"Mom's Day",dad:"Dad's Day",grocery:"Shopping",prep:"Prep"})[b.sub]; if(b&&b.page==="menu") return "This week"; if(b&&b.page==="pantry") return "Pantry"; const g=ckbGroups().find(x=>x[0]===ckbGrp); return g?g[1]:"Recipes"; }
 function ckbKitchen(el){   // Menu · Recipes · Pantry, one recipe, and the editor: all mpSubView "meals"
   const ed=ckbPage==="recipes"&&kitEditId, rec=ckbPage==="recipes"&&!kitEditId&&kitView&&kitMeals[kitView];
@@ -33790,7 +33795,7 @@ function ckbPageHTML(inner,wideInner){ return '<div class="ckb">'+(wideInner?'<d
 function ckbMoreBtn(p){ return '<button class="ckb-ic" aria-label="More" onclick="ckbMore(\''+p+'\')">'+ckbI("more",22)+'</button>'; }
 function ckbPop(h,key){ grPop('<div data-pop="'+esc(key||"")+'"></div>'+h); }
 function ckbPopRow(l,on,sub,red){ return '<button class="ckb-row" onclick="grPopClose();'+on+'"><span class="p"'+(red?' style="color:#A4532B"':'')+'>'+l+(sub?'<span class="ckb-mut" style="display:block">'+sub+'</span>':'')+'</span></button>'; }
-function ckbSetPanel(p){ ckbPanel=ckbPanel===p?"":p; ckbDraw(); try{ const e=document.getElementById("ckb-panel"); if(e&&e.scrollIntoView&&e.getBoundingClientRect().top<120) window.scrollTo(0,Math.max(0,(window.pageYOffset||0)+e.getBoundingClientRect().top-190)); }catch(e){} }
+function ckbSetPanel(p){ ckbPanel=ckbPanel===p?"":p; ckbDraw(); try{ const e=document.getElementById("ckb-panel"); if(e&&e.scrollIntoView&&e.getBoundingClientRect().top<120) window.scrollTo(0,Math.max(0,ckbY()+e.getBoundingClientRect().top-190)); }catch(e){} }
 function ckbPanelHTML(title,body,close){ return '<div class="ckb-panel" id="ckb-panel"><div class="ckb-top"><h3>'+title+'</h3><button class="ckb-lk" onclick="'+(close||"ckbSetPanel('')")+'">Close</button></div>'+body+'</div>'; }
 function ckbUnbox(h){ return ckbDress(h).replace(/^<div style="[^"]*"/,'<div'); }   // an older card inside a panel: the panel is its box
 function ckbMore(p){
@@ -33932,7 +33937,7 @@ function ckbRecipes(){
 function ckbFiltOff(){ kitPaceF=""; try{ kitLabFiltActive("lib").slice().forEach(t=>kitLabFiltToggle("lib",t)); }catch(e){} ckbFilt=false; ckbDraw(); }
 // ── one recipe ──
 function ckbFoldHTML(k,title,say,body){ const on=!!ckbFold[k]; return '<div><button class="ckb-row" data-ck="f'+k+'" aria-expanded="'+on+'" onclick="ckbTap(\'f'+k+'\',()=>{ ckbFold[\''+k+'\']=!ckbFold[\''+k+'\']; })"><span class="p" style="font-weight:600">'+title+'</span><span class="n" style="max-width:52%;text-align:right;flex:0 1 auto">'+say+'</span><span class="c">'+ckbI(on?"up":"down",18)+'</span></button>'+(on?'<div class="ckb-old ckb-in2">'+body+'</div>':'')+'</div>'; }
-function ckbVotes(kind,id){ const m=(kind==="meal"?kitMeals:kitUsuals)[id]||{}, R=m.ratings||{}, nm=k=>{ const x=(ROSTER_DEF||[]).find(r=>r.id===k); return x?x.name:cap(k); }, W={love:"Loves it",like:"Likes it",no:"Won't eat it"}; return KIT_RATERS.map(k=>'<button class="ckb-row s" onclick="kitRate(\''+kind+'\',\''+ckbQ(id)+'\',\''+ckbQ(k)+'\')"><span class="p">'+esc(nm(k))+'</span><span class="n'+(R[k]==="no"?' r':'')+'"'+(R[k]&&R[k]!=="no"?' style="color:#1F4A46;font-weight:600"':'')+'>'+(W[R[k]]||"No vote")+'</span></button>').join("")+'<div class="ckb-mut" style="padding-top:6px">Tap a name to change it.</div>'; }
+function ckbVotes(kind,id){ const m=(kind==="meal"?kitMeals:kitUsuals)[id]||{}, R=m.ratings||{}, nm=k=>{ const x=((typeof ROSTER_DEF!=="undefined"&&ROSTER_DEF)||[]).find(r=>r.id===k); return x?x.name:cap(k); }, W={love:"Loves it",like:"Likes it",no:"Won't eat it"}; return KIT_RATERS.map(k=>'<button class="ckb-row s" onclick="kitRate(\''+kind+'\',\''+ckbQ(id)+'\',\''+ckbQ(k)+'\')"><span class="p">'+esc(nm(k))+'</span><span class="n'+(R[k]==="no"?' r':'')+'"'+(R[k]&&R[k]!=="no"?' style="color:#1F4A46;font-weight:600"':'')+'>'+(W[R[k]]||"No vote")+'</span></button>').join("")+'<div class="ckb-mut" style="padding-top:6px">Tap a name to change it.</div>'; }
 function ckbVoteSay(m){ const R=Object.values((m&&m.ratings)||{}), n=x=>R.filter(r=>r===x).length, L=[]; if(n("love")) L.push(n("love")+" love"+(n("love")===1?"s":"")+" it"); if(n("like")) L.push(n("like")+" like"+(n("like")===1?"s":"")+" it"); if(n("no")) L.push(n("no")+" won't"); return L.join(", ")||"No votes yet"; }
 function ckbDaysOf(mid){ const t=_todayStr(), out=[]; for(let i=0;i<7;i++){ const iso=kitIsoPlus(t,i); let L=[]; try{ L=kitDayMeals(iso).filter(x=>x.mid===mid); }catch(e){} L.forEach(x=>out.push((x.slot==="d"?ckbDin():ckbCap(kitSlotWord(x.slot)))+" "+(i===0?(x.slot==="d"?"tonight":"today"):(i===1?"tomorrow":"on "+gwParseDate(iso).toLocaleDateString("en-US",{weekday:"long"}))))); } return out; }
 function ckbRecipe(mid){
@@ -34027,7 +34032,7 @@ function ckbShop(){
   if(dad) h+='<button class="ckb-lk" style="margin:-8px 0 4px -6px" onclick="grFromDad=false;mpGoto(\'dad\')">'+ckbI("back",18)+'Dad\'s Day</button>';
   h+='<div class="ckb-top" style="margin-bottom:6px"><h1>'+esc(SHOP_LIST_NAME)+'</h1><span><button class="ckb-lk" aria-pressed="'+!!grBig+'" onclick="grBigToggle()">'+(grBig?"Done shopping":"Store mode")+'</button>'+ckbMoreBtn("shop")+'</span></div>';
   try{ const t=momTipsGroceryHTML(); if(t) h+='<div class="ckb-old">'+ckbDress(t)+'</div>'; }catch(e){}
-  if(ckbPanel==="kids") h+=ckbPanelHTML("Kids who can ask",'<div class="ckb-mut" style="padding-bottom:10px">They get a "Need something from the store?" box on their day. What they ask for waits here for your OK.</div><div class="ckb-chips">'+(ROSTER_DEF||[]).map(k=>'<button class="ckb-chip" aria-pressed="'+grKidOn(k.id)+'" onclick="grKidAllow(\''+ckbQ(k.id)+'\')">'+esc(k.name)+'</button>').join("")+'</div>');
+  if(ckbPanel==="kids") h+=ckbPanelHTML("Kids who can ask",'<div class="ckb-mut" style="padding-bottom:10px">They get a "Need something from the store?" box on their day. What they ask for waits here for your OK.</div><div class="ckb-chips">'+((typeof ROSTER_DEF!=="undefined"&&ROSTER_DEF)||[]).map(k=>'<button class="ckb-chip" aria-pressed="'+grKidOn(k.id)+'" onclick="grKidAllow(\''+ckbQ(k.id)+'\')">'+esc(k.name)+'</button>').join("")+'</div>');
   if(ckbPanel==="order") h+=ckbPanelHTML("Order day",'<div class="ckb-mut" style="padding-bottom:10px">On that day your order shows on '+(typeof haDay==="function"?haDay():"Mom's Day")+': staples that are low or out, and what you buy every time.</div><select aria-label="Order day" onchange="kitSetOrderDay(this.value)" style="width:100%"><option value="">No order day</option>'+DAYS_ALL.map(d=>'<option value="'+d+'"'+(kitSettings.orderDay===d?' selected':'')+'>'+cap(d)+'</option>').join("")+'</select>');
   const R=grPendingIds(); if(R.length&&!dad||R.length) h+='<div class="ckb-note"><div class="ckb-eb" style="margin-bottom:2px">The kids asked for</div>'+R.map(id=>{ const r=grData.requests[id], q=grQtyTxt(r); return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0"><span style="flex:1;min-width:0">'+esc(r.name)+(q?", "+esc(q):"")+'<span class="ckb-mut" style="display:block">'+esc(grKidName(r.kid))+'</span></span><button class="ckb-btn" onclick="grApprove(\''+ckbQ(id)+'\')">Add</button><button class="ckb-lk" onclick="grDecline(\''+ckbQ(id)+'\')">No</button></div>'; }).join("")+'</div>';
   if(!dad&&typeof kitFreshCardHTML==="function") h+=ckbDress(kitFreshCardHTML()).replace(/^<div /,'<div class="ckb-note" ');
@@ -34069,7 +34074,7 @@ function ckbPrep(){
 function ckbDinnerCard(iso){
   const o=ckbDinnerOf(iso), can=ckbCan(), din=typeof momdayGet==="function"?momdayGet("dinner"):"", D=ckbDin(), any=o.kind!=="none"||kitPlanSlot(iso,"b")||kitPlanSlot(iso,"l")||kitPlanSlot(iso,"s"); let h='<div class="ckb ckb-card" data-ck="card">';
   h+='<div class="ckb-top"><span class="ckb-eb">Tonight\'s '+esc(D.toLowerCase())+(o.eaten?", eaten":(o.skipped?", did not happen":""))+'</span><button class="ckb-lk" style="min-height:34px" onclick="ckbGo(\'menu\')">This week</button></div>';
-  h+='<h2 style="margin:4px 0 0">'+(o.name?(o.kind==="meal"?'<span role="button" onclick="kitOpenRecipe(\''+ckbQ(o.mid)+'\')" style="cursor:pointer">'+esc(o.name)+'</span>':(o.kind==="txt"&&can?'<span role="button" onclick="kitPlanText(\''+iso+'\')" style="cursor:pointer">'+esc(ckbNo(o.name))+'</span>':esc(ckbNo(o.name)))):(din?esc(din):"Nothing planned yet"))+'</h2>';
+  h+='<h2 style="margin:4px 0 0">'+(o.name?(o.kind==="meal"?'<span role="button" onclick="kitOpenRecipe(\''+ckbQ(o.mid)+'\')" style="cursor:pointer">'+esc(o.name)+'</span>':(o.kind==="txt"&&can?'<span role="button" onclick="kitPlanText(\''+iso+'\')" style="cursor:pointer">'+esc(ckbNo(o.name))+'</span>':esc(ckbNo(o.name)))):(can?'<span role="button" onclick="kitPlanText(\''+iso+'\')" style="cursor:pointer">'+(din?esc(din):"Nothing planned yet")+'</span>':(din?esc(din):"Nothing planned yet")))+'</h2>';
   const w=o.meal?ckbWork(o.meal):""; if(w||o.sides) h+='<div class="ckb-mut" style="margin-top:6px">'+esc((o.sides?"With "+ckbNo(o.sides)+". ":"")+w)+'</div>'; if(o.kind==="meal"&&din) h+='<div class="ckb-mut" style="margin-top:4px">'+esc(din)+'</div>';
   const S=o.meal?kitPrepSteps(iso,"d"):[], lab=ckbLabelTxt(iso); [o.note?o.note+".":"",o.low?"The kids have rated this one low lately.":"",lab?lab+".":""].concat(S.map(s=>(s.done?"Done: ":ckbWhen(s)+": ")+ckbNo(s.label))).filter(Boolean).forEach(x=>{ h+='<div class="ckb-mut" style="margin-top:4px">'+esc(x)+'</div>'; });
   const B=[]; if(o.meal) B.push('<button class="ckb-btn" onclick="kitOpenRecipe(\''+ckbQ(o.mid)+'\')">Recipe</button>'); if(can&&!o.eaten&&!o.out&&(o.kind==="meal"||o.kind==="txt")) B.push('<button class="ckb-btn g" onclick="kitMarkEaten(\''+iso+'\')">We ate it</button>'); const pick=ckbSwap===iso; if(can&&!o.eaten) B.push('<button class="ckb-btn g" aria-expanded="'+pick+'" onclick="ckbCardSwap(\''+iso+'\')">'+(o.kind==="none"||o.kind==="off"?"Plan it":"Change")+'</button>');
