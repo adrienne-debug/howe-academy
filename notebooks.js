@@ -18090,7 +18090,7 @@ ${extraStrip || ""}
   //  • Daily page: the same subjects as "Today's subjects", in the same order, one row each, in three short columns across the whole
   //    page. The table had half the page's width for a name and three circles, so the wider one is shorter, not taller: 21 subjects
   //    take less height than six did. The three small cards of the close (how school felt, look back on today, grateful) stand side
-  //    by side above it, and the room that is left goes to the look back card, as lines to write on.
+  //    by side above it, and the room that is left turns into lines to write on.
   //  • End of week page: every subject of the week, each once, in the same three columns.
   //  • Nothing scheduled, or a page whose words are not the ones expected → the page as it was. Reads the week's cards only; writes
   //    nothing. The look back box (LOOKBACK) still finds the grateful lines: their markup is unchanged. Test: test_ln_selfcheck.js.
@@ -18110,18 +18110,19 @@ ${extraStrip || ""}
     return lscNames(all);
   }
   function lscTable(names) {
-    var per = Math.ceil(names.length / 3), h = per <= 5 ? 22 : (per === 6 ? 18 : 15), dot = h < 18 ? 12 : 14, cols = [];
+    var per = Math.ceil(names.length / 3), h = per <= 3 ? 30 : (per === 4 ? 26 : (per === 5 ? 22 : (per === 6 ? 18 : 15))), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
     var cell = 'flex-shrink:0;width:36px;text-align:center;', head = function (t) { return '<span style="' + cell + 'font-size:7.5px;">' + t + '</span>'; };
     var bub = '<span style="' + cell + 'display:flex;justify-content:center;"><span class="bubble" style="width:' + dot + 'px;height:' + dot + 'px;"></span></span>';
     for (var i = 0; i < 3; i++) {
       var part = names.slice(i * per, (i + 1) * per);
       cols.push(!part.length ? '<div></div>' : '<div style="min-width:0;"><div style="display:flex;align-items:center;height:16px;padding-left:8px;background:var(--green-dark);color:{{ln:whiteName}};font-weight:600;border-radius:5px 5px 0 0;"><span style="flex:1;font-size:8.5px;">Subject</span>' + head("Got it") + head("Working") + head("Help") + '</div>' +
         part.map(function (n, k) {
-          return '<div class="lsc-row" style="display:flex;align-items:center;height:' + h + 'px;padding-left:8px;border-bottom:1px solid {{ln:rule}};' + (k % 2 ? 'background:var(--green-pale);' : '') + '"><span class="lsc-name" style="flex:1;min-width:0;font-size:' + (h < 18 ? 9.5 : 10.5) + 'px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + n + '</span>' + bub + bub + bub + '</div>';
+          return '<div class="lsc-row" style="display:flex;align-items:center;height:' + h + 'px;padding-left:8px;border-bottom:1px solid {{ln:rule}};' + (k % 2 ? 'background:var(--green-pale);' : '') + '"><span class="lsc-name" style="flex:1;min-width:0;font-size:' + (h < 18 ? 9.5 : (h > 22 ? 11.5 : 10.5)) + 'px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + n + '</span>' + bub + bub + bub + '</div>';
         }).join("") + '</div>');
     }
     return '<div class="lsc-table" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;">' + cols.join("") + '</div>';
   }
+  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(transparent,transparent 18.5px,{{ln:line}} 18.5px,{{ln:line}} 20px);-webkit-print-color-adjust:exact;print-color-adjust:exact;"></div>';
   var LSC_LABEL = '<div class="slabel" style="letter-spacing:0.1em;">', LSC_OPEN = '    <div class="col2">\n\n      <div style="display:flex;flex-direction:column;gap:8px;">\n        <div class="card card-green">\n', LSC_END = '\n\n  </div>\n\n  <div class="footer">';
   function lscCloseHtml(names) {
     var face = function (f, w) { return '<div class="mood-opt" style="flex:1;min-width:0;"><div class="mood-circle sm">' + f + '</div><div class="mood-word" style="white-space:nowrap;">' + w + '</div></div>'; };
@@ -18129,17 +18130,17 @@ ${extraStrip || ""}
     return '    <div class="lsc-close" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;">\n' +
       '      <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;">\n' +
       '        <div class="card card-green" style="display:flex;flex-direction:column;">\n          ' + LSC_LABEL + 'How school felt today</div>\n' +
-      '          <div style="font-size:11.5px;font-weight:600;color:var(--green-dark);">Circle one to close:</div>\n' +
-      '          <div style="flex:1;display:flex;align-items:center;">' + face("😩", "Rough") + face("😐", "Fine") + face("😊", "Good") + face("🏆", "Crushed it") + '</div>\n        </div>\n' +
+      '          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;">\n          <div style="font-size:11.5px;font-weight:600;color:var(--green-dark);">Circle one to close:</div>\n' +
+      '          <div style="display:flex;align-items:center;">' + face("😩", "Rough") + face("😐", "Fine") + face("😊", "Good") + face("🏆", "Crushed it") + '</div>\n          </div>\n        </div>\n' +
       '        <div class="card card-plain" style="padding:6px 12px;display:flex;flex-direction:column;overflow:hidden;">\n          ' + LSC_LABEL + 'Look back on today</div>\n' +
-      '          <div class="reflection-prompt" style="margin-bottom:0;font-size:11.5px;">One thing that clicked or surprised you:</div>\n          ' + lscLines(1) + '\n' +
-      '          <div class="reflection-prompt" style="margin:4px 0 0;font-size:11.5px;">One thing to remember for tomorrow:</div>\n          ' + lscLines(1) + '\n        </div>\n' +
-      '        <div class="card card-plain" style="padding:6px 12px;display:flex;flex-direction:column;">\n          ' + LSC_LABEL + "3 things I'm grateful for today</div>\n" +
-      '          <div style="margin-top:4px;">\n' + grat(1) + grat(2) + grat(3) + '          </div>\n        </div>\n      </div>\n' +
+      '          <div class="reflection-prompt" style="margin-bottom:0;font-size:11.5px;">One thing that clicked or surprised you:</div>\n          ' + lscLines() + '\n' +
+      '          <div class="reflection-prompt" style="margin:4px 0 0;font-size:11.5px;">One thing to remember for tomorrow:</div>\n          ' + lscLines() + '\n        </div>\n' +
+      '        <div class="card card-plain" style="padding:6px 12px;display:flex;flex-direction:column;overflow:hidden;">\n          ' + LSC_LABEL + "3 things I'm grateful for today</div>\n" +
+      '          <div style="margin-top:4px;">\n' + grat(1) + grat(2) + grat(3) + '          </div>\n          ' + LSC_RULED + '\n        </div>\n      </div>\n' +
       '      <div style="flex-shrink:0;">\n        <div class="slabel">Skill self-check — now you\'ve done them, circle one for each</div>\n        ' + lscTable(names) + '\n      </div>\n    </div>';
   }
   // one line always, and as many more (20px apart) as the day leaves room for
-  function lscLines(n) { return '<div class="write-line" style="height:16px;margin:0;flex-shrink:0;"></div><div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(transparent,transparent 18.5px,{{ln:line}} 18.5px,{{ln:line}} 20px);-webkit-print-color-adjust:exact;print-color-adjust:exact;"></div>'; }
+  function lscLines() { return '<div class="write-line" style="height:16px;margin:0;flex-shrink:0;"></div>' + LSC_RULED; }
   var lscDay0 = lnDailyPage, lscEow0 = lnEndOfWeekPage;
   lnDailyPage = function (dayName, dateStr, weekNum, config, daySubjects) {
     var h = lscDay0.apply(this, arguments), names = lscNames(daySubjects), a = h.indexOf(LSC_OPEN), b = h.indexOf(LSC_END);
