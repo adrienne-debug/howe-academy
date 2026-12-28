@@ -45,7 +45,7 @@ BASE = BASE.replace(/  \/\/ NB_MP_(\w+)_START[\s\S]*?  \/\/ NB_MP_\1_END\n/g, ""
 // a test kind joins the table after every later kind block, as one more later block would
 const KINDS_END = [...SRC.matchAll(/  \/\/ NB_MP_\w+_END\n/g)].reduce((e, m) => Math.max(e, m.index + m[0].length), SRC.indexOf(NB_B) + NB_B.length);
 const afterKinds = (ins) => SRC.slice(0, KINDS_END) + ins + SRC.slice(KINDS_END);
-ok(!/mplay|mpWeek|MP_|NB_MATHPLAY|mathPlay/.test(BASE), "the baseline (this notebooks.js minus the feature) has none of it");
+ok(!/mplay|mpWeek|MP_|NB_MATHPLAY|mathPlay/.test(BASE.replace(/  \/\/ PAGETHINK_START[\s\S]*?\/\/ PAGETHINK_END\n/, "")), "the baseline (this notebooks.js minus the feature) has none of it");
 ok(!FB.test(nbBlock) && !NAMES.test(nbBlock), "notebooks.js block: no Firebase or storage, no family or kid name");
 ok(!SHE.test(nbBlock.replace(/^\s*\/\/.*$/gm, "")), "nothing the page or guide says guesses he / she (they / your child)");
 const W_A = "// NB_MATHPLAY_WIRE_START", W_B = "// NB_MATHPLAY_WIRE_END\n";

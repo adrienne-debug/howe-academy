@@ -22,7 +22,7 @@ console.log("(a) the marks");
 const S = "  // NBSKPLACE_START", E = "  // NBSKPLACE_END\n", B0 = SRC.indexOf(S), B1 = SRC.indexOf(E);
 ok("one NBSKPLACE block, right after NBREASON", B0 === SRC.indexOf("  // NBREASON_END\n") + "  // NBREASON_END\n".length && B1 > B0 && SRC.split("NBSKPLACE_START").length === 2);
 const BLK = SRC.slice(B0, B1 + E.length), BC = code(BLK);
-ok("the fixture cuts exactly the block; a tree without it is returned as it is", BASE === SRC.slice(0, B0) + SRC.slice(B1 + E.length) && FX.nb(BASE) === BASE && !/NBSKPLACE|skpPlacementDoc|SKP_/.test(BASE));
+ok("the fixture cuts exactly the block; a tree without it is returned as it is", BASE === require("./test_fixtures/lad_stay_out.js").nb(SRC).replace(BLK, () => "") && FX.nb(BASE) === BASE && !/NBSKPLACE|skpPlacementDoc|SKP_/.test(BASE));
 ok("the block dates his words", /2026-12-18/.test(BLK) && /2026-12-20/.test(BLK) && /a little extra help at home/.test(BLK));
 ok("no DOM, no Firebase, no window in the block", !/db\.ref|firebase|document\.|getElementById|window\./i.test(BC));
 ok("no kid or family name, no theme word in the block's code", !/\b(adrienne|andrew|julian|lincoln|ellis|lucy|zuri|sarah|caleb|taylor|makenzie|dewalt|burris|melanie|howe)\b/i.test(BC) && !/snake|transformer|autobot|unicorn|dinosaur/i.test(BC));

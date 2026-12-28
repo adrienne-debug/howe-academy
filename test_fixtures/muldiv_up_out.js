@@ -21,6 +21,7 @@ function out(s) {
   return r;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("// NB_MULDIVUP_START") < 0) return s;
   s = cut(s, "  // NB_MULDIVUP_START", "  // NB_MULDIVUP_END\n", ".nb");
   let n = 0;

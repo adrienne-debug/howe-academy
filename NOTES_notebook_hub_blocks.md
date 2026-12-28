@@ -1910,3 +1910,18 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
   - The slot takes the room the page's own boxes leave, and container queries on the page hide Tell about it, then Draw
     it, then Find it when the real page is short of room, so no estimate of heights is needed and nothing can run off.
   - A new kind of box on one of those pages: add its row to the page's table. A new weekly page of boxes: one `ffWrap`.
+
+## MISSBACK
+
+🔁 A card the child missed comes back on every notebook page tied to a drill deck (Adrienne, 2026-12-27: "for the ones that don't
+have where missed cards come back, we need to probably add that correct, especially because they're linked to drills, and that
+should always be something that happens").
+
+- One block at the end of notebooks.js. It wraps each page's own picker and hands it the same cards with this week's missed ones
+  first, so the pages' code is unchanged. Three spelling lines call `mbSpell` in place.
+- Missed = the notebook's one rule (NBMISSRULE + drop_count). It clears after three right drill days.
+- Same page length: a missed card takes a new card's place, up to half a box. The rest wait in a line that moves weekly (`mbTurn`).
+- A unit's own page keeps its number of cards too.
+- Not touched: Iowa, CogAT, language and word-of-the-day boxes and the ladders. They read question banks.
+- Can't come back on paper yet: decks with no page in a child's notebook, and cards that need their picture.
+- Tests: `test_miss_back.js`. Older tests take it out with `test_fixtures/miss_back_out.js`.

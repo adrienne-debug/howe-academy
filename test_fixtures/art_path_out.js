@@ -19,6 +19,7 @@ function out(s) {
 // notebooks.js: the NB_ARTPATH block and its five hook-up lines (each a whole line that names artw), for a test that rebuilds
 // "the notebook before". A file without the block is returned as it is.
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const A = "  // NB_ARTPATH_START", B = "  // NB_ARTPATH_END\n\n", a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);

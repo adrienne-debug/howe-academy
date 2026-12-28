@@ -114,7 +114,7 @@ console.log("(d) directions");
     ["Open a book you are reading. Each time you spot one of these words, make a tally mark in its box.", "Find these words in a book. Make a tally mark each time."],
     ["Say the word slowly. One part does not sound the way it looks. Draw a heart over that part.", "Say the word slowly. Draw a heart over the tricky part."],
     ["Write these words in ABC order. If two words start with the same letter, look at the next letter.", "Write the words in ABC order. Same first letter? Look at the next one."],
-    ["Write each word three times on its lines. Say the sounds as you write.", "Write each word two times. Say the sounds as you write."]];
+    ["Read each word. Copy it on the first line. Cover it and write it on the next. Check it, then write it once more.", "Read each word. Copy it one time. Cover it and write it again. Then check it!"]];
   const miss = PAIRS.filter((p) => oldDoc.indexOf(p[0]) < 0 || newDoc.indexOf(p[0]) >= 0 || newDoc.indexOf(p[1]) < 0).map((p) => p[1]);
   ok(miss.length === 0, PAIRS.length + " long directions are now short ones", miss);
   const longest = (t) => Math.max.apply(null, t.split(/[.?!]\s+/).map((x) => x.split(/\s+/).filter(Boolean).length));

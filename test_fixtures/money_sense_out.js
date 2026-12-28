@@ -29,6 +29,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = require("./money_56_out.js").nb(s);   // 🏦 NB_MONEY56 (2026-12-25) wraps this block: taken out first
   if (s.indexOf("// NB_MONEYSENSE_START") < 0) return s;
   s = cut(s, "\n  // NB_MONEYSENSE_START", "  // NB_MONEYSENSE_END\n", "NB_MONEYSENSE");
