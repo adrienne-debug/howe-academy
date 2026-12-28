@@ -214,7 +214,10 @@ function reach(raw) {
   const HTD_RE = /^\/\/ HEALTHTODO_START[\s\S]*?^\/\/ HEALTHTODO_END\n/m;
   const othersOf = files => { const out = []; Object.keys(files).forEach(f => { const t = P.scanJs(f === "health.js" ? files[f].replace(HTD_RE, "").replace(HADJ_RE, "") : files[f]).cm; MOVED.forEach(n => { if (mention(t, n)) out.push(f + " " + n); }); }); return out; };
   const FILES = {}; OTHER.forEach(f => { FILES[f] = fs.readFileSync(path.join(DIR, f), "utf8"); });
-  const others = othersOf(FILES);
+  const others = othersOf(FILES).filter(x => !/^setup\.js /.test(x));   // set-up's chores part, checked on its own next
+  { const st = FILES["setup.js"] || "", cut = n => { const i = st.indexOf("// " + n + "_START"), j = st.indexOf("// " + n + "_END"); return i >= 0 && j > i ? st.slice(i, j) : ""; };
+    ok("…and set-up's chores part opens only once house.js is here (WV_OPEN.chores loads it first); its other parts name none of them", !st || (/chores:function\(\)\{ haLazyLoad\("house"\)\.then\(/.test(st) && ["WVBOOK", "WVPROG", "WVLIFE", "WVCOOP", "WVFOOD", "WVCHG"].every(n => cut(n) && !MOVED.some(m => mention(P.scanJs(cut(n)).cm, m)))),
+      ["WVBOOK", "WVPROG", "WVLIFE", "WVCOOP", "WVFOOD", "WVCHG"].map(n => n + ": " + (cut(n) ? MOVED.filter(m => mention(P.scanJs(cut(n)).cm, m)).join() : "missing"))); }
   ok("no other .js file (" + OTHER.length + " of them) mentions a moved name", others.length === 0, others);
   { const hb = ((FILES["health.js"] || "").match(HTD_RE) || [""])[0], waits = n => { const i = hb.indexOf("function " + n + "("); return i >= 0 && /^[^\n]*\n[^\n]*if\(!httHouse\(\)\) return httWait\(/.test(hb.slice(i)); };
     ok("…the one exception, health.js’s HEALTHTODO block, loads house.js itself and both its cards wait for it (healthTodoHTML, healthScheduleHTML)", /haLazyLoad\("house"\)/.test(hb) && waits("healthTodoHTML") && waits("healthScheduleHTML"));

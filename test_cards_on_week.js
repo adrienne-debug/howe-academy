@@ -21,7 +21,7 @@ process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, "test_fixtures", "living_demo_family.json"), "utf8"));
-const INDEX = path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
+const INDEX = path.join(__dirname, "index.html"), SRC = require("./test_fixtures/one_setup_out.js").out(fs.readFileSync(INDEX, "utf8"));   // the one set-up asks cowPlan to leave a "No drills" child alone (test_nb_alone.js)
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 700) : "")); } };
 const ms = (y, m, d, h, mi) => new Date(y, m - 1, d, h || 0, mi || 0, 30).getTime();
