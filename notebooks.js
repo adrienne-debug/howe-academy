@@ -19222,7 +19222,8 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
   //    skills as ELLIS_DATA, everyday sentences. The Language ones start from NBTYPE_BANKS' own rewrites.
   //  • Mom's Word bank is not changed: where a first example names a cartoon character, her own second example prints in its place.
   //  • The picture at the top of each page is an open notebook, drawn here (with a width and height: the 📄 PDF maker leaves out an SVG with none).
-  // Another family's child keeps NBTYPE_BANKS and NBTYPE_WORDS as they are. Writes nothing. Test: test_el_plain.js.
+  //  • Another family's child on this notebook reads the same plain words (Adrienne 2026-12-28, the names fix: "Put those five in"; what was left there
+  //    still read like a robot mission), with their own family's name and their own initials (EL_KIND). Writes nothing. Test: test_el_plain.js.
   var EL_CARTOON = /autobot|decepticon|transformers?\b|optimus|bumblebee|ratchet|ironhide|\bjazz\b|wheeljack|perceptor|cybertron|energon|iacon|\bthe ark\b|megatron|starscream/i;
   var EL_LOGO_PLAIN = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjQwIDIwMCI+PGcgc3Ryb2tlPSIjMWMzMjU2IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTEyMCA1MkM5NiAzNCA1NiAzMiAyMiA0MFYxNjJDNTYgMTU0IDk2IDE1NiAxMjAgMTc0QzE0NCAxNTYgMTg0IDE1NCAyMTggMTYyVjQwQzE4NCAzMiAxNDQgMzQgMTIwIDUyWiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMjAgNTJWMTc0IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTQ0IDcwQzYyIDY2IDgyIDY4IDk4IDc1TTQ0IDk2QzYyIDkyIDgyIDk0IDk4IDEwMU00NCAxMjJDNjIgMTE4IDgyIDEyMCA5OCAxMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhlYTVjNCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTE0NiAxMzJMMTkyIDYwTDIxMCA3MkwxNjQgMTQzTDE0NCAxNDhaIiBmaWxsPSIjZjVjMjAwIi8+PHBhdGggZD0iTTE4MiA3NkwyMDAgODciIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iNSIvPjwvZz48L3N2Zz4=";
   var EL_PLAIN_LANG = {   // id → [from, to] over NBTYPE_BANKS' version (each pair also in small letters, for the sentence to fix)
@@ -19274,11 +19275,11 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
       words: B.words.map(function (x, i) { return Object.assign({}, x, { ex: EL_PLAIN_EX[i] }); })
     };
   })();
-  var elpBanks0 = elBanks, elpLogo0 = elLogo, elpWord0 = ellBankWord;
-  elBanks = function () { return _elKid ? elpBanks0() : EL_PLAIN_BANKS; };
-  elLogo = function () { return _elKid ? elpLogo0() : EL_LOGO_PLAIN; };
+  var elpWord0 = ellBankWord, elpOther0 = elOtherWords;
+  elBanks = function () { return EL_PLAIN_BANKS; };
+  elLogo = function () { return EL_LOGO_PLAIN; };
   ellBankWord = function (w) {
-    var o = elpWord0(w); if (_elKid || !EL_CARTOON.test(o.ex.replace(/<[^>]*>/g, "")) || !o.ex2 || EL_CARTOON.test(o.ex2)) return o;
+    var o = elpWord0(w); if (!EL_CARTOON.test(o.ex.replace(/<[^>]*>/g, "")) || !o.ex2 || EL_CARTOON.test(o.ex2)) return o;
     return Object.assign({}, o, { ex: o.ex2, ex2: "" });
   };
   var EL_WS_ROWS_PLAIN = ["EXPLOREABC", "LIBRARYRQR", "DFGHIJKIOM", "LMNOPQRVKE", "ZYXWVUTEKJ", "TOCEANURVW", "MUSICCDAFG", "HIJKLMNROP", "QRSTUVWOXY", "ZABCDEFRGH"];
@@ -19318,13 +19319,21 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     ["🤖 This Week's Favorite", "⭐ This Week's Favorite"], ["My favorite Transformer this week:", "My favorite book character this week:"],
     ["📡 Full Answer Keys", "📋 Full Answer Keys"]
   ];
-  function elPlainWords(out) {
-    if (_elKid || !out) return out;
+  var EL_KIND = { A: "ACTIVE", B: "BRAVE", C: "CARING", D: "DARING", E: "EAGER", F: "FRIENDLY", G: "GENTLE", H: "HELPFUL", I: "INVENTIVE", J: "JOYFUL", K: "KIND", L: "LOYAL", M: "MERRY", N: "NEAT",
+    O: "OUTGOING", P: "PATIENT", Q: "QUICK", R: "READY", S: "STRONG", T: "TRUE", U: "UPBEAT", V: "VALIANT", W: "WISE", X: "EXTRA KIND", Y: "YOUTHFUL", Z: "ZIPPY" };
+  function elPlainPass(out, other) {   // other: another family's child, whose own letters go in the name box after this
     var own = ELL_WS_GRID.slice(ELL_WS_GRID.indexOf("<tr>"), ELL_WS_GRID.lastIndexOf("</tr>") + 5);
     var grid = EL_WS_ROWS_PLAIN.map(function (row) { return '<tr>' + row.split("").map(function (ch) { return '<td class="ws-cell">' + ch + '</td>'; }).join("") + '</tr>'; }).join("");
-    var pass = function (h) { return typeof h !== "string" ? h : EL_PLAIN_WORDS.reduce(function (s, p) { return s.split(p[0]).join(p[1]); }, h.split(own).join(grid)); };
+    var W = other ? EL_PLAIN_WORDS.filter(function (p) { return !EL_CODE_OWN.some(function (c) { return p[0] === ">" + c[1] + "<"; }); }) : EL_PLAIN_WORDS;
+    var pass = function (h) { return typeof h !== "string" ? h : W.reduce(function (s, p) { return s.split(p[0]).join(p[1]); }, h.split(own).join(grid)); };
     return Object.assign({}, out, { student: pass(out.student), parent: pass(out.parent) });
   }
+  function elPlainWords(out) { return _elKid || !out ? out : elPlainPass(out); }
+  elOtherWords = function (ctx, out) {   // the family's name and the child's letters, as before, over the plain words
+    if (!_elKid || !out) return out;
+    var o = elpOther0(ctx, elPlainPass(out, true)), L = elCodeLetters(_elKid.name), kind = function (h) { return typeof h !== "string" ? h : L.reduce(function (s, c) { return s.split('color:var(--tf-dark);">' + EL_CODE_PREFIX[c] + "</td>").join('color:var(--tf-dark);">' + EL_KIND[c] + "</td>"); }, h); };
+    return Object.assign({}, o, { student: kind(o.student), parent: kind(o.parent) });
+  };
   // ELPLAIN_END
 
   function generateEllis(ctx) {
@@ -26308,6 +26317,32 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // toPdf(html, filename, opts) → Promise<{pages, bytes}>. opts.onProgress(done,total),
   // opts.scale (default 2), opts.returnBlob (skip the download; resolve with {blob}).
+  // PDFLINES_START — 📄 writing lines that were on the screen but not on the paper (found 2026-12-28 while checking the new page designs
+  // through 🖨 Print: the lines under "Something I learned or figured out today" were missing from the PDF, 3rd grade and up, and so
+  // were the striped bars). html2canvas 1.4.1 draws linear-gradient, not repeating-linear-gradient: a box filled that way comes out
+  // blank. So before the pages are captured, each such box in the PDF's own copy of the notebook gets the same stripes as ONE
+  // stripe set (linear-gradient) laid again and again (background-size), which it does draw. Straight up-and-down or left-to-right
+  // stripes only; a slanted one is left as it was. Only the hidden copy the PDF is made from is changed: the notebook on the
+  // screen, the page view's print and the tablet copy never pass through here.
+  // pdfStripe("repeating-linear-gradient(…)") → { image, size }, or null for anything it cannot turn into the same picture.
+  function pdfStripe(bg) {
+    var m = /^repeating-linear-gradient\(([\s\S]*)\)$/.exec(String(bg || "").trim()); if (!m || /url\(|gradient/.test(m[1])) return null;
+    var parts = [], depth = 0, at = 0, x = m[1], i; for (i = 0; i <= x.length; i++) { var ch = x.charAt(i); if (ch === "(") depth++; else if (ch === ")") depth--; else if ((ch === "," || i === x.length) && !depth) { parts.push(x.slice(at, i).trim()); at = i + 1; } }
+    var dir = /^(to |-?[\d.]+(deg|turn|rad|grad))/.test(parts[0]) ? parts.shift() : "to bottom";
+    var across = /^(90deg|to right|270deg|-90deg|to left)$/.test(dir), down = /^(180deg|to bottom|0deg|to top)$/.test(dir); if (!across && !down) return null;
+    var last = /([\d.]+)px$/.exec(parts[parts.length - 1] || ""), first = /([\d.]+)px/.exec((parts[0] || "").replace(/\([^)]*\)/g, "")), len = last ? +last[1] : 0; if (!(len > 0) || (first && parts[0].replace(/\([^)]*\)/g, "").trim().split(/\s+/).length === 2 && +first[1] > 0)) return null;
+    return { image: "linear-gradient(" + dir + ", " + parts.join(", ") + ")", size: across ? len + "px 100%" : "100% " + len + "px" };
+  }
+  function pdfStripes(d) {
+    try {
+      var w = d.defaultView, n = 0; Array.prototype.forEach.call(d.querySelectorAll(".page, .page *"), function (el) {
+        var b = w.getComputedStyle(el).backgroundImage; if (!b || b.indexOf("repeating-linear-gradient") !== 0) return;
+        var s = pdfStripe(b); if (!s) return;
+        el.style.backgroundImage = s.image; el.style.backgroundSize = s.size; el.style.backgroundRepeat = "repeat"; n++;
+      }); return n;
+    } catch (e) { return 0; }
+  }
+  // PDFLINES_END
   function toPdf(html, filename, opts) {
     opts = opts || {};
     var scale = opts.scale || 2, onP = opts.onProgress || function () {};
@@ -26363,6 +26398,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (!pages.length) throw new Error("no pages found");
       var jsPDF = window.jspdf.jsPDF;
       var pdf = new jsPDF({ unit: "in", format: "letter", orientation: "portrait", compress: true });
+      pdfStripes(d);   // PDFLINES: the writing lines and striped bars the PDF maker cannot draw
       var i = 0;
       function next() {
         if (i >= pages.length) return;
@@ -28533,6 +28569,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     openHtml: openHtml,
     autoFitHtml: (typeof nbafHtml === "function" ? nbafHtml : null),   // NB_AUTOFIT: a notebook with its too-big pages shrunk to fit (index.html NBFITWARN)
     toPdf: toPdf,
+    pdfStripe: pdfStripe,               // 📄 PDFLINES: a striped background as the PDF maker can draw it
     juSvgShape: juSvgShape,
     patForDay: patForDay,   // NB_PATTERN (tests)
     weekDatesRange: weekDatesRange,

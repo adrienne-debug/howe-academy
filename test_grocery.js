@@ -195,7 +195,7 @@ ok("same-thing key: plurals + case", L.grKey("Eggs")===L.grKey("egg")&&L.grKey("
 { const L=mk(); withPop(L); L.env.meals.m1={name:"Tacos",ing:"1 lb beef"}; L.env.pinOk=false; L.grFromRecipe("m1"); L.grImpAdd();
   ok("adding from a recipe needs Mom's PIN when not unlocked", !Object.keys(L.data.items).length&&L.env.pinAsked===1); }
 ok("recipe card has the 🛒 Add ingredients button", /grFromRecipe\(/.test(src)&&/🛒 Add ingredients to the '\+SHOP_LIST_NAME\+'<\/button>/.test(src));
-ok("Meals week header + list page have Shop-for-the-week", (src.match(/onclick="grFromWeek\(\)"/g)||[]).length===2);
+ok("Meals week header + list page have Shop-for-the-week", (require("./test_fixtures/cookbook_out.js").out(src).match(/onclick="grFromWeek\(\)"/g)||[]).length===2);
 ok("pantry chips + Mom's Day to-dos have 🛒 buttons", /grFromPantry\(/.test(src)&&/grFromTodo\(/.test(src));
 // ── 🧠 step 4: a list that learns ──
 { const L=mk(); withPop(L); L.env.mom=true;
