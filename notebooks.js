@@ -26786,6 +26786,97 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     };
   }
   // LIB56MATH_END
+  // LIB78_START — 🌱 the 📚 7th–8th grade notebook follows the child's units as the 5th–6th one does (Adrienne 2026-12-28, the
+  // 7th–8th build: "Just basically look at how those projects planned and do the same thing for 7th and 8th, and let's get that
+  // rolling"; the build list's pieces 21, 22 and 23; her rule 2026-12-18: "Everything that he's learning in his notebook should
+  // be tied to a unit, and the unit should be on"). The readiness check of 2026-12-28 built the 7th–8th notebook with no unit on
+  // and got 15 pages, none from a unit: Memory & Civics, Money & Life Skills and All About Me printed anyway, the daily page had
+  // no math of the child's own, and the unit pages took plain turns. Now, for the 7th–8th band only:
+  //  • 🇺🇸 Memory & Civics, 💰 Money & Life Skills and 🙋 All About Me wait for the same units as in 3rd–4th and 5th–6th
+  //    (LIB34RULE's own plan, asked by name, so the bands cannot drift apart). Mom's own switch under Extra pages still wins,
+  //    and the parent guide and the Notebook tab's note name each page that is waiting.
+  //  • 🧮 the daily page gets "Today's math": three questions a day from the child's own math drill cards, with LIB34MATH's own
+  //    picking, card and guide lines. The decks of the 7th–8th units join the list: algebra steps, slope and lines, functions,
+  //    solving equations. A card that needs its picture or a long answer is left out (LIB56MATH's rule, plus the graph, table
+  //    and line questions of the new decks). The answers are only on the parent guide.
+  //  • 📄 pages a day: main skill pages print every week, widening skills every other week, the rest about monthly, Brain break
+  //    not counted (her 3rd–4th pick of 2026-12-25, as 5th–6th has it). 7th–8th has more units than a week has places, so
+  //    only the two math pages every child of the band has, upper grammar and story words never wait.
+  // Left alone: 🏕️ Wilderness Skills, Notes, Brain Breaks, the Creative page, the daily ladders, a ⏱ Short practice notebook,
+  // and every other notebook and band, each child's own notebook included (test_lib78.js: byte for byte as before). Nothing
+  // here writes anything.
+  if (typeof l34Plan === "function" && typeof lurBuild === "function") {   // (a test that cuts LIB34RULE or the page library out keeps this part inert)
+    var L78_BAND = "7-8";
+    var l78Lur0 = lurBuild;
+    lurBuild = function (kid, g) {
+      g = l78Lur0(kid, g);
+      if (!g || g.lib !== L78_BAND || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var P = l34Plan(kid, ctx || {});
+        if (!P) return g.build(ctx);
+        L34_CUR = P;   // the parent guide's "Waiting for a unit" line is LIB34RULE's own
+        try { return g.build(P.ctx); } finally { L34_CUR = null; }
+      } });
+    };
+    if (typeof nbWaiting === "function") { var l78Wait0 = nbWaiting;
+      nbWaiting = function (kid, ctx) {
+        var out = l78Wait0(kid, ctx);
+        try {
+          var c = ctx || {};
+          if (typeof pkSpec === "function" && pkSpec(kid, c)) return out;
+          var g = (typeof nbGen === "function") ? nbGen(kid, c) : null;
+          if (!g || g.lib !== L78_BAND) return out;
+          if (g.typeOf) c = Object.assign({}, c, { nbKid: kid });
+          var P = l34Plan(kid, c);
+          return (P && P.wait) ? out.concat(P.wait) : out;
+        } catch (e) { return out; }
+      }; }
+  }
+  if (typeof ltmPool === "function" && typeof ltmWeek === "function" && typeof ltmCard === "function" && typeof lurBuild === "function") {   // (a test that cuts LIB34MATH out keeps this part inert)
+    var L78_DECKS = ["Algebra Steps", "Slope and Lines", "Functions", "Solving Equations"];
+    var L78_SKIP = /\bgraph\b|\bline [A-Z]\b|\bthe line\b|\bthrough [A-Z]\b|\bplotted\b|\bon the grid\b|\bwhich (one|line|graph)\b|\bwhy\b|^what happens|^what are |^explain/i;
+    var l78Pool0 = ltmPool, l78On = false;
+    ltmPool = function (ctx) {
+      var pool = l78Pool0(ctx);
+      if (!l78On) return pool;
+      return pool.filter(function (c) { return L78_DECKS.indexOf(c.deck) < 0 || !L78_SKIP.test(c.q); });
+    };
+    // the new decks are on the list only while a 7th–8th week builds: the list is also what the 🔁 Look back box leaves to
+    // Today's math, so a 3rd–4th or 5th–6th child who holds such a card keeps it there, as before
+    var l78Decks = function (on) { L78_DECKS.forEach(function (d) { var i = LTM_DECKS.indexOf(d); if (on && i < 0) LTM_DECKS.push(d); if (!on && i >= 0) LTM_DECKS.splice(i, 1); }); };
+    var l78MathLur0 = lurBuild;
+    lurBuild = function (kid, g) {
+      g = l78MathLur0(kid, g);
+      if (!g || g.lib !== "7-8" || typeof g.build !== "function") return g;
+      return Object.assign({}, g, { build: function (ctx) {
+        var c = ctx || {};
+        if (typeof shOn === "function" && shOn(c)) return g.build(ctx);
+        var G = c.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+        var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+        var wn = parseInt(String(c.weekNum == null ? "" : c.weekNum).replace(/\D/g, ""), 10) || 1;
+        l78On = true; l78Decks(true);
+        try {
+          var plan = ltmWeek(c, days, wn);
+          if (!plan) return g.build(ctx);
+          LTM_CUR = { plan: plan, days: days };   // the parent guide's answer lines are LIB34MATH's own
+          var l78Top = lbDailyPage;                // around whichever builder is the daily page by now, only while this week builds
+          lbDailyPage = function (o) {
+            var list = LTM_CUR && o && LTM_CUR.plan[o.day];
+            if (!list || !list.length) return l78Top(o);
+            return l78Top(Object.assign({}, o, { strip: (o.strip || "") + ltmCard(lbLv(o.band), list) }));
+          };
+          try { return g.build(ctx); } finally { lbDailyPage = l78Top; LTM_CUR = null; }
+        } finally { l78On = false; l78Decks(false); }
+      } });
+    };
+  }
+  if (typeof PT_BAND === "object" && PT_BAND && !PT_BAND["7-8"]) {
+    PT_BAND["7-8"] = {
+      rest: { "Brain break": 1 },
+      every: { "Ratios and percents": 1, "Before algebra": 1, "Upper grammar": 1, "Story words": 1 },
+      alt: ["Lines and functions", "Measure and graphs", "Lines and angles", "Formula card", "Spell it", "Word meanings", "Science", "Civics and economics"] };
+  }
+  // LIB78_END
 
   var SAFARI_PRINT_FIT =
     '<style id="ha-safari-print">@media print{' +
