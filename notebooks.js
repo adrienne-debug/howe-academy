@@ -8400,6 +8400,18 @@
   }
   // NB_VOCAB56_END
 
+  // NB_VOCAB78_START — 📚 the weekly "Word meanings" page opens to the 7th–8th grade 📚 library notebook (Adrienne 2026-12-28, of
+  // the 7th–8th grade readiness check: the same steps as 3rd–4th and 5th–6th; the check's piece 6, Vocabulary; her rule
+  // 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill). The same page NB_VOCAB34 makes
+  // (v34Week) and NB_VOCABPAGE draws (vcBody): match, the word that fits a sentence or means almost the same, a sentence to
+  // write, a drawing. The words are the child's own Vocabulary cards, now also First Vocabulary's 7th and 8th grade stages
+  // (index.html VOCAB78), and up to two asks come from the child's Word Skills cards: which word is stronger or kinder, an
+  // analogy to finish, what an allusion or an ironic line really means, what a shared root means (L.7.4–L.7.5, L.8.4–L.8.5).
+  // Only cards the child is learning or has learned. No Vocabulary cards → null and the notebook prints exactly as before.
+  // Every other band and every built-in notebook: untouched. Writes nothing.
+  function v78Lib(band, ctx, wn) { return band === "7-8" ? v34Week(ctx, wn) : null; }
+  // NB_VOCAB78_END
+
   function juPageDaysSeasons(weekNum, weekDates, cur, P, calAsks) {   // NB_CALPATH: calAsks = the child's Calendar drill questions ([] / none → the page as before)
     P = P || JU_P;
     var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -22430,7 +22442,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var lauw = lauWeek(ctx, wn); if (lauw) { parts.push(nbTag(ctx, lauLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lauw), "week", "Upper grammar")); guide.push(lauLbGuide(lauw)); }   // NB_LAUPPER: right after the Grammar page, before End of week (Upper Grammar Practice cards, else nothing)
     var swk = swWeek(ctx, wn, read); if (swk) { parts.push(nbTag(ctx, swLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, swk), "week", "Story words")); guide.push(["📖", "Story words — from the 📖 Story Words Path drill cards (Units ▸ Story Words Path), one good answer for each at the back."]); }   // NB_STORYWORDS: before End of week (Story Words cards, else nothing)
     var gmw = (typeof gmWeek === "function") ? gmWeek(ctx, wn) : null; if (gmw) { parts.push(nbTag(ctx, gmLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, gmw), "week", "Maps and my state")); guide.push(gmLbGuide(gmw)); }   // NB_GEOMAPS: before End of week (Geography Path 3rd–4th side-stage cards, else nothing)
-    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : (v34Lib(band, ctx, wn) || v56Lib(band, ctx, wn)); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too · NB_VOCAB56: 5th–6th grade too
+    var vcw = (band === "1-2") ? vcWeek(ctx, wn) : (v34Lib(band, ctx, wn) || v56Lib(band, ctx, wn) || v78Lib(band, ctx, wn)); if (vcw) { parts.push(nbTag(ctx, vcLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, vcw), "week", "Word meanings")); guide.push(["📚", "Word meanings — this week’s Vocabulary drill words used a new way (" + (vcw.ways || "match, choose, write, draw, act") + "): " + vcw.words.map(function (x) { return lbEsc(x.w); }).join(", ") + ". What a right one looks like is at the back."]); }   // NB_VOCABPAGE: 1st–2nd grade, before End of week (Vocabulary cards, else nothing) · NB_VOCAB34: 3rd–4th grade too · NB_VOCAB56: 5th–6th grade too · NB_VOCAB78: 7th–8th grade too
     var hspw = hspWeek(ctx, wn); if (hspw) { parts.push(nbTag(ctx, hspLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, hspw), "week", "My healthy habits")); guide.push(["⛑️", "My healthy habits — from the ⛑️ Health and Safety Path drill cards (Units ▸ Health and Safety Path): a chart for the week and “what would you do?”, one good answer for each at the back."]); }   // NB_HSPATH: before End of week (Health and Safety cards, else nothing)
     var artw = artWeek(ctx, wn); if (artw) { parts.push(nbTag(ctx, artLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, artw), "week", "Art")); guide.push(artGuide(artw)); }   // NB_ARTPATH: before End of week (Art Words / Famous Pictures cards, else nothing)
     parts.push(nbTag(ctx, lbEndPage({ band: wb, name: name, grade: grade, wn: wn, weekDates: weekDates, days: days, byDay: byDay }), "last", "End of week"));   // NBLIBWK
