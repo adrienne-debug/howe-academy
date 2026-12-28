@@ -14,7 +14,7 @@ const NB_FILE = process.env.NB_FILE || path.join(__dirname, "notebooks.js");
 const src = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const SP_SRC = (() => { const h = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"); return h.slice(h.indexOf("const SP_STAGES=["), h.indexOf("function _spDecks()")); })();   // SHAPESONE: the app's Shapes Path list
-function loadNb(file) { const w = {}; const sb = { window: w, console, navigator: { userAgent: "" } }; vm.createContext(sb); vm.runInContext(SP_SRC, sb); vm.runInContext(fs.readFileSync(file, "utf8"), sb); return w.HoweNotebooks; }
+function loadNb(file) { const w = {}; const sb = { window: w, console, navigator: { userAgent: "" } }; vm.createContext(sb); vm.runInContext(SP_SRC, sb); vm.runInContext(require("./test_fixtures/el_room_out.js").nb(fs.readFileSync(file, "utf8")), sb); return w.HoweNotebooks; }   // ✍️ ELROOM (2026-12-28, test_el_room.js) lets the writing lines on the 4th-grade daily page grow; taken out first, so these snapshots stay about this test's own change
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)) : "")); } }
 const H = (o) => crypto.createHash("sha256").update(JSON.stringify(o)).digest("hex").slice(0, 16);

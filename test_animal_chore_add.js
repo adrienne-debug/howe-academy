@@ -72,6 +72,9 @@ const writesOf = (w, m) => w.since(m).filter(x => x.op !== "get" && x.op !== "on
   const o1 = call('anChoreAdd("' + AN.rex + '")'); p = page(AN.rex);
   ok("the tap writes nothing", o1.w.length === 0, o1.w);
   ok("…the ＋ Add a chore card is over Rex's page", /＋ Add a chore/.test(card(p)) && /🐕 Rex/.test(p.slice(0, p.indexOf('<div class="ce-sheet open"'))), card(p).slice(0, 300));
+  // PETCARE (2026-12-28): a pet's job hides Room, Area and Level behind one small button, so the card says whose it is first.
+  ok("…it says it is for Rex, with no Area row", /For 🐕 Rex/.test(card(p)) && !/🐾 Animals<\/button>/.test(card(p)));
+  call('hcFold("pet|more")'); p = page(AN.rex);
   ok("…its Area is 🐾 Animals, lit", /class="ce-chip sel"[^>]*>🐾 Animals</.test(card(p)), (card(p).match(/<button[^>]*>🐾 Animals<\/button>/) || [""])[0]);
   ok("…the draft: area animals, Rex, a repeating chore, blank words", J(JSON.parse(R('JSON.stringify({a:hhAdd.area,an:hhAdd.animal,k:hhAdd.kind,l:hhAdd.label,e:hhAdd.emoji})'))) === J({ a: "animals", an: AN.rex, k: "chore", l: "", e: "" }));
 

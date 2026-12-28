@@ -176,7 +176,7 @@ console.log("\n6. The notebook");
     const ans = s[0], kid9 = [ans.prob, ans.sol, ans.trait + ":", ans.how, ans.cause, ans.lesson, ans.theme, ans.sum, ans.inf].filter(Boolean);
     ok(kid9.every(x => pg.indexOf(x) < 0) && !/First person|Third person|narrator/i.test(pg) && !/sw-pick"[^>]*(checked|solid var\(--sw-dark\)|font-weight:800)/.test(pg), name + ": no answer on the child's page; both circle-one choices are drawn the same way");
     const guide = all(g).replace(g.student, "");
-    ok(guide.indexOf(Q(ans.t).replace(/\u201C/g, "“").replace(/\u201D/g, "”") + " · ") > 0 && asked(pg).filter(i => i !== 7).every(i => guide.indexOf([ans.prob, ans.trait, ans.cause, ans.lesson, ans.pov === "first" ? "A character in it" : "Someone outside it", "", ans.sum][i] || ans.t) > 0), name + ": the answers are on the grown-up's page");
+    ok(guide.indexOf(Q(ans.t).replace(/\u201C/g, "“").replace(/\u201D/g, "”") + " · ") > 0 && asked(pg).filter(i => i !== 7 && !(i === 2 && pg.indexOf(">" + ans.cq + "?<") < 0) /* a cause asked of this week's own passage has its own line (READSTEP 2026-12-27 changed which passages come) */).every(i => guide.indexOf([ans.prob, ans.trait, ans.cause, ans.lesson, ans.pov === "first" ? "A character in it" : "Someone outside it", "", ans.sum][i] || ans.t) > 0), name + ": the answers are on the grown-up's page");
   }
   function labelsEq(x, y) { const L = h => (h.match(/<div class="page-label">[^<]*/g) || []).map(s => s.replace(/Week \d+/, "")); return J(L(x)) === J(L(y)); }
   { const stage = n => { const out = new Set(); for (let wk = 1; wk <= 12; wk++) for (const lv of ["g3", null]) asked(page(gen(NB, "cy", upTo(n), lv, "week" + wk).student)).forEach(i => out.add(i)); return [...out].sort((x, y) => x - y); };
