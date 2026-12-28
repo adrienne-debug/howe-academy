@@ -19648,13 +19648,13 @@ function choreRemove(id,from){ if(!chxCan(id)) return null; const J=hhJobs(), j=
   const am=[]; Object.keys(amCarry||{}).forEach(function(k){ Object.keys(amCarry[k]||{}).forEach(function(c){ const it=amCarry[k][c]; if(!it||it.done||(it.house||chxRowId({label:it.label},it.slot,k,it.fromDay,it.i))!==id) return;   // still open on a 🌅 morning list
     const lk="am_"+RT_ABBR[it.slot]+(it.house?"h_"+it.house:"step"+it.i), ln=(((routineLog[k]||{})[it.fromWk]||{})[it.fromDay]||{})[lk]||null; if(amTakeBack(k,c,true)) am.push({k:k,c:c,it:it,lk:lk,ln:ln}); }); }); if(am.length) B.am=am;
   if(j.rot&&hhIsKid(j.who)){ const M=Object.keys(J).filter(function(x){ const y=J[x]; return x!==id&&y&&y.rot===j.rot&&y.slot===j.slot&&y.status!=="retired"&&hhIsKid(y.who); });
-    if(M.some(function(x){ return !J[x].free; })){ B.seat="hh"+B.at.toString(36)+Math.random().toString(36).slice(2,6); J[B.seat]={emoji:"😌",label:"Free day",pts:0,cad:"daily",rot:j.rot,free:true,slot:j.slot,who:j.who,src:{kind:"new"},source:"Household tab",area:j.area||"pickup",floor:j.floor||"",room:j.room||"any",level:hhLevelOf(j),status:"active",verdict:"",note:"",order:j.order||0,ts:B.at}; upd[P+B.seat]=J[B.seat]; }
+    if(M.some(function(x){ return !J[x].free; })){ B.seat="hh"+B.at.toString(36)+Math.random().toString(36).slice(2,6); J[B.seat]={emoji:"😌",label:"Free day",pts:0,cad:"daily",rot:j.rot,free:true,slot:j.slot,who:j.who,src:{kind:"new"},source:"Household tab",area:"pickup",floor:"",room:"any",level:hhLevelOf(j),status:"active",verdict:"",note:"",order:j.order||0,ts:B.at}; ["area","floor","room"].forEach(function(f){ if(j[f]) J[B.seat][f]=j[f]; }); upd[P+B.seat]=J[B.seat]; }
     else M.forEach(function(x){ off(x,{on:t,f:id}); }); }
   let x2=null;
   if(r&&!hdDone(t,id)) ["plan","wait","over"].forEach(function(k){ if(!(r[k]&&r[k][id])) return; const g=k==="over"&&r.grabs&&r.grabs[id]; if(g){ if(g.by||g.done) return; x2=g; B.x2={pts:g.pts||0,can:hdGrabCan(g)}; }   // a kid holds the ×2 offer: it stays theirs today
     (B.day=B.day||{})[k]=r[k][id]; r[k]=Object.assign({},r[k]); delete r[k][id]; upd[R+k+"/"+id]=null; });
   off(id,B); if(quiet) _chxKeep(r,R,upd);
-  _hdM={}; householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); if(x2) hdGrabTakeBack(t,id,function(){ chxDraw(); });
+  _hdM={}; householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); if(x2&&_hdWrite()) hdGrabTx(t,id,function(c){ if(c&&c.done) return; return null; },chxDraw,function(){ chpTell("A child has already done that one as a ×2 grab, so it stays theirs."); chxDraw(); });
   return B; }
 function chorePutBack(id){ const J=hhJobs(), j=J[id], B=j&&j.rm; if(!chxOk()||!B||j.status!=="retired") return null;
   const t=_todayStr(), P="household/jobs/", R="houseDay/"+t+"/", upd={}, r=hdLive(t), same=B.on===t, quiet=_chxQuiet(r), on=function(x,st,vd){ J[x].status=st||"active"; J[x].verdict=vd||""; delete J[x].rm; upd[P+x+"/status"]=J[x].status; upd[P+x+"/verdict"]=J[x].verdict; upd[P+x+"/rm"]=null; };

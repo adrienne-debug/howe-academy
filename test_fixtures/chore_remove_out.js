@@ -25,4 +25,12 @@ function outHouse(s) {
 function outHealth(s) { if (s.indexOf("/*CREMOVE*/") < 0) return s; return cut(swap(s, "_hhChip('Removed',", "_hhChip('Retired',", "the health card's chip")); }
 // the buttons, the row's wrap and the "Removed today" line, as raw HTML or inside JSON
 const noRm = h => String(h).replace(/<button data-rm=\\?"1\\?"[\s\S]*?>Remove<\\?\/button>/g, "").replace(/(<div style=\\?"display:flex;)flex-wrap:wrap;(align-items:center;gap:(?:9px;padding:7px 9px|8px;padding:6px 2px))/g, "$1$2").replace(/flex:1 1 1[23]0px;min-width:0/g, "flex:1;min-width:0");
-module.exports = { outIndex, outHouse, outHealth, noRm };
+// first(): from here on this process reads index.html, house.js and health.js without CHOREREMOVE. For a test that compares today's app with a
+// pinned commit, or rebuilds one: it keeps checking its own change as it was built, and test_chore_remove.js checks the Remove button.
+function first() {
+  const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, ".."), read = fs.readFileSync, kept = {};
+  const OUT = { "index.html": outIndex, "house.js": outHouse, "health.js": outHealth };
+  fs.readFileSync = function (f, o) { const b = typeof f === "string" && path.dirname(path.resolve(f)) === ROOT ? path.basename(f) : ""; if (!OUT[b]) return read.apply(fs, arguments);
+    const s = kept[b] = kept[b] || OUT[b](read.call(fs, f, "utf8")), enc = typeof o === "string" ? o : o && o.encoding; return enc ? s : Buffer.from(s, "utf8"); };
+}
+module.exports = { outIndex, outHouse, outHealth, noRm, first };
