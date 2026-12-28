@@ -122,4 +122,4 @@ function out(s) {
   INDEX.forEach((p, i) => { if (s.split(p[0]).length !== 2) throw new Error("meal_labels_out: change " + (i + 1) + " not found once: " + p[0].slice(0, 90)); s = s.split(p[0]).join(p[1]); });
   return s;
 }
-module.exports = { out, INDEX, controlChain: "2026-12-28" };
+module.exports = { out, INDEX, controlChain: "2026-12-31a" };
