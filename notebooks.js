@@ -27619,7 +27619,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var o0 = kids.length ? trlOpen(kids[0]) : "";
     if (kids.length > 1 && /font-weight:\s*[678]00/.test(o0) && trlSplit(trlInner(kids[0])).filter(function (x) { return /^<div/.test(x); }).length === 0 && trlText(kids[0]).length < 110) { h = trlPlain(kids[0]); b = kids.slice(1).join(""); }
     var t = h || trlPlain(b).slice(0, 80);
-    var k = /^About 10 to 15 min/.test(t) ? "begin" : /^(Show your thinking|Draw or write how)/.test(t) ? "work" : /^I (did it|picked my own)/.test(t) ? "done" : /^Pages to do today/.test(t) ? "pages" : /^Good morning|I feel/.test(t) ? "feel" : /^My goal/.test(t) ? "goal" : /^Today.s math/.test(t) ? "math" : /^Look back/.test(t) ? "look" : /tick each one/.test(t) ? "jobs" : /^Word of the day/.test(t) ? "word" : /sight word|word I know|my word/i.test(t) ? "sight" : h && /circle|which|wrong|grammar|spelling|punctuation|sentence|language/i.test(t) ? "lang" : "other";
+    var k = /^About 10 to 15 min/.test(t) ? "begin" : /^(Show your thinking|Draw or write how)/.test(t) ? "work" : /^I (did it|picked my own)/.test(t) ? "done" : /^\W*(?:Pages to do|Extra pages) today/.test(t) ? "pages" : /^Good morning|I feel/.test(t) ? "feel" : /^My goal/.test(t) ? "goal" : /^Today.s math/.test(t) ? "math" : /^Look back/.test(t) ? "look" : /tick each one/.test(t) ? "jobs" : /^Word of the day/.test(t) ? "word" : /sight word|word I know|my word/i.test(t) ? "sight" : h && /circle|which|wrong|grammar|spelling|punctuation|sentence|language/i.test(t) ? "lang" : "other";
     return { k: k, h: h, b: b, s: s };
   }
   function trlCards(body) {
@@ -28250,8 +28250,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var a = [], b = rows.slice(), room = 1056 - H1 - 44 - sum(jr, 13);
       while (b.length && room - tall(b[0]) - 13 >= 0) { room -= tall(b[0]) + 13; a.push(b.shift()); }
       if (!b.length && a.length > 3) b.unshift(a.pop());   // the closing alone would leave the second side nearly empty
+      // 1st and 2nd grade: a back too full even under the smaller picture hands its first box to the front, under the smaller picture there
+      var ka = 1; if (y && b.length > 1 && H2 + sum(b, 10) + need + FOOT > 1056 && H2 + sum(a, 10) + sum(jr, 10) + tall(b[0]) + 10 + 44 <= 1056) { a.push(b.shift()); ka = 0.76; }
       var r2 = 1056 - H1 - FOOT - need - sum(b, 13); [st && !had ? [fix, story] : 0, !had ? [fix] : 0, st ? [story] : 0].some(function (r) { if (!r || tall(r) + 13 > r2) return false; r.forEach(use); b.push(r); return true; });
-      sheets.push({ rows: a.concat(jr), k: 1, end: 0 }, { rows: b, k: H1 + sum(b, 13) + need + FOOT + (y ? 16 : 0) > 1056 ? 0.76 : 1, end: 1 });
+      sheets.push({ rows: a.concat(jr), k: ka, end: 0 }, { rows: b, k: H1 + sum(b, 13) + need + FOOT + (y ? 16 : 0) > 1056 ? 0.76 : 1, end: 1 });
     }
     add.forEach(function (x) { d.extra.push([day, d.names[x[0]], x[1]]); });
     var num = 0, when = trlEsc([day, dt ? dt[1] : ""].filter(Boolean).join(", "));
