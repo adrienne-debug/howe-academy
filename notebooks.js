@@ -18102,7 +18102,7 @@ ${extraStrip || ""}
     (list || []).forEach(function (c) { var n = String((c && c[1]) || "").trim(), k = n.toLowerCase(); if (!n || seen[k]) return; seen[k] = 1; out.push(n); });
     return out;
   }
-  function lscWeekNames(w) {
+  function lscSubjectsOfWeek(w) {
     if (!w) return [];
     var all = [], days = {};
     w.tasks.forEach(function (t) { if (t && t.who === w.student && t.day) days[t.day] = 1; });
@@ -18147,7 +18147,7 @@ ${extraStrip || ""}
     return !names.length || a < 0 || b < a ? h : h.slice(0, a) + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
   };
   lnEndOfWeekPage = function (weekNum, weekDates, config, skillSubjects) {
-    var h = lscEow0.apply(this, arguments), names = lscWeekNames(LSC_WK), old = lnSkillTable(skillSubjects);
+    var h = lscEow0.apply(this, arguments), names = lscSubjectsOfWeek(LSC_WK), old = lnSkillTable(skillSubjects);
     return !names.length || h.split(old).length !== 2 ? h : h.replace("Skill self-check — circle one per row", "Skill self-check — circle one for each").split(old).join(lscTable(names));
   };
   // LNSELFCHECK_END
