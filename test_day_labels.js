@@ -43,6 +43,7 @@ W.run("dayLabelSet('2027-01-04','x','quick');dayLabelSet('junk','d','quick');day
 // no meal needed
 { const N=world({plan:{"2027-01-06":{mid:"taco",l:{mid:"wrap"}},"2027-01-08":{mid:"roast"}}}); N.run(["kitOutIs","kitOutLbl","kitOutTxt"].map(n=>"var "+n+"=0;").join("")+KO);
   ok("a party that may be hers to feed is not guessed", N.g("[dayLabelGuess({a:1000,b:1140,title:'Pool party'},'d'),dayLabelGuess({a:1000,b:1140,title:'Church potluck'},'d'),dayLabelGuess({a:600,b:700,title:'Church potluck'},'d')]").join()===",off,");
+  ok("a lunch that runs to 4:30 is the lunch, and still a crock pot night", N.g("['l','d'].map(x=>dayLabelGuess({a:690,b:990,title:'Family wedding lunch'},x))").join()==="off,out");
   const g=N.g("kitOutStrip('2027-01-08',kitPlan['2027-01-08'])"); ok("a guess takes nothing off the plan or the list", g.mid==="roast"&&!N.run("kitOutIs('2027-01-08','d')"));
   N.run("dayLabelSet('2027-01-06','l','off')"); ok("said on one meal: one targeted write, the Shopping List hears it, the other meals stand", J(N.writes)===J([["set","kitchen/kind/day/2027-01-06/l","off"]])&&N.sync===1&&N.run("kitOutIs('2027-01-06','l')")===true&&!N.run("kitOutIs('2027-01-06','d')")&&J(N.g("kitOutStrip('2027-01-06',kitPlan['2027-01-06'])"))===J({mid:"taco"}));
   ok("…and says so in place of “eating out”", /✋ No lunch needed/.test(N.run("kitOutLbl('2027-01-06','l')"))&&N.run("kitOutTxt('2027-01-06','l')")===" · not needed"&&N.run("kitOutLbl('2027-01-06','d')")==="");
