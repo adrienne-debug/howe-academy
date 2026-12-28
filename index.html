@@ -11519,7 +11519,7 @@ function helperPlanWin(dayName,kid,key){
       const w=p.days&&p.days[dayName]; if(!w||!w.start||!w.end) continue;
       if(!(p.help&&p.help[kid]&&p.help[kid][key])) continue;
       const s=toMin(w.start), e=toMin(w.end); if(!(e>s)) continue;
-      return {id:ids[i],s:s,e:e};
+      return p.cover?{id:ids[i],s:s,e:e,cover:true}:{id:ids[i],s:s,e:e};   // 👩 MOMAWAY: cover = only while Mom is out
     }
   }catch(e){}
   return null;
@@ -117676,8 +117676,15 @@ function packDay(items, ctx){
   // child's next cards go first; it is tried again after each one, and it stays ahead of what ends the day. No hours → the
   // list in the order it was given.
   const _q = (items || []).slice(), _aw = (ctx.momAway || []).filter(w => w && w.e > w.s);
+  // A helper who only fills in for her (helper.cover) takes a card when her own turn would land in those hours, never one she can do sooner.
   const _awWaits = it => {
-    if(!it.momRequired || it.helper) return false;
+    const hw = it.helper;
+    if(!it.momRequired || (hw && !hw.cover) || !_awHit(it)) return false;
+    if(!hw) return true;
+    const ks = (it.participants && it.participants.length) ? it.participants : [it.who], d = it.durMin || 20; let k0 = dayStart; for(const k of ks) k0 = Math.max(k0, kidFree[k] || 0, (ctx.kidStart && ctx.kidStart[k]) || 0);
+    const w = _windows(ks, false), hs = _walk(w, Math.max(k0, hw.s, helperFree[hw.id] || 0), d); return hs + d > hw.e || hs > _walk(w, k0, d);
+  };
+  const _awHit = it => {
     const ks = (it.participants && it.participants.length) ? it.participants : [it.who], d = it.durMin || 20;
     const p = (it.momPart && it.momPart.n > 0 && it.momPart.n < d) ? it.momPart : null, o = p ? (p.start ? 0 : d - p.n) : 0, n = p ? p.n : d;
     let f = Math.max(dayStart, momFree - o); for(const k of ks) f = Math.max(f, kidFree[k] || 0, (ctx.kidStart && ctx.kidStart[k]) || 0);
@@ -117707,7 +117714,7 @@ function packDay(items, ctx){
     const mOff = mp ? (mp.start ? 0 : dur - mp.n) : 0, mLen = mp ? mp.n : dur;
     let from = dayStart;
     for(const k of kids) from = Math.max(from, kidFree[k] || 0, (ctx.kidStart && ctx.kidStart[k]) || 0);
-    const hw = it.helper;
+    const hw = (it.helper && it.helper.cover && _aw.length && !_awHit(it)) ? null : it.helper;   // 👩 MOMAWAY: she can do it before she goes
     if(hw && !lane && hw.e > hw.s){
       const hs = _walk(_windows(kids, false), Math.max(from, hw.s, helperFree[hw.id] || 0), dur);
       if(hs + dur <= hw.e && hs + dur <= hardEnd){
