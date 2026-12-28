@@ -20,6 +20,11 @@ const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else {
   ok("a tick on lunch's step is written where dinner's always was, one path", W.writes().join() === "set kitchen/prepDone/2026-12-30/" + J("kitPlan['2026-12-30'].l.mid") + "_0");
   const T1 = await World({ now: "2026-12-30T11:00:00", edit: (P, iso, id) => { P[iso(0)] = { mid: id("Baked Ziti"), l: { mid: id("Tomato Basil Soup") } }; } });
   for (const p of ["plan", "dad"]) { T1.run("mpGoto('" + p + "')"); await T1.settle(300); ok((p === "dad" ? "Dad's Day" : "Mom's Day") + ": lunch's step is in Now at its time", /Start the soup/.test(T1.text()) && /Tomato Basil Soup, lunch/.test(T1.text())); }
+  { const L = J("kitPlan['2026-12-30'].l.mid"), due = m => JSON.parse(T1.run("JSON.stringify(kitDuePrep(" + m + ").map(s=>s.slot+':'+s.label))")), l = m => due(m).some(x => /^l:/.test(x));
+    ok("a missed lunch step stays through lunch, and is gone two hours after", l(12 * 60) && l(13 * 60 + 59) && !l(14 * 60) && !l(17 * 60), [due(720), due(840)]);
+    const D = await World({ now: "2026-12-30T21:30:00" }), dd = JSON.parse(D.run("JSON.stringify(kitDuePrep(1290).filter(s=>s.iso==='2026-12-30').map(s=>s.slot))"));
+    ok("dinner's stay until they're ticked, as before", dd.length > 0 && dd.every(x => x === "d"), dd);
+    ok("a step set for after noon is given its two hours too", T1.run("kitPrepPast({slot:'l'},780,899)") === false && T1.run("kitPrepPast({slot:'l'},780,900)") === true && T1.run("kitPrepPast({slot:'s'},600,1300)") === false); }
   W = await World({ edit: (P, iso, id, meals) => { meals[id("Turkey Pinwheels")].ing = "2 lb frozen chicken breasts\n6 flour tortillas"; P[iso(1)].l = { mid: id("Turkey Pinwheels") }; } });
   ok("frozen meat for tomorrow's lunch says to thaw it today", JSON.parse(W.run("JSON.stringify(kitThawDue())")).some(x => x.slot === "l" && x.off === 1 && /chicken/.test(x.what)), W.run("JSON.stringify(kitThawDue())"));
   W = await World({ edit: (P, iso) => { P[iso(2)].l = Object.assign({}, P[iso(2)].l, { out: true }); } });

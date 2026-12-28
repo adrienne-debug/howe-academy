@@ -24,6 +24,10 @@ const BLOCKS = [
 ];   // [first line, last line, what stood there]
 const IX = [
  [
+  "    if(m!=null&&m<=nowMin&&!(typeof kitPrepPast===\"function\"&&kitPrepPast(s,m,nowMin))) out.push(s);   // KITDAYPREP: a missed breakfast or lunch step goes once that meal is over\n",
+  "    if(m!=null&&m<=nowMin) out.push(s);\n"
+ ],
+ [
   "<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,500;0,600;0,700;1,600&family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap\" rel=\"stylesheet\"/>\n",
   "<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap\" rel=\"stylesheet\"/>\n"
  ],
@@ -195,7 +199,7 @@ const IX = [
 function out(s) {
   if (s.indexOf("// COOKBOOK_START") < 0) return s;
   BLOCKS.forEach(b => { const a = s.indexOf(b[0]), z = s.indexOf(b[1], a); if (a < 0 || z < 0 || s.indexOf(b[0], a + 1) >= 0) throw new Error("cookbook_out: block " + b[0].slice(0, 60)); s = s.slice(0, a) + b[2] + s.slice(z + b[1].length); });
-  IX.forEach((x, i) => { const p = s.split(x[0]); if (p.length !== 2) throw new Error("cookbook_out: change " + i + " found " + (p.length - 1) + " times"); s = p[0] + x[1] + p[1]; });
+  IX.forEach((x, i) => { const p = s.split(x[0]); if (p.length === 1 && x[1] && s.split(x[1]).length === 2) return; /* an app from before that one change: already as it was */ if (p.length !== 2) throw new Error("cookbook_out: change " + i + " found " + (p.length - 1) + " times"); s = p[0] + x[1] + p[1]; });
   return s;
 }
 // in a booted copy of the app: the drawing under COOKBOOK, so a test can compare those pages with an older app (COOKBOOK's own pages: test_cookbook.js)
