@@ -1,0 +1,1552 @@
+{
+ "c001": {
+  "o": 1,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "kat",
+   "dog",
+   "sun"
+  ],
+  "ans": "A",
+  "rule": "kat → cat · cat starts with c"
+ },
+ "c002": {
+  "o": 2,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "the cat",
+   "sat on",
+   "the mat."
+  ],
+  "ans": "A",
+  "rule": "The — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c003": {
+  "o": 3,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "pig",
+   "bedd",
+   "hat"
+  ],
+  "ans": "B",
+  "rule": "bedd → bed · just one d at the end"
+ },
+ "c004": {
+  "o": 4,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The dog",
+   "are",
+   "big."
+  ],
+  "ans": "B",
+  "rule": "The dog is big — one dog takes is"
+ },
+ "c005": {
+  "o": 5,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My dog",
+   "and i",
+   "run fast."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c006": {
+  "o": 6,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "bus",
+   "ten",
+   "mopp"
+  ],
+  "ans": "C",
+  "rule": "mopp → mop · just one p at the end"
+ },
+ "c007": {
+  "o": 7,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I see",
+   "my friend",
+   "ben."
+  ],
+  "ans": "C",
+  "rule": "Ben — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c008": {
+  "o": 8,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "hin",
+   "cup",
+   "map"
+  ],
+  "ans": "A",
+  "rule": "hin → hen · short e in the middle"
+ },
+ "c009": {
+  "o": 9,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I has",
+   "a red",
+   "ball."
+  ],
+  "ans": "A",
+  "rule": "I have — say I have"
+ },
+ "c010": {
+  "o": 10,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "we like",
+   "to play",
+   "in the sun."
+  ],
+  "ans": "A",
+  "rule": "We — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c011": {
+  "o": 11,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "fan",
+   "ruk",
+   "six"
+  ],
+  "ans": "B",
+  "rule": "ruk → rug · g at the end"
+ },
+ "c012": {
+  "o": 12,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Can i",
+   "have a",
+   "red cup?"
+  ],
+  "ans": "A",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c013": {
+  "o": 13,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "jam",
+   "fox",
+   "wep"
+  ],
+  "ans": "C",
+  "rule": "wep → web · b at the end"
+ },
+ "c014": {
+  "o": 14,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Two cat",
+   "sat on",
+   "the rug."
+  ],
+  "ans": "A",
+  "rule": "Two cats — add s for more than one"
+ },
+ "c015": {
+  "o": 15,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "This is",
+   "my sister",
+   "anna."
+  ],
+  "ans": "C",
+  "rule": "Anna — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c016": {
+  "o": 16,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "nutt",
+   "lid",
+   "yes"
+  ],
+  "ans": "A",
+  "rule": "nutt → nut · just one t at the end"
+ },
+ "c017": {
+  "o": 17,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "it is",
+   "a big",
+   "yellow bus."
+  ],
+  "ans": "A",
+  "rule": "It — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c018": {
+  "o": 18,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "red",
+   "zep",
+   "hug"
+  ],
+  "ans": "B",
+  "rule": "zep → zip · short i in the middle"
+ },
+ "c019": {
+  "o": 19,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Me like",
+   "to play",
+   "tag."
+  ],
+  "ans": "A",
+  "rule": "I like — I is the one doing it"
+ },
+ "c020": {
+  "o": 20,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My cat",
+   "is named",
+   "socks."
+  ],
+  "ans": "C",
+  "rule": "Socks — a pet's name gets a capital",
+  "hint": "Names of pets get capitals"
+ },
+ "c021": {
+  "o": 21,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "bag",
+   "hot",
+   "lep"
+  ],
+  "ans": "C",
+  "rule": "lep → lip · short i in the middle"
+ },
+ "c022": {
+  "o": 22,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Mom and",
+   "i went",
+   "to the shop."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c023": {
+  "o": 23,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "gumm",
+   "wet",
+   "dig"
+  ],
+  "ans": "A",
+  "rule": "gumm → gum · just one m at the end"
+ },
+ "c024": {
+  "o": 24,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The birds",
+   "is in",
+   "the tree."
+  ],
+  "ans": "B",
+  "rule": "The birds are — two or more take are"
+ },
+ "c025": {
+  "o": 25,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "look at",
+   "the frog",
+   "jump!"
+  ],
+  "ans": "A",
+  "rule": "Look — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c026": {
+  "o": 26,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "chin",
+   "shep",
+   "that"
+  ],
+  "ans": "B",
+  "rule": "shep → ship · short i in the middle"
+ },
+ "c027": {
+  "o": 27,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I gave",
+   "the ball",
+   "to max."
+  ],
+  "ans": "C",
+  "rule": "Max — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c028": {
+  "o": 28,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "shop",
+   "then",
+   "duk"
+  ],
+  "ans": "C",
+  "rule": "duk → duck · ck after a short vowel"
+ },
+ "c029": {
+  "o": 29,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "She have",
+   "a new",
+   "hat."
+  ],
+  "ans": "A",
+  "rule": "She has — she takes has"
+ },
+ "c030": {
+  "o": 30,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My dad",
+   "said i",
+   "can help."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c031": {
+  "o": 31,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "fich",
+   "much",
+   "with"
+  ],
+  "ans": "A",
+  "rule": "fich → fish · sh at the end"
+ },
+ "c032": {
+  "o": 32,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "she has",
+   "a pet",
+   "fish."
+  ],
+  "ans": "A",
+  "rule": "She — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c033": {
+  "o": 33,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "thin",
+   "rok",
+   "wish"
+  ],
+  "ans": "B",
+  "rule": "rok → rock · ck after a short vowel"
+ },
+ "c034": {
+  "o": 34,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I see",
+   "a ant",
+   "on my leg."
+  ],
+  "ans": "B",
+  "rule": "an ant — say an before a, e, i, o or u"
+ },
+ "c035": {
+  "o": 35,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Our dog",
+   "rex",
+   "likes to dig."
+  ],
+  "ans": "B",
+  "rule": "Rex — a pet's name gets a capital",
+  "hint": "Names of pets get capitals"
+ },
+ "c036": {
+  "o": 36,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "chip",
+   "shut",
+   "baf"
+  ],
+  "ans": "C",
+  "rule": "baf → bath · th at the end"
+ },
+ "c037": {
+  "o": 37,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Today",
+   "is",
+   "monday."
+  ],
+  "ans": "C",
+  "rule": "Monday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c038": {
+  "o": 38,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "wil",
+   "bell",
+   "miss"
+  ],
+  "ans": "A",
+  "rule": "wil → will · two l's at the end"
+ },
+ "c039": {
+  "o": 39,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "He run",
+   "to the",
+   "bus."
+  ],
+  "ans": "A",
+  "rule": "He runs — he takes runs"
+ },
+ "c040": {
+  "o": 40,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "he can",
+   "hop on",
+   "one leg."
+  ],
+  "ans": "A",
+  "rule": "He — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c041": {
+  "o": 41,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "doll",
+   "dres",
+   "puff"
+  ],
+  "ans": "B",
+  "rule": "dres → dress · two s's at the end"
+ },
+ "c042": {
+  "o": 42,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Did",
+   "you and i",
+   "win?"
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c043": {
+  "o": 43,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "shed",
+   "chat",
+   "kik"
+  ],
+  "ans": "C",
+  "rule": "kik → kick · k at the start, ck at the end"
+ },
+ "c044": {
+  "o": 44,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "We was",
+   "at the",
+   "park."
+  ],
+  "ans": "A",
+  "rule": "We were — we takes were"
+ },
+ "c045": {
+  "o": 45,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "We swim",
+   "on",
+   "friday."
+  ],
+  "ans": "C",
+  "rule": "Friday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c046": {
+  "o": 46,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "chek",
+   "path",
+   "shell"
+  ],
+  "ans": "A",
+  "rule": "chek → check · ck after a short vowel"
+ },
+ "c047": {
+  "o": 47,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My pal",
+   "tim",
+   "has a kite."
+  ],
+  "ans": "B",
+  "rule": "Tim — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c048": {
+  "o": 48,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "thick",
+   "lunsh",
+   "math"
+  ],
+  "ans": "B",
+  "rule": "lunsh → lunch · ch at the end"
+ },
+ "c049": {
+  "o": 49,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I have",
+   "three",
+   "pen."
+  ],
+  "ans": "C",
+  "rule": "three pens — add s for more than one"
+ },
+ "c050": {
+  "o": 50,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "the sun",
+   "is hot",
+   "today."
+  ],
+  "ans": "A",
+  "rule": "The — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c051": {
+  "o": 51,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "stop",
+   "clap",
+   "forg"
+  ],
+  "ans": "C",
+  "rule": "forg → frog · f-r-o-g, the r comes before the o"
+ },
+ "c052": {
+  "o": 52,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "On sunday",
+   "we rest",
+   "at home."
+  ],
+  "ans": "A",
+  "rule": "Sunday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c053": {
+  "o": 53,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "jup",
+   "flag",
+   "drum"
+  ],
+  "ans": "A",
+  "rule": "jup → jump · listen for the m before the p"
+ },
+ "c054": {
+  "o": 54,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Her is",
+   "my big",
+   "sister."
+  ],
+  "ans": "A",
+  "rule": "She is — she is the one doing it"
+ },
+ "c055": {
+  "o": 55,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I think",
+   "i can",
+   "do it."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c056": {
+  "o": 56,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "slip",
+   "han",
+   "crab"
+  ],
+  "ans": "B",
+  "rule": "han → hand · listen for the d at the end"
+ },
+ "c057": {
+  "o": 57,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My fish",
+   "is named",
+   "bubbles."
+  ],
+  "ans": "C",
+  "rule": "Bubbles — a pet's name gets a capital",
+  "hint": "Names of pets get capitals"
+ },
+ "c058": {
+  "o": 58,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "nest",
+   "plum",
+   "milc"
+  ],
+  "ans": "C",
+  "rule": "milc → milk · k at the end"
+ },
+ "c059": {
+  "o": 59,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The frog",
+   "jump",
+   "up high."
+  ],
+  "ans": "B",
+  "rule": "The frog jumps — one frog takes jumps"
+ },
+ "c060": {
+  "o": 60,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "are you",
+   "coming",
+   "with us?"
+  ],
+  "ans": "A",
+  "rule": "Are — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c061": {
+  "o": 61,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "swem",
+   "grab",
+   "best"
+  ],
+  "ans": "A",
+  "rule": "swem → swim · short i in the middle"
+ },
+ "c062": {
+  "o": 62,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I sit",
+   "next to",
+   "lily."
+  ],
+  "ans": "C",
+  "rule": "Lily — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c063": {
+  "o": 63,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "trip",
+   "desc",
+   "glad"
+  ],
+  "ans": "B",
+  "rule": "desc → desk · k at the end"
+ },
+ "c064": {
+  "o": 64,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Mom gave",
+   "the book",
+   "to I."
+  ],
+  "ans": "C",
+  "rule": "to me — say me after to"
+ },
+ "c065": {
+  "o": 65,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "After lunch",
+   "i took",
+   "a nap."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c066": {
+  "o": 66,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "lamp",
+   "trot",
+   "scip"
+  ],
+  "ans": "C",
+  "rule": "scip → skip · sk at the start"
+ },
+ "c067": {
+  "o": 67,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "We have",
+   "art on",
+   "tuesday."
+  ],
+  "ans": "C",
+  "rule": "Tuesday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c068": {
+  "o": 68,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "drup",
+   "went",
+   "snap"
+  ],
+  "ans": "A",
+  "rule": "drup → drop · short o in the middle"
+ },
+ "c069": {
+  "o": 69,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "They is",
+   "in the",
+   "pool."
+  ],
+  "ans": "A",
+  "rule": "They are — they takes are"
+ },
+ "c070": {
+  "o": 70,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "where is",
+   "my other",
+   "shoe?"
+  ],
+  "ans": "A",
+  "rule": "Where — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c071": {
+  "o": 71,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "sand",
+   "sof",
+   "fast"
+  ],
+  "ans": "B",
+  "rule": "sof → soft · listen for the t at the end"
+ },
+ "c072": {
+  "o": 72,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My baby",
+   "brother is",
+   "named leo."
+  ],
+  "ans": "C",
+  "rule": "Leo — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c073": {
+  "o": 73,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "must",
+   "flat",
+   "hlep"
+  ],
+  "ans": "C",
+  "rule": "hlep → help · h-e-l-p, the e comes before the l"
+ },
+ "c074": {
+  "o": 74,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The cat",
+   "lick",
+   "its paw."
+  ],
+  "ans": "B",
+  "rule": "The cat licks — one cat takes licks"
+ },
+ "c075": {
+  "o": 75,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Our cat",
+   "mittens",
+   "naps a lot."
+  ],
+  "ans": "B",
+  "rule": "Mittens — a pet's name gets a capital",
+  "hint": "Names of pets get capitals"
+ },
+ "c076": {
+  "o": 76,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "cak",
+   "home",
+   "ride"
+  ],
+  "ans": "A",
+  "rule": "cak → cake · a silent e at the end"
+ },
+ "c077": {
+  "o": 77,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I will",
+   "see you",
+   "on thursday."
+  ],
+  "ans": "C",
+  "rule": "Thursday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c078": {
+  "o": 78,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "made",
+   "wid",
+   "nose"
+  ],
+  "ans": "B",
+  "rule": "wid → wide · a silent e at the end"
+ },
+ "c079": {
+  "o": 79,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Yesterday",
+   "I play",
+   "with Sam."
+  ],
+  "ans": "B",
+  "rule": "I played — add ed for something that already happened"
+ },
+ "c080": {
+  "o": 80,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "birds can",
+   "fly up",
+   "in the sky."
+  ],
+  "ans": "A",
+  "rule": "Birds — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c081": {
+  "o": 81,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "game",
+   "time",
+   "rop"
+  ],
+  "ans": "C",
+  "rule": "rop → rope · a silent e at the end"
+ },
+ "c082": {
+  "o": 82,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "May i",
+   "go out",
+   "to play?"
+  ],
+  "ans": "A",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c083": {
+  "o": 83,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "kyte",
+   "lake",
+   "bone"
+  ],
+  "ans": "A",
+  "rule": "kyte → kite · i in the middle, silent e at the end"
+ },
+ "c084": {
+  "o": 84,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Dad have",
+   "a blue",
+   "truck."
+  ],
+  "ans": "A",
+  "rule": "Dad has — one person takes has"
+ },
+ "c085": {
+  "o": 85,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Her name",
+   "is",
+   "emma."
+  ],
+  "ans": "C",
+  "rule": "Emma — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c086": {
+  "o": 86,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "five",
+   "mak",
+   "hope"
+  ],
+  "ans": "B",
+  "rule": "mak → make · a silent e at the end"
+ },
+ "c087": {
+  "o": 87,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "The game",
+   "is on",
+   "saturday."
+  ],
+  "ans": "C",
+  "rule": "Saturday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c088": {
+  "o": 88,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "like",
+   "cube",
+   "naem"
+  ],
+  "ans": "C",
+  "rule": "naem → name · the e goes at the end"
+ },
+ "c089": {
+  "o": 89,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I can",
+   "runs",
+   "fast."
+  ],
+  "ans": "B",
+  "rule": "I can run — after can, say run"
+ },
+ "c090": {
+  "o": 90,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "please",
+   "shut",
+   "the door."
+  ],
+  "ans": "A",
+  "rule": "Please — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c091": {
+  "o": 91,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "smil",
+   "gave",
+   "note"
+  ],
+  "ans": "A",
+  "rule": "smil → smile · a silent e at the end"
+ },
+ "c092": {
+  "o": 92,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I ride",
+   "my bike",
+   "with jack."
+  ],
+  "ans": "C",
+  "rule": "Jack — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c093": {
+  "o": 93,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "same",
+   "nin",
+   "joke"
+  ],
+  "ans": "B",
+  "rule": "nin → nine · a silent e at the end"
+ },
+ "c094": {
+  "o": 94,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "My shoes",
+   "is",
+   "wet."
+  ],
+  "ans": "B",
+  "rule": "My shoes are — two or more take are"
+ },
+ "c095": {
+  "o": 95,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Then",
+   "i fed",
+   "the ducks."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c096": {
+  "o": 96,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "white",
+   "those",
+   "snak"
+  ],
+  "ans": "C",
+  "rule": "snak → snake · a silent e at the end"
+ },
+ "c097": {
+  "o": 97,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My horse",
+   "is named",
+   "star."
+  ],
+  "ans": "C",
+  "rule": "Star — a pet's name gets a capital",
+  "hint": "Names of pets get capitals"
+ },
+ "c098": {
+  "o": 98,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "lyne",
+   "came",
+   "rule"
+  ],
+  "ans": "A",
+  "rule": "lyne → line · i in the middle, silent e at the end"
+ },
+ "c099": {
+  "o": 99,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "This",
+   "are",
+   "my bed."
+  ],
+  "ans": "B",
+  "rule": "This is — one thing takes is"
+ },
+ "c100": {
+  "o": 100,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "On wednesday",
+   "we go",
+   "to the park."
+  ],
+  "ans": "A",
+  "rule": "Wednesday — days of the week get capitals",
+  "hint": "Days of the week get capitals"
+ },
+ "c101": {
+  "o": 101,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "the",
+   "sed",
+   "you"
+  ],
+  "ans": "B",
+  "rule": "sed → said · a word to know by heart"
+ },
+ "c102": {
+  "o": 102,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "My birthday",
+   "is in",
+   "june."
+  ],
+  "ans": "C",
+  "rule": "June — months of the year get capitals",
+  "hint": "Months get capitals"
+ },
+ "c103": {
+  "o": 103,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "was",
+   "are",
+   "thay"
+  ],
+  "ans": "C",
+  "rule": "thay → they · a word to know by heart"
+ },
+ "c104": {
+  "o": 104,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I want",
+   "two",
+   "cookie."
+  ],
+  "ans": "C",
+  "rule": "two cookies — add s for more than one"
+ },
+ "c105": {
+  "o": 105,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "do you",
+   "like",
+   "green grapes?"
+  ],
+  "ans": "A",
+  "rule": "Do — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c106": {
+  "o": 106,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "wuz",
+   "said",
+   "have"
+  ],
+  "ans": "A",
+  "rule": "wuz → was · a word to know by heart"
+ },
+ "c107": {
+  "o": 107,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "I wrote",
+   "a note",
+   "to ella."
+  ],
+  "ans": "C",
+  "rule": "Ella — a person's name gets a capital",
+  "hint": "Names of people get capitals"
+ },
+ "c108": {
+  "o": 108,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "come",
+   "hav",
+   "here"
+  ],
+  "ans": "B",
+  "rule": "hav → have · a word to know by heart"
+ },
+ "c109": {
+  "o": 109,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "Us went",
+   "to the",
+   "zoo."
+  ],
+  "ans": "A",
+  "rule": "We went — we is the one doing it"
+ },
+ "c110": {
+  "o": 110,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "It snows",
+   "a lot in",
+   "january."
+  ],
+  "ans": "C",
+  "rule": "January — months of the year get capitals",
+  "hint": "Months get capitals"
+ },
+ "c111": {
+  "o": 111,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "what",
+   "were",
+   "frum"
+  ],
+  "ans": "C",
+  "rule": "frum → from · a word to know by heart"
+ },
+ "c112": {
+  "o": 112,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Dad said",
+   "that i",
+   "did well."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ },
+ "c113": {
+  "o": 113,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "som",
+   "come",
+   "does"
+  ],
+  "ans": "A",
+  "rule": "som → some · a word to know by heart"
+ },
+ "c114": {
+  "o": 114,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "She do",
+   "not like",
+   "peas."
+  ],
+  "ans": "A",
+  "rule": "She does — she takes does"
+ },
+ "c115": {
+  "o": 115,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "School",
+   "starts in",
+   "august."
+  ],
+  "ans": "C",
+  "rule": "August — months of the year get capitals",
+  "hint": "Months get capitals"
+ },
+ "c116": {
+  "o": 116,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "your",
+   "yoo",
+   "want"
+  ],
+  "ans": "B",
+  "rule": "yoo → you · a word to know by heart"
+ },
+ "c117": {
+  "o": 117,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "my hat",
+   "is on",
+   "the bed."
+  ],
+  "ans": "A",
+  "rule": "My — the first word of a sentence gets a capital",
+  "hint": "A sentence starts with a capital"
+ },
+ "c118": {
+  "o": 118,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "there",
+   "one",
+   "wer"
+  ],
+  "ans": "C",
+  "rule": "wer → were · a word to know by heart"
+ },
+ "c119": {
+  "o": 119,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "The baby",
+   "are",
+   "asleep."
+  ],
+  "ans": "B",
+  "rule": "The baby is — one baby takes is"
+ },
+ "c120": {
+  "o": 120,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "We named",
+   "the puppy",
+   "biscuit."
+  ],
+  "ans": "C",
+  "rule": "Biscuit — a pet's name gets a capital",
+  "hint": "Names of pets get capitals"
+ },
+ "c121": {
+  "o": 121,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "luv",
+   "give",
+   "two"
+  ],
+  "ans": "A",
+  "rule": "luv → love · a word to know by heart"
+ },
+ "c122": {
+  "o": 122,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "In october",
+   "the leaves",
+   "turn red."
+  ],
+  "ans": "A",
+  "rule": "October — months of the year get capitals",
+  "hint": "Months get capitals"
+ },
+ "c123": {
+  "o": 123,
+  "type": "SP",
+  "text": "Which word is spelled wrong?",
+  "c": [
+   "tree",
+   "plai",
+   "look"
+  ],
+  "ans": "B",
+  "rule": "plai → play · ay at the end of a word"
+ },
+ "c124": {
+  "o": 124,
+  "type": "US",
+  "text": "Which line has a mistake?",
+  "c": [
+   "I eated",
+   "all my",
+   "lunch."
+  ],
+  "ans": "A",
+  "rule": "I ate — eat becomes ate"
+ },
+ "c125": {
+  "o": 125,
+  "type": "CP",
+  "text": "Which line has a capital-letter mistake?",
+  "c": [
+   "Nick and",
+   "i like",
+   "to read."
+  ],
+  "ans": "B",
+  "rule": "I — the word I is always a capital",
+  "hint": "The word I is always a capital"
+ }
+}
