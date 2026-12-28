@@ -24870,7 +24870,7 @@ function lbToggle(id){ lbOpenId=lbOpenId===id?null:id; if(typeof _leRe==="functi
 // one targeted multi-path update, and the page redraws once, not once a load. 🏡 My day only (bare); Household ▸ Laundry is unchanged.
 const CP_OLD_HRS=48;
 let cpRec=null;   // the last pile cleared on this device: the ledger's own step record
-function cpPile(st){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now();
+function cpPile(st){ const L=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now();/*FOLDTIME*/ if(Array.isArray(st)) return st.filter(function(id){ return !!L[id]; });/*FOLDTIME_*/
   return Object.keys(L).filter(function(id){ const l=L[id]; if(!l) return false; if(st!=="old") return l.stage===st;
     return (l.stage==="washer"||l.stage==="dryer"||l.stage==="prewash")&&!!l.ts&&now-l.ts>=CP_OLD_HRS*3600000; }); }
 function cpBtn(st){ return '<button onclick="event.stopPropagation();cpClear(\''+st+'\')" title="Everything in this pile is put away" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">'+(st==="old"?"✓ Put away":"✓ Cleared the pile")+'</button>'; }
@@ -24911,11 +24911,15 @@ function cpLinesHTML(){ if(typeof luParentOk!=="function"||!luParentOk()) return
 //     load of the day always has its time (up to the whole limit); more loads only up to half the limit; daily chores go ahead of the rest.
 //     A chore that waits because of laundry is not offered ×2 (HOUSEOVER) unless it is a daily one: the others keep their place for tomorrow.
 //   • ftDeal says whose time each load takes today: its own person; "Mom or Dad" → whoever has more minutes left, day about when it is even (whoever put it away, once done).
-//     What nobody has time for is not on a list and not in a count: it waits behind one line, "more ready baskets". With the plan off there is no
-//     limit to keep, so every load is a row, a shared one on both lists, as before.
+//     What nobody has time for is not in a count: it is in the basket under "If there's time". With the plan off there is no limit to keep, so
+//     every load is on a list, a shared one on both, as before.
+//   • More than one load ready → ONE 🧺 Baskets row, the look and the taps of the one on 🏡 My day's laundry (LAUNDRY_BASKETS; her ask the same day:
+//     "I like how we have that on the laundry day where you have everything go into the basket kind of thing, and then it shows"): "To fold" ·
+//     "Put away" · "If there's time", a name each. A name opens that load's own row under it (✓, minutes); ✓ Cleared the pile puts one pile
+//     away (CLEARPILE's own path, only the loads named there). The counts, the console and the kids' lists still go load by load.
 // Reads laundry, laundryLine, laundryAway, houseDay. Writes only the minutes above; every tick is the write it was (llPutAway, _luBack).
 const FT_PICKS=[5,10,15,20,25,30,45];
-let ftEdit="", ftMoreOpen="";   // page memory: the row whose minutes are open · whose "more" line is open ("mom|<iso>")
+let ftEdit="", ftBkOpen="";   // page memory: the row whose minutes are open · the load open in the Baskets row
 function ftNum(v){ const n=parseInt(v,10); return (n>=1&&n<=180)?n:0; }
 function ftIso(ms){ return ms?_hhIsoLocal(ms):""; }
 function ftNight(ms,kid){ return new Date(ms||Date.now()).getHours()>=(kid&&typeof rtEveningHour==="function"?rtEveningHour():17); }   // Mom's and Dad's Night (mpSlotAuto), or the hour the kids' Evening list opens
@@ -25009,15 +25013,26 @@ function ftPickHTML(u){ if(ftEdit!==u.key||u.done||!(typeof momHere==="function"
   return '<div style="margin:-1px 0 6px;padding:8px 10px;background:#f8fafc;border:1.5px solid #bfdbfe;border-radius:9px"><div style="font-size:12px;font-weight:700;margin-bottom:6px">Minutes to fold and put away '+esc(ftName(u.item,u.l))+'</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
     +FT_PICKS.map(function(n){ const on=n===cur; return '<button onclick="ftSet(\''+_lbQ(u.key)+'\','+n+')" style="min-width:38px;min-height:36px;padding:5px 8px;border-radius:9px;border:1.5px solid '+(on?'#2563eb':'#cbd5e1')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#334155')+';font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">'+n+'</button>'; }).join('')+'</div>'
     +(cur!==all?'<button onclick="ftSetAll('+cur+')" style="margin-top:7px;padding:4px 0;border:none;background:none;color:#1d4ed8;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left">Use '+cur+' minutes for every load (now '+all+')</button>':'')+'</div>'; }
-function ftRowHTML(r,who){ const u=r.ft, d=r.done, wait=u.c===4, on="llParentTick('"+_lbQ(r.id)+"','fold','"+who+"')";
+function ftOneHTML(r,who){ const u=r.ft, d=r.done, wait=u.c===4, on="llParentTick('"+_lbQ(r.id)+"','fold','"+who+"')";
   return '<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(d?'#f0fdf4':wait?'#fff':'#eff6ff')+';border:1.5px '+(wait?'dashed #cbd5e1':'solid '+(d?'#86efac':'#bfdbfe'))+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+on+'" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(d?'#16a34a':wait?'#94a3b8':'#2563eb')+';background:'+(d?'#16a34a':'#fff')+';color:'+(d?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0">✓</div>'
     +'<div onclick="'+on+'" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(d?'#6b6560':wait?'#475569':'#1a1a1a')+'"><span style="'+(d?'text-decoration:line-through':'')+'">'+esc(r.emoji)+' '+esc(r.label)+'</span>'+(r.sub?'<div style="font-size:11px;font-weight:500;color:#475569;margin-top:1px">'+esc(r.sub)+'</div>':'')+'</div>'+ftMinsHTML(u)+'</div>'+ftAskHTML(r,who)+ftPickHTML(u); }
-// ── the one line for what is ready but has nobody's time today ──
-function ftMore(who,t){ t=t||llToday(); const U=ftUnits(t), to=ftToday(t,U); if(!to||ftBreak(t)) return []; return U.filter(function(u){ return !u.done&&u.c<4&&(u.who===who||u.who==="both")&&to[u.key]!==who; }).map(function(u){ const r=ftRowOf(u,t), w=to[u.key]; r.sub=(w?llName(w)+" has time for this today":"No time left for this today")+". "+r.sub; return r; }); }
-function ftMoreTap(k){ ftMoreOpen=ftMoreOpen===k?"":k; llRerender(); }
-function ftMoreHTML(who,slot){ if(slot&&slot!==(ftNight()?"night":"afternoon")) return ""; let M=[]; try{ M=ftMore(who); }catch(e){} if(!M.length) return ""; const k=who+"|"+llToday(), open=ftMoreOpen===k;
-  return '<button onclick="ftMoreTap(\''+k+'\')" style="display:flex;align-items:center;gap:6px;width:100%;min-height:36px;padding:6px 9px;margin-bottom:5px;border:none;border-radius:9px;background:#f8fafc;color:#475569;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left"><span style="flex:1">🧺 '+M.length+' more ready to fold, not in your count today</span><span>'+(open?'▾':'▸')+'</span></button>'+(open?M.map(function(r){ return ftRowHTML(r,who); }).join(''):''); }
+// ── the 🧺 Baskets row ── ready loads: {mine:[rows of this person's day], more:[ready rows nobody has time for today, theirs or shared]}.
+function ftMore(who,t){ t=t||llToday(); const U=ftUnits(t), to=ftToday(t,U); if(!to||ftBreak(t)) return []; return U.filter(function(u){ return !u.done&&u.c<4&&(u.who===who||u.who==="both")&&!to[u.key]; }).map(function(u){ return ftRowOf(u,t); }); }
+function ftBasket(who){ const t=llToday(); let mine=[], more=[]; try{ mine=ftList(who,t).filter(function(u){ return !u.done&&(u.c===1||u.c===2); }).map(function(u){ return ftRowOf(u,t); }); more=ftMore(who,t); }catch(e){} return {mine:mine,more:more,on:mine.length+more.length>1||more.length>0}; }
+// One row of a list: a load of the basket is drawn inside it, where the first of them stands.
+function ftRowHTML(r,who){ const u=r.ft; if(!u.done&&(u.c===1||u.c===2)){ const B=ftBasket(who), i=B.on?B.mine.map(function(x){ return x.ft.key; }).indexOf(u.key):-1; if(i>=0) return i?"":ftBasketHTML(B,who); } return ftOneHTML(r,who); }
+// Nothing ready is in this person's count, but something is waiting: the row stands at the end of the list.
+function ftMoreHTML(who,slot){ if(slot&&slot!==(ftNight()?"night":"afternoon")) return ""; const B=ftBasket(who); return B.more.length&&!B.mine.length?ftBasketHTML(B,who):""; }
+function ftBkTap(k){ ftBkOpen=ftBkOpen===k?"":k; ftEdit=""; llRerender(); }
+function ftClear(who,c){ const ids=ftBasket(who).mine.filter(function(r){ return r.ft.c===c; }).map(function(r){ return r.ft.key; }); if(ids.length&&typeof cpClear==="function") ftTickAs(who,function(){ cpClear(ids); }); ftBkOpen=""; llRerender(); }
+function ftBasketHTML(B,who){ const all=B.mine.concat(B.more), open=all.filter(function(r){ return r.ft.key===ftBkOpen; })[0], n=B.mine.reduce(function(a,r){ return a+r.ft.mins; },0), big="min-height:32px;padding:5px 10px;font-size:12px;", brk='<span style="flex-basis:100%;height:0"></span>';
+  const grp=function(rows,name,fg,bg,bd,on,c){ if(!rows.length) return ""; return brk+'<span style="font-size:11px;font-weight:800;color:'+fg+'">'+name+'</span>'+rows.map(function(r){ const u=r.ft, o=r===open, red=!o&&u.c<3&&typeof laundryNeedsYou==="function"&&laundryNeedsYou(u.key);
+      return _ldsrBtn("ftBkTap('"+_lbQ(u.key)+"')",(red?laundryLightHTML()+" ":"")+esc(ftName(u.item,u.l))+(u.c===3?(u.l.stage==="airdry"?" (hanging, dry)":" (in the dryer, done)"):""),big+(o?"border:1.5px solid "+on+";background:"+on+";color:#fff":"border:1.5px solid "+bd+";background:"+bg+";color:"+fg)); }).join("")
+    +(c&&typeof cpClear==="function"&&typeof luParentOk==="function"&&luParentOk()?'<button onclick="event.stopPropagation();ftClear(\''+who+'\','+c+')" title="Everything in this pile is put away" style="flex-shrink:0;padding:6px 12px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">✓ Cleared the pile</button>':''); };
+  const of=function(c){ return B.mine.filter(function(r){ return r.ft.c===c; }); };
+  return '<div class="ft-basket" style="display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px;font-weight:700;flex:1">🧺 Baskets</span>'+(n?'<span style="font-size:11.5px;font-weight:800;color:#475569">'+n+' min</span>':'')
+    +grp(of(2),"To fold","#92400e","#fffbeb","#fcd34d","#d97706",2)+grp(of(1),"Put away","#166534","#f0fdf4","#bbf7d0","#16a34a",1)+grp(B.more,"If there\'s time","#475569","#fff","#cbd5e1","#64748b",0)+'</div>'+(open?ftOneHTML(open,who):""); }
 // ── the kids' lists ── A child's loads from earlier days, still out when the day began, as rows ahead of today's (so they never move: a tick is
 // kept by place), and the same rows again on Evening. Each shows on one list at a time: Afternoon until the Evening list opens, then Evening; a put-away one
 // stays where it was ticked. ✓ is the Fold row's own path and stars. From the line's log alone, so last week's page reads the same rows.

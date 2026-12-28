@@ -27,6 +27,8 @@ const HOOKS = [
    "out[\"ll~\"+r.kind+\"~\"+r.id]={label:r.emoji+\" \"+r.label,"],
   ["function llParentTick(id,kind,who){ if(kind===\"fold\"&&typeof ftHold===\"function\"&&ftHold(id)) return;/*FOLDTIME*/ if(String(id)",
    "function llParentTick(id,kind,who){ if(String(id)"],
+  ["function cpPile(st){ const L=(typeof laundryData!==\"undefined\"&&laundryData)||{}, now=Date.now();/*FOLDTIME*/ if(Array.isArray(st)) return st.filter(function(id){ return !!L[id]; });/*FOLDTIME_*/",
+   "function cpPile(st){ const L=(typeof laundryData!==\"undefined\"&&laundryData)||{}, now=Date.now();"],
   ["return ftTickAs(who,function(){ ftTick(String(id).slice(1)); });/*FOLDTIME*/ if(kind===\"fold\"&&typeof ftTickAs===\"function\"&&!ftAs) return ftTickAs(who,function(){ llParentTick(id,kind,who); });/*FOLDTIME*/ const t",
    "return ftTick(String(id).slice(1));/*FOLDTIME*/ const t"],
   ["function luWho(){ /*FOLDTIME*/if(typeof ftAs!==\"undefined\"&&ftAs) return ftAs;/*FOLDTIME_*/ if(typeof momHere",
@@ -80,4 +82,4 @@ function undo(s, H, w) { H.forEach(function (h, i) { if (s.split(h[0]).length !=
 function out(s) { const a = s.indexOf(A); if (a < 0) return s; const b = s.indexOf(B, a); if (b < 0 || s.indexOf(A, a + 1) >= 0) throw new Error("folding_time_out: the FOLDTIME block is not found once");
   return undo(s.slice(0, a) + s.slice(b + B.length), HOOKS, "index.html"); }
 function outHouse(s) { return s.indexOf("function hpLaundry(") < 0 ? s : undo(s, HOUSE, "house.js"); }
-module.exports = { out, outHouse };
+module.exports = { out, outHouse, controlChain: "2027-01-01c" };
