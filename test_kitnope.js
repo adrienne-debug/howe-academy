@@ -72,5 +72,6 @@ console.log("6. what Claude is told");
 console.log("7. housekeeping");
 { const X = require("./test_fixtures/kitnope_out.js"), S2 = X.out(SRC); ok("the control chain can take it out", !/kitNope|KITNOPE|kitDis[A-Z]|kitTaste|kitFirst[A-Z]/.test(S2) && X.out(S2) === S2 && require("./test_fixtures/control_chain.js").files().indexOf("kitnope_out.js") >= 0); }
 { const b = SRC.slice(SRC.indexOf("// KITNOPE_START"), SRC.indexOf("// KITNOPE_END")); ok("no write without the dry-run check", (b.match(/db\.ref|\.ref\(/g) || []).length === (b.match(/\bd\.ref\(|\bb\.ref\(/g) || []).length && !/[^p]db\.ref/.test(b)); }
+{ const fs = require("fs"), path = require("path"), n = f => fs.readFileSync(path.join(__dirname, f), "utf8").split("(?<").length - 1; ok("nothing an older iPad can't read: a (?<=…) there would stop the whole app from opening", n("index.html") === 0 && n("mealplan.js") === 0); }
 console.log("\n" + P_ + " passed, " + F_ + " failed"); process.exit(F_ ? 1 : 0);
 })();

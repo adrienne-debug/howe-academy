@@ -25618,6 +25618,7 @@ function renderMomsDay(el){
   try{ if(typeof giftNowHTML==="function"){ const _gf=giftNowHTML(); nowN+=_gf.n; h+=_gf.html; } }catch(e){}   // 🎁 GIFTS_NOW: gift reminders, asked of gifts.js (Mom only, never Dad's TV, never a present's name)
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
+  try{ if(typeof fuNowHTML==="function"){ const _fu=fuNowHTML(); nowN+=_fu.n; h+=_fu.html; } }catch(e){}   // 🤝 FAMUSE: a family is close to its Claude limit → her families page
   if(!nowN) h+='<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">Nothing waiting on you right now'+(((typeof areaOn!=="function")||areaOn("school"))?' — school is on the schedule below.':'.')+' 🎉</div>';
   if((typeof areaOn!=="function")||areaOn("chores")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on
   h+='</div></div>';
@@ -31722,7 +31723,7 @@ function kitNoOpen(then){ _kitDisMsg=""; _kitNo={step:"list",then:typeof then===
 // ── the taste note ── what they keep, and why they turn things down. Built here from her own answers, never from KITAVOID
 const KIT_TASTE_HEALTH=/\b(allerg\w*|celiac|coeliac|intoleran\w*|epi ?pen|anaphyla\w*|diabet\w*|insulin|blood (sugar|pressure)|cholesterol|pregnan\w*|cancer|chemo|autis\w*|adhd|arfid|anorexi\w*|bulimi\w*|disorder|disease|doctor|dietitian|medic\w*|meds|pills?|sick|reflux|gerd|ibs|crohn\w*|colitis|kidney|heart|thyroid|asthma|eczema|weight|diet|calories|carbs?|keto|therapy|diagnos\w*|syndrome|condition)\b/i;
 function kitTasteClean(t){   // her own words, before they go to Claude: no sentence about health, and no names
-  let s=String(t||"").split(/(?<=[.!?;])\s+|\n+/).filter(x=>x.trim()&&!KIT_TASTE_HEALTH.test(x)).join(" "); const names=[]; try{ ROSTER_DEF.forEach(k=>{ if(k&&k.name) names.push(k.name); if(k&&k.id) names.push(k.id); }); }catch(e){} try{ ROSTER.forEach(k=>names.push(typeof k==="string"?k:(k.name||k.id))); }catch(e){}
+  let s=String(t||"").replace(/([.!?;])\s+/g,"$1\n").split(/\n+/).filter(x=>x.trim()&&!KIT_TASTE_HEALTH.test(x)).join(" "); const names=[]; try{ ROSTER_DEF.forEach(k=>{ if(k&&k.name) names.push(k.name); if(k&&k.id) names.push(k.id); }); }catch(e){} try{ ROSTER.forEach(k=>names.push(typeof k==="string"?k:(k.name||k.id))); }catch(e){}
   Array.from(new Set(names.filter(n=>n&&String(n).length>1))).forEach(n=>{ s=s.replace(new RegExp("\\b"+String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi"),"one child"); }); return s.replace(/\s+/g," ").trim(); }
 function kitTasteN(){ const w=((typeof kitSettings!=="undefined"&&kitSettings)||{}).planNoWhy||{}, o=kitSettings.planNo||{}, n={long:0,cost:0,spicy:0,kids:0}; Object.keys(w).forEach(k=>{ if(!o[k]) return; const x=KIT_NO_WHY.find(y=>y[1]===w[k]); if(x&&!(kitSettings.tasteOff||{})[x[0]]) n[x[0]]++; }); return n; }   // how often each reason was given
 function kitTasteLines(){   // [{k, t}] — every line the app can say, the taken-out ones too
@@ -32061,6 +32062,34 @@ async function haSvcAsk(job,input,ms){   // → {text, stop}, or throws one plai
   finally{ if(tm) clearTimeout(tm); }
 }
 // CLAUDESVC_END
+// FAMUSE_START — 🤝 a family is close to its Claude limit: one row in Mom's Day ▸ Now (her words 2026-12-27: "Can we also make alerts
+//   for me when they're getting close? So maybe I can extend it as well, because I want the people to use the service, but I don't
+//   want them to abuse it").
+//   · OFF until this family's own file says where to look: window.HA_FAMILY.claudeAlerts = {service:"https://…", page:"https://…"}. No
+//     file does. The service also has to list this family's sign-in, so another family's app can't show it.
+//   · Dollars and last names only. The $3 is added on her families page, which has its own sign-in; this row only opens it.
+//   · Asks the service at most once every 30 minutes, only while Mom's Day is on the screen with Mom mode on, and never in a dry run
+//     or on a console, the kids' or Dad's (only she sees it).
+//     A tap on Look asks again at the next redraw, so the row goes once she has answered. Reads nothing and writes nothing in the database.
+let _fuGot=null, _fuAt=0, _fuBusy=false;
+function fuCfg(){ try{ const c=(window.HA_FAMILY&&window.HA_FAMILY.claudeAlerts)||{}, ok=u=>{ u=String(u||"").trim(); return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[\w./-]*)?$/i.test(u)?u.replace(/\/+$/,""):""; }, s=ok(c.service), p=ok(c.page); return s&&p?{service:s,page:p}:null; }catch(e){ return null; } }
+async function fuAsk(cfg){
+  const u=haSvcUser(); if(!u||_fuBusy||Date.now()-_fuAt<1800000) return;
+  _fuBusy=true; _fuAt=Date.now(); const was=JSON.stringify(_fuGot);
+  try{ const tok=await u.getIdToken(), r=await fetch(cfg.service+"/v1/owner/alerts",{headers:{"authorization":"Bearer "+tok}}); _fuGot=r.ok?await r.json():null; }catch(e){}   // can't reach it: keep what was there
+  _fuBusy=false;
+  if(JSON.stringify(_fuGot)!==was&&typeof tab!=="undefined"&&tab==="moms-plan"&&typeof renderAllSoon==="function") renderAllSoon();
+}
+function fuNowHTML(){
+  const cfg=fuCfg(); if(!cfg||!momHere()||_dryRun()||_kiosk()||_kioskR()||_kioskD()) return {n:0,html:""};
+  fuAsk(cfg); const g=_fuGot||{}, F=Array.isArray(g.families)?g.families:[], m=v=>"$"+(Number.isInteger(+v)?+v:(+v||0).toFixed(2)), L=[];
+  if(g.all) L.push(g.all.reached?"All families have used the "+m(g.all.limitUsd)+" of Claude for this month, so photo reading is paused.":"All families together have used "+m(g.all.spentUsd)+" of "+m(g.all.limitUsd)+" of Claude this month.");
+  F.slice(0,4).forEach(f=>{ L.push(String(f.name||"A family")+(f.level==="reached"?" used all "+m(f.limitUsd)+" of their Claude reading, so it’s paused for them.":" has used "+m(f.spentUsd)+" of their "+m(f.limitUsd)+" of Claude reading.")); });
+  if(F.length>4) L.push((F.length-4)+" more "+(F.length===5?"family is":"families are")+" close too.");
+  if(!L.length) return {n:0,html:""};
+  return {n:L.length,html:'<div data-famuse="1" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;margin-bottom:6px"><span style="flex:1;font-size:13px;line-height:1.45">'+L.map(x=>'<span style="display:block">🤝 '+esc(x)+'</span>').join("")+'</span><a href="'+esc(cfg.page)+'" target="_blank" rel="noopener" onclick="_fuAt=0" style="padding:8px 12px;border-radius:8px;background:#2b7a78;color:#fff;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap">Look ›</a></div>'};
+}
+// FAMUSE_END
 async function kitCapAsk(content,tools,opt){
   const key=kitCapKey();
   if(!key&&opt&&opt.job&&typeof haSvcOn==="function"&&haSvcOn(opt.job)){   // CLAUDESVC: no key of their own → the shared service, for a named job only
@@ -60696,6 +60725,23 @@ function nbtSegHtml(kid){
   return seg("print","\u{1F5A8} Printed")+seg("tablet","\u{1F4F1} On the tablet")+((mode==="tablet"&&typeof nbtFocusSegHtml==="function")?nbtFocusSegHtml(kid):"");   // 🔍 NBTFOCUS
 }
 // NBTABLET_END
+// NBTTODAYFOLD_START — 📋 on a short screen the tablet notebook opens with the Today list folded (her "Build all four", 2026-12-27,
+// to the print and tablet check: on a small tablet held on its side, 960 by 600, the buttons and the Today strip took 285 of the
+// 600 pixels and left a strip of the page 315 high). Where the list sits ABOVE the page (a window narrower than NBT_TODAY_WIDE)
+// and the window is shorter than NBT_TODAY_SHORT, the list starts folded; the 📋 Today button in the bar opens it, exactly as
+// before, and that choice is kept on the device as before (ha_nbt_today). A device where the child has already opened or folded
+// the list keeps its choice. Beside the page (a wide window) and on a tall upright screen nothing changes. Reads only; writes
+// nothing to the database. Test: test_nbt_today_fold.js.
+const NBT_TODAY_SHORT=700;   // px of window height: under this, with the list above the page, it starts folded
+function nbtTodayShort(){ const w=window.innerWidth||0, h=window.innerHeight||0; return w>0&&h>0&&w<NBT_TODAY_WIDE&&h<NBT_TODAY_SHORT; }
+(function(){
+  const ntfOpen0=nbtTodayOpen;
+  nbtTodayOpen=function(v){
+    if(v&&v._tdOpen==null){ let o=null; try{ o=HA_LS.getItem("ha_nbt_today"); }catch(e){} if(o==null&&nbtTodayShort()) v._tdOpen=false; }   // no choice made on this device yet
+    return ntfOpen0(v);
+  };
+})();
+// NBTTODAYFOLD_END
 // NBTAUTO_START — 📱 the tablet's weekly notebook builds by itself (Andrew's ask 2026-12-11: "it would not need to be, I guess,
 // brought in each week"; plan doc "Notebooks: print by days, tablet day-by-day" step 3). On MOM's device only, the first time a
 // tablet kid's card or Notebook tab is drawn in a week that has no tablet copy yet, the app does what 📱 Send does — the same
@@ -78841,6 +78887,108 @@ function cowWatch(kid,n){
 if(typeof gruGo==="function"){ const cowGru0=gruGo; gruGo=function(kid){ const r=cowGru0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
 if(typeof pkuGo==="function"){ const cowPku0=pkuGo; pkuGo=function(kid){ const r=cowPku0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
 // CARDSONWEEK_END
+// TESTPREP_START — 📝 one "Test prep" switch per child (Adrienne 2026-12-27: "Build test prep", her yes to "one Test prep switch
+// that starts each child at their grade, plus that missing level" — the missing level being language questions in the yearly
+// tests' format for 1st and 2nd grade). Before this a family had to find three separate rows on the 📚 Ladders card to get what
+// two of her children get from their own daily boxes: 🧠 Thinking puzzles, ✏️ Language and 📖 Word of the day.
+//  • The switch sits on the 🎛 Customize card, in the set-up row under Grade (Mom only). One tap switches on every test-style
+//    ladder this child's notebook can print and that has a level for the child's grade — through nbLadderWrite, ONE targeted
+//    field each (that ladder's own "on"), db && !_dryRun() inside that writer. No level is saved: each follows the notebook
+//    grade, so the child starts at their grade; a level or a place already there is never touched. A second tap switches the
+//    same ladders off. "Turn on for every child" does the first tap for each child it applies to.
+//  • A child with their own daily question banks (NB_WB_KIDS / a Number Reasoning bank) is never changed: the row only says so.
+//  • 1st and 2nd grade: notebooks.js NB_TESTPREP adds the two rungs and the weekly "Language practice" page in the 📚 1st–2nd
+//    notebook; nbSkillRowNote is wrapped so the Ladders card says where that page prints.
+//  • 🧭 Set up school: the children screen gets one "Test prep" tick per child (on for a new child from 1st grade, as the ✨
+//    set-up tap already switched these ladders on; a child already using the app shows what they have). Save applies it after
+//    the set-up tap, only when it differs. Wrapped from here: svyKidDraft, svyKidHtml, svyChanges, svySave.
+// Number thinking and Reading passages are not part of the switch: they are the notebook's own daily work and keep their rows.
+const TP_KINDS=["reasoning","language","words"];
+const TP_WHAT={reasoning:"Thinking puzzles, one page a week",language:"Language questions",words:"Word of the day, one a school day"};
+function tpOwn(kid){ try{ return !!((typeof NB_WB_KIDS==="object"&&NB_WB_KIDS[kid])||nbLadderHasBank(kid)); }catch(e){ return false; } }
+function tpPrints(kid,kind){ return kind==="reasoning"||(typeof nbSkillPrints==="function"&&nbSkillPrints(kid,kind)); }   // the puzzles print in every notebook
+function tpKinds(kid){ try{ if(tpOwn(kid)) return []; return TP_KINDS.filter(function(k){ return !!NBLADDER_FILES[k]&&!!nbLadderLevelOf(kid,k).lv&&tpPrints(kid,k); }); }catch(e){ return []; } }
+function tpState(kid){ const ks=tpKinds(kid), on=ks.filter(function(k){ return nbLadderSaved(kid,k).on===true; }); return {kinds:ks,on:on,all:ks.length>0&&on.length===ks.length,some:on.length>0}; }
+// The tap: Mom only; each of the child's test-style ladders that is not already as asked — one targeted field each.
+function tpSet(kid,on,quiet){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  on=(on===true); let n=0;
+  tpKinds(kid).forEach(function(k){ if((nbLadderSaved(kid,k).on===true)===on) return; if(nbLadderWrite(kid,k,"on",on)){ n++; if(on) nbLadderWant(k); } });
+  if(!quiet) nbLadderRepaint();
+  return n>0;
+}
+function tpKidsOff(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[]).filter(function(k){ const s=tpState(k); return s.kinds.length>0&&!s.all; }); }
+function tpAll(){ if(!(typeof momHere==="function"&&momHere())) return false; let n=0; tpKidsOff().forEach(function(k){ if(tpSet(k,true,true)) n++; }); nbLadderRepaint(); return n>0; }
+function tpWhatText(kid,kinds){
+  const band=(typeof nbLibBandOf==="function")?nbLibBandOf(kid):"";
+  return kinds.map(function(k){ return k==="language"?(TP_WHAT.language+(band==="1-2"?", one page a week":", one a school day")):TP_WHAT[k]; }).join("; ");
+}
+// The row on the Customize card (inside the set-up row, under Grade) — "" when Mom is not here or nothing applies to this child.
+function tpRowHtml(kid){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  const F="font-family:'DM Sans',sans-serif", box='margin-top:10px;padding:10px 12px;border-radius:12px;background:#f5f3ff;border:1.5px solid #ddd6fe';
+  if(tpOwn(kid)) return '<div id="tp-row" style="'+box+';font-size:11.5px;line-height:1.45;color:#1f2937"><b>📝 Test prep:</b> '+esc(cap(kid))+'’s notebook has its own daily test questions. They stay as they are.</div>';
+  const s=tpState(kid); if(!s.kinds.length) return "";
+  const g=nbLevelGrade(kid), gw=(g&&g.from!=="before")?g.label:"grade";
+  const off=s.kinds.filter(function(k){ return s.on.indexOf(k)<0; }), others=tpKidsOff().filter(function(k){ return k!==kid; });
+  const lbl=s.all?"On":s.some?"Partly on":"Off";
+  return '<div id="tp-row" style="'+box+'">'+
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;font-size:13px;font-weight:800;color:#1f2937">📝 Test prep</span>'+
+      '<button onclick="tpSet(\''+kid+'\','+(!s.all)+')" title="'+(s.all?'Tap to turn it off':'Tap to turn it on')+'" style="min-height:40px;padding:6px 16px;border-radius:20px;border:1.5px solid '+(s.all?'#16a34a':s.some?'#d97706':'var(--border)')+';background:'+(s.all?'#dcfce7':s.some?'#fef3c7':'#fff')+';color:'+(s.all?'#166534':s.some?'#92400e':'#6b7280')+';font-size:12.5px;font-weight:800;cursor:pointer;'+F+'">'+lbl+'</button></div>'+
+    '<div style="font-size:11.5px;color:#374151;line-height:1.45;margin-top:5px">Practice in the style of the yearly tests, starting at '+esc(gw)+' level: '+esc(tpWhatText(kid,s.kinds))+'. The answers are on a page for you.</div>'+
+    (s.some&&!s.all?'<div style="font-size:11.5px;color:#92400e;line-height:1.45;margin-top:4px">Still off: '+esc(nbSetupNames(off))+'. One tap turns '+(off.length===1?'it':'them')+' on.</div>':'')+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:4px">It changes the next notebook you print. To change one part or its level, use the 📚 Ladders card.</div>'+
+    (others.length?'<button onclick="tpAll()" style="margin-top:8px;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid #c4b5fd;background:#fff;color:#5b21b6;font-size:12px;font-weight:800;cursor:pointer;'+F+'">Turn on for every child</button>'+
+      '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">'+esc(others.concat(s.all?[]:[kid]).map(cap).join(", "))+'</span>':'')+
+  '</div>';
+}
+const tpSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return tpSetupRow0(kid)+tpRowHtml(kid); };
+// The Ladders card's line under the Language row: the 1st–2nd notebook prints it on its own weekly page.
+const tpSkillRowNote0=nbSkillRowNote;
+nbSkillRowNote=function(kid,kind){
+  const h=tpSkillRowNote0(kid,kind); if(kind!=="language"||!h) return h;
+  try{
+    if(nbLibBandOf(kid)==="1-2"&&nbSkillPrints(kid,kind)) return '<div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45">'+(nbLadderSaved(kid,kind).on===true?"Prints":"When it’s on, it prints")+' on one Language practice page a week — a question for each school day, in the test’s format, three choices each; you may read them aloud — with the answers on a page for you in the parent copy.</div>';
+    return h.split("It prints in the 📚 3rd–4th,").join("It prints in the 📚 1st–2nd, 3rd–4th,");
+  }catch(e){ return h; }
+};
+// ── 🧭 Set up school: one tick per child ──
+function tpSvyOk(kid,d){ try{ return !!d&&/^[1-8]$/.test(String(d.grade||""))&&!tpOwn(kid); }catch(e){ return false; } }   // 1st to 8th grade: the grades the Thinking puzzles have a level for (no file is needed to know it)
+function tpSvyPick(i,on){ try{ const d=svyD(i); if(!d) return; d.tp=(on===true); d.tpTouched=true; svyDraw(); }catch(e){} }
+// A child already using the app: until Mom taps the tick it shows what the child has now (read again at each draw, because the
+// notebook file that knows the levels may arrive after the sheet opens), and Save leaves an untouched tick alone.
+function tpSvyNow(kid,d){ try{ if(d&&d.using&&!d.tpTouched){ d.tpWas=nbLadderLib()?tpState(kid).all:(nbLadderSaved(kid,"reasoning").on===true); d.tp=d.tpWas; } }catch(e){} }   // before the notebook file is here: the puzzles' own switch stands in
+if(typeof svyKidDraft==="function"){
+  const tpDraft0=svyKidDraft;
+  svyKidDraft=function(kid){ const d=tpDraft0(kid); try{ d.tpWas=tpState(kid).all; d.tp=d.using?d.tpWas:true; }catch(e){} return d; };
+  const tpKidHtml0=svyKidHtml;
+  svyKidHtml=function(){
+    let h=tpKidHtml0();
+    try{ const ks=svyKids(), k=_svy.kid, i=ks.indexOf(k), d=_svy.kids[k];
+      tpSvyNow(k,d);
+      if(tpSvyOk(k,d)&&h.indexOf("Notebook pages each day")>=0)
+        h+=svyLabel("Test prep")+'<label id="svy-tp" style="display:flex;align-items:flex-start;gap:10px;margin-top:8px;min-height:44px;padding:10px 12px;border:1.5px solid '+(d.tp?'#2B7A78':'#d1d5db')+';background:'+(d.tp?'#DEF2F1':'#fff')+';border-radius:12px;font-size:13px;color:#1f2937;line-height:1.45;cursor:pointer">'+
+          '<input type="checkbox"'+(d.tp?' checked':'')+' onchange="tpSvyPick('+i+',this.checked)" style="width:20px;height:20px;margin-top:1px;flex-shrink:0">'+
+          '<span><b>Practice in the style of the yearly tests</b>'+(d.using&&d.tpWas?' <span style="background:#bfdbfe;color:#1e3a8a;font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:10px">Now</span>':'')+
+          '<br><span style="font-size:11.5px;color:#6b7280">Thinking puzzles and language questions at '+esc(nbLvLabel(d.grade))+' level, about one or two pages a week. You can turn it off any time.</span></span></label>';
+    }catch(e){}
+    return h;
+  };
+  const tpChanges0=svyChanges;
+  svyChanges=function(d){ const out=tpChanges0(d); try{ tpSvyNow(d.kid,d); if(tpSvyOk(d.kid,d)&&typeof d.tp==="boolean"&&(d.using?(d.tpTouched&&d.tp!==d.tpWas):d.tp)) out.push("Test prep: "+(d.tp?"on":"off")); }catch(e){} return out; };
+  const tpSave0=svySave;
+  svySave=function(){
+    const had=!!(_svy&&_svy.saved), r=tpSave0();
+    try{ if(r&&_svy&&_svy.saved&&!had) Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], rec=_svy.saved.by[k];
+      if(!tpSvyOk(k,d)||typeof d.tp!=="boolean"||(d.using&&!d.tpTouched)) return; const s=tpState(k);
+      if(d.tp&&!s.all){ if(tpSet(k,true,true)&&rec) rec.did.push("Test prep"); }
+      else if(!d.tp&&s.some){ if(tpSet(k,false,true)&&rec) rec.did.push("Test prep off"); } });
+      svyDraw(); }catch(e){}
+    return r;
+  };
+}
+// TESTPREP_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do

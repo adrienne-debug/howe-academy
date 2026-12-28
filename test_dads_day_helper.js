@@ -197,6 +197,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🎉 EVDAY[^\n]*/g, "")
   .replace(/\n[^\n]*\/\/ 🚪 EVGO[^\n]*/g, "")   // 🚪 EVGO (2026-12-16): one My day line (Mom's Before leaving list when she's on an event's list), tagged — normalized away on both sides (test_event_go_adults.js covers it)   // 🎉 EVDAY (2026-11-22): a calendar event's row in Mom's agenda — whole new lines, each tagged — normalized away on both sides (test_event_day_note.js covers them)
   .replace(/\n[^\n]*\/\/ 🎉 SEASONS_NOW[^\n]*/g, "")
+  .replace(/\n[^\n]*\/\/ 🤝 FAMUSE[^\n]*/g, "")/* 🤝 FAMUSE (2026-12-28): one 🔴 Now line, tagged, the same way; test_family_limit_alert.js covers it */
   .replace(/\n[^\n]*\/\/ 🌱 GARDEN_NOW[^\n]*/g, "")   // 🌱 GARDEN_NOW (2026-12-01, garden page): one 🔴 Now line (what to start this week, asked of garden.js), tagged — normalized away on both sides (test_garden.js covers it)   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌿 CPLINCOLNPARITY[^\n]*/g, "")   // 🌿 CPLINCOLNPARITY (2026-10-29): one My day line (Brittany's drills with Lincoln this week, Q23), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧠 MLSUGGEST[^\n]*/g, "")   // 🧠 MLSUGGEST (2026-11-08): one 🔴 Now line (the load dial's suggestion per kid), tagged — normalized away on both sides
