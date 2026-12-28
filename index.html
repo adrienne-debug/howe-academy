@@ -57062,7 +57062,20 @@ function nbLadderWhereText(kid,kind,t,st){
   if(w.stop&&typeof nbLadStarter==="function"&&nbLadStarter(kid)) { const t=nbLadStarterStop(w.stop.lv); return t.charAt(0).toUpperCase()+t.slice(1)+" Pick another level here to print one."; }   // 📓 STARTER_LADDERS: no bank card in a starter kid's family
   if(w.stop) return "Next is the "+L.word(w.stop.lv).replace(" grade","-grade")+" question bank (its card is on this tab). When "+cap(kid)+" is done with it, pick the next level here.";
   if(w.end) return "Finished the last level ("+w.label+").";
-  return (w.started?"Up next: ":"Starts at ")+u+" "+w.num+" of "+w.of+" in "+w.label+".";
+  return (w.started?"Up next: ":"Starts at ")+u+" "+w.num+" of "+w.of+" in "+w.label+(w.again?", going through it again":"")+".";   // 🪜 LADSTAY
+}
+// 🪜 LADSTAY (notebooks.js; Adrienne 2026-12-27, "Start the fixes"): reading and number stay at the child's level and start it again when it is
+// finished, until Mom moves them up. The button shows only then; the Level picker works any time. One write, the level (nbLadderSetLevel).
+function nbLadderUp(kid,kind,t,st){   // the next level, when this one is finished and Mom may pick it; else null
+  if(!st||!st.lv||st.lvFrom==="stage") return null;   // 🧮 a Math Fluency Path kid's level follows the stage
+  const L=nbLadderLib(), w=(L&&t)?L.where(t,st):null;
+  return (w&&w.again&&w.up)?w.up:null;
+}
+function nbLadderMoveUp(kid,kind){ if(!momHere()) return; const u=nbLadderUp(kid,kind,nbLadderTrack(kind,kid),nbLadderState(kid,kind)); if(u) nbLadderSetLevel(kid,kind,u.lv); }
+function nbLadderUpHtml(kid,kind,t,st){
+  const u=nbLadderUp(kid,kind,t,st); if(!u) return "";
+  return '<div style="margin-top:6px"><button onclick="nbLadderMoveUp(\''+kid+'\',\''+kind+'\')" style="padding:7px 13px;border-radius:9px;border:none;background:#4338ca;color:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">⬆ Move up to '+u.label+'</button>'+
+    '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">This level is finished. It starts again until you move '+cap(kid)+' up.</span></div>';
 }
 function nbLadderRowHtml(kid,kind){
   const F='font-family:\'DM Sans\',sans-serif', st=nbLadderState(kid,kind), t=nbLadderTrack(kind,kid), L=nbLadderLib();
@@ -57086,7 +57099,7 @@ function nbLadderRowHtml(kid,kind){
     ((st.lvFrom==="stage"&&typeof nsLadLineHtml==="function"&&nsLadLineHtml(kid))||   // 🧮 NSLADLVL: a path kid's level, read-only
     '<label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937">Level:'+
       '<select onchange="nbLadderSetLevel(\''+kid+'\',\''+kind+'\',this.value)" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:11.5px;background:#fff;'+F+'">'+first+opts+'</select></label>')+
-    '<div style="font-size:11.5px;color:#374151;margin-top:5px">'+nbLadderWhereText(kid,kind,t,st)+'</div>'+optHtml+
+    '<div style="font-size:11.5px;color:#374151;margin-top:5px">'+nbLadderWhereText(kid,kind,t,st)+'</div>'+nbLadderUpHtml(kid,kind,t,st)+optHtml+
     ((kind==="reading"&&typeof nbLadReadDaysHtml==="function")?nbLadReadDaysHtml(kid):"")+   // 📖 NBLADREAD: the day ticks (a notebook that prints reading)
     ((kind==="reading"&&typeof nbLadReadWfHtml==="function")?nbLadReadWfHtml(kid):"")+   // ✍️ NBLADREAD3: write-first days (levels g3 and up)
     ((typeof nbSkillRowNote==="function")?nbSkillRowNote(kid,kind):"")+   // 📖 ✏️ NBSKILL: what this ladder prints
@@ -57102,7 +57115,7 @@ function nbLadderCardHtml(kid){
   return '<details id="nbladder-card"'+(open?' open':'')+' ontoggle="nbLadderToggle(\''+kid+'\',this.open)" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<summary style="cursor:pointer;font-size:12px;font-weight:800;color:#3730a3">📚 Ladders <span style="font-weight:700;font-size:9.5px;letter-spacing:.04em;background:#c7d2fe;color:#312e81;padding:1px 7px;border-radius:20px;vertical-align:middle;margin-left:4px">MOM</span>'+
       '<span style="font-weight:600;color:var(--muted);margin-left:6px">'+sum+'</span></summary>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Step-by-step ladders for the notebook: a reading passage with questions, number-thinking questions, and 🧠 thinking puzzles (word, number and picture reasoning). Each starts at the level you pick and climbs from there.</div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">Step-by-step ladders for the notebook: a reading passage with questions, number-thinking questions, and 🧠 thinking puzzles (word, number and picture reasoning). Each starts at the level you pick. Reading and number stay at that level until you move your child up; the puzzles climb on their own.</div>'+
     (nbLadderLib()?KS.map(k=>nbLadderRowHtml(kid,k)).join(""):'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the ladders…</div>')+
     '<div style="font-size:11px;color:#4338ca;font-weight:700;line-height:1.45;margin-top:4px">'+((typeof nbLadReadNoteHtml==="function")?nbLadReadNoteHtml(kid):NBLADDER_PAGES_NOTE)+((typeof nbReasonNoteHtml==="function")?nbReasonNoteHtml(kid):"")+'</div>'+   // 📖 NBLADREAD: what prints, per notebook · 🧠 NBREASON
   '</details>';
@@ -57202,7 +57215,7 @@ function nbLadReadPersist(kid,out){
 // days", saved as ONE field (the reading ladder's "wf"; never = removed) through nbLadderWrite. More: NOTES_notebook_hub_blocks.md § NBLADREAD3.
 const NBLADREAD3_WF=[["","Never"],["one","One day a week"],["both","Both days"]];
 function nbLadReadWfOf(kid){ const v=nbLadderSaved(kid,"reading").wf; return (v==="one"||v==="both")?v:""; }
-// The level the child's next page is at (the ladder moves up by itself), or "" when there is none.
+// The level the child's next page is at, or "" when there is none.
 function nbLadReadWfLevel(kid){
   const st=nbLadderState(kid,"reading"), t=nbLadderTrack("reading"), L=nbLadderLib();
   if(!st.lv) return ""; const w=(t&&L)?L.where(t,st):null;
@@ -61645,11 +61658,13 @@ function haBuildUnitInsight(kid,u){
   const isMast=it=>!!(it&&it.status!=="introduction"&&it.status!=="parked"&&typeof mastTierAtLeast==="function"&&mastTierAtLeast(it.tier,mTier));
   const cards=(cd.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
   const learning=[],learned=[],next=[];
+  // PAGETHINK (Adrienne 2026-12-27, "Start the fixes"): "Coming up next" never shows cards from stages below the child's own (a 5th grader's page listed seed and stem). A child on Mom's own path keeps the old list.
+  const _kst=((u.kidStage||{})[kid])||null, _ks=(_kst&&!_kst.route)?Number(_kst.stage)||0:0;
   cards.forEach(c=>{ const it=byName[c.name];
     const base={name:c.name,group:(gb?c[gb]:"")||"",sub:c.reign||c.altmode||"",bio:c.bio||c.info||c.def||"",portrait:_unitPortrait(u,kid,cd.key,c.name)};
     if(it&&it.status==="introduction") learning.push(base);
     else if(it&&it.status!=="parked"&&it.status) learned.push(base);
-    else if(next.length<6) next.push({name:c.name,portrait:base.portrait}); });
+    else if(next.length<6&&!(_ks>0&&Number(c.stage)>0&&Number(c.stage)<_ks)) next.push({name:c.name,portrait:base.portrait}); });
   let extras=[],extrasTitle="";
   const ed=_gc?null:(u.decks||[]).find(d=>d&&d!==cd);
   if(ed){ extrasTitle=ed.key; extras=(ed.cards||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(c=>({name:c.name,year:c.year||"",text:c.sig||c.def||c.bio||""})); }
@@ -79443,7 +79458,7 @@ function memtapLine(kid){
   const lv=did||will, what=MEMTAP_WHAT[lv]?' ('+MEMTAP_WHAT[lv]+')':'';
   return '<div id="memtap-line" style="font-size:11px;line-height:1.45;margin-top:6px;color:'+(did?'#166534;font-weight:700':'var(--muted)')+'">'+
     (did?'\u{1F3A4} The Memory Path is on for '+nm+': a Memory skills page each week, every kind at level '+lv+' of 6'+what+'. To move a level, or to pick a poem to learn by heart, open \u{1F4CF} Level on this card.'
-        :'The tap also turns on the \u{1F3A4} Memory Path for '+nm+': two or three minutes of memory skills a day, starting at level '+lv+' of 6'+what+'. You pick any poems to learn by heart later.')+'</div>';
+        :'The tap also turns on the \u{1F3A4} Memory Path for '+nm+': two or three minutes of memory skills a day, starting at level '+lv+' of 6'+what+'. You pick any poems to learn by heart later. The memory skills page is optional, and \u{1F4CF} Level turns it off.')+'</div>';
 }
 // the line goes inside the button's own box (the last thing the row draws); a row without that box is left as it is
 if(typeof gruGo==="function"&&typeof gruRowHtml==="function"){

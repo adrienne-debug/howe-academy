@@ -221,7 +221,7 @@ const fdp = NEW.generate(preK, ctxOf(NEW, passed, { numStage: NS(2), numberCurso
 ok(/Skipped 13, 14: passed off in drills/.test(J(fdp.followNotes)) && fdp.numberCursor && fdp.numberCursor.fd, "🔗 follow the drills on top: passed-off 13, 14 still skipped (" + J(fdp.followNotes) + ")");
 // the cover / guide / planner agree with the pages
 const r2 = NEW.generate(preK, ctxOf(NEW, [], { numStage: NS(3) }, false));
-ok(/Number of the Day · 11\b/.test(r2.student) && /Number of the Day · 15\b/.test(r2.student) && !/Number of the Day · [123]\b/.test(r2.student), "the daily pages print 11 … 15 for a stage-3 start");
+ok(/data-num="11">Number of the Day/.test(r2.student) && /data-num="15">Number of the Day/.test(r2.student) && !/data-num="[123]">/.test(r2.student), "the daily pages print 11 … 15 for a stage-3 start");
 ok(J(r2.numberCursor) === J({ week: 12, from: 11, adv: 5 }), "the saved place is the stage's: {week 12, from 11, adv 5}", r2.numberCursor);
 
 // ── 5. pages still fit ─────────────────────────────────────────────────────────────────────────────────────────────
