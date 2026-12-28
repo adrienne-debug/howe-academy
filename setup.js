@@ -108,7 +108,7 @@ function wvIn(id,val,set,ph,num){ return '<input id="'+id+'"'+(num?' type="text"
 function wvList(a){ return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
 function wvDayWords(ds){ const i=ds.map(function(d){ return WV_DAYS.indexOf(d); }), run=i.every(function(x,n){ return !n||x===i[n-1]+1; }); return ds.length>2&&run?ds[0]+" to "+ds[ds.length-1]:ds.join(" "); }
 function wvHtml(){
-  const s=_wv.scr, C={prog:1,cls:1,c1:1,c2:1,c3:1,c4:1,fam:2,week:3,each:4,busy:5,co1:6,co3:7,co4:8}, cu=(_wv.part||"curriculum")==="curriculum", n=cu?C[s]:0, life=wvAskWeek()?wvLifePages():[], at=life.indexOf(wvLifeAt()), tot=2+life.length, V=WV_VIEW[s]||WV_LIFE_VIEW[s]||WV_VIEW.plan, v=V();
+  const s=_wv.scr, C={prog:1,cls:1,c1:1,c2:1,c3:1,c4:1,sh:1,shq:1,shf:1,fam:2,week:3,each:4,busy:5,co1:6,co3:7,co4:8}, cu=(_wv.part||"curriculum")==="curriculum", n=cu?C[s]:0, life=wvAskWeek()?wvLifePages():[], at=life.indexOf(wvLifeAt()), tot=2+life.length, V=WV_VIEW[s]||WV_LIFE_VIEW[s]||WV_VIEW.plan, v=V();
   const step=n?(at>=0?3+at:Math.min(n,tot))+" of "+tot:(v.step||"");
   return '<div style="background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb"><div style="font-size:13px;font-weight:800;color:#2B7A78">\u{1F9ED} '+esc(v.top||"Set up")+'</div><span style="font-size:11px;color:#6b7280">'+step+'</span>'+
@@ -157,12 +157,13 @@ const WV_VIEW={
     if(ks.length>1) h+='<div id="wv-together">'+wvNote("Leave out anything your children do <b>together</b>. "+(i===ks.length-1?"The next page asks":"A page after this asks")+" for it once, for everyone.")+'</div>';
     if(ks.length>1) h+=wvChips(ks.map(function(c,x){ const gg=wvGradeKey(c); return wvChip(c===k,"wvKid("+x+")",esc(cap(c))+(gg?" \u00B7 "+esc(nbLvShort(gg)):"")); }));
     if(!g||d.grade) h+=svyLabel("Grade")+'<select aria-label="'+nm+'\u2019s grade" onchange="wvGrade(this.value)" style="margin-top:6px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;'+WV_F+'font-size:14px;font-weight:700;background:#fff;color:#1f2937"><option value="">Pick a grade</option>'+NB_LEVEL_CHOICES.map(function(c){ return '<option value="'+c+'"'+(g===c?' selected':'')+'>'+esc(nbLvLabel(c))+'</option>'; }).join("")+'</select>';
-    if(have.length) h+=svyLabel("Already in the app")+wvBox(have.map(function(b){ return '<div style="font-size:12.5px;color:#374151;line-height:1.6"><b>'+esc(b.name)+'</b> \u00B7 '+svbWhere(b)+'</div>'; }).join("")+wvP("Nothing to type again. Change one any time on the Curriculum page."));
+    if(have.length) h+=svyLabel("Already in the app")+wvBox(have.map(function(b){ return '<div style="font-size:12.5px;color:#374151;line-height:1.6"><b>'+esc(b.name)+'</b> \u00B7 '+svbWhere(b)+'</div>'; }).join("")+wvP("Nothing to type again. Change one any time on the Curriculum page."))+wvShNews(k);
     h+=wvPgBoxes(k)+(wvPgBoxes(k)?svyLabel("What else?"):"")+wvChips(WV_SUBJ.map(function(s){ const n=d.rows.filter(function(r){ return r.s===s[0]&&!r.prog; }).length; return wvChip(n>0&&s[0]!=="other","wvTap('"+s[0]+"')",s[1]+" "+s[2]); }));
     const mine=d.rows.filter(function(r){ return !r.prog; }), pr=d.rows.filter(function(r){ return r.prog; });
     h+=mine.map(function(r,x){ return wvRowHtml(k,r,x); }).join("");
     if(pr.length) h+=wvLink("wvPgShow()",_wv.pshow?"Hide the program\u2019s classes":"See "+nm+"\u2019s "+wvPl(pr.length,"class")+" from it")+(_wv.pshow||pr.some(function(r){ return wvRowBad(k,r); })?pr.map(function(r,x){ return wvRowHtml(k,r,x); }).join(""):"");
     if(_wv.pask!=null||mine.length||pr.length) h+='<div>'+wvLink("wvPgAdd()",(_wv.progs||[]).length?"Another program for lots of subjects":"One program for lots of subjects?",'#6b7280')+'</div>';
+    h+=wvShFoot(); wvShNewsGo(k);
     const from=ks.filter(function(c){ return c!==k&&_wv.kids[c].rows.length; })[0];
     if(from&&!d.rows.length) h+=wvLink("wvCopy('"+from+"')","Copy "+esc(cap(from))+"\u2019s list to "+nm);
     const nx=ks[i+1];
@@ -204,6 +205,7 @@ const WV_VIEW={
     h+=wvBox((S.lines||[]).map(function(t){ return '<div style="font-size:13px;color:#1f2937;line-height:1.7">\u2713 '+t+'</div>'; }).join("")+(S.bad||[]).map(function(t){ return '<div style="font-size:12.5px;color:#b45309;line-height:1.5">'+t+'</div>'; }).join(""));
     if(nx){ const x=WV_PARTS[nx]; h+=svyLabel("That is enough to start.")+wvP("Live with it for a bit. After "+wvWeeksN()+" good weeks we\u2019ll offer "+x.name.toLowerCase()+".")+
       wvBox('<div style="display:flex;gap:12px;align-items:center">'+wvIcon(x.ic)+'<div style="flex:1 1 auto;min-width:0">'+wvT("Ready for more? Add "+x.name.toLowerCase()+" now")+wvP(x.sub)+'</div>'+wvLink("wvPart('"+nx+"')","Start")+'</div>'); }
+    h+=wvShBox(S);   // WVSHARE: asked once, after everything is saved
     if(typeof homeSiteOn==="function"&&homeSiteOn()&&typeof hrAddress==="function") h+=wvBox(wvT("\u{1F4F1} The kids\u2019 devices")+wvP("On each one, open this address and sign in the way you did:")+'<div style="font-size:14px;font-weight:700;color:#17252A;margin-top:6px;overflow-wrap:anywhere">'+esc(hrAddress())+'</div>');
     if(S.part==="notebooks") h+=wvLink("wvPrint()","\u{1F5A8} Print the pages");
     return {top:WV_PARTS[S.part||"curriculum"].name,body:h,back:wvBtn("wvGo('plan')","My plan"),go:wvBtn("wvClose()","Done for now",true)};
@@ -277,7 +279,7 @@ function wvRowWords(k,r){
   const t=out.join(" \u00B7 "); return esc(t.charAt(0).toUpperCase()+t.slice(1));
 }
 function wvSaySync(id,bad,words){ try{ const e=document.getElementById(id); if(e){ e.textContent=bad||words.replace(/&amp;/g,"&"); e.style.color=bad?"#b45309":""; } }catch(x){} }
-function wvType(i,f,v){ const r=wvRow(i); if(!r) return; r[f]=(f==="name")?String(v).slice(0,60):String(v).replace(/\D/g,"").slice(0,3); const k=_wv.kid; wvSaySync("wv-s"+i,wvRowBad(k,r),wvRowWords(k,r)); if(_wv.msg){ _wv.msg=""; } wvKeep(); }   // no redraw: the cursor stays where she is typing
+function wvType(i,f,v){ const r=wvRow(i); if(!r) return; r[f]=(f==="name")?String(v).slice(0,60):String(v).replace(/\D/g,"").slice(0,3); if(f==="name") wvShLater(r); const k=_wv.kid; wvSaySync("wv-s"+i,wvRowBad(k,r),wvRowWords(k,r)); if(_wv.msg){ _wv.msg=""; } wvKeep(); }   // no redraw: the cursor stays where she is typing
 function wvField(i,f,v){ const r=wvRow(i); if(!r) return; if(f==="min"){ r.min=Math.max(5,Math.min(240,parseInt(v,10)||r.min)); r.minSet=true; } else if(f==="mom"){ r.mom=v; r.momSet=true; } else if(f==="kind"){ r.kind=v; if(v==="class"&&!r.time) r.time="10:00 AM"; } else if(f==="time"){ r.time=to12h(v)||r.time; } wvDraw(); }
 function wvRowDay(i,x){ const r=wvRow(i), d=WV_DAYS[x]; if(!r||!d) return; const a=wvRowDays(r).slice(), n=a.indexOf(d); if(n>=0){ if(a.length<2) return; a.splice(n,1); } else a.push(d); r.days=WV_DAYS.filter(function(y){ return a.indexOf(y)>=0; }); wvWeekDays(r.bk,r.days); wvDraw(); }
 function wvWeekDays(b,ds){ if(!b||b.by!=="weeks"||b.list) return; const all=(b.md||[]).length>=b.d; b.d=Math.max(1,Math.min(5,ds.length)); b.md=all?[1,2,3,4,5].slice(0,b.d):(b.md||[]).filter(function(x){ return x<=b.d; }); if(!b.md.length) b.md=[1]; }   // a week's work fills the days it has
@@ -291,6 +293,7 @@ function wvRowHtml(k,r,x){
   const s=wvSub(r.s), open=_wv.open==="r"+r.i, bad=wvRowBad(k,r);   // open = the one Save stopped at
   let h='<div style="display:flex;gap:8px;align-items:center"><span aria-hidden="true" style="font-size:18px">'+(r.s==="other"?"\u{1F4CC}":s[1])+'</span><div style="flex:1 1 auto;min-width:0">'+wvIn("wv-n"+r.i,r.name,"wvType("+r.i+",'name',this.value)",r.s==="other"?"What is it called?":s[2]+": book name, if any")+'</div>'+wvLink("wvClsOpen("+r.i+")","Change")+'</div>';
   const K=wvKind(r), on=wvBkOn(r);
+  if(K==="book"&&!on) h+='<div id="wv-sh'+r.i+'" aria-live="polite">'+wvShRow(r)+'</div>';   // WVSHARE
   if(K==="book"&&!on) h+=wvLessonsHtml(r,"wvType("+r.i+",",esc(cap(k))+" is on lesson","wv-r"+r.i);
   h+='<div id="wv-s'+r.i+'" style="font-size:12.5px;color:'+(bad?'#b45309':'#6b7280')+';line-height:1.45;margin-top:6px">'+(bad?esc(bad):wvRowWords(k,r))+'</div>';
   if(K==="book"&&!on) h+=wvLink("wvClsOpen("+r.i+");wvGo('c2')",wvBkCan()?"\u{1F4F7} Picture of the contents, tests and days for each lesson":"Tests, and more than one day for a lesson?");
@@ -348,7 +351,7 @@ function wvOm(r){ return r.bk.om||Math.max(5,Math.min(15,r.min)); }
 function wvBkMin(r){ return wvBkMomDays(r)?{base:wvOm(r),mom:wvMm(r)}:{base:r.min,mom:0}; }
 function wvRowTop(r){ return wvBkOn(r)&&wvBkMomDays(r)?Math.max(wvMm(r),wvOm(r)):r.min; }
 // the fields the Add form has no box for
-function wvExtra(r){ const o={}, _ck=_wv.wk&&_wv.wk.on.chk&&_wv.wk.chk[wvKidOf(r)]; if(_ck) o.momVerify=true; if(_wv.wk&&wvCoSkips(r)) o.coopDay="skip"; if(r.mom==="required"&&r.ps&&wvStartMin(r)<(wvBkOn(r)?(wvBkMin(r).mom||r.min):r.min)){ o.momPartMins=wvStartMin(r); o.momPartStart=true; }
+function wvExtra(r){ const o={}, _ck=_wv.wk&&_wv.wk.on.chk&&_wv.wk.chk[wvKidOf(r)]; if(_ck) o.momVerify=true; if(_wv.wk&&wvCoSkips(r)) o.coopDay="skip"; if(wvBkOn(r)&&r.bk.sh) o.shared={v:r.bk.sh.v,f:JSON.stringify(wvShFacts(r.bk))}; if(r.mom==="required"&&r.ps&&wvStartMin(r)<(wvBkOn(r)?(wvBkMin(r).mom||r.min):r.min)){ o.momPartMins=wvStartMin(r); o.momPartStart=true; }
   if(wvBkOn(r)){ const d=wvBkMomDays(r); if(d){ o.momDays=d; o.momDayMin=wvMm(r); } } return o; }
 // ── the finish date ──
 function wvBkFrom(){ return wvAskWeek()?(_wv.start||wvFirstMonday()):_todayStr(); }
@@ -448,19 +451,19 @@ WV_VIEW.c2=function(){ const r=wvCls(); if(!r) return WV_VIEW.cls(); const b=wvB
   if(!wvcNbOn()) h+=wvLink("wvBkSkip()","I don\u2019t know yet. Just put it on the days",'#6b7280');
   return {top:"Curriculum",body:h,back:wvBtn("wvGo('"+(wvcNbOn()?"nb2":"c1")+"')","Back"),go:wvBtn("wvBkNext()","Next",true,!!_wv.reading)}; };
 WV_VIEW.c3=function(){ const r=wvCls(), b=r&&wvBk(r); if(!b||!b.list) return WV_VIEW.c2(); const G=wvBkGroups(b), q=b.list.filter(function(e){ return e.q; }).length, last=b.list.filter(function(e){ return e.k==="lesson"; }).pop();
-  let h=svyH("Did we read it right?","Nothing is saved until you say so.")+wvBox('<div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700;color:#17252A">'+esc(wvBkSay(b))+'</div>'+wvP((b.ut.length>1?"In "+b.ut.length+" units, from ":"From ")+wvPl(b.pics||1,"picture")),true);
+  let h=svyH(b.sh?"What\u2019s different in yours?":"Did we read it right?",b.sh?"Open a part and tap Fix. Nothing is saved until you say so.":"Nothing is saved until you say so.")+wvBox('<div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700;color:#17252A">'+esc(wvBkSay(b))+'</div>'+wvP((b.ut.length>1?"In "+b.ut.length+" units, from ":"From ")+(b.sh?"the shared list":wvPl(b.pics||1,"picture"))),true);
   if(b.odd&&b.odd.length) h+='<div role="alert" style="margin-top:10px;font-size:12.5px;font-weight:700;color:#b45309;line-height:1.45">We didn\u2019t see lesson '+esc(wvList(b.odd.map(String)))+'. Was a page left out?</div>';
   if(q) h+='<div style="margin-top:10px;font-size:12.5px;font-weight:700;color:#b45309;line-height:1.45">'+(q===1?"One line was":q+" lines were")+' hard to read. Look for the \u2753.</div>';
   h+=G.map(function(g){ const L=g.rows.map(function(i){ return b.list[i]; }), les=L.filter(function(e){ return e.k==="lesson"; }), rest=L.filter(function(e){ return e.k!=="lesson"; }), on=_wv.bopen===g.u||(G.length===1&&_wv.bopen==null), hard=L.some(function(e){ return e.q; });
     let c='<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT((hard?"\u2753 ":"")+esc(b.ut.length?b.ut[g.u]||"Before the first unit":les.length?les[0].x+" to "+les[les.length-1].x:"More"))+wvP((les.length?wvPl(les.length,"lesson"):"")+(les.length&&rest.length?", then ":"")+(rest.length?esc(wvBkSay({list:rest})):""))+'</div>'+wvLink("wvBkOpen("+g.u+")",on?"Close":"Open")+'</div>';
     if(on) c+=g.rows.map(function(i){ const e=b.list[i], f=b.fix===i; return '<div style="border-top:1px solid #e5e7eb;padding:2px 0"><div style="display:flex;gap:8px;align-items:center"><span style="flex:1 1 auto;min-width:0;font-size:13px;color:#374151">'+(e.q?"\u2753 ":"")+esc(e.x)+(e.t&&e.t!=="?"&&e.x.indexOf(e.t.slice(0,12))<0?" \u00B7 "+esc(e.t):"")+'</span>'+wvLink("wvBkFix("+i+")",f?"Done":"Fix")+'</div>'+
-      (f?'<div style="padding-bottom:8px">'+wvIn("wv-bx"+i,e.x,"wvBkEdit("+i+",'x',this.value)","Name")+wvChips([["lesson","Lesson"],["test","Test"],["review","Review"]].map(function(x){ return wvChip(e.k===x[0],"wvBkEdit("+i+",'k','"+x[0]+"')",x[1]); }))+wvLink("wvBkCut("+i+")","Take this line off",'#6b7280')+'</div>':'')+'</div>'; }).join("");
+      (f?'<div style="padding-bottom:8px">'+wvIn("wv-bx"+i,e.x,"wvBkEdit("+i+",'x',this.value)","Name")+wvChips([["lesson","Lesson"],["test","Test"],["review","Review"]].map(function(x){ return wvChip(e.k===x[0],"wvBkEdit("+i+",'k','"+x[0]+"')",x[1]); }))+wvLink((b.sh&&e.k==="lesson"?"wvShCut(":"wvBkCut(")+i+")","Take this line off",'#6b7280')+(b.sh?'<div style="display:flex;gap:18px;flex-wrap:wrap">'+wvLink("wvShAdd("+i+",'test')","Add a test after it")+wvLink("wvShAdd("+i+",'lesson')","Add a lesson")+'</div>':'')+'</div>':'')+'</div>'; }).join("");
     return wvBox(c,on); }).join("");
   if(last) h+=wvNote("The last lesson we found is <b>"+esc(last.x)+"</b>. Is that the end of the book?");
-  h+=(_wv.reading?'<div role="status" style="margin-top:10px;font-size:13px;font-weight:800;color:#2B7A78">'+esc(_wv.reading)+'</div>':wvPicBtn("Add a page we missed",true))+wvLink("wvBkClear()","Type it instead",'#6b7280');
-  return {top:"Curriculum",body:h,back:wvBtn("wvGo('c2')","Back"),go:wvBtn("wvBkNext()","Yes, that\u2019s it",true,!!_wv.reading)}; };
+  h+=(b.sh?'':_wv.reading?'<div role="status" style="margin-top:10px;font-size:13px;font-weight:800;color:#2B7A78">'+esc(_wv.reading)+'</div>':wvPicBtn("Add a page we missed",true))+wvLink("wvBkClear()","Type it instead",'#6b7280');
+  return {top:"Curriculum",body:h,back:wvBtn(b.sh?"wvGo('sh')":"wvGo('c2')","Back"),go:wvBtn(b.sh?"wvShDone()":"wvBkNext()",b.sh?"Now it\u2019s right":"Yes, that\u2019s it",true,!!_wv.reading)}; };
 WV_VIEW.c4=function(){ const r=wvCls(), b=r&&wvBk(r); if(!b) return WV_VIEW.cls(); const k=_wv.kid, nm=esc(cap(k)), L=wvBkAll(b), c=wvBkCount(L), w=wvBkWhat(b), m=wvBkMax(b), us=[]; L.forEach(function(x){ if(x.k==="lesson"&&us.indexOf(x.u)<0) us.push(x.u); });
-  let h=svyH(w==="week"?"How many days is a week\u2019s work?":w==="day of reading"?"How does it fit your week?":"How long does a "+esc(w)+" take?",wvClsTop(r,wvRowName(r))+" \u00B7 "+esc(wvBkSay(b)));
+  let h=svyH(w==="week"?"How many days is a week\u2019s work?":w==="day of reading"?"How does it fit your week?":"How long does a "+esc(w)+" take?",wvClsTop(r,wvRowName(r))+" \u00B7 "+esc(wvBkSay(b)))+wvShPace(r)+wvShWhere(r);
   if(b.by!=="pages"||b.list){ h+=svyLabel("Days for one "+esc(w))+wvChips([1,2,3,4,5].map(function(n){ return wvChip(!b.vary&&(b.d||1)===n,"wvBkSet('d',"+n+")",String(n)); }).concat(us.length>1?[wvChip(!!b.vary,"wvBkVary()","It changes")]:[]));
     if(b.vary) h+=wvBox(us.map(function(u){ return '<div style="display:flex;gap:8px;align-items:center"><span style="flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;color:#374151">'+esc((b.list&&b.ut[u])||"Unit "+(u+1))+'</span>'+wvStepBtn("wvBkUnit("+u+",-1)","\u2212","Fewer days")+'<b style="min-width:52px;text-align:center;font-size:13px;color:#1f2937">'+wvPl(wvBkDays(b,u),"day")+'</b>'+wvStepBtn("wvBkUnit("+u+",1)","+","More days")+'</div>'; }).join("")); }
   const split=r.mom==="required"&&m>1;
@@ -479,6 +482,144 @@ WV_VIEW.c4=function(){ const r=wvCls(), b=r&&wvBk(r); if(!b) return WV_VIEW.cls(
   if(!wvcNbOn()) h+='<div style="display:flex;flex-direction:column;align-items:flex-start;margin-top:6px">'+oth.slice(0,3).map(function(x){ return wvLink("wvBkToo('"+x+"')",esc(cap(x))+" uses this book too"); }).join("")+wvLink("wvBkShort()","Add a short daily part, like facts or flash cards")+'</div>';
   return {top:"Curriculum",body:h,back:wvBtn("wvGo('"+(b.list?"c3":"c2")+"')","Back"),go:wvBtn("wvClsDone()","Done",true)}; };
 // WVBOOK_END
+// WVSHARE_START — the shared book list (Adrienne 2026-12-28: "when a curriculum is added and the lessons are added and the pacing's added, I
+//   think … the app needs to learn them and it be a database from all the people who are using the app … if it's been a certain way for a
+//   certain amount of time, or it keeps getting edited back to one way, then that way would be the right way … people can quickly add things
+//   faster and faster as the app grows").
+//   • She types a book's name; if another family has set it up, one line offers its lessons. Three taps instead of typing them.
+//   • OFF until the family file says window.HA_FAMILY.sharedBooks = true and the service has its own switch on. No family file does.
+//   • WHAT LEAVES HOME: the book's name with every family member's name taken out, how it counts, how many lessons, where the tests are, days for a
+//     lesson, days a week, minutes. The facts are built here from numbers only (wvShFacts), so a lesson's title or a child can't ride along; the
+//     service refuses anything else too. Nothing at all goes out before she says yes on the last page, once; she can stop and take hers back.
+//   • Looking a name up sends the name and nothing is kept.
+//   • HER OWN PLAN NEVER MOVES BY ITSELF. When the shared book changes, wvShNews offers the line; only her tap adds it, through the app's own
+//     "Edit as a list" door (ceConvApply), which keeps what's done and has an Undo.
+//   • "The book is like this" or "just how we do it" is asked before a change is sent, because skipping a test isn't a fact about the book.
+//   Saved on the class: C/shared = {v: the shared book's number, f: the facts it had (JSON), no: lines she said to leave (JSON)}. The answer: settings/setup/share.
+const WV_SHW=["Chapter","Part","Module","Session","Section","Book","LightUnit","Day","Step","Story","Investigation"];
+function wvShOn(){ try{ return !!(window.HA_FAMILY&&window.HA_FAMILY.sharedBooks===true&&haSvcUrl()&&haSvcUser()); }catch(e){ return false; } }
+function wvShYes(){ const v=svyFam&&svyFam.share; return v==="yes"||v==="no"?v:""; }
+async function wvShAsk(what,body){ const u=haSvcUser(), url=haSvcUrl(); if(!u||!url) return null;
+  try{ const tok=await u.getIdToken(), r=await fetch(url+"/v1/books/"+what,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+tok},body:JSON.stringify(body)}); return r.ok?await r.json():null; }catch(e){ return null; } }   // no list, no internet: typing works as it always did
+// the book's name, without anybody in the family
+function wvShName(n){ let t=" "+String(n||"").replace(/[\u0000-\u001f<>]/g," ")+" "; const who=wvKids().map(cap); try{ who.push(String((window.HA_FAMILY||{}).familyName||"").split(" ")[0]); }catch(e){}
+  who.concat(["Mom","Dad"]).forEach(function(w){ w=String(w||"").trim(); if(w.length>1) t=t.replace(new RegExp("([^A-Za-z])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(['\u2019]s?)?(?=[^A-Za-z])","gi"),"$1 "); }); return t.replace(/\s+/g," ").trim().slice(0,60); }
+// ── a book ⇄ its facts ──
+function wvShNext(l){ const m=/^(\d+)/.exec(l); return m?String(+m[1]+1):""; }
+function wvShFacts(b){   // null when it can't be told in numbers
+  if(!b) return null; if(!b.list&&(b.by==="weeks"||b.by==="pages")){ const n=b.by==="pages"?wvNum9(b.n):wvNum(b.n); return n?{by:b.by,units:0,"u.1":n}:null; }
+  const L=wvBkAll(b); if(!wvBkCount(L).lesson) return null; const U=L.reduce(function(m,e){ return Math.max(m,e.u+1); },1), f={by:"lessons",units:U>1?U:0}, own=!b.list&&b.by==="own", ch=b.list&&L.every(function(e){ return e.k!=="lesson"||/^Chapter /.test(e.x); });
+  if(own||ch){ f.by="parts"; f.units=0; const w=ch?"chapter":String(b.word||"").trim().toLowerCase().replace(/s$/,""); f.word=WV_SHW.filter(function(x){ return x.toLowerCase()===w; })[0]||"Part"; }
+  const lab=[]; let k=1, i=0; if(f.units) for(let u=1;u<=U;u++) f["u."+u]=0; else f["u.1"]=0;
+  L.forEach(function(e){ const u=f.units?e.u+1:1; if(u!==k){ k=u; i=f["u."+k]||0; } if(e.k==="lesson"){ i++; f["u."+k]=i; const m=/(?:Lesson |^)(\d{1,3}(?:\.\d{1,2})?[a-z]?)$/i.exec(e.x.replace(/ \(\d+\)$/,"")); lab.push([k,i,m?m[1].toLowerCase():""]); } else { const q=(e.k==="test"?"t.":"r.")+k+"."+i; f[q]=Math.min(4,(f[q]||0)+1); } });
+  Object.keys(f).forEach(function(q){ const m=/^([tr]\.(\d+)\.)(\d+)$/.exec(q); if(m&&+m[3]===f["u."+m[2]]){ const v=f[q]; delete f[q]; f[m[1]+"end"]=v; } });
+  if(f.by==="lessons"){ const best=(f.units?["on","over","dot"]:["on"]).map(function(run){ const first=run==="on"&&lab.length&&/^\d+$/.test(lab[0][2])?+lab[0][2]:1, odd={}; let at=String(first), n=0; lab.forEach(function(x){ if(x[1]===1&&run!=="on") at=run==="dot"?x[0]+".1":"1"; if(x[2]&&x[2]!==at){ odd["l."+x[0]+"."+x[1]]=x[2]; n++; at=x[2]; } at=run==="dot"&&/^\d+\.\d+$/.test(at)?at.split(".")[0]+"."+(+at.split(".")[1]+1):wvShNext(at); }); return {run:run,first:first,odd:odd,n:n}; }).sort(function(a,c){ return a.n-c.n; })[0];
+    if(f.units) f.run=best.run; if(best.first>1) f.from=best.first; if(best.n<=6) Object.assign(f,best.odd); }
+  return f;
+}
+function wvShList(f){   // the facts → the same lines set-up makes itself
+  const out=[], K=Math.max(1,f.units||0), W=f.by==="parts"?(f.word||"Part"):"Lesson"; let at=String(f.from||1), t=0, r=0;
+  for(let k=1;k<=K;k++){ const n=f["u."+k]||0, u=f.units?k-1:0; if(k>1&&f.run==="over") at="1"; if(f.run==="dot") at=k+".1";
+    for(let i=0;i<=n;i++){ if(i){ const o=f["l."+k+"."+i]; if(o) at=o; out.push({k:"lesson",u:u,x:(f.units&&f.run==="over"?"Unit "+k+" ":"")+W+" "+at}); at=f.run==="dot"&&/^\d+\.\d+$/.test(at)?at.split(".")[0]+"."+(+at.split(".")[1]+1):wvShNext(at); }
+      const at2=i===n?"end":i; for(let j=0;j<(f["t."+k+"."+at2]||0);j++){ t++; out.push({k:"test",u:u,x:f.units&&i===n&&!j?"Unit "+k+" Test":"Test "+t}); } for(let j=0;j<(f["r."+k+"."+at2]||0);j++){ r++; out.push({k:"review",u:u,x:"Review "+r}); } } }
+  return out;
+}
+function wvShBk(b,f){ b.set=false; b.raw=null; b.odd=[]; b.fix=null; b.pics=0; if(f.by==="weeks"||f.by==="pages"){ b.by=f.by; b.n=String(f["u.1"]); b.list=null; b.ut=[]; return b; }
+  b.list=wvShList(f); b.ut=[]; if(f.units) for(let k=1;k<=f.units;k++) b.ut.push("Unit "+k); return b; }
+function wvShSay(f){ return wvBkSay(wvShBk({by:"lessons",n:"",pg:""},f))||(f.by==="pages"?wvPl(f["u.1"],"page"):""); }
+function wvShLast(f){ const L=f.by==="weeks"?["Week "+f["u.1"]]:f.by==="pages"?["page "+f["u.1"]]:wvShList(f).filter(function(e){ return e.k==="lesson"; }).map(function(e){ return e.x; }); return L[L.length-1]||""; }
+const wvShAt=function(f,k){ return Object.prototype.hasOwnProperty.call(f,k)?f[k]:/^[tr]\./.test(k)?0:/^l\./.test(k)?"":k==="from"?1:undefined; };
+function wvShDiff(a,b){ const o={}; Object.keys(a).concat(Object.keys(b)).forEach(function(k){ if(wvShAt(a,k)!==wvShAt(b,k)) o[k]=1; }); return Object.keys(o); }
+// one line of a book in plain words: what it is with this value
+function wvShLine(f,k,v){ const m=/^([trlu])\.(\d+)(?:\.(\d+|end))?$/.exec(k), w=f.by==="weeks"?"week":f.by==="pages"?"page":f.by==="parts"?String(f.word||"part").toLowerCase():"lesson";
+  if(k==="units") return v+" units"; if(!m) return ""; if(m[1]==="u") return (f.units?"Unit "+m[2]+" has ":"")+wvPl(+v||0,w); if(m[1]==="l") return v?"a lesson numbered "+v:"";
+  const L=wvShList(f).filter(function(e){ return e.k==="lesson"&&(!f.units||e.u===+m[2]-1); }), at=m[3]==="end"?L[L.length-1]:+m[3]?L[+m[3]-1]:null, what=m[1]==="t"?"test":"review"; return (v?(v>1?wvPl(v,what):"a "+what):"no "+what)+(at?" after "+at.x:f.units?" at the start of Unit "+m[2]:" at the start"); }
+function wvShWho(v){ return v.looked>=2?wvPl(v.looked,"family").replace("familys","families")+" checked it":v.families>1?v.families+" families use it. Nobody has checked it yet":"One family added it. Nobody has checked it yet"; }
+// ── looking it up while she types ──
+let _wvShT=null;
+function wvShLater(r){ if(!r||!wvShOn()||wvKind(r)!=="book") return; const n=wvShName(r.name); if(r.sh&&r.sh.n===n) return; r.sh=null; wvShPut(r); clearTimeout(_wvShT); if(n.length<4) return; _wvShT=setTimeout(function(){ wvShLook(r); },600); }
+async function wvShLook(r){ const n=wvShName(r.name), W=_wv; if(n.length<4) return; const a=await wvShAsk("look",{title:n,subject:r.s}); if(_wv!==W||wvShName(r.name)!==n) return; r.sh={n:n,m:(a&&a.matches)||[]}; wvShPut(r); wvKeep(); }
+function wvShPut(r){ try{ const e=document.getElementById("wv-sh"+r.i); if(!e) return; let h=wvShRow(r); if(document.getElementById("wv-sheet").className==="ha-eve"&&typeof homeEve==="function") h=homeEve(h); e.innerHTML=h; }catch(x){} }   // no redraw: the cursor stays where she is typing
+function wvShHit(r){ return r&&r.sh&&!r.sh.off&&!(r.bk&&(r.bk.set||r.bk.sh))&&r.sh.m&&r.sh.m[0]||null; }
+function wvShRow(r){ const m=wvShHit(r); if(!m||!wvShOn()) return ""; const v=m.versions[0];
+  return '<div style="display:flex;gap:10px;align-items:center;margin-top:8px;border-radius:10px;padding:8px 10px;background:#DEF2F1"><span aria-hidden="true" style="font-size:18px">\u{1F4DA}</span><div style="flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.4;color:#1f2937">'+(m.sure?(v.families>1?wvPl(v.families,"family").replace("familys","families")+" have this book: ":"Another family has this book: "):"Is it <b>"+esc(m.title)+"</b>? ")+'<b>'+esc(wvShSay(v.facts))+'</b></div>'+'<span style="flex:0 0 auto;white-space:nowrap">'+wvLink("wvShOpen("+r.i+")","Use it")+'</span>'+'</div>'; }
+function wvShOpen(i){ const r=wvRow(i); if(!wvShHit(r)) return; _wv.row=i; _wv.shv=0; wvGo("sh"); }
+function wvShTake(x,fix){ const r=wvCls(), m=r&&r.sh&&r.sh.m[0], v=m&&m.versions[x]; if(!v) return; const at=wvNum(r.at); if(r.bk) r.bk=null; const b=wvBk(r); r.tot=""; r.at=""; r.k="book"; wvShBk(b,v.facts); b.at=Math.max(0,at-(v.facts.from||1)); b.sh={v:v.id,book:m.book,f:v.facts,same:[],n:v.families,pace:v.pace||null}; if(b.by==="weeks") b.d=Math.min(5,wvRowDays(r).length);
+  if(fix){ if(!b.list){ wvGo("c2"); return; } _wv.bopen=null; wvGo("c3"); return; }
+  const F=v.facts, K=Math.max(1,F.units||0); b.sh.same=["u."+K]; b.sh.ask=(v.ask||[]).filter(function(q){ return wvShLine(F,q.key,q.maybe); }).slice(0,1); b.set=true; wvGo(b.sh.ask.length?"shq":"c4"); }
+function wvShOther(){ const r=wvCls(); if(!r) return; r.bk=null; r.shNew=true; if(r.sh) r.sh.off=1; wvGo("c2"); }
+function wvShNot(){ const r=wvCls(); if(r&&r.sh) r.sh.off=1; if(r) r.bk=null; wvGo("cls"); }
+WV_VIEW.sh=function(){ const r=wvCls(), m=r&&r.sh&&r.sh.m&&r.sh.m[0]; if(!m) return WV_VIEW.cls(); const V=m.versions, one=V.length===1;
+  let h=svyH(one?"Is this your book?":"Which one is yours?",esc(m.title)+(one?"":". It comes in more than one printing."));
+  h+=V.map(function(v,x){ return wvBox('<div style="font-family:\'Fraunces\',serif;font-size:19px;font-weight:700;color:#17252A">'+esc(wvShSay(v.facts))+'</div>'+(v.edition?wvP("Edition "+v.edition):"")+(v.facts.units?wvP("In "+v.facts.units+" units"):"")+'<div style="font-size:14px;color:#1f2937;margin-top:8px">The last one is <b>'+esc(wvShLast(v.facts))+'</b>. Does yours end there too?</div>'+wvP(wvShWho(v)+".")+'<div style="margin-top:10px">'+wvBtn("wvShTake("+x+")","Yes, that\u2019s my book",true)+'</div>'+wvLink("wvShTake("+x+",true)","Close, but something is different"),x===0); }).join("");
+  h+='<div>'+wvLink("wvShOther()","Mine is another printing. I\u2019ll type it")+'</div><div>'+wvLink("wvShNot()","That isn\u2019t my book",'#6b7280')+'</div>';
+  return {top:"Curriculum",body:h,back:wvBtn("wvGo('cls')","Back")}; };
+WV_VIEW.shq=function(){ const r=wvCls(), s=r&&r.bk&&r.bk.sh, q=s&&s.ask&&s.ask[0]; if(!q) return WV_VIEW.c4(); const w=wvShLine(s.f,q.key,q.maybe), T=/^[tr]\./.test(q.key), now=wvShLine(s.f,q.key,q.now);
+  const pick=function(v,t,sub){ return '<div style="margin-top:8px">'+svyPill(false,"wvShAns("+v+")",'<div style="text-align:left">'+t+(sub?'<div style="font-size:12px;font-weight:500;opacity:.85">'+sub+'</div>':'')+'</div>',';width:100%;padding:12px')+'</div>'; };
+  return {top:"Curriculum",body:svyH("One thing to check","Your answer helps the next family.")+wvBox(wvT("Which is right in your book?"),true)+pick(0,esc(now.charAt(0).toUpperCase()+now.slice(1)),"What the list says now")+pick(1,esc(w.charAt(0).toUpperCase()+w.slice(1)),(q.families>1?q.families+" families say":"One family says")+" it\u2019s like this")+pick(2,"I\u2019m not sure",""),back:wvBtn("wvGo('sh')","Back")}; };
+function wvShAns(a){ const r=wvCls(), b=r&&r.bk, s=b&&b.sh, q=s&&s.ask&&s.ask[0]; if(!q) return; if(a===0) s.same.push(q.key); else if(a===1){ const f=JSON.parse(JSON.stringify(s.f)); if(q.maybe===0||q.maybe==="") delete f[q.key]; else f[q.key]=q.maybe; wvShTidy(f); wvShBk(b,f); b.set=true; s.fix=f; } s.ask=[]; wvGo("c4"); }
+function wvShTidy(f){ Object.keys(f).forEach(function(k){ const m=/^[trl]\.(\d+)\.(\d+)$/.exec(k); if(m&&+m[2]>(f["u."+m[1]]||0)-(k[0]==="l"?0:1)) delete f[k]; }); return f; }
+// ── changing the list on "Did we read it right?" ──
+function wvShAdd(i,what){ const b=wvBk(wvCls()), e=b.list[i]; if(!e) return; const f=wvShFacts(b), u=f.units?e.u+1:1; let n=0; b.list.slice(0,i+1).forEach(function(x){ if(x.k==="lesson"&&(!f.units||x.u===e.u)) n++; }); if(what==="lesson"){ f["u."+u]++; wvShMove(f,u,n,1); } else { const q="t."+u+"."+(n===f["u."+u]?"end":n); f[q]=(f[q]||0)+1; } const keep={u:b.ut,at:b.at}; b.list=wvShList(f); if(keep.u.length) b.ut=keep.u; b.fix=null; wvDraw(); }
+function wvShCut(i){ const b=wvBk(wvCls()), e=b.list[i], f=wvShFacts(b); if(!e||e.k!=="lesson") return false; const u=f.units?e.u+1:1, had=f["u."+u]; if(had<2) return false; let n=0; b.list.slice(0,i+1).forEach(function(x){ if(x.k==="lesson"&&(!f.units||x.u===e.u)) n++; }); f["u."+u]--; wvShMove(f,u,n,-1); wvShTidy(f); b.list=wvShList(f); b.fix=null; wvDraw(); return true; }   // one lesson fewer: the numbers close up
+// a lesson put in after the nth, or the nth taken out: the tests past it move along, and a test at the end stays at the end
+function wvShMove(f,u,n,by){ const T=[]; Object.keys(f).forEach(function(k){ const m=/^([trl])\.(\d+)\.(\d+)$/.exec(k); if(!m||+m[2]!==u) return; const at=+m[3], go=by>0?at>n:at>=n; if(go){ T.push([m[1],at,f[k]]); delete f[k]; } }); T.forEach(function(t){ const at=t[1]+by; if(at<(t[0]==="l"?1:0)) return; const k=t[0]+"."+u+"."+(t[0]!=="l"&&at===f["u."+u]?"end":at); f[k]=t[0]==="l"?t[2]:Math.min(4,(f[k]||0)+t[2]); }); }
+function wvShDone(){ const r=wvCls(), b=r&&r.bk; if(!b||!b.sh){ wvBkNext(); return; } const f=wvShFacts(b), d=f?wvShDiff(b.sh.f,f):[]; b.set=true; r.tot=""; r.at=""; if(!d.length){ b.sh.fix=null; wvGo("c4"); return; } b.sh.mine=f; wvGo("shf"); }
+WV_VIEW.shf=function(){ const r=wvCls(), s=r&&r.bk&&r.bk.sh; if(!s||!s.mine) return WV_VIEW.c3(); const d=wvShDiff(s.f,s.mine), W=d.map(function(k){ const v=wvShAt(s.mine,k); return wvShLine(/^[trl]\./.test(k)&&!v?s.f:s.mine,k,v); }).filter(Boolean);
+  return {top:"Curriculum",body:svyH("Is your book printed this way?",esc(wvClsTop(r,wvRowName(r)).replace(/&amp;/g,"&")))+wvBox(wvT("What you changed")+W.slice(0,8).map(function(w){ return '<div style="font-size:13px;color:#374151;line-height:1.7">\u2022 '+esc(w.charAt(0).toUpperCase()+w.slice(1))+'</div>'; }).join("")+(W.length>8?wvP("and "+(W.length-8)+" more"):""),true)+
+    '<div style="margin-top:12px">'+svyPill(false,"wvShWhy(true)",'<div style="text-align:left">Yes, the book is like this<div style="font-size:12px;font-weight:500;opacity:.85">So the shared list can be put right</div></div>',';width:100%;padding:12px')+'</div><div style="margin-top:8px">'+svyPill(false,"wvShWhy(false)",'<div style="text-align:left">No, it\u2019s just how we do it<div style="font-size:12px;font-weight:500;opacity:.85">It stays on your plan only</div></div>',';width:100%;padding:12px')+'</div>',back:wvBtn("wvGo('c3')","Back")}; };
+function wvShWhy(y){ const s=wvCls().bk.sh; s.fix=y?s.mine:null; s.own=!y; if(!y) s.same=[]; wvGo("c4"); }
+// ── what families usually do: shown from three families on, never picked for her ──
+function wvShPace(r){ const p=r.bk&&r.bk.sh&&r.bk.sh.pace; if(!p||!p.d) return ""; const w=wvBkWhat(r.bk), n=p.days&&p.days[p.d]||0;
+  return wvBox('<div style="display:flex;gap:10px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT("What families usually do")+wvP(wvPl(p.d,"day")+" a "+esc(w)+(p.w?", "+wvPl(p.w,"day")+" a week":"")+(p.m?", "+p.m+" minutes":"")+". There\u2019s no right pace.")+'</div>'+'<span style="flex:0 0 auto;white-space:nowrap">'+wvLink("wvShSame()","Do this")+'</span>'+'</div>'); }
+function wvShWhere(r){ const b=r.bk; if(!b||!b.sh||wvBkCount(wvBkAll(b)).lesson<2) return ""; const nm=esc(cap(_wv.kid));   // the shared list skips the page that asks this
+  return svyLabel(nm+" is on")+'<select aria-label="'+nm+' is on" onchange="wvBk(wvCls()).at=+this.value;wvDraw()" style="margin-top:6px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid #d1d5db;'+WV_F+'font-size:16px;font-weight:600;background:#fff;color:#1f2937">'+wvBkAtOpts(b)+'</select>'; }
+function wvShSame(){ const r=wvCls(), p=r.bk.sh.pace; r.bk.d=p.d; r.bk.du={}; r.bk.vary=false; r.bk.md=(r.bk.md||[1]).filter(function(x){ return x<=p.d; }); if(!r.bk.md.length) r.bk.md=[1]; if(p.m){ r.min=p.m; r.minSet=true; r.bk.mm=0; } if(p.w){ const home=wvKidDays?wvKidDays(_wv.kid):_wv.days; if(p.w<home.length) r.days=home.slice(0,p.w); } wvDraw(); }
+// ── after Save: what could help the next family ──
+function wvShItem(k,key,r){ if(!wvShOn()||wvKind(r)!=="book"||r.prog) return null; const b=wvBkOn(r)?r.bk:null, f=b?wvShFacts(b):wvNum(r.tot)?{by:"lessons",units:0,"u.1":wvNum(r.tot)}:null, n=wvShName(wvRowName(r)); if(!f||!String(r.name||"").trim()||n.length<4) return null;
+  const p={w:wvRowDays(r).length,m:wvBkOn(r)?(wvBkMin(r).mom||r.min):r.min}; if(b&&!b.vary) p.d=b.d||1; return {k:k,key:key,title:n,subject:r.s,facts:f,photo:!!(b&&b.list&&!b.sh),as:r.shNew?"new":null,book:r.shNew&&r.sh&&r.sh.m[0]?r.sh.m[0].book:null,sh:b&&b.sh?{v:b.sh.v,f:b.sh.f,fix:b.sh.fix||null,same:b.sh.same||[],own:!!b.sh.own}:null,pace:p}; }
+async function wvShSend(items){ if(_dryRun()) return 0; let n=0; const seen={};
+  for(const x of items){ let v=x.sh&&x.sh.v; const once=x.title+"|"+x.subject+"|"+JSON.stringify(x.facts);   // two children in one book are one family
+    if(!seen[once]){ if(v){ const a=await wvShAsk("say",{kind:"took",title:x.title,subject:x.subject,version:v}); if(!a) continue; if(x.sh.fix||(x.sh.same.length&&!x.sh.own)) await wvShAsk("say",{kind:"fix",version:v,facts:x.sh.fix||x.sh.f,same:x.sh.same}); }
+      else { const a=await wvShAsk("say",{kind:"add",title:x.title,subject:x.subject,facts:x.facts,src:x.photo?"photo":"typed",as:x.as,book:x.book||undefined}); if(!a||!a.version) continue; v=a.version; }
+      await wvShAsk("say",Object.assign({kind:"pace",version:v},x.pace)); seen[once]=v; n++; } else v=seen[once];
+    if(!x.sh||x.sh.v!==v){ const s={v:v,f:JSON.stringify(x.facts)}; try{ const c=currData.subjects[x.k][x.key]; if(c){ c.shared=s; if(db) db.ref("curriculum/subjects/"+x.k+"/"+x.key+"/shared").set(s); } }catch(e){} } }
+  return n; }
+function wvShAfter(S){ const it=(S.sh||[]).filter(Boolean); if(!it.length||S.dry) return; if(wvShYes()==="yes") wvShSend(it).then(function(n){ if(n&&_wv&&_wv.saved===S){ S.shDid=n; wvDraw(); } }); }
+function wvShSet(v){ if(!momHere()) return; wvSet({"settings/setup/share":v}); const S=_wv&&_wv.saved; if(S&&v==="yes"&&S.sh) wvShSend(S.sh.filter(Boolean)).then(function(n){ if(_wv&&_wv.saved===S){ S.shDid=n; wvDraw(); } }); wvDraw(); }
+function wvShBox(S){ const it=(S.sh||[]).filter(Boolean), y=wvShYes(); if(!it.length||S.dry) return ""; if(y==="no") return "";
+  if(y==="yes") return S.shDid?wvNote("\u{1F4DA} "+wvPl(S.shDid,"book list")+" shared. Thank you, the next family can skip the typing."):"";
+  const names=it.map(function(x){ return x.title; }).filter(function(t,i,a){ return a.indexOf(t)===i; });
+  return '<div id="wv-share">'+wvBox(wvT("\u{1F4DA} Save the next mom some typing?")+wvP("We can add "+esc(names.length>2?wvPl(names.length,"book"):wvList(names))+" to a list all our families share.")+
+    '<div style="margin-top:8px;font-size:12.5px;line-height:1.5;color:#374151"><b>Shared:</b> the book\u2019s name, how many lessons and tests, and how many days and minutes you give it.</div><div style="margin-top:4px;font-size:12.5px;line-height:1.5;color:#374151"><b>Never shared:</b> your name, your children, dates, scores, notes or the names of the lessons.</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+wvBtn("wvShSet('yes')","Yes, share our books")+wvBtn("wvShSet('no')","No, keep ours private")+'</div>'+wvP("We only ask once. You can change it any time, and take yours back out."),true)+'</div>'; }
+// ── changing her mind ──
+function wvShFoot(){ if(!wvShOn()) return ""; const y=wvShYes(); return y?'<div>'+wvLink("wvGo('shs')","Sharing book lists: "+(y==="yes"?"on":"off"),'#6b7280')+'</div>':""; }
+WV_VIEW.shs=function(){ const y=wvShYes(); return {top:"Curriculum",body:svyH("Sharing book lists","Only facts about the books. Never your children.")+svyRow3([["yes","On","new books help other families"],["no","Off","nothing goes out"]].map(function(x){ return svyChoice(y===x[0],"wvShSet('"+x[0]+"')",x[1],x[2]); }))+wvNote("You can use other families\u2019 lists either way.")+wvBox(wvT("Take ours back out")+wvP("Everything your family sent comes off the shared list. Your own school plan stays as it is.")+(_wv.shOut?'<div role="status" style="margin-top:8px;font-size:13px;font-weight:700;color:#2B7A78">'+esc(_wv.shOut)+'</div>':'<div style="margin-top:8px">'+wvBtn("wvShLeave()","Take ours out")+'</div>')),back:wvBtn("wvGo('cls')","Back")}; };
+async function wvShLeave(){ if(!momHere()||_dryRun()) return; const a=await wvShAsk("leave",{}); if(!_wv) return; if(a) wvSet({"settings/setup/share":"no"}); _wv.shOut=a?"Done. Nothing of yours is on the list now.":"We couldn\u2019t reach the list. Try again in a minute."; wvDraw(); }
+// ── a class already on the days: what other families have put right since ──
+function wvShOf(k,sk){ const c=(((currData||{}).subjects||{})[k]||{})[sk], s=c&&c.shared; try{ return s&&s.v?{v:+s.v,f:JSON.parse(s.f),no:JSON.parse(s.no||"[]")}:null; }catch(e){ return null; } }
+function wvShTyping(){ try{ const e=document.activeElement, w=document.getElementById("wv-sheet"); return !!(e&&w&&w.contains(e)&&e.tagName==="INPUT"); }catch(x){ return false; } }
+function wvShNewsGo(k){ if(!wvShOn()) return; if(!_wv.news) _wv.news={}; if(_wv.news[k]) return; const N=_wv.news[k]={}, W=_wv; Object.keys(((currData||{}).subjects||{})[k]||{}).forEach(function(sk){ const s=wvShOf(k,sk); if(!s) return;
+  wvShAsk("news",{version:s.v,facts:s.f}).then(function(a){ const L=((a&&a.lines)||[]).filter(function(l){ return s.no.indexOf(l.key)<0&&wvShPlan(k,sk,s.f,l); }); if(L.length&&_wv===W){ N[sk]=L; if(_wv.scr==="cls"&&_wv.kid===k&&!wvShTyping()) wvDraw(); } }); }); }
+// her list with that one line changed, or null when the child is already past it, or it's a line we can't place. Done lessons are never touched.
+function wvShPlan(k,sk,f,l){ const c=currData.subjects[k][sk], seq=(c.lessonSeq||[]).slice(), m=/^([tru])\.(\d+)(?:\.(\d+|end))?$/.exec(l.key); if(!m||!seq.length) return null; const bare=function(x){ return String(x).replace(/\s*\u00B7\s*day \d+ of \d+\s*$/i,"").replace(/ \+ .*$/,""); }, unit=f.units?+m[2]-1:0, g=Object.assign({},f); g[l.key]=l.book; let done=0; try{ done=(lidDoneIdx(k,sk)||{size:0}).size; }catch(e){}
+  const last=function(x){ for(let i=seq.length-1;i>=0;i--) if(bare(seq[i])===x) return i; return -1; }, L=wvShList(f).filter(function(e){ return e.k==="lesson"&&(!f.units||e.u===unit); });
+  if(m[1]!=="u"){ const at=m[3]==="end"?L[L.length-1]:+m[3]?L[+m[3]-1]:null, i=at?last(at.x):-1; if(i<0||i<done) return null; const w=m[1]==="t"?/\btest\b/i:/\breview\b/i; if(l.book>l.mine){ const nw=wvShList(g).filter(function(e,n,a){ return e.k===(m[1]==="t"?"test":"review")&&a.slice(0,n).filter(function(x){ return x.k==="lesson"; }).pop().x===at.x; })[0]; seq.splice(i+1,0,nw&&seq.indexOf(nw.x)<0?nw.x:(m[1]==="t"?"Test":"Review")+" after "+at.x); return seq; } if(!w.test(seq[i+1]||"")||i+1<done) return null; seq.splice(i+1,1); return seq; }
+  const N=wvShList(g).filter(function(e){ return e.k==="lesson"&&(!f.units||e.u===unit); }), i=last((L[L.length-1]||{}).x); if(i<0) return null; const per=seq.filter(function(x){ return bare(x)===bare(seq[i]); }).length;
+  if(N.length>L.length){ if(f.units&&f.run==="on") return null; const add=[]; N.slice(L.length).forEach(function(e){ if(per<2) add.push(e.x); else for(let d=1;d<=per;d++) add.push(e.x+" \u00B7 day "+d+" of "+per); }); seq.splice.apply(seq,[i+1,0].concat(add)); return seq; }
+  const cut=L.slice(N.length).map(function(e){ return e.x; }), out=seq.filter(function(x,n){ return n<done||cut.indexOf(bare(x))<0; }); return out.length<seq.length&&out.length?out:null; }
+function wvShNews(k){ const N=(_wv.news||{})[k]||{}; return Object.keys(N).map(function(sk){ const s=wvShOf(k,sk), c=currData.subjects[k][sk]; return N[sk].map(function(l,x){ const w=wvShLine(Object.assign({},s.f,l.book?{}:{}),l.key,l.book);
+  return '<div class="wv-news">'+wvBox(wvT("\u{1F4DA} "+esc(c.display||sk))+wvP(l.families+" families say their book has "+(/^Unit/.test(w)?"this: ":"")+"<b>"+esc(w)+"</b>. Your list has "+esc(wvShLine(s.f,l.key,l.mine).replace(/^Unit \d+ has /,""))+".")+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+wvBtn("wvShFix('"+esc(sk)+"',"+x+",true)","Change ours")+wvBtn("wvShFix('"+esc(sk)+"',"+x+",false)","Leave ours")+'</div>'+wvP("Nothing already done changes."),true)+'</div>'; }).join(""); }).join(""); }
+function wvShFix(sk,x,yes){ if(!momHere()) return; const k=_wv.kid, l=(((_wv.news||{})[k]||{})[sk]||[])[x], s=wvShOf(k,sk); if(!l||!s) return; const c=currData.subjects[k][sk], up={v:s.v,f:JSON.stringify(s.f)};
+  if(yes){ const seq=wvShPlan(k,sk,s.f,l); if(!seq||!wvShApply(k,sk,seq)){ _wv.msg="That didn\u2019t go in. Your list is as it was."; wvDraw(); return; } const f=Object.assign({},s.f); if(l.book===0) delete f[l.key]; else f[l.key]=l.book; up.f=JSON.stringify(wvShTidy(f)); _wv.msg="Done. The days ahead moved to fit it. Undo is on the Curriculum page."; if(s.no.length) up.no=JSON.stringify(s.no); }
+  else { up.no=JSON.stringify(s.no.concat([l.key])); _wv.msg="Left as it is. We won\u2019t ask about that again."; }
+  c.shared=up; if(db&&!_dryRun()) db.ref("curriculum/subjects/"+k+"/"+sk+"/shared").set(up); _wv.news[k][sk].splice(x,1); if(!_wv.news[k][sk].length) delete _wv.news[k][sk]; wvDraw(); }
+function wvShApply(k,sk,seq){   // the Curriculum page's own "Edit as a list" Save: done lessons stay done, the rest re-lays, and it has an Undo
+  if(_dryRun()) return true; const keep=[ceEditKid,ceEditKey,ceConvCursor,window.confirm], t=document.createElement("textarea"), old=document.getElementById("ce-conv-lines"); if(old) return false; let ok=false;
+  try{ ceEditKid=k; ceEditKey=sk; const st=lidStamped(k,sk); if(!st) return false; ceConvCursor=0; t.id="ce-conv-lines"; t.style.display="none"; t.value=seq.join("\n"); document.body.appendChild(t); window.confirm=function(){ return true; }; wvQuiet(ceConvApply); ok=(currData.subjects[k][sk].lessonSeq||[]).length===seq.length; }catch(e){ try{ dbg("shared book: "+e.message); }catch(x){} }
+  finally{ window.confirm=keep[3]; ceEditKid=keep[0]; ceEditKey=keep[1]; ceConvCursor=keep[2]; if(t.parentNode) t.parentNode.removeChild(t); } return ok; }
+// WVSHARE_END
 // WVPROG_START — one program for lots of subjects, set up once (Adrienne 2026-12-27, her go "Build in that order", part 2). Ten of the thirteen
 //   programs tried on paper cover several subjects for several children; adding each one by hand took a class page for every child and subject.
 //   One page: its name, what it covers, who does it, how they do it, and how it is counted. Next turns that into the same rows and family
@@ -859,7 +1000,7 @@ function wvSaveNow(){
     wvKids().forEach(function(k){ _wv.kids[k].rows.forEach(function(r){ const was=Object.keys(currData.subjects[k]||{});
       try{ ceAddKid=k; ceAddForm=wvForm(k,r); ceAddSave(); }catch(e){ try{ dbg("set-up: "+wvRowName(r)+" "+e.message); }catch(x){} }
       const key=Object.keys(currData.subjects[k]||{}).filter(function(x){ return was.indexOf(x)<0; })[0];   // the key it was given (a new book can get its own, NEWBOOK)
-      if(key){ n++; const more=wvExtra(r); if(Object.keys(more).length){ Object.assign(currData.subjects[k][key],more); db.ref("curriculum/subjects/"+k+"/"+key).update(more); } if((currData.subjects[k][key].lessonSeq||[]).length) books.push([k,key,wvBkOn(r)?r.bk.goal:""]); } else S.bad.push(esc(wvRowName(r))+" for "+esc(cap(k))+" did not save. Add it on the Curriculum page."); }); });
+      if(key){ n++; if(!S.sh) S.sh=[]; S.sh.push(wvShItem(k,key,r)); const more=wvExtra(r); if(Object.keys(more).length){ Object.assign(currData.subjects[k][key],more); db.ref("curriculum/subjects/"+k+"/"+key).update(more); } if((currData.subjects[k][key].lessonSeq||[]).length) books.push([k,key,wvBkOn(r)?r.bk.goal:""]); } else S.bad.push(esc(wvRowName(r))+" for "+esc(cap(k))+" did not save. Add it on the Curriculum page."); }); });
     if(ask){ const t=wvSaveTeach(); wvSaveWeeks(S); if(t) S.tch=t; }
     books.forEach(function(b){ cbKid=b[0]; cbSubjKey=b[1]; cbForm=cbDefaultForm(b[0],b[1]); if(later) cbForm.startDate=start; if(b[2]){ cbForm.mode="targetDate"; cbForm.targetDate=b[2]; } let ok=false;
       try{ cbPreviewRes=_cbEngine(); if(cbPreviewRes&&!cbPreviewRes.error){ cbApply(); ok=true; } }catch(e){ try{ dbg("set-up lay: "+e.message); }catch(x){} }
@@ -868,7 +1009,7 @@ function wvSaveNow(){
   const p={}; wvKids().forEach(function(k){ const sv=svyKidSaved(k).subjects||{}; _wv.kids[k].rows.forEach(function(r){ const row=wvSub(r.s)[3]; if(row&&!sv[row]&&!svyOnNow(k).some(function(u){ return u.row===row; })) p["notebookSettings/"+k+"/setup/subjects/"+row]="own"; }); });   // her own class answers that subject: nothing of ours starts there by itself
   if(Object.keys(p).length) wvSet(p);
   if(n) S.lines.push(n+" class"+(n===1?"":"es")+" on the schedule"); if(nf) S.lines.push(nf+" family class"+(nf===1?"":"es")); if(ng) S.lines.push("Grades saved"); if(S.tch) S.lines.push(S.tch); if(ask){ const off=S.off||[]; wvCos().forEach(function(c){ S.lines.push(esc(String(c.name).trim())+": "+wvPl(wvCoList(c).length,"date")); }); if(off.length) S.lines.push("Days off: "+esc(wvList(off.map(function(h){ return h.n; })))); }
-  wvFinish(S,"curriculum"); return true;
+  wvFinish(S,"curriculum"); wvShAfter(S); return true;
 }
 function wvSaveFam(){   // joins the family time those children already share, else one new family time for them all
   let n=0; const mk=function(f,x){ const it={key:"i"+(Date.now()+x).toString(36),name:String(f.name).trim(),minutes:f.min}, tot=wvNum(f.tot), L=f.bk?wvBkSeq(f.bk):[]; if(L.length) it.track=famBoTrackDefault({mode:"seq",list:L}); else if(tot) it.track=famBoTrackDefault({mode:"seq",list:famWhoLessons({tracking:"sequenced",lessonSource:"auto",prefix:"Lesson",startAt:wvNum(f.at)||1,total:tot})}); return it; }, left=[];

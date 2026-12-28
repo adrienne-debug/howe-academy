@@ -93,7 +93,7 @@ console.log("5. the waves");
 
 console.log("6. the writes");
 { const refs = [...(BLK + SET).matchAll(/db\.ref\(([^)]*)\)\.(set|update|remove|transaction)/g)].map(m => m[1] + " " + m[2]);
-  ok("no whole-node set", !refs.some(x => / set$/.test(x) && !/settings\/setup\/plan\/|config\/rules\/saturdayOverflow"|curriculum\/(dayCap|momVerifyKid)\/"\+k|config\/momLoop\/(order|startMode)"|config\/helpers\/"\+id|curriculum\/subjects\/"\+k\+"\/"\+x\+"\/stickyWith"|settings\/pages\/helpers"|calendar\/(holidays|coops)\/"\+id|bills\/"\+bid|^p set$/.test(x)), refs);
+  ok("no whole-node set", !refs.some(x => / set$/.test(x) && !/settings\/setup\/plan\/|config\/rules\/saturdayOverflow"|curriculum\/(dayCap|momVerifyKid)\/"\+k|config\/momLoop\/(order|startMode)"|config\/helpers\/"\+id|curriculum\/subjects\/"\+k\+"\/"\+x\+"\/stickyWith"|settings\/pages\/helpers"|calendar\/(holidays|coops)\/"\+id|bills\/"\+bid|curriculum\/subjects\/"\+(k\+"\/"\+sk|x\.k\+"\/"\+x\.key)\+"\/shared"|^p set$/.test(x)), refs);
   const puts = [...SET.matchAll(/[;{ ]put\("([^"]+)"/g)].map(m => m[1]).sort();   // the two "p" writers: how the house runs, and a turn's own week
   ok("how the house runs: each answer its own leaf (the prize list whole, and only when there is none)", puts.join() === "config/choreVerify/,config/rewards,config/routineRules/schoolWaits,config/storeCfg/open,settings/spotCheck/penalty/on,settings/stars/spin,settings/stars/use" && /if\(!wvHasShop\(\)\)\{ const B=wvStarBuys\(\)/.test(SET), puts);
   ok("a practice run saves nothing", /if\(!db\|\|_dryRun\(\)\)\{ _wv\.saved=\{dry:true/.test(SET) && (SET.match(/_wv\.saved=\{dry:true/g) || []).length === 2);
