@@ -18189,7 +18189,8 @@ ${extraStrip || ""}
     return lscNames(all);
   }
   function lscTable(names, tight) {   // tight: a day with the "pages to do today" strip has about 30px less
-    var per = Math.ceil(names.length / 3), h = Math.max(14, ([30, 30, 30, 30, 26, 22, 18][per] || 15) - (tight && per > 3 ? 4 : 0)), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
+    // 13 or more subjects on such a day: lower rows, or the heading ran into the boxes above it on a few days (2026-12-28)
+    var per = Math.ceil(names.length / 3), h = tight && per > 4 ? (per > 5 ? 13 : 15) : Math.max(14, ([30, 30, 30, 30, 26, 22, 18][per] || 15) - (tight && per > 3 ? 4 : 0)), dot = h < 18 ? 12 : (h > 22 ? 17 : 14), cols = [];
     var cell = 'flex-shrink:0;width:36px;text-align:center;', head = function (t) { return '<span style="' + cell + 'font-size:7.5px;">' + t + '</span>'; };
     var bub = '<span style="' + cell + 'display:flex;justify-content:center;"><span class="bubble" style="width:' + dot + 'px;height:' + dot + 'px;"></span></span>';
     for (var i = 0; i < 3; i++) {
@@ -18210,7 +18211,7 @@ ${extraStrip || ""}
     return '    <div class="lsc-close" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;">\n' +
       '      <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;">\n' +
       '        <div class="card card-green" style="display:flex;flex-direction:column;">\n          ' + LSC_LABEL + 'How school felt today</div>\n' +
-      '          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;">\n          <div style="font-size:11.5px;font-weight:600;color:var(--green-dark);">Circle one to close:</div>\n' +
+      '          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:' + (tight && names.length > 12 ? 4 : 9) + 'px;">\n          <div style="font-size:11.5px;font-weight:600;color:var(--green-dark);">Circle one to close:</div>\n' +
       '          <div style="display:flex;align-items:center;">' + face("😩", "Rough") + face("😐", "Fine") + face("😊", "Good") + face("🏆", "Crushed it") + '</div>\n          </div>\n        </div>\n' +
       '        <div class="card card-plain" style="padding:6px 12px;display:flex;flex-direction:column;overflow:hidden;">\n          ' + LSC_LABEL + 'Look back on today</div>\n' +
       '          <div class="reflection-prompt" style="margin-bottom:0;font-size:11.5px;">One thing that clicked or surprised you:</div>\n          ' + lscLines() + '\n' +
