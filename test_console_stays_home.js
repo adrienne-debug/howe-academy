@@ -45,7 +45,7 @@ function world(y, m, d, h, edit) { const clock = S.makeClock(new Date(y, m - 1, 
   { const W = world(2027, 2, 28, 9), K = W.boot("devK", { search: GEN }); await W.flush(70000); ok("eight days before the trip: no button", !K.btn());
     await W.jump(2027, 3, 1, 0); await W.flush(120000); ok("seven days before, with nobody touching it, the button is there", !!K.btn() && /Does this screen stay home\?/.test(K.btn().textContent), K.btn() && K.btn().textContent);
     ok("…with no reload and nothing written", K.reloads.length === 0 && !W.writes("devK").some(w => /sitter/.test(w)));
-    ok("…on the All screen only (its style asks for body.kioskr.kkq-all, as Look's does)", /body\.kioskr\.kkq-all #kksit-btn\{display:block/.test(BLK) && /#kksit-btn\{display:none\}/.test(BLK)); }
+    ok("…never over a person's list or Kids' Corner (its style), and still there on a day with every list off", /body\.kioskr #kksit-btn\{display:block/.test(BLK) && /#kkl-top:not\(:empty\)~#kksit-btn,body\.kioskr\.kk-kc #kksit-btn\{display:none\}/.test(BLK) && /<div id="kkl-top"><\/div>/.test(RAW)); }
   { const W = world(2027, 3, 5, 9), L = [["a phone in Mom mode", {}, true], ["Kids' Corner's link", { search: "?kiosk=corner" }], ["Dad's link", { search: "?kiosk=dad" }], ["the school room tablet", { search: "?kiosk=play" }], ["the whole app", {}]];
     for (const [n, o, mom] of L) { const D = W.boot("d" + n.length, Object.assign({ mom }, o)); await W.flush(70000); ok("never on " + n, !D.btn()); } }
   { const W = world(2027, 3, 5, 9, t => { t.household.animals = {}; t.household.jobs = {}; }), K = W.boot("devK", { search: GEN }); await W.flush(70000); ok("never in a family with no animals", !K.btn()); }
