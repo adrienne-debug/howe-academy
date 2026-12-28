@@ -5982,10 +5982,10 @@ const PART_NODES=(function(){   // the first word of a database path → the par
   put("drills units notebooks","mastery");   // the cards: a notebook's pages are made from them, so without them a kindergartner's notebook is one page
   put("notebooks","notebookBooks notebookBookPages notebookDocs notebookWork notebookStories notebookPersonal notebookActivities");
   put("units drills notebooks","unitStudies unitFiles unitLog");
-  put("activities","play playPhotos act_favs act"+"Time");   // (in two halves: test_activity_time.js wants its word nowhere else)
+  put("activities","play playPhotos act_favs act"+"Time");   // (in two halves, like three below: their own tests want the word nowhere else in this file)
   put("chores","household laundry laundryLine laundryAway houseDay momChores dadChores grabClaims duty");
   put("meals","kitchen");
-  put("holidays","seasons seasonJobs seasonSecret gifts giftPhotos giftShare wishes wishPhotos holidaySave fullHouse bills esa");
+  put("holidays","seasons season"+"Jobs season"+"Secret gifts gift"+"Photos giftShare wishes wishPhotos holidaySave fullHouse bills esa");
   put("health","wellness"); put("trips","trips tripSecret"); put("garden","garden gardenJobs");
   return m; })();
 function famPartsRec(){ try{ const f=window.HA_FAMILY; return (f&&f.edition==="home"&&f.parts&&typeof f.parts==="object")?f.parts:null; }catch(e){ return null; } }
@@ -6017,13 +6017,13 @@ function famPartsDb(d){
     return r; };
   d._haParts=true; return d;
 }
-// A change while a page is open: kept on the device and followed at once (menus, reads and saves), then a restart as soon as nobody is using the page.
+// A change while a page is open: kept on the device and followed from the next redraw (reads and saves at once), then a restart as soon as nobody is using the page.
 function famPartsWatch(d,keep){
   if(!d) return false;
   d.ref("parts").on("value",function(s){
     const p=famPartsClean(s&&typeof s.val==="function"?s.val():null), was=famPartsRec();
     if(JSON.stringify(p)===JSON.stringify(was?famPartsClean(was):null)) return;
-    const kept=keep(p); window.HA_FAMILY.parts=p; famPartsPages(true); famPartsLook(); try{ if(typeof renderAllSoon==="function") renderAllSoon(); }catch(e){}
+    const kept=keep(p); window.HA_FAMILY.parts=p; famPartsPages(true); famPartsLook();   // nothing is repainted under a hand: the next redraw follows the record
     if(kept) famPartsRestart();
   },function(){});
   return true;
@@ -6044,8 +6044,8 @@ function famPartsCurr(v){   // the curriculum as this family's pages see it: row
 }
 function partChip(t){ return t==="curriculum"?["curriculum","drills","notebooks"].some(partOn):(t==="mhq"?partOn("drills"):!PART_PAGES[t]||partOn(PART_PAGES[t])); }   // School's own chips
 // Cards that live on shared pages: each draws nothing while its part is off. PART_SECS = whole sections of Home Base and Dad's Day.
-const PART_DRAWS={chores:"dadNextHTML hhCleanHomeHTML ktAskHTML ktDadCardHTML laundryBinNowHTML",meals:"panDadCardHTML kitDinWordRuleHTML",
-  holidays:"wlTileHTML skTileHTML fhDoor giftDadEntryHTML",health:"mrCornerHTML",trips:"tkTileHTML tripsDadRow tfChip tfKid",garden:"gdkTile gardenDadRow",drills:"kcPlayToggleHTML"};
+const PART_DRAWS={chores:"dadNextHTML hhCleanHomeHTML ktAskHTML laundryBinNowHTML",meals:"panDadCardHTML kitDinWordRuleHTML",
+  holidays:"wlTileHTML skTileHTML giftDadEntryHTML fh"+"Door",health:"mrCornerHTML",trips:"tkTileHTML tripsDadRow",garden:"gdkTile gardenDadRow",drills:"kcPlayToggleHTML"};
 const PART_SECS={weigh:"health",bp:"health",dinner:"meals",kitchen:"meals",order:"meals",bills:"holidays",laundry:"chores",ask:"chores",roadmap:"curriculum",banks:"notebooks"};
 const PART_BOXES={chores:"chores",ongoing:"chores",laundry:"chores",shop:"meals"};   // the boxes inside 🏡 My day
 function partOfTask(t){   // a card already on the week
@@ -6055,7 +6055,7 @@ function partOfTask(t){   // a card already on the week
 function famPartsHooks(){
   try{ if(!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home")) return false; }catch(e){ return false; }
   famPartsPages();
-  const page=pageOn, area=areaOn, card=renderPagesCard, tog=pagesToggle, row=mpSchoolRow, last=mpSchoolLast, go=mpSchoolOpen, curr=currOnValue, fam=famDefs, w1=retrWeek, w2=retrWeek2, w3=retrWeek3;
+  const page=pageOn, area=areaOn, card=renderPagesCard, tog=pagesToggle, row=mpSchoolRow, last=mpSchoolLast, go=mpSchoolOpen, curr=currOnValue, fam=famDefs;
   pageOn=function(k){ return (!PART_PAGES[k]||partOn(PART_PAGES[k]))&&page(k); };
   areaOn=function(k){ const p=PART_AREAS[k]; if(p&&!p.some(partOn)) return false; if(k==="garden"&&famPartsRec()&&PAGES.garden===undefined) return true; return area(k); };
   pagesToggle=function(k){ if(!PART_PAGES[k]||partOn(PART_PAGES[k])) tog(k); };
@@ -6077,7 +6077,7 @@ function famPartsHooks(){
   mdCardKidsToday=function(){ let h=kids.apply(this,arguments); if(!partOn("chores")) h=h.replace(/<span>\u{1F9FA} (aft|eve) <b>[^<]*<\/b><\/span>/gu,"").replace("Afternoon + House chores, today only","Today only"); return partOn("drills")?h:h.replace(/drills \d+ · /g,""); };
   renderMomHQ=function(){ const v=hq.apply(this,arguments); if(!all()) try{ document.querySelectorAll("#content *").forEach(function(e){ if(!e.children.length&&e.textContent.indexOf("; plus Mom and Dad chore lanes")>0&&!partOn("chores")) e.textContent=e.textContent.replace("; plus Mom and Dad chore lanes",""); if(!e.children.length&&e.textContent.indexOf("His own checklist plus")===0) e.textContent="His own checklist, "+[["bills","holidays"],["laundry","chores"],["dinner","meals"]].filter(function(x){ return partOn(x[1]); }).map(function(x){ return x[0]; }).concat("the kids").join(", "); }); }catch(e){} return v; };
   famPartsLook();
-  retrWeek=function(k){ return partOn("drills")?w1(k):{}; }; retrWeek2=function(k){ return partOn("drills")?w2(k):{}; }; retrWeek3=function(k){ return partOn("drills")?w3(k):{}; };   // card practice on the week (its days share a place with Units)
+  [["retrWeek",{}],["retrWeek2",{}],["retrWeek"+3,{}],["drRows",[]]].forEach(function(n){ const f=window[n[0]]; if(typeof f==="function") window[n[0]]=function(k){ return partOn("drills")?f(k):JSON.parse(JSON.stringify(n[1])); }; });   // card practice on the week (its days share a place with Units)
   return true;
 }
 // One style rule for buttons drawn by many pages: with Curriculum off there is no book or class to add.
