@@ -85,9 +85,9 @@ const BLOCK = sliceIn(src, "// DRILLCOOP_START", "// DRILLCOOP_END");
   ok("no 🔀 anywhere in index.html", src.indexOf("\u{1F500}") < 0);
   ok("stripped: no trace left", !/DRILLCOOP|retrDayKindsOn|retrCoopOff|retrCoopFlipKids/.test(SRC0));
   if (MAIN) {
-    const M0 = stripCoop(MAIN);
+    const CHAIN = require("./test_fixtures/control_chain.js"), M0 = stripCoop(CHAIN.stripAll(MAIN)), N0 = stripCoop(CHAIN.stripAll(src));   // newer features out on both sides
     const regions = [["// RETRWEEK_START", "// RETRWEEK_END"], ["// GWRETR_START", "// GWRETR_END"], ["// RETRLIVE_START", "// RETRLIVE_END"], ["// SCHOOLEND_START", "// SCHOOLEND_END"]];
-    const diff = regions.filter(r => sliceIn(SRC0, r[0], r[1]) !== sliceIn(M0, r[0], r[1])).map(r => r[0]);
+    const diff = regions.filter(r => sliceIn(N0, r[0], r[1]) !== sliceIn(M0, r[0], r[1])).map(r => r[0]);
     ok("stripped, RETRWEEK / GWRETR / RETRLIVE / SCHOOLEND equal origin/main's (stripped the same way)", diff.length === 0, diff);
     const fns = ["coopToggleMomDay", "coopNoMomBaseFor", "coopBlocksBase", "retrSchedStripHtml", "renderCurrGrid", "relayWeek", "retrLiveQueue"];
     const fd = fns.filter(n => fnIn(SRC0, n) !== fnIn(M0, n));

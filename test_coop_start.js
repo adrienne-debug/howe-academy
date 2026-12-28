@@ -159,5 +159,20 @@ function floatScenario(coops) {
   ok("…and untouched in place (2:00 / 2:25 / 2:50)", lt.map(t => t.time).sort().join() === ["2:00 PM", "2:25 PM", "2:50 PM"].sort().join(), lt.map(t => t.time));
 }
 
+// COOPHOME (2026-12-28, found walking a pretend family through set-up): one subject's re-lay puts a lesson back at the time its
+// plan had for it, 11:00 AM, on a day the child is out until 12:30. It waits until home, past lunch.
+console.log("\none subject re-laid onto a co-op day");
+{
+  const vm = require("vm"), a0 = src.indexOf("// REPROJ_START"), b0 = src.indexOf("// REPROJ_END"), env = { console, JSON, Object, Array, String, Number, Math, parseInt, Date, RegExp }; vm.createContext(env); vm.runInContext(src.slice(a0, b0), env);
+  const tm = t => { const m = /(\d+):(\d+) (AM|PM)/.exec(t || ""); return m ? (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2] : 0; }, fm = m => ((Math.floor(m / 60) + 11) % 12 + 1) + ":" + String(m % 60).padStart(2, "0") + (m >= 720 ? " PM" : " AM");
+  const L = (day, time) => ({ id: "ada_ada__math_L0004", who: "ada", subjectKey: "math", day, time, dur: 40, title: "Math — Lesson 4", lid: "L0004" });
+  const run = (home, want) => { const live = [L("friday", "11:00 AM")], w = [L("thursday", want)]; if (!want) delete w[0].time; const r = env._reprojectPlan("ada", "math", live, w, { todayDay: "monday", nowMin: 540, checked: {}, claimed: {}, toMin: tm, fromMin: fm, packAround: () => [], dayCtx: d => ({ start: 540, end: 870, lunchStart: 720, lunchEnd: 780, kidStart: home ? { ada: home } : {} }) }); return r.tasksAfter.find(t => t.id === "ada_ada__math_L0004"); };
+  ok("no co-op: at its own time", run(0, "11:00 AM").time === "11:00 AM" && run(0, "11:00 AM").day === "thursday", run(0, "11:00 AM"));
+  ok("home at 12:30, in the middle of lunch: after lunch", run(750, "11:00 AM").time === "1:00 PM", run(750, "11:00 AM"));
+  ok("home at 2:00: at 2:00", run(840, "11:00 AM").time === "2:00 PM", run(840, "11:00 AM"));
+  ok("home before its own time: at its own time", run(600, "11:00 AM").time === "11:00 AM");
+  ok("no time of its own: not before home either", mins(run(840, null).time) >= 840, run(840, null));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

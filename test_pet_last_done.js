@@ -140,5 +140,13 @@ const NM = W => W.JR('{a:hhWhoName("kid_a"),b:hhWhoName("kid_b"),c:hhWhoName("ki
       const T = {}; ["rooms", "person", "week", "today"].forEach(v => { T[v] = draw(w, v); }); T.dad = base ? "" : w.R("ldDadCardHTML()"); return { o, T }; };
     const a = await bare(0), b = await bare(1); ok("14 stored days, everyone's lists and the Household pages the same", J(a.o) === J(b.o) && ["rooms", "person", "week", "today"].every(v => a.T[v] === b.T[v]) && a.T.dad === ""); }
 
+  console.log("g. jobs with the same name (let the pup out: afternoon and evening; one each for two children)");
+  { const O = (who, slot, order) => K({ label: "Let the pup out", emoji: "🐕", who, slot, cad: "daily", from: "2027-01-04", pts: 2, area: "animals", animal: "frg", order }), P = (who, order) => K({ label: "Lamp off", emoji: "💡", who, slot: "evening", cad: "daily", from: "2027-01-04", pts: 2, area: "animals", animal: "frg", order });
+    const V = await frogWorld({ jobs: Object.assign({}, FROG, { out_pm: O("kid_a", "afternoon", 20), out_eve: O("kid_a", "evening", 21), lamp_a: P("kid_a", 22), lamp_b: P("kid_b", 23) }) }), txt = id => V.R('ldTxt("' + id + '")'), line = id => V.R('ldLineHTML("' + id + '")').replace(/<[^>]+>/g, "");
+    await V.at("2027-01-18", 13, 5); const t1 = await V.tick("kid_a", "Let the pup out"); await V.at("2027-01-18", 19, 0); await V.tick("kid_b", "Lamp off");
+    ok("the afternoon one was ticked: only that one says so", t1 && /^Last done: today 1:05 PM, /.test(txt("out_pm")) && txt("out_eve") === "Not checked off yet", [txt("out_pm"), txt("out_eve")]);
+    ok("one each for two children: only the child who ticked it", /^Last done: today 7:00 PM, /.test(txt("lamp_b")) && txt("lamp_a") === "Not checked off yet", [txt("lamp_a"), txt("lamp_b")]);
+    ok("each line says which one it is; a job with a name of its own does not", /Afternoon, last done: today/.test(line("out_pm")) && /Evening, not checked off yet/.test(line("out_eve")) && line("lamp_a").indexOf(NM(V).a + "’s, not checked") >= 0 && /🕘 (Last done|Not checked)/.test(line("frog")), ["out_pm", "out_eve", "lamp_a", "frog"].map(line)); }
+
   console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
