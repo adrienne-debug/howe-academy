@@ -79884,14 +79884,15 @@ const PLC_CHECKS=[
     ]}
   ]},
   {key:"writing",pic:"\u270F\uFE0F",name:"Writing",row:"writing",lines:[
-    {key:"sample",name:"A writing sample",from:2,aloud:true,ends:{"~writing":12},how:"Look at something {kid} wrote without help in the last few weeks. Tap each thing that is true of it. {kid} does not need to be with you.",rungs:[
+    {key:"sample",name:"A writing sample",from:2,aloud:true,ends:{"~writing":16},how:"Look at something {kid} wrote without help in the last few weeks. Tap each thing that is true of it. {kid} does not need to be with you.",rungs:[
       ["wr1",2,"One good sentence","Look at {kid}\u2019s own writing.",["Writes a whole sentence without help","Starts it with a capital letter","Ends it with a period or a question mark","Leaves spaces between the words"],[["~writing",1]]],
       ["wr2",3,"A few sentences about one thing","Look at {kid}\u2019s own writing.",["Writes three or more sentences on one topic","The sentences stay on that topic","Most everyday words are spelled right","Someone else can read it without help"],[["~writing",2]]],
       ["wr3",4,"A paragraph","Look at {kid}\u2019s own writing.",["Starts a paragraph with a sentence that tells what it is about","Gives three or more details","Ends with a closing sentence","Puts the sentences in an order that makes sense"],[["~writing",3]]],
       ["wr4",4,"Opinions, how-to and stories","Look at {kid}\u2019s own writing.",["Gives an opinion with reasons","Writes steps in order with words like first, next and last","Writes a story with a beginning, a middle and an end","Plans before writing"],[["~writing",4]]],
       ["wr7",5,"Fixing my own work","Think of the last few things {kid} wrote.",["Rereads and finds mistakes without being told","Fixes capitals, end marks and spelling","Swaps a plain word for a better one","Makes a neat final copy"],[["~writing",7]]],
       ["wr8",6,"Notes, summaries and linked paragraphs","Look at {kid}\u2019s own writing.",["Takes notes in {kid}\u2019s own words","Writes a summary without adding an opinion","Writes several paragraphs that follow from one another","Uses linking words like however and for example"],[["~writing",8]]],
-      ["wr10",7,"Opinion pieces, reports and dialogue","Look at {kid}\u2019s own writing.",["Backs an opinion with facts or quotes","Writes a report from more than one source","Says where the facts came from","Writes talk between characters with quotation marks"],[["~writing",10]]]
+      ["wr10",7,"Opinion pieces, reports and dialogue","Look at {kid}\u2019s own writing.",["Backs an opinion with facts or quotes","Writes a report from more than one source","Says where the facts came from","Writes talk between characters with quotation marks"],[["~writing",10]]],
+      ["wr13",8,"Sources, quotes and the other side","Look at {kid}\u2019s own writing.",["Takes notes from sources in {kid}\u2019s own words","Lists each source with its author and title","Puts quotation marks around copied words and names who said them","Answers the other side of an argument fairly"],[["~writing",13]]]
     ]},
     {key:"cursive",name:"Cursive",from:4,secret:true,ends:{"~cursive":12},how:"Keep the screen turned to you. Say each letter or word for {kid} to write in cursive on paper. Tap each one that is formed and joined well enough to read.",rungs:[
       ["cu1",4,"c, a, d, g","Say each one for {kid} to write in cursive.",["c","a","d","g"],[["~cursive",1]]],
@@ -79927,7 +79928,7 @@ const PLC_NOCHECK={
 };
 // The two notebook-only paths a check can place (no unit, no cards). Each path is read and set through its OWN functions, found
 // by name when needed (the paths' tests allow their names in their own blocks only, the way a unit goes by its plain name here).
-const PLC_PATHS={ writing:{name:"Writing path",max:12,pre:["nb","Wr","Path"]}, cursive:{name:"Cursive path",max:13,pre:["nb","Cursive"]} };
+const PLC_PATHS={ writing:{name:"Writing path",max:16,pre:["nb","Wr","Path"]}, cursive:{name:"Cursive path",max:13,pre:["nb","Cursive"]} };
 function plcPathFn(which,n){ try{ const p=PLC_PATHS[which], f=(p&&typeof window!=="undefined"&&window)?window[p.pre.join("")+n]:null; return (typeof f==="function")?f:null; }catch(e){ return null; } }
 function plcPathOn(kid,which){ const f=plcPathFn(which,"On"); return !!(f&&f(kid)); }
 function plcPathStep(kid,which){ const f=plcPathFn(which,"Step"); return f?Number(f(kid))||0:0; }
@@ -81067,10 +81068,12 @@ function nbCustomCardHtml(kid,p){
 // path like 🙋 About Me, shown right under it in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step,
 // ➡ Next step when the child is ready (or tap a step). While it is on, the week's writing pages print after the notebook's own
 // pages (notebooks.js WRITEPATH, read through window.haWrPathOf). Writes (Mom only, db && !_dryRun()): ONE field at a time of
-// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–12) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
+// notebookSettings/<kid>/writingPath — on (true, or removed) and step (1–16) — and the one value notebookSettings/<kid>/writeLines (below). Never the whole node.
 // Steps 8–12 are the 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10): notes and a summary, paragraphs that link, an opinion piece with
 // evidence, a report from sources, a story with dialogue. They follow step 7, so a child already on the path keeps the same step; no saved value changes.
-const WRITEPATH_STEPS=12;
+// Steps 13–16 are the 7th–8th grade steps (Adrienne 2026-12-28, the 7th–8th build, piece 9: "let's get that rolling"): the catch-up, notes from sources in
+// your own words with a source list, then quoting without copying, an argument with a counterclaim, a research paper. They follow step 12; no saved value changes.
+const WRITEPATH_STEPS=16;
 function nbWrPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).writingPath; return (s&&typeof s==="object")?s:{}; }
 function nbWrPathStep(kid){ const n=parseInt(nbWrPathSaved(kid).step,10); return n>=1&&n<=WRITEPATH_STEPS?n:1; }
 function nbWrPathOn(kid){ return nbWrPathSaved(kid).on===true; }
@@ -81097,7 +81100,7 @@ function nbWrPathCardHtml(kid){
   const sw='<button onclick="nbWrPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
   let h='<div id="nbwrpath-card" style="margin-top:14px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:12px 14px">'+
     '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#3730a3">✏️ Writing path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+WRITEPATH_STEPS:'off')+'</span></div>'+
-    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work, then on to notes and a summary, linked paragraphs, an opinion piece with evidence, a report from sources and a story with dialogue. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Writing, one step at a time: from one good sentence up to a paragraph, an opinion, a how-to, a story and fixing your own work, then on to notes and a summary, linked paragraphs, an opinion piece with evidence, a report from sources and a story with dialogue, and last to notes from sources in your own words, quoting without copying, an argument with a counterclaim and a research paper. The week’s writing pages print at the end of the notebook with new topics every week; what to look for goes in the parent guide.</div>';
   if(on){
     h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
         return '<button onclick="nbWrPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#4338ca':'var(--border)')+';background:'+(cur?'#e0e7ff':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#4338ca">— this week</span>':'')+'</button>'; }).join("")+'</div>'
@@ -81136,11 +81139,11 @@ function nbWriteLinesCardHtml(kid){
 // 🧭 Started from Set up school (Adrienne 2026-12-26: "5th to 6th what do we need to do to get it higher" and "lets get new families
 // higher"; the walk as a brand-new 5th–6th family, 2026-12-25, row 10: the survey lists Writing and handwriting as ours, but
 // picking it switched on no writing step). nbWrPathStartPlan(kid, grade) → {step, kept, label}: the step a child of that grade
-// starts on, the first step whose grade guide reaches the grade (1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th and up → 10; "start
-// where the writing is easy"). null for a child the path is already on for, and for Pre-K and Kindergarten (the steps start in
+// starts on, the first step whose grade guide reaches the grade (1st → 1, 2nd and 3rd → 3, 4th → 6, 5th → 8, 6th → 10, 7th → 13,
+// the catch-up on notes and sources, 8th and up → 14, since the 7th–8th steps of 2026-12-28; "start where the writing is easy"). null for a child the path is already on for, and for Pre-K and Kindergarten (the steps start in
 // 1st grade). A step Mom saved before stands (kept). nbWrPathStart(kid, grade) switches it on through this block's own one-field
 // writes (Mom only, never in ?dryrun=1). Nothing calls it by itself: only Save on the survey, for a child with "Start these" ticked.
-const WRITEPATH_GRADE_STEP={"1":1,"2":3,"3":3,"4":6,"5":8,"6":10,"7":10,"8":10,"9":10,"10":10,"11":10,"12":10};
+const WRITEPATH_GRADE_STEP={"1":1,"2":3,"3":3,"4":6,"5":8,"6":10,"7":13,"8":14,"9":14,"10":14,"11":14,"12":14};
 function nbWrPathStartPlan(kid,grade){
   if(!kid||nbWrPathOn(kid)) return null;
   const st=WRITEPATH_GRADE_STEP[String(grade==null?"":grade)]; if(!st) return null;
