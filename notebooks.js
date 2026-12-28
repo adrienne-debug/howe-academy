@@ -27957,6 +27957,42 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       paper: function (d) { var p = d.p; return '<rect width="816" height="1056" fill="' + (d.ink ? "#fff" : p[4]) + '"/>' + trlGridLines(16, d.ink ? p[4] : p[3], 0.8); }, panel: [0, 1, 1.6], dark: 1, title: "600 22px/25px 'Chakra Petch',sans-serif" }
   };
   Object.keys(TRL_TEEN_SKIN).forEach(function (k) { TRL_SKIN[k] = TRL_TEEN_SKIN[k]; });
+  // NBTEENDRESS_START — 🎨 the five Clean designs look different from each other on every other page too (Adrienne 2026-12-28, of the new
+  // 7th and 8th grade pages in the designs, asked "Should I have the 7th and 8th pages redrawn with more color, so each design really
+  // looks different?": "the more color for 7th and 8th … Sounds good."). Before, a unit page in any of the five was a white sheet with a
+  // thin stripe on top, and some pages kept grey box outlines and their own purple or teal labels. Now each design has its own edge, its
+  // own title strip and its own kind of box, and every box and label takes the design's color:
+  //   Planner: the color bar runs to the top, index tabs down the right edge, boxes are sections under a colored rule.
+  //   Dot journal: dots show through the whole page, a highlighter stroke behind the page's name, hand-drawn boxes, every other one washed.
+  //   Magazine: a color block behind the picture, a rule down the left and a side column, boxes with a rule down the left like a pull-out.
+  //   Study app: pale paper, the name on a rounded card, rounded tinted boxes.
+  //   Blueprint: a drawing grid through the page, corner marks, a ruled title block, square boxes in the main color.
+  // Only color, corners and the sheet behind the page change: no word, size, line or border width does, so nothing moves and nothing can
+  // run off. It stays light to print (test_nb_ink.js holds the limit). Only the teen look; the younger looks are untouched. Writes nothing.
+  // Test: test_nb_teen_dress.js.
+  var TRL_TEEN_CARD = ["[class$='-box']", "[style*='border:2px solid'][style*='border-radius:1']", "[style*='solid #c9c6d6'][style*='border-radius']"];
+  function trlTeenK(C, tail) { return TRL_TEEN_CARD.map(function (k) { return C + " " + k + ":not(.trm):not(.trm *)" + (tail || ""); }).join(","); }
+  function trlTeenBase(d, C) {   // every design: the box's first line and the pages' own purple and teal labels take the design's color
+    var p = d.p; return [trlTeenK(C, ">div:first-child:not([style*='border'])") + "{color:" + p[1] + "!important;}", C + " [style*='color:#4338ca']," + C + " [style*='color:#0f766e']{color:" + p[1] + "!important;}", C + " [style*='solid #a5b4fc']," + C + " [style*='solid #5eead4']," + C + " [style*='solid #99f6e4']{border-color:" + p[2] + "!important;}", C + " [style*='dashed #c9c6d6']," + C + " [style*='dashed #94a3b8']{border-color:" + p[2] + "!important;}"];
+  }
+  TRL_TEEN_SKIN.planner.edge = function (d) { var p = d.p, s = "", i; for (i = 0; i < 5; i++) s += '<rect x="800" y="' + (112 + i * 176) + '" width="22" height="128" rx="6" fill="' + (i % 2 ? trlMix(p[5], "#ffffff", 0.45) : p[2]) + '"/>'; return s; };
+  TRL_TEEN_SKIN.planner.strip = function (d) { return '<rect x="0" y="-13" width="816" height="90" fill="' + d.p[3] + '"/><rect x="0" y="-13" width="16" height="90" fill="' + d.p[1] + '"/>'; };
+  TRL_TEEN_SKIN.planner.card = function (d, C) { var p = d.p; return trlTeenBase(d, C).concat([trlTeenK(C) + "{border-radius:0!important;border-color:" + p[1] + " transparent transparent transparent!important;background:#fff!important;}", C + " .trh{background:" + p[3] + "!important;}", trlTeenK(C, ":nth-of-type(even)") + "{background:" + p[4] + "!important;}"]); };
+  TRL_TEEN_SKIN.dots.through = 1;
+  TRL_TEEN_SKIN.dots.strip = function (d, at) { var w = Math.max(120, Math.min(430, (at ? at[0] : 300) - 30)); return '<path d="M30 31C' + (30 + w * 0.3) + ' 26 ' + (30 + w * 0.7) + ' 33 ' + (36 + w) + ' 28L' + (38 + w) + ' 55C' + (30 + w * 0.7) + ' 60 ' + (30 + w * 0.3) + ' 53 32 58Z" fill="' + d.p[3] + '"/>'; };
+  TRL_TEEN_SKIN.dots.card = function (d, C) { var p = d.p; return trlTeenBase(d, C).concat([trlTeenK(C) + "{border-radius:14px 9px 16px 8px!important;border-color:" + p[0] + "!important;background:#fff!important;}", trlTeenK(C, ":nth-of-type(even)") + "{background:" + p[6] + "!important;}"]); };
+  TRL_TEEN_SKIN.magazine.edge = function (d, bare) { return bare ? "" : '<rect x="798" y="77" width="18" height="953" fill="' + d.p[3] + '"/><rect x="0" y="77" width="6" height="953" fill="' + d.p[1] + '"/>'; };
+  TRL_TEEN_SKIN.magazine.strip = function (d, at) { var p = d.p, gap = at ? at[1] - at[0] : 0, x = at ? Math.min(Math.round((at[0] + at[1]) / 2), 640) : 0; return (gap >= 76 && d.fav.art !== "plain" ? '<rect x="' + (x - 44) + '" y="-4" width="88" height="81" fill="' + p[3] + '"/>' : ""); };
+  TRL_TEEN_SKIN.magazine.card = function (d, C) { var p = d.p; return trlTeenBase(d, C).concat([trlTeenK(C) + "{border-radius:0!important;border-color:transparent transparent transparent " + p[5] + "!important;background:#fff!important;}", trlTeenK(C, ":nth-of-type(even)") + "{background:" + trlMix(p[3], "#ffffff", 0.6) + "!important;border-left-color:" + p[1] + "!important;}"]); };
+  TRL_TEEN_SKIN.app.paper = function (d) { return '<rect width="816" height="1056" fill="' + d.p[4] + '"/>'; };
+  TRL_TEEN_SKIN.app.strip = function (d) { var p = d.p; return d.lt ? '<rect x="0" y="-13" width="816" height="90" fill="' + p[4] + '"/><rect x="14" y="-6" width="788" height="76" rx="18" fill="' + p[3] + '"/>' : ""; };
+  TRL_TEEN_SKIN.app.card = function (d, C) { var p = d.p; return trlTeenBase(d, C).concat([d.lt ? C + " .trh{background:" + p[4] + "!important;}" : "", trlTeenK(C) + "{border-radius:18px!important;border-color:" + p[3] + "!important;background:" + p[4] + "!important;}"]); };
+  TRL_TEEN_SKIN.blueprint.through = 1;
+  TRL_TEEN_SKIN.blueprint.paper = function (d) { var p = d.p; return '<rect width="816" height="1056" fill="#fff"/>' + trlGridLines(16, trlMix(p[3], "#ffffff", 0.75), 0.8); };
+  TRL_TEEN_SKIN.blueprint.edge = function (d, bare, open) { var p = d.p, y0 = bare ? 20 : 72, y1 = y0 + (bare ? 1018 : open ? 972 : 958), s = '<g stroke="' + p[1] + '" stroke-width="1.200" fill="none">'; [[26, y0], [790, y0], [26, y1], [790, y1]].forEach(function (c) { s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5"/><path d="M' + (c[0] - 11) + ' ' + c[1] + 'h22M' + c[0] + ' ' + (c[1] - 11) + 'v22"/>'; }); for (var y = y0 + 48; y < y1 - 20; y += 48) s += '<path d="M8 ' + y + 'h' + (y % 96 ? 7 : 12) + '"/>'; return s + '</g>'; };
+  TRL_TEEN_SKIN.blueprint.strip = function (d, at) { var p = d.p; return '<rect x="1" y="-12" width="814" height="88" fill="none" stroke="' + p[1] + '" stroke-width="2"/>' + (at && at[1] > 500 ? '<path d="M' + Math.round(at[1] - 14) + ' -12v88" stroke="' + p[1] + '" stroke-width="1.200"/>' : ""); };
+  TRL_TEEN_SKIN.blueprint.card = function (d, C) { var p = d.p; return trlTeenBase(d, C).concat([trlTeenK(C) + "{border-radius:0!important;border-color:" + p[1] + "!important;background:#fff!important;}", C + " [style*='dashed #c9c6d6']," + C + " [style*='dashed #94a3b8']{border-color:" + p[1] + "!important;border-radius:0!important;}"]); };
+  // NBTEENDRESS_END
   // which three designs go with each style, for each look
   var TRL_SHELVES = { little: TRL_SHELF, big: { sweet: ["scrapbook", "trail", "journal"], bold: ["comic", "trail", "board"], every: ["trail", "journal", "newspaper"] }, teen: { sweet: ["dots", "magazine", "planner"], bold: ["app", "blueprint", "magazine"], every: ["planner", "app", "dots"] } };
   // the look: by the grade, or the one Mom picked for a child on either side of a line. g: 0 Pre-K and K, else the grade
@@ -27997,17 +28033,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
     if (n) {
       var col = typeof n[1] === "number" ? p[n[1]] : n[1], x0 = d.design === "blueprint" || d.design === "app" || d.design === "dots" ? 26 : 22;
-      s += '<rect x="' + x0 + '" y="' + (bare ? 20 : 72) + '" width="' + (816 - 2 * x0) + '" height="' + (bare ? 1018 : open ? 972 : 958) + '" rx="' + n[0] + '" fill="#fff" stroke="' + col + '" stroke-width="' + n[2] + '"' + (n[3] ? ' stroke-dasharray="' + n[3] + '"' : "") + '/>';
+      s += '<rect x="' + x0 + '" y="' + (bare ? 20 : 72) + '" width="' + (816 - 2 * x0) + '" height="' + (bare ? 1018 : open ? 972 : 958) + '" rx="' + n[0] + '" fill="' + (X.teen && X.through ? "none" : "#fff") + '" stroke="' + col + '" stroke-width="' + n[2] + '"' + (n[3] ? ' stroke-dasharray="' + n[3] + '"' : "") + '/>';
       if (X.twin) s += '<rect x="' + (x0 + 5) + '" y="' + (bare ? 25 : 77) + '" width="' + (806 - 2 * x0) + '" height="' + (bare ? 1008 : open ? 962 : 948) + '" rx="' + Math.max(0, n[0] - 2) + '" fill="none" stroke="' + col + '" stroke-width="1"/>';
       if (X.tape && !bare) s += '<g fill="' + p[6] + '" stroke="' + p[5] + '" stroke-width=".8" opacity=".95"><path d="M8 100L58 66L66 80L16 114ZM808 100L758 66L750 80L800 114ZM8 1002L58 1036L66 1022L16 988ZM808 1002L758 1036L750 1022L800 988Z"/></g>';
     }
+    if (X.teen && X.edge) s += X.edge(d, bare, open);   // NBTEENDRESS: the design's own edge
     if (bare && d.fav.art !== "plain") s += d.look === "teen" ? trlTeenArt(d, 706, 34, 60) : d.look === "big" ? trlG(706, 34, 0.6, trlEmb(d.fav.art, { a: p[2], b: p[3], c: TRL_BRIGHT[d.color], k: p[0], w: 2.4 })) : trlWin(d, 652, 32, 120, 62) + '<rect x="652" y="32" width="120" height="62" rx="9" fill="none" stroke="' + p[1] + '" stroke-width="3"/>';
     return s;
   }
   // the strip under the page's name: its color, and the favorite in the widest space where nothing is written (at: that space, null when there is none)
   function trlStrip(d, at) {
     var X = trlDressOf(d), p = d.p, dark = X.dark && !d.lt, s = X.dark ? '<rect y="-13" width="816" height="90" fill="' + (d.lt ? p[3] : d.look === "little" ? p[1] : p[0]) + '"/>' : "", gap = at ? at[1] - at[0] : 0, x = at ? Math.round((at[0] + at[1]) / 2) : 0, w;
-    if (d.look === "teen") { if (gap >= 76 && d.fav.art !== "plain") s += trlTeenArt(d, Math.min(x, 640) - 22, 10, 44, dark ? { a: p[0], b: p[0], c: p[1], k: "#fff", w: 1.6 } : { w: 1.6 }); }
+    if (d.look === "teen") { if (X.teen && X.strip) s += X.strip(d, at); if (gap >= 76 && d.fav.art !== "plain") s += trlTeenArt(d, Math.min(x, 640) - 22, 10, 44, dark ? { a: p[0], b: p[0], c: p[1], k: "#fff", w: 1.6 } : { w: 1.6 }); }
     else if (d.look === "big") {
       if (gap >= 160) x = Math.max(x, at[0] + 126);
       if (gap >= 76) s += (gap < 160 ? "" : (d.lt ? '<path d="M' + (x - 89) + ' 77L' + (x - 39) + ' -13H' + (x - 27) + 'L' + (x - 77) + ' 77Z" fill="' + p[1] + '"/><path d="M' + (x - 101) + ' 77L' + (x - 51) + ' -13H' + (x - 45) + 'L' + (x - 95) + ' 77Z" fill="' + TRL_BRIGHT[d.color] + '"/>' : '<path d="M' + (x - 89) + ' 77L' + (x - 39) + ' -13H' + (x + 111) + 'L' + (x + 61) + ' 77Z" fill="' + p[1] + '"/><path d="M' + (x - 101) + ' 77L' + (x - 51) + ' -13H' + (x - 43) + 'L' + (x - 93) + ' 77Z" fill="' + TRL_BRIGHT[d.color] + '"/>')) + trlG(x - 23, 9, 0.46, trlEmb(d.fav.art, { teen: d.lt, a: d.lt ? "#fff" : p[3], b: "#fff", c: TRL_BRIGHT[d.color], k: p[0], w: d.lt ? 3.4 : 2.4 }));
@@ -28058,7 +28095,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function trlDressCss(d, only) {
     var X = trlDressOf(d), p = d.p, dark = X.dark && !d.lt, c = dark ? "#fff" : p[0], C = ".trd" + (only || ""), ti = X.title || (d.look === "little" ? "400 22px/25px 'Lilita One',sans-serif" : "700 21px/25px 'Space Grotesk',sans-serif");
     return ["@container trm (max-height:130px){.trm1{display:none!important}}", C + "{position:relative!important;z-index:0;background:#fff!important;}", C + " .trh{position:relative!important;background:" + (dark ? (d.look === "little" ? p[1] : p[0]) : X.dark ? p[3] : "#fff") + "!important;border-bottom:0;}", C + " .trh{min-height:64px;box-sizing:border-box;}", C + " .trft{background:#fff!important;border-top:1.5px solid " + p[2] + ";}", C + " .trft *{color:" + p[0] + "!important;}", C + " [class$='-box']{border-color:" + p[1] + "!important;}", C + " [class$='-box']:nth-of-type(even){background:" + trlMix(p[4], "#ffffff", 0.7) + "!important;}", C + " .trh>div{position:relative;z-index:1;}", C + " .trh *{color:" + c + "!important;}", C + " .trh .trsv *{color:inherit;}", C + " .rs-head.trh{margin:-0.42in -0.5in 20px!important;padding:12px 44px 10px!important;align-items:center;flex-shrink:0;}", C + " .rs-row .rs-cell{min-width:0;flex:0 1 auto;}", C + " .rs-row .rs-cell svg{max-width:100%;height:auto;}", C + " .rs-head .rs-title{" + ti.replace(/^(\d+) ([\d.]+px)\/[\d.]+px (.*)$/, function (m, w, z, f) { return "font-family:" + f + "!important;font-weight:" + w + "!important;"; }) + "}", C + " .trs{background:" + (X.dark ? p[5] : p[0]) + "!important;}",
-      C + " .trh [style*='Fraunces'][style*='22px']," + C + " .trh .header-name{" + ti.replace(/^(\d+) ([\d.]+px)\/[\d.]+px (.*)$/, function (m, w, z, f) { return "font-family:" + f + "!important;font-weight:" + w + "!important;font-size:" + z + "!important;" + (parseFloat(z) > 22 ? "line-height:22px!important;" : ""); }) + "}", C + " .trh>div[style*='background']," + C + " .trh>div[style*='background'] *{color:#fff!important;}", C + " .trh .dino-badge{background:" + (dark ? p[5] : "#fff") + "!important;border-color:" + (dark ? "#fff" : p[0]) + "!important;}"];
+      C + " .trh [style*='Fraunces'][style*='22px']," + C + " .trh .header-name{" + ti.replace(/^(\d+) ([\d.]+px)\/[\d.]+px (.*)$/, function (m, w, z, f) { return "font-family:" + f + "!important;font-weight:" + w + "!important;font-size:" + z + "!important;" + (parseFloat(z) > 22 ? "line-height:22px!important;" : ""); }) + "}", C + " .trh>div[style*='background']," + C + " .trh>div[style*='background'] *{color:#fff!important;}", C + " .trh .dino-badge{background:" + (dark ? p[5] : "#fff") + "!important;border-color:" + (dark ? "#fff" : p[0]) + "!important;}"].concat(X.teen && X.card ? X.card(d, C).filter(Boolean) : []);   // NBTEENDRESS: the design's own boxes
   }
   // a unit's page printed by itself (one activity, a unit's cover, a unit book): the same dress, with its own colors when several children print together
   var trlLoneN = 0;
