@@ -1737,12 +1737,12 @@ body.kioskr.kklk #kkevt-sheet .kkevt-x{background:var(--lk-corner);color:var(--l
 .ckb-stpr{display:inline-flex;align-items:center;gap:2px;flex:none}
 .ckb-stpr button{min-width:36px;height:44px;border:none;background:none;color:#1F4A46;font-size:19px;line-height:1;cursor:pointer;padding:0}
 .ckb-stpr button:disabled{opacity:.3}
-.ckb-stpr .v{font-size:14.5px;font-weight:600;color:#23211E;min-width:26px;text-align:center;white-space:nowrap}
+.ckb-stpr .v{font-size:14.5px;font-weight:600;color:#23211E;min-width:32px;text-align:center;white-space:nowrap}
 .ckb-chips{display:flex;flex-wrap:wrap;gap:7px}
 .ckb-chip{min-height:40px;padding:6px 13px;border-radius:6px;border:1px solid #BFCBC6;background:none;color:#1F4A46;font-size:14px;font-weight:600;cursor:pointer}
 .ckb-chip[aria-pressed=true]{background:#1F4A46;border-color:#1F4A46;color:#fff}
 .ckb-in2{padding:2px 0 10px}
-.ckb .ckb-old button{min-height:40px}
+.ckb .ckb-old button{min-height:40px;min-width:34px}
 .ckb .mwv .card,.ckb .mwv details{background:#fff!important;box-shadow:none!important;border:1px solid #E4DDD1;border-radius:6px}
 .ckb .mwv .head{background:none!important;color:#23211E!important;font-family:'Fraunces',serif;font-weight:500;font-size:18px;border-bottom:1px solid #E4DDD1}
 .ckb .mwv .note{background:#F3EEE4!important;border-left:none!important;border-radius:6px}
@@ -33708,7 +33708,7 @@ function renderKitchen(el){
 //   gates and the writes are the ones the older tests cover. Panels and pop-ups drawn by older code are re-inked on the way to the screen by
 //   ckbDress (colors, weights and emoji in style= and text only; never an onclick, a value or an id). Menu, Recipes and Pantry are all
 //   mpSubView "meals" with ckbPage saying which, so every old door to the kitchen still opens. No new data: ha_ckb_page is this device's last page.
-let ckbPage="menu", ckbGrp="", ckbAll={}, ckbPlace="", ckbPanel="", ckbSwap="", ckbSwapAll="", ckbSwapQ="", ckbLab="", ckbFold={}, ckbFilt=false, ckbBack=null, ckbWasWide=null;
+let ckbPage="menu", ckbGrp="", ckbAll={}, ckbPlace="", ckbStOrd=null, ckbPanel="", ckbSwap="", ckbSwapAll="", ckbSwapQ="", ckbLab="", ckbFold={}, ckbFilt=false, ckbBack=null, ckbWasWide=null;
 try{ const p=HA_LS.getItem("ha_ckb_page"); if(p==="recipes"||p==="pantry") ckbPage=p; }catch(e){}
 const CKB_I={ // line icons, 24 box, drawn for this
  search:'<circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/>', more:'<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>', down:'<path d="M6 9l6 6 6-6"/>', up:'<path d="M6 15l6-6 6 6"/>', right:'<path d="M9 6l6 6-6 6"/>', back:'<path d="M15 6l-6 6 6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>',
@@ -33773,7 +33773,7 @@ function ckbDraw(){ const el=document.getElementById("content"); if(el) renderMo
 function ckbTap(key,fn){ ckbKeep(key,()=>{ fn(); ckbDraw(); }); }
 function ckbGo(p){   // the five page names in the kitchen's row
   if(kitEditId&&typeof _kitStash==="function"){ try{ _kitStash(); }catch(e){} }   // a half-written recipe waits under Recipes
-  ckbPanel=""; if(p==="grocery"||p==="prep") return mpGoto(p);
+  ckbPanel=""; ckbStOrd=null; if(p==="grocery"||p==="prep") return mpGoto(p);
   if(p==="recipes"&&ckbPage==="recipes"&&mpSubView==="meals") kitView=null;   // tapping Recipes from a recipe → the list
   if(p!=="recipes") kitView=null; ckbPage=p; try{ HA_LS.setItem("ha_ckb_page",p); }catch(e){} mpGoto("meals");
 }
@@ -33986,6 +33986,7 @@ function ckbPanList(wide,ro){
 }
 function ckbStaples(){   // tap a word to say have, low, out; low and out go on the Shopping List by themselves
   const S=Object.keys(kitStaples||{}).filter(id=>kitStaples[id]).sort((a,b)=>({out:0,low:1,have:2}[kitStaples[a].state||"have"]-({out:0,low:1,have:2}[kitStaples[b].state||"have"]))||String(kitStaples[a].name).localeCompare(String(kitStaples[b].name)));
+  if(ckbStOrd) S.sort((a,b)=>(ckbStOrd.indexOf(a)+1||1e4)-(ckbStOrd.indexOf(b)+1||1e4)); ckbStOrd=S.slice();   // out and low come first when the list opens; after that a tap never moves a row out from under her finger
   let h='<div class="ckb-mut" style="padding-bottom:8px">Things you never want to run out of. Tap one to change it: have, low, out. Low and out go on the '+esc(SHOP_LIST_NAME)+'.</div>'+S.map(id=>{ const s=kitStaples[id], w=s.state==="out"?"Out":(s.state==="low"?"Low":"Have"); return '<div class="ckb-row s x" style="padding:0"><button class="ckb-row s" style="border:none;flex:1" onclick="kitStapleCycle(\''+ckbQ(id)+'\')"><span class="p">'+esc(s.name)+'</span><span class="n'+(w!=="Have"?' r':'')+'">'+w+'</span></button>'+(kitStapleManage?'<button class="ckb-ic" aria-label="Remove '+esc(s.name)+'" onclick="kitStapleDel(\''+ckbQ(id)+'\')">'+ckbI("trash",18)+'</button>':'')+'</div>'; }).join("");
   h+='<div class="ckb-add ckb-ln" style="padding-top:12px"><input type="text" id="kit-staple-new" placeholder="Add a staple, like milk" style="flex:1;min-width:0" onkeydown="if(event.key===\'Enter\')kitStapleAdd()"><button class="ckb-btn g" onclick="kitStapleAdd()">Add</button></div><button class="ckb-lk" onclick="kitStapleToggleManage()">'+(kitStapleManage?"Done removing":"Remove some")+'</button>';
   const o=typeof stpOtherHTML==="function"?stpOtherHTML("kitchen",kitStapleManage):""; return h+(o?'<div class="ckb-old">'+ckbDress(o)+'</div>':"");
@@ -33999,7 +34000,7 @@ function ckbPanFind(v,ro){ panQ=String(v||""); const e=document.getElementById(r
 function ckbPanRight(){ const g=ckbPanGroups().find(x=>x[0]===ckbPlace); if(g) return '<div class="ckb-top" style="margin-bottom:12px"><h1>'+g[1]+'</h1><span class="ckb-mut">'+g[2].length+' thing'+(g[2].length===1?"":"s")+'</span></div>'+ckbPanItems(g,true)+'<div class="ckb-ln"></div>'; return '<div style="max-width:560px"><h1 style="margin-bottom:10px">'+(ckbPlace==="usuals"?"Every order":"Staples")+'</h1>'+(ckbPlace==="usuals"?ckbUsuals():ckbStaples())+'</div>'; }
 function ckbPanImport(){ ckbPage="pantry"; if(!panImportOpen) panImportToggle(); else ckbDraw(); try{ window.scrollTo(0,0); }catch(e){} }
 function ckbClearGone(){ const g=ckbGone(), z=g.filter(id=>kitPantry[id].qty===0).length, o=g.length-z; ckbPop('<h3>Take these off the list?</h3><div class="ckb-mut" style="margin:6px 0 14px">'+[o?o+" that may be old":"",z?z+" you've used up":""].filter(Boolean).join(" and ")+'. They come off the pantry list for good. To look at each one first, tap Check them on the page.</div><button class="ckb-btn w" onclick="grPopClose();panClearGone()">Take off '+g.length+'</button><button class="ckb-btn g w" style="margin-top:8px" onclick="grPopClose()">Not now</button>',"gone"); }
-function ckbPantry(){
+function ckbPantry(){ if(ckbPlace!=="staples") ckbStOrd=null; 
   const wide=ckbWide(), n=Object.keys(kitPantry||{}).filter(id=>kitPantry[id]&&kitPantry[id].name).length, old=grPanOldIds().length, add=ckbPanel==="add"||!n; ckbWasWide=wide;
   let top='<div class="ckb-top"><h1>Pantry</h1><span><button class="ckb-lk" aria-expanded="'+add+'" onclick="ckbSetPanel(\'add\');try{document.getElementById(\'pan-new\').focus()}catch(e){}">'+ckbI("plus",17)+'Add</button>'+ckbMoreBtn("pantry")+'</span></div>';
   if(panImportOpen) top+=ckbPanelHTML("Import a list",'<div class="ckb-mut" style="padding-bottom:10px">One thing to a line: <b>name | place | how many</b>. The place and the count can be left out. Places are pantry, fridge, freezer, deepfreezer, counter and household. Bringing in the same food again updates its date.</div><textarea id="pan-import" rows="6" style="width:100%" placeholder="spinach | fridge&#10;chicken thighs | freezer | 2&#10;rice"></textarea><label style="display:flex;gap:9px;align-items:flex-start;padding:10px 0;font-size:14.5px;cursor:pointer"><input type="checkbox" id="pan-sweep" style="width:20px;height:20px;flex:none">This was a check of the shelves or freezers, not a shopping trip</label><button class="ckb-btn w" onclick="panImportApply()">Import</button>',"panImportToggle()");
