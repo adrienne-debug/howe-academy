@@ -1,0 +1,1590 @@
+{
+ "v": 1,
+ "note": "The reading check's own passages (index.html READCHECK). Never printed in a notebook. Two forms, A and B: a second check uses the other one. words = the first row for a beginning reader. mark = the letter on the printed page. Checked by test_reading_check.js.",
+ "words": {
+  "A": [
+   "cat",
+   "sun",
+   "red",
+   "big",
+   "hop",
+   "the",
+   "said",
+   "you",
+   "went",
+   "stop"
+  ],
+  "B": [
+   "dog",
+   "mud",
+   "ten",
+   "sit",
+   "run",
+   "and",
+   "was",
+   "she",
+   "look",
+   "jump"
+  ]
+ },
+ "passages": {
+  "c-g1A1": {
+   "lv": "g1",
+   "form": "A",
+   "kind": "story",
+   "mark": "K",
+   "title": "Drop It!",
+   "text": "Jack hit the ball over the net, but his dog got it and ran. Jack yelled and yelled. The dog did not drop it. Then Jack held up a bit of chicken, and the ball fell on the grass.",
+   "q": [
+    {
+     "type": "find",
+     "text": "Where did Jack hit the ball?",
+     "c": [
+      "into the van",
+      "over the net",
+      "up on the bed"
+     ],
+     "ans": "B",
+     "why": "\"Jack hit the ball over the net.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why did the dog drop the ball?",
+     "c": [
+      "It was sad.",
+      "Jack yelled and yelled at it.",
+      "It wanted the chicken."
+     ],
+     "ans": "C",
+     "why": "The dog did not drop it when Jack yelled. But \"Jack held up a bit of chicken, and the ball fell.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this mostly about?",
+     "c": [
+      "getting a ball back",
+      "a dog that ran off and got lost",
+      "chicken for lunch"
+     ],
+     "ans": "A",
+     "why": "\"His dog got it and ran,\" so Jack has to find a way to get the ball."
+    }
+   ]
+  },
+  "c-g1A2": {
+   "lv": "g1",
+   "form": "A",
+   "kind": "facts",
+   "mark": "D",
+   "title": "A Rough Tongue",
+   "text": "A cat's tongue has lots of tiny hooks on it. They all bend back. When a cat licks its fur, the hooks work like a brush. They pick up loose hair and help keep the cat clean.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What is on a cat's tongue?",
+     "c": [
+      "a soft brush",
+      "thick fur",
+      "tiny hooks"
+     ],
+     "ans": "C",
+     "why": "\"A cat's tongue has lots of tiny hooks on it.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this mostly about?",
+     "c": [
+      "how cats use their tongues",
+      "what cats like to eat",
+      "why cats lose their hair"
+     ],
+     "ans": "A",
+     "why": "\"They pick up loose hair and help keep the cat clean.\""
+    },
+    {
+     "type": "infer",
+     "text": "A cat licks your hand. Why does it feel rough?",
+     "c": [
+      "The cat is mad.",
+      "You feel the hooks.",
+      "You feel its fur."
+     ],
+     "ans": "B",
+     "why": "\"A cat's tongue has lots of tiny hooks on it.\""
+    }
+   ],
+   "say": [
+    "tongue"
+   ]
+  },
+  "c-g2A1": {
+   "lv": "g2",
+   "form": "A",
+   "kind": "story",
+   "mark": "T",
+   "title": "The Last Slice",
+   "text": "One slice of pizza was left. Cole and his sister both wanted it.\n\n\"You cut it in two,\" she said, \"and I will pick first.\"\n\nCole moved the plastic knife to the left, and then a tiny bit to the right. At last he cut. The two parts were so even that his sister took a long time to pick.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What did his sister say she would do?",
+     "c": [
+      "cut the pizza",
+      "eat it all",
+      "pick first"
+     ],
+     "ans": "C",
+     "why": "\"You cut it in two,\" she said, \"and I will pick first.\""
+    },
+    {
+     "type": "word",
+     "text": "What does even mean here?",
+     "c": [
+      "very small",
+      "the same size",
+      "nice and hot"
+     ],
+     "ans": "B",
+     "why": "She \"took a long time to pick\" because no part was bigger."
+    },
+    {
+     "type": "infer",
+     "text": "Why was Cole so careful?",
+     "c": [
+      "His sister would take the bigger part.",
+      "The plastic knife was too sharp.",
+      "He did not want to eat any more pizza."
+     ],
+     "ans": "A",
+     "why": "She will \"pick first,\" so if one part is bigger, she can take it."
+    }
+   ]
+  },
+  "c-g2A2": {
+   "lv": "g2",
+   "form": "A",
+   "kind": "facts",
+   "mark": "M",
+   "title": "Lunch Comes Back",
+   "text": "A cow hardly chews her grass the first time. She just bites it off, gulps it down, and moves on. Later, when she finds a good, quiet place to rest, some of the grass comes back up into her mouth! This soft, soggy lump is called cud. She chews it slowly and swallows it again.",
+   "q": [
+    {
+     "type": "word",
+     "text": "What is cud?",
+     "c": [
+      "grass that comes back up",
+      "a good place to rest",
+      "grass that is still growing"
+     ],
+     "ans": "A",
+     "why": "\"Some of the grass comes back up into her mouth! This soft, soggy lump is called cud.\""
+    },
+    {
+     "type": "find",
+     "text": "What does a cow do right after she gulps down some grass?",
+     "c": [
+      "She chews it slowly.",
+      "She goes to sleep.",
+      "She moves on."
+     ],
+     "ans": "C",
+     "why": "\"She just bites it off, gulps it down, and moves on.\""
+    },
+    {
+     "type": "infer",
+     "text": "A cow is resting far from any grass. Why might she be chewing?",
+     "c": [
+      "She is mad at the other cows.",
+      "She has cud in her mouth.",
+      "She is hoping for more grass."
+     ],
+     "ans": "B",
+     "why": "\"When she finds a good, quiet place to rest, some of the grass comes back up into her mouth.\""
+    }
+   ]
+  },
+  "c-g3A1": {
+   "lv": "g3",
+   "form": "A",
+   "kind": "story",
+   "mark": "B",
+   "title": "The Blue Smile",
+   "text": "On the way to the team picture, Eli ate a blue ice pop. He forgot all about it until his sister started laughing. His teeth were blue, and his tongue was even bluer.\n\n\"Just keep your mouth closed,\" she told him.\n\nSo Eli pressed his lips together and waited. The man with the camera held up one finger. Just then, a pigeon landed on the coach's hat.\n\nNow the picture hangs in the gym. It shows a surprised coach, a proud pigeon, ten white smiles, and one very blue one.",
+   "q": [
+    {
+     "type": "find",
+     "text": "Where is the picture now?",
+     "c": [
+      "at Eli's house",
+      "in the gym",
+      "in the coach's car",
+      "at the coach's house"
+     ],
+     "ans": "B",
+     "why": "\"Now the picture hangs in the gym.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why did Eli open his mouth?",
+     "c": [
+      "He wanted to eat his ice pop.",
+      "His sister told him to talk.",
+      "The coach asked him a question.",
+      "The pigeon made him smile."
+     ],
+     "ans": "D",
+     "why": "The pigeon landed, and the picture shows \"ten white smiles, and one very blue one.\""
+    },
+    {
+     "type": "word",
+     "text": "What does pressed mean here?",
+     "c": [
+      "held tightly",
+      "painted blue",
+      "opened wide",
+      "wiped clean"
+     ],
+     "ans": "A",
+     "why": "He is trying to \"keep your mouth closed,\" so he \"pressed his lips together.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this story mostly about?",
+     "c": [
+      "how to take a good picture",
+      "a team that wins a big game",
+      "a plan to hide a blue mouth",
+      "a pigeon that lives in a gym"
+     ],
+     "ans": "C",
+     "why": "Eli tries to hide his blue teeth, and the pigeon spoils it."
+    }
+   ]
+  },
+  "c-g3A2": {
+   "lv": "g3",
+   "form": "A",
+   "kind": "facts",
+   "mark": "R",
+   "title": "What Makes the Hic?",
+   "text": "Under your lungs is a wide, thin muscle that helps you breathe. It moves down to let air in and up to push air out, and you hardly notice.\n\nBut sometimes that muscle gives a sudden jerk, and air rushes into your throat. Then a small gap in your throat snaps shut and stops the air. That makes the \"hic\" in a hiccup.\n\nEating too fast can start the hiccups, and so can a fizzy drink. Some people don't even wait for a meal. Babies can get hiccups before they are born!",
+   "q": [
+    {
+     "type": "find",
+     "text": "What happens right before the \"hic\" sound?",
+     "c": [
+      "The lungs push out all their air.",
+      "A person takes a big drink.",
+      "A gap in the throat snaps shut.",
+      "The muscle stops for good."
+     ],
+     "ans": "C",
+     "why": "\"Then a small gap in your throat snaps shut and stops the air.\""
+    },
+    {
+     "type": "infer",
+     "text": "Which of these might help keep hiccups away?",
+     "c": [
+      "eating your lunch slowly",
+      "drinking a can of soda",
+      "running to the table",
+      "thinking about your lungs"
+     ],
+     "ans": "A",
+     "why": "\"Eating too fast can start the hiccups, and so can a fizzy drink.\""
+    },
+    {
+     "type": "word",
+     "text": "What does a sudden jerk mean here?",
+     "c": [
+      "a loud noise",
+      "a deep breath",
+      "a long rest",
+      "a quick pull"
+     ],
+     "ans": "D",
+     "why": "Most of the time the muscle moves without your noticing. This move is quick, and \"air rushes into your throat.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this mostly about?",
+     "c": [
+      "how to stop hiccups",
+      "how hiccups happen",
+      "why babies cry",
+      "how lungs grow"
+     ],
+     "ans": "B",
+     "why": "Each part tells what makes hiccups or what starts them."
+    }
+   ]
+  },
+  "c-g4A1": {
+   "lv": "g4",
+   "form": "A",
+   "kind": "story",
+   "mark": "H",
+   "title": "The Beep",
+   "text": "For three days, something in the apartment had been beeping. It was one short chirp, the sound a smoke alarm makes when its battery is low. Dad climbed on a chair and put in a new battery, but the beeping went on.\n\n\"It never beeps at night,\" said Ruby.\n\nDad shrugged, but Ruby kept thinking. What else had been different for three days? She turned toward the big cage by the window. They were taking care of a neighbor's parrot that week, and every evening they covered his cage with a sheet.\n\nRuby sat down beside the cage and waited. The parrot tilted his head, looked her right in the eye, and beeped.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What did Dad do about the beeping?",
+     "c": [
+      "He covered the smoke alarm.",
+      "He asked a neighbor for help.",
+      "He put in a new battery.",
+      "He moved the parrot's cage."
+     ],
+     "ans": "C",
+     "why": "\"Dad climbed on a chair and put in a new battery.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why didn't it beep at night?",
+     "c": [
+      "The battery worked better in the dark.",
+      "The parrot was quiet under his sheet.",
+      "Ruby was too sleepy to hear anything.",
+      "Dad turned the smoke alarm off."
+     ],
+     "ans": "B",
+     "why": "\"Every evening they covered his cage with a sheet,\" and the beep was coming from the parrot."
+    },
+    {
+     "type": "word",
+     "text": "What does chirp mean in this story?",
+     "c": [
+      "a small, bright bird",
+      "a flash of red light",
+      "a low, angry growl",
+      "a short, high sound"
+     ],
+     "ans": "D",
+     "why": "It is a sound, \"one short chirp,\" like the one a smoke alarm makes."
+    },
+    {
+     "type": "infer",
+     "text": "How did Ruby solve the mystery?",
+     "c": [
+      "She thought about what had changed.",
+      "She tested each battery in the apartment.",
+      "She asked her neighbors what they heard.",
+      "She stayed awake to listen all night."
+     ],
+     "ans": "A",
+     "why": "She asked herself, \"What else had been different for three days?\""
+    }
+   ]
+  },
+  "c-g4A2": {
+   "lv": "g4",
+   "form": "A",
+   "kind": "facts",
+   "mark": "X",
+   "title": "Why Onions Make You Cry",
+   "text": "An onion in a bag won't bother your eyes. The trouble starts when somebody cuts it.\n\nAn onion is made of tiny parts called cells. Inside each cell are chemicals that are kept away from each other. A knife breaks the cells open, and the chemicals mix. Together they make a gas that floats up into the air.\n\nWhen the gas reaches your eyes, it stings. Your eyes don't wait for you to decide what to do. They start watering right away to wash the sting out.\n\nSome cooks chill an onion before they cut it, because cold slows down the making of the gas. So if you see somebody crying over dinner, don't worry. It may only be the onion.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What does the knife do to the onion?",
+     "c": [
+      "It lets out cold air.",
+      "It washes off the gas.",
+      "It keeps the chemicals apart.",
+      "It breaks open the cells."
+     ],
+     "ans": "D",
+     "why": "\"A knife breaks the cells open, and the chemicals mix.\""
+    },
+    {
+     "type": "main",
+     "text": "Which is the best title for the third paragraph?",
+     "c": [
+      "Where Onions Grow",
+      "The Best Kitchen Knife",
+      "How Eyes Fight Back",
+      "What a Cell Looks Like"
+     ],
+     "ans": "C",
+     "why": "The paragraph tells how eyes \"start watering right away to wash the sting out.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why doesn't a whole onion make you cry?",
+     "c": [
+      "Its chemicals have not mixed yet.",
+      "Its gas is too heavy to float.",
+      "Its cells have no chemicals in them.",
+      "Its skin soaks up all the gas."
+     ],
+     "ans": "A",
+     "why": "The chemicals \"are kept away from each other\" until a knife breaks the cells."
+    },
+    {
+     "type": "word",
+     "text": "What does chill mean here?",
+     "c": [
+      "cut up",
+      "make cold",
+      "calm down",
+      "dry off"
+     ],
+     "ans": "B",
+     "why": "\"cold slows down the making of the gas\""
+    }
+   ]
+  },
+  "c-g5A1": {
+   "lv": "g5",
+   "form": "A",
+   "kind": "story",
+   "mark": "F",
+   "title": "Boomer's Bench",
+   "text": "Walking Mr. Reed's dog should have taken twenty minutes, but Boomer had his own ideas. He ignored the squirrels and marched right past the park. Then, at the green bench beside the post office, he sat down and wouldn't budge. Jenna tugged gently on the leash and even offered him a biscuit, but Boomer only gazed up the street. After ten minutes he stood up, shook himself from nose to tail, and trotted home.\n\nExactly the same thing happened every afternoon, so on Friday Jenna finally asked Mr. Reed about it.\n\n\"That's where I always have to rest,\" he said, patting his bad knee. \"I suppose Boomer thinks it's part of the walk.\"\n\nThe following afternoon, Jenna carried a library book. When they reached the green bench, she sat down first.",
+   "q": [
+    {
+     "type": "find",
+     "text": "Where did Boomer stop each day?",
+     "c": [
+      "at the edge of the park",
+      "beside the post office",
+      "in front of Mr. Reed's house",
+      "under a tree full of squirrels",
+      "across from a school"
+     ],
+     "ans": "B",
+     "why": "He sat \"at the green bench beside the post office.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why did Boomer stop at the bench?",
+     "c": [
+      "He was too old to walk all the way home.",
+      "He wanted Jenna to give him more treats.",
+      "He was watching for squirrels in the park.",
+      "He always rested there with Mr. Reed.",
+      "He had a sore leg that needed rest."
+     ],
+     "ans": "D",
+     "why": "\"That's where I always have to rest,\" says Mr. Reed. \"I suppose Boomer thinks it's part of the walk.\""
+    },
+    {
+     "type": "word",
+     "text": "What does budge mean here?",
+     "c": [
+      "move",
+      "bark",
+      "eat",
+      "listen",
+      "sleep"
+     ],
+     "ans": "A",
+     "why": "Jenna \"tugged gently on the leash,\" but he stayed where he was."
+    },
+    {
+     "type": "support",
+     "text": "Which detail best shows that Jenna has decided to do things Boomer's way?",
+     "c": [
+      "She tugged on the leash.",
+      "She offered him a biscuit.",
+      "She sat down on the bench first.",
+      "She asked Mr. Reed about it.",
+      "She walked him past the park."
+     ],
+     "ans": "C",
+     "why": "\"When they reached the green bench, she sat down first.\""
+    }
+   ]
+  },
+  "c-g5A2": {
+   "lv": "g5",
+   "form": "A",
+   "kind": "facts",
+   "mark": "S",
+   "title": "How a Pothole Is Born",
+   "text": "A pothole may seem to appear overnight, but its story begins much earlier, with a crack that may be as thin as a hair. Rainwater trickles through the crack and collects under the road.\n\nOn a freezing night, that water turns to ice. Most things shrink when they get colder, but water takes up more room when it freezes. The growing ice shoves the road up from below. When the ice melts, it leaves an empty space. More water seeps in, and on the next freezing night it happens all over again.\n\nFrom above, the road may still look fine. Then a heavy truck rolls over the hollow spot. With nothing underneath to hold it up, the road caves in, and after that, every tire that hits the edge makes the hole bigger.",
+   "q": [
+    {
+     "type": "word",
+     "text": "What does hollow mean here?",
+     "c": [
+      "covered with ice",
+      "painted a dark color",
+      "empty underneath",
+      "higher than the rest",
+      "smooth and flat"
+     ],
+     "ans": "C",
+     "why": "The melted ice \"leaves an empty space,\" so there is \"nothing underneath to hold it up.\""
+    },
+    {
+     "type": "find",
+     "text": "What does water do when it freezes?",
+     "c": [
+      "It gets heavier and sinks.",
+      "It fills the crack and seals it.",
+      "It dries out the road.",
+      "It shrinks as it gets colder.",
+      "It takes up more room."
+     ],
+     "ans": "E",
+     "why": "\"Water takes up more room when it freezes.\""
+    },
+    {
+     "type": "infer",
+     "text": "Which place would probably get the most potholes this way?",
+     "c": [
+      "one where it never rains at all",
+      "one where it stays warm all winter",
+      "one where only bikes use the road",
+      "one where it freezes and thaws often",
+      "one where the road has no cracks"
+     ],
+     "ans": "D",
+     "why": "Each time water freezes and melts, the space grows: \"on the next freezing night it happens all over again.\""
+    },
+    {
+     "type": "purpose",
+     "text": "Why does the author say that the road \"may still look fine\"?",
+     "c": [
+      "to tell drivers the road is safe",
+      "to show that the damage is hidden",
+      "to prove that trucks are too heavy",
+      "to explain how roads are repaired",
+      "to show that the ice fixed the crack"
+     ],
+     "ans": "B",
+     "why": "The trouble is under the road, where nobody can see the \"empty space.\""
+    }
+   ]
+  },
+  "c-g6A1": {
+   "lv": "g6",
+   "form": "A",
+   "kind": "story",
+   "mark": "J",
+   "title": "Out at Second",
+   "text": "It was Nolan's first afternoon as an umpire, and for five innings nobody had argued with him. The players were only eight years old, and mostly they wanted to know when the snacks were coming.\n\nThen, with the score tied, his own brother raced for second base. The ball, the glove, and the sliding foot arrived together in an enormous cloud of dust, and every face on the field turned toward Nolan.\n\nFor an instant he saw exactly how easy it would be, because nobody else who was watching had been near enough to know. But Nolan had seen the glove touch the shoe before the shoe touched the base. He raised his fist. \"Out!\"\n\nHis brother's team lost by a single run, and the ride home was extremely quiet. Nolan stared out the window, practicing explanations.\n\nFinally, Gabe pulled off his dusty baseball cap. \"The glove got me first,\" he admitted. \"I was just hoping you hadn't noticed.\"",
+   "q": [
+    {
+     "type": "find",
+     "text": "What did Nolan see at second base?",
+     "c": [
+      "The glove touched the shoe before the shoe touched the base.",
+      "The ball rolled past the glove and out into the tall grass.",
+      "The shoe reached the base while the glove was still empty.",
+      "The dust hid the ball, the glove, and the base.",
+      "His brother stopped running before he got there."
+     ],
+     "ans": "A",
+     "why": "\"Nolan had seen the glove touch the shoe before the shoe touched the base.\""
+    },
+    {
+     "type": "infer",
+     "text": "Nolan \"saw exactly how easy it would be.\" What would be easy?",
+     "c": [
+      "to win the game by one run",
+      "to stop being an umpire",
+      "to ask someone else what happened",
+      "to see through all the dust",
+      "to call his brother safe"
+     ],
+     "ans": "E",
+     "why": "\"nobody else who was watching had been near enough to know\". He could have called it either way."
+    },
+    {
+     "type": "support",
+     "text": "Which detail best shows that Nolan was worried about how Gabe felt?",
+     "c": [
+      "He raised his fist.",
+      "He was practicing explanations.",
+      "Nobody had argued with him.",
+      "Every face turned toward him.",
+      "It was his first afternoon as an umpire."
+     ],
+     "ans": "B",
+     "why": "On the quiet ride home he \"stared out the window, practicing explanations.\""
+    },
+    {
+     "type": "main",
+     "text": "Which other title would best fit this story?",
+     "c": [
+      "Snacks After the Game",
+      "The Winning Run",
+      "A Fair Call",
+      "How to Slide Into Second",
+      "The Fastest Boy on the Team"
+     ],
+     "ans": "C",
+     "why": "Nolan makes the honest call against his own brother, and Gabe admits that it was right: \"The glove got me first.\""
+    }
+   ]
+  },
+  "c-g6A2": {
+   "lv": "g6",
+   "form": "A",
+   "kind": "facts",
+   "mark": "C",
+   "title": "Proof on Paper",
+   "text": "Around 1867, Margaret Knight worked at a paper bag company in Massachusetts. In those days, bags with flat bottoms, which are much easier to pack, had to be folded by hand. Knight believed that a machine could do it faster.\n\nShe had been building things since childhood, when her sleds were the envy of the boys in town. Now she filled pages with drawings, made a model out of wood, and hired people to build a better one. Then a man named Charles Annan saw her invention and tried to claim it as his own.\n\nKnight took him to court. Annan argued that his machine was a different one. Knight answered with evidence: her drawings, her notes, her diary, and people who had known about her work. She won. In 1871 she received a patent, the legal right to control her own invention. Paper grocery bags still have flat bottoms today.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What was Knight's machine supposed to do?",
+     "c": [
+      "print drawings on paper",
+      "cut wood for sleds and models",
+      "fold bags that had flat bottoms",
+      "count the bags in a factory",
+      "make paper out of old cloth"
+     ],
+     "ans": "C",
+     "why": "Flat-bottomed bags \"had to be folded by hand. Knight believed that a machine could do it faster.\""
+    },
+    {
+     "type": "infer",
+     "text": "What do the sleds tell you about Knight?",
+     "c": [
+      "She was good at making things even as a child.",
+      "She wanted to grow up and own a toy store.",
+      "She did not get along with the boys in town.",
+      "She learned to build from her boss at the bag company.",
+      "She cared more about winning races than inventing."
+     ],
+     "ans": "A",
+     "why": "\"She had been building things since childhood, when her sleds were the envy of the boys in town.\""
+    },
+    {
+     "type": "support",
+     "text": "Which detail best explains why the court believed Knight?",
+     "c": [
+      "She worked at a paper bag company in Massachusetts.",
+      "Annan saw her invention.",
+      "Flat bags were easier to pack.",
+      "She had drawings and a diary.",
+      "She received a patent in 1871."
+     ],
+     "ans": "D",
+     "why": "\"Knight answered with evidence: her drawings, her notes, her diary.\""
+    },
+    {
+     "type": "main",
+     "text": "Which other title would best fit this passage?",
+     "c": [
+      "A Short History of Grocery Stores",
+      "The Inventor Who Fought for Her Idea",
+      "How to Fold a Paper Bag",
+      "The Fastest Sled in All of Massachusetts",
+      "Why Courts Need Good Judges"
+     ],
+     "ans": "B",
+     "why": "Most of the passage tells how she invented the machine and then proved that it was hers."
+    }
+   ]
+  },
+  "c-g78A1": {
+   "lv": "g78",
+   "form": "A",
+   "kind": "story",
+   "mark": "P",
+   "title": "The Picture in Between",
+   "text": "For his great-grandmother's ninetieth birthday, Malcolm had been put in charge of the camera, and he intended to do the job perfectly. He made a list of eighteen pictures, including one with everyone lined up on the stairs in order of age. He even borrowed a small ladder.\n\nThe afternoon went exactly according to plan, which turned out to be the problem. In picture after picture, his relatives stood in straight lines, wearing the careful expression that people save for cameras. Everything was perfectly sharp, and nobody looked like themselves.\n\nDiscouraged, he scrolled back until he came to a picture that he couldn't remember taking. He must have pressed the button by mistake while he was moving the ladder. The whole room tilted, and somebody's shoulder blocked one corner. In the middle, his great-grandmother was laughing so hard that she had grabbed her sister's arm to stay upright.\n\nMalcolm folded up his list, although six pictures were left. He left the ladder in the hall, sat down on the floor among his cousins, and waited.",
+   "q": [
+    {
+     "type": "find",
+     "text": "How did Malcolm take the picture of his great-grandmother laughing?",
+     "c": [
+      "on purpose, after everyone was lined up on the stairs",
+      "by asking his cousins to tell her a joke",
+      "by letting her sister hold the camera",
+      "from the floor, where he sat with his cousins",
+      "by mistake, while he was moving the ladder"
+     ],
+     "ans": "E",
+     "why": "\"He must have pressed the button by mistake while he was moving the ladder.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why was it a problem that the afternoon went according to plan?",
+     "c": [
+      "The list took so long that the party ended early.",
+      "The camera could not focus on so many people at once.",
+      "The pictures looked neat but not natural.",
+      "His relatives were annoyed at having to stand in lines.",
+      "The ladder kept getting in the way of the best pictures."
+     ],
+     "ans": "C",
+     "why": "\"Everything was perfectly sharp, and nobody looked like themselves.\""
+    },
+    {
+     "type": "word",
+     "text": "What does \"the careful expression that people save for cameras\" describe?",
+     "c": [
+      "a stiff, posed look",
+      "a worried frown",
+      "a surprised laugh",
+      "a sleepy stare",
+      "a look of deep concentration"
+     ],
+     "ans": "A",
+     "why": "The relatives \"stood in straight lines,\" and the look hid what they were like every day."
+    },
+    {
+     "type": "infer",
+     "text": "What is Malcolm waiting for at the end?",
+     "c": [
+      "his turn to be in a photograph",
+      "someone to return the ladder",
+      "permission to finish his list",
+      "moments that nobody has arranged",
+      "his relatives to line up again"
+     ],
+     "ans": "D",
+     "why": "He gave up his list and ladder after seeing that the unplanned picture was the best one."
+    }
+   ]
+  },
+  "c-g78A2": {
+   "lv": "g78",
+   "form": "A",
+   "kind": "facts",
+   "mark": "L",
+   "title": "The Color of the School Bus",
+   "text": "In the 1930s, American children rode to school in almost anything that rolled. When a professor named Frank Cyr looked into it, he found trucks, buses of every color, and even wagons pulled by horses. There were no national standards, or shared rules, for how a school bus should be built.\n\nIn 1939, Cyr invited engineers, bus makers, and paint experts to a meeting in New York. Strips of paint were hung along the wall, from pale lemon to deep orange, and a small group picked out a rich yellow. They didn't choose it because it looked cheerful. Their reason was practical. Black letters showed up best against that color in the dim light of early morning and late afternoon.\n\nEye science helps explain why it works. The shade strongly affects two of the three kinds of color-sensing cells in the human eye, so drivers tend to notice a bus even when they aren't looking straight at it. Cyr became known as the father of the yellow school bus, although he thought the color was more orange.",
+   "q": [
+    {
+     "type": "find",
+     "text": "Why did the group choose that shade of yellow?",
+     "c": [
+      "Black letters were easy to read against it in dim light.",
+      "It was the least expensive paint on the wall.",
+      "It would make children feel more cheerful on the way to school.",
+      "Most of the buses in the country were already that color.",
+      "Frank Cyr said that it was his favorite."
+     ],
+     "ans": "A",
+     "why": "\"Black letters showed up best against that color in the dim light of early morning and late afternoon.\""
+    },
+    {
+     "type": "word",
+     "text": "What does practical mean in this passage?",
+     "c": [
+      "based on what costs the least",
+      "based on what works",
+      "based on what looks prettiest",
+      "based on a lot of practice",
+      "based on an old custom"
+     ],
+     "ans": "B",
+     "why": "\"Black letters showed up best against that color in the dim light\""
+    },
+    {
+     "type": "infer",
+     "text": "What does the passage suggest about school buses before 1939?",
+     "c": [
+      "They were already painted yellow.",
+      "They were built by professors.",
+      "They did not all look alike.",
+      "They ran only in the afternoon.",
+      "They were safer than later ones."
+     ],
+     "ans": "C",
+     "why": "Cyr found \"buses of every color,\" and \"there were no national standards\" for building them."
+    },
+    {
+     "type": "purpose",
+     "text": "Why does the author most likely end with Cyr's opinion of the color?",
+     "c": [
+      "to prove that the scientists were wrong",
+      "to explain why the color had to be changed",
+      "to persuade readers to paint buses orange",
+      "to finish with a surprising detail",
+      "to show that Cyr was sorry about the meeting"
+     ],
+     "ans": "D",
+     "why": "It is a bit of a joke that the \"father of the yellow school bus\" thought it \"was more orange.\""
+    }
+   ]
+  },
+  "c-g1B1": {
+   "lv": "g1",
+   "form": "B",
+   "kind": "story",
+   "mark": "R",
+   "title": "Up on Top",
+   "text": "Beth set her cup of milk on top of the van and got in. Mom drove slowly up the hill and then back down. When they got out, the cup was still sitting up there! But it was empty.",
+   "q": [
+    {
+     "type": "find",
+     "text": "Where did Beth set her cup?",
+     "c": [
+      "on top of the van",
+      "at the top of a hill",
+      "in Mom's lap"
+     ],
+     "ans": "A",
+     "why": "\"Beth set her cup of milk on top of the van.\""
+    },
+    {
+     "type": "infer",
+     "text": "What happened to the milk?",
+     "c": [
+      "It got hot in the van.",
+      "It spilled on the trip.",
+      "It stayed in the cup."
+     ],
+     "ans": "B",
+     "why": "\"The cup was still sitting up there! But it was empty.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this mostly about?",
+     "c": [
+      "a van that gets stuck",
+      "a walk up a hill",
+      "a cup left on a van"
+     ],
+     "ans": "C",
+     "why": "Beth leaves her cup on the van, and it rides there for the whole trip."
+    }
+   ]
+  },
+  "c-g1B2": {
+   "lv": "g1",
+   "form": "B",
+   "kind": "facts",
+   "mark": "H",
+   "title": "Why Pigs Like Mud",
+   "text": "When you get hot, you sweat, and that helps you cool off. A pig cannot sweat very much, so it gets muddy. The sticky mud cools its skin. It blocks the hot sun, too.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What does a pig do when it can't sweat much?",
+     "c": [
+      "It drinks a lot.",
+      "It gets muddy.",
+      "It stays very still."
+     ],
+     "ans": "B",
+     "why": "\"A pig cannot sweat very much, so it gets muddy.\""
+    },
+    {
+     "type": "word",
+     "text": "The mud blocks the hot sun. What does blocks mean here?",
+     "c": [
+      "keeps off",
+      "heats up",
+      "dries out"
+     ],
+     "ans": "A",
+     "why": "Mud on the skin sits between the pig and the sun."
+    },
+    {
+     "type": "infer",
+     "text": "Why don't you need mud to cool off?",
+     "c": [
+      "You never get hot.",
+      "Your skin is too thick.",
+      "You can sweat."
+     ],
+     "ans": "C",
+     "why": "\"When you get hot, you sweat, and that helps you cool off.\""
+    }
+   ],
+   "say": [
+    "sweat"
+   ]
+  },
+  "c-g2B1": {
+   "lv": "g2",
+   "form": "B",
+   "kind": "story",
+   "mark": "C",
+   "title": "Behind the Coats",
+   "text": "Grace was playing hide and seek with her cousins, and she had found the best spot. She stood very still behind the long coats in the hall, and everyone walked right by.\n\nThen a fuzzy sleeve tickled her nose, and she sneezed.\n\n\"Bless you,\" somebody said softly. Grace jumped. The voice was coming from behind the coats, too.",
+   "q": [
+    {
+     "type": "word",
+     "text": "What does spot mean here?",
+     "c": [
+      "a small dot",
+      "a place",
+      "a kind of coat"
+     ],
+     "ans": "B",
+     "why": "Her spot is where she \"stood very still behind the long coats.\""
+    },
+    {
+     "type": "find",
+     "text": "What made Grace sneeze?",
+     "c": [
+      "a cold",
+      "a voice",
+      "a sleeve"
+     ],
+     "ans": "C",
+     "why": "\"Then a fuzzy sleeve tickled her nose, and she sneezed.\""
+    },
+    {
+     "type": "infer",
+     "text": "Who said, \"Bless you\"?",
+     "c": [
+      "someone else who was hiding there",
+      "someone who was looking for her",
+      "Grace, in a soft voice"
+     ],
+     "ans": "A",
+     "why": "\"The voice was coming from behind the coats, too.\""
+    }
+   ]
+  },
+  "c-g2B2": {
+   "lv": "g2",
+   "form": "B",
+   "kind": "facts",
+   "mark": "X",
+   "title": "A Nap on Its Feet",
+   "text": "A horse can take a nap on its feet. Parts of its legs lock in place, so it does not tip over. If danger comes, the horse is already standing and ready to run. But a horse can't get every kind of sleep this way. For one important kind, it has to lie down.",
+   "q": [
+    {
+     "type": "main",
+     "text": "What is this mostly about?",
+     "c": [
+      "how horses run fast",
+      "how to ride a horse",
+      "how horses sleep"
+     ],
+     "ans": "C",
+     "why": "\"A horse can take a nap on its feet.\""
+    },
+    {
+     "type": "find",
+     "text": "What helps a horse nap on its feet?",
+     "c": [
+      "Its legs lock.",
+      "It leans on a tree.",
+      "It shuts one eye."
+     ],
+     "ans": "A",
+     "why": "\"Parts of its legs lock in place, so it does not tip over.\""
+    },
+    {
+     "type": "infer",
+     "text": "A horse is lying down in a field. What might it be doing?",
+     "c": [
+      "hiding from danger",
+      "getting one kind of sleep",
+      "locking its legs in place"
+     ],
+     "ans": "B",
+     "why": "\"For one important kind, it has to lie down.\""
+    }
+   ]
+  },
+  "c-g3B1": {
+   "lv": "g3",
+   "form": "B",
+   "kind": "story",
+   "mark": "K",
+   "title": "One Piece Short",
+   "text": "The puzzle was a picture of a lake. It had five hundred pieces, and it took Hannah's family all week. On Friday night there was only one hole left, right in the middle of the lake. The box was empty.\n\nThey looked under the rug and shook out all the blankets. Hannah even checked the cat's bed.\n\n\"Don't look at me,\" said Grandpa, holding up his empty hands. Everybody stared at him. The last piece was stuck to his elbow with a spot of jelly.\n\n\"Oh,\" he said. \"I thought you were all looking at my new sweater.\"",
+   "q": [
+    {
+     "type": "find",
+     "text": "Where was the hole in the puzzle?",
+     "c": [
+      "in the sky",
+      "by the cat",
+      "near the edge",
+      "in the lake"
+     ],
+     "ans": "D",
+     "why": "\"There was only one hole left, right in the middle of the lake.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why did everyone look at Grandpa?",
+     "c": [
+      "They wanted him to tell a story.",
+      "They saw the piece on his arm.",
+      "They thought he looked tired.",
+      "They liked his new sweater."
+     ],
+     "ans": "B",
+     "why": "\"The last piece was stuck to his elbow.\" He only thought it was the sweater."
+    },
+    {
+     "type": "word",
+     "text": "What does Grandpa mean by \"Don't look at me\"?",
+     "c": [
+      "I feel shy.",
+      "I need some help.",
+      "I don't have it.",
+      "I am going to bed."
+     ],
+     "ans": "C",
+     "why": "He says it while \"holding up his empty hands.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this story mostly about?",
+     "c": [
+      "a hunt for a missing piece",
+      "a trip to a lake",
+      "a cat that hides things",
+      "a sweater that gets dirty"
+     ],
+     "ans": "A",
+     "why": "The family searches the whole room for the last piece."
+    }
+   ]
+  },
+  "c-g3B2": {
+   "lv": "g3",
+   "form": "B",
+   "kind": "facts",
+   "mark": "S",
+   "title": "Why You Get Goose Bumps",
+   "text": "When you step out of a warm bath, tiny bumps may pop up on your arms. In each of these goose bumps, a little muscle under the skin pulls on a hair and makes it stand up.\n\nThis hardly warms you at all, because your hairs are so short and thin. It works better for animals with thick fur. The fur puffs up and traps warm air, just as a blanket does. A scared cat gets puffy, too, and then it looks bigger.\n\nHere is something odd. A beautiful song can give you goose bumps, too!",
+   "q": [
+    {
+     "type": "find",
+     "text": "What makes the hair stand up?",
+     "c": [
+      "a little muscle",
+      "a warm bath",
+      "a thick blanket",
+      "a loud noise"
+     ],
+     "ans": "A",
+     "why": "\"A little muscle under the skin pulls on a hair and makes it stand up.\""
+    },
+    {
+     "type": "word",
+     "text": "What does traps mean here?",
+     "c": [
+      "cools down",
+      "lets go of",
+      "holds in",
+      "breathes out"
+     ],
+     "ans": "C",
+     "why": "The fur keeps the warm air \"just as a blanket does.\""
+    },
+    {
+     "type": "infer",
+     "text": "A dog barks at a cat. Why might the cat puff up its fur?",
+     "c": [
+      "to show that it is happy",
+      "to make itself look bigger",
+      "to get ready for a bath",
+      "to hear the dog better"
+     ],
+     "ans": "B",
+     "why": "\"A scared cat gets puffy, too, and then it looks bigger.\""
+    },
+    {
+     "type": "main",
+     "text": "What is this mostly about?",
+     "c": [
+      "why cats and dogs fight",
+      "how to stay warm in winter",
+      "how geese keep their feathers dry",
+      "what goose bumps are and do"
+     ],
+     "ans": "D",
+     "why": "It tells how goose bumps happen and how they help animals."
+    }
+   ]
+  },
+  "c-g4B1": {
+   "lv": "g4",
+   "form": "B",
+   "kind": "story",
+   "mark": "T",
+   "title": "A Good Guess",
+   "text": "The sign on the jar at the library said GUESS HOW MANY GUMBALLS. Most people looked for two seconds and wrote down a number. Wes took longer. He counted the gumballs along the bottom. Then he counted how many layers were stacked up to the lid. He did some math on the back of his ticket and got 408.\n\nOn Saturday, somebody called from the library. The real number was 415, and Wes had won the whole jar!\n\nHe carried it home in both arms and set it on the kitchen table. Then he sat down and ran his tongue over his new braces.\n\n\"So,\" he said to his older sister, \"how do you feel about gum?\"",
+   "q": [
+    {
+     "type": "find",
+     "text": "What did Wes do before he wrote his number?",
+     "c": [
+      "He asked his sister for help.",
+      "He counted some of the gumballs.",
+      "He looked for two seconds.",
+      "He carried the jar home."
+     ],
+     "ans": "B",
+     "why": "\"He counted the gumballs along the bottom. Then he counted how many layers were stacked up to the lid.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why did Wes ask his sister about gum?",
+     "c": [
+      "He could not chew it with braces.",
+      "He wanted her to guess the number.",
+      "He did not like the colors in the jar.",
+      "He had to give the jar back."
+     ],
+     "ans": "A",
+     "why": "He \"ran his tongue over his new braces\" just before he asked her."
+    },
+    {
+     "type": "word",
+     "text": "What are layers in this story?",
+     "c": [
+      "numbers on the back of a ticket",
+      "lids that fit on top of jars",
+      "people waiting to take a turn",
+      "levels, one on top of another"
+     ],
+     "ans": "D",
+     "why": "The layers \"were stacked up to the lid.\""
+    },
+    {
+     "type": "main",
+     "text": "What helped Wes win?",
+     "c": [
+      "He got to the library before anyone else.",
+      "He wrote down his lucky number.",
+      "He worked it out instead of just guessing.",
+      "He looked at the jar for only two seconds."
+     ],
+     "ans": "C",
+     "why": "The others \"looked for two seconds.\" Wes counted and \"did some math on the back of his ticket.\""
+    }
+   ]
+  },
+  "c-g4B2": {
+   "lv": "g4",
+   "form": "B",
+   "kind": "facts",
+   "mark": "D",
+   "title": "The Nut That Isn't a Nut",
+   "text": "Walnuts and pecans grow on trees, but peanuts don't. A peanut is a cousin of peas and beans, and it has a strange way of growing.\n\nFirst, a peanut plant opens small yellow flowers above the ground. After the petals drop off, a thin stem called a peg grows from where a flower was. Instead of reaching for the sun, it bends down and pokes into the dirt like a finger. There, under the ground, the tip of the peg swells. It turns into a peanut.\n\nTo get the peanuts, a farmer has to dig. The peanut butter in your sandwich started as a flower, but it grew up in the dark.",
+   "q": [
+    {
+     "type": "find",
+     "text": "Where does the peg go?",
+     "c": [
+      "down into the dirt",
+      "up toward the sun",
+      "around a tree",
+      "into a yellow flower"
+     ],
+     "ans": "A",
+     "why": "\"It bends down and pokes into the dirt like a finger.\""
+    },
+    {
+     "type": "infer",
+     "text": "Why does a farmer have to dig to get peanuts?",
+     "c": [
+      "They fall off and get buried by the wind.",
+      "They are planted by squirrels.",
+      "They have shells that are too hard.",
+      "They grow under the ground."
+     ],
+     "ans": "D",
+     "why": "\"There, under the ground, the tip of the peg swells. It turns into a peanut.\""
+    },
+    {
+     "type": "word",
+     "text": "What does swells mean here?",
+     "c": [
+      "smells sweet",
+      "breaks off",
+      "gets bigger",
+      "feels better"
+     ],
+     "ans": "C",
+     "why": "The thin tip of the peg \"swells. It turns into a peanut.\""
+    },
+    {
+     "type": "main",
+     "text": "Which is the best title for the second paragraph?",
+     "c": [
+      "Three Kinds of Nuts",
+      "From Flower to Peanut",
+      "How to Make Peanut Butter",
+      "A Day on the Farm"
+     ],
+     "ans": "B",
+     "why": "It goes step by step from \"small yellow flowers\" to \"a peanut.\""
+    }
+   ]
+  },
+  "c-g5B1": {
+   "lv": "g5",
+   "form": "B",
+   "kind": "story",
+   "mark": "L",
+   "title": "Three Handfuls",
+   "text": "Leah wanted to surprise her family with Grandma's noodles, and she had the recipe card right in front of her. \"Three handfuls of flour, two eggs, a little salt,\" it said. Leah measured carefully, but the dough was so sticky that it swallowed her spoon. With Dad's help at the stove, dinner turned into a strange kind of soup.\n\n\"I followed every single word,\" she told Grandma on Sunday.\n\nGrandma thought for a moment. Then she held up her hand and asked Leah to press her own hand against it. Grandma's fingers reached an inch past hers.\n\n\"Oh,\" said Leah.\n\nTogether they scooped flour into a measuring cup, one enormous handful at a time. Underneath the faded words on the card, Leah wrote the number of cups.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What was wrong with Leah's dough?",
+     "c": [
+      "It was too salty.",
+      "It was too dry.",
+      "It was full of eggshells.",
+      "It was too hard to cut.",
+      "It was too sticky."
+     ],
+     "ans": "E",
+     "why": "\"The dough was so sticky that it swallowed her spoon.\""
+    },
+    {
+     "type": "infer",
+     "text": "What did Leah understand when she said \"Oh\"?",
+     "c": [
+      "Her handfuls had been too small.",
+      "Grandma had lost the recipe.",
+      "She should have used fewer eggs.",
+      "The card was meant for soup.",
+      "She had skipped a step on the card."
+     ],
+     "ans": "A",
+     "why": "\"Grandma's fingers reached an inch past hers,\" so Grandma's handful holds more flour."
+    },
+    {
+     "type": "infer",
+     "text": "Why did Leah write the number of cups on the card?",
+     "c": [
+      "so that Grandma would remember her visit",
+      "so that she could make a bigger dinner",
+      "so that Dad could cook without a stove",
+      "so that it would work for anyone's hands",
+      "so that nobody would need any flour"
+     ],
+     "ans": "D",
+     "why": "A cup is always the same size, but Leah's hand and Grandma's are not."
+    },
+    {
+     "type": "main",
+     "text": "Which sentence best tells the main idea?",
+     "c": [
+      "Noodles are harder to make than soup.",
+      "The same directions can mean different things to different people.",
+      "It is best to cook only with a parent.",
+      "Surprises never work out the way you plan.",
+      "Older people have better recipes than younger ones."
+     ],
+     "ans": "B",
+     "why": "Leah \"followed every single word,\" but the words meant something different in Grandma's hand."
+    }
+   ]
+  },
+  "c-g5B2": {
+   "lv": "g5",
+   "form": "B",
+   "kind": "facts",
+   "mark": "M",
+   "title": "The Smell of Rain",
+   "text": "After a dry week, a gentle rain begins to fall, and suddenly the air has a smell. Yet pure water has no smell at all. So what is your nose noticing?\n\nPart of the answer is in the dirt. Tiny living things called bacteria grow there, and some of them make an oil with a strong, earthy smell. People can detect even an incredibly tiny amount of it.\n\nHow could that smell get from the ground to your nose? Scientists found a likely answer when they filmed falling raindrops. When a drop hits the ground, it traps tiny air bubbles underneath. The bubbles shoot up and burst, like the fizz in a glass of soda, and toss a fine spray into the air, which may carry the smell with it. Surprisingly, gentle rain makes more of this spray than a downpour does.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What makes the oil with the earthy smell?",
+     "c": [
+      "bubbles in the rain",
+      "drops of pure water",
+      "the roots of old trees",
+      "bacteria in the soil",
+      "clouds before a storm"
+     ],
+     "ans": "D",
+     "why": "\"Tiny living things called bacteria grow there, and some of them make an oil with a strong, earthy smell.\""
+    },
+    {
+     "type": "word",
+     "text": "What does detect mean here?",
+     "c": [
+      "clean",
+      "forget",
+      "notice",
+      "make",
+      "carry"
+     ],
+     "ans": "C",
+     "why": "Our noses can pick up \"even an incredibly tiny amount of it.\""
+    },
+    {
+     "type": "infer",
+     "text": "When would the smell of rain probably be strongest?",
+     "c": [
+      "in the middle of a heavy storm",
+      "on a dry day with no clouds",
+      "inside a house with the windows shut",
+      "out on a lake far from land",
+      "at the start of a light shower"
+     ],
+     "ans": "E",
+     "why": "\"Gentle rain makes more of this spray than a downpour does.\""
+    },
+    {
+     "type": "purpose",
+     "text": "Why does the author mention a glass of soda?",
+     "c": [
+      "to help readers picture the bursting bubbles",
+      "to show that rain and soda taste the same",
+      "to explain what the scientists were drinking",
+      "to prove that soda has a strong smell",
+      "to warn readers not to drink rainwater"
+     ],
+     "ans": "A",
+     "why": "The bubbles burst \"like the fizz in a glass of soda.\""
+    }
+   ]
+  },
+  "c-g6B1": {
+   "lv": "g6",
+   "form": "B",
+   "kind": "story",
+   "mark": "P",
+   "title": "Behind the Wallpaper",
+   "text": "Claire and her aunt were peeling the wallpaper in the hallway so that the walls could be painted. It came away in layers, first stripes, then roses, then faded sailboats. Beneath the sailboats, Claire discovered pencil marks.\n\nThey were short, level lines, each with a date, climbing the wall like the rungs of a ladder. Beside the lowest one, somebody had printed ROSE, AGE 4, and the marks continued until Rose was twelve. Claire stood against the wall. The top of her head came exactly to the highest line.\n\n\"We can't paint over her,\" she said.\n\n\"We can't leave the hallway half finished, either,\" her aunt replied, tapping the scraper thoughtfully against her palm. Then she disappeared into the attic.\n\nBy evening the entire hallway was a smooth, pale blue, except in one place. There, a tall, empty picture frame surrounded a narrow strip of bare wall. Beside Rose's final measurement was a new one.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What did Claire find under the sailboats?",
+     "c": [
+      "a picture of a ladder",
+      "pencil marks with dates",
+      "a letter from Rose",
+      "an old picture frame",
+      "a wall painted blue"
+     ],
+     "ans": "B",
+     "why": "\"Beneath the sailboats, Claire discovered pencil marks ... each with a date.\""
+    },
+    {
+     "type": "infer",
+     "text": "What were the marks on the wall?",
+     "c": [
+      "a plan for hanging the new wallpaper",
+      "a list of people who had lived there",
+      "a drawing of a ladder in the attic",
+      "a count of the days in a year",
+      "a record of how tall a child was"
+     ],
+     "ans": "E",
+     "why": "The lines climb the wall from \"ROSE, AGE 4\" until she was twelve, and Claire measures herself against them."
+    },
+    {
+     "type": "word",
+     "text": "What does level mean when the story talks about \"level lines\"?",
+     "c": [
+      "faded and hard to see",
+      "drawn in bright colors",
+      "flat, not slanted",
+      "curved like a wave",
+      "crossed out with a pencil"
+     ],
+     "ans": "C",
+     "why": "The lines go straight across, \"climbing the wall like the rungs of a ladder.\""
+    },
+    {
+     "type": "support",
+     "text": "Which detail best shows that Claire feels a connection to Rose?",
+     "c": [
+      "The wallpaper came away in layers.",
+      "The entire hallway was a smooth, pale blue.",
+      "Somebody had printed ROSE, AGE 4.",
+      "Beside Rose's final measurement was a new one.",
+      "The marks were short, level lines."
+     ],
+     "ans": "D",
+     "why": "Claire is just as tall as Rose was, and she adds her own mark next to hers."
+    }
+   ]
+  },
+  "c-g6B2": {
+   "lv": "g6",
+   "form": "B",
+   "kind": "facts",
+   "mark": "B",
+   "title": "Lines in the Sand",
+   "text": "In the late 1940s, a supermarket manager begged a college for help. His checkout lines were too slow, and it was costing him money. A student named Bernard Silver overheard and told his friend Joe Woodland about the problem.\n\nWoodland couldn't stop thinking about it. In 1949 he was sitting on a beach in Florida, remembering Morse code, which spells out words with dots and dashes. He pulled four fingers through the sand, leaving four lines. Suddenly he realized that lines could be a code, too, if some were wide and others were narrow.\n\nThe two friends received a patent, but they were about twenty years too early. Their machine was as big as a desk and needed a blazing hot bulb. Stores had to wait for lasers and small computers. Finally, in 1974, a cashier in Ohio scanned the first product with a modern barcode. People say it was a pack of gum.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What was the supermarket manager's problem?",
+     "c": [
+      "His store was too far from the beach.",
+      "His cashiers did not know Morse code.",
+      "His computers were as big as desks.",
+      "His checkout lines were too slow.",
+      "His products were marked with the wrong prices."
+     ],
+     "ans": "D",
+     "why": "\"His checkout lines were too slow, and it was costing him money.\""
+    },
+    {
+     "type": "infer",
+     "text": "How were the lines in the sand like Morse code?",
+     "c": [
+      "Both were made with a blazing hot bulb.",
+      "Both could use two kinds of marks to make a code.",
+      "Both had to be drawn with four fingers.",
+      "Both could be washed away by water.",
+      "Both were invented to help supermarkets."
+     ],
+     "ans": "B",
+     "why": "Morse code uses \"dots and dashes.\" His lines would use \"wide\" and \"narrow\" the same way."
+    },
+    {
+     "type": "word",
+     "text": "What does \"about twenty years too early\" mean here?",
+     "c": [
+      "The tools they needed did not exist yet.",
+      "They were too young to get a patent.",
+      "They forgot when the store would open.",
+      "They finished sooner than they had promised.",
+      "The patent had not been approved yet."
+     ],
+     "ans": "A",
+     "why": "\"Stores had to wait for lasers and small computers.\""
+    },
+    {
+     "type": "main",
+     "text": "Which sentence best tells the main idea?",
+     "c": [
+      "Morse code spells out words with dots and dashes.",
+      "Supermarkets in Ohio were better than others.",
+      "The laser was the most important invention of the whole century.",
+      "Friends should always share the money from their inventions.",
+      "A simple idea on a beach led, years later, to the barcode."
+     ],
+     "ans": "E",
+     "why": "The passage follows one idea from \"four lines\" in the sand to the first scan in 1974."
+    }
+   ]
+  },
+  "c-g78B1": {
+   "lv": "g78",
+   "form": "B",
+   "kind": "story",
+   "mark": "F",
+   "title": "The Crooked Shelf",
+   "text": "Simone had measured everything twice, sanded every edge, and wiped away each drip of glue, so it was infuriating to discover that her bookcase was crooked. The bottom shelf was slightly lower on the left side than on the right. The difference was only the thickness of two coins, but now that she had noticed it, she could see nothing else.\n\n\"I'm taking it apart,\" she announced.\n\nHer uncle, who had been building furniture for thirty years, examined it silently. Then he led her to his own dining table, which visitors always admired, and told her to look underneath. Crouching, she discovered a sliver of wood wedged between one leg and the frame. Beside it he had written a date and a single word: hurried.\n\n\"There's a mistake in everything I've made,\" he said, \"and I always write down whatever it taught me.\"\n\nSimone returned to the garage, turned the bookcase over, and considered her own mistake for a long time. Then, where only she would ever look, she carefully printed the date and four words: check the floor first.",
+   "q": [
+    {
+     "type": "find",
+     "text": "What did Simone find under her uncle's table?",
+     "c": [
+      "two coins wedged under one of the legs",
+      "a list of everything he had ever built",
+      "a sliver of wood with a note beside it",
+      "a shelf that sat lower on the left side",
+      "a pencil that he had lost years before"
+     ],
+     "ans": "C",
+     "why": "She found \"a sliver of wood wedged between one leg and the frame. Beside it he had written a date and a single word.\""
+    },
+    {
+     "type": "infer",
+     "text": "What does Simone's note suggest about her mistake?",
+     "c": [
+      "She forgot to measure the shelves a second time.",
+      "She dropped the bookcase on the garage floor.",
+      "She hurried through the sanding and the gluing.",
+      "She put the bookcase in the wrong room.",
+      "The floor where she built it wasn't level."
+     ],
+     "ans": "E",
+     "why": "She had been careful with everything else, and her lesson was \"check the floor first.\""
+    },
+    {
+     "type": "word",
+     "text": "What does infuriating mean in this passage?",
+     "c": [
+      "completely expected",
+      "extremely annoying",
+      "slightly funny",
+      "terribly dangerous",
+      "very mysterious"
+     ],
+     "ans": "B",
+     "why": "After all her careful work she finds a flaw, and she wants to take the whole thing apart."
+    },
+    {
+     "type": "main",
+     "text": "Which lesson does the uncle most want to teach?",
+     "c": [
+      "Keep track of your mistakes and learn from them.",
+      "Furniture should be taken apart if it isn't perfect.",
+      "Visitors will admire anything that looks expensive.",
+      "A good builder never lets anyone see underneath.",
+      "Measuring twice will prevent every kind of mistake."
+     ],
+     "ans": "A",
+     "why": "\"I always write down whatever it taught me.\""
+    }
+   ]
+  },
+  "c-g78B2": {
+   "lv": "g78",
+   "form": "B",
+   "kind": "facts",
+   "mark": "J",
+   "title": "Eight Sides",
+   "text": "The first stop sign in the United States appeared in Detroit in 1915. In those days, a driver who traveled from state to state might meet signs of many colors and shapes.\n\nIn the early 1920s, highway officials from several states worked out a system in which the outline of a sign would be a warning by itself. The shape depended on how dangerous the place was. Round signs marked railroad crossings, which were considered the greatest hazard of all. Next came places where drivers had to stop, and those signs were given eight sides. Today no other American road sign has that outline, so you can recognize one from behind, or even when snow has covered the letters.\n\nThe color took longer to settle. Red signs of that period were too hard to see at night, so the officials recommended yellow. The national rules did not change until 1954, after manufacturers had developed a red finish that didn't fade. For about thirty years, drivers had been stopping for yellow.",
+   "q": [
+    {
+     "type": "word",
+     "text": "What does hazard mean in this passage?",
+     "c": [
+      "a delay",
+      "a mistake",
+      "a road",
+      "a danger",
+      "a signal"
+     ],
+     "ans": "D",
+     "why": "Shape \"depended on how dangerous the place was,\" and railroad crossings came first."
+    },
+    {
+     "type": "find",
+     "text": "Which places got round signs?",
+     "c": [
+      "railroad crossings",
+      "busy city corners",
+      "bridges in Detroit",
+      "places where drivers had to stop",
+      "roads that were covered with snow"
+     ],
+     "ans": "A",
+     "why": "\"Round signs marked railroad crossings.\""
+    },
+    {
+     "type": "infer",
+     "text": "What had to happen before stop signs could be red?",
+     "c": [
+      "Drivers had to complain about the yellow signs.",
+      "Someone had to invent a better red finish.",
+      "Detroit had to take down its first sign.",
+      "Officials had to choose a different shape.",
+      "Railroads had to stop using round signs."
+     ],
+     "ans": "B",
+     "why": "The rules changed only \"after manufacturers had developed a red finish that didn't fade.\""
+    },
+    {
+     "type": "support",
+     "text": "Which detail best supports the idea that a sign's shape can matter more than its words?",
+     "c": [
+      "The first stop sign appeared in Detroit in 1915.",
+      "The officials came from several different states.",
+      "Red signs of that period were too difficult to see at night.",
+      "The national rules about color changed in 1954.",
+      "You can recognize a stop sign when snow has covered the letters."
+     ],
+     "ans": "E",
+     "why": "The outline gives the message by itself, \"even when snow has covered the letters.\""
+    }
+   ]
+  }
+ }
+}
