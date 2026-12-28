@@ -77442,6 +77442,8 @@ function hrAddress(){ try{ return location.host+location.pathname.replace(/index
 function hrCopy(){ const S=_svy&&_svy.saved; try{ navigator.clipboard.writeText("https://"+hrAddress()).then(function(){ if(S){ S.copied=true; svyDraw(); } },function(){}); }catch(e){} }
 function hrFold(){ if(_svy&&_svy.saved){ _svy.saved.fold=!_svy.saved.fold; svyDraw(); } }
 function hrBookRows(k){ const s=svyKidSaved(k).subjects||{}; return SVM_ROWS.filter(function(r){ return s[r[0]]==="own"; }); }
+// To add a part later: HR_MORE.push(function(S){ return hrCard("title",hrP("words")+hrBtn("tap()","Label")); }) — drawn above the kids’ devices, "" = not now.
+const HR_MORE=[];
 function hrReadyHtml(S){
   const kids=svyKids(), nm=function(k){ return esc(cap(k)); }, busy=S.order.some(function(k){ return S.by[k].pending; })||S.weeks==="wait"||!S.weeks;
   if(S.weeks==="none"&&!hrWeekAsk()) S.weeks="book";
@@ -77458,6 +77460,7 @@ function hrReadyHtml(S){
   if(S.lists==="on") h+=hrCard("✅ Daily lists",hrOk("Added. The kids tick them off each day.")+hrBtn("hrListsEdit()","Change these lists"));
   else if(Object.keys(want).length) h+=hrCard("✅ Daily lists",hrP(S.lists==="bad"?"That didn\u2019t save. Check the connection and tap again.":"A short list for each child to tick off. School cards open once the morning list is done.")+kids.filter(function(k){ return want[k]; }).map(function(k){ return hrP("<b>"+nm(k)+":</b> "+want[k].filter(function(v,i,a){ return a.indexOf(v)===i; }).map(esc).join(", ")); }).join("")+hrBtn("hrLists()","Add these lists"));
   if(S.weeks!=="none") h+=books;
+  HR_MORE.forEach(function(f){ try{ h+=f(S)||""; }catch(e){} });
   h+=hrCard("📱 The kids\u2019 devices",hrP("On each one, open this address and sign in the way you did:")+'<div style="font-size:14px;font-weight:700;color:#17252A;margin-top:6px;overflow-wrap:anywhere">'+esc(hrAddress())+'</div>'+hrP("It opens on the kids\u2019 side. The grown-up pages ask for your 4-digit code.")+hrBtn("hrCopy()",S.copied?"✓ Copied":"Copy the address"));
   h+=svyGapLink("hrFold()",S.fold?"Hide what was set up":"See what was set up")+(S.fold?svySavedLines().map(hrP).join(""):"");
   return h;
