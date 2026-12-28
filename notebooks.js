@@ -21605,7 +21605,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     ellis: { label: "Ellis (4th 🤖)", build: generateEllis, looks: [{ key: "", label: "🤖 Robots" }] },
     lucy: { label: "Lucy (1st 🦄)", build: generateLucy, looks: [{ key: "", label: "🦄 Unicorns" }] },
     julian: { label: "Julian (Pre-K 🦕)", build: generateJulian, prek: { native: "dino", theme: JU_THEME, level: JU_LEVEL, ownPlanner: true } },   // his planner card is the app's (juPlanPreview)
-    caleb: { label: "Caleb (K 🚜)", build: generateCaleb, prek: { native: "construction", theme: CB_THEME, level: CB_LEVEL } }   // DeWalt family (CALEB block); the app lists only kids on the family's roster
+    caleb: { label: "Caleb (K 🚜)", build: generateCaleb, prek: { native: "construction", theme: CB_THEME, level: CB_LEVEL, designs: true } }   // DeWalt family (CALEB block); the app lists only kids on the family's roster
   };
   // LU_LOOKA_START — the 1st-grade notebook offers its colour sets on the look card (the one home for a look); lookOf says
   // which is on, lookPalette gives its colours (the Units tab's unitPageTheme).
@@ -28314,7 +28314,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function trlDesign(kid, ctx) {
     var a = ctx && !ctx._trlIn && ctx.nbDesign; if (!a || !(a.design === "trail" || Object.prototype.hasOwnProperty.call(TRL_SKIN, a.design)) || !trlFavLook(a.fav, "little")) return null;
     var g = nbGen(kid, ctx), sp = pkSpec(kid, ctx), band = !sp && g && g.lib, name = String(ctx.nbKidName || ctx.kidName || kid).trim();
-    if (!sp && !TRL_BAND_GRADE[band]) return null; if (sp && g && !(typeof nbReadyMade === "function" && nbReadyMade(kid, ctx))) return null;   // a child's own notebook keeps its own pages
+    if (!sp && !TRL_BAND_GRADE[band]) return null; if (sp && g && !(g.prek && g.prek.designs) && !(typeof nbReadyMade === "function" && nbReadyMade(kid, ctx))) return null;   // a child's own notebook keeps its own pages
     var base = sp ? 0 : TRL_BAND_GRADE[band], gr = parseInt(String(ctx.nbGrade || ctx.grade || ""), 10); if (!sp) gr = gr === base + 1 ? gr : base;
     var young = sp || gr < 4, look = trlLookOf(sp ? 0 : gr, a), F = trlFavLook(trlFavIn(look, a.fav), look), ds = trlDesignIn(look, a.design), skin = ds === "trail" ? null : TRL_SKIN[ds], cute = look === "little", W = cute && young && F && F.y ? "y" : "o"; if (!F) return null;
     var names = { title: F[W][0] }; TRL_STOPS.forEach(function (k, i) { names[k] = F[W][i + 1]; }); if (skin) { var say = skin.say[W] || {}; Object.keys(say).forEach(function (k) { names[k] = say[k]; }); } names.goal = names.feel = names.start;
@@ -28393,6 +28393,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       Object.keys(by).map(function (k) { return '<div style="font-size:14px;line-height:1.5;padding:7px 0;border-top:1px solid #cbd5e1;"><div style="font-weight:700;color:' + d.p[1] + ';">' + trlEsc(k) + '</div>' + by[k].join("<br>") + '</div>'; }).join("") + '</div></div>\n';
     var i = html.lastIndexOf("</body>"); return i < 0 ? html + box : html.slice(0, i) + box + html.slice(i);
   }
+  // a Pre-K or Kindergarten notebook made for one child whose family has not printed any yet (prek.designs) can wear a design like the
+  // ready-made ones: its own colors step aside while a design is on, and are back when it is taken off. Every other child's own is as it was.
+  var trlPkSpec0 = (typeof pkSpec === "function") ? pkSpec : null;
+  if (trlPkSpec0) pkSpec = function (kid, ctx) { var s = trlPkSpec0(kid, ctx), g = s && s.T && ctx && (ctx.nbDesign || ctx._trlIn) ? nbGen(kid, ctx) : null; return g && g.prek && g.prek.designs ? Object.assign({}, s, { T: null }) : s; };
   // 📄 Pages a day: a day in a design takes the front and the back of its sheet, so the back is one of the day's pages and one weekly page fewer
   // comes with it. The number Mom picked stays the number of pages, and no notebook gets thicker by putting a design on. _trlIn: the notebook under the design is built plain, also the quiet build Pages a day makes to count it.
   function trlTurns(ctx) { var t = ctx && ctx.pageTurns, n = t && t.on === true ? parseInt(t.perDay, 10) : 0; return n > 2 ? { pageTurns: Object.assign({}, t, { perDay: n - 1 }) } : {}; }

@@ -10,7 +10,7 @@ const S = "  // NBTRAIL_START", E = "  // NBTRAIL_END\n\n";
 exports.nb = (s) => {
   const a = s.indexOf(S); if (a < 0) return s;
   const b = s.indexOf(E, a); if (b < 0 || s.indexOf(S, a + 1) >= 0) throw new Error("nb_trail_out: NBTRAIL is not one marked block");
-  const o = (s.slice(0, a) + s.slice(b + E.length)).replace(/^    trail: .*\/\/ 🐴 NBTRAIL.*\n/m, "");
+  const o = (s.slice(0, a) + s.slice(b + E.length)).replace(/^    trail: .*\/\/ 🐴 NBTRAIL.*\n/m, "").replace("level: CB_LEVEL, designs: true }", "level: CB_LEVEL }");
   if (/NBTRAIL|\btrl[A-Z]/.test(o)) throw new Error("nb_trail_out: something of NBTRAIL is left");
   return o;
 };
