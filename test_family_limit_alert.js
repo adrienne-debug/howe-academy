@@ -18,7 +18,7 @@ const BIRCH = { name: "Birch", level: "close", spentUsd: 4.9, limitUsd: 6 }, MAP
 function world(o) {
   const w = { sent: [], redraws: 0, clock: 1e12, answer: { all: null, families: [BIRCH] } };
   const D = function () {}; D.now = () => w.clock;
-  const c = { console, JSON, Object, Array, String, Number, Promise, Error, Date: D, tab: "moms-plan", window: { HA_FAMILY: { familyId: "x", claudeAlerts: CFG } }, momHere: () => true, _dryRun: () => false,
+  const c = { console, JSON, Object, Array, String, Number, Promise, Error, Date: D, tab: "moms-plan", window: { HA_FAMILY: { familyId: "x", claudeAlerts: CFG } }, momHere: () => true, _dryRun: () => false, _kiosk: () => false, _kioskR: () => false, _kioskD: () => false,
     haSvcUser: () => ({ getIdToken: async () => "tok" }), esc: s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), renderAllSoon: () => { w.redraws++; },
     fetch: async (url, init) => { w.sent.push([url, init]); if (w.down) throw new TypeError("Failed to fetch"); return { ok: !w.no, status: w.no || 200, json: async () => w.answer }; } };
   Object.assign(c, o || {}); vm.createContext(c); vm.runInContext(CODE + "\nthis.again=()=>{_fuAt=0;};", c);
@@ -28,7 +28,7 @@ function world(o) {
   // off
   for (const [n, o] of [["no family file", { window: {} }], ["a file that says nothing about it", { window: { HA_FAMILY: {} } }], ["an address that isn't https", { window: { HA_FAMILY: { claudeAlerts: { service: "http://a.example", page: CFG.page } } } }],
     ["no page to open", { window: { HA_FAMILY: { claudeAlerts: { service: CFG.service } } } }], ["an address with code in it", { window: { HA_FAMILY: { claudeAlerts: { service: CFG.service, page: 'https://a.example/"onclick=x' } } } }],
-    ["Mom mode off", { momHere: () => false }], ["a dry run", { _dryRun: () => true }], ["not signed in", { haSvcUser: () => null }]]) {
+    ["Mom mode off", { momHere: () => false }], ["a dry run", { _dryRun: () => true }], ["the kids' console", { _kiosk: () => true }], ["the lists console", { _kioskR: () => true }], ["Dad's console", { _kioskD: () => true }], ["not signed in", { haSvcUser: () => null }]]) {
     const w = world(o), r = await w.draw(); ok("nothing is drawn or asked: " + n, r.n === 0 && r.html === "" && w.sent.length === 0, r);
   }
   ok("no family file in the app turns it on", !/claudeAlerts/.test(fs.readFileSync(path.join(__dirname, "family-config.js"), "utf8")));
@@ -51,6 +51,7 @@ function world(o) {
   w = world(); w.no = 403; r = await w.draw(); ok("a sign-in the service doesn't list sees nothing", r.n === 0 && r.html === "");
   w = world(); w.answer = { families: "x" }; r = await w.draw(); ok("an answer that makes no sense draws nothing", r.n === 0);
   w = world({ tab: "today" }); await w.draw(); ok("another page on the screen is never redrawn for it", w.redraws === 0);
+  ok("only Mom's Day draws it: not Dad's page, not a child's", (src.match(/[^\w]fuNowHTML\(\)/g) || []).length === 2 && !fs.readdirSync(__dirname).some(f => /\.js$/.test(f) && !/^test_/.test(f) && /fuNowHTML/.test(fs.readFileSync(path.join(__dirname, f), "utf8"))));
   // where it sits, and what it can't do
   const line = src.split("\n").filter(l => l.includes("fuNowHTML();")); ok("one line in Mom's Day ▸ Now, counted like the others", line.length === 1 && /nowN\+=_fu\.n/.test(line[0]) && src.indexOf(line[0]) > src.indexOf("function renderMomsDay(") && src.indexOf(line[0]) < src.indexOf("Nothing waiting on you right now"));
   ok("it touches no database and can't add money", !/db\.ref|\.update\(|\.set\(|\/extend|method:/.test(CODE));

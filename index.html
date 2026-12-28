@@ -31931,7 +31931,8 @@ async function haSvcAsk(job,input,ms){   // → {text, stop}, or throws one plai
 //   · OFF until this family's own file says where to look: window.HA_FAMILY.claudeAlerts = {service:"https://…", page:"https://…"}. No
 //     file does. The service also has to list this family's sign-in, so another family's app can't show it.
 //   · Dollars and last names only. The $3 is added on her families page, which has its own sign-in; this row only opens it.
-//   · Asks the service at most once every 30 minutes, only while Mom's Day is on the screen with Mom mode on, and never in a dry run.
+//   · Asks the service at most once every 30 minutes, only while Mom's Day is on the screen with Mom mode on, and never in a dry run
+//     or on a console, the kids' or Dad's (only she sees it).
 //     A tap on Look asks again at the next redraw, so the row goes once she has answered. Reads nothing and writes nothing in the database.
 let _fuGot=null, _fuAt=0, _fuBusy=false;
 function fuCfg(){ try{ const c=(window.HA_FAMILY&&window.HA_FAMILY.claudeAlerts)||{}, ok=u=>{ u=String(u||"").trim(); return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[\w./-]*)?$/i.test(u)?u.replace(/\/+$/,""):""; }, s=ok(c.service), p=ok(c.page); return s&&p?{service:s,page:p}:null; }catch(e){ return null; } }
@@ -31943,7 +31944,7 @@ async function fuAsk(cfg){
   if(JSON.stringify(_fuGot)!==was&&typeof tab!=="undefined"&&tab==="moms-plan"&&typeof renderAllSoon==="function") renderAllSoon();
 }
 function fuNowHTML(){
-  const cfg=fuCfg(); if(!cfg||!momHere()||_dryRun()) return {n:0,html:""};
+  const cfg=fuCfg(); if(!cfg||!momHere()||_dryRun()||_kiosk()||_kioskR()||_kioskD()) return {n:0,html:""};
   fuAsk(cfg); const g=_fuGot||{}, F=Array.isArray(g.families)?g.families:[], m=v=>"$"+(Number.isInteger(+v)?+v:(+v||0).toFixed(2)), L=[];
   if(g.all) L.push(g.all.reached?"All families have used the "+m(g.all.limitUsd)+" of Claude for this month, so photo reading is paused.":"All families together have used "+m(g.all.spentUsd)+" of "+m(g.all.limitUsd)+" of Claude this month.");
   F.slice(0,4).forEach(f=>{ L.push(String(f.name||"A family")+(f.level==="reached"?" used all "+m(f.limitUsd)+" of their Claude reading, so it’s paused for them.":" has used "+m(f.spentUsd)+" of their "+m(f.limitUsd)+" of Claude reading.")); });
