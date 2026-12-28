@@ -55,7 +55,7 @@ const rows = (p) => [...p.matchAll(/class="lsc-name"[^>]*>([^<]*)</g)].map((m) =
   const day = (n, strip) => daily(NB.generate("lincoln", ctx(() => Array.from({ length: n }, (_, i) => "📄 Subject " + (i + 1)), strip ? xp : {})).student)[1];
   const row = (p) => +/class="lsc-row" style="[^"]*height:(\d+)px/.exec(p)[1], close = (p) => /padding-top:1px;padding-bottom:1px;" class="subj-row /.test(p);
   ok("13 or more subjects with extra pages: lower rows and a closer list", row(day(13, 1)) === 15 && row(day(16, 1)) === 13 && close(day(13, 1)) && close(day(16, 1)), [row(day(13, 1)), row(day(16, 1))]);
-  ok("16 without them: only the closer list", row(day(16, 0)) === 18 && close(day(16, 0)), row(day(16, 0)));
-  ok("12 with them, 15 without: as it was", row(day(12, 1)) === 22 && row(day(15, 0)) === 22 && !close(day(12, 1)) && !close(day(15, 0)), [row(day(12, 1)), row(day(15, 0))]);
+  ok("15 or more without them: only the closer list", row(day(16, 0)) === 18 && close(day(16, 0)), row(day(16, 0)));
+  ok("12 with them, 14 without: as it was", row(day(12, 1)) === 22 && row(day(14, 0)) === 22 && !close(day(12, 1)) && !close(day(14, 0)) && close(day(15, 0)), [row(day(12, 1)), row(day(14, 0))]);
 }
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
