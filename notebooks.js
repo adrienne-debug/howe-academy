@@ -26753,6 +26753,35 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   })();
   // MISSBACK_END
 
+  // ELROOM_START — ✍️ Ellis's daily page gives its spare room to the writing lines (2026-12-28, found while checking the pages Adrienne put in
+  //   with "Put both in"; NOT asked for by her yet, waits for her yes). Measured in a real browser on 125 days with his question banks, extra
+  //   pages, the look back box: 9 subjects left 42 to 186 px empty at the bottom, while "Write your own sentence" and the two debrief
+  //   questions had one tight line each. Now those three grow with the room that day has (whole ruled lines, never a part of one) and are
+  //   exactly their old size when there is none. 13 or more subjects: "How hard was each mission?" goes three across, because with 15 and the
+  //   look back box a Tuesday ran 15 px over the page. Questions, words and answers are not touched. Test: test_el_room.js.
+  if (typeof ellDailyPage === "function") { var elr0 = ellDailyPage;
+    ellDailyPage = function () {
+      var h = elr0.apply(this, arguments);
+      var rule = function (least) { return "height:auto;min-height:" + least + "px;flex:1 1 0;margin-bottom:1px;border-bottom:0;background:linear-gradient(to top,{{el:red@0.28}} 1px,transparent 1px) 0 0/100% 28px repeat round;"; };
+      var swap = function (a, b) { if (h.split(a).length === 2) { h = h.replace(a, function () { return b; }); return true; } return false; };
+      if (swap('<div class="write-line" style="margin-top:4px;"></div>', '<div class="write-line" style="margin-top:4px;' + rule(22) + '"></div>'))
+        swap('<div class="card card-word">', '<div class="card card-word" style="flex:1 1 auto;display:flex;flex-direction:column;">');
+      var at = h.indexOf('🧠 Mission Debrief'), g = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">\n      <div>', s = at < 0 ? -1 : h.lastIndexOf(g, at);
+      if (s >= 0) {
+        var top = h.slice(0, s), low = h.slice(s);
+        low = low.replace(g, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 0 auto;max-height:190px;">\n      <div style="display:flex;flex-direction:column;">')
+          .replace('<div class="card card-sub" style="padding:4px 8px;">', '<div class="card card-sub" style="padding:4px 8px;flex:1 1 auto;display:flex;flex-direction:column;">')
+          .split('<div class="write-line" style="height:14px;"></div>').join('<div class="write-line" style="' + rule(14) + '"></div>');
+        if (top.split('class="sc-item"').length - 1 > 12) {
+          var w = top.lastIndexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">');
+          if (w >= 0) top = top.slice(0, w) + top.slice(w).replace('grid-template-columns:1fr 1fr;', 'grid-template-columns:0.5fr 1fr;').replace('<div class="sc-grid">', '<div class="sc-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">');
+        }
+        h = top + low;
+      }
+      return h;
+    }; }
+  // ELROOM_END
+
   // LOOKBACK_START — 🔁 the daily "Look back" box: a few quick questions a day from the child's own cards, so old skills keep coming
   // back while the weekly pages stay for new ones (Adrienne 2026-12-27: "making notebooks more of a spiral type review … where that
   // means things are still coming in fresh for kids as well?"; she picked this mix from a sample week for each child: "Build this mix").

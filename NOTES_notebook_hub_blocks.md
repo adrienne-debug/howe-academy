@@ -155,6 +155,12 @@ The original header of `// NSLADLVL_START` (15 lines, verbatim):
 //     the stage's level — the same as Mom picking a new level by hand. At or above it → the place carries on, untouched.
 ```
 
+## ELROOM (2026-12-28) — ✍️ Ellis's daily page gives its spare room to the writing lines
+- Found while checking the pages Adrienne put in with "Put both in". Not something she asked for, so it waits for her yes.
+- Measured in Chrome over 125 days with his question banks, extra pages and the look back box: 9 subjects left 42 to 186 px empty, 12 left 23 to 167. With 15 or 16 the Tuesday page (the capital-letters question is the tallest) ran 15 px over.
+- "Write your own sentence" and the two debrief lines grow with the room left (`flex:1 1 0`, old size as the least; `background-repeat: round` keeps ruled lines whole). The debrief stops at 190 px. 13 or more subjects: the mission check goes three across. After: 9 and 16 subjects, no day cut and no name cut.
+- `notebooks.js` `// ELROOM_START … // ELROOM_END`, just before LOOKBACK (which wraps it and still finds its own spots). Test `test_el_room.js`; `test_fixtures/el_room_out.js` gives the older file back.
+
 ## NB_COUNTPIC
 
 The original header of `// NB_COUNTPIC_START` (6 lines, verbatim):
