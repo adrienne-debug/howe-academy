@@ -238,8 +238,9 @@ function put(s, list, who, S, E) {
   if (s.indexOf("READSTEP") >= 0) throw new Error("read_steps_out (" + who + "): a trace of READSTEP is left");
   return s;
 }
-function nb(s) { return s.indexOf("  // READSTEP_START") < 0 ? s : put(s, NB, "notebooks.js", "  // READSTEP_START", "  // READSTEP_END\n"); }
-function out(s) { return s.indexOf("// READSTEP_START") < 0 ? s : put(s, IX, "index.html", "// READSTEP_START", "// READSTEP_END\n"); }
+// READCHECK (2026-12-28) is newer and changed some of its lines: out first
+function nb(s) { s = require("./reading_check_out.js").nb(s); return s.indexOf("  // READSTEP_START") < 0 ? s : put(s, NB, "notebooks.js", "  // READSTEP_START", "  // READSTEP_END\n"); }
+function out(s) { s = require("./reading_check_out.js").out(s); return s.indexOf("// READSTEP_START") < 0 ? s : put(s, IX, "index.html", "// READSTEP_START", "// READSTEP_END\n"); }
 function data(j) {   // the passages as they were: each stepped level back to its old ones, in their old order
   const o = JSON.parse(JSON.stringify(j));
   Object.keys(o.levels).forEach((lv) => { const L = o.levels[lv]; if (!L.steps) return; delete L.steps; L.count = 0;
