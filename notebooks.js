@@ -26307,6 +26307,32 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   // toPdf(html, filename, opts) → Promise<{pages, bytes}>. opts.onProgress(done,total),
   // opts.scale (default 2), opts.returnBlob (skip the download; resolve with {blob}).
+  // PDFLINES_START — 📄 writing lines that were on the screen but not on the paper (found 2026-12-28 while checking the new page designs
+  // through 🖨 Print: the lines under "Something I learned or figured out today" were missing from the PDF, 3rd grade and up, and so
+  // were the striped bars). html2canvas 1.4.1 draws linear-gradient, not repeating-linear-gradient: a box filled that way comes out
+  // blank. So before the pages are captured, each such box in the PDF's own copy of the notebook gets the same stripes as ONE
+  // stripe set (linear-gradient) laid again and again (background-size), which it does draw. Straight up-and-down or left-to-right
+  // stripes only; a slanted one is left as it was. Only the hidden copy the PDF is made from is changed: the notebook on the
+  // screen, the page view's print and the tablet copy never pass through here.
+  // pdfStripe("repeating-linear-gradient(…)") → { image, size }, or null for anything it cannot turn into the same picture.
+  function pdfStripe(bg) {
+    var m = /^repeating-linear-gradient\(([\s\S]*)\)$/.exec(String(bg || "").trim()); if (!m || /url\(|gradient/.test(m[1])) return null;
+    var parts = [], depth = 0, at = 0, x = m[1], i; for (i = 0; i <= x.length; i++) { var ch = x.charAt(i); if (ch === "(") depth++; else if (ch === ")") depth--; else if ((ch === "," || i === x.length) && !depth) { parts.push(x.slice(at, i).trim()); at = i + 1; } }
+    var dir = /^(to |-?[\d.]+(deg|turn|rad|grad))/.test(parts[0]) ? parts.shift() : "to bottom";
+    var across = /^(90deg|to right|270deg|-90deg|to left)$/.test(dir), down = /^(180deg|to bottom|0deg|to top)$/.test(dir); if (!across && !down) return null;
+    var last = /([\d.]+)px$/.exec(parts[parts.length - 1] || ""), first = /([\d.]+)px/.exec((parts[0] || "").replace(/\([^)]*\)/g, "")), len = last ? +last[1] : 0; if (!(len > 0) || (first && parts[0].replace(/\([^)]*\)/g, "").trim().split(/\s+/).length === 2 && +first[1] > 0)) return null;
+    return { image: "linear-gradient(" + dir + ", " + parts.join(", ") + ")", size: across ? len + "px 100%" : "100% " + len + "px" };
+  }
+  function pdfStripes(d) {
+    try {
+      var w = d.defaultView, n = 0; Array.prototype.forEach.call(d.querySelectorAll(".page, .page *"), function (el) {
+        var b = w.getComputedStyle(el).backgroundImage; if (!b || b.indexOf("repeating-linear-gradient") !== 0) return;
+        var s = pdfStripe(b); if (!s) return;
+        el.style.backgroundImage = s.image; el.style.backgroundSize = s.size; el.style.backgroundRepeat = "repeat"; n++;
+      }); return n;
+    } catch (e) { return 0; }
+  }
+  // PDFLINES_END
   function toPdf(html, filename, opts) {
     opts = opts || {};
     var scale = opts.scale || 2, onP = opts.onProgress || function () {};
@@ -26362,6 +26388,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (!pages.length) throw new Error("no pages found");
       var jsPDF = window.jspdf.jsPDF;
       var pdf = new jsPDF({ unit: "in", format: "letter", orientation: "portrait", compress: true });
+      pdfStripes(d);   // PDFLINES: the writing lines and striped bars the PDF maker cannot draw
       var i = 0;
       function next() {
         if (i >= pages.length) return;
@@ -27221,6 +27248,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     openHtml: openHtml,
     autoFitHtml: (typeof nbafHtml === "function" ? nbafHtml : null),   // NB_AUTOFIT: a notebook with its too-big pages shrunk to fit (index.html NBFITWARN)
     toPdf: toPdf,
+    pdfStripe: pdfStripe,               // 📄 PDFLINES: a striped background as the PDF maker can draw it
     juSvgShape: juSvgShape,
     patForDay: patForDay,   // NB_PATTERN (tests)
     weekDatesRange: weekDatesRange,
