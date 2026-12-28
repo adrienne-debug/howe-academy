@@ -16,9 +16,11 @@
 //      the 6th-grade notebook gets the page only with Story Words cards
 //   7. the fixture: test_fixtures/read56_out.js takes READ56 out of both files (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+// 📖 READ78 (Stages 23–28 on the end of the same path, 2026-12-28, test_read78.js) is newer: this test checks the tree with it taken out
+const R78FIX = require("./test_fixtures/read78_out.js");
+const HTML = R78FIX.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
 // 📖 READWAIT (2026-12-23, test_read_wait.js): Read and answer waiting for the Story Words Path is taken out of notebooks.js first
-const NBSRC = require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
+const NBSRC = R78FIX.nb(require("./test_fixtures/read_wait_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));
 const FIX = require("./test_fixtures/read56_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(NBSRC);
 let pass = 0, fail = 0;

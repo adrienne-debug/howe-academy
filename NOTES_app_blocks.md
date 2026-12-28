@@ -2541,6 +2541,41 @@ have credit for what they have done"). Test `test_read56.js`; fixture `test_fixt
   page and `r56ThemeParent` to the Companion, only when the child has Story Words cards. Ellis's notebook still has none.
 - **Writes**: none. A family's copy gets the stages by ＋ Add the new stages (216 record writes, no kid write).
 
+
+## READ78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build: the same steps as 3rd–4th and 5th–6th,
+lower-level gaps included, "let's get that rolling" (the build list's piece 8 = reading skills for 7th–8th as more stages of
+the Story Words Path, the notebook page following). Rules that shape it: 2026-12-18 (everything in the notebook comes from a
+unit that is on and feeds the drill) and 2026-12-24 ("make sure current families have credit for what they have done").
+Test `test_read78.js`; fixture `test_fixtures/read78_out.js` (`out` for index.html, `nb` for notebooks.js; opted into
+`control_chain.js`, "2026-12-28r"; `read56_out.js` runs it first, and `test_read56.js` checks the tree with it taken out).
+
+- **Basis**: the Common Core reading standards for grades 7 and 8 (literature 6 dramatic irony through point of view, 7 a
+  text against its film, 9 new stories drawing on old ones; informational text 6 answering the other side, 8 sound reasoning
+  and relevant, sufficient evidence, 9 two texts that disagree on fact or interpretation). Written from memory of the
+  standards on 2026-12-28; they were not reopened.
+- **Stages** (after Stage 22, same unit, same "Story Words" deck, 162 cards ordered after the 428 the deck had):
+  23 Foreshadowing, flashback and suspense · 24 Irony · 25 Symbols and allusions · 26 Arguments and counterclaims ·
+  27 Weak reasoning · 28 Book against film. No lower stage was needed: the check found foreshadowing and flashback at
+  Stage 16 (kept there) and nothing missing below.
+- **Texts**: nine own texts (`R78_TEXTS`), 150 to 180 words (the poem sixteen lines): two stories, a play scene, a poem, an
+  argument, two letters that disagree, a speech and a letter with weak reasoning, one scene as novel and as film notes. Each
+  text belongs to ONE skill (`sk`), and every word on it that has a question in `R78_ASK` is a card. No quote marks or
+  apostrophes in a text (card names hold the titles). The Seattle and Virginia school-start studies and the England phone
+  study are real and were written from memory; her read of the texts is still owed.
+- **Record**: `starterVer` 4 → 5; a family's copy gets the stages by ＋ Add the new stages (169 record writes, no kid write).
+- **Drill card**: `stwText` and `stwVis` are wrapped once more; these texts draw at 14.5px in a 600px card.
+- **Notebook** (`NB_READ78`, right after `NB_READ56_END`): wraps `swWeek`, `swBody`, `swKey`. One card of Stages 23–28 and
+  the Story words page shows one longer text with its own asks (`R78_PQ`, by the same words the cards go by), then this
+  week's Read and answer passages (one ask each), then a last box: lines to sort the child has cards for, a book and its
+  film, an argument met this week, or a book being read. Every third week it looks back to the page the earlier cards make.
+  The page budget (`R78_H`, `r78Week` room) was measured in Chrome on 660 pages (7th–8th library, 1st-grade and 6th-grade
+  notebooks); a text that changes length needs that measured again.
+- **Left for others**: grade starts (suggested 7th = Stage 23, 8th = Stage 26) belong to the shared 7th–8th thread; the
+  missed-card block (MISSBACK) does not yet know these skills by name; the older-kid look (PR 1123) was not touched. New
+  parts on the page for that look: `.r78-b` (page body), `.r78-sort`, `.r78-film`, `.r78-argue`, `.r78-book` (last boxes).
+
 ## STAGEFRONT
 
 (New block, 2026-12-23.) The follow-up to the Pre-K/K stages of the Story Words Path (STORYTIME), Science Starters and First
