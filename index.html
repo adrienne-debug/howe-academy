@@ -77334,6 +77334,64 @@ const wvDoor0=svyDoorHtml;
 svyDoorHtml=function(){ const h=wvDoor0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.","Curriculum, notebooks, drills, chores and meals, one part at a time."):h; };
 const wvInvite0=svyInviteHtml;
 svyInviteHtml=function(){ const h=wvInvite0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps","Set up, one part at a time").replace(/Tell the app each child\u2019s grade.*?unless you change it\./,"Your own books and classes, notebooks, drills, chores and meals. Start with one. The rest waits until you\u2019re ready.").replace("Set up school</button>","Set up</button>"):h; };
+// THE WAVES (her words: "I will let you know when you've had, say, 3 good weeks of this … Or they can always say, hey, look, I'm feeling
+// really good about this, I'm ready for the next thing"). Only for a family that made a plan (settings/setup/plan/at):
+//  • one line on Mom's Day, "Your plan", with that button, in place of the set-up note;
+//  • after WV_GOOD_N good weeks since the last part was added, one card on top of Home Base offers the next part. "Not yet" waits 14 days;
+//  • after a hard week, a card that adds nothing and points to the amounts. Good and hard are read from the weeks already saved: a planned
+//    day counts when two thirds of its school cards were ticked; a week is good at 60% of its planned days, hard under 40%; days off and
+//    weeks with fewer than two planned days are left out. The number has no research behind it as an exact figure, so it is one line here.
+//  • a family with only chores or meals going has no school cards to count, so after three weeks it is ASKED how it is going.
+// Reads only, but for the two taps: settings/setup/plan/not = when · settings/setup/plan/hard = the week she waved off.
+const WV_GOOD_N=3, WV_NAMES={curriculum:"curriculum",drills:"drills",notebooks:"notebooks",chores:"chores",meals:"meals"};
+function wvGoodNeed(){ return WV_GOOD_N; }
+function wvPlanRec(){ const p=svyFam&&svyFam.plan; return (p&&typeof p==="object"&&p.at)?p:null; }
+function wvGoing(part){ const p=wvPlanRec(), x=p&&(p.part||{})[part]; return !!(x&&x.st==="on"); }
+function wvNextPart(){ const p=wvPlanRec(); if(!p) return ""; const o=(p.order&&typeof p.order==="object")?Object.values(p.order):[]; return o.filter(function(x){ return WV_NAMES[x]&&!(p.part||{})[x]; })[0]||""; }
+function wvWeekIso(label){ try{ const y=Number(_todayStr().slice(0,4)), d=new Date(label+", "+y); if(isNaN(d.getTime())) return ""; if(d.getTime()-Date.now()>60*86400000) d.setFullYear(y-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }catch(e){ return ""; } }
+function wvWeekScore(a){   // one saved week → {plan, done, last} days
+  const out={plan:0,done:0,last:""}, T=Object.values((a&&a.tasks)||{}), ck=(a&&a.checked)||{};
+  Object.keys((a&&a.dates)||{}).forEach(function(day){ const iso=wvWeekIso(a.dates[day]); if(!iso) return; if(iso>out.last) out.last=iso; if(typeof brkPaused==="function"&&brkPaused(iso)) return;
+    const L=T.filter(function(t){ return t&&t.day===day&&ROSTER.indexOf(t.who)>=0&&!String(t.id||"").endsWith("_c")&&!smapIsKidOff(t.who,iso); }); if(!L.length) return;
+    out.plan++; if(L.filter(function(t){ return !!ck[t.id]; }).length>=L.length*2/3) out.done++; });
+  return out;
+}
+function wvWeeks(){   // saved weeks since the last part was added, oldest first: [{wk, plan, done}]
+  const p=wvPlanRec(); if(!p) return []; const since=Math.max.apply(null,[Number(p.at)||0].concat(Object.keys(p.part||{}).map(function(x){ return (p.part[x]&&p.part[x].st==="on")?Number(p.part[x].at)||0:0; })));
+  const from=(function(){ const d=new Date(since); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); })(), today=_todayStr();
+  return Object.keys((typeof archive!=="undefined"&&archive)||{}).map(function(k){ const s=wvWeekScore(archive[k]); return {wk:k,plan:s.plan,done:s.done,last:s.last}; }).filter(function(w){ return w.plan>=2&&w.last>from&&w.last<today; }).sort(function(a,b){ return a.last<b.last?-1:1; });
+}
+function wvWave(){   // {kind:"good"|"ask"|"hard", …} or null
+  const p=wvPlanRec(); if(!p) return null; const next=wvNextPart(), wait=Date.now()-(Number(p.not)||0)<14*86400000;
+  const school=["curriculum","drills","notebooks"].some(wvGoing), other=["chores","meals"].filter(wvGoing);
+  if(school){ const W=wvWeeks(), l=W[W.length-1]; if(!l) return null;
+    if((gwParseDate(_todayStr())-gwParseDate(l.last))/86400000<=7&&l.done<l.plan*.4) return p.hard===l.wk?null:{kind:"hard",wk:l.wk};
+    const L=W.slice(-WV_GOOD_N); if(!next||wait||L.length<WV_GOOD_N||!L.every(function(w){ return w.done>=w.plan*.6; })) return null;
+    return {kind:"good",next:next,plan:L.reduce(function(a,w){ return a+w.plan; },0),done:L.reduce(function(a,w){ return a+w.done; },0)}; }
+  if(!other.length||!next||wait) return null; const at=Math.max.apply(null,other.map(function(x){ return Number(p.part[x].at)||0; }));
+  return Date.now()-at>=WV_GOOD_N*7*86400000?{kind:"ask",next:next,part:other[0]}:null;
+}
+function wvPut(k,v){ const p={}; p["settings/setup/plan/"+k]=v; svyApplyLocal(p); try{ if(db&&!_dryRun()) db.ref("settings/setup/plan/"+k).set(v); }catch(e){} renderAll(); }
+function wvNotYet(){ if(momHere()) wvPut("not",Date.now()); }
+function wvHardOk(wk){ if(momHere()) wvPut("hard",String(wk)); }
+function wvLighter(wk){ if(!momHere()) return; wvPut("hard",String(wk)); try{ showTab("pace"); }catch(e){} }
+function wvCardHtml(){
+  if(!momHere()) return ""; let w=null; try{ w=wvWave(); }catch(e){ w=null; } if(!w) return "";
+  const b=function(click,t,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:9px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #9ca3af')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+t+'</button>'; };
+  const box=function(t,s,btns){ return '<div id="wv-wave" style="background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:14px;padding:14px"><div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700;color:#17252A">'+t+'</div><div style="font-size:13.5px;color:#374151;line-height:1.5;margin-top:4px">'+s+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+btns+'</div></div>'; };
+  if(w.kind==="hard") return box("That was a hard week.","Let\u2019s not add anything. You can make the daily amounts smaller, or leave it as it is.",b("wvLighter('"+esc(w.wk)+"')","Make it lighter",true)+b("wvHardOk('"+esc(w.wk)+"')","We\u2019re fine"));
+  const go=b("wvOpen('"+w.next+"')","Set up "+WV_NAMES[w.next],true)+b("wvNotYet()","Not yet");
+  if(w.kind==="ask") return box("Three weeks with "+WV_NAMES[w.part]+".","How is it going? If it feels steady, "+WV_NAMES[w.next]+" "+(w.next==="curriculum"?"is":"are")+" next on your plan. If not, nothing changes.",go);
+  return box("Three good weeks. \u{1F389}","School got done on "+w.done+" of your last "+w.plan+" planned days. Sick days and breaks don\u2019t count against you. Next on your plan: <b>"+WV_NAMES[w.next]+"</b>.",go);
+}
+function wvRowHtml2(){ const p=wvPlanRec(), n=wvNextPart(); if(!p||!n||!momHere()) return "";
+  return '<div id="wv-row" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid #DEF2F1;border-radius:12px;padding:8px 12px"><button onclick="wvOpen()" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:#fff;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">\u{1F331} I\u2019m ready for the next thing</button><span style="font-size:12px;color:#374151;line-height:1.4">Your plan. Next: '+WV_NAMES[n]+'.</span></div>'; }
+const wvInvite1=svyInviteHtml;
+svyInviteHtml=function(){ return wvPlanRec()?wvRowHtml2():wvInvite1(); };
+if(typeof fsCardHTML==="function"){ const wvFs0=fsCardHTML; fsCardHTML=function(){ let a=""; try{ a=wvCardHtml(); }catch(e){} return a+wvFs0(); }; }
+// A family that is starting with chores or meals is not asked to start school weeks: the school parts do that when their turn comes.
+function wvNoSchoolYet(){ return !!wvPlanRec()&&(wvGoing("chores")||wvGoing("meals"))&&!["curriculum","drills","notebooks"].some(wvGoing); }
+if(typeof pwMomDayHtml==="function"){ const wvPw0=pwMomDayHtml; pwMomDayHtml=function(){ return wvNoSchoolYet()?"":wvPw0(); }; }
 // ONESETUP_END
 // HOMELOOK_START — 🌙 the "Evening" look (her pick 2026-12-27, "I pick look 3, Evening", after the welcome screen felt "a little plain … very
 // simple, but just a little bit more elite"): navy page, lavender button, for the home edition's sign-in card, welcome screen and Set up
