@@ -78,7 +78,7 @@ const n = (h, s) => String(h).split(s).length - 1;
     await w.at(2026, 12, 15, 7, 0); await w.tick(); w.A.run('day=_todayDay;1'); ok("next Tuesday the weekly one is due, and not late", w.due("mom").includes("Water the plants") && (mode === "off" || ((w.get("houseDay/2026-12-15/plan/m_plants") || {}).late || 0) === 0), [w.due("mom"), w.get("houseDay/2026-12-15/plan/m_plants")]); }
 
   console.log("\n3. Dad, and who may");
-  { const w = await world("on"), s0 = w.snap(); ok("his chores on his card, each with ✕ today", n(w.my("dad"), 'data-gsk="1"') === 2, n(w.my("dad"), 'data-gsk="1"'));
+  { const w = await world("on"), s0 = w.snap(); ok("his chores on his card, each with Not today (DADOFF 2026-12-28: ✕ today is one of its choices)", n(w.my("dad"), ">Not today<") === 2 && n(w.my("dad"), 'data-gsk="1"') === 0, n(w.my("dad"), ">Not today<"));
     await w.tap("dad", "trash"); await w.tap("dad", "dogs"); const h = w.my("dad");
     ok("both skipped: grey on his 📋 Today and Ongoing, off his schedule", n(h, "data-gskrow") === 2 && !w.due("dad").length && !w.JR("return dadSchedItems(_todayDay).map(function(x){ return x.html; }).join('');").includes("Brush the dogs"), n(h, "data-gskrow"));
     ok("…today's calendar leaves the daily one out, tomorrow's has it", !w.JR("return _calDadChoresFor('" + T + "').map(function(x){ return x.label; });").includes("Brush the dogs") && w.JR("return _calDadChoresFor('" + dayOf(1) + "').map(function(x){ return x.label; });").includes("Brush the dogs"));
