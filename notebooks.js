@@ -28305,10 +28305,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     journal: {
       bg: function (d, k) { var p = d.p, big = k === 1, h = big ? 138 : 98, s = "", i, o = ""; for (i = 1; i < 34; i++) s += 'M' + (28 + i * 24) + ' 0V1056'; for (i = 1; i < 44; i++) s += 'M28 ' + i * 24 + 'H816'; for (i = 0; i < 18; i++) o += '<circle cx="14" cy="' + (32 + i * 58) + '" r="6" fill="#fff"/>';
         return '<rect width="816" height="1056" fill="#fdfbf0"/><path d="' + s + '" stroke="' + p[3] + '" stroke-width="1.2"/><rect width="28" height="1056" fill="' + p[1] + '"/>' + o + '<g transform="rotate(.5 420 90)"><rect x="44" y="16" width="748" height="' + (h + 12) + '" fill="#fff" stroke="' + p[0] + '" stroke-width="1.5"/>' + trlWet(d, 786, 22, big ? 0.84 : 0.61, 50, 22 + h, "trlWetE" + (big ? 1 : 2)) + trlTape(28, 12, p[5], 0, -30) + trlTape(738, 10, p[5], 0, 28) + '</g>'; },
-      head: function (d, o) { return trlWetHead(d, o, { x: 68, y: 30, y2: 30, px: 46, px2: 30, px3: 28, f: function (px) { return "700 " + px + "px/1.1 Kalam,cursive"; }, pre: function (o) { return o.wk ? "Entry " + o.wk + ". " : ""; } }); } },
+      head: function (d, o) { return trlWetHead(d, o, { x: 68, y: 30, y2: 30, px: 46, px2: 30, px3: 28, f: function (px) { return "700 " + px + "px/1.1 Kalam,cursive"; } }); } },
     newspaper: {
       bg: function (d, k) { var K = "#17171c", big = k === 1, t = big ? 38 : 28, b = big ? 176 : 134; return '<rect width="816" height="1056" fill="#fff"/>' + trlWet(d, 772, t, big ? 0.72 : 0.55, 44, b - 5, "trlWetF" + (big ? 1 : 2)) + '<path d="M44 ' + (t - 2) + 'H772" stroke="' + K + '" stroke-width="1.5"/><path d="M44 ' + b + 'H772" stroke="' + K + '" stroke-width="5"/><path d="M44 ' + (b + 6) + 'H772" stroke="' + K + '" stroke-width="1.5"/>'; },
-      head: function (d, o) { return TRL_SKIN.newspaper.head(d, o).replace(/width:5[37]0px;text-align:center/, "width:500px;text-align:left"); } }
+      head: function (d, o) { var t = "The " + d.name + " News"; return TRL_SKIN.newspaper.head(d, o).replace(/width:5[37]0px;text-align:center/, "width:500px;text-align:left;white-space:nowrap").replace(/400 [\d.]+px\/1.15 'Bowlby/, "400 " + trlFitPx(t, o.k === 1 ? 400 : 420, o.k === 1 ? 50 : 40, 0.72) + "px/1.15 'Bowlby"); } }
   };
   // color it yourself: the same pictures as pencil outlines, on white paper, for the child to color in
   function trlLineCss(d) {   // every fill the page has turns into an outline
