@@ -3080,6 +3080,189 @@
       lbCard('<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">' + ART_HOW + '</div>') + '\n' + lbCard(lbLabel("What to notice") + artKeyRows(w)) + '\n<div style="flex:1;min-height:0;"></div>\n</div>\n';
     return lbPage("Parent guide — Art", "Parent guide · for the grown-up", "Art — what to notice", "Week " + o.wn, lbEsc(o.weekDates || ""), body, ["Parent guide · Not for the child", "Week " + o.wn]);
   }
+  // NB_ART78_START — 🖼️ the weekly Art page follows the Art Path's 7th–8th grade stages, 16 to 21 (Adrienne 2026-12-28: 7th–8th
+  // grade notebooks done the way 3rd–4th and 5th–6th were; piece 17 of the 7th–8th build list: "New stages on the Art Path.
+  // 1900s art. Many pictures from then are not free to use"; her rule 2026-12-18: everything in the notebook comes from a unit
+  // that is on and feeds the drill). The stages are index.html ART78. What the page gains, only for a child who has the cards:
+  //   · the new words and pictures join the page the way the old ones do (ART78DATA pushes them onto the path's own lists);
+  //   · one more ask about the picture, once the drill has reached Stage 16: its style, or its mood (kind "modern");
+  //   · 🔎 Look it up — for a child with a Stage 21 card (an artist whose pictures are still under copyright, so none can be
+  //     printed): find one of the artist's pictures in a library book or on a museum's website with a grown-up, write its name
+  //     and what you noticed first. An artist still being learned is named; a learned one is asked for by the card's own
+  //     question. With this box on the page there are two asks under the picture, not three, so the page still fits.
+  // A child with no card from Stage 16 on gets every page exactly as before. Writes nothing. More: NOTES_notebook_hub_blocks.md § NB_ART78.
+  // ART78DATA_START — the 7th–8th grade stages' words, pictures and people (the same text in index.html ART78 and notebooks.js NB_ART78; test_art78.js holds the two together)
+  var ART78_FROM = 16;   // the first 7th–8th grade stage
+  ART_WORDS.push(
+    { n: 16, label: "Modern art: new ways to see", kind: "modern", fams: [
+      ["Talking about a work of art", [["Modern art", "Art from about the 1860s to the 1970s. Its artists looked for new ways to make art in place of copying what the eye sees.", "", ""],
+        ["Style", "The special way an artist or a group of artists makes art. You can often tell who made a picture by its style.", "", "Draw the same tree two times, in two different styles."],
+        ["Subject", "What a work of art shows or is about, such as a person, a place or an idea.", "", ""],
+        ["Mood", "The feeling a work of art gives you, such as calm, lonely or joyful.", "", "Draw a house two times. Give each one a different mood using only color."],
+        ["Symbol", "A thing in a picture that stands for an idea, the way a dove can stand for peace.", "", "Draw three symbols that stand for you."],
+        ["Distortion", "Changing the shape or size of things on purpose to show a feeling or an idea.", "", "Draw a face. Stretch or bend its parts on purpose to show a strong feeling."]]],
+      ["Styles from 1900 to 1945", [["Fauvism", "A style from France around 1905. Its painters used wild, bright colors straight from the tube, not the real colors of things.", "", "Draw a person or a pet in colors it could never really be."],
+        ["Expressionism", "A style that shows strong feelings more than how things really look, with bold color and twisted shapes.", "", "Draw how a storm feels, not how it looks."],
+        ["Cubism", "A style begun about 1907. Things are broken into flat shapes and shown from many sides at once.", "", "Draw a cup from the front, the side and the top, all in one drawing."],
+        ["Futurism", "A style from Italy around 1910 that tried to show speed, machines and motion.", "", "Draw something moving fast. Repeat its shape to show the motion."],
+        ["Nonobjective art", "Abstract art that shows no real thing at all, only lines, shapes and colors.", "", "Draw your favorite song using only lines, shapes and colors."],
+        ["Surrealism", "A style from the 1920s that paints dreams and strange ideas, often in a very real-looking way.", "", "Draw two things together that could only meet in a dream."],
+        ["Regionalism", "An American style of the 1930s that showed the farms, small towns and working people of the Midwest.", "", "Draw a scene from everyday life where you live."],
+        ["Harlem Renaissance", "A time in the 1920s and 1930s when Black artists, writers and musicians in Harlem, New York, made a burst of new work.", "", ""]]],
+      ["New ways of making", [["Collage", "Art made by gluing paper, cloth or other flat things onto a surface.", "", "Draw a plan for a collage of your street. Label what each piece would be cut from."],
+        ["Mural", "A large picture painted right on a wall or a ceiling.", "", "Draw a plan for a mural on a wall in your town."],
+        ["Art photography", "Photographs made as art. The photographer chooses the subject, the light and the moment.", "", "Look at the room through a paper tube. Draw only what you see inside the circle."],
+        ["Documentary photograph", "A photograph that records real life as it is, to show people what is happening.", "", ""]]]] },
+    { n: 20, label: "Art since 1945", kind: "modern", fams: [
+      ["Styles since 1945", [["Abstract Expressionism", "An American style of the 1940s and 1950s: huge abstract paintings that show feeling through bold strokes, drips or fields of color.", "", ""],
+        ["Action painting", "Painting by dripping, pouring or flinging paint, so the picture shows how the artist moved.", "", "Draw with your whole arm moving, not just your fingers. Let the lines show how you moved."],
+        ["Color field painting", "Painting with large, flat areas of color and no subject. The color itself gives the mood.", "", "Draw two or three big soft blocks of color. Pick colors for a calm mood."],
+        ["Pop art", "A style of the 1950s and 1960s that made art from everyday things like soup cans, comics and ads.", "", "Draw a snack or a toy you know well. Make it big and bold, like an ad."],
+        ["Op art", "Art that uses lines and patterns to trick the eye, so a flat picture seems to move or bulge.", "", "Draw a checkerboard that bends, so it seems to bulge."],
+        ["Minimalism", "A style of the 1960s that uses only a few plain shapes and colors, with nothing extra.", "", "Draw a picture with only three shapes and two colors."],
+        ["Photorealism", "Painting that looks as sharp and exact as a photograph.", "", "Draw one small thing, such as a key, as exactly as you can."]]],
+      ["Art off the wall", [["Mobile", "A sculpture that hangs and moves with the air.", "", "Draw a plan for a mobile. Show what hangs from each arm."],
+        ["Assemblage", "A sculpture made by joining found things, such as wood scraps, boxes and metal parts.", "", "Draw a sculpture you could build from things in a junk drawer."],
+        ["Installation", "Art that fills a whole room or space. You walk into it or around it.", "", ""],
+        ["Land art", "Art made outdoors from the land itself, with rocks, soil, plants or water.", "", "Draw a pattern you could make outside with stones and leaves."],
+        ["Public art", "Art made for a place everyone can visit, such as a park, a plaza or a memorial.", "", "Draw a statue or a memorial for a park near you."]]],
+      ["Thinking about art", [["Art critic", "A person who studies works of art and writes about what they mean and how good they are.", "", ""],
+        ["Four steps of looking", "Describe what you see. Analyze how it is put together. Interpret what it means. Judge what you think of it.", "", ""],
+        ["Copyright", "The law that lets artists decide who may copy their work, for many years. It is why some newer pictures are not printed here.", "", ""],
+        ["Public domain", "Free for anyone to copy and use. A work enters the public domain when its copyright runs out.", "", ""]]]] });
+  // A picture here is free to use in one of two plain ways, named on its row: free "old" — its maker died in 1955 or before AND it was made in 1930 or before;
+  // free "usgov" — it was made for the United States government, whose own works carry no copyright. v "photo": a photograph (its Artists card asks who took it).
+  ART_SETS.push(
+    { n: 17, label: "Famous pictures: a new century", pics: [
+      { t: "The Scream", by: "Edvard Munch", y: "1893", h: "c/c5", f: "Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg", kind: "people", free: "old",
+        look: "A figure on a bridge holds its face under an orange sky. The wavy lines of sky and water seem to shake with the cry, while two people walk on, straight and calm. The feeling matters more than looking real.",
+        draw: "Draw a strong feeling. Let the lines of the sky and the land show it too." },
+      { t: "The Sleeping Gypsy", by: "Henri Rousseau", y: "1897", h: "7/7e", f: "Henri_Rousseau_010.jpg", kind: "people", free: "old",
+        look: "A traveler sleeps in the desert under a full moon, her mandolin and water jar beside her. A lion sniffs at her and does not bite. Flat shapes, clean edges and stripes, as quiet and strange as a dream.",
+        draw: "Draw a quiet night scene with one surprise in it." },
+      { t: "Mont Sainte-Victoire", by: "Paul Cézanne", y: "about 1904", h: "a/ac", f: "Paul_C%C3%A9zanne_-_Mont_Sainte-Victoire_-_Google_Art_Project.jpg", w: 330, kind: "landscape", free: "old",
+        look: "A mountain in the south of France that Cézanne painted again and again. The trees, fields and houses are built from small flat patches of color, like blocks. The painters of Cubism learned from this.",
+        draw: "Draw a hill or a building near you using only small blocks of color." },
+      { t: "Woman with a Hat", by: "Henri Matisse", y: "1905", h: "f/fb", f: "Matisse-Woman-with-a-Hat.jpg", w: 960, kind: "portrait", free: "old",
+        look: "A portrait of his wife, Amélie. Her face has green and yellow in it and the hat is a heap of loose color. People who saw it in 1905 were shocked, and called painters like him wild beasts: Fauves.",
+        draw: "Draw a portrait. Color the face with colors that skin never is." },
+      { t: "The City Rises", by: "Umberto Boccioni", y: "1910", h: "b/b4", f: "The_City_Rises_by_Umberto_Boccioni_1910.jpg", kind: "town", free: "old",
+        look: "A huge red horse charges through a building site while men strain to hold it. Everything is made of short streaks of color, so nothing stands still. Futurism: the speed and power of the new city.",
+        draw: "Draw something powerful in motion using short streaks of color." }] },
+    { n: 18, label: "Famous pictures: shape and color set free", pics: [
+      { t: "The Large Blue Horses", by: "Franz Marc", y: "1911", h: "d/d2", f: "Franz_Marc_005.jpg", kind: "animal", free: "old",
+        look: "Three blue horses curl together, their backs shaped like the red hills behind them. Marc gave colors meanings of his own: blue was calm and strong. The same curve repeats everywhere. Expressionism.",
+        draw: "Draw an animal in a color that shows what it is like inside." },
+      { t: "Portrait of Pablo Picasso", by: "Juan Gris", y: "1912", h: "1/18", f: "Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg", w: 960, kind: "portrait", free: "old",
+        look: "A portrait in the Cubist style of the painter who began it. The face and body are cut into flat, tilted pieces in cool blues, grays and browns. Find the palette in his hand.",
+        draw: "Draw a face broken into flat shapes, like pieces of glass." },
+      { t: "Squares with Concentric Circles", by: "Wassily Kandinsky", y: "1913", h: "9/98", f: "Vassily_Kandinsky%2C_1913_-_Color_Study%2C_Squares_with_Concentric_Circles.jpg", kind: "abstract", free: "old",
+        look: "Twelve squares, each holding rings of color. It was a small study of how colors change each other when they sit side by side. Kandinsky thought colors could work like music, with no subject at all.",
+        draw: "Draw rings of color inside a square. Try colors that seem to fight and colors that agree." },
+      { t: "Black Square", by: "Kazimir Malevich", y: "1915", h: "5/57", f: "Malevich.black-square.jpg", w: 960, kind: "abstract", free: "old",
+        look: "Just a black square on a white ground. Malevich wanted art with no subject at all, only pure shape and feeling. Look closely: the paint has cracked with age. Is it art? People still argue about it.",
+        draw: "Draw a picture using only one shape and one color. Where will you put it?" },
+      { t: "Senecio", by: "Paul Klee", y: "1922", h: "3/3f", f: "Paul_Klee%2C_1922%2C_Senecio%2C_oil_on_gauze%2C_40.3_%C3%97_37.4_cm%2C_Kunstmuseum_Basel.jpg", w: 960, kind: "portrait", free: "old",
+        look: "A face made from one circle, cut into flat patches of orange, pink, yellow and white, like a mask. One eyebrow is a triangle and one is a curve, so the face seems to wink. Klee loved the way children draw.",
+        draw: "Draw a face using only a circle, squares and triangles." },
+      { t: "Composition with Red, Blue and Yellow", by: "Piet Mondrian", y: "1930", h: "a/a4", f: "Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg", kind: "abstract", free: "old",
+        look: "Only straight black lines, white, and the three primary colors. Nothing sits in the middle, yet it feels balanced: the big red square is weighed against the small blue and yellow ones.",
+        draw: "Draw a grid of straight black lines. Color just three of the boxes." }] },
+    { n: 19, label: "Famous pictures: America in paint and photographs", pics: [
+      { t: "The Steerage", by: "Alfred Stieglitz", y: "1907", h: "e/ea", f: "Alfred_Stieglitz_-_The_Steerage_-_Google_Art_Project.jpg", w: 960, kind: "photo", v: "photo", free: "old",
+        look: "A photograph of travelers crowded onto two decks of a ship. Stieglitz saw the shapes first: the slanted walkway, the round straw hat, the ladder. He worked for years to have photographs seen as art.",
+        draw: "Draw a crowd. Plan the big shapes first, then add the people." },
+      { t: "Cliff Dwellers", by: "George Bellows", y: "1913", h: "d/dd", f: "Bellows_CliffDwellers.jpg", kind: "town", free: "old",
+        look: "A hot day on a crowded New York street: laundry lines, a streetcar and children everywhere. Bellows painted real city life, not pretty scenes. Light falls on the middle and shadow hides the edges.",
+        draw: "Draw a busy street. Put the brightest light in the middle." },
+      { t: "Power House Mechanic", by: "Lewis Hine", y: "1920", h: "6/60", f: "Lewis_Hine_Power_house_mechanic_working_on_steam_pump.jpg", w: 330, kind: "photo", v: "photo", free: "old",
+        look: "A worker bends to tighten a bolt on a huge machine. The curve of his back fits the curve of the steel. Hine posed it to honor working people. His earlier photographs helped end child labor.",
+        draw: "Draw someone at work with a tool. Let the shape of the body match the job." },
+      { t: "American Gothic", by: "Grant Wood", y: "1930", h: "c/cc", f: "Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg", kind: "portrait", free: "old",
+        look: "A farmer and his daughter stand stiffly before their Iowa farmhouse. The three prongs of his hay fork repeat in his overalls and in the window. Regionalism. Is it poking fun, or showing respect?",
+        draw: "Draw two people in front of their home. Repeat one shape three times in the picture." },
+      { t: "Migrant Mother", by: "Dorothea Lange", y: "1936", h: "5/54", f: "Lange-MigrantMother02.jpg", kind: "photo", v: "photo", free: "usgov",
+        look: "A mother and her children at a farm workers’ camp in California during the Great Depression. The children turn away and her hand touches her face. Made for the government, it moved people to send help.",
+        draw: "Draw a person’s face and one hand. Show what they feel without a smile or a frown." },
+      { t: "The Tetons and the Snake River", by: "Ansel Adams", y: "1942", h: "2/21", f: "Adams_The_Tetons_and_the_Snake_River.jpg", kind: "photo", v: "photo", free: "usgov",
+        look: "The river makes an S that leads your eye to the mountains. Adams used every value from pure black to pure white. He made it for the government, to show the national parks.",
+        draw: "Draw a river or a road that leads the eye to something far away. Use only pencil grays." }] },
+    // Artists whose pictures are NOT free to use yet (still under copyright): a question card each, and no picture. The notebook's Art page sends the child to look one up.
+    { n: 21, label: "Artists to know: the 1900s", pics: [], who: [
+      ["Which Spanish artist began Cubism and painted Guernica?", "Pablo Picasso"],
+      ["Which Surrealist painted melting clocks in The Persistence of Memory?", "Salvador Dalí"],
+      ["Which Mexican painter is known for self-portraits that show her pain and her country?", "Frida Kahlo"],
+      ["Which Mexican artist painted huge murals of workers and history?", "Diego Rivera"],
+      ["Which American painted giant close-up flowers and the New Mexico desert?", "Georgia O’Keeffe"],
+      ["Which American painted lonely city scenes such as Nighthawks?", "Edward Hopper"],
+      ["Who painted The Migration Series, sixty panels about Black families moving north?", "Jacob Lawrence"],
+      ["Which artist made collages of Black American life from cut paper and photographs?", "Romare Bearden"],
+      ["Which American made action paintings by dripping paint onto canvas on the floor?", "Jackson Pollock"],
+      ["Which painter is known for large soft rectangles of glowing color?", "Mark Rothko"],
+      ["Which Pop artist made prints of soup cans and movie stars?", "Andy Warhol"],
+      ["Which Pop artist painted giant comic-strip pictures made of dots?", "Roy Lichtenstein"],
+      ["Who invented the mobile, a sculpture that moves?", "Alexander Calder"],
+      ["Which Dutch artist drew impossible stairs and two hands drawing each other?", "M. C. Escher"],
+      ["Which American architect designed Fallingwater and the Guggenheim Museum?", "Frank Lloyd Wright"],
+      ["Who designed the Vietnam Veterans Memorial while still a college student?", "Maya Lin"]] });
+  // The stage 21 cards: [[question, artist], …]
+  function art78Know() { var out = []; ART_SETS.forEach(function (st) { if (st.n >= ART78_FROM && st.who) out = out.concat(st.who); }); return out; }
+  // ART78DATA_END
+  ART_KINDS.push("modern");
+  ART_KINDTEXT.abstract = "Something else: abstract art. It does not show a real thing.";
+  ART_KINDTEXT.photo = "Something else: a photograph.";
+  var art78AskText0 = artAskText;
+  artAskText = function (k, w) {
+    if (k !== "modern") return art78AskText0(k, w);
+    return (w.has.Mood && w.n % 2 === 0) ? "What mood does it give you? What in the picture makes that mood?" : "What style is it? What in the picture tells you so?";
+  };
+  var art78Week0 = artWeek;
+  artWeek = function (ctx, wn) {
+    var w = art78Week0(ctx, wn), items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], have = {};
+    items.forEach(function (it) {
+      if (!it || String(it.subject || "").trim() !== "Artists") return;
+      var p = String(it.prompt || "").trim(), learn = it.status === "introduction";
+      if (p && (have[p] == null || learn)) have[p] = learn;
+    });
+    var know = art78Know().filter(function (c) { return have[c[0]] != null; }).map(function (c) { return { q: c[0], a: c[1], learn: have[c[0]] }; });
+    if (!know.length) return w;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    if (!w) w = { n: n, pic: null, words: [], hunt: [], asks: [], draw: { text: "Draw anything you like. Then tell someone about it.", word: "" }, got: {}, has: {} };
+    var learning = know.filter(function (x) { return x.learn; });
+    w.look = learning[0] || know[n % know.length];
+    if (w.asks.length > 2) w.asks = w.asks.slice(-2);   // room for the Look it up box
+    return w;
+  };
+  function art78LookBox(w, write) {
+    var x = w.look, Q = 'font-size:15.5px;font-weight:800;color:var(--art-ink);', line = '<span class="art-line" style="flex:1 1 0;min-width:60px;height:28px;border-bottom:2px solid var(--art-dark);"></span>';
+    var row = function (inner) { return '    <div class="art78-row" style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">' + inner + '</div>\n'; };
+    var named = x.learn || !write;   // an artist still being learned is named; a learned one is asked for (where there are lines to write on)
+    return '  <div class="art78-look" style="flex-shrink:0;background:#fff;border:2px solid var(--art-light);border-radius:12px;padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px;">\n' +
+      '    <div style="font-size:15px;font-weight:800;color:var(--art-dark);">🔎 Look it up' + (named ? ' — <span class="art78-name" style="color:var(--art-ink);">' + artEsc(x.a) + '</span>' : '') + '</div>\n' +
+      '    <div class="art78-steps" style="font-size:13.5px;line-height:1.4;font-weight:600;color:var(--art-ink);background:var(--art-pale);border-radius:9px;padding:6px 12px;">This artist’s pictures are not old enough to be printed here. With a grown-up, find one in a library book or on a museum’s website. Look at it for one whole minute.</div>\n' +
+      (named ? '' : row('<span style="' + Q + '">' + artEsc(x.q) + '</span>' + (write ? line : ''))) +
+      (write ? row('<span style="' + Q + 'white-space:nowrap;">The picture I found:</span>' + line) + row('<span style="' + Q + 'white-space:nowrap;">What I noticed first:</span>' + line)
+        : row('<span style="font-size:15px;color:var(--art-dark);">●</span><span style="' + Q + '">Tell a grown-up what you noticed first.</span>')) +
+      '  </div>\n';
+  }
+  var art78Body0 = artBody;
+  artBody = function (w, vars, o) {
+    var h = art78Body0(w, vars, o), at = h.indexOf('  <div class="art-draw"');
+    if (!w.look || at < 0) return h;
+    return h.slice(0, at) + art78LookBox(w, !!(o && o.write)) + h.slice(at);
+  };
+  var art78Key0 = artKey;
+  artKey = function (w) {
+    var out = art78Key0(w);
+    if (w.look) out.splice(out.length - 1, 0, ["Look it up", w.look.a + ". The card asks: " + w.look.q + " These pictures are still under copyright, so none is printed. A library book or a big museum’s website works well. Look first yourself: some modern art is not for every age."]);
+    return out;
+  };
+  var art78Guide0 = artGuide;
+  artGuide = function (w) {
+    var g = art78Guide0(w);
+    return w.look ? [g[0], g[1] + " There is a Look it up box too: an artist to find in a book or on a museum’s website."] : g;
+  };
+  // NB_ART78_END
   // NB_ARTPATH_END
 
   // NB_MONEYPATH_START — 🪙 the weekly "Date in coins" page, from the child's own 🪙 Money Path cards (Andrew's ask 2026-12-18:

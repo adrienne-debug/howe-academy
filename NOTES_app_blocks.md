@@ -2178,6 +2178,33 @@ into `control_chain.js`, "2026-12-24u").
   (GRADEUNITS) reads those two today and pins its first-day card count, so that list is its own thread's to change.
 - Writes: none in the block. Not on the one-tap start buttons or the weekly unit feed (those threads own their lists).
 
+## ART78
+
+(New block, 2026-12-28, the last thing inside ARTPATH.) Adrienne 2026-12-28: 7th–8th grade notebooks done the way 3rd–4th and
+5th–6th were ("let's get that rolling"). Piece 17 of the 7th–8th build list: "New stages on the Art Path. 1900s art. Many
+pictures from then are not free to use, so the choice of pictures is limited". The check's finding: "Art ends at the 1800s".
+Test `test_art78.js`; fixture `test_fixtures/art78_out.js` (`out` and `nb` cut the two blocks by their marks; opted into
+`control_chain.js`, "2026-12-28"). `test_art_path.js` reads the tree through the fixture, so it still tests the path as built.
+
+- **Six stages, 16 to 21, in the path's own four decks** (no new deck, no new unit): 16 Modern art: new ways to see (18 Art
+  Words) · 17 Famous pictures: a new century (5) · 18 Famous pictures: shape and color set free (6) · 19 Famous pictures: America
+  in paint and photographs (6) · 20 Art since 1945 (16 Art Words) · 21 Artists to know: the 1900s (16 Artists cards, no picture).
+  84 new cards. **Nothing below stage 16 changes**: the rows are pushed onto ART_WORDS / ART_SETS (ART78DATA, the same text in
+  notebooks.js NB_ART78), so every old card keeps its name, back, stage and order number.
+- **Free to use, by a rule the test checks.** A picture row carries `free`: `"old"` = the maker died in 1955 or before AND the
+  picture was made in 1930 or before (15 pictures); `"usgov"` = made for the United States government (Migrant Mother, The
+  Tetons and the Snake River). Each file's page at Wikimedia Commons was read on 2026-12-28 and carries a public-domain tag;
+  each address was fetched. `v: "photo"` marks a photograph: its Artists card asks "Who took the photograph …?" (`_artWhoQ` is
+  wrapped; the older cards read as they did).
+- **Left out because they are not free to use**: every picture by Picasso, Dalí, Kahlo, Rivera, O’Keeffe, Hopper, Lawrence,
+  Bearden, Pollock, Rothko, Warhol, Lichtenstein, Calder, Escher, Frank Lloyd Wright and Maya Lin. They are Stage 21's
+  question cards with no picture; the notebook page sends the child to look one up. Also left out on purpose: The Kiss (Klimt)
+  and The Dream (Rousseau), free to use but not chosen for a family notebook.
+- **The record**: `STARTER_UNITS.art_path` is wrapped: the path's own record, then `starterVer` 2 and a longer description. A
+  family that has the path gets the stages through ＋ Add the new stages (STARTERUP). **The grade starts are not touched** (7th
+  and 8th still start at stage 12); the 7th–8th one-tap start is another block's.
+- Writes nothing.
+
 ## COLORSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I feel like Julian pretty much knows all his colors now. Think we need to move
