@@ -28122,6 +28122,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       txt = '<div style="position:absolute;left:0;width:816px;top:44px;text-align:center;line-height:1;font-family:\'Lilita One\',sans-serif;white-space:nowrap;"><div style="font-size:' + fit(d.name + "’s", 700, 134, 0.56) + 'px;color:' + (d.line ? '#fff' : p[0]) + ';-webkit-text-stroke:' + (d.line ? '5px ' + p[0] : '16px #fff') + ';paint-order:stroke fill;">' + nm + '</div><div style="font-size:' + fit(d.names.title, 660, 72, 0.52) + 'px;color:' + (d.line ? '#fff' : p[1]) + ';-webkit-text-stroke:' + (d.line ? '4px ' + p[1] : '13px #fff') + ';paint-order:stroke fill;margin-top:4px;">' + trlEsc(d.names.title) + '</div></div>' +
         '<div style="position:absolute;left:128px;top:792px;width:560px;background:#fff;border:6px solid ' + p[1] + ';border-radius:26px;padding:10px 20px 12px;text-align:center;font-family:Fredoka,sans-serif;color:' + p[0] + ';"><div style="font-size:34px;line-height:42px;font-weight:600;">Week ' + wk + '</div><div style="font-size:20px;line-height:26px;font-weight:500;">' + dates + (d.soft ? "" : ', with ' + trlEsc(d.buddy)) + '</div><div style="font-size:18px;line-height:28px;font-weight:500;margin-top:6px;">' + (d.line || d.lt && !d.soft ? "Color the pictures, and a star at the end of each day." : "Color a star at the end of each day.") + '</div><div style="display:flex;justify-content:center;gap:22px;margin-top:4px;">' + stars(p[5]) + '</div></div>';
     } else if (d.place) { var LC = trlPlaceCover(d, wk, dates); art = LC[0]; txt = LC[1];
+    } else if (d.fine) { var FC = trlFineCover(d, wk, dates, stars); art = FC[0]; txt = FC[1];
     } else if (d.poster) { var PC = trlPoCover(d, wk, dates, stars); art = PC[0]; txt = PC[1];
     } else if (d.look === "big") {
       var br = TRL_BRIGHT[d.color], ink = d.lt;
@@ -29168,6 +29169,106 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   TRL_CIB.dinosaurs = function () { return trlCiSun(484, 36, 14) + trlCiVolcano(700, 118, 0.34) + trlCiHill([[446, 120], [620, 110], [816, 118]], 240, 3) + trlCiPalm(784, 146, 0.52, 1) + trlCiLongNeck(456, 34, 0.35) + trlCiHill([[446, 180], [620, 176], [816, 178]], 240, 3) + trlCiTrike(638, 96, 0.35) + trlCiHatch(610, 182, 0.3) + trlCiFern(800, 190, 0.26); };
   TRL_CIB.trucks = function () { return trlCiSun(478, 32, 13) + trlCiCloud(740, 28, 0.36) + trlCiHill([[446, 124], [620, 112], [816, 120]], 240, 3) + trlCiSign(464, 146, 0.34) + trlCiDigger(686, 58, 0.345) + trlCiHill([[446, 148], [816, 148]], 240, 3) + trlPenAt(0, 0, 1).l("M446 188H816", 3).end() + trlCiDump(486, 82, 0.41) + trlCiCone(702, 184, 0.42) + trlCiCone(780, 184, 0.42); };
   TRL_CIB.robots = function () { return trlCiGear(480, 40, 20, 8, 6) + trlCiGear(780, 40, 22, 9, 4) + trlCiGear(512, 66, 13, 7, 14) + trlCiBolt(660, 26, 8) + trlPenAt(0, 0, 1).l("M446 162H816M446 169H816", 3).end() + trlCiBot(564, 58, 0.4) + trlCiBotB(664, 78, 0.46) + trlCiBotDog(762, 136, 0.4); };
+  // ── Color it yourself for 3rd to 6th ── a finer page, like a grown-up coloring book (Adrienne 2026-12-28: "Yes, older kids too"). Many small
+  // shapes to fill, patterns inside the shapes, real proportions, no smiling faces.
+  var TRL_FN = 0;
+  function trlFnIn(P, draw, w) {   // a closed shape with a pattern clipped inside it
+    var id = "trlFn" + (TRL_FN++), d = typeof P === "string" ? P : trlCv(P); return '<clipPath id="' + id + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="#fff" stroke="none"/><g clip-path="url(#' + id + ')">' + draw + '</g><path d="' + d + '" fill="none" stroke-width="' + ((w || 2.4) * TRL_CIW).toFixed(2) + '"/>';
+  }
+  function trlFnL(d, w) { return '<path d="' + (typeof d === "string" ? d : trlCv(d, 1)) + '" fill="none" stroke-width="' + ((w || 1.6) * TRL_CIW).toFixed(2) + '"/>'; }
+  function trlFnS(d, w) { return '<path d="' + (typeof d === "string" ? d : trlCv(d)) + '" fill="#fff" stroke-width="' + ((w || 1.9) * TRL_CIW).toFixed(2) + '"/>'; }
+  function trlFnO(x, y, r, w, ry) { return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + r + '" ry="' + (ry || r) + '" fill="#fff" stroke-width="' + ((w || 1.7) * TRL_CIW).toFixed(2) + '"/>'; }
+  function trlFnPetals(x, y, r0, r1, n, wd, off, w, vein) {   // a ring of petals
+    var s = "", i; for (i = 0; i < n; i++) { var a = (off || 0) + i * 6.28318 / n, c = Math.cos(a), e = Math.sin(a), T = function (u, v, k) { var q = [x + u * c - v * e, y + u * e + v * c]; if (k) q.push(1); return q; }, R = r1 - r0; s += trlFnS([T(r0, -wd * 0.25, 1), T(r0 + R * 0.45, -wd), T(r0 + R * 0.82, -wd * 0.72), T(r1, 0, 1), T(r0 + R * 0.82, wd * 0.72), T(r0 + R * 0.45, wd), T(r0, wd * 0.25, 1)], w); if (vein) s += trlFnL([T(r0 + R * 0.12, 0), T(r0 + R * 0.72, 0)], 1.2); if (vein > 1) s += trlFnL([T(r0 + R * 0.2, -wd * 0.34), T(r0 + R * 0.55, -wd * 0.42)], 1.1) + trlFnL([T(r0 + R * 0.2, wd * 0.34), T(r0 + R * 0.55, wd * 0.42)], 1.1); } return s;
+  }
+  function trlFnBloom(x, y, r, k) {   // three kinds of flower, seen from the front
+    var s = "", i; if (k === 1) { s = trlFnPetals(x, y, r * 0.3, r, 16, r * 0.17, 0, 1.8, 1) + trlFnPetals(x, y, r * 0.26, r * 0.74, 16, r * 0.13, 0.196, 1.7, 0); }
+    else if (k === 2) s = trlFnPetals(x, y, r * 0.15, r, 7, r * 0.40, 0.2, 1.9, 2) + trlFnPetals(x, y, r * 0.1, r * 0.62, 7, r * 0.24, 0.65, 1.8, 1);
+    else s = trlFnPetals(x, y, r * 0.5, r, 12, r * 0.22, 0, 1.9, 1) + trlFnPetals(x, y, r * 0.35, r * 0.78, 12, r * 0.17, 0.262, 1.8, 0) + trlFnPetals(x, y, r * 0.2, r * 0.54, 9, r * 0.14, 0.1, 1.7, 0);
+    s += trlFnO(x, y, r * 0.27, 1.9); for (i = 0; i < 7; i++) s += trlFnO(x + Math.cos(i * 0.8976) * r * 0.17, y + Math.sin(i * 0.8976) * r * 0.17, r * 0.055, 1.2); return s + trlFnO(x, y, r * 0.075, 1.3);
+  }
+  function trlFnLeaf(x, y, L, deg, wd, w) { var a = deg * Math.PI / 180, c = Math.cos(a), e = Math.sin(a), T = function (u, v, k) { var q = [x + u * c - v * e, y + u * e + v * c]; if (k) q.push(1); return q; }, s = trlFnS([T(0, 0, 1), T(L * 0.35, -wd), T(L * 0.72, -wd * 0.66), T(L, 0, 1), T(L * 0.72, wd * 0.66), T(L * 0.35, wd)], w || 1.9) + trlFnL([T(0, 0), T(L * 0.88, 0)], 1.4), i, n = Math.max(3, Math.round(L / 13)); for (i = 1; i < n; i++) { var u = L * i / n * 0.86, z = wd * Math.sin(Math.PI * Math.pow(i / n, 0.8)) * 0.80; s += trlFnL([T(u, 0), T(u + z * 0.75, -z)], 1.1) + trlFnL([T(u, 0), T(u + z * 0.75, z)], 1.1); } return s; }
+  function trlFnFern(P, n, L) {   // a stem through the points with a leaflet on both sides
+    var s = trlFnL(P, 2), i, a = P[0], b = P[P.length - 1], m = P[Math.floor(P.length / 2)]; for (i = n; i >= 1; i--) { var t = i / (n + 0.6), q = function (k) { return (1 - t) * (1 - t) * a[k] + 2 * t * (1 - t) * (2 * m[k] - (a[k] + b[k]) / 2) + t * t * b[k]; }, dx = 2 * (1 - t) * (2 * m[0] - (a[0] + b[0]) / 2 - a[0]) + 2 * t * (b[0] - (2 * m[0] - (a[0] + b[0]) / 2)), dy = 2 * (1 - t) * (2 * m[1] - (a[1] + b[1]) / 2 - a[1]) + 2 * t * (b[1] - (2 * m[1] - (a[1] + b[1]) / 2)), g = Math.atan2(dy, dx) * 57.2958, l = L * (1.05 - t * 0.62); [-1, 1].forEach(function (k) { var A = (g + k * 58) * Math.PI / 180, c = Math.cos(A), e = Math.sin(A), T = function (u, v, z) { var o = [q(0) + u * c - v * e, q(1) + u * e + v * c]; if (z) o.push(1); return o; }; s += trlFnS([T(0, 0, 1), T(l * 0.45, -l * 0.17), T(l, 0, 1), T(l * 0.45, l * 0.17)], 1.6); }); }
+    return s;
+  }
+  // a lock of mane: a ribbon along the points, [x, y, half width], with one of five patterns running down it
+  function trlFnLock(P, k, w) {
+    var d = trlCv(trlCiTube(P).map(function (q, i, A) { return i === 0 || i === P.length - 1 || i === P.length || i === A.length - 1 ? [q[0], q[1], 1] : [q[0], q[1]]; })), n = P.length, s = "", i, j, N = 40, C = [];
+    for (i = 0; i <= N; i++) { var t = i / N * (n - 1), a = Math.min(n - 2, Math.floor(t)), f = t - a, G = function (m) { var p0 = P[Math.max(0, a - 1)][m], p1 = P[a][m], p2 = P[a + 1][m], p3 = P[Math.min(n - 1, a + 2)][m]; return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); }; C.push([G(0), G(1), Math.max(0.5, G(2))]); }
+    var N2 = function (i) { var a = C[Math.max(0, i - 1)], b = C[Math.min(N, i + 1)], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / m, (b[0] - a[0]) / m]; }, off = function (i, u) { var q = N2(i); return [C[i][0] + q[0] * C[i][2] * u, C[i][1] + q[1] * C[i][2] * u]; }, run = function (u, a, b, w) { var o = []; for (var z = a; z <= b; z += 3) o.push(off(z, u)); return trlFnL(o, w || 1.4); };
+    if (k === 5) s += run(0, 1, 36);
+    if (k === 0) [-0.5, 0, 0.5].forEach(function (u, z) { s += run(u, 1 + z, 36 - z * 3); });
+    if (k === 1) { s += run(-0.62, 0, 39) + run(0.62, 0, 39); for (i = 2; i < 38; i += 2) { var r = C[i][2] * 0.40; if (r > 1.6) s += trlFnO(C[i][0], C[i][1], r.toFixed(1), 1.4); } }
+    if (k === 2) { s += run(0, 0, 38, 1.5); for (i = 2; i < 37; i += 2) { s += trlFnL([off(i, 0), off(Math.min(N, i + 2), 1)], 1.3) + trlFnL([off(i, 0), off(Math.min(N, i + 2), -1)], 1.3); } }
+    if (k === 3) { for (i = 1; i < 38; i += 3) { s += trlFnL([off(i, -1), off(Math.min(N, i + 2), 0), off(i, 1)], 1.4); } s += run(0.0, 0, 1); }
+    if (k === 4) { s += run(-0.3, 0, 37) + run(0.42, 0, 38); for (i = 2; i < 38; i += 2) s += trlFnL([off(i, 0.42), off(i, 1)], 1.2); }
+    return trlFnIn(d, s, w || 2.3);
+  }
+  function trlFnHorse(lite) {   // lite: the small one, plain locks and no collar   // a head in side view, facing right, wind in its mane
+    var h = trlCiHead(null, [448, 338], 50, 292), H = h, s = "", L = [], i, crest = [[444, 330], [424, 356], [402, 392], [383, 432], [366, 474], [351, 518], [338, 562], [326, 606], [314, 652], [302, 700]], K = [2, 0, 1, 4, 3, 0, 2, 1, 4, 0, 3, 2, 0, 1];
+    for (i = 13; i >= 0; i--) { var f = i / 13 * 8.6, j = Math.floor(f), t = f - j, x = crest[j][0] + (crest[j + 1][0] - crest[j][0]) * t + 4, y = crest[j][1] + (crest[j + 1][1] - crest[j][1]) * t, z = i / 13, D = 236 + 40 * Math.sin(z * 3.0) + (i % 3) * 16 - z * 24, up = 34 - z * 20 + (i % 2) * 12, m = 15.5 + (i % 2) * 2;
+      L.push([[[x, y, 5], [x - D * 0.20, y - 6 + z * 26, m * 0.95], [x - D * 0.44, y + 4 + z * 44, m * 1.12], [x - D * 0.68, y + 2 + z * 40, m], [x - D * 0.86, y - up * 0.5 + z * 26, m * 0.62], [x - D * 0.97, y - up * 1.35 + z * 14, m * 0.28], [x - D * 1.0, y - up * 2.0 + z * 6, 0.4]], lite ? [0, 5, 0][i % 3] : K[i]]); }
+    // neck
+    s += trlFnS([[436, 340, 1], [388, 420], [350, 520], [316, 630], [286, 740], [270, 820, 1], [560, 820, 1], [532, 742], [512, 660], [508, 590], [520, 540], [536, 512, 1]], 3) + trlFnL([[462, 540], [452, 620], [462, 700], [486, 790]], 1.6) + trlFnL([[496, 566], [488, 640], [502, 716], [524, 790]], 1.6) + trlFnL([[420, 600], [408, 690], [418, 800]], 1.5);
+    if (!lite) s += trlFnIn(trlCv([[308, 660, 1], [360, 706], [430, 716], [510, 664, 1], [514, 688, 1], [434, 744], [354, 732], [300, 688, 1]]), (function () { var o = "", i; for (i = 0; i <= 11; i++) { var t = i / 11, X = 306 + 206 * t, Y = 676 + 52 * Math.sin(Math.PI * Math.min(1, t * 1.02)) * 1.02; o += trlFnO(X, Y, 8.5, 1.5) + trlFnO(X, Y, 4, 1.2); } return o; })(), 2.2); for (i = 1; i < 10 && !lite; i++) { var tt = i / 10, X = 306 + 206 * tt, Y = 692 + 54 * Math.sin(Math.PI * tt); s += trlFnS([[X - 7, Y, 1], [X - 9, Y + 14], [X, Y + 30, 1], [X + 9, Y + 14], [X + 7, Y, 1]], 1.7) + trlFnO(X, Y + 12, 3.4, 1.2); }
+    // far ear, head
+    s += trlFnS([H(-0.02, 0.02, 1), H(-0.13, 0.12), H(-0.25, 0.12, 1), H(-0.17, 0.0), H(-0.05, -0.05, 1)], 2.6);
+    s += trlFnS(TRL_CIFACE.map(function (q) { return H(q[0], q[1], q[2]); }).concat([H(0.24, -0.44), H(0.06, -0.30), H(-0.06, -0.12)]), 3.2);
+    // face: brow, eye with lids, cheek, bone down the nose, nostril, mouth
+    s += trlFnL([H(0.20, -0.18), H(0.28, -0.06), H(0.40, -0.035), H(0.50, -0.07)], 1.8) + trlFnS([H(0.285, -0.175, 1), H(0.33, -0.095), H(0.40, -0.07), H(0.465, -0.115, 1), H(0.42, -0.175), H(0.35, -0.20)], 2.6) + '<g transform="translate(' + H(0.375, -0.128).join(" ") + ')"><ellipse rx="14" ry="15" fill="#2b2b34" stroke="none"/><circle cx="4" cy="-6" r="4" fill="#fff" stroke="none"/></g>' + trlFnL([H(0.275, -0.20), H(0.35, -0.235), H(0.44, -0.205), H(0.49, -0.13)], 1.6) + trlFnL([H(0.27, -0.155), H(0.32, -0.065), H(0.41, -0.045), H(0.485, -0.095)], 2.2);
+    s += trlFnL([H(0.52, -0.06), H(0.66, -0.05), H(0.80, -0.045)], 1.6) + trlFnL([H(0.50, -0.17), H(0.62, -0.19), H(0.74, -0.18)], 1.6) + trlFnL([H(0.30, -0.33), H(0.40, -0.40), H(0.50, -0.385), H(0.555, -0.30), H(0.53, -0.21)], 1.7) + trlFnS([H(0.90, -0.095), H(0.892, -0.06), H(0.918, -0.036), H(0.948, -0.05), H(0.935, -0.08)], 2.2) + trlFnL([H(0.86, -0.12), H(0.85, -0.04), H(0.90, 0.0)], 1.5) + trlFnL([H(1.032, -0.165), H(0.965, -0.185), H(0.89, -0.185), H(0.84, -0.155)], 2.4) + trlFnL([H(0.98, -0.235), H(0.90, -0.23), H(0.85, -0.245)], 1.5);
+    // bridle: bands of beads and a rosette
+    var band = function (a, b, wd, bulge) { var A = H(a[0], a[1]), B = H(b[0], b[1]), M = H((a[0] + b[0]) / 2 + bulge, (a[1] + b[1]) / 2), P = [[A[0], A[1], wd], [M[0], M[1], wd], [B[0], B[1], wd]], o = "", i, n = 9; for (i = 1; i < n; i++) { var t = i / n, q = function (k) { return (1 - t) * (1 - t) * A[k] + 2 * t * (1 - t) * (2 * M[k] - (A[k] + B[k]) / 2) + t * t * B[k]; }; o += trlFnO(q(0), q(1), wd * 0.52, 1.3); } return trlFnIn(trlCv(trlCiTube(P)), o, 2); };
+    if (!lite) s += band([0.62, -0.005], [0.66, -0.345], 8, 0.03) + band([0.05, 0.02], [0.15, -0.36], 8, 0.05) + band([0.15, -0.33], [0.64, -0.30], 7.5, 0.0); var Z = H(0.155, -0.345); if (!lite) s += trlFnPetals(Z[0], Z[1], 8, 25, 10, 6, 0, 1.7, 0) + trlFnO(Z[0], Z[1], 10, 1.7) + trlFnO(Z[0], Z[1], 4, 1.4); Z = H(0.65, -0.315); if (!lite) s += trlFnPetals(Z[0], Z[1], 6, 19, 8, 5, 0, 1.6, 0) + trlFnO(Z[0], Z[1], 7, 1.6);
+    L.forEach(function (q) { s += trlFnLock(q[0], q[1]); });
+    // the parting: a plait down the back of the neck, over the roots
+    s += trlFnLock(crest.map(function (q, i) { return [q[0] + 5, q[1], i ? 11.5 : 8]; }), 3, 2.4);
+    // near ear and forelock
+    s += trlFnS([H(0.03, -0.095, 1), H(-0.10, -0.12), H(-0.23, -0.03), H(-0.29, 0.075, 1), H(-0.17, 0.09), H(-0.05, 0.045), H(0.04, 0.0, 1)], 2.8) + trlFnS([H(-0.02, -0.07, 1), H(-0.12, -0.075), H(-0.23, 0.035, 1), H(-0.13, 0.05), H(-0.04, 0.01, 1)], 1.8) + trlFnL([H(-0.04, -0.04), H(-0.12, -0.02), H(-0.19, 0.025)], 1.3);
+    s += trlFnLock([H(0.0, -0.02).concat(10), H(0.10, 0.075).concat(13), H(0.22, 0.10).concat(11), H(0.32, 0.075).concat(7), H(0.38, 0.09).concat(1.5)], 0) + trlFnLock([H(0.01, -0.06).concat(9), H(0.10, 0.0).concat(12), H(0.20, 0.01).concat(9), H(0.29, -0.02).concat(4), H(0.32, -0.01).concat(1.2)], 2);
+    return s;
+  }
+  function trlFnHill(P, b, k) {   // a hill with a pattern: 0 furrows, 1 scales, 2 dots, 3 grass
+    var d = trlCv(P, 1) + "V" + b + "H" + P[0][0] + "Z", s = "", i, j, x, y, y0 = Math.min.apply(null, P.map(function (q) { return q[1]; }));
+    if (k === 0) for (i = 1; i < 9; i++) s += trlFnL(P.map(function (q) { return [q[0], q[1] + i * 13]; }), 1.3);
+    if (k === 1) for (j = 0; j < 9; j++) for (i = -1; i < 30; i++) { x = i * 30 + (j % 2) * 15; y = y0 + j * 14; s = trlFnS("M" + x + " " + y + "a15 15 0 0 0 30 0Z", 1.3) + trlFnL("M" + (x + 7) + " " + y + "a8 8 0 0 0 16 0", 1.0) + s; }
+    if (k === 2) for (j = 0; j < 9; j++) for (i = 0; i < 28; i++) s += trlFnO(i * 30 + (j % 2) * 15, y0 + 10 + j * 15, j % 2 ? 4 : 5.5, 1.3);
+    return trlFnIn(d, s, 2.4);
+  }
+  var TRL_CIX = {
+    horses: function () {
+      TRL_FN = 0; var s = "", i, sx = 612, sy = 404;
+      s += trlFnPetals(sx, sy, 96, 142, 28, 9, 0, 1.8, 1) + trlFnPetals(sx, sy, 90, 120, 28, 7.5, 0.112, 1.7, 0) + trlFnO(sx, sy, 92, 2.2) + trlFnO(sx, sy, 80, 1.7); for (i = 0; i < 26; i++) s += trlFnO(sx + Math.cos(i * 0.24166) * 86, sy + Math.sin(i * 0.24166) * 86, 3.4, 1.2); s += trlFnPetals(sx, sy, 26, 76, 16, 12, 0, 1.7, 1) + trlFnO(sx, sy, 28, 1.8) + trlFnPetals(sx, sy, 6, 24, 9, 5, 0, 1.5, 0) + trlFnO(sx, sy, 7, 1.5);
+      s += trlFnHill([[0, 598], [120, 566], [260, 590], [420, 560], [600, 584], [720, 548], [816, 566]], 1056, 0) + trlFnHill([[0, 672], [160, 650], [340, 676], [560, 640], [816, 664]], 1056, 1) + trlFnHill([[0, 752], [180, 736], [420, 756], [640, 728], [816, 744]], 1056, 2);
+      s += trlFnHorse();
+      s += trlFnHill([[0, 820], [200, 800], [420, 812], [640, 796], [816, 812]], 1056, 9);
+      // the garden in front
+      s += trlFnFern([[662, 850], [672, 750], [650, 668]], 9, 40) + trlFnFern([[566, 850], [574, 760], [556, 690]], 7, 34);
+      s += trlFnLeaf(690, 800, 74, -118, 16) + trlFnLeaf(716, 806, 66, -52, 15) + trlFnLeaf(250, 800, 64, -140, 14) + trlFnLeaf(300, 806, 62, -42, 14) + trlFnLeaf(470, 800, 60, -138, 13) + trlFnLeaf(530, 806, 60, -46, 13);
+      s += trlFnBloom(716, 752, 52, 1) + trlFnBloom(610, 772, 40, 2) + trlFnBloom(270, 766, 46, 3) + trlFnBloom(168, 778, 36, 2) + trlFnBloom(372, 782, 34, 1) + trlFnBloom(494, 776, 38, 3);
+      s += trlFnFern([[60, 1030], [44, 930], [62, 830]], 11, 30) + trlFnLeaf(84, 900, 62, -98, 14) + trlFnBloom(80, 838, 44, 1) + trlFnBloom(74, 942, 38, 3) + trlFnLeaf(96, 1010, 50, -30, 12) + trlFnBloom(74, 1012, 28, 2) + trlFnFern([[752, 1030], [768, 940], [752, 850]], 10, 30) + trlFnBloom(744, 862, 42, 3) + trlFnBloom(742, 962, 40, 2) + trlFnLeaf(738, 1024, 46, -20, 11) + trlFnBloom(722, 1018, 24, 1);
+      return s;
+    }
+  };
+  function trlFnPage(k) { return '<g stroke="#2b2b34" stroke-linejoin="round" stroke-linecap="round">' + TRL_CIX[k]() + '</g>'; }
+  var TRL_CIXB = {   // across the top of a day: 816 by 150, the left side empty for the name
+    horses: function () {
+      var s = "", W = TRL_CIW, i; TRL_CIW = 1.02; s = trlFnHill([[430, 128], [520, 118], [640, 126], [816, 112]], 240, 0) + trlFnPetals(712, 52, 30, 44, 20, 4, 0, 1.5, 0) + trlFnO(712, 52, 29, 1.6) + trlFnPetals(712, 52, 8, 24, 12, 4.5, 0, 1.5, 0) + trlFnO(712, 52, 8, 1.5); TRL_CIW = 2.7;
+      s += '<g transform="translate(478 -92) scale(0.372)">' + trlFnHorse(1) + '</g>'; TRL_CIW = 0.95; s += trlFnHill([[430, 146], [560, 138], [700, 143], [816, 136]], 240, 9);
+      [[468, 134, 15, 1], [504, 140, 12, 3], [548, 136, 14, 2], [690, 138, 13, 3], [730, 134, 16, 1], [772, 138, 13, 2], [802, 132, 13, 3]].forEach(function (f) { s += trlFnPetals(f[0], f[1], f[2] * 0.3, f[2], f[3] === 1 ? 12 : f[3] === 2 ? 7 : 10, f[2] * (f[3] === 2 ? 0.38 : 0.22), 0.2, 1.5, 0) + (f[3] === 3 ? trlFnPetals(f[0], f[1], f[2] * 0.2, f[2] * 0.62, 8, f[2] * 0.17, 0, 1.4, 0) : "") + trlFnO(f[0], f[1], f[2] * 0.28, 1.5); }); TRL_CIW = W; return s;
+    }
+  };
+  function trlFineOn(d) {
+    var k = d.fav.key || d.fav.art; if (d.look !== "big" || !TRL_CIX[k]) return; d.fine = k; d.line = 1; d.lt = true; d.p = ["#3d3d47", "#5c5c68", "#a9a9b4", "#ffffff", "#ffffff", "#5c5c68", "#ffffff"];
+    var band = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1632" height="300" viewBox="0 0 816 150"><g stroke="#2b2b34" stroke-linejoin="round" stroke-linecap="round">' + TRL_CIXB[k]() + '</g></svg>').replace(/'/g, "%27"); d.fav = Object.assign({}, d.fav); d.fav.night = 0;
+    d.fav.band = function () { return '<rect width="816" height="150" fill="#fff"/><image href="' + band + '" width="816" height="150"/>'; }; d.fav.scene = function () { return '<rect width="816" height="1056" fill="#fff"/>' + TRL_H + '<image href="' + band + '" width="816" height="150"/>'; }; trlHollow(d);
+  }
+  function trlFineCover(d, wk, dates, stars) {
+    var K = "#2b2b34", fit = trlFitPx, T = "Oswald,'Barlow Condensed',sans-serif", art = '<rect width="816" height="1056" fill="#fff"/><defs><clipPath id="trlFnC"><rect x="24" y="24" width="768" height="1008"/></clipPath></defs><g clip-path="url(#trlFnC)">' + trlFnPage(d.fine) + '</g><rect x="24" y="24" width="768" height="1008" fill="none" stroke="' + K + '" stroke-width="3"/><rect x="33" y="33" width="750" height="990" fill="none" stroke="' + K + '" stroke-width="1.200"/>';
+    return [art, '<div style="position:absolute;left:0;width:816px;top:48px;text-align:center;font-family:' + T + ';font-weight:700;text-transform:uppercase;white-space:nowrap;"><div style="font-size:' + fit(d.name + "’s", 640, 112, 0.54) + 'px;line-height:1.12;letter-spacing:6px;color:#fff;-webkit-text-stroke:4px ' + K + ';paint-order:stroke fill;">' + trlPoss(d.name) + '</div><div style="font-size:' + fit(d.names.title, 620, 50, 0.6) + 'px;line-height:1.2;letter-spacing:8px;color:#fff;-webkit-text-stroke:3px ' + K + ';paint-order:stroke fill;">' + trlEsc(d.names.title) + '</div></div>' +
+      '<div style="position:absolute;left:128px;top:792px;width:560px;height:208px;box-sizing:border-box;background:#fff;border:3px solid ' + K + ';outline:1.200px solid ' + K + ';outline-offset:-10px;padding:22px 30px 0;font-family:Barlow,sans-serif;color:' + K + ';"><div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:32px;line-height:38px;font-weight:700;">Week ' + wk + '</span><span style="font-size:18px;">' + dates + '</span></div><div style="display:flex;align-items:flex-end;gap:8px;font-size:18px;line-height:24px;font-weight:600;margin-top:4px;white-space:nowrap;">My word for the week<span style="flex:1;height:28px;border-bottom:1.800px solid ' + K + ';"></span></div><div style="display:flex;justify-content:center;gap:26px;margin-top:12px;">' + stars("#5c5c68") + '</div></div>'];
+  }
   function trlPage(label, pg, d, ctx) {
     var open = trlOpen(pg), parts = trlSplit(trlInner(pg)), at = -1; parts.forEach(function (x, i) { if (at < 0 && /^<div class="body/.test(x)) at = i; });
     if (at < 0) return pg;
@@ -29295,7 +29396,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     TRL_HORSE_IS = a.pose || "gallop"; TRL_NEW = a.fresh ? { dogs: 1, kittens: 1, fantasy: 1 } : {}; /*SAMPLE*/
     var d = { design: ds, skin: skin, look: look, cute: cute, fav: F, color: color, name: name.charAt(0).toUpperCase() + name.slice(1), buddy: String(a.buddy || "").trim().slice(0, 14) || F.buddy || "", p: p, ink: !(a.full && trlDeep(look, ds)) && TRL_HEAVY.indexOf(ds) >= 0, lt: !(a.full && trlDeep(look, ds)), grade: sp ? "k" : gr, young: !!young, pk: !!sp, sp: sp, S: sp ? { ty: 18, sm: 15, line: 62, gap: 38 } : TRL_SIZE[gr], tone: look === "little" ? 0 : Math.max(0, Math.min(2, +a.tone || 0)), names: names, days: trlDays(ctx), extra: [], n: parseInt(String(ctx.weekNum || "").replace(/\D+/g, ""), 10) || 0 };
     if (!cute) { F.title = TRL_BRIGHT[color] || p[3]; F.scene = function () { return '<rect width="816" height="1056" fill="' + p[4] + '"/>' + TRL_H + trlBigBand(d, 186); }; F.band = function () { return trlBigBand(d, 150); }; }
-    if (a.art === "soft") trlSoftOn(d); if (a.art === "line") trlLineOn(d); if (a.art === "poster") trlPosterOn(d); if (a.art === "travel") trlTravelOn(d); if (a.art === "ink") trlInkOn(d);
+    if (a.art === "soft") trlSoftOn(d); if (a.art === "line") { if (d.look === "big") trlFineOn(d); else trlLineOn(d); } if (a.art === "poster") trlPosterOn(d); if (a.art === "travel") trlTravelOn(d); if (a.art === "ink") trlInkOn(d);
     return d;
   }
   // can this child's notebook wear a design at all? (a ready-made one can; a child's own notebook and the plain starter can't)
