@@ -19919,16 +19919,22 @@ function pcAddTo(job){ const e=(hhAdd.start!==undefined&&typeof document!=="unde
 // same write). Everything through DONEON's own one update and its ↩ Undo; ?dryrun=1 writes nothing.
 let _ldM={S:null,m:null}, ldId="";
 function ldPet(j){ try{ if(!j||j.status==="retired"||hhIsOnce(j)||hhIsProject(j)||j.who==="grab") return false; if(j.area==="animals") return true; const A=anList(), s=[j.animal].concat(Object.keys((j.animals&&typeof j.animals==="object")?j.animals:{})); return hhIsHouse(j)&&s.some(function(a){ return !!a&&!!A[a]; }); }catch(e){ return false; } }
-// the Click-off Log by child and words: {"kid|label": [{iso, at, act}]}
+// the Click-off Log by child and words: {"kid|label": [{iso, at, act, slot}]}
 function ldLog(){ const S=hhLogState(); if(_ldM.S===S) return _ldM.m; const m={};
-  Object.keys(S.state||{}).forEach(function(k){ const p=k.split("|"), x=S.state[k]; if(x.act!=="on") return; const q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:x.at||0,act:"on"}); });
-  Object.keys(S.miss||{}).forEach(function(k){ const p=k.split("|"), q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:0,act:"miss"}); });
+  Object.keys(S.state||{}).forEach(function(k){ const p=k.split("|"), x=S.state[k]; if(x.act!=="on") return; const q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:x.at||0,act:"on",slot:p[1]}); });
+  Object.keys(S.miss||{}).forEach(function(k){ const p=k.split("|"), q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:0,act:"miss",slot:p[1]}); });
   _ldM={S:S,m:m}; return m; }
+// Two jobs can carry the same words (let the dog out: morning, afternoon, evening; or one each for two children). The log knows a tick by its
+// words, so each tick goes to the one it fits best: the time of day first, then whose list. {ids of the others}, and does this tick fit id?
+function ldTwins(id){ const J=hhJobs(), n=_hhNorm((J[id]||{}).label||""); return n?Object.keys(J).filter(function(x){ return x!==id&&J[x]&&J[x].status!=="retired"&&_hhNorm(J[x].label||"")===n; }):[]; }
+function ldFits(id,T,k,slot){ const J=hhJobs(), g=function(x){ return (J[x].slot===slot?2:0)+(J[x].who===k?1:0); }, m=g(id); return !T.some(function(x){ return g(x)>m; }); }
+function ldWhich(id){ const J=hhJobs(), j=J[id], T=ldTwins(id); if(!j||!T.length) return ""; const S={morning:"Morning",afternoon:"Afternoon",evening:"Evening",chores:"Chore time"}[j.slot];
+  if(S&&!T.some(function(x){ return J[x].slot===j.slot; })) return S; return j.who&&!T.some(function(x){ return J[x].who===j.who; })?hhWhoName(j.who)+"\u2019s":""; }
 // Every day it was done or missed, newest first: [{iso, who, at, miss, told}]
 function ldHist(id){ const j=hhJobs()[id], D={}, X={}; if(!j) return []; const t=_hhIsoLocal(Date.now()), told=(j.told&&typeof j.told==="object")?j.told:{};
   const put=function(iso,who,at){ if(!csIso(iso)||iso>t) return; const o=D[iso]; if(!o||(at&&(!o.at||at>o.at))) D[iso]={iso:iso,who:who||(o&&o.who)||"",at:at||0}; };
   Object.keys(houseDayData||{}).forEach(function(d){ const r=houseDayData[d]||{}, x=r.done&&r.done[id], m=r.miss&&r.miss[id]; if(x&&!csIso(x.on)) put(d,x.by&&told[d]?told[d]:x.who,x.at||0); if(m&&csIso(m.since)&&!m.nobody) X[m.since]=m.who||""; });
-  const L=ldLog(), n=_hhNorm(j.label||""); ROSTER.forEach(function(k){ (L[k+"|"+n]||[]).forEach(function(e){ if(e.act==="miss"){ if(X[e.iso]===undefined) X[e.iso]=k; } else put(e.iso,k,e.at); }); });
+  const L=ldLog(), n=_hhNorm(j.label||""), T=ldTwins(id); ROSTER.forEach(function(k){ (L[k+"|"+n]||[]).forEach(function(e){ if(T.length&&!ldFits(id,T,k,e.slot)) return; if(e.act==="miss"){ if(X[e.iso]===undefined) X[e.iso]=k; } else put(e.iso,k,e.at); }); });
   [["mom",typeof momdayData!=="undefined"?momdayData:{}],["dad",typeof daddayData!=="undefined"?daddayData:{}]].forEach(function(z){ if(j.who!==z[0]) return; const key=(j.src&&j.src.id)||id; Object.keys(z[1]||{}).forEach(function(d){ const v=((z[1][d]||{}).chores||{})[key]; if(v) put(d,z[0],typeof v==="number"?v:0); }); });
   Object.keys(told).forEach(function(d){ if(csIso(d)&&d<=t){ const o=D[d]; D[d]={iso:d,who:told[d],at:(o&&o.who===told[d])?o.at:0,told:1}; } });
   if(csIso(j.lastDone)&&!D[j.lastDone]) put(j.lastDone,j.lastBy||"",0);
@@ -19941,14 +19947,14 @@ function ldDay(iso,long){ const t=_hhIsoLocal(Date.now()), g=HouseEng.dnum(t)-Ho
 function ldLast(id){ return ldHist(id).find(function(x){ return !x.miss; })||null; }
 function ldTxt(id){ const x=ldLast(id); return x?"Last done: "+ldDay(x.iso)+(x.at?" "+ldTime(x.at):"")+(x.who?", "+hhWhoName(x.who):""):"Not checked off yet"; }
 // The line under a pet job. A tap opens its history and nothing else (it never ticks the row).
-function ldLineHTML(id){ const j=hhJobs()[id]; if(!ldPet(j)) return ""; return '<button onclick="event.stopPropagation();ldOpen(\''+id+'\')" title="See when it was done" style="display:block;border:none;background:none;padding:4px 0 3px;margin:0;font-size:11.5px;font-weight:600;color:#0e7490;text-align:left;cursor:pointer;text-decoration:none;font-family:\'DM Sans\',sans-serif">🕘 '+esc(ldTxt(id))+' ›</button>'; }
+function ldLineHTML(id){ const j=hhJobs()[id]; if(!ldPet(j)) return ""; return '<button onclick="event.stopPropagation();ldOpen(\''+id+'\')" title="See when it was done" style="display:block;border:none;background:none;padding:4px 0 3px;margin:0;font-size:11.5px;font-weight:600;color:#0e7490;text-align:left;cursor:pointer;text-decoration:none;font-family:\'DM Sans\',sans-serif">🕘 '+esc((function(w,x){ return w?w+", "+x.charAt(0).toLowerCase()+x.slice(1):x; })(ldWhich(id),ldTxt(id)))+' ›</button>'; }
 // ── the history ──
 function ldOpen(id){ if(!hhJobs()[id]) return; ldId=id; ldDraw(); }
 function ldClose(){ ldId=""; ldDraw(); }
 function ldDraw(){ try{ if(typeof document==="undefined") return; keepScroll("#ld-pop>div",function(){ const o=document.getElementById("ld-pop"); if(o) o.remove(); if(ldId) document.body.insertAdjacentHTML("beforeend",ldHTML()); }); }catch(e){} }
 function ldHTML(){ const id=ldId, j=hhJobs()[id]; if(!j) return ""; const H=ldHist(id), S=H.slice(0,30), miss=S.filter(function(x){ return x.miss; }).length;
   let h='<div id="ld-pop" onclick="if(event.target===this)ldClose()" style="position:fixed;inset:0;z-index:10055;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:14px;max-width:380px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-family:\'DM Sans\',sans-serif">'
-    +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:15px;font-weight:800">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div><div style="font-size:12px;color:#475569;margin-top:2px">'+esc(((typeof pcCadTxt==="function"&&pcCadTxt(id))||cadLabel(j.cad||"daily")))+(miss?' · '+miss+' missed below':'')+'</div></div><button onclick="ldClose()" aria-label="Close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#64748b">✕</button></div>';
+    +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:15px;font-weight:800">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div><div style="font-size:12px;color:#475569;margin-top:2px">'+esc((ldWhich(id)?ldWhich(id)+" · ":"")+((typeof pcCadTxt==="function"&&pcCadTxt(id))||cadLabel(j.cad||"daily")))+(miss?' · '+miss+' missed below':'')+'</div></div><button onclick="ldClose()" aria-label="Close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#64748b">✕</button></div>';
   h+=S.length?'<div style="margin-top:8px">'+S.map(function(x){ return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13px'+(x.miss?';color:#b45309':'')+'"><span style="width:18px;text-align:center;font-weight:800">'+(x.miss?'✕':'✓')+'</span><span style="flex:1;font-weight:700">'+ldDay(x.iso,true).replace(/^./,function(c){ return c.toUpperCase(); })+'</span><span style="color:#475569">'+(x.miss?'missed':x.at?ldTime(x.at):x.told?'marked later':'')+'</span><span style="min-width:62px;text-align:right;font-weight:800'+(x.who?';color:'+((typeof KID_COLOR!=="undefined"&&KID_COLOR[x.who])||(x.who==="mom"?"#6B4C93":"#2C5F8A")):'')+'">'+esc(x.who?hhWhoName(x.who):'')+'</span></div>'; }).join('')+'</div>'
     :'<div style="font-size:13px;color:#475569;padding:10px 0">Not checked off yet.</div>';
   return h+'<div style="font-size:11px;color:#6b7280;margin-top:8px">The last 8 weeks. A check-off shows whose list it was ticked on.</div>'
@@ -20508,10 +20514,10 @@ function _fsRows(kid,dn){ const o=[], J=hhJobs(), was=_fsIn; _fsIn=true; try{ SL
 function fsFit(kid,iso,rows){ const lim=hhBudget(kid,iso), H={}; if(!(lim>0)) return H; let left=lim; const R=rows.filter(function(x){ return x.hm>0; }), rk=function(x){ return x.keep?0:(x.st.cad||"daily")==="daily"?1:2; };
   R.map(function(x,n){ return [rk(x),n,x]; }).sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; }).forEach(function(e){ const x=e[2]; if(e[0]===0||x.hm<=left) left-=x.hm; else H[x.s+"|"+x.i]=1; }); return H; }
 function fsOff(kid,dn,iso){ const k=kid+"|"+dn, m=_fsM[k], J=hhJobs(), r=fsRec(); if(m&&Date.now()-m.t<3000&&Date.now()>=m.t&&m.c===routineCfg2&&m.J===J&&m.r===r&&m.w===wavedData&&m.iso===iso) return m.v;
-  const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return (x.keep||!(x.late>0))&&!_fsBack(r,_fsKey(x.id,x.s,x.i,kid)); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
+  const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return (x.keep||!(x.late>0))&&!_fsBack(r,_fsKey(x.id,x.s,x.i,kid),iso); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
 // The stored day's inputs: no let-go turn carried, an every-N chore's let-go turn counted as its last one, a let-go 🌅 row no longer holding its chore.
 function fsHdOv(o,iso,old){ const r=fsRec(), J=hhJobs(), n=HouseEng.dnum(iso), R=(o.missed&&o.missed.roll)||{}, day0=houseDayData[iso]||{};
-  o.carry=(o.carry||[]).filter(function(c){ return !(c.since<iso&&c.since<=r.until&&!fsKeep(J[c.id],c.id)&&!_fsBack(r,c.id)); });
+  o.carry=(o.carry||[]).filter(function(c){ return !(c.since<iso&&c.since<=r.until&&!fsKeep(J[c.id],c.id)&&!_fsBack(r,c.id,iso)); }); if(r.back) fsDayCarry(r,o,iso,J);   // FSDAY
   Object.keys(J).forEach(function(id){ const j=J[id], m=/^(\d+)d$/.exec(j.cad||""), N=R[id]||(m?+m[1]:j.cad==="2w"?14:0), l=o.lastDone[id]||j.lastDone||o.on; if(!(N>0)||!/^\d{4}-\d{2}-\d{2}$/.test(l||"")||fsKeep(j,id)) return;
     const b=HouseEng.dnum(l), k=Math.floor((n-b)/N), at=b+k*N; if(k>=1&&at<n&&HouseEng.isoOf(at)<=r.until) o.lastDone[id]=HouseEng.isoOf(at); });
   Object.keys(amCarry||{}).forEach(function(k){ const M=amCarry[k]||{}; Object.keys(M).forEach(function(c){ const it=M[c]; if(it&&it.house&&old(it)&&hdManaged(J[it.house])&&!((day0.skip||{})[it.house])) delete o.skip[it.house]; }); });
@@ -20534,7 +20540,8 @@ function _fsSet(rec){ householdData.meta=Object.assign({},householdData.meta); i
   const t=_amToday(), done=function(){ _fsBusy=false; _amRedraw(); }; if(!hdLive(t)){ done(); return Promise.resolve(); }
   return haLazyLoad("house").then(function(){ _fsLight=!!rec; try{ if(typeof hdRelay==="function") hdRelay(t); }finally{ _fsLight=false; } done(); },done); }   // the plan is on: today is handed out again
 function fsGo(){ if(!momHere()||_fsBusy) return null; const c=fsCount(), n=c.plan?c.late:c.go, t=_amToday(), p=(householdData.meta||{}).freshStart, rec={from:t,until:_fsAdd(t,FS_DAYS-1),at:Date.now(),by:"mom",n:n}, names=fsNames(p); _fsBusy=true; if(Object.keys(names).length) rec.rows=names;
-  if(p&&typeof p==="object"&&p.from&&p.from!==t){ rec.was={from:p.from,until:p.until||"",at:p.at||0,by:p.by||"mom"}; ["n","rows","back","hide"].forEach(function(k){ if(p[k]) rec.was[k]=p[k]; }); }
+  if(p&&typeof p==="object"&&p.from&&p.from!==t){ rec.was={from:p.from,until:p.until||"",at:p.at||0,by:p.by||"mom"}; ["n","rows","back","hide"].forEach(function(k){ if(p[k]) rec.was[k]=p[k]; });
+    Object.keys(p.back||{}).forEach(function(k){ if(p.back[k]>t&&names[k]) (rec.back=rec.back||{})[k]=p.back[k]; }); }   // FSDAY: a day picked before this tap still holds
   if(typeof mwToast==="function") mwToast("🌱 Fresh start: "+n+" chore"+(n===1?"":"s")+" taken off today"); return _fsSet(rec); }
 function fsUndo(){ const r=fsRec(); if(!momHere()||_fsBusy||!r) return null; _fsBusy=true; if(typeof mwToast==="function") mwToast("↩ The old chores are back"); return _fsSet(r.was||null); }
 function fsCardHTML(){ try{ if(!momHere()||typeof ROSTER==="undefined"||!ROSTER.length) return ""; const r=fsRec(), t=_amToday(), B=function(fn,tx,main){ return '<button onclick="'+fn+'" style="min-height:44px;padding:9px 16px;border-radius:10px;border:'+(main?'none;background:#15803d;color:#fff':'1.5px solid #cbd5e1;background:#fff;color:#475569')+';font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+tx+'</button>'; };
@@ -20556,7 +20563,8 @@ function fsCardHTML(){ try{ if(!momHere()||typeof ROSTER==="undefined"||!ROSTER.
 //  • A fresh start made before this list has no rows: the same check-offs name what was waiting then, while they are still here.
 let _fsOpen=false;
 const _FS_DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-function _fsBack(r,key){ const b=r&&r.back&&r.back[key]; return typeof b==="string"?b:""; }
+function _fsBack(r,key,iso){ const b=_fsBackAt(r,key); return b&&b<=(iso||_amToday())?b:""; }   // FSDAY: put back by that day (a day still ahead is not back yet)
+function _fsBackAt(r,key){ const b=r&&r.back&&r.back[key]; return typeof b==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(b)?b:""; }
 function _fsKey(id,slot,i,kid){ return id||(slot+"-"+i+"-"+kid); }
 function _fsEvery(st){ const c=(st&&st.cad)||"daily"; return /^\d+d$/.test(c)?Math.max(1,parseInt(c,10)):c==="2w"?14:0; }
 // Is this row's own day `iso`? (the lists' rule for an every-N chore: the date itself; its week of 4, start and end days count)
@@ -20597,27 +20605,54 @@ function fsSkipped(){ const r=fsRec(); if(!r) return []; const t=_amToday(), J=h
       for(let d=t;d>=lo;d=_fsAdd(d,-1)){ if(!fsDay(st,d)) continue; const m=M[d]; if(!m||d>r.until||rtWaved(slot,kid,m[1],i,m[0])||(d<t&&_lsOff(slot,kid,d))) break; if(d===t){ if(!H[slot+"|"+i]) break; }
         else if(d<r.from&&HouseEng.dnum(r.from)-HouseEng.dnum(d)>rtWaitDays(st)) break;
         add({key:_fsKey(id,slot,i,kid),id:id,kid:kid,s:slot,i:i,st:st,label:st.label,emoji:st.emoji,due:d}); break; } }); }); });
-  return Object.keys(E).map(function(k){ const e=E[k], b=_fsBack(r,k); e.on=!!b&&b>=e.due&&(!P||e.am||!!(P.plan||{})[e.id]||!!(P.wait||{})[e.id]); e.old=!P&&!e.am&&!!b&&b>=e.due&&t>_fsAdd(b,FS_DAYS-1); e.next=e.am?"":fsNext(e,e.due); return e; }).filter(function(e){ return !e.old&&!(e.next&&e.next<=t)&&!_fsDid(e,M); })
+  return Object.keys(E).map(function(k){ const e=E[k], b=_fsBack(r,k), at=_fsBackAt(r,k); e.at=at>t?at:""; e.pick=!e.am&&(!P||(!!e.id&&hdManaged(e.st))); e.on=!!b&&b>=e.due&&(!P||e.am||!!(P.plan||{})[e.id]||!!(P.wait||{})[e.id]); e.old=!P&&!e.am&&!!b&&b>=e.due&&t>_fsAdd(b,FS_DAYS-1); e.next=e.am?"":fsNext(e,e.due); return e; }).filter(function(e){ return !e.old&&!(e.next&&e.next<=t)&&!_fsDid(e,M); })
     .sort(function(a,b){ return (ROSTER.indexOf(a.kid)+99)%99-(ROSTER.indexOf(b.kid)+99)%99||(a.due<b.due?-1:a.due>b.due?1:0)||(a.key<b.key?-1:1); }); }
 // The lists with the plan off: a chore put back is due each day from then until it is ticked or its own next day comes, 7 days at most (the check-offs both devices hold).
 function fsBackRows(r,slot,kid,a,iso){ const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[]; let M=null, any=false;
-  const o=a.map(function(st,i){ if(!st||st.cad==="none") return st; const b=_fsBack(r,_fsKey((raw[i]&&raw[i]._hh)||"",slot,i,kid)); if(!b||iso<b||iso>_fsAdd(b,FS_DAYS-1)) return st; if(!M){ M=_fsDays(); if(!M[b]&&typeof _loadPrevSl==="function") _loadPrevSl(); }
+  const o=a.map(function(st,i){ if(!st||st.cad==="none") return st; const b=_fsBackAt(r,_fsKey((raw[i]&&raw[i]._hh)||"",slot,i,kid)); if(!b||iso<b||iso>_fsAdd(b,FS_DAYS-1)) return st; if(!M){ M=_fsDays(); if(!M[b]&&typeof _loadPrevSl==="function") _loadPrevSl(); }
     for(let d=b;d<iso;d=_fsAdd(d,1)) if((d>b&&fsDay(st,d))||_fsTick(M,slot,kid,i,d)) return st; if(iso>b&&fsDay(st,iso)) return st; any=true;
     const n=Object.assign({},st,{cad:"wk:"+_hhDow(iso),fsBack:1}); ["cycW","cycN","cycStart"].forEach(function(k){ delete n[k]; }); if(st._hh) Object.defineProperty(n,"_hh",{value:st._hh,enumerable:false,configurable:true,writable:true}); return n; });
   return any?o:a; }
-function fsPut(key,on){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e||e.on===!!on) return null;
+function fsPut(key,on){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e||(e.on===!!on&&!(e.at&&!on))) return null; if(!on&&e.at) return fsPutOn(key,""); _fsDayOpen="";
   const upd={}, q=hdLive(t), id=e.id; householdData.meta=Object.assign({},householdData.meta); const n=householdData.meta.freshStart=Object.assign({},r,{back:Object.assign({},r.back)}); if(on) n.back[key]=t; else delete n.back[key]; upd["household/meta/freshStart/back/"+key]=on?t:null;
   if(q&&id&&!e.am){ const P="houseDay/"+t+"/"; q.plan=Object.assign({},q.plan); if(on){ const mx=Object.keys(q.plan).reduce(function(a,x){ return q.plan[x].who===e.kid?Math.max(a,(q.plan[x].order||0)+1):a; },0); upd[P+"plan/"+id]=q.plan[id]={who:e.kid,mins:hhMinutesOf(e.st),order:mx,why:"put back",late:0,k:_fsEvery(e.st)?"every":"set",since:t}; ["over","wait"].forEach(function(w){ if((q[w]||{})[id]){ q[w]=Object.assign({},q[w]); delete q[w][id]; upd[P+w+"/"+id]=null; } }); }
     else { delete q.plan[id]; upd[P+"plan/"+id]=null; } }
   if(_hhWrite()) db.ref().update(upd); _hdM={}; _fsM={}; householdOnValue(householdData); if(e.am&&amList(e.kid).length) _amSettleSave(e.kid); try{ hhMaterialize(); }catch(x){}
   if(typeof mwToast==="function") mwToast(on?"↩ "+(e.label||"Chore")+" is on "+hhWhoName(e.kid)+"’s list today":"Skipped again"); _amRedraw(); return upd; }
+// FSDAY_START — "Put back" on a day she picks (2026-12-28: the chores a fresh start took off could only be put back on the day itself, so
+// somebody had to remember to tap on the right morning). "Pick a day" beside "Put back today": the next 7 days, or any day before the
+// chore's own next one, so a turn is never on twice. One write, back/<chore> = that day (and its rows/<chore> when the list had only
+// worked it out). On the day: plan off, the list shows it (fsBackRows, as a chore put back that morning); plan on, the day's builder hands it
+// out to its person inside their minutes (no room: it waits for the next day with room, its usual wait). Its own rhythm is not touched.
+let _fsDayOpen="";
+function fsDayLast(e){ const t=_amToday(), far=_fsAdd(t,70); return e.next&&e.next<=far?_fsAdd(e.next,-1):far; }   // the last day she can pick: before its own next one
+function _fsNoDay(iso){ try{ return (typeof tripDay==="function"&&(tripDay(iso)||{}).mode==="away")/*BRKSTAND*/||(typeof brkPaused==="function"&&!!brkPaused(iso))/*BRKSTAND_*/||(typeof holShortOn==="function"&&holShortOn(iso)); }catch(e){ return false; } }   // a day with no chores
+function fsPutOn(key,iso){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e) return null; if(iso===t) return fsPut(key,true);
+  if(iso&&(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||iso<t||iso>fsDayLast(e)||!e.pick||e.on)) return null; if(iso&&_fsNoDay(iso)){ if(typeof mwToast==="function") mwToast("No chores that day. Pick another."); return null; } if(!iso&&!e.at) return null;
+  const upd={}, P="household/meta/freshStart/"; const n=Object.assign({},r,{back:Object.assign({},r.back)}); if(iso) n.back[key]=iso; else delete n.back[key]; upd[P+"back/"+key]=iso||null;
+  if(iso&&r.rows&&!r.rows[key]){ const w={k:e.kid,d:e.due}; if(!e.id){ w.s=e.s; w.i=e.i; } n.rows=Object.assign({},r.rows); n.rows[key]=w; upd[P+"rows/"+key]=w; }
+  householdData.meta=Object.assign({},householdData.meta,{freshStart:n}); _fsDayOpen=""; if(_hhWrite()) db.ref().update(upd); _hdM={}; _fsM={}; householdOnValue(householdData); try{ hhMaterialize(); }catch(x){}
+  if(typeof mwToast==="function") mwToast(iso?"↩ "+(e.label||"Chore")+" is back "+_fsOn(iso):"Skipped again"); _amRedraw(); return upd; }
+// The day's builder (fsHdOv): a chore whose picked day has come, and no plan was made since, is one of today's turns, its person's.
+function fsDayCarry(r,o,iso,J){ Object.keys(r.back).forEach(function(id){ const D=_fsBackAt(r,id), j=J[id]; if(!D||D>iso||!j||!hdManaged(j)||(o.skip||{})[id]||o.carry.some(function(c){ return c.id===id; })) return; if(HouseEng.dnum(iso)-HouseEng.dnum(D)>21) return;
+    for(let d=D;d<iso;d=_fsAdd(d,1)) if(hdLive(d)||(!_fsEvery(j)&&fsDay(j,d))) return; if((D<iso&&!_fsEvery(j)&&fsDay(j,iso))||hdDone(iso,id)||(/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone||"")&&j.lastDone>=D)) return;
+    const w=((r.rows||{})[id]||{}).k||j.who; o.carry.push({id:id,turn:w,by:w,k:"set",since:iso,sk:0}); }); }
+function _fsOn(iso){ const n=HouseEng.dnum(iso)-HouseEng.dnum(_amToday()); return n===1?"tomorrow":"on "+_FS_DOW[_hhDow(iso)]+", "+_FS_MON[+iso.slice(5,7)-1]+" "+(+iso.slice(8)); }
+const _FS_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function fsDayToggle(key){ _fsDayOpen=_fsDayOpen===key?"":key; _amRedraw(); }
+function fsDayHTML(e){ if(_fsDayOpen!==e.key||!e.pick) return ""; const t=_amToday(), L=fsDayLast(e), k=esc(e.key); let h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:2px 0 10px">';
+  for(let i=1;i<=7;i++){ const d=_fsAdd(t,i); if(d>L) break; if(_fsNoDay(d)) continue; const on=e.at===d; h+='<button onclick="fsPutOn(\''+k+'\',\''+d+'\')" style="min-height:44px;padding:7px 12px;border-radius:10px;border:1.5px solid '+(on?'#15803d;background:#15803d;color:#fff':'#86efac;background:#fff;color:#14532d')+';font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(i===1?"Tomorrow":_FS_DOW[_hhDow(d)].slice(0,3)+" "+(+d.slice(5,7))+"/"+(+d.slice(8)))+'</button>'; }
+  if(L>_fsAdd(t,7)) h+='<label style="font-size:13px;color:#14532d;display:inline-flex;align-items:center;gap:6px">Later <input type="date" min="'+_fsAdd(t,8)+'" max="'+L+'" value="'+(e.at>_fsAdd(t,7)?e.at:"")+'" onchange="fsPutOn(\''+k+'\',this.value)" style="min-height:44px;padding:6px 8px;border-radius:10px;border:1.5px solid #86efac;font-size:16px;font-family:\'DM Sans\',sans-serif"></label>';
+  return h+(hdLive(t)?'<span style="flex-basis:100%;font-size:12px;color:#64748b">If that day is already full, it goes on the next day with room.</span>':'')+'</div>'; }
+// FSDAY_END
 function fsHide(){ const r=fsRec(); if(!momHere()||!r) return; householdData.meta=Object.assign({},householdData.meta,{freshStart:Object.assign({},r,{hide:true})}); if(_hhWrite()) db.ref("household/meta/freshStart/hide").set(true); _amRedraw(); }
 function fsToggle(){ _fsOpen=!_fsOpen; _amRedraw(); }
 function fsSkipBtn(B){ const n=fsSkipped().length; return n?B("fsToggle()",(_fsOpen?"▾ ":"▸ ")+"Skipped ("+n+")"):""; }
 function _fsWhen(iso){ if(!iso) return ""; const n=HouseEng.dnum(iso)-HouseEng.dnum(_amToday()); return n===1?"tomorrow":n<7?_FS_DOW[_hhDow(iso)]:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+iso.slice(5,7)-1]+" "+(+iso.slice(8)); }
 function fsSkipHTML(){ if(!_fsOpen) return ""; let who=""; return '<div id="fs-skipped" style="margin-top:8px">'+fsSkipped().map(function(e){ const h=e.kid===who?"":'<div style="font-size:12px;font-weight:800;color:#14532d;margin-top:8px">'+esc(hhWhoName(e.kid))+'</div>'; who=e.kid;
-    return h+'<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #dcfce7"><span style="flex:1;min-width:0;font-size:13.5px;color:#1f2937">'+(e.emoji?esc(e.emoji)+" ":"")+esc(e.label||"Chore")+'<span style="display:block;font-size:12px;color:#64748b">'+(e.on?"On the list now":e.next?"Comes back "+esc(_fsWhen(e.next)):"Doesn’t come back by itself")+'</span></span>'
-      +'<button onclick="fsPut(\''+esc(e.key)+'\','+(e.on?"false":"true")+')" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid '+(e.on?"#cbd5e1;color:#475569":"#15803d;color:#15803d")+';background:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.on?"Take off":"Put back")+'</button></div>'; }).join("")+'</div>'; }
+    return h+'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #dcfce7"><span style="flex:1;min-width:110px;font-size:13.5px;color:#1f2937">'+(e.emoji?esc(e.emoji)+" ":"")+esc(e.label||"Chore")+'<span style="display:block;font-size:12px;color:#64748b">'+(e.on?"On the list now":e.at?"Back "+esc(_fsOn(e.at)):e.next?"Comes back "+esc(_fsWhen(e.next)):"Doesn’t come back by itself")+'</span></span>'
+      +'<span style="display:flex;gap:6px;margin-left:auto">'+(e.pick&&!e.on?'<button onclick="fsDayToggle(\''+esc(e.key)+'\')" aria-expanded="'+(_fsDayOpen===e.key)+'" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid #86efac;color:#14532d;background:'+(_fsDayOpen===e.key?'#dcfce7':'#fff')+';font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.at?"Change day":"Pick a day")+'</button>':'')
+      +'<button onclick="fsPut(\''+esc(e.key)+'\','+(e.on||e.at?"false":"true")+')" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid '+(e.on||e.at?"#cbd5e1;color:#475569":"#15803d;color:#15803d")+';background:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.on||e.at?"Take off":"Put back")+'</button></span></div>'+fsDayHTML(e); }).join("")+'</div>'; }
 function fsLeftHTML(box,B){ const n=fsSkipped().filter(function(e){ return !e.on; }).length; if(!n) return ""; return box('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px;font-size:13px;color:#14532d"><b>🌱 '+n+' skipped chore'+(n===1?' hasn’t':'s haven’t')+' come back yet.</b></span>'+fsSkipBtn(B)+B("fsHide()","Hide")+'</div>'+fsSkipHTML()); }
 // 🌱 FRESHSKIP_END
 // 🌱 FRESHSTART_END
@@ -38329,7 +38364,7 @@ function _mldMD(){ return (typeof masteryData!=="undefined"&&masteryData)||{}; }
 // the kid's grade → −1 Pre-K · 0 K · 1–12, or null
 function mldGrade(kid){
   try{ const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[]; const k=L.find(x=>x&&x.id===kid); if(!k) return null;
-    const g=String(k.grade==null?"":k.grade).trim().toUpperCase();
+    const g=String((k.grade==null||k.grade==="")?((typeof haGradeKey==="function")?haGradeKey(kid):""):k.grade).trim().toUpperCase();   // 🎓 ONEGRADE
     if(g==="PREK"||g==="PRE-K") return -1; if(g==="K") return 0; const n=parseInt(g,10); if(isFinite(n)) return n;
     return k.schoolAge===false?-1:null; }catch(e){ return null; }
 }
@@ -50420,7 +50455,7 @@ function dcRe(){ if(typeof renderAll==="function") renderAll(); }
 // A kid's level from the roster's grade: Pre-K/K → little · 1–2 → early · 3–5 → middle · 6+ → upper (no grade: Pre-K → little, else middle).
 function dcLevel(kid){
   const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[]; const k=L.find(x=>x&&x.id===kid)||{};
-  const g=String(k.grade||"").trim().toUpperCase();
+  const g=String(k.grade||((typeof haGradeKey==="function")?haGradeKey(kid):"")||"").trim().toUpperCase();   // 🎓 ONEGRADE
   if(g==="PREK"||g==="PRE-K"||g==="K") return "little";
   const n=parseInt(g,10);
   if(isFinite(n)) return n<=2?"early":(n<=5?"middle":"upper");
@@ -57839,6 +57874,7 @@ function nbLevelGrade(kid){
   const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
   let key=ov||fam, from=ov?"override":(fam?"family":"");
   if(!key){ key=nbLvKey(nbGradeOf(kid)); from="before"; }   // today's behaviour: Pre-K for a Pre-K kid (or a record's notebook.gradeLabel)
+  if(!key&&typeof nbNameGrade==="function"){ key=nbNameGrade(kid); from="name"; }   // 🎓 ONEGRADE: nothing saved, but the notebook is called "(4th …)"
   if(!key) return null;
   return {key:key, from:from, label:nbLvLabel(key), short:nbLvShort(key), band:nbLvBand(key)};
 }
@@ -57864,14 +57900,25 @@ function nbSetGradeOverride(kid,v){ if(!momHere()) return;
 function nbLevelCardHtml(kid){
   if(!momHere()) return "";
   const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
-  const opts=[["","follows the Family grade ("+(fam?nbLvShort(fam):"none set")+")"]].concat(NB_LEVEL_CHOICES.map(k=>[k,nbLvShort(k)]))
+  const nm=(ov||fam)?null:nbLevelGrade(kid), byNm=!!(nm&&nm.from==="name");   // 🎓 ONEGRADE
+  const opts=[["",byNm?nm.short+", from the notebook’s name":"follows the Family grade ("+(fam?nbLvShort(fam):"none set")+")"]].concat(NB_LEVEL_CHOICES.map(k=>[k,nbLvShort(k)]))
     .map(o=>'<option value="'+o[0]+'"'+(o[0]===ov?" selected":"")+'>'+o[1]+'</option>').join("");
   return '<div id="nblevel-card"><label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#1f2937">Grade:'+
       '<select onchange="nbSetGradeOverride(\''+kid+'\',this.value)" title="The grade printed in the notebook’s headers. It changes the next notebook you print — nothing already printed changes." style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;font-family:\'DM Sans\',sans-serif">'+opts+'</select></label>'+
-    (!ov&&!fam?'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:3px">No grade is set on Settings ▸ Family yet, so the pages print as they always have.</div>':'')+
+    (!ov&&!fam&&!byNm?'<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:3px">No grade is set on Settings ▸ Family yet, so the pages print as they always have.</div>':'')+
   '</div>';
 }
 // NBLEVEL_END
+// ONEGRADE_START — 🎓 the app uses the grade it already has (Adrienne 2026-12-27: "if the app already has the information once, they shouldn't
+// need to do it again"; seen 2026-12-28: a child on a notebook called "(4th …)" had no saved grade, so the reading check and the starting-place
+// checks began at the bottom). Read only, nothing is saved.
+//  • nbNameGrade = the number in the notebook's own name. Last of all: a grade Mom picked, the Family grade and a record's grade come first,
+//    since a name can be a year old. A shared or starter notebook has no number to read.
+//  • haGradeKey = for the parts that only looked at Settings ▸ Family (minutes and reviews a day, how big a check-up is, the level of a unit's day):
+//    the Family grade, else the notebook's grade. The set-up questions save only the notebook's grade, so those parts were guessing.
+function nbNameGrade(kid){ const m=(typeof NB_KIDS!=="undefined"&&NB_KIDS||[]).find(x=>x&&x.k===kid), g=m&&/\((\d{1,2})(?:st|nd|rd|th)(?= )/.exec(m.label||""); return g?nbLvKey(g[1]):""; }
+function haGradeKey(kid){ const f=nbFamilyGrade(kid); if(f) return f; const lv=nbLevelGrade(kid); return lv?lv.key:""; }
+// ONEGRADE_END
 // NBLADDER_START — 📚 the two notebook ladders, slice 1: the Mom-only "Ladders" card and the placement printout (notebooks study,
 // her words 2026-11-23/24: "Build it"; placement for both — reading "Do a placement first", math "i think a placement on the math
 // as well"; the optional harder stage on 5th/7th/8th "add the stage", off unless she switches it on for a child). notebooks.js
@@ -58361,7 +58408,7 @@ function rkPlan(s,start){
   return {lv:to};
 }
 function rkNextPage(v){ const n=rkPlan(v.s,v.st); if(!n.lv) return n; const have=v.s.map(x=>x.id); for(const k of ["1","2"]){ const id="c-"+n.lv+v.f+k; if(have.indexOf(id)<0) return {id:id}; } return {at:RS_STEPS[n.lv]?n.lv+"-1":n.lv}; }
-function rkStart(kid){ const lv=nbLadderLevelOf(kid,"reading").lv, i=RS_ORDER.indexOf(lv); return RS_ORDER[Math.max(0,i-1)]; }   // one below where the child is
+function rkStart(kid,g){ const L=nbLadderLib(), lv=(g&&!nbLadderSaved(kid,"reading").lv&&L&&L.defaultLevel("reading",g))||nbLadderLevelOf(kid,"reading").lv, i=RS_ORDER.indexOf(lv); return RS_ORDER[Math.max(0,i-1)]; }   // one below where the child is · g = the grade just picked in set-up
 function rkRange(st){ const i=RS_ORDER.indexOf(st), a=Math.max(0,i-1); return RS_ORDER.slice(a,a+4); }   // the levels a printed packet holds
 function rkDay(d){ const t=new Date(String(d)+"T12:00:00"); return isNaN(t)?"":t.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
 function rkGrade(kid,st){ const d=nbLadderDefault(kid,"reading"); if(d&&st.lv&&RS_ORDER.indexOf(st.lv)<RS_ORDER.indexOf(d)) st.gl=d; }   // a child reading below the notebook's grade: the page keeps that grade's print size
@@ -58380,12 +58427,12 @@ function rkFinish(v,at){
 }
 // ── the screens ──
 const RK_PX={g1:30,g2:27,g3:23,g4:21,g5:20,g6:19,g78:19}, RK_PT={g1:26,g2:22,g3:18,g4:17,g5:16,g6:15,g78:14.5};   // on the screen · on paper
-function rkOpen(kid){
+function rkOpen(kid,setup){
   if(!momHere()||!nbLadderLib()) return; const go=()=>{ const r=rsRow(kid), old=r.chk, now=r.chkNow;
-    rkV={kid:kid,f:old&&old.f==="A"?"B":"A",st:rkStart(kid),m:"tab",s:[],w:null,scr:"start",old:now&&(now.s||now.w!=null)?now:null}; rkDraw(); };
+    rkV={kid:kid,f:old&&old.f==="A"?"B":"A",st:rkStart(kid,setup?rkSvyGrade(kid):""),su:!!setup,m:"tab",s:[],w:null,scr:"start",old:now&&(now.s||now.w!=null)?now:null}; rkDraw(); };
   rkLoad().then(go,()=>alert("Couldn’t load the reading check. Check the internet and try again."));
 }
-function rkClose(){ rkV=null; const o=document.getElementById("rk-ov"); if(o) o.remove(); rsRepaint(); }
+function rkClose(){ const su=rkV&&rkV.su; rkV=null; const o=document.getElementById("rk-ov"); if(o) o.remove(); if(su&&typeof svyDraw==="function") svyDraw(); else rsRepaint(); }
 function rkGo(m){ const v=rkV; if(!v) return; v.m=m; if(v.old&&(v.old.s||[]).length) v.f=v.old.f==="A"?"B":"A"; v.old=null; v.s=[]; v.w=null; rkStep(); }
 function rkResume(){ const v=rkV, o=v&&v.old; if(!o) return; Object.assign(v,{f:o.f,st:o.st,m:o.m||"tab",s:(o.s||[]).slice(),w:o.w==null?null:o.w,old:null}); rkStep(); }
 function rkSetStart(lv){ if(rkV&&RS_WORD[lv]){ rkV.st=lv; rkDraw(); } }
@@ -58443,7 +58490,7 @@ function rkScreen(v){   // → {h: the inside, kid: true when the child is looki
     '<div style="border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:14px">'+v.s.map(x=>{ const p=D.passages[x.id]||{}, R=RS_R[x.r]; return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #f1f5f9;font-size:15px;color:#1f2937"><span style="flex:1;min-width:150px;font-weight:700">'+esc(p.title)+'</span><span style="color:#64748b">'+esc(RS_WORD[x.lv])+'</span><span style="font-weight:700">'+x.ok+' of '+x.of+' right</span><span style="font-weight:800;color:'+R[3]+'">'+R[1]+'</span></div>'; }).join("")+'</div>'+
     '<div style="font-size:15px;color:#475569;line-height:1.5;margin-bottom:12px">One check can be off by a level, so go with what you know about '+nm+'.'+(gap>=2?' If this is a surprise, do it again another day before you decide.':'')+'</div>'+
     '<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;font-weight:700;color:#1f2937;margin-bottom:14px">Change it <select onchange="rkPick(this.value)" style="padding:9px 12px;border:2px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff;'+RS_F+'">'+rkOptions(at)+'</select></label>'+
-    (!prints?'<div style="font-size:16px;color:#1f2937;font-weight:700">'+nm+'’s notebook has no reading pages, so this is for you to know.</div>':st.on?'<div style="font-size:16px;color:#166534;font-weight:800">✓ The next notebook starts at this level.</div>':'<div style="background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700;color:#1f2937">'+nm+'’s reading pages are off.'+row(rkBig("Turn them on","rkTurnOn()"))+'</div>')+
+    (v.su?'<div style="font-size:16px;color:#166534;font-weight:800">✓ '+nm+'’s reading pages will start at this level.</div>':!prints?'<div style="font-size:16px;color:#1f2937;font-weight:700">'+nm+'’s notebook has no reading pages, so this is for you to know.</div>':st.on?'<div style="font-size:16px;color:#166534;font-weight:800">✓ The next notebook starts at this level.</div>':'<div style="background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700;color:#1f2937">'+nm+'’s reading pages are off.'+row(rkBig("Turn them on","rkTurnOn()"))+'</div>')+
     (prints&&cnt&&!RS_STEPS[lv]&&cnt<40?'<div style="font-size:14px;color:#64748b;margin-top:9px">This level has '+cnt+' passages so far, then they start again.</div>':'')+row(rkBig("Done","rkClose()",false))};
 }
 function rkDraw(stay){
@@ -58466,6 +58513,17 @@ function rkPaperDoc(kid,f,st){
   by.forEach(k=>{ const p=D.passages[k], px=RK_PT[p.lv]; h+='<div class="pg"><div class="mk">'+p.mark+'</div>'+line+'<h1>'+esc(p.title)+'</h1><div class="tx" style="font-size:'+px+'px">'+esc(p.text).replace(/\n+/g,'<br><br>')+'</div>'+p.q.map((q,i)=>'<div class="q" style="font-size:'+Math.max(14,px-1.5)+'px">'+(i+1)+'. '+esc(q.text)+'<div class="cs'+(q.c.length>3?" two":"")+'">'+q.c.map((c,j)=>'<div class="c"><b>'+"ABCDE".charAt(j)+'</b><span>'+esc(c)+'</span></div>').join("")+'</div></div>').join("")+'</div>'; });
   return h+'</body></html>';
 }
+// ── the short way in: right under Grade on the child's notebook page, and under the child's grade in Set up school ──
+function rkSvyGrade(kid){ try{ const d=_svy&&_svy.kids[kid]; return d?(d.level.reading||d.grade||""):""; }catch(e){ return ""; } }
+function rkNowAt(kid){ const r=rsRow(kid), st=nbLadderState(kid,"reading"); return r.lv||r.on===true?(rsAt(kid)||(RS_STEPS[st.lv]?((rsSplit(st.at)||{}).lv===st.lv?st.at:st.lv+"-1"):st.lv||"")):""; }
+function rkShort(kid,call,F){   // one line: the level now, and the button
+  const r=rsRow(kid), at=rkNowAt(kid), nm=esc(cap(kid));
+  return '<div class="rk-row" style="display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#1f2937;'+F+'"><span style="font-weight:800">Reading level:</span>'+
+    '<span style="font-weight:700">'+(at?esc(rkName(at))+' <span style="font-weight:600;color:var(--muted)">('+esc(rsSay(at))+')</span>':r.chk&&!r.chk.at?'not reading pages yet':'not checked yet')+'</span>'+
+    '<button onclick="'+call+'" style="min-height:40px;padding:7px 14px;border-radius:10px;border:1.5px solid #4338ca;background:#fff;color:#4338ca;font-size:12.5px;font-weight:800;cursor:pointer;'+F+'">🔎 '+(r.chkNow?'Finish the reading check':r.chk?'Check '+nm+'’s reading again':'Find '+nm+'’s reading level')+'</button></div>';
+}
+function rkPageHTML(kid){ if(!momHere()) return ""; const g=nbLevelGrade(kid); if(g&&g.key==="PreK"&&!rsRow(kid).chk) return ""; return rkShort(kid,"rkOpen(\'"+kid+"\')",RS_F); }
+function rkSvyHTML(kid){ let v="ours"; try{ v=_svy.kids[kid].subj.reading; }catch(e){} if((v&&v!=="ours")||!momHere()||!/^[1-8]$/.test(rkSvyGrade(kid))) return ""; return rkShort(kid,"rkOpen(\'"+kid+"\',1)",RS_F)+'<div style="font-size:11px;color:#6b7280;line-height:1.4;margin-top:4px">Optional, about 10 to 20 minutes. Skip it and reading starts at the grade you picked.</div>'; }
 // ── the Ladders card, in the place of the old printed placement for reading ──
 function rkCardHTML(kid){
   const r=rsRow(kid), c=r.chk, w=r.was, at=c&&c.at, st=nbLadderState(kid,"reading"), a=rsAt(kid)||(RS_STEPS[st.lv]?((rsSplit(st.at)||{}).lv===st.lv?st.at:st.lv+"-1"):st.lv);
@@ -58473,6 +58531,8 @@ function rkCardHTML(kid){
     '<div style="font-size:11px;color:#475569;margin-top:5px;line-height:1.45">'+(c?'Checked '+rkDay(c.d)+': '+(at?esc(rkName(at))+', '+esc(rsSay(at)):'not ready for reading pages yet')+'.'+(w&&w.d?' Before that, '+rkDay(w.d)+': '+(w.at?esc(rkName(w.at)):'not ready yet')+'.':'')+' Three times a year is plenty.':'On this screen or on paper, about 10 to 20 minutes. '+cap(kid)+' reads to you, and the level sets itself.')+
     (a?' '+cap(kid)+'’s reading pages say “'+esc(rkName(a))+'”, never a grade.':'')+'</div>';
 }
+if(typeof nbSetupRowHtml==="function"){ const _rkRow0=nbSetupRowHtml; nbSetupRowHtml=function(kid){ return rkPageHTML(kid)+_rkRow0(kid); }; }   // right under Grade on the Customize card (its set-up row, wrapped as PAGETURNS does)
+if(typeof svyPlcRowHtml==="function"){ const _rkSvy0=svyPlcRowHtml; svyPlcRowHtml=function(kid){ return _rkSvy0(kid)+rkSvyHTML(kid); }; }   // under the child’s grade in Set up school, after the starting-place row
 // READCHECK_END
 // NBNAME_START — the name in a Pre-K notebook, set on the Notebook tab (her ask 2026-11-10: "can we also have the option on
 // notebooks for caleb 3d and julian to edit the name, so 3d will be David in his notebook"). Mom only. Save writes ONE targeted
@@ -78410,7 +78470,7 @@ function svyUsing(kid){
 }
 // ── the answers on the screen (kept in memory until Save; closing the sheet keeps them, a reload drops them) ──
 function svyKidDraft(kid){
-  let g="", g0=""; try{ const lv=nbLevelGrade(kid); if(lv&&NB_LEVEL_CHOICES.indexOf(lv.key)>=0){ g=lv.key; if(lv.from!=="before") g0=g; } }catch(e){}   // SVYBOOKS: a grade the app knows only from the child's record is filled in too, and saved like a picked one
+  let g="", g0=""; try{ const lv=nbLevelGrade(kid); if(lv&&NB_LEVEL_CHOICES.indexOf(lv.key)>=0){ g=lv.key; if(lv.from!=="before"&&lv.from!=="name") g0=g; } }catch(e){}   // SVYBOOKS: a grade the app knows only from the child's record is filled in too, and saved like a picked one
   let min=null; try{ const d=mldDial(kid); if(d.stored) min=d.minutes; }catch(e){}
   let pages=null, pagesOn=true; try{ const p=ptwOf(kid); pages=p.perDay; pagesOn=p.on; }catch(e){}
   let short=false, days={}; try{ short=nbShortOf(kid); (nbShortDaysOf(kid)||[]).forEach(function(d){ days[d]=true; }); }catch(e){}
@@ -104047,7 +104107,7 @@ function scStudyWw(items,scores,touched,day){
 // the kid's Grade (Settings ▸ Family): K–1 3 · 2–3 5 · 4–5 8 · 6+ 10.
 const CK_GRADE_SUGGEST=[[1,3],[3,5],[5,8],[99,10]];   // up to grade → per day (K = 0, Pre-K = -1)
 function ckGradeOf(kid){
-  try{ const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[]; const k=L.find(x=>x&&x.id===kid); const g=k&&k.grade;
+  try{ const L=(typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF))?ROSTER_DEF:[]; const k=L.find(x=>x&&x.id===kid); const g=(k&&k.grade)||((k&&typeof haGradeKey==="function")?haGradeKey(kid):"");   // 🎓 ONEGRADE
     if(g==null||g==="") return null; if(g==="PreK") return -1; if(g==="K") return 0; const n=parseInt(g,10); return isNaN(n)?null:n; }catch(e){ return null; }
 }
 function ckSuggest(kid){ const g=ckGradeOf(kid); if(g==null) return null; for(const r of CK_GRADE_SUGGEST){ if(g<=r[0]) return r[1]; } return 10; }
