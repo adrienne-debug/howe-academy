@@ -18227,7 +18227,7 @@ ${extraStrip || ""}
     var h = lscDay0.apply(this, arguments), names = lscNames(daySubjects), a = h.indexOf(LSC_OPEN), b = h.indexOf(LSC_END);
     if (!names.length || a < 0 || b < a) return h;
     var top = h.slice(0, a);
-    if (arguments[10] && names.length > 12) top = top.split('<div class="subj-row ').join('<div style="padding-top:1px;padding-bottom:1px;" class="subj-row ');   // … and its list of subjects sits closer, so both writing lines stay
+    if (names.length > (arguments[10] ? 12 : 15)) top = top.split('<div class="subj-row ').join('<div style="padding-top:1px;padding-bottom:1px;" class="subj-row ');   // … and its list of subjects sits closer, so both writing lines stay
     return top + lscCloseHtml(names, !!arguments[10]) + h.slice(b);
   };
   lnEndOfWeekPage = function (weekNum, weekDates, config, skillSubjects) {
