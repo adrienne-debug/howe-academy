@@ -350,7 +350,7 @@ function save(){
   const P=S&&S.P; if(!P||!kitEatGate()) return; let C=pool(P); const bad=broken(P,C).filter(b=>b.why==="food"||b.why==="gone"); if(bad.length){ mend(P,C); S.msg="A "+din()+" on the plan had a food you leave out, so I changed "+pl(bad.length,"night")+". Look once more, then save."; bad.forEach(b=>{ P.nights[b.i].ch=1; }); draw(true); return; }
   const now=Date.now(), up={}, meals={}, made={}, put=[], kinds=[]; let k=0;
   // meals nobody needs, on any of the days, and the ones she took the mark off
-  const nos=[], D0=J(P.A.dates||{}); if(typeof kitNoMealPut==="function") Object.keys(D0).forEach(d=>SLOTS.forEach(z=>{ const v=((D0[d]||{}).no||{})[z[0]]; if(v==null||!!v===kitNoMeal(d,z[0])||(kitPlan[d]||{}).eaten&&z[0]==="d") return; Object.assign(up,kitNoMealPut(d,z[0],!!v)); nos.push([d,z[0],!!v]); }));
+  const nos=[], evs=[], D0=J(P.A.dates||{}); if(typeof kitNoMealPut==="function") Object.keys(D0).forEach(d=>SLOTS.forEach(z=>{ const v=((D0[d]||{}).no||{})[z[0]]; if(v==null||!!v===kitNoMeal(d,z[0])||(kitPlan[d]||{}).eaten&&z[0]==="d") return; if(!v&&!kitNoMealOwn(d,z[0])){ dayLabelSet(d,z[0],"no"); evs.push([d,z[0]]); return; } Object.assign(up,kitNoMealPut(d,z[0],!!v)); nos.push([d,z[0],!!v]); }));
   P.nights.forEach(n=>{ if(n.set&&(n.st!=="have"&&n.st!=="away"&&n.st!=="none")){ const was=labOwn(n.iso); if(labSet(n.iso,n.set==="none"?"no":n.set)) kinds.push([n.iso,was]); }
     if(n.st==="have"||n.st==="away"||n.st==="open"||n.st==="none") return; const cur=kitPlan[n.iso]||{}; if(cur.mid||cur.txt||cur.eaten||cur.skipped||kitOutIs(n.iso,"d")) return;   // planned since, on another device
     const rec=Object.assign({},cur); if(n.st==="left"){ rec.txt="Leftovers"; up[n.iso+"/txt"]="Leftovers"; put.push({iso:n.iso,k:"txt",v:"Leftovers"}); } else if(n.st==="out"){ rec.txt="Eating out"; rec.d=Object.assign({},cur.d,{out:true}); up[n.iso+"/txt"]="Eating out"; up[n.iso+"/d/out"]=true; put.push({iso:n.iso,k:"txt",v:"Eating out",out:1}); }
@@ -359,10 +359,11 @@ function save(){
   const keep={}; Object.keys(D0).forEach(d=>{ if(D0[d].busy!=null&&typeof dayLabelSet!=="function") keep[d]={busy:D0[d].busy}; }); setDates(keep);   // a mark the day itself now holds isn't kept twice
   Object.keys(meals).forEach(id=>{ kitMeals[id]=meals[id]; }); try{ kitMealsLSSave(); HA_LS.setItem("ha_kit_plan",JSON.stringify(kitPlan)); }catch(e){}
   if(live()){ if(Object.keys(meals).length) db.ref("kitchen/meals").update(meals); if(Object.keys(up).length) db.ref("kitchen/plan").update(up); }
-  S.saved={put:put,kinds:kinds,nos:nos,dates:D0,meals:Object.keys(meals),labels:labels(P),dry:!live()}; S.view="done"; dropDraft(); _kitRefresh(); draw(true);
+  S.saved={put:put,kinds:kinds,nos:nos,evs:evs,dates:D0,meals:Object.keys(meals),labels:labels(P),dry:!live()}; S.view="done"; dropDraft(); _kitRefresh(); draw(true);
 }
 function unsave(){
   const V=S&&S.saved; if(!V) return; (V.kinds||[]).forEach(x=>labSet(x[0],x[1])); setDates(V.dates||{}); const up={}, gone={}; V.put.forEach(x=>{ const cur=Object.assign({},kitPlan[x.iso]); if(cur[x.k]!==x.v||cur.eaten) return; delete cur[x.k]; up[x.iso+"/"+x.k]=null; if(x.sides&&cur.sides===x.sides){ delete cur.sides; up[x.iso+"/sides"]=null; } if(x.out&&cur.d){ cur.d=Object.assign({},cur.d); delete cur.d.out; if(!Object.keys(cur.d).length) delete cur.d; up[x.iso+"/d/out"]=null; } if(Object.keys(cur).length) kitPlan[x.iso]=cur; else delete kitPlan[x.iso]; });
+  (V.evs||[]).forEach(x=>{ if(!kitNoMeal(x[0],x[1])) dayLabelSet(x[0],x[1],"no"); });   // the event's own mark counts again
   (V.nos||[]).forEach(x=>{ if(kitNoMeal(x[0],x[1])===x[2]) Object.assign(up,kitNoMealPut(x[0],x[1],!x[2])); });
   V.meals.forEach(id=>{ if(Object.keys(kitPlan).some(d=>kitPlan[d]&&kitPlan[d].mid===id)) return; delete kitMeals[id]; gone[id]=null; });
   try{ kitMealsLSSave(); HA_LS.setItem("ha_kit_plan",JSON.stringify(kitPlan)); }catch(e){} if(live()){ if(Object.keys(up).length) db.ref("kitchen/plan").update(up); if(Object.keys(gone).length) db.ref("kitchen/meals").update(gone); }
