@@ -7,5 +7,5 @@ let pass=0, fail=0; const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n)
 const rg=fn("renderGrocery");
 ok("the Checkout button is drawn only when grBig (store mode)", /\+\(grBig\?'<button onclick="grDone\(\)"/.test(src));
 ok("outside store mode the cart shows a hint instead", /Checkout is in 🏃 Store mode/.test(src));
-ok("exactly one grDone() button in the app", (src.match(/onclick="grDone\(\)"/g)||[]).length===1);
+ok("exactly one grDone() button in the app", (require("./test_fixtures/cookbook_out.js").out(src).match(/onclick="grDone\(\)"/g)||[]).length===1);
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

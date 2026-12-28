@@ -80,7 +80,7 @@ ok("the event form names a night list with 🌙", /🌙 Polar night prep/.test(c
 // 6
 const C=require("./test_fixtures/control_chain.js"), OUT=require("./test_fixtures/event_night_out.js");
 ok("in the control chain, ahead of event_bags_out", C.files().indexOf("event_night_out.js")>=0&&C.files().indexOf("event_night_out.js")<C.files().indexOf("event_bags_out.js"));
-const S0=OUT.out(SRC);
+const S0=OUT.out(require("./test_fixtures/coop_more_out.js").out(SRC));
 ok("taken out: no trace of the night lists; the bags stay", S0.indexOf("EVNIGHT")<0&&S0.indexOf("evNight")<0&&S0.indexOf("// EVBAG_START")>0&&S0.indexOf("evbag-night")<0);
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

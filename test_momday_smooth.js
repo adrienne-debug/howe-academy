@@ -102,7 +102,7 @@ console.log("\n── 3. banner + summary + menu row: same markup on every secti
   // the whole mwBanner(…) call in a renderer's source (parens matched — ▸ Schedule's Week/Month pick their summary with a ?:)
   const callOf = f => { const i = f.indexOf("mwBanner("); if (i < 0) return null; let d = 0; for (let k = i + 8; k < f.length; k++) { if (f[k] === "(") d++; else if (f[k] === ")" && --d === 0) return f.slice(i, k + 1); } return null; };
   Object.keys(SECTIONS).forEach(fn => {
-    const f = slice(fn), call = callOf(f);
+    const f = slice(fn).replace(/\n  if\(typeof ckb\w+==="function"\)\{ [^\n]*/, ""), call = callOf(f);   // COOKBOOK draws the kitchen pages: checked in test_cookbook.js
     const words = call ? [...call.matchAll(/(['"`])((?:\\.|(?!\1).)+)\1/g)].map(m => m[2]).filter(w => !/^(month|week|today)$/.test(w)) : [];
     ok(fn + ": draws the banner with a summary", words.length > 0, words);
     ok(fn + ": the banner markup is the shared one (only the words differ)", words.length > 0 && words.every(w => norm(W.mwBanner(w)) === ref));
