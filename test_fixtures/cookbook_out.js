@@ -198,4 +198,6 @@ function out(s) {
   IX.forEach((x, i) => { const p = s.split(x[0]); if (p.length !== 2) throw new Error("cookbook_out: change " + i + " found " + (p.length - 1) + " times"); s = p[0] + x[1] + p[1]; });
   return s;
 }
-module.exports = { out: out, INDEX: IX, controlChain: "2027-01-02a" };
+// in a booted copy of the app: the drawing under COOKBOOK, so a test can compare those pages with an older app (COOKBOOK's own pages: test_cookbook.js)
+const UNDER = "if(typeof ckbKitchen!=='undefined'){ ckbKitchen=ckbShop=ckbPrep=ckbDinnerCard=ckbKitchenRow=ckbOpenRecipe=ckbCloseRecipe=ckbDadWeek=ckbDress=null; }";
+module.exports = { out: out, UNDER: UNDER, INDEX: IX, controlChain: "2027-01-02a" };

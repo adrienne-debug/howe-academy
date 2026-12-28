@@ -52,6 +52,7 @@ const EMO = /[\u2600-\u26FF\u2B50]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\
   console.log("7. who may change things");
   W = await World(); W.run("momHere=()=>false; kitEatGate=()=>false; 1"); t = W.text(W.run("ckbMenu()")); ok("not Mom: the week to look at, with nothing to change it", /Lemon Herb/.test(t) && !/Change|We ate it|Move it|Fill my week|Label the day/.test(t), t.slice(0, 400));
   W = await World(); W.run("mpGoto('dad')"); await W.settle(200); t = W.text(); ok("Dad's Day has the same dinner card and the week", /Tonight's dinner/i.test(t) && /This week's dinners/.test(t) && /What's in the house/.test(t));
+  W = await World(); W.run("hhWords=()=>true; ckbGo('grocery'); ckbMore('shop')"); await W.settle(100); ok("a household with no school: no Kids who can ask", !/Kids who can ask/.test(W.text(W.pop())) && /Order day/.test(W.text(W.pop()))); W.run("grPopClose()");
   console.log("8. re-inking older panels changes looks only");
   const dr = h => W.run("ckbDress(" + JSON.stringify(h) + ")"), O = "<div style=\"background:#fff7ed;border:2px solid #ea580c;font-weight:800;color:#c2410c\" onclick=\"kitSlotText('a','🥕 #c2410c')\">🥕 Carrots</div><input value=\"🥕 mine\" placeholder=\"🔎 Find\"><textarea>🥕 2 c · #fff7ed</textarea>", R = dr(O);
   ok("an onclick, a value and what she typed are never touched", R.indexOf("kitSlotText('a','🥕 #c2410c')") > 0 && R.indexOf('value="🥕 mine"') > 0 && R.indexOf("<textarea>🥕 2 c · #fff7ed</textarea>") > 0, R);
