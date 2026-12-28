@@ -8,7 +8,7 @@
 //   • the card's pictures come from notebooks.js (lookCard) for every look — a made-up look shows up with no app change
 const fs = require("fs"), path = require("path");
 // 🖼️ NBLOOKSHOW (the picture picker, 2026-12-15) draws on top of this picker; it is taken out first so this test sees NB_LOOKPICK as it was
-const html = require("./test_fixtures/nb_lookshow_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));
+const html = require("./test_fixtures/nb_lookshow_out.js").out(require("./test_fixtures/nb_trail_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // 🐴 NBDESIGN (2026-12-28) stands on this picker too: taken out first
 const nbSrc = require("./test_fixtures/nb_lookshow_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d ? "  → " + d : "")); } }

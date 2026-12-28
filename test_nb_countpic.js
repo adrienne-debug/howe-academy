@@ -11,7 +11,7 @@
 const fs = require("fs"), path = require("path"), os = require("os");
 const file = path.join(__dirname, "notebooks.js");
 const src = fs.readFileSync(file, "utf8");
-const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const html = require("./test_fixtures/nb_trail_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // without 🐴 NBDESIGN (2026-12-28), which asks haNbContext for the child's next page
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d ? "  → " + d : "")); } }
 const load = (code) => { const w = {}; new Function("window", code)(w); return w.HoweNotebooks; };
