@@ -4612,3 +4612,24 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
   stage's first cards. Never a back.
 - Test `test_us_deep.js`; fixture `test_fixtures/us_deep_out.js` (`out` + `nb`, controlChain "2026-12-28u";
   `wh_deep_out.js` takes it out first because it puts the same United States Path lines back).
+## GEOM78
+
+📐 Geometry for 7th–8th grade: the Shapes Path grows ten more stages (Adrienne 2026-12-28, the 7th–8th readiness list, piece 3,
+done the way 3rd–4th and 5th–6th were, lower-level holes filled too; her rule 2026-12-18: everything on paper comes from a unit
+that is on and feeds the drill).
+
+- index.html **GEOM78** (right under GEOVOL_END, inside STARTER_UNITS). It edits no other line: it wraps the registry row
+  `STARTER_UNITS.shapes_path` and `spAngVis`. Nothing in it writes.
+- **Shapes Path**, starterVer 5 (`GY8_STAGES`). 11 Parts of a circle and 12 Missing angles (the catch-up the check found
+  missing, 4th–6th) · 13 Angle pairs, 14 Circles and pi, 15 Slices of solids (7th) · 16 Flips, turns and slides, 17 Similar
+  shapes, 18 Parallel lines and angles, 19 The Pythagorean theorem, 20 Volume of cylinders, cones and spheres (8th).
+  183 cards: nineteen picture names in the `Shapes` deck (drawn by `gy8Shape`) and 164 questions in the `Shape Families` flip
+  deck, six of them formula cards named like Ellis's rule cards ("area of a circle", "Pythagorean theorem").
+- Every back with a number is worked out in the block from the numbers in its own question (the builders at the top of
+  `GY8_STAGES`); `test_geom78.js` works each one out again. A name is a database key: no "." in any name, so pi is the word
+  "pi" on a front and π on a back, a decimal is only on a back, and a minus is the plain "-" in "(3, -2)".
+- No `gradeStart`, no `flowAfter`, no hook-up row: the grade tables are the readiness thread's (suggested: 7th = Stage 11,
+  8th = Stage 16), the path already has its family (`measure`), and none of her children is on these stages yet.
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages (183 cards, 10 stages; the record only).
+- Fixture `test_fixtures/geom78_out.js` (`out`, `nb`; control chain 2026-12-28). `geo_vol_out.js` takes it out first, because
+  this block grows from GEOVOL's stages. Test `test_geom78.js`. Paper side: NOTES_notebook_hub_blocks.md § NB_GEOM78.

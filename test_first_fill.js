@@ -12,7 +12,7 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
-const SRC = require("./test_fixtures/la_upper78_out.js").nb(require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"))),   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) fills the 1st–4th grade pages from the end of the same block: taken out first, so this file tests part 1 as it was built
+const SRC = require("./test_fixtures/la_upper78_out.js").nb(require("./test_fixtures/geom78_out.js").nb(require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")))),   // NB_GEOM78 (2026-12-28, test_geom78.js) adds its own rows to FF_LNA from its own block: taken out first ·   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) fills the 1st–4th grade pages from the end of the same block: taken out first, so this file tests part 1 as it was built
    HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 const OLD = require("./test_fixtures/first_fill_out.js").nb(SRC);
 let pass = 0, fail = 0;
