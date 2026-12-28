@@ -5,7 +5,11 @@
 //
 // Three steps, from one button on the holiday (🎁 Gifts) or the plan (🎉 Seasons & Events), from the day after it's over:
 //   1  Check off what's left: presents not marked given (✅ Given · 🗄 Save for later · ↩ Returned) and activities still open (✓ Did it ·
-//      💾 Save for next year, with its supplies: have them / use them up soon · ✕ Let it go), and anything else left over.
+//      💾 Save for next year, with its supplies: have them / use them up soon · ✕ Let it go), and anything else left over. 🗑 Delete on any of
+//      them takes it off for good, with ↩ Undo in its place (Adrienne's ask 2026-12-27; ✕ Let it go still remembers it).
+//      Then what they did, each with 🔁 Do again, all starting on (Adrienne's ask 2026-12-27: "the activities that we did complete that we
+//      would like to do again"): on the idea once:true = not again. The rest go into next year's plan by name, beside the saved ones, as ideas
+//      with no day: next year's days aren't known yet, and nothing reaches the calendar or anyone's list until she schedules it.
 //   2  What it cost: presents by group against their budgets, presents with no price, activities, extras, and two short notes.
 //   3  What's next: the same holiday next year, another one, or nothing yet; a first budget; what to put aside a month; close.
 // Every tap in step 1 and 2 saves as it's made, so she can stop and come back. Nothing closes until the last button. ↩ Undo takes back everything
@@ -16,9 +20,11 @@
 // with no earlier one of its sort starts with empty boxes. A person's own budget keeps its share of the group's.
 // Money sent (GIFTSHCOST) counts, presents from others never do — the same rules as every total in Gifts.
 //
-// Data: gifts/occasions/<oid>/wrap {act, extra, again, change, left:{<id>:{t,k:"have"|"soon"}}, at} (a plan with no holiday in Gifts:
+// Data: gifts/occasions/<oid>/wrap {act, extra, again, change, left:{<id>:{t,k:"have"|"soon"}}, del:{<id>}, at} (a plan with no holiday in Gifts:
 // seasons/extra/<sid>/wrap) · occasions/<oid>/season = its plan, or "-" · on the new one: from, season, act · seasons/extra/<new>/bud = an
-// activities budget when there is no holiday in Gifts. Totals are computed each time, never stored.
+// activities budget when there is no holiday in Gifts. wrap/del/<id> {k:"g"|"a", r:<the whole record>, paid?, ev?, gear?} = one she deleted, kept
+// so it can be put back even after a reopen; paid = she still paid for it, so it counts under Extras. A deleted 🤫 surprise in a plan with no
+// holiday in Gifts waits in seasonSecret/del-<sid>/<id>, so its words never leave that node. Totals are computed each time, never stored.
 (function(){
 "use strict";
 if(window.coCard)return;   // both pages asked for it at once
@@ -94,7 +100,8 @@ function ready(){const g=window._gfClose,s=window._snClose;let ok=true;
 // ── what it came to ──
 function bought(it){return (it.status||"idea")!=="idea";}
 function spent(o,s){   // everything, computed now
-  const g=G(),w=wrap(o,s),R={groups:[],gifts:0,nobody:0,count:0,noPrice:[],budget:null,act:num(w.act)||0,outs:0,extra:num(w.extra)||0};
+  const g=G(),w=wrap(o,s),R={groups:[],gifts:0,nobody:0,count:0,noPrice:[],budget:null,act:num(w.act)||0,outs:0,gone:0,extra:0};
+  R.gone=Math.round(dels(o,s).reduce((a,x)=>a+(num(x.paid)||0),0)*100)/100;R.extra=Math.round(((num(w.extra)||0)+R.gone)*100)/100;   // what she paid for things she deleted still counts
   if(o&&g){
     const T=g.occTot(o.id),I=g.items(o.id).filter(g.live);R.gifts=T.paid;R.count=I.filter(bought).length;R.budget=T.budget;
     R.noPrice=I.filter(it=>bought(it)&&g.num(it.paid)==null);let sum=0;
@@ -149,7 +156,7 @@ function tryDraw(){   // both lists have to be in: she may have opened this from
 function take(P){   // what's open when she starts, so a row stays put while she marks it
   E.oid=P.o?P.o.id:"";E.sid=P.s?P.s.id:"";E.ask=null;const g=G();
   E.g={};if(P.o)g.items(E.oid).filter(it=>g.live(it)&&bought(it)&&it.status!=="given").forEach(it=>{E.g[it.id]=it.status;});
-  E.a={};acts(P.s).filter(it=>!it.did).forEach(it=>{E.a[it.id]=J(raw(it));});E.done=acts(P.s).filter(it=>it.did).length;
+  E.q="";E.a={};acts(P.s).filter(it=>!it.did).forEach(it=>{E.a[it.id]=J(raw(it));});
   E.np=P.o?spent(P.o,P.s).noPrice.map(it=>it.id):[];E.ev={};
 }
 function raw(it){const o={};["did","skip","keep","gone","supOk","ev","on"].forEach(k=>{if(it[k]!=null)o[k]=it[k];});return o;}
@@ -163,7 +170,7 @@ function again(){try{if(G())G().repaint();}catch(e){}try{if(S())S().repaint();}c
 window.coGo=(k,id)=>{if(E)window.coClose();try{if(k==="g"){G().open(id);if(mpSubView==="gifts")G().repaint();else mpGoto("gifts");}else{S().open(id);if(mpSubView==="seasons")S().repaint();else mpGoto("seasons");}}catch(e){}};
 window.coSame=(i,yes)=>{const x=E&&E.ask&&E.ask[i];if(yes&&x){G().put({["occasions/"+x.o.id+"/season"]:x.s.id});take({o:x.o,s:x.s});}
   else{const P=pair(E);if(P.o)G().put({["occasions/"+P.o.id+"/season"]:"-"});take(P);}draw();};
-window.coStep=k=>{if(!E)return;keepNotes();E.step=k;E.msg="";draw(true);};
+window.coStep=k=>{if(!E)return;keepNotes();E.step=k;E.msg=E.q="";draw(true);};
 
 // ── step 1: check off what's left ──
 window.coGift=(id,k)=>{const g=G(),it=g&&(g.items().find(x=>x.id===id));if(!it||!(id in E.g))return;const cur=giftMark(it);
@@ -176,7 +183,7 @@ window.coAct=(iid,k)=>{setAct(iid,k);draw();};
 function setAct(iid,k,only){
   const sn=S(),it=acts(P_()).find(x=>x.id===iid);if(!it||!(iid in E.a))return;const b=actPath(it),up={},cur=mark(it),was=E.a[iid];if(only&&cur)return;
   const back=()=>{Object.keys(E.ev[iid]||{}).forEach(p=>{up[p]=E.ev[iid][p];});delete E.ev[iid];};   // days taken off the calendar here come back
-  if(cur===k){["did","skip","keep","gone","supOk"].forEach(f=>{up[b+"/"+f]=null;});back();if(was.skip&&cur!=="keep"){up[b+"/skip"]=true;if(was.keep)up[b+"/keep"]=true;if(was.gone)up[b+"/gone"]=true;}sn.apply(up);return;}
+  if(cur===k){["did","skip","keep","gone","supOk","once"].forEach(f=>{up[b+"/"+f]=null;});back();if(was.skip&&cur!=="keep"){up[b+"/skip"]=true;if(was.keep)up[b+"/keep"]=true;if(was.gone)up[b+"/gone"]=true;}sn.apply(up);return;}
   back();const t=today(),W=sn.whens(it),past=W.filter(w=>w.d<=t);
   if(k==="did"){const s=P_(),end=isIso(s.end)&&s.end<t?s.end:t;up[b+"/did"]=past.length?past[past.length-1].d:end;["skip","keep","gone","supOk"].forEach(f=>{up[b+"/"+f]=null;});}
   else{const keep=k==="keep";up[b+"/did"]=null;up[b+"/skip"]=true;up[b+"/keep"]=keep?true:null;up[b+"/gone"]=keep?null:true;if(!keep)up[b+"/supOk"]=null;
@@ -184,6 +191,10 @@ function setAct(iid,k,only){
     if(Object.keys(E1).length)E.ev[iid]=E1;}
   sn.apply(up);
 }
+window.coAgain=iid=>{const it=acts(P_()).find(x=>x.id===iid);if(!it)return;S().apply({[actPath(it)+"/once"]:it.once?null:true});draw();};
+function againBtn(it){return '<button class="co-p" style="'+(it.once?"":"background:#dcfce7;border-color:#86efac;color:#166534")+'" aria-pressed="'+!it.once+'" onclick="coAgain(\''+esc(it.id)+'\')">'+(it.once?"Not again":"🔁 Do again")+'</button>';}
+function didRows(L){return '<div class="co-did">'+L.map(it=>'<div class="co-l"><span'+(it.once?' class="no"':"")+'>'+esc((it.emoji?it.emoji+" ":"")+(it.t||"(no name)"))+'</span>'+againBtn(it)+'</div>').join("")+'</div>';}
+function didList(all){return acts(P_()).filter(it=>it.did&&(all||!(it.id in E.a))).sort((a,b)=>String(a.did).localeCompare(String(b.did)));}
 window.coActs=k=>{Object.keys(E.a).forEach(i=>setAct(i,k,true));draw();};
 function supOk(it){if(it.supOk)return it.supOk;return S().lines(E.sid,"sup").some(L=>L.iid===it.id&&S().supState(L)==="have")?"have":"";}
 window.coSup=(iid,k)=>{const it=acts(P_()).find(x=>x.id===iid);if(!it)return;S().apply({[actPath(it)+"/supOk"]:supOk(it)===k?"none":k});draw();};
@@ -196,29 +207,55 @@ function supLines(){   // supplies in the house that aren't an activity's she's 
 function pick(on,f,l){return '<button class="co-p'+(on?" on":"")+'" aria-pressed="'+!!on+'" onclick="'+f+'">'+l+'</button>';}
 function step1(){
   const o=O(),s=P_(),g=G(),w=wrap(o,s);let h='<h2>Check off what’s left</h2>',any=false;
-  const gi=o?Object.keys(E.g).map(id=>g.items().find(x=>x.id===id)).filter(Boolean):[],ideas=o?g.items(o.id).filter(it=>g.live(it)&&!bought(it)).length:0;
-  if(gi.length){any=true;const open=gi.filter(it=>!giftMark(it)).length;
-    h+='<h3>🎁 '+(open?n(open,"present")+(open===1?" isn’t":" aren’t")+" marked given":"Presents are all answered")+'</h3>'+(open>1?'<button class="co-b go" onclick="coGivenAll()">✅ All '+open+' were given</button>':"")+
-      gi.map(it=>{const m=giftMark(it),i="'"+esc(it.id)+"'",who=g.pidsOf(it);return '<div class="co-i"><div class="co-n">'+esc(it.name||"(no name)")+'<small>'+(who.length?"for "+esc(g.names(who)):"for no one yet")+(g.num(it.paid)!=null?" · "+usd(it.paid):"")+'</small></div><div class="co-ps">'+
-        pick(m==="given","coGift("+i+",'given')",who.length?"✅ Given":"✅ We used it")+pick(m==="hold","coGift("+i+",'hold')","🗄 Save for later")+pick(m==="returned","coGift("+i+",'returned')","↩ Returned")+'</div>'+(m==="hold"?'<div class="co-s">It waits in the Stash, and its price goes with it to the holiday it’s used for.</div>':"")+'</div>';}).join("");}
+  const D=dels(o,s),dg=D.filter(x=>x.k==="g"&&!(x.id in E.g)),da=D.filter(x=>x.k==="a"&&!(x.id in E.a)),byId=id=>D.find(x=>x.id===id),todo=(k,all)=>'<small>'+(!k?"all answered":k===all?all+" to answer":k+" of "+all+" still to answer")+'</small>';   // a row she deletes stays where it was, with ↩ Undo; one deleted another day is at the end
+  const gi=o?Object.keys(E.g).map(id=>g.items().find(x=>x.id===id)||byId(id)).filter(Boolean):[],ideas=o?g.items(o.id).filter(it=>g.live(it)&&!bought(it)).length:0;
+  if(gi.length||dg.length){any=true;const L=gi.filter(it=>!it.r),open=L.filter(it=>!giftMark(it)).length;
+    h+='<h3>🎁 Presents not marked given'+todo(open,L.length)+'</h3>'+(open>1?'<button class="co-b go" onclick="coGivenAll()">✅ '+(open===L.length?"All ":"The other ")+open+' were given</button>':"")+
+      gi.concat(dg).map(it=>{if(it.r)return delLine(it);const m=giftMark(it),i="'"+esc(it.id)+"'",who=g.pidsOf(it);return '<div class="co-i"><div class="co-hd"><div class="co-n">'+esc(it.name||"(no name)")+'<small>'+(who.length?"for "+esc(g.names(who)):"for no one yet")+(g.num(it.paid)!=null?" · "+usd(it.paid):"")+'</small></div>'+(E.q===it.id?"":bin("g",it.id,it.name))+'</div>'+(E.q===it.id?'<div class="co-ask" role="alert"><b>Did you still pay for it?</b><div class="co-ps">'+pick(false,"coDel('g',"+i+",'yes')","Yes, count "+usd(it.paid))+pick(false,"coDel('g',"+i+",'no')","No, drop it")+pick(false,"coDel('g',"+i+",'keep')","Don’t delete")+'</div></div></div>':'<div class="co-ps">'+
+        pick(m==="given","coGift("+i+",'given')",who.length?"✅ Given":"✅ We used it")+pick(m==="hold","coGift("+i+",'hold')","🗄 Save for later")+pick(m==="returned","coGift("+i+",'returned')","↩ Returned")+'</div>'+(m==="hold"?'<div class="co-s">It waits in the Stash, and its price goes with it to the holiday it’s used for.</div>':"")+'</div>');}).join("");}
   if(ideas)h+='<div class="co-s">💭 '+n(ideas,"idea")+' never got bought. '+(ideas===1?"It doesn’t count and stays":"They don’t count and stay")+' on this year’s list.</div>';
-  const A=s?Object.keys(E.a).map(i=>acts(s).find(x=>x.id===i)).filter(Boolean):[];
-  if(A.length){any=true;const open=A.filter(it=>!mark(it)).length;
-    h+='<h3>🎉 '+(open?n(open,"activity","activities")+" not checked off":"Activities are all answered")+(E.done?' <small>'+E.done+' already done</small>':"")+'</h3>'+(open>1?'<div class="co-row"><button class="co-b" onclick="coActs(\'did\')">✓ We did them all</button><button class="co-b" onclick="coActs(\'keep\')">💾 Save '+(open===A.length?"them all":"the other "+open)+' for next year</button></div>':"")+
-      A.map(it=>{const m=mark(it),i="'"+esc(it.id)+"'",W=S().whens(it),d=W.length?day(W[W.length-1].d):"",k=supOk(it);
-        return '<div class="co-i"><div class="co-n">'+esc((it.emoji?it.emoji+" ":"")+(it.t||"(no name)"))+(d?'<small>'+(W[W.length-1].d>today()?"planned for ":"was ")+d+'</small>':"")+'</div><div class="co-ps">'+pick(m==="did","coAct("+i+",'did')","✓ Did it")+pick(m==="keep","coAct("+i+",'keep')","💾 Save for next year")+pick(m==="gone","coAct("+i+",'gone')","✕ Let it go")+'</div>'+
-          (m==="keep"?'<div class="co-ps sub"><span>Supplies on hand?</span>'+pick(k==="have","coSup("+i+",'have')","They’ll keep")+pick(k==="soon","coSup("+i+",'soon')","Use up soon")+'</div>':"")+'</div>';}).join("");}
+  const AA=s?Object.keys(E.a).map(i=>acts(s).find(x=>x.id===i)||byId(i)).filter(Boolean):[],A=AA.filter(it=>!it.r);
+  if(AA.length||da.length){any=true;const open=A.filter(it=>!mark(it)).length;
+    h+='<h3>🎉 Activities not checked off'+todo(open,A.length)+'</h3>'+(open>1?'<div class="co-row"><button class="co-b" onclick="coActs(\'did\')">✓ We did them all</button><button class="co-b" onclick="coActs(\'keep\')">💾 Save '+(open===A.length?"them all":"the other "+open)+' for next year</button></div>':"")+
+      AA.concat(da).map(it=>{if(it.r)return delLine(it);const m=mark(it),i="'"+esc(it.id)+"'",W=S().whens(it),d=W.length?day(W[W.length-1].d):"",k=supOk(it);
+        return '<div class="co-i"><div class="co-hd"><div class="co-n">'+esc((it.emoji?it.emoji+" ":"")+(it.t||"(no name)"))+(d?'<small>'+(W[W.length-1].d>today()?"planned for ":"was ")+d+'</small>':"")+'</div>'+bin("a",it.id,it.t)+'</div><div class="co-ps">'+pick(m==="did","coAct("+i+",'did')","✓ Did it")+pick(m==="keep","coAct("+i+",'keep')","💾 Save for next year")+pick(m==="gone","coAct("+i+",'gone')","✕ Let it go")+'</div>'+
+          (m==="keep"?'<div class="co-ps sub"><span>Supplies on hand?</span>'+pick(k==="have","coSup("+i+",'have')","They’ll keep")+pick(k==="soon","coSup("+i+",'soon')","Use up soon")+'</div>':m==="did"?'<div class="co-ps sub"><span>Next year?</span>'+againBtn(it)+'</div>':"")+'</div>';}).join("");}
+  const DL=didList();if(DL.length)h+='<h3>✅ What you did<small>'+(DL.some(it=>it.once)?DL.filter(it=>!it.once).length+" of "+DL.length+" to do again":n(DL.length,"activity","activities"))+'</small></h3><div class="co-s">These go into next year’s plan. Tap any you wouldn’t do again.</div>'+didRows(DL);
   const L=supLines(),mine=Object.keys(w.left||{}).filter(i=>!L.some(x=>x.id===i));
   h+='<h3>📦 Anything left over?</h3><div class="co-s">Things that will keep are on hand next time, so you don’t buy them twice. Food that won’t keep that long goes on your list to use up.</div>'+
     L.map(x=>{const k=((w.left||{})[x.id]||{}).k,a="'"+esc(x.id)+"',";return '<div class="co-i"><div class="co-n">'+esc(x.r.name)+'</div><div class="co-ps">'+pick(k==="have","coLeft("+a+"'have',"+q(x.r.name)+")","It’ll keep")+pick(k==="soon","coLeft("+a+"'soon',"+q(x.r.name)+")","Use up soon")+'</div></div>';}).join("")+
     mine.map(i=>{const r=w.left[i];return '<div class="co-i line"><div class="co-n">'+esc(r.t)+'<small>'+(r.k==="soon"?"use up soon":"on hand for next time")+'</small></div><button class="co-p" aria-label="Take off '+esc(r.t)+'" onclick="coLeft(\''+esc(i)+'\',\'x\')">✕</button></div>';}).join("")+
     '<div class="co-add"><input id="co-left" maxlength="80" placeholder="Like wrapping paper or cookie mix" aria-label="Something left over"><div class="co-ps">'+pick(false,"coLeftAdd('have')","＋ It’ll keep")+pick(false,"coLeftAdd('soon')","＋ Use up soon")+'</div></div>';
-  if(!any)h=h.replace("</h2>",'</h2><div class="co-ok">✅ Everything is checked off.</div>');
+  if(!any)h=h.replace("</h2>",'</h2><div class="co-ok">✅ Nothing left to check off.</div>');
   const un=A.filter(it=>!mark(it)).length;
   if(un)h+='<div class="co-s">You can leave any of these. Activities with no answer are saved for next year.</div>';
   return h;
 }
 function q(t){return esc(JSON.stringify(String(t||"")));}
+
+// ── 🗑 delete, and put back ──
+function secretDel(sid){return "seasonSecret/del-"+sid;}   // no plan has this id, so no page draws it
+function dels(o,s){   // → [{id, k, r, paid?, …}]
+  const D=wrap(o,s).del||{},X=!o&&s&&S()?S().get(secretDel(s.id))||{}:{};return Object.keys(D).map(i=>Object.assign({id:i},D[i])).concat(Object.keys(X).map(i=>Object.assign({id:i},X[i]))).filter(x=>x.r);
+}
+function delPut(id,rec,hide){const o=O(),s=P_();if(!o&&hide)S().apply({[secretDel(s.id)+"/"+id]:rec});else wrapPut(o,s,{["del/"+id]:rec});}
+window.coDel=(k,id,ans)=>{   // ans: undefined = the 🗑 itself · "yes" / "no" = did you still pay for it? · "keep" = never mind
+  if(ans==="keep"){E.q="";draw();return;}
+  if(k==="g"){const g=G(),r=J(g.get("items/"+id));if(!r)return;const paid=g.num(r.paid);if(paid>0&&!ans){E.q=id;draw();return;}
+    E.q="";const rec={k,r};if(ans==="yes"&&paid>0)rec.paid=paid;g.put({["occasions/"+E.oid+"/wrap/del/"+id]:rec,["items/"+id]:null});g.log("🗑 Deleted: "+(r.name||id));draw();return;}
+  const sn=S(),it=acts(P_()).find(x=>x.id===id);if(!it)return;const b=actPath(it),h=sn.hideOf(it),rec={k,r:J(sn.get(b))},up={[b]:null},ev={},gear={};if(h)rec.hide=h;
+  Object.keys(it.ev||{}).forEach(i=>{const e=sn.get("calendar/events/"+i);if(e){ev[i]=J(e);up["calendar/events/"+i]=null;}});
+  Object.keys(it.sup||{}).forEach(i=>{const x=sn.get("seasons/extra/"+E.sid+"/gear/"+i);if(x){gear[i]=J(x);up["seasons/extra/"+E.sid+"/gear/"+i]=null;}});
+  if(Object.keys(ev).length)rec.ev=ev;if(Object.keys(gear).length)rec.gear=gear;delPut(id,rec,h);sn.apply(up);draw();
+};
+window.coBack=id=>{   // ↩ just as it was
+  const x=dels(O(),P_()).find(y=>y.id===id);if(!x)return;
+  if(x.k==="g"){G().put({["items/"+id]:x.r,["occasions/"+E.oid+"/wrap/del/"+id]:null});G().log("↩ Put back: "+(x.r.name||id));if(!(id in E.g))E.g[id]=x.r.status;draw();return;}
+  const up={[(x.hide?"seasonSecret/":"seasons/ideas/")+E.sid+"/"+id]:x.r};Object.keys(x.ev||{}).forEach(i=>{up["calendar/events/"+i]=x.ev[i];});Object.keys(x.gear||{}).forEach(i=>{up["seasons/extra/"+E.sid+"/gear/"+i]=x.gear[i];});
+  S().apply(up);delPut(id,null,x.hide);if(!(id in E.a))E.a[id]=raw(x.r);draw();
+};
+function bin(k,id,name){return '<button class="co-d" aria-label="Delete '+esc(name||"this")+'" onclick="coDel(\''+k+"','"+esc(id)+'\')">🗑</button>';}
+function delLine(x){return '<div class="co-i line"><div class="co-n"><s>'+esc(x.r.name||x.r.t||"(no name)")+'</s><small>deleted'+(x.paid?" · "+usd(x.paid)+" counts under Extras":"")+'</small></div><button class="co-p" onclick="coBack(\''+esc(x.id)+'\')">↩ Undo</button></div>';}
 
 // ── step 2: what it cost ──
 window.coPaid=(id,v)=>{const x=num(v);if(x==null&&String(v).trim()){E.msg="A price is a number, like 12 or 12.50.";draw();return;}E.msg="";G().paid(id,x);draw();};
@@ -241,7 +278,7 @@ function step2(){
   h+='<div class="co-s">'+bits.join(" · ")+'</div>';if(E.look)return h+noteLines(w);
   const NP=o?E.np.map(id=>g.items(o.id).find(x=>x.id===id)).filter(Boolean):[];
   if(NP.length)h+='<h3>Presents with no price</h3><div class="co-s">Type what you remember. One you leave empty doesn’t count, so next year’s budget may start a little low.</div>'+(E.allNp||NP.length<7?NP:NP.slice(0,5)).map(it=>moneyBox("co-p-"+esc(it.id),"coPaid('"+esc(it.id)+"',this.value)",it.paid,esc(it.name||"(no name)")+'<small>for '+esc(g.names(g.pidsOf(it)))+'</small>')).join("")+(!E.allNp&&NP.length>=7?'<button class="co-b" onclick="coAllNp()">Show the other '+(NP.length-5)+'</button>':"");
-  h+='<h3>What isn’t on the list</h3>'+moneyBox("co-act","coCost('act',this.value)",w.act,"🎉 Activities<small>tickets, food and supplies"+(R.outs?", on top of "+usd(R.outs)+" from your outings":"")+"</small>")+(o||!s?moneyBox("co-extra","coCost('extra',this.value)",w.extra,"🧾 Extras<small>wrapping, shipping, or things bought and never given</small>"):"");
+  h+='<h3>What isn’t on the list</h3>'+moneyBox("co-act","coCost('act',this.value)",w.act,"🎉 Activities<small>tickets, food and supplies"+(R.outs?", on top of "+usd(R.outs)+" from your outings":"")+"</small>")+(o||!s?moneyBox("co-extra","coCost('extra',this.value)",w.extra,"🧾 Extras<small>wrapping, shipping, or things bought and never given"+(R.gone?", on top of "+usd(R.gone)+" for what you deleted":"")+"</small>"):"");
   const ta=(k,l,p)=>'<label class="co-ta"><span>'+l+'</span><textarea rows="2" maxlength="400" placeholder="'+p+'" oninput="coNote(\''+k+'\',this.value)" onchange="coNoteKeep()">'+esc(N[k]!=null?N[k]:w[k]||"")+'</textarea></label>';
   return h+'<h3>For next time <small>you can skip these</small></h3>'+ta("again","Do this again","What worked?")+ta("change","Change this","What was too much, or came too late?");
 }
@@ -278,7 +315,7 @@ function setNext(k){
   if(k==="new"){if(f.k!=="new"){f.kind=o&&o.kind==="easter"?"christmas":"easter";newKind(f);}}
   else if(x){f.name=x.name;f.date=x.date;f.kind=x.kind;}
   else if(k==="same"){f.name=C[1];f.date=o?nextYear(o.kind,o.name,o.date):s?S().cpYear(s.start||s.end):"";f.kind=o?o.kind:"other";}
-  f.k=k;Object.assign(f,draft(k,x));f.by=saveBy(f.kind,f.date);if(f.ask==null)f.ask=true;if(f.bringKeep==null)f.bringKeep=true;if(f.bringDid==null)f.bringDid=true;
+  f.k=k;Object.assign(f,draft(k,x));f.by=saveBy(f.kind,f.date);if(f.ask==null)f.ask=true;
 }
 function newKind(f){const t=today(),y=+t.slice(0,4);if(f.kind==="easter"){f.date=easter(y)>t?easter(y):easter(y+1);f.name="Easter "+f.date.slice(0,4);}else if(f.kind==="christmas"){f.date=(t.slice(5)<"12-25"?y:y+1)+"-12-25";f.name="Christmas "+f.date.slice(0,4);}else{f.name="";f.date="";}}
 window.coNext=k=>{keepNotes();E.msg="";setNext(k);draw();};
@@ -302,9 +339,9 @@ function saving(f){   // {html} of the savings lines
 }
 function check(k,on,l){return '<label class="co-ck"><input type="checkbox"'+(on?" checked":"")+' onchange="coTog(\''+k+'\')"> '+l+'</label>';}
 function sums(){const f=E.f,a=document.getElementById("co-sum"),b=document.getElementById("co-save");if(a)a.innerHTML=usd(total(f));if(b)b.innerHTML=saving(f);}
-function brings(){   // what comes along to the same plan next year
-  const s=P_();if(!s||E.f.k!=="same")return null;const H=heirs(null,s).s,old=H?acts(H):[],c={did:0,keep:0,sec:0};   // not the ones already there
-  acts(s).forEach(it=>{const m=mark(it);if(m==="gone"||old.some(x=>x.was===it.id))return;if(S().hideOf(it))c.sec++;else c[m==="did"?"did":"keep"]++;});return c;
+function brings(){   // what comes along to the same plan next year: saved, unanswered, and done with 🔁 Do again on
+  const s=P_();if(!s||E.f.k!=="same")return null;const H=heirs(null,s).s,old=H?acts(H):[],c={did:[],keep:[],sec:0};   // not the ones already there
+  acts(s).forEach(it=>{const m=mark(it);if(m==="gone"||(m==="did"&&it.once)||old.some(x=>x.was===it.id))return;if(S().hideOf(it))c.sec++;else c[m==="did"?"did":"keep"].push(it);});return c;
 }
 function step3(){
   if(!E.f)setNext("same");const f=E.f,o=O(),s=P_(),C=choices();let h='<h2>'+(E.only?"Budget the next one":"What’s next?")+'</h2><div class="co-ps">'+C.map(c=>pick(f.k===c[0],"coNext('"+esc(c[0])+"')",esc(c[1]))).join("")+'</div>';
@@ -318,10 +355,13 @@ function step3(){
   h+='<div class="co-l sum"><span>'+esc(f.name||"In all")+'</span><b id="co-sum">'+usd(total(f))+'</b></div>';
   if(G())h+='<h3>Set it aside bit by bit</h3><label class="co-ta"><span>Have it all by'+(f.kind==="christmas"&&f.by===saveBy("christmas",f.date)?" (Cyber Monday)":"")+'</span><input type="date" id="co-by" value="'+esc(f.by)+'" onchange="coF(\'by\',this.value)"></label><div id="co-save">'+saving(f)+'</div>';
   const B=brings();
-  if(B&&(B.keep||B.did))h+='<h3>Bring along to '+esc(planName(f))+'</h3>'+(B.keep?check("bringKeep",f.bringKeep,"💾 "+n(B.keep,"activity","activities")+" you saved"):"")+(B.did?check("bringDid",f.bringDid,"✓ "+n(B.did,"activity","activities")+" you did, as ideas to pick from"):"")+(B.sec?'<div class="co-s">🤫 '+n(B.sec,"surprise")+(B.sec===1?" stays":" stay")+' on this year’s plan.</div>':"");
+  if(B&&(B.keep.length||B.did.length||didList(true).length)){const nm=L=>L.map(it=>esc((it.emoji?it.emoji+" ":"")+it.t)).join(", "),k=B.keep.length+B.did.length;
+    h+='<h3>In the plan for '+esc(planName(f))+'</h3><div class="co-s">'+(k?n(k,"activity starts","activities start")+" there as ideas with no day yet. You pick the days when you’re ready.":"No activities come along.")+'</div>'+(B.keep.length?'<div class="co-s"><b>💾 Saved:</b> '+nm(B.keep)+'</div>':"")+(B.did.length?'<div class="co-s"><b>🔁 Do again:</b> '+nm(B.did)+'</div>':"")+
+      (E.pickDid?didRows(didList(true)):didList(true).length?'<button class="co-b" onclick="coPickDid()">Change what you’d do again</button>':"")+(B.sec?'<div class="co-s">🤫 '+n(B.sec,"surprise")+(B.sec===1?" stays":" stay")+' on this year’s plan.</div>':"");}
   else if(f.k!=="same"&&s)h+='<div class="co-s">What you saved stays with '+esc(title(o,s))+' and comes along when you start the next one.</div>';
   return h;
 }
+window.coPickDid=()=>{E.pickDid=true;draw();};
 function planName(f){const s=P_(),H=heirs(null,s).s;return H?H.name:s?nextName(s.name,S().cpYear(s.start||s.end)||f.date):f.name;}
 function goLabel(){const f=E.f,a=title(O(),P_());if(E.only)return f.k==="none"?"Done":(f.x?"Save the budget for ":"Start ")+esc(f.name||"it");return "Close "+esc(a)+(f.k==="none"?"":(f.x?" and save the budget":" and start "+esc(f.name||"the next one")));}
 
@@ -338,9 +378,9 @@ window.coDone=()=>{
   const T=f.k==="none"?0:total(f),pres=T-(num(f.act)||0);
   // the plan in Seasons & Events
   if(s&&f.k==="same"){const H=heirs(null,s).s,ok={},old=H?S().ideasOf(H.id):[],have={};
-    acts(s).forEach(it=>{const m=mark(it);if((m==="did"?f.bringDid:m!=="gone"&&f.bringKeep)&&!old.some(x=>x.was===it.id)){ok[it.id]=1;if(m!=="did"&&supOk(it)==="have")have[it.id]=it.supOk==="have"?"all":sn.lines(s.id,"sup").filter(L=>L.iid===it.id&&sn.supState(L)==="have").map(L=>String(L.r.name||"").trim().slice(0,80));}});
+    acts(s).forEach(it=>{const m=mark(it);if((m==="did"?!it.once:m!=="gone")&&!old.some(x=>x.was===it.id)){ok[it.id]=1;if(m!=="did"&&supOk(it)==="have")have[it.id]=it.supOk==="have"?"all":sn.lines(s.id,"sup").filter(L=>L.iid===it.id&&sn.supState(L)==="have").map(L=>String(L.r.name||"").trim().slice(0,80));}});
     const at=o?o.date:s.start||s.end,mv=d=>!isIso(d)?"":isIso(at)&&isIso(f.date)?shift(d,at,f.date):sn.cpYear(d),yr=isIso(at)&&f.date===sn.cpYear(at),st=yr?sn.cpYear(s.start):mv(s.start),en=yr?sn.cpYear(s.end):mv(s.end);   // the same days a year on, or as far from the holiday as this year when its day moves
-    const P=sn.cpPlan(s.id,{name:nextName(s.name,st||en||f.date),start:st,end:en,ideas:true,sup:!H,todo:!H,pick:it=>!!ok[it.id],mark:(it,x)=>{x.was=it.id;const k=have[it.id];
+    const P=sn.cpPlan(s.id,{name:nextName(s.name,st||en||f.date),start:st,end:en,ideas:true,sup:!H,todo:!H,pick:it=>!!ok[it.id],mark:(it,x)=>{x.was=it.id;if(isIso(it.did))x.note=((x.note?x.note+"\n":"")+"Last done "+day(it.did)+", "+it.did.slice(0,4)+".").slice(0,400);const k=have[it.id];
       if(k){if(x.sup)Object.keys(x.sup).forEach(i=>{if(k==="all"||k.indexOf(x.sup[i].name)>=0)x.sup[i].have=true;});else x.sup={[uid("u")]:{name:"Supplies for it",have:true}};}}});
     if(P.msg){E.msg=P.msg;draw();return;}
     nsid=H?H.id:P.nid;Object.keys(P.up).forEach(p=>{if(!H){su[p]=P.up[p];return;}if(/^seasons\/ideas\//.test(p))su[p.replace("seasons/ideas/"+P.nid+"/","seasons/ideas/"+H.id+"/")]=P.up[p];});
@@ -438,6 +478,10 @@ const CSS=`
 .co-dots{display:flex;align-items:center;gap:5px;margin:4px 48px 8px 0;font-size:12px;font-weight:700;color:#64748b}.co-dots i{width:22px;height:5px;border-radius:9px;background:#e2e8f0}.co-dots i.on{background:#166534}.co-dots span{margin-left:6px}
 .co-i{border:1.5px solid #e2e8f0;border-radius:12px;padding:9px 10px;margin:6px 0}.co-i.line{display:flex;align-items:center;gap:8px}.co-i.line .co-n{flex:1}
 .co-n{font-size:14px;font-weight:700;line-height:1.35}.co-n small,.co-m small,.co-l small{display:block;font-size:12px;font-weight:500;color:#64748b}
+.co-did .co-l{align-items:center;padding:5px 0}.co-did .no{color:#64748b;text-decoration:line-through}.co-did .co-p{flex:none}
+.co-hd{display:flex;align-items:center;gap:8px}.co-hd .co-n{flex:1;min-width:0}.co-n s{color:#64748b}
+.co-d{flex:none;width:40px;height:40px;margin:-5px -6px -5px 0;border:none;background:none;font-size:16px;opacity:.65;cursor:pointer}
+.co-ask{background:#fffbeb;border-radius:10px;padding:9px 10px;margin-top:8px;font-size:13.5px}
 .co-ps{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}.co-ps.sub{padding-top:7px;border-top:1px dashed #e2e8f0}.co-ps.sub .co-p{padding:8px 10px}.co-ps span{font-size:12px;color:#475569}
 .co-p{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:99px;padding:8px 12px;min-height:38px;font:700 12.5px 'DM Sans',sans-serif;cursor:pointer}.co-p.on{background:#166534;border-color:#166534;color:#fff}
 .co-add{margin-top:8px}.co-add input,.co-ta input,.co-ta textarea{width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font:500 16px 'DM Sans',sans-serif;background:#fff;color:#0f172a}

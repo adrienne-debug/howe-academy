@@ -2830,6 +2830,7 @@ window._snGearTest={gmPick,gmOf,gmItems,gmTryDay,gmTryLeft,gmTryView,gmWorn,gmRe
 // gifts.js; here its card on a plan's header, its loader and what it may use. Mom only, never on a device the kids use.
 //   on an idea she didn't get to: skip:true (🌙, as before) + keep:true (💾 Save for next year) or gone:true (✕ Let it go: never copied) ·
 //   supOk:"have"|"soon" (its supplies are in the house, to keep or to use up)
+//   on one they did: once:true (wouldn't do it again)
 //   on an idea in the plan it starts: was:<this year's idea id>, so closing again after a reopen never brings it twice
 //   seasons/extra/<sid>/wrap {act?, extra?, again?, change?, left?, at?}   only for a plan with no holiday in 🎁 Gifts (it's kept there otherwise)
 let clLoading=false;
