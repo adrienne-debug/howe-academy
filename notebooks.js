@@ -26460,6 +26460,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
   })();
   // MISSBACK_END
+
   // LOOKBACK_START — 🔁 the daily "Look back" box: a few quick questions a day from the child's own cards, so old skills keep coming
   // back while the weekly pages stay for new ones (Adrienne 2026-12-27: "making notebooks more of a spiral type review … where that
   // means things are still coming in fresh for kids as well?"; she picked this mix from a sample week for each child: "Build this mix").
@@ -26488,8 +26489,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function lbkFirst(a) { return a.split(" · ")[0].split("; ")[0].trim(); }
   function lbkIn(list, d) { return list.indexOf(d) >= 0; }
   // one card as a printed question: { q, a, d: its subject for taking turns, long: it needs a line of its own } — or null
-  function lbkAsk(it) {
-    var deck = String((it && it.subject) || "").trim(), p = lbkText(it && it.prompt), a = lbkText(it && it.answer), q = "", m;
+  function lbkAsk(it, backs) {
+    var deck = String((it && it.subject) || "").trim(), p = lbkText(it && it.prompt), a = lbkText((it && it.answer) || (backs && it && typeof backs[it.prompt] === "string" ? backs[it.prompt] : "")), q = "", m;
     if (!deck || !p || !a || /[<>]/.test(p + a) || LBK_PICTURE.test(p)) return null;
     if (deck === "State Capitals" || deck === "World Geography") { if (/[(,;·]/.test(a)) return null; q = "What is the capital of " + (/^(United |Philippines|Republic|Ivory|Seychelles|Gambia|Netherlands|Solomon|Bahamas|Dominican|Maldives|Democratic|Marshall|Comoros|Central African)/.test(p) ? "the " : "") + p + "?"; }
     else if (deck === "Greek & Latin Roots") q = "The word part “" + p + "” means";
@@ -26547,7 +26548,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var G = { missed: [], recent: [], older: [] }, seen = {}, used = [], at = {}, plan = {}, any = false;
     mbItems(ctx).forEach(function (it) {
       var g = lbkGroup(it); if (!G[g] || lbkIn(o.skip || [], String(it.subject || "").trim())) return;
-      var c = lbkAsk(it); if (!c || c.q.length > o.most || seen[c.q]) return;
+      var c = lbkAsk(it, (ctx && ctx.letterSounds) || null); if (!c || c.q.length > o.most || seen[c.q]) return;
       if (o.n > 2 && g !== "missed" && lbkLittle(c)) return;
       seen[c.q] = 1; c.g = g; c.sc = mbScore(it); G[g].push(c);
     });
@@ -26600,6 +26601,23 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       .replace("3 things I'm grateful for today", "One thing I'm grateful for today").replace("3 things I'm thankful for", "One thing I'm thankful for").replace("Write 3 things you're grateful for today:", "Write one thing you're grateful for today:");
   }
   function lbkAnswers(day, pair) { var L = LBK_CUR && LBK_CUR.last && LBK_CUR.last[day]; return L && L.length ? lbkOrder(L, pair).map(function (c, i) { return (i + 1) + ". " + lbkEsc(c.a); }).join(" &nbsp;·&nbsp; ") : ""; }
+  // 📄 a notebook with no drills (ctx.lookBack "paper"): one page for the grown-up with the week's new cards and their backs, since no
+  // drill will show them. The child's pages are not touched.
+  function lbkNewCards(out, ctx) {
+    var by = {}, ds = [], n = 0, D = "#1f2937";
+    mbItems(ctx).forEach(function (it) { if (!it || it.status !== "introduction" || !it.prompt || LBK_PICTURE.test(lbkText(it.prompt))) return; var d = lbkText(it.subject), p = lbkText(it.prompt), a = lbkText(it.answer || ((ctx.letterSounds || {})[it.prompt]) || "");
+      if (/[<>]/.test(p + a)) { p = p.replace(/<[^>]*>/g, ""); a = a.replace(/<[^>]*>/g, ""); } if (!by[d]) { by[d] = []; ds.push(d); } n++;
+      by[d].push('<div style="padding:2px 0 2px 10px;text-indent:-10px;break-inside:avoid;"><strong>' + lbkEsc(p) + '</strong>' + (a ? " — " + lbkEsc(a.length > 110 ? a.slice(0, 108).replace(/\s+\S*$/, "") + "…" : a) : "") + '</div>'); });
+    // a child who does no drills has cards, not drills: the pages' own words for where a question came from
+    var say = function (h) { return typeof h !== "string" ? h : h.replace(/>[^<]+</g, function (t) { return t.replace(/\b(my|the) ((?:[A-Z][\w’']*)(?: (?:and|&amp;|&|[A-Z][\w’']*))*) drill( cards| words)?\b/g, "$1 $2 cards").replace(/\bmy drill (cards|words)\b/g, "my $1"); }); };
+    if (out) out = Object.assign({}, out, { student: say(out.student), parent: say(out.parent) });
+    if (!n || !out || typeof out.parent !== "string" || !out.parent) return out;
+    var page = '<div class="page-label">New cards this week — for the grown-up</div>\n<div class="page">\n<div style="background:' + D + ';padding:14px 40px;flex-shrink:0;color:#fff"><div style="font-family:\'DM Mono\',monospace;font-size:9px;letter-spacing:0.12em;opacity:0.85;margin-bottom:3px">For the grown-up · Week ' + (mbNum(ctx.weekNum) || 1) + '</div><div style="font-size:21px;font-weight:800;line-height:1.1">🌱 New cards this week</div></div>\n' +
+      '<div style="flex:1;min-height:0;padding:14px 40px;color:' + D + ';"><div style="font-size:12.5px;line-height:1.5;margin-bottom:10px;">Go over a few of these together each day: read the first part, let ' + lbkEsc(ctx.nbKidName || ctx.kidName || "your child") + ' answer, then check. They come back on the daily page in later notebooks.</div><div style="columns:2;column-gap:26px;font-size:' + (n > 60 ? 10 : 11.5) + 'px;line-height:1.35;">' +
+      ds.map(function (d) { return '<div style="margin-bottom:9px;' + (by[d].length < 7 ? "break-inside:avoid;" : "") + '"><div style="font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-bottom:1.5px solid #cbd5e1;padding-bottom:2px;margin-bottom:2px;">' + lbkEsc(d) + '</div>' + by[d].join("") + '</div>'; }).join("") + '</div></div>\n</div>';
+    var b = out.parent.lastIndexOf("</body>");
+    return Object.assign({}, out, { parent: b >= 0 ? out.parent.slice(0, b) + "\n\n" + page + "\n\n" + out.parent.slice(b) : out.parent + "\n" + page });
+  }
   var LBK_LN = { n: 4, most: 74, longs: 2, pair: true, row: 22, px: 11, ink: "var(--ink)", dot: "var(--green-mid)", line: "#d1d5db" };
   var LBK_EL = { n: 3, most: 70, longs: 9, row: 21, px: 11, ink: "var(--tf-dark)", dot: "var(--tf-red)", line: "#9aa9c0" };
   var LBK_LU = { n: 2, most: 34, longs: 9, row: 27, px: 12, ink: "var(--ink)", dot: "var(--lu-mid)", line: "#d1d5db", skip: ["Math Facts", "Sight Words"] };
@@ -26657,7 +26675,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         var c = ctx || {}, W = c.weekData || {}; if (Array.isArray(W)) W = W[0] || {};
         var dates = W.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })), was = LBK_CUR;
         LBK_CUR = { ctx: c, days: days, wn: mbNum(c.weekNum), plans: {}, last: null, paper: c.lookBack === "paper", off: c.lookBack === false || !days.length || (typeof shOn === "function" && shOn(c)) };
-        try { return gen0(kid, ctx); } finally { LBK_CUR = was; }
+        try { var out = gen0(kid, ctx); return LBK_CUR.paper ? lbkNewCards(out, c) : out; } finally { LBK_CUR = was; }
       }; }
   })();
   // LOOKBACK_END

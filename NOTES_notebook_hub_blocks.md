@@ -1925,3 +1925,20 @@ should always be something that happens").
 - Not touched: Iowa, CogAT, language and word-of-the-day boxes and the ladders. They read question banks.
 - Can't come back on paper yet: decks with no page in a child's notebook, and cards that need their picture.
 - Tests: `test_miss_back.js`. Older tests take it out with `test_fixtures/miss_back_out.js`.
+
+## LOOKBACK
+🔁 The daily "Look back" box (Adrienne 2026-12-27: "more of a spiral type review ... where that means things are still coming in fresh for kids as well?"; "Build this mix"). Block `LOOKBACK` in notebooks.js, right under MISSBACK. It wraps the four daily page builders, the parent guide pages and `generate`.
+- How many a day: 2 in 1st to 2nd, 3 in 3rd to 4th, 4 from 5th up. Pre-K, K and Short practice: none.
+- Which: missed first (MISSBACK's `mbScore`), then recent (tier weekly or sooner) and older. Different subjects on a day, no card twice in a week. `lbkAsk` turns a card into a printed question, or null when it needs its picture or has no written back.
+- It takes the place of two grateful lines (and yesterday's word on the 6th grade page, some writing lines on a library page). No page is added. Lincoln: two long answers a day at most, because his full day is the tightest page.
+- Answers: the guide only. No cards, `ctx.lookBack === false`, Short practice: byte for byte as before.
+- Tests: `test_look_back.js`; `test_fixtures/look_back_out.js` takes this and NBPAPER out for older tests.
+
+## NBPAPER
+📄 "Look back" on the 🎛 Customize card (index.html, block `NBPAPER`): From the drills · No drills · Off. For her "if someone's not using drills, there needs to be a button that will then send a few review".
+- No drills: each notebook week takes the next 3 cards a deck (the child's cards, then the card bank), and they are up again 1, 3, 7 and 15 notebook weeks later. The builder is handed a copy; `mastery/<kid>` is never written by it. A stage whose cards have all had their week goes to `saAfterDrill`, so Mom's own switch and the ready rule hold.
+- Saved: `notebookSettings/<kid>/lookBack` = "paper" | "off", and `notebookSettings/<kid>/paper` = {weeks, seen, hard}, one targeted update the first time a week is printed, saved as a PDF or sent. A reprint writes nothing.
+- "What was hard?": one tap on a subject; that week's cards of it come back for three notebooks.
+- The guide gets one page, "New cards this week", because no drill shows them.
+- Test: `test_nb_paper.js`.
+

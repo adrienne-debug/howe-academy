@@ -18,7 +18,7 @@
 //   8. the fixture: test_fixtures/la_upper_out.js takes LAUPPER out of index.html and notebooks.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) fills other pages of the 1st–4th grade library notebooks and names its pieces: taken out first
+const NBSRC = require("./test_fixtures/first_fill_low_out.js").nb(require("./test_fixtures/look_back_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8")));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) fills other pages of the 1st–4th grade library notebooks and names its pieces: taken out first
 const FIX = require("./test_fixtures/la_upper_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(require("./test_fixtures/first_fill_out.js").nb(NBSRC));   // ✍️ FIRSTFILL (2026-12-26) adds to this page in the 5th–8th grade library notebooks and names its pieces: taken out first
 let pass = 0, fail = 0;
