@@ -25909,6 +25909,7 @@ function kitDuePrepHTML(){
       +'<span style="flex:1;font-size:13px">'+(nb?'🌙':'⏲')+' <b>'+esc(s.label)+'</b> <span style="color:#6b6560">· '+esc(s.mealName)+(nb?' (tomorrow)':' · '+kitWhenLabel(s.when))+'</span>'+_kb.cd+'</span>'
       +'<button onclick="kitMarkPrep(\''+s.iso+'\',\''+s.mid+'_'+s.idx+'\')" style="padding:4px 10px;border-radius:8px;border:none;background:#ea580c;color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Done</button>'+(typeof nowRecipeBtn==="function"?nowRecipeBtn(s.mid):'')+_kb.btns+'</div>';
   });
+  if(typeof kitThawRowsHTML==="function"){ const th=kitThawRowsHTML(); if(th){ html+=th; n+=th.split('data-thaw=').length-1; } }   // THAWAHEAD
   return {html:html,n:n};
 }
 function kitDuePrep(nowMin){
@@ -32383,6 +32384,47 @@ function dayLabelFit(m,k){ if(!k) return 0; const L=mealLabelsOf(m); return L.in
 function dayLabelSort(mids,iso,slot){ const k=(iso&&mealAtKey(slot))?dayLabel(iso,slot).k:""; if(!k) return mids; const f={}; mids.forEach(id=>{ f[id]=dayLabelFit(kitMeals[id],k); }); return mids.some(id=>f[id]===2)?mids.slice().sort((a,b)=>(f[b]===2)-(f[a]===2)):mids; }   // the ones with the label first, the rest in their own order
 function dayLabelHeadHTML(iso,slot,n){ const x=(iso&&mealAtKey(slot))?dayLabel(iso,slot):{k:""}; if(!x.k||x.k==="off") return ''; const m=dayLabelMeta(x.k); return '<div style="flex-basis:100%;font-size:11.5px;font-weight:800;color:#92400e">'+m[1]+' '+(n?'These fit first':'No recipe has this label yet')+'<span style="font-weight:600;color:#6b6560"> · '+esc(dayLabelSay(x.k,slot))+(x.why?', '+esc(x.why):'')+'</span></div>'; }
 // DAYLABELS_END
+// THAWAHEAD_START — 🧊 a day or two before a dinner that starts frozen, one row says to move it to the fridge (2026-12-27, offered with MEALLABELS:
+//   a crock pot meal made with frozen meat has to be thawed before the morning it starts, and a recipe's own 8 AM reminder is too late).
+//   Read from the recipe: it says thaw or defrost, or names frozen meat or a freezer bag. Two days for a big piece (3 lb and up, a roast, a whole bird,
+//   or a recipe that says two days), one for the rest. "From frozen" or "do not thaw" → nothing. On the recipe, Thaw ahead: No · 1 day · 2 days sets it by
+//   hand: kitchen/meals/{id}/thaw = 0|1|2, the only new thing written. The row is in 🔴 Now on Mom's Day and Dad's Day; ✓ Done is the prep
+//   steps' own tick (kitchen/prepDone/{day}/{meal}_thaw), so either of them can tap it and it clears on both. Not shown for a night eating out.
+const KIT_THAW_MEAT=/\b(beef|pork|chicken|turkey|ham|lamb|venison|brisket|shanks?|ribs|sausages?|kielbasa|shrimp|fish|salmon|cod|tilapia|meatballs|meatloaf|roast|tenderloin|steaks?|chops|bacon|carnitas)\b/;
+function kitThawGuess(m){   // pure: → {what, days} or null
+  if(!m) return null; const ing=String(m.ing||"").toLowerCase(), steps=String(m.steps||"").toLowerCase(), prep=(Array.isArray(m.prep)?m.prep:[]).map(s=>String(s&&s.label||"")).join("\n").toLowerCase(), all=[m.name,ing,steps,prep].join("\n").toLowerCase();
+  if(/\b(from frozen|no need to thaw|do(n'?t| not) (thaw|defrost)|without thawing|still frozen)\b/.test(all)) return null;
+  const meat=ing.split("\n").filter(l=>KIT_THAW_MEAT.test(l)&&!/\b(broth|stock|bouillon|seasoning|gravy mix|bacon bits)\b/.test(l)), froz=meat.find(l=>/frozen/.test(l)), bag=/\bfreezer (bag|meal)/.test(all);
+  const says=/\b(thaw\w*|defrost\w*)\b/.test(all); if(!says&&!froz&&!bag) return null;
+  const said=(all.match(/[^\n.]*\b(thaw|defrost)\w*[^\n.]*/)||[""])[0], line=froz||meat.find(l=>KIT_THAW_MEAT.test(said)&&l.indexOf((said.match(KIT_THAW_MEAT)||[])[0])>=0)||meat[0]||"";
+  const w=(line.match(KIT_THAW_MEAT)||said.match(KIT_THAW_MEAT)||[])[0]; if(!w&&!bag) return null;   // "thaw the dough" is the recipe's own business
+  const lb=parseFloat((line.replace(/½/g,".5").match(/(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*(?:lbs?|pounds?)\b/)||[]).slice(1).filter(Boolean).pop()||0);
+  const big=lb>=3||/\b(roast|shoulder|butt|brisket|whole (chicken|turkey))\b/.test(line)||/\b(2|two) days\b/.test(said);
+  return {what:bag&&!froz?"freezer bag":w,days:big?2:1};
+}
+function kitThawOf(m){ const g=kitThawGuess(m), o=m&&m.thaw; if(o===0||o===1||o===2) return o?{what:(g&&g.what)||(String(m.ing||"").toLowerCase().split("\n").filter(l=>!/broth|stock|bouillon/.test(l)).join("\n").match(KIT_THAW_MEAT)||["meat"])[0],days:o,own:true}:null; return g; }
+function kitThawDue(){   // → [{iso, mid, what, off, name}] to move today
+  const t=_todayStr(), out=[]; for(let off=1;off<=2;off++){ const iso=kitIsoPlus(t,off), p=(typeof kitPlanFor==="function")?kitPlanFor(iso):null, m=p&&p.meal; if(!m||(typeof kitOutIs==="function"&&kitOutIs(iso,"d"))) continue;
+    const th=kitThawOf(m); if(!th||th.days<off||(kitPrepDone[iso]||{})[p.mid+"_thaw"]) continue;
+    if(off===1&&(m.prep||[]).some(s=>s&&s.when==="nb"&&/thaw|defrost|fridge/i.test(s.label||""))) continue;   // the recipe's own night-before step says it
+    out.push({iso:iso,mid:p.mid,what:th.what,off:off,name:String(m.name||"")}); }
+  return out;
+}
+function kitThawRowsHTML(){
+  return kitThawDue().map(x=>'<div data-thaw="'+x.iso+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#eff6ff;border-left:3px solid #2563eb;border-radius:8px;margin-bottom:6px"><span style="flex:1;font-size:13px">🧊 <b>Move the '+esc(x.what)+' to the fridge</b> <span style="color:#6b6560">· '+esc(x.name)+', '+(x.off===1?'tomorrow':gwParseDate(x.iso).toLocaleDateString("en-US",{weekday:"long"}))+'</span></span>'
+    +'<button onclick="kitMarkPrep(\''+x.iso+'\',\''+x.mid+'_thaw\')" style="min-height:36px;padding:6px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Done</button></div>').join('');
+}
+function kitThawCardHTML(mid){   // on the recipe
+  const m=kitMeals[mid], can=typeof kitEatGate==="function"&&kitEatGate(); if(!m) return ''; const th=kitThawOf(m), d=th?th.days:0; if(!can&&!d) return '';
+  return '<div id="kit-thaw" style="margin-bottom:10px"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:2px 0 5px">🧊 Thaw ahead</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
+    +[[0,"No"],[1,"1 day"],[2,"2 days"]].map(x=>'<button '+(can?'onclick="kitThawSet(\''+mid+'\','+x[0]+')" ':'disabled ')+'aria-pressed="'+(d===x[0])+'" style="min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid '+(d===x[0]?'#2563eb;background:#2563eb;color:#fff':'#bfdbfe;background:#fff;color:#1d4ed8')+';font-size:12px;font-weight:800;cursor:'+(can?'pointer':'default')+';font-family:\'DM Sans\',sans-serif">'+x[1]+'</button>').join('')+'</div>'
+    +(d?'<div style="font-size:11px;color:var(--muted);margin-top:5px">'+(d===2?'Two days':'The day')+' before, 🔴 Now says to move the '+esc(th.what)+' to the fridge.</div>':'')+'</div>';
+}
+function kitThawSet(mid,n){
+  const m=kitMeals[mid]; if(!m||!kitEatGate()||[0,1,2].indexOf(n)<0) return; m.thaw=n; try{ kitMealsLSSave(); }catch(e){}
+  if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/meals/'+mid+'/thaw').set(n); _kitRefresh();
+}
+// THAWAHEAD_END
 function kitLibMatch(m){ if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("lib",m):(kitLibTag&&!(Array.isArray(m.tags)&&m.tags.includes(kitLibTag)))) return false;   // KITLABELS: chips combine
   if(typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return false;   // KITPACE
   const q=kitLibQ.trim().toLowerCase(); if(!q) return true; return (String(m.name||"")+" \n"+String(m.ing||"")).toLowerCase().includes(q); }
@@ -32425,6 +32467,7 @@ function kitRecipeHTML(mid){
     +'<div style="padding:12px 14px">'
     +kitRecipeExtrasHTML(m)
     +(typeof kitPaceCardHTML==="function"?kitPaceCardHTML(mid):'')   // KITPACE: how much work, and the day it suits
+    +(typeof kitThawCardHTML==="function"?kitThawCardHTML(mid):'')   // THAWAHEAD
     +(typeof mealAtCardHTML==="function"?mealAtCardHTML(mid):'')   // MEALLABELS: breakfast, lunch, dinner, snack
     +(String(m.ing||'').trim()?'<button onclick="grFromRecipe(\''+mid+'\')" style="padding:8px 12px;border-radius:9px;border:none;background:#3A7D44;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:10px">🛒 Add ingredients to the '+SHOP_LIST_NAME+'</button>':'')
     +(days.length?'<div style="font-size:11px;font-weight:800;color:#c2410c;margin-bottom:8px">🗓 Planned: '+esc(days.join(", "))+'</div>':'')
