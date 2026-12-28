@@ -57800,7 +57800,7 @@ function nbLevelGrade(kid){
   const ov=nbGradeOverride(kid), fam=nbFamilyGrade(kid);
   let key=ov||fam, from=ov?"override":(fam?"family":"");
   if(!key){ key=nbLvKey(nbGradeOf(kid)); from="before"; }   // today's behaviour: Pre-K for a Pre-K kid (or a record's notebook.gradeLabel)
-  if(!key){ key=nbNameGrade(kid); from="name"; }   // 🎓 ONEGRADE: nothing saved, but the notebook is called "(4th …)"
+  if(!key&&typeof nbNameGrade==="function"){ key=nbNameGrade(kid); from="name"; }   // 🎓 ONEGRADE: nothing saved, but the notebook is called "(4th …)"
   if(!key) return null;
   return {key:key, from:from, label:nbLvLabel(key), short:nbLvShort(key), band:nbLvBand(key)};
 }

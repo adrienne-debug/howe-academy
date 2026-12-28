@@ -15,7 +15,7 @@ const IX = [
   "  const g=String(k.grade||\"\").trim().toUpperCase();\n"
  ],
  [
-  "  if(!key){ key=nbNameGrade(kid); from=\"name\"; }   // 🎓 ONEGRADE: nothing saved, but the notebook is called \"(4th …)\"\n",
+  "  if(!key&&typeof nbNameGrade===\"function\"){ key=nbNameGrade(kid); from=\"name\"; }   // 🎓 ONEGRADE: nothing saved, but the notebook is called \"(4th …)\"\n",
   ""
  ],
  [
