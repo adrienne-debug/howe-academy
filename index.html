@@ -2277,7 +2277,7 @@ function morningComplete(kid,d){
 // of the rules are activated …"). HAS a list: ≥1 configured Morning step, or a row on day d's list (laundry / plan); not loaded
 // (hhLive null, or plan on + houseDay unheard) = has one. No list → Morning lock off (amBlocks holds), start bell off, DERIVED
 // timed minimum off. morningComplete is unchanged: no slot record moves.
-function nlHas(kid,d){ try{ if(hhLive.routines===null||hhLive.morningRoutine===null||(hdOn()&&!_hdHeard)) return true; return rtStepsFor("morning",kid,true).length>0||rtStepsFor("morning",kid,false,d||_todayDay).length>0; }catch(e){ return true; } }
+function nlHas(kid,d){ if(typeof schoolWaits==="function"&&!schoolWaits()) return false;/* STARUSE */ try{ if(hhLive.routines===null||hhLive.morningRoutine===null||(hdOn()&&!_hdHeard)) return true; return rtStepsFor("morning",kid,true).length>0||rtStepsFor("morning",kid,false,d||_todayDay).length>0; }catch(e){ return true; } }
 function nlBell(kf,d){ return ROSTER.indexOf(kf)>=0?nlHas(kf,d):ROSTER.some(k=>nlHas(k,d)); }
 function nlMorn(k,d){ return nlHas(k,d)?morningComplete(k,d):!(typeof amBlocks==="function"&&amBlocks(k,d)); }
 // NOLISTS_END
@@ -2507,6 +2507,7 @@ function rtStepsFor(slot,kid,raw,dayName){
   if(raw) return steps;                    // editor/config seeding must NEVER see a rotated label
   const _r=rtApplyRot(slot,kid,steps,dayName);
   const _l=(typeof llRtSteps==="function")?llRtSteps(slot,kid,_r,dayName):_r;   // 🧺 LINE_CHORES: the line's rows appended, old laundry rows hidden (indices kept)
+  if(typeof starUse==="function"&&!starUse()) return starPlain((typeof hdRtSteps==="function")?hdRtSteps(slot,kid,_l,dayName):_l);   // STARUSE
   return (typeof hdRtSteps==="function")?hdRtSteps(slot,kid,_l,dayName):_l;   // 🚪 HOUSEDAY: with the plan on, its house rows hidden in place and the day's plan rows appended last
 }
 // ── 🔁 Room rotation: steps sharing a rot tag (one per kid) swap daily, so the
@@ -6714,6 +6715,7 @@ function initFb() {
     db.ref("settings/myDayOrder").on("value",s=>{ if(typeof myDayOrderOnValue==="function") myDayOrderOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🏡 MYDAY_WIDGETS: each person's column order
     if(!(typeof lgSkip==="function"&&lgSkip("settings/momDayOrder")&&typeof lgSkip==="function"&&lgSkip("settings/dadDayOrder")))   // LGLITE: not loaded on the LG (only Mom's Day / Dad's Day read them)
     ["mom","dad"].forEach(w=>db.ref("settings/"+w+"DayOrder").on("value",s=>{ if(typeof ssOrderOnValue==="function"&&ssOrderOnValue(w,s.val())&&tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } }));   // STICKYSTACK: each person's Today section order
+    db.ref("settings/stars").on("value",s=>{ starCfg=s.val()||{}; if(typeof renderAllSoon==="function") renderAllSoon(); });   // STARUSE
     db.ref("settings/mealWords").on("value",s=>{ if(typeof kitMealWordsOnValue==="function"&&kitMealWordsOnValue(s.val())&&typeof renderAllSoon==="function") renderAllSoon(); });   // 🍽 KITDINNEREDIT: the family's word for the evening meal
     db.ref("settings/laundryBlockMins").on("value",s=>{ if(typeof laundryBlockMinsOnValue==="function") laundryBlockMinsOnValue(s.val()); });   // 🧺 MOMSCHED_LAUNDRY
     if(typeof momBlocksListen==="function") momBlocksListen();   // 🧺 MOMSCHED_LAUNDRY: everyone's Mom cards lay around her block · MOMBLOCKS_DAYROLL: follows the day (dayRollCheck re-binds it after midnight) · typeof: the Envirothon build strips this block (ENVBUILD 2026-11-08)
@@ -7506,7 +7508,7 @@ function renderKidFilter(){
     + ((typeof helperChipsHTML==="function")?helperChipsHTML():"")   // 🙋 "👵 Grandma" while she's here
     // ⭐ Star balance rides beside the chips — only when ONE kid is picked (nothing on All/Mom).
     // Tapping it jumps straight to that kid's Stars (the Wins tab).
-    + (ROSTER.indexOf(kid)>=0
+    + (ROSTER.indexOf(kid)>=0&&(typeof starUse!=="function"||starUse())   /* STARUSE */
         ? '<button class="star-chip" onclick="goToStars()" title="Tap for '+cap(kid)+'’s Stars">⭐ '+bankBalance(kid)+'</button>'
         : '');
   const pinBar=document.getElementById("mom-pin-bar");
@@ -7666,7 +7668,7 @@ function kkListHTML(k){
   const kdOn=!_mcW&&typeof kkDoneCard==="function"&&isSteps&&curDone&&c.tot>0&&html[cur].indexOf('class="mr-step done')>=0, kdOpen=kdOn&&kkDoneIs(k,cur);   // KKDONE
   const sum=c.tot>0?(c.dn+' of '+c.tot+(cur==="chores"?' chores done':' done this '+cur)):'Nothing due';
   let h='<div class="kkl'+(kcLittle(k)?' kc-little':'')+'" style="--kkl-col:'+col+';--kkl-emo:\''+(KKP_EMO[cur]||"")+'\'">';
-  h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">⭐ '+bal+' · '+sum+'</span></div>';
+  h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">'+((typeof starUse!=="function"||starUse())?'⭐ '+bal+' · ':'')/* STARUSE */+sum+'</span></div>';
   h+='<div class="kkl-bar"><i style="width:'+(c.tot?Math.round(c.dn/c.tot*100):(curDone?100:0))+'%"></i></div>';
   if(curDone&&c.tot>0){
     const next=slots.filter(function(s){ return s!==cur&&!done[s]&&!(st[s].tot>0&&st[s].dn===st[s].tot); })[0];
@@ -8561,7 +8563,7 @@ function showPaceToast(taskId, doneMinOverride, opts){
   if(_once){ cls="on-track"; msg="✅ Done! This card already had its spin."; }   // 🎰 SPINONCE (her rule 2026-10-22): one spin per card, ever
   else if(isLastTask && !dayBonusClaimed){
     cls="ahead"; canSpin=true; spinType="day_bonus";
-    msg="🎉 "+cap(t.who)+" finished the day! Bonus spin!";
+    msg="🎉 "+cap(t.who)+" finished the day!"+((typeof spinUse!=="function"||spinUse())?" Bonus spin!":"");
     setTimeout(()=>celebrateDayComplete(t.who),600);
   } else if(!alreadySpun && (!gate.enabled || inWindow)){
     // Spin earned — gate off (any completion) OR done early / within the window
@@ -8572,6 +8574,7 @@ function showPaceToast(taskId, doneMinOverride, opts){
     cls=inWindow?"on-track":"behind";
     msg=diff<=-3?"⚡ "+absDiff+" min ahead — great pace!":inWindow?"✅ Right on schedule!":"⏰ "+absDiff+" min behind — you can do it!";
   }
+  if(typeof spinUse==="function"&&!spinUse()) canSpin=false;   // STARUSE: no spins in this family, the words still show
   slotKid=t.who;
   slotSpinDay=taskDay;
   if(canSpin){
@@ -8685,6 +8688,27 @@ function addKidPoints(k,pts,d,guard){
 // bonuses still bank at the tap, but the entry is HELD — it counts for nothing (ledger,
 // balance, "banked today") until Mom releases it on her Board. ✗ removes the pay.
 let choreVerify={};
+// STARUSE_START — stars, or just check marks; a spin when school work is done; does school wait for the Morning list (the set-up, part 5, Adrienne
+//   2026-12-27: "Build in that order"; the walk that day found no one place to say any of the three). Each is a family's own choice in
+//   🧹 Chores & Stars ▸ ⭐ Points, and set-up asks the first two. Nothing saved = the app as it always was.
+//   settings/stars/use = "marks": lists show check marks only, nothing pays, no spins, and a kid's page has no bank, store or grabs. What a
+//   kid already banked stays saved and comes back with "Stars". settings/stars/spin = false: stars stay, school work has no 🎰.
+//   config/routineRules/schoolWaits = false: school opens without the Morning list (nlHas and mlReady ask), as for a family with no such list.
+let starCfg={};
+function starUse(){ return starCfg.use!=="marks"; }
+function spinUse(){ return starUse()&&starCfg.spin!==false; }
+function schoolWaits(){ return !(routineRules&&routineRules.schoolWaits===false); }
+function starPlain(steps){ return starUse()?steps:(steps||[]).map(function(s){ return s&&s.pts?Object.assign({},s,{pts:0}):s; }); }
+function starUseSet(k,v){ if(typeof momHere==="function"&&!momHere()) return; if(k==="use") v=v==="marks"?"marks":null; else if(k==="spin") v=v?null:false; else return;
+  if(v===null) delete starCfg[k]; else starCfg[k]=v; if(db&&!_dryRun()) db.ref("settings/stars/"+k).set(v); renderAll(); }
+function schoolWaitsSet(on){ if(typeof momHere==="function"&&!momHere()) return; routineRules=Object.assign({},routineRules); if(on) delete routineRules.schoolWaits; else routineRules.schoolWaits=false; if(db&&!_dryRun()) db.ref("config/routineRules/schoolWaits").set(on?null:false); renderAll(); }
+function starUseHTML(){ const F="font-family:'DM Sans',sans-serif", b=function(on,k,l){ return '<button onclick="'+k+'" aria-pressed="'+(on?"true":"false")+'" style="flex:1 1 0;min-height:44px;border-radius:10px;border:1.5px solid '+(on?"#2B7A78":"#d1d5db")+';background:'+(on?"#DEF2F1":"#fff")+';color:#1f2937;font-size:13px;font-weight:800;cursor:pointer;'+F+'">'+l+'</button>'; };
+  const row=function(q,sub,a,c){ return '<div style="margin-top:10px"><b style="font-size:13px">'+q+'</b>'+(sub?'<div style="font-size:12px;color:var(--muted)">'+sub+'</div>':'')+'<div style="display:flex;gap:8px;margin-top:6px">'+a+c+'</div></div>'; };
+  return '<div style="margin:10px 0 4px;padding:9px 12px 12px;border:1.5px solid var(--border);border-radius:10px;background:#fff">'
+    +row("Stars, or just check marks?",starUse()?"":"Stars already in a bank are kept. They come back if you pick stars again.",b(starUse(),"starUseSet('use','stars')","Stars"),b(!starUse(),"starUseSet('use','marks')","Just check marks"))
+    +(starUse()?row("A spin on the prize machine when school work is done?","",b(spinUse(),"starUseSet('spin',true)","Yes"),b(!spinUse(),"starUseSet('spin',false)","No")):"")
+    +row("Does school wait for the Morning list?",schoolWaits()?"School stays closed on a child's page until the list is done.":"School opens on time, done or not.",b(schoolWaits(),"schoolWaitsSet(true)","Yes, list first"),b(!schoolWaits(),"schoolWaitsSet(false)","No"))+'</div>'; }
+// STARUSE_END
 function choreVerifyOn(kid){ return !!(choreVerify&&choreVerify[kid]); }
 function choreVerifySet(kid,on){
   if(!momHere()) return;
@@ -8717,6 +8741,7 @@ function bankHeldReject(kid,id){
 }
 function bankDirect(kid,pts,note,hold){
   if(!kid||!pts) return null;
+  if(pts>0&&typeof starUse==="function"&&!starUse()) return null;   // STARUSE: just check marks, nothing pays
   const id="bd"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
   const rec={amount:pts,note:note||"",ts:nowTs(),iso:new Date().toISOString(),src:"earn",wk:activeWk(),day:day};
   if(hold&&pts>0){ rec.held=true; if(typeof hold==="string") rec.mc=hold; }   // 🌅 EARNCHECK: held for a morning OK, and which morning
@@ -24903,7 +24928,7 @@ function tsReadingRecent(kid){
     return {title:b.title||"",pages:(e.fromPage!=null&&e.toPage!=null)?("pp. "+e.fromPage+"–"+e.toPage):"",when:tsTsTail(e.ts)||(e.day?String(e.day).slice(0,3):"")}; }).filter(function(x){ return x.title; });
 }
 function tsStreakLineHTML(st,s,big,kid){
-  const glow=s.nudge||s.newBest, owed=(s.owed||[]).length;
+  const glow=s.nudge||s.newBest, owed=(typeof starUse!=="function"||starUse())?(s.owed||[]).length:0;   // STARUSE
   return '<div style="display:flex;align-items:center;gap:8px;padding:'+(big?'8px 10px':'6px 10px')+';border-radius:10px;margin-top:4px;'+(glow?'background:#fffbeb;box-shadow:0 0 0 2px #fbbf24,0 0 14px #fcd34d;':'background:#f8fafc;')+'">'
     +'<span style="font-size:'+(big?'18px':'15px')+'">'+st.emoji+'</span><span style="flex:1;min-width:0;font-weight:800;color:#334155;font-size:'+(big?'14px':'12.5px')+'">'+esc(st.label)+' <span style="font-weight:600;color:#64748b">— '+esc(st.what)+'</span></span>'
     +'<span style="font-weight:800;color:#b45309;font-size:'+(big?'13px':'12px')+';white-space:nowrap">best '+s.best+' · last '+s.last+' · now '+s.now+'</span>'
@@ -24933,8 +24958,9 @@ function tsShelfHTML(k){
   if(S&&(streaks.length||!S.ready)){ if(streaks.length) any=true;
     h+=sec('\u{1F525} Streaks <span style="font-weight:600;text-transform:none;letter-spacing:0;color:#92400e">\u2014 school days in a row</span>',streaks.map(function(st){ return tsStreakLineHTML(st,S[st.id],big,k); }).join('')
       +(S.ready?'':'<div style="padding:6px 10px;font-size:'+fs+';color:#64748b;font-weight:700">\u2705 routine lists \u2014 \u23F3 still counting your school days\u2026</div>')
-      +(streaks.some(function(st){ return (S[st.id].owed||[]).length; })?'<div style="padding:6px 10px 2px;font-size:11px;color:#64748b;font-weight:700">⭐ A star for every school day you keep a streak going \u2014 tap Collect to bank them. Stars wait a week, then they\u2019re gone.</div>':'')); }
+      +((typeof starUse!=="function"||starUse())/* STARUSE */&&streaks.some(function(st){ return (S[st.id].owed||[]).length; })?'<div style="padding:6px 10px 2px;font-size:11px;color:#64748b;font-weight:700">⭐ A star for every school day you keep a streak going \u2014 tap Collect to bank them. Stars wait a week, then they\u2019re gone.</div>':'')); }
   if(!any&&(!S||S.ready)) h+='<div style="padding:14px;text-align:center;font-size:'+fs+';color:#64748b;font-weight:700">Your shelf is ready for its first trophy! Finish a book, do your drills, or finish every card in a day — it shows up here.</div>';
+  if(typeof starUse!=="function"||starUse())   // STARUSE
   h+='<div style="padding:8px 14px 12px;font-size:'+fs+';color:#475569;font-weight:700;border-top:1px solid #f1f5f9;margin-top:4px">⭐ Your stars live in your <span onclick="event.stopPropagation();popOpen(\''+k+'\',\'bank\')" style="color:'+col+';cursor:pointer;text-decoration:underline">Star Bank ›</span></div>';
   h+='</div>';
   return h;
@@ -45478,7 +45504,7 @@ let zoneBonus={enabled:true,mode:"flat",amount:5};   // config/zoneBonus
 // 🏁 Complete-list bonus (2026-08-17, her ask): config/routineBonus/{slot}/{kid} = stars paid the moment a kid
 // finishes every DUE step in that list. Per kid, per list, so everything is customizable. Reverses on un-check.
 let routineBonus={};
-function rtBonusFor(slot,kid){ const v=routineBonus&&routineBonus[slot]&&routineBonus[slot][kid]; const n=parseInt(v,10); return isNaN(n)||n<0?0:n; }
+function rtBonusFor(slot,kid){ if(typeof starUse==="function"&&!starUse()) return 0;/* STARUSE */ const v=routineBonus&&routineBonus[slot]&&routineBonus[slot][kid]; const n=parseInt(v,10); return isNaN(n)||n<0?0:n; }
 function rtBonusSet(slot,kid,v){ if(!momHere()) return; const n=Math.max(0,parseInt(v,10)||0); routineBonus[slot]=routineBonus[slot]||{}; routineBonus[slot][kid]=n; if(db) db.ref("config/routineBonus/"+slot+"/"+kid).set(n); renderAll(); }
 // Called by the step toggles AFTER slState[...slot] is derived. Pays once on the false→true flip (bid stored on the
 // slot record), removes exactly that ledger line on true→false. Needs ≥1 due step so an empty list never pays.
@@ -45882,6 +45908,7 @@ function _cpStoreTabHTML(){
 }
 function _cpPointsTabHTML(){
   let h='<div class="cp-sub">How stars are earned and checked. Whole-list and whole-day bonuses are set for each kid on the 📋 Lists tab. A false check-off is flagged (−100) from the 🕵️ Click-off Log.</div>';
+  if(typeof starUseHTML==="function") h+=starUseHTML();   // STARUSE
   h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding:9px 12px;background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px;font-size:12.5px">'
     +'<b>\u{1F575} Mom checks chores before they pay</b><span style="color:var(--muted)">\u2014 for a kid switched on, every chore and list bonus waits on your Board until you \u2713 it. Off = pays at the tap.</span>'
     +'<span style="display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:4px">'
@@ -53396,7 +53423,7 @@ function kcListsHTML(k){
     const allDone=slots.length>0&&doneN===slots.length;
     let h='<div class="kc-big">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 12px 0;padding:10px 14px;border-radius:12px;background:'+_kcTint(col,0.85)+';border:1.5px solid '+col+'">'
-      +'<div style="font-size:18px;font-weight:800;color:'+col+'">\u2B50 '+bal+'</div>'
+      +'<div style="font-size:18px;font-weight:800;color:'+col+'">'+((typeof starUse!=="function"||starUse())?'\u2B50 '+bal:'Today')/* STARUSE */+'</div>'
       +'<div style="font-size:15px;font-weight:800;color:#374151">'+doneN+' of '+slots.length+' lists done</div></div>';
     if(allDone) h+='<div style="margin:12px 12px 0;padding:16px;border-radius:12px;background:#f0fdf4;border:1.5px solid #86efac;text-align:center;font-size:22px;font-weight:800;color:#15803d">All done! \u{1F389}</div>';
     h+=kcChoresHTML(k);
@@ -53813,7 +53840,7 @@ function kcPointsHTML(k){
     const dayBonus=(typeof rtBonusFor==="function")?rtBonusFor("day",k):0;
     if(anyOpen&&dayBonus) toGet+=dayBonus;
     const cards=(typeof kcLineCards==="function")?kcLineCards(k):_kcTodayCards(k); const cardsDone=cards.filter(function(t){ return typeof checked!=="undefined"&&checked&&checked[t.id]; }).length;
-    const spinLeft=cards.length>0&&cardsDone<cards.length&&!(typeof hasDayBonus==="function"&&hasDayBonus(k,dn));
+    const spinLeft=((typeof spinUse!=="function")||spinUse())/* STARUSE */&&cards.length>0&&cardsDone<cards.length&&!(typeof hasDayBonus==="function"&&hasDayBonus(k,dn));
     // 🎰 spins live in the day's pool until claimed + approved — never counted as banked here
     const spun=(typeof getKidDayPoints==="function"&&!(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()))?getKidDayPoints(k,dn):0;   // 📅 BWNOWEEK: no star pool for today from last school week
     const banked=(typeof bankEarnedDay==="function")?bankEarnedDay(k,dn):0;
@@ -53826,6 +53853,8 @@ function kcPointsHTML(k){
     const canClaim=spun>0&&gateOk&&!(claim&&(claim.status==="claimed"||claim.status==="cashed"));
     const big=kcLittle(k);
     let h='<div style="margin:12px 12px 0;background:#fff;border-radius:14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">';
+    const _su=(typeof starUse!=="function")||starUse();   // STARUSE: just check marks → no bank, store or grabs here
+    if(!_su) h+='<div style="padding:12px 14px;background:linear-gradient(135deg,'+col+','+_kcTint(col,0.35)+');color:#fff;font-size:'+(big?'20px':'17px')+';font-weight:800">Today</div>'; else
     h+='<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(135deg,'+col+','+_kcTint(col,0.35)+');color:#fff">'
       +'<div onclick="event.stopPropagation();popOpen(\''+k+'\',\'bank\')" title="open your Star Bank" style="font-size:'+(big?'34px':'28px')+';font-weight:800;line-height:1;cursor:pointer">\u2B50 '+bal+' <span style="font-size:14px;opacity:.8">\u203A</span></div>'
       +'<div style="flex:1;min-width:0"><div style="font-size:'+(big?'14px':'12px')+';font-weight:800;opacity:.95">in your bank</div>'
@@ -53833,7 +53862,7 @@ function kcPointsHTML(k){
       +(toGet>0?'<div style="text-align:right"><div style="font-size:'+(big?'22px':'18px')+';font-weight:800;line-height:1">+'+toGet+'</div><div style="font-size:'+(big?'12px':'10px')+';font-weight:800;opacity:.9">still to get</div></div>':'')+'</div>';
     // her ask 2026-09-05: the bank, the store and the grabs one tap from the daily page
     const pb=(v,lbl)=>'<button onclick="event.stopPropagation();popOpen(\''+k+'\',\''+v+'\')" style="flex:1;padding:'+(big?'9px':'7px')+';border-radius:10px;border:1.5px solid '+col+';background:#fff;color:'+col+';font-size:'+(big?'14px':'12px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
-    h+='<div style="display:flex;gap:6px;padding:8px 14px 0">'+pb('bank','\u{1F3E6} Bank')+pb('store','\u{1F3EA} Store')+pb('grabs','\u{1F64C} Grabs')+'</div>';
+    if(_su) h+='<div style="display:flex;gap:6px;padding:8px 14px 0">'+pb('bank','\u{1F3E6} Bank')+pb('store','\u{1F3EA} Store')+pb('grabs','\u{1F64C} Grabs')+'</div>';
     h+='<div style="padding:8px 14px 10px;font-size:'+(big?'14px':'12.5px')+'">';
     lists.forEach(function(l){
       h+='<div onclick="event.stopPropagation();kcOpenList(\''+k+'\',\''+l.slot+'\')" title="open this list" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f1f5f9;cursor:pointer">'
@@ -54005,7 +54034,7 @@ function renderKidsCorner(el){
       +'<div style="position:relative;z-index:1;display:flex;align-items:center;gap:12px">'
       +'<div style="width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0">'+kcEmoji(k)+'</div>'
       +'<div style="flex:1;min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;margin-bottom:2px">'+esc(name)+'\u2019s Corner</div>'
-      +'<div style="font-size:12px;opacity:0.9;font-weight:600">'+((kcCalGet(k)==="today")?'Your day, your stars, your school.':(kcCalGet(k)==="drills")?'Your study cards \u2014 pick one and go.':(kcCalGet(k)==="games")?'Pick a game and play.':(kcCalGet(k)==="card")?'From your school day \u2014 have a go.':(kcCalGet(k)==="lists")?'Your lists for today \u2014 tap to tick.':(kcLittle(k)?'Tap a day!':'Tap a day to see what\u2019s up \u2014 and add your own things.'))+'</div></div>'
+      +'<div style="font-size:12px;opacity:0.9;font-weight:600">'+((kcCalGet(k)==="today")?((typeof starUse!=="function"||starUse())/* STARUSE */?'Your day, your stars, your school.':'Your day, your school.'):(kcCalGet(k)==="drills")?'Your study cards \u2014 pick one and go.':(kcCalGet(k)==="games")?'Pick a game and play.':(kcCalGet(k)==="card")?'From your school day \u2014 have a go.':(kcCalGet(k)==="lists")?'Your lists for today \u2014 tap to tick.':(kcLittle(k)?'Tap a day!':'Tap a day to see what\u2019s up \u2014 and add your own things.'))+'</div></div>'
       +((typeof kcOtherKidsHTML==="function")?kcOtherKidsHTML(k):'')   // KIDROWS2 (her ask 2026-10-22): the other kids as buttons, one tap switches — in place of "Not <name>?"
       +'</div>'+((typeof tsStripHTML==="function")?tsStripHTML(k):'')+'</div>';   // TROPHYSHELF (her decisions 2026-10-22): 🏆 Trophies + the streak nudge in the top strip
     {
@@ -92480,7 +92509,7 @@ function renderPace(el){
   }
 
   // 🏦 bank, then the two pop-up doors
-  if(kid!=="all"&&kid!=="mom"){
+  if(kid!=="all"&&kid!=="mom"&&((typeof starUse!=="function")||starUse())){   // STARUSE
     const _mv=momModeActive;
     // The two doors sit in a column beside the bank — what they can spend, right next
     // to what they have. Narrow screens wrap them above it.
@@ -110825,7 +110854,7 @@ function _mlMarkDate(yd,dayOrder,ti){
   d.setDate(d.getDate()-(ti-dayOrder.indexOf(yd)));
   return d;
 }
-function mlReady(kid){ try{ return !!morningComplete(kid,_todayDay)&&!mlOff(kid); }catch(e){ return !mlOff(kid); } }
+function mlReady(kid){ if(typeof schoolWaits==="function"&&!schoolWaits()) return !mlOff(kid);/* STARUSE */ try{ return !!morningComplete(kid,_todayDay)&&!mlOff(kid); }catch(e){ return !mlOff(kid); } }
 function mlPaused(kid){ try{ return !!bbActive(kid); }catch(e){ return false; } }
 // ── the READY SWITCH — her ask 2026-09-05 ───────────────────────────────────────────────
 // "a during-the-day switch for each kid that says they are not ready… when they finish
