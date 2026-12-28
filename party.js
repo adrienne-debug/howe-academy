@@ -109,7 +109,7 @@ function taken(evId){const out={},ev=E(evId)||{},A=calEvents();Object.keys(A).fo
     if(e.date<_todayStr()){if(!o.past||e.date>o.past.date)o.past=e;}else if(Math.abs(days(e.date,ev.date))<=14)o.soon=e;});return out;}
 function ideas(evId){
   const ev=E(evId);if(!ev)return [];const left=Math.max(0,days(_todayStr(),ev.date)),av=avoid(),sea=season(ev.date),T=taken(evId),ownNm={};Object.keys(meals()).forEach(id=>{const m=meals()[id];if(m&&m.name)ownNm[String(m.name).trim().toLowerCase()]=1;});
-  const L=D.map(fromBuilt).concat(Object.keys(meals()).filter(id=>meals()[id]&&meals()[id].name&&(ownFits(meals()[id])||T["m:"+id])).map(fromMeal)).filter(d=>d&&!av.some(a=>has(d,a))&&!(d.sea&&d.sea!==sea)&&(d.own||!ownNm[d.n.toLowerCase()]));   // her own recipe of the same name wins
+  const L=D.map(fromBuilt).concat(Object.keys(meals()).filter(id=>meals()[id]&&meals()[id].name&&(ownFits(meals()[id])||T["m:"+id])).map(fromMeal)).filter(d=>d&&!av.some(a=>has(d,a))&&!(typeof kitAvoidText==="function"&&kitAvoidText([d.n].concat(d.rows.map(r=>r.name)).join("\n"),kitAvoidList().filter(x=>!AV.some(a=>a[0]===x.k))).no.length)&&!(d.sea&&d.sea!==sea)&&(d.own||!ownNm[d.n.toLowerCase()]));   // her own recipe of the same name wins
   L.forEach((d,i)=>{const n=d.rows.length,miss=missing(d).length;d.miss=miss;let s=0;
     if(n&&!d.store)s+=4*(n-miss)/n-0.25*miss;
     if(d.sea===sea&&sea)s+=1;if(d.own)s+=1.2;if(d.min)s+=(20-d.min)/20;
