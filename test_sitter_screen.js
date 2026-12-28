@@ -18,7 +18,7 @@ const FX = JSON.parse(read("test_fixtures/living_demo_family.json"));
 
 // ── the control: THIS tree with SITTERSCREEN taken out ──
 const HEAD = (RAW.match(/<script>\/\*SITTERSCREEN\*\/[^\n]*<\/script>\n/) || [""])[0], a0 = RAW.indexOf("// SITTERSCREEN_START"), BLOCK = RAW.slice(a0, RAW.indexOf("// SITTERSCREEN_END", a0));
-let CONTROL = "", once = true; try { CONTROL = require(path.join(__dirname, "test_fixtures", "sitter_screen_out.js")).out(RAW); } catch (e) { once = false; CONTROL = RAW; console.log(e.message); }
+let CONTROL = "", once = true; try { CONTROL = require(path.join(__dirname, "test_fixtures", "sitter_screen_out.js")).out(require(path.join(__dirname, "test_fixtures", "home_first_out.js")).out(RAW)); } catch (e) { once = false; CONTROL = RAW; console.log(e.message); }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "sitter_ctl_")), CTL = path.join(TMP, "index.html"), THIS = path.join(__dirname, "index.html"); fs.writeFileSync(CTL, CONTROL);
 
 console.log("\n── the pieces ──");

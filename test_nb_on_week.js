@@ -59,8 +59,8 @@ console.log("── 0. the block ──");
   ok("its one writer is ceAddSave, called once, behind db && !_dryRun() and momHere()", CODE.split("ceAddSave()").length === 2 && /if\(!db\|\|_dryRun\(\)\) return false;/.test(CODE) && /momHere\(\)/.test(CODE));
   ok("no generator, day-start, school-end or re-lay name in its code", !/MOMLOOP|DAYSTART|SCHOOLEND|REPROJ|relayWeek|autoGenerateWeek|_rlwPend|_rlwFire/.test(CODE));
   ok("no 🔀 in index.html", SRC.indexOf("\u{1F500}") < 0);
-  const FX = require("./test_fixtures/nb_on_week_out.js"), OUT = FX.out(SRC);
-  ok("the fixture takes it out whole, a tree without it is returned as it is, and it is in the control chain", !/NBONWEEK|nbow[A-Z]|NBOW_/.test(OUT) && OUT.length === SRC.length - BLK.length - 1 && FX.out(OUT) === OUT
+  const FX = require("./test_fixtures/nb_on_week_out.js"), SRC0 = SRC, SRC1 = require("./test_fixtures/home_first_out.js").out(SRC0), OUT = FX.out(SRC1);   // a later block asks nbowHas too: taken out first
+  ok("the fixture takes it out whole, a tree without it is returned as it is, and it is in the control chain", !/NBONWEEK|nbow[A-Z]|NBOW_/.test(OUT) && OUT.length === SRC1.length - BLK.length - 1 && FX.out(OUT) === OUT
     && require("./test_fixtures/control_chain.js").files().indexOf("nb_on_week_out.js") >= 0);
 }
 
