@@ -73156,6 +73156,320 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // new to him, so it gets the path's card style (newDeckStyle).
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH[BFA_ID]={ lincoln:{stage:3,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true} };
 // BEFOREALG_END
+// CIVECON_START — 🏛️ Civics & Economics Path: how our government works and how an economy works, as a unit with a drill, for 7th
+// and 8th grade (Adrienne 2026-12-28, on the 7th–8th grade readiness check: "let's get that rolling", the same steps as 3rd–4th
+// and 5th–6th; piece 12 of that check's build list, "Civics and economics, NEW unit: how laws are made, checks and balances,
+// courts, rights and duties, elections, state and local government, supply and demand, trade, inflation"; her rule 2026-12-18:
+// everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Eleven stages: seven of civics,
+// then four of economics. Any child starts at stage 1. The topic list was checked against a state's 6th–8th grade civics and
+// economics standards (Washington's 2019 social studies standards: founding ideals, structure of government and checks and
+// balances, local, state and tribal government, civic involvement; choices, economic systems, supply and demand, trade and
+// its barriers, the government's part in taxing, spending and money).
+//   · A CARD IS A WORD. Two flip decks of its own, "Government" (stages 1–7) and "Economics" (stages 8–11). The front is a
+//     word or a name; the child says what it means, then flips to check. Never a question with its answer showing.
+//   · THE UNITED STATES PATH AND THE MONEY PATH ARE SHARED, NOT REPEATED. The words those two paths already teach are listed
+//     here on THEIR decks by their exact names with their exact backs (CE_SHARED; test_civ_econ.js holds every one equal to
+//     us.js and to the Money Path's record): 33 "Civics" words and 7 "Amendments" of the United States Path, and 9 "Money"
+//     cards of the Money Path (price, profit, opportunity cost, the three taxes, what inflation is …). Same deck and same
+//     name is the same card: a child who has it from the other path already has it here, and the other way round. No second
+//     card is ever made. What imports and exports are is left to the Geography Path, which teaches it.
+//   · NOTEBOOK: nbInsert is off. The notebooks' weekly "Civics and economics" page (notebooks.js NB_CIVECON) prints only for
+//     a child who has cards of this unit's own two decks, and only from the cards and the stages the child has.
+//   · JOINS BY ITS OWN RECORD: family "world" (the Units tab's country and world family, and so the set-up survey's "Our
+//     country and world" row) and gradeStart 7th and 8th at stage 1. The 🌱 start button and the weekly feed stop at 6th grade
+//     today; the 7th–8th grade starts piece adds this unit to them.
+// The registry row and the How-tos are set here; nothing in this block writes anything. More: NOTES_app_blocks.md § CIVECON.
+const CE_UNIT_ID="civics_econ_path", CE_GOV="Government", CE_ECO="Economics";
+// The other paths' own cards this unit lists: deck → { name: its back, exactly as that path has it }.
+const CE_SHARED={
+  "Civics":{"Constitution":"the supreme law: the plan for our government","law":"a rule everyone must follow","citizen":"a member of a country, with rights and duties","rights":"freedoms that belong to you","responsibilities":"things a good citizen should do","democracy":"the people rule, by voting","republic":"people choose leaders to make laws for them",
+    "legislative branch":"makes the laws (Congress)","executive branch":"carries out the laws (the President)","judicial branch":"decides what the laws mean (the courts)","Congress":"the Senate and the House together; it writes the laws","President":"leads the executive branch and the military; elected for 4 years","Supreme Court":"the highest court in the country; 9 justices","checks and balances":"each branch can stop the others from getting too much power","veto":"the President says no to a bill",
+    "Senate":"100 senators, 2 from every state","House of Representatives":"435 members; bigger states have more","senator":"elected for 6 years to the Senate; speaks for the whole state","representative":"elected for 2 years to the House; speaks for one district","bill":"an idea for a law: both houses vote yes, then the President signs it (or vetoes it)",
+    "federal government":"the national government in Washington DC","state government":"runs each state, led by a governor","local government":"runs a town, city or county","governor":"the leader of a state","mayor":"the leader of a city or town","capitol":"the building where lawmakers meet",
+    "vote":"choose by marking a ballot","election":"when people vote for leaders","ballot":"the paper or screen you vote on","jury":"citizens who decide a trial",
+    "amendment":"a change or addition to the Constitution","ratify":"to officially approve","Preamble":"the opening \u201CWe the People\u2026\u201D that says why the Constitution was written"},
+  "Amendments":{"1st Amendment":"1791 \u2014 freedom of religion, speech and the press, to gather peacefully, and to ask the government to fix things","4th Amendment":"1791 \u2014 no unreasonable searches; police usually need a warrant","5th Amendment":"1791 \u2014 rights when accused: no trial twice for the same crime, and you don't have to speak against yourself","6th Amendment":"1791 \u2014 a speedy, public trial with a jury and a lawyer",
+    "10th Amendment":"1791 \u2014 powers not given to the national government belong to the states or the people","24th Amendment":"1964 \u2014 no paying a tax to vote in federal elections","26th Amendment":"1971 \u2014 citizens 18 and older can vote"},
+  "Money":{"Earning: What do we call a person who makes goods or gives services?":"A producer","Earning: What do we call a person who starts a business?":"An entrepreneur","Earning: What is profit?":"The money a business has left after it pays its costs.",
+    "Spending: What is a price?":"The amount of money you pay to buy something.","Spending: What do we call a person who buys goods and services?":"A consumer","Spending: What is an opportunity cost?":"The next best thing you give up when you choose.",
+    "Paycheck: What is sales tax?":"A tax added to the price of things you buy.","Paycheck: What is property tax?":"A tax on land and buildings that people own.","Investing: What is inflation?":"Prices going up over time, so a dollar buys less."}};
+// How each shared deck is set up on its own path (the same here, so the drill treats the card the same way).
+const CE_SHARED_DECK={"Civics":{mode:"flip",introCap:3},"Amendments":{mode:"flip",introCap:3},"Money":{mode:"flip",introCap:2}};
+const _ceS=(deck,names)=>names.map(n=>[deck,n]);   // a list of another path's cards: [its deck, its name]
+// A stage's families: [family, cards]. A card of this unit = [word, what it means, picture]; a card of another path = [its
+// deck, its name] (CE_SHARED holds its back).
+const CE_STAGES=[
+  {n:1,label:"Why we have government",deck:CE_GOV,fams:[
+    ["Our country\u2019s rules",_ceS("Civics",["Constitution","law","citizen","rights","responsibilities","democracy","republic"])],
+    ["Big ideas",[
+      ["rule of law","everyone must obey the law, even the leaders","\u2696\uFE0F"],
+      ["limited government","the government may do only what the Constitution lets it do"],
+      ["popular sovereignty","the people hold the power; the government rules only because they agree to it"],
+      ["consent of the governed","a government is fair only when the people agree to be ruled by it"],
+      ["natural rights","rights people are born with, such as life and liberty; no government hands them out"],
+      ["social contract","people agree to follow laws, and in return the government protects their rights"],
+      ["common good","what is best for everyone in a community, not only for one person"],
+      ["separation of powers","the work of government is split among three branches, so no one group holds it all"],
+      ["federalism","power is shared between the national government and the states"]]],
+    ["Who rules",[
+      ["majority rule","the side with more than half of the votes wins"],
+      ["minority rights","rights the winning side may not take away from the smaller side"],
+      ["direct democracy","the people vote on the laws themselves"],
+      ["representative democracy","the people elect leaders, and the leaders make the laws"],
+      ["monarchy","a king or queen rules, and the crown is passed down in the family","\u{1F451}"],
+      ["dictatorship","one person or a small group holds all the power, and the people have no real say"],
+      ["anarchy","no government and no laws at all"]]]]},
+  {n:2,label:"Three branches, checks and balances",deck:CE_GOV,fams:[
+    ["Three branches",_ceS("Civics",["legislative branch","executive branch","judicial branch","Congress","President","Supreme Court","checks and balances","veto"])],
+    ["The President\u2019s side",[
+      ["Vice President","next in line if the President cannot serve; leads the Senate and breaks its tie votes"],
+      ["Cabinet","the heads of the executive departments, who advise the President"],
+      ["executive order","a rule the President gives to the executive branch; it has the force of law"],
+      ["commander in chief","the President\u2019s role as the head of the military"],
+      ["federal agency","an office of the executive branch that carries out the laws in one area, such as the mail or the parks"],
+      ["State of the Union","the President\u2019s yearly speech to Congress about how the country is doing"],
+      ["two-term limit","a President may be elected only two times"]]],
+    ["One branch checks another",[
+      ["veto override","Congress passes a bill over the President\u2019s no, with two-thirds of both houses"],
+      ["impeachment","the House formally accuses an official of serious wrongdoing; the Senate then holds the trial"],
+      ["judicial review","the power of the courts to strike down a law or an action that goes against the Constitution"],
+      ["nomination","the President\u2019s choice for a judge or a top job, which the Senate must approve"],
+      ["Senate confirmation","the Senate\u2019s vote to approve the President\u2019s choice for a judge or a top job"],
+      ["treaty","a formal agreement between countries; the President makes it and two-thirds of the Senate must approve"],
+      ["power of the purse","only Congress decides how the government\u2019s money is raised and spent","\u{1F45B}"],
+      ["power to declare war","a power that belongs to Congress alone"]]]]},
+  {n:3,label:"How a law is made",deck:CE_GOV,fams:[
+    ["Congress",_ceS("Civics",["Senate","House of Representatives","senator","representative","bill"])],
+    ["From a bill to a law",[
+      ["sponsor of a bill","the member of Congress who introduces it"],
+      ["congressional committee","a small group of lawmakers who study a bill, hear from experts and change it before the whole house votes"],
+      ["committee hearing","a meeting where lawmakers listen to experts and the public about a bill"],
+      ["markup","a committee goes through a bill line by line and changes it"],
+      ["floor debate","the whole House or the whole Senate talks a bill over before it votes"],
+      ["simple majority","more than half of those voting; enough to pass most bills"],
+      ["conference committee","members of both houses who work out one version when the House and the Senate pass different ones"],
+      ["sign into law","the President signs a bill that both houses passed, and it becomes a law","\u270D\uFE0F"],
+      ["pocket veto","the President leaves a bill unsigned and Congress ends its meeting within ten days, so the bill dies"],
+      ["statute","a law passed by a legislature"]]],
+    ["People in the story",[
+      ["Speaker of the House","the leader of the House of Representatives, chosen by its members"],
+      ["majority leader","the leader of the party with the most seats in a house of Congress"],
+      ["constituent","a person who lives in the place a lawmaker speaks for"],
+      ["lobbyist","a person paid to try to get lawmakers to vote a certain way"],
+      ["filibuster","senators keep the talking going to delay or block a vote"],
+      ["cloture","a vote of 60 senators that ends a filibuster"]]]]},
+  {n:4,label:"The courts",deck:CE_GOV,fams:[
+    ["A fair trial",_ceS("Civics",["jury"]).concat(_ceS("Amendments",["5th Amendment","6th Amendment"]))],
+    ["Kinds of courts and cases",[
+      ["trial court","the first court to hear a case; it looks at the facts and reaches a verdict"],
+      ["appeals court","a court that checks whether a lower court used the law correctly; it holds no new trial"],
+      ["appeal","asking a higher court to look again at a lower court\u2019s decision"],
+      ["federal courts","courts that hear cases about federal laws, the Constitution, or fights between states"],
+      ["state courts","courts that hear cases under a state\u2019s own laws; most cases are theirs"],
+      ["Supreme Court justice","one of the nine judges of the highest court; picked by the President, approved by the Senate, and serving for life"],
+      ["criminal case","the government charges a person with breaking a law"],
+      ["civil case","one person or group sues another over money, property or rights"]]],
+    ["In the courtroom",[
+      ["plaintiff","the side that brings a civil case"],
+      ["defendant","the person who is accused or sued in court"],
+      ["prosecutor","the government\u2019s lawyer in a criminal case"],
+      ["witness under oath","a person who promises to tell the truth and tells the court what they saw or know"],
+      ["trial evidence","the facts, objects and words shown in court to prove what happened"],
+      ["verdict","the decision of a jury or a judge at the end of a trial","\u2696\uFE0F"],
+      ["due process","the fair steps the government must follow before it takes away a person\u2019s life, liberty or property"],
+      ["presumption of innocence","a person who is accused is treated as innocent until proven guilty"],
+      ["burden of proof","the job of proving the case; in a criminal trial it is the government\u2019s, beyond a reasonable doubt"]]],
+    ["How courts decide",[
+      ["precedent","an earlier court decision that judges follow in later cases like it"],
+      ["majority opinion","the written reasons of the judges who won the vote in a case"],
+      ["dissenting opinion","the written reasons of a judge who disagrees with the court\u2019s decision"],
+      ["Marbury v Madison","the 1803 case in which the Supreme Court first used judicial review"]]]]},
+  {n:5,label:"Rights and duties",deck:CE_GOV,fams:[
+    ["Changing the Constitution",_ceS("Civics",["amendment","ratify","Preamble"]).concat(_ceS("Amendments",["1st Amendment","4th Amendment"]))],
+    ["Rights",[
+      ["civil liberties","freedoms the government may not take away, such as speech and religion"],
+      ["civil rights","the right to be treated equally under the law"],
+      ["equal protection","the law must treat all people the same way; the 14th Amendment promises it"],
+      ["freedom of speech","the right to share your ideas and opinions without being punished by the government","\u{1F4AC}"],
+      ["freedom of the press","the right to report news and print opinions without the government stopping it","\u{1F4F0}"],
+      ["freedom of religion","the right to follow any faith or none; the government may not set up a religion"],
+      ["freedom of assembly","the right to gather peacefully in groups"],
+      ["right to petition","the right to ask the government to fix a problem"],
+      ["search warrant","a judge\u2019s written permission for the police to search a place"],
+      ["rights of the accused","the protections for a person charged with a crime, such as a lawyer, a jury and a fair, speedy trial"],
+      ["eminent domain","the government may take private land for public use, but it must pay a fair price"]]],
+    ["Duties",[
+      ["civic duty","something a citizen must do by law, such as obey the laws, pay taxes and serve on a jury"],
+      ["civic responsibility","something a good citizen chooses to do, such as vote, stay informed and volunteer"],
+      ["jury duty","a citizen\u2019s duty to serve on a jury when called"],
+      ["naturalization","the legal steps by which a person born in another country becomes a citizen"],
+      ["civil disobedience","peacefully refusing to obey a law you believe is unjust, and accepting the penalty"]]]]},
+  {n:6,label:"Elections",deck:CE_GOV,fams:[
+    ["Voting",_ceS("Civics",["vote","election","ballot"]).concat(_ceS("Amendments",["24th Amendment","26th Amendment"]))],
+    ["Running for office",[
+      ["candidate","a person who runs for office"],
+      ["political party","a group of people with like ideas about government who work to get their candidates elected"],
+      ["party platform","a party\u2019s written list of what it believes and what it plans to do"],
+      ["election campaign","the work a candidate does to win votes: speeches, ads, debates and visits"],
+      ["incumbent","the person who holds the office now"],
+      ["term of office","how long an elected official serves before the next election"]]],
+    ["Kinds of elections",[
+      ["primary election","voters choose which candidate each party will run"],
+      ["general election","voters choose among the parties\u2019 candidates to fill the office"],
+      ["caucus","a meeting of party members to choose candidates"],
+      ["Election Day","the Tuesday after the first Monday in November","\u{1F5F3}\uFE0F"],
+      ["referendum","the voters, not the lawmakers, vote yes or no on a law"],
+      ["ballot initiative","citizens gather signatures to put their own proposed law on the ballot"],
+      ["recall election","voters decide whether to remove an official before the term ends"]]],
+    ["Counting the votes",[
+      ["suffrage","the right to vote"],
+      ["voter registration","signing up on the official list of voters before you can vote"],
+      ["polling place","where people go to vote"],
+      ["absentee ballot","a ballot a voter fills in away from the polling place and sends or hands in"],
+      ["secret ballot","no one may see or be told how you voted"],
+      ["voter turnout","the share of the people allowed to vote who do vote"],
+      ["popular vote","the count of all the votes cast by the people"],
+      ["Electoral College","the 538 electors who formally choose the President; 270 wins"],
+      ["elector","a person chosen by a state to cast one of its votes for President"],
+      ["swing state","a state where either party could win"]]]]},
+  {n:7,label:"State and local government",deck:CE_GOV,fams:[
+    ["Levels of government",_ceS("Civics",["federal government","state government","local government","governor","mayor","capitol"]).concat(_ceS("Amendments",["10th Amendment"]))],
+    ["Who has which power",[
+      ["delegated powers","powers the Constitution gives to the national government, such as coining money and making treaties"],
+      ["reserved powers","powers kept by the states, such as running schools and elections"],
+      ["concurrent powers","powers the national government and the states both have, such as taxing and building roads"],
+      ["supremacy clause","the Constitution and federal laws come first when a state law disagrees with them"]]],
+    ["Your state",[
+      ["state constitution","a state\u2019s own plan of government; it may not go against the US Constitution"],
+      ["state legislature","the lawmakers of a state; in every state but Nebraska it has two houses"],
+      ["lieutenant governor","next in line if the governor cannot serve"],
+      ["attorney general","the chief lawyer of a state or of the nation"],
+      ["tribal government","the government a Native nation runs for its own people and land"]]],
+    ["Close to home",[
+      ["county","a part of a state with a local government of its own"],
+      ["municipality","a city or town with a government of its own"],
+      ["city council","the elected group that makes a city\u2019s laws"],
+      ["ordinance","a law made by a city or a county"],
+      ["school board","the elected group that runs the local public schools","\u{1F3EB}"],
+      ["sheriff","the chief law officer of a county, elected in most states"],
+      ["zoning","local rules about how land may be used: for homes, for shops or for factories"],
+      ["town meeting","the people of a town gather and vote on its laws and budget themselves"],
+      ["public services","things a government provides for everyone, such as roads, schools, police and clean water"]]],
+    ["Paying for it",_ceS("Money",["Paycheck: What is sales tax?","Paycheck: What is property tax?"])]]},
+  {n:8,label:"Scarcity and choices",deck:CE_ECO,fams:[
+    ["Buying and selling",_ceS("Money",["Spending: What is a price?","Spending: What do we call a person who buys goods and services?","Earning: What do we call a person who makes goods or gives services?","Spending: What is an opportunity cost?","Earning: What do we call a person who starts a business?","Earning: What is profit?"])],
+    ["Not enough for everything",[
+      ["economics","the study of how people choose to use what is limited"],
+      ["scarcity","there is not enough of something for everyone to have all they want"],
+      ["trade-off","giving up some of one thing to get more of another"],
+      ["incentive","something that makes people want to act, such as a reward or a lower price"],
+      ["costs and benefits","what a choice makes you give up, set beside what it gives you"]]],
+    ["What it takes to make things",[
+      ["factors of production","the four things needed to make goods: land, labor, capital and entrepreneurs"],
+      ["natural resources","things from nature used to make goods, such as land, water, trees and oil","\u{1F332}"],
+      ["labor as a resource","the work people do to make goods and give services"],
+      ["capital goods","the tools, machines and buildings used to make other goods"],
+      ["human capital","the skills and knowledge a worker has"],
+      ["productivity","how much gets made with a given amount of work and tools"]]],
+    ["Kinds of economies",[
+      ["traditional economy","people make and trade things the way their parents and grandparents did"],
+      ["command economy","the government decides what is made and what it costs"],
+      ["market economy","buyers and sellers decide what is made and what it costs"],
+      ["mixed economy","mostly markets, with some government rules and services; the United States has one"],
+      ["private property","things owned by people or businesses, not by the government"],
+      ["free enterprise","people may start businesses and compete, with little government control"]]]]},
+  {n:9,label:"Supply and demand",deck:CE_ECO,fams:[
+    ["Buyers and sellers",[
+      ["consumer demand","how much of a good buyers are willing and able to buy at each price"],
+      ["market supply","how much of a good sellers are willing to offer at each price"],
+      ["law of demand","when the price goes up, people buy less; when it goes down, they buy more","\u{1F4C9}"],
+      ["law of supply","when the price goes up, sellers offer more; when it goes down, they offer less","\u{1F4C8}"],
+      ["demand curve","a line on a graph that shows how much buyers want at each price; it slopes down"],
+      ["supply curve","a line on a graph that shows how much sellers offer at each price; it slopes up"]]],
+    ["Where the price settles",[
+      ["equilibrium price","the price where the amount buyers want equals the amount sellers offer"],
+      ["market shortage","at this price buyers want more than sellers offer, so the price tends to rise"],
+      ["market surplus","at this price sellers offer more than buyers want, so the price tends to fall"],
+      ["shift in demand","buyers want more or less at every price, because tastes, incomes or other prices changed"],
+      ["shift in supply","sellers offer more or less at every price, because their costs or the number of sellers changed"],
+      ["substitute goods","goods people can buy in place of each other, such as butter and margarine"],
+      ["complementary goods","goods that are used together, such as bats and baseballs"]]],
+    ["Sellers",[
+      ["business competition","sellers try to win buyers with better goods or lower prices"],
+      ["monopoly","one seller controls a whole market, so there is no competition"],
+      ["sales revenue","the money a business takes in from what it sells"],
+      ["cost of production","what a business spends to make its goods"],
+      ["price ceiling","the highest price the law allows for something"],
+      ["price floor","the lowest price the law allows for something"],
+      ["minimum wage","the lowest hourly pay the law allows"]]]]},
+  {n:10,label:"Trade",deck:CE_ECO,fams:[
+    ["Why people trade",[
+      ["barter","trading goods for goods, with no money"],
+      ["voluntary exchange","a trade both sides choose freely, because each expects to be better off"],
+      ["specialization","doing the one kind of work you do best and trading for the rest"],
+      ["division of labor","splitting a job into small steps done by different workers"],
+      ["interdependence","people and countries count on each other for goods and services"],
+      ["absolute advantage","being able to make more of a good than someone else with the same resources"],
+      ["comparative advantage","being able to make a good at a lower opportunity cost than someone else"]]],
+    ["Trade between countries",[
+      ["free trade","trade between countries with no taxes or limits on the goods"],
+      ["trade barrier","anything that makes trade between countries harder"],
+      ["tariff","a tax on goods brought in from another country"],
+      ["trade quota","a limit on how much of a good may be brought into a country"],
+      ["embargo","a ban on trade with a country","\u{1F6AB}"],
+      ["trade agreement","a deal between countries to lower their trade barriers"],
+      ["balance of trade","the value of what a country sells to other countries minus what it buys from them"],
+      ["trade deficit","a country buys more from other countries than it sells to them"],
+      ["trade surplus","a country sells more to other countries than it buys from them"],
+      ["exchange rate","what one country\u2019s money is worth in another country\u2019s money","\u{1F4B1}"],
+      ["globalization","the world\u2019s economies growing more joined together through trade, travel and technology","\u{1F310}"]]]]},
+  {n:11,label:"Inflation and the whole economy",deck:CE_ECO,fams:[
+    ["Rising prices",_ceS("Money",["Investing: What is inflation?"]).concat([
+      ["inflation rate","how fast prices are rising, as a percent a year"],
+      ["deflation","prices going down over time, so a dollar buys more"],
+      ["hyperinflation","prices rising so fast that money quickly loses its worth"],
+      ["purchasing power","how much a dollar can buy"],
+      ["Consumer Price Index","the price of a basket of things families buy, tracked over time to measure inflation","\u{1F6D2}"],
+      ["cost of living","what it costs to pay for basic needs in a place"]])],
+    ["Measuring an economy",[
+      ["gross domestic product","the value of all the goods and services a country makes in a year; GDP for short"],
+      ["economic growth","a country making more goods and services than it did before"],
+      ["business cycle","the ups and downs of an economy over time: growth, a peak, a recession, a recovery"],
+      ["recession","months when the economy shrinks, businesses sell less and jobs are lost"],
+      ["economic depression","a very long and very deep recession"],
+      ["unemployment rate","the percent of people who want a job and are looking but cannot find one"],
+      ["standard of living","how well the people of a place can meet their needs and wants"]]],
+    ["The government\u2019s part",[
+      ["Federal Reserve","the central bank of the United States; it works to keep prices steady and jobs plentiful","\u{1F3E6}"],
+      ["money supply","all the money in an economy"],
+      ["monetary policy","what the central bank does with interest rates and the money supply to steer the economy"],
+      ["fiscal policy","the government\u2019s choices about taxing and spending to steer the economy"],
+      ["federal budget","the national government\u2019s yearly plan for the money it takes in and spends"],
+      ["budget deficit","the government spends more in a year than it takes in"],
+      ["national debt","all the money the national government owes"]]]]}];
+function _ceDecks(){
+  const own={}, sh={}, o={};
+  own[CE_GOV]={ key:CE_GOV, mode:"flip", introCap:2, groupBy:"family", cards:[] }; own[CE_ECO]={ key:CE_ECO, mode:"flip", introCap:2, groupBy:"family", cards:[] };
+  Object.keys(CE_SHARED_DECK).forEach(k=>{ sh[k]={ key:k, mode:CE_SHARED_DECK[k].mode, introCap:CE_SHARED_DECK[k].introCap, groupBy:"family", cards:[] }; });
+  CE_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{
+    const other=Object.prototype.hasOwnProperty.call(CE_SHARED,c[0])&&c.length===2&&Object.prototype.hasOwnProperty.call(CE_SHARED[c[0]],c[1]);
+    const d=other?sh[c[0]]:own[st.deck]; o[d.key]=(o[d.key]||0)+1;
+    d.cards.push({name:other?c[1]:c[0],def:other?CE_SHARED[c[0]][c[1]]:c[1],family:fam,stage:st.n,order:o[d.key]}); })));
+  return [own[CE_GOV],own[CE_ECO]].concat(Object.keys(sh).map(k=>sh[k]));
+}
+function _ceVisuals(){ const V={}; CE_STAGES.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c.length===3&&c[2]) V[st.deck+"_"+c[0]]=c[2]; }))); return V; }
+function ceUnitRecord(){ return { id:CE_UNIT_ID, starter:CE_UNIT_ID, starterVer:1,
+  title:"Civics & Economics Path", emoji:"\u{1F3DB}\uFE0F", nbInsert:false, family:"world",   // family: its place on the Units tab and its subject row in the set-up survey, with the country and world units · drills; the notebooks' Civics and economics page is its paper
+  gradeStart:{ "7":{stage:1,what:"why we have government"}, "8":{stage:1,what:"why we have government"} },
+  desc:"How our government works and how an economy works, in eleven stages, for 7th and 8th grade. Stages 1\u20137 are civics: why we have government, the three branches and how they check each other, how a law is made, the courts, rights and duties, elections, and state and local government. Stages 8\u201311 are economics: scarcity and choices, supply and demand, trade, and inflation and the whole economy. Every child starts at stage 1. Two new cards at a time: a card shows a word; the child says what it means, then flips to check. The words the United States Path and the Money Path already teach are the same cards here, so nothing is learned twice, and a child who has them is not asked to start them again. The notebook\u2019s Civics and economics page uses the child\u2019s own words a different way each week. Best with the news on the table: find this week\u2019s word in a headline.",
+  stages:CE_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_ceDecks(), visuals:_ceVisuals() }; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[CE_UNIT_ID]=ceUnitRecord;
+if(typeof STARTER_HOWTO!=="undefined"){
+  if(!STARTER_HOWTO[CE_GOV]) STARTER_HOWTO[CE_GOV]={main:"Read the word out loud. They say what it means in their own words and give an example if they can, then flip to check. The idea counts, not the exact words. Ask \u201CWhere have you seen this?\u201D",kid:"Say what it means. Then flip!"};
+  if(!STARTER_HOWTO[CE_ECO]) STARTER_HOWTO[CE_ECO]={main:"Read the word out loud. They say what it means in their own words and give an example from a store, a job or the news, then flip to check. The idea counts, not the exact words.",kid:"Say what it means. Then flip!"};
+}
+// CIVECON_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -81093,6 +81407,7 @@ const PLC_NOCHECK={
   "science starters":"things to know by topic; the grade's stage is the start",
   "geography":"things to know by topic; the grade's stage is the start",
   "world history":"taught in time order from the start",
+  "civics econ":"things to know by topic; every child starts at the first stage",
   "health safety":"things to know by topic, with parent's-choice stages",
   "art":"things to know; the grade's stage is the start",
   "music":"things to know; the grade's stage is the start",

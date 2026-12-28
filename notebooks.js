@@ -16822,6 +16822,153 @@ ${extraStrip || ""}
   }
   // NB_WHDEEP_END
   // NB_WORLDHIST_END
+  // NB_CIVECON_START — 🏛️ the weekly "Civics and economics" page, from the child's own 🏛️ Civics & Economics Path cards (Adrienne
+  // 2026-12-28, on the 7th–8th grade readiness check, piece 12 of its build list: "Civics and economics, NEW unit … weekly unit
+  // page"; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and
+  // the notebook never runs ahead of the drill). The path is index.html CIVECON: two flip decks of its own, "Government" and
+  // "Economics", whose cards are WORDS, and the United States Path's "Civics" words it shares. The page uses the cards a
+  // different way than the drill does:
+  //   · match — up to six of the child's words (the ones being learned first) to their meanings, which are printed mixed up;
+  //   · think it through — two short problems (CE_ASK): one from the newest stage, one from an earlier stage. A problem is printed only when the
+  //     child HAS every card it leans on, so the page never asks about a word the drill has not given yet;
+  //   · use it — two of the words, each in a sentence of the child's own;
+  //   · find it in real life — one of the words in the news, in town or at a store.
+  // Only cards the child has are ever printed; a meaning is the back the child's own card carries. A child with no Government
+  // or Economics card gets [] and every notebook prints exactly as before. The 📚 library notebook (every grade) and the 6th
+  // grader's own notebook take it, one line each, right after the My timeline line. CE_NB is index.html CE_STAGES (each
+  // stage's own words), held the same by test_civ_econ.js. The library's grown-up page gets the answers. Writes nothing.
+  var CE_NB = [
+    [1, "Why we have government", "rule of law|limited government|popular sovereignty|consent of the governed|natural rights|social contract|common good|separation of powers|federalism|majority rule|minority rights|direct democracy|representative democracy|monarchy|dictatorship|anarchy"],
+    [2, "Three branches, checks and balances", "Vice President|Cabinet|executive order|commander in chief|federal agency|State of the Union|two-term limit|veto override|impeachment|judicial review|nomination|Senate confirmation|treaty|power of the purse|power to declare war"],
+    [3, "How a law is made", "sponsor of a bill|congressional committee|committee hearing|markup|floor debate|simple majority|conference committee|sign into law|pocket veto|statute|Speaker of the House|majority leader|constituent|lobbyist|filibuster|cloture"],
+    [4, "The courts", "trial court|appeals court|appeal|federal courts|state courts|Supreme Court justice|criminal case|civil case|plaintiff|defendant|prosecutor|witness under oath|trial evidence|verdict|due process|presumption of innocence|burden of proof|precedent|majority opinion|dissenting opinion|Marbury v Madison"],
+    [5, "Rights and duties", "civil liberties|civil rights|equal protection|freedom of speech|freedom of the press|freedom of religion|freedom of assembly|right to petition|search warrant|rights of the accused|eminent domain|civic duty|civic responsibility|jury duty|naturalization|civil disobedience"],
+    [6, "Elections", "candidate|political party|party platform|election campaign|incumbent|term of office|primary election|general election|caucus|Election Day|referendum|ballot initiative|recall election|suffrage|voter registration|polling place|absentee ballot|secret ballot|voter turnout|popular vote|Electoral College|elector|swing state"],
+    [7, "State and local government", "delegated powers|reserved powers|concurrent powers|supremacy clause|state constitution|state legislature|lieutenant governor|attorney general|tribal government|county|municipality|city council|ordinance|school board|sheriff|zoning|town meeting|public services"],
+    [8, "Scarcity and choices", "economics|scarcity|trade-off|incentive|costs and benefits|factors of production|natural resources|labor as a resource|capital goods|human capital|productivity|traditional economy|command economy|market economy|mixed economy|private property|free enterprise"],
+    [9, "Supply and demand", "consumer demand|market supply|law of demand|law of supply|demand curve|supply curve|equilibrium price|market shortage|market surplus|shift in demand|shift in supply|substitute goods|complementary goods|business competition|monopoly|sales revenue|cost of production|price ceiling|price floor|minimum wage"],
+    [10, "Trade", "barter|voluntary exchange|specialization|division of labor|interdependence|absolute advantage|comparative advantage|free trade|trade barrier|tariff|trade quota|embargo|trade agreement|balance of trade|trade deficit|trade surplus|exchange rate|globalization"],
+    [11, "Inflation and the whole economy", "inflation rate|deflation|hyperinflation|purchasing power|Consumer Price Index|cost of living|gross domestic product|economic growth|business cycle|recession|economic depression|unemployment rate|standard of living|Federal Reserve|money supply|monetary policy|fiscal policy|federal budget|budget deficit|national debt"]
+  ];
+  // Think it through: [stage, the cards it leans on (the child must have them all), the problem, the answer for the grown-up page]
+  var CE_ASK = [
+    [1, "rule of law", "A king makes a rule that he alone never has to follow the laws. Which big idea does that break?", "the rule of law"],
+    [1, "direct democracy|representative democracy", "A town lets everyone vote on every new rule at a meeting. Is that direct democracy or representative democracy?", "direct democracy"],
+    [1, "majority rule|minority rights", "60 of 100 voters pick a blue flag, so the flag is blue. May the 60 also take away the right of the other 40 to speak? Which idea says so?", "no; minority rights"],
+    [2, "veto override", "The President says no to a bill. What can Congress still do, and how many of its members must agree?", "override the veto; two-thirds of both houses"],
+    [2, "nomination|Senate confirmation", "Who picks a new Supreme Court justice, and who must approve the pick?", "the President picks (nomination); the Senate approves (confirmation)"],
+    [2, "judicial review", "A court says a new law goes against the Constitution, and the law is struck down. What is that power called?", "judicial review"],
+    [3, "sponsor of a bill|congressional committee|sign into law", "Put these in order: the President signs it · a committee studies it · a member of Congress introduces it · both houses vote yes.", "a member introduces it, a committee studies it, both houses vote yes, the President signs it"],
+    [3, "conference committee", "The House and the Senate pass two different versions of the same bill. Who works out one version?", "a conference committee"],
+    [3, "filibuster|cloture", "Senators keep talking for hours to block a vote. What is that called, and how many senators can vote to end it?", "a filibuster; 60 (cloture)"],
+    [4, "criminal case|civil case", "Civil case or criminal case? (a) A neighbor sues over a broken fence. (b) The state charges a man with robbery.", "(a) civil (b) criminal"],
+    [4, "appeal", "A woman loses her trial and believes the judge used the law the wrong way. What can she ask a higher court for?", "an appeal"],
+    [4, "burden of proof", "In a criminal trial, which side must prove the case, and how sure must the jury be?", "the government (the prosecutor); beyond a reasonable doubt"],
+    [5, "civic duty|civic responsibility", "Civic duty or civic responsibility? (a) serving on a jury (b) voting (c) paying taxes (d) helping at a food bank", "(a) duty (b) responsibility (c) duty (d) responsibility"],
+    [5, "search warrant", "The police want to search a home. What do they usually need first, and who gives it?", "a search warrant, from a judge"],
+    [5, "freedom of the press", "A town shuts down a newspaper for printing an opinion the mayor does not like. Which freedom is broken?", "freedom of the press"],
+    [6, "primary election|general election", "Which comes first, the primary election or the general election? What does each one decide?", "the primary comes first and picks each party\u2019s candidate; the general election fills the office"],
+    [6, "Electoral College|popular vote", "A candidate wins the popular vote across the country but gets fewer than 270 electors. Does that candidate become President?", "no; it takes 270 votes in the Electoral College"],
+    [6, "ballot initiative|referendum|recall election", "Citizens gather signatures to put a law they wrote on the ballot. Is that a ballot initiative, a referendum or a recall election?", "a ballot initiative"],
+    [7, "federal government|state government|local government", "Federal, state or local government? (a) prints money (b) runs the town library (c) gives out driver\u2019s licenses", "(a) federal (b) local (c) state"],
+    [7, "supremacy clause", "A state law and a federal law disagree. Which one comes first, and what is that rule called?", "the federal law; the supremacy clause"],
+    [7, "concurrent powers", "The states and the national government both collect taxes. What kind of power is that?", "a concurrent power"],
+    [8, "Spending: What is an opportunity cost?", "You have one free Saturday: a ball game or a day at the lake. You pick the lake. What is your opportunity cost?", "the ball game"],
+    [8, "command economy|market economy", "Who decides what gets made in a command economy? Who decides in a market economy?", "the government; buyers and sellers"],
+    [8, "natural resources|labor as a resource|capital goods", "A lemonade stand uses water, a worker and a pitcher. Which one is a natural resource, which is labor, and which is a capital good?", "water: natural resource; the worker: labor; the pitcher: capital good"],
+    [9, "shift in supply", "A frost ruins half of the orange crop. What happens to the supply of oranges? What happens to their price?", "the supply falls; the price rises"],
+    [9, "shift in demand", "One toy is the hit of the year and everyone wants it. What happens to demand? What happens to the price?", "demand rises; the price rises"],
+    [9, "market surplus", "A store prices a game so high that boxes pile up unsold. Is that a shortage or a surplus? What should happen to the price?", "a surplus; the price should fall"],
+    [10, "tariff", "Country A puts a tax on shoes made in Country B. What is that tax called? What happens to the price of those shoes in Country A?", "a tariff; the price rises"],
+    [10, "specialization", "Ana bakes fast and sews slowly. Ben sews fast and bakes slowly. What should each one do, and what is that called?", "Ana bakes, Ben sews, and they trade; specialization"],
+    [10, "trade quota|embargo", "Trade quota or embargo? (a) No trade at all with one country. (b) Only 1,000 cars from one country may come in each year.", "(a) embargo (b) trade quota"],
+    [11, "inflation rate", "A snack cost 2 dollars last year. The inflation rate was 10 percent. About what does the snack cost now?", "2 dollars and 20 cents"],
+    [11, "purchasing power", "Your pay stays the same for a year while prices rise. What happens to your purchasing power?", "it falls: the same pay buys less"],
+    [11, "budget deficit|national debt", "The government spends more than it takes in this year. What is that called? What do all the years like it add up to?", "a budget deficit; the national debt"]
+  ];
+  function ceEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function ceShuf(arr, seed) {   // the same order for the same week (a reprint matches)
+    var a = arr.slice(), s = ((seed | 0) * 9301 + 49297) % 233280;
+    for (var i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; var j = Math.floor(s / 233280 * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // This week's page: { stage, label, match:[{ name, back }], key:[letters, in the words' order], mixed:[backs], ask:[{ q, a }], use:[names] } or null.
+  function ceWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], have = {}, cards = [], seen = {}, own = 0, inNb = {};
+    CE_NB.forEach(function (st) { st[2].split("|").forEach(function (nm) { inNb[nm] = 1; }); });
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "", s = it ? String(it.subject || "").trim() : "";
+      if (!p) return;
+      if (s === "Government" || s === "Economics" || s === "Civics" || s === "Money") have[p] = 1;
+      if ((s !== "Government" && s !== "Economics" && s !== "Civics") || seen[s + "|" + p]) return;
+      if (s !== "Civics" && !inNb[p]) return;   // a card of a family's own deck with the same name: not this unit's
+      seen[s + "|" + p] = 1; if (s !== "Civics") own++;
+      cards.push({ name: p, back: it.answer ? String(it.answer).trim() : "", learn: it.status === "introduction", own: s !== "Civics", i: cards.length });
+    });
+    if (!own) return null;   // no Government or Economics card: the unit is not on for this child
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, top = null;
+    CE_NB.forEach(function (st) { if (st[2].split("|").some(function (nm) { return have[nm]; })) top = st; });
+    if (!top) top = CE_NB[0];
+    var turn = function (list, step) { var k = list.length ? (n * step) % list.length : 0; return list.slice(k).concat(list.slice(0, k)); };
+    var learn = cards.filter(function (c) { return c.learn; }), known = cards.filter(function (c) { return !c.learn; });
+    // match: the words being learned first (up to four), then learned ones taking turns; each needs the back its card carries
+    var pool = learn.filter(function (c) { return c.back; }).slice(0, 4).concat(turn(known.filter(function (c) { return c.back; }), 3)), match = [], backs = {};
+    pool.forEach(function (c) { if (match.length < 6 && !backs[c.back]) { backs[c.back] = 1; match.push(c); } });
+    var mixed = ceShuf(match, n * 7 + match.length);
+    if (match.length >= 2 && mixed.every(function (c, i) { return c === match[i]; })) mixed.push(mixed.shift());   // never printed already matched
+    var key = match.map(function (c) { return "ABCDEF".charAt(mixed.indexOf(c)); });
+    // think it through: the problems whose cards the child has, newest stage first, two a week taking turns
+    var can = CE_ASK.filter(function (a) { return a[1].split("|").every(function (nm) { return have[nm]; }); }).reverse();
+    var newest = can.length ? can[0][0] : 0, now = turn(can.filter(function (a) { return a[0] === newest; }), 1), before = turn(can.filter(function (a) { return a[0] !== newest; }), 1);
+    var ask = now.slice(0, 1).concat(before.length ? before.slice(0, 1) : now.slice(1, 2)).map(function (a) { return { q: a[2], a: a[3] }; });   // one from the newest stage with a problem, one from an earlier stage
+    // use it: two of the child's own-deck words, the ones being learned first
+    var mine = learn.filter(function (c) { return c.own; }).concat(turn(known.filter(function (c) { return c.own; }), 5));
+    return { stage: top[0], label: top[1], match: match.map(function (c) { return { name: c.name, back: c.back }; }), key: key, mixed: mixed.map(function (c) { return c.back; }), ask: ask,
+      use: mine.slice(0, 2).map(function (c) { return c.name; }) };
+  }
+  function ceNbPage(w, theme, weekNum) {
+    var T = theme || UNIT_INSERT_THEMES.generic, e = ceEsc, INK = "#1c1c1e";
+    var box = function (title, inner, grow) {
+      return '<div class="ce-box" style="' + (grow ? 'flex:1;min-height:80px;display:flex;flex-direction:column;' : 'flex-shrink:0;') + 'border:2px solid ' + T.GL + ';border-radius:12px;padding:9px 13px 11px;background:#fff">' +
+        '<div style="font-size:14px;font-weight:800;color:' + T.GD + ';margin-bottom:8px">' + title + '</div>' + inner + '</div>';
+    };
+    var line = function (h) { return '<div style="border-bottom:1.5px solid #94a3b8;height:' + h + 'px"></div>'; };
+    var h = "";
+    // 1 · match
+    if (w.match.length >= 2) h += box("🔗 Match. Write the letter of the meaning beside each of your words.",
+      '<div style="display:flex;gap:18px;align-items:flex-start"><div style="flex:0 0 34%;display:flex;flex-direction:column;gap:7px">' + w.match.map(function (c, i) {
+        return '<div class="ce-word" style="display:flex;align-items:center;gap:8px"><span style="flex-shrink:0;width:26px;height:24px;border-bottom:2px solid ' + T.GD + '"></span><span style="font-size:13.5px;font-weight:700;color:' + INK + '">' + (i + 1) + '. ' + e(c.name) + '</span></div>'; }).join("") + '</div>' +
+      '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">' + w.mixed.map(function (b, i) {
+        return '<div class="ce-mean" style="display:flex;gap:7px;font-size:12px;line-height:1.3;color:' + INK + '"><b style="flex-shrink:0;color:' + T.GM + '">' + "ABCDEF".charAt(i) + '</b><span>' + e(b) + '</span></div>'; }).join("") + '</div></div>');
+    // 2 · think it through
+    if (w.ask.length) h += box("🧠 Think it through. Use what your cards taught you.",
+      w.ask.map(function (a, i) { return '<div class="ce-ask" style="' + (i ? 'margin-top:8px' : '') + '"><div style="font-size:13px;font-weight:600;line-height:1.35;color:' + INK + '">' + (i + 1) + '. ' + e(a.q) + '</div>' + line(26) + line(26) + '</div>'; }).join(""));
+    // 3 · use it
+    if (w.use.length) h += box("✏️ Use it. Write a sentence that shows you know what each word means.",
+      '<div style="display:flex;gap:16px">' + w.use.map(function (nm) {
+        return '<div class="ce-use" style="flex:1;min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:700;color:' + INK + '">' + e(nm) + '</div>' + line(28) + line(28) + '</div>'; }).join("") + '</div>');
+    // 4 · find it in real life
+    h += box("📰 Find it in real life. Look and listen for one of your words this week: in the news, in your town, at a store. Which word? What did you find?",
+      '<div style="flex:1;min-height:50px;display:flex;flex-direction:column;justify-content:space-evenly">' + line(26) + line(26) + line(26) + line(26) + '</div>', true);
+    return '<div class="page-label">Civics and Economics — Week ' + e(weekNum) + '</div>\n<div class="page">\n' +
+      '<div style="background:' + T.GD + ';padding:14px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:' + T.GL + ';opacity:0.85;margin-bottom:3px">Civics &amp; Economics Path · Stage ' + e(w.stage) + ' · ' + e(w.label) + '</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1">🏛️ Civics and Economics</div></div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:15px;font-weight:600;color:' + T.GOLD + '">Week ' + e(weekNum) + '</div></div>' +
+      '<div style="height:5px;flex-shrink:0;background:repeating-linear-gradient(90deg,' + T.GM + ' 0,' + T.GM + ' 18px,' + T.GOLD + ' 18px,' + T.GOLD + ' 22px,' + T.GM + ' 22px,' + T.GM + ' 40px)"></div>' +
+      '<div style="padding:14px 40px 16px;flex:1;min-height:0;display:flex;flex-direction:column;gap:11px;overflow:hidden;font-family:\'DM Sans\',\'Nunito\',sans-serif;color:' + INK + '">' + h + '</div>\n</div>';
+  }
+  // the one call a notebook makes: [] or the tagged page. guide = the 📚 library notebook's grown-up list (gets the answers).
+  function ceNbPages(ctx, weekNum, theme, guide) {
+    var w = null; try { w = ceWeek(ctx, weekNum); } catch (e) { w = null; }
+    if (!w) return [];
+    if (Array.isArray(guide)) guide.push(["🏛️", "Civics and economics — from the Government and Economics drill cards (Units ▸ Civics &amp; Economics Path)." +
+      (w.match.length >= 2 ? " Match: " + w.key.map(function (k, i) { return (i + 1) + " " + k; }).join(", ") + "." : "") +
+      (w.ask.length ? " Think it through: " + w.ask.map(function (a, i) { return (i + 1) + ". " + ceEsc(a.a); }).join(" · ") + "." : "") +
+      " Use it and Find it in real life: any true answer counts; the back of each drill card has the meaning."]);
+    return [nbTag(ctx, ceNbPage(w, theme, weekNum), "week", "Civics and economics")];
+  }
+  // NB_CIVECON_END
   // NB_SCI56_START — 🔬 the weekly "Science" page, from the child's own Science cards of stages 16 and up (Adrienne 2026-12-25,
   // on the 5th–6th readiness check: "what we did for each age group to close the gaps please do for 5th 6th … and make sure
   // all is hooked up to the lower subjects"; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit
@@ -18943,6 +19090,7 @@ ${extraStrip || ""}
     if (xpOn(ctx, "memoryCivics")) parts.push(nbTagXp(ctx, enPageMemoryCivics(T, wn), "memoryCivics", "Memory & Civics"));
     unitPackPages(ctx, wn, LN_UNIT, "6th Grade").forEach(function (p) { parts.push(p); });   // UNITPACK
     whNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    ceNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_CIVECON: the weekly Civics and economics page (Government or Economics cards, else nothing)
     scNbPages(ctx, wn, LN_UNIT).forEach(function (p) { parts.push(p); });   // NB_SCI56: the weekly Science page (Science cards of stages 16 and up, else nothing)
     var vcw56 = v34Week(ctx, wn); if (vcw56) parts.push(nbTag(ctx, v56EnPage(T, wn, vcw56), "week", "Word meanings"));   // NB_VOCAB56: the weekly Word meanings page (Vocabulary cards, else nothing)
     var f56w = frnWeek(ctx, wn); if (f56w) parts.push(nbTag(ctx, f56EnPage(T, f56w), "week", "Fractions and decimals"));   // NB_FRAC56: after My timeline, before Spelling (Fractions / Decimals cards, else nothing)
@@ -23306,6 +23454,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     unitPackPages(ctx, wn, T).forEach(function (p) { nUnit++; parts.push(p); });   // UNITPACK
     if (nUnit) guide.push(["📘", "Unit pages: " + nUnit + " (the Units tab)."]);
     whNbPages(ctx, wn, T, guide).forEach(function (p) { parts.push(p); });   // NB_WORLDHIST: the weekly My timeline page (World History cards, else nothing)
+    ceNbPages(ctx, wn, T, guide).forEach(function (p) { parts.push(p); });   // NB_CIVECON: the weekly Civics and economics page (Government or Economics cards, else nothing)
     scNbPages(ctx, wn, T, guide).forEach(function (p) { parts.push(p); });   // NB_SCI56: the weekly Science page (Science cards of stages 16 and up, else nothing)
     var sp = spellNbPages(ctx, T); sp.forEach(function (p) { parts.push(nbTag(ctx, p, "week", "Spelling")); });
     if (sp.length) guide.push(["📝", "Spelling (Units ▸ All About Spelling)."]);
