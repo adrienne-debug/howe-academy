@@ -18,6 +18,8 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const code = (s) => s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\s\/\/ .*$/gm, "");
 
+const RSTRIP = /  <div class="rs-strip"[\s\S]*?<\/div>\n/g, noStrip = (h) => h.replace(RSTRIP, "").replace(/ data-lr-(id|at)="[^"]*"/g, "").replace(/rsp\d+/g, "rsp");   // 🪜 READSTEP (2026-12-27): the read-it-to-Mom strip has circles on paper, none on the tablet
+
 console.log("(a) the marks");
 const S = "  // PAGETURNS_START", E = "  // PAGETURNS_END\n";
 const B0 = SRC.indexOf(S), B1 = SRC.indexOf(E);
@@ -86,7 +88,7 @@ console.log("(c) on, with room for every page");
   const bare = (h) => h.replace(/(<div class="page") data-nb-day="[^"]*" data-nb-name="[^"]*"/g, "$1");
   const oo = NB.generate("ann", Object.assign({}, asked, { nbDayOrder: true, pageTurns: { on: true, perDay: 9 } }));   // part 3: the paper is in day order; the tablet copy is when the app asks
   ok("paper is the tablet copy in day order with the tags off", paper.student === bare(oo.student) && paper.parent === bare(oo.parent));
-  ok("…and the same pages as the tablet copy, each one whole", bare(o.student).length === paper.student.length && bare(o.student).split('<div class="page"').length === paper.student.split('<div class="page"').length);
+  ok("…and the same pages as the tablet copy, each one whole", bare(o.student).replace(/ data-lr-(id|at)="[^"]*"/g, "").replace(RSTRIP, "").length === paper.student.replace(RSTRIP, "").length && bare(o.student).split('<div class="page"').length === paper.student.split('<div class="page"').length);
   ok("the places to save are the same as with it off", JSON.stringify([o.readingCursor, o.numberLadderCursor, o.wordCursor, o.reasoningLadderCursor]) === JSON.stringify([base.readingCursor, base.numberLadderCursor, base.wordCursor, base.reasoningLadderCursor]));
 }
 
@@ -193,7 +195,7 @@ for (const [kid, grade] of KIDS) {
     const T = pagesOf(tab.student), O = pagesOf(ord.student), B = pagesOf(off.student).filter((p) => tab.pageTurns.waiting.indexOf(p.name) < 0);
     const ranks = O.map(rankOf);
     ok(kid + ": in day order — sheets with no day first, then Monday to Friday, the end-of-week page last", O.length > 3 && ranks.every((r, i) => i === 0 || ranks[i - 1] <= r), O.map((p) => p.day + ":" + p.name));
-    ok(kid + ": the same pages as before, none lost or doubled", O.map((p) => p.day + ":" + p.name).sort().join("|") === T.map((p) => p.day + ":" + p.name).sort().join("|") && ids(ord.student).length === ids(tab.student).length, [O.length, T.length, ord.student.length, tab.student.length]);
+    ok(kid + ": the same pages as before, none lost or doubled", O.map((p) => p.day + ":" + p.name).sort().join("|") === T.map((p) => p.day + ":" + p.name).sort().join("|") && noStrip(ord.student).length === noStrip(tab.student).length, [O.length, T.length, ord.student.length, tab.student.length]);
     ok(kid + ": inside a day the builder's order stays", DAYS.every((d) => O.filter((p) => rankOf(p) === DAYS.indexOf(d) + 1).map((p) => p.name).join("|") === T.filter((p) => rankOf(p) === DAYS.indexOf(d) + 1).map((p) => p.name).join("|")));
     ok(kid + ": the tablet copy keeps the builder's page order (a child's writing is kept by page)", T.map((p) => p.name).join("|") === B.map((p) => p.name).join("|") && tab.pageTurns.ordered === false && ord.pageTurns.ordered === true);
     ok(kid + ": the paper is that ordered copy with the tags off", ids(paper.student) === ids(ord.student.replace(/ data-nb-[a-z-]+="[^"]*"/g, "")) && paper.pageTurns.ordered === true);

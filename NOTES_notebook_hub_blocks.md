@@ -1925,3 +1925,25 @@ should always be something that happens").
 - Not touched: Iowa, CogAT, language and word-of-the-day boxes and the ladders. They read question banks.
 - Can't come back on paper yet: decks with no page in a child's notebook, and cards that need their picture.
 - Tests: `test_miss_back.js`. Older tests take it out with `test_fixtures/miss_back_out.js`.
+
+## READSTEP
+**Small steps inside a grade for the reading passages** (Adrienne 2026-12-27: "is there a way to help move up that number slowly?"; "if it
+is in an app, it's always ask … if they're having a printed notebook, there needs to be a plan for that"; "Write the rest").
+1st, 4th and 6th grade each have 72 passages in three steps of 24 (`st` in `ladders/read_and_answer.json`; the old ones keep their old place
+in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
+- **notebooks.js READSTEP** picks the passages. A step is a level's whole list to the ladder engine, so it starts again at its end
+  (LADSTAY). A week prints the same when built again, whatever step the child is on now. A place saved before the steps finishes its week on
+  the passages it had, then starts step 1.
+- **On the page:** "Read this one to Mom or Dad … Easy / Just right / Hard" to circle (paper), "Go read this one to Mom or Dad" (tablet copy).
+  On a write-first day the strip is on the back.
+- **index.html READSTEP** decides the step. Easy two times, Easy with every answer right, or 8 Just right → asks Mom to move up. Two Hard →
+  asks Mom, more here or back one step. Reading alone on the tablet, two passages in a row with half or fewer right → the app gives the
+  easier step itself, same grade only, and tells Mom. A new grade is always Mom's.
+- **The line** (Mom's 🔴 Now and Dad's page): easier ones were given · ready but nobody has listened · nobody has listened in two weeks. One tap
+  on a word and it goes.
+- **Paper:** the Notebook tab asks "How did reading go?" once a printed week, before the next one. After a move, weeks already printed ahead can
+  have just their reading pages printed again.
+- **Saved** on the child's own reading row, `notebookSettings/<kid>/ladders/reading`: `at`, `pos`, `log`, `hs`, `hold`, `drop`, `rw`, `ahead`,
+  `since`, `bt`. One update at a time, never in dry run. A grown-up's tap is trusted: on the tablet a child could tap the word too, but a tap
+  only ever leads to a question for Mom.
+- To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.

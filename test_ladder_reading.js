@@ -18,7 +18,7 @@ const errs = C.checkShape(data);
 ok("shape check passes (" + errs.length + " errors)", errs.length === 0, errs.slice(0, 10));
 
 const P = data.passages, ids = Object.keys(P);
-ok("116 passages", ids.length === 116, ids.length);
+ok("280 passages (116 + 164 for the small steps of 1st, 4th and 6th grade, READSTEP 2026-12-27)", ids.length === 280, ids.length);
 for (const lv of C.LEVEL_ORDER) ok(lv + " has " + C.LEVELS[lv].count + " passages", ids.filter(id => P[id].lv === lv).length === C.LEVELS[lv].count);
 
 // 2. the checker itself catches broken content (so a green run means something)

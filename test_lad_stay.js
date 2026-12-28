@@ -35,14 +35,16 @@ console.log("(a) a whole year at every level");
     ok(seq.every((v, i) => v === (i % of) + 1), "  … in order, all " + of + ", then from the first again");
     ok(J(y.weeks.slice(0, till).map((w) => [w.ids, w.n.cursor])) === J(o.weeks.slice(0, till).map((w) => [w.ids, w.n.cursor])), "  … and the first " + till + " weeks (items and saved place) are what they were");
   }); }); });
+const stepped = D.reading; D.reading = require("./test_fixtures/read_steps_out.js").data(stepped);   // the passages of that day (READSTEP, 2026-12-27, gave 1st, 4th and 6th 72 in three steps)
 ok(year(old, "reading", "g3").weeks[6].ids[0].slice(0, 2) === "g4" && year(old, "reading", "g3").weeks[30].ids.length === 0, "before: a 3rd grader read 4th grade passages in week 7 and had none in week 31");
+D.reading = stepped;
 
 console.log("(b) places");
 { const t = L.track("reading", D.reading), y = year(L, "reading", "g3", false, 14);
   ok([1, 3, 5, 6, 7, 9, 12, 13].every((w) => J(ids(L.next(t, y.st, w, 2))) === J(y.weeks[w - 1].ids)), "an earlier week, across two times round, prints what it printed");
   const at = (lv, cur, wk) => L.next(t, { lv: lv, cur: cur }, wk, 2);
   ok(J(ids(at("g4", { week: 5, lv: "g3", from: 9, adv: 2, opt: false }, 6))) === J(["g4:1", "g4:2"]), "the grade went up to 4th: the ladder walks on into it");
-  ok(J(ids(at("g3", { week: 9, lv: "g4", from: 4, adv: 2, opt: false }, 10))) === J(["g4:7", "g4:8"]), "a child already above the grade isn't moved back");
+  ok(J(ids(at("g3", { week: 9, lv: "g4", st: 1, from: 4, adv: 2, opt: false }, 10))) === J(["g4:7", "g4:8"]), "a child already above the grade isn't moved back");
   ok(J(ids(at("g3", { week: 9, lv: "g4", from: 9, adv: 2, opt: false }, 10))) === J(["g4:1", "g4:2"]), "… and stays on that level from now on");
   ok(at("g3", { week: 1, lv: "g3", from: 0, adv: 2, opt: false }, 2).cursor.rd === undefined, "a first time through saves the same place as before (no rd)");
   const tb = L.track("number", D.number), bank = tb.order.filter((k) => tb.levels[k].bank);
@@ -78,6 +80,7 @@ console.log("(d) the Ladders card");
 console.log("(e) the grown-up's page");
 { const DATES = { monday: "January 4, 2027", tuesday: "January 5, 2027", wednesday: "January 6, 2027", thursday: "January 7, 2027", friday: "January 8, 2027" };
   const build = (type, grade, lv, from, wk) => { const N = load(src, type), lad = {}; ["reading", "number"].forEach((k) => { const t = N.ladders.track(k, D[k], { shared: true }), st = { on: true, lv: lv, lvFrom: "saved", opt: false, days: null, wf: null, cur: { week: wk - 1, lv: lv, from: from[k], adv: N.ladders.perWeek[k], opt: false } };
+      if (k === "reading" && t.levels[lv].steps) { st.at = lv + "-3"; st.cur.st = 3; st.cur.from = 22; }   // READSTEP: the end of 1st, 4th and 6th grade is the end of step 3
       lad[k] = Object.assign(st, { ready: true, next: N.ladders.next(t, st, wk, N.ladders.perWeek[k]) }); });
     return N.generate("mia", { nbKidName: "Mia", kidName: "Mia", grade: grade, weekNum: "week" + wk, weekDates: "Jan 4–8, 2027", weekData: { dates: Object.assign({}, DATES), tasks: [] }, extraPages: {}, masteryItems: [{ subject: "Story Words", prompt: "Who is in the story?", status: "active" }], units: [], personal: { name: "Mia" }, ladders: lad }); };
   [["lib12", "1st Grade", "g1", 28, "2nd grade"], ["lib34", "3rd Grade", "g3", 9, "4th grade"], ["lib56", "5th Grade", "g5", 9, "6th grade"], ["g4", "4th Grade", "g4", 9, "5th grade"], ["", "4th Grade", "g4", 9, "5th grade"]].forEach(([type, grade, lv, r, up]) => {
