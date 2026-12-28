@@ -16494,7 +16494,7 @@ function dadGlNeeds(iso,dn){
   try{ const id=(typeof helperDadId==="function"&&pageOn("helpers"))?helperDadId():null;
     const mine=id?helperDadMine(id).filter(function(t){ return !(checked&&checked[t.id]); }):[];
     if(mine.length) out.push({ic:"\u{1F4DA}",txt:pl(mine.length,"school card")+" to do with the kids",go:"sched"}); }catch(e){}
-  try{ const list=dcAll(), left=ddDueToday(dn).filter(function(id){ return !dcDoneOn(iso,id); }).map(function(id){ return list[id].label||""; })
+  try{ const list=(typeof dadList==="function"?dadList():dcAll())/*DADOFF*/, left=ddDueToday(dn).filter(function(id){ return !dcDoneOn(iso,id); }).map(function(id){ return list[id].label||""; })
       .concat(tdRunning(daddayData,iso).filter(function(r){ return !r.t.done; }).map(function(r){ return r.t.text||""; }));
     if(left.length) out.push({ic:"\u{1F4CB}",txt:left.length+" left on your list: "+dadGlNames(left),go:"myday"}); }catch(e){}
   try{ Object.keys(billsData||{}).map(function(id){ return {b:billsData[id],st:billState(billsData[id],iso)}; }).filter(function(x){ return x.st.state==="due"||x.st.state==="soon"; })
@@ -17202,7 +17202,7 @@ function dcAll(){
 }
 function dcDoneOn(iso,id){ return !!((((daddayData[iso]||{}).chores)||{})[id]); }
 function dcToggle(id){
-  if(!dcAll()[id]) return;
+  if(!dcAll()[id]&&!(typeof dadList==="function"&&dadList()[id])) return;   // DADOFF: a job back on the day he picked
   const iso=_todayStr();
   const cur=Object.assign({},daddayData[iso]); const ch=Object.assign({},cur.chores);
   const on=!ch[id];
@@ -17214,11 +17214,12 @@ function dcToggle(id){
     else db.ref('dadday/'+iso+'/chores/'+id).remove();
   }
   try{ if(typeof hdParentTick==="function") hdParentTick("dad",id,on); }catch(e){}   // 🚪 HOUSEDAY
+  try{ if(typeof dadOffTick==="function") dadOffTick(id,on); }catch(e){}   // DADOFF
   dcRepaint();
 }
 // 👨 DADMYDAY: his chores due today, oldest first — the mcDueToday rule against dadChores.
 function ddDueToday(today){
-  const list=dcAll();
+  const list=(typeof dadList==="function"?dadList():dcAll());   // DADOFF
   return Object.keys(list)
     .filter(function(id){ const c=list[id]; return c&&(typeof csDue==="function"?csDue(c,today):cadDueOn((c||{}).cad||"daily",today)); })   // CHORESTART
     .sort(function(a,b){ return (list[a].ts||0)-(list[b].ts||0); });
@@ -17491,22 +17492,22 @@ function mcPopHTML(iso,today){
 // jump back to Morning at 4pm and see what's still open.
 function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitted = Mom's, unchanged · 🏡 HOUSECHIP: C = her chip times
   /*GSKIP*/if(c.sk&&typeof gskRowHTML==="function") return gskRowHTML(P&&P.dad?"dad":"mom",id,c);/*GSKIP_*/
-  const done=(P?P.doneOn:mcDoneOn)(iso,id), cad=((c.hd&&typeof hhJobs==="function"&&hhJobs()[c.hd])?(hhJobs()[c.hd].cad||"daily"):(/*GSKIP*/c.sk||/*GSKIP_*/c.cad||"daily")), tg=P?P.tog:'mcToggle';   // 🚪 PLANDAYS: a plan row (hd) shows the chore's own days, not the wk:<today> that makes it due
+  const done=(P?P.doneOn:mcDoneOn)(iso,id), _off=(P&&P.dad&&!done&&typeof dadOffBtn==="function")?dadOffBtn(id,c,iso):null/*DADOFF*/, cad=((c.hd&&typeof hhJobs==="function"&&hhJobs()[c.hd])?(hhJobs()[c.hd].cad||"daily"):(/*GSKIP*/c.sk||/*GSKIP_*/c.cad||"daily")), tg=P?P.tog:'mcToggle';   // 🚪 PLANDAYS: a plan row (hd) shows the chore's own days, not the wk:<today> that makes it due
   /*CREMOVE*/const _crm=(!done&&typeof chxMyBtn==="function")?chxMyBtn(id,P&&P.dad?"dad":"mom",c):'';/*CREMOVE_*/
   return '<div style="display:flex;'+/*CREMOVE*/(_crm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+(typeof pcHowTag==="function"?pcHowTag(c.hd||c._hh):'')+(typeof ldLineHTML==="function"?ldLineHTML(c.hd||c._hh):'')+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
-    +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
-    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/_crm/*GSKIP*/+((_crm&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
-    +'</div>';
+    +(cad!=="daily"&&!(_off&&_off.tight)?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
+    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&!_off&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/(_off&&_crm?'<span style="display:flex;align-items:center;gap:9px;margin-left:auto">':'')+_crm+(_off?_off.btn:'')/*GSKIP*/+((_crm&&!_off&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
+    +(_off?(_crm?'</span>':'')+'</div>'+_off.ask:'</div>');   // DADOFF: "Not today" and its choices (GROWNSKIP's skip is one of them)
 }
 // 👨 DADMYDAY (her ask 2026-10-09, #93: "dad needs like moms my day"): the SAME 🏡 My day card, fed by whose day it is.
 // mdMine("mom") is exactly what this card always read (momChores + momday stamps + her to-dos + grMdShopHTML);
 // mdMine("dad") points it at his dadChores + dadday stamps + his to-dos + his grocery add. No data node is shared.
 function mdMine(who){
-  if(who==="dad") return { dad:true, list:dcAll(), doneOn:dcDoneOn, tog:'dcToggle', due:ddDueToday,
+  if(who==="dad") return { dad:true, list:(typeof dadList==="function"?dadList():dcAll())/*DADOFF*/, doneOn:dcDoneOn, tog:'dcToggle', due:ddDueToday,
     hd:'#2C5F8A', manage:ddManage, manageFn:'ddToggleManage', todoData:daddayData,
     todoTog:'ddTodoToggle', todoDel:'ddTodoDel', todoInp:'dd-todo-new', todoAdd:'ddTodoAdd',
     emptySlot:function(sl){ return '<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">Nothing set for '+MC_SLOTS[sl].nm.toLowerCase()+' yet — add one under 🧹 Ongoing and pick '+MC_SLOTS[sl].nm+'.</div>'; },
@@ -22307,6 +22308,7 @@ function momDayStripHTML(iso,today,who){
     :_hr.n?'':'<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">'+((!P.dad&&typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE&&!Object.keys(list).length)?'Nothing here yet — add the things you actually do.':'Nothing of yours due today. 🎉')+'</div>';   // MCNEWFAM: her list is empty
   /*GSKIP*/if(typeof gskRows==="function") h+=gskRows(P,"");/*GSKIP_*/
   /*DUTY*/if(typeof dutyParentHTML==="function"){ try{ h+=dutyParentHTML(P.dad?"dad":"mom",iso); }catch(e){} }/*DUTY_*/
+  if(P.dad&&typeof dadOffListHTML==="function"){ try{ h+=dadOffListHTML(iso); }catch(e){} }   // DADOFF: what he put off, with Undo
   h+=P.addRow();
   h+='\u0001';
 
@@ -25926,6 +25928,7 @@ function hbAlertItems(){
     laundryNudgeList(Date.now()).forEach(x=>add("remind","wash_"+x.id+"_"+x.l.stage+"_"+(x.l.ts||0),   // LAUNDRY_NUDGE: same list as 🔴 NOW
       "Laundry: "+String(x.l.label||"Load").replace(/^💦\s*/,"")+" "+(WHERE[x.kind]||WHERE.washer)));
   }catch(e){}
+  try{ if(typeof dadOffAsks==="function") dadOffAsks().forEach(x=>add("remind","dadoff_"+x.key+"_"+x.at,"Dad can’t do: "+x.label)); }catch(e){}   // DADOFF
   try{ kitDuePrep().forEach(s=>add("remind","prep_"+s.iso+"_"+s.mid+"_"+s.idx,"Meal prep: "+(s.label||"a step")+(s.mealName?" ("+s.mealName+")":""))); }catch(e){}
   try{ if((typeof areaOn!=="function")||areaOn("seasons")){ const iso=_todayStr(); hbLoad("ha_sn_due").forEach(x=>{ if(x&&x.k&&x.t&&x.d<=iso) add("remind","sn_"+x.k,x.t); }); } }catch(e){}   // 👕 SNGEAR (2026-12-26): gear to buy + try-on time, as seasons.js left it on this device the last time Home Base was open (no sizes, no prices)
   try{ hhLevelReadyList().forEach(it=>add("remind","level_"+it.who+"_"+it.next,(typeof hhWhoName==="function"?hhWhoName(it.who):nm(it.who))+" is ready for chores Level "+it.next)); }catch(e){}   // 🪜 LEVELREADY
@@ -26188,6 +26191,7 @@ function renderMomsDay(el){
   try{ const _sr=srNowHTML(); nowN+=_sr.n; _stR=(typeof studyNowOneHTML==="function")?_srRows:null; if(!_stR) h+=_sr.html; }catch(e){}   // 🕒 SREVIEW: every finished study sitting today → 👍 Looks right · ↩ Too fast
   try{ if(_stA||_stR) h+=studyNowOneHTML(_stA||[],_stR||[]); }catch(e){}   // 📚 STUDY_NOWONE
   try{ const _mm=mmAlertsNowHTML(); nowN+=_mm.n; h+=_mm.html; }catch(e){}   // ⏱ MINMINUTES: an early check let through · a card open past double its time
+  try{ if(typeof dadOffNowHTML==="function"){ const _do=dadOffNowHTML(); nowN+=_do.n; h+=_do.html; } }catch(e){}   // DADOFF: a job Dad says someone else has to do
   if((typeof areaOn!=="function")||areaOn("chores")) try{ const _lr=hhLevelReadyNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // 🪜 LEVELREADY: a person's meter says move up · 🏡 HHWORDS: only with Chores & Stars on
   try{ if(typeof mlsNowHTML==="function"){ const _ml=mlsNowHTML(); nowN+=_ml.n; h+=_ml.html; } }catch(e){}   // 🧠 MLSUGGEST: the load dial's one suggestion per kid → Apply · Not now
   // Load sitting in the washer / dryer / fold pile too long — the nudge that saves a re-wash (LAUNDRY_NUDGE).
@@ -34739,6 +34743,84 @@ function dadTap(id){
   try{ tapTask(id); }
   finally{ try{ const d=document.getElementById("dlg"); if(!d||d.style.display!=="flex") dadTapCtx=false; }catch(e){ dadTapCtx=false; } }   // no dialog (toast / gate) → off again
 }
+// DADOFF_START — "Not today" on one of his chores (his page's plan, piece 6, yes 2026-12-26: "He can only tick a job or leave it. Mom has to open
+// his page to check on him"). He taps Not today and picks: tomorrow · the weekend · someone else needs to do this. The job leaves today's list, on
+// his page and on the wall console, comes back on the day he picked saying the day it was from, and is never counted as done. Only the last answer
+// reaches Mom: one line in 🔴 Now, "Got it" or "Give it back to Dad". What he put off is listed under his chores with Undo.
+//   • Kept: dadday/<day>/off/<chore> = {to:"YYYY-MM-DD"|"other", at, label, slot, hd, from, ok?} — one targeted set / remove per tap. ok = Mom's Got it.
+//   • The day plan is not touched: it goes on carrying the job as it would any job not done yet. When the job's next regular day comes, that is a
+//     new turn and the old answer is over. So is it when somebody has done the job, or Mom has given it to someone else.
+//   • dadList() is his list everywhere on his side: dcAll() less what is put off today, plus what is back today and not on it by itself.
+const DADOFF_LOOK=13;
+let dadOffOpen="";   // the chore whose choices are open (page memory only)
+function _dadOffDn(iso){ return ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][new Date(iso+"T12:00:00").getDay()]; }
+function _dadOffAdd(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function _dadOffJob(hd){ return (hd&&typeof hhJobs==="function"&&hhJobs()[hd])||null; }
+function _dadOffRow(c){ return _dadOffJob(c&&(c.hd||c._hh)); }
+function _dadOffCad(c,hd){ const j=_dadOffJob(hd); return (j?j.cad:c&&(c.sk||c.cad))||"daily"; }
+// Is this day one of the chore's own weekdays? (Every-N-days chores, and one week in N, have no turn inside the days looked at: false.)
+function _dadOffTurn(cad,iso,j){ return !(j&&j.cycW)&&(cad==="daily"||(/^(wk:|sat$|sun$)/.test(cad)&&cadDueOn(cad,_dadOffDn(iso)))); }
+// The newest answer for each chore that still stands on this day → {key:{key,day,to,at,label,slot,hd,from,ok,st}}, st "off" (hidden) or "back".
+function dadOffMap(iso){ const out={}, all=dcAll(), D=(typeof daddayData!=="undefined"&&daddayData)||{};
+  for(let n=0;n<=DADOFF_LOOK;n++){ const d=_dadOffAdd(iso,-n), o=(D[d]||{}).off||{};
+    Object.keys(o).forEach(function(k){ if(!out[k]&&o[k]&&o[k].to) out[k]=Object.assign({},o[k],{key:k,day:d}); }); }
+  Object.keys(out).forEach(function(k){ const r=out[k], j=_dadOffJob(r.hd), drop=function(){ delete out[k]; };
+    if(r.hd?!j||j.status==="retired":!all[k]) return drop();
+    for(let d=r.day;d<iso;d=_dadOffAdd(d,1)) if(dcDoneOn(d,k)) return drop();
+    if(j&&j.lastDone>=r.day&&!dcDoneOn(iso,k)) return drop();   // somebody did it
+    const pl=(r.hd&&typeof hdLive==="function"&&(hdLive(iso)||{}).plan)||{}, p=pl[r.hd]; if(p&&p.who!=="dad") return drop();   // Mom gave it to someone else
+    if(r.day<iso){ const cad=_dadOffCad(all[k],r.hd); if(p&&p.since>r.day) return drop();   // a new turn
+      if(!p) for(let d=_dadOffAdd(r.day,1);d<=iso;d=_dadOffAdd(d,1)) if(_dadOffTurn(cad,d,j||_dadOffRow(all[k]))) return drop(); }
+    r.st=(r.to==="other"||iso<r.to)?"off":"back"; });
+  return out; }
+function dadList(){ const out=dcAll(); let M={}; try{ M=dadOffMap(_todayStr()); }catch(e){ return out; }
+  Object.keys(M).forEach(function(k){ const r=M[k]; if(r.st==="off"){ delete out[k]; return; }
+    const c=out[k]; if(c&&(c.sk||c.hd||(typeof csDue==="function"?csDue(c,mdTodayName()):cadDueOn(c.cad||"daily",mdTodayName())))) return;   // on today's list by itself, or skipped today
+    const x={label:(c&&c.label)||r.label||"",cad:"daily",ts:(c&&c.ts)||r.at||0,back:1,offFrom:r.from||r.day}; if(r.slot) x.slot=r.slot; if(r.hd) x.hd=r.hd; out[k]=x; });
+  return out; }
+function _dadOffPut(iso,key,v,sub){ const cur=Object.assign({},daddayData[iso]), off=Object.assign({},cur.off); if(sub) off[key]=Object.assign({},off[key],{ok:v}); else if(v) off[key]=v; else delete off[key];
+  cur.off=off; daddayData[iso]=cur; try{ HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){}
+  if(typeof db!=="undefined"&&db&&!_dryRun()){ const ref=db.ref("dadday/"+iso+"/off/"+key+(sub?"/ok":"")); if(v) ref.set(v); else ref.remove(); }
+  dcRepaint(); }
+// The days he can pick: tomorrow always; the coming Saturday when it is later than that and the chore's own next day doesn't come first.
+function dadOffDays(key,c,iso){ const t=_dadOffAdd(iso,1), cad=_dadOffCad(c,c&&c.hd), j=_dadOffRow(c), out=[{to:t,txt:"Tomorrow"}]; let d=t;
+  while(new Date(d+"T12:00:00").getDay()!==6&&!_dadOffTurn(cad,d,j)) d=_dadOffAdd(d,1);
+  if(d>t&&!_dadOffTurn(cad,d,j)&&new Date(t+"T12:00:00").getDay()!==0) out.push({to:d,txt:"The weekend"}); return out; }
+function dadOffAsk(key){ dadOffOpen=dadOffOpen===key?"":key; dcRepaint(); }
+function dadOffPick(key,to){ const iso=_todayStr(), c=dadList()[key]; dadOffOpen=""; if(!c||dcDoneOn(iso,key)) return dcRepaint();
+  const p=c.hd&&typeof hdLive==="function"?((hdLive(iso)||{}).plan||{})[c.hd]:null, rec={to:to,at:Date.now(),label:c.label||"",from:c.offFrom||(p&&p.k!=="daily"&&p.since)||iso}; if(mcSlotOf(c)) rec.slot=mcSlotOf(c); if(c.hd) rec.hd=c.hd;
+  _dadOffPut(iso,key,rec); }
+function dadOffUndo(key,day){ _dadOffPut(day,key,null); }
+function dadOffGotIt(key,day){ if(typeof momHere==="function"&&!momHere()) return; _dadOffPut(day,key,Date.now(),1); }
+// "Its next regular day" is GROWNSKIP's own ✕ today (same record, same people may: Mom, or Dad with his code), kept behind this one button so his
+// row doesn't carry two that look alike. Not for a daily chore: that is Tomorrow.
+function dadOffSkip(key,c){ const x=dcAll()[key]; if(!x||_dadOffCad(c,c.hd)==="daily"||typeof gskBtn!=="function"||!gskBtn("dad",key)) return ""; const d=gskNext("dad",key,x).replace(". Due again ",""); return "Its next regular day"+(d?" ("+d+")":""); }
+function dadOffSkipTap(key){ dadOffOpen=""; gskTap("dad",key); dcRepaint(); }
+function dadOffBtn(id,c,iso){ if(iso!==_todayStr()) return null; const q=String(id).replace(/'/g,"\\'"), on=dadOffOpen===id;
+  const b=function(to,t){ return '<button onclick="dadOffPick(\''+q+'\',\''+to+'\')" style="min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid #2C5F8A;background:#fff;color:#2C5F8A;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+t+'</button>'; };
+  const sk=on?dadOffSkip(id,c):"";
+  return {tight:typeof dadFrom==="function"&&!!dadFrom(c,iso),   // "from Monday" stands in for the chore's days: one row, room for its name
+    btn:'<button onclick="dadOffAsk(\''+q+'\')" aria-expanded="'+on+'" style="min-height:32px;padding:4px 9px;border-radius:8px;border:1.5px solid #cbd5e1;background:'+(on?'#e8f0f7':'#fff')+';color:#475569;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;flex-shrink:0;font-family:\'DM Sans\',sans-serif">Not today</button>',
+    ask:on?'<div class="dad-off-ask" style="margin:-1px 0 8px;padding:9px 10px;border-radius:9px;background:#f3f7fb"><div style="font-size:12.5px;font-weight:700;color:#1f2937;margin-bottom:7px">When should this come back?</div><div style="display:flex;gap:7px;flex-wrap:wrap">'
+      +dadOffDays(id,c,iso).map(function(d){ return b(d.to,d.txt); }).join('')+(sk?b('',sk).replace(/dadOffPick\([^)]*\)/,"dadOffSkipTap('"+q+"')"):'')+b('other','Someone else needs to do this')+'</div></div>':''}; }
+function dadOffWhen(r,iso){ return r.to==="other"?"someone else needs to do it":r.to===_dadOffAdd(iso,1)?"back tomorrow":"back "+new Date(r.to+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"}); }
+function dadOffListHTML(iso){ const M=dadOffMap(iso), ks=Object.keys(M).filter(function(k){ return M[k].st==="off"; }); if(!ks.length) return "";
+  return '<div id="dad-off" style="margin:8px 0 2px"><div style="font-size:11px;font-weight:800;color:#6b6560;margin:0 0 4px">Not today \u00B7 '+ks.length+'</div>'+ks.map(function(k){ const r=M[k];
+    return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;padding:3px 0"><span style="flex:1;min-width:0">'+esc(r.label||"")+' \u00B7 '+dadOffWhen(r,iso)+'</span><button onclick="dadOffUndo(\''+String(k).replace(/'/g,"\\'")+'\',\''+r.day+'\')" style="min-height:32px;padding:4px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#2C5F8A;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Undo</button></div>'; }).join('')+'</div>'; }
+// Mom's side: the ones he says someone else has to do, until she answers.
+function dadOffAsks(){ const M=dadOffMap(_todayStr()); return Object.keys(M).map(function(k){ return M[k]; }).filter(function(r){ return r.to==="other"&&r.st==="off"&&!r.ok; }); }
+function dadOffNowHTML(){ const L=dadOffAsks(), b=function(on,t,hot){ return '<button onclick="'+on+'" style="padding:4px 10px;border-radius:8px;border:1.5px solid #2C5F8A;background:'+(hot?'#2C5F8A':'#fff')+';color:'+(hot?'#fff':'#2C5F8A')+';font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">'+t+'</button>'; };
+  return {n:L.length,html:L.map(function(r){ const a="'"+String(r.key).replace(/'/g,"\\'")+"','"+r.day+"'";
+    return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 10px;background:#eef4fa;border-left:3px solid #2C5F8A;border-radius:8px;margin-bottom:6px"><span style="flex:1;min-width:160px;font-size:13px">\u{1F468} Dad can\u2019t do <b>'+esc(r.label||"a chore")+'</b>. Someone else needs to.</span>'+b("dadOffGotIt("+a+")","Got it",1)+b("dadOffUndo("+a+")","Give it back to Dad")+'</div>'; }).join('')}; }
+// A tick on a job that is back and not on today's plan: the plan's own tick can't see it, so the chore's last-done is stamped here (and taken back).
+function dadOffTick(key,on){ const iso=_todayStr(), u={}; let day="", o=null;
+  if(on){ const r=dadOffMap(iso)[key]; if(!r||r.st!=="back") return; day=r.day; }
+  else for(let n=1;n<=DADOFF_LOOK&&!day;n++){ const d=_dadOffAdd(iso,-n), x=((daddayData[d]||{}).off||{})[key]; if(x&&x.prev) day=d; }
+  o=day&&((daddayData[day]||{}).off||{})[key]; const j=o&&_dadOffJob(o.hd); if(!j||typeof hdStamp!=="function") return;
+  if(((((typeof hdLive==="function"&&hdLive(iso))||{}).plan)||{})[o.hd]) return; const W="dadday/"+day+"/off/"+key+"/prev";
+  if(on){ o.prev=hdPrev(j); u[W]=o.prev; hdStamp(o.hd,iso,"dad",u); } else { hdUnstamp(o.hd,iso,{prev:o.prev},u); delete o.prev; u[W]=null; }
+  try{ HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){} if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(u); }
+// DADOFF_END
 // DADONCE_START — each of his chores once on his page (his page's plan, piece 5, yes 2026-12-26: "Every chore is drawn twice, in Schedule and in
 // My day" → "One list"). My day keeps every chore and every Start / Fold + put away row, to tick. 🗓 My schedule today keeps what has a clock of
 // its own: school cards, events, and the loads in a machine or a basket. The ▸ Everyone page still shows all of it in his column, since My day
@@ -34750,7 +34832,7 @@ function dadOnce(items){ return items.filter(function(x){ return x.kind!=="chore
 // Now a carried job says it in My day, on 🗓 My schedule today and on the wall console's Dad page: the weekday, or the date when it is a week
 // old or more. Not on a daily job (it starts over each day), and not once it's ticked. Mom's rows are unchanged. Reads only.
 function dadFrom(c,iso){ try{
-  const r=(c&&c.hd)?hdLive(iso):null, p=r&&r.plan&&r.plan[c.hd]; if(!p||p.k==="daily"||!/^\d{4}-\d{2}-\d{2}$/.test(p.since||"")||!(p.since<iso)) return "";
+  const r=(c&&c.hd)?hdLive(iso):null, p=(c&&c.offFrom)?{since:c.offFrom}/*DADOFF*/:r&&r.plan&&r.plan[c.hd]; if(!p||p.k==="daily"||!/^\d{4}-\d{2}-\d{2}$/.test(p.since||"")||!(p.since<iso)) return "";
   const d=new Date(p.since+"T12:00:00");
   return "from "+(p.since>hdAdd(iso,-7)?d.toLocaleDateString("en-US",{weekday:"long"}):d.toLocaleDateString("en-US",{month:"short",day:"numeric"})); }catch(e){ return ""; } }
 function dadFromHTML(c,iso){ const t=dadFrom(c,iso); return t?'<span style="font-size:11px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:7px;padding:2px 7px;white-space:nowrap">'+t+'</span>':''; }
@@ -34774,7 +34856,7 @@ function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToda
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
-  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll(dcAll()):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
+  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll((typeof dadList==="function"?dadList():dcAll())/*DADOFF*/):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
     doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
     toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
 // Is the wall console up? The two laundry listeners ask: a load moved on a phone redraws it at once, so a tap there never lands on a row
@@ -34817,7 +34899,7 @@ function dadSchedItems(dn){
     } }catch(e){}
   try{ dadSchedLaundry().forEach(function(x){ x.kind="laundry"; out.push(x); }); }catch(e){}
   try{ if(typeof dadLineItems==="function") dadLineItems().forEach(function(x){ out.push(x); }); }catch(e){}   // DADLOADS: his loads to start, and the ones put away
-  try{ const iso=_todayStr(), list=dcAll();
+  try{ const iso=_todayStr(), list=(typeof dadList==="function"?dadList():dcAll());   // DADOFF
     ddDueToday(dn).forEach(function(id){ const c=list[id]||{}, sl=mcSlotOf(c), done=dcDoneOn(iso,id);
       out.push({m:sl?DAD_SLOT_MIN[sl]:null,o:sl?0:3,kind:"chore",id:id,html:_ddSchedBox(done,"dcToggle('"+_lbQ(id)+"')",esc(c.label||""),(sl?(MC_SLOTS[sl].ic+' '+MC_SLOTS[sl].nm):'🧹 Any time')+((!done&&typeof dadFrom==="function"&&dadFrom(c,iso))?' · <b style="color:#b45309">'+dadFrom(c,iso)+'</b>':''))}); }); }catch(e){}   // DADFROM
   return out.sort(function(a,b){ return ((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o); });
