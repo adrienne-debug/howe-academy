@@ -176,7 +176,7 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   ok("…and a day without her hours is judged exactly as before",G2(false)==="a1 1:00 PM,b1 1:10 PM,b2 2:00 PM",G2(false));
 
   console.log("taken out, the app is the one before");
-  const FXO=require(path.join(__dirname,"test_fixtures","mom_away_out.js")), bare=FXO.out(SRC);
+  const FXO=require(path.join(__dirname,"test_fixtures","mom_away_out.js")), bare=FXO.out(require(path.join(__dirname,"test_fixtures","sitter_late_out.js")).out(SRC));
   ok("the fixture finds every change once and leaves no trace",!/MOMAWAY|momAway|maKidsGo|maFormRow/.test(bare)&&FXO.out(bare)===bare);
 
   console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
