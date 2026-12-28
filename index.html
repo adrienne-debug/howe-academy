@@ -24814,7 +24814,7 @@ function cpLinesHTML(){ if(typeof luParentOk!=="function"||!luParentOk()) return
 //   • The plan (🚪 HOUSEDAY) leaves room: ftOv → HouseEng ov.laundry {iso:{who:mins}} comes off each limit before chores are handed out. The first
 //     load of the day always has its time (up to the whole limit); more loads only up to half the limit; daily chores go ahead of the rest.
 //     A chore that waits because of laundry is not offered ×2 (HOUSEOVER) unless it is a daily one: the others keep their place for tomorrow.
-//   • ftDeal says whose time each load takes today: its own person; "Mom or Dad" → whoever has more minutes left (whoever put it away, once done).
+//   • ftDeal says whose time each load takes today: its own person; "Mom or Dad" → whoever has more minutes left, day about when it is even (whoever put it away, once done).
 //     What nobody has time for is not on a list and not in a count: it waits behind one line, "more ready baskets". With the plan off there is no
 //     limit to keep, so every load is a row, a shared one on both lists, as before.
 // Reads laundry, laundryLine, laundryAway, houseDay. Writes only the minutes above; every tick is the write it was (llPutAway, _luBack).
@@ -24847,11 +24847,11 @@ function ftSort(a,b){ return (a.c-b.c)||(a.day<b.day?-1:a.day>b.day?1:0)||(a.ts-
 function ftAhead(r,iso){ const A=llAll(); return r.loads.filter(function(id){ return A[id]&&r.started.indexOf(id)<0&&r.waited.indexOf(id)<0&&r.moved.indexOf(id)<0; }).map(function(id){ return {key:"+"+id,item:id,l:null,day:iso,ts:0,who:ftWhoOf(id,null,iso),by:"",mins:ftBase(id),done:false,at:0,c:5}; }); }
 function ftOff(w,t){ if(w==="mom") return llOut("mom",t); return !ftGrown(w)&&typeof hdKidOff==="function"&&hdKidOff(w,t); }
 // {key: who}, "" = nobody has time. room {who:mins}. The first load a person has is always theirs, however small their limit.
-function ftDeal(U,room,t){ const rem=Object.assign({},room), n={}, to={}; let sh=0; ["mom","dad"].forEach(function(w){ if(rem[w]===undefined) rem[w]=0; });
+function ftDeal(U,room,t){ const rem=Object.assign({},room), n={}, to={}, turn=HouseEng.dnum(t)%2?"dad":"mom"; let sh=0; ["mom","dad"].forEach(function(w){ if(rem[w]===undefined) rem[w]=0; }); const own={}; U.forEach(function(u){ if(!u.done&&u.who!=="both") own[u.who]=(own[u.who]||0)+u.mins; });   // a shared load looks past a parent's own ones still to come
   const give=function(u,w){ to[u.key]=w; rem[w]=(rem[w]||0)-u.mins; n[w]=(n[w]||0)+1; if(u.who==="both") sh++; };
   U.forEach(function(u){ to[u.key]="";
     if(u.done){ give(u,u.who!=="both"?u.who:ftGrown(u.by)?u.by:(rem.dad>rem.mom?"dad":"mom")); return; }
-    const C=(u.who==="both"?["mom","dad"]:[u.who]).filter(function(w){ return !ftOff(w,t); }).sort(function(a,b){ return (rem[b]||0)-(rem[a]||0)||(a===u.by?-1:b===u.by?1:0); }), w=C[0]; if(!w) return;
+    const C=(u.who==="both"?["mom","dad"]:[u.who]).filter(function(w){ return !ftOff(w,t); }).sort(function(a,b){ return ((rem[b]||0)-(own[b]||0))-((rem[a]||0)-(own[a]||0))||(a===turn?-1:b===turn?1:0); }), w=C[0]; if(u.who!=="both") own[u.who]-=u.mins; if(!w) return;
     if((rem[w]||0)>=u.mins||(!n[w]&&(u.who!=="both"||!sh))) give(u,w); });
   return to; }
 // Whose time each load takes today, from the minutes the stored plan really left. null = no plan in charge today, so no limit to keep.
