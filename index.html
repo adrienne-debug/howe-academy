@@ -26012,7 +26012,8 @@ const KIT_FILL_NOT=["juice","side"];   // labels that are never a dinner on thei
 function kitFillIdeas(iso,used){   // recipe ids for this night, best first
   const today=_todayStr(), H=kitFillHist(kitPlan,today), dow=gwParseDate(iso).getDay(), out=[];
   const rots={}; try{ Object.values(kitRotAll()||{}).forEach(r=>(r&&r.weeks||[]).forEach(w=>(w||[]).forEach(d=>{ if(d&&d.d) rots[String(d.d).trim().toLowerCase()]=1; }))); }catch(e){}
-  Object.keys(kitMeals||{}).forEach(id=>{ const m=kitMeals[id]; if(!m||!m.name||used[id]) return;
+  const atU=(typeof mealAtUsed==="function")?mealAtUsed():null;   // MEALLABELS
+  Object.keys(kitMeals||{}).forEach(id=>{ const m=kitMeals[id]; if(!m||!m.name||used[id]) return; if(atU&&!mealAt(id,atU).d) return;
     if((m.tags||[]).some(t=>KIT_FILL_NOT.indexOf(t)>=0)||(typeof kitMealFlagged==="function"&&kitMealFlagged(id))) return;
     const h=H[id]||{n:0,last:"",dow:[0,0,0,0,0,0,0],other:0}, inRot=!!rots[String(m.name).trim().toLowerCase()];
     if(!h.n&&!inRot&&h.other) return;   // only ever a breakfast, lunch or snack
@@ -26120,7 +26121,7 @@ function _kitEditMealGo(id){
   kitEditId=id||"new"; kitView=null;
   const m=(id&&kitMeals[id])||{};
   kitEditPrep=(m.prep||[]).map(s=>({when:s.when,label:s.label,mins:kitPrepMins(s)}));   // 🍳 MEALPREP_BLOCK: how long
-  kitEditDraft={name:m.name||"",emoji:m.emoji||"",ing:m.ing||"",steps:m.steps||"",photo:m.photo||"",url:m.url||"",yield:m.yield||"",tags:Array.isArray(m.tags)?m.tags.slice():[]};
+  kitEditDraft={name:m.name||"",emoji:m.emoji||"",ing:m.ing||"",steps:m.steps||"",photo:m.photo||"",url:m.url||"",yield:m.yield||"",tags:Array.isArray(m.tags)?m.tags.slice():[],pace:Object.assign({},m.pace),at:Object.assign({},m.at)};   // pace, at: MEALLABELS
   kitCap={mode:null,busy:false,msg:"",photos:[]};   // a fresh photo tray for each recipe
   if(typeof kitLabNew!=="undefined") kitLabNew=false;   // KITLABELS: the ＋ new label box starts closed
   mpGoto('meals');
@@ -26171,11 +26172,13 @@ function kitSaveMeal(){
   const tg=(typeof kitLabTagsClean==="function")?kitLabTagsClean(d.tags):(Array.isArray(d.tags)?d.tags.slice():[]); if(tg.length) m.tags=tg;   // KITLABELS: built-in ids + label ids; an id nobody knows is never written back
   if(d.photo&&String(d.photo).slice(0,10)==="data:image") m.photo=d.photo;
   const prev=kitMeals[id];
+  const lab=(typeof mealLabelEditDiff==="function")?mealLabelEditDiff(prev,d):{}; if(Object.keys(lab).length) m.pace=Object.assign({},(prev||{}).pace,lab);   // MEALLABELS
+  const lat=(typeof mealLabelEditDiff==="function")?mealLabelEditDiff(prev,d,"at",MEAL_AT):{}; if(Object.keys(lat).length) m.at=Object.assign({},(prev||{}).at,lat);
   kitMeals[id]=kitKeepRec(prev,m,KIT_EDIT_FIELDS);   // KITKEEPREC: votes and the uses list stay
   kitEditId=null; kitEditDraft=null; kitEditPrep=[]; kitView=id;
   kitMealsLSSave();
   if(typeof db!=='undefined'&&db){
-    if(prev) db.ref('kitchen/meals/'+id).update(kitKeepUp(m,KIT_EDIT_FIELDS));
+    if(prev) db.ref('kitchen/meals/'+id).update(Object.assign(kitKeepUp(m,KIT_EDIT_FIELDS),(typeof mealLabelEditUp==="function")?mealLabelEditUp(lab,lat):{}));   // MEALLABELS: only the labels she tapped
     else db.ref('kitchen/meals/'+id).set(m);
   }
   if(typeof mwToast==='function') mwToast('🍽 '+m.name+' saved');
@@ -30712,7 +30715,7 @@ function kitRotPickGo(mid){ const P=kitRotPick; const m=kitMeals[mid]; if(!P||!m
 function kitRotPickTyped(){ const P=kitRotPick; if(!P) return; const v=prompt(kitRotTypeMeta(P.slot)[2]+":",kitRotPickCur()); if(v===null) return; if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,v.trim()?{txt:v.trim()}:null); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,v.trim()); else kitRotDaySet(P.iso,P.slot,v.trim()?{txt:v.trim()}:null); }
 function kitRotPickClear(){ const P=kitRotPick; if(!P) return; if(P.kind==="p"&&typeof kitSlotsPickSet==="function"){ kitSlotsPickSet(P,null); return; } if(P.kind==="b") kitRotBSet(P.w,P.i,P.slot,""); else kitRotDaySet(P.iso,P.slot,null); }
 function kitRotPickMatch(m,q){ return !q||(String(m.name||"")+" \n"+String(m.ing||"")).toLowerCase().includes(q); }
-function kitRotPickQ(v){ if(kitRotPick) kitRotPick.q=String(v||""); const q=String(v||"").trim().toLowerCase(); document.querySelectorAll('[data-rotpick]').forEach(r=>{ r.style.display=kitRotPickMatch(kitMeals[r.getAttribute('data-rotpick')]||{},q)?"":"none"; }); }
+function kitRotPickQ(v){ if(kitRotPick) kitRotPick.q=String(v||""); const q=String(v||"").trim().toLowerCase(); document.querySelectorAll('[data-rotpick]').forEach(r=>{ r.style.display=kitRotPickMatch(kitMeals[r.getAttribute('data-rotpick')]||{},q)&&(q||!r.getAttribute('data-off'))?"":"none"; }); }   // MEALLABELS: a search finds every recipe
 function kitRotPickTag(t){ if(!kitRotPick) return; if(typeof kitLabFiltToggle==="function") kitLabFiltToggle("pick",t); else kitRotPick.tag=(kitRotPick.tag===t)?"":t; kitRotRender(); }   // KITLABELS: chips combine, remembered this session
 function kitRotPickHTML(){
   const P=kitRotPick; if(!P) return '';
@@ -30727,11 +30730,12 @@ function kitRotPickHTML(){
   if(tags.length) h+='<div style="display:flex;gap:4px;flex-wrap:wrap;margin:5px 0">'+tags.map(t=>'<span onclick="kitRotPickTag(\''+t[0]+'\')" style="cursor:pointer;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:700;border:1.5px solid '+(((typeof kitLabFiltActive==="function")?kitLabFiltActive("pick").includes(t[0]):P.tag===t[0])?'#6B4C93;background:#6B4C93;color:#fff':'#ddd6fe;background:#fff;color:#6B4C93')+'">'+esc(t[1])+'</span>').join('')+'</div>';   // KITLABELS
   if(typeof kitPaceChipsHTML==="function") h+='<div style="margin-top:6px">'+kitPaceChipsHTML("pick")+'</div>';   // KITPACE
   h+='<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;max-height:170px;overflow:auto">';
-  let shown=0;
+  let shown=0; const atK=(typeof mealAtKey==="function")?mealAtKey(P.slot):"", atU=atK?mealAtUsed():null, atAll=!atK||mealAtAll==="pick"; let atHid=0;   // MEALLABELS: this meal's recipes first
   mids.forEach(k=>{ const m=kitMeals[k]||{}; if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("pick",m):(P.tag&&!(Array.isArray(m.tags)&&m.tags.includes(P.tag)))) return; if(typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return; shown++;   // KITLABELS: every picked label must be on it
-    const on=kitRotNorm(m.name)===kitRotNorm(cur);
-    h+='<span data-rotpick="'+k+'" onclick="kitRotPickGo(\''+k+'\')" style="display:'+(kitRotPickMatch(m,q)?'inline-block':'none')+';'+btn+'border:1.5px solid '+(on?'#B45309;background:#fff7ed;color:#92400e':'#e5e7eb;color:#4b5563')+'">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name||"")+'</span>'; });
+    const on=kitRotNorm(m.name)===kitRotNorm(cur), off=!atAll&&!on&&!mealAt(k,atU)[atK]; if(off) atHid++;
+    h+='<span data-rotpick="'+k+'"'+(off?' data-off="1"':'')+' onclick="kitRotPickGo(\''+k+'\')" style="display:'+(kitRotPickMatch(m,q)&&(q||!off)?'inline-block':'none')+';'+btn+'border:1.5px solid '+(on?'#B45309;background:#fff7ed;color:#92400e':'#e5e7eb;color:#4b5563')+'">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name||"")+'</span>'; });
   if(!shown) h+='<span style="font-size:11px;color:var(--muted)">'+(mids.length?'Nothing with that tag — ':'Nothing in the library yet — ')+'type it instead.</span>';
+  if(atK) h+=mealAtMoreHTML("pick",atK,atHid);   // MEALLABELS
   h+='</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">'
     +'<span onclick="kitRotPickTyped()" style="'+btn+'border:1.5px dashed #9ca3af;color:#6b7280">✎ Type it…</span>'
     +(cur?'<span onclick="kitRotPickClear()" style="'+btn+'border:1.5px solid #fca5a5;color:#b91c1c">✕ Clear</span>':'')
@@ -31424,14 +31428,15 @@ function kitEditorHTML(){
     +'<div style="padding:12px 14px">'
     +kitCaptureHTML()
     +'<div style="display:flex;gap:8px;margin-bottom:9px">'
-    +'<input type="text" id="kit-name" value="'+esc(d.name||"")+'" placeholder="Meal (Taco night…)" style="flex:1;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14px;font-weight:700;font-family:\'DM Sans\',sans-serif">'
+    +'<input type="text" id="kit-name" value="'+esc(d.name||"")+'" placeholder="Meal (Taco night…)" onchange="mealLabelEditRe()" style="flex:1;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14px;font-weight:700;font-family:\'DM Sans\',sans-serif">'
     +'<input type="text" id="kit-emoji" value="'+esc(d.emoji||"")+'" placeholder="🌮" maxlength="4" style="width:56px;text-align:center;padding:9px 6px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:16px">'
     +'</div>'
     +kitRecipeExtrasEditorHTML(d)
     +'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:6px 0 4px">🧾 Ingredients — one per line</div>'
-    +'<textarea id="kit-ing" rows="5" placeholder="1 lb ground beef&#10;taco shells&#10;shredded cheese" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif">'+esc(d.ing||"")+'</textarea>'
+    +'<textarea id="kit-ing" onchange="mealLabelEditRe()" rows="5" placeholder="1 lb ground beef&#10;taco shells&#10;shredded cheese" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif">'+esc(d.ing||"")+'</textarea>'
     +'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:9px 0 4px">📖 Instructions — one step per line</div>'
-    +'<textarea id="kit-steps" rows="5" placeholder="Brown the beef…" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif">'+esc(d.steps||"")+'</textarea>'
+    +'<textarea id="kit-steps" onchange="mealLabelEditRe()" rows="5" placeholder="Brown the beef…" style="width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif">'+esc(d.steps||"")+'</textarea>'
+    +(typeof mealLabelEditHTML==="function"?mealLabelEditHTML():'')   // MEALLABELS: what kind of day it is good for
     +'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:9px 0 4px">⏲ Prep timers — each becomes a 🔴 NOW card on its day</div>';
   kitEditPrep.forEach((s,i)=>{
     h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:9px;margin-bottom:5px">'
@@ -32089,7 +32094,7 @@ let kitLibQ="", kitLibTag="";
 //   and it wins over the working-out from then on ("Use the app's guess" clears it). The chips narrow the library, the week list's picker and
 //   the shared dinner picker. The filter is this screen's only: nothing saved. Works out nothing a kid sees. Later: Fill my week picks by day.
 const KIT_PACE_LV=[["easy","Easy"],["mid","Medium"],["more","More work"]];
-const KIT_PACE_DAY=[["quick","⚡","Quick"],["out","🍲","Cooks while you're out"],["ahead","🥡","Make ahead"]];
+const KIT_PACE_DAY=[["out","🍲","Crock pot"],["quick","⚡","Quick"],["ahead","🥡","Make ahead"],["road","🚗","On the road"],["pack","🍱","Packed"]];   // MEALLABELS: the one set of labels, for meals, days and events alike
 let kitPaceF="";      // the chip that is on: quick | out | ahead | easy | ""
 const _kitPaceC={};   // worked out once per recipe text
 // Pure: minutes named in one step → [{m, wait}] — wait = the food cooks or sits by itself
@@ -32107,17 +32112,17 @@ function kitPaceGuess(m){
   const mins=[].concat(...steps.map(kitPaceMins)), long=mins.filter(x=>x.m>=180).length;
   const out=slow.test(all)||(/slow.?cook|crock.?pot/.test(named)&&(!!long||!steps.length));
   const ahead=/\b(the )?night before\b|\bovernight\b|\bfreezer (bag|meal)|\bmake.?ahead\b|\bahead of time\b|\bassemble\b[^.\n]{0,40}\b(fridge|refrigerat|freez)/.test(all+"\n"+named)||((m&&m.tags)||[]).indexOf("batch")>=0;   // a night-before "thaw the meat" row alone is not make-ahead
-  const known=mins.length||out; if(!known&&!ahead) return null;
+  const by=mealLabelByName(m), known=mins.length||out; if(!known&&!ahead&&!by.road&&!by.pack) return null;   // MEALLABELS
   const chop=(all.match(/\b(chop|dice|mince|slice|peel|shred|grate|cut)\w*/g)||[]).length;
   const waits=mins.filter(x=>x.wait).map(x=>x.m), wait=out?Math.max(0,...waits):waits.reduce((n,x)=>n+x,0);   // "LOW 8 hours or HIGH 4" is one wait
   const hands=Math.min(90,5+ing.length+Math.min(chop,4)*2+Math.min(steps.length,10)+mins.filter(x=>!x.wait).reduce((n,x)=>n+Math.min(x.m,40),0));
   const total=hands+wait;
-  return {lv:!known?"":(hands<=25?"easy":(hands<=45?"mid":"more")),hands:Math.round(hands/5)*5,total:Math.round(total/5)*5,quick:!!mins.length&&!out&&total<=35&&!/\bovernight\b/.test(all),out:out,ahead:ahead};
+  return {lv:!known?"":(hands<=25?"easy":(hands<=45?"mid":"more")),hands:Math.round(hands/5)*5,total:Math.round(total/5)*5,quick:!!mins.length&&!out&&total<=35&&!/\bovernight\b/.test(all),out:out,ahead:ahead,road:by.road,pack:by.pack};
 }
 function kitPace(m){   // the working-out with Mom's own taps on top · null = nothing known
   if(!m) return null; const k=[m.name,m.ing,m.steps,(m.tags||[]).join()].join("\u0001"); let g=_kitPaceC[k]; if(g===undefined) g=_kitPaceC[k]=kitPaceGuess(m);
   const own=m.pace&&typeof m.pace==="object"?m.pace:null; if(!own) return g;
-  const o=Object.assign({lv:"",hands:0,total:0,quick:false,out:false,ahead:false},g||{},{own:true}); if(own.lv) o.lv=own.lv; KIT_PACE_DAY.forEach(d=>{ if(typeof own[d[0]]==="boolean") o[d[0]]=own[d[0]]; });
+  const o=Object.assign({lv:"",hands:0,total:0,quick:false,out:false,ahead:false,road:false,pack:false},g||{},{own:true}); if(own.lv) o.lv=own.lv; KIT_PACE_DAY.forEach(d=>{ if(typeof own[d[0]]==="boolean") o[d[0]]=own[d[0]]; });
   return o;
 }
 function kitPaceIs(m,f){ if(!f) return true; const p=kitPace(m); return !!p&&(f==="easy"?p.lv==="easy":!!p[f]); }
@@ -32135,24 +32140,119 @@ function kitPaceTap(f){ kitPaceF=(kitPaceF===f)?"":f; if(typeof _kitRefresh==="f
 function kitPaceCardHTML(mid){   // on the recipe: what the app worked out, one tap to change it
   const m=kitMeals[mid]; if(!m) return ''; const p=kitPace(m), can=typeof kitEatGate==="function"&&kitEatGate(); if(!p&&!can) return '';
   const chip=(on,l,click)=>'<button '+(can?'onclick="'+click+'" ':'disabled ')+'aria-pressed="'+on+'" style="min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid '+(on?'#B45309;background:#B45309;color:#fff':'#fed7aa;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:'+(can?'pointer':'default')+';font-family:\'DM Sans\',sans-serif">'+esc(l)+'</button>';
-  const say=!p?"The steps don't say how long it takes. Tap what fits.":(p.own?"":"Worked out from the steps"+(p.hands?": about "+kitPaceTime(p.hands)+" of your time"+(p.total>p.hands+4?", "+kitPaceTime(p.total)+" in all":""):"")+". Tap to change it.");
+  const say=!p?"The steps don't say how long it takes. Tap what fits.":(p.own?"":(p.hands?"Worked out from the steps":"Worked out from the recipe")+(p.hands?": about "+kitPaceTime(p.hands)+" of your time"+(p.total>p.hands+4?", "+kitPaceTime(p.total)+" in all":""):"")+". Tap to change it.");
   return '<div id="kit-pace" style="margin-bottom:10px"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:2px 0 5px">How much work</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
-    +KIT_PACE_LV.map(l=>chip(!!p&&p.lv===l[0],l[1],"kitPaceSet('"+mid+"','lv','"+l[0]+"')")).join('')+'</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">'
+    +KIT_PACE_LV.map(l=>chip(!!p&&p.lv===l[0],l[1],"kitPaceSet('"+mid+"','lv','"+l[0]+"')")).join('')+'</div><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:9px 0 5px">Good for</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
     +KIT_PACE_DAY.map(d=>chip(!!p&&!!p[d[0]],d[1]+" "+d[2],"kitPaceSet('"+mid+"','"+d[0]+"')")).join('')+'</div>'
     +'<div style="font-size:11px;color:var(--muted);margin-top:5px">'+esc(say)+(p&&p.own&&can?'<button onclick="kitPaceClear(\''+mid+'\')" style="border:none;background:none;color:#2B7A78;font-size:11.5px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">Use the app\'s guess</button>':'')+'</div></div>';
 }
-function kitPaceSet(mid,k,v){
+function kitPaceSet(mid,k,v,quiet){   // quiet: the Label my meals page redraws its own row
   const m=kitMeals[mid]; if(!m||!kitEatGate()) return; const p=kitPace(m)||{}; const val=k==="lv"?v:!p[k];
   m.pace=Object.assign({},m.pace); m.pace[k]=val; try{ kitMealsLSSave(); }catch(e){}
   if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/meals/'+mid+'/pace/'+k).set(val);
-  _kitRefresh();
+  if(!quiet) _kitRefresh();
 }
 function kitPaceClear(mid){ const m=kitMeals[mid]; if(!m||!kitEatGate()) return; delete m.pace; try{ kitMealsLSSave(); }catch(e){} if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/meals/'+mid+'/pace').remove(); _kitRefresh(); }
 // KITPACE_END
+// MEALLABELS_START — one set of labels for meals, days and events (her words 2026-12-27: "a mom can label days as needing a crock pot or quick
+//   meal or on the road meal or packed meal and labeling my meals and also when events are added add that flag and when recipes are added add
+//   that to put in"). This block is the meals' part: two more labels, 🚗 On the road (eaten by hand, no plate) and 🍱 Packed (fine cold or in a
+//   thermos), guessed from the recipe's NAME; the labels asked for in the recipe editor, already lit from the steps; and one page, "Label my
+//   meals", where every recipe shows its labels and she taps only the wrong ones. Saved where KITPACE saves (kitchen/meals/{id}/pace/{label}),
+//   only when she taps, and her tap always wins. Nothing here is asked twice and no label is always fine.
+function mealLabelByName(m){   // pure: the name → {road, pack}. A side or a drink is never a packed dinner.
+  const n=String((m&&m.name)||"").toLowerCase(), tg=(m&&m.tags)||[]; if(tg.indexOf("side")>=0||tg.indexOf("juice")>=0) return {road:false,pack:false};
+  const plate=/\b(bowls?|casseroles?|skillet|bake|baked|soup|salad|lasagna|sloppy|smothered|enchiladas?)\b/.test(n);
+  const hand=/\b(wraps?|burritos?|sandwich(es)?|quesadillas?|sliders?|subs?|hoagies?|pinwheels?|skewers?|hand pies?|corn ?dogs?|hot ?dogs?|muffins?|nuggets|tenders|empanadas?|calzones?|egg rolls?|roll-?ups?|pigs in a blanket|bento)\b/.test(n);
+  const cold=/\b(wraps?|sandwich(es)?|subs?|hoagies?|pinwheels?|muffins?|roll-?ups?|bento|snack box(es)?|lunch box(es)?)\b/.test(n)&&!plate, jar=/\b(soup|chili|stew|chowder|(pasta|chicken|tuna|egg|cobb|greek|taco|ham|caesar) salad)\b/.test(n)&&!/\bchili (mac|dogs?|fries|powder)\b|casserole|\bbake\b/.test(n);
+  return {road:hand&&!plate,pack:cold||jar};
+}
+function mealLabelsOf(m){ const p=kitPace(m); return p?KIT_PACE_DAY.filter(d=>p[d[0]]).map(d=>d[0]):[]; }   // the labels on a meal, hers or guessed
+// ── which meal it is for (her words the same evening: "Does it have an option to pick breakfast, lunch, and dinner and snack as well?") ──
+//   Guessed from the name, and from the meals it has been planned at; a tap saves kitchen/meals/{id}/at/{b|l|d|s} and wins from then on.
+//   A picker opened on a breakfast, lunch, dinner or snack shows the recipes for that meal, with "All recipes" one tap away, and a search
+//   still finds everything. Fill my week plans dinners, so it draws from the dinner ones.
+const MEAL_AT=[["b","🌅","Breakfast"],["l","☀️","Lunch"],["d","🍽","Dinner"],["s","🍎","Snack"]];
+function mealAtGuess(m){   // pure
+  const n=String((m&&m.name)||"").toLowerCase(), tg=(m&&m.tags)||[], juice=tg.indexOf("juice")>=0, side=tg.indexOf("side")>=0, by=mealLabelByName(m);
+  const o={b:/\b(breakfast|brunch|pancakes?|waffles?|french toast|oatmeal|oats|granola|cereal|scones?|bagels?|omelets?|omelettes?|frittata|quiche|scrambled|cinnamon rolls?|parfaits?|smoothies?|muffins?|donuts?|doughnuts?|hash browns?|biscuits and gravy|eggs? (bake|muffins?|bites))\b/.test(n),
+    s:/\b(snacks?|cookies?|brownies?|blondies|(granola|protein|snack|lemon|breakfast) bars?|(energy|protein|oat) (balls|bites)|popcorn(?! (chicken|shrimp))|trail mix|dip|hummus|guacamole|smoothies?|muffins?|crackers|fruit salad|cakes?|cupcakes?|pies?|pudding|fudge|popsicles?|ice cream|donuts?|doughnuts?|chex mix|puppy chow)\b/.test(n)&&!/\b(pot|shepherd'?s|cottage|chicken|taco|tamale|frito) pies?\b|crab cakes?|pancakes?/.test(n)};
+  if(juice){ o.b=true; o.s=true; }
+  o.l=!juice&&!side&&(by.pack||by.road||/\b(lunch|grilled cheese|nuggets|soup|quesadillas?|mac (and|&|n) cheese|toasties?|salad)\b/.test(n))&&!(o.b||o.s);
+  o.d=!juice&&!side&&(/\b(dinner|supper|breakfast for dinner|brinner)\b/.test(n)||!(o.b||o.s||/\b(lunch|bento)\b/.test(n)));
+  return o;
+}
+function mealAtUsed(){   // the plan → {id:{b,l,d,s}}: the meals each recipe has been planned at
+  const U={}, at=(id,k)=>{ if(id) (U[id]=U[id]||{})[k]=1; };
+  Object.keys(kitPlan||{}).forEach(iso=>{ const p=kitPlan[iso]||{}; at(p.mid,"d"); ["b","l","s"].forEach(k=>{ const v=p[k]; if(!v) return; at(v.mid,k); if(v.parts&&v.parts.main) at(v.parts.main.mid,k); }); });
+  return U;
+}
+function mealAt(id,used,m){   // → {b,l,d,s}; pass mealAtUsed() when asking about many
+  m=m||(kitMeals||{})[id]; const g=mealAtGuess(m), u=(used||mealAtUsed())[id], own=(m&&m.at&&typeof m.at==="object")?m.at:{}, o={};
+  const only=!!u&&!u.d&&!Object.keys(own).length;   // planned, and never as a dinner: that is what it is
+  MEAL_AT.forEach(x=>{ const k=x[0]; o[k]=typeof own[k]==="boolean"?own[k]:(only?!!(u[k]||(g[k]&&k!=="d")):!!(g[k]||(u&&u[k]))); }); return o;
+}
+function mealAtSay(o){ const t=MEAL_AT.filter(x=>o[x[0]]).map(x=>x[2]); return t.length?t.map((w,i)=>i?w.toLowerCase():w).join(", "):"No meal picked"; }
+function mealAtSet(mid,k){
+  const m=(kitMeals||{})[mid]; if(!m||!kitEatGate()||!MEAL_AT.some(x=>x[0]===k)) return; const v=!mealAt(mid)[k]; m.at=Object.assign({},m.at); m.at[k]=v; try{ kitMealsLSSave(); }catch(e){}
+  if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/meals/'+mid+'/at/'+k).set(v);
+}
+let mealAtAll="";   // the picker showing every recipe: its key, this screen only
+function mealAtKey(slot){ return /^[bdls]$/.test(String(slot||""))?String(slot):""; }
+function mealAtMoreHTML(key,slot,hidden){   // under a picker: what is hidden, one tap away
+  if(!hidden&&mealAtAll!==key) return ''; const w=(MEAL_AT.find(x=>x[0]===slot)||["","","Dinner"])[2].toLowerCase(), all=mealAtAll===key;
+  return '<span data-mealat="'+(all?'all':slot)+'" onclick="mealAtAll='+(all?"''":"'"+key+"'")+';_kitRefresh()" role="button" style="cursor:pointer;font-size:12px;font-weight:800;padding:5px 11px;border-radius:12px;border:1.5px dashed #B45309;color:#92400e;background:#fff">'+(all?'Only '+w+' recipes':'All recipes · '+hidden+' more')+'</span>';
+}
+function mealAtChips(o,click){ return MEAL_AT.map(x=>'<button type="button" data-at="'+x[0]+'" onclick="'+click(x[0])+'" aria-pressed="'+!!o[x[0]]+'" style="min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid '+(o[x[0]]?'#2B7A78;background:#2B7A78;color:#fff':'#cbd5e1;background:#fff;color:#475569')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+x[1]+' '+x[2]+'</button>').join(''); }
+function mealAtCardHTML(mid){   // on the recipe
+  const can=typeof kitEatGate==="function"&&kitEatGate(), o=mealAt(mid); if(!kitMeals[mid]) return '';
+  return '<div id="kit-at" style="margin-bottom:10px"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:2px 0 5px">Which meal</div>'+(can?'<div style="display:flex;gap:5px;flex-wrap:wrap">'+mealAtChips(o,k=>"mealAtSet('"+mid+"','"+k+"');_kitRefresh()")+'</div>':'<div style="font-size:13px">'+mealAtSay(o)+'</div>')+'</div>';
+}
+// ── in the recipe editor: asked once, already lit from what she typed ──
+function mealLabelEditMeal(){ const d=kitEditDraft||{}; return {name:d.name,ing:d.ing,steps:d.steps,tags:d.tags,pace:d.pace,at:d.at}; }
+function mealLabelEditAt(){ return mealAt(kitEditId&&kitEditId!=="new"?kitEditId:"",null,mealLabelEditMeal()); }
+function mealLabelEditInner(){
+  const p=kitPace(mealLabelEditMeal())||{}, any=KIT_PACE_DAY.some(d=>p[d[0]]);
+  return '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:9px 0 4px">🏷 Good for</div><div style="display:flex;gap:5px;flex-wrap:wrap">'
+    +KIT_PACE_DAY.map(d=>'<button type="button" data-label="'+d[0]+'" onclick="mealLabelEditTap(\''+d[0]+'\')" aria-pressed="'+!!p[d[0]]+'" style="min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid '+(p[d[0]]?'#B45309;background:#B45309;color:#fff':'#fed7aa;background:#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+d[1]+' '+esc(d[2])+'</button>').join('')+'</div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-top:5px">'+(any?'Picked from what you wrote. Tap to change it.':'Tap what fits, or leave it. No label is fine.')+'</div>'
+    +'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:9px 0 4px">Which meal</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+mealAtChips(mealLabelEditAt(),k=>"mealAtEditTap('"+k+"')")+'</div>';
+}
+function mealLabelEditHTML(){ return '<div id="kit-label-ed">'+mealLabelEditInner()+'</div>'; }
+function mealLabelEditRe(){ _kitStash(); const el=document.getElementById('kit-label-ed'); if(el) el.innerHTML=mealLabelEditInner(); }   // only this strip, so her typing stays put
+function mealLabelEditTap(k){ _kitStash(); const d=kitEditDraft=kitEditDraft||{}, p=kitPace(mealLabelEditMeal())||{}; d.pace=Object.assign({},d.pace); d.pace[k]=!p[k]; const el=document.getElementById('kit-label-ed'); if(el) el.innerHTML=mealLabelEditInner(); }
+function mealAtEditTap(k){ _kitStash(); const d=kitEditDraft=kitEditDraft||{}, o=mealLabelEditAt(); d.at=Object.assign({},d.at); d.at[k]=!o[k]; const el=document.getElementById('kit-label-ed'); if(el) el.innerHTML=mealLabelEditInner(); }
+function mealLabelEditDiff(prev,d,what,list){ what=what||"pace"; const a=(prev&&prev[what])||{}, b=(d&&d[what])||{}, o={}; (list||KIT_PACE_DAY).forEach(x=>{ if(typeof b[x[0]]==="boolean"&&b[x[0]]!==a[x[0]]) o[x[0]]=b[x[0]]; }); return o; }   // pure: only what she tapped
+function mealLabelEditUp(o,at){ const u={}; Object.keys(o||{}).forEach(k=>{ u["pace/"+k]=o[k]; }); Object.keys(at||{}).forEach(k=>{ u["at/"+k]=at[k]; }); return u; }   // pure: one targeted path each
+// ── Label my meals: every recipe on one page ──
+let mealLabelOpen=false, mealLabelNone=null, mealLabelAtOn="";   // this screen only; the no-label ones are listed first, and stay put while she taps
+function mealLabelToggle(on){ mealLabelOpen=!!on; mealLabelNone=on?Object.keys(kitMeals||{}).filter(id=>kitMeals[id]&&!mealLabelsOf(kitMeals[id]).length):null; if(on) kitPaceF=""; if(typeof _kitRefresh==="function") _kitRefresh(); }
+function mealLabelBtnHTML(){
+  if(typeof kitEatGate!=="function"||!kitEatGate()||Object.keys(kitMeals||{}).length<4) return '';
+  return '<button onclick="mealLabelToggle('+!mealLabelOpen+')" style="min-height:36px;margin:0 0 8px;padding:6px 14px;border-radius:999px;border:1.5px solid #B45309;background:'+(mealLabelOpen?'#B45309;color:#fff':'#fff;color:#92400e')+';font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(mealLabelOpen?'✓ Done labeling':'🏷 Label my meals')+'</button>';
+}
+function mealLabelRowInner(mid,used){
+  const m=kitMeals[mid]||{}, p=kitPace(m)||{};
+  return '<span style="flex:1 1 130px;min-width:0;font-size:13px;font-weight:700">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name||'')+'<button onclick="mealLabelAtOpen(\''+mid+'\')" aria-expanded="'+(mealLabelAtOn===mid)+'" style="display:block;min-height:30px;padding:2px 0;border:none;background:none;color:#2B7A78;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+mealAtSay(mealAt(mid,used))+' '+(mealLabelAtOn===mid?'▴':'▾')+'</button></span><span style="display:flex;gap:4px;flex:none">'
+    +KIT_PACE_DAY.map(d=>'<button data-label="'+d[0]+'" onclick="mealLabelTap(\''+mid+'\',\''+d[0]+'\')" aria-pressed="'+!!p[d[0]]+'" aria-label="'+esc(d[2])+'" title="'+esc(d[2])+'" style="width:36px;height:36px;padding:0;border-radius:10px;border:1.5px solid '+(p[d[0]]?'#B45309;background:#fde68a':'#e8e4de;background:#fff;opacity:.45')+';font-size:17px;line-height:1;cursor:pointer">'+d[1]+'</button>').join('')+'</span>'
+    +(mealLabelAtOn===mid?'<div style="flex-basis:100%;display:flex;gap:5px;flex-wrap:wrap">'+mealAtChips(mealAt(mid,used),k=>"mealAtSet('"+mid+"','"+k+"');mealLabelRowRe('"+mid+"')")+'</div>':'');
+}
+function mealLabelRowRe(mid){ const el=mid&&document.getElementById('meal-label-'+mid); if(el) el.innerHTML=mealLabelRowInner(mid); }
+function mealLabelAtOpen(mid){ const was=mealLabelAtOn; mealLabelAtOn=was===mid?"":mid; if(was&&was!==mid) mealLabelRowRe(was); mealLabelRowRe(mid); }
+function mealLabelTap(mid,k){ kitPaceSet(mid,k,undefined,true); mealLabelRowRe(mid); }
+function mealLabelListHTML(mids){
+  const used=mealAtUsed(), row=mid=>'<div id="meal-label-'+mid+'" data-kit-mid="'+mid+'" style="display:'+(kitLibMatch(kitMeals[mid])?'flex':'none')+';align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#f8f7f4;border:1.5px solid #e8e4de;border-radius:9px;margin-bottom:6px">'+mealLabelRowInner(mid,used)+'</div>';
+  const head=t=>'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:10px 0 5px">'+t+'</div>';
+  const none=mids.filter(id=>(mealLabelNone||[]).indexOf(id)>=0), rest=mids.filter(id=>none.indexOf(id)<0);
+  return '<div style="position:sticky;top:0;z-index:2;background:#fff;padding:6px 0;font-size:12px;font-weight:700;color:#92400e;display:flex;gap:4px 12px;flex-wrap:wrap">'+KIT_PACE_DAY.map(d=>'<span style="white-space:nowrap">'+d[1]+' '+esc(d[2])+'</span>').join('')+'</div>'
+    +'<div style="font-size:12px;color:var(--muted);margin-bottom:2px">The lit ones come from your recipes. Tap only what is wrong. Each tap is saved.</div>'
+    +(none.length?head('No label yet · '+none.length)+none.map(row).join(''):'')+(rest.length?(none.length?head('Labeled · '+rest.length):'')+rest.map(row).join(''):'');
+}
+// MEALLABELS_END
 function kitLibMatch(m){ if((typeof kitLabFiltMatch==="function")?!kitLabFiltMatch("lib",m):(kitLibTag&&!(Array.isArray(m.tags)&&m.tags.includes(kitLibTag)))) return false;   // KITLABELS: chips combine
   if(typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return false;   // KITPACE
   const q=kitLibQ.trim().toLowerCase(); if(!q) return true; return (String(m.name||"")+" \n"+String(m.ing||"")).toLowerCase().includes(q); }
-function kitLibFilter(v){ kitLibQ=String(v||""); document.querySelectorAll('[data-kit-mid]').forEach(r=>{ const m=kitMeals[r.getAttribute('data-kit-mid')]||{}; r.style.display=kitLibMatch(m)?"":"none"; }); }
+function kitLibFilter(v){ kitLibQ=String(v||""); document.querySelectorAll('[data-kit-mid]').forEach(r=>{ const m=kitMeals[r.getAttribute('data-kit-mid')]||{}; r.style.display=kitLibMatch(m)?"flex":"none"; }); }   // flex: "" dropped the row's layout after a search (found with MEALLABELS)
 function kitLibTagSet(t){ if(typeof kitLabFiltToggle==="function") kitLabFiltToggle("lib",t); else kitLibTag=(kitLibTag===t)?"":t; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }   // KITLABELS: on/off in the session's set
 function kitRecipeExtrasEditorHTML(d){
   const tags=Array.isArray(d.tags)?d.tags:[];
@@ -32191,6 +32291,7 @@ function kitRecipeHTML(mid){
     +'<div style="padding:12px 14px">'
     +kitRecipeExtrasHTML(m)
     +(typeof kitPaceCardHTML==="function"?kitPaceCardHTML(mid):'')   // KITPACE: how much work, and the day it suits
+    +(typeof mealAtCardHTML==="function"?mealAtCardHTML(mid):'')   // MEALLABELS: breakfast, lunch, dinner, snack
     +(String(m.ing||'').trim()?'<button onclick="grFromRecipe(\''+mid+'\')" style="padding:8px 12px;border-radius:9px;border:none;background:#3A7D44;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:10px">🛒 Add ingredients to the '+SHOP_LIST_NAME+'</button>':'')
     +(days.length?'<div style="font-size:11px;font-weight:800;color:#c2410c;margin-bottom:8px">🗓 Planned: '+esc(days.join(", "))+'</div>':'')
     +(Array.isArray(m.uses)&&m.uses.length?'<div style="font-size:11px;color:var(--muted);margin-bottom:8px">🧮 On ✓ eaten: '+m.uses.map(u=>esc(u.name)+' ×'+u.qty).join(' · ')+'</div>':'')
@@ -32360,13 +32461,16 @@ function renderKitchen(el){
     if(kitPickIso===iso){
       h+='<div style="padding:9px 10px;background:#fff;border:1.5px dashed #E07B39;border-radius:9px;margin:-2px 0 8px;display:flex;flex-wrap:wrap;gap:6px">';
       if(typeof kitPaceChipsHTML==="function") h+=kitPaceChipsHTML("week");   // KITPACE: quick day, away day
+      const atU=(typeof mealAtUsed==="function")?mealAtUsed():null; let atHid=0;   // MEALLABELS: the dinners; the rest one tap away
       sortedMids.forEach(mid=>{
         const m=kitMeals[mid];
         const on=!!(pl&&pl.mid===mid);
+        if(!on&&atU&&mealAtAll!=="week"&&!mealAt(mid,atU).d){ atHid++; return; }
         if(!on&&typeof kitPaceIs==="function"&&!kitPaceIs(m,kitPaceF)) return;
         h+='<span onclick="kitAssign(\''+iso+'\',{mid:\''+mid+'\'})" style="cursor:pointer;font-size:12px;font-weight:700;padding:4px 11px;border-radius:12px;border:1.5px solid '+(on?'#E07B39':'#e5e7eb')+';background:'+(on?'#fff7ed':'#fff')+';color:'+(on?'#c2410c':'#4b5563')+'">'+(m.emoji?esc(m.emoji)+' ':'')+esc(m.name)+'</span>';
       });
       if(!sortedMids.length) h+='<span style="font-size:12px;color:var(--muted)">No meals in the library yet — add one below.</span>';
+      if(atU) h+=mealAtMoreHTML("week","d",atHid);   // MEALLABELS
       h+='<span onclick="kitPlanText(\''+iso+'\')" style="cursor:pointer;font-size:12px;font-weight:800;padding:4px 11px;border-radius:12px;border:1.5px dashed #9ca3af;color:#6b7280;background:#fff">✎ Type it…</span>';
       if(pl&&!_cm) h+='<span onclick="kitWkClear(\''+iso+'\')" style="cursor:pointer;font-size:12px;font-weight:800;padding:4px 11px;border-radius:12px;border:1.5px solid #fca5a5;color:#b91c1c;background:#fff">✕ Clear</span>';
       h+='</div>';
@@ -32387,7 +32491,8 @@ function renderKitchen(el){
     h+='<input id="kit-lib-q" type="search" value="'+esc(kitLibQ)+'" oninput="kitLibFilter(this.value)" placeholder="🔎 Search recipes or ingredients" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:\'DM Sans\',sans-serif;margin-bottom:6px">';
     h+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">'+((typeof kitLabLibChipsHTML==="function")?kitLabLibChipsHTML():KIT_TAGS.map(t=>'<span onclick="kitLibTagSet(\''+t[0]+'\')" style="cursor:pointer;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;border:1.5px solid '+(kitLibTag===t[0]?'#6B4C93;background:#6B4C93;color:#fff':'#ddd6fe;background:#fff;color:#5b21b6')+'">'+esc(t[1])+'</span>').join(''))+'</div>';   // KITLABELS: visible built-ins + the family's labels, combined
   }
-  if(typeof kitPaceChipsHTML==="function") h+=kitPaceChipsHTML("lib");   // KITPACE
+  if(typeof mealLabelBtnHTML==="function") h+=mealLabelBtnHTML();   // MEALLABELS
+  if(typeof kitPaceChipsHTML==="function"&&!(typeof mealLabelOpen!=="undefined"&&mealLabelOpen)) h+=kitPaceChipsHTML("lib");   // KITPACE
   if(typeof kitLabGroupSwitchHTML==="function") h+=kitLabGroupSwitchHTML();   // KITLABELS: "group by label" (this device), only once the family has a label
   const kitLibRow=mid=>{
     const m=kitMeals[mid];
@@ -32403,7 +32508,8 @@ function renderKitchen(el){
       +'<button onclick="kitDelMeal(\''+mid+'\')" style="border:none;background:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px 4px">✕</button></div>';
   };
   const kitLibGrouped=(typeof kitLabGroupHTML==="function")?kitLabGroupHTML(sortedMids,kitLibRow):null;   // KITLABELS: grouped under label headings when the switch is on
-  if(kitLibGrouped!==null) h+=kitLibGrouped; else sortedMids.forEach(mid=>{ h+=kitLibRow(mid); });
+  if(typeof mealLabelOpen!=="undefined"&&mealLabelOpen&&kitEatGate()) h+=mealLabelListHTML(sortedMids);   // MEALLABELS: the same rows, as labels to tap
+  else if(kitLibGrouped!==null) h+=kitLibGrouped; else sortedMids.forEach(mid=>{ h+=kitLibRow(mid); });
   if(!sortedMids.length) h+='<div style="font-size:12px;color:var(--muted)">Your recipe box is empty. ＋ New meal adds one — name, ingredients, instructions, and the prep timers that will nudge you in 🔴 NOW.</div>';
   h+='</div></div>';
 
