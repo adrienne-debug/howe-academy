@@ -7476,6 +7476,202 @@
   }
   // NB_READ56_END
 
+  // NB_READ78_START — 📖 the weekly Story words page for a child on the 7th–8th grade stages of the 📖 Story Words Path
+  // (Adrienne 2026-12-28, the go for the 7th–8th grade build: the same steps as 3rd–4th and 5th–6th, "let's get that
+  // rolling"; the build list's piece 8, with the notebook page following; the rule of 2026-12-18: everything in the notebook
+  // comes from a unit that is on and feeds the drill). The stages are index.html READ78: 23 foreshadowing, flashback and
+  // suspense, 24 irony, 25 symbols and allusions, 26 arguments and counterclaims, 27 weak reasoning, 28 book against film.
+  // Once a child has ONE card of those stages, the Story words page (same place in the notebook, same header, same tag for
+  // pages a day) asks these skills:
+  //   · one of the unit's nine longer texts the child has a card for (one being learned first; the learned ones take turns
+  //     by week), a poem in its stanzas, a play in its speeches, two letters or page and screen side by side, with the asks
+  //     of that text's own skill and a line for each answer (when a text has more asks than fit, they take turns by week);
+  //   · this week's reading — when the 📖 Read and answer pages print this week: one ask about each passage, of a skill the
+  //     drill has reached;
+  //   · last, lines to sort (only ones the child has the card for), a book and its film, an argument met this week, or a
+  //     box about a book the child is reading.
+  //   · every third week the page looks back: a child who also has earlier Story Words cards gets the page those make
+  //     (NB_READ56, and through it NB_READSKILLS), built from those cards only.
+  // The page prints the asks only; the answers are on the grown-up's page. A child with no card of these stages gets the
+  // page the older blocks made, byte for byte. No line outside this block changed: it wraps swWeek, swBody and swKey, so
+  // the 1st-grade notebook, the 6th-grade notebook and every 📚 library notebook (7th–8th grade lives there) follow.
+  // R78_TEXTS and the six sorting lists are index.html's, kept the same by test_read78.js. Writes nothing.
+  var R78_TEXTS = [
+    {t:"The Ice on Miller Pond",e:"\u26F8\uFE0F",k:"story",sk:"hint",x:"All week the weather had been strangely warm, and the icicles on the barn dripped like slow clocks. Caleb noticed none of it. He was thinking only of the hockey game on Miller Pond. As he laced his skates, a long groan rolled across the ice, and he told himself it was only the wind. Two winters before, his grandfather had stood on this same bank and pressed a rope into his hands. Ice does not warn you twice, the old man had said, and Caleb had laughed and stuffed the rope into the shed. Now he glided out toward the middle, where the ice was dark instead of white. His little sister Wren stepped on behind him, humming. The groan came again, closer, and a thin crack ran between his skates like a pencil line. Caleb stopped breathing. Very slowly he lay down flat, the way his grandfather had shown him, and slid toward Wren an inch at a time. When they reached the bank, he walked straight to the shed and took down the rope.",hint:"The warm week, the dripping icicles, the groan and the dark ice",hintOf:"That the ice will crack under Caleb",flash:"The memory of his grandfather handing him a rope two winters before",flashWhy:"It shows how Caleb knows to lie flat, and why the rope matters at the end",susp:"The groan comes closer, a crack runs between his skates, and he moves an inch at a time"},
+    {t:"The Shortcut",e:"\uD83E\uDD7E",k:"story",sk:"irony",x:"Ben hated being late more than anything, and the bus to the county fair took forty minutes. This year he had a plan. While his sister Ruth waited at the bus stop, he set off across the fields, certain he would be eating a corn dog before her bus left town. The first field was easy. The second held a bull, so he went the long way around. The third had been plowed and soaked by rain, and by the middle of it he had lost a shoe to the mud. He found a creek that was on no map he had ever seen and walked a mile to reach a bridge. When Ben limped through the fair gate, two hours had passed, and the sign he had painted for the pie contest, the one that said ALWAYS ON TIME BAKERY, was folded damp in his pocket. Ruth was already there with a blue ribbon and an extra corn dog. She looked at his one muddy sock and told him it was clearly the fastest road in the county.",expect:"To reach the fair long before his sister",sit:"It was meant to save time, and it made him two hours late",sign:"It says ALWAYS ON TIME, and he is two hours late",verbal:"Ruth says it was clearly the fastest road in the county",verbalMean:"That it was the slowest way he could have picked"},
+    {t:"The Birthday Box",e:"\uD83C\uDF81",k:"play",sk:"irony",ls:["CAST: GRANDPA JOE. NELL, age twelve. OWEN, her brother.","SETTING: A farm kitchen. A plain cardboard box sits on the table.","(NELL lifts the lid, shows the audience a gold pocket watch, and closes it again.)","NELL (to the audience): Grandpa lost this watch forty years ago. We found it in the barn wall. He must not know until the candles are lit.","(NELL exits. GRANDPA JOE enters with OWEN, carrying a sack of old newspapers.)","GRANDPA JOE: This kitchen is full of junk. Owen, hand me that empty box for the papers.","OWEN (stepping in front of the box): That one? It is, um, too small.","GRANDPA JOE (laughing): Too small for newspapers? You sound like a boy with a secret.","OWEN: No secret. No watch. I mean, no box. Take the basket.","GRANDPA JOE (picking up the box and shaking it): Something rattles. Probably a mouse nest. I will toss it in the stove.","(OWEN gasps. The lights fade.)"],aud:"That his lost gold watch is inside the box",how:"Nell shows the watch and speaks to the audience before he enters",dram:"The audience knows it holds the watch he lost forty years ago",feel:"Suspense, because only they and Owen know what would burn",slip:"Owen says: No secret, no watch",x:"CAST: GRANDPA JOE. NELL, age twelve. OWEN, her brother. SETTING: A farm kitchen. A plain cardboard box sits on the table. (NELL lifts the lid, shows the audience a gold pocket watch, and closes it again.) NELL (to the audience): Grandpa lost this watch forty years ago. We found it in the barn wall. He must not know until the candles are lit. (NELL exits. GRANDPA JOE enters with OWEN, carrying a sack of old newspapers.) GRANDPA JOE: This kitchen is full of junk. Owen, hand me that empty box for the papers. OWEN (stepping in front of the box): That one? It is, um, too small. GRANDPA JOE (laughing): Too small for newspapers? You sound like a boy with a secret. OWEN: No secret. No watch. I mean, no box. Take the basket. GRANDPA JOE (picking up the box and shaking it): Something rattles. Probably a mouse nest. I will toss it in the stove. (OWEN gasps. The lights fade.)"},
+    {t:"The Lamp in the Window",e:"\uD83E\uDE94",k:"poem",sk:"symbol",st:[["My mother kept a lamp turned low","In the window by the stair;","On every night that I came late","I found it burning there."],["I grew, and crossed the hills for work,","And wrote when I had time;","The city had ten thousand lights","And none of them was mine."],["One winter, tired and far from sure","Which road I ought to choose,","I thought of one small yellow flame","That I could never lose."],["Now in my window by the stair","A lamp is burning low;","My daughter laughs and calls it old.","She is too young to know."]],sym:"The lamp",symOf:"The steady love of a parent, and home",symHow:"It keeps coming back, and the speaker thinks of it when choosing a road",lights:"That the speaker feels alone there, with no one waiting",last:"The speaker now keeps the lamp for a daughter, so the love is passed on",x:"My mother kept a lamp turned low / In the window by the stair; / On every night that I came late / I found it burning there. // I grew, and crossed the hills for work, / And wrote when I had time; / The city had ten thousand lights / And none of them was mine. // One winter, tired and far from sure / Which road I ought to choose, / I thought of one small yellow flame / That I could never lose. // Now in my window by the stair / A lamp is burning low; / My daughter laughs and calls it old. / She is too young to know."},
+    {t:"A Later Bell",e:"\u23F0",k:"argue",sk:"argue",x:"Our middle school should start at 8:45 instead of 7:30. Doctors who study sleep say that teenagers need about nine hours a night, and that their bodies do not get sleepy until late in the evening. A 7:30 bell means many students sit in class on six or seven hours of sleep. When high schools in Seattle moved their start later, students in a study slept about half an hour more, and their grades in a science class rose. Tired students also get hurt: a study in Virginia found fewer car crashes among teen drivers after a later start. Some people argue that a later bell would push sports and jobs into the dark, and that families would struggle with rides. That concern is fair. However, schools that changed found that practices simply shifted by an hour, and most parents adjusted within a month. A schedule should serve the people who must learn under it. Start the day when students are awake enough to use it.",claim:"The middle school should start at 8:45 instead of 7:30",reason:"Teenagers need more sleep than an early bell allows",evid:"After Seattle high schools started later, students slept more and science grades rose",counter:"A later bell would push sports and jobs into the dark and make rides harder",rebut:"Schools that changed just moved practice an hour, and most parents adjusted",concede:"That concern is fair",turn:"However"},
+    {t:"Phones at School, Two Letters",e:"\uD83D\uDCF1",k:"pair",sk:"argue",parts:[{h:"A letter from a teacher",x:"Phones should stay in lockers during the school day. In my classes, a student who gets a message looks down within seconds, and it takes minutes to win back that attention. A study of schools in England found that test scores rose after phones were banned, most of all for students who had been struggling. Some say phones are needed for emergencies, but the office can reach any student in two minutes. School is the one place where young people can practice paying attention, and we should protect it."},{h:"A letter from a parent",x:"Phones should stay in backpacks, silent, but within reach. I agree that messages during a lesson hurt learning. A locker rule, however, goes too far. The study from England that people quote looked at schools years ago, and it cannot show that the ban itself made the scores rise. My son uses his phone to check his blood sugar, and on the day the buses were cancelled, a call from him saved us hours of worry. Teach students to manage the tool. Do not just take it away."}],claim1:"Phones should stay in lockers during the school day",claim2:"Phones should stay silent in backpacks, within reach",both:"That messages during a lesson hurt learning",study:"The teacher says it shows bans work, and the parent says it cannot prove the ban was the cause",mean:"About what a fact means: both accept the study and read it differently",counter1:"That phones are needed for emergencies",home:"A son who checks his blood sugar, and a call on the day buses were cancelled",anec:"An anecdote, one personal example",x:"Phones should stay in lockers during the school day. In my classes, a student who gets a message looks down within seconds, and it takes minutes to win back that attention. A study of schools in England found that test scores rose after phones were banned, most of all for students who had been struggling. Some say phones are needed for emergencies, but the office can reach any student in two minutes. School is the one place where young people can practice paying attention, and we should protect it. Phones should stay in backpacks, silent, but within reach. I agree that messages during a lesson hurt learning. A locker rule, however, goes too far. The study from England that people quote looked at schools years ago, and it cannot show that the ban itself made the scores rise. My son uses his phone to check his blood sugar, and on the day the buses were cancelled, a call from him saved us hours of worry. Teach students to manage the tool. Do not just take it away."},
+    {t:"Vote for Max",e:"\uD83D\uDDF3\uFE0F",k:"weak",sk:"weak",x:"Friends, the choice for class president is simple. Everyone I have talked to is voting for me, so you should too. My opponent, Dana, wants longer library hours, but Dana once forgot her own locker code, so how could she run anything? Either you vote for me, or you vote for a year of boredom. Last Friday I brought doughnuts to homeroom, and that afternoon our class won the spelling bee, which proves that my ideas get results. My cousin was class president at his school, and he says I would be amazing. I do have one plan. The student council has two hundred dollars left from the fall dance, and I would spend it on a second water fountain by the gym, where the line now takes most of the break. A vote for Max is a vote for winners. Do not be the only one left out.",band:"Everyone I have talked to is voting for me, so you should too",attack:"Dana once forgot her own locker code, so how could she run anything",either:"Either you vote for me, or you vote for a year of boredom",cause:"He brought doughnuts, the class won the bee, and he says one caused the other",cousin:"He is family, not a fair judge, and he gives no facts",locker:"Forgetting a code has nothing to do with library hours or leading a class",sound:"The water fountain plan: it names the money, the place and the problem it fixes"},
+    {t:"The Trouble with Skate Parks",e:"\uD83D\uDEF9",k:"weak",sk:"weak",x:"The town council wants to build a skate park beside the library, and it is a terrible idea. I visited a skate park once, in another city, and two boys there were rude to me, so we know what kind of crowd these places draw. If we allow a skate park, the noise will drive readers out of the library, the library will close, and before long the whole downtown will be empty. Skate parks are bad for towns because towns are worse off with them. The so-called plan was dreamed up by reckless thrill seekers who care nothing for peace and quiet. To be fair, the council did publish one number worth weighing: the park would cost ninety thousand dollars, and the roof of the library also needs repair this year. That is a real question about what to pay for first. But nobody sensible could want this park.",hasty:"One visit and two rude boys are used to judge every skate park",slope:"A park leads to noise, a closed library and an empty downtown, with no proof of any step",circ:"Skate parks are bad for towns because towns are worse off with them",loaded:"So-called plan, reckless thrill seekers, nobody sensible",sound:"The cost: ninety thousand dollars in a year when the library roof also needs repair"},
+    {t:"The Storm at Sea, Page and Screen",e:"\uD83C\uDFAC",k:"pair",sk:"film",parts:[{h:"From the novel",x:"Tom gripped the rail and thought of his mother, who had begged him not to sail. He had laughed at her then. Now the sea rose like a gray wall, and he understood that he had never once been afraid of the right things. The captain shouted an order that the wind tore away. For a long moment nobody moved. Then Tom remembered the knot his father had taught him on the dock at home, the one he had called useless, and his cold fingers began to tie it."},{h:"From the notes of the film director",x:"We cannot film a thought, so the audience must see it. Open on the hands of Tom, white on the rail. Cut to a close shot of a letter from his mother, soaked, sliding across the deck. No music for the first ten seconds, only wind, and then low drums as the wave rises. The captain shouts, but we remove the sound of his voice. In the film, Tom does not tie the knot alone. A sailor who mocked him earlier holds the rope, because the two actors need a moment together."}],same:"The storm, Tom at the rail, and the order of the captain lost in the wind",thought:"With a close shot of the soaked letter from his mother",snd:"Only wind at first, then low drums as the wave rises",change:"Tom does not tie the knot alone: a sailor who mocked him holds the rope",why:"To give the two actors a moment together",bookOnly:"Tell the thoughts of Tom directly",x:"Tom gripped the rail and thought of his mother, who had begged him not to sail. He had laughed at her then. Now the sea rose like a gray wall, and he understood that he had never once been afraid of the right things. The captain shouted an order that the wind tore away. For a long moment nobody moved. Then Tom remembered the knot his father had taught him on the dock at home, the one he had called useless, and his cold fingers began to tie it. We cannot film a thought, so the audience must see it. Open on the hands of Tom, white on the rail. Cut to a close shot of a letter from his mother, soaked, sliding across the deck. No music for the first ten seconds, only wind, and then low drums as the wave rises. The captain shouts, but we remove the sound of his voice. In the film, Tom does not tie the knot alone. A sailor who mocked him earlier holds the rope, because the two actors need a moment together."}];
+  var R78_HINT = [["Years earlier, on that same porch, she had made a promise","Flashback"], ["He did not know it would be the last calm day for a month","Foreshadowing"], ["Dark clouds gathered as the family set out, smiling","Foreshadowing"], ["She remembered the summer the well went dry","Flashback"], ["The old bridge creaked a little louder each time they crossed","Foreshadowing"], ["The story stops and shows the hero as a small child","Flashback"]];
+  var R78_IRONY = [["a fire station burns down","Situational"], ["stuck in a downpour, she says what lovely weather","Verbal"], ["the audience sees the wolf in the bed, and Red Riding Hood does not","Dramatic"], ["a lifeguard has to be rescued from the pool","Situational"], ["after failing the test, he says that went well","Verbal"], ["readers know the letter is a fake, and the hero trusts it","Dramatic"], ["a traffic officer gets a parking ticket","Situational"], ["looking at a sink of dirty dishes, Dad says how spotless","Verbal"], ["viewers know who hid the key, and the detective asks the thief for help","Dramatic"]];
+  var R78_SYMBOL = [["a dove","Peace"], ["a red rose","Love"], ["storm clouds gathering","Trouble coming"], ["a road that forks","A choice"], ["spring after a long winter","A new beginning"], ["a heavy chain","Being held back"], ["a sunrise","Hope"], ["an hourglass","Time running out"]];
+  var R78_ALLUDE = [["he had the Midas touch with every shop he opened","King Midas, whose touch turned things to gold"], ["fixing the old engine was a Herculean task","Hercules, the hero of great strength"], ["that question opened a Pandora box of old arguments","Pandora, who opened a box and let troubles out"], ["she was a real Scrooge about the party budget","Scrooge, the miser in A Christmas Carol"], ["the tiny team met its Goliath in the final","Goliath, the giant David faced"], ["the trip became an odyssey of missed trains","The Odyssey, the long voyage home of Odysseus"], ["he played the Good Samaritan and changed the tire","The Good Samaritan, who stopped to help a stranger"], ["spelling is my Achilles heel","Achilles, who could be hurt only at the heel"]];
+  var R78_WEAK = [["nine out of ten kids have this game, so you need it too","Bandwagon"], ["do not listen to her plan, she cannot even spell","Attacking the person"], ["either we cancel recess, or nobody will ever learn math","Either-or thinking"], ["I met one rude tourist, so all tourists are rude","Hasty generalization"], ["if you skip one practice, you will quit the team and then quit school","Slippery slope"], ["I wore green socks and we won, so the socks made us win","False cause"], ["this book is the best because no book is better","Circular reasoning"], ["only a fool would oppose this brilliant, heroic plan","Loaded words"]];
+  var R78_MEDIUM = [["the narrator tells what the hero secretly thinks","Book"], ["music swells as the hero walks away","Film"], ["two characters argue in a kitchen","Both"], ["the camera slowly moves in on a face","Film"], ["a whole chapter describes one memory","Book"], ["the setting is a ship in a storm","Both"]];
+  var R78_KINDS = ["hint", "irony", "symbol", "argue", "weak", "film"];   // Stages 23–28, in the drill's order
+  var R78_WORD = { hint: "Foreshadowing and suspense", irony: "Irony", symbol: "Symbols and allusions", argue: "Arguments and counterclaims", weak: "Weak reasoning", film: "Book against film" };
+  // a card's kind, from its name. A card about one of the nine texts (its title in “ ”) goes by its text's skill; a word card
+  // or a sorting card by its own words. No card of the earlier stages has any of these names (test_read78.js looks at every card).
+  var R78_WORDRE = [
+    ["hint", /^What does foreshadowing do for a reader\?$|^Why would an author use a flashback\?$|^What is (suspense|a cliffhanger|pacing in a story|a red herring|a plot twist|a subplot)\?$|^How can an author slow the pacing at a tense moment\?$|^Foreshadowing or flashback: \S/],
+    ["irony", /^What is (irony|verbal irony|situational irony|dramatic irony|sarcasm)\?$|^How is irony different from bad luck\?$|^What does dramatic irony make an audience feel\?$|^How can point of view make dramatic irony\?$|^Which kind of irony: \S/],
+    ["symbol", /^What is (a symbol in a story|symbolism|a motif|an allusion|an archetype)\?$|^How can you spot a symbol\?$|^Can a symbol mean more than one thing\?$|^Why do authors use allusions\?$|^How can a new story draw on an old one\?$|^What does it often stand for: \S|^Which old story does it point to: \S/],
+    ["argue", /^What is (a counterclaim|a rebuttal|relevant evidence|sufficient evidence|an anecdote|a credible source|the difference between a fact and an interpretation)\?$|^Why would an author bring up a counterclaim\?$|^What does it mean to (concede a point|trace an argument)\?$|^Which words often (introduce a counterclaim|begin a rebuttal)\?$|^How can two writers use the same fact and disagree\?$/],
+    ["weak", /^What is (sound reasoning|a fallacy|the bandwagon fallacy|attacking the person|either-or thinking|a hasty generalization|a slippery slope|a false cause|circular reasoning|irrelevant evidence|a testimonial|propaganda)\?$|^What are loaded words\?$|^Which weak reasoning: \S/],
+    ["film", /^What is (a film adaptation|a medium|a close-up|a soundtrack|a script for a film called)\?$|^What does it mean that a film is faithful to a book\?$|^What can a (book do that a film cannot do easily|film use that a book cannot)\?$|^What does (a director do|an audiobook add to a text)\?$|^Why might a film cut scenes from a book\?$|^How should you judge a film made from a book\?$|^Book, film or both: \S/]];
+  var R78_TITLE = {}; R78_TEXTS.forEach(function (s) { R78_TITLE[s.t] = s; });
+  function r78KindOf(p) {
+    var m = /\u201C([^\u201D]+)\u201D/.exec(p);
+    if (m) return R78_TITLE[m[1]] ? R78_TITLE[m[1]].sk : "";
+    for (var i = 0; i < R78_WORDRE.length; i++) if (R78_WORDRE[i][1].test(p)) return R78_WORDRE[i][0];
+    return "";
+  }
+  // what the page asks about a text, by the word on the text that holds the answer (the same words the drill's cards go by)
+  var R78_PQ = { hint: "Write two details that hint at danger.", hintOf: "What do they foreshadow?", flash: "Which part is a flashback?", flashWhy: "Why did the author put the flashback there?", susp: "How does the author build suspense near the end?",
+    expect: "What did Ben expect to happen?", sit: "What is ironic about his shortcut?", sign: "Why is the sign in his pocket ironic?", verbal: "Copy the words that are verbal irony.", verbalMean: "What does Ruth really mean?",
+    aud: "What does the audience know that Grandpa Joe does not?", how: "How does the audience learn it?", dram: "Why is it dramatic irony when he calls the box empty?", feel: "What does the audience feel when he heads for the stove? Why?", slip: "Which line almost gives the secret away?",
+    sym: "Which object is a symbol?", symOf: "What does it stand for?", symHow: "How can you tell it is a symbol?", lights: "What do the ten thousand city lights show?", last: "What does the last stanza show?",
+    claim: "What does the author argue for?", reason: "What is the main reason?", evid: "What evidence about grades is given?", counter: "What counterclaim does the author bring up?", rebut: "How does the author answer it?", concede: "Which words show the author takes the other side seriously?", turn: "Which word turns back to the claim?",
+    claim1: "What does the teacher argue for?", claim2: "What does the parent argue for?", both: "What do both writers agree on?", study: "How does each writer read the study from England?", mean: "Do they disagree about a fact, or about what a fact means?", counter1: "Which counterclaim does the teacher answer?", home: "What evidence from home does the parent give?", anec: "What kind of evidence is the day of the cancelled buses?",
+    band: "Copy the sentence that is bandwagon.", attack: "Which words attack the person, not the plan?", either: "Copy the either-or sentence.", cause: "Where is the false cause?", cousin: "Why is the cousin weak evidence?", locker: "Why is the locker code irrelevant?", sound: "Which part is sound reasoning? Why?",
+    hasty: "Where is the hasty generalization?", slope: "Where is the slippery slope?", circ: "Copy the sentence that goes in a circle.", loaded: "Write two loaded words or phrases.",
+    same: "What stays the same from page to screen?", thought: "How does the film show what Tom is thinking about?", snd: "How does the film use sound?", change: "What does the film change?", why: "Why does the director change it?", bookOnly: "What can the novel do here that the film cannot?" };
+  function r78Fields(s) { return Object.keys(s).filter(function (k) { return R78_PQ[k] && typeof s[k] === "string"; }); }
+  function r78Rows(f) { return R78_PQ[f].length > 38 ? 2 : 1; }   // a long ask gets its own row, and a whole line under it
+  // the asks that fit in `rows` lines: all of them when they fit; else they take turns by week, kept in the text's order
+  function r78Pick(s, rows, n) {
+    var F = r78Fields(s), out = [], used = 0;
+    for (var i = 0; i < F.length; i++) { var f = F[(i + n) % F.length], r = r78Rows(f); if (out.length >= 2 && used + r > rows) continue; out.push(f); used += r; }
+    return F.filter(function (f) { return out.indexOf(f) >= 0; });
+  }
+  // a Read and answer passage, by its kind: the skills that can be asked of it, and the ask
+  var R78_READ = { story: ["hint", "irony", "symbol"], poem: ["symbol"], letter: ["argue", "weak"], facts: ["argue"] };
+  var R78_READQ = { hint: "Was there a hint of what was coming? What was it?", irony: "Did anything turn out the opposite of what was expected?", symbol: "Did an object or a place stand for an idea? Which one?",
+    argue: "What is its main point? What might someone say against it?", weak: "Is every reason in it sound? Tell about one." };
+  // the last box, by skill: lines to sort (the lead of their cards, the list, the heading, the label on the grown-up's page)
+  var R78_SORTS = { hint: [["Foreshadowing or flashback: ", R78_HINT, "🗂️ Foreshadowing or flashback? Write which on the line.", "Foreshadowing or flashback"]],
+    irony: [["Which kind of irony: ", R78_IRONY, "🗂️ Which kind of irony is each one? Write it on the line.", "Which kind of irony"]],
+    symbol: [["What does it often stand for: ", R78_SYMBOL, "🗂️ What does each one often stand for in a story? Write it on the line.", "What it stands for"], ["Which old story does it point to: ", R78_ALLUDE, "🗂️ Which old story does each line point to? Write the name on the line.", "Which old story"]],
+    argue: [], weak: [["Which weak reasoning: ", R78_WEAK, "🗂️ Which weak reasoning is each one? Write it on the line.", "Which weak reasoning"]],
+    film: [["Book, film or both: ", R78_MEDIUM, "🗂️ Could a book do it, a film, or both? Write which on the line.", "Book, film or both"]] };
+  var R78_BOOK = { hint: "Find a hint of what is coming, or a flashback. What does it do for the story?", irony: "Is anything in it ironic? Which kind of irony is it?", symbol: "Does an object or a place stand for an idea? What shows it?",
+    argue: "", weak: "Does a character or the author reason badly anywhere? How?", film: "" };
+  var r78SwWeek = swWeek, r78SwBody = swBody, r78SwKey = swKey;   // the page as the older blocks make it
+  var R78_PAGE = 940;
+  // a text's own height on the page, in px (measured in Chrome in the widest and the narrowest notebook), with its title
+  function r78Tall(s) { return 52 + (s.ls ? R78_H.play : s.st ? R78_H.poem : s.parts ? R78_H.pair : R78_H.prose); }
+  var R78_H = { play: 266, poem: 180, pair: 248, prose: 208 };
+  // This week's page: { r78:true, kinds:[reached], text:{ s, asks:[field…] }, reads:[{ day, title, ask }], box:{ sort:{ cls, head, label, list:[[line, answer]…] } } /
+  // (own:true = a line for one of the child's own) / { film:true } / { argue:true } / { book:kind } (more:true = room for more lines) } — or the look-back page — or null (no Story Words card at all).
+  function r78Week(ctx, wn, read) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {}, top = -1, others = [], fresh = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Story Words") { others.push(it); return; }
+      var k = R78_KINDS.indexOf(r78KindOf(p)); if (k < 0) { others.push(it); return; }
+      if (seen[p]) return; seen[p] = 1;
+      if (k > top) top = k;
+      mine.push({ p: p, learn: it.status === "introduction" }); if (it.status === "introduction") fresh[k] = 1;
+    });
+    if (top < 0) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    if (n % 3 === 0) { var back = r78SwWeek(Object.assign({}, ctx, { masteryItems: others }), wn, read); if (back) return back; }   // the look-back week
+    var kinds = R78_KINDS.slice(0, top + 1), newest = R78_KINDS[top], learn = [], known = [];
+    R78_TEXTS.forEach(function (s) {
+      var cs = mine.filter(function (c) { return c.p.indexOf("\u201C" + s.t + "\u201D") >= 0; });
+      if (!cs.length) return;
+      (cs.some(function (c) { return c.learn; }) ? learn : known).push(s);
+    });
+    var m = n - Math.floor(n / 3);   // this page's own count of weeks (the look-back weeks left out), so every turn below comes round
+    var k0 = known.length ? m % known.length : 0, l0 = learn.length ? m % learn.length : 0;
+    var turn = learn.slice(l0).concat(learn.slice(0, l0)).concat(known.slice(k0)).concat(known.slice(0, k0)), s = null;
+    if (fresh[top]) turn.forEach(function (x) { if (!s && x.sk === newest) s = x; });   // while the newest skill is being learned: its own text, when the child has a card for one
+    if (!s) s = turn[0] || R78_TEXTS.filter(function (x) { return x.sk === newest; })[0];   // only word cards so far: the first text the drill will open for that skill
+    var reads = [], pages = (read && Array.isArray(read.pages)) ? read.pages : [];
+    pages.forEach(function (pg) {
+      var p = pg && pg.x && pg.x.item, title = p ? String(p.title || "").trim() : "";
+      if (!title || reads.length >= 2 || reads.some(function (r) { return r.title === title; })) return;
+      var cand = (R78_READ[String(p.kind || "")] || []).filter(function (k) { return kinds.indexOf(k) >= 0; });
+      if (cand.length) reads.push({ day: pg.day, title: title, ask: cand[(n + reads.length) % cand.length] });
+    });
+    // the last box: the newest skill's own while it is being learned; then every other week a skill reached takes its turn,
+    // and the weeks between are about a book the child is reading
+    var half = Math.floor((m - 1) / 2), round = fresh[top] ? m : Math.floor(half / kinds.length);   // round: how many times the turn has come to this skill
+    var bk = fresh[top] ? newest : kinds[(m % 2 ? half : m / 2) % kinds.length], opts = R78_SORTS[bk], box = null;
+    if (fresh[top] || m % 2) {
+      var o = opts.length ? opts[round % opts.length] : null;
+      if (o && !(bk === "film" && round % 2 === 0)) {   // a book and its film first, then what each can do
+        var held = o[1].filter(function (x) { return seen[o[0] + x[0]]; }), h0 = held.length ? m % held.length : 0; held = held.slice(h0).concat(held.slice(0, h0)).slice(0, 4);
+        if (held.length >= 3) box = { sort: { cls: "r78-sort r78-" + bk, head: o[2], label: o[3], names: o[1] === R78_ALLUDE, list: held.map(function (x) { return [x[0], o[1] === R78_ALLUDE ? x[1].split(",")[0] : x[1]]; }) } };
+      }
+    }
+    if (!box) box = bk === "film" ? { film: true } : bk === "argue" ? { argue: true } : { book: bk };
+    // The page is a fixed size. What is left for the asks, in lines of 35 px, after the text, the reading and the last box.
+    var boxH = box.sort ? 80 + 34 * box.sort.list.length : 215;
+    var room = function () { return Math.floor((R78_PAGE - 30 - boxH - (reads.length ? 55 + 100 * reads.length : 0) - r78Tall(s) - 8) / 35); };
+    while (reads.length && room() < 4) reads.pop();   // a long text keeps room for its own asks first
+    var asks = r78Pick(s, Math.min(room(), 12), m), used = asks.reduce(function (t, f) { return t + r78Rows(f); }, 0);
+    if (box.sort && room() - used >= 3) box.sort.own = true;   // room left under a short text: one more of the child's own making
+    else if (!box.sort && room() - used >= 3) box.more = true;   // … or two more lines in the writing box
+    return { r78: true, kinds: kinds, text: { s: s, asks: asks }, reads: reads, box: box };
+  }
+  function r78Ask(q, two) { return two ? rdkRow(rdkQ(q)) + rdkRow(rdkLine()) : rdkRow(rdkQ(q) + rdkLine()); }
+  // lines to sort, with the answers as words to choose from (in ABC order, each once)
+  function r78SortBox(b) {
+    var bank = b.list.map(function (x) { return x[1]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
+    return '  <div class="' + b.cls + '" ' + R56_BOX + '>\n' + r56Head(b.head) +
+      '    <div class="rdk-bank" style="display:flex;gap:6px;flex-wrap:wrap;">' + rdkPills(bank.map(function (x) { return swEsc(b.names ? x : x.toLowerCase()); })) + '</div>\n' +
+      '    <div style="flex:1 1 auto;min-height:0;max-height:' + ((b.list.length + (b.own ? 2 : 0)) * 54) + 'px;display:flex;flex-direction:column;gap:7px;justify-content:space-between;">\n' +
+      b.list.map(function (x) { return rdkRow('<span style="font-size:14px;font-weight:700;color:var(--ink);">' + swEsc(cap(x[0])) + '</span>' + rdkLine()); }).join("") +
+      (b.own ? rdkRow(rdkQ("Now make up one of your own, and name it:")) + rdkRow(rdkLine()) : "") + '    </div>\n  </div>\n';
+  }
+  function r78WriteBox(cls, head, rows) {
+    return '  <div class="rdk-book ' + cls + '" ' + R56_BOX + '>\n' + r56Head(head) +
+      '    <div style="flex:1 1 auto;min-height:0;max-height:' + (rows.length * 54) + 'px;display:flex;flex-direction:column;gap:7px;justify-content:space-between;">\n' + rows.join("") + '    </div>\n  </div>\n';
+  }
+  function r78LastBox(box) {
+    var Q = rdkQ, L = rdkLine, R = rdkRow, M = box.more ? [R(Q("Copy the words that show it:")), R(L())] : [];
+    if (box.sort) return r78SortBox(box.sort);
+    if (box.film) return r78WriteBox("r78-film", "🎬 A book I have read and its film", [R(Q("The book:") + L()), R(Q("One thing the film kept:") + L()), R(Q("One thing the film changed:") + L()), R(Q("Which told the story better? Why?") + L()), R(L())].concat(M.slice(1)));
+    if (box.argue) return r78WriteBox("r78-argue", "🗣️ An argument I read or heard this week", [R(Q("What it wanted me to believe:") + L()), R(Q("Its best reason:") + L()), R(Q("What the other side would say:") + L()), R(Q("Did it convince me? Why?") + L()), R(L())].concat(M.slice(1)));
+    return r78WriteBox("r78-book", "📚 A book, a poem or an article I am reading", [R(Q("Its title:") + L()), R(Q(R78_BOOK[box.book] || R78_BOOK.hint)), R(L()), R(L())].concat(M.length ? M : [R(L())]));
+  }
+  function r78Body(w, vars) {
+    var s = w.text.s;
+    var h = '<div class="sw-b rdk-b r56-b r78-b" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;' + (vars || "") + '">\n' +
+      '  <div class="sw-words" style="flex-shrink:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);">My reading words</span>' +
+      w.kinds.slice(-3).map(function (k) { return '<span style="font-size:12px;font-weight:800;color:var(--sw-dark);background:var(--sw-pale);border-radius:999px;padding:1px 10px;">' + R78_WORD[k] + '</span>'; }).join("") + '</div>\n';
+    h += '  <div class="sw-text" style="' + SW_SEC + 'gap:7px;padding:8px 14px 10px;">\n' +
+      '    <div style="display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:var(--sw-dark);"><span style="font-size:24px;line-height:1;">' + s.e + '</span>' + swEsc(s.t) + '</div>\n' +
+      r56TextHtml(s).replace("font-size:14.5px;line-height:1.45;", "font-size:13.5px;line-height:1.4;") + w.text.asks.map(function (f) { return r78Ask(R78_PQ[f], r78Rows(f) === 2); }).join("") + '  </div>\n';
+    if (w.reads.length) {
+      h += '  <div class="sw-reads" style="' + SW_SEC + 'gap:7px;padding:8px 14px 10px;">\n    <div style="font-size:15px;font-weight:800;color:var(--sw-dark);">📖 This week’s reading — think back to your Read and answer pages</div>\n' +
+        w.reads.map(function (r) {
+          return '    <div class="sw-read" style="display:flex;flex-direction:column;gap:7px;"><div style="font-size:15px;font-weight:800;color:var(--sw-mid);">' + swEsc(cap(r.day)) + ' — “' + swEsc(r.title) + '”</div>\n' + r78Ask(R78_READQ[r.ask], true) + '    </div>\n';
+        }).join("") + '  </div>\n';
+    }
+    return h + r78LastBox(w.box) + '</div>\n';
+  }
+  // the grown-up's lines: [[label, answer], …]
+  function r78Key(w) {
+    var s = w.text.s, out = w.text.asks.map(function (f) { return ["“" + s.t + "” · " + R78_PQ[f].replace(/[.?]$/, ""), s[f] + " (any words that mean the same)."]; });
+    w.reads.forEach(function (r) { out.push([cap(r.day) + " · “" + r.title + "” · " + R78_WORD[r.ask], "Look back at the passage together. Any answer its words support is right, and so is a clear no."]); });
+    if (w.box.sort) out.push([w.box.sort.label, w.box.sort.list.map(function (x, i) { return (i + 1) + " " + (w.box.sort.names ? x[1] : x[1].toLowerCase()); }).join(", ") + "."]);
+    else if (w.box.film) out.push(["A book and its film", "Any book your child has read and seen. Ask what the change did to the story."]);
+    else if (w.box.argue) out.push(["An argument this week", "An ad, a speech, a letter or a talk at the table. Ask your child to name the claim before judging it."]);
+    else out.push(["A book, a poem or an article I am reading", "Any answer the book supports. Ask your child to show you the part that tells it."]);
+    return out;
+  }
+  // The page the older blocks make is kept for every child with no card of these stages; with one, the same page is drawn from here.
+  swWeek = function (ctx, wn, read) { return r78Week(ctx, wn, read) || r78SwWeek(ctx, wn, read); };
+  swBody = function (w, vars) { return (w && w.r78) ? r78Body(w, vars) : r78SwBody(w, vars); };
+  swKey = function (w) { return (w && w.r78) ? r78Key(w) : r78SwKey(w); };
+  // NB_READ78_END
+
   // WORDPLAY_START — 🔤 "Word Play": a page that USES the week's sight words and spelling words instead of copying them again
   // (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
   // kindergarten?" … his go on the list item "Sight word and spelling activities, like word hunts, building sentences and sorting by
