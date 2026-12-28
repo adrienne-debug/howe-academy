@@ -16459,6 +16459,7 @@ function renderDadsDay(el){
   h+=_ss('ask','🍳 This week');   // STICKYSTACK
   try{ if(typeof ktAskHTML==="function"){ const _ka=ktAskHTML(); if(_ka) h+='<div style="margin:10px 12px 0">'+_ka+'</div>'; } }catch(e){}   // 🍳 KITCHEN_ASK: the weekly kitchen question, just above the laundry line's card
   try{ if(typeof ktDadCardHTML==="function"){ const _kd=ktDadCardHTML(); if(_kd) h+='<div style="margin:10px 12px 0">'+_kd+'</div>'; } }catch(e){}   // DADDONE: his ✓ Done today card (his link only)
+  try{ if(typeof ldDadCardHTML==="function"){ const _pd=ldDadCardHTML(); if(_pd) h+='<div style="margin:10px 12px 0">'+_pd+'</div>'; } }catch(e){}   // LASTDONE: 🐾 when each pet job was last done
   // 🧺 LL_MYDAY (her ask 2026-10-21): the line card and the running loads moved up into his 🏡 My day Laundry section (llMyDayLaundryHTML) — not drawn twice.
   h+=_ss('end');   // STICKYSTACK
   h+='</div>';
@@ -17112,7 +17113,7 @@ function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitt
   /*CREMOVE*/const _crm=(!done&&typeof chxMyBtn==="function")?chxMyBtn(id,P&&P.dad?"dad":"mom",c):'';/*CREMOVE_*/
   return '<div style="display:flex;'+/*CREMOVE*/(_crm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
-    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+(typeof pcHowTag==="function"?pcHowTag(c.hd||c._hh):'')+'</div>'
+    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+(typeof pcHowTag==="function"?pcHowTag(c.hd||c._hh):'')+(typeof ldLineHTML==="function"?ldLineHTML(c.hd||c._hh):'')+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
     +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
@@ -19869,6 +19870,80 @@ function pcHowOf(st){ return st?pcHowTag(st.house||st._hh):""; }
 function pcAddTo(job){ const e=(hhAdd.start!==undefined&&typeof document!=="undefined"&&document.getElementById)?document.getElementById("hh-add-how"):null, h=String((e&&e.value)||hhAdd.how||"").trim().slice(0,600); if(h&&job.cad!=="once"&&job.layer!=="project") job.how=h;
   if(hhAdd.turns&&job.can&&job.can.length>1&&job.cad!=="once"&&job.cad!=="asneeded"&&job.layer!=="project"&&job.area==="animals"){ job.area="cleaning"; job.level=1; } return job; }
 // PETCARE_END
+// LASTDONE_START — 🕘 a pet job says when it was last done, by whom, with a short history one tap away (Adrienne 2026-12-28: "I wanted to
+// check and see when the last feed the tadpoles was. So like on that animal and on when it's been done, it'd be really good if I could see a
+// history as well of when it was checked off last. Like [one of the kids] told me she did it yesterday, but it's on the schedule for today, and I wanted
+// to confirm that").
+//  • "Last done: Sunday 8:10 AM, Ava" on each pet job: the pet's page, ❤️ Health ▸ 🐾 Animals, 📋 Today, Mom's and Dad's own lists, and one 🐾
+//    card on Dad's Day. A tap opens the last 8 weeks: who, the day, the time, and the days it was missed.
+//  • Read from what the app already keeps, nothing copied: the plan's check-offs (houseDay done, 14 days, with the time), the Click-off Log
+//    (8 weeks), Mom's and Dad's day stamps, and the chore's own lastDone for anything older.
+//  • Done but never ticked: ✓ Done… (DONEON) on a pet job also asks who did it, and, when it is on today's list as well, whether today's turn is
+//    still needed. Picked: "It was done yesterday, by Ava" → today's turn comes off (unless she keeps it) and the next turn moves on to the next
+//    person. A set-day feeding (Mon Wed Fri) done on Sunday was not covered before: it stayed on Monday's list and got done twice.
+// The only new data: household/jobs/<id>/told/<day> = who, one short line for a day marked afterwards (older than 60 days is dropped in the
+// same write). Everything through DONEON's own one update and its ↩ Undo; ?dryrun=1 writes nothing.
+let _ldM={S:null,m:null}, ldId="";
+function ldPet(j){ try{ if(!j||j.status==="retired"||hhIsOnce(j)||hhIsProject(j)||j.who==="grab") return false; if(j.area==="animals") return true; const A=anList(), s=[j.animal].concat(Object.keys((j.animals&&typeof j.animals==="object")?j.animals:{})); return hhIsHouse(j)&&s.some(function(a){ return !!a&&!!A[a]; }); }catch(e){ return false; } }
+// the Click-off Log by child and words: {"kid|label": [{iso, at, act}]}
+function ldLog(){ const S=hhLogState(); if(_ldM.S===S) return _ldM.m; const m={};
+  Object.keys(S.state||{}).forEach(function(k){ const p=k.split("|"), x=S.state[k]; if(x.act!=="on") return; const q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:x.at||0,act:"on"}); });
+  Object.keys(S.miss||{}).forEach(function(k){ const p=k.split("|"), q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:0,act:"miss"}); });
+  _ldM={S:S,m:m}; return m; }
+// Every day it was done or missed, newest first: [{iso, who, at, miss, told}]
+function ldHist(id){ const j=hhJobs()[id], D={}, X={}; if(!j) return []; const t=_hhIsoLocal(Date.now()), told=(j.told&&typeof j.told==="object")?j.told:{};
+  const put=function(iso,who,at){ if(!csIso(iso)||iso>t) return; const o=D[iso]; if(!o||(at&&(!o.at||at>o.at))) D[iso]={iso:iso,who:who||(o&&o.who)||"",at:at||0}; };
+  Object.keys(houseDayData||{}).forEach(function(d){ const r=houseDayData[d]||{}, x=r.done&&r.done[id], m=r.miss&&r.miss[id]; if(x&&!csIso(x.on)) put(d,x.by&&told[d]?told[d]:x.who,x.at||0); if(m&&csIso(m.since)&&!m.nobody) X[m.since]=m.who||""; });
+  const L=ldLog(), n=_hhNorm(j.label||""); ROSTER.forEach(function(k){ (L[k+"|"+n]||[]).forEach(function(e){ if(e.act==="miss"){ if(X[e.iso]===undefined) X[e.iso]=k; } else put(e.iso,k,e.at); }); });
+  [["mom",typeof momdayData!=="undefined"?momdayData:{}],["dad",typeof daddayData!=="undefined"?daddayData:{}]].forEach(function(z){ if(j.who!==z[0]) return; const key=(j.src&&j.src.id)||id; Object.keys(z[1]||{}).forEach(function(d){ const v=((z[1][d]||{}).chores||{})[key]; if(v) put(d,z[0],typeof v==="number"?v:0); }); });
+  Object.keys(told).forEach(function(d){ if(csIso(d)&&d<=t){ const o=D[d]; D[d]={iso:d,who:told[d],at:(o&&o.who===told[d])?o.at:0,told:1}; } });
+  if(csIso(j.lastDone)&&!D[j.lastDone]) put(j.lastDone,j.lastBy||"",0);
+  const out=Object.keys(D).map(function(d){ return D[d]; });
+  Object.keys(X).forEach(function(d){ if(!D[d]) out.push({iso:d,who:X[d],at:0,miss:1}); });
+  return out.sort(function(a,b){ return a.iso<b.iso?1:a.iso>b.iso?-1:0; }); }
+function ldTime(at){ return at?new Date(at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""; }
+function ldDay(iso,long){ const t=_hhIsoLocal(Date.now()), g=HouseEng.dnum(t)-HouseEng.dnum(iso), W=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][_hhDow(iso)], M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+iso.slice(5,7)-1]+" "+(+iso.slice(8));
+  return g===0?"today":g===1?"yesterday":long?W.slice(0,3)+", "+M:g<7?W:M; }
+function ldLast(id){ return ldHist(id).find(function(x){ return !x.miss; })||null; }
+function ldTxt(id){ const x=ldLast(id); return x?"Last done: "+ldDay(x.iso)+(x.at?" "+ldTime(x.at):"")+(x.who?", "+hhWhoName(x.who):""):"Not checked off yet"; }
+// The line under a pet job. A tap opens its history and nothing else (it never ticks the row).
+function ldLineHTML(id){ const j=hhJobs()[id]; if(!ldPet(j)) return ""; return '<button onclick="event.stopPropagation();ldOpen(\''+id+'\')" title="See when it was done" style="display:block;border:none;background:none;padding:4px 0 3px;margin:0;font-size:11.5px;font-weight:600;color:#0e7490;text-align:left;cursor:pointer;text-decoration:none;font-family:\'DM Sans\',sans-serif">🕘 '+esc(ldTxt(id))+' ›</button>'; }
+// ── the history ──
+function ldOpen(id){ if(!hhJobs()[id]) return; ldId=id; ldDraw(); }
+function ldClose(){ ldId=""; ldDraw(); }
+function ldDraw(){ try{ if(typeof document==="undefined") return; keepScroll("#ld-pop>div",function(){ const o=document.getElementById("ld-pop"); if(o) o.remove(); if(ldId) document.body.insertAdjacentHTML("beforeend",ldHTML()); }); }catch(e){} }
+function ldHTML(){ const id=ldId, j=hhJobs()[id]; if(!j) return ""; const H=ldHist(id), S=H.slice(0,30), miss=S.filter(function(x){ return x.miss; }).length;
+  let h='<div id="ld-pop" onclick="if(event.target===this)ldClose()" style="position:fixed;inset:0;z-index:10055;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:14px;max-width:380px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-family:\'DM Sans\',sans-serif">'
+    +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:15px;font-weight:800">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div><div style="font-size:12px;color:#475569;margin-top:2px">'+esc(((typeof pcCadTxt==="function"&&pcCadTxt(id))||cadLabel(j.cad||"daily")))+(miss?' · '+miss+' missed below':'')+'</div></div><button onclick="ldClose()" aria-label="Close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#64748b">✕</button></div>';
+  h+=S.length?'<div style="margin-top:8px">'+S.map(function(x){ return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13px'+(x.miss?';color:#b45309':'')+'"><span style="width:18px;text-align:center;font-weight:800">'+(x.miss?'✕':'✓')+'</span><span style="flex:1;font-weight:700">'+ldDay(x.iso,true).replace(/^./,function(c){ return c.toUpperCase(); })+'</span><span style="color:#475569">'+(x.miss?'missed':x.at?ldTime(x.at):x.told?'marked later':'')+'</span><span style="min-width:62px;text-align:right;font-weight:800'+(x.who?';color:'+((typeof KID_COLOR!=="undefined"&&KID_COLOR[x.who])||(x.who==="mom"?"#6B4C93":"#2C5F8A")):'')+'">'+esc(x.who?hhWhoName(x.who):'')+'</span></div>'; }).join('')+'</div>'
+    :'<div style="font-size:13px;color:#475569;padding:10px 0">Not checked off yet.</div>';
+  return h+'<div style="font-size:11px;color:#6b7280;margin-top:8px">The last 8 weeks. A check-off shows whose list it was ticked on.</div>'
+    +(ktDoneOk()&&doneOnHas("job",id)?'<div style="margin-top:10px">'+_hhBtn("ldLate('"+id+"')",'It was done, but not ticked',true,'#2563eb')+'</div>':'')+'</div></div>'; }
+function ldLate(id){ if(!ktDoneOk()) return; ldClose(); doneOnOpen("job",id); if(doQ) doneOnPick(doneOnAdd(doneOnToday(),-1)); }
+// ── ✓ Done… on a pet job: who, and today's turn (DONEON calls these; any other chore's pop-up is as it was) ──
+function ldAsk(q){ return !!q&&q.k==="job"&&ldPet(hhJobs()[q.id]); }
+function ldTurn(id){ const r=(typeof hdLive==="function")?hdLive(_todayStr()):null, x=r&&((r.plan&&r.plan[id])||(r.wait&&r.wait[id])); return x&&!hdDoneRec(_todayStr(),id)&&!(r.skip&&r.skip[id])?x:null; }
+function ldWho(q){ const j=hhJobs()[q.id], T=ldTurn(q.id); return q.who||(T&&T.who)||j.who; }
+// Today's turn is asked about only for a job on set days that came due today, done on an earlier day; taken off unless she keeps it.
+function ldSkipAsk(q){ const j=hhJobs()[q.id], T=ldTurn(q.id), c=j.cad||"daily"; return !!T&&q.pick<_todayStr()&&/^(wk:|sat$|sun$)/.test(c)&&(T.since||_todayStr())>q.pick; }
+function ldSet(f,v){ if(!doQ||doQ.res) return; doQ[f]=v; doneOnDraw(); }
+function ldAskHTML(q){ if(!ldAsk(q)) return ""; const w=ldWho(q), W=ROSTER.concat(["mom","dad"]);
+  let h='<div style="font-size:12.5px;color:#475569;margin:12px 0 6px">Who did it?</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+W.map(function(k){ return _hhBtn("ldSet('who','"+k+"')",esc(hhWhoName(k)),k===w,'#2563eb'); }).join('')+'</div>';
+  if(ldSkipAsk(q)) h+='<div style="font-size:12.5px;color:#475569;margin:12px 0 6px">It’s on '+esc(hhWhoName(ldTurn(q.id).who))+'’s list today too.</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+_hhBtn("ldSet('keep',0)",'Take today’s off',!q.keep,'#2563eb')+_hhBtn("ldSet('keep',1)",'Still do it today',!!q.keep,'#2563eb')+'</div>';
+  return h; }
+function ldOpt(q){ return ldAsk(q)?{who:ldWho(q),off:ldSkipAsk(q)?!q.keep:null}:null; }
+// Its paths on DONEON's one update: the day and who, the turn moved on, old days dropped. iso = the day picked, off = today's turn came off.
+function ldPaths(id,iso,t,x,off,map){ if(!x) return; const j=hhJobs()[id], P="household/jobs/"+id+"/"; map[P+"told/"+iso]=x.who; Object.keys(j.told||{}).forEach(function(d){ if(d<doneOnAdd(t,-60)&&d!==iso) map[P+"told/"+d]=null; });
+  if(off&&iso!==t){ const R="houseDay/"+t+"/done/"+id; if(map[R]) map[R]=Object.assign({},map[R],{on:iso}); }   // today's row is closed, but it was done on that day
+  if(!off&&map[P+"doneN"]===undefined&&!(iso===t&&hdDone(t,id))) map[P+"doneN"]=(+j.doneN||0)+1; }
+// An earlier day than the last check-off: it goes in the history, nothing else moves.
+function ldBack(id,iso,x){ const j=hhJobs()[id], p="household/jobs/"+id+"/told/"+iso; if(!x||ldHist(id).some(function(h){ return h.iso===iso&&!h.miss&&h.who===x.who; })) return null; const map={}; map[p]=x.who; const old=doneOnPaths(map); doneOnApply(map,{}); return {ok:true,msg:"Added to its history. Nothing on today’s lists changes.",undo:{paths:old,sl:{}}}; }
+// ── Dad's Day: his and everyone's pet jobs, last done ──
+function ldDadCardHTML(){ try{ const J=hhJobs(), ids=Object.keys(J).filter(function(id){ return ldPet(J[id])&&!J[id].hold&&J[id].cad!=="asneeded"&&J[id].cad!=="none"; }); if(!ids.length||(typeof hhTakeoverOn==="function"&&!hhTakeoverOn())) return "";
+  const A=anList(), g={}; ids.forEach(function(id){ const j=J[id], M=(j.animals&&typeof j.animals==="object")?Object.keys(j.animals):[], a=[j.animal].concat(M).find(function(x){ return A[x]; })||""; (g[a]=g[a]||[]).push(id); });
+  return '<details style="background:#fff;border-radius:12px;padding:9px 12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:800">🐾 Pets: when each job was last done</summary>'
+    +anIds().concat([""]).filter(function(a){ return g[a]; }).map(function(a){ return '<div style="font-size:12px;font-weight:800;margin:9px 0 2px">'+(a?esc((A[a].emoji||"🐾")+" "+A[a].name):"🐾 No pet picked")+'</div>'+g[a].map(function(id){ return '<div style="display:flex;gap:7px;align-items:center;padding:5px 0;border-top:1px solid #eef2f0;font-size:12.5px"><span style="flex:1;font-weight:700">'+esc((J[id].emoji?J[id].emoji+' ':'')+J[id].label)+ldLineHTML(id)+'</span>'+(typeof doneOnBtn==="function"?doneOnBtn("job",id):'')+'</div>'; }).join(''); }).join('')+'</details>'; }catch(e){ return ""; } }
+// LASTDONE_END
 // HOUSEOVER_START — 🙌 ×2 a house chore the day's plan could give to nobody goes to THAT DAY's Up for Grabs at double stars, only
 // for the kids who can do it; not grabbed → first in line tomorrow (Household by room, step 6b of DESIGN_household_rooms_2026-11-15
 // §1 rule 5, §4.3 step 4, §4.4, §4.7, §5; her "Yes, start 6b" 2026-11-18). Only with the plan ON and today's plan stored (hdLive): off,
@@ -20250,9 +20325,9 @@ function doneOnHTML(){ const q=doQ; if(!q) return ""; const t=doneOnToday(), y=d
   if(q.res) return h+'<div style="font-size:13px;font-weight:700;color:'+(q.res.ok&&!q.res.none?'#166534':'#b45309')+';margin:8px 0 12px">'+esc(q.res.msg)+'</div><div style="display:flex;gap:6px;justify-content:flex-end">'+(q.res.undo?_hhBtn("doneOnUndo()",'↩ Undo',false,'#64748b'):'')+_hhBtn("doneOnClose()",'Close',true,'#2563eb')+'</div></div></div>';
   h+='<div style="font-size:12.5px;color:#475569;margin-bottom:8px">When was it done?</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+_hhBtn("doneOnPick('"+t+"')",'Today',q.pick===t,'#2563eb');
   if(q.k!=="lli") h+=_hhBtn("doneOnPick('"+y+"')",'Yesterday',q.pick===y,'#2563eb')+'<input type="date" id="doneon-date" value="'+(doneOnIso(q.pick)?q.pick:t)+'" min="'+lo+'" max="'+t+'" onchange="doneOnPick(this.value)" style="padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
-  h+='</div>'+(q.k==="lli"?'<div style="font-size:11px;color:#6b7280;margin-top:6px">A load on the line can be marked for today only.</div>':'');
+  h+='</div>'+(q.k==="lli"?'<div style="font-size:11px;color:#6b7280;margin-top:6px">A load on the line can be marked for today only.</div>':'')+(typeof ldAskHTML==="function"?ldAskHTML(q):'');   // LASTDONE: a pet job: who did it, and today's turn
   return h+'<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:12px">'+_hhBtn("doneOnClose()",'Cancel',false,'#64748b')+_hhBtn("doneOnGo()",'Save',true,'#2563eb')+'</div></div></div>'; }
-function doneOnGo(){ const q=doQ; if(!q||q.res) return; const r=doneOnSave(q.k,q.id,q.pick); if(!r) { doneOnClose(); return; } q.res=r;
+function doneOnGo(){ const q=doQ; if(!q||q.res) return; const r=doneOnSave(q.k,q.id,q.pick,typeof ldOpt==="function"?ldOpt(q):null); if(!r) { doneOnClose(); return; } q.res=r;
   if(r.ok&&!r.none&&q.k!=="lli"&&typeof mwToast==="function") try{ mwToast('✓ '+doneOnName(q.k,q.id)+' · '+r.msg); }catch(e){}
   doneOnDraw(); if(r.ok&&!r.none) doneOnRepaint(); }
 function doneOnUndo(){ const q=doQ; if(!q||!q.res||!q.res.undo||!ktDoneOk()) return; const u=q.res.undo; q.res=null; doQ=null;
@@ -20278,24 +20353,25 @@ function doneOnApply(map,sl){ const upd={}, lu={}; let hh=false, ll=false, md=fa
   if(ll&&typeof _lbWrite==="function"&&_lbWrite()) db.ref("laundryLine").update(lu); }
 function doneOnPaths(map){ const old={}; Object.keys(map).forEach(function(p){ old[p]=doneOnGet(p); }); return old; }
 // Save: {ok, none, msg, undo, off} — off = whose list it came off today.
-function doneOnSave(k,id,iso){ if(!ktDoneOk()||!doneOnHas(k,id)) return null; const t=doneOnToday();
+function doneOnSave(k,id,iso,x){ if(!ktDoneOk()||!doneOnHas(k,id)) return null; const t=doneOnToday();
   if(!doneOnIso(iso)) return {ok:false,msg:"Pick a day."};
   if(iso>t) return {ok:false,msg:"That day has not come yet."};
   if(iso<doneOnAdd(t,-DONEON_BACK)) return {ok:false,msg:"Pick a day in the last "+DONEON_BACK+" days."};
   if(k==="lli") return iso===t?doneOnLine(id,t):{ok:false,msg:"A load on the line can be marked for today only."};
   if(k==="llx") return doneOnExtra(id,iso,t);
-  return doneOnJob(id,iso,t); }
+  return doneOnJob(id,iso,t,x); }
 // A turn of the chore on today's stored plan that the day picked ends: {who, where} or null.
-function doneOnOff(id,j,iso,t){ const r=(typeof hdLive==="function")?hdLive(t):null; if(!r||(r.skip&&r.skip[id])||hdDoneRec(t,id)) return null;
+function doneOnOff(id,j,iso,t,o){ const r=(typeof hdLive==="function")?hdLive(t):null; if(!r||(r.skip&&r.skip[id])||hdDoneRec(t,id)) return null;
   const x=(r.plan&&r.plan[id])?{p:r.plan[id],who:r.plan[id].who,where:"plan"}:(r.wait&&r.wait[id])?{p:r.wait[id],who:r.wait[id].who,where:"wait"}:(r.over&&r.over[id])?{p:r.over[id],who:r.over[id].turn||"",where:"over"}:null; if(!x) return null;
   const since=doneOnIso(x.p.since)?x.p.since:t, cad=j.cad||"daily", N=/^\d+d$/.test(cad)?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0;
   const set=cad==="sat"||cad==="sun"||cad.indexOf("wk:")===0, g=HouseEng.dnum(t)-HouseEng.dnum(iso);
   const ends=iso>=since||(N>0&&doneOnAdd(iso,N)>t)||(set&&since===t&&hdMissedOn(t)&&g>=1&&g<=hdCoverN(j));
-  return ends?x:null; }
-function doneOnJob(id,iso,t){ const j=hhJobs()[id], by=ktDoneBy();
+  if(o&&o.off===false) return null; return (ends||(o&&o.off))?x:null; }   // LASTDONE: her answer about today's turn of a pet job
+function doneOnJob(id,iso,t,x){ const j=hhJobs()[id], by=x?x.who:ktDoneBy();   // LASTDONE: x = {who, off}
+  if(x&&doneOnIso(j.lastDone)&&iso<j.lastDone){ const b=ldBack(id,iso,x); if(b) return b; }   // LASTDONE
   if(doneOnIso(j.lastDone)&&iso<=j.lastDone){ const c=(iso===t&&j.lastDone===t)?rowDoneCatch([id],t):null;   // DONEROW: marked done today, but its row on the list is still open
     return c?{ok:true,msg:doneOnNext(id,iso,t,true),off:"",undo:c}:{ok:true,none:true,msg:"Already done on "+doneOnMD(j.lastDone)}; }
-  const off=doneOnOff(id,j,iso,t), map={}, sl={}, P="household/jobs/"+id+"/";
+  const off=doneOnOff(id,j,iso,t,x), map={}, sl={}, P="household/jobs/"+id+"/";
   if(off){ const who=off.who||by, u={}, F=["lastDone","lastBy","doneN","kidRun","deepBy"], save=JSON.parse(JSON.stringify({lastDone:j.lastDone,lastBy:j.lastBy,doneN:j.doneN,kidRun:j.kidRun,deepBy:j.deepBy}));
     const rec={who:who,ts:nowTs(),at:Date.now(),min:(typeof _lbNowMin==="function")?_lbNowMin():null,pts:0,bid:null,slot:hdSlotOf(j),by:by,prev:hdPrev(j)};
     hdStamp(id,iso,by,u);   // the turn's counters, as a check-off stamps them (lastDone = the day picked)
@@ -20305,6 +20381,7 @@ function doneOnJob(id,iso,t){ const j=hhJobs()[id], by=ktDoneBy();
     else { const k=(typeof hdOwnerKey==="function")?hdOwnerKey(id,t):""; if(k&&!(slState[k]&&slState[k].done)) sl[k]={done:true,ts:nowTs(),pts:0,bid:null,by:by,hd:t}; } }   // hdOwnerMark's record
   else { map[P+"lastDone"]=iso; map[P+"lastBy"]=by;
     if(iso===t) doneOnListRow(id,j,t,by,map,sl); }
+  if(x&&typeof ldPaths==="function") ldPaths(id,iso,t,x,!!off,map);   // LASTDONE
   const old=doneOnPaths(map), slOld={}; Object.keys(sl).forEach(function(k){ slOld[k]=(k in slState)?JSON.parse(JSON.stringify(slState[k])):null; });
   doneOnApply(map,sl);
   return {ok:true,msg:(off&&off.where==="plan"&&(j.cad||"daily")!=="daily"?"Off "+hhWhoName(off.who)+"’s list today. ":"")+doneOnNext(id,iso,t,!!off||hdDone(t,id)),off:off?off.who:"",undo:{paths:old,sl:slOld}}; }

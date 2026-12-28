@@ -155,7 +155,7 @@ const writes = (w, m) => w.since(m).map(l => l.op + " " + l.path + " " + (l.keys
 const isoN = n => { const d = new Date(2026, 10, 16 + n); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
 // WKNDCAD (2026-12-26: an every-N-days chore is no longer "late" on both weekend days, on the 📅 Schedule card too) is not in 3d275fac: 4 runs
 // this tree with it taken out (test_weekend_chores.js checks it)
-const IDX_NW = path.join(os.tmpdir(), "house_movelv_nw_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, require("./test_fixtures/weekend_chores_out.js").out(SRC)); TMP.push(IDX_NW);
+const IDX_NW = path.join(os.tmpdir(), "house_movelv_nw_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, require("./test_fixtures/weekend_chores_out.js").out(require("./test_fixtures/pet_last_done_out.js").out(SRC) /* LASTDONE (2026-12-28) stands on DONEON, which the app before has not */)); TMP.push(IDX_NW);
 async function replay(mode, L, days, index, hjs) {
   const S = await mkApp(mode, mixHH(mode, L)(), index, hjs), shots = [];
   for (let n = 0; n < days; n++) { const d = new Date(2026, 10, 16 + n), dn = DN[d.getDay()], at = (h) => S.w.at(d.getFullYear(), d.getMonth() + 1, d.getDate(), h, 0);

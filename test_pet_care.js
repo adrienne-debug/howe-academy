@@ -24,12 +24,14 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const PCO = require(path.join(__dirname, "test_fixtures", "pet_care_out.js"));
-const INDEX = process.env.PC_INDEX || path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
-const HJS = fs.readFileSync(process.env.PC_HOUSE || path.join(__dirname, "house.js"), "utf8");
-const rd = f => fs.readFileSync(path.join(__dirname, f), "utf8");
+// LASTDONE (the same day, built on this) is taken out of every copy here; test_pet_last_done.js checks it.
+const LD_OUT = path.join(__dirname, "test_fixtures", "pet_last_done_out.js"), noLast = fs.existsSync(LD_OUT) ? require(LD_OUT).out : s => s;
+const SRC = noLast(fs.readFileSync(process.env.PC_INDEX || path.join(__dirname, "index.html"), "utf8")), HJS = noLast(fs.readFileSync(process.env.PC_HOUSE || path.join(__dirname, "house.js"), "utf8"));
+const INDEX = path.join(os.tmpdir(), "pet_care_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC);
+const rd = f => noLast(fs.readFileSync(path.join(__dirname, f), "utf8"));
 const B_SRC = PCO.out(rd("index.html")), B_HJS = PCO.out(rd("house.js"));
 const BASE_PATH = path.join(os.tmpdir(), "pet_care_base_" + process.pid + ".html"); fs.writeFileSync(BASE_PATH, B_SRC);
-process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
+process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); fs.unlinkSync(INDEX); } catch (e) { } });
 const FX = HW.FX, J = x => JSON.stringify(x), count = (s, x) => s.split(x).length - 1;
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : J(x)).slice(0, 700) + ")" : "")); } }

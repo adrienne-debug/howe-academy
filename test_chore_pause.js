@@ -33,7 +33,7 @@ const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"))
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const CP = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js"));
 // CHORESTART (2026-12-28: a chore can wait for another job, on this pause; and what is built on it) is taken out of every copy here: test_chore_starts.js.
-const NEWER = ["pet_care_out.js", "chore_starts_out.js"].map(f => path.join(__dirname, "test_fixtures", f)).filter(f => fs.existsSync(f)).map(f => require(f).out), older = s => NEWER.reduce((x, f) => f(x), s);
+const NEWER = ["pet_last_done_out.js", "pet_care_out.js", "chore_starts_out.js"].map(f => path.join(__dirname, "test_fixtures", f)).filter(f => fs.existsSync(f)).map(f => require(f).out), older = s => NEWER.reduce((x, f) => f(x), s);
 const SRC = older(fs.readFileSync(process.env.CP_INDEX || path.join(__dirname, "index.html"), "utf8")), INDEX = path.join(os.tmpdir(), "chore_pause_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC);
 const HJS = older(fs.readFileSync(process.env.CP_HOUSE || path.join(__dirname, "house.js"), "utf8"));
 const B_SRC = CP.out(older(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))), B_HJS = CP.out(older(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));

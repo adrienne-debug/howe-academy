@@ -21,8 +21,8 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const CS = require(path.join(__dirname, "test_fixtures", "chore_starts_out.js"));
-// PETCARE (the same day, built on this) is taken out of every copy here; test_pet_care.js checks it.
-const PC_OUT = path.join(__dirname, "test_fixtures", "pet_care_out.js"), noPet = fs.existsSync(PC_OUT) ? require(PC_OUT).out : s => s;
+// LASTDONE and PETCARE (the same day, built on this) are taken out of every copy here; test_pet_last_done.js and test_pet_care.js check them.
+const NEWER = ["pet_last_done_out.js", "pet_care_out.js"].map(f => path.join(__dirname, "test_fixtures", f)).filter(f => fs.existsSync(f)).map(f => require(f).out), noPet = s => NEWER.reduce((x, f) => f(x), s);
 const SRC = noPet(fs.readFileSync(process.env.CS_INDEX || path.join(__dirname, "index.html"), "utf8")), HJS = noPet(fs.readFileSync(process.env.CS_HOUSE || path.join(__dirname, "house.js"), "utf8"));
 const INDEX = path.join(os.tmpdir(), "chore_starts_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC);
 const rd = f => fs.readFileSync(path.join(__dirname, f), "utf8");
