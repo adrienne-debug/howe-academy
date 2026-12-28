@@ -6247,6 +6247,7 @@ function initFb() {
     });
 
     db.ref("calendar").on("value",s=>{
+      const _kcWas=kcLiveCalSig();   // KCLIVECAL
       calendarData=s.val()||{holidays:{},vacations:{},kidOverrides:{}};
       if(!calendarData.holidays) calendarData.holidays={};
       if(!calendarData.vacations) calendarData.vacations={};
@@ -6258,6 +6259,7 @@ function initFb() {
       try{ if(typeof reLoaded==="function") reLoaded("calendar"); }catch(e){}   // 🧠 REVIEWENGINE: school days need the calendar
       try{ if(typeof tocCheck==="function") tocCheck(true); }catch(e){}   // 🗓 TIMEOFFCOST: the live calendar is the one to compare with
       try{ if(typeof ptdSync==="function") ptdSync(); }catch(e){}   // 🥧 PARTYDISH: a dish's to-do follows its event
+      if(kcLiveCal(_kcWas)) renderAllSoon();   // KCLIVECAL: Kids' Corner and the Schedule show another device's change, too
     });
     db.ref("session_done").on("value",s=>{ sessionDone=s.val()||{}; });
     db.ref("trophies").on("value",s=>{ trophies=s.val()||{}; trophiesLoaded=true; });   // 🏴‍☠️ TCHEST: trophiesLoaded
@@ -53032,6 +53034,23 @@ function _kcTint(hex,amt){
     const mix=v=>Math.round(v+(255-v)*t);
     return "rgb("+mix(r)+","+mix(g)+","+mix(b)+")"; }catch(e){ return "#e2e8f0"; }
 }
+// KCLIVECAL_START — a calendar item added, moved or removed on another device shows on Kids' Corner and the Schedule by itself.
+// Found 2026-12-27 on the test site with two screens side by side: a swim added on one was in the other's data at once, but
+// Kids' Corner ▸ Today kept drawing the old day until somebody tapped, because the calendar listener redrew only Mom's Day ▸ Schedule.
+// The listener draws through renderAllSoon (one combined redraw, scroll and typed text kept), and only when the calendar really changed, so
+// this device's own tap, already drawn, isn't drawn twice. It waits while a child is in a game, in study cards, adding an item or
+// typing: closing any of those draws the page with the newest calendar anyway. Display only: no listener of its own, no timer, no write.
+function kcLiveCalSig(){ try{ return JSON.stringify(calendarData||null); }catch(e){ return ""; } }
+function kcLiveCalBusy(){
+  if(tab!=="kids"&&tab!=="schedule") return true;
+  if(typeof kcPlay!=="undefined"&&kcPlay) return true;
+  if(typeof kcStudyOn==="function"&&kcStudyOn()) return true;
+  if(typeof kcAddIso!=="undefined"&&kcAddIso) return true;
+  const a=document.activeElement;
+  return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||""));
+}
+function kcLiveCal(was){ try{ return !kcLiveCalBusy()&&kcLiveCalSig()!==was; }catch(e){ return false; } }
+// KCLIVECAL_END
 function renderKidsCorner(el){
   _kcLoadKid();
   if(typeof kcStudyKid!=="undefined"&&kcStudyKid){ if(kcStudyOn()){ el.innerHTML=kcStudyHTML(kcKid); return; } kcStudyKid=null; }   // 🧒📚 KC_MASTERY
