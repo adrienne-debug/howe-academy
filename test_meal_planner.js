@@ -96,6 +96,8 @@ console.log("5. swaps, labels, never again");
 
 { const w = await plan({ meals: clone(OWN) }, { weeks: 2 }), f = w.T.foodTest("beef wellington bites"), g = w.T.foodTest("beef"); ok("no to one dish is not no to its meat", !f.t({ txt: "beef stew\n2 lb beef", main: "beef" }) && g.t({ txt: "beef stew", main: "beef" })); }
 
+{ const m = clone(OWN); m.zz = { name: "Granola bars", ing: "2 cups oats", steps: "Bake" }; m.yy = { name: "Sunday pancakes", ing: "flour", steps: "Fry", at: { b: true, d: false } }; const w = await plan({ meals: m }, { weeks: 4, fresh: "own" }); ok("a recipe that is only for breakfast or snacks is never dinner", !names(w.T).some(n => /Granola|pancakes/.test(n)), names(w.T)); }
+
 console.log("6. single dates, the calendar, and meals nobody needs");
 { const EV = { "2027-01-07": [{ title: "Soccer", time: "5:30 PM", who: "sam" }], "2027-01-09": [{ title: "Dentist", time: "9:00 AM" }], "2027-01-12": [{ title: "Poker", time: "6:00 PM", who: "dad" }], "2027-01-20": [{ title: "Church supper", time: "6:00 PM" }] };
   const w = world({ meals: clone(OWN), settings: { avoidNone: true }, events: EV, coops: { "2027-01-14": [{ name: "Co-op", mode: "fullDay" }] } }), T = w.T, c = w.c, fam = d => { const n = T.S.P.nights.find(x => x.iso === d), m = T.pool(T.S.P)[n.id]; return { n, m, easy: !!m && (m.quick || m.out) }; };
