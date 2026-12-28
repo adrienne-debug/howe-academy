@@ -41,7 +41,8 @@ const EXPECT = { d_coffee: ["coffee", "Start the coffee", SLOT.morning], d_mail:
 const OWN = ["d_coffee", "d_mail", "d_lock", "d_trash"], DEEP = ["c_b_bath", "p_a_steps"];
 const T12 = m => { let h = Math.floor(m / 60); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + String(m % 60).padStart(2, "0") + " " + ap; };
 const TIMES = [[7, 0], [10, 30], [13, 10], [16, 0]];
-const SHOW = "(function(){ const dn=mdTodayName(); return JSON.stringify({html:dadSchedHTML(dn), items:dadSchedItems(dn).filter(function(x){ return x.kind==='chore'; }).map(function(x){ return [x.id,x.m]; })}); })()";
+// DADONCE (2026-12-26): his own page leaves the chores to My day; the same timed list still feeds his column on 👨‍👩‍👧‍👦 Everyone today, so it is drawn whole here.
+const SHOW = "(function(){ const dn=mdTodayName(); if(typeof dadOnce==='function') dadOnce=function(x){ return x; }; return JSON.stringify({html:dadSchedHTML(dn), items:dadSchedItems(dn).filter(function(x){ return x.kind==='chore'; }).map(function(x){ return [x.id,x.m]; })}); })()";
 // 🗓 My schedule today as drawn: [[header, [labels…]], …] (a header is "7:00 AM" … or "ANY TIME").
 const drawn = html => String(html).split(/<div style="font-size:11px;font-weight:800;color:#2C5F8A;letter-spacing:\.03em;padding:8px 0 4px">/).slice(1).map(seg => { const hd = seg.slice(0, seg.indexOf("<"));
   return [hd, Object.values(EXPECT).map(e => e[1]).filter(l => seg.includes(l))]; });
