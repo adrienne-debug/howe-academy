@@ -25506,8 +25506,8 @@ function renderMomsDay(el){
   try{ if(typeof mcNowHTML==="function"){ const _ck=mcNowHTML(); nowN+=_ck.n; h+=_ck.html; } }catch(e){}   // 🌅 EARNCHECK: a child's morning list is ready to look at
   try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
-  try{ const _kn=kitFirstNowHTML(); nowN+=_kn.n; h+=_kn.html; }catch(e){}   // KITNOPE: a new recipe, made the first time → Keep it · Don't use again
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
+  try{ const _kn=kitFirstNowHTML(); nowN+=_kn.n; h+=_kn.html; }catch(e){}   // 🍽 KITNOPE: a new recipe, made the first time → Keep it · Don't use again
   try{ const _lr=lrNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // LESSONRES: 🧺 check out / order by — due within two days → ✓ Got it
   try{ if(typeof dcNowHTML==="function"){ const _dc=dcNowHTML(); nowN+=_dc.n; h+=_dc.html; } }catch(e){}   // 📺 DAYCARD: Today's card for a family block running today
   try{ const _pa=grPantryAlertsHTML(); nowN+=_pa.n; h+=_pa.html; }catch(e){}

@@ -4,7 +4,7 @@
  */
 "use strict";
 const LINES = [
-  "  try{ const _kn=kitFirstNowHTML(); nowN+=_kn.n; h+=_kn.html; }catch(e){}   // KITNOPE: a new recipe, made the first time → Keep it · Don't use again\n",
+  "  try{ const _kn=kitFirstNowHTML(); nowN+=_kn.n; h+=_kn.html; }catch(e){}   // 🍽 KITNOPE: a new recipe, made the first time → Keep it · Don't use again\n",
   "    if(typeof kitNope===\"function\"&&(kitNope(id)||(d=>d.no.length||d.much.length)(kitDisMeal(m)))) return;   // KITNOPE: on the Didn't work for us list, or holds a food they don't like\n",
   "  if(E.mid&&typeof kitFirstEatHTML===\"function\") h+=kitFirstEatHTML(E.iso,E.mid);   // KITNOPE: keep it, or don't use again (first time only)\n",
   "    +(typeof kitDisCardHTML===\"function\"?kitDisCardHTML(mid):'')   // KITNOPE: holds a food they leave out, or on the list\n",
@@ -17,4 +17,4 @@ function out(s) {
   let n = 0; for (let at; (at = s.indexOf(OFF)) >= 0; n++) { let d = 1, j = at + OFF.length; while (d) { const c = s[j++]; if (c === "(") d++; else if (c === ")") d--; } s = s.slice(0, at) + s.slice(at + OFF.length, j - 1) + s.slice(j); }
   if (n !== 5) throw new Error("kitnope_out: " + n + " lists"); return s;
 }
-module.exports = { out, controlChain: "2026-12-28zz" };
+module.exports = { out, controlChain: "2026-12-28y" };
