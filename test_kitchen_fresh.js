@@ -23,7 +23,7 @@ function world(o){
   vm.createContext(ctx); W.run=e=>vm.runInContext(e,ctx);
   W.run("var kitMeals={m1:{name:'Chili',ing:'1 cup rice\\n2 cans beans\\n1 onion'}}, kitPlan="+J(K.plan)+", kitPantry="+J(K.pantry)+", kitStaples="+J(K.staples)+", kitBuyLog="+J(K.buyLog)+", grData=Object.assign({requests:{},vchk:{},vpaid:{},cleared:{},putaway:{},trips:{},prices:{},mem:{},stores:{},cfg:{}},"+J(K.grocery)+");"
     +"function grVirtualRows(){ return Object.keys(kitStaples).filter(k=>kitStaples[k].state!=='have').map(k=>({key:'st_'+k,name:kitStaples[k].name,virt:'staple',sid:k})); }"
-    +["GR_ING_UNITS","GR_ING_DROP","GR_BASICS","GR_PAN_STOP"].map(n=>line("const "+n+"=")).join("")+line("const GR_PS_PKG=")+line("const GR_PS_COOK=")+["grKey","kitQtyParse","grIngParse","grIsBasic","grHaveIt","grMergeQty","grIngRows","grPanSig","grPanFind","panStatus","grWeekNeeds","grPreShopNeeds","grPreShop","grClearedPush","_calDinnerOf"].map(fn).join("\n")+cut("// ALLCAME_START","// ALLCAME_END")+cut("// KITFRESH_START","// KITFRESH_END"));
+    +["GR_ING_UNITS","GR_ING_DROP","GR_BASICS","GR_PAN_STOP"].map(n=>line("const "+n+"=")).join("")+line("const GR_PS_PKG=")+line("const GR_PS_COOK=")+["grKey","kitQtyParse","grIngSplit","grIngParse","grIsBasic","grHaveIt","grMergeQty","grIngRows","grPanSig","grPanFind","panStatus","grWeekNeeds","grPreShopNeeds","grPreShop","grClearedPush","_calDinnerOf"].map(fn).join("\n")+cut("// ALLCAME_START","// ALLCAME_END")+cut("// KITFRESH_START","// KITFRESH_END"));
   W.g=e=>JSON.parse(W.run("JSON.stringify("+e+")")); W.key=o=>W.run("grSnapKey("+J(o)+")");
   return W;
 }
