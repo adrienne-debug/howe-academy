@@ -74344,6 +74344,106 @@ if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.spelling_path){ const _spl5
     u.desc="Spelling for 3rd to 6th grade, no book needed. The word is said out loud and the kid spells it, four new words at a time. Stages 1 to 7 (3rd and 4th grade): adding s, es, ed and ing; drop the e; double the last letter; change y to i; beginnings and endings; tricky letter teams; hard words. Stage 8 catches up plurals that change (leaves, heroes, children), joined words and apostrophes. Stages 9 to 16 (5th and 6th grade): more beginnings (pre, in, im, il, ir); able, ible and ous; the ion ending; doubling in longer words (beginning, opened); words in the same family (sign, signal); ant, ent, ary and ory; Greek and Latin word parts; harder words (accommodate, definitely). It uses the app\u2019s Spelling deck, the same one the Word Families Path fills, so a kid\u2019s spelling stays one list and a word they already have is never added twice.";
     return u; }; }
 // SPELL56_END
+// SPELL78_START — 🐝 the Spelling Path goes on for 7th–8th grade: Stages 17–24 (Adrienne 2026-12-28, the go for the 7th–8th
+// grade build, asked for "the same way" 3rd–4th and 5th–6th were done; the 12/28 check's piece 7, "Spelling … new stages on
+// the Spelling Path … hard and confused words, words from Greek, Latin and French": the path stopped at 6th grade). Stages on
+// the SAME unit and the SAME "Spelling" deck, so a child already on the path keeps their place and every card they have (her
+// rule: "current families have credit for what they have done"); same deck + same word = the same card; rule 2026-12-18: what
+// a kid learns comes from a unit that is on and feeds the drill.
+//   · The order is the one 7th–8th grade spelling is taught in (Common Core L.7.2b and L.8.2c, "spell correctly", with
+//     L.7.4b / L.8.4b Greek and Latin word parts; the advanced "derivational relations" sorts of Words Their Way, 38–61):
+//     17 beginnings that blend in (ad + count = account: why the letter doubles) · 18 endings that sound alike (cial / tial,
+//     cious / tious, ize / ise / yze, cede / ceed / sede, and keeping the e in noticeable) · 19 letters that change in the
+//     family (receive, reception · explain, explanation) · 20 more Greek word parts · 21 more Latin roots · 22 words from
+//     French (chef, antique, ballet, plateau) · 23 words that get mixed up · 24 the hardest words.
+//   · Stage 23, "confused words": ONLY pairs whose two words sound different when said clearly (loose / lose, quiet / quite,
+//     advice / advise, college / collage), so the said word can always be told. Words that sound the SAME (their / there,
+//     principal / principle, affect / effect, accept / except) are STILL LEFT OUT — the card only says the word, and the drill
+//     would have to say a sentence first.
+//   · No lower-level hole was found for spelling in the 12/28 check, so no catch-up stage this time.
+//   · NO hook-up row and no kid named (NOHOOK 2026-12-24 holds: a child on a spelling book stays on the book). No grade
+//     starts here (the 7th–8th notebook thread adds those rows to its own table).
+// A family's saved copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages (STARTERUP; starterVer 2 → 3);
+// no kid's list is written by this block. Paper: notebooks.js NB_SPELL78 (Spell it + Word Play in the 7th–8th notebook).
+// Nothing in this block writes anything. Test: test_spell78.js. More: NOTES_app_blocks.md § SPELL78.
+// SPELLWORDS78_START — the Spelling Path's 7th–8th grade words (the same text in index.html SPELL78 and notebooks.js NB_SPELL78; test_spell78.js holds the two together)
+// One row per group, written as in SPELLWORDS56: [the group's name, how its words are built, the words]. A built word carries
+// its parts ("bio+logy", "notice+able": kind "add2", nothing changes); "" is a spelling to know. The card's name is the plain word.
+var SPL78_STAGES = [
+{ n: 17, label: "Beginnings that blend in", groups: [
+["ad blends in: ac, af, ap, as, at", "", "account accuse accompany affirm affection appoint approve approach assemble assign attract attempt announce"],
+["com blends in: col, cor, con, com", "", "collapse collide colleague collaborate correspond corrupt corrode connect commit commotion communicate"],
+["ob and sub blend in: oc, of, op, suf, sup", "", "occupy offend oppose opponent opportunity suffer sufficient suggest supply suppose surround"],
+["ex and dis blend in: ef, dif", "", "effort efficient effective difficult differ diffuse"]] },
+{ n: 18, label: "Endings that sound alike", groups: [
+["cial and tial at the end", "", "official social financial commercial artificial beneficial essential potential initial partial substantial influential"],
+["cious, tious and xious at the end", "", "spacious gracious suspicious vicious ferocious ambitious cautious nutritious infectious fictitious anxious"],
+["ize, ise and yze at the end", "", "realize organize criticize emphasize memorize summarize advertise supervise compromise improvise analyze paralyze"],
+["cede, ceed and sede at the end", "", "precede recede concede intercede proceed succeed exceed supersede"],
+["Keep the e after c or g", "add2", "notice+able change+able manage+able peace+able replace+able service+able trace+able outrage+ous advantage+ous"]] },
+{ n: 19, label: "Letters that change in the family", groups: [
+["A letter changes before tion", "", "reception deception description prescription production reduction introduction assumption consumption"],
+["d or t turns to s before ion", "", "persuasion expansion extension suspension omission submission transmission commission"],
+["The vowel changes in the family", "", "repetition exclamation proclamation revelation curiosity generosity maintenance detention retention sustenance"],
+["A quiet vowel that ity lets you hear", "", "general original similar popular familiar normal formal mental personal"]] },
+{ n: 20, label: "More Greek word parts", groups: [
+["Greek parts: bio, geo, logy, graphy, meter", "add2", "bio+logy geo+logy zoo+logy techno+logy psycho+logy mytho+logy bio+graphy geo+graphy thermo+meter baro+meter kilo+meter peri+meter dia+meter"],
+["Greek parts: chron, hydr, poly, mono, syn", "", "chronic chronicle synchronize hydrant hydrogen dehydrate polygon monopoly monotone synonym symphony sympathy symmetry"],
+["Greek spellings: ps, pn, rh and mn", "", "psychic pseudonym psalm pneumonia rhinoceros rhetoric rhubarb mnemonic"],
+["More Greek spellings: ch, ph and y", "", "chaos architect mechanic scheme chemistry cylinder hypothesis analysis physician philosophy phenomenon atmosphere catastrophe apostrophe metaphor"]] },
+{ n: 21, label: "More Latin roots", groups: [
+["Latin roots: scrib, vis, aud, tract", "", "manuscript scripture inscribe vision visual revise audience audible auditorium audition subtract distract extract contract"],
+["Latin roots: duc, cred, bene, mal", "", "conduct deduct aqueduct credit credible credentials benefit benevolent benefactor malfunction malicious malnutrition"],
+["Latin roots: jud, voc, vert, ped, man", "", "judgment justice prejudice vocal vocabulary advocate convert reverse vertical universe pedestal pedestrian manual manufacture"],
+["Latin roots: cap, fer, pend, tain, sens", "", "capture captive transfer conference pendulum pending contain obtain maintain sensitive sensation consent"]] },
+{ n: 22, label: "Words from French", groups: [
+["French: ch says sh", "", "chef machine brochure parachute chandelier chauffeur mustache chaperone charade chivalry"],
+["French: que says k", "", "antique unique technique boutique plaque critique mosque picturesque grotesque opaque physique"],
+["French: et says ay", "", "ballet bouquet buffet gourmet crochet beret valet croquet ricochet"],
+["French: eau, eur, oir and age", "", "plateau bureau entrepreneur reservoir memoir repertoire garage mirage massage sabotage camouflage espionage"],
+["More words from French", "", "silhouette etiquette cassette fatigue intrigue vague league lieutenant rendezvous debris depot debut rapport cuisine"]] },
+{ n: 23, label: "Words that get mixed up", groups: [
+["Mixed-up pairs: one sound is different", "", "loose lose quiet quite angel angle later latter dairy diary cloth clothe"],
+["Mixed-up pairs: listen to the ending", "", "advice advise device devise moral morale human humane envelop envelope breath personnel"],
+["Mixed-up pairs: listen to the middle", "", "adapt adopt college collage recent resent costume custom finally finely prophecy prophesy conscience"]] },
+{ n: 24, label: "Hardest words", groups: [
+["ie and ei again", "", "leisure weird siege niece conceit deceive perceive receipt counterfeit forfeit sovereign protein caffeine"],
+["Silent letters again", "", "debt doubt subtle solemn condemn plumber mortgage yacht wrestle salmon campaign"],
+["Sounds that hide again", "", "desperate miniature parliament twelfth jewelry grateful eighth existence relevant sergeant temperament"],
+["The hardest of all", "", "disastrous harass license maneuver millennium occurrence threshold tyranny hygiene jealous hierarchy liaison perseverance acquaintance unnecessary occasionally"]] }];
+// a Stage 19 word → the word it comes from, where the letters that change can be seen (for the grown-up's page)
+var SPL78_FROM = { reception: "receive", deception: "deceive", description: "describe", prescription: "prescribe", production: "produce", reduction: "reduce", introduction: "introduce", assumption: "assume", consumption: "consume",
+persuasion: "persuade", expansion: "expand", extension: "extend", suspension: "suspend", omission: "omit", submission: "submit", transmission: "transmit", commission: "commit",
+repetition: "repeat", exclamation: "exclaim", proclamation: "proclaim", revelation: "reveal", curiosity: "curious", generosity: "generous", maintenance: "maintain", detention: "detain", retention: "retain", sustenance: "sustain" };
+// a Stage 19 word with a quiet vowel → a word of its family that lets the vowel be heard
+var SPL78_KIN = { general: "generality", original: "originality", similar: "similarity", popular: "popularity", familiar: "familiarity", normal: "normality", formal: "formality", mental: "mentality", personal: "personality" };
+// a Stage 23 word → the word it gets mixed up with (the two never sound the same, so the said word can be told)
+var SPL78_PAIR = { loose: "lose", lose: "loose", quiet: "quite", quite: "quiet", angel: "angle", angle: "angel", later: "latter", latter: "later", dairy: "diary", diary: "dairy", cloth: "clothe", clothe: "cloth",
+advice: "advise", advise: "advice", device: "devise", devise: "device", moral: "morale", morale: "moral", human: "humane", humane: "human", envelop: "envelope", envelope: "envelop", breath: "breathe", personnel: "personal",
+adapt: "adopt", adopt: "adapt", college: "collage", collage: "college", recent: "resent", resent: "recent", costume: "custom", custom: "costume", finally: "finely", finely: "finally", prophecy: "prophesy", prophesy: "prophecy", conscience: "conscious" };
+// The stages join the path's own list (once, and only after Stages 8–16). A marked word's two parts go where SPELL56 keeps
+// them, so splParts answers it the same way: read from the marks, never guessed. Every word and answer of Stages 1–16 is as it was.
+(function () {
+if (typeof SPL_STAGES === "undefined" || typeof SPL56_SPLIT === "undefined" || !SPL_STAGES.some(function (s) { return s.n === 16; }) || SPL_STAGES.some(function (s) { return s.n >= 17; })) return;
+SPL78_STAGES.forEach(function (st) {
+SPL_STAGES.push({ n: st.n, label: st.label, groups: st.groups.map(function (g) {
+return [g[0], g[1], g[2].split(" ").map(function (t) {
+var p = t.split("+"), w = p.join("");
+if (p.length === 2) SPL56_SPLIT[w] = { base: p[0], end: p[1] };
+return w;
+}).join(" ")];
+}) });
+});
+})();
+// SPELLWORDS78_END
+// The registry row: the same record once more, its number moved up and its words about itself brought up to date. The stages
+// and the cards come from SPL_STAGES, which now holds all twenty-four; every card of Stages 1–16 keeps its name, group, stage and order.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.spelling_path){ const _spl78Was=STARTER_UNITS.spelling_path;
+  STARTER_UNITS.spelling_path=()=>{ const u=_spl78Was(); if(!u||!(u.stages||[]).some(s=>s.n===24)) return u;
+    u.starterVer=3;   // 3 = the 7th–8th grade spelling, Stages 17–24 (＋ Add the new stages)
+    u.desc="Spelling for 3rd to 8th grade, no book needed. The word is said out loud and the kid spells it, four new words at a time. Stages 1 to 7 (3rd and 4th grade): adding s, es, ed and ing; drop the e; double the last letter; change y to i; beginnings and endings; tricky letter teams; hard words. Stage 8 catches up plurals that change (leaves, heroes, children), joined words and apostrophes. Stages 9 to 16 (5th and 6th grade): more beginnings; able, ible and ous; the ion ending; doubling in longer words; words in the same family (sign, signal); ant, ent, ary and ory; Greek and Latin word parts; harder words. Stages 17 to 24 (7th and 8th grade): beginnings that blend in (account, collapse); endings that sound alike (official, essential); letters that change in the family (receive, reception); more Greek word parts; more Latin roots; words from French (chef, antique, ballet); words that get mixed up (loose, lose); the hardest words. It uses the app\u2019s Spelling deck, the same one the Word Families Path fills, so a kid\u2019s spelling stays one list and a word they already have is never added twice.";
+    return u; }; }
+// SPELL78_END
 // Per-deck flip style (shared): "desc" (name+pic → description) or "name" (pic → name).
 function unitSetFlipFace(unitId,deckKey,mode){
   if(!momHere()) return;

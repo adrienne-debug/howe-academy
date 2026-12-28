@@ -3136,6 +3136,35 @@ right after `// SPELLPATH_END` and touches no line of SPELLPATH. Nothing in it w
 - **Still left out**: words that sound alike (their / there, who's / whose, principal / principle); the card only says the word.
 - Suggested places for the grade table: 5th grade → Stage 8, 6th grade → Stage 12. Not done: Burris / DeWalt copy.
 
+## SPELL78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build (done "the same way" 3rd–4th and 5th–6th
+were), piece 7 "Spelling: new stages on the Spelling Path; hard and confused words, words from Greek, Latin and French".
+Test `test_spell78.js`; fixture `test_fixtures/spell78_out.js` (`out` for index.html, `nb` for notebooks.js; controlChain
+"2026-12-28p"; `spell56_out.js` takes it out first, and `test_spell56.js` reads both files through it). The block sits right
+after `// SPELL56_END` and touches no line of SPELLPATH or SPELL56. Nothing in it writes.
+
+- **Stages 17–24 on the same unit** (`spelling_path`, starterVer 2 → 3) and the same **Spelling** deck: 374 words. A child
+  on the path keeps their place and every card. A family's saved copy gets the stages by Mom's ＋ Add the new stages
+  (STARTERUP). 17 Beginnings that blend in (ad + count = account) · 18 Endings that sound alike (cial / tial, cious / tious,
+  ize / ise / yze, cede / ceed / sede, keep the e in noticeable) · 19 Letters that change in the family (receive, reception) ·
+  20 More Greek word parts · 21 More Latin roots · 22 Words from French · 23 Words that get mixed up · 24 Hardest words.
+  Order: Common Core L.7.2b, L.8.2c (with L.7.4b / L.8.4b); Words Their Way's advanced derivational relations sorts 38–61
+  (Latin and Greek word parts 3–4, predictable changes in roots, prefix assimilation, words from French, Greek spellings).
+- **SPELLWORDS78** (inside the block; the same text in notebooks.js NB_SPELL78): `SPL78_STAGES` rows in the SPELLWORDS56
+  form; the only built kind is `add2` (`bio+logy`, `notice+able`), whose parts go into SPELL56's own `SPL56_SPLIT`, so the
+  wrapped `splParts` answers them with no new code. The loader runs only when Stage 16 is there and Stage 17 is not.
+  `SPL78_FROM` = a Stage 19 word → the word it comes from; `SPL78_KIN` = a Stage 19 "ity" word → the family word that lets
+  the vowel be heard; `SPL78_PAIR` = a Stage 23 word → the word it gets mixed up with (all three are for the grown-up's page).
+- **Stage 23 holds only pairs that sound different** when said clearly (loose / lose, advice / advise, college / collage),
+  both words in one group so they are learned side by side. Words that sound the SAME (their / there, principal / principle,
+  affect / effect, accept / except, descent / dissent) are still left out: the card only says the word. The test keeps a
+  list of them. Every word is 12 letters at most (`SPELL_WORD_MAX`), which keeps pronunciation and conscientious out.
+- **The record** is wrapped once more (starterVer 3, new description). No `gradeStart` (the 7th–8th notebook thread owns
+  that table; suggested 7th → Stage 17, 8th → Stage 21), no `flowAfter`, no hook-up row, no kid named.
+- Not done: grade starts / one-tap / feed rows and the 🔁 list's "7-8" row for Spelling (MISSBACK `MB_ON`), both with the
+  7th–8th notebook thread; sound-alike words; Burris / DeWalt copy.
+
 ## SCISTART
 
 🌱 Science Starters (index.html, right after CLOCKPATH_END; Andrew's "go on all" 2026-12-23 on the 1st–2nd readiness list).
