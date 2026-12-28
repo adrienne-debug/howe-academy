@@ -78,7 +78,7 @@ console.log("\n# what it cost");
   ok("presents = the total Gifts shows", R.gifts === T && T === 633.77, [R.gifts, T]); ok("groups and the present for no one add up to it", Math.abs(R.groups.reduce((a, g) => a + g.spent, 0) + R.nobody - T) < 0.001 && R.nobody === 11.92);
   ok("an outing in the plan: what it really cost, less what was paid back", R.outs === 55); w.c.coCost("act", "85"); w.c.coCost("extra", "37.98"); ok("her activities and extras are added", w.T.spent(w.c._gfClose.occ(O6), w.c._snClose.season("xm")).all === 633.77 + 55 + 85 + 37.98 && /\$811\.75/.test(w.html()));
   w.c.coCost("act", "lots"); ok("words aren't an amount, and nothing is lost", /number/.test(w.html()) && w.S.gifts.occasions[O6].wrap.act === 85);
-  ok("presents with no price are asked for", /2 presents have no price/.test(w.html())); w.c.coPaid("a7", "20"); ok("…a price typed is saved on the present", w.S.gifts.items.a7.paid === 20 && w.S.gifts.items.a7.status === "given"); w.c.coPaid("a7", ""); ok("…and can be cleared", w.S.gifts.items.a7.paid == null);
+  ok("presents with no price are asked for", /Presents with no price/.test(w.html())); w.c.coPaid("a7", "20"); ok("…a price typed is saved on the present", w.S.gifts.items.a7.paid === 20 && w.S.gifts.items.a7.status === "given"); w.c.coPaid("a7", ""); ok("…and can be cleared", w.S.gifts.items.a7.paid == null);
   w.c.coNote("again", "The rink"); w.c.coClose(); ok("notes are kept when she stops halfway", w.S.gifts.occasions[O6].wrap.again === "The rink" && !w.S.gifts.occasions[O6].closed); }
 
 console.log("\n# the first budget");

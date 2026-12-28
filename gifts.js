@@ -1362,7 +1362,7 @@ function clSecs(o){const S=secsOf(o);if(!S.length)return null;const r={};S.forEa
 function clMom(){return giveMom()&&!kidsDev();}
 function clCard(o){
   if(!clMom())return "";
-  if(!window.coCard){clLoad();return "";}
+  if(!window.coCard){if(o.closed||o.from||(isIso(o.date)&&o.date<today()))clLoad();return "";}   // fetched only once there is something for it to show
   try{return window.coCard({oid:o.id});}catch(e){try{console.error("closeout",e);}catch(x){}return "";}
 }
 function clLoad(){

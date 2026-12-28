@@ -2837,8 +2837,12 @@ function clOk(){try{return !kidsDev()&&typeof momHere==="function"&&!!momHere()&
 function clCard(s){
   if(!clOk())return "";
   if(gtOk()&&typeof window._gfClose==="undefined"){try{if(typeof giftsLoad==="function")giftsLoad();}catch(e){}}   // its gifts, for what was spent
-  if(!window.coCard){clLoad();return "";}
+  if(!window.coCard){if(clNeeds(s))clLoad();return "";}
   try{return window.coCard({sid:s.id});}catch(e){try{console.error("closeout",e);}catch(x){}return "";}
+}
+function clNeeds(s){   // the file is fetched only once there is something for it to show
+  const t=today(),d=isIso(s.end)?s.end:s.start,g=window._gfClose;if(s.closed||s.from||(isIso(d)&&d<t))return true;
+  return !!g&&g.occs().some(o=>o.season===s.id||(isIso(o.date)&&o.date<t&&isIso(s.start)&&isIso(s.end)&&s.start<=o.date&&o.date<=s.end));
 }
 function clLoad(){
   if(window.coCard||clLoading)return;clLoading=true;
