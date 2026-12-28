@@ -2004,6 +2004,38 @@ in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
   only ever leads to a question for Mom.
 - To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.
 
+## NBTRAIL and NBDESIGN
+
+(New blocks, 2026-12-28.) Adrienne: "Why do the ready-made notebooks look nothing as good as like my kids' notebooks?"; "I would like it
+to feel like each notebook is custom made for a child and made special"; styles first ("Those names work"); "having 3 options was better
+than the 2 options"; the examples should match what was picked. Tests `test_nb_trail.js`, `test_nb_design.js`, `test_nb_ink.js`; take-out fixture
+`test_fixtures/nb_trail_out.js` (`.nb` for notebooks.js, `.out` for index.html on the control chain).
+
+- **notebooks.js NBTRAIL** (after LOOKBACK, plus one line in the module's return): a ready-made notebook (📚 1st to 8th, the Pre-K / K looks) wears
+  a page design when `ctx.nbDesign = { design, fav, color, full, buddy, look }` asks for it. No `nbDesign`, a design or favorite it does not have, or a
+  child's own notebook = byte for byte as before. It takes the finished daily page apart into its boxes and lays them out again: nothing is
+  dropped, and a day that needs more room takes the front and back of one sheet.
+- **Designs** (`TRL_SKIN` and Trail itself): trail, storybook, scrapbook, board, comic, journal, newspaper. All lay out the same boxes, so a new one is
+  only its background, its top and its CSS. `TRL_SHELF` says which three go with each style.
+- **Three looks** by grade (`trlLooks`, `TRL_SHELVES`): little (Pre-K to 2nd), big (3rd to 6th), teen (7th up, designs of its own in `TRL_TEEN`). A child near a
+  line can take the next one. The look never changes the level of the work.
+- **Every other page** (`trlDressAll`, dress.css in `trlDressCss`): the week, calendar, reading, practice, brain break, unit pages get the design's paper, title
+  strip and picture by themselves, words untouched; `trlLone` does it for one unit page printed alone. The week opens with a title page (`trlCover`).
+- **Light to print** (Adrienne 2026-12-28: "it would be really dark for a printer to print, I would think"): `d.lt` is on unless Mom turned on 🎨 Deep color
+  (`full: true`, offered only where `trlDeep` says it changes something). No dark fill as wide as the page. `test_nb_ink.js` measures every page in a browser:
+  100 = a page solid in one ink; limits 30 for a title page, 26 for any other, 18 for a week. Run it with a browser after any change to a sheet, strip or cover.
+- **Room to work** (`trlFill`): a weekly page that leaves space at its end gets squared or ruled room and one "If you have time" ask, in `.trm`; it hides itself
+  when under 130px is left, and a page that already grows a box, or has first fill's `ff-slot`, is left alone.
+- **Favorites** (`TRL_FAVS`, 16): the picture (young) and the band (4th grade and up), the names of the stops for both ages, the words the story
+  problems use. Everything is drawn here; no company's characters.
+- **⏱ Short practice** pages wear the design too, with nothing added. **📎 Prong margin**: `trlProng` counts fronts and backs again.
+- **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
+  svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
+- **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
+  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  plain looks are put away; "Use a plain look" brings them back.
+- "Same as another kid…" does not copy the design: it was made for one child.
+
 ## ONEGRADE
 **One grade for the whole app** (Adrienne 2026-12-27: "if the app already has the information once, they shouldn't need to do it again").
 - A child on a notebook called "(4th …)" with no saved grade had none anywhere: the reading check and the starting-place checks began at the bottom, the
