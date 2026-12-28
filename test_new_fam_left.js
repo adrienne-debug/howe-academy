@@ -122,6 +122,9 @@ const DOOR = 'JSON.stringify(_rlwCurrDoor("📚 test added",[{kid:"' + kid + '",
     ok("E premise: subjects on the list, no plan week, no week built", W.A.fn("_maxPlanWeek")() === 0 && W.A.fn("_activeWeekEmpty")() === true && W.A.fn("nflNoWeek")() === true && !Object.keys(W.db.get("week1/tasks") || {}).length);
     W.A.run("nflNoWeek=function(){ return false; }");
     W.A.run(DOOR); await W.flush(20000);
+    ok("E: even then, no other device is blamed when no other device is there (the one set-up's own rule, 2026-12-28)", !(W.A.get("__toasts") || []).some(t => /^Another device/.test(t)), W.A.get("__toasts"));
+    W.A.run("_rlwFire=wvFire0; 0");
+    W.A.run(DOOR); await W.flush(20000);
     ok("E before: the door waits for a week that is not there and then blames another device", (W.A.get("__toasts") || []).some(t => /^Another device is updating the schedule/.test(t)), W.A.get("__toasts"));
   }
   {   // now
@@ -142,7 +145,7 @@ const DOOR = 'JSON.stringify(_rlwCurrDoor("📚 test added",[{kid:"' + kid + '",
     ok("E going: the door answers what the old door answers, and no 'another device' word", got === true && !(W.A.get("__toasts") || []).some(t => /Another device/.test(t)), [got, W.A.get("__toasts")]);
   }
   // ── F ──
-  const FXO = require("./test_fixtures/new_fam_left_out.js"), OUT = FXO.out(SRC);
+  const FXO = require("./test_fixtures/new_fam_left_out.js"), OUT = FXO.out(require("./test_fixtures/home_first_out.js").out(SRC));   // a later block asks one of these too
   ok("F: the fixture takes the block and its four lines out, is steady, and is in the control chain", !/NEWFAMLEFT|nfl[A-Z]|NFL_/.test(OUT) && FXO.out(OUT) === OUT && OUT.indexOf("(PLAN_scores_page_2026-11-03.md).</div>'") > 0 && require("./test_fixtures/control_chain.js").files().indexOf("new_fam_left_out.js") >= 0);
   ok("F: no 🔀 in index.html", SRC.indexOf("\u{1F500}") < 0);
   console.log("\n" + pass + " passed, " + fail + " failed");

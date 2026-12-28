@@ -1,6 +1,6 @@
 // ✍️ ELROOM — Ellis's daily page gives its spare room to the writing lines (2026-12-28).
 // Runs the REAL notebooks.js against a baseline = this tree with the block taken out. Run: node test_el_room.js
-const fs = require("fs"), path = require("path"), src = fs.readFileSync(__dirname + "/notebooks.js", "utf8"), OLD = require("./test_fixtures/el_room_out.js").nb(src);
+const fs = require("fs"), path = require("path"), src = require("./test_fixtures/el_plain_out.js").nb(fs.readFileSync(__dirname + "/notebooks.js", "utf8")), OLD = require("./test_fixtures/el_room_out.js").nb(src);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const load = (s) => { const w = { haNbTypeOf: () => "" }; new Function("window", "document", s)(w, undefined); return w.HoweNotebooks; };
@@ -29,7 +29,8 @@ const lines = (p) => [...p.matchAll(/<div class="write-line" style="([^"]*)"/g)]
   const n = [o.banks ? "question banks" : "built-in questions", o.box ? "look back box" : "no box"].join(", ");
   const a = NB.generate("ellis", ctx(3, 9, o)), b = NB0.generate("ellis", ctx(3, 9, o)), P = pages(a.student), Q = pages(b.student);
   ok(n + ": five daily pages, each with its three lines growing from their old size", P.length === 5 && P.every((p) => lines(p).length === 3 && lines(p).every((s) => /flex:1 1 0/.test(s)) && /min-height:22px/.test(lines(p)[0]) && lines(p).slice(1).every((s) => /min-height:14px/.test(s))), P.map(lines)[0]);
-  ok(n + ": whole ruled lines only", P.every((p) => lines(p).every((s) => /repeat round/.test(s) && /border-bottom:0/.test(s))));
+  // the 📄 PDF maker (html2canvas) can't draw a background that stretches to fit: on paper the lines went missing (2026-12-28), so they are real borders
+  ok(n + ": real ruled lines, five at most, none drawn as a background", P.every((p) => lines(p).every((s) => /background:none/.test(s) && /overflow:hidden/.test(s) && !/gradient/.test(s)) && p.split('<div style="flex:1 1 24px;width:100%;min-height:0;border-bottom:1px solid ').length === 16));
   ok(n + ": the word card and the debrief take the room, the debrief with a limit", P.every((p) => /class="card card-word" style="flex:1 1 auto;/.test(p) && /flex:1 0 auto;max-height:190px;">\s*<div style="display:flex;flex-direction:column;">\s*<div class="sec-label sec-red">🧠 Mission Debrief/.test(p)));
   ok(n + ": every word on every page, and the grown-up's copy, is the same", words(a.student) === words(b.student) && a.parent === b.parent);
   ok(n + ": div tags balance as they did", P.every((p, i) => bal(p) === bal(Q[i])) && bal(a.student) === bal(b.student));
