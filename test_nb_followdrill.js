@@ -190,7 +190,7 @@ console.log("\nd. Number of the Day: at most one decade past the drill front");
   ok(J(slots(N.juPlanPreview(on({ masteryItems: ahead, numberCursor: { week: 11, from: 15, adv: 5, fd: { nx: 20 } } }, dk)), "numbers")) === J(["20", "24", "25", "26", "27"]) && J(rb.numberCursor.fd.owe) === J(["21", "22", "23"]),
     "numbers passed off ahead of the notebook are stepped over too (and owed a look back)", J(rb.numberCursor));
   const rb2 = N.generate(preK, on({ weekNum: "week13", masteryItems: ahead, numberCursor: rb.numberCursor }, dk));
-  ok(/Look Back ⭐ · 21/.test(rb2.student) && J(rb2.numberCursor.fd.owe) === J(["22", "23"]), "…and 21 looks back the next week", J(rb2.numberCursor));
+  ok(/data-num="21">Look Back ⭐</.test(rb2.student) && J(rb2.numberCursor.fd.owe) === J(["22", "23"]), "…and 21 looks back the next week", J(rb2.numberCursor));
 }
 
 console.log("\nMom's day-by-day picks still win");

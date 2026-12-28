@@ -23,6 +23,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const A = "  // NB_PICVOCAB_START", B = "  // NB_PICVOCAB_END\n\n";
   if (s.indexOf(A) < 0) return s;
   const a = once(s, A, "NB_PICVOCAB_START"), b = once(s, B, "NB_PICVOCAB_END");
