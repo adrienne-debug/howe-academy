@@ -3118,7 +3118,7 @@ index.html `LINEFUNC` (right before `RATIOPATH_START`), notebooks.js `NB_LINEFUN
   stay unique; the grid shows only the axis numbers, x, y and the letters.
 - **Pictures** `LFPDRAW` (the same text in both files): `lfpGridSvg(lo, hi, lines, pts, w)` draws each line `[m, b, color]`
   from edge to edge of the grid (`lfpSeg`; m `"v"` = the up-and-down line x = b) and each lettered dot; `lfpTable` an x/y table.
-- **On the record**: family "numbers", familyOrder 9 (last); flowAfter = the algebra unit in front of it, stage 10, "most"
+- **On the record**: family "numbers", familyOrder 9 (last); flowAfter = the algebra unit in front of it, stage 17 (its last, since the 7th–8th combine; it was 10), "most"
   (written as joined words: that unit's test allows its id on its own record only). When that unit gets its 7th grade stages,
   move this step to its last stage (a `G56_FLOW`-style row in the 7th–8th grade starts block). gradeStart `"8"` → stage 1.
   No hook-up row (no Howe child is in 8th grade).

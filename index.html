@@ -73245,7 +73245,7 @@ if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[FRA_ID]){ const _f56Was=STA
 // test_lines_functions.js holds the two together) for the weekly "Lines and functions" page, which prints only when the child
 // has this path's cards. Registers itself here, so the registry's own lines are untouched. On the record: family (its family
 // on the Units tab and its row on the setup survey), flowAfter (the 🧭 unit path starts it at stage 1 once the algebra unit in
-// front of it has its last 6th grade stage mostly passed; that unit is named by joined words, since its own test allows its id
+// front of it has its last stage (17) mostly passed; that unit is named by joined words, since its own test allows its id
 // on its own record only) and gradeStart for 8th grade (the grade starts table wins when it has a row). The drill has two lines
 // of its own (the card's picture, and the answer-card line). No child of the Howes is in 8th grade, so there is no hook-up
 // row. Nothing in this block writes anything: ＋ Add and the stage form do. More: NOTES_app_blocks.md § LINEFUNC.
@@ -73493,7 +73493,7 @@ function _lfpDecks(){ const mk=key=>({ key, mode:"flip", introCap:2, groupBy:"fa
   return [D[LFP_LINE],D[LFP_FUN],D[LFP_EQ]]; }
 function lfpRecord(){ return { id:LFP_ID, starter:LFP_ID, starterVer:1,
   title:"Lines and Functions Path", emoji:"\u{1F4C8}", nbInsert:false, family:"numbers", familyOrder:9,   // drills; the notebooks' Lines and functions page prints the kinds of question this path has reached. familyOrder: it is the family's last step
-  flowAfter:{unit:["before","algebra"].join("_"),stage:10,level:"most"},   // 🧭 unit path: starts at stage 1 once the algebra unit in front of it has "Rules, tables and graphs" mostly passed (a child placed past it is left alone). The name is joined here because that unit's own test allows its id on its own record only
+  flowAfter:{unit:["before","algebra"].join("_"),stage:17,level:"most"},   // 🧭 unit path: starts at stage 1 once the algebra unit in front of it has its last stage, "Numbers that never end" (Stage 17), mostly passed (a child placed past it is left alone); it was Stage 10 until that unit's 7th–8th stages came in with the 7th–8th combine, 2026-12-28. The name is joined here because that unit's own test allows its id on its own record only
   gradeStart:{ "8":{stage:1,what:"steady change and slope"} },   // for the setup survey; the grade starts table wins when it has a row
   desc:"Lines, functions and longer equations for 8th grade, the last step before a first algebra course. Steady change and slope first: from a table, from a graph, from two points. Then y = mx + b: reading the slope and the y-intercept, graphing a line and writing its equation from a graph, two points or a story. Then what a function is, and telling a straight-line function from a curved one. Then longer equations, with the letter on both sides and parentheses, equations with no solution or with every number as a solution, and two equations at once. Two new cards at a time: the card shows a question, the child works it out on paper and says the answer, then flips to check. The notebook\u2019s Lines and functions page has the child find slopes, graph lines on a grid, tell functions apart and solve equations with room for the work, only of the kinds this path has reached. It follows on from the Before Algebra Path: start that one first.",
   stages:LFP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
