@@ -52397,7 +52397,7 @@ function _calDadChoresFor(iso){
   try{
     if(typeof dcAll!=="function") return [];
     const dn=_CAL_DN[new Date(iso+"T12:00:00").getDay()]; const all=dcAll()||{};
-    return Object.keys(all).filter(function(id){ const c=all[id]; return c&&_calCadDueOn(/*GSKIP*/(iso!==_todayStr()&&c.sk)||/*GSKIP_*/c.cad||"daily",dn,iso); })
+    return Object.keys(all).filter(function(id){ const c=all[id]; return c&&_calCadDueOn(/*GSKIP*/(c.sk&&iso!==_todayStr()&&c.sk)||/*GSKIP_*/c.cad||"daily",dn,iso); })
       .sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); })
       .map(function(id){ const c=all[id]; const sl=(typeof mcSlotOf==="function")?mcSlotOf(c):""; return {id:id,label:c.label||"Chore",slot:sl,done:(typeof dcDoneOn==="function")&&dcDoneOn(iso,id)}; });
   }catch(e){ return []; }
