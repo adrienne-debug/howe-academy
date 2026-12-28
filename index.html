@@ -58190,6 +58190,7 @@ function nbDesClean(v,kid){
   if(look!==nbDesCan(kid)) o.look=look;
   if(v.color&&nbDesHues(look)[v.color]&&v.color!==f.color) o.color=v.color;
   if(v.full) o.full=true;
+  if(v.art==="soft"&&look==="little"&&T.soft&&T.soft[f.key]) o.art="soft";
   if(look==="little"&&b&&b!==f.buddy) o.buddy=b;
   return o;
 }
@@ -58238,6 +58239,7 @@ function nbDesTap(k,x){
   else if(k==="step") d.step=x;
   else if(k==="color") d.color=x;
   else if(k==="full") d.full=!d.full;
+  else if(k==="art") d.art=x;
   else if(k==="side") d.side=x;
   if(d.step===was) keepScroll("#nbdes-box",nbDesDraw); else nbDesDraw();
 }
@@ -58274,7 +58276,7 @@ function nbDesDraw(){
     const every=["trail"].concat(Object.keys(T.designs)).filter(k=>Object.keys(SH).some(x=>SH[x].indexOf(k)>=0)), L=d.more?every:(SH[d.style]||SH[f.styles[0]]), n=wide?3:2, cw=Math.floor((W-(n-1)*10)/n), pw=Math.min(cw-22,260);
     title="Pick "+name+"’s page"; sub="These are "+name+"’s own pages for the next notebook, with "+esc(f.label.toLowerCase())+".";
     h='<div style="display:grid;grid-template-columns:repeat('+n+',1fr);gap:10px;margin-top:12px">'+L.map(k=>card("design",k,d.design===k,nbDesFrame("nbdes-f-"+k,pw),esc(nbDesLabel(k)))).join("")+'</div>';
-    docs=L.map(k=>["nbdes-f-"+k,{look:look,design:k,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy},""]);
+    docs=L.map(k=>["nbdes-f-"+k,{look:look,design:k,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy,art:d.art},""]);
     foot=link("step",2,"◀ Favorites")+(d.more?"":link("more","","See all "+every.length+" designs"));
   }else if(f){
     const pw=wide?Math.min(420,W-330):Math.min(W-8,360), cur=d.color||f.color, saved=JSON.stringify(nbDesClean(nbDesignOf(d.kid),d.kid))===JSON.stringify(nbDesClean(d,d.kid)), HU=nbDesHues(look);
@@ -58282,11 +58284,11 @@ function nbDesDraw(){
     const lab=t=>'<div style="font-size:13px;font-weight:800;color:#1f2937;margin:16px 0 6px">'+t+'</div>';
     const dots=Object.keys(HU).map(c=>'<button onclick="nbDesTap(\'color\',\''+c+'\')" aria-pressed="'+(cur===c?'true':'false')+'" aria-label="'+(NBDES_COLORS[c]||c)+'" title="'+(NBDES_COLORS[c]||c)+'" style="width:44px;height:44px;border-radius:50%;border:'+(cur===c?'4px solid #1f2937':'2px solid #fff')+';box-shadow:0 0 0 1.5px var(--border);background:'+HU[c][1]+';cursor:pointer;padding:0"></button>').join("");
     h='<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:flex-start"><div style="flex:0 0 auto;margin:0 auto">'+nbDesFrame("nbdes-big",pw)+'<div id="nbdes-side" style="text-align:center;margin-top:8px"></div></div>'+
-      '<div style="flex:1 1 260px;min-width:0">'+lab("Color")+'<div style="display:flex;gap:9px;flex-wrap:wrap">'+dots+'</div>'+
+      '<div style="flex:1 1 260px;min-width:0">'+(look==="little"&&T.soft&&T.soft[d.fav]?lab("The picture")+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+[["","Playful"],["soft","Watercolor"]].map(function(a){ const on=(d.art||"")===a[0]; return '<button onclick="nbDesTap(\'art\',\''+a[0]+'\')" aria-pressed="'+(on?'true':'false')+'" style="'+NBDES_BTN+'flex:1 1 110px;border:'+(on?'2.5px solid #ea580c':'1.5px solid var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';color:#1f2937">'+(on?'✓ ':'')+a[1]+'</button>'; }).join("")+'</div>':'')+lab("Color")+'<div style="display:flex;gap:9px;flex-wrap:wrap">'+dots+'</div>'+
       (T.deep(look,d.design)?lab("Paper")+'<button onclick="nbDesTap(\'full\')" role="switch" aria-checked="'+(d.full?'true':'false')+'" style="'+NBDES_BTN+'border:'+(d.full?'2.5px solid #16a34a':'1.5px solid var(--border)')+';background:'+(d.full?'#f0fdf4':'#fff')+';color:#1f2937">'+(d.full?'✓ ':'')+'🎨 Deep color</button><div style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:5px">'+(d.full?'Deep color fills the title page and the top of the pages. It can take three times the ink.':'These pages are light on ink. Turn this on to fill the title page and the top of the pages with deep color.')+'</div>':'')+
       (look!=="little"?'':lab("The buddy on the page")+'<input id="nbdes-buddy" type="text" maxlength="14" value="'+esc(d.buddy||f.buddy)+'" onchange="nbDesBuddy(this.value)" aria-label="The buddy’s name" style="width:180px;max-width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1.5px solid var(--border);font-size:16px;font-family:\'DM Sans\',sans-serif">')+
       lab("Change")+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+link("step",3,"The page")+link("step",2,"The favorite")+link("step",1,LOOKS.list.length>1?"The look and style":"The style")+'</div></div></div>';
-    docs=[["nbdes-big",{look:look,design:d.design,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy},d.side]];
+    docs=[["nbdes-big",{look:look,design:d.design,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy,art:d.art},d.side]];
     foot='<span style="flex:1 1 200px;font-size:12px;color:var(--muted);line-height:1.45">'+(saved?'This is the one '+name+' has now.':((typeof nbReadyFoot==="function"&&nbReadyFoot(d.kid))||'It starts with the next notebook you print or send. Nothing already printed changes.'))+'</span>'+
       '<button id="nbdes-use" onclick="'+'nbDesUse()'+'" style="'+NBDES_BTN+'border:none;background:#ea580c;color:#fff">'+(saved?'Done':'Use this notebook')+'</button>';
   }else{ d.step=1; return nbDesDraw(); }
@@ -58298,8 +58300,8 @@ function nbDesDraw(){
     '<div id="nbdes-box" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px">'+h+'</div>'+
     '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--border)">'+foot+'</div></div>';
   // the pages are built one after another, after the screen is drawn, so a tap answers at once
-  const at=d, sig=d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side;
-  const nowSig=()=>nbDes===at&&(d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side)===sig;
+  const at=d, sig=d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+(d.art||"")+"|"+(d.buddy||"")+"|"+d.side;
+  const nowSig=()=>nbDes===at&&(d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+(d.art||"")+"|"+(d.buddy||"")+"|"+d.side)===sig;
   const next=i=>{ if(i>=docs.length||!nowSig()) return; const x=docs[i], P=nbDesPages(d.kid,x[1]), fr=document.getElementById(x[0]);
     if(fr){ if(P.length) fr.srcdoc=nbDesSide(P,x[2]); else fr.parentNode.innerHTML='<span style="display:block;padding:14px 10px;font-size:12px;color:#57534e;line-height:1.5">The page can’t be shown right now. You can still pick it.</span>'; }
     const sd=document.getElementById("nbdes-side"), S=[["","Front"]].concat(P[1]?[["back","Back"]]:[],P.title?[["title","Title page"]]:[]);
