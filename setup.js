@@ -649,7 +649,7 @@ function wvSaveLife(){ if(!_wv.wk) return; const w=wvWk(), sd=rulesData.schoolDa
 function wvSaveTeach(){ const L=wvBzLive().filter(function(b){ return b.mom&&!b.act&&b.can&&String(b.teach||"").trim()&&!wvBzAfter(b); }); if(!L.length) return 0; const by={};
   L.forEach(function(b){ const nm=String(b.teach).trim(), key=nm.toLowerCase(), h=by[key]=by[key]||{name:nm,days:{},kids:{}}; b.days.forEach(function(d){ h.days[WV_FULL[d].toLowerCase()]={start:b.s,end:b.e}; }); wvKids().forEach(function(k){ if(b.kids.indexOf(k)<0) h.kids[k]=1; }); });
   let n=0; Object.values(by).forEach(function(h){ const help={}; Object.keys(h.kids).forEach(function(k){ const S=(currData.subjects||{})[k]||{}; Object.keys(S).forEach(function(sk){ if(S[sk]&&S[sk].mom==="required"&&!S[sk].paused){ if(!help[k]) help[k]={}; help[k][sk]=true; } }); }); if(!Object.keys(help).length) return;
-    const id="h"+Date.now().toString(36)+n, rec={name:h.name,icon:"\u{1F64B}",pick:false,createdAt:Date.now(),days:h.days,help:help}; helpersData[id]=rec; db.ref("config/helpers/"+id).set(rec); n++; });
+    const id="h"+Date.now().toString(36)+n, rec={name:h.name,icon:"\u{1F64B}",pick:false,cover:true,createdAt:Date.now(),days:h.days,help:help}; helpersData[id]=rec; db.ref("config/helpers/"+id).set(rec); n++; });
   if(n&&!pageOn("helpers")){ PAGES.helpers=true; db.ref("settings/pages/helpers").set(true); } return n; }
 // WVLIFE_END
 // ── curriculum: family classes ──
