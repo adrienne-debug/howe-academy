@@ -170,7 +170,7 @@ ok("helper cards (picked + Mom-sent) at their card times", at("card", "l_read") 
 ok("sorted by the clock, any-time last", items.map(x => x.m == null ? 1e9 : x.m).every((v, i, a) => !i || a[i - 1] <= v));
 sched = H.dadSchedHTML("wednesday");
 ok("🗓 My schedule today draws time headers in order, ANY TIME last", sched.indexOf("My schedule today") >= 0 && sched.indexOf("7:00 AM") < sched.indexOf("10:00 AM") && sched.indexOf("10:00 AM") < sched.indexOf("ANY TIME"), txt(sched).slice(0, 300));
-ok("empty day → a plain hint", helpers({}).dadSchedHTML("wednesday").includes("Nothing on the clock yet"));
+ok("empty day → a plain hint", helpers({}).dadSchedHTML("wednesday").includes("Nothing on the clock today"));
 ok("Dad's Day draws it under the helper card", /helperDadCardHTML\(\); \}catch\(e\)\{\}[^\n]*\n\s*try\{ h\+=dadSchedHTML\(dn\); \}/.test(sliceFrom(src, "renderDadsDay")));
 { // laundryAdd: his loads are his; Mom's write is unchanged
   const run = (text, by) => { const data = {}, w = []; const f = new Function("laundryData", "document", "HA_LS", "db", "renderMomsPlan", "_lbWrite", sliceFrom(text, "laundryAdd") + "; return laundryAdd;")(data, { getElementById: id => id === "laundry-label" ? { value: "Towels" } : null }, { setItem: () => {} }, { ref: p => ({ set: v => w.push([p, v]) }) }, () => {}, () => true); f(by); return w[0] && w[0][1]; };
