@@ -1035,6 +1035,7 @@ function wvChMin(k){ const c=wvCh(); if(c.min[k]!=null) return c.min[k]; const b
 function wvChTap(f,v){ const c=wvCh(); if(c[f][v]) delete c[f][v]; else c[f][v]=1; _wv.chRows=null; wvDraw(); }
 function wvChSet(f,v){ wvCh()[f]=v; _wv.chRows=null; wvDraw(); }
 function wvChStep(i,n){ const k=wvKids()[i], c=wvCh(); c.min[k]=Math.max(5,Math.min(120,wvChMin(k)+n)); _wv.chRows=null; wvDraw(); }
+function wvPetName(k,v){ const c=wvCh(); if(!c.petn) c.petn={}; c.petn[k]=String(v).slice(0,80); _wv.chRows=null; }
 function wvChMine(w,v){ wvCh().mine[w]=String(v).slice(0,400); }
 function wvChWho(){ return wvKids().concat(wgAdults()); }
 function wvWho(w){ return esc(hhWhoName(w)); }
@@ -1046,11 +1047,10 @@ WV_VIEW.chores=function(){
   if(c.own) h+=wvP("Type each person\u2019s chores with a comma between. They start as every day. You can change any one after.")+wvChWho().map(function(w){ return svyLabel(wvWho(w))+'<div style="margin-top:6px">'+wvIn("wv-m-"+w,c.mine[w]||"","wvChMine('"+w+"',this.value)","Dishes, feed the dog")+'</div>'; }).join("");
   else { h+=svyLabel("Which rooms?")+wvChips(WV_ROOMS.map(function(r){ return wvChip(!!c.rooms[r[0]],"wvChTap('rooms','"+r[0]+"')",r[1]); }));
     if(c.rooms.bed&&ks.length>1) h+=svyLabel("Do the kids share a room?")+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+svyPill(!c.share,"wvChSet('share',false)","Each has their own",';min-height:44px')+svyPill(c.share,"wvChSet('share',true)","They share one",';min-height:44px')+'</div>';
-    h+=svyLabel("Pets")+wvChips(PET_KINDS.map(function(p){ return wvChip(!!c.pets[p[0]],"wvChTap('pets','"+p[0]+"')",p[1]+" "+esc(p[2])); }));
-    h+=svyLabel("Getting ready, morning and bedtime")+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+svyPill(c.care,"wvChSet('care',true)","Add those steps too",';min-height:44px')+svyPill(!c.care,"wvChSet('care',false)","Just chores",';min-height:44px')+'</div>'; }
+    h+=svyLabel("Pets")+wvChips(PET_KINDS.map(function(p){ return wvChip(!!c.pets[p[0]],"wvChTap('pets','"+p[0]+"')",p[1]+" "+esc(p[2])); }))+PET_KINDS.filter(function(p){ return c.pets[p[0]]; }).map(function(p){ return '<div style="margin-top:8px">'+wvIn("wv-pet-"+p[0],(c.petn||{})[p[0]]||"","wvPetName('"+p[0]+"',this.value)","Name of the "+p[3]+", if you like")+'</div>'; }).join(""); }
   if(ks.length) h+=svyLabel("Minutes of chores a day")+wvBox(ks.map(function(k,i){ const g=wvGradeKey(k); return '<div style="display:flex;align-items:center;gap:8px;min-height:46px"><div style="flex:1 1 auto;min-width:0">'+wvT(esc(cap(k))+(g?" \u00B7 "+esc(nbLvShort(g)):""))+'</div>'+wvStepBtn("wvChStep("+i+",-5)","\u2212","Less for "+cap(k))+'<b style="min-width:52px;text-align:center;font-size:13.5px;color:#1f2937">'+wvChMin(k)+' min</b>'+wvStepBtn("wvChStep("+i+",5)","+","More for "+cap(k))+'</div>'; }).join(""));
   h+=wvNote("Next you see every chore, who has it and when. Untick what you don\u2019t want.");
-  return {top:"Chores",step:"1 of 2",body:h,back:wvBtn("wvGo('plan')","Back"),go:wvBtn("wvChNext()","Next",true)};
+  return {top:"Chores",step:"1 of 3",body:h,back:wvBtn("wvGo('plan')","Back"),go:wvBtn("wvChNext()","Next",true)};
 };
 function wvStepBtn(click,t,lab){ return '<button onclick="'+click+'" aria-label="'+esc(lab)+'" style="min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid #d1d5db;background:#fff;color:#374151;'+WV_F+'font-size:18px;font-weight:800;cursor:pointer">'+t+'</button>'; }
 // run fn on a copy of the household; every write it makes is caught and folded into one → {up, out}
@@ -1065,21 +1065,23 @@ function wvSim(fn){
   return {up:up,out:out};
 }
 function wvChRun(){   // the Household page's own steps, in its own order
-  const c=wvCh(), ks=wvKids(), rows=[]; let care=0;
-  const apply=function(D,who){ (D||[]).forEach(function(r,i){ const x=c.dec[r.id]; if(!x) return; if(x.who&&x.who!==r.who) who(i,x.who); if(x.on!=null) r.on=x.on; }); };
+  const c=wvCh(), ks=wvKids(), rows=[], cares=[], extra={}, dadD=wvDad()?wvDadIs():null, ready=wvCare(); let care=0, dn=0;
+  const apply=function(D,who){ (D||[]).forEach(function(r,i){ const x=c.dec[r.id]; if(!x) return; if(x.who&&x.who!==r.who) who(i,x.who); if(x.on!=null) r.on=x.on; }); if(dadD) (D||[]).forEach(function(r){ if(r.who==="dad"&&/^wk:\d$/.test(r.cad)&&dadD.indexOf(+r.cad.slice(3))<0) r.cad="wk:"+dadD[dn++%dadD.length]; }); };
   return wvSim(function(){
     if(!hhSetupRec()) hsStart();
     if(!wcRooms().length){ hsGo("floors"); hsDraft={main:true}; hsSave(); hsDraft={main:1}; hsSave(); hsDraft=[];
       if(!c.own) WV_ROOMS.forEach(function(r){ if(!c.rooms[r[0]]) return; if(r[0]!=="bed"){ hsOptTap(r[0],1); return; } if(!ks.length) return; if(c.share||ks.length===1){ hsOptTap("bed",1); hsDraft[hsDraft.length-1].name=ks.length===1?cap(ks[0])+"\u2019s room":"Kids\u2019 room"; } else ks.forEach(function(k){ hsOptTap("bed",1); hsDraft[hsDraft.length-1].name=cap(k)+"\u2019s room"; }); });
       hsSave(); if(hsScr==="beds"){ const B=hsBeds(); B.forEach(function(r,i){ hsDraft[r[0]]=(c.share||ks.length===1)?ks.slice():[ks[i]]; }); hsSave(); } }
     if(!c.own) wcRooms().forEach(function(id){ wcGo("room:"+id); apply(wcDraft,wcSetWho); (wcDraft||[]).forEach(function(r){ rows.push({id:r.id,emoji:r.emoji,label:r.label,who:r.who,cad:r.cad,min:r.minutes,on:r.on,at:hhRoomName(id)}); }); wcSave(); });
-    ks.forEach(function(k){ wcpGo("care:"+k); if(!c.care||c.own) wcpDraft.forEach(function(r){ if(!r.saved) r.on=false; }); care+=wcpDraft.filter(function(r){ return r.on; }).length; wcpSave(); });
-    wcpGo("pets"); if(!c.own) PET_KINDS.forEach(function(p){ if(c.pets[p[0]]&&!wcpPets[p[0]]) wcpPetKind(p[0]); }); apply(wcpDraft,wcpSetWho); wcpDraft.forEach(function(r){ rows.push({id:r.id,emoji:r.emoji,label:r.label,who:r.who,cad:r.cad,min:r.minutes,on:r.on,at:"Pets",pet:true}); }); wcpSave();
+    ks.forEach(function(k){ wcpGo("care:"+k); if(!ready) wcpDraft.forEach(function(r){ if(!r.saved) r.on=false; }); else { wcpDraft.forEach(function(r){ if((c.cdec||{})[r.id]!=null) r.on=c.cdec[r.id]; });
+      ["morning","evening"].forEach(function(sl){ String((c.cown||{})[k+"|"+sl]||"").split(/[,\n]+/).map(function(t){ return t.trim().slice(0,80); }).filter(Boolean).forEach(function(t){ if(wcpOwnAdd(t.charAt(0).toUpperCase()+t.slice(1))){ const o=wcpDraft[wcpDraft.length-1]; o.slot=sl; o.typed=true; } }); }); wcpDraft.forEach(function(r){ cares.push({id:r.id,who:k,slot:r.slot,label:r.label,emoji:r.emoji,on:!!r.on,typed:!!r.typed}); }); } care+=wcpDraft.filter(function(r){ return r.on; }).length; wcpSave(); });
+    wcpGo("pets"); if(!c.own) PET_KINDS.forEach(function(p){ if(c.pets[p[0]]&&!wcpPets[p[0]]) wcpPetKind(p[0]); if(c.pets[p[0]]&&(c.petn||{})[p[0]]) wcpPetNames(p[0],c.petn[p[0]]); }); apply(wcpDraft,wcpSetWho); wcpDraft.forEach(function(r){ rows.push({id:r.id,emoji:r.emoji,label:r.label,who:r.who,cad:r.cad,min:r.minutes,on:r.on,at:"Pets",pet:true}); }); wcpSave();
     wgGo(); wgSave();
     if(c.own){ const u={}, day=_hhIsoLocal(Date.now()), seen={}; let n=0; wvChWho().forEach(function(w){ String(c.mine[w]||"").split(/[,\n]+/).map(function(s){ return s.trim().slice(0,80); }).map(function(s){ return s.charAt(0).toUpperCase()+s.slice(1); }).filter(Boolean).forEach(function(t){ const kid=wcIsKid(w), id="wt_own_"+hhSlug(t).slice(0,48)+"_"+w; if(seen[id]) return; seen[id]=1; const x=c.dec[id]||{}; const cad=x.cad||"daily"; rows.push({id:id,emoji:"\u{1F9F9}",label:t,who:w,cad:cad,min:10,on:x.on!==false,at:"",mine:true}); if(x.on===false) return;
         const area=hhGuessArea(t,"",""), b=wcBand(w); u["household/jobs/"+id]={label:t,cad:cad,slot:kid?"chores":"",pts:kid?[5,5,10,15,15][b==null?0:b]:0,who:w,src:kid?{kind:"new"}:{kind:w==="dad"?"dadChore":"momChore",id:id},source:"walkthrough "+day,area:area,floor:"",room:"any",level:1,status:"active",verdict:"",note:"",order:_hhNextOrder(w,kid?"chores":"")+(n++),ts:Date.now(),emoji:"\u{1F9F9}",minutes:10}; }); }); if(n) _hsApply(u); }
-    nfGo("limits"); nfDraft.forEach(function(r){ if(ks.indexOf(r.who)>=0){ const was=r.school||1; r.school=wvChMin(r.who); r.weekend=Math.max(r.school,Math.round(r.weekend*r.school/was/5)*5); } }); nfSave();
-    return {rows:rows,care:care};
+    nfGo("limits"); nfDraft.forEach(function(r){ if(ks.indexOf(r.who)>=0){ const was=r.school||1; r.school=wvChMin(r.who); r.weekend=Math.max(r.school,Math.round(r.weekend*r.school/was/5)*5); } else if(r.who==="dad"&&dadD){ r.school=c.dad==="eve"?20:Math.min(r.school,30); r.weekend=Math.max(r.weekend,120); } }); nfSave();
+    wvTurnSave(rows,extra);
+    return {rows:rows,care:care,cares:cares,extra:extra};
   });
 }
 function wvChNext(){ const c=wvCh(), miss=wvKids().filter(function(k){ return !wvGradeKey(k); }); if(miss.length&&!c.own){ _wv.msg="Pick a grade for "+wvList(miss.map(cap))+" first, so we can pick by age."; wvDraw(); return; }
@@ -1100,21 +1102,117 @@ WV_VIEW.chlist=function(){
   let h=svyH("Here is your list",(wvCh().own?"":"This is what fits each child\u2019s minutes. ")+"Tap a chore to untick it. Tap Move to give it to someone else.");
   who.forEach(function(w){ const mine=R.rows.map(function(r,i){ return [r,i]; }).filter(function(x){ return x[0].who===w; }); if(!mine.length) return; const kid=wvKids().indexOf(w)>=0, m=Math.round(mine.reduce(function(a,x){ return a+((x[0].on&&!x[0].pet)?day(x[0]):0); },0)), lim=kid?wvChMin(w):0;
     h+=wvBox(wvT(wvWho(w)+(kid?" \u00B7 about "+m+" of "+lim+" min a day":""))+(kid&&m>lim?wvP("That is over. The plan does what fits each day, and the rest waits its turn."):!kid&&!mine.some(function(x){ return x[0].on; })?wvP("Too big for the kids yet. Tick any you want on your list."):"")+mine.filter(function(x){ return x[0].on||!kid||_wv.more===w||_wv.open==="c"+x[1]; }).map(function(x){ const r=x[0], i=x[1], op=_wv.open==="c"+i;
-      return '<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:4px"><button onclick="wvChTick('+i+')" aria-pressed="'+(r.on?'true':'false')+'" style="flex:1 1 auto;min-width:0;min-height:44px;background:none;border:none;text-align:left;cursor:pointer;'+WV_F+'font-size:13.5px;font-weight:700;color:'+(r.on?'#1f2937':'#6b7280')+';display:flex;gap:8px;align-items:center;padding:4px 0"><span style="font-size:18px">'+(r.on?'\u2611':'\u2610')+'</span><span>'+r.emoji+' '+esc(r.label)+'<span style="display:block;font-size:11.5px;font-weight:600;color:#6b7280">'+(r.at?esc(r.at)+" \u00B7 ":"")+esc(wcpCadWord(r.cad))+' \u00B7 '+r.min+' min</span></span></button>'+wvLink("wvOpenRow('c"+i+"')",op?"Done":"Move")+'</div>'+(op?wvChips(who.map(function(p){ return wvChip(p===w,"wvChGive("+i+",'"+p+"')",wvWho(p)); }))+(r.mine?wvChips([["daily","Every day"],["wk:5","Saturdays"],["wk:0,2,4","Mon, Wed, Fri"]].map(function(z){ return wvChip(r.cad===z[0],"wvChCad("+i+",'"+z[0]+"')",z[1]); })):""):''); }).join("")+(kid&&_wv.more!==w&&mine.some(function(x){ return !x[0].on; })?wvLink("wvChMore('"+w+"')",mine.filter(function(x){ return !x[0].on; }).length+" more to add when "+esc(cap(w))+" is ready"):"")); });
-  if(R.care) h+=wvNote("\u{1FAA5} And "+R.care+" getting-ready steps, like brushing teeth and getting dressed, on their morning and bedtime lists.");
-  h+=wvNote((wvCh().own?"They all start now.":"Daily chores start now. Weekly jobs start after two weeks, so the first weeks stay light. Pet jobs don\u2019t count in the minutes.")+" Chores pay stars when they are ticked. Change any of it on the Household page.");
-  return {top:"Chores",step:"2 of 2",body:h,back:wvBtn("wvGo('chores')","Back"),go:wvBtn("wvSave()",_wv.busy?"Turning it on\u2026":"Save and turn it on",true,_wv.busy)};
+      return '<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:4px"><button onclick="wvChTick('+i+')" aria-pressed="'+(r.on?'true':'false')+'" style="flex:1 1 auto;min-width:0;min-height:44px;background:none;border:none;text-align:left;cursor:pointer;'+WV_F+'font-size:13.5px;font-weight:700;color:'+(r.on?'#1f2937':'#6b7280')+';display:flex;gap:8px;align-items:center;padding:4px 0"><span style="font-size:18px">'+(r.on?'\u2611':'\u2610')+'</span><span>'+r.emoji+' '+esc(r.label)+'<span style="display:block;font-size:11.5px;font-weight:600;color:#6b7280">'+(r.at?esc(r.at)+" \u00B7 ":"")+esc(wcpCadWord(r.cad))+' \u00B7 '+r.min+' min'+(wvTurnOf(r).length?' \u00B7 turns with '+wvList(wvTurnOf(r).map(function(k){ return esc(cap(k)); })):'')+'</span></span></button>'+wvLink("wvOpenRow('c"+i+"')",op?"Done":"Move")+'</div>'+(op?wvChips(who.map(function(p){ return wvChip(p===w,"wvChGive("+i+",'"+p+"')",wvWho(p)); }))+(wvTurnOk(r)&&r.on&&!r.pet?svyLabel("Take turns, a week each, with")+wvChips(wvKids().filter(function(k){ return k!==w; }).map(function(k){ return wvChip(wvTurnOf(r).indexOf(k)>=0,"wvTurn("+i+",'"+k+"')",esc(cap(k))); })):"")+(r.mine?wvChips([["daily","Every day"],["wk:5","Saturdays"],["wk:0,2,4","Mon, Wed, Fri"]].map(function(z){ return wvChip(r.cad===z[0],"wvChCad("+i+",'"+z[0]+"')",z[1]); })):""):''); }).join("")+(kid&&_wv.more!==w&&mine.some(function(x){ return !x[0].on; })?wvLink("wvChMore('"+w+"')",mine.filter(function(x){ return !x[0].on; }).length+" more to add when "+esc(cap(w))+" is ready"):"")); });
+  h+=wvNote((wvCh().own?"They all start now.":"Daily chores start now. Weekly jobs start after two weeks, so the first weeks stay light. Pet jobs don\u2019t count in the minutes.")+" Change any of it on the Household page.");
+  return {top:"Chores",step:"2 of 3",body:h,back:wvBtn("wvGo('chores')","Back"),go:wvBtn("wvGo('chmore')","Next",true)};
 };
 function wvSaveChores(S){
+  if(typeof rlHistReady==="function"&&!rlHistReady()&&(_wv.hw=(_wv.hw||0)+1)<60){ setTimeout(function(){ if(_wv) wvSaveChores(S); },150); return; }   // the switch needs the chore history; it is on its way (asked for when the part opened)
   const R=wvChRun(), on=R.out.rows.filter(function(r){ return r.on; }); if(!on.length&&!R.out.care){ _wv.busy=false; _wv.msg="Nothing is ticked yet."; wvDraw(); return; }
   wvKids().forEach(function(k){ if(_wv.kids[k].grade) nbSetGradeOverride(k,_wv.kids[k].grade); });
-  wvQuiet(function(){ _hsApply(R.up); }); S.lines.push(on.length+" chore"+(on.length===1?"":"s")+(R.out.care?" and "+R.out.care+" getting-ready steps":"")); wvChores=function(ok,why){ if(ok) S.lines.push("Everyone\u2019s lists are on"); else S.bad.push((why||"The lists are saved, but not on yet.")+" The Household page keeps a Finish button for you."); wvFinish(S,"chores"); };
+  wvPetNames(R.up); wvQuiet(function(){ _hsApply(R.up); }); Object.keys(R.out.extra).forEach(function(p){ const k=p.split("/").pop(); if(typeof rotationPeriod!=="undefined"&&rotationPeriod) rotationPeriod[k]=R.out.extra[p]; db.ref(p).set(R.out.extra[p]); }); S.lines.push(on.length+" chore"+(on.length===1?"":"s")+(R.out.care?" and "+R.out.care+" getting-ready steps":"")); wvSaveHouse(S); wvChores=function(ok,why){ if(ok) S.lines.push("Everyone\u2019s lists are on"); else S.bad.push((why||"The lists are saved, but not on yet.")+" The Household page keeps a Finish button for you."); wvFinish(S,"chores"); };
   let why=""; const c0=window.confirm, t0=(typeof hpTell==="function")?hpTell:null, r0=hhRender; let r=null; nfScr="done"; nfOpen=true; nfMsg=""; const off0=nfrOff; nfrOff=wvCh().own;   // her own chores all start now; ours start light
   try{ window.confirm=function(){ return true; }; if(t0) hpTell=function(m){ why=String(m||""); }; hhRender=function(){}; r=nfTurnOn(); }catch(e){ why="Turning it on stopped part way."; r=null; } finally { window.confirm=c0; hhRender=r0; nfrOff=off0; }   // her "Save and turn it on" is the yes the two questions ask for
   const fin=function(ok){ if(t0) hpTell=t0; nfOpen=false; wvChores(ok===true||nfAllOn(),nfMsg); };
   if(r&&typeof r.then==="function") r.then(fin,function(){ fin(false); }); else fin(r);
 }
 let wvChores=null;
+
+// WVHOME_START — how the house runs (Adrienne 2026-12-27, part 5 of "Build in that order": getting ready lists, laundry, stars or check marks,
+// foods to avoid, when Dad is home; drawings 14 and 16). One page after the chore list, four closed boxes with the guess already in words, so
+// a mom who likes the guesses taps once. Inside each, only what follows from what she picked.
+//   getting ready → the same steps the Household walkthrough saves · stars → settings/stars, config/rewards, storeCfg, choreVerify, spotCheck
+//   · school waits → config/routineRules/schoolWaits · laundry → laundryLine · Dad's days → his weekly jobs and his minutes
+//   · turns → the chore card's own 🔁 · pets by name → household/animals, so they are never typed twice
+const WV_BUY=[["screen","\u{1F4FA}","Screen time",60],["treat","\u{1F368}","A treat",20],["late","\u{1F319}","Stay up late",50],["dinner","\u{1F355}","Pick dinner",40],["trip","\u{1F3DE}\uFE0F","A trip out",300]];
+const WV_D7=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function wvCare(){ const c=wvCh(); return c.careSet?c.care:!c.own; }
+function wvCareSet(v){ const c=wvCh(); c.care=v; c.careSet=1; _wv.chRows=null; wvDraw(); }
+function wvStar(){ const c=wvCh(); if(!c.star) c.star={marks:false,buy:{},own:"",spin:false,look:false,extra:false,wait:false}; return c.star; }
+function wvStarSet(f,v){ wvStar()[f]=v; wvDraw(); }
+function wvStarBuy(k){ const b=wvStar().buy; if(b[k]) delete b[k]; else b[k]=1; wvDraw(); }
+function wvStarOwn(v){ wvStar().own=String(v).slice(0,40); }
+function wvHasShop(){ return Array.isArray(rewardCatalog)&&rewardCatalog.length>0; }
+function wvStarBuys(){ const s=wvStar(), out=WV_BUY.filter(function(b){ return s.buy[b[0]]; }).map(function(b){ return {emoji:b[1],label:b[2],cost:b[3]}; }); if(s.own.trim()) out.push({emoji:"\u{1F381}",label:s.own.trim(),cost:50}); return out; }
+function wvStarWords(){ const s=wvStar(), B=wvStarBuys(); return s.marks?"Just check marks":"Stars as soon as they tick"+(s.look?", after you look":"")+". "+(wvHasShop()?"Your store stays as it is.":B.length?"They buy "+wvList(B.map(function(b){ return esc(b.label.charAt(0).toLowerCase()+b.label.slice(1)); }))+".":"Nothing to buy yet."); }
+// Dad, or whoever the family calls the second grown-up
+function wvDad(){ return wgAdults().indexOf("dad")>=0; }
+function wvDadIs(){ const c=wvCh(); return c.dad==="eve"?[5,6]:c.dad==="days"&&Object.keys(c.dadOn||{}).length?Object.keys(c.dadOn).map(Number).sort():null; }
+function wvDadSet(v){ const c=wvCh(); c.dad=v; if(v==="days"&&!c.dadOn) c.dadOn={5:1,6:1}; _wv.chRows=null; wvDraw(); }
+function wvDadDay(i){ const c=wvCh(); if(c.dadOn[i]){ if(Object.keys(c.dadOn).length>1) delete c.dadOn[i]; } else c.dadOn[i]=1; _wv.chRows=null; wvDraw(); }
+function wvDadWords(){ const c=wvCh(), D=wvDadIs(); return !D?"Any day":c.dad==="eve"?"Evenings and weekends":wvList(D.map(function(i){ return WV_D7[i]; })); }
+// ── laundry: the loads this family has, guessed ──
+function wvLau(){ const c=wvCh(); if(!c.lau) c.lau={on:false,at:"1",n:1,when:"afternoon",mat:5,ed:{},off:{}}; return c.lau; }
+function wvLauHas(){ return typeof laundryLine!=="undefined"&&laundryLine&&Object.keys(laundryLine).length>0; }
+function wvLauSet(f,v){ const L=wvLau(); L[f]=v; if(f!=="when") Object.keys(L.ed).forEach(function(k){ delete L.ed[k].home; }); wvDraw(); }
+function wvLauEd(id,f,v){ const L=wvLau(); if(!L.ed[id]) L.ed[id]={}; L.ed[id][f]=v; wvDraw(); }
+function wvLauOff(id){ const L=wvLau(); if(L.off[id]) delete L.off[id]; else L.off[id]=1; wvDraw(); }
+function wvCoopDays(){ const o={}; try{ Object.values((calendarData&&calendarData.coops)||{}).forEach(function(c){ (Array.isArray(c&&c.dates)?c.dates:Object.values((c&&c.dates)||{})).forEach(function(d){ if(d>=_todayStr()) o[(pwDate(d).getDay()+6)%7]=1; }); }); }catch(e){} return o; }
+// washed on: a load a day (or what she says), on days without co-op, the kids' own first; a child from about 3rd grade does their own
+function wvLauRows(){ const L=wvLau(), D=llDefaultItems(), co=wvCoopDays(), used={}, days=[0,1,2,3,4,5].filter(function(d){ return !co[d]; }), out=[]; let at=0;
+  Object.keys(D).filter(function(id){ return id!=="momdad"||wvDad(); }).concat(wvDad()?[]:["mom"]).forEach(function(id){ const kid=wvKids().indexOf(id)>=0, x=D[id]||{label:"Your clothes",emoji:"\u{1F45A}"}, e=L.ed[id]||{}, b=kid?wvBand(id):null; let h=e.home;
+    if(L.off[id]){ out.push({id:id,label:x.label,emoji:x.emoji,off:true}); return; }
+    if(h==null){ if(L.at==="mat") h=L.mat; else { while(at<days.length-1&&(used[days[at]]||0)>=L.n) at++; h=days[at]; } } used[h]=(used[h]||0)+1;
+    out.push({id:id,label:x.label,emoji:x.emoji,home:h,doer:e.doer||(kid&&b!=null&&b>=2?id:"mom"),kid:kid}); }); return out; }
+function wvLauWords(){ const L=wvLau(); if(wvLauHas()) return "Planned already. Change it on the Household page."; if(!L.on) return "Not planned"; const R=wvLauRows().filter(function(r){ return !r.off; }); return R.length+" loads a week, "+(L.at==="mat"?"all on "+WV_DAYS_LONG[L.mat]:"in the "+L.when); }
+const WV_DAYS_LONG=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+// ── turns ──
+function wvTurnOk(r){ return wvKids().length>1&&wvKids().indexOf(r.who)>=0&&!r.mine&&r.cad!=="asneeded"&&(r.cad==="daily"||/^wk:/.test(r.cad)); }
+function wvTurn(i,k){ const r=wvChRows().rows[i], c=wvCh(); if(!r||k===r.who) return; if(!c.turn) c.turn={}; const T=c.turn[r.id]||{}; if(T[k]) delete T[k]; else T[k]=1; if(Object.keys(T).length) c.turn[r.id]=T; else delete c.turn[r.id]; wvDraw(); }
+function wvTurnOf(r){ const T=(wvCh().turn||{})[r.id]; return T&&wvTurnOk(r)?wvKids().filter(function(k){ return T[k]&&k!==r.who; }):[]; }
+// ── the getting ready lists ──
+function wvCareTick(id){ const R=wvChRows().cares, r=R.filter(function(x){ return x.id===id; })[0], c=wvCh(); if(!r) return; if(!c.cdec) c.cdec={}; c.cdec[id]=!r.on; r.on=!r.on; wvDraw(); }
+function wvCareOwn(k,slot,v){ const c=wvCh(); if(!c.cown) c.cown={}; c.cown[k+"|"+slot]=String(v).slice(0,160); c.careNew=1; }
+function wvCareKid(i){ _wv.kid=wvKids()[i]||_wv.kid; wvDraw(); }
+function wvCareOut(){ if(wvCh().careNew){ delete wvCh().careNew; _wv.chRows=null; } wvGo("chmore"); }
+WV_VIEW.care=function(){ const ks=wvKids(), k=ks.indexOf(_wv.kid)>=0?_wv.kid:(_wv.kid=ks[0]), R=wvChRows().cares.filter(function(r){ return r.who===k&&!r.typed; }), c=wvCh();
+  let h=svyH("Getting ready lists","Short ones, for morning and night. Tap a step to take it off."); if(ks.length>1) h+=wvChips(ks.map(function(x,i){ return wvChip(x===k,"wvCareKid("+i+")",esc(cap(x))); }));
+  [["morning","Morning"],["evening","Bedtime"]].forEach(function(s){ h+=svyLabel(s[1])+wvChips(R.filter(function(r){ return r.slot===s[0]; }).map(function(r){ return wvChip(r.on,"wvCareTick('"+r.id+"')",r.emoji+" "+esc(r.label.replace(/^(Brush|Wash|Take|Put on) your /,"$1 ").replace(/^Take your /,"Take "))); }))+
+    '<div style="margin-top:8px">'+wvIn("wv-care-"+s[0],(c.cown||{})[k+"|"+s[0]]||"","wvCareOwn('"+k+"','"+s[0]+"',this.value)",s[0]==="morning"?"Our own, like Make the bed, Eat breakfast":"Our own, like Pick up toys, Read a book")+'</div>'; });
+  return {top:"Chores",body:h,back:"",go:wvBtn("wvCareOut()","Looks right",true)}; };
+// ── how the house runs ──
+function wvMoreBox(id,title,words,inner,lab){ const open=_wv.open===id; return wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(title)+(open?"":wvP(words))+'</div>'+wvLink("wvOpenRow('"+id+"')",open?"Done":lab||"Change")+'</div>'+(open?inner():""),open); }
+WV_VIEW.chmore=function(){ const c=wvCh(), s=wvStar(), L=wvLau(), R=wvChRows(), ks=wvKids(); let h=svyH("How your house runs","These are our guesses. Change only what doesn\u2019t fit.");
+  if(ks.length){ const on=R.cares.filter(function(r){ return r.on; }), n=function(sl){ return on.filter(function(r){ return r.slot===sl; }).length; };
+    h+=wvBox('<div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT("Getting ready lists")+wvP(wvCare()?n("morning")+" morning steps and "+n("evening")+" for bedtime"+(ks.length>1?", for "+wvList(ks.map(function(k){ return esc(cap(k)); })):""):"None")+'</div>'+wvLink(wvCare()?"wvGo('care')":"wvCareSet(true)",wvCare()?"See them":"Add them")+'</div>'+
+      (wvCare()?svyLabel("Must the morning list be done before school opens?")+wvTwo(svyPill(!s.wait,"wvStarSet('wait',false)","No"),svyPill(s.wait,"wvStarSet('wait',true)","Yes")):""));
+    h+=wvMoreBox("star","Stars, or just check marks?",wvStarWords(),function(){ let t='<div style="margin-top:8px">'+wvTwo(svyPill(!s.marks,"wvStarSet('marks',false)","Stars"),svyPill(s.marks,"wvStarSet('marks',true)","Just check marks"))+'</div>'; if(s.marks) return t+wvP("They tick, and that\u2019s it. No stars, prizes or spins.");
+      if(!wvHasShop()) t+=svyLabel("What can stars buy?")+wvChips(WV_BUY.map(function(b){ return wvChip(!!s.buy[b[0]],"wvStarBuy('"+b[0]+"')",b[1]+" "+b[2]+" \u00B7 "+b[3]); }))+'<div style="margin-top:8px">'+wvIn("wv-buy",s.own,"wvStarOwn(this.value)","Our own prize, for 50 stars")+'</div>'+wvP("Nothing is for sale until you tap it. Change a price any time.");
+      return t+svyLabel("A spin on the prize machine when school work is done?")+wvTwo(svyPill(!s.spin,"wvStarSet('spin',false)","No"),svyPill(s.spin,"wvStarSet('spin',true)","Yes"))+svyLabel("When do stars count?")+wvTwo(svyPill(!s.look,"wvStarSet('look',false)","As soon as they tick"),svyPill(s.look,"wvStarSet('look',true)","After you look"))+
+        svyLabel("If a job wasn\u2019t really done")+wvTwo(svyPill(!s.extra,"wvStarSet('extra',false)","The stars come back off"),svyPill(s.extra,"wvStarSet('extra',true)","Take 100 extra"))+wvP("It\u2019s the same for every child now. You can change one child later."); }); }
+  if(wvLauHas()) h+=wvBox(wvT("Laundry")+wvP(wvLauWords())); else h+=wvMoreBox("lau","Laundry",wvLauWords(),function(){ let t='<div style="margin-top:8px">'+wvTwo(svyPill(!L.on,"wvLauSet('on',false)","Not now"),svyPill(L.on,"wvLauSet('on',true)","Yes, plan it"))+'</div>'; if(!L.on) return t;
+      t+=svyLabel("Where do you wash?")+svyRow3([["1","1 washer"],["2","2 washers"],["mat","A laundromat"]].map(function(o){ return svyPill(L.at===o[0],"wvLauSet('at','"+o[0]+"')",o[1]); }));
+      if(L.at==="mat") t+=svyLabel("Which day do you go?")+wvChips(WV_D7.map(function(d,i){ return wvChip(L.mat===i,"wvLauSet('mat',"+i+")",d); }));
+      else t+=svyLabel("Loads you like to do in a day")+svyRow3([1,2,3].map(function(n){ return svyPill(L.n===n,"wvLauSet('n',"+n+")",String(n)); }))+svyLabel("When?")+wvTwo(svyPill(L.when==="morning","wvLauSet('when','morning')","Morning"),svyPill(L.when==="afternoon","wvLauSet('when','afternoon')","Afternoon"));
+      const who=wvKids().concat(wgAdults()); return t+svyLabel("Our guess")+wvLauRows().map(function(r){ const op=_wv.lau===r.id; return '<div style="border-top:1px solid #d1d5db;margin-top:8px;padding-top:6px"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1 1 auto;min-width:0">'+wvT(esc(r.label))+wvP(r.off?"Left out":WV_DAYS_LONG[r.home]+" \u00B7 "+(r.doer==="mom"?"you do it":wvWho(r.doer)+" does it"))+'</div>'+(r.off?wvLink("wvLauOff('"+r.id+"')","Put back"):wvLink("wvLauOpen('"+r.id+"')",op?"Done":"Change"))+'</div>'+
+        (op&&!r.off?(L.at==="mat"?"":wvChips(WV_D7.map(function(d,i){ return wvChip(r.home===i,"wvLauEd('"+r.id+"','home',"+i+")",d); })))+wvChips(who.map(function(w){ return wvChip(r.doer===w,"wvLauEd('"+r.id+"','doer','"+w+"')",w==="mom"?"You":wvWho(w)); }))+wvLink("wvLauOff('"+r.id+"')","Leave this one out","#6b7280"):"")+'</div>'; }).join(""); },L.on?"Change":"Plan it");
+  if(wvDad()) h+=wvMoreBox("dad","When is "+wvWho("dad")+" home for chores?",wvDadWords(),function(){ return '<div style="margin-top:8px">'+svyRow3([["","Any day"],["eve","Evenings and weekends"],["days","Some days"]].map(function(o){ return svyPill((c.dad||"")===o[0],"wvDadSet('"+o[0]+"')",o[1]); }))+'</div>'+(c.dad==="days"?wvChips(WV_D7.map(function(d,i){ return wvChip(!!c.dadOn[i],"wvDadDay("+i+")",d); })):"")+wvP("The weekly jobs go on those days, and work days stay short."); });
+  return {top:"Chores",step:"3 of 3",body:h,back:wvBtn("wvGo('chlist')","Back"),go:wvBtn("wvSave()",_wv.busy?"Turning it on\u2026":"Save and turn it on",true,_wv.busy)}; };
+// "takes turns with": the chore card's own rotation, week about, made on the copy; what it keeps outside the household goes back in extra
+function wvTurnSave(rows,extra){ if(!wvCh().turn||typeof hhRotSave!=="function") return; const k0=_hhRotCommit, p0=typeof rotationPeriod!=="undefined"&&rotationPeriod?JSON.parse(JSON.stringify(rotationPeriod)):null, m0=mwToast;
+  try{ mwToast=function(){}; _hhRotCommit=function(u){ const h={}; Object.keys(u).forEach(function(p){ if(p.indexOf("household/")===0) h[p]=u[p]; else extra[p]=u[p]; }); _hsApply(h); return u; };
+    rows.forEach(function(r){ const T=r.on?wvTurnOf(r):[], j=hhJobs()[r.id]; if(!T.length||!j||SL_SLOTS.indexOf(j.slot)<0) return; hhRot={id:r.id,kids:{},period:"weekly"}; hhRot.kids[r.who]=true; T.forEach(function(k){ hhRot.kids[k]=true; }); hhRotSave(); });
+  } finally { _hhRotCommit=k0; mwToast=m0; if(p0) rotationPeriod=p0; hhRot={id:"",kids:{},period:"daily"}; } }
+function wvLauOpen(id){ _wv.lau=_wv.lau===id?"":id; wvDraw(); }
+// ── what it writes, after the lists are saved ──
+function wvSaveHouse(S){ const s=wvStar(), c=wvCh(), L=wvLau(), put=function(p,v){ db.ref(p).set(v); };
+  if(wvKids().length){
+    if(s.marks){ if(typeof starCfg!=="undefined") starCfg.use="marks"; put("settings/stars/use","marks"); }
+    else { if(!s.spin){ if(typeof starCfg!=="undefined") starCfg.spin=false; put("settings/stars/spin",false); }
+      if(!wvHasShop()){ const B=wvStarBuys(); if(B.length){ rewardCatalog=B; put("config/rewards",B); } else { storeCfg=Object.assign({},storeCfg,{open:false}); put("config/storeCfg/open",false); } }
+      if(s.look) wvKids().forEach(function(k){ if(typeof choreVerify!=="undefined") choreVerify[k]=true; put("config/choreVerify/"+k,true); });
+      if(!s.extra&&typeof spotSet!=="undefined"){ spotSet=Object.assign({},spotSet); spotSet.penalty=Object.assign({},spotSet.penalty,{on:false}); put("settings/spotCheck/penalty/on",false); } }
+    if(!s.wait){ routineRules=Object.assign({},routineRules,{schoolWaits:false}); put("config/routineRules/schoolWaits",false); }
+    S.lines.push(s.marks?"Check marks, no stars":"Stars"+(wvStarBuys().length?" they can spend on "+wvStarBuys().length+" prize"+(wvStarBuys().length===1?"":"s"):", with nothing for sale yet")); }
+  if(L.on&&!wvLauHas()){ const R=wvLauRows().filter(function(r){ return !r.off; }), u={mode:"home"}, caps={}, t=llToday(); R.forEach(function(r,i){ const it={label:r.label,emoji:r.emoji,order:i,home:r.home,doer:r.doer}; if(L.at==="mat"||L.when==="afternoon") it.when="afternoon"; u["items/"+r.id]=it; caps[r.home]=(caps[r.home]||0)+1; });
+    for(let d=0;d<7;d++) u["caps/"+d]=Math.min(LL_CAP_MAX,Math.max(caps[d]||0,L.at==="mat"||d===6?0:L.n)); u.asOf=t; u.homeFrom=t;
+    const line={mode:"home",items:{},caps:{},asOf:t,homeFrom:t}; R.forEach(function(r){ line.items[r.id]=u["items/"+r.id]; }); for(let d=0;d<7;d++) line.caps[d]=u["caps/"+d]; if(R.length){ laundryLine=line; llStore(); llWrite(u); S.lines.push(R.length+" loads of laundry on the week"); } }
+}
+// the pets she named: their own page is made here, and their chores point at it
+function wvPetNames(up){ const c=wvCh(), J=(householdData&&householdData.jobs)||{}; let n=0; PET_KINDS.forEach(function(p){ const t=String((c.petn||{})[p[0]]||"").trim(); if(!c.pets[p[0]]||!t||c.own) return; const ids=[]; t.split(/\s*,\s*|\s+and\s+/).filter(Boolean).slice(0,6).forEach(function(nm){ const have=Object.keys((householdData&&householdData.animals)||{}).filter(function(a){ return String(householdData.animals[a].name).toLowerCase()===nm.toLowerCase(); })[0]; if(have){ ids.push(have); return; }
+      const id="an"+Date.now().toString(36)+(n++).toString(36); up["household/animals/"+id]={name:nm.slice(0,40),emoji:p[1]==="\u{1F43E}"?"\u{1F43E}":p[1],order:n,ts:Date.now()}; ids.push(id); });
+    Object.keys(J).concat(Object.keys(up).map(function(k){ return k.replace("household/jobs/",""); })).filter(function(id,i,a){ return id.indexOf("wt_pets_"+p[0]+"_")===0&&id.indexOf("/")<0&&a.indexOf(id)===i; }).forEach(function(id){ const row=up["household/jobs/"+id]; if(ids.length===1){ if(row) row.animal=ids[0]; else up["household/jobs/"+id+"/animal"]=ids[0]; } else ids.forEach(function(a){ if(row){ row.animals=row.animals||{}; row.animals[a]=true; } else up["household/jobs/"+id+"/animals/"+a]=true; }); }); }); return up; }
+// WVHOME_END
 
 // ── MEALS: dinners they like, where they shop, one week ──
 // name, picture, what to buy, how to make it: ten plain dinners a new family can start from. Hers are typed by name and work the same way.
@@ -1184,7 +1282,7 @@ function wvSavePart(){
 const WV_OPEN={
   drills:function(){ _wv.kid=wvKids()[0]||""; if(!svyLibReady()) svyLibAsk(function(){}); wvGo("drill"); },
   notebooks:function(){ _wv.kid=wvKids()[0]||""; if(!svyLibReady()) svyLibAsk(function(){ wvDraw(); }); wvGo("note"); },
-  chores:function(){ haLazyLoad("house").then(function(){ if(!_wv) return; if(wvChGate()&&!wvHas("chores")) wvGo("chores"); else wvLeave("house"); },function(){ _wv.msg="The Household page did not load. Check the connection and tap again."; wvDraw(); }); },
+  chores:function(){ haLazyLoad("house").then(function(){ if(!_wv) return; if(wvChGate()&&!wvHas("chores")){ if(typeof rlHistReady==="function") rlHistReady(); wvGo("chores"); } else wvLeave("house"); },function(){ _wv.msg="The Household page did not load. Check the connection and tap again."; wvDraw(); }); },
   meals:function(){ if(wvHas("meals")) wvLeave("kitchen"); else wvGo("meals"); }
 };
 function wvLeave(sub){ wvClose(); try{ showTab("moms-plan"); mpGoto(sub); }catch(e){} }
