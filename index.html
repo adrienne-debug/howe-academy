@@ -55075,6 +55075,24 @@ function sitterTick(){ try{ if(window.HA_SITTER) return; const k="ha_sitter"+loc
 let _haFbLive=false; setInterval(sitterTick,6e4);
 function sitterCard(){ if(typeof anAny!=="function"||!anAny()) return ""; if(haLazyReady("sitter")) return sitterAwayHTML(); haLazyLoad("sitter").then(renderAllSoon).catch(Boolean); return ""; }   // Mom's and Dad's trip screen: "At home today"
 // SITTERSCREEN_END
+// KKSIT_START — 🧳 "Stays home?" on the General Console's own All screen (her words 2026-12-28: "So the consoles all use the console address.
+//   Can we put that button on that view? Because I can't really walk through and do those other things because it's a slow device"). Until
+//   then "This screen stays home" was only on 🧳 House sitter, behind Mom mode in the whole app, which the console address never shows.
+//   A small button in the corner beside 🎨 Look, from 7 days before a trip (or on a practice day) until this screen is the sitter's. A tap
+//   opens a number pad for Mom's code (sitHome… in sitter.js, fetched on the tap); nothing here turns Mom mode on. Once a console is marked
+//   the others hear it (household/sitter/home) and their button goes away, so the one that travels never asks. Marked, it says so, and the
+//   same tap and code undo it. Draws one button and nothing else: no listener, no redraw of the grid. It is on the first screen only (not on a
+//   person's list or Kids' Corner), and there too on a day with every list off, when the grid and 🎨 Look are not drawn.
+const KKSIT_DAYS=7;
+function kkSitMine(){ try{ return !!localStorage.getItem("ha_sitter"+location.pathname.replace(/index\.html$/,"")); }catch(e){ return false; } }
+function kkSitWin(){ if(!_kioskR()||window.HA_SITTER||!anIds().length) return null; const w=sitterWin(), t=_amToday(), H=((householdData&&householdData.sitter)||{}).home; if(!w||w.e<t||t<_tripIso(w.s,-KKSIT_DAYS)) return null;
+  return !kkSitMine()&&H&&H.dev&&H.dev!==HA_DEV_ID?null:w; }
+function kkSitDraw(){ try{ const w=kkSitWin(); let b=document.getElementById("kksit-btn"); if(!w){ if(b) b.remove(); return; }
+  if(!b){ const c=document.createElement("style"); c.id="kksit-css"; c.textContent="#kksit-btn{display:none}body.kioskr #kksit-btn{display:block;position:fixed;right:10px;bottom:8px;z-index:90;padding:8px 14px;border-radius:99px;border:2px solid #A0622D;background:#fff;color:#A0622D;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}#kkl-top:not(:empty)~#kksit-btn,body.kioskr.kk-kc #kksit-btn{display:none}"; if(!document.getElementById("kksit-css")) document.body.appendChild(c);
+    b=document.createElement("button"); b.id="kksit-btn"; b.onclick=function(){ if(typeof kkTouch==="function") kkTouch(); sitterGo("sitHomeOpen"); }; document.body.appendChild(b); }
+  const x=kkSitMine()?"\u{1F9F3} Stays home \u2713":"\u{1F9F3} Does this screen stay home?"; if(b.textContent!==x) b.textContent=x; }catch(e){} }
+if(_kioskR()&&!window.HA_SITTER){ [4e3,15e3].forEach(function(ms){ setTimeout(kkSitDraw,ms); }); setInterval(kkSitDraw,6e4); }
+// KKSIT_END
 // ⭐ What today is worth — her ask: "you completed this chore area, how many points they have,
 // and how many they will get if they finish". Lists pay fixed stars (steps + list bonus + day
 // bonus), so those are counted. School pays SPINS, not a number — so school shows progress
