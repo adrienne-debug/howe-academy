@@ -97,6 +97,8 @@ console.log("6. the writes");
   ok("a practice run saves nothing", /if\(!db\|\|_dryRun\(\)\)\{ _wv\.saved=\{dry:true/.test(SET) && (SET.match(/_wv\.saved=\{dry:true/g) || []).length === 2);
   ok("every save waits for Mom", /function wvSavePart\(\)\{\n  if\(!momHere\(\)/.test(SET) && /_wv\.saved\|\|!momHere\(\)\) return false/.test(SET));
   ok("a grade picked in set-up counts for chores", /function wcGradeOf[^\n]*nbLevelGrade\(k\)/.test(HOUSE));
+  ok("a child who is going keeps every answer she did not touch", /const going=Object\.keys\(d\.live\)\.length>0/.test(SET) && /if\(!was&&!going\)/.test(SET) && /if\(d\.has&&on&&!was\) return;/.test(SET) && /if\(!d\.has\) SVM_ROWS/.test(SET));
+  ok("the start tap is held to the subjects she picked, and put back", /gruPlan=function\(c\)\{ return mine\(g0\(c\)\); \}/.test(SET) && /gruPlan=g0; pkuPlan=p0; \}/.test(SET));
   ok("no swap picture on a kid's page (the tick carries it)", !/\u{1F500}/u.test(BLK + SET)); }
 
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

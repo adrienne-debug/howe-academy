@@ -426,25 +426,28 @@ function wvUnitIn(id,then){   // the family's own copy of a ready-made unit: mad
 function wvSpellStart(k,then){ const sp=wvSpell(k), id="all_about_spelling"; if(!sp||!sp.ok||wvSpellOn(k)){ then(false); return; }
   wvUnitIn(id,function(ok){ const u=(unitStudies||{})[id]; if(!ok||!u){ then(false); return; } const nx=stParseLesson(sp.b.next), last=nx?nx.lesson-1:sp.b.done, knows=last>0?"Lesson "+last:"", w=_ustApply(u,k,sp.lv,knows,sp.b.sk,""); if(!w){ then(false); return; }
     const rec={stage:sp.lv,knows:knows,subject:sp.b.sk,map:"",ts:Date.now()}; _ustWrite(id,k,w,rec); if(!u.enrolled) u.enrolled={}; u.enrolled[k]=true; if(!u.kidStage) u.kidStage={}; u.kidStage[k]=rec; then(true); }); }
-function wvUnitsStart(k,then){   // our units for the rows that are ours now, by the one tap the Notebooks page has (one child at a time)
+function wvUnitsStart(k,rows,then){   // our units for the rows that are ours now, by the one tap the Notebooks page has (one child at a time)
+  const g0=gruPlan, p0=pkuPlan, mine=function(L){ return (L||[]).filter(function(x){ try{ const u=(unitStudies||{})[x.id]||STARTER_UNITS[x.id](); return rows.indexOf(svmRowOf(u,x.id))>=0; }catch(e){ return false; } }); };   // only the subjects she just picked, never everything the child could start
+  gruPlan=function(c){ return mine(g0(c)); }; pkuPlan=function(c){ return mine(p0(c)); };
   let plan=[], door=null, msg=null; try{ if(gruGrade(k)){ plan=gruPlan(k)||[]; door=gruGo; msg=function(){ return gruMsg[k]; }; } else { plan=pkuPlan(k)||[]; door=pkuGo; msg=function(){ return pkuMsg[k]; }; } }catch(e){ plan=[]; }
   const got=function(){ return plan.filter(function(x){ const u=(unitStudies||{})[x.id]; return !!(u&&((u.enrolled||{})[k]||(u.kidStage||{})[k])); }).map(function(x){ return String(x.name||x.id); }); };
-  if(!plan.length||!door){ then([],0); return; } const keep=nbowAdd; let ok=false; try{ nbowAdd=function(){ return false; }; ok=door(k); }catch(e){ ok=false; } finally { nbowAdd=keep; }   // drills alone never put a notebook on the week
+  if(!plan.length||!door){ gruPlan=g0; pkuPlan=p0; then([],0); return; } const keep=nbowAdd; let ok=false; try{ nbowAdd=function(){ return false; }; ok=door(k); }catch(e){ ok=false; } finally { nbowAdd=keep; gruPlan=g0; pkuPlan=p0; }   // drills alone never put a notebook on the week
   let n=0; const wait=function(){ if(ok&&msg()==="Starting\u2026"&&n++<80){ setTimeout(wait,250); return; } then(got(),plan.length); }; wait(); }
 function wvSaveDrills(S){
   if(!svyLibReady()&&!_wv.lib){ _wv.lib=true; svyLibAsk(function(){ wvSaveDrills(S); }); return; }   // the notebook builder holds the list of what each grade starts
   const ks=wvKids().filter(function(k){ return wvGradeKey(k)&&!wvDr(k).off; }); if(!ks.length){ _wv.busy=false; _wv.msg="Pick a grade, or go back to your plan."; wvDraw(); return; }
   const p={}; ks.forEach(function(k){ const d=wvDr(k), sv=svyKidSaved(k), R="notebookSettings/"+k+"/setup/"; if(_wv.kids[k].grade) nbSetGradeOverride(k,_wv.kids[k].grade);
+    const going=Object.keys(d.live).length>0;   // a child with cards already: a subject left alone stays as it is
     d.rows.forEach(function(r){ if(d.live[r.key]) return; const was=(sv.subjects||{})[r.key];
       if(d.on[r.key]){ if(was) p[R+"subjects/"+r.key]=null; if((sv.ownPractice||{})[r.key]) p[R+"ownPractice/"+r.key]=null; if(wvBookIn(k,r.key).length) p[R+"both/"+r.key]=true; }
-      else if(!was){ p[R+"subjects/"+r.key]="own"; if(SVY_NB_ROWS[r.key]&&nbowHas(k)) p[R+"ownPractice/"+r.key]=true; } });
-    SVM_ROWS.forEach(function(r){ if(!d.rows.some(function(x){ return x.key===r[0]; })&&!(sv.subjects||{})[r[0]]) p[R+"subjects/"+r[0]]="own"; });   // a subject with nothing ready stays hers
+      else if(!was&&!going){ p[R+"subjects/"+r.key]="own"; if(SVY_NB_ROWS[r.key]&&nbowHas(k)) p[R+"ownPractice/"+r.key]=true; } });
+    if(!going) SVM_ROWS.forEach(function(r){ if(!d.rows.some(function(x){ return x.key===r[0]; })&&!(sv.subjects||{})[r[0]]) p[R+"subjects/"+r[0]]="own"; });   // a subject with nothing ready stays hers
     if(d.min!==d.had) try{ mldSet(k,d.min,mldDial(k).sittings); }catch(e){} });
   if(Object.keys(p).length) wvSet(p);
   const q=ks.slice(), next=function(){ const k=q.shift(); if(!k){ wvFinish(S,"drills"); return; } const d=wvDr(k);
     const end=function(names,want){ wvQuiet(function(){ const n=wvDrillWeek(k,d.days), all=(d.on.spell&&wvSpellOn(k)?["Spelling words"]:[]).concat(names); if(!all.length&&!Object.keys(d.live).length){ S.bad.push("No new cards started for "+esc(cap(k))+". The Units page has more to pick from."); return; } S.lines.push("<b>"+esc(cap(k))+":</b> "+(all.length?esc(wvList(all)):"cards as they were")+(n?", "+wvDayWords(d.days):"")+", about "+d.min+" min a day"); });
       if(names.length<want) S.bad.push((want-names.length)+" of "+want+" card sets did not start for "+esc(cap(k))+". Start them on the Units page."); next(); };
-    const units=function(){ wvQuiet(function(){ wvUnitsStart(k,end); }); }; if(d.on.spell) wvSpellStart(k,units); else units(); };
+    const units=function(){ wvQuiet(function(){ wvUnitsStart(k,d.rows.filter(function(r){ return d.on[r.key]&&!d.live[r.key]; }).map(function(r){ return r.key; }),end); }); }; if(d.on.spell) wvSpellStart(k,units); else units(); };
   next();
 }
 
@@ -488,8 +491,8 @@ function wvSaveNotebooks(S){
   if(!svyLibReady()&&!_wv.lib){ _wv.lib=true; svyLibAsk(function(){ wvSaveNotebooks(S); }); return; }   // the notebook builder, once
   const ks=wvKids().filter(function(k){ return wvGradeKey(k)&&!wvNb(k).off; }); if(!ks.length){ _wv.busy=false; _wv.msg="Pick a grade, or go back to your plan."; wvDraw(); return; }
   const p={}; ks.forEach(function(k){ const d=wvNb(k), sv=svyKidSaved(k), R="notebookSettings/"+k+"/setup/"; if(_wv.kids[k].grade) nbSetGradeOverride(k,_wv.kids[k].grade);
-    ["reading","math","language"].forEach(function(r){ if(d.live[r]) return; const on=d.pick[r]==="grade", was=(sv.subjects||{})[r]; if(was!=="own") p[R+"subjects/"+r]="own"; if(((sv.ownPractice||{})[r]===true)!==on) p[R+"ownPractice/"+r]=on?true:null; });
-    SVM_ROWS.forEach(function(r){ if(SVY_NB_ROWS[r[0]]||(sv.subjects||{})[r[0]]||d.live[r[0]]) return; p[R+"subjects/"+r[0]]="own"; }); });   // pages alone start no cards
+    ["reading","math","language"].forEach(function(r){ if(d.live[r]) return; const on=d.pick[r]==="grade", was=(sv.subjects||{})[r]; if(d.has&&on&&!was) return; if(was!=="own") p[R+"subjects/"+r]="own"; if(((sv.ownPractice||{})[r]===true)!==on) p[R+"ownPractice/"+r]=on?true:null; });
+    if(!d.has) SVM_ROWS.forEach(function(r){ if(SVY_NB_ROWS[r[0]]||(sv.subjects||{})[r[0]]||d.live[r[0]]) return; p[R+"subjects/"+r[0]]="own"; }); });   // pages alone start no cards
   wvSet(p);
   const q=ks.slice(), next=function(){ const k=q.shift(); if(!k){ wvFinish(S,"notebooks"); return; } const d=wvNb(k); let on=false;
     wvQuiet(function(){ try{ if(d.short!==d.wasShort) nbSetShort(k,d.short); if(!d.short&&d.pages!==d.was) ptwSet(k,"perDay",d.pages); if(d.mode!==nbtMode(k)) nbtSetMode(k,d.mode); nbSetupGo(k); if(!nbowHas(k)) nbowAdd(k); on=nbowHas(k); }catch(e){ try{ dbg("set-up notebook: "+e.message); }catch(x){} } });
