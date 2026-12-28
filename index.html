@@ -553,6 +553,13 @@ body.kioskr #sl-grid .kkq-pb{display:flex;align-items:center;justify-content:cen
 body.kioskr #sl-grid .kkp-card.kkm-on .sl-header,body.kioskr #sl-grid .kkp-card.kkm-on .sl-row{grid-template-columns:clamp(112px,16vw,210px) repeat(var(--kkm-n),1fr)}
 body.kioskr #sl-grid .kkm-none{color:#cfcac2;font-size:22px;font-weight:700}
 /* KKPAR_END */
+/* KKSAME — a routine's steps on Mom's console page (index.html KKSAME) */
+body.kioskr .kkl .kk-rt{flex-wrap:wrap}
+body.kioskr .kkl .kk-rtb{border:none;background:none;color:#2B7A78;font:800 16px 'DM Sans',sans-serif;padding:12px 6px;order:2;min-height:44px;cursor:pointer;white-space:nowrap}
+body.kioskr .kkl .kk-rts{flex:0 0 100%;order:4;cursor:default;padding:0 6px 8px;text-decoration:none;color:#374151}
+body.kioskr .kkl .kk-rts ol{font-size:19px!important}
+body.kioskr .kkl .kk-rts div{font-size:16px!important}
+body.kioskr #sl-grid .kkt-tag.kkt-mate{white-space:normal;text-align:center;border-radius:12px} /* two names never cut to … */
 /* KKTODAY_START — the 📌 Today row under the General Console's All grid (Andrew's ask 2026-12-10: "the quick needs a shower, which room is in rotation, like on the mom's home base kids today … where they're doing trash, and maybe even like a little laundry thing. That would be a quick note for mom to look at on this view"; he picked "Both, notes and Mom and Dad"). One quiet row under the lists: under each person, small tags in their colour — 🚿 shower, 🧺 pickup room, 🗑️ trash, 🧽 table, 🤝 buddy, 👕 laundry — and a finished one fades with a tick. With the row on, the list rows sit a little closer so it all fits a Fire tablet. Looks only, console only. */
 body.kioskr #sl-grid .kkp-card.kkt-on .sl-row{min-height:clamp(44px,min(8vw,11vh),104px)}
 body.kioskr #sl-grid .kkp-card .sl-row.kkt-row{min-height:0;align-items:start;margin-top:6px;padding-top:8px;padding-bottom:4px;border-top:1px solid var(--border);border-radius:0}
@@ -2942,7 +2949,7 @@ function mealSettingsHTML(){
 // Covers the days of the active week; runs at most every 10 minutes from renderSkylight. st.since (set when the
 // chore is tagged as a meal job) keeps days from BEFORE the job existed out of the record.
 let _mealMissAt=0;
-function mealMissSweep(){
+function mealMissSweep(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   if(Date.now()-_mealMissAt<600000) return; _mealMissAt=Date.now();
   const wk=activeWk(), todayIso=routineDateISO(_todayDay); if(!wk||!todayIso) return;
   SL_KIDS.forEach(kid=>{ ["morning","afternoon","evening"].forEach(slot=>{
@@ -3649,7 +3656,7 @@ function rtLateDays(slot,kid,i,raw){   // raw (CHOREWAIT): the days since it was
 }
 // Record the miss once, filed under the day it was actually missed. The key is deterministic so
 // several devices noticing the same miss write the same entry instead of piling up duplicates.
-function _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn){
+function _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const wk=wkIn||activeWk(), key="miss_"+slot+"_"+i;
   routineLog[kid]=routineLog[kid]||{}; routineLog[kid][wk]=routineLog[kid][wk]||{};
   routineLog[kid][wk][dueDay]=routineLog[kid][wk][dueDay]||{};
@@ -3705,7 +3712,7 @@ function rtDropTake(kid,st,iso,slot,n){
   const no=starTakeAt(kid,iso); if(no) return {n:0,why:no};   // the 📒 ⚙ switches, as they are at the drop
   return {n:s-rtFallPts(s,1)};
 }
-function _rtDropFileC3(kid,slot,i,dueDay,label,pts,wkIn,n){
+function _rtDropFileC3(kid,slot,i,dueDay,label,pts,wkIn,n){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const st=(rtStepsFor(slot,kid)||[])[i], t=new Date(), d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-n,12);
   const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"), tk=n>0&&RT_ABBR[slot]?rtDropTake(kid,st,iso,slot,n):null;
   if(!tk) return _rtLogMiss(kid,slot,i,dueDay,label,pts,wkIn);   // as before
@@ -3748,7 +3755,7 @@ function amCostN(kid,it,iso){ const p=it.pts||0, n=amFallN(kid,it,iso); let z=1;
   [C.holidays,C.vacations].forEach(function(c){ Object.values(c||{}).forEach(function(v){ const a=calNormDate(v&&(v.start||v.date)), b=calNormDate(v&&(v.end||v.start||v.date)); if(a&&iso>=a&&iso<=b&&v.pause==="all") off=true; }); });
   if(off) return {n:0,why:"away"};
   const no=starTakeAt(kid,amOwn(kid,it)); return no?{n:0,why:no}:{n:p-rtFallPts(p,1)}; }
-function amCostSee(kid,it){
+function amCostSee(kid,it){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const iso=amIso(_todayDay), tk=(iso&&!it.done)?amCostN(kid,it,iso):null; if(!tk) return;
   const wk=activeWk(), dn=_todayDay, key="amz_"+it.id, L=(routineLog[kid]=routineLog[kid]||{}), W=(L[wk]=L[wk]||{}), D=(W[dn]=W[dn]||{}); if(D[key]) return;
   const bid="camz_"+wk+"_"+dn+"_"+kid+"_"+it.id; tk.id=it.id; tk.day=iso; if(tk.n>0) tk.bid=bid;
@@ -5201,6 +5208,222 @@ function obReplay(){
   }catch(err){ _obBusy=false; dbg("outbox replay error: "+err); }
 }
 // OUTBOX_END
+// OLDSAFE_START — 🛟 nothing old takes over something new (her words 2026-12-27: "there should be a safeguard that something old doesn't take
+// over something new. Is there a way the app could check if something is old and then update it to the new thing"). The live incident: a
+// device that had slept saved its older laundry plan over her newer one. Firebase keeps a save made while a device is off line, or in the
+// moment after it wakes, and sends it on top of whatever changed since: the last save wins, and nothing compares ages.
+// ONE place for the whole app: every set / update / remove / transaction in every file goes through the database's two send functions, and
+// this block stands in front of them (osAttach, called once in initFb). Nothing else in the app has to know about it.
+//   · A device is UP TO DATE when it is connected and the server has answered since it last slept or lost the line. Then a save goes
+//     straight out: no wait, no extra reading.
+//   · Otherwise the save is HELD. The screen shows it at once, as always (Firebase draws a save before it is sent). The device asks the
+//     server one tiny question, its listeners are caught up, and only then is each held save looked at, in order, with three copies:
+//     what this device had seen when it saved, what it wanted to save, and what the server holds now.
+//       nobody else changed it  → it goes out as it is.
+//       somebody did, elsewhere in the same thing → only what THIS device changed goes out; the newer changes stay.
+//       somebody changed the very same thing → the server's newer one stays, the screen goes back to it, and a person who tapped is told.
+//     A save the app made BY ITSELF (nobody touched the screen in the last 2 minutes), and the week's cards worked out by the scheduler, are
+//     never mixed: based on an older copy, they are dropped, and the job works again from the newest copy.
+//   · Stars paid for a tap that was not taken are not paid either (the other device paid them).
+//   · A tap held off line is also kept on the device (ha_held) and looked at the same way after a reload. What 📮 OUTBOX keeps stays its own.
+//   · haWait(name, job): for a job that decides from SEVERAL records (stars taken for a missed chore, cleaning up ticks). "true" = not now,
+//     the device is behind; the job is run again by itself once it has caught up.
+// Reaches into the vendored Firebase 8 file by the names it keeps (server_.put / merge / sendRequest / restoreState_, serverSyncTree_);
+// test_old_safe.js runs that very file, and if a name is ever missing osAttach does nothing and the app saves as it did before.
+const OS_KEY="ha_held", OS_NAP=90000, OS_TOUCH=120000, OS_ANSWER=8000, OS_READ=30000, OS_KEEP_MAX=250000, OS_KEEP_DAYS=7*864e5;
+const OS_FREE=/^(settings\/codeVersion\w*|_debug|connDiary|regen_lock)(\/|$)/;       // a device's own notes about itself: never held back
+const OS_LAID=/^week\d+\/tasks$/;                                                 // the whole week, worked out by the scheduler: never mixed
+const OS_STAMP=/^(at|ts|iso|asOf|lastEdit|updated|saved|edited)$|(At|Ts)$|^last[A-Z]/;   // "when": the later one, never a quarrel
+let _os=null;
+function osArr(p){ return String(p||"").split("/").filter(Boolean); }
+function osOver(a,b){ const n=Math.min(a.length,b.length); for(let i=0;i<n;i++) if(a[i]!==b[i]) return false; return true; }   // one holds the other
+function osObj(v){ return !!v&&typeof v==="object"&&!(".sv" in v); }
+function osNone(v){ return v===undefined||v===null||(osObj(v)&&!Object.keys(v).some(function(k){ return !osNone(v[k]); })); }   // Firebase stores an empty thing as nothing
+function osEq(a,b){ if(a===b) return true; const x=osNone(a), y=osNone(b); if(x||y) return x&&y; if(!osObj(a)||!osObj(b)) return false;
+  for(const k in a) if(!osEq(a[k],b[k])) return false; for(const k in b) if(!(k in a)&&!osNone(b[k])) return false; return true; }
+function osGet(v,rel){ for(let i=0;i<rel.length;i++){ if(!osObj(v)) return null; v=v[rel[i]]; } return v===undefined?null:v; }
+// v with x put at rel. Copies only the way down, so nothing shared is changed.
+function osPut(v,rel,x){ if(!rel.length) return x===undefined?null:x; const o={}; if(osObj(v)) Object.keys(v).forEach(function(k){ o[k]=v[k]; });
+  const y=osPut(o[rel[0]],rel.slice(1),x); if(osNone(y)) delete o[rel[0]]; else o[rel[0]]=y; return o; }
+function osParts(op){ return op.k==="p"?[{rel:[],v:op.d}]:Object.keys(op.d||{}).map(function(k){ return {rel:osArr(k),v:op.d[k]}; }); }
+function osLay(v,at,op){ osParts(op).forEach(function(p){ const w=op.a.concat(p.rel); if(!osOver(w,at)) return;   // v (what stands at `at`) after op
+    v=w.length<=at.length?osGet(p.v,at.slice(w.length)):osPut(v,w.slice(at.length),p.v); }); return v; }
+
+// ── the three copies ──
+// b = what this device had seen, v = what it wants, s = the server's now. Q.n counts the very same thing changed twice.
+function osMix(b,v,s,Q,at){ const key=at[at.length-1];
+  if(v&&typeof v==="object"&&".sv" in v) return v;                                // the server's own clock or a count: always right
+  if(osEq(b,v)) return s; if(osEq(b,s)||osEq(v,s)) return v;
+  if(OS_STAMP.test(key||"")&&!osNone(v)&&!osNone(s)&&!osObj(v)&&!osObj(s)) return (typeof v===typeof s&&typeof v==="number"||/^\d{4}-\d\d-\d\d/.test(v)&&/^\d{4}-\d\d-\d\d/.test(s))?(v>s?v:s):s;
+  if(typeof v==="number"&&typeof s==="number"&&v>1e12&&s>1e12) return Math.max(v,s);
+  if(osNone(b)&&typeof v==="string"&&typeof s==="string"&&/\d:\d\d ?[AP]M/i.test(v)&&/\d:\d\d ?[AP]M/i.test(s)) return s;   // ticked on both: the first tick stands
+  if(osObj(v)&&osObj(s)&&(osObj(b)||osNone(b))){
+    const L=osMixList(b,v,s,Q,at); if(L) return L.v;
+    const o={}, ks={}; [b,v,s].forEach(function(x){ if(osObj(x)) Object.keys(x).forEach(function(k){ ks[k]=1; }); });
+    let same=0; const names=Object.keys(ks); names.forEach(function(k){ const n=Q.n, B=osObj(b)?b[k]:null; o[k]=osMix(B,v[k],s[k],Q,at.concat(k)); if(osNone(o[k])) delete o[k]; if(Q.n>n&&!(osObj(v[k])&&osObj(s[k]))) same++; });
+    if(same&&names.length<=25) return s;                                          // one record, two people: the newer one whole, never half of each
+    return o; }
+  if(osSaidAny(Q.own,at,s)) return s;                  // not somebody else: this device's own next save, already there
+  if(osSaidAny(Q.mine,at,s)) return v;                 // the server still holds what this device put there itself: nobody newer has been there
+  Q.n++; return s; }
+// v from a device that never heard what stands there: both together, nothing removed. The very same thing: a small save stands, a big one doesn't.
+function osAdd(v,s,few){ if(osNone(v)) return s; if(osNone(s)||osEq(v,s)) return v; if(!osObj(v)||!osObj(s)) return few?v:s;
+  if(osList(v)&&osList(s)){ const Q={n:0,own:[],mine:[]}, L=osMixList(null,v,s,Q,[]); return L&&!Q.n?L.v:few?v:s; }
+  const o={}; Object.keys(s).concat(Object.keys(v)).forEach(function(k){ o[k]=osAdd(v[k],s[k],few); }); return o; }
+function osSaidAny(L,at,s){ return L.some(function(q){ return osSaid(q,at,s); }); }
+function osSaid(op,at,s){ return osParts(op).some(function(p){ const w=op.a.concat(p.rel); return w.length<=at.length&&osOver(w,at)&&osEq(osGet(p.v,at.slice(w.length)),s); }); }
+function osList(x){ if(osNone(x)) return []; if(!osObj(x)) return null; const k=Object.keys(x); for(let i=0;i<k.length;i++) if(k.indexOf(String(i))<0) return null; return k.map(function(_,i){ return x[i]; }); }
+// A list (saved as 0,1,2…): things put on and things taken off by either device. Same length = the same places (a week's seven numbers).
+function osMixList(b,v,s,Q,at){
+  const B=osList(b), V=osList(v), S=osList(s); if(!B||!V||!S||!V.length||!S.length) return null; if(B.length===V.length&&V.length===S.length) return null;
+  const id=function(x){ return osObj(x)?(x.id!=null?"i"+x.id:x.key!=null?"k"+x.key:x.sid!=null?"s"+x.sid:x.name!=null?"n"+x.name:JSON.stringify(x)):typeof x==="number"?null:"="+x; };
+  const map=function(A){ const m={}; for(let i=0;i<A.length;i++){ const d=id(A[i]); if(d===null||d in m) return null; m[d]=A[i]; } return m; };
+  const b1=map(B), v1=map(V), s1=map(S); if(!b1||!v1||!s1){ Q.n++; return {v:s}; }
+  const out=[]; S.forEach(function(x){ const d=id(x); if(d in b1&&!(d in v1)){ if(osEq(b1[d],x)) return; Q.n++; out.push(x); return; } out.push(d in v1?osMix(d in b1?b1[d]:null,v1[d],x,Q,at.concat(d)):x); });
+  V.forEach(function(x){ const d=id(x); if(d in s1) return; if(d in b1){ if(!osEq(b1[d],x)) Q.n++; return; } out.push(x); });
+  return {v:out}; }
+function osDiff(s,r,at,out,deep){ if(osEq(s,r)) return out; if(deep&&osNone(s)&&osObj(r)&&!osList(r)) s={}; const L=osList(s), M=osList(r); if(!osObj(s)||!osObj(r)||(L&&M&&L.length!==M.length)){ out[at.join("/")]=osNone(r)?null:r; return out; }
+  const ks={}; Object.keys(s).concat(Object.keys(r)).forEach(function(k){ ks[k]=1; }); Object.keys(ks).forEach(function(k){ osDiff(s[k],r[k],at.concat(k),out,deep); }); return out; }
+// The fewest pieces that say the same: a brand-new thing goes out as its own parts, so two devices starting it in the same moment both keep theirs.
+function osPieces(s,r){ for(const deep of [true,false]){ const d=osDiff(s,r,[],{},deep), k=Object.keys(d); if(k.length&&k.length<=20&&!("" in d)) return d; } return null; }
+
+// ── what this device has heard from the server at a path (its own unsent saves left out) ──
+function osSeen(O,at){
+  let t=O.repo.serverSyncTree_.syncPointTree_, i=0;
+  for(;;){ const sp=t&&t.value; if(sp&&sp.views){ let hit=null; sp.views.forEach(function(w){ if(hit||(i>=at.length&&!w.query._queryParams.loadsAllData())) return; const c=w.viewCache_.serverCache; if(c.isFullyInitialized()) hit=c.getNode(); });   // the last weeks only (houseDay): good for one day in it
+      if(hit){ let n=hit; for(let j=i;j<at.length;j++) n=n.getImmediateChild(at[j]); return {node:n}; } }
+    if(i>=at.length||!t) return null; t=t.children.get(at[i]); i++; } }
+function osRead(O,at){ let r=null; O.reads.forEach(function(x){ if(x.a.length<=at.length&&osOver(x.a,at)&&(!r||x.at>r.at)) r=x; }); return r; }   // read once, not listened to
+function osBase(O,op){ const pend=O.live.concat(O.q).filter(function(q){ return osOver(q.a,op.a); }).map(function(q){ return q.from||q; });   // as they were tapped: the screen shows them so until the server has answered
+  const one=function(at){ const n=osSeen(O,at); if(n) return {node:n.node}; const r=osRead(O,at); return r?{v:osGet(r.v,at.slice(r.a.length)),old:r}:null; };
+  const top=one(op.a); op.pend=pend; op.seen=top; if(!top&&op.k==="m") op.seens=osParts(op).map(function(p){ return one(op.a.concat(p.rel)); }); }
+function osWas(op,i,rel){ const at=op.a.concat(rel), x=op.seen||(op.seens&&op.seens[i]); if(op.kept) return op.kept[i]&&op.kept[i].k?{v:op.kept[i].b}:null; if(!x) return null;
+  let v=x.node?(op.seen?osNodeAt(x.node,rel):x.node).val():(op.seen?osGet(x.v,rel):x.v); (op.pend||[]).forEach(function(q){ v=osLay(v,at,q); }); return {v:v}; }
+function osNodeAt(n,rel){ rel.forEach(function(k){ n=n.getImmediateChild(k); }); return n; }
+function osNow(O,op,i,rel,tent){ const at=op.a.concat(rel), n=osSeen(O,at); let v; if(n) v=n.node.val(); else if(op.got&&i in op.got) v=op.got[i]; else return null;
+  O.live.concat(tent).forEach(function(q){ if(osOver(q.a,at)) v=osLay(v,at,q.part||q); }); return {v:v}; }
+
+// ── one held save: send it, send only this device's part, or keep the newer one ──
+function osJudge(O,op,tent,own){
+  if(op.h!==undefined||OS_FREE.test(op.a.join("/"))) return {r:"send"};
+  const P=osParts(op), self=!op.tap||(op.k==="p"&&OS_LAID.test(op.a.join("/"))), Q={n:0,own:own||[],mine:O.did.concat(O.live,tent)}, out=[]; let keep=0, landed=0;
+  for(let i=0;i<P.length;i++){ const p=P[i], b=osWas(op,i,p.rel), s=osNow(O,op,i,p.rel,tent);
+    if(s&&osEq(p.v,s.v)){ landed++; out.push(null); continue; }
+    if(s&&b&&op.k==="p"&&osObj(p.v)&&osObj(s.v)&&!self&&osEq(b.v,s.v)){ out.push({s:s.v,r:p.v}); continue; }   // nobody else: still only what is different, not the whole thing again
+    if(!s||(b&&osEq(b.v,s.v))||(!b&&osNone(s.v))){ keep++; out.push({all:1}); continue; }
+    if(self) return {r:osSaidAny(Q.own,op.a.concat(p.rel),s.v)?"ok":"no"};
+    let r; if(b) r=osMix(b.v,p.v,s.v,Q,op.a.concat(p.rel));
+    else if(!osObj(p.v)||!osObj(s.v)) r=p.v===undefined?null:p.v;                 // never heard here (just opened): a tap on one thing stands…
+    else r=osAdd(p.v,s.v,JSON.stringify(p.v).length<1500);                       // …and a map or a list only adds: what this device never saw, it can't mean to remove
+    out.push({s:s.v,r:r}); }
+  if(op.k==="m"&&Q.n) return {r:"no"};                                            // several things saved as one: all or nothing
+  if(landed===P.length) return {r:"ok"};
+  if(keep===P.length){ const s=op.k==="p"&&osObj(op.d)&&!OS_LAID.test(op.a.join("/"))&&osNow(O,op,0,[],tent), d=s&&osPieces(s.v,op.d); return d?{r:"send",as:{k:"m",p:op.p,a:op.a,d:d}}:{r:"send"}; }
+  const d={}; out.forEach(function(x,i){ if(!x) return; const rel=P[i].rel; if(x.all){ d[rel.join("/")]=P[i].v===undefined?null:P[i].v; return; } const y=osPieces(x.s,x.r); if(y) Object.keys(y).forEach(function(k){ d[rel.concat(k).join("/")]=y[k]; }); else osDiff(x.s,x.r,rel,d); });
+  if(!Object.keys(d).length) return {r:Q.n?"no":"ok"};
+  if("" in d) return {r:"send",as:{k:"p",p:op.p,a:op.a,d:d[""]},n:Q.n};
+  return {r:"send",as:{k:"m",p:op.p,a:op.a,d:d},n:Q.n}; }
+
+// ── the line ──
+function osFresh(O){ return O.fresh&&O.S.connected_&&Date.now()-O.beat<OS_NAP; }
+function osTake(O,k,p,d,cb,h){
+  const now=Date.now(); if(now-O.beat>=OS_NAP) O.fresh=false;                     // no heartbeat for a while: this device slept, whatever the line says
+  if(!O.inTurn){ O.inTurn=true; O.turn++; Promise.resolve().then(function(){ O.inTurn=false; }); }
+  const op={k:k,p:p,a:osArr(p),d:d,cb:cb,h:h,at:now,turn:O.turn,tap:now-O.touch<OS_TOUCH};
+  if(h===undefined) try{ osBase(O,op); }catch(e){}
+  const asked=function(){ let y=false; O.asks.forEach(function(x){ if(osOver(x.a,op.a)) y=true; }); return y; };
+  if(osFresh(O)&&!O.q.some(function(q){ return osOver(q.a,op.a); })&&!(h===undefined&&O.asks.size&&asked())&&!osOldRead(O,op)){ osSend(O,op,osPart(op)); return; }
+  O.q.push(op); osKeepSoon(O); osAsk(O); if(osFresh(O)) osSoon(O); }
+// A whole record or list saved while up to date: only the parts that are different go out, so two people saving the same list in the same
+// second both keep their change. The same thing on the server, fewer letters on the line. null = send it as it is.
+function osPart(op){ try{ if(op.h!==undefined||op.k!=="p"||!osObj(op.d)||!op.seen||!op.seen.node||OS_LAID.test(op.a.join("/"))||OS_FREE.test(op.a.join("/"))) return null;
+    return osPieces(osWas(op,0,[]).v,op.d); }catch(e){ return null; } }
+function osDid(O,op){ O.did.push(op); if(O.did.length>40) O.did.shift(); }   // this device's own last saves that the server has
+function osSend(O,op,part){ O.live.push(op); op.sent=true; op.part=part?{k:"m",a:op.a,d:part}:null;
+  op.done=function(st,why){ const i=O.live.indexOf(op); if(i>=0) O.live.splice(i,1);
+    if(st==="ok") osDid(O,op);
+    if(st==="ok") O.reads.forEach(function(r){ if(osOver(r.a,op.a)) try{ r.v=osLay(r.v,r.a,op); }catch(e){} });
+    if(O.saved) osKeepSoon(O); try{ if(op.cb) op.cb(st,why); }finally{ if(O.q.length) osSoon(O); } };
+  if(part) O.merge.call(O.S,op.p,part,op.done); else (op.k==="p"?O.put:O.merge).call(O.S,op.p,op.d,op.done,op.h); }
+// A whole record worked out from something read a while ago and not listened to since: look at it again before it is saved.
+function osOldRead(O,op){ if(op.h!==undefined||op.kept) return false; const now=Date.now(); return osParts(op).some(function(p,i){ const x=op.seen||(op.seens&&op.seens[i]); if(!x||!x.old||now-x.old.at<OS_READ) return false;
+    const w=osWas(op,i,p.rel); return (osObj(p.v)||osNone(p.v))&&!!w&&!osNone(w.v); }); }
+function osAsk(O){ if(O.ping||!O.S.connected_||osFresh(O)) return; const t=O.ping={idle:!O.asks.size};
+  t.t=setTimeout(function(){ if(O.ping!==t) return; O.ping=null; if(!O.S.connected_) return; const now=Date.now();   // the line looks open and nobody answers: a new one. Never while it is still loading (a slow line, a big first load): that would start it over
+    if(t.idle&&now-O.kick>60000){ O.kick=now; try{ O.db.goOffline(); O.db.goOnline(); }catch(e){} } else osAsk(O); },OS_ANSWER);
+  O.send.call(O.S,"s",{c:{}},function(){ clearTimeout(t.t); if(O.ping!==t) return; O.ping=null; O.fresh=true; O.beat=Date.now(); O.up=O.beat; osFlush(O); }); }
+function osSoon(O){ if(O.soon) return; O.soon=setTimeout(function(){ O.soon=null; osFlush(O); },0); }
+function osFlush(O){
+  if(!osFresh(O)){ if(O.q.length) osAsk(O); return; }
+  const wait=[], go=[], late=O.asks.size>0&&Date.now()-O.up<60000;
+  O.q.forEach(function(op){ let w=wait.some(function(q){ return osOver(q.a,op.a); });
+    if(!w&&late&&op.h===undefined) O.asks.forEach(function(x){ if(osOver(x.a,op.a)||(!op.tap&&x.first)) w=true; });
+    if(!w&&op.h===undefined&&osFetch(O,op)) w=true; (w?wait:go).push(op); });
+  O.q=wait; const tent=[], ans=go.map(function(op,n){ let j; try{ j=osJudge(O,op,tent,op.sent?go.slice(n+1).filter(function(q){ return q.sent&&q.h===undefined; }):[]); }catch(e){ j={r:"send"}; try{ console.warn("[HA] oldsafe",op.p,e); }catch(x){} } if(j.r==="send"&&op.h===undefined) tent.push(j.as||op); if(j.r==="ok") osDid(O,op); return j; });
+  go.forEach(function(op,i){ if(ans[i].r!=="no"||(op.k==="p"&&OS_LAID.test(op.a.join("/")))) return;   // its stars go with it
+    go.forEach(function(x,j){ if(x!==op&&x.turn===op.turn&&x.a[0]==="bank"&&x.k==="p"&&!osNone(x.d)&&ans[j].r==="send") ans[j]={r:"no",with:1}; }); });
+  let told=0; go.forEach(function(op,i){ const j=ans[i];
+    if(j.r==="send"){ const x=j.as?Object.assign(j.as,{from:op.from||op,cb:op.cb,at:op.at,turn:op.turn,tap:op.tap}):op; if(j.as) try{ osBase(O,x); }catch(e){} if(j.as) osNoEcho(); if(j.n&&op.tap) told++; osSend(O,x); return; }
+    if(j.r==="no"){ osNote(O,op); if(op.tap&&!j.with&&!(op.k==="p"&&OS_LAID.test(op.a.join("/")))) told++; }
+    if(j.r==="no") osNoEcho(); try{ if(op.cb) op.cb(j.r==="ok"?"ok":"newer",j.r==="ok"?"":"a newer copy was already saved"); }catch(e){ try{ console.warn("[HA] oldsafe",op.p,e); }catch(x){} } });
+  if(O.newLine&&!late){ O.newLine=false; osEchoNow(); }
+  if(told) osTell();
+  osKeepSoon(O); osJobs(O); if(!O.back) osBack(O); }
+// a path nobody listens to, whose older copy we know: ask for the server's before judging. true = the answer is on its way
+function osFetch(O,op){ if(OS_FREE.test(op.a.join("/"))) return false; let busy=false; const P=osParts(op); if(P.length>40) return false; op.got=op.got||{}; op.ask=op.ask||{};
+  P.forEach(function(p,i){ if(i in op.got) return; const at=op.a.concat(p.rel); if(osSeen(O,at)||!osWas(op,i,p.rel)) return; busy=true; if(op.ask[i]===O.line) return; op.ask[i]=O.line;
+    O.send.call(O.S,"g",{p:"/"+at.join("/"),q:{}},function(m){ if(m&&m.s==="ok") op.got[i]=m.d===undefined?null:m.d; else op.got[i]=(osWas(op,i,p.rel)||{}).v; osSoon(O); }); });
+  return busy; }
+function osNote(O,op){ O.kept.push({p:op.p,at:op.at,tap:op.tap}); if(O.kept.length>30) O.kept.shift(); try{ console.log("[HA] kept the newer copy of "+op.p+(op.tap?" (a tap)":" (the app's own save)")); }catch(e){} }
+function osTell(){ const m="Another device changed that first, so you're seeing the newest. If it still needs your change, make it again."; try{ if(typeof toastSeen==="function") toastSeen(m); else if(typeof gwShowToast==="function") gwShowToast(m); }catch(e){} }
+// ── jobs that decide from several records ──
+function haWait(name,job){ const O=_os; if(!O) return false; if(osFresh(O)){ let first=false; if(Date.now()-O.up<60000) O.asks.forEach(function(x){ if(x.first) first=true; }); if(!first) return false; } if(job) O.jobs[name]=job; osAsk(O); return true; }
+function osJobs(O){ if(!Object.keys(O.jobs).length||haWait("",null)) return; const J=O.jobs; O.jobs={}; setTimeout(function(){ Object.keys(J).forEach(function(k){ try{ J[k](); }catch(e){} }); },300); }   // after the screens have the newest copy
+// ── a change that came in right behind this device's own save ──
+// The week's cards, the check-offs and the curriculum skip whatever comes in for 2–3 seconds after their own save (it is nearly always their
+// own echo). Another device's change in those seconds was skipped too and never looked at again: the screen stayed old, and its next save
+// put the old week back. Now it is looked at once the seconds are over, and before the scheduler lays the week again.
+let _osE={};
+function osEcho(name,ms,look){ const e=_osE[name]||(_osE[name]={}); e.look=look; if(!e.t) e.t=setTimeout(function(){ osEchoNow(name); },Math.max(50,ms)); }
+function osEchoNow(name){ Object.keys(_osE).forEach(function(k){ if(name&&k!==name) return; const e=_osE[k]; delete _osE[k]; clearTimeout(e.t); try{ e.look(); }catch(x){} }); }
+function osNoEcho(){ if(typeof lastTasksWrite!=="undefined") lastTasksWrite=0; if(typeof lastCheckedWrite!=="undefined") lastCheckedWrite=0; if(typeof lastCurrWrite!=="undefined") lastCurrWrite=0; }   // what comes in next is not an echo
+function osCards(L){ return L.map(function(t){ return t.id+"|"+t.day+"|"+t.time; }).sort().join(); }
+// ── a tap held off line survives a reload ──
+function osKeepSoon(O){ if(O.keepT) return; O.keepT=setTimeout(function(){ O.keepT=null; osKeep(O); },700); }
+function osKeep(O){ try{ const out=osObj(ld(OS_KEY))?ld(OS_KEY):{}, had=!!out[O.id], mine=[], ob={}; let n=0;
+    if(typeof _obLoad==="function"){ const o=_obLoad(); Object.keys(o).forEach(function(k){ ob[osArr(o[k].p).join("/")]=1; }); }
+    O.live.concat(O.q).forEach(function(op){ if(!op.tap||op.h!==undefined||ob[op.a.join("/")]||OS_LAID.test(op.a.join("/"))||op.a[0]==="notebookWork") return;
+      const e={k:op.k,p:op.p,d:op.d===undefined?null:op.d,at:op.at,turn:op.turn,b:osParts(op).map(function(p,i){ const w=osWas(op,i,p.rel); return w?{k:1,b:w.v}:{k:0}; })}, z=JSON.stringify(e).length; if(z>60000||n+z>OS_KEEP_MAX) return; n+=z; mine.push(e); });
+    if(!mine.length&&!had) return; if(mine.length) out[O.id]={at:Date.now(),ops:mine}; else delete out[O.id]; O.saved=!!mine.length;
+    Object.keys(out).forEach(function(k){ if(!out[k]||Date.now()-(out[k].at||0)>OS_KEEP_DAYS) delete out[k]; }); sv(OS_KEY,out); }catch(e){} }
+function osBack(O){ try{ if(typeof firebase!=="undefined"&&firebase.auth&&!firebase.auth().currentUser) return; O.back=true; const all=ld(OS_KEY); if(!osObj(all)) return; let n=0;
+    Object.keys(all).filter(function(k){ return k!==O.id; }).sort(function(a,b){ return all[a].at-all[b].at; }).forEach(function(k){ ((all[k]||{}).ops||[]).forEach(function(e){ n++; O.q.push({k:e.k,p:e.p,a:osArr(e.p),d:e.d,at:e.at,turn:k+e.turn,tap:true,kept:e.b}); }); delete all[k]; });
+    if(n){ sv(OS_KEY,all); osKeepSoon(O); osSoon(O); } }catch(e){} }
+
+function osAttach(d){
+  const repo=d&&(d._delegate||d)._repo, S=repo&&repo.server_;
+  if(!S||!repo.serverSyncTree_||!repo.serverSyncTree_.syncPointTree_||["put","merge","sendRequest","restoreState_","onDataUpdate_"].some(function(k){ return typeof S[k]!=="function"; })||!Array.isArray(S.outstandingPuts_)||S._osOn) return null;
+  S._osOn=true; const now=Date.now();
+  const O=_os={db:d,repo:repo,S:S,put:S.put,merge:S.merge,send:S.sendRequest,q:[],live:[],asks:new Map(),reads:new Map(),jobs:{},kept:[],did:[],fresh:false,beat:now,touch:0,kick:0,up:now,turn:0,line:0,ping:null,id:now.toString(36)+Math.floor(Math.random()*1e6).toString(36)};
+  S.put=function(p,v,cb,h){ osTake(O,"p",p,v,cb,h); }; S.merge=function(p,v,cb,h){ osTake(O,"m",p,v,cb,h); };
+  S.sendRequest=function(a,b,cb){ if(a!=="q") return O.send.call(S,a,b,cb); const t={}; O.asks.set(t,{a:osArr(b&&b.p),first:O.first}); return O.send.call(S,a,b,function(r){ O.asks.delete(t); try{ if(cb) cb(r); }finally{ if(O.q.length||Object.keys(O.jobs).length) osSoon(O); } }); };
+  const heard=S.onDataUpdate_; S.onDataUpdate_=function(p,v,m,tag){ if(!m&&!tag) osHeard(O,p,v); return heard.apply(S,arguments); };
+  const again=S.restoreState_;
+  S.restoreState_=function(){   // the line is back. What was sent and never answered comes back here too: it may have been sent into a dead line hours ago
+    const back=[], L=S.outstandingPuts_; L.forEach(function(e,i){ const op=e&&O.live.filter(function(x){ return x.done===e.onComplete; })[0]; if(!op||op.h!==undefined) return; back.push(op); delete L[i]; S.outstandingPutCount_--; });
+    if(S.outstandingPutCount_<=0){ S.outstandingPuts_=[]; S.outstandingPutCount_=0; }
+    O.live=O.live.filter(function(x){ return back.indexOf(x)<0; }); O.q=back.concat(O.q); O.fresh=false; O.newLine=true; O.line++; if(O.ping){ clearTimeout(O.ping.t); O.ping=null; } O.asks.clear();
+    O.first=true; try{ again.apply(S,arguments); }finally{ O.first=false; } osAsk(O); };
+  // asleep or awake?
+  const nap=function(){ O.fresh=false; O.beat=Date.now(); osAsk(O); }; let hid=0;
+  const beat=setInterval(function(){ const t=Date.now(); if(t-O.beat>=OS_NAP){ O.fresh=false; if(!(typeof document!=="undefined"&&document.hidden)||O.q.length) osAsk(O); } O.beat=t; },60000);   // once a minute, as the app's other clocks (battery)
+  if(beat&&beat.unref) beat.unref();
+  try{ document.addEventListener("visibilitychange",function(){ if(document.hidden){ hid=Date.now(); osKeep(O); } else if(hid&&Date.now()-hid>5000) nap(); });
+    window.addEventListener("pageshow",function(e){ if(e&&e.persisted) nap(); }); window.addEventListener("pagehide",function(){ osKeep(O); });
+    ["pointerdown","touchstart","keydown","input","change","drop"].forEach(function(n){ window.addEventListener(n,function(){ O.touch=Date.now(); },{capture:true,passive:true}); }); }catch(e){}
+  return O; }
+function osHeard(O,p,v){ const a=osArr(p), k=a.join("/"); if(!osObj(v)){ O.reads.delete(k); return; } setTimeout(function(){ try{ if(osSeen(O,a)||JSON.stringify(v).length>200000) { O.reads.delete(k); return; } O.reads.delete(k); O.reads.set(k,{a:a,v:v,at:Date.now()}); if(O.reads.size>60) O.reads.delete(O.reads.keys().next().value); }catch(e){} },1500); }
+// OLDSAFE_END
 // CKRECOVER_START — check-offs the server REFUSED are kept and replayed (her yes 2026-09-22)
 // A device that is signed out (the 9/14 lockout class: dot says Live, every write refused) shows
 // its check-offs on its own screen only; the first server snapshot after a sign-in replaced them
@@ -5281,7 +5504,7 @@ function attachWeekListeners(wk){
   const r1=db.ref(wk+"/checked");
   r1.on("value",s=>{
     if(isUploading){ dbg("skip:uploading"); return; }
-    if(Date.now()-lastCheckedWrite<2000){ dbg("skip:echo"); return; }
+    if(Date.now()-lastCheckedWrite<2000){ dbg("skip:echo");/*OLDSAFE*/ if(typeof osEcho==="function") osEcho("checked",2050,function(){ r1.once("value",function(q){ if(wk!==WK) return; const v=q.val()||{}; manualUnchecks.forEach(id=>delete v[id]); if(osEq(v,checked)) return; lastCheckedWrite=0; checked=v; sv(wk+"_checked",checked); schedCascade(); renderAllSoon(); }); });/*OLDSAFE_*/ return; }
     const v=s.val()||{};
     manualUnchecks.forEach(id=>delete v[id]);
     dbg("FB checked keys="+Object.keys(v).length+" local="+Object.keys(checked).length);
@@ -5346,7 +5569,7 @@ function attachWeekListeners(wk){
     if(isUploading) return;
     if(!s.val()){ _abTasksNullWk=wk; return; }   // 🆕 ABFIRST: never "loaded" on an empty node (a live week's wipe stays harmless) — the self-build alone reads this
     // Suppress echo from our own cascade writes (prevents runaway cascade chains)
-    if(Date.now()-lastTasksWrite<3000){ dbg("skip:tasks echo"); return; }
+    if(Date.now()-lastTasksWrite<3000){ dbg("skip:tasks echo");/*OLDSAFE*/ if(typeof osEcho==="function") osEcho("tasks",3050,function(){ r5.once("value",function(q){ if(wk!==WK||!fbTasksLoaded||!q.val()) return; const L=_haRealCards(Object.values(q.val())); if(!L.length||osCards(L)===osCards(weekData.tasks)) return; dbg("tasks from another device, behind this one's own save: count="+L.length); weekData.tasks=L; sv(wk+"_tasks",L); renderAllSoon(); }); });/*OLDSAFE_*/ return; }
     const incoming=_haRealCards(Object.values(s.val()));   // GHOSTCARD
     // Track high-water mark to prevent accidental wipes
     if(incoming.length>fbTasksHighWater) fbTasksHighWater=incoming.length;
@@ -5442,10 +5665,10 @@ function attachWeekListeners(wk){
       coManualSat[wk]=v;
       try{HA_LS.setItem("ha_co_manual_sat",JSON.stringify(coManualSat));}catch(e){}
     } else if(coManualSat[wk]&&Object.keys(coManualSat[wk]).length){
-      // Firebase empty but this device has local choices — sync them up (listener refires)
-      r15.set(coManualSat[wk]);
-      return;
-    }
+/*OLDSAFE*/      // the server has none: the last card was taken off Saturday, maybe on another device. This device's older list used to be saved
+      // back here, and the card returned (a choice made off line is kept by OLDSAFE itself now)
+      delete coManualSat[wk]; try{HA_LS.setItem("ha_co_manual_sat",JSON.stringify(coManualSat));}catch(e){}
+/*OLDSAFE_*/    }
     runDisplacement();
     if(tab==="schedule") renderAllSoon();
   });
@@ -6052,6 +6275,7 @@ function initFb() {
       }catch(e){ console.warn("dryrun patch failed",e); }
     }
 
+    try{ if(typeof osAttach==="function") osAttach(db); }catch(eOS){}   // 🛟 OLDSAFE: nothing old takes over something new
     // MASTGATE — no Mastery write until Firebase's real Mastery data has arrived (2026-09-23).
     // Many Mastery writes go by LIST INDEX (mastery/<kid>/<i>). Before the first value event,
     // masteryData is only the device's local copy — possibly old (a full localStorage stops it
@@ -7531,7 +7755,7 @@ function kkLaneHTML(who){
   const fin=function(sl){ return dnN[sl]===ids[sl].length; };
   let cur; const p=kkLanePick, t=Date.now();
   if(p&&p.who===who&&slots.indexOf(p.slot)>=0&&t-p.at<KK_IDLE_MS){ p.at=t; cur=p.slot; }
-  else { kkLanePick=null; const hr=new Date().getHours(), now=hr<12?"morning":(hr<18?"afternoon":"night"); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
+  else { kkLanePick=null; const now=mpSlotAuto(); cur=slots.indexOf(now)>=0?now:(slots.filter(function(sl){ return !fin(sl); })[0]||slots[0]); }
   const tot=ids[cur].length, dnC=dnN[cur];
   const kdOn=typeof kkDoneCard==="function"&&fin(cur), kdOpen=kdOn&&kkDoneIs(who,cur);   // KKDONE
   h+=KKLANE_EMO[cur]+'\'">'+head(dnC+' of '+tot+(cur===""?' ongoing done':cur==="night"?' done tonight':' done this '+cur),Math.round(dnC/tot*100));
@@ -7541,9 +7765,10 @@ function kkLaneHTML(who){
   }
   h+='<div class="kkl-list kkl-steps'+((dnC>0&&!fin(cur))?' kkl-hasdone':'')+((kdOn&&!kdOpen)?' kkd-shut':'')+'"><div class="sl-check-row"><div class="sl-checkbox"></div><div style="flex:1"><div class="sl-slot-name">'+KKLANE_NM[cur]+'</div></div></div><div class="mr-steps">';
   ids[cur].forEach(function(id){
-    const d=lane.doneOn(iso,id);
-    h+='<div class="mr-step'+(d?" done":"")+'" onclick="kkPersonToggle(\''+id+'\')">'+((d&&kdOpen)?kkDoneAtHTML(kkDoneParAt(who,iso,id)):'')+'<div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
-      esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div></div>';
+    const d=lane.doneOn(iso,id), rt=(all[id]||{}).rt, rtO=!!rt&&kkRtIs(rt);   // KKSAME: a routine's steps, only after a tap
+    h+='<div class="mr-step'+(d?" done":"")+(rtO?' kk-rt':'')+'" onclick="kkPersonToggle(\''+id+'\')">'+((d&&kdOpen)?kkDoneAtHTML(kkDoneParAt(who,iso,id)):'')+'<div class="sl-checkbox'+(d?" done":"")+'">'+(d?"\u2713":"")+'</div><div class="sl-slot-name" style="flex:1">'+
+      esc((all[id]||{}).label||"").replace(/^([\p{Extended_Pictographic}\u200d\ufe0f\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]{1,14}) /u,'<span class="kkl-pic">$1</span>')+'</div>'+
+      (rt?'<button class="kk-rtb" aria-expanded="'+rtO+'" onclick="event.stopPropagation();kkRtTap(\''+rt+'\')">steps '+(rtO?'\u25BE':'\u25B8')+'</button>'+(rtO?'<div class="kk-rts" onclick="event.stopPropagation()">'+all[id].steps()+'</div>':''):'')+'</div>';
   });
   h+='</div></div><div class="kkl-tabs">';
   slots.forEach(function(sl){ const left=ids[sl].length-dnN[sl];
@@ -7743,10 +7968,39 @@ function kkEvtClose(){
 // KKEVT_END
 // One lane, two people. Their chore systems are separate nodes but identical in shape.
 function kkLane(who){
-  return (who==="dad")
+  const L=(who==="dad")
     ? {all:dcAll, doneOn:dcDoneOn, toggle:dcToggle, ...(typeof dadLaneLoads==="function"?dadLaneLoads():null), title:"\uD83D\uDC68 Dad's chores", color:"#2C5F8A"}
     : {all:mcAll, doneOn:mcDoneOn, toggle:mcToggle, title:"\uD83E\uDDF9 My chores",     color:"#b5394a"};
+  return (typeof kkSame==="function")?kkSame(who,L):L;   // KKSAME: the rest of their My day
 }
+// KKSAME_START — Mom's and Dad's page on the General Console holds what their own 🏡 My day holds (her words 2026-12-27: "I don't know if
+// things are the same between all the different views, and that needs to be what is the case"). Live that day: her routine was on My day and
+// not on the console, and neither parent's console page knew their 🔁 rotating duties; Mom's had no laundry rows (Dad's got his in DADLOADS).
+// kkLane is the one door every console view reads (the page, the All grid's circles and count), so the rows join there, each asked of the
+// same function My day asks, with the same tick:
+//   "ll~start~<load>"  🧺 her laundry-line rows (llParentRows / llParentTick) · "du~<duty>"  🗑️ today's rotating duty, lead or helper (dutyRows /
+//   dutyToggle) · "rt~<routine>"  🏡 her routines (the Health page's own file: hrdWallRows / hrdTick), under Ongoing: the name and a circle, and the steps only
+//   after a tap on "steps", because this screen hangs where everyone sees it. They fold again after the console's idle time.
+// Left off this shared screen on purpose: to-dos (they can name a surprise) and 🔎 spot checks. ONE PLACE to add a kind of row: kkSameRows.
+var kkRtOpen=null;   // {id,at} — the routine whose steps are open on this tablet (page state, never saved)
+function kkRtTap(id){ kkRtOpen=(kkRtOpen&&kkRtOpen.id===id)?null:{id:id,at:Date.now()}; if(typeof kkTouch==="function") kkTouch(); renderAll(); }
+function kkRtIs(id){ return !!kkRtOpen&&kkRtOpen.id===id&&Date.now()-kkRtOpen.at<KK_IDLE_MS; }
+function kkSameRows(who){
+  const out={}, iso=_todayStr(), t=function(f){ try{ f(); }catch(e){} };   // one source that throws is left out, the rest stay
+  if(who==="mom") t(function(){ if(typeof llParentRows!=="function") return; MC_SLOT_ORDER.forEach(function(sl){ llParentRows("mom",sl).forEach(function(r){
+    out["ll~"+r.kind+"~"+r.id]={label:r.emoji+" "+r.label,slot:sl,done:!!r.done,tap:function(){ llParentTick(r.id,r.kind,"mom"); }}; }); }); });
+  t(function(){ if(typeof dutyRows!=="function") return; if(typeof dutyAttach==="function") dutyAttach(); dutyRows(who,iso).forEach(function(r){
+    out["du~"+r.id]={label:r.emoji+" "+r.label+(r.role==="lead"&&r.mate?" + "+dutyName(r.mate):""),slot:"",done:!!dutyRec(iso,r.id,who),tap:function(){ dutyToggle(who,iso,r.id); }}; }); });
+  if(who==="mom") t(function(){ if(typeof hrdWall!=="function") return; hrdWall(iso).forEach(function(r){
+    out["rt~"+r.id]={label:"\u{1F3E1} "+r.name,slot:"",done:r.done,tap:function(){ if(typeof hrdTick==="function") hrdTick(r.id); },steps:r.steps,rt:r.id}; }); });
+  return out;
+}
+function kkSame(who,L){ let rows=null; const get=function(){ return rows||(rows=kkSameRows(who)); }, is=function(id){ return /^(ll|du|rt)~/.test(String(id))&&!!get()[id]; };
+  return Object.assign({},L,{
+    all:function(){ const out=Object.assign({},L.all()), R=get(); Object.keys(R).forEach(function(k,i){ if(!out[k]) out[k]={label:R[k].label,slot:R[k].slot,cad:"daily",ts:9.1e15+i,steps:R[k].steps,rt:R[k].rt}; }); return out; },
+    doneOn:function(iso,id){ return is(id)?get()[id].done:L.doneOn(iso,id); },
+    toggle:function(id){ if(is(id)) return get()[id].tap(); return L.toggle(id); }}); }
+// KKSAME_END
 // KKNAV_START — getting around the General Console (Andrew's ask 2026-12-10: "I would like the names to be clickable in the grid, and
 // then … when you clicked each name … the small little buttons to then switch to other people"). kkNavAttr ends a name button's style
 // with its colour (--kc) and adds its badge letter (data-kkq) — the CSS draws the round badge from those two; the button, its words and
@@ -7834,7 +8088,8 @@ function kkTodayTags(who){
     if(typeof dutyRows==="function"&&typeof dutyRec==="function"){
       const iso=_todayStr(); if(typeof dutyAttach==="function") dutyAttach();
       dutyRows(who,iso).forEach(function(r){
-        out.push({t:(r.role==="buddy"?"\u{1F91D}":r.emoji)+" "+(/^trash/.test(r.id)?"Trash "+r.short:"Table"),done:!!dutyRec(iso,r.id,who)});
+        const w=/^trash/.test(r.id)?"Trash "+r.short:r.id==="table"?"Table":r.short;   // KKSAME: a duty of their own reads its name (it read "Table"), and the helper is named on both
+        out.push({t:r.role==="buddy"?"\u{1F91D} Helps "+dutyName(r.mate)+": "+w.toLowerCase():r.emoji+" "+w+(r.mate?" + "+dutyName(r.mate):""),mate:!!r.mate,done:!!dutyRec(iso,r.id,who)});
       });
     }
   }catch(e){}
@@ -7855,7 +8110,7 @@ function kkTodayRowHTML(people){
   if(!cells.some(function(c){ return c.tags.length; })) return "";
   return '<div class="sl-row kkt-row"><div class="sl-label"><span class="kkp-em">\u{1F4CC}</span><span>Today</span></div>'+cells.map(function(c){
     return '<div class="kkt-cell" onclick="kkSel(\''+c.p[0]+'\')">'+c.tags.map(function(t){
-      return '<span class="kkt-tag'+(t.done?' kkt-done':'')+'" style="background:'+c.p[1]+'1f;color:'+c.p[1]+'">'+esc(t.t)+(t.done?' \u2713':'')+'</span>';
+      return '<span class="kkt-tag'+(t.done?' kkt-done':'')+(t.mate?' kkt-mate':'')+'" style="background:'+c.p[1]+'1f;color:'+c.p[1]+'">'+esc(t.t)+(t.done?' \u2713':'')+'</span>';
     }).join("")+'</div>';
   }).join("")+'</div>';
 }
@@ -9994,7 +10249,7 @@ function ptdEntry(entry,was){ const el=document.getElementById("cal-ev-take"), k
 function ptdIdea(ids){ const t=_todayStr(), E=calEvents(); return (ids||[]).filter(id=>E[id]&&E[id].date>=t).sort((a,b)=>String(E[a].date).localeCompare(String(E[b].date)))[0]||""; }
 function ptdIdeaAsk(ids){ const id=ptdIdea(ids), e=id&&calEvents()[id], k=(e&&e.take)||{}; return (e&&!k.dish&&k.a!=="no"&&(k.a||ptdLike(e.title)))?id:""; }
 function ptdIdeaDish(ids){ const id=ptdIdea(ids), x=id&&(calEvents()[id].take||{}).dish; return x?(x.e||"🥧")+" "+x.n:""; }
-function ptdSync(){ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun()) return; const E=calEvents(), t=_todayStr(); if(!Object.keys(E).length) return;
+function ptdSync(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("ptdSync",ptdSync)) return;/*OLDSAFE_*/ if(typeof momHereReal!=="function"||!momHereReal()||_dryRun()) return; const E=calEvents(), t=_todayStr(); if(!Object.keys(E).length) return;
   Object.keys(E).forEach(id=>{ const e=E[id], x=e&&e.take&&e.take.dish; if(!x||!e.date) return; const cur=ptdTodoIn(x.who,x.day)["ptd_"+id];
     if(x.for!==e.date&&e.date>=t){ const by=Math.round((gwParseDate(e.date)-gwParseDate(x.for||e.date))/864e5); let d=kitIsoPlus(x.day,by); if(d<t) d=t; if(d>e.date) d=e.date;
       const open=cur&&!cur.done; if(open) ptdTodoOff(id,x); if(open||!cur) x.day=d; x.for=e.date; delete e.take.packed; ptdSave(id,e.take); if(open) ptdTodoPut(id,x); }
@@ -14163,7 +14418,7 @@ function rvRemove(id){
 }
 // After the week's cards load: a booked review of THIS week whose card vanished (a rebuild) comes back;
 // a pending one is placed once a school day exists. Once per id per page load — never a loop.
-function rvHeal(){
+function rvHeal(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("rvHeal",rvHeal)) return;/*OLDSAFE_*/
   try{
     if(!db||_dryRun()||!(typeof momHereReal==="function"?momHereReal():momHere())) return;   // 🧒 KIDSLENS: not paused by the kids' Schedule
     const ids=new Set(((weekData&&weekData.tasks)||[]).map(t=>t&&t.id));
@@ -19441,7 +19696,7 @@ function hdUsed(r,skipId){ const u={}; Object.keys(r.plan||{}).forEach(function(
 function hdLimitOn(who,iso){ const P=hdPeople()[who]; if(!P) return 0; return _hhDow(iso)>=5?P.weekend:P.school; }
 // 😷 Kid Off (§4.3): a kid marked off today has their unstarted house chores handed out again — each to the person ticked on its card
 // with the most minutes left today, else onto "fit nobody" (first in line tomorrow). Run on Mom's device; idempotent.
-function hdSweepOff(iso){ const r=hdLive(iso); if(!r||!_hdWrite()) return 0; const J=hhJobs(), P=hdPeople(), upd={}, ng=[]; let n=0;
+function hdSweepOff(iso){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/ const r=hdLive(iso); if(!r||!_hdWrite()) return 0; const J=hhJobs(), P=hdPeople(), upd={}, ng=[]; let n=0;
   Object.keys(r.plan||{}).forEach(function(id){ const p=r.plan[id]; if(!p||!hhIsKid(p.who)||!hdKidOff(p.who,iso)||hdDone(iso,id)||!J[id]/*CAREGRID*/||p.own/*CAREGRID_*/) return;
     if(hdMissedOn(iso)&&p.sk>0){ r.plan=Object.assign({},r.plan); delete r.plan[id]; r.wait=Object.assign({},r.wait); r.wait[id]={who:p.who,mins:p.mins,k:p.k,late:p.late||0,since:p.since||iso,sk:p.sk}; upd["houseDay/"+iso+"/plan/"+id]=null; upd["houseDay/"+iso+"/wait/"+id]=r.wait[id]; n++; return; }   // MISSEDDAY: skipped → it stays theirs, waiting
     const used=hdUsed(r,id); let best=null, bl=-1; HouseEng.canOf(J[id],P).forEach(function(w){ if(w===p.who||(hhIsKid(w)&&hdKidOff(w,iso))) return; const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });/*GUC*/ if(!best&&typeof hdGuMore==="function") hdGuMore(J[id],P).forEach(function(w){ const l=hdLimitOn(w,iso)-(used[w]||0); if(l>=(p.mins||0)&&l>bl){ bl=l; best=w; } });   // GROWNUPCYCLE: no kid ticked has room → a grown-up/*GUC_*/
@@ -20301,7 +20556,7 @@ function llBreakOn(iso){ const _t=typeof tripDay==="function"&&tripDay(iso); if(
 function llDayLog(iso){ const L=Object.assign({},(laundryLine&&laundryLine.log&&laundryLine.log[iso])||{}), LD=(typeof laundryData!=="undefined"&&laundryData)||{};
   Object.keys(LD).forEach(function(lid){ const l=LD[lid]; if(!l||!l.line||l.lineDay!==iso||!llKnown(l.line)||L[l.line]) return; L[l.line]={at:l.ts||0,load:lid,by:l.by||"mom",heal:true}; });
   return L; }
-function llHealLog(){ if(!laundryLine||!Object.keys(laundryLine).length) return 0; const LD=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now(), u={};
+function llHealLog(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/ if(!laundryLine||!Object.keys(laundryLine).length) return 0; const LD=(typeof laundryData!=="undefined"&&laundryData)||{}, now=Date.now(), u={};
   Object.keys(LD).forEach(function(lid){ const l=LD[lid]; if(!l||!l.line||!l.lineDay||!llKnown(l.line)||now-(l.ts||now)<120000) return; if(laundryLine.asOf&&l.lineDay<llAddDays(laundryLine.asOf,-1)) return;
     const g=laundryLine.log&&laundryLine.log[l.lineDay]; if(g&&g[l.line]) return; const e={at:l.ts||now,load:lid,by:l.by||"mom"};
     laundryLine.log=laundryLine.log||{}; laundryLine.log[l.lineDay]=laundryLine.log[l.lineDay]||{}; laundryLine.log[l.lineDay][l.line]=e; u["log/"+l.lineDay+"/"+l.line]=e; });
@@ -23222,7 +23477,7 @@ function _mcPay(kid,test){ const A=(bank[kid]&&bank[kid].adjustments)||{}, ids=O
   ids.forEach(function(id){ out[id]=A[id].mc||""; delete A[id].held; delete A[id].mc; if(_spWrite()){ db.ref("bank/"+kid+"/adjustments/"+id+"/held").remove(); db.ref("bank/"+kid+"/adjustments/"+id+"/mc").remove(); } }); return out; }
 function _mcPayList(kid,slot){ _mcPay(kid,function(a){ return typeof a.mc==="string"&&(slot==="morning"?a.mc.indexOf("|")<0:a.mc.slice(11)===slot); }); if(!mcWaiting(kid).length) _mcPay(kid,function(a){ return typeof a.mc==="string"&&a.mc.slice(11)==="day"; }); }   // a list turned off holds nothing
 // A list nobody got to: its stars pay the next day, and what a 🌙 Evening "not done" took starts that day. On a parent's device or the child's own, once the date has moved on.
-function mcSweep(kid){ if(!mcOn()) return; const iso=_spIso(), y=_mcIsoAdd(iso,-1); (kid?[kid]:ROSTER).forEach(function(k){ try{ _mcPay(k,function(a){ return typeof a.mc==="string"&&a.mc.slice(0,10)<iso; });
+function mcSweep(kid){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/ if(!mcOn()) return; const iso=_spIso(), y=_mcIsoAdd(iso,-1); (kid?[kid]:ROSTER).forEach(function(k){ try{ _mcPay(k,function(a){ return typeof a.mc==="string"&&a.mc.slice(0,10)<iso; });
   const E=mcDay(k,"evening",y); if(E&&E.nxt&&!mcOffDay(k)){ const D=JSON.parse(JSON.stringify(E)); delete D.nxt; if(_mcTechOff(k)) D.tech=1; _mcPutDay(k,"evening",D,y); } }catch(e){} }); }
 function _mcBids(kid,items){ return _mcPin(function(){ return items.map(function(x){ const r=x.kind==="am"?((amCarry[kid]||{})[x.id]||{}).done:hdSlRec(x.slot,kid,_todayDay,x.i); return r&&r.bid; }).filter(Boolean); }); }
 function _mcRec(kid,slot){ const D=mcDay(kid,slot); return D?JSON.parse(JSON.stringify(D)):{step:mcNow(kid,slot).step}; }
@@ -24300,7 +24555,7 @@ function tsStreaks(kid){
 // The stars settle here, from the kid's own page (her decision 2026-10-22): a day kept → owed (recorded, never banked by itself);
 // a new best → 5 ⭐ once per run. Routines waits for the whole history (and asks for it). → {best:[ids paid], owed:[ids recorded]}.
 function tsBonusSettle(kid,S){
-  const out={best:[],owed:[]};
+  const out={best:[],owed:[]};/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return out;/*OLDSAFE_*/
   if(!kid||!S) return out; if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return out;
   const today=S.today;
   TS_STREAKS.forEach(function(st){
@@ -28982,7 +29237,7 @@ function blStoreAdd(name){
 }
 function blPickAdd(){ const inp=(typeof document!=="undefined")?document.getElementById("bl-store-new"):null; const v=((inp&&inp.value)||"").trim(); if(!v) return; blPickGo(blStoreAdd(v)); }
 // ── sends by itself: the rule, on the Sunday list's draw (Mom's device only) ──
-function blAutoSend(L){
+function blAutoSend(L){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/
   const r=blRule(); if(!r||!r.auto||!blMom()||!L||!L.items||!L.items.length) return 0; let n=0;
   L.items.forEach(it=>{
     if(it.print||blFind(it.id)||blCleared(it.id)) return;   // UACTPRINT: 🖨 Print rows are not shopping
@@ -30430,7 +30685,7 @@ function kitRotRun(id,opts){
 }
 // On Mom's device: a running rotation whose days aren't on the calendar yet gets them written from today on — the
 // queued → running hand-off. Hand-edited days are kept (nothing asked); days already carrying its stamp are left alone.
-function kitRotAutoStart(){
+function kitRotAutoStart(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return 0;/*OLDSAFE_*/
   if(typeof momHere!=="function"||!momHere()||!kitRotSynced.plan||!kitRotSynced.rots) return 0;
   const today=_todayStr(); const rots=kitRotAll(); let n=0;
   Object.keys(rots).forEach(id=>{ const rot=rots[id]; if(kitRotStatus(rot,today)!=="running") return;
@@ -32735,6 +32990,12 @@ function dadTap(id){
   try{ tapTask(id); }
   finally{ try{ const d=document.getElementById("dlg"); if(!d||d.style.display!=="flex") dadTapCtx=false; }catch(e){ dadTapCtx=false; } }   // no dialog (toast / gate) → off again
 }
+// DADONCE_START — each of his chores once on his page (his page's plan, piece 5, yes 2026-12-26: "Every chore is drawn twice, in Schedule and in
+// My day" → "One list"). My day keeps every chore and every Start / Fold + put away row, to tick. 🗓 My schedule today keeps what has a clock of
+// its own: school cards, events, and the loads in a machine or a basket. The ▸ Everyone page still shows all of it in his column, since My day
+// isn't on that page, and so does the wall console. Reads only.
+function dadOnce(items){ return items.filter(function(x){ return x.kind!=="chore"&&x.kind!=="lineRow"; }); }
+// DADONCE_END
 // DADFROM_START — "from Monday" on a job he missed (his page's plan, piece 4, yes 2026-12-26: "A job missed Monday looks new on Tuesday").
 // The day plan already carries a missed job on and keeps the day it was due (houseDay/<day>/plan/<job>.since); his page never said so.
 // Now a carried job says it in My day, on 🗓 My schedule today and on the wall console's Dad page: the weekday, or the date when it is a week
@@ -32760,7 +33021,7 @@ function dadLineRows(){ const out=[]; if(typeof llParentRows!=="function") retur
 function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToday()))||{};
   return dadLineRows().filter(function(r){ return r.kind==="start"?!r.done:r.done; }).map(function(r){   // in between, the load itself is on the card
     const e=LG[r.id]||{}, at=(r.kind==="fold"&&e.away&&e.away.at)?_lbMin(e.away.at):-1;
-    return {m:at>=0?at:DAD_SLOT_MIN[r.slot],o:1,kind:"laundry",id:r.id,html:_ddSchedBox(r.done,"llParentTick('"+_lbQ(r.id)+"','"+r.kind+"','dad')",esc(r.emoji)+' '+esc(r.label),'🧺 Laundry')}; }); }
+    return {m:at>=0?at:DAD_SLOT_MIN[r.slot],o:1,kind:"lineRow",id:r.id,html:_ddSchedBox(r.done,"llParentTick('"+_lbQ(r.id)+"','"+r.kind+"','dad')",esc(r.emoji)+' '+esc(r.label),'🧺 Laundry')}; }); }
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
@@ -32814,11 +33075,11 @@ function dadSchedItems(dn){
 }
 // 🗓 My schedule today — on Dad's Day, under his helper card.
 function dadSchedHTML(dn){
-  const items=dadSchedItems(dn);
+  const items=(typeof dadOnce==="function")?dadOnce(dadSchedItems(dn)):dadSchedItems(dn);   // DADONCE
   try{ calEventsOn(_todayStr(),"all").forEach(e=>items.push({m:evMin(e.time),o:-1,html:'<div class="ev-blk">'+evLbl(e,1)+(typeof evDet==="function"?evDet(e):'')+(typeof evGoSum==="function"?evGoSum(e):'')+'</div>'})); items.sort((a,b)=>((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o)); }catch(x){}   // 🎉 EVDAY
   let h='<div style="margin:10px 12px 0;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
     +'<div style="display:flex;align-items:center;gap:8px;padding:11px 14px;background:#2C5F8A;color:#fff;font-weight:800;font-size:13px"><span>\u{1F5D3}</span> My schedule today</div><div style="padding:6px 12px 10px">';
-  if(!items.length) h+='<div style="font-size:12px;color:var(--muted);padding:8px 2px">Nothing on the clock yet &mdash; your checklist, the loads you start and your school cards land here.</div>';
+  if(!items.length) h+='<div style="font-size:12px;color:var(--muted);padding:8px 2px">Nothing on the clock today &mdash; your loads, school cards and events land here. Your chores are in My day.</div>';
   let last="§";
   items.forEach(function(x){
     const key=(x.m==null)?"any":String(x.m);
@@ -33131,14 +33392,18 @@ function hpWeighChip(active){   // true = the ⚖️ Weigh-In chip stays on the 
 // routine downloads nothing more. One read, no listener; saves nothing.
 var _hrdAsk=0;   // when it last asked
 function hrdOk(){ return typeof wpHerOk==="function"&&wpHerOk()&&!(typeof kidsDevice==="function"&&kidsDevice())&&(typeof areaOn!=="function"||areaOn("health")); }
-function hrdShowing(){ try{ return tab==="moms-plan"&&(!mpSubView||mpSubView==="plan")&&!momSchedView; }catch(e){ return false; } }
+function hrdWallOk(){ try{ return _kioskR()&&(typeof areaOn!=="function"||areaOn("health")); }catch(e){ return false; } }   // KKSAME: her page on the General Console
+function hrdShowing(){ try{ return (hrdWallOk()&&tab==="schedule")||tab==="moms-plan"&&(!mpSubView||mpSubView==="plan")&&!momSchedView; }catch(e){ return false; } }
 function hrdMyDay(iso){
   const none={n:0,done:0,html:''}; if(!hrdOk()) return none;
   if(typeof hrdRows==="function"){ try{ return hrdRows(iso); }catch(e){ return none; } }
+  hrdFetch(false); return none; }
+function hrdFetch(wall){
   if(Date.now()-_hrdAsk>9e5&&typeof db!=="undefined"&&db&&typeof haLazyLoad==="function"){ _hrdAsk=Date.now();
-    db.ref("wellness/routines").once("value").then(function(s){ const L=s.val()||{}; if(!Object.keys(L).some(function(k){ return L[k]&&L[k].offDay!==true; })) return;
-      return haLazyLoad("health").then(function(){ if(hrdShowing()) renderAllSoon(); }); }).catch(function(){ _hrdAsk=0; }); }
-  return none; }
+    db.ref("wellness/routines").once("value").then(function(s){ const L=s.val()||{}; if(!Object.keys(L).some(function(k){ return L[k]&&L[k].offDay!==true&&!(wall&&L[k].noWall===true); })) return;
+      return haLazyLoad("health").then(function(){ if(hrdShowing()) renderAllSoon(); }); }).catch(function(){ _hrdAsk=0; }); } }
+// Her routines for the General Console: [{id, name, done, steps()}]. A routine off My day, or kept off the console, is not in it.
+function hrdWall(iso){ if(!hrdWallOk()) return []; if(typeof hrdWallRows==="function") return hrdWallRows(iso); hrdFetch(true); return []; }
 // HRTDAYDOOR_END
 // MEDREMIND_START — 💊 slice 7 of PLAN_health_category_2026-11-17.md (her "start those other 9", 2026-12-05): a dose due shows as a
 //   🔴 Now row on Home Base, rings Home Base's ding and red number (HBALERT), and puts a line on that kid's list page. Plan §5: "A row
@@ -34468,7 +34733,7 @@ function digestEnsure(){
 // DIGESTLAZY_END
 // Archived week: return the frozen report, freezing it now if this is the first
 // Mom view since close. Current week: always computed live by the renderer.
-function digestFreezeIfNeeded(wkKey){
+function digestFreezeIfNeeded(wkKey){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return null;/*OLDSAFE_*/
   if(wkKey===WK) return null;
   if(typeof digestEnsure==="function"&&!digestEnsure()) return null;   // DIGESTLAZY: never freeze before digest/ has arrived
   if(typeof archiveEnsureAll==="function"&&!archiveEnsureAll()) return null;   // ARCHENSURE: never freeze a week from part of the archive
@@ -37762,6 +38027,31 @@ renderUnits=function(el){
   return umhRender0(el);
 };
 // UNITSMOMHOME_END
+// MASTMOMHOME_START — the Mastery tab with Mom mode on IS the Mom's Day page (her rule 2026-12-24: "moms day should have all mom
+// settings mom mode should never be accessed anywhere else so this needs to be updated and fixed"; her go the same day: "the
+// settings ones can just live behind moms day th eversions outside of moms day can be taken access off and not shown").
+// The third and last of the plain tabs (after 📓 Notebooks and 📚 Units, the two blocks above). Mastery has the most that Mom does WITH
+// a child — Mom's Daily Drill, the check-ups, the Mom-says sprint, logging a drill — drawn by the same lines as its settings, so
+// it is done the Units way: nothing is hidden and nothing moves. While the Mom switch is on, the Mastery tab is always the Mom's
+// Day page (her banner and menu on top, Mom's Day lit on the top row), however she got to it. With the switch off it is the plain
+// page a child reads.
+// HOW: only the framed-tab mark (mdFrameTab, this device's memory) and the page's md-frame class are set, at the moment the tab is
+// drawn — never through showTab, which would end a drill being logged. Two things are left exactly as they are:
+//   · a drill that is being logged (mastLogMode) when the switch is turned on: the page stays plain until the log is over, so the
+//     cards do not jump under a banner in the middle of a child's turn;
+//   · the Kids' Corner card (mastBare) and every kiosk link (Dad's, Kids' Corner, the General tablet, Play), as Mom's Day's own
+//     frame leaves them (mdFrameWanted).
+// Nothing is written or stored and the Mom switch is not touched.
+function mmhWant(){ try{ return tab==="mastery"&&mdFrameTab!=="mastery"&&!_momSusp&&momHere()&&!(typeof mastLogMode!=="undefined"&&mastLogMode)&&!(typeof mastBare!=="undefined"&&mastBare)&&!_kioskD()&&!_kioskK()&&!_kioskR()&&!_kiosk(); }catch(e){ return false; } }
+function mmhLeft(){ try{ return tab==="mastery"&&mdFrameTab==="mastery"&&!_momSusp&&!momHere(); }catch(e){ return false; } }   // the switch was turned off on the framed page
+function mmhMark(on){ try{ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===(on?"moms-plan":"mastery"))); document.body.classList.toggle("md-frame",!!on); }catch(e){} }
+const mmhRender0=renderMastery;
+renderMastery=function(el){
+  if(mmhWant()){ mdFrameTab="mastery"; mmhMark(true); }
+  else if(mmhLeft()){ mdFrameTab=null; mmhMark(false); }
+  return mmhRender0(el);
+};
+// MASTMOMHOME_END
 function renderCurriculumView(el,headerHtml){
   if(!momHere()){
     el.innerHTML=(headerHtml||'')+'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center">'+
@@ -54321,7 +54611,7 @@ function currOnValue(v){
     return;
   }
   if(typeof isUploading!=="undefined"&&isUploading) return;
-  if(Date.now()-lastCurrWrite<CURR_ECHO_MS){ if(typeof dbg==="function") dbg("skip:curriculum echo"); return; }
+  if(Date.now()-lastCurrWrite<CURR_ECHO_MS){ if(typeof dbg==="function") dbg("skip:curriculum echo");/*OLDSAFE*/ if(typeof osEcho==="function"&&db) osEcho("curriculum",CURR_ECHO_MS+50,function(){ const c=db.ref("curriculum"); c.once("value",function(q){ const w=q.val(); if(!w||Object.keys(w).every(function(k){ return osEq(w[k],currData[k]); })) return; lastCurrWrite=0; currOnValue(w); }); });/*OLDSAFE_*/ return; }
   if(!v||typeof v!=="object") return;   // a wiped node is never copied over a working screen
   // another device's change: the copy follows, key by key (memory-only bits this device holds stay)
   if(!currData||typeof currData!=="object") currData={};
@@ -54410,7 +54700,7 @@ function _parseCheckTs(ts){
   return d;
 }
 
-function cascadeIntraWeek(sweepTodayElapsed){
+function cascadeIntraWeek(sweepTodayElapsed){/*OLDSAFE*/if(typeof osEchoNow==="function") osEchoNow("tasks");/*OLDSAFE_*/
   // Never sweep before the curriculum answers (direct callers like gwCommit always have
   // currData) — a sweep that can't see subjNoCarry flags would move day-bound work.
   if(!fbCurrLoaded&&!currData) return;
@@ -55460,7 +55750,7 @@ function cascadeIntraWeek(sweepTodayElapsed){
   renderAll();
 }
 
-function runCascade(){
+function runCascade(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("runCascade",runCascade)) return;/*OLDSAFE_*/
   if(!fbHistoryLoaded||!fbCheckedLoaded||!fbTasksLoaded) return;
   if(lockHeldByOther()) return; // another device is scheduling — read-only until it's done
   // GC: remove checked/history entries that don't belong to any current task
@@ -63029,8 +63319,11 @@ function _wrRespells(kid,u){ const d=(u&&Array.isArray(u.decks))?u.decks.find(x=
 // Start step 1: Lucy on the Math Fluency path …"). WRATTACH made general: the stock paths (_ustApply / unitEnroll) overwrite
 // cat_modes / cat_intro_max / definitions — not safe for a kid whose cards already exist. UA_ATTACH = one row per step (Lucy,
 // Ellis, Lincoln, Julian). uaPlanAttach is pure; unit cards match by kid + deck + EXACT prompt (never by name alone — two units
-// share "Real Science-4-Kids"). Writes only enrolled, kidStage and appended bank entries — never a card, cat_modes, cat_intro_max,
-// definitions, notebookSettings or another kid; only on Mom's "Yes", never in ?dryrun=1, the plan rebuilt and matched.
+// share "Real Science-4-Kids"). Writes only enrolled, kidStage and appended bank entries — never a card he has, cat_modes,
+// cat_intro_max, definitions, notebookSettings or another kid; only on Mom's "Yes", never in ?dryrun=1, the plan rebuilt and matched.
+// HOOKSTART (2026-12-27, found hooking up the January units): a deck BRAND NEW to the kid (no card, nothing in their list) starts
+// its first cards, up to its "new at a time", as "+ Kid" does (_ustApply). Auto-pull only fires when a learning card of that same
+// deck graduates, so such a deck never began. A deck the kid already has, or one held or opened by a book, is left as it was.
 // Data-driven rows: geoAdoptSpec (GEOADOPT, 2026-11-16) and usAdoptSpec (USHIST, 2026-11-17, newDeckStyle).
 // More: NOTES_app_blocks.md § UNITATTACH.
 const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,fill:true}, lincoln:{stage:8,fill:true,strayOk:true}, julian:{stage:2,fill:false} },
@@ -63081,7 +63374,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
     S.added.push(c.name); addedIn[c._dk].push(c.name); S.addedByDeck[c._dk]=(S.addedByDeck[c._dk]||0)+1;
     // 🏛🌐 GEOADOPT backs: a word with no saved back gets the path's (as the stock enroll would) unless the code's back is already
     // the same — so a capital (the code's own back) writes nothing, and a back the kid has saved is never replaced
-    if(spec.backs&&c.def!=null&&!savedDefs[c.name]&&((typeof MAST_VOCAB_DEFS!=="undefined")&&MAST_VOCAB_DEFS[String(c.name).toLowerCase()])!==String(c.def)&&(typeof mastDefKeyOk!=="function"||mastDefKeyOk(c.name))){
+    if(spec.backs&&c.def!=null&&!savedDefs[c.name]&&!(typeof haKey==="function"&&savedDefs[haKey(c.name)])&&((typeof MAST_VOCAB_DEFS!=="undefined")&&MAST_VOCAB_DEFS[String(c.name).toLowerCase()])!==String(c.def)&&(typeof haKey==="function"||typeof mastDefKeyOk!=="function"||mastDefKeyOk(c.name))){   // HOOKSTART: a front with a period or slash saves its back too, under its coded key (haKey), where mastGetDef looks
       W("mastery/"+kid+"_settings/definitions/"+(typeof haKey==="function"?haKey(c.name):c.name),String(c.def),"saves the back of "+c.name); S.backsAdded.push(c.name); } });
   // 📜 USHIST newDeckStyle: a deck new to the kid (no card, no list, no saved style) gets the path's style, start count and How-to.
   if(spec.newDeckStyle){ S.styled=[]; const kst=masteryData[kid+"_settings"]||{}, hk=k=>(typeof haKey==="function"?haKey(k):k), sp="mastery/"+kid+"_settings/";
@@ -63091,6 +63384,15 @@ function uaPlanAttach(unitId,kid,ts,opts){
       const t=(typeof STARTER_HOWTO!=="undefined")&&STARTER_HOWTO[d];
       if(t&&!((kst.cat_instructions||{})[d])&&!((kst.cat_instructions_kid||{})[d])){ W(sp+"cat_instructions/"+hk(d),t.main,"the How-to note for "+d); W(sp+"cat_instructions_kid/"+hk(d),t.kid,"the kid’s How-to line for "+d); }
       S.styled.push(d); }); }
+  // HOOKSTART: the first cards of a deck new to the kid, appended after every card there is — the same card "+ Kid" makes
+  if(spec.fill){ const kst=masteryData[kid+"_settings"]||{}, raw=masteryData[kid]||[], ids=new Set(items.map(i=>i&&i.id));
+    let at=Object.keys(raw).reduce((m,k)=>/^\d+$/.test(k)?Math.max(m,Number(k)+1):m,0);
+    dks.forEach(d=>{ if(items.some(i=>i&&i.subject===d)||(full[d]||[]).length||(kst.cat_hold||{})[d]||(kst.cat_gate||{})[d]) return;
+      if(((deckOf[d]||{}).mode||"flash")!=="flash"&&(S.styled||[]).indexOf(d)<0&&!(kst.cat_modes||{})[d]) return;   // a deck whose card style this hook-up does not set would never flip
+      const own=(kst.cat_intro_max||{})[d], capN=own!=null?own:((deckOf[d]||{}).introCap||3);
+      cards.filter(c=>c._dk===d).slice(0,capN).forEach(c=>{ const b=kid.slice(0,3)+"_"+_ustSlug(c.name); let id=b,n=2; while(ids.has(id)) id=b+"_"+(n++); ids.add(id);
+        const card={id,subject:d,type:d.toLowerCase(),prompt:c.name,review_mode:"flash",drop_count:0,consecutive_correct:0,cycle:1}; if(c.def!=null) card.answer=String(c.def);
+        W("mastery/"+kid+"/"+(at++),Object.assign(card,{status:"introduction",tier:"daily",tally_dots:0}),"starts "+c.name+" in "+d); (S.starts=S.starts||{})[d]=((S.starts||{})[d]||[]).concat(c.name); }); }); }
   // 🏛🌐 GEOADOPT reorder (Q4): offered when the path's order differs from the kid's list; written only with the checkbox on.
   const reordered={};
   if(spec.reorder){ S.reorderable=[]; dks.forEach(d=>{ const list=(full[d]||[]).concat(addedIn[d]).filter((n,ix,a)=>a.indexOf(n)===ix), path=cards.filter(c=>c._dk===d).map(c=>c.name);
@@ -63099,7 +63401,7 @@ function uaPlanAttach(unitId,kid,ts,opts){
     S.reorderable.push(d);
     if(opts&&opts.pathOrder){ reordered[d]=order; W("mastery/"+kid+"_bank_order/"+(typeof haKey==="function"?haKey(d):d),order,"new "+d+" cards come in the path’s order from here"); } }); }
   // What would start next: the auto-pull reads the list in order (gate applied) and skips what's a card already.
-  dks.forEach(d=>{ const el=eligible(d), notLive=n=>!liveNames[d].has(n);
+  dks.forEach(d=>{ const el=eligible(d), notLive=n=>!liveNames[d].has(n)&&((S.starts||{})[d]||[]).indexOf(n)<0;
     S.next10Before=S.next10Before.concat(el.filter(notLive).slice(0,10));
     S.next10After=S.next10After.concat((reordered[d]||el.concat(addedIn[d])).filter(notLive).slice(0,10)); });
   P.ok=true; return P;
@@ -63123,25 +63425,26 @@ function uaApplyAttach(plan){
 function uaAttachHtml(u,kid,esc,btn){
   const V=uaAttachView, name=cap(kid);
   if(!V||V.kid!==kid||V.unitId!==u.id) return '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12.5px;font-weight:800;color:#9ca3af;min-width:64px">'+esc(name)+'</span><button onclick="uaAttachOpen(\''+esc(u.id)+'\',\''+esc(kid)+'\')" style="'+btn("#fff","#1f2937","var(--border)")+'">\u{1F517} Hook up '+esc(name)+'</button></div>';
-  const P=V.plan, S=P.sum||{}, li=t=>'<li style="margin:3px 0">'+t+'</li>', list=a=>a.map(esc).join(", ");
+  const P=V.plan, S=P.sum||{}, li=t=>'<li style="margin:3px 0">'+t+'</li>', plain=x=>esc(String(x).replace(/<\/?u>/g,"")), list=a=>a.map(plain).join(", ");   // HOOKSTART: an underlined word prints as a word, not as <u> marks
   let h='<div style="font-size:12.5px;font-weight:800;color:#1f2937;margin-bottom:6px">Hook up '+esc(name)+' to '+esc(u.title||u.id)+'</div>';
   if(V.msg) h+='<div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px">'+esc(V.msg)+'</div>';
   if(!P.ok) return h+'<div style="font-size:11.5px;color:#374151;line-height:1.5">'+esc(P.why)+'</div><div style="margin-top:8px"><button onclick="uaAttachClose()" style="'+btn("#fff","var(--muted)","var(--border)")+'">Close</button></div>';
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Here’s everything it does. Nothing is written until you tap Yes.</div><ul style="font-size:11.5px;color:#374151;line-height:1.45;padding-left:18px;margin:0">';
   h+=li(esc(name)+'’s <b>'+S.liveKept+' '+list(S.decks)+' card'+(S.liveKept===1?'':'s')+' stay exactly as they are</b> — same progress, same due days, nothing redone. Not one is written.');
   h+=li('Marker: <b>Stage '+S.stage+' · '+esc(S.label)+'</b> — '+S.onLadder+' of '+S.total+' on the ladder, '+S.learning+' learning.');
-  h+=li(S.added.length?'Adds <b>'+S.added.length+'</b> stage words to the list, after what’s already there. They start only as room opens, in the path’s order.':'Adds nothing to the list — every stage word is already there.');
+  h+=li(S.added.length?'Adds <b>'+S.added.length+'</b> stage words to the list, after what’s already there. '+(S.starts?'Except for the cards below that start now, they':'They')+' start only as room opens, in the path’s order.':'Adds nothing to the list — every stage word is already there.');
   h+=li(JSON.stringify(S.next10Before)===JSON.stringify(S.next10After)?'The next new cards don’t change: '+list(S.next10After)+'.':'Next new cards: '+list(S.next10After)+' (today: '+list(S.next10Before)+').');
+  Object.keys(S.starts||{}).forEach(d=>{ const a=S.starts[d]; h+=li('<b>'+esc(d)+'</b> is new to '+esc(name)+', so its first '+(a.length===1?'card starts':'<b>'+a.length+'</b> cards start')+' now: '+list(a)+'. The next ones come as those are learned.'); });   // HOOKSTART
   if(S.backDiffers.length) h+=li('<b>'+S.backDiffers.length+' answer'+(S.backDiffers.length>1?'s':'')+' differ'+(S.backDiffers.length>1?'':'s')+'</b> from the path’s and stay as they are: '+list(S.backDiffers.slice(0,5))+(S.backDiffers.length>5?' …':'')+'.');
   if(S.earlier) h+=li(S.earlier+' card'+(S.earlier===1?'':'s')+' from earlier stages stay exactly as they are too.');
   if(S.later) h+=li(S.later+' card'+(S.later===1?'':'s')+' from later stages of the path stay exactly as they are too — they count when '+esc(name)+' gets there.');   // 🏛🌐 GEOADOPT
   if(S.backsAdded&&S.backsAdded.length) h+=li('Saves the back of <b>'+S.backsAdded.length+'</b> new word'+(S.backsAdded.length===1?'':'s')+' that '+(S.backsAdded.length===1?'has':'have')+' none yet. A back '+esc(name)+' already has is never replaced.');   // 🏛🌐 GEOADOPT
   if(S.stray.length) h+=li('Not part of this stage, left as they are: '+list(S.stray)+'.');
   if(S.styled&&S.styled.length) h+=li('New to '+esc(name)+': <b>'+list(S.styled)+'</b> — '+(S.styled.length===1?'its':'their')+' card style, how many start at a time and the How-to note are set the path’s way.');   // 📜 USHIST
-  h+=li('Not touched: the cards, '+(S.styled&&S.styled.length?'the card style and start count of every deck '+esc(name)+' already has':'the deck’s card style, how many start at a time')+', the answers, the notebook, every other kid.');
+  h+=li('Not touched: the cards '+esc(name)+' already has, '+(S.styled&&S.styled.length?'the card style and start count of every deck '+esc(name)+' already has':'the deck’s card style, how many start at a time')+', the answers, the notebook, every other kid.');
   h+='</ul>';
   if(S.reorderable&&S.reorderable.length){ const fams=_ustCards(u,S.stage).filter(c=>c._dk===S.reorderable[0]).map(c=>c.family).filter((f,ix,a)=>f&&a.indexOf(f)===ix).slice(0,3); h+='<label style="display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#374151;line-height:1.4;margin-top:6px;cursor:pointer"><input type="checkbox"'+(P.opts&&P.opts.pathOrder?' checked':'')+' onchange="uaAttachReorder(this.checked)" style="margin-top:2px"><span>New '+list(S.reorderable)+' cards in the path’s order from here'+(fams.length?' ('+list(fams)+'…)':'')+'. Off: they keep coming in '+esc(name)+'’s list order.</span></label>'; }   // 🏛🌐 GEOADOPT (Q4)
-  h+='<details style="margin-top:6px"><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">'+P.writes.length+' saved changes</summary><div style="font-size:10.5px;color:#374151;line-height:1.45;margin-top:4px;max-height:220px;overflow:auto">'+P.writes.map(w=>esc(w.what)).join('<br>')+'</div></details>';
+  h+='<details style="margin-top:6px"><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">'+P.writes.length+' saved changes</summary><div style="font-size:10.5px;color:#374151;line-height:1.45;margin-top:4px;max-height:220px;overflow:auto">'+P.writes.map(w=>plain(w.what)).join('<br>')+'</div></details>';
   h+='<div style="display:flex;gap:6px;margin-top:9px"><button onclick="uaApplyAttach(uaAttachView&&uaAttachView.plan)" style="'+btn("#2d6a4f","#fff","#2d6a4f")+'">✓ Yes, hook up '+esc(name)+'</button><button onclick="uaAttachClose()" style="'+btn("#fff","var(--muted)","var(--border)")+'">Cancel</button></div>';
   if(typeof _dryRun==="function"&&_dryRun()) h+='<div style="font-size:10.5px;color:#b45309;margin-top:5px">Dry run — Yes writes nothing.</div>';
   return h;
@@ -67255,7 +67558,7 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // card stays as it is too (strayOk); the stage-1 cards he lacks join the end of his lists (fill); the Grammar Practice deck is new
 // to him, so it gets the path's card style (newDeckStyle). No row once Language Arts was grown (LAGROW) for him: that step moved
 // nine of his grammar words onto First Language Lessons cards, and this hook-up would start those nine again as new cards.
-if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAN_ID]={ get ellis(){ return (typeof laGrowRetired==="function"&&laGrowRetired("ellis",LAN_TERMS_DECK))?undefined:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAN_ID]={ get ellis(){ return (typeof laGrowRetired==="function"&&laGrowRetired("ellis",LAN_TERMS_DECK))?undefined:{stage:1,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
 // LANEXT_END
 // LAUPPER_START — 📘 Language Arts: Upper Steps — the 5th and 6th grade grammar that comes AFTER Language Arts: Next Steps
 // (Adrienne 2026-12-25, the go for the 5th–6th grade build: "so what we did for each age group to close th egaps please do for
@@ -67370,7 +67673,7 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // later copy of the unit put another deck in stage 1). The stage-1 cards join the end of his lists (fill); the practice deck is
 // new to him, so it gets the path's card style (newDeckStyle). No row once Language Arts was grown (LAGROW) for him: that
 // step retires his whole Grammar list, and the path would start those 24 words again as new cards when he reached them.
-if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAU_ID]={ get lincoln(){ return (typeof laGrowRetired==="function"&&laGrowRetired("lincoln",LAU_TERMS_DECK))?undefined:{stage:1,fill:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
+if(typeof UA_ATTACH!=="undefined") UA_ATTACH[LAU_ID]={ get lincoln(){ return (typeof laGrowRetired==="function"&&laGrowRetired("lincoln",LAU_TERMS_DECK))?undefined:{stage:1,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true}; } };
 // LAUPPER_END
 // ENVUNIT_START — 🌿 NC ENVIROTHON (her ask 2026-10-27: "a complete NC Envirothon unit for Lincoln that studies like any
 // other unit; separated into categories the teacher can send out like chapters; no made-up content"). PR 1 of 8. The CARDS live
@@ -69255,7 +69558,10 @@ function suPlan(unitId,ts){
 }
 let suView=null;   // {unitId, plan, msg} while the panel is open
 function _suRe(){ const el=(typeof document!=="undefined")&&document.getElementById("content"); if(el) renderUnits(el); }
-function suOpen(unitId){ if(!momHere()) return; suView={unitId,plan:suPlan(unitId),msg:""}; if(typeof openUnit==="function") openUnit(unitId); else _suRe(); }
+function suOpen(unitId){ if(!momHere()) return; suView={unitId,plan:suPlan(unitId),msg:""}; if(typeof openUnit==="function") openUnit(unitId); else _suRe(); suShow(); }
+// SUYES (2026-12-27): the plan sits low on the unit's page and listed every stage, so its Yes was about two screens down (28 stages
+// on First Vocabulary). A long stage list folds to one line, and opening the plan brings it into view.
+function suShow(){ try{ const p=document.getElementById("su-panel"); if(p&&p.scrollIntoView) p.scrollIntoView({block:"center"}); }catch(e){} }
 function suClose(){ suView=null; _suRe(); }
 function suApply(plan){
   if(!momHere()||!plan||!plan.ok) return false;
@@ -69287,12 +69593,13 @@ function suHtml(u,esc){
   if(!V){ const n=suPending(u); if(!n) return "";
     return '<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap"><span style="flex:1;min-width:150px;font-size:12px;font-weight:700;color:#1f2937">\u{1F195} The path grew<div style="font-size:10.5px;font-weight:600;color:var(--muted)">This unit has more in the app than your copy. Nothing changes until you look and say yes.</div></span><button onclick="suOpen(\''+esc(u.id)+'\')" style="'+_suBtn("#fff","#1f2937","var(--border)")+'">\uFF0B Add the new stages ('+_suLabel(n)+')</button></div>'; }
   const P=V.plan, S=P.sum||{}, li=t=>'<li style="margin:3px 0">'+t+'</li>';
-  let h='<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border)"><div style="font-size:12.5px;font-weight:800;color:#1f2937;margin-bottom:6px">Add the new stages to '+esc(u.title||u.id)+'</div>';
+  let h='<div id="su-panel" style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border)"><div style="font-size:12.5px;font-weight:800;color:#1f2937;margin-bottom:6px">Add the new stages to '+esc(u.title||u.id)+'</div>';
   if(V.msg) h+='<div style="font-size:11.5px;font-weight:700;color:#b45309;margin-bottom:6px">'+esc(V.msg)+'</div>';
   if(!P.ok) return h+'<div style="font-size:11.5px;color:#374151;line-height:1.5">'+esc(P.why)+'</div><div style="margin-top:8px"><button onclick="suClose()" style="'+_suBtn("#fff","var(--muted)","var(--border)")+'">Close</button></div></div>';
   h+='<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Here’s everything it does. Nothing is written until you tap Yes.</div><ul style="font-size:11.5px;color:#374151;line-height:1.45;padding-left:18px;margin:0">';
   S.decks.forEach(d=>{ h+=li(d.isNew?'Adds the <b>'+esc(d.key)+'</b> deck — <b>'+d.added+'</b> card'+(d.added===1?'':'s')+'.':'<b>'+esc(d.key)+'</b>: <b>'+d.added+'</b> new card'+(d.added===1?'':'s')+', after the '+d.had+' already there.'); });
-  S.stages.forEach(s=>{ h+=li('Adds <b>Stage '+s.n+' · '+esc(s.label)+'</b>.'); });
+  const stLi=S.stages.map(s=>li('Adds <b>Stage '+s.n+' · '+esc(s.label)+'</b>.')).join("");
+  h+=S.stages.length>4?li('Adds <b>'+S.stages.length+' new stages</b>.<details><summary style="font-size:11px;font-weight:700;color:var(--muted);cursor:pointer">See the stages</summary><ul style="padding-left:18px;margin:0">'+stLi+'</ul></details>'):stLi;   // SUYES
   const word={readyAt:"‘ready’ number",weeklyFrom:"weekly-review start",label:"name"};
   S.settings.forEach(s=>{ h+=li('New '+(word[s.k]||s.k)+' for <b>Stage '+s.n+'</b> · '+esc(s.label)+': <b>'+esc(s.to)+'</b>'+(s.from===undefined?'':' (was '+esc(s.from)+')')+'.'); });
   S.kept.forEach(s=>{ h+=li('Stage '+s.n+'’s '+(word[s.k]||s.k)+' is '+esc(s.mine)+' here — kept as it is (the path says '+esc(s.code)+').'); });
@@ -78030,6 +78337,71 @@ if(typeof _rlwCurrDoor==="function"){ const nflDoor0=_rlwCurrDoor;
   _rlwCurrDoor=function(label,pairs,undo,o){ if(nflNoWeek()) return []; return nflDoor0(label,pairs,undo,o); };
 }
 // NEWFAMLEFT_END
+// CARDSONWEEK_START — 🃏 card practice goes on a new child's week by itself when their units start (Adrienne 2026-12-27, to
+// "Should card practice go on by itself?": "Yes, put it on", and: "Well, it also looked for when the school day starts for that
+// particular family"). The walks as a brand-new family, 2026-12-24 to 2026-12-26: Mom started a child's units (the 🌱 tap, the
+// Pre-K / K start, or the set-up survey's Save, which uses the same two taps) and the new cards had nowhere to show until she
+// found "Set it up" on the Notebooks page and saved its sheet, seven taps for each child.
+// Now, a moment after the units have started, a child who has cards and whose card practice was NEVER set gets the 🃏 Daily
+// Drill on Monday to Friday: exactly what that sheet saves when Mom opens it and taps Save without changing anything (the same
+// kind test daKindsFrom, the same room rule daRoom / daPlan, the same one write drPlanWrite at mastery/retrievalPlan/<kid>).
+// Who is left alone, always: a child whose card practice days were ever saved (so every child who has it now, and a child whose
+// Mom turned it off), a child with an old every-day drills subject, a child whose practice already runs from a ladder, a child
+// with no card the drill can show, and a household app. Mom only, and never in ?dryrun=1 beyond the app's own practice copy.
+// Where it lands on the day is not decided here: the week builder (gwInjectRetrieval) and the live pass place the card in the
+// first free time inside THAT family's own school day, from Settings ▸ school starts / ends and a day's own ⏰ times, after the
+// child's other work and before the Closing Notebook. Replay with a late start and a day of its own: test_cards_on_week.js.
+// While the family has no week at all the live pass is not asked (there is no week to lay into, and it would only say
+// "Another device is updating the schedule"); the first week's own build lays the card.
+const COW_TRY_MS=1500, COW_TRIES=12;
+let cowTimers={};
+function cowNoWeek(){ try{ return typeof _maxPlanWeek==="function"&&_maxPlanWeek()===0&&typeof _activeWeekEmpty==="function"&&_activeWeekEmpty(); }catch(e){ return false; } }
+// What would be saved for this child, or null when the child is one of those left alone. Reads only.
+function cowPlan(kid){
+  try{
+    if(!kid||typeof kid!=="string"||!momHere()) return null;
+    if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return null;
+    if(typeof _haMastReady!=="undefined"&&!_haMastReady&&typeof db!=="undefined"&&db) return null;   // the family's cards are not loaded yet
+    const rp=((masteryData||{}).retrievalPlan||{})[kid];
+    if(rp&&(rp.week||rp.week2||rp.week3)) return null;                 // days were saved once: Mom's own word stands, on or off
+    if(drHasOldDrills(kid)) return null;
+    const info=daInfo(kid); if(Object.keys(info.has||{}).length) return null;   // some practice already runs
+    if(!daKindsFrom(info).some(function(x){ return x.kind==="drill"&&x.ok; })) return null;
+    const w1=retrWeek(kid), w2=retrWeek2(kid), w3=retrWeek3(kid), room=daRoom(w1,w2,"drill",w3);
+    const days=Object.keys(DR_DAY_SHORT).filter(function(d){ return room[d]===true; }); if(!days.length) return null;
+    const p=daPlan(w1,w2,"drill",days,w3);
+    return (p.on.length&&p.changed)?p:null;
+  }catch(e){ return null; }
+}
+// The one write, then one plain word to Mom. true = card practice was put on.
+function cowAdd(kid){
+  const p=cowPlan(kid); if(!p) return false;
+  const pl={week:p.week,week2:p.week2}; if(drThreeIn(kid,p.week3)) pl.week3=p.week3;
+  if(!drPlanWrite(kid,pl,{rhythm:!cowNoWeek()})) return false;
+  try{ if(retrAdminLocal&&retrAdminLocal.kid===kid) retrAdminLocal=null; }catch(e){}
+  const word=_daTitle("drill")+" is on "+cap(kid)+"’s week, "+p.on.map(function(d){ return DR_DAY_SHORT[d]; }).join(" ")+". It comes after "+cap(kid)+"’s other work, inside your school day. Change the days on Curriculum.";
+  try{ if(typeof gruMsg!=="undefined"&&typeof gruMsg[kid]==="string"&&/^Started /.test(gruMsg[kid])) gruMsg[kid]+=" "+word; }catch(e){}
+  try{ if(typeof pkuMsg!=="undefined"&&typeof pkuMsg[kid]==="string"&&/^Started /.test(pkuMsg[kid])) pkuMsg[kid]+=" "+word; }catch(e){}
+  try{ if(typeof gwShowToast==="function") gwShowToast("✓ "+word); }catch(e){}
+  try{ if(typeof renderAll==="function") renderAll(); }catch(e){}
+  return true;
+}
+// After a start tap: wait for the units' cards to land (the tap creates units one by one), then add once.
+function cowWatch(kid,n){
+  try{ clearTimeout(cowTimers[kid]); }catch(e){}
+  cowTimers[kid]=setTimeout(function(){
+    delete cowTimers[kid];
+    try{
+      const busy=(typeof gruMsg!=="undefined"&&gruMsg[kid]==="Starting…")||(typeof pkuMsg!=="undefined"&&pkuMsg[kid]==="Starting…");
+      if(!busy&&cowAdd(kid)) return;
+      if((n||0)+1<COW_TRIES) cowWatch(kid,(n||0)+1);
+    }catch(e){}
+  },COW_TRY_MS);
+}
+// (each wrap waits on what it wraps, so a test that takes another block out of the app still boots it)
+if(typeof gruGo==="function"){ const cowGru0=gruGo; gruGo=function(kid){ const r=cowGru0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
+if(typeof pkuGo==="function"){ const cowPku0=pkuGo; pkuGo=function(kid){ const r=cowPku0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
+// CARDSONWEEK_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
@@ -80425,7 +80797,7 @@ function deletePaceSubject(kid,key){
   renderAll();
 }
 
-function syncPaceData(){
+function syncPaceData(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("draw",typeof renderAllSoon==="function"?renderAllSoon:null)) return;/*OLDSAFE_*/
   const hasSavedPlans=paceData.plans&&Object.keys(paceData.plans).length>0;
   // 🏠 Howe's own two sessions (Lincoln / Ellis+Lucy dates) seed only Howe — they were being written into every
   // new family's pace/plans (Dewalt + Burris, found 2026-10-03). Another family starts empty and adds its own.
@@ -99095,7 +99467,7 @@ function ckSpentText(g,kidName){
   if(g.why==="done") return head+(g.early?"ended early":"done")+(sc.last?" "+ckSpentDate(sc.last):"")+(nums?": "+nums:"")+miss;   // 🩺 CKWEND
   return head+"ended by Mom"+(nums?": "+nums+" so far":"")+miss;
 }
-function ckSpentHeal(){
+function ckSpentHeal(){/*OLDSAFE*/if(typeof haWait==="function"&&haWait("ckSpentHeal",ckSpentHeal)) return;/*OLDSAFE_*/
   try{
     if(typeof db==="undefined"||!db||(typeof _dryRun==="function"&&_dryRun())) return;
     if(typeof fbCheckedLoaded!=="undefined"&&!fbCheckedLoaded) return;
@@ -109388,7 +109760,7 @@ const ML_SWEEP_MIN=20*60;
 function _mlSweepDue(nowMin,marker,force){ return !!force||(nowMin>=ML_SWEEP_MIN&&!marker); }
 function mlEveningSweep(force){
   if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return false;   // HHKIND: a household has no school day to sweep
-  try{
+  try{/*OLDSAFE*/if(!force&&typeof haWait==="function"&&haWait("mlEveningSweep",mlEveningSweep)) return false;/*OLDSAFE_*/
     if(typeof weekData==="undefined"||!weekData||!Array.isArray(weekData.tasks)) return false;
     if(typeof fbTasksLoaded!=="undefined"&&!fbTasksLoaded) return false;
     if(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()) return false;   // 📅 BWNOWEEK: the sweep rests on last school week — nothing moved, no marker written
@@ -118414,7 +118786,7 @@ function autoBuildOnDayRoll(){
 let _autoGenTried=false;
 function autoGenerateWeekIfNeeded(){
   if(typeof HA_HOUSEHOLD!=="undefined"&&HA_HOUSEHOLD) return;   // HHKIND: a household has no school week to build
-  if(_autoGenTried) return;
+  if(_autoGenTried) return;/*OLDSAFE*/if(typeof haWait==="function"&&haWait("autoGenerateWeekIfNeeded",autoGenerateWeekIfNeeded)) return;/*OLDSAFE_*/
   if(!db||!currData||!currData.subjects||!currData.weekDays||!currData.lessons) return;
   const wn=weekNumForDate(_todayStr());
   if(!wn) return;

@@ -154,7 +154,9 @@ console.log("── a kid with live U.S. History cards: hooked up, not enrolled 
   ok("…so the Start form / enroll writes nothing for that kid", G.writes.length === 0 && snap(G, KID) === before);
   const P = w.uaPlanAttach(UNIT, KID, 7), S = P.sum, paths = P.writes.map(x => x.path);
   ok("the plan is ok: 6 live stage-5 cards kept, 7 later ones kept, Mom's “Dust Bowl” a stray left alone", P.ok && S.liveKept === 6 && S.later === 7 && JSON.stringify(S.stray) === JSON.stringify([H + " · Dust Bowl"]), S);
-  ok("ZERO card writes: nothing under mastery/kida itself, no cat_modes or intro cap for U.S. History, no back for the 20", paths.every(p => !/^mastery\/kida(\/|$)/.test(p)) && !paths.some(p => /\/(cat_modes|cat_intro_max|cat_instructions(_kid)?)\/U_S_ History$|\/(cat_modes|cat_intro_max)\/U\.S\. History$/.test(p)) &&
+  const st = P.writes.filter(x => /^mastery\/kida\//.test(x.path)), n0 = JSON.parse(before)[0].length;   // HOOKSTART
+  ok("the three decks new to the kid start their first cards (2 founders, 3 colonies, 3 battles), after every card they have", st.map(x => x.value.subject).join() === "Famous Americans,Famous Americans,13 Colonies,13 Colonies,13 Colonies,American Battles,American Battles,American Battles" && st.every((x, i) => x.path === "mastery/kida/" + (n0 + i) && x.value.status === "introduction" && x.value.answer === w.u.decks.find(d => d.key === x.value.subject).cards.find(c => c.name === x.value.prompt).def), st.map(x => [x.path, x.value.subject]));
+  ok("no card the kid has is written, no cat_modes or intro cap for U.S. History, no back for the 20", paths.every(p => !/^mastery\/kida(\/|$)/.test(p) || Number(p.split("/")[2]) >= n0) && !paths.some(p => /\/(cat_modes|cat_intro_max|cat_instructions(_kid)?)\/U_S_ History$|\/(cat_modes|cat_intro_max)\/U\.S\. History$/.test(p)) &&
     !paths.some(p => /definitions\//.test(p) && BUILT.some(n => p.endsWith("/" + n))), paths);
   ok("enrolled + kidStage (stage 5, via attach)", P.writes[0].path === "unitStudies/us_path/enrolled/kida" && P.writes[1].path === "unitStudies/us_path/kidStage/kida" && P.writes[1].value.stage === 5 && P.writes[1].value.via === "attach");
   const adds = P.writes.filter(x => /^mastery\/kida_custom_items\/\d+$/.test(x.path)).map(x => x.value);
@@ -168,7 +170,7 @@ console.log("── a kid with live U.S. History cards: hooked up, not enrolled 
   ok("newDeckStyle: the three decks new to the kid get their style — 13 Colonies flash 3, Famous Americans flip 2, American Battles flip 3 — and their How-to", JSON.stringify(S.styled) === JSON.stringify(["Famous Americans", "13 Colonies", "American Battles"]) &&
     style.length === 12 && style.filter(x => /cat_modes/.test(x.path)).map(x => x.path.split("/").pop() + ":" + x.value).join() === "Famous Americans:flip,13 Colonies:flash,American Battles:flip" &&
     style.filter(x => /cat_intro_max/.test(x.path)).map(x => x.value).join() === "2,3,3", style.map(x => x.path));
-  ok("nothing else is written (enrolled, kidStage, 31 appends, 18 backs, 12 style)", P.writes.length === 2 + 31 + 18 + 12, P.writes.length);
+  ok("nothing else is written (enrolled, kidStage, 31 appends, 18 backs, 12 style, 8 first cards)", P.writes.length === 2 + 31 + 18 + 12 + 8, P.writes.length);
   ok("her own wording on Jamestown is kept and shown", S.backDiffers.length === 1 && /^Jamestown: /.test(S.backDiffers[0]));
   w.uaAttachOpen(UNIT, KID); const html = w.uaAttachHtml(w.u, KID, x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"), () => "");
   ok("the plan Mom reads says the new decks get the path's style and the decks she has keep theirs", /New to Kida: <b>Famous Americans, 13 Colonies, American Battles<\/b>/.test(html) && /the card style and start count of every deck Kida already has/.test(html) && /7 cards from later stages/.test(html));
@@ -176,7 +178,7 @@ console.log("── a kid with live U.S. History cards: hooked up, not enrolled 
   G.writes.length = 0; w.uaApplyAttach(w.view.plan); await flush();
   ok("Yes → ONE multi-path update of exactly the plan", G.writes.length === 1 && JSON.stringify(Object.keys(G.writes[0][2])) === JSON.stringify(paths));
   const it = G.masteryData[KID];
-  ok("after: every live card byte-identical, the kid at Stage 5 · 6 of 37 on the ladder", JSON.stringify(it) === JSON.stringify(JSON.parse(before)[0]) && (s => s.stage === 5 && s.total === 37 && s.on === 6)(w.unitStageStatus(w.u, KID)));
+  ok("after: every live card byte-identical, the kid at Stage 5 · 6 of 37 on the ladder", it.length === n0 + 8 && JSON.stringify(it.slice(0, n0)) === JSON.stringify(JSON.parse(before)[0]) && (s => s.stage === 5 && s.total === 37 && s.on === 6)(w.unitStageStatus(w.u, KID)));
   ok("…and no name twice in their U.S. History list", (l => l.length === new Set(l).size && l.length === 20 + 4 + 1)(w.mastFullBank(KID)[H])); }
 { const w = world({ dry: true }); const P = w.uaPlanAttach(UNIT, KID, 7); w.uaAttachOpen(UNIT, KID); w.uaApplyAttach(w.view.plan); await flush();
   ok("dry run: the plan shows, Yes writes nothing", P.ok && w.G.writes.length === 0); }

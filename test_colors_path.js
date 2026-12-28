@@ -4,7 +4,7 @@
 //   1. index.html: one COLORSPATH block, dated; 3 stages (Color names → Light & dark → Mixing); every color has a swatch;
 //      a mixing card only uses colors the child already met
 //   2. a new kid joins at stage 1, and at stage 3 (Mixing: a flip deck with its backs); targeted writes only
-//   3. 🔗 Hook up: a kid who already has the 11 color cards lands on Mixing (COLORSMIXFIRST) — no card is written, a stray mixing card refuses
+//   3. 🔗 Hook up: a kid who already has the 11 color cards lands on Mixing (COLORSMIXFIRST) — no card he has is written, a stray mixing card refuses
 //   4. the drill card: two swatches on the front (never the answer), the color they make on the back; three hook lines
 //   5. the notebook (the Pre-K engine): Light & dark names get their own swatch; a kid with only the 11 names prints exactly as before
 //   6. the fixture: test_fixtures/colors_path_out.js takes COLORSPATH out of index.html (control_chain.js finds it)
@@ -104,10 +104,12 @@ function hooked(extra) {
   ok(li.length === 8 && li.every(x => x.value.cat === "Color Mixing" && J(Object.keys(x.value)) === J(["cat", "name"])) && de.length === 8 && J(de.map(x => x.value)) === J(["Orange", "Green", "Purple", "Pink", "Light blue", "Gray", "Dark blue", "Dark green"]), "…8 list entries and their 8 backs (Orange, Green, Purple …)", [li.length, de.map(x => x.value)]);
   const cmode = at(/^mastery\/julian_settings\/cat_modes\//), cmax = at(/^mastery\/julian_settings\/cat_intro_max\//), how = at(/^mastery\/julian_settings\/cat_instructions(_kid)?\//);
   ok(cmode.length === 1 && /Color Mixing$/.test(cmode[0].path) && cmode[0].value === "flip" && cmax.length === 1 && cmax[0].value === 2 && how.length === 2 && how.every(x => /Color Mixing$/.test(x.path)), "…and his new Color Mixing deck's style: flip cards, 2 new at a time, its How-to", [cmode, cmax, how.map(x => x.path)]);
-  ok(paths.length === 2 + 8 + 8 + 1 + 1 + 2 && paths.every(p => /^(unitStudies\/colors_path\/(enrolled|kidStage)\/julian|mastery\/julian_custom_items\/\d+|mastery\/julian_settings\/(definitions|cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/[^/]+)$/.test(p)) && !paths.some(p => /Colors$/.test(p)), "nothing else: never a card, never his Colors deck's settings", paths);
+  const st = at(/^mastery\/julian\/\d+$/), n0 = h.items.length;   // HOOKSTART
+  ok(st.length === 2 && J(st.map(x => [x.path, x.value.prompt, x.value.answer, x.value.status])) === J([0, 1].map(i => ["mastery/julian/" + (n0 + i), li[i].value.name, de[i].value, "introduction"])), "…and the first 2 mixing cards start, after every card he has", st);
+  ok(paths.length === 2 + 8 + 8 + 1 + 1 + 2 + 2 && paths.every(p => /^(unitStudies\/colors_path\/(enrolled|kidStage)\/julian|mastery\/julian\/\d+|mastery\/julian_custom_items\/\d+|mastery\/julian_settings\/(definitions|cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/[^/]+)$/.test(p)) && !paths.some(p => /Colors$/.test(p)), "nothing else: never a card he has, never his Colors deck's settings", paths);
   ok(J(h.items) === h.before && h.G.writes.length === 0, "planning writes nothing and changes no card");
   const t = hooked([card("Teal", 99)]), PT = t.uaPlanAttach("colors_path", "julian", 1);
-  ok(PT.ok && J(PT.writes) === J(P.writes), "a color card the path doesn't have (Teal) no longer matters: Mixing is its own deck, same plan", PT.why);
+  ok(PT.ok && J(PT.writes.map(x => x.value)) === J(P.writes.map(x => x.value)), "a color card the path doesn't have (Teal) no longer matters: Mixing is its own deck, same plan", PT.why);
   const l = hooked([{ id: "m1", subject: "Color Mixing", prompt: "Red + Yellow", status: "introduction", answer: "Orange" }]), PL = l.uaPlanAttach("colors_path", "julian", 1);
   ok(PL.ok && PL.sum.liveKept === 1 && PL.sum.added.length === 7 && PL.sum.added.indexOf("Red + Yellow") < 0, "a mixing card he already has is kept, not added twice", [PL.why, PL.sum]);
   const z = hooked([{ id: "m2", subject: "Color Mixing", prompt: "Red + Green", status: "active" }]), PZ = z.uaPlanAttach("colors_path", "julian", 1);
