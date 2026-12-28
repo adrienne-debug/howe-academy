@@ -28026,23 +28026,32 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       var g = /^(\s*(?:<!--[\s\S]*?-->\s*)*)(<div\b[^>]*>)/.exec(h.slice(i, i + 3000)); if (!g) break;
       var s = i + g[1].length, t = g[2], e = trlEndOf(h, s); if (e < 0) break;
       var st = (/style="([^"]*)"/.exec(t) || ["", ""])[1], cl = (/class="([^"]*)"/.exec(t) || ["", ""])[1], tall = /(?:^|;)\s*height:\s*([\d.]+)px/.exec(st), thin = (tall && +tall[1] <= 12) || /accent-bar|accent$/.test(cl);
-      var bar = !hd && !thin && !/\bbody\b/.test(cl) && (/(^|\s)(header|hd|page-head|page-header)(\s|$)/.test(cl) || (/background:\s*(#|var|linear|rgb)/.test(st) && /padding:/.test(st) && !/flex:\s*1/.test(st))) && e - s < 6000;
+      var bar = !hd && !thin && !/\bbody\b/.test(cl) && (/(^|\s)(header|hd|page-head|page-header|rs-head)(\s|$)/.test(cl) || (/background:\s*(#|var|linear|rgb)/.test(st) && /padding:/.test(st) && !/flex:\s*1/.test(st))) && e - s < 6000;
       if (thin) out += h.slice(i, s) + trlAdd(t, "trs") + h.slice(s + t.length, e);
-      else if (bar) { hd = 1; var inner = h.slice(s + t.length, e); head = (/font-size:\s*2[2-9]px[^>]*>([\s\S]*?)<\/div>/.exec(inner) || /header-name[^>]*>([\s\S]*?)<\/div>/.exec(inner) || ["", ""])[1]; var gap = trlGap(inner); out += h.slice(i, s) + trlAdd(t, "trh") + trlStrip(d, gap) + inner; }
+      else if (bar) { hd = 1; var inner = h.slice(s + t.length, e); head = (/font-size:\s*2[2-9]px[^>]*>([\s\S]*?)<\/div>/.exec(inner) || /header-name[^>]*>([\s\S]*?)<\/div>/.exec(inner) || ["", ""])[1]; var gap = trlGap(inner); if (gap && /rs-title/.test(inner)) gap[0] = /rs-grown/.test(inner) ? 440 : 292; out += h.slice(i, s) + trlAdd(t, "trh") + trlStrip(d, gap) + inner; }
       else break;
       i = e;
     }
     if (hd) { var g2 = /^(\s*(?:<!--[\s\S]*?-->\s*)*)(<div\b[^>]*>)/.exec(h.slice(i, i + 3000)), b0 = g2 ? i + g2[1].length : 0, b1 = g2 ? trlEndOf(h, b0) : -1; if (b1 > 0) { foot = !/^\s*<\/div>/.test(h.slice(b1, b1 + 60)); body = h.slice(i, b0) + trlFill(h.slice(b0, b1), d, trlPlain(head), foot); i = b1; var ft = /^\s*(<div style="background:[^"]*padding:5px 32px[^"]*">)/.exec(h.slice(i, i + 700)); if (ft) { body += ft[0].replace(ft[1], trlAdd(ft[1], "trft")); i += ft[0].length; } } }   // the main part, with the room left at its end put to use
     return { from: at, to: i, s: open + trlSvg(816, 1056, trlSheet(d, !hd, !foot), "position:absolute;left:0;top:0;z-index:-1;") + out + body };
   }
+  // the weekly Thinking puzzles page has a heading of its own, inside the page's margin: it goes edge to edge like the others, and from 3rd
+  // grade a puzzle in words gets lines for the reason in the room under its answers (a picture puzzle fills its box already)
+  function trlPuz(h, d) {
+    if (h.indexOf('class="rs-title"') < 0) return h;
+    h = h.replace(/<div class="rs-title">/g, '<div class="rs-title" style="font-size:25px;">'); if (d.look === "little") return h;
+    var re = /<div class="rs-card(?: [^"]*)?"[^>]*>/g, m, out = "", last = 0, e, c, ln = '<div style="flex:1 1 0;min-height:0;max-height:40px;border-bottom:1.5px solid #9aa1b5;"></div>';
+    while ((m = re.exec(h))) { e = trlEndOf(h, m.index); if (e < 0) break; c = h.slice(m.index, e); re.lastIndex = e; if (/<svg|rs-say|rs-grid|rs-pic/.test(c)) continue; out += h.slice(last, e - 6) + '<div class="rsw" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;margin-top:12px;padding-bottom:4px;"><div style="font-size:12.5px;line-height:16px;font-weight:700;">How I know</div>' + ln + ln + ln + "</div></div>"; last = e; }
+    return out + h.slice(last);
+  }
   function trlDressAll(h, d) {
-    var re = /<div class="page(?=[ "])[^"]*"/g, m, last = 0, out = "", n = 0;
+    h = trlPuz(h, d); var re = /<div class="page(?=[ "])[^"]*"/g, m, last = 0, out = "", n = 0;
     while ((m = re.exec(h))) { if (/\btr[ld]\b/.test(m[0]) || /\btr[ld] /.test(m[0])) continue; var r = trlDress(h, m.index, d); if (!r) continue; out += h.slice(last, r.from) + r.s; last = r.to; re.lastIndex = r.to; n++; }
     return n ? out + h.slice(last) : h;
   }
   function trlDressCss(d, only) {
     var X = trlDressOf(d), p = d.p, dark = X.dark && !d.lt, c = dark ? "#fff" : p[0], C = ".trd" + (only || ""), ti = X.title || (d.look === "little" ? "400 22px/25px 'Lilita One',sans-serif" : "700 21px/25px 'Space Grotesk',sans-serif");
-    return ["@container trm (max-height:130px){.trm1{display:none!important}}", C + "{position:relative!important;z-index:0;background:#fff!important;}", C + " .trh{position:relative!important;background:" + (dark ? (d.look === "little" ? p[1] : p[0]) : X.dark ? p[3] : "#fff") + "!important;border-bottom:0;}", C + " .trh{min-height:64px;box-sizing:border-box;}", C + " .trft{background:#fff!important;border-top:1.5px solid " + p[2] + ";}", C + " .trft *{color:" + p[0] + "!important;}", C + " [class$='-box']{border-color:" + p[1] + "!important;}", C + " [class$='-box']:nth-of-type(even){background:" + trlMix(p[4], "#ffffff", 0.7) + "!important;}", C + " .trh>div{position:relative;z-index:1;}", C + " .trh *{color:" + c + "!important;}", C + " .trh .trsv *{color:inherit;}", C + " .trs{background:" + (X.dark ? p[5] : p[0]) + "!important;}",
+    return ["@container trm (max-height:130px){.trm1{display:none!important}}", C + "{position:relative!important;z-index:0;background:#fff!important;}", C + " .trh{position:relative!important;background:" + (dark ? (d.look === "little" ? p[1] : p[0]) : X.dark ? p[3] : "#fff") + "!important;border-bottom:0;}", C + " .trh{min-height:64px;box-sizing:border-box;}", C + " .trft{background:#fff!important;border-top:1.5px solid " + p[2] + ";}", C + " .trft *{color:" + p[0] + "!important;}", C + " [class$='-box']{border-color:" + p[1] + "!important;}", C + " [class$='-box']:nth-of-type(even){background:" + trlMix(p[4], "#ffffff", 0.7) + "!important;}", C + " .trh>div{position:relative;z-index:1;}", C + " .trh *{color:" + c + "!important;}", C + " .trh .trsv *{color:inherit;}", C + " .rs-head.trh{margin:-0.42in -0.5in 20px!important;padding:12px 44px 10px!important;align-items:center;flex-shrink:0;}", C + " .rs-row .rs-cell{min-width:0;flex:0 1 auto;}", C + " .rs-row .rs-cell svg{max-width:100%;height:auto;}", C + " .rs-head .rs-title{" + ti.replace(/^(\d+) ([\d.]+px)\/[\d.]+px (.*)$/, function (m, w, z, f) { return "font-family:" + f + "!important;font-weight:" + w + "!important;"; }) + "}", C + " .trs{background:" + (X.dark ? p[5] : p[0]) + "!important;}",
       C + " .trh [style*='Fraunces'][style*='22px']," + C + " .trh .header-name{" + ti.replace(/^(\d+) ([\d.]+px)\/[\d.]+px (.*)$/, function (m, w, z, f) { return "font-family:" + f + "!important;font-weight:" + w + "!important;font-size:" + z + "!important;" + (parseFloat(z) > 22 ? "line-height:22px!important;" : ""); }) + "}", C + " .trh>div[style*='background']," + C + " .trh>div[style*='background'] *{color:#fff!important;}", C + " .trh .dino-badge{background:" + (dark ? p[5] : "#fff") + "!important;border-color:" + (dark ? "#fff" : p[0]) + "!important;}"];
   }
   // a unit's page printed by itself (one activity, a unit's cover, a unit book): the same dress, with its own colors when several children print together
