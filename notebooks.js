@@ -27214,7 +27214,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   //    When there is room left, a story problem and a sentence to fix about the child's favorite thing join in, with their answers
   //    in the parent guide.
   //  • SIZES by grade (TRL_SIZE), her words the same day: "is it considering like the size of words and the spacings and the
-  //    writing levels". 1st and 2nd keep YOUNGPAGE's (17px or more; double lines 30px and 18px apart). 3rd: 16px, double lines
+  //    writing levels". 1st and 2nd keep the young page rules's (17px or more; double lines 30px and 18px apart). 3rd: 16px, double lines
   //    18px apart (Handwriting Without Tears' regular paper, sold for 2nd and 3rd). 4th: 16px, 33px lines (wide ruled). 5th: 30px,
   //    6th: 29px, 7th and 8th: 15px on 27px lines (college ruled).
   //  • 4th grade and up get a grown-up version of the same favorite: no buddy and no smile, a route instead of a road.
@@ -27639,7 +27639,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // ── putting it in the stops ──
   function trlLine(S, st) { return '<div class="tl' + (S.gap ? " tl2" : "") + '" style="' + (st || "") + '"></div>'; }
   // what is inside a box, at this grade's sizes: letters raised, writing lines as tall as the grade writes, no fonts of its own
-  function trlIn(s, S, young) {   // young: the 1st and 2nd grade pages, already raised once (YOUNGPAGE)
+  function trlIn(s, S, young) {   // young: the 1st and 2nd grade pages, already raised once (the young page rules)
     return String(s).replace(/ style="([^"]*)"/g, function (m, st) {
       if (/border-radius:50%/.test(st)) return ' style="' + st.replace(/width:\s*\d+px/, "width:24px").replace(/height:\s*\d+px/, "height:24px").replace(/font-size:\s*[\d.]+px/, "font-size:14px").replace(/font-family:[^;"]*;?/g, "") + '"';
       st = st.replace(/font-family:[^;"]*;?/g, "").replace(/font-size:\s*([\d.]+)px/g, function (x, n) { n = +n; return "font-size:" + (n >= 19 ? Math.max(n, 24) : n >= (young ? 16 : 11.4) || n === 11 || n === 10.5 ? S.ty : S.sm) + "px"; });
