@@ -5826,7 +5826,7 @@ function homeFirstOpenLater(){
     if(++n>60) return;
     if(typeof _haFbLive==="undefined"||!_haFbLive||typeof svyOpen!=="function"||n<3){ setTimeout(look,500); return; }
     try{ HA_LS.removeItem("ha_first_open"); }catch(e){}
-    try{ if(momHereReal()){ showTab("moms-plan"); svyOpen(); } }catch(e){}   // momHereReal: the Schedule, where the app opens, sets Mom mode aside (KIDSLENS), so momHere() is false there
+    try{ if(momHereReal()){ showTab("moms-plan"); if(typeof wvOpen==="function") wvOpen(); else svyOpen(); } }catch(e){}   // momHereReal: the Schedule, where the app opens, sets Mom mode aside (KIDSLENS), so momHere() is false there
   };
   setTimeout(look,500); return true;
 }
@@ -77323,6 +77323,18 @@ svySave=function(){ const r=svyWriteSave0();
   return r; };
 // SVYWRITE (end)
 // SETUPSURVEY_END
+// ONESETUP_START — 🧭 ONE set-up for school and home: curriculum, notebooks, drills, chores, meals (Adrienne 2026-12-27: "Can we have a step in
+// here that sets up curriculum? … a person could walk in and do all of that, or they could just do their curriculum … waves of what the mom is
+// ready for"). The screens and every write are in setup.js (lazy, fetched the first time Mom opens it). This block is the door only: the row
+// on Mom's Day ▸ School ▸ 🎚 Pace, the note on Mom's Day for a family that has not set up, and the new family's first open after Start.
+// A family already going keeps everything: the plan reads what is there and says so. Nothing is written when the app loads.
+HA_LAZY_FILES.setup="setup.js";
+function wvOpen(part){ if(!momHere()) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+const wvDoor0=svyDoorHtml;
+svyDoorHtml=function(){ const h=wvDoor0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.","Curriculum, notebooks, drills, chores and meals, one part at a time."):h; };
+const wvInvite0=svyInviteHtml;
+svyInviteHtml=function(){ const h=wvInvite0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps","Set up, one part at a time").replace(/Tell the app each child\u2019s grade.*?unless you change it\./,"Your own books and classes, notebooks, drills, chores and meals. Start with one. The rest waits until you\u2019re ready.").replace("Set up school</button>","Set up</button>"):h; };
+// ONESETUP_END
 // HOMELOOK_START — 🌙 the "Evening" look (her pick 2026-12-27, "I pick look 3, Evening", after the welcome screen felt "a little plain … very
 // simple, but just a little bit more elite"): navy page, lavender button, for the home edition's sign-in card, welcome screen and Set up
 // school, so a new mom's first minutes read as one flow. Only edition:"home" wears it: elsewhere nothing here runs, and no other line
