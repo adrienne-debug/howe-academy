@@ -13,7 +13,8 @@
 //   5. notebooks.js: the page's table is the unit's; who gets the page; what is on it; never ahead of the drill
 //   6. the fixture: test_fixtures/science_56_out.js takes SCI56 and NB_SCI56 out (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8"), NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const FX78 = require("./test_fixtures/science_78_out.js");   // SCI78 (2026-12-28): the 7th–8th grade stages are taken out first — this test holds the unit as it stood on 2026-12-25
+const HTML = FX78.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), NBSRC = FX78.nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));
 const FX = require("./test_fixtures/science_56_out.js");
 const OLDHTML = FX.out(HTML), OLDNB = FX.nb(NBSRC);
 let pass = 0, fail = 0;
