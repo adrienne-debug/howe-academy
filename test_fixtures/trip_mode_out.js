@@ -12,6 +12,7 @@ function idx(s) {
   s = require("./plan_break_standdown_out.js").out(s);   // ⏸ BREAKSTAND (2026-12-03) sits on hdOv's TRIPMODE line: taken out first (its own test checks it)
   for (let i = CH.length - 1; i >= 0; i--) { const [w, before, now] = CH[i], n = s.split(now).length - 1;
     if (n !== 1) throw new Error("trip_mode_out: TRIPMODE piece \"" + w + "\" found " + n + "× in index.html"); s = s.replace(now, () => before); }
+  s = s.replace('return (typeof tripDay==="function"&&(tripDay(iso)||{}).mode==="away")||(typeof brkPaused', () => 'return (typeof brkPaused');   // ↩ FSDAY (2026-12-28, Put back on a day) asks tripDay for a day with no chores: that part goes, and is guarded
   const a = s.indexOf("// TRIPFACE_START"), b = s.indexOf("// TRIPFACE_END\n");   // 🧳 TRIPFACE (slice 7b) is built on tripDay: its block goes too (its hooks are typeof-guarded)
   s = a >= 0 && b > a ? s.slice(0, a) + s.slice(b + "// TRIPFACE_END\n".length) : s;
   const c = s.indexOf("// UNITBREAK_START"), e = s.indexOf("// UNITBREAK_END\n");   // 🏖 UNITBREAK asks tripDay (a trip day is no break day at home): its block goes too (its hooks are typeof-guarded)
