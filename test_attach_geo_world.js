@@ -114,7 +114,9 @@ console.log("\n── a kid with only Geography words ──");
   const pathDef = n => w.u.decks.find(d => d.key === W).cards.find(c => c.name === n).def;
   ok("backs: the path's back for 18 of the 21 new words (not isthmus: hers is saved; not precipitation/evaporation: the code's back is already the path's; never a country); volcano gets the path's, not the code's science back", defsW.length === 18 && defsW.length === P.sum.backsAdded.length && !defsW.some(x => /isthmus$/.test(x.path)) && P.sum.backsAdded.every(n => wordsAdded.includes(n)) && defsW.every(x => x.value === pathDef(x.path.split("/").pop())) && defsW.some(x => /volcano$/.test(x.path) && VD.volcano && x.value !== VD.volcano));
   ok("…and a word whose code back IS the path's writes nothing (precipitation, evaporation)", !defsW.some(x => /(precipitation|evaporation)$/.test(x.path)) && pathDef("precipitation") === VD.precipitation);
-  ok("never a card, never the deck's mode (her quiz stays) or how many start", !P.writes.some(x => x.path === "mastery/" + WK || /^mastery\/kidw\/\d/.test(x.path) || /cat_modes|cat_intro_max/.test(x.path)));
+  const st = P.writes.filter(x => /^mastery\/kidw\/\d/.test(x.path));   // HOOKSTART: the countries deck is new to them
+  ok("the Countries deck is new to them: its first 3 cards start, after the 3 cards they have", st.map(x => x.path.split("/").pop()).join() === "3,4,5" && st.every(x => x.value.subject === "Countries" && x.value.status === "introduction" && x.value.answer === (w.u.decks.find(d => d.key === "Countries").cards.find(c => c.name === x.value.prompt).def)), st.map(x => [x.path, x.value]));
+  ok("never a card they have, never the deck's mode (her quiz stays) or how many start", !P.writes.some(x => x.path === "mastery/" + WK || /^mastery\/kidw\/[012]$/.test(x.path) || /cat_modes|cat_intro_max/.test(x.path)));
   w.uaAttachOpen(UNIT, WK);
   ok("Mom sees the backs line: “Saves the back of N new words that have none yet. A back Kidw already has is never replaced.”", new RegExp("Saves the back of <b>" + defsW.length + "</b> new words that have none yet\\. A back Kidw already has is never replaced\\.").test(w._unitStageRowsHtml(w.u, [WK])));
 }

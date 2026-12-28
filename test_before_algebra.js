@@ -10,7 +10,7 @@
 //   1. index.html: one BEFOREALG block, dated; 10 stages; three flip decks of its own; every number answer worked out here
 //   2. the shared cards: Lincoln's five order of operations cards and Math Fluency stage 8's squares, cubes and powers
 //   3. the front never shows the answer
-//   4. a new kid joins at stage 1, 3 and 6; Lincoln's hook-up writes no card; targeted writes only
+//   4. a new kid joins at stage 1, 3 and 6; Lincoln's hook-up writes no card he has; targeted writes only
 //   5. the drill card: two lines (the picture, the answer-card line)
 //   6. the notebooks: the library's and Lincoln's Before algebra page — only the kinds the child has cards for, right
 //      answers for the grown-up; a kid with no such cards prints exactly as before
@@ -185,12 +185,12 @@ const WR = /^(mastery\/kid[a-d](_custom_items|_settings\/(cat_modes|cat_intro_ma
   join("before_algebra_path", "kidd", 4);
   const names = (md.kidd || []).filter(i => i.subject === "Math Facts").map(i => i.prompt), bank = (md.kidd_custom_items || []).filter(c => c.cat === "Math Facts").map(c => c.name);
   ok(sq > 0 && new Set(names).size === names.length && new Set(bank).size === bank.length && bank.filter(n => n === "5²").length === 1 && bank0.indexOf("5²") >= 0, "a kid already on Math Fluency stage 8 keeps the one 5² card: joining here makes no second card and no second list entry");
-  // Lincoln: his 35 built-in Math Facts cards are live; the hook-up writes no card
+  // Lincoln: his 35 built-in Math Facts cards are live; the hook-up writes none of them (HOOKSTART: the new deck's first two are added after them)
   ok(J(w.UA_ATTACH.before_algebra_path) === J({ lincoln: { stage: 3, fill: true, backs: true, strayOk: true, keepLater: true, newDeckStyle: true } }) && w.uaLocked(u, "lincoln"), "Lincoln has a hook-up row at stage 3, where his order of operations cards are");
   md.lincoln = w.MAST_LINCOLN_BANK["Math Facts"].map((n, i) => ({ subject: "Math Facts", prompt: n, answer: w.MAST_MATH_ANS[n], status: i % 3 ? "active" : "introduction" }));
   const before = J(md.lincoln), P = w.uaPlanAttach("before_algebra_path", "lincoln", 1700000000000);
-  const LW = /^(unitStudies\/before_algebra_path\/(enrolled|kidStage)\/lincoln|mastery\/lincoln_custom_items\/\d+|mastery\/lincoln_settings\/(definitions|cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/.+)$/;
-  ok(P.ok && P.writes.length > 2 && P.writes.every(x => LW.test(x.path)) && J(md.lincoln) === before, "his hook-up plan is ready and writes only his place in the unit, list entries, backs and the new deck's card style: never a card", P.ok ? P.writes.filter(x => !LW.test(x.path)).map(x => x.path) : P.why);
+  const LW = /^(unitStudies\/before_algebra_path\/(enrolled|kidStage)\/lincoln|mastery\/lincoln\/(35|36)|mastery\/lincoln_custom_items\/\d+|mastery\/lincoln_settings\/(definitions|cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/.+)$/;
+  ok(P.ok && P.writes.length > 2 && P.writes.every(x => LW.test(x.path)) && J(md.lincoln) === before, "his hook-up plan is ready and writes only his place in the unit, list entries, backs, the new deck's card style and its first two cards (after his 35): never a card he has", P.ok ? P.writes.filter(x => !LW.test(x.path)).map(x => x.path) : P.why);
   ok(P.sum && P.sum.liveKept === 4 && P.sum.later === 7 && P.sum.backDiffers.length === 0 && P.sum.added.length === 24 && P.sum.added.every(n => own.some(c => c.stage === 3 && c.name === n)) && P.writes.filter(x => /_custom_items/.test(x.path)).every(x => x.value.cat === "Before Algebra"), "four of his cards are stage-3 cards and are kept as they are; his six powers and “12 ÷ 4 + 3²” wait for stage 4; only the 24 Before Algebra cards of stage 3 join his lists", P.sum && [P.sum.liveKept, P.sum.later, P.sum.added.length, P.sum.backDiffers]);
   ok(P.writes.filter(x => /definitions\//.test(x.path)).length === 24 && P.writes.some(x => x.path === "unitStudies/before_algebra_path/kidStage/lincoln" && x.value.stage === 3 && x.value.via === "attach"), "…each new card's back is saved for him, and his marker is Stage 3"); }
 
