@@ -215,8 +215,8 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n  const dt=gwParseDate\(iso\);\n  const dateLine=[^\n]*/, "").replace(/\n  const wn=\(typeof currWeekNum[^\n]*/, "")
   .replace(/  h\+='<div style="background:linear-gradient\(135deg,#2B7A78,#3AAFA9\)[\s\S]*?\+'<\/div><\/div>';\n/, "  /*banner*/\n").replace(/  h\+=mwBanner\('(?:Today at a glance)?'\);[^\n]*\n/, "  /*banner*/\n");   // 🏡 MDBANNER (2026-10-24): Home Base's own banner became the shared mwBanner('') — that swap (and its date vars) normalized away on both sides
 // 🧺 LESSONRES (2026-10-23): one 🔴 Now line (Sunday-list items due within two days → ✓ Got it), tagged — normalized away on both sides
-const srcWas = require("./test_fixtures/cookbook_out.js").out(src);   // COOKBOOK: the kitchen pieces changed on purpose, for both of them
-if (old) ok("Mom's lane is byte-identical: momAgendaHtml · momSchedPrep · momSchedHouse · renderMomsDay (momSchedLaundry has its own test — LAUNDRY_WHEN changes it on purpose)", ["momAgendaHtml", "momSchedPrep", "momSchedHouse", "renderMomsDay", "mpSchTasks", "mpSchAgendaHTML"].every(n => unnudge(sliceFrom(srcWas, n)) === unnudge(sliceFrom(old, n))));
+const srcWas = require("./test_fixtures/cookbook_out.js").out(src), oldWas = old && require("./test_fixtures/cookbook_out.js").out(old);   // COOKBOOK: the kitchen pieces changed on purpose, for both of them
+if (old) ok("Mom's lane is byte-identical: momAgendaHtml · momSchedPrep · momSchedHouse · renderMomsDay (momSchedLaundry has its own test — LAUNDRY_WHEN changes it on purpose)", ["momAgendaHtml", "momSchedPrep", "momSchedHouse", "renderMomsDay", "mpSchTasks", "mpSchAgendaHTML"].every(n => unnudge(sliceFrom(srcWas, n)) === unnudge(sliceFrom(oldWas, n))));
 
 console.log("D — a card Mom sent him");
 H = helpers({}, { l_math: { at: 1, who: "lucy", sk: "math" } });
