@@ -4447,3 +4447,25 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
   `v78Ask` from here on.
 - No grade start here. Suggested rows for the shared 7th–8th table: 7th → Stage 28, 8th → Stage 33.
 - Tests: test_vocab78.js; fixture test_fixtures/vocab78_out.js (vocab56_out runs it first; test_vocab56 reads the tree with it out).
+
+## USDEEP — the United States Path's five closer looks for 7th and 8th grade, Stages 11–15 (2026-12-28)
+- Piece 13 of the 7th–8th build list ("American history, deeper"). Stages 8 and 9 cover 1800 to today in about 65 cards; Stages
+  11–15 go over the years after the Civil War again, slowly: 11 Reconstruction · 12 industry, cities & immigration · 13 the
+  Progressive years · 14 boom, Depression & New Deal · 15 the civil rights years. 160 cards, all after the 385 the path had.
+- **us.js** (built by `tools/build_us_js.py`: `DEEP_HISTORY`, `DEEP_PEOPLE`, `DEEP_WHY`, `SIDE_DECKS`): 94 events on the U.S.
+  History deck ("year — what it was"), 37 people on Famous Americans (what they did), 29 cards on a new side deck, "Why It
+  Mattered in America" (front "Why … mattered", back one true reason; one new card at a time). Drawings (`tools/us_runtime.js`
+  `ICON`, 56 new) and maps (15 pins, 2 routes); no new photo, never an invented face.
+- **Rebuilding us.js without downloading photos**: a throwaway wrapper sets `build_us_js.photo_bytes` to hand back the bytes
+  already in `us_pics_1.js` / `us_pics_2.js`, then calls `build(cache, out)`; both photo files come out byte for byte the same.
+  The pins need Natural Earth's states file once (raw.githubusercontent.com).
+- **index.html `USDEEP`** — the last piece inside the USNB block: the deck's name, `usDeepStage(n)`, the how-to note. Five
+  United States Path lines changed above it: `US_PATH_SHIP` (ver 6, stages to 15), the shell's stage rows and card counts, one
+  sentence of the description, and `usUnitRecord` passes a deck's `side` through. A family that has the unit taps ＋ Add the
+  new stages (STARTERUP); no child is moved or given a card. No grade start: the path is still started by a grown-up.
+- **notebooks.js `NB_USDEEP`** — the last piece inside USNB: `usDeepPage`, one "A Closer Look" page for the child's stage
+  (timeline in year order · Who was it? · Why did it matter?, or Cause and effect before the first why card · Take a side from
+  3rd grade up). Only cards the child has in the drill; a thin first week fills to three events and two people from the
+  stage's first cards. Never a back.
+- Test `test_us_deep.js`; fixture `test_fixtures/us_deep_out.js` (`out` + `nb`, controlChain "2026-12-28u";
+  `wh_deep_out.js` takes it out first because it puts the same United States Path lines back).

@@ -29,15 +29,15 @@ ok("us.js also loads as a Node module", !!(Unode && Unode.cards && Unode.cards.l
 const cards = U.cards;
 
 // ── stages, decks, counts ──
-const STAGE_N = { 1: 11, 2: 16, 3: 24, 4: 30, 5: 37, 6: 30, 7: 47, 8: 34, 9: 32, 10: 124 };
-const DECK_N = { "American Symbols": 11, "American Holidays": 11, "Famous Presidents": 5, "Famous Americans": 30, "Civics": 33, "13 Colonies": 13,
-  "U.S. History": 63, "American Battles": 25, "Amendments": 23, "Presidents": 47, "Civics Test": 124 };
+const STAGE_N = { 1: 11, 2: 16, 3: 24, 4: 30, 5: 37, 6: 30, 7: 47, 8: 34, 9: 32, 10: 124, 11: 25, 12: 35, 13: 30, 14: 36, 15: 34 };   // 11–15: the closer looks (USDEEP, 2026-12-28)
+const DECK_N = { "American Symbols": 11, "American Holidays": 11, "Famous Presidents": 5, "Famous Americans": 67, "Civics": 33, "13 Colonies": 13,
+  "U.S. History": 157, "American Battles": 25, "Amendments": 23, "Presidents": 47, "Civics Test": 124, "Why It Mattered in America": 29 };
 const byStage = {}, byDeck = {}; cards.forEach(c => { byStage[c.stage] = (byStage[c.stage] || 0) + 1; byDeck[c.deck] = (byDeck[c.deck] || 0) + 1; });
-ok("385 cards (370 + the 15 westward and immigration cards, 2026-12-25)", cards.length === 385, cards.length);
-ok("10 stages, numbered 1–10, each with its plan count", U.stages.length === 10 && U.stages.every((s, i) => s.n === i + 1) && JSON.stringify(byStage) === JSON.stringify(STAGE_N), byStage);
-ok("11 decks in the plan's order, each with its count", JSON.stringify(U.decks.map(d => d.key)) === JSON.stringify(Object.keys(DECK_N)) && JSON.stringify(byDeck) === JSON.stringify(Object.fromEntries(Object.keys(DECK_N).map(k => [k, byDeck[k]]))) && Object.keys(DECK_N).every(k => byDeck[k] === DECK_N[k]), byDeck);
-ok("readyAt never above a stage's card count, and set where the plan sets it", U.stages.every(s => s.readyAt == null || s.readyAt <= STAGE_N[s.n]) && U.stages.filter(s => s.readyAt).length === 9);
-ok("order runs 1…385, stage by stage", cards.every((c, i) => c.order === i + 1) && cards.every((c, i) => !i || cards[i - 1].stage <= c.stage));
+ok("545 cards (370 + the 15 westward and immigration cards, 2026-12-25, + the 160 of Stages 11–15, 2026-12-28)", cards.length === 545, cards.length);
+ok("15 stages, numbered 1–15, each with its plan count", U.stages.length === 15 && U.stages.every((s, i) => s.n === i + 1) && JSON.stringify(byStage) === JSON.stringify(STAGE_N), byStage);
+ok("12 decks in the plan's order, each with its count", JSON.stringify(U.decks.map(d => d.key)) === JSON.stringify(Object.keys(DECK_N)) && JSON.stringify(byDeck) === JSON.stringify(Object.fromEntries(Object.keys(DECK_N).map(k => [k, byDeck[k]]))) && Object.keys(DECK_N).every(k => byDeck[k] === DECK_N[k]), byDeck);
+ok("readyAt never above a stage's card count, and set where the plan sets it", U.stages.every(s => s.readyAt == null || s.readyAt <= STAGE_N[s.n]) && U.stages.filter(s => s.readyAt).length === 14);
+ok("order runs 1…545, stage by stage", cards.every((c, i) => c.order === i + 1) && cards.every((c, i) => !i || cards[i - 1].stage <= c.stage));
 const MODES = { "American Symbols": "flash", "American Holidays": "flash", "Famous Presidents": "flash", "13 Colonies": "flash" };
 ok("deck modes: flash for the say-what-you-see decks, flip for the rest; intro 2 at a time for Stages 1–3 decks", U.decks.every(d => d.mode === (MODES[d.key] || "flip")) && U.decks.filter(d => d.introCap === 2).map(d => d.key).join() === "American Symbols,American Holidays,Famous Presidents,Famous Americans");
 ok("flash cards carry no back; every flip card has one", cards.every(c => MODES[c.deck] ? c.def == null : (typeof c.def === "string" && c.def.length > 0)), cards.filter(c => MODES[c.deck] ? c.def != null : !c.def).map(c => c.name));
@@ -108,7 +108,7 @@ ok("people with no true likeness (Squanto, Sacagawea, Betsy Ross) get a drawn ba
 const mapped = nonCT.filter(c => /^(colony|pin):/.test(c.pic));
 ok("without geo.js the 13-colony and pin pictures wait (null), never break", mapped.every(c => U.svg(c.deck, c.name) === null));
 const gwin = {}; vm.runInNewContext(geoSrc, { window: gwin, module: undefined, console }); U.geo = gwin.HoweGeo;
-ok("geo.js loaded → every 13-colony map and every battle / war pin is a whole SVG", mapped.length === 13 + 25 + 15 + 9 && mapped.every(c => wellFormed(U.text(c.pic))), mapped.filter(c => !wellFormed(U.text(c.pic))).map(c => c.pic));
+ok("geo.js loaded → every 13-colony map and every battle / war pin is a whole SVG", mapped.length === 13 + 25 + 15 + 9 + 17 && mapped.every(c => wellFormed(U.text(c.pic))), mapped.filter(c => !wellFormed(U.text(c.pic))).map(c => c.pic));
 ok("a colony map lights its colony in its region colour", /fill="#E69F00"/.test(U.text("colony:North Carolina")) && /fill="#0072B2"/.test(U.text("colony:Massachusetts")));
 ok("US battles are pinned on the US map, overseas ones on the world map; Pearl Harbor on the Hawaii inset",
   U.data.pins["Gettysburg"][0] === "us" && U.data.pins["D-Day"][0] === "world" && U.data.pins["Pearl Harbor"][0] === "hi" && U.data.pins["Pearl Harbor"][2] > 450 && U.data.pins["Midway"][0] === "world");
@@ -142,7 +142,7 @@ ok("…each Civics Test one says “(as of November 2026” on its back", cards.
 
 // ── size and names ──
 ok("us.js under 250 KB, us_pics_1.js under 700 KB, us_pics_2.js under 1.2 MB", usSrc.length < 250 * 1024 && p1Src.length < 700 * 1024 && p2Src.length < 1200 * 1024, [usSrc.length, p1Src.length, p2Src.length]);
-const HIST = /abraham lincoln|lincoln memorial|lincoln's|lincolnatgettysburg|lincoln o-77|ellis island|andrew jackson|andrew johnson|zachary taylor|david hume kennerly|david valdez|david bachrach|camp david|howe academy|andrew j\. russell|ellis_island/gi;
+const HIST = /abraham lincoln|lincoln memorial|lincoln's|assassination of lincoln|lincoln was shot|andrew carnegie|lincolnatgettysburg|lincoln o-77|ellis island|andrew jackson|andrew johnson|zachary taylor|david hume kennerly|david valdez|david bachrach|camp david|howe academy|andrew j\. russell|ellis_island/gi;
 const NAMES = /\b(adrienne|andrew|julian|lincoln|ellis|lucy|sara|caleb|taylor|kenzie|dewalt|burris|melanie|david)\b/i;
 const strip = s => s.replace(/data:image\/jpeg;base64,[A-Za-z0-9+\/=]+/g, "").replace(HIST, "");
 ["us.js", "us_pics_1.js", "us_pics_2.js", "tools/build_us_js.py", "tools/us_runtime.js", "tools/us_pics.json"].forEach(f => {

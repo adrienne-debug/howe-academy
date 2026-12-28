@@ -18380,6 +18380,60 @@ ${extraStrip || ""}
   function usNbRecite(us) { return US_NB_RECITE[us.stage] ? [US_NB_RECITE[us.stage]] : []; }
   var _unitInsertPagesBase = unitInsertPages;
   unitInsertPages = function (ins, weekNum, theme) { return _unitInsertPagesBase(ins, weekNum, theme).concat(usStagePages(ins, weekNum, theme)); };
+  // NB_USDEEP_START — 🔎 the stage page for the United States Path's five closer looks, Stages 11–15 (her words 2026-12-28,
+  // "let's get that rolling", on doing 7th–8th grade the way 3rd–4th and 5th–6th were done; piece 13 of that check's build list:
+  // "American history, deeper"; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and
+  // feeds the drill, and the notebook does not run ahead of it). Stages 11–15 (index.html USDEEP; the cards are us.js's) had
+  // no page: US_NB_STAGES stopped at 10. This piece adds ONE page for all five, "A Closer Look", from the same record:
+  //   · This week's timeline: up to six of the child's own U.S. History cards of the stage (learning first, then learned),
+  //     put in order of their years; the years are printed, the child writes each event (word bank).
+  //   · Who was it?: up to three of the child's Famous Americans cards of the stage: the name, and lines to write what they did.
+  //   · Why did it matter?: up to two of the child's "Why It Mattered in America" cards: the card's own front, and lines for
+  //     the child's own words. A child with no why card yet gets a cause and effect box in its place (pick one event: what led
+  //     to it, what changed because of it).
+  //   · Take a side (3rd grade up): one question for the stage with no single right answer, and lines for a claim and a fact.
+  // Only cards the child already has in the drill are used; a first week with fewer than three fills from the stage's first
+  // cards, the ones the drill gives next. The page never prints what the child is meant to write: no back, no reason, no
+  // answer. A young child (to 1st grade) gets the timeline's draw-it version, as Stages 8 and 9 do. Writes nothing. It is the
+  // last thing inside this block, so the notebooks with this block stripped are byte for byte what they were.
+  var US_DEEP_PAGE = {
+    11: ["🔨 A Closer Look: Reconstruction", "Was Reconstruction a success, a failure, or some of both?"],
+    12: ["🏭 A Closer Look: Industry and Immigration", "Did the growth of big business help most Americans, or hurt them?"],
+    13: ["📰 A Closer Look: The Progressive Years", "Which change from the Progressive years matters most in your own life today?"],
+    14: ["📉 A Closer Look: Boom, Depression and New Deal", "Should the government step in when the economy fails?"],
+    15: ["✊ A Closer Look: The Civil Rights Years", "Which did the most to change unfair laws: court cases, marches or boycotts?"] };
+  function usDeepYear(def) { var m = String(def || "").match(/(\d{4})/); return m ? +m[1] : 9999; }
+  // the child's own cards of one deck, learning first; fewer than `min` → filled from the stage's first cards, up to `min`
+  function usDeepPick(us, deck, n, min) {
+    var all = usNbDeck(us, deck), got = usNbPick(all, n, false);
+    if (got.length < min) all.forEach(function (c) { if (got.length < min && got.indexOf(c) < 0) got.push(c); });
+    return got;
+  }
+  function usDeepPage(us, T, wn, g) {
+    var P = US_DEEP_PAGE[us.stage], e = usNbEsc, little = g != null && g <= 1; if (!P) return null;
+    var ev = usDeepPick(us, "U.S. History", 6, 3).slice().sort(function (a, b) { return usDeepYear(a.def) - usDeepYear(b.def) || a.order - b.order; })
+      .map(function (c, i) { return { deck: c.deck, name: c.name, def: c.def, status: "review", order: i }; });   // in order of the years, for the line
+    var body = usNbTimeline({ cards: ev }, T, wn, little);
+    if (little) return usNbPage(us, T, wn, P[0], body);
+    var ppl = usDeepPick(us, "Famous Americans", 3, 2);
+    if (ppl.length) body += '<div>' + usNbLead(T, "⭐ Who was it?") + usNbNote("Write what each one did, in your own words. Then check your cards.") +
+      '<div style="display:flex;gap:10px;margin-top:5px">' + ppl.map(function (c) {
+        return '<div style="flex:1;min-width:0;border:1.5px solid ' + T.GL + ';border-radius:10px;background:#fff;padding:6px 10px 4px"><div style="font-family:\'Fraunces\',serif;font-size:13.5px;font-weight:700;color:' + T.GD + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + e(c.name) + '</div>' + usNbLines(3, 22, T.GL) + '</div>'; }).join("") + '</div></div>';
+    var why = usNbPick(usNbDeck(us, "Why It Mattered in America"), 2, false);
+    if (why.length) body += '<div style="border:1.5px solid ' + T.GL + ';background:' + T.GP + ';border-radius:11px;padding:8px 14px">' + usNbLead(T, "💡 Why did it matter?") +
+      usNbNote("Say what changed because of it. Then write it in your own words.") +
+      why.map(function (c) { return '<div style="margin-top:5px"><div style="font-size:12.5px;font-weight:700;line-height:1.3">' + e(c.name) + '</div>' + usNbLines(2, 22, T.GL) + '</div>'; }).join("") + '</div>';
+    else body += '<div style="border:1.5px solid ' + T.GL + ';background:' + T.GP + ';border-radius:11px;padding:8px 14px">' + usNbLead(T, "🔗 Cause and effect") +
+      '<div style="font-size:12.5px;line-height:1.5;margin-top:3px">Pick one event from your timeline: ' + usNbBlank(250, T.GL) + '</div>' +
+      '<div style="font-size:11px;color:#6b7280;margin-top:6px">What led to it?</div>' + usNbLines(2, 22, T.GL) +
+      '<div style="font-size:11px;color:#6b7280;margin-top:8px">What changed because of it?</div>' + usNbLines(2, 22, T.GL) + '</div>';
+    if (g == null || g >= 3) body += '<div style="flex:1;min-height:96px;display:flex;flex-direction:column;gap:3px">' + usNbLead(T, "🗣 Take a side") +
+      '<div style="font-size:12.5px;line-height:1.4"><b>' + e(P[1]) + '</b> Write what you think, and one fact that backs you up.</div>' +
+      '<div style="flex:1;' + usNbRuled(T.GL) + '"></div></div>';
+    return usNbPage(us, T, wn, P[0], body);
+  }
+  [11, 12, 13, 14, 15].forEach(function (n) { US_NB_STAGES[n] = usDeepPage; US_NB_RECITE[n] = "This week's events and their years, and why one of them mattered"; });
+  // NB_USDEEP_END
   // USNB_END
   // UNITPACK_START — 📚 several units share one notebook page (Andrew's ask 2026-12-18: "they all have their own separate sheet and
   // there's a lot of blank paper. Is there a way that the notebook builder can place things like there's a formula of some sort where
