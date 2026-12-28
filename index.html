@@ -82402,6 +82402,72 @@ function nbCursiveStart(kid,grade){
 // The card sits right under the 📚 Ladders card: that card's builder is wrapped here, so no shared line of the Customize card changes.
 if(typeof nbLadderCardHtml==="function"){ const nbCursiveLad0=nbLadderCardHtml; nbLadderCardHtml=function(kid){ return nbCursiveLad0(kid)+nbCursiveCardHtml(kid); }; }
 // NBCURSIVE_END
+// PLANPATH_START — 🗓️ the Planning path card (Adrienne 2026-12-28, the 7th–8th build: the same steps as the 3rd–4th and 5th–6th
+// builds, lower-level gaps included; the 7th–8th readiness report's piece 19, "Planning and study skills — NEW notebook-only path:
+// plan a week with due dates, notes and summary page, own progress graph"). A notebook-only path like ✏️ the Writing path, shown
+// with the other path cards in Customize ▸ 📏 Level, Mom only, for every child: switch it on, see the step, ➡ Next step when the
+// child is ready (or tap a step). While it is on, the week's planning pages print after the notebook's own pages (notebooks.js
+// PLANPATH, read through window.haPlanPathOf). Off for every child until Mom switches it on. Writes (Mom only, db && !_dryRun()):
+// ONE field at a time of notebookSettings/<kid>/planPath — on (true, or removed) and step (1–6). Never the whole node.
+const PLANPATH_STEPS=6;
+function nbPlanPathSaved(kid){ const s=((((typeof notebookSettings!=="undefined"&&notebookSettings)||{})[kid])||{}).planPath; return (s&&typeof s==="object")?s:{}; }
+function nbPlanPathStep(kid){ const n=parseInt(nbPlanPathSaved(kid).step,10); return n>=1&&n<=PLANPATH_STEPS?n:1; }
+function nbPlanPathOn(kid){ return nbPlanPathSaved(kid).on===true; }
+window.haPlanPathOf=function(kid){ return nbPlanPathOn(kid)?{on:true,step:nbPlanPathStep(kid)}:null; };   // notebooks.js pskState reads it at build time
+function nbPlanPathWrite(kid,field,val){
+  if(!momHere()||!kid||["on","step"].indexOf(field)<0) return false;
+  if(field==="step"&&!(Number.isInteger(val)&&val>=1&&val<=PLANPATH_STEPS)) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  const ns=notebookSettings[kid]; if(!ns.planPath||typeof ns.planPath!=="object") ns.planPath={};
+  const del=(field==="on"&&val!==true);
+  if(del) delete ns.planPath.on; else ns.planPath[field]=val;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/planPath/"+field); if(del) r.remove(); else r.set(val); } }catch(e){}
+  return true;
+}
+function nbPlanPathRepaint(){ try{ renderAll(); }catch(e){} }
+function nbPlanPathSetOn(kid,on){ if(nbPlanPathWrite(kid,"on",on===true)) nbPlanPathRepaint(); }
+function nbPlanPathSetStep(kid,n){ n=parseInt(n,10); if(n===nbPlanPathStep(kid)&&nbPlanPathSaved(kid).step!==undefined) return; if(nbPlanPathWrite(kid,"step",n)) nbPlanPathRepaint(); }
+function nbPlanPathNext(kid){ const n=nbPlanPathStep(kid); if(n<PLANPATH_STEPS) nbPlanPathSetStep(kid,n+1); }
+function nbPlanPathCardHtml(kid){
+  if(!momHere()||!kid) return "";
+  const N=window.HoweNotebooks, P=N&&N.planPath, steps=(P&&Array.isArray(P.steps))?P.steps:[];
+  const on=nbPlanPathOn(kid), n=nbPlanPathStep(kid), nm=esc(cap(kid)), F="font-family:'DM Sans',sans-serif;";
+  const sw='<button onclick="nbPlanPathSetOn(\''+kid+'\','+(!on)+')" aria-pressed="'+on+'" title="'+(on?'On — tap to turn off':'Off — tap to turn on')+'" style="width:34px;height:20px;border-radius:20px;border:none;background:'+(on?'#16a34a':'#d1d5db')+';position:relative;cursor:pointer;flex-shrink:0;padding:0"><span style="position:absolute;top:2px;'+(on?'right:2px':'left:2px')+';width:16px;height:16px;border-radius:50%;background:#fff;display:block"></span></button>';
+  let h='<div id="nbplanpath-card" style="margin-top:14px;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:12px 14px">'+
+    '<div style="display:flex;align-items:center;gap:8px">'+sw+'<span style="font-size:12.5px;font-weight:800;color:#115e59">🗓️ Planning path</span><span style="font-size:11px;color:var(--muted)">'+(on?'on — step '+n+' of '+PLANPATH_STEPS:'off')+'</span></div>'+
+    '<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 2px">Planning and study skills, one step at a time: a week list, guessing how long a job takes, a week plan with due dates, cutting a big job into steps, then notes with a summary and a progress graph the child keeps. The week’s planning pages print at the end of the notebook; what to look for goes in the parent guide.</div>';
+  if(on){
+    h+=(steps.length?'<div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">'+steps.map(s=>{ const cur=s.n===n, done=s.n<n;
+        return '<button onclick="nbPlanPathSetStep(\''+kid+'\','+s.n+')" aria-pressed="'+cur+'" style="text-align:left;min-height:34px;padding:5px 10px;border-radius:9px;border:1.5px solid '+(cur?'#0f766e':'var(--border)')+';background:'+(cur?'#ccfbf1':'#fff')+';color:#1f2937;font-size:12px;font-weight:'+(cur?'800':'600')+';cursor:pointer;'+F+'">'+(done?'✓ ':'')+s.n+'. '+esc(s.emoji+' '+s.label)+' <span style="color:var(--muted);font-weight:600">· '+esc(s.grade||"")+'</span>'+(cur?' <span style="color:#0f766e">— this week</span>':'')+'</button>'; }).join("")+'</div>'
+      :'<div style="font-size:11.5px;color:var(--muted);padding:6px 0">Getting the steps…</div>')+
+      (n<PLANPATH_STEPS?'<button onclick="nbPlanPathNext(\''+kid+'\')" style="margin-top:8px;min-height:36px;padding:6px 14px;border-radius:9px;border:none;background:#0f766e;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+F+'">➡ Next step — '+nm+' is ready</button>':'<div style="margin-top:8px;font-size:11.5px;font-weight:700;color:#115e59">⭐ The last step — keep it on as long as you like.</div>')+
+      '<div style="font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:6px">The grades are a guide, not a rule: start where planning is easy for '+nm+'. Move on when a step goes well two weeks in a row.</div>';
+  }
+  return h+'</div>';
+}
+// 🧭 A door for a start from outside (Set up school, the one-tap grade start, the weekly feed), as the Writing path has one.
+// nbPlanPathStartPlan(kid, grade) → {step, kept, label}: the step a child of that grade starts on (3rd → 1, 4th → 2, 5th → 3,
+// 6th → 4, 7th → 5, 8th and up → 6; "start where planning is easy"). null for a child the path is already on for, and for a
+// child below 3rd grade (the steps start there). A step Mom saved before stands (kept). nbPlanPathStart(kid, grade) switches it on
+// through this block's own one-field writes (Mom only, never in ?dryrun=1). NOTHING calls either of them yet: whether the path
+// starts by itself for a 7th–8th grader or stays Mom's switch is her choice to make.
+const PLANPATH_GRADE_STEP={"3":1,"4":2,"5":3,"6":4,"7":5,"8":6,"9":6,"10":6,"11":6,"12":6};
+function nbPlanPathStartPlan(kid,grade){
+  if(!kid||nbPlanPathOn(kid)) return null;
+  const st=PLANPATH_GRADE_STEP[String(grade==null?"":grade)]; if(!st) return null;
+  const kept=nbPlanPathSaved(kid).step!==undefined, step=kept?nbPlanPathStep(kid):st;
+  let label=""; try{ const P=window.HoweNotebooks&&window.HoweNotebooks.planPath, x=(P&&Array.isArray(P.steps))?P.steps.filter(q=>q.n===step)[0]:null; label=x?String(x.label||""):""; }catch(e){}
+  return {step:step,kept:kept,label:label};
+}
+function nbPlanPathStart(kid,grade){
+  const p=nbPlanPathStartPlan(kid,grade); if(!p) return null;
+  if(!p.kept&&!nbPlanPathWrite(kid,"step",p.step)) return null;
+  return nbPlanPathWrite(kid,"on",true)?p:null;
+}
+const nbPlanPathAmCard0=nbAmPathCardHtml;
+nbAmPathCardHtml=function(kid){ return nbPlanPathAmCard0(kid)+nbPlanPathCardHtml(kid); };   // the card sits under the other path cards, after 📏 Writing line size
+// PLANPATH_END
 // NB_CUSTOM_COPY_START — 🎛 "Same as another kid…" (looks plan §14; her answer 2026-11-24, question 12: "copies settings only").
 // Copy writes one path per change under notebookSettings/<kid>/ (set, or remove), db && !_dryRun() only — never the whole node.
 // NEVER copied: notebookName, every cursor, dailyGrams, ladder lv/cur/days, tablet, juPicks, banks, checks, personal info, a

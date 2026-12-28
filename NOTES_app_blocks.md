@@ -4006,6 +4006,30 @@ they shouldn't need to do it again." A marked piece inside `SETUPSURVEY`, after 
 - **A child with books, in a family that already uses the app, counts as already going**: "Start these" is not ticked for them.
 - **Writes** `notebookSettings/<kid>/setup/book/<subject key>` = row | "other" and `…/setup/both/<row>` = true, only for what Mom picked.
 
+## PLANPATH · the Planning path (planning and study skills)
+
+Adrienne 2026-12-28, the 7th–8th build (piece 19 of the readiness report): a NEW notebook-only path, like the Writing path.
+Six steps; the lower ones are the catch-up for younger children.
+
+| Step | Name | Grade guide | Pages a week |
+|---|---|---|---|
+| 1 | My week list | 3rd–4th | Plan my week (list) |
+| 2 | How long will it take? | 4th–5th | Plan my week (guess and real time) |
+| 3 | Plan my week with due dates | 5th–6th | Plan my week (due table) |
+| 4 | Big jobs in small steps | 6th–7th | Plan my week + My big job |
+| 5 | Notes and a summary | 7th–8th | Plan my week (with big job strip) + Notes and summary |
+| 6 | My own progress graph | 7th–8th | Plan my week + Notes and summary + My progress graph |
+
+- notebooks.js `PLANPATH` (prefix `psk` / `PSK_`), right above `WRITEPATH`; one guarded call in `generate()` after the Cursive
+  path's, one export line (`HoweNotebooks.planPath.steps`). Reads the app only through `window.haPlanPathOf(kid)` or `ctx.planPath`.
+- index.html `PLANPATH` right after `NBCURSIVE_END`: the card (wraps `nbAmPathCardHtml`, so it sits under the other path cards),
+  one-field writes to `notebookSettings/<kid>/planPath/{on,step}`, Mom only, `db && !_dryRun()`.
+- Off for every child. The doors `nbPlanPathStartPlan(kid, grade)` / `nbPlanPathStart(kid, grade)` exist for the survey, the
+  one-tap grade start and the weekly feed, and NOTHING calls them yet (her choice: on for every 7th–8th grader, or Mom's switch).
+- The pages are tagged for the tablet by picture-first names ("🗓️ Plan my week", "🧩 My big job", "🗒️ Notes and summary",
+  "📈 My progress graph"), so with pages a day on they print every week and never wait a turn.
+- The page gives the frame and never the plan, the notes or the numbers. `test_plan_path.js`; fixture `test_fixtures/plan_path_out.js`.
+
 ## WRITEPATH · steps 8–12
 
 ✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.
