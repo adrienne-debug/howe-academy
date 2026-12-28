@@ -8,14 +8,14 @@
 //  (c) another family's child on the 🤖 4th grade: the family's own name where "Howe Academy" printed (family-config.js, or the
 //      context's); none known → no school word and no stray dot; the name is escaped; the same family → the same words as before
 //  (d) the page furniture and the Brain Break / Creative pages: every swap's old words are really printed for the notebook's own
-//      child and are gone for another child, with the new words in their place; no cartoon name left outside the daily boxes; the
+//      child and are gone for another child, with the new words in their place; no cartoon name left on any page; the
 //      new word search holds its five words; the code-name box uses the child's own letters; nothing else on any page changes
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
 const BBO = require("./test_fixtures/nb_bb_out.js");
-const SRC = rd("notebooks.js"), IX = rd("index.html");
+const SRC = require("./test_fixtures/el_plain_out.js").nb(rd("notebooks.js"))   /* 📓 ELPLAIN (2026-12-28, test_el_plain.js), the own child's plain words, is newer: taken out first */, IX = rd("index.html");
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = (x) => JSON.stringify(x);
@@ -106,8 +106,8 @@ const leftOutside = zp.filter((p) => !isDaily(p)).map((p) => (text(p).match(CART
 ok("no cartoon name on any page but the daily pages (week page, Brain Breaks, Creative page, extra pages)", leftOutside.length === 0, leftOutside);
 ok("the notebook's own child still has them (nothing was taken from that notebook)", ep.filter(isBb).every((p) => CARTOON.test(text(p))) && /Autobots Roll Out 🤖/.test(e.student) && /Howe Academy · 4th Grade · Samuel Ellis Howe/.test(e.student));
 const furniture = (p) => (p.match(/<div class="(header-academy|page-footer)">[\s\S]*?<\/div>/g) || []).join(" ") + (p.match(/alt="[^"]*"/g) || []).join(" ");
-ok("every page's header line, footer and picture label is free of them — the daily pages too", zp.concat(pagesOf(z.parent)).every((p) => !CARTOON.test(furniture(p))) && /Robots Roll Out 🤖/.test(z.student) && /Robots Roll Out 🤖/.test(z.parent));
-ok("known and left alone: the daily Language / Math / Word boxes keep their built-in sentences", zp.filter(isDaily).some((p) => CARTOON.test(text(p))));
+ok("every page's header line, footer and picture label is free of them — the daily pages too", zp.concat(pagesOf(z.parent)).every((p) => !CARTOON.test(furniture(p))) && /Robots On Duty 🤖/.test(z.student) && /Robots On Duty 🤖/.test(z.parent));
+ok("the daily Language / Math / Word boxes are free of them too (NBTYPE_BANKS, test_nbtype_banks.js)", zp.filter(isDaily).length === 5 && zp.filter(isDaily).every((p) => !CARTOON.test(text(p))));
 // the word search
 const rows = I.EL_WS_ROWS_OTHER, lines = rows.concat(rows[0].split("").map((_, x) => rows.map((r) => r.charAt(x)).join("")));
 ok("the new word search: 10 × 10 capitals, and CIRCUIT, BATTERY, LASER, ARMOR, ROBOT are in it across or down", rows.length === 10 && rows.every((r) => /^[A-Z]{10}$/.test(r)) && ["CIRCUIT", "BATTERY", "LASER", "ARMOR", "ROBOT"].every((w) => lines.some((l) => l.indexOf(w) >= 0)));
@@ -133,7 +133,7 @@ ok("the notebook's own child keeps E · S · H", [["E", "ELECTRO"], ["S", "STEAL
   };
   ok("nothing else on any page changes: the old build with exactly these swaps made by hand is the new build", redo(z0.student) === z.student && redo(z0.parent) === z.parent);
 }
-ok("a look picked for the child still paints the notebook", (() => { const o = NB.notebookOptions("zara", {}); const p = NB.generate("zara", ctxFor("zara", { kidName: "Zara", notebookTheme: o.looks[1].key })); return p.student !== z.student && !/Howe Academy/.test(p.student) && /Robots Roll Out/.test(p.student); })());
+ok("a look picked for the child still paints the notebook", (() => { const o = NB.notebookOptions("zara", {}); const p = NB.generate("zara", ctxFor("zara", { kidName: "Zara", notebookTheme: o.looks[1].key })); return p.student !== z.student && !/Howe Academy/.test(p.student) && /Robots On Duty/.test(p.student); })());
 ok("the library notebooks never say Howe Academy either", ["ben", "sam"].every((k) => !/Howe Academy/.test(both(NB.generate(k, ctxFor(k, { kidName: "Kid", grade: k === "ben" ? "2nd Grade" : "7th Grade" }))))));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
