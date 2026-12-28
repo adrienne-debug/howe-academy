@@ -64,8 +64,8 @@ const subjSet=(W,day,kid)=>W.board().filter(t=>live(t)&&t.day===day&&t.who===kid
 const held=(o)=>Object.assign({title:"Museum trip",emoji:"🏛",who:"family",hold:true},o);
 
 const DAYS5=["monday","tuesday","wednesday","thursday","friday"];
-const away=(rows,more)=>d=>{ d.config=d.config||{}; const r=d.config.rules=d.config.rules||{}; r.schoolDay=r.schoolDay||{}; r.schoolDay.momAway=rows; if(more) more(d); };
-const one=(days,a,b)=>({a1:{days:days,start:a,end:b,label:"Work"}});
+const away=(rows,more)=>d=>{ d.config=d.config||{}; const r=d.config.rules=d.config.rules||{}; r.schoolDay=r.schoolDay||{}; r.schoolDay.away=rows; if(more) more(d); };
+const one=(days,a,b)=>({a1:{who:["mom"],days:days,start:a,end:b,label:"Work"}});
 const needs=t=>t.mom==="required";
 const hit=(W,day,s,e,kid)=>onDay(W,day,kid).filter(t=>needs(t)&&!isSet(t)&&inWin(t,s,e));
 const own=(W,day,s,e)=>onDay(W,day).filter(t=>!needs(t)&&inWin(t,s,e));
@@ -81,9 +81,9 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   const R=(W,e)=>JSON.parse(W.A.run("JSON.stringify("+e+")")||"null");
   ok("the MOMAWAY block is marked once",SRC.split("// MOMAWAY_START").length===2&&SRC.split("// MOMAWAY_END").length===2);
   ok("nothing set → no hours on any day, and a packer's ctx comes back as the very same object",R(P,"momAwayWins('"+MON+"')").length===0&&P.A.run("(function(){ const c={start:1}; return momAwayCtx(c,'"+MON+"')===c; })()")===true);
-  const T=(rows,iso)=>P.A.run("(function(){ const o=rulesData; rulesData=Object.assign({},o,{schoolDay:Object.assign({},(o||{}).schoolDay,{momAway:"+JSON.stringify(rows)+"})}); try{ return JSON.stringify(momAwayWins('"+iso+"')); }finally{ rulesData=o; } })()");
+  const T=(rows,iso)=>P.A.run("(function(){ const o=rulesData; rulesData=Object.assign({},o,{schoolDay:Object.assign({},(o||{}).schoolDay,{away:"+JSON.stringify(rows)+"})}); try{ return JSON.stringify(momAwayWins('"+iso+"')); }finally{ rulesData=o; } })()");
   ok("only the days she tapped",T(one(["monday"],"1:00 PM","5:00 PM"),MON)==="[[780,1020]]"&&T(one(["monday"],"1:00 PM","5:00 PM"),TUE)==="[]");
-  ok("two times that touch are one",T({a:{days:["monday"],start:"9:00 AM",end:"11:00 AM"},b:{days:{0:"monday"},start:"11:00 AM",end:"1:00 PM"}},MON)==="[[540,780]]");
+  ok("two times that touch are one",T({a:{who:["mom"],days:["monday"],start:"9:00 AM",end:"11:00 AM"},b:{who:{0:"mom"},days:{0:"monday"},start:"11:00 AM",end:"1:00 PM"}},MON)==="[[540,780]]");
   ok("an end before the start, no time, an unreadable one, no days → nothing",[["5:00 PM","1:00 PM"],["1:00 PM",""],["","5:00 PM"],["soon","later"]].every(x=>T(one(["monday"],x[0],x[1]),MON)==="[]")&&T(one([],"1:00 PM","5:00 PM"),MON)==="[]");
   ok("the children keep going only on a held event for Mom or Dad that says so",R(P,"[{who:'mom',kids:'go'},{who:'dad',kids:'go'},{who:'family',kids:'go'},{who:'kid_a',kids:'go'},{who:'mom'},{who:'mom',kids:true}].map(maKidsGo)").join()==="true,true,false,false,false,false");
 
@@ -113,6 +113,13 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   ok("nothing that needs her is inside her hours, any day",DAYS5.every(d=>hit(E,d,600,780).length===0),DAYS5.map(d=>hit(E,d,600,780).length));
   ok("nothing stacks, any day",DAYS5.every(d=>noStack(E,d)&&momOnce(E,d))); ok("no card is lost",ids(E)===ids(P)&&lost(E)===0,lost(E));
 
+  console.log("a child who is busy every week: speech, Tuesday 9:30 to 11:00");
+  const SP=await world({name:"speech",db:away({a1:{who:["kid_c"],days:["tuesday"],start:"9:30 AM",end:"11:00 AM",label:"Speech"}})});
+  const kc=(W,k)=>onDay(W,"tuesday",k).filter(t=>inBlk(t,570,660));
+  ok("that child has no school then",kc(SP,"kid_c").length===0,kc(SP,"kid_c").map(t=>t.time)); ok("(there was some before)",kc(P,"kid_c").length>0);
+  ok("the others and Mom go on",KIDS.some(k=>k!=="kid_c"&&kc(SP,k).length>0)&&R(SP,"momAwayWins('"+TUE+"')").length===0);
+  ok("no card is lost, nothing stacks, the other days are the same",ids(SP)===ids(P)&&lost(SP)===0&&noStack(SP,"tuesday")&&["monday","wednesday","thursday","friday"].every(d=>shapeFp(SP,d)===shapeFp(P,d)));
+
   console.log("children with a saved Workflow Order (the other packer)");
   const wf=d=>{ const r=d.config=d.config||{}; r.rules=r.rules||{}; r.rules.workflow={}; KIDS.forEach(k=>{ r.rules.workflow[k]={normal:[{tier:"required"},{tier:"independent"},{tier:"maybe"},{tier:"computer"}]}; }); };
   const F0=await world({name:"wf0",db:wf}), F1=await world({name:"wf1",db:away(one(["monday"],"9:30 AM","11:30 AM"),wf)});
@@ -136,18 +143,18 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
 
   console.log("set in the middle of the week");
   const M=await world({name:"mid"}); await M.at(MON,16,30); const before=shapeFp(M,"wednesday"), b0=boardFp(M), n0=M.db.log.length;
-  M.A.run('momAwaySet("a1",{days:["wednesday"],start:"9:00 AM",end:"11:00 AM",label:"Work"})'); await M.flush(60000);
+  M.A.run('momAwaySet("a1",{who:["mom"],days:["wednesday"],start:"9:00 AM",end:"11:00 AM",label:"Work"})'); await M.flush(60000);
   const wr=M.db.log.slice(n0).filter(l=>/config\/rules/.test(l.path)).map(l=>l.path);
-  ok("one leaf is written, never the whole rules node",wr.length===1&&wr[0]==="config/rules/schoolDay/momAway/a1",wr);
+  ok("one leaf is written, never the whole rules node",wr.length===1&&wr[0]==="config/rules/schoolDay/away/a1",wr);
   ok("nothing that needs her is left in her hours, nothing is lost or stacked",hit(M,"wednesday",540,660).length===0&&lost(M)===0&&noStack(M,"wednesday")&&momOnce(M,"wednesday"),hit(M,"wednesday",540,660).map(t=>t.who+t.time+t.subjectKey));
   ok("the children still have work in them",own(M,"wednesday",540,660).length>=3,own(M,"wednesday",540,660).length);
   const lg=M.relayLog(), lks=Object.keys(lg).filter(k=>lg[k].why==="settings"), lk=lks[0]; ok("one line in the log, with her words",lks.length===1&&/Work/.test(JSON.stringify(lg[lk])),lg);
   M.A.fn("relayUndo")(lk); await M.flush(60000);
-  ok("Undo: the cards are back and the time is gone",shapeFp(M,"wednesday")===before&&M.db.get("config/rules/schoolDay/momAway/a1")==null,M.db.get("config/rules/schoolDay/momAway"));
-  const n1=M.db.log.length; M.A.run('__dr=_dryRun; _dryRun=function(){ return true; }; momAwaySet("a2",{days:[],start:"9:00 AM",end:"11:00 AM",label:"x"}); _dryRun=__dr;');
-  ok("a dry run writes nothing",M.db.log.slice(n1).filter(l=>/momAway/.test(l.path)).length===0);
+  ok("Undo: the cards are back and the time is gone",shapeFp(M,"wednesday")===before&&M.db.get("config/rules/schoolDay/away/a1")==null,M.db.get("config/rules/schoolDay/momAway"));
+  const n1=M.db.log.length; M.A.run('__dr=_dryRun; _dryRun=function(){ return true; }; momAwaySet("a2",{who:["mom"],days:[],start:"9:00 AM",end:"11:00 AM",label:"x"}); _dryRun=__dr;');
+  ok("a dry run writes nothing",M.db.log.slice(n1).filter(l=>/schoolDay.away/.test(l.path)).length===0);
   M.A.run('__mh=momHere; momHere=function(){ return false; }'); const n2=M.db.log.length;
-  ok("only in Mom's view",M.A.run('momAwaySet("a3",{days:["monday"],start:"9:00 AM",end:"11:00 AM"})')===false&&M.db.log.length===n2&&M.A.run('momAwayCardHTML()')===""); M.A.run('momHere=__mh');
+  ok("only in Mom's view",M.A.run('momAwaySet("a3",{who:["mom"],days:["monday"],start:"9:00 AM",end:"11:00 AM"})')===false&&M.db.log.length===n2&&M.A.run('momAwayCardHTML()')===""); M.A.run('momHere=__mh');
   M.A.run('momAwayAdd()'); await M.flush(3000); let html=M.A.run('momAwayCardHTML()');
   ok("the settings: a new time asks for the days and changes nothing until one is tapped",/Tap the days/.test(html)&&hit(M,"thursday",780,1020).length===hit(P,"thursday",780,1020).length);
 
