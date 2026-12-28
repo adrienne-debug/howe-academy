@@ -1908,6 +1908,26 @@ comes from a unit that is on and feeds the drill). One block right under OLDERUN
 - `GVLDRAW` is the same text as in index.html (the test compares). Answers go to the parent guide line, box by box.
 - Left: no day picker; real paper and tablet not looked at (cloud browser pictures only).
 
+## NB_CHANCEDATA
+
+🎲 The paper side of CHANCEDATA (Adrienne 2026-12-28, the 7th–8th readiness list, piece 4; her rule 2026-12-18: everything on
+paper comes from a unit that is on and feeds the drill). One block right under FIRSTFILL_END; no line outside it.
+
+- **Measure and graphs page**: eight new kinds pushed on the end of `MEA_KINDS` (`chw bxp prb cmb smp grp sct twt`), through
+  wrappers of `meaNbKind` / `meaNbBox` / `meaWeek`, as NB_GEOVOL does. So every notebook that prints the page gets them,
+  Lincoln's own included (with its grown-up answers page).
+- Each kind has several forms and `chdScan` allows only the ones the child's cards have reached: a chance as a fraction only
+  after those cards, a box plot only after the box plot cards, the try-it-out tally only after the expected / experimental
+  cards, the sums table only after the two-number-cube cards, a line of best fit only after its cards, percents in a two-way
+  table only after the percent cards. This week's turn picks which form is page "a" and which is page "b".
+- What paper does that the drill cannot: colour a spinner to a chance, draw a box plot from seven numbers, flip a coin 20
+  times and tally it, finish a table of outcomes, plot a scatter plot from a table, fill in a two-way table.
+- The page's own numbers and stories (`CHD_NB_*`) are never a drill card's.
+- FIRSTFILL's table `FF_MEA` gets one row per new kind (a thin first-week page in the 1st–4th library notebooks).
+- The drawings are index.html CHANCEDATA's (`CHDDRAW`), kept the same by `test_chance_data.js`.
+- New parts for the older-kid look to match: the eight box kinds above (spinner, marble bag, box plot, two dot plots,
+  scatter plot grid, two-way table, the tally and outcome tables).
+
 ## YOUNGPAGE
 
 🧒 The 📚 1st–2nd grade notebook's pages fit a 6 to 7 year old (Andrew 2026-12-24: "okay yes lets do that", to "bigger type,

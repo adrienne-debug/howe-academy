@@ -14,12 +14,14 @@ function cut(s, A, B, who) {
   return s.slice(0, a) + s.slice(b + B.length);
 }
 function out(s) {
+  s = require("./chance_data_out.js").out(s);   // 🎲 CHANCEDATA (2026-12-28) wraps this block's work and uses its drawing helpers: taken out first
   s = cut(s, "// GEOVOL_START", "// GEOVOL_END\n", "GEOVOL");
   if (/GEOVOL|GVL_|gvl[A-Z]/.test(s)) throw new Error("geo_vol_out: something of GEOVOL is left");
   return s;
 }
 function nb(s) {
   s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
+  s = require("./chance_data_out.js").nb(s);   // 🎲 CHANCEDATA (2026-12-28): taken out first, as above
   if (s.indexOf("NB_GEOVOL") < 0) return s;
   s = cut(s, "  // NB_GEOVOL_START", "  // NB_GEOVOL_END\n", "NB_GEOVOL");
   const lines = s.split("\n"), kept = lines.filter(l => !/\/\/ NB_GEOVOL: /.test(l));

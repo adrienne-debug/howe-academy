@@ -67879,6 +67879,245 @@ if(typeof spAngVis==="function"){ const _gvlWas=spAngVis;
     return body?'<svg width="'+px+'" height="'+px+'" viewBox="0 0 80 80" style="vertical-align:middle;display:inline-block">'+body+'</svg>':_gvlWas(name,px); }; }
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[GVL_FAM]) STARTER_HOWTO[GVL_FAM]={main:"Read the question out loud. They say the answer and why, then flip to check. Draw the shape or fold a paper one when it helps: a real square, a real triangle, a box from the kitchen.",kid:"Think about the shape. Say the answer, then flip!"};
 // GEOVOL_END
+// CHANCEDATA_START — 🎲 Chance and data: the Measure and Graphs Path grows up to 7th–8th grade (Adrienne 2026-12-28, on the
+// 7th–8th readiness list, piece 4: "same steps as 3rd–4th and 5th–6th", lower-level gaps included — "if u find holes of things
+// and then they have lower levels that should have been learned and isnt covered then add those to the units"; her rule
+// 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Until now the path
+// stopped at dot plots and histograms (6th grade) and no unit had one card on chance, box plots, scatter plots or sampling.
+//   After Stage 21 — the two lower stages the check found missing, then 7th–8th:
+//     22 Chance words (3rd–5th: impossible … certain, chance as a fraction on spinners and bags of marbles) ·
+//     23 Quartiles and box plots (6th: quartiles, the interquartile range, reading a box plot, mean absolute deviation) ·
+//     24 Probability (7th) · 25 Two things at once (7th: counting outcomes, two coins, coin and number cube, two number cubes) ·
+//     26 Sampling (7th) · 27 Comparing two groups (7th) · 28 Scatter plots (8th) · 29 Two-way tables (8th)
+// Every card goes in the path's own "Graphs" deck (flip: a question on the front, its answer on the back), because that deck's
+// cards already draw their picture in the drill and flip to check; no new deck, no shared line edited. A child already on the
+// path keeps their stage and every card: nothing is renumbered or re-ordered, the new cards are ordered after the ones that
+// were there. A family's copy gets the stages only by Mom's tap on ＋ Add the new stages (starterVer 3 → 4; no kid's list is
+// written). Every back with a number is worked out here from the card's own numbers or picture. No card name has a "." or a
+// "/" in it (a name is a database key), so a fraction is "1 out of 4" on the front and 1/4 only on a back.
+// notebooks.js keeps the same drawings (NB_CHANCEDATA; test_chance_data.js holds the two together) and prints a box for each
+// new kind on the weekly Measure and graphs page (every notebook that prints that page).
+// This block edits no other line (it wraps the registry row, meaPic and meaVis) and writes nothing.
+// More: NOTES_app_blocks.md § CHANCEDATA.
+// CHDDRAW_START — the pictures of the 7th–8th stages (the same text in index.html CHANCEDATA and notebooks.js NB_CHANCEDATA; test_chance_data.js holds the two together)
+function chdInk(c) { return ({ red: "#fca5a5", blue: "#93c5fd", green: "#86efac", yellow: "#fde68a", purple: "#d8b4fe", orange: "#fdba74" })[c] || "#fff"; }
+// a spinner with equal parts: parts = the colour of each part, going round from the top; each part carries its colour's first
+// letter, so it reads in black and white too. The arrow rests on a line between two parts. blank = white parts, for the
+// child to colour
+function chdSpin(parts, w, blank) {
+  var n = parts.length, s = "", i, a0, a1, am, R = 78, cx = 90, cy = 96;
+  for (i = 0; i < n; i++) { a0 = (i / n) * 2 * Math.PI - Math.PI / 2; a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2; am = (a0 + a1) / 2;
+    s += '<path d="M' + cx + ' ' + cy + ' L' + (cx + R * Math.cos(a0)).toFixed(1) + ' ' + (cy + R * Math.sin(a0)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (cx + R * Math.cos(a1)).toFixed(1) + ' ' + (cy + R * Math.sin(a1)).toFixed(1) + ' Z" fill="' + (blank ? "#fff" : chdInk(parts[i])) + '" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>';
+    if (!blank) s += meaTxt((cx + R * 0.64 * Math.cos(am)).toFixed(1), (cy + R * 0.64 * Math.sin(am) + 6).toFixed(1), String(parts[i]).charAt(0).toUpperCase(), 17); }
+  s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - 52) + '" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/><polygon points="' + cx + ',' + (cy - 68) + ' ' + (cx - 8) + ',' + (cy - 50) + ' ' + (cx + 8) + ',' + (cy - 50) + '" fill="#1e293b"/><circle cx="' + cx + '" cy="' + cy + '" r="6" fill="#1e293b"/>';
+  return meaSvg(w, 180, 184, s);
+}
+// a bag of marbles: rows = [[colour, how many]]; each marble carries its colour's first letter
+function chdBag(rows, w) {
+  var all = [], s, i, per, x, y, nr, W, H;
+  rows.forEach(function (r) { for (var j = 0; j < r[1]; j++) all.push(r[0]); });
+  per = all.length > 8 ? 5 : 4; nr = Math.ceil(all.length / per); W = per * 36 + 36; H = nr * 36 + 62;
+  s = '<path d="M' + (W / 2 - 26) + ' 12 L' + (W / 2 + 26) + ' 12 L' + (W / 2 + 16) + ' 30 Q' + (W - 4) + ' 38 ' + (W - 6) + ' ' + (H - 24) + ' Q' + (W - 6) + ' ' + (H - 6) + ' ' + (W - 24) + ' ' + (H - 6) + ' L24 ' + (H - 6) + ' Q6 ' + (H - 6) + ' 6 ' + (H - 24) + ' Q4 38 ' + (W / 2 - 16) + ' 30 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>';
+  for (i = 0; i < all.length; i++) { x = 36 + (i % per) * 36; y = 58 + Math.floor(i / per) * 36; s += '<circle cx="' + x + '" cy="' + y + '" r="14" fill="' + chdInk(all[i]) + '" stroke="#1e293b" stroke-width="2"/>' + meaTxt(x, y + 5, String(all[i]).charAt(0).toUpperCase(), 14); }
+  return meaSvg(w, W, H, s);
+}
+// box plots over one number line from lo to hi (a tick every `step`): rows = [[the group's name or "", [least, lower quartile,
+// median, upper quartile, greatest]]]; blank = the line alone, for the child's own box
+function chdBoxes(title, unit, lo, hi, step, rows, w, blank) {
+  var n = Math.round((hi - lo) / step), vw = 360, x0 = 30, sx = (vw - 60) / (hi - lo), top = 28, rh = 48, base = top + rows.length * rh + 8, s = meaTxt(vw / 2, 18, title, 15), i;
+  var X = function (v) { return +(x0 + (v - lo) * sx).toFixed(1); };
+  s += '<line x1="14" y1="' + base + '" x2="' + (vw - 14) + '" y2="' + base + '" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+  for (i = 0; i <= n; i++) s += '<line x1="' + X(lo + i * step) + '" y1="' + (base - 6) + '" x2="' + X(lo + i * step) + '" y2="' + (base + 6) + '" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(X(lo + i * step), base + 22, lo + i * step, 13);
+  if (!blank) rows.forEach(function (r, j) {
+    var f = r[1], y = top + j * rh + (r[0] ? 16 : 8), h = 26, m = y + h / 2;
+    if (r[0]) s += meaTxt(x0, y - 5, r[0], 12, "start", 700);
+    s += gvlLn(X(f[0]), m, X(f[1]), m, 2.5) + gvlLn(X(f[3]), m, X(f[4]), m, 2.5) + gvlLn(X(f[0]), m - 8, X(f[0]), m + 8, 2.5) + gvlLn(X(f[4]), m - 8, X(f[4]), m + 8, 2.5) +
+      '<rect x="' + X(f[1]) + '" y="' + y + '" width="' + ((f[3] - f[1]) * sx).toFixed(1) + '" height="' + h + '" fill="#bfdbfe" stroke="#1e293b" stroke-width="2.5"/>' + gvlLn(X(f[2]), y, X(f[2]), y + h, 3);
+  });
+  return meaSvg(w, vw, base + 44, s + meaTxt(vw / 2, base + 40, unit, 11, "middle", 600));
+}
+// two (or more) dot plots, one under the other on the same numbers: rows = [[the group's name, counts]] (counts[0] is how many at lo)
+function chdDots2(title, unit, lo, hi, rows, w) {
+  var n = hi - lo + 1, vw = n * 34 + 40, s = meaTxt(vw / 2, 18, title, 15), top = 26, H = 0, i, j, x;
+  rows.forEach(function (r) {
+    var mx = Math.max.apply(null, r[1]), base = top + H + 22 + mx * 17;
+    s += meaTxt(14, top + H + 12, r[0], 12, "start", 700) + '<line x1="12" y1="' + base + '" x2="' + (vw - 12) + '" y2="' + base + '" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+    for (i = 0; i < n; i++) { x = 37 + i * 34; s += '<line x1="' + x + '" y1="' + (base - 5) + '" x2="' + x + '" y2="' + (base + 5) + '" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(x, base + 20, lo + i, 13);
+      for (j = 0; j < r[1][i]; j++) s += '<circle cx="' + x + '" cy="' + (base - 15 - j * 17) + '" r="6.5" fill="#1e293b"/>'; }
+    H += 22 + mx * 17 + 32;
+  });
+  return meaSvg(w, vw, top + H + 16, s + meaTxt(vw / 2, top + H + 10, unit, 11, "middle", 600));
+}
+// a scatter plot: ax = [the biggest x, x counts by, the biggest y, y counts by] (both from 0); pts = [[x, y]]; line = [where
+// it starts at x = 0, how much it climbs for each 1 of x] draws a straight line in red; blank = the grid alone
+function chdScat(title, xl, yl, ax, pts, w, line, blank) {
+  var x0 = 50, y0 = 222, W = 250, Hh = 190, s = meaTxt(176, 18, title, 14), v;
+  var X = function (x) { return +(x0 + x / ax[0] * W).toFixed(1); }, Y = function (y) { return +(y0 - y / ax[2] * Hh).toFixed(1); };
+  for (v = 0; v <= ax[0]; v += ax[1]) s += '<line x1="' + X(v) + '" y1="' + y0 + '" x2="' + X(v) + '" y2="' + Y(ax[2]) + '" stroke="' + (v ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (v ? 1.2 : 2.5) + '"/>' + meaTxt(X(v), y0 + 16, v, 11, "middle", 700);
+  for (v = 0; v <= ax[2]; v += ax[3]) s += '<line x1="' + x0 + '" y1="' + Y(v) + '" x2="' + X(ax[0]) + '" y2="' + Y(v) + '" stroke="' + (v ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (v ? 1.2 : 2.5) + '"/>' + meaTxt(x0 - 7, Y(v) + 4, v, 11, "end", 700);
+  if (line) s += '<line x1="' + X(0) + '" y1="' + Y(line[0]) + '" x2="' + X(ax[0]) + '" y2="' + Y(line[0] + line[1] * ax[0]) + '" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>';
+  if (!blank) pts.forEach(function (p) { s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5.5" fill="#1e293b"/>'; });
+  return meaSvg(w, 320, 262, s + meaTxt(176, 256, xl, 11, "middle", 600) + '<text x="12" y="' + (y0 - Hh / 2) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="600" fill="#1e293b" transform="rotate(-90 12 ' + (y0 - Hh / 2) + ')">' + yl + '</text>');
+}
+// a two-way table: rows and cols = the names, cells[r][c] = the counts; totals = a Total row and column too; hide = [[r, c]]
+// boxes left empty for the child (r and c count the Total row and column as the last ones)
+function chdTable(title, rows, cols, cells, w, totals, hide) {
+  var cw = 84, lw = 100, rh = 30, nc = cols.length + (totals ? 1 : 0), nr = rows.length + (totals ? 1 : 0), vw = lw + nc * cw + 12, s = meaTxt(vw / 2, 18, title, 14), r, c, v, x, y, H = hide || [];
+  var sum = function (a) { return a.reduce(function (t, z) { return t + z; }, 0); };
+  var hid = function (r2, c2) { return H.some(function (h) { return h[0] === r2 && h[1] === c2; }); };
+  for (c = 0; c < nc; c++) s += meaTxt(lw + c * cw + cw / 2 + 6, 46, c < cols.length ? cols[c] : "Total", 12, "middle", 700);
+  for (r = 0; r < nr; r++) { y = 56 + r * rh; s += meaTxt(lw, y + 20, r < rows.length ? rows[r] : "Total", 12, "end", 700);
+    for (c = 0; c < nc; c++) { x = lw + 6 + c * cw;
+      v = (r < rows.length && c < cols.length) ? cells[r][c] : r < rows.length ? sum(cells[r]) : c < cols.length ? sum(cells.map(function (z) { return z[c]; })) : sum(cells.map(sum));
+      s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + rh + '" fill="' + ((r < rows.length && c < cols.length) ? "#fff" : "#eff6ff") + '" stroke="#1e293b" stroke-width="2"/>' + (hid(r, c) ? "" : meaTxt(x + cw / 2, y + 21, v, 15)); } }
+  return meaSvg(w, vw, 62 + nr * rh, s);
+}
+// CHDDRAW_END
+// a chance as a fraction for a back: 2 of 8 → "2/8 = 1/4" · 1 of 4 → "1/4" · 6 of 6 → "6/6 = 1" · 0 → "0"
+function chdFr(n,d){ if(!n) return "0"; const g=(a,b)=>b?g(b,a%b):a, k=g(n,d), s=(n/k)+"/"+(d/k), raw=n+"/"+d; return n===d?raw+" = 1":raw===s?s:raw+" = "+s; }
+// [least, lower quartile, median, upper quartile, greatest] of a number list (an odd count leaves the median out of both halves)
+function chdFive(a){ const s=a.slice().sort((x,y)=>x-y), n=s.length, mid=v=>v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
+  return [s[0],mid(s.slice(0,Math.floor(n/2))),mid(s),mid(s.slice(Math.ceil(n/2))),s[n-1]]; }
+// the mean absolute deviation: how far the numbers are from their mean, on average
+function chdMad(a){ const m=a.reduce((t,x)=>t+x,0)/a.length; return a.reduce((t,x)=>t+Math.abs(x-m),0)/a.length; }
+// the pictures the cards ask about
+const CHD_SPINS={A:["red","blue","red","red"],B:["green","yellow","green","blue","green","yellow","green","blue"]};
+const CHD_BAGS={A:[["red",5],["blue",2],["yellow",1]],B:[["green",3],["purple",3],["orange",4]]};
+const CHD_BOX={
+  Scores:{title:"Quiz scores",unit:"points",lo:0,hi:20,step:2,five:[4,8,12,16,20]},
+  Heights:{title:"Plant heights",unit:"centimeters",lo:10,hi:30,step:2,five:[12,14,20,24,30]}};
+const CHD_PAIRS={
+  Jumps:{title:"Jumping jacks in 10 seconds",unit:"jumping jacks",lo:4,hi:12,rows:[["Class A",[0,1,2,3,2,1,0,0,0]],["Class B",[0,0,0,1,0,2,3,1,2]]]},
+  Pages:{title:"Pages read last night",unit:"pages",lo:0,hi:10,rows:[["Room 1",[0,0,1,2,3,2,1,0,0,0,0]],["Room 2",[0,1,0,1,0,1,2,1,2,0,1]]]}};
+const CHD_BOX2={
+  Trips:{title:"Minutes to get to school",unit:"minutes",lo:0,hi:40,step:5,rows:[["Bus riders",[10,15,25,30,40]],["Walkers",[5,10,15,20,25]]]}};
+const CHD_SCATS={
+  Study:{title:"Hours studied and test score",x:"hours studied",y:"test score",ax:[8,1,100,10],pts:[[1,60],[2,60],[3,70],[4,80],[5,80],[6,30],[7,90],[8,100]],line:[50,6],out:[6,30]},
+  Cocoa:{title:"Temperature and cups of cocoa sold",x:"temperature outside (degrees)",y:"cups sold",ax:[100,10,50,5],pts:[[20,45],[30,40],[40,35],[50,25],[60,20],[70,10],[80,5]]},
+  Shoes:{title:"Shoe size and quiz score",x:"shoe size",y:"quiz score",ax:[12,1,10,1],pts:[[3,8],[4,3],[5,9],[6,5],[7,2],[8,7],[9,4],[10,8]]}};
+const CHD_TABLES={
+  Pets:{title:"Grade and pets",rows:["7th grade","8th grade"],cols:["Has a pet","No pet"],cells:[[30,20],[24,26]]},
+  Chores:{title:"Curfew and chores",rows:["Curfew","No curfew"],cols:["Does chores","No chores"],cells:[[40,10],[20,30]]}};
+// The new stages: [family, cards]; a card is [question, answer, its picture or null]. The picture: ["spin", its name in
+// CHD_SPINS] · ["bag", CHD_BAGS] · ["bxp", CHD_BOX] · ["dots2", CHD_PAIRS] · ["bxp2", CHD_BOX2] · ["scat", CHD_SCATS] ·
+// ["tbl", CHD_TABLES].
+const CHD_STAGES=(()=>{ const list=a=>a.slice(0,-1).join(", ")+" and "+a[a.length-1], Cap=s=>s[0].toUpperCase()+s.slice(1), sum=a=>a.reduce((t,x)=>t+x,0), fmt=n=>Number(n).toLocaleString("en-US");
+  // a spinner's or a bag's questions: ["most"] · ["least"] · ["p", colour] · ["same"] · ["word", colour, the choices read out]
+  const chance=(kind,key,asks)=>{ const parts=kind==="spin"?CHD_SPINS[key]:[].concat(...CHD_BAGS[key].map(r=>Array(r[1]).fill(r[0]))), c={}, n=parts.length; parts.forEach(p=>{ c[p]=(c[p]||0)+1; });
+    const cols=Object.keys(c), pre=(kind==="spin"?"Spinner ":"Marble bag ")+key+": ", verb=kind==="spin"?"landing on":"picking", obj=col=>kind==="spin"?col:(/^[aeiou]/.test(col)?"an ":"a ")+col+" marble";
+    return asks.map(a=>{ const t=a[0], col=a[1], k=c[col]||0;
+      if(t==="most"||t==="least"){ const v=(t==="most"?Math.max:Math.min)(...cols.map(x=>c[x])); return [pre+(kind==="spin"?"which color is the spinner "+t+" likely to land on?":"which color are you "+t+" likely to pick?"),Cap(cols.find(x=>c[x]===v)),[kind,key]]; }
+      if(t==="p") return [pre+"what is the chance of "+verb+" "+obj(col)+"?",k?chdFr(k,n):"0: impossible",[kind,key]];
+      if(t==="same"){ const pr=cols.filter(x=>cols.some(j=>j!==x&&c[j]===c[x])).sort(); return [pre+"which two colors have the same chance?",Cap(pr[0])+" and "+pr[1],[kind,key]]; }
+      return [pre+"is "+verb+" "+obj(col)+" "+a[2]+"?",!k?"Impossible":k===n?"Certain":k*2===n?"An even chance":k*2>n?"Likely":"Unlikely",[kind,key]]; }); };
+  const quart=a=>{ const f=chdFive(a); return [["What is the lower quartile of "+list(a)+"?",String(f[1]),null],["What is the upper quartile of "+list(a)+"?",String(f[3]),null],["What is the interquartile range of "+list(a)+"?",String(f[3]-f[1]),null]]; };
+  const mad=a=>["What is the mean absolute deviation of "+list(a)+"?",String(chdMad(a)),null];
+  const bq=key=>{ const f=CHD_BOX[key].five; return [["what is the median?",f[2]],["what is the lower quartile?",f[1]],["what is the upper quartile?",f[3]],["what is the range?",f[4]-f[0]],["what is the interquartile range?",f[3]-f[1]]].map(r=>[key+" box plot: "+r[0],String(r[1]),["bxp",key]]); };
+  const cube=(txt,is)=>["A number cube is rolled: what is the probability of rolling "+txt+"?",chdFr([1,2,3,4,5,6].filter(is).length,6),null];
+  const pct=(n,d)=>["A probability of "+n+" out of "+d+" is what percent?",(100*n/d)+" percent",null];
+  const expect=(txt,n,num,den)=>[txt,"About "+(n*num/den),null];
+  const outcomes=(txt,ns)=>["How many outcomes are there when you "+txt+"?",String(ns.reduce((t,x)=>t*x,1)),null];
+  const coins=(txt,is)=>["Two coins are flipped: what is the probability of "+txt+"?",chdFr(["HH","HT","TH","TT"].filter(o=>is(o.split("H").length-1)).length,4),null];
+  const mix=(txt,is)=>{ let k=0; ["H","T"].forEach(c=>{ for(let n=1;n<=6;n++) if(is(c,n)) k++; }); return ["A coin is flipped and a number cube is rolled: what is the probability of "+txt+"?",chdFr(k,12),null]; };
+  const two=(txt,is)=>{ let k=0; for(let a=1;a<=6;a++) for(let b=1;b<=6;b++) if(is(a,b)) k++; return ["Two number cubes are rolled: what is the probability of "+txt+"?",chdFr(k,36),null]; };
+  const pred=(n,k,T,a,b)=>["In a random sample of "+n+" "+a+", "+k+" "+b+": about how many of "+fmt(T)+" "+a+" "+b+"?","About "+fmt(T*k/n),null];
+  const vals=(P,r)=>{ const v=[]; P.rows[r][1].forEach((x,i)=>{ for(let j=0;j<x;j++) v.push(P.lo+i); }); return v; };
+  const pq=key=>{ const P=CHD_PAIRS[key], A=vals(P,0), B=vals(P,1), nm=r=>P.rows[r][0], mean=v=>sum(v)/v.length, rng=v=>v[v.length-1]-v[0], hi=mean(A)>mean(B)?0:1;
+    return [["what is the mean of "+nm(0)+"?",String(mean(A))],["what is the mean of "+nm(1)+"?",String(mean(B))],["how much greater is the mean of "+nm(hi)+" than the mean of "+nm(1-hi)+"?",String(Math.abs(mean(A)-mean(B)))],
+      ["what is the range of "+nm(0)+"?",String(rng(A))],["what is the range of "+nm(1)+"?",String(rng(B))],["which group is more spread out?",nm(rng(A)>rng(B)?0:1)]].map(r=>[key+" two dot plots: "+r[0],r[1],["dots2",key]]); };
+  const b2q=key=>{ const P=CHD_BOX2[key], f=r=>P.rows[r][1], nm=r=>P.rows[r][0], iqr=r=>f(r)[3]-f(r)[1];
+    return [["what is the median of the "+nm(0).toLowerCase()+"?",String(f(0)[2])],["what is the median of the "+nm(1).toLowerCase()+"?",String(f(1)[2])],["what is the interquartile range of the "+nm(0).toLowerCase()+"?",String(iqr(0))],["what is the interquartile range of the "+nm(1).toLowerCase()+"?",String(iqr(1))],
+      ["which group has the greater median?",nm(f(0)[2]>f(1)[2]?0:1)],["which group has the bigger interquartile range?",nm(iqr(0)>iqr(1)?0:1)]].map(r=>[key+" two box plots: "+r[0],r[1],["bxp2",key]]); };
+  // a scatter plot's questions: ["n"] how many dots · ["at", x] the y of the one dot at x · ["over", y] how many dots above y · ["line", x] what the red line says at x · ["out"] the x of the outlier · [question, answer] as written
+  const sq=(key,asks)=>{ const S=CHD_SCATS[key]; return asks.map(a=>{ const t=a[0];
+    const r=t==="n"?["how many dots are on the plot?",String(S.pts.length)]:t==="at"?[a[2].replace("#",a[1]),String(S.pts.filter(p=>p[0]===a[1])[0][1])]:t==="over"?[a[2].replace("#",a[1]),String(S.pts.filter(p=>p[1]>a[1]).length)]
+      :t==="line"?[a[2].replace("#",a[1]),String(S.line[0]+S.line[1]*a[1])]:t==="out"?[a[1],String(S.out[0])]:a;
+    return [key+" scatter plot: "+r[0],r[1],["scat",key]]; }); };
+  // a two-way table's questions: ["cell", r, c] · ["row", r] · ["col", c] · ["all"] · ["pct", r, c] the percent of row r that is in column c · ["more", c] the row with the bigger percent in column c — each with its words
+  const tq=(key,asks)=>{ const T=CHD_TABLES[key], C=T.cells; return asks.map(a=>{ const t=a[0], q=a[a.length-1];
+    const v=t==="cell"?String(C[a[1]][a[2]]):t==="row"?String(sum(C[a[1]])):t==="col"?String(C[0][a[1]]+C[1][a[1]]):t==="all"?String(sum(C[0])+sum(C[1])):t==="pct"?(100*C[a[1]][a[2]]/sum(C[a[1]]))+" percent":T.rows[C[0][a[1]]/sum(C[0])>C[1][a[1]]/sum(C[1])?0:1];
+    return [key+" table: "+q,v,["tbl",key]]; }); };
+  return [
+  {n:22,label:"Chance words",fams:[
+    ["Chance words",[["Which chance word means it can never happen?","Impossible",null],["Which chance word means it will happen for sure?","Certain",null],["Which chance word means it will probably happen?","Likely",null],["Which chance word means it will probably not happen?","Unlikely",null],
+      ["Which chance words mean two things have the same chance?","Equally likely",null]]],
+    ["How likely is it",[["The sun will rise tomorrow: is that certain, likely, unlikely or impossible?","Certain",null],["You roll a 7 on a number cube marked 1 to 6: is that certain, likely, unlikely or impossible?","Impossible",null],
+      ["You flip a coin and it lands heads: is that likely, unlikely or an even chance?","An even chance",null],["You roll a number cube and get a number less than 6: is that likely or unlikely?","Likely",null],["You roll a number cube and get a 2: is that likely or unlikely?","Unlikely",null]]],
+    ["Spinner A",chance("spin","A",[["most"],["p","blue"],["p","red"],["word","green","certain, likely, unlikely or impossible"]])],
+    ["Spinner B",chance("spin","B",[["p","green"],["p","yellow"],["same"],["word","green","likely, unlikely or an even chance"]])],
+    ["Marble bag A",chance("bag","A",[["most"],["least"],["p","blue"],["p","yellow"]])],
+    ["Marble bag B",chance("bag","B",[["p","orange"],["p","green"],["same"],["p","red"]])]]},
+  {n:23,label:"Quartiles and box plots",fams:[
+    ["Quartile words",[["What is the middle number of the lower half of the data called?","The lower quartile",null],["What is the middle number of the upper half of the data called?","The upper quartile",null],
+      ["What is the upper quartile minus the lower quartile called?","The interquartile range",null],["What five numbers does a box plot show?","Least, lower quartile, median, upper quartile, greatest",null],["How much of the data is inside the box of a box plot?","The middle half",null]]],
+    ["Find the quartiles",[].concat(quart([3,5,6,8,10,13,14]),quart([2,4,7,9,12,15,20]),quart([2,4,6,7,9,10,12,16]))],
+    ["The quiz box plot",bq("Scores")],["The plant box plot",bq("Heights")],
+    ["Mean absolute deviation",[["What does the mean absolute deviation tell?","How far the numbers are from the mean, on average",null],mad([2,4,6,8]),mad([1,3,8,8]),mad([3,9,9,11])]]]},
+  {n:24,label:"Probability",fams:[
+    ["Probability words",[["What do we call one possible result of an experiment?","An outcome",null],["What do we call the list of all the possible outcomes?","The sample space",null],["A probability is always between which two numbers?","0 and 1",null],
+      ["What is the probability of something impossible?","0",null],["What is the probability of something certain?","1",null],["What do the probabilities of all the outcomes add up to?","1",null]]],
+    ["Rolling a number cube",[cube("a 4",x=>x===4),cube("an even number",x=>x%2===0),cube("a number greater than 4",x=>x>4),cube("a number less than 7",x=>x<7),cube("an 8",x=>x===8)]],
+    ["The chance it does not happen",[["The probability of rain is 30 percent: what is the probability of no rain?",(100-30)+" percent",null],["The probability of winning is 1 out of 4: what is the probability of not winning?",chdFr(4-1,4),null],["The probability of picking red is 2 out of 5: what is the probability of not picking red?",chdFr(5-2,5),null]]],
+    ["Fraction to percent",[pct(1,2),pct(1,4),pct(3,4),pct(1,5),pct(1,10)]],
+    ["How many times",[expect("A coin is flipped 50 times: about how many heads do you expect?",50,1,2),expect("A number cube is rolled 60 times: about how many 3s do you expect?",60,1,6),expect("A spinner has 4 equal parts and 1 is red: in 100 spins, about how many reds do you expect?",100,1,4)]],
+    ["Trying it out",[["What do we call a probability found by doing the experiment many times?","Experimental probability",null],["What do we call a probability found by counting equally likely outcomes?","Theoretical probability",null],
+      ["A tack landed point up 12 times in 40 drops: what is the experimental probability of point up?",chdFr(12,40),null],["A player made 15 of 20 free throws: what is the experimental probability of a made shot?",chdFr(15,20),null]]]]},
+  {n:25,label:"Two things at once",fams:[
+    ["Counting outcomes",[outcomes("flip 2 coins",[2,2]),outcomes("flip 3 coins",[2,2,2]),outcomes("roll 2 number cubes",[6,6]),outcomes("flip a coin and roll a number cube",[2,6]),outcomes("pick 1 of 3 shirts and 1 of 4 pants",[3,4]),
+      ["What rule gives the number of outcomes of two choices together?","Multiply the numbers of choices",null]]],
+    ["Two coins",[coins("2 heads",h=>h===2),coins("exactly 1 head",h=>h===1),coins("no heads",h=>h===0),coins("at least 1 head",h=>h>=1)]],
+    ["A coin and a number cube",[mix("heads and a 6",(c,n)=>c==="H"&&n===6),mix("heads and an even number",(c,n)=>c==="H"&&n%2===0),mix("tails and a number less than 3",(c,n)=>c==="T"&&n<3)]],
+    ["Two number cubes",[two("a sum of 7",(a,b)=>a+b===7),two("a sum of 2",(a,b)=>a+b===2),two("a sum of 12",(a,b)=>a+b===12),two("doubles (the same number on both)",(a,b)=>a===b),two("a sum of 13",(a,b)=>a+b===13)]],
+    ["Ways to show outcomes",[["What do we call a drawing with branches that shows every outcome?","A tree diagram",null],["What do we call acting out an experiment with coins or number cubes to estimate a probability?","A simulation",null]]]]},
+  {n:26,label:"Sampling",fams:[
+    ["Sampling words",[["What do we call the whole group you want to learn about?","The population",null],["What do we call the part of the group you really ask or measure?","A sample",null],["What do we call a sample where everyone has the same chance of being picked?","A random sample",null],
+      ["What do we call a sample that leaves some kinds of people out?","A biased sample",null],["Which usually gives a better prediction, a bigger random sample or a smaller one?","A bigger one",null]]],
+    ["Fair or biased",[["To learn the favorite sport of a whole school, you ask only the soccer team: is that sample fair or biased?","Biased",null],["To learn the favorite sport of a whole school, you draw 40 names from a hat holding every name: is that sample fair or biased?","Fair",null],
+      ["To learn how many people in town have a pet, you ask people at a pet store: is that sample fair or biased?","Biased",null],["To check 500 light bulbs, you test every 10th bulb off the line: is that sample fair or biased?","Fair",null],
+      ["To learn what a town thinks of a new park, you ask only people at the park: is that sample fair or biased?","Biased",null]]],
+    ["Predict from a sample",[pred(50,10,400,"students","walk to school"),pred(20,5,200,"students","ride a bike"),pred(25,10,500,"marbles","are red"),pred(40,2,2000,"light bulbs","are broken"),pred(30,18,600,"voters","say yes")]],
+    ["Samples differ",[["Two random samples from the same school give 30 percent and 34 percent: is that a surprise?","No: samples differ a little",null],["Why take more than one random sample?","To see how much the answers vary",null]]]]},
+  {n:27,label:"Comparing two groups",fams:[
+    ["The jumping jacks dot plots",pq("Jumps")],["The pages dot plots",pq("Pages")],["The trip box plots",b2q("Trips")],
+    ["Comparing ideas",[["To compare two groups fairly, what two things do you compare?","Their centers and their spreads",null],["Two groups have the same mean but one has a bigger range: which is more spread out?","The one with the bigger range",null],
+      ["The means of two groups are far apart and each group is tightly packed: do the groups overlap a lot or a little?","A little",null]]]]},
+  {n:28,label:"Scatter plots",fams:[
+    ["Scatter plot words",[["What kind of graph shows two measurements for each thing as one dot?","A scatter plot",null],["The dots go up from left to right: what kind of association is that?","Positive",null],["The dots go down from left to right: what kind of association is that?","Negative",null],
+      ["The dots show no pattern at all: what kind of association is that?","No association",null],["What do we call a dot far away from all the others?","An outlier",null],["What do we call a bunch of dots close together?","A cluster",null],
+      ["The dots follow a straight line: is the association linear or nonlinear?","Linear",null],["The dots follow a curve: is the association linear or nonlinear?","Nonlinear",null],["What do we call a straight line drawn close to most of the dots?","A line of best fit",null]]],
+    ["The study scatter plot",sq("Study",[["is the association positive, negative or none?","Positive"],["n"],["at",4,"what score did the student who studied # hours get?"],["over",75,"how many students scored above #?"],["out","one dot is an outlier: how many hours did that student study?"],["line",5,"what score does the red line predict for # hours?"]])],
+    ["The cocoa scatter plot",sq("Cocoa",[["is the association positive, negative or none?","Negative"],["n"],["at",50,"how many cups were sold on the # degree day?"],["as the temperature goes up, do the cups sold go up or down?","Down"]])],
+    ["The shoe scatter plot",sq("Shoes",[["is the association positive, negative or none?","None"],["n"],["does a bigger shoe size go with a higher quiz score?","No: there is no pattern"]])],
+    ["Using the line",[["A line of best fit is score = 50 + 10 × hours: what score does it predict for 3 hours?",String(50+10*3),null],["A line of best fit is cost = 5 + 2 × miles: what cost does it predict for 10 miles?",String(5+2*10),null],["A line of best fit is height = 20 + 3 × weeks: what height does it predict for 6 weeks?",String(20+3*6),null],
+      ["In score = 50 + 10 × hours, what does the 10 tell?","Each extra hour adds 10 points",null],["In score = 50 + 10 × hours, what does the 50 tell?","The score for 0 hours",null]]]]},
+  {n:29,label:"Two-way tables",fams:[
+    ["Two-way table words",[["What kind of table sorts things by two questions at once?","A two-way table",null],["What do we call a count written as a fraction or a percent of a total?","A relative frequency",null],["A row of a two-way table has a total of 40 and one of its two boxes says 25: what does the other box say?",String(40-25),null]]],
+    ["The pets table",tq("Pets",[["cell",0,0,"how many 7th grade students have a pet?"],["cell",1,1,"how many 8th grade students have no pet?"],["all","how many students are in the table in all?"],["col",0,"how many students have a pet?"],["pct",0,0,"what percent of the 7th grade students have a pet?"],["pct",1,0,"what percent of the 8th grade students have a pet?"],["more",0,"which grade is more likely to have a pet?"]])],
+    ["The chores table",tq("Chores",[["cell",0,0,"how many students with a curfew do chores?"],["cell",1,0,"how many students with no curfew do chores?"],["row",0,"how many students have a curfew?"],["all","how many students are in the table in all?"],["pct",0,0,"what percent of the students with a curfew do chores?"],["pct",1,0,"what percent of the students with no curfew do chores?"],["more",0,"which group is more likely to do chores?"]])]]}]; })();
+// The registry row, with the stages and their cards added. Everything that was on the record (every card, its order, its
+// stage) is the same object it was; the new cards are numbered after them.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.measure_path){ const _chdWas=STARTER_UNITS.measure_path;
+  STARTER_UNITS.measure_path=()=>{ const u=_chdWas(), G=u&&Array.isArray(u.decks)&&u.decks.filter(d=>d.key==="Graphs")[0];
+    if(!G||!Array.isArray(u.stages)||!u.stages.some(s=>s.n===21)||u.stages.some(s=>s.n>21)) return u;
+    u.starterVer=4;   // 4 = stages 22–29 (＋ Add the new stages)
+    u.desc+=" For 7th and 8th grade it goes on to chance and data: chance words and box plots first (catch-up for anyone who missed them), then probability, two things at once, sampling, comparing two groups, scatter plots and two-way tables.";
+    let o=u.decks.reduce((m,d)=>d.cards.reduce((x,c)=>Math.max(x,c.order||0),m),0);
+    CHD_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>G.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))));
+    u.stages=u.stages.concat(CHD_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    return u; }; }
+// A new card's picture; every older card is answered as before. The drill's big card draws it (never a worked-out answer: a
+// two-way table is drawn without its totals).
+if(typeof meaPic==="function"){ const _chdWas=meaPic;
+  meaPic=function(name){ const n=String(name==null?"":name);
+    for(const st of CHD_STAGES) for(const f of st.fams) for(const c of f[1]) if(c[0]===n) return c[2];
+    return _chdWas(name); }; }
+if(typeof meaVis==="function"){ const _chdWas=meaVis;
+  meaVis=function(prompt){ const p=meaPic(prompt), k=p&&p[0]; if(!p||["spin","bag","bxp","dots2","bxp2","scat","tbl"].indexOf(k)<0) return p?_chdWas(prompt):"";
+    const B=k==="bxp"?CHD_BOX[p[1]]:k==="bxp2"?CHD_BOX2[p[1]]:null, P=k==="dots2"?CHD_PAIRS[p[1]]:null, S=k==="scat"?CHD_SCATS[p[1]]:null, T=k==="tbl"?CHD_TABLES[p[1]]:null;
+    const s=k==="spin"?chdSpin(CHD_SPINS[p[1]],300):k==="bag"?chdBag(CHD_BAGS[p[1]],300):k==="bxp"?chdBoxes(B.title,B.unit,B.lo,B.hi,B.step,[["",B.five]],470):k==="bxp2"?chdBoxes(B.title,B.unit,B.lo,B.hi,B.step,B.rows,470)
+      :k==="dots2"?chdDots2(P.title,P.unit,P.lo,P.hi,P.rows,440):k==="scat"?chdScat(S.title,S.x,S.y,S.ax,S.pts,440,S.line):chdTable(T.title,T.rows,T.cols,T.cells,440,false);
+    return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+s+'</div>'; }; }
+// CHANCEDATA_END
 // GEOPATH_START — 🌍 GEOGRAPHY PATH, slice 1 (PLAN_geography_path_2026-11-10.md §9 row 1; her words 2026-11-10: "kind of like
 // the math fluency path, shapes path … I would like to make a geography one …"; 2026-11-11: "lets get that geography unit
 // started"). Stages 1–3 of ten; deck keys fixed HERE (GEO_DECK_KEYS) so nothing is ever renamed. Pictures are code-held (geo.js,
