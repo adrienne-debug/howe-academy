@@ -34,6 +34,9 @@ function swap(s, from, to) { if (s.split(from).length !== 2) throw new Error("no
 function baseline(s) {
   s = cutBlock(s, "// NBTYPE_START (names)", "// NBTYPE_END (names)");
   s = cutBlock(s, "  // NBTYPE_START — ", "  // NBTYPE_END");
+  s = cutBlock(s, "  // NBTYPE_BANKS_START", "  // NBTYPE_BANKS_END");   // 🤖 NBTYPE_BANKS (2026-12-28, test_nbtype_banks.js): the shared notebook's own questions and picture
+  ["lang", "math", "words"].forEach((k) => { s = swap(s, "ellPick(elBanks()." + k + ", wn, i)", "ellPick(ELLIS_DATA.banks." + k + ", wn, i)"); });
+  s = swap(s, "<img src=\"' + elLogo() + '\"", "<img src=\"' + ELL_LOGO + '\"");
   s = swap(s, "    // NBTYPE: asked through nbGen, so a child on the 4th-grade notebook (no entry of their own) gets its unit colours in their look too\n    var elg = nbGen(kid, look); if (elg && elg.lookUnitTheme) return elg.lookUnitTheme(look);",
     "    if (GENERATORS[kid] && GENERATORS[kid].lookUnitTheme) return GENERATORS[kid].lookUnitTheme(look);");
   s = s.split("\n").filter((l) => !/^\s*(_elKid = elKidOf\(ctx\);|if \(_elKid\) T = Object\.assign|if \(!sp && g\.typeOf\) ctx = |notebookTypes: nbTypeChoices,)/.test(l)).join("\n");
