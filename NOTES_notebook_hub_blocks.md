@@ -1935,19 +1935,19 @@ doesn't have … all his subjects on the bottom at the subject thing. So either 
 ## NB_LAU78
 
 (New block, 2026-12-28; Adrienne's go that day for the 7th–8th grade build, piece 5, Grammar.) The Upper grammar page
-(NB_LAUPPER) reads the cards of Language Arts: Upper Steps stages 12–16 (index.html LAU78). The block sits right after
+(NB_LAUPPER) reads the cards of Language Arts: Upper Steps stages 12–17 (index.html LAU78). The block sits right after
 FIRSTFILL_END because it adds to FIRSTFILL's `FF_LAU_OWN`; it is guarded by `typeof LAU_KINDS`, so a tree with NB_LAUPPER or
 FIRSTFILL taken out still loads. Test `test_la_upper78.js`; fixture `test_fixtures/la_upper78_out.js` (`nb`).
 
-- It pushes 14 kinds onto `LAU_KINDS` (kind3, phcl, phjob, cljob, advcl, four, join3, mood, moodshift, voiceshift, fixshift,
-  elli, ellipause, ellicut), 15 words onto `LAU_WORDS`, and a ✍️ Now you line for each new kind. No new shape of job, no new
+- It pushes 15 kinds onto `LAU_KINDS` (kind3, phcl, phjob, cljob, advcl, four, join3, mood, moodshift, voiceshift, fixshift,
+  elli, ellipause, ellicut, coordadj), 16 words onto `LAU_WORDS`, and a ✍️ Now you line for each new kind. No new shape of job, no new
   page, no new tag: the page is still "Upper grammar" in every notebook that prints it (library, every band; the 6th-grade
   notebook with its answers page).
 - It wraps `lauWeek` for one case only: a child who has LEARNED a card of the new kinds. The learned cards' turn starts 5
-  cards further each week, which in a 36-week year reaches only about the 260th card, and the deck now has 349; the wrap hands
+  cards further each week, which in a 36-week year reaches only about the 260th card, and the deck now has 362; the wrap hands
   the learned practice cards over turned by 37 more a week so the turn goes round the whole list. Cards being learned, and
   every child with only cards of stages 1–11, print byte for byte as before (the test pins it for eight notebooks).
-- Measured in Chromium 2026-12-28 with the real fonts: 794 pages (stages 12–16, weeks 1–36, learning and learned, each new
+- Measured in Chromium 2026-12-28 with the real fonts: 948 pages (stages 12–17, weeks 1–36, learning and learned, each new
   kind alone; library 7th–8th and the 6th-grade notebook), no box off the sheet and nothing past the right edge.
 
 ## LOOKBACK

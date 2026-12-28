@@ -1,4 +1,4 @@
-// 📘 LAU78 — Language Arts: Upper Steps goes on for 7th and 8th grade: Stages 12–16 on the same unit and decks, and the
+// 📘 LAU78 — Language Arts: Upper Steps goes on for 7th and 8th grade: Stages 12–17 on the same unit and decks, and the
 // notebooks' Upper grammar page reading the new kinds of card.
 // Adrienne 2026-12-28 (the go for the 7th–8th grade build: 7th–8th grade notebooks done the same way 3rd–4th and 5th–6th were,
 // with anything missing at the lower levels built too; piece 5 of that day's check, "Grammar"), her word 2026-12-24 on overlaps
@@ -6,7 +6,7 @@
 // ("Everything that he's learning in his notebook should be tied to a unit, and the unit should be on … everything should be
 // intertwined"). Made-up kids only. Run: node test_la_upper78.js
 //   1. index.html: one LAU78 block right after LAUPPER, dated; the only change; no Firebase; no kid named
-//   2. the unit: 16 stages, starterVer 2; every card of stages 1–11 as it was; 15 grammar words and 108 practice cards more
+//   2. the unit: 17 stages, starterVer 2; every card of stages 1–11 as it was; 16 grammar words and 121 practice cards more
 //   3. nothing is taught twice: the three catch-up words ARE Next Steps' cards; no practice sentence of either unit is reused
 //   4. the backs, worked out here from the fronts
 //   5. every other unit builds as before; the hook-up row and its plan are as before; no grade start is added here
@@ -62,18 +62,18 @@ ok(!/julian|lucy|ellis|lincoln|caleb|taylor/i.test(blk) && !/la_unit|LASTARTER|g
 
 console.log("\n2. The unit");
 const w = boot(HTML), w0 = boot(OLDHTML), u = w.STARTER_UNITS[ID](), u0 = w0.STARTER_UNITS[ID]();
-const NEWLABELS = ["Simple, compound and complex sentences", "Phrases and clauses", "The four kinds of sentence", "Verb moods", "The ellipsis: a pause or words left out"];
+const NEWLABELS = ["Simple, compound and complex sentences", "Phrases and clauses", "The four kinds of sentence", "Verb moods", "The ellipsis: a pause or words left out", "Commas between describing words"];
 ok(u.id === ID && u.starterVer === 2 && u0.starterVer === 1 && u.title === u0.title && u.emoji === u0.emoji && u.nbInsert === false, "the same unit, starterVer 1 → 2");
-ok(u.stages.length === 16 && J(u.stages.map(s => s.n)) === J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) && J(u.stages.slice(0, 11)) === J(u0.stages) && J(u.stages.slice(11).map(s => s.label)) === J(NEWLABELS) && w._ustStagesWithCards(u).length === 16, "16 stages: 1–11 as they were, then the catch-up and the four 7th–8th grade stages; every one with cards", u.stages.map(s => s.label));
+ok(u.stages.length === 17 && J(u.stages.map(s => s.n)) === J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) && J(u.stages.slice(0, 11)) === J(u0.stages) && J(u.stages.slice(11).map(s => s.label)) === J(NEWLABELS) && w._ustStagesWithCards(u).length === 17, "17 stages: 1–11 as they were, then the catch-up and the five 7th–8th grade stages; every one with cards", u.stages.map(s => s.label));
 const deckOf = {}, deck0 = {}; u.decks.forEach(d => deckOf[d.key] = d); u0.decks.forEach(d => deck0[d.key] = d);
 ok(J(u.decks.map(d => d.key)) === J(u0.decks.map(d => d.key)) && u.decks.every(d => { const o = deck0[d.key]; return J(d.cards.slice(0, o.cards.length)) === J(o.cards) && J(Object.assign({}, d, { cards: 0 })) === J(Object.assign({}, o, { cards: 0 })); }), "the same four decks with the same settings; every card of stages 1–11 keeps its name, back, family, stage and order");
 const terms = deckOf[TERMS].cards.slice(24), prac = deckOf[DECK].cards.slice(241), back = {}; prac.forEach(c => back[c.name] = c.def);
 const perStage = n => u.decks.reduce((t, d) => t + d.cards.filter(c => c.stage === n).length, 0);
-ok(terms.length === 15 && prac.length === 108 && J(["Punctuation", "Nouns & Pronouns"].map(k => deckOf[k].cards.length)) === J([8, 8]) && J([12, 13, 14, 15, 16].map(perStage)) === J([19, 30, 19, 36, 19]), "123 more cards: 15 grammar words and 108 practice cards; per stage 19, 30, 19, 36, 19", [terms.length, prac.length, [12, 13, 14, 15, 16].map(perStage)]);
-ok(u.decks.every(d => d.cards.every((c, i) => c.name && c.def && c.family && c.stage >= 1 && c.stage <= 16 && c.order === i + 1 && (!i || c.stage >= d.cards[i - 1].stage)) && new Set(d.cards.map(c => c.name)).size === d.cards.length), "every card has a name, a back, a family and a stage; in stage order; no name twice in a deck");
+ok(terms.length === 16 && prac.length === 121 && J(["Punctuation", "Nouns & Pronouns"].map(k => deckOf[k].cards.length)) === J([8, 8]) && J([12, 13, 14, 15, 16, 17].map(perStage)) === J([19, 30, 19, 36, 19, 14]), "137 more cards: 16 grammar words and 121 practice cards; per stage 19, 30, 19, 36, 19, 14", [terms.length, prac.length, [12, 13, 14, 15, 16, 17].map(perStage)]);
+ok(u.decks.every(d => d.cards.every((c, i) => c.name && c.def && c.family && c.stage >= 1 && c.stage <= 17 && c.order === i + 1 && (!i || c.stage >= d.cards[i - 1].stage)) && new Set(d.cards.map(c => c.name)).size === d.cards.length), "every card has a name, a back, a family and a stage; in stage order; no name twice in a deck");
 ok(prac.every(c => !/[.$#\[\]\/<>&"]/.test(c.name) && !/[<>&]/.test(c.def) && w.mastDefKeyOk(c.name)) && terms.every(c => !/[.$#\[\]\/<>&"]/.test(c.name) && w.mastDefKeyOk(c.name)), "new names legal as database keys (a period in a name is ․, an ellipsis three of them); no markup in a new name or back");
 ok(J(Array.from(new Set(w._ustCards(u, 1).map(c => c._dk)))) === J([DECK]), "stage 1 still fills only the practice deck (the unit paths' rule)");
-ok(/5th to 8th grade/.test(u.desc) && /verb moods/.test(u.desc) && /ellipsis/.test(u.desc) && /Upper grammar page/.test(u.desc) && u.desc !== u0.desc, "the unit's words about itself name the new stages");
+ok(/5th to 8th grade/.test(u.desc) && /verb moods/.test(u.desc) && /ellipsis/.test(u.desc) && /commas between describing words/.test(u.desc) && /Upper grammar page/.test(u.desc) && u.desc !== u0.desc, "the unit's words about itself name the new stages");
 ok(J(w.STARTER_HOWTO) === J(w0.STARTER_HOWTO), "the How-to of both decks is as it was (the new cards are the same kinds of card)");
 
 console.log("\n3. Nothing is taught twice");
@@ -81,7 +81,7 @@ const next = w.STARTER_UNITS[NEXT](), nextOf = {}; next.decks.forEach(d => nextO
 { const three = terms.filter(c => c.stage === 12);
   ok(J(three.map(c => c.name)) === J(["simple sentence", "compound sentence", "complex sentence"]) && three.every(c => nextOf[TERMS].cards.some(x => x.name === c.name && x.def === c.def && x.stage === 6)), "the catch-up stage's three grammar words are Next Steps' own cards (same deck, same name, same back), so a child who has them has these", three);
   const rest12 = terms.filter(c => c.stage > 12);
-  ok(rest12.length === 12 && rest12.every(c => w.MAST_VOCAB_DEFS[c.name] === undefined && !nextOf[TERMS].cards.some(x => x.name === c.name)) && !Object.keys(LBANK).some(k => (LBANK[k] || []).some(n => rest12.some(c => c.name === n))), "the other 12 grammar words are new: no built-in list and no other unit's Grammar deck has them", rest12.filter(c => w.MAST_VOCAB_DEFS[c.name] !== undefined).map(c => c.name));
+  ok(rest12.length === 13 && rest12.every(c => w.MAST_VOCAB_DEFS[c.name] === undefined && !nextOf[TERMS].cards.some(x => x.name === c.name)) && !Object.keys(LBANK).some(k => (LBANK[k] || []).some(n => rest12.some(c => c.name === n))), "the other 13 grammar words are new: no built-in list and no other unit's Grammar deck has them", rest12.filter(c => w.MAST_VOCAB_DEFS[c.name] !== undefined).map(c => c.name));
   const strip = n => n.replace(/^[^:]+: /, ""), used = new Set(nextOf["Grammar Practice"].cards.map(c => strip(c.name))), mine = new Set(deck0[DECK].cards.map(c => c.name));
   ok(!prac.some(c => used.has(strip(c.name))) && !prac.some(c => mine.has(c.name)), "no sentence of Next Steps' Grammar Practice deck is used again, and no new card has the name of a card of stages 1–11", prac.filter(c => used.has(strip(c.name))).map(c => c.name));
   const clash = []; Object.keys(w.STARTER_UNITS).forEach(id => { if (id === ID) return; let o; try { o = w.STARTER_UNITS[id](); } catch (e) { return; } ((o && o.decks) || []).forEach(d => { if (!d || !deckOf[d.key]) return; (d.cards || []).forEach(c => { const m = deckOf[d.key].cards.find(x => x.name === c.name); if (m && c.def != null && m.def !== c.def) clash.push(id + ":" + d.key + ":" + c.name); }); }); });
@@ -90,12 +90,12 @@ const next = w.STARTER_UNITS[NEXT](), nextOf = {}; next.decks.forEach(d => nextO
 
 console.log("\n4. The backs, worked out from the fronts");
 const rest = (c, p) => c.name.indexOf(p) === 0 ? c.name.slice(p.length).replace(/\u2024/g, ".") : null, kind = p => prac.filter(c => rest(c, p) != null);
-const KINDS = ["Simple, compound or complex: ", "Join the two sentences: ", "Phrase or clause: ", "Adjective or adverb phrase: ", "Which kind of clause: ", "Find the adverb clause: ", "Which of the four kinds of sentence: ", "Join the three sentences: ", "Which word fits: ", "Which verb mood: ", "Same mood or a shift: ", "Same voice or a shift: ", "Fix the shift: ", "Pause or words left out: ", "Put an ellipsis at the pause: ", "Leave out the words in parentheses: "];
-ok(prac.every(c => KINDS.filter(p => c.name.indexOf(p) === 0).length === 1) && KINDS.every(p => kind(p).length >= 4), "every new practice card is one of 16 kinds, by the first words of its front (two of them kinds stages 1–11 already had); each has four cards or more");
+const KINDS = ["Simple, compound or complex: ", "Join the two sentences: ", "Phrase or clause: ", "Adjective or adverb phrase: ", "Which kind of clause: ", "Find the adverb clause: ", "Which of the four kinds of sentence: ", "Join the three sentences: ", "Which word fits: ", "Which verb mood: ", "Same mood or a shift: ", "Same voice or a shift: ", "Fix the shift: ", "Pause or words left out: ", "Put an ellipsis at the pause: ", "Leave out the words in parentheses: ", "Comma between the describing words: ", "Add the comma: "];
+ok(prac.every(c => KINDS.filter(p => c.name.indexOf(p) === 0).length === 1) && KINDS.every(p => kind(p).length >= 4), "every new practice card is one of 18 kinds, by the first words of its front (three of them kinds stages 1–11 already had); each has four cards or more");
 { const words = s => s.toLowerCase().replace(/[^a-z' ]/g, " ").split(/\s+/).filter(Boolean), bag = s => words(s).sort().join(" ");
-  const PICK = [["Simple, compound or complex: ", ["Simple", "Compound", "Complex"]], ["Phrase or clause: ", ["Phrase", "Clause"]], ["Adjective or adverb phrase: ", ["Adjective phrase", "Adverb phrase"]], ["Which kind of clause: ", ["Adjective clause", "Adverb clause", "Noun clause"]], ["Which of the four kinds of sentence: ", ["Simple", "Compound", "Complex", "Compound-complex"]], ["Which verb mood: ", ["Indicative", "Imperative", "Interrogative", "Conditional", "Subjunctive"]], ["Same mood or a shift: ", ["Same mood", "A shift"]], ["Same voice or a shift: ", ["Same voice", "A shift"]], ["Pause or words left out: ", ["A pause", "Words left out"]]];
+  const PICK = [["Simple, compound or complex: ", ["Simple", "Compound", "Complex"]], ["Phrase or clause: ", ["Phrase", "Clause"]], ["Adjective or adverb phrase: ", ["Adjective phrase", "Adverb phrase"]], ["Which kind of clause: ", ["Adjective clause", "Adverb clause", "Noun clause"]], ["Which of the four kinds of sentence: ", ["Simple", "Compound", "Complex", "Compound-complex"]], ["Which verb mood: ", ["Indicative", "Imperative", "Interrogative", "Conditional", "Subjunctive"]], ["Same mood or a shift: ", ["Same mood", "A shift"]], ["Same voice or a shift: ", ["Same voice", "A shift"]], ["Pause or words left out: ", ["A pause", "Words left out"]], ["Comma between the describing words: ", ["Comma", "No comma"]]];
   const badPick = PICK.filter(([p, ch]) => { const cs = kind(p); return !(cs.every(c => ch.some(x => c.def === x || c.def.indexOf(x + ".") === 0)) && ch.every(x => cs.some(c => c.def === x || c.def.indexOf(x + ".") === 0))); }).map(x => x[0]);
-  ok(!badPick.length, "pick-one cards (9 kinds): every back is one of the choices (some add why), and every choice is used", badPick);
+  ok(!badPick.length, "pick-one cards (10 kinds): every back is one of the choices (some add why), and every choice is used", badPick);
   const ind = /(^|, (and|but|or|so) )/, cnt = (s) => { const dep = (s.match(/\b(when|because|although|after|before|until|if|while)\b/gi) || []).length, joins = (s.match(/, (and|but|or|so) /g) || []).length; return [joins + 1, dep]; };
   const kindOf = (s) => { const [i, d] = cnt(s); return i > 1 && d ? "Compound-complex" : i > 1 ? "Compound" : d ? "Complex" : "Simple"; };
   const k3 = kind("Simple, compound or complex: "), k4 = kind("Which of the four kinds of sentence: ");
@@ -112,6 +112,10 @@ ok(prac.every(c => KINDS.filter(p => c.name.indexOf(p) === 0).length === 1) && K
   const el = kind("Pause or words left out: "); ok(el.length === 8 && el.every(c => (rest(c, "Pause or words left out: ").match(/ \.\.\. /g) || []).length === 1) && el.filter(c => c.def === "A pause").length === 4, "What the ellipsis shows: each sentence has one ellipsis, typed as three periods with a space each side; four of each answer");
   const ep = kind("Put an ellipsis at the pause: "); ok(ep.length === 5 && ep.every(c => rest(c, "Put an ellipsis at the pause: ").replace("(pause)", "...") === c.def), "An ellipsis at the pause: the back is the same sentence with ... where the front says (pause)");
   const ec = kind("Leave out the words in parentheses: "); ok(ec.length === 5 && ec.every(c => rest(c, "Leave out the words in parentheses: ").replace(/\([^()]+\)/, "...") === c.def), "An ellipsis for words left out: the back is the same sentence with ... in place of the words in ( )"); }
+
+{ const cb = kind("Comma between the describing words: "), ac = kind("Add the comma: ");
+  ok(cb.length === 8 && cb.every(c => { const f = rest(c, "Comma between the describing words: "), m = /^(.+) ___ (.+)$/.exec(f); return m && c.def.indexOf((/^Comma/.test(c.def) ? "You can say " : "You cannot say ") + m[1] + " and " + m[2] + ".") > 0; }) && cb.filter(c => /^Comma/.test(c.def)).length === 4, "Comma between the describing words: a blank between the two words; the back tries the word and between them; four of each answer");
+  ok(ac.length === 5 && ac.every(c => { const f = rest(c, "Add the comma: "); return (c.def.match(/,/g) || []).length === 1 && c.def.replace(",", "") === f; }) && cb.filter(c => /^Comma/.test(c.def)).every(c => { const f = rest(c, "Comma between the describing words: ").replace(" ___ ", ", "); return ac.some(x => x.def.toLowerCase().indexOf(f.replace(/^an? /, "")) >= 0); }), "Add the comma (5 more): the back is the same sentence with one comma added"); }
 
 console.log("\n5. Everything else is as before");
 { const keys = Object.keys(w.STARTER_UNITS), keys0 = Object.keys(w0.STARTER_UNITS);
@@ -141,7 +145,7 @@ console.log("\n7. A family that already has the unit");
 { const copy = JSON.parse(J(u0)); copy.enrolled = { kidq: true }; copy.kidStage = { kidq: 11 };
   const R = w._suUnitDiff(copy, w.STARTER_UNITS[ID](copy));
   const paths = R.writes.map(x => x.path);
-  ok(R.stages.length === 5 && R.cards === 123 && R.newCards.length === 123 && paths.every(p => /^unitStudies\/la_upper_path\/(stages|decks\/\d+\/cards)\/\d+$|^unitStudies\/la_upper_path\/(starterVer|desc)$/.test(p)), "＋ Add the new stages: the plan adds stages 12–16 and their 123 cards to the family's copy, each at a path of its own; no card, back or stage the copy has is written", [R.stages.length, R.cards, paths.filter(p => !/stages|cards/.test(p))]);
+  ok(R.stages.length === 6 && R.cards === 137 && R.newCards.length === 137 && paths.every(p => /^unitStudies\/la_upper_path\/(stages|decks\/\d+\/cards)\/\d+$|^unitStudies\/la_upper_path\/(starterVer|desc)$/.test(p)), "＋ Add the new stages: the plan adds stages 12–17 and their 137 cards to the family's copy, each at a path of its own; no card, back or stage the copy has is written", [R.stages.length, R.cards, paths.filter(p => !/stages|cards/.test(p))]);
   const same = w._suUnitDiff(JSON.parse(J(u)), w.STARTER_UNITS[ID]()); ok(same.writes.filter(x => /stages|cards/.test(x.path)).length === 0, "a copy that has them is offered nothing more"); }
 
 console.log("\n8. The notebooks");
@@ -168,9 +172,9 @@ console.log("\n8. The notebooks");
     if (shown !== front) bad.push("front: " + c.name + " → " + shown);
     const child = txt(p), long = c.def.length > 22 && c.def.indexOf(" ") > 0;
     if (long && front.indexOf(c.def) < 0 && child.indexOf(c.def) >= 0) bad.push("answer printed: " + c.name); });
-  ok(!bad.length && kindsSeen.size === 16, "every one of the 108 new practice cards has a paper job (16 kinds) that prints the card's own sentence, and a written answer is never on the child's page", bad.slice(0, 6));
+  ok(!bad.length && kindsSeen.size === 18, "every one of the 121 new practice cards has a paper job (18 kinds) that prints the card's own sentence, and a written answer is never on the child's page", bad.slice(0, 6));
   { const KS = [...NBSRC.slice(a, e).matchAll(/\{ k: "(\w+)", re: [^\n]*?t: "(\w+)"[^\n]*?label: "([^"]+)"/g)].map(m => [m[1], m[2], m[3]]), own = {}; nblk.slice(nblk.indexOf("var LAU78_OWN = {"), nblk.indexOf("Object.keys(LAU78_OWN)")).replace(/\n\s+([a-z0-9]+): "([^"]+)"/g, (m, k, t) => { own[k] = t; return m; });
-    ok(KS.length === 14 && KS.every(k => typeof own[k[0]] === "string" && own[k[0]].length > 30) && Object.keys(own).length === 14 && !/[<>]/.test(KS.map(k => k[2]).join("") + Object.keys(own).map(k => own[k]).join("")), "14 new kinds of job, each with plain directions and a ✍️ Now you line", KS.filter(k => !own[k[0]]));
+    ok(KS.length === 15 && KS.every(k => typeof own[k[0]] === "string" && own[k[0]].length > 30) && Object.keys(own).length === 15 && !/[<>]/.test(KS.map(k => k[2]).join("") + Object.keys(own).map(k => own[k]).join("")), "15 new kinds of job, each with plain directions and a ✍️ Now you line", KS.filter(k => !own[k[0]]));
     const p = lib(only(15).filter(c => c.subject === DECK).slice(0, 2)); ok(/class="ff-ask" data-k="mood"/.test(p) && p.indexOf("Write one sentence of your own as a command and one as a wish.") > 0, "a first-week page (two verb mood cards) gets its Now you line"); }
   { const p = lib([C("Which verb mood: Please pass the salt" + DOT, "active", "Imperative"), C("Which of the four kinds of sentence: Although it was late, nobody wanted to go home" + DOT, "active", "Complex")]), js = jobs(p);
     ok(js.length === 2 && J(js.find(j => j.k === "mood").picks) === J(["indicative", "imperative", "interrogative", "conditional", "subjunctive"]) && J(js.find(j => j.k === "four").picks) === J(["simple", "compound", "complex", "compound-complex"]), "a mood job shows all five moods to circle, a four-kinds job all four", js); }
@@ -187,17 +191,17 @@ console.log("\n8. The notebooks");
   ok(!sameAll(upto(11)).length && !sameAll(upto(5)).length && !sameAll([{ subject: "Colors", prompt: "Red", status: "active" }, { subject: "Grammar Practice", prompt: "Simple, compound or complex: The dog barked" + DOT, answer: "Simple", status: "active" }, { subject: "Grammar", prompt: "simple sentence", status: "introduction" }]).length, "with only cards of stages 1–11 (or none, or Next Steps' own look-alike cards) every notebook builds byte for byte as before: Julian, Lucy, Ellis, Lincoln, library 1–2, 3–4, 5–6 and 7–8", sameAll(upto(11)));
   // room on the page: the page's own budget, with the new kinds' weights
   { const W = {}; [...NBSRC.matchAll(/\{ k: "(\w+)", re: [^\n]*?w: ([\d.]+)/g)].forEach(m => W[m[1]] = Number(m[2]));
-    let worst = 0, most = 0; const seen = new Set(); for (let n = 12; n <= 16; n++) for (let wk = 1; wk <= 36; wk++) [0, 1].forEach(l => { const p = lib(upto(n, l), "week" + wk), js = jobs(p), ks = new Set(js.map(j => j.k)); js.forEach(j => seen.add(j.k)); const cost = js.reduce((t, j) => t + W[j.k], 0) + ks.size * 1.5 + (p.indexOf('class="lau-words"') >= 0 ? 2.5 : 0); worst = Math.max(worst, cost); most = Math.max(most, js.length); });
-    ok(worst <= 30.001 && most <= 16 && Object.keys(W).length >= 52, "the page keeps to its size budget in every new stage and week (room 30, 16 jobs at most)", [worst, most]);
-    ok(seen.size === 52, "over a school year every kind of job comes up (52 kinds)", seen.size);
-    const done = new Set(); for (let wk = 1; wk <= 36; wk++) jobs(lib(upto(16, 0), "week" + wk)).forEach(j => done.add(j.k));
-    const done0 = new Set(); for (let wk = 1; wk <= 36; wk++) jobs(page(OLD.generate("zed", ctx("zed", upto(16, 0), L7, "week" + wk)).student)).forEach(j => done0.add(j.k));
-    ok(done.size === 52 && done0.size < 40 && J(jobs(lib(upto(16, 0), "week9"))) === J(jobs(lib(upto(16, 0), "week9"))), "a child who has finished all 16 stages still meets every kind in a year: the learned cards' turn goes round the whole longer list (without the block's turn only the first " + done0.size + " kinds came up); the same week always prints the same", [done.size, done0.size]); }
+    let worst = 0, most = 0; const seen = new Set(); for (let n = 12; n <= 17; n++) for (let wk = 1; wk <= 36; wk++) [0, 1].forEach(l => { const p = lib(upto(n, l), "week" + wk), js = jobs(p), ks = new Set(js.map(j => j.k)); js.forEach(j => seen.add(j.k)); const cost = js.reduce((t, j) => t + W[j.k], 0) + ks.size * 1.5 + (p.indexOf('class="lau-words"') >= 0 ? 2.5 : 0); worst = Math.max(worst, cost); most = Math.max(most, js.length); });
+    ok(worst <= 30.001 && most <= 16 && Object.keys(W).length >= 53, "the page keeps to its size budget in every new stage and week (room 30, 16 jobs at most)", [worst, most]);
+    ok(seen.size === 53, "over a school year every kind of job comes up (53 kinds)", seen.size);
+    const done = new Set(); for (let wk = 1; wk <= 36; wk++) jobs(lib(upto(17, 0), "week" + wk)).forEach(j => done.add(j.k));
+    const done0 = new Set(); for (let wk = 1; wk <= 36; wk++) jobs(page(OLD.generate("zed", ctx("zed", upto(17, 0), L7, "week" + wk)).student)).forEach(j => done0.add(j.k));
+    ok(done.size === 53 && done0.size < 40 && J(jobs(lib(upto(17, 0), "week9"))) === J(jobs(lib(upto(17, 0), "week9"))), "a child who has finished all 17 stages still meets every kind in a year: the learned cards' turn goes round the whole longer list (without the block's turn only the first " + done0.size + " kinds came up); the same week always prints the same", [done.size, done0.size]); }
   ok(NBSRC.split("\n").filter(l => /nbTag\(ctx, lau(Lb|Theme)Page\([^;]*, "week", "Upper grammar"\)/.test(l)).length === 2 && !/nbTag|lbPage\(|page-label/.test(nblk), "no new page and no new name: the page is still tagged \"week\", Upper grammar, so pages a day gives it the same turn");
 }
 
 console.log("\n9. The fixture");
-ok(!/LAU78|Verb moods|compound-complex/.test(OLDHTML) && !/LAU78|ellicut|moodshift/.test(OLDNB), "test_fixtures/la_upper78_out.js takes every LAU78 change out of index.html and notebooks.js");
+ok(!/LAU78|Verb moods|compound-complex/.test(OLDHTML) && !/LAU78|ellicut|moodshift|coordadj/.test(OLDNB), "test_fixtures/la_upper78_out.js takes every LAU78 change out of index.html and notebooks.js");
 ok(FIX.out(OLDHTML) === OLDHTML && FIX.nb(OLDNB) === OLDNB, "a tree without the feature is returned as it is");
 { const files = require(path.join(__dirname, "test_fixtures", "control_chain.js")).files();
   ok(files.indexOf("la_upper78_out.js") >= 0 && files.indexOf("la_upper78_out.js") < files.indexOf("la_upper_out.js"), "the control tests take it out, ahead of LAUPPER (through test_fixtures/control_chain.js)", files.slice(0, 8)); }

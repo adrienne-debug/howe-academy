@@ -13501,16 +13501,16 @@
   // missing at the lower levels built too; her rule 2026-12-18: "Everything that he's learning in his notebook should be tied
   // to a unit, and the unit should be on … everything should be intertwined"). The stages are index.html LAU78 (12 Simple,
   // compound and complex sentences · 13 Phrases and clauses · 14 The four kinds of sentence · 15 Verb moods · 16 The
-  // ellipsis). Nothing new is drawn: the same page (NB_LAUPPER, lauWeek and lauBody), the same six shapes of job, the same
+  // ellipsis · 17 Commas between describing words). Nothing new is drawn: the same page (NB_LAUPPER, lauWeek and lauBody), the same six shapes of job, the same
   // rule that a job comes only from a card the child is learning or has learned and that no answer is printed for the child.
-  // This block only adds to that page's own lists: fourteen more kinds of card and their directions (the cards that reuse
-  // "Join the two sentences:" and "Which word fits:" already had a kind), the fifteen new grammar words for the "Grammar
+  // This block only adds to that page's own lists: fifteen more kinds of card and their directions (the cards that reuse
+  // "Join the two sentences:", "Which word fits:" and "Add the comma:" already had a kind), the sixteen new grammar words for the "Grammar
   // words I am learning" box, and a ✍️ Now you line for each new kind (FIRSTFILL's list, which is why this block sits after
   // it). So it reaches every notebook that prints the page (the 📚 library notebooks of every band, the 6th-grade notebook
   // with its answers page) with no other line changed, and a child with none of the new cards prints exactly as before.
   // An ellipsis is three periods on the card and on the page. No new page, no new name: the page stays "Upper grammar".
   // One more thing, only for a child who has LEARNED a card of the new kinds: the learned cards take turns from a start that
-  // moves 5 cards a week, which over a 36-week year never reaches past about the 260th card, and the path now has 349. So for
+  // moves 5 cards a week, which over a 36-week year never reaches past about the 260th card, and the path now has 362. So for
   // that child the learned practice cards are handed to lauWeek turned by 37 more a week (the start then moves 42 a week and
   // goes round the whole list in a year). The cards being learned, and every child with only cards of stages 1–11, are untouched.
   // Test: test_la_upper78.js; fixture test_fixtures/la_upper78_out.js. More: NOTES_notebook_hub_blocks.md § NB_LAU78.
@@ -13529,9 +13529,10 @@
       { k: "fixshift", re: /^Fix the shift: (.+)$/, t: "line", w: 2.2, label: "The sentence shifts its mood or its voice partway through. Write it so it stays the same." },
       { k: "elli", re: /^Pause or words left out: (.+)$/, t: "pick", w: 2.2, label: "What does the ellipsis ( ... ) show? Circle one.", pick: ["a pause", "words left out"] },
       { k: "ellipause", re: /^Put an ellipsis at the pause: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with an ellipsis ( ... ) in place of the word in ( )." },
-      { k: "ellicut", re: /^Leave out the words in parentheses: (.+)$/, t: "line", w: 3.3, label: "You are quoting this sentence and want it shorter. Write it with an ellipsis ( ... ) in place of the words in ( )." }
+      { k: "ellicut", re: /^Leave out the words in parentheses: (.+)$/, t: "line", w: 3.3, label: "You are quoting this sentence and want it shorter. Write it with an ellipsis ( ... ) in place of the words in ( )." },
+      { k: "coordadj", re: /^Comma between the describing words: (.+)$/, t: "pick", w: 1.1, label: "Does a comma go in the blank between the two describing words? Circle one.", pick: ["comma", "no comma"] }
     );
-    var LAU78_FROM = LAU_KINDS.length - 14, lau78Week0 = lauWeek;
+    var LAU78_FROM = LAU_KINDS.length - 15, lau78Week0 = lauWeek;
     lauWeek = function (ctx, wn) {
       var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : null, at = [], has = false;
       if (items) items.forEach(function (it, i) {
@@ -13546,7 +13547,7 @@
       c2.masteryItems = turned;
       return lau78Week0(c2, wn);
     };
-    LAU_WORDS.push("simple sentence", "compound sentence", "complex sentence", "phrase", "clause", "prepositional phrase", "adverb clause", "noun clause", "compound-complex sentence", "indicative mood", "imperative mood", "interrogative mood", "conditional mood", "subjunctive mood", "ellipsis");
+    LAU_WORDS.push("simple sentence", "compound sentence", "complex sentence", "phrase", "clause", "prepositional phrase", "adverb clause", "noun clause", "compound-complex sentence", "indicative mood", "imperative mood", "interrogative mood", "conditional mood", "subjunctive mood", "ellipsis", "coordinate adjectives");
     if (typeof FF_LAU_OWN !== "undefined" && FF_LAU_OWN) {
       var LAU78_OWN = {
         kind3: "Write a simple sentence of your own. Then make it compound or complex, and write which one it is.",
@@ -13562,7 +13563,8 @@
         fixshift: "Write a sentence of your own with two verbs. Keep both in the same mood and the same voice.",
         elli: "Write a sentence of your own where a speaker pauses. Show the pause with an ellipsis.",
         ellipause: "Write a sentence of your own where a speaker pauses. Show the pause with an ellipsis.",
-        ellicut: "Copy a long sentence from a book you are reading. Leave some words out and put an ellipsis in their place."
+        ellicut: "Copy a long sentence from a book you are reading. Leave some words out and put an ellipsis in their place.",
+        coordadj: "Write a sentence of your own with two describing words that need a comma between them."
       };
       Object.keys(LAU78_OWN).forEach(function (k) { if (!FF_LAU_OWN[k]) FF_LAU_OWN[k] = LAU78_OWN[k]; });
     }

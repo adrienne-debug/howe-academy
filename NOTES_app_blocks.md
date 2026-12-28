@@ -3444,7 +3444,7 @@ and its three lines; opted into `control_chain.js`, "2026-12-27u").
 ## LAU78
 
 (New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build (the same way 3rd–4th and 5th–6th were done,
-lower-level gaps too), piece 5 of that day's check: Grammar. Language Arts: Upper Steps goes on, Stages 12–16, on the same
+lower-level gaps too), piece 5 of that day's check: Grammar. Language Arts: Upper Steps goes on, Stages 12–17, on the same
 unit (`la_upper_path`) and the same decks. Test `test_la_upper78.js`; fixture `test_fixtures/la_upper78_out.js` (`out` cuts the
 block from index.html, `nb` the notebooks.js block; control chain "2026-12-28g"). test_la_upper, test_la_next and
 test_first_fill take it out first.
@@ -3455,13 +3455,14 @@ test_first_fill take it out first.
 - Stage 12 Simple, compound and complex sentences is the lower-level catch-up. Its three grammar words are Next Steps' own
   cards (deck `Grammar`, same name and back, Next Steps stage 6): shared credit, never a second card. Its practice sentences
   are new. 13 Phrases and clauses · 14 The four kinds of sentence · 15 Verb moods (and shifts in mood and voice) · 16 The
-  ellipsis. Standards as remembered (L.7.1a, L.7.1b, L.8.1c, L.8.1d, L.8.2a–b), not from a page opened that day.
-- 123 more cards: 15 grammar words in `Grammar` (12 of them new to every list) and 108 in `Upper Grammar Practice`; per stage
-  19, 30, 19, 36, 19. An ellipsis is typed as three periods; in a card's name each is "․" like every period on this path. A
+  ellipsis · 17 Commas between describing words (added the same day at the coordinator's ask; last, so no number moved).
+  Standards as remembered (L.7.1a, L.7.1b, L.7.2a, L.8.1c, L.8.1d, L.8.2a–b), not from a page opened that day.
+- 137 more cards: 16 grammar words in `Grammar` (13 of them new to every list) and 121 in `Upper Grammar Practice`; per stage
+  19, 30, 19, 36, 19, 14. An ellipsis is typed as three periods; in a card's name each is "․" like every period on this path. A
   front holds at most about 73 characters after its first words, so it prints on one line of the notebook page.
 - A family that already has the unit gets the stages by ＋ Add the new stages (STARTERUP). No kid's list is written here.
 - Not here: grade starts for 7th and 8th (the 7th–8th grade starts table; suggested stage 9 for both, since stages 9–11 are
-  already 7th–8th work), commas between describing words (L.7.2a), the answer-card line for the practice deck.
+  already 7th–8th work), the answer-card line for the practice deck.
 - **notebooks.js NB_LAU78** — see NOTES_notebook_hub_blocks.md § NB_LAU78.
 
 ## NB_VOCABPAGE
