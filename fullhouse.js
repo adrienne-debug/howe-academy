@@ -80,7 +80,7 @@ function fhPlan(iso){
   const at={b:480,l:lunch,s:900};
   try{ KIT_SLOTS.forEach(function(sp){ const sv=kitPlanSlot(iso,sp[0]); if(!sv) return;
     const n=fhClean(sv.meal?((sv.meal.emoji?sv.meal.emoji+" ":"")+(sv.meal.name||"")):(sv.txt||""),90); if(n) L.push({m:at[sp[0]]||720,e:sp[1],t:sp[2]+": "+n}); }); }catch(e){}
-  try{ const d=_calDinnerOf(iso); if(d&&d.pl&&!(d.pl.mid&&!d.pl.meal)){ const n=d.st==="out"?"Eating out":fhClean(d.name,90); if(n) L.push({m:1080,e:"\u{1F37D}",t:kitDinnerWord()+": "+n}); } }catch(e){}
+  try{ const d=_calDinnerOf(iso); if(d&&d.pl&&!(d.pl.mid&&!d.pl.meal)){ const n=(typeof kitNoMeal==="function"&&kitNoMeal(iso,"d"))?"":d.st==="out"?"Eating out":fhClean(d.name,90); if(n) L.push({m:1080,e:"\u{1F37D}",t:kitDinnerWord()+": "+n}); } }catch(e){}
   try{ calEventsOn(iso,"all",false).forEach(function(e){ const m=fhMin(e.time);
     L.push({m:m==null?-1:m,e:fhClean(e.emoji,8)||"\u{1F389}",t:fhClean(e.title,60)||"Event",tm:m==null?"":fhClean(e.time,12),who:(e.who&&e.who!=="family")?String(e.who):""}); }); }catch(e){}
   return L.map(function(x,i){ x.i=i; return x; }).sort(function(a,b){ return (a.m-b.m)||(a.i-b.i); });

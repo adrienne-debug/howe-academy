@@ -17,7 +17,7 @@ function world(o){
   const ref=p=>({set:v=>W.writes.push(["set",p,v]),remove:()=>W.writes.push(["remove",p])});
   const ctx={console,JSON,Object,Array,String,Math,parseFloat,db:{ref},_dryRun:()=>W.dry,esc:s=>String(s==null?"":s).replace(/</g,"&lt;"),momHere:()=>W.mom,_kioskD:()=>false,dadAwardOk:()=>false,kitMealsLSSave(){},_kitRefresh:()=>{ W.draws++; }};
   vm.createContext(ctx); W.run=e=>vm.runInContext(e,ctx);
-  W.run("var kitMeals="+J(M)+", kitLibQ='', kitLibTag='';"+fn("kitEatGate")+cut("// KITPACE_START","// KITPACE_END")+cut("// KITKEEPREC_START","// KITKEEPREC_END")+fn("kitLibMatch"));
+  W.run("var kitMeals="+J(M)+", kitLibQ='', kitLibTag='';"+fn("kitEatGate")+cut("// KITPACE_START","// MEALLABELS_END")+cut("// KITKEEPREC_START","// KITKEEPREC_END")+fn("kitLibMatch"));
   W.g=e=>JSON.parse(W.run("JSON.stringify("+e+")")); return W;
 }
 const W=world(), P=id=>W.g("kitPace(kitMeals."+id+")");
@@ -30,7 +30,7 @@ ok("an oven is never “while you're out”", P("roastlong").out===false);
 ok("a freezer bag meal is both", P("bag").ahead&&P("bag").out);
 ok("no steps → says nothing, and no chip counts it", P("nosteps")===null&&W.run("kitPaceIs(kitMeals.nosteps,'quick')")===false&&W.run("kitPaceMark(kitMeals.nosteps)")==="");
 ok("“an hour”, “1 ½ hours” and “20 to 25 min” read right", J(W.g("kitPaceMins('Simmer an hour')"))===J([{m:60,wait:true}])&&W.g("kitPaceMins('Bake 1 ½ hours')")[0].m===90&&W.g("kitPaceMins('Fry 20 to 25 min')")[0].m===25);
-ok("the chips count what fits", /Cooks while you're out 2</.test(W.run("kitPaceChipsHTML('lib')"))&&/Quick 1</.test(W.run("kitPaceChipsHTML('lib')")), W.run("kitPaceChipsHTML('lib')").replace(/style="[^"]*"/g,""));
+ok("the chips count what fits", /Crock pot 2</.test(W.run("kitPaceChipsHTML('lib')"))&&/Quick 1</.test(W.run("kitPaceChipsHTML('lib')")), W.run("kitPaceChipsHTML('lib')").replace(/style="[^"]*"/g,""));
 W.run("kitPaceTap('out')"); ok("one tap narrows the library; a second brings everything back", J(Object.keys(M).filter(id=>W.run("kitLibMatch(kitMeals."+id+")")))===J(["roast","bag"])&&(W.run("kitPaceTap('out')"),Object.keys(M).every(id=>W.run("kitLibMatch(kitMeals."+id+")"))));
 ok("…and writes nothing", W.writes.length===0);
 { const h=W.run("kitPaceCardHTML('roast')"); ok("the recipe says what was worked out, in plain words", /Worked out from the steps: about 15 min of your time, 8 hr in all|Worked out from the steps: about \d+ min of your time, 8(½)? hr in all/.test(h), h.replace(/style="[^"]*"/g,"").slice(-300)); }
