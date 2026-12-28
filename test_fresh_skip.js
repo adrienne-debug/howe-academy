@@ -8,7 +8,8 @@
  *   D  a 4-week chore: the quiet line after the 7 days, Put back from it, Hide
  *   E  a fresh start made before this list existed still names what was waiting
  *   F  what is written, Undo, a kid's device, ?dryrun=1
- *   run: node test_fresh_skip.js        FK_ONLY=A..F (one part), FK_ON=0|1 (plan off | on)
+ *   G  Mom's and Dad's own late chores (plan ON): named too, with their day, Put back, and in a record made before they were named
+ *   run: node test_fresh_skip.js        FK_ONLY=A..G (one part), FK_ON=0|1 (plan off | on)
  */
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), W = require(path.join(__dirname, "test_fixtures", "house_world.js"));
@@ -91,6 +92,19 @@ const has = (d, id) => rows(d).some(x => x.id === id);
     ok(P + "F. looking and opening the list write nothing", (A.run("fsToggle();fsCardHTML();fsSkipped();fsToggle();1"), J(w.get("household")) === h1)); ok("a kid's device: no list, Put back refuses", B.run("fsCardHTML()") === "" && B.run("fsPut('" + key + "',true)") === null && J(w.get("household")) === h1);
     A.run("fsPut('" + key + "',true);1"); await w.flush(); A.run("fsUndo();1"); await w.flush(); ok("↩ Undo after a Put back: the lists and the household data as before the tap", J(w.get("household")) === h0 && J(rows(A).sort((a, b) => a.id < b.id ? -1 : 1)) === r0, [rows(A).length, JSON.parse(r0).length]);
     A.run("fsGo();1"); await w.flush(); A.run("_dryRun=function(){ return true; };1"); const h2 = J(w.get("household")), d2 = J(w.get("houseDay")); A.run("fsPut('" + key + "',true);fsHide();1"); await w.flush(); ok("?dryrun=1 writes nothing", J(w.get("household")) === h2 && J(w.get("houseDay")) === d2); }
+
+  if (on && part("G")) { const G = { g_four: K({ label: "Change the filter", who: "dad", cad: "wk:1", cycW: 2, cycN: 4, cycStart: isoN(0), minutes: 5, order: 1 }), g_wk: K({ label: "Walk the back room", who: "mom", cad: "wk:1", minutes: 5, order: 1 }), g_bin: K({ label: "Trash bins to the curb", who: "dad", cad: "wk:1", area: "pickup", minutes: 5, order: 2 }) };
+    const w = await W.world({ household: Object.assign(HOUSE(on), { jobs: Object.assign(J4(), G) }), longPlan: true, index: INDEX }), A = w.boot("A", "devA", { mom: true }), B = w.boot("B", "devB"); [A, B].forEach(d => { d.run(QUIET); d.run(HJS); }); A.run("tab='moms-plan';1"); B.run("tab='kids';1"); await w.flush();
+    for (let n = 0; n <= 10; n++) { await go(w, n); if (n < 2) { A.run(TICK); await w.flush(); } B.run(DRAW); await w.flush(); }
+    const plan = () => clone(w.get("houseDay/" + isoN(10) + "/plan")) || {}, L0 = plan(); ok(P + "G. before: both grown-ups have a late chore on today's plan, and the bins", ["g_four", "g_wk", "g_bin"].every(id => L0[id] && L0[id].late > 0), L0);
+    A.run("fsGo();1"); await w.flush(); const p1 = plan(), rec = clone(w.get("household/meta/freshStart")), L = list(A), at = (l, id) => l.find(e => e.key === id) || {};
+    ok("the tap lets both go, the bins stay", !p1.g_four && !p1.g_wk && !!p1.g_bin, Object.keys(p1)); ok("both are on the Skipped list, with whose they are, and the bins are not", at(L, "g_four").kid === "dad" && at(L, "g_wk").kid === "mom" && !at(L, "g_bin").key, L);
+    ok("…with the day each comes back: next week, and 4 weeks on", at(L, "g_wk").next === isoN(15) && at(L, "g_four").next === "2027-01-12", L);
+    const gone = Object.keys(L0).filter(id => !p1[id] && L0[id].late > 0); ok("every late chore that left anyone's plan is named (" + gone.length + ")", gone.length > 1 && gone.every(id => at(L, id).key), gone.filter(id => !at(L, id).key));
+    A.run("fsPut('g_four',true);1"); await w.flush(); ok("Put back: on Dad's plan today", (plan().g_four || {}).who === "dad" && at(list(A), "g_four").on === true, plan().g_four); A.run("fsPut('g_four',false);1"); await w.flush();
+    const old = clone(rec); delete old.rows.g_four; delete old.rows.g_wk; w.db.tree.root.household.meta.freshStart = old; A.run("householdData.meta=Object.assign({},householdData.meta,{freshStart:" + J(old) + "});_hdM={};_fsM={};1"); const L2 = list(A);
+    ok("a record made before this names them too, once each, and never the bins", ["g_four", "g_wk"].every(id => L2.filter(e => e.key === id).length === 1) && !at(L2, "g_bin").key && L2.length === L.length, L2);
+    ok("…Put back works from it", (A.run("fsPut('g_wk',true);1"), await w.flush(), (plan().g_wk || {}).who === "mom")); await go(w, 15); B.run(DRAW); await w.flush(); ok("the weekly one's own day: on Mom's plan again, off the Skipped list", !!(w.get("houseDay/" + isoN(15) + "/plan") || {}).g_wk && !list(A).some(e => e.key === "g_wk"), list(A)); }
   }
   console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
