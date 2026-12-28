@@ -2,8 +2,8 @@
 // tablet check of a brand-new family's first week: the lines to write on inside a unit block were 17 to 21px apart, about 3/16
 // inch, in every grade). Runs the REAL notebooks.js against a baseline = this tree with the block switched off.
 //  · wiring: one YGPUNITLINE block inside YOUNGPAGE, one line in ygpLines; read-only;
-//  · 📚 1st–2nd, the Unit Studies page: the Challenge's two lines are 34px each in a box 32px taller; the hands-on box's lines
-//    (Compare two, Tell it back, Teach someone) are 34px in a box 26px taller; the words are the same, in the same order;
+//  · 📚 1st–2nd, the Unit Studies page: the Challenge's two lines are 34px each in a box 40px taller (8px of it is room under the last line); the hands-on box's lines
+//    (Compare two, Tell it back, Teach someone) are 34px in a box 34px taller (8px of it room too); the words are the same, in the same order;
 //  · a 1st grader's unit boxes keep regular lines (the page's wide lines would not fit the boxes);
 //  · the packer is told: three small units shared one page before and are two pages now, with every card still printed;
 //  · the grown-up's pages, ctx.ageFit === false, 📚 3rd–4th and the starter: byte for byte, also right after a 1st–2nd build.
@@ -51,9 +51,9 @@ const udOf = pg => { const out = []; pg.replace(/<div data-ud="(\w+)" style="hei
   ok("one Unit Studies page, before and after", A.length === 1 && B.length === 1, [A.length, B.length]);
   const ca = chOf(A[0]), cb = chOf(B[0]);
   ok("before: each Challenge is a 62px box with a 17px and a 19px line", cb.length === 2 && cb.every(c => c.box === 62 && c.lines.join() === "17,19"), cb);
-  ok("after: each Challenge is a 94px box with two 34px lines, drawn as regular double lines", ca.length === 2 && ca.every(c => c.box === 94 && c.lines.join() === "34,34" && c.dbl === 2), ca);
+  ok("after: each Challenge is a 102px box with two 34px lines, drawn as regular double lines", ca.length === 2 && ca.every(c => c.box === 102 && c.lines.join() === "34,34" && c.dbl === 2), ca);
   const ua = udOf(A[0]), ub = udOf(B[0]), wr = { compare: 1, tell: 1, teach: 1 };
-  ok("the hands-on boxes: the same kinds; one with lines to write on is 26px taller, the others are as they were", ua.length === 2 && ua.map(u => u[0]).join() === ub.map(u => u[0]).join() && ua.every((u, i) => u[1] === ub[i][1] + (wr[u[0]] ? 26 : 0)) && ua.some(u => wr[u[0]]), [ua, ub]);
+  ok("the hands-on boxes: the same kinds; one with lines to write on is 34px taller, the others are as they were", ua.length === 2 && ua.map(u => u[0]).join() === ub.map(u => u[0]).join() && ua.every((u, i) => u[1] === ub[i][1] + (wr[u[0]] ? 34 : 0)) && ua.some(u => wr[u[0]]), [ua, ub]);
   const rows = h => [cnt(h, "height:21px;display:flex;align-items:flex-end;gap:6px"), cnt(h, "height:34px;display:flex;align-items:flex-end;gap:6px")];
   ok("their lines: 21px before, 34px after, as many", rows(B[0])[0] >= 2 && rows(B[0])[1] === 0 && rows(A[0])[0] === 0 && rows(A[0])[1] === rows(B[0])[0], [rows(A[0]), rows(B[0])]);
   ok("no line on the page is a wide (56px) one: the boxes are sized for regular lines", A[0].indexOf("height:56px") < 0);

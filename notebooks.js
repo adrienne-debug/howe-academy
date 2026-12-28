@@ -23912,14 +23912,16 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // print and tablet check of a brand-new family's first week: the lines to write on inside a unit block were 17 to 21px apart,
   // about 3/16 inch, in every grade, while the same child's other pages give a line 34px or more). Only while a 📚 1st–2nd
   // notebook is being built (YGP_ON), on the shared Unit Studies page:
-  //  • the Challenge's two lines (17px and 19px) become 34px each, and its box grows by the same 32px;
+  //  • the Challenge's two lines (17px and 19px) become 34px each, and its box grows by the same 32px and the room below;
   //  • the hands-on box's lines to write on (Compare two, Tell it back, Teach someone: 21px a line) become 34px, and the box
-  //    grows by 26px. Draw and label has no line; Sort into groups keeps its two name boxes.
+  //    grows by 26px and the room below. Draw and label has no line; Sort into groups keeps its two name boxes.
+  //  • 8px of room under the last line of either box: the line sat right on the box's edge (seen in a real browser before it went
+  //    in; Adrienne's "Yes to all three", 2026-12-28).
   // The block formula is told (upBlockH grows by exactly what the block grew), so the packer still puts a block only where it
   // fits: a page that was full moves its last block to the next page. A Challenge that sits beside a game's grid is left as it
   // is (the grid sets that box's height). Every other notebook prints byte for byte as before; ctx.ageFit === false too. Writes
   // nothing. Test: test_ygp_unit_line.js.
-  var YGP_UL = 34, YGP_CH = ['height:62px;box-sizing:border-box;border:1.5px dashed ', '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>'];
+  var YGP_UL = 34, YGP_FOOT = 8, YGP_CH = ['height:62px;box-sizing:border-box;border:1.5px dashed ', '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>'];
   var YGP_ROW = 'height:21px;display:flex;align-items:flex-end;gap:6px';
   if (typeof upBlockH === "function" && typeof upBlockHTML === "function") {   // (a test that cuts the unit pages out keeps this block inert)
     // the hands-on box (at most one a block): its lines, then its own height. Rows side by side count once: the box grows by
@@ -23927,11 +23929,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var ygpUnitGrow = function (h) {
       var add = 0, m = /<div data-ud="(compare|tell|teach)" style="height:(\d+)px;/.exec(h), n = m ? h.split(YGP_ROW).length - 1 : 0;
       if (n) {
-        var g = (YGP_UL - 21) * (h.indexOf('<div style="display:flex;gap:14px">') >= 0 ? n - 1 : n);
+        var g = (YGP_UL - 21) * (h.indexOf('<div style="display:flex;gap:14px">') >= 0 ? n - 1 : n) + YGP_FOOT;
         h = h.replace(m[0], '<div data-ud="' + m[1] + '" style="height:' + (+m[2] + g) + 'px;').split(YGP_ROW).join(YGP_ROW.replace("21px", YGP_UL + "px")); add += g;
       }
       if (!/ data-u[^dp=]="/.test(h) && h.split(YGP_CH[0]).length === 2 && h.split(YGP_CH[1]).length === 2 && h.indexOf(YGP_CH[0]) < h.indexOf(YGP_CH[1])) {   // (no game's box in the block)
-        var ln = '<div style="border-bottom:1.5px solid #cbd5d1;height:' + YGP_UL + 'px"></div>', c = 2 * YGP_UL - 36;
+        var ln = '<div style="border-bottom:1.5px solid #cbd5d1;height:' + YGP_UL + 'px"></div>', c = 2 * YGP_UL - 36 + YGP_FOOT;
         h = h.replace(YGP_CH[0], YGP_CH[0].replace("62px", (62 + c) + "px")).replace(YGP_CH[1], ln + ln + "</div>"); add += c;
       }
       return { html: h, add: add };
