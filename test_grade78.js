@@ -112,6 +112,17 @@ const isChoice = (sd) => !!sd && (/parent[’']s choice/i.test(String(sd.label |
     const w3 = boot(HTML, { mastery: { seven: [{ subject: "Graphs", prompt: "made-up card", status: "active" }] } });
     ok(w3.gruPlanAll("seven").every((p) => p.id !== "measure_path"), "a unit whose deck the child already has cards in is left alone"); }
 
-  console.log("\n" + pass + " passed, " + fail + " failed");
+  console.log("same cards (the build list's piece 24)");
+{ const w = boot(HTML), all = {}, choice = {};
+  const isCh = (sd) => /a parent’s choice/.test(String(sd.label || "")) || sd.pick === "parent choice";
+  Object.keys(w.STARTER_UNITS).forEach((id) => { let u; try { u = w.STARTER_UNITS[id](); } catch (e) { return; } if (!u || !u.stages) return;
+    u.stages.forEach((sd) => { let cs = []; try { cs = w._ustCards(u, sd.n) || []; } catch (e) {} cs.forEach((c) => { const k = c._dk + "/" + String(c.name).trim().toLowerCase(); all[k] = 1; if (isCh(sd)) choice[k] = 1; }); }); });
+  const a = HTML.indexOf("const SAME_CARDS=["), ROWS = new Function("return " + HTML.slice(a + "const SAME_CARDS=".length, HTML.indexOf("\n];", a) + 2))();
+  const at = ROWS.findIndex((r) => r[0][1] === "zoning"), mine = at < 0 ? [] : ROWS.slice(at);
+  const miss = []; mine.forEach((r) => r.forEach((c) => { if (!all[c[0] + "/" + c[1].toLowerCase()] && !(c[0] === "Rocks and Gems" && HTML.indexOf('["' + c[1] + '","A black rock') > 0)) miss.push(c.join("/")); }));   // (the rock unit is an interest unit, outside STARTER_UNITS)
+  ok(mine.length === 17 && miss.length === 0, "the 17 rows for the 7th–8th stages each name real cards of real decks", miss);
+  ok(ROWS.every((r) => r.every((c) => !choice[c[0] + "/" + c[1].toLowerCase()])), "no row names a card of a parent's-choice stage", ROWS.filter((r) => r.some((c) => choice[c[0] + "/" + c[1].toLowerCase()]))); }
+
+console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })();

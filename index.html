@@ -75698,7 +75698,24 @@ const SAME_CARDS=[
   [["Geography","equator"],["Science","equator"]],[["Geography","elevation"],["Science","elevation"]],[["Geography","glacier"],["Science","glacier"]],
   [["Geography","coast"],["Vocabulary","coast"]],[["Geography","cliff"],["Vocabulary","cliff"]],
   [["Science","climate"],["Vocabulary","climate"]],[["Science","variable"],["Vocabulary","variable"]],[["Science","evidence"],["Vocabulary","evidence"]],
-  [["Science","melt"],["Vocabulary","melt"]],[["Science","migrate"],["Vocabulary","migrate"]],[["Science","transparent"],["Vocabulary","transparent"]]
+  [["Science","melt"],["Vocabulary","melt"]],[["Science","migrate"],["Vocabulary","migrate"]],[["Science","transparent"],["Vocabulary","transparent"]],
+  // the 7th–8th grade stages (Adrienne 2026-12-28, the 7th–8th build: "looked back and see if things need to be built at a lower
+  // level"; the build list's piece 24; every card of every unit compared by name that day, then back by back). Six things the
+  // 🏛 Civics and Economics Path teaches under its own name beside the 🌎 Geography Path's 7th–8th stages (a back is kept by the
+  // card's name, so the two were given different names when the pieces were combined; this row is what makes them one thing);
+  // two words Geography shares with the Science and Vocabulary decks; three civics words the Vocabulary deck already has; the
+  // rock the Science deck shares with Rock Words; and five math cards the Before Algebra Path's 7th–8th deck asks in the
+  // very words of an earlier deck. Left out on purpose, same word but another meaning or another question: catalyst,
+  // metamorphosis, host, medium, subject, landscape, reflection, rotation, perimeter, region, shelter, simple interest (the
+  // Money deck asks what it is, Ratios and Percents works it out), and the Federal Reserve (U.S. History has the year it began).
+  [["Geography","zoning"],["Government","zoning laws"]],[["Geography","tariff"],["Economics","import tariff"]],[["Geography","embargo"],["Economics","trade embargo"]],
+  [["Geography","globalization"],["Economics","economic globalization"]],[["Geography","gross domestic product"],["Economics","GDP"]],[["Geography","standard of living"],["Economics","living standards"]],
+  [["Geography","biome"],["Science","biome"]],[["Geography","arid"],["Vocabulary","arid"]],
+  [["Civics","citizen"],["Vocabulary","citizen"]],[["Civics","vote"],["Vocabulary","vote"]],[["Economics","incentive"],["Vocabulary","incentive"]],
+  [["Rocks and Gems","Coal"],["Science","coal"]],
+  [["Decimals","What is a repeating decimal?"],["Algebra Steps","What is a repeating decimal?"]],[["Negative Numbers","What is a rational number?"],["Algebra Steps","What is a rational number?"]],
+  [["Algebra Steps","Solve 2x + 3x = 35"],["Solving Equations","Solve 2x + 3x = 35"]],[["Algebra Steps","Solve 3(x + 2) = 21"],["Solving Equations","Solve 3(x + 2) = 21"]],
+  [["Algebra Steps","How do you check a solution?"],["Solving Equations","How do you check a solution?"]]
 ];
 function sameKey(deck,name){ return String(deck)+"\u0001"+String(name==null?"":name).trim().toLowerCase(); }
 const SAME_TWINS=(function(){ const m={}; SAME_CARDS.forEach(row=>{ row.forEach(a=>{ m[sameKey(a[0],a[1])]=row.filter(b=>b!==a).map(b=>sameKey(b[0],b[1])); }); }); return m; })();
