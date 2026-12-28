@@ -2358,7 +2358,7 @@ function mrIndividualHTML(kid){
          '<div class="sl-slot-name">'+(st.emoji?st.emoji+" ":"")+st.label+(_ag?agTag(_ag):'')+
            ((st.pts||0)>0?' '+(_ag?agPill(kid,_ag,"morning",i,st,0,'cadtag" style="color:#b45309;border-color:#fde68a'):(typeof rtDailyPay==="function"&&day===_todayDay)?rtDailyPill(st.pts,rtDailyPay("morning",kid,i,st),'cadtag" style="color:#b45309;border-color:#fde68a'):'<span class="cadtag" style="color:#b45309;border-color:#fde68a">+'+(st.pts||0)+' \u2b50</span>'):'')+   // CHOREDAILY
            (_wl?' <span class="cadtag" style="color:#0e7490;border-color:#a5f3fc">\u{1F4C5} '+_wl+'</span>':'')+
-           (st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'')+
+           (st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'')+(typeof pcHowOf==="function"?pcHowOf(st):'')+
          '</div></div>'; });
     _optIdx.forEach(i=>{ const st=steps[i], sd=mStepDoneOn(kid,day,i), _ag=!sd&&typeof agFind==="function"&&agFind(kid,"morning",i,st);
       h+='<div class="mr-step'+(sd?" done":"")+'"'+(_ed?' onclick="toggleMorningStep(\''+kid+'\','+i+')"':'')+' style="opacity:'+(sd?'1':'.75')+'">'+
@@ -3850,7 +3850,7 @@ function rtSlotHTML(slot,kid){
       const _lateTag=(_wait[i]>0&&!sd&&typeof rtWaitAsBefore==="function"&&rtWaitAsBefore(st))?('<span class="rt-late">'+_wait[i]+' day'+(_wait[i]>1?'s':'')+' late</span>'):'';   // CHOREWAIT: 3+ a week keep the red tag; other waiting rows are plain
       const cadTag=cad!=="daily"?' <span class="cadtag">'+cadLabel(cad)+'</span>':'';
       const _wl=stepWindowLabel(st), winTag=_wl?' <span class="cadtag" style="color:#0e7490;border-color:#a5f3fc">\u{1F4C5} '+_wl+'</span>':'';
-      const timeTag=st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'';
+      const timeTag=(st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'')+(typeof pcHowOf==="function"?pcHowOf(st):'');   // PETCARE: How?
       const rotTag=(st.rot?' <span class="cadtag" style="color:#c2410c;border-color:#fed7aa">🔄 rotates</span>':'')/*HLWAIT*/+(typeof hlWaitTag==="function"?hlWaitTag(st,sd):'')/*HLWAIT_*/;
       const amTag=(!sd&&typeof amGet==="function"&&amGet(kid,slot,i,amIso(day)))?' <span class="cadtag" style="color:#b45309;border-color:#fde68a">🌅 on your next morning list</span>':'', _ag=!sd&&typeof agFind==="function"&&agFind(kid,slot,i,st);   // SENDAM · ↩ AGAIN
       h+='<div class="mr-step'+(sd?" done":"")+(_lateTag?" is-late":"")+'"'+(_ed?' onclick="toggleRtStep(\''+slot+'\',\''+kid+'\','+i+')"':'')+(_ok?'':' style="opacity:.5"')+'>'+
@@ -17112,10 +17112,10 @@ function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitt
   /*CREMOVE*/const _crm=(!done&&typeof chxMyBtn==="function")?chxMyBtn(id,P&&P.dad?"dad":"mom",c):'';/*CREMOVE_*/
   return '<div style="display:flex;'+/*CREMOVE*/(_crm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
-    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+'</div>'
+    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+(typeof pcHowTag==="function"?pcHowTag(c.hd||c._hh):'')+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
-    +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+cadLabel(cad)+'</span>':'')
+    +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
     +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/_crm/*GSKIP*/+((_crm&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
     +'</div>';
 }
@@ -17998,7 +17998,7 @@ const HH_ADD_CADS=[["daily","Daily"],["wk:0","Mon"],["wk:1","Tue"],["wk:2","Wed"
 const HH_MC_SLOTS=[["","Any time"],["morning","Morning"],["afternoon","Afternoon"],["night","Night"]];
 function hhIsKid(w){ return ROSTER.indexOf(w)>=0; }
 function hhAddToggle(){ hhAddOpen=!hhAddOpen; if(hhAddOpen) hhGive=""; hhRender(); }
-function _hhAddGrab(){ if(typeof document==="undefined"||!document.getElementById) return; [["hh-add-label","label"],["hh-add-emoji","emoji"],["hh-add-pts","pts"]].forEach(function(p){ const e=document.getElementById(p[0]); if(e&&e.value!==undefined) hhAdd[p[1]]=String(e.value||""); }); }   // HH_ADD_FORM: keep what she typed across a re-render
+function _hhAddGrab(){ if(typeof document==="undefined"||!document.getElementById) return; [["hh-add-label","label"],["hh-add-emoji","emoji"],["hh-add-pts","pts"],["hh-add-how","how"]].forEach(function(p){ const e=document.getElementById(p[0]); if(e&&e.value!==undefined) hhAdd[p[1]]=String(e.value||""); }); }   // HH_ADD_FORM: keep what she typed across a re-render
 // 📅 CAD_CHIPS on Household ＋ Add (her ask 2026-10-18 — where the animal chores are added): Daily · Pick days (Mon–Sun, several) ·
 // every 2 / 4 / 6 weeks · as needed. "Pick days" keeps at least one day.
 const HH_ADD_MODES=[["daily","Daily"],["days","Pick days"],["2w","Every 2 weeks"],["28d","Every 4 weeks"],["42d","Every 6 weeks"],["asneeded","As needed"]];
@@ -18033,6 +18033,7 @@ function hhAddSave(){
   /*ANIM*/if(hhAdd.animal&&typeof anTagOk==="function"&&anTagOk(hhAdd.animal)) job.animal=String(hhAdd.animal);   // 🐾 ANIMALSDOOR: a to-do from an animal's page is filed to it/*ANIM_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
   if(typeof csAddTo==="function") csAddTo(job);   // CHORESTART: the day it starts, or the job it waits for
+  if(typeof pcAddTo==="function") pcAddTo(job);   // PETCARE: how to do it · takes turns
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
   const onNow=(typeof hhTakeoverOn!=="function"||!hhTakeoverOn())||!(area==="cleaning"||area==="pickup")||level<=hhLevelCurFor(who);
@@ -19005,7 +19006,7 @@ const HouseEng=(function(){
   function cardOn(jobs,s,people,ov,members){ const R=(ov&&ov.rotations)||{}, out=[], n=dnum(s);
     Object.keys(R).sort().forEach(function(k){ if(!R[k]||R[k].conv) return; const V=verOf(R[k],s); if(!V||!V.chores) return;
       Object.keys(V.chores).sort().forEach(function(id){ const j=jobs[id]; if(!j||members[id]||j.rot) return; members[id]=1;
-        const who=cardTurn(V,id,everyN(j.cad||"")?countOf(jobs,id,ov).doneN:hopP(V.period,n)); out.push({id:id,turn:people[who]?who:j.who,cad:j.cad}); }); });
+        const who=cardTurn(V,id,(everyN(j.cad||"")||V.period==="done")?countOf(jobs,id,ov).doneN:hopP(V.period,n)); out.push({id:id,turn:people[who]?who:j.who,cad:j.cad}); }); });
     return out; }
   function deepOf(jobs,id,turn,people,ov){ const j=jobs[id], N=parseInt(j&&j.deepEvery,10)/*GUC*/||guEvery(ov)/*GUC_*/, kids=ov.kids||[]; if(!(N>0)||!isHouse(j)||kids.indexOf(turn)<0) return "";
     /*PICKKID*/if(typeof roomPick==="function"&&roomPick(j)&&!(parseInt(j.deepEvery,10)>0)) return "";/*PICKKID_*/   // 🧺 a room pickup never takes the family's grown-up turn: see PICKKID below
@@ -19395,6 +19396,7 @@ function hdEnsure(){
   if(typeof brkPaused==="function"&&brkPaused(t)) return;   // ⏸ BREAKSTAND: a chores-paused day, as a trip's away day
   if(typeof holShortOn==="function"&&holShortOn(t)) return;   // HOLHOME: a short-list day has no house plan (a house chore shows only when it is on the list)
   if(typeof csRun==="function") csRun();   // CHORESTART: a chore whose day has come is on the table before the day is laid
+  if(typeof pcRun==="function") pcRun();   // PETCARE: so is a pet job that starts taking turns
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -19474,7 +19476,7 @@ function hdAttach(){
   if(typeof db==="undefined"||!db||_hdDb===db||!hdOn()) return; _hdDb=db; const cut=hdAdd(_todayStr(),-14);
   try{ db.ref("houseDay").orderByKey().startAt(cut).on("value",function(s){ houseDayData=s.val()||{}; _hdHeard=true; _hdM={}; try{ hhMaterialize(); }catch(e){} hdEnsure();/*HLWAIT*/ if(typeof hlNudge==="function") hlNudge();/*HLWAIT_*/ if(typeof renderAllSoon==="function") renderAllSoon(); },function(err){ hdRefused(_todayStr(),err); }); }catch(e){ hdRefused(_todayStr(),e); }
 }
-function hdTick(){ if(!hdOn()){ if(typeof csRun==="function"&&typeof hhTakeoverOn==="function"&&hhTakeoverOn()) csRun(); return; } hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
+function hdTick(){ if(!hdOn()){ if(typeof csRun==="function"&&typeof hhTakeoverOn==="function"&&hhTakeoverOn()){ csRun(); if(typeof pcRun==="function") pcRun(); } return; } hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
 try{ if(typeof setInterval==="function") setInterval(function(){ try{ hdTick(); }catch(e){} },60000); }catch(e){}
 // ── the kids' lists ──
 function hdStep(id,p,iso){ const j=hhJobs()[id]||{}, o=hhStepOf(j,id); ["from","to","cycW","cycN","cycStart","rot","since","free"].forEach(function(k){ delete o[k]; });
@@ -19841,6 +19843,32 @@ function csRun(){ try{ if(!_hhWrite()) return 0; const J=hhJobs(), t=_todayStr()
     const o=Object.assign({hold:null,pausedAt:null,pausedBy:null,startAfter:null,startOn:null},csFirst(j,t)); csPut(j,o); Object.keys(o).forEach(function(k){ upd[P+k]=o[k]; }); n++; });
   if(Object.keys(upd).length){ householdOnValue(householdData); db.ref().update(upd); if(n&&typeof renderAllSoon==="function") renderAllSoon(); } return n; }catch(e){ return 0; } }
 // CHORESTART_END
+// PETCARE_START — 🐾 pet jobs that take turns, and "How?" on a list (Adrienne 2026-12-28, from setting up her own dog's grooming: "[our dog] has
+// hair that mats and stuff really bad … I don't know if that means the kids need to brush her or we need to give her a bath every so often";
+// "if there's any issues, that would make it easier for another family or whatever, then let's use this as an opportunity to make the app
+// better as well"). The screens are house.js PETCARE_UI. What this part holds:
+//  • A pet job that takes turns is a SHARED pet job: a chore like any house chore (area cleaning, its pet's tag kept), so the day's plan
+//    already does everything it needs: the turns, each person's minutes, a move to someone else who can when one is full. It stays on the pet's
+//    own page by its tag. Turning turns on for a pet job that was one person's writes shareOn = tomorrow; pcRun makes it shared before that
+//    day's plan is laid, so today's list never changes under a child.
+//  • A turn can move on "each time it is done" (the wheel's period "done", HouseEng cardOn): with a job one week in 6 and four people, turns by
+//    the calendar only ever reached two of them.
+//  • how = how to do the job, for whoever does it: a small "How?" on the child's, Mom's and Dad's lists. The Note stays what it was.
+// Writes: household/jobs/<id>/{area,level,shareOn} only, through _hhWrite() (?dryrun=1 writes nothing).
+function pcShares(j){ return !!j&&j.area==="animals"&&j.status!=="retired"&&typeof csIso==="function"&&csIso(j.shareOn); }
+function pcRun(){ try{ if(!_hhWrite()) return 0; const J=hhJobs(), t=_todayStr(), upd={}; let n=0;
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!pcShares(j)||j.shareOn>t) return; const P="household/jobs/"+id+"/"; j.area="cleaning"; j.level=1; delete j.shareOn; upd[P+"area"]="cleaning"; upd[P+"level"]=1; upd[P+"shareOn"]=null; n++; });
+  if(n){ householdOnValue(householdData); db.ref().update(upd); if(typeof renderAllSoon==="function") renderAllSoon(); } return n; }catch(e){ return 0; } }
+// A weekday chore that runs one week in 5 or more: its own words on Mom's and Dad's lists ("" = as before).
+function pcCadTxt(id){ const j=id&&hhJobs()[id], n=j&&j.cycW?parseInt(j.cycN,10)||4:0; return n>4?"Every "+n+" weeks":""; }
+// "How?" on a row: opens in place, saves nothing and never ticks the row. id = the chore's id in the table.
+function pcHowTag(id){ const j=id&&hhJobs()[id], t=String((j&&j.how)||"").trim(); if(!t) return "";
+  return ' <details onclick="event.stopPropagation()" style="display:inline-block;vertical-align:middle;text-decoration:none;max-width:100%"><summary style="list-style:none;cursor:pointer;display:inline-block;padding:3px 9px;border-radius:12px;border:1.5px solid #0e7490;color:#0e7490;background:#fff;font-size:11px;font-weight:800">How?</summary><div style="white-space:pre-line;font-size:13px;font-weight:600;line-height:1.45;color:#334155;background:#f0fdfa;border-radius:9px;padding:8px 10px;margin-top:5px">'+esc(t)+'</div></details>'; }
+function pcHowOf(st){ return st?pcHowTag(st.house||st._hh):""; }
+// ＋ Add: "Take turns" picked → a shared job from the start, and what she wrote for "How to do it".
+function pcAddTo(job){ const e=(hhAdd.start!==undefined&&typeof document!=="undefined"&&document.getElementById)?document.getElementById("hh-add-how"):null, h=String((e&&e.value)||hhAdd.how||"").trim().slice(0,600); if(h&&job.cad!=="once"&&job.layer!=="project") job.how=h;
+  if(hhAdd.turns&&job.can&&job.can.length>1&&job.cad!=="once"&&job.cad!=="asneeded"&&job.layer!=="project"&&job.area==="animals"){ job.area="cleaning"; job.level=1; } return job; }
+// PETCARE_END
 // HOUSEOVER_START — 🙌 ×2 a house chore the day's plan could give to nobody goes to THAT DAY's Up for Grabs at double stars, only
 // for the kids who can do it; not grabbed → first in line tomorrow (Household by room, step 6b of DESIGN_household_rooms_2026-11-15
 // §1 rule 5, §4.3 step 4, §4.4, §4.7, §5; her "Yes, start 6b" 2026-11-18). Only with the plan ON and today's plan stored (hdLive): off,

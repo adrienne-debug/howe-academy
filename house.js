@@ -538,9 +538,9 @@ function hhRoomsPageHTML(){ if(!_hfD) return hfDraw(hhRoomsPageHTML);   // HOUSE
 let hcId="", hcScr=0, hcRm={};   // open card ("__add" = the Add draft) · its scroll · "<room>|rules" / "<room>|checks" unfolded
 function hcMom(){ return typeof momHere!=="function"||momHere(); }
 function hcOpen(id){ if(!hcMom()||!hhJobs()[id]) return; hcId=id; hcScr=0; hhGive=""; hhPick=""; hhRender(); }
-function hcAdd(room){ if(!hcMom()) return; /*ANIM*/delete hhAdd.animal; /*ANIM_*/if(room&&hhRoomList().some(function(r){ return r[0]===room; })) hhAdd.room=room; hcId="__add"; hcScr=0; hhGive=""; /*ADDND*/hcAddN=0;/*ADDND_*/ hhAdd.start="today"; hhAdd.startDay=""; hhAdd.startAfter=""; hhRender(); }   // CHORESTART: each new chore starts today unless she says
-function hcClose(){ hcId=""; hhGive=""; /*ADDND*/hcAddN=0;/*ADDND_*/ delete hhAdd.start; hhRender(); }
-function hcAddSave(){ /*ADDND*/const _n=hcAddNOn()?hcAddN:0;/*ADDND_*/ const id=(hhAdd.who==="grab"&&typeof hgAddSave==="function")?hgAddSave():hhAddSave(); if(id){ /*ADDND*/if(_n) hhEditSet(id,"cad",_n+"d"); hcAddN=0;/*ADDND_*/ hcId=""; delete hhAdd.start; hhRender(); } return id; }
+function hcAdd(room){ if(!hcMom()) return; /*ANIM*/delete hhAdd.animal; /*ANIM_*/if(room&&hhRoomList().some(function(r){ return r[0]===room; })) hhAdd.room=room; hcId="__add"; hcScr=0; hhGive=""; /*ADDND*/hcAddN=0;/*ADDND_*/ hhAdd.start="today"; hhAdd.startDay=""; hhAdd.startAfter=""; hhAdd.how=""; hhAdd.turns=false; hhRender(); }   // CHORESTART: each new chore starts today unless she says
+function hcClose(){ hcId=""; hhGive=""; /*ADDND*/hcAddN=0;/*ADDND_*/ delete hhAdd.start; delete hhAdd.how; delete hhAdd.turns; hhRender(); }
+function hcAddSave(){ /*ADDND*/const _n=hcAddNOn()?hcAddN:0;/*ADDND_*/ const id=(hhAdd.who==="grab"&&typeof hgAddSave==="function")?hgAddSave():hhAddSave(); if(id){ /*ADDND*/if(_n) hhEditSet(id,"cad",_n+"d"); hcAddN=0;/*ADDND_*/ if(hhAdd.turns&&typeof pcAddTurns==="function") pcAddTurns(id); hcId=""; delete hhAdd.start; delete hhAdd.how; delete hhAdd.turns; hhRender(); } return id; }
 // ADDND_START — "Every N days" on ＋ Add a chore. Andrew's words 2026-12-16: "＋ Add a chore has no "Every N days" choice. add" (his pick
 //   from the list of things that could not be set; until now: save it Daily, open it again, change it). The card's "How often" row
 //   gets an "Every N days" chip; picked, a number box shows under it (starts at 3; 1–99, as on ✎ Edit). Save is the card's own Save
@@ -637,13 +637,14 @@ function hcCardHTML(){
   if(!add&&typeof csW==="function"&&csW(j)) h+=csTopHTML(id); else   // CHORESTART: waiting for another job
   /*CPAUSE*/if(!add&&typeof chpTopHTML==="function") h+=chpTopHTML(id);/*CPAUSE_*/
   h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl(id,"emoji")+hcCtl(id,"label")+hcCtl(id,"pts")+'</div>'+hcCtl(id,"emojis");
+  if(typeof pcTagged==="function"&&pcTagged(j)&&!hcRm["pet|more"]) h+='<div style="margin-top:8px;font-size:12px;font-weight:700;color:#A0622D">'+pcTagTxt(j)+' <button onclick="hcFold(\'pet|more\')" style="border:none;background:none;padding:4px 6px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;text-decoration:underline">Room, area, level</button></div>'; else   // PETCARE: a pet's job needs none of the three
   h+=lbl('Room',hcCtl(id,"room"))+lbl(add?'Area — this decides the gate':'Area',hcCtl(id,"area"))+lbl('Level',hcCtl(id,"level"))+((!add&&typeof hgLvNote==="function")?hgLvNote(id):'');   // HOUSEGRABLV_UI
   h+=sec(2,'When')+lbl('How often',hcCtl(id,"when"))+lbl('Days',hcCtl(id,"days"))+lbl('',hcCtl(id,"every"))+((add&&typeof csAddHTML==="function")?csAddHTML():'');   // CHORESTART
   if(add&&hhAdd.kind!=="chore") h+='<div style="font-size:11px;color:var(--muted);margin-top:6px">'+(hhAdd.kind==="once"?'Due every day until it is checked one time, then it leaves the list. It waits in ☑️ Once until you send it.':'Never due on its own. Lives on 🧰 Projects with a target, a plan, steps and a work log.')+'</div>';
   h+=lbl((typeof csCycN==="function"&&csCycN(j))?'Every few weeks':'Week of 4',hcCtl(id,"cycle"))+lbl('Starts',hcCtl(id,"from"))+lbl('Ends',hcCtl(id,"to"))+lbl('Time of day',hcCtl(id,"slot"))+lbl('Clock time',hcCtl(id,"time"))+lbl('After a meal',hcCtl(id,"meal"))+lbl('Laundry',hcCtl(id,"laundry"));
   if(!add&&kid&&!hcAt(id)) h+='<div style="font-size:11px;color:var(--muted);margin-top:6px">'+(tk?'End date, clock time, meal and week of 4 change while the chore is on '+esc(hhWhoName(j.who))+'’s list.':'End date, clock time, meal and week of 4 are set on Chores &amp; Stars ▸ Lists until Take over.')+'</div>';
   if(!add&&typeof cdrCardHTML==="function") h+=cdrCardHTML(id);   // CARDRULES (slice D): if it is missed
-  h+=sec(3,'Who')+lbl(add?'Usually':'Usually (the owner)',hcCtl(id,"who"))+(add?'':_hhGiveOrRot(id))+lbl(j.who==="grab"?'Who can grab it':'Who else can do it',hcCtl(id,"can"));
+  h+=sec(3,'Who')+lbl(add?'Usually':'Usually (the owner)',hcCtl(id,"who"))+(add?'':_hhGiveOrRot(id))+lbl(j.who==="grab"?'Who can grab it':'Who else can do it',hcCtl(id,"can"))+((add&&typeof pcAddTurnsHTML==="function")?pcAddTurnsHTML():'');   // PETCARE
   if(typeof hgWhoHTML==="function") h+=hgWhoHTML(id);   // HOUSEGRABS_UI: the switch, or the kids see it · ↩ Undo
   if(!add&&j.rot&&!(typeof htOf==="function"&&htOf(id))){ const g=hhRotGroup(j.slot,j.rot).map(function(x){ return hhWhoName(x.kid); }), per=(HH_ROT_PERIODS.find(function(p){ return p[0]===hhRotPeriodOf(j.rot); })||[0,"daily"])[1];
     h+='<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px">🔁 Takes turns'+(g.length>1?' with '+esc(g.filter(function(n){ return n!==hhWhoName(j.who); }).join(', ')):'')+' · '+esc(String(per).toLowerCase())+'<span style="flex:1"></span>'+(typeof htConvBtnId==="function"?htConvBtnId(id):'')+_hhBtn("hcId='';hhGo('rot')",'🔁 Turns',false,'#c2410c')+'</div>'; }
@@ -653,6 +654,7 @@ function hcCardHTML(){
   if(!add){ const st=hhStats(j); let last=st.last, by=j.who==="grab"?"":j.who; if(j.lastDone&&/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone)&&(!last||j.lastDone>last)){ last=j.lastDone; by=j.lastBy||""; }
     h+=sec(5,'History')+'<div style="font-size:12.5px;font-weight:700;margin-top:8px">'+(last?'Last done '+(+last.slice(5,7))+'/'+(+last.slice(8))+(by?' by '+esc(hhWhoName(by)):''):'Not done in the last 8 weeks')+'</div>'
       +'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">'+_hhChip('on time 4 wk '+st.done4+'/'+st.due4+' ('+hhPct(st.done4,st.due4)+')','#f3f4f6','#1f2937')+_hhChip('8 wk '+st.done8+'/'+st.due8+' ('+hhPct(st.done8,st.due8)+')','#f3f4f6','#1f2937')+_hhChip('late '+st.late8,st.late8?'#fef3c7':'#f3f4f6',st.late8?'#92400e':'#64748b')+(st.miss8?_hhChip('missed '+st.miss8,'#fee2e2','#991b1b'):'')+hhNeedChip(j)+'</div>'+(typeof hoHistHTML==="function"?hoHistHTML(id):'')+(typeof ltCardHTML==="function"?ltCardHTML(id):'')+lbl('Note',hcCtl(id,"note")); }   // HOWOFTEN: this chore's line · 📒 LASTTURNS (L7): its last turns, a jump to the ledger
+  if(typeof pcHowHTML==="function"&&j.who!=="grab"&&!(add&&hhAdd.kind!=="chore")) h+=pcHowHTML(id);   // PETCARE: how to do it
   h+=sec(add?4:6,add?'Save':'Actions')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">';
   if(add) h+='<span style="flex:1;font-size:11px;color:var(--muted)">One row in the table; on the list right away under Take over.</span>'+_hhBtn("hcClose()",'Cancel',false,'#94a3b8')+_hhBtn("hcAddSave()",'Save',true,'#2B7A78');
   else if(j.status==="retired") h+=_hhBtn("hhSet('"+id+"','verdict','keep')",'↩ Bring back',false,'#2B7A78')+_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c');
@@ -1411,13 +1413,13 @@ function anGuess(j){ const l=" "+String((j&&j.label)||"").toLowerCase()+" ", A=a
   return byKind.length===1?byKind[0]:""; }
 // Every animal chore (not retired), in list order: by tag, then person, then time of day, then the row's own order.
 function anRows(){ const J=hhJobs(), A=anIds(), P=HH_WHO;
-  return Object.keys(J).filter(function(id){ return anCare(J[id]); }).sort(function(a,b){ const x=J[a], y=J[b], ta=anTagOf(x), tb=anTagOf(y);
+  return Object.keys(J).filter(function(id){ return pcPet(J[id]); }).sort(function(a,b){ const x=J[a], y=J[b], ta=anTagOf(x), tb=anTagOf(y);
     return ((ta?A.indexOf(ta):-1)-(tb?A.indexOf(tb):-1))||(P.indexOf(x.who)-P.indexOf(y.who))||(SL_SLOTS.indexOf(x.slot)-SL_SLOTS.indexOf(y.slot))||((x.order||0)-(y.order||0))||(a<b?-1:1); }); }
 function anOf(aid){ const J=hhJobs(); return anRows().filter(function(id){ return anHas(J[id],aid)&&hhLaneOf(J[id])!=="once"; }); }
 // Today, from the rooms' own 🔴 Now rows (the lists, or today's stored plan), animal rows included: {id: {who, done, late, over}}
 function anToday(){ return anWithAll(function(){ return hwToday({k:"animal"}); }); }
-function anNow(aid,T){ const J=hhJobs(), L=function(c){ return c.late<0?1e4:(c.late||0); };
-  return Object.keys(T).filter(function(id){ return J[id]&&anCare(J[id])&&hhLaneOf(J[id])!=="once"&&anHas(J[id],aid); })
+function anNow(aid,T){ const J=hhJobs(), L=function(c){ return c.late<0?1e4:(c.late||0); };   // PETCARE: chores of any area with the pet's tag
+  return Object.keys(T).filter(function(id){ return J[id]&&pcPet(J[id])&&hhLaneOf(J[id])!=="once"&&anHas(J[id],aid); })
     .sort(function(a,b){ return (+!!T[a].done-+!!T[b].done)||(L(T[b])-L(T[a]))||(SL_SLOTS.indexOf(J[a].slot)-SL_SLOTS.indexOf(J[b].slot))||((J[a].order||0)-(J[b].order||0))||(a<b?-1:1); }); }
 function anDoneChip(ids,T){ return ids.length?'<span style="margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap">'+ids.filter(function(id){ return T[id].done; }).length+' of '+ids.length+' done</span>':''; }
 function anTap(id){ if(typeof hcGoOk==="function"&&hcGoOk(id)) hcGo(id); }
@@ -1427,7 +1429,7 @@ function anMuted(t){ return '<div style="font-size:12px;color:var(--muted);paddi
 // One row of 🔴 Now: ☐/✅, the chore, who has it today, late.
 function anNowRow(id,c){ const j=hhJobs()[id], tap=anTapAttr(id), who=c.over?'didn’t fit anyone':hhWhoName(c.who);
   return '<div'+tap+' style="display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:13px;font-weight:600'+(tap?';cursor:pointer':'')+(c.done?';color:#6b6560':'')+'"><span style="min-width:17px;text-align:center">'+(c.done?'✅':'☐')+'</span><span>'+esc(j.emoji||'')+'</span><span style="flex:1;min-width:90px'+(c.done?';text-decoration:line-through':'')+'">'+esc(j.label||'')+'</span>'
-    +(c.late&&!c.done?_hhChip(c.late<0?'late':c.late+(c.late===1?' day late':' days late'),'#fee2e2','#b91c1c'):'')+'<span style="font-size:11.5px;font-weight:800;color:'+(c.over?'#b45309':hhRmCol(c.who))+';white-space:nowrap">'+esc(who)+'</span>'+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'; }
+    +(c.done?'':typeof hqRowNote==="function"?hqChip(hqRowNote(c,j,{plan:!!(typeof hdLive==="function"&&hdLive(hpToday())),iso:hpToday()})):c.late?_hhChip(c.late<0?'late':c.late+(c.late===1?' day late':' days late'),'#fee2e2','#b91c1c'):'')+'<span style="font-size:11.5px;font-weight:800;color:'+(c.over?'#b45309':hhRmCol(c.who))+';white-space:nowrap">'+esc(who)+'</span>'+(tap?'<span style="color:#94a3b8;font-size:12px">✎</span>':'')+'</div>'; }
 // 📋 Today's slot: each animal's care today, done or not; a tap opens its page.
 function anTodayHTML(){ const T=anToday(), J=hhJobs(), ids=anIds(); let h='';
   ids.forEach(function(aid){ const n=anNow(aid,T); h+=anCard(esc(anName(aid))+anDoneChip(n,T),n.length?n.map(function(id){ return anNowRow(id,T[id]); }).join(''):anMuted('Nothing for '+esc(anList()[aid].name)+' today.'),"anGo('"+aid+"')"); });
@@ -1480,9 +1482,10 @@ function anTagRow(id,mom,ids){ const j=hhJobs()[id], cur=anTagsOf(j), g=cur.leng
 function anAnimalHTML(aid){ const T=anToday(), n=anNow(aid,T), a=anList()[aid];
   let h=anCard('🔴 Now · '+esc(anName(aid))+anDoneChip(n,T),n.length?n.map(function(id){ return anNowRow(id,T[id]); }).join(''):anMuted('Nothing for '+esc(a.name)+' today.'+(anOf(aid).length?'':' Tag its chores on 🐾 All animals.')));
   /*ANDETAIL*/if(typeof anInfoHTML==="function") h+=anInfoHTML(aid);/*ANDETAIL_*/   // 📋 About this animal
+  if(typeof pcCardHTML==="function") h+=pcCardHTML(aid);   // PETCARE: ready-made grooming
   return h+anTodoHTML(aid)/*DUTYANIM*/+((typeof dutyAnimalHTML==="function")?dutyAnimalHTML(aid):'')/*DUTYANIM_*/+anSchedHTML(aid); }   // DUTYANIM (duty.js): this animal's rotating duties
 function anTdIds(aid){ const J=hhJobs(), t=_hhIsoLocal(Date.now()), grp=function(j){ return (j.hold||j.status==="retired")?0:1; };
-  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&j.area==="animals"&&anHas(j,aid)&&(j.status!=="retired"||rtdTicked(j,t)); })
+  return Object.keys(J).filter(function(id){ const j=J[id]; return hhIsOnce(j)&&(j.area==="animals"||hhIsHouse(j))&&anHas(j,aid)&&(j.status!=="retired"||rtdTicked(j,t)); })
     .sort(function(a,b){ const A=J[a], B=J[b]; return (grp(A)-grp(B))||String(A.from||"").localeCompare(String(B.from||""))||((A.ts||0)-(B.ts||0))||(a<b?-1:1); }); }
 function anTodoHTML(aid){ const J=hhJobs(), mom=anMom(), t=_hhIsoLocal(Date.now()), ids=anTdIds(aid), inp='padding:5px 7px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box';
   let h='<div style="'+HP_CARD+'"><div style="display:flex;gap:8px;align-items:center;padding:9px 12px"><span style="font-size:14px;font-weight:800;flex:1">📝 To do <span style="font-size:11px;font-weight:600;color:var(--muted)">one-time things for '+esc(anList()[aid].name)+'</span></span>'+(mom?_hhBtn("anTdToggle('"+aid+"')",anTdOpen[aid]?'Cancel':'＋ To-do',false,'#7c3aed'):'')+'</div>';
@@ -1495,7 +1498,7 @@ function anWkSet(aid){ if(anWkAid!==aid){ anWkAid=aid; anWk=0; anDay=""; } const
 function anWeek(d){ if(!anWkAid) return; anWkSet(anWkAid); const b=hwBounds(); anWk=Math.max(b[0],Math.min(b[1],anWk+d)); anDay=""; if(typeof renderAll==="function") renderAll(); }
 function anDayTap(iso){ anDay=(anDay===iso)?"":String(iso); if(typeof renderAll==="function") renderAll(); }
 function anSchedData(aid){ const J=hhJobs();
-  return anWithAll(function(){ return hwWeekData({k:"animal",id:aid},anWk); }).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&anCare(J[id])&&anHas(J[id],aid)) c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
+  return anWithAll(function(){ return hwWeekData({k:"animal",id:aid},anWk); }).map(function(d){ let c=null; if(d.cells){ c={}; Object.keys(d.cells).forEach(function(id){ if(J[id]&&pcPet(J[id])&&anHas(J[id],aid)) c[id]=d.cells[id]; }); } return {iso:d.iso,cells:c}; }); }
 function anSchedHTML(aid){ anWkSet(aid); const mode=hhEngineMode(), J=hhJobs(), t=hpToday(), b=hwBounds(), D=anSchedData(aid), days=D.map(function(d){ return d.iso; });
   const nb=function(d,txt,dis){ return '<button onclick="anWeek('+d+')"'+(dis?' disabled':'')+' style="padding:1px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:800;cursor:pointer;'+(dis?'opacity:.3':'')+'">'+txt+'</button>'; };
   const tap=function(id){ return (typeof hcGoOk==="function"&&hcGoOk(id))?' onclick="event.stopPropagation();anTap(\''+id+'\')"':''; };
@@ -1535,7 +1538,7 @@ function anChoreAdd(aid){ if(!anMom()||typeof hcAdd!=="function"||typeof hhAdd==
   Object.assign(hhAdd,{label:"",emoji:"",pts:"",area:"animals",kind:"chore",room:"",can:{}}); if(aid) hhAdd.animal=aid; else delete hhAdd.animal;
   anHc=true; anRedraw(); }
 // The card was closed or saved: it is no longer this page's, and the draft forgets the animal and the 🐾 area (Household's next ＋ Add starts plain).
-function anChoreDone(){ anHc=false; if(typeof hhAdd==="undefined") return; delete hhAdd.animal; if(hhAdd.area==="animals") hhAdd.area=""; }
+function anChoreDone(){ anHc=false; if(typeof hhAdd==="undefined") return; delete hhAdd.animal; if(hhAdd.area==="animals") hhAdd.area=""; }   // the shared draft
 // ── the writes, each only on her tap ──
 // ＋ Add an animal: household/animals/<new id> (one set). Returns the id.
 function anAddSave(name,emoji){ if(!anMom()) return null; name=anFormName(name).trim().slice(0,40); emoji=(emoji!==undefined)?emoji:anForm.emoji;
@@ -1562,7 +1565,7 @@ function anRemove(aid){ if(!anMom()||!anTagOk(aid)||anDelId!==aid) return null; 
   anDelId=""; anEditId=""; if(anWho===aid) anWho=""; anRedraw(); return aid; }
 // The tag: household/jobs/<id>/animal = an animal's id ("" = no animal → null). Only an animal chore; nothing when it is already so.
 // This row is for that one animal only, so a row with several also loses its household/jobs/<id>/animals (one multi-path update).
-function anTag(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!anCare(j)) return null; aid=aid?String(aid):"";
+function anTag(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!pcPet(j)) return null; aid=aid?String(aid):"";
   if(aid&&!anTagOk(aid)) return null; const was=j.animal===undefined?"":String(j.animal), many=j.animals!==undefined, P="household/jobs/"+id+"/"; anRetag="";
   if(was===aid&&!many){ anRedraw(); return null; }
   const upd={}; if(was!==aid) upd[P+"animal"]=aid||null; if(many) upd[P+"animals"]=null;
@@ -1572,7 +1575,7 @@ function anTag(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!anCa
 // One chip on an open row (2026-12-08, several animals): adds this animal (the row's first → household/jobs/<id>/animal, as a tag
 // always was; one more → household/jobs/<id>/animals/<aid> = true) or takes it off (whichever of the two holds it → null). The row
 // stays open for the next chip. One targeted update; nothing on any list moves (the tag is only which animal pages show it).
-function anTagFlip(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!anCare(j)) return null; aid=aid?String(aid):"";
+function anTagFlip(id,aid){ if(!anMom()) return null; const j=hhJobs()[id]; if(!pcPet(j)) return null; aid=aid?String(aid):"";
   if(!anTagOk(aid)) return null; const P="household/jobs/"+id+"/", upd={}, M=(j.animals&&typeof j.animals==="object")?j.animals:null;
   if(anHas(j,aid)){ if(String(j.animal||"")===aid){ upd[P+"animal"]=null; delete j.animal; } if(M&&M[aid]!==undefined){ upd[P+"animals/"+aid]=null; delete M[aid]; if(!Object.keys(M).length) delete j.animals; } }
   else if(!anTagsOf(j).length){ upd[P+"animal"]=aid; j.animal=aid; }
@@ -1635,6 +1638,114 @@ function anInfoHTML(aid){ const a=anList()[aid]; if(!a) return ''; const I=anInf
   if(!rows&&!mom) return '';
   return anCard('📋 About '+esc(a.name),(rows||anMuted('Nothing written down yet: birthday, kind, food, vet, notes.'))+(mom?'<div style="padding:8px 0 2px">'+_hhBtn("anInfoOpen('"+aid+"')",rows?'✎ Edit':'＋ Add details',false,'#A0622D')+'</div>':'')); }
 // ANDETAIL_END
+// PETCARE_UI_START — ✨ Ready-made grooming on a dog's or a cat's page, turns for pet jobs, how to do it (index.html PETCARE; Adrienne
+// 2026-12-28: "we need a routine for her to make sure that our hair is done"; "that would make it easier for another family"). Mom only.
+// The pet's page ▸ ✨ Grooming ▸ the coat → brush, bath and haircut with days, minutes, who takes turns and the how-to filled in; every line
+// can be changed or switched off, and nothing is saved before Save: ONE update of the new chores and their turns, from tomorrow (or the
+// picked day), so nobody's list changes today. A job the pet already has is left alone and said. The coat is kept on the pet
+// (household/animals/<id>/coat), so it is not asked again. Where the starting numbers come from (read 2026-12-28): VCA Animal Hospitals
+// "Grooming and Coat Care for Your Dog" (long, silky or curly coats need daily brushing; a bath about every 6 to 8 weeks for a coat that does
+// not shed; clippers, never scissors, near a mat; leave about an inch), ASPCA dog and cat grooming tips (short coats brushed once a week; a bath at least every
+// three months; cats one or two brushings a week, long-haired every few days; nails every 10 days to 2 weeks), the AKC's standard poodle page (a trim every 4
+// to 8 weeks) and PetMD on mats (brush before the bath, dry all the way). Starting points, said so on the page; health goes to the vet.
+let pcG=null;   // the open sheet: {aid, coat, rows:[{k, on, cad, n, day, mins, pts, P:[who…], start, first}]}
+const PC_COATS={dog:[["short","Short and smooth"],["thick","Thick, sheds a lot"],["long","Long or curly, mats easily"]],cat:[["short","Short"],["long","Long"]]};
+const PC_KIND={"🐕":"dog","🐈":"cat"};
+const PC_DAYS=[["daily","Every day"],["wk:0,2,4","3 days a week"],["wk:2,5","2 days a week"],["wk:5","Once a week"]];
+const PC_WEEKS=[2,3,4,5,6,8,10,12];
+const PC_JOBS={
+  brush:{emoji:"",label:function(n){ return "Brush "+n; },words:/\bbrush/i,no:/teeth|tooth/i,mins:10,pts:5,
+    how:{dog:"Brush a small patch at a time, from the skin out.\nCheck behind the ears, under the legs and the tail, where knots hide.\nIf you find a tight knot, stop and tell a grown-up. Never cut it with scissors.",cat:"Brush gently, the way the fur grows.\nKeep it short, and stop if the cat walks off.\nIf you find a tight knot, tell a grown-up. Never cut it with scissors."}},
+  bath:{emoji:"🛁",label:function(n){ return "Give "+n+" a bath"; },words:/\bbath|\bwash|shampoo/i,no:/bathroom/i,mins:25,pts:15,
+    how:{dog:"Brush out the knots first. Water makes them tighter.\nUse lukewarm water and dog shampoo. Keep both out of the eyes and ears.\nRinse until the water runs clear, then dry all the way to the skin."}},
+  hair:{emoji:"✂️",label:function(n){ return "Cut "+n+"’s hair"; },words:/hair|\btrim|clip|groom/i,no:/nail|claw|brush/i,mins:30,pts:0,
+    how:{dog:"Brush first. Use clippers, and leave about an inch of hair.\nNever use scissors near a knot.\nA tight or sore mat is a job for the groomer or the vet."}},
+  nails:{emoji:"🐾",label:function(n){ return "Trim "+n+"’s nails"; },words:/nail|claw/i,no:/^$/,mins:5,pts:0,
+    how:{cat:"Trim only the clear tip.\nStop well before the pink part.\nA few nails at a time is fine."}}};
+// coat → [job, how often]: "daily" / wk: days, or a number of weeks
+const PC_SET={dog:{short:[["brush","wk:5"],["bath",12]],thick:[["brush","wk:2,5"],["bath",12]],long:[["brush","daily"],["bath",6],["hair",6]]},cat:{short:[["brush","wk:2,5"],["nails",2]],long:[["brush","wk:0,2,4"],["nails",2]]}};
+function pcPet(j){ return typeof anCare==="function"&&(anCare(j)||(!!j&&j.status!=="retired"&&hhIsHouse(j)&&!!anTagOf(j))); }   // any chore with a pet's tag, and every animal chore
+function pcTagged(j){ return !!j&&typeof anTagOk==="function"&&(j===hhAdd?!!j.animal&&anTagOk(j.animal):!!anTagOf(j)); }
+function pcTagTxt(j){ return 'For '+esc((j===hhAdd?[String(j.animal)]:anTagsOf(j)).map(anName).join(', ')); }
+// ── minutes ──
+// One person's own pet jobs today (not in the plan's minutes): on their list, and theirs only.
+function pcMins(who){ try{ const J=hhJobs(), r=(typeof hdLive==="function")?hdLive(hpToday()):null, seen={}; let n=0;
+  hpRoutineNow(who).forEach(function(x){ if(x.id&&anCare(J[x.id])&&!seen[x.id]&&hhLaneOf(J[x.id])!=="once"){ seen[x.id]=1; n+=hhMinutesOf(J[x.id]); } });
+  Object.keys((r&&r.plan)||{}).forEach(function(id){ const p=r.plan[id]; if(p&&p.own&&p.who===who&&anCare(J[id])&&!seen[id]){ seen[id]=1; n+=p.mins||0; } }); return n; }catch(e){ return 0; } }
+function pcMinsTxt(who,used,lim){ const n=pcMins(who), over=used+n-lim; return n?' + '+n+' min pets'+(over>0&&lim>0?' <b style="color:#b91c1c">'+over+' over</b>':''):''; }
+// A usual day: the middle of the next two weeks the plan works out, and that person's own pet jobs.
+function pcLoad(who){ const P=hpPeople()[who]||{}, lim=+P.school||0; let u=0; try{ const L=hpRun().slice(1,15).filter(function(p){ return _hhDow(p.iso)<5; }).map(function(p){ return p.used[who]||0; }).sort(function(a,b){ return a-b; }); u=L.length?L[Math.floor(L.length/2)]:0; }catch(e){}
+  return {lim:lim,used:u+pcMins(who)}; }
+// ── turns for a pet job ──
+function pcShare(id){ const j=hhJobs()[id]; if(!htMom()||!j||j.area!=="animals"||pcShares(j)) return; j.shareOn=htTmr(); if(_hhWrite()) db.ref("household/jobs/"+id+"/shareOn").set(j.shareOn); }
+function pcUnshare(id){ const j=hhJobs()[id]; if(!htMom()||!pcShares(j)) return; delete j.shareOn; if(_hhWrite()) db.ref("household/jobs/"+id+"/shareOn").remove(); }
+function pcAddTurnsSet(on){ if(!hcMom()) return; _hhAddGrab(); hhAdd.turns=!!on; hhRender(); }
+function pcAddTurnsHTML(){ if(hhAdd.kind!=="chore"||hhAdd.who==="grab"||hhAdd.cad==="asneeded"||!htTk()) return ''; const n=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==hhAdd.who; }).length; if(!n) return '';
+  return '<div class="ce-sheet-lbl" style="margin:10px 0 4px">Turns</div><div style="display:flex;gap:4px;flex-wrap:wrap">'+_hcChip(!hhAdd.turns,"Only when needed","pcAddTurnsSet(0)")+_hcChip(!!hhAdd.turns,"They take turns","pcAddTurnsSet(1)")+'</div>'; }
+function pcAddTurns(id){ const j=hhJobs()[id], P=j?hhCanOf(j):[], ch={}; if(!htCan(j)||P.length<2||htOf(id)) return null; ch[id]=0; return htPut("t_"+id,{people:P,period:"done",chores:ch},"They take turns, from tomorrow"); }
+// ── how to do it ──
+function pcHowSet(id,v){ if(!hcMom()) return null; v=String(v||"").replace(/\r/g,"").trim().slice(0,600); if(!id){ hhAdd.how=v; return v; } const j=hhJobs()[id]; if(!j||String(j.how||"")===v) return null;
+  if(v) j.how=v; else delete j.how; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/how").set(v||null); return v; }
+function pcHowHTML(id){ const v=id?(hhJobs()[id]||{}).how:hhAdd.how; return '<div class="ce-sheet-lbl" style="margin:12px 0 4px">How to do it <span style="font-weight:600;text-transform:none;letter-spacing:0">· a “How?” on their list opens it</span></div><textarea class="ce-sheet-input"'+(id?'':' id="hh-add-how"')+' rows="2" maxlength="600" placeholder="The steps, in a few words" onchange="pcHowSet(\''+id+'\',this.value)" style="resize:vertical;min-height:52px">'+esc(v||'')+'</textarea>'; }
+// ── ✨ ready-made grooming ──
+function pcKind(aid){ const a=anList()[aid]||{}; return PC_KIND[a.emoji]||""; }
+function pcHas(aid,k){ const J=hhJobs(), W=PC_JOBS[k]; return anOf(aid).find(function(id){ const l=String(J[id].label||""); return W.words.test(l)&&!W.no.test(l); })||""; }
+function pcNextDay(dow){ const t=hpToday(), n=((dow-_hhDow(t))%7+7)%7; return _hhIsoOf(_hhDayNum(t)+(n||7)); }
+function pcWho(k,mins){ const kids=hpWho().filter(hhIsKid), L={}; kids.forEach(function(w){ L[w]=pcLoad(w); }); if(k==="hair"||k==="nails") return ["mom"];
+  const W=hpPeople(), wk=k!=="brush"; let P=kids.filter(function(w){ return wk?(+W[w].weekend||0)>=mins:L[w].lim>=L[w].used+mins; }); if(!P.length) P=kids.filter(function(w){ return (wk?(+W[w].weekend||0):L[w].lim)>=mins; });
+  return wk?P.concat(["mom","dad"].filter(function(w){ return !!W[w]; })):(P.length?P:["mom"]); }
+function pcOpen(aid){ if(!anMom()||!pcKind(aid)) return; pcG={aid:aid,coat:"",rows:[]}; const c=(anList()[aid]||{}).coat; if(PC_SET[pcKind(aid)][c]) pcCoat(c); else anRedraw(); }
+function pcClose(){ pcG=null; anRedraw(); }
+function pcCoat(c){ if(!pcG) return; const kd=pcKind(pcG.aid), S=PC_SET[kd][c]; if(!S) return; pcG.coat=c;
+  pcG.rows=S.map(function(x){ const k=x[0], W=PC_JOBS[k], wk=typeof x[1]==="number", mins=(k==="brush"&&c!=="long")?5:W.mins, has=pcHas(pcG.aid,k);
+    return {k:k,on:!has,has:has,cad:wk?"":x[1],n:wk?x[1]:0,day:5,mins:mins,pts:W.pts,P:pcWho(k,mins),start:"day",first:wk?pcNextDay(5):htTmr()}; }); anRedraw(); }
+function pcRow(k){ return pcG&&pcG.rows.find(function(r){ return r.k===k; }); }
+function pcSet(k,f,v){ const r=pcRow(k); if(!r) return;
+  if(f==="on"){ if(!r.has) r.on=!r.on; } else if(f==="cad"&&PC_DAYS.some(function(d){ return d[0]===v; })) r.cad=v; else if(f==="n") r.n=Math.max(1,Math.min(26,parseInt(v,10)||r.n));
+  else if(f==="day"){ r.day=Math.max(0,Math.min(6,parseInt(v,10)||0)); r.first=pcNextDay(r.day); } else if(f==="mins") r.mins=Math.max(1,Math.min(240,parseInt(v,10)||r.mins)); else if(f==="pts") r.pts=Math.max(0,Math.min(500,parseInt(v,10)||0));
+  else if(f==="first"&&csIso(v)){ r.first=v<htTmr()?htTmr():v; if(r.n) r.day=_hhDow(r.first); }
+  else if(f==="start") r.start=v==="after"?"after":"day";
+  else if(f==="who"){ const i=r.P.indexOf(v); if(i>=0){ if(r.P.length>1) r.P.splice(i,1); } else if(hpWho().indexOf(v)>=0) r.P.push(v); }
+  anRedraw(); }
+// Saves the lines that are on: the chores and their turns, one update. Returns {ids, upd}.
+function pcSave(){ if(!pcG||!anMom()||!anTagOk(pcG.aid)||!htTk()) return null; const aid=pcG.aid, a=anList()[aid], kd=pcKind(aid), t=hpToday(), tm=htTmr(), now=Date.now(), upd={}, ids={}, rows=pcG.rows.filter(function(r){ return r.on&&!r.has; });
+  if(!rows.length){ hpTell("Nothing to add"); return null; }
+  const R=(typeof hdLive==="function")?hdLive(t):null, fresh=!!(R&&R.built&&R.built.sig&&typeof hdSig==="function"&&R.built.sig===hdSig());
+  householdData.jobs=householdData.jobs||{}; rows.sort(function(x,y){ return (x.start==="after")-(y.start==="after"); });
+  rows.forEach(function(r,i){ const W=PC_JOBS[r.k], who=r.P[0], kid=hhIsKid(who), id="hh"+now.toString(36)+"g"+i+Math.random().toString(36).slice(2,5), slot=kid?"chores":""; ids[r.k]=id;
+    const j={label:W.label(a.name).slice(0,80),emoji:W.emoji||a.emoji,cad:r.n?"wk:"+r.day:r.cad,slot:slot,pts:kid?r.pts:0,who:who,src:kid?{kind:"new"}:{kind:who==="dad"?"dadChore":"momChore",id:id},source:"Ready-made grooming",area:"cleaning",floor:"",room:"any",level:1,status:"active",verdict:"",note:"",order:_hhNextOrder(who,slot),ts:now,animal:aid,minutes:r.mins,from:r.first,how:W.how[kd]||""};
+    if(!kid&&r.pts&&r.P.some(hhIsKid)) j.pts=r.pts;
+    if(r.n>1){ j.cycW=1; j.cycN=r.n; j.cycStart=_hhIsoOf(_hhDayNum(r.first)-r.day); } if(r.n) j.keep=true;   // a bath or a haircut waits until it is done
+    if(r.P.length>1) j.can=r.P.slice();
+    const hair=ids.hair||pcHas(aid,"hair"); if(r.start==="after"&&r.k!=="hair"&&hair){ delete j.from; j.hold=true; j.pausedAt=t; j.pausedBy="mom"; j.startAfter=hair; }
+    householdData.jobs[id]=j; upd["household/jobs/"+id]=j;
+    if(r.P.length>1){ const V={people:r.P.slice(),period:"done",chores:{}}; V.chores[id]=0; householdData.rotations=Object.assign({},householdData.rotations); householdData.rotations["t_"+id]={v:{}}; householdData.rotations["t_"+id].v[tm]=V; upd["household/rotations/t_"+id+"/v/"+tm]=V; } });
+  if(a.coat!==pcG.coat){ a.coat=pcG.coat; upd["household/animals/"+aid+"/coat"]=pcG.coat; }
+  if(fresh){ R.built=Object.assign({},R.built,{sig:hdSig()}); upd["houseDay/"+t+"/built/sig"]=R.built.sig; }   // nothing of today's changed, so nothing to ask about today
+  householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); pcG=null; hpTell("Saved. "+a.name+"’s grooming starts on their lists by itself."); anRedraw(); return {ids:ids,upd:upd}; }
+function pcFirsts(r){ const n=function(w){ return esc(hhWhoName(w)); }; if(r.start==="after") return 'Starts the day after the haircut is done. If the haircut slips, this waits.'; if(!r.n) return r.P.length>1?'Turns: '+r.P.map(n).join(', then ')+'. It moves on each time it is done.':'';
+  const o=[]; for(let i=0;i<Math.min(4,Math.max(2,r.P.length));i++) o.push(hpDay(_hhIsoOf(_hhDayNum(r.first)+7*r.n*i))+(r.P.length>1?' '+n(r.P[i%r.P.length]):'')); return o.join(' · ')+(r.P.length>1?'. The turn moves on each time it is done.':''); }
+function pcFit(r){ const W=hpPeople(), wk=!!r.n&&r.day>=5, no=r.P.filter(function(w){ return hhIsKid(w)&&(+(wk?W[w].weekend:W[w].school)||0)<r.mins; });
+  return no.length?'<div style="font-size:11.5px;font-weight:700;color:#b45309;margin-top:4px">'+esc(no.map(function(w){ return hhWhoName(w)+' has '+(+(wk?W[w].weekend:W[w].school)||0)+' min a day'; }).join(', '))+', so '+r.mins+' min won’t fit. Someone else gets that turn.</div>':''; }
+function pcCardHTML(aid){ const kd=pcKind(aid); if(!kd||!anMom()||typeof csIso!=="function"||typeof pcRun!=="function"||!htTk()) return ''; const nm=esc(anList()[aid].name);
+  if(!pcG||pcG.aid!==aid){ const c0=(anList()[aid]||{}).coat; if(PC_SET[kd][c0]&&PC_SET[kd][c0].every(function(x){ return !!pcHas(aid,x[0]); })) return '';   // all of it is set up
+    const any=["brush","bath","hair","nails"].some(function(k){ return pcHas(aid,k); });
+    return anCard('✨ Grooming',(any?'':anMuted('No grooming set up yet for '+nm+'.'))+'<div style="padding:6px 0 2px">'+_hhBtn("pcOpen('"+aid+"')",any?'✨ Add ready-made grooming':'✨ Set it up for me',!any,'#A0622D')+'</div>'); }
+  let h='<div style="font-size:12px;font-weight:800;color:#64748b;padding:4px 0">'+nm+'’s coat</div><div style="display:flex;gap:5px;flex-wrap:wrap">'+PC_COATS[kd].map(function(c){ return _hcChip(pcG.coat===c[0],c[1],"pcCoat('"+c[0]+"')"); }).join('')+'</div>';
+  if(pcG.coat){ pcG.rows.forEach(function(r){ const W=PC_JOBS[r.k], k=r.k, inp=' onchange="pcSet(\''+k+'\',\'';
+      const sel=function(f,O,cur){ return '<select'+inp+f+'\',this.value)" style="padding:5px 6px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">'+O.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>'; };
+      const num=function(f,v,w){ return '<input type="number"'+inp+f+'\',this.value)" value="'+v+'" min="0" style="width:'+w+'px;padding:5px 6px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif;box-sizing:border-box">'; };
+      h+='<div style="border-top:1px solid #f3f4f6;margin-top:9px;padding-top:9px"><div style="display:flex;gap:8px;align-items:center"><button onclick="pcSet(\''+k+'\',\'on\')" aria-pressed="'+!!r.on+'" style="width:24px;height:24px;border-radius:7px;border:2px solid '+(r.on?'#16a34a':'#cbd5e1')+';background:'+(r.on?'#16a34a':'#fff')+';color:#fff;font-weight:800;padding:0;cursor:pointer">'+(r.on?'✓':'')+'</button><span style="flex:1;font-size:13.5px;font-weight:800'+(r.on?'':';color:#6b6560')+'">'+(W.emoji||anList()[aid].emoji)+' '+esc(W.label(anList()[aid].name))+'</span></div>';
+      if(r.has) h+='<div style="font-size:12px;color:var(--muted);padding:3px 0 0 32px">Already set up: “'+esc(hhJobs()[r.has].label)+'”. It stays as it is.</div>';
+      else if(r.on){ const opts=PC_WEEKS.map(function(n){ return [n,"Every "+n+" weeks"]; }); if(r.n&&PC_WEEKS.indexOf(r.n)<0) opts.push([r.n,"Every "+r.n+" weeks"]);
+        h+='<div style="padding:6px 0 0 32px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px">'+(r.n?sel("n",opts,r.n)+sel("day",CAD_DAYL.map(function(d,i){ return [i,d]; }),r.day):sel("cad",PC_DAYS,r.cad))+num("mins",r.mins,58)+' min'+(r.P.some(hhIsKid)?num("pts",r.pts,54)+' ⭐':'')+'</div>'
+          +'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">'+hpWho().map(function(w){ const on=r.P.indexOf(w), L=hhIsKid(w)?pcLoad(w):null; return _hcChip(on>=0,(on>=0&&r.P.length>1?(on+1)+'. ':'')+esc(hhWhoName(w))+(L?' <span style="font-size:10px;font-weight:600">'+L.used+' of '+L.lim+' min</span>':''),"pcSet('"+k+"','who','"+w+"')"); }).join('')+'</div>'
+          +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12.5px">Starts '+((k!=="hair"&&(pcHas(aid,"hair")||(pcRow("hair")||{}).on))?sel("start",[["day","on a day"],["after","after the haircut"]],r.start):'')+(r.start==="after"?'':'<input type="date"'+inp+'first\',this.value)" value="'+r.first+'" min="'+htTmr()+'" style="padding:4px 6px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12.5px;font-family:\'DM Sans\',sans-serif">')+'</div>'
+          +(pcFirsts(r)?'<div style="font-size:11.5px;color:var(--muted);margin-top:5px">'+pcFirsts(r)+'</div>':'')+pcFit(r)+'</div>'; }
+      h+='</div>'; });
+    h+='<div style="font-size:11.5px;color:#475569;background:#f8fafc;border-radius:9px;padding:8px 10px;margin-top:10px">These are starting points for a healthy pet. For sore skin, a strong smell or tight mats, ask your vet or groomer.</div>'; }
+  return anCard('✨ Grooming',h+'<div style="display:flex;gap:6px;padding:10px 0 2px">'+(pcG.coat?_hhBtn("pcSave()",'Save',true,'#A0622D'):'')+_hhBtn("pcClose()",'Cancel',false,'#94a3b8')+'</div>'); }
+// PETCARE_UI_END
 // HOWOFTEN_START — 📊 How often: her record of how often each chore really gets done (DESIGN_missed_chores_2026-11-19 §7 and §10 row
 // A; her words 2026-11-19: "There needs to be a record of like how often things are being completed for the mom. But I mean, the idea
 // isn't to have every single thing completed"; her "Yes, start it" 2026-11-19). ONE card with the 📅 Schedule card's chips (Everything ·
@@ -2129,7 +2240,7 @@ function htOf(id){ const R=htAll(); let out=null; Object.keys(R).sort().some(fun
 function htConvKey(tag){ const R=htAll(); return Object.keys(R).sort().find(function(k){ const c=R[k]&&R[k].conv; return !!(c&&tag&&c.rot===tag); })||""; }
 function _hhRotDone(tag){ return !!htConvKey(tag); }   // HH_ROTATE leaves a switched rotation alone
 // A house chore that can take turns on the card: not an old rotation row, not Up for Grabs, a one-time job or a project.
-function htCan(j){ return !!j&&j.who!=="grab"&&hhIsHouse(j)&&!j.rot&&!j.free&&j.cad!=="once"&&j.layer!=="project"&&j.status!=="retired"; }
+function htCan(j){ return !!j&&j.who!=="grab"&&(hhIsHouse(j)||j.area==="animals")&&!j.rot&&!j.free&&j.cad!=="once"&&j.layer!=="project"&&j.status!=="retired"; }
 // ── the wheel: one path, from tomorrow ──
 function htPut(key,V,msg){
   if(!htMom()||!htTk()) return null; const t=htTmr(), W=htCopy(V);
@@ -2141,10 +2252,12 @@ function htOn(id){ const j=hhJobs()[id]; if(!htMom()||!htTk()||!htCan(j)||htOf(i
   const L=htLast("t_"+id); if(L&&L.V.chores&&Object.keys(L.V.chores).length&&!(htAll()["t_"+id]||{}).conv) return htJoin(id,"t_"+id);   // its own wheel still turns other chores: back into it
   let P=hhCanOf(j).filter(hhIsKid); /*TURNGU*/if(P.length<2) P=htAnyone(j);/*TURNGU_*/ if(P.length<2){ htToast("Tick at least two people under “Who else can do it” first"); return null; }
   const t=htTmr(), step=htEveryN(j.cad)?(+j.doneN||0):HouseEng.hop("daily",_hhDayNum(t)), at=Math.max(0,P.indexOf(j.who)), ch={}; ch[id]=(((at-step)%P.length)+P.length)%P.length;
+  if(typeof pcShare==="function") pcShare(id);   // PETCARE: a pet job takes turns too
+  if(j.cycW||j.animal){ ch[id]=((at-(+j.doneN||0))%P.length+P.length)%P.length; return htPut("t_"+id,{people:P,period:"done",chores:ch},"Turns start tomorrow"); }   // PETCARE: the turn moves on each time it is done
   return htPut("t_"+id,{people:P,period:"daily",chores:ch},"Turns start tomorrow"); }
-function htOff(id){ const w=htOf(id); if(!htMom()||!htTk()||!w||w.conv) return null; const V=htCopy(w.V); delete V.chores[id]; if(!Object.keys(V.chores).length) delete V.chores; return htPut(w.key,V,"Turns stop tomorrow"); }
+function htOff(id){ const w=htOf(id); if(!htMom()||!htTk()||!w||w.conv) return null; if(typeof pcUnshare==="function") pcUnshare(id); const V=htCopy(w.V); delete V.chores[id]; if(!Object.keys(V.chores).length) delete V.chores; return htPut(w.key,V,"Turns stop tomorrow"); }
 function htJoin(id,key){ const j=hhJobs()[id], L=htLast(key); if(!htMom()||!htTk()||!htCan(j)||htOf(id)||!L||(htAll()[key]||{}).conv) return null;
-  const V=htCopy(L.V), s=htFreeSeat(V); if(s<0){ htToast("Everyone in that turn already has a chore — add someone to it first"); return null; } V.chores=V.chores||{}; V.chores[id]=s; return htPut(key,V,"Turns together from tomorrow"); }
+  const V=htCopy(L.V), s=htFreeSeat(V); if(s<0){ htToast("Everyone in that turn already has a chore — add someone to it first"); return null; } V.chores=V.chores||{}; V.chores[id]=s; if(typeof pcShare==="function") pcShare(id); return htPut(key,V,"Turns together from tomorrow"); }
 function htMove(key,i,dir){ const L=htLast(key); if(!L) return null; const V=htCopy(L.V), k=i+dir; if(i<0||k<0||k>=V.people.length) return null; const x=V.people[i]; V.people[i]=V.people[k]; V.people[k]=x; return htPut(key,V,"New order from tomorrow"); }
 function htOut(key,who){ const L=htLast(key); if(!L) return null; const V=htCopy(L.V), r=V.people.indexOf(who), ch=V.chores||{}, ids=Object.keys(ch); if(r<0) return null;
   if(ids.length>V.people.length-1||V.people.length<2){ htToast("Each chore needs someone — add another person first"); return null; }
@@ -2168,7 +2281,7 @@ function htGrown(w){ return w==="mom"||w==="dad"; }
 function htAnyone(j){ return hhCanOf(j).filter(function(w){ return hhIsKid(w)||htGrown(w); }); }
 // TURNGU_END
 function htIn(key,who){ const L=htLast(key); if(!L||htInOk(key,L.V).indexOf(who)<0) return null; const V=htCopy(L.V); V.people.push(who); return htPut(key,V,hhWhoName(who)+" joins the turn from tomorrow"); }
-function htCycle(key,p){ const L=htLast(key); if(!L||!HH_ROT_PERIODS.some(function(x){ return x[0]===p; })) return null; const V=htCopy(L.V); if(V.period===p) return null; V.period=p; return htPut(key,V,"New cycle from tomorrow"); }
+function htCycle(key,p){ const L=htLast(key); if(!L||!(HH_ROT_PERIODS.some(function(x){ return x[0]===p; })||(p==="done"&&!(htAll()[key]||{}).conv))) return null; const V=htCopy(L.V); if(V.period===p) return null; V.period=p; return htPut(key,V,"New cycle from tomorrow"); }
 // The grown-up turn: after N kid check-offs, the next time goes to Mom or Dad (whoever is ticked; both → they alternate). One path.
 function htDeep(id,n){ if(!htMom()) return null; const j=hhJobs()[id]; if(!j||!hhIsHouse(j)||j.who==="grab") return null; n=parseInt(n,10); const v=(n>=1&&n<=20)?n:null; if((parseInt(j.deepEvery,10)||null)===v) return null;
   if(v) j.deepEvery=v; else delete j.deepEvery; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/deepEvery").set(v); hhRender(); return v===null?"":v; }
@@ -2221,7 +2334,7 @@ function htHolder(id,iso){ const j=hhJobs()[id]; if(!j||!j.rot||typeof rtTurnsCo
 function htNext(id,w){ const out=[], t=hpToday(), node=htAll()[w.key], j=hhJobs()[id]||{};
   for(let d=0;d<7;d++){ const iso=_hhIsoOf(_hhDayNum(t)+d); let who="";
     if(w.conv) who=htHold(iso)[id]||"";
-    else { const V=HouseEng.verOf(node,iso); if(V&&V.chores&&V.chores[id]!==undefined) who=htEveryN(j.cad)?(d?"":HouseEng.cardTurn(V,id,+j.doneN||0)):HouseEng.cardTurn(V,id,HouseEng.hop(V.period,_hhDayNum(iso))); else who=d?"":j.who; }
+    else { const V=HouseEng.verOf(node,iso); if(V&&V.chores&&V.chores[id]!==undefined) who=(htEveryN(j.cad)||V.period==="done")?(d?"":HouseEng.cardTurn(V,id,+j.doneN||0)):HouseEng.cardTurn(V,id,HouseEng.hop(V.period,_hhDayNum(iso))); else who=d?"":j.who; }
     out.push({iso:iso,who:who}); }
   return out; }
 // ── on the card and in ⚙ Rules (hcCtl's "turns" and "deep": the same control in both places) ──
@@ -2241,7 +2354,7 @@ function htWhoHTML(id){
   const lbl=function(l,x){ return x?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+x+'</div>':''; };
   const note=function(x){ return '<div style="font-size:11px;color:var(--muted);margin-top:4px">'+x+'</div>'; };
   let h='';
-  if(w){ const P=htPeople(w.V), add=htInOk(w.key,w.V), per=HH_ROT_PERIODS.some(function(x){ return x[0]===w.V.period; })?HH_ROT_PERIODS:HH_ROT_PERIODS.concat([[w.V.period,"Every "+parseInt(w.V.period,10)+" days"]]);
+  if(w){ const P=htPeople(w.V), add=htInOk(w.key,w.V), per0=w.conv?HH_ROT_PERIODS:[["done","Each time it’s done"]].concat(HH_ROT_PERIODS), per=per0.some(function(x){ return x[0]===w.V.period; })?per0:per0.concat([[w.V.period,"Every "+parseInt(w.V.period,10)+" days"]]);
     h+=lbl('Takes turns',htCtl(id,"turns"));
     h+=lbl('In the turn, in order',P.map(function(p,i){ return '<span style="display:inline-flex;gap:1px;align-items:center;border:1.5px solid '+hhRmCol(p)+';border-radius:8px;padding:2px 5px;font-size:11.5px;font-weight:800;color:'+hhRmCol(p)+'">'+(i+1)+'. '+esc(hhWhoName(p))+(mom?(i?htMini("htMove('"+w.key+"',"+i+",-1)","◀","Earlier"):"")+(i<P.length-1?htMini("htMove('"+w.key+"',"+i+",1)","▶","Later"):"")+htMini("htOut('"+w.key+"','"+p+"')","✕","Take out of the turn"):"")+'</span>'; }).join(' ')+(mom?add.map(function(k){ return _hcChip(false,'＋ '+esc(hhWhoName(k)),"htIn('"+w.key+"','"+k+"')"); }).join(''):''));
     h+=lbl('Changes',htEveryN(j.cad)?'<span style="font-size:12px">each time it is done</span>':per.map(function(x){ return _hcChip(w.V.period===x[0],esc(x[1]),mom&&w.V.period!==x[0]?"htCycle('"+w.key+"','"+x[0]+"')":""); }).join(''));
@@ -3312,7 +3425,7 @@ function hpOnHTML(who){
   if(mom&&typeof hdAsking==="function"&&hdAsking(t)) h+='<div style="padding:8px 12px;border-top:1px solid #eef2f0;background:#fffbeb"><div style="font-size:12px;font-weight:800;margin-bottom:5px">A chore, a limit or a list changed since today was laid.</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+_hhBtn("hdRelay('"+t+"');hhRender()",'Re-lay today too',true,'#2563eb')+_hhBtn("hdKeep('"+t+"');hhRender()",'Keep today, start tomorrow',false,'#475569')+'</div></div>';
   const ids=Object.keys(r.plan||{}).filter(function(id){ return r.plan[id].who===who&&J[id]; }).sort(function(a,b){ return (r.plan[a].order||0)-(r.plan[b].order||0); });
   const used=ids.reduce(function(a,id){ return a+(/*CAREGRID*/r.plan[id].own?0:/*CAREGRID_*//*HLWAIT*/r.plan[id].link?0:/*HLWAIT_*/r.plan[id].mins||0); },0), lim=(typeof hdLimitOn==="function")?hdLimitOn(who,t):0;
-  h+='<div style="display:flex;gap:8px;align-items:center;padding:6px 12px 4px;font-size:11px;color:var(--muted)">'+hpBar(used,lim)+'<span>'+used+' / '+lim+' min</span></div>';
+  h+='<div style="display:flex;gap:8px;align-items:center;padding:6px 12px 4px;font-size:11px;color:var(--muted)">'+hpBar(used+(typeof pcMins==="function"?pcMins(who):0),lim)+'<span>'+used+' / '+lim+' min'+(typeof pcMinsTxt==="function"?pcMinsTxt(who,used,lim):'')+'</span></div>';   // PETCARE: one person's own pet jobs, beside the limit
   h+=ids.length?ids.map(function(id){ const x=r.plan[id], j=J[id], sk=!!(r.skip&&r.skip[id]), dn=hdDone(t,id);
     return hpRow(id,j.emoji,j.label,(x.why==="deep"?_hhChip('✨ grown-up turn','#ede9fe','#5b21b6'):'')+(typeof hqPlanNote==="function"?hqChip(hqPlanNote(j,x.late,t)):(x.late>0?_hhChip(x.late+' day'+(x.late===1?'':'s')+' late','#fee2e2','#991b1b'):''))+(x.from?_hhChip('from '+hhWhoName(x.from),'#e0f2fe','#075985'):'')+(sk?_hhChip('skipped','#f3f4f6','#6b7280'):'')/*HLWAIT*/+((typeof hlWaitWho==="function"&&hlWaitWho(id,t))?_hhChip('🔗 waits for '+esc(hlWaitWho(id,t)),'#fef3c7','#92400e'):'')/*HLWAIT_*/+/*CAREGRID*/(x.own?_hhChip('Only theirs','#f3f4f6','#475569'):/*CAREGRID_*/_hhChip(x.mins+' min','#f3f4f6','#475569')/*CAREGRID*/)/*CAREGRID_*/
       +(mom&&!dn?'<span onclick="event.stopPropagation()" style="display:flex;gap:4px">'+hpGiveSel(t,id,who)+_hhBtn("hdSkipToggle('"+t+"','"+id+"','"+who+"');hhRender()",sk?'Put back':'✕ Skip',false,'#94a3b8')+'</span>':''),dn); }).join(''):'<div style="padding:3px 12px 6px;font-size:12px;color:var(--muted)">No house chores for them today.</div>';
