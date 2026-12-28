@@ -12,6 +12,7 @@ const LINES = [
   ["  if(n!=null) entry.mins=n; if(hEl.checked) entry.hold=true; if(typeof maEntry===\"function\") maEntry(entry,was); return true; }\n", "  if(n!=null) entry.mins=n; if(hEl.checked) entry.hold=true; return true; }\n"],
   ["was.who||\"family\")===(now.who||\"family\")&&(was.kids||\"\")===(now.kids||\"\")) return false;   // the block itself is", "was.who||\"family\")===(now.who||\"family\")) return false;   // the block itself is"],
   ["    const now=(typeof mlNow===\"function\")?mlNow():null; if(now&&now.away) return false;   // 👩 MOMAWAY\n", "    const now=(typeof mlNow===\"function\")?mlNow():null;\n"],
+  ["  if(ds&&typeof momAwayKid===\"function\"&&momAwayKid(kid,ds).some(function(w){ return startMin>=w[0]&&w[1]-startMin>60; })) return false;   // 👩 MOMAWAY: away for over an hour from the start, so the others don't wait (a shorter wait moves the block)\n", ""],
   ["    '<div class=\"gcal-form-row\"><label>Who</label><select id=\"cal-ev-who\" onchange=\"if(typeof maFormWho===\\'function\\')maFormWho(this.value)\">'+\n", "    '<div class=\"gcal-form-row\"><label>Who</label><select id=\"cal-ev-who\">'+\n"],
   ["  { const _ma=(typeof momAwayNow===\"function\")?momAwayNow():null; if(_ma) return {kid:null,cursorKid:cursorKid,away:true,why:\"Mom is back at \"+fromMin(_ma[1])}; }   // 👩 MOMAWAY\n", ""],
   ["    try{ if(typeof momAwayWins===\"function\"&&typeof routineDateISO===\"function\") momAwayWins(routineDateISO(_todayDay)).forEach(function(w){ _blkIv.push(w); }); }catch(e){}   // 👩 MOMAWAY\n", ""],
