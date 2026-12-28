@@ -13061,6 +13061,7 @@ function momAwayCtx(ctx,iso){ const W=momAwayWins(iso); if(!W.length) return ctx
 // does this card wait for Mom's hours? (needs her, and no helper has it)
 function momAwayWaits(t){ return !!t&&t.mom==="required"&&!t.momPartDone&&!(typeof helperHolds==="function"&&helperHolds(t))&&!(typeof helperGivenWin==="function"&&helperGivenWin(t)); }
 function momAwayHits(t,at,d,W){ if(!W||!W.length||!momAwayWaits(t)) return false; const p=(typeof mlMomSpan==="function")?mlMomSpan(t,at,d):[at,at+d]; return W.some(w=>p[0]<w[1]&&w[0]<p[1]); }
+function momAwayOthers(list,tm,dur){ return list.filter(momAwayWaits).map(x=>(typeof mlMomSpan==="function")?mlMomSpan(x,tm(x.time),dur(x)):[tm(x.time),tm(x.time)+dur(x)]); }
 // the guard's chain, a child's cards in order → the same cards with one Mom's hours would push back put behind the ones that needn't wait
 function momAwayOrder(list,from,W,o){ const q=list.slice(), out=[]; let at=from, g=0; const step=(s,d)=>{ let mv=true,n=0; while(mv&&n++<60){ mv=false; o.busy.forEach(b=>{ if(s<b[1]&&s+d>b[0]){ s=b[1]; mv=true; } }); } return s; };
   while(q.length&&g++<200){ const sk={}; let held=false, i=0;
@@ -119793,6 +119794,7 @@ function seGuardWeek(tasks,o){
         let stacked=false; for(let i=1;i<iv.length;i++) if(iv[i][0]<iv[i-1][1]) stacked=true;
         if(_H.length&&mov.some(t=>_H.some(h=>tm(t.time)<h[1]&&h[0]<tm(t.time)+dur(t)))) stacked=true;   // ⏰ EVHOLD: open work inside a held block is not fine either
         if(_A.length&&mov.some(t=>momAwayHits(t,tm(t.time),dur(t),_A))) stacked=true;   // 👩 MOMAWAY: nor a card that needs Mom while she is out
+        if(_A.length&&!stacked&&mov.some(t=>momAwayWaits(t)&&momAwayHits(t,tm(t.time),dur(t),momAwayOthers(tasks.filter(x=>!skip(x)&&x.who!==kid&&dIx(x)===di),tm,dur)))) stacked=true;   // …and on a day her hours squeeze, nor one laid on another child's turn with her
         const late=mov.some(t=>tm(t.time)+dur(t)>W.end);
         const early=mov.some(t=>tm(t.time)<W.start);   // RELAY_EARLY (2026-11-03): open work laid BEFORE the day's start (⏰ a later start for this date) is not fine either — it re-lays from the start
         // 📓 live 9/24: the 8 PM sweep carried Lincoln's pulled Eggspress back to Thursday's first slot, AHEAD of his

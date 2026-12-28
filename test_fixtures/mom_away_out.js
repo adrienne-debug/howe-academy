@@ -23,7 +23,7 @@ const LINES = [
   ["  const _maW=(dayConfig.dateStr&&typeof momAwayWins===\"function\")?momAwayWins(dayConfig.dateStr).map(function(w){ return {s:w[0],e:w[1]}; }):[];   // 👩 MOMAWAY\n  _maW.forEach(function(w){ fxMomBusy.push(w); });\n", ""],
   ["  if(_maW.length){ _packCtx.momAway=_maW; _packCtx.awInfo=function(it){ const mm=meta[it.id]; return mm?{key:mm.key,last:String((mm.s&&mm.s.rules)||\"\").indexOf(\"last\")>=0}:null; }; }   // 👩 MOMAWAY\n", ""],
   ["      const _A=(o.momHolds&&o.momHolds(day))||[];   // 👩 MOMAWAY\n", ""],
-  ["        if(_A.length&&mov.some(t=>momAwayHits(t,tm(t.time),dur(t),_A))) stacked=true;   // 👩 MOMAWAY: nor a card that needs Mom while she is out\n", ""],
+  ["        if(_A.length&&mov.some(t=>momAwayHits(t,tm(t.time),dur(t),_A))) stacked=true;   // 👩 MOMAWAY: nor a card that needs Mom while she is out\n        if(_A.length&&!stacked&&mov.some(t=>momAwayWaits(t)&&momAwayHits(t,tm(t.time),dur(t),momAwayOthers(tasks.filter(x=>!skip(x)&&x.who!==kid&&dIx(x)===di),tm,dur)))) stacked=true;   // …and on a day her hours squeeze, nor one laid on another child's turn with her\n", ""],
   ["          (_A.length?momAwayOrder(list,S0,_A,{dur:dur,busy:busy,last:isClose}):list).forEach(t=>{ const d=dur(t), _mb=(_A.length&&momAwayWaits(t))?momBusy.concat(_A):momBusy; let B=(t.mom===\"required\")?busy.concat((typeof mlMomStepWins===\"function\")?mlMomStepWins(t,d,_mb):_mb):busy;   /* 👩 MOMPART3 */ const _ln=lan", "          list.forEach(t=>{ const d=dur(t); let B=(t.mom===\"required\")?busy.concat((typeof mlMomStepWins===\"function\")?mlMomStepWins(t,d,momBusy):momBusy):busy;   /* 👩 MOMPART3 */ const _ln=lan"],
   ["    momHolds:day=>{ try{ const ds=iso(day); return (ds&&typeof momAwayWins===\"function\")?momAwayWins(ds):[]; }catch(e){ return []; } },   // 👩 MOMAWAY\n", ""],
   ["      if(o.momHolds) o.momHolds(day).forEach(w=>momBusy.push(w));   // 👩 MOMAWAY\n", ""]
@@ -37,4 +37,4 @@ function out(s) {
   LINES.forEach(l => { if (s.split(l[0]).length !== 2) throw new Error("mom_away_out: not found once: " + l[0].slice(0, 80)); s = s.replace(l[0], () => l[1]); });
   return s;
 }
-module.exports = { out, controlChain: "2026-12-28b" };
+module.exports = { out, controlChain: "2026-12-31a" };
