@@ -17112,8 +17112,8 @@ function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitt
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
     +(cad!=="daily"&&!(_off&&_off.tight)?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+cadLabel(cad)+'</span>':'')
-    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&!_off&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/_crm/*GSKIP*/+((_crm&&!_off&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
-    +(_off?_off.btn:'')+'</div>'+(_off?_off.ask:'');   // DADOFF: "Not today" and its choices (GROWNSKIP's skip is one of them)
+    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&!_off&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/(_off&&_crm?'<span style="display:flex;align-items:center;gap:9px;margin-left:auto">':'')+_crm+(_off?_off.btn:'')/*GSKIP*/+((_crm&&!_off&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
+    +(_off?(_crm?'</span>':'')+'</div>'+_off.ask:'</div>');   // DADOFF: "Not today" and its choices (GROWNSKIP's skip is one of them)
 }
 // 👨 DADMYDAY (her ask 2026-10-09, #93: "dad needs like moms my day"): the SAME 🏡 My day card, fed by whose day it is.
 // mdMine("mom") is exactly what this card always read (momChores + momday stamps + her to-dos + grMdShopHTML);
