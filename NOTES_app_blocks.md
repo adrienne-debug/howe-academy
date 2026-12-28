@@ -3441,6 +3441,29 @@ and its three lines; opted into `control_chain.js`, "2026-12-27u").
   paper for the shared rule cards, a Next Steps Grammar page in the 6th-grade notebook, and a step from Upper Steps on to the
   Language Arts unit.
 
+## LAU78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the go for the 7th–8th grade build (the same way 3rd–4th and 5th–6th were done,
+lower-level gaps too), piece 5 of that day's check: Grammar. Language Arts: Upper Steps goes on, Stages 12–16, on the same
+unit (`la_upper_path`) and the same decks. Test `test_la_upper78.js`; fixture `test_fixtures/la_upper78_out.js` (`out` cuts the
+block from index.html, `nb` the notebooks.js block; control chain "2026-12-28g"). test_la_upper, test_la_next and
+test_first_fill take it out first.
+
+- The block sits right after LAUPPER_END and only pushes onto LAUPPER's own lists (`LAU_STAGES`, `LAU_TERMS`, `LAU_PRACTICE`),
+  then wraps the registry row: `starterVer` 2 and a new `desc`. Guarded by `typeof LAU_STAGES`, so a tree with LAUPPER taken
+  out still loads. Every card of stages 1–11 keeps its name, back, family, stage and order.
+- Stage 12 Simple, compound and complex sentences is the lower-level catch-up. Its three grammar words are Next Steps' own
+  cards (deck `Grammar`, same name and back, Next Steps stage 6): shared credit, never a second card. Its practice sentences
+  are new. 13 Phrases and clauses · 14 The four kinds of sentence · 15 Verb moods (and shifts in mood and voice) · 16 The
+  ellipsis. Standards as remembered (L.7.1a, L.7.1b, L.8.1c, L.8.1d, L.8.2a–b), not from a page opened that day.
+- 123 more cards: 15 grammar words in `Grammar` (12 of them new to every list) and 108 in `Upper Grammar Practice`; per stage
+  19, 30, 19, 36, 19. An ellipsis is typed as three periods; in a card's name each is "․" like every period on this path. A
+  front holds at most about 73 characters after its first words, so it prints on one line of the notebook page.
+- A family that already has the unit gets the stages by ＋ Add the new stages (STARTERUP). No kid's list is written here.
+- Not here: grade starts for 7th and 8th (the 7th–8th grade starts table; suggested stage 9 for both, since stages 9–11 are
+  already 7th–8th work), commas between describing words (L.7.2a), the answer-card line for the practice deck.
+- **notebooks.js NB_LAU78** — see NOTES_notebook_hub_blocks.md § NB_LAU78.
+
 ## NB_VOCABPAGE
 Andrew 2026-12-23 ("are there pages that are different than the drills that help incorporate into the unit like we did on pre-K
 kindergarten?" … "make sure they are age skill appropriate … and research where needed"). notebooks.js only, right after

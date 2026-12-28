@@ -13496,6 +13496,78 @@
     lanLbGuide = function (w) { var g = guide0(w); return ffLanFill(w) ? [g[0], g[1] + " The ✍️ Now you and 📝 Put it to work boxes are your child’s own writing with what these cards teach: any correct sentence counts."] : g; };
   })();
   // FIRSTFILL_END
+  // NB_LAU78_START — 📘 the Upper grammar page reads the 7th–8th grade cards of Language Arts: Upper Steps (Adrienne 2026-12-28,
+  // the go for the 7th–8th grade build: 7th–8th grade notebooks done the same way 3rd–4th and 5th–6th were, with anything
+  // missing at the lower levels built too; her rule 2026-12-18: "Everything that he's learning in his notebook should be tied
+  // to a unit, and the unit should be on … everything should be intertwined"). The stages are index.html LAU78 (12 Simple,
+  // compound and complex sentences · 13 Phrases and clauses · 14 The four kinds of sentence · 15 Verb moods · 16 The
+  // ellipsis). Nothing new is drawn: the same page (NB_LAUPPER, lauWeek and lauBody), the same six shapes of job, the same
+  // rule that a job comes only from a card the child is learning or has learned and that no answer is printed for the child.
+  // This block only adds to that page's own lists: fourteen more kinds of card and their directions (the cards that reuse
+  // "Join the two sentences:" and "Which word fits:" already had a kind), the fifteen new grammar words for the "Grammar
+  // words I am learning" box, and a ✍️ Now you line for each new kind (FIRSTFILL's list, which is why this block sits after
+  // it). So it reaches every notebook that prints the page (the 📚 library notebooks of every band, the 6th-grade notebook
+  // with its answers page) with no other line changed, and a child with none of the new cards prints exactly as before.
+  // An ellipsis is three periods on the card and on the page. No new page, no new name: the page stays "Upper grammar".
+  // One more thing, only for a child who has LEARNED a card of the new kinds: the learned cards take turns from a start that
+  // moves 5 cards a week, which over a 36-week year never reaches past about the 260th card, and the path now has 349. So for
+  // that child the learned practice cards are handed to lauWeek turned by 37 more a week (the start then moves 42 a week and
+  // goes round the whole list in a year). The cards being learned, and every child with only cards of stages 1–11, are untouched.
+  // Test: test_la_upper78.js; fixture test_fixtures/la_upper78_out.js. More: NOTES_notebook_hub_blocks.md § NB_LAU78.
+  if (typeof LAU_KINDS !== "undefined" && typeof LAU_WORDS !== "undefined" && !LAU_KINDS.some(function (K) { return K.k === "four"; })) {
+    LAU_KINDS.push(
+      { k: "kind3", re: /^Simple, compound or complex: (.+)$/, t: "pick", w: 1.7, label: "Is the sentence simple, compound or complex? Circle one.", pick: ["simple", "compound", "complex"] },
+      { k: "phcl", re: /^Phrase or clause: (.+)$/, t: "pick", w: 1.1, label: "Is it a phrase or a clause? Circle one.", pick: ["phrase", "clause"] },
+      { k: "phjob", re: /^Adjective or adverb phrase: (.+)$/, t: "pick", w: 1.7, label: "Look at the phrase in ( ). Does it do the job of an adjective or an adverb? Circle one.", pick: ["adjective phrase", "adverb phrase"] },
+      { k: "cljob", re: /^Which kind of clause: (.+)$/, t: "pick", w: 2.2, label: "Look at the clause in ( ). Which kind of clause is it? Circle one.", pick: ["adjective clause", "adverb clause", "noun clause"] },
+      { k: "advcl", re: /^Find the adverb clause: (.+)$/, t: "find", w: 1.1, label: "Underline the adverb clause." },
+      { k: "four", re: /^Which of the four kinds of sentence: (.+)$/, t: "pick", w: 2.2, label: "Which of the four kinds of sentence is it? Circle one.", pick: ["simple", "compound", "complex", "compound-complex"] },
+      { k: "join3", re: /^Join the three sentences: (.+) \(([^()]+)\)$/, t: "join", w: 3.3, label: "Join the three sentences into one. Use the words in the oval." },
+      { k: "mood", re: /^Which verb mood: (.+)$/, t: "pick", w: 2.2, label: "Which mood is the verb in? Circle one.", pick: ["indicative", "imperative", "interrogative", "conditional", "subjunctive"] },
+      { k: "moodshift", re: /^Same mood or a shift: (.+)$/, t: "pick", w: 1.7, label: "Does the sentence keep the same mood, or does it shift? Circle one.", pick: ["same mood", "a shift"] },
+      { k: "voiceshift", re: /^Same voice or a shift: (.+)$/, t: "pick", w: 1.7, label: "Does the sentence keep the same voice, or does it shift? Circle one.", pick: ["same voice", "a shift"] },
+      { k: "fixshift", re: /^Fix the shift: (.+)$/, t: "line", w: 2.2, label: "The sentence shifts its mood or its voice partway through. Write it so it stays the same." },
+      { k: "elli", re: /^Pause or words left out: (.+)$/, t: "pick", w: 2.2, label: "What does the ellipsis ( ... ) show? Circle one.", pick: ["a pause", "words left out"] },
+      { k: "ellipause", re: /^Put an ellipsis at the pause: (.+)$/, t: "line", w: 2.2, label: "Write the sentence with an ellipsis ( ... ) in place of the word in ( )." },
+      { k: "ellicut", re: /^Leave out the words in parentheses: (.+)$/, t: "line", w: 3.3, label: "You are quoting this sentence and want it shorter. Write it with an ellipsis ( ... ) in place of the words in ( )." }
+    );
+    var LAU78_FROM = LAU_KINDS.length - 14, lau78Week0 = lauWeek;
+    lauWeek = function (ctx, wn) {
+      var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : null, at = [], has = false;
+      if (items) items.forEach(function (it, i) {
+        if (!it || String(it.subject || "").trim() !== LAU_CAT || it.status === "introduction") return;
+        var j = lauJob(it); if (!j) return;
+        at.push(i); if (j.ki >= LAU78_FROM) has = true;
+      });
+      if (!has || at.length < 2) return lau78Week0(ctx, wn);
+      var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = (n * 37) % at.length, turned = items.slice(), c2 = {}, key;
+      at.forEach(function (ix, i) { turned[ix] = items[at[(i + r) % at.length]]; });
+      for (key in ctx) c2[key] = ctx[key];
+      c2.masteryItems = turned;
+      return lau78Week0(c2, wn);
+    };
+    LAU_WORDS.push("simple sentence", "compound sentence", "complex sentence", "phrase", "clause", "prepositional phrase", "adverb clause", "noun clause", "compound-complex sentence", "indicative mood", "imperative mood", "interrogative mood", "conditional mood", "subjunctive mood", "ellipsis");
+    if (typeof FF_LAU_OWN !== "undefined" && FF_LAU_OWN) {
+      var LAU78_OWN = {
+        kind3: "Write a simple sentence of your own. Then make it compound or complex, and write which one it is.",
+        phcl: "Write a phrase of your own. Then turn it into a clause.",
+        phjob: "Write a sentence of your own with a prepositional phrase. Underline the phrase and write what it tells.",
+        cljob: "Write a sentence of your own with a dependent clause. Underline the clause and write which kind it is.",
+        advcl: "Write a sentence of your own with an adverb clause. Underline the clause.",
+        four: "Write a compound-complex sentence of your own. Underline its dependent clause.",
+        join3: "Write three short sentences of your own. Then write them joined into one.",
+        mood: "Write one sentence of your own as a command and one as a wish. Under each, write its mood.",
+        moodshift: "Write a sentence of your own with two commands. Keep both in the same mood.",
+        voiceshift: "Write a sentence of your own with two verbs. Keep both in the active voice.",
+        fixshift: "Write a sentence of your own with two verbs. Keep both in the same mood and the same voice.",
+        elli: "Write a sentence of your own where a speaker pauses. Show the pause with an ellipsis.",
+        ellipause: "Write a sentence of your own where a speaker pauses. Show the pause with an ellipsis.",
+        ellicut: "Copy a long sentence from a book you are reading. Leave some words out and put an ellipsis in their place."
+      };
+      Object.keys(LAU78_OWN).forEach(function (k) { if (!FF_LAU_OWN[k]) FF_LAU_OWN[k] = LAU78_OWN[k]; });
+    }
+  }
+  // NB_LAU78_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
