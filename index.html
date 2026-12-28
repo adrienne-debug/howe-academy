@@ -58458,6 +58458,7 @@ function rkCardHTML(kid){
     (a?' '+cap(kid)+'’s reading pages say “'+esc(rkName(a))+'”, never a grade.':'')+'</div>';
 }
 if(typeof nbSetupRowHtml==="function"){ const _rkRow0=nbSetupRowHtml; nbSetupRowHtml=function(kid){ return rkPageHTML(kid)+_rkRow0(kid); }; }   // right under Grade on the Customize card (its set-up row, wrapped as PAGETURNS does)
+if(typeof svyPlcRowHtml==="function"){ const _rkSvy0=svyPlcRowHtml; svyPlcRowHtml=function(kid){ return _rkSvy0(kid)+rkSvyHTML(kid); }; }   // under the child’s grade in Set up school, after the starting-place row
 // READCHECK_END
 // NBNAME_START — the name in a Pre-K notebook, set on the Notebook tab (her ask 2026-11-10: "can we also have the option on
 // notebooks for caleb 3d and julian to edit the name, so 3d will be David in his notebook"). Mom only. Save writes ONE targeted
@@ -78610,7 +78611,6 @@ function svyKidHtml(){
     '<option value="">Pick a grade</option>'+NB_LEVEL_CHOICES.map(function(g){ return '<option value="'+g+'"'+(d.grade===g?' selected':'')+'>'+esc(nbLvLabel(g))+'</option>'; }).join("")+'</select>';
   const b=svyBand(d.grade); if(!b) return h+'<div style="margin-top:12px;font-size:12.5px;color:#6b7280">Pick a grade to see what we recommend.</div>';
   if(!(gapsKid&&!svyHasGap(d))) h+=svyPlcRowHtml(k);
-  if(typeof rkSvyHTML==="function") h+=rkSvyHTML(k);   // 🔎 READCHECK: where the child's reading starts
   if(gapsKid&&!svyHasGap(d)) return h+'<div id="svy-gap-none" style="margin-top:12px;font-size:12.5px;color:#6b7280;line-height:1.45">That is all we need for '+esc(cap(k))+'. Nothing of ours is planned. If you ask for help with a subject on the next screen, you can set how much here.</div>';
   const dc=svyDrillChoices(d.grade), w=d.was;
   if(gapsKid) h+='<div style="margin-top:12px;font-size:12.5px;color:#374151;line-height:1.45">For the help you asked for: '+svyNames(d,"ours").join(", ")+'. It starts on the smaller amounts.</div>';

@@ -40,7 +40,8 @@ function out(s) {
   if (a < 0) return s;
   if (b < a || s.indexOf(S, a + 1) >= 0) throw new Error("one_grade_out: ONEGRADE is not one marked block");
   s = s.slice(0, a) + s.slice(b + E.length);
-  IX.forEach(([now, before]) => { const at = s.indexOf(now); if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("one_grade_out: not there once — " + now.trim().slice(0, 80)); s = s.slice(0, at) + before + s.slice(at + now.length); });
+  IX.forEach(([now, before]) => { if (/svyKidDraft|SVYBOOKS/.test(now) && s.indexOf("function svyKidDraft(") < 0) return;   // Set up school taken out already
+    const at = s.indexOf(now); if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("one_grade_out: not there once — " + now.trim().slice(0, 80)); s = s.slice(0, at) + before + s.slice(at + now.length); });
   if (s.indexOf("ONEGRADE") >= 0) throw new Error("one_grade_out: a trace of ONEGRADE is left");
   return s;
 }
