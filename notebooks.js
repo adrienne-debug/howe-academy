@@ -24903,6 +24903,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     out = amAppend(kid, ctx, out);   // 🙋 NBAMPATH: the About Me path page (and its parent page), when it is on for this kid
     out = wrAppend(kid, ctx, out);   // ✏️ WRITEPATH: the Writing path pages (and its parent page), when it is on for this kid
     if (typeof cuAppend === "function") out = cuAppend(kid, ctx, out);   // ✍️ NBCURSIVE: the Cursive path's page for each school day (and its parent page), when it is on for this kid
+    if (typeof pskAppend === "function") out = pskAppend(kid, ctx, out);   // 🗓️ PLANPATH: the Planning path pages (and its parent page), when it is on for this kid
     if (typeof mypAppend === "function") out = mypAppend(kid, ctx, out);   // MYPAGES: the key pages for the parent book, and where each set landed
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out, and the paper goes in day order (before the binding margin: that one counts fronts and backs)
@@ -24957,6 +24958,231 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return Object.assign({}, out, { student: out.student.slice(0, at) + '<style id="olb-labels">' + css + "</style>" + out.student.slice(at) });
   }
   // OLDLABEL_END
+  // PLANPATH_START — 🗓️ the Planning path (planning and study skills), a notebook-only pathway like the Writing path (Adrienne
+  // 2026-12-28, the 7th–8th build: the same steps as the 3rd–4th and 5th–6th builds, lower-level gaps included; the 7th–8th
+  // readiness report's piece 19, "Planning and study skills — NEW notebook-only path: plan a week with due dates, notes and summary
+  // page, own progress graph", the pages the November plan names as the main 7th–8th pages). Any child, any notebook: Mom switches
+  // it on and sees the step on the Notebook tab (index.html PLANPATH, notebookSettings/<kid>/planPath = { on, step }); she moves
+  // it on with ➡ Next step. The lower steps are the catch-up for a younger child, so a 3rd grader can start it too. While it is
+  // on, the week's planning pages print after the notebook's own pages (and after the other paths' pages):
+  //  1 ✅ My week list — three must-do jobs, a short list for each school day, a look back;
+  //  2 ⏱️ How long will it take? — guess the minutes, time the job, compare;
+  //  3 📅 Plan my week with due dates — what is due, when, and the day it will be done;
+  //  4 🧩 Big jobs in small steps — the week plan, plus a page that breaks one big job into steps, backward from its due date;
+  //  5 🗒️ Notes and a summary — the week plan, plus a two-column notes page (key words and questions, notes, summary, test yourself);
+  //  6 📈 My own progress graph — the week plan, the notes page, plus a graph the child keeps of a number they pick, with a goal.
+  // A skill learned stays: from step 5 the week plan carries a strip for the big job. The page gives the frame, never the plan,
+  // the notes or the numbers (house rule: the app never supplies what a child must produce). The study habits behind steps 5–6
+  // are the two best supported ones: saying it back from memory, and coming back to it on another day. The parent guide gets one
+  // page: what the step teaches, what to look for, when to move on. Off, nothing saved, or no step → every notebook exactly as
+  // built (test_plan_path.js). Nothing here writes anything.
+  var PSK_STEPS = [
+    { key: "list", emoji: "✅", label: "My week list", grade: "3rd–4th grade" },
+    { key: "time", emoji: "⏱️", label: "How long will it take?", grade: "4th–5th grade" },
+    { key: "due", emoji: "📅", label: "Plan my week with due dates", grade: "5th–6th grade" },
+    { key: "big", emoji: "🧩", label: "Big jobs in small steps", grade: "6th–7th grade" },
+    { key: "notes", emoji: "🗒️", label: "Notes and a summary", grade: "7th–8th grade" },
+    { key: "graph", emoji: "📈", label: "My own progress graph", grade: "7th–8th grade" }
+  ];
+  // one tip a week, turning with the week number — a habit to try, never the child's plan
+  var PSK_TIPS = ["Do the hardest job first, while your mind is fresh.", "Write a job down the moment you hear about it.", "A job with no day never gets done. Give every job a day.",
+    "Leave one spare day before anything is due.", "If a job feels too big, write only its first small step.", "Put away what you do not need before you start.",
+    "Set a timer, work until it rings, then take a short break.", "Look at your plan at the same time every morning.", "Tick a job the minute you finish it. It feels good.",
+    "When you are stuck for ten minutes, ask someone.", "Close the book and say what you just read. That is real studying.", "A little every day beats a lot on the last day."];
+  // what a child might count on the graph — ideas, with a line for their own
+  var PSK_COUNT = ["cards right in a drill", "pages read", "minutes of practice", "jobs done from my plan"];
+  // the parent page: what the step teaches, what to look for, when to move on
+  var PSK_GUIDE = {
+    list: { teach: "A week can be seen all at once: the jobs get written down, each on a day, and ticked when done.",
+      look: ["The three must-do jobs are real jobs, small enough to finish.", "Every school day has something written on it.", "Jobs get ticked on the day, not all at the end.", "The look back is filled in on the last day."],
+      move: "the list is written on the first day without a reminder and mostly ticked by the last, two weeks in a row" },
+    time: { teach: "Knowing how long things really take. A guess, then a clock, then a look at the difference.",
+      look: ["A guess is written before the job starts.", "The real time comes from a clock or a timer, not from memory.", "The guesses get closer over the weeks.", "The look back names one job that ran long, and why."],
+      move: "most guesses land within about ten minutes of the real time, two weeks in a row" },
+    due: { teach: "Working from due dates: everything that is due gets written down with its date, and each one gets a day to be done before that date.",
+      look: ["Each thing due has a date beside it.", "The day to do it comes before the due date, not on it.", "The day boxes match the table above them.", "Something that is due after this week is written under Coming up."],
+      move: "the due table is filled on the first day and nothing in it comes as a surprise, two weeks in a row" },
+    big: { teach: "A big job (a report, a project, getting ready for a test) is cut into steps small enough for one sitting, planned backward from the due date.",
+      look: ["Each step can be done in one sitting.", "Each step has its own day.", "There is a spare day before the due date.", "This week's step also shows on the Plan my week page.", "Something that could get in the way is named, with a fix."],
+      move: "one big job has been planned on this page and finished on time (from the next step on, the big job keeps a strip on the Plan my week page)" },
+    notes: { teach: "Taking notes that can be studied from: short notes in the child's own words on the right, key words and questions on the left, a summary underneath. Then the real studying: cover the notes and answer the questions from memory.",
+      look: ["Notes are a few words each, not copied sentences.", "The left side has questions the notes answer.", "The summary gives the main idea in the child's own words.", "The Test yourself boxes get ticked on different days.", "A missed question gets a star and is looked up."],
+      move: "a page of notes is taken, summed up and said back from memory on a later day, two weeks in a row" },
+    graph: { teach: "Keeping track of your own progress: pick one number that matters this week, set a goal, mark it every day, and read what the line says.",
+      look: ["One thing is counted, the same way every day.", "The numbers up the side go up by the same jump each time.", "A dot goes on the graph each day, not all on the last day.", "The look back says why the line moved, not only that it did.", "Next week's goal comes from this week's line."],
+      move: "This is the last step. Keep it on as long as you like. The same three pages work every week of the year, with new jobs, new notes and a new number to count" }
+  };
+  function pskEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  // the path's state: ctx.planPath, else the app's window.haPlanPathOf(kid) → { on, step 1–6 } or null
+  function pskState(kid, ctx) {
+    var st = ctx && ctx.planPath;
+    if (!st) { try { if (typeof window !== "undefined" && typeof window.haPlanPathOf === "function") st = window.haPlanPathOf(kid); } catch (e) { st = null; } }
+    if (!st || st.on !== true) return null;
+    var n = parseInt(st.step, 10);
+    return { on: true, step: n >= 1 && n <= PSK_STEPS.length ? n : 1 };
+  }
+  var PSK_CSS = "\n  /* PLANPATH — the Planning path */\n" +
+    "  .psk-p { padding:10px 40px 8px; flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; font-family:'DM Sans',system-ui,sans-serif; color:#1e293b; }\n" +
+    "  .psk-card { border:1.5px solid #cbd5e1; border-radius:10px; padding:8px 14px; background:#fff; flex-shrink:0; }\n" +
+    "  .psk-lab { font-family:'DM Mono',monospace; font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:#0f766e; margin-bottom:4px; }\n" +
+    "  .psk-ln { border-bottom:1.5px solid #94a3b8; }\n" +
+    "  .psk-box { display:inline-block; width:13px; height:13px; border:1.5px solid #0f766e; border-radius:3px; vertical-align:-2px; margin-right:6px; flex-shrink:0; }\n" +
+    "  .psk-t { width:100%; border-collapse:collapse; table-layout:fixed; }\n" +
+    "  .psk-t th { font-size:10.5px; font-weight:700; text-align:left; padding:3px 6px; border:1.5px solid #94a3b8; background:#f0fdfa; line-height:1.25; }\n" +
+    "  .psk-t td { border:1.5px solid #94a3b8; padding:0 6px; font-size:11px; }\n" +
+    "  .psk-q { flex-shrink:0; font-size:12px; font-weight:700; padding-bottom:3px; }\n";
+  function pskLines(n, h) { var s = ""; for (var i = 0; i < n; i++) s += '<div class="psk-ln" style="height:' + (h || 26) + 'px;"></div>'; return s; }
+  // a question with a line after it, on one row
+  function pskAsk(q, w) { return '<div style="display:flex;align-items:flex-end;gap:10px;' + (w ? 'width:' + w + ';' : 'flex:1;') + '"><div class="psk-q">' + q + '</div><div class="psk-ln" style="flex:1;height:26px;"></div></div>'; }
+  function pskTick(t) { return '<span style="white-space:nowrap;"><span class="psk-box"></span>' + t + '</span>'; }
+  function pskHead(title, right, sub) {
+    return '<div style="background:#1e293b;padding:12px 40px 11px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-shrink:0">' +
+      '<div><div style="font-family:\'DM Mono\',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:#cbd5e1;margin-bottom:3px">🗓️ Planning path · notebook only</div>' +
+      '<div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;color:#fff;line-height:1.15">' + title + '</div></div>' +
+      '<div style="text-align:right;font-family:\'Fraunces\',serif;font-size:14px;color:#5eead4;line-height:1.3;white-space:nowrap">' + right +
+      (sub ? '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#cbd5e1">' + sub + '</div>' : '') + '</div></div>' +
+      '<div style="height:5px;background:#0f766e;flex-shrink:0"></div>';
+  }
+  function pskFoot(l, r) {
+    return '<div style="flex-shrink:0;border-top:1.5px solid #cbd5e1;padding:6px 40px;display:flex;justify-content:space-between;gap:12px;font-family:\'DM Mono\',monospace;font-size:8.5px;letter-spacing:0.08em;color:#475569"><span>' + l + '</span><span>' + r + '</span></div>';
+  }
+  function pskSheet(o, kind, label, title, body) {
+    var stepWord = "Step " + o.step + " of " + PSK_STEPS.length;
+    return '<div class="page-label">Planning path — ' + label + ' — Week ' + o.wn + '</div>\n<div class="page" data-psk="' + kind + '" style="display:flex;flex-direction:column;">\n' +
+      pskHead(title, stepWord, "Week " + o.wn + (o.dates ? " · " + pskEsc(o.dates) : "")) + '\n<div class="psk-p">\n' + body + '</div>\n' +
+      pskFoot(pskEsc(o.name), "Planning path · " + stepWord) + '\n</div>';
+  }
+  // the week's school days as [{ name: "Monday", short: "Mon 14" }]; no dated days → Day 1 to Day 5
+  function pskDays(o) {
+    if (!o.days.length) return [1, 2, 3, 4, 5].map(function (n) { return { name: "Day " + n, short: "Day " + n }; });
+    return o.days.slice(0, 5).map(function (d) {
+      var m = /\b(\d{1,2})\b/.exec(String(o.dmap[d] == null ? "" : o.dmap[d]));
+      return { name: cap(d), short: cap(d).slice(0, 3) + (m ? " " + m[1] : "") };
+    });
+  }
+  // a box for each school day with n lines to write that day's jobs on; it takes the room that is left on the page
+  function pskDayGrid(o, n, lab) {
+    return '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">' + lab + '</div><div style="flex:1;min-height:0;display:flex;gap:8px;">' +
+      pskDays(o).map(function (d) {
+        var rows = ""; for (var i = 0; i < n; i++) rows += '<div style="flex:1;min-height:20px;display:flex;align-items:flex-end;border-bottom:1.5px solid #94a3b8;padding-bottom:3px;"><span class="psk-box" style="margin-right:0;"></span></div>';
+        return '<div data-psk-day="1" style="flex:1;min-width:0;border:1.5px solid #cbd5e1;border-radius:8px;padding:5px 7px 8px;display:flex;flex-direction:column;"><div style="font-size:11.5px;font-weight:700;color:#0f766e;">' + pskEsc(d.short) + '</div>' + rows + '</div>';
+      }).join("") + '</div></div>\n';
+  }
+  function pskTable(cols, rows, h) {   // cols: [[heading, width %]]
+    var s = '<table class="psk-t"><tr>' + cols.map(function (c) { return '<th style="width:' + c[1] + '%;">' + c[0] + '</th>'; }).join("") + '</tr>';
+    for (var i = 0; i < rows; i++) s += '<tr data-psk-row="1">' + cols.map(function (c) { return '<td style="height:' + (h || 25) + 'px;">' + (c[2] ? '<span class="psk-box" style="margin:0;"></span>' : '') + '</td>'; }).join("") + '</tr>';
+    return s + '</table>';
+  }
+  function pskTip(o) { return '<div class="psk-card" data-psk-tip="1" style="background:#f0fdfa;border-color:#99f6e4;"><div style="font-size:12px;line-height:1.45;"><b>💡 Try this week:</b> ' + pskEsc(PSK_TIPS[(o.wn - 1) % PSK_TIPS.length]) + '</div></div>\n'; }
+  // every step, page 1: the week plan — a list (step 1), guesses and real times (step 2), due dates (step 3 and up)
+  function pskPagePlan(o) {
+    var st = PSK_STEPS[o.step - 1], body = pskTip(o);
+    if (o.step === 1) {
+      body += '<div class="psk-card"><div class="psk-lab">⭐ My three must-do jobs this week</div>' + [1, 2, 3].map(function (n) { return '<div data-psk-must="1" style="display:flex;align-items:flex-end;gap:8px;"><div class="psk-q"><span class="psk-box"></span>' + n + '</div><div class="psk-ln" style="flex:1;height:27px;"></div></div>'; }).join("") + '</div>\n' +
+        pskDayGrid(o, 10, "🗓️ What I will do each day — tick a job when it is done") +
+        '<div class="psk-card"><div class="psk-lab">🔎 Look back, on the last day</div><div style="font-size:12px;line-height:1.6;">I finished &nbsp;' + pskTick("all") + ' &nbsp;' + pskTick("most") + ' &nbsp;' + pskTick("some") + ' &nbsp;of my list.</div>' + pskAsk("One job to move to next week:") + '</div>\n';
+    } else if (o.step === 2) {
+      body += '<div class="psk-card"><div class="psk-lab">⏱️ Guess first, then time it</div>' + pskTable([["Job", 46], ["My guess (minutes)", 18], ["Real time (minutes)", 18], ["Was I close?", 18]], 7, 26) + '</div>\n' +
+        pskDayGrid(o, 8, "🗓️ What I will do each day — tick a job when it is done") +
+        '<div class="psk-card"><div class="psk-lab">🔎 Look back, on the last day</div>' + pskAsk("The job that took longer than I guessed:") + pskAsk("Why, do I think?") + '</div>\n';
+    } else {
+      var strip = o.step >= 5;
+      body += '<div class="psk-card"><div class="psk-lab">📅 What is due — write it down the day you hear about it</div>' + pskTable([["Subject", 17], ["What I have to do", 37], ["Due", 14], ["I will do it on", 20], ["Done", 12, 1]], strip ? 7 : 8, 25) + '</div>\n' +
+        (strip ? '<div class="psk-card" data-psk-strip="1"><div class="psk-lab">🧩 My big job — one step of it this week</div><div style="display:flex;gap:14px;">' + pskAsk("The job:") + pskAsk("Due:", "150px") + '</div>' + pskAsk("This week's step:") + '</div>\n' : '') +
+        pskDayGrid(o, 6, "🗓️ My days — put each job on a day before it is due, and tick it when it is done") +
+        '<div class="psk-card"><div class="psk-lab">⏭️ Coming up after this week</div>' + pskLines(strip ? 1 : 2, 26) + '<div style="font-size:12px;line-height:1.6;margin-top:6px;"><b>🔎 Look back:</b> &nbsp;everything was done on time &nbsp;' + pskTick("yes") + ' &nbsp;' + pskTick("not yet") + '</div></div>\n';
+    }
+    return pskSheet(o, "plan", "Plan my week", (o.step <= 2 ? st.emoji : "📅") + " " + (o.step <= 2 ? pskEsc(st.label) : "Plan my week"), body);
+  }
+  // step 4: one big job, cut into steps backward from its due date
+  function pskPageBig(o) {
+    var body = '<div class="psk-card" style="background:#f0fdfa;border-color:#99f6e4;"><div style="font-size:12.5px;line-height:1.5;"><b>A big job</b> (a report, a project, getting ready for a test) is too big for one day. Cut it into steps small enough to finish in one sitting. <b>Start from the due date and work backward.</b></div></div>\n' +
+      '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("My big job:") + pskAsk("It is due:", "200px") + '</div><div class="psk-q" style="padding-top:8px;">When it is finished it will look like this:</div>' + pskLines(2, 26) + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🧩 The steps — fill the table from the bottom up: the last row is the due date</div>' + pskTable([["#", 6], ["Step (small enough for one sitting)", 58], ["Day I will do it", 24], ["Done", 12, 1]], 9, 32) + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🚧 Think ahead</div>' + pskAsk("What could get in the way?") + pskAsk("My fix:") + pskAsk("Who can I ask if I get stuck?") + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">✅ Check my plan</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;font-size:11.5px;line-height:1.55;">' +
+      ["Every step fits in one sitting.", "Every step has a day.", "There is a spare day before the due date.", "This week's step is on my Plan my week page."].map(function (t) { return '<div><span class="psk-box"></span>' + t + '</div>'; }).join("") + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🔎 Look back, when the job is done</div><div style="font-size:12px;line-height:1.6;">I finished on time &nbsp;' + pskTick("yes") + ' &nbsp;' + pskTick("not yet") + '</div>' + pskAsk("The step that took the longest:") + pskAsk("Next time I will:") + '</div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return pskSheet(o, "big", "My big job", "🧩 My big job, in small steps", body);
+  }
+  // steps 5–6: two-column notes, a summary, and saying it back from memory
+  function pskPageNotes(o) {
+    var rows = ""; for (var i = 0; i < 20; i++) rows += '<div data-psk-note="1" style="flex:1;min-height:18px;display:flex;"><div style="width:32%;border-bottom:1.5px solid #94a3b8;border-right:1.5px solid #0f766e;"></div><div style="flex:1;border-bottom:1.5px solid #94a3b8;"></div></div>';
+    var body = '<div class="psk-card"><div style="display:flex;gap:14px;">' + pskAsk("Subject:", "30%") + pskAsk("What I read or heard:") + pskAsk("Date:", "20%") + '</div></div>\n' +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div style="display:flex;"><div class="psk-lab" style="width:32%;">❓ Key words and questions</div><div class="psk-lab" style="flex:1;padding-left:8px;">🗒️ Notes — short, in my own words</div></div>' +
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;">' + rows + '</div>' +
+      '<div style="font-size:10.5px;color:#475569;line-height:1.4;margin-top:5px;">Write the notes on the right while you read or listen. Afterwards, write a key word or a question on the left for each part.</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">📌 Summary — the main idea and the key points, in three or four sentences of my own</div>' + pskLines(4, 26) + '</div>\n' +
+      '<div class="psk-card" data-psk-test="1"><div class="psk-lab">🧠 Test yourself — this is what makes it stick</div><div style="font-size:11.5px;line-height:1.6;">Cover the notes side. Answer each question on the left out loud, then check.<br>' + pskTick("the same day") + ' &nbsp;' + pskTick("two days later") + ' &nbsp;' + pskTick("at the end of the week") + '<br>Put a ⭐ by a question you missed, and look that one up.</div></div>\n';
+    return pskSheet(o, "notes", "Notes and summary", "🗒️ Notes and summary", body);
+  }
+  // step 6: a graph the child keeps of a number they pick
+  function pskPageGraph(o) {
+    var D = pskDays(o), W = 700, H = 300, L = 56, B = 4, T = 10, R = 10, nx = D.length, ny = 10, gw = W - L - R, gh = H - T - B, svg = "";
+    for (var y = 0; y <= ny; y++) { var yy = T + gh * y / ny; svg += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + yy.toFixed(1) + '" stroke="' + (y === ny ? "#1e293b" : "#cbd5e1") + '" stroke-width="' + (y === ny ? 1.6 : 1) + '" vector-effect="non-scaling-stroke"/>' + (y < ny ? '<rect x="' + (L - 40) + '" y="' + (yy - 8).toFixed(1) + '" width="34" height="16" rx="3" fill="#fff" stroke="#94a3b8" stroke-width="1" vector-effect="non-scaling-stroke"/>' : ''); }
+    for (var x = 0; x < nx; x++) { var xx = L + gw * (x + 0.5) / nx; svg += '<line x1="' + xx.toFixed(1) + '" y1="' + T + '" x2="' + xx.toFixed(1) + '" y2="' + (T + gh) + '" stroke="#cbd5e1" stroke-width="1" vector-effect="non-scaling-stroke"/>'; }
+    svg += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T + gh) + '" stroke="#1e293b" stroke-width="1.6" vector-effect="non-scaling-stroke"/>';
+    var body = '<div class="psk-card"><div class="psk-lab">🔢 What I am counting this week — pick one, and count it the same way every day</div><div style="display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px;line-height:1.6;">' +
+      PSK_COUNT.map(function (t) { return '<span data-psk-count="1">' + pskTick(pskEsc(t)) + '</span>'; }).join("") + '</div>' + pskAsk('<span class="psk-box"></span>My own:') + pskAsk("🎯 My goal for this week:") + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">✏️ My number each day</div><table class="psk-t"><tr>' + D.map(function (d) { return '<th style="text-align:center;">' + pskEsc(d.short) + '</th>'; }).join("") + '</tr><tr>' + D.map(function () { return '<td data-psk-num="1" style="height:28px;"></td>'; }).join("") + '</tr></table></div>\n' +
+      '<div class="psk-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="psk-lab">📈 My graph — write your own numbers up the side (the same jump each time), put a dot above each day, join the dots with a ruler</div>' +
+      '<svg data-psk-graph="1" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="flex:1;min-height:0;width:100%;display:block;">' + svg + '</svg>' +
+      '<div style="display:flex;padding:0 ' + (100 * R / W).toFixed(2) + '% 0 ' + (100 * L / W).toFixed(2) + '%;">' + D.map(function (d) { return '<div data-psk-x="1" style="flex:1;text-align:center;font-size:11.5px;font-weight:700;color:#0f766e;">' + pskEsc(d.short) + '</div>'; }).join("") + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">🔎 Read my graph, on the last day</div><div style="font-size:12px;line-height:1.6;">My line &nbsp;' + pskTick("went up") + ' &nbsp;' + pskTick("went down") + ' &nbsp;' + pskTick("went up and down") + ' &nbsp;' + pskTick("stayed flat") + ' &nbsp;&nbsp; I reached my goal &nbsp;' + pskTick("yes") + ' &nbsp;' + pskTick("not yet") + '</div>' +
+      pskAsk("Why did it move that way?") + pskAsk("Next week's goal:") + '</div>\n';
+    return pskSheet(o, "graph", "My progress graph", "📈 My progress graph", body);
+  }
+  // this week's student pages for the step: [{ name (the tablet's name for the page), html }]
+  function pskPages(o) {
+    var P = [{ name: "🗓️ Plan my week", html: pskPagePlan(o) }];
+    if (o.step === 4) P.push({ name: "🧩 My big job", html: pskPageBig(o) });
+    if (o.step >= 5) P.push({ name: "🗒️ Notes and summary", html: pskPageNotes(o) });
+    if (o.step >= 6) P.push({ name: "📈 My progress graph", html: pskPageGraph(o) });
+    return P;
+  }
+  // the parent page: the step, what to look for, when to move on
+  function pskKeyPage(o) {
+    var st = PSK_STEPS[o.step - 1], G = PSK_GUIDE[st.key], last = o.step === PSK_STEPS.length;
+    var rows = PSK_STEPS.map(function (s, i) {
+      var tag = i + 1 === o.step ? "this week" : i + 1 < o.step ? "done" : "later";
+      return '<div style="display:flex;gap:10px;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:12px;' + (i + 1 === o.step ? 'font-weight:700;' : '') + '"><span style="width:24px;flex-shrink:0;">' + (i + 1) + '</span><span style="flex:1;">' + s.emoji + ' ' + pskEsc(s.label) + '</span><span style="flex-shrink:0;width:110px;color:#475569;">' + s.grade + '</span><span style="flex-shrink:0;width:70px;text-align:right;font-family:\'DM Mono\',monospace;font-size:9px;color:#475569;">' + tag + '</span></div>';
+    }).join("");
+    var body = '<div class="psk-card"><div style="font-size:12.5px;line-height:1.55;">This week ' + pskEsc(o.name) + ' is on <b>step ' + o.step + ' of ' + PSK_STEPS.length + ': ' + st.emoji + ' ' + pskEsc(st.label) + '</b>. ' + pskEsc(G.teach) + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">What to look for</div>' + G.look.map(function (t) { return '<div style="font-size:12px;line-height:1.55;">• ' + pskEsc(t) + '</div>'; }).join("") + '</div>\n' +
+      '<div class="psk-card"><div class="psk-lab">How to help</div><div style="font-size:12px;line-height:1.55;">' +
+      '• <b>Five minutes on the first day.</b> Sit with ' + pskEsc(o.name) + ' while the plan is written, then step back.<br>' +
+      '• <b>The plan is theirs.</b> The page gives the frame, never the jobs, the notes or the numbers. Ask "what is due this week?" instead of listing it.<br>' +
+      '• <b>Look, do not fix.</b> A plan that was too full is a lesson. Talk about it at the look back and let next week\'s plan be the fix.<br>' +
+      '• <b>Any work counts.</b> School work, lessons, practice, chores, a club: whatever ' + pskEsc(o.name) + ' has to keep track of goes on the page.</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">When to move on</div><div style="font-size:12px;line-height:1.55;">' + (last ? pskEsc(G.move) + '.' : 'When ' + pskEsc(G.move) + ', tap <b>➡ Next step</b> on the Notebook tab (Customize ▸ 📏 Level ▸ 🗓️ Planning path). Stay on a step as long as it takes.') + '</div></div>\n' +
+      '<div class="psk-card"><div class="psk-lab">The whole path</div>' + rows + '<div style="font-size:10.5px;color:#475569;line-height:1.4;margin-top:5px;">The grades are a guide to when a step usually fits, not a rule. Start where planning is easy and move up.</div></div>\n' +
+      '<div style="flex:1;min-height:0;"></div>\n';
+    return '<div class="page-label">Parent guide — Planning path</div>\n<div class="page" data-psk="guide" style="display:flex;flex-direction:column;">\n' +
+      pskHead("Planning path — for the grown-up", "Step " + o.step + " of " + PSK_STEPS.length, "Week " + o.wn) + '\n<div class="psk-p">\n' + body + '</div>\n' +
+      pskFoot("Parent guide · Not for the child", "Week " + o.wn) + '\n</div>';
+  }
+  function pskInsert(html, page) {
+    if (typeof html !== "string" || !html) return html;
+    var h = html.indexOf("</head>");
+    if (h >= 0) html = html.slice(0, h) + "<style>" + PSK_CSS + "</style>\n" + html.slice(h);
+    var b = html.lastIndexOf("</body>");
+    return b >= 0 ? html.slice(0, b) + "\n\n" + page + "\n\n" + html.slice(b) : html + "\n" + page;
+  }
+  // generate() hands every notebook's built pages here (after the other paths' pages).
+  function pskAppend(kid, ctx, out) {
+    var st = pskState(kid, ctx);
+    if (!st || !out || typeof out.student !== "string") return out;
+    var dates = (ctx.weekData && !Array.isArray(ctx.weekData) && ctx.weekData.dates) || {};
+    var o = { step: st.step, name: String(ctx.kidName || ctx.nbKidName || cap(kid) || ""), dmap: dates,
+      wn: parseInt(String(ctx.weekNum == null ? "" : ctx.weekNum).replace(/\D/g, ""), 10) || 1, dates: ctx.weekDates || "",
+      days: nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); })) };
+    var res = Object.assign({}, out, { student: pskInsert(out.student, pskPages(o).map(function (p) { return nbTag(ctx, p.html, "week", p.name); }).join("\n\n")) });
+    if (typeof out.parent === "string" && out.parent) res.parent = pskInsert(out.parent, pskKeyPage(o));
+    return res;
+  }
+  var PSK_PATH = { steps: PSK_STEPS.map(function (s, i) { return { n: i + 1, key: s.key, emoji: s.emoji, label: s.label, grade: s.grade }; }) };
+  // PLANPATH_END
   // WRITEPATH_START — ✏️ the Writing path, a notebook-only pathway like the About Me path (Andrew 2026-12-24: the 3rd–4th build
   // list's choice 4, "writing path yes (notebook-only)", with lower steps from 1st grade; his "send out tons of sessions and get
   // all the things built and done"; his rule the same day: "we use the handwritting without tears currciulum for all writing just
@@ -27052,6 +27278,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
     writingPath: WR_PATH,               // ✏️ WRITEPATH: the Writing path's steps (Notebook tab card)
     cursivePath: CU_PATH,               // ✍️ NBCURSIVE: the Cursive path's steps (Notebook tab card)
+    planPath: PSK_PATH,                 // 🗓️ PLANPATH: the Planning path's steps (Notebook tab card)
     reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)
     ladders: NB_LADDERS,                // 📚 NBLADDER: the two notebook ladders — engine + placement (the 1st-grade notebook prints reading)
     ladderPages: nbLadReadPages,        // 📖 NBLADREAD: does this kid's notebook print a ladder? (the Ladders card's note)
