@@ -18,7 +18,7 @@ const tops = s => new Set([...s.matchAll(/^(?:function|const|let|var)\s+([A-Za-z
 
 console.log("1. the lazy file");
 ok("on HA_LAZY_FILES", /HA_LAZY_FILES\.setup="setup\.js"/.test(BLK));
-ok("sw.js knows it", /\|setup\)\\\.js\$/.test(SW));
+ok("sw.js knows it", /\|setup\|/.test(SW));
 ok("the ready flag is its last line", /window\._haLazy_setup=true/.test(SET.trim().split("\n").pop()));
 { const a = tops(SET), b = tops(SRC), c = tops(HOUSE); ok("no name shared with index.html or house.js", ![...a].some(n => b.has(n) || c.has(n)), [...a].filter(n => b.has(n) || c.has(n))); }
 ok("no doubled name inside it", (() => { const L = [...SET.matchAll(/^(?:function|const|let|var)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]); return new Set(L).size === L.length; })());

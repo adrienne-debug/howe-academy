@@ -4,3 +4,4 @@ exports.out = function (s) {
   const A = "// ONESETUP_START", B = "// ONESETUP_END\n", i = s.indexOf(A), j = s.indexOf(B, i);
   return (i < 0 || j < 0 ? s : s.slice(0, i) + s.slice(j + B.length)).replace('if(typeof wvOpen==="function") wvOpen(); else svyOpen();', "svyOpen();");
 };
+exports.controlChain = "2026-12-28";
