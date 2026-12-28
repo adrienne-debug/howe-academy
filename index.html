@@ -20586,7 +20586,7 @@ function fsPut(key,on){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!
 // out to its person inside their minutes (no room: it waits for the next day with room, its usual wait). Its own rhythm is not touched.
 let _fsDayOpen="";
 function fsDayLast(e){ const t=_amToday(), far=_fsAdd(t,70); return e.next&&e.next<=far?_fsAdd(e.next,-1):far; }   // the last day she can pick: before its own next one
-function _fsNoDay(iso){ try{ return (typeof tripDay==="function"&&(tripDay(iso)||{}).mode==="away")||(typeof brkPaused==="function"&&!!brkPaused(iso))||(typeof holShortOn==="function"&&holShortOn(iso)); }catch(e){ return false; } }   // a day with no chores
+function _fsNoDay(iso){ try{ return (typeof tripDay==="function"&&(tripDay(iso)||{}).mode==="away")/*BRKSTAND*/||(typeof brkPaused==="function"&&!!brkPaused(iso))/*BRKSTAND_*/||(typeof holShortOn==="function"&&holShortOn(iso)); }catch(e){ return false; } }   // a day with no chores
 function fsPutOn(key,iso){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e) return null; if(iso===t) return fsPut(key,true);
   if(iso&&(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||iso<t||iso>fsDayLast(e)||!e.pick||e.on)) return null; if(iso&&_fsNoDay(iso)){ if(typeof mwToast==="function") mwToast("No chores that day. Pick another."); return null; } if(!iso&&!e.at) return null;
   const upd={}, P="household/meta/freshStart/"; const n=Object.assign({},r,{back:Object.assign({},r.back)}); if(iso) n.back[key]=iso; else delete n.back[key]; upd[P+"back/"+key]=iso||null;
