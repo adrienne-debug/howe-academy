@@ -87,7 +87,7 @@ const carve = (file, blocks, pairs) => { let s = fs.readFileSync(path.join(__dir
 const BASE_SRC = carve("index.html", ["MISSEDPLAN", "MISSEDDAY"], BEFORE_IDX), BASE_HJS = carve("house.js", ["LEDGERHDROP"], BEFORE_HJS);
 const BASE_IDX = path.join(os.tmpdir(), "plan_missed_before_" + process.pid + ".html"); fs.writeFileSync(BASE_IDX, BASE_SRC);
 // WKNDCAD (every-N-days chores keep their rhythm over the weekend, 2026-12-26) is out of the app before with NDLATE: E compares this tree without it too (its own test checks it)
-const IDX_NW = path.join(os.tmpdir(), "plan_missed_now_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, require("./test_fixtures/weekend_chores_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))); process.on("exit", () => fs.rmSync(IDX_NW, { force: true }));
+const IDX_NW = path.join(os.tmpdir(), "plan_missed_now_" + process.pid + ".html"); fs.writeFileSync(IDX_NW, require("./test_fixtures/weekend_chores_out.js").out(require("./test_fixtures/pet_last_done_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")) /* LASTDONE (2026-12-28) stands on DONEON, which the app before has not */)); process.on("exit", () => fs.rmSync(IDX_NW, { force: true }));
 console.log("(the app before: this tree with MISSEDPLAN / MISSEDDAY / LEDGERHDROP taken out)");
 
 // ── dates: n = days from Mon 12/07 (the blank slate) ──
