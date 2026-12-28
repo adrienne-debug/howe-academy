@@ -4398,3 +4398,25 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
 - It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
 - Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
 
+
+## VOCAB78
+
+- First Vocabulary and Word Skills grow up to 7th and 8th grade (Adrienne 2026-12-28, the 7th–8th build list, piece 6). index.html
+  block right after `// LINVOCAB_END`. Like VOCAB56 it adds its rows to VOCAB34's tables (`V34_SETS`, `V34_SKILLS`), and its
+  skill rows to `V56_SKILLS` too so `v56Ask` asks them. One VOCAB34 line changed again: `v34Other`'s grade split (7th and 8th
+  grade each keep to their own wrong choices). starterVer 4 → 5.
+- **Stages 28–32** "7th grade words": ladders/word_of_day.json level g7 (the ladder's one 7th–8th level), 24 groups of five.
+  Four of its words (convey, deliberate, diminish, formidable) are already cards of earlier stages and are not written again.
+- **Stages 33–36** "8th grade words": eighty general study words written for this block (meaning, synonyms, example), four
+  groups of five a stage. Words of one school subject (government, money, story terms) were left out on purpose: a back is
+  saved by the word alone, so the same word in another unit's deck would share it. An example sentence uses the word exactly
+  as it is spelled (the notebook blanks it out).
+- **Word Skills, 7th–8th** (one family a stage, 28–36): stronger and weaker words, kinder and harsher words, allusions from
+  myths, 7th grade analogies, 7th grade synonyms, antonyms and the g7 ladder's two-meaning words, allusions from the Bible and
+  from books, roots that word families share, irony and puns, 8th grade analogies and close words (L.7.4b, L.7.5a–c, L.8.4b,
+  L.8.5a–c). **Lower level:** the g6 ladder's five two-meaning words, in no deck until now, are a second row on Stage 25.
+- **One new card kind:** `the root in a and b` (back `root: meaning`; both words must hold the root). `v78Ask` asks it
+  ("A and b share a root. What does that root mean?") and hands everything else to `v56Ask`. `window.haVocab34.ask` is
+  `v78Ask` from here on.
+- No grade start here. Suggested rows for the shared 7th–8th table: 7th → Stage 28, 8th → Stage 33.
+- Tests: test_vocab78.js; fixture test_fixtures/vocab78_out.js (vocab56_out runs it first; test_vocab56 reads the tree with it out).

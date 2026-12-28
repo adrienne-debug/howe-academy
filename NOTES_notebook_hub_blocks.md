@@ -1831,6 +1831,15 @@ shape draws byte for byte as before. Test `test_shapes_ang.js`.
 - Not done: the Word building page in the built-in notebooks (it is drawn with the library's page shell); a 5th–6th look of
   its own for the page (it still ends with a drawing); the tablet copy.
 
+## NB_VOCAB78
+
+- The weekly Word meanings page opens to the 7th–8th grade library notebook (Adrienne 2026-12-28, the 7th–8th build list,
+  piece 6). notebooks.js block right after `NB_VOCAB56_END`: `v78Lib(band, …)` is `v34Week` for band "7-8", and the library
+  hook-up line tries `v34Lib`, `v56Lib`, then `v78Lib`. Same page, same tag ("Word meanings"), same answers page.
+- The new Word Skills questions (a shared root, allusions, irony) come from index.html `v78Ask` through `window.haVocab34.ask`.
+- Not done: an older-kid look for the page (it still ends with a drawing; the look is drawn elsewhere), the 🔁 practice-again
+  list for band "7-8", the tablet copy.
+
 ## OLDERUNITS
 
 (New block, 2026-12-24.) Andrew 2026-12-24, the 3rd–4th grade build list, piece 10: paper for units that had none past 2nd
