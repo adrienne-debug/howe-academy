@@ -7222,6 +7222,7 @@ function renderAll(){
   try{ if(typeof frPanelPaint==="function") frPanelPaint(); }catch(e){}   // 📎 FAMRES: a family item's resources panel
   try{ if(typeof uadPaint==="function") uadPaint(); }catch(e){}   // 🎨 UACTDOOR: an open activity sheet redraws (a ✓ or a claim shows at once)
   try{ hbAlertsSoon(); }catch(e){}   // 🔴 HBALERT: the Mom's Day tab's red number + the person-waiting ding
+  try{ if(typeof qfPaint==="function") qfPaint(); }catch(e){}   // 💬 QUICKFB
   } finally { try{ if(typeof cdRenderEnd==="function") cdRenderEnd(_cdR0); }catch(e){} }   // ⏱ CDBOOTS
 }
 function _renderAllInner(){
@@ -10468,7 +10469,7 @@ function wsNoteRead(id){
   try{ renderAll(); }catch(e){}
 }
 function wsRowsHTML(now){
-  const open=wsOpenList(), notes=wsNoteList(), rep=msgReplyRowsHTML();
+  const open=wsOpenList(), notes=wsNoteList(), rep=msgReplyRowsHTML()+((typeof window!=="undefined"&&window.qfFixedHTML)?window.qfFixedHTML():"");   // 💬 QUICKFB: ✓ Fixed → Working now · Still off
   if(!open.length&&!notes.length&&!rep) return "";
   let h=rep;
   notes.forEach(([id,w])=>{ h+=wsNoteHTML(id,w); });
@@ -10593,7 +10594,17 @@ function msgList(){
 function msgReplies(m){ return Object.values((m&&m.replies)||{}).filter(r=>r&&r.text).sort((a,b)=>(a.at||0)-(b.at||0)); }
 function msgAdrReplies(m){ return msgReplies(m).filter(r=>r.from!=="mom"); }
 function msgUnread(m){ const r=msgAdrReplies(m); return !!r.length&&(r[r.length-1].at||0)>((m&&m.replySeenAt)||0); }
-function msgSentList(){ return msgList().filter(([id,m])=>!msgUnread(m)); }
+function msgSentList(){ const own=(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE); return msgList().filter(([id,m])=>!msgUnread(m)&&!(own&&m.fb)); }   // 💬 QUICKFB: in her own app her notes live in the feedback list
+// 💬 QUICKFB: what became of a note. mark = Adrienne's own tap (seen · later); status "done" is ✓ Fixed, as before
+function msgStateHTML(m){
+  const good=m.fb&&m.fb.a==="good", pill=(t,c,b)=>'<span style="font-size:11px;font-weight:800;color:'+c+';background:'+b+';border-radius:8px;padding:2px 8px">'+t+'</span>';
+  if(m.status==="done") return good?pill("✓ Seen","#166534","#dcfce7"):pill("✓ Fixed","#166534","#dcfce7");
+  if(m.mark==="later") return pill("Not now, she has it","#475569","#f1f5f9");
+  if(m.mark==="seen") return pill("✓ Seen","#1e3a8a","#dbeafe");
+  return '<span style="font-size:11px;font-weight:700;color:#64748b">Sent</span>';
+}
+// off line? The word beside the dot in the top bar says so (every copy of the app has it)
+function msgOffline(){ try{ if(typeof navigator!=="undefined"&&navigator.onLine===false) return true; const l=document.getElementById("fb-lbl"); return !!l&&l.textContent==="Offline"; }catch(e){ return false; } }
 function msgReplyList(){ return msgList().filter(([id,m])=>msgUnread(m)); }
 function msgRepliesHTML(m){
   return msgReplies(m).map(r=>r.from==="mom"?'<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe">'+
@@ -10683,7 +10694,8 @@ function msgCompose(){ msgPanel(); msgRender(); }
 function msgRender(err){
   const el=document.getElementById("msg-panel-in"); if(!el) return;
   const ph=msgDraft.photos, room=MSG_MAX_PHOTOS-ph.length;
-  el.innerHTML=msgHead("✉ Send to Adrienne")+
+  const own=(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE);   // 💬 QUICKFB: in her own app a note goes to her own list
+  el.innerHTML=msgHead(own?"💬 Send feedback":"✉ Send to Adrienne")+
     '<div style="font-size:13px;color:#475569;line-height:1.5;margin-bottom:10px">Something to fix or change in the app? Write it here and add photos or screenshots if they help.</div>'+
     '<textarea id="msg-text" oninput="msgDraft.text=this.value" placeholder="What\'s going on? What should change?" style="width:100%;box-sizing:border-box;min-height:120px;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:14px;font-family:\'DM Sans\',sans-serif">'+esc(msgDraft.text)+'</textarea>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">'+
@@ -10693,8 +10705,9 @@ function msgRender(err){
         '<input type="file" accept="image/*" multiple onchange="msgAddPhotos(this)" style="display:none"></label>':'')+
     '</div>'+
     '<div style="font-size:11px;color:#64748b;margin-bottom:6px">'+ph.length+' of '+MSG_MAX_PHOTOS+' photos</div>'+
+    ((typeof window!=="undefined"&&window.qfAlong&&window.qfAlong())?'<div style="font-size:11.5px;color:#64748b;line-height:1.4">Sent with it: the page you’re on, your app’s version and the kind of device. Please leave out children’s names, in photos too.</div>':'')+   // 💬 QUICKFB
     '<div id="msg-msg" style="font-size:12px;color:#b91c1c;min-height:16px;margin:4px 0">'+esc(err||"")+'</div>'+
-    '<button onclick="msgSend()" '+(msgBusy?'disabled ':'')+'style="width:100%;padding:12px;border-radius:12px;border:none;background:#1d4ed8;color:#fff;font-size:15px;font-weight:800;cursor:pointer;opacity:'+(msgBusy?'.6':'1')+'">'+(msgBusy?'Sending…':'Send to Adrienne')+'</button>';
+    '<button onclick="msgSend()" '+(msgBusy?'disabled ':'')+'style="width:100%;padding:12px;border-radius:12px;border:none;background:#1d4ed8;color:#fff;font-size:15px;font-weight:800;cursor:pointer;opacity:'+(msgBusy?'.6':'1')+'">'+(msgBusy?'Sending…':own?'Send':'Send to Adrienne')+'</button>';
 }
 // Photos are shrunk on the device before they're kept (screenshot-readable, a few hundred KB at most).
 async function msgShrink(f){
@@ -10719,18 +10732,23 @@ async function msgSend(){
   if(!text&&!photos.length){ msgRender("Write a note or add a photo first."); return; }
   const id="m"+Date.now().toString(36), ts=Date.now();
   const m={text:text,photoCount:photos.length,createdAt:ts,status:"new"};
+  // 💬 QUICKFB 2026-12-28: page, app version, kind of device ride along (never a name). Off line, the write below never answered: the button said
+  // "Sending…" for good and a reload lost the note. Words now go through 📮 OUTBOX, which keeps them until the line is back; photos are too big for it.
+  try{ const al=(typeof window!=="undefined"&&window.qfAlong)?window.qfAlong():null; if(al) m.fb=al; }catch(e){}
+  const off=msgOffline()&&db&&!_dryRun();
+  if(off&&photos.length){ msgRender("You’re offline, and photos need the internet. Keep this open and tap Send when you’re back online."); return; }
   msgBusy=true; msgRender();
   try{
     if(db&&!_dryRun()){
       if(photos.length) await db.ref("messagePhotos/"+id).set(photos);   // photos first, so the dashboard never sees a message whose photos aren't there yet
-      await db.ref("messages/"+id).set(m);
+      if(off&&typeof obSet==="function") obSet("messages/"+id,m,null); else await db.ref("messages/"+id).set(m);
     }
   }catch(e){ msgBusy=false; msgRender("Didn't send — check the internet and try again. Your note and photos are still here."); return; }
   msgBusy=false; msgDraft={text:"",photos:[]};
   if(!db||_dryRun()) msgData[id]=m;   // dry-run: show it locally only
   const el=document.getElementById("msg-panel-in");
-  if(el) el.innerHTML='<div style="text-align:center;padding:28px 10px"><div style="font-size:40px">✅</div><div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:800;color:#0f172a;margin:8px 0 4px">Sent to Adrienne</div>'+
-    '<div style="font-size:13px;color:#475569;margin-bottom:16px">Thank you! You can find it any time under Sent.</div>'+
+  if(el) el.innerHTML='<div style="text-align:center;padding:28px 10px"><div style="font-size:40px">✅</div><div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:800;color:#0f172a;margin:8px 0 4px">'+(off?"Saved. It goes when you’re back online":(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE)?"On your list":"Sent to Adrienne")+'</div>'+
+    '<div style="font-size:13px;color:#475569;margin-bottom:16px">'+((typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE)?"It’s under See all feedback, at the bottom of Mom’s Day.":"Thank you! You can find it any time under Sent.")+'</div>'+
     '<button onclick="msgClose()" style="padding:10px 22px;border-radius:11px;border:none;background:#1d4ed8;color:#fff;font-weight:800;cursor:pointer">Close</button></div>';
   try{ renderAll(); }catch(e){}
 }
@@ -10741,7 +10759,7 @@ function msgSentOpen(){
   const items=msgSentList().map(([id,m])=>({ts:m.createdAt,html:
       '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:9px">'+
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><span style="font-size:12px;font-weight:800;color:#1e3a8a">✉ Message · '+esc(msgWhen(m.createdAt))+'</span><span style="flex:1"></span>'+
-        (m.status==="done"?'<span style="font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border-radius:8px;padding:2px 8px">✓ Fixed</span>':'<span style="font-size:11px;font-weight:700;color:#64748b">Sent</span>')+'</div>'+
+        msgStateHTML(m)+'</div>'+
       (m.text?'<div style="font-size:13px;color:#0f172a;line-height:1.45;white-space:pre-wrap">'+esc(m.text)+'</div>':'')+
       (m.photoCount?'<div id="msg-ph-'+esc(id)+'" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:11px;color:#64748b">Loading '+m.photoCount+' photo'+(m.photoCount===1?'':'s')+'…</div>':'')+
       msgRepliesHTML(m)+
@@ -10774,10 +10792,26 @@ function msgBig(id,i){
 // Repaint only when the count, a ✓ Fixed, a reply or a ✓ Got it changes — never on the photo payloads (they aren't here).
 function msgOnValue(v,soon){
   msgData=v||{};
-  const key=msgList().map(([id,m])=>id+(m.status==="done"?"d":"")+":"+msgReplies(m).length+(msgUnread(m)?"r":"")).join(",");
+  const key=msgList().map(([id,m])=>id+(m.status==="done"?"d":"")+(m.mark||"")+(m.fixedSeenAt?"f":"")+":"+msgReplies(m).length+(msgUnread(m)?"r":"")).join(",");
   if(key!==msgKey){ msgKey=key; try{ if(soon) renderAllSoon(); else renderAll(); }catch(e){} }   // RENDERSOON: the listener combines; a tap (✓ Got it, a reply) paints now
 }
 // ── WORKSHEETS_END ──
+// QUICKFB_START — 💬 two-tap feedback on new features, across the app (her words 2026-12-28: "could we add beta features like this an opportunity
+// to send quick feedback so we can get fixes faster"; "this can be something we do across the app"). The door only; the work is in quickfb.js.
+// ➕ A NEW FEATURE GETS IT WITH ONE LINE HERE:
+//      {id:"shortname", name:"What moms call it", tap:"openFn(", done:"saveFn("}
+//    tap = how the onclick of the button that opens it begins (gets the "New" tag) · done = a piece of the onclick of the button that finishes it
+//    (the ask comes after that tap, never on opening). A big change to the feature later = a new id, and moms are asked again.
+// WHO SEES IT: Adrienne's own app, and a family whose family-config.js says quickFeedback:true. Mom only (qfOn). Her own list of every note is
+// fblist.js, in her app only. Writes: see quickfb.js.
+const QF_NEW=[
+  {id:"mealplan", name:"Meal planner", tap:"mplGo(", done:"mplDo('save'"},
+];
+function qfOn(){ try{ const f=window.HA_FAMILY||{}; return (f.quickFeedback===true||f.familyId==="howe")&&momHere()&&!(_kiosk()||_kioskR()||_kioskD()||_kioskK())&&!(typeof kidsDevice==="function"&&kidsDevice()); }catch(e){ return false; } }
+function qfFile(f,ok){ if(window["_ld_"+f]) return; window["_ld_"+f]=true; const s=document.createElement("script"); s.src=/github\.io$/.test(location.hostname)?(f+"?v="+Date.now()):f; s.onload=ok; s.onerror=()=>{ window["_ld_"+f]=false; }; document.head.appendChild(s); }
+function qfPaint(){ try{ const on=tab==="moms-plan"&&qfOn(); if(window.qfDraw) qfDraw(on); else if(on) qfFile("quickfb.js",qfPaint);
+  if(on&&(window.HA_FAMILY||{}).familyId==="howe"&&!window.fbNowHTML) qfFile("fblist.js",()=>renderAll()); }catch(e){} }
+// QUICKFB_END
 // ── NEEDMOM_START ── 🙋 "I need Mom" — a kid asks for help from their own schedule (ask 2026-10-07) ──────────
 // Her ask 10/7: a "🙋 I need Mom" button on a kid's own schedule view (kid device). Tapping it asks
 // "What do you need help with?" (optional short note + which card), saves a request, and shows it on Mom's side —
@@ -25784,6 +25818,7 @@ function renderMomsDay(el){
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
   try{ if(typeof fuNowHTML==="function"){ const _fu=fuNowHTML(); nowN+=_fu.n; h+=_fu.html; } }catch(e){}   // 🤝 FAMUSE: a family is close to its Claude limit → her families page
+  try{ if(typeof window!=="undefined"&&window.fbNowHTML){ const _fb=fbNowHTML(); nowN+=_fb.n; h+=_fb.html; } }catch(e){}   // 💬 QUICKFB: new notes from the family apps → her feedback list
   if(!nowN) h+='<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">Nothing waiting on you right now'+(((typeof areaOn!=="function")||areaOn("school"))?' — school is on the schedule below.':'.')+' 🎉</div>';
   if((typeof areaOn!=="function")||areaOn("chores")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on
   h+='</div></div>';
