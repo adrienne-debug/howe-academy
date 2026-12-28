@@ -107,12 +107,12 @@ console.log("(b) with the card saved → every page byte for byte as before");
 }
 { const w = NB.generate(K6, Object.assign(full(K6), { scoreCard: C6 })), x = NB.generate(K4, Object.assign(full(K4), { scoreCard: C4 }));
   ok(w.student.indexOf(C6.iowa[3].ge) > 0 && w.student.indexOf(C6.cogat.quantitative) > 0 && w.student.indexOf("Iowa baseline · " + C6.test_date) > 0, "the 6th-grade Weekly Review prints the card's numbers, CogAT line and date");
-  ok(x.student.indexOf("Field Intel — Iowa · " + C4.test_date) > 0 && x.student.indexOf("GE " + C4.iowa[7].ge) > 0 && x.parent.indexOf(C4.focus[2].head) > 0 && x.parent.indexOf("🎯 Iowa Focus Areas") > 0, "the 4th-grade Mission Briefing and parent guide print the card's table and focus cards"); }
+  ok(x.student.indexOf("Test Scores — Iowa · " + C4.test_date) > 0 && x.student.indexOf("GE " + C4.iowa[7].ge) > 0 && x.parent.indexOf(C4.focus[2].head) > 0 && x.parent.indexOf("🎯 Iowa Focus Areas") > 0, "the 4th-grade Mission Briefing and parent guide print the card's table and focus cards"); }   // "Test Scores" was "Field Intel" until ELPLAIN (2026-12-28, plain words)
 
 // ── (c) no card → only the score block goes ────────────────────────────────────────────────────────────────────────────
 console.log("(c) no card → the score block is simply not there");
 const NONE = [["absent", undefined], ["null", null], ["empty", {}], ["no rows", { test_date: "May 2031", iowa: [] }], ["a string", "scores"], ["rows without subjects", { iowa: [{ ge: "1.0" }] }]];
-const SCORE_WORDS = /Iowa baseline|Why We Work Hard|CogAT: Verbal|Field Intel|class="iowa-table"|iowa-badge badge-|Iowa Focus Areas|%ile/;
+const SCORE_WORDS = /Iowa baseline|Why We Work Hard|CogAT: Verbal|Test Scores|class="iowa-table"|iowa-badge badge-|Iowa Focus Areas|%ile/;
 [[K6, C6, "6th", { student: 1, parent: 0 }], [K4, C4, "4th", { student: 1, parent: 1 }]].forEach(([kid, card, g, want]) => {
   let bad = [], words = [], same = true;
   Object.keys(FIX(kid)).forEach(f => NONE.forEach(([nm, v]) => {
@@ -135,7 +135,7 @@ const SCORE_WORDS = /Iowa baseline|Why We Work Hard|CogAT: Verbal|Field Intel|cl
   const p = NB.generate(K6, Object.assign(full(K6), { scoreCard: { iowa: C6.iowa } })).student;
   ok(p.indexOf("Iowa baseline</div>") > 0 && !/CogAT: Verbal/.test(p) && p.indexOf(C6.iowa[0].ge) > 0, "a card with no date and no CogAT prints the table alone — no date or CogAT line made up");
   const x = NB.generate(K4, Object.assign(full(K4), { scoreCard: { iowa: C4.iowa } })), y = NB.generate(K4, Object.assign(full(K4), { scoreCard: { focus: C4.focus } }));
-  ok(/Field Intel — Iowa<\/div>/.test(x.student) && !/Iowa Focus Areas/.test(x.parent) && !/Field Intel/.test(y.student) && /Iowa Focus Areas/.test(y.parent), "4th grade: the table and the focus cards each print only from their own part of the card");
+  ok(/Test Scores — Iowa<\/div>/.test(x.student) && !/Iowa Focus Areas/.test(x.parent) && !/Test Scores/.test(y.student) && /Iowa Focus Areas/.test(y.parent), "4th grade: the table and the focus cards each print only from their own part of the card");
   const h = NB.generate(K4, Object.assign(full(K4), { scoreCard: { test_date: "<b>", iowa: [{ subject: "A&B<i>", ge: "1", npr: "2", flag: "focus\"><x" }] } })).student;
   ok(h.indexOf("A&amp;B&lt;i&gt;") > 0 && h.indexOf("Iowa · &lt;b&gt;") > 0 && h.indexOf('badge-focusx">FOCUSX<') > 0 && h.indexOf("<i>") < 0, "what the card holds is printed as text, never as page code"); }
 
@@ -224,11 +224,11 @@ const F1 = mkCtx(REP), card1 = F1.card("k1");
   ok(nodom[0].note === "" && nodom[1].note === "No strand below the national average.", "a subject with no skill areas in the report gets an empty note (no claim); one whose areas are all at or above average says so");
   ok(C({ "2031-05": { date: "2031-05", tests: { reading: { npr: 10 } }, domains: { reading_main_idea: { pct: 1, diff: "x" }, reading_detail: null } } }).focus[0].note === "No strand below the national average.", "a strand without a usable gap is left out"); }
 { const W = NB.generate(K6, Object.assign(full(K6), { scoreCard: card1 })).student, E = NB.generate(K4, Object.assign(full(K4), { scoreCard: card1 }));
-  const pg6 = pagesOf(W).find(p => /Iowa baseline/.test(p)) || "", pg4 = pagesOf(E.student).find(p => /Field Intel/.test(p)) || "";
+  const pg6 = pagesOf(W).find(p => /Iowa baseline/.test(p)) || "", pg4 = pagesOf(E.student).find(p => /Test Scores/.test(p)) || "";
   const six = ["Conventions", "Reading", "Computation", "Mathematics", "Vocabulary"], out = ["Science", "Social Studies", "Written Expr."];
   ok(six.every(s => pg6.indexOf(">" + s + "</div>") > 0) && out.every(s => pg6.indexOf(">" + s + "</div>") < 0) && pg6.indexOf("Iowa baseline · May 2031") > 0 && pg6.indexOf("CogAT: Verbal") > 0,
     "the 6th-grade Weekly Review prints its five subjects (picked by key), the date and the CogAT line");
-  ok((pg4.match(/<td class="subj">/g) || []).length === 8 && pg4.indexOf("Field Intel — Iowa · May 2031") > 0 && pg4.indexOf("GE —") > 0 && /badge-growing">GROWING</.test(pg4) && /badge-focus">FOCUS</.test(pg4),
+  ok((pg4.match(/<td class="subj">/g) || []).length === 8 && pg4.indexOf("Test Scores — Iowa · May 2031") > 0 && pg4.indexOf("GE —") > 0 && /badge-growing">GROWING</.test(pg4) && /badge-focus">FOCUS</.test(pg4),
     "the 4th-grade Mission Briefing prints all eight rows");
   const b = NB.generate(K4, Object.assign(full(K4), { scoreCard: Object.assign({}, card1, { iowa: card1.iowa.map((r, i) => i === 3 ? Object.assign({}, r, { flag: "building" }) : r) }) })).student;
   ok(/badge-growing">BUILDING</.test(b), "the 4th-grade page has no \"building\" colour of its own: it wears the growing badge");
@@ -280,7 +280,7 @@ function chromeMeasure() {
   const pageIdx = (g, part, re) => { const r = res.find(x => x.g === g && x.f === "full" && x.look === "own" && x.part === part && x.on); return r ? r.pages.findIndex(p => p.labels.some(l => re.test(l[0]))) : -1; };
   const shifts = (g, part, re) => { const pi = pageIdx(g, part, re); if (pi < 0) return null; const A = lab(g, part, true, pi), B = lab(g, part, false, pi);
     return B.map(l => { const a = A.find(x => x[0] === l[0]); return [l[0], a ? l[1] - a[1] : null]; }); };
-  const s6 = shifts("6th", "student", /Iowa baseline/), s4 = shifts("4th", "student", /Field Intel/), p4 = shifts("4th", "parent", /Iowa Focus/);
+  const s6 = shifts("6th", "student", /Iowa baseline/), s4 = shifts("4th", "student", /Test Scores/), p4 = shifts("4th", "parent", /Iowa Focus/);
   console.log("    6th Weekly Review, no card — label moves (px): " + JSON.stringify(s6));
   console.log("    4th Mission Briefing, no card — label moves (px): " + JSON.stringify(s4));
   console.log("    4th parent page 2, no card — label moves (px): " + JSON.stringify(p4));
