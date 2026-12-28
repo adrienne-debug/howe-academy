@@ -174,6 +174,13 @@ The original header of `// NB_COUNTPIC_START` (6 lines, verbatim):
 // The counting picture is NOT chosen here — its one home is the kid's row in the unit with a Counting deck (mastSetCountEmoji).
 ```
 
+## ELPLAIN (2026-12-28) — 📓 the 4th-grade notebook's own child reads plain words
+- Adrienne: "I don't need LSs to be in transformer theme and say things like debrief and stuff if they don't need to", then "yes fix away".
+- `notebooks.js` `// ELPLAIN_START … // ELPLAIN_END`, before `generateEllis`, plus one line at the end of that builder. `EL_PLAIN_WORDS` is one pass of exact swaps over the finished pages (headings, moods, Brain Break, Creative page, footers); `EL_PLAIN_BANKS` rewrites the built-in Language, Math and Word sentences with the same ids, answers, numbers and skills; the picture at the top is an open notebook.
+- Mom's banks are not changed. A bank word whose first example names a cartoon character prints her own second example.
+- Every tag, size and colour is the same with and without it, so pages keep their shape. Fonts and colours were not part of the ask. Another family's child still gets NBTYPE_BANKS and NBTYPE_WORDS.
+- A new heading in this notebook: write it plain in the builder, no swap needed. Test `test_el_plain.js`; `test_fixtures/el_plain_out.js` gives the older file back.
+
 ## NB_FOLLOWDRILL_WIRE
 
 The original header of `// NB_FOLLOWDRILL_WIRE_START` (16 lines, verbatim):

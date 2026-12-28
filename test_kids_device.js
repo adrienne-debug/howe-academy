@@ -109,7 +109,7 @@ console.log("\n# Seasons & Events");
 }
 
 // (newer features come out first, as in the control chain)
-ok("taken out for the control tests: no trace left, and every hook found", !/kidsDev|KIDSDEV/.test(require("./test_fixtures/kids_device_out.js").out(require("./test_fixtures/pin_hide_out.js").out(require("./test_fixtures/holiday_save_out.js").out(require("./test_fixtures/earned_checks_out.js").out(require("./test_fixtures/routine_my_day_out.js").out(require("./test_fixtures/console_same_out.js").out(SRC))))))));
+ok("taken out for the control tests: no trace left, and every hook found", !/kidsDev|KIDSDEV/.test(require("./test_fixtures/kids_device_out.js").out(require("./test_fixtures/pin_hide_out.js").out(require("./test_fixtures/holiday_save_out.js").out(require("./test_fixtures/earned_checks_out.js").out(require("./test_fixtures/routine_my_day_out.js").out(require("./test_fixtures/console_same_out.js").out(require("./test_fixtures/quick_feedback_out.js").out(SRC)))))))));
 
 console.log("\n" + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -13,6 +13,7 @@ const PARTS = [
   { a: "  // NBTYPE_WORDS_START", b: "  // NBTYPE_WORDS_END\n", hooks: 1, hook: /^.*\/\/ NBTYPE_WORDS:.*\n/gm, left: /NBTYPE_WORDS|elOtherWords|elFamilyWord|EL_WORDS_OTHER/ }
 ];
 function nb(s) {
+  s = require("./el_plain_out.js").nb(s);   // 📓 ELPLAIN (2026-12-28) is newer and names this block's helpers: taken out first
   s = require("./money_path_out.js").nb(s);   // 🪙 NB_MONEYPATH (2026-12-18) is newer: taken out first
   PARTS.forEach((p) => {
     const a = s.indexOf(p.a); if (a < 0) return;

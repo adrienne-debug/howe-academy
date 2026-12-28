@@ -1,6 +1,6 @@
 // ✍️ ELROOM — Ellis's daily page gives its spare room to the writing lines (2026-12-28).
 // Runs the REAL notebooks.js against a baseline = this tree with the block taken out. Run: node test_el_room.js
-const fs = require("fs"), path = require("path"), src = fs.readFileSync(__dirname + "/notebooks.js", "utf8"), OLD = require("./test_fixtures/el_room_out.js").nb(src);
+const fs = require("fs"), path = require("path"), src = require("./test_fixtures/el_plain_out.js").nb(fs.readFileSync(__dirname + "/notebooks.js", "utf8")), OLD = require("./test_fixtures/el_room_out.js").nb(src);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const load = (s) => { const w = { haNbTypeOf: () => "" }; new Function("window", "document", s)(w, undefined); return w.HoweNotebooks; };
