@@ -1,0 +1,63 @@
+// NBTRAIL — the Trail page design (notebooks.js). Run: node test_nb_trail.js
+// It fails when a design leaves out a part the grade's ready-made notebook has, or a daily part the children's own notebooks have.
+const fs = require("fs"), path = require("path");
+const SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+let ok = 0, bad = 0; const t = (n, c, x) => { if (c) ok++; else { bad++; console.log("FAIL " + n + (x ? " — " + x : "")); } };
+const BAND = { g1: "lib12", g2: "lib12", g3: "lib34", g4: "lib34", g5: "lib56", g6: "lib56", g7: "lib78", g8: "lib78" };
+const load = src => { const w = { HA_FAMILY: { familyName: "Rivera Family" }, haNbTypeOf: k => BAND[k] || "" }; new Function("window", "document", src)(w, undefined); return w.HoweNotebooks; };
+const N = load(SRC), cut = SRC.indexOf("  // NBTRAIL_START"), end = SRC.indexOf("  // NBTRAIL_END\n");
+t("the block is marked", cut > 0 && end > cut);
+const OLD = load(SRC.slice(0, cut) + SRC.slice(end));
+const L = N.ladders, rj = f => JSON.parse(fs.readFileSync(path.join(__dirname, "ladders", f + ".json"), "utf8"));
+const TR = { reasoning: L.track("reasoning", rj("reasoning")), number: L.track("number", rj("number_thinking"), { shared: true }), words: L.track("words", rj("word_of_day")), language: L.track("language", rj("language")), reading: L.track("reading", rj("read_and_answer")) };
+const GR = { gPK: "Pre-K", gK: "Kindergarten", g1: "1st Grade", g2: "2nd Grade", g3: "3rd Grade", g4: "4th Grade", g5: "5th Grade", g6: "6th Grade", g7: "7th Grade", g8: "8th Grade" };
+const DN = ["monday", "tuesday", "wednesday", "thursday", "friday"], dates = {}; DN.forEach((d, i) => dates[d] = "January " + (11 + i) + ", 2027");
+const SHORT = ["📖 Read aloud", "📐 Math — Lesson 61", "✏️ Handwriting", "📚 Spelling", "📗 Reader", "🔬 Science", "🌍 History", "🃏 Daily Drill", "🎵 Music", "🚲 Outside"];
+const LONG = ["📖 Read aloud with Grandma", "📐 Singapore Math 4A — Lesson 61", "✏️ Handwriting practice book", "📚 Spelling Level 5", "📗 The very long title of a chapter book, chapter 9", "🔬 Science and nature study", "🌍 History of the world, Volume 2", "🃏 Daily Drill", "🎹 Piano lesson", "🚲 Outside", "🗣️ Spanish", "🎨 Art history", "💻 Typing", "🧩 Logic", "✍️ Grammar book", "🏊 Swim team"];
+const card = (s, q, a, i) => ({ id: "c" + s + i, subject: s, prompt: q, answer: a, status: "active", tier: ["daily", "weekly", "monthly"][i % 3], recentMiss: i === 2 ? 1 : 0, drop_count: 0 });
+const CARDS = [].concat([["7+5", "12"], ["12-5", "7"], ["9+4", "13"], ["15-8", "7"], ["3+9", "12"], ["8+6", "14"]].map((c, i) => card("Math Facts", c[0], c[1], i)), [["6 × 7", "42"], ["8 × 7", "56"], ["48 ÷ 6", "8"], ["9 × 6", "54"]].map((c, i) => card("Multiply and Divide", c[0], c[1], i)),
+  [["Utah", "Salt Lake City"], ["Ohio", "Columbus"], ["Texas", "Austin"]].map((c, i) => card("State Capitals", c[0], c[1], i)), [["brave", "not afraid"], ["tiny", "very small"], ["flimsy", "weak"]].map((c, i) => card("Vocabulary", c[0], c[1], i)));
+const ctx = (k, o) => { o = o || {}; const g = GR[k], gk = /^g[PK]/.test(k) ? "" : String(parseInt(g)), lad = {};
+  if (gk && !o.bare) Object.keys(TR).forEach(x => { const lv = L.defaultLevel(x, gk), st = { on: !!lv, lv, ready: true }; st.next = lv ? L.next(TR[x], st, 20, L.perWeek[x]) : null; lad[x] = st; });
+  const c = { kidName: o.name || "Rosie", nbKidName: o.name || "Rosie", grade: g, nbGrade: g, weekNum: "week20", weekDates: "January 11–15, 2027", weekData: { dates, tasks: DN.flatMap(d => (o.full ? LONG : SHORT).map((x, i) => ({ who: k, day: d, title: x, time: "9:00 AM", mom: i === 4 && o.full ? "required" : undefined }))) }, extraPages: {}, units: [], masteryItems: o.bare ? [] : CARDS, ladders: lad };
+  if (!gk) { c.isPreK = true; c.notebookTheme = "farm"; if (k === "gK") c.nbLevel = { littleLetters: true }; }
+  if (!o.bare && (k === "g1" || k === "g2")) { c.calendarPath = { stage: 5, label: "Months & seasons" }; c.loe = [{ pg: "sh", sounds: "/sh/", lesson: 41 }, { pg: "th", sounds: "/th/", lesson: 43 }]; }
+  return Object.assign(c, o.ctx); };
+const des = (f, x) => ({ ctx: { nbDesign: Object.assign({ design: "trail", fav: f }, x) } });
+const labels = h => [...h.matchAll(/<div class="page-label"[^>]*>([^<]*)/g)].map(m => m[1]);
+const text = s => s.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/’/g, "'").replace(/\s+/g, " ").toLowerCase();
+const days = h => { const by = {}; h.split('<div class="page-label">').slice(1).forEach(x => { const l = x.slice(0, x.indexOf("<")); if (!/daily page/i.test(l)) return; const d = /(\w+day)/i.exec(l)[1].toLowerCase(); by[d] = (by[d] || "") + x.slice(x.indexOf("<")); }); return by; };
+// words a design may say its own way (headings, the greeting, the grade and the year); every other word of the plain page must be there
+const FREE = new Set("1st 2nd 3rd 4th 5th 6th 7th 8th 7th–8th grade notebook week good morning! today today's i feel… feel? (circle one) (circle) practice — two questions one question · with a my jobs tick each work from drill cards 2027 11, 12, 13, 14, 15, of pre-k kindergarten daily start here! all done! closing start last page".split(" "));
+let sizes = 0; const same = h => h.replace(/\brsp\d+/g, "rsp");   // a puzzle's fill pattern is numbered as it is drawn
+Object.keys(GR).forEach(k => [{}, { full: true, name: "Maximiliana" }, { bare: true }].forEach(o => {
+  const w = k + (o.full ? " full" : o.bare ? " bare" : ""), plain = N.generate(k, ctx(k, o)), was = OLD.generate(k, ctx(k, o));
+  t(w + ": with no design every page is byte for byte the old one", same(plain.student) === same(was.student) && same(plain.parent) === same(was.parent));
+  const out = N.generate(k, ctx(k, Object.assign({}, o, des("horses")))), A = labels(plain.student), B = labels(out.student);
+  t(w + ": no page is left out", A.every(x => B.includes(x)), A.filter(x => !B.includes(x)).join());
+  const p = days(plain.student), q = days(out.student); t(w + ": five daily pages", Object.keys(q).length === 5 && /class="page[^"]* trl /.test(out.student));
+  DN.forEach(d => { const V = text(q[d]), miss = text(p[d]).split(" ").filter(x => /[a-z0-9]/.test(x) && !FREE.has(x) && !V.includes(x) && !/^\d+$/.test(x)); if (!/^g[PK]/.test(k)) t(w + " " + d + ": every word of the day's boxes is on the design", !miss.length, miss.join(" ")); else t(w + " " + d + ": every box of the day is on the design", ["letter of the day", "trace my name", "number of the day", "shape", "weather?", "yesterday", "favorite part"].every(x => !text(p[d]).includes(x) || V.includes(x))); });
+  if (/^g[PK]/.test(k)) return;
+  const V = text(q.tuesday), n = +k.slice(1), has = (x, y) => t(w + ": has " + x, V.includes(y || x));
+  // the parts the children's own notebooks have every day
+  has("something learned", n < 4 ? "something i learned today" : n > 6 ? "most useful thing" : "one thing i learned today"); has("a thankful line", n < 4 ? "i am thankful for" : "grateful for"); has("how each subject went", "✓ got it"); has("how the day went", n < 4 ? "how did today go?" : "how it went");
+  if (n < 3) { has("today's date"); has("the weather", "weather today"); has("yesterday", "yesterday was"); has("tomorrow", "tomorrow is"); has("the day of the month", "of january"); t(w + ": has the date to trace or write", n === 1 ? /class="tntx"/.test(q.tuesday) : V.includes("write the date")); }
+  if (o.bare) { t(w + ": no unit on, no sums and no sound", !/k-sums|k-sound/.test(q.tuesday)); return; }
+  if (n < 3) { has("the look back", "look back"); t(w + ": sums from the child's own cards", /k-sums/.test(q.tuesday)); t(w + ": the sound of the day", /k-sound/.test(q.tuesday)); if (n === 1) t(w + ": number line and ten frame", /class="tsl"/.test(q.tuesday) && /class="tfr"/.test(q.tuesday)); t(w + ": the season is asked, not told (stage 5)", !V.includes("winter")); }
+  else { has("the word of the day", "word of the day"); has("math from the drills", "×"); t(w + ": a word problem", DN.some(d => /k-story/.test(q[d]))); }
+  const small = [...q.tuesday.replace(/<svg[\s\S]*?<\/svg>/g, "").matchAll(/font-size:\s*([\d.]+)px/g)].map(m => +m[1]); sizes = Math.min(sizes || 99, ...small);
+  t(w + ": answers are not on the child's page", !/Answers for/.test(out.student) && /Answers for/.test(out.parent));
+  t(w + ": nothing new to save", Object.keys(out).sort().join() === Object.keys(plain).sort().join(), Object.keys(out).join());
+}));
+// every favorite, both ages; colors; save ink; a child's own notebook
+const T = N.trail; t("the test can see the favorites", !!T && T.favs.length >= 10);
+if (T) { T.favs.forEach(F => { t(F.key + ": a name for every stop, both ages", F.y.length === 14 && F.o.length === 14 && F.y.concat(F.o).every(x => x && x.length < 28), F.y.concat(F.o).filter(x => x.length > 27).join()); ["gPK", "g2", "g5"].forEach(k => { const h = N.generate(k, ctx(k, des(F.key))).student; t(F.key + " " + k, h.includes('class="page trl') && !/undefined|NaN/.test(h.slice(h.indexOf("<body"))), (/.{40}(undefined|NaN).{20}/.exec(h.slice(h.indexOf("<body"))) || [""])[0]); }); });
+  Object.keys(T.fix).forEach(g => T.fix[g].forEach(f => t("fix " + g + ": " + f[0].slice(0, 30), f.length === 3 && f[2] >= 2 && f[2] <= 6 && f[0] !== f[1] && /[.?!]$/.test(f[1]))));
+  const hex = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, con = (a, b) => { const x = hex(a), y = hex(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  Object.keys(T.colors).forEach(c => { const p = T.colors[c]; t(c + ": words are easy to read on their backgrounds", con(p[1], "#ffffff") >= 4.5 && con(p[5], "#ffffff") >= 4.5 && con(p[1], p[4]) >= 4.5 && con(p[5], p[6]) >= 4 && con(p[0], "#ffffff") >= 9, [con(p[1], "#ffffff"), con(p[5], "#ffffff"), con(p[1], p[4]), con(p[5], p[6])].map(x => x.toFixed(1)).join()); }); }
+const inkH = N.generate("g1", ctx("g1", des("horses", { ink: true }))).student, A1 = days(inkH).monday; t("save ink: marked, and the sheet is white", /trl-ink/.test(A1) && !/<rect width="816" height="1056"/.test(A1));
+t("a favorite nobody has = the plain notebook", N.generate("g1", ctx("g1", des("nothing"))).student === N.generate("g1", ctx("g1")).student);
+["lucy", "lincoln", "ellis", "julian"].forEach(k => { const c = ctx("g1", des("horses")), b = ctx("g1"); [c, b].forEach(x => x.weekData.tasks.forEach(y => y.who = k)); delete c.notebookTheme; t(k + "'s own notebook is never changed", N.generate(k, c).student === N.generate(k, b).student); });
+t("the smallest letters on a child's sheet", sizes >= 11, String(sizes));
+t("nobody is a he or a she, and nothing is for girls or boys", !/\b(he|she|his|her|him|girl|boy)s?\b/i.test(JSON.stringify(T && [T.favs, T.fix])));
+console.log(ok + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);
