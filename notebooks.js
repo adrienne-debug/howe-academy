@@ -27740,7 +27740,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (y0) s = trlSky0(s, "w" + Math.round(x) + "x" + Math.round(y));
     if (d.lt && d.cute && d.fav.night) s = s.split('fill="' + d.p[0] + '"').join('fill="' + d.p[3] + '"');   // no night sky behind the picture, so it is light to print
     var id = "trlWin" + Math.round(x) + "x" + Math.round(y) + "x" + w, k = (h / H).toFixed(4);   // a clipped group, not a picture in the picture: the shrink-to-fit rule reads a picture's hidden edges as cut
-    return '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/></clipPath><g clip-path="url(#' + id + ')"><g transform="translate(' + (x - x0 * k).toFixed(1) + ' ' + y + ') scale(' + k + ')">' + s + '</g>' + (d.lt && d.cute ? '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" opacity="' + (h > 300 ? 0.28 : 0.1) + '"/>' : "") + '</g>';
+    return '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/></clipPath><g clip-path="url(#' + id + ')"><g transform="translate(' + (x - x0 * k).toFixed(1) + ' ' + y + ') scale(' + k + ')">' + s + '</g>' + (d.lt && d.cute ? '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" opacity="' + 0.1 + '"/>' : "") + '</g>';
   }
   function trlStarsOn(c, L) { return '<g fill="' + c + '">' + L.map(function (a) { return trlG(a[0], a[1], a[2] || 1, '<path d="' + trlStarD(9) + '"/>'); }).join("") + '</g>'; }
   function trlPoss(n) { return trlEsc(n) + (/s$/i.test(n) ? "’" : "’s"); }
@@ -27975,7 +27975,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     journal: { panel: [4, 2, 1.4], dark: 1, title: "700 23px/25px Kalam,cursive", grid: 1 }, newspaper: { panel: [0, "#17171c", 1.4], title: "900 23px/25px 'Playfair Display',serif", rule: 3, twin: 1 }
   };
   function trlDressOf(d) { return d.skin && d.skin.teen ? d.skin : TRL_DRESS[d.design] || TRL_DRESS.trail; }
-  function trlSheet(d, bare) {   // bare: a page with no title strip (a unit's own cover), so the white starts at the top and the picture sits in the corner
+  function trlSheet(d, bare, open) {   // bare: a page with no title strip (a unit's own cover), so the white starts at the top and the picture sits in the corner
     // the sheet behind a page: the design's paper at the edges, white where the work is
     var X = trlDressOf(d), p = d.p, s, n = X.panel, i, F = p[3];
     if (X.paper) s = X.paper(d);
@@ -27990,8 +27990,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     }
     if (n) {
       var col = typeof n[1] === "number" ? p[n[1]] : n[1], x0 = d.design === "blueprint" || d.design === "app" || d.design === "dots" ? 26 : 22;
-      s += '<rect x="' + x0 + '" y="' + (bare ? 20 : 72) + '" width="' + (816 - 2 * x0) + '" height="' + (bare ? 1018 : 972) + '" rx="' + n[0] + '" fill="#fff" stroke="' + col + '" stroke-width="' + n[2] + '"' + (n[3] ? ' stroke-dasharray="' + n[3] + '"' : "") + '/>';
-      if (X.twin) s += '<rect x="' + (x0 + 5) + '" y="' + (bare ? 25 : 77) + '" width="' + (806 - 2 * x0) + '" height="' + (bare ? 1008 : 962) + '" rx="' + Math.max(0, n[0] - 2) + '" fill="none" stroke="' + col + '" stroke-width="1"/>';
+      s += '<rect x="' + x0 + '" y="' + (bare ? 20 : 72) + '" width="' + (816 - 2 * x0) + '" height="' + (bare ? 1018 : open ? 972 : 958) + '" rx="' + n[0] + '" fill="#fff" stroke="' + col + '" stroke-width="' + n[2] + '"' + (n[3] ? ' stroke-dasharray="' + n[3] + '"' : "") + '/>';
+      if (X.twin) s += '<rect x="' + (x0 + 5) + '" y="' + (bare ? 25 : 77) + '" width="' + (806 - 2 * x0) + '" height="' + (bare ? 1008 : open ? 962 : 948) + '" rx="' + Math.max(0, n[0] - 2) + '" fill="none" stroke="' + col + '" stroke-width="1"/>';
       if (X.tape && !bare) s += '<g fill="' + p[6] + '" stroke="' + p[5] + '" stroke-width=".8" opacity=".95"><path d="M8 100L58 66L66 80L16 114ZM808 100L758 66L750 80L800 114ZM8 1002L58 1036L66 1022L16 988ZM808 1002L758 1036L750 1022L800 988Z"/></g>';
     }
     if (bare && d.fav.art !== "plain") s += d.look === "teen" ? trlTeenArt(d, 706, 34, 60) : d.look === "big" ? trlG(706, 34, 0.6, trlEmb(d.fav.art, { a: p[2], b: p[3], c: TRL_BRIGHT[d.color], k: p[0], w: 2.4 })) : trlWin(d, 652, 32, 120, 62) + '<rect x="652" y="32" width="120" height="62" rx="9" fill="none" stroke="' + p[1] + '" stroke-width="3"/>';
@@ -28020,7 +28020,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // one page's opening: its sheet goes in, its title strip and the thin line under it are marked. h starts at the page's own <div>
   function trlDress(h, at, d) {
     var m = /^<div class="page([^"]*)"[^>]*>/.exec(h.slice(at, at + 900)); if (!m) return null;
-    var open = m[0].replace(/class="page([^"]*)"/, 'class="page$1 trd trd-' + d.look + '"'), i = at + m[0].length, out = "", head = "", k, hd = 0, body = "";
+    var open = m[0].replace(/class="page([^"]*)"/, 'class="page$1 trd trd-' + d.look + '"'), i = at + m[0].length, out = "", head = "", k, hd = 0, body = "", foot = 1;
     for (k = 0; k < 3; k++) {
       var g = /^(\s*(?:<!--[\s\S]*?-->\s*)*)(<div\b[^>]*>)/.exec(h.slice(i, i + 3000)); if (!g) break;
       var s = i + g[1].length, t = g[2], e = trlEndOf(h, s); if (e < 0) break;
@@ -28031,8 +28031,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       else break;
       i = e;
     }
-    if (hd) { var g2 = /^(\s*(?:<!--[\s\S]*?-->\s*)*)(<div\b[^>]*>)/.exec(h.slice(i, i + 3000)), b0 = g2 ? i + g2[1].length : 0, b1 = g2 ? trlEndOf(h, b0) : -1; if (b1 > 0) { body = h.slice(i, b0) + trlFill(h.slice(b0, b1), d, trlPlain(head), !/^\s*<\/div>/.test(h.slice(b1, b1 + 60))); i = b1; var ft = /^\s*(<div style="background:[^"]*padding:5px 32px[^"]*">)/.exec(h.slice(i, i + 700)); if (ft) { body += ft[0].replace(ft[1], trlAdd(ft[1], "trft")); i += ft[0].length; } } }   // the main part, with the room left at its end put to use
-    return { from: at, to: i, s: open + trlSvg(816, 1056, trlSheet(d, !hd), "position:absolute;left:0;top:0;z-index:-1;") + out + body };
+    if (hd) { var g2 = /^(\s*(?:<!--[\s\S]*?-->\s*)*)(<div\b[^>]*>)/.exec(h.slice(i, i + 3000)), b0 = g2 ? i + g2[1].length : 0, b1 = g2 ? trlEndOf(h, b0) : -1; if (b1 > 0) { foot = !/^\s*<\/div>/.test(h.slice(b1, b1 + 60)); body = h.slice(i, b0) + trlFill(h.slice(b0, b1), d, trlPlain(head), foot); i = b1; var ft = /^\s*(<div style="background:[^"]*padding:5px 32px[^"]*">)/.exec(h.slice(i, i + 700)); if (ft) { body += ft[0].replace(ft[1], trlAdd(ft[1], "trft")); i += ft[0].length; } } }   // the main part, with the room left at its end put to use
+    return { from: at, to: i, s: open + trlSvg(816, 1056, trlSheet(d, !hd, !foot), "position:absolute;left:0;top:0;z-index:-1;") + out + body };
   }
   function trlDressAll(h, d) {
     var re = /<div class="page(?=[ "])[^"]*"/g, m, last = 0, out = "", n = 0;
@@ -28056,12 +28056,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // Every week opens with one: the child's name, the week and its dates, the favorite drawn large, and one thing to fill in.
   // light to print, for the little ones: white paper, the favorite in a colored window framed the way the design frames things, and small outline pictures to color in
   function trlCoverLight(d) {
-    var p = d.p, D = d.design, x = 173, y = 290, w = 470, h = 410, A = "M" + x + " " + (y + h) + "V" + (y + 190) + "C" + x + " " + (y - 28) + " " + (x + w) + " " + (y - 28) + " " + (x + w) + " " + (y + 190) + "V" + (y + h) + "Z", arch = D === "storybook" || D === "trail", K = D === "comic" || D === "newspaper" ? "#17171c" : D === "storybook" ? "#d3a03a" : p[1], k = { unicorns: "fantasy", fairies: "flowers" }[d.fav.key] || d.fav.key, win = trlWin(d, x, y, w, h), s;
-    s = '<rect width="816" height="1056" fill="#fff"/><rect x="19" y="19" width="778" height="1018" rx="' + (D === "comic" || D === "newspaper" ? 0 : 26) + '" fill="none" stroke="' + p[3] + '" stroke-width="18"/><rect x="28" y="28" width="760" height="1000" rx="' + (D === "comic" || D === "newspaper" ? 0 : 18) + '" fill="none" stroke="' + K + '" stroke-width="' + (D === "comic" ? 5 : 2.5) + '"' + (D === "trail" ? ' stroke-dasharray="10 8"' : "") + '/>';
-    s += [[84, 330], [84, 500], [84, 670], [732, 330], [732, 500], [732, 670]].map(function (c, i) { return '<g transform="rotate(' + [-9, 7, -5, 8, -7, 6][i] + ' ' + c[0] + ' ' + c[1] + ')">' + trlG(c[0] - 40, c[1] - 40, 0.8, trlEmb(k, { teen: 1, a: "#fff", b: "#fff", c: "#fff", k: p[1], w: 3 })) + '</g>'; }).join("");
+    var p = d.p, D = d.design, x = 188, y = 300, w = 440, h = 384, A = "M" + x + " " + (y + h) + "V" + (y + 190) + "C" + x + " " + (y - 28) + " " + (x + w) + " " + (y - 28) + " " + (x + w) + " " + (y + 190) + "V" + (y + h) + "Z", arch = D === "storybook" || D === "trail", K = D === "comic" || D === "newspaper" ? "#17171c" : D === "storybook" ? "#d3a03a" : p[1], k = { unicorns: "fantasy", fairies: "flowers" }[d.fav.key] || d.fav.key, win = trlWin(d, x, y, w, h), s;
+    s = '<rect width="816" height="1056" fill="#fff"/><rect x="19" y="19" width="778" height="1018" rx="' + (D === "comic" || D === "newspaper" ? 0 : 26) + '" fill="none" stroke="' + p[3] + '" stroke-width="18"/><rect x="28" y="28" width="760" height="1000" rx="' + (D === "comic" || D === "newspaper" ? 0 : 18) + '" fill="none" stroke="' + K + '" stroke-width="' + (D === "comic" ? 3.5 : 2.5) + '"' + (D === "trail" ? ' stroke-dasharray="10 8"' : "") + '/>';
+    s += [[92, 340], [92, 500], [92, 660], [724, 340], [724, 500], [724, 660]].map(function (c, i) { return '<g transform="rotate(' + [-9, 7, -5, 8, -7, 6][i] + ' ' + c[0] + ' ' + c[1] + ')">' + trlG(c[0] - 45, c[1] - 45, 0.9, trlEmb(k, { teen: 1, a: "#fff", b: "#fff", c: "#fff", k: p[1], w: 3 })) + '</g>'; }).join("");
     if (arch) return s + '<defs><clipPath id="trlCvA"><path d="' + A + '"/></clipPath></defs><g clip-path="url(#trlCvA)">' + win + '</g><path d="' + A + '" fill="none" stroke="' + K + '" stroke-width="7"/>';
-    if (D === "scrapbook" || D === "journal") return s + '<g transform="rotate(-1.6 408 506)"><rect x="' + (x - 12) + '" y="' + (y - 12) + '" width="' + (w + 24) + '" height="' + (h + 24) + '" fill="#fff" stroke="#b9b2c4" stroke-width="1.5"/>' + win + '</g><g transform="translate(-230 -28) scale(1.6)">' + trlTape(x + 86, y - 88, p[5], 0, -8) + trlTape(x + 296, y - 88, p[5], 0, 7) + '</g>';
-    return s + win + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (D === "board" ? 18 : 0) + '" fill="none" stroke="' + (D === "board" ? "#ffce4a" : K) + '" stroke-width="' + (D === "newspaper" ? 3 : 9) + '"/>';
+    if (D === "scrapbook" || D === "journal") return s + '<g transform="rotate(-1.6 408 506)"><rect x="' + (x - 12) + '" y="' + (y - 12) + '" width="' + (w + 24) + '" height="' + (h + 24) + '" fill="#fff" stroke="#b9b2c4" stroke-width="1.5"/>' + win + '</g><g transform="translate(-230 -28) scale(1.6)">' + trlTape(x + 71, y - 88, p[5], 0, -8) + trlTape(x + 271, y - 88, p[5], 0, 7) + '</g>';
+    return s + win + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (D === "board" ? 18 : 0) + '" fill="none" stroke="' + (D === "board" ? "#ffce4a" : K) + '" stroke-width="' + (D === "newspaper" ? 3 : 6) + '"/>';
   }
   function trlCover(d, ctx) {
     var p = d.p, wk = d.n || "", dates = trlEsc(String((ctx && ctx.weekDates) || "")), nm = trlPoss(d.name), X = trlDressOf(d), days = (d.days || []).map(function (x) { return cap(x).slice(0, 3); }), art, txt, i;
