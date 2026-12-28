@@ -79397,6 +79397,34 @@ svyInviteHtml=function(){ let a=""; try{ a=wvChgHtml(); }catch(e){} return wvInv
 // A family that is starting with chores or meals is not asked to start school weeks: the school parts do that when their turn comes.
 function wvNoSchoolYet(){ return !!wvPlanRec()&&(wvGoing("chores")||wvGoing("meals"))&&!["curriculum","drills","notebooks"].some(wvGoing); }
 if(typeof pwMomDayHtml==="function"){ const wvPw0=pwMomDayHtml; pwMomDayHtml=function(){ return wvNoSchoolYet()?"":wvPw0(); }; }
+// ONLYMED_START — 💊 a break that stops everything still keeps medicine on the lists (Adrienne 2026-12-28: "Looks good, change both", to "when a
+// family pauses everything, I'd still keep medicine reminders on"). The 💊 Medicines page's own reminders never read a break. A medicine that is a
+// row on someone's list did stop, with every other row. "Something changed?" saves only:"med" on such a break, beside lists:"short" (setup.js
+// wvcRec), and on its days the short list is the medicine rows alone: no 🎄 picks, no laundry rows, no house chores. Two breaks on one day: the
+// longer list wins. A record without the leaf reads exactly as before.
+function omRow(st){ return !!st&&/\b(medicines?|medications?|meds?|vitamins?|inhaler|antibiotics?|pills?)\b/i.test(String(st.label||"")); }
+function omOn(iso){ if(!iso) return false; let med=false, more=false; const C=(typeof calendarData!=="undefined"&&calendarData)||{};
+  [C.holidays,C.vacations].forEach(function(c){ for(const id in (c||{})){ const v=c[id]; if(!v||v.lists!=="short"||(v.pause||"school")!=="school") continue; const a=calNormDate(v.start||v.date), b=calNormDate(v.end||v.start||v.date); if(a&&iso>=a&&iso<=b){ if(v.only==="med") med=true; else more=true; } } });
+  return med&&!more; }
+if(typeof holRowOff==="function"&&typeof brkStandR==="function"){
+  const R=holRowOff, C=holCardHTML, S=brkStandR, F=holFormRead;
+  holRowOff=function(st,iso){ return omOn(iso)?!!st&&holShortOn(iso)&&!omRow(st):R(st,iso); };
+  holCardHTML=function(){ return omOn(_amToday())?"":C(); };
+  brkStandR=function(iso){ const r=S(iso); return r===HOL_EMPTY&&omOn(iso)?BRK_EMPTY:r; };
+  holFormRead=function(e,type){ F(e,type); const was=calEditId?((type==="holiday"?calendarData.holidays:calendarData.vacations)||{})[calEditId]:null; if(was&&was.only==="med"&&e&&e.lists==="short") e.only="med"; };
+}
+// ONLYMED_END
+// PAUSELEFT_START — a class that is paused takes its leftover card along. With Friday's leftover set to "Move it to next week" (a new family's
+// starting pick now), that card sits in the week's "didn't fit" box dated Monday, so the re-lay read it as already started and kept it; the next
+// sweep then put a paused book's lesson back on a school day. Only on a pause (dropUnwanted), only that class, never one ticked or claimed.
+if(typeof _reprojectPlan==="function"){ const rp0=_reprojectPlan;
+  _reprojectPlan=function(kid,sk,live,want,o){ const r=rp0.apply(this,arguments); if(!o||!o.dropUnwanted||!r||!r.upd) return r;
+    (live||[]).forEach(function(t){ if(!t||t.who!==kid||t.subjectKey!==sk||!t._eowOverflow||!/_L\d+$/.test(String(t.id||""))||(o.checked||{})[t.id]||(o.claimed||{})[t.id]||(want||[]).some(function(w){ return w&&w.id===t.id; })) return;
+      Object.keys(r.upd).forEach(function(k){ if(k.indexOf(t.id+"/")===0) delete r.upd[k]; }); r.upd[t.id]=null; r.summary.removed.push(t.id); r.tasksAfter=(r.tasksAfter||[]).filter(function(x){ return x!==t&&x.id!==t.id; }); });
+    return r; }; }
+// PAUSELEFT_END
+// A child set to "No drills" on the Notebooks page never gets card practice put on the week by itself: the notebook asks the cards.
+if(typeof cowPlan==="function"&&typeof nbPaperMode==="function"){ const cp0=cowPlan; cowPlan=function(kid){ return nbPaperMode(kid)==="paper"?null:cp0(kid); }; }
 // ONESETUP_END
 // HOMELOOK_START — 🌙 the "Evening" look (her pick 2026-12-27, "I pick look 3, Evening", after the welcome screen felt "a little plain … very
 // simple, but just a little bit more elite"): navy page, lavender button, for the home edition's sign-in card, welcome screen and Set up

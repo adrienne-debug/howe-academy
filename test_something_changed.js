@@ -24,7 +24,7 @@ async function boot(tree, at) {
   const E = s => A.run(s), J = s => JSON.parse(E("JSON.stringify((" + s + ")===undefined?null:(" + s + "))"));
   E("_wv=wvNew(); wvDraw=function(){}; const _gid=document.getElementById; document.getElementById=function(i){ return /^ce-add-/.test(i)?null:_gid.call(document,i); };");   // the sandbox makes any element it is asked for; the Add form isn't open here
   const flush = async ms => sched.run(clock.now + (ms || 9000));
-  return { E, J, db, flush, get: p => db.get(p), body: v => E("WV_VIEW." + v + "().body"), all: () => JSON.parse(JSON.stringify(db.get("") || {})),
+  return { ctx: A.ctx, E, J, db, flush, get: p => db.get(p), body: v => E("WV_VIEW." + v + "().body"), all: () => JSON.parse(JSON.stringify(db.get("") || {})),
     open: s => E("wvcOpen('" + s + "')"), go: async f => { const r = E(f); await flush(12000); return { r, d: J("(_wv.ch&&_wv.ch.done)||null"), msg: J("_wv.msg||''"), scr: E("_wv.scr") }; } };
 }
 // Monday's set-up, kept as the starting point for every case
@@ -68,6 +68,27 @@ const vac = B => Object.values(B.get("calendar/vacations") || {});
   ok("Mom's Day says so, with We're back and no other question yet", /We\u2019re back/.test(B.E("wvChgHtml()")) && !/Not yet/.test(B.E("wvChgHtml()"))); ok("no school card is asked for today", B.J("schoolOffToday()") === true);
   B = await boot(JSON.parse(JSON.stringify(B.all())), new Date(2027, 1, 3, 8, 30).getTime()); ok("in its last week it asks; Not yet gives three more", /Not yet/.test(B.E("wvChgHtml()"))); B.E("wvcStay()"); await B.flush(); ok("…held through February 24", vac(B)[0].end === "2027-02-24" && vac(B)[0].open === true);
   B = await start(); B.open("brk"); B.E("wvcSet('at','2027-01-18'); wvcSet('long','day'); wvcSet('to','2027-01-22'); wvcSet('stop','school')"); await B.go("wvcBrkSave()"); D = vac(B)[0]; ok("a week off with an end date: chores go on", D.start === "2027-01-18" && D.end === "2027-01-22" && !D.open && !D.lists && D.pause === "school"); ok("…and no We're back card before it starts", /Something changed\?/.test(B.E("wvChgHtml()")));
+
+  console.log("3b. everything stops, medicine stays (ONLYMED)");
+  const rows=(B,k,iso)=>B.J("(function(){ const dn=DAYS_ALL[(new Date('"+iso+"T12:00:00').getDay()+6)%7], o=[]; SL_SLOTS.forEach(function(s){ (rtStepsFor(s,'"+k+"',false,dn)||[]).forEach(function(st){ if(st&&st.label&&!st.hdHidden&&stepWindowOk(st,dn)&&cadDueOn(st.cad||'daily',dn)) o.push(st.label); }); }); return o; })()");
+  ok("the choice says so", /Everything/.test(B.body("brk")) && /Medicine reminders stay on\./.test(B.body("brk")));
+  B = await start(); B.open("brk"); B.E("wvcSet('stop','all')"); r = await B.go("wvcBrkSave()"); D = vac(B)[0]; ok("no medicine on anyone's list: the app's own day off, as before", D.pause === "all" && !D.lists && !D.only && r.d.lines.some(x => /Nothing is on anyone\u2019s list\. Medicine reminders stay on\./.test(x)), [D, r.d]);
+  const J1 = JSON.parse(JSON.stringify(T0)), id1 = Object.keys(J1.household.jobs).filter(k => J1.household.jobs[k].who === "oli" && J1.household.jobs[k].status !== "retired")[0]; J1.household.jobs.x_med = Object.assign({}, J1.household.jobs[id1], { label: "Take your vitamin", cad: "daily", who: "oli", slot: "morning" }); delete J1.household.jobs.x_med.area; delete J1.household.jobs.x_med.animal;
+  const med = async () => { const B = await boot(JSON.parse(JSON.stringify(J1)), TUE); await B.flush(20000); return B; };
+  B = await med(); const before = rows(B, "oli", "2027-01-12"); B.open("brk"); B.E("wvcSet('stop','all')"); r = await B.go("wvcBrkSave()"); D = vac(B)[0]; const after = rows(B, "oli", "2027-01-12");
+  ok("a medicine on Oli's list: everything stops but that row", D.only === "med" && D.lists === "short" && D.laundry === "off" && before.length > 1 && JSON.stringify(after) === '["Take your vitamin"]' && rows(B, "wren", "2027-01-12").length === 0, [D, before, after]);
+  ok("…and the last page says it", r.d.lines.some(x => /Only medicine is on anyone\u2019s list\. Medicine reminders stay on\./.test(x)), r.d); ok("…no row was put on her holiday list for it, and she is not asked to pick one", !Object.values(B.get("household/jobs")).some(j => j.hol === true) && B.E("holCardHTML()") === "");
+  ok("…the day after the break is an ordinary day", B.J("omOn('2027-02-09')") === false && B.J("holRowOff({label:'Dishes'},'2027-02-09')") === false);
+  B.E("calendarData.holidays={h:{name:'H',start:'2027-01-12',pause:'school',lists:'short'}}"); ok("another break with a longer short list that day: the longer list wins", B.J("omOn('2027-01-12')") === false);
+  B = await med(); B.open("sick"); B.E("wvKids().forEach(wvcSickTap); wvcSet('stop','all')"); r = await B.go("wvcSickSave()"); ok("every child sick, everything stops: the medicine row stays", vac(B)[0].only === "med" && rows(B, "oli", "2027-01-12").join() === "Take your vitamin" && r.d.lines.some(x => /Medicine reminders stay on/.test(x)), [vac(B)[0], r.d]);
+  B = await med(); B.open("sick"); B.E("wvcSickTap('oli')"); await B.go("wvcSickSave()"); ok("one child sick: the medicine row stays on that child's list, with the rest", rows(B, "oli", "2027-01-12").indexOf("Take your vitamin") >= 0, rows(B, "oli", "2027-01-12"));
+  B = await med(); B.open("sick"); B.E("wvcSickTap('mom')"); await B.go("wvcSickSave()"); ok("Mom sick, most chores stop: the medicine row stays", rows(B, "oli", "2027-01-12").indexOf("Take your vitamin") >= 0, rows(B, "oli", "2027-01-12"));
+  ok("what counts as medicine is the row's own words", B.J("['Take your medicine','Vitamins','Inhaler after breakfast','Meds'].every(l=>omRow({label:l}))&&!['Feed the dog','Medical forms','Dishes','Pillows on the beds'].some(l=>omRow({label:l}))"));
+  // the 💊 Medicines page's own reminders: the same with and without a day off, everywhere they show
+  const REM = `(function(){ medOn=true; medData.meds={m1:{who:"oli",what:"Placeholder A",how:"times",times:["08:00"],long:"keep"}}; medData.log={}; return [medDueList().length,mrNowHTML().n,medLineHTML("oli").length>0,mrCornerHTML("oli").length>0]; })()`;
+  const remind = async save => { const B = await med(); vm.runInContext(rd("meds.js"), B.ctx, { filename: "meds.js" }); if (save) await save(B); return JSON.stringify(B.J(REM)); };
+  const r0 = await remind(null); ok("a dose due shows on Home Base, the child's page and Kids' Corner", r0 === "[1,1,true,true]", r0);
+  ok("the same when everything stops", await remind(async B => { B.open("brk"); B.E("wvcSet('stop','all')"); await B.go("wvcBrkSave()"); }) === r0); ok("the same on that child's sick day", await remind(async B => { B.open("sick"); B.E("wvcSickTap('oli')"); await B.go("wvcSickSave()"); }) === r0);
 
   console.log("4. we're back");
   B = await start(); B.open("brk"); await B.go("wvcBrkSave()"); B = await boot(B.all(), new Date(2027, 0, 25, 8, 30).getTime()); B.open("back"); r = await B.go("wvcBackSave()"); D = vac(B)[0]; ok("the break ends the day before", D.end === "2027-01-24" && !D.open && D.start === "2027-01-12", D);

@@ -34,8 +34,8 @@ const at = p => { const w = J("W()").filter(x => x[0] === p); return w.length ? 
 
 console.log("1. one plain week");
 E("fresh()"); ok("only the week page, and its button saves", J("wvLifePages()").join() === "week" && /Save and start/.test(E("wvLifeFoot('week').go")));
-E("writes.length=0; wvSaveTimes()"); ok("only the hours are written: lunch and the rest are the app's own already", JSON.stringify(J("W()")) === JSON.stringify([["config/rules/schoolDay", { defaultStart: "9:00 AM", defaultEnd: "2:00 PM" }]]), J("W()"));
-E("body('week'); writes.length=0; rulesData={schoolDay:{defaultStart:'9:00 AM',defaultEnd:'2:00 PM'}}; wvSaveTimes()"); ok("looking at the page adds nothing", J("W()").length === 0, J("W()"));
+E("writes.length=0; wvSaveTimes()"); ok("only the hours, and Friday's leftover moving to next week, are written: lunch and the rest are the app's own already", JSON.stringify(J("W()")) === JSON.stringify([["config/rules/schoolDay", { defaultStart: "9:00 AM", defaultEnd: "2:00 PM" }], ["config/rules/saturdayOverflow", false]]), J("W()"));
+E("body('week'); writes.length=0; rulesData={saturdayOverflow:false,schoolDay:{defaultStart:'9:00 AM',defaultEnd:'2:00 PM'}}; wvSaveTimes()"); ok("looking at the page adds nothing", J("W()").length === 0, J("W()"));
 
 console.log("2. what she taps");
 E("fresh(); wvWkOn('kid')"); ok("a child's week adds one page", J("wvLifePages()").join() === "week,each"); E("wvWkOn('mom'); wvWkOn('act')"); ok("Mom busy and sports share one", J("wvLifePages()").join() === "week,each,busy" && J("wk().busy.length") === 2);
