@@ -478,7 +478,7 @@ function supViewHTML(s){
       +sendAllBtn(s.id,g.it.id,g.L)+'</div>'+supSort(g.L).map(supRow).join("")+'</div>';
   });
   h+='<div class="sn-gh2">For all of '+esc(s.name||"it")+'</div><div class="sn-grp">'+(own.length?'<div class="sn-gh"><span class="sn-gt"></span>'+sendAllBtn(s.id,"",own)+'</div>':"")
-    +supSort(own).map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\'\',\'\')">＋ Add supplies</button>'+(!s.closed&&!isOut(s)&&typeof bagSeasonNew==="function"?bagSeasonNew(s.name):"")/* 🎒 BAGEDIT */+'</div></div>';
+    +supSort(own).map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\'\',\'\')">＋ Add supplies</button>'+(!s.closed&&!(typeof isOut==="function"&&isOut(s))&&typeof bagSeasonNew==="function"?bagSeasonNew(s.name):"")/* 🎒 BAGEDIT */+'</div></div>';
   if(!G.length)h+='<div class="sn-empty">To add what one idea needs, open the idea in 💡 Ideas.</div>';
   return h;
 }
