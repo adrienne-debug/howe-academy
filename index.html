@@ -57871,6 +57871,8 @@ function nbDesClean(v,kid){
   if(look==="little"&&b&&b!==f.buddy) o.buddy=b;
   return o;
 }
+// one unit page printed by itself wears the child's design too (the app's 🖨 Print on an activity, a unit's cover, a unit book)
+function nbDesDress(kid,html){ try{ const T=nbDesLib(), v=kid&&nbDesClean(nbDesignOf(kid),kid); return (T&&T.lone&&v)?T.lone(kid,Object.assign(nbDesCtx(kid),{nbDesign:v}),html):html; }catch(e){ return html; } }
 function nbDesSave(kid,v){
   if(!momHere()||!kid) return false;
   const o=v?nbDesClean(v,kid):null; if(v&&!o) return false;
@@ -68300,7 +68302,7 @@ function ucLook(kid){ return {notebookTheme:(typeof nbThemeOf==="function")?nbTh
 function ucCoverDoc(u){
   const NB=window.HoweNotebooks; if(!u||!NB||!NB.unitCoverPage||!NB.unitPrintDoc) return "";
   const kids=((typeof utsRoster==="function")?utsRoster():[]).filter(k=>(u.enrolled||{})[k]);
-  const pages=(kids.length?kids:[null]).map(k=>NB.unitCoverPage(ucCoverOf(k,u),NB.unitPageTheme(k,k?ucLook(k):{})));
+  const pages=(kids.length?kids:[null]).map(k=>((typeof nbDesDress==="function")?nbDesDress:(k,h)=>h)(k,NB.unitCoverPage(ucCoverOf(k,u),NB.unitPageTheme(k,k?ucLook(k):{}))));
   return NB.unitPrintDoc((u.title||"Unit")+" — cover",pages);
 }
 function ucPrintCover(unitId){
@@ -68400,7 +68402,7 @@ function ukBookDoc(u,kid){
   const NB=window.HoweNotebooks; if(!u||!NB||!NB.unitCoverPage||!NB.unitClosingPages||!NB.unitPrintDoc||typeof ucCoverOf!=="function") return "";
   kid=kid||null; const th=NB.unitPageTheme?NB.unitPageTheme(kid,(kid&&typeof ucLook==="function")?ucLook(kid):{}):null;
   const kp=ukKeepOf(kid,u); if(!kp) return "";
-  return NB.unitPrintDoc((u.title||"Unit")+" — unit book",[NB.unitCoverPage(ucCoverOf(kid,u),th)].concat(NB.unitClosingPages(kp,th)));
+  return NB.unitPrintDoc((u.title||"Unit")+" — unit book",[NB.unitCoverPage(ucCoverOf(kid,u),th)].concat(NB.unitClosingPages(kp,th)).map(p=>((typeof nbDesDress==="function")?nbDesDress:(k,h)=>h)(kid,p)));
 }
 function ukPrintBook(unitId,kid){
   if(!(typeof momHere==="function"&&momHere())) return;
@@ -75154,7 +75156,7 @@ function uapPrintDoc(u,act,kid){
   let ins=null; try{ ins=haBuildUnitInsight(kid,u); }catch(e){ ins=null; }
   const page=NB.unitActivityPage(uapSpec(u,act,kid),{title:u.title||"Unit Study",emoji:u.emoji||"\u{1F4D8}",weekNum:(typeof nbTargetWkNum==="function")?nbTargetWkNum():"",
     theme:NB.unitPageTheme?NB.unitPageTheme(kid,(typeof ucLook==="function")?ucLook(kid):{}):null,pool:(ins&&ins.learned)||[]});
-  return NB.unitPrintDoc(String(act.title||"Activity"),['<div class="page-label">Unit Study — '+String(u.title||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+' · activity</div>\n'+page]);
+  return NB.unitPrintDoc(String(act.title||"Activity"),['<div class="page-label">Unit Study — '+String(u.title||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+' · activity</div>\n'+((typeof nbDesDress==="function")?nbDesDress:(k,h)=>h)(kid,page)]);
 }
 function unitPrintActivity(unitId,actKey,kid){
   const u=unitStudies[unitId]; if(!u) return;

@@ -28036,10 +28036,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     while ((m = re.exec(h))) { if (/\btr[ld]\b/.test(m[0]) || /\btr[ld] /.test(m[0])) continue; var r = trlDress(h, m.index, d); if (!r) continue; out += h.slice(last, r.from) + r.s; last = r.to; re.lastIndex = r.to; n++; }
     return n ? out + h.slice(last) : h;
   }
-  function trlDressCss(d) {
-    var X = trlDressOf(d), p = d.p, dark = X.dark && !d.ink, c = dark ? "#fff" : p[0], C = ".trd", ti = X.title || (d.look === "little" ? "400 22px/25px 'Lilita One',sans-serif" : "700 21px/25px 'Space Grotesk',sans-serif");
+  function trlDressCss(d, only) {
+    var X = trlDressOf(d), p = d.p, dark = X.dark && !d.ink, c = dark ? "#fff" : p[0], C = ".trd" + (only || ""), ti = X.title || (d.look === "little" ? "400 22px/25px 'Lilita One',sans-serif" : "700 21px/25px 'Space Grotesk',sans-serif");
     return [C + "{position:relative!important;z-index:0;background:#fff!important;}", C + " .trh{position:relative!important;background:" + (dark ? (d.look === "little" ? p[1] : p[0]) : "#fff") + "!important;border-bottom:0;}", C + " .trh>div{position:relative;z-index:1;}", C + " .trh *{color:" + c + "!important;}", C + " .trh .trsv *{color:inherit;}", C + " .trs{background:" + (dark ? p[5] : p[0]) + "!important;" + (d.ink ? "opacity:.6;" : "") + "}",
       C + " .trh [style*='Fraunces'][style*='22px']," + C + " .trh .header-name{" + ti.replace(/^(\d+) ([\d.]+px)\/[\d.]+px (.*)$/, function (m, w, z, f) { return "font-family:" + f + "!important;font-weight:" + w + "!important;font-size:" + z + "!important;" + (parseFloat(z) > 22 ? "line-height:22px!important;" : ""); }) + "}", C + " .trh>div[style*='background']," + C + " .trh>div[style*='background'] *{color:#fff!important;}", C + " .trh .dino-badge{background:" + (dark ? p[5] : "#fff") + "!important;border-color:" + (dark ? "#fff" : p[0]) + "!important;}"];
+  }
+  // a unit's page printed by itself (one activity, a unit's cover, a unit book): the same dress, with its own colors when several children print together
+  var trlLoneN = 0;
+  function trlLone(kid, ctx, html) {
+    try {
+      var d = trlDesign(kid, ctx); if (!d) return html; var c = "trdx" + (++trlLoneN), h = trlDressAll(String(html), d).replace(/ trd trd-/g, " trd " + c + " trd-");
+      return h.indexOf(c) < 0 ? html : TRL_FONTS + (d.skin ? '<link href="https://fonts.googleapis.com/css2?family=' + d.skin.web + '&display=swap" rel="stylesheet">' : "") + "<style>" + trlDressCss(d, "." + c).join("") + "</style>\n" + h;
+    } catch (e) { return html; }
   }
   // ── the title page ── (Adrienne 2026-12-28: "there was a cute title page that matched these little kids design. Will it continue to have that?")
   // Every week opens with one: the child's name, the week and its dates, the favorite drawn large, and one thing to fill in.
@@ -28049,9 +28057,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (d.look === "little") {
       var sc = d.fav.scene(p, d.name), S = trlSky0(sc, "cv"), land = sc.split(TRL_H)[0].replace(/<defs>[\s\S]*?<\/defs>/, "").replace(/\btrlS(ky|ea)(?=[")])/g, "trlS$1cv"), night = d.fav.night;
       // the picture at the top of the day's page, 3.7 times as big, over its own ground
-      var K = 3.4, X0 = (d.fav.mid || 662) - 110;
-      art = (night ? '<rect width="816" height="1056" fill="' + p[0] + '"/>' + trlSky(150, 11, 816, 760) : land) + '<svg x="0" y="0" width="816" height="850" viewBox="0 0 816 850"><g transform="translate(' + (-X0 * K).toFixed(0) + ' 188) scale(' + K + ')">' + S + '</g>' + (night ? "" : "") + '</svg>';
-      if (!night) art = land + '<rect width="816" height="380" fill="' + (/(?:stop-color|fill)="(#[0-9a-f]{3,6})"/i.exec(S) || ["", p[4]])[1] + '"/>' + art.slice(land.length);
+      var Q = { ballet: [3.4, 62, 200, "#e8a9c8", '<rect x="810" width="300" height="186" fill="#fdf3f8"/><path d="M810 172H1110V200H810Z" fill="#e6c39c"/><path d="M810 172H1110" stroke="#c79a6a" stroke-width="3"/>'], sharks: [3.4, 0, 188, "#eafafc"], space: [3.3, -30, 196], soccer: [3, -14, 250], music: [2.75, -34, 262], art: [2.95, -14, 236] }[d.fav.key] || [3.4, 0, 188], K = Q[0], X0 = (d.fav.mid || 662) - 110 + Q[1], sky = Q[3] || (/<rect width="816" height="1\d\d" fill="(#[0-9a-f]+)"/i.exec(S) || /stop-color="(#[0-9a-f]+)"/i.exec(S) || ["", p[4]])[1];
+      art = (night ? '<rect width="816" height="1056" fill="' + p[0] + '"/>' + trlSky(150, 11, 816, 760) : land) + '<svg x="0" y="0" width="816" height="850" viewBox="0 0 816 850"><g transform="translate(' + (-X0 * K).toFixed(0) + ' ' + Q[2] + ') scale(' + K + ')">' + (Q[4] || "") + S + '</g>' + (night ? "" : "") + '</svg>';
+      if (!night) art = land + '<rect width="816" height="380" fill="' + sky + '"/>' + art.slice(land.length);
       if (d.ink) art = '<rect width="816" height="1056" fill="#fff"/><svg x="150" y="330" width="516" height="430" viewBox="0 0 516 430">' + trlWin(d, 0, 0, 516, 430) + '</svg><rect x="150" y="330" width="516" height="430" rx="10" fill="none" stroke="' + p[1] + '" stroke-width="5"/>';
       txt = '<div style="position:absolute;left:0;width:816px;top:44px;text-align:center;line-height:1;font-family:\'Lilita One\',sans-serif;white-space:nowrap;"><div style="font-size:' + fit(d.name + "’s", 700, 134, 0.56) + 'px;color:' + p[0] + ';-webkit-text-stroke:16px #fff;paint-order:stroke fill;">' + nm + '</div><div style="font-size:' + fit(d.names.title, 660, 72, 0.52) + 'px;color:' + p[1] + ';-webkit-text-stroke:13px #fff;paint-order:stroke fill;margin-top:4px;">' + trlEsc(d.names.title) + '</div></div>' +
         '<div style="position:absolute;left:128px;top:792px;width:560px;background:#fff;border:6px solid ' + p[1] + ';border-radius:26px;padding:10px 20px 12px;text-align:center;font-family:Fredoka,sans-serif;color:' + p[0] + ';"><div style="font-size:34px;line-height:42px;font-weight:600;">Week ' + wk + '</div><div style="font-size:20px;line-height:26px;font-weight:500;">' + dates + ', with ' + trlEsc(d.buddy) + '</div><div style="font-size:18px;line-height:28px;font-weight:500;margin-top:6px;">Color a star at the end of each day.</div><div style="display:flex;justify-content:center;gap:22px;margin-top:4px;">' + stars(p[5]) + '</div></div>';
@@ -28342,7 +28350,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     followDrillsDecks: followDrillsDecks, followDrillsDefault: NB_FOLLOW_DRILLS_DEFAULT, followsDrills: nbFollowsDrills, followNotes: nbFollowNotes,   // NB_FOLLOWDRILL
     countPicFor: nbCountPicFor,         // NB_COUNTPIC: what this kid's number card counts (Notebook tab look card)
     moneySenseStage: msStage,           // 💰 NB_MONEYSENSE: the newest Money Path stage of 8–15 this child has a card from (0 = none)
-    trail: typeof TRL_FAVS === "object" ? { favs: TRL_FAVS, colors: TRL_COLOR, fix: TRL_FIX, can: trlCan, designs: TRL_SKIN, shelf: TRL_SHELF, card: trlArt, looks: trlLooks, favsOf: trlFavsOf, shelves: TRL_SHELVES, into: trlInto, teen: TRL_TEEN } : null,   // 🐴 NBTRAIL: the favorites, their colors, and whether this child's notebook can wear a page design
+    trail: typeof TRL_FAVS === "object" ? { favs: TRL_FAVS, colors: TRL_COLOR, fix: TRL_FIX, can: trlCan, designs: TRL_SKIN, shelf: TRL_SHELF, card: trlArt, looks: trlLooks, favsOf: trlFavsOf, shelves: TRL_SHELVES, into: trlInto, teen: TRL_TEEN, lone: trlLone } : null,   // 🐴 NBTRAIL: the favorites, their colors, and whether this child's notebook can wear a page design
     lookCard: lookCard,                 // 🎨 NB_LOOKPICK: a look's mascot, picture row and colours (Kids' Corner look picker)
     aboutMePath: AM_PATH,               // 🙋 NBAMPATH: the About Me path's steps and the answers from the personal info (Notebook tab card)
     writingPath: WR_PATH,               // ✏️ WRITEPATH: the Writing path's steps (Notebook tab card)
