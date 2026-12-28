@@ -9806,7 +9806,7 @@
   // Nothing here touches the DOM or Firebase. Only the 1st-grade notebook reads ctx.ladders.reading (NBLADREAD — slice 2), and the
   // Pre-K / K and 1st-grade notebooks ctx.ladders.number (slice 4, the block right after this one); every other notebook prints what it printed before. Later slices put the other items on the pages.
   //  • A ladder climbs: the items of the kid's level in order (`o`), then the next level in the ladder's own order. It never wraps
-  //    and never starts over; past the last level → `end`.
+  //    and never starts over; past the last level → `end`. Reading and number: since LADSTAY (below) they stay at the child's level.
   //  • The number ladder's 4th- and 6th-grade rungs (data.haveElsewhere) are, for a kid WITH their own Number Reasoning bank, the
   //    question bank Mom keeps on the Notebook tab: reaching one STOPS the ladder and says so ("next is the 4th-grade question
   //    bank"); it is never skipped, and Mom sets the next level when the bank is done. NT_SHARED46 (2026-12-02): the file now has
@@ -9838,6 +9838,40 @@
     var o = function (n) { n = parseInt(n, 10); return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); };
     return (m[2] ? o(m[1]) + "–" + o(m[2]) : o(m[1])) + " grade";
   }
+  // LADSTAY_START — 🪜 a child stays at their grade; Mom moves them up (Adrienne 2026-12-27, "Start the fixes", to "reading passages
+  // that push a child up a grade by week 7"; the same for the number questions). 3rd grade up has 11 passages a grade and two print a
+  // week, so a new 3rd grader read 4th grade passages in week 7 and none at all from week 29. Now, for 📖 reading and 🔢 number only:
+  //  • the ladder's top is the higher of the child's level (state.lv: Mom's pick, the notebook grade, or the Math Fluency stage) and
+  //    the level the saved place is on. A place already above the grade stays where it is: nobody is moved back down.
+  //  • below the top it climbs as before, so a child whose grade went up walks on into it. At the end of the top level it starts that
+  //    level again, and keeps doing so until the level is changed (index.html NBLADDER: ⬆ Move up, or the Level picker).
+  //  • a child with their own question bank at the next level (number 4th / 6th) still stops at it, exactly as before.
+  //  • cur.rd = how many times the child has been through the level (saved only when it isn't 0).
+  // 🧠 Thinking puzzles and the Daily skills ladders (words, language) climb as they always did. Reads and writes nothing itself.
+  var LADDER_STAY = { reading: 1, number: 1 };
+  function ladStay(track, state) {   // the track, cut off above the child's top level and marked to go round; any other ladder → as it is
+    if (!track || !LADDER_STAY[track.kind]) return track;
+    var c = ladCur(track, state && state.cur), top = Math.max(track.order.indexOf(state && state.lv), c ? track.order.indexOf(c.lv) : -1);
+    if (top < 0) return track;
+    var nx = track.order[top + 1]; if (nx && track.levels[nx].bank) return track;   // the child's own question bank is next → stops at it, as before
+    return { kind: track.kind, order: track.order.slice(0, top + 1), levels: track.levels, round: true, up: nx || null };
+  }
+  function ladRounds(track, c, p) {   // how many times round the level the place p after week c is
+    if (!track.round || !c) return 0;
+    var rd = c.rd || 0; if (p.stop || p.end || p.lv !== c.lv) return 0;
+    var k = c.lead ? Math.max(0, c.adv - c.lead.length) : c.adv, n = ladList(track, c.lv, c.opt).length;
+    return rd + ((n && p.i < c.from + k && c.from + k >= n) ? 1 : 0);
+  }
+  // The grown-up's line under the week's answers, when the level is finished this week or the child is going round it again.
+  function ladStayTail(items) {
+    var ag = null, last = null;
+    (items || []).forEach(function (x) { if (x.again) ag = x; if (x.last) last = x; });
+    var x = ag || last; if (!x) return "";
+    var up = (x.again || x.last).up, more = up ? " When your child is ready for " + ladEsc(up) + ", tap Move up on the Ladders card." : "";
+    return ag ? "Your child has finished " + ladEsc(x.label) + " and is going through it again." + more
+      : "This finishes " + ladEsc(x.label) + ". Next week starts it again." + more;
+  }
+  // LADSTAY_END
   function ladByO(a, b) { return (a.o || 0) - (b.o || 0); }
   // The ladder's data → { kind, order:[lv], levels:{ lv:{ lv, label, bank, items:[item + id] } } }, or null for data of the wrong
   // shape. Items with no text (number) or no questions (reading) are dropped.
@@ -9946,11 +9980,11 @@
       var nx = track.order[track.order.indexOf(lv) + 1];
       if (i < nOld) {
         if (i < nNow) return { lv: lv, i: i };
-        if (nx == null) return { end: true, lv: lv, i: nNow };
+        if (nx == null) return (track.round && nNow) ? { lv: lv, i: 0 } : { end: true, lv: lv, i: nNow };   // 🪜 LADSTAY
         lv = nx; i = 0; continue;   // an optional item, switched off since: on to the next level's first
       }
       if (i === nOld && nNow > nOld) return { lv: lv, i: i };   // at the door of an optional stage switched on since
-      if (nx == null) return { end: true, lv: lv, i: nNow };
+      if (nx == null) return (track.round && nNow) ? { lv: lv, i: (i - nOld) % nNow } : { end: true, lv: lv, i: nNow };   // 🪜 LADSTAY: the top level starts again
       i -= nOld; lv = nx;
     }
     return { end: true, lv: lv, i: 0 };
@@ -9964,6 +9998,7 @@
     var o = (typeof cur.opt === "boolean") ? cur.opt : f >= ladList(track, cur.lv, false).length;   // no opt saved: inside the optional stage = it was on
     var r = { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };
     var ld = ladLead(track, cur.lead); if (ld) r.lead = ld;   // 🎛 NBADJUST4
+    var rd = ladInt(cur.rd); if (rd > 0) r.rd = rd;   // 🪜 LADSTAY
     if (cur.hop === 1) r.hop = 1;   // 🚪 NBLADSTART: saved by the code that knows the rungs' start items
     return r;
   }
@@ -9990,11 +10025,14 @@
   function ladderWhere(track, state) {
     state = state || {};
     if (!track) return null;
+    track = ladStay(track, state);   // 🪜 LADSTAY
     var c = ladCur(track, state.cur), p;
     if (c) p = ladAfter(track, c, !!state.opt);   // 🎛 NBADJUST4: the lead (if any) isn't part of the walk
     else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, (typeof ladStartAt === "function") ? ladStartAt(track, state.lv, !!state.opt) : 0, !!state.opt);   // 🚪 NBLADSTART
     else return null;
-    return ladPlace(track, p, !!state.opt, !!c);
+    var r = ladPlace(track, p, !!state.opt, !!c), rd = ladRounds(track, c, p);
+    if (rd && !r.stop && !r.end) { r.again = rd; r.up = track.up ? { lv: track.up, label: track.levels[track.up].label } : null; }   // 🪜 LADSTAY
+    return r;
   }
   function ladPlace(track, p, opt, started) {
     if (p.stop) return { stop: { lv: p.stop, label: track.levels[p.stop].label, bank: true }, started: started };
@@ -10011,6 +10049,7 @@
     state = state || {};
     var out = { kind: track ? track.kind : null, items: [], stop: null, end: false, cursor: null };
     if (!track) return out;
+    track = ladStay(track, state);   // 🪜 LADSTAY
     wk = ladInt(String(wk == null ? "" : wk).replace(/\D/g, "")) || 1;
     n = ladInt(n); if (!(n > 0)) n = LADDER_PER_WEEK[track.kind] || 1;
     var opt = !!state.opt, c = ladCur(track, state.cur), p;
@@ -10022,6 +10061,13 @@
       else p = ladSettle(track, c.lv, Math.max((hops && c.hop === 1 && c.from >= ladStartAt(track, c.lv, opt)) ? ladStartAt(track, c.lv, opt) : 0, c.from - n * (c.week - wk)), opt, c.opt);   // 🚪 NBLADSTART: an earlier week never walks back into the catch-up items
     } else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, hops ? ladStartAt(track, state.lv, opt) : 0, opt);   // 🚪 NBLADSTART
     else return out;
+    var rd = !c ? 0 : wk > c.week ? ladRounds(track, c, p) : (c.rd || 0), upL = track.up ? track.levels[track.up].label : null;   // 🪜 LADSTAY
+    if (rd && c && wk < c.week && track.round) {   // an earlier week of a level gone round: back through its end, not stuck on its first item
+      var bk = c.from - n * (c.week - wk), nL = ladList(track, c.lv, c.opt).length;
+      while (bk < 0 && rd > 0 && nL) { bk += nL; rd--; }
+      p = ladSettle(track, c.lv, Math.max(0, bk), opt, c.opt);
+    }
+    var rd0 = rd;
     var start = p, lead = (c && c.lead && wk === c.week) ? c.lead : null;   // 🎛 NBADJUST4: the done days' items first
     if (lead) lead.forEach(function (e) {
       var q = ladSettle(track, e.lv, e.i, opt), list = (q.stop || q.end) ? null : ladList(track, q.lv, opt);
@@ -10029,8 +10075,11 @@
     });
     while (out.items.length < n && !p.stop && !p.end) {
       var list = ladList(track, p.lv, opt), L = track.levels[p.lv];
-      out.items.push({ lv: p.lv, label: L.label, i: p.i, num: p.i + 1, of: list.length, id: list[p.i].id, item: list[p.i] });
+      var it = { lv: p.lv, label: L.label, i: p.i, num: p.i + 1, of: list.length, id: list[p.i].id, item: list[p.i] }, pw = p;
+      if (track.round && p.lv === track.order[track.order.length - 1]) { if (rd) it.again = { n: rd, up: upL }; if (it.num === it.of) it.last = { up: upL }; }   // 🪜 LADSTAY
+      out.items.push(it);
       p = hop ? ladStepHop(track, p, opt) : ladSettle(track, p.lv, p.i + 1, opt);   // 🚪 NBLADSTART
+      if (track.round && !p.stop && !p.end && p.lv === pw.lv && p.i <= pw.i) rd++;   // 🪜 LADSTAY: round again
     }
     if (out.items.length < n && p.stop) out.stop = { lv: p.stop, label: track.levels[p.stop].label, bank: true };
     if (out.items.length < n && p.end) out.end = true;
@@ -10038,6 +10087,7 @@
       : { week: wk, lv: start.lv, from: start.i, adv: out.items.length, opt: opt };
     if (lead && !start.stop) out.cursor.lead = lead;   // 🎛 NBADJUST4: kept, so the same week built again is the same
     if (hop) out.cursor.hop = 1;   // 🚪 NBLADSTART
+    if (rd0 && !start.stop) out.cursor.rd = rd0;   // 🪜 LADSTAY
     return out;
   }
   // ── Placement: a printed check, two levels, written on paper; it writes nothing and never moves the kid's level or place. ──
@@ -10716,7 +10766,7 @@
   // Where the week sits on the ladder: "1st grade · questions 6–10 of 60" (a week that climbs a level names both).
   function lntSpan(w) {
     var runs = [];
-    w.items.forEach(function (x) { var r = runs[runs.length - 1]; if (r && r.lv === x.lv) r.b = x.num; else runs.push({ lv: x.lv, label: x.label, a: x.num, b: x.num, of: x.of }); });
+    w.items.forEach(function (x) { var r = runs[runs.length - 1]; if (r && r.lv === x.lv && x.num > r.b) r.b = x.num; else runs.push({ lv: x.lv, label: x.label, a: x.num, b: x.num, of: x.of }); });
     return runs.map(function (r) { return ladEsc(r.label) + " · question" + (r.a === r.b ? " " + r.a : "s " + r.a + "–" + r.b) + " of " + r.of; }).join(" · then ");
   }
   function lntAnyGrown(w) { return w.items.some(lntGrown); }
@@ -10737,6 +10787,7 @@
     var s = "Next week picks up right after these questions.";
     if (w.stop) s = "After these, the ladder reaches the " + ladEsc(ladWord(w.stop.lv).replace(" grade", "-grade")) + " question bank (on the Notebook tab) and stops; pick the next level on the Ladders card when the bank is done.";
     else if (w.end) s = "These are the last questions on the ladder.";
+    else s = ladStayTail(w.items) || s;   // 🪜 LADSTAY
     return "From the number ladder on the Notebook tab (the Ladders card): the level is set there. " + s;
   }
   // The page's look: one stylesheet, each notebook's own colours (Pre-K looks: --ju-*; the 1st-grade notebook: --lu-*).
@@ -20703,7 +20754,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       'Your child reads the passage and the questions alone and circles one letter for each — help with a word only if asked. Check it together afterward. ' +
       'If an answer is off, read the words in the “why” line together and let your child find the answer again, rather than giving it.</div>\n' +
       secs + '\n' +
-      '  <div style="flex-shrink:0;font-size:10px;color:var(--muted);line-height:1.45;">From the reading ladder on the Notebook tab (the Ladders card): the level and the days are set there. Next week picks up right after these passages.</div>\n' +
+      '  <div style="flex-shrink:0;font-size:10px;color:var(--muted);line-height:1.45;">From the reading ladder on the Notebook tab (the Ladders card): the level and the days are set there. ' + (ladStayTail(week.pages.map(function (pg) { return pg.x; })) || "Next week picks up right after these passages.") + '</div>\n' +
       '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
   }
   // For the app's Ladders card (index.html asks; it names no notebook): does this kid's notebook print a ladder?
@@ -20886,7 +20937,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       (any ? 'On a write-first day, a question with lines was answered in your child’s own words before the choices (on the back of the sheet): an answer that says what the “why” line points to is right, even in other words. ' : '') +
       'If an answer is off, read the words in the “why” line together and let your child find the answer again, rather than giving it.</div>\n';
     return LR3_LOOKS[look.k].parent({ wn: look.wn, dates: lrEsc(weekDates), emoji: look.emoji,
-      body: how + secs + '\n  <div style="flex-shrink:0;font-size:9.5px;color:' + LR3_LOOKS[look.k].map["--muted"] + ';line-height:1.45;">From the reading ladder on the Notebook tab (the Ladders card): the level, the days and write-first are set there. Next week picks up right after these passages.</div>\n' });
+      body: how + secs + '\n  <div style="flex-shrink:0;font-size:9.5px;color:' + LR3_LOOKS[look.k].map["--muted"] + ';line-height:1.45;">From the reading ladder on the Notebook tab (the Ladders card): the level, the days and write-first are set there. ' + (ladStayTail(w.pages.map(function (pg) { return pg.x; })) || "Next week picks up right after these passages.") + '</div>\n' });
   }
   // After an older notebook is built: its CSS, its parent page (after its other parent pages), the place to save.
   function lr3Finish(out, w, weekDates) {
@@ -21113,7 +21164,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   }
   function slNumKey(wn, weekDates, w) {
     var tail = w.stop ? "After these, the ladder reaches " + ladEsc(ladWord(w.stop.lv)) + ", which has no shared questions yet, so it stops there: pick another level on the Ladders card."
-      : w.end ? "These are the last questions on the ladder." : "Next week picks up right after these questions.";
+      : w.end ? "These are the last questions on the ladder." : (ladStayTail(w.items) || "Next week picks up right after these questions.");   // 🪜 LADSTAY
     return '<div class="page-label">Teaching Companion — Number Thinking · answers</div>\n<div class="page">\n' +
       slHead("Teaching Companion · for the grown-up", "Number Thinking — answers", "Week " + wn, ladEsc(weekDates)) +
       '\n<div class="body sl-b lnt-body">\n' +
