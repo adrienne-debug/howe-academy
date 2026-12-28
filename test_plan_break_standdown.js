@@ -48,10 +48,11 @@ process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
 
 // ── 0. the marks ──
 console.log("0. the marks");
+const ONE = require("./test_fixtures/one_setup_out.js");   // 🧭 ONESETUP (2026-12-27) asks brkPaused too, guarded: left out of these two counts
 const nA = s => count(s, "/*BRKSTAND*/"), nZ = s => count(s, "/*BRKSTAND_*/");
 ok("index.html: one BREAKSTAND block, after TRIPMODE_END; every /*BRKSTAND*/ closed", count(SRC, "// ⏸ BREAKSTAND_START") === 1 && count(SRC, "// BREAKSTAND_END") === 1 && SRC.indexOf("// TRIPMODE_END") < SRC.indexOf("// ⏸ BREAKSTAND_START") && nA(SRC) === nZ(SRC) && nA(SRC) === 10, [nA(SRC), nZ(SRC)]);   // 7 + 1: 🎄 HOLHOME's widening of brkStandR / brkRuns (a short-list day stands the plan down too) goes with BREAKSTAND
 ok("house.js: one BREAKSTAND_UI block; every /*BRKSTAND*/ closed", count(HJS, "// BREAKSTAND_UI_START") === 1 && count(HJS, "// BREAKSTAND_UI_END") === 1 && nA(HJS) === nZ(HJS) && nA(HJS) === 10, [nA(HJS), nZ(HJS)]);
-ok("taken out, nothing of it is left (index.html)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|brkHdOv|restOv|BRK_EMPTY/.test(B_SRC));
+ok("taken out, nothing of it is left (index.html)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|brkHdOv|restOv|BRK_EMPTY/.test(ONE.out(B_SRC)));
 ok("taken out, nothing of it is left (house.js)", !/BRKSTAND|BREAKSTAND|brkPaused|brkRuns|brkStandR|hbrk/.test(B_HJS));
 { let G = null; try { const cp = require("child_process"), mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
     G = { idx: cp.execSync("git show " + mb + ":index.html", { cwd: __dirname, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }).toString(), hjs: cp.execSync("git show " + mb + ":house.js", { cwd: __dirname, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(), mb }; } catch (e) { G = null; }
@@ -64,7 +65,7 @@ ok("taken out, nothing of it is left (house.js)", !/BRKSTAND|BREAKSTAND|brkPause
 { const blk = SRC.slice(SRC.indexOf("// ⏸ BREAKSTAND_START"), SRC.indexOf("// BREAKSTAND_END"));
   ok("the block writes nothing (no db, no storage, no timer)", !/\bdb\b|HA_LS|localStorage|setTimeout|setInterval|\.set\(|\.update\(/.test(blk.replace(/\/\/[^\n]*/g, "")));
   ok("only pause \"chores\" or \"all\" stands the plan down; the first record on the day decides; no pause = \"school\"", /if\(x\.p==="chores"\|\|x\.p==="all"\) r=\{name:x\.name,pause:x\.p\}; break;/.test(blk) && /p:v\.pause\|\|"school"/.test(blk) && /\[C\.holidays,C\.vacations\]/.test(blk));
-  const hooks = SRC.split("\n").filter(l => /brkPaused\(|brkHdOv\(|brkStandR\(/.test(l) && l.indexOf("function brk") < 0 && !/^\/\//.test(l.trim())).filter(l => blk.indexOf(l) < 0);
+  const hooks = ONE.out(SRC).split("\n").filter(l => /brkPaused\(|brkHdOv\(|brkStandR\(/.test(l) && l.indexOf("function brk") < 0 && !/^\/\//.test(l.trim())).filter(l => blk.indexOf(l) < 0);
   ok("every hook outside the block is typeof-guarded (7 lines: ✕ today has one, FSDAY's Pick a day one)", hooks.length === 7 && hooks.every(l => /typeof (brkPaused|brkHdOv|brkStandR)==="function"/.test(l)), hooks.length);
   const hh = HJS.split("\n").filter(l => /brkRunsOv\(|brkStandR\(|hbrk(Of|Line|Box|WeekRow)\(/.test(l) && !/^function hbrk/.test(l));
   ok("house.js: every use of an index.html piece or a BREAKSTAND_UI helper is typeof-guarded", hh.every(l => (l.match(/brkRunsOv\(|brkStandR\(/g) || []).length <= (l.match(/typeof (brkRunsOv|brkStandR)==="function"/g) || []).length && (!/hbrk(Of|Line|Box|WeekRow)\(/.test(l) || /typeof hbrk(Of|Line|Box|WeekRow)==="function"/.test(l))), hh.length);
