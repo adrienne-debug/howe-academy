@@ -3621,7 +3621,7 @@ unit, `civics_econ_path`, for 7th and 8th grade: eleven stages, seven of civics 
 checks and balances · how a law is made · the courts · rights and duties · elections · state and local government) and four of
 economics (scarcity and choices · supply and demand · trade · inflation and the whole economy).
 
-- **index.html `CIVECON`** (right after `STAGEFRONT_END`, so outside the STARTER_UNITS region; it registers itself in
+- **index.html `CIVECON`** (right after `BEFOREALG_END`, so outside the STARTER_UNITS region; it registers itself in
   `STARTER_UNITS` and `STARTER_HOWTO`). Two flip decks of its own, "Government" (125 words, stages 1–7) and "Economics"
   (75 words, stages 8–11); a card is a word, its back the meaning. Reads only.
 - **Shared, never repeated** (`CE_SHARED`): all 33 "Civics" words and 7 "Amendments" of the United States Path, and 9 "Money"

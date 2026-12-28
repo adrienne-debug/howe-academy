@@ -21,7 +21,7 @@ const FB = /db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|local
 const LUCY = (() => { const i = HTML.indexOf("const MAST_LUCY_BANK={"); return HTML.slice(i, HTML.indexOf("\n};", i) + 3); })();
 const VOCAB = (() => { const i = HTML.indexOf("const MAST_VOCAB_DEFS={"); return HTML.slice(i, HTML.indexOf("\nif(typeof _wrSlashDefs", i)); })();
 function boot(src) {
-  const end = src.indexOf("// CIVECON_END") >= 0 ? src.indexOf("// CIVECON_END") : src.indexOf("// STAGEFRONT_END");
+  const end = src.indexOf("// CIVECON_END") >= 0 ? src.indexOf("// CIVECON_END") : src.indexOf("// BEFOREALG_END");
   const block = src.slice(src.indexOf("// STARTER_UNITS_START"), end);
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys",
@@ -48,7 +48,7 @@ function boot(src) {
 console.log("\n1. index.html");
 const A = "// CIVECON_START", B = "// CIVECON_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf(A) === HTML.indexOf("// STAGEFRONT_END\n") + 18, "one CIVECON block, right after the starter units' own blocks");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf(A) === HTML.indexOf("// BEFOREALG_END\n") + 17, "one CIVECON block, after the starter units, right after the Before Algebra Path's block");
 ok(/2026-12-28/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § CIVECON/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no shuffle emoji");
 ok(/## CIVECON/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), S = w.ce, u = w.STARTER_UNITS.civics_econ_path && w.STARTER_UNITS.civics_econ_path();
