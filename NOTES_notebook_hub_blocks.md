@@ -155,6 +155,12 @@ The original header of `// NSLADLVL_START` (15 lines, verbatim):
 //     the stage's level — the same as Mom picking a new level by hand. At or above it → the place carries on, untouched.
 ```
 
+## ELROOM (2026-12-28) — ✍️ Ellis's daily page gives its spare room to the writing lines
+- Found while checking the pages Adrienne put in with "Put both in". Not something she asked for, so it waits for her yes.
+- Measured in Chrome over 125 days with his question banks, extra pages and the look back box: 9 subjects left 42 to 186 px empty, 12 left 23 to 167. With 15 or 16 the Tuesday page (the capital-letters question is the tallest) ran 15 px over.
+- "Write your own sentence" and the two debrief lines grow with the room left (`flex:1 1 0`, old size as the least). The lines are real borders in a column that wraps, as many as fit at 24 px, five at most: a striped `background-repeat: round` looked right on the screen, but the 📄 PDF maker (html2canvas) dropped lines on paper. The debrief stops at 190 px. 13 or more subjects: the mission check goes three across. After: 9 and 16 subjects, no day cut and no name cut.
+- `notebooks.js` `// ELROOM_START … // ELROOM_END`, just before LOOKBACK (which wraps it and still finds its own spots). Test `test_el_room.js`; `test_fixtures/el_room_out.js` gives the older file back.
+
 ## NB_COUNTPIC
 
 The original header of `// NB_COUNTPIC_START` (6 lines, verbatim):
@@ -167,6 +173,13 @@ The original header of `// NB_COUNTPIC_START` (6 lines, verbatim):
 // targeted value: set, or remove when the choice is the look's own; mirrored to ha_nb_settings like the other notebook settings.
 // The counting picture is NOT chosen here — its one home is the kid's row in the unit with a Counting deck (mastSetCountEmoji).
 ```
+
+## ELPLAIN (2026-12-28) — 📓 the 4th-grade notebook's own child reads plain words
+- Adrienne: "I don't need LSs to be in transformer theme and say things like debrief and stuff if they don't need to", then "yes fix away".
+- `notebooks.js` `// ELPLAIN_START … // ELPLAIN_END`, before `generateEllis`, plus one line at the end of that builder. `EL_PLAIN_WORDS` is one pass of exact swaps over the finished pages (headings, moods, Brain Break, Creative page, footers); `EL_PLAIN_BANKS` rewrites the built-in Language, Math and Word sentences with the same ids, answers, numbers and skills; the picture at the top is an open notebook.
+- Mom's banks are not changed. A bank word whose first example names a cartoon character prints her own second example.
+- Every tag, size and colour is the same with and without it, so pages keep their shape. Fonts and colours were not part of the ask. Another family's child still gets NBTYPE_BANKS and NBTYPE_WORDS.
+- A new heading in this notebook: write it plain in the builder, no swap needed. Test `test_el_plain.js`; `test_fixtures/el_plain_out.js` gives the older file back.
 
 ## NB_FOLLOWDRILL_WIRE
 
@@ -1440,8 +1453,20 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
 - "Howe Academy" → `window.HA_FAMILY.familyName` from family-config.js (or `ctx.familyName`); none known → left off.
 - The page furniture and the Brain Break / Creative pages lose the cartoon's names (word search, scrambles, riddles, would you
   rather, design prompts, code-name letters from the child's own name).
-- **Not changed**: the daily Language / Math / Word boxes. Their built-in 25 weeks are written around the cartoon.
+- The daily Language / Math / Word boxes and the header picture: see NBTYPE_BANKS (2026-12-28).
 - The notebook's own child never goes through the pass. Test: `test_nbtype_words.js`.
+
+## NBTYPE_BANKS
+
+🤖 The 4th-grade notebook's daily questions and header picture when it is built for another family's child (2026-12-28, found while
+drawing new looks for the ready-made notebooks: the shared type still printed another company's characters and badge).
+
+- **notebooks.js** (`// NBTYPE_BANKS_START`, right before NBTYPE_WORDS). `elBanks()` and `elLogo()` answer with the notebook's own
+  child's banks and badge when `_elKid` is null, else with `EL_BANKS_OTHER` and `EL_LOGO_OTHER` (a robot face drawn for this).
+- Same ids, order, answer letters, math numbers and choices, word meanings and roots: only the sentences change. The robots are made
+  up here: Captain Beacon, Copper, Tango, Nickel, Juniper, Domino; Harbor City.
+- `generateEllis` picks the day's three items from `elBanks()`; `ellHeader`'s picture is `elLogo()`. Mom's own banks still win.
+- Test: `test_nbtype_banks.js`, which also builds every ready-made notebook for 36 weeks and looks for other companies' names.
 
 ## NBDAYWORK
 
@@ -1978,3 +2003,70 @@ in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
   `since`, `bt`. One update at a time, never in dry run. A grown-up's tap is trusted: on the tablet a child could tap the word too, but a tap
   only ever leads to a question for Mom.
 - To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.
+
+## NBTRAIL and NBDESIGN
+
+(New blocks, 2026-12-28.) Adrienne: "Why do the ready-made notebooks look nothing as good as like my kids' notebooks?"; "I would like it
+to feel like each notebook is custom made for a child and made special"; styles first ("Those names work"); "having 3 options was better
+than the 2 options"; the examples should match what was picked. Tests `test_nb_trail.js`, `test_nb_design.js`, `test_nb_ink.js`; take-out fixture
+`test_fixtures/nb_trail_out.js` (`.nb` for notebooks.js, `.out` for index.html on the control chain).
+
+- **notebooks.js NBTRAIL** (after LOOKBACK, plus one line in the module's return): a ready-made notebook (📚 1st to 8th, the Pre-K / K looks) wears
+  a page design when `ctx.nbDesign = { design, fav, color, full, buddy, look }` asks for it. No `nbDesign`, a design or favorite it does not have, or a
+  child's own notebook = byte for byte as before. It takes the finished daily page apart into its boxes and lays them out again: nothing is
+  dropped, and a day that needs more room takes the front and back of one sheet.
+- **Designs** (`TRL_SKIN` and Trail itself): trail, storybook, scrapbook, board, comic, journal, newspaper. All lay out the same boxes, so a new one is
+  only its background, its top and its CSS. `TRL_SHELF` says which three go with each style.
+- **Three looks** by grade (`trlLooks`, `TRL_SHELVES`): little (Pre-K to 2nd), big (3rd to 6th), teen (7th up, designs of its own in `TRL_TEEN`). A child near a
+  line can take the next one. The look never changes the level of the work.
+- **Every other page** (`trlDressAll`, dress.css in `trlDressCss`): the week, calendar, reading, practice, brain break, unit pages get the design's paper, title
+  strip and picture by themselves, words untouched; `trlLone` does it for one unit page printed alone. The week opens with a title page (`trlCover`).
+- **Light to print** (Adrienne 2026-12-28: "it would be really dark for a printer to print, I would think"): `d.lt` is on unless Mom turned on 🎨 Deep color
+  (`full: true`, offered only where `trlDeep` says it changes something). No dark fill as wide as the page. `test_nb_ink.js` measures every page in a browser:
+  100 = a page solid in one ink; limits 30 for a title page, 26 for any other, 18 for a week. Run it with a browser after any change to a sheet, strip or cover.
+- **Room to work** (`trlFill`): a weekly page that leaves space at its end gets squared or ruled room and one "If you have time" ask, in `.trm`; it hides itself
+  when under 130px is left, and a page that already grows a box, or has first fill's `ff-slot`, is left alone.
+- **Favorites** (`TRL_FAVS`, 16): the picture (young) and the band (4th grade and up), the names of the stops for both ages, the words the story
+  problems use. Everything is drawn here; no company's characters.
+- **⏱ Short practice** pages wear the design too, with nothing added. **📎 Prong margin**: `trlProng` counts fronts and backs again.
+- **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
+  svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
+- **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
+  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  plain looks are put away; "Use a plain look" brings them back.
+- "Same as another kid…" does not copy the design: it was made for one child.
+
+## ONEGRADE
+**One grade for the whole app** (Adrienne 2026-12-27: "if the app already has the information once, they shouldn't need to do it again").
+- A child on a notebook called "(4th …)" with no saved grade had none anywhere: the reading check and the starting-place checks began at the bottom, the
+  reading and puzzle ladders had no level, and the Morning Notebook's minutes were a 1st grader's. `nbLevelGrade` now reads the notebook's own name
+  last (`from: "name"`), after a grade Mom picked, the Family grade and the record's grade.
+- `mldGrade`, `dcLevel` and `ckGradeOf` read only Settings ▸ Family, which the set-up questions never fill (they save `gradeOverride`). They now fall
+  back to the notebook's grade (`haGradeKey`): minutes and reviews a day, how big a check-up is, and the level of a unit's day and activity page.
+- Read only. Set up school fills the grade in and saves it like a picked one. Tests: `test_one_grade.js`; `test_fixtures/one_grade_out.js`.
+
+## READCHECK
+**The reading check: finds the level a child reads at, not the grade, and a child sees only a level name** (Adrienne 2026-12-28: "finding out
+where a kid's level is, like doing an assessment, so that way it's not limited to just a grade … Let them read and then say, go a little
+higher, go a little lower"; asked if a child should see just a level name, and only she the grade: "Just the level name").
+- **Where:** Notebook tab ▸ Ladders ▸ Reading passages ▸ 🔎 Find the reading level (Mom mode). It took the place of 🖨 Print placement for reading.
+- **The short way in:** `rkPageHTML`, one line right under Grade on the Customize card (it wraps `nbSetupRowHtml`), and `rkSvyHTML` under a 1st to 8th
+  grader's grade in Set up school, where it can be skipped and starts from the grade just picked. The Ladders card keeps its own button.
+- **How it goes:** starts one level below where the child is (Mom can change it). The child reads a short page out loud and answers 3 or 4
+  questions; a grown-up taps how many words were hard. Easy goes up a level, Hard goes down, and a level is believed after two pages, one story
+  and one facts. Never more than 6 pages. From a 1st-grade start, ten words come first; fewer than 7 read = no level yet.
+- **From research:** 5 in 100 words or fewer is easy and more than 10 in 100 is too hard, with questions (informal reading inventories); two
+  passages, not one (Burns 2015: one passage and another agree on a child's level only about 70 times in 100); three times a year (DIBELS,
+  Acadience). **Our own picks:** starting one below, the 6-page stop, the ten words and the 7, which step a result lands on.
+- **How sure:** in test_reading_check.js's pretend children it lands within one level 97 to 99 times in 100. No real child has been timed or
+  checked against a paid test. So the last screen says it can be off by a level, and Mom can change it there.
+- **Its pages** (`ladders/reading_check.json`, sources in LADDER_READING_SOURCES.md) are never the notebook's. Two forms; a second check uses the other.
+- **Paper:** a stack of eight pages around the start (plus the ten words from 1st grade), each with a letter that says nothing about its level,
+  and one page for the grown-up. The app says which letter is next.
+- **Level names** (notebooks.js READCHECK, `RK_NAMES`): every reading page a child gets, printed or on the tablet, says "Falcon level" and no grade
+  or step. The grown-up's answer page has the grade and the name. A child reading below the notebook's grade keeps that grade's print size (`gl`).
+- **Saved** on `notebookSettings/<kid>/ladders/reading`: `chk` {ts,d,at,f,n,s,w}, `was` (the check before), `chkNow` (stopped part way), and the
+  level itself (`lv`, `at`). All through `rsWrite`, only in Mom mode.
+- **A new family's set-up:** it would fit after the notebooks are picked and before the first one is made, with "Skip, use the grade". Not built.
+- 2nd, 3rd, 5th and 7th–8th have few notebook passages (31, 11, 11, 11), so a child who lands there meets them again sooner. The last screen says so.
+- Tests: `test_reading_check.js`. Older tests take it out with `test_fixtures/reading_check_out.js` (through `read_steps_out.js`).

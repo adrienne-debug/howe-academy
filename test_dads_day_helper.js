@@ -197,6 +197,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🎉 EVDAY[^\n]*/g, "")
   .replace(/\n[^\n]*\/\/ 🚪 EVGO[^\n]*/g, "")   // 🚪 EVGO (2026-12-16): one My day line (Mom's Before leaving list when she's on an event's list), tagged — normalized away on both sides (test_event_go_adults.js covers it)   // 🎉 EVDAY (2026-11-22): a calendar event's row in Mom's agenda — whole new lines, each tagged — normalized away on both sides (test_event_day_note.js covers them)
   .replace(/\n[^\n]*\/\/ 🎉 SEASONS_NOW[^\n]*/g, "")
+  .replace(/\n[^\n]*\/\/ 💬 QUICKFB[^\n]*/g, "")/* 💬 QUICKFB (2026-12-28): one tagged line, the same way; test_quick_feedback.js covers it */
   .replace(/\n[^\n]*\/\/ 🤝 FAMUSE[^\n]*/g, "")/* 🤝 FAMUSE (2026-12-28): one 🔴 Now line, tagged, the same way; test_family_limit_alert.js covers it */
   .replace(/\n[^\n]*\/\/ 🌱 GARDEN_NOW[^\n]*/g, "")   // 🌱 GARDEN_NOW (2026-12-01, garden page): one 🔴 Now line (what to start this week, asked of garden.js), tagged — normalized away on both sides (test_garden.js covers it)   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌿 CPLINCOLNPARITY[^\n]*/g, "")   // 🌿 CPLINCOLNPARITY (2026-10-29): one My day line (Brittany's drills with Lincoln this week, Q23), tagged — normalized away on both sides
@@ -208,13 +209,15 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🍽 KITNOPE: [^\n]*/g, "").replace(/\n[^\n]*\/\/ 🥧 PARTYDISH[^\n]*/g, "")   // 🥧 PARTYDISH (2026-12-26): one 🔴 Now line (do you need to take anything?) and one My day line (the dish to take today), tagged — normalized away on both sides; test_party_dish.js covers them
   .replace(/\n[^\n]*\/\/ 🌱 FRESHSTART: [^\n]*/g, "")   // 🌱 FRESHSTART (2026-12-26): one line on Mom's Day (the fresh start card), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌅 EARNCHECK[^\n]*/g, "")   // 🌅 EARNCHECK (2026-12-26): one 🔴 Now line (a child's morning list is ready to look at), tagged — normalized away on both sides; test_earned_checks.js covers it
+  .replace(/\n[^\n]*\/\/ DADOFF[^\n]*/g, "")   // DADOFF (2026-12-28): one 🔴 Now line (a job Dad says someone else has to do), tagged — normalized away on both sides; test_dad_not_today.js covers it
   .replace(/\n[^\n]*\/\/ 📺 DAYCARD[^\n]*/g, "")   // 📺 DAYCARD (2026-10-27): one 🔴 Now line (Today's card for a family block running today), tagged — normalized away on both sides
   .replace(/!\(\(typeof nlMorn==="function"\)\?nlMorn:morningComplete\)\(k,today\);( \}catch\(e\)\{ return false; \} \}\):\[\];)   \/\/ NFMORN:[^\n]*/g, "!morningComplete(k,today);$1")   // 🌅 NFMORN (2026-11-30, new-family slice 6a): 🔴 Now's morning line asks nlMorn — put back to the old call on this side; test_newfam_morning_alarm.js covers it
   .replace(/if\(\(typeof areaOn!=="function"\)\|\|areaOn\("chores"\)\) /g, "").replace(/   \/\/ 🏡 HHWORDS[^\n]*/g, "").replace(/(LEVELREADY: a person's meter says move up) · 🏡 HHWORDS[^\n]*/g, "$1")   // 🏡 HHWORDS (2026-11-30, row 2): two 🔴 Now lines follow the Chores & Stars switch — gate + tag normalized away on both sides
   .replace(/\n  const dt=gwParseDate\(iso\);\n  const dateLine=[^\n]*/, "").replace(/\n  const wn=\(typeof currWeekNum[^\n]*/, "")
   .replace(/  h\+='<div style="background:linear-gradient\(135deg,#2B7A78,#3AAFA9\)[\s\S]*?\+'<\/div><\/div>';\n/, "  /*banner*/\n").replace(/  h\+=mwBanner\('(?:Today at a glance)?'\);[^\n]*\n/, "  /*banner*/\n");   // 🏡 MDBANNER (2026-10-24): Home Base's own banner became the shared mwBanner('') — that swap (and its date vars) normalized away on both sides
 // 🧺 LESSONRES (2026-10-23): one 🔴 Now line (Sunday-list items due within two days → ✓ Got it), tagged — normalized away on both sides
-if (old) ok("Mom's lane is byte-identical: momAgendaHtml · momSchedPrep · momSchedHouse · renderMomsDay (momSchedLaundry has its own test — LAUNDRY_WHEN changes it on purpose)", ["momAgendaHtml", "momSchedPrep", "momSchedHouse", "renderMomsDay", "mpSchTasks", "mpSchAgendaHTML"].every(n => unnudge(sliceFrom(src, n)) === unnudge(sliceFrom(old, n))));
+const srcWas = require("./test_fixtures/cookbook_out.js").out(src);   // COOKBOOK: the kitchen pieces changed on purpose, for both of them
+if (old) ok("Mom's lane is byte-identical: momAgendaHtml · momSchedPrep · momSchedHouse · renderMomsDay (momSchedLaundry has its own test — LAUNDRY_WHEN changes it on purpose)", ["momAgendaHtml", "momSchedPrep", "momSchedHouse", "renderMomsDay", "mpSchTasks", "mpSchAgendaHTML"].every(n => unnudge(sliceFrom(srcWas, n)) === unnudge(sliceFrom(old, n))));
 
 console.log("D — a card Mom sent him");
 H = helpers({}, { l_math: { at: 1, who: "lucy", sk: "math" } });

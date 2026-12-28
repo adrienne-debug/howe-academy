@@ -19,7 +19,7 @@
 "use strict";
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
-const nbFile = path.join(__dirname, "notebooks.js"), src = fs.readFileSync(nbFile, "utf8");
+const nbFile = path.join(__dirname, "notebooks.js"), src = require("./test_fixtures/nb_trail_out.js").nb(fs.readFileSync(nbFile, "utf8"));   // 🐴 NBTRAIL (2026-12-28, test_nb_trail.js) asks this rule by name
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 800) : "")); } }
 const once = (s, x) => { const a = s.indexOf(x); return a >= 0 && s.indexOf(x, a + 1) < 0; };
