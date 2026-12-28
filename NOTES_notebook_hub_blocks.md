@@ -1742,6 +1742,18 @@ right after NB_HSPATH_END, plus two lines in the 6th-grade notebook (each names 
   of the weekly pages; its answers follow the Companion. The 4th-grade notebook does not take the page.
 
 
+## NB_HS78
+⛑️ The My healthy habits page follows the health unit's 7th–8th stages (Adrienne 2026-12-28; index.html HS78). notebooks.js,
+right after NB_HS56_END; no hook-up line anywhere. Test: test_hs78.js.
+- `HS78_NB` = the card names by stage (held equal to HS78_STAGES). The names of Stages 20 and 21 are pushed onto
+  `HSP_NB_SIDE`, so they are never on the child's page and go to the grown-up's "Talk it over".
+- Nine rows pushed onto `HSP_NB_HABITS` (named, selftalk, reach, bound, sleep8, meals, phoneout, feedbreak, checked). No
+  card below Stage 16 matches one, and no Stage 16–19 card matches an older row.
+- `hspWeek` and `hspBody` are wrapped once more: a child (not the Pre-K / K notebook) holding a Stage 16–19 card gets
+  `teen:true` and `older:true`, so the plan box prints, and "How was my week?" (class `hs78-check`, four `hs78-rate` lines:
+  Sleep, Mood, Friends, Screens, each 1 to 5) sits right above it.
+- The 📚 library notebooks (lib78 too) and the 6th-grade notebook print the page from any card of the deck already.
+
 ## SHAPESANG
 
 (New block, 2026-12-24.) The notebook half of index.html SHAPESANG (NOTES_app_blocks.md § SHAPESANG): the same `ANGDRAW` drawing

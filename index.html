@@ -71335,6 +71335,157 @@ function hs56Record(){ const r=hspUnitRecord(), d=r.decks[0]; let o=d.cards.leng
   return r; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[HSP_UNIT_ID]=hs56Record;
 // HS56_END
+// HS78_START — ⛑️ the health unit goes on for 7th and 8th grade: Health for teens (Adrienne 2026-12-28, on the 7th–8th
+// grade check: she asked for 7th–8th grade notebooks done the way 3rd–4th and 5th–6th were, lower-level gaps included; this
+// is piece 15 of that build list — "Health for teens: new stages on the Health and Safety Path. Mental health and getting
+// help, healthy friendships, teen nutrition and sleep, social media." The check's finding: the unit topped out at 6th grade.
+// Her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill). Six stages
+// in the same flip deck, so a child moves straight up from Stage 14 with no switch:
+//   7th–8th:  16 Taking care of my mind · 17 Healthy friendships · 18 Food, sleep and a growing body · 19 Social media and me
+//   A parent's choice:  20 When someone is in real danger (eating disorders, self-harm, thoughts of suicide, 9-8-8) ·
+//                       21 Pressure, pictures and dating (private pictures, threats over a picture, consent, dating)
+//   · NOTHING BELOW STAGE 16 CHANGES. Stages −2 to 15 keep their numbers, labels, cards, order and backs, so a child on the
+//     unit keeps their place and every card they have. The new cards are new names pushed after the 231 (order 232 up).
+//   · THE SENSITIVE CARDS ARE A PARENT'S CHOICE, as Stages 7–9 and 15 are: Stages 20 and 21 are side stages (sideOnly,
+//     offered from Stage 16 on, each its own Mom-only button that asks first). ➡ never goes to one, "starts by itself" never
+//     goes to one, none of their cards is given before that tap, and the notebook keeps their questions off the child's page
+//     (they go to the grown-up's page as "Talk it over"). The unit's own next-stage rules read sideOnly / openFrom off the
+//     record, so no function here wraps anything. The open stages (16–19) never name an eating disorder, self-harm, suicide
+//     or 9-8-8; Stage 20 names them plainly, as the crisis line's own advice for this age does, and every answer ends with
+//     a trusted adult. Stage 16 is everyday mental health: habits, thinking traps, naming a feeling, who helps and how to ask.
+//   · EVERY CARD IS A QUESTION with one good answer on the back, as from Stage 1 up; no card name is a card name of this
+//     unit or of any other ready-made unit (a child's backs live in one list keyed by the card's front).
+//   · A family's copy made before today gets the stages only through ＋ Add the new stages (Mom's tap; starterVer 2 → 3).
+//     Nothing in this block writes anything.
+//   · GRADE STARTS are not set here: the grade starts table for 7th and 8th is another block's (told: 7th and 8th both start
+//     at Stage 16). The unit's family ("health") already files it under the survey's Health and safety row and the Units tab.
+//   · NOTEBOOK: notebooks.js NB_HS78 keeps the weekly My healthy habits page following these cards (nine chart rows for a
+//     teen, a "How was my week?" check-in above the plan box). Its lists of card names are held equal to HS78_STAGES by
+//     test_hs78.js. The 📚 library notebooks, the 7th–8th one included, print the page from any card of the deck already.
+//   · Where the rules come from (2026-12-28): sleep, American Academy of Sleep Medicine (8 to 10 hours, ages 13–18) and the
+//     American Academy of Pediatrics on the later teen body clock; caffeine, sports drinks and supplements, American Academy
+//     of Pediatrics; calcium and iron, the Dietary Guidelines for Americans; social media, the U.S. Surgeon General's 2023
+//     advisory and Common Sense Media; 9-8-8, the Suicide and Crisis Lifeline; warning signs and "asking does not plant the
+//     idea", the National Institute of Mental Health; eating disorders, the National Eating Disorders Association; threats
+//     over pictures and Take It Down, the FBI and the National Center for Missing and Exploited Children; dating, CDC and
+//     love is respect.
+// Test: test_hs78.js. More: NOTES_app_blocks.md § HS78.
+// A stage: n · label · fams [family, cards]; a card: [front, back]. choice / from as in HSP_STAGES.
+const HS78_STAGES=[
+  {n:16,label:"Taking care of my mind (7th\u20138th)",fams:[
+    ["Mind and body",[["What is mental health?","How I think, feel and cope with life. It is part of my health, just as my body is"],
+      ["Does everyone have mental health?","Yes. Everyone has it, with good days and hard days"],
+      ["What three daily habits help your mood the most?","Enough sleep, moving my body and time with people I trust"],
+      ["How does being short on sleep change your mood?","I get cranky and stressed faster, and small problems feel bigger"],
+      ["What would you do if you felt low and had not moved all day?","Go outside or move for ten minutes. Exercise lifts mood"]]],
+    ["Thoughts and feelings",[["What is a thinking trap?","A thought that feels true but twists the facts, like I always fail"],
+      ["What would you do if you caught yourself thinking that you always mess up?","Ask what the facts are, and what I would say to a friend"],
+      ["What is self-talk?","The way I speak to myself in my own head"],
+      ["What would you do if one bad grade made you feel like a failure?","Remind myself one grade is not all of me, then plan the next step"],
+      ["What is the difference between a feeling and a mood?","A feeling comes and goes fast. A mood lasts hours or days"],
+      ["What would you do if you had a strong feeling and could not name it?","Pause, notice my body and try words until one fits"],
+      ["Why does naming a feeling help?","It settles the brain and tells me what I need"]]],
+    ["Getting help",[["What does a school counselor do?","Listens and helps students with feelings, friends, school and plans"],
+      ["What does a therapist do?","Teaches skills for handling hard thoughts and feelings. It is a trained helper"],
+      ["What would you say to start asking an adult for help?","I have been having a hard time. Can we talk?"],
+      ["What would you do if it was too hard to say out loud that you need help?","Write a note or a text to an adult I trust"],
+      ["What is stigma?","Unfair shame about getting help. Getting help is smart and brave"],
+      ["What would you do if a friend seemed down for a few days?","Ask how they are, listen without fixing and stay kind"]]]]},
+  {n:17,label:"Healthy friendships (7th\u20138th)",fams:[
+    ["What a healthy friendship is",[["What are three signs of a healthy friendship?","Respect, trust and being able to be myself"],
+      ["What are signs that a friendship is unhealthy?","Put-downs, control, jealousy or feeling worse after time together"],
+      ["What is a boundary?","A limit I set about what is okay with me and what is not"],
+      ["What would you do if a friend kept joking about something that hurts you?","Tell them plainly it is not funny to me and ask them to stop"],
+      ["What would you do if a friend got mad whenever you spent time with others?","Say I care about them, and that I can have other friends too"],
+      ["What would you do if a friend only talked to you when they needed something?","Tell them how it feels, and give my time to friends who give back"]]],
+    ["Working it out",[["What is an I-message?","Saying how I feel and what I need without blaming: I feel, when, I need"],
+      ["What would you do if you and a close friend had a big argument?","Cool off, then talk face to face, listen and look for a fix"],
+      ["What makes a real apology?","Say what I did, say sorry without excuses and change what I do"],
+      ["What would you do if a friend shared a secret you told them?","Tell them it broke my trust, and share less until trust is rebuilt"],
+      ["What would you do if a friendship kept hurting after you tried to fix it?","Step back kindly. It is okay for a friendship to end"],
+      ["Is it normal for friendships to change in middle school?","Yes. People grow and interests change. It can hurt, and it is normal"]]],
+    ["Groups",[["What is a clique?","A tight group that shuts others out"],
+      ["What would you do if your group started leaving one person out?","Include them, speak up or go and sit with them myself"],
+      ["What would you do if you heard a rumor about a classmate?","Not pass it on, and say I do not know that it is true"],
+      ["What is an upstander?","Someone who speaks up or gets help when another person is treated badly"],
+      ["What would you do if friends pushed you to do something that felt wrong?","Say no, give my reason once and leave if they keep pushing"],
+      ["What would you do if you felt lonely at school?","Join one club or team, say hi to one new person and tell an adult I trust"]]]]},
+  {n:18,label:"Food, sleep and a growing body (7th\u20138th)",fams:[
+    ["Teen sleep",[["What is the least sleep a 13-year-old should get on a school night?","8 hours. 8 to 10 hours is the healthy range for teens"],
+      ["Why do many teens not feel sleepy until late at night?","The body clock shifts later in the teen years"],
+      ["What would you do if you lay awake until midnight on school nights?","Dim the lights, put screens away an hour before bed and get up at the same time"],
+      ["Does sleeping until noon on weekends fix a week of short sleep?","No. It pushes the body clock later. Keep wake-up within an hour or two"],
+      ["What does sleep do for a growing teen?","Builds memory, steadies mood, repairs muscles and helps the body grow"],
+      ["Where is the best place for your phone overnight?","Charging outside my bedroom"]]],
+    ["Fuel for growing",[["Why does a teen body need more food than it did a few years ago?","It is growing fast. Bones, muscles and the brain all need fuel"],
+      ["What would you do if you were never hungry before school?","Eat something small with protein, or pack food for the first break"],
+      ["Why is calcium so important in the teen years?","Bones build most of their strength now. Milk, yogurt and leafy greens have it"],
+      ["What does iron do for your body?","Helps blood carry oxygen. Meat, beans and spinach have it"],
+      ["What does protein do for your body?","Builds and repairs muscles. Eggs, meat, beans, nuts and dairy have it"],
+      ["What happens when you skip meals?","Low energy, poor focus, a bad mood and overeating later"],
+      ["What would you do if you wanted a sports drink after a normal gym class?","Drink water. Sports drinks are for long, hard, sweaty exercise"],
+      ["How much caffeine is good for a young teen?","Little or none. It can hurt sleep, speed up the heart and cause jitters"],
+      ["What would you do before trying a protein powder or a muscle supplement?","Ask a doctor or a parent first. Most teens get enough from food"]]],
+    ["Respect for my body",[["What would you do if a video promised a fast way to change your body?","Doubt it. Quick fixes are often unsafe. Ask a doctor or a parent"],
+      ["Why is dieting risky for a growing teen?","It can slow growth, drain energy and lead to unhealthy eating"],
+      ["What would you do if a friend made comments about what you eat?","Say my food is my business, and change the subject"]]]]},
+  {n:19,label:"Social media and me (7th\u20138th)",fams:[
+    ["How it works",[["What does a social media algorithm do?","Picks what to show me, based on what keeps me watching"],
+      ["Why are apps built with endless scroll and autoplay?","To keep me on longer. My attention is how the app earns money"],
+      ["How does a free app make money?","By showing ads and using data about what I do"],
+      ["What is a highlight reel?","Only the best moments. People rarely post their bad days"],
+      ["What would you do if everyone else\u2019s life looked better than yours in your feed?","Remember I see only their best moments, and take a break"],
+      ["What do filters and photo editing do to pictures of people?","Change faces and bodies so they no longer look real"]]],
+    ["My feelings and my time",[["What is FOMO?","Fear of missing out: worry that others are having fun without me"],
+      ["What would you do if you saw photos of friends at a party you were not invited to?","Let myself feel it, put the phone down and make my own plan"],
+      ["What would you do if you kept checking how many likes you got?","Remember likes do not measure my worth, and hide the counts"],
+      ["What would you do if notifications kept pulling you away from homework?","Silence them, or put the phone in another room until I finish"],
+      ["What is a sign that an app is taking too much of your life?","I lose sleep, skip things I love or feel worse after using it"],
+      ["What would you do if an account made you feel bad every time you saw it?","Unfollow or mute it. I choose what I see"]]],
+    ["Privacy and truth",[["What does a private account do?","Lets only people I approve see what I share"],
+      ["What would you do if an app asked to share your location with everyone?","Turn it off, or share it only with family"],
+      ["What would you do if someone you did not know sent a follow request?","Not accept it. I add only people I know in real life"],
+      ["What is a deepfake?","A fake photo, video or voice made with AI to look real"],
+      ["What would you do before sharing a shocking video or headline?","Check the source, and see if trusted news reports it too"],
+      ["Can a disappearing message really disappear?","No. Anyone can screenshot it or save it"],
+      ["What would you do if a dangerous challenge was all over your feed?","Not try it, not share it and report it"],
+      ["Who might look at what you post years from now?","Schools, coaches and employers"]]]]},
+  {n:20,label:"When someone is in real danger (7th up, a parent\u2019s choice)",choice:true,from:16,fams:[
+    ["Eating problems",[["What is an eating disorder?","An illness that harms how a person eats and how they think about food and their body"],
+      ["What are warning signs of an eating disorder?","Skipping meals, fear of gaining weight, eating in secret or too much exercise"],
+      ["What would you do if a friend stopped eating lunch and said they hated their body?","Tell them I care, and tell a trusted adult"],
+      ["Can a person recover from an eating disorder?","Yes. With doctors and counselors, people get well"]]],
+    ["Self-harm and suicide",[["What is self-harm?","Hurting your own body on purpose to cope with painful feelings"],
+      ["What would you do if you saw signs that a friend was hurting their own body?","Stay calm, say I care and tell a trusted adult that same day"],
+      ["What would you do if you had thoughts of hurting yourself?","Tell a parent or a trusted adult right away, or call or text 9-8-8"],
+      ["Does asking a friend if they are thinking about suicide put the idea in their head?","No. Asking shows I care and opens the door to help"],
+      ["What are warning signs that someone may be thinking about suicide?","Talk of wanting to die or being a burden, giving things away, saying goodbye"],
+      ["What would you do if a friend told you they were thinking about suicide?","Stay with them, take it seriously and get an adult right now"],
+      ["What would you do if a friend in crisis made you promise not to tell?","Tell anyway. A friend\u2019s life matters more than a secret"],
+      ["What would you do if someone\u2019s life was in danger right now?","Call 9-1-1, or call or text 9-8-8, and stay with them"]]]]},
+  {n:21,label:"Pressure, pictures and dating (7th up, a parent\u2019s choice)",choice:true,from:16,fams:[
+    ["Pictures and pressure",[["What would you do if someone asked you to send a private picture of yourself?","Say no and not send it, whoever asks. Tell a parent if they keep asking"],
+      ["What would you do if someone sent you a private picture of another student?","Not share it or show it, and tell a trusted adult"],
+      ["Is it against the law to share a private picture of someone under 18?","Yes. It can be a crime, even when the sender is a kid too"],
+      ["What is sextortion?","A threat to share a private picture unless the person sends money or more pictures"],
+      ["What would you do if someone threatened to share a picture of you unless you paid?","Not pay, stop replying, save the messages and tell a parent now"],
+      ["Is it your fault if someone tricks or threatens you over a picture?","No. The one who threatens is doing wrong, and adults can help"],
+      ["What free tool helps take a private picture of a minor off the internet?","Take It Down, from the National Center for Missing and Exploited Children"]]],
+    ["Dating and respect",[["What does consent mean?","A clear yes, freely given. Silence or pressure is not a yes, and a yes can change"],
+      ["What are signs of a healthy dating relationship?","Respect, honesty, trust and room for friends and family"],
+      ["What are warning signs of an unhealthy dating relationship?","Checking your phone, jealousy, put-downs, pressure or cutting you off from friends"],
+      ["What would you do if someone you liked pushed you to do something you were not ready for?","Say no clearly and leave. Someone who cares respects my no"],
+      ["What would you do if a friend\u2019s boyfriend or girlfriend was controlling them?","Tell my friend what I see, and help them talk to a trusted adult"]]]]}];
+// The unit's record with the 7th–8th stages on top (the record as it stood, untouched, then these). Pure.
+const hs78RecordWas=(typeof STARTER_UNITS!=="undefined")?STARTER_UNITS[HSP_UNIT_ID]:null;
+function hs78Record(){ const r=hs78RecordWas(), d=r.decks[0]; let o=d.cards.length;
+  HS78_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(HS78_STAGES.map(st=>Object.assign({n:st.n,label:st.label,weeklyFrom:0},st.choice?{openFrom:st.from,sideOnly:true}:{})));
+  r.starterVer=3;   // 3 = the four 7th–8th grade stages and the parent's-choice Stages 20 and 21 (＋ Add the new stages)
+  r.desc+=" Then four stages for 7th and 8th grade: taking care of my mind, healthy friendships, food, sleep and a growing body, and social media and me. Two more are a parent\u2019s choice, each with its own button: When someone is in real danger, on eating disorders, self-harm and thoughts of suicide and how to get help, and Pressure, pictures and dating.";
+  return r; }
+if(typeof STARTER_UNITS!=="undefined"&&hs78RecordWas) STARTER_UNITS[HSP_UNIT_ID]=hs78Record;
+// HS78_END
 // HSPATH_END
 // FRACPATH_START — 🍕 Fractions and Decimals Path: fractions and decimals as a unit with a drill, from a 1st grader's halves and
 // fourths to a 4th grader's decimals (Andrew 2026-12-24, on the 3rd–4th grade build list: "send out tons of sessions and get all

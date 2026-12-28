@@ -3651,6 +3651,24 @@ units for 5th–6th holes; piece 2). index.html, the last thing inside HSPATH (r
 - The warning-signs words (depression, anxiety, 9-8-8) are in Stage 15 only; the test holds Stages 10–14 free of them.
 
 
+
+## HS78
+⛑️ Health for teens: the health unit goes on for 7th and 8th grade (Adrienne 2026-12-28, the 7th–8th grade build list, piece
+15). index.html, the last thing inside HSPATH (right after HS56_END, before HSPATH_END). Test: test_hs78.js. Fixture:
+test_fixtures/hs78_out.js (hs56_out.js calls it first; test_hs56.js reads the tree without it).
+- `hs78Record` wraps the record as it stood (`hs78RecordWas`): 98 new cards pushed after the 231 (order 232 up), six stages
+  added, starterVer 3. Nothing below Stage 16 changes. A family's copy gets the stages through ＋ Add the new stages.
+- Stages: 16 Taking care of my mind, 17 Healthy friendships, 18 Food, sleep and a growing body, 19 Social media and me
+  (7th–8th) · a parent's choice (`sideOnly`, `openFrom:16`): 20 When someone is in real danger (eating disorders, self-harm,
+  thoughts of suicide, 9-8-8), 21 Pressure, pictures and dating.
+- No function is wrapped: the unit's next-stage rules read sideOnly / openFrom, so ➡ goes 14 → 16 and never to 20 or 21.
+- The hard words (eating disorder, self-harm, suicide, 9-8-8, private picture, dating, consent) are in Stages 20–21 only;
+  the test holds Stages 16–19 free of them, and holds Stage 20 free of any method or number to copy.
+- Grade starts are NOT here: the 7th–8th grade starts block owns those rows (told: both grades start at Stage 16).
+  The record's family ("health") already files the unit under the survey's Health and safety row and the Units tab family.
+- A new card's name must not match a chart row written for a younger child (notebooks.js HSP_NB_HABITS: "online",
+  "scrolling", "screen time", "bedtime", "fall asleep", "calm down" …); the test walks twelve weeks to check.
+
 ## WORLDHIST
 
 🏺 World History Path (index.html, right after USNB_END; Andrew 2026-12-24, "get all the things built", on the 3rd–4th
