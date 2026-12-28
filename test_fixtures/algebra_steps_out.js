@@ -21,7 +21,7 @@ const PIECES = [
 ];
 // [the block that holds the list, the list entry]: taken out only while that block is in the tree
 const NB_PIECES = [
-  ["// MISSBACK_START", "|Coordinate Grid|Algebra Steps\","],
+  ["// MISSBACK_START", "|Coordinate Grid|Algebra Steps"],   // no closing quote: 📈 LINEFUNC (2026-12-28) lists its three decks after this one
   ["// LOOKBACK_START", "\"Coordinate Grid\", \"Algebra Steps\"]);"],
   ["// LOOKBACK_START", "\"Coordinate Grid\": \"Algebra\", \"Algebra Steps\": \"Algebra\","]
 ];

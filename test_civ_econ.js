@@ -21,7 +21,7 @@ const FB = /db\.ref|firebase|\.set\(|\.update\(|\.remove\(|\.transaction\(|local
 const LUCY = (() => { const i = HTML.indexOf("const MAST_LUCY_BANK={"); return HTML.slice(i, HTML.indexOf("\n};", i) + 3); })();
 const VOCAB = (() => { const i = HTML.indexOf("const MAST_VOCAB_DEFS={"); return HTML.slice(i, HTML.indexOf("\nif(typeof _wrSlashDefs", i)); })();
 function boot(src) {
-  const end = src.indexOf("// CIVECON_END") >= 0 ? src.indexOf("// CIVECON_END") : src.indexOf("// BEFOREALG_END");
+  const end = src.indexOf("// CIVECON_END") >= 0 ? src.indexOf("// CIVECON_END") : src.indexOf("// ALGSTEPS_END") >= 0 ? src.indexOf("// ALGSTEPS_END") : src.indexOf("// BEFOREALG_END");   // ALGSTEPS (2026-12-28) sits between the Before Algebra Path and this block since the 7th–8th combine
   const block = src.slice(src.indexOf("// STARTER_UNITS_START"), end);
   const fnSrc = n => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n); let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}") { d--; if (!d) return src.slice(i, k + 1); } } };
   const GATE = ["lidsFor", "lidStamped", "lidDoneSet", "lidDoneIdx", "mastGateChapter", "mastDefKeyOk", "mastFullBank", "mastBankEligible", "haKeyOk", "haKey", "haKeys",
@@ -48,7 +48,7 @@ function boot(src) {
 console.log("\n1. index.html");
 const A = "// CIVECON_START", B = "// CIVECON_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf(A) === HTML.indexOf("// BEFOREALG_END\n") + 17, "one CIVECON block, after the starter units, right after the Before Algebra Path's block");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf(A) > HTML.indexOf("// STARTER_UNITS_END") && HTML.indexOf(A) === HTML.indexOf("// ALGSTEPS_END\n") + 16, "one CIVECON block, after the starter units, right after the Before Algebra Path's blocks (BEFOREALG, then its 7th–8th stages, ALGSTEPS)");
 ok(/2026-12-28/.test(blk) && /2026-12-18/.test(blk) && /NOTES_app_blocks\.md § CIVECON/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no shuffle emoji");
 ok(/## CIVECON/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")), "NOTES_app_blocks.md has its section");
 const w = boot(HTML), S = w.ce, u = w.STARTER_UNITS.civics_econ_path && w.STARTER_UNITS.civics_econ_path();
@@ -65,8 +65,8 @@ ok(gov.cards.length === 125 && eco.cards.length === 75 && J([1, 2, 3, 4, 5, 6, 7
 ok([gov, eco].every(d => d.cards.every((c, i) => c.name && c.def && c.family && c.order === i + 1 && (!i || c.stage >= d.cards[i - 1].stage))), "every card has a word, a meaning, a family; in stage order");
 ok(new Set(own.map(c => c.name.toLowerCase())).size === own.length && own.every(c => !/[.$#\[\]\/?]/.test(c.name) && c.name.length <= 26), "the words are unique, legal keys, short, and never a question", own.filter(c => /[.$#\[\]\/?]/.test(c.name) || c.name.length > 26).map(c => c.name));
 ok(own.every(c => !new RegExp("\\b" + c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(c.def) && !/\.$/.test(c.def) && c.def.length <= 130), "no meaning says its own word; meanings are short", own.filter(c => new RegExp("\\b" + c.name + "\\b", "i").test(c.def) || c.def.length > 130).map(c => c.name));
-ok([["rule of law", 1], ["judicial review", 2], ["filibuster", 3], ["burden of proof", 4], ["due process", 4], ["civic duty", 5], ["Electoral College", 6], ["reserved powers", 7], ["scarcity", 8], ["equilibrium price", 9], ["tariff", 10], ["gross domestic product", 11]].every(([n, s]) => own.some(c => c.name === n && c.stage === s)), "a well-known word in each stage is where it belongs");
-ok(own.find(c => c.name === "Electoral College").def === "the 538 electors who formally choose the President; 270 wins" && own.find(c => c.name === "cloture").def === "a vote of 60 senators that ends a filibuster" && own.find(c => c.name === "tariff").def === "a tax on goods brought in from another country", "three backs read as written");
+ok([["rule of law", 1], ["judicial review", 2], ["filibuster", 3], ["burden of proof", 4], ["due process", 4], ["civic duty", 5], ["Electoral College", 6], ["reserved powers", 7], ["scarcity", 8], ["equilibrium price", 9], ["import tariff", 10], ["GDP", 11]].every(([n, s]) => own.some(c => c.name === n && c.stage === s)), "a well-known word in each stage is where it belongs");
+ok(own.find(c => c.name === "Electoral College").def === "the 538 electors who formally choose the President; 270 wins" && own.find(c => c.name === "cloture").def === "a vote of 60 senators that ends a filibuster" && own.find(c => c.name === "import tariff").def === "a tax on goods brought in from another country", "three backs read as written");
 const V = u.visuals || {};
 ok(Object.keys(V).length >= 12 && Object.keys(V).every(k => own.some(c => "Government_" + c.name === k || "Economics_" + c.name === k)), "pictures are keyed to its own cards");
 const H = w.STARTER_HOWTO;

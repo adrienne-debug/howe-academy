@@ -52,7 +52,7 @@ const flat = (u) => [].concat(...u.decks.map(d => d.cards.map(c => Object.assign
 console.log("\n1. index.html");
 const A = "// GEOM78_START", B = "// GEOM78_END\n";
 const blk = HTML.slice(HTML.indexOf(A), HTML.indexOf(B) + B.length);
-ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// GEOVOL_END\n" + A) > HTML.indexOf("// STARTER_UNITS_START") && HTML.indexOf(B) < HTML.indexOf("// STARTER_UNITS_END"), "one GEOM78 block, right after GEOVOL's (inside STARTER_UNITS)");
+ok(once(HTML, A) && once(HTML, B) && HTML.indexOf("// CHANCEDATA_END\n" + A) > HTML.indexOf("// GEOVOL_END\n") && HTML.indexOf("// GEOVOL_END\n") > HTML.indexOf("// STARTER_UNITS_START") && HTML.indexOf(B) < HTML.indexOf("// STARTER_UNITS_END"), "one GEOM78 block, after GEOVOL's and the chance and data block that follows it since the combine (inside STARTER_UNITS)");
 ok(/2026-12-28/.test(blk) && /NOTES_app_blocks\.md § GEOM78/.test(blk) && !FB.test(blk) && HTML.indexOf("\u{1F500}") < 0, "dated, with the notes pointer; no Firebase in the block; no 🔀");
 ok(/\n## GEOM78\n/.test(fs.readFileSync(path.join(__dirname, "NOTES_app_blocks.md"), "utf8")) && /\n## NB_GEOM78\n/.test(fs.readFileSync(path.join(__dirname, "NOTES_notebook_hub_blocks.md"), "utf8")), "both notes files have their section");
 ok(HTML.replace(blk, "") === OLDHTML && !/GEOM78|GY8_/.test(OLDHTML), "the block is the only change to index.html: no other line is edited");
@@ -149,7 +149,7 @@ console.log("\n4. Families and kids");
 console.log("\n5. The notebooks");
 { const load = (src) => { const win = {}; new Function("window", src)(win); return win.HoweNotebooks; };
   const a = NBSRC.indexOf("  // NB_GEOM78_START"), END = "  // NB_GEOM78_END\n", e = NBSRC.indexOf(END), nblk = NBSRC.slice(a, e);
-  ok(a > 0 && e > a && once(NBSRC, "// NB_GEOM78_START") && NBSRC.indexOf("  // FIRSTFILL_END\n  // NB_GEOM78_START") > NBSRC.indexOf("  // NB_GEOVOL_END") && /2026-12-28/.test(nblk) && /NOTES_notebook_hub_blocks\.md § NB_GEOM78/.test(nblk) && !FB.test(nblk), "notebooks.js: one NB_GEOM78 block after the pages it joins (NB_GEOVOL, FIRSTFILL), dated, writes nothing");
+  ok(a > 0 && e > a && once(NBSRC, "// NB_GEOM78_START") && NBSRC.indexOf("  // NB_CHANCEDATA_END\n  // NB_GEOM78_START") > NBSRC.indexOf("  // FIRSTFILL_END\n") && NBSRC.indexOf("  // FIRSTFILL_END\n") > NBSRC.indexOf("  // NB_GEOVOL_END") && /2026-12-28/.test(nblk) && /NOTES_notebook_hub_blocks\.md § NB_GEOM78/.test(nblk) && !FB.test(nblk), "notebooks.js: one NB_GEOM78 block after the pages it joins (NB_GEOVOL, FIRSTFILL), dated, writes nothing");
   ok(NBSRC.slice(0, a) + NBSRC.slice(e + END.length) === OLDNB, "the block is the only change to notebooks.js: no other line is edited");
   const draw = (s) => { const i = s.indexOf("// GY8DRAW_START"), j = s.indexOf("// GY8DRAW_END"); return i < 0 || j < 0 ? null : s.slice(i, j).split("\n").map(l => l.trim()).join("\n"); };
   ok(draw(HTML) && draw(HTML) === draw(NBSRC) && once(HTML, "// GY8DRAW_START") && once(NBSRC, "// GY8DRAW_START"), "the nineteen drawings are the same text in index.html and notebooks.js");

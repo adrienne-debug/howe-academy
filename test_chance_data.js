@@ -189,7 +189,7 @@ console.log("\n4. Families and kids");
 console.log("\n5. The notebooks");
 { const load = (src) => { const win = {}; new Function("window", src)(win); return win.HoweNotebooks; };
   const a = NBSRC.indexOf("  // NB_CHANCEDATA_START"), END = "  // NB_CHANCEDATA_END\n", e = NBSRC.indexOf(END), nblk = NBSRC.slice(a, e);
-  ok(a > 0 && e > a && once(NBSRC, "// NB_CHANCEDATA_START") && NBSRC.indexOf("  // FIRSTFILL_END\n  // NB_CHANCEDATA_START") > 0 && /2026-12-28/.test(nblk) && !FB.test(nblk), "notebooks.js: one NB_CHANCEDATA block right after the first-week fill block, dated, writes nothing");
+  ok(a > 0 && e > a && once(NBSRC, "// NB_CHANCEDATA_START") && NBSRC.indexOf("  // NB_LAU78_END\n  // NB_CHANCEDATA_START") > NBSRC.indexOf("  // FIRSTFILL_END\n") && NBSRC.indexOf("  // FIRSTFILL_END\n") > 0 && /2026-12-28/.test(nblk) && !FB.test(nblk), "notebooks.js: one NB_CHANCEDATA block after the first-week fill block (the 7th–8th grammar block sits between since the combine), dated, writes nothing");
   ok(NBSRC.slice(0, a) + NBSRC.slice(e + END.length) === OLDNB && !/CHANCEDATA|CHD_|chd[A-Z]/.test(OLDNB), "the block is the only change to notebooks.js: no other line is edited");
   const draw = (s) => { const i = s.indexOf("// CHDDRAW_START"), j = s.indexOf("// CHDDRAW_END"); return i < 0 || j < 0 ? null : s.slice(i, j).split("\n").map(l => l.trim()).join("\n"); };
   ok(draw(HTML) && draw(HTML) === draw(NBSRC) && once(HTML, "// CHDDRAW_START") && once(NBSRC, "// CHDDRAW_START"), "the drawings (spinner, marble bag, box plots, two dot plots, scatter plot, two-way table) are the same text in index.html and notebooks.js");
