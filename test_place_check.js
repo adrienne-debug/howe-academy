@@ -86,7 +86,7 @@ console.log("── 1. the block ──");
   ok(/function plcWrite\(kid,checkKey,obj\)\{\s*if\(typeof momHere!=="function"\|\|!momHere\(\)/.test(CODE) && /function plcOpen\(kid,checkKey\)\{\s*if\(typeof momHere!=="function"\|\|!momHere\(\)/.test(CODE), "the write and the door are Mom only");
   ok(!/"[a-z]+(_[a-z]+)*_path"/.test(CODE) && !/lincoln|ellis|lucy|julian|taylor|makenzie|caleb/i.test(CODE), "no unit's id and no child's name is written in the block");
   ok(/keepScroll\("#plc-sheet",fill\)/.test(CODE), "a tap inside the sheet keeps its scroll place");
-  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/PLACECHECK|plc[A-Z]|PLC_/.test(OLDHTML) && FX.out(OLDHTML) === OLDHTML && require("./test_fixtures/control_chain.js").files().indexOf("place_check_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
+  ok(OLDHTML === HTML.slice(0, HTML.indexOf(A)) + HTML.slice(HTML.indexOf(B) + B.length) && !/PLACECHECK|plc[A-Z]|PLC_/.test(require("./test_fixtures/setup_survey_out.js").out(OLDHTML)) && FX.out(OLDHTML) === OLDHTML && require("./test_fixtures/control_chain.js").files().indexOf("place_check_out.js") >= 0, "the fixture takes the whole block out and is in the control chain");
   ok(HTML.indexOf("\u{1F500}") < 0, "no shuffle emoji in index.html");
 }
 
