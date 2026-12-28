@@ -28,6 +28,7 @@ const A = IX.indexOf("// NBOWNREADY_START"), Z = IX.indexOf("// NBOWNREADY_END")
 t("index.html has one marked block with her words", A > 0 && Z > A && IX.indexOf("// NBOWNREADY_START", A + 1) < 0 && /2026-12-28/.test(B));
 t("notebooks.js has one marked block", NS.split("// NBOWNREADY_START").length === 2 && NS.split("// NBOWNREADY_END").length === 2);
 t("every write is behind db and not a dry run", (B.match(/db\.ref\(/g) || []).length > 0 && B.split("\n").filter(l => /db\.ref\(/.test(l)).every(l => /_dryRun\(\)/.test(l) || /notebookSettings\//.test(l)), B.split("\n").filter(l => /db\.ref\(/.test(l) && !/_dryRun\(\)/.test(l)).join(" ").slice(0, 200));
+t("all four of the boys' lists go on, the two thinking ones in their own order", ["wordBank", "convBank", "cogatBank", "quantBank"].every(b => B.includes('["' + b + '",')) && /nbLadderTrack=function/.test(B) && /nbReadyTrack0\(kind,kid\)/.test(B));
 t("no shuffle emoji, plain words on the buttons", !B.includes("🔀") && /Go back to/.test(B));
 { const at = B.search(/window\.haNbReady\s*=/), f = B.slice(at, B.indexOf("\n}", at) > 0 && B.indexOf("\n}", at) - at < 1500 ? B.indexOf("\n}", at) + 2 : B.indexOf(";\n", at) + 1); t("the question the notebook asks is there", at > 0 && f.length > 40); }
 console.log(ok + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

@@ -80019,7 +80019,20 @@ nbLadderCtx=function(kid){
 };
 // The word of the day and the language questions of the 4th and 6th grade steps are the boys' own two lists. A child whose list was in use
 // goes on after the last one it printed: { week, lv, from } as the step's own saved place, until the first ready-made week saves its own.
-const NBREADY_LISTS={words:["wordBank","words"],language:["convBank","items"]};
+// Their two thinking lists (the verbal questions, the number patterns) are not in the steps, so for them the 4th or 6th grade step IS their
+// own list, with the step's own questions after it: the test practice goes on question by question, and none of theirs is lost.
+const NBREADY_LISTS={words:["wordBank","words"],language:["convBank","items"],reasoning:["cogatBank","items"],number:["quantBank","items"]};
+const NBREADY_ASK={A:["VA","Finish the match."],S:["VS","Which word fits best in the blank?"],C:["VC","These go together. Which one goes with them?"]};
+const nbReadyTrack0=nbLadderTrack;
+nbLadderTrack=function(kind,kid){
+  if((kind!=="reasoning"&&kind!=="number")||!kid||!nbReadyOwn(kid)||!(nbReadyPeek===kid||window.haNbReady(kid))) return nbReadyTrack0(kind,kid);
+  try{ const b=(((notebookSettings||{})[kid])||{})[NBREADY_LISTS[kind][0]], L=nbLadderLib(), d=nbLadderData(kind), g=L&&L.defaultLevel(kind,(nbLevelGrade(kid)||{}).key), S=g&&d&&d.levels&&d.levels[g], src=b&&(b.items||b);
+    const own=src?Object.keys(src).filter(function(id){ return src[id]&&src[id].text&&Array.isArray(src[id].c); }).sort(function(x,y){ return (src[x].o||0)-(src[y].o||0); }):[]; if(!S||!own.length) return nbReadyTrack0(kind,kid);
+    const items={}; let n=0; own.forEach(function(id){ const q=src[id], a=NBREADY_ASK[q.type]; items["own_"+id]=Object.assign({},q,{o:++n,lv:g,st:q.st||1},a?{bat:"V",type:a[0],ask:a[1]}:{}); });
+    Object.keys(S.items||{}).sort(function(x,y){ return (S.items[x].o||0)-(S.items[y].o||0); }).forEach(function(id){ if(!/ bank /.test(S.items[id].src||"")) items[id]=Object.assign({},S.items[id],{o:++n}); });
+    return L.track(kind,Object.assign({},d,{levels:Object.assign({},d.levels,{[g]:Object.assign({},S,{items:items})})}),{shared:true});
+  }catch(e){ return nbReadyTrack0(kind,kid); }
+};
 function nbReadyPlace(kid,kind){
   const m=NBREADY_LISTS[kind]; if(!m) return null; const b=(((notebookSettings||{})[kid])||{})[m[0]], c=b&&b.cursor, t=nbLadderTrack(kind,kid); if(!c||!t||!t.levels) return null;
   const src=b[m[1]]||b.words||b.items||{}, list=Object.keys(src).map(function(id){ return Object.assign({id:id},src[id]); }).filter(function(e){ return e&&(e.word||e.text); }).sort(function(x,y){ return (x.o||0)-(y.o||0); });
