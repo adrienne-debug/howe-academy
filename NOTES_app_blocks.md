@@ -4147,7 +4147,7 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
 - A new kitchen panel or `grPop` drawn the old way is re-inked by `ckbDress` (colors, weights, emoji in style= and text; never an onclick, value or id).
   New kitchen things: a row or a panel that opens in place; anything used less than weekly goes under the three dots (`ckbMore`). `ckbTap(key,fn)`
   keeps the tapped row under her finger. From 1000 px wide: list on the left, detail on the right (`ckbWide`).
-- KITDAYPREP: `kitDayMeals(iso)` is the one list of a day's recipes; reminders and thawing read it. `kitPrepSteps(iso,"d")` = dinner's only.
+- KITDAYPREP: `kitDayMeals(iso)` is the one list of a day's recipes; reminders and thawing read it. `kitPrepSteps(iso,"d")` = dinner's only. An unticked breakfast or lunch step leaves 🔴 Now two hours after that meal (`kitPrepPast`); dinner's stay.
 - CROCKNIGHT: a slow cooker recipe planned for lunch or breakfast is timed from its own words (`kitCrockCook`, `kitCrockPlan`): at most 4 hours on warm.
   Its step is `when:"nb"` with `nbAt` (Now holds it until 9 PM). Nothing is written to the recipe.
 - Tests: `test_cookbook.js`, `test_crock_night.js`, `test_kitchen_meal_reminders.js` (the whole app on `test_fixtures/kitchen_world.js`); taken out by

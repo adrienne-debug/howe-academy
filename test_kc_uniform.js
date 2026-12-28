@@ -47,7 +47,8 @@ console.log("the change in the source");
 let BASE=SRC; const notIn=[], notBack=[];   // newest first: a later step may sit on an earlier one's line, so each piece is looked for just before it is taken out
 CH.slice().reverse().forEach(c=>{ if(count(BASE,c[2])!==1) notIn.push(c[0]); BASE=BASE.replace(c[2],()=>c[1]); if(count(BASE,c[1])!==1) notBack.push(c[0]); });
 ok("every piece of kc_uniform_changes.json is in index.html exactly once",!notIn.length,notIn);
-ok("taken out, nothing of it is left",BASE.indexOf("KCUNIFORM")<0&&BASE.indexOf("kk-kc")<0&&BASE!==SRC);
+const REST=require(path.join(__dirname,"test_fixtures","console_stays_home_out.js")).out(BASE);   // KKSIT (2026-12-28) came later and hides its button on a kid's Kids' Corner by the same class
+ok("taken out, nothing of it is left",REST.indexOf("KCUNIFORM")<0&&REST.indexOf("kk-kc")<0&&BASE!==SRC);
 ok("taken out one by one (newest first), each old line is back exactly once",!notBack.length,notBack);
 ok("one KCUNIFORM block",count(SRC,"// KCUNIFORM_START")===1&&count(SRC,"// KCUNIFORM_END")===1);
 { const added=CH.map(c=>c[2]).join("\n").replace(/\/\/[^\n]*/g,"").replace(/\/\*[^\n]*\*\//g,"");
