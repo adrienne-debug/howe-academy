@@ -9,7 +9,7 @@ const line=t=>{ const a=SRC.indexOf("\n"+t)+1; if(!a) throw new Error("missing "
 const B=["const GR_ING_UNITS=","const GR_ING_DROP=","const KIT_DEL_DIN=","function kitDelDinUp("].map(line).join("")+fn("kitDelDinOff")+"\n"+blk("KITNOPE_START","KITNOPE_END")+blk("NOMEAL_START","NOMEAL_END")+blk("KITFILL_START","KITFILL_END")+blk("KITAVOID_START","KITAVOID_END")+blk("MEALPLANNER_START","MEALPLANNER_END")+blk("KITPACE_START","KITPACE_END").replace(/typeof _kitRefresh/g,"typeof _kitRefresh");
 module.exports=function(o){
   o=o||{}; const W={writes:[],toasts:[],asks:[]}, LS={};
-  const c={console,JSON,Object,Array,String,Number,Math,Date,RegExp,parseInt,isNaN,Set,Promise,setTimeout,Error,location:{hostname:"x"},GR_BTN:"",
+  const c={console,JSON,Object,Array,String,Number,Math,Date,RegExp,parseInt,isNaN,Set,Promise,setTimeout,Error,location:{hostname:"x"},GR_BTN:vm.runInNewContext(line("const GR_BTN=").replace("const GR_BTN=","")),
     HA_LS:{setItem(k,v){LS[k]=v;},getItem(k){return k in LS?LS[k]:null;},removeItem(k){delete LS[k];}},HA_FAMILY:o.family||{familyId:"howe"},
     ROSTER:o.roster||["sam","rue","pip"],kitMeals:o.meals||{},kitPlan:o.plan||{},kitSettings:o.settings||{},kitPantry:{},kitStaples:{},_today:o.today||"2027-01-04",
     esc:s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),
