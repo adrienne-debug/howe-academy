@@ -29913,7 +29913,7 @@ function panDadWeekHTML(){
     const what=pl&&pl.meal?(pl.meal.emoji?esc(pl.meal.emoji)+' ':'')+'<b>'+esc(pl.meal.name)+'</b>':(pl&&pl.txt?'<b>'+esc(pl.txt)+'</b>':'<span style="color:var(--muted)">'+(pl&&pl.mid?'—':'not planned')+'</span>');
     rows+='<div data-dad-dinner="'+iso+'" style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f3ede6">'
       +'<span style="flex:0 0 78px;font-size:11px;font-weight:800;color:'+(i===0?'#c2410c':'#6b6560')+'">'+lbl+'</span>'
-      +'<span style="flex:1;min-width:0;font-size:13px">'+what+(typeof kitOutLbl==="function"?kitOutLbl(iso,'d'):'')+(typeof dayLabelLineHTML==="function"?dayLabelLineHTML(iso,null,'margin-top:3px;'):'')+'</span>'   // DAYLABELS
+      +'<span style="flex:1;min-width:0;font-size:13px">'+what+(typeof kitOutLbl==="function"&&!(typeof dayLabelOff==="function"&&dayLabelOff(iso,'d'))?kitOutLbl(iso,'d'):'')+(typeof dayLabelLineHTML==="function"?dayLabelLineHTML(iso,null,'margin-top:3px;'):'')+'</span>'   // DAYLABELS
       +(p.eaten?'<span style="flex:none;font-size:11px;font-weight:800;color:#16a34a">✓ eaten</span>':(p.skipped?'<span style="flex:none;font-size:11px;font-weight:800;color:#b91c1c">✗ skipped</span>':''))+'</div>';
   }
   return '<div style="background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">'
@@ -32293,7 +32293,8 @@ function dayLabelSay(k,slot){ const w=dayLabelMeal(slot).toLowerCase(); return (
 // Pure: one outing {a: leaves, b: back (minutes, travel counted), title} and a meal → the label it asks for, or ""
 function dayLabelGuess(o,slot){
   if(!o||o.a==null||o.b==null||o.b<=o.a) return ''; const a=o.a, b=o.b;
-  if((slot==="l"&&a<810&&b>660)||(slot==="d"&&a<1170&&b>960)||(slot==="b"&&a<570)){ if(/\b(dinner|supper|feast|banquet|potluck|restaurant|reception|wedding|lunch|brunch|luncheon|breakfast)\b/i.test(o.title||"")) return "off"; if(/\b(cookout|bbq|picnic|party)\b/i.test(o.title||"")) return ''; }   // the food is there · a party may be hers to feed: no guess
+  const t=o.title||"", over=(slot==="l"&&a<810&&b>690)||(slot==="d"&&a<1140&&b>1020)||(slot==="b"&&a<570);   // the food is there: that meal by name, or a do that feeds people. A party may be hers to feed: no guess
+  if(over){ const other=/\b(lunch|luncheon|brunch)\b/i.test(t)?"l":(/\b(dinner|supper)\b/i.test(t)?"d":(/\bbreakfast\b/i.test(t)?"b":"")); if(other===slot||(!other&&/\b(feast|banquet|potluck|restaurant|reception|wedding)\b/i.test(t))) return "off"; if(!other&&/\b(cookout|bbq|picnic|party)\b/i.test(t)) return ''; }
   if(slot==="d") return a<=1065&&b>=1095?"road":(b-a>=120&&b>=840&&b<=1110?"out":((b>=990&&b<=1110)||(a>1065&&a<=1200)?"quick":""));
   if(slot==="l") return a<=705&&b>=750?"pack":"";
   if(slot==="b") return a<=435?"road":"";
@@ -32619,9 +32620,9 @@ function renderKitchen(el){
     if(pl&&pl.meal) what=kitWkNameHTML(pl)+(kitSidesTxt(pl)?' <span style="font-size:11px;color:#6b6560">· '+esc(kitSidesTxt(pl))+'</span>':'');
     else if(pl&&pl.mid) what='<span style="color:#b91c1c;font-weight:700">(meal removed — tap to re-pick)</span>';
     else if(pl&&pl.txt) what='<b>'+esc(pl.txt)+'</b>'+(kitSidesTxt(pl)?' <span style="font-size:11px;color:#6b6560">· '+esc(kitSidesTxt(pl))+'</span>':'')+' <span style="font-size:10px;color:var(--muted)">(typed)</span>';
-    else what='<span style="color:var(--muted)">'+((typeof dayLabelOutWord==="function"&&esc(dayLabelOutWord(iso,"d")))||'tap to plan')+'</span>';
+    else what='<span style="color:var(--muted)">'+(typeof dayLabelOff==="function"&&dayLabelOff(iso,"d")?'nothing to plan':'tap to plan')+'</span>';
     if(_cm) what+=' <span style="font-size:10px;font-weight:800;color:#9ca3af">'+esc(kitRotComingLbl(_cm))+'</span>';   // KITROT2
-    if(typeof kitOutLbl==="function") what+=kitFlagMark(pl&&pl.mid)+kitOutLbl(iso,'d');   // KITFLAG: ⚠ + 🍽 eating out
+    if(typeof kitOutLbl==="function") what+=kitFlagMark(pl&&pl.mid)+(typeof dayLabelOff==="function"&&dayLabelOff(iso,"d")?"":kitOutLbl(iso,'d'));   // KITFLAG: ⚠ + 🍽 eating out
     const nPrep=(pl&&pl.meal&&Array.isArray(pl.meal.prep))?pl.meal.prep.length:0;
     h+='<div onclick="kitPickDay(\''+iso+'\')" style="'+(_cm?'opacity:.6;':'')+'cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 10px;background:'+(i===0?'#fff7ed':'#f8f7f4')+';border:1.5px solid '+(kitPickIso===iso?'#E07B39':(i===0?'#fed7aa':'#e8e4de'))+';border-radius:9px;margin-bottom:6px">'
       +'<span style="flex:0 0 92px;font-size:11px;font-weight:800;color:'+(i===0?'#c2410c':'#6b6560')+'">'+dayLbl+'</span>'
