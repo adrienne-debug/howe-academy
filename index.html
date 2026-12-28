@@ -78731,6 +78731,108 @@ function cowWatch(kid,n){
 if(typeof gruGo==="function"){ const cowGru0=gruGo; gruGo=function(kid){ const r=cowGru0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
 if(typeof pkuGo==="function"){ const cowPku0=pkuGo; pkuGo=function(kid){ const r=cowPku0(kid); if(r){ try{ cowWatch(kid,0); }catch(e){} } return r; }; }
 // CARDSONWEEK_END
+// TESTPREP_START — 📝 one "Test prep" switch per child (Adrienne 2026-12-27: "Build test prep", her yes to "one Test prep switch
+// that starts each child at their grade, plus that missing level" — the missing level being language questions in the yearly
+// tests' format for 1st and 2nd grade). Before this a family had to find three separate rows on the 📚 Ladders card to get what
+// two of her children get from their own daily boxes: 🧠 Thinking puzzles, ✏️ Language and 📖 Word of the day.
+//  • The switch sits on the 🎛 Customize card, in the set-up row under Grade (Mom only). One tap switches on every test-style
+//    ladder this child's notebook can print and that has a level for the child's grade — through nbLadderWrite, ONE targeted
+//    field each (that ladder's own "on"), db && !_dryRun() inside that writer. No level is saved: each follows the notebook
+//    grade, so the child starts at their grade; a level or a place already there is never touched. A second tap switches the
+//    same ladders off. "Turn on for every child" does the first tap for each child it applies to.
+//  • A child with their own daily question banks (NB_WB_KIDS / a Number Reasoning bank) is never changed: the row only says so.
+//  • 1st and 2nd grade: notebooks.js NB_TESTPREP adds the two rungs and the weekly "Language practice" page in the 📚 1st–2nd
+//    notebook; nbSkillRowNote is wrapped so the Ladders card says where that page prints.
+//  • 🧭 Set up school: the children screen gets one "Test prep" tick per child (on for a new child from 1st grade, as the ✨
+//    set-up tap already switched these ladders on; a child already using the app shows what they have). Save applies it after
+//    the set-up tap, only when it differs. Wrapped from here: svyKidDraft, svyKidHtml, svyChanges, svySave.
+// Number thinking and Reading passages are not part of the switch: they are the notebook's own daily work and keep their rows.
+const TP_KINDS=["reasoning","language","words"];
+const TP_WHAT={reasoning:"Thinking puzzles, one page a week",language:"Language questions",words:"Word of the day, one a school day"};
+function tpOwn(kid){ try{ return !!((typeof NB_WB_KIDS==="object"&&NB_WB_KIDS[kid])||nbLadderHasBank(kid)); }catch(e){ return false; } }
+function tpPrints(kid,kind){ return kind==="reasoning"||(typeof nbSkillPrints==="function"&&nbSkillPrints(kid,kind)); }   // the puzzles print in every notebook
+function tpKinds(kid){ try{ if(tpOwn(kid)) return []; return TP_KINDS.filter(function(k){ return !!NBLADDER_FILES[k]&&!!nbLadderLevelOf(kid,k).lv&&tpPrints(kid,k); }); }catch(e){ return []; } }
+function tpState(kid){ const ks=tpKinds(kid), on=ks.filter(function(k){ return nbLadderSaved(kid,k).on===true; }); return {kinds:ks,on:on,all:ks.length>0&&on.length===ks.length,some:on.length>0}; }
+// The tap: Mom only; each of the child's test-style ladders that is not already as asked — one targeted field each.
+function tpSet(kid,on,quiet){
+  if(!(typeof momHere==="function"&&momHere())) return false;
+  on=(on===true); let n=0;
+  tpKinds(kid).forEach(function(k){ if((nbLadderSaved(kid,k).on===true)===on) return; if(nbLadderWrite(kid,k,"on",on)){ n++; if(on) nbLadderWant(k); } });
+  if(!quiet) nbLadderRepaint();
+  return n>0;
+}
+function tpKidsOff(){ return ((typeof ROSTER!=="undefined"&&Array.isArray(ROSTER))?ROSTER:[]).filter(function(k){ const s=tpState(k); return s.kinds.length>0&&!s.all; }); }
+function tpAll(){ if(!(typeof momHere==="function"&&momHere())) return false; let n=0; tpKidsOff().forEach(function(k){ if(tpSet(k,true,true)) n++; }); nbLadderRepaint(); return n>0; }
+function tpWhatText(kid,kinds){
+  const band=(typeof nbLibBandOf==="function")?nbLibBandOf(kid):"";
+  return kinds.map(function(k){ return k==="language"?(TP_WHAT.language+(band==="1-2"?", one page a week":", one a school day")):TP_WHAT[k]; }).join("; ");
+}
+// The row on the Customize card (inside the set-up row, under Grade) — "" when Mom is not here or nothing applies to this child.
+function tpRowHtml(kid){
+  if(!(typeof momHere==="function"&&momHere())) return "";
+  const F="font-family:'DM Sans',sans-serif", box='margin-top:10px;padding:10px 12px;border-radius:12px;background:#f5f3ff;border:1.5px solid #ddd6fe';
+  if(tpOwn(kid)) return '<div id="tp-row" style="'+box+';font-size:11.5px;line-height:1.45;color:#1f2937"><b>📝 Test prep:</b> '+esc(cap(kid))+'’s notebook has its own daily test questions. They stay as they are.</div>';
+  const s=tpState(kid); if(!s.kinds.length) return "";
+  const g=nbLevelGrade(kid), gw=(g&&g.from!=="before")?g.label:"grade";
+  const off=s.kinds.filter(function(k){ return s.on.indexOf(k)<0; }), others=tpKidsOff().filter(function(k){ return k!==kid; });
+  const lbl=s.all?"On":s.some?"Partly on":"Off";
+  return '<div id="tp-row" style="'+box+'">'+
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;font-size:13px;font-weight:800;color:#1f2937">📝 Test prep</span>'+
+      '<button onclick="tpSet(\''+kid+'\','+(!s.all)+')" title="'+(s.all?'Tap to turn it off':'Tap to turn it on')+'" style="min-height:40px;padding:6px 16px;border-radius:20px;border:1.5px solid '+(s.all?'#16a34a':s.some?'#d97706':'var(--border)')+';background:'+(s.all?'#dcfce7':s.some?'#fef3c7':'#fff')+';color:'+(s.all?'#166534':s.some?'#92400e':'#6b7280')+';font-size:12.5px;font-weight:800;cursor:pointer;'+F+'">'+lbl+'</button></div>'+
+    '<div style="font-size:11.5px;color:#374151;line-height:1.45;margin-top:5px">Practice in the style of the yearly tests, starting at '+esc(gw)+' level: '+esc(tpWhatText(kid,s.kinds))+'. The answers are on a page for you.</div>'+
+    (s.some&&!s.all?'<div style="font-size:11.5px;color:#92400e;line-height:1.45;margin-top:4px">Still off: '+esc(nbSetupNames(off))+'. One tap turns '+(off.length===1?'it':'them')+' on.</div>':'')+
+    '<div style="font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:4px">It changes the next notebook you print. To change one part or its level, use the 📚 Ladders card.</div>'+
+    (others.length?'<button onclick="tpAll()" style="margin-top:8px;min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid #c4b5fd;background:#fff;color:#5b21b6;font-size:12px;font-weight:800;cursor:pointer;'+F+'">Turn on for every child</button>'+
+      '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">'+esc(others.concat(s.all?[]:[kid]).map(cap).join(", "))+'</span>':'')+
+  '</div>';
+}
+const tpSetupRow0=nbSetupRowHtml;
+nbSetupRowHtml=function(kid){ return tpSetupRow0(kid)+tpRowHtml(kid); };
+// The Ladders card's line under the Language row: the 1st–2nd notebook prints it on its own weekly page.
+const tpSkillRowNote0=nbSkillRowNote;
+nbSkillRowNote=function(kid,kind){
+  const h=tpSkillRowNote0(kid,kind); if(kind!=="language"||!h) return h;
+  try{
+    if(nbLibBandOf(kid)==="1-2"&&nbSkillPrints(kid,kind)) return '<div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45">'+(nbLadderSaved(kid,kind).on===true?"Prints":"When it’s on, it prints")+' on one Language practice page a week — a question for each school day, in the test’s format, three choices each; you may read them aloud — with the answers on a page for you in the parent copy.</div>';
+    return h.split("It prints in the 📚 3rd–4th,").join("It prints in the 📚 1st–2nd, 3rd–4th,");
+  }catch(e){ return h; }
+};
+// ── 🧭 Set up school: one tick per child ──
+function tpSvyOk(kid,d){ try{ return !!d&&/^[1-8]$/.test(String(d.grade||""))&&!tpOwn(kid); }catch(e){ return false; } }   // 1st to 8th grade: the grades the Thinking puzzles have a level for (no file is needed to know it)
+function tpSvyPick(i,on){ try{ const d=svyD(i); if(!d) return; d.tp=(on===true); d.tpTouched=true; svyDraw(); }catch(e){} }
+// A child already using the app: until Mom taps the tick it shows what the child has now (read again at each draw, because the
+// notebook file that knows the levels may arrive after the sheet opens), and Save leaves an untouched tick alone.
+function tpSvyNow(kid,d){ try{ if(d&&d.using&&!d.tpTouched){ d.tpWas=nbLadderLib()?tpState(kid).all:(nbLadderSaved(kid,"reasoning").on===true); d.tp=d.tpWas; } }catch(e){} }   // before the notebook file is here: the puzzles' own switch stands in
+if(typeof svyKidDraft==="function"){
+  const tpDraft0=svyKidDraft;
+  svyKidDraft=function(kid){ const d=tpDraft0(kid); try{ d.tpWas=tpState(kid).all; d.tp=d.using?d.tpWas:true; }catch(e){} return d; };
+  const tpKidHtml0=svyKidHtml;
+  svyKidHtml=function(){
+    let h=tpKidHtml0();
+    try{ const ks=svyKids(), k=_svy.kid, i=ks.indexOf(k), d=_svy.kids[k];
+      tpSvyNow(k,d);
+      if(tpSvyOk(k,d)&&h.indexOf("Notebook pages each day")>=0)
+        h+=svyLabel("Test prep")+'<label id="svy-tp" style="display:flex;align-items:flex-start;gap:10px;margin-top:8px;min-height:44px;padding:10px 12px;border:1.5px solid '+(d.tp?'#2B7A78':'#d1d5db')+';background:'+(d.tp?'#DEF2F1':'#fff')+';border-radius:12px;font-size:13px;color:#1f2937;line-height:1.45;cursor:pointer">'+
+          '<input type="checkbox"'+(d.tp?' checked':'')+' onchange="tpSvyPick('+i+',this.checked)" style="width:20px;height:20px;margin-top:1px;flex-shrink:0">'+
+          '<span><b>Practice in the style of the yearly tests</b>'+(d.using&&d.tpWas?' <span style="background:#bfdbfe;color:#1e3a8a;font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:10px">Now</span>':'')+
+          '<br><span style="font-size:11.5px;color:#6b7280">Thinking puzzles and language questions at '+esc(nbLvLabel(d.grade))+' level, about one or two pages a week. You can turn it off any time.</span></span></label>';
+    }catch(e){}
+    return h;
+  };
+  const tpChanges0=svyChanges;
+  svyChanges=function(d){ const out=tpChanges0(d); try{ tpSvyNow(d.kid,d); if(tpSvyOk(d.kid,d)&&typeof d.tp==="boolean"&&(d.using?(d.tpTouched&&d.tp!==d.tpWas):d.tp)) out.push("Test prep: "+(d.tp?"on":"off")); }catch(e){} return out; };
+  const tpSave0=svySave;
+  svySave=function(){
+    const had=!!(_svy&&_svy.saved), r=tpSave0();
+    try{ if(r&&_svy&&_svy.saved&&!had) Object.keys(_svy.kids).forEach(function(k){ const d=_svy.kids[k], rec=_svy.saved.by[k];
+      if(!tpSvyOk(k,d)||typeof d.tp!=="boolean"||(d.using&&!d.tpTouched)) return; const s=tpState(k);
+      if(d.tp&&!s.all){ if(tpSet(k,true,true)&&rec) rec.did.push("Test prep"); }
+      else if(!d.tp&&s.some){ if(tpSet(k,false,true)&&rec) rec.did.push("Test prep off"); } });
+      svyDraw(); }catch(e){}
+    return r;
+  };
+}
+// TESTPREP_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
