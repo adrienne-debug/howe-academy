@@ -6,7 +6,7 @@
  *   run:  node test_nb_spell.js
  */
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const src = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const src = require("./test_fixtures/nb_trail_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // without 🐴 NBDESIGN (2026-12-28)
 const nbSrc = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error("markers " + a); return s.slice(i, j); };
 const CODE = cut(src, "// AAS_START", "// AAS_END") + "\n" + cut(src, "// SPELLTEST_START", "// SPELLTEST_END") + "\n" + cut(src, "// PRACTICE_START", "// PRACTICE_END") + "\n" + cut(src, "// NBSPELL_START", "// NBSPELL_END");
