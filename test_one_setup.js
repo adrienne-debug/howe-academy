@@ -93,7 +93,7 @@ console.log("5. the waves");
 
 console.log("6. the writes");
 { const refs = [...(BLK + SET).matchAll(/db\.ref\(([^)]*)\)\.(set|update|remove|transaction)/g)].map(m => m[1] + " " + m[2]);
-  ok("no whole-node set", !refs.some(x => / set$/.test(x) && !/settings\/setup\/plan\//.test(x)), refs);
+  ok("no whole-node set", !refs.some(x => / set$/.test(x) && !/settings\/setup\/plan\/|config\/rules\/saturdayOverflow"|curriculum\/(dayCap|momVerifyKid)\/"\+k|config\/momLoop\/(order|startMode)"|config\/helpers\/"\+id|settings\/pages\/helpers"/.test(x)), refs);
   ok("a practice run saves nothing", /if\(!db\|\|_dryRun\(\)\)\{ _wv\.saved=\{dry:true/.test(SET) && (SET.match(/_wv\.saved=\{dry:true/g) || []).length === 2);
   ok("every save waits for Mom", /function wvSavePart\(\)\{\n  if\(!momHere\(\)/.test(SET) && /_wv\.saved\|\|!momHere\(\)\) return false/.test(SET));
   ok("a grade picked in set-up counts for chores", /function wcGradeOf[^\n]*nbLevelGrade\(k\)/.test(HOUSE));
