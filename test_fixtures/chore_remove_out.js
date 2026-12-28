@@ -9,6 +9,7 @@ function cut(s) {
   return s.replace(/\/\*CREMOVE\*\/(?:(?!\/\*CREMOVE_\*\/)[\s\S])*?\/\*CREMOVE_\*\//g, "");
 }
 function outIndex(s) {
+  s = require("./grown_skip_out.js").out(s);   // GROWNSKIP is newer and sits beside the button: out first
   if (s.indexOf("// CHOREREMOVE_START") < 0) return s;
   s = swap(s, 'retire:["🚫","Removed","#64748b"]', 'retire:["🚫","Retire","#64748b"]', "HH_VERDICTS");
   s = swap(s, "rotates between kids. Tap ✕ Remove first, then delete it.'", "rotates between kids — 🚫 Retire it first (that hands its turn on), then delete it.'", "hhDeleteForGood");
