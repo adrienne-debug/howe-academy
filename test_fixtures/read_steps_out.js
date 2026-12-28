@@ -246,4 +246,4 @@ function data(j) {   // the passages as they were: each stepped level back to it
     Object.keys(o.passages).forEach((id) => { const p = o.passages[id]; if (p.lv !== lv) return; if (!p.o0) { delete o.passages[id]; return; } L.count++; p.o = p.o0; delete p.o0; delete p.st; }); });
   return o;
 }
-module.exports = { out, nb, data, controlChain: "2026-12-31n" };
+module.exports = { out, nb, data, controlChain: "2026-12-31p" };
