@@ -72,6 +72,12 @@ async function world(){ const w=await W.world({household:hh()}), A=w.boot("A","d
     D.run("dadOffSkipTap('sweep')"); await w.flush(); ok("it is the same skip as Mom's: skipped today, nothing of ours saved, nothing for Mom", !!w.get("dadday/"+Mon+"/skips/sweep")&&!w.get("dadday/"+Mon+"/off")&&!has(list(D,"monday"),"Sweep")&&A.run("dadOffNowHTML().n")===0);
     await at(8); ok("not on Tuesday", !has(list(D,"tuesday"),"Sweep")); await at(14); ok("back the next Monday", has(list(D,"monday"),"Sweep the garage")); }
 
+  { console.log("one week in six (CHORESTART / PETCARE)"); const h=hh(); h.jobs.d_groom=K({src:{kind:"dadChore",id:"groom"},label:"Brush the cat",cad:"wk:0",cycW:1,cycN:6,cycStart:"2026-12-06",order:4,ts:4});
+    const w=await W.world({household:h}), D=w.boot("D","devD"); await w.flush(); const go=async d=>{ await w.at(2026,12,d,9,0); D.run("tab='moms-plan'; hhRender()"); await w.flush(); };
+    await go(7); ok("due this Monday, and Saturday is offered", has(list(D,"monday"),"Brush the cat")&&days(D,"groom").length===2, list(D,"monday")); D.run("dadOffPick('groom','2026-12-12')"); await w.flush();
+    await go(9); const a=has(list(D,"wednesday"),"Brush"); await go(12); const b2=list(D,"saturday").filter(l=>l==="Brush the cat").length; D.run("dcToggle('groom')"); await w.flush(); await go(14);
+    ok("off till Saturday, back once, and once done not there the next Monday: that isn't its week", !a&&b2===1&&!has(list(D,"monday"),"Brush"), [a,b2,list(D,"monday")]); }
+
   const b=src.slice(src.indexOf("// DADOFF_START"),src.indexOf("// DADOFF_END"));
   ok("writes only his dadday/<day>/off place and the chore's own last-done stamp, never in dry run; no timer; no family's names", (b.match(/db\.ref\(/g)||[]).length===2&&(b.match(/!_dryRun\(\)/g)||[]).length===2&&!/setInterval|setTimeout/.test(b)&&!/lincoln|ellis|lucy|julian|adrienne/i.test(b));
   console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
