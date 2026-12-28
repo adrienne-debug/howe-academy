@@ -57,5 +57,6 @@ ok("…and it stays where it was while she works", Q.run("mealLabelListHTML(Obje
   ok("a picker hides the others behind one tap, only when there are some", A.run("mealAtMoreHTML('pick','b',0)")===""&&/All recipes · 7 more/.test(A.run("mealAtMoreHTML('pick','b',7)"))&&(A.run("mealAtAll='pick'"),/Only breakfast recipes/.test(A.run("mealAtMoreHTML('pick','b',0)")))); }
 ok("both pickers, Fill my week and the recipe ask it", /mealAt\(k,atU\)\[atK\]/.test(fn("kitRotPickHTML"))&&/mealAt\(mid,atU\)\.d/.test(fn("renderKitchen"))&&/mealAt\(id,atU\)\.d/.test(fn("kitFillIdeas"))&&/mealAtCardHTML\(mid\)/.test(fn("kitRecipeHTML"))&&/data-off/.test(fn("kitRotPickQ")));
 ok("the page is in the library, the strip is in the editor", /mealLabelListHTML\(sortedMids\)/.test(src)&&/mealLabelEditHTML\(\)/.test(fn("kitEditorHTML")));
-{ const F=require("./test_fixtures/meal_labels_out.js"), o=F.out(src); ok("takes out clean", o.indexOf("MEALLABELS")<0&&F.out(o)===o&&o.indexOf("// KITPACE_START")>0); }
+{ const F=require("./test_fixtures/meal_labels_out.js"), dir=path.join(__dirname,"test_fixtures");   // newer features come out first
+  const newer=fs.readdirSync(dir).filter(f=>/_out\.js$/.test(f)).map(f=>require(path.join(dir,f))).filter(m=>m.controlChain&&m.controlChain>F.controlChain).sort((a,b)=>a.controlChain<b.controlChain?1:-1), o=F.out(newer.reduce((s,m)=>m.out(s),src)); ok("takes out clean", o.indexOf("MEALLABELS")<0&&F.out(o)===o&&o.indexOf("// KITPACE_START")>0); }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
