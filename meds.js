@@ -75,15 +75,32 @@ function medTakenAt(id,iso,slot){ return medLogOf(id).find(function(e){ return e
 function medTimes(m){ return (Array.isArray(m&&m.times)?m.times:[]).filter(medOkTime).slice().sort(); }
 function medOnDay(m,iso){ return !!m&&!m.stopped&&(!m.start||iso>=m.start)&&(!m.end||iso<=m.end); }
 // when the next one is due (ms), or null. "every": from when the last one was REALLY taken (her answer 2026-11-18); none yet = null.
-// "times": the first set time not yet ticked, today then the next day the course runs. "needed": never due.
+// "times": the set time it is now, or the next one, not yet ticked; today, then the next day the course runs. A set time that a later
+// one has passed is medMissed (below): it keeps its own row and never stands in the later one's place. "needed": never due.
 function medNextDue(id){
   const m=medOf(id); if(!m||m.stopped) return null;
   if(m.how==="every"){ const h=+m.every, last=medLast(id); return (h>0&&last)?last.at+h*3600000:null; }
   if(m.how==="after") return medAfterDue(id,m);   /*MEDREMIND*/
   if(m.how==="times"){
     const T=medTimes(m), t0=medToday();
-    for(let d=0;d<2;d++){ const iso=medAddDays(t0,d); if(!medOnDay(m,iso)) continue; for(let i=0;i<T.length;i++){ if(!medTakenAt(id,iso,T[i])) return medAt(iso,T[i]); } }
+    for(let d=0;d<2;d++){ const iso=medAddDays(t0,d); if(!medOnDay(m,iso)) continue; for(let i=0;i<T.length;i++){ if(!medTakenAt(id,iso,T[i])&&!medMissed(id,iso,T[i],Date.now())) return medAt(iso,T[i]); } }
   }
+  return null;
+}
+// MEDEACH — each set time reminds on its own (found 2026-12-27 walking the app: with 8:00 AM not ticked, the 8:00 PM one never showed,
+//   on any page, and never dinged). A set time is "missed" once a later set time that day has come, or was ticked, and it wasn't. It
+//   stays on the list as "not ticked" till the day ends, beside the one that is due now. Only what the parent typed is shown, as
+//   before: no advice, and nothing is saved.
+function medMissed(id,iso,t,now){
+  const m=medOf(id); if(!m||m.how!=="times"||medTakenAt(id,iso,t)) return false;
+  return medTimes(m).some(function(u){ return u>t&&(medAt(iso,u)<=now||!!medTakenAt(id,iso,u)); });
+}
+// the next time this medicine comes due after now, for the timer: an earlier one still waiting must not hide it
+function medAhead(id,now){
+  const m=medOf(id); if(!m||m.stopped||m.how==="needed") return null;
+  if(m.how!=="times"){ const d=medNextDue(id); return (d!=null&&d>now)?d:null; }
+  const T=medTimes(m), t0=medIso(now);
+  for(let d=0;d<2;d++){ const iso=medAddDays(t0,d); if(!medOnDay(m,iso)) continue; for(let i=0;i<T.length;i++){ const at=medAt(iso,T[i]); if(at>now&&!medTakenAt(id,iso,T[i])) return at; } }
   return null;
 }
 // ── Taken (a parent, or the kid where the parent allowed it) ──
@@ -101,10 +118,12 @@ function medTake(id,slot){
   // an early tap asks first: the parent's own time, read back (her plan §5). Nothing is ever suggested.
   const due=slot?medAt(iso,slot):((m.how==="every"||m.how==="after")?medNextDue(id):null);   /*MEDREMIND*/
   if(((due&&now<due)||(m.how==="after"&&!due))&&typeof confirm==="function"&&!confirm("Earlier than the time you set. Record anyway?")) return false;   /*MEDREMIND: "after" asks too, before its time or while it still waits*/
+  const late=!!slot&&medMissed(id,iso,slot,now);   // MEDEACH: ticked after a later one came due
   const key=medKey("t"), rec={at:now,by:by,ts:now}; if(slot) rec.slot=slot;
   (medData.log[id]=medData.log[id]||{})[key]=rec;
   if(medLive()) db.ref("wellness/medLog/"+id+"/"+key).set(rec);
   else medToast("💊 Taken (dry run, nothing saved)");
+  if(late) medToast("Recorded at "+medClock(now)+". A parent can fix the time on the Health page.");
   medRepaint(); return true;
 }
 function medUndo(id,key){
@@ -212,7 +231,7 @@ function medTick(id,e,P){
       +'<button style="'+MED_SM+'" onclick="medUndo(\''+id+'\',\''+esc(e.key)+'\')">↩ Undo</button>':'')
     +'</div>';
 }
-function medTakeBtn(id,slot){ return '<button data-med-take="'+id+(slot?'|'+slot:'')+'" style="'+MED_GO+'" onclick="medTake(\''+id+'\''+(slot?',\''+slot+'\'':'')+')">✓ Taken</button>'; }
+function medTakeBtn(id,slot,missed){ return '<button data-med-take="'+id+(slot?'|'+slot:'')+'" style="'+(missed?MED_BTN:MED_GO)+'" onclick="medTake(\''+id+'\''+(slot?',\''+slot+'\'':'')+')">'+(missed?'Taken earlier':'✓ Taken')+'</button>'; }   // MEDEACH: the passed one looks and reads different, so it is never the one tapped for now
 function medTableHTML(id,P){
   const m=medOf(id), iso=medToday(), today=medLogOf(id).filter(function(e){ return medIso(e.at)===iso; }), can=!!medActor(m);
   let h='';
@@ -223,7 +242,7 @@ function medTableHTML(id,P){
       const e=medTakenAt(id,iso,t), at=medAt(iso,t);
       if(e) h+=medTick(id,e,P);
       else h+='<div data-med-slot="'+t+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;font-size:13px"><span style="font-weight:800">'+medClock(at)+'</span>'
-        +(due===at?'<span style="color:#b45309;font-weight:800;font-size:12px">due</span>':'')+(can?medTakeBtn(id,t):'')+'</div>';
+        +(medMissed(id,iso,t,Date.now())?'<span data-med-missed="'+t+'" style="color:#b45309;font-weight:800;font-size:12px">not ticked</span>':due===at?'<span style="color:#b45309;font-weight:800;font-size:12px">due</span>':'')+(can?medTakeBtn(id,t,medMissed(id,iso,t,Date.now())):'')+'</div>';
     });
     return h;
   }
@@ -376,22 +395,24 @@ function medFinishedHTML(ids){
   return '<div style="margin-top:10px"><button style="'+MED_SM+'" onclick="medFoldT(\'done_'+esc(who)+'\')">'+(open?'▾':'▸')+' Finished ('+done.length+')</button>'
     +(open?done.map(function(id){ const m=medOf(id); return '<div data-med-done="'+id+'" style="font-size:12.5px;padding:6px 2px"><span style="font-weight:700">'+esc(m.what)+'</span> <span style="color:var(--muted)">· last day '+medDay(m.end)+'</span></div>'; }).join(""):'')+'</div>';
 }
-// every dose due right now, oldest first: [{id, who, due, slot}]. "Only when needed" is never due.
+// every dose due right now, oldest first, then the missed ones: [{id, who, due, slot, missed?}]. "Only when needed" is never due. MEDEACH: a set time that a
+// later one has passed is listed too (missed), never in the later one's place.
 function medDueList(now){
   now=now||Date.now(); const iso=medIso(now), out=[];
   Object.keys(medData.meds||{}).forEach(function(id){ const m=medOf(id);
     if(!m||m.how==="needed"||!medOnDay(m,iso)) return;
+    if(m.how==="times") medTimes(m).forEach(function(t){ if(medMissed(id,iso,t,now)) out.push({id:id,who:m.who,due:medAt(iso,t),slot:t,missed:true}); });   /*MEDEACH*/
     const d=medNextDue(id); if(d!=null&&d<=now) out.push({id:id,who:m.who,due:d,slot:m.how==="times"?medHHMM(d):null}); });
-  return out.sort(function(a,b){ return a.due-b.due; });
+  return out.sort(function(a,b){ return (a.missed?1:0)-(b.missed?1:0)||a.due-b.due; });
 }
-function medDueWords(d){ return 'due '+(medIso(d.due)===medToday()?'':medDay(medIso(d.due))+' ')+medClock(d.due); }
+function medDueWords(d){ if(d.missed) return medClock(d.due)+' not ticked'; return 'due '+(medIso(d.due)===medToday()?'':medDay(medIso(d.due))+' ')+medClock(d.due); }
 // Home Base's alert list: one key per dose (a new dose = a new ding; a reload never dings it again)
 function medAlertList(){ return medDueList().map(function(d){ return {key:d.id+"@"+d.due,label:"💊 "+medName(d.who)+": "+medOf(d.id).what+", "+medDueWords(d)}; }); }
 function medDueRow(d,named){
   const m=medOf(d.id), can=!!medActor(m);
   return '<div data-med-due="'+d.id+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff7ed;border-left:3px solid #c2410c;border-radius:8px;margin-bottom:6px">'
     +'<span style="flex:1;min-width:140px;font-size:13px;font-weight:700;word-break:break-word">'+(named?esc(medName(d.who))+' · ':'')+esc(m.what)+'</span>'
-    +'<span style="font-size:11px;font-weight:800;color:#c2410c;white-space:nowrap">'+medDueWords(d)+'</span>'+(can?medTakeBtn(d.id,d.slot):'')+'</div>';
+    +'<span style="font-size:11px;font-weight:800;color:#c2410c;white-space:nowrap">'+medDueWords(d)+'</span>'+(can?medTakeBtn(d.id,d.slot,d.missed):'')+'</div>';
 }
 // 🔴 Now on Home Base (Mom's own page): every dose due, by person
 function medNowHTML(){
@@ -412,7 +433,7 @@ var medRemT=null;
 function medRemindArm(){
   if(medRemT){ try{ clearTimeout(medRemT); }catch(e){} medRemT=null; }
   const now=Date.now(); let next=null;
-  Object.keys(medData.meds||{}).forEach(function(id){ const m=medOf(id); if(!m||m.stopped||m.how==="needed") return; const d=medNextDue(id); if(d!=null&&d>now&&(next==null||d<next)) next=d; });
+  Object.keys(medData.meds||{}).forEach(function(id){ const d=medAhead(id,now); if(d!=null&&(next==null||d<next)) next=d; });   /*MEDEACH*/
   if(next==null) return;
   try{ medRemT=setTimeout(function(){ medRemT=null; medRepaint(); },Math.min(next-now+1000,6*3600000)); }catch(e){ medRemT=null; }
 }
