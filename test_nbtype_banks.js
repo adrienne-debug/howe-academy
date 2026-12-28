@@ -7,7 +7,7 @@
 //  (d) the notebook's own child: the own banks and badge, as before
 "use strict";
 process.env.TZ = "America/New_York";
-const fs = require("fs"), path = require("path"), SRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const fs = require("fs"), path = require("path"), SRC = require("./test_fixtures/el_plain_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // 📓 ELPLAIN (2026-12-28, test_el_plain.js), the own child's plain words, is newer: taken out first
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 500) : "")); } };
 const J = JSON.stringify;
