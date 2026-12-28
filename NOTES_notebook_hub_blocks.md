@@ -1985,11 +1985,22 @@ in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
   only ever leads to a question for Mom.
 - To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.
 
+## ONEGRADE
+**One grade for the whole app** (Adrienne 2026-12-27: "if the app already has the information once, they shouldn't need to do it again").
+- A child on a notebook called "(4th …)" with no saved grade had none anywhere: the reading check and the starting-place checks began at the bottom, the
+  reading and puzzle ladders had no level, and the Morning Notebook's minutes were a 1st grader's. `nbLevelGrade` now reads the notebook's own name
+  last (`from: "name"`), after a grade Mom picked, the Family grade and the record's grade.
+- `mldGrade`, `dcLevel` and `ckGradeOf` read only Settings ▸ Family, which the set-up questions never fill (they save `gradeOverride`). They now fall
+  back to the notebook's grade (`haGradeKey`): minutes and reviews a day, how big a check-up is, and the level of a unit's day and activity page.
+- Read only. Set up school fills the grade in and saves it like a picked one. Tests: `test_one_grade.js`; `test_fixtures/one_grade_out.js`.
+
 ## READCHECK
 **The reading check: finds the level a child reads at, not the grade, and a child sees only a level name** (Adrienne 2026-12-28: "finding out
 where a kid's level is, like doing an assessment, so that way it's not limited to just a grade … Let them read and then say, go a little
 higher, go a little lower"; asked if a child should see just a level name, and only she the grade: "Just the level name").
 - **Where:** Notebook tab ▸ Ladders ▸ Reading passages ▸ 🔎 Find the reading level (Mom mode). It took the place of 🖨 Print placement for reading.
+- **The short way in:** `rkPageHTML`, one line right under Grade on the Customize card (it wraps `nbSetupRowHtml`), and `rkSvyHTML` under a 1st to 8th
+  grader's grade in Set up school, where it can be skipped and starts from the grade just picked. The Ladders card keeps its own button.
 - **How it goes:** starts one level below where the child is (Mom can change it). The child reads a short page out loud and answers 3 or 4
   questions; a grown-up taps how many words were hard. Easy goes up a level, Hard goes down, and a level is believed after two pages, one story
   and one facts. Never more than 6 pages. From a 1st-grade start, ten words come first; fewer than 7 read = no level yet.

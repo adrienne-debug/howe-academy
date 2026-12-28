@@ -68,6 +68,10 @@ const IX = [
  [
   "  const place=NBLADDER_NOPLACE[kind]?'':(kind===\"reading\"&&typeof rkCardHTML===\"function\")?rkCardHTML(kid):st.lv?'<button onclick=\"nbLadderPlacement(\\''+kid+'\\',\\''+kind+'\\')\" style=\"padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'\">🖨 Print placement</button>'+\n",
   "  const place=NBLADDER_NOPLACE[kind]?'':st.lv?'<button onclick=\"nbLadderPlacement(\\''+kid+'\\',\\''+kind+'\\')\" style=\"padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'\">🖨 Print placement</button>'+\n"
+ ],
+ [
+  "  if(typeof rkSvyHTML===\"function\") h+=rkSvyHTML(k);   // 🔎 READCHECK: where the child's reading starts\n",
+  ""
  ]
 ];
 function put(s, list, who, S, E) {
@@ -83,5 +87,5 @@ function put(s, list, who, S, E) {
   return s;
 }
 function nb(s) { return s.indexOf("  // READCHECK_START") < 0 ? s : put(s, NB, "notebooks.js", "  // READCHECK_START", "  // READCHECK_END\n"); }
-function out(s) { return s.indexOf("// READCHECK_START") < 0 ? s : put(s, IX, "index.html", "// READCHECK_START", "// READCHECK_END\n"); }
+function out(s) { s = require("./one_grade_out.js").out(s); return s.indexOf("// READCHECK_START") < 0 ? s : put(s, IX, "index.html", "// READCHECK_START", "// READCHECK_END\n"); }
 module.exports = { out, nb, controlChain: "2027-01-01a" };
