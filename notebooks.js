@@ -18530,7 +18530,7 @@ ${extraStrip || ""}
     }).join("");
   }
   function ellHeader(academyLine, mainLeft, mainHl, badgeLabel, badgeVal, subInfo) {
-    return '<div class="page-header">\n  <div class="logo-slot"><img src="' + ELL_LOGO + '" alt="Autobot"></div>\n  <div class="hdr-divider"></div>\n  <div class="header-titles">\n    <div class="header-academy">' + academyLine + '</div>\n    <div class="header-main">' + mainLeft + ' <span class="hl">' + mainHl + '</span></div>\n  </div>\n  <div class="hdr-chevron">›</div>\n  <div class="header-info">\n    <span class="header-tag">' + badgeLabel + '</span>\n    <span class="header-week-badge">' + badgeVal + '</span>\n    <div class="header-sub-info">' + subInfo + '</div>\n  </div>\n</div>';
+    return '<div class="page-header">\n  <div class="logo-slot"><img src="' + elLogo() + '" alt="Autobot"></div>\n  <div class="hdr-divider"></div>\n  <div class="header-titles">\n    <div class="header-academy">' + academyLine + '</div>\n    <div class="header-main">' + mainLeft + ' <span class="hl">' + mainHl + '</span></div>\n  </div>\n  <div class="hdr-chevron">›</div>\n  <div class="header-info">\n    <span class="header-tag">' + badgeLabel + '</span>\n    <span class="header-week-badge">' + badgeVal + '</span>\n    <div class="header-sub-info">' + subInfo + '</div>\n  </div>\n</div>';
   }
   function ellFooter(left, right) { right = right || "Autobots Roll Out 🤖"; return '<div class="page-footer">\n  <span class="footer-text">' + left + '</span>\n  <span class="footer-text">' + right + '</span>\n</div>'; }
   function ellDivider() { return '<div style="width:1px;background:linear-gradient(to bottom,var(--tf-red),var(--tf-silver),var(--tf-red));opacity:0.25;flex-shrink:0;"></div>'; }
@@ -19081,6 +19081,70 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
 </div>`;
   }
 
+  // NBTYPE_BANKS_START — 🤖 the 4th-grade notebook's daily questions and picture for another family's child, in words of our own
+  // (Adrienne 2026-12-28 asked why the ready-made notebooks look plain beside her kids'; checking them, the 🤖 4th grade type still
+  // printed another company's robot characters in the daily Language / Math / Word boxes, and that company's badge on every page, for
+  // any family's child). The notebook's own child keeps ELLIS_DATA.banks and ELL_LOGO byte for byte; every other child gets these.
+  //  • The same 12 / 15 / 12 items under the same ids, in the same order, so the same day asks the same skill. Every answer letter,
+  //    number, choice and worked line in math is ELLIS_DATA's own; only the sentence changes. Words keep their meaning and root.
+  //  • The robots are made up here (Captain Beacon, Copper, Tango, Nickel, Juniper, Domino; Harbor City) and are nobody's characters.
+  //  • An item with no name in it is ELLIS_DATA's own ("" below). Mom's own banks still replace these box by box.
+  // Writes nothing. Test: test_nbtype_banks.js.
+  var EL_LOGO_OTHER = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNDAgMjAwIj48ZyBzdHJva2U9IiMxYTJhNDQiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTIwIDM0VjE2IiBmaWxsPSJub25lIi8+PGNpcmNsZSBjeD0iMTIwIiBjeT0iMTMiIHI9IjgiIGZpbGw9IiNlOGI0MDAiLz48cmVjdCB4PSIxOCIgeT0iODIiIHdpZHRoPSIyNCIgaGVpZ2h0PSI1MiIgcng9IjgiIGZpbGw9IiNiNjNjM2QiLz48cmVjdCB4PSIxOTgiIHk9IjgyIiB3aWR0aD0iMjQiIGhlaWdodD0iNTIiIHJ4PSI4IiBmaWxsPSIjYjYzYzNkIi8+PHJlY3QgeD0iNDIiIHk9IjM0IiB3aWR0aD0iMTU2IiBoZWlnaHQ9IjE0NiIgcng9IjM0IiBmaWxsPSIjZGZlNWVlIi8+PGNpcmNsZSBjeD0iODgiIGN5PSI5MiIgcj0iMjAiIGZpbGw9IiNmZmZmZmYiLz48Y2lyY2xlIGN4PSIxNTIiIGN5PSI5MiIgcj0iMjAiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNODQgMTQySDE1NiIgZmlsbD0ibm9uZSIvPjxwYXRoIGQ9Ik0xMDIgMTM0VjE1ME0xMjAgMTM0VjE1ME0xMzggMTM0VjE1MCIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSI1Ii8+PC9nPjxjaXJjbGUgY3g9Ijg4IiBjeT0iOTIiIHI9IjgiIGZpbGw9IiMxYTJhNDQiLz48Y2lyY2xlIGN4PSIxNTIiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzFhMmE0NCIvPjwvc3ZnPg==";
+  var EL_LANG_OTHER = [
+    {"id": "l01", "bad": "\"yesterday me and copper finded the battery pack in the old building\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Yesterday me and Copper found the battery pack in the old building."], ["B", "Yesterday Copper and I found the battery pack in the old building."], ["C", "Yesterday Copper and me finded the Battery pack in the old building."], ["D", "Yesterday I and Copper found the battery pack in the old building."]], "answer": "B", "errors": "capital letter · subject pronoun (I not me) · irregular past tense (found)"},
+    {"id": "l02", "bad": "\"captain beacon dont want nobody to get hurt during the mission\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Captain Beacon doesn't want nobody to get hurt during the mission."], ["B", "Captain Beacon don't want anyone to get hurt during the mission."], ["C", "Captain Beacon doesn't want anyone to get hurt during the mission."], ["D", "captain beacon doesn't want anyone to get hurt during the mission."]], "answer": "C", "errors": "capital letter · subject-verb agreement (doesn't) · double negative (nobody→anyone)"},
+    {"id": "l03", "bad": "\"the three robots — tango copper and nickel — runned to the warehouse\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "The three robots — Tango, Copper, and Nickel — ran to the warehouse."], ["B", "The three Robots — Tango, Copper, and Nickel — ran to the warehouse."], ["C", "The three robots — Tango Copper and Nickel — ran to the warehouse."], ["D", "The three robots — Tango, Copper, and Nickel — runned to the warehouse."]], "answer": "A", "errors": "capitals (the names, not the common noun robots) · commas in series · irregular past tense (ran)"},
+    {"id": "l04", "bad": "\"copper said im going to help you no matter what\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Copper said, \"I'm going to help you no matter what.\""], ["B", "copper said \"Im going to help you no matter what.\""], ["C", "Copper said \"Im going to help you, no matter what\""], ["D", "Copper said, I'm going to help you no matter what."]], "answer": "A", "errors": "capital letter · comma before quoted speech · quotation marks · apostrophe in I'm"},
+    {"id": "l05", "bad": "\"she holded the glass lamp careful so it wouldnt break\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "She held the glass lamp careful so it wouldn't break."], ["B", "She held the glass lamp carefully so it wouldn't break."], ["C", "She holded the glass lamp carefully so it wouldn't break."], ["D", "She held the glass lamp carefully so it would'nt break."]], "answer": "B", "errors": "irregular past tense (held) · adverb form (carefully) · apostrophe in wouldn't"},
+    {"id": "l06", "bad": "\"the robots flyed over the mountains and landed near the river\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "The robots flyed over the mountains and landed near the river."], ["B", "the robots flew over the mountains and landed near the river."], ["C", "The robots flew over the mountains and landed near the river."], ["D", "The robots flew over the Mountains and landed near the river."]], "answer": "C", "errors": "capital letter · irregular past tense (flew) · no capital for common noun (mountains)"},
+    {"id": "l07", "bad": "\"me and my sister seen captain beacon at the science fair last saturday\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Me and my sister saw Captain Beacon at the science fair last Saturday."], ["B", "My sister and me seen Captain Beacon at the science fair last Saturday."], ["C", "My sister and I saw Captain Beacon at the science fair last Saturday."], ["D", "My sister and I seen Captain Beacon at the science fair last Saturday."]], "answer": "C", "errors": "subject pronoun (My sister and I) · irregular past tense (saw) · capital (Captain Beacon, Saturday)"},
+    {"id": "l08", "bad": "\"juniper the medic fixed nickels arm quick after the storm\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Juniper the medic, fixed Nickel's arm quickly after the storm."], ["B", "Juniper, the medic, fixed Nickel's arm quickly after the storm."], ["C", "Juniper, the medic, fixed Nickels arm quickly after the storm."], ["D", "Juniper, the medic, fixed Nickel's arm quick after the storm."]], "answer": "B", "errors": "commas around appositive · possessive apostrophe (Nickel's) · adverb form (quickly)"},
+    "",
+    "",
+    {"id": "l11", "bad": "\"both of the boys wanted to visit new york but there parents said no\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "Both of the boys wanted to visit New York, but their parents said no."], ["B", "Both of the boys wanted to visit New York but there parents said no."], ["C", "Both of the boys wanted to visit new york, but their parents said no."], ["D", "Both of the boys wanted to visit New york, but their parents said no."]], "answer": "A", "errors": "capitals (New York) · comma before coordinating conjunction · there/their"},
+    {"id": "l12", "bad": "\"the fastest robot in harbor city is tango he can outrun any truck\"", "q_text": "Which version fixes ALL the errors?", "choices": [["A", "The fastest robot in Harbor City is Tango. He can outrun any truck."], ["B", "The fastest robot in Harbor City is Tango, he can outrun any truck."], ["C", "The fastest robot in harbor city is Tango. He can outrun any truck."], ["D", "The fastest Robot in Harbor City is Tango. He can outrun any truck."]], "answer": "A", "errors": "capitals (Harbor City, Tango) · run-on sentence → period between clauses"}
+  ];
+  var EL_MATH_OTHER = [
+    "Copper collected batteries for 6 days. Copper collected 7 batteries each day. How many batteries is that in all?",
+    "The robots had 48 batteries. They split them equally among 6 teams. How many batteries did each team get?",
+    "Captain Beacon drove 127 miles on Monday and 94 miles on Tuesday. How many miles is that in all?",
+    "There were 215 robots. After the storm, 78 needed repairs. How many robots did NOT need repairs?",
+    "Copper's tank holds 24 gallons of fuel. One mission used ¾ of the tank. How many gallons did it use?",
+    "Nickel is 32 feet tall. Tango is 25 feet tall. How much taller is Nickel than Tango?",
+    "Each robot needs 9 batteries per day. There are 8 robots at the base. How many batteries are needed per day in all?",
+    "Juniper has 5 repair kits. Each kit has 12 tools. How many tools is that in all?",
+    "The power line is 3 km long. The robots have repaired ⅓ of it. How many km have they repaired?",
+    "Domino made 4 batches of crystals. Each batch had 15 crystals. Domino gave away 18 crystals. How many crystals are left?",
+    "A box holds 9 batteries. Copper needs 63 batteries. How many full boxes is that?",
+    "The robot base is a rectangle 40 feet long and 25 feet wide. What is the perimeter?",
+    "Tango traveled 56 miles in 7 equal trips. How far was each trip?",
+    "Captain Beacon has 3 trucks. Each truck can carry 250 pounds. How many pounds can all 3 trucks carry?",
+    ""
+  ];
+  var EL_WORDEX_OTHER = [
+    "A caterpillar can <strong>transform</strong> into a butterfly in a few weeks.",
+    "A new battery will <strong>energize</strong> the robot for the whole mission.",
+    "Tango used a sensor to <strong>detect</strong> the hidden signal.",
+    "Captain Beacon called the team to <strong>assemble</strong> at the base.",
+    "Domino worked hard to <strong>decode</strong> the secret message.",
+    "Copper used a radio to <strong>transmit</strong> a warning to Captain Beacon.",
+    "The robots built a wall to <strong>defend</strong> the city from the flood.",
+    "Domino figured out how to <strong>convert</strong> sunlight into power.",
+    "Juniper kept a close watch to <strong>monitor</strong> Nickel's repair.",
+    "Every robot trained hard to be ready for the next <strong>mission</strong>.",
+    "Captain Beacon thought of a clever <strong>strategy</strong> to win the race.",
+    "Nickel's work was known for its <strong>precision</strong> — every bolt fit."
+  ];
+  var EL_FAMILY_OTHER = { v01: ["transformation", "transformed", "transforming", "transformative"] };   // the word's relatives, where one is the cartoon's own name
+  var EL_BANKS_OTHER = {
+    lang: ELLIS_DATA.banks.lang.map(function (x, i) { return EL_LANG_OTHER[i] || x; }),
+    math: ELLIS_DATA.banks.math.map(function (x, i) { return EL_MATH_OTHER[i] ? Object.assign({}, x, { q: EL_MATH_OTHER[i] }) : x; }),
+    words: ELLIS_DATA.banks.words.map(function (x, i) { return Object.assign({}, x, { ex: EL_WORDEX_OTHER[i] }, EL_FAMILY_OTHER[x.id] ? { word_family: EL_FAMILY_OTHER[x.id] } : {}); })
+  };
+  function elBanks() { return _elKid ? EL_BANKS_OTHER : ELLIS_DATA.banks; }
+  function elLogo() { return _elKid ? EL_LOGO_OTHER : ELL_LOGO; }
+  // NBTYPE_BANKS_END
   // NBTYPE_WORDS_START — 🤖 the 4th-grade notebook's words for another family's child (Andrew 2026-12-15: "yes" to the new-kid fix
   // order, step 5 "fix the 4th-grade wording that still says Howe Academy"; the new-kid walk that day: the 🤖 4th grade type "prints
   // 'Howe Academy' + Autobot wording for another family"). When the notebook is built for a child other than its own (_elKid, NBTYPE)
@@ -19090,12 +19154,11 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
   //  • the page furniture and the Brain Break / Creative pages lose the cartoon's names and keep the robot idea: the header and
   //    footer lines, the word search and its list, the scrambled words, the four riddles, the would-you-rathers, the design
   //    prompts, the code-name box (the child's own letters instead of E · S · H).
-  // Not changed: the daily Language / Math / Word boxes, whose 25 weeks of sentences are written around the same cartoon — that is
-  // the banks' own content (Mom's banks replace them; the 📚 3rd–4th library notebook has none of it).
+  // The daily Language / Math / Word boxes and the picture in the header are NBTYPE_BANKS's, just above.
   // The notebook's own child is never passed through here: every page byte for byte (test_nbtype_words.js). Writes nothing.
   var EL_WS_ROWS_OTHER = ["CIRCUITABC", "BATTERYLQR", "DFGHIJKAIM", "LMNOPQRSKE", "ZYXWVUTEST", "TARMORURVW", "ROBOTCDAFG", "HIJKLMNROP", "QRSTUVWOXY", "ZABCDEFRGH"];
   var EL_WORDS_OTHER = [
-    ['alt="Autobot"', 'alt="Robot"'], ["Autobots Roll Out 🤖", "Robots Roll Out 🤖"], ["Autobot Training Facility", "Robot Training Facility"],
+    ['alt="Autobot"', 'alt="Robot"'], ["Autobots Roll Out 🤖", "Robots On Duty 🤖"], ["Autobot Training Facility", "Robot Training Facility"],
     [">ENERGON</span>", ">CIRCUIT</span>"], [">AUTOBOT</span>", ">BATTERY</span>"], [">PRIME</span>", ">LASER</span>"],
     ['Do 10 "Transformer" jumping jacks! Arms up = transform pose. Crouch = vehicle mode. GO! 🤖', 'Do 10 "robot" jumping jacks! Arms up = power-up pose. Crouch = car mode. GO! 🤖'],
     ["Rearrange the letters to reveal a Transformers word!", "Rearrange the letters to reveal a robot word!"],
@@ -19109,7 +19172,7 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     ["be Optimus Prime for a day 🤖 OR be Bumblebee for a day 🐝", "be a giant robot for a day 🤖 OR be a tiny robot for a day 🔧"],
     ["have Ironhide's strength 💪 OR Jazz's speed ⚡", "have super strength 💪 OR super speed ⚡"], ["live on Cybertron 🌍 OR Earth 🌎", "live on a robot planet 🌍 OR Earth 🌎"],
     ["Design your own Autobot! Name + one special power.", "Design your own robot! Name + one special power."], ["DRAW YOUR AUTOBOT HERE", "DRAW YOUR ROBOT HERE"],
-    ["</em> as a Transformer.", "</em> as a robot that can change shape."], ["🎨 Design Your Transformer", "🎨 Design Your Robot"], ["Draw your Transformer form —", "Draw your robot form —"],
+    ["</em> as a Transformer.", "</em> as a robot."], ["🎨 Design Your Transformer", "🎨 Design Your Robot"], ["Draw your Transformer form —", "Draw your robot form —"],
     ["Your Transformer form</span>", "Your robot form</span>"], ["⚡ Autobot Code Name", "⚡ Robot Code Name"], ["MY AUTOBOT CODE NAME:", "MY ROBOT CODE NAME:"],
     ["My favorite Transformer this week:", "My favorite robot this week:"], ["Use your initials to build a code name!", "Use the letters of your name to build a code name!"]
   ];
@@ -19191,9 +19254,9 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     orderedDays.forEach(function (day, i) {
       var dateStr = datesMap[day] || "";
       var dayTasks = nbByTime(ellisTasks.filter(function (t) { return t.day === day; }));
-      var lang = ellPick(ELLIS_DATA.banks.lang, wn, i);
-      var mathQ = ellPick(ELLIS_DATA.banks.math, wn, i);
-      var word = ellPick(ELLIS_DATA.banks.words, wn, i);
+      var lang = ellPick(elBanks().lang, wn, i);
+      var mathQ = ellPick(elBanks().math, wn, i);
+      var word = ellPick(elBanks().words, wn, i);
       var bank = ellBankFor(bankPlans, i);
       if (bank && bank.word) word = ellBankWord(bank.word);
       pages.push(nbTag(ctx, ellDailyPage(day, dateStr, wn, dayTasks, lang, mathQ, word,
