@@ -9,7 +9,7 @@
 // Names in here are made up.
 "use strict";
 const fs = require("fs"), path = require("path");
-const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const HTML = require("./test_fixtures/grade78_out.js").out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"));   // 🌱 GRADE78 (2026-12-28, test_grade78.js) sits right under this block and serves 7th and 8th grade: taken out first
 const FX = require("./test_fixtures/grade56_out.js"), OLDHTML = FX.out(HTML);
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 1200) : "")); } }

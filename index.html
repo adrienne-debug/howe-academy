@@ -80726,6 +80726,86 @@ Object.keys(STARTER_UNITS).forEach(id=>{ const k=String(id).replace(/_(path|star
     return u; }; });
 _gstSeen={}; _gstRow=null;   // the button's list is read afresh with the new grades
 // GRADE56_END
+// GRADE78_START — 🌱 the start button, the weekly feed and the grade starts table serve 7th and 8th graders (Adrienne 2026-12-28,
+// the 7th–8th build: "has 7th and 8th notebooks been started and researched just like the other ones were in all the steps …
+// Just basically look at how those projects planned and do the same thing for 7th and 8th, and let's get that rolling"; the
+// build list's piece 20). The readiness check of 2026-12-28 found the 🌱 button offered a 7th or 8th grader nothing: the grades
+// stopped at 6th (GRADE56), and only three units named a 7th or 8th grade stage. Now:
+//  • GS78_AT adds the 7th and 8th grade rows to the one table (GST_AT), unit by unit, as the 5th–6th rows are written: a unit goes
+//    by its id without the ending. The stages are the ones each unit's builder handed over on 2026-12-28: the first 7th grade
+//    stage for a 7th grader, the first 8th grade stage for an 8th grader. A unit whose own record names the stage (proportions,
+//    algebra steps, lines and functions from 8th grade, civics and economics, world history) needs no row. Mom moves any of them
+//    on the Units tab.
+//  • the 🌱 button and the weekly feed are offered to a 7th or 8th grader (GRU_GRADES and GST_GRADES gain "7" and "8"); one
+//    tap, as for every grade, and the tap sets Minutes a day when none is set, so the cards wait their turn.
+//  • a parent's-choice stage is never a start (her rule 2026-12-28: "those should never go in unless a parent has actually seen
+//    them and said, yes, please add"). No row here names one, and gs78Open drops any start, from this table or a unit's own
+//    record, whose stage says "a parent’s choice" in its name or is marked that way. test_grade78.js checks every unit.
+//  • the tap also turns on the 🗓️ Planning path for a 7th or 8th grader whose path was never touched (nothing saved for it), at
+//    the step its own door gives the grade (7th: notes and a summary; 8th: my own progress graph). The words under the button
+//    say what the tap will do and, after it, what it did. Mom switches it off on the path's own card. Told to her 2026-12-28 as
+//    a choice that is easy to change.
+// What is left alone, as before: a unit the child is in, a deck the child has cards in, a subject the setup survey marks as the
+// family's own or skipped. The multiplying, fraction and bigger adding units get no 7th or 8th grade row: their last stages
+// are 6th grade work, and Mom adds one from the Units tab for a child who needs it. The United States unit is still started
+// by Mom: its cards load only for a family that has the unit, so the button cannot hold them at the tap. Nothing in the rows
+// writes: a start still goes through the button's own steps (_ustApply + _ustWrite, db && !_dryRun()), Mom only, after her
+// tap; the Planning path goes on through its own one-field writes (Mom only, never in a dry run).
+const GS78_GRADES={ "7":"7th grade", "8":"8th grade" };
+const GS78_AT={
+  math_fluency:{ "7":{stage:8,what:"fraction, decimal and percent facts"}, "8":{stage:8,what:"fraction, decimal and percent facts"} },
+  shapes:{ "7":{stage:11,what:"parts of a circle"}, "8":{stage:16,what:"flips, turns and slides"} },
+  measure:{ "7":{stage:24,what:"probability"}, "8":{stage:28,what:"scatter plots"} },
+  la_upper:{ "7":{stage:9,what:"verb forms that do other jobs"}, "8":{stage:9,what:"verb forms that do other jobs"} },
+  spelling:{ "7":{stage:17,what:"beginnings that blend in"}, "8":{stage:21,what:"more Latin roots"} },
+  first_vocabulary:{ "7":{stage:28,what:"7th grade words"}, "8":{stage:33,what:"8th grade words"} },
+  word_roots:{ "7":{stage:1,what:"first word roots"}, "8":{stage:1,what:"first word roots"} },
+  story_words:{ "7":{stage:23,what:"foreshadowing, flashback and suspense"}, "8":{stage:26,what:"arguments and counterclaims"} },
+  science:{ "7":{stage:32,what:"chemical reactions"}, "8":{stage:37,what:"forces and motion"} },
+  geography:{ "7":{stage:22,what:"population"}, "8":{stage:22,what:"population"} },
+  money:{ "7":{stage:16,what:"banks and ways to pay"}, "8":{stage:18,what:"smart shopping"} },
+  health_safety:{ "7":{stage:16,what:"taking care of my mind"}, "8":{stage:16,what:"taking care of my mind"} },
+  art:{ "7":{stage:12,what:"how a picture is made and the times in art"}, "8":{stage:16,what:"the words of modern art"} },
+  music:{ "7":{stage:11,what:"Romantic music"}, "8":{stage:14,what:"opera"} }
+};
+Object.keys(GS78_AT).forEach(k=>{ GST_AT[k]=Object.assign({},GST_AT[k],GS78_AT[k]); });
+Object.keys(GS78_GRADES).forEach(g=>{ GST_GRADES[g]=GS78_GRADES[g]; GRU_GRADES[g]=GS78_GRADES[g]; });
+// a start is open unless its stage is a parent's-choice one (named so, or marked so)
+function gs78Open(u,stage){
+  try{ const sd=((u&&u.stages)||[]).filter(s=>s&&Number(s.n)===Number(stage))[0]; if(!sd) return true;
+    return !(/parent[’']s choice/i.test(String(sd.label||""))||/parent/i.test(String(sd.pick||""))); }catch(e){ return true; }
+}
+Object.keys(STARTER_UNITS).forEach(id=>{ const f=STARTER_UNITS[id];
+  STARTER_UNITS[id]=function(){ const u=f.apply(this,arguments);
+    try{ if(u&&!u._shell&&u.gradeStart&&typeof u.gradeStart==="object"){
+      const bad=Object.keys(GS78_GRADES).filter(g=>u.gradeStart[g]&&!gs78Open(u,u.gradeStart[g].stage));
+      if(bad.length){ const gs=Object.assign({},u.gradeStart); bad.forEach(g=>{ delete gs[g]; }); u.gradeStart=gs; }
+    } }catch(e){}
+    return u; }; });
+_gstSeen={}; _gstRow=null;   // the button's list is read afresh with the new grades
+// 🗓️ the Planning path on the tap: the step the tap would start for this child, or null when the tap leaves the path alone
+let gs78PlanDid={};   // kid → {step,label} the tap set, for the line under the button (this device only, never saved)
+function gs78PlanWill(kid){
+  try{ if(!momHere()||!kid||!GS78_GRADES[gruGrade(kid)]||typeof nbPlanPathStartPlan!=="function"||typeof nbPlanPathSaved!=="function") return null;
+    if(Object.keys(nbPlanPathSaved(kid)).length) return null;   // anything saved for the path, on or off: left alone
+    return nbPlanPathStartPlan(kid,gruGrade(kid)); }catch(e){ return null; }
+}
+function gs78PlanLine(kid){
+  const nm=esc(cap(kid)), did=gs78PlanDid[kid], will=did?null:gs78PlanWill(kid); if(!did&&!will) return "";
+  const p=did||will, what=p.label?' ('+esc(String(p.label).toLowerCase())+')':'';
+  return '<div id="gs78-plan-line" style="font-size:11px;line-height:1.45;margin-top:6px;color:'+(did?'#166534;font-weight:700':'var(--muted)')+'">'+
+    (did?'\u{1F5D3}\uFE0F The Planning path is on for '+nm+', at step '+p.step+what+'. Its pages print at the end of the week. To move a step or turn it off, open its card on the Notebooks page.'
+        :'The tap also turns on the \u{1F5D3}\uFE0F Planning path for '+nm+', at step '+p.step+what+': a planning page each week. You can turn it off on the Notebooks page.')+'</div>';
+}
+if(typeof gruGo==="function"&&typeof gruRowHtml==="function"){
+  const gs78Go0=gruGo, gs78Row0=gruRowHtml;
+  gruGo=function(kid){ const will=gs78PlanWill(kid), g=will?gruGrade(kid):"", r=gs78Go0(kid);
+    if(r&&will&&typeof nbPlanPathStart==="function"){ const p=nbPlanPathStart(kid,g); if(p){ gs78PlanDid[kid]=p; try{ gruRepaint(); }catch(e){} } }
+    return r; };
+  gruRowHtml=function(kid){ const h=gs78Row0(kid); if(!h||h.indexOf('id="gradeunits-row"')<0||!/<\/div>$/.test(h)) return h; const line=gs78PlanLine(kid); if(!line) return h;
+    return h.slice(0,h.length-6)+line+"</div>"; };
+}
+// GRADE78_END
 // READFLOW_START — 📖 the reading paths flow from one to the next by themselves, and a family can adjust the flow (Andrew
 // 2026-12-23: "is letter sounds then blends and word familes and then sightwords all an automatic path that will flow smartly" →
 // "yes build it but also make an editor where paths can be adjusted by family"). Until now each reading path (Letters, Word
