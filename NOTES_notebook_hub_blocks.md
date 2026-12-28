@@ -1877,6 +1877,21 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
 - A new drawing: draw a mark as a shape. An emoji in a drawing's `<text>` now stays put, but it also stays an emoji in print.
 - The real-page part of the test needs Playwright; without it that part is skipped and the stand-in page check still runs.
 
+## LNSELFCHECK
+☑ The 6th-grade notebook's Skill self-check lists every subject of the day (Adrienne, 2026-12-28: "it's kind of pointless that it
+doesn't have … all his subjects on the bottom at the subject thing. So either we take it out or we find a way to fit everything in").
+
+- One block right before `generateLincoln`. It wraps `lnDailyPage` and `lnEndOfWeekPage`; the templates are unchanged.
+- Before: `lnSkillSubjects` counted only cards with a paper picture and kept the week's six most common, the same on every day.
+- Daily page: the names in "Today's subjects", same order, in three short columns across the page. The close's three cards (how
+  school felt, look back on today, grateful) stand side by side above it. Spare room turns into lines to write on.
+- End of week page: every subject of the week once.
+- Row height goes 30, 26, 22, 18, 15px as the day fills, and 4px less on a day with the pages-to-do strip.
+- LOOKBACK still finds the grateful lines (their markup is unchanged).
+- Seen in a real browser: up to 20 subjects, and 16 with the strip and the look back box over 36 weeks. Nothing cut.
+- The ready-made notebooks' End of week check still stops at 6 (1st–2nd) or 8 subjects (`lbWkSkills`); not changed here.
+- Tests: `test_ln_selfcheck.js`. Older tests take it out with `test_fixtures/ln_selfcheck_out.js`.
+
 ## FIRSTFILL
 ✍️ A first-week unit page is worth a child's time (Adrienne 2026-12-26: "5th to 6th what do we need to do to get it higher",
 "lets get new families higher"; row 9 of the walk as a brand-new 5th–6th family). notebooks.js, right after NB_GEOVOL. Test:
