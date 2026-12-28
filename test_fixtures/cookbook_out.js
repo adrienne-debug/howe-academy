@@ -24,6 +24,10 @@ const BLOCKS = [
 ];   // [first line, last line, what stood there]
 const IX = [
  [
+  "    if(m!=null&&m<=nowMin&&!(typeof kitPrepPast===\"function\"&&kitPrepPast(s,m,nowMin))) out.push(s);   // KITDAYPREP: a missed breakfast or lunch step goes once that meal is over\n",
+  "    if(m!=null&&m<=nowMin) out.push(s);\n"
+ ],
+ [
   "<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,500;0,600;0,700;1,600&family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap\" rel=\"stylesheet\"/>\n",
   "<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,600;0,700;1,600&family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@400;500;600;700&display=swap\" rel=\"stylesheet\"/>\n"
  ],
