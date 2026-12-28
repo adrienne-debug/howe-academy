@@ -2877,7 +2877,7 @@ window.snNextAdd=function(){
   if(!t){toast("Type the idea first");try{if(e&&e.focus)e.focus();}catch(x){}return;}
   const w=keys(snFor),h=clHeir(s.id),x={t,ts:Date.now()},up={};if(w.length){x.who={};w.forEach(k=>{x.who[k]=true;});}const id=rid("n");
   if(h&&!h.closed){up["seasons/ideas/"+h.id+"/"+rid("i")]=clNxIdea(Object.assign({id},x));toast("🌱 Added to "+h.name);}else{up["seasons/extra/"+s.id+"/next/"+id]=x;toast("🌱 Saved for "+clWord(s));}
-  snFor={};apply(up);snFocus=true;draw();
+  apply(up);snFocus=true;draw();
 };
 window.snNextDel=id=>{const s=season(curSid());if(!s)return;apply({["seasons/extra/"+s.id+"/next/"+id]:null});draw();};
 function clStart(sid,rec,up){   // next year's started by hand after "Nothing yet": what she kept comes along here too → "" or words for the message
