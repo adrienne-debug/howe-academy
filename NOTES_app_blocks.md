@@ -3027,6 +3027,49 @@ first in `out` and `nb`).
 - Not built: Lucy's, Ellis's and the Pre-K / K notebooks; percent change, proportions with cross-multiplying and
   rational-number operations (7th grade); Burris / DeWalt.
 
+## RATIO78
+
+(New block, 2026-12-28.) Adrienne 2026-12-28, the 7th–8th grade build (7th–8th grade notebooks done the same way 3rd–4th and
+5th–6th were, "let's get that rolling"): piece 1 of that build list, "Proportions and percents: new stages on the Ratios,
+Percents & Negative Numbers Path". Her rules 2026-12-18 (the notebook follows a unit that is on and feeds the drill) and
+2026-12-24 (current families keep credit). The 7th–8th readiness check found no card anywhere on proportions or scale
+drawings. Test `test_ratio78.js`; fixture `test_fixtures/ratio78_out.js` (control chain "2026-12-28a"; cuts both blocks by
+their marks, takes the three placement rungs out and puts the ratio line's `ends` back to 10; `ratio_path_out.js` calls it
+first in `out` and `nb`).
+
+- **index.html RATIO78**, right after `// RATIOPATH_END`. It WRAPS `STARTER_UNITS.ratio_path` (the FRAC56 pattern):
+  `starterVer` 1 → 2 (a family's copy gets the stages by Mom's ＋ Add the new stages), nine stages after the ten, the cards
+  ordered after every card the unit had, on the path's own decks: **Ratios and Percents** 11 Proportions, 12 Proportional
+  relationships, 13 Scale drawings, 14 Percent change, 15 Tax, tip, markup & discount, 16 Simple interest; **Negative
+  Numbers** 17 Negative fractions & decimals, 18 Adding & subtracting them, 19 Multiplying & dividing them. Nothing that was
+  on the record moves (the test compares it with the record before).
+- **R78_STAGES**: a card is `[question, answer, its picture or nothing]`. Every number answer is worked out from the card's own
+  numbers (decimals as whole thousandths, fractions as `[top, bottom]`, so nothing rounds); the test works each one out
+  again from the card's NAME. A name has no `. / # $ [ ]`: money is "12 dollars", a decimal point is U+2024, a fraction is
+  `fraG`'s glyph, a minus is U+2212. A new family name is never an old one (the Money Path's Stage 18 shares whole families
+  of Stages 3 and 6) and belongs to one stage.
+- **Not shared**: the Money Path's interest stage has simple interest cards on the `Money` deck, which no other unit may hold
+  (test_money_path.js). The cards here ask in other words with other numbers. Slope and lines are the 8th grade Lines and
+  functions unit's.
+- **Pictures** (`R78DRAW_START … R78DRAW_END`, the same text in index.html and notebooks.js; the test compares them):
+  `r78Line` (a number line with every whole number written and small steps between), `r78Graph` (a grid from (0, 0), dots,
+  a line through the origin), `r78Scale` (a floor plan with a length and its scale), `r78Draw(spec, w)`. The last line of
+  the block puts `r78Draw` in front of `rpnDraw`, so `RPN_PICS` and `rpnVis` (the drill's big picture) need no change. No
+  new line in the drill.
+- **Where it joins the lists**: `gradeStart` "7" and "8" at Stage 11 on the record (the setup survey; the GRADESTARTS
+  table's own row wins once it has one, and the 🌱 button and the weekly feed open for 7th–8th when that table does);
+  family, `flowAfter` and the page tag are the path's own, unchanged. **Placement**: three rungs on the math check's ratio
+  line (`proportion` → Stage 11, `percentChange` → 14, `negFrac` → 17, grade index 8 = 7th) and `ends:{"ratio":19}`.
+  Suggested starts handed to the 7th–8th thread: 7th grade Stage 11, 8th grade Stage 11 (Stage 17 for a child sure of
+  percents).
+- **Notebook** (notebooks.js **NB_RATIO78**, right after `// NB_RATIOPATH_END`): nine more kinds on the Ratios and percents
+  page — prop, prel, scale, pchg, ptax, pint, rline, radd, rmul — one per stage, two pages each (`r78Box`), read off the card
+  by `r78Kind`. The page's own three pieces are wrapped at the end of the block (`rpnKind`, `rpnBox`, the kinds pushed onto
+  `RPN_KINDS`), so the library notebooks (7th–8th included), Lincoln's notebook and the missed-card turn get them through
+  the calls they already make. No new page, no new tag. 406 made-up pages were measured in Chromium: none off the sheet.
+- Not built: Lucy's, Ellis's and the Pre-K / K notebooks (not their level); the GRADESTARTS / weekly feed / pages-a-day
+  rows for 7th–8th (the shared thread); Burris / DeWalt.
+
 ## STAGEDONE
 
 (New block, 2026-12-18.) Andrew, on Julian's own Dinosaurs deck joining the Animals Path: "Yeah, I think dinosaurs can join the

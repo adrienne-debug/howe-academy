@@ -71968,6 +71968,229 @@ if(typeof STARTER_HOWTO!=="undefined"){
   STARTER_HOWTO[RPN_DECK]={main:"Read the question out loud. They say the answer, then flip to check. A ratio compares two amounts in order. Percent means out of 100: find 10% or 50% first, then build from there. Paper and pencil are fine.",kid:"Read the card. Say the answer, then flip!"};
   STARTER_HOWTO[RPN_NEG]={main:"Read the question out loud. They say the answer, then flip to check. Keep a number line handy: left of zero is negative, and farther left is smaller. A thermometer or owing money makes it real.",kid:"Read the card. Say the answer, then flip!"}; }
 // RATIOPATH_END
+// RATIO78_START — ⚖️ the Ratios, Percents & Negative Numbers Path goes on into 7th grade (Adrienne 2026-12-28, the 7th–8th grade
+// build: 7th–8th grade notebooks done the same way 3rd–4th and 5th–6th were, "let's get that rolling" — piece 1 of that build
+// list, "Proportions and percents: new stages on the Ratios, Percents & Negative Numbers Path"; her rule 2026-12-18: everything a
+// kid learns in the notebook comes from a unit that is on and feeds the drill; and 2026-12-24, on overlaps: "make sure current
+// families have credit for what they have done"). The path stopped at Stage 10, a 6th grade skill, and the 7th–8th readiness
+// check of 2026-12-28 found no card anywhere on proportions or scale drawings. Now it goes on, easiest first:
+//   proportions     — 11 Proportions · 12 Proportional relationships · 13 Scale drawings
+//   percents        — 14 Percent change · 15 Tax, tip, markup & discount · 16 Simple interest
+//   below zero      — 17 Negative fractions & decimals · 18 Adding & subtracting negative fractions & decimals ·
+//                     19 Multiplying & dividing negative fractions & decimals
+// Credit is kept because nothing that was there moves: the same unit and the same "Ratios and Percents" (11–16) and "Negative
+// Numbers" (17–19) decks, the stages numbered on from 11, the new cards ordered after every card the unit had. A child on any
+// stage keeps the stage and every card. A family's copy of the unit gets the stages only by Mom's tap on ＋ Add the new stages
+// (STARTERUP, starterVer 1 → 2; no kid's list is written). No lower-grade stage is added: the build list names no missing
+// groundwork for this piece (Stages 1–10 hold the ratios, percents and integers these lean on).
+// NOT SHARED, and why: the Money Path's interest stage has simple interest cards of its own on the "Money" deck, and no other
+// unit may hold a Money deck (test_money_path.js), so the cards here ask in other words with other numbers on this path's own
+// deck. Slope and lines belong to the 8th grade Lines and functions unit, not here.
+// Every number answer is worked out by the code from the card's own numbers; a rule in words is typed. A card NAME has no
+// . / # $ [ ] (money is "12 dollars", a decimal point in a name is "․" U+2024, a fraction is the Fractions path's own glyph, a
+// minus sign is "−" U+2212); backs keep real periods. The record also says 7th and 8th grade start at Stage 11 (gradeStart, for
+// the setup survey; the grade starts table's own row wins once it has one, and the 🌱 button and weekly feed open when that
+// table does). The drill needs no new line: the cards are in the path's own two decks, and their pictures join RPN_PICS (three
+// new drawings: a number line with fractions, a graph, a scale drawing — the same text in notebooks.js NB_RATIO78, which adds
+// the matching boxes to the weekly Ratios and percents page). Nothing in this block writes anything.
+// More: NOTES_app_blocks.md § RATIO78.
+// R78DRAW_START — the 7th grade stages' pictures (the same text in index.html RATIO78 and notebooks.js NB_RATIO78; test_ratio78.js holds the two together)
+// a number line from lo to hi (whole numbers) with every whole number written and `parts` small steps in each whole (4 =
+// fourths, 10 = tenths); dots = [[where, the mark over it], …] ([] = none, for the child to put dots on)
+function r78Line(lo, hi, parts, dots, w) {
+  var U = 300 / (hi - lo), X = function (v) { return (20 + (v - lo) * U).toFixed(1); }, v, x, i, n = (hi - lo) * parts;
+  var s = '<line x1="6" y1="50" x2="334" y2="50" stroke="' + RPN_INK + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<polygon points="2,50 12,44 12,56" fill="' + RPN_INK + '"/><polygon points="338,50 328,44 328,56" fill="' + RPN_INK + '"/>';
+  for (i = 0; i <= n; i++) { v = lo + i / parts; x = X(v);
+    if (i % parts) s += '<line x1="' + x + '" y1="' + (parts % 2 === 0 && i % (parts / 2) === 0 ? 41 : 44) + '" x2="' + x + '" y2="' + (parts % 2 === 0 && i % (parts / 2) === 0 ? 59 : 56) + '" stroke="' + RPN_INK + '" stroke-width="1.5"/>';
+    else s += '<line x1="' + x + '" y1="' + (v === 0 ? 34 : 37) + '" x2="' + x + '" y2="' + (v === 0 ? 66 : 63) + '" stroke="' + RPN_INK + '" stroke-width="' + (v === 0 ? 3.5 : 2.5) + '"/>' + rpnTxt(x, 84, v < 0 ? "\u2212" + (-v) : v, 15); }
+  (dots || []).forEach(function (d) { x = X(d[0]); s += '<circle cx="' + x + '" cy="50" r="6" fill="#ef4444" stroke="' + RPN_INK + '" stroke-width="2"/>' + (d[1] ? '<text x="' + x + '" y="30" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="20" font-weight="800" fill="' + RPN_INK + '">' + d[1] + '</text>' : ""); });
+  return rpnSvg(w, 340, 92, s);
+}
+// a graph on a grid from (0, 0): x to xmax by ones, y to ymax with a number at every ystep; pts = [[x, y], …] are dots;
+// line = [x, y] draws a straight line from (0, 0) through that point to the edge of the grid (nothing = no line)
+function r78Graph(xmax, ymax, ystep, pts, line, w) {
+  var L = 34, T = 8, W = 200, H = 160, X = function (v) { return (L + v * W / xmax).toFixed(1); }, Y = function (v) { return (T + H - v * H / ymax).toFixed(1); }, s = "", i, e;
+  for (i = 0; i <= xmax; i++) s += '<line x1="' + X(i) + '" y1="' + T + '" x2="' + X(i) + '" y2="' + (T + H) + '" stroke="' + (i ? "#cbd5e1" : RPN_INK) + '" stroke-width="' + (i ? 1 : 2.5) + '"/>' + rpnTxt(X(i), T + H + 16, i, 12);
+  for (i = 0; i <= ymax; i += ystep) s += '<line x1="' + L + '" y1="' + Y(i) + '" x2="' + (L + W) + '" y2="' + Y(i) + '" stroke="' + (i ? "#cbd5e1" : RPN_INK) + '" stroke-width="' + (i ? 1 : 2.5) + '"/>' + (i ? rpnTxt(L - 14, Number(Y(i)) + 4, i, 12) : "");
+  if (line) { e = Math.min(xmax / line[0], ymax / line[1]); s += '<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(line[0] * e) + '" y2="' + Y(line[1] * e) + '" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>'; }
+  (pts || []).forEach(function (p) { s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5" fill="#ef4444" stroke="' + RPN_INK + '" stroke-width="1.8"/>'; });
+  return rpnSvg(w, L + W + 12, T + H + 22, s + rpnTxt(L + W + 7, T + H + 4, "x", 13) + rpnTxt(L + 9, T + 6, "y", 13));
+}
+// a scale drawing: a floor plan shape with a length written along its top and its side ("" = none; "?" = the one asked for)
+// and the scale written under it
+function r78Scale(top, side, scale, w) {
+  var s = '<rect x="50" y="36" width="190" height="96" fill="#eff6ff" stroke="' + RPN_INK + '" stroke-width="3"/>' +
+    '<line x1="50" y1="84" x2="124" y2="84" stroke="' + RPN_INK + '" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="124" y1="84" x2="124" y2="132" stroke="' + RPN_INK + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  if (top) s += rpnTxt(145, 26, top, 22, top === "?" ? "#dc2626" : RPN_INK);
+  if (side) s += '<text x="44" y="91" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="22" font-weight="800" fill="' + (side === "?" ? "#dc2626" : RPN_INK) + '">' + side + '</text>';
+  return rpnSvg(w, 290, 166, s + rpnTxt(145, 158, "Scale: " + scale, 19));
+}
+// one picture of these stages from its spec, "" for any other: ["fline", lo, hi, parts, dots] · ["graph", xmax, ymax, ystep,
+// pts, line] · ["scale", top, side, scale]
+function r78Draw(p, w) {
+  var k = p && p[0];
+  if (k === "fline") return r78Line(p[1], p[2], p[3], p[4], w);
+  if (k === "graph") return r78Graph(p[1], p[2], p[3], p[4], p[5], w * 0.62);
+  if (k === "scale") return r78Scale(p[1], p[2], p[3], w * 0.7);
+  return "";
+}
+rpnDraw = (function (was) { return function (p, w) { return r78Draw(p, w) || was(p, w); }; })(rpnDraw);   // the path's own picture maker draws these too
+// R78DRAW_END
+const R78_STAGES=(()=>{ const M="\u2212", X="\u00d7", DV="\u00f7", dl=t=>String(t).replace(/\./g,"\u2024").replace(/-/g,M);
+  const cm=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,",");   // 1240 → "1,240" (whole numbers)
+  const mny=v=>(Number.isInteger(v)?cm(v):v.toFixed(2))+(v===1?" dollar":" dollars");   // on a back: "42 dollars" · "49.50 dollars"
+  // a fraction [top, bottom] (the top carries the sign) in simplest form, a mixed number past a whole: [-3,2] → "−1½"
+  const fs=a=>{ const g=rpnGcd(Math.abs(a[0]),a[1]), n=Math.abs(a[0])/g, d=a[1]/g, w=Math.floor(n/d), r=n%d; return (a[0]<0?M:"")+(r?(w||"")+fraG(r,d):String(w)); };
+  // a decimal kept as whole thousandths, so the arithmetic is exact: "−2.5" on a back, "−2․5" in a name
+  const T=s=>Math.round(parseFloat(s)*1000), ds=t=>{ const a=Math.abs(t), f=String(a%1000).padStart(3,"0").replace(/0+$/,""); return (t<0?M:"")+Math.floor(a/1000)+(f?"."+f:""); };
+  const par=(s,op)=>(s[0]===M&&(op==="+"||op===M))?"("+s+")":s;   // "+ (−½)", but "× −½" as the sign cards write it
+  const tf=(a,b,c,d)=>["Is "+a+" to "+b+" = "+c+" to "+d+" a true proportion?",a*d===b*c?"Yes: "+a+" "+X+" "+d+" and "+b+" "+X+" "+c+" are both "+(a*d):"No: "+a+" "+X+" "+d+" = "+(a*d)+", but "+b+" "+X+" "+c+" = "+(b*c)];
+  // a to b = c to x, the x in the place asked for: 4 = last, 3 = third, 2 = second
+  const solve=(a,b,c,at)=>{ const x=b*c/a; return at===3?["Solve the proportion: "+a+" to "+b+" = x to "+x,"x = "+c+" ("+a+" "+X+" "+x+" "+DV+" "+b+")",["table","",[a,"?"],"",[b,x]]]
+    :at===2?["Solve the proportion: "+c+" to x = "+a+" to "+b,"x = "+x+" ("+c+" "+X+" "+b+" "+DV+" "+a+")",["table","",[c,a],"",["?",b]]]
+    :["Solve the proportion: "+a+" to "+b+" = "+c+" to x","x = "+x+" ("+b+" "+X+" "+c+" "+DV+" "+a+")",["table","",[a,c],"",[b,"?"]]]; };
+  const pst=(q,a,b,c,unit,la,lb)=>[q(a,b,c),cm(b*c/a)+" "+unit+" ("+b+" "+X+" "+c+" "+DV+" "+a+")",["table",la,[a,c],lb,[b,"?"]]];
+  const tab=(xs,ys)=>{ const k=ys[0]/xs[0], i=xs.findIndex((x,j)=>ys[j]!==k*x); return ["x is "+xs.join(", ")+" and y is "+ys.join(", ")+": is y proportional to x?",
+    i<0?"Yes: y is always "+k+" times x":"No: "+ys[0]+" "+DV+" "+xs[0]+" = "+k+", but "+ys[i]+" "+DV+" "+xs[i]+" = "+(ys[i]/xs[i]),["table","x",xs,"y",ys]]; };
+  const dsr=v=>String(Math.round(v*100)/100);
+  const kof=(x,y)=>["y is proportional to x, and y is "+y+" when x is "+x+": what is the constant of proportionality?",(y/x)+" (y = "+(y/x)+"x)"];
+  const eqy=(k,x)=>["y = "+dl(k)+"x: what is y when x is "+x+"?",ds(T(String(k))*x)], eqx=(k,y)=>["y = "+k+"x: what is x when y is "+y+"?",String(y/k)];
+  const urf=(q,a,b,unit)=>{ const n=a[0]*b[1], d=a[1]*b[0]; return [q(fs(a),fs(b)),fs([n,d])+" "+unit+" ("+fs(a)+" "+DV+" "+fs(b)+")"]; };
+  const gpt=(x,y)=>["The graph of a proportional relationship goes through ("+x+", "+y+"): what is the unit rate?",(y/x)+" (y = "+(y/x)+"x)",["graph",5,10,2,[[x,y]],[x,y]]];
+  const toReal=(du,ru,per,len,thing)=>["The scale is 1 "+du+" = "+per+" "+ru+": how long is a "+thing+" that is "+dl(len)+" "+du+(len===1?"":du==="inch"?"es":"s")+" on the drawing?",cm(per*len)+" "+ru,["scale",len+" "+(du==="inch"?"in":"cm"),"","1 "+(du==="inch"?"in":"cm")+" = "+per+" "+ru]];
+  const toDraw=(du,ru,per,real,thing)=>["The scale is 1 "+du+" = "+per+" "+ru+": how long do you draw a "+thing+" that is really "+cm(real)+" "+ru+"?",dsr(real/per)+" "+du+(real/per===1?"":du==="inch"?"es":"s"),["scale","?","","1 "+(du==="inch"?"in":"cm")+" = "+per+" "+ru]];
+  const chg=(what,a,b)=>{ const p=Math.abs(b-a)*100/a; return [what+" goes from "+cm(a)+" to "+cm(b)+": what is the percent change?",p+"% "+(b>a?"increase":"decrease")+" ("+(b>a?"up ":"down ")+cm(Math.abs(b-a))+" from "+cm(a)+")"]; };
+  const newAmt=(a,up,p)=>[cm(a)+" goes "+(up?"up":"down")+" by "+p+"%: what is the new amount?",cm(up?a+a*p/100:a-a*p/100)+" ("+(up?"add ":"take away ")+cm(a*p/100)+")"];
+  const perr=(guess,real,what)=>["You guess "+guess+" "+what+" and the real number is "+real+": what is the percent error?",(Math.abs(guess-real)*100/real)+"% (off by "+Math.abs(guess-real)+" out of "+real+")"];
+  const tax=(thing,c,p)=>["A "+c+" dollar "+thing+" has "+p+"% sales tax: what do you pay in all?",mny(c+c*p/100)+" ("+mny(c*p/100)+" of tax)"];
+  const tip=(thing,c,p)=>["A "+thing+" costs "+c+" dollars and you add a "+p+"% tip: what do you pay in all?",mny(c+c*p/100)+" ("+mny(c*p/100)+" of tip)"];
+  const mup=(thing,c,p)=>["A store pays "+c+" dollars for a "+thing+" and marks it up "+p+"%: what is the selling price?",mny(c+c*p/100)+" ("+mny(c*p/100)+" of markup)"];
+  const com=(sold,p)=>["You sell "+cm(sold)+" dollars of goods and earn a "+p+"% commission: how much do you earn?",mny(sold*p/100)];
+  const two=(thing,c,off,t)=>{ const s=c-c*off/100; return ["A "+c+" dollar "+thing+" is "+off+"% off, then "+t+"% tax is added: what do you pay?",mny(s+s*t/100)+" ("+mny(s)+" after the sale, plus "+mny(s*t/100)+" of tax)"]; };
+  const orig=(thing,now,off)=>["A "+thing+" costs "+now+" dollars after "+off+"% off: what was the price before the sale?",mny(now*100/(100-off))+" ("+now+" is "+(100-off)+"% of it)"];
+  const si=(p,r,t)=>["What is the simple interest on "+cm(p)+" dollars at "+r+"% a year for "+t+" years?",mny(p*r*t/100)+" ("+cm(p)+" "+X+" "+(r/100)+" "+X+" "+t+")"];
+  const sit=(q,p,r,t)=>[q(cm(p),r,t),mny(p+p*r*t/100)+" ("+mny(p*r*t/100)+" of interest)"];
+  const seat=(who,mark,lo,hi,parts,a)=>["What "+(typeof a==="string"?"decimal":"fraction")+" is the "+who+" sitting on?",typeof a==="string"?ds(T(a)):fs(a),["fline",lo,hi,parts,[[typeof a==="string"?parseFloat(a):a[0]/a[1],mark]]]];
+  const val=a=>typeof a==="string"?parseFloat(a):a[0]/a[1], nm=a=>typeof a==="string"?dl(a):fs(a), bk=a=>typeof a==="string"?ds(T(a)):fs(a);
+  const gt=(a,b)=>["Which is greater: "+nm(a)+" or "+nm(b)+"?",bk(val(a)>val(b)?a:b)+" (it is farther right on the number line)",["fline",-2,2,typeof a==="string"&&typeof b==="string"?10:4,[]]];
+  const order=vs=>["Put in order from least to greatest: "+vs.map(nm).join(", "),vs.slice().sort((x,y)=>val(x)-val(y)).map(bk).join(", ")];
+  const opp=a=>["What is the opposite of "+nm(a)+"?",typeof a==="string"?ds(-T(a)):fs([-a[0],a[1]])];
+  const abs=a=>["What is the absolute value of "+nm(a)+"?",typeof a==="string"?ds(Math.abs(T(a))):fs([Math.abs(a[0]),a[1]])];
+  const f2d=a=>["What is "+fs(a)+" as a decimal?",ds(Math.round(a[0]*1000/a[1]))], d2f=(s,a)=>["What is "+dl(s)+" as a fraction?",fs(a)];
+  // + − × ÷ of two decimals ("−2.5", "4") or of two fractions ([-1,2], [3,4]); the answer is worked out here
+  const dop=(a,op,b)=>{ const A=T(a), B=T(b), v=op==="+"?A+B:op===M?A-B:op===X?A*B/1000:A*1000/B; return ["What is "+dl(a)+" "+op+" "+par(dl(b),op)+"?",ds(v)]; };
+  const fop=(a,op,b)=>{ const v=op==="+"?[a[0]*b[1]+b[0]*a[1],a[1]*b[1]]:op===M?[a[0]*b[1]-b[0]*a[1],a[1]*b[1]]:op===X?[a[0]*b[0],a[1]*b[1]]:[a[0]*b[1]*(b[0]<0?-1:1),a[1]*Math.abs(b[0])];
+    return ["What is "+fs(a)+" "+op+" "+par(fs(b),op)+"?",fs(v)]; };
+  const sgn=(a,op,b)=>{ const neg=(val(a)<0)!==(val(b)<0); return ["Is "+nm(a)+" "+op+" "+nm(b)+" positive or negative?",neg?"Negative: the signs are different":"Positive: the signs are the same"]; };
+  const S=[
+  {n:11,label:"Proportions",deck:RPN_DECK,fams:[
+    ["Proportion words",[["What is a proportion?","An equation that says two ratios are equal",["table","",[1,3],"",[2,6]]],["How can you check that two ratios make a proportion?","Cross multiply: the two cross products are equal"],
+      ["In the proportion 2 to 3 = 4 to 6, what are the cross products?","2 "+X+" 6 and 3 "+X+" 4: both are 12"],["What do we call the missing number in a proportion, often written x?","The unknown, or the variable"]]],
+    ["True proportion or not",[tf(2,5,6,15),tf(3,4,9,16),tf(4,6,10,15),tf(5,8,15,24),tf(6,9,8,14),tf(7,2,21,6)]],
+    ["Solving a proportion",[solve(3,4,9),solve(2,7,10),solve(5,3,20),solve(4,6,10),solve(6,9,8,3),solve(8,12,6,2),solve(10,4,25),solve(9,6,12,3)]],
+    ["Proportion stories",[pst((a,b,c)=>a+" pounds of apples cost "+b+" dollars: how much do "+c+" pounds cost?",4,6,10,"dollars","pounds","dollars"),
+      pst((a,b,c)=>"A car goes "+b+" miles on "+a+" gallons: how far does it go on "+c+" gallons?",6,150,10,"miles","gallons","miles"),
+      pst((a,b,c)=>"You read "+b+" pages in "+a+" minutes: how many pages do you read in "+c+" minutes?",30,20,45,"pages","minutes","pages"),
+      pst((a,b,c)=>a+" out of every "+b+" kids in a town ride the bus: how many kids are there if "+c+" ride the bus?",3,8,120,"kids","ride","kids"),
+      pst((a,b,c)=>"A printer prints "+b+" pages in "+a+" minutes: how many pages does it print in "+c+" minutes?",4,90,10,"pages","minutes","pages")]]]},
+  {n:12,label:"Proportional relationships",deck:RPN_DECK,fams:[
+    ["Proportional words",[["What is a proportional relationship?","Two amounts that always keep the same ratio: one is always the same number times the other"],
+      ["What is the constant of proportionality?","The number you multiply one amount by to get the other. It is the unit rate"],
+      ["What does the graph of a proportional relationship look like?","A straight line that goes through (0, 0)",["graph",5,10,2,[],[1,2]]],["In the equation y = kx, what is k?","The constant of proportionality"],
+      ["A straight line crosses the y line at 3, not at (0, 0): is it a proportional relationship?","No: a proportional relationship always goes through (0, 0)"]]],
+    ["Proportional or not",[tab([1,2,3,4],[4,8,12,16]),tab([1,2,3,4],[5,8,11,14]),tab([2,4,6,8],[3,6,9,12]),tab([1,2,4,5],[6,12,24,30]),tab([1,2,3,4],[3,6,12,24]),tab([2,3,5,6],[10,15,25,36])]],
+    ["Constant of proportionality",[kof(3,12),kof(5,35),kof(4,10),kof(8,4),gpt(2,10),gpt(4,8),gpt(3,9),
+      ((k,c)=>[k+" tickets cost "+c+" dollars at the same price each: what is the constant of proportionality in dollars for each ticket?",(c/k)+" dollars for each ticket"])(8,40)]],
+    ["Using y = kx",[eqy(6,5),eqy(9,7),eqy("2.5",4),eqx(4,28),eqx(7,63),
+      ["Pay is 9 dollars for each hour: what equation gives the pay p for h hours?","p = 9h"],["A recipe needs 3 eggs for each cake: what equation gives the eggs e for c cakes?","e = 3c"]]],
+    ["Unit rates with fractions",[urf((a,b)=>"You walk "+a+" mile in "+b+" hour: how many miles is that in 1 hour?",[1,2],[1,4],"miles in 1 hour"),
+      urf((a,b)=>"A recipe uses "+a+" cup of sugar for "+b+" of a batch: how much sugar is in 1 whole batch?",[3,4],[1,2],"cups"),
+      urf((a,b)=>"A snail goes "+a+" foot in "+b+" minute: how many feet is that in 1 minute?",[2,3],[1,3],"feet in 1 minute"),
+      urf((a,b)=>"You paint "+a+" of a wall in "+b+" hour: how many walls is that in 1 hour?",[1,4],[1,2],"of a wall in 1 hour"),
+      urf((a,b)=>"A hose fills "+a+" of a tub in "+b+" hour: how many tubs is that in 1 hour?",[3,8],[1,4],"tubs in 1 hour")]]]},
+  {n:13,label:"Scale drawings",deck:RPN_DECK,fams:[
+    ["Scale words",[["What is a scale drawing?","A drawing with the same shape as the real thing, only bigger or smaller",["scale","","","1 in = 4 ft"]],
+      ["What does the scale on a map or a drawing tell you?","How much real distance each unit on the drawing stands for"],["What is a scale factor?","The number every length is multiplied by to make the copy"],
+      ["Is a copy bigger or smaller when the scale factor is less than 1?","Smaller"],["Do the angles change in a scale drawing?","No: only the lengths change, and all by the same scale factor"]]],
+    ["From the drawing to real life",[toReal("inch","feet",4,5,"wall"),toReal("inch","feet",8,3,"room"),toReal("centimeter","meters",5,7,"bus"),toReal("inch","miles",20,"2.5","road"),toReal("centimeter","kilometers",50,"3.5","river"),toReal("inch","feet",12,"1.5","porch")]],
+    ["From real life to the drawing",[toDraw("inch","feet",8,24,"room"),toDraw("inch","feet",4,18,"fence"),toDraw("centimeter","meters",5,30,"pool"),toDraw("inch","miles",10,45,"trail"),toDraw("centimeter","kilometers",100,250,"coast")]],
+    ["Scale factor",[((a,b,k)=>["A "+a+" by "+b+" rectangle is made bigger by a scale factor of "+k+": what are its new sides?",(a*k)+" by "+(b*k)])(3,5,4),
+      ((a,b)=>["A side goes from "+a+" to "+b+" in a copy: what is the scale factor?",fs([b,a])])(6,18),((a,b)=>["A side goes from "+a+" to "+b+" in a copy: what is the scale factor?",fs([b,a])])(20,5),((a,b)=>["A side goes from "+a+" to "+b+" in a copy: what is the scale factor?",fs([b,a])])(8,12),
+      ((k)=>["A shape is copied with a scale factor of "+k+": how many times bigger is its area?",(k*k)+" times ("+k+" "+X+" "+k+")"])(3),
+      ((per,a,b)=>["The scale is 1 inch = "+per+" feet, and a room is "+a+" inches by "+b+" inches on the drawing: what is its real area?",cm(per*a*per*b)+" square feet ("+(per*a)+" feet by "+(per*b)+" feet)",["scale",b+" in",a+" in","1 in = "+per+" ft"]])(3,4,5)]]]},
+  {n:14,label:"Percent change",deck:RPN_DECK,fams:[
+    ["Percent change words",[["How do you find a percent change?","Divide the amount of change by the original amount, then write it as a percent"],["What is a percent increase?","How much something went up, as a percent of where it started"],
+      ["What is a percent decrease?","How much something went down, as a percent of where it started"],["Which number goes on the bottom when you find a percent change?","The original amount: where it started"],
+      ["What is percent error?","How far off a guess or a measurement is, as a percent of the real amount"]]],
+    ["Percent increase",[chg("A price",20,25),chg("A class",25,30),chg("A plant\u2019s height",10,14),chg("A town",4000,5000),chg("A score",50,80),chg("A rent",800,840)]],
+    ["Percent decrease",[chg("A price",50,40),chg("A team",20,15),chg("A weight",80,72),chg("A bill",200,150),chg("A crowd",600,300)]],
+    ["Finding the new amount",[newAmt(40,true,25),newAmt(80,false,10),newAmt(200,true,15),newAmt(60,false,50),newAmt(120,true,5),newAmt(500,false,20)]],
+    ["Percent error",[perr(45,50,"beans"),perr(60,50,"pages"),perr(18,20,"inches"),perr(230,200,"people")]]]},
+  {n:15,label:"Tax, tip, markup & discount",deck:RPN_DECK,fams:[
+    ["Price words",[["What is a markup?","The amount a store adds to what it paid, to set its selling price"],["What is a discount or markdown?","The amount taken off a price"],
+      ["What is a commission?","Pay that is a percent of what you sell"],["What one step finds a price after 20% off?","Multiply by 0.80, because 80% of the price is left"],
+      ["What one step finds a total with 6% tax?","Multiply by 1.06, because you pay 106% of the price"],["Is a tip figured on the price before tax or after?","Most people figure it on the price before tax"]]],
+    ["Total with tax",[tax("game",40,5),tax("lamp",60,10),tax("jacket",50,8),tax("bike",200,7),tax("pizza",25,4)]],
+    ["Total with tip",[tip("dinner",50,20),tip("haircut",30,10),tip("taxi ride",20,15),tip("lunch",24,25)]],
+    ["Markups and commission",[mup("shirt",20,50),mup("chair",80,25),mup("toy",12,100),mup("phone",300,40),com(800,5),com(2500,10),com(450,4)]],
+    ["More than one step",[two("coat",60,25,10),two("tent",100,20,5),two("book",40,50,6),orig("shirt",30,25),orig("game",48,20),orig("lamp",45,10)]]]},
+  {n:16,label:"Simple interest",deck:RPN_DECK,fams:[
+    ["Simple interest words",[["What is simple interest?","Interest paid only on the amount you started with, the same amount each year"],["In simple interest, what is the principal?","The amount first saved or borrowed"],
+      ["What is the simple interest formula?","Interest = principal "+X+" rate "+X+" time (I = prt)"],["In I = prt, how do you write a rate of 5%?","As the decimal 0.05"],["In I = prt, what is the time measured in?","Years"]]],
+    ["Interest earned",[si(200,5,3),si(500,4,2),si(1000,3,5),si(300,10,4),si(800,2,3),si(150,6,2),
+      ((p,r)=>["What is the simple interest on "+cm(p)+" dollars at "+r+"% a year for 6 months?",mny(p*r/100/2)+" (6 months is half a year)"])(600,4)]],
+    ["Total with interest",[sit((p,r,t)=>"You save "+p+" dollars at "+r+"% simple interest a year for "+t+" years: how much do you have in all?",500,4,2),
+      sit((p,r,t)=>"You save "+p+" dollars at "+r+"% simple interest a year for "+t+" years: how much do you have in all?",250,2,4),
+      sit((p,r,t)=>"You borrow "+p+" dollars at "+r+"% simple interest a year for "+t+" years: how much do you pay back in all?",1000,8,3),
+      sit((p,r,t)=>"You borrow "+p+" dollars at "+r+"% simple interest a year for "+t+" years: how much do you pay back in all?",400,5,2)]],
+    ["Finding the rate or the time",[((p,i,t)=>[cm(p)+" dollars earns "+i+" dollars of simple interest in "+t+" years: what is the yearly rate?",(i*100/p/t)+"%"])(300,36,2),((p,i,t)=>[cm(p)+" dollars earns "+i+" dollars of simple interest in "+t+" years: what is the yearly rate?",(i*100/p/t)+"%"])(500,75,3),
+      ((p,r,i)=>[cm(p)+" dollars is saved at "+r+"% simple interest a year: how many years does it take to earn "+i+" dollars?",(i*100/p/r)+" years"])(400,5,60),((p,r,i)=>[cm(p)+" dollars is saved at "+r+"% simple interest a year: how many years does it take to earn "+i+" dollars?",(i*100/p/r)+" years"])(1000,4,200)]]]},
+  {n:17,label:"Negative fractions & decimals",deck:RPN_NEG,fams:[
+    ["Rational number words",[["What is a rational number?","Any number that can be written as a fraction of two integers, like "+M+fraG(3,4)+", 0.5 or 6"],["Where is "+M+fraG(1,2)+" on the number line?","Halfway between 0 and "+M+"1",["fline",-2,2,2,[]]],
+      ["Is "+M+"2\u20245 a rational number?","Yes: it can be written as the fraction "+M+"5 over 2"],["Which is farther left on the number line, "+M+"1 or "+M+"1"+fraG(1,2)+"?",M+"1"+fraG(1,2)+": it is farther from zero on the negative side",["fline",-2,2,2,[]]]]],
+    ["Between the whole numbers",[seat("turtle","\u{1F422}",-2,2,4,[-3,4]),seat("butterfly","\u{1F98B}",-2,2,4,[-3,2]),seat("caterpillar","\u{1F41B}",-2,2,4,[-1,4]),seat("fish","\u{1F41F}",-2,2,4,[5,4]),seat("cricket","\u{1F997}",-1,1,10,"-0.3"),seat("spider","\u{1F577}\uFE0F",-2,0,10,"-1.7")]],
+    ["Opposites and absolute value",[opp([-3,4]),opp("2.5"),opp([-3,2]),abs([-5,8]),abs("-2.5"),abs([-9,4])]],
+    ["Which fraction or decimal is greater",[gt([-1,2],[-3,4]),gt("-1.5","-1.2"),gt([-1,4],"0"),gt([-5,4],[-3,2]),gt("-0.5",[1,4]),gt("-0.75","-0.8")]],
+    ["Fractions and decimals in order",[order([[-3,2],[1,2],[-1,4],"0"]),order(["-0.5","-1.5","1.2","-1"]),order([[-3,4],"-1",[1,4],[-1,2]])]],
+    ["Fractions and decimals below zero",[f2d([-1,2]),f2d([-3,4]),f2d([-5,4]),f2d([-2,5]),d2f("-0.25",[-1,4]),d2f("-1.5",[-3,2]),d2f("-0.6",[-3,5])]]]},
+  {n:18,label:"Adding & subtracting negative fractions & decimals",deck:RPN_NEG,fams:[
+    ["Rules that still work",[["What is "+M+fraG(3,4)+" + "+fraG(3,4)+"?","0: a number and its opposite add up to zero"],["Subtracting "+M+fraG(1,2)+" is the same as adding what?",fraG(1,2)+": subtracting a negative is adding its opposite"],
+      ["How do you find how far apart two numbers are on the number line?","Subtract one from the other and take the absolute value"],
+      ((a,b)=>["How far apart are "+dl(a)+" and "+dl(b)+" on the number line?",ds(Math.abs(T(a)-T(b)))+" units",["fline",-2,2,2,[[parseFloat(a),""],[parseFloat(b),""]]]])("-1.5","2")]],
+    ["Adding decimals below zero",[dop("-2.5","+","4"),dop("3.2",M,"5"),dop("-1.5",M,"2.5"),dop("-0.4","+","-0.6"),dop("2",M,"-1.5"),dop("-3.75","+","1.25"),dop("-6.2","+","6.2"),dop("0.5",M,"0.8")]],
+    ["Adding fractions below zero",[fop([-1,2],"+",[3,4]),fop([-1,4],M,[1,2]),fop([1,2],M,[3,4]),fop([-3,2],"+",[1,2]),fop([-2,3],"+",[1,3]),fop([1,4],M,[-1,2]),fop([-5,2],"+",[4,1]),fop([-3,8],M,[1,8])]],
+    ["Fraction and decimal stories",[((a,b)=>["It is "+dl(a)+" degrees and it drops "+b+" degrees: what is the temperature now?",ds(T(a)-T(b))+" degrees"])("-2.5","4"),
+      ((a,b)=>["Your account has "+dl(a)+" dollars and you spend "+dl(b)+" dollars: what number shows the balance?",M+((T(b)-T(a))/1000).toFixed(2)+" (you owe "+((T(b)-T(a))/1000).toFixed(2)+" dollars)"])("15","22.50"),
+      ((a,b)=>["A bird is "+dl(a)+" feet above the water and a fish is "+dl(b)+" feet below it: how far apart are they?",ds(T(a)+T(b))+" feet"])("15.5","4.5"),
+      ((a,b)=>["A price changes by "+dl(a)+" dollars and then by +"+b+" dollars: what is the change in all?","+"+ds(T(a)+T(b))+" dollars"])("-1.25","3"),
+      ((a,b)=>["A submarine at "+nm(a)+" miles rises "+nm(b)+" mile: where is it now?",fs([a[0]*b[1]+b[0]*a[1],a[1]*b[1]])+" miles"])([-3,2],[3,4])]]]},
+  {n:19,label:"Multiplying & dividing negative fractions & decimals",deck:RPN_NEG,fams:[
+    ["Signs and fractions",[sgn([-3,4],X,[-2,5]),sgn("-1.5",DV,"3"),sgn([2,3],X,[-1,2]),sgn("-0.6",DV,"-0.2"),
+      ["A negative fraction can be written three ways: where can the minus sign go?","In front, on the top or on the bottom: "+M+fraG(3,4)+" is "+M+"3 over 4 and 3 over "+M+"4"],["What is the reciprocal of "+M+fraG(2,3)+"?",M+"3 over 2 ("+M+"1"+fraG(1,2)+"): flip it and keep the sign"]]],
+    ["Multiplying decimals below zero",[dop("-0.5",X,"8"),dop("-1.2",X,"-3"),dop("4",X,"-2.5"),dop("-0.3",X,"0.2"),dop("-7.5",DV,"3"),dop("-6",DV,"-0.5"),dop("9",DV,"-1.5"),dop("-2.4",DV,"0.6")]],
+    ["Multiplying fractions below zero",[fop([-1,2],X,[3,4]),fop([-2,3],X,[-3,4]),fop([-3,4],X,[8,1]),fop([2,5],X,[-5,2]),fop([-1,2],DV,[1,4]),fop([3,4],DV,[-1,2]),fop([-2,3],DV,[-1,3]),fop([-5,1],DV,[1,2])]],
+    ["Fractions as decimals",[f2d([-3,8]),f2d([-7,8]),["Does "+fraG(1,3)+" make a decimal that ends or one that repeats?","One that repeats: 0.333\u2026"],["Does "+fraG(3,8)+" make a decimal that ends or one that repeats?","One that ends: 0.375"],
+      ["How do you turn a negative fraction into a decimal?","Divide the top by the bottom, then keep the minus sign"]]],
+    ["Times and divided stories",[((r,t)=>["A diver goes down "+dl(r)+" feet each second: what number shows where the diver is after "+t+" seconds?",ds(-T(r)*t)+" feet"])("2.5",6),
+      ((a,t)=>["The temperature falls "+fs(a)+" of a degree each hour: what is the change after "+t+" hours?",fs([-a[0]*t,a[1]])+" degrees"])([3,4],8),
+      ((d,k)=>["A debt of "+d+" dollars is shared equally by "+k+" friends: what number shows each one\u2019s part?",M+(d/k).toFixed(2)+" dollars"])(45,4),
+      ((r,t)=>["A price changes by "+dl(r)+" dollars a day: what is the change after "+t+" days?",ds(T(r)*t)+" dollars"])("-1.5",4)]]]}];
+  S.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) RPN_PICS[c[0]]=c[2]; })));
+  return S; })();
+// The registry row, with the nine stages after the path's own and the cards after every card it had. Everything that was on
+// the record (every card, its order, every stage, its 5th and 6th grade start) is the same object it was.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[RPN_ID]){ const _r78Was=STARTER_UNITS[RPN_ID];
+  STARTER_UNITS[RPN_ID]=(...a)=>{ const u=_r78Was(...a), by={}; (u.decks||[]).forEach(d=>{ by[d.key]=d; });
+    if(!by[RPN_DECK]||!by[RPN_NEG]) return u;
+    u.starterVer=2;   // 2 = the 7th grade stages, 11–19 (＋ Add the new stages)
+    u.desc=u.desc.replace("for 5th and 6th grade.","for 5th grade to 8th.")+" For 7th grade the path goes on with nine more stages: proportions and cross multiplying, proportional relationships (the constant of proportionality, y = kx, tables and graphs), scale drawings, percent change, tax, tip, markup and discount, simple interest, and then fractions and decimals below zero: on the number line, adding and subtracting them, multiplying and dividing them.";
+    u.stages=u.stages.concat(R78_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    u.gradeStart=Object.assign({},u.gradeStart,{ "7":{stage:11,what:"proportions"}, "8":{stage:11,what:"proportions"} });   // the setup survey (the grade starts table's own row wins once it has one)
+    let o=0; u.decks.forEach(d=>d.cards.forEach(c=>{ o=Math.max(o,c.order||0); }));
+    R78_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>by[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))));
+    return u; }; }
+// RATIO78_END
 // BEFOREALG_START — 🧩 Before Algebra Path: what a 5th and 6th grader needs before algebra, as a unit with a drill, with the
 // 3rd–4th grade number patterns and in-and-out rules in front (Adrienne 2026-12-25, on the 5th–6th readiness check: "so what we
 // did for each age group to close the gaps please do for 5th 6th and then after you do research if u find holes of things and
@@ -79776,13 +79999,17 @@ const PLC_CHECKS=[
       ["decPlace",6,"Thousandths and rounding decimals","Ask each one, or let {kid} read it.",[["Which is bigger, 0.305 or 0.35?","0.35"],["Round 3.47 to the nearest tenth.","3.5"],["Round 6.82 to the nearest whole number.","7"],["How many thousandths make one hundredth?","10"]],[["fractions",17]]],
       ["decOps",7,"Adding, multiplying and dividing decimals","Give {kid} paper and a pencil.",[["0.8 + 0.5","1.3"],["3.25 \u00D7 10","32.5"],["0.6 \u00D7 0.3","0.18"],["4.5 \u00F7 0.5","9"]],[["fractions",19]]]
     ]},
-    {key:"ratio",name:"Ratios, percents and numbers below zero",from:6,ends:{"ratio":10},how:"{kid} may use paper. Read each one out loud as often as needed. Tap each one {kid} gets right.",rungs:[
+    {key:"ratio",name:"Ratios, percents and numbers below zero",from:6,ends:{"ratio":19},how:"{kid} may use paper. Read each one out loud as often as needed. Tap each one {kid} gets right.",rungs:[
       ["ratio",6,"Ratios","Ask each one out loud.",[["There are 3 cats and 2 dogs. What is the ratio of cats to dogs?","3 to 2"],["2 to 3 is the same as 6 to what?","9"],["1 to 4 is the same as 5 to what?","20"],["Does the order of the numbers matter in a ratio?","yes"]],[["ratio",1]]],
       ["rate",6,"Rates","Ask each one out loud.",[["120 miles in 2 hours is how many miles per hour?","60"],["150 words in 3 minutes is how many words per minute?","50"],["6 apples cost 3 dollars. How much is one apple?","50 cents"],["What does per mean, as in miles per hour?","for each one"]],[["ratio",3]]],
       ["percent",6,"What percent means","Ask each one out loud.",[["What does percent mean?","out of 100"],["What is 50% of something?","half of it"],["What is 25% as a fraction?","1/4"],["What is 10% as a decimal?","0.1"]],[["ratio",4]]],
       ["percentOf",7,"Percent of a number","Give {kid} paper and a pencil.",[["What is 50% of 80?","40"],["What is 10% of 250?","25"],["What is 25% of 60?","15"],["A 40 dollar game is 25% off. What is the sale price?","30 dollars"]],[["ratio",5]]],
       ["negative",7,"Numbers below zero","Ask each one out loud.",[["Which is greater, \u22127 or \u22123?","\u22123"],["What is the opposite of 5?","\u22125"],["What is the absolute value of \u22129?","9"],["Is zero positive or negative?","neither"]],[["ratio",7]]],
-      ["negOps",7,"Adding, subtracting and multiplying with negatives","Give {kid} paper and a pencil.",[["Start at \u22122 and go up 5. Where do you land?","3"],["Start at 4 and go down 7. Where do you land?","\u22123"],["\u22123 \u00D7 4","\u221212"],["\u22126 \u00D7 \u22122","12"]],[["ratio",9]]]
+      ["negOps",7,"Adding, subtracting and multiplying with negatives","Give {kid} paper and a pencil.",[["Start at \u22122 and go up 5. Where do you land?","3"],["Start at 4 and go down 7. Where do you land?","\u22123"],["\u22123 \u00D7 4","\u221212"],["\u22126 \u00D7 \u22122","12"]],[["ratio",9]]],
+      // RATIO78 (2026-12-28, the 7th–8th grade build): three 7th grade rungs for the path's Stages 11–19
+      ["proportion",8,"Proportions and scale","Give {kid} paper and a pencil.",[["Solve the proportion: 3 to 4 is the same as 9 to what?","12"],["4 pounds cost 6 dollars. How much do 10 pounds cost?","15 dollars"],["y is always 4 times x. What is the constant of proportionality?","4"],["The scale is 1 inch = 4 feet. How long is a wall that is 5 inches on the drawing?","20 feet"]],[["ratio",11]]],
+      ["percentChange",8,"Percent change, tax and interest","Give {kid} paper and a pencil.",[["A price goes from 20 dollars to 25 dollars. What is the percent change?","25% increase"],["A 40 dollar game has 5% sales tax. What do you pay in all?","42 dollars"],["A store pays 20 dollars for a shirt and marks it up 50%. What is the selling price?","30 dollars"],["What is the simple interest on 200 dollars at 5% a year for 3 years?","30 dollars"]],[["ratio",14]]],
+      ["negFrac",8,"Fractions and decimals below zero","Give {kid} paper and a pencil.",[["Which is greater, \u2212\u00BD or \u2212\u00BE?","\u2212\u00BD"],["\u22122.5 + 4","1.5"],["\u2212\u00BD + \u00BE","\u00BC"],["\u22120.5 \u00D7 8","\u22124"]],[["ratio",17]]]
     ]},
     {key:"algebra",name:"Patterns and before algebra",from:6,ends:{"before algebra":10},how:"{kid} works these on paper. Tap each one {kid} gets right.",rungs:[
       ["pattern",6,"Number patterns and rules","Ask each one, or let {kid} read it.",[["What comes next: 2, 5, 8, 11?","14"],["What comes next: 7, 11, 15, 19?","23"],["What is the rule: 2 \u2192 7, 3 \u2192 8, 5 \u2192 10?","add 5"],["What is the rule: 1 \u2192 4, 2 \u2192 8, 5 \u2192 20?","times 4"]],[["before algebra",1]]],
