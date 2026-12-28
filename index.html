@@ -7222,6 +7222,7 @@ function renderAll(){
   try{ if(typeof frPanelPaint==="function") frPanelPaint(); }catch(e){}   // 📎 FAMRES: a family item's resources panel
   try{ if(typeof uadPaint==="function") uadPaint(); }catch(e){}   // 🎨 UACTDOOR: an open activity sheet redraws (a ✓ or a claim shows at once)
   try{ hbAlertsSoon(); }catch(e){}   // 🔴 HBALERT: the Mom's Day tab's red number + the person-waiting ding
+  try{ if(typeof qfPaint==="function") qfPaint(); }catch(e){}   // 💬 QUICKFB
   } finally { try{ if(typeof cdRenderEnd==="function") cdRenderEnd(_cdR0); }catch(e){} }   // ⏱ CDBOOTS
 }
 function _renderAllInner(){
@@ -10468,7 +10469,7 @@ function wsNoteRead(id){
   try{ renderAll(); }catch(e){}
 }
 function wsRowsHTML(now){
-  const open=wsOpenList(), notes=wsNoteList(), rep=msgReplyRowsHTML();
+  const open=wsOpenList(), notes=wsNoteList(), rep=msgReplyRowsHTML()+((typeof window!=="undefined"&&window.qfFixedHTML)?window.qfFixedHTML():"");   // 💬 QUICKFB: ✓ Fixed → Working now · Still off
   if(!open.length&&!notes.length&&!rep) return "";
   let h=rep;
   notes.forEach(([id,w])=>{ h+=wsNoteHTML(id,w); });
@@ -10593,7 +10594,17 @@ function msgList(){
 function msgReplies(m){ return Object.values((m&&m.replies)||{}).filter(r=>r&&r.text).sort((a,b)=>(a.at||0)-(b.at||0)); }
 function msgAdrReplies(m){ return msgReplies(m).filter(r=>r.from!=="mom"); }
 function msgUnread(m){ const r=msgAdrReplies(m); return !!r.length&&(r[r.length-1].at||0)>((m&&m.replySeenAt)||0); }
-function msgSentList(){ return msgList().filter(([id,m])=>!msgUnread(m)); }
+function msgSentList(){ const own=(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE); return msgList().filter(([id,m])=>!msgUnread(m)&&!(own&&m.fb)); }   // 💬 QUICKFB: in her own app her notes live in the feedback list
+// 💬 QUICKFB: what became of a note. mark = Adrienne's own tap (seen · later); status "done" is ✓ Fixed, as before
+function msgStateHTML(m){
+  const good=m.fb&&m.fb.a==="good", pill=(t,c,b)=>'<span style="font-size:11px;font-weight:800;color:'+c+';background:'+b+';border-radius:8px;padding:2px 8px">'+t+'</span>';
+  if(m.status==="done") return good?pill("✓ Seen","#166534","#dcfce7"):pill("✓ Fixed","#166534","#dcfce7");
+  if(m.mark==="later") return pill("Not now, she has it","#475569","#f1f5f9");
+  if(m.mark==="seen") return pill("✓ Seen","#1e3a8a","#dbeafe");
+  return '<span style="font-size:11px;font-weight:700;color:#64748b">Sent</span>';
+}
+// off line? The word beside the dot in the top bar says so (every copy of the app has it)
+function msgOffline(){ try{ if(typeof navigator!=="undefined"&&navigator.onLine===false) return true; const l=document.getElementById("fb-lbl"); return !!l&&l.textContent==="Offline"; }catch(e){ return false; } }
 function msgReplyList(){ return msgList().filter(([id,m])=>msgUnread(m)); }
 function msgRepliesHTML(m){
   return msgReplies(m).map(r=>r.from==="mom"?'<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe">'+
@@ -10683,7 +10694,8 @@ function msgCompose(){ msgPanel(); msgRender(); }
 function msgRender(err){
   const el=document.getElementById("msg-panel-in"); if(!el) return;
   const ph=msgDraft.photos, room=MSG_MAX_PHOTOS-ph.length;
-  el.innerHTML=msgHead("✉ Send to Adrienne")+
+  const own=(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE);   // 💬 QUICKFB: in her own app a note goes to her own list
+  el.innerHTML=msgHead(own?"💬 Send feedback":"✉ Send to Adrienne")+
     '<div style="font-size:13px;color:#475569;line-height:1.5;margin-bottom:10px">Something to fix or change in the app? Write it here and add photos or screenshots if they help.</div>'+
     '<textarea id="msg-text" oninput="msgDraft.text=this.value" placeholder="What\'s going on? What should change?" style="width:100%;box-sizing:border-box;min-height:120px;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:14px;font-family:\'DM Sans\',sans-serif">'+esc(msgDraft.text)+'</textarea>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">'+
@@ -10693,8 +10705,9 @@ function msgRender(err){
         '<input type="file" accept="image/*" multiple onchange="msgAddPhotos(this)" style="display:none"></label>':'')+
     '</div>'+
     '<div style="font-size:11px;color:#64748b;margin-bottom:6px">'+ph.length+' of '+MSG_MAX_PHOTOS+' photos</div>'+
+    ((typeof window!=="undefined"&&window.qfAlong&&window.qfAlong())?'<div style="font-size:11.5px;color:#64748b;line-height:1.4">Sent with it: the page you’re on, your app’s version and the kind of device. Please leave out children’s names, in photos too.</div>':'')+   // 💬 QUICKFB
     '<div id="msg-msg" style="font-size:12px;color:#b91c1c;min-height:16px;margin:4px 0">'+esc(err||"")+'</div>'+
-    '<button onclick="msgSend()" '+(msgBusy?'disabled ':'')+'style="width:100%;padding:12px;border-radius:12px;border:none;background:#1d4ed8;color:#fff;font-size:15px;font-weight:800;cursor:pointer;opacity:'+(msgBusy?'.6':'1')+'">'+(msgBusy?'Sending…':'Send to Adrienne')+'</button>';
+    '<button onclick="msgSend()" '+(msgBusy?'disabled ':'')+'style="width:100%;padding:12px;border-radius:12px;border:none;background:#1d4ed8;color:#fff;font-size:15px;font-weight:800;cursor:pointer;opacity:'+(msgBusy?'.6':'1')+'">'+(msgBusy?'Sending…':own?'Send':'Send to Adrienne')+'</button>';
 }
 // Photos are shrunk on the device before they're kept (screenshot-readable, a few hundred KB at most).
 async function msgShrink(f){
@@ -10719,18 +10732,23 @@ async function msgSend(){
   if(!text&&!photos.length){ msgRender("Write a note or add a photo first."); return; }
   const id="m"+Date.now().toString(36), ts=Date.now();
   const m={text:text,photoCount:photos.length,createdAt:ts,status:"new"};
+  // 💬 QUICKFB 2026-12-28: page, app version, kind of device ride along (never a name). Off line, the write below never answered: the button said
+  // "Sending…" for good and a reload lost the note. Words now go through 📮 OUTBOX, which keeps them until the line is back; photos are too big for it.
+  try{ const al=(typeof window!=="undefined"&&window.qfAlong)?window.qfAlong():null; if(al) m.fb=al; }catch(e){}
+  const off=msgOffline()&&db&&!_dryRun();
+  if(off&&photos.length){ msgRender("You’re offline, and photos need the internet. Keep this open and tap Send when you’re back online."); return; }
   msgBusy=true; msgRender();
   try{
     if(db&&!_dryRun()){
       if(photos.length) await db.ref("messagePhotos/"+id).set(photos);   // photos first, so the dashboard never sees a message whose photos aren't there yet
-      await db.ref("messages/"+id).set(m);
+      if(off&&typeof obSet==="function") obSet("messages/"+id,m,null); else await db.ref("messages/"+id).set(m);
     }
   }catch(e){ msgBusy=false; msgRender("Didn't send — check the internet and try again. Your note and photos are still here."); return; }
   msgBusy=false; msgDraft={text:"",photos:[]};
   if(!db||_dryRun()) msgData[id]=m;   // dry-run: show it locally only
   const el=document.getElementById("msg-panel-in");
-  if(el) el.innerHTML='<div style="text-align:center;padding:28px 10px"><div style="font-size:40px">✅</div><div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:800;color:#0f172a;margin:8px 0 4px">Sent to Adrienne</div>'+
-    '<div style="font-size:13px;color:#475569;margin-bottom:16px">Thank you! You can find it any time under Sent.</div>'+
+  if(el) el.innerHTML='<div style="text-align:center;padding:28px 10px"><div style="font-size:40px">✅</div><div style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:800;color:#0f172a;margin:8px 0 4px">'+(off?"Saved. It goes when you’re back online":(typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE)?"On your list":"Sent to Adrienne")+'</div>'+
+    '<div style="font-size:13px;color:#475569;margin-bottom:16px">'+((typeof HA_IS_HOWE!=="undefined"&&HA_IS_HOWE)?"It’s under See all feedback, at the bottom of Mom’s Day.":"Thank you! You can find it any time under Sent.")+'</div>'+
     '<button onclick="msgClose()" style="padding:10px 22px;border-radius:11px;border:none;background:#1d4ed8;color:#fff;font-weight:800;cursor:pointer">Close</button></div>';
   try{ renderAll(); }catch(e){}
 }
@@ -10741,7 +10759,7 @@ function msgSentOpen(){
   const items=msgSentList().map(([id,m])=>({ts:m.createdAt,html:
       '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:9px">'+
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><span style="font-size:12px;font-weight:800;color:#1e3a8a">✉ Message · '+esc(msgWhen(m.createdAt))+'</span><span style="flex:1"></span>'+
-        (m.status==="done"?'<span style="font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border-radius:8px;padding:2px 8px">✓ Fixed</span>':'<span style="font-size:11px;font-weight:700;color:#64748b">Sent</span>')+'</div>'+
+        msgStateHTML(m)+'</div>'+
       (m.text?'<div style="font-size:13px;color:#0f172a;line-height:1.45;white-space:pre-wrap">'+esc(m.text)+'</div>':'')+
       (m.photoCount?'<div id="msg-ph-'+esc(id)+'" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:11px;color:#64748b">Loading '+m.photoCount+' photo'+(m.photoCount===1?'':'s')+'…</div>':'')+
       msgRepliesHTML(m)+
@@ -10774,10 +10792,26 @@ function msgBig(id,i){
 // Repaint only when the count, a ✓ Fixed, a reply or a ✓ Got it changes — never on the photo payloads (they aren't here).
 function msgOnValue(v,soon){
   msgData=v||{};
-  const key=msgList().map(([id,m])=>id+(m.status==="done"?"d":"")+":"+msgReplies(m).length+(msgUnread(m)?"r":"")).join(",");
+  const key=msgList().map(([id,m])=>id+(m.status==="done"?"d":"")+(m.mark||"")+(m.fixedSeenAt?"f":"")+":"+msgReplies(m).length+(msgUnread(m)?"r":"")).join(",");
   if(key!==msgKey){ msgKey=key; try{ if(soon) renderAllSoon(); else renderAll(); }catch(e){} }   // RENDERSOON: the listener combines; a tap (✓ Got it, a reply) paints now
 }
 // ── WORKSHEETS_END ──
+// QUICKFB_START — 💬 two-tap feedback on new features, across the app (her words 2026-12-28: "could we add beta features like this an opportunity
+// to send quick feedback so we can get fixes faster"; "this can be something we do across the app"). The door only; the work is in quickfb.js.
+// ➕ A NEW FEATURE GETS IT WITH ONE LINE HERE:
+//      {id:"shortname", name:"What moms call it", tap:"openFn(", done:"saveFn("}
+//    tap = how the onclick of the button that opens it begins (gets the "New" tag) · done = a piece of the onclick of the button that finishes it
+//    (the ask comes after that tap, never on opening). A big change to the feature later = a new id, and moms are asked again.
+// WHO SEES IT: Adrienne's own app, and a family whose family-config.js says quickFeedback:true. Mom only (qfOn). Her own list of every note is
+// fblist.js, in her app only. Writes: see quickfb.js.
+const QF_NEW=[
+  {id:"mealplan", name:"Meal planner", tap:"mplGo(", done:"mplDo('save'"},
+];
+function qfOn(){ try{ const f=window.HA_FAMILY||{}; return (f.quickFeedback===true||f.familyId==="howe")&&momHere()&&!(_kiosk()||_kioskR()||_kioskD()||_kioskK())&&!(typeof kidsDevice==="function"&&kidsDevice()); }catch(e){ return false; } }
+function qfFile(f,ok){ if(window["_ld_"+f]) return; window["_ld_"+f]=true; const s=document.createElement("script"); s.src=/github\.io$/.test(location.hostname)?(f+"?v="+Date.now()):f; s.onload=ok; s.onerror=()=>{ window["_ld_"+f]=false; }; document.head.appendChild(s); }
+function qfPaint(){ try{ const on=tab==="moms-plan"&&qfOn(); if(window.qfDraw) qfDraw(on); else if(on) qfFile("quickfb.js",qfPaint);
+  if(on&&(window.HA_FAMILY||{}).familyId==="howe"&&!window.fbNowHTML) qfFile("fblist.js",()=>renderAll()); }catch(e){} }
+// QUICKFB_END
 // ── NEEDMOM_START ── 🙋 "I need Mom" — a kid asks for help from their own schedule (ask 2026-10-07) ──────────
 // Her ask 10/7: a "🙋 I need Mom" button on a kid's own schedule view (kid device). Tapping it asks
 // "What do you need help with?" (optional short note + which card), saves a request, and shows it on Mom's side —
@@ -19885,16 +19919,22 @@ function pcAddTo(job){ const e=(hhAdd.start!==undefined&&typeof document!=="unde
 // same write). Everything through DONEON's own one update and its ↩ Undo; ?dryrun=1 writes nothing.
 let _ldM={S:null,m:null}, ldId="";
 function ldPet(j){ try{ if(!j||j.status==="retired"||hhIsOnce(j)||hhIsProject(j)||j.who==="grab") return false; if(j.area==="animals") return true; const A=anList(), s=[j.animal].concat(Object.keys((j.animals&&typeof j.animals==="object")?j.animals:{})); return hhIsHouse(j)&&s.some(function(a){ return !!a&&!!A[a]; }); }catch(e){ return false; } }
-// the Click-off Log by child and words: {"kid|label": [{iso, at, act}]}
+// the Click-off Log by child and words: {"kid|label": [{iso, at, act, slot}]}
 function ldLog(){ const S=hhLogState(); if(_ldM.S===S) return _ldM.m; const m={};
-  Object.keys(S.state||{}).forEach(function(k){ const p=k.split("|"), x=S.state[k]; if(x.act!=="on") return; const q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:x.at||0,act:"on"}); });
-  Object.keys(S.miss||{}).forEach(function(k){ const p=k.split("|"), q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:0,act:"miss"}); });
+  Object.keys(S.state||{}).forEach(function(k){ const p=k.split("|"), x=S.state[k]; if(x.act!=="on") return; const q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:x.at||0,act:"on",slot:p[1]}); });
+  Object.keys(S.miss||{}).forEach(function(k){ const p=k.split("|"), q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:0,act:"miss",slot:p[1]}); });
   _ldM={S:S,m:m}; return m; }
+// Two jobs can carry the same words (let the dog out: morning, afternoon, evening; or one each for two children). The log knows a tick by its
+// words, so each tick goes to the one it fits best: the time of day first, then whose list. {ids of the others}, and does this tick fit id?
+function ldTwins(id){ const J=hhJobs(), n=_hhNorm((J[id]||{}).label||""); return n?Object.keys(J).filter(function(x){ return x!==id&&J[x]&&J[x].status!=="retired"&&_hhNorm(J[x].label||"")===n; }):[]; }
+function ldFits(id,T,k,slot){ const J=hhJobs(), g=function(x){ return (J[x].slot===slot?2:0)+(J[x].who===k?1:0); }, m=g(id); return !T.some(function(x){ return g(x)>m; }); }
+function ldWhich(id){ const J=hhJobs(), j=J[id], T=ldTwins(id); if(!j||!T.length) return ""; const S={morning:"Morning",afternoon:"Afternoon",evening:"Evening",chores:"Chore time"}[j.slot];
+  if(S&&!T.some(function(x){ return J[x].slot===j.slot; })) return S; return j.who&&!T.some(function(x){ return J[x].who===j.who; })?hhWhoName(j.who)+"\u2019s":""; }
 // Every day it was done or missed, newest first: [{iso, who, at, miss, told}]
 function ldHist(id){ const j=hhJobs()[id], D={}, X={}; if(!j) return []; const t=_hhIsoLocal(Date.now()), told=(j.told&&typeof j.told==="object")?j.told:{};
   const put=function(iso,who,at){ if(!csIso(iso)||iso>t) return; const o=D[iso]; if(!o||(at&&(!o.at||at>o.at))) D[iso]={iso:iso,who:who||(o&&o.who)||"",at:at||0}; };
   Object.keys(houseDayData||{}).forEach(function(d){ const r=houseDayData[d]||{}, x=r.done&&r.done[id], m=r.miss&&r.miss[id]; if(x&&!csIso(x.on)) put(d,x.by&&told[d]?told[d]:x.who,x.at||0); if(m&&csIso(m.since)&&!m.nobody) X[m.since]=m.who||""; });
-  const L=ldLog(), n=_hhNorm(j.label||""); ROSTER.forEach(function(k){ (L[k+"|"+n]||[]).forEach(function(e){ if(e.act==="miss"){ if(X[e.iso]===undefined) X[e.iso]=k; } else put(e.iso,k,e.at); }); });
+  const L=ldLog(), n=_hhNorm(j.label||""), T=ldTwins(id); ROSTER.forEach(function(k){ (L[k+"|"+n]||[]).forEach(function(e){ if(T.length&&!ldFits(id,T,k,e.slot)) return; if(e.act==="miss"){ if(X[e.iso]===undefined) X[e.iso]=k; } else put(e.iso,k,e.at); }); });
   [["mom",typeof momdayData!=="undefined"?momdayData:{}],["dad",typeof daddayData!=="undefined"?daddayData:{}]].forEach(function(z){ if(j.who!==z[0]) return; const key=(j.src&&j.src.id)||id; Object.keys(z[1]||{}).forEach(function(d){ const v=((z[1][d]||{}).chores||{})[key]; if(v) put(d,z[0],typeof v==="number"?v:0); }); });
   Object.keys(told).forEach(function(d){ if(csIso(d)&&d<=t){ const o=D[d]; D[d]={iso:d,who:told[d],at:(o&&o.who===told[d])?o.at:0,told:1}; } });
   if(csIso(j.lastDone)&&!D[j.lastDone]) put(j.lastDone,j.lastBy||"",0);
@@ -19907,14 +19947,14 @@ function ldDay(iso,long){ const t=_hhIsoLocal(Date.now()), g=HouseEng.dnum(t)-Ho
 function ldLast(id){ return ldHist(id).find(function(x){ return !x.miss; })||null; }
 function ldTxt(id){ const x=ldLast(id); return x?"Last done: "+ldDay(x.iso)+(x.at?" "+ldTime(x.at):"")+(x.who?", "+hhWhoName(x.who):""):"Not checked off yet"; }
 // The line under a pet job. A tap opens its history and nothing else (it never ticks the row).
-function ldLineHTML(id){ const j=hhJobs()[id]; if(!ldPet(j)) return ""; return '<button onclick="event.stopPropagation();ldOpen(\''+id+'\')" title="See when it was done" style="display:block;border:none;background:none;padding:4px 0 3px;margin:0;font-size:11.5px;font-weight:600;color:#0e7490;text-align:left;cursor:pointer;text-decoration:none;font-family:\'DM Sans\',sans-serif">🕘 '+esc(ldTxt(id))+' ›</button>'; }
+function ldLineHTML(id){ const j=hhJobs()[id]; if(!ldPet(j)) return ""; return '<button onclick="event.stopPropagation();ldOpen(\''+id+'\')" title="See when it was done" style="display:block;border:none;background:none;padding:4px 0 3px;margin:0;font-size:11.5px;font-weight:600;color:#0e7490;text-align:left;cursor:pointer;text-decoration:none;font-family:\'DM Sans\',sans-serif">🕘 '+esc((function(w,x){ return w?w+", "+x.charAt(0).toLowerCase()+x.slice(1):x; })(ldWhich(id),ldTxt(id)))+' ›</button>'; }
 // ── the history ──
 function ldOpen(id){ if(!hhJobs()[id]) return; ldId=id; ldDraw(); }
 function ldClose(){ ldId=""; ldDraw(); }
 function ldDraw(){ try{ if(typeof document==="undefined") return; keepScroll("#ld-pop>div",function(){ const o=document.getElementById("ld-pop"); if(o) o.remove(); if(ldId) document.body.insertAdjacentHTML("beforeend",ldHTML()); }); }catch(e){} }
 function ldHTML(){ const id=ldId, j=hhJobs()[id]; if(!j) return ""; const H=ldHist(id), S=H.slice(0,30), miss=S.filter(function(x){ return x.miss; }).length;
   let h='<div id="ld-pop" onclick="if(event.target===this)ldClose()" style="position:fixed;inset:0;z-index:10055;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:14px;max-width:380px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-family:\'DM Sans\',sans-serif">'
-    +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:15px;font-weight:800">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div><div style="font-size:12px;color:#475569;margin-top:2px">'+esc(((typeof pcCadTxt==="function"&&pcCadTxt(id))||cadLabel(j.cad||"daily")))+(miss?' · '+miss+' missed below':'')+'</div></div><button onclick="ldClose()" aria-label="Close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#64748b">✕</button></div>';
+    +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:15px;font-weight:800">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div><div style="font-size:12px;color:#475569;margin-top:2px">'+esc((ldWhich(id)?ldWhich(id)+" · ":"")+((typeof pcCadTxt==="function"&&pcCadTxt(id))||cadLabel(j.cad||"daily")))+(miss?' · '+miss+' missed below':'')+'</div></div><button onclick="ldClose()" aria-label="Close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#64748b">✕</button></div>';
   h+=S.length?'<div style="margin-top:8px">'+S.map(function(x){ return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13px'+(x.miss?';color:#b45309':'')+'"><span style="width:18px;text-align:center;font-weight:800">'+(x.miss?'✕':'✓')+'</span><span style="flex:1;font-weight:700">'+ldDay(x.iso,true).replace(/^./,function(c){ return c.toUpperCase(); })+'</span><span style="color:#475569">'+(x.miss?'missed':x.at?ldTime(x.at):x.told?'marked later':'')+'</span><span style="min-width:62px;text-align:right;font-weight:800'+(x.who?';color:'+((typeof KID_COLOR!=="undefined"&&KID_COLOR[x.who])||(x.who==="mom"?"#6B4C93":"#2C5F8A")):'')+'">'+esc(x.who?hhWhoName(x.who):'')+'</span></div>'; }).join('')+'</div>'
     :'<div style="font-size:13px;color:#475569;padding:10px 0">Not checked off yet.</div>';
   return h+'<div style="font-size:11px;color:#6b7280;margin-top:8px">The last 8 weeks. A check-off shows whose list it was ticked on.</div>'
@@ -20541,6 +20581,7 @@ function fsNames(p){ const t=_amToday(), dn=_todayDay, o={}, J=hhJobs(), pl=hdLi
   const put=function(key,k,d,x){ o[key]=Object.assign({k:k,d:d},x||{}); };
   ROSTER.forEach(function(kid){ _fsRows(kid,dn).forEach(function(x){ if(!(x.late>0)||x.keep||_fsDone(x.s,kid,dn,x.i)) return; put(_fsKey(x.id,x.s,x.i,kid),kid,_fsAdd(t,-x.late),x.id?null:{s:x.s,i:x.i}); });
     amFor(kid,dn).forEach(function(it){ if(!it.done&&it.fromIso<t&&!fsKeep(it,it.house)) put("am-"+it.id,kid,it.fromIso); }); });
+  if(pl) Object.keys(pl.plan||{}).forEach(function(id){ const x=pl.plan[id]; if(J[id]&&ROSTER.indexOf(x.who)<0&&x.late>0&&x.k!=="daily"&&!x.own&&!fsKeep(J[id],id)&&!hdDone(t,id)&&!hdSkipped(t,id)) put(id,x.who,x.since||t); });   // FSGROWN: Mom's and Dad's own late chores too (the rows above are the kids')
   if(pl) ["wait","over"].forEach(function(w){ const W=pl[w]||{}; Object.keys(W).forEach(function(id){ if(J[id]&&!fsKeep(J[id],id)&&W[id].k!=="daily"&&!hdDone(t,id)) put(id,W[id].who||W[id].turn||J[id].who,W[id].since||t); }); });
   return o; }
 // Every skipped chore that has not come round again: [{key, id, kid, label, emoji, due, next, on: put back}], by child. Reads only.
@@ -20552,7 +20593,10 @@ function fsSkipped(){ const r=fsRec(); if(!r) return []; const t=_amToday(), J=h
     const j=J[key]; if(!j||j.status==="retired") return; let at=null; if(!hdLive(t)) SL_SLOTS.some(function(s){ const R=(routineCfg2[s]&&routineCfg2[s][x.k])||[], i=R.findIndex(function(q){ return q&&q._hh===key; }); if(i>=0) at=[s,i]; return i>=0; });
     add({key:key,id:key,kid:x.k,s:at?at[0]:"",i:at?at[1]:0,st:j,plan:!!hdLive(t),label:j.label,emoji:j.emoji,due:x.d}); });
   if(live&&prevSlState===null&&typeof _loadPrevSl==="function"&&lo<(amIso("sunday")||lo)) _loadPrevSl();   // last week's check-offs: the app's own read
-  const P=hdLive(t); if(!live){} else if(P){ for(let d=_fsAdd(t,-1);d>=lo;d=_fsAdd(d,-1)){ const q=hdLive(d); if(!q||d>r.until) continue; ["plan"].concat(d<r.from?["wait","over"]:[]).forEach(function(w){ const W=q[w]||{}; Object.keys(W).forEach(function(id){ const p=W[id], j=J[id], due=p.since||d;
+  const P=hdLive(t); if(!live){} else if(P){ const g=r.rows&&hdLive(_fsAdd(r.from,-1)), g0=houseDayData[r.from]||{};   // FSGROWN: a record from before that names no grown-up's row, so the plan of the day before does (not one that had dropped by itself that morning)
+    if(g) Object.keys(g.plan||{}).forEach(function(id){ const p=g.plan[id], j=J[id], due=p.since||_fsAdd(r.from,-1); if(!j||j.status==="retired"||ROSTER.indexOf(p.who)>=0||r.rows[id]||p.k==="daily"||p.own||fsKeep(j,id)||(g0.miss||{})[id]||hdSkipped(r.from,id)||hdSkipped(_fsAdd(r.from,-1),id)||(P.plan||{})[id]) return;
+      add({key:id,id:id,kid:p.who,s:"",i:0,st:j,plan:true,label:j.label,emoji:j.emoji,due:due}); });
+    for(let d=_fsAdd(t,-1);d>=lo;d=_fsAdd(d,-1)){ const q=hdLive(d); if(!q||d>r.until) continue; ["plan"].concat(d<r.from?["wait","over"]:[]).forEach(function(w){ const W=q[w]||{}; Object.keys(W).forEach(function(id){ const p=W[id], j=J[id], due=p.since||d;
       if(!j||j.status==="retired"||p.k==="daily"||p.own||fsKeep(j,id)||hdSkipped(d,id)||(P.plan||{})[id]||(d<r.from&&d!==_fsAdd(r.from,-1))) return; add({key:id,id:id,kid:p.who||p.turn||j.who,s:"",i:0,st:j,plan:true,label:j.label,emoji:j.emoji,due:due}); }); }); } }
   else ROSTER.forEach(function(kid){ const H=t<=r.until?fsOff(kid,_todayDay,t):{}; SL_SLOTS.forEach(function(slot){ const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[], was=_fsIn; let S; _fsIn=true; try{ S=rtStepsFor(slot,kid,false,_todayDay)||[]; }finally{ _fsIn=was; }
     S.forEach(function(st,i){ if(!st||(st.cad||"daily")==="daily"||st.hdHidden||st.llHidden||st.line||st.laundry) return; const id=(raw[i]&&raw[i]._hh)||""; if(fsKeep(st,id)) return;
@@ -25780,6 +25824,7 @@ function renderMomsDay(el){
   try{ if(typeof seasonNowHTML==="function"){ const _sn=seasonNowHTML(); nowN+=_sn.n; h+=_sn.html; } }catch(e){}   // 🎉 SEASONS_NOW: due season to-dos + book-by dates, asked of seasons.js (Mom only)
   try{ if(typeof gardenNowHTML==="function"){ const _gd=gardenNowHTML(); nowN+=_gd.n; h+=_gd.html; } }catch(e){}   // 🌱 GARDEN_NOW
   try{ if(typeof fuNowHTML==="function"){ const _fu=fuNowHTML(); nowN+=_fu.n; h+=_fu.html; } }catch(e){}   // 🤝 FAMUSE: a family is close to its Claude limit → her families page
+  try{ if(typeof window!=="undefined"&&window.fbNowHTML){ const _fb=fbNowHTML(); nowN+=_fb.n; h+=_fb.html; } }catch(e){}   // 💬 QUICKFB: new notes from the family apps → her feedback list
   if(!nowN) h+='<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">Nothing waiting on you right now'+(((typeof areaOn!=="function")||areaOn("school"))?' — school is on the schedule below.':'.')+' 🎉</div>';
   if((typeof areaOn!=="function")||areaOn("chores")) h+=_boardClaimsHTML();   // 🏡 HHWORDS: kids' claims + cashed today — only with Chores & Stars on
   h+='</div></div>';
