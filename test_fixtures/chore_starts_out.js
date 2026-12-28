@@ -142,6 +142,7 @@ const PAIRS = {
 };
 const BLOCK = /^\/\/ CHORESTART(_UI)?_START[\s\S]*?^\/\/ CHORESTART(_UI)?_END\n/gm;
 function out(s) {
+  s = require("./dad_off_out.js").out(s);   // DADOFF (2026-12-28, "Not today" on Dad's rows) changed some of the same lines later: out first
   if (s.indexOf("// CHORESTART_") < 0 && !Object.keys(PAIRS).some(f => PAIRS[f].some(p => s.indexOf(p[0]) >= 0))) return s;   // a tree without it
   const isIndex = s.indexOf("// HOUSEENG_START") >= 0, f = isIndex ? "index" : s.indexOf("function hhView") >= 0 || s.indexOf("function hcCardHTML") >= 0 ? "house" : PAIRS.health && PAIRS.health.some(p => s.indexOf(p[0]) >= 0) ? "health" : "sitter";
   s = s.replace(BLOCK, "");
