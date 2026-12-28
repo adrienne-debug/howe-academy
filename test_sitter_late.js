@@ -75,8 +75,7 @@ const H=(a,b)=>({start:a,end:b});
 const other=(W,day,kids)=>KIDS.filter(k=>kids.indexOf(k)<0);
 
 (async function(){
-  const NEWER=require(path.join(__dirname,"test_fixtures","control_chain.js"));
-  const before=require(path.join(__dirname,"test_fixtures","sitter_late_out.js")).out(SRC);
+  const before=require(path.join(__dirname,"test_fixtures","sitter_late_out.js")).out(require(path.join(__dirname,"test_fixtures","coop_late_out.js")).out(SRC));
   const tmp=path.join(require("os").tmpdir(),"sitter_late_before_"+process.pid+".html"); fs.writeFileSync(tmp,before);
   const old=o=>world(Object.assign({index:tmp},o));
   ok("the SITLATE block is marked once and comes out clean",SRC.split("// SITLATE_START").length===2&&!/SITLATE|sitBack|sitLate|_sitGen/.test(before));
