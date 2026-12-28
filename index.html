@@ -13005,7 +13005,7 @@ function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBag
 function evHoldMins(time,end){ const s=evMin(time), e=evMin(end); return (s!=null&&e!=null&&e>s)?e-s:null; }
 function evHeld(e){ const s=(e&&e.hold===true&&!e.pending)?evMin(e.time):null, n=(s==null)?0:+e.mins; return (n>0&&s+n<=1440)?[s,s+n]:null; }   // → [start,end] minutes, or null
 function evEndTxt(e){ const s=evMin(e.time), n=+e.mins; return (s!=null&&n>0&&s+n<=1440)?'–'+fromMin(s+n)+(evHeld(e)?' ⏰':''):''; }
-function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo==="function"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } if(iso&&typeof coopLateWins==="function") coopLateWins(kid,iso).forEach(w=>out.push(w)); return out; }   // 🧑 SITLATE · 🏫 COOPLATE
+function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo==="function"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof momAwayKid==="function") momAwayKid(kid,iso).forEach(w=>out.push(w)); if(iso&&typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } if(iso&&typeof coopLateWins==="function") coopLateWins(kid,iso).forEach(w=>out.push(w)); return out; }   // 🧑 SITLATE · 🏫 COOPLATE
 // a packer ctx with this date's held blocks added to busy (copy-on-write; no held block → the very same ctx)
 function evHoldCtx(ctx,iso){ let busy=null; ROSTER.forEach(k=>{ evHoldFor(k,iso).forEach(w=>{ if(!busy){ busy={}; for(const x in (ctx.busy||{})) busy[x]=ctx.busy[x].slice(); } (busy[k]=busy[k]||[]).push({s:w[0],e:w[1]}); }); }); return busy?Object.assign({},ctx,{busy:busy}):ctx; }
 // minutes of the school window st–en (lunch aside) this kid is held that date — taken off the balancer's room
@@ -13036,22 +13036,26 @@ function evHoldRelay(id,was,now,undo){
     undo:[undo||((b&&!a)?{p:p+"/hold",gone:true}:{p:p,was:JSON.parse(JSON.stringify(was))})]});
   return true; }
 // EVHOLD_END
-// MOMAWAY_START — 👩 the hours Mom can't teach (a job, a regular appointment). The children keep working: only a card that NEEDS
-// Mom waits until she is back. (A held event for Mom stops every child's school — right for an outing, wrong for a job.)
-//   config/rules/schoolDay/momAway/<id> = {days:["monday",…], start:"1:00 PM", end:"5:00 PM", label:"Work"}   every week
+// MOMAWAY_START — 👩 times someone is busy every week: Mom's job, a nap, soccer, speech. When it is Mom, the children keep working and only a
+// card that NEEDS her waits until she is back. (A held event for Mom stops every child's school — right for an outing, wrong for a job.)
+// When it is a child, that child has no school then, and it goes on before and after, like a held event.
+//   config/rules/schoolDay/away/<id> = {who:["mom","<kid>",…], days:["monday",…], start:"1:00 PM", end:"5:00 PM", label:"Work"}
 //   calendar/events/<id>.kids = "go"  on a held event for Mom or Dad = that day only; missing = everyone stops, as before
-// Nothing set → momAwayWins is empty and every reader below hands back exactly what it was given.
+// Nothing set → momAwayWins and momAwayKid are empty and every reader below hands back exactly what it was given.
 // Read by: generation (gwBuildDayTasks) · every re-pack that names its date (packAround → packDay) · the school-end guard ·
 // the extra-lesson finder · today's live lay and mlNow (who is with Mom). A card a helper holds never waits for Mom's hours.
 // Order: a Mom card her hours would push back lets the child's next cards go first (packDay ctx.momAway, momAwayOrder).
 const MA_DAYS=["monday","tuesday","wednesday","thursday","friday","saturday"];
 function maKidsGo(e){ return !!e&&e.kids==="go"&&(e.who==="mom"||e.who==="dad"); }
-function momAwayMap(){ const m=(typeof rulesData!=="undefined"&&rulesData&&rulesData.schoolDay&&rulesData.schoolDay.momAway)||null; return (m&&typeof m==="object")?m:{}; }
+function momAwayMap(){ const m=(typeof rulesData!=="undefined"&&rulesData&&rulesData.schoolDay&&rulesData.schoolDay.away)||null; return (m&&typeof m==="object")?m:{}; }
 function maDayName(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); if(!m) return null; return ["sunday"].concat(MA_DAYS)[new Date(+m[1],+m[2]-1,+m[3],12).getDay()]; }
+function maArr(x){ return Array.isArray(x)?x.filter(Boolean):Object.values(x||{}).filter(Boolean); }
+// one person's weekly times on a day of the week
+function maWeekly(who,dn){ const out=[], m=momAwayMap(); for(const id in m){ const r=m[id]; if(!r||maArr(r.who).indexOf(who)<0||maArr(r.days).indexOf(dn)<0) continue; const a=evMin(r.start), b=evMin(r.end); if(a!=null&&b!=null&&b>a) out.push({s:a,e:b,label:String(r.label||"")}); } return out; }
+function momAwayKid(kid,iso){ try{ const dn=maDayName(iso); return dn?maWeekly(kid,dn).map(w=>[w.s,w.e]):[]; }catch(e){ return []; } }   // a CHILD's → evHoldFor
 // that date's hours, joined where they touch → [[start,end]…] in minutes
 function momAwayList(iso){ const out=[], dn=maDayName(iso); if(!dn) return out;
-  const m=momAwayMap(); for(const id in m){ const r=m[id]; if(!r) continue; const days=Array.isArray(r.days)?r.days:Object.values(r.days||{}); if(days.indexOf(dn)<0) continue;
-    const a=evMin(r.start), b=evMin(r.end); if(a!=null&&b!=null&&b>a) out.push({s:a,e:b,label:String(r.label||"")}); }
+  maWeekly("mom",dn).forEach(w=>out.push(w));
   const all=calEvents(); for(const id in all){ const e=all[id]; if(!e||e.date!==iso||e.who!=="mom"||!maKidsGo(e)) continue; const w=evHeld(e); if(w) out.push({s:w[0],e:w[1],label:String(e.title||"")}); }
   if(typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s) out.push({s:_s.w[0],e:_s.w[1],label:"Sitter"}); }   // 🧑 SITLATE
   return out.sort((x,y)=>x.s-y.s); }
@@ -13072,26 +13076,29 @@ function momAwayOrder(list,from,W,o){ const q=list.slice(), out=[]; let at=from,
 // ── the settings (School Day Times card) · one leaf per change, then the one re-lay door, like every other time there ──
 function momAwaySet(id,rec){ if(!momHere()||!id||/[.#$\[\]\/]/.test(id)) return false;
   if(typeof rulesData==="undefined"||!rulesData) rulesData={};
-  const prev=JSON.parse(JSON.stringify(rulesData)); const r=JSON.parse(JSON.stringify(rulesData)); r.schoolDay=r.schoolDay||{}; const m=r.schoolDay.momAway=Object.assign({},r.schoolDay.momAway||{});
-  if(rec) m[id]=rec; else delete m[id]; if(!Object.keys(m).length) delete r.schoolDay.momAway;
-  rulesData=r; const p="config/rules/schoolDay/momAway/"+id, was=((prev.schoolDay||{}).momAway||{})[id];
+  const prev=JSON.parse(JSON.stringify(rulesData)); const r=JSON.parse(JSON.stringify(rulesData)); r.schoolDay=r.schoolDay||{}; const m=r.schoolDay.away=Object.assign({},r.schoolDay.away||{});
+  if(rec) m[id]=rec; else delete m[id]; if(!Object.keys(m).length) delete r.schoolDay.away;
+  rulesData=r; const p="config/rules/schoolDay/away/"+id, was=((prev.schoolDay||{}).away||{})[id];
   if(db&&!_dryRun()) db.ref(p).set(rec||null);
-  const ok=x=>!!x&&(x.days||[]).length>0&&evHoldMins(x.start,x.end)!=null;
-  if((ok(rec)||ok(was))&&JSON.stringify(rec||null)!==JSON.stringify(was||null)&&typeof relayWeek==="function") relayWeek("settings",{label:"👩 "+((rec||was).label||"When you're not free"),undo:[was?{p:p,was:was}:{p:p,gone:true}]});
+  const ok=x=>!!x&&maArr(x.days).length>0&&maArr(x.who).length>0&&evHoldMins(x.start,x.end)!=null;
+  if((ok(rec)||ok(was))&&JSON.stringify(rec||null)!==JSON.stringify(was||null)&&typeof relayWeek==="function") relayWeek("settings",{label:"👩 "+((rec||was).label||"Busy every week"),undo:[was?{p:p,was:was}:{p:p,gone:true}]});
   return true; }
-function momAwayAdd(){ const m=momAwayMap(); let n=1; while(m["a"+n]) n++; if(momAwaySet("a"+n,{days:[],start:"1:00 PM",end:"5:00 PM",label:"Work"})) renderAll(); }
-function momAwayDay(id,d){ const r=momAwayMap()[id]; if(!r) return; const ds=(Array.isArray(r.days)?r.days:Object.values(r.days||{})).slice(), i=ds.indexOf(d); if(i>=0) ds.splice(i,1); else ds.push(d); if(momAwaySet(id,Object.assign({},r,{days:MA_DAYS.filter(x=>ds.indexOf(x)>=0)}))) renderAll(); }
+function momAwayAdd(){ const m=momAwayMap(); let n=1; while(m["a"+n]) n++; if(momAwaySet("a"+n,{who:["mom"],days:[],start:"1:00 PM",end:"5:00 PM",label:"Work"})) renderAll(); }
+function momAwayTap(id,f,v){ const r=momAwayMap()[id]; if(!r) return; const a=maArr(r[f]).slice(), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); const n=Object.assign({},r); n[f]=(f==="days"?MA_DAYS:maWho()).filter(x=>a.indexOf(x)>=0); if(momAwaySet(id,n)) renderAll(); }
 function momAwayField(id,f,v){ const r=momAwayMap()[id]; if(!r) return; const n=Object.assign({},r); n[f]=(f==="label")?String(v||"").trim().slice(0,40):to12h(v); if(momAwaySet(id,n)) renderAll(); }
 function momAwayGone(id){ if(momAwaySet(id,null)) renderAll(); }
+function maWho(){ return ["mom"].concat([...ROSTER]); }
 function momAwayCardHTML(){ if(!momHere()) return ""; const m=momAwayMap(), ids=Object.keys(m);
-  let h='<div class="rules-section-lbl" style="margin-top:12px">When you\'re not free</div><div style="font-size:11px;color:var(--muted);line-height:1.5;padding:2px 0 6px">A job or anything you do every week. The children keep working, and lessons that need you wait until you\'re back.</div>';
-  ids.forEach(id=>{ const r=m[id]||{}, ds=Array.isArray(r.days)?r.days:Object.values(r.days||{}), bad=evHoldMins(r.start,r.end)==null;
+  const chip=(on,click,t)=>'<button aria-pressed="'+on+'" onclick="'+click+'" style="padding:6px 10px;border-radius:14px;border:1.5px solid '+(on?'#1a6b5a':'var(--border)')+';background:'+(on?'#1a6b5a':'#fff')+';color:'+(on?'#fff':'var(--text)')+';font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">'+t+'</button>';
+  let h='<div class="rules-section-lbl" style="margin-top:12px">Busy every week</div><div style="font-size:11px;color:var(--muted);line-height:1.5;padding:2px 0 6px">A job, a nap, soccer or speech. When it\'s you, the children keep working and lessons that need you wait until you\'re back. When it\'s a child, that child has no school then.</div>';
+  ids.forEach(id=>{ const r=m[id]||{}, ds=maArr(r.days), wh=maArr(r.who), bad=evHoldMins(r.start,r.end)==null;
     h+='<div style="background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:6px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="text" maxlength="40" value="'+esc(r.label||"")+'" placeholder="Work" aria-label="What it is" onchange="momAwayField(\''+id+'\',\'label\',this.value)" style="flex:1;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:12px">'+
       '<button onclick="momAwayGone(\''+id+'\')" style="background:none;border:none;font-size:11px;color:#ef4444;cursor:pointer;font-weight:600;font-family:inherit;min-height:32px">Remove</button></div>'+
-      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+MA_DAYS.map(d=>{ const on=ds.indexOf(d)>=0; return '<button aria-pressed="'+on+'" onclick="momAwayDay(\''+id+'\',\''+d+'\')" style="padding:6px 10px;border-radius:14px;border:1.5px solid '+(on?'#1a6b5a':'var(--border)')+';background:'+(on?'#1a6b5a':'#fff')+';color:'+(on?'#fff':'var(--text)')+';font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">'+cap(d.slice(0,3))+'</button>'; }).join("")+'</div>'+
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+maWho().map(w=>chip(wh.indexOf(w)>=0,"momAwayTap('"+id+"','who','"+w+"')",w==="mom"?"Me":esc(cap(w)))).join("")+'</div>'+
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+MA_DAYS.map(d=>chip(ds.indexOf(d)>=0,"momAwayTap('"+id+"','days','"+d+"')",cap(d.slice(0,3)))).join("")+'</div>'+
       '<div class="rules-row" style="padding:4px 0"><div class="rules-label" style="font-size:11px">From</div><input type="time" class="rules-time" value="'+ampmTo24(r.start||"")+'" onchange="momAwayField(\''+id+'\',\'start\',this.value)"></div>'+
       '<div class="rules-row" style="padding:4px 0"><div class="rules-label" style="font-size:11px">Until</div><input type="time" class="rules-time" value="'+ampmTo24(r.end||"")+'" onchange="momAwayField(\''+id+'\',\'end\',this.value)"></div>'+
-      ((!ds.length||bad)?'<div style="font-size:11px;color:#b45309;font-weight:700">'+(bad?"The end needs to be after the start.":"Tap the days. Nothing changes until you do.")+'</div>':'')+'</div>'; });
+      ((!ds.length||!wh.length||bad)?'<div style="font-size:11px;color:#b45309;font-weight:700">'+(bad?"The end needs to be after the start.":!wh.length?"Tap who it takes.":"Tap the days. Nothing changes until you do.")+'</div>':'')+'</div>'; });
   return h+'<button onclick="momAwayAdd()" style="padding:7px 14px;border-radius:14px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">+ Add a time</button>'; }
 // ── the event form: under "Hold this time", for Mom or Dad ──
 function maFormRow(ex){ const w=(ex&&ex.who)||"family", on=maKidsGo(ex); return '<div class="gcal-form-row" id="cal-ev-go-row" style="'+((w==="mom"||w==="dad")?'':'display:none')+'"><label style="width:auto;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cal-ev-go"'+(on?' checked':'')+'> 🎒 The children keep working'+'</label></div>'; }
