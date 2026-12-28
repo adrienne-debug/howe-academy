@@ -207,6 +207,18 @@
     return first + " – " + last + ", " + fy;
   }
   // NBNEWYEAR_END
+  // NBDAYYEAR_START — the year ONE day's page prints (2026-12-27: the 4th grade notebook's daily header printed a typed-in "2026",
+  // so it would have been wrong from January 1; and the 1st grade "trace today's date" gave Friday, January 1 the year of that
+  // week's Monday). The year is read off the week's own range (ctx.weekDates, NBNEWYEAR): one year there = that one; two years
+  // (Dec 28, 2026 – Jan 1, 2027) = the second for a day in January to June. No range = the year nearest to today. Reads only.
+  function nbDayYear(dateStr, range, now) {
+    var d = String(dateStr || ""), own = /\b20\d\d\b/.exec(d); if (own) return own[0];
+    var ys = String(range != null ? range : (_nbLvCtx && _nbLvCtx.weekDates) || "").match(/\b20\d\d\b/g) || [];
+    var mi = (monthIndex(monthFromDate(d)) || 0) - 1;
+    if (ys.length) return ys.length > 1 && mi >= 0 && mi < 6 ? ys[ys.length - 1] : ys[0];
+    return String(mi >= 0 ? nbYearNear(mi, parseInt((d.match(/\d+/) || ["1"])[0], 10), now) : (now || new Date()).getFullYear());
+  }
+  // NBDAYYEAR_END
 
   // Month-grid facts for the week being printed (both kids' "This Month" pages).
   // dates = weekData.dates ({monday:"August 17",…}); year = "2026" or "" (falls back to
@@ -18518,7 +18530,7 @@ ${ellFooter("Howe Academy · Mission Briefing · Week " + weekNum)}
     </div>`;
     return `<!-- DAILY PAGE: ${dayCap.toUpperCase()} -->
 <div class="page">
-${ellHeader("Daily Operations · Week " + weekNum, "<span class='hl'>" + dayCap.toUpperCase() + "</span> —", "" + dateStr, "Year", "2026", lvG("4th Grade").toUpperCase())}
+${ellHeader("Daily Operations · Week " + weekNum, "<span class='hl'>" + dayCap.toUpperCase() + "</span> —", "" + dateStr, "Year", nbDayYear(dateStr), lvG("4th Grade").toUpperCase())}
 
   <div class="page-body">
 
@@ -19376,7 +19388,7 @@ ${luFooter("Howe Academy · Lucy Howe · Keep this private 🔒", weekDates)}
     var msHtml = (cmonth ? luTile + cmonth : "") + (sname ? " · " + semoji + " " + ((calS && calS.askSeason) ? '<span style="display:inline-block;width:64px;border-bottom:2px solid var(--lu-mid);height:14px;"></span>' : sname) : "");
     var luDayMid = (calS && calS.askYesterday) ? 'Yesterday was <span class="bl" style="width:80px;"></span>' : 'Week <span class="bl"></span> of the month';
     var luWeather = ["☀️", "⛅", "☁️", "🌧️", "❄️", "🌬️"].map(function (e) { return '<span class="lu-wx">' + e + '</span>'; }).join("");
-    var traceDate = (dateStr && year) ? (dateStr + ", " + year) : dateStr;
+    var traceDate = (dateStr && year) ? (dateStr + ", " + nbDayYear(dateStr)) : dateStr;   // NBDAYYEAR
     var dateBlock = (FONTS_OK && traceDate) ? '<div class="nt-trace" style="font-size:25px;">' + dotted(traceDate) + '</div>' : '<div class="lu-dateline"></div>';
     return `<div class="page-label">Daily Page — ${cap(day)}</div>
 <div class="page">
