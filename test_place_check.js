@@ -355,7 +355,7 @@ console.log("\n── 6. the start buttons and the weekly feed ──");
     wg = boot(HTML, { ns: saved("big", { grammar: { grammar: "fragment" } }) }); st = wg.P.plcStages("big");
     ok(st[first].past && st[next].past && st[upper].stage === 4 && !st[upper].later, "a 6th grader who knows it through clauses: the first two are known, Upper Steps starts at stage 4", st);
     wg = boot(HTML, { ns: saved("big", { grammar: { grammar: "top" } }) }); st = wg.P.plcStages("big");
-    ok(st[first].past && st[next].past && st[upper].past, "every grammar rung known: all three are known");
+    ok(st[first].past && st[next].past && st[upper].stage === 12 && !st[upper].later, "every grammar rung known: First Steps and Next Steps are known, and Upper Steps starts at the first stage past the last rung (stage 12, the 7th–8th grade stages of 📘 LAU78, 2026-12-28, which the check does not ask about yet)", st[upper]);
     // knows it all → the next stage, when the unit has one
     const money = p.plcUnitId("money"), clock = p.plcUnitId("clock"), fr = p.plcUnitId("fractions");
     let wm = boot(HTML, { ns: saved("quinn", { life: { money: "top", clock: "top" }, math: { parts: "top" } }) }); st = wm.P.plcStages("quinn");
