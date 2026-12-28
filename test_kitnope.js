@@ -1,0 +1,76 @@
+/* test_kitnope.js — KITNOPE (2026-12-28): keep a new recipe or don't use it again, why, foods they don't like, the taste note, and what the planner
+   does with all of it. The app's real kitchen code around a made-up family; no database, no Claude. Run: node test_kitnope.js */
+"use strict";
+const fs = require("fs"), path = require("path"), world = require("./test_fixtures/meal_world.js"), SRC = world.SRC;
+let P_ = 0, F_ = 0; const ok = (n, c, x) => { if (c) { P_++; console.log("  ok  - " + n); } else { F_++; console.log("  FAIL- " + n + (x === undefined ? "" : "  (" + JSON.stringify(x).slice(0, 500) + ")")); } };
+const R = (n, i, x) => Object.assign({ name: n, ing: i, steps: "Cook 20 minutes." }, x), txt = h => String(h).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const box = () => ({ m0: R("Taco night", "1 lb ground beef\n8 corn tortillas\n1/2 cup cilantro"), m1: R("Mushroom chicken", "1 lb chicken\n8 oz mushrooms\n1 tablespoon cilantro"), m2: R("Chili", "1 lb beef\n1 onion"), m3: R("Baked ziti", "1 lb pasta", { src: "plan" }), mmu0sa1y6_21: R("Pot roast", "3 lb roast\n4 carrots\nsalt\n1 onion"), mmu0sa1y7_i2: R("Grandma's soup", "1 lb beef") });
+const T0 = "2027-01-20", start = o => world(Object.assign({ doc: 1, today: T0, meals: box(), settings: {}, plan: { "2027-01-02": { mid: "m0", eaten: 1 }, "2027-01-18": { mid: "mmu0sa1y7_i2" }, "2027-01-19": { mid: "mmu0sa1y6_21" }, "2027-01-20": { mid: "m3", eaten: 5 }, "2027-01-27": { mid: "mmu0sa1y6_21" } } }, o));
+
+(async () => {
+console.log("1. asked once, the first time");
+{ const w = start(), c = w.c, open = () => c.kitFirstOpen().map(x => x.mid);
+  ok("the new ones, made today or on last night's menu", open().join() === "m3,mmu0sa1y6_21", open()); ok("not one brought in from her own recipe app", !open().includes("mmu0sa1y7_i2"));
+  ok("Now asks about one at a time", c.kitFirstNowHTML().n === 1 && /You made Baked ziti for the first time\. Keep the recipe\?/.test(txt(c.kitFirstNowHTML().html)));
+  c.kitKeepIt("m3", "now"); ok("Keep it: one leaf, never asked again", w.writes.length === 1 && w.writes[0][1] === "kitchen/meals/m3/kept" && w.writes[0][2] === "yes" && !open().includes("m3"));
+  c.kitKeepIt("mmu0sa1y6_21", "now", "skip"); ok("✕ ends it too, and it isn't a no", !open().length && !c.kitNope("mmu0sa1y6_21")); }
+{ const w = start({ plan: { "2027-01-01": { mid: "m2" }, "2027-01-10": { mid: "m3" }, "2027-01-20": { mid: "m3", eaten: 1 } } }); ok("not the second time", !w.c.kitFirstOpen().length); }
+{ const w = start({ plan: { "2027-01-01": { mid: "m2" }, "2027-01-16": { mid: "m3" } } }); ok("not days later: it doesn't nag", !w.c.kitFirstOpen().length); }
+{ const w = start({ plan: { "2027-01-20": { mid: "m3" } } }); ok("not before it's eaten", !w.c.kitFirstOpen().length); }
+{ const w = start({ plan: { "2027-01-19": { mid: "m3", out: true }, "2027-01-18": { mid: "m3", skipped: 1 } } }); ok("not a night they skipped", !w.c.kitFirstOpen().some(x => x.iso === "2027-01-18")); }
+{ const w = start({ plan: { "2027-01-20": { b: { mid: "m3", eaten: 1 } } } }); ok("breakfast, lunch and snacks too", w.c.kitFirstOpen()[0].slot === "b"); }
+{ const m = box(); m.m3.ratings = { mom: "love" }; const w = start({ meals: m }); ok("not when Mom has already rated it", !w.c.kitFirstOpen().some(x => x.mid === "m3")); }
+ok("nothing for a kid", start({ mom: false }).c.kitFirstNowHTML().html === "");
+ok("in the We ate it window too, above the votes", /kitFirstEatHTML\(E\.iso,E\.mid\)[^\n]*\n\s*if\(E\.mid&&typeof kitRateChips/.test(SRC));
+
+console.log("2. don't use again, and why");
+{ const w = start(), c = w.c; c.kitDropIt("mmu0sa1y6_21", "now"); ok("one tap puts it on the list, by name; the recipe stays", w.writes.length === 1 && w.writes[0][1] === "kitchen/settings/planNo/potroast" && !!c.kitMeals.mmu0sa1y6_21);
+  ok("then one question: why", /Why not\?/.test(w.pop) && ["One ingredient", "Takes too long", "Costs too much", "Too spicy", "Kids won", "My own words", "Skip"].every(x => txt(w.pop).includes(x)));
+  c.kitNoDo("one"); ok("its own ingredients to tap, without salt", ["Roast", "Carrots", "Onion"].every(x => txt(w.pop).includes(x)) && !/>Salt</.test(w.pop)); c.kitNoDo("ing", 1); ok("leave it out, or just a little", /Leave it out/.test(w.pop) && /Just a little is fine/.test(w.pop));
+  c.kitNoDo("lv", "little"); ok("kept as a food they don't like, not as one they can't have", c.kitDislikes()[0].n === "Carrots" && c.kitDislikes()[0].lv === "little" && !c.kitSettings.avoid && !c.kitSettings.avoidOwn);
+  ok("still on the menu next week: it says so", /planned for Wed, Jan 27/.test(txt(w.pop))); c.kitNoDo("off"); ok("one tap takes that dinner off, and only that", !c.kitPlan["2027-01-27"] && !!c.kitPlan["2027-01-19"]);
+  ok("every write is one leaf or one day's dinner", w.writes.every(x => /^kitchen\/(settings\/(planNo|planNoWhy|dislike)\/\w+|plan\/\d{4}-\d\d-\d\d|meals\/\w+\/kept)$/.test(x[1])), w.writes); }
+{ const w = start(), c = w.c; c.kitDropIt("m3", "now"); c.kitNoDo("done"); ok("why can be skipped", c.kitNope("m3") && !(c.kitSettings.planNoWhy || {}).bakedziti && w.pop === ""); }
+{ const w = start(), c = w.c; c.kitDropIt("m3", "now"); w.els = { "kit-no-why": { value: "  too many pans ", focus() {} } }; c.kitNoDo("own"); c.kitNoDo("said"); ok("her own words are kept with it", c.kitNopeList()[0].why === "too many pans");
+  c.kitNoOpen(); ok("the list shows it with the why and a way back", /Baked ziti/.test(w.pop) && /too many pans/.test(w.pop) && /Bring back/.test(w.pop)); c.kitNoDo("back", 0); ok("Bring back clears both", !c.kitNope("m3") && !(c.kitSettings.planNoWhy || {}).bakedziti); }
+{ const w = start({ dry: true }), c = w.c; c.kitDropIt("m3", "now"); c.kitNoDo("why", "long"); c.kitDislikePut("onion", "no"); ok("a dry run writes nothing", !w.writes.length); }
+ok("a quiet link at the bottom of the Meal library", /Didn.?t work for us \(1\)/.test((() => { const w = start(), c = w.c; c.kitNopePut("m2", true); return c.kitNoLinkHTML(); })()) && SRC.indexOf("h+=kitNoLinkHTML()") > SRC.indexOf("const kitLibGrouped="));
+
+console.log("3. an allergy is never a dislike");
+{ const w = start({ settings: { avoid: { nuts: true, dairy: true } } }), c = w.c; ok("a food someone can't have can't be put here", c.kitDislikePut("Peanuts", "little") === "hard" && c.kitDislikePut("almond butter", "no") === "hard" && c.kitDislikePut("cheddar cheese", "little") === "hard" && !c.kitDislikes().length && JSON.stringify(c.kitSettings.avoid) === '{"nuts":true,"dairy":true}');
+  c.kitMeals.m2.ing = "1 lb beef\n1 cup shredded cheddar"; c.kitDropIt("m2", "now"); c.kitNoDo("one"); c.kitNoDo("ing", 1); ok("picked as the reason: it says the food is already out, with no \"a little\"", /already left out/.test(w.pop) && !/Just a little/.test(w.pop));
+  c.kitSettings.dislike = { cheddar: { n: "Cheddar", lv: "little" } }; ok("even if both lists held it, the food check still stops the dinner", c.kitAvoidOut(c.kitMeals.m2) === true); }
+{ const w = start(), c = w.c; ok("small means small", ["2 tablespoons parsley", "1 clove garlic", "½ teaspoon cumin", "2 cloves garlic, minced", "parsley for garnish"].every(x => c.kitSmallAmt(x)) && ["1/2 cup cilantro", "1 onion", "3 tbsp mayo", "1 1/2 cups corn", "1/4 cup onion", "8 oz mushrooms", "cilantro"].every(x => !c.kitSmallAmt(x))); }
+
+console.log("4. a recipe she already has");
+{ const w = start(), c = w.c; c.kitDislikePut("cilantro", "no"); const h = txt(c.kitDisCardHTML("m0")); ok("flagged with a swap, not deleted", /Has cilantro, which your family leaves out\./.test(h) && /Use parsley/.test(h) && !!c.kitMeals.m0); c.kitDisSwapDo("m0", "cilantro"); ok("one tap changes it in the recipe", /1\/2 cup parsley/.test(c.kitMeals.m0.ing) && c.kitDisCardHTML("m0") === ""); w.undo(); ok("with an undo", /cilantro/.test(c.kitMeals.m0.ing)); }
+{ const w = start({ settings: { avoidOwn: { parsley: "Parsley" } } }), c = w.c; c.kitDislikePut("cilantro", "no"); ok("never offers a swap someone can't have", c.kitDisSwap("Cilantro") === "" && !/parsley/i.test(c.kitDisCardHTML("m0"))); }
+
+console.log("5. nothing suggests them again");
+{ const w = start(), c = w.c; c.kitNopePut("m2", true); c.kitDislikePut("mushrooms", "no"); c.kitDislikePut("cilantro", "little"); const I = c.kitFillIdeas("2027-01-22", {}).map(x => x.id); ok("Fill my week skips a turned down dinner, a left out food, and too much of a little one", !I.includes("m2") && !I.includes("m1") && !I.includes("m0"), I);
+  ok("the library, the rotation builder, sides and favorites skip the list", (SRC.match(/\(typeof kitNopeOff==="function"\?kitNopeOff:x=>x\)\(/g) || []).length === 5); }
+const go = async (w, wk) => { const T = w.T; T.S = null; w.c.mplOpen(); T.S.old = null; T.S.A.weeks = wk || 6; T.S.A.fresh = "many"; await T.make(); return T.S.P; }, din = w => { const P = w.T.S.P, C = w.T.pool(P); return P.nights.filter(n => n.id && n.st === "meal").map(n => ({ n, c: C[n.id], r: w.T.recOf(n.id, P) })); };
+{ const w = world({ settings: { avoidNone: true } }), c = w.c; await go(w); let x = din(w)[3]; const nm = x.r.name, i = w.T.S.P.nights.indexOf(x.n); c.mplDo("swap", i); ok("swapping a dinner out asks nothing first, then offers both", w.T.S.out && w.T.S.out.name === nm && /Not this time/.test(w.T.html()) && /suggest it again/.test(w.T.html())); c.mplDo("outOk"); ok("Not this time: it can come back", !w.T.S.out && !c.kitNope(nm) && !!Object.values(w.T.pool(w.T.S.P)).find(q => q.name === nm));
+  x = din(w)[5]; const nm2 = x.r.name; c.mplDo("swap", w.T.S.P.nights.indexOf(x.n)); c.mplDo("outNo"); ok("Don't suggest it again: on the same list, with the same why", c.kitNope(nm2) && /Why not\?/.test(w.pop)); c.kitNoDo("why", "cost"); ok("the plan has none of it now, and no night opened up", !din(w).some(q => q.r.name === nm2) && !w.T.S.P.nights.some(n => n.st === "open") && c.kitSettings.planNoWhy[c.kitSlug(nm2)] === "Costs too much"); }
+{ const bad = []; let nights = 0; for (const f of ["onion", "garlic", "cheddar", "carrots", "sour cream", "cumin"]) for (const lv of ["no", "little"]) { const w = world({ settings: { avoidNone: true } }); w.c.kitDislikePut(f, lv); await go(w); const L = din(w), re = w.c.kitAvoidOwnRe(f); nights += L.length; const has = L.filter(x => re.test(x.r.name + "\n" + x.r.ing)); if (lv === "no" ? has.length : has.some((x, i) => x.r.ing.split("\n").some(l => re.test(l) && !w.c.kitSmallAmt(l)) || (i && (Date.parse(x.n.iso) - Date.parse(has[i - 1].n.iso)) / 864e5 < 7))) bad.push([f, lv, has.length]); }
+  ok(nights + " nights: left out never shows, \"a little\" is small and once a week at most", !bad.length, bad); }
+{ // ten answers from ten pretend families, plan against plan
+  const FAM = [["mushrooms", "long"], ["onion", "spicy"], ["bell pepper", "cost"], ["broccoli", "long"], ["black beans", "spicy"], ["cheddar", "kids"], ["potatoes", "cost"], ["ground turkey", "long"], ["salsa", "cost"], ["carrots", "spicy"]], HOT = /\b(jalape\S*|cayenne|chipotle|hot sauce|chili powder|curry|buffalo)\b/i; let said = 0, back = 0, b = 0, a = 0, sb = 0, sa = 0;
+  for (const [ing, why] of FAM) { const w = world({ settings: { avoidNone: true } }), c = w.c, re = c.kitAvoidOwnRe(ing); await go(w); const has = L => L.filter(x => re.test(x.r.ing)).length, hot = L => L.filter(x => HOT.test(x.r.ing)).length; b += has(din(w)); if (why === "spicy") sb += hot(din(w)); const noes = [];
+    for (let k = 0; k < 10; k++) { const L = din(w), x = L.find(y => re.test(y.r.ing)) || (why === "spicy" && L.find(y => HOT.test(y.r.ing))) || L[k * 3 % L.length]; c.mplDo("row", w.T.S.P.nights.indexOf(x.n)); c.mplDo("neverOn"); noes.push(x.r.name); const j = w.run("_kitNo").ings.findIndex(q => re.test(q)); if (j >= 0) { c.kitNoDo("one"); c.kitNoDo("ing", j); c.kitNoDo("lv", "no"); } else c.kitNoDo("why", why); }
+    await go(w); const L = din(w).map(x => x.r.name); said += noes.length; back += noes.filter(n => L.includes(n)).length; a += has(din(w)); if (why === "spicy") sa += hot(din(w)); }
+  ok(said + " dinners turned down by ten families: " + back + " came back. The food they named: " + b + " dinners before, " + a + " after. Spicy, where that was why: " + sb + " before, " + sa + " after", said === 100 && !back && b > 20 && !a && sa < sb / 3); }
+
+console.log("6. what Claude is told");
+{ const w = start({ doc: 0, key: "k", settings: { avoid: { nuts: true }, dislike: { onion: { n: "Onion", lv: "little" }, olives: { n: "Olives", lv: "no" } }, taste: { own: "We love soup in winter. Sam is allergic to eggs. Rue likes pasta. My husband has diabetes." } }, claude: () => "{}" }), c = w.c; c.kitMeals.m3.kept = "yes"; c.kitNopePut("m2", true); c.kitSettings.planNoWhy = { chili: "Takes too long" };
+  const t = c.kitTaste(); ok("keeps, whys and her own words, in one short note", /They keep making: Baked ziti\./.test(t) && /take too long/.test(t) && /We love soup in winter\./.test(t) && t.length <= 700, t); ok("no health, no children's names, nothing from the can't-have list", !/allerg|egg|diabet|Sam|Rue|nut/i.test(t), t);
+  await go(w, 2); const sent = JSON.parse(/\{"nights":\[.*$/s.exec(w.asks[0].text)[0]); ok("sent with the plan: never, just a little, and the note", sent.dislikes.includes("Chili") && sent.dislikes.includes("Olives") && sent.a_little.join() === "Onion" && sent.taste === t, sent.a_little); ok("the note adds little to what is sent", JSON.stringify(sent.taste).length < 760);
+  c.kitNoOpen(); ok("she can read it, and take a line out", /Your taste note/.test(w.pop) && /Take out/.test(w.pop) && /aren't sent/.test(w.pop)); c.kitNoDo("taste", "long"); ok("a line taken out is not sent", !/too long/.test(c.kitTaste())); }
+{ const cl = n => () => JSON.stringify({ nights: { 1: "a", 2: "b", 3: "c", 4: "d" }, new: [["a", "Olive chicken", "1 lb chicken\n1 cup olives"], ["b", "Beef and onion skillet", "1 lb ground beef\n2 onions"], ["c", "Easy chili bowls with beans", "1 lb beef\n2 cans kidney beans"], ["d", "Chicken noodle soup", "1 lb chicken\n8 oz egg noodles\n1 tablespoon onion"]].map(x => ({ key: x[0], name: x[1], ing: x[2].split("\n"), steps: ["Cook 20 minutes."], hands: 15, total: 30 })) });
+  const w = start({ doc: 0, key: "k", plan: {}, settings: { avoidNone: true, dislike: { onion: { n: "Onion", lv: "little" }, olives: { n: "Olives", lv: "no" } }, planNo: { chilibeans: "Chili and beans" } }, claude: cl() }); await go(w, 2); const L = din(w).map(x => x.r.name); ok("the app checks Claude's dinners itself: a left out food, too much of a little one, and a turned down dish under a new name are thrown out", !L.some(n => /Olive chicken|onion skillet|chili bowls/i.test(n)) && L.includes("Chicken noodle soup"), L); }
+
+console.log("7. housekeeping");
+{ const X = require("./test_fixtures/kitnope_out.js"), S2 = X.out(SRC); ok("the control chain can take it out", !/kitNope|KITNOPE|kitDis[A-Z]|kitTaste|kitFirst[A-Z]/.test(S2) && X.out(S2) === S2 && require("./test_fixtures/control_chain.js").files().indexOf("kitnope_out.js") >= 0); }
+{ const b = SRC.slice(SRC.indexOf("// KITNOPE_START"), SRC.indexOf("// KITNOPE_END")); ok("no write without the dry-run check", (b.match(/db\.ref|\.ref\(/g) || []).length === (b.match(/\bd\.ref\(|\bb\.ref\(/g) || []).length && !/[^p]db\.ref/.test(b)); }
+console.log("\n" + P_ + " passed, " + F_ + " failed"); process.exit(F_ ? 1 : 0);
+})();

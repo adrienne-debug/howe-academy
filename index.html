@@ -25506,6 +25506,7 @@ function renderMomsDay(el){
   try{ if(typeof mcNowHTML==="function"){ const _ck=mcNowHTML(); nowN+=_ck.n; h+=_ck.html; } }catch(e){}   // 🌅 EARNCHECK: a child's morning list is ready to look at
   try{ if(typeof mrNowHTML==="function"){ const _md=mrNowHTML(); nowN+=_md.n; h+=_md.html; } }catch(e){}   // 💊 MEDREMIND: a dose due now, with ✓ Taken
   try{ const _ro=grRanOutHTML(); if(_ro){ nowN++; h+=_ro; } }catch(e){}   // 🛒 ran out after a meal → on the list
+  try{ const _kn=kitFirstNowHTML(); nowN+=_kn.n; h+=_kn.html; }catch(e){}   // KITNOPE: a new recipe, made the first time → Keep it · Don't use again
   try{ const _kf=kitFlagNowHTML(); nowN+=_kf.n; h+=_kf.html; }catch(e){}   // KITFLAG: ⚠ a meal the kids rate low → ✓ Got it · Swap…
   try{ const _lr=lrNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // LESSONRES: 🧺 check out / order by — due within two days → ✓ Got it
   try{ if(typeof dcNowHTML==="function"){ const _dc=dcNowHTML(); nowN+=_dc.n; h+=_dc.html; } }catch(e){}   // 📺 DAYCARD: Today's card for a family block running today
@@ -25809,7 +25810,7 @@ function kitRotSdOf(p){   // capture: a day's sides as a list of names; the old 
 }
 // ✎ the editor on the calendar day sheet (beside the dinner row)
 function kitSideLibPick(){   // meals tagged "side" when any are; the whole library otherwise — A–Z by name
-  const all=Object.keys(kitMeals||{}).filter(k=>kitMeals[k]&&kitMeals[k].name);
+  const all=(typeof kitNopeOff==="function"?kitNopeOff:x=>x)(Object.keys(kitMeals||{})).filter(k=>kitMeals[k]&&kitMeals[k].name);
   const tagged=all.filter(k=>Array.isArray(kitMeals[k].tags)&&kitMeals[k].tags.includes("side"));
   return (tagged.length?tagged:all).sort((a,b)=>String(kitMeals[a].name).localeCompare(String(kitMeals[b].name)));
 }
@@ -26014,6 +26015,7 @@ function kitFillIdeas(iso,used){   // recipe ids for this night, best first
   const rots={}; try{ Object.values(kitRotAll()||{}).forEach(r=>(r&&r.weeks||[]).forEach(w=>(w||[]).forEach(d=>{ if(d&&d.d) rots[String(d.d).trim().toLowerCase()]=1; }))); }catch(e){}
   Object.keys(kitMeals||{}).forEach(id=>{ const m=kitMeals[id]; if(!m||!m.name||used[id]) return;
     if((m.tags||[]).some(t=>KIT_FILL_NOT.indexOf(t)>=0)||(typeof kitMealFlagged==="function"&&kitMealFlagged(id))) return;
+    if(typeof kitNope==="function"&&(kitNope(id)||(d=>d.no.length||d.much.length)(kitDisMeal(m)))) return;   // KITNOPE: on the Didn't work for us list, or holds a food they don't like
     if(typeof kitAvoidOut==="function"&&kitAvoidOut(m)) return;   // KITAVOID: never a food someone can't have
     const h=H[id]||{n:0,last:"",dow:[0,0,0,0,0,0,0],other:0}, inRot=!!rots[String(m.name).trim().toLowerCase()];
     if(!h.n&&!inRot&&h.other) return;   // only ever a breakfast, lunch or snack
@@ -28301,6 +28303,7 @@ function grEatDraw(){
     });
     h+='</div><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;font-weight:700;cursor:pointer"><input type="checkbox" '+(E.remember?'checked ':'')+'onchange="_grEat.remember=this.checked" style="width:17px;height:17px"> Remember this for next time</label>';
   } else h+='<div style="font-size:12.5px;color:#64748b;margin:6px 0">Nothing from the pantry to take out for this one.</div>';
+  if(E.mid&&typeof kitFirstEatHTML==="function") h+=kitFirstEatHTML(E.iso,E.mid);   // KITNOPE: keep it, or don't use again (first time only)
   if(E.mid&&typeof kitRateChips==="function") h+='<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560;margin:12px 0 5px">😋 How was it? <span style="text-transform:none;font-weight:600;color:#94a3b8">(optional)</span></div><div style="display:flex;gap:4px;flex-wrap:wrap" id="gr-eat-rate">'+kitRateChips('meal',E.mid)+'</div>';
   h+='<button onclick="grEatApply(false)" style="'+GR_BTN+'border:none;background:#3A7D44;color:#fff;margin-top:14px">'+(E.rows.some(r=>r.on)?'Take them out':'Mark eaten')+'</button>'
     +(E.rows.some(r=>r.on)?'<button onclick="grEatNone()" style="'+GR_BTN+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Nothing came out — just mark it eaten</button>':'')
@@ -30507,7 +30510,7 @@ function kitRotEditSave(){
   kitRotRender();
 }
 function kitRotEditHTML(ed){
-  const names=Object.keys(kitMeals).map(k=>String((kitMeals[k]||{}).name||"")).filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const names=(typeof kitNopeOff==="function"?kitNopeOff:x=>x)(Object.keys(kitMeals)).map(k=>String((kitMeals[k]||{}).name||"")).filter(Boolean).sort((a,b)=>a.localeCompare(b));
   let h='<datalist id="kit-rot-meal-names">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>';
   ed.weeks.forEach((wk,w)=>{
     h+='<div style="margin-top:8px"><b style="font-size:11px;color:#92400e">Wk '+(w+1)+'</b>';
@@ -30828,7 +30831,7 @@ function kitRotPickHTML(){
   const P=kitRotPick; if(!P) return '';
   const meta=kitRotTypeMeta(P.slot); const cur=kitRotPickCur(); const q=String(P.q||"").trim().toLowerCase();
   const where=P.kind==="b"?('week '+(P.w+1)+' · '+KIT_ROT_DAYS[P.i]):kitRotFmt(P.iso);
-  const mids=Object.keys(kitMeals).sort((a,b)=>String((kitMeals[a]||{}).name||"").localeCompare(String((kitMeals[b]||{}).name||"")));
+  const mids=(typeof kitNopeOff==="function"?kitNopeOff:x=>x)(Object.keys(kitMeals)).sort((a,b)=>String((kitMeals[a]||{}).name||"").localeCompare(String((kitMeals[b]||{}).name||"")));
   const tags=(typeof kitLabPickTags==="function")?kitLabPickTags(mids):KIT_TAGS.filter(t=>mids.some(k=>Array.isArray((kitMeals[k]||{}).tags)&&kitMeals[k].tags.includes(t[0])));   // KITLABELS: visible built-ins + the family's labels
   const btn='cursor:pointer;font-size:11px;font-weight:800;padding:4px 10px;border-radius:12px;background:#fff;';
   let h='<div style="padding:8px 10px;background:#fff;border:1.5px dashed #B45309;border-radius:9px;margin-top:6px">';
@@ -31463,7 +31466,7 @@ function kitFlagNowHTML(){
   let html='', n=0;
   const b='padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;';
   Object.keys(kitFlags).forEach(mid=>{
-    const rec=kitFlags[mid], m=kitMeals[mid]; if(!m||!rec||!rec.noted||rec.got||!kitMealFlagged(mid)) return;
+    const rec=kitFlags[mid], m=kitMeals[mid]; if(!m||!rec||!rec.noted||rec.got||!kitMealFlagged(mid)||(typeof kitNope==="function"&&kitNope(mid))) return;
     const a=kitFlagAvg(mid), rs=kitFlagRotSlot(mid), nd=rs?null:kitFlagNextDay(mid);
     n++;
     html+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fffbeb;border-left:3px solid #b45309;border-radius:8px;margin-bottom:6px">'
@@ -31547,6 +31550,140 @@ function kitNoMealOff(iso,slot){   // the way back, on the day sheet
   if(typeof mwToast==="function") mwToast("Back to a normal day"); _kitRefresh();
 }
 // NOMEAL_END
+
+// KITNOPE_START — keep it, or don't use it again (her asks 2026-12-27, 10:39 and 10:42 PM: "new recipes when made the first time should ask
+//   keep recipe or nope and dont use again and it stays in a didnt work for us and wont be pulled again area thats not super visable but found
+//   if needed" · "a certain ingredient that really shouldn't be used in recipes for yours, or very little of, that should also be part of the
+//   calculation"). The first time a new recipe is made: Keep it / Don't use again, in the We ate it window and as one line in Now, once,
+//   for three days at most; ✕ or no answer ends it. A dinner swapped out of a plan gets the same: Not this time / Don't suggest it again (10:44 PM:
+//   "if a recipe is denied in the beginning of the plan, that could also go in the list, and it could also say why"). Then one tap for why, or
+//   Skip: one ingredient (→ Leave it out / Just a little is fine), takes too long, costs too much, too spicy, kids won't eat it, her own words.
+//   The keeps, the noes and the whys make a short taste note for Claude (kitTaste): no health, no names. She reads it and changes it in the list:
+//   kitchen/settings/tasteOff/<line> = true takes one of the app's lines out, kitchen/settings/taste/own = her own words.
+//   ONE list of no's for the whole kitchen, by the recipe's name: kitchen/settings/planNo/<slug> = its name (the planner's "Never suggest"
+//   writes the same leaf), planNoWhy/<slug> = her short why. kitNope(id or name) is the one test: the planner, Fill my week, the rotation
+//   builder, favorites and the week's picker all skip those; the recipe itself is never deleted, and one tap brings it back.
+//   kitchen/meals/<id>/kept = "yes" | "skip" = asked already.
+//   Foods they don't like: kitchen/settings/dislike/<slug> = {n, lv:"no"|"little"}. This is NOT KITAVOID (what someone can't have): it never
+//   takes a food off that list or stands in for it, and a food on that list can't be put here at all. Small = up to 2 tablespoons.
+//   Every write is one leaf. ?dryrun=1 writes nothing.
+let _kitNo=null;   // the open window: {mid, name, step:"why"|"ing"|"how"|"done"|"list", ing, said, from}
+function kitNopeKey(x){ const m=kitMeals[x]; return kitSlug(m?m.name:x); }
+function kitNope(x){ const o=(typeof kitSettings!=="undefined"&&kitSettings&&kitSettings.planNo)||{}, k=kitNopeKey(x); return !!(k&&o[k]); }
+function kitNopeOff(ids){ return (ids||[]).filter(id=>!kitNope(id)); }
+function kitNopeList(){ const S=(typeof kitSettings!=="undefined"&&kitSettings)||{}, o=S.planNo||{}, w=S.planNoWhy||{}; return Object.keys(o).filter(k=>o[k]).map(k=>({k:k,n:String(o[k]),why:String(w[k]||""),mid:Object.keys(kitMeals||{}).find(id=>kitMeals[id]&&kitSlug(kitMeals[id].name)===k)||""})).sort((a,b)=>a.n.localeCompare(b.n)); }
+function kitNopeDb(){ return (typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()))?db:null; }
+function kitNopeSet(path,v){   // one leaf under kitchen/settings: "planNo/<slug>", "dislike/<slug>"
+  const [a,b]=path.split("/"), o=Object.assign({},kitSettings[a]); if(v==null) delete o[b]; else o[b]=v; kitSettings[a]=o;
+  try{ HA_LS.setItem("ha_kit_settings",JSON.stringify(kitSettings)); }catch(e){} const d=kitNopeDb(); if(d) d.ref("kitchen/settings/"+path).set(v==null?null:v);
+}
+function kitNopePut(name,on){ const k=kitNopeKey(name), m=kitMeals[name]; if(!k) return; kitNopeSet("planNo/"+k,on?String(m?m.name:name).slice(0,60):null); if(!on&&(kitSettings.planNoWhy||{})[k]) kitNopeSet("planNoWhy/"+k,null); }
+function kitKept(mid,v){ const m=kitMeals[mid]; if(!m) return; m.kept=v; try{ kitMealsLSSave(); }catch(e){} const d=kitNopeDb(); if(d) d.ref("kitchen/meals/"+mid+"/kept").set(v); }
+// When the recipe went in the box: its own stamp, or the time its id was made from. 0 = can't tell
+function kitMealBorn(mid,m){ if(m&&+m.ts>1.6e12) return +m.ts; const q=/^m([0-9a-z]{8})(?![0-9a-z]{3})/.exec(String(mid)), t=q?parseInt(q[1],36):0; return t>1.6e12&&t<=Date.now()+864e5?t:0; }
+// Pure of side effects: a recipe being made for the first time on this day, that nobody has been asked about
+function kitFirstTime(iso,mid){
+  const m=kitMeals[mid]; if(!m||!m.name||m.kept||kitNope(mid)||/^Snacks: /.test(m.name)||/_i\d+$/.test(mid)) return false;   // _i = brought in from her own recipe app
+  if(["love","like"].indexOf((m.ratings||{}).mom)>=0) return false;   // she has said already
+  const has=(p,x)=>!!p&&(p.mid===x&&!p.skipped||["b","l","s"].some(s=>p[s]&&p[s].mid===x)), days=Object.keys(kitPlan||{}).filter(d=>d<iso);
+  if(days.some(d=>has(kitPlan[d],mid))) return false; if(m.src==="plan") return true;
+  const born=kitMealBorn(mid,m); return !!born&&Date.now()-born<180*864e5&&days.some(d=>d<=kitIsoPlus(iso,-14));   // the app has watched long enough to know
+}
+function kitFirstOpen(){   // what to ask about now: made today and marked eaten, or on the menu one or two days ago → [{iso,mid,slot}]
+  const t=_todayStr(), out=[], seen={}; for(let i=0;i<3;i++){ const iso=kitIsoPlus(t,-i), p=kitPlan[iso]; if(!p) continue;
+    ["d","l","b","s"].forEach(s=>{ const v=s==="d"?p:p[s]; if(!v||!v.mid||seen[v.mid]||v.skipped||v.out===true||(s==="d"&&p.skipped)||(i===0&&!v.eaten)||!kitFirstTime(iso,v.mid)) return; seen[v.mid]=1; out.push({iso:iso,mid:v.mid,slot:s}); }); }
+  return out;
+}
+const KIT_NO_B="min-height:40px;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:'DM Sans',sans-serif;";
+function kitFirstBtns(mid,from){ return '<button onclick="kitKeepIt(\''+mid+'\',\''+from+'\')" style="'+KIT_NO_B+'border:none;background:#3A7D44;color:#fff">Keep it</button><button onclick="kitDropIt(\''+mid+'\',\''+from+'\')" style="'+KIT_NO_B+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Don\'t use again</button>'; }
+function kitFirstNowHTML(){   // one line in Now, one recipe at a time
+  if(!kitEatGate()) return {html:"",n:0}; const x=kitFirstOpen()[0]; if(!x) return {html:"",n:0}; const m=kitMeals[x.mid];
+  return {n:1,html:'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#f0fdf4;border-left:3px solid #3A7D44;border-radius:8px;margin-bottom:6px"><span style="flex:1 1 170px;font-size:13px">You made <b>'+esc((m.emoji?m.emoji+' ':'')+m.name)+'</b> for the first time. Keep the recipe?</span>'+kitFirstBtns(x.mid,"now")+'<button onclick="kitKeepIt(\''+x.mid+'\',\'now\',\'skip\')" aria-label="Don\'t ask" style="border:none;background:none;color:#64748b;font-size:15px;min-width:40px;min-height:40px;cursor:pointer">✕</button></div>'};
+}
+function kitFirstEatHTML(iso,mid){ if(!mid||!kitFirstTime(iso,mid)) return ""; return '<div style="background:#f0fdf4;border-radius:11px;padding:10px 12px;margin:12px 0 4px"><div style="font-size:13px;font-weight:800;margin-bottom:7px">First time making this. Keep the recipe?</div><div style="display:flex;gap:7px;flex-wrap:wrap">'+kitFirstBtns(mid,"eat")+'</div></div>'; }
+function kitKeepIt(mid,from,v){ if(!kitEatGate()) return; kitKept(mid,v||"yes"); if(from==="eat"&&typeof _grEat!=="undefined"&&_grEat) grEatDraw(); else _kitRefresh(); if(!v&&typeof mwToast==="function") mwToast("Kept. It can come up again"); }
+function kitDropIt(mid,from){
+  if(!kitEatGate()||!kitMeals[mid]) return; const E=typeof _grEat!=="undefined"&&_grEat; if(from==="eat"&&E&&E.mid===mid){ E.rows.forEach(r=>{ r.on=r.on&&true; }); grEatApply(true); if(typeof grEatBarClose==="function") grEatBarClose(); }   // she said how it went, so the meal is eaten, as ticked
+  kitNopePut(mid,true); _kitRefresh(); kitNoAsk(kitMeals[mid],mid);
+}
+function kitNoAsk(rec,mid,then){ _kitNo={mid:mid||"",name:String(rec.name),ings:kitNoIngs(rec),step:"why",then:then||null}; kitNoDraw(); }   // then() = the planner redraws itself
+// The recipe's own ingredients, plain names, without what nobody blames
+const KIT_NO_WHY=[["long","Takes too long"],["cost","Costs too much"],["spicy","Too spicy"],["kids","Kids won't eat it"]];
+function kitNoIngs(rec){ const out=[], seen={}; String((rec||{}).ing||"").split("\n").forEach(l=>{ let n=""; try{ n=String((typeof grIngParse==="function"?(grIngParse(l)||{}).name:"")||""); }catch(e){} n=(n||l).replace(/\(.*?\)/g," ").split(",")[0].replace(/^[\d\s\/.½¼¾⅓⅔-]+/,"").replace(/^(cups?|tablespoons?|tbsp|teaspoons?|tsp|pounds?|lbs?|ounces?|oz|cans?|jars?|bags?|packs?|packages?|cloves?|bunch(es)?|heads?|balls?|pinch(es)?)\b\.?\s*(of )?/i,"").replace(/\b(fresh|frozen|shredded|chopped|diced|sliced|minced|large|small|medium|cooked|drained|dried|ground(?= (cumin|cinnamon|ginger|coriander|pepper)))\b/gi," ").replace(/\s+/g," ").trim();
+  const k=kitSlug(n); if(!n||n.length>32||seen[k]||/^(water|salt|salt and pepper|pepper|black pepper|oil|olive oil|vegetable oil|cooking oil)$/i.test(n)) return; seen[k]=1; out.push(n.charAt(0).toUpperCase()+n.slice(1)); }); return out.slice(0,16); }
+// ── foods the family doesn't like ──
+function kitDislikes(lv){ const o=(typeof kitSettings!=="undefined"&&kitSettings&&kitSettings.dislike)||{}; return Object.keys(o).filter(k=>o[k]&&o[k].n&&(!lv||o[k].lv===lv)).map(k=>({k:k,n:String(o[k].n),lv:o[k].lv==="little"?"little":"no"})).sort((a,b)=>a.n.localeCompare(b.n)); }
+function kitDislikeHard(name){   // is it a food someone can't have? Then it belongs to that list only → that food's name, or ""
+  const L=typeof kitAvoidList==="function"?kitAvoidList().map(x=>({k:x.k,n:x.n})):[]; if(!L.length) return ""; const r=kitAvoidText("1 "+String(name),L), x=r.no[0]||r.ask[0]; return x?x.n:"";
+}
+function kitDislikePut(name,lv){ const n=String(name||"").replace(/[^\p{L}0-9' &-]+/gu," ").replace(/\s+/g," ").trim().slice(0,40), k=kitSlug(n); if(!k) return ""; if(lv&&kitDislikeHard(n)) return "hard"; kitNopeSet("dislike/"+k,lv?{n:n.charAt(0).toUpperCase()+n.slice(1),lv:lv==="little"?"little":"no"}:null); return "ok"; }
+function kitSmallAmt(line){   // up to 2 tablespoons, or a pinch, a clove, a garnish
+  const s=String(line||"").toLowerCase().replace(/½/g," 1/2").replace(/¼/g," 1/4").replace(/¾/g," 3/4").replace(/⅓/g," 1/3").replace(/⅔/g," 2/3"); if(/\b(pinch|dash|sprinkle|to taste|for garnish|for topping|optional)\b/.test(s)) return true;
+  const m=/(\d+(?:\.\d+)?)?\s*(?:(\d+)\/(\d+))?\s*(tablespoons?|tbsps?|tbs|teaspoons?|tsps?|cloves?|cups?)\b/.exec(s); if(!m||(!m[1]&&!m[2])) return false; const n=(+m[1]||0)+(m[2]?+m[2]/+m[3]:0), u=m[4];
+  return /^t(ea|sp)/.test(u)?n<=6:(/^t/.test(u)?n<=2:(/^cl/.test(u)?n<=2:n<=0.125)); }
+// Pure: what a recipe holds that they don't like → {no:[names], much:[names], little:[names]}. steps = read the steps too (a recipe Claude wrote)
+function kitDisMeal(m,steps){ const out={no:[],much:[],little:[]}, D=kitDislikes(); if(!D.length||!m) return out; const L=String(m.ing||"").split("\n").filter(x=>x.trim()), nm=String(m.name||""), st=steps?String(m.steps||""):"";
+  D.forEach(d=>{ const re=kitAvoidOwnRe(d.n); if(!re) return; const hit=L.filter(l=>re.test(l)), said=re.test(nm); if(!hit.length&&!said&&!re.test(st)) return; if(d.lv==="no") out.no.push(d.n); else if(said||hit.some(l=>!kitSmallAmt(l))||!hit.length) out.much.push(d.n); else out.little.push(d.n); }); return out; }
+const KIT_DIS_SWAP=[[/cilantro|coriander lea/,"Parsley"],[/mushroom/,"Zucchini"],[/onion|shallot|leek/,"Onion powder"],[/olive(?! oil)/,"Capers"],[/bell pepper|green pepper|red pepper/,"Carrots"],[/tomato/,"Roasted red peppers"],[/zucchini|squash/,"Carrots"],[/spinach|kale/,"Romaine"],[/celery/,"Carrots"],[/jalape|chil(e|i) pepper|hot sauce/,"Mild salsa"],[/black bean|kidney bean|pinto/,"White beans"],[/broccoli/,"Green beans"],[/cauliflower/,"Potatoes"],[/pork/,"Chicken"],[/beef/,"Ground turkey"],[/sweet potato/,"Potatoes"],[/eggplant/,"Zucchini"],[/peas/,"Corn"]];
+function kitDisSwap(n){ const s=String(n).toLowerCase(), L=typeof kitAvoidList==="function"?kitAvoidList():[]; for(const x of KIT_DIS_SWAP){ if(!x[0].test(s)) continue; const to=x[1]; if(L.length&&(r=>r.no.length||r.ask.length)(kitAvoidText("1 "+to,L.map(y=>({k:y.k,n:y.n}))))) return ""; if(kitDislikes().some(d=>{ const re=kitAvoidOwnRe(d.n); return re&&re.test(to); })) return ""; return to; } return ""; }
+function kitDisCardHTML(mid){   // on the recipe: it holds something they leave out. Said, never deleted
+  const m=kitMeals[mid]; let h=""; if(!m) return h; const r=kitDisMeal(m), can=kitEatGate();
+  r.no.forEach((n,i)=>{ const to=kitDisSwap(n); h+='<div style="background:#faf5ff;border-radius:10px;padding:9px 11px;margin-bottom:9px;font-size:12.5px"><b>Has '+esc(n.toLowerCase())+', which your family leaves out.</b> New plans skip this recipe. '+(to?'Use '+esc(to.toLowerCase())+' in its place, or leave it out.':'Leave it out, or use something you like.')+(can&&to?'<div style="margin-top:7px"><button onclick="kitDisSwapDo(\''+mid+'\',\''+esc(kitSlug(n))+'\')" style="'+KIT_NO_B+'border:1.5px solid #6B4C93;background:#fff;color:#6B4C93">Change it to '+esc(to.toLowerCase())+'</button></div>':'')+'</div>'; });
+  if(kitNope(mid)) h+='<div style="background:#f8f7f4;border-radius:10px;padding:9px 11px;margin-bottom:9px;font-size:12.5px"><b>On your Didn\'t work for us list.</b> Nothing suggests it.'+(can?'<div style="margin-top:7px"><button onclick="kitNoBack(\''+kitNopeKey(mid)+'\')" style="'+KIT_NO_B+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Bring it back</button></div>':'')+'</div>'; return h; }
+function kitDisSwapDo(mid,k){ const m=kitMeals[mid], d=kitDislikes().find(x=>x.k===k); if(!kitEatGate()||!m||!d) return; const to=kitDisSwap(d.n), re=kitAvoidOwnRe(d.n); if(!to||!re) return; const was={ing:m.ing||"",steps:m.steps||""}, put=v=>{ const up={}; ["ing","steps"].forEach(f=>{ if(String(m[f]||"")!==v[f]){ m[f]=v[f]; up[f]=v[f]; } }); try{ kitMealsLSSave(); }catch(e){} const b=kitNopeDb(); if(b&&Object.keys(up).length) b.ref("kitchen/meals/"+mid).update(up); _kitRefresh(); }, g=new RegExp(re.source,"gi");
+  put({ing:was.ing.replace(g,to.toLowerCase()),steps:was.steps.replace(g,to.toLowerCase())}); if(typeof toastUndo==="function") toastUndo("Changed to "+to.toLowerCase()+" in this recipe",()=>put(was)); }
+// ── the window ──
+function kitNoDraw(){ const N=_kitNo; if(!N) return; const T=t=>'<div style="font-weight:800;font-size:16px;line-height:1.3">'+t+'</div>', P=t=>'<div style="font-size:12.5px;color:#64748b;margin:4px 0 10px;line-height:1.45">'+t+'</div>', chip=(on,l,c)=>'<button aria-pressed="'+!!on+'" onclick="'+c+'" style="min-height:40px;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:1.5px solid '+(on?'#6B4C93;background:#6B4C93;color:#fff':'#ddd6fe;background:#fff;color:#4c1d95')+'">'+l+'</button>', wrap=h=>'<div style="display:flex;gap:7px;flex-wrap:wrap">'+h+'</div>', big=(l,c,g)=>'<button onclick="'+c+'" style="'+GR_BTN+(g?'border:none;background:#3A7D44;color:#fff':'border:1.5px solid #cbd5e1;background:#fff;color:#334155')+'">'+l+'</button>'; let h="";
+  if(N.step==="why") h=T('Why not?')+P(esc(N.name)+' won\'t be suggested again. One tap tells new plans why.')+wrap((N.ings.length?chip(false,"One ingredient","kitNoDo('one')"):"")+KIT_NO_WHY.map(x=>chip(false,x[1].replace("'","&#39;"),"kitNoDo('why','"+x[0]+"')")).join("")+chip(N.own,"My own words","kitNoDo('own')"))+(N.own?'<input id="kit-no-why" maxlength="80" placeholder="Like: too many pans" style="width:100%;box-sizing:border-box;margin-top:10px;padding:11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:\'DM Sans\',sans-serif">'+big("Done","kitNoDo('said')",1):"")+big("Skip","kitNoDo('done')");
+  else if(N.step==="ing"){ h=T('Which ingredient?')+P('New plans will know what to do with it.')+wrap(N.ings.map((n,i)=>chip(false,esc(n),"kitNoDo('ing',"+i+")")).join(""))+big("Back","kitNoDo('back0')"); }
+  else if(N.step==="how"){ const hard=kitDislikeHard(N.ing), n=esc(N.ing); h=hard?T(n+' is already left out')+P('It\'s on your list of foods someone can\'t have ('+esc(hard.toLowerCase())+'), so it stays out of every plan.')+big("Done","kitNoDo('done')",1):T('What should new plans do with '+n.toLowerCase()+'?')+P('This is for a food you don\'t like. For an allergy, use Foods to leave out in the meal planner.')+big("Leave it out","kitNoDo('lv','no')",1)+big("Just a little is fine","kitNoDo('lv','little')")+big("Skip","kitNoDo('done')"); }
+  else if(N.step==="done"){ h=T('Still on your menu')+P(esc(N.name)+' is planned for '+esc(kitNoOn(N.mid).map(kitFlagFmt).join(" and "))+'.')+big("Take it off","kitNoDo('off')",1)+big("Leave it there","kitNoDo('close')"); }
+  else { const L=kitNopeList(), D=kitDislikes(), hard=N.msg||""; h=T('What you like and don\'t')+'<div style="font-weight:800;font-size:15px;margin:14px 0 2px">Foods you don\'t like</div>'+kitDisEditHTML("kitNoDo")+'<div style="font-weight:800;font-size:15px;margin:18px 0 2px">Didn\'t work for us</div>'+P('Nothing here is suggested or planned again.')+(L.length?L.map((x,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eef2f0"><span style="flex:1;min-width:0;font-size:13.5px;font-weight:700">'+(x.mid?'<span onclick="kitNoDo(\'open\','+i+')" style="cursor:pointer;text-decoration:underline;text-decoration-color:#cbd5e1">'+esc(x.n)+'</span>':esc(x.n))+(x.why?'<br><span style="font-size:12px;font-weight:500;color:#64748b">'+esc(x.why)+'</span>':'')+'</span><button onclick="kitNoDo(\'back\','+i+')" style="'+KIT_NO_B+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">Bring back</button></div>').join(""):'<div style="font-size:13px;color:#64748b">Nothing yet.</div>')
+    +kitTasteHTML()+big("Done","kitNoDo('close')",1); }
+  grPop('<div data-kitno="'+N.step+'"></div>'+h); }
+// the same few lines in the planner and in the list: each food, how much is okay, and a place to add one
+function kitDisEditHTML(fn){ const D=kitDislikes(), c=(on,l,a)=>'<button aria-pressed="'+!!on+'" onclick="'+a+'" style="min-height:40px;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif;border:1.5px solid '+(on?'#6B4C93;background:#6B4C93;color:#fff':'#ddd6fe;background:#fff;color:#4c1d95')+'">'+l+'</button>';
+  return '<div style="font-size:12.5px;color:#64748b;margin-bottom:6px;line-height:1.45">Not for allergies. A little means 2 tablespoons or less, once a week at most.</div>'+D.map(d=>'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0"><span style="flex:1 1 90px;font-size:14px;font-weight:700">'+esc(d.n)+'</span>'+c(d.lv==="no","Leave out",fn+"('dis','no|"+d.k+"')")+c(d.lv==="little","A little",fn+"('dis','little|"+d.k+"')")+'<button aria-label="Take '+esc(d.n)+' off" onclick="'+fn+"('dis','|"+d.k+"')"+'" style="border:none;background:none;color:#64748b;font-size:15px;min-width:40px;min-height:40px;cursor:pointer">✕</button></div>').join("")
+    +(_kitDisMsg?'<div role="alert" style="font-size:12.5px;color:#92400e;background:#fff7ed;border-radius:9px;padding:8px 10px;margin:4px 0">'+esc(_kitDisMsg)+'</div>':'')+'<div style="display:flex;gap:7px;margin-top:4px"><input id="kit-dis-in" maxlength="40" placeholder="Add a food" onkeydown="if(event.key===\'Enter\')'+fn+'(\'disAdd\')" style="flex:1;min-width:0;padding:10px 11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:\'DM Sans\',sans-serif"><button onclick="'+fn+'(\'disAdd\')" style="'+KIT_NO_B+'border:none;background:#6B4C93;color:#fff">Add</button></div>'; }
+let _kitDisMsg="";
+function kitDisDo(a,b){ _kitDisMsg=""; if(a==="disAdd"){ const el=document.getElementById("kit-dis-in"), n=String(b||(el&&el.value)||"").trim(); if(!n) return; if(kitDislikePut(n,"no")==="hard") _kitDisMsg=n+" is on your list of foods someone can't have, so it's left out already."; return; } const [lv,k]=String(b).split("|"), d=kitDislikes().find(x=>x.k===k); if(!d) return; if(!lv) kitNopeSet("dislike/"+k,null); else if(kitDislikePut(d.n,lv)==="hard") _kitDisMsg=d.n+" is on your list of foods someone can't have, so it stays out."; }
+function kitNoOn(mid){ const t=_todayStr(); return mid?Object.keys(kitPlan).filter(d=>d>t&&kitPlan[d]&&kitPlan[d].mid===mid&&!kitPlan[d].eaten).sort():[]; }
+function kitNoSay(v){ const k=kitSlug(_kitNo.name), t=String(v||"").replace(/\s+/g," ").trim().slice(0,80); if(t) kitNopeSet("planNoWhy/"+k,t); }
+function kitNoEnd(){ const N=_kitNo; if(!N.then&&kitNoOn(N.mid).length){ N.step="done"; return kitNoDraw(); } _kitNo=null; grPopClose(); if(N.then) return N.then(N.said||""); if(typeof mwToast==="function") mwToast((N.said?N.said+" ":"")+"It's on your Didn't work for us list, at the bottom of your Meal library"); _kitRefresh(); }
+function kitNoDo(a,b){ const N=_kitNo; if(!N||!kitEatGate()) return;
+  if(a==="one") N.step="ing"; else if(a==="back0") N.step="why"; else if(a==="own"){ N.own=1; kitNoDraw(); const el=document.getElementById("kit-no-why"); if(el&&el.focus) el.focus(); return; }
+  else if(a==="why"){ kitNoSay((KIT_NO_WHY.find(x=>x[0]===b)||[])[1]); return kitNoEnd(); }
+  else if(a==="said"){ const el=document.getElementById("kit-no-why"); kitNoSay(el&&el.value); return kitNoEnd(); }
+  else if(a==="ing"){ N.ing=(N.ings||[])[b]; if(N.ing) N.step="how"; }
+  else if(a==="lv"){ if(kitDislikePut(N.ing,b)==="ok") N.said=b==="no"?N.ing+" stays out of new plans.":"New plans use only a little "+N.ing.toLowerCase()+", and not often."; kitNoSay(N.ing); return kitNoEnd(); }
+  else if(a==="done") return kitNoEnd();
+  else if(a==="off"){ const t=_todayStr(); Object.keys(kitPlan).filter(d=>d>t&&kitPlan[d]&&kitPlan[d].mid===N.mid&&!kitPlan[d].eaten).forEach(d=>kitDelDinOff(d)); try{ HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan)); }catch(e){} _kitRefresh(); _kitNo=null; return grPopClose(); }
+  else if(a==="back"){ const x=kitNopeList()[b]; if(x) kitNopePut(x.n,false); _kitRefresh(); }
+  else if(a==="open"){ const x=kitNopeList()[b]; if(x&&x.mid){ _kitNo=null; grPopClose(); return kitOpenRecipe(x.mid); } }
+  else if(a==="dis"||a==="disAdd") kitDisDo(a,b);
+  else if(a==="taste"){ kitNopeSet("tasteOff/"+b,(kitSettings.tasteOff||{})[b]?null:true); } else if(a==="tasteOwn"){ const el=document.getElementById("kit-taste-own"), v=String((el&&el.value)||"").replace(/\s+/g," ").trim().slice(0,240); kitNopeSet("taste/own",v||null); _kitDisMsg=""; N.kept=1; }
+  else { const f=N.then; _kitNo=null; grPopClose(); if(f) f(""); return; }
+  kitNoDraw(); }
+function kitNoOpen(then){ _kitDisMsg=""; _kitNo={step:"list",then:typeof then==="function"?then:null}; kitNoDraw(); }
+// ── the taste note ── what they keep, and why they turn things down. Built here from her own answers, never from KITAVOID
+const KIT_TASTE_HEALTH=/\b(allerg\w*|celiac|coeliac|intoleran\w*|epi ?pen|anaphyla\w*|diabet\w*|insulin|blood (sugar|pressure)|cholesterol|pregnan\w*|cancer|chemo|autis\w*|adhd|arfid|anorexi\w*|bulimi\w*|disorder|disease|doctor|dietitian|medic\w*|meds|pills?|sick|reflux|gerd|ibs|crohn\w*|colitis|kidney|heart|thyroid|asthma|eczema|weight|diet|calories|carbs?|keto|therapy|diagnos\w*|syndrome|condition)\b/i;
+function kitTasteClean(t){   // her own words, before they go to Claude: no sentence about health, and no names
+  let s=String(t||"").split(/(?<=[.!?;])\s+|\n+/).filter(x=>x.trim()&&!KIT_TASTE_HEALTH.test(x)).join(" "); const names=[]; try{ ROSTER_DEF.forEach(k=>{ if(k&&k.name) names.push(k.name); if(k&&k.id) names.push(k.id); }); }catch(e){} try{ ROSTER.forEach(k=>names.push(typeof k==="string"?k:(k.name||k.id))); }catch(e){}
+  Array.from(new Set(names.filter(n=>n&&String(n).length>1))).forEach(n=>{ s=s.replace(new RegExp("\\b"+String(n).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi"),"one child"); }); return s.replace(/\s+/g," ").trim(); }
+function kitTasteN(){ const w=((typeof kitSettings!=="undefined"&&kitSettings)||{}).planNoWhy||{}, o=kitSettings.planNo||{}, n={long:0,cost:0,spicy:0,kids:0}; Object.keys(w).forEach(k=>{ if(!o[k]) return; const x=KIT_NO_WHY.find(y=>y[1]===w[k]); if(x&&!(kitSettings.tasteOff||{})[x[0]]) n[x[0]]++; }); return n; }   // how often each reason was given
+function kitTasteLines(){   // [{k, t}] — every line the app can say, the taken-out ones too
+  const off=kitSettings.tasteOff, out=[], keep=[]; kitSettings.tasteOff=null; const n=kitTasteN(); kitSettings.tasteOff=off; if(!kitSettings.tasteOff) delete kitSettings.tasteOff;
+  Object.keys(kitMeals||{}).forEach(id=>{ const m=kitMeals[id]; if(!m||!m.name||kitNope(id)||/^Snacks: /.test(m.name)) return; const v=Object.values(m.ratings||{}).reduce((a,x)=>a+({love:2,like:1,no:-3}[x]||0),0)+(m.kept==="yes"?2:0); if(v>=2) keep.push([v,String(m.name)]); }); keep.sort((a,b)=>b[0]-a[0]||a[1].localeCompare(b[1]));
+  if(keep.length) out.push({k:"keep",t:"They keep making: "+keep.slice(0,10).map(x=>x[1]).join(", ")+"."});
+  if(n.long) out.push({k:"long",t:"They turn down recipes that take too long. Keep the hands-on time short."}); if(n.cost) out.push({k:"cost",t:"They turn down recipes that cost too much. Use low-cost ingredients."}); if(n.spicy) out.push({k:"spicy",t:"They turn down spicy food. Keep it mild."}); if(n.kids) out.push({k:"kids",t:"Kids turned some down. Keep it simple and familiar."});
+  const w=kitSettings.planNoWhy||{}, own=Object.keys(w).filter(k=>(kitSettings.planNo||{})[k]&&!KIT_NO_WHY.some(x=>x[1]===w[k])&&!kitDislikes().some(d=>kitSlug(d.n)===kitSlug(w[k]))).map(k=>kitTasteClean(w[k])).filter(Boolean).slice(-5); if(own.length) out.push({k:"own",t:"Also said about dinners they turned down: "+own.join("; ")+"."}); return out; }
+function kitTaste(){ const off=kitSettings.tasteOff||{}, own=kitTasteClean((kitSettings.taste||{}).own); return kitTasteLines().filter(x=>!off[x.k]).map(x=>x.t).concat(own?[own]:[]).join(" ").slice(0,700); }
+function kitTasteHTML(){ const L=kitTasteLines(), off=kitSettings.tasteOff||{}, own=String((kitSettings.taste||{}).own||""), cut=own&&kitTasteClean(own)!==own; return '<div style="font-weight:800;font-size:15px;margin:18px 0 2px">Your taste note</div><div style="font-size:12.5px;color:#64748b;margin-bottom:6px;line-height:1.45">What Claude reads before it writes a new recipe for you. No names, and nothing about health.</div>'
+  +L.map(x=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef2f0"><span style="flex:1;font-size:13px;line-height:1.4'+(off[x.k]?';color:#94a3b8;text-decoration:line-through':'')+'">'+esc(x.t)+'</span><button onclick="kitNoDo(\'taste\',\''+x.k+'\')" style="'+KIT_NO_B+'border:1.5px solid #cbd5e1;background:#fff;color:#334155">'+(off[x.k]?"Put back":"Take out")+'</button></div>').join("")
+  +'<textarea id="kit-taste-own" maxlength="240" rows="2" onchange="kitNoDo(\'tasteOwn\')" placeholder="Add your own, like: we love soup in winter" style="width:100%;box-sizing:border-box;margin-top:8px;padding:10px 11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:\'DM Sans\',sans-serif">'+esc(own)+'</textarea>'+(cut?'<div style="font-size:12.5px;color:#92400e;background:#fff7ed;border-radius:9px;padding:8px 10px;margin-top:4px">Names and anything about health stay here and aren\'t sent. For an allergy, use Foods to leave out.</div>':''); }
+function kitNoBack(k){ if(!kitEatGate()) return; const x=kitNopeList().find(y=>y.k===k); if(!x) return; kitNopePut(x.n,false); if(x.mid) kitKept(x.mid,"yes"); _kitRefresh(); }
+function kitNoLinkHTML(){ if(!kitEatGate()) return ""; const n=kitNopeList().length; return '<button onclick="kitNoOpen()" style="border:none;background:none;color:#64748b;font-size:12px;font-weight:600;text-decoration:underline;min-height:40px;padding:8px 2px;cursor:pointer;font-family:\'DM Sans\',sans-serif">Didn\'t work for us'+(n?' ('+n+')':'')+'</button>'; }
+// KITNOPE_END
 
 function kitEditorHTML(){
   const d=kitEditDraft||{};
@@ -32245,7 +32382,7 @@ function kitFavWeeks(ids,nWeeks,nameOf){
   for(let w=0;w<nWeeks;w++){ const wk=[]; for(let d=0;d<7;d++){ let id=ids[k%ids.length]; if(ids.length>1&&id===prev){ k++; id=ids[k%ids.length]; } k++; prev=id; wk.push({d:nameOf(id),b:"",l:"",s:""}); } weeks.push(wk); }
   return weeks; }
 function kitRotFromFavorites(){
-  const ids=kitFavRank(kitMeals);
+  const ids=(typeof kitNopeOff==="function"?kitNopeOff:x=>x)(kitFavRank(kitMeals));
   if(ids.length<3){ if(typeof mwToast==='function') mwToast('Rate at least 3 meals 😍 or 🙂 first — tap the faces on each recipe'); return; }
   const weeks=kitFavWeeks(ids,4,id=>String((kitMeals[id]||{}).name||""));
   kitRotEnsure();
@@ -32386,6 +32523,7 @@ function kitRecipeHTML(mid){
     +'<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:#E07B39;color:#fff"><span style="font-size:22px">'+(m.emoji?esc(m.emoji):'🍽')+'</span><span style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700">'+esc(m.name||"")+'</span></div>'
     +'<div style="padding:12px 14px">'
     +kitRecipeExtrasHTML(m)
+    +(typeof kitDisCardHTML==="function"?kitDisCardHTML(mid):'')   // KITNOPE: holds a food they leave out, or on the list
     +(typeof kitPaceCardHTML==="function"?kitPaceCardHTML(mid):'')   // KITPACE: how much work, and the day it suits
     +(String(m.ing||'').trim()?'<button onclick="grFromRecipe(\''+mid+'\')" style="padding:8px 12px;border-radius:9px;border:none;background:#3A7D44;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:10px">🛒 Add ingredients to the '+SHOP_LIST_NAME+'</button>':'')
     +(days.length?'<div style="font-size:11px;font-weight:800;color:#c2410c;margin-bottom:8px">🗓 Planned: '+esc(days.join(", "))+'</div>':'')
@@ -32527,7 +32665,7 @@ function renderKitchen(el){
   }
   if(typeof kitFillBtnHTML==="function") h+=kitFillBtnHTML();   // KITFILL: ✨ Fill my week, while a night is empty
   if(typeof mplBtnHTML==="function") h+=mplBtnHTML();   // MEALPLANNER: 📅 Plan weeks of dinners
-  const sortedMids=Object.keys(kitMeals).sort((a,b)=>String((kitMeals[a]||{}).name||"").localeCompare(String((kitMeals[b]||{}).name||"")));
+  const sortedMids=(typeof kitNopeOff==="function"?kitNopeOff:x=>x)(Object.keys(kitMeals)).sort((a,b)=>String((kitMeals[a]||{}).name||"").localeCompare(String((kitMeals[b]||{}).name||"")));
   for(let i=0;i<7;i++){
     const iso=kitIsoPlus(today,i);
     const d=gwParseDate(iso);
@@ -32601,6 +32739,7 @@ function renderKitchen(el){
   };
   const kitLibGrouped=(typeof kitLabGroupHTML==="function")?kitLabGroupHTML(sortedMids,kitLibRow):null;   // KITLABELS: grouped under label headings when the switch is on
   if(kitLibGrouped!==null) h+=kitLibGrouped; else sortedMids.forEach(mid=>{ h+=kitLibRow(mid); });
+  if(typeof kitNoLinkHTML==="function") h+=kitNoLinkHTML();   // KITNOPE: the quiet way in, at the bottom
   if(!sortedMids.length) h+='<div style="font-size:12px;color:var(--muted)">Your recipe box is empty. ＋ New meal adds one — name, ingredients, instructions, and the prep timers that will nudge you in 🔴 NOW.</div>';
   h+='</div></div>';
 
