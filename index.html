@@ -78592,6 +78592,17 @@ function wvRowHtml2(){ const p=wvPlanRec(), n=wvNextPart(); if(!p||!n||!momHere(
 const wvInvite1=svyInviteHtml;
 svyInviteHtml=function(){ return wvPlanRec()?wvRowHtml2():wvInvite1(); };
 if(typeof fsCardHTML==="function"){ const wvFs0=fsCardHTML; fsCardHTML=function(){ let a=""; try{ a=wvCardHtml(); }catch(e){} return a+wvFs0(); }; }
+// "Something changed?" (part 6): one small button on Mom's Day, under the plan line. While a break she started here is on, a card in its place
+// says so, with "We're back"; in its last week it asks whether they are still on it. The questions and every write are in setup.js (WVCHG).
+function wvBreakOn(){ const V=(typeof calendarData!=="undefined"&&calendarData&&calendarData.vacations)||{}, t=_todayStr(); for(const id in V){ const v=V[id]; if(v&&v.open===true&&v.start<=t&&(v.end||v.start)>=t) return v; } return null; }
+function wvStillOut(){ if(momHere()) haLazyLoad("setup").then(function(){ wvcStay(); }).catch(Boolean); }
+function wvAnyOn(){ const S=(typeof currData!=="undefined"&&currData&&currData.subjects)||{}, J=(typeof householdData!=="undefined"&&householdData&&householdData.jobs)||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).length>0; })||Object.keys(J).length>0; }   // nothing set up yet = nothing to change
+function wvChgHtml(){ if(!momHere()||!svyKids().length||!wvAnyOn()) return ""; const b=wvBreakOn(), btn=function(c,t,m){ return '<button onclick="'+c+'" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:'+(m?'#2B7A78':'#fff')+';color:'+(m?'#fff':'#2B7A78')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">'+t+'</button>'; };
+  if(!b) return '<div id="wv-chg" style="margin:10px 0">'+btn("wvOpen('change')","Something changed?")+'</div>';
+  const near=(gwParseDate(b.end||b.start)-gwParseDate(_todayStr()))/86400000<=7, sick=/sick/i.test(b.name||"");
+  return '<div id="wv-chg" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:12px;padding:10px 12px"><span style="flex:1 1 180px;font-size:13.5px;color:#17252A;line-height:1.45"><b>'+esc(b.name||"A break")+'.</b> School is waiting for you, with your place kept.'+(near?' Are you still resting?':'')+'</span>'+btn("wvOpen('back')",sick?"Feeling better":"We\u2019re back",true)+(near?btn("wvStillOut()","Not yet"):'')+'</div>'; }
+const wvInvite2=svyInviteHtml;
+svyInviteHtml=function(){ let a=""; try{ a=wvChgHtml(); }catch(e){} return wvInvite2()+a; };
 // A family that is starting with chores or meals is not asked to start school weeks: the school parts do that when their turn comes.
 function wvNoSchoolYet(){ return !!wvPlanRec()&&(wvGoing("chores")||wvGoing("meals"))&&!["curriculum","drills","notebooks"].some(wvGoing); }
 if(typeof pwMomDayHtml==="function"){ const wvPw0=pwMomDayHtml; pwMomDayHtml=function(){ return wvNoSchoolYet()?"":wvPw0(); }; }
