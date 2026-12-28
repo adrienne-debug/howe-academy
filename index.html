@@ -26231,7 +26231,7 @@ function kitAvoidNone(){ const up={avoidNone:Date.now()}; kitAvoidList().forEach
 //   my week, and the loader for mealplan.js (the questions, the plan, the changes, the save). ✨ Fill my week stays the two-tap way to one week.
 //   WHO SEES IT: Adrienne's own family. Any other family only when family-config.js says mealPlanner:true, so no mom gets it before she says so.
 function mplOn(){ try{ const f=(typeof window!=="undefined"&&window.HA_FAMILY)||{}; return kitEatGate()&&(f.mealPlanner===true||f.familyId==="howe"); }catch(e){ return false; } }
-function mplBtnHTML(){ return mplOn()?'<button onclick="mplGo()" style="width:100%;min-height:42px;margin-bottom:8px;border-radius:10px;border:1.5px solid #c2410c;background:#fff;color:#c2410c;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">📅 Plan weeks of dinners</button>':''; }
+function mplBtnHTML(){ return mplOn()?'<button onclick="mplGo()" style="width:100%;min-height:42px;margin-bottom:8px;border-radius:10px;border:1.5px solid #c2410c;background:#fff;color:#c2410c;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">📅 Plan weeks of meals</button>':''; }
 function mplGo(){
   if(!mplOn()) return; if(window.mplOpen){ mplOpen(); return; } if(window._mplLoading) return; window._mplLoading=true;
   const s=document.createElement("script"); s.src=/github\.io$/.test(location.hostname)?("mealplan.js?v="+Date.now()):"mealplan.js";
