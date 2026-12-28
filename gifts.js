@@ -1633,6 +1633,7 @@ function gfStartOcc(kind,name,date,extra){   // extra (GIFTS_OCC) = {for?, budge
   let secs={};GF_KINDS[kind].secs.forEach((s,i)=>{secs[s[0]]={emoji:s[1],name:s[2],order:i};});
   secs=clSecs(occs().filter(x=>shSame(x,Object.assign({kind,name},extra||{}))).pop())||secs;   // GIFTCLOSE: the names she gave the sections last time
   const id=newId("occasions",slug(name));const rec=Object.assign({name,kind,date:date||"",secs,ts:Date.now()},extra||{});
+  {const p=occs().filter(x=>shSame(x,rec)&&String(x.date||"")<String(rec.date||"")).pop();if(p&&p.closed&&p.wrap&&!occs().some(x=>x.from===p.id))rec.from=p.id;}   // GIFTCLOSE: last time's notes and ideas show on it
   node("occasions")[id]=rec;write("gifts/occasions/"+id,rec,"set");log("Started "+name);
   gfOcc=id;try{HA_LS.setItem("ha_gf_occ",id);}catch(e){}gfView="people";gfDraw();
 }

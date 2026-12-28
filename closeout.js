@@ -10,6 +10,8 @@
 //      Then what they did, each with 🔁 Do again, all starting on (Adrienne's ask 2026-12-27: "the activities that we did complete that we
 //      would like to do again"): on the idea once:true = not again. The rest go into next year's plan by name, beside the saved ones, as ideas
 //      with no day: next year's days aren't known yet, and nothing reaches the calendar or anyone's list until she schedules it.
+//      Then 🌱 new ideas for next year that were never on the list, with who asked. Kept on the plan (seasons/extra/<sid>/next, SNCLOSE), where its own
+//      page can add them all season; with no plan, on the holiday (wrap/next), and next year's page in Gifts lists them.
 //   2  What it cost: presents by group against their budgets, presents with no price, activities, extras, and two short notes.
 //   3  What's next: the same holiday next year, another one, or nothing yet; a first budget; what to put aside a month; close.
 // Every tap in step 1 and 2 saves as it's made, so she can stop and come back. Nothing closes until the last button. ↩ Undo takes back everything
@@ -120,6 +122,11 @@ function spent(o,s){   // everything, computed now
 function acts(s){return s&&S()?S().ideasOf(s.id):[];}
 function mark(it){return it.did?"did":it.gone?"gone":it.skip?"keep":"";}
 function actCount(s){const c={did:0,keep:0,gone:0,open:0};acts(s).forEach(it=>{c[mark(it)||"open"]++;});return c;}
+function nexts(o,s){   // 🌱 new ideas for next year → [{id,t,who?}]
+  const M=((o&&o.wrap)||{}).next||{};return (s&&S()?S().next(s.id):[]).concat(Object.keys(M).filter(i=>M[i]&&M[i].t).map(i=>Object.assign({id:i,on:"o"},M[i])));
+}
+function kids(){try{return typeof ROSTER_DEF!=="undefined"&&Array.isArray(ROSTER_DEF)?ROSTER_DEF:[];}catch(e){return [];}}
+function asked(x){return Object.keys(x.who||{}).filter(k=>x.who[k]).map(k=>k==="family"?"everyone":k==="mom"?"Mom":k==="dad"?"Dad":(kids().find(r=>r.id===k)||{name:k}).name).join(" and ");}
 function heirs(o,s){const g=G(),sn=S();return {o:o&&g?g.occs().find(x=>x.from===o.id)||null:null,s:s&&sn?sn.seasons().find(x=>x.from===s.id)||null:null};}
 
 // ── the card on the holiday's page and on the plan's ──
@@ -136,7 +143,8 @@ window.coCard=function(at){
   const act=o?num(o.act):s&&S()?num(S().get("seasons/extra/"+s.id+"/bud")):null;
   if(act)h+='<div class="co-s"><b>Budget:</b> '+(o&&num(o.budget)?'presents '+usd(o.budget)+' + activities '+usd(act)+' = <b>'+usd(num(o.budget)+act)+'</b>':'activities <b>'+usd(act)+'</b>')+'</div>';
   if(!o&&s&&hsv()&&window.hsvWhose()==="s:"+s.id){const L=window.hsvLive();h+='<div class="co-s"><b>Set aside:</b> '+usd(L.saved)+" of "+usd(L.goal)+'</div>';}
-  if(from||sf){const fs=from?linkOf(from):sf,R=spent(from,fs),w=wrap(from,fs),L=left(w,"have");
+  if(from||sf){const fs=from?linkOf(from):sf,R=spent(from,fs),w=wrap(from,fs),L=left(w,"have"),N=at.oid?nexts(from,fs):[];   // the plan's own page has them as ideas
+    if(shut(from,fs)&&N.length)h+='<div class="co-s"><b>🌱 New ideas:</b> '+N.map(x=>esc(x.t)).join(", ")+'</div>';
     if(shut(from,fs)&&w.at)h+='<div class="co-s">Last time, '+esc(title(from,fs))+' came to <b>'+usd(R.all)+'</b>.</div>'+noteLines(w)+(L.length?'<div class="co-s"><b>You already have:</b> '+L.map(x=>esc(x.t)).join(", ")+'</div>':"");}
   return h||old?box(h+(old?'<div class="co-row">'+old+'</div>':"")):"";
 };
@@ -195,6 +203,18 @@ window.coAgain=iid=>{const it=acts(P_()).find(x=>x.id===iid);if(!it)return;S().a
 function againBtn(it){return '<button class="co-p" style="'+(it.once?"":"background:#dcfce7;border-color:#86efac;color:#166534")+'" aria-pressed="'+!it.once+'" onclick="coAgain(\''+esc(it.id)+'\')">'+(it.once?"Not again":"🔁 Do again")+'</button>';}
 function didRows(L){return '<div class="co-did">'+L.map(it=>'<div class="co-l"><span'+(it.once?' class="no"':"")+'>'+esc((it.emoji?it.emoji+" ":"")+(it.t||"(no name)"))+'</span>'+againBtn(it)+'</div>').join("")+'</div>';}
 function didList(all){return acts(P_()).filter(it=>it.did&&(all||!(it.id in E.a))).sort((a,b)=>String(a.did).localeCompare(String(b.did)));}
+window.coNxT=v=>{E.nt=v;};
+window.coNxWho=k=>{const w=E.nw=E.nw||{};if(w[k])delete w[k];else w[k]=true;draw();};
+window.coNxAdd=()=>{const s=P_(),t=String(E.nt||"").trim().slice(0,80);if(!t){E.msg="Type the idea first.";draw();return;}
+  const x={t,ts:Date.now()},id=uid("n");if(Object.keys(E.nw||{}).length)x.who=E.nw;E.nt="";E.nw={};E.msg="";if(s)S().apply({["seasons/extra/"+s.id+"/next/"+id]:x});else wrapPut(O(),null,{["next/"+id]:x});draw();};
+window.coNxDel=id=>{const o=O(),s=P_(),x=nexts(o,s).find(y=>y.id===id);if(!x)return;if(x.on==="o")wrapPut(o,null,{["next/"+id]:null});else S().apply({["seasons/extra/"+s.id+"/next/"+id]:null});draw();};
+function nextBox(){
+  const L=nexts(O(),P_()),K=kids();
+  return '<h3>🌱 New ideas for next year'+(L.length?'<small>'+L.length+'</small>':"")+'</h3><div class="co-s">Something you saw, or didn’t get to, that was never on the list.</div>'+
+    L.map(x=>'<div class="co-i line"><div class="co-n">'+esc(x.t)+(asked(x)?'<small>'+esc(asked(x))+' asked for it</small>':"")+'</div><button class="co-p" aria-label="Take off '+esc(x.t)+'" onclick="coNxDel(\''+esc(x.id)+'\')">✕</button></div>').join("")+
+    '<div class="co-add"><div class="co-nx"><input id="co-next" maxlength="80" value="'+esc(E.nt||"")+'" placeholder="Like the train museum" aria-label="A new idea for next year" oninput="coNxT(this.value)" onkeydown="if(event.key===\'Enter\')coNxAdd()"><button class="co-b go" onclick="coNxAdd()">＋ Add</button></div>'+
+    (K.length?'<div class="co-ps"><span>Who asked? (if you like)</span>'+K.map(k=>pick((E.nw||{})[k.id],"coNxWho('"+esc(k.id)+"')",esc(k.name))).join("")+'</div>':"")+'</div>';
+}
 window.coActs=k=>{Object.keys(E.a).forEach(i=>setAct(i,k,true));draw();};
 function supOk(it){if(it.supOk)return it.supOk;return S().lines(E.sid,"sup").some(L=>L.iid===it.id&&S().supState(L)==="have")?"have":"";}
 window.coSup=(iid,k)=>{const it=acts(P_()).find(x=>x.id===iid);if(!it)return;S().apply({[actPath(it)+"/supOk"]:supOk(it)===k?"none":k});draw();};
@@ -221,6 +241,7 @@ function step1(){
         return '<div class="co-i"><div class="co-hd"><div class="co-n">'+esc((it.emoji?it.emoji+" ":"")+(it.t||"(no name)"))+(d?'<small>'+(W[W.length-1].d>today()?"planned for ":"was ")+d+'</small>':"")+'</div>'+bin("a",it.id,it.t)+'</div><div class="co-ps">'+pick(m==="did","coAct("+i+",'did')","✓ Did it")+pick(m==="keep","coAct("+i+",'keep')","💾 Save for next year")+pick(m==="gone","coAct("+i+",'gone')","✕ Let it go")+'</div>'+
           (m==="keep"?'<div class="co-ps sub"><span>Supplies on hand?</span>'+pick(k==="have","coSup("+i+",'have')","They’ll keep")+pick(k==="soon","coSup("+i+",'soon')","Use up soon")+'</div>':m==="did"?'<div class="co-ps sub"><span>Next year?</span>'+againBtn(it)+'</div>':"")+'</div>';}).join("");}
   const DL=didList();if(DL.length)h+='<h3>✅ What you did<small>'+(DL.some(it=>it.once)?DL.filter(it=>!it.once).length+" of "+DL.length+" to do again":n(DL.length,"activity","activities"))+'</small></h3><div class="co-s">These go into next year’s plan. Tap any you wouldn’t do again.</div>'+didRows(DL);
+  h+=nextBox();
   const L=supLines(),mine=Object.keys(w.left||{}).filter(i=>!L.some(x=>x.id===i));
   h+='<h3>📦 Anything left over?</h3><div class="co-s">Things that will keep are on hand next time, so you don’t buy them twice. Food that won’t keep that long goes on your list to use up.</div>'+
     L.map(x=>{const k=((w.left||{})[x.id]||{}).k,a="'"+esc(x.id)+"',";return '<div class="co-i"><div class="co-n">'+esc(x.r.name)+'</div><div class="co-ps">'+pick(k==="have","coLeft("+a+"'have',"+q(x.r.name)+")","It’ll keep")+pick(k==="soon","coLeft("+a+"'soon',"+q(x.r.name)+")","Use up soon")+'</div></div>';}).join("")+
@@ -340,12 +361,12 @@ function saving(f){   // {html} of the savings lines
 function check(k,on,l){return '<label class="co-ck"><input type="checkbox"'+(on?" checked":"")+' onchange="coTog(\''+k+'\')"> '+l+'</label>';}
 function sums(){const f=E.f,a=document.getElementById("co-sum"),b=document.getElementById("co-save");if(a)a.innerHTML=usd(total(f));if(b)b.innerHTML=saving(f);}
 function brings(){   // what comes along to the same plan next year: saved, unanswered, and done with 🔁 Do again on
-  const s=P_();if(!s||E.f.k!=="same")return null;const H=heirs(null,s).s,old=H?acts(H):[],c={did:[],keep:[],sec:0};   // not the ones already there
+  const s=P_();if(!s||E.f.k!=="same")return null;const H=heirs(null,s).s,old=H?acts(H):[],c={did:[],keep:[],nx:nexts(O(),s).filter(x=>!old.some(y=>y.was===x.id)),sec:0};   // not the ones already there
   acts(s).forEach(it=>{const m=mark(it);if(m==="gone"||(m==="did"&&it.once)||old.some(x=>x.was===it.id))return;if(S().hideOf(it))c.sec++;else c[m==="did"?"did":"keep"].push(it);});return c;
 }
 function step3(){
   if(!E.f)setNext("same");const f=E.f,o=O(),s=P_(),C=choices();let h='<h2>'+(E.only?"Budget the next one":"What’s next?")+'</h2><div class="co-ps">'+C.map(c=>pick(f.k===c[0],"coNext('"+esc(c[0])+"')",esc(c[1]))).join("")+'</div>';
-  if(f.k==="none")return h+'<div class="co-s">'+(E.only?"Pick one when you’re ready.":esc(title(o,s))+' closes and keeps everything. When you’re ready, tap “Budget the next one” on it.')+'</div>';
+  if(f.k==="none")return h+(nexts(o,s).length&&!E.only?'<div class="co-s">🌱 Your '+n(nexts(o,s).length,"new idea")+(nexts(o,s).length===1?" waits":" wait")+' here for next year.</div>':"")+'<div class="co-s">'+(E.only?"Pick one when you’re ready.":esc(title(o,s))+' closes and keeps everything. When you’re ready, tap “Budget the next one” on it.')+'</div>';
   if(f.k==="new")h+='<div class="co-ps">'+[["christmas","🎄 Christmas"],["easter","🐣 Easter"],["other","🎁 Another"]].map(k=>pick(f.kind===k[0],"coKind('"+k[0]+"')",k[1])).join("")+'</div>'+(f.kind==="other"?'<label class="co-ta"><span>What is it?</span><input id="co-name" maxlength="60" value="'+esc(f.name)+'" placeholder="Like Valentine’s Day" onchange="coF(\'name\',this.value)"></label>':"");
   h+='<label class="co-ta"><span>'+(f.k==="new"||(f.k==="same"&&!f.x)?esc(f.name||"The day")+(O()||f.k==="new"?" is on":" starts"):"Date")+'</span>'+(f.x?'<b>'+day(f.date)+", "+f.date.slice(0,4)+'</b>':'<input type="date" id="co-date" value="'+esc(f.date)+'" onchange="coF(\'date\',this.value)">')+'</label>';
   h+='<h3>A first budget</h3><div class="co-s">'+(f.had?esc(f.name)+" already has a budget, so these are its amounts. ":"")+(f.from?(f.had?"":"Worked out from what you spent on "+esc(f.from)+", each rounded up to the next $5. "):"There’s no earlier one to go by, so these start empty. ")+'Change any of them.</div>';
@@ -355,9 +376,10 @@ function step3(){
   h+='<div class="co-l sum"><span>'+esc(f.name||"In all")+'</span><b id="co-sum">'+usd(total(f))+'</b></div>';
   if(G())h+='<h3>Set it aside bit by bit</h3><label class="co-ta"><span>Have it all by'+(f.kind==="christmas"&&f.by===saveBy("christmas",f.date)?" (Cyber Monday)":"")+'</span><input type="date" id="co-by" value="'+esc(f.by)+'" onchange="coF(\'by\',this.value)"></label><div id="co-save">'+saving(f)+'</div>';
   const B=brings();
-  if(B&&(B.keep.length||B.did.length||didList(true).length)){const nm=L=>L.map(it=>esc((it.emoji?it.emoji+" ":"")+it.t)).join(", "),k=B.keep.length+B.did.length;
-    h+='<h3>In the plan for '+esc(planName(f))+'</h3><div class="co-s">'+(k?n(k,"activity starts","activities start")+" there as ideas with no day yet. You pick the days when you’re ready.":"No activities come along.")+'</div>'+(B.keep.length?'<div class="co-s"><b>💾 Saved:</b> '+nm(B.keep)+'</div>':"")+(B.did.length?'<div class="co-s"><b>🔁 Do again:</b> '+nm(B.did)+'</div>':"")+
+  if(B&&(B.keep.length||B.did.length||B.nx.length||didList(true).length)){const nm=L=>L.map(it=>esc((it.emoji?it.emoji+" ":"")+it.t)).join(", "),k=B.keep.length+B.did.length+B.nx.length;
+    h+='<h3>In the plan for '+esc(planName(f))+'</h3><div class="co-s">'+(k?n(k,"activity starts","activities start")+" there as ideas with no day yet. You pick the days when you’re ready.":"No activities come along.")+'</div>'+(B.keep.length?'<div class="co-s"><b>💾 Saved:</b> '+nm(B.keep)+'</div>':"")+(B.did.length?'<div class="co-s"><b>🔁 Do again:</b> '+nm(B.did)+'</div>':"")+(B.nx.length?'<div class="co-s"><b>🌱 New:</b> '+nm(B.nx)+'</div>':"")+
       (E.pickDid?didRows(didList(true)):didList(true).length?'<button class="co-b" onclick="coPickDid()">Change what you’d do again</button>':"")+(B.sec?'<div class="co-s">🤫 '+n(B.sec,"surprise")+(B.sec===1?" stays":" stay")+' on this year’s plan.</div>':"");}
+  else if(f.k==="same"&&!s&&nexts(o,null).length)h+='<h3>🌱 New ideas</h3><div class="co-s">'+nexts(o,null).map(x=>esc(x.t)).join(", ")+'. They’ll be listed on '+esc(f.name)+'.</div>';
   else if(f.k!=="same"&&s)h+='<div class="co-s">What you saved stays with '+esc(title(o,s))+' and comes along when you start the next one.</div>';
   return h;
 }
@@ -380,7 +402,7 @@ window.coDone=()=>{
   if(s&&f.k==="same"){const H=heirs(null,s).s,ok={},old=H?S().ideasOf(H.id):[],have={};
     acts(s).forEach(it=>{const m=mark(it);if((m==="did"?!it.once:m!=="gone")&&!old.some(x=>x.was===it.id)){ok[it.id]=1;if(m!=="did"&&supOk(it)==="have")have[it.id]=it.supOk==="have"?"all":sn.lines(s.id,"sup").filter(L=>L.iid===it.id&&sn.supState(L)==="have").map(L=>String(L.r.name||"").trim().slice(0,80));}});
     const at=o?o.date:s.start||s.end,mv=d=>!isIso(d)?"":isIso(at)&&isIso(f.date)?shift(d,at,f.date):sn.cpYear(d),yr=isIso(at)&&f.date===sn.cpYear(at),st=yr?sn.cpYear(s.start):mv(s.start),en=yr?sn.cpYear(s.end):mv(s.end);   // the same days a year on, or as far from the holiday as this year when its day moves
-    const P=sn.cpPlan(s.id,{name:nextName(s.name,st||en||f.date),start:st,end:en,ideas:true,sup:!H,todo:!H,pick:it=>!!ok[it.id],mark:(it,x)=>{x.was=it.id;if(isIso(it.did))x.note=((x.note?x.note+"\n":"")+"Last done "+day(it.did)+", "+it.did.slice(0,4)+".").slice(0,400);const k=have[it.id];
+    const P=sn.cpPlan(s.id,{name:nextName(s.name,st||en||f.date),start:st,end:en,ideas:true,sup:!H,todo:!H,pick:it=>!!ok[it.id],next:x=>!old.some(y=>y.was===x.id),mark:(it,x)=>{x.was=it.id;if(isIso(it.did))x.note=((x.note?x.note+"\n":"")+"Last done "+day(it.did)+", "+it.did.slice(0,4)+".").slice(0,400);const k=have[it.id];
       if(k){if(x.sup)Object.keys(x.sup).forEach(i=>{if(k==="all"||k.indexOf(x.sup[i].name)>=0)x.sup[i].have=true;});else x.sup={[uid("u")]:{name:"Supplies for it",have:true}};}}});
     if(P.msg){E.msg=P.msg;draw();return;}
     nsid=H?H.id:P.nid;Object.keys(P.up).forEach(p=>{if(!H){su[p]=P.up[p];return;}if(/^seasons\/ideas\//.test(p))su[p.replace("seasons/ideas/"+P.nid+"/","seasons/ideas/"+H.id+"/")]=P.up[p];});
@@ -484,6 +506,7 @@ const CSS=`
 .co-ask{background:#fffbeb;border-radius:10px;padding:9px 10px;margin-top:8px;font-size:13.5px}
 .co-ps{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}.co-ps.sub{padding-top:7px;border-top:1px dashed #e2e8f0}.co-ps.sub .co-p{padding:8px 10px}.co-ps span{font-size:12px;color:#475569}
 .co-p{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:99px;padding:8px 12px;min-height:38px;font:700 12.5px 'DM Sans',sans-serif;cursor:pointer}.co-p.on{background:#166534;border-color:#166534;color:#fff}
+.co-nx{display:flex;gap:6px}.co-nx input{flex:1;min-width:0}.co-nx .co-b{flex:none}
 .co-add{margin-top:8px}.co-add input,.co-ta input,.co-ta textarea{width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font:500 16px 'DM Sans',sans-serif;background:#fff;color:#0f172a}
 .co-ta{display:block;margin:8px 0}.co-ta span{display:block;font-size:12.5px;font-weight:700;color:#475569;margin-bottom:4px}
 .co-ok{background:#f0fdf4;border-radius:10px;padding:10px;font-weight:700;font-size:14px}
