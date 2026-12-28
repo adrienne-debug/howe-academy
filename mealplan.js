@@ -96,7 +96,12 @@ function noOn(d,k,A){ const v=((A.dates[d]||{}).no||{})[k]; return v!=null?!!v:(
 function busyOn(d,A){ const v=(A.dates[d]||{}).busy; if(v!=null) return !!v; const l=label(d); if(l.own) return !!l.k; return !!(l.k||A.busy["d"+dow(d)]||(A.cal&&evening(d))); }
 function tapDate(A,d,m){ const q=A.dates[d]=Object.assign({},A.dates[d]); if(m==="busy") q.busy=busyOn(d,A)?0:1; else q.no=Object.assign({},q.no,{[m]:noOn(d,m,A)?0:1}); }
 function onCal(d){ const out=[]; try{ (typeof coopsOnDate==="function"?coopsOnDate(d):[]).forEach(c=>out.push({t:c.name||"Co-op",h:c.mode==="fullDay"?"all day":String(c.start||"")})); }catch(e){} try{ calEventsOn(d).forEach(e=>out.push({t:String(e.title||"Something on"),h:String(e.time||"")})); }catch(e){} return out; }
-function dateList(A){ const L=[]; for(let i=0;i<A.weeks*7;i++) L.push(iso(i)); return L; }
+function dateList(A){ const L=[], f=fromOf(A); for(let i=0;i<A.weeks*7;i++) L.push(kitIsoPlus(f,i)); return L; }
+// ── when it starts (seen in her own app 2026-12-28: six weeks were already planned, so planning six more made nothing) ── A.from: "" = today, a date, or not chosen yet.
+// Not chosen: today, unless dinners are all it plans and every night of those weeks is settled; then the first night still open.
+function openFrom(A){ if(A.meals&&A.meals.d===false) return ""; const n=skeleton(Object.assign({},A,{weeks:16,from:""})).nights, i=n.findIndex(x=>x.st==="open"); return i>=7&&n.slice(0,i).some(x=>x.st==="have")?n[i].iso:""; }
+function fromOf(A){ const t=_todayStr(); if(A.from!=null) return A.from>t?A.from:t; const o=mAny(A)?"":openFrom(A); return o&&o>=kitIsoPlus(t,A.weeks*7)?o:t; }
+function fromHTML(A){ const o=openFrom(A); if(!o) return ""; const f=fromOf(A); return '<div class="mpl-l">Start when?</div><div class="mpl-c">'+chip(f<o,"Today","mplDo('from','')")+chip(f>=o,md(o)+", after what’s planned","mplDo('from','"+o+"')")+'</div>'; }
 function keepAnswers(A){
   const v={weeks:A.weeks,busy:Object.keys(A.busy).filter(k=>A.busy[k]).reduce((o,k)=>{ o["d"+String(k).replace("d","")]=true; return o; },{}),cal:A.cal,grown:A.grown,kids:A.kids,fresh:A.fresh,cook:A.cook,cheap:A.cheap,left:A.left,meals:Object.assign({},A.meals),bm:A.bm,lm:A.lm}, dt=datesNow(A.dates); if(Object.keys(dt).length) v.dates=dt;
   kitSettings.plan=v; try{ HA_LS.setItem("ha_kit_settings",JSON.stringify(kitSettings)); }catch(e){} if(live()) db.ref("kitchen/settings/plan").set(v);
@@ -179,7 +184,7 @@ function put(P,i,id,C,why){ const n=P.nights[i], c=C[id]; n.id=id; n.st="meal"; 
 function clearNight(n,st){ delete n.id; delete n.main; delete n.why; delete n.loose; n.st=st||"open"; }
 function skeleton(A){   // the nights, with what is already settled left as it is
   const P={v:1,A:J(A),cons:cons0(),nights:[],news:{},said:[],notes:[],by:"app"}; if(A.note) P.note=A.note;
-  for(let i=0;i<A.weeks*7;i++){ const d=iso(i), p=kitPlan[d]||{}, n={iso:d,st:"open"}; if(A.meals&&A.meals.d===false){ n.st="off"; P.nights.push(n); continue; } const queued=typeof kitRotComingAt==="function"&&kitRotComingAt(d,"d");
+  const f0=fromOf(A); P.A.from=f0; for(let i=0;i<A.weeks*7;i++){ const d=kitIsoPlus(f0,i), p=kitPlan[d]||{}, n={iso:d,st:"open"}; if(A.meals&&A.meals.d===false){ n.st="off"; P.nights.push(n); continue; } const queued=typeof kitRotComingAt==="function"&&kitRotComingAt(d,"d");
     const nob=(typeof kitNoMeal==="function"&&kitNoMeal(d,"d")), off=nob&&!noOn(d,"d",A), dt=A.dates[d]||{};   // off = it was marked, and she took the mark off
     if(noOn(d,"d",A)&&!p.eaten){ n.st="none"; if(p.mid&&kitMeals[p.mid]) n.had=String(kitMeals[p.mid].name); else if(p.txt&&!nob) n.had=String(p.txt); }
     else if(kitOutIs(d,"d")&&!off){ n.st="have"; n.txt="Eating out"; } else if(p.mid||(p.txt&&!(off&&kitNoMealSaid(d,"d")))||p.eaten||p.skipped||queued){ n.st="have"; if(p.mid&&kitMeals[p.mid]){ n.id="m:"+p.mid; n.main=mainOf(kitMeals[p.mid].name,kitMeals[p.mid].ing); } else n.txt=p.txt||(queued?"From your rotation":"Planned"); }
@@ -520,7 +525,7 @@ function askHTML(){
   const A=S.A, top=mAny(A)?"Plan my meals":(din()==="supper"?"Plan my suppers":"Plan my dinners");
   if(S.busy) return {top:top,body:'<div style="text-align:center;padding:60px 20px"><div style="font-size:44px">🍲</div><div style="font-weight:800;font-size:18px;margin-top:10px">'+esc(S.busy)+'</div><p class="mpl-p">Nothing goes on your menu until you say so.</p></div>',foot:'<button class="mpl-g" disabled>Planning…</button>'};
   let h=S.msg?'<div class="mpl-m al" role="alert">'+esc(S.msg)+'</div>':''; const D=S.old; if(D) h+='<div class="mpl-m"><b>You have a plan from today that isn’t saved.</b><button class="mpl-k" onclick="mplDo(\'old\')">Go back to it</button></div>';
-  h+='<div class="mpl-l">How many weeks?</div><div class="mpl-c">'+[1,2,4,6].map(n=>chip(A.weeks===n,n+(n===1?" week":" weeks"),"mplDo('weeks',"+n+")")).join("")+'</div>'+mealsHTML(A)+recipesHTML(A)+avoidHTML()+likesHTML()
+  h+='<div class="mpl-l">How many weeks?</div><div class="mpl-c">'+[1,2,4,6].map(n=>chip(A.weeks===n,n+(n===1?" week":" weeks"),"mplDo('weeks',"+n+")")).join("")+'</div>'+fromHTML(A)+mealsHTML(A)+recipesHTML(A)+avoidHTML()+likesHTML()
     +'<div class="mpl-l">Which nights are busy?</div><div class="mpl-c day">'+[1,2,3,4,5,6,0].map(d=>chip(A.busy["d"+d],D3[d],"mplDo('busy',"+d+")")).join("")+'</div><p class="mpl-p">Busy nights get something quick, or the crock pot.</p>'
     +datesBtn(A,"Out, or food provided? Mark the dates here.")
     +'<div class="mpl-l">Anything else?</div><textarea class="mpl-i" id="mpl-note" rows="3" maxlength="400" placeholder="Pizza on Fridays. Nobody likes mushrooms. Crock pot on Tuesdays." oninput="mplDo(\'note\',this.value)">'+esc(A.note||"")+'</textarea>'
@@ -581,14 +586,14 @@ function nightHTML(n,i,C,P){ if(n.st==="off") return "";
 function doneHTML(){
   const V=S.saved, n=V.put.length, L=V.labels; let h='<div style="text-align:center;padding:16px 8px 6px"><div style="font-size:44px">✅</div><div style="font-weight:800;font-size:19px;margin-top:6px">'+(V.dry?"Practice mode: nothing was saved":(n?pl(n,"night"):"Your meals are")+" on your menu")+'</div>'+(V.meals.length?'<p class="mpl-p">'+pl(V.meals.length,"new recipe")+' '+(V.meals.length===1?"is":"are")+' in your recipe box.</p>':'')+'</div>';
   if(L.length) h+='<div class="mpl-m al"><b>Read these labels before you buy.</b>They can hide a food you leave out: '+esc(L.map(x=>x.w+" ("+list(x.n).toLowerCase()+")").join(", "))+'.</div>';
-  h+='<div class="mpl-m"><b>Next: this week’s groceries.</b>The app lists what these '+din()+'s need and skips what you have. You choose what goes on.<br><button class="mpl-k" onclick="mplDo(\'shop\')">🛒 Shop for this week</button></div><button class="mpl-k" onclick="mplDo(\'unsave\')">↩ Undo, take it all off my menu</button>';
+  if(fromOf(S.P.A)<=kitIsoPlus(_todayStr(),6)) h+='<div class="mpl-m"><b>Next: this week’s groceries.</b>The app lists what these '+din()+'s need and skips what you have. You choose what goes on.<br><button class="mpl-k" onclick="mplDo(\'shop\')">🛒 Shop for this week</button></div>'; h+='<button class="mpl-k" onclick="mplDo(\'unsave\')">↩ Undo, take it all off my menu</button>';
   return {top:"Saved",body:h,foot:'<button class="mpl-g" onclick="mplClose()">Done</button>'};
 }
 
 // ── taps ──
 function unNone(n){ if(n.st!=="none") return; const q=S.P.A.dates[n.iso]=Object.assign({},S.P.A.dates[n.iso]); q.no=Object.assign({},q.no,{d:0}); delete n.had; clearNight(n); }   // she picked something for a night marked "not needed"
 const DO={
-  weeks(n){ S.A.weeks=+n; }, dates(){ S.view2=S.view; S.view="dates"; S.row=-1; S.mark=S.mark||"busy"; if(S.view2==="plan") S.datesWas=J(S.P); return "top"; }, mark(m){ S.mark=m; }, tap(d){ const A=S.view2==="plan"?S.P.A:S.A; if(dateList(A).indexOf(d)>=0&&!away(d)) tapDate(A,d,S.mark||"busy"); },
+  weeks(n){ S.A.weeks=+n; }, from(d){ S.A.from=d; }, dates(){ S.view2=S.view; S.view="dates"; S.row=-1; S.mark=S.mark||"busy"; if(S.view2==="plan") S.datesWas=J(S.P); return "top"; }, mark(m){ S.mark=m; }, tap(d){ const A=S.view2==="plan"?S.P.A:S.A; if(dateList(A).indexOf(d)>=0&&!away(d)) tapDate(A,d,S.mark||"busy"); },
   datesDone(){ S.view=S.view2||"ask"; if(S.view==="ask"){ keepAnswers(S.A); return "top"; } const P=S.P, was=S.datesWas; if(was&&JSON.stringify(was.A.dates)!==JSON.stringify(P.A.dates)) redate(P,was); S.datesWas=null; return "top"; },
   no(k){ const P=S.P, n=P.nights[S.row], was=J(P); if(!n) return; if(k==="d"&&n.st==="none"&&!noOn(n.iso,"d",P.A)){ clearNight(n); keepDraft(); return; } tapDate(P.A,n.iso,k); if(k==="d"){ const w=mark(P); settle(P); const C=pool(P); P.nights.forEach(x=>{ delete x.ch; }); apply(P,{},C,w); P.nights.forEach(x=>{ delete x.ch; }); S.row=-1; } keepDraft(); }, busy(d){ const k="d"+d; if(S.A.busy[k]) delete S.A.busy[k]; else S.A.busy[k]=true; }, cal(){ S.A.cal=!S.A.cal; }, more(){ S.more=!S.more; }, fresh(v){ S.A.fresh=v; }, cook(v){ S.A.cook=v; }, cheap(){ S.A.cheap=!S.A.cheap; }, left(){ S.A.left=S.A.left?0:1; },
   grown(d){ S.A.grown=Math.max(1,Math.min(12,S.A.grown+d)); }, kids(d){ S.A.kids=Math.max(0,Math.min(16,S.A.kids+d)); }, note(v){ S.A.note=v; return "quiet"; }, avTxt(v){ S.avTxt=v; return "quiet"; }, chTxt(v){ S.change=v; return "quiet"; },
