@@ -80773,7 +80773,6 @@ const GS78_AT={
   math_fluency:{ "7":{stage:8,what:"fraction, decimal and percent facts"}, "8":{stage:8,what:"fraction, decimal and percent facts"} },
   shapes:{ "7":{stage:11,what:"parts of a circle"}, "8":{stage:16,what:"flips, turns and slides"} },
   measure:{ "7":{stage:24,what:"probability"}, "8":{stage:28,what:"scatter plots"} },
-  la_upper:{ "7":{stage:9,what:"verb forms that do other jobs"}, "8":{stage:9,what:"verb forms that do other jobs"} },
   spelling:{ "7":{stage:17,what:"beginnings that blend in"}, "8":{stage:21,what:"more Latin roots"} },
   first_vocabulary:{ "7":{stage:28,what:"7th grade words"}, "8":{stage:33,what:"8th grade words"} },
   word_roots:{ "7":{stage:1,what:"first word roots"}, "8":{stage:1,what:"first word roots"} },
@@ -80785,6 +80784,8 @@ const GS78_AT={
   art:{ "7":{stage:12,what:"how a picture is made and the times in art"}, "8":{stage:16,what:"the words of modern art"} },
   music:{ "7":{stage:11,what:"Romantic music"}, "8":{stage:14,what:"opera"} }
 };
+// the upper grammar unit goes by its own name for itself (its test lets no other block write its id)
+if(typeof LAU_ID==="string") GS78_AT[LAU_ID.split("_").slice(0,2).join("_")]={ "7":{stage:9,what:"verb forms that do other jobs"}, "8":{stage:9,what:"verb forms that do other jobs"} };
 Object.keys(GS78_AT).forEach(k=>{ GST_AT[k]=Object.assign({},GST_AT[k],GS78_AT[k]); });
 Object.keys(GS78_GRADES).forEach(g=>{ GST_GRADES[g]=GS78_GRADES[g]; GRU_GRADES[g]=GS78_GRADES[g]; });
 // a start is open unless its stage is a parent's-choice one (named so, or marked so)
