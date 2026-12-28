@@ -23881,6 +23881,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return h.split(cut).map(function (pg, i) {
       if (!i) return pg;
       var w = wide;
+      if (w && pg.indexOf(' data-up="1"') >= 0) w = false;   // YGPUNITLINE: a unit block's boxes are sized for regular lines
       if (w && !/ — Daily page<\/div>/.test(pg.slice(0, 200))) {
         var grow = 0; pg.replace(YGP_LINE, function (m, a, wd, col, b) { var ht = ygpLineHt(a, b); if (ht) grow += YGP_WIDE.box - ht; return m; });
         if (grow > YGP_ROOM) w = false;
@@ -23907,6 +23908,41 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       });
     }).join(cut);
   }
+  // YGPUNITLINE_START — ✏️ a 1st or 2nd grader gets room to write in a unit's boxes (her "Build all four", 2026-12-27, to the
+  // print and tablet check of a brand-new family's first week: the lines to write on inside a unit block were 17 to 21px apart,
+  // about 3/16 inch, in every grade, while the same child's other pages give a line 34px or more). Only while a 📚 1st–2nd
+  // notebook is being built (YGP_ON), on the shared Unit Studies page:
+  //  • the Challenge's two lines (17px and 19px) become 34px each, and its box grows by the same 32px and the room below;
+  //  • the hands-on box's lines to write on (Compare two, Tell it back, Teach someone: 21px a line) become 34px, and the box
+  //    grows by 26px and the room below. Draw and label has no line; Sort into groups keeps its two name boxes.
+  //  • 8px of room under the last line of either box: the line sat right on the box's edge (seen in a real browser before it went
+  //    in; Adrienne's "Yes to all three", 2026-12-28).
+  // The block formula is told (upBlockH grows by exactly what the block grew), so the packer still puts a block only where it
+  // fits: a page that was full moves its last block to the next page. A Challenge that sits beside a game's grid is left as it
+  // is (the grid sets that box's height). Every other notebook prints byte for byte as before; ctx.ageFit === false too. Writes
+  // nothing. Test: test_ygp_unit_line.js.
+  var YGP_UL = 34, YGP_FOOT = 8, YGP_CH = ['height:62px;box-sizing:border-box;border:1.5px dashed ', '<div style="border-bottom:1.5px solid #cbd5d1;height:17px"></div><div style="border-bottom:1.5px solid #cbd5d1;height:19px"></div></div>'];
+  var YGP_ROW = 'height:21px;display:flex;align-items:flex-end;gap:6px';
+  if (typeof upBlockH === "function" && typeof upBlockHTML === "function") {   // (a test that cuts the unit pages out keeps this block inert)
+    // the hands-on box (at most one a block): its lines, then its own height. Rows side by side count once: the box grows by
+    // its tallest column. The Challenge standing alone at the foot of a block: the words exactly as the block builder writes them.
+    var ygpUnitGrow = function (h) {
+      var add = 0, m = /<div data-ud="(compare|tell|teach)" style="height:(\d+)px;/.exec(h), n = m ? h.split(YGP_ROW).length - 1 : 0;
+      if (n) {
+        var g = (YGP_UL - 21) * (h.indexOf('<div style="display:flex;gap:14px">') >= 0 ? n - 1 : n) + YGP_FOOT;
+        h = h.replace(m[0], '<div data-ud="' + m[1] + '" style="height:' + (+m[2] + g) + 'px;').split(YGP_ROW).join(YGP_ROW.replace("21px", YGP_UL + "px")); add += g;
+      }
+      if (!/ data-u[^dp=]="/.test(h) && h.split(YGP_CH[0]).length === 2 && h.split(YGP_CH[1]).length === 2 && h.indexOf(YGP_CH[0]) < h.indexOf(YGP_CH[1])) {   // (no game's box in the block)
+        var ln = '<div style="border-bottom:1.5px solid #cbd5d1;height:' + YGP_UL + 'px"></div>', c = 2 * YGP_UL - 36 + YGP_FOOT;
+        h = h.replace(YGP_CH[0], YGP_CH[0].replace("62px", (62 + c) + "px")).replace(YGP_CH[1], ln + ln + "</div>"); add += c;
+      }
+      return { html: h, add: add };
+    };
+    var ygpBlockH0 = upBlockH, ygpBlockHTML0 = upBlockHTML;
+    upBlockHTML = function (ins, theme, opts) { var h = ygpBlockHTML0(ins, theme, opts); return YGP_ON ? ygpUnitGrow(h).html : h; };
+    upBlockH = function (ins, opts) { var H = ygpBlockH0(ins, opts); return YGP_ON ? H + ygpUnitGrow(ygpBlockHTML0(ins, null, opts)).add : H; };
+  }
+  // YGPUNITLINE_END
   var YGP_LABEL = "font-family:'DM Mono',monospace;font-size:9px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;";
   // the sizes that stay: a page's header and footer, the grown-up's labels (the words as slHead, slFoot and the looks write them)
   var YGP_STAY = ["font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.2em;text-transform:uppercase;", "font-family:'Fraunces',serif;font-size:14px;color:",
@@ -24614,6 +24650,86 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return out;
   };
   // NBSHORTDAYS_END
+  // NB_TESTPREP_START — ✏️ "Language practice" for 1st and 2nd grade: the two rungs the Language ladder was missing (Adrienne
+  // 2026-12-27, "Build test prep": one Test prep switch that starts each child at their grade, "plus that missing level" — the
+  // language questions in the yearly tests' format began at 3rd grade). ladders/language.json now has a 1st-grade rung (three
+  // choices, one of them wrong) and a 2nd-grade rung (three choices and "(No mistake)"), 125 questions each, every one written
+  // for this ladder (ladders/src/g1_conv_bank.json, g2_conv_bank.json; tools/gen_skill_ladders.js). The Word of the day ladder
+  // still starts at 3rd grade.
+  //  • The level: 1st grade starts on g1, 2nd grade on g2 (LADDER_GRADE_LEVEL.language), and the ladder walks on into 3rd grade.
+  //  • Where it prints: the 📚 1st–2nd grade library notebook — ONE page a week, "Language practice", after its last page: the
+  //    week's questions (one for each school day, the ladder's own week), big type, a line to write it the right way. A grown-up
+  //    may read each one aloud. The answers and rules are on a page in the parent copy. The page never shows the answer.
+  //    The 3rd-grade-and-up notebooks keep their Daily skills page (NBSKILL), byte for byte; a child's own notebook is untouched.
+  //  • The place saves as the other Daily skills ladders' do (out.skillCursors.language → index.html NBSKILL_WIRE).
+  //  • Off until Mom turns it on (index.html TESTPREP: the 📝 Test prep switch, or the Ladders card).
+  var TPY_BANDS = { "1-2": 1 };
+  var TPY_OK = typeof skWeek === "function" && typeof rsInsert === "function" && !!LADDER_GRADE_LEVEL.language;   // a tree without the Daily skills ladders or the puzzles page: nothing here switches on
+  if (TPY_OK) { LADDER_GRADE_LEVEL.language["1"] = "g1"; LADDER_GRADE_LEVEL.language["2"] = "g2"; }
+  function tpyPrintsBand(band) { return TPY_OK && !!TPY_BANDS[band]; }
+  var tpyPages0 = nbLadReadPages;   // the Ladders card's question "does this child's notebook print this ladder?": + Language in the 1st–2nd library notebook
+  nbLadReadPages = function (kid, opt) {
+    var r = tpyPages0(kid, opt);
+    try { var g = pkSpec(kid, opt || {}) ? null : nbGen(kid, opt || {}); if (r && g && g.lib && tpyPrintsBand(g.lib)) r = Object.assign({}, r, { language: true }); } catch (e) {}
+    return r;
+  };
+  function tpyWeek(ctx, band, days) { return tpyPrintsBand(band) ? skWeek(ctx, "language", days) : null; }
+  var TPY_KIND = { SP: "Spelling: which word is spelled wrong?", CP: "Capital letters: which part has a mistake?", US: "Saying it right: which part has a mistake?" };
+  function tpyBox(L, x, n) {
+    var it = x.item, T = lbT(), L5 = "ABCDE";
+    var ch = it.c.map(function (c, k) {
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:' + LB_INK + ';"><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;border:2px solid ' + T.GM + ';border-radius:50%;font-size:13px;font-weight:800;color:' + T.GD + ';">' + L5.charAt(k) + '</span><span>' + lbEsc(c) + '</span></div>';
+    }).join("");
+    return lbCard('<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px;"><span style="font-family:\'Fraunces\',serif;font-size:20px;font-weight:700;color:' + T.GD + ';line-height:1;">' + n + '</span>' +
+        '<span style="font-size:' + (L.small + 1) + 'px;font-weight:800;color:' + LB_INK + ';">' + lbEsc(TPY_KIND[it.type] || it.text) + '</span></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px 26px;">' + ch + '</div>' +
+      '<div style="display:flex;align-items:flex-end;gap:8px;margin-top:4px;font-size:' + L.small + 'px;font-weight:700;color:' + T.GM + ';"><span style="flex-shrink:0;">Write it the right way:</span><span style="flex:1;border-bottom:1.5px solid ' + T.GL + ';height:' + L.line + 'px;"></span></div>');
+  }
+  function tpySpan(w) { var a = w.items[0], b = w.items[w.items.length - 1]; return lbEsc(a.label) + " · " + (a.num === b.num ? "question " + a.num : "questions " + a.num + "–" + b.num) + " of " + a.of; }
+  // The child's page: the week's questions, numbered.
+  function tpyPage(o, w) {
+    var L = lbLv("1-2");
+    var body = lbCard('<div style="font-size:' + L.text + 'px;font-weight:700;color:' + LB_INK + ';line-height:1.4;">Do one each day. Circle the letter of the one that is <b>wrong</b>. Then write it the right way.' +
+        (w.items.some(function (x) { return x.item.c.indexOf("(No mistake)") >= 0; }) ? ' If nothing is wrong, circle <b>(No mistake)</b>.' : '') + '</div>') + '\n' +
+      w.items.map(function (x, i) { return tpyBox(L, x, i + 1); }).join("\n") + '\n<div style="flex:1;min-height:0;"></div>\n';
+    return lbPage("Language practice — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Language practice", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · Language practice", "Week " + o.wn + " · " + tpySpan(w)]);
+  }
+  // The parent page: each answer with its rule.
+  function tpyKey(o, w) {
+    var T = lbT(), rows = w.items.map(function (x, i) {
+      var it = x.item;
+      return '<div style="padding:5px 0;border-bottom:1px solid ' + T.GP + ';font-size:11.5px;line-height:1.45;color:' + LB_INK + ';"><b style="color:' + T.GD + ';">' + (i + 1) + '.</b> <b>' + lbEsc(it.ans) + ' — ' + lbEsc(it.c["ABCDE".indexOf(it.ans)] || "") + '</b>' +
+        (it.rule ? ' · <span style="color:' + LB_MUTED + ';">' + lbEsc(it.rule) + '</span>' : '') + '</div>';
+    }).join("");
+    return lbPage("Language practice — answers — Week " + o.wn, "Parent guide · for the grown-up", "Language practice — answers", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      lbCard(lbLabel("How to use this page") + '<div style="font-size:11.5px;line-height:1.5;color:' + LB_INK + ';">These are in the format of the yearly tests. You may read each one aloud while your child looks at the page; for a capital-letter question, let your child look closely at the letters. Check together. If an answer is off, read the rule together and let your child find the mistake again.</div>') + '\n' +
+      lbCard(lbLabel(tpySpan(w)) + rows) + '\n<div style="flex:1;min-height:0;"></div>\n',
+      ["Parent guide · Not for the child", "Week " + o.wn]);
+  }
+  // The 1st–2nd library notebook, with the page after its last page and the answers after the parent copy's last page (the way
+  // the Thinking puzzles page joins, rsInsert) — generateLibrary itself is not edited. Nothing on, or another band → unchanged.
+  // This block sits after NBDAYWORK (and the Short practice blocks, which must follow it) on purpose: that wrapper puts the day's puzzle and number question on the daily page and
+  // builds the rest with those ladders held back; this one must see the week before anything is held. The 1st–2nd daily page
+  // is already full (sight word, puzzle, number question), so Language is one page for the week, not one more box a day.
+  var tpyLib0 = generateLibrary;
+  generateLibrary = function (ctx, band) {
+    var out = tpyLib0(ctx, band), w = null;
+    if (!tpyPrintsBand(band) || !out || typeof out.student !== "string") return out;
+    if (typeof shOn === "function" && shOn(ctx)) return out;   // ⏱ Short practice is one page a day: no weekly page is added to it
+    try {
+      var c = ctx || {}, G = c.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+      var dates = G.dates || {}, days = nbCalendarDays(dates, DAY_ORDER.filter(function (d) { return Object.prototype.hasOwnProperty.call(dates, d); }));
+      w = tpyWeek(c, band, days);
+      if (!w) return out;
+      var kid = String(c.nbKid || ""), o = { name: String(c.kidName || c.nbKidName || cap(kid) || "Student").trim() || "Student", grade: nbLvWord(c, LB_BAND_WORD[band] || "", "long"),
+        wn: parseInt(String(c.weekNum == null ? "" : c.weekNum).replace(/\D/g, ""), 10) || 1, weekDates: c.weekDates || "" };
+      var res = Object.assign({}, out, { student: rsInsert(out.student, nbTag(c, tpyPage(o, w), "week", "✏️ Language practice")) });   // named picture first: it prints every week and is not one of the pages that take turns
+      if (typeof out.parent === "string" && out.parent) res.parent = rsInsert(out.parent, tpyKey(o, w));
+      if (w.cursor) res.skillCursors = Object.assign({}, out.skillCursors || {}, { language: w.cursor });   // the 1st–2nd notebook has no Daily skills page, so this is its only one
+      return res;
+    } catch (e) { return out; }
+  };
+  // NB_TESTPREP_END
   function generate(kid, ctx) {
     // PREKLEVEL: a Pre-K notebook = the look (its own, or one set in the kid's data) + the kid's level switches; none set =
     // the kid's notebook exactly as before. Older notebooks are untouched.
@@ -24648,11 +24764,51 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (out) out = Object.assign({}, out, { student: applySafariPrintFit(out.student), parent: applySafariPrintFit(out.parent) });
     if (out) out = Object.assign({}, out, { student: emojiToImages(out.student), parent: emojiToImages(out.parent) });   // Chrome print-preview emoji bug (see emojiToImages)
     if (out && juLike && typeof nbafDoc === "function") out = Object.assign({}, out, { student: nbafDoc(out.student) });   // NB_AUTOFIT: a Pre-K / K notebook fits its own pages as it opens
+    if (out && g && g.lib && typeof olbDoc === "function") out = olbDoc(g, ctx, out);   // OLDLABEL: a 📚 3rd–6th notebook's small labels are big enough to read
     if (out && g && g.lib && typeof lbfDoc === "function") out = lbfDoc(out);   // LIBPAGEFIT: a 📚 library notebook fits its own pages too
     if (out && juLike) { var unk = juUnknownShapes(); if (unk.length) out.warnings = (out.warnings || []).concat(["No drawing for shape" + (unk.length > 1 ? "s" : "") + ": " + unk.join(", ") + " — it prints as a dashed “NO DRAWING” box. Add the drawing in notebooks.js (juSvgShape) or rename the shape."]); juResetUnknownShapes(); }
     return out;
   }
 
+  // OLDLABEL_START — 🔎 the small labels on a 📚 3rd–6th grade notebook's pages are big enough to read (her "Build all four",
+  // 2026-12-27, to the print and tablet check of a brand-new family's first week: at letter size about one letter in six on a
+  // 3rd to 6th grader's pages was under 7.5 point: the small capital labels over a box and a few directions printed at 6 to
+  // 6.75 point, and an upright tablet shows the page at about 70% of that). On the child's pages of a 📚 3rd–4th or 5th–6th
+  // notebook every letter size under 10px (7.5 point) is raised to 10px. A page's header and footer (the grown-up's labels)
+  // keep their size. Nothing on a page is rewritten: the notebook gets one small style sheet in its head, made from the sizes
+  // the pages really use (the sizes written on a box, and the page classes that set one), so a page added later is covered
+  // without being named here. The grown-up's pages, each child's own notebook, the starter, Pre-K / K, 📚 1st–2nd (its own
+  // bigger type) and 📚 7th–8th are byte for byte as before; ctx.bigLabels === false gives the old pages. The library's
+  // shrink-to-fit rule stays the net under a page that grows too tall. Writes nothing. Test: test_old_label.js.
+  var OLB_BANDS = { "3-4": 1, "5-6": 1 }, OLB_MIN = 10, OLB_GAP = ".page > .body.lb-b{gap:8px!important}", OLB_IN = ".page > :nth-child(3) ";   // a page is its header, the colour bar under it, the body, the footer: the body is the third
+  function olbCss(h) {
+    var seen = {}, sel = [];
+    var add = function (x) { if (!seen[x]) { seen[x] = 1; sel.push(OLB_IN + x); } };
+    // a size a page class sets (the notebook's own style sheets, as they are written)
+    String(h).replace(/<style[^>]*>([\s\S]*?)<\/style>/g, function (m, css) {
+      css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/([^{}]+)\{([^{}]*)\}/g, function (r, names, body) {
+        var f = /(?:^|;)\s*font-size:\s*(\d+(?:\.\d+)?)px/.exec(body);
+        if (f && +f[1] >= 5 && +f[1] < OLB_MIN) names.split(",").forEach(function (n) { n = n.trim(); if (n && n.charAt(0) !== "@" && !/^(html|body|:root)\b/.test(n)) add(n); });
+        return r;
+      });
+      return m;
+    });
+    // a size written on a box itself (the words exactly as the page builders write them, with or without the space)
+    String(h).replace(/ style="([^"]*)"/g, function (m, st) {
+      st.replace(/font-size:( ?)(\d+(?:\.\d+)?)px/g, function (x, sp, n) { if (+n >= 5 && +n < OLB_MIN) add('[style*="' + x + '"]'); return x; });
+      return m;
+    });
+    // a raised label makes its box 1 to 2px taller; the gap between a page's boxes (10px) gives that back, so a daily page that was
+    // built to fill the sheet exactly (a long task list) still ends inside it
+    return sel.length ? sel.join(",") + "{font-size:" + OLB_MIN + "px!important}" + OLB_GAP : "";
+  }
+  function olbDoc(g, ctx, out) {
+    if (!g || !OLB_BANDS[g.lib] || !out || typeof out.student !== "string" || (ctx && ctx.bigLabels === false)) return out;
+    var at = out.student.indexOf("</head>"), css = at > 0 ? olbCss(out.student) : "";
+    if (!css) return out;
+    return Object.assign({}, out, { student: out.student.slice(0, at) + '<style id="olb-labels">' + css + "</style>" + out.student.slice(at) });
+  }
+  // OLDLABEL_END
   // WRITEPATH_START — ✏️ the Writing path, a notebook-only pathway like the About Me path (Andrew 2026-12-24: the 3rd–4th build
   // list's choice 4, "writing path yes (notebook-only)", with lower steps from 1st grade; his "send out tons of sessions and get
   // all the things built and done"; his rule the same day: "we use the handwritting without tears currciulum for all writing just
