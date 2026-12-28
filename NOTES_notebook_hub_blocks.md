@@ -1446,8 +1446,20 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
 - "Howe Academy" → `window.HA_FAMILY.familyName` from family-config.js (or `ctx.familyName`); none known → left off.
 - The page furniture and the Brain Break / Creative pages lose the cartoon's names (word search, scrambles, riddles, would you
   rather, design prompts, code-name letters from the child's own name).
-- **Not changed**: the daily Language / Math / Word boxes. Their built-in 25 weeks are written around the cartoon.
+- The daily Language / Math / Word boxes and the header picture: see NBTYPE_BANKS (2026-12-28).
 - The notebook's own child never goes through the pass. Test: `test_nbtype_words.js`.
+
+## NBTYPE_BANKS
+
+🤖 The 4th-grade notebook's daily questions and header picture when it is built for another family's child (2026-12-28, found while
+drawing new looks for the ready-made notebooks: the shared type still printed another company's characters and badge).
+
+- **notebooks.js** (`// NBTYPE_BANKS_START`, right before NBTYPE_WORDS). `elBanks()` and `elLogo()` answer with the notebook's own
+  child's banks and badge when `_elKid` is null, else with `EL_BANKS_OTHER` and `EL_LOGO_OTHER` (a robot face drawn for this).
+- Same ids, order, answer letters, math numbers and choices, word meanings and roots: only the sentences change. The robots are made
+  up here: Captain Beacon, Copper, Tango, Nickel, Juniper, Domino; Harbor City.
+- `generateEllis` picks the day's three items from `elBanks()`; `ellHeader`'s picture is `elLogo()`. Mom's own banks still win.
+- Test: `test_nbtype_banks.js`, which also builds every ready-made notebook for 36 weeks and looks for other companies' names.
 
 ## NBDAYWORK
 
