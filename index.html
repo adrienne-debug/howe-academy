@@ -67229,6 +67229,172 @@ if(typeof spAngVis==="function"){ const _gvlWas=spAngVis;
     return body?'<svg width="'+px+'" height="'+px+'" viewBox="0 0 80 80" style="vertical-align:middle;display:inline-block">'+body+'</svg>':_gvlWas(name,px); }; }
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[GVL_FAM]) STARTER_HOWTO[GVL_FAM]={main:"Read the question out loud. They say the answer and why, then flip to check. Draw the shape or fold a paper one when it helps: a real square, a real triangle, a box from the kitchen.",kid:"Think about the shape. Say the answer, then flip!"};
 // GEOVOL_END
+// GEOM78_START — 📐 Geometry for 7th–8th grade: the Shapes Path grows ten more stages (Adrienne 2026-12-28, on the 7th–8th
+// readiness list, piece 3, Geometry: "lets do it for 7th and 8th" the way 3rd–4th and 5th–6th were done, lower-level holes
+// filled too; her rule 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill).
+// Until now the Shapes Path stopped at faces, edges and nets (6th grade); the check found no card at all on circles, angle
+// pairs or the Pythagorean theorem, and one on missing angles.
+//   after Stage 10 — the two lower stages the check found missing (4th–6th), then 7th, then 8th:
+//     11 Parts of a circle (catch-up) · 12 Missing angles (catch-up: on a line, around a point, inside a shape) ·
+//     13 Angle pairs (7th) · 14 Circles and pi (7th: circumference and area) · 15 Slices of solids (7th) ·
+//     16 Flips, turns and slides (8th: on the coordinate grid) · 17 Similar shapes (8th: dilations, scale factor) ·
+//     18 Parallel lines and angles (8th: a transversal, a triangle's outside angle) · 19 The Pythagorean theorem (8th) ·
+//     20 Volume of cylinders, cones and spheres (8th)
+// Nineteen new names with pictures join the "Shapes" deck (Radius, Chord, Vertical angles, Transversal, Hypotenuse …); the
+// questions join the "Shape Families" flip deck (a question on the front, its answer on the back). Six of them are FORMULA
+// cards, named like Ellis's own rule cards ("area of a circle", "Pythagorean theorem"): the notebook's Formula card page
+// prints the ones a child holds (notebooks.js NB_GEOM78).
+// A child already on the path keeps their stage and every card: nothing is renumbered or re-ordered, the new cards are
+// ordered after the ones that were there. A family's copy gets the stages only by Mom's tap on ＋ Add the new stages
+// (starterVer 4 → 5; no kid's list is written). Every back with a number is worked out here from the card's own numbers.
+// No card name has a "." in it (a name is a database key): pi is "pi" on a front and π on a back, a decimal is only ever
+// on a back, and a point with a minus is written (3, -2). None of her four children is on these stages yet (Lincoln, 6th,
+// is next), so no hook-up row is added. notebooks.js keeps the same drawings (NB_GEOM78; test_geom78.js holds the two
+// together) and prints a box for each new kind on the weekly Lines and angles page.
+// This block edits no other line (it wraps the registry row and spAngVis) and writes nothing.
+// More: NOTES_app_blocks.md § GEOM78.
+// GY8DRAW_START — the pictures of the nineteen new names (the same text in index.html GEOM78 and notebooks.js NB_GEOM78; test_geom78.js holds the two together)
+// the picture of a Shapes Path name from stages 11–19 (inside an 80 × 80 svg); null for any other name.
+// S = { ink, hot, fill, sw, th }
+function gy8Shape(name, S) {
+  var n = String(name == null ? "" : name).trim().toLowerCase().replace(/[\s_-]+/g, " ");
+  var R = function (x) { return Math.round(x * 10) / 10; };
+  var P = function (cx, cy, r, deg) { var a = deg * Math.PI / 180; return [R(cx + r * Math.cos(a)), R(cy - r * Math.sin(a))]; };
+  var ln = function (a, b, col, w, dash) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (col || S.ink) + '" stroke-width="' + (w || S.sw) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
+  var dot = function (p, col, r) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r || 3) + '" fill="' + (col || S.ink) + '"/>'; };
+  var pg = function (pts, col, fill) { return '<polygon points="' + pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + (fill || S.fill) + '" stroke="' + (col || S.ink) + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/>'; };
+  // a filled wedge at v from angle a to angle b (counted the way a protractor counts), to mark an angle
+  var wedge = function (v, r, a, b, col) { var p = P(v[0], v[1], r, a), q = P(v[0], v[1], r, b); return '<path d="M' + v[0] + ' ' + v[1] + ' L' + p[0] + ' ' + p[1] + ' A' + r + ' ' + r + ' 0 ' + (b - a > 180 ? 1 : 0) + ' 0 ' + q[0] + ' ' + q[1] + ' Z" fill="' + (col || S.hot) + '" fill-opacity="0.55" stroke="' + (col || S.hot) + '" stroke-width="' + S.th + '" stroke-linejoin="round"/>'; };
+  var head = function (tip, deg, col) { var b = P(tip[0], tip[1], 7, deg + 180), l = P(b[0], b[1], 3.5, deg + 90), r = P(b[0], b[1], 3.5, deg - 90); return '<polygon points="' + tip[0] + ',' + tip[1] + ' ' + l[0] + ',' + l[1] + ' ' + r[0] + ',' + r[1] + '" fill="' + (col || S.hot) + '" stroke="' + (col || S.hot) + '" stroke-width="0.6" stroke-linejoin="round"/>'; };
+  var sq = function (v, d1, d2) { var a = P(v[0], v[1], 7, d1), b = P(a[0], a[1], 7, d2), c = P(v[0], v[1], 7, d2); return '<polyline points="' + a[0] + ',' + a[1] + ' ' + b[0] + ',' + b[1] + ' ' + c[0] + ',' + c[1] + '" fill="none" stroke="' + S.ink + '" stroke-width="' + S.th + '"/>'; };
+  var C = [40, 40], ring = function (col, w) { return '<circle cx="40" cy="40" r="28" fill="' + S.fill + '" stroke="' + (col || S.ink) + '" stroke-width="' + (w || S.sw) + '"/>'; };
+  // two parallel lines and a line across them: where it crosses each, and the angle it makes
+  var T = 60.6, X1 = [47.9, 26], X2 = [32.1, 54], par = function (col) { return ln([6, 26], [74, 26]) + ln([6, 54], [74, 54]) + ln([22, 72], [58, 8], col); };
+  var tri = [[14, 64], [66, 64], [14, 22]];
+  if (n === "center") return ring() + dot(C, S.hot, 4.5);
+  if (n === "radius") return ring() + ln(C, [68, 40], S.hot, S.sw * 1.3) + dot(C);
+  if (n === "diameter") return ring() + ln([12, 40], [68, 40], S.hot, S.sw * 1.3) + dot(C);
+  if (n === "chord") return ring() + ln(P(40, 40, 28, 35), P(40, 40, 28, 145), S.hot, S.sw * 1.3) + dot(C, S.ink, 2.2);
+  if (n === "circumference") return ring(S.hot, S.sw * 1.6) + head([47, 12], 0) + dot(C, S.ink, 2.2);
+  if (n === "complementary angles") return ln([14, 66], [14, 14]) + ln([14, 66], [66, 66]) + wedge([14, 66], 16, 0, 35) + wedge([14, 66], 22, 35, 90, S.ink) + ln([14, 66], P(14, 66, 52, 35), S.hot) + sq([14, 66], 0, 90);
+  if (n === "supplementary angles") return wedge([40, 58], 12, 0, 60) + wedge([40, 58], 17, 60, 180, S.ink) + ln([6, 58], [74, 58]) + ln([40, 58], P(40, 58, 34, 60), S.hot) + dot([40, 58]);
+  if (n === "vertical angles") return wedge(C, 14, 25, 140) + wedge(C, 14, 205, 320) + ln(P(40, 40, 34, 25), P(40, 40, 34, 205)) + ln(P(40, 40, 34, 140), P(40, 40, 34, 320));
+  if (n === "adjacent angles") return wedge([14, 62], 18, 0, 35) + wedge([14, 62], 24, 35, 75, S.ink) + ln([14, 62], P(14, 62, 56, 0)) + ln([14, 62], P(14, 62, 56, 75)) + ln([14, 62], P(14, 62, 56, 35), S.hot) + dot([14, 62]);
+  if (n === "cross section") return '<path d="M18 16 V64 A22 7 0 0 0 62 64 V16" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/><ellipse cx="40" cy="16" rx="22" ry="7" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + S.sw + '"/>' +
+    '<ellipse cx="40" cy="42" rx="22" ry="7" fill="' + S.hot + '" fill-opacity="0.55" stroke="' + S.hot + '" stroke-width="' + S.sw + '"/>';
+  if (n === "translation") return pg([[10, 66], [32, 66], [10, 44]]) + pg([[44, 40], [66, 40], [44, 18]], S.hot) + ln([24, 52], [46, 34], S.hot, S.th * 1.6, "3 3") + head([50, 31], 39);
+  if (n === "reflection") return ln([40, 6], [40, 74], S.ink, S.th * 1.4, "4 3") + pg([[10, 62], [30, 62], [30, 26]]) + pg([[70, 62], [50, 62], [50, 26]], S.hot);
+  if (n === "rotation") return pg([[36, 50], [68, 50], [68, 38]]) + pg([[36, 50], [36, 18], [24, 18]], S.hot) + '<path d="M' + P(36, 50, 20, 12).join(" ") + ' A20 20 0 0 0 ' + P(36, 50, 20, 70).join(" ") + '" fill="none" stroke="' + S.hot + '" stroke-width="' + (S.th * 1.6) + '" stroke-linecap="round"/>' + head(P(36, 50, 20, 80), 172) + dot([36, 50]);
+  if (n === "dilation") return ln([8, 66], [76, 46.3], S.ink, S.th, "3 3") + ln([8, 66], [50.3, 18], S.ink, S.th, "3 3") + ln([8, 66], [48, 46], S.ink, S.th, "3 3") + pg([[24, 58], [36, 58], [24, 48]]) + pg([[44.8, 47.6], [72.4, 47.6], [44.8, 24.6]], S.hot) + dot([8, 66]);
+  if (n === "transversal") return par(S.hot);
+  if (n === "corresponding angles") return wedge(X1, 10, 0, T) + wedge(X2, 10, 0, T) + par();
+  if (n === "alternate interior angles") return wedge(X1, 10, 180, 180 + T) + wedge(X2, 10, 0, T) + par();
+  if (n === "hypotenuse") return pg(tri) + sq(tri[0], 0, 90) + ln(tri[1], tri[2], S.hot, S.sw * 1.5);
+  if (n === "legs of a right triangle") return pg(tri) + sq(tri[0], 0, 90) + ln(tri[0], tri[1], S.hot, S.sw * 1.5) + ln(tri[0], tri[2], S.hot, S.sw * 1.5);
+  return null;
+}
+// GY8DRAW_END
+const GY8_FAM="Shape Families";   // the Shapes Path's flip deck, as it is named on the record
+const GY8_PI="π";
+// The ten stages: names = the new picture cards of the "Shapes" deck, [family, names]; fams = the "Shape Families" cards,
+// [family, [question, answer]]. Every back with a number is worked out from the numbers in its own question.
+const GY8_STAGES=(()=>{ const dg=n=>n+" degrees", un=n=>n+(n===1?" unit":" units"), num=x=>String(Math.round(x*100)/100), pt=(x,y)=>"("+x+", "+y+")", P=GY8_PI;
+  const rd=r=>["A circle has a radius of "+un(r)+": how long is its diameter?",un(2*r)], dr=d=>["A circle has a diameter of "+un(d)+": how long is its radius?",un(d/2)];
+  const onLine=a=>["Two angles make a straight line and one is "+dg(a)+": how big is the other?",dg(180-a)], inRight=a=>["Two angles make a right angle and one is "+dg(a)+": how big is the other?",dg(90-a)];
+  const around=(a,b)=>["Three angles go all the way around a point and two are "+a+" and "+dg(b)+": how big is the third?",dg(360-a-b)];
+  const quad=(a,b,c)=>["A quadrilateral has angles of "+a+", "+b+" and "+dg(c)+": how big is the fourth angle?",dg(360-a-b-c)];
+  const iso=t=>["An isosceles triangle has a top angle of "+dg(t)+": how big is each of the other two angles?",dg((180-t)/2)], rt=a=>["A right triangle has one angle of "+dg(a)+": how big is its third angle?",dg(90-a)];
+  const comp=a=>["What is the complement of a "+a+" degree angle?",dg(90-a)], supp=a=>["What is the supplement of a "+a+" degree angle?",dg(180-a)];
+  const across=a=>["Two lines cross and one angle is "+dg(a)+": how big is the angle across from it?",dg(a)], beside=a=>["Two lines cross and one angle is "+dg(a)+": how big is the angle next to it?",dg(180-a)];
+  const L="Leave pi in the answer: ", U="Use pi to two decimal places: ";
+  const cD=d=>[L+"what is the circumference of a circle with a diameter of "+un(d)+"?",d+P+" units"], cR=r=>[L+"what is the circumference of a circle with a radius of "+un(r)+"?",(2*r)+P+" units"];
+  const cDn=d=>[U+"what is the circumference of a circle with a diameter of "+un(d)+"?",num(3.14*d)+" units"];
+  const aR=r=>[L+"what is the area of a circle with a radius of "+un(r)+"?",(r*r)+P+" square units"], aD=d=>[L+"what is the area of a circle with a diameter of "+un(d)+"?",(d*d/4)+P+" square units"];
+  const aRn=r=>[U+"what is the area of a circle with a radius of "+un(r)+"?",num(3.14*r*r)+" square units"];
+  const slide=(x,y,dx,dy)=>["The point "+pt(x,y)+" slides "+Math.abs(dx)+(dx>0?" right":" left")+" and "+Math.abs(dy)+(dy>0?" up":" down")+": where does it land?",pt(x+dx,y+dy)];
+  const flip=(x,y,ax)=>["The point "+pt(x,y)+" is flipped over the "+ax+"-axis: where does it land?",ax==="x"?pt(x,-y):pt(-x,y)];
+  const turn=(x,y,k)=>["The point "+pt(x,y)+" makes a "+k+" about (0, 0): where does it land?",k==="half turn"?pt(-x,-y):k==="quarter turn counterclockwise"?pt(-y,x):pt(y,-x)];
+  const sf=(s,k)=>["A side of "+un(s)+" is dilated by a scale factor of "+k+": how long is the new side?",un(s*k)], grow=(a,b)=>["A side grows from "+un(a)+" to "+un(b)+" in a dilation: what is the scale factor?",String(b/a)];
+  const match=(a,b,c)=>["Two similar triangles: sides of "+a+" and "+un(b)+" on the small one match sides of "+c+" and how many units on the big one?",un(b*c/a)];
+  const TV="A transversal crosses two parallel lines and one ";
+  const corr=a=>[TV+"angle is "+dg(a)+": how big is its corresponding angle?",dg(a)], alt=a=>[TV+"angle is "+dg(a)+": how big is its alternate interior angle?",dg(a)], same=a=>[TV+"inside angle is "+dg(a)+": how big is the inside angle on the same side?",dg(180-a)];
+  const ext=(a,b)=>["A triangle has inside angles of "+a+" and "+dg(b)+": how big is the outside angle at the third corner?",dg(a+b)];
+  const hyp=(a,b)=>["A right triangle has legs of "+a+" and "+un(b)+": how long is the hypotenuse?",un(Math.sqrt(a*a+b*b))], leg=(c,a)=>["A right triangle has a hypotenuse of "+un(c)+" and one leg of "+un(a)+": how long is the other leg?",un(Math.sqrt(c*c-a*a))];
+  const isR=(a,b,c)=>["Is a triangle with sides of "+a+", "+b+" and "+un(c)+" a right triangle?",(a*a+b*b===c*c?"Yes: ":"No: ")+(a*a)+" + "+(b*b)+(a*a+b*b===c*c?" = ":" is not ")+(c*c)];
+  const dist=(x1,y1,x2,y2)=>["How far apart are the points "+pt(x1,y1)+" and "+pt(x2,y2)+"?",un(Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1)))], diag=(a,b)=>["A rectangle is "+a+" units by "+un(b)+": how long is its diagonal?",un(Math.sqrt(a*a+b*b))];
+  const cyl=(r,h)=>[L+"what is the volume of a cylinder with a radius of "+un(r)+" and a height of "+un(h)+"?",(r*r*h)+P+" cubic units"], cone=(r,h)=>[L+"what is the volume of a cone with a radius of "+un(r)+" and a height of "+un(h)+"?",(r*r*h/3)+P+" cubic units"];
+  const sph=r=>[L+"what is the volume of a sphere with a radius of "+un(r)+"?",(4*r*r*r/3)+P+" cubic units"];
+  return [
+  {n:11,label:"Parts of a circle",names:[["Parts of a circle",["Center","Radius","Diameter","Chord","Circumference"]]],fams:[
+    ["Circle part names",[["What do we call the distance from the center of a circle to its edge?","The radius"],["What do we call the distance across a circle through its center?","The diameter"],["What do we call the distance around a circle?","The circumference"],
+      ["What do we call a line segment that joins two points on a circle?","A chord"],["Which chord of a circle is the longest?","The diameter"],["How many times as long as the radius is the diameter?","2 times"]]],
+    ["Radius and diameter",[rd(4),rd(7),rd(10),dr(12),dr(18),dr(5)]]]},
+  {n:12,label:"Missing angles",names:[],fams:[
+    ["Angles on a line and around a point",[["What do the angles on a straight line add up to?","180 degrees"],["What do the angles around a point add up to?","360 degrees"],onLine(110),onLine(65),onLine(142),inRight(35),inRight(62),around(120,90),around(200,100)]],
+    ["Missing angles in shapes",[quad(90,90,110),quad(80,100,95),iso(40),iso(100),rt(25),rt(48)]]]},
+  {n:13,label:"Angle pairs",names:[["Angle pairs",["Complementary angles","Supplementary angles","Vertical angles","Adjacent angles"]]],fams:[
+    ["Angle pair names",[["What do we call two angles that add up to 90 degrees?","Complementary angles"],["What do we call two angles that add up to 180 degrees?","Supplementary angles"],["What do we call the angles across from each other where two lines cross?","Vertical angles"],
+      ["What do we call two angles that share a side and a corner point?","Adjacent angles"],["Are vertical angles always equal?","Yes"]]],
+    ["Find the angle",[comp(30),comp(72),comp(45),supp(30),supp(115),supp(90),across(50),beside(50),across(125),beside(125),
+      ["Two angles are supplementary and equal: how big is each one?","90 degrees"],["Two angles are complementary and equal: how big is each one?","45 degrees"],["Two angles are supplementary and one is twice as big as the other: how big is the smaller one?","60 degrees"]]]]},
+  {n:14,label:"Circles and pi",names:[],fams:[
+    ["Pi",[["What number do you get when you divide the circumference of any circle by its diameter?","Pi ("+P+")"],["What is pi to two decimal places?","3.14"],["Which fraction is close to pi?","22/7"]]],
+    ["Circumference",[["circumference of a circle",P+" × diameter"],cD(10),cD(7),cR(3),cR(8),cDn(10),cDn(20),cDn(100)]],
+    ["Area of a circle",[["area of a circle",P+" × radius × radius"],aR(3),aR(5),aD(8),aD(20),aRn(10),aRn(2)]],
+    ["Circle ideas",[["A circle has a circumference of 12 pi units: what is its diameter?","12 units"],["A circle has an area of 49 pi square units: what is its radius?","7 units"],[L+"what is the area of half a circle with a radius of 4 units?","8"+P+" square units"]]]]},
+  {n:15,label:"Slices of solids",names:[["Slices",["Cross section"]]],fams:[
+    ["Slicing solids",[["What is a cross section?","The flat shape a slice shows"],["A cube is sliced level with its base: what shape is the slice?","A square"],["A cylinder is sliced level with its base: what shape is the slice?","A circle"],
+      ["A cylinder is sliced straight down through its top and base: what shape is the slice?","A rectangle"],["A cone is sliced level with its base: what shape is the slice?","A circle"],["A cone is sliced straight down through its tip: what shape is the slice?","A triangle"],
+      ["A sphere is sliced anywhere: what shape is the slice?","A circle"],["A square pyramid is sliced level with its base: what shape is the slice?","A square"],["A square pyramid is sliced straight down through its tip: what shape is the slice?","A triangle"],
+      ["A rectangular prism is sliced level with its base: what shape is the slice?","A rectangle"],["A triangular prism is sliced level with its triangle ends: what shape is the slice?","A triangle"]]],
+    ["Slice sizes",[["A cone is sliced level with its base, close to the tip: is the circle bigger or smaller than the base?","Smaller"],["A cylinder is sliced level with its base in two places: are the two circles the same size?","Yes"],["Where do you slice a sphere to get the biggest circle?","Through its center"]]]]},
+  {n:16,label:"Flips, turns and slides",names:[["Moves",["Translation","Reflection","Rotation"]]],fams:[
+    ["Names of the moves",[["What is the math word for a slide?","A translation"],["What is the math word for a flip?","A reflection"],["What is the math word for a turn?","A rotation"],["Does a slide, flip or turn change the size of a shape?","No"],
+      ["What do we call two shapes that are the same shape and the same size?","Congruent"],["Which move makes a mirror picture of a shape?","A reflection"]]],
+    ["Slides on the grid",[slide(3,2,4,1),slide(5,6,-2,-3),slide(-1,4,3,-5)]],
+    ["Flips on the grid",[flip(3,2,"x"),flip(4,5,"y"),flip(-2,6,"x"),flip(-3,-1,"y")]],
+    ["Turns on the grid",[turn(3,2,"half turn"),turn(4,1,"quarter turn counterclockwise"),turn(2,5,"quarter turn clockwise")]]]},
+  {n:17,label:"Similar shapes",names:[["Similar shapes",["Dilation"]]],fams:[
+    ["Similar shape words",[["What do we call two shapes that are the same shape but not always the same size?","Similar"],["What do we call a move that makes a shape bigger or smaller but keeps its shape?","A dilation"],["What do we call the number every side is multiplied by in a dilation?","The scale factor"],
+      ["Do similar shapes have equal angles?","Yes"],["A scale factor is less than 1: does the shape get bigger or smaller?","Smaller"],["Are all squares similar?","Yes"],["Are all rectangles similar?","No"],["Are all circles similar?","Yes"],
+      ["Two triangles have two pairs of equal angles: are they similar?","Yes"]]],
+    ["Scale factor",[sf(4,3),sf(6,5),["A side of 10 units is dilated by a scale factor of one half: how long is the new side?","5 units"],["A triangle with sides of 3, 4 and 5 units is dilated by a scale factor of 2: what are the new sides?","6, 8 and 10 units"],
+      grow(5,20),grow(8,24),match(2,5,6),match(4,6,10),["The point (2, 3) is dilated from (0, 0) by a scale factor of 2: where does it land?","(4, 6)"],["A shape is dilated by a scale factor of 3: how many times as big is its area?","9 times"]]]]},
+  {n:18,label:"Parallel lines and angles",names:[["Lines and a transversal",["Transversal","Corresponding angles","Alternate interior angles"]]],fams:[
+    ["Lines cut by a transversal",[["What do we call a line that crosses two or more other lines?","A transversal"],["A transversal crosses two parallel lines: are corresponding angles equal?","Yes"],["A transversal crosses two parallel lines: are alternate interior angles equal?","Yes"],
+      ["A transversal crosses two parallel lines: what do the two inside angles on the same side add up to?","180 degrees"],corr(70),corr(105),alt(115),alt(48),same(60),same(125)]],
+    ["Outside angles",[["What does an outside angle of a triangle equal?","The two far inside angles added"],ext(50,60),ext(35,85),["What do the outside angles of any polygon add up to?","360 degrees"]]]]},
+  {n:19,label:"The Pythagorean theorem",names:[["Right triangle parts",["Hypotenuse","Legs of a right triangle"]]],fams:[
+    ["The rule",[["Pythagorean theorem","a² + b² = c²"],["What do we call the longest side of a right triangle?","The hypotenuse"],["Where is the hypotenuse of a right triangle?","Across from the right angle"],["Does the Pythagorean theorem work for every triangle?","No: right triangles only"]]],
+    ["Find the hypotenuse",[hyp(3,4),hyp(6,8),hyp(5,12),hyp(8,15),hyp(9,12)]],
+    ["Find a leg",[leg(10,6),leg(13,5),leg(25,7)]],
+    ["Is it a right triangle?",[isR(3,4,5),isR(5,6,7),isR(9,40,41),isR(4,5,6)]],
+    ["Using the theorem",[["The foot of a ladder is 6 feet from a wall and its top is 8 feet up the wall: how long is the ladder?","10 feet"],dist(0,0,3,4),dist(1,2,7,10),diag(5,12)]]]},
+  {n:20,label:"Volume of cylinders, cones and spheres",names:[],fams:[
+    ["The formulas",[["volume of a cylinder",P+" × radius × radius × height"],["volume of a cone","⅓ × "+P+" × radius × radius × height"],["volume of a sphere","4/3 × "+P+" × radius × radius × radius"],
+      ["A cone and a cylinder have the same base and the same height: how many cones of water fill the cylinder?","3"]]],
+    ["Cylinders",[cyl(2,5),cyl(3,4),cyl(5,2),[U+"what is the volume of a cylinder with a radius of 1 unit and a height of 10 units?","31.4 cubic units"]]],
+    ["Cones",[cone(3,4),cone(2,6),cone(6,5)]],
+    ["Spheres",[sph(3),sph(6)]],
+    ["Volume ideas",[["A cylinder has a volume of 60 pi cubic units: what is the volume of a cone with the same base and height?","20"+P+" cubic units"],
+      ["Which holds more, a sphere with a radius of 3 units or a cylinder with a radius of 3 units and a height of 3 units?","The sphere"]]]]}]; })();
+// The registry row, with the stages and their cards added. Everything that was on the record (every card, its order, its
+// stage) is the same object it was; the new cards are numbered after them.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS.shapes_path){ const _gy8Was=STARTER_UNITS.shapes_path;
+  STARTER_UNITS.shapes_path=()=>{ const u=_gy8Was(), D={}; if(!u||!Array.isArray(u.decks)||!Array.isArray(u.stages)) return u; u.decks.forEach(d=>{ D[d.key]=d; });
+    if(!D.Shapes||!D[GY8_FAM]||u.decks.length!==2||!u.stages.some(s=>s.n===10)||u.stages.some(s=>s.n>10)) return u;
+    u.starterVer=5;   // 5 = stages 11–20 (＋ Add the new stages)
+    u.desc+=" For the grades after that it goes on: the parts of a circle and missing angles, then for 7th and 8th grade angle pairs, circles and pi, slices of solids, flips, turns and slides on the grid, similar shapes, parallel lines, the Pythagorean theorem, and the volume of cylinders, cones and spheres.";
+    let o=u.decks.reduce((m,d)=>d.cards.reduce((x,c)=>Math.max(x,c.order||0),m),0);
+    GY8_STAGES.forEach(st=>{ st.names.forEach(([fam,ns])=>ns.forEach(nm=>D.Shapes.cards.push({name:nm,family:fam,stage:st.n,order:++o})));
+      st.fams.forEach(([fam,cs])=>cs.forEach(c=>D[GY8_FAM].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}))); });
+    u.stages=u.stages.concat(GY8_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    return u; }; }
+// The drill's picture of a stage 11–19 Shapes name, px wide; every other name is drawn as before.
+if(typeof spAngVis==="function"){ const _gy8Was=spAngVis;
+  spAngVis=function(name,px){ const body=gy8Shape(name,{ink:"#4338ca",hot:"#ef4444",fill:"#eef2ff",sw:2.6,th:1.4});
+    return body?'<svg width="'+px+'" height="'+px+'" viewBox="0 0 80 80" style="vertical-align:middle;display:inline-block">'+body+'</svg>':_gy8Was(name,px); }; }
+// GEOM78_END
 // GEOPATH_START — 🌍 GEOGRAPHY PATH, slice 1 (PLAN_geography_path_2026-11-10.md §9 row 1; her words 2026-11-10: "kind of like
 // the math fluency path, shapes path … I would like to make a geography one …"; 2026-11-11: "lets get that geography unit
 // started"). Stages 1–3 of ten; deck keys fixed HERE (GEO_DECK_KEYS) so nothing is ever renamed. Pictures are code-held (geo.js,

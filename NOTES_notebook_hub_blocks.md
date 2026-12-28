@@ -2008,3 +2008,26 @@ higher, go a little lower"; asked if a child should see just a level name, and o
 - **A new family's set-up:** it would fit after the notebooks are picked and before the first one is made, with "Skip, use the grade". Not built.
 - 2nd, 3rd, 5th and 7th–8th have few notebook passages (31, 11, 11, 11), so a child who lands there meets them again sooner. The last screen says so.
 - Tests: `test_reading_check.js`. Older tests take it out with `test_fixtures/reading_check_out.js` (through `read_steps_out.js`).
+
+## NB_GEOM78
+
+📐 The paper side of GEOM78 (Adrienne 2026-12-28, the 7th–8th readiness list, piece 3; her rule 2026-12-18: everything on paper
+comes from a unit that is on and feeds the drill). One block right under FIRSTFILL_END; no line outside it.
+
+- **Lines and angles page**: ten new kinds of box (`cir` parts of a circle, `mis` missing angles, `apr` angle pairs, `pic`
+  circles and pi, `slc` slices of solids, `mov` flips / turns / slides, `sim` similar shapes, `ptl` parallel lines, `pyt` the
+  Pythagorean theorem, `v3` cylinder / cone / sphere volume). They are pushed on the end of NB_GEOVOL's `GVL_LNA` and answered
+  through wrappers of `gvlLnaKind` and `gvlLnaBox`, so NB_GEOVOL's picker (`gvlLnaBoxes`), the page's three-box rule, Lincoln's
+  own pages (`gvlThemePages`) and the missed-card rule (MISSBACK reads `GVL_LNA` and `gvlLnaKind`) all see them with no other
+  change. Page "a" of a kind is worked out from a picture; page "b" is done with the hands (trace a cup, slice a banana, measure
+  a can). Inside a kind `gy8Box` asks only what the child's cards have reached (`has` = the kind's own prompts, lower-case).
+- `gy8Rnd` is this block's own steady number (whole-number hashing); `ouRnd` gave the same pick for seeds a fixed step apart.
+- **Formula card page** (📚 library notebooks, name "Formula card", tagged "week" so it takes turns under pages a day):
+  `gy8Formulas` lists the formula cards held (`GY8_FORMULAS`: six from the Shape Families deck, three of Ellis's rule cards from
+  Measurements). No formula card of stages 14–20 → no page. Three "which formula would you use?" questions a week; a Make your
+  own box while four formulas or fewer are held. Answers go to the parent guide only. Not printed in Lincoln's own notebook yet.
+- **Find it around you / Draw it yourself**: ten lines added to FIRSTFILL's `FF_LNA` (typeof-guarded).
+- The nineteen drawings (`GY8DRAW_START` … `GY8DRAW_END`) are the same text as index.html's; `juSvgShape` is wrapped so any
+  notebook asked to draw one of the names draws it.
+- For the older-kid look (branch claude/trail): new parts are the ten kinds of box above and the Formula card page (class
+  names `gy8-formula`, `gy8-ask`, `gy8-own`; everything else is the page's own `ou-box` / `ou-cell`).

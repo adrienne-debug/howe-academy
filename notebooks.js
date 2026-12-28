@@ -13496,6 +13496,487 @@
     lanLbGuide = function (w) { var g = guide0(w); return ffLanFill(w) ? [g[0], g[1] + " The ✍️ Now you and 📝 Put it to work boxes are your child’s own writing with what these cards teach: any correct sentence counts."] : g; };
   })();
   // FIRSTFILL_END
+  // NB_GEOM78_START — 📐 the Lines and angles page follows the Shapes Path's 7th–8th grade stages, and a Formula card page
+  // (Adrienne 2026-12-28, on the 7th–8th readiness list, piece 3, Geometry: "lets do it for 7th and 8th" the way 3rd–4th and
+  // 5th–6th were done, lower-level holes filled too; her rule 2026-12-18: everything a kid learns in the notebook comes from a
+  // unit that is on and feeds the drill). index.html GEOM78 adds stages 11–20 to the Shapes Path: parts of a circle and missing
+  // angles (the catch-up), angle pairs, circles and pi, slices of solids, flips / turns / slides, similar shapes, parallel
+  // lines, the Pythagorean theorem, and the volume of cylinders, cones and spheres. Here each stage becomes a KIND of box on
+  // the 📐 Lines and angles page, picked the way that page already picks (NB_GEOVOL's gvlLnaBoxes: only a kind the child has
+  // a card for, a kind being learned first, the learned ones in turn, three boxes at most), and inside a kind never past the
+  // cards (a circle's area is asked only once its card is held, a leg only after the hypotenuse, a cone only after its card).
+  // Every kind has a second page that is done with the hands: trace a cup, measure a can, slice a banana, draw it twice as big.
+  //  • 📐 Lines and angles (📚 library notebooks, every band, and Lincoln's own): ten kinds joined to the END of the list.
+  //  • 📐 Formula card (📚 library notebooks): a page of the formulas the child has a drill card for (circle, Pythagorean
+  //    theorem, cylinder, cone, sphere; Ellis's triangle / parallelogram / box rules when held too), then "which formula would
+  //    you use?" with three real-life questions. No formula card of stages 14–20 → no page, so every notebook that printed
+  //    before prints the same. Tagged "week" with a plain name, so it takes turns under pages a day.
+  //  • Find it around you / Draw it yourself (FIRSTFILL): a line for each new kind, so a first-week page is not thin.
+  // The nineteen new Shapes names also get a real drawing wherever a notebook draws a shape (never the NO DRAWING box). The
+  // drawings are index.html GEOM78's, kept the same by test_geom78.js. Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_GEOM78.
+  // GY8DRAW_START — the pictures of the nineteen new names (the same text in index.html GEOM78 and notebooks.js NB_GEOM78; test_geom78.js holds the two together)
+  // the picture of a Shapes Path name from stages 11–19 (inside an 80 × 80 svg); null for any other name.
+  // S = { ink, hot, fill, sw, th }
+  function gy8Shape(name, S) {
+    var n = String(name == null ? "" : name).trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    var R = function (x) { return Math.round(x * 10) / 10; };
+    var P = function (cx, cy, r, deg) { var a = deg * Math.PI / 180; return [R(cx + r * Math.cos(a)), R(cy - r * Math.sin(a))]; };
+    var ln = function (a, b, col, w, dash) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (col || S.ink) + '" stroke-width="' + (w || S.sw) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
+    var dot = function (p, col, r) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r || 3) + '" fill="' + (col || S.ink) + '"/>'; };
+    var pg = function (pts, col, fill) { return '<polygon points="' + pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + (fill || S.fill) + '" stroke="' + (col || S.ink) + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/>'; };
+    // a filled wedge at v from angle a to angle b (counted the way a protractor counts), to mark an angle
+    var wedge = function (v, r, a, b, col) { var p = P(v[0], v[1], r, a), q = P(v[0], v[1], r, b); return '<path d="M' + v[0] + ' ' + v[1] + ' L' + p[0] + ' ' + p[1] + ' A' + r + ' ' + r + ' 0 ' + (b - a > 180 ? 1 : 0) + ' 0 ' + q[0] + ' ' + q[1] + ' Z" fill="' + (col || S.hot) + '" fill-opacity="0.55" stroke="' + (col || S.hot) + '" stroke-width="' + S.th + '" stroke-linejoin="round"/>'; };
+    var head = function (tip, deg, col) { var b = P(tip[0], tip[1], 7, deg + 180), l = P(b[0], b[1], 3.5, deg + 90), r = P(b[0], b[1], 3.5, deg - 90); return '<polygon points="' + tip[0] + ',' + tip[1] + ' ' + l[0] + ',' + l[1] + ' ' + r[0] + ',' + r[1] + '" fill="' + (col || S.hot) + '" stroke="' + (col || S.hot) + '" stroke-width="0.6" stroke-linejoin="round"/>'; };
+    var sq = function (v, d1, d2) { var a = P(v[0], v[1], 7, d1), b = P(a[0], a[1], 7, d2), c = P(v[0], v[1], 7, d2); return '<polyline points="' + a[0] + ',' + a[1] + ' ' + b[0] + ',' + b[1] + ' ' + c[0] + ',' + c[1] + '" fill="none" stroke="' + S.ink + '" stroke-width="' + S.th + '"/>'; };
+    var C = [40, 40], ring = function (col, w) { return '<circle cx="40" cy="40" r="28" fill="' + S.fill + '" stroke="' + (col || S.ink) + '" stroke-width="' + (w || S.sw) + '"/>'; };
+    // two parallel lines and a line across them: where it crosses each, and the angle it makes
+    var T = 60.6, X1 = [47.9, 26], X2 = [32.1, 54], par = function (col) { return ln([6, 26], [74, 26]) + ln([6, 54], [74, 54]) + ln([22, 72], [58, 8], col); };
+    var tri = [[14, 64], [66, 64], [14, 22]];
+    if (n === "center") return ring() + dot(C, S.hot, 4.5);
+    if (n === "radius") return ring() + ln(C, [68, 40], S.hot, S.sw * 1.3) + dot(C);
+    if (n === "diameter") return ring() + ln([12, 40], [68, 40], S.hot, S.sw * 1.3) + dot(C);
+    if (n === "chord") return ring() + ln(P(40, 40, 28, 35), P(40, 40, 28, 145), S.hot, S.sw * 1.3) + dot(C, S.ink, 2.2);
+    if (n === "circumference") return ring(S.hot, S.sw * 1.6) + head([47, 12], 0) + dot(C, S.ink, 2.2);
+    if (n === "complementary angles") return ln([14, 66], [14, 14]) + ln([14, 66], [66, 66]) + wedge([14, 66], 16, 0, 35) + wedge([14, 66], 22, 35, 90, S.ink) + ln([14, 66], P(14, 66, 52, 35), S.hot) + sq([14, 66], 0, 90);
+    if (n === "supplementary angles") return wedge([40, 58], 12, 0, 60) + wedge([40, 58], 17, 60, 180, S.ink) + ln([6, 58], [74, 58]) + ln([40, 58], P(40, 58, 34, 60), S.hot) + dot([40, 58]);
+    if (n === "vertical angles") return wedge(C, 14, 25, 140) + wedge(C, 14, 205, 320) + ln(P(40, 40, 34, 25), P(40, 40, 34, 205)) + ln(P(40, 40, 34, 140), P(40, 40, 34, 320));
+    if (n === "adjacent angles") return wedge([14, 62], 18, 0, 35) + wedge([14, 62], 24, 35, 75, S.ink) + ln([14, 62], P(14, 62, 56, 0)) + ln([14, 62], P(14, 62, 56, 75)) + ln([14, 62], P(14, 62, 56, 35), S.hot) + dot([14, 62]);
+    if (n === "cross section") return '<path d="M18 16 V64 A22 7 0 0 0 62 64 V16" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + S.sw + '" stroke-linejoin="round"/><ellipse cx="40" cy="16" rx="22" ry="7" fill="' + S.fill + '" stroke="' + S.ink + '" stroke-width="' + S.sw + '"/>' +
+      '<ellipse cx="40" cy="42" rx="22" ry="7" fill="' + S.hot + '" fill-opacity="0.55" stroke="' + S.hot + '" stroke-width="' + S.sw + '"/>';
+    if (n === "translation") return pg([[10, 66], [32, 66], [10, 44]]) + pg([[44, 40], [66, 40], [44, 18]], S.hot) + ln([24, 52], [46, 34], S.hot, S.th * 1.6, "3 3") + head([50, 31], 39);
+    if (n === "reflection") return ln([40, 6], [40, 74], S.ink, S.th * 1.4, "4 3") + pg([[10, 62], [30, 62], [30, 26]]) + pg([[70, 62], [50, 62], [50, 26]], S.hot);
+    if (n === "rotation") return pg([[36, 50], [68, 50], [68, 38]]) + pg([[36, 50], [36, 18], [24, 18]], S.hot) + '<path d="M' + P(36, 50, 20, 12).join(" ") + ' A20 20 0 0 0 ' + P(36, 50, 20, 70).join(" ") + '" fill="none" stroke="' + S.hot + '" stroke-width="' + (S.th * 1.6) + '" stroke-linecap="round"/>' + head(P(36, 50, 20, 80), 172) + dot([36, 50]);
+    if (n === "dilation") return ln([8, 66], [76, 46.3], S.ink, S.th, "3 3") + ln([8, 66], [50.3, 18], S.ink, S.th, "3 3") + ln([8, 66], [48, 46], S.ink, S.th, "3 3") + pg([[24, 58], [36, 58], [24, 48]]) + pg([[44.8, 47.6], [72.4, 47.6], [44.8, 24.6]], S.hot) + dot([8, 66]);
+    if (n === "transversal") return par(S.hot);
+    if (n === "corresponding angles") return wedge(X1, 10, 0, T) + wedge(X2, 10, 0, T) + par();
+    if (n === "alternate interior angles") return wedge(X1, 10, 180, 180 + T) + wedge(X2, 10, 0, T) + par();
+    if (n === "hypotenuse") return pg(tri) + sq(tri[0], 0, 90) + ln(tri[1], tri[2], S.hot, S.sw * 1.5);
+    if (n === "legs of a right triangle") return pg(tri) + sq(tri[0], 0, 90) + ln(tri[0], tri[1], S.hot, S.sw * 1.5) + ln(tri[0], tri[2], S.hot, S.sw * 1.5);
+    return null;
+  }
+  // GY8DRAW_END
+  var GY8_NAMES = { "center": "cir", "radius": "cir", "diameter": "cir", "chord": "cir", "circumference": "cir", "complementary angles": "apr", "supplementary angles": "apr", "vertical angles": "apr", "adjacent angles": "apr",
+    "cross section": "slc", "translation": "mov", "reflection": "mov", "rotation": "mov", "dilation": "sim", "transversal": "ptl", "corresponding angles": "ptl", "alternate interior angles": "ptl", "hypotenuse": "pyt", "legs of a right triangle": "pyt" };
+  var juSvgShapeGy80 = juSvgShape;
+  juSvgShape = function (shape, opts) {
+    opts = opts || {};
+    var stroke = opts.stroke || "#9a6a44", size = opts.size || 70, body = null;
+    if (Object.prototype.hasOwnProperty.call(GY8_NAMES, String(shape == null ? "" : shape).trim().toLowerCase().replace(/[\s_-]+/g, " "))) body = gy8Shape(shape, { ink: stroke, hot: stroke, fill: opts.fill || "none", sw: 3, th: 1.6 });
+    if (!body) return juSvgShapeGy80(shape, opts);
+    return '<svg viewBox="0 0 80 80" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg">' + body + '</svg>';
+  };
+
+  // ── the ten kinds ──
+  // cir parts of a circle · mis missing angles · apr angle pairs · pic circles and pi · slc slices of solids · mov flips, turns
+  // and slides · sim similar shapes · ptl parallel lines and a transversal · pyt the Pythagorean theorem · v3 volume of a
+  // cylinder, cone and sphere
+  var GY8_KINDS = ["cir", "mis", "apr", "pic", "slc", "mov", "sim", "ptl", "pyt", "v3"];
+  // a card of stages 11–20 → its kind; "" for any other card (the older kinds are then asked as before)
+  function gy8Kind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt).trim(), n = p.toLowerCase();
+    if (s === "Shapes") return Object.prototype.hasOwnProperty.call(GY8_NAMES, n) ? GY8_NAMES[n] : "";
+    if (s !== GVL_FAM) return "";
+    if (/ sliced | slice a sphere|^What is a cross section\?$/.test(p)) return "slc";
+    if (/cylinder|cone|sphere/.test(p)) return "v3";
+    if (/hypotenuse|Pythagorean|longest side of a right triangle|^Is a triangle with sides of .+ a right triangle\?$|^How far apart are the points |diagonal\?$|ladder/.test(p)) return "pyt";
+    if (/transversal|outside angle|^What do we call a line that crosses /.test(p)) return "ptl";
+    if (/dilat|similar|scale factor|not always the same size|bigger or smaller but keeps its shape/.test(p)) return "sim";
+    if (/^What is the math word for a |slide, flip or turn|the same shape and the same size|mirror picture| slides \d+ (right|left) | is flipped over the | turn (counterclockwise |clockwise )?about /.test(p)) return "mov";
+    if (/\bpi\b|^circumference of a circle$|^area of a circle$|circumference of any circle/.test(p)) return "pic";
+    if (/^What do we call two angles that |^What do we call the angles across |^Are vertical angles |^What is the (complement|supplement) of |^Two lines cross |^Two angles are (supplementary|complementary) /.test(p)) return "apr";
+    if (/straight line|around a point|make a right angle|^A quadrilateral has angles of |^An isosceles triangle has a top angle |^A right triangle has one angle of /.test(p)) return "mis";
+    if (/^What do we call the distance |^What do we call a line segment that joins two points on a circle|^Which chord of a circle|^How many times as long as the radius|^A circle has a (radius|diameter) of \d+ units?: how long /.test(p)) return "cir";
+    return "";
+  }
+  var GY8_S = { ink: OU_INK, hot: OU_INK, fill: "none", sw: 2.2, th: 1 };
+  function gy8Svg(inner, vw, vh, w) { return '<svg viewBox="0 0 ' + vw + ' ' + vh + '" width="' + w + '" height="' + Math.round(w * vh / vw) + '" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0;">' + inner + '</svg>'; }
+  function gy8T(x, y, t, sz, anchor) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" font-family="sans-serif" font-size="' + (sz || 9) + '" font-weight="700" fill="' + OU_INK + '">' + t + '</text>'; }
+  function gy8L(a, b, w, dash) { return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + OU_INK + '" stroke-width="' + (w || 2.2) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
+  function gy8Dot(p, r) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r || 2.4) + '" fill="' + OU_INK + '"/>'; }
+  function gy8Poly(pts, dash) { return '<polygon points="' + pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="none" stroke="' + OU_INK + '" stroke-width="2.4" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; }
+  function gy8At(v, r, deg, t, sz) { var p = angPt(v[0], v[1], r, deg); return gy8T(p[0], p[1] + 3, t, sz); }
+  // a circle with the parts in `parts` drawn in and lettered A, B, C … in that order
+  function gy8CirclePic(parts) {
+    var C = [70, 55], s = '<circle cx="70" cy="55" r="42" fill="none" stroke="' + OU_INK + '" stroke-width="2.4"/>', L = "ABCDE";
+    parts.forEach(function (p, i) {
+      var c = L.charAt(i), a, b;
+      if (p === "center") s += gy8Dot(C, 3.2) + gy8T(70, 70, c, 10);
+      else if (p === "radius") { b = angPt(70, 55, 42, 20); s += gy8L(C, b) + gy8T(88, 41, c, 10); }
+      else if (p === "diameter") { a = angPt(70, 55, 42, 140); b = angPt(70, 55, 42, 320); s += gy8L(a, b) + gy8T(60, 36, c, 10); }
+      else if (p === "chord") { a = angPt(70, 55, 42, 200); b = angPt(70, 55, 42, 265); s += gy8L(a, b) + gy8T(55, 77, c, 10); }
+      else { b = angPt(70, 55, 42, 60); s += gy8L(b, [b[0] + 12, b[1] - 9], 1.2) + gy8T(b[0] + 18, b[1] - 10, c, 10); }
+    });
+    if (parts.indexOf("center") < 0) s += gy8Dot(C, 1.6);
+    return gy8Svg(s, 140, 106, 196);
+  }
+  // an angle to find, with the angle that is known written in: on a straight line · inside a right angle · around a point
+  function gy8MissPic(type, a, b) {
+    var V, s;
+    if (type === "line") { V = [60, 58]; s = gy8L([8, 58], [112, 58]) + gy8L(V, angPt(60, 58, 46, a)) + gy8Dot(V) + gy8At(V, 22, a / 2, a + "°") + gy8At(V, 22, (a + 180) / 2, "?", 11); return gy8Svg(s, 120, 68, 150); }
+    if (type === "right") { V = [24, 62]; s = gy8L(V, [24, 8]) + gy8L(V, [84, 62]) + gy8L(V, angPt(24, 62, 56, a)) + '<polyline points="24,55 31,55 31,62" fill="none" stroke="' + OU_INK + '" stroke-width="1.2"/>' + gy8At(V, 30, a / 2, a + "°") + gy8At(V, 30, (a + 90) / 2, "?", 11); return gy8Svg(s, 96, 70, 120); }
+    V = [60, 40]; s = gy8L(V, angPt(60, 40, 34, 0)) + gy8L(V, angPt(60, 40, 34, a)) + gy8L(V, angPt(60, 40, 34, a + b)) + gy8Dot(V) + gy8At(V, 18, a / 2, a + "°") + gy8At(V, 18, a + b / 2, b + "°") + gy8At(V, 18, (a + b + 360) / 2, "?", 11);
+    return gy8Svg(s, 120, 80, 150);
+  }
+  // a shape that is not drawn to size, with the angles that are known written in and a "?" at the one to find
+  function gy8ShapeAngPic(type, v) {
+    var s;
+    if (type === "quad") s = gy8Poly([[12, 62], [104, 62], [90, 14], [30, 20]]) + gy8T(29, 57, v[0] + "°", 8) + gy8T(89, 57, v[1] + "°", 8) + gy8T(79, 29, v[2] + "°", 8) + gy8T(38, 34, "?", 11);
+    else if (type === "iso") s = gy8Poly([[20, 64], [100, 64], [60, 10]]) + gy8L([36, 39], [43, 35], 1.4) + gy8L([84, 39], [77, 35], 1.4) + gy8T(60, 30, v[0] + "°", 8) + gy8T(34, 60, "?", 11) + gy8T(86, 60, "?", 11);
+    else s = gy8Poly([[20, 64], [100, 64], [20, 14]]) + '<polyline points="20,57 27,57 27,64" fill="none" stroke="' + OU_INK + '" stroke-width="1.2"/>' + gy8T(72, 60, v[0] + "°", 8) + gy8T(27, 34, "?", 11);
+    return gy8Svg(s, 120, 72, 150);
+  }
+  // a pair of angles to name. complementary / supplementary: two angles apart, each with its size · adjacent: two angles
+  // side by side with their sizes (they add up to neither 90 nor 180) · vertical: two lines that cross, the pair shaded
+  function gy8PairPic(type, a, b) {
+    var v, w, s;
+    if (type === "vertical") return lnaSvg(gy8Shape("vertical angles", GY8_S), 88);
+    if (type === "adjacent") { v = [12, 60]; s = gy8L(v, angPt(12, 60, 50, 0)) + gy8L(v, angPt(12, 60, 50, a)) + gy8L(v, angPt(12, 60, 50, a + b)) + gy8Dot(v) + gy8At(v, 30, a / 2, a + "°", 8) + gy8At(v, 30, a + b / 2, b + "°", 8); return gy8Svg(s, 100, 66, 132); }
+    v = [8, 56]; w = [b > 90 ? 100 : 82, 56];
+    s = gy8L(v, angPt(8, 56, 36, 0)) + gy8L(v, angPt(8, 56, 36, a)) + gy8Dot(v) + gy8At(v, a < 40 ? 30 : 21, a / 2, a + "°", 8) + gy8L(w, angPt(w[0], 56, 32, 0)) + gy8L(w, angPt(w[0], 56, 32, b)) + gy8Dot(w) + gy8At(w, b < 40 ? 28 : 19, b / 2, b + "°", 8);
+    return gy8Svg(s, 136, 64, 160);
+  }
+  // two lines that cross: one angle known, x across from it, y next to it
+  function gy8CrossPic(a) {
+    var V = [60, 36], s = gy8L(angPt(60, 36, 46, 0), angPt(60, 36, 46, 180)) + gy8L(angPt(60, 36, 34, a), angPt(60, 36, 34, a + 180)) + gy8At(V, 20, a / 2, a + "°", 8) + gy8At(V, 20, a / 2 + 180, "x", 10) + gy8At(V, 20, (a + 180) / 2, "y", 10);
+    return gy8Svg(s, 120, 72, 150);
+  }
+  // a circle with its diameter (or its radius) drawn in and its length written on it
+  function gy8RoundPic(len, dia) {
+    var s = '<circle cx="45" cy="45" r="36" fill="none" stroke="' + OU_INK + '" stroke-width="2.4"/>' + gy8Dot([45, 45], 2) + (dia ? gy8L([9, 45], [81, 45], 1.8) + gy8T(45, 40, len, 11) : gy8L([45, 45], [81, 45], 1.8) + gy8T(63, 40, len, 11));
+    return gy8Svg(s, 90, 90, 96);
+  }
+  // a cylinder, a cone or a sphere with its radius drawn in (and the cone's height, dashed)
+  function gy8SolidPic(kind) {
+    var A = ' fill="none" stroke="' + OU_INK + '" stroke-width="2.4" stroke-linejoin="round"/>', s;
+    if (kind === "cyl") s = '<ellipse cx="42" cy="18" rx="28" ry="9"' + A + '<path d="M14 18 V80 A28 9 0 0 0 70 80 V18"' + A + gy8L([42, 18], [70, 18], 1.6) + gy8Dot([42, 18], 1.8);
+    else if (kind === "cone") s = '<ellipse cx="42" cy="80" rx="28" ry="9"' + A + gy8L([42, 10], [14, 80]) + gy8L([42, 10], [70, 80]) + gy8L([42, 10], [42, 80], 1.4, "4 3") + gy8L([42, 80], [70, 80], 1.6);
+    else s = '<circle cx="45" cy="50" r="36"' + A + '<ellipse cx="45" cy="50" rx="36" ry="10" fill="none" stroke="' + OU_INK + '" stroke-width="1.2" stroke-dasharray="4 3"/>' + gy8L([45, 50], [81, 50], 1.6) + gy8Dot([45, 50], 1.8);
+    return gy8Svg(s, 92, 96, 92);
+  }
+  // a small and a big rectangle that are similar (not drawn to size): [bottom, side] of each; "?" where the child finds it
+  function gy8SimPic(small, big) {
+    var s = '<rect x="8" y="46" width="30" height="20" fill="none" stroke="' + OU_INK + '" stroke-width="2.4"/><rect x="62" y="10" width="76" height="52" fill="none" stroke="' + OU_INK + '" stroke-width="2.4"/>' +
+      gy8T(23, 78, small[0], 11) + gy8T(47, 60, small[1], 11) + gy8T(100, 75, big[0], 11) + gy8T(148, 40, big[1], 11);
+    return gy8Svg(s, 160, 82, 200);
+  }
+  // a right triangle with its three sides written on it ("?" for the one to find)
+  function gy8RightPic(a, b, c) {
+    var s = gy8Poly([[16, 62], [104, 62], [16, 12]]) + '<polyline points="16,55 23,55 23,62" fill="none" stroke="' + OU_INK + '" stroke-width="1.2"/>' + gy8T(60, 73, a, 10) + gy8T(8, 40, b, 10) + gy8T(68, 32, c, 10);
+    return gy8Svg(s, 120, 78, 150);
+  }
+  // a triangle with one side drawn on past the corner: two inside angles known, the outside angle to find
+  function gy8OutPic(a, b) {
+    var s = gy8Poly([[18, 60], [86, 60], [44, 12]]) + gy8L([86, 60], [116, 60]) + gy8T(33, 56, a + "°", 8) + gy8T(48, 35, b + "°", 8) + gy8T(98, 52, "?", 11);
+    return gy8Svg(s, 124, 70, 150);
+  }
+  // two parallel lines cut by a transversal, the eight angles numbered 1–8 (1 2 above and 3 4 below the top line, 5 6 above and 7 8 below the bottom one)
+  function gy8ParPic() {
+    var s = gy8L([6, 30], [114, 30]) + gy8L([6, 70], [114, 70]) + gy8L([40, 92], [80, 8]), n = function (x, y, t) { return gy8T(x, y, t, 8); };
+    s += n(58, 25, 1) + n(84, 25, 2) + n(55, 41, 3) + n(78, 41, 4) + n(39, 65, 5) + n(65, 65, 6) + n(36, 81, 7) + n(59, 81, 8);
+    return gy8Svg(s, 120, 100, 190);
+  }
+  // the coordinate grid from -6 to 6 with a shape on it (pts in grid numbers); dashY = the y-axis drawn as the fold line
+  function gy8GridPic(pts, w) {
+    var s = "", i, U = 10, O = 70, X = function (p) { return [O + p[0] * U, O - p[1] * U]; };
+    for (i = -6; i <= 6; i++) s += '<line x1="' + (O + i * U) + '" y1="10" x2="' + (O + i * U) + '" y2="130" stroke="#cbd5e1" stroke-width="0.8"/><line x1="10" y1="' + (O + i * U) + '" x2="130" y2="' + (O + i * U) + '" stroke="#cbd5e1" stroke-width="0.8"/>';
+    s += gy8L([8, O], [132, O], 1.6) + gy8L([O, 8], [O, 132], 1.6) + gy8T(136, O + 3, "x", 8) + gy8T(O, 6, "y", 8) + gy8T(O + 50, O + 9, 5, 6) + gy8T(O - 50, O + 9, -5, 6) + gy8T(O - 6, O - 48, 5, 6) + gy8T(O - 7, O + 52, -5, 6);
+    if (pts && pts.length > 1) s += gy8Poly(pts.map(X)); else if (pts && pts.length) s += gy8Dot(X(pts[0]), 3);
+    return gy8Svg(s, 140, 136, w || 176);
+  }
+  // dots a square apart with a small shape on them, and room to draw it bigger
+  function gy8DotsPic(pts) {
+    var s = "", i, j, U = 12;
+    for (i = 0; i <= 17; i++) for (j = 0; j <= 9; j++) s += '<circle cx="' + (8 + i * U) + '" cy="' + (8 + j * U) + '" r="1.1" fill="#94a3b8"/>';
+    return gy8Svg(s + gy8Poly(pts.map(function (p) { return [8 + p[0] * U, 8 + p[1] * U]; })), 220, 124, 330);
+  }
+  var GY8_SLICE = [["cube", "level with its base", "square", "Cube"], ["cylinder", "level with its base", "circle", "Cylinder"], ["cylinder", "straight down through its top and base", "rectangle", "Cylinder"], ["cone", "level with its base", "circle", "Cone"],
+    ["cone", "straight down through its tip", "triangle", "Cone"], ["sphere", "anywhere", "circle", "Sphere"], ["square pyramid", "level with its base", "square", "Pyramid"], ["square pyramid", "straight down through its tip", "triangle", "Pyramid"],
+    ["rectangular prism", "level with its base", "rectangle", "Rectangular prism"], ["triangular prism", "level with its triangle ends", "triangle", "Triangular prism"]];
+  var GY8_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [10, 24, 26]];
+  var GY8_NOT = [[4, 5, 6], [5, 6, 7], [6, 7, 9], [3, 5, 6], [7, 8, 10], [5, 10, 12]];
+  function gy8Pt(p) { return "(" + p[0] + ", " + p[1] + ")"; }
+  // a steady number from 0 up to 1 for a whole number (the same on paper and on the tablet)
+  function gy8Rnd(n) { var x = (n | 0) ^ 0x9e3779b9; x = Math.imul(x ^ (x >>> 16), 0x85ebca6b); x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
+  // one box: kind + which of its two pages ("a" look and work it out, "b" do it with the hands) → { kind, v, label, cells, ans }
+  // or null; has = the child's own cards of that kind (lower-case)
+  function gy8Box(kind, v, seed, has) {
+    has = has || [];
+    var cells = [], ans = [], label = "", from = "📐 From my Shapes drill — ", i, pool, a, b, c, t, k, rows;
+    var H = function (re) { return has.some(function (p) { return re.test(p); }); };
+    var rnd = function (j, lo, hi) { return lo + Math.floor(gy8Rnd(seed * 131 + j * 7919 + lo * 31 + hi) * (hi - lo + 1)); };
+    var one = function (j, arr) { return arr[Math.floor(gy8Rnd(seed * 257 + j * 6007 + arr.length) * arr.length)]; };
+    var side = function (inner, wd) { return '      <div class="ou-cell" style="width:' + wd + ';font-size:14px;font-weight:700;color:' + OU_INK + ';text-align:left;line-height:2.1;">' + inner + '</div>'; };
+    if (kind === "cir") {
+      var parts = [["center", /^center$/], ["radius", /^radius$|to its edge|radius of \d/], ["diameter", /^diameter$|through its center|diameter of \d|longest|as long as the radius/], ["chord", /^chord$|joins two points/], ["circumference", /^circumference$|distance around/]].filter(function (r) { return H(r[1]); }).map(function (r) { return r[0]; });
+      if (!parts.length) return null;
+      if (v === "a") {
+        parts = ouMix(seed, parts);
+        label = "write the name of each part of the circle: " + parts.slice().sort().join(", ") + ".";
+        cells.push(ouCell(gy8CirclePic(parts), "44%"));
+        cells.push(side(parts.map(function (p, j) { return '<span style="white-space:nowrap;">' + "ABCDE".charAt(j) + ' ' + ouBlank(130) + '</span>'; }).join("<br>"), "40%"));
+        parts.forEach(function (p, j) { ans.push("ABCDE".charAt(j) + " " + p); });
+      } else {
+        label = "trace around a cup or a lid. Cut the circle out and fold it in half two times: the folds cross at the center. " + (parts.length > 1 ? "Draw and label: " + parts.filter(function (p) { return p !== "center"; }).join(", ") + "." : "Mark the center.");
+        cells.push(ouCell(ouDash(150, "my circle"), "46%"));
+        if (H(/radius of \d|diameter of \d|as long as the radius/)) {
+          t = ""; for (i = 0; i < 4; i++) { a = rnd(i, 2, 15); t += (i % 2 ? 'diameter ' + (2 * a) + ' → radius ' : 'radius ' + a + ' → diameter ') + ouBlank(44) + '<br>'; ans.push(i % 2 ? a : 2 * a); }
+          cells.push(side(t + 'My circle: radius ' + ouBlank(40) + ' diameter ' + ouBlank(40), "46%"));
+        } else cells.push(side('How many folds did it take to find the center? ' + ouBlank(40), "46%"));
+        ans.push("the child's own circle — check the labels on it");
+      }
+    } else if (kind === "mis") {
+      if (v === "a") {
+        pool = (H(/straight line/) ? ["line"] : []).concat(H(/right angle/) ? ["right"] : []).concat(H(/around a point/) ? ["point"] : []);
+        if (!pool.length) return null;
+        label = "find each missing angle. " + [pool.indexOf("line") >= 0 ? "A straight line is 180 degrees." : "", pool.indexOf("right") >= 0 ? "A right angle is 90 degrees." : "", pool.indexOf("point") >= 0 ? "All the way around a point is 360 degrees." : ""].filter(Boolean).join(" ");
+        for (i = 0; i < 3; i++) { k = pool[(i + seed) % pool.length];
+          if (k === "line") { a = 5 * rnd(i, 8, 28); cells.push(ouCell(gy8MissPic("line", a) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push(180 - a); }
+          else if (k === "right") { a = 5 * rnd(i, 4, 14); cells.push(ouCell(gy8MissPic("right", a) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push(90 - a); }
+          else { a = 10 * rnd(i, 10, 13); b = 10 * rnd(i + 5, 9, 12); cells.push(ouCell(gy8MissPic("point", a, b) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push(360 - a - b); } }
+      } else {
+        pool = (H(/^a quadrilateral has angles/) ? ["quad"] : []).concat(H(/^an isosceles triangle has a top angle/) ? ["iso"] : []).concat(H(/^a right triangle has one angle/) ? ["rt"] : []);
+        if (!pool.length) return null;
+        label = "find each missing angle. (Not drawn to size.) " + (pool.indexOf("quad") >= 0 ? "The 4 angles of a quadrilateral add up to 360 degrees. " : "") + (pool.indexOf("quad") < 0 || pool.length > 1 ? "The 3 angles of a triangle add up to 180." : "");
+        for (i = 0; i < 3; i++) { k = pool[(i + seed) % pool.length];
+          if (k === "quad") { t = one(i, [[90, 90, 110], [80, 100, 95], [70, 110, 120], [85, 95, 100], [60, 120, 130], [75, 105, 90]]); cells.push(ouCell(gy8ShapeAngPic("quad", t) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push(360 - t[0] - t[1] - t[2]); }
+          else if (k === "iso") { a = one(i, [30, 40, 50, 70, 80, 100, 110, 120]); cells.push(ouCell(gy8ShapeAngPic("iso", [a]) + '<div>each ? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push((180 - a) / 2); }
+          else { a = 5 * rnd(i, 4, 14); cells.push(ouCell(gy8ShapeAngPic("rt", [a]) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push(90 - a); } }
+      }
+    } else if (kind === "apr") {
+      var prs = [["complementary", /^complementary angles$|add up to 90|complement/], ["supplementary", /^supplementary angles$|add up to 180|supplement/], ["vertical", /^vertical angles$|across from|vertical/], ["adjacent", /^adjacent angles$|share a side/]].filter(function (r) { return H(r[1]); }).map(function (r) { return r[0]; });
+      if (v === "a") {
+        if (!prs.length) return null;
+        var oneP = prs.length === 1;
+        label = oneP ? "circle every picture that shows " + prs[0].toUpperCase() + " angles." : "look at each pair of angles. Circle what kind of pair they are.";
+        pool = oneP ? ouMix(seed, [prs[0], prs[0]].concat(["complementary", "supplementary", "vertical", "adjacent"].filter(function (x) { return x !== prs[0]; }).slice(0, 2))) : ouMix(seed, prs.concat(prs)).slice(0, 4);
+        pool.forEach(function (ty, j) {
+          a = ty === "complementary" ? one(j, [20, 25, 35, 40, 55, 65]) : ty === "supplementary" ? one(j, [30, 45, 60, 70, 80]) : one(j, [30, 40, 50]);
+          b = ty === "complementary" ? 90 - a : ty === "supplementary" ? 180 - a : ty === "adjacent" ? one(j + 3, [35, 45, 60]) : 0;
+          cells.push(ouCell(gy8PairPic(ty, a, b) + (oneP ? "" : lnaPick(prs)), "24%"));
+          ans.push(oneP ? (ty === prs[0] ? "yes" : "no") : ty); });
+      } else {
+        pool = (H(/complement of/) ? ["comp"] : []).concat(H(/supplement of/) ? ["supp"] : []).concat(H(/^two lines cross/) ? ["cross"] : []);
+        if (!pool.length) return null;
+        label = "find each angle. Say how you know.";
+        for (i = 0; i < 3; i++) { k = pool[(i + seed) % pool.length];
+          if (k === "comp") { a = rnd(i, 10, 80); cells.push(ouCell('<div style="margin-bottom:18px;">The complement of a ' + a + ' degree angle is ' + ouBlank(46) + ' degrees.</div>', "31%")); ans.push(90 - a); }
+          else if (k === "supp") { a = rnd(i, 20, 160); cells.push(ouCell('<div style="margin-bottom:18px;">The supplement of a ' + a + ' degree angle is ' + ouBlank(46) + ' degrees.</div>', "31%")); ans.push(180 - a); }
+          else { a = 5 * rnd(i, 6, 15); cells.push(ouCell(gy8CrossPic(a) + '<div>x = ' + ouBlank(40) + ' &nbsp; y = ' + ouBlank(40) + '</div>', "31%")); ans.push("x " + a + ", y " + (180 - a)); } }
+      }
+    } else if (kind === "pic") {
+      var hasC = H(/circumference of a circle/), hasA = H(/area of a (half a )?circle|area of half a circle/);
+      if (v === "a") {
+        if (!hasC && !hasA) return null;
+        label = "find " + (hasC ? "the circumference" : "") + (hasC && hasA ? " and " : "") + (hasA ? "the area" : "") + " of each circle. Leave π in your answer." + (hasA ? " Careful: is the number the radius or the diameter?" : "");
+        for (i = 0; i < 3; i++) { var dia = hasA ? (i + seed) % 2 === 0 : i !== 1, r = rnd(i, 2, 9), len = dia ? 2 * r : r;
+          cells.push(ouCell(gy8RoundPic(len, dia) + '<div style="white-space:nowrap;">' + (hasC ? 'C = ' + ouBlank(36) + 'π units' : '') + '</div>' + (hasA ? '<div style="white-space:nowrap;">A = ' + ouBlank(36) + 'π square units</div>' : ''), "31%"));
+          ans.push((hasC ? "C " + (2 * r) + "π" : "") + (hasC && hasA ? ", " : "") + (hasA ? "A " + (r * r) + "π" : "")); }
+      } else {
+        label = "find 3 round things (a can, a cup, a plate). Wrap a string around each one and measure the string. Then measure across the middle. Divide.";
+        t = '<table style="border-collapse:collapse;font-size:13px;font-weight:700;color:' + OU_INK + ';"><tr>' + ["round thing", "around", "across", "around ÷ across"].map(function (h2) { return '<td style="padding:2px 12px;">' + h2 + '</td>'; }).join("") + '</tr>' +
+          [0, 1, 2].map(function () { return '<tr>' + [150, 90, 90, 120].map(function (wd) { return '<td style="border:1.5px solid #94a3b8;min-width:' + wd + 'px;height:30px;"></td>'; }).join("") + '</tr>'; }).join("") + '</table>';
+        cells.push('      <div class="ou-cell" style="width:94%;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:700;color:' + OU_INK + ';">' + t + '<div>What number does the last box keep coming close to? ' + ouBlank(60) + '</div></div>');
+        ans.push("each one comes out a little more than 3: that number is pi");
+      }
+    } else if (kind === "slc") {
+      rows = GY8_SLICE.filter(function (r) { return has.indexOf("a " + r[0] + " is sliced " + r[1] + ": what shape is the slice?") >= 0; });
+      if (v === "a") {
+        if (!rows.length) return null;
+        label = "each solid is sliced with one straight cut. Draw the flat shape the slice shows and write its name.";
+        ouMix(seed, rows).slice(0, 4).forEach(function (r) {
+          cells.push(ouCell((r[3] === "Pyramid" ? gvlPyrPic() : lnaShape(r[3], 64)) + '<div style="font-size:12.5px;line-height:1.3;">a ' + r[0] + ', sliced ' + r[1] + '</div>' + ouDash(54, "the slice") + '<div>' + ouBlank(90) + '</div>', "23%")); ans.push(r[0] + " " + r[1] + ": " + r[2]); });
+      } else {
+        label = "slice it for real (ask first!). Use a banana, a carrot, a block of cheese or a roll of clay. Draw the flat face each cut shows.";
+        ["cut level", "cut straight down", "cut on a slant"].forEach(function (cp) { cells.push(ouCell(ouDash(92, "") + '<div>' + cp + '</div>', "30%")); });
+        cells.push(side('What did I slice? ' + ouBlank(200), "94%"));
+        ans.push("the child's own cuts — ask what shape each face is");
+      }
+    } else if (kind === "mov") {
+      pool = (H(/ slides \d/) ? ["slide"] : []).concat(H(/flipped over/) ? ["flip"] : []).concat(H(/turn (counterclockwise |clockwise )?about/) ? ["turn"] : []);
+      var words = [["translation", "slide", /^translation$|word for a slide/], ["reflection", "flip", /^reflection$|word for a flip|mirror/], ["rotation", "turn", /^rotation$|word for a turn/]].filter(function (r) { return H(r[2]); });
+      if (v === "a" && !pool.length) {
+        if (!words.length) return null;
+        label = "each picture shows a shape and where it moved to. Write the math word for the move: " + words.map(function (r) { return r[0]; }).sort().join(", ") + ".";
+        ouMix(seed, words).forEach(function (r) { cells.push(ouCell(lnaSvg(gy8Shape(r[0], GY8_S), 96) + '<div>' + ouBlank(120) + '</div>', "30%")); ans.push(r[0] + " (a " + r[1] + ")"); });
+      } else if (v === "a") {
+        label = "find where each point lands. Use the grid to check.";
+        t = "";
+        for (i = 0; i < 4; i++) { k = pool[(i + seed) % pool.length]; a = [rnd(i, 1, 5) * (ouRnd(seed + i * 3) < 0.3 ? -1 : 1), rnd(i + 7, 1, 5)]; var nm = "ABCD".charAt(i);
+          if (k === "slide") { b = [rnd(i + 11, 1, 4) * (a[0] > 1 ? -1 : 1), rnd(i + 13, 1, 4) * (a[1] > 2 ? -1 : 1)]; t += nm + ' ' + gy8Pt(a) + ' slides ' + Math.abs(b[0]) + (b[0] > 0 ? ' right' : ' left') + ' and ' + Math.abs(b[1]) + (b[1] > 0 ? ' up' : ' down') + '.'; c = [a[0] + b[0], a[1] + b[1]]; }
+          else if (k === "flip") { b = (i + seed) % 2 ? "x" : "y"; t += nm + ' ' + gy8Pt(a) + ' is flipped over the ' + b + '-axis.'; c = b === "x" ? [a[0], -a[1]] : [-a[0], a[1]]; }
+          else { b = ["a half turn", "a quarter turn counterclockwise", "a quarter turn clockwise"][(i + seed) % 3]; t += nm + ' ' + gy8Pt(a) + ' makes ' + b + ' about (0, 0).'; c = b === "a half turn" ? [-a[0], -a[1]] : /counter/.test(b) ? [-a[1], a[0]] : [a[1], -a[0]]; }
+          t += ' &nbsp;It lands at ( ' + ouBlank(28) + ' , ' + ouBlank(28) + ' )<br>'; ans.push(nm + " " + gy8Pt(c)); }
+        cells.push(ouCell(gy8GridPic(null, 168), "32%")); cells.push(side(t, "62%"));
+      } else {
+        k = pool.indexOf("flip") >= 0 ? "flip" : pool.indexOf("slide") >= 0 ? "slide" : pool.indexOf("turn") >= 0 ? "turn" : words.length ? ["flip", "slide", "turn"][["reflection", "translation", "rotation"].indexOf(words[0][0])] : "";
+        if (!k) return null;
+        a = rnd(1, 1, 2); b = rnd(2, 1, 2); pool = [[a, b], [a + 3, b], [a, b + 2]];
+        if (k === "flip") { label = "draw the flip of the triangle over the y-axis (the mirror line). Write its new corners."; c = pool.map(function (p) { return [-p[0], p[1]]; }); }
+        else if (k === "slide") { label = "slide the triangle 6 left and 4 down. Draw it there. Write its new corners."; c = pool.map(function (p) { return [p[0] - 6, p[1] - 4]; }); }
+        else { label = "give the triangle a half turn about (0, 0). Draw it there. Write its new corners."; c = pool.map(function (p) { return [-p[0], -p[1]]; }); }
+        cells.push(ouCell(gy8GridPic(pool, 190), "36%"));
+        cells.push(side('The corners now: ' + pool.map(gy8Pt).join(" &nbsp; ") + '<br>The new corners: ' + [0, 1, 2].map(function () { return '( ' + ouBlank(26) + ' , ' + ouBlank(26) + ' )'; }).join(" &nbsp; ") + '<br>Is the new triangle the same size and shape? ' + ouBlank(50), "58%"));
+        ans.push(c.map(gy8Pt).join(", ") + "; yes, the same size and shape");
+      }
+    } else if (kind === "sim") {
+      pool = (H(/scale factor of \d/) ? ["sf"] : []).concat(H(/grows from/) ? ["grow"] : []).concat(H(/similar triangles: sides/) ? ["match"] : []);
+      if (v === "a") {
+        if (!pool.length) {
+          rows = [["are all squares similar?", "All squares are similar.", "yes"], ["are all rectangles similar?", "All rectangles are similar.", "no"], ["are all circles similar?", "All circles are similar.", "yes"], ["do similar shapes have equal angles?", "Similar shapes have equal angles.", "yes"], ["two triangles have two pairs of equal angles: are they similar?", "Two triangles with two pairs of equal angles are similar.", "yes"]].filter(function (r) { return has.indexOf(r[0]) >= 0; });
+          if (!rows.length) return null;
+          label = "write YES or NO. For each NO, draw two shapes that show why.";
+          ouMix(seed, rows).slice(0, 4).forEach(function (r) { cells.push('      <div class="ou-cell" style="width:47%;font-size:14px;font-weight:700;color:' + OU_INK + ';text-align:left;margin:3px 0;">' + ouBlank(40) + ' &nbsp;' + r[1] + '</div>'); ans.push(r[2]); });
+          cells.push(ouCell(ouDash(60, "my two shapes"), "60%"));
+        } else {
+          label = "the two rectangles are similar: the same shape, a different size. (Not drawn to size.) Find what is asked.";
+          for (i = 0; i < 3; i++) { k = pool[(i + seed) % pool.length]; a = rnd(i, 2, 6); b = rnd(i + 5, 2, 5); if (b === a) b++; c = rnd(i + 9, 2, 5);
+            if (k === "grow") { cells.push(ouCell(gy8SimPic([a, b], [a * c, b * c]) + '<div>scale factor = ' + ouBlank(40) + '</div>', "32%")); ans.push("scale factor " + c); }
+            else { cells.push(ouCell(gy8SimPic([a, b], [a * c, "?"]) + '<div>? = ' + ouBlank(40) + (k === "sf" ? ' &nbsp;(scale factor ' + c + ')' : '') + '</div>', "32%")); ans.push("? = " + (b * c)); } }
+        }
+      } else {
+        if (!H(/^dilation$|scale factor|dilat/)) return null;
+        label = "draw the shape again with a scale factor of 2: every side twice as long, every angle the same.";
+        cells.push(ouCell(gy8DotsPic(one(1, [[[1, 4], [3, 4], [1, 2]], [[1, 4], [3, 4], [3, 3], [2, 3], [2, 1], [1, 1]], [[1, 4], [4, 4], [4, 3], [1, 3]], [[1, 4], [3, 4], [4, 2], [2, 2]]])), "62%"));
+        cells.push(side('How many times as long is each new side? ' + ouBlank(36) + '<br>Count the squares inside. Old shape ' + ouBlank(36) + ' new shape ' + ouBlank(36), "34%"));
+        ans.push("each side 2 times as long; the new shape covers 4 times as many squares");
+      }
+    } else if (kind === "ptl") {
+      var rel = (H(/corresponding/) ? ["corr"] : []).concat(H(/alternate interior/) ? ["alt"] : []).concat(H(/same side/) ? ["same"] : []);
+      if (v === "a") {
+        if (!H(/transversal|corresponding|alternate/)) return null;
+        a = 5 * rnd(1, 9, 16);
+        label = "the two level lines are parallel. The line that crosses them is the transversal. (Not drawn to size.)" + (rel.length ? " Angle 6 is " + a + " degrees. Find the others." : "");
+        t = rel.length ? "" : 'How many angles does the transversal make with the two lines? ' + ouBlank(40) + '<br>Which angle is across from angle 2 (its vertical angle)? ' + ouBlank(40) + '<br>';
+        if (!rel.length) ans.push(8, "angle 3");
+        if (rel.indexOf("corr") >= 0) { t += 'Angle 2 (corresponding to angle 6) = ' + ouBlank(44) + ' degrees<br>'; ans.push("angle 2 = " + a); }
+        if (rel.indexOf("alt") >= 0) { t += 'Angle 3 (alternate interior to angle 6) = ' + ouBlank(44) + ' degrees<br>'; ans.push("angle 3 = " + a); }
+        if (rel.indexOf("same") >= 0) { t += 'Angle 4 (inside, same side as angle 6) = ' + ouBlank(44) + ' degrees<br>'; ans.push("angle 4 = " + (180 - a)); }
+        if (rel.length) { t += 'Name every angle that equals angle 6: ' + ouBlank(120); ans.push("angles 2, 3 and 7 equal angle 6"); }
+        cells.push(ouCell(gy8ParPic(), "38%")); cells.push(side(t, "56%"));
+      } else if (H(/outside angle of a triangle|outside angle at/)) {
+        label = "find each outside angle. An outside angle of a triangle equals the two far inside angles added. (Not drawn to size.)";
+        for (i = 0; i < 3; i++) { a = 5 * rnd(i, 6, 14); b = 5 * rnd(i + 5, 6, 14); cells.push(ouCell(gy8OutPic(a, b) + '<div>? = ' + ouBlank(46) + ' degrees</div>', "31%")); ans.push(a + b); }
+      } else {
+        if (!H(/transversal|corresponding|alternate/)) return null;
+        label = "draw along both edges of a ruler to make two parallel lines. Draw a transversal across them. Measure all 8 angles with a protractor and write each one in.";
+        cells.push(ouCell(ouDash(150, "my parallel lines"), "56%"));
+        cells.push(side('How many different sizes of angle did you find? ' + ouBlank(40) + '<br>Add one of each size: ' + ouBlank(50) + ' degrees', "38%"));
+        ans.push("two sizes of angle, and one of each adds up to 180");
+      }
+    } else if (kind === "pyt") {
+      var hy = H(/how long is the hypotenuse/), lg = H(/how long is the other leg/);
+      if (v === "a" && !hy && !lg) {
+        if (!H(/hypotenuse|legs of a right triangle/)) return null;
+        label = "label the three sides of each right triangle: hypotenuse, leg, leg. These are turned a new way!";
+        [0, 1, 2].forEach(function (j) { cells.push(ouCell(lnaShape("Right triangle", 84, [0, 90, 180, 270][Math.floor(ouRnd(seed + j * 11) * 4)], ouRnd(seed + j * 5) > 0.5), "24%")); });
+        cells.push(side('The hypotenuse is always across from the ' + ouBlank(80) + ' angle.', "94%"));
+        ans.push("the hypotenuse is the longest side, across from the right angle; the other two are the legs");
+      } else if (v === "a") {
+        label = "find the missing side of each right triangle with a² + b² = c². (Not drawn to size.)";
+        ouMix(seed, GY8_TRIPLES).slice(0, 3).forEach(function (tr, j) { var findLeg = lg && (!hy || (j + seed) % 2 === 1);
+          cells.push(ouCell(gy8RightPic(tr[0], findLeg ? "?" : tr[1], findLeg ? tr[2] : "?") + '<div style="white-space:nowrap;font-size:13px;">' + ouBlank(28) + '² + ' + ouBlank(28) + '² = ' + ouBlank(28) + '²</div><div>? = ' + ouBlank(46) + '</div>', "31%")); ans.push(findLeg ? tr[1] : tr[2]); });
+      } else if (H(/^is a triangle with sides of /)) {
+        label = "is it a right triangle? Square the two short sides and add. Square the long side. Write YES if they match.";
+        pool = ouMix(seed, GY8_TRIPLES).slice(0, 2).concat(ouMix(seed + 5, GY8_NOT).slice(0, 1));
+        ouMix(seed + 9, pool).forEach(function (tr) { var yes = tr[0] * tr[0] + tr[1] * tr[1] === tr[2] * tr[2];
+          cells.push(ouCell('<div>sides ' + tr.join(", ") + '</div><div style="white-space:nowrap;font-size:13px;">' + ouBlank(34) + ' + ' + ouBlank(34) + ' = ' + ouBlank(40) + '</div><div style="white-space:nowrap;font-size:13px;">long side squared: ' + ouBlank(40) + '</div><div>Right triangle? ' + ouBlank(44) + '</div>', "31%"));
+          ans.push(tr.join(", ") + (yes ? " yes" : " no") + " (" + (tr[0] * tr[0] + tr[1] * tr[1]) + " and " + (tr[2] * tr[2]) + ")"); });
+      } else if (hy) {
+        label = "measure the two short sides of a book or a sheet of paper in whole inches. Work out how long the corner-to-corner line should be. Then measure it to check.";
+        cells.push(side('Short sides: ' + ouBlank(44) + ' and ' + ouBlank(44) + ' inches<br>' + ouBlank(34) + '² + ' + ouBlank(34) + '² = ' + ouBlank(50) + '<br>Corner to corner should be close to ' + ouBlank(44) + ' inches. I measured ' + ouBlank(44) + ' inches.', "94%"));
+        ans.push("the child's own measuring — the two numbers should come out close");
+      } else return null;
+    } else if (kind === "v3") {
+      pool = (H(/^volume of a cylinder$|volume of a cylinder with a radius/) ? ["cyl"] : []).concat(H(/^volume of a cone$|volume of a cone with a radius/) ? ["cone"] : []).concat(H(/^volume of a sphere$|volume of a sphere with a radius/) ? ["sph"] : []);
+      if (!pool.length) return null;
+      var nmS = { cyl: "cylinder", cone: "cone", sph: "sphere" };
+      if (v === "a") {
+        label = "find the volume of each solid. Leave π in your answer.";
+        for (i = 0; i < 3; i++) { k = pool[(i + seed) % pool.length];
+          if (k === "cyl") { a = rnd(i, 2, 5); b = rnd(i + 5, 2, 9); c = a * a * b; }
+          else if (k === "cone") { a = rnd(i, 2, 6); b = 3 * rnd(i + 5, 1, 3); c = a * a * b / 3; }
+          else { a = 3 * rnd(i, 1, 2); b = 0; c = 4 * a * a * a / 3; }
+          cells.push(ouCell(gy8SolidPic(k) + '<div style="white-space:nowrap;">radius ' + a + (b ? ' · height ' + b : '') + '</div><div style="white-space:nowrap;">V = ' + ouBlank(40) + 'π cubic units</div>', "31%")); ans.push(nmS[k] + " " + c + "π"); }
+      } else {
+        label = "find a can in the kitchen. Measure across the top and halve it for the radius. Measure the height. Round each to a whole centimeter.";
+        cells.push(side('Radius ' + ouBlank(40) + ' cm &nbsp; Height ' + ouBlank(40) + ' cm<br>Volume = π × ' + ouBlank(34) + ' × ' + ouBlank(34) + ' × ' + ouBlank(34) + ' = ' + ouBlank(50) + 'π cubic centimeters' +
+          (pool.indexOf("cone") >= 0 ? '<br>A cone with the same base and height holds one third as much: ' + ouBlank(50) + 'π cubic centimeters' : ''), "94%"));
+        ans.push("the child's own can: radius × radius × height" + (pool.indexOf("cone") >= 0 ? ", and a third of that for the cone" : ""));
+      }
+    } else return null;
+    return cells.length ? { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") } : null;
+  }
+  // hooked onto NB_GEOVOL's three: the list of kinds, a card's kind, and a box (every older kind is answered as before; the new
+  // kinds join the end of the list, so its picker, the turns and the missed-card rule all see them with no other change)
+  Array.prototype.push.apply(GVL_LNA, GY8_KINDS);
+  var gy8KindWas = gvlLnaKind, gy8BoxWas = gvlLnaBox;
+  gvlLnaKind = function (subject, prompt) { return gy8Kind(subject, prompt) || gy8KindWas(subject, prompt); };
+  gvlLnaBox = function (kind, v, seed, has) { return GY8_KINDS.indexOf(kind) >= 0 ? gy8Box(kind, v, seed, has) : gy8BoxWas(kind, v, seed, has); };
+  // 🔎 Find it around you / ✏️ Draw it yourself (FIRSTFILL's list): a line for each new kind
+  if (typeof FF_LNA === "object" && FF_LNA) {
+    FF_LNA.cir = ["Find 3 circles around you (a clock, a plate, a wheel). Write each thing and your best guess for how far across it is.", "Draw a wheel with a ruler: mark the center and draw its spokes. Write what part of a circle each spoke is."];
+    FF_LNA.mis = ["Open a door part of the way. Write your best guess for the angle it makes with the wall, and for the angle that is left.", "Draw a straight line. Draw one more line from a point on it. Write your best guess for both angles."];
+    FF_LNA.apr = ["Find two lines that cross around you (scissors, a fence, a window). Write where, and which angles look equal.", "Draw two lines that cross with a ruler. Mark the angles that are equal the same way."];
+    FF_LNA.pic = ["Find 2 round things. Write each one and your best guess for how far around it is.", "Trace around something round. Draw its diameter with a ruler and write how long it is."];
+    FF_LNA.slc = ["Look in the kitchen for 3 foods that are sliced (bread, an orange, a cucumber). Write each food and the shape of its slice.", "Draw one of the foods whole. Then draw its slice."];
+    FF_LNA.mov = ["Find a pattern around you that repeats (tiles, a fence, wallpaper, a quilt). Write where, and whether it slides, flips or turns.", "Draw a simple shape. Draw its slide, its flip and its turn beside it. Label each one."];
+    FF_LNA.sim = ["Find two things that are the same shape but a different size (two spoons, two boxes, a photo and its small copy). Write them.", "Draw a small rectangle. Draw one twice as wide and twice as tall. Write each side's length."];
+    FF_LNA.ptl = ["Find parallel lines with a line across them (a ladder, a railing, a road map). Write where you found them.", "Draw what you found with a ruler. Mark two angles that look equal."];
+    FF_LNA.pyt = ["Find 3 right triangles around you (half a sandwich, a ramp, a shelf bracket). Write each thing.", "Draw one of them with a ruler. Label the hypotenuse and the two legs."];
+    FF_LNA.v3 = ["Find a cylinder, a cone and a sphere around you. Write each thing.", "Draw the three things you found. Write which one you think holds the most."];
+  }
+
+  // ── 📐 Formula card ──
+  // [deck, the card's name (lower-case), what the page calls it, its formula, a drawing, [a real-life question, its answer] × 2]
+  var GY8_FORMULAS = [
+    ["Measurements", "area of triangle", "Area of a triangle", "½ × base × height", "Triangle", [["A sail is a triangle 6 feet wide at the bottom and 10 feet tall. How much cloth is it?", "30 square feet"], ["A triangle flag has a base of 8 inches and a height of 5 inches. How big is it?", "20 square inches"]]],
+    ["Measurements", "area of parallelogram", "Area of a parallelogram", "base × height", "Parallelogram", [["A garden bed is a parallelogram with a base of 8 feet and a height of 3 feet. How much ground is it?", "24 square feet"], ["A leaning window pane has a base of 5 feet and a height of 4 feet. How much glass is it?", "20 square feet"]]],
+    ["Measurements", "volume of a box", "Volume of a box", "length × width × height", "Rectangular prism", [["A fish tank is 4 feet long, 2 feet wide and 3 feet tall. How much does it hold?", "24 cubic feet"], ["A toy box is 5 feet long, 2 feet wide and 2 feet tall. How much does it hold?", "20 cubic feet"]]],
+    [GVL_FAM, "circumference of a circle", "Circumference of a circle", "π × diameter", "Circle", [["A bike wheel is 20 inches across. How far does it roll in one full turn?", "20π inches, about 62.8"], ["A round table is 4 feet across. How long is the edge all the way around?", "4π feet, about 12.56"]]],
+    [GVL_FAM, "area of a circle", "Area of a circle", "π × radius × radius", "Circle", [["A round rug has a radius of 3 feet. How much floor does it cover?", "9π square feet, about 28.26"], ["A pizza has a radius of 10 inches. How much pizza is that?", "100π square inches, about 314"]]],
+    [GVL_FAM, "pythagorean theorem", "Pythagorean theorem (right triangles)", "a² + b² = c²", "Right triangle", [["A ramp covers 12 feet of ground and rises 5 feet. How long is the ramp?", "13 feet"], ["A screen is 8 inches wide and 6 inches tall. How long is it from corner to corner?", "10 inches"]]],
+    [GVL_FAM, "volume of a cylinder", "Volume of a cylinder", "π × radius × radius × height", "Cylinder", [["A can has a radius of 2 inches and a height of 5 inches. How much does it hold?", "20π cubic inches, about 62.8"], ["A round pool has a radius of 5 feet and is 4 feet deep. How much water fills it?", "100π cubic feet, about 314"]]],
+    [GVL_FAM, "volume of a cone", "Volume of a cone", "⅓ × π × radius × radius × height", "Cone", [["An ice cream cone has a radius of 3 centimeters and is 10 centimeters deep. How much does it hold?", "30π cubic centimeters, about 94.2"], ["A party hat has a radius of 3 inches and a height of 6 inches. How much space is inside?", "18π cubic inches, about 56.52"]]],
+    [GVL_FAM, "volume of a sphere", "Volume of a sphere", "4/3 × π × radius × radius × radius", "Sphere", [["A ball has a radius of 3 inches. How much air is inside?", "36π cubic inches, about 113.04"], ["A round melon has a radius of 6 centimeters. How much melon is that?", "288π cubic centimeters, about 904.32"]]]];
+  // the formulas the child has a drill card for → [the GY8_FORMULAS rows]; none of stages 14–20 → []
+  function gy8Formulas(ctx) {
+    var held = {};
+    ["Measurements", GVL_FAM].forEach(function (d) { ouItems(ctx, d).forEach(function (it) { held[d + "\u0001" + String(it.prompt).trim().toLowerCase()] = 1; }); });
+    var rows = GY8_FORMULAS.filter(function (f) { return held[f[0] + "\u0001" + f[1]]; });
+    return rows.some(function (f) { return f[0] === GVL_FAM; }) ? rows : [];
+  }
+  function gy8FormulaPage(o, rows) {
+    var n = ouWk(o.wn), cell = 'border:1.5px solid ' + lbT().GL + ';padding:5px 10px;';
+    var card = '    <table style="width:100%;border-collapse:collapse;font-size:14px;font-weight:700;color:' + OU_INK + ';">' + rows.map(function (f) {
+      return '<tr class="gy8-formula"><td style="' + cell + 'width:54px;">' + lnaShape(f[4], 40) + '</td><td style="' + cell + 'width:42%;">' + f[2] + '</td><td style="' + cell + 'font-size:16px;">' + f[3] + '</td></tr>'; }).join("") + '</table>\n' +
+      '    <div style="font-size:12.5px;font-weight:700;color:' + OU_MUTED + ';margin-top:6px;">π is a little more than 3 (3.14). The radius is half of the diameter.' + (rows.some(function (f) { return f[1] === "pythagorean theorem"; }) ? " In a² + b² = c², c is the hypotenuse." : "") + '</div>';
+    card = card.replace("π is a little more than 3 (3.14). The radius is half of the diameter.", rows.some(function (f) { return /π/.test(f[3]); }) ? "π is a little more than 3 (3.14). The radius is half of the diameter." : "").replace(/(margin-top:6px;">) /, "$1");
+    // three questions: one for each formula held, in a new order each week; with one or two formulas, both of a formula's questions
+    var asks = ouMix(n * 61 + 7, rows).slice(0, 3).map(function (f, j) { return [f, f[5][(n + j) % 2]]; });
+    rows.forEach(function (f) { if (asks.length < 3 && rows.length < 3) asks.push([f, f[5].filter(function (q) { return asks.every(function (x) { return x[1] !== q; }); })[0]]); });
+    asks = asks.filter(function (x) { return !!x[1]; });
+    var use = asks.map(function (x, j) {
+      return '    <div class="gy8-ask" style="font-size:14px;font-weight:700;color:' + OU_INK + ';margin:6px 0 2px;">' + (j + 1) + '. ' + x[1][0] + '</div>\n    <div style="font-size:13.5px;font-weight:700;color:' + OU_INK + ';line-height:2.1;">Formula: ' + ouBlank(210) + ' &nbsp; Answer: ' + ouBlank(170) + '</div>\n' +
+        '    <div style="height:' + (rows.length > 6 ? 30 : 46) + 'px;border:2px dashed #94a3b8;border-radius:8px;font-size:11px;font-weight:600;color:#64748b;padding:2px 8px;">my work</div>\n'; }).join("");
+    var boxes = [ouBox("📐 My formula card — each one is a formula on my Shapes or Measuring drill cards. Keep this page where you can find it.", card), ouBox("✏️ Which formula would you use? Write it, then work out the answer. You may leave π in it.", use)];
+    if (rows.length <= 4) boxes.push(ouBox("🔎 Make your own — think of a real thing at home that " + (rows.length > 1 ? "one of these formulas" : "this formula") + " fits. Draw it, write your own question about it, and solve it.",
+      '    <div class="gy8-own" style="display:flex;gap:14px;"><div style="flex:1 1 0;height:' + (rows.length <= 2 ? 150 : 96) + 'px;border:2px dashed #94a3b8;border-radius:8px;"></div><div style="flex:1 1 0;font-size:13.5px;font-weight:700;color:' + OU_INK + ';line-height:2.3;">My question: ' + ouBlank(250) + '<br>' + ouBlank(330) + '<br>Answer: ' + ouBlank(200) + '</div></div>'));
+    return { html: ouPage(o, "Formula Card", boxes),
+      ans: asks.map(function (x, j) { return "(" + (j + 1) + ") " + x[0][2].toLowerCase().replace(/ \(.*$/, "") + ": " + x[1][1]; }).join("; ") };
+  }
+  // the 📚 library notebook's pages, with the Formula card after the Lines and angles page (or last of the three)
+  var gy8LibWas = ouLibPages;
+  ouLibPages = function (ctx, band, o) {
+    var out = gy8LibWas(ctx, band, o), rows = [];
+    try { rows = gy8Formulas(ctx); } catch (e) { rows = []; }
+    if (!rows.length) return out;
+    var pg = gy8FormulaPage(o, rows), at = -1;
+    out.forEach(function (p, i) { if (p.name === "Lines and angles") at = i; });
+    out.splice(at < 0 ? out.length : at + 1, 0, { html: pg.html, name: "Formula card", guide: ["📐", "Formula card — the formulas on your child’s own drill cards (Units ▸ Shapes Path, Units ▸ Measure and Graphs Path); a new one joins when its card is learned. Which formula, question by question: " + pg.ans + "."] });
+    return out;
+  };
+  // NB_GEOM78_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
