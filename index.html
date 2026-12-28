@@ -57888,6 +57888,7 @@ function nbLadderCtx(kid){
       any=true;
       const st=nbLadderState(kid,kind); let next=null, ready=false;
       if(st.on){ const t=nbLadderTrack(kind,kid); if(t&&L){ ready=true; next=L.next(t,st,nbTargetWkNum(),L.perWeek[kind]); } else nbLadderWant(kind); }
+      if(kind==="reading"&&typeof rkGrade==="function") rkGrade(kid,st);   // 🔎 READCHECK
       out[kind]=Object.assign(st,{ready:ready,next:next});
     });
     return any?out:null;
@@ -57960,7 +57961,7 @@ function nbLadderRowHtml(kid,kind){
   const w=st.lv?L.where(t,st):null, atLv=w&&!w.stop?w.lv:st.lv, optHere=kind==="number"&&atLv&&t.levels[atLv]&&t.levels[atLv].items.some(it=>it.opt);
   const optHtml=optHere?'<label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937"><input type="checkbox"'+(st.opt?' checked':'')+' onchange="nbLadderSetOpt(\''+kid+'\',this.checked)"> Harder extra stage'+
     '<span style="font-weight:600;color:var(--muted)">— '+t.levels[atLv].items.filter(it=>it.opt).length+' more questions at the end of '+t.levels[atLv].label+', for a child who is ready. Off unless you switch it on.</span></label>':'';
-  const place=NBLADDER_NOPLACE[kind]?'':st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
+  const place=NBLADDER_NOPLACE[kind]?'':(kind==="reading"&&typeof rkCardHTML==="function")?rkCardHTML(kid):st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
       '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">A short check on paper, with a separate answer page for you. It changes nothing here.</span>'
     :'<span style="font-size:10.5px;color:var(--muted)">Pick a level to print a placement check.</span>';
   return '<div style="border-top:1px solid #e0e7ff;padding:9px 0">'+head+
@@ -58290,6 +58291,150 @@ function rsTick(v){   // the strip over a reading page: never over the paper, ne
     (done?'<button onclick="rsTabAgain()" style="border:none;background:none;color:#6d28d9;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;'+RS_F+'">Change</button>':'<span style="font-size:13px;font-weight:700;color:#475569">Grown-up: how did it go?</span>'+rsBtns(r=>"rsTabRate(\'"+r+"\')"));
 }
 // READSTEP_END
+// READCHECK_START — 🔎 the reading check: finds the level a child reads at, not the grade (Adrienne 2026-12-28: "finding out where a kid's
+// level is, like doing an assessment, so that way it's not limited to just a grade … Let them read and then say, go a little higher, go a
+// little lower"). Asked if a child should see just a level name, and only she the grade it matches: "Just the level name".
+// The child reads a short page out loud and answers its questions; a grown-up taps how many words were hard; the next page is a little higher
+// or a little lower. Its 28 pages are its own (ladders/reading_check.json, two forms), never the notebook's. It starts one level below where the
+// child is, on purpose. Saved on the child's reading row: chk {ts,d,at,f,n,s} (at "" = not reading pages yet) · was (the check before) ·
+// chkNow (one stopped part way, picked up again). The level sets itself at the end and Mom can change it there. Only Mom mode opens or saves it.
+//  • rkFit: words hard (5 in 100 or fewer Easy, up to 10 Just right, more Hard; from the reading inventories teachers use), then the questions.
+//  • rkPlan: Easy goes up, Hard goes down, a level is believed after two pages (one story, one facts). NOTES_notebook_hub_blocks.md § READCHECK.
+const RK_FILE="ladders/reading_check.json", RK_MAX=6, RK_WORDS=7;
+let _rkData=null, rkV=null;
+async function rkLoad(){ if(_rkData) return _rkData; const u=RK_FILE, r=await fetch((typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?u+"?v="+Date.now():u); if(!r||!r.ok) throw new Error(u); const j=await r.json(); if(!j||!j.passages||!j.words) throw new Error(u+" shape"); return _rkData=j; }
+function rkName(at){ const a=rsSplit(at), L=nbLadderLib(); return (at&&L&&L.levelName)?L.levelName(a?a.lv:at,a?a.st:0):""; }   // "Hawk level": all a child ever sees
+function rkCuts(p){ const n=p.text.split(/\s+/).length; return [Math.max(1,Math.round(n*0.05)),Math.max(2,Math.round(n*0.1))]; }   // [the most for Easy, the most for Just right]
+function rkFit(x){ return x.of>0&&x.ok*2<=x.of?(x.r==="e"?"j":"h"):x.r; }   // half or fewer right: one word harder than the reading sounded
+// s = the pages read, oldest first → {lv: read one here} or {at: the level found} (pure)
+function rkPlan(s,start){
+  if(!s.length) return {lv:start}; const O=RS_ORDER, F={}; s.forEach(x=>{ (F[x.lv]=F[x.lv]||[]).push(rkFit(x)); });
+  const lv=s[s.length-1].lv, i=O.indexOf(lv), f=F[lv], v=f[f.length-1], hi=O[i+1], lo=O[i-1], hard=l=>!!F[l]&&F[l].indexOf("h")>=0;
+  const set=l=>{ const g=(F[l]||[]).filter(z=>z!=="h"), e=g.filter(z=>z==="e").length; return {at:RS_STEPS[l]?l+"-"+(!g.length?1:e===g.length?3:e?2:1):l}; };
+  let to=null;
+  if(v==="h"){ if(!lo) return set(lv); if((F[lo]||[]).length>=2) return set(lo); to=lo; }
+  else if(!hi||hard(hi)){ if(f.length>=2) return set(lv); to=lv; }
+  else if(F[hi]) return set(lv);
+  else if(v==="e"||(f.length>=2&&f.indexOf("e")>=0)) to=hi;
+  else if(f.length>=2) return set(lv);
+  else to=lv;
+  if(s.length>=RK_MAX){ const ok=O.filter(l=>F[l]&&!hard(l)); return set(ok.length?ok[ok.length-1]:O[0]); }
+  return {lv:to};
+}
+function rkNextPage(v){ const n=rkPlan(v.s,v.st); if(!n.lv) return n; const have=v.s.map(x=>x.id); for(const k of ["1","2"]){ const id="c-"+n.lv+v.f+k; if(have.indexOf(id)<0) return {id:id}; } return {at:RS_STEPS[n.lv]?n.lv+"-1":n.lv}; }
+function rkStart(kid){ const lv=nbLadderLevelOf(kid,"reading").lv, i=RS_ORDER.indexOf(lv); return RS_ORDER[Math.max(0,i-1)]; }   // one below where the child is
+function rkRange(st){ const i=RS_ORDER.indexOf(st), a=Math.max(0,i-1); return RS_ORDER.slice(a,a+4); }   // the levels a printed packet holds
+function rkDay(d){ const t=new Date(String(d)+"T12:00:00"); return isNaN(t)?"":t.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+function rkGrade(kid,st){ const d=nbLadderDefault(kid,"reading"); if(d&&st.lv&&RS_ORDER.indexOf(st.lv)<RS_ORDER.indexOf(d)) st.gl=d; }   // a child reading below the notebook's grade: the page keeps that grade's print size
+function rkToday(){ return (typeof _todayStr==="function")?_todayStr():""; }
+// ── saving ──
+function rkSaveNow(v){ if(momHere()) rsWrite(v.kid,{chkNow:{f:v.f,st:v.st,m:v.m,d:rkToday(),w:v.w==null?null:v.w,s:v.s}}); }
+function rkSetLevel(kid,at,more){   // the level a check found, or the one Mom picked instead. Nothing printed changes; the next notebook starts there
+  const b=rsSplit(at), lv=b?b.lv:at, r=rsRow(kid), was=nbLadderLevelOf(kid,"reading").lv, now=Date.now(); if(!momHere()||!RS_WORD[lv]) return false;
+  if(rsAt(kid)&&b&&rsSplit(rsAt(kid)).lv===lv) rsMove(kid,at);   // the same grade: the step moves, and what was read stays read
+  else if(String(r.lv||"")!==lv||(b?r.at!==at:r.at)) rsWrite(kid,Object.assign({lv:lv,at:b?at:null},was===lv?{}:{cur:null}));
+  rsWrite(kid,Object.assign({hold:now,hs:now,drop:null},more||{})); return true;
+}
+function rkFinish(v,at){
+  if(!momHere()) return false; const o=rsRow(v.kid).chk, c={ts:Date.now(),d:rkToday(),at:at,f:v.f,n:v.s.length,s:v.s}; if(v.w!=null) c.w=v.w;
+  const more={chk:c,chkNow:null,was:o&&o.d?{d:o.d,at:o.at||""}:null}; if(at) rkSetLevel(v.kid,at,more); else rsWrite(v.kid,more); return true;
+}
+// ── the screens ──
+const RK_PX={g1:30,g2:27,g3:23,g4:21,g5:20,g6:19,g78:19}, RK_PT={g1:26,g2:22,g3:18,g4:17,g5:16,g6:15,g78:14.5};   // on the screen · on paper
+function rkOpen(kid){
+  if(!momHere()||!nbLadderLib()) return; const go=()=>{ const r=rsRow(kid), old=r.chk, now=r.chkNow;
+    rkV={kid:kid,f:old&&old.f==="A"?"B":"A",st:rkStart(kid),m:"tab",s:[],w:null,scr:"start",old:now&&(now.s||now.w!=null)?now:null}; rkDraw(); };
+  rkLoad().then(go,()=>alert("Couldn’t load the reading check. Check the internet and try again."));
+}
+function rkClose(){ rkV=null; const o=document.getElementById("rk-ov"); if(o) o.remove(); rsRepaint(); }
+function rkGo(m){ const v=rkV; if(!v) return; v.m=m; if(v.old&&(v.old.s||[]).length) v.f=v.old.f==="A"?"B":"A"; v.old=null; v.s=[]; v.w=null; rkStep(); }
+function rkResume(){ const v=rkV, o=v&&v.old; if(!o) return; Object.assign(v,{f:o.f,st:o.st,m:o.m||"tab",s:(o.s||[]).slice(),w:o.w==null?null:o.w,old:null}); rkStep(); }
+function rkSetStart(lv){ if(rkV&&RS_WORD[lv]){ rkV.st=lv; rkDraw(); } }
+function rkStep(){   // what comes next: the first words, a page, or the end
+  const v=rkV; if(!v) return; if(v.st===RS_ORDER[0]&&v.w==null&&!v.s.length){ v.scr="words"; rkDraw(); return; }
+  if(v.w!=null&&v.w<RK_WORDS&&!v.s.length){ v.at=""; v.scr="thanks"; rkDraw(); return; }
+  const n=rkNextPage(v); if(n.id){ v.id=n.id; v.a={}; v.ok=null; v.scr=v.m==="paper"?"paper":"hand"; } else { v.at=n.at; v.scr="thanks"; } rkDraw();
+}
+function rkWords(n){ const v=rkV; if(!v) return; v.w=n; rkSaveNow(v); rkStep(); }
+function rkTo(s){ if(rkV){ rkV.scr=s; rkDraw(); } }
+function rkTap(i,l){ const v=rkV; if(!v||v.scr!=="ask") return; v.a[i]=l; rkDraw(true); }
+function rkAsked(){ const v=rkV, P=_rkData.passages[v.id]; if(P.q.some((q,i)=>!v.a[i])) return; v.ok=P.q.filter((q,i)=>v.a[i]===q.ans).length; rkTo("rate"); }
+function rkRight(n){ if(rkV){ rkV.ok=n; rkDraw(true); } }
+function rkRate(r){ const v=rkV; if(!v||v.ok==null||!RS_R[r]) return; const P=_rkData.passages[v.id]; v.s.push({id:v.id,lv:P.lv,r:r,ok:v.ok,of:P.q.length}); rkSaveNow(v); rkStep(); }
+function rkShow(){ const v=rkV; if(!v) return; if(!momHere()){ if(typeof gwShowToast==="function") gwShowToast("Turn Mom mode on to see the level."); return; } if(!v.saved){ rkFinish(v,v.at); v.saved=true; } rkTo("level"); }
+function rkPick(at){ const v=rkV; if(!v||!momHere()) return; if(rkSetLevel(v.kid,at,{"chk/at":at})){ v.at=at; rkDraw(true); } }
+function rkTurnOn(){ const v=rkV; if(!v) return; nbLadderSetOn(v.kid,"reading",true); rkDraw(true); }
+function rkStuck(P){ const c=rkCuts(P); return rkBtnRow([["e",c[0]?"0 to "+c[0]:"0"],["j",(c[0]+1)+(c[1]>c[0]+1?" to "+c[1]:"")],["h",(c[1]+1)+" or more"]]); }
+function rkBtnRow(L){ return '<div style="display:flex;gap:10px;flex-wrap:wrap">'+L.map(x=>{ const R=RS_R[x[0]]; return '<button onclick="rkRate(\''+x[0]+'\')" style="flex:1;min-width:130px;min-height:62px;padding:9px 12px;border-radius:14px;border:2px solid '+R[4]+';background:'+R[2]+';color:'+R[3]+';font-size:19px;font-weight:800;cursor:pointer;'+RS_F+'">'+x[1]+'<span style="display:block;font-size:12.5px;font-weight:700">'+R[1]+'</span></button>'; }).join("")+'</div>'; }
+function rkBig(l,on,main){ return '<button onclick="'+on+'" style="min-height:52px;padding:11px 22px;border-radius:14px;border:2px solid '+(main===false?"#cbd5e1":"#1d4ed8")+';background:'+(main===false?"#fff":"#1d4ed8")+';color:'+(main===false?"#1f2937":"#fff")+';font-size:17px;font-weight:800;cursor:pointer;'+RS_F+'">'+l+'</button>'; }
+function rkOptions(at){ let h=""; RS_ORDER.forEach(l=>{ const n=RS_STEPS[l]||0; for(let i=n?1:0;i<=n;i++){ const a=n?l+"-"+i:l; h+='<option value="'+a+'"'+(a===at?" selected":"")+'>'+esc(rsSay(a))+' · '+esc(rkName(a))+'</option>'; } }); return h; }
+function rkScreen(v){   // → {h: the inside, kid: true when the child is looking}
+  const D=_rkData, nm=esc(cap(v.kid)), P=v.id?D.passages[v.id]:null, n=v.s.length+1, px=P?RK_PX[P.lv]:20;
+  const H=t=>'<div style="font-size:25px;font-weight:800;color:#1f2937;line-height:1.25">'+t+'</div>', S=t=>'<div style="font-size:16px;color:#475569;line-height:1.5;margin:7px 0 16px">'+t+'</div>', row=t=>'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px">'+t+'</div>';
+  const stop=v.s.length||v.w!=null?rkBig("Stop for today","rkClose()",false):"";
+  if(v.scr==="start"){
+    const o=v.old, k=o?(o.s||[]).length:0;
+    return {h:H("🔎 Find "+nm+"’s reading level")+S(nm+" reads a short page to you and answers a few questions. You tap how it went. The next page is a little higher or a little lower. It’s usually 3 or 4 pages, about 10 to 20 minutes, and you can stop and finish another day.")+
+      (o?'<div style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:16px;font-weight:700;color:#1f2937">'+nm+' started this'+(rkDay(o.d)?' on '+rkDay(o.d):'')+(k?' and read '+k+' page'+(k===1?'':'s'):'')+'.'+row(rkBig("Go on from there","rkResume()"))+'</div>':'')+
+      '<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;font-weight:700;color:#1f2937">Start at <select onchange="rkSetStart(this.value)" style="padding:9px 12px;border:2px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff;'+RS_F+'">'+RS_ORDER.map(l=>'<option value="'+l+'"'+(l===v.st?' selected':'')+'>'+RS_WORD[l]+'</option>').join("")+'</select></label>'+S("A little easy on purpose, so the first page goes well. "+nm+" never sees a grade.")+
+      row(rkBig(o?"Start over on this screen":"Start on this screen","rkGo('tab')",!o)+rkBig("🖨 Use paper","rkPaper()",false))};
+  }
+  if(v.scr==="words") return {h:H("First, a few words")+S("Ask "+nm+" to read these to you. Tell them it’s fine to skip one.")+
+      '<div style="display:flex;flex-wrap:wrap;gap:14px 30px;font-size:34px;font-weight:700;color:#111827;padding:8px 2px 20px">'+D.words[v.f].map(w=>'<span>'+esc(w)+'</span>').join("")+'</div>'+
+      '<div style="font-size:16px;font-weight:800;color:#1f2937;margin-bottom:9px">Grown-up: how many did they read?</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+D.words[v.f].map((w,i)=>i).concat([D.words[v.f].length]).map(i=>'<button onclick="rkWords('+i+')" style="min-width:52px;min-height:52px;border-radius:13px;border:2px solid #cbd5e1;background:#fff;color:#1f2937;font-size:18px;font-weight:800;cursor:pointer;'+RS_F+'">'+i+'</button>').join("")+'</div>'};
+  if(v.scr==="hand") return {h:H("Page "+n+" for "+nm)+S("Have "+nm+" read it out loud to you. Count the words they get stuck on. If one takes about 3 seconds, tell them the word and count it.")+
+      (P.say?'<div style="font-size:18px;font-weight:800;color:#6d28d9;margin-bottom:14px">Say this word for them first: '+P.say.map(esc).join(", ")+'</div>':'')+row(rkBig("Show the page","rkTo('read')")+stop)};
+  if(v.scr==="read") return {kid:true,h:'<div style="font-size:'+(px+4)+'px;font-weight:800;color:#1f2937;margin-bottom:10px">'+esc(P.title)+'</div><div style="font-size:'+px+'px;line-height:1.65;color:#111827;max-width:34em">'+esc(P.text).replace(/\n+/g,'<br><br>')+'</div>'+row(rkBig("I read it","rkTo('ask')"))};
+  if(v.scr==="ask"){ const q=Math.max(18,px-3), all=P.q.every((x,i)=>v.a[i]);
+    return {kid:true,h:'<div style="font-size:'+q+'px;font-weight:800;color:#1f2937;margin-bottom:12px">Tap your answers</div>'+P.q.map((x,i)=>'<div style="margin-bottom:18px"><div style="font-size:'+q+'px;font-weight:700;color:#111827;margin-bottom:8px">'+(i+1)+'. '+esc(x.text)+'</div><div style="display:grid;gap:8px">'+x.c.map((c,k)=>{ const l="ABCDE".charAt(k), on=v.a[i]===l; return '<button onclick="rkTap('+i+',\''+l+'\')" aria-pressed="'+on+'" style="text-align:left;min-height:48px;padding:9px 14px;border-radius:12px;border:2px solid '+(on?"#1d4ed8":"#e2e8f0")+';background:'+(on?"#dbeafe":"#fff")+';color:#111827;font-size:'+(q-1)+'px;font-weight:600;cursor:pointer;'+RS_F+'">'+esc(c)+'</button>'; }).join("")+'</div></div>').join("")+
+      (all?rkBig("All done with this page","rkAsked()"):'<div style="font-size:15px;color:#64748b;font-weight:700">Need a look back? <button onclick="rkTo(\'read\')" style="border:none;background:none;padding:6px;color:#1d4ed8;font-size:15px;font-weight:800;text-decoration:underline;cursor:pointer;'+RS_F+'">See the page</button></div>')}; }
+  if(v.scr==="rate") return {h:H("Hand it back to your grown-up")+S("Grown-up: how many words did "+nm+" get stuck on? If "+nm+" couldn’t finish the page, tap the last one.")+rkStuck(P)+'<div style="margin-top:22px;text-align:right">'+'<button onclick="rkClose()" style="border:none;background:none;padding:6px;color:#475569;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer;'+RS_F+'">Stop. This page will be asked again.</button></div>'};
+  if(v.scr==="paper"){ const inP=rkRange(v.st).indexOf(P.lv)>=0;
+    return {h:H(inP?"Give "+nm+" page "+P.mark+", “"+esc(P.title)+"”":"The next page isn’t in your stack")+S(inP?"Have "+nm+" read it out loud, then circle the answers. Count the words they get stuck on. If one takes about 3 seconds, tell them the word and count it.":nm+" can read this one here on the screen.")+
+      (P.say?'<div style="font-size:18px;font-weight:800;color:#6d28d9;margin-bottom:14px">Say this word for them first: '+P.say.map(esc).join(", ")+'</div>':'')+
+      (inP?'<div style="font-size:16px;font-weight:800;color:#1f2937">The answers: '+P.q.map((q,i)=>(i+1)+" "+q.ans).join(" · ")+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 18px;font-size:16px;font-weight:700;color:#1f2937">How many right? '+P.q.map((q,i)=>i).concat([P.q.length]).map(i=>'<button onclick="rkRight('+i+')" aria-pressed="'+(v.ok===i)+'" style="min-width:50px;min-height:48px;border-radius:12px;border:2px solid '+(v.ok===i?"#1d4ed8":"#cbd5e1")+';background:'+(v.ok===i?"#dbeafe":"#fff")+';color:#1f2937;font-size:17px;font-weight:800;cursor:pointer;'+RS_F+'">'+i+'</button>').join("")+'</div>'+
+        (v.ok==null?'':'<div style="font-size:16px;font-weight:800;color:#1f2937;margin-bottom:9px">How many words were they stuck on?</div>'+rkStuck(P)):'')+
+      row((inP?"":rkBig("Show it here","rkTo('hand')"))+stop)}; }
+  if(v.scr==="thanks") return {kid:true,h:'<div style="text-align:center;padding:26px 0"><div style="font-size:64px">⭐</div><div style="font-size:30px;font-weight:800;color:#1f2937;margin:10px 0 6px">All done, '+nm+'!</div><div style="font-size:20px;color:#475569">Thank you for reading.</div><div style="margin-top:30px">'+rkBig("Grown-up: see the level","rkShow()",false)+'</div></div>'};
+  // the level: Mom only
+  const at=v.at, a=rsSplit(at), lv=a?a.lv:at, st=nbLadderState(v.kid,"reading"), t=nbLadderTrack("reading",v.kid), cnt=t&&t.levels[lv]?t.levels[lv].items.length:0, def=nbLadderDefault(v.kid,"reading");
+  if(!at) return {h:H(nm+" isn’t ready for reading pages yet")+S(nm+" read "+v.w+" of "+D.words[v.f].length+" words. Keep going with letter sounds and first words, and read to them every day. Try this again in about 8 weeks. Nothing in the notebook changed.")+row(rkBig("Done","rkClose()"))};
+  const gap=def?RS_ORDER.indexOf(def)-RS_ORDER.indexOf(lv):0, prints=typeof nbLadReadPrints==="function"&&nbLadReadPrints(v.kid);
+  return {h:'<div style="font-size:16px;font-weight:700;color:#475569">'+nm+'’s reading level</div><div style="font-size:38px;font-weight:800;color:#3730a3;line-height:1.2">'+esc(rkName(at))+'</div><div style="font-size:18px;font-weight:700;color:#1f2937;margin:4px 0 2px">It matches '+esc(rsSay(at))+'.</div>'+S("Only you see the grade. "+nm+"’s pages just say "+esc(rkName(at))+".")+
+    '<div style="border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:14px">'+v.s.map(x=>{ const p=D.passages[x.id]||{}, R=RS_R[x.r]; return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #f1f5f9;font-size:15px;color:#1f2937"><span style="flex:1;min-width:150px;font-weight:700">'+esc(p.title)+'</span><span style="color:#64748b">'+esc(RS_WORD[x.lv])+'</span><span style="font-weight:700">'+x.ok+' of '+x.of+' right</span><span style="font-weight:800;color:'+R[3]+'">'+R[1]+'</span></div>'; }).join("")+'</div>'+
+    '<div style="font-size:15px;color:#475569;line-height:1.5;margin-bottom:12px">One check can be off by a level, so go with what you know about '+nm+'.'+(gap>=2?' If this is a surprise, do it again another day before you decide.':'')+'</div>'+
+    '<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;font-weight:700;color:#1f2937;margin-bottom:14px">Change it <select onchange="rkPick(this.value)" style="padding:9px 12px;border:2px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff;'+RS_F+'">'+rkOptions(at)+'</select></label>'+
+    (!prints?'<div style="font-size:16px;color:#1f2937;font-weight:700">'+nm+'’s notebook has no reading pages, so this is for you to know.</div>':st.on?'<div style="font-size:16px;color:#166534;font-weight:800">✓ The next notebook starts at this level.</div>':'<div style="background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700;color:#1f2937">'+nm+'’s reading pages are off.'+row(rkBig("Turn them on","rkTurnOn()"))+'</div>')+
+    (prints&&cnt&&!RS_STEPS[lv]&&cnt<40?'<div style="font-size:14px;color:#64748b;margin-top:9px">This level has '+cnt+' passages so far, then they start again.</div>':'')+row(rkBig("Done","rkClose()",false))};
+}
+function rkDraw(stay){
+  const v=rkV; if(!v) return; let o=document.getElementById("rk-ov"); if(!o){ o=document.createElement("div"); o.id="rk-ov"; document.body.appendChild(o); }
+  const top=stay?o.scrollTop:0, s=rkScreen(v); o.style.cssText="position:fixed;inset:0;z-index:100000;overflow:auto;-webkit-overflow-scrolling:touch;background:"+(s.kid?"#fffdf7":"#f8fafc")+";"+RS_F;
+  o.innerHTML='<div style="max-width:760px;margin:0 auto;padding:20px 20px 60px;box-sizing:border-box">'+
+    (s.kid?'<div style="height:14px"></div>':'<div style="text-align:right;height:34px"><button onclick="rkClose()" aria-label="Close" style="border:none;background:none;font-size:24px;color:#64748b;cursor:pointer;padding:4px 8px">✕</button></div>')+s.h+'</div>'; o.scrollTop=top;
+}
+// ── paper: the pages around the start, each with a letter that says nothing about its level, and one page for the grown-up ──
+function rkPaper(){ const v=rkV; if(!v||!momHere()) return; const w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; } w.document.open(); w.document.write(rkPaperDoc(v.kid,v.f,v.st).replace("</body>",'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},250)}</scr'+'ipt></body>')); w.document.close(); rkGo("paper"); }
+function rkPaperDoc(kid,f,st){
+  const D=_rkData, nm=esc(cap(kid)), ids=Object.keys(D.passages).filter(k=>D.passages[k].form===f&&rkRange(st).indexOf(D.passages[k].lv)>=0), by=ids.slice().sort((a,b)=>D.passages[a].mark<D.passages[b].mark?-1:1);
+  const css="*{box-sizing:border-box;margin:0;padding:0}body{font-family:'DM Sans',Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{width:8.5in;height:10.9in;padding:.5in .7in;page-break-after:always;position:relative;overflow:hidden}.pg:last-child{page-break-after:auto}.mk{position:absolute;top:.4in;right:.7in;width:44px;height:44px;border:2.5px solid #111;border-radius:50%;text-align:center;line-height:39px;font-size:22px;font-weight:800}h1{font-size:26px;margin:0 60px 14px 0}.tx{line-height:1.55}.q{margin-top:15px;font-weight:700}.cs.two{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.c{margin:6px 0 0 4px;font-weight:500;display:flex;line-height:1.35}.c b{flex:none;width:1.6em;height:1.6em;border:1.8px solid #111;border-radius:50%;text-align:center;line-height:1.45em;margin-right:8px;font-size:.85em}.nm{font-size:14px;margin-bottom:16px}table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:12px}td,th{border:1px solid #bbb;padding:6px 7px;text-align:left}td+td{white-space:nowrap}ol{margin:10px 0 0 22px;font-size:14.5px;line-height:1.55}.w{font-size:34px;font-weight:700;display:grid;grid-template-columns:1fr 1fr;gap:34px 0;margin-top:34px}@page{size:letter;margin:0}";
+  const line='<div class="nm">Name ______________________________ &nbsp; Date ______________</div>';
+  let h='<!doctype html><html><head><meta charset="UTF-8"><title>Reading pages</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet"><style>'+css+'</style></head><body>';
+  h+='<div class="pg"><h1>For the grown-up. Keep this page.</h1><ol><li>Open the reading check in the app. It says which page to give '+nm+' next, by its letter.</li><li>'+nm+' reads the page out loud to you. Count the words they get stuck on. After about 3 seconds, tell them the word.</li><li>They answer the questions. You may read a question to them.</li><li>Tap how many were right and how many words were hard. The app picks the next page, or says you’re done.</li></ol>'+
+    (st===RS_ORDER[0]?'<p style="font-size:14.5px;margin-top:10px">Start with the page of ten words. If '+nm+' reads fewer than '+RK_WORDS+', stop there.</p>':'')+
+    '<table><tr><th>Page</th><th>Answers</th><th>Easy</th><th>Just right</th><th>Hard</th><th>Matches</th></tr>'+by.map(k=>{ const p=D.passages[k], c=rkCuts(p); return '<tr><td><b>'+p.mark+'</b> '+esc(p.title)+(p.say?' <i>(say “'+esc(p.say.join("”, “"))+'” for them first)</i>':'')+'</td><td>'+p.q.map((q,i)=>(i+1)+" "+q.ans).join(", ")+'</td><td>0 to '+c[0]+'</td><td>'+(c[0]+1)+(c[1]>c[0]+1?' to '+c[1]:'')+'</td><td>'+(c[1]+1)+' or more</td><td>'+RS_WORD[p.lv]+'</td></tr>'; }).join("")+'</table><p style="font-size:13px;margin-top:9px">Easy, Just right and Hard are the number of words '+nm+' got stuck on.</p></div>';
+  if(st===RS_ORDER[0]) h+='<div class="pg">'+line+'<div class="w">'+D.words[f].map(w=>'<span>'+esc(w)+'</span>').join("")+'</div></div>';
+  by.forEach(k=>{ const p=D.passages[k], px=RK_PT[p.lv]; h+='<div class="pg"><div class="mk">'+p.mark+'</div>'+line+'<h1>'+esc(p.title)+'</h1><div class="tx" style="font-size:'+px+'px">'+esc(p.text).replace(/\n+/g,'<br><br>')+'</div>'+p.q.map((q,i)=>'<div class="q" style="font-size:'+Math.max(14,px-1.5)+'px">'+(i+1)+'. '+esc(q.text)+'<div class="cs'+(q.c.length>3?" two":"")+'">'+q.c.map((c,j)=>'<div class="c"><b>'+"ABCDE".charAt(j)+'</b><span>'+esc(c)+'</span></div>').join("")+'</div></div>').join("")+'</div>'; });
+  return h+'</body></html>';
+}
+// ── the Ladders card, in the place of the old printed placement for reading ──
+function rkCardHTML(kid){
+  const r=rsRow(kid), c=r.chk, w=r.was, at=c&&c.at, st=nbLadderState(kid,"reading"), a=rsAt(kid)||(RS_STEPS[st.lv]?((rsSplit(st.at)||{}).lv===st.lv?st.at:st.lv+"-1"):st.lv);
+  return '<button onclick="rkOpen(\''+kid+'\')" style="padding:7px 13px;border-radius:9px;border:1.5px solid #4338ca;background:#4338ca;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+RS_F+'">🔎 '+(r.chkNow?'Finish the reading check':c?'Check the reading level again':'Find the reading level')+'</button>'+
+    '<div style="font-size:11px;color:#475569;margin-top:5px;line-height:1.45">'+(c?'Checked '+rkDay(c.d)+': '+(at?esc(rkName(at))+', '+esc(rsSay(at)):'not ready for reading pages yet')+'.'+(w&&w.d?' Before that, '+rkDay(w.d)+': '+(w.at?esc(rkName(w.at)):'not ready yet')+'.':'')+' Three times a year is plenty.':'On this screen or on paper, about 10 to 20 minutes. '+cap(kid)+' reads to you, and the level sets itself.')+
+    (a?' '+cap(kid)+'’s reading pages say “'+esc(rkName(a))+'”, never a grade.':'')+'</div>';
+}
+// READCHECK_END
 // NBNAME_START — the name in a Pre-K notebook, set on the Notebook tab (her ask 2026-11-10: "can we also have the option on
 // notebooks for caleb 3d and julian to edit the name, so 3d will be David in his notebook"). Mom only. Save writes ONE targeted
 // path, notebookSettings/<kid>/notebookName (removed by "Use the family name"); dry-run inert; the local notebookSettings is kept
