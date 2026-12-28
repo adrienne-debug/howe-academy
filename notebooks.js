@@ -18201,7 +18201,8 @@ ${extraStrip || ""}
     }
     return '<div class="lsc-table" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;">' + cols.join("") + '</div>';
   }
-  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;background:repeating-linear-gradient(transparent,transparent 18.5px,{{ln:line}} 18.5px,{{ln:line}} 20px);-webkit-print-color-adjust:exact;print-color-adjust:exact;"></div>';
+  // real lines, 20 px apart, as many as the room shows: the 📄 PDF maker can't draw a repeating stripe, so on paper only the first line came out (2026-12-28)
+  var LSC_RULED = '<div style="flex:1 1 0;min-height:0;position:relative;overflow:hidden;"><div style="position:absolute;top:0;left:0;right:0;">' + new Array(9).join('<div style="height:20px;border-bottom:1.5px solid {{ln:line}};"></div>') + '</div></div>';
   var LSC_LABEL = '<div class="slabel" style="letter-spacing:0.1em;">', LSC_OPEN = '    <div class="col2">\n\n      <div style="display:flex;flex-direction:column;gap:8px;">\n        <div class="card card-green">\n', LSC_END = '\n\n  </div>\n\n  <div class="footer">';
   function lscCloseHtml(names, tight) {
     var face = function (f, w) { return '<div class="mood-opt" style="flex:1;min-width:0;"><div class="mood-circle sm">' + f + '</div><div class="mood-word" style="white-space:nowrap;">' + w + '</div></div>'; };
@@ -26837,16 +26838,22 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   if (typeof ellDailyPage === "function") { var elr0 = ellDailyPage;
     ellDailyPage = function () {
       var h = elr0.apply(this, arguments);
-      var rule = function (least) { return "height:auto;min-height:" + least + "px;flex:1 1 0;margin-bottom:1px;border-bottom:0;background:linear-gradient(to top,{{el:red@0.28}} 1px,transparent 1px) 0 0/100% 28px repeat round;"; };
+      // real lines, not a striped background: the 📄 PDF maker can't draw one that stretches to fit, so on paper lines went missing (2026-12-28).
+      //   As many lines as fit at 24 px, sharing the room evenly; the ones that don't fit wrap to a second column, out of sight.
+      var rule = function (least, more) {
+        var one = '<div style="flex:1 1 24px;width:100%;min-height:0;border-bottom:1px solid {{el:red@0.28}};"></div>';
+        return '<div class="write-line" style="' + (more || "") + 'position:relative;overflow:hidden;height:auto;min-height:' + least + 'px;flex:1 1 0;margin-bottom:1px;border-bottom:0;background:none;">' +
+          '<div style="position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;">' + one + one + one + one + one + '</div></div>';
+      };
       var swap = function (a, b) { if (h.split(a).length === 2) { h = h.replace(a, function () { return b; }); return true; } return false; };
-      if (swap('<div class="write-line" style="margin-top:4px;"></div>', '<div class="write-line" style="margin-top:4px;' + rule(22) + '"></div>'))
+      if (swap('<div class="write-line" style="margin-top:4px;"></div>', rule(22, "margin-top:4px;")))
         swap('<div class="card card-word">', '<div class="card card-word" style="flex:1 1 auto;display:flex;flex-direction:column;">');
       var at = h.indexOf('🧠 Mission Debrief'), g = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">\n      <div>', s = at < 0 ? -1 : h.lastIndexOf(g, at);
       if (s >= 0) {
         var top = h.slice(0, s), low = h.slice(s);
         low = low.replace(g, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 0 auto;max-height:190px;">\n      <div style="display:flex;flex-direction:column;">')
           .replace('<div class="card card-sub" style="padding:4px 8px;">', '<div class="card card-sub" style="padding:4px 8px;flex:1 1 auto;display:flex;flex-direction:column;">')
-          .split('<div class="write-line" style="height:14px;"></div>').join('<div class="write-line" style="' + rule(14) + '"></div>');
+          .split('<div class="write-line" style="height:14px;"></div>').join(rule(14));
         if (top.split('class="sc-item"').length - 1 > 12) {
           var w = top.lastIndexOf('<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0;">');
           if (w >= 0) top = top.slice(0, w) + top.slice(w).replace('grid-template-columns:1fr 1fr;', 'grid-template-columns:0.5fr 1fr;').replace('<div class="sc-grid">', '<div class="sc-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">');
