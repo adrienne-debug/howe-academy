@@ -142,7 +142,7 @@ const DOOR = 'JSON.stringify(_rlwCurrDoor("📚 test added",[{kid:"' + kid + '",
     ok("E going: the door answers what the old door answers, and no 'another device' word", got === true && !(W.A.get("__toasts") || []).some(t => /Another device/.test(t)), [got, W.A.get("__toasts")]);
   }
   // ── F ──
-  const FXO = require("./test_fixtures/new_fam_left_out.js"), OUT = FXO.out(SRC);
+  const FXO = require("./test_fixtures/new_fam_left_out.js"), OUT = FXO.out(require("./test_fixtures/home_first_out.js").out(SRC));   // a later block asks one of these too
   ok("F: the fixture takes the block and its four lines out, is steady, and is in the control chain", !/NEWFAMLEFT|nfl[A-Z]|NFL_/.test(OUT) && FXO.out(OUT) === OUT && OUT.indexOf("(PLAN_scores_page_2026-11-03.md).</div>'") > 0 && require("./test_fixtures/control_chain.js").files().indexOf("new_fam_left_out.js") >= 0);
   ok("F: no 🔀 in index.html", SRC.indexOf("\u{1F500}") < 0);
   console.log("\n" + pass + " passed, " + fail + " failed");
