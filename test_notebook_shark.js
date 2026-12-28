@@ -47,8 +47,8 @@ const FIXTURES = (items) => ({
 // print their own picture as the animal of the day, not the look's dinosaur; with those lines cut out of notebooks.js the old hashes
 // (5cfec9cfa05965ee, 57ac860cbb14a7f4, d5b173f656d20e2f, b116f2a172a32127) come back.
 const BEFORE = {
-  "julian/empty": "401ad528008c582e", "julian/mastery": "d6daa5dc368ea10c", "julian/cursors": "51724125224979f5", "julian/extras": "03f09b6316c51ba8",
-  "julian/spelling": "4ce058cb551b9406", "julian/fourDay": "d356dc463315f992", "julian/picks": "c708b3e4f6939957",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
+  "julian/empty": "3373e3155bb90c05", "julian/mastery": "51dd9f7c35ed4dee", "julian/cursors": "343257f5e86443a3", "julian/extras": "d2144e4b6d2d815a",
+  "julian/spelling": "dcc2a5a74615db7a", "julian/fourDay": "62754c3804788ad1", "julian/picks": "ddd85a2e6776b67d",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
   "caleb/empty": "a39cc77da9202673", "caleb/mastery": "1bc809037dc890bf", "caleb/cursors": "48342c205d9fc7a2", "caleb/extras": "c8049c4f54882e14",
   "caleb/spelling": "ee6ff3701d7a7a9b", "caleb/fourDay": "1a81d6d263ec9234", "caleb/picks": "c81c259b5970fd3a"   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
 };
@@ -103,7 +103,7 @@ ok(letters(o.student) === "A B C D E" && JSON.stringify(o.letterCursor) === '{"w
 o = shark({ weekNum: "week31", masteryItems: az, letterCursor: o.letterCursor });
 ok(letters(o.student) === "F G H I J", "next week continues F–J", letters(o.student));
 o = shark({ masteryItems: mi("Numbers", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], { 11: { status: "introduction" } }) });
-ok(o.numberCursor && o.numberCursor.from === 12 && /Number of the Day · 12/.test(o.student), "numbers run ahead like Julian's (opens on the one he's learning)");
+ok(o.numberCursor && o.numberCursor.from === 12 && /data-num="12">Number of the Day/.test(o.student), "numbers run ahead like Julian's (opens on the one he's learning)");
 o = shark();
 ok(/My Animal Friends[\s\S]*?🦈 🐟 🐙 🐳/.test(o.student), "no Animals deck → sea friends (shark, fish, octopus, whale)");
 o = shark({ masteryItems: mi("Animals", ["Shark", "Sea Turtle", "Zorilla", "Lion"]) });

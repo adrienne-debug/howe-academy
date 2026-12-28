@@ -21,6 +21,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   s = GEOVOL.nb(s);
   s = cut(s, "  // NB_MEASUREUP_START", "  // NB_MEASUREUP_END\n", "NB_MEASUREUP");
   if (/NB_MEASUREUP|MUP_|mupNb|mupScan|mupHeld|mupScale/.test(s)) throw new Error("measure_up_out: something of NB_MEASUREUP is left");
