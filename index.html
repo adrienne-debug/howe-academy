@@ -30996,6 +30996,26 @@ function kitMvNotes(chains){   // [[slot,chain]…] → [{iso,slot,txt}] typed b
 }
 function kitMvNoteTxt(chains){ const L=kitMvNotes(chains).slice(0,3); return L.length?"\n\n"+L.map(o=>gwParseDate(o.iso).toLocaleDateString("en-US",{weekday:"long"})+"\u2019s "+KIT_MOVE_NAMES[o.slot][0]+" says \u201C"+o.txt+"\u201D. It stays there, so change it if it no longer fits.").join("\n"):""; }
 // KITMVNOTE_END
+// KITMVUNDO_START — ↩ Undo on the strip after a move (2026-12-28). A move can slide
+//   weeks of meals, and nothing could take it back. The same strip every other Undo uses (toastUndo, 10 seconds): one tap puts every meal, side
+//   and prep tick the move touched back where it was, in ONE multi-path write of the very paths the move wrote. If any of them has been changed
+//   since, on any device, nothing is put back and it says so: it never writes over newer work. The Shopping List follows back too (GROSYNC).
+function kitMvFlat(v){ return v==null||v===""?null:(typeof v!=="object"?v:(o=>o.length?o:null)(Object.keys(v).sort().map(k=>[k,kitMvFlat(v[k])]).filter(x=>x[1]!==null))); }   // the same meal reads the same after a trip through the database
+function kitMvAt(tree,path){ const q=path.split("/"), d=(tree[q[0]]||{})[q[1]]||{}; return d[q[2]]==null?null:d[q[2]]; }   // "plan/{iso}/{what}" or "prepDone/{iso}/{tick}"
+function kitMvUndoer(up){   // called before the move changes anything on this device → what puts it back, once
+  const was=JSON.parse(JSON.stringify({plan:kitPlan,prepDone:kitPrepDone}));
+  return function(){
+    if(!kitEatGate()) return false; const now={plan:kitPlan,prepDone:kitPrepDone}, K=Object.keys(up);
+    if(K.some(k=>JSON.stringify(kitMvFlat(kitMvAt(now,k)))!==JSON.stringify(kitMvFlat(up[k])))||K.some(k=>k.indexOf("plan/")===0&&!!kitMvAt(now,k.replace(/[^/]+$/,"eaten"))!==!!kitMvAt(was,k.replace(/[^/]+$/,"eaten")))){ if(typeof mwToast==="function") mwToast("One of those days has changed since, so nothing was moved back"); return false; }
+    if(typeof grSyncWatch==="function") grSyncWatch(); const back={};
+    K.forEach(k=>{ const q=k.split("/"), v=kitMvAt(was,k), T=now[q[0]], d=Object.assign({},T[q[1]]); back[k]=v; if(v===null) delete d[q[2]]; else d[q[2]]=v; if(Object.keys(d).length) T[q[1]]=d; else delete T[q[1]]; });
+    try{ HA_LS.setItem('ha_kit_plan',JSON.stringify(kitPlan)); HA_LS.setItem('ha_kit_prepdone',JSON.stringify(kitPrepDone)); }catch(e){}
+    if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())){ const pr=db.ref('kitchen').update(back); if(pr&&pr.catch) pr.catch(err=>{ if(typeof mwToast==='function') mwToast('\u26A0 Undo didn\u2019t save \u2014 '+err.message); }); }
+    if(typeof mwToast==="function") mwToast("\u21A9 Everything is back where it was"); _kitRefresh(); return true;
+  };
+}
+function kitMvSaid(chains,name){ const c=chains[0][1], n=chains.reduce((t,x)=>t+x[1].length-2,0), d=i=>gwParseDate(i).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); return (chains.length>1?"The day\u2019s meals moved":name+" moved to "+d(c[1].iso))+(n>0?", and "+n+" more slid on":""); }
+// KITMVUNDO_END
 function kitMoveForward(iso,slot,to,sure){   // MEAL_MOVE_TO: kitMoveTo passes `to` · sure = the sheet already asked (KITMVKIND)
   if(!kitEatGate()) return;
   if(!to&&!sure&&slot!=="all"&&typeof kitMvSpecialAsk==="function"&&kitMvSpecialAsk(iso,slot)) return;
@@ -31017,6 +31037,7 @@ function kitMoveForward(iso,slot,to,sure){   // MEAL_MOVE_TO: kitMoveTo passes `
   if(typeof kitMvNoteTxt==="function") msg+=kitMvNoteTxt(chains);   // KITMVNOTE: a lunch that names the dinner that is leaving
   if(!sure&&!confirm(msg)) return;
   const up={};
+  const undo=typeof kitMvUndoer==="function"&&typeof toastUndo==="function"?kitMvUndoer(up):null, said=undo?kitMvSaid(chains,_kitMvName(iso,chains[0][0])||KIT_MOVE_NAMES[chains[0][0]][0]):"";   // KITMVUNDO
   const put=(dIso,s,val)=>{
     const cur=Object.assign({},kitPlan[dIso]);
     if(s==="d"){
@@ -31061,7 +31082,8 @@ function kitMoveForward(iso,slot,to,sure){   // MEAL_MOVE_TO: kitMoveTo passes `
     const pr=db.ref('kitchen').update(up); // targeted multi-path — never the whole node
     if(pr&&pr.catch) pr.catch(err=>{ if(typeof mwToast==='function') mwToast('\u26A0 Move didn\u2019t save \u2014 '+err.message); });
   }
-  if(typeof mwToast==='function') mwToast('\u27A1 Moved \u2014 the plan slid forward');
+  if(undo) toastUndo("\u27A1 "+said,undo);   // KITMVUNDO
+  else if(typeof mwToast==='function') mwToast('\u27A1 Moved \u2014 the plan slid forward');
   _kitRefresh();
 }
 // Prompt-edit a day's b/l/s slot — so the whole day is manageable in-app,
