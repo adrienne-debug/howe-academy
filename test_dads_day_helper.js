@@ -170,7 +170,7 @@ ok("helper cards (picked + Mom-sent) at their card times", at("card", "l_read") 
 ok("sorted by the clock, any-time last", items.map(x => x.m == null ? 1e9 : x.m).every((v, i, a) => !i || a[i - 1] <= v));
 sched = H.dadSchedHTML("wednesday");
 ok("🗓 My schedule today draws time headers in order, ANY TIME last", sched.indexOf("My schedule today") >= 0 && sched.indexOf("7:00 AM") < sched.indexOf("10:00 AM") && sched.indexOf("10:00 AM") < sched.indexOf("ANY TIME"), txt(sched).slice(0, 300));
-ok("empty day → a plain hint", helpers({}).dadSchedHTML("wednesday").includes("Nothing on the clock yet"));
+ok("empty day → a plain hint", helpers({}).dadSchedHTML("wednesday").includes("Nothing on the clock today"));
 ok("Dad's Day draws it under the helper card", /helperDadCardHTML\(\); \}catch\(e\)\{\}[^\n]*\n\s*try\{ h\+=dadSchedHTML\(dn\); \}/.test(sliceFrom(src, "renderDadsDay")));
 { // laundryAdd: his loads are his; Mom's write is unchanged
   const run = (text, by) => { const data = {}, w = []; const f = new Function("laundryData", "document", "HA_LS", "db", "renderMomsPlan", "_lbWrite", sliceFrom(text, "laundryAdd") + "; return laundryAdd;")(data, { getElementById: id => id === "laundry-label" ? { value: "Towels" } : null }, { setItem: () => {} }, { ref: p => ({ set: v => w.push([p, v]) }) }, () => {}, () => true); f(by); return w[0] && w[0][1]; };
@@ -197,6 +197,7 @@ const unnudge = s => String(s).replace(/  \/\/ Load sitting in the washer[\s\S]*
   .replace(/\n[^\n]*\/\/ 🎉 EVDAY[^\n]*/g, "")
   .replace(/\n[^\n]*\/\/ 🚪 EVGO[^\n]*/g, "")   // 🚪 EVGO (2026-12-16): one My day line (Mom's Before leaving list when she's on an event's list), tagged — normalized away on both sides (test_event_go_adults.js covers it)   // 🎉 EVDAY (2026-11-22): a calendar event's row in Mom's agenda — whole new lines, each tagged — normalized away on both sides (test_event_day_note.js covers them)
   .replace(/\n[^\n]*\/\/ 🎉 SEASONS_NOW[^\n]*/g, "")
+  .replace(/\n[^\n]*\/\/ 🤝 FAMUSE[^\n]*/g, "")/* 🤝 FAMUSE (2026-12-28): one 🔴 Now line, tagged, the same way; test_family_limit_alert.js covers it */
   .replace(/\n[^\n]*\/\/ 🌱 GARDEN_NOW[^\n]*/g, "")   // 🌱 GARDEN_NOW (2026-12-01, garden page): one 🔴 Now line (what to start this week, asked of garden.js), tagged — normalized away on both sides (test_garden.js covers it)   // 🎉 SEASONS_NOW (2026-11-20, seasons slice 2): one 🔴 Now line (due season to-dos + book-by dates, asked of seasons.js), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🌿 CPLINCOLNPARITY[^\n]*/g, "")   // 🌿 CPLINCOLNPARITY (2026-10-29): one My day line (Brittany's drills with Lincoln this week, Q23), tagged — normalized away on both sides
   .replace(/\n[^\n]*\/\/ 🧠 MLSUGGEST[^\n]*/g, "")   // 🧠 MLSUGGEST (2026-11-08): one 🔴 Now line (the load dial's suggestion per kid), tagged — normalized away on both sides

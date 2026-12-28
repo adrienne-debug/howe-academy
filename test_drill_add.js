@@ -20,7 +20,8 @@
 const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process");
 const { stripPause } = require("./test_drill_pause.js");   // DRILLPAUSE (slice 5): this test pins its own slice on the tree with the pause taken out (both sides); test_drill_pause.js pins the pause
 const { stripSwitch } = require("./test_drill_switch.js");   // DRILLSWITCH (slice 7): its door / strip / paper-drill lines and its block are taken out on both sides (test_drill_switch.js pins them)
-const src = stripPause(stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")));   // DRILLPAUSE   // DRILLSWITCH
+const stripNewBook = require("./test_fixtures/new_book_out.js").out;   // NEWBOOK (2026-12-27): test_new_book_fresh.js pins it
+const src = stripNewBook(stripPause(stripSwitch(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))));   // DRILLPAUSE   // DRILLSWITCH
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + String(typeof x === "string" ? x : JSON.stringify(x)).slice(0, 700) + ")" : "")); } }
 function fnIn(s, name) { const sig = "function " + name + "("; const i = s.indexOf(sig); if (i < 0) throw new Error("not found " + name); let d = 0; for (let k = s.indexOf("{", i); k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}") { d--; if (!d) return s.slice(i, k + 1); } } throw new Error("unbalanced " + name); }
@@ -54,7 +55,9 @@ const { stripCoop } = require("./test_drill_coop.js");
 const { stripNbAdd } = require("./test_add_notebook.js");   // NBADD (📓 Notebook, 2026-11-29) calls this block's choice row: taken out first too, the same way on both sides (a no-op without it)
 const { out: stripSot } = require("./test_fixtures/stay_on_track_out.js");   // 🎯 STAYONTRACK (2026-12-15) adds the Add steps' goal date to the ADDFLOW sheet: taken out first too, the same way on both sides (a no-op without it)
 const { out: stripFirstWeek } = require("./test_fixtures/nb_first_week_out.js");   // 🧭 NBFIRSTWEEK (2026-12-24) has a second door to daOpen, on the Notebook tab: taken out first too, the same way on both sides (a no-op without it)
+const { out: stripSvc } = require("./test_fixtures/claude_svc_out.js");   // 🤝 CLAUDESVC (2026-12-28) lets the Add sheet's book scan show without a family key: taken out first too, the same way on both sides (a no-op without it)
 function strip(s) {
+  s = stripSvc(s);
   s = stripThree(stripSimple(stripCoop(stripNbAdd(stripSot(stripFirstWeek(s))))));
   const a = s.indexOf("// DRILLADD_START"), b = s.indexOf("// DRILLADD_END");
   if (a >= 0 && b > a) s = s.slice(0, a) + s.slice(b + "// DRILLADD_END\n".length);
@@ -149,7 +152,7 @@ console.log("0. the block and its hooks");
   ok("stripped: no trace of the feature left", !/DRILLADD|daOpen|daReset|daSheetHTML|daChoiceHTML/.test(S0));
   ok("stripped: the regions it touches are whole again (the hooks' own test pins still hold)", /function afReset\(\)\{ afStep=1;/.test(S0) && /class="dr-empty" onclick="'\+go\+'"/.test(S0));
   // Against origin/main, the same strip on both sides (still true after this branch is merged).
-  let main = ""; try { main = cp.execSync("git show origin/main:index.html", { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { main = ""; } main = stripPause(stripSwitch(main));   // DRILLPAUSE: the same on origin/main's side
+  let main = ""; try { main = cp.execSync("git show origin/main:index.html", { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { main = ""; } main = stripNewBook(stripPause(stripSwitch(main)));   // DRILLPAUSE: the same on origin/main's side
   if (main) {
     const M0 = strip(main);
     const regions = [["// ADDFLOW_START", "// ADDFLOW_END"], ["// DRILLROWS_START", "// DRILLROWS_END"], ["// DRILLDAYS_START", "// DRILLDAYS_END"], ["// DRILLSAVE_START", "// DRILLSAVE_END"], ["// RETRWEEK_START", "// RETRWEEK_END"]];

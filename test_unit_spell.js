@@ -61,7 +61,7 @@ console.log("\n2. Science Starters + her sight words");
   const words0 = [...mw0.matchAll(/font-size:14px;font-weight:700;color:#1c1c1e;margin-bottom:1px">([^<]+)</g)].map(m => m[1]);
   const words = [...box.matchAll(/font-size:14px;font-weight:700;color:#1c1c1e;line-height:18px;[^>]*>([^<]+)</g)].map(m => m[1]);
   ok(words0.length >= 3 && J(words) === J(words0), "the same words, in the same order, each once", [words, words0]);
-  ok(cnt(box, "height:17px") === 3 * words.length && /Write each word three times on its lines\. Say the sounds as you write\./.test(box) && /My Words/.test(txt(box)) && /This week's sight words/.test(box), "three lines for each word, the same title and instruction");
+  ok(cnt(box, "height:17px") === 3 * words.length && /Copy it on the first line\. Cover it and write it on the next\. Check it, then write it once more\./.test(box) && /My Words/.test(txt(box)) && /This week's sight words/.test(box), "three lines for each word, the same title and instruction");
   ok(u.slice(0, u.indexOf('<div data-us="1"')) + u.slice(u.lastIndexOf("</div>\n</div>")) === u0, "the rest of the Unit Studies page is what it was, byte for byte");
   const rest = P.filter(p => p !== u).join(""), rest0 = P0.filter(p => p !== u0 && p !== mw0).join("");
   ok(rest === rest0, "every other page is byte for byte the old one, in the old order");

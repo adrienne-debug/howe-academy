@@ -66,8 +66,9 @@ if (process.argv.includes("--hashes")) { console.log(JSON.stringify(snap)); proc
 // lucy/loe refreshed ON PURPOSE 2026-12-23 (LU_TEAMPLAY, test_lu_teamplay.js): a kid with a Logic of English link gets the weekly Letter Team Play page
 // and its answers page; with those two pages and their styles taken out every other page is unchanged (proved there), and with the block and its three
 // lines cut out of notebooks.js 36d587741a627cef comes back.
+// lincoln/* refreshed ON PURPOSE 2026-12-27 (WILDSAFE, test_wild_safe.js): the Wilderness & Survival page tells a lost child to stay put & signal.
 const BEFORE = {"lucy/plain":"af77007c75d1b458","lucy/emptyMastery":"af77007c75d1b458","lucy/otherDecks":"af77007c75d1b458","lucy/cursorNoDeck":"af77007c75d1b458","lucy/deckButOff":"af77007c75d1b458","lucy/loe":"bc2cd4e5445726d3","lucy/nineCards":"bd3fdff7318ec50f","lucy/withSpelling":"8912c96a88f3a9bb",   // NBWORDING (2026-12-07): the Spelling page prints the week's number (was "Week weekNN") — only that word moved (test_nb_wording.js proves it)
-  "julian/withSightWords":"a95efdab2c2b9505","caleb/withSightWords":"9a2aeaf66de2772f","ellis/withSightWords":"8c152d5db0e1729a","lincoln/withSightWords":"3f075a768501f1d9","kid9/withSightWords":"94645b9d8e88098e","shark/withSightWords":"519f23ac953b43b0"};
+  "julian/withSightWords":"c0f7b41f52850276","caleb/withSightWords":"9a2aeaf66de2772f","ellis/withSightWords":"8c152d5db0e1729a","lincoln/withSightWords":"7c877fc03cd88073","kid9/withSightWords":"94645b9d8e88098e","shark/withSightWords":"ca09a21aa9a85db6"};
 
 console.log("(a) no deck / My Words off → byte-identical to main");
 Object.keys(NODATA).forEach(k => ok(snap["lucy/" + k] === BEFORE["lucy/" + k], "lucy/" + k, "now " + snap["lucy/" + k]));

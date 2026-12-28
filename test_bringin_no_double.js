@@ -36,6 +36,7 @@ function stripIndex(s) {
   s = swap(s, 'source:"dadChores"}); });   /* HHNODOUBLE */\n', 'source:"dadChores"}); });\n');
   s = swap(s, 'out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ });', 'out[key]=c; });');
   s = swap(s, 'o[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ });', 'o[key]=c; });');
+  if (s.indexOf("// GROWNSKIP_START") >= 0) s = swap(s, "if(c._hh!==undefined) hhNdTag(o,c._hh); ", "");   // ✕ today (2026-12-29) carries the tag on to a skipped chore
   return s;
 }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "bnd-"));

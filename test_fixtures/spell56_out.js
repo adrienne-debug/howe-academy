@@ -16,6 +16,7 @@ function cut(s, A, B, who) {
 }
 function out(s) { return cut(s, "// SPELL56_START", "// SPELL56_END\n", "SPELL56"); }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("  // NB_SPELL56_START") < 0) return s;
   s = cut(s, "  // NB_SPELL56_START", "  // NB_SPELL56_END\n\n", "NB_SPELL56");
   const lines = s.split("\n"), keep = lines.filter((l) => !/\bs56\b|\bsp56ln\b/.test(l));

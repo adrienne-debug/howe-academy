@@ -19,6 +19,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("NB_GEOVOL") < 0) return s;
   s = cut(s, "  // NB_GEOVOL_START", "  // NB_GEOVOL_END\n", "NB_GEOVOL");
   const lines = s.split("\n"), kept = lines.filter(l => !/\/\/ NB_GEOVOL: /.test(l));

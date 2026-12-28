@@ -364,7 +364,7 @@ function hhEditHTML(id){
   h+=lab('Level')+'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+[1,2,3].map(function(L){ return chip(hhLevelOf(j)===L,"Level "+L,"hhEditSet('"+id+"','level',"+L+")"); }).join('')+'</div>';
   h+=lab('Area')+'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+Object.keys(HH_AREAS).map(function(k){ return chip((j.area||"cleaning")===k,HH_AREAS[k][0]+" "+HH_AREAS[k][1],"hhEditSet('"+id+"','area','"+k+"')"); }).join('')+'</div>';
   if(j.who!=="grab"){ const can=hhCanOf(j); h+=lab('Who can do it')+'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+HH_WHO.filter(function(w){ return w!=="grab"; }).map(function(w){ const own=w===j.who; return chip(can.indexOf(w)>=0,esc(hhWhoName(w))+(own?' (owner)':''),own?'':"hhCanToggle('"+id+"','"+w+"')"); }).join('')+'</div>'; }
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">'+(j.who!=="grab"&&typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+'<span style="flex:1"></span>'+(j.status==="retired"?_hhBtn("hhSet('"+id+"','verdict','keep')",'↩ Bring back',false,'#2B7A78'):_hhBtn("hhSet('"+id+"','verdict','retire')",'🚫 Retire',false,'#64748b'))+_hhBtn("hhEditToggle('"+id+"')",'Done',true,'#2B7A78')+'</div></div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">'+(j.who!=="grab"&&typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+'<span style="flex:1"></span>'+(j.status==="retired"?_hhBtn("hhSet('"+id+"','verdict','keep')",'↩ Bring back',false,'#2B7A78'):/*CREMOVE*/((typeof chxActBtn==="function"&&chxActBtn(id))||/*CREMOVE_*/_hhBtn("hhSet('"+id+"','verdict','retire')",'🚫 Retire',false,'#64748b')/*CREMOVE*/)/*CREMOVE_*/)+_hhBtn("hhEditToggle('"+id+"')",'Done',true,'#2B7A78')+'</div></div>';
   return h;
 }
 // HH_EDITOR_END
@@ -630,7 +630,7 @@ function hcCardHTML(){
   const sec=function(n,l){ return '<div style="margin-top:16px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:#2B7A78">'+n+' · '+l+'</div>'; };
   const lbl=function(l,x){ return x?'<div class="ce-sheet-lbl" style="margin:10px 0 4px">'+l+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+x+'</div>':''; };
   let h='<div class="ce-sheet open" onclick="if(event.target===this)hcClose()"><div class="ce-sheet-box hc-box" onscroll="hcScr=this.scrollTop">';
-  h+='<div style="display:flex;align-items:center;gap:8px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">'+(add?'＋ Add a chore':esc((j.emoji||'☐')+' '+j.label))+'</div>'+(!add&&j.status==="retired"?_hhChip('Retired','#f3f4f6','#64748b'):'')/*DONEON_UI*/+((add||typeof hdoBtn!=="function")?'':hdoBtn(id))/*DONEON_UI_*/+'<button onclick="hcClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button></div>';
+  h+='<div style="display:flex;align-items:center;gap:8px"><div class="ce-sheet-title" style="flex:1;margin-bottom:0">'+(add?'＋ Add a chore':esc((j.emoji||'☐')+' '+j.label))+'</div>'+(!add&&j.status==="retired"?_hhChip(/*CREMOVE*/'Removed'/*CREMOVE_*/,'#f3f4f6','#64748b'):'')/*DONEON_UI*/+((add||typeof hdoBtn!=="function")?'':hdoBtn(id))/*DONEON_UI_*/+'<button onclick="hcClose()" style="border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--muted)">✕</button></div>';
   /*CPAUSE*/if(!add&&typeof chpTopHTML==="function") h+=chpTopHTML(id);/*CPAUSE_*/
   h+=sec(1,'Basics')+'<div style="display:flex;gap:6px;margin-top:8px">'+hcCtl(id,"emoji")+hcCtl(id,"label")+hcCtl(id,"pts")+'</div>'+hcCtl(id,"emojis");
   h+=lbl('Room',hcCtl(id,"room"))+lbl(add?'Area — this decides the gate':'Area',hcCtl(id,"area"))+lbl('Level',hcCtl(id,"level"))+((!add&&typeof hgLvNote==="function")?hgLvNote(id):'');   // HOUSEGRABLV_UI
@@ -652,7 +652,7 @@ function hcCardHTML(){
   h+=sec(add?4:6,add?'Save':'Actions')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">';
   if(add) h+='<span style="flex:1;font-size:11px;color:var(--muted)">One row in the table; on the list right away under Take over.</span>'+_hhBtn("hcClose()",'Cancel',false,'#94a3b8')+_hhBtn("hcAddSave()",'Save',true,'#2B7A78');
   else if(j.status==="retired") h+=_hhBtn("hhSet('"+id+"','verdict','keep')",'↩ Bring back',false,'#2B7A78')+_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c');
-  else h+=(j.who!=="grab"?hhGiveBtn(id):'')+_hhBtn("ktCleanToggle('"+id+"')",j.cleanDay?'🧽 Off the cleaning day ('+esc(j.cleanDay.slice(5))+')':'🧽 Send to the next cleaning day',!!j.cleanDay,'#16a34a')+_hhBtn("hhSet('"+id+"','verdict','retire')",'🚫 Retire',false,'#64748b');
+  else h+=(j.who!=="grab"?hhGiveBtn(id):'')+_hhBtn("ktCleanToggle('"+id+"')",j.cleanDay?'🧽 Off the cleaning day ('+esc(j.cleanDay.slice(5))+')':'🧽 Send to the next cleaning day',!!j.cleanDay,'#16a34a')+/*CREMOVE*/((typeof chxActBtn==="function"&&chxActBtn(id))||/*CREMOVE_*/_hhBtn("hhSet('"+id+"','verdict','retire')",'🚫 Retire',false,'#64748b')/*CREMOVE*/)/*CREMOVE_*/;
   /*CPAUSE*/if(!add&&j.status!=="retired"&&typeof chpBtnHTML==="function") h+=chpBtnHTML(id);/*CPAUSE_*/
   return h+'</div></div></div>';
 }
@@ -2404,7 +2404,7 @@ function hgUndo(){
 function hgCan(id,kid){
   if(!hgMom()||!hgOn()) return null; const j=hhJobs()[id]; if(!j||j.who!=="grab"||ROSTER.indexOf(kid)<0) return null;
   let c=gbCanKids(j); c=(c.indexOf(kid)>=0)?c.filter(function(w){ return w!==kid; }):c.concat([kid]); c=ROSTER.filter(function(w){ return c.indexOf(w)>=0; });
-  if(!c.length){ hgToast("At least one kid stays ticked. To stop offering it, 🚫 Retire it."); return null; }
+  if(!c.length){ hgToast("At least one kid stays ticked. To stop offering it, tap ✕ Remove on its card."); return null; }
   const v=(c.length===ROSTER.length)?null:c; if(v) j.can=v; else delete j.can; householdOnValue(householdData); if(_hhWrite()) db.ref("household/jobs/"+id+"/can").set(v); hhRender(); return v||"everyone"; }
 function hgAddKids(){ const o=hhAdd.can||{}, c=ROSTER.filter(function(w){ return o[w]; }); return c.length?c:ROSTER.slice(); }
 function hgAddCan(w){ if(typeof _hhAddGrab==="function") _hhAddGrab(); if(ROSTER.indexOf(w)<0) return; let c=hgAddKids(); c=(c.indexOf(w)>=0)?c.filter(function(x){ return x!==w; }):c.concat([w]);
@@ -2439,7 +2439,7 @@ function hgWhoHTML(id){ const j=hhJobs()[id]; if(!j||j.who!=="grab"||!hgMom()) r
     return box('🙌 The kids don’t see these rows. Their Up for Grabs is '+what+', so changing this chore here changes nothing they see.'+(hgRec()?' <b>Switched, but 🏡 Take over is off</b>, so they see the old list.':'')
       +'<div style="margin-top:6px">'+(hgRec()?'':hgTk()?_hhBtn("hgOpen()",'🙌 Switch Up for Grabs to the table…',false,'#A0622D'):'<span style="color:var(--muted)">Turn on 🏡 Take over first to switch Up for Grabs to the table.</span>')+'</div>'); }
   const r=hgRec(), why=hgUndoWhy(), d=new Date(r.on), on=(d.getMonth()+1)+'/'+d.getDate();
-  return box(j.status==="retired"?'🙌 Retired, so it is not in Up for Grabs. ↩ Bring back puts it there again.':'🙌 The kids see this chore in Up for Grabs. What you change here is what they see.')
+  return box(j.status==="retired"?'🙌 Removed, so it is not in Up for Grabs. ↩ Bring back puts it there again.':'🙌 The kids see this chore in Up for Grabs. What you change here is what they see.')
     +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--muted)">Up for Grabs comes from the table since '+on+'.<span style="flex:1"></span>'+(why?esc(why):_hhBtn("hgUndo()",'↩ Undo the switch',false,'#64748b'))+'</div>'; }
 // ── the switch screen (drawn by hcCardHTML in place of the card while it is open) ──
 function hgSheetHTML(){
@@ -2603,6 +2603,7 @@ function lgDayData(kid,k){
         const f=lgFate(slot,kid,i,st,E,D.k); if(f&&f.gone&&f.gone.k===D.k){ const g={ic:"✖",nm:(st.emoji?st.emoji+" ":"")+(st.label||"Chore"),id:st.house||st._hh||"",note:"due "+lgWd(E.iso)+", not done in time"}; if(typeof lgXGone==="function") lgXGone(g,slot,kid,D,E,i,st); out.gone.push(g); } });
       if(typeof lgDropGones==="function") lgDropGones(out.gone,g0,slot,kid,D,steps);   // 📒 LEDGERDROP (C3): what each drop took
     });
+    if(typeof dutyLedger==="function"){ const dl=dutyLedger(kid,D.iso,lgHeld); if(dl) out.lists.push(dl); }   // 🧹 the all-day jobs (duty.js), as on the kid's own page
     if(typeof lgHDropDay==="function") lgHDropDay(out,kid,D);   // 📒 LEDGERHDROP (slice E): the plan's own drops that morning, and what a skipped plan row paid
     const db2=lgBonus(kid,m[D.wk+"_"+D.dn+"_"+kid+"_day"],"🏆","Whole day complete"); if(db2) out.lists.push({slot:"day",title:"🏆 Whole day",rows:[db2],done:0,tot:0});
   } finally { day=pd; _prevSlWk=pw; }

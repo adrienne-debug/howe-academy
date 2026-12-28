@@ -369,10 +369,10 @@
   },
 
   "family": {
-    "_about": "Paste into EVERY family instance (<projectId>-<familyId>). Only that family's two logins (seeded under allowed/) read or write their own instance; the teacher and the console never touch it.",
+    "_about": "Paste into EVERY family instance (<projectId>-<familyId>). Only that family's two logins (seeded under allowed/) read or write their own instance; the teacher and the console never touch it. ENVFAMLOCK (2026-12-27): the write permission sits on every node but allowed ($other), not at the top: a .write at the root overrides allowed's false, so a listed login could add or remove logins or wipe the instance in one write. Published on the five family instances 2026-12-27.",
     "rules": {
       ".read":  "auth != null && root.child('allowed').child(auth.uid).val() === true",
-      ".write": "auth != null && root.child('allowed').child(auth.uid).val() === true",
+      "$other": { ".write": "auth != null && root.child('allowed').child(auth.uid).val() === true" },
       "allowed": { ".write": false }
     }
   }

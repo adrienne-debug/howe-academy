@@ -152,13 +152,14 @@ ok("…and = the new engine on the old file (the new rungs change nothing unless
 ok("shared track: 4th and 6th are rungs of 60 questions, no bank rung anywhere", !TS.levels.g4.bank && !TS.levels.g6.bank && TS.levels.g4.items.length === 60 && TS.levels.g6.items.length === 60 && TS.order.every((k) => !TS.levels[k].bank) && J(TS.order) === J(TB.order));
 ok("reading: { shared } changes nothing", J(L.track("reading", READ, { shared: true })) === J(L.track("reading", READ)));
 {
+  // LADSTAY (Adrienne 2026-12-27): with no bank a finished level goes round again; Mom moves the child up. It used to climb.
   const nx = L.next(TS, { lv: "g3", cur: { week: 14, lv: "g3", from: 57, adv: 0 } }, 15, 5), nb = L.next(TB, { lv: "g3", cur: { week: 14, lv: "g3", from: 57, adv: 0 } }, 15, 5);
-  ok("engine: 3rd → 4th without a bank goes on into 4th (3 + 2 questions, no stop); with a bank it stops at 4th as before",
-    J(nx.items.map((x) => x.lv + ":" + x.num)) === J(["g3:58", "g3:59", "g3:60", "g4:1", "g4:2"]) && !nx.stop && J(nx.cursor) === J({ week: 15, lv: "g3", from: 57, adv: 5, opt: false }) &&
+  ok("engine: 3rd without a bank goes round again in 3rd (3 + 2 questions, no stop); with a bank it stops at 4th as before",
+    J(nx.items.map((x) => x.lv + ":" + x.num)) === J(["g3:58", "g3:59", "g3:60", "g3:1", "g3:2"]) && !nx.stop && J(nx.cursor) === J({ week: 15, lv: "g3", from: 57, adv: 5, opt: false }) &&
     nb.items.length === 3 && nb.stop && nb.stop.lv === "g4");
   const n5 = L.next(TS, { lv: "g5", cur: { week: 14, lv: "g5", from: 58, adv: 0 } }, 15, 5);
-  ok("engine: 5th → 6th → 7th without a bank climbs straight through", J(n5.items.map((x) => x.lv)) === J(["g5", "g5", "g6", "g6", "g6"]) &&
-    J(L.next(TS, { lv: "g6", cur: { week: 14, lv: "g6", from: 58, adv: 0 } }, 15, 5).items.map((x) => x.lv)) === J(["g6", "g6", "g7", "g7", "g7"]));
+  ok("engine: 5th and 6th without a bank stay where they are", J(n5.items.map((x) => x.lv)) === J(["g5", "g5", "g5", "g5", "g5"]) &&
+    J(L.next(TS, { lv: "g6", cur: { week: 14, lv: "g6", from: 58, adv: 0 } }, 15, 5).items.map((x) => x.lv)) === J(["g6", "g6", "g6", "g6", "g6"]));
   const pBank = L.placementDoc("number", NUM, { lv: "g4", kidName: "Nia" }), pOld = OLD.ladders.placementDoc("number", BASE_NUM, { lv: "g4", kidName: "Nia" });
   const pShared = L.placementDoc("number", NUM, { lv: "g4", kidName: "Nia", shared: true });
   ok("placement at 4th: a bank kid's check is the old one byte for byte; without a bank it uses the 4th-grade rung and says nothing of a bank",
@@ -276,13 +277,13 @@ const QB = { items: { qa: { o: 1, type: "NS", text: "3  6  9  ?", c: ["10", "11"
   const pnItems = NOW.run('haNbContext("pim").ladders.number.next');
   ok("dead end 5 (baseline): a 3rd grader at the end of 3rd gets 3 questions and the ladder stops at 4th", (pB.student.match(/<div class="lnt-q">/g) || []).length === 3 && /no shared questions yet, so it stops there/.test(pB.parent) &&
     J(pB.numberLadderCursor) === J({ week: 15, lv: "g3", from: 57, adv: 3, opt: false }));
-  ok("…now: 3rd-grade questions 58–60 then 4th-grade 1–2, no stop, the page says 'then' the 4th-grade questions", (pN.student.match(/<div class="lnt-q">/g) || []).length === 5 &&
-    J(pnItems.items.map((x) => x.lv + ":" + x.num)) === J(["g3:58", "g3:59", "g3:60", "g4:1", "g4:2"]) && !pnItems.stop && /3rd grade · questions 58–60 of 60 · then 4th grade · questions 1–2 of 60/.test(pN.student) &&
-    !/stops there/.test(pN.parent) && /Next week picks up right after these questions\./.test(pN.parent));
+  ok("…now: 3rd-grade questions 58–60 then 1–2 again, no stop", (pN.student.match(/<div class="lnt-q">/g) || []).length === 5 &&
+    J(pnItems.items.map((x) => x.lv + ":" + x.num)) === J(["g3:58", "g3:59", "g3:60", "g3:1", "g3:2"]) && !pnItems.stop && /3rd grade · questions 58–60 of 60 · then /.test(pN.student) && !/4th grade · question/.test(pN.student) &&
+    !/stops there/.test(pN.parent) && /finished 3rd grade and is going through it again\. When your child is ready for 4th grade, tap Move up/.test(pN.parent));
   NOW.run('nbWeekOverride={wk:"week16",dates:' + J({ monday: "December 14", tuesday: "December 15", wednesday: "December 16", thursday: "December 17", friday: "December 18" }) + ',tasks:[]};');
   NOW.run('notebookSettings.pim.ladders.number.cur=' + J(pN.numberLadderCursor) + ';');
   const p16 = build(NOW, "pim");
-  ok("…and the next week carries on in 4th (questions 3–7)", J(NOW.run('haNbContext("pim").ladders.number.next.items').map((x) => x.lv + ":" + x.num)) === J(["g4:3", "g4:4", "g4:5", "g4:6", "g4:7"]) && /4th grade · questions 3–7 of 60/.test(p16.student));
+  ok("…and the next week carries on in 3rd (questions 3–7)", J(NOW.run('haNbContext("pim").ladders.number.next.items').map((x) => x.lv + ":" + x.num)) === J(["g3:3", "g3:4", "g3:5", "g3:6", "g3:7"]) && /3rd grade · questions 3–7 of 60/.test(p16.student));
   NOW.run('nbWeekOverride={wk:"week15",dates:' + J(DATES) + ',tasks:[]};');
   ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 
