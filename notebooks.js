@@ -3569,6 +3569,44 @@
     return out;
   };
   // NB_MONEY56_END
+  // NB_MONEY78_START — 🎓 the weekly "Money Sense" page goes on with the 🪙 Money Path's stages 21–24, money for teens
+  // (Adrienne 2026-12-28, the 7th–8th grade build, piece 16: careers and pay, credit and credit scores, comparing loans,
+  // contracts; her rule 2026-12-18: everything in the notebook comes from a unit that is on and never runs ahead of the
+  // drill). The stages are index.html MONEY78; a card's name starts with its stage's words (M7_PRE, held equal to index.html
+  // M78_PRE by test_money_78.js). The same page, in the same five notebooks (the 7th–8th library notebook among them), has
+  // for these stages what it has for stages 16–20 — no new page and no new kind of box:
+  //   · Work it out — an ask with new numbers every week for each of these stages the drill has reached (a week and a year
+  //     of pay, a credit card bill that is not paid in full, two loans for the same amount side by side, a phone contract
+  //     and what quitting it early costs).
+  //   · In your own words — the child's own word cards from the newest of these stages (NB_MONEY56's box).
+  //   · Talk about it — one thing to ask a grown-up, from the newest stage.
+  // A child whose newest stage is 20 or lower gets the page exactly as before. Writes nothing.
+  var M7_PRE = [[21, "Careers: "], [22, "Credit: "], [23, "Loans: "], [24, "Contracts: "]];
+  M7_PRE.forEach(function (m) { MS_PRE.push(m); M5_PRE.push(m); });   // M5_PRE too: the own-words box finds its stage's words there
+  MS_TALK[21] = "Ask a grown-up: what training or schooling did your work take? What would you do differently?";
+  MS_TALK[22] = "Ask a grown-up: what is a credit score used for, and what keeps one high?";
+  MS_TALK[23] = "Ask a grown-up: what did you look at the last time you picked a loan or a payment plan?";
+  MS_TALK[24] = "Ask a grown-up to show you a contract our family has signed, like a phone plan or a lease. Find how long it lasts and what it costs to end it early.";
+  var m78Num = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };   // 12000 → 12,000
+  var msAsk20 = msAsk;
+  msAsk = function (n, rnd) {
+    if (!(n >= 21)) return msAsk20(n, rnd);
+    var a, b, c, d;
+    if (n === 21) { a = [12, 15, 18, 20][rnd("ca", 0, 3)]; b = [20, 30, 40][rnd("cb", 0, 2)];
+      return { n: n, head: "🎓 Careers and pay", text: "A job pays $" + a + " an hour. You work " + b + " hours a week, for 50 weeks of the year.", blanks: ["Pay for one week: $", "Pay for the year: $"], own: "A career I am curious about, and the training it takes:",
+        key: b + " × $" + a + " = $" + m78Num(a * b) + " a week. 50 × $" + m78Num(a * b) + " = $" + m78Num(a * b * 50) + " a year, before taxes. Any career is right if your child can name the training." }; }
+    if (n === 22) { c = [100, 200, 300][rnd("rc", 0, 2)]; b = [50, 100, 150, 200][rnd("rb", 0, 3)]; a = b + c; d = [1, 2][rnd("rd", 0, 1)];
+      return { n: n, head: "💳 Credit", text: "Your credit card bill is $" + a + ". You pay $" + b + ". The card charges " + d + " percent interest a month on what is left.", blanks: ["Still owed: $", "Interest added next month: $"], own: "One habit that keeps a credit score high:",
+        key: "$" + a + " − $" + b + " = $" + c + " still owed. " + d + " percent of $" + c + " is $" + (c * d / 100) + ". Habits: pay every bill on time, stay well under the limit, borrow only what you need." }; }
+    if (n === 23) { a = [1200, 2400, 3600, 4800][rnd("la", 0, 3)]; b = rnd("lb", 5, 20); c = rnd("lc", 4, 12); if (b === 2 * c) b += 1;
+      var ta = a + 12 * b, tb = a + 24 * c;
+      return { n: n, head: "⚖️ Comparing loans", text: "Two loans for $" + m78Num(a) + ". Loan A: $" + (a / 12 + b) + " a month for 12 months. Loan B: $" + (a / 24 + c) + " a month for 24 months.", blanks: ["Loan A, paid in all: $", "Loan B, paid in all: $", "The loan that costs less is Loan"], own: "",
+        key: "Loan A: 12 × $" + (a / 12 + b) + " = $" + m78Num(ta) + " ($" + (12 * b) + " interest). Loan B: 24 × $" + (a / 24 + c) + " = $" + m78Num(tb) + " ($" + (24 * c) + " interest). Loan " + (ta < tb ? "A" : "B") + " costs less. The smaller monthly payment is not always the cheaper loan." }; }
+    a = [20, 25, 30, 35, 40, 45][rnd("ka", 0, 5)]; b = [12, 24][rnd("kb", 0, 1)]; c = [50, 100, 150][rnd("kc", 0, 2)]; d = rnd("kd", 3, 9);
+    return { n: n, head: "📝 Contracts", text: "A phone plan contract: $" + a + " a month for " + b + " months. Ending it early costs a $" + c + " fee. You end it after " + d + " months.", blanks: ["The whole contract would cost: $", "What I paid, with the fee: $"], own: "One thing I would check before I sign a contract:",
+      key: b + " × $" + a + " = $" + m78Num(a * b) + " for the whole contract. " + d + " × $" + a + " + $" + c + " = $" + m78Num(a * d + c) + " paid. Things to check: how long it lasts, the fees, how to cancel, and whether it renews by itself." };
+  };
+  // NB_MONEY78_END
 
   // NB_MUSIC_START — 🎵 the weekly "Music" page, from the child's own 🎵 Music Path cards (Andrew 2026-12-24, on the "Missing
   // subjects" list of the 3rd–4th readiness report, music at every grade: "send out tons of sessions and get all the things

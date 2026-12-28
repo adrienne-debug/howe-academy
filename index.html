@@ -65391,6 +65391,88 @@ _monDecks=function(){ const ds=_monDecks15(), sh=m56Shared(); if(!sh.length) ret
   let o=Math.max(0,...ds.map(d=>d.cards.length?d.cards[d.cards.length-1].order:0));
   return ds.concat([{ key:M56_SHARE_DECK, mode:"flip", introCap:2, groupBy:"family", cards:sh.map(c=>({name:c.name,def:c.def,family:c.family,stage:18,order:++o})) }]); };
 // MONEY56_END
+// MONEY78_START — 🎓 Money Path stages 21–24, money for teens (Adrienne 2026-12-28, on the 7th–8th grade check: do 7th–8th
+// the way 3rd–4th and 5th–6th were done — "let's get that rolling"; this is piece 16 of that build list, "Money for teens",
+// the smallest piece. The check found the path already reaches most of what an 8th grader is asked to know, with nothing on
+// careers or credit scores and little on telling one loan from another or on contracts. Her rules: everything a kid learns
+// in the notebook comes from a unit that is on and feeds the drill (2026-12-18); "make sure current families have credit for
+// what they have done" (2026-12-24)). Four stages follow Risk, insurance and scams, in the same "Money" flip deck:
+//   21 Careers and pay · 22 Credit and credit scores · 23 Comparing loans · 24 Contracts
+// The topics are the 8th grade end of the national personal finance standards (schooling and skills change what a person
+// earns; why people use credit and why rates differ from borrower to borrower; working out what a loan costs) and a head
+// start on two of their 12th grade topics a teen meets early: credit reports and scores, and what signing a contract means.
+// No wage, rate, score range, age or law that changes from year to year or state to state is on a card.
+// Stages 1–20 and their cards are not touched, so a child on the path keeps their place and every card's credit; a family
+// that has the path gets the stages through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer 5). Every card's name
+// starts with its stage's words (M78_PRE, joined to MSN_PRE) — notebooks.js NB_MONEY78 reads them for the weekly Money
+// Sense page. A number answer is worked out here from the card's own numbers. Card names hold no "$", "." or "%" (they are
+// keys). No coin is drawn on these cards. Nothing here writes. More: NOTES_app_blocks.md § MONEY78.
+const M78_PRE={21:"Careers: ",22:"Credit: ",23:"Loans: ",24:"Contracts: "};
+Object.assign(MSN_PRE,M78_PRE);
+MON_STAGES.push(
+  {n:21,label:"Careers and pay",deck:"Money",fams:[
+    ["Career words",_msnF(21,[["What is a career?","The work a person builds over many years, often through several jobs in one field."],["What is a skill?","Something you have learned to do well."],
+      ["What is human capital?","The knowledge, skills and health a person brings to work."],["How do more schooling and training most often change what a person earns?","They most often lead to higher pay and less time out of work."],
+      ["What does more schooling cost?","The price of the school, and the pay you give up while you study."],["What is a trade?","Skilled hands-on work, like plumbing, welding or electrical work."],
+      ["What is an apprenticeship?","Paid training on the job, with a skilled worker teaching you a trade."],["What is a college degree?","A title a college gives you for finishing a course of study."],
+      ["What is a r\u00E9sum\u00E9?","A page that lists your schooling, skills and work, for an employer to read."],["What is a job interview?","A meeting where an employer asks you questions to decide whether to hire you."],
+      ["What is a reference?","A person who can tell an employer what kind of worker you are."],["What does it mean to be self-employed?","You work for yourself and run your own business."]])],
+    ["Ways to be paid",_msnF(21,[["What is a commission?","Pay that is a share of what you sell."],["What is a bonus?","Extra pay for good work or a good year."],["What is a raise?","An increase in your pay."],
+      ["What is a promotion?","A move to a job with more responsibility, and most often more pay."],["What is minimum wage?","The lowest hourly pay the law allows."],
+      ["What is a full-time job?","A job of about forty hours a week."],["What is a part-time job?","A job with fewer hours than full time."]])],
+    ["Career math",_msnF(21,[((a,h)=>["You earn "+_msnD(a)+" an hour and work "+h+" hours a week, so what do you earn in a week?",_msnD(a*h)])(15,20),
+      ((w,n)=>["A job pays "+_msnD(w)+" a week, so what does it pay in "+n+" weeks?",_msnD(w*n)])(600,4),
+      ((s,p)=>["You sell "+_msnD(s)+" of goods and earn "+p+" percent commission, so what is your commission?",_msnD(s*p/100)])(400,10),
+      ((a,b,h)=>["Job A pays "+_msnD(a)+" an hour and Job B pays "+_msnD(b)+" an hour, so how much more does Job B pay for "+h+" hours?",_msnD((b-a)*h)])(12,15,10),
+      ((a,r,h)=>["You earn "+_msnD(a)+" an hour and get a raise of "+_msnD(r)+" an hour, so what do you earn in "+h+" hours now?",_msnD((a+r)*h)])(14,2,10),
+      ((c,r)=>["Training costs "+_msnD(c)+" and raises your pay by "+_msnD(r)+" a month, so how many months until it has paid for itself?",(c/r)+" months"])(1200,200)])]]},
+  {n:22,label:"Credit and credit scores",deck:"Money",fams:[
+    ["Credit reports and scores",_msnF(22,[["What is a credit history?","The record of how you have borrowed and paid back."],["What is a credit report?","A file that lists your loans, your cards and whether you paid on time."],
+      ["What is a credit bureau?","A company that gathers credit histories and sells credit reports to lenders."],["What is a credit score?","A number, worked out from your credit report, that tells lenders how likely you are to pay back."],
+      ["Which is better, a high credit score or a low one?","A high one"],["What does a good credit score get you?","Loans that are easier to get, at lower interest rates."],
+      ["Who may look at your credit report?","Lenders, and sometimes landlords, insurance companies and employers."],["What helps a credit score the most?","Paying every bill on time."],
+      ["What hurts a credit score?","Late payments, owing close to your limit, and asking for a lot of new credit at once."],["How often should you check your credit report?","At least once a year. It is free. Look for mistakes and for accounts you did not open."],
+      ["What is a cosigner?","A person who promises to pay your loan if you do not."]])],
+    ["Credit cards",_msnF(22,[["What is a credit limit?","The most you may owe on a credit card at one time."],["What is a credit card statement?","The monthly bill that lists what you charged, what you owe and the due date."],
+      ["What is a due date?","The day a payment must be made by."],["What is a minimum payment?","The smallest amount you must pay on a credit card bill that month."],
+      ["What happens if you pay only the minimum payment?","You pay interest on the rest, and the debt can take years to pay off."],["What is a late fee?","A charge for paying a bill after its due date."]])],
+    ["Credit math",_msnF(22,[((b,p)=>["A credit card bill is "+_msnD(b)+" and you pay "+_msnD(p)+", so how much do you still owe?",_msnD(b-p)])(300,100),
+      ((o,r)=>["You owe "+_msnD(o)+" on a card that charges "+r+" percent interest a month, so how much interest is added this month?",_msnD(o*r/100)])(200,2),
+      ((l,o)=>["Your credit limit is "+_msnD(l)+" and you owe "+_msnD(o)+", so how much more can you charge?",_msnD(l-o)])(500,350),
+      ((o,f)=>["You owe "+_msnD(o)+" and a late fee of "+_msnD(f)+" is added, so how much do you owe now?",_msnD(o+f)])(80,25),
+      ((o,p)=>["You owe "+_msnD(o)+" and pay "+_msnD(p)+" a month with no interest, so how many months until it is paid off?",(o/p)+" months"])(600,50)])]]},
+  {n:23,label:"Comparing loans",deck:"Money",fams:[
+    ["Loan words",_msnF(23,[["What is an APR?","The yearly cost of a loan, with interest and fees, as a percent. APR stands for annual percentage rate."],["What is the term of a loan?","How long you have to pay it back."],
+      ["What is a down payment?","Money you pay at the start, so you borrow less."],["What is collateral?","Something you own that the lender can take if you do not pay."],
+      ["What is a secured loan?","A loan backed by collateral, like a car loan."],["What is an unsecured loan?","A loan with no collateral, like most credit cards."],
+      ["What is a mortgage?","A loan to buy a home. The home is the collateral."],["What is a student loan?","A loan to pay for school after high school."],
+      ["What is a fixed interest rate?","A rate that stays the same for the whole loan."],["What is a variable interest rate?","A rate that can go up or down during the loan."],
+      ["What does it mean to default on a loan?","To stop paying it back as agreed."],["What is a payday loan?","A small, short loan with very high fees. It is one of the most costly ways to borrow."]])],
+    ["Which loan",_msnF(23,[["When you compare two loans, what should you look at?","The APR, the length of the loan and the total you will pay back."],["Which loan costs less, the one with the lower APR or the higher APR, if all else is the same?","The one with the lower APR"],
+      ["What happens when a loan is stretched over more years?","The monthly payment is smaller, but you pay more interest in all."],["Why do interest rates differ from one borrower to the next?","Lenders charge more when they see more risk that the loan will not be paid back."],
+      ["Is the loan with the lowest monthly payment always the cheapest?","No. Add up everything you will pay over the whole loan."]])],
+    ["Loan math",_msnF(23,[((m,n)=>["A loan is "+_msnD(m)+" a month for "+n+" months, so how much do you pay in all?",_msnD(m*n)])(100,12),
+      ((p,t)=>["You borrow "+_msnD(p)+" and pay back "+_msnD(t)+" in all, so how much is the interest?",_msnD(t-p)])(1000,1150),
+      ((c,d)=>["A bike costs "+_msnD(c)+" and you make a down payment of "+_msnD(d)+", so how much do you borrow?",_msnD(c-d)])(400,100),
+      ((a,b)=>["Loan A costs "+_msnD(a)+" in all and Loan B costs "+_msnD(b)+" in all, so how much do you save with Loan A?",_msnD(b-a)])(1100,1250),
+      ((p,r,y)=>["You borrow "+_msnD(p)+" at "+r+" percent simple interest a year, so how much interest do you owe after "+y+" years?",_msnD(p*r/100*y)])(500,6,2),
+      ((m,n,p)=>["A loan is "+_msnD(m)+" a month for "+n+" months on "+_msnD(p)+" borrowed, so how much of what you pay is interest?",_msnD(m*n-p)])(50,24,1000)])]]},
+  {n:24,label:"Contracts",deck:"Money",fams:[
+    ["Contract words",_msnF(24,[["What is a contract?","An agreement that the law can make people keep."],["What are the terms of a contract?","What each side promises to do."],
+      ["What do we call the people or businesses who agree to a contract?","The parties"],["What does your signature on a contract mean?","That you have read it and agree to keep it."],
+      ["What should you do before you sign anything?","Read all of it, ask about what you do not understand, and keep a copy."],["What is the fine print?","The small print in a contract, where fees and limits are often written."],
+      ["What does it mean to break a contract?","To not do what you promised. It is also called a breach."],["What can happen if you break a contract?","You may owe a fee or money for the harm, and you can be taken to court."],
+      ["Is a spoken promise as easy to prove as a written contract?","No. Get important agreements in writing."],["Why does a business most often want a grown-up to sign with a teen?","A contract signed only by a minor can most often be cancelled, so the business wants an adult who must keep it."],
+      ["What do consumer protection laws do?","They guard buyers from unfair, unsafe or dishonest business."]])],
+    ["Contracts you will meet",_msnF(24,[["What is a lease?","A contract to rent something, like an apartment or a car, for a set time."],["What is a security deposit?","Money a renter pays at the start. The landlord keeps it if there is damage or unpaid rent."],
+      ["What is a subscription?","A plan where you pay again and again, often every month, until you cancel."],["What is automatic renewal?","The contract starts over and charges you again unless you cancel in time."],
+      ["What is an early termination fee?","A charge for ending a contract before its time is up."],["What is a free trial?","A short time to try something at no charge. It often turns into a paid plan unless you cancel."],
+      ["What are terms of service?","The contract you agree to when you tap Agree on an app or a website."]])],
+    ["Contract math",_msnF(24,[((m,n)=>["A phone plan is "+_msnD(m)+" a month on a "+n+" month contract, so what does the whole contract cost?",_msnD(m*n)])(40,24),
+      ((m)=>["A subscription is "+_msnD(m)+" a month, so what does it cost for a year?",_msnD(m*12)])(8),
+      ((n,r)=>["You sign a "+n+" month lease at "+_msnD(r)+" a month, so how much rent is that in all?",_msnD(n*r)])(12,600),
+      ((m,k)=>["A free trial ends and the plan charges "+_msnD(m)+" a month, so what do you pay if you forget to cancel for "+k+" months?",_msnD(m*k)])(15,4)])]]});
+// MONEY78_END
 const STARTER_UNITS={
   math_fluency_path:()=>({ id:"math_fluency_path", starter:"math_fluency_path", starterVer:1,
     title:"Math Fluency Path", emoji:"\u{1F9EE}", nbInsert:false,   // facts drill, no notebook pages
@@ -65430,9 +65512,9 @@ const STARTER_UNITS={
     desc:"Animal names first, then more animals \u2014 farm, water, bugs and jungle. Then where animals live (farm, forest, grassland, ocean, jungle, pond, desert) and the animal groups (mammal, bird, fish, reptile, amphibian, insect). Two new cards at a time. A home or group card shows the animal and asks a question; the child says the answer, then flips to check. Then dinosaurs. More stages are coming, up to classification, families and species.",
     stages:ANP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_anpDecks(), visuals:_anpVisuals() }),
-  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:4,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense · 🏦 MONEY56: 4 = stages 16–20, money for 5th and 6th grade (＋ Add the new stages)
+  money_path:()=>({ id:"money_path", starter:"money_path", starterVer:5,   // 🪙 MONEYPATH · 💵 MONEYCHANGE: 2 = stage 7, Making change · 💰 MONEYSENSE: 3 = stages 8–15, money sense · 🏦 MONEY56: 4 = stages 16–20, money for 5th and 6th grade · 🎓 MONEY78: 5 = stages 21–24, money for teens (＋ Add the new stages)
     title:"Money Path", emoji:"\u{1FA99}", nbInsert:false,   // drills; the notebook's "date in coins" page uses the coins this deck has reached
-    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Then, for 5th and 6th grade: banks and ways to pay, paychecks and taxes, smart shopping (unit prices, sales and tips, on cards shared with the Ratios, Percents & Negative Numbers Path), investing, and risk, insurance and scams. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
+    desc:"Coin names first (penny, nickel, dime, quarter), then what each coin is worth, trading up (5 pennies make a nickel), counting coins together, quarters and the dollar, then dollars and cents ($3.52), then making change (pay a dollar for a 65\u00A2 snack). After the coins comes money sense: needs and wants, goods and services, earning, spending choices, saving, budgets, interest and borrowing. Then, for 5th and 6th grade: banks and ways to pay, paychecks and taxes, smart shopping (unit prices, sales and tips, on cards shared with the Ratios, Percents & Negative Numbers Path), investing, and risk, insurance and scams. Then, for 7th and 8th grade: careers and pay, credit and credit scores, comparing loans, and contracts. Two new cards at a time. A card shows drawn coins or a question; the child says the answer, then flips to check. Best with real coins on the table. The notebook\u2019s \u201cdate in coins\u201d page asks for each day\u2019s date in coins, using only the coins this path has reached.",
     stages:MON_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
     decks:_monDecks() }),
   geography_path:fam=>geoUnitRecord(fam&&fam.home),   // 🌍 GEOPATH: with the other paths on the Add card; the record is built in the GEOPATH block below · STARTERUP: a family's own home when it catches up
