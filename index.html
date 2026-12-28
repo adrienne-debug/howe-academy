@@ -26063,6 +26063,7 @@ function kitFillIdeas(iso,used){   // recipe ids for this night, best first
   const dl=(typeof dayLabel==="function")?dayLabel(iso,"d"):{k:""};   // DAYLABELS
   Object.keys(kitMeals||{}).forEach(id=>{ const m=kitMeals[id]; if(!m||!m.name||used[id]) return; if(atU&&!mealAt(id,atU).d) return;
     if((m.tags||[]).some(t=>KIT_FILL_NOT.indexOf(t)>=0)||(typeof kitMealFlagged==="function"&&kitMealFlagged(id))) return;
+    if(typeof kitAvoidOut==="function"&&kitAvoidOut(m)) return;   // KITAVOID: never a food someone can't have
     const h=H[id]||{n:0,last:"",dow:[0,0,0,0,0,0,0],other:0}, inRot=!!rots[String(m.name).trim().toLowerCase()];
     if(!h.n&&!inRot&&h.other) return;   // only ever a breakfast, lunch or snack
     const v=Object.values(m.ratings||{}).reduce((n,x)=>n+({love:2,like:1,no:-3}[x]||0),0), gap=h.last?Math.round((gwParseDate(iso)-gwParseDate(h.last))/86400000):999;
@@ -26131,6 +26132,111 @@ function kitFillUndo(){
   mwToast("↩ Those nights are open again"); _kitRefresh();
 }
 // KITFILL_END
+// KITAVOID_START — foods this family can't have, one answer for the whole Kitchen (meal planner, 2026-12-28; her ask Dec 27: "build a ai
+//   builder in the app that could do this for other moms just like you are"). A walk that day found only the party-dish ideas asked. The same
+//   record is used and grown: kitchen/settings/avoid/<food> = true (first made for the party ideas: gluten, dairy, eggs, nuts, meat, plus soy, fish,
+//   shellfish, sesame), kitchen/settings/avoidOwn/<slug> = a food she typed, kitchen/settings/avoidNone = "no one" (asked, never ask again), avoidSwap/<food> below.
+//   THE APP CHECKS, word by word: a dinner's name, what to buy and its steps. "no" = the recipe has it, so no planner may use it. "ask" =
+//   it often hides there (broth, sausage, a seasoning packet), so she is told to read that label. A recipe with nothing listed can't be
+//   checked and is left out too. It sorts recipes; it is never a promise that food is safe, and every screen says to read the label.
+const KIT_AV=[["gluten","Gluten"],["dairy","Milk"],["eggs","Eggs"],["nuts","Nuts","Nuts and peanuts"],["soy","Soy"],["fish","Fish"],["shellfish","Shellfish"],["sesame","Sesame"],["meat","Meat"]];
+const KIT_AV_W={   // food: [free-from words that clear a line, safe look-alikes taken out first, has it, may hide it]
+  gluten:[/\b(gluten|wheat)[- ]?free|\bgf\b|\b(no|without( any)?) (added )?(gluten|wheat)\b/i,/\b(almond|coconut|rice|oat|corn|cassava|chickpea|tapioca|potato|buckwheat|sorghum) ?flour\b|\b(rice|glass|zucchini|sweet potato|shirataki|kelp) noodles?\b|\brice paper( wrappers?)?\b|\bcorn tortillas?( chips)?\b|\btortilla chips?\b|\blettuce wraps?\b|\bspaghetti squash\b|\bbuckwheat\b|\brice crackers?\b|\brye whiskey\b|\bcream of (rice|tartar|coconut)\b/gi,
+    /\b(cans? (of )?([\w-]+ ){0,3}soup|condensed [\w ]*soup|flour tortillas?|flour|bread|breads|breadsticks?|(bread|panko)? ?crumbs|panko|breaded|battered|pasta|spaghetti|macaroni|rotini|penne|rigatoni|ziti|fettuccine|linguine|fusilli|farfalle|shells|noodles?|lasagna|ravioli|tortellini|gnocchi|orzo|couscous|bulgur|farro|barley|rye|wheat|semolina|seitan|crackers?|cookies?|graham|pretzels?|biscuits?|crescents?|croissants?|croutons?|cornbread|(cake|muffin|pancake|baking|cornbread) mix|bisquick|pancakes?|waffles?|(pizza|pie) (dough|crust)|pizza|crust|puff pastry|phyllo|wontons?|egg rolls?|dumplings?|potstickers?|stuffing|soy sauce|teriyaki|hoisin|tortillas?|naan|pitas?|flatbreads?|buns?|rolls?|bagels?|baguettes?|ciabatta|sourdough|toast|wraps?|subs?|beer|malt|cream of \w+|gravy|meatballs?|nuggets?|fish sticks|ramen|udon|soba|(crispy|french) fried onions|english muffins?|pierogi(es)?)\b/i,
+    /\b(broth|bouillon|(chicken|beef|vegetable|veggie|turkey|bone) stock|seasoning|packets?|sausages?|kielbasa|hot dogs?|bratwursts?|brats|deli|lunch ?meat|sliced (turkey|ham|chicken|beef)|imitation crab|dressing|marinade|bbq sauce|barbecue sauce|worcestershire|oats|oatmeal|enchilada sauce|canned soup|soup mix|curry paste|miso|tamari|fries|hash browns|tater tots|corntortillas|corn chips|tortillachips|taco shells|rice mix)\b/i],
+  dairy:[/\b(dairy|milk|lactose and dairy)[- ]?free|non[- ]?dairy|\b(no|without( any)?) (added )?(dairy|milk)\b|\bvegan\b|\bplant[- ]based\b/i,/\b(almond|oat|soy|coconut|rice|cashew|hemp) (milk|cream|yogurt|butter|creamer)\b|\b(peanut|almond|cashew|nut|apple|cocoa|sunflower|pumpkin|cookie) butter\b|\bbutter ?(beans?|lettuce|nut|nut squash)\b|\bcream of (tartar|coconut|rice)\b|\bswiss chard\b|\bmilkfish\b/gi,
+    /\b(milk|butter|buttered|buttermilk|cream|creamer|creamed|cheese|cheesy|cheeses|cheddar|mozzarella|parmesan|romano|provolone|gouda|brie|feta|ricotta|cotija|queso|velveeta|monterey|pepper jack|colby|swiss|gruyere|asiago|mascarpone|paneer|halloumi|cottage|yogurt|kefir|half[- ]and[- ]half|ghee|whey|casein|custard|alfredo|ranch|caesar|tzatziki|pesto|quesadillas?|pizza|macaroni and|mac and|au gratin|b[eé]chamel|hollandaise|lasagna)\b/i,
+    /\b(bread|breadcrumbs?|panko|crumbs|buns?|rolls?|biscuits?|crackers?|croutons?|margarine|chocolate|hot dogs?|sausages?|deli|lunch ?meat|seasoning|packets?|soup|broth|bouillon|meatballs?|nuggets?|breaded|mix|pancakes?|waffles?|mashed potatoes|tortillas?|naan|dressing|pasta sauce|marinara|gravy|crust|dough|hash browns|tater tots|fries)\b/i],
+  eggs:[/\beggs?[- ]?free|\b(no|without( any)?) (added )?eggs?\b|\bvegan\b/i,/\beggplants?\b/gi,
+    /\b(eggs?|yolks?|mayo|mayonnaise|aioli|meringue|hollandaise|custard|ranch|caesar|quiche|frittata|omelet(te)?s?|carbonara|tartar sauce|coleslaw|meatballs?|meatloaf|french toast|pancakes?|waffles?|(cake|muffin|pancake|brownie) mix|breaded|battered|nuggets?|fish sticks|challah|brioche)\b/i,
+    /\b(pasta|noodles?|ravioli|tortellini|gnocchi|ramen|bread|buns?|rolls?|dressing|crust|dough|naan|breadcrumbs?|panko|crumbs|wontons?|dumplings?|pierogi(es)?|imitation crab|cornbread|biscuits?|baking mix|bisquick|crackers?|sausages?|marshmallows?)\b/i],
+  nuts:[/nuts?[- ]?free|\b(no|without( any)?) (added )?(pea|tree )?nuts?\b/i,/\bnutmeg\b|\bcoconuts?\b|\bwater chestnuts?\b|\bbutternut\b|\bdo(ugh)?nuts?\b/gi,
+    /\b(peanuts?|nuts?|almonds?|pecans?|walnuts?|cashews?|pistachios?|hazelnuts?|macadamias?|chestnuts?|pignoli|nutella|praline|marzipan|pesto|satay|pad thai|mole)\b/i,
+    /\b(granola|trail mix|chocolate|curry paste|stir[- ]?fry sauce|asian|sunflower|cereal|naan|egg rolls?|pie crust|mortadella|bbq sauce|barbecue sauce)\b/i],
+  soy:[/soy[- ]?free|\b(no|without( any)?) (added )?soy\b/i,/\bcoconut aminos\b/gi,/\b(soy|soya|soybeans?|tofu|tempeh|edamame|miso|teriyaki|hoisin|tamari|liquid aminos|stir[- ]?fry sauce|oyster sauce|lo mein|chow mein)\b/i,
+    /\b(broth|bouillon|(chicken|beef|vegetable|veggie) stock|worcestershire|dressing|mayo|mayonnaise|margarine|bread|breadcrumbs?|panko|buns?|rolls?|biscuits?|crackers?|tortillas?|nuggets?|breaded|deli|lunch ?meat|sausages?|hot dogs?|kielbasa|seasoning|packets?|tuna|cooking spray|vegetable oil|shortening|cream of \w+|soup|gravy|chocolate|ramen|mix|meatballs?|imitation crab|marinade|bbq sauce|barbecue sauce|ranch|dough|crust)\b/i],
+  fish:[/\bfish[- ]?free|\b(no|without( any)?) (added )?fish\b/i,/\bfishless\b/gi,/\b(fish|salmon|tuna|cod|tilapia|halibut|trout|catfish|pollock|mahi|haddock|flounder|grouper|snapper|swordfish|sea bass|perch|walleye|anchov(y|ies)|sardines?|mackerel|herring|worcestershire|caesar|imitation crab|surimi|seafood)\b/i,
+    /\b(curry paste|pad thai|bbq sauce|barbecue sauce|asian|steak sauce|kimchi|dressing|oyster sauce)\b/i],
+  shellfish:[/shellfish[- ]?free|\b(no|without( any)?) (added )?shellfish\b/i,/\bscalloped\b|\boyster (mushrooms?|crackers?)\b/gi,/\b(shellfish|shrimps?|prawns?|crab|crabs|crabmeat|lobsters?|crawfish|crayfish|scallops?|clams?|oysters?|mussels?|squid|calamari|octopus|seafood|langoustines?|surimi|jambalaya|paella)\b/i,/\b(fish sauce|curry paste|gumbo|cajun boil|kimchi|xo sauce)\b/i],
+  sesame:[/sesame[- ]?free|\b(no|without( any)?) (added )?sesame\b/i,/\bopen sesame\b/gi,/\b(sesame|tahini|hummus|halva|benne|everything bagels?|za'?atar|baba gan\w+)\b/i,/\b(buns?|bread|breadcrumbs?|panko|rolls?|bagels?|crackers?|pitas?|naan|falafel|stir[- ]?fry sauce|teriyaki|hoisin|asian|granola|spice (mix|blend)|ramen|dressing)\b/i],
+  meat:[/\bmeat[- ]?free|\b(no|without( any)?) (added )?meat\b|\b(vegan|vegetarian|veggie|meatless|plant[- ]based|beyond|impossible)\b/i,/\b(beefsteak tomato(es)?|chicken of the woods|meat ?less)\b/gi,/\b(meats?|beef|steaks?|hamburgers?|burgers?|brisket|chuck|veal|lamb|venison|chicken|turkey|duck|pork|ham|bacon|sausages?|kielbasa|bratwursts?|brats|chorizo|prosciutto|pancetta|pepperoni|salami|hot dogs?|meatballs?|meatloaf|ribs|deli|lunch ?meat|fish|salmon|tuna|cod|tilapia|shrimp|crab|lobster|clams?|anchov(y|ies)|lard|carnitas|barbacoa|jerky|nuggets?|gelatin)\b/i,/\b(broth|bouillon|stock|worcestershire|refried beans|gravy|baked beans|pasta sauce|soup|marshmallows?|caesar|parmesan|cream of \w+)\b/i]
+};
+const KIT_AV_OWN=[   // typed foods whose name alone would miss the obvious ones: [what she may type, has it, may hide it]
+  [/^pork|^pig|^swine/i,/\b(pork|ham|bacon|prosciutto|pancetta|pepperoni|salami|chorizo|carnitas|lard|kielbasa|bratwursts?|brats|spam|chops)\b/i,/\b(sausages?|hot dogs?|ribs|gelatin|marshmallows?|refried beans|baked beans|deli|lunch ?meat|meatballs?)\b/i],
+  [/^(beef|red meat|cow)/i,/\b(beef|steaks?|hamburgers?|burgers?|brisket|chuck|ground round|meatballs?|meatloaf|veal|corned|barbacoa)\b/i,/\b(hot dogs?|sausages?|roast|ribs|ground meat|gelatin|deli|bouillon|gravy)\b/i],
+  [/^(corn|maize)/i,/\b(corn|corns|cornstarch|cornmeal|cornbread|masa|polenta|grits|hominy|tortilla chips|popcorn|corn syrup|taco shells)\b/i,/\b(tortillas?|baking powder|seasoning|packets?|syrup|ketchup|soup|mix|bbq sauce|barbecue sauce|powdered sugar)\b/i],
+  [/^tomato/i,/\b(tomato(es)?|ketchup|marinara|salsa|(pasta|pizza|spaghetti|enchilada) sauce|pico de gallo|bbq sauce|barbecue sauce|pizza|bolognese|rotel|v8|chili sauce)\b/i,/\b(seasoning|packets?|soup|curry paste|baked beans|chili|broth|dressing)\b/i],
+  [/^onion/i,/\b(onions?|shallots?|scallions?|leeks?|chives)\b/i,/\b(broth|bouillon|stock|seasoning|packets?|soup|salsa|sausages?|marinara|pasta sauce|dressing|gravy|bbq sauce)\b/i],
+  [/^garlic/i,/\bgarlic\b/i,/\b(broth|bouillon|stock|seasoning|packets?|soup|salsa|sausages?|marinara|pasta sauce|dressing|gravy|pesto|bbq sauce|hummus)\b/i],
+  [/^mushroom/i,/\bmushrooms?\b/i,/\b(gravy|soup mix|marinara|pasta sauce|stir[- ]?fry sauce)\b/i],
+  [/^(bean|legume)/i,/\b(beans?|chickpeas?|garbanzos?|lentils?|hummus|split peas?|edamame|refried|falafel)\b/i,/\b(chili|soup)\b/i],
+  [/^(citrus|orange|lemon|lime)/i,/\b(oranges?|lemons?|limes?|grapefruits?|clementines?|mandarins?|tangerines?|citrus)\b/i,/\b(marinade|dressing|salsa|teriyaki|guacamole)\b/i]
+];
+const KIT_AV_SAME=[[/^(wheat|celiac|coeliac|gluten)/i,["gluten"]],[/^(milk|dairy|lactose|cheese|butter)/i,["dairy"]],[/^eggs?$/i,["eggs"]],[/^(peanuts?|tree ?nuts?|nuts?|almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?)/i,["nuts"]],[/^soy/i,["soy"]],[/^sea ?food/i,["fish","shellfish"]],
+  [/^(shell ?fish|shrimp|crab|lobster|clams?|oysters?)/i,["shellfish"]],[/^(fish|salmon|tuna)/i,["fish"]],[/^(sesame|tahini)/i,["sesame"]],[/^(all )?meats?$/i,["meat"]]];   // a typed word that is one of the nine → that one, never narrower
+// SWAPS — "show each night's swap for whoever eats differently" (Dec 27): gluten, milk or meat can be set to "someone swaps theirs"
+// (kitchen/settings/avoidSwap/<food> = true). Then a dinner may have it, but only where every one of its words has a swap here; anything else is
+// still left out. Never offered for nuts, eggs, fish, shellfish, soy, sesame or a typed food, and a typed allergy always turns it off.
+const KIT_AV_SWAP={gluten:[[/tortilla|wraps?|naan|pita|flatbread/,"Corn tortillas"],[/pasta|spaghetti|macaroni|rotini|penne|rigatoni|ziti|fettuccine|linguine|fusilli|farfalle|shells|lasagna|ravioli|tortellini|orzo/,"Gluten-free pasta"],[/noodle|ramen|udon|soba/,"Rice noodles"],[/crumbs|panko|breaded/,"Gluten-free breadcrumbs"],[/bun|roll|bread|toast|bagel|subs?\b|baguette|ciabatta|sourdough|muffins|croissant|crescent/,"Gluten-free bread"],[/pizza|crust|dough/,"Gluten-free pizza crust"],[/pancake|waffle|mix|bisquick|biscuit/,"Gluten-free pancake mix"],[/soy sauce|teriyaki|hoisin/,"Gluten-free soy sauce"],[/meatball/,"Gluten-free meatballs"],[/^flour$/,"Gluten-free flour"],[/cracker/,"Gluten-free crackers"],[/couscous|bulgur|farro|barley/,"Rice"]],
+  dairy:[[/sour cream|yogurt|tzatziki/,"Dairy-free sour cream"],[/chees|cheddar|mozzarella|parmesan|romano|provolone|gouda|feta|ricotta|cotija|queso|velveeta|monterey|jack|colby|swiss|cottage|quesadilla|pizza|lasagna/,"Dairy-free cheese"],[/butter$|buttered|ghee/,"Dairy-free butter"],[/^milk$|cream|half/,"Oat milk"],[/ranch|caesar/,"Dairy-free dressing"]],
+  meat:[[/burger/,"Veggie burgers"],[/sausage|kielbasa|brat|hot dog|bacon|pepperoni|ham\b|chorizo/,"Meatless sausage"],[/./,"Black beans"]]};
+function kitAvoidSwapFor(k,w){ const A=KIT_AV_SWAP[k]; if(!A) return ""; const x=A.find(q=>q[0].test(w)); return x?x[1]:""; }
+function kitAvoidList(){   // [{k, n}] — what is left out, built-in foods first
+  const S=(typeof kitSettings!=="undefined"&&kitSettings)||{}, a=S.avoid||{}, o=S.avoidOwn||{};
+  return KIT_AV.filter(x=>a[x[0]]===true).map(x=>({k:x[0],n:x[1],swap:!!(KIT_AV_SWAP[x[0]]&&S.avoidSwap&&S.avoidSwap[x[0]]===true)})).concat(Object.keys(o).filter(k=>o[k]).map(k=>({k:"own:"+k,n:String(o[k])})));
+}
+function kitAvoidAsked(){ const S=(typeof kitSettings!=="undefined"&&kitSettings)||{}; return !!(S.avoidNone||kitAvoidList().length); }
+function kitAvoidOwnRe(name){ const w=String(name||"").trim().toLowerCase().replace(/[^a-z0-9' -]+/g," ").replace(/\s+/g," ").trim(); if(!w) return null;
+  const s=w.replace(/ies$/,"y").replace(/(ch|sh|x|o)es$/,"$1").replace(/([^s])s$/,"$1").replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); return new RegExp("\\b"+(/y$/.test(s)?s.slice(0,-1)+"(y|ies)":s+"(s|es)?")+"\\b","i"); }
+// Pure: words → {no:[{k,n,w}], ask:[{k,n,w}]} for the foods in L. step = these are cooking steps ("roll it up" is not a roll)
+function kitAvoidText(text,L,step){
+  const no=[], ask=[], put=(A,x,w)=>{ if(!A.some(y=>y.k===x.k&&y.w===w)) A.push({k:x.k,n:x.n,w:w}); };
+  String(text||"").split(/\n|\s\+\s/).forEach(ln=>{ if(!ln.trim()) return; if(step) ln=ln.replace(/\b(roll|wrap|toast|sub|crumbs? (it|them)|shells? (it|them))\b/gi," ");
+    L.forEach(x=>{ let has=null, may=null, s=ln, m0=null;
+      if(KIT_AV_W[x.k]){ const W=KIT_AV_W[x.k]; if(W[0].test(ln)) return; s=ln.replace(W[1],m=>(m0=/corn tortilla|tortilla chip/i.exec(m))?" "+(m0[0][0]==="c"||m0[0][0]==="C"?"corntortillas":"tortillachips")+" ":" "); has=W[2]; may=W[3]; }
+      else { const o=KIT_AV_OWN.find(q=>q[0].test(x.n)); has=o?o[1]:kitAvoidOwnRe(x.n); may=o?o[2]:null; if(!has) return; const own=kitAvoidOwnRe(x.n); if(own&&new RegExp(own.source+"[- ]free|\\b(no|without( any)?) (added )?"+own.source,"i").test(ln)) return; m0=own&&own.exec(s); if(m0&&!has.test(s)){ put(no,x,m0[0].toLowerCase()); return; } }
+      const m=has.exec(s); if(m){ if(x.swap) (s.match(new RegExp(has.source,"gi"))||[]).forEach(w=>put(no,x,w.toLowerCase())); else put(no,x,m[0].toLowerCase()); return; }   // a swap has to cover every word on the line, not only the first
+      const q=may&&may.exec(s); if(q) put(ask,x,q[0].toLowerCase().replace("corntort","corn tort").replace("tortillachips","tortilla chips")); }); });
+  return {no:no,ask:ask.filter(a=>!no.some(n=>n.k===a.k&&n.w===a.w))};
+}
+// One dinner → {no, ask, bare, swap:[{k,n,w,to}]}. bare = nothing listed to check. A family's own recipe marked gluten free or dairy free (gf, df) is taken at her
+// word; strict (a dinner the planner or Claude wrote) never is.
+function kitAvoidMeal(m,L,strict){
+  L=L||kitAvoidList(); if(!L.length||!m) return {no:[],ask:[],bare:false,swap:[]}; const T=Array.isArray(m.tags)?m.tags:[], said=k=>!strict&&((k==="gluten"&&T.indexOf("gf")>=0)||(k==="dairy"&&T.indexOf("df")>=0));
+  const a=kitAvoidText(String(m.name||"")+"\n"+String(m.ing||""),L), b=kitAvoidText(m.steps,L,true), join=(p,q)=>p.concat(q.filter(x=>!p.some(y=>y.k===x.k&&y.w===x.w))).filter(x=>!said(x.k));
+  // "gluten-free soy sauce" on the list, then "stir in the soy sauce" in the steps, is the same bottle: a step's word follows its own line
+  const low=String(m.ing||"").toLowerCase().split("\n"); b.no=b.no.filter(x=>!low.some(l=>l.indexOf(x.w.replace(/s$/,""))>=0&&!kitAvoidText(l,L).no.some(y=>y.k===x.k)));
+  const all=join(a.no,b.no), sw=[], no=all.filter(x=>{ const f=L.find(l=>l.k===x.k), to=f&&f.swap&&kitAvoidSwapFor(x.k,x.w); if(!to) return true; if(!sw.some(y=>y.k===x.k&&y.to===to)) sw.push({k:x.k,n:x.n,w:x.w,to:to}); return false; });
+  return {no:no,swap:sw,ask:kitAvoidText(m.ing,L).ask.filter(x=>!said(x.k)),bare:!String(m.ing||"").trim()};
+}
+function kitAvoidOut(m,strict){ const L=kitAvoidList(); if(!L.length) return false; const r=kitAvoidMeal(m,L,strict); return r.bare||r.no.length>0; }   // true = no planner may put it on a night
+function kitAvoidSave(up){   // up: {"avoid/gluten":true|null, …} — targeted, this family's settings only
+  if(!kitEatGate()) return; Object.keys(up).forEach(p=>{ const q=p.split("/"); if(q.length===1){ if(up[p]==null) delete kitSettings[p]; else kitSettings[p]=up[p]; return; } const o=Object.assign({},kitSettings[q[0]]); if(up[p]==null) delete o[q[1]]; else o[q[1]]=up[p]; if(Object.keys(o).length) kitSettings[q[0]]=o; else delete kitSettings[q[0]]; });
+  try{HA_LS.setItem('ha_kit_settings',JSON.stringify(kitSettings));}catch(e){} if(typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun())) db.ref('kitchen/settings').update(up);
+}
+function kitAvoidPut(k,on){ kitAvoidSave(Object.assign({["avoid/"+k]:on?true:null,["avoidSwap/"+k]:null},on?{avoidNone:null}:{})); }
+function kitAvoidSwap(k,on){ if(KIT_AV_SWAP[k]) kitAvoidSave({["avoidSwap/"+k]:on?true:null}); }
+function kitAvoidAdd(name){   // a typed food → the keys it landed on ([] = nothing to add)
+  const n=String(name||"").replace(/[.#$\[\]\/<>&"]/g," ").replace(/\s+/g," ").trim().slice(0,40); if(!n) return []; const s=KIT_AV_SAME.find(x=>x[0].test(n)); const up={avoidNone:null}, out=[];
+  if(s) s[1].forEach(k=>{ up["avoid/"+k]=true; up["avoidSwap/"+k]=null; out.push(k); }); else { const id=kitSlug(n); if(!id) return []; up["avoidOwn/"+id]=n.charAt(0).toUpperCase()+n.slice(1); out.push("own:"+id); } kitAvoidSave(up); return out;
+}
+function kitAvoidDrop(k){ k=String(k); if(k.indexOf("own:")===0) kitAvoidSave({["avoidOwn/"+k.slice(4)]:null}); else kitAvoidPut(k,false); }
+function kitAvoidNone(){ const up={avoidNone:Date.now()}; kitAvoidList().forEach(x=>{ up[x.k.indexOf("own:")===0?"avoidOwn/"+x.k.slice(4):"avoid/"+x.k]=null; }); kitAvoidSave(up); }
+// KITAVOID_END
+
+// MEALPLANNER_START — 📅 Plan weeks of dinners (her ask 2026-12-27: "plan six weeks and can you build a ai builder in the app that could do
+//   this for other moms just like you are and let me review and them review and ask for adjustments as well"). The door only: the button under ✨ Fill
+//   my week, and the loader for mealplan.js (the questions, the plan, the changes, the save). ✨ Fill my week stays the two-tap way to one week.
+//   WHO SEES IT: Adrienne's own family. Any other family only when family-config.js says mealPlanner:true, so no mom gets it before she says so.
+function mplOn(){ try{ const f=(typeof window!=="undefined"&&window.HA_FAMILY)||{}; return kitEatGate()&&(f.mealPlanner===true||f.familyId==="howe"); }catch(e){ return false; } }
+function mplBtnHTML(){ return mplOn()?'<button onclick="mplGo()" style="width:100%;min-height:42px;margin-bottom:8px;border-radius:10px;border:1.5px solid #c2410c;background:#fff;color:#c2410c;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">📅 Plan weeks of dinners</button>':''; }
+function mplGo(){
+  if(!mplOn()) return; if(window.mplOpen){ mplOpen(); return; } if(window._mplLoading) return; window._mplLoading=true;
+  const s=document.createElement("script"); s.src=/github\.io$/.test(location.hostname)?("mealplan.js?v="+Date.now()):"mealplan.js";
+  s.onload=()=>{ window._mplLoading=false; if(window.mplOpen) mplOpen(); }; s.onerror=()=>{ window._mplLoading=false; mwToast("The meal planner didn't load. Check the internet and try again."); }; document.head.appendChild(s);
+}
+// MEALPLANNER_END
+
 // ── recipe view / editor plumbing ──────────────────────────────────
 function kitOpenRecipe(mid){ kitView=mid; kitEditId=null; kitScale=1; mpGoto('meals'); }
 function kitCloseRecipe(){ kitView=null; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
@@ -31474,6 +31580,28 @@ function kitOutStrip(iso,p){
 }
 // KITFLAG_END
 
+// NOMEAL_START — a meal nobody needs that day (her ask 2026-12-27: "days that we don't need to have a meal planned ... for lunch, breakfast, or supper,
+//   because we're going to be at an event ... or there's already food that is going to be provided for that day").
+//   DATA: kitchen/plan/{iso}/{b|l|d|s}/none = true, always beside /out = true. So everything that already leaves an eating-out meal alone (the grocery
+//   list, prep steps, ratings, ✨ Fill my week, ➡ Move forward) leaves this one alone too; only the words differ. A slot with nothing planned also gets
+//   the words themselves ("No lunch needed") as its text. A meal already planned there stays and only comes off the grocery list. Set by 📅 Plan weeks of dinners.
+function kitNoMealOwn(iso,slot){ const v=(kitPlan[iso]||{})[slot]; return !!(v&&typeof v==="object"&&v.out===true&&v.none===true); }   // marked on the day itself
+function kitNoMeal(iso,slot){ return kitNoMealOwn(iso,slot)||(typeof dayLabelOff==="function"&&dayLabelOff(iso,slot)); }   // or on that day's event or co-op (DAYLABELS, which also says it on the pages)
+function kitNoMealTxt(slot){ return "No "+(slot==="d"?(typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner"):({b:"Breakfast",l:"Lunch",s:"Snack"})[slot]||"Meal").toLowerCase()+" needed"; }
+function kitNoMealSaid(iso,slot){ const p=kitPlan[iso]||{}, q=slot==="d"?p:(p[slot]||{}); return !q.mid&&/^No \w+ needed$/.test(q.txt||""); }   // the day's own words already say it
+// {iso, slot, on} → the targeted leaves for kitchen/plan, and this device's copy changed to match
+function kitNoMealPut(iso,slot,on){
+  const p=Object.assign({},kitPlan[iso]), v=Object.assign({},p[slot]), up={}, w=kitNoMealTxt(slot), top=slot==="d", said=kitNoMealSaid(iso,slot), base=iso+"/"+slot+"/";
+  if(on){ v.out=true; v.none=true; up[base+"out"]=true; up[base+"none"]=true; if(top){ if(!p.mid&&!p.txt){ p.txt=w; up[iso+"/txt"]=w; } } else if(!v.mid&&!v.txt&&!v.parts){ v.txt=w; up[base+"txt"]=w; } }
+  else { delete v.out; delete v.none; up[base+"out"]=null; up[base+"none"]=null; if(said){ if(top){ delete p.txt; up[iso+"/txt"]=null; } else { delete v.txt; up[base+"txt"]=null; } } }
+  if(Object.keys(v).length) p[slot]=v; else delete p[slot]; if(Object.keys(p).length) kitPlan[iso]=p; else delete kitPlan[iso]; return up;
+}
+function kitNoMealOff(iso,slot){   // the way back, on the day sheet
+  if(!kitEatGate()||!kitNoMeal(iso,slot)) return; if(typeof grSyncWatch==="function") grSyncWatch(); const up=kitNoMealPut(iso,slot,false); kitFlagPlanLS(); const d=kitFlagDb(); if(d) d.ref("kitchen/plan").update(up);
+  if(typeof mwToast==="function") mwToast("Back to a normal day"); _kitRefresh();
+}
+// NOMEAL_END
+
 function kitEditorHTML(){
   const d=kitEditDraft||{};
   const isNew=(kitEditId==="new");
@@ -31809,7 +31937,7 @@ async function kitCapAsk(content,tools,opt){
   const tm=ctl?setTimeout(()=>ctl.abort(),opt.timeoutMs):null;
   try{
   for(let turn=0;turn<3;turn++){   // a server tool (web fetch) can pause a long turn — continue it, at most twice
-    const body={model:(opt&&opt.model)||"claude-sonnet-5",max_tokens:(opt&&opt.maxTokens)||3000,messages:msgs}; if(tools) body.tools=tools;   // DRAFTMEAN: a caller may name the model (Q4: claude-sonnet-5-5); no other caller names one
+    const body={model:(opt&&opt.model)||"claude-sonnet-5",max_tokens:(opt&&opt.maxTokens)||3000,messages:msgs}; if(tools) body.tools=tools; if(opt&&opt.effort) body.output_config={effort:opt.effort};   // DRAFTMEAN: a caller may name the model (Q4: claude-sonnet-5-5); no other caller names one
     const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
       headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
       body:JSON.stringify(body),signal:ctl?ctl.signal:undefined});   // KITLINKHOLD
@@ -32659,7 +32787,7 @@ function kitMvToPick(iso,slot){
       if(d<today) continue; n++;
       const dl=gwParseDate(d).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"});
       const fx=slot!=="all"&&_kitMvFixed(d,slot), p=kitPlan[d]||{};
-      const what=fx?(p.eaten?'✓ eaten — skipped over':((slot==="d"&&p.skipped)?'✗ didn’t happen — skipped over':'🍽 eating out — skipped over'))   // MEAL_EATEN_HOP: an eaten day reads ✓ eaten for every slot
+      const what=fx?(p.eaten?'✓ eaten — skipped over':((slot==="d"&&p.skipped)?'✗ didn’t happen — skipped over':(typeof kitNoMeal==="function"&&kitNoMeal(iso,slot))?'no meal needed — skipped over':'🍽 eating out — skipped over'))   // MEAL_EATEN_HOP: an eaten day reads ✓ eaten for every slot
         :(slot==="all"?KIT_MV_SLOTS.filter(x=>_kitMvGet(d,x[0])).map(x=>x[1]+' '+esc(_kitMvName(d,x[0]))).join(' · '):esc(_kitMvName(d,slot)));
       h+='<button '+(fx?'disabled ':'onclick="grPopClose();kitMoveTo(\''+iso+'\',\''+d+'\',\''+slot+'\')" ')+'style="'+GR_BTN+'display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border:1.5px solid '+(fx?'#e5e7eb':'#0f766e')+';background:#fff;color:'+(fx?'#9ca3af':'#1f2937')+(fx?';cursor:default':'')+'">'
         +'<span style="flex:0 0 74px">'+dl+'</span><span style="flex:1;font-weight:600;color:'+(what&&!fx?'#1f2937':'#9ca3af')+'">'+(what||'— empty')+'</span></button>';
@@ -32728,6 +32856,7 @@ function renderKitchen(el){
       +'<button onclick="kitImportWeekApply()" style="width:100%;padding:11px;border-radius:10px;border:none;background:#E07B39;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-bottom:8px">📥 Import the week</button>';
   }
   if(typeof kitFillBtnHTML==="function") h+=kitFillBtnHTML();   // KITFILL: ✨ Fill my week, while a night is empty
+  if(typeof mplBtnHTML==="function") h+=mplBtnHTML();   // MEALPLANNER: 📅 Plan weeks of dinners
   const sortedMids=Object.keys(kitMeals).sort((a,b)=>String((kitMeals[a]||{}).name||"").localeCompare(String((kitMeals[b]||{}).name||"")));
   for(let i=0;i<7;i++){
     const iso=kitIsoPlus(today,i);
@@ -52986,7 +53115,7 @@ function calDaySheetHTML(iso,L,dinnerOf,who,opts){
     if(typeof dayLabelKidHTML==="function"){ const _dl=dayLabelKidHTML(iso,who); if(_dl){ h+=_dl; rows++; } }   // DAYLABELS
     const _sr=_calSlotRows(iso,who); if(_sr.n){ h+=_sr.html; rows+=_sr.n; }
     const din=dinnerOf?dinnerOf(iso):null; rows++;
-    h+='<div class="row"><span class="lbl">'+(typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+'</span><span style="flex:1">'+(din?('<b>'+esc(din.name)+'</b>'+(din.st==="ate"?' <span style="font-size:11px;color:#15803d;font-weight:700">✓ eaten</span>':din.st==="skip"?' <span style="font-size:11px;color:#9ca3af;font-weight:700">didn’t happen</span>':din.st==="out"?' <span style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} eating out</span>':'')):'<span style="color:#9ca3af">nothing planned yet</span>')+'</span></div>';   // KITFLAG: a kid sees "eating out", no buttons
+    h+='<div class="row"><span class="lbl">'+(typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+'</span><span style="flex:1">'+(din?('<b>'+esc(din.name)+'</b>'+(din.st==="ate"?' <span style="font-size:11px;color:#15803d;font-weight:700">✓ eaten</span>':din.st==="skip"?' <span style="font-size:11px;color:#9ca3af;font-weight:700">didn’t happen</span>':(typeof kitNoMeal==="function"&&kitNoMeal(iso,'d'))?'':din.st==="out"?' <span style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} eating out</span>':'')):'<span style="color:#9ca3af">nothing planned yet</span>')+'</span></div>';   // KITFLAG: a kid sees "eating out", no buttons
   } else if(L.meals){
     const _sr=_calSlotRows(iso,null); if(_sr.n){ h+=_sr.html; rows+=_sr.n; }
     const din=dinnerOf?dinnerOf(iso):null; rows++;
