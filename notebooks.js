@@ -19827,7 +19827,10 @@ ${extraStrip || ""}
     12: ["🏭 A Closer Look: Industry and Immigration", "Did the growth of big business help most Americans, or hurt them?"],
     13: ["📰 A Closer Look: The Progressive Years", "Which change from the Progressive years matters most in your own life today?"],
     14: ["📉 A Closer Look: Boom, Depression and New Deal", "Should the government step in when the economy fails?"],
-    15: ["✊ A Closer Look: The Civil Rights Years", "Which did the most to change unfair laws: court cases, marches or boycotts?"] };
+    15: ["✊ A Closer Look: The Civil Rights Years", "Which did the most to change unfair laws: court cases, marches or boycotts?"],
+    // 🕯 Stage 16 is a parent's choice (her words 2026-12-28, "Parent's choice for all"): its cards reach a child only after
+    // a grown-up starts the stage, so this page prints only then. Its last box is a talk with a grown-up, not a side to take.
+    16: ["🕯 A Closer Look: Hard Chapters", "Why is it important to remember the hard parts of history, and not only the proud ones?", "🤝 Talk it over", "Talk about this with a grown-up. Then write what you think."] };
   function usDeepYear(def) { var m = String(def || "").match(/(\d{4})/); return m ? +m[1] : 9999; }
   // the child's own cards of one deck, learning first; fewer than `min` → filled from the stage's first cards, up to `min`
   function usDeepPick(us, deck, n, min) {
@@ -19853,12 +19856,12 @@ ${extraStrip || ""}
       '<div style="font-size:12.5px;line-height:1.5;margin-top:3px">Pick one event from your timeline: ' + usNbBlank(250, T.GL) + '</div>' +
       '<div style="font-size:11px;color:#6b7280;margin-top:6px">What led to it?</div>' + usNbLines(2, 22, T.GL) +
       '<div style="font-size:11px;color:#6b7280;margin-top:8px">What changed because of it?</div>' + usNbLines(2, 22, T.GL) + '</div>';
-    if (g == null || g >= 3) body += '<div style="flex:1;min-height:96px;display:flex;flex-direction:column;gap:3px">' + usNbLead(T, "🗣 Take a side") +
-      '<div style="font-size:12.5px;line-height:1.4"><b>' + e(P[1]) + '</b> Write what you think, and one fact that backs you up.</div>' +
+    if (g == null || g >= 3) body += '<div style="flex:1;min-height:96px;display:flex;flex-direction:column;gap:3px">' + usNbLead(T, P[2] || "🗣 Take a side") +
+      '<div style="font-size:12.5px;line-height:1.4"><b>' + e(P[1]) + '</b> ' + (P[3] || "Write what you think, and one fact that backs you up.") + '</div>' +
       '<div style="flex:1;' + usNbRuled(T.GL) + '"></div></div>';
     return usNbPage(us, T, wn, P[0], body);
   }
-  [11, 12, 13, 14, 15].forEach(function (n) { US_NB_STAGES[n] = usDeepPage; US_NB_RECITE[n] = "This week's events and their years, and why one of them mattered"; });
+  [11, 12, 13, 14, 15, 16].forEach(function (n) { US_NB_STAGES[n] = usDeepPage; US_NB_RECITE[n] = "This week's events and their years, and why one of them mattered"; });
   // NB_USDEEP_END
   // USNB_END
   // UNITPACK_START — 📚 several units share one notebook page (Andrew's ask 2026-12-18: "they all have their own separate sheet and

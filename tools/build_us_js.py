@@ -5,7 +5,7 @@ build_us_js.py — builds the United States Path's data and pictures (PLAN_us_un
 USDATA; her approval 2026-11-17: "great on the us", "buil the us").
 
 Writes three lazy files beside index.html:
-    us.js          the unit's 15 stages, 12 decks and 545 cards (names, backs, families, order), what picture each card
+    us.js          the unit's 16 stages, 12 decks and 545 cards (names, backs, families, order), what picture each card
                    gets, the battle-pin coordinates, every picture's credit, and the map from the 2025 USCIS civics
                    questions to the cards that teach them — plus a small runtime (tools/us_runtime.js) that draws the
                    flag, holiday, civics and amendment pictures and, with geo.js loaded, the 13-colony maps and battle pins.
@@ -45,11 +45,13 @@ STAGES = [
     {"n": 10, "label": "The citizen's test", "emoji": "🗳", "weeklyFrom": 0, "readyAt": 110},
     # 🔎 USDEEP (2026-12-28, the 7th–8th build list, piece 13 "American history, deeper"): five closer looks, in time order.
     # readyAt counts the stage's U.S. History and Famous Americans cards (the why cards are a side deck and never hold a stage back).
-    {"n": 11, "label": "A closer look: Reconstruction, 1865–1900", "emoji": "🔨", "weeklyFrom": 0, "readyAt": 18},
-    {"n": 12, "label": "A closer look: industry, cities & immigration", "emoji": "🏭", "weeklyFrom": 0, "readyAt": 25},
+    {"n": 11, "label": "A closer look: Reconstruction, 1865–1900", "emoji": "🔨", "weeklyFrom": 0, "readyAt": 14},
+    {"n": 12, "label": "A closer look: industry, cities & immigration", "emoji": "🏭", "weeklyFrom": 0, "readyAt": 24},
     {"n": 13, "label": "A closer look: the Progressive years", "emoji": "📰", "weeklyFrom": 0, "readyAt": 21},
     {"n": 14, "label": "A closer look: boom, Depression & New Deal", "emoji": "📉", "weeklyFrom": 0, "readyAt": 26},
-    {"n": 15, "label": "A closer look: the civil rights years", "emoji": "✊", "weeklyFrom": 0, "readyAt": 25},
+    {"n": 15, "label": "A closer look: the civil rights years", "emoji": "✊", "weeklyFrom": 0, "readyAt": 22},
+    # 🕯 a parent's choice: a side stage (the app's sideOnly / openFrom rule), never ➡'s stage, never started by itself
+    {"n": 16, "label": "Hard chapters of American history (a parent\u2019s choice)", "emoji": "🕯", "weeklyFrom": 0, "openFrom": 11, "sideOnly": True},
 ]
 # key, mode, introCap — in the order the record lists them
 DECKS = [
@@ -320,7 +322,6 @@ ROUTES = {"Trail of Tears": [(35.6, -84.5), (35.15, -90.05), (35.5, -95.0)],
 # Drawings and maps only, no new photo (the picture files are not rebuilt). A name that Stages 8–9 already teach is not repeated.
 DEEP_HISTORY = [
     (11, "Putting the Union back together", [
-        ("Assassination of Lincoln", "1865 — Lincoln was shot five days after Lee's surrender; Vice President Andrew Johnson became president", "icon:mourning"),
         ("Freedmen's Bureau", "1865 — a government office that gave food, schools and help finding work to people freed from slavery", "icon:school"),
         ("Black Codes", "1865–1866 — laws in Southern states that limited where freed people could work, travel and live", "icon:codes"),
         ("Civil Rights Act of 1866", "1866 — the first law to say that people born in the United States are citizens, whatever their race", "icon:law"),
@@ -329,8 +330,6 @@ DEEP_HISTORY = [
     (11, "Life after slavery", [
         ("Sharecropping", "after 1865 — farm families worked an owner's land for a share of the crop, and often stayed in debt year after year", "icon:homestead"),
         ("Carpetbaggers and scalawags", "1860s–1870s — unkind nicknames for Northerners who moved south, and for white Southerners who backed Reconstruction", "icon:bag"),
-        ("Ku Klux Klan", "1865 — a secret group, begun in Tennessee, that used terror and violence to keep Black Americans from voting", "icon:novote"),
-        ("Enforcement Acts", "1870–1871 — laws that let the national government protect voters and bring Klan members to trial", "icon:rights"),
         ("Exodusters", "1879 — thousands of Black families left the South for farms of their own in Kansas", "pin:Exodusters")]),
     (11, "Reconstruction ends", [
         ("Compromise of 1877", "1877 — a disputed election was settled: Rutherford Hayes became president, and the last army troops left the South", "icon:deal"),
@@ -360,7 +359,6 @@ DEEP_HISTORY = [
         ("Child labor", "1900 — about one child in six, ages 10 to 15, worked for pay in mills, mines and fields", "icon:childwork")]),
     (12, "The West closes", [
         ("Dawes Act", "1887 — broke reservations into family plots and sold the rest; Native nations lost most of their land", "icon:plots"),
-        ("Wounded Knee", "1890 — soldiers killed about 250 to 300 Lakota people in South Dakota; the last major clash of the Indian wars", "pin:Wounded Knee"),
         ("Populist Party", "1892 — a party of farmers who wanted railroad rates kept fair and senators chosen by the voters", "icon:farmvote")]),
     (13, "Fixing what was wrong", [
         ("Progressive Era", "1890s–1920 — years when reformers worked to fix the problems that factories and fast-growing cities had brought", "icon:fix"),
@@ -408,9 +406,7 @@ DEEP_HISTORY = [
         ("Fair Labor Standards Act", "1938 — the first national minimum wage, extra pay for overtime, and limits on child labor", "icon:law"),
         ("Court-packing plan", "1937 — Roosevelt asked to add up to six justices to the Supreme Court; Congress said no", "icon:court")]),
     (15, "Before the movement", [
-        ("Japanese American incarceration", "1942–1945 — about 120,000 people of Japanese descent, most of them citizens, were forced from their homes into camps", "icon:camp"),
-        ("Desegregation of the armed forces", "1948 — President Truman ordered the military to end segregation", "icon:equal"),
-        ("Murder of Emmett Till", "1955 — a Black 14-year-old from Chicago was killed in Mississippi; his mother let the whole country see what had been done", "icon:mourning")]),
+        ("Desegregation of the armed forces", "1948 — President Truman ordered the military to end segregation", "icon:equal")]),
     (15, "The movement grows", [
         ("Montgomery Bus Boycott", "1955–1956 — Black riders stayed off the city's buses for 381 days, until segregated seating was ruled against the law", "pin:Montgomery Bus Boycott"),
         ("Little Rock Nine", "1957 — nine Black students entered Central High School in Arkansas, guarded by soldiers the president sent", "pin:Little Rock Nine"),
@@ -424,8 +420,7 @@ DEEP_HISTORY = [
         ("Civil Rights Act of 1964", "1964 — banned segregation in public places and unfair treatment in jobs because of race, religion, sex or birthplace", "icon:law"),
         ("Voting Rights Act", "1965 — ended literacy tests and sent national officials to protect voters", "icon:ballot"),
         ("Loving v Virginia", "1967 — the Supreme Court struck down laws against marriage between people of different races", "icon:court"),
-        ("Fair Housing Act", "1968 — banned unfair treatment in selling or renting homes", "icon:housing"),
-        ("Assassination of Martin Luther King Jr", "1968 — he was shot in Memphis, Tennessee, where he had gone to support striking workers", "icon:mourning")]),
+        ("Fair Housing Act", "1968 — banned unfair treatment in selling or renting homes", "icon:housing")]),
     (15, "More voices", [
         ("Farm workers' movement", "1965 — grape pickers in California went on strike and formed the United Farm Workers union", "icon:grapes"),
         ("American Indian Movement", "1968 — Native Americans organized to defend treaty rights and their nations' right to govern themselves", "icon:voices"),
@@ -447,8 +442,7 @@ DEEP_PEOPLE = [
         ("Thaddeus Stevens", "a congressman from Pennsylvania who led the push for equal rights for freed people", "icon:capitol"),
         ("Hiram Revels", "in 1870, the first Black United States senator, from Mississippi", "icon:senator"),
         ("Robert Smalls", "escaped slavery by sailing a Confederate ship out to the Union navy, then served five terms in Congress", "icon:steamship"),
-        ("Booker T Washington", "born into slavery; in 1881 he started Tuskegee Institute to teach trades and train teachers", "icon:school"),
-        ("Ida B Wells", "a newspaper writer who risked her life to report the truth about lynchings and call for justice", "icon:news")]),
+        ("Booker T Washington", "born into slavery; in 1881 he started Tuskegee Institute to teach trades and train teachers", "icon:school")]),
     (12, "People of the Gilded Age", [
         ("Andrew Carnegie", "built the country's biggest steel company, then gave most of his fortune away, much of it for public libraries", "icon:steel"),
         ("John D Rockefeller", "started Standard Oil and became the richest American of his time", "icon:oil"),
@@ -524,6 +518,26 @@ DEEP_WHY = [
 for st, rows in DEEP_WHY:
     lab = [x["label"] for x in STAGES if x["n"] == st][0].replace("A closer look: ", "")
     for n, d in rows: C(WHY_DECK, st, "Why: " + lab, "Why " + n + " mattered", d, "icon:why")
+
+# 🕯 USDEEP, a parent's choice (her words 2026-12-28, asked whether the hardest history cards should be a parent's choice:
+# "Parent's choice for all"). Stage 16 is a SIDE stage (sideOnly, offered from Stage 11): ➡ never goes to it, nothing starts
+# it by itself, and none of its cards is given until a grown-up taps its own button. The cards are the ones that tell of a
+# killing, of terror or of people locked away; nothing else in Stages 11–15 names them.
+DEEP_HARD = [
+    ("U.S. History", "Hard chapters, 1865–1900", [
+        ("Assassination of Lincoln", "1865 — Lincoln was shot five days after Lee's surrender; Vice President Andrew Johnson became president", "icon:mourning"),
+        ("Ku Klux Klan", "1865 — a secret group, begun in Tennessee, that used terror and violence to keep Black Americans from voting", "icon:novote"),
+        ("Enforcement Acts", "1870–1871 — laws that let the national government protect voters and bring Klan members to trial", "icon:rights"),
+        ("Wounded Knee", "1890 — soldiers killed about 250 to 300 Lakota people in South Dakota; the last major clash of the Indian wars", "pin:Wounded Knee")]),
+    ("U.S. History", "Hard chapters, 1940–1970", [
+        ("Japanese American incarceration", "1942–1945 — about 120,000 people of Japanese descent, most of them citizens, were forced from their homes into camps", "icon:camp"),
+        ("Murder of Emmett Till", "1955 — a Black 14-year-old from Chicago was killed in Mississippi; his mother let the whole country see what had been done", "icon:mourning"),
+        ("Assassination of Martin Luther King Jr", "1968 — he was shot in Memphis, Tennessee, where he had gone to support striking workers", "icon:mourning")]),
+    ("Famous Americans", "Someone who told the truth", [
+        ("Ida B Wells", "a newspaper writer who risked her life to report the truth about lynchings and call for justice", "icon:news")]),
+]
+for dk, fam, rows in DEEP_HARD:
+    for n, d, p in rows: C(dk, 16, fam, n, d, p)
 
 # Stage 6 · Amendments (flip, 23 — the 13th, 14th, 15th and 19th are U.S. History (B) cards in this stage)
 AMENDS = [
