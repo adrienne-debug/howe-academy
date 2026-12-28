@@ -23496,7 +23496,7 @@ function mcOk(kid,slot){ if(!_spActOk()) return false; const L=(slot?[_mcS(slot)
   const by=_spBy()||"mom", up=[]; let last=null; L.forEach(function(S){ const s=S.slot, D=_mcRec(kid,s), tag=_mcTag(s), bids=_mcBids(kid,S.pend); _mcSnap(kid,s,"ok",D);
     D.r=D.r||{}; S.pend.forEach(function(x){ const o=D.r[x.k], n={r:"ok",at:Date.now(),by:by}; if(o&&(o.was||o.r!=="ok")) n.was=o.was||o.r; D.r[x.k]=n; });
     D.u.paid=_mcPay(kid,function(a,id){ return a.mc===tag||bids.indexOf(id)>=0; });
-    if(S.done&&!D.fin){ const R=D.r, all=Object.keys(R).map(function(k){ return R[k].was||R[k].r; }), N=mcNow(kid,s); D.fin={h:all.every(function(r){ return r==="ok"; })?1:0,at:Date.now(),by:by};
+    if(S.done&&!D.fin){ const R=D.r, all=Object.keys(R).map(function(k){ return R[k].was||R[k].r; }), N=mcNow(kid,s); D.fin={h:all.every(function(r){ return r==="ok"||r==="mis"; })?1:0,at:Date.now(),by:by};
       if(D.fin.h){ let step=N.step, run=N.run+1; D.fin.from={step:N.step,run:N.run}; if((step===1&&run>=mcNum("up1"))||(step===2&&run>=mcNum("up2"))){ step++; run=0; D.fin.up=step; up.push(s); } _mcPutNow(kid,s,step,run); } }
     _mcPutDay(kid,s,D); last=s; });
   if(!mcWaiting(kid).length){ const p=_mcPay(kid,function(a){ return a.mc===_spIso()+"|day"; }); if(Object.keys(p).length){ const D=_mcRec(kid,last); Object.assign(D.u.paid=D.u.paid||{},p); _mcPutDay(kid,last,D); } }
@@ -23508,11 +23508,12 @@ function _mcCost(kid,slot,D,label,nofine){ _mcPutNow(kid,slot,1,0); const T=mcTh
   if(T.scr){ if(nx) D.nxt=1; else if(_mcTechOff(kid)) D.tech=1; }
   const f=nofine?0:mcFine(kid); if(f>0) D.u.fine=_mcPin(function(){ return bankDirect(kid,-f,MC_EMO[slot]+" Not done: "+label); }); }
 function _mcUn(kid,x){ if(x.kind==="am"){ _mcQ++; try{ _mcPin(function(){ amToggle(kid,x.id); }); } finally { _mcQ--; } } else choreUndo(x.slot,kid,_todayDay,x.i); return !mcItems(kid,x.slot).some(function(y){ return y.k===x.k&&y.done; }); }
-// One job that isn't done. how: "no" (✗ Not done) | "told" (they said so first).
-function mcMiss(kid,key,how,slot){ slot=_mcS(slot); if(!_spActOk()||(how!=="no"&&how!=="told")) return false; const x=mcItems(kid,slot).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by||!mcActive(kid,slot)) return false;
-  const D=_mcRec(kid,slot), by=_spBy()||"mom"; _mcSnap(kid,slot,how,D); D.u.k=key; D.r=D.r||{}; const o=D.r[key], worst=(o&&(o.was||o.r))==="no"||how==="no"?"no":"told";
+// One job that isn't done. how: "no" (✗ Not done) | "told" (they said so first) | "mis" (it was a mistake, her words 2026-12-28: "it doesn't
+// make it look like they have a bad thing. It just makes it show back up on their list": off the parent's list, nothing taken, the day still honest).
+function mcMiss(kid,key,how,slot){ slot=_mcS(slot); if(!_spActOk()||["no","told","mis"].indexOf(how)<0) return false; const x=mcItems(kid,slot).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by||!mcActive(kid,slot)) return false;
+  const D=_mcRec(kid,slot), by=_spBy()||"mom"; _mcSnap(kid,slot,how,D); D.u.k=key; D.r=D.r||{}; const o=D.r[key], was=o&&(o.was||o.r), worst=was==="no"||how==="no"?"no":was==="told"||how==="told"?"told":"mis";
   if(!_mcUn(kid,x)) return false;   // the list would not take it back: nothing is recorded
-  D.r[key]={r:how,at:Date.now(),by:by}; if(worst!==how) D.r[key].was=worst; if(how==="told"&&D.fin&&D.fin.from) _mcPutNow(kid,slot,D.fin.from.step,D.fin.from.run); delete D.fin;   // OK'd, then one turned up: this day isn't counted
+  D.r[key]={r:how,at:Date.now(),by:by}; if(worst!==how) D.r[key].was=worst; if(how!=="no"&&D.fin&&D.fin.from) _mcPutNow(kid,slot,D.fin.from.step,D.fin.from.run); delete D.fin;   // OK'd, then one turned up: this day isn't counted
   if(how==="no") _mcCost(kid,slot,D,x.label);
   _mcPutDay(kid,slot,D); _cuRe(); return true; }
 // ✓ Done on one job. The last one answered is the list's ✓ All done; until then it is only marked, and the stars still wait for the list.
@@ -23520,8 +23521,8 @@ function mcJobOk(kid,key,slot){ slot=_mcS(slot); if(!_spActOk()) return false; c
   const D=_mcRec(kid,slot), o=(D.r||{})[key]; _mcSnap(kid,slot,"one",D); D.r=D.r||{}; D.r[key]={r:"ok",at:Date.now(),by:_spBy()||"mom"}; if(o&&(o.was||o.r!=="ok")) D.r[key].was=o.was||o.r; _mcPutDay(kid,slot,D); _cuRe(); return true; }
 // After a ✗ Not done: the child had said so first → the thing, the step and the extra stars come back; the job stays on the list.
 function mcTold(kid,slot){ slot=_mcS(slot); const D=mcDay(kid,slot), u=D&&D.u; if(!u||u.act!=="no"||!u.k||!_spActOk()) return false; const k=u.k; return mcUndo(kid,slot)&&mcMiss(kid,k,"told",slot); }
-// Jobs sent back as "told me" that were done after all: every one ticked again as the child's own, in one tap.
-function _mcToldBack(S){ const R=(S.D&&S.D.r)||{}; return S.back.filter(function(x){ return R[x.k].r==="told"&&R[x.k].was!=="no"; }); }
+// Jobs sent back as "told me" or a mistake that were done after all: every one ticked again as the child's own, in one tap.
+function _mcToldBack(S){ const R=(S.D&&S.D.r)||{}; return S.back.filter(function(x){ return (R[x.k].r==="told"||R[x.k].r==="mis")&&R[x.k].was!=="no"; }); }
 function mcPutBack(kid,slot){ slot=_mcS(slot); if(!_spActOk()) return false; const S=mcState(kid,slot), L=S.on?_mcToldBack(S):[]; if(!L.length) return false; const D=_mcRec(kid,slot); L.forEach(function(x){ delete D.r[x.k]; }); delete D.u; _mcPutDay(kid,slot,D);
   _mcRedo=true; try{ L.forEach(function(x){ if(x.kind==="am") _mcPin(function(){ amToggle(kid,x.id); }); else choreRedo(slot,kid,_todayDay,x.i); }); } finally { _mcRedo=false; } _cuRe(); return true; }
 function mcGiveBack(kid){ if(!_spActOk()) return false; const L=mcGone(kid); if(!L.length) return false; if(L.some(function(x){ return x.D.tech; })) _mcTechBack(kid);
@@ -23729,17 +23730,23 @@ function kalRowHTML(r,slot,kid,d){ const ref=_kalRef(r,slot); if(!ref||!kalOk()|
   return _kalOkBtn(kid,slot,d,ref,"boardStatPop('"+kid+"','"+slot+"','"+d+"')")+'<button onclick="event.stopPropagation();kalAskRow(\''+kid+'\',\''+slot+'\',\''+d+'\',\''+ref+'\')" title="Asks: wasn’t it done, or was it a mistake?" style="padding:2px 8px;border-radius:7px;border:1.5px solid #d1d5db;background:#fff;color:#6b7280;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">✗ Not done</button>'; }
 // ✗ NOT DONE asks one question, wherever it is tapped (her words 2026-12-27: "When the not done button is checked, I think that needs to cue a
 // question if it needs to then have list checks started, or was it a mistake?"): ✗ Wasn't done, start checks (only where that list has none) ·
-// ✗ Wasn't done · It was a mistake (the tick stays, nothing changes). The same answers as the 📒 Ledger's (lgSbAskHTML), drawn on the checks' own
+// ✗ Wasn't done · It was a mistake · Never mind (the tick stays, nothing changes). It was a mistake un-ticks the job with nothing counted against
+// the child, so both answers take it off the parent's list (her report 2026-12-28: it used to leave the tick, "it just disappears"). The same answers as the 📒 Ledger's (lgSbAskHTML), drawn on the checks' own
 // bar. In a check box it is mcMiss; in a Kids today pop-up it is the ledger's 🚩 Wasn't done (lgSendBack), with one ↩ Undo for all of it.
 function kalAsk(kid,key,slot){ slot=slot||"morning"; const x=_spActOk()&&mcItems(kid,slot).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by) return false; _mcBarSet({kid:kid,slot:slot,label:x.label,iso:_spIso(),src:"box",k:key},"q"); return true; }
 function kalAskRow(kid,slot,d,ref){ if(!kalOk()) return false; const am=ref.charAt(0)==="a", it=am&&amCarry[kid]&&amCarry[kid][ref.slice(2)], q=_kalPin(d,function(){ return am?it&&it.done:hdSlRec(slot,kid,d,+ref.split(":")[2]); }), st=!am&&_kalPin(d,function(){ return (rtStepsFor(slot,kid,false,d)||[])[+ref.split(":")[2]]; });
   if(!q||(!am&&!q.done)) return false; _mcBarSet({kid:kid,slot:slot,label:(am?it.label:st&&st.label)||"That job",iso:amIso(d),src:"pop",d:d,ref:ref,pts:q.pts||0,by:q.by||""},"q"); return true; }
-// how: 1 wasn't done, start checks · 0 wasn't done · -1 just un-tick (a parent's own tick)
-function kalAns(how){ const b=mcBar; if(!b||b.st!=="q") return false; const a=b.a; if(a.src==="box"){ _mcBarSet(null); return mcMiss(a.kid,a.k,"no",a.slot); }
-  if(how<0){ _mcBarSet(null); mcQuiet(1); try{ if(a.ref.charAt(0)==="a") amMomTick(a.kid,a.ref.slice(2),a.d); else mdKidTick(a.slot,a.kid,a.d,+a.ref.split(":")[2]); } finally { mcQuiet(0); } _kalPop(a); return true; }
+// how: 1 wasn't done, start checks · 0 wasn't done · -1 it was a mistake: just un-tick it
+function kalAns(how){ const b=mcBar; if(!b||b.st!=="q") return false; const a=b.a; if(how<0) return kalMistake(a); if(a.src==="box"){ _mcBarSet(null); return mcMiss(a.kid,a.k,"no",a.slot); }
   _kalHouse(function(){ if(typeof lgSendBack!=="function") return; const F=!mcKidOn(a.kid,a.slot)&&how===1, r=kalWas(a.kid,a.slot,a.d,a.label,how===1,function(){ return lgSendBack(a.kid,activeWk(),a.d,a.ref,"w"); });
     if(!r){ _mcBarSet(null); kalBack(a.kid,a.d,a.ref); return; }   // already marked, or no longer ticked: the ledger shows how it stands
     const c=mcBar&&mcBar.st==="did"; _mcBarSet(a,c?"did":"sent",F); _kalPop(a); }); return true; }
+// On a checked list the check keeps it (mcMiss "mis"), so the job is looked at again once it is ticked again; anywhere else it is a plain un-tick.
+function kalMistake(a){ const am=a.src==="pop"&&a.ref.charAt(0)==="a", on=function(){ const r=_kalPin(a.d,function(){ return am?((amCarry[a.kid]||{})[a.ref.slice(2)]||{}).done:hdSlRec(a.slot,a.kid,a.d,+a.ref.split(":")[2]); }); return !!r&&(am||!!r.done); }; let ok=false; _mcBarSet(null);
+  if(a.src==="box") ok=mcMiss(a.kid,a.k,"mis",a.slot);
+  else { const x=_kalItem(a.kid,a.slot,a.d,a.ref); ok=!!x&&mcMiss(a.kid,x.k,"mis",a.slot);
+    if(!ok&&on()){ mcQuiet(1); try{ if(am) amMomTick(a.kid,a.ref.slice(2),a.d); else mdKidTick(a.slot,a.kid,a.d,+a.ref.split(":")[2]); } finally { mcQuiet(0); } ok=!on(); } _kalPop(a); }
+  if(ok&&typeof gwShowToast==="function") gwShowToast("“"+a.label+"” is back on "+mcNm(a.kid)+"’s "+mcLbl(a.slot,1)+" list. Nothing counts against "+mcNm(a.kid)+"."); return ok; }
 function _kalHouse(f){ haLazyLoad("house").then(f,function(){}); }   // the ledger's own file, the first time only
 function _kalPop(a){ if(document.getElementById("board-stat-pop")) boardStatPop(a.kid,a.slot,a.d); }
 // One answer, one save: with checks started first the job counts on them; without, the offer that follows a mark stays shut for this job.
@@ -23750,8 +23757,8 @@ function kalUndoPop(){ const b=mcBar; if(!b||b.a.src!=="pop"||b.st==="q"||!kalOk
 function kalChecks(kid,slot){ const n=mcNum("up1"), P=mcParents(); return P+" look"+(P.indexOf(" or ")>0?"":"s")+" at every job on it until "+n+" honest "+_mcDays(slot,n)+" in a row."; }
 function kalQHTML(b){ const a=b.a, nm=esc(mcNm(a.kid)), on=mcKidOn(a.kid,a.slot), lst=nm+"’s "+mcLbl(a.slot,1)+" list", tk=mcTakes(a.kid), nx=a.slot==="evening", N=a.src==="pop"?flagN(a.kid):mcFine(a.kid);
   if(b.st==="sent") return {t:"“"+esc(a.label)+"” is back on "+lst+".",B:_mcBtn("kalUndoPop()","↩ Undo","told")+_mcBtn("mcBarNo()","OK","go")};
-  return {t:"<b>“"+esc(a.label)+"” wasn’t done?</b> It goes back on "+lst+(a.pts?", and its "+a.pts+" ⭐ come off":"")+(N?", with "+N+" ⭐ more taken":"")+(on&&tk?". No "+esc(tk)+(nx?" tomorrow":" today"):"")+"."+(on?"":" With checks, "+kalChecks(a.kid,a.slot)),
-    B:(on?"":_mcBtn("kalAns(1)","✗ Wasn’t done, start checks","no"))+_mcBtn("kalAns(0)","✗ Wasn’t done","no")+(a.by?_mcBtn("kalAns(-1)","Just un-tick it","told"):"")+_mcBtn("mcBarNo()","It was a mistake","told")}; }
+  return {t:"<b>“"+esc(a.label)+"” wasn’t done?</b> It goes back on "+lst+(a.pts?", and its "+a.pts+" ⭐ come off":"")+(N?", with "+N+" ⭐ more taken":"")+(on&&tk?". No "+esc(tk)+(nx?" tomorrow":" today"):"")+"."+(on?"":" With checks, "+kalChecks(a.kid,a.slot))+" If it was a mistake, it just goes back on the list and nothing counts against "+nm+".",
+    B:(on?"":_mcBtn("kalAns(1)","✗ Wasn’t done, start checks","no"))+_mcBtn("kalAns(0)","✗ Wasn’t done","no")+_mcBtn("kalAns(-1)","It was a mistake","told")+_mcBtn("mcBarNo()","Never mind","q")}; }
 // The 📒 Ledger on a child and day (ref: its question open on that job)
 function kalBack(kid,d,ref){ if(!kalOk()) return; _kalHouse(function(){ if(typeof lgAskAt!=="function") return; boardStatPopClose(); lgAskAt(kid,d,ref||""); }); }
 // 📒 Ledger: ✓ Done on an open row, who ticked a done one
