@@ -3631,6 +3631,23 @@ takes SCI78 out first, so the older science tests still hold the unit as it was.
 - For the setup survey: `plcGradeFor` (it may set this: function(kid, subject row) → the grade Mom planned for that subject, so
   the check starts there) and `plcFoundGrade(kid, row)` (the grade the checks found for a subject row). Each check has `row`.
 
+## PLACE78
+
+- 🧭 The placement checks reach inside the 7th and 8th grade stages (Adrienne 2026-12-28: "placement that can start a stronger
+  child further along" … "Yes, fix those three"). Block in index.html right after PLACECHECK; prefix `p78` / `P78_`.
+- `P78_MORE` = 38 more rungs on five lines, added to `PLC_CHECKS` at load: math/algebra (before algebra 11–17), spelling/dictate
+  (17–24), grammar/grammar (upper grammar 12–17), life/shapes (11–20), life/measure (22–29). Each line's `ends` moves to the
+  unit's last stage, so "knows every step" means the unit is not started. `P78_OLD` keeps each line's old length and old `ends`.
+- A result saved before the block says "top" with no mark: `plcAt` reads it as the first new rung (the stage it started
+  before), and Shapes (whose line named no `ends`) stays "knows it". A result saved from now on carries `x78:1` in the same
+  record (the wrap of `plcWrite` adds it; still one targeted set).
+- 7th and 8th graders only: "knows every step" of a line that stops early (Money) never starts below the grade's own stage
+  (`p78GradeStage`). Seen and left alone: the same drop to Money stage 8 happens to a 5th or 6th grader who knows coins.
+- A parent's-choice stage is never a placement (`p78Open`, by the stage's name or mark; `plcNextStage` skips one).
+- A NEW 7th–8th STAGE on one of the five units: add a rung to `P78_MORE` and move `last`; test_place78.js fails when a line
+  does not ask through the unit's last stage or jumps more than one stage.
+- Tests: test_place78.js; fixture test_fixtures/place78_out.js (place_check_out.js and la_upper78_out.js take it out first).
+
 ## LAFIRST
 
 (New block, 2026-12-23.) Andrew 2026-12-23, "go on all", to the 1st–2nd grade list ("Extend … Language Arts (young grammar)");
