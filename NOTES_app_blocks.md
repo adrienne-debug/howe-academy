@@ -2562,8 +2562,11 @@ Test `test_read78.js`; fixture `test_fixtures/read78_out.js` (`out` for index.ht
 - **Texts**: nine own texts (`R78_TEXTS`), 150 to 180 words (the poem sixteen lines): two stories, a play scene, a poem, an
   argument, two letters that disagree, a speech and a letter with weak reasoning, one scene as novel and as film notes. Each
   text belongs to ONE skill (`sk`), and every word on it that has a question in `R78_ASK` is a card. No quote marks or
-  apostrophes in a text (card names hold the titles). The Seattle and Virginia school-start studies and the England phone
-  study are real and were written from memory; her read of the texts is still owed.
+  apostrophes in a text (card names hold the titles). Three real studies are mentioned, looked up 2026-12-28:
+  Seattle high schools' later start (Dunster and others, Science Advances 2018: about 34 minutes more sleep, grades in a
+  science class up), Fairfax County, Virginia (Journal of Clinical Sleep Medicine 2020: lower crash rate among 16 to 18
+  year old drivers after the later start), and phone bans in English schools (Beland and Murphy, LSE 2015: test scores up,
+  most for low-achieving students). The texts say no more than that. Her read of the texts is still owed.
 - **Record**: `starterVer` 4 → 5; a family's copy gets the stages by ＋ Add the new stages (169 record writes, no kid write).
 - **Drill card**: `stwText` and `stwVis` are wrapped once more; these texts draw at 14.5px in a 600px card.
 - **Notebook** (`NB_READ78`, right after `NB_READ56_END`): wraps `swWeek`, `swBody`, `swKey`. One card of Stages 23–28 and
