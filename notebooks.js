@@ -28131,6 +28131,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     else if (kind === "word") { L = box(T, ask, lines, 6, 1); R = box(y ? "Draw it" : "Sketch it", "", draw, 4); }
     else if (kind === "read") { L = box(T, ask, y ? draw : lines, 5, 1); R = box(y ? "My new word" : "Words to look up", "", lines, 4); }
     else if (kind === "week") { L = box(y ? "I can’t wait for" : "Remember this week", "", y ? draw : lines, 5); R = box(y ? "I will help with" : "Do these first", "", lines, 5, 1); }
+    else if (kind === "break") { L = box("Doodle", "", draw, 5); R = box(T, ["Make a puzzle like one of these. See if someone can solve it.", "Write a riddle about " + a + ". Try it on someone.", "Time yourself on one of these. Then try to beat it."][(d.n || 0) % 3], lines, 5, 1); }
     else if (kind === "back") { L = box(y ? "Draw it" : "Sketch the best part", "", draw, 5); R = box(T, y ? "Tell someone about your week." : "Read one page from this week to someone. What did they say?", lines, 5, 1); }
     else { L = box(y ? "Draw it" : "Sketch or map it", "", draw, 5); R = box(T, ask, lines, 5, 1); }
     return '<div class="trm" style="flex:1 1 0;min-height:0;container-type:size;container-name:trm;' + (foot ? "" : "margin-bottom:24px;") + '"><div class="trm1" style="height:100%;display:flex;gap:12px;">' + L + R + '</div></div>';
@@ -28149,7 +28150,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       if (kids.length === 1 && /^<div/.test(kids[0]) && flex(trlOpen(kids[0])) && /flex-direction:\s*column/.test(trlOpen(kids[0]))) { at = at + open.length + inner.indexOf(kids[0]); end = at + kids[0].length; } else break;
     }
     if (kids.length < 2 && !/margin-bottom/.test(inner)) return body;
+    if (d.grade >= 5 && /^\W*(Big Numbers|Factors)/.test(title)) {   // a few short questions spread over a whole page: they stand together, and the space becomes room to work
+      kids = kids.map(function (x) { var o = trlOpen(x), q = o.replace(/flex:\s*1 1 auto;(?:min-height:0;)?/, "flex-shrink:0;"); return q + x.slice(o.length).replace(/flex:\s*1 1 auto;/g, "").replace(/(?:align|justify)-content:\s*space-(?:evenly|around);/g, "").replace(/row-gap:14px/g, "row-gap:18px"); }); inner = kids.join("\n") + '\n<div style="flex-shrink:0;height:10px;"></div>\n';
+    }
     var grow = kids.filter(function (x) { return flex(trlOpen(x)); }), room = trlRoom(d, kind, title, foot), s;
+    if (d.look !== "little" && /brain break/i.test(title) && grow.length === 1 && /^\W*doodle$/.test(trlText(grow[0]))) return body.slice(0, at) + open + inner.replace(grow[0], trlRoom(d, "break", title, foot)) + body.slice(end - 6);
     if (kind === "week") {   // the days end where their jobs end, and the room comes before the goal
       if (grow.length !== 1) return body; var g = grow[0], a = inner.indexOf(g); if (g.length < 400) return body;
       s = inner.slice(0, a) + g.replace(/flex:1;min-height:0;/, "flex-shrink:0;").replace(/background:#[0-9a-f]{6};color:#fff;padding:6px 9px;/g, "background:" + d.p[3] + ";color:" + d.p[0] + ";padding:6px 9px;").replace(/opacity:0\.6/g, "opacity:.85").replace(/font-size:(?:10|11\.5)px;color/g, "font-size:" + (d.grade < 3 ? 14 : 13) + "px;color") + "\n" + room + inner.slice(a + g.length);
@@ -28167,7 +28172,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     NB_THEMES[key] = Object.assign({}, was, { theme: function (c, L) {
       var T = Object.assign({}, was.theme(c, L)), F = d.fav; T.css = String(T.css || JU_CSS) + css; T.emoji = F.emoji; T.moodEmoji = F.emoji; T.countEmoji = F.emoji; T.coverRow = F.row.join(" "); T.badgeDefault = F.emoji + " " + d.names.start; T.coverBadge = F.emoji + " " + d.names.title; T.hello = "Hi, " + d.name + "! " + F.emoji;
       T.badges = {}; T.pathHtml = function (i, a) { return lk2Path("Go to " + F.place + "!", F.emoji, F.row[1], i, p[5], p[3]); }; if (T.P) T.P = Object.assign({}, T.P, { emoji: F.emoji, abcTitle: F.emoji + " Sing your ABCs!" }); return T; } });
-    try { PKS_LOOK = units ? key : PKS_LOOK; return trlGen0(kid, Object.assign({}, ctx, units ? {} : { theme: undefined, notebookTheme: key })); } finally { NB_THEMES[key] = was; PKS_LOOK = keep0; }
+    try { PKS_LOOK = units ? key : PKS_LOOK; return trlGen0(kid, Object.assign({}, ctx, { _trlIn: 1 }, units ? {} : { theme: undefined, notebookTheme: key })); } finally { NB_THEMES[key] = was; PKS_LOOK = keep0; }
   }
   function trlPkPage(label, pg, d) {
     var open = trlOpen(pg), parts = trlSplit(trlInner(pg)), at = -1, body; parts.forEach(function (x, i) { if (at < 0 && /^<div class="body/.test(x)) at = i; }); if (at < 0) return pg;
@@ -28307,7 +28312,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   function trlDeep(look, ds) { return look !== "teen" || ds === "app" || ds === "blueprint"; }
   // the design this child's notebook wears, or null: only a ready-made notebook, only when it was asked for
   function trlDesign(kid, ctx) {
-    var a = ctx && ctx.nbDesign; if (!a || !(a.design === "trail" || Object.prototype.hasOwnProperty.call(TRL_SKIN, a.design)) || !trlFavLook(a.fav, "little")) return null;
+    var a = ctx && !ctx._trlIn && ctx.nbDesign; if (!a || !(a.design === "trail" || Object.prototype.hasOwnProperty.call(TRL_SKIN, a.design)) || !trlFavLook(a.fav, "little")) return null;
     var g = nbGen(kid, ctx), sp = pkSpec(kid, ctx), band = !sp && g && g.lib, name = String(ctx.nbKidName || ctx.kidName || kid).trim();
     if (!sp && !TRL_BAND_GRADE[band]) return null; if (sp && g && !(typeof nbReadyMade === "function" && nbReadyMade(kid, ctx))) return null;   // a child's own notebook keeps its own pages
     var base = sp ? 0 : TRL_BAND_GRADE[band], gr = parseInt(String(ctx.nbGrade || ctx.grade || ""), 10); if (!sp) gr = gr === base + 1 ? gr : base;
@@ -28388,6 +28393,9 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       Object.keys(by).map(function (k) { return '<div style="font-size:14px;line-height:1.5;padding:7px 0;border-top:1px solid #cbd5e1;"><div style="font-weight:700;color:' + d.p[1] + ';">' + trlEsc(k) + '</div>' + by[k].join("<br>") + '</div>'; }).join("") + '</div></div>\n';
     var i = html.lastIndexOf("</body>"); return i < 0 ? html + box : html.slice(0, i) + box + html.slice(i);
   }
+  // 📄 Pages a day: a day in a design takes the front and the back of its sheet, so the back is one of the day's pages and one weekly page fewer
+  // comes with it. The number Mom picked stays the number of pages, and no notebook gets thicker by putting a design on. _trlIn: the notebook under the design is built plain, also the quiet build Pages a day makes to count it.
+  function trlTurns(ctx) { var t = ctx && ctx.pageTurns, n = t && t.on === true ? parseInt(t.perDay, 10) : 0; return n > 2 ? { pageTurns: Object.assign({}, t, { perDay: n - 1 }) } : {}; }
   var trlGen0 = (typeof generate === "function") ? generate : null;
   if (trlGen0) generate = function (kid, ctx) {
     var d = null; try { d = trlDesign(kid, ctx); } catch (e) { d = null; }
@@ -28396,7 +28404,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (d.pk) out = trlPkBuild(kid, ctx, d);
     else {   // the week's other pages: the favorite's colors and pictures, as a look that is there only while this notebook is built
       var look = { key: "lb-trail-now", label: d.fav.label, row: d.fav.row, bands: NLK_ALL, pal: trlPal(d.p) }; NLK_LOOKS.push(look);
-      try { out = trlGen0(kid, Object.assign({}, ctx, { theme: undefined, notebookTheme: look.key })); } finally { NLK_LOOKS.splice(NLK_LOOKS.indexOf(look), 1); }
+      try { out = trlGen0(kid, Object.assign({}, ctx, { theme: undefined, notebookTheme: look.key, _trlIn: 1 }, trlTurns(ctx))); } finally { NLK_LOOKS.splice(NLK_LOOKS.indexOf(look), 1); }
     }
     if (!out || typeof out.student !== "string") return out;
     try { var s = trlProng(trlDoc(out.student, d, ctx)); return Object.assign({}, out, { student: s, parent: trlKey(out.parent, d) }); } catch (e) { return out; }   // a page this cannot read prints as the notebook made it
