@@ -45891,12 +45891,8 @@ function famKidIn(kid,ds,startMin,hasSchool){
   if(hasSchool&&!hasSchool(kid)) return false;
   try{ if(ds&&typeof smapIsKidOff==="function"&&smapIsKidOff(kid,ds)) return false; }catch(e){}
   try{ if(ds&&typeof coopTimedEndMin==="function"&&(coopTimedEndMin(kid,ds)||0)>startMin) return false; }catch(e){}
-<<<<<<< HEAD
   if(ds&&typeof coopLateWins==="function"&&coopLateWins(kid,ds).some(function(w){ return startMin>=w[0]&&startMin<w[1]; })) return false;   // 🏫 COOPLATE: out just then
-  if(ds&&typeof momAwayKid==="function"&&momAwayKid(kid,ds).some(function(w){ return startMin>=w[0]&&w[1]-startMin>60; })) return false;   // 👩 MOMAWAY: away for over an hour from the start, so the others don't wait (a shorter wait moves the block)
-=======
   if(ds&&typeof momAwayOut==="function"&&momAwayOut(kid,ds,startMin)) return false;   // 👩 MOMAWAY: away then, so the others don't wait
->>>>>>> claude/afternoon-sitter
   return true;
 }
 // Who does this subject: its own kids (only block members count), else everyone in the block.
