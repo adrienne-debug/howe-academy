@@ -96,4 +96,6 @@ console.log("5. The kids' lists");
   c.get("llKidRowHook('ben',{line:'ben',load:'N1',laundry:'lineFold'},false)"); ok("un-✓ brings it back", c.get("laundryData.N1.stage")==="basket"); }
 console.log("6. A break with laundry paused");
 { const c=base({plan:null,cal:{holidays:{h:{name:"Away",start:DAY,end:DAY,pause:"all",laundry:"off"}}}}); ok("only what went in today is listed", c.rows("mom","afternoon").join()==="Dog stuff,Towels", c.rows("mom","afternoon")); }
+console.log("7. house.js, the plan's own page");
+{ const H=fs.readFileSync(path.join(__dirname,"house.js"),"utf8"); ok("it hands the engine the laundry minutes, shows them, and lists the kids' rows", /laundry:\(typeof hpLaundry==="function"&&hpLaundry\(\)\)/.test(H)&&/Folding laundry: '\+fm\+' min of that limit/.test(H)&&/ftKidRows\(kid,D\.iso,slot/.test(H)); }
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
