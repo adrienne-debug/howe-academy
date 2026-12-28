@@ -7084,6 +7084,166 @@
         : bfnBody(w, [T.GD, T.GL])) + '</div>\n</div>';
   }
   // NB_BEFOREALG_END
+  // NB_ALGSTEPS_START — 🧩 the weekly "Before algebra" page goes on through 7th and 8th grade (Adrienne 2026-12-28, on the
+  // 7th–8th readiness check: the same steps as 3rd–4th and 5th–6th, lower-level gaps included, "let's get that rolling" — the
+  // build list's piece 2; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and
+  // the notebook should not run ahead of the drill). The stages are index.html ALGSTEPS: the "Algebra Steps" flip deck, stages
+  // 11–17 of the Before Algebra Path. The same page (bfnWeek, its tag still "Before algebra") gets fourteen more kinds of box,
+  // each printed only when the child has a card of that kind (alnKind reads the kind off the card's own words), with new
+  // numbers each week:
+  //   stage 11 — sqn (write squares, circle the square numbers) · sqr (square roots) · sqb (between two whole numbers)
+  //   stage 12 — like2 (like terms and multiplying out with negatives)
+  //   stage 13 — eq2 (two-step equations; its second page asks for a check)
+  //   stage 14 — ineq2 (solve, then draw it on a bare number line)
+  //   stage 15 — exm (multiplying powers) · exd (dividing powers) · exw (a power of a power)
+  //   stage 16 — sci (big numbers into scientific notation) · scib (back to a plain number) · scis (small numbers)
+  //   stage 17 — irr (rational or irrational) · near (the whole number a root is closest to)
+  // It does this by adding to NB_BEFOREALG's own lists (BFN_KINDS, BFN_ONE, BFN_DECKS) and standing in front of bfnKind and
+  // bfnBox for its own deck and kinds only, so a child with none of these cards gets the page, box for box, as before, and
+  // every notebook that prints the page (the 📚 library ones, Lincoln's) gets the new boxes with no line of its own. Paper
+  // keeps to what a child can check alone: equations with whole-number answers above zero, inequalities that do not flip.
+  // The drawings are index.html ALGSTEPS's, kept the same by test_algebra_steps.js. Writes nothing.
+  // More: NOTES_app_blocks.md § ALGSTEPS.
+  // ALSDRAW_START — the pictures (the same text in index.html ALGSTEPS and notebooks.js NB_ALGSTEPS; test_algebra_steps.js holds the two together)
+  var ALS_INK = "#1e293b", ALS_BLUE = "#2563eb";
+  // a number line from lo to hi, about w wide. at = where the circle sits (null: a bare line for the child to draw on),
+  // closed = a filled circle (the number counts), dir = 1 the ray goes right, -1 left. Only the numbers under the line are written.
+  function alsLineSvg(lo, hi, at, closed, dir, w) {
+    var n = hi - lo, c = 30, m = 26, W = n * c + m * 2, H = 62, y = 26, s = "", i, v, X = function (x) { return m + (x - lo) * c; };
+    s += '<line x1="8" y1="' + y + '" x2="' + (W - 8) + '" y2="' + y + '" stroke="' + ALS_INK + '" stroke-width="2.4"/>' +
+      '<path d="M8 ' + y + ' l9 -6 v12 z M' + (W - 8) + ' ' + y + ' l-9 -6 v12 z" fill="' + ALS_INK + '"/>';
+    for (i = 0; i <= n; i++) { v = lo + i;
+      s += '<line x1="' + X(v) + '" y1="' + (y - 7) + '" x2="' + X(v) + '" y2="' + (y + 7) + '" stroke="' + ALS_INK + '" stroke-width="' + (v === 0 ? 2.6 : 1.6) + '"/>' +
+        '<text x="' + X(v) + '" y="' + (y + 25) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="13" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>'; }
+    if (at != null) { var end = dir > 0 ? W - 12 : 12;
+      s += '<line x1="' + X(at) + '" y1="' + y + '" x2="' + end + '" y2="' + y + '" stroke="' + ALS_BLUE + '" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M' + (end + (dir > 0 ? 7 : -7)) + ' ' + y + ' l' + (dir > 0 ? -13 : 13) + ' -9 v18 z" fill="' + ALS_BLUE + '"/>' +
+        '<circle cx="' + X(at) + '" cy="' + y + '" r="7.5" fill="' + (closed ? ALS_BLUE : "#fff") + '" stroke="' + ALS_BLUE + '" stroke-width="3.2"/>'; }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(w) + '" height="' + Math.round(w * H / W) + '" style="max-width:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // a square of dots, n rows of n, about w wide
+  function alsDotsSvg(n, w) {
+    var c = 26, m = 14, S = (n - 1) * c + m * 2, s = "", i, j;
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) s += '<circle cx="' + (m + j * c) + '" cy="' + (m + i * c) + '" r="8" fill="#f59e0b" stroke="' + ALS_INK + '" stroke-width="1.6"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + Math.round(w) + '" height="' + Math.round(w) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // one picture from its spec, in a space about w wide: ["nline", lo, hi, at, closed, dir] · ["dots", n]
+  function alsDraw(p, w) {
+    var k = p && p[0];
+    if (k === "nline") return alsLineSvg(p[1], p[2], p[3], p[4], p[5], Math.min(w, 460));
+    if (k === "dots") return alsDotsSvg(p[1], Math.min(w, 40 + p[1] * 34));
+    return "";
+  }
+  // ALSDRAW_END
+  var ALN_DECK = "Algebra Steps", ALN_RT = "\u221a";
+  var ALN_KINDS = ["sqn", "sqr", "sqb", "like2", "eq2", "ineq2", "exm", "exd", "exw", "sci", "scib", "scis", "irr", "near"];
+  // the kind of box a card of the Algebra Steps deck asks for ("" = none: a rule in words, a story)
+  function alnKind(prompt) {
+    var p = String(prompt == null ? "" : prompt);
+    if (/^Is \d+ a square number\?$/.test(p) || /^How many dots are in a square /.test(p)) return "sqn";
+    if (/^Which two whole numbers is \u221a\d+ between\?$/.test(p)) return "sqb";
+    if (/^What does \u221a\d+ ask\?$/.test(p) || /^A square has an area of /.test(p) || /^[\d\s+\u2212\u00d7\u00f7()\u00b2\u221a]*\u221a[\d\s+\u2212\u00d7\u00f7()\u00b2\u221a]*$/.test(p)) return "sqr";
+    if (/^Simplify /.test(p) || /^Multiply it out: /.test(p)) return "like2";
+    if (/^Solve [^>\u2265\u2264]+=/.test(p)) return "eq2";
+    if (/^Solve .+ [>\u2265\u2264] /.test(p)) return "ineq2";
+    if (/^Write .+ as one power$/.test(p)) return p.indexOf("(") >= 0 ? "exw" : p.indexOf("\u00f7") >= 0 ? "exd" : "exm";
+    if (/^Write 0\u2024\d+ in scientific notation$/.test(p) || /^Write .+10\u207b.+ as a plain number$/.test(p)) return "scis";
+    if (/^Write .+ in scientific notation$/.test(p)) return "sci";
+    if (/^Write .+ as a plain number$/.test(p)) return "scib";
+    if (/ rational or irrational\?$/.test(p)) return "irr";
+    if (/^Which whole number is \u221a\d+ closest to\?$/.test(p)) return "near";
+    return "";
+  }
+  // a times the letter plus b, as a child writes it: (−3, 16, "x") → "−3x + 16"
+  function alnLin(a, b, L) {
+    var s = ""; if (a) s = (a < 0 ? BFN_M : "") + (Math.abs(a) === 1 ? "" : Math.abs(a)) + L;
+    if (b || !a) s += s ? (b < 0 ? " " + BFN_M + " " : " + ") + Math.abs(b) : (b < 0 ? BFN_M : "") + Math.abs(b);
+    return s;
+  }
+  function alnSup(n) { return (n < 0 ? "\u207b" : "") + String(Math.abs(n)).split("").map(function (d) { return "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079".charAt(Number(d)); }).join(""); }
+  // a number's digits with the decimal point moved e places, nothing rounded: ("4.5", 3) → "4,500" · ("5.6", −2) → "0.056"
+  function alnPlain(m, e) {
+    var q = String(m).split("."), i = q[0], f = q[1] || "", z = function (n) { return n > 0 ? Array(n + 1).join("0") : ""; };
+    if (e >= 0) { f += z(e - f.length); i += f.slice(0, e); f = f.slice(e); } else { i = z(1 - e - i.length) + i; f = i.slice(e) + f; i = i.slice(0, e); }
+    f = f.replace(/0+$/, ""); return Number(i).toLocaleString("en-US") + (f ? "." + f : "");
+  }
+  // one box of the page for an Algebra Steps kind: the same shape bfnBox gives back
+  function alnBox(kind, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, c, e, k, t, x, n, m, pool, sg, from = "🧩 From my Algebra Steps drill — ";
+    var R = function (j, lo, hi) { return bfnInt(seed + j * 53, lo, hi); };
+    var line = function (expr, w) { return '<div>' + bfnBig(expr + " =") + ' ' + BFN_BLANK(w || 60) + '</div>'; };
+    var P = function (base, ex) { return base + alnSup(ex); };
+    var offSq = function (j) { var r = R(j, 2, 11); return r * r + R(j + 23, 1, 2 * r); };   // a number that is not a square number, between r² and (r + 1)²
+    if (kind !== "eq2") v = "a";
+    if (kind === "sqn") {
+      label = "write each square number. Then circle every square number in the row.";
+      pool = bfnShuf(seed, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, 4);
+      pool.forEach(function (r) { cells.push(bfnCell(line(r + "\u00b2", 54), "23%")); ans.push(r + "\u00b2 = " + r * r); });
+      a = bfnShuf(seed + 7, [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144]).slice(0, 3); b = [offSq(1), offSq(2), offSq(3), offSq(4), offSq(5)].filter(function (q, j, all) { return all.indexOf(q) === j; });
+      t = bfnShuf(seed + 11, a.concat(b));
+      cells.push(bfnCell('<div style="display:flex;gap:26px;flex-wrap:wrap;justify-content:center;">' + t.map(function (q) { return bfnBig(q); }).join("") + '</div>', "100%"));
+      ans.push("circled: " + t.filter(function (q) { return a.indexOf(q) >= 0; }).join(", "));
+    } else if (kind === "sqr") {
+      label = "write each square root: what number times itself makes the number under the sign?";
+      bfnShuf(seed, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]).slice(0, 6).forEach(function (r) { cells.push(bfnCell(line(ALN_RT + r * r, 54), "31%")); ans.push(ALN_RT + r * r + " = " + r); });
+    } else if (kind === "sqb") {
+      label = "each square root is between two whole numbers. Write them. Think of the square numbers on each side.";
+      pool = [];
+      for (i = 0; pool.length < 4 && i < 12; i++) { n = offSq(i); if (pool.indexOf(n) < 0) pool.push(n); }
+      pool.forEach(function (q) { var r = Math.floor(Math.sqrt(q));
+        cells.push(bfnCell('<div>' + bfnBig(ALN_RT + q) + ' is between ' + BFN_BLANK(46) + ' and ' + BFN_BLANK(46) + '</div>', "47%")); ans.push(ALN_RT + q + ": " + r + " and " + (r + 1)); });
+    } else if (kind === "like2") {
+      label = "put the like terms together. Watch the signs: a minus in front of parentheses flips every sign inside.";
+      pool = bfnShuf(seed, [0, 1, 2, 3]);
+      for (i = 0; i < 4; i++) { a = R(i, 2, 9); b = R(i + 5, 2, 9); c = R(i + 11, 2, 6); k = pool[i];
+        t = k === 0 ? [a + "x " + BFN_M + " " + (a + b) + "x", alnLin(-b, 0, "x")] : k === 1 ? [BFN_M + a + "n + " + (a + b) + "n " + BFN_M + " " + c, alnLin(b, -c, "n")] :
+          k === 2 ? [BFN_M + a + "(y " + BFN_M + " " + b + ")", alnLin(-a, a * b, "y")] : [a + "(m + " + b + ") " + BFN_M + " " + (a + c) + "m", alnLin(-c, a * b, "m")];
+        cells.push(bfnCell(line(t[0], 120), "47%")); ans.push(t[0] + " = " + t[1]); }
+    } else if (kind === "eq2") {
+      label = v === "a" ? "solve each equation in two steps: undo the adding or subtracting first, then the multiplying or dividing." : "solve each equation. Then check: put your number back in and see that both sides match.";
+      pool = v === "a" ? bfnShuf(seed, [0, 1, 2, 3, 4, 0]) : bfnShuf(seed, [0, 2, 3]);
+      for (i = 0; i < pool.length; i++) { a = R(i, 2, 9); x = R(i + 5, 2, 12); k = pool[i]; b = R(i + 11, 1, k === 1 ? Math.min(12, a * x - 1) : 12); e = ["x", "n", "y", "a", "m", "k"][i];
+        t = k === 0 ? a + e + " + " + b + " = " + (a * x + b) : k === 1 ? a + e + " " + BFN_M + " " + b + " = " + (a * x - b) : k === 2 ? e + " " + BFN_D + " " + a + " + " + b + " = " + (x + b) :
+          k === 3 ? a + "(" + e + " + " + b + ") = " + a * (x + b) : b + " + " + a + e + " = " + (b + a * x);
+        cells.push(bfnCell('<div>' + bfnBig(t) + '</div><div>' + bfnBig(e + " =") + ' ' + BFN_BLANK(60) + '</div>' + (v === "a" ? "" : '<div>Check: ' + BFN_BLANK(170) + '</div>'), "31%")); ans.push(t + ": " + e + " = " + (k === 2 ? a * x : x)); }
+    } else if (kind === "ineq2") {
+      label = "solve each one. Then draw it on the number line: an open circle when the number does not count, a filled circle when it does, and an arrow the way the answers go.";
+      for (i = 0; i < 3; i++) { a = R(i, 2, 6); x = R(i + 5, 1, 9); b = R(i + 11, 1, 9); e = ["x", "n", "y"][i]; sg = [">", "\u2265", "\u2264"][(seed + i) % 3]; k = (seed + i * 2) % 3; c = sg === ">" ? "&gt;" : sg;
+        t = k === 0 ? a + e + " + " + b + " " + c + " " + (a * x + b) : k === 1 ? e + " " + BFN_M + " " + b + " " + c + " " + bfnNeg(x - b) : a + e + " " + c + " " + a * x;
+        cells.push(bfnCell('<div>' + bfnBig(t) + '</div><div>' + bfnBig(e) + ' ' + BFN_BLANK(80) + '</div>' + alsLineSvg(x - 4, x + 4, null, false, 0, 200), "31%"));
+        ans.push(t + ": " + e + " " + c + " " + x + " (" + (sg === ">" ? "open" : "filled") + " circle at " + x + ", arrow " + (sg === "\u2264" ? "left" : "right") + ")"); }
+    } else if (kind === "exm" || kind === "exd" || kind === "exw") {
+      label = "write each one as one power. " + (kind === "exm" ? "When you multiply powers of the same base, add the exponents." : kind === "exd" ? "When you divide powers of the same base, subtract the exponents." : "A power raised to a power: multiply the exponents.");
+      pool = bfnShuf(seed, [2, 3, 5, 7, 10, "x", "n", "a"]).slice(0, 4);
+      pool.forEach(function (base, j) { b = R(j, 2, 5); a = kind === "exd" ? b + R(j + 5, 1, 5) : R(j + 5, 2, 6);
+        t = kind === "exm" ? [P(base, a) + " " + BFN_X + " " + P(base, b), P(base, a + b)] : kind === "exd" ? [P(base, a) + " " + BFN_D + " " + P(base, b), P(base, a - b)] : ["(" + P(base, a) + ")" + alnSup(b), P(base, a * b)];
+        cells.push(bfnCell(line(t[0], 70), "47%")); ans.push(t[0] + " = " + t[1]); });
+    } else if (kind === "sci" || kind === "scib" || kind === "scis") {
+      label = kind === "sci" ? "write each number in scientific notation: a number from 1 up to 10, times a power of 10." : kind === "scib" ? "write each one as a plain number. The exponent tells how many places the decimal point moves to the right." :
+        "small numbers: a negative exponent moves the decimal point to the left. Write the first two in scientific notation and the last two as plain numbers.";
+      for (i = 0; i < 4; i++) { a = R(i, 1, 9); b = i % 2 ? R(i + 5, 1, 9) : 0; e = kind === "scis" ? -R(i + 11, 2, 5) : R(i + 11, kind === "sci" ? 3 : 2, kind === "sci" ? 8 : 6); m = a + (b ? "." + b : "");
+        n = alnPlain(m, e); x = m + " " + BFN_X + " 10" + alnSup(e); t = (kind === "sci" || (kind === "scis" && i < 2)) ? [n, x] : [x, n];
+        cells.push(bfnCell(line(t[0], 150), "47%")); ans.push(t[0] + " = " + t[1]); }
+    } else if (kind === "irr") {
+      label = "write R under each rational number and I under each irrational one. A rational number can be written as a fraction.";
+      a = bfnShuf(seed, [ALN_RT + "2", ALN_RT + "3", ALN_RT + "5", ALN_RT + "7", ALN_RT + "10", "\u03c0", ALN_RT + "8"]).slice(0, 3);
+      b = bfnShuf(seed + 7, [ALN_RT + "4", ALN_RT + "9", ALN_RT + "16", ALN_RT + "25", ALN_RT + "36", "\u00bd", "\u00be", "0.25", "0.6", "0.333\u2026", BFN_M + "7", "12", "2\u2153", "0.75"]).slice(0, 4);
+      bfnShuf(seed + 11, a.concat(b)).forEach(function (q) { cells.push(bfnCell('<div>' + bfnBig(q) + '</div><div>' + BFN_BLANK(40) + '</div>', "12%")); ans.push(q + " " + (a.indexOf(q) >= 0 ? "I" : "R")); });
+    } else {   // near
+      label = "which whole number is each square root closest to? Think of the square numbers on each side.";
+      pool = [];
+      for (i = 0; pool.length < 4 && i < 12; i++) { n = offSq(i + 3); if (pool.indexOf(n) < 0) pool.push(n); }
+      pool.forEach(function (q) { cells.push(bfnCell('<div>' + bfnBig(ALN_RT + q) + ' is closest to ' + BFN_BLANK(50) + '</div>', "47%")); ans.push(ALN_RT + q + ": " + Math.round(Math.sqrt(q))); });
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // joining the page: the lists NB_BEFOREALG reads, and its two readers stood in front of for this deck and these kinds only
+  ALN_KINDS.forEach(function (k) { BFN_KINDS.push(k); if (k !== "eq2") BFN_ONE[k] = 1; });
+  BFN_DECKS[ALN_DECK] = 1;
+  var alnKindWas = bfnKind, alnBoxWas = bfnBox;
+  bfnKind = function (subject, prompt) { return String(subject == null ? "" : subject).trim() === ALN_DECK ? alnKind(prompt) : alnKindWas(subject, prompt); };
+  bfnBox = function (kind, v, seed) { return ALN_KINDS.indexOf(kind) >= 0 ? alnBox(kind, v, seed) : alnBoxWas(kind, v, seed); };
+  // NB_ALGSTEPS_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -28443,7 +28603,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
     // Mom's "Giving trouble this week" card: which decks this child's notebook brings back to paper
     if (typeof nbReviewDecks === "function") { var rd0 = nbReviewDecks;
-      var MATH = "Add and Subtract|Word Problems|Place Value|Multiply and Divide|Multiply and Divide Stories|Measuring|Graphs|Measurements|Fractions|Decimals", HIST = "World History|U.S. History|Why It Mattered", UP = "Ratios and Percents|Negative Numbers|Patterns and Rules|Before Algebra|Coordinate Grid",
+      var MATH = "Add and Subtract|Word Problems|Place Value|Multiply and Divide|Multiply and Divide Stories|Measuring|Graphs|Measurements|Fractions|Decimals", HIST = "World History|U.S. History|Why It Mattered", UP = "Ratios and Percents|Negative Numbers|Patterns and Rules|Before Algebra|Coordinate Grid|Algebra Steps",
         MAPS = "Geography|US Regions|My State|State Capitals|Time Zones|World Regions|Lakes & Deserts", GRAM = "Grammar|Grammar Practice", ART = "Music|Art Words|Famous Pictures", FEW = "Coins|Money|Clock|Calendar";
       var LIB = [FEW, MATH, UP, MAPS, HIST, GRAM, ART, "Upper Grammar Practice|Sentences and Words|Shapes|Shape Families|Story Words|Greek & Latin Roots|Science|Health and Safety|Sight Words|Syllables"].join("|");
       var MB_ON = { "1-2": LIB + "|Letter Teams|Word Families|Blends|Spelling|Vocabulary|Math Facts", "3-4": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "5-6": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "7-8": LIB,
@@ -28514,8 +28674,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   var LBK_MEAN = ["Vocabulary", "Science", "Geography", "Grammar", "Art Words", "Rock Words", "Cat Words", "Machine Parts", "Music"];   // a word and what it means
   var LBK_TELL = ["U.S. History", "World History", "Famous Americans", "World Regions", "US Regions"];              // a name and what to know about it
   var LBK_SUMS = ["Math Facts", "Multiply and Divide", "Add and Subtract", "Place Value", "Fractions", "Decimals", "Number Sense", "Before Algebra", "Negative Numbers", "Ratios and Percents", "Patterns and Rules"];
-  var LBK_ASKED = LBK_SUMS.concat(["Multiply and Divide Stories", "Word Problems", "Measuring", "Shape Families", "Calendar", "Animal Homes", "Animal Groups", "Artists", "Civics Test", "My State", "Time Zones", "Money", "Sentences and Words", "Grammar Practice", "Upper Grammar Practice", "Story Words", "Coordinate Grid"]);   // the card is a question already
-  var LBK_LABEL = { "Math Facts": "Math", "Multiply and Divide": "Math", "Multiply and Divide Stories": "Math", "Add and Subtract": "Math", "Word Problems": "Math", "Place Value": "Math", "Number Sense": "Math", "Fractions": "Fractions", "Decimals": "Fractions", "Before Algebra": "Algebra", "Patterns and Rules": "Algebra", "Coordinate Grid": "Algebra",
+  var LBK_ASKED = LBK_SUMS.concat(["Multiply and Divide Stories", "Word Problems", "Measuring", "Shape Families", "Calendar", "Animal Homes", "Animal Groups", "Artists", "Civics Test", "My State", "Time Zones", "Money", "Sentences and Words", "Grammar Practice", "Upper Grammar Practice", "Story Words", "Coordinate Grid", "Algebra Steps"]);   // the card is a question already
+  var LBK_LABEL = { "Math Facts": "Math", "Multiply and Divide": "Math", "Multiply and Divide Stories": "Math", "Add and Subtract": "Math", "Word Problems": "Math", "Place Value": "Math", "Number Sense": "Math", "Fractions": "Fractions", "Decimals": "Fractions", "Before Algebra": "Algebra", "Patterns and Rules": "Algebra", "Coordinate Grid": "Algebra", "Algebra Steps": "Algebra",
     "State Capitals": "Geography", "World Geography": "Geography", "Rivers & Mountains": "Geography", "Lakes & Deserts": "Geography", "Landmarks": "Geography", "World Regions": "Geography", "US Regions": "Geography", "My State": "Geography", "Time Zones": "Geography",
     "U.S. History": "History", "World History": "History", "Why It Mattered": "History", "Famous Americans": "History", "American Battles": "History", "Presidents": "History", "Amendments": "Civics", "Civics Test": "Civics",
     "Grammar Practice": "Grammar", "Upper Grammar Practice": "Grammar", "Sentences and Words": "Grammar", "Word Skills": "Vocabulary", "Measurements": "Measuring", "Famous Pictures": "Art", "Artists": "Art", "Art Words": "Art", "Animal Homes": "Animals", "Animal Groups": "Animals" };
