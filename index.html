@@ -26572,6 +26572,7 @@ function kitCrockSteps(meal,slot,c){   // the recipe's steps for that meal of th
 }
 function kitCrockNight(meal,slot){ const c=(slot==="b"||slot==="l")?kitCrockPlan(meal,slot):null; return !!(c&&c.night); }
 // CROCKNIGHT_END
+function kitPrepPast(s,m,nowMin){ const eat=KIT_SLOT_AT[s&&s.slot]; return !!eat&&nowMin>=Math.max(eat,m)+120; }   // 🔴 Now only: two hours after breakfast or lunch, an unticked step is no use ("386 min over" at 5 PM, seen in her app 2026-12-28)
 function kitSlotWord(slot){ return ({b:"breakfast",l:"lunch",s:"snack"})[slot]||""; }
 function kitSlotTail(s){ const w=s&&s.slot?kitSlotWord(s.slot):""; return w?", "+w:""; }   // "Chicken Salad, lunch" — dinner says nothing, as before
 function kitDayPrepSteps(iso,only){
@@ -26635,7 +26636,7 @@ function kitDuePrep(nowMin){
     if(!s.done&&s.night&&nowMin<300) out.push(s);   // CROCKNIGHT: past midnight and not ticked yet
     if(s.done||s.when==="nb") return;
     const m=kitWhenMin(s.when);
-    if(m!=null&&m<=nowMin) out.push(s);
+    if(m!=null&&m<=nowMin&&!(typeof kitPrepPast==="function"&&kitPrepPast(s,m,nowMin))) out.push(s);   // KITDAYPREP: a missed breakfast or lunch step goes once that meal is over
   });
   if(Math.floor(nowMin/60)>=KIT_NB_HOUR){
     kitPrepSteps(kitIsoPlus(today,1)).forEach(s=>{ if(!s.done&&s.when==="nb"&&!(s.nbAt>nowMin)) out.push(s); });
