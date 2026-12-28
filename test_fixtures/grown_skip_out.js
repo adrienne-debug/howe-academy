@@ -1,6 +1,7 @@
 // GROWNSKIP ("✕ today" on Mom's and Dad's own chores) taken out of index.html: "the app before". chore_remove_out.js takes it out first.
 "use strict";
 function out(s) {
+  s = require("./dad_off_out.js").out(s);   // DADOFF (2026-12-28, "Not today" on Dad's rows) came later and offers this skip as one of its choices: out first
   if (s.indexOf("// GROWNSKIP_START") < 0) return s;
   s = s.replace(/^\/\/ GROWNSKIP_START[^\n]*\n[\s\S]*?^\/\/ GROWNSKIP_END\n/m, "");
   s = s.replace(/^[ \t]*\/\*GSKIP\*\/(?:(?!\/\*GSKIP_\*\/)[^\n])*\/\*GSKIP_\*\/\n/gm, "");           // a whole line
