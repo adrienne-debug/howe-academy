@@ -32263,6 +32263,7 @@ function mealLabelListHTML(mids){
 //   (out until the afternoon → 🍲 Crock pot; out over supper → 🚗 On the road; home late or a start after supper → ⚡ Quick; out over noon →
 //   🍱 Packed lunch). A guess is never saved, is drawn dotted, and says why. Her own pick wins, in this order:
 //     kitchen/kind/day/{iso}/{b|l|d|s}   = a label, or "no"    — this day only
+//     kitchen/plan/{iso}/{b|l|d|s}/out + /none = true          — ✋ No meal needed on this day: one mark, shared with the dinner planner (NOMEAL)
 //     calendar/events/{id}/meal/{slot}   = the same            — asked on the event form, already lit; saved only when she taps one
 //     kitchen/kind/coop/{coop}/{slot}    = the same            — every day of that co-op, from "Every … day" under the chips
 //   What it does: the week list, the day sheet, tonight's card, Dad's page and a kid's day show it, and a picker or Fill my week opened on
@@ -32282,8 +32283,9 @@ function dayLabelsListen(){   // once, from the kitchen listeners: this device's
 }
 const DAYL_OFF=["off","✋","No meal needed"];
 function dayLabelMeta(k){ return KIT_PACE_DAY.find(d=>d[0]===k)||(k==="off"?DAYL_OFF:null); }
+function dayLabelOwn(iso,slot){ const v=((kitPlan||{})[iso]||{})[slot]; return v&&typeof v==="object"&&v.none?"off":(((dayLabels.day||{})[iso]||{})[slot]||""); }   // her pick for this day
 function dayLabelOff(iso,slot){   // she said no meal is needed (never a guess): on the day, or on an event or co-op that day
-  const own=((dayLabels.day||{})[iso]||{})[slot]; if(own) return own==="off";
+  const own=dayLabelOwn(iso,slot); if(own) return own==="off";
   const E=typeof calEvents==="function"?calEvents():{}; if(Object.keys(E).some(id=>E[id]&&E[id].date===iso&&!E[id].pending&&E[id].meal&&E[id].meal[slot]==="off")) return true;
   const C=dayLabels.coop||{}; return Object.keys(C).some(id=>C[id]&&C[id][slot]==="off"&&typeof coopsMap==="function"&&coopsMap()[id]&&(coopsMap()[id].dates||[]).indexOf(iso)>=0);
 }
@@ -32313,7 +32315,7 @@ function dayLabelOutings(iso,who){   // the day's events and co-ops, with what s
 }
 const DAYL_RANK=["off","road","pack","out","quick","ahead"];   // two outings on one day: the one that asks the most
 function dayLabel(iso,slot,who){   // → {k, why, from: day|event|coop|guess, src} · k "" = none
-  const own=((dayLabels.day||{})[iso]||{})[slot]; if(own) return {k:own==="no"?"":own,why:"",from:"day"};
+  const own=dayLabelOwn(iso,slot); if(own) return {k:own==="no"?"":own,why:"",from:"day"};
   const pv=((kitPlan||{})[iso]||{})[slot]; if(pv&&typeof pv==="object"&&pv.out) return {k:"",why:"",from:""};   // already marked 🍽 Eating out
   let best=null; const O=dayLabelOutings(iso,who);
   O.forEach(o=>{ const sv=o.own[slot], k=sv?(sv==="no"?"":sv):dayLabelGuess(o,slot); if(!k||!dayLabelMeta(k)) return; const r={k:k,why:o.s==null?o.title:dayLabelWhy(o,slot),from:sv?o.kind:"guess",src:o,n:(sv?0:10)+DAYL_RANK.indexOf(k)}; if(!best||r.n<best.n) best=r; });
@@ -32336,26 +32338,33 @@ function dayLabelChips(slot,cur,click){
 }
 function dayLabelEditHTML(iso){
   if(!kitEatGate()) return ''; const more=dayLabelMore===iso, head=(t,x)=>'<div style="font-size:11.5px;font-weight:800;color:#6b6560;margin:8px 0 4px">'+esc(t)+(x.why&&x.k?'<span style="font-weight:600"> · '+(x.from==="guess"?'guessed from ':'')+esc(x.why)+'</span>':'')+'</div>';
-  const one=s=>{ const x=dayLabel(iso,s), co=dayLabelOutings(iso).find(o=>o.kind==="coop"&&o.id), mine=((dayLabels.day||{})[iso]||{})[s];
+  const one=s=>{ const x=dayLabel(iso,s), co=dayLabelOutings(iso).find(o=>o.kind==="coop"&&o.id), mine=dayLabelOwn(iso,s);
     return head(dayLabelMeal(s)+(s==="d"?" on this day":""),x)+dayLabelChips(s,x.k,(q,k)=>"dayLabelSet('"+iso+"','"+q+"','"+k+"')")
       +(mine&&co?'<button onclick="dayLabelCoop(\''+iso+'\',\''+s+'\')" style="min-height:36px;margin-top:5px;padding:6px 12px;border-radius:999px;border:1.5px dashed #2B7A78;background:#fff;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">Every '+esc(co.name)+' day</button>':''); };
   const rest=DAYL_SLOTS.slice(1), tags=more?[]:rest.map(s=>Object.assign({slot:s},dayLabel(iso,s))).filter(x=>x.k);   // the other meals stay folded: a label one of them has is a tag, its chips open with the rest
   return '<div class="day-label-edit" onclick="event.stopPropagation()" style="flex-basis:100%;margin-bottom:6px">'+one("d")+(more?rest.map(one).join(''):'')+(tags.length?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">'+tags.map(dayLabelTag).join('')+'</div>':'')
     +(more?'':'<button onclick="dayLabelMore=\''+iso+'\';_kitRefresh()" style="min-height:36px;margin-top:4px;border:none;background:none;color:#2B7A78;font-size:12px;font-weight:800;cursor:pointer;padding:6px 0;font-family:\'DM Sans\',sans-serif">＋ '+rest.map((s,i)=>i?dayLabelMeal(s).toLowerCase():dayLabelMeal(s)).join(', ')+'</button>')+'</div>';
 }
+// Her pick for one day onto this device and the database, each its own targeted write. "" = no pick: back to the guess
+function dayLabelOwnPut(iso,slot,k,d){
+  const was=dayLabelOwn(iso,slot), D=dayLabels.day=dayLabels.day||{}, r=Object.assign({},D[iso]), kind=r[slot]||"", want=k==="off"?"":k;
+  if(kind!==want){ if(want) r[slot]=want; else delete r[slot]; if(Object.keys(r).length) D[iso]=r; else delete D[iso]; dayLabelsLS(); if(d){ const p=d.ref('kitchen/kind/day/'+iso+'/'+slot); if(want) p.set(want); else p.remove(); } }
+  if((was==="off")===(k==="off")) return;
+  const on=k==="off", p=Object.assign({},kitPlan[iso]), v=Object.assign({},p[slot]), up={}; up[iso+'/'+slot+'/out']=on||null; up[iso+'/'+slot+'/none']=on||null; const said=/^No \w+ needed$/;   // the words the planner puts in an empty slot go with the mark
+  if(on){ v.out=true; v.none=true; } else { delete v.out; delete v.none; if(said.test(v.txt||"")){ delete v.txt; up[iso+'/'+slot+'/txt']=null; } if(slot==="d"&&said.test(p.txt||"")){ delete p.txt; up[iso+'/txt']=null; } }
+  if(Object.keys(v).length) p[slot]=v; else delete p[slot]; if(Object.keys(p).length) kitPlan[iso]=p; else delete kitPlan[iso]; if(typeof kitFlagPlanLS==="function") kitFlagPlanLS(); if(d) d.ref('kitchen/plan').update(up);
+}
 function dayLabelDb(){ return (typeof db!=='undefined'&&db&&!(typeof _dryRun==="function"&&_dryRun()))?db:null; }
 function dayLabelSet(iso,slot,k){   // k = a label, or "no". The one already on (hers) tapped again → back to the guess
   if(!kitEatGate()||DAYL_SLOTS.indexOf(slot)<0||!/^\d{4}-\d{2}-\d{2}$/.test(iso)||(k!=="no"&&!dayLabelMeta(k))) return;
   if((k==="off"||dayLabelOff(iso,slot))&&typeof grSyncWatch==="function") grSyncWatch();   // GROSYNC: the Shopping List hears a meal come off, or back
-  const D=dayLabels.day=dayLabels.day||{}, r=Object.assign({},D[iso]), off=r[slot]===k; if(off) delete r[slot]; else r[slot]=k; if(Object.keys(r).length) D[iso]=r; else delete D[iso]; dayLabelsLS();
-  const d=dayLabelDb(); if(d){ const p=d.ref('kitchen/kind/day/'+iso+'/'+slot); if(off) p.remove(); else p.set(k); }
+  const was=dayLabelOwn(iso,slot), d=dayLabelDb(), next=was===k?"":k; dayLabelOwnPut(iso,slot,next,d);
   _kitRefresh();
 }
 function dayLabelCoop(iso,slot){   // this day's pick becomes that co-op's, for all its days
-  if(!kitEatGate()) return; const D=dayLabels.day||{}, k=(D[iso]||{})[slot], co=dayLabelOutings(iso).find(o=>o.kind==="coop"&&o.id); if(!k||!co) return;
+  if(!kitEatGate()) return; const k=dayLabelOwn(iso,slot), co=dayLabelOutings(iso).find(o=>o.kind==="coop"&&o.id); if(!k||!co) return;
   if((k==="off"||dayLabelOff(iso,slot))&&typeof grSyncWatch==="function") grSyncWatch();
-  const C=dayLabels.coop=dayLabels.coop||{}; C[co.id]=Object.assign({},C[co.id]); C[co.id][slot]=k; const r=Object.assign({},D[iso]); delete r[slot]; if(Object.keys(r).length) D[iso]=r; else delete D[iso]; dayLabelsLS();
-  const d=dayLabelDb(), up={}; up['coop/'+co.id+'/'+slot]=k; up['day/'+iso+'/'+slot]=null; if(d) d.ref('kitchen/kind').update(up);
+  const C=dayLabels.coop=dayLabels.coop||{}; C[co.id]=Object.assign({},C[co.id]); C[co.id][slot]=k; const d=dayLabelDb(); if(d) d.ref('kitchen/kind/coop/'+co.id+'/'+slot).set(k); dayLabelOwnPut(iso,slot,"",d); dayLabelsLS();
   if(typeof mwToast==="function") mwToast((k==="no"?"No label":dayLabelMeta(k)[1]+" "+dayLabelSay(k,slot))+" on every "+co.name+" day"); _kitRefresh();
 }
 function dayLabelSheetHTML(iso){   // on the day sheet, under dinner
