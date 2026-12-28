@@ -17,6 +17,7 @@
  * No real family's names.   run: node test_house_links_grid.js
  */
 "use strict";
+require("./test_fixtures/chore_remove_out.js").first();   // CHOREREMOVE (✕ Remove on each chore, 2026-12-27) is taken out first: this file compares with an older app; test_chore_remove.js checks the button
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));

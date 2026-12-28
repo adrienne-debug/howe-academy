@@ -12659,14 +12659,16 @@ function boardStatPop(kid,slot,d){
   const hdrCount=isStars?(total+" ⭐"):(dn+"/"+_live.length);
   const _waveOk=_tapOk&&(typeof kr2WaveBtnHTML==="function");
   const _note=typeof rtWaitNote==="function"&&((typeof momHere==="function"&&momHere())||(typeof _kioskD==="function"&&_kioskD()));   // CHOREWAIT: the notes are for Mom (and Dad's own link), never a kid
-  let inner=rows.length?rows.map(r=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #f3f4f6;font-size:13px'+(r.wv?';opacity:.55':'')+'">'+
+  /*CREMOVE*/if(typeof chxPopBtn==="function") rows.forEach(r=>{ r.rm=(r.i!=null&&!r.done&&SL_SLOTS.indexOf(slot)>=0)?chxPopBtn(r.hs,slot,kid,_d,r.i):''; });/*CREMOVE_*/
+  let inner=rows.length?rows.map(r=>'<div style="display:flex;'+/*CREMOVE*/(r.rm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #f3f4f6;font-size:13px'+(r.wv?';opacity:.55':'')+'">'+
       (isStars?'':'<span'+((_tapOk&&r.i!=null&&!r.wv)?' onclick="event.stopPropagation();mdKidTick(\''+slot+'\',\''+kid+'\',\''+_d+'\','+r.i+');boardStatPop(\''+kid+'\',\''+slot+'\',\''+_d+'\')" style="width:20px;text-align:center;cursor:pointer"':' style="width:20px;text-align:center"')+'>'+(r.done?"✅":r.wv?"–":"○")+'</span>')+   // LISTS_TAP; KIDROWS2: a waved row has no tick
-      '<span style="flex:1;min-width:0;'+(r.done?'':'color:var(--muted)')+(r.wv?';text-decoration:line-through':'')+'">'+esc(r.lab)+((r.late>0&&!r.done&&!r.wv)?((typeof rtWaitAsBefore==="function"&&rtWaitAsBefore(r.hs))?'<span class="rt-late">'+r.late+' day'+(r.late>1?'s':'')+' late</span>':(_note?'<span style="font-size:10.5px;font-weight:700;color:#6b7280;margin-left:6px;white-space:nowrap">'+rtWaitNote(r.late,r.hs)+((r.pay!==((r.hs&&r.hs.pts)||0))?' \u00b7 pays '+r.pay+' of '+r.hs.pts+' ⭐':'')+'</span>':'')):'')+((r.dly&&_note&&!r.done&&!r.wv)?'<span style="font-size:10.5px;font-weight:700;color:#6b7280;margin-left:6px;white-space:nowrap">'+r.dly+'</span>':'')+'</span>'+   // CHOREDAILY: "missed 2 days · pays 8 of 10 ⭐"; CHOREWAIT: 3+ a week: the red tag, as before; other waiting rows: Mom's note ("from Tue · day 2 of 2"), a kid's screen nothing
+      '<span style="flex:1'+/*CREMOVE*/(r.rm?' 1 130px':'')+/*CREMOVE_*/';min-width:0;'+(r.done?'':'color:var(--muted)')+(r.wv?';text-decoration:line-through':'')+'">'+esc(r.lab)+((r.late>0&&!r.done&&!r.wv)?((typeof rtWaitAsBefore==="function"&&rtWaitAsBefore(r.hs))?'<span class="rt-late">'+r.late+' day'+(r.late>1?'s':'')+' late</span>':(_note?'<span style="font-size:10.5px;font-weight:700;color:#6b7280;margin-left:6px;white-space:nowrap">'+rtWaitNote(r.late,r.hs)+((r.pay!==((r.hs&&r.hs.pts)||0))?' \u00b7 pays '+r.pay+' of '+r.hs.pts+' ⭐':'')+'</span>':'')):'')+((r.dly&&_note&&!r.done&&!r.wv)?'<span style="font-size:10.5px;font-weight:700;color:#6b7280;margin-left:6px;white-space:nowrap">'+r.dly+'</span>':'')+'</span>'+   // CHOREDAILY: "missed 2 days · pays 8 of 10 ⭐"; CHOREWAIT: 3+ a week: the red tag, as before; other waiting rows: Mom's note ("from Tue · day 2 of 2"), a kid's screen nothing
       (r.amt!=null?'<span style="font-weight:800;color:'+(r.amt<0?"#b91c1c":"#b45309")+';white-space:nowrap">'+(r.amt<0?"−"+(-r.amt):"+"+r.amt)+' ⭐</span>':'')+
       ((typeof kalTs==="function"&&kalTs(r,slot,kid,_d))||/* CHECKALL */(r.ts?'<span style="font-size:10.5px;color:var(--muted);white-space:nowrap">'+esc(r.ts)+'</span>':''))+
       ((typeof kalRowHTML==="function")?kalRowHTML(r,slot,kid,_d):'')+   // ✓ CHECKALL: ✓ OK, ✗ Not done
-      ((_waveOk&&r.i!=null&&!r.done)?kr2WaveBtnHTML(slot,kid,_d,r.i,!!r.wv):'')+((typeof amPopBtnsHTML==="function")?amPopBtnsHTML(r,slot,kid,_d,_tapOk):'')+(typeof hcGoBtn==="function"?hcGoBtn(r.hs):'')+'</div>').join('')   // KIDROWS2: ✕ today / undo
+      ((_waveOk&&r.i!=null&&!r.done)?kr2WaveBtnHTML(slot,kid,_d,r.i,!!r.wv):'')+((typeof amPopBtnsHTML==="function")?amPopBtnsHTML(r,slot,kid,_d,_tapOk):'')+(typeof hcGoBtn==="function"?hcGoBtn(r.hs):'')+/*CREMOVE*/(r.rm||'')+/*CREMOVE_*/'</div>').join('')   // KIDROWS2: ✕ today / undo
     :'<div style="font-size:12px;color:var(--muted);padding:8px 2px">'+(isStars?"no stars yet today":"nothing due today")+'</div>';
+  /*CREMOVE*/if(typeof chxTodayHTML==="function"&&SL_SLOTS.indexOf(slot)>=0) inner+=chxTodayHTML(kid,slot,_d);/*CREMOVE_*/
   const html='<div id="board-stat-pop" onclick="boardStatPopClose()" style="position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px">'+
     '<div onclick="event.stopPropagation()" style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:75vh;overflow:auto;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,0.3)">'+
     '<div style="display:flex;align-items:center;margin-bottom:8px"><div style="font-family:\'Fraunces\',serif;font-weight:700;font-size:16px;flex:1">'+cap(kid)+' — '+title+' <span style="color:var(--muted);font-size:13px">('+hdrCount+')</span></div>'+
@@ -17099,13 +17101,14 @@ function mcPopHTML(iso,today){
 // jump back to Morning at 4pm and see what's still open.
 function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitted = Mom's, unchanged · 🏡 HOUSECHIP: C = her chip times
   const done=(P?P.doneOn:mcDoneOn)(iso,id), cad=((c.hd&&typeof hhJobs==="function"&&hhJobs()[c.hd])?(hhJobs()[c.hd].cad||"daily"):(c.cad||"daily")), tg=P?P.tog:'mcToggle';   // 🚪 PLANDAYS: a plan row (hd) shows the chore's own days, not the wk:<today> that makes it due
-  return '<div style="display:flex;align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
+  /*CREMOVE*/const _crm=(!done&&typeof chxMyBtn==="function")?chxMyBtn(id,P&&P.dad?"dad":"mom",c):'';/*CREMOVE_*/
+  return '<div style="display:flex;'+/*CREMOVE*/(_crm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
-    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1;min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+'</div>'
+    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
     +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+cadLabel(cad)+'</span>':'')
-    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*/   // HCGO: ✎ → the chore card (Mom only)
+    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+_crm/*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
     +'</div>';
 }
 // 👨 DADMYDAY (her ask 2026-10-09, #93: "dad needs like moms my day"): the SAME 🏡 My day card, fed by whose day it is.
@@ -17153,7 +17156,7 @@ function _hhWrite(){ return typeof db!=='undefined'&&db&&!(typeof _dryRun==="fun
 function hhJobs(){ return (householdData&&householdData.jobs)||{}; }
 const HH_AREAS={health:["🧼","Health"],animals:["🐾","Animals"],pickup:["🧹","Pickup"],cleaning:["🧽","Cleaning"]};
 const HH_FLOORS={down:"Down",up:"Up",ask:"Ask",both:"Both"};
-const HH_VERDICTS={keep:["✅","Keep","#15803d"],change:["✏️","Change","#b45309"],retire:["🚫","Retire","#64748b"]};
+const HH_VERDICTS={keep:["✅","Keep","#15803d"],change:["✏️","Change","#b45309"],retire:["🚫","Removed","#64748b"]};
 // HHROSTER (audit 2026-10-24, her "go"): the household "who" list is THIS family's kids in roster order, then Mom, Dad, Up for
 // Grabs — it was Howe's four by name, so Settings ▸ 🧽 Cleaning Day listed Lincoln/Ellis/Lucy/Julian in every family's app and a
 // family's own kids' household jobs would never show. For Howe the list comes out identical.
@@ -17239,6 +17242,7 @@ function hhSet(id,field,val){
   if(field==="minutes"){ val=parseInt(val,10); if(!(val>0&&val<=240)) return; }                       // 🧹 HOUSEHOLD_GRID plan fields
   if(field==="level"){ val=parseInt(val,10); if(!(val>=1&&val<=3)) return; }
   if(field==="planCad"&&!(val==="daily"||/^wk:[0-6]$/.test(val)||val==="")) return;
+  /*CREMOVE*/if(field==="verdict"&&val!=="retire"&&jobs[id].rm&&typeof chorePutBack==="function") chorePutBack(id);/*CREMOVE_*/
   const _dw=(typeof rtDailyOnIds==="function")?rtDailyOnIds():null;   // CHOREDAILY: a level or keep that brings a daily on starts it today
   jobs[id][field]=val; if(field==="verdict") jobs[id].status=(val==="retire")?"retired":"active";
   if(_dw) rtDailyStampNew(_dw);   // CHOREDAILY
@@ -17317,7 +17321,7 @@ function hhPct(a,b){ return b?Math.round(100*a/b)+"%":"–"; }
 // With the takeover off, the old list still holds it — the confirm says so. A row in a rotation must be retired first (Retire hands
 // its turn on); then it can be deleted. Like Retire or ✕, a kid's later steps move up one place on that list.
 function hhDeleteForGood(id){ if(typeof momHere==="function"&&!momHere()) return; const J=hhJobs(), j=J[id]; if(!j) return;
-  if(j.rot&&j.status!=="retired"){ if(typeof mwToast==="function") mwToast('🔁 '+j.label+' rotates between kids — 🚫 Retire it first (that hands its turn on), then delete it.'); return; }
+  if(j.rot&&j.status!=="retired"){ if(typeof mwToast==="function") mwToast('🔁 '+j.label+' rotates between kids. Tap ✕ Remove first, then delete it.'); return; }
   const lists={momChore:"your Mom chores",dadChore:"Dad's chores",routine:hhWhoName(j.who)+"'s list"}, src=j.src&&j.src.kind, still=(typeof hhTakeoverOn==="function"&&!hhTakeoverOn()&&src&&lists[src]);
   if(typeof confirm==="function"&&!confirm('Delete "'+(j.label||"this job")+'" ('+hhWhoName(j.who)+') for good?\n\nIt can\'t be brought back.'+(still?'\n\nIt is still on '+lists[src]+' — remove it there too, or it shows up as new again.':''))) return;
   delete J[id]; if(typeof hhEditId!=="undefined"&&hhEditId===id) hhEditId=null; householdOnValue(householdData);
@@ -17336,7 +17340,7 @@ function hhRowHTML(id,job){
   h+='<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px">'
     +_hhBtn("hhPickToggle('"+id+"','area')",a[0]+' '+a[1],false,'#2B7A78')+((job.area==="cleaning"||job.area==="pickup")&&!hhOneFloor()?_hhBtn("hhPickToggle('"+id+"','floor')",'🏠 '+fl,false,'#2B7A78'):'')
     +(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(job.who!=="grab"&&typeof hhCanLabel==="function"?_hhBtn("hhPickToggle('"+id+"','can')",hhCanLabel(job),false,'#475569'):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+((typeof momHere!=="function"||momHere())?_hhBtn("hhDeleteForGood('"+id+"')",'🗑 Delete for good',false,'#b91c1c'):'')+'<span style="flex:1"></span>';   // HHDELETE   // HH_ADDGIVE · HH_SETTINGS_METER · HH_EDITOR
-  Object.keys(HH_VERDICTS).forEach(function(k){ const V=HH_VERDICTS[k]; h+=_hhBtn("hhSet('"+id+"','verdict','"+k+"')",V[0]+' '+V[1],v===k,V[2]); });
+  Object.keys(HH_VERDICTS).forEach(function(k){ const V=HH_VERDICTS[k]; h+=/*CREMOVE*/(k==="retire"&&typeof chxActBtn==="function"&&chxActBtn(id))||/*CREMOVE_*/_hhBtn("hhSet('"+id+"','verdict','"+k+"')",V[0]+' '+V[1],v===k,V[2]); });
   h+='</div>'+(typeof hhPickHTML==="function"?hhPickHTML(id,"area")+hhPickHTML(id,"floor")+hhPickHTML(id,"can"):'')+(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'')+'<input type="text" value="'+esc(job.note||'')+'" placeholder="Note (move to Tue, give to someone else, …)" onchange="hhNote(\''+id+'\',this)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
   return h+'</div>';
 }
@@ -17834,8 +17838,8 @@ function hhStepOf(job,id){ const o=_hhPickStep(job); Object.defineProperty(o,"_h
 // HH_LEVEL_GATE (the plan's rule, her yes 2026-10-09): a house row (pickup / cleaning) goes on a list only when its level is at
 // or below the current Cleaning level; health and animal rows always go. Moving up or down is her tap on 🪜 Levels.
 function hhLevelOut(j){ return !(j.area==="cleaning"||j.area==="pickup")||hhLevelOf(j)<=hhLevelCurFor(j.who); }   // HH_LEVEL_PERSON
-function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&j.status!=="retired"&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||(typeof chpIs==="function"&&chpIs(j)))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
-function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CPAUSE*/(typeof chpStep==="function"?chpStep:function(j,st){ return st; })(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*/; }); }); }); return out; }
+function hhKidJobIds(slot,kid){ const jobs=hhJobs(); return Object.keys(jobs).filter(function(id){ const j=jobs[id]; return _hhIsKidJob(j)&&j.who===kid&&j.slot===slot&&/*CREMOVE*/(/*CREMOVE_*/j.status!=="retired"/*CREMOVE*/||(typeof chxHeld==="function"&&chxHeld(j)))/*CREMOVE_*/&&hhLevelOut(j)&&/*CPAUSE*/(/*CPAUSE_*/!j.hold/*CPAUSE*/||(typeof chpIs==="function"&&chpIs(j)))/*CPAUSE_*/; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }); }
+function hhDeriveKids(){ const jobs=hhJobs(), out={}; SL_SLOTS.forEach(function(slot){ out[slot]={}; ROSTER.forEach(function(kid){ const ids=hhKidJobIds(slot,kid); if(ids.length) out[slot][kid]=ids.map(function(id){ return /*CREMOVE*/(typeof chxStep==="function"?chxStep:function(j,st){ return st; })(jobs[id],/*CREMOVE_*//*CPAUSE*/(typeof chpStep==="function"?chpStep:function(j,st){ return st; })(jobs[id],/*CPAUSE_*/hhStepOf(jobs[id],id)/*CPAUSE*/)/*CPAUSE_*//*CREMOVE*/)/*CREMOVE_*/; }); }); }); return out; }
 function hhDerivePerson(who){ const jobs=hhJobs(), out={_seeded:true}; Object.keys(jobs).filter(function(id){ const j=jobs[id]; return /*HADJ*/!(typeof hadjOff==="function"&&hadjOff(j))&&/*HADJ_*/j.who===who&&j.status!=="retired"&&hhLevelOut(j)&&!j.hold; }).sort(function(a,b){ return ((jobs[a].order||0)-(jobs[b].order||0))||(a<b?-1:1); }).forEach(function(id){ const j=jobs[id], key=(j.src&&j.src.id)||id, c={label:j.label||"",cad:j.cad||"daily",ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0))}; if(j.slot) c.slot=j.slot; out[key]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); /* HHNODOUBLE */ }); return (typeof hdOn==="function"&&hdOn())?hdDerivePerson(who,out,jobs):out; }   // 🚪 HOUSEDAY: + today's plan rows
 function _hhRefill(target,v){ Object.keys(target).forEach(function(k){ delete target[k]; }); Object.keys(v||{}).forEach(function(k){ target[k]=v[k]; }); }
 function hhMaterialize(){
@@ -17859,6 +17863,7 @@ function hhSyncKids(){
       } else {
         const j=jobs[id];
         /*CPAUSE*/if(typeof chpIs==="function"&&chpIs(j)){ seen[id]=1; return; }   // ⏸ CHOREPAUSE: the editor holds a paused row hidden in place; its own cadence and place stay as they are/*CPAUSE_*/
+        /*CREMOVE*/if(typeof chxHeld==="function"&&chxHeld(j)){ seen[id]=1; return; }   // a removed one too: a save of the list never brings it back/*CREMOVE_*/
         const _dw=(typeof rtDailyOn==="function")?rtDailyOn(j)+"|"+j.who+"|"+j.slot:"";   // CHOREDAILY: was it this kid's daily on this list?
         HH_STEP_KEYS.forEach(function(k){ const nv=(f[k]===undefined)?null:f[k], ov=(j[k]===undefined||j[k]===""||j[k]===null)?null:j[k]; if(JSON.stringify(nv)!==JSON.stringify(ov)){ upd["household/jobs/"+id+"/"+k]=nv; if(nv===null) delete j[k]; else j[k]=nv; } });
         if(j.who!==kid){ upd["household/jobs/"+id+"/who"]=kid; j.who=kid; } if(j.slot!==slot){ upd["household/jobs/"+id+"/slot"]=slot; j.slot=slot; }
@@ -17921,7 +17926,7 @@ function hhTakeoverCardHTML(missing){
   h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:13px;font-weight:800">'+(on?'🏡 The lists come from this table':'📋 The lists still come from the old places')+'</span><span style="flex:1"></span>'
     +(on?_hhBtn("if(confirm('Turn Take over off? The lists go back to how they were before Take over. The table keeps everything.')) hhTakeover(false)",'Turn off',false,'#64748b'):_hhBtn("if(confirm('Take over? From now on the kids’ lists, yours and Dad’s come from this table. Every list stays exactly as it is today; retiring a row here removes it from the list. You can turn it off any time.')) hhTakeover(true)",'🏡 Take over',true,'#2B7A78'))+'</div>';
   h+='<div style="font-size:11px;color:var(--muted);margin-top:4px">'+(on
-    ?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!=="function")||areaOn("chores"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' Retire = off the list. Turned on '+(new Date(householdData.meta.takeover).toLocaleDateString("en-US",{month:"short",day:"numeric"}))+'.'
+    ?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!=="function")||areaOn("chores"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' ✕ Remove = off the list. Turned on '+(new Date(householdData.meta.takeover).toLocaleDateString("en-US",{month:"short",day:"numeric"}))+'.'
     :(missing?'Bring in the '+missing+' new first.':'Ready when you are: the table matches the lists one for one.'))+(snap&&snap.at?' Snapshot of the old lists kept from '+(new Date(snap.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))+'.':'')+'</div></div>';
   return h;
 }
@@ -19809,7 +19814,7 @@ function hdGrabHeld(kid){ const t=_todayStr(), r=hdLive(t); return !!(r&&r.grabs
 function hdGrabOpenN(kid,momView){ return hdGrabRows(kid,momView).filter(function(x){ return !x.d&&!x.g.by; }).length; }
 function hdGrabsHTML(kid,momView){ const L=hdGrabRows(kid,momView); if(!L.length) return ""; const t=_todayStr(), grown=!!momView||(typeof cuWho==="function"&&!!cuWho());
   return L.map(function(x){ const g=x.g, j=x.j, q="('"+kid+"','"+t+"','"+x.id+"')", pay=x.d?(x.d.pts||0):hdGrabPay(x.id,g), zb=x.d?0:pay-(g.pts||0), mine=g.by===kid&&!x.d, taken=!!g.by&&!mine&&!x.d;
-    let h='<div class="grab-card'+((taken||x.d)?' taken':'')+'" style="border:2px solid #f59e0b"><div class="gc-top"><span class="gc-emoji">'+esc(j.emoji||"🎁")+'</span><span class="gc-pts">+'+pay+' ⭐<span class="gc-boost" style="color:#b45309">×2'+(zb?' · zone +'+zb:'')+'</span></span></div><div class="gc-name">'+esc(j.label||"")+((momView&&typeof hcGoBtn==="function")?hcGoBtn(x.id):'')+'</div><div style="font-size:10.5px;font-weight:800;color:#b45309;margin:1px 0 5px">Double stars · today only</div>';
+    let h='<div class="grab-card'+((taken||x.d)?' taken':'')+'" style="border:2px solid #f59e0b"><div class="gc-top"><span class="gc-emoji">'+esc(j.emoji||"🎁")+'</span><span class="gc-pts">+'+pay+' ⭐<span class="gc-boost" style="color:#b45309">×2'+(zb?' · zone +'+zb:'')+'</span></span></div><div class="gc-name">'+esc(j.label||"")+((momView&&typeof hcGoBtn==="function")?hcGoBtn(x.id):'')+/*CREMOVE*/((momView&&!x.d&&!g.by&&typeof chxBtn==="function")?chxBtn(x.id):'')+/*CREMOVE_*/'</div><div style="font-size:10.5px;font-weight:800;color:#b45309;margin:1px 0 5px">Double stars · today only</div>';
     if(x.d) h+='<div class="gc-taken">✓ '+(x.d.who===kid?'Done':esc(cap(x.d.who))+' did it')+'</div>'+((x.d.who===kid||grown)?'<button class="gc-let" onclick="hdGrabUndo(\''+x.d.who+'\',\''+t+'\',\''+x.id+'\')">undo</button>':'');
     else if(mine) h+='<button class="gc-done" onclick="hdGrabDone'+q+'">✓ Mark done (+'+pay+')</button><button class="gc-let" onclick="hdGrabLetGo'+q+'">let go</button>';
     else if(taken){ h+='<div class="gc-taken">🔒 '+esc(cap(g.by))+' grabbed it</div>'; if(momView) h+='<button class="gc-let" onclick="hdGrabLetGo(\''+g.by+'\',\''+t+'\',\''+x.id+'\')">release</button>'; }
@@ -19855,6 +19860,73 @@ function hdGrabPut(iso,id,o){ if(!_hdWrite()) return; hdGrabTx(iso,id,function(c
 function hdGrabSwept(iso,ids,P){ const J=hhJobs(); (ids||[]).forEach(function(id){ const j=J[id]; if(!j) return; const can=HouseEng.canOf(j,P).filter(function(k){ return SL_KIDS.indexOf(k)>=0&&!hdKidOff(k,iso); });
   if(can.length) hdGrabPut(iso,id,{pts:2*Math.max(0,parseInt(j.pts,10)||0),can:can}); }); }
 // HOUSEOVER_END
+// CHOREREMOVE_START — "Remove" right on each chore, with Undo (her "yes go for it" 2026-12-27 to: "a Remove button right on each chore, with
+// Undo. Taking one off now takes 5 to 7 taps and hides under Retire … a tired mom can shorten a list the moment it feels too long").
+// WHERE: an open row on Mom's and Dad's 🏡 My day, on a kid's list as Mom's / Dad's Day opens it, on Up for Grabs as Mom sees it, and the
+// Household pages' old 🚫 Retire buttons (one word, one function). WHO: Mom, or Dad on his own link with his code (ktDoneOk, as ⏸ Pause);
+// never on Kids' Corner, a kid's device or the wall console: not drawn, and the tap refuses.
+// WHAT: the chore goes for good (status "retired", verdict "retire", as Retire always wrote; nothing deleted, stars and history kept), and
+//  • it leaves TODAY too: its plan / wait / over row comes off houseDay/<today> (Retire left it on the day's list). Done today: it stays done.
+//    The freed minutes are NOT handed to the next chore today (keep = "Keep today", unless she was already being asked); tomorrow's plan is
+//    made as always. No miss, no drop, nothing in the ledger. A copy on a 🌅 morning list goes too; an open ×2 offer is taken back.
+//  • on a kid's list its place is kept, hidden, as a paused row's: ticks are kept by place, so the rows after it keep theirs.
+//  • in a rotation the seat becomes a "Free day", so the other kids' turns do not move; the last real job of a rotation takes its Free days along.
+//  • linked chores (🔗) go on by themselves (HouseEng.linkable drops a retired lead), a once-chore just goes.
+// UNDO: the ↩ strip for 10 seconds, then "Removed today (n)" under the same lists until midnight, then ↩ Bring back on All chores. All three
+// are chorePutBack. The record is household/jobs/<id>/rm = {on, at, by, st, vd, from, day?, seat?, am?, x2?}; a Free day taken along has rm {on, f}.
+function chxOk(){ try{ return !(typeof tab!=="undefined"&&tab==="kids")&&ktDoneOk()&&hhTakeoverOn(); }catch(e){ return false; } }
+function chxHeld(j){ return !!j&&j.status==="retired"&&!!j.rm&&!j.rm.seat; }
+function chxStep(j,st){ if(chxHeld(j)){ st.cad="none"; delete st.rot; delete st.free; } return st; }   // hhDeriveKids: hidden in place, out of the wheel
+function chxCan(id){ const j=hhJobs()[id]; return chxOk()&&typeof id==="string"&&!/['"\\<>&\s]/.test(id)&&!!j&&j.status!=="retired"&&!j.free; }
+// The chore a kid's list row shows: the row's own, or, on a rotation's row, the job whose turn it is.
+function chxRowId(st,slot,kid,d,i){ try{ if(!st) return ""; if(st.house||st._hh) return st.house||st._hh; const J=hhJobs(), rw=((routineCfg2[slot]||{})[kid]||[])[i], j0=rw&&rw._hh&&J[rw._hh]; if(!j0) return "";
+  if(!j0.rot) return j0.label===st.label?rw._hh:"";
+  const H=HouseEng.rotHolders({jobs:J},amIso(d)||_todayStr(),hdPeople(),{rotations:hhTurnsAll()||{},kids:SL_KIDS.slice(),slots:SL_SLOTS.slice(),rotPeriod:rotationPeriod||{}});
+  return Object.keys(H).find(function(x){ return H[x]===kid&&J[x].rot===j0.rot&&J[x].slot===slot&&J[x].label===st.label; })||""; }catch(e){ return ""; } }
+function chxBtn(id,pop){ return chxCan(id)?'<button data-rm="1" onclick="event.stopPropagation();chxTap(\''+id+'\''+(pop||'')+')" title="Take this chore off every list for good. You can undo it." style="padding:3px 8px;min-height:26px;border-radius:8px;border:1.5px solid #d1d5db;background:#fff;color:#6b7280;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;margin-left:auto;font-family:\'DM Sans\',sans-serif">Remove</button>':''; }
+function chxMyBtn(key,who,c){ if(!chxOk()) return ""; const J=hhJobs(); return chxBtn((c&&c.hd)||Object.keys(J).find(function(k){ return J[k]&&J[k].who===who&&J[k].status!=="retired"&&((J[k].src&&J[k].src.id)||k)===key; })||""); }
+function chxPopBtn(st,slot,kid,d,i){ return chxOk()?chxBtn(chxRowId(st,slot,kid,d,i),",'"+kid+"','"+slot+"','"+d+"'"):""; }
+function chxActBtn(id){ return chxCan(id)?_hhBtn("chxTap('"+id+"')",'✕ Remove',false,'#64748b'):''; }   // the Household pages
+let _chxPop=null, _chxOpen=false;
+function chxDraw(){ _amRedraw(); const p=_chxPop; if(p&&typeof document!=="undefined"&&document.getElementById("board-stat-pop")) keepScroll("#board-stat-pop>div",function(){ boardStatPop(p[0],p[1],p[2]); }); }
+function chxTap(id,kid,slot,d){ const B=choreRemove(id,kid); if(!B) return null; _chxPop=kid?[kid,slot,d]:null; const j=hhJobs()[id]; chxDraw();
+  toastUndo((j.cad==="once"?"Removed: ":"Removed for good: ")+(j.label||"the chore")+(B.seat?". The other turns go on.":""),function(){ if(chorePutBack(id)) chxDraw(); }); return B; }
+function chxBack(id){ if(!chorePutBack(id)) return; toastGone("undo"); chxDraw(); if(typeof mwToast==="function") mwToast("↩ "+(hhJobs()[id].label||"The chore")+" is back"); }
+// "Removed today (2)": one line under the lists it came off, for the rest of the day.
+function chxTodayHTML(kid,slot,d){ if(!chxOk()) return ""; const J=hhJobs(), t=_todayStr(), L=Object.keys(J).filter(function(id){ const j=J[id]; return j&&j.status==="retired"&&j.rm&&j.rm.on===t&&!j.rm.f&&(!kid||j.who===kid||j.rm.from===kid); }).sort(function(a,b){ return (J[a].rm.at||0)-(J[b].rm.at||0); });
+  if(!L.length) return ""; if(kid) _chxPop=[kid,slot,d];
+  return '<div data-rmtoday="1" style="margin:6px 0 2px"><span onclick="event.stopPropagation();_chxOpen=!_chxOpen;chxDraw()" style="cursor:pointer;font-size:12px;font-weight:700;color:#6b7280;display:inline-block;padding:4px 0">Removed today ('+L.length+') '+(_chxOpen?'▾':'▸')+'</span>'
+    +(_chxOpen?L.map(function(id){ const w=J[id].rm.from||J[id].who; return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;color:#6b7280"><span style="flex:1;min-width:0">'+esc(J[id].label||"Chore")+(kid||w==="grab"?'':' ('+esc(hhWhoName(w))+')')+'</span>'+_hhBtn("event.stopPropagation();chxBack('"+id+"')",'↩ Put back',false,'#2B7A78')+'</div>'; }).join(''):'')+'</div>'; }
+// "Keep today" stays kept: nothing was waiting on her before → nothing is after.
+function _chxQuiet(r){ const s=hdSig(); return !!(r&&r.built&&r.built.sig&&(r.built.sig===s||r.keep===s)); }
+function _chxKeep(r,R,upd){ const s=hdSig(), k=r.built.sig===s?null:s; if((r.keep||null)===k) return; if(k) r.keep=k; else delete r.keep; upd[R+"keep"]=k; }
+function choreRemove(id,from){ if(!chxCan(id)) return null; const J=hhJobs(), j=J[id], t=_todayStr(), P="household/jobs/", R="houseDay/"+t+"/", upd={}, r=hdLive(t), quiet=_chxQuiet(r);
+  const B={on:t,at:Date.now(),by:ktDoneBy(),st:j.status||"active",vd:j.verdict||"",from:from||j.who}, off=function(x,rm){ J[x].status="retired"; J[x].verdict="retire"; J[x].rm=rm; upd[P+x+"/status"]="retired"; upd[P+x+"/verdict"]="retire"; upd[P+x+"/rm"]=rm; };
+  const am=[]; Object.keys(amCarry||{}).forEach(function(k){ Object.keys(amCarry[k]||{}).forEach(function(c){ const it=amCarry[k][c]; if(!it||it.done||(it.house||chxRowId({label:it.label},it.slot,k,it.fromDay,it.i))!==id) return;   // still open on a 🌅 morning list
+    const lk="am_"+RT_ABBR[it.slot]+(it.house?"h_"+it.house:"step"+it.i), ln=(((routineLog[k]||{})[it.fromWk]||{})[it.fromDay]||{})[lk]||null; if(amTakeBack(k,c,true)) am.push({k:k,c:c,it:it,lk:lk,ln:ln}); }); }); if(am.length) B.am=am;
+  if(j.rot&&hhIsKid(j.who)){ const M=Object.keys(J).filter(function(x){ const y=J[x]; return x!==id&&y&&y.rot===j.rot&&y.slot===j.slot&&y.status!=="retired"&&hhIsKid(y.who); });
+    if(M.some(function(x){ return !J[x].free; })){ B.seat="hh"+B.at.toString(36)+Math.random().toString(36).slice(2,6); J[B.seat]={emoji:"😌",label:"Free day",pts:0,cad:"daily",rot:j.rot,free:true,slot:j.slot,who:j.who,src:{kind:"new"},source:"Household tab",area:"pickup",floor:"",room:"any",level:hhLevelOf(j),status:"active",verdict:"",note:"",order:j.order||0,ts:B.at}; ["area","floor","room"].forEach(function(f){ if(j[f]) J[B.seat][f]=j[f]; }); upd[P+B.seat]=J[B.seat]; }
+    else M.forEach(function(x){ off(x,{on:t,f:id}); }); }
+  let x2=null;
+  if(r&&!hdDone(t,id)) ["plan","wait","over"].forEach(function(k){ if(!(r[k]&&r[k][id])) return; const g=k==="over"&&r.grabs&&r.grabs[id]; if(g){ if(g.by||g.done) return; x2=g; B.x2={pts:g.pts||0,can:hdGrabCan(g)}; }   // a kid holds the ×2 offer: it stays theirs today
+    (B.day=B.day||{})[k]=r[k][id]; r[k]=Object.assign({},r[k]); delete r[k][id]; upd[R+k+"/"+id]=null; });
+  off(id,B); if(quiet) _chxKeep(r,R,upd);
+  _hdM={}; householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd); if(x2&&_hdWrite()) hdGrabTx(t,id,function(c){ if(c&&c.done) return; return null; },chxDraw,function(){ chpTell("A child has already done that one as a ×2 grab, so it stays theirs."); chxDraw(); });
+  return B; }
+function chorePutBack(id){ const J=hhJobs(), j=J[id], B=j&&j.rm; if(!chxOk()||!B||j.status!=="retired") return null;
+  const t=_todayStr(), P="household/jobs/", R="houseDay/"+t+"/", upd={}, r=hdLive(t), same=B.on===t, quiet=_chxQuiet(r), on=function(x,st,vd){ J[x].status=st||"active"; J[x].verdict=vd||""; delete J[x].rm; upd[P+x+"/status"]=J[x].status; upd[P+x+"/verdict"]=J[x].verdict; upd[P+x+"/rm"]=null; };
+  on(id,B.st,B.vd); Object.keys(J).forEach(function(x){ if(J[x]&&J[x].status==="retired"&&J[x].rm&&J[x].rm.f===id) on(x); });
+  if(B.seat&&J[B.seat]&&J[B.seat].free){ delete J[B.seat]; upd[P+B.seat]=null; }
+  if(j.rot&&Object.keys(J).some(function(x){ return x!==id&&J[x]&&J[x].status!=="retired"&&J[x].rot===j.rot&&J[x].slot===j.slot&&J[x].who===j.who; })){ delete j.rot; upd[P+id+"/rot"]=null; }   // their seat was given a job since: it comes back as their own
+  if(!same&&hhIsKid(j.who)&&/^(daily|wk:|sat$|sun$)/.test(j.cad||"daily")){ j.from=t; upd[P+id+"/from"]=t; }   // back on a later day: starts today, nothing missed while it was away
+  if(same&&r&&B.day&&!hdDone(t,id)&&!["plan","wait","over"].some(function(k){ return r[k]&&r[k][id]; })) Object.keys(B.day).forEach(function(k){ r[k]=Object.assign({},r[k]); r[k][id]=B.day[k]; upd[R+k+"/"+id]=B.day[k]; });
+  if(same) (B.am||[]).forEach(function(a){ amCarry[a.k]=Object.assign({},amCarry[a.k]); amCarry[a.k][a.c]=a.it; upd["amCarry/"+a.k+"/"+a.c]=a.it; if(a.ln){ const L="routineLog/"+a.k+"/"+a.it.fromWk+"/"+a.it.fromDay+"/"; const w=routineLog[a.k]=routineLog[a.k]||{}, d=w[a.it.fromWk]=w[a.it.fromWk]||{}; (d[a.it.fromDay]=d[a.it.fromDay]||{})[a.lk]=a.ln; upd[L+a.lk]=a.ln; } });
+  if(quiet) _chxKeep(r,R,upd);
+  _hdM={}; householdOnValue(householdData); if(_hhWrite()) db.ref().update(upd);
+  if(same&&(B.am||[]).length){ amOnValue(amCarry); B.am.forEach(function(a){ if(a.it.dueIso<=(amIso(_todayDay)||_amToday())) _amSettleSave(a.k); }); }
+  if(same&&r&&B.day&&B.day.over&&B.x2) hdGrabPut(t,id,B.x2);
+  return B; }
+// CHOREREMOVE_END
 // ⇢ house.js: HOUSEPEOPLE..HOUSESWITCH
 // ⇢ house.js: NFHOME
 // ⇢ house.js: NFCHORES
@@ -19923,7 +19995,7 @@ function ktOverlaps(ids){ const J=hhJobs(), K=function(l){ return String(l||"").
 function ktRetire(id){ if(typeof momHere==="function"&&!momHere()) return; const j=hhJobs()[id]; if(!j) return;
   if(typeof confirm==="function"&&!confirm('Retire "'+(j.label||"this job")+'" ('+hhWhoName(j.who)+')?\n\nIt leaves every list. It stays greyed out in Household ▸ ⋯ More ▸ 📋 All chores, where you can bring it back or delete it for good.')) return;
   hhSet(id,"verdict","retire"); if(typeof hhEditId!=="undefined"&&hhEditId===id) hhEditId=null; if(typeof mwToast==="function") mwToast('🚫 Retired: '+j.label); hhRender(); }
-function ktActsHTML(id){ if(typeof momHere==="function"&&!momHere()) return ""; return (typeof hhEditBtn==="function"?hhEditBtn(id):'')+_hhBtn("ktRetire('"+id+"')",'🚫 Retire',false,'#64748b'); }
+function ktActsHTML(id){ if(typeof momHere==="function"&&!momHere()) return ""; return (typeof hhEditBtn==="function"?hhEditBtn(id):'')+/*CREMOVE*/((typeof chxActBtn==="function"&&chxActBtn(id))||/*CREMOVE_*/_hhBtn("ktRetire('"+id+"')",'🚫 Retire',false,'#64748b')/*CREMOVE*/)/*CREMOVE_*/; }
 // KT_PULLDISMISS (her ask 2026-10-25: "once I have all the things I want to pull in, I would like to say dismiss, and then those things
 // don't come into the pull in from other rooms again"). A dismissed row keeps its own room; household/jobs/<id>/ktNoPull = true (one leaf
 // per row, a multi-path update for "Dismiss the rest"); ↩ in the "Dismissed" fold removes the leaf.
@@ -19936,7 +20008,7 @@ function ktPullDismissed(){ const J=hhJobs(); return Object.keys(J).filter(funct
 function ktRowHTML(id,j,extra){ const mom=(typeof momHere==="function")?momHere():false, cad=(typeof cadLabel==="function")?cadLabel(hhPlanCad(j)||j.cad):(j.cad||"daily"), need=(typeof hhNeedChip==="function")?hhNeedChip(j):"";
   let h='<div style="padding:7px 12px;border-top:1px solid #eef2f0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700"><span>'+(j.emoji||'☐')+'</span><span style="flex:1;min-width:120px">'+esc(j.label)+'</span>'
     +_hhChip(esc(hhWhoName(j.who)),'#f3f4f6','#475569')+_hhChip(esc(cad),'#f3f4f6','#475569')+need+(j.cleanDay?_hhChip('🧽 '+esc(j.cleanDay.slice(5)),'#dcfce7','#166534'):'')+(extra||'')+'</div>';
-  if(mom) h+='<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:5px">'+(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+_hhBtn("ktRetire('"+id+"')",'🚫 Retire',false,'#64748b')   // KT_EDITALL
+  if(mom) h+='<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:5px">'+(typeof hhGiveBtn==="function"?hhGiveBtn(id):'')+(typeof hhEditBtn==="function"?hhEditBtn(id):'')+/*CREMOVE*/((typeof chxActBtn==="function"&&chxActBtn(id))||/*CREMOVE_*/_hhBtn("ktRetire('"+id+"')",'🚫 Retire',false,'#64748b')/*CREMOVE*/)/*CREMOVE_*/   // KT_EDITALL
     +_hhBtn("ktCleanToggle('"+id+"')",j.cleanDay?'🧽 Off cleaning day':'🧽 → Cleaning day',!!j.cleanDay,'#16a34a')/*DONEON*/+(typeof doneOnBtn==="function"?doneOnBtn("job",id):'')/*DONEON_*/+'</div>'
     +(typeof _hhGiveOrRot==="function"?_hhGiveOrRot(id):'')+(typeof hhEditHTML==="function"?hhEditHTML(id):'');
   return h+'</div>'; }
@@ -21597,6 +21669,7 @@ function momDayStripHTML(iso,today,who){
     :(_lrc.length?'':P.emptySlot(slotNow));
   if(!(_dadT&&!slotNow)) h+=_lrc.map(r=>llParentRowHTML(r,P.dad?"dad":"mom")).join('');
   if(slotNow==="afternoon"&&spR&&typeof spMomRowHTML==="function") h+=spMomRowHTML(spR);   // 🔎 SPOTCHECK
+  /*CREMOVE*/if(typeof chxTodayHTML==="function") h+=chxTodayHTML();/*CREMOVE_*/
   h+='\u0001';
 
   // ── widget "ongoing" — MYDAY_COLS (her ask 2026-10-21: "chores in first column and ongoing under then middle to do and shopping, then
@@ -38942,7 +39015,7 @@ function _grabsHTML(kid,momView){
   gbDue.forEach(({g,i,id})=>{
     var st=gbCur(i)||{}, mine=st.by===kid, taken=st.by&&!mine, q=(typeof i==="number")?i:"'"+i+"'";
     var _gp=gbPayout(i), _gb=_gp-(g.pts||0);
-    h+='<div class="grab-card'+(taken?" taken":"")+(_gb?" zoned":"")+'"><div class="gc-top"><span class="gc-emoji">'+esc(g.emoji||"🎁")+'</span><span class="gc-pts">+'+_gp+' ⭐'+(_gb?'<span class="gc-boost">zone +'+_gb+'</span>':'')+'</span></div><div class="gc-name">'+esc(g.label||"")+((momView&&typeof hcGoBtn==="function")?hcGoBtn(id):'')+'</div>';
+    h+='<div class="grab-card'+(taken?" taken":"")+(_gb?" zoned":"")+'"><div class="gc-top"><span class="gc-emoji">'+esc(g.emoji||"🎁")+'</span><span class="gc-pts">+'+_gp+' ⭐'+(_gb?'<span class="gc-boost">zone +'+_gb+'</span>':'')+'</span></div><div class="gc-name">'+esc(g.label||"")+((momView&&typeof hcGoBtn==="function")?hcGoBtn(id):'')+/*CREMOVE*/((momView&&!st.by&&typeof chxBtn==="function")?chxBtn(id):'')+/*CREMOVE_*/'</div>';
     if(mine){
       h+='<button class="gc-done" onclick="gbMarkDone(\''+kid+'\','+q+')">✓ Mark done (+'+(g.pts||0)+')</button><button class="gc-let" onclick="gbLetGo(\''+kid+'\','+q+')">let go</button>';
     } else if(taken){
@@ -44914,6 +44987,7 @@ function renderChorePlan(el,headerHtml){
   FULL.forEach(function(d,i){ h+='<th title="'+d+'">'+DOW[i]+'</th>'; });
   h+='<th>Daily</th><th class="cp-zone">Zone</th><th class="cp-pts">⭐</th><th></th></tr></thead><tbody>';
   steps.forEach(function(st,i){
+    /*CREMOVE*/if(!isGrabs&&typeof chxHeld==="function"&&st._hh&&chxHeld(hhJobs()[st._hh])) return;   // its place is kept, nothing to edit/*CREMOVE_*/
     const cad=st.cad||"daily", days=_cpDays(cad), exotic=(!isGrabs&&_cpExotic(cad)), isDaily=(!exotic&&days===null&&cad!=="asneeded"&&cad!=="none");
     const _ck=cpSlot+"_"+cpKid+"_"+i, _co=(!isGrabs&&rtCadOpen===_ck);
     const _ek=cpSlot+"_"+cpKid+"_"+i, _eo=(cpEmojiOpen===_ek);

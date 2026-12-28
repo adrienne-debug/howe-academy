@@ -44,7 +44,7 @@ const CHANGE = [
   "D3",
   "index.html",
   "D3 Take over card: no Chores & Stars / Dad's editors when Chores & Stars is off",
-  "?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!==\"function\")||areaOn(\"chores\"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' Retire",
+  "?(/* 🧹 HHDEADENDS D3 */((typeof areaOn!==\"function\")||areaOn(\"chores\"))?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here.':'✎ Edit on My day saves here too.')+' ✕ Remove",
   "?'Every editor still works (Chores &amp; Stars, your ✎ Edit, Dad’s) and saves here. Retire"
   ],
   [
