@@ -16494,7 +16494,7 @@ function dadGlNeeds(iso,dn){
   try{ const id=(typeof helperDadId==="function"&&pageOn("helpers"))?helperDadId():null;
     const mine=id?helperDadMine(id).filter(function(t){ return !(checked&&checked[t.id]); }):[];
     if(mine.length) out.push({ic:"\u{1F4DA}",txt:pl(mine.length,"school card")+" to do with the kids",go:"sched"}); }catch(e){}
-  try{ const list=dcAll(), left=ddDueToday(dn).filter(function(id){ return !dcDoneOn(iso,id); }).map(function(id){ return list[id].label||""; })
+  try{ const list=(typeof dadList==="function"?dadList():dcAll())/*DADOFF*/, left=ddDueToday(dn).filter(function(id){ return !dcDoneOn(iso,id); }).map(function(id){ return list[id].label||""; })
       .concat(tdRunning(daddayData,iso).filter(function(r){ return !r.t.done; }).map(function(r){ return r.t.text||""; }));
     if(left.length) out.push({ic:"\u{1F4CB}",txt:left.length+" left on your list: "+dadGlNames(left),go:"myday"}); }catch(e){}
   try{ Object.keys(billsData||{}).map(function(id){ return {b:billsData[id],st:billState(billsData[id],iso)}; }).filter(function(x){ return x.st.state==="due"||x.st.state==="soon"; })
@@ -17202,7 +17202,7 @@ function dcAll(){
 }
 function dcDoneOn(iso,id){ return !!((((daddayData[iso]||{}).chores)||{})[id]); }
 function dcToggle(id){
-  if(!dcAll()[id]) return;
+  if(!dcAll()[id]&&!(typeof dadList==="function"&&dadList()[id])) return;   // DADOFF: a job back on the day he picked
   const iso=_todayStr();
   const cur=Object.assign({},daddayData[iso]); const ch=Object.assign({},cur.chores);
   const on=!ch[id];
@@ -17214,11 +17214,12 @@ function dcToggle(id){
     else db.ref('dadday/'+iso+'/chores/'+id).remove();
   }
   try{ if(typeof hdParentTick==="function") hdParentTick("dad",id,on); }catch(e){}   // 🚪 HOUSEDAY
+  try{ if(typeof dadOffTick==="function") dadOffTick(id,on); }catch(e){}   // DADOFF
   dcRepaint();
 }
 // 👨 DADMYDAY: his chores due today, oldest first — the mcDueToday rule against dadChores.
 function ddDueToday(today){
-  const list=dcAll();
+  const list=(typeof dadList==="function"?dadList():dcAll());   // DADOFF
   return Object.keys(list)
     .filter(function(id){ const c=list[id]; return c&&(typeof csDue==="function"?csDue(c,today):cadDueOn((c||{}).cad||"daily",today)); })   // CHORESTART
     .sort(function(a,b){ return (list[a].ts||0)-(list[b].ts||0); });
@@ -17491,22 +17492,22 @@ function mcPopHTML(iso,today){
 // jump back to Morning at 4pm and see what's still open.
 function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitted = Mom's, unchanged · 🏡 HOUSECHIP: C = her chip times
   /*GSKIP*/if(c.sk&&typeof gskRowHTML==="function") return gskRowHTML(P&&P.dad?"dad":"mom",id,c);/*GSKIP_*/
-  const done=(P?P.doneOn:mcDoneOn)(iso,id), cad=((c.hd&&typeof hhJobs==="function"&&hhJobs()[c.hd])?(hhJobs()[c.hd].cad||"daily"):(/*GSKIP*/c.sk||/*GSKIP_*/c.cad||"daily")), tg=P?P.tog:'mcToggle';   // 🚪 PLANDAYS: a plan row (hd) shows the chore's own days, not the wk:<today> that makes it due
+  const done=(P?P.doneOn:mcDoneOn)(iso,id), _off=(P&&P.dad&&!done&&typeof dadOffBtn==="function")?dadOffBtn(id,c,iso):null/*DADOFF*/, cad=((c.hd&&typeof hhJobs==="function"&&hhJobs()[c.hd])?(hhJobs()[c.hd].cad||"daily"):(/*GSKIP*/c.sk||/*GSKIP_*/c.cad||"daily")), tg=P?P.tog:'mcToggle';   // 🚪 PLANDAYS: a plan row (hd) shows the chore's own days, not the wk:<today> that makes it due
   /*CREMOVE*/const _crm=(!done&&typeof chxMyBtn==="function")?chxMyBtn(id,P&&P.dad?"dad":"mom",c):'';/*CREMOVE_*/
   return '<div style="display:flex;'+/*CREMOVE*/(_crm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+(typeof pcHowTag==="function"?pcHowTag(c.hd||c._hh):'')+(typeof ldLineHTML==="function"?ldLineHTML(c.hd||c._hh):'')+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
-    +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
-    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/_crm/*GSKIP*/+((_crm&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
-    +'</div>';
+    +(cad!=="daily"&&!(_off&&_off.tight)?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
+    +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&!_off&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/(_off&&_crm?'<span style="display:flex;align-items:center;gap:9px;margin-left:auto">':'')+_crm+(_off?_off.btn:'')/*GSKIP*/+((_crm&&!_off&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
+    +(_off?(_crm?'</span>':'')+'</div>'+_off.ask:'</div>');   // DADOFF: "Not today" and its choices (GROWNSKIP's skip is one of them)
 }
 // 👨 DADMYDAY (her ask 2026-10-09, #93: "dad needs like moms my day"): the SAME 🏡 My day card, fed by whose day it is.
 // mdMine("mom") is exactly what this card always read (momChores + momday stamps + her to-dos + grMdShopHTML);
 // mdMine("dad") points it at his dadChores + dadday stamps + his to-dos + his grocery add. No data node is shared.
 function mdMine(who){
-  if(who==="dad") return { dad:true, list:dcAll(), doneOn:dcDoneOn, tog:'dcToggle', due:ddDueToday,
+  if(who==="dad") return { dad:true, list:(typeof dadList==="function"?dadList():dcAll())/*DADOFF*/, doneOn:dcDoneOn, tog:'dcToggle', due:ddDueToday,
     hd:'#2C5F8A', manage:ddManage, manageFn:'ddToggleManage', todoData:daddayData,
     todoTog:'ddTodoToggle', todoDel:'ddTodoDel', todoInp:'dd-todo-new', todoAdd:'ddTodoAdd',
     emptySlot:function(sl){ return '<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">Nothing set for '+MC_SLOTS[sl].nm.toLowerCase()+' yet — add one under 🧹 Ongoing and pick '+MC_SLOTS[sl].nm+'.</div>'; },
@@ -22307,6 +22308,7 @@ function momDayStripHTML(iso,today,who){
     :_hr.n?'':'<div style="font-size:12px;color:var(--muted);padding:2px 0 6px">'+((!P.dad&&typeof HA_IS_HOWE!=="undefined"&&!HA_IS_HOWE&&!Object.keys(list).length)?'Nothing here yet — add the things you actually do.':'Nothing of yours due today. 🎉')+'</div>';   // MCNEWFAM: her list is empty
   /*GSKIP*/if(typeof gskRows==="function") h+=gskRows(P,"");/*GSKIP_*/
   /*DUTY*/if(typeof dutyParentHTML==="function"){ try{ h+=dutyParentHTML(P.dad?"dad":"mom",iso); }catch(e){} }/*DUTY_*/
+  if(P.dad&&typeof dadOffListHTML==="function"){ try{ h+=dadOffListHTML(iso); }catch(e){} }   // DADOFF: what he put off, with Undo
   h+=P.addRow();
   h+='\u0001';
 
@@ -24076,7 +24078,7 @@ function mcOk(kid,slot){ if(!_spActOk()) return false; const L=(slot?[_mcS(slot)
   const by=_spBy()||"mom", up=[]; let last=null; L.forEach(function(S){ const s=S.slot, D=_mcRec(kid,s), tag=_mcTag(s), bids=_mcBids(kid,S.pend); _mcSnap(kid,s,"ok",D);
     D.r=D.r||{}; S.pend.forEach(function(x){ const o=D.r[x.k], n={r:"ok",at:Date.now(),by:by}; if(o&&(o.was||o.r!=="ok")) n.was=o.was||o.r; D.r[x.k]=n; });
     D.u.paid=_mcPay(kid,function(a,id){ return a.mc===tag||bids.indexOf(id)>=0; });
-    if(S.done&&!D.fin){ const R=D.r, all=Object.keys(R).map(function(k){ return R[k].was||R[k].r; }), N=mcNow(kid,s); D.fin={h:all.every(function(r){ return r==="ok"; })?1:0,at:Date.now(),by:by};
+    if(S.done&&!D.fin){ const R=D.r, all=Object.keys(R).map(function(k){ return R[k].was||R[k].r; }), N=mcNow(kid,s); D.fin={h:all.every(function(r){ return r==="ok"||r==="mis"; })?1:0,at:Date.now(),by:by};
       if(D.fin.h){ let step=N.step, run=N.run+1; D.fin.from={step:N.step,run:N.run}; if((step===1&&run>=mcNum("up1"))||(step===2&&run>=mcNum("up2"))){ step++; run=0; D.fin.up=step; up.push(s); } _mcPutNow(kid,s,step,run); } }
     _mcPutDay(kid,s,D); last=s; });
   if(!mcWaiting(kid).length){ const p=_mcPay(kid,function(a){ return a.mc===_spIso()+"|day"; }); if(Object.keys(p).length){ const D=_mcRec(kid,last); Object.assign(D.u.paid=D.u.paid||{},p); _mcPutDay(kid,last,D); } }
@@ -24088,11 +24090,12 @@ function _mcCost(kid,slot,D,label,nofine){ _mcPutNow(kid,slot,1,0); const T=mcTh
   if(T.scr){ if(nx) D.nxt=1; else if(_mcTechOff(kid)) D.tech=1; }
   const f=nofine?0:mcFine(kid); if(f>0) D.u.fine=_mcPin(function(){ return bankDirect(kid,-f,MC_EMO[slot]+" Not done: "+label); }); }
 function _mcUn(kid,x){ if(x.kind==="am"){ _mcQ++; try{ _mcPin(function(){ amToggle(kid,x.id); }); } finally { _mcQ--; } } else choreUndo(x.slot,kid,_todayDay,x.i); return !mcItems(kid,x.slot).some(function(y){ return y.k===x.k&&y.done; }); }
-// One job that isn't done. how: "no" (✗ Not done) | "told" (they said so first).
-function mcMiss(kid,key,how,slot){ slot=_mcS(slot); if(!_spActOk()||(how!=="no"&&how!=="told")) return false; const x=mcItems(kid,slot).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by||!mcActive(kid,slot)) return false;
-  const D=_mcRec(kid,slot), by=_spBy()||"mom"; _mcSnap(kid,slot,how,D); D.u.k=key; D.r=D.r||{}; const o=D.r[key], worst=(o&&(o.was||o.r))==="no"||how==="no"?"no":"told";
+// One job that isn't done. how: "no" (✗ Not done) | "told" (they said so first) | "mis" (it was a mistake, her words 2026-12-28: "it doesn't
+// make it look like they have a bad thing. It just makes it show back up on their list": off the parent's list, nothing taken, the day still honest).
+function mcMiss(kid,key,how,slot){ slot=_mcS(slot); if(!_spActOk()||["no","told","mis"].indexOf(how)<0) return false; const x=mcItems(kid,slot).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by||!mcActive(kid,slot)) return false;
+  const D=_mcRec(kid,slot), by=_spBy()||"mom"; _mcSnap(kid,slot,how,D); D.u.k=key; D.r=D.r||{}; const o=D.r[key], was=o&&(o.was||o.r), worst=was==="no"||how==="no"?"no":was==="told"||how==="told"?"told":"mis";
   if(!_mcUn(kid,x)) return false;   // the list would not take it back: nothing is recorded
-  D.r[key]={r:how,at:Date.now(),by:by}; if(worst!==how) D.r[key].was=worst; if(how==="told"&&D.fin&&D.fin.from) _mcPutNow(kid,slot,D.fin.from.step,D.fin.from.run); delete D.fin;   // OK'd, then one turned up: this day isn't counted
+  D.r[key]={r:how,at:Date.now(),by:by}; if(worst!==how) D.r[key].was=worst; if(how!=="no"&&D.fin&&D.fin.from) _mcPutNow(kid,slot,D.fin.from.step,D.fin.from.run); delete D.fin;   // OK'd, then one turned up: this day isn't counted
   if(how==="no") _mcCost(kid,slot,D,x.label);
   _mcPutDay(kid,slot,D); _cuRe(); return true; }
 // ✓ Done on one job. The last one answered is the list's ✓ All done; until then it is only marked, and the stars still wait for the list.
@@ -24100,8 +24103,8 @@ function mcJobOk(kid,key,slot){ slot=_mcS(slot); if(!_spActOk()) return false; c
   const D=_mcRec(kid,slot), o=(D.r||{})[key]; _mcSnap(kid,slot,"one",D); D.r=D.r||{}; D.r[key]={r:"ok",at:Date.now(),by:_spBy()||"mom"}; if(o&&(o.was||o.r!=="ok")) D.r[key].was=o.was||o.r; _mcPutDay(kid,slot,D); _cuRe(); return true; }
 // After a ✗ Not done: the child had said so first → the thing, the step and the extra stars come back; the job stays on the list.
 function mcTold(kid,slot){ slot=_mcS(slot); const D=mcDay(kid,slot), u=D&&D.u; if(!u||u.act!=="no"||!u.k||!_spActOk()) return false; const k=u.k; return mcUndo(kid,slot)&&mcMiss(kid,k,"told",slot); }
-// Jobs sent back as "told me" that were done after all: every one ticked again as the child's own, in one tap.
-function _mcToldBack(S){ const R=(S.D&&S.D.r)||{}; return S.back.filter(function(x){ return R[x.k].r==="told"&&R[x.k].was!=="no"; }); }
+// Jobs sent back as "told me" or a mistake that were done after all: every one ticked again as the child's own, in one tap.
+function _mcToldBack(S){ const R=(S.D&&S.D.r)||{}; return S.back.filter(function(x){ return (R[x.k].r==="told"||R[x.k].r==="mis")&&R[x.k].was!=="no"; }); }
 function mcPutBack(kid,slot){ slot=_mcS(slot); if(!_spActOk()) return false; const S=mcState(kid,slot), L=S.on?_mcToldBack(S):[]; if(!L.length) return false; const D=_mcRec(kid,slot); L.forEach(function(x){ delete D.r[x.k]; }); delete D.u; _mcPutDay(kid,slot,D);
   _mcRedo=true; try{ L.forEach(function(x){ if(x.kind==="am") _mcPin(function(){ amToggle(kid,x.id); }); else choreRedo(slot,kid,_todayDay,x.i); }); } finally { _mcRedo=false; } _cuRe(); return true; }
 function mcGiveBack(kid){ if(!_spActOk()) return false; const L=mcGone(kid); if(!L.length) return false; if(L.some(function(x){ return x.D.tech; })) _mcTechBack(kid);
@@ -24309,17 +24312,23 @@ function kalRowHTML(r,slot,kid,d){ const ref=_kalRef(r,slot); if(!ref||!kalOk()|
   return _kalOkBtn(kid,slot,d,ref,"boardStatPop('"+kid+"','"+slot+"','"+d+"')")+'<button onclick="event.stopPropagation();kalAskRow(\''+kid+'\',\''+slot+'\',\''+d+'\',\''+ref+'\')" title="Asks: wasn’t it done, or was it a mistake?" style="padding:2px 8px;border-radius:7px;border:1.5px solid #d1d5db;background:#fff;color:#6b7280;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">✗ Not done</button>'; }
 // ✗ NOT DONE asks one question, wherever it is tapped (her words 2026-12-27: "When the not done button is checked, I think that needs to cue a
 // question if it needs to then have list checks started, or was it a mistake?"): ✗ Wasn't done, start checks (only where that list has none) ·
-// ✗ Wasn't done · It was a mistake (the tick stays, nothing changes). The same answers as the 📒 Ledger's (lgSbAskHTML), drawn on the checks' own
+// ✗ Wasn't done · It was a mistake · Never mind (the tick stays, nothing changes). It was a mistake un-ticks the job with nothing counted against
+// the child, so both answers take it off the parent's list (her report 2026-12-28: it used to leave the tick, "it just disappears"). The same answers as the 📒 Ledger's (lgSbAskHTML), drawn on the checks' own
 // bar. In a check box it is mcMiss; in a Kids today pop-up it is the ledger's 🚩 Wasn't done (lgSendBack), with one ↩ Undo for all of it.
 function kalAsk(kid,key,slot){ slot=slot||"morning"; const x=_spActOk()&&mcItems(kid,slot).filter(function(y){ return y.k===key; })[0]; if(!x||!x.done||x.by) return false; _mcBarSet({kid:kid,slot:slot,label:x.label,iso:_spIso(),src:"box",k:key},"q"); return true; }
 function kalAskRow(kid,slot,d,ref){ if(!kalOk()) return false; const am=ref.charAt(0)==="a", it=am&&amCarry[kid]&&amCarry[kid][ref.slice(2)], q=_kalPin(d,function(){ return am?it&&it.done:hdSlRec(slot,kid,d,+ref.split(":")[2]); }), st=!am&&_kalPin(d,function(){ return (rtStepsFor(slot,kid,false,d)||[])[+ref.split(":")[2]]; });
   if(!q||(!am&&!q.done)) return false; _mcBarSet({kid:kid,slot:slot,label:(am?it.label:st&&st.label)||"That job",iso:amIso(d),src:"pop",d:d,ref:ref,pts:q.pts||0,by:q.by||""},"q"); return true; }
-// how: 1 wasn't done, start checks · 0 wasn't done · -1 just un-tick (a parent's own tick)
-function kalAns(how){ const b=mcBar; if(!b||b.st!=="q") return false; const a=b.a; if(a.src==="box"){ _mcBarSet(null); return mcMiss(a.kid,a.k,"no",a.slot); }
-  if(how<0){ _mcBarSet(null); mcQuiet(1); try{ if(a.ref.charAt(0)==="a") amMomTick(a.kid,a.ref.slice(2),a.d); else mdKidTick(a.slot,a.kid,a.d,+a.ref.split(":")[2]); } finally { mcQuiet(0); } _kalPop(a); return true; }
+// how: 1 wasn't done, start checks · 0 wasn't done · -1 it was a mistake: just un-tick it
+function kalAns(how){ const b=mcBar; if(!b||b.st!=="q") return false; const a=b.a; if(how<0) return kalMistake(a); if(a.src==="box"){ _mcBarSet(null); return mcMiss(a.kid,a.k,"no",a.slot); }
   _kalHouse(function(){ if(typeof lgSendBack!=="function") return; const F=!mcKidOn(a.kid,a.slot)&&how===1, r=kalWas(a.kid,a.slot,a.d,a.label,how===1,function(){ return lgSendBack(a.kid,activeWk(),a.d,a.ref,"w"); });
     if(!r){ _mcBarSet(null); kalBack(a.kid,a.d,a.ref); return; }   // already marked, or no longer ticked: the ledger shows how it stands
     const c=mcBar&&mcBar.st==="did"; _mcBarSet(a,c?"did":"sent",F); _kalPop(a); }); return true; }
+// On a checked list the check keeps it (mcMiss "mis"), so the job is looked at again once it is ticked again; anywhere else it is a plain un-tick.
+function kalMistake(a){ const am=a.src==="pop"&&a.ref.charAt(0)==="a", on=function(){ const r=_kalPin(a.d,function(){ return am?((amCarry[a.kid]||{})[a.ref.slice(2)]||{}).done:hdSlRec(a.slot,a.kid,a.d,+a.ref.split(":")[2]); }); return !!r&&(am||!!r.done); }; let ok=false; _mcBarSet(null);
+  if(a.src==="box") ok=mcMiss(a.kid,a.k,"mis",a.slot);
+  else { const x=_kalItem(a.kid,a.slot,a.d,a.ref); ok=!!x&&mcMiss(a.kid,x.k,"mis",a.slot);
+    if(!ok&&on()){ mcQuiet(1); try{ if(am) amMomTick(a.kid,a.ref.slice(2),a.d); else mdKidTick(a.slot,a.kid,a.d,+a.ref.split(":")[2]); } finally { mcQuiet(0); } ok=!on(); } _kalPop(a); }
+  if(ok&&typeof gwShowToast==="function") gwShowToast("“"+a.label+"” is back on "+mcNm(a.kid)+"’s "+mcLbl(a.slot,1)+" list. Nothing counts against "+mcNm(a.kid)+"."); return ok; }
 function _kalHouse(f){ haLazyLoad("house").then(f,function(){}); }   // the ledger's own file, the first time only
 function _kalPop(a){ if(document.getElementById("board-stat-pop")) boardStatPop(a.kid,a.slot,a.d); }
 // One answer, one save: with checks started first the job counts on them; without, the offer that follows a mark stays shut for this job.
@@ -24330,8 +24339,8 @@ function kalUndoPop(){ const b=mcBar; if(!b||b.a.src!=="pop"||b.st==="q"||!kalOk
 function kalChecks(kid,slot){ const n=mcNum("up1"), P=mcParents(); return P+" look"+(P.indexOf(" or ")>0?"":"s")+" at every job on it until "+n+" honest "+_mcDays(slot,n)+" in a row."; }
 function kalQHTML(b){ const a=b.a, nm=esc(mcNm(a.kid)), on=mcKidOn(a.kid,a.slot), lst=nm+"’s "+mcLbl(a.slot,1)+" list", tk=mcTakes(a.kid), nx=a.slot==="evening", N=a.src==="pop"?flagN(a.kid):mcFine(a.kid);
   if(b.st==="sent") return {t:"“"+esc(a.label)+"” is back on "+lst+".",B:_mcBtn("kalUndoPop()","↩ Undo","told")+_mcBtn("mcBarNo()","OK","go")};
-  return {t:"<b>“"+esc(a.label)+"” wasn’t done?</b> It goes back on "+lst+(a.pts?", and its "+a.pts+" ⭐ come off":"")+(N?", with "+N+" ⭐ more taken":"")+(on&&tk?". No "+esc(tk)+(nx?" tomorrow":" today"):"")+"."+(on?"":" With checks, "+kalChecks(a.kid,a.slot)),
-    B:(on?"":_mcBtn("kalAns(1)","✗ Wasn’t done, start checks","no"))+_mcBtn("kalAns(0)","✗ Wasn’t done","no")+(a.by?_mcBtn("kalAns(-1)","Just un-tick it","told"):"")+_mcBtn("mcBarNo()","It was a mistake","told")}; }
+  return {t:"<b>“"+esc(a.label)+"” wasn’t done?</b> It goes back on "+lst+(a.pts?", and its "+a.pts+" ⭐ come off":"")+(N?", with "+N+" ⭐ more taken":"")+(on&&tk?". No "+esc(tk)+(nx?" tomorrow":" today"):"")+"."+(on?"":" With checks, "+kalChecks(a.kid,a.slot))+" If it was a mistake, it just goes back on the list and nothing counts against "+nm+".",
+    B:(on?"":_mcBtn("kalAns(1)","✗ Wasn’t done, start checks","no"))+_mcBtn("kalAns(0)","✗ Wasn’t done","no")+_mcBtn("kalAns(-1)","It was a mistake","told")+_mcBtn("mcBarNo()","Never mind","q")}; }
 // The 📒 Ledger on a child and day (ref: its question open on that job)
 function kalBack(kid,d,ref){ if(!kalOk()) return; _kalHouse(function(){ if(typeof lgAskAt!=="function") return; boardStatPopClose(); lgAskAt(kid,d,ref||""); }); }
 // 📒 Ledger: ✓ Done on an open row, who ticked a done one
@@ -25926,6 +25935,7 @@ function hbAlertItems(){
     laundryNudgeList(Date.now()).forEach(x=>add("remind","wash_"+x.id+"_"+x.l.stage+"_"+(x.l.ts||0),   // LAUNDRY_NUDGE: same list as 🔴 NOW
       "Laundry: "+String(x.l.label||"Load").replace(/^💦\s*/,"")+" "+(WHERE[x.kind]||WHERE.washer)));
   }catch(e){}
+  try{ if(typeof dadOffAsks==="function") dadOffAsks().forEach(x=>add("remind","dadoff_"+x.key+"_"+x.at,"Dad can’t do: "+x.label)); }catch(e){}   // DADOFF
   try{ kitDuePrep().forEach(s=>add("remind","prep_"+s.iso+"_"+s.mid+"_"+s.idx,"Meal prep: "+(s.label||"a step")+(s.mealName?" ("+s.mealName+")":""))); }catch(e){}
   try{ if((typeof areaOn!=="function")||areaOn("seasons")){ const iso=_todayStr(); hbLoad("ha_sn_due").forEach(x=>{ if(x&&x.k&&x.t&&x.d<=iso) add("remind","sn_"+x.k,x.t); }); } }catch(e){}   // 👕 SNGEAR (2026-12-26): gear to buy + try-on time, as seasons.js left it on this device the last time Home Base was open (no sizes, no prices)
   try{ hhLevelReadyList().forEach(it=>add("remind","level_"+it.who+"_"+it.next,(typeof hhWhoName==="function"?hhWhoName(it.who):nm(it.who))+" is ready for chores Level "+it.next)); }catch(e){}   // 🪜 LEVELREADY
@@ -26188,6 +26198,7 @@ function renderMomsDay(el){
   try{ const _sr=srNowHTML(); nowN+=_sr.n; _stR=(typeof studyNowOneHTML==="function")?_srRows:null; if(!_stR) h+=_sr.html; }catch(e){}   // 🕒 SREVIEW: every finished study sitting today → 👍 Looks right · ↩ Too fast
   try{ if(_stA||_stR) h+=studyNowOneHTML(_stA||[],_stR||[]); }catch(e){}   // 📚 STUDY_NOWONE
   try{ const _mm=mmAlertsNowHTML(); nowN+=_mm.n; h+=_mm.html; }catch(e){}   // ⏱ MINMINUTES: an early check let through · a card open past double its time
+  try{ if(typeof dadOffNowHTML==="function"){ const _do=dadOffNowHTML(); nowN+=_do.n; h+=_do.html; } }catch(e){}   // DADOFF: a job Dad says someone else has to do
   if((typeof areaOn!=="function")||areaOn("chores")) try{ const _lr=hhLevelReadyNowHTML(); nowN+=_lr.n; h+=_lr.html; }catch(e){}   // 🪜 LEVELREADY: a person's meter says move up · 🏡 HHWORDS: only with Chores & Stars on
   try{ if(typeof mlsNowHTML==="function"){ const _ml=mlsNowHTML(); nowN+=_ml.n; h+=_ml.html; } }catch(e){}   // 🧠 MLSUGGEST: the load dial's one suggestion per kid → Apply · Not now
   // Load sitting in the washer / dryer / fold pile too long — the nudge that saves a re-wash (LAUNDRY_NUDGE).
@@ -34794,6 +34805,84 @@ function dadTap(id){
   try{ tapTask(id); }
   finally{ try{ const d=document.getElementById("dlg"); if(!d||d.style.display!=="flex") dadTapCtx=false; }catch(e){ dadTapCtx=false; } }   // no dialog (toast / gate) → off again
 }
+// DADOFF_START — "Not today" on one of his chores (his page's plan, piece 6, yes 2026-12-26: "He can only tick a job or leave it. Mom has to open
+// his page to check on him"). He taps Not today and picks: tomorrow · the weekend · someone else needs to do this. The job leaves today's list, on
+// his page and on the wall console, comes back on the day he picked saying the day it was from, and is never counted as done. Only the last answer
+// reaches Mom: one line in 🔴 Now, "Got it" or "Give it back to Dad". What he put off is listed under his chores with Undo.
+//   • Kept: dadday/<day>/off/<chore> = {to:"YYYY-MM-DD"|"other", at, label, slot, hd, from, ok?} — one targeted set / remove per tap. ok = Mom's Got it.
+//   • The day plan is not touched: it goes on carrying the job as it would any job not done yet. When the job's next regular day comes, that is a
+//     new turn and the old answer is over. So is it when somebody has done the job, or Mom has given it to someone else.
+//   • dadList() is his list everywhere on his side: dcAll() less what is put off today, plus what is back today and not on it by itself.
+const DADOFF_LOOK=13;
+let dadOffOpen="";   // the chore whose choices are open (page memory only)
+function _dadOffDn(iso){ return ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][new Date(iso+"T12:00:00").getDay()]; }
+function _dadOffAdd(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function _dadOffJob(hd){ return (hd&&typeof hhJobs==="function"&&hhJobs()[hd])||null; }
+function _dadOffRow(c){ return _dadOffJob(c&&(c.hd||c._hh)); }
+function _dadOffCad(c,hd){ const j=_dadOffJob(hd); return (j?j.cad:c&&(c.sk||c.cad))||"daily"; }
+// Is this day one of the chore's own weekdays? (Every-N-days chores, and one week in N, have no turn inside the days looked at: false.)
+function _dadOffTurn(cad,iso,j){ return !(j&&j.cycW)&&(cad==="daily"||(/^(wk:|sat$|sun$)/.test(cad)&&cadDueOn(cad,_dadOffDn(iso)))); }
+// The newest answer for each chore that still stands on this day → {key:{key,day,to,at,label,slot,hd,from,ok,st}}, st "off" (hidden) or "back".
+function dadOffMap(iso){ const out={}, all=dcAll(), D=(typeof daddayData!=="undefined"&&daddayData)||{};
+  for(let n=0;n<=DADOFF_LOOK;n++){ const d=_dadOffAdd(iso,-n), o=(D[d]||{}).off||{};
+    Object.keys(o).forEach(function(k){ if(!out[k]&&o[k]&&o[k].to) out[k]=Object.assign({},o[k],{key:k,day:d}); }); }
+  Object.keys(out).forEach(function(k){ const r=out[k], j=_dadOffJob(r.hd), drop=function(){ delete out[k]; };
+    if(r.hd?!j||j.status==="retired":!all[k]) return drop();
+    for(let d=r.day;d<iso;d=_dadOffAdd(d,1)) if(dcDoneOn(d,k)) return drop();
+    if(j&&j.lastDone>=r.day&&!dcDoneOn(iso,k)) return drop();   // somebody did it
+    const pl=(r.hd&&typeof hdLive==="function"&&(hdLive(iso)||{}).plan)||{}, p=pl[r.hd]; if(p&&p.who!=="dad") return drop();   // Mom gave it to someone else
+    if(r.day<iso){ const cad=_dadOffCad(all[k],r.hd); if(p&&p.since>r.day) return drop();   // a new turn
+      if(!p) for(let d=_dadOffAdd(r.day,1);d<=iso;d=_dadOffAdd(d,1)) if(_dadOffTurn(cad,d,j||_dadOffRow(all[k]))) return drop(); }
+    r.st=(r.to==="other"||iso<r.to)?"off":"back"; });
+  return out; }
+function dadList(){ const out=dcAll(); let M={}; try{ M=dadOffMap(_todayStr()); }catch(e){ return out; }
+  Object.keys(M).forEach(function(k){ const r=M[k]; if(r.st==="off"){ delete out[k]; return; }
+    const c=out[k]; if(c&&(c.sk||c.hd||(typeof csDue==="function"?csDue(c,mdTodayName()):cadDueOn(c.cad||"daily",mdTodayName())))) return;   // on today's list by itself, or skipped today
+    const x={label:(c&&c.label)||r.label||"",cad:"daily",ts:(c&&c.ts)||r.at||0,back:1,offFrom:r.from||r.day}; if(r.slot) x.slot=r.slot; if(r.hd) x.hd=r.hd; out[k]=x; });
+  return out; }
+function _dadOffPut(iso,key,v,sub){ const cur=Object.assign({},daddayData[iso]), off=Object.assign({},cur.off); if(sub) off[key]=Object.assign({},off[key],{ok:v}); else if(v) off[key]=v; else delete off[key];
+  cur.off=off; daddayData[iso]=cur; try{ HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){}
+  if(typeof db!=="undefined"&&db&&!_dryRun()){ const ref=db.ref("dadday/"+iso+"/off/"+key+(sub?"/ok":"")); if(v) ref.set(v); else ref.remove(); }
+  dcRepaint(); }
+// The days he can pick: tomorrow always; the coming Saturday when it is later than that and the chore's own next day doesn't come first.
+function dadOffDays(key,c,iso){ const t=_dadOffAdd(iso,1), cad=_dadOffCad(c,c&&c.hd), j=_dadOffRow(c), out=[{to:t,txt:"Tomorrow"}]; let d=t;
+  while(new Date(d+"T12:00:00").getDay()!==6&&!_dadOffTurn(cad,d,j)) d=_dadOffAdd(d,1);
+  if(d>t&&!_dadOffTurn(cad,d,j)&&new Date(t+"T12:00:00").getDay()!==0) out.push({to:d,txt:"The weekend"}); return out; }
+function dadOffAsk(key){ dadOffOpen=dadOffOpen===key?"":key; dcRepaint(); }
+function dadOffPick(key,to){ const iso=_todayStr(), c=dadList()[key]; dadOffOpen=""; if(!c||dcDoneOn(iso,key)) return dcRepaint();
+  const p=c.hd&&typeof hdLive==="function"?((hdLive(iso)||{}).plan||{})[c.hd]:null, rec={to:to,at:Date.now(),label:c.label||"",from:c.offFrom||(p&&p.k!=="daily"&&p.since)||iso}; if(mcSlotOf(c)) rec.slot=mcSlotOf(c); if(c.hd) rec.hd=c.hd;
+  _dadOffPut(iso,key,rec); }
+function dadOffUndo(key,day){ _dadOffPut(day,key,null); }
+function dadOffGotIt(key,day){ if(typeof momHere==="function"&&!momHere()) return; _dadOffPut(day,key,Date.now(),1); }
+// "Its next regular day" is GROWNSKIP's own ✕ today (same record, same people may: Mom, or Dad with his code), kept behind this one button so his
+// row doesn't carry two that look alike. Not for a daily chore: that is Tomorrow.
+function dadOffSkip(key,c){ const x=dcAll()[key]; if(!x||_dadOffCad(c,c.hd)==="daily"||typeof gskBtn!=="function"||!gskBtn("dad",key)) return ""; const d=gskNext("dad",key,x).replace(". Due again ",""); return "Its next regular day"+(d?" ("+d+")":""); }
+function dadOffSkipTap(key){ dadOffOpen=""; gskTap("dad",key); dcRepaint(); }
+function dadOffBtn(id,c,iso){ if(iso!==_todayStr()) return null; const q=String(id).replace(/'/g,"\\'"), on=dadOffOpen===id;
+  const b=function(to,t){ return '<button onclick="dadOffPick(\''+q+'\',\''+to+'\')" style="min-height:40px;padding:6px 12px;border-radius:9px;border:1.5px solid #2C5F8A;background:#fff;color:#2C5F8A;font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+t+'</button>'; };
+  const sk=on?dadOffSkip(id,c):"";
+  return {tight:typeof dadFrom==="function"&&!!dadFrom(c,iso),   // "from Monday" stands in for the chore's days: one row, room for its name
+    btn:'<button onclick="dadOffAsk(\''+q+'\')" aria-expanded="'+on+'" style="min-height:32px;padding:4px 9px;border-radius:8px;border:1.5px solid #cbd5e1;background:'+(on?'#e8f0f7':'#fff')+';color:#475569;font-size:11.5px;font-weight:700;white-space:nowrap;cursor:pointer;flex-shrink:0;font-family:\'DM Sans\',sans-serif">Not today</button>',
+    ask:on?'<div class="dad-off-ask" style="margin:-1px 0 8px;padding:9px 10px;border-radius:9px;background:#f3f7fb"><div style="font-size:12.5px;font-weight:700;color:#1f2937;margin-bottom:7px">When should this come back?</div><div style="display:flex;gap:7px;flex-wrap:wrap">'
+      +dadOffDays(id,c,iso).map(function(d){ return b(d.to,d.txt); }).join('')+(sk?b('',sk).replace(/dadOffPick\([^)]*\)/,"dadOffSkipTap('"+q+"')"):'')+b('other','Someone else needs to do this')+'</div></div>':''}; }
+function dadOffWhen(r,iso){ return r.to==="other"?"someone else needs to do it":r.to===_dadOffAdd(iso,1)?"back tomorrow":"back "+new Date(r.to+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"}); }
+function dadOffListHTML(iso){ const M=dadOffMap(iso), ks=Object.keys(M).filter(function(k){ return M[k].st==="off"; }); if(!ks.length) return "";
+  return '<div id="dad-off" style="margin:8px 0 2px"><div style="font-size:11px;font-weight:800;color:#6b6560;margin:0 0 4px">Not today \u00B7 '+ks.length+'</div>'+ks.map(function(k){ const r=M[k];
+    return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;padding:3px 0"><span style="flex:1;min-width:0">'+esc(r.label||"")+' \u00B7 '+dadOffWhen(r,iso)+'</span><button onclick="dadOffUndo(\''+String(k).replace(/'/g,"\\'")+'\',\''+r.day+'\')" style="min-height:32px;padding:4px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#2C5F8A;font-size:12px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">Undo</button></div>'; }).join('')+'</div>'; }
+// Mom's side: the ones he says someone else has to do, until she answers.
+function dadOffAsks(){ const M=dadOffMap(_todayStr()); return Object.keys(M).map(function(k){ return M[k]; }).filter(function(r){ return r.to==="other"&&r.st==="off"&&!r.ok; }); }
+function dadOffNowHTML(){ const L=dadOffAsks(), b=function(on,t,hot){ return '<button onclick="'+on+'" style="padding:4px 10px;border-radius:8px;border:1.5px solid #2C5F8A;background:'+(hot?'#2C5F8A':'#fff')+';color:'+(hot?'#fff':'#2C5F8A')+';font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">'+t+'</button>'; };
+  return {n:L.length,html:L.map(function(r){ const a="'"+String(r.key).replace(/'/g,"\\'")+"','"+r.day+"'";
+    return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 10px;background:#eef4fa;border-left:3px solid #2C5F8A;border-radius:8px;margin-bottom:6px"><span style="flex:1;min-width:160px;font-size:13px">\u{1F468} Dad can\u2019t do <b>'+esc(r.label||"a chore")+'</b>. Someone else needs to.</span>'+b("dadOffGotIt("+a+")","Got it",1)+b("dadOffUndo("+a+")","Give it back to Dad")+'</div>'; }).join('')}; }
+// A tick on a job that is back and not on today's plan: the plan's own tick can't see it, so the chore's last-done is stamped here (and taken back).
+function dadOffTick(key,on){ const iso=_todayStr(), u={}; let day="", o=null;
+  if(on){ const r=dadOffMap(iso)[key]; if(!r||r.st!=="back") return; day=r.day; }
+  else for(let n=1;n<=DADOFF_LOOK&&!day;n++){ const d=_dadOffAdd(iso,-n), x=((daddayData[d]||{}).off||{})[key]; if(x&&x.prev) day=d; }
+  o=day&&((daddayData[day]||{}).off||{})[key]; const j=o&&_dadOffJob(o.hd); if(!j||typeof hdStamp!=="function") return;
+  if(((((typeof hdLive==="function"&&hdLive(iso))||{}).plan)||{})[o.hd]) return; const W="dadday/"+day+"/off/"+key+"/prev";
+  if(on){ o.prev=hdPrev(j); u[W]=o.prev; hdStamp(o.hd,iso,"dad",u); } else { hdUnstamp(o.hd,iso,{prev:o.prev},u); delete o.prev; u[W]=null; }
+  try{ HA_LS.setItem('ha_dadday',JSON.stringify(daddayData)); }catch(e){} if(typeof db!=="undefined"&&db&&!_dryRun()) db.ref().update(u); }
+// DADOFF_END
 // DADONCE_START — each of his chores once on his page (his page's plan, piece 5, yes 2026-12-26: "Every chore is drawn twice, in Schedule and in
 // My day" → "One list"). My day keeps every chore and every Start / Fold + put away row, to tick. 🗓 My schedule today keeps what has a clock of
 // its own: school cards, events, and the loads in a machine or a basket. The ▸ Everyone page still shows all of it in his column, since My day
@@ -34805,7 +34894,7 @@ function dadOnce(items){ return items.filter(function(x){ return x.kind!=="chore
 // Now a carried job says it in My day, on 🗓 My schedule today and on the wall console's Dad page: the weekday, or the date when it is a week
 // old or more. Not on a daily job (it starts over each day), and not once it's ticked. Mom's rows are unchanged. Reads only.
 function dadFrom(c,iso){ try{
-  const r=(c&&c.hd)?hdLive(iso):null, p=r&&r.plan&&r.plan[c.hd]; if(!p||p.k==="daily"||!/^\d{4}-\d{2}-\d{2}$/.test(p.since||"")||!(p.since<iso)) return "";
+  const r=(c&&c.hd)?hdLive(iso):null, p=(c&&c.offFrom)?{since:c.offFrom}/*DADOFF*/:r&&r.plan&&r.plan[c.hd]; if(!p||p.k==="daily"||!/^\d{4}-\d{2}-\d{2}$/.test(p.since||"")||!(p.since<iso)) return "";
   const d=new Date(p.since+"T12:00:00");
   return "from "+(p.since>hdAdd(iso,-7)?d.toLocaleDateString("en-US",{weekday:"long"}):d.toLocaleDateString("en-US",{month:"short",day:"numeric"})); }catch(e){ return ""; } }
 function dadFromHTML(c,iso){ const t=dadFrom(c,iso); return t?'<span style="font-size:11px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:7px;padding:2px 7px;white-space:nowrap">'+t+'</span>':''; }
@@ -34829,7 +34918,7 @@ function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToda
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
-  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll(dcAll()):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
+  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll((typeof dadList==="function"?dadList():dcAll())/*DADOFF*/):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
     doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
     toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
 // Is the wall console up? The two laundry listeners ask: a load moved on a phone redraws it at once, so a tap there never lands on a row
@@ -34872,7 +34961,7 @@ function dadSchedItems(dn){
     } }catch(e){}
   try{ dadSchedLaundry().forEach(function(x){ x.kind="laundry"; out.push(x); }); }catch(e){}
   try{ if(typeof dadLineItems==="function") dadLineItems().forEach(function(x){ out.push(x); }); }catch(e){}   // DADLOADS: his loads to start, and the ones put away
-  try{ const iso=_todayStr(), list=dcAll();
+  try{ const iso=_todayStr(), list=(typeof dadList==="function"?dadList():dcAll());   // DADOFF
     ddDueToday(dn).forEach(function(id){ const c=list[id]||{}, sl=mcSlotOf(c), done=dcDoneOn(iso,id);
       out.push({m:sl?DAD_SLOT_MIN[sl]:null,o:sl?0:3,kind:"chore",id:id,html:_ddSchedBox(done,"dcToggle('"+_lbQ(id)+"')",esc(c.label||""),(sl?(MC_SLOTS[sl].ic+' '+MC_SLOTS[sl].nm):'🧹 Any time')+((!done&&typeof dadFrom==="function"&&dadFrom(c,iso))?' · <b style="color:#b45309">'+dadFrom(c,iso)+'</b>':''))}); }); }catch(e){}   // DADFROM
   return out.sort(function(a,b){ return ((a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))||(a.o-b.o); });
@@ -46263,7 +46352,7 @@ function haNbContext(kid){
   let nbRec={}; try{ nbRec=ROSTER_DEF.find(k=>k&&k.id===kid)||{}; }catch(e){}
   const nbNm=v=>(typeof v==="string"&&v.trim())||null;
   const nbLv=nbLevelCtx(kid);   // NBLEVEL: ctx.grade + ctx.gradeBand
-  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, weekPageDays:((((notebookSettings||{})[kid])||{}).weekPageDays)||{} /* 📌 UNITXPDAYS: the weekly pages' days */, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
+  return { nbKidName:cap(kid), kidName:nbNm((((notebookSettings||{})[kid])||{}).notebookName)||nbNm(nbRec.notebookName)||nbNm(nbRec.name), notebookTheme:nbThemeOf(kid), nbLevel:nbLevelOf(kid), nbGrade:nbGradeOf(kid), grade:nbLv.grade, gradeBand:nbLv.gradeBand, spelling:spelling, wordBank:wordBank, cogatBank:cogatBank, quantBank:quantBank, convBank:convBank, scoreCard:((typeof nbScoreCardCtx==="function")?nbScoreCardCtx(kid):null), nbDesign:((typeof nbDesignOf==="function")?nbDesignOf(kid):null) /* 🐴 NBDESIGN */, dailyGrams:dailyGrams, loe:loe, weekData:{dates:dates, tasks:tasks}, weekNum:tgtWk, weekDates:weekDates, juPicks:juPicks, wordCursor:luWordsCursorOf(kid), wordPicks:((((((notebookSettings||{})[kid])||{}).wordPicks)||{})[tgtWk])||null, wordPicksWk:tgtN,   /* 🎛 NBADJUST2: Mom's Advanced adjust pins for the week's sight words */ numberCursor:((((notebookSettings||{})[kid])||{}).numberCursor)||null, letterCursor:((((notebookSettings||{})[kid])||{}).letterCursor)||null, countEmoji:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).count_emoji)||null), letterSounds:((((typeof masteryData!=="undefined"&&masteryData[kid+"_settings"])||{}).definitions)||null), calendarPath:((typeof nbCalStageCtx==="function")?nbCalStageCtx(kid):null), masteryItems:mItems, reviewCap:nbReviewCap(kid), countPic:((typeof nbCountPicOf==="function")?nbCountPicOf(kid):null), personal:personal, prevSummary:prevSummary, prevStats:prevStats, pace:pace, coloring:coloring, dotdot:dotdot, symmetry:symmetry, maze:maze, pattern:pattern, dolls:dolls, passage:passage, units:units, subjectLevels:((typeof nbSubLvOf==="function")?nbSubLvOf(kid):null), extraPages:(((notebookSettings||{})[kid])||{}).extraPages||{}, weekPageDays:((((notebookSettings||{})[kid])||{}).weekPageDays)||{} /* 📌 UNITXPDAYS: the weekly pages' days */, bindingMargin:(notebookSettings||{}).bindingMargin===true, shapeStage:((typeof nbShapeStageCtx==="function")?nbShapeStageCtx(kid):null), mathPlay:((typeof nbMathPlayCtx==="function")?nbMathPlayCtx(kid):null), numStage:((typeof nbNumStageCtx==="function")?nbNumStageCtx(kid):null), followDrills:((typeof nbFollowCtx==="function")?nbFollowCtx(kid,mItems,dates):null), ladders:((typeof nbLadderCtx==="function")?nbLadderCtx(kid):null) }; // KIDNAME_ROSTER
 }
 // LU_WORDS_WIRE_START — 🔤 Lucy's Sight Word of the Day keeps its place week to week (notebooks.js LU_WORDS; her go-ahead
 // 2026-11-21 for slice 1 of PLAN_notebook_lucy_2026-11-10.md). The context reads notebookSettings/<kid>/wordCursor; the builder
@@ -58657,6 +58746,7 @@ function nbLookPickKcHtml(k){
     if(!k||kcKid!==k) return "";
     const m=kcCalGet(k); if(m==="drills"||m==="games"||m==="card") return "";
     if(_nlpRawCount(k)<2) return "";
+    if((typeof nbDesignOf==="function")&&nbDesignOf(k)) return "";   // 🐴 NBDESIGN: a design is on, so there is no plain look to pick
     if(!window.HoweNotebooks){   // the notebook code loads on first use — then draw the card
       if(!_nlpLoading&&typeof haLoadNotebooksLib==="function"){ _nlpLoading=true; haLoadNotebooksLib().then(()=>{ _nlpLoading=false; if(tab==="kids"&&kcKid===k) renderAll(); }).catch(()=>{ _nlpLoading=false; }); }
       return "";
@@ -58800,6 +58890,175 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
   if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
 }
 // PREKLEVEL_WIRE_END
+// NBDESIGN_START — 🐴 Mom picks a page design made for her child (Adrienne 2026-12-28: "I would like it to feel like each notebook is
+// custom made for a child and made special"; the style first, so what comes next matches it: "do we want more girly designs … more
+// boy-ish designs … more universal type designs", named Sweet and sparkly, Bold and adventurous, A little of everything ("Those names
+// work"); "having 3 options was better than the 2 options"; and the examples "should match" what was picked). Mom only, on the 🎛
+// Customize card of a ready-made notebook (the 📚 library ones and the Pre-K / K looks; a child's own notebook never shows it):
+//  1. the look (little kids, big kids, teens: already on the one for the child's grade, so it costs no tap; Adrienne 2026-12-28: "I feel
+//     like it's a little bit young at a certain point … I think the first setting should be younger kid or older kid") and the style, 2. what the child loves (the ones that go with that style; "See them all" is always there), 3. the page: three designs
+//     that go with it, each one drawn as this child's own next page, 4. a big look, front and back, with the color, Deep color and the
+//     buddy's name if she wants to change them, and "Use this notebook". Four taps when she changes nothing. Looking saves nothing.
+//  • While a design is on, the plain looks are put away on the card and in Kids' Corner (the design has the colors); "Use a plain look"
+//    brings them back just as they were.
+// Saved only on "Use this notebook" / "Use a plain look", Mom only, one path: notebookSettings/<kid>/notebookDesign = { design, fav, and
+// only when changed: look, color, full: true, buddy }. haNbContext hands it to notebooks.js NBTRAIL as ctx.nbDesign. It changes the next
+// notebook that is built; nothing printed or sent changes. Test: test_nb_design.js.
+const NBDES_STYLES=[["sweet","Sweet and sparkly","✨"],["bold","Bold and adventurous","⚡"],["every","A little of everything","🌈"]];
+const NBDES_LOOKS={little:["Playful","Most like Pre-K to 2nd grade"],big:["Cool","Most like 3rd to 6th grade"],teen:["Clean","Most like 7th grade and up"]};
+const NBDES_COLORS={black:"Black",purple:"Purple",teal:"Teal",blue:"Blue",green:"Green",pink:"Pink",orange:"Orange",red:"Red"};
+const NBDES_BTN='min-height:44px;padding:9px 16px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+function nbDesLib(){ const N=window.HoweNotebooks; return (N&&N.trail&&Array.isArray(N.trail.favs))?N.trail:null; }
+function nbDesignOf(kid){ const v=(((notebookSettings||{})[kid])||{}).notebookDesign; return (v&&typeof v==="object"&&typeof v.design==="string"&&typeof v.fav==="string")?v:null; }
+function nbDesCtx(kid){ const lv=nbLevelCtx(kid); return {nbKidName:cap(kid),isPreK:isPreK(kid),notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid),nbGrade:nbGradeOf(kid),grade:lv.grade,gradeBand:lv.gradeBand}; }
+// the looks this child's notebook can take, the grade's own first in mind: {def, list}; null when it can't wear a design
+function nbDesLooks(kid){ try{ const T=nbDesLib(); return (T&&kid&&T.looks)?T.looks(kid,nbDesCtx(kid)):null; }catch(e){ return null; } }
+function nbDesCan(kid){ const L=nbDesLooks(kid); return L?L.def:""; }
+function nbDesLook(kid,v){ const L=nbDesLooks(kid); return L?(v&&L.list.indexOf(v.look)>=0?v.look:L.def):""; }
+function nbDesFavs(look){ const T=nbDesLib(); return T?T.favsOf(look):[]; }
+function nbDesFav(k,look){ return nbDesFavs(look).find(f=>f.key===k)||null; }
+function nbDesLabel(k){ const T=nbDesLib(); return k==="trail"?"Trail":((((T&&T.designs)||{})[k]||{}).label||""); }
+function nbDesStyles(look){ return look==="little"?NBDES_STYLES:NBDES_STYLES.map(s=>s[0]==="sweet"?["sweet","Soft and colorful","🎨"]:s); }
+function nbDesHues(look){ const T=nbDesLib(); return look==="teen"?T.teen:T.colors; }
+// the design as it is saved (only what she changed), or null when a part of it isn't one the notebook has. A favorite or a design that
+// was picked for a younger look turns into the older look's own (the notebook does the same when it prints).
+function nbDesClean(v,kid){
+  const T=nbDesLib(), look=nbDesLook(kid,v); if(!T||!look||!v||!nbDesLabel(v.design)) return null;
+  const w=T.into(look,v), f=w&&nbDesFav(w.fav,look); if(!f||!nbDesLabel(w.design)) return null;
+  const o={design:w.design,fav:f.key}, b=String(v.buddy||"").replace(/\s+/g," ").trim().slice(0,14);
+  if(look!==nbDesCan(kid)) o.look=look;
+  if(v.color&&nbDesHues(look)[v.color]&&v.color!==f.color) o.color=v.color;
+  if(v.full) o.full=true;
+  if(look==="little"&&b&&b!==f.buddy) o.buddy=b;
+  return o;
+}
+// one unit page printed by itself wears the child's design too (the app's 🖨 Print on an activity, a unit's cover, a unit book)
+function nbDesDress(kid,html){ try{ const T=nbDesLib(), v=kid&&nbDesClean(nbDesignOf(kid),kid); return (T&&T.lone&&v)?T.lone(kid,Object.assign(nbDesCtx(kid),{nbDesign:v}),html):html; }catch(e){ return html; } }
+function nbDesSave(kid,v){
+  if(!momHere()||!kid) return false;
+  const o=v?nbDesClean(v,kid):null; if(v&&!o) return false;
+  if(!notebookSettings[kid]) notebookSettings[kid]={};
+  if(o) notebookSettings[kid].notebookDesign=o; else delete notebookSettings[kid].notebookDesign;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/notebookDesign"); if(o) r.set(o); else r.remove(); } }catch(e){}
+  if(tab==="notebook"){ const el=document.getElementById("content"); if(el) renderNotebook(el); }
+  return true;
+}
+// This child's next notebook in a design, cut down to its first school day: [front, back] (one page in a grade whose day is one page).
+// Its week's title page rides along as .title. Builds only; what the builder would save is thrown away. [] when it can't be built.
+function nbDesPages(kid,v){
+  try{
+    const N=window.HoweNotebooks, o=nbDesClean(v,kid); if(!N||!o) return [];
+    const s=String((N.generate(kid,Object.assign({},haNbContext(kid),{nbDesign:o,bindingMargin:false}))||{}).student||""), b=s.indexOf("<body"); if(b<0) return [];
+    const head=s.slice(0,s.indexOf(">",b)+1), P=s.slice(head.length).split('<div class="page-label"').slice(1), i=P.findIndex(p=>/^[^>]*>[^<]*(Daily|Practice) page/i.test(p)); if(i<0) return [];
+    const take=[P[i]]; if(P[i+1]&&/^[^>]*>[^<]*second side/i.test(P[i+1])) take.push(P[i+1]);
+    const noJs=h=>h.replace(/<script[\s\S]*?<\/script>/gi,""), fit='<style>html,body{margin:0!important;padding:0!important;background:#fff!important;overflow:hidden}.page{margin:0!important;box-shadow:none!important}.page-label{display:none!important}</style>';
+    const doc=p=>noJs(head)+fit+'<div class="page-label"'+noJs(p.replace(/<\/body>[\s\S]*$/i,""))+"</body></html>", out=take.map(doc), c=P.find(p=>/^[^>]*>\s*Title page/i.test(p));
+    out.title=c?doc(c):""; return out;
+  }catch(e){ return []; }
+}
+let nbDes=null;   // the open picker: {kid, look, step 1–4, style, all, fav, design, more, color, full, buddy, side "" | back | title}; this screen only
+function nbDesClose(){ nbDes=null; const o=document.getElementById("nbdes-ov"); if(o) o.remove(); }
+function nbDesOpen(kid){
+  if(!momHere()||!nbDesCan(kid)) return false;
+  const v=nbDesClean(nbDesignOf(kid),kid), look=nbDesLook(kid,v), f=v&&nbDesFav(v.fav,look);
+  nbDes=Object.assign({kid:kid,look:look,step:v?4:1,style:f?f.styles[0]:"",all:false,more:false,side:""},v||{},{look:look});
+  nbDesDraw(); return true;
+}
+// one tap: go to a step, or change one thing on the step she is on (then the box keeps its scroll place)
+function nbDesTap(k,x){
+  const d=nbDes; if(!d||!momHere()) return; const was=d.step;
+  if(k==="look"){ if(d.look===x) return; d.look=x; const T=nbDesLib(), w=T&&T.into(x,{design:d.design||"trail",fav:d.fav}); d.fav=w&&d.fav?w.fav:""; if(d.design) d.design=w?w.design:""; d.color=""; d.buddy=""; d.more=false; }
+  else if(k==="style"){ d.style=x; d.all=false; d.step=2; }
+  else if(k==="all"){ d.all=true; d.step=2; }
+  else if(k==="fav"){ const f=nbDesFav(x,d.look); if(!f) return; if(d.fav!==x){ d.color=""; d.buddy=""; } d.fav=x; if(f.styles.indexOf(d.style)<0) d.style=f.styles[0]; d.more=false; d.step=3; }
+  else if(k==="more") d.more=true;
+  else if(k==="design"){ d.design=x; d.side=""; d.step=4; }
+  else if(k==="step") d.step=x;
+  else if(k==="color") d.color=x;
+  else if(k==="full") d.full=!d.full;
+  else if(k==="side") d.side=x;
+  if(d.step===was) keepScroll("#nbdes-box",nbDesDraw); else nbDesDraw();
+}
+// the buddy's name: only the page is drawn again, so a tap on "Use this notebook" that ends the typing still counts
+function nbDesBuddy(t){ const d=nbDes; if(!d) return; d.buddy=t; setTimeout(()=>{ if(nbDes!==d||d.step!==4) return; const P=nbDesPages(d.kid,d), fr=document.getElementById("nbdes-big"); if(fr&&P.length) fr.srcdoc=nbDesSide(P,d.side); },0); }
+function nbDesSide(P,side){ return (side==="title"&&P.title)||(side==="back"&&P[1])||P[0]; }
+function nbDesUse(){
+  const d=nbDes; if(!d||!momHere()) return false; const i=document.getElementById("nbdes-buddy"); if(i) d.buddy=i.value;
+  const kid=d.kid, v=nbDesClean(d,kid); nbDesClose(); if(JSON.stringify(v)===JSON.stringify(nbDesClean(nbDesignOf(kid),kid))) return true;   // the one that is on: nothing to save
+  return nbDesSave(kid,v);
+}
+function nbDesPlain(kid){ if(!momHere()) return false; nbDesClose(); return nbDesSave(kid,null); }
+function nbDesArt(key,color,kid,look,h){ const T=nbDesLib(); return '<span style="display:block;height:'+h+'px;border-radius:11px;overflow:hidden;background:#f1f5f9">'+((T&&T.card)?T.card(key,color,look,cap(kid)):"")+'</span>'; }
+function nbDesFrame(id,w){ const sc=w/816; return '<span style="display:block;position:relative;width:'+w+'px;height:'+Math.round(1056*sc)+'px;margin:0 auto;border-radius:5px;overflow:hidden;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2)"><iframe id="'+id+'" title="sample page" tabindex="-1" sandbox="allow-same-origin" style="position:absolute;left:0;top:0;width:816px;height:1056px;border:0;transform-origin:0 0;transform:scale('+sc.toFixed(4)+');pointer-events:none;background:#fff"></iframe></span>'; }
+function nbDesDraw(){
+  const d=nbDes, T=nbDesLib(); if(!d||!T) return;
+  const name=esc(cap(d.kid)), look=d.look, FV=nbDesFavs(look), ST=nbDesStyles(look), SH=T.shelves[look], LOOKS=nbDesLooks(d.kid)||{list:[]}, f=nbDesFav(d.fav,look), W=Math.min((window.innerWidth||900)-24,900)-32, wide=W>=600;
+  const card=(tap,arg,on,inner,label)=>'<button onclick="nbDesTap(\''+tap+'\',\''+arg+'\')" aria-pressed="'+(on?'true':'false')+'" style="position:relative;display:block;width:100%;padding:8px 8px 10px;border-radius:16px;border:'+(on?'3px solid #ea580c':'1.5px solid var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;text-align:center;box-sizing:border-box">'+inner+'<span style="display:block;font-size:15px;font-weight:800;color:#1f2937;margin-top:8px;line-height:1.25">'+label+'</span></button>';
+  const grid=(min,h)=>'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax('+min+'px,1fr));gap:10px;margin-top:12px">'+h+'</div>';
+  const link=(tap,arg,t)=>'<button onclick="nbDesTap(\''+tap+'\','+(typeof arg==="number"?arg:'\''+arg+'\'')+')" style="'+NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937">'+t+'</button>';
+  let h="", title="", sub="", foot="", docs=[];
+  if(d.step===1){
+    title="What feels most like "+name+"?"; sub="Pick a style. Every one has the same schoolwork.";
+    if(LOOKS.list.length>1) h='<div role="group" aria-label="The look" style="display:grid;grid-template-columns:repeat('+LOOKS.list.length+',1fr);gap:8px;margin-top:12px">'+LOOKS.list.map(k=>{ const on=k===look; return '<button onclick="nbDesTap(\'look\',\''+k+'\')" aria-pressed="'+(on?'true':'false')+'" style="min-height:52px;padding:7px 8px;border-radius:14px;border:'+(on?'2.5px solid #1f2937':'1.5px solid var(--border)')+';background:'+(on?'#f1f5f9':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;color:#1f2937;box-sizing:border-box"><span style="display:block;font-size:15px;font-weight:800">'+(on?'✓ ':'')+NBDES_LOOKS[k][0]+'</span><span style="display:block;font-size:12px;color:var(--muted);line-height:1.35">'+NBDES_LOOKS[k][1]+'</span></button>'; }).join("")+'</div>';
+    h+='<div style="display:grid;grid-template-columns:'+(wide?'1fr 1fr 1fr':'1fr')+';gap:12px;margin-top:12px">'+ST.map(s=>{ const G=FV.filter(x=>x.styles[0]===s[0]), F=(G.length<3?G.concat(FV.filter(x=>x.styles[0]!==s[0]&&x.styles.indexOf(s[0])>=0)):G).slice(0,3);
+      return card("style",s[0],d.style===s[0],'<span style="display:grid;gap:6px;grid-template-columns:'+(wide?'1fr':'1fr 1fr 1fr')+'">'+F.map(x=>nbDesArt(x.key,"",d.kid,look,wide?84:62)).join("")+'</span>',s[2]+" "+s[1]); }).join("")+'</div>';
+    foot=link("all","","See them all");
+  }else if(d.step===2){
+    const L=d.all?FV:FV.filter(x=>x.styles.indexOf(d.style)>=0);
+    title="What does "+name+" love?"; sub=d.all?"Every one we have.":((ST.find(s=>s[0]===d.style)||[])[1]||"");
+    h=grid(wide?190:138,L.map(x=>card("fav",x.key,d.fav===x.key,nbDesArt(x.key,"",d.kid,look,wide?86:64),x.emoji+" "+esc(x.label))).join(""));
+    foot=link("step",1,"◀ Styles")+(d.all?"":link("all","","See them all"));
+  }else if(d.step===3&&f){
+    const every=["trail"].concat(Object.keys(T.designs)).filter(k=>Object.keys(SH).some(x=>SH[x].indexOf(k)>=0)), L=d.more?every:(SH[d.style]||SH[f.styles[0]]), n=wide?3:2, cw=Math.floor((W-(n-1)*10)/n), pw=Math.min(cw-22,260);
+    title="Pick "+name+"’s page"; sub="These are "+name+"’s own pages for the next notebook, with "+esc(f.label.toLowerCase())+".";
+    h='<div style="display:grid;grid-template-columns:repeat('+n+',1fr);gap:10px;margin-top:12px">'+L.map(k=>card("design",k,d.design===k,nbDesFrame("nbdes-f-"+k,pw),esc(nbDesLabel(k)))).join("")+'</div>';
+    docs=L.map(k=>["nbdes-f-"+k,{look:look,design:k,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy},""]);
+    foot=link("step",2,"◀ Favorites")+(d.more?"":link("more","","See all "+every.length+" designs"));
+  }else if(f){
+    const pw=wide?Math.min(420,W-330):Math.min(W-8,360), cur=d.color||f.color, saved=JSON.stringify(nbDesClean(nbDesignOf(d.kid),d.kid))===JSON.stringify(nbDesClean(d,d.kid)), HU=nbDesHues(look);
+    title=name+"’s notebook"; sub=esc(nbDesLabel(d.design)+" with "+f.label.toLowerCase());
+    const lab=t=>'<div style="font-size:13px;font-weight:800;color:#1f2937;margin:16px 0 6px">'+t+'</div>';
+    const dots=Object.keys(HU).map(c=>'<button onclick="nbDesTap(\'color\',\''+c+'\')" aria-pressed="'+(cur===c?'true':'false')+'" aria-label="'+(NBDES_COLORS[c]||c)+'" title="'+(NBDES_COLORS[c]||c)+'" style="width:44px;height:44px;border-radius:50%;border:'+(cur===c?'4px solid #1f2937':'2px solid #fff')+';box-shadow:0 0 0 1.5px var(--border);background:'+HU[c][1]+';cursor:pointer;padding:0"></button>').join("");
+    h='<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:flex-start"><div style="flex:0 0 auto;margin:0 auto">'+nbDesFrame("nbdes-big",pw)+'<div id="nbdes-side" style="text-align:center;margin-top:8px"></div></div>'+
+      '<div style="flex:1 1 260px;min-width:0">'+lab("Color")+'<div style="display:flex;gap:9px;flex-wrap:wrap">'+dots+'</div>'+
+      (T.deep(look,d.design)?lab("Paper")+'<button onclick="nbDesTap(\'full\')" role="switch" aria-checked="'+(d.full?'true':'false')+'" style="'+NBDES_BTN+'border:'+(d.full?'2.5px solid #16a34a':'1.5px solid var(--border)')+';background:'+(d.full?'#f0fdf4':'#fff')+';color:#1f2937">'+(d.full?'✓ ':'')+'🎨 Deep color</button><div style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:5px">'+(d.full?'Deep color fills the title page and the top of the pages. It can take three times the ink.':'These pages are light on ink. Turn this on to fill the title page and the top of the pages with deep color.')+'</div>':'')+
+      (look!=="little"?'':lab("The buddy on the page")+'<input id="nbdes-buddy" type="text" maxlength="14" value="'+esc(d.buddy||f.buddy)+'" onchange="nbDesBuddy(this.value)" aria-label="The buddy’s name" style="width:180px;max-width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1.5px solid var(--border);font-size:16px;font-family:\'DM Sans\',sans-serif">')+
+      lab("Change")+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+link("step",3,"The page")+link("step",2,"The favorite")+link("step",1,LOOKS.list.length>1?"The look and style":"The style")+'</div></div></div>';
+    docs=[["nbdes-big",{look:look,design:d.design,fav:d.fav,color:d.color,full:d.full,buddy:d.buddy},d.side]];
+    foot='<span style="flex:1 1 200px;font-size:12px;color:var(--muted);line-height:1.45">'+(saved?'This is the one '+name+' has now.':((typeof nbReadyFoot==="function"&&nbReadyFoot(d.kid))||'It starts with the next notebook you print or send. Nothing already printed changes.'))+'</span>'+
+      '<button id="nbdes-use" onclick="'+'nbDesUse()'+'" style="'+NBDES_BTN+'border:none;background:#ea580c;color:#fff">'+(saved?'Done':'Use this notebook')+'</button>';
+  }else{ d.step=1; return nbDesDraw(); }
+  let ov=document.getElementById("nbdes-ov");
+  if(!ov){ ov=document.createElement("div"); ov.id="nbdes-ov"; ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box"; ov.onclick=function(e){ if(e.target===ov) nbDesClose(); }; document.body.appendChild(ov); }
+  ov.innerHTML='<div role="dialog" aria-label="Pick a notebook design" style="background:#fff;border-radius:18px;width:100%;max-width:900px;max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:\'DM Sans\',sans-serif;overflow:hidden">'+
+    '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 16px 0"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800;color:#1f2937;line-height:1.25">'+title+'</div><div style="font-size:13px;color:var(--muted);line-height:1.4;margin-top:2px">'+sub+'</div></div>'+
+      '<button onclick="nbDesClose()" aria-label="Close" style="width:44px;height:44px;border-radius:50%;border:none;background:#f1f5f9;color:#1f2937;font-size:18px;font-weight:800;cursor:pointer;flex-shrink:0">✕</button></div>'+
+    '<div id="nbdes-box" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px">'+h+'</div>'+
+    '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--border)">'+foot+'</div></div>';
+  // the pages are built one after another, after the screen is drawn, so a tap answers at once
+  const at=d, sig=d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side;
+  const nowSig=()=>nbDes===at&&(d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side)===sig;
+  const next=i=>{ if(i>=docs.length||!nowSig()) return; const x=docs[i], P=nbDesPages(d.kid,x[1]), fr=document.getElementById(x[0]);
+    if(fr){ if(P.length) fr.srcdoc=nbDesSide(P,x[2]); else fr.parentNode.innerHTML='<span style="display:block;padding:14px 10px;font-size:12px;color:#57534e;line-height:1.5">The page can’t be shown right now. You can still pick it.</span>'; }
+    const sd=document.getElementById("nbdes-side"), S=[["","Front"]].concat(P[1]?[["back","Back"]]:[],P.title?[["title","Title page"]]:[]);
+    if(sd&&x[0]==="nbdes-big"&&S.length>1) sd.innerHTML='<div role="group" aria-label="Which page to see" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">'+S.map(q=>'<button onclick="nbDesTap(\'side\',\''+q[0]+'\')" aria-pressed="'+(d.side===q[0]?'true':'false')+'" style="'+NBDES_BTN+'border:'+(d.side===q[0]?'2.5px solid #1f2937':'1.5px solid var(--border)')+';background:'+(d.side===q[0]?'#f1f5f9':'#fff')+';color:#1f2937">'+q[1]+'</button>').join("")+'</div>';
+    setTimeout(()=>next(i+1),0); };
+  setTimeout(()=>next(0),0);
+}
+// The Customize card's Look line for a notebook that can wear a design: the way in, or the design that is on. looksHtml = the plain looks.
+function nbDesRowHtml(kid,looksHtml){
+  const age=nbDesCan(kid); if(!age||!momHere()) return looksHtml;
+  const v=nbDesClean(nbDesignOf(kid),kid), look=nbDesLook(kid,v), f=v&&nbDesFav(v.fav,look), name=esc(cap(kid)), big=NBDES_BTN+'border:none;background:#ea580c;color:#fff;';
+  if(!v) return '<div id="nbdes-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:10px 12px;margin-bottom:10px">'+
+      '<div style="flex:1 1 200px;min-width:0"><div style="font-size:14px;font-weight:800;color:#1f2937">Make it '+name+'’s own</div><div style="font-size:12px;color:var(--muted);line-height:1.45">Pick what '+name+' loves and every page is drawn around it.</div></div>'+
+      '<button onclick="nbDesOpen(\''+kid+'\')" style="'+big+'">Pick a design</button></div>'+(looksHtml?'<div style="font-size:11.5px;color:var(--muted)">Or keep it plain and change the colors:</div>'+looksHtml:"");
+  return '<div id="nbdes-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button onclick="nbDesOpen(\''+kid+'\')" aria-label="See '+name+'’s design" style="width:150px;max-width:100%;padding:0;border:none;background:none;cursor:pointer">'+nbDesArt(v.fav,v.color||"",kid,look,64)+'</button>'+
+    '<div style="flex:1 1 170px;min-width:0"><div style="font-size:14px;font-weight:800;color:#1f2937">'+esc(nbDesLabel(v.design)+" with "+f.label.toLowerCase())+'</div><div style="font-size:12px;color:var(--muted);line-height:1.45">Made for '+name+(v.full?', in deep color':'')+'.</div></div>'+
+    '<button onclick="nbDesOpen(\''+kid+'\')" style="'+big+'">Change it</button>'+
+    '<button onclick="nbDesPlain(\''+kid+'\')" style="'+NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937">Use a plain look</button></div>';
+}
+// NBDESIGN_END
 // NBLEVEL_START — one level (notebooks study step 2, approved 2026-11-23: "Notebook reads the Family grade (Pre-K to 8th), with
 // an override … Headers show the right grade; the 5th/6th mismatch goes away. No content change."). Grade = the Notebook tab
 // override (notebookSettings/<kid>/gradeOverride), else the Settings ▸ Family grade, else today's behaviour. Grade words only —
@@ -69129,7 +69388,7 @@ function ucLook(kid){ return {notebookTheme:(typeof nbThemeOf==="function")?nbTh
 function ucCoverDoc(u){
   const NB=window.HoweNotebooks; if(!u||!NB||!NB.unitCoverPage||!NB.unitPrintDoc) return "";
   const kids=((typeof utsRoster==="function")?utsRoster():[]).filter(k=>(u.enrolled||{})[k]);
-  const pages=(kids.length?kids:[null]).map(k=>NB.unitCoverPage(ucCoverOf(k,u),NB.unitPageTheme(k,k?ucLook(k):{})));
+  const pages=(kids.length?kids:[null]).map(k=>((typeof nbDesDress==="function")?nbDesDress:(k,h)=>h)(k,NB.unitCoverPage(ucCoverOf(k,u),NB.unitPageTheme(k,k?ucLook(k):{}))));
   return NB.unitPrintDoc((u.title||"Unit")+" — cover",pages);
 }
 function ucPrintCover(unitId){
@@ -69229,7 +69488,7 @@ function ukBookDoc(u,kid){
   const NB=window.HoweNotebooks; if(!u||!NB||!NB.unitCoverPage||!NB.unitClosingPages||!NB.unitPrintDoc||typeof ucCoverOf!=="function") return "";
   kid=kid||null; const th=NB.unitPageTheme?NB.unitPageTheme(kid,(kid&&typeof ucLook==="function")?ucLook(kid):{}):null;
   const kp=ukKeepOf(kid,u); if(!kp) return "";
-  return NB.unitPrintDoc((u.title||"Unit")+" — unit book",[NB.unitCoverPage(ucCoverOf(kid,u),th)].concat(NB.unitClosingPages(kp,th)));
+  return NB.unitPrintDoc((u.title||"Unit")+" — unit book",[NB.unitCoverPage(ucCoverOf(kid,u),th)].concat(NB.unitClosingPages(kp,th)).map(p=>((typeof nbDesDress==="function")?nbDesDress:(k,h)=>h)(kid,p)));
 }
 function ukPrintBook(unitId,kid){
   if(!(typeof momHere==="function"&&momHere())) return;
@@ -75983,7 +76242,7 @@ function uapPrintDoc(u,act,kid){
   let ins=null; try{ ins=haBuildUnitInsight(kid,u); }catch(e){ ins=null; }
   const page=NB.unitActivityPage(uapSpec(u,act,kid),{title:u.title||"Unit Study",emoji:u.emoji||"\u{1F4D8}",weekNum:(typeof nbTargetWkNum==="function")?nbTargetWkNum():"",
     theme:NB.unitPageTheme?NB.unitPageTheme(kid,(typeof ucLook==="function")?ucLook(kid):{}):null,pool:(ins&&ins.learned)||[]});
-  return NB.unitPrintDoc(String(act.title||"Activity"),['<div class="page-label">Unit Study — '+String(u.title||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+' · activity</div>\n'+page]);
+  return NB.unitPrintDoc(String(act.title||"Activity"),['<div class="page-label">Unit Study — '+String(u.title||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+' · activity</div>\n'+((typeof nbDesDress==="function")?nbDesDress:(k,h)=>h)(kid,page)]);
 }
 function unitPrintActivity(unitId,actKey,kid){
   const u=unitStudies[unitId]; if(!u) return;
@@ -80087,7 +80346,7 @@ function wvRowHtml2(){ const p=wvPlanRec(), n=wvNextPart(); if(!p||!n||!momHere(
 const wvInvite1=svyInviteHtml;
 svyInviteHtml=function(){ return wvPlanRec()?wvRowHtml2():wvInvite1(); };
 if(typeof fsCardHTML==="function"){ const wvFs0=fsCardHTML; fsCardHTML=function(){ let a=""; try{ a=wvCardHtml(); }catch(e){} return a+wvFs0(); }; }
-// "Something changed?" (part 6): one small button on Mom's Day, under the plan line. While a break she started here is on, a card in its place
+// "Something changed?" (part 6): one small button on Mom's Day, in the banner (CHGTOP below). While a break she started here is on, a card in its place
 // says so, with "We're back"; in its last week it asks whether they are still on it. The questions and every write are in setup.js (WVCHG).
 function wvBreakOn(){ const V=(typeof calendarData!=="undefined"&&calendarData&&calendarData.vacations)||{}, t=_todayStr(); for(const id in V){ const v=V[id]; if(v&&v.open===true&&v.start<=t&&(v.end||v.start)>=t) return v; } return null; }
 // A family whose first week is still ahead has no cards this week, so a class or drill added now has nothing to re-lay yet. The re-lay waited ten
@@ -80098,11 +80357,18 @@ if(wvFire0){ _rlwFire=function(att){ if(att>=20&&_rlwPend&&typeof fbTasksLoaded!
 function wvStillOut(){ if(momHere()) haLazyLoad("setup").then(function(){ wvcStay(); }).catch(Boolean); }
 function wvAnyOn(){ const S=(typeof currData!=="undefined"&&currData&&currData.subjects)||{}, J=(typeof householdData!=="undefined"&&householdData&&householdData.jobs)||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).length>0; })||Object.keys(J).length>0; }   // nothing set up yet = nothing to change
 function wvChgHtml(){ if(!momHere()||!svyKids().length||!wvAnyOn()) return ""; const b=wvBreakOn(), btn=function(c,t,m){ return '<button onclick="'+c+'" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:'+(m?'#2B7A78':'#fff')+';color:'+(m?'#fff':'#2B7A78')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">'+t+'</button>'; };
-  if(!b) return '<div id="wv-chg" style="margin:10px 0">'+btn("wvOpen('change')","Something changed?")+'</div>';
+  if(!b) return "";   // no break on: the button is in the banner (CHGTOP)
   const near=(gwParseDate(b.end||b.start)-gwParseDate(_todayStr()))/86400000<=7, sick=/sick/i.test(b.name||"");
   return '<div id="wv-chg" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:12px;padding:10px 12px"><span style="flex:1 1 180px;font-size:13.5px;color:#17252A;line-height:1.45"><b>'+esc(b.name||"A break")+'.</b> School is waiting for you, with your place kept.'+(near?' Are you still resting?':'')+'</span>'+btn("wvOpen('back')",sick?"Feeling better":"We\u2019re back",true)+(near?btn("wvStillOut()","Not yet"):'')+'</div>'; }
 const wvInvite2=svyInviteHtml;
 svyInviteHtml=function(){ let a=""; try{ a=wvChgHtml(); }catch(e){} return wvInvite2()+a; };
+// CHGTOP — the same button at the top of Home Base, in the banner beside "Mom's Day" (walked 2026-12-28: on her page the one under the plan line was
+// about ten phone screens down). It hangs in the banner's empty corner, so nothing below moves. One button, three words: "Something changed?" · "We're
+// back" while a break she started here is on (its card below stays, it says more) · "Set up" for a family with nothing going yet. Display only.
+function wvTopHtml(){ if(!momHere()||!svyKids().length) return ""; const b=wvBreakOn(), t=b?["back",/sick/i.test(b.name||"")?"Feeling better":"We\u2019re back"]:wvAnyOn()?["change","Something changed?"]:["","Set up"];
+  return '<button id="wv-top" onclick="wvOpen('+(t[0]?"'"+t[0]+"'":"")+')" style="position:absolute;top:5px;right:8px;z-index:2;min-height:44px;padding:0 4px;border:none;background:none;cursor:pointer;font-family:\'DM Sans\',sans-serif"><span style="display:block;background:#fff;color:#2B7A78;border-radius:18px;padding:8px 13px;font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap">'+t[1]+'</span></button>'; }
+const wvBan0=(typeof mwBanner==="function")?mwBanner:null;
+if(wvBan0) mwBanner=function(sub){ const h=wvBan0(sub); if(sub!=="Today at a glance") return h; let b=""; try{ b=wvTopHtml(); }catch(e){} return b?h.replace('<div style="position:relative;z-index:1">',function(m){ return b+m; }):h; };
 // A family that is starting with chores or meals is not asked to start school weeks: the school parts do that when their turn comes.
 function wvNoSchoolYet(){ return !!wvPlanRec()&&(wvGoing("chores")||wvGoing("meals"))&&!["curriculum","drills","notebooks"].some(wvGoing); }
 if(typeof pwMomDayHtml==="function"){ const wvPw0=pwMomDayHtml; pwMomDayHtml=function(){ return wvNoSchoolYet()?"":wvPw0(); }; }
@@ -82920,12 +83186,13 @@ function renderNotebook(el){
       '</div>'+((d.key==="nbShapesAhead"&&typeof nbShapeStageRowHtml==="function")?nbShapeStageRowHtml(sel,lookOpts,d.on):'')).join("");   // NB_SHAPESTAGE_WIRE: 🔷 the stage, read-only, under ⭐ Shapes Path
     const pills=((typeof nbLookShowPills==="function")&&nbLookShowPills(sel,lookOpts))||'<div style="display:flex;gap:6px;flex-wrap:wrap">'+looks+'</div>';   // 🖼️ NBLOOKSHOW: picture cards for looks with a banner, else the pills
     lookParts={
-      pick:nbLookPickRow(sel,lookOpts,pills,"top"),   // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
-      hint:(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),
+      pick:((typeof nbDesRowHtml==="function")?nbDesRowHtml(sel,nbLookPickRow(sel,lookOpts,pills,"top")):nbLookPickRow(sel,lookOpts,pills,"top")),   // 🐴 NBDESIGN: the design made for this child, or the way to pick one
+        // NB_LOOKPICK: Mom's pills (0–1 ticked) or the kid's pick (2+)
+      hint:((typeof nbDesignOf==="function")&&nbDesignOf(sel)&&nbDesCan(sel))?'It changes the next notebook you print. Nothing already printed changes.':(lookOpts.looks.length>1?'Pick the pictures and colors. It changes the next notebook you print — nothing already printed changes.':'This notebook has one look for now.'),
       levels:(lvRows?'<div style="font-size:11px;color:var(--muted);line-height:1.45;margin:6px 0 4px">The same notebook at a different level — turn on what this child is ready for.</div>'+lvRows:'')+((typeof nbFollowRowHtml==="function")?nbFollowRowHtml(sel,lookOpts):'')+((typeof nbNumStageRowHtml==="function")?nbNumStageRowHtml(sel,lookOpts):'')+((typeof nbMathPlayRowHtml==="function")?nbMathPlayRowHtml(sel,lookOpts):''),   // NB_FOLLOWDRILL_WIRE: 🔗 Follow the drills · NB_NUMSTAGE_WIRE: 🧮 the stage, read-only · NB_MATHPLAY_WIRE: 🎲 the Math play switch
       name:nbNameCardHtml(sel,lookOpts),   // NBNAME: ✏️ Name in the notebook (Pre-K notebooks)
       countPic:((typeof nbCountPicCardHtml==="function")?nbCountPicCardHtml(sel):""),   // NB_COUNTPIC: 🔢 Number card counts (Pre-K notebooks)
-      ticks:nbLookPickRow(sel,lookOpts,pills,"ticks")   // NB_LOOKPICK: "<name> may choose from:"
+      ticks:((typeof nbDesignOf==="function")&&nbDesignOf(sel)&&nbDesCan(sel))?"":nbLookPickRow(sel,lookOpts,pills,"ticks")   // NB_LOOKPICK: "<name> may choose from:"
     };
   }
   // Week switcher — only when a next week is already built and parked (generated ahead on the

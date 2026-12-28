@@ -4154,7 +4154,7 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   `test_fixtures/cookbook_out.js`.
 
 ## ONESETUP + setup.js — one set-up for school and home, and "Something changed?" (2026-12-27)
-- `index.html` ONESETUP is the door only: the row on Mom's Day, the next-part card, "Something changed?" (`wvChgHtml`). Every screen and write is in
+- `index.html` ONESETUP is the door only: the row on Mom's Day, the next-part card, "Something changed?" (CHGTOP: `wvTopHtml`, in Home Base's banner, where it takes no height; `wvChgHtml` is only the card while a break is on). Every screen and write is in
   `setup.js` (lazy, `wvOpen(part)`). `_wv` is the draft; it is kept on the device for 14 days and nothing is written until Save.
 - Blocks in `setup.js`: WVBOOK (how long a book takes), WVPROG (one program, many subjects), WVLIFE (each child's week, when Mom is busy),
   WVCOOP (days off, co-ops), WVHOME (getting ready, stars, laundry, Dad, turns), WVFOOD (foods to leave out), WVCHG (something changed).
