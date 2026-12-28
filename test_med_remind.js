@@ -49,7 +49,7 @@ try { const mb = cp.execSync("git merge-base HEAD origin/main", { cwd: __dirname
 // The words this slice may put on screen (string literals in its code, tags and styles taken off). A reviewed list: anything
 // else, a medicine's name above all, fails. Her own words for a medicine come from the database, never from the code.
 const WORDS = ("add after all another anyway count day days done due earlier end every finished first function gap hb health hour hours how is " +
-  "kids medkid undefined value wellness kidtap last list long med medicine meds mom needed not note now on only other pick record schedule see set starts taken than the this " +
+  "kids medkid undefined value wellness kidtap last list long med medicine meds mom needed not note now on only other pick record schedule see set starts taken than ticked the this " +
   "time times type until waits what when yet you").split(" ");
 function screenWords(code) {
   const lits = []; codeOnly(code).replace(/'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"/g, (m, a, b) => { lits.push(a != null ? a : b); });

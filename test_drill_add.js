@@ -55,7 +55,9 @@ const { stripCoop } = require("./test_drill_coop.js");
 const { stripNbAdd } = require("./test_add_notebook.js");   // NBADD (📓 Notebook, 2026-11-29) calls this block's choice row: taken out first too, the same way on both sides (a no-op without it)
 const { out: stripSot } = require("./test_fixtures/stay_on_track_out.js");   // 🎯 STAYONTRACK (2026-12-15) adds the Add steps' goal date to the ADDFLOW sheet: taken out first too, the same way on both sides (a no-op without it)
 const { out: stripFirstWeek } = require("./test_fixtures/nb_first_week_out.js");   // 🧭 NBFIRSTWEEK (2026-12-24) has a second door to daOpen, on the Notebook tab: taken out first too, the same way on both sides (a no-op without it)
+const { out: stripSvc } = require("./test_fixtures/claude_svc_out.js");   // 🤝 CLAUDESVC (2026-12-28) lets the Add sheet's book scan show without a family key: taken out first too, the same way on both sides (a no-op without it)
 function strip(s) {
+  s = stripSvc(s);
   s = stripThree(stripSimple(stripCoop(stripNbAdd(stripSot(stripFirstWeek(s))))));
   const a = s.indexOf("// DRILLADD_START"), b = s.indexOf("// DRILLADD_END");
   if (a >= 0 && b > a) s = s.slice(0, a) + s.slice(b + "// DRILLADD_END\n".length);
