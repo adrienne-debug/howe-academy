@@ -7995,7 +7995,7 @@ function kkRtIs(id){ return !!kkRtOpen&&kkRtOpen.id===id&&Date.now()-kkRtOpen.at
 function kkSameRows(who){
   const out={}, iso=_todayStr(), t=function(f){ try{ f(); }catch(e){} };   // one source that throws is left out, the rest stay
   if(who==="mom") t(function(){ if(typeof llParentRows!=="function") return; MC_SLOT_ORDER.forEach(function(sl){ llParentRows("mom",sl).forEach(function(r){
-    out["ll~"+r.kind+"~"+r.id]={label:r.emoji+" "+r.label,slot:sl,done:!!r.done,tap:function(){ llParentTick(r.id,r.kind,"mom"); }}; }); }); });
+    out["ll~"+r.kind+"~"+r.id]={label:r.emoji+" "+r.label+(r.wall||"")/*FOLDTIME*/,slot:sl,done:!!r.done,tap:function(){ llParentTick(r.id,r.kind,"mom"); }}; }); }); });
   t(function(){ if(typeof dutyRows!=="function") return; if(typeof dutyAttach==="function") dutyAttach(); dutyRows(who,iso).forEach(function(r){
     out["du~"+r.id]={label:r.emoji+" "+r.label+(r.role==="lead"&&r.mate?" + "+dutyName(r.mate):""),slot:"",done:!!dutyRec(iso,r.id,who),tap:function(){ dutyToggle(who,iso,r.id); }}; }); });
   if(who==="mom") t(function(){ if(typeof hrdWall!=="function") return; hrdWall(iso).forEach(function(r){
@@ -24877,7 +24877,7 @@ function ftFor(w,iso){ try{ return ((ftOv(iso,1)||{})[iso]||{})[w]||0; }catch(e)
 function ftSubOf(u){ if(u.done) return ""; const l=u.l, since=function(){ return (typeof llSinceDay==="function"&&u.ts)?" since "+(ftIso(u.ts)===llToday()?laundrySince(u.ts):llSinceDay(ftIso(u.ts))):""; };
   if(u.c===1) return "Folded"+since(); if(u.c===2) return "In the basket"+since(); const at=laundryDoneAt(l); if(u.c===3) return (l.stage==="airdry"?"Dry since ":"The dryer finished at ")+laundrySince(at);
   return "Not ready yet: "+(l.stage==="dryer"?"in the dryer":l.stage==="wetbasket"?"waiting for the dryer":l.stage==="airdry"?"hanging to dry":"in the washer")+(at>Date.now()?" until about "+laundrySince(at):""); }
-function ftRowOf(u,t){ const today=u.item&&u.day===t&&u.l&&u.l.line; return {id:today?u.item:"@"+u.key,kind:"fold",emoji:"👕",label:(u.c===1?"Put away: ":"Fold + put away: ")+ftName(u.item,u.l),done:u.done,ft:u,sub:ftSubOf(u)}; }
+function ftRowOf(u,t){ const today=u.item&&u.day===t&&u.l&&u.l.line; return {id:today?u.item:"@"+u.key,kind:"fold",emoji:"👕",label:(u.c===1?"Put away: ":"Fold + put away: ")+ftName(u.item,u.l),done:u.done,ft:u,sub:ftSubOf(u),wall:u.c===4?" (not ready yet)":""}; }
 function ftBreak(t){ const b=(typeof llBreakOn==="function")?llBreakOn(t):null; return !!(b&&b.run===false); }   // laundry is paused: only what went in today
 function ftList(who,t){ const U=ftUnits(t), to=ftToday(t,U), rest=ftBreak(t); return U.filter(function(u){ return !(rest&&u.day!==t)&&(to?to[u.key]===who:(u.who===who||u.who==="both")); }); }
 function ftSlotOf(u){ return (u.done?(u.at&&ftNight(u.at)):ftNight())?"night":"afternoon"; }
@@ -34317,7 +34317,7 @@ function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToda
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
-  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll(dcAll()):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
+  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll(dcAll()):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label+(R[k].wall||"")/*FOLDTIME*/,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
     doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
     toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
 // Is the wall console up? The two laundry listeners ask: a load moved on a phone redraws it at once, so a tap there never lands on a row
