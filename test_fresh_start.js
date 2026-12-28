@@ -52,7 +52,7 @@ const mins = r => ["kid_a", "kid_b", "kid_c"].map(k => r.filter(x => x.kid === k
   const only = process.env.FS_ONLY || "";
   if (!only || only === "AB") {
     console.log("A. the source");
-    const o = out(SRC);
+    const o = out(require("./test_fixtures/one_setup_out.js").out(SRC));
     ok("one FRESHSTART block and one line on Home Base", SRC.split("// 🌱 FRESHSTART_START").length === 2 && SRC.split("// 🌱 FRESHSTART_END").length === 2 && SRC.split("h+=fsCardHTML()").length === 2);
     ok("taken out, nothing of it is left", !/FRESHSTART|\bfs(Rec|Keep|LetGo|HdOv|Count|Go|Undo|NotNow|CardHTML)\b|freshStart/.test(o) && o.length < SRC.length);
     ok("it writes its one record only: household/meta/freshStart (and its hide)", (SRC.slice(SRC.indexOf("// 🌱 FRESHSTART_START"), SRC.indexOf("// 🌱 FRESHSTART_END")).match(/db\.ref\("[^"]*"\)/g) || []).every(x => x === 'db.ref("household/meta/freshStart")' || x === 'db.ref("household/meta/freshStart/hide")'));
