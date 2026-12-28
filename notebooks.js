@@ -28098,6 +28098,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // Every week opens with one: the child's name, the week and its dates, the favorite drawn large, and one thing to fill in.
   // light to print, for the little ones: white paper, the favorite in a colored window framed the way the design frames things, and small outline pictures to color in
   function trlCoverLight(d) {
+    if (d.ci) { var R = d.design === "comic" || d.design === "newspaper" ? 0 : 22; return '<rect width="816" height="1056" fill="#fff"/><defs><clipPath id="trlCvL"><rect x="24" y="24" width="768" height="1008" rx="' + R + '"/></clipPath></defs><g clip-path="url(#trlCvL)">' + trlCiPage(d.ci) + '</g><rect x="24" y="24" width="768" height="1008" rx="' + R + '" fill="none" stroke="#2b2b34" stroke-width="3.5"/>'; }
     if (d.soft) return '<rect width="816" height="1056" fill="#fff"/>' + (d.line ? '<defs><clipPath id="trlCvL"><rect x="25" y="25" width="766" height="1006" rx="' + (d.design === "comic" || d.design === "newspaper" ? 0 : 21) + '"/></clipPath></defs>' : "") + '<image href="' + d.soft.cover + '" x="0" y="250" width="816" height="555" preserveAspectRatio="none"' + (d.line ? ' clip-path="url(#trlCvL)"' : "") + '/><rect x="24" y="24" width="768" height="1008" rx="' + (d.design === "comic" || d.design === "newspaper" ? 0 : 22) + '" fill="none" stroke="' + d.p[2] + '" stroke-width="2.5"/>';
     var p = d.p, D = d.design, x = 188, y = 300, w = 440, h = 384, A = "M" + x + " " + (y + h) + "V" + (y + 190) + "C" + x + " " + (y - 28) + " " + (x + w) + " " + (y - 28) + " " + (x + w) + " " + (y + 190) + "V" + (y + h) + "Z", arch = D === "storybook" || D === "trail", K = D === "comic" || D === "newspaper" ? "#17171c" : D === "storybook" ? "#d3a03a" : p[1], k = { unicorns: "fantasy", fairies: "flowers" }[d.fav.key] || d.fav.key, win = trlWin(d, x, y, w, h), s;
     s = '<rect width="816" height="1056" fill="#fff"/><rect x="19" y="19" width="778" height="1018" rx="' + (D === "comic" || D === "newspaper" ? 0 : 26) + '" fill="none" stroke="' + p[3] + '" stroke-width="18"/><rect x="28" y="28" width="760" height="1000" rx="' + (D === "comic" || D === "newspaper" ? 0 : 18) + '" fill="none" stroke="' + K + '" stroke-width="' + (D === "comic" ? 3.5 : 2.5) + '"' + (D === "trail" ? ' stroke-dasharray="10 8"' : "") + '/>';
@@ -28266,10 +28267,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   var TRL_BODY = { horses: "#d9a878", dogs: "#e3bf8c", kittens: "#f0b57e", dinosaurs: "#8cc79a", nature: "#8fc4a0", sharks: "#7fb9cf", space: "#8db8ec", trucks: "#ef8f86", robots: "#9fc3dd", books: "#ef9a8e", ballet: "#f0a9c6", art: "#e6c39a" };
   function trlBody(d, soft) { var c = TRL_BODY[d.fav.art] || d.p[2]; return soft ? trlMix(c, "#ffffff", 0.45) : c; }
   function trlToneCss(d) {
-    if (!d.tone) return ""; var H = trlHues(d), C = ".trl", two = d.tone > 1 && d.look !== "teen", D = d.design, side = { comic: 12, board: 12, journal: 14, scrapbook: 14, trail: 14 }[D] || 0, open = D === "storybook" || D === "newspaper", r = { board: 7, scrapbook: 1, journal: 2 }[D] || 0, o = [];
+    if (!d.tone) return ""; var H = trlHues(d), C = ".trl", two = d.tone > 1 && d.look !== "teen", D = d.design, side = { comic: 12, board: 12, journal: 14, scrapbook: 14, trail: 14 }[D] || 0, open = D === "storybook" || D === "newspaper", r = { board: 7, scrapbook: 1, journal: 2 }[D] || 0, pale = two && { comic: 1, board: 1, journal: 1 }[D], o = [];
     if (d.look === "teen") { Object.keys(TRL_SPOT).forEach(function (k) { var h = H[TRL_SPOT[k]], K = C + " .tc.k-" + k, line = trlMix(h.x, "#ffffff", 0.9); o.push(K + "{border-color:" + line + "!important;}", K + " .th{color:" + h.m + "!important;background:" + trlMix(h.t, "#ffffff", 0.55) + "!important;padding-left:8px!important;padding-right:8px!important;}", K + " .tq b{color:" + h.m + "!important;}", K + " .tg i," + K + " .tj em," + K + " .tj i," + K + " .rs-l," + K + " .lnt-l{border-color:" + line + "!important;}"); }); return o.join("\n"); }
     Object.keys(TRL_SPOT).forEach(function (k) {
-      var h = H[TRL_SPOT[k]], K = C + " .tc.k-" + k, tab = h.b || h.m, on = h.f || "#fff";
+      var h = H[TRL_SPOT[k]], K = C + " .tc.k-" + k, tab = h.b || h.m, on = h.f || "#fff"; if (pale) h = Object.assign({}, h, { w: trlMix(h.w, "#ffffff", 0.5), t: trlMix(h.t, "#ffffff", 0.82) });   // these three carry ink in their own sheet, so the sections go paler
       o.push(K + "{" + (open ? "" : "border-color:" + (D === "comic" ? "" : h.x) + (D === "comic" ? "#17131f" : "") + "!important;") + "background:" + (two ? h.w : "#fff") + "!important;}");
       o.push(K + " .th{color:" + h.m + "!important;background:" + h.t + "!important;margin:0 -" + side + "px 6px!important;padding-right:" + (side || 8) + "px!important;padding-top:1px!important;padding-bottom:1px!important;" + (open ? "padding-left:8px!important;" : "border-radius:" + r + "px " + r + "px 0 0;") + "}");
       if (D === "trail" && d.young) o.push(K + " .th{margin:0 0 4px!important;padding:0 10px!important;border-radius:9px;}" + (two ? K + " .th span{margin:0 0 0 -10px;border-radius:9px;}" : ""));
@@ -28317,7 +28318,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     return [C + " .tn{background:#fff!important;color:" + k + "!important;box-shadow:0 0 0 2.5px " + m + "!important;}", C + " .twh{background:#fff!important;color:" + k + "!important;border:2px solid " + m + ";padding:2px 12px!important;}", C + " .tcd i.on{background:#fff!important;color:" + k + "!important;border:3px solid " + k + "!important;line-height:21px;}", C + " .tgo{background:#fff!important;color:" + k + "!important;border:2px solid " + m + ";padding:1px 12px!important;}",
       C + " .tf svg circle:first-child," + C + " .tf svg ellipse:first-child{fill:#fff!important;}", C + " .tc{border-width:2px!important;}", C + " .tnm{color:#fff!important;-webkit-text-stroke:3.5px " + k + "!important;paint-order:stroke fill;letter-spacing:1px;}"].join("\n");
   }
-  function trlLineOn(d) { var A = d.cute && TRL_SOFT[d.fav.key]; if (!A || !A.lcover) return; TRL_SOFT["_"] = { band: A.lband, cover: A.lcover }; var k = d.fav.key; d.fav = Object.assign({}, d.fav, { key: "_" }); trlSoftOn(d); d.fav.key = k; d.line = 1; d.p = ["#3d3d47", "#5c5c68", "#a9a9b4", "#ffffff", "#ffffff", "#5c5c68", "#ffffff"]; trlHollow(d); }
+  function trlLineOn(d) { var Z = d.cute && TRL_CI[d.fav.key] ? { lband: trlCiUri(d.fav.key), lcover: "x" } : 0, A = Z || d.cute && TRL_SOFT[d.fav.key]; if (!A || !A.lcover) return; if (Z) d.ci = d.fav.key; TRL_SOFT["_"] = { band: A.lband, cover: A.lcover }; var k = d.fav.key; d.fav = Object.assign({}, d.fav, { key: "_" }); trlSoftOn(d); d.fav.key = k; d.line = 1; d.p = ["#3d3d47", "#5c5c68", "#a9a9b4", "#ffffff", "#ffffff", "#5c5c68", "#ffffff"]; trlHollow(d); }
   // the gold, the yellow name and the GO and WIN boxes turn to pencil too
   function trlHollow(d) { if (!d.skin) return; var S = d.skin; d.skin = Object.assign({}, S, { css: function () { return trlPencil(d, S.css.apply(S, arguments)); } }); }
   function trlPencil(d, x) { return !d.line ? x : typeof x === "string" ? x.replace(/#d3a03a/gi, "#8f8f9b").replace(/#ffce4a|#ffe14d|#ffd84d/gi, "#ffffff").replace(/#17131f/gi, "#4a4a55") : x.map(function (r) { return trlPencil(d, r); }); }
@@ -28434,6 +28435,141 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var P = TRL_TV; return ['<rect width="816" height="1056" fill="' + P.cream + '"/><svg x="62" y="62" width="692" height="678" viewBox="0 0 704 690">' + trlTvScene(704, 704) + '</svg><rect x="40" y="40" width="736" height="976" fill="none" stroke="' + P.night + '" stroke-width="3"/><rect x="62" y="740" width="692" height="6" fill="' + P.coral + '"/>',
       '<div style="position:absolute;left:64px;right:64px;top:772px;color:' + P.night + ';white-space:nowrap;display:flex;align-items:flex-end;justify-content:space-between;"><div style="font:700 ' + fit(d.name, 430, 112, 0.56) + 'px/1.150 Oswald,sans-serif;letter-spacing:5px;text-transform:uppercase;">' + trlEsc(d.name) + '</div><div style="text-align:right;padding-bottom:16px;"><div style="font:600 34px/40px Oswald,sans-serif;letter-spacing:3px;color:#b4553f;text-transform:uppercase;">Week ' + wk + '</div><div style="font:500 20px/28px Barlow,sans-serif;">' + dates + '</div></div></div><div style="position:absolute;left:64px;right:64px;bottom:72px;font:600 19px/26px Barlow,sans-serif;color:' + P.night + ';display:flex;align-items:flex-end;gap:12px;white-space:nowrap;">My word for the week' + line(P.night) + '</div>'];
   }
+  // ── Color it yourself ── real coloring-book pictures, drawn for this look alone (Adrienne 2026-12-28, of pencil tracings of the watercolors:
+  // "the coloring pages look a little jagged ... those pictures could be better and different"). Smooth, even lines; every shape closed; big shapes.
+  // A curve through the points given; a third number of 1 makes that point a corner.
+  function trlCv(P, open) {
+    var n = P.length, f = function (v) { return (Math.round(v * 10) / 10); }, i, k = P.findIndex(function (q) { return q[2]; }), Q, o, G = function (a, b, c, d, ca, cb) { var p1 = ca ? [b[0] + (c[0] - b[0]) / 3, b[1] + (c[1] - b[1]) / 3] : [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], p2 = cb ? [c[0] - (c[0] - b[0]) / 3, c[1] - (c[1] - b[1]) / 3] : [c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6]; return "C" + f(p1[0]) + " " + f(p1[1]) + " " + f(p2[0]) + " " + f(p2[1]) + " " + f(c[0]) + " " + f(c[1]); };
+    if (open) { Q = P; o = "M" + f(Q[0][0]) + " " + f(Q[0][1]); for (i = 0; i < n - 1; i++) { var a0 = Q[i - 1] || Q[i], d0 = Q[i + 2] || Q[i + 1]; o += G(Q[i][2] ? Q[i] : a0, Q[i], Q[i + 1], Q[i + 1][2] ? Q[i + 1] : d0, 0, 0); } return o; }
+    Q = k > 0 ? P.slice(k).concat(P.slice(0, k)) : P; o = "M" + f(Q[0][0]) + " " + f(Q[0][1]);
+    for (i = 0; i < n; i++) { var A = Q[(i + n - 1) % n], B = Q[i], C = Q[(i + 1) % n], D = Q[(i + 2) % n]; o += G(B[2] ? B : A, B, C, C[2] ? C : D, 0, 0); }
+    return o + "Z";
+  }
+  // the pen: a white shape with an even line; w is the line on the paper whatever the size of the drawing
+  var TRL_CIW = 1;   // a thinner line for the small picture across the top of a day
+  function trlPenAt(x, y, s, flip, rot) {
+    var T = 'translate(' + x + ' ' + y + ')' + (rot ? ' rotate(' + rot + ')' : "") + ' scale(' + (flip ? -s : s) + ' ' + s + ')', out = "", I = { w: 1 }, W = TRL_CIW;
+    I.s = function (P, w) { out += '<path d="' + (typeof P === "string" ? P : trlCv(P)) + '" fill="#fff" stroke-width="' + ((w || 4) * I.w * W / s).toFixed(2) + '"/>'; return I; };
+    I.l = function (P, w) { out += '<path d="' + (typeof P === "string" ? P : trlCv(P, 1)) + '" fill="none" stroke-width="' + ((w || 3) * I.w * W / s).toFixed(2) + '"/>'; return I; };
+    I.o = function (cx, cy, r, ry, w) { out += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + (ry || r) + '" fill="#fff" stroke-width="' + ((w || 3.4) * I.w * W / s).toFixed(2) + '"/>'; return I; };
+    I.k = function (cx, cy, r, ry) { out += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + (ry || r) + '" fill="#2b2b34" stroke="none"/>'; return I; };
+    I.dot = function (cx, cy, r) { out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#fff" stroke="none"/>'; return I; };
+    I.end = function () { return '<g transform="' + T + '">' + out + '</g>'; }; return I;
+  }
+  function trlCiFlower(x, y, r, o) {   // o: h = stem, n = petals, ring = a second row
+    o = o || {}; var p = trlPenAt(x, y, 1), i, n = o.n || 6, a, P; p.w = o.w || 1;
+    if (o.h) { p.s([[-3, r * 0.5, 1], [-4 + (o.b || 0) * 0.5, r + o.h * 0.5], [-3 + (o.b || 0), r + o.h, 1], [4 + (o.b || 0), r + o.h, 1], [4 + (o.b || 0) * 0.5, r + o.h * 0.5], [3, r * 0.5, 1]], 3); [[1, 0.55], [-1, 0.78]].forEach(function (g) { var bx = (o.b || 0) * g[1], by = r + o.h * g[1], z = Math.min(o.h * 0.5, r * 1.25), s = g[0]; p.s([[bx + 3 * s, by, 1], [bx + s * z * 0.45, by - z * 0.62], [bx + s * z * 1.2, by - z * 0.72, 1], [bx + s * z * 0.85, by - z * 0.05]], 3).l([[bx + 3 * s, by], [bx + s * z * 0.6, by - z * 0.34], [bx + s * z * 0.95, by - z * 0.58]], 2.2); }); }
+    var petals = function (R, w0, off, m) { for (i = 0; i < m; i++) { a = off + i * 6.2832 / m; var c = Math.cos(a), s = Math.sin(a), T = function (u, v) { return [u * c - v * s, u * s + v * c]; }; p.s([T(R * 0.2, 0).concat(1), T(R * 0.55, -w0), T(R * 0.93, -w0 * 0.72), T(R * 1.02, 0), T(R * 0.93, w0 * 0.72), T(R * 0.55, w0)], 3.2); } };
+    petals(r, r * Math.sin(3.1416 / n) * 0.78, o.a || 0, n); if (o.ring) petals(r * 0.64, r * 0.62 * Math.sin(3.1416 / n) * 0.74, (o.a || 0) + 3.1416 / n, n); p.o(0, 0, r * 0.27); return p.end();
+  }
+  function trlCiCloud(x, y, s) { return trlPenAt(x, y, s).s([[-70, 26, 1], [-86, 6], [-70, -14], [-50, -14, 1], [-40, -42], [-6, -50], [18, -34, 1], [42, -44], [62, -24], [58, -8, 1], [82, -4], [84, 18], [68, 26, 1]], 3.6).end(); }
+  function trlCiStar(x, y, r, rot, w) { var P = [], i; for (i = 0; i < 10; i++) { var a = -1.5708 + i * 0.62832, q = i % 2 ? r * 0.48 : r; P.push([Math.cos(a) * q, Math.sin(a) * q, 1]); } return trlPenAt(x, y, 1, 0, rot || 0).s('M' + P.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + "Z", w || 3).end(); }
+  function trlCiButterfly(x, y, s, rot) { return trlPenAt(x, y, s, 0, rot || 0).s([[3, -4, 1], [16, -38], [46, -46], [50, -18], [26, 2], [4, 4, 1]], 3.2).s([[4, 4, 1], [30, 4], [38, 26], [20, 38], [5, 14, 1]], 3.2).s([[-3, -4, 1], [-16, -38], [-46, -46], [-50, -18], [-26, 2], [-4, 4, 1]], 3.2).s([[-4, 4, 1], [-30, 4], [-38, 26], [-20, 38], [-5, 14, 1]], 3.2).o(32, -28, 8, 9, 2.6).o(-32, -28, 8, 9, 2.6).o(22, 21, 5.5, 6, 2.4).o(-22, 21, 5.5, 6, 2.4).s([[0, -16], [5, -4], [4, 14], [0, 24], [-4, 14], [-5, -4]], 3).l([[-1, -15], [-6, -28], [-14, -32]], 2.6).l([[1, -15], [6, -28], [14, -32]], 2.6).end(); }
+  function trlCiRainbow(x, y, R, n, t) { var s = "", i, p = trlPenAt(x, y, 1); for (i = 0; i <= n; i++) { var r = R - i * t; p.s("M" + (-r) + " 0A" + r + " " + r + " 0 0 1 " + r + " 0Z", 3.4); } return p.end(); }
+  function trlCiCastle(x, y, s, w) {
+    var p = trlPenAt(x, y, s); p.w = w || 1;
+    var tower = function (cx, b, h, r, roof) { p.s("M" + (cx - r) + " " + b + "V" + (b - h) + "H" + (cx + r) + "V" + b + "Z", 3.6); p.s([[cx - r - 9, b - h, 1], [cx - r * 0.35, b - h - roof * 0.46], [cx, b - h - roof, 1], [cx + r * 0.35, b - h - roof * 0.46], [cx + r + 9, b - h, 1], [cx, b - h + 7]], 3.6); p.l("M" + cx + " " + (b - h - roof) + "v-26", 3); p.s([[cx, b - h - roof - 26, 1], [cx + 14, b - h - roof - 29], [cx + 30, b - h - roof - 18, 1], [cx + 14, b - h - roof - 14], [cx, b - h - roof - 10, 1]], 3); }, win = function (cx, cy, z) { p.s("M" + (cx - z) + " " + (cy + z * 1.4) + "V" + (cy - z * 0.2) + "A" + z + " " + z * 1.2 + " 0 0 1 " + (cx + z) + " " + (cy - z * 0.2) + "V" + (cy + z * 1.4) + "Z", 3); };
+    tower(0, 0, 205, 27, 66); win(0, -178, 9); tower(-74, 6, 128, 25, 60); win(-74, -96, 8); tower(76, 6, 146, 25, 60); win(76, -112, 8);
+    var m = "M-60 6V-84H-46V-98H-28V-84H-10V-98H10V-84H28V-98H46V-84H60V6Z"; p.s(m, 3.6); p.s("M-24 6V-32A24 27 0 0 1 24 -32V6Z", 3.4); p.l("M0 -59V6M-24 -22H24", 2.4); win(-42, -58, 6); win(42, -58, 6); return p.end();
+  }
+  function trlCiUnicorn(x, y, s, flip, w) {   // about 470 wide and 470 tall, standing on y = 470
+    var p = trlPenAt(x, y, s, flip); p.w = w || 1;
+    // the tail: four long locks
+    p.s([[112, 252, 1], [70, 232], [28, 262], [14, 320], [28, 372], [6, 418, 1], [62, 398], [76, 340], [82, 296], [116, 280, 1]], 4.2);
+    p.s([[112, 254, 1], [78, 254], [56, 294], [58, 346], [44, 392], [52, 430, 1], [92, 396], [96, 340], [100, 300], [118, 284, 1]], 4.2);
+    p.l([[104, 246], [58, 262], [40, 318], [46, 366], [30, 402]], 3).l([[108, 268], [82, 292], [78, 346], [66, 396]], 3);
+    // the far legs, one lifted
+    p.s([[322, 330, 1], [372, 334], [418, 346], [424, 366], [410, 400], [398, 424, 1], [370, 412, 1], [382, 384], [384, 370], [346, 376], [312, 376, 1]], 4.2);
+    p.s([[398, 424, 1], [388, 448], [372, 452], [356, 438], [370, 412, 1]], 4.2);
+    p.s([[190, 330, 1], [232, 344], [236, 384], [226, 412], [232, 440, 1], [198, 440, 1], [196, 404], [184, 372]], 4.2).s([[232, 440, 1], [240, 466, 1], [192, 466, 1], [198, 440, 1]], 4.2);
+    // body, neck and head in one line
+    p.s([[322, 92], [350, 92], [376, 118], [402, 146], [432, 170], [449, 194], [448, 216], [430, 230], [404, 226], [378, 220], [360, 232], [360, 262], [376, 298], [374, 334], [360, 366], [354, 402], [357, 440, 1], [318, 440, 1], [318, 404], [310, 370], [282, 376], [238, 372], [204, 358], [198, 384], [180, 408], [178, 440, 1], [138, 440, 1], [140, 408], [128, 378], [112, 344], [102, 300], [112, 254], [150, 226], [204, 226], [250, 222], [276, 190], [286, 140], [300, 106]], 4.6);
+    p.s([[357, 440, 1], [364, 470, 1], [310, 470, 1], [318, 440, 1]], 4.4).s([[178, 440, 1], [186, 470, 1], [130, 470, 1], [138, 440, 1]], 4.4);
+    p.l([[306, 366], [304, 344], [314, 322]], 3).l([[206, 358], [214, 336], [208, 316]], 3);
+    // horn, ears, mane
+    p.s([[340, 100, 1], [386, 8, 1], [368, 108, 1]], 4.2); [[0.2, 0.30], [0.4, 0.52], [0.6, 0.72], [0.79, 0.88]].forEach(function (q) { var A = function (t, e) { return e ? [368 + 18 * t, 108 - 100 * t] : [340 + 46 * t, 100 - 92 * t]; }, a = A(q[0]), b = A(q[1], 1); p.l([a, [(a[0] + b[0]) / 2 + 2, (a[1] + b[1]) / 2 + 5], b], 3); });
+    p.s([[312, 98, 1], [300, 68], [308, 40, 1], [330, 62], [336, 92, 1]], 4).s([[317, 90, 1], [310, 70], [313, 56, 1], [325, 70], [328, 88, 1]], 2.8);
+    p.s([[322, 88, 1], [286, 78], [250, 96], [232, 130], [206, 138, 1], [218, 160], [246, 156], [276, 130], [308, 112, 1]], 4.2);
+    p.s([[308, 108, 1], [270, 118], [244, 150], [232, 186], [200, 200, 1], [218, 218], [252, 208], [280, 170], [302, 136, 1]], 4.2);
+    p.s([[304, 130, 1], [276, 152], [262, 188], [256, 226], [226, 250, 1], [252, 262], [286, 238], [302, 196], [312, 160, 1]], 4.2);
+    p.s([[312, 152, 1], [298, 182], [300, 220], [292, 254], [272, 280, 1], [304, 280], [326, 246], [328, 204], [326, 172, 1]], 4.2);
+    p.l([[306, 96], [270, 102], [250, 126], [230, 146]], 3).l([[296, 128], [266, 150], [248, 188], [224, 206]], 3).l([[300, 152], [282, 186], [276, 226], [252, 250]], 3).l([[316, 170], [312, 208], [312, 244], [296, 270]], 3);
+    p.s([[326, 84, 1], [352, 84], [366, 104], [362, 132], [378, 156, 1], [346, 150], [334, 124], [316, 100, 1]], 4.2).l([[336, 92], [350, 108], [348, 130], [360, 146]], 3);
+    // the face: a soft eye with lashes, a nostril, a small smile
+    p.k(390, 172, 9, 13).dot(393, 166, 3.8).dot(388, 178, 1.8); p.l([[375, 166], [385, 154], [400, 158]], 3.6).l([[378, 161], [369, 156]], 3).l([[384, 155], [377, 146]], 3);
+    p.k(436, 196, 3, 4); p.l([[444, 212], [430, 215], [419, 208]], 3.2); p.o(398, 200, 9, 7.5, 2.8);
+    // a garland and stars to color
+    [[334, 268, 15], [350, 292, 14], [309, 288, 13]].forEach(function (f) { var i, a; for (i = 0; i < 5; i++) { a = i * 1.2566 - 1.57; p.o(f[0] + Math.cos(a) * f[2] * 0.62, f[1] + Math.sin(a) * f[2] * 0.62, f[2] * 0.48, 0, 2.8); } p.o(f[0], f[1], f[2] * 0.36, 0, 2.8); });
+    [[156, 282, 20], [196, 300, 13], [150, 326, 11]].forEach(function (z) { var P = [], i; for (i = 0; i < 10; i++) { var a = -1.5708 + i * 0.62832, q = i % 2 ? z[2] * 0.48 : z[2]; P.push((z[0] + Math.cos(a) * q).toFixed(1) + " " + (z[1] + Math.sin(a) * q).toFixed(1)); } p.s("M" + P.join("L") + "Z", 3); });
+    return p.end();
+  }
+  function trlCiHill(P, b, w) { return '<path d="' + trlCv(P, 1) + 'V' + b + 'H' + P[0][0] + 'Z" fill="#fff" stroke-width="' + ((w || 3.6) * TRL_CIW).toFixed(2) + '"/>'; }
+  function trlCiMushroom(x, y, s) { return trlPenAt(x, y, s).s([[-14, 0, 1], [-10, -26], [-13, -44, 1], [13, -44, 1], [10, -26], [14, 0, 1], [0, 5]], 3.4).s([[-44, -42, 1], [-36, -76], [0, -92], [36, -76], [44, -42, 1], [0, -34]], 3.6).o(-16, -66, 8, 7, 2.8).o(12, -72, 9, 8, 2.8).o(25, -52, 6, 5, 2.6).o(-2, -48, 6, 5, 2.6).end(); }
+  var TRL_CI = {
+    unicorns: function () {   // the whole title page, 816 by 1056; the title sits above 262, the week's box at 128 to 688, 792 to 1000
+      var F = trlCiFlower;
+      return trlCiRainbow(418, 640, 352, 6, 27) + trlCiCloud(110, 330, 0.8) + trlCiCloud(708, 318, 0.82) +
+        trlCiHill([[0, 610], [90, 566], [200, 560], [330, 612], [470, 640]], 1056) + trlCiCastle(148, 574, 0.95) + trlCiHill([[330, 660], [480, 610], [640, 590], [816, 630]], 1056) + trlCiHill([[0, 640], [120, 626], [300, 664], [520, 690], [816, 660]], 1056) + trlCiTree(728, 650, 0.88) +
+        '<path d="' + trlCv([[150, 580, 1], [172, 612], [140, 650], [196, 700], [170, 760, 1], [250, 760, 1], [262, 704], [196, 652], [214, 612], [186, 580, 1]]) + '" fill="#fff" stroke-width="3"/>' + trlCiHill([[0, 772], [180, 754], [420, 766], [640, 752], [816, 774]], 1056) +
+        trlCiUnicorn(224, 312, 0.995) + trlCiMushroom(120, 800, 0.9) + trlCiMushroom(74, 812, 0.6) + trlCiButterfly(322, 512, 0.72, -14) + trlCiButterfly(738, 420, 0.8, 14) +
+        F(66, 868, 34, { h: 130, n: 6, ring: 1, b: 6 }) + F(108, 934, 24, { h: 74, n: 5, a: 0.3, b: -4 }) + F(38, 954, 22, { h: 56, n: 5 }) + F(742, 850, 36, { h: 140, n: 7, ring: 1, b: -6 }) + F(708, 932, 23, { h: 76, n: 5, a: 0.5, b: 4 }) + F(778, 940, 23, { h: 70, n: 6 }) + F(664, 778, 20, { h: 0, n: 5, a: 0.4 });
+    },
+    sharks: function () { return trlCiSea(); }
+  };
+  function trlCiTree(x, y, s) { return trlPenAt(x, y, s).s([[-13, 0, 1], [-9, -40], [-14, -70, 1], [14, -70, 1], [9, -40], [15, 0, 1], [0, 4]], 3.6).s([[-52, -62], [-70, -92], [-50, -118], [-46, -118, 1], [-46, -150], [-10, -166], [6, -156, 1], [38, -162], [54, -132], [48, -114, 1], [72, -100], [64, -66], [34, -58, 1], [16, -46], [-14, -50], [-20, -58, 1], [-34, -52]], 3.8).o(-26, -96, 9, 0, 2.8).o(14, -124, 9, 0, 2.8).o(30, -86, 9, 0, 2.8).o(-4, -76, 8, 0, 2.8).end(); }
+  function trlCiShark(x, y, s, w) {   // facing left, about 610 wide and 360 tall from its fin
+    var p = trlPenAt(x, y, s); p.w = w || 1;
+    p.s([[246, 66, 1], [270, 10], [326, -36, 1], [326, 16], [356, 78, 1], [300, 84]], 4.4).s([[430, 104, 1], [452, 74], [480, 64, 1], [476, 94], [486, 128, 1]], 4).s([[172, 222, 1], [160, 262], [178, 304, 1], [214, 270], [226, 230, 1]], 4.2);
+    p.s([[392, 210, 1], [412, 246], [446, 260, 1], [444, 226], [440, 194, 1]], 4);
+    p.s([[16, 152], [34, 120], [84, 88], [150, 66], [226, 56], [306, 62], [390, 86], [462, 116], [518, 138], [560, 104], [606, 40, 1], [602, 106], [582, 156], [604, 224, 1], [562, 204], [520, 172], [460, 194], [380, 220], [290, 236], [200, 234], [120, 216], [62, 192], [28, 174]], 4.8);
+    p.l([[178, 168], [250, 192], [340, 190], [430, 168], [516, 154]], 3.2);
+    // the grin, with teeth to leave white
+    p.s([[40, 166, 1], [100, 174], [176, 146, 1], [164, 186], [120, 206], [70, 194]], 3.8); [[58, 169, 84, 172, 71, 187], [86, 172, 112, 170, 101, 188], [114, 169, 138, 163, 130, 182], [140, 162, 162, 153, 156, 172]].forEach(function (t) { p.s("M" + t[0] + " " + t[1] + "L" + t[4] + " " + t[5] + "L" + t[2] + " " + t[3] + "Z", 2.8); }); p.l([[172, 138], [180, 146], [184, 156]], 3.2);
+    p.o(122, 118, 15, 17, 3.6).k(118, 120, 8, 10).dot(115, 116, 3.2); p.l([[100, 100], [118, 90], [138, 96]], 3.2); p.k(46, 138, 3.4, 2.6);
+    p.l([[212, 112], [204, 138], [212, 164]], 3.4).l([[232, 110], [223, 138], [232, 168]], 3.4).l([[252, 110], [243, 138], [252, 172]], 3.4);
+    [[300, 64, 1], [364, 80, 0.94], [424, 104, 0.78]].forEach(function (q) { var z = q[2], X = q[0], Y = q[1]; p.s([[X - 12 * z, Y - 4 * z, 1], [X - 2 * z, Y + 26 * z], [X + 6 * z, Y + 54 * z, 1], [X + 16 * z, Y + 28 * z], [X + 14 * z, Y + 3 * z, 1]], 3); });
+    p.s([[240, 204, 1], [256, 262], [308, 320, 1], [320, 262], [312, 206, 1], [276, 216]], 4.4).l([[274, 236], [286, 262], [300, 284]], 2.8).l([[292, 234], [300, 252], [306, 266]], 2.8);
+    p.l([[556, 128], [574, 104], [588, 78]], 2.8).l([[556, 186], [572, 194], [586, 206]], 2.8); return p.end();
+  }
+  function trlCiShip(x, y, s, rot) {
+    var p = trlPenAt(x, y, s, 0, rot || 0);
+    p.s("M116 100L122 -120L142 -120L146 100Z", 3.6).s("M226 92L230 -40L238 -58L244 -36L250 -52L250 92Z", 3.4).l("M116 40H146M118 -20H144M226 40H250", 2.6);
+    p.s([[60, -104, 1], [130, -112], [212, -100, 1], [216, -40], [206, 20, 1], [188, 2, 1], [170, 26, 1], [148, 6, 1], [122, 30, 1], [98, 6, 1], [74, 24, 1], [54, 8, 1], [48, -50]], 3.8).l([[62, -62], [130, -70], [212, -58]], 2.8).l([[58, -20], [130, -28], [212, -18]], 2.8); p.s("M50 -116H220V-102H50Z", 3.4).s([[132, -168, 1], [160, -176], [186, -164, 1], [164, -156], [132, -146, 1]], 3).l("M132 -172V-120", 3.2);
+    p.s([[-30, 40, 1], [0, 128], [60, 188], [150, 204], [250, 198], [322, 160], [350, 44, 1], [282, 52, 1], [270, 92, 1], [180, 104], [80, 96], [20, 70]], 4.2);
+    p.l([[-14, 88], [70, 126], [180, 136], [270, 124], [338, 92]], 2.8).l([[10, 132], [80, 160], [180, 170], [270, 158], [326, 132]], 2.8); p.l("M270 92L276 124M282 52L350 44", 2.8);
+    p.s([[136, 140, 1], [150, 156, 1], [172, 148, 1], [184, 164, 1], [176, 184, 1], [150, 190, 1], [128, 178, 1], [122, 158, 1]].map(function (q) { return [q[0], q[1], 1]; }), 3.4);
+    [[60, 128], [226, 146], [292, 122]].forEach(function (q) { p.o(q[0], q[1], 14, 0, 3.4).o(q[0], q[1], 8, 0, 2.6); }); p.s("M296 58H328V78H296Z", 3); p.l("M312 58V78", 2.4); return p.end();
+  }
+  function trlCiChest(x, y, s) {
+    var p = trlPenAt(x, y, s), i; p.s([[4, -58, 1], [-8, -112], [20, -134, 1], [140, -134, 1], [156, -112], [150, -58, 1]], 3.8).l([[16, -58], [6, -108], [26, -128]], 2.8).l("M56 -134V-60M100 -134V-60", 2.8);
+    [[24, -62, 13], [50, -72, 14], [82, -78, 14], [112, -72, 14], [134, -60, 12], [38, -56, 12], [66, -60, 13], [98, -60, 13], [122, -52, 11]].forEach(function (c) { p.o(c[0], c[1], c[2], 0, 3).o(c[0], c[1], c[2] * 0.58, 0, 2.2); });
+    p.s("M66 -84L58 -116L76 -102L88 -124L100 -102L118 -116L110 -84Z", 3.4).o(88, -94, 5, 0, 2.4).o(58, -119, 4.5, 0, 2.6).o(88, -128, 4.5, 0, 2.6).o(118, -119, 4.5, 0, 2.6);
+    p.s("M0 -50H154L148 6H6Z", 3.8).s("M-4 -58H158V-42H-4Z", 3.4).s("M34 -42H50V6H34ZM104 -42H120V6H104Z", 3).s("M64 -48H90V-20A13 13 0 0 1 64 -20Z", 3.2).k(77, -32, 4).l("M77 -30V-20", 3);
+    p.s("M168 6L160 -8L170 -20H188L198 -8L180 10Z", 3).l("M160 -8H198M174 -20L180 8L186 -20", 2.2).o(-22, 0, 12, 0, 3).o(-22, 0, 7, 0, 2.2).o(212, 2, 11, 0, 3).o(212, 2, 6.4, 0, 2.2); return p.end();
+  }
+  function trlCiKelp(x, y, h, lean, w) {   // one ribbon with leaves on both sides
+    var n = Math.round(h / 34), p = trlPenAt(x, y, 1), C = function (t) { return [Math.sin(t * 5.2) * 13 + (lean || 0) * t, -h * t]; }, i, L = [], R = []; p.w = w || 1;
+    for (i = 1; i < n; i++) { var t = i / n, c = C(t), g = i % 2 ? 1 : -1, z = 50 * (1.12 - t * 0.5); p.s([[c[0], c[1] + 7, 1], [c[0] + g * z * 0.62, c[1] + 6], [c[0] + g * z * 1.15, c[1] - z * 0.52, 1], [c[0] + g * z * 0.62, c[1] - z * 0.5], [c[0], c[1] - 7, 1]], 3.2); }
+    for (i = 0; i <= n; i++) { var q = C(i / n), r = 5.5 * (1 - i / n) + 1; L.push([q[0] - r, q[1]]); R.unshift([q[0] + r, q[1]]); } L[0][2] = 1; R[0][2] = 1; R[R.length - 1][2] = 1; p.s(L.concat(R), 3.2); return p.end();
+  }
+  function trlCiCoral(x, y, s, flip) { return trlPenAt(x, y, s, flip).s([[-14, 4, 1], [-15, -36], [-42, -56], [-56, -90], [-46, -106], [-34, -96], [-28, -76], [-14, -68], [-13, -100], [-26, -128], [-16, -144], [-3, -134], [4, -116], [16, -138], [29, -132], [24, -112], [13, -92], [13, -62], [32, -72], [40, -98], [54, -100], [56, -80], [42, -50], [17, -34], [15, 4, 1], [0, 8]], 3.6).end(); }
+  function trlCiFish(x, y, s, flip, k) { var p = trlPenAt(x, y, s, flip); p.s([[36, -4, 1], [60, -28], [72, -22], [66, 0], [72, 22], [60, 28], [36, 4, 1]], 3.2).s([[-16, -24, 1], [2, -42], [22, -36], [24, -18, 1]], 3.2).s([[-44, 0], [-24, -24], [6, -28], [34, -10], [42, 0], [34, 10], [6, 28], [-24, 24]], 3.6); if (k) p.l([[-10, -27], [-3, 0], [-10, 27]], 2.8).l([[8, -28], [15, 0], [8, 28]], 2.8); else p.o(2, -10, 6, 0, 2.6).o(18, 5, 6, 0, 2.6).o(0, 12, 5, 0, 2.6); return p.k(-28, -5, 3.6, 4.4).l([[-42, 6], [-34, 10], [-28, 8]], 2.6).end(); }
+  function trlCiJelly(x, y, s) { var p = trlPenAt(x, y, s), i; for (i = 0; i < 5; i++) { var a = -34 + i * 17, h = i % 2 ? 92 : 74; p.s([[a - 5, -4, 1], [a - 12, h * 0.3], [a + 2, h * 0.6], [a - 5, h, 1], [a + 10, h * 0.6], [a - 1, h * 0.3], [a + 6, -4, 1]], 3); } return p.s([[-52, 0, 1], [-46, -44], [0, -66], [46, -44], [52, 0, 1], [39, 10], [26, 0, 1], [13, 10], [0, 0, 1], [-13, 10], [-26, 0, 1], [-39, 10]], 3.8).o(-20, -34, 8, 0, 2.8).o(10, -42, 9, 0, 2.8).o(26, -22, 6, 0, 2.8).end(); }
+  function trlCiShell(x, y, s, rot) { return trlPenAt(x, y, s, 0, rot || 0).s([[-10, 24, 1], [-34, 2], [-28, -18], [-14, -28], [0, -31], [14, -28], [28, -18], [34, 2], [10, 24, 1]], 3.4).s("M-12 22H12L16 33H-16Z", 3).l("M-6 22L-20 -22M0 22V-30M6 22L20 -22", 2.6).end(); }
+  function trlCiBub(x, y, r) { return trlPenAt(x, y, 1).o(0, 0, r, 0, 3).l([[-r * 0.55, -r * 0.1], [-r * 0.42, -r * 0.42], [-r * 0.1, -r * 0.56]], 2.4).end(); }
+  function trlCiSea() {
+    return trlCiJelly(712, 352, 0.76) + trlCiShip(462, 572, 0.84, 6) + trlCiHill([[0, 772], [160, 746], [360, 764], [560, 742], [816, 764]], 1056) + trlCiCoral(424, 768, 0.62) + trlCiChest(112, 772, 0.94) + trlCiKelp(56, 806, 300, 10) + trlCiShark(66, 322, 0.84) +
+      trlCiFish(118, 604, 0.86, 0, 1) + trlCiFish(366, 640, 0.76, 1) + trlCiFish(724, 566, 0.6, 1, 1) + [[86, 324, 12], [66, 296, 8], [92, 282, 6], [500, 318, 10], [524, 296, 7], [396, 584, 8], [290, 622, 7]].map(function (b) { return trlCiBub(b[0], b[1], b[2]); }).join("") +
+      trlCiHill([[0, 812], [200, 786], [420, 798], [620, 784], [816, 806]], 1056) + trlCiCoral(76, 968, 0.92) + trlCiCoral(742, 966, 0.94, 1) + trlCiShell(72, 1004, 0.66, -10) + trlCiStar2(746, 1002, 23, 12);
+  }
+  function trlCiStar2(x, y, r, rot) { var P = [], i; for (i = 0; i < 10; i++) { var a = -1.5708 + i * 0.62832, q = i % 2 ? r * 0.5 : r; P.push([Math.cos(a) * q, Math.sin(a) * q]); } var p = trlPenAt(x, y, 1, 0, rot || 0).s(P, 3.4); for (i = 0; i < 5; i++) { var b = -1.5708 + i * 1.25664; p.o(Math.cos(b) * r * 0.48, Math.sin(b) * r * 0.48, r * 0.085, 0, 2.2); } return p.o(0, 0, r * 0.12, 0, 2.2).end(); }
+  function trlCiPage(k) { return '<g stroke="#2b2b34" stroke-linejoin="round" stroke-linecap="round">' + TRL_CI[k]() + '</g>'; }
+  var TRL_CIB = {   // the strip across the top of a day, 816 by 196, with the left side empty for the name
+    unicorns: function () { var F = trlCiFlower; return trlCiRainbow(656, 186, 150, 5, 15) + trlCiCloud(772, 44, 0.42) + trlCiHill([[446, 192], [510, 172], [610, 178], [816, 164]], 240, 3) + trlCiCastle(512, 176, 0.44) + trlCiTree(778, 172, 0.5) + trlCiHill([[446, 193], [540, 183], [680, 186], [816, 180]], 240, 3) + trlCiUnicorn(574, 12, 0.365) + trlCiButterfly(578, 66, 0.26, -14) + trlCiMushroom(476, 192, 0.24) + F(752, 176, 10, { n: 6, h: 8 }) + F(800, 178, 8, { n: 5, h: 8 }); },
+    sharks: function () { return trlCiShip(676, 96, 0.38, 6) + trlCiHill([[446, 192], [520, 182], [640, 186], [816, 176]], 240, 3) + trlCiCoral(638, 186, 0.36) + trlCiChest(478, 188, 0.37) + trlCiKelp(464, 194, 84, 4) + trlCiShark(452, 34, 0.36) + trlCiFish(594, 164, 0.32, 1) + trlCiFish(790, 60, 0.32, 0, 1) + [[676, 30, 5], [688, 18, 3.5], [446, 60, 4]].map(function (b) { return trlCiBub(b[0], b[1], b[2]); }).join("") + trlCiStar2(610, 186, 9, 10); }
+  };
+  function trlCiBand(k) { var o; TRL_CIW = 0.58; try { o = '<g stroke="#2b2b34" stroke-linejoin="round" stroke-linecap="round">' + TRL_CIB[k]() + '</g>'; } finally { TRL_CIW = 1; } return o; }
+  function trlCiUri(k) { return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1632" height="392" viewBox="0 0 816 196">' + trlCiBand(k) + '</svg>').replace(/'/g, "%27"); }
   function trlPage(label, pg, d, ctx) {
     var open = trlOpen(pg), parts = trlSplit(trlInner(pg)), at = -1; parts.forEach(function (x, i) { if (at < 0 && /^<div class="body/.test(x)) at = i; });
     if (at < 0) return pg;
