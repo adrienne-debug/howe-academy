@@ -14413,6 +14413,68 @@
   }
   // NB_HS56_END
 
+  // NB_HS78_START — ⛑️ the "My healthy habits" page follows the health unit's 7th–8th grade stages: Health for teens
+  // (Adrienne 2026-12-28, on the 7th–8th grade check: notebooks for 7th–8th done the way 3rd–4th and 5th–6th were; this is
+  // piece 15 of that build list. Her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the
+  // drill). index.html HS78 adds Stages 16–19 (taking care of my mind, healthy friendships, food, sleep and a growing body,
+  // social media and me) and the parent's-choice Stages 20 and 21 to the same deck. The page already prints from any
+  // question card of that deck, in the 📚 library notebooks (the 7th–8th one too) and the 6th-grade notebook, so no
+  // notebook needed a new line. What this block adds:
+  //   · STAGES 20 AND 21 ARE NEVER ON THE CHILD'S PAGE: their card names join the parent's-choice list, so their cards
+  //     being learned go to the grown-up's page as "Talk it over", exactly as Stages 7–9 and 15 do;
+  //   · nine chart rows a teen's cards are about (naming a feeling, kind self-talk, checking in on a friend, speaking up
+  //     about what is okay with me, 8 hours of sleep, three meals, the phone charging outside the bedroom, a break from
+  //     the feed, checking before believing or sharing). No card below Stage 16 makes one of them, and no card of Stages
+  //     16–19 makes an older row, so a younger child's chart is what it was;
+  //   · for a child with a Stage 16–19 card the page keeps the plan box and gains "How was my week?" above it: sleep,
+  //     mood, friends and screens, each circled 1 to 5. The page uses the unit another way than the drill does: the drill
+  //     asks what you would do, the page asks how the week really went.
+  // HS78_NB is index.html HS78_STAGES' card names by stage, kept the same by test_hs78.js. Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_HS78.
+  var HS78_NB = {
+    16: ["What is mental health?", "Does everyone have mental health?", "What three daily habits help your mood the most?", "How does being short on sleep change your mood?", "What would you do if you felt low and had not moved all day?", "What is a thinking trap?", "What would you do if you caught yourself thinking that you always mess up?", "What is self-talk?", "What would you do if one bad grade made you feel like a failure?", "What is the difference between a feeling and a mood?", "What would you do if you had a strong feeling and could not name it?", "Why does naming a feeling help?", "What does a school counselor do?", "What does a therapist do?", "What would you say to start asking an adult for help?", "What would you do if it was too hard to say out loud that you need help?", "What is stigma?", "What would you do if a friend seemed down for a few days?"],
+    17: ["What are three signs of a healthy friendship?", "What are signs that a friendship is unhealthy?", "What is a boundary?", "What would you do if a friend kept joking about something that hurts you?", "What would you do if a friend got mad whenever you spent time with others?", "What would you do if a friend only talked to you when they needed something?", "What is an I-message?", "What would you do if you and a close friend had a big argument?", "What makes a real apology?", "What would you do if a friend shared a secret you told them?", "What would you do if a friendship kept hurting after you tried to fix it?", "Is it normal for friendships to change in middle school?", "What is a clique?", "What would you do if your group started leaving one person out?", "What would you do if you heard a rumor about a classmate?", "What is an upstander?", "What would you do if friends pushed you to do something that felt wrong?", "What would you do if you felt lonely at school?"],
+    18: ["What is the least sleep a 13-year-old should get on a school night?", "Why do many teens not feel sleepy until late at night?", "What would you do if you lay awake until midnight on school nights?", "Does sleeping until noon on weekends fix a week of short sleep?", "What does sleep do for a growing teen?", "Where is the best place for your phone overnight?", "Why does a teen body need more food than it did a few years ago?", "What would you do if you were never hungry before school?", "Why is calcium so important in the teen years?", "What does iron do for your body?", "What does protein do for your body?", "What happens when you skip meals?", "What would you do if you wanted a sports drink after a normal gym class?", "How much caffeine is good for a young teen?", "What would you do before trying a protein powder or a muscle supplement?", "What would you do if a video promised a fast way to change your body?", "Why is dieting risky for a growing teen?", "What would you do if a friend made comments about what you eat?"],
+    19: ["What does a social media algorithm do?", "Why are apps built with endless scroll and autoplay?", "How does a free app make money?", "What is a highlight reel?", "What would you do if everyone else’s life looked better than yours in your feed?", "What do filters and photo editing do to pictures of people?", "What is FOMO?", "What would you do if you saw photos of friends at a party you were not invited to?", "What would you do if you kept checking how many likes you got?", "What would you do if notifications kept pulling you away from homework?", "What is a sign that an app is taking too much of your life?", "What would you do if an account made you feel bad every time you saw it?", "What does a private account do?", "What would you do if an app asked to share your location with everyone?", "What would you do if someone you did not know sent a follow request?", "What is a deepfake?", "What would you do before sharing a shocking video or headline?", "Can a disappearing message really disappear?", "What would you do if a dangerous challenge was all over your feed?", "Who might look at what you post years from now?"],
+    20: ["What is an eating disorder?", "What are warning signs of an eating disorder?", "What would you do if a friend stopped eating lunch and said they hated their body?", "Can a person recover from an eating disorder?", "What is self-harm?", "What would you do if you saw signs that a friend was hurting their own body?", "What would you do if you had thoughts of hurting yourself?", "Does asking a friend if they are thinking about suicide put the idea in their head?", "What are warning signs that someone may be thinking about suicide?", "What would you do if a friend told you they were thinking about suicide?", "What would you do if a friend in crisis made you promise not to tell?", "What would you do if someone’s life was in danger right now?"],
+    21: ["What would you do if someone asked you to send a private picture of yourself?", "What would you do if someone sent you a private picture of another student?", "Is it against the law to share a private picture of someone under 18?", "What is sextortion?", "What would you do if someone threatened to share a picture of you unless you paid?", "Is it your fault if someone tricks or threatens you over a picture?", "What free tool helps take a private picture of a minor off the internet?", "What does consent mean?", "What are signs of a healthy dating relationship?", "What are warning signs of an unhealthy dating relationship?", "What would you do if someone you liked pushed you to do something you were not ready for?", "What would you do if a friend’s boyfriend or girlfriend was controlling them?"]
+  };
+  HS78_NB[20].concat(HS78_NB[21]).forEach(function (n) { if (HSP_NB_SIDE.indexOf(n) < 0) HSP_NB_SIDE.push(n); });
+  var HS78_NB_TEEN = {}; [16, 17, 18, 19].forEach(function (n) { HS78_NB[n].forEach(function (p) { HS78_NB_TEEN[p] = n; }); });
+  // rows of the chart, as HSP_NB_HABITS': [key, picture, the row's words, the cards it comes from, ""]
+  [["named", "🧠", "I named how I felt", /could not name it|naming a feeling/i, ""],
+    ["selftalk", "💭", "I talked to myself the way I would to a friend", /self-talk|always mess up|feel like a failure/i, ""],
+    ["reach", "🤝", "I checked in on a friend", /seemed down|leaving one person out|felt lonely/i, ""],
+    ["bound", "🛑", "I spoke up kindly about what is okay with me", /a boundary|I-message|joking about something/i, ""],
+    ["sleep8", "🌙", "I slept 8 hours or more", /13-year-old|sleepy until late|lay awake/i, ""],
+    ["meals", "🍳", "I ate three meals", /skip meals|never hungry|need more food/i, ""],
+    ["phoneout", "🔌", "My phone charged outside my room", /phone overnight/i, ""],
+    ["feedbreak", "📵", "I took a break from my feed", /in your feed|made you feel bad|how many likes/i, ""],
+    ["checked", "🔎", "I checked before I believed or shared", /deepfake|shocking video/i, ""]].forEach(function (r) { HSP_NB_HABITS.push(r); });
+  // the week, as before, plus teen: true (and the older child's plan box) for a child who holds a card of Stages 16–19
+  var hs78OldWeek = hspWeek;
+  hspWeek = function (ctx, wn, young) {
+    var w = hs78OldWeek(ctx, wn, young); if (!w || young) return w;
+    w.teen = ((ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : []).some(function (it) {
+      return !!it && it.status !== "parked" && String(it.subject || "").trim() === HSP_NB_DECK && Object.prototype.hasOwnProperty.call(HS78_NB_TEEN, String(it.prompt || "").trim()); });
+    if (w.teen) w.older = true;
+    return w;
+  };
+  var HS78_NB_CHECK = ["Sleep", "Mood", "Friends", "Screens"];
+  // the page's body, as before; for a teen the check-in strip sits right above the plan box
+  var hs78OldBody = hspBody;
+  hspBody = function (w, vars) {
+    var h = hs78OldBody(w, vars), at = (w && w.teen) ? h.indexOf('  <div class="hsp-goal ') : -1; if (at < 0) return h;
+    return h.slice(0, at) + '  <div class="hs78-check" style="' + HSP_NB_SEC + 'display:flex;flex-direction:column;gap:5px;">\n' +
+      '    <div style="' + HSP_NB_H + '">📊 How was my week? <span style="font-size:12.5px;font-weight:700;color:var(--muted);">On the last day, circle a number for each. 1 = rough, 5 = great.</span></div>\n' +
+      '    <div style="display:flex;flex-wrap:wrap;gap:4px 26px;">\n' +
+      HS78_NB_CHECK.map(function (k) {
+        return '      <div class="hs78-rate" style="flex:1 1 40%;display:flex;align-items:center;gap:8px;"><span style="flex:0 0 70px;font-size:14px;font-weight:800;color:var(--ink);">' + k + '</span>' +
+          [1, 2, 3, 4, 5].map(function (n) { return '<span style="flex:0 0 24px;height:24px;border:1.5px solid var(--hsp-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:var(--hsp-dark);">' + n + '</span>'; }).join("") + '</div>'; }).join("\n") +
+      '\n    </div>\n  </div>\n' + h.slice(at);
+  };
+  // NB_HS78_END
+
   /* ============================================================================
    *  LINCOLN  (5th grade — snakes 🐍)
    *  Ported from notebook_generator.py. The big NOTEBOOK_CSS and the five
