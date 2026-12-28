@@ -2216,7 +2216,7 @@ function stepWindowOk(st,dn){
 }
 // Short human label for the window, for the kid's chip and Mom's editor.
 function stepWindowLabel(st){
-  const cy=(st&&st.cycW)?("wk "+st.cycW+" of "+(st.cycN||4)):"", dl=(function(){
+  const cy=(st&&st.cycW)?((parseInt(st.cycN,10)||4)>4?"every "+st.cycN+" weeks":"wk "+st.cycW+" of "+(st.cycN||4)):"", dl=(function(){
   if(!st||(!st.from&&!st.to)) return "";
   const md=s=>{ const p=String(s).split("-"); return p.length===3?((+p[1])+"/"+(+p[2])):s; };
   const today=routineDateISO(_todayDay);
@@ -2302,6 +2302,7 @@ function toggleMorningStep(kid,i){
     slState[sk]={done:now,ts:now?nowTs():"",pts:now?_paid:null,bid:now?(_bid||null):null};
     if(now&&typeof _spBy==="function"&&_spBy()) slState[sk].by=_spBy();   // 🔎 SPOTCHECK: Mom's / Dad's tick isn't the kid's own
     rlogAppend(kid,"morning",_st?_st.label:("Step "+(i+1)),now?"on":"off",_paid,(!now&&typeof cuUndoTag==="function")?cuUndoTag():null);   // ↩︎ UNDOLISTS: Mom / Dad undid it
+    if(_st&&typeof csTick==="function") csTick(_st._hh,now);   // CHORESTART
     try{ if(_st&&_st.line&&typeof laundryKidHook==="function") laundryKidHook(kid,_st,sk,now); }catch(e){} }   // 🧺 LINE_CHORES: only the line's own Morning row
   // Derive the Morning slot from the steps so every existing consumer (grid, alert, gate) stays correct.
   const allDone=morningComplete(kid,day), _prevSlot=slState[wk+"_"+day+"_"+kid+"_morning"];
@@ -2357,7 +2358,7 @@ function mrIndividualHTML(kid){
          '<div class="sl-slot-name">'+(st.emoji?st.emoji+" ":"")+st.label+(_ag?agTag(_ag):'')+
            ((st.pts||0)>0?' '+(_ag?agPill(kid,_ag,"morning",i,st,0,'cadtag" style="color:#b45309;border-color:#fde68a'):(typeof rtDailyPay==="function"&&day===_todayDay)?rtDailyPill(st.pts,rtDailyPay("morning",kid,i,st),'cadtag" style="color:#b45309;border-color:#fde68a'):'<span class="cadtag" style="color:#b45309;border-color:#fde68a">+'+(st.pts||0)+' \u2b50</span>'):'')+   // CHOREDAILY
            (_wl?' <span class="cadtag" style="color:#0e7490;border-color:#a5f3fc">\u{1F4C5} '+_wl+'</span>':'')+
-           (st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'')+
+           (st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'')+(typeof pcHowOf==="function"?pcHowOf(st):'')+
          '</div></div>'; });
     _optIdx.forEach(i=>{ const st=steps[i], sd=mStepDoneOn(kid,day,i), _ag=!sd&&typeof agFind==="function"&&agFind(kid,"morning",i,st);
       h+='<div class="mr-step'+(sd?" done":"")+'"'+(_ed?' onclick="toggleMorningStep(\''+kid+'\','+i+')"':'')+' style="opacity:'+(sd?'1':'.75')+'">'+
@@ -3014,6 +3015,7 @@ function toggleRtStep(slot,kid,i){
     slState[sk]={done:now,ts:now?nowTs():"",pts:now?_paid:null,bid:now?(_bid||null):null};
     if(now&&typeof _spBy==="function"&&_spBy()) slState[sk].by=_spBy();   // 🔎 SPOTCHECK: Mom's / Dad's tick isn't the kid's own
     rlogAppend(kid,slot,_st?_st.label:("Step "+(i+1)),now?"on":"off",_p,(!now&&typeof cuUndoTag==="function")?cuUndoTag():null);   // ↩︎ UNDOLISTS: the line says Mom / Dad undid it
+    if(_st&&typeof csTick==="function") csTick(_st._hh,now);   // CHORESTART: what waits for this one starts tomorrow
     try{ if(typeof laundryKidHook==="function") laundryKidHook(kid,_st,sk,now); }catch(e){}   // 🧺 KIDLAUNDRY
     try{ if(typeof amSourceSync==="function") amSourceSync(slot,kid,day,i,now); }catch(e){}   // 🌅 SENDAM: a row that was sent to the morning list closes (or re-opens) there too
   }
@@ -3848,7 +3850,7 @@ function rtSlotHTML(slot,kid){
       const _lateTag=(_wait[i]>0&&!sd&&typeof rtWaitAsBefore==="function"&&rtWaitAsBefore(st))?('<span class="rt-late">'+_wait[i]+' day'+(_wait[i]>1?'s':'')+' late</span>'):'';   // CHOREWAIT: 3+ a week keep the red tag; other waiting rows are plain
       const cadTag=cad!=="daily"?' <span class="cadtag">'+cadLabel(cad)+'</span>':'';
       const _wl=stepWindowLabel(st), winTag=_wl?' <span class="cadtag" style="color:#0e7490;border-color:#a5f3fc">\u{1F4C5} '+_wl+'</span>':'';
-      const timeTag=st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'';
+      const timeTag=(st.time?' <span class="cadtag" style="color:#7c3aed;border-color:#ddd6fe">\u23f0 '+st.time+'</span>':'')+(typeof pcHowOf==="function"?pcHowOf(st):'');   // PETCARE: How?
       const rotTag=(st.rot?' <span class="cadtag" style="color:#c2410c;border-color:#fed7aa">🔄 rotates</span>':'')/*HLWAIT*/+(typeof hlWaitTag==="function"?hlWaitTag(st,sd):'')/*HLWAIT_*/;
       const amTag=(!sd&&typeof amGet==="function"&&amGet(kid,slot,i,amIso(day)))?' <span class="cadtag" style="color:#b45309;border-color:#fde68a">🌅 on your next morning list</span>':'', _ag=!sd&&typeof agFind==="function"&&agFind(kid,slot,i,st);   // SENDAM · ↩ AGAIN
       h+='<div class="mr-step'+(sd?" done":"")+(_lateTag?" is-late":"")+'"'+(_ed?' onclick="toggleRtStep(\''+slot+'\',\''+kid+'\','+i+')"':'')+(_ok?'':' style="opacity:.5"')+'>'+
@@ -7630,7 +7632,7 @@ function kkLaneSet(slot){ kkLanePick={who:kkWho,slot:slot,at:Date.now()}; if(typ
 function kkLanePickRow(who,row){ const sl=Object.keys(KKPAR_ROW).filter(function(s){ return KKPAR_ROW[s]===row; })[0]; if(sl!==undefined) kkLanePick={who:who,slot:sl,at:Date.now()}; }
 function kkLaneHTML(who){
   const lane=kkLane(who), iso=_todayStr(), dn=mdTodayName(), all=lane.all()||{};
-  const due=Object.keys(all).filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); }).sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
+  const due=Object.keys(all).filter(function(id){ return (typeof csDue==="function"?csDue(all[id],dn):cadDueOn((all[id]||{}).cad||"daily",dn)); }).sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
   const nm=(who==="dad")?"Dad":"Mom";
   let h='<div class="kkl" style="--kkl-col:'+lane.color+';--kkl-emo:\'';
   const head=function(sum,pct){ return '<div class="kkl-head"><span class="kkl-name">'+nm+'</span><span class="kkl-sum">'+sum+'</span></div><div class="kkl-bar"><i style="width:'+pct+'%"></i></div>'; };
@@ -7916,7 +7918,7 @@ function kkParDay(who){
   try{
     const lane=kkLane(who), all=lane.all()||{}, iso=_todayStr(), dn=mdTodayName();
     Object.keys(all).forEach(function(id){
-      if(!cadDueOn((all[id]||{}).cad,dn)) return;
+      if(!(typeof csDue==="function"?csDue(all[id],dn):cadDueOn((all[id]||{}).cad||"daily",dn))) return;   // CHORESTART
       const row=KKPAR_ROW[mcSlotOf(all[id])], b=out.by[row]||(out.by[row]={due:0,done:0});
       b.due++; out.due++; if(lane.doneOn(iso,id)){ b.done++; out.done++; }
     });
@@ -8049,7 +8051,7 @@ function renderKioskPerson(){
   if(typeof kkLaneHTML==="function"){ let p=""; try{ p=kkLaneHTML(kkWho); }catch(e){ p=""; } if(p){ el.innerHTML=p; return; } }   // KKLANE (his word 2026-12-10): Mom's and Dad's page in the kids' look; the plain page below is what it falls back to
   const iso=_todayStr(), dn=mdTodayName(), all=lane.all();
   const due=Object.keys(all)
-    .filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); })
+    .filter(function(id){ return (typeof csDue==="function"?csDue(all[id],dn):cadDueOn((all[id]||{}).cad||"daily",dn)); })   // CHORESTART
     .sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
   const doneN=due.filter(function(id){ return lane.doneOn(iso,id); }).length;
   let h='<div style="padding:14px 14px 4px"><div style="font-size:18px;font-weight:800;color:'+lane.color+'">'+lane.title+'</div>'+
@@ -16457,6 +16459,7 @@ function renderDadsDay(el){
   h+=_ss('ask','🍳 This week');   // STICKYSTACK
   try{ if(typeof ktAskHTML==="function"){ const _ka=ktAskHTML(); if(_ka) h+='<div style="margin:10px 12px 0">'+_ka+'</div>'; } }catch(e){}   // 🍳 KITCHEN_ASK: the weekly kitchen question, just above the laundry line's card
   try{ if(typeof ktDadCardHTML==="function"){ const _kd=ktDadCardHTML(); if(_kd) h+='<div style="margin:10px 12px 0">'+_kd+'</div>'; } }catch(e){}   // DADDONE: his ✓ Done today card (his link only)
+  try{ if(typeof ldDadCardHTML==="function"){ const _pd=ldDadCardHTML(); if(_pd) h+='<div style="margin:10px 12px 0">'+_pd+'</div>'; } }catch(e){}   // LASTDONE: 🐾 when each pet job was last done
   // 🧺 LL_MYDAY (her ask 2026-10-21): the line card and the running loads moved up into his 🏡 My day Laundry section (llMyDayLaundryHTML) — not drawn twice.
   h+=_ss('end');   // STICKYSTACK
   h+='</div>';
@@ -16835,7 +16838,7 @@ function dcToggle(id){
 function ddDueToday(today){
   const list=dcAll();
   return Object.keys(list)
-    .filter(function(id){ const c=list[id]; return c&&cadDueOn(c.cad||"daily",today); })
+    .filter(function(id){ const c=list[id]; return c&&(typeof csDue==="function"?csDue(c,today):cadDueOn((c||{}).cad||"daily",today)); })   // CHORESTART
     .sort(function(a,b){ return (list[a].ts||0)-(list[b].ts||0); });
 }
 let ddManage=false;   // 👨 DADMYDAY: ✎ Edit on his My day opens his full list (time of day · days · ✕)
@@ -16857,7 +16860,7 @@ function ddPopHTML(iso,dn){
     const meta=MC_SLOTS[sl];
     h+='<div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin:8px 0 4px">'+(meta?(meta.ic+' '+meta.nm.toUpperCase()):'ONGOING')+'</div>';
     gids.forEach(function(id){
-      const c=all[id]||{}, isDue=cadDueOn(c.cad,dn), dOn=dcDoneOn(iso,id);
+      const c=all[id]||{}, isDue=(typeof csDue==="function"?csDue(c,dn):cadDueOn((c||{}).cad||"daily",dn)), dOn=dcDoneOn(iso,id);
       h+='<div style="display:flex;align-items:center;gap:9px;padding:9px 10px;margin-bottom:5px;border:1.5px solid '+(dOn?'#86efac':'var(--border)')+';border-radius:10px;background:'+(dOn?'#f0fdf4':'var(--card)')+(isDue?'':';opacity:.5')+'">'
         +(isDue?'<div onclick="dcToggle(\''+id+'\')" style="width:23px;height:23px;flex:0 0 auto;border-radius:7px;cursor:pointer;border:2px solid '+(dOn?'#15803d':'var(--border)')+';background:'+(dOn?'#15803d':'transparent')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800">'+(dOn?'✓':'')+'</div>'
               :'<div style="width:23px;flex:0 0 auto;text-align:center;font-size:12px;color:var(--muted)">—</div>')
@@ -17089,7 +17092,7 @@ function mcDueIn(slot,today){
 function mcDueToday(today){
   const list=mcAll();
   return Object.keys(list)
-    .filter(function(id){ const c=list[id]; return c&&cadDueOn(c.cad||"daily",today); })
+    .filter(function(id){ const c=list[id]; return c&&(typeof csDue==="function"?csDue(c,today):cadDueOn((c||{}).cad||"daily",today)); })   // CHORESTART
     .sort(function(a,b){ return (list[a].ts||0)-(list[b].ts||0); });
 }
 function mcToggleManage(){ mcManage=!mcManage; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
@@ -17110,10 +17113,10 @@ function _mcRow(id,c,iso,P,C){   // 👨 DADMYDAY: P = whose day (mdMine); omitt
   /*CREMOVE*/const _crm=(!done&&typeof chxMyBtn==="function")?chxMyBtn(id,P&&P.dad?"dad":"mom",c):'';/*CREMOVE_*/
   return '<div style="display:flex;'+/*CREMOVE*/(_crm?'flex-wrap:wrap;':'')+/*CREMOVE_*/'align-items:center;gap:9px;padding:7px 9px;background:'+(done?'#f0fdf4':'#f8f7f4')+';border:1.5px solid '+(done?'#86efac':'#e8e4de')+';border-radius:9px;margin-bottom:5px">'
     +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;width:19px;height:19px;border-radius:50%;border:2px solid '+(done?'#16a34a':'#A0622D')+';background:'+(done?'#16a34a':'#fff')+';color:'+(done?'#fff':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700">'+(done?'✓':'')+'</div>'
-    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+'</div>'
+    +'<div onclick="'+tg+'(\''+id+'\')" style="cursor:pointer;flex:1'+/*CREMOVE*/(_crm?' 1 120px':'')+/*CREMOVE_*/';min-width:0;font-size:12.5px;font-weight:600;color:'+(done?'#6b6560':'#1a1a1a')+';'+(done?'text-decoration:line-through':'')+'">'+esc(c.label)+(typeof pcHowTag==="function"?pcHowTag(c.hd||c._hh):'')+(typeof ldLineHTML==="function"?ldLineHTML(c.hd||c._hh):'')+'</div>'
     +(C?hmixChip(C,id):'')   // 🏡 HOUSECHIP
     +((P&&P.dad&&!done&&typeof dadFromHTML==="function")?dadFromHTML(c,iso):'')   // DADFROM: "from Monday"
-    +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+cadLabel(cad)+'</span>':'')
+    +(cad!=="daily"?'<span style="font-size:9.5px;font-weight:700;color:#9ca3af;white-space:nowrap">'+((typeof pcCadTxt==="function"&&pcCadTxt(c.hd||c._hh))||cadLabel(cad))+'</span>':'')   // PETCARE: "Every 6 weeks", not "Weekly"
     +(typeof hcGoBtn==="function"?hcGoBtn(id,P&&P.dad?"dad":"mom",c):'')/*DONEON*/+(typeof doneOnMyBtn==="function"?doneOnMyBtn(id,P&&P.dad?"dad":"mom",c,done):'')/*DONEON_*//*CREMOVE*/+/*GSKIP*/((_crm&&typeof gskBtn==="function")?'<span style="display:flex;gap:9px;margin-left:auto">'+gskBtn(P&&P.dad?"dad":"mom",id):'')+/*GSKIP_*/_crm/*GSKIP*/+((_crm&&typeof gskBtn==="function")?'</span>':'')/*GSKIP_*//*CREMOVE_*/   // HCGO: ✎ → the chore card (Mom only)
     +'</div>';
 }
@@ -17450,7 +17453,7 @@ function hhTodayHTML(){
       if(rows) inner+='<div style="padding:6px 0 2px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560">'+esc((typeof SL_SLBL!=="undefined"&&SL_SLBL[slot])||slot)+'</div>'+rows; });
     h+=card(hhWhoName(kid),(typeof KID_COLOR!=="undefined"&&KID_COLOR[kid])||"#2B7A78",inner); });
   [["mom","#6B4C93"],["dad","#2C5F8A"]].forEach(function(p){ const who=p[0]; let inner=''; const list=(who==="mom")?((typeof mcAll==="function")?mcAll():{}):((typeof dcAll==="function")?dcAll():{}); const doneOn=(who==="mom")?(typeof mcDoneOn==="function"?mcDoneOn:null):(typeof dcDoneOn==="function"?dcDoneOn:null);
-    Object.keys(list).forEach(function(id){ const c=list[id]; if(!c||!cadDueOn(c.cad||"daily",dn)) return; inner+=line(doneOn?doneOn(iso,id):false,'',c.label,c.slot?_hhChip(esc(c.slot),'#f3f4f6','#475569'):''); });
+    Object.keys(list).forEach(function(id){ const c=list[id]; if(!c||!(typeof csDue==="function"?csDue(c,dn):cadDueOn((c||{}).cad||"daily",dn))) return; inner+=line(doneOn?doneOn(iso,id):false,'',c.label,c.slot?_hhChip(esc(c.slot),'#f3f4f6','#475569'):''); });
     h+=card(hhWhoName(who),p[1],inner); });
   const gb=(typeof gbRows==="function")?gbRows():(typeof gbList==="function")?gbList():[]; h+=card('Up for Grabs','#A0622D',gb.length?'<div style="font-size:12px;color:var(--muted);padding:6px 0">'+gb.length+' in the pool, whoever claims one earns it.</div>':'');
   return h;
@@ -17996,7 +17999,7 @@ const HH_ADD_CADS=[["daily","Daily"],["wk:0","Mon"],["wk:1","Tue"],["wk:2","Wed"
 const HH_MC_SLOTS=[["","Any time"],["morning","Morning"],["afternoon","Afternoon"],["night","Night"]];
 function hhIsKid(w){ return ROSTER.indexOf(w)>=0; }
 function hhAddToggle(){ hhAddOpen=!hhAddOpen; if(hhAddOpen) hhGive=""; hhRender(); }
-function _hhAddGrab(){ if(typeof document==="undefined"||!document.getElementById) return; [["hh-add-label","label"],["hh-add-emoji","emoji"],["hh-add-pts","pts"]].forEach(function(p){ const e=document.getElementById(p[0]); if(e&&e.value!==undefined) hhAdd[p[1]]=String(e.value||""); }); }   // HH_ADD_FORM: keep what she typed across a re-render
+function _hhAddGrab(){ if(typeof document==="undefined"||!document.getElementById) return; [["hh-add-label","label"],["hh-add-emoji","emoji"],["hh-add-pts","pts"],["hh-add-how","how"]].forEach(function(p){ const e=document.getElementById(p[0]); if(e&&e.value!==undefined) hhAdd[p[1]]=String(e.value||""); }); }   // HH_ADD_FORM: keep what she typed across a re-render
 // 📅 CAD_CHIPS on Household ＋ Add (her ask 2026-10-18 — where the animal chores are added): Daily · Pick days (Mon–Sun, several) ·
 // every 2 / 4 / 6 weeks · as needed. "Pick days" keeps at least one day.
 const HH_ADD_MODES=[["daily","Daily"],["days","Pick days"],["2w","Every 2 weeks"],["28d","Every 4 weeks"],["42d","Every 6 weeks"],["asneeded","As needed"]];
@@ -18012,6 +18015,7 @@ function hhAddSave(){
   const g=function(id,k){ const e=(typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; return (e&&e.value!==undefined)?String(e.value||""):String(hhAdd[k]||""); };
   const label=g("hh-add-label","label").trim().slice(0,80), emoji=g("hh-add-emoji","emoji").trim().slice(0,4), who=hhAdd.who, kid=hhIsKid(who);
   if(!label){ if(typeof mwToast==="function") try{ mwToast("Give it a name first"); }catch(e){} return null; }
+  if((hhAdd.kind||"chore")==="chore"&&typeof csMissing==="function"&&csMissing()){ if(typeof mwToast==="function") try{ mwToast(csMissing()); }catch(e){} return null; }   // CHORESTART
   if(HH_WHO.indexOf(who)<0||who==="grab") return null;
   const kind=(hhAdd.kind==="once"||hhAdd.kind==="project")?hhAdd.kind:"chore";   // HH_PROJECTS
   const cad=kind==="once"?"once":kind==="project"?"asneeded":((HH_ADD_CADS.some(function(c){ return c[0]===hhAdd.cad; })||/^wk:[0-6](,[0-6])*$/.test(hhAdd.cad||""))?hhAdd.cad:"daily");   // 📅 CAD_CHIPS: several days
@@ -18029,6 +18033,8 @@ function hhAddSave(){
   /*HTD*/if(kind==="once"&&hhAdd.hfor&&typeof hpgPeople==="function"&&hpgPeople().indexOf(hhAdd.hfor)>=0) job.hfor=hhAdd.hfor;   // HEALTHTODO: a health to-do is filed to its person (health.js httSave)/*HTD_*/
   /*ANIM*/if(hhAdd.animal&&typeof anTagOk==="function"&&anTagOk(hhAdd.animal)) job.animal=String(hhAdd.animal);   // 🐾 ANIMALSDOOR: a to-do from an animal's page is filed to it/*ANIM_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
+  if(typeof csAddTo==="function") csAddTo(job);   // CHORESTART: the day it starts, or the job it waits for
+  if(typeof pcAddTo==="function") pcAddTo(job);   // PETCARE: how to do it · takes turns
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
   const onNow=(typeof hhTakeoverOn!=="function"||!hhTakeoverOn())||!(area==="cleaning"||area==="pickup")||level<=hhLevelCurFor(who);
@@ -18142,7 +18148,7 @@ function hhCleanRows(who,iso,dn){
       if(due&&dn===today&&typeof rtDailyPay==="function"){ const f=rtDailyPay(slot,who,idx,st); if(f!==row.pts) row.fall=f; }   // CHOREDAILY: a daily after 2+ missed days
       out.push(row);
     } else { const key=(j.src&&j.src.id)||id; const list=(who==="dad")?((typeof dcAll==="function")?dcAll():{}):((typeof mcAll==="function")?mcAll():{}); if(!list[key]/*GSKIP*/||list[key].sk/*GSKIP_*/) return;
-      if(!cadDueOn(j.cad||"daily",dn)) return; const doneOn=(who==="dad")?(typeof dcDoneOn==="function"?dcDoneOn:null):(typeof mcDoneOn==="function"?mcDoneOn:null);
+      if(!cadDueOn(j.cad||"daily",dn)||!(typeof csDue==="function"?csDue(list[key],dn):cadDueOn((list[key]||{}).cad||"daily",dn))) return; const doneOn=(who==="dad")?(typeof dcDoneOn==="function"?dcDoneOn:null):(typeof mcDoneOn==="function"?mcDoneOn:null);
       out.push({id:id,job:j,label:j.label,emoji:j.emoji||"",pts:0,mins:hhMinutesOf(j),done:doneOn?doneOn(iso,key):false,late:false,on:(who==="dad"?"dcToggle('":"mcToggle('")+key+"')"}); }
   });
   const order=hhRoomList().map(function(r){ return r[0]; });
@@ -18706,7 +18712,7 @@ function hhCanOf(j){ const owner=j&&j.who; let c=Array.isArray(j&&j.can)?j.can.s
 function hhCanToggle(id,who){ const j=hhJobs()[id]; if(!j||who===j.who) return; let c=hhCanOf(j); if(c.indexOf(who)>=0) c=c.filter(function(w){ return w!==who; }); else c.push(who); hhSet(id,"can",c); }
 function hhCanLabel(j){ const c=hhCanOf(j); return c.length>1?'👥 '+c.map(hhWhoName).join(", "):'👥 '+hhWhoName(j.who)+' only'; }
 // ── The need meter ──
-function hhInterval(j){ const cad=hhPlanCad(j); if(j&&j.cycW) return 28; if(!cad||cad==="daily") return 1; if(cad==="asneeded"||cad==="none") return null; if(cad==="sat"||cad==="sun") return 7; if(cad==="2w") return 14;
+function hhInterval(j){ const cad=hhPlanCad(j); if(j&&j.cycW) return 7*Math.max(1,parseInt(j.cycN,10)||4); if(!cad||cad==="daily") return 1; if(cad==="asneeded"||cad==="none") return null; if(cad==="sat"||cad==="sun") return 7; if(cad==="2w") return 14;
   if(/^\d+d$/.test(cad)) return Math.max(1,parseInt(cad,10)); if(/^wk:/.test(cad)){ const n=cad.slice(3).split(",").filter(function(x){ return x!==""; }).length||1; return Math.round(7/n); } return 7; }
 function hhNeed(j){
   const iv=hhInterval(j); if(!iv) return null; const st=hhStats(j); const today=_hhDayNum(_hhIsoLocal(Date.now()));
@@ -19001,7 +19007,7 @@ const HouseEng=(function(){
   function cardOn(jobs,s,people,ov,members){ const R=(ov&&ov.rotations)||{}, out=[], n=dnum(s);
     Object.keys(R).sort().forEach(function(k){ if(!R[k]||R[k].conv) return; const V=verOf(R[k],s); if(!V||!V.chores) return;
       Object.keys(V.chores).sort().forEach(function(id){ const j=jobs[id]; if(!j||members[id]||j.rot) return; members[id]=1;
-        const who=cardTurn(V,id,everyN(j.cad||"")?countOf(jobs,id,ov).doneN:hopP(V.period,n)); out.push({id:id,turn:people[who]?who:j.who,cad:j.cad}); }); });
+        const who=cardTurn(V,id,(everyN(j.cad||"")||V.period==="done")?countOf(jobs,id,ov).doneN:hopP(V.period,n)); out.push({id:id,turn:people[who]?who:j.who,cad:j.cad}); }); });
     return out; }
   function deepOf(jobs,id,turn,people,ov){ const j=jobs[id], N=parseInt(j&&j.deepEvery,10)/*GUC*/||guEvery(ov)/*GUC_*/, kids=ov.kids||[]; if(!(N>0)||!isHouse(j)||kids.indexOf(turn)<0) return "";
     /*PICKKID*/if(typeof roomPick==="function"&&roomPick(j)&&!(parseInt(j.deepEvery,10)>0)) return "";/*PICKKID_*/   // 🧺 a room pickup never takes the family's grown-up turn: see PICKKID below
@@ -19390,6 +19396,8 @@ function hdEnsure(){
   if(typeof tripDay==="function"&&(tripDay(t)||{}).mode==="away") return;   // TRIPMODE
   if(typeof brkPaused==="function"&&brkPaused(t)) return;   // ⏸ BREAKSTAND: a chores-paused day, as a trip's away day
   if(typeof holShortOn==="function"&&holShortOn(t)) return;   // HOLHOME: a short-list day has no house plan (a house chore shows only when it is on the list)
+  if(typeof csRun==="function") csRun();   // CHORESTART: a chore whose day has come is on the table before the day is laid
+  if(typeof pcRun==="function") pcRun();   // PETCARE: so is a pet job that starts taking turns
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -19469,7 +19477,7 @@ function hdAttach(){
   if(typeof db==="undefined"||!db||_hdDb===db||!hdOn()) return; _hdDb=db; const cut=hdAdd(_todayStr(),-14);
   try{ db.ref("houseDay").orderByKey().startAt(cut).on("value",function(s){ houseDayData=s.val()||{}; _hdHeard=true; _hdM={}; try{ hhMaterialize(); }catch(e){} hdEnsure();/*HLWAIT*/ if(typeof hlNudge==="function") hlNudge();/*HLWAIT_*/ if(typeof renderAllSoon==="function") renderAllSoon(); },function(err){ hdRefused(_todayStr(),err); }); }catch(e){ hdRefused(_todayStr(),e); }
 }
-function hdTick(){ if(!hdOn()) return; hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
+function hdTick(){ if(!hdOn()){ if(typeof csRun==="function"&&typeof hhTakeoverOn==="function"&&hhTakeoverOn()){ csRun(); if(typeof pcRun==="function") pcRun(); } return; } hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
 try{ if(typeof setInterval==="function") setInterval(function(){ try{ hdTick(); }catch(e){} },60000); }catch(e){}
 // ── the kids' lists ──
 function hdStep(id,p,iso){ const j=hhJobs()[id]||{}, o=hhStepOf(j,id); ["from","to","cycW","cycN","cycStart","rot","since","free"].forEach(function(k){ delete o[k]; });
@@ -19549,12 +19557,12 @@ function hdToggle(slot,kid,i,st){
 function hdStamp(id,iso,who,upd){ const j=hhJobs()[id]; if(!j) return; const J="household/jobs/"+id+"/";
   if(!j.lastDone||j.lastDone<=iso){ j.lastDone=iso; j.lastBy=who; upd[J+"lastDone"]=iso; upd[J+"lastBy"]=who; }
   j.doneN=(j.doneN||0)+1; upd[J+"doneN"]=j.doneN; j.kidRun=hhIsKid(who)?(j.kidRun||0)+1:0; upd[J+"kidRun"]=j.kidRun;
-  if(j.deepEvery&&!hhIsKid(who)){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC*/ else if(!hhIsKid(who)&&typeof hhGuCfg==="function"&&hhGuCfg()){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC_*/ }   // 🔁 HOUSETURNS: which grown-up did the last grown-up turn (so Mom and Dad alternate)
+  if(j.deepEvery&&!hhIsKid(who)){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC*/ else if(!hhIsKid(who)&&typeof hhGuCfg==="function"&&hhGuCfg()){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC_*/ if(typeof csTick==="function") csTick(id,true,iso,upd); }   // 🔁 HOUSETURNS: which grown-up did the last grown-up turn (so Mom and Dad alternate) · CHORESTART
 function hdPrev(j){ const p={lastDone:j.lastDone||null,lastBy:j.lastBy||null,doneN:j.doneN||0,kidRun:j.kidRun||0}; if(j.deepEvery/*GUC*/||(typeof hhGuCfg==="function"&&!!hhGuCfg())/*GUC_*/) p.deepBy=j.deepBy||""; return p; }
 function hdUnstamp(id,iso,d0,upd){ const j=hhJobs()[id], pv=(d0&&d0.prev)||{}; if(!j) return; const J="household/jobs/"+id+"/";
   if(j.lastDone===iso){ if(pv.lastDone){ j.lastDone=pv.lastDone; j.lastBy=pv.lastBy||null; } else { delete j.lastDone; delete j.lastBy; } upd[J+"lastDone"]=pv.lastDone||null; upd[J+"lastBy"]=pv.lastDone?(pv.lastBy||null):null; }
   j.doneN=pv.doneN||0; j.kidRun=pv.kidRun||0; upd[J+"doneN"]=j.doneN||null; upd[J+"kidRun"]=j.kidRun||null;
-  if(typeof pv.deepBy==="string"){ if(pv.deepBy) j.deepBy=pv.deepBy; else delete j.deepBy; upd[J+"deepBy"]=pv.deepBy||null; } }
+  if(typeof pv.deepBy==="string"){ if(pv.deepBy) j.deepBy=pv.deepBy; else delete j.deepBy; upd[J+"deepBy"]=pv.deepBy||null; } if(typeof csTick==="function") csTick(id,false,iso,upd); }
 // The owner's own (hidden) old row reads done too, with 0 ⭐ and hd:<iso> — so switching OFF never shows it open to be paid again.
 function hdOwnerMark(id,iso,on,by){ const k=hdOwnerKey(id,iso); if(!k) return; const cur=slState[k];
   if(on){ if(!(cur&&cur.done)) slState[k]={done:true,ts:nowTs(),pts:0,bid:null,by:by,hd:iso}; } else if(cur&&cur.hd) slState[k]={done:false,ts:"",pts:null,bid:null}; }
@@ -19580,7 +19588,8 @@ function hdDerivePerson(who,out,jobs){ try{
   return o; }catch(e){ return out; } }
 // Mom's / Dad's own tick on a plan row (mcToggle / dcToggle, after their stamp): the plan's record, last-done and the counters; the
 // kid owner's old row is marked too. No stars (grown-ups are not paid).
-function hdParentTick(who,key,on){ try{ const t=_todayStr(), r=hdLive(t); if(!r) return; const J=hhJobs(), id=Object.keys(r.plan||{}).find(function(x){ return r.plan[x].who===who&&J[x]&&((J[x].src&&J[x].src.id)||x)===key; }); if(!id) return;
+function hdParentTick(who,key,on){ if(typeof csParentTick==="function") csParentTick(who,key,on);   // CHORESTART
+  try{ const t=_todayStr(), r=hdLive(t); if(!r) return; const J=hhJobs(), id=Object.keys(r.plan||{}).find(function(x){ return r.plan[x].who===who&&J[x]&&((J[x].src&&J[x].src.id)||x)===key; }); if(!id) return;
   const upd={}, P="houseDay/"+t+"/done/"+id, d0=r.done&&r.done[id]; r.done=Object.assign({},r.done); const j=J[id];
   if(on&&!d0){ const rec={who:who,ts:nowTs(),at:Date.now(),pts:0,bid:null,prev:hdPrev(j)}; r.done[id]=rec; upd[P]=rec; hdStamp(id,t,who,upd); hdOwnerMark(id,t,true,who); }
   else if(!on&&d0){ delete r.done[id]; upd[P]=null; hdUnstamp(id,t,d0,upd); hdOwnerMark(id,t,false,who); } else return;
@@ -19787,6 +19796,154 @@ function cgInPlace(r,J,raw,out,kid,iso){ const idx={}; if(!r||!r.built||!r.built
 function cgPersonRow(o,k,id,jobs,r,who,t){ if(!id||!cgDayRow(jobs[id],r)) return false; const p=r.plan&&r.plan[id]; if(!(p&&p.own&&p.who===who)) return true;
   const j=jobs[id], c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[k]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); return true; }
 // CAREGRID_END
+// CHORESTART_START — any chore can start on a day you pick, or the day after another job is done; Mom's and Dad's rows keep their own start,
+// end and "one week in N" (Adrienne 2026-12-28, after the brushing was set to begin with the haircut: "I wouldn't start the brushing until
+// after the haircut though"; "is it a way to have an initial start for routines and chores and all that, so that way you can have the
+// initial start delay? Or is that something that we need to add into the app?"). Until now ＋ Add a chore had no start at all (the chore's
+// own card had a date, after saving), "Every 6 weeks" began on a day the app picked, and a start date on a chore of Mom's or Dad's did nothing.
+//  • ＋ Add a chore ▸ When ▸ Starts: Today · Pick a day · After another job (house.js CHORESTART_UI). Picked day D: from = D. An every-N chore
+//    has its FIRST turn on D: with the plan on, resumeOn = D and resumeLast = D − N, the clock CHOREPAUSE already gives the engine, so the
+//    next turns count from the last time it was done, as before; with the plan off, "every 2 / 4 / 6 weeks" is kept as that weekday, one week
+//    in 2 / 4 / 6 (cycW / cycN / cycStart), because the lists alone count N days from the calendar and would miss D.
+//  • After another job: the row is saved waiting — CHOREPAUSE's own hold (hold, pausedAt, pausedBy), so every list, the plan and the
+//    missed-chore rules already leave it out — with startAfter = <the job's id>. The tick of that job, on any list, writes startOn = the day
+//    after (one path; an un-tick the same day clears it). When startOn comes, the first device open starts the chore: hold and the marks
+//    go, from = that day (csRun: before the day's plan is made, and once a minute). The job slips → this waits with it. A job marked done
+//    another way (✓ Done…, 📝 To do's ✓, a cleaning day) is caught by its lastDone / done date.
+//  • Mom's and Dad's lists: csDue = the row's cadence AND its own from / to / week in N, read from the table (a plan row is today's by itself).
+// Writes: only household/jobs/<id>/…, through _hhWrite() (?dryrun=1 writes nothing). A chore with none of this reads exactly as before.
+function csIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
+function csAddDays(iso,n){ return HouseEng.isoOf(HouseEng.dnum(iso)+n); }
+function csEvery(cad){ return /^\d+d$/.test(cad||"")?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0; }
+// Is Mom's or Dad's list row c on for day dn?
+function csDue(c,dn){ if(!cadDueOn((c&&c.cad)||"daily",dn)) return false; if(!c||c.hd||c.sk||!c._hh) return true;
+  const j=hhJobs()[c._hh]; return !j||!(j.from||j.to||j.cycW)||stepWindowOk({from:j.from,to:j.to,cycW:j.cycW,cycN:j.cycN,cycStart:j.cycStart},dn); }
+// The fields that make D the first day of row j ({field: value}, null = take it off). keepCad: never turn "every N" into weekdays.
+function csFirst(j,D,keepCad){ const o={from:D}, N=csEvery(j&&j.cad); if(N<2) return o;
+  if(!keepCad&&N%7===0&&!hdOn()){ const d=_hhDow(D); return {from:D,cad:"wk:"+d,cycW:1,cycN:N/7,cycStart:csAddDays(D,-d),resumeOn:null,resumeLast:null}; }
+  o.resumeOn=D; o.resumeLast=csAddDays(D,-N); return o; }
+function csPut(j,o){ Object.keys(o).forEach(function(k){ if(o[k]===null) delete j[k]; else j[k]=o[k]; }); return j; }
+function csWaits(j){ return !!j&&!!j.startAfter&&typeof chpIs==="function"&&chpIs(j); }
+// ＋ Add's draft (hhAdd.start: undefined = a door without the choice · "today" · "day" + startDay · "after" + startAfter). "" = fine, else what is missing.
+function csMissing(){ const s=hhAdd.start; if(s==="day"&&!csIso(hhAdd.startDay)) return "Pick the day it starts"; if(s==="after"&&!hhJobs()[hhAdd.startAfter]) return "Pick the job it waits for"; return ""; }
+function csAddTo(job){ const s=hhAdd.start; if(!s||job.cad==="once"||job.layer==="project") return job; const t=_hhIsoLocal(Date.now()), nd=(typeof hcAddN!=="undefined"&&typeof hcAddNOn==="function"&&hcAddNOn())?hcAddN:0;
+  if(s==="after"){ job.hold=true; job.pausedAt=t; job.pausedBy="mom"; job.startAfter=String(hhAdd.startAfter); return job; }
+  const D=(s==="day"&&csIso(hhAdd.startDay)&&hhAdd.startDay>t)?hhAdd.startDay:t; if(job.cad==="asneeded"||(D===t&&!csEvery(nd?nd+"d":job.cad))) return D>t?csPut(job,{from:D}):job;
+  return csPut(job,csFirst(nd?{cad:nd+"d"}:job,D,!!nd)); }
+// A job was ticked (on) or un-ticked: what waits for it starts the day after. upd = the tick's own update, else one of its own.
+function csTick(id,on,iso,upd){ try{ if(!id) return; const J=hhJobs(), t=_todayStr(), D=csAddDays(csIso(iso)?iso:t,1), own={};
+  Object.keys(J).forEach(function(w){ const j=J[w]; if(!csWaits(j)||j.startAfter!==id) return; if(on){ if(j.startOn===D) return; j.startOn=D; } else { if(!j.startOn||j.startOn<=t) return; delete j.startOn; }
+    (upd||own)["household/jobs/"+w+"/startOn"]=on?D:null; });
+  if(!upd&&Object.keys(own).length&&_hhWrite()) db.ref().update(own); }catch(e){} }
+function csParentTick(who,key,on){ try{ const J=hhJobs(), id=Object.keys(J).find(function(x){ return J[x].who===who&&((J[x].src&&J[x].src.id)||x)===key; }), r=hdLive(_todayStr()); if(id&&!(r&&r.plan&&r.plan[id])) csTick(id,on); }catch(e){} }
+// The day the job it waits for was done, when the tick itself did not say so ("" = not yet).
+function csSeen(j){ const x=hhJobs()[j.startAfter]; if(!x) return ""; const d=[x.lastDone,x.status==="retired"?x.done:""].filter(function(s){ return csIso(s)&&s>=j.pausedAt; }).sort(); return d.length?d[d.length-1]:""; }
+function csRun(){ try{ if(!_hhWrite()) return 0; const J=hhJobs(), t=_todayStr(), upd={}; let n=0;
+  Object.keys(J).forEach(function(w){ const j=J[w]; if(!csWaits(j)) return; const P="household/jobs/"+w+"/"; let on=csIso(j.startOn)?j.startOn:""; if(!on){ const s=csSeen(j); if(!s) return; on=csAddDays(s,1); }
+    if(on>t){ if(j.startOn!==on){ j.startOn=on; upd[P+"startOn"]=on; } return; }
+    const o=Object.assign({hold:null,pausedAt:null,pausedBy:null,startAfter:null,startOn:null},csFirst(j,t)); csPut(j,o); Object.keys(o).forEach(function(k){ upd[P+k]=o[k]; }); n++; });
+  if(Object.keys(upd).length){ householdOnValue(householdData); db.ref().update(upd); if(n&&typeof renderAllSoon==="function") renderAllSoon(); } return n; }catch(e){ return 0; } }
+// CHORESTART_END
+// PETCARE_START — 🐾 pet jobs that take turns, and "How?" on a list (Adrienne 2026-12-28, from setting up her own dog's grooming: "[our dog] has
+// hair that mats and stuff really bad … I don't know if that means the kids need to brush her or we need to give her a bath every so often";
+// "if there's any issues, that would make it easier for another family or whatever, then let's use this as an opportunity to make the app
+// better as well"). The screens are house.js PETCARE_UI. What this part holds:
+//  • A pet job that takes turns is a SHARED pet job: a chore like any house chore (area cleaning, its pet's tag kept), so the day's plan
+//    already does everything it needs: the turns, each person's minutes, a move to someone else who can when one is full. It stays on the pet's
+//    own page by its tag. Turning turns on for a pet job that was one person's writes shareOn = tomorrow; pcRun makes it shared before that
+//    day's plan is laid, so today's list never changes under a child.
+//  • A turn can move on "each time it is done" (the wheel's period "done", HouseEng cardOn): with a job one week in 6 and four people, turns by
+//    the calendar only ever reached two of them.
+//  • how = how to do the job, for whoever does it: a small "How?" on the child's, Mom's and Dad's lists. The Note stays what it was.
+// Writes: household/jobs/<id>/{area,level,shareOn} only, through _hhWrite() (?dryrun=1 writes nothing).
+function pcShares(j){ return !!j&&j.area==="animals"&&j.status!=="retired"&&typeof csIso==="function"&&csIso(j.shareOn); }
+function pcRun(){ try{ if(!_hhWrite()) return 0; const J=hhJobs(), t=_todayStr(), upd={}; let n=0;
+  Object.keys(J).forEach(function(id){ const j=J[id]; if(!pcShares(j)||j.shareOn>t) return; const P="household/jobs/"+id+"/"; j.area="cleaning"; j.level=1; delete j.shareOn; upd[P+"area"]="cleaning"; upd[P+"level"]=1; upd[P+"shareOn"]=null; n++; });
+  if(n){ householdOnValue(householdData); db.ref().update(upd); if(typeof renderAllSoon==="function") renderAllSoon(); } return n; }catch(e){ return 0; } }
+// A weekday chore that runs one week in 5 or more: its own words on Mom's and Dad's lists ("" = as before).
+function pcCadTxt(id){ const j=id&&hhJobs()[id], n=j&&j.cycW?parseInt(j.cycN,10)||4:0; return n>4?"Every "+n+" weeks":""; }
+// "How?" on a row: opens in place, saves nothing and never ticks the row. id = the chore's id in the table.
+function pcHowTag(id){ const j=id&&hhJobs()[id], t=String((j&&j.how)||"").trim(); if(!t) return "";
+  return ' <details onclick="event.stopPropagation()" style="display:inline-block;vertical-align:middle;text-decoration:none;max-width:100%"><summary style="list-style:none;cursor:pointer;display:inline-block;padding:3px 9px;border-radius:12px;border:1.5px solid #0e7490;color:#0e7490;background:#fff;font-size:11px;font-weight:800">How?</summary><div style="white-space:pre-line;font-size:13px;font-weight:600;line-height:1.45;color:#334155;background:#f0fdfa;border-radius:9px;padding:8px 10px;margin-top:5px">'+esc(t)+'</div></details>'; }
+function pcHowOf(st){ return st?pcHowTag(st.house||st._hh):""; }
+// ＋ Add: "Take turns" picked → a shared job from the start, and what she wrote for "How to do it".
+function pcAddTo(job){ const e=(hhAdd.start!==undefined&&typeof document!=="undefined"&&document.getElementById)?document.getElementById("hh-add-how"):null, h=String((e&&e.value)||hhAdd.how||"").trim().slice(0,600); if(h&&job.cad!=="once"&&job.layer!=="project") job.how=h;
+  if(hhAdd.turns&&job.can&&job.can.length>1&&job.cad!=="once"&&job.cad!=="asneeded"&&job.layer!=="project"&&job.area==="animals"){ job.area="cleaning"; job.level=1; } return job; }
+// PETCARE_END
+// LASTDONE_START — 🕘 a pet job says when it was last done, by whom, with a short history one tap away (Adrienne 2026-12-28: "I wanted to
+// check and see when the last feed the tadpoles was. So like on that animal and on when it's been done, it'd be really good if I could see a
+// history as well of when it was checked off last. Like [one of the kids] told me she did it yesterday, but it's on the schedule for today, and I wanted
+// to confirm that").
+//  • "Last done: Sunday 8:10 AM, Ava" on each pet job: the pet's page, ❤️ Health ▸ 🐾 Animals, 📋 Today, Mom's and Dad's own lists, and one 🐾
+//    card on Dad's Day. A tap opens the last 8 weeks: who, the day, the time, and the days it was missed.
+//  • Read from what the app already keeps, nothing copied: the plan's check-offs (houseDay done, 14 days, with the time), the Click-off Log
+//    (8 weeks), Mom's and Dad's day stamps, and the chore's own lastDone for anything older.
+//  • Done but never ticked: ✓ Done… (DONEON) on a pet job also asks who did it, and, when it is on today's list as well, whether today's turn is
+//    still needed. Picked: "It was done yesterday, by Ava" → today's turn comes off (unless she keeps it) and the next turn moves on to the next
+//    person. A set-day feeding (Mon Wed Fri) done on Sunday was not covered before: it stayed on Monday's list and got done twice.
+// The only new data: household/jobs/<id>/told/<day> = who, one short line for a day marked afterwards (older than 60 days is dropped in the
+// same write). Everything through DONEON's own one update and its ↩ Undo; ?dryrun=1 writes nothing.
+let _ldM={S:null,m:null}, ldId="";
+function ldPet(j){ try{ if(!j||j.status==="retired"||hhIsOnce(j)||hhIsProject(j)||j.who==="grab") return false; if(j.area==="animals") return true; const A=anList(), s=[j.animal].concat(Object.keys((j.animals&&typeof j.animals==="object")?j.animals:{})); return hhIsHouse(j)&&s.some(function(a){ return !!a&&!!A[a]; }); }catch(e){ return false; } }
+// the Click-off Log by child and words: {"kid|label": [{iso, at, act}]}
+function ldLog(){ const S=hhLogState(); if(_ldM.S===S) return _ldM.m; const m={};
+  Object.keys(S.state||{}).forEach(function(k){ const p=k.split("|"), x=S.state[k]; if(x.act!=="on") return; const q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:x.at||0,act:"on"}); });
+  Object.keys(S.miss||{}).forEach(function(k){ const p=k.split("|"), q=p[0]+"|"+p.slice(2,-1).join("|"); (m[q]=m[q]||[]).push({iso:p[p.length-1],at:0,act:"miss"}); });
+  _ldM={S:S,m:m}; return m; }
+// Every day it was done or missed, newest first: [{iso, who, at, miss, told}]
+function ldHist(id){ const j=hhJobs()[id], D={}, X={}; if(!j) return []; const t=_hhIsoLocal(Date.now()), told=(j.told&&typeof j.told==="object")?j.told:{};
+  const put=function(iso,who,at){ if(!csIso(iso)||iso>t) return; const o=D[iso]; if(!o||(at&&(!o.at||at>o.at))) D[iso]={iso:iso,who:who||(o&&o.who)||"",at:at||0}; };
+  Object.keys(houseDayData||{}).forEach(function(d){ const r=houseDayData[d]||{}, x=r.done&&r.done[id], m=r.miss&&r.miss[id]; if(x&&!csIso(x.on)) put(d,x.by&&told[d]?told[d]:x.who,x.at||0); if(m&&csIso(m.since)&&!m.nobody) X[m.since]=m.who||""; });
+  const L=ldLog(), n=_hhNorm(j.label||""); ROSTER.forEach(function(k){ (L[k+"|"+n]||[]).forEach(function(e){ if(e.act==="miss"){ if(X[e.iso]===undefined) X[e.iso]=k; } else put(e.iso,k,e.at); }); });
+  [["mom",typeof momdayData!=="undefined"?momdayData:{}],["dad",typeof daddayData!=="undefined"?daddayData:{}]].forEach(function(z){ if(j.who!==z[0]) return; const key=(j.src&&j.src.id)||id; Object.keys(z[1]||{}).forEach(function(d){ const v=((z[1][d]||{}).chores||{})[key]; if(v) put(d,z[0],typeof v==="number"?v:0); }); });
+  Object.keys(told).forEach(function(d){ if(csIso(d)&&d<=t){ const o=D[d]; D[d]={iso:d,who:told[d],at:(o&&o.who===told[d])?o.at:0,told:1}; } });
+  if(csIso(j.lastDone)&&!D[j.lastDone]) put(j.lastDone,j.lastBy||"",0);
+  const out=Object.keys(D).map(function(d){ return D[d]; });
+  Object.keys(X).forEach(function(d){ if(!D[d]) out.push({iso:d,who:X[d],at:0,miss:1}); });
+  return out.sort(function(a,b){ return a.iso<b.iso?1:a.iso>b.iso?-1:0; }); }
+function ldTime(at){ return at?new Date(at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):""; }
+function ldDay(iso,long){ const t=_hhIsoLocal(Date.now()), g=HouseEng.dnum(t)-HouseEng.dnum(iso), W=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][_hhDow(iso)], M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+iso.slice(5,7)-1]+" "+(+iso.slice(8));
+  return g===0?"today":g===1?"yesterday":long?W.slice(0,3)+", "+M:g<7?W:M; }
+function ldLast(id){ return ldHist(id).find(function(x){ return !x.miss; })||null; }
+function ldTxt(id){ const x=ldLast(id); return x?"Last done: "+ldDay(x.iso)+(x.at?" "+ldTime(x.at):"")+(x.who?", "+hhWhoName(x.who):""):"Not checked off yet"; }
+// The line under a pet job. A tap opens its history and nothing else (it never ticks the row).
+function ldLineHTML(id){ const j=hhJobs()[id]; if(!ldPet(j)) return ""; return '<button onclick="event.stopPropagation();ldOpen(\''+id+'\')" title="See when it was done" style="display:block;border:none;background:none;padding:4px 0 3px;margin:0;font-size:11.5px;font-weight:600;color:#0e7490;text-align:left;cursor:pointer;text-decoration:none;font-family:\'DM Sans\',sans-serif">🕘 '+esc(ldTxt(id))+' ›</button>'; }
+// ── the history ──
+function ldOpen(id){ if(!hhJobs()[id]) return; ldId=id; ldDraw(); }
+function ldClose(){ ldId=""; ldDraw(); }
+function ldDraw(){ try{ if(typeof document==="undefined") return; keepScroll("#ld-pop>div",function(){ const o=document.getElementById("ld-pop"); if(o) o.remove(); if(ldId) document.body.insertAdjacentHTML("beforeend",ldHTML()); }); }catch(e){} }
+function ldHTML(){ const id=ldId, j=hhJobs()[id]; if(!j) return ""; const H=ldHist(id), S=H.slice(0,30), miss=S.filter(function(x){ return x.miss; }).length;
+  let h='<div id="ld-pop" onclick="if(event.target===this)ldClose()" style="position:fixed;inset:0;z-index:10055;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px"><div style="background:#fff;border-radius:14px;max-width:380px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-family:\'DM Sans\',sans-serif">'
+    +'<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div style="font-size:15px;font-weight:800">'+esc((j.emoji?j.emoji+" ":"")+(j.label||""))+'</div><div style="font-size:12px;color:#475569;margin-top:2px">'+esc(((typeof pcCadTxt==="function"&&pcCadTxt(id))||cadLabel(j.cad||"daily")))+(miss?' · '+miss+' missed below':'')+'</div></div><button onclick="ldClose()" aria-label="Close" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#64748b">✕</button></div>';
+  h+=S.length?'<div style="margin-top:8px">'+S.map(function(x){ return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13px'+(x.miss?';color:#b45309':'')+'"><span style="width:18px;text-align:center;font-weight:800">'+(x.miss?'✕':'✓')+'</span><span style="flex:1;font-weight:700">'+ldDay(x.iso,true).replace(/^./,function(c){ return c.toUpperCase(); })+'</span><span style="color:#475569">'+(x.miss?'missed':x.at?ldTime(x.at):x.told?'marked later':'')+'</span><span style="min-width:62px;text-align:right;font-weight:800'+(x.who?';color:'+((typeof KID_COLOR!=="undefined"&&KID_COLOR[x.who])||(x.who==="mom"?"#6B4C93":"#2C5F8A")):'')+'">'+esc(x.who?hhWhoName(x.who):'')+'</span></div>'; }).join('')+'</div>'
+    :'<div style="font-size:13px;color:#475569;padding:10px 0">Not checked off yet.</div>';
+  return h+'<div style="font-size:11px;color:#6b7280;margin-top:8px">The last 8 weeks. A check-off shows whose list it was ticked on.</div>'
+    +(ktDoneOk()&&doneOnHas("job",id)?'<div style="margin-top:10px">'+_hhBtn("ldLate('"+id+"')",'It was done, but not ticked',true,'#2563eb')+'</div>':'')+'</div></div>'; }
+function ldLate(id){ if(!ktDoneOk()) return; ldClose(); doneOnOpen("job",id); if(doQ) doneOnPick(doneOnAdd(doneOnToday(),-1)); }
+// ── ✓ Done… on a pet job: who, and today's turn (DONEON calls these; any other chore's pop-up is as it was) ──
+function ldAsk(q){ return !!q&&q.k==="job"&&ldPet(hhJobs()[q.id]); }
+function ldTurn(id){ const r=(typeof hdLive==="function")?hdLive(_todayStr()):null, x=r&&((r.plan&&r.plan[id])||(r.wait&&r.wait[id])); return x&&!hdDoneRec(_todayStr(),id)&&!(r.skip&&r.skip[id])?x:null; }
+function ldWho(q){ const j=hhJobs()[q.id], T=ldTurn(q.id); return q.who||(T&&T.who)||j.who; }
+// Today's turn is asked about only for a job on set days that came due today, done on an earlier day; taken off unless she keeps it.
+function ldSkipAsk(q){ const j=hhJobs()[q.id], T=ldTurn(q.id), c=j.cad||"daily"; return !!T&&q.pick<_todayStr()&&/^(wk:|sat$|sun$)/.test(c)&&(T.since||_todayStr())>q.pick; }
+function ldSet(f,v){ if(!doQ||doQ.res) return; doQ[f]=v; doneOnDraw(); }
+function ldAskHTML(q){ if(!ldAsk(q)) return ""; const w=ldWho(q), W=ROSTER.concat(["mom","dad"]);
+  let h='<div style="font-size:12.5px;color:#475569;margin:12px 0 6px">Who did it?</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+W.map(function(k){ return _hhBtn("ldSet('who','"+k+"')",esc(hhWhoName(k)),k===w,'#2563eb'); }).join('')+'</div>';
+  if(ldSkipAsk(q)) h+='<div style="font-size:12.5px;color:#475569;margin:12px 0 6px">It’s on '+esc(hhWhoName(ldTurn(q.id).who))+'’s list today too.</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+_hhBtn("ldSet('keep',0)",'Take today’s off',!q.keep,'#2563eb')+_hhBtn("ldSet('keep',1)",'Still do it today',!!q.keep,'#2563eb')+'</div>';
+  return h; }
+function ldOpt(q){ return ldAsk(q)?{who:ldWho(q),off:ldSkipAsk(q)?!q.keep:null}:null; }
+// Its paths on DONEON's one update: the day and who, the turn moved on, old days dropped. iso = the day picked, off = today's turn came off.
+function ldPaths(id,iso,t,x,off,map){ if(!x) return; const j=hhJobs()[id], P="household/jobs/"+id+"/"; map[P+"told/"+iso]=x.who; Object.keys(j.told||{}).forEach(function(d){ if(d<doneOnAdd(t,-60)&&d!==iso) map[P+"told/"+d]=null; });
+  if(off&&iso!==t){ const R="houseDay/"+t+"/done/"+id; if(map[R]) map[R]=Object.assign({},map[R],{on:iso}); }   // today's row is closed, but it was done on that day
+  if(!off&&map[P+"doneN"]===undefined&&!(iso===t&&hdDone(t,id))) map[P+"doneN"]=(+j.doneN||0)+1; }
+// An earlier day than the last check-off: it goes in the history, nothing else moves.
+function ldBack(id,iso,x){ const j=hhJobs()[id], p="household/jobs/"+id+"/told/"+iso; if(!x||ldHist(id).some(function(h){ return h.iso===iso&&!h.miss&&h.who===x.who; })) return null; const map={}; map[p]=x.who; const old=doneOnPaths(map); doneOnApply(map,{}); return {ok:true,msg:"Added to its history. Nothing on today’s lists changes.",undo:{paths:old,sl:{}}}; }
+// ── Dad's Day: his and everyone's pet jobs, last done ──
+function ldDadCardHTML(){ try{ const J=hhJobs(), ids=Object.keys(J).filter(function(id){ return ldPet(J[id])&&!J[id].hold&&J[id].cad!=="asneeded"&&J[id].cad!=="none"; }); if(!ids.length||(typeof hhTakeoverOn==="function"&&!hhTakeoverOn())) return "";
+  const A=anList(), g={}; ids.forEach(function(id){ const j=J[id], M=(j.animals&&typeof j.animals==="object")?Object.keys(j.animals):[], a=[j.animal].concat(M).find(function(x){ return A[x]; })||""; (g[a]=g[a]||[]).push(id); });
+  return '<details style="background:#fff;border-radius:12px;padding:9px 12px;box-shadow:0 2px 10px rgba(43,122,120,0.10);margin-bottom:10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:800">🐾 Pets: when each job was last done</summary>'
+    +anIds().concat([""]).filter(function(a){ return g[a]; }).map(function(a){ return '<div style="font-size:12px;font-weight:800;margin:9px 0 2px">'+(a?esc((A[a].emoji||"🐾")+" "+A[a].name):"🐾 No pet picked")+'</div>'+g[a].map(function(id){ return '<div style="display:flex;gap:7px;align-items:center;padding:5px 0;border-top:1px solid #eef2f0;font-size:12.5px"><span style="flex:1;font-weight:700">'+esc((J[id].emoji?J[id].emoji+' ':'')+J[id].label)+ldLineHTML(id)+'</span>'+(typeof doneOnBtn==="function"?doneOnBtn("job",id):'')+'</div>'; }).join(''); }).join('')+'</details>'; }catch(e){ return ""; } }
+// LASTDONE_END
 // HOUSEOVER_START — 🙌 ×2 a house chore the day's plan could give to nobody goes to THAT DAY's Up for Grabs at double stars, only
 // for the kids who can do it; not grabbed → first in line tomorrow (Household by room, step 6b of DESIGN_household_rooms_2026-11-15
 // §1 rule 5, §4.3 step 4, §4.4, §4.7, §5; her "Yes, start 6b" 2026-11-18). Only with the plan ON and today's plan stored (hdLive): off,
@@ -20008,7 +20165,7 @@ function ktTodayRows(){ const J=hhJobs(), iso=_hhIsoLocal(Date.now()), dn=(typeo
       else if(!kitchenRow) return;
       const due=(typeof stepWindowOk!=="function"||stepWindowOk(st,dn))&&cadDueOn(st.cad||"daily",dn), late=(typeof rtLateDays==="function")?(rtLateDays(slot,who,idx)>0):false; if(!due&&!late) return;
       out.push({id:id,job:j,who:who,slot:slot,label:st.label||j.label,emoji:st.emoji||j.emoji||"",done:(slot==="morning"&&typeof mStepDoneOn==="function")?mStepDoneOn(who,dn,idx):(typeof rtDoneOn==="function"?rtDoneOn(slot,who,dn,idx):false),late:late&&!due,on:"mdKidTick('"+slot+"','"+who+"','"+dn+"',"+idx+")"}); }
-    else { if(!kitchenRow) return; const key=(j.src&&j.src.id)||id, list=(who==="dad")?((typeof dcAll==="function")?dcAll():{}):((typeof mcAll==="function")?mcAll():{}); if(!list[key]/*GSKIP*/||list[key].sk/*GSKIP_*/) return; if(!cadDueOn(j.cad||"daily",dn)) return;
+    else { if(!kitchenRow) return; const key=(j.src&&j.src.id)||id, list=(who==="dad")?((typeof dcAll==="function")?dcAll():{}):((typeof mcAll==="function")?mcAll():{}); if(!list[key]/*GSKIP*/||list[key].sk/*GSKIP_*/) return; if(!cadDueOn(j.cad||"daily",dn)||!(typeof csDue==="function"?csDue(list[key],dn):cadDueOn((list[key]||{}).cad||"daily",dn))) return;
       const doneOn=(who==="dad")?(typeof dcDoneOn==="function"?dcDoneOn:null):(typeof mcDoneOn==="function"?mcDoneOn:null);
       out.push({id:id,job:j,who:who,slot:j.slot||"",label:j.label,emoji:j.emoji||"",done:doneOn?doneOn(iso,key):false,late:false,on:(who==="dad"?"dcToggle('":"mcToggle('")+key+"')"}); } });
   const SO={morning:0,afternoon:1,chores:1,evening:2,night:2,"":3}; out.sort(function(a,b){ return (SO[a.slot]-SO[b.slot])||((a.job.order||0)-(b.job.order||0)); }); return out; }
@@ -20168,9 +20325,9 @@ function doneOnHTML(){ const q=doQ; if(!q) return ""; const t=doneOnToday(), y=d
   if(q.res) return h+'<div style="font-size:13px;font-weight:700;color:'+(q.res.ok&&!q.res.none?'#166534':'#b45309')+';margin:8px 0 12px">'+esc(q.res.msg)+'</div><div style="display:flex;gap:6px;justify-content:flex-end">'+(q.res.undo?_hhBtn("doneOnUndo()",'↩ Undo',false,'#64748b'):'')+_hhBtn("doneOnClose()",'Close',true,'#2563eb')+'</div></div></div>';
   h+='<div style="font-size:12.5px;color:#475569;margin-bottom:8px">When was it done?</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+_hhBtn("doneOnPick('"+t+"')",'Today',q.pick===t,'#2563eb');
   if(q.k!=="lli") h+=_hhBtn("doneOnPick('"+y+"')",'Yesterday',q.pick===y,'#2563eb')+'<input type="date" id="doneon-date" value="'+(doneOnIso(q.pick)?q.pick:t)+'" min="'+lo+'" max="'+t+'" onchange="doneOnPick(this.value)" style="padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:\'DM Sans\',sans-serif">';
-  h+='</div>'+(q.k==="lli"?'<div style="font-size:11px;color:#6b7280;margin-top:6px">A load on the line can be marked for today only.</div>':'');
+  h+='</div>'+(q.k==="lli"?'<div style="font-size:11px;color:#6b7280;margin-top:6px">A load on the line can be marked for today only.</div>':'')+(typeof ldAskHTML==="function"?ldAskHTML(q):'');   // LASTDONE: a pet job: who did it, and today's turn
   return h+'<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:12px">'+_hhBtn("doneOnClose()",'Cancel',false,'#64748b')+_hhBtn("doneOnGo()",'Save',true,'#2563eb')+'</div></div></div>'; }
-function doneOnGo(){ const q=doQ; if(!q||q.res) return; const r=doneOnSave(q.k,q.id,q.pick); if(!r) { doneOnClose(); return; } q.res=r;
+function doneOnGo(){ const q=doQ; if(!q||q.res) return; const r=doneOnSave(q.k,q.id,q.pick,typeof ldOpt==="function"?ldOpt(q):null); if(!r) { doneOnClose(); return; } q.res=r;
   if(r.ok&&!r.none&&q.k!=="lli"&&typeof mwToast==="function") try{ mwToast('✓ '+doneOnName(q.k,q.id)+' · '+r.msg); }catch(e){}
   doneOnDraw(); if(r.ok&&!r.none) doneOnRepaint(); }
 function doneOnUndo(){ const q=doQ; if(!q||!q.res||!q.res.undo||!ktDoneOk()) return; const u=q.res.undo; q.res=null; doQ=null;
@@ -20196,24 +20353,25 @@ function doneOnApply(map,sl){ const upd={}, lu={}; let hh=false, ll=false, md=fa
   if(ll&&typeof _lbWrite==="function"&&_lbWrite()) db.ref("laundryLine").update(lu); }
 function doneOnPaths(map){ const old={}; Object.keys(map).forEach(function(p){ old[p]=doneOnGet(p); }); return old; }
 // Save: {ok, none, msg, undo, off} — off = whose list it came off today.
-function doneOnSave(k,id,iso){ if(!ktDoneOk()||!doneOnHas(k,id)) return null; const t=doneOnToday();
+function doneOnSave(k,id,iso,x){ if(!ktDoneOk()||!doneOnHas(k,id)) return null; const t=doneOnToday();
   if(!doneOnIso(iso)) return {ok:false,msg:"Pick a day."};
   if(iso>t) return {ok:false,msg:"That day has not come yet."};
   if(iso<doneOnAdd(t,-DONEON_BACK)) return {ok:false,msg:"Pick a day in the last "+DONEON_BACK+" days."};
   if(k==="lli") return iso===t?doneOnLine(id,t):{ok:false,msg:"A load on the line can be marked for today only."};
   if(k==="llx") return doneOnExtra(id,iso,t);
-  return doneOnJob(id,iso,t); }
+  return doneOnJob(id,iso,t,x); }
 // A turn of the chore on today's stored plan that the day picked ends: {who, where} or null.
-function doneOnOff(id,j,iso,t){ const r=(typeof hdLive==="function")?hdLive(t):null; if(!r||(r.skip&&r.skip[id])||hdDoneRec(t,id)) return null;
+function doneOnOff(id,j,iso,t,o){ const r=(typeof hdLive==="function")?hdLive(t):null; if(!r||(r.skip&&r.skip[id])||hdDoneRec(t,id)) return null;
   const x=(r.plan&&r.plan[id])?{p:r.plan[id],who:r.plan[id].who,where:"plan"}:(r.wait&&r.wait[id])?{p:r.wait[id],who:r.wait[id].who,where:"wait"}:(r.over&&r.over[id])?{p:r.over[id],who:r.over[id].turn||"",where:"over"}:null; if(!x) return null;
   const since=doneOnIso(x.p.since)?x.p.since:t, cad=j.cad||"daily", N=/^\d+d$/.test(cad)?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0;
   const set=cad==="sat"||cad==="sun"||cad.indexOf("wk:")===0, g=HouseEng.dnum(t)-HouseEng.dnum(iso);
   const ends=iso>=since||(N>0&&doneOnAdd(iso,N)>t)||(set&&since===t&&hdMissedOn(t)&&g>=1&&g<=hdCoverN(j));
-  return ends?x:null; }
-function doneOnJob(id,iso,t){ const j=hhJobs()[id], by=ktDoneBy();
+  if(o&&o.off===false) return null; return (ends||(o&&o.off))?x:null; }   // LASTDONE: her answer about today's turn of a pet job
+function doneOnJob(id,iso,t,x){ const j=hhJobs()[id], by=x?x.who:ktDoneBy();   // LASTDONE: x = {who, off}
+  if(x&&doneOnIso(j.lastDone)&&iso<j.lastDone){ const b=ldBack(id,iso,x); if(b) return b; }   // LASTDONE
   if(doneOnIso(j.lastDone)&&iso<=j.lastDone){ const c=(iso===t&&j.lastDone===t)?rowDoneCatch([id],t):null;   // DONEROW: marked done today, but its row on the list is still open
     return c?{ok:true,msg:doneOnNext(id,iso,t,true),off:"",undo:c}:{ok:true,none:true,msg:"Already done on "+doneOnMD(j.lastDone)}; }
-  const off=doneOnOff(id,j,iso,t), map={}, sl={}, P="household/jobs/"+id+"/";
+  const off=doneOnOff(id,j,iso,t,x), map={}, sl={}, P="household/jobs/"+id+"/";
   if(off){ const who=off.who||by, u={}, F=["lastDone","lastBy","doneN","kidRun","deepBy"], save=JSON.parse(JSON.stringify({lastDone:j.lastDone,lastBy:j.lastBy,doneN:j.doneN,kidRun:j.kidRun,deepBy:j.deepBy}));
     const rec={who:who,ts:nowTs(),at:Date.now(),min:(typeof _lbNowMin==="function")?_lbNowMin():null,pts:0,bid:null,slot:hdSlotOf(j),by:by,prev:hdPrev(j)};
     hdStamp(id,iso,by,u);   // the turn's counters, as a check-off stamps them (lastDone = the day picked)
@@ -20223,6 +20381,7 @@ function doneOnJob(id,iso,t){ const j=hhJobs()[id], by=ktDoneBy();
     else { const k=(typeof hdOwnerKey==="function")?hdOwnerKey(id,t):""; if(k&&!(slState[k]&&slState[k].done)) sl[k]={done:true,ts:nowTs(),pts:0,bid:null,by:by,hd:t}; } }   // hdOwnerMark's record
   else { map[P+"lastDone"]=iso; map[P+"lastBy"]=by;
     if(iso===t) doneOnListRow(id,j,t,by,map,sl); }
+  if(x&&typeof ldPaths==="function") ldPaths(id,iso,t,x,!!off,map);   // LASTDONE
   const old=doneOnPaths(map), slOld={}; Object.keys(sl).forEach(function(k){ slOld[k]=(k in slState)?JSON.parse(JSON.stringify(slState[k])):null; });
   doneOnApply(map,sl);
   return {ok:true,msg:(off&&off.where==="plan"&&(j.cad||"daily")!=="daily"?"Off "+hhWhoName(off.who)+"’s list today. ":"")+doneOnNext(id,iso,t,!!off||hdDone(t,id)),off:off?off.who:"",undo:{paths:old,sl:slOld}}; }
@@ -57885,6 +58044,7 @@ function nbLadderCtx(kid){
       any=true;
       const st=nbLadderState(kid,kind); let next=null, ready=false;
       if(st.on){ const t=nbLadderTrack(kind,kid); if(t&&L){ ready=true; next=L.next(t,st,nbTargetWkNum(),L.perWeek[kind]); } else nbLadderWant(kind); }
+      if(kind==="reading"&&typeof rkGrade==="function") rkGrade(kid,st);   // 🔎 READCHECK
       out[kind]=Object.assign(st,{ready:ready,next:next});
     });
     return any?out:null;
@@ -57957,7 +58117,7 @@ function nbLadderRowHtml(kid,kind){
   const w=st.lv?L.where(t,st):null, atLv=w&&!w.stop?w.lv:st.lv, optHere=kind==="number"&&atLv&&t.levels[atLv]&&t.levels[atLv].items.some(it=>it.opt);
   const optHtml=optHere?'<label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-size:11.5px;font-weight:700;color:#1f2937"><input type="checkbox"'+(st.opt?' checked':'')+' onchange="nbLadderSetOpt(\''+kid+'\',this.checked)"> Harder extra stage'+
     '<span style="font-weight:600;color:var(--muted)">— '+t.levels[atLv].items.filter(it=>it.opt).length+' more questions at the end of '+t.levels[atLv].label+', for a child who is ready. Off unless you switch it on.</span></label>':'';
-  const place=NBLADDER_NOPLACE[kind]?'':st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
+  const place=NBLADDER_NOPLACE[kind]?'':(kind==="reading"&&typeof rkCardHTML==="function")?rkCardHTML(kid):st.lv?'<button onclick="nbLadderPlacement(\''+kid+'\',\''+kind+'\')" style="padding:6px 12px;border-radius:9px;border:1.5px solid #c7d2fe;background:#fff;color:#3730a3;font-size:11.5px;font-weight:800;cursor:pointer;'+F+'">🖨 Print placement</button>'+
       '<span style="font-size:10.5px;color:var(--muted);margin-left:6px">A short check on paper, with a separate answer page for you. It changes nothing here.</span>'
     :'<span style="font-size:10.5px;color:var(--muted)">Pick a level to print a placement check.</span>';
   return '<div style="border-top:1px solid #e0e7ff;padding:9px 0">'+head+
@@ -58287,6 +58447,150 @@ function rsTick(v){   // the strip over a reading page: never over the paper, ne
     (done?'<button onclick="rsTabAgain()" style="border:none;background:none;color:#6d28d9;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;'+RS_F+'">Change</button>':'<span style="font-size:13px;font-weight:700;color:#475569">Grown-up: how did it go?</span>'+rsBtns(r=>"rsTabRate(\'"+r+"\')"));
 }
 // READSTEP_END
+// READCHECK_START — 🔎 the reading check: finds the level a child reads at, not the grade (Adrienne 2026-12-28: "finding out where a kid's
+// level is, like doing an assessment, so that way it's not limited to just a grade … Let them read and then say, go a little higher, go a
+// little lower"). Asked if a child should see just a level name, and only she the grade it matches: "Just the level name".
+// The child reads a short page out loud and answers its questions; a grown-up taps how many words were hard; the next page is a little higher
+// or a little lower. Its 28 pages are its own (ladders/reading_check.json, two forms), never the notebook's. It starts one level below where the
+// child is, on purpose. Saved on the child's reading row: chk {ts,d,at,f,n,s} (at "" = not reading pages yet) · was (the check before) ·
+// chkNow (one stopped part way, picked up again). The level sets itself at the end and Mom can change it there. Only Mom mode opens or saves it.
+//  • rkFit: words hard (5 in 100 or fewer Easy, up to 10 Just right, more Hard; from the reading inventories teachers use), then the questions.
+//  • rkPlan: Easy goes up, Hard goes down, a level is believed after two pages (one story, one facts). NOTES_notebook_hub_blocks.md § READCHECK.
+const RK_FILE="ladders/reading_check.json", RK_MAX=6, RK_WORDS=7;
+let _rkData=null, rkV=null;
+async function rkLoad(){ if(_rkData) return _rkData; const u=RK_FILE, r=await fetch((typeof location!=="undefined"&&/github\.io$/.test(location.hostname))?u+"?v="+Date.now():u); if(!r||!r.ok) throw new Error(u); const j=await r.json(); if(!j||!j.passages||!j.words) throw new Error(u+" shape"); return _rkData=j; }
+function rkName(at){ const a=rsSplit(at), L=nbLadderLib(); return (at&&L&&L.levelName)?L.levelName(a?a.lv:at,a?a.st:0):""; }   // "Hawk level": all a child ever sees
+function rkCuts(p){ const n=p.text.split(/\s+/).length; return [Math.max(1,Math.round(n*0.05)),Math.max(2,Math.round(n*0.1))]; }   // [the most for Easy, the most for Just right]
+function rkFit(x){ return x.of>0&&x.ok*2<=x.of?(x.r==="e"?"j":"h"):x.r; }   // half or fewer right: one word harder than the reading sounded
+// s = the pages read, oldest first → {lv: read one here} or {at: the level found} (pure)
+function rkPlan(s,start){
+  if(!s.length) return {lv:start}; const O=RS_ORDER, F={}; s.forEach(x=>{ (F[x.lv]=F[x.lv]||[]).push(rkFit(x)); });
+  const lv=s[s.length-1].lv, i=O.indexOf(lv), f=F[lv], v=f[f.length-1], hi=O[i+1], lo=O[i-1], hard=l=>!!F[l]&&F[l].indexOf("h")>=0;
+  const set=l=>{ const g=(F[l]||[]).filter(z=>z!=="h"), e=g.filter(z=>z==="e").length; return {at:RS_STEPS[l]?l+"-"+(!g.length?1:e===g.length?3:e?2:1):l}; };
+  let to=null;
+  if(v==="h"){ if(!lo) return set(lv); if((F[lo]||[]).length>=2) return set(lo); to=lo; }
+  else if(!hi||hard(hi)){ if(f.length>=2) return set(lv); to=lv; }
+  else if(F[hi]) return set(lv);
+  else if(v==="e"||(f.length>=2&&f.indexOf("e")>=0)) to=hi;
+  else if(f.length>=2) return set(lv);
+  else to=lv;
+  if(s.length>=RK_MAX){ const ok=O.filter(l=>F[l]&&!hard(l)); return set(ok.length?ok[ok.length-1]:O[0]); }
+  return {lv:to};
+}
+function rkNextPage(v){ const n=rkPlan(v.s,v.st); if(!n.lv) return n; const have=v.s.map(x=>x.id); for(const k of ["1","2"]){ const id="c-"+n.lv+v.f+k; if(have.indexOf(id)<0) return {id:id}; } return {at:RS_STEPS[n.lv]?n.lv+"-1":n.lv}; }
+function rkStart(kid){ const lv=nbLadderLevelOf(kid,"reading").lv, i=RS_ORDER.indexOf(lv); return RS_ORDER[Math.max(0,i-1)]; }   // one below where the child is
+function rkRange(st){ const i=RS_ORDER.indexOf(st), a=Math.max(0,i-1); return RS_ORDER.slice(a,a+4); }   // the levels a printed packet holds
+function rkDay(d){ const t=new Date(String(d)+"T12:00:00"); return isNaN(t)?"":t.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+function rkGrade(kid,st){ const d=nbLadderDefault(kid,"reading"); if(d&&st.lv&&RS_ORDER.indexOf(st.lv)<RS_ORDER.indexOf(d)) st.gl=d; }   // a child reading below the notebook's grade: the page keeps that grade's print size
+function rkToday(){ return (typeof _todayStr==="function")?_todayStr():""; }
+// ── saving ──
+function rkSaveNow(v){ if(momHere()) rsWrite(v.kid,{chkNow:{f:v.f,st:v.st,m:v.m,d:rkToday(),w:v.w==null?null:v.w,s:v.s}}); }
+function rkSetLevel(kid,at,more){   // the level a check found, or the one Mom picked instead. Nothing printed changes; the next notebook starts there
+  const b=rsSplit(at), lv=b?b.lv:at, r=rsRow(kid), was=nbLadderLevelOf(kid,"reading").lv, now=Date.now(); if(!momHere()||!RS_WORD[lv]) return false;
+  if(rsAt(kid)&&b&&rsSplit(rsAt(kid)).lv===lv) rsMove(kid,at);   // the same grade: the step moves, and what was read stays read
+  else if(String(r.lv||"")!==lv||(b?r.at!==at:r.at)) rsWrite(kid,Object.assign({lv:lv,at:b?at:null},was===lv?{}:{cur:null}));
+  rsWrite(kid,Object.assign({hold:now,hs:now,drop:null},more||{})); return true;
+}
+function rkFinish(v,at){
+  if(!momHere()) return false; const o=rsRow(v.kid).chk, c={ts:Date.now(),d:rkToday(),at:at,f:v.f,n:v.s.length,s:v.s}; if(v.w!=null) c.w=v.w;
+  const more={chk:c,chkNow:null,was:o&&o.d?{d:o.d,at:o.at||""}:null}; if(at) rkSetLevel(v.kid,at,more); else rsWrite(v.kid,more); return true;
+}
+// ── the screens ──
+const RK_PX={g1:30,g2:27,g3:23,g4:21,g5:20,g6:19,g78:19}, RK_PT={g1:26,g2:22,g3:18,g4:17,g5:16,g6:15,g78:14.5};   // on the screen · on paper
+function rkOpen(kid){
+  if(!momHere()||!nbLadderLib()) return; const go=()=>{ const r=rsRow(kid), old=r.chk, now=r.chkNow;
+    rkV={kid:kid,f:old&&old.f==="A"?"B":"A",st:rkStart(kid),m:"tab",s:[],w:null,scr:"start",old:now&&(now.s||now.w!=null)?now:null}; rkDraw(); };
+  rkLoad().then(go,()=>alert("Couldn’t load the reading check. Check the internet and try again."));
+}
+function rkClose(){ rkV=null; const o=document.getElementById("rk-ov"); if(o) o.remove(); rsRepaint(); }
+function rkGo(m){ const v=rkV; if(!v) return; v.m=m; if(v.old&&(v.old.s||[]).length) v.f=v.old.f==="A"?"B":"A"; v.old=null; v.s=[]; v.w=null; rkStep(); }
+function rkResume(){ const v=rkV, o=v&&v.old; if(!o) return; Object.assign(v,{f:o.f,st:o.st,m:o.m||"tab",s:(o.s||[]).slice(),w:o.w==null?null:o.w,old:null}); rkStep(); }
+function rkSetStart(lv){ if(rkV&&RS_WORD[lv]){ rkV.st=lv; rkDraw(); } }
+function rkStep(){   // what comes next: the first words, a page, or the end
+  const v=rkV; if(!v) return; if(v.st===RS_ORDER[0]&&v.w==null&&!v.s.length){ v.scr="words"; rkDraw(); return; }
+  if(v.w!=null&&v.w<RK_WORDS&&!v.s.length){ v.at=""; v.scr="thanks"; rkDraw(); return; }
+  const n=rkNextPage(v); if(n.id){ v.id=n.id; v.a={}; v.ok=null; v.scr=v.m==="paper"?"paper":"hand"; } else { v.at=n.at; v.scr="thanks"; } rkDraw();
+}
+function rkWords(n){ const v=rkV; if(!v) return; v.w=n; rkSaveNow(v); rkStep(); }
+function rkTo(s){ if(rkV){ rkV.scr=s; rkDraw(); } }
+function rkTap(i,l){ const v=rkV; if(!v||v.scr!=="ask") return; v.a[i]=l; rkDraw(true); }
+function rkAsked(){ const v=rkV, P=_rkData.passages[v.id]; if(P.q.some((q,i)=>!v.a[i])) return; v.ok=P.q.filter((q,i)=>v.a[i]===q.ans).length; rkTo("rate"); }
+function rkRight(n){ if(rkV){ rkV.ok=n; rkDraw(true); } }
+function rkRate(r){ const v=rkV; if(!v||v.ok==null||!RS_R[r]) return; const P=_rkData.passages[v.id]; v.s.push({id:v.id,lv:P.lv,r:r,ok:v.ok,of:P.q.length}); rkSaveNow(v); rkStep(); }
+function rkShow(){ const v=rkV; if(!v) return; if(!momHere()){ if(typeof gwShowToast==="function") gwShowToast("Turn Mom mode on to see the level."); return; } if(!v.saved){ rkFinish(v,v.at); v.saved=true; } rkTo("level"); }
+function rkPick(at){ const v=rkV; if(!v||!momHere()) return; if(rkSetLevel(v.kid,at,{"chk/at":at})){ v.at=at; rkDraw(true); } }
+function rkTurnOn(){ const v=rkV; if(!v) return; nbLadderSetOn(v.kid,"reading",true); rkDraw(true); }
+function rkStuck(P){ const c=rkCuts(P); return rkBtnRow([["e",c[0]?"0 to "+c[0]:"0"],["j",(c[0]+1)+(c[1]>c[0]+1?" to "+c[1]:"")],["h",(c[1]+1)+" or more"]]); }
+function rkBtnRow(L){ return '<div style="display:flex;gap:10px;flex-wrap:wrap">'+L.map(x=>{ const R=RS_R[x[0]]; return '<button onclick="rkRate(\''+x[0]+'\')" style="flex:1;min-width:130px;min-height:62px;padding:9px 12px;border-radius:14px;border:2px solid '+R[4]+';background:'+R[2]+';color:'+R[3]+';font-size:19px;font-weight:800;cursor:pointer;'+RS_F+'">'+x[1]+'<span style="display:block;font-size:12.5px;font-weight:700">'+R[1]+'</span></button>'; }).join("")+'</div>'; }
+function rkBig(l,on,main){ return '<button onclick="'+on+'" style="min-height:52px;padding:11px 22px;border-radius:14px;border:2px solid '+(main===false?"#cbd5e1":"#1d4ed8")+';background:'+(main===false?"#fff":"#1d4ed8")+';color:'+(main===false?"#1f2937":"#fff")+';font-size:17px;font-weight:800;cursor:pointer;'+RS_F+'">'+l+'</button>'; }
+function rkOptions(at){ let h=""; RS_ORDER.forEach(l=>{ const n=RS_STEPS[l]||0; for(let i=n?1:0;i<=n;i++){ const a=n?l+"-"+i:l; h+='<option value="'+a+'"'+(a===at?" selected":"")+'>'+esc(rsSay(a))+' · '+esc(rkName(a))+'</option>'; } }); return h; }
+function rkScreen(v){   // → {h: the inside, kid: true when the child is looking}
+  const D=_rkData, nm=esc(cap(v.kid)), P=v.id?D.passages[v.id]:null, n=v.s.length+1, px=P?RK_PX[P.lv]:20;
+  const H=t=>'<div style="font-size:25px;font-weight:800;color:#1f2937;line-height:1.25">'+t+'</div>', S=t=>'<div style="font-size:16px;color:#475569;line-height:1.5;margin:7px 0 16px">'+t+'</div>', row=t=>'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px">'+t+'</div>';
+  const stop=v.s.length||v.w!=null?rkBig("Stop for today","rkClose()",false):"";
+  if(v.scr==="start"){
+    const o=v.old, k=o?(o.s||[]).length:0;
+    return {h:H("🔎 Find "+nm+"’s reading level")+S(nm+" reads a short page to you and answers a few questions. You tap how it went. The next page is a little higher or a little lower. It’s usually 3 or 4 pages, about 10 to 20 minutes, and you can stop and finish another day.")+
+      (o?'<div style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:16px;font-weight:700;color:#1f2937">'+nm+' started this'+(rkDay(o.d)?' on '+rkDay(o.d):'')+(k?' and read '+k+' page'+(k===1?'':'s'):'')+'.'+row(rkBig("Go on from there","rkResume()"))+'</div>':'')+
+      '<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;font-weight:700;color:#1f2937">Start at <select onchange="rkSetStart(this.value)" style="padding:9px 12px;border:2px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff;'+RS_F+'">'+RS_ORDER.map(l=>'<option value="'+l+'"'+(l===v.st?' selected':'')+'>'+RS_WORD[l]+'</option>').join("")+'</select></label>'+S("A little easy on purpose, so the first page goes well. "+nm+" never sees a grade.")+
+      row(rkBig(o?"Start over on this screen":"Start on this screen","rkGo('tab')",!o)+rkBig("🖨 Use paper","rkPaper()",false))};
+  }
+  if(v.scr==="words") return {h:H("First, a few words")+S("Ask "+nm+" to read these to you. Tell them it’s fine to skip one.")+
+      '<div style="display:flex;flex-wrap:wrap;gap:14px 30px;font-size:34px;font-weight:700;color:#111827;padding:8px 2px 20px">'+D.words[v.f].map(w=>'<span>'+esc(w)+'</span>').join("")+'</div>'+
+      '<div style="font-size:16px;font-weight:800;color:#1f2937;margin-bottom:9px">Grown-up: how many did they read?</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+D.words[v.f].map((w,i)=>i).concat([D.words[v.f].length]).map(i=>'<button onclick="rkWords('+i+')" style="min-width:52px;min-height:52px;border-radius:13px;border:2px solid #cbd5e1;background:#fff;color:#1f2937;font-size:18px;font-weight:800;cursor:pointer;'+RS_F+'">'+i+'</button>').join("")+'</div>'};
+  if(v.scr==="hand") return {h:H("Page "+n+" for "+nm)+S("Have "+nm+" read it out loud to you. Count the words they get stuck on. If one takes about 3 seconds, tell them the word and count it.")+
+      (P.say?'<div style="font-size:18px;font-weight:800;color:#6d28d9;margin-bottom:14px">Say this word for them first: '+P.say.map(esc).join(", ")+'</div>':'')+row(rkBig("Show the page","rkTo('read')")+stop)};
+  if(v.scr==="read") return {kid:true,h:'<div style="font-size:'+(px+4)+'px;font-weight:800;color:#1f2937;margin-bottom:10px">'+esc(P.title)+'</div><div style="font-size:'+px+'px;line-height:1.65;color:#111827;max-width:34em">'+esc(P.text).replace(/\n+/g,'<br><br>')+'</div>'+row(rkBig("I read it","rkTo('ask')"))};
+  if(v.scr==="ask"){ const q=Math.max(18,px-3), all=P.q.every((x,i)=>v.a[i]);
+    return {kid:true,h:'<div style="font-size:'+q+'px;font-weight:800;color:#1f2937;margin-bottom:12px">Tap your answers</div>'+P.q.map((x,i)=>'<div style="margin-bottom:18px"><div style="font-size:'+q+'px;font-weight:700;color:#111827;margin-bottom:8px">'+(i+1)+'. '+esc(x.text)+'</div><div style="display:grid;gap:8px">'+x.c.map((c,k)=>{ const l="ABCDE".charAt(k), on=v.a[i]===l; return '<button onclick="rkTap('+i+',\''+l+'\')" aria-pressed="'+on+'" style="text-align:left;min-height:48px;padding:9px 14px;border-radius:12px;border:2px solid '+(on?"#1d4ed8":"#e2e8f0")+';background:'+(on?"#dbeafe":"#fff")+';color:#111827;font-size:'+(q-1)+'px;font-weight:600;cursor:pointer;'+RS_F+'">'+esc(c)+'</button>'; }).join("")+'</div></div>').join("")+
+      (all?rkBig("All done with this page","rkAsked()"):'<div style="font-size:15px;color:#64748b;font-weight:700">Need a look back? <button onclick="rkTo(\'read\')" style="border:none;background:none;padding:6px;color:#1d4ed8;font-size:15px;font-weight:800;text-decoration:underline;cursor:pointer;'+RS_F+'">See the page</button></div>')}; }
+  if(v.scr==="rate") return {h:H("Hand it back to your grown-up")+S("Grown-up: how many words did "+nm+" get stuck on? If "+nm+" couldn’t finish the page, tap the last one.")+rkStuck(P)+'<div style="margin-top:22px;text-align:right">'+'<button onclick="rkClose()" style="border:none;background:none;padding:6px;color:#475569;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer;'+RS_F+'">Stop. This page will be asked again.</button></div>'};
+  if(v.scr==="paper"){ const inP=rkRange(v.st).indexOf(P.lv)>=0;
+    return {h:H(inP?"Give "+nm+" page "+P.mark+", “"+esc(P.title)+"”":"The next page isn’t in your stack")+S(inP?"Have "+nm+" read it out loud, then circle the answers. Count the words they get stuck on. If one takes about 3 seconds, tell them the word and count it.":nm+" can read this one here on the screen.")+
+      (P.say?'<div style="font-size:18px;font-weight:800;color:#6d28d9;margin-bottom:14px">Say this word for them first: '+P.say.map(esc).join(", ")+'</div>':'')+
+      (inP?'<div style="font-size:16px;font-weight:800;color:#1f2937">The answers: '+P.q.map((q,i)=>(i+1)+" "+q.ans).join(" · ")+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 18px;font-size:16px;font-weight:700;color:#1f2937">How many right? '+P.q.map((q,i)=>i).concat([P.q.length]).map(i=>'<button onclick="rkRight('+i+')" aria-pressed="'+(v.ok===i)+'" style="min-width:50px;min-height:48px;border-radius:12px;border:2px solid '+(v.ok===i?"#1d4ed8":"#cbd5e1")+';background:'+(v.ok===i?"#dbeafe":"#fff")+';color:#1f2937;font-size:17px;font-weight:800;cursor:pointer;'+RS_F+'">'+i+'</button>').join("")+'</div>'+
+        (v.ok==null?'':'<div style="font-size:16px;font-weight:800;color:#1f2937;margin-bottom:9px">How many words were they stuck on?</div>'+rkStuck(P)):'')+
+      row((inP?"":rkBig("Show it here","rkTo('hand')"))+stop)}; }
+  if(v.scr==="thanks") return {kid:true,h:'<div style="text-align:center;padding:26px 0"><div style="font-size:64px">⭐</div><div style="font-size:30px;font-weight:800;color:#1f2937;margin:10px 0 6px">All done, '+nm+'!</div><div style="font-size:20px;color:#475569">Thank you for reading.</div><div style="margin-top:30px">'+rkBig("Grown-up: see the level","rkShow()",false)+'</div></div>'};
+  // the level: Mom only
+  const at=v.at, a=rsSplit(at), lv=a?a.lv:at, st=nbLadderState(v.kid,"reading"), t=nbLadderTrack("reading",v.kid), cnt=t&&t.levels[lv]?t.levels[lv].items.length:0, def=nbLadderDefault(v.kid,"reading");
+  if(!at) return {h:H(nm+" isn’t ready for reading pages yet")+S(nm+" read "+v.w+" of "+D.words[v.f].length+" words. Keep going with letter sounds and first words, and read to them every day. Try this again in about 8 weeks. Nothing in the notebook changed.")+row(rkBig("Done","rkClose()"))};
+  const gap=def?RS_ORDER.indexOf(def)-RS_ORDER.indexOf(lv):0, prints=typeof nbLadReadPrints==="function"&&nbLadReadPrints(v.kid);
+  return {h:'<div style="font-size:16px;font-weight:700;color:#475569">'+nm+'’s reading level</div><div style="font-size:38px;font-weight:800;color:#3730a3;line-height:1.2">'+esc(rkName(at))+'</div><div style="font-size:18px;font-weight:700;color:#1f2937;margin:4px 0 2px">It matches '+esc(rsSay(at))+'.</div>'+S("Only you see the grade. "+nm+"’s pages just say "+esc(rkName(at))+".")+
+    '<div style="border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:14px">'+v.s.map(x=>{ const p=D.passages[x.id]||{}, R=RS_R[x.r]; return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #f1f5f9;font-size:15px;color:#1f2937"><span style="flex:1;min-width:150px;font-weight:700">'+esc(p.title)+'</span><span style="color:#64748b">'+esc(RS_WORD[x.lv])+'</span><span style="font-weight:700">'+x.ok+' of '+x.of+' right</span><span style="font-weight:800;color:'+R[3]+'">'+R[1]+'</span></div>'; }).join("")+'</div>'+
+    '<div style="font-size:15px;color:#475569;line-height:1.5;margin-bottom:12px">One check can be off by a level, so go with what you know about '+nm+'.'+(gap>=2?' If this is a surprise, do it again another day before you decide.':'')+'</div>'+
+    '<label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;font-weight:700;color:#1f2937;margin-bottom:14px">Change it <select onchange="rkPick(this.value)" style="padding:9px 12px;border:2px solid #cbd5e1;border-radius:11px;font-size:16px;background:#fff;'+RS_F+'">'+rkOptions(at)+'</select></label>'+
+    (!prints?'<div style="font-size:16px;color:#1f2937;font-weight:700">'+nm+'’s notebook has no reading pages, so this is for you to know.</div>':st.on?'<div style="font-size:16px;color:#166534;font-weight:800">✓ The next notebook starts at this level.</div>':'<div style="background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700;color:#1f2937">'+nm+'’s reading pages are off.'+row(rkBig("Turn them on","rkTurnOn()"))+'</div>')+
+    (prints&&cnt&&!RS_STEPS[lv]&&cnt<40?'<div style="font-size:14px;color:#64748b;margin-top:9px">This level has '+cnt+' passages so far, then they start again.</div>':'')+row(rkBig("Done","rkClose()",false))};
+}
+function rkDraw(stay){
+  const v=rkV; if(!v) return; let o=document.getElementById("rk-ov"); if(!o){ o=document.createElement("div"); o.id="rk-ov"; document.body.appendChild(o); }
+  const top=stay?o.scrollTop:0, s=rkScreen(v); o.style.cssText="position:fixed;inset:0;z-index:100000;overflow:auto;-webkit-overflow-scrolling:touch;background:"+(s.kid?"#fffdf7":"#f8fafc")+";"+RS_F;
+  o.innerHTML='<div style="max-width:760px;margin:0 auto;padding:20px 20px 60px;box-sizing:border-box">'+
+    (s.kid?'<div style="height:14px"></div>':'<div style="text-align:right;height:34px"><button onclick="rkClose()" aria-label="Close" style="border:none;background:none;font-size:24px;color:#64748b;cursor:pointer;padding:4px 8px">✕</button></div>')+s.h+'</div>'; o.scrollTop=top;
+}
+// ── paper: the pages around the start, each with a letter that says nothing about its level, and one page for the grown-up ──
+function rkPaper(){ const v=rkV; if(!v||!momHere()) return; const w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; } w.document.open(); w.document.write(rkPaperDoc(v.kid,v.f,v.st).replace("</body>",'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},250)}</scr'+'ipt></body>')); w.document.close(); rkGo("paper"); }
+function rkPaperDoc(kid,f,st){
+  const D=_rkData, nm=esc(cap(kid)), ids=Object.keys(D.passages).filter(k=>D.passages[k].form===f&&rkRange(st).indexOf(D.passages[k].lv)>=0), by=ids.slice().sort((a,b)=>D.passages[a].mark<D.passages[b].mark?-1:1);
+  const css="*{box-sizing:border-box;margin:0;padding:0}body{font-family:'DM Sans',Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{width:8.5in;height:10.9in;padding:.5in .7in;page-break-after:always;position:relative;overflow:hidden}.pg:last-child{page-break-after:auto}.mk{position:absolute;top:.4in;right:.7in;width:44px;height:44px;border:2.5px solid #111;border-radius:50%;text-align:center;line-height:39px;font-size:22px;font-weight:800}h1{font-size:26px;margin:0 60px 14px 0}.tx{line-height:1.55}.q{margin-top:15px;font-weight:700}.cs.two{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.c{margin:6px 0 0 4px;font-weight:500;display:flex;line-height:1.35}.c b{flex:none;width:1.6em;height:1.6em;border:1.8px solid #111;border-radius:50%;text-align:center;line-height:1.45em;margin-right:8px;font-size:.85em}.nm{font-size:14px;margin-bottom:16px}table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:12px}td,th{border:1px solid #bbb;padding:6px 7px;text-align:left}td+td{white-space:nowrap}ol{margin:10px 0 0 22px;font-size:14.5px;line-height:1.55}.w{font-size:34px;font-weight:700;display:grid;grid-template-columns:1fr 1fr;gap:34px 0;margin-top:34px}@page{size:letter;margin:0}";
+  const line='<div class="nm">Name ______________________________ &nbsp; Date ______________</div>';
+  let h='<!doctype html><html><head><meta charset="UTF-8"><title>Reading pages</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet"><style>'+css+'</style></head><body>';
+  h+='<div class="pg"><h1>For the grown-up. Keep this page.</h1><ol><li>Open the reading check in the app. It says which page to give '+nm+' next, by its letter.</li><li>'+nm+' reads the page out loud to you. Count the words they get stuck on. After about 3 seconds, tell them the word.</li><li>They answer the questions. You may read a question to them.</li><li>Tap how many were right and how many words were hard. The app picks the next page, or says you’re done.</li></ol>'+
+    (st===RS_ORDER[0]?'<p style="font-size:14.5px;margin-top:10px">Start with the page of ten words. If '+nm+' reads fewer than '+RK_WORDS+', stop there.</p>':'')+
+    '<table><tr><th>Page</th><th>Answers</th><th>Easy</th><th>Just right</th><th>Hard</th><th>Matches</th></tr>'+by.map(k=>{ const p=D.passages[k], c=rkCuts(p); return '<tr><td><b>'+p.mark+'</b> '+esc(p.title)+(p.say?' <i>(say “'+esc(p.say.join("”, “"))+'” for them first)</i>':'')+'</td><td>'+p.q.map((q,i)=>(i+1)+" "+q.ans).join(", ")+'</td><td>0 to '+c[0]+'</td><td>'+(c[0]+1)+(c[1]>c[0]+1?' to '+c[1]:'')+'</td><td>'+(c[1]+1)+' or more</td><td>'+RS_WORD[p.lv]+'</td></tr>'; }).join("")+'</table><p style="font-size:13px;margin-top:9px">Easy, Just right and Hard are the number of words '+nm+' got stuck on.</p></div>';
+  if(st===RS_ORDER[0]) h+='<div class="pg">'+line+'<div class="w">'+D.words[f].map(w=>'<span>'+esc(w)+'</span>').join("")+'</div></div>';
+  by.forEach(k=>{ const p=D.passages[k], px=RK_PT[p.lv]; h+='<div class="pg"><div class="mk">'+p.mark+'</div>'+line+'<h1>'+esc(p.title)+'</h1><div class="tx" style="font-size:'+px+'px">'+esc(p.text).replace(/\n+/g,'<br><br>')+'</div>'+p.q.map((q,i)=>'<div class="q" style="font-size:'+Math.max(14,px-1.5)+'px">'+(i+1)+'. '+esc(q.text)+'<div class="cs'+(q.c.length>3?" two":"")+'">'+q.c.map((c,j)=>'<div class="c"><b>'+"ABCDE".charAt(j)+'</b><span>'+esc(c)+'</span></div>').join("")+'</div></div>').join("")+'</div>'; });
+  return h+'</body></html>';
+}
+// ── the Ladders card, in the place of the old printed placement for reading ──
+function rkCardHTML(kid){
+  const r=rsRow(kid), c=r.chk, w=r.was, at=c&&c.at, st=nbLadderState(kid,"reading"), a=rsAt(kid)||(RS_STEPS[st.lv]?((rsSplit(st.at)||{}).lv===st.lv?st.at:st.lv+"-1"):st.lv);
+  return '<button onclick="rkOpen(\''+kid+'\')" style="padding:7px 13px;border-radius:9px;border:1.5px solid #4338ca;background:#4338ca;color:#fff;font-size:12px;font-weight:800;cursor:pointer;'+RS_F+'">🔎 '+(r.chkNow?'Finish the reading check':c?'Check the reading level again':'Find the reading level')+'</button>'+
+    '<div style="font-size:11px;color:#475569;margin-top:5px;line-height:1.45">'+(c?'Checked '+rkDay(c.d)+': '+(at?esc(rkName(at))+', '+esc(rsSay(at)):'not ready for reading pages yet')+'.'+(w&&w.d?' Before that, '+rkDay(w.d)+': '+(w.at?esc(rkName(w.at)):'not ready yet')+'.':'')+' Three times a year is plenty.':'On this screen or on paper, about 10 to 20 minutes. '+cap(kid)+' reads to you, and the level sets itself.')+
+    (a?' '+cap(kid)+'’s reading pages say “'+esc(rkName(a))+'”, never a grade.':'')+'</div>';
+}
+// READCHECK_END
 // NBNAME_START — the name in a Pre-K notebook, set on the Notebook tab (her ask 2026-11-10: "can we also have the option on
 // notebooks for caleb 3d and julian to edit the name, so 3d will be David in his notebook"). Mom only. Save writes ONE targeted
 // path, notebookSettings/<kid>/notebookName (removed by "Use the family name"); dry-run inert; the local notebookSettings is kept
