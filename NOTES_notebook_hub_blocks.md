@@ -1676,6 +1676,29 @@ subjects" list): the weekly **Music** page, from the child's own Music Path card
 - One body (`muBody`) for all three notebooks; the colors come in as `--mu-dark/mid/light/pale`. `MU_EMOJI` must equal
   index.html `MUS_EMOJI` for the instruments it names (test). Ellis's and Lincoln's own notebooks do not print it yet.
 
+## NB_MUSIC78
+
+(New block, 2026-12-28, notebooks.js: the last thing inside NB_MUSIC, right before `// NB_MUSIC_END`; no hook line.) Adrienne
+2026-12-28 (7th–8th grade notebooks, piece 18): the weekly **Music** page follows the Music Path's stages 11–17 (index.html §
+MUSIC78). Test `test_music78.js`; fixture `test_fixtures/music78_out.js` (`nb`).
+
+- `M78_COMP` (a person card → short name, one piece to find, kind of music) is joined into `MUS_COMP`, so the page's own
+  picker takes turns through the new people. `M78_WORLD` (a world instrument → where from, how played), the two blues cards
+  (`M78_BARS`, `M78_VERSE`) and `M78_WORDS` (every other new card) together are exactly the 135 cards; the test holds them equal.
+- `muWeek`, `muBody` and `muKey` are wrapped. `m78Week(w0, ctx, wn)`: no card of stages 11–17 → `w0` itself, so a younger
+  child's page is byte for byte as before. Otherwise `w.m78`, and:
+  `comp.notes` (the kind) when the piece is one of the new people's → the box is **Listen and take notes** (three asks with
+  writing lines; the middle ask fits the kind) in place of circle-and-draw; `w.blues` { bars, verse } → **The blues** (twelve
+  empty bars for I, IV, V; three lines for a verse of the child's own); `w.world` (up to three) → **Instruments of the world**
+  (where from, circle how played, find it on a map). The world instruments and the two blues cards are kept out of "My music
+  words". A blues or world box comes when one of its cards is being learned (or was missed: MISSBACK marks it so), when the
+  page has fewer than three boxes, or one week in three; three boxes at most, plus one with room to write when none has it.
+- `muBody` puts the new boxes in front of "My music words" and drops the page's spare drawing box when a new box has room
+  to write. `muKey` adds the chord order, the verse rule and each instrument's place and way of playing for the grown-up.
+- New parts for the older-kid look to match: the Listen and take notes box, The blues box (bar grid + verse lines), the
+  Instruments of the world box. Classes `m78-listen`, `m78-blues`, `m78-world`; colors are the page's own `--mu-*` names.
+- Not in Ellis's or Lincoln's own notebooks (the Music page never was).
+
 ## NB_SPELL34
 
 (New block, 2026-12-24.) The paper side of the Spelling Path (index.html SPELLPATH; Andrew 2026-12-24, the 3rd–4th grade build

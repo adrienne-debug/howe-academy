@@ -3586,6 +3586,30 @@ built and done". Test `test_music_path.js`; fixture `test_fixtures/music_path_ou
   left off: the 1st–2nd one-tap start (GRADEUNITS) reads those and caps day-one cards. Not on the weekly feed (UNITFEED). A grown-up
   adds the unit in Units ▸ Starter units and starts each child at a stage.
 
+## MUSIC78
+
+(New block, 2026-12-28, index.html: the last thing inside MUSICPATH, right before `// MUSICPATH_END`, so the Music block
+still ends where it did and no neighbour's pin moves. It shares no line with any other feature.) Adrienne 2026-12-28, on 7th–8th
+grade notebooks done the way 3rd–4th and 5th–6th were: "let's get that rolling"; piece 18 of the 7th–8th readiness check's
+build list (Music ended at keys and scales). Test `test_music78.js`; fixture `test_fixtures/music78_out.js` (.out + .nb,
+controlChain "2026-12-28m"); `test_music_path.js` reads the tree through it first and so still checks the ten stages as they were.
+
+- **Stages 11–17 on the Music Path**, same "Music" flip deck, 135 cards after the 181: 11 Romantic music (26) · 12 The blues
+  (12) · 13 Jazz (23) · 14 Opera (20) · 15 Musicals (15) · 16 Instruments of the world (19) · 17 World music styles (20).
+  `mus78Record()` takes `musUnitRecord()`'s record and adds the cards and stages; `starterVer` 2, so a family's copy gets them
+  only by Mom's tap on ＋ Add the new stages. Stages 1–10, their pictures and `gradeStart` are untouched (where a new 7th or
+  8th grader starts belongs to the grade starts table; suggested: 7th at 11, 8th at 14).
+- **A person's back**: says "composer" when the person wrote music. A singer, a player who did not compose, a team and a living
+  person carry the name inside the back instead, so the notebook's look-back box (LBK, which asks "Who was …?" of a composer
+  and "what does … mean?" of anything else, and skips a back that says the name again) leaves the card alone.
+- **The 12-bar blues card's back holds the chord order and the AAB blues verse card the verse shape**, because the notebook
+  page asks for both. Change a back and the page's ask must still be answerable from it.
+- No card name is a word with a built-in back or a name another unit's deck uses (checked against every starter unit when
+  written; the test checks the built-in backs).
+- No picture on the new cards; no recordings, as before. Source read for what belongs in 7th and 8th: the Core Knowledge
+  music teacher guides for grades 7 and 8.
+- Notebook side: NOTES_notebook_hub_blocks.md § NB_MUSIC78.
+
 ## PKVOCAB
 
 (New block, 2026-12-23.) Dad 2026-12-23, of the new units: "should any of these have a prek and kindergarden level" … "and
