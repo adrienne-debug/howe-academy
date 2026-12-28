@@ -6,7 +6,8 @@
  *   1. wiring: one GEO78 block right after SIDESEQ, and nothing else changed in index.html; it writes nothing
  *   2. the record: stages 1–21, their cards and decks are what they were; 97 new cards; nothing written twice
  *   3. the lower level is hooked up: the new stages share the words of Stage 20, People and places (credit kept)
- *   4. kids on the path keep their place; a child who started on a 7th–8th stage goes through them in order; one menu a band
+ *   4. kids on the path keep their place; a child who started on a 7th–8th stage goes through them in order; one menu a band;
+ *      Stage 27, World religions, is a parent's choice (her answer 2026-12-28): never reached by ➡ or by itself, asks first
  *   5. drill and paper together: the unit's notebook insert reads the stage the child is on
  *   6. ＋ Add the new stages: a starterVer 8 copy → 9, no kid write
  *   7. the weekly maps page: only what the child's cards allow, answers worked out, nothing else changes
@@ -20,7 +21,7 @@ const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, 
 const OLD = FIX.out(src), OLDNB = FIX.nb(nbSrc);
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log("  ok  - " + name); } else { fail++; console.log("  FAIL- " + name + (extra !== undefined ? "  " + JSON.stringify(extra).slice(0, 700) : "")); } }
-const UNIT = "geography_path", GEO = "Geography", J = JSON.stringify, NEW = [22, 23, 24, 25, 26], PICK = "7th\u20138th";
+const UNIT = "geography_path", GEO = "Geography", REL = "World Religions", J = JSON.stringify, NEW = [22, 23, 24, 25, 26], PICK = "7th\u20138th";
 
 function world(o) {
   o = o || {}; const S = o.src || src;
@@ -64,18 +65,18 @@ ok("one GEO78 block, dated, inside the STARTER_UNITS block, right after SIDESEQ"
 ok("the block is the whole change to index.html: taken out, nothing of it is left, and a tree without it is returned as it is", !/g78[A-Z]|G78_|GEO78/.test(OLD) && FIX.out(OLD) === OLD && OLD.length === src.length - (c1 + "// GEO78_END\n".length - c0) && OLD !== src);
 ok("the block writes nothing (no db.ref / .set( / .update( / storage) and names no kid", !/db\.ref\(|\.set\(|\.update\(|\.remove\(|HA_LS|localStorage/.test(blk) && !/\b(Julian|Lincoln|Ellis|Lucy|Sara|Sarah|Caleb|Taylor|Andrew|Makenzie|Melanie)\b/.test(code.split("Ellis Island").join("")));   // the island is a place on a Migration card, not a child
 ok("no 🔀 in the block or in the notebook block", blk.indexOf("\u{1F500}") < 0 && nbSrc.slice(nbSrc.indexOf("// NB_GEO78_START"), nbSrc.indexOf("// NB_GEO78_END")).indexOf("\u{1F500}") < 0);
-ok("it wraps the record helper and the notebook-insert helper once each, keeping the one before", ["g78AddWas=geomAdd", "g78NbWas=geomNbDeck"].every(t => code.split(t).length === 2));
+ok("it wraps the record helper, the notebook-insert helper and the menu once each, keeping the one before", ["g78AddWas=geomAdd", "g78NbWas=geomNbDeck", "g78PickWas=geomPickHtml"].every(t => code.split(t).length === 2));
 ok("side_seq_out.js and geo56_out.js take this out first (the older Geography tests start there), and control_chain.js orders it ahead", (() => { const rd = f => fs.readFileSync(path.join(DIR, "test_fixtures", f), "utf8"), cc = f => require(path.join(DIR, "test_fixtures", f)).controlChain;
   return rd("side_seq_out.js").split('require("./geo78_out.js").out(s)').length === 2 && rd("geo56_out.js").split('require("./geo78_out.js").nb(s)').length === 2 && FIX.controlChain > cc("side_seq_out.js") && FIX.controlChain > cc("geo56_out.js"); })());
 
 console.log("── 2. the record ──");
 { const w = world(), w0 = world({ src: OLD }), u = fresh(w), u0 = fresh(w0);
-  ok("starterVer 8 → 9; stages 1–26 in order; the five new ones are side-only, open from Stage 1, one pick (7th–8th)", u0.starterVer === 8 && u.starterVer === 9 && u.stages.map(s => s.n).join() === Array.from({ length: 26 }, (x, i) => i + 1).join() && u.stages.filter(s => s.n >= 22).every(s => s.sideOnly && s.openFrom === 1 && s.pick === PICK && /\(7th\u20138th\)$/.test(s.label)));
+  ok("starterVer 8 → 9; stages 1–27 in order; the five 7th–8th ones are side-only, open from Stage 1, one pick (7th–8th)", u0.starterVer === 8 && u.starterVer === 9 && u.stages.map(s => s.n).join() === Array.from({ length: 27 }, (x, i) => i + 1).join() && u.stages.filter(s => s.n >= 22 && s.n <= 26).every(s => s.sideOnly && s.openFrom === 1 && s.pick === PICK && /\(7th\u20138th\)$/.test(s.label)));
   ok("stages 1–21 are what they were, to the letter", J(u.stages.filter(s => s.n <= 21)) === J(u0.stages));
-  ok("every deck and card of stages 1–21 is what it was, and no deck is added (the new cards are on the Geography deck)", u.decks.length === u0.decks.length && u0.decks.every(d0 => { const d = deck(u, d0.key); return d && J(d.cards.filter(c => c.stage <= 21)) === J(d0.cards) && d.mode === d0.mode && d.introCap === d0.introCap; }));
+  ok("every deck and card of stages 1–21 is what it was, and ONE deck is added (World Religions; the 7th–8th cards are on the Geography deck)", u.decks.length === u0.decks.length + 1 && deck(u, REL) && !deck(u0, REL) && deck(u, REL).mode === "flip" && deck(u, REL).introCap === 2 && u0.decks.every(d0 => { const d = deck(u, d0.key); return d && J(d.cards.filter(c => c.stage <= 21)) === J(d0.cards) && d.mode === d0.mode && d.introCap === d0.introCap; }));
   const nw = []; u.decks.forEach(d => d.cards.forEach(c => { if (c.stage >= 22) nw.push(Object.assign({ _dk: d.key }, c)); }));
   const cnt = n => nw.filter(c => c.stage === n).length;
-  ok("the counts by stage: 20, 19, 19, 21, 18 (97 new cards), all on the Geography deck", J(NEW.map(cnt)) === J([20, 19, 19, 21, 18]) && nw.length === 97 && nw.every(c => c._dk === GEO), NEW.map(cnt));
+  ok("the counts by stage: 20, 19, 19, 21, 18 (97 cards) on the Geography deck, and 26 on the World Religions deck for Stage 27", J(NEW.map(cnt)) === J([20, 19, 19, 21, 18]) && cnt(27) === 26 && nw.length === 123 && nw.every(c => c._dk === (c.stage === 27 ? REL : GEO)), NEW.map(cnt).concat(cnt(27)));
   ok("every new card has a back, a family, and a name that can be a database key (no . $ # [ ] /)", nw.every(c => c.def && String(c.def).trim() && c.family && w.mastDefKeyOk(c.name)), nw.filter(c => !c.def || !w.mastDefKeyOk(c.name)).map(c => c.name));
   const all = []; u.decks.forEach(d => d.cards.forEach(c => all.push(c.name.toLowerCase())));
   ok("NOTHING IS WRITTEN TWICE: no new name is a card anywhere else in the unit (a kid's backs live in one list keyed by the front)", nw.every(c => all.filter(n => n === c.name.toLowerCase()).length === 1), nw.filter(c => all.filter(n => n === c.name.toLowerCase()).length !== 1).map(c => c.name));
@@ -85,13 +86,14 @@ console.log("── 2. the record ──");
   ok("each new card with a picture has it on the record's visuals (an emoji)", nw.filter(c => u.visuals[c._dk + "_" + c.name]).length >= 40 && Object.keys(u.visuals).every(k => typeof u.visuals[k] === "string"));
   ok("readyAt leaves a few stubborn cards and is never more than the stage holds", u.stages.filter(s => s.n >= 22).every(s => { const t = w._ustCards(u, s.n).length; return s.readyAt <= t && s.readyAt >= t - 5; }), u.stages.filter(s => s.n >= 22).map(s => [s.n, s.readyAt, w._ustCards(u, s.n).length]));
   ok("the unit's description names the five new stages", /Five side stages for 7th\u20138th grade/.test(u.desc) && /World cultures/.test(u.desc) && u.desc.indexOf(u0.desc) === 0);
-  ok("a family in any state gets the same 7th–8th cards", J(deck(fresh(world(), "Oregon"), GEO).cards.filter(c => c.stage >= 22).map(c => [c.name, c.def])) === J(nw.map(c => [c.name, c.def])));
-  ok("world religions are left out (her choice, still open on the 7th–8th check)", !nw.some(c => /religion|Christian|Islam|Muslim|Hindu|Buddh|Judaism|Jewish/i.test(c.name + " " + c.def))); }
+  ok("a family in any state gets the same 7th–8th cards", (() => { const o = fresh(world(), "Oregon"); return J(deck(o, GEO).cards.filter(c => c.stage >= 22).concat(deck(o, REL).cards).map(c => [c.name, c.def])) === J(nw.map(c => [c.name, c.def])); })());
+  ok("WORLD RELIGIONS ARE ONLY ON THE PARENT'S-CHOICE STAGE (her answer 2026-12-28): no card of stages 22–26 names a religion", !nw.filter(c => c.stage <= 26).some(c => /religion|Christian|Islam|Muslim|Hindu|Buddh|Judaism|Jewish|Sikh/i.test(c.name + " " + c.def)));
+  ok("each of its cards is a plain question of where, when, who or what (a front that ends in ?), and a belief is worded as what its followers believe", nw.filter(c => c.stage === 27).every(c => /^(Where|Who|Whose|What|Which|In which) .*\?$/.test(c.name)) && /Christians believe/.test((deck(u, REL).cards.find(c => /Christianity founded on/.test(c.name)) || {}).def || "") && deck(u, REL).cards.some(c => /^Who do Muslims believe/.test(c.name))); }
 
 console.log("── 3. the lower level is hooked up ──");
 { const w = world(), u = fresh(w);
   const own = nm => { let o = null; u.decks.forEach(d => d.cards.forEach(c => { if (d.key + "|" + c.name === nm) o = c.stage; })); return o; };
-  ok("every new stage shares cards, and every shared card is a card of an EARLIER stage of this unit (taught once, credit both ways)", u.stages.filter(s => s.n >= 22).every(s => (s.also || []).length && s.also.every(x => { const o = own(x); return o != null && o < 22; })));
+  ok("every new stage shares cards, and every shared card is a card of an EARLIER stage of this unit (taught once, credit both ways)", u.stages.filter(s => s.n >= 22 && s.n <= 26).every(s => (s.also || []).length && s.also.every(x => { const o = own(x); return o != null && o < 22; })));
   ok("Population shares population density and census; Migration shares migration of people and immigrant; Cities shares urban, rural and suburb; World trade shares imports, exports and trade; World cultures shares culture", ["population density", "census"].every(n => names(w, u, 22).indexOf(GEO + "|" + n) >= 0) && ["migration of people", "immigrant"].every(n => names(w, u, 23).indexOf(GEO + "|" + n) >= 0) && ["urban", "rural", "suburb"].every(n => names(w, u, 24).indexOf(GEO + "|" + n) >= 0) &&
     ["imports", "exports"].every(n => names(w, u, 25).indexOf(GEO + "|" + n) >= 0) && names(w, u, 25).indexOf("Maps & Community|trade") >= 0 && names(w, u, 26).indexOf(GEO + "|culture") >= 0);
   startAt(w, 22);
@@ -108,7 +110,7 @@ console.log("── 4. keeping the place; the 7th–8th stages in order ──")
   const st = w.unitStageStatus(u, "kid");
   ok("a child on the path (Stage 6): ➡ is Stage 7, never a side stage; all five 7th–8th stages are offered beside it", st.next && st.next.n === 7 && NEW.every(n => offered(w, u).indexOf(n) >= 0));
   const html = w._unitStageRowsHtml(u, ["kid"]);
-  ok("the row has ONE menu for each grade band: 3rd–4th, 5th–6th and 7th–8th (five stages)", html.split("<select").length === 4 && /or a 3rd\u20134th grade side stage/.test(html) && /or a 5th\u20136th grade side stage/.test(html) && (html.split("or a 7th\u20138th grade side stage")[1].split("</select>")[0].match(/<option value="\d+"/g) || []).length === 5, html.split("<select").length);
+  ok("the row has ONE menu for each grade band, 3rd–4th, 5th–6th and 7th–8th (five stages), and one for the parent's choice (one stage, worded as that)", html.split("<select").length === 5 && (html.split("or a stage that is a parent\u2019s choice")[1] || "").split("</select>")[0].indexOf('value="27"') > 0 && !/parent choice/.test(html) && /or a 3rd\u20134th grade side stage/.test(html) && /or a 5th\u20136th grade side stage/.test(html) && (html.split("or a 7th\u20138th grade side stage")[1].split("</select>")[0].match(/<option value="\d+"/g) || []).length === 5, html.split("<select").length);
   w.unitStageMoveUp(UNIT, "kid", undefined, 23);
   ok("Mom starts Migration from the menu: the child is on 23 and the place on the path is kept (from = 6)", u.kidStage.kid.stage === 23 && u.kidStage.kid.from === 6);
   ok("➡ then goes BACK to the path (Stage 7), and Migration is no longer offered", w.unitStageStatus(u, "kid").next.n === 7 && offered(w, u).indexOf(23) < 0);
@@ -120,6 +122,19 @@ console.log("── 4. keeping the place; the 7th–8th stages in order ──")
   ok("the same child when each next stage starts BY ITSELF (the move that saves the stage it came from): the same order", seq3.slice(0, 6).join() === "22,23,24,25,26,1", seq3);
   const w4 = world(), u4 = fresh(w4); startAt(w4, 16); for (let i = 0; i < 5; i++) { allOn(w4, u4, u4.kidStage.kid.stage); w4.unitStageMoveUp(UNIT, "kid"); }
   ok("a child who started on the 5th–6th stages still goes 16 → … → 21 and then to the path: the bands do not run into each other", (() => { const at = u4.kidStage.kid.stage; allOn(w4, u4, at); const nx = w4.unitStageStatus(u4, "kid").next; return at === 21 && nx && nx.n === 1; })(), u4.kidStage.kid);
+  { // Stage 27, World religions: a parent's choice
+    const wa = world(), ua = fresh(wa); startAt(wa, 22); const seqA = [22], held = () => items(wa).some(i => i.subject === REL) || (wa.G.masteryData.kid_custom_items || []).some(b => b.cat === REL);
+    for (let i = 0; i < 9; i++) { const s = wa.unitStageStatus(ua, "kid"); if (!s.next) break; const was = Number(ua.kidStage.kid.stage); allOn(wa, ua, was); wa.unitStageMoveUp(UNIT, "kid"); ua.kidStage.kid.from = was; seqA.push(ua.kidStage.kid.stage); }
+    ok("A PARENT'S CHOICE: a child who goes through the 7th–8th stages and on down the path never lands on Stage 27, and holds no World Religions card", seqA.indexOf(27) < 0 && seqA.length >= 8 && !held(), seqA);
+    const wb = world(), ub = fresh(wb); startAt(wb, 10); allOn(wb, ub, 10);
+    ok("a child at the end of the path (Stage 10): ➡ does not go to it either", (() => { const nx = wb.unitStageStatus(ub, "kid").next; return !nx || nx.n !== 27; })());
+    const wc = world(), uc = fresh(wc); startAt(wc, 6); const asked = wc.G.confirms.length;
+    ok("it is offered beside ➡ for Mom to pick, in its own menu", offered(wc, uc).indexOf(27) >= 0);
+    wc.unitStageMoveUp(UNIT, "kid", undefined, 27);
+    ok("Mom picks it: the app ASKS FIRST, then the child is on 27 with the place on the path kept (from = 6), and ➡ goes back to Stage 7", wc.G.confirms.length === asked + 1 && /World religions/.test(wc.G.confirms[asked]) && uc.kidStage.kid.stage === 27 && uc.kidStage.kid.from === 6 && wc.unitStageStatus(uc, "kid").next.n === 7, wc.G.confirms.slice(asked));
+    ok("only then are its cards given, on their own deck with Mom's how-to note", (items(wc).some(i => i.subject === REL) || (wc.G.masteryData.kid_custom_items || []).some(b => b.cat === REL)) && wc.STARTER_HOWTO[REL] && /your own family believes/.test(wc.STARTER_HOWTO[REL].main));
+    const wd = world(), ud = fresh(wd); startAt(wd, 27); allOn(wd, ud, 27);
+    ok("a child STARTED on it goes to the path next (Stage 1), not into the 7th–8th stages", wd.unitStageStatus(ud, "kid").next.n === 1); }
   const w0 = world({ src: OLD }), u0 = fresh(w0), w5 = world(), u5 = fresh(w5); startAt(w0, 3); startAt(w5, 3);
   ok("for stages 1–21 ➡ is what it was", w5.unitStageStatus(u5, "kid").next.n === w0.unitStageStatus(u0, "kid").next.n); }
 
@@ -132,7 +147,7 @@ console.log("── 6. ＋ Add the new stages ──");
 { const w0 = world({ src: OLD }), u0 = fresh(w0); startAt(w0, 4);
   const w = world(); w.G.unitStudies[UNIT] = clone(u0); w.G.masteryData.kid = clone(items(w0)); w.G.masteryData.kid_custom_items = clone(w0.G.masteryData.kid_custom_items || []); w.G.masteryData.kid_settings = clone(w0.G.masteryData.kid_settings || {});
   const pend = w.suPending(w.G.unitStudies[UNIT]), P = w.suPlan(UNIT, 1798000000000);
-  ok("a family's copy from before (starterVer 8) is offered the new stages: 97 cards and 5 stages", pend && pend.cards === 97 && pend.stages === 5, pend);
+  ok("a family's copy from before (starterVer 8) is offered the new stages: 123 cards and 6 stages", pend && pend.cards === 123 && pend.stages === 6, pend);
   ok("the plan is card and stage writes only, under this unit: no kidStage, no mastery write (every child keeps place and credit)", P.ok !== false && P.writes.length >= 97 && P.writes.every(x => J(x).indexOf("kidStage") < 0) && !P.writes.some(x => /^mastery\//.test(String(x[1] || x.path || ""))), [P.why, P.writes.length]);
   const w9 = world(); w9.G.unitStudies[UNIT] = fresh(world());
   ok("a copy that is already at 9 is offered nothing", w9.suPending(w9.G.unitStudies[UNIT]) === null); }
@@ -211,6 +226,8 @@ console.log("── 7. the weekly maps page ──");
     ok("Julian's, Lucy's and Ellis's own notebooks are exactly what they were, with or without these cards", ["julian", "lucy", "ellis"].every(who => J(mk(NB, who, k.items)) === J(mk(NB0, who, k.items)) && J(mk(NB, who, [])) === J(mk(NB0, who, []))));
     const ln = mk(NB, "lincoln", k.items);
     ok("Lincoln's own notebook: with no such card it is exactly what it was; once he holds the cards his maps page carries the boxes, answers on the grown-up page", J(mk(NB, "lincoln", [])) === J(mk(NB0, "lincoln", [])) && /From my Geography drill \((population|population pyramids|migration|cities|world trade|world trade words|world cultures)\)/.test(page(ln.student)) && ln.student.indexOf("answers, not for the child") < 0 && J(ln).indexOf("Maps and My World · answers") > 0); }
+  { const k = kid([27], [27]), kk = kid([22, 27], [27]);
+    ok("the World Religions cards never reach the maps page: a child with only them has no page, and beside Stage 22 the page is the same with or without them", gen(k).student.indexOf("Maps and My") < 0 && J(gen(k)) === J(gen(k, null, null, NB0)) && page(gen(kk).student) === page(gen(kid([22], []), null).student) && page(gen(kk).student).indexOf("religion") < 0); }
   { const list = n => new Function("return " + new RegExp("var " + n + " = (\\[[^\\]]*\\]);").exec(nbSrc)[1])(), w = world(), u = fresh(w), g = n => deck(u, GEO).cards.find(c => c.name === n);
     const str = n => new Function("return " + new RegExp("var " + n + " = (\"[^\"]*\");").exec(nbSrc)[1])();
     ok("every word and question the page looks for is a card of the stage that teaches it (the same name, to the letter)", list("G78_CITYW").every(n => g(n) && g(n).stage === 24) && list("G78_TRADEW").every(n => g(n) && g(n).stage === 25) && list("G78_CULTW").every(n => g(n) && g(n).stage === 26) && g(str("G78_DENS_Q")).stage === 22 && g(str("G78_SURPLUS_Q")).stage === 25 && g(str("G78_DEFICIT_Q")).stage === 25 && g("population pyramid").stage === 22 && g("push factor").stage === 23 && g("pull factor").stage === 23); }

@@ -69798,15 +69798,21 @@ geoxNext=function(u,ks,next,kid){
 //   · New cards (97), all on the Geography deck: 20 on population, 19 on migration, 19 on cities, 21 on trade, 18 on
 //     cultures. No new name is a card of this unit or of any other ready-made unit (test_geo78.js). Facts are the plain,
 //     settled ones (world population a little over 8 billion; a megacity is over 10 million; the six languages of the
-//     United Nations). World religions are NOT here: whether they belong is her choice, still open on the check's list.
+//     United Nations).
+//   · WORLD RELIGIONS ARE A PARENT'S CHOICE (her answer 2026-12-28: "Parent's choice"): Stage 27, 26 plain who, where
+//     and when cards on their own World Religions deck. It is a side stage with its OWN pick, so it is no part of the
+//     7th–8th order: ➡ never goes to it, "starts by itself" never goes to it, and the one-tap grade start must never name
+//     it. It is its own menu on the child's row in Units ("or a stage that is a parent's choice…"), which only Mom can tap
+//     and which asks first. None of its cards is given before that tap, so none is drilled, and the notebook's maps page
+//     never reads that deck. A belief is worded as what its followers believe.
 //   · Kids on the path KEEP THEIR PLACE (the side stages' rule): stages 1–21 are untouched; 22–26 are side-only with
 //     openFrom 1 and their own menu beside ➡ ("or a 7th–8th grade side stage…", the 5th–6th block draws one menu for each
 //     band). A child who STARTED on one goes on through them in order and then to the path (SIDESEQ, by the stage's pick).
 //   · Drill and paper together: while a child is ON one of these stages the unit's notebook insert reads that stage's
 //     cards, and notebooks.js NB_GEO78 adds boxes to the weekly maps page from the cards the child holds.
 //   · A family's existing copy gets all of it only through ＋ Add the new stages (Mom's tap; starterVer 8 → 9). Nothing in
-//     this block writes anything. It changes no line outside itself: it wraps the record helper of the stages before it.
-const G78_PICK="7th\u20138th";
+//     this block writes anything. It changes no line outside itself: it wraps the helpers of the stages before it.
+const G78_PICK="7th\u20138th", G78_PC_PICK="parent choice", G78_REL_N=27, G78_REL_DECK="World Religions";
 // New cards: [name, back, emoji or ""], by family. A name is a database key: no periods (a back may hold them).
 const G78_WORDS={
   22:[["Counting people",[["demography","the study of populations: how many people, where they live and how the numbers change","\u{1F4CA}"],
@@ -69898,6 +69904,31 @@ const G78_WORDS={
       ["What language do most people in Brazil speak?","Portuguese","\u{1F1E7}\u{1F1F7}"],
       ["Name three languages that grew from Latin","Spanish, French, Italian, Portuguese and Romanian all did",""],
       ["What are the six official languages of the United Nations?","Arabic, Chinese, English, French, Russian and Spanish","\u{1F1FA}\u{1F1F3}"]]]]};
+// Stage 27, a parent's choice: who, where and when. Fronts are questions, so no name is a World History card's name.
+const G78_REL_CARDS=[
+  ["Where and when",[["Where and about when did Judaism begin?","In the Middle East, more than 3,000 years ago","\u{1F4CD}"],
+    ["Where and about when did Christianity begin?","In the Middle East, about 2,000 years ago","\u{1F4CD}"],
+    ["Where and about when did Islam begin?","In Arabia, in the 600s","\u{1F4CD}"],
+    ["Where and about when did Hinduism begin?","In India, more than 3,000 years ago; it has no single founder","\u{1F4CD}"],
+    ["Where and about when did Buddhism begin?","In northern India, about 2,500 years ago","\u{1F4CD}"],
+    ["Where and about when did Sikhism begin?","In the Punjab, in South Asia, about 500 years ago","\u{1F4CD}"],
+    ["Which three religions trace their beginnings back to Abraham?","Judaism, Christianity and Islam",""]]],
+  ["Who",[["Whose life and teachings is Christianity founded on?","Jesus; Christians believe he is the Son of God",""],
+    ["Who do Muslims believe was the last prophet of God?","Muhammad, who was born in Mecca about the year 570",""],
+    ["Whose teachings is Buddhism based on?","Siddhartha Gautama, who is called the Buddha",""],
+    ["Who founded Sikhism?","Guru Nanak, who was born in the Punjab in 1469",""]]],
+  ["Books and places of worship",[["What is the holy book of Judaism?","The Hebrew Bible; its first five books are the Torah","\u{1F4D6}"],
+    ["What is the holy book of Christianity?","The Bible","\u{1F4D6}"],["What is the holy book of Islam?","The Quran","\u{1F4D6}"],
+    ["What are the oldest holy writings of Hinduism called?","The Vedas","\u{1F4D6}"],
+    ["What is a Jewish house of worship called?","A synagogue",""],["What is a Christian house of worship called?","A church",""],
+    ["What is a Muslim house of worship called?","A mosque",""],["What is a Sikh house of worship called?","A gurdwara",""],
+    ["What do Hindus and Buddhists call their house of worship?","A temple",""]]],
+  ["Where in the world",[["Which religion has the most followers in the world?","Christianity, with more than 2 billion","\u{1F30D}"],
+    ["Which religion has the second most followers in the world?","Islam, with about 2 billion","\u{1F30D}"],
+    ["In which country do most Hindus live?","India","\u{1F1EE}\u{1F1F3}"],
+    ["In which part of the world do most Buddhists live?","East and Southeast Asia","\u{1F30F}"],
+    ["Which city is holy to Jews, Christians and Muslims?","Jerusalem",""],
+    ["Which city in Arabia do Muslims face when they pray?","Mecca",""]]]];
 // The cards each stage shares with the stage that owns them ("Deck|card name"): the lower level, hooked up.
 const G78_ALSO={
   22:["population density","census"].map(n=>GEO_DECK_KEYS.words+"|"+n),
@@ -69922,9 +69953,13 @@ geomAdd=function(rec,home,o){
     fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) rec.visuals[GEO_DECK_KEYS.words+"_"+c[0]]=c[2]; })); });
   const has=x=>{ const i=x.indexOf("|"), d=rec.decks.find(dd=>dd.key===x.slice(0,i)); return !!(d&&d.cards.some(c=>c.name===x.slice(i+1))); };
   G78_STAGES.forEach(s=>{ const st=Object.assign({},s), al=(G78_ALSO[s.n]||[]).filter(has); if(al.length) st.also=al; rec.stages.push(st); });
+  const rel=[]; _geoDeck(G78_REL_DECK,"flip",G78_REL_CARDS.map(f=>[f[0],f[1].map(c=>[c[0],c[1]])]),G78_REL_N,rel,o);
+  G78_REL_CARDS.forEach(f=>f[1].forEach(c=>{ if(c[2]) rec.visuals[G78_REL_DECK+"_"+c[0]]=c[2]; }));
+  rec.decks.push({key:G78_REL_DECK,mode:"flip",introCap:2,groupBy:"family",cards:rel});
+  rec.stages.push({n:G78_REL_N,label:"World religions (a parent\u2019s choice)",weeklyFrom:0,readyAt:23,openFrom:1,sideOnly:true,pick:G78_PC_PICK});
   rec.stages.sort((a,b)=>a.n-b.n);
-  rec.starterVer=9;   // 9 = Stages 22–26, the 7th–8th side stages (＋ Add the new stages)
-  rec.desc+=" Five side stages for 7th\u20138th grade, People and the world, can start at any time too: Population, Migration, Cities, World trade, and World cultures.";
+  rec.starterVer=9;   // 9 = Stages 22–26, the 7th–8th side stages, and Stage 27, a parent's choice (＋ Add the new stages)
+  rec.desc+=" Five side stages for 7th\u20138th grade, People and the world, can start at any time too: Population, Migration, Cities, World trade, and World cultures. World religions is one more stage that waits for a parent\u2019s choice.";
   return rec;
 };
 // The cards the notebook insert reads while a child is ON one of these stages: the stage's cards of the Geography deck, shared
@@ -69935,6 +69970,12 @@ geomNbDeck=function(kid,u){
   const cards=_ustCards(u,n).filter(c=>c._dk===GEO_DECK_KEYS.words).map((c,i)=>Object.assign({},c,{order:i+1})); if(!cards.length) return null;
   return {key:GEO_DECK_KEYS.words,mode:"flip",groupBy:"family",cards:cards};
 };
+// The parent's-choice stage has its own menu on the child's row; its words say what it is (not "a … grade side stage").
+const g78PickWas=geomPickHtml;
+geomPickHtml=function(u,k,st,esc,sel){
+  return String(g78PickWas(u,k,st,esc,sel)||"").split("Start a "+G78_PC_PICK+" grade side stage").join("Start a stage that is a parent\u2019s choice").split("or a "+G78_PC_PICK+" grade side stage").join("or a stage that is a parent\u2019s choice");
+};
+if(typeof STARTER_HOWTO!=="undefined") STARTER_HOWTO[G78_REL_DECK]={main:"Read the question; they answer in their own words, then flip to check. These are plain facts of where, when and who; what your own family believes is yours to tell. Two at a time.",kid:"Answer, then flip to check!"};
 // GEO78_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
