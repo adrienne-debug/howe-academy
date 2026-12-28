@@ -12,7 +12,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const SRC = rd("notebooks.js"), IX = rd("index.html"), FX = require("./test_fixtures/nb_skplace_out.js"), BASE = FX.nb(SRC), IXB = FX.out(IX);
+const RSO = require("./test_fixtures/read_steps_out.js"), SRC = RSO.nb(rd("notebooks.js")), IX = RSO.out(rd("index.html")), FX = require("./test_fixtures/nb_skplace_out.js"), BASE = FX.nb(SRC), IXB = FX.out(IX);
 let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  " + JSON.stringify(x).slice(0, 600) : "")); } };
 const J = (x) => JSON.stringify(x);
@@ -34,7 +34,7 @@ ok("no 🔀 in index.html", IX.indexOf("\u{1F500}") < 0);
 const TYPES = { ben: "lib12", cat: "lib34", sam: "lib78", zara: "g4" };
 const load = (s) => { const w = { haNbTypeOf: (k) => TYPES[k] || "" }; (new Function("window", "document", s))(w, undefined); return w.HoweNotebooks; };
 const NB = load(SRC), OLD = load(BASE), L = NB.ladders, LO = OLD.ladders;
-const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = JSON.parse(rd("ladders/language.json")), RJ = JSON.parse(rd("ladders/reasoning.json")), NJ = JSON.parse(rd("ladders/number_thinking.json")), AJ = JSON.parse(rd("ladders/read_and_answer.json"));
+const WJ = JSON.parse(rd("ladders/word_of_day.json")), GJ = require("./test_fixtures/testprep_out.js").lang(JSON.parse(rd("ladders/language.json"))) /* 📝 TESTPREP (2026-12-27, test_testprep.js): the 1st- and 2nd-grade Language rungs and the Test prep switch — taken out first */, RJ = JSON.parse(rd("ladders/reasoning.json")), NJ = JSON.parse(rd("ladders/number_thinking.json")), AJ = RSO.data(JSON.parse(rd("ladders/read_and_answer.json")));
 
 console.log("(b) nothing else moves");
 {

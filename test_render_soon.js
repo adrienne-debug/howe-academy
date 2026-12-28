@@ -131,6 +131,7 @@ const ALLOWED_FN=["cpuWatch",   // 📦 CPUNIT (2026-10-28): a unit's catalog en
   "mcSpotOnValue",   // 🌅 EARNCHECK (2026-12-26): the morning-check settings and records arriving (settings/spotCheck and morningChecks listeners) — never a tap
   "rlWindowAttach",   // 🔁 RLREDRAW (2026-12-05): a check-off arriving from another device (routineLog/<kid>/<wk> listener) — never a tap
   "nbtAutoBuild",   // 📱 NBTAUTOANY (2026-12-16): the week's tablet notebook finishing its automatic build in the background — the card gets its Open notebook chip; never a tap
+  "fuAsk",   // 🤝 FAMUSE (2026-12-28): the Claude service's answer arriving (who is close to a limit), never a tap
   "mrOn",   // 💊 MEDREMIND (2026-12-07): meds.js arriving on a Mom-mode device for the medicine reminders (a file landing, never a tap)
   "lwAttachSl",   // 📅 LISTWK (break week slice 2, 2026-11-24): the sl feed arriving — moved here from attachWeekListeners, never a tap
   "hrdRedraw","hrdFetch",   // 🏡 HRTDAY (2026-12-26): her routines, today's ticks and the calendar arriving (hrdRedraw(true), from listeners only: a tap calls renderAll()), and health.js landing
