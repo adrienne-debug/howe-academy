@@ -58163,7 +58163,10 @@ function rkPlan(s,start){
   return {lv:to};
 }
 function rkNextPage(v){ const n=rkPlan(v.s,v.st); if(!n.lv) return n; const have=v.s.map(x=>x.id); for(const k of ["1","2"]){ const id="c-"+n.lv+v.f+k; if(have.indexOf(id)<0) return {id:id}; } return {at:RS_STEPS[n.lv]?n.lv+"-1":n.lv}; }
-function rkStart(kid){ const lv=nbLadderLevelOf(kid,"reading").lv, i=RS_ORDER.indexOf(lv); return RS_ORDER[Math.max(0,i-1)]; }   // one below where the child is
+function rkLabelLevel(kid){   // no grade saved for this child: the one their notebook's own name says, "(4th …)"
+  const L=nbLadderLib(), m=(typeof NB_KIDS!=="undefined"&&NB_KIDS||[]).find(x=>x&&x.k===kid), g=m&&/\((\d+)(st|nd|rd|th)\b/.exec(m.label||""); return (g&&L&&L.defaultLevel("reading",g[1]))||"";
+}
+function rkStart(kid){ const lv=nbLadderLevelOf(kid,"reading").lv||rkLabelLevel(kid), i=RS_ORDER.indexOf(lv); return RS_ORDER[Math.max(0,i-1)]; }   // one below where the child is
 function rkRange(st){ const i=RS_ORDER.indexOf(st), a=Math.max(0,i-1); return RS_ORDER.slice(a,a+4); }   // the levels a printed packet holds
 function rkDay(d){ const t=new Date(String(d)+"T12:00:00"); return isNaN(t)?"":t.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
 function rkGrade(kid,st){ const d=nbLadderDefault(kid,"reading"); if(d&&st.lv&&RS_ORDER.indexOf(st.lv)<RS_ORDER.indexOf(d)) st.gl=d; }   // a child reading below the notebook's grade: the page keeps that grade's print size
