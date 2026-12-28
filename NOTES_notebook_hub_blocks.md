@@ -1715,6 +1715,21 @@ after `// NB_SPELL34_END`. Test `test_spell56.js`; fixture `test_fixtures/spell5
   child on a spelling book sees no change. The answers page (words to say + Word Play key) rides after the Companion's pages.
 - The child's Spell it page never shows a word. Not done: the other built-in notebooks; a Word Play box for contractions.
 
+## NB_SPELL78
+
+(New block, 2026-12-28.) The paper side of SPELL78 (index.html; Adrienne 2026-12-28, the 7th–8th grade build, piece 7). Right
+after `// NB_SPELL56_END`. Test `test_spell78.js`; fixture `test_fixtures/spell78_out.js` (`nb`).
+
+- Holds **SPELLWORDS78** (the same text as index.html) and teaches NB_SPELL34's page the new stages: `SP34_HINT` gets the
+  new groups (`SP78_HINT`), and `sp34KeyList` is wrapped so a 🔍 Look closely line ends with the word a Stage 19 word comes
+  from (`SPL78_FROM`), the family word that lets its vowel be heard (`SPL78_KIN`), or the word a Stage 23 word gets mixed
+  up with (`SPL78_PAIR`). Those helper words are only ever on the grown-up's page.
+- `sp78Week(ctx, band, wn)` opens NB_SPELL34's Spell it + Word Play to band "7-8" (three whole lines in generateLibrary
+  that name `s78`, after the `s56` ones). **No new page and no new part on a page**, so there is nothing new for the
+  older-kid look to match: the two pages are the ones the 3rd–4th and 5th–6th notebooks already print.
+- No Spelling card being learned or missed, or another band: every notebook byte for byte. A younger child who reaches
+  Stage 17 gets the same help on their own band's pages.
+
 ## NB_SCIPK
 
 (New block, 2026-12-23, notebooks.js right after SPELLIT_END (test_libread and test_spell_it pin the spots before it); two hook lines in generatePreK.) Andrew 2026-12-23:

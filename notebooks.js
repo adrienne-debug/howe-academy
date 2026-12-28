@@ -8208,6 +8208,140 @@
   }
   // NB_SPELL56_END
 
+  // NB_SPELL78_START — 🐝 7th–8th grade spelling on paper: the "Spell it" page and the "Word Play" page in the 📚 7th–8th grade
+  // notebook (Adrienne 2026-12-28, the go for the 7th–8th grade build, asked for "the same way" 3rd–4th and 5th–6th were done;
+  // the 12/28 check's piece 7; index.html SPELL78 is the unit side: Stages 17–24 of the Spelling Path). Her rule 2026-12-18
+  // holds: every word on these pages is one of the child's own Spelling drill cards, being learned now or giving trouble (eight
+  // at most); the paper never runs ahead of the drill.
+  //  • The pages are NB_SPELL34's own (sp34Week / sp34Pages / sp34Answers), opened to the 7th–8th band: no new page and no new
+  //    part on a page. The child's Spell it page shows numbered blank lines only (the app never supplies what a child must
+  //    spell); the words are on the grown-up's side.
+  //  • Word Play learns the new stages: Sort it sorts by the new groups; Take it apart reads a marked word's two parts from
+  //    the list (bio + logy, notice + able); Look closely's grown-up line names the part to watch and, for a word of Stage 19,
+  //    the word it comes from (reception: receive) or the family word that lets a quiet vowel be heard (similar: similarity),
+  //    and for a word of Stage 23 the word it gets mixed up with (loose: lose).
+  // No Spelling card being learned or missed, or another band = null: every notebook byte for byte. Worked out fresh from the
+  // cards and the week number; nothing stored. Writes nothing. Hook-up: three whole lines in generateLibrary that name s78.
+  // Test: test_spell78.js. More: NOTES_notebook_hub_blocks.md § NB_SPELL78.
+  // SPELLWORDS78_START — the Spelling Path's 7th–8th grade words (the same text in index.html SPELL78 and notebooks.js NB_SPELL78; test_spell78.js holds the two together)
+  // One row per group, written as in SPELLWORDS56: [the group's name, how its words are built, the words]. A built word carries
+  // its parts ("bio+logy", "notice+able": kind "add2", nothing changes); "" is a spelling to know. The card's name is the plain word.
+  var SPL78_STAGES = [
+  { n: 17, label: "Beginnings that blend in", groups: [
+  ["ad blends in: ac, af, ap, as, at", "", "account accuse accompany affirm affection appoint approve approach assemble assign attract attempt announce"],
+  ["com blends in: col, cor, con, com", "", "collapse collide colleague collaborate correspond corrupt corrode connect commit commotion communicate"],
+  ["ob and sub blend in: oc, of, op, suf, sup", "", "occupy offend oppose opponent opportunity suffer sufficient suggest supply suppose surround"],
+  ["ex and dis blend in: ef, dif", "", "effort efficient effective difficult differ diffuse"]] },
+  { n: 18, label: "Endings that sound alike", groups: [
+  ["cial and tial at the end", "", "official social financial commercial artificial beneficial essential potential initial partial substantial influential"],
+  ["cious, tious and xious at the end", "", "spacious gracious suspicious vicious ferocious ambitious cautious nutritious infectious fictitious anxious"],
+  ["ize, ise and yze at the end", "", "realize organize criticize emphasize memorize summarize advertise supervise compromise improvise analyze paralyze"],
+  ["cede, ceed and sede at the end", "", "precede recede concede intercede proceed succeed exceed supersede"],
+  ["Keep the e after c or g", "add2", "notice+able change+able manage+able peace+able replace+able service+able trace+able outrage+ous advantage+ous"]] },
+  { n: 19, label: "Letters that change in the family", groups: [
+  ["A letter changes before tion", "", "reception deception description prescription production reduction introduction assumption consumption"],
+  ["d or t turns to s before ion", "", "persuasion expansion extension suspension omission submission transmission commission"],
+  ["The vowel changes in the family", "", "repetition exclamation proclamation revelation curiosity generosity maintenance detention retention sustenance"],
+  ["A quiet vowel that ity lets you hear", "", "general original similar popular familiar normal formal mental personal"]] },
+  { n: 20, label: "More Greek word parts", groups: [
+  ["Greek parts: bio, geo, logy, graphy, meter", "add2", "bio+logy geo+logy zoo+logy techno+logy psycho+logy mytho+logy bio+graphy geo+graphy thermo+meter baro+meter kilo+meter peri+meter dia+meter"],
+  ["Greek parts: chron, hydr, poly, mono, syn", "", "chronic chronicle synchronize hydrant hydrogen dehydrate polygon monopoly monotone synonym symphony sympathy symmetry"],
+  ["Greek spellings: ps, pn, rh and mn", "", "psychic pseudonym psalm pneumonia rhinoceros rhetoric rhubarb mnemonic"],
+  ["More Greek spellings: ch, ph and y", "", "chaos architect mechanic scheme chemistry cylinder hypothesis analysis physician philosophy phenomenon atmosphere catastrophe apostrophe metaphor"]] },
+  { n: 21, label: "More Latin roots", groups: [
+  ["Latin roots: scrib, vis, aud, tract", "", "manuscript scripture inscribe vision visual revise audience audible auditorium audition subtract distract extract contract"],
+  ["Latin roots: duc, cred, bene, mal", "", "conduct deduct aqueduct credit credible credentials benefit benevolent benefactor malfunction malicious malnutrition"],
+  ["Latin roots: jud, voc, vert, ped, man", "", "judgment justice prejudice vocal vocabulary advocate convert reverse vertical universe pedestal pedestrian manual manufacture"],
+  ["Latin roots: cap, fer, pend, tain, sens", "", "capture captive transfer conference pendulum pending contain obtain maintain sensitive sensation consent"]] },
+  { n: 22, label: "Words from French", groups: [
+  ["French: ch says sh", "", "chef machine brochure parachute chandelier chauffeur mustache chaperone charade chivalry"],
+  ["French: que says k", "", "antique unique technique boutique plaque critique mosque picturesque grotesque opaque physique"],
+  ["French: et says ay", "", "ballet bouquet buffet gourmet crochet beret valet croquet ricochet"],
+  ["French: eau, eur, oir and age", "", "plateau bureau entrepreneur reservoir memoir repertoire garage mirage massage sabotage camouflage espionage"],
+  ["More words from French", "", "silhouette etiquette cassette fatigue intrigue vague league lieutenant rendezvous debris depot debut rapport cuisine"]] },
+  { n: 23, label: "Words that get mixed up", groups: [
+  ["Mixed-up pairs: one sound is different", "", "loose lose quiet quite angel angle later latter dairy diary cloth clothe"],
+  ["Mixed-up pairs: listen to the ending", "", "advice advise device devise moral morale human humane envelop envelope breath personnel"],
+  ["Mixed-up pairs: listen to the middle", "", "adapt adopt college collage recent resent costume custom finally finely prophecy prophesy conscience"]] },
+  { n: 24, label: "Hardest words", groups: [
+  ["ie and ei again", "", "leisure weird siege niece conceit deceive perceive receipt counterfeit forfeit sovereign protein caffeine"],
+  ["Silent letters again", "", "debt doubt subtle solemn condemn plumber mortgage yacht wrestle salmon campaign"],
+  ["Sounds that hide again", "", "desperate miniature parliament twelfth jewelry grateful eighth existence relevant sergeant temperament"],
+  ["The hardest of all", "", "disastrous harass license maneuver millennium occurrence threshold tyranny hygiene jealous hierarchy liaison perseverance acquaintance unnecessary occasionally"]] }];
+  // a Stage 19 word → the word it comes from, where the letters that change can be seen (for the grown-up's page)
+  var SPL78_FROM = { reception: "receive", deception: "deceive", description: "describe", prescription: "prescribe", production: "produce", reduction: "reduce", introduction: "introduce", assumption: "assume", consumption: "consume",
+  persuasion: "persuade", expansion: "expand", extension: "extend", suspension: "suspend", omission: "omit", submission: "submit", transmission: "transmit", commission: "commit",
+  repetition: "repeat", exclamation: "exclaim", proclamation: "proclaim", revelation: "reveal", curiosity: "curious", generosity: "generous", maintenance: "maintain", detention: "detain", retention: "retain", sustenance: "sustain" };
+  // a Stage 19 word with a quiet vowel → a word of its family that lets the vowel be heard
+  var SPL78_KIN = { general: "generality", original: "originality", similar: "similarity", popular: "popularity", familiar: "familiarity", normal: "normality", formal: "formality", mental: "mentality", personal: "personality" };
+  // a Stage 23 word → the word it gets mixed up with (the two never sound the same, so the said word can be told)
+  var SPL78_PAIR = { loose: "lose", lose: "loose", quiet: "quite", quite: "quiet", angel: "angle", angle: "angel", later: "latter", latter: "later", dairy: "diary", diary: "dairy", cloth: "clothe", clothe: "cloth",
+  advice: "advise", advise: "advice", device: "devise", devise: "device", moral: "morale", morale: "moral", human: "humane", humane: "human", envelop: "envelope", envelope: "envelop", breath: "breathe", personnel: "personal",
+  adapt: "adopt", adopt: "adapt", college: "collage", collage: "college", recent: "resent", resent: "recent", costume: "custom", custom: "costume", finally: "finely", finely: "finally", prophecy: "prophesy", prophesy: "prophecy", conscience: "conscious" };
+  // The stages join the path's own list (once, and only after Stages 8–16). A marked word's two parts go where SPELL56 keeps
+  // them, so splParts answers it the same way: read from the marks, never guessed. Every word and answer of Stages 1–16 is as it was.
+  (function () {
+  if (typeof SPL_STAGES === "undefined" || typeof SPL56_SPLIT === "undefined" || !SPL_STAGES.some(function (s) { return s.n === 16; }) || SPL_STAGES.some(function (s) { return s.n >= 17; })) return;
+  SPL78_STAGES.forEach(function (st) {
+  SPL_STAGES.push({ n: st.n, label: st.label, groups: st.groups.map(function (g) {
+  return [g[0], g[1], g[2].split(" ").map(function (t) {
+  var p = t.split("+"), w = p.join("");
+  if (p.length === 2) SPL56_SPLIT[w] = { base: p[0], end: p[1] };
+  return w;
+  }).join(" ")];
+  }) });
+  });
+  })();
+  // SPELLWORDS78_END
+  // what to say to the grown-up about a new group whose spelling just has to be known
+  var SP78_HINT = { "ad blends in: ac, af, ap, as, at": "the double letter: the beginning ad changed its d to match the next letter (ad + count = account)",
+  "com blends in: col, cor, con, com": "the double letter: the beginning com changed its m to match the next letter (com + lapse = collapse)",
+  "ob and sub blend in: oc, of, op, suf, sup": "the double letter: ob or sub changed its b to match the next letter (ob + pose = oppose, sub + ply = supply)",
+  "ex and dis blend in: ef, dif": "the double f: ex or dis changed to match the next letter (dis + fer = differ)",
+  "cial and tial at the end": "the ending: cial and tial both say “shul” (cial mostly after a vowel, tial mostly after a consonant)",
+  "cious, tious and xious at the end": "the ending: cious, tious and xious all say “shus”",
+  "ize, ise and yze at the end": "the ending: most are ize; a few are ise (advertise, supervise) and two are yze (analyze, paralyze)",
+  "cede, ceed and sede at the end": "the ending: most are cede; only three are ceed (proceed, succeed, exceed) and only one is sede (supersede)",
+  "A letter changes before tion": "the letters in front of tion, which change from the word it comes from",
+  "d or t turns to s before ion": "the s: the d or t of the word it comes from turned to s",
+  "The vowel changes in the family": "the vowel that changes from the word it comes from",
+  "A quiet vowel that ity lets you hear": "the quiet vowel in the last beat",
+  "Greek parts: chron, hydr, poly, mono, syn": "the Greek part, spelled the same in every word it is in (chron is time, hydr is water, poly is many, mono is one, syn or sym is together)",
+  "Greek spellings: ps, pn, rh and mn": "the letter that makes no sound: the p in ps and pn, the h in rh, the m in mn",
+  "More Greek spellings: ch, ph and y": "the Greek spelling: ch says k, ph says f, y says i",
+  "Latin roots: scrib, vis, aud, tract": "the root, spelled the same in every word it is in (scrib or script is write, vis is see, aud is hear, tract is pull)",
+  "Latin roots: duc, cred, bene, mal": "the root, spelled the same in every word it is in (duc is lead, cred is believe, bene is good, mal is bad)",
+  "Latin roots: jud, voc, vert, ped, man": "the root, spelled the same in every word it is in (jud or jus is law, voc is voice, vert or vers is turn, ped is foot, man is hand)",
+  "Latin roots: cap, fer, pend, tain, sens": "the root, spelled the same in every word it is in (cap is take, fer is carry, pend is hang, tain is hold, sens is feel)",
+  "French: ch says sh": "the ch, which says sh in a word from French",
+  "French: que says k": "the que at the end, which says k",
+  "French: et says ay": "the et at the end, which says “ay”",
+  "French: eau, eur, oir and age": "the French ending: eau says “oh”, eur says “er”, oir says “war”, age says “ahzh”",
+  "More words from French": "the French spelling: say it once the way it is spelled, then the way it sounds",
+  "Mixed-up pairs: one sound is different": "the one sound that is different from the other word",
+  "Mixed-up pairs: listen to the ending": "the ending, which sounds different from the other word",
+  "Mixed-up pairs: listen to the middle": "the middle, which sounds different from the other word",
+  "ie and ei again": "the ie or the ei", "Silent letters again": "the letter that makes no sound",
+  "Sounds that hide again": "the beat that is hard to hear: say every beat the way it is spelled (par-li-a-ment, tem-per-a-ment)",
+  "The hardest of all": "the double letters and the quiet vowels: say every beat the way it is spelled" };
+  Object.keys(SP78_HINT).forEach(function (k) { SP34_HINT[k] = SP78_HINT[k]; });
+  // Word Play's grown-up lines, taught the new stages (a week with none of the new words comes out exactly as before)
+  (function () {
+  var key0 = sp34KeyList;
+  sp34KeyList = function (w) {
+  return key0(w).map(function (r) {
+  var word = r[0].indexOf("🔍 ") === 0 ? r[0].slice(3).toLowerCase() : ""; if (!word) return r;
+  if (SPL78_FROM[word]) return [r[0], r[1] + " It comes from " + SPL78_FROM[word] + ": look at what changed."];
+  if (SPL78_KIN[word]) return [r[0], r[1] + " A word of its family lets you hear it: " + SPL78_KIN[word] + "."];
+  if (SPL78_PAIR[word]) return [r[0], r[1] + " It gets mixed up with " + SPL78_PAIR[word] + ": say both and listen for the difference."];
+  return r;
+  });
+  };
+  })();
+  // The week's spelling for the 7th–8th notebook, or null → nothing prints.
+  function sp78Week(ctx, band, wn) { return band === "7-8" ? sp34Week(ctx, "3-4", wn) : null; }
+  // NB_SPELL78_END
+
   // NB_VOCABPAGE_START — 📚 the weekly "Word meanings" page: the child's own Vocabulary drill words, used a different way than
   // the drill uses them (Andrew 2026-12-23: "are there pages that are different than the drills that help incorporate into the
   // unit like we did on pre-K kindergarten?" … "make sure they are age skill appropriate, go, and research where needed"; his rule
@@ -22936,6 +23070,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (s34) { sp34Pages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, s34).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(sp34Guide(s34)); }   // NB_SPELL34: Spell it, then Word play, before End of week
     var s56 = (typeof sp56Week === "function") ? sp56Week(ctx, band, wn) : null;   // NB_SPELL56: the Spelling cards being learned or missed (5th–6th), else null → nothing new
     if (s56) { sp34Pages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, s56).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(sp34Guide(s56)); }   // NB_SPELL56: Spell it, then Word play, before End of week
+    var s78 = (typeof sp78Week === "function") ? sp78Week(ctx, band, wn) : null;   // NB_SPELL78: the Spelling cards being learned or missed (7th–8th), else null → nothing new
+    if (s78) { sp34Pages({ name: name, grade: grade, wn: wn, weekDates: weekDates }, s78).forEach(function (p) { parts.push(nbTag(ctx, p.html, "week", p.name)); }); guide.push(sp34Guide(s78)); }   // NB_SPELL78: Spell it, then Word play, before End of week
     var mcoin = mnWeek(ctx, days, dates, weekDates, kid, wn);   // NB_MONEYPATH: the weekly Date in coins page (Coins / Money cards), else null → nothing new
     if (mcoin) { parts.push(nbTag(ctx, mnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, mcoin), "week", "Date in coins")); guide.push(["🪙", "The date in coins — from the 🪙 Money Path drill cards, one right way for each day at the back."]); }   // NB_MONEYPATH
     var msen = msWeek(ctx, kid, wn); if (msen) { parts.push(nbTag(ctx, msLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, msen), "week", "Money sense")); guide.push(MS_LB_GUIDE); }   // NB_MONEYSENSE: after Date in coins, before End of week (Money cards of stages 8–15, else nothing)
@@ -22973,6 +23109,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (hspw) parent.push(hspLbAnswers({ wn: wn, weekDates: weekDates }, hspw));   // NB_HSPATH: one good answer for each
     if (s34) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s34));   // NB_SPELL34: what a right Word play page looks like
     if (s56) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s56));   // NB_SPELL56: what a right Word play page looks like
+    if (s78) parent.push(sp34Answers({ wn: wn, weekDates: weekDates }, s78));   // NB_SPELL78: what a right Word play page looks like
     var css = "  /* NBLIB */\n  .sl-b, .lb-b { --ink:" + SL_INK + "; --muted:" + SL_MUTED + "; }\n" + (num ? SL_LNT_CSS : "") + (young ? LB_CSS_YOUNG + fontFacesCss() + "\n" : "") + (mpl ? MP_CSS : "");   // NBLIB_MP: the engine's own classes
     if (lbrd) css += (young ? "" : fontFacesCss() + "\n") + lbReadCss();   // LIBREAD: the engine's own classes
     var out = { student: lr3AddCss(lnFullHtml(lbEsc(name) + "'s Notebook — Week " + wn, parts.join("\n\n\n")), css),
