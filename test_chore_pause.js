@@ -32,9 +32,11 @@ const fs = require("fs"), path = require("path"), os = require("os"), vm = requi
 const S = require(path.join(__dirname, "test_fixtures", "demo_week_sandbox.js"));
 const HW = require(path.join(__dirname, "test_fixtures", "house_world.js"));
 const CP = require(path.join(__dirname, "test_fixtures", "chore_pause_out.js"));
-const INDEX = process.env.CP_INDEX || path.join(__dirname, "index.html"), SRC = fs.readFileSync(INDEX, "utf8");
-const HJS = fs.readFileSync(process.env.CP_HOUSE || path.join(__dirname, "house.js"), "utf8");
-const B_SRC = CP.out(fs.readFileSync(path.join(__dirname, "index.html"), "utf8")), B_HJS = CP.out(fs.readFileSync(path.join(__dirname, "house.js"), "utf8"));
+// CHORESTART (2026-12-28: a chore can wait for another job, on this pause; and what is built on it) is taken out of every copy here: test_chore_starts.js.
+const NEWER = ["pet_care_out.js", "chore_starts_out.js"].map(f => path.join(__dirname, "test_fixtures", f)).filter(f => fs.existsSync(f)).map(f => require(f).out), older = s => NEWER.reduce((x, f) => f(x), s);
+const SRC = older(fs.readFileSync(process.env.CP_INDEX || path.join(__dirname, "index.html"), "utf8")), INDEX = path.join(os.tmpdir(), "chore_pause_now_" + process.pid + ".html"); fs.writeFileSync(INDEX, SRC);
+const HJS = older(fs.readFileSync(process.env.CP_HOUSE || path.join(__dirname, "house.js"), "utf8"));
+const B_SRC = CP.out(older(fs.readFileSync(path.join(__dirname, "index.html"), "utf8"))), B_HJS = CP.out(older(fs.readFileSync(path.join(__dirname, "house.js"), "utf8")));
 const FX = HW.FX;
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + (typeof x === "string" ? x : JSON.stringify(x)).slice(0, 900) + ")" : "")); } }
@@ -44,7 +46,7 @@ const days = (a, b) => { const o = []; for (let d = a; d <= b; d = add(d, 1)) o.
 const KIDS = ["kid_a", "kid_b", "kid_c", "kid_d"], FROM = "2027-01-11";   // Mon 01-11; wk:1 = Tue, wk:4 = Fri
 const BASE_PATH = path.join(os.tmpdir(), "chore_pause_base_" + process.pid + ".html");
 fs.writeFileSync(BASE_PATH, B_SRC);
-process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); } catch (e) { } });
+process.on("exit", () => { try { fs.unlinkSync(BASE_PATH); fs.unlinkSync(INDEX); } catch (e) { } });
 
 // ── 0. the marks ──
 console.log("0. the marks");

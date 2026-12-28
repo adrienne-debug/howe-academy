@@ -2216,7 +2216,7 @@ function stepWindowOk(st,dn){
 }
 // Short human label for the window, for the kid's chip and Mom's editor.
 function stepWindowLabel(st){
-  const cy=(st&&st.cycW)?("wk "+st.cycW+" of "+(st.cycN||4)):"", dl=(function(){
+  const cy=(st&&st.cycW)?((parseInt(st.cycN,10)||4)>4?"every "+st.cycN+" weeks":"wk "+st.cycW+" of "+(st.cycN||4)):"", dl=(function(){
   if(!st||(!st.from&&!st.to)) return "";
   const md=s=>{ const p=String(s).split("-"); return p.length===3?((+p[1])+"/"+(+p[2])):s; };
   const today=routineDateISO(_todayDay);
@@ -2302,6 +2302,7 @@ function toggleMorningStep(kid,i){
     slState[sk]={done:now,ts:now?nowTs():"",pts:now?_paid:null,bid:now?(_bid||null):null};
     if(now&&typeof _spBy==="function"&&_spBy()) slState[sk].by=_spBy();   // 🔎 SPOTCHECK: Mom's / Dad's tick isn't the kid's own
     rlogAppend(kid,"morning",_st?_st.label:("Step "+(i+1)),now?"on":"off",_paid,(!now&&typeof cuUndoTag==="function")?cuUndoTag():null);   // ↩︎ UNDOLISTS: Mom / Dad undid it
+    if(_st&&typeof csTick==="function") csTick(_st._hh,now);   // CHORESTART
     try{ if(_st&&_st.line&&typeof laundryKidHook==="function") laundryKidHook(kid,_st,sk,now); }catch(e){} }   // 🧺 LINE_CHORES: only the line's own Morning row
   // Derive the Morning slot from the steps so every existing consumer (grid, alert, gate) stays correct.
   const allDone=morningComplete(kid,day), _prevSlot=slState[wk+"_"+day+"_"+kid+"_morning"];
@@ -3014,6 +3015,7 @@ function toggleRtStep(slot,kid,i){
     slState[sk]={done:now,ts:now?nowTs():"",pts:now?_paid:null,bid:now?(_bid||null):null};
     if(now&&typeof _spBy==="function"&&_spBy()) slState[sk].by=_spBy();   // 🔎 SPOTCHECK: Mom's / Dad's tick isn't the kid's own
     rlogAppend(kid,slot,_st?_st.label:("Step "+(i+1)),now?"on":"off",_p,(!now&&typeof cuUndoTag==="function")?cuUndoTag():null);   // ↩︎ UNDOLISTS: the line says Mom / Dad undid it
+    if(_st&&typeof csTick==="function") csTick(_st._hh,now);   // CHORESTART: what waits for this one starts tomorrow
     try{ if(typeof laundryKidHook==="function") laundryKidHook(kid,_st,sk,now); }catch(e){}   // 🧺 KIDLAUNDRY
     try{ if(typeof amSourceSync==="function") amSourceSync(slot,kid,day,i,now); }catch(e){}   // 🌅 SENDAM: a row that was sent to the morning list closes (or re-opens) there too
   }
@@ -7630,7 +7632,7 @@ function kkLaneSet(slot){ kkLanePick={who:kkWho,slot:slot,at:Date.now()}; if(typ
 function kkLanePickRow(who,row){ const sl=Object.keys(KKPAR_ROW).filter(function(s){ return KKPAR_ROW[s]===row; })[0]; if(sl!==undefined) kkLanePick={who:who,slot:sl,at:Date.now()}; }
 function kkLaneHTML(who){
   const lane=kkLane(who), iso=_todayStr(), dn=mdTodayName(), all=lane.all()||{};
-  const due=Object.keys(all).filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); }).sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
+  const due=Object.keys(all).filter(function(id){ return (typeof csDue==="function"?csDue(all[id],dn):cadDueOn((all[id]||{}).cad||"daily",dn)); }).sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
   const nm=(who==="dad")?"Dad":"Mom";
   let h='<div class="kkl" style="--kkl-col:'+lane.color+';--kkl-emo:\'';
   const head=function(sum,pct){ return '<div class="kkl-head"><span class="kkl-name">'+nm+'</span><span class="kkl-sum">'+sum+'</span></div><div class="kkl-bar"><i style="width:'+pct+'%"></i></div>'; };
@@ -7916,7 +7918,7 @@ function kkParDay(who){
   try{
     const lane=kkLane(who), all=lane.all()||{}, iso=_todayStr(), dn=mdTodayName();
     Object.keys(all).forEach(function(id){
-      if(!cadDueOn((all[id]||{}).cad,dn)) return;
+      if(!(typeof csDue==="function"?csDue(all[id],dn):cadDueOn((all[id]||{}).cad||"daily",dn))) return;   // CHORESTART
       const row=KKPAR_ROW[mcSlotOf(all[id])], b=out.by[row]||(out.by[row]={due:0,done:0});
       b.due++; out.due++; if(lane.doneOn(iso,id)){ b.done++; out.done++; }
     });
@@ -8049,7 +8051,7 @@ function renderKioskPerson(){
   if(typeof kkLaneHTML==="function"){ let p=""; try{ p=kkLaneHTML(kkWho); }catch(e){ p=""; } if(p){ el.innerHTML=p; return; } }   // KKLANE (his word 2026-12-10): Mom's and Dad's page in the kids' look; the plain page below is what it falls back to
   const iso=_todayStr(), dn=mdTodayName(), all=lane.all();
   const due=Object.keys(all)
-    .filter(function(id){ return cadDueOn((all[id]||{}).cad,dn); })
+    .filter(function(id){ return (typeof csDue==="function"?csDue(all[id],dn):cadDueOn((all[id]||{}).cad||"daily",dn)); })   // CHORESTART
     .sort(function(a,b){ return ((all[a]||{}).ts||0)-((all[b]||{}).ts||0); });
   const doneN=due.filter(function(id){ return lane.doneOn(iso,id); }).length;
   let h='<div style="padding:14px 14px 4px"><div style="font-size:18px;font-weight:800;color:'+lane.color+'">'+lane.title+'</div>'+
@@ -16835,7 +16837,7 @@ function dcToggle(id){
 function ddDueToday(today){
   const list=dcAll();
   return Object.keys(list)
-    .filter(function(id){ const c=list[id]; return c&&cadDueOn(c.cad||"daily",today); })
+    .filter(function(id){ const c=list[id]; return c&&(typeof csDue==="function"?csDue(c,today):cadDueOn((c||{}).cad||"daily",today)); })   // CHORESTART
     .sort(function(a,b){ return (list[a].ts||0)-(list[b].ts||0); });
 }
 let ddManage=false;   // 👨 DADMYDAY: ✎ Edit on his My day opens his full list (time of day · days · ✕)
@@ -16857,7 +16859,7 @@ function ddPopHTML(iso,dn){
     const meta=MC_SLOTS[sl];
     h+='<div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin:8px 0 4px">'+(meta?(meta.ic+' '+meta.nm.toUpperCase()):'ONGOING')+'</div>';
     gids.forEach(function(id){
-      const c=all[id]||{}, isDue=cadDueOn(c.cad,dn), dOn=dcDoneOn(iso,id);
+      const c=all[id]||{}, isDue=(typeof csDue==="function"?csDue(c,dn):cadDueOn((c||{}).cad||"daily",dn)), dOn=dcDoneOn(iso,id);
       h+='<div style="display:flex;align-items:center;gap:9px;padding:9px 10px;margin-bottom:5px;border:1.5px solid '+(dOn?'#86efac':'var(--border)')+';border-radius:10px;background:'+(dOn?'#f0fdf4':'var(--card)')+(isDue?'':';opacity:.5')+'">'
         +(isDue?'<div onclick="dcToggle(\''+id+'\')" style="width:23px;height:23px;flex:0 0 auto;border-radius:7px;cursor:pointer;border:2px solid '+(dOn?'#15803d':'var(--border)')+';background:'+(dOn?'#15803d':'transparent')+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800">'+(dOn?'✓':'')+'</div>'
               :'<div style="width:23px;flex:0 0 auto;text-align:center;font-size:12px;color:var(--muted)">—</div>')
@@ -17089,7 +17091,7 @@ function mcDueIn(slot,today){
 function mcDueToday(today){
   const list=mcAll();
   return Object.keys(list)
-    .filter(function(id){ const c=list[id]; return c&&cadDueOn(c.cad||"daily",today); })
+    .filter(function(id){ const c=list[id]; return c&&(typeof csDue==="function"?csDue(c,today):cadDueOn((c||{}).cad||"daily",today)); })   // CHORESTART
     .sort(function(a,b){ return (list[a].ts||0)-(list[b].ts||0); });
 }
 function mcToggleManage(){ mcManage=!mcManage; const el=document.getElementById('content'); if(el) renderMomsPlan(el); }
@@ -17450,7 +17452,7 @@ function hhTodayHTML(){
       if(rows) inner+='<div style="padding:6px 0 2px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#6b6560">'+esc((typeof SL_SLBL!=="undefined"&&SL_SLBL[slot])||slot)+'</div>'+rows; });
     h+=card(hhWhoName(kid),(typeof KID_COLOR!=="undefined"&&KID_COLOR[kid])||"#2B7A78",inner); });
   [["mom","#6B4C93"],["dad","#2C5F8A"]].forEach(function(p){ const who=p[0]; let inner=''; const list=(who==="mom")?((typeof mcAll==="function")?mcAll():{}):((typeof dcAll==="function")?dcAll():{}); const doneOn=(who==="mom")?(typeof mcDoneOn==="function"?mcDoneOn:null):(typeof dcDoneOn==="function"?dcDoneOn:null);
-    Object.keys(list).forEach(function(id){ const c=list[id]; if(!c||!cadDueOn(c.cad||"daily",dn)) return; inner+=line(doneOn?doneOn(iso,id):false,'',c.label,c.slot?_hhChip(esc(c.slot),'#f3f4f6','#475569'):''); });
+    Object.keys(list).forEach(function(id){ const c=list[id]; if(!c||!(typeof csDue==="function"?csDue(c,dn):cadDueOn((c||{}).cad||"daily",dn))) return; inner+=line(doneOn?doneOn(iso,id):false,'',c.label,c.slot?_hhChip(esc(c.slot),'#f3f4f6','#475569'):''); });
     h+=card(hhWhoName(who),p[1],inner); });
   const gb=(typeof gbRows==="function")?gbRows():(typeof gbList==="function")?gbList():[]; h+=card('Up for Grabs','#A0622D',gb.length?'<div style="font-size:12px;color:var(--muted);padding:6px 0">'+gb.length+' in the pool, whoever claims one earns it.</div>':'');
   return h;
@@ -18012,6 +18014,7 @@ function hhAddSave(){
   const g=function(id,k){ const e=(typeof document!=="undefined"&&document.getElementById)?document.getElementById(id):null; return (e&&e.value!==undefined)?String(e.value||""):String(hhAdd[k]||""); };
   const label=g("hh-add-label","label").trim().slice(0,80), emoji=g("hh-add-emoji","emoji").trim().slice(0,4), who=hhAdd.who, kid=hhIsKid(who);
   if(!label){ if(typeof mwToast==="function") try{ mwToast("Give it a name first"); }catch(e){} return null; }
+  if((hhAdd.kind||"chore")==="chore"&&typeof csMissing==="function"&&csMissing()){ if(typeof mwToast==="function") try{ mwToast(csMissing()); }catch(e){} return null; }   // CHORESTART
   if(HH_WHO.indexOf(who)<0||who==="grab") return null;
   const kind=(hhAdd.kind==="once"||hhAdd.kind==="project")?hhAdd.kind:"chore";   // HH_PROJECTS
   const cad=kind==="once"?"once":kind==="project"?"asneeded":((HH_ADD_CADS.some(function(c){ return c[0]===hhAdd.cad; })||/^wk:[0-6](,[0-6])*$/.test(hhAdd.cad||""))?hhAdd.cad:"daily");   // 📅 CAD_CHIPS: several days
@@ -18029,6 +18032,7 @@ function hhAddSave(){
   /*HTD*/if(kind==="once"&&hhAdd.hfor&&typeof hpgPeople==="function"&&hpgPeople().indexOf(hhAdd.hfor)>=0) job.hfor=hhAdd.hfor;   // HEALTHTODO: a health to-do is filed to its person (health.js httSave)/*HTD_*/
   /*ANIM*/if(hhAdd.animal&&typeof anTagOk==="function"&&anTagOk(hhAdd.animal)) job.animal=String(hhAdd.animal);   // 🐾 ANIMALSDOOR: a to-do from an animal's page is filed to it/*ANIM_*/
   const others=Object.keys(hhAdd.can||{}).filter(function(w){ return hhAdd.can[w]&&w!==who&&HH_WHO.indexOf(w)>=0&&w!=="grab"; }); if(others.length) job.can=[who].concat(others);   // HH_SETTINGS_METER
+  if(typeof csAddTo==="function") csAddTo(job);   // CHORESTART: the day it starts, or the job it waits for
   householdData.jobs=householdData.jobs||{}; householdData.jobs[id]=job; householdOnValue(householdData);
   if(_hhWrite()) db.ref("household/jobs/"+id).set(job);                                         // one targeted write
   const onNow=(typeof hhTakeoverOn!=="function"||!hhTakeoverOn())||!(area==="cleaning"||area==="pickup")||level<=hhLevelCurFor(who);
@@ -18142,7 +18146,7 @@ function hhCleanRows(who,iso,dn){
       if(due&&dn===today&&typeof rtDailyPay==="function"){ const f=rtDailyPay(slot,who,idx,st); if(f!==row.pts) row.fall=f; }   // CHOREDAILY: a daily after 2+ missed days
       out.push(row);
     } else { const key=(j.src&&j.src.id)||id; const list=(who==="dad")?((typeof dcAll==="function")?dcAll():{}):((typeof mcAll==="function")?mcAll():{}); if(!list[key]/*GSKIP*/||list[key].sk/*GSKIP_*/) return;
-      if(!cadDueOn(j.cad||"daily",dn)) return; const doneOn=(who==="dad")?(typeof dcDoneOn==="function"?dcDoneOn:null):(typeof mcDoneOn==="function"?mcDoneOn:null);
+      if(!cadDueOn(j.cad||"daily",dn)||!(typeof csDue==="function"?csDue(list[key],dn):cadDueOn((list[key]||{}).cad||"daily",dn))) return; const doneOn=(who==="dad")?(typeof dcDoneOn==="function"?dcDoneOn:null):(typeof mcDoneOn==="function"?mcDoneOn:null);
       out.push({id:id,job:j,label:j.label,emoji:j.emoji||"",pts:0,mins:hhMinutesOf(j),done:doneOn?doneOn(iso,key):false,late:false,on:(who==="dad"?"dcToggle('":"mcToggle('")+key+"')"}); }
   });
   const order=hhRoomList().map(function(r){ return r[0]; });
@@ -18706,7 +18710,7 @@ function hhCanOf(j){ const owner=j&&j.who; let c=Array.isArray(j&&j.can)?j.can.s
 function hhCanToggle(id,who){ const j=hhJobs()[id]; if(!j||who===j.who) return; let c=hhCanOf(j); if(c.indexOf(who)>=0) c=c.filter(function(w){ return w!==who; }); else c.push(who); hhSet(id,"can",c); }
 function hhCanLabel(j){ const c=hhCanOf(j); return c.length>1?'👥 '+c.map(hhWhoName).join(", "):'👥 '+hhWhoName(j.who)+' only'; }
 // ── The need meter ──
-function hhInterval(j){ const cad=hhPlanCad(j); if(j&&j.cycW) return 28; if(!cad||cad==="daily") return 1; if(cad==="asneeded"||cad==="none") return null; if(cad==="sat"||cad==="sun") return 7; if(cad==="2w") return 14;
+function hhInterval(j){ const cad=hhPlanCad(j); if(j&&j.cycW) return 7*Math.max(1,parseInt(j.cycN,10)||4); if(!cad||cad==="daily") return 1; if(cad==="asneeded"||cad==="none") return null; if(cad==="sat"||cad==="sun") return 7; if(cad==="2w") return 14;
   if(/^\d+d$/.test(cad)) return Math.max(1,parseInt(cad,10)); if(/^wk:/.test(cad)){ const n=cad.slice(3).split(",").filter(function(x){ return x!==""; }).length||1; return Math.round(7/n); } return 7; }
 function hhNeed(j){
   const iv=hhInterval(j); if(!iv) return null; const st=hhStats(j); const today=_hhDayNum(_hhIsoLocal(Date.now()));
@@ -19390,6 +19394,7 @@ function hdEnsure(){
   if(typeof tripDay==="function"&&(tripDay(t)||{}).mode==="away") return;   // TRIPMODE
   if(typeof brkPaused==="function"&&brkPaused(t)) return;   // ⏸ BREAKSTAND: a chores-paused day, as a trip's away day
   if(typeof holShortOn==="function"&&holShortOn(t)) return;   // HOLHOME: a short-list day has no house plan (a house chore shows only when it is on the list)
+  if(typeof csRun==="function") csRun();   // CHORESTART: a chore whose day has come is on the table before the day is laid
   if(hdOk(houseDayData[t])){ if(typeof momHere==="function"&&momHere()) hdSweepOff(t); return; }
   if(_hdBusy[t]&&Date.now()-_hdBusy[t]<AUTOBUILD_CLAIM_MS) return; _hdBusy[t]=Date.now();
   try{ db.ref("houseDay/"+t+"/built").transaction(function(cur){ return hdClaimTx(cur,HA_DEV_ID,Date.now()); },function(err,committed){
@@ -19469,7 +19474,7 @@ function hdAttach(){
   if(typeof db==="undefined"||!db||_hdDb===db||!hdOn()) return; _hdDb=db; const cut=hdAdd(_todayStr(),-14);
   try{ db.ref("houseDay").orderByKey().startAt(cut).on("value",function(s){ houseDayData=s.val()||{}; _hdHeard=true; _hdM={}; try{ hhMaterialize(); }catch(e){} hdEnsure();/*HLWAIT*/ if(typeof hlNudge==="function") hlNudge();/*HLWAIT_*/ if(typeof renderAllSoon==="function") renderAllSoon(); },function(err){ hdRefused(_todayStr(),err); }); }catch(e){ hdRefused(_todayStr(),e); }
 }
-function hdTick(){ if(!hdOn()) return; hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
+function hdTick(){ if(!hdOn()){ if(typeof csRun==="function"&&typeof hhTakeoverOn==="function"&&hhTakeoverOn()) csRun(); return; } hdAttach(); const t=_todayStr(); if(t!==_hdDay){ _hdDay=t; _hdM={}; try{ hhMaterialize(); }catch(e){} } hdEnsure(); }
 try{ if(typeof setInterval==="function") setInterval(function(){ try{ hdTick(); }catch(e){} },60000); }catch(e){}
 // ── the kids' lists ──
 function hdStep(id,p,iso){ const j=hhJobs()[id]||{}, o=hhStepOf(j,id); ["from","to","cycW","cycN","cycStart","rot","since","free"].forEach(function(k){ delete o[k]; });
@@ -19549,12 +19554,12 @@ function hdToggle(slot,kid,i,st){
 function hdStamp(id,iso,who,upd){ const j=hhJobs()[id]; if(!j) return; const J="household/jobs/"+id+"/";
   if(!j.lastDone||j.lastDone<=iso){ j.lastDone=iso; j.lastBy=who; upd[J+"lastDone"]=iso; upd[J+"lastBy"]=who; }
   j.doneN=(j.doneN||0)+1; upd[J+"doneN"]=j.doneN; j.kidRun=hhIsKid(who)?(j.kidRun||0)+1:0; upd[J+"kidRun"]=j.kidRun;
-  if(j.deepEvery&&!hhIsKid(who)){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC*/ else if(!hhIsKid(who)&&typeof hhGuCfg==="function"&&hhGuCfg()){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC_*/ }   // 🔁 HOUSETURNS: which grown-up did the last grown-up turn (so Mom and Dad alternate)
+  if(j.deepEvery&&!hhIsKid(who)){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC*/ else if(!hhIsKid(who)&&typeof hhGuCfg==="function"&&hhGuCfg()){ j.deepBy=who; upd[J+"deepBy"]=who; }/*GUC_*/ if(typeof csTick==="function") csTick(id,true,iso,upd); }   // 🔁 HOUSETURNS: which grown-up did the last grown-up turn (so Mom and Dad alternate) · CHORESTART
 function hdPrev(j){ const p={lastDone:j.lastDone||null,lastBy:j.lastBy||null,doneN:j.doneN||0,kidRun:j.kidRun||0}; if(j.deepEvery/*GUC*/||(typeof hhGuCfg==="function"&&!!hhGuCfg())/*GUC_*/) p.deepBy=j.deepBy||""; return p; }
 function hdUnstamp(id,iso,d0,upd){ const j=hhJobs()[id], pv=(d0&&d0.prev)||{}; if(!j) return; const J="household/jobs/"+id+"/";
   if(j.lastDone===iso){ if(pv.lastDone){ j.lastDone=pv.lastDone; j.lastBy=pv.lastBy||null; } else { delete j.lastDone; delete j.lastBy; } upd[J+"lastDone"]=pv.lastDone||null; upd[J+"lastBy"]=pv.lastDone?(pv.lastBy||null):null; }
   j.doneN=pv.doneN||0; j.kidRun=pv.kidRun||0; upd[J+"doneN"]=j.doneN||null; upd[J+"kidRun"]=j.kidRun||null;
-  if(typeof pv.deepBy==="string"){ if(pv.deepBy) j.deepBy=pv.deepBy; else delete j.deepBy; upd[J+"deepBy"]=pv.deepBy||null; } }
+  if(typeof pv.deepBy==="string"){ if(pv.deepBy) j.deepBy=pv.deepBy; else delete j.deepBy; upd[J+"deepBy"]=pv.deepBy||null; } if(typeof csTick==="function") csTick(id,false,iso,upd); }
 // The owner's own (hidden) old row reads done too, with 0 ⭐ and hd:<iso> — so switching OFF never shows it open to be paid again.
 function hdOwnerMark(id,iso,on,by){ const k=hdOwnerKey(id,iso); if(!k) return; const cur=slState[k];
   if(on){ if(!(cur&&cur.done)) slState[k]={done:true,ts:nowTs(),pts:0,bid:null,by:by,hd:iso}; } else if(cur&&cur.hd) slState[k]={done:false,ts:"",pts:null,bid:null}; }
@@ -19580,7 +19585,8 @@ function hdDerivePerson(who,out,jobs){ try{
   return o; }catch(e){ return out; } }
 // Mom's / Dad's own tick on a plan row (mcToggle / dcToggle, after their stamp): the plan's record, last-done and the counters; the
 // kid owner's old row is marked too. No stars (grown-ups are not paid).
-function hdParentTick(who,key,on){ try{ const t=_todayStr(), r=hdLive(t); if(!r) return; const J=hhJobs(), id=Object.keys(r.plan||{}).find(function(x){ return r.plan[x].who===who&&J[x]&&((J[x].src&&J[x].src.id)||x)===key; }); if(!id) return;
+function hdParentTick(who,key,on){ if(typeof csParentTick==="function") csParentTick(who,key,on);   // CHORESTART
+  try{ const t=_todayStr(), r=hdLive(t); if(!r) return; const J=hhJobs(), id=Object.keys(r.plan||{}).find(function(x){ return r.plan[x].who===who&&J[x]&&((J[x].src&&J[x].src.id)||x)===key; }); if(!id) return;
   const upd={}, P="houseDay/"+t+"/done/"+id, d0=r.done&&r.done[id]; r.done=Object.assign({},r.done); const j=J[id];
   if(on&&!d0){ const rec={who:who,ts:nowTs(),at:Date.now(),pts:0,bid:null,prev:hdPrev(j)}; r.done[id]=rec; upd[P]=rec; hdStamp(id,t,who,upd); hdOwnerMark(id,t,true,who); }
   else if(!on&&d0){ delete r.done[id]; upd[P]=null; hdUnstamp(id,t,d0,upd); hdOwnerMark(id,t,false,who); } else return;
@@ -19787,6 +19793,54 @@ function cgInPlace(r,J,raw,out,kid,iso){ const idx={}; if(!r||!r.built||!r.built
 function cgPersonRow(o,k,id,jobs,r,who,t){ if(!id||!cgDayRow(jobs[id],r)) return false; const p=r.plan&&r.plan[id]; if(!(p&&p.own&&p.who===who)) return true;
   const j=jobs[id], c={label:j.label||"",cad:"wk:"+_hhDow(t),ts:(j.srcTs!==undefined?j.srcTs:(j.ts||0)),hd:id}; if(MC_SLOTS[j.slot]) c.slot=j.slot; o[k]=c; if(typeof hhNdTag==="function") hhNdTag(c,id); return true; }
 // CAREGRID_END
+// CHORESTART_START — any chore can start on a day you pick, or the day after another job is done; Mom's and Dad's rows keep their own start,
+// end and "one week in N" (Adrienne 2026-12-28, after the brushing was set to begin with the haircut: "I wouldn't start the brushing until
+// after the haircut though"; "is it a way to have an initial start for routines and chores and all that, so that way you can have the
+// initial start delay? Or is that something that we need to add into the app?"). Until now ＋ Add a chore had no start at all (the chore's
+// own card had a date, after saving), "Every 6 weeks" began on a day the app picked, and a start date on a chore of Mom's or Dad's did nothing.
+//  • ＋ Add a chore ▸ When ▸ Starts: Today · Pick a day · After another job (house.js CHORESTART_UI). Picked day D: from = D. An every-N chore
+//    has its FIRST turn on D: with the plan on, resumeOn = D and resumeLast = D − N, the clock CHOREPAUSE already gives the engine, so the
+//    next turns count from the last time it was done, as before; with the plan off, "every 2 / 4 / 6 weeks" is kept as that weekday, one week
+//    in 2 / 4 / 6 (cycW / cycN / cycStart), because the lists alone count N days from the calendar and would miss D.
+//  • After another job: the row is saved waiting — CHOREPAUSE's own hold (hold, pausedAt, pausedBy), so every list, the plan and the
+//    missed-chore rules already leave it out — with startAfter = <the job's id>. The tick of that job, on any list, writes startOn = the day
+//    after (one path; an un-tick the same day clears it). When startOn comes, the first device open starts the chore: hold and the marks
+//    go, from = that day (csRun: before the day's plan is made, and once a minute). The job slips → this waits with it. A job marked done
+//    another way (✓ Done…, 📝 To do's ✓, a cleaning day) is caught by its lastDone / done date.
+//  • Mom's and Dad's lists: csDue = the row's cadence AND its own from / to / week in N, read from the table (a plan row is today's by itself).
+// Writes: only household/jobs/<id>/…, through _hhWrite() (?dryrun=1 writes nothing). A chore with none of this reads exactly as before.
+function csIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||"")); }
+function csAddDays(iso,n){ return HouseEng.isoOf(HouseEng.dnum(iso)+n); }
+function csEvery(cad){ return /^\d+d$/.test(cad||"")?Math.max(1,parseInt(cad,10)):cad==="2w"?14:0; }
+// Is Mom's or Dad's list row c on for day dn?
+function csDue(c,dn){ if(!cadDueOn((c&&c.cad)||"daily",dn)) return false; if(!c||c.hd||c.sk||!c._hh) return true;
+  const j=hhJobs()[c._hh]; return !j||!(j.from||j.to||j.cycW)||stepWindowOk({from:j.from,to:j.to,cycW:j.cycW,cycN:j.cycN,cycStart:j.cycStart},dn); }
+// The fields that make D the first day of row j ({field: value}, null = take it off). keepCad: never turn "every N" into weekdays.
+function csFirst(j,D,keepCad){ const o={from:D}, N=csEvery(j&&j.cad); if(N<2) return o;
+  if(!keepCad&&N%7===0&&!hdOn()){ const d=_hhDow(D); return {from:D,cad:"wk:"+d,cycW:1,cycN:N/7,cycStart:csAddDays(D,-d),resumeOn:null,resumeLast:null}; }
+  o.resumeOn=D; o.resumeLast=csAddDays(D,-N); return o; }
+function csPut(j,o){ Object.keys(o).forEach(function(k){ if(o[k]===null) delete j[k]; else j[k]=o[k]; }); return j; }
+function csWaits(j){ return !!j&&!!j.startAfter&&typeof chpIs==="function"&&chpIs(j); }
+// ＋ Add's draft (hhAdd.start: undefined = a door without the choice · "today" · "day" + startDay · "after" + startAfter). "" = fine, else what is missing.
+function csMissing(){ const s=hhAdd.start; if(s==="day"&&!csIso(hhAdd.startDay)) return "Pick the day it starts"; if(s==="after"&&!hhJobs()[hhAdd.startAfter]) return "Pick the job it waits for"; return ""; }
+function csAddTo(job){ const s=hhAdd.start; if(!s||job.cad==="once"||job.layer==="project") return job; const t=_hhIsoLocal(Date.now()), nd=(typeof hcAddN!=="undefined"&&typeof hcAddNOn==="function"&&hcAddNOn())?hcAddN:0;
+  if(s==="after"){ job.hold=true; job.pausedAt=t; job.pausedBy="mom"; job.startAfter=String(hhAdd.startAfter); return job; }
+  const D=(s==="day"&&csIso(hhAdd.startDay)&&hhAdd.startDay>t)?hhAdd.startDay:t; if(job.cad==="asneeded"||(D===t&&!csEvery(nd?nd+"d":job.cad))) return D>t?csPut(job,{from:D}):job;
+  return csPut(job,csFirst(nd?{cad:nd+"d"}:job,D,!!nd)); }
+// A job was ticked (on) or un-ticked: what waits for it starts the day after. upd = the tick's own update, else one of its own.
+function csTick(id,on,iso,upd){ try{ if(!id) return; const J=hhJobs(), t=_todayStr(), D=csAddDays(csIso(iso)?iso:t,1), own={};
+  Object.keys(J).forEach(function(w){ const j=J[w]; if(!csWaits(j)||j.startAfter!==id) return; if(on){ if(j.startOn===D) return; j.startOn=D; } else { if(!j.startOn||j.startOn<=t) return; delete j.startOn; }
+    (upd||own)["household/jobs/"+w+"/startOn"]=on?D:null; });
+  if(!upd&&Object.keys(own).length&&_hhWrite()) db.ref().update(own); }catch(e){} }
+function csParentTick(who,key,on){ try{ const J=hhJobs(), id=Object.keys(J).find(function(x){ return J[x].who===who&&((J[x].src&&J[x].src.id)||x)===key; }), r=hdLive(_todayStr()); if(id&&!(r&&r.plan&&r.plan[id])) csTick(id,on); }catch(e){} }
+// The day the job it waits for was done, when the tick itself did not say so ("" = not yet).
+function csSeen(j){ const x=hhJobs()[j.startAfter]; if(!x) return ""; const d=[x.lastDone,x.status==="retired"?x.done:""].filter(function(s){ return csIso(s)&&s>=j.pausedAt; }).sort(); return d.length?d[d.length-1]:""; }
+function csRun(){ try{ if(!_hhWrite()) return 0; const J=hhJobs(), t=_todayStr(), upd={}; let n=0;
+  Object.keys(J).forEach(function(w){ const j=J[w]; if(!csWaits(j)) return; const P="household/jobs/"+w+"/"; let on=csIso(j.startOn)?j.startOn:""; if(!on){ const s=csSeen(j); if(!s) return; on=csAddDays(s,1); }
+    if(on>t){ if(j.startOn!==on){ j.startOn=on; upd[P+"startOn"]=on; } return; }
+    const o=Object.assign({hold:null,pausedAt:null,pausedBy:null,startAfter:null,startOn:null},csFirst(j,t)); csPut(j,o); Object.keys(o).forEach(function(k){ upd[P+k]=o[k]; }); n++; });
+  if(Object.keys(upd).length){ householdOnValue(householdData); db.ref().update(upd); if(n&&typeof renderAllSoon==="function") renderAllSoon(); } return n; }catch(e){ return 0; } }
+// CHORESTART_END
 // HOUSEOVER_START — 🙌 ×2 a house chore the day's plan could give to nobody goes to THAT DAY's Up for Grabs at double stars, only
 // for the kids who can do it; not grabbed → first in line tomorrow (Household by room, step 6b of DESIGN_household_rooms_2026-11-15
 // §1 rule 5, §4.3 step 4, §4.4, §4.7, §5; her "Yes, start 6b" 2026-11-18). Only with the plan ON and today's plan stored (hdLive): off,
@@ -20008,7 +20062,7 @@ function ktTodayRows(){ const J=hhJobs(), iso=_hhIsoLocal(Date.now()), dn=(typeo
       else if(!kitchenRow) return;
       const due=(typeof stepWindowOk!=="function"||stepWindowOk(st,dn))&&cadDueOn(st.cad||"daily",dn), late=(typeof rtLateDays==="function")?(rtLateDays(slot,who,idx)>0):false; if(!due&&!late) return;
       out.push({id:id,job:j,who:who,slot:slot,label:st.label||j.label,emoji:st.emoji||j.emoji||"",done:(slot==="morning"&&typeof mStepDoneOn==="function")?mStepDoneOn(who,dn,idx):(typeof rtDoneOn==="function"?rtDoneOn(slot,who,dn,idx):false),late:late&&!due,on:"mdKidTick('"+slot+"','"+who+"','"+dn+"',"+idx+")"}); }
-    else { if(!kitchenRow) return; const key=(j.src&&j.src.id)||id, list=(who==="dad")?((typeof dcAll==="function")?dcAll():{}):((typeof mcAll==="function")?mcAll():{}); if(!list[key]/*GSKIP*/||list[key].sk/*GSKIP_*/) return; if(!cadDueOn(j.cad||"daily",dn)) return;
+    else { if(!kitchenRow) return; const key=(j.src&&j.src.id)||id, list=(who==="dad")?((typeof dcAll==="function")?dcAll():{}):((typeof mcAll==="function")?mcAll():{}); if(!list[key]/*GSKIP*/||list[key].sk/*GSKIP_*/) return; if(!cadDueOn(j.cad||"daily",dn)||!(typeof csDue==="function"?csDue(list[key],dn):cadDueOn((list[key]||{}).cad||"daily",dn))) return;
       const doneOn=(who==="dad")?(typeof dcDoneOn==="function"?dcDoneOn:null):(typeof mcDoneOn==="function"?mcDoneOn:null);
       out.push({id:id,job:j,who:who,slot:j.slot||"",label:j.label,emoji:j.emoji||"",done:doneOn?doneOn(iso,key):false,late:false,on:(who==="dad"?"dcToggle('":"mcToggle('")+key+"')"}); } });
   const SO={morning:0,afternoon:1,chores:1,evening:2,night:2,"":3}; out.sort(function(a,b){ return (SO[a.slot]-SO[b.slot])||((a.job.order||0)-(b.job.order||0)); }); return out; }
