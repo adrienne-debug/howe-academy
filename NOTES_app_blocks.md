@@ -2852,6 +2852,31 @@ add those to the units and make sure all is hooked up to the lower subjects that
 - Tests: `test_geo_vol.js`; fixture `test_fixtures/geo_vol_out.js` (called first by `measure_up_out.js` and `shapes_ang_out.js`;
   the older Shapes and Measure tests take it out at load).
 
+## CHANCEDATA
+
+🎲 Chance and data: the Measure and Graphs Path grows up to 7th–8th grade, with the two lower stages it leans on (Adrienne
+2026-12-28, the 7th–8th readiness list, piece 4: the same steps as 3rd–4th and 5th–6th, lower-level gaps included; her rule
+2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill).
+
+- index.html **CHANCEDATA** (right under GEOVOL_END, inside STARTER_UNITS). It edits no other line: it wraps the registry row
+  (`STARTER_UNITS.measure_path`), `meaPic` and `meaVis`. Nothing in it writes.
+- **Measure and Graphs Path**, starterVer 4 (`CHD_STAGES`), 182 cards, all in the path's own `Graphs` deck (the drill already
+  draws that deck's pictures and flips its cards; a new deck would have meant editing two shared drill lines):
+  22 Chance words (3rd–5th catch-up: impossible … certain, chance as a fraction on spinners and marble bags) · 23 Quartiles and
+  box plots (6th catch-up: quartiles, interquartile range, reading a box plot, mean absolute deviation) · 24 Probability (7th) ·
+  25 Two things at once (7th: counting outcomes, two coins, coin and number cube, two number cubes) · 26 Sampling (7th) ·
+  27 Comparing two groups (7th: two dot plots, two box plots) · 28 Scatter plots (8th: association, outlier, line of best fit) ·
+  29 Two-way tables (8th: cells, totals, percent of a row).
+- Every back with a number is worked out from the card's own numbers or picture (`chdFr`, `chdFive`, `chdMad`, and the
+  generators inside `CHD_STAGES`). Quartiles leave the median out of both halves when the count is odd.
+- A card name is a database key: no "." and no "/". A fraction is "1 out of 4" on the front and `1/4` only on a back.
+- Pictures (`CHDDRAW`, the same text in notebooks.js): `chdSpin`, `chdBag`, `chdBoxes`, `chdDots2`, `chdScat`, `chdTable`. Each
+  colour carries its first letter, so it reads in black and white. The drill draws a two-way table without its totals.
+- A family's copy gets the stages by Mom's tap on ＋ Add the new stages (3 → 4); no child's list or stage is written.
+- Not built here (the "Get 7th–8th grade notebooks ready" thread owns them): one-tap grade start and weekly feed. Suggested
+  starts: 7th = Stage 24, 8th = Stage 28; a child who has not met chance words or box plots starts at 22 or 23.
+- Tests: `test_chance_data.js`; fixture `test_fixtures/chance_data_out.js` (called first by `geo_vol_out.js`).
+
 ## FRACPATH
 
 (New block, 2026-12-24.) Andrew 2026-12-24, on the 3rd–4th grade build list ("send out tons of sessions and get all the things

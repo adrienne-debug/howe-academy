@@ -13496,6 +13496,335 @@
     lanLbGuide = function (w) { var g = guide0(w); return ffLanFill(w) ? [g[0], g[1] + " The ✍️ Now you and 📝 Put it to work boxes are your child’s own writing with what these cards teach: any correct sentence counts."] : g; };
   })();
   // FIRSTFILL_END
+  // NB_CHANCEDATA_START — 🎲 the Measure and graphs page follows the 7th–8th stages (Adrienne 2026-12-28, the 7th–8th readiness
+  // list, piece 4, Chance and data: "same steps as 3rd–4th and 5th–6th", lower-level gaps included; her rule 2026-12-18:
+  // everything a kid learns in the notebook comes from a unit that is on and feeds the drill). index.html CHANCEDATA adds stages
+  // 22–29 to the Measure and Graphs Path: chance words and quartiles / box plots (the catch-up stages), then probability, two
+  // things at once, sampling, comparing two groups, scatter plots and two-way tables. Here each becomes a KIND of box, picked the
+  // way the page already picks: only a kind the child has a card for, the kinds being learned first, new numbers each week, and
+  // inside a kind never past the cards (chdScan: a fraction only once the chance-as-a-fraction cards are held, a box plot only
+  // after the box plot cards, a line of best fit only after its cards, percents in a table only after the percent cards).
+  // The page does on paper what the drill cannot: the child COLOURS a spinner to a chance, DRAWS a box plot, RUNS a coin
+  // experiment and tallies it, FINISHES a table of outcomes, PLOTS a scatter plot and FILLS IN a two-way table.
+  // Eight kinds joined to the END of the page's list, so no box that printed before changes its numbers. Every notebook that
+  // prints the page gets them (📚 library notebooks, whose parent guide lists the answers; Lincoln's own, with its grown-up
+  // page; Pre-K / K and Lucy's only if such a card were ever on their list). A thin first-week page in the 1st–4th library
+  // notebooks (a younger child on the catch-up stages) gets its "Find it" / "Draw it" lines (FIRSTFILL's table, one row per new kind). The drawings are index.html
+  // CHANCEDATA's, kept the same by test_chance_data.js. Outside this block: nothing. Writes nothing.
+  // More: NOTES_notebook_hub_blocks.md § NB_CHANCEDATA.
+  // CHDDRAW_START — the pictures of the 7th–8th stages (the same text in index.html CHANCEDATA and notebooks.js NB_CHANCEDATA; test_chance_data.js holds the two together)
+  function chdInk(c) { return ({ red: "#fca5a5", blue: "#93c5fd", green: "#86efac", yellow: "#fde68a", purple: "#d8b4fe", orange: "#fdba74" })[c] || "#fff"; }
+  // a spinner with equal parts: parts = the colour of each part, going round from the top; each part carries its colour's first
+  // letter, so it reads in black and white too. The arrow rests on a line between two parts. blank = white parts, for the
+  // child to colour
+  function chdSpin(parts, w, blank) {
+    var n = parts.length, s = "", i, a0, a1, am, R = 78, cx = 90, cy = 96;
+    for (i = 0; i < n; i++) { a0 = (i / n) * 2 * Math.PI - Math.PI / 2; a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2; am = (a0 + a1) / 2;
+      s += '<path d="M' + cx + ' ' + cy + ' L' + (cx + R * Math.cos(a0)).toFixed(1) + ' ' + (cy + R * Math.sin(a0)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (cx + R * Math.cos(a1)).toFixed(1) + ' ' + (cy + R * Math.sin(a1)).toFixed(1) + ' Z" fill="' + (blank ? "#fff" : chdInk(parts[i])) + '" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>';
+      if (!blank) s += meaTxt((cx + R * 0.64 * Math.cos(am)).toFixed(1), (cy + R * 0.64 * Math.sin(am) + 6).toFixed(1), String(parts[i]).charAt(0).toUpperCase(), 17); }
+    s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - 52) + '" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/><polygon points="' + cx + ',' + (cy - 68) + ' ' + (cx - 8) + ',' + (cy - 50) + ' ' + (cx + 8) + ',' + (cy - 50) + '" fill="#1e293b"/><circle cx="' + cx + '" cy="' + cy + '" r="6" fill="#1e293b"/>';
+    return meaSvg(w, 180, 184, s);
+  }
+  // a bag of marbles: rows = [[colour, how many]]; each marble carries its colour's first letter
+  function chdBag(rows, w) {
+    var all = [], s, i, per, x, y, nr, W, H;
+    rows.forEach(function (r) { for (var j = 0; j < r[1]; j++) all.push(r[0]); });
+    per = all.length > 8 ? 5 : 4; nr = Math.ceil(all.length / per); W = per * 36 + 36; H = nr * 36 + 62;
+    s = '<path d="M' + (W / 2 - 26) + ' 12 L' + (W / 2 + 26) + ' 12 L' + (W / 2 + 16) + ' 30 Q' + (W - 4) + ' 38 ' + (W - 6) + ' ' + (H - 24) + ' Q' + (W - 6) + ' ' + (H - 6) + ' ' + (W - 24) + ' ' + (H - 6) + ' L24 ' + (H - 6) + ' Q6 ' + (H - 6) + ' 6 ' + (H - 24) + ' Q4 38 ' + (W / 2 - 16) + ' 30 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>';
+    for (i = 0; i < all.length; i++) { x = 36 + (i % per) * 36; y = 58 + Math.floor(i / per) * 36; s += '<circle cx="' + x + '" cy="' + y + '" r="14" fill="' + chdInk(all[i]) + '" stroke="#1e293b" stroke-width="2"/>' + meaTxt(x, y + 5, String(all[i]).charAt(0).toUpperCase(), 14); }
+    return meaSvg(w, W, H, s);
+  }
+  // box plots over one number line from lo to hi (a tick every `step`): rows = [[the group's name or "", [least, lower quartile,
+  // median, upper quartile, greatest]]]; blank = the line alone, for the child's own box
+  function chdBoxes(title, unit, lo, hi, step, rows, w, blank) {
+    var n = Math.round((hi - lo) / step), vw = 360, x0 = 30, sx = (vw - 60) / (hi - lo), top = 28, rh = 48, base = top + rows.length * rh + 8, s = meaTxt(vw / 2, 18, title, 15), i;
+    var X = function (v) { return +(x0 + (v - lo) * sx).toFixed(1); };
+    s += '<line x1="14" y1="' + base + '" x2="' + (vw - 14) + '" y2="' + base + '" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+    for (i = 0; i <= n; i++) s += '<line x1="' + X(lo + i * step) + '" y1="' + (base - 6) + '" x2="' + X(lo + i * step) + '" y2="' + (base + 6) + '" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(X(lo + i * step), base + 22, lo + i * step, 13);
+    if (!blank) rows.forEach(function (r, j) {
+      var f = r[1], y = top + j * rh + (r[0] ? 16 : 8), h = 26, m = y + h / 2;
+      if (r[0]) s += meaTxt(x0, y - 5, r[0], 12, "start", 700);
+      s += gvlLn(X(f[0]), m, X(f[1]), m, 2.5) + gvlLn(X(f[3]), m, X(f[4]), m, 2.5) + gvlLn(X(f[0]), m - 8, X(f[0]), m + 8, 2.5) + gvlLn(X(f[4]), m - 8, X(f[4]), m + 8, 2.5) +
+        '<rect x="' + X(f[1]) + '" y="' + y + '" width="' + ((f[3] - f[1]) * sx).toFixed(1) + '" height="' + h + '" fill="#bfdbfe" stroke="#1e293b" stroke-width="2.5"/>' + gvlLn(X(f[2]), y, X(f[2]), y + h, 3);
+    });
+    return meaSvg(w, vw, base + 44, s + meaTxt(vw / 2, base + 40, unit, 11, "middle", 600));
+  }
+  // two (or more) dot plots, one under the other on the same numbers: rows = [[the group's name, counts]] (counts[0] is how many at lo)
+  function chdDots2(title, unit, lo, hi, rows, w) {
+    var n = hi - lo + 1, vw = n * 34 + 40, s = meaTxt(vw / 2, 18, title, 15), top = 26, H = 0, i, j, x;
+    rows.forEach(function (r) {
+      var mx = Math.max.apply(null, r[1]), base = top + H + 22 + mx * 17;
+      s += meaTxt(14, top + H + 12, r[0], 12, "start", 700) + '<line x1="12" y1="' + base + '" x2="' + (vw - 12) + '" y2="' + base + '" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>';
+      for (i = 0; i < n; i++) { x = 37 + i * 34; s += '<line x1="' + x + '" y1="' + (base - 5) + '" x2="' + x + '" y2="' + (base + 5) + '" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(x, base + 20, lo + i, 13);
+        for (j = 0; j < r[1][i]; j++) s += '<circle cx="' + x + '" cy="' + (base - 15 - j * 17) + '" r="6.5" fill="#1e293b"/>'; }
+      H += 22 + mx * 17 + 32;
+    });
+    return meaSvg(w, vw, top + H + 16, s + meaTxt(vw / 2, top + H + 10, unit, 11, "middle", 600));
+  }
+  // a scatter plot: ax = [the biggest x, x counts by, the biggest y, y counts by] (both from 0); pts = [[x, y]]; line = [where
+  // it starts at x = 0, how much it climbs for each 1 of x] draws a straight line in red; blank = the grid alone
+  function chdScat(title, xl, yl, ax, pts, w, line, blank) {
+    var x0 = 50, y0 = 222, W = 250, Hh = 190, s = meaTxt(176, 18, title, 14), v;
+    var X = function (x) { return +(x0 + x / ax[0] * W).toFixed(1); }, Y = function (y) { return +(y0 - y / ax[2] * Hh).toFixed(1); };
+    for (v = 0; v <= ax[0]; v += ax[1]) s += '<line x1="' + X(v) + '" y1="' + y0 + '" x2="' + X(v) + '" y2="' + Y(ax[2]) + '" stroke="' + (v ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (v ? 1.2 : 2.5) + '"/>' + meaTxt(X(v), y0 + 16, v, 11, "middle", 700);
+    for (v = 0; v <= ax[2]; v += ax[3]) s += '<line x1="' + x0 + '" y1="' + Y(v) + '" x2="' + X(ax[0]) + '" y2="' + Y(v) + '" stroke="' + (v ? "#cbd5e1" : "#1e293b") + '" stroke-width="' + (v ? 1.2 : 2.5) + '"/>' + meaTxt(x0 - 7, Y(v) + 4, v, 11, "end", 700);
+    if (line) s += '<line x1="' + X(0) + '" y1="' + Y(line[0]) + '" x2="' + X(ax[0]) + '" y2="' + Y(line[0] + line[1] * ax[0]) + '" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>';
+    if (!blank) pts.forEach(function (p) { s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5.5" fill="#1e293b"/>'; });
+    return meaSvg(w, 320, 262, s + meaTxt(176, 256, xl, 11, "middle", 600) + '<text x="12" y="' + (y0 - Hh / 2) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="600" fill="#1e293b" transform="rotate(-90 12 ' + (y0 - Hh / 2) + ')">' + yl + '</text>');
+  }
+  // a two-way table: rows and cols = the names, cells[r][c] = the counts; totals = a Total row and column too; hide = [[r, c]]
+  // boxes left empty for the child (r and c count the Total row and column as the last ones)
+  function chdTable(title, rows, cols, cells, w, totals, hide) {
+    var cw = 84, lw = 100, rh = 30, nc = cols.length + (totals ? 1 : 0), nr = rows.length + (totals ? 1 : 0), vw = lw + nc * cw + 12, s = meaTxt(vw / 2, 18, title, 14), r, c, v, x, y, H = hide || [];
+    var sum = function (a) { return a.reduce(function (t, z) { return t + z; }, 0); };
+    var hid = function (r2, c2) { return H.some(function (h) { return h[0] === r2 && h[1] === c2; }); };
+    for (c = 0; c < nc; c++) s += meaTxt(lw + c * cw + cw / 2 + 6, 46, c < cols.length ? cols[c] : "Total", 12, "middle", 700);
+    for (r = 0; r < nr; r++) { y = 56 + r * rh; s += meaTxt(lw, y + 20, r < rows.length ? rows[r] : "Total", 12, "end", 700);
+      for (c = 0; c < nc; c++) { x = lw + 6 + c * cw;
+        v = (r < rows.length && c < cols.length) ? cells[r][c] : r < rows.length ? sum(cells[r]) : c < cols.length ? sum(cells.map(function (z) { return z[c]; })) : sum(cells.map(sum));
+        s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + rh + '" fill="' + ((r < rows.length && c < cols.length) ? "#fff" : "#eff6ff") + '" stroke="#1e293b" stroke-width="2"/>' + (hid(r, c) ? "" : meaTxt(x + cw / 2, y + 21, v, 15)); } }
+    return meaSvg(w, vw, 62 + nr * rh, s);
+  }
+  // CHDDRAW_END
+  var CHD_KINDS = ["chw", "bxp", "prb", "cmb", "smp", "grp", "sct", "twt"];
+  // what a new drill card practices: chw (chance words, spinners, bags) · bxp (quartiles, box plots, mean absolute deviation) ·
+  // prb (probability) · cmb (two things at once) · smp (sampling) · grp (comparing two groups) · sct (scatter plots) ·
+  // twt (two-way tables); "" for any other card
+  function chdNbKind(subject, prompt) {
+    var p = String(prompt == null ? "" : prompt);
+    if (String(subject == null ? "" : subject).trim() !== "Graphs") return "";
+    if (/ two (dot|box) plots: /.test(p) || /^To compare two groups /.test(p) || /^Two groups have the same mean /.test(p) || /^The means of two groups /.test(p)) return "grp";
+    if (/ box plot: /.test(p) || /quartile/.test(p) || /mean absolute deviation/.test(p) || /^What is the middle number of the (lower|upper) half /.test(p) || /box of a box plot\?$/.test(p) || /^What five numbers does a box plot show\?$/.test(p)) return "bxp";
+    if (/ scatter plot: /.test(p) || /association|line of best fit/.test(p) || /^What do we call a (dot far away|bunch of dots|straight line drawn close)/.test(p) || /^What kind of graph shows two measurements /.test(p) || /^In score = /.test(p)) return "sct";
+    if (/ table: /.test(p) || /two-way table/.test(p) || /^What kind of table sorts /.test(p) || /^What do we call a count written /.test(p)) return "twt";
+    if (/^How many outcomes are there when you /.test(p) || /^(Two coins are flipped|A coin is flipped and a number cube is rolled|Two number cubes are rolled): /.test(p) || /^What rule gives the number of outcomes /.test(p) || /^What do we call (a drawing with branches|acting out an experiment)/.test(p)) return "cmb";
+    if (/^A number cube is rolled: what is the probability /.test(p) || /: what is the probability of (no|not) /.test(p) || /^A probability (of \d+ out of \d+ is what percent|is always between)/.test(p) || /about how many \w+ do you expect\?$/.test(p) || /experimental probability/.test(p) ||
+      /^What do we call (one possible result|the list of all the possible outcomes|a probability found)/.test(p) || /^What is the probability of something (impossible|certain)\?$/.test(p) || /^What do the probabilities of all the outcomes /.test(p)) return "prb";
+    if (/sample/.test(p) || /^What do we call the (whole group you want to learn about|part of the group you really ask or measure)\?$/.test(p)) return "smp";
+    if (/^Which chance words? means? /.test(p) || /: is that (certain|likely)/.test(p) || /^(Spinner|Marble bag) [A-Z]: /.test(p)) return "chw";
+    return "";
+  }
+  // what the child's own cards have reached inside a kind, so a box never asks past them
+  function chdScan(ctx) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], H = { chw: {}, bxp: {}, prb: {}, cmb: {}, smp: {}, grp: {}, sct: {}, twt: {} };
+    items.forEach(function (it) {
+      if (!it) return; var k = chdNbKind(it.subject, it.prompt), p = String(it.prompt == null ? "" : it.prompt);
+      if (k === "chw") H.chw[/what is the chance of /.test(p) ? "frac" : /^(Spinner|Marble bag) /.test(p) ? "pic" : "word"] = 1;
+      else if (k === "bxp") H.bxp[/ box plot: /.test(p) ? "plot" : /^What is the mean absolute deviation of /.test(p) ? "mad" : /^What is the (lower quartile|upper quartile|interquartile range) of /.test(p) ? "quart" : "word"] = 1;
+      else if (k === "prb") H.prb[/^A number cube is rolled/.test(p) ? "cube" : /probability of (no|not) /.test(p) ? "not" : /is what percent\?$/.test(p) ? "pct" : (/do you expect\?$/.test(p) || /: what is the experimental probability /.test(p)) ? "exp" : "word"] = 1;
+      else if (k === "cmb") H.cmb[/^How many outcomes /.test(p) ? "count" : /^Two coins /.test(p) ? "coins" : /^A coin is flipped and /.test(p) ? "mix" : /^Two number cubes /.test(p) ? "two" : "word"] = 1;
+      else if (k === "smp") H.smp[/fair or biased\?$/.test(p) ? "bias" : /^In a random sample of /.test(p) ? "pred" : "word"] = 1;
+      else if (k === "grp") H.grp[/ two dot plots: /.test(p) ? "dots" : / two box plots: /.test(p) ? "box" : "word"] = 1;
+      else if (k === "sct") H.sct[(/red line/.test(p) || /^A line of best fit is /.test(p) || /^In score = /.test(p)) ? "line" : / scatter plot: /.test(p) ? "read" : "word"] = 1;
+      else if (k === "twt") H.twt[/ table: (what percent|which )/.test(p) ? "pct" : / table: /.test(p) ? "read" : "word"] = 1;
+    });
+    return H;
+  }
+  var chdHeld = { chw: {}, bxp: {}, prb: {}, cmb: {}, smp: {}, grp: {}, sct: {}, twt: {} };
+  // the page's own numbers and stories (never a drill card's)
+  var CHD_NB_SPINS = [[["green", "green", "yellow", "green"], "yellow"], [["blue", "red", "blue", "red", "blue", "blue"], "red"], [["purple", "orange", "purple", "purple", "orange", "purple", "purple", "purple"], "orange"],
+    [["red", "green", "red", "red", "green", "red", "red", "red"], "green"], [["yellow", "blue", "yellow", "yellow", "green", "blue", "yellow", "yellow"], "blue"], [["orange", "orange", "orange", "green"], "green"]];
+  var CHD_NB_COLOR = [[4, "red", 1], [4, "blue", 3], [6, "green", 2], [8, "yellow", 3], [8, "red", 6], [6, "blue", 5]];
+  var CHD_NB_SAY = [["You will grow taller than a house.", "impossible"], ["A coin lands on tails.", "even chance"], ["It will get dark tonight.", "certain"], ["You roll a number cube and get more than 1.", "likely"], ["You roll a number cube and get a 6.", "unlikely"],
+    ["A month will have 40 days.", "impossible"], ["Tomorrow will have 24 hours.", "certain"], ["You pick a red marble from a bag of 9 red and 1 blue.", "likely"], ["You pick a blue marble from a bag of 9 red and 1 blue.", "unlikely"], ["A spinner that is half red lands on red.", "even chance"]];
+  var CHD_NB_MAD = [[3, 4, 6, 7], [1, 5, 6, 8], [3, 5, 9, 11], [4, 4, 8, 12], [2, 6, 7, 9], [5, 7, 7, 13], [1, 3, 5, 11], [6, 8, 12, 14]];
+  var CHD_NB_BOXT = [["Quiz scores", "points"], ["Minutes of reading", "minutes"], ["Plant heights", "centimeters"], ["Points in a game", "points"]];
+  var CHD_NB_CUBE = [["an odd number", 3], ["a number less than 3", 2], ["a 5 or a 6", 2], ["a number greater than 1", 5], ["a 9", 0], ["a number less than 5", 4]];
+  var CHD_NB_PCT = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 10], [1, 10], [4, 5]];
+  var CHD_NB_LINE = [["the sun comes up tomorrow", "at 1"], ["a coin lands on heads", "at 1/2"], ["you roll a 7 on a number cube", "at 0"], ["a number cube lands on an even number", "at 1/2"], ["tomorrow has 30 hours", "at 0"],
+    ["you roll a number less than 7 on a number cube", "at 1"], ["you roll a 6 on a number cube", "between 0 and 1/2"], ["you roll more than 1 on a number cube", "between 1/2 and 1"]];
+  var CHD_NB_MULT = [["A lunch has 3 kinds of sandwich and 2 kinds of fruit.", [3, 2], "lunches"], ["You have 4 shirts and 3 pairs of pants.", [4, 3], "outfits"], ["A code is 1 letter (A, B or C) and 1 digit (1 to 5).", [3, 5], "codes"],
+    ["Ice cream comes in 5 flavors and 2 kinds of cone.", [5, 2], "choices"], ["You flip a coin and spin a spinner with 4 colors.", [2, 4], "outcomes"], ["A game has 3 characters, 2 cars and 2 tracks.", [3, 2, 2], "ways to play"]];
+  var CHD_NB_BIAS = [["You want to know the favorite lunch at school. You ask only your best friends.", "biased"], ["You want to know the favorite lunch at school. You ask every 10th student on the class lists.", "fair"],
+    ["You want to know how much a town reads. You ask people leaving the library.", "biased"], ["You want to know how tall 7th graders are. You measure the basketball team.", "biased"],
+    ["You want to know a town’s favorite season. You call 100 phone numbers picked by a computer.", "fair"], ["You want to know if a batch of 1,000 cookies is good. You taste 20 picked from all over the trays.", "fair"],
+    ["You want to know what kids think of a new game. You ask kids at the game’s fan club.", "biased"], ["You want to know how many families have a garden. You pull 50 addresses out of a hat holding every address.", "fair"]];
+  var CHD_NB_PRED = [["students", "walk to school"], ["marbles", "are blue"], ["seeds", "sprout"], ["voters", "say yes"], ["apples", "have a bruise"], ["fish", "have a tag"]];
+  var CHD_NB_POP = [["A school has 600 students. You ask 50 of them about lunch.", "the 600 students", "the 50 students asked"], ["A farm has 2,000 apple trees. The farmer checks 40 of them.", "the 2,000 trees", "the 40 trees checked"],
+    ["A town has 9,000 people. A reporter calls 300 of them.", "the 9,000 people", "the 300 people called"], ["A factory makes 5,000 pens a day. A worker tests 100 of them.", "the 5,000 pens", "the 100 pens tested"]];
+  // two groups of five numbers each, with whole-number means and medians: [title, unit, lo, hi, [name, numbers], [name, numbers]]
+  var CHD_NB_PAIRS = [["Goals in a game", "goals", 0, 8, ["Red team", [1, 2, 3, 3, 6]], ["Blue team", [4, 5, 5, 5, 6]]], ["Hours of sleep", "hours", 3, 11, ["Kids", [8, 9, 9, 9, 10]], ["Grown-ups", [5, 6, 7, 8, 9]]],
+    ["Books read in a month", "books", 0, 8, ["Class A", [0, 2, 4, 6, 8]], ["Class B", [5, 6, 6, 6, 7]]], ["Quiz scores", "points", 10, 18, ["Before", [10, 12, 13, 14, 16]], ["After", [14, 16, 16, 17, 17]]]];
+  var CHD_NB_BOX2 = [["Minutes of homework", "minutes", 10, 50, 5, ["6th grade", [10, 15, 20, 30, 35]], ["8th grade", [20, 30, 35, 40, 50]]], ["Push-ups in a minute", "push-ups", 0, 40, 5, ["Week 1", [5, 10, 15, 20, 30]], ["Week 8", [10, 15, 25, 30, 40]]],
+    ["Points in a game", "points", 0, 40, 5, ["Hawks", [10, 20, 25, 30, 35]], ["Owls", [0, 10, 20, 35, 40]]], ["Daily high temperature", "degrees", 50, 90, 5, ["April", [50, 55, 60, 70, 75]], ["June", [70, 75, 80, 85, 90]]]];
+  // little scatter plots to name (each on a 10 by 10 frame): [kind, points]
+  var CHD_NB_MINI = [["positive", [[1, 2], [2, 3], [3, 3], [4, 5], [5, 5], [6, 7], [8, 8], [9, 9]]], ["positive", [[1, 1], [2, 3], [4, 4], [5, 6], [6, 6], [7, 8], [9, 9]]], ["negative", [[1, 9], [2, 8], [3, 8], [5, 6], [6, 4], [7, 3], [9, 2]]],
+    ["negative", [[1, 8], [2, 9], [4, 6], [5, 5], [6, 5], [8, 2], [9, 1]]], ["none", [[1, 5], [2, 9], [3, 2], [5, 7], [6, 1], [7, 6], [8, 9], [9, 3]]], ["none", [[1, 2], [2, 7], [4, 9], [5, 3], [6, 8], [8, 1], [9, 6]]]];
+  // a scatter plot to make: [title, across, up, ax, [start, climb for each 1 across], how far a dot may sit off the line]
+  var CHD_NB_PLOT = [["Weeks and plant height", "weeks", "height (cm)", [8, 1, 45, 5], [5, 5], 5], ["Hours of practice and free throws made", "hours of practice", "free throws made", [8, 1, 20, 2], [2, 2], 2], ["Hours of TV and pages read", "hours of TV", "pages read", [8, 1, 45, 5], [40, -5], 5]];
+  var CHD_NB_OFF = [[0, 1, -1, 0, 1, -1], [1, 0, 0, -1, 1, 0], [-1, 1, 0, 0, -1, 1]];
+  var CHD_NB_TABLES = [["Grade and sports", ["6th grade", "8th grade"], ["Plays a sport", "No sport"]], ["Pets and chores", ["Has a pet", "No pet"], ["Does chores", "No chores"]], ["Bus and breakfast", ["Rides the bus", "Walks"], ["Eats breakfast", "Skips it"]],
+    ["Age and bedtime", ["Kids", "Teens"], ["Before 9:00", "After 9:00"]]];
+  // one box of a new kind ("a" and "b" are its two pages; there is no "c") → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function chdNbBox(kind, v, seed) {
+    if (v !== "a" && v !== "b") return null;
+    var T = chdHeld[kind] || {}, cells = [], ans = [], label = "", from = "📊 From my Graphs drill — ", wk = Math.floor(seed / 97), i, a, b, f, g, p, pool, forms, form, th, qs, rows, n, k, t;
+    var q = function (txt, wd) { return '<div style="margin:8px 0;">' + txt + ' ' + MEA_BLANK(wd) + '</div>'; };
+    var side = function (inner, wd) { return '      <div class="mea-cell" style="width:' + wd + ';font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; };
+    var pick = function (j, lo2, hi2) { return lo2 + Math.floor(meaRnd(seed + j * 53 + lo2 * 7) * (hi2 - lo2 + 1)); };
+    var circ = function (opts) { return '<div style="margin:5px 0;font-size:14px;white-space:nowrap;">' + opts.join(" &nbsp;·&nbsp; ") + '</div>'; };
+    var sum = function (x) { return x.reduce(function (s, z) { return s + z; }, 0); };
+    var td = 'border:1.5px solid #94a3b8;padding:3px 8px;text-align:center;';
+    // the forms this kind may print for these cards, newest skill first; this week's turn picks page "a", the next one page "b"
+    var turn = function (list) { if (!list.length) return ""; var at = wk % list.length; return v === "a" ? list[at] : (list.length > 1 ? list[(at + 1) % list.length] : ""); };
+    // five numbers for a box plot, each on a tick of a line that counts by 2 → { lo, hi, f }
+    var five = function (j) { var lo = [0, 10, 20][pick(j, 0, 2)], mn = lo + 2 * pick(j + 1, 0, 1), q1 = mn + 2 * pick(j + 2, 1, 2), md = q1 + 2 * pick(j + 3, 1, 2), q3 = md + 2 * pick(j + 4, 1, 3), mx = q3 + 2 * pick(j + 5, 1, 2); return { lo: lo, hi: lo + 20, f: [mn, q1, md, q3, mx] }; };
+    // seven numbers whose five-number summary is f (the 2nd is the lower quartile, the 4th the median, the 6th the upper quartile)
+    var seven = function (f, j) { return [f[0], f[1], f[1] + 2 * pick(j + 6, 0, (f[2] - f[1]) / 2), f[2], f[2] + 2 * pick(j + 7, 0, (f[3] - f[2]) / 2), f[3], f[4]]; };
+    if (kind === "chw") {
+      form = turn(((T.pic || T.frac) ? ["spin", "color"] : []).concat((T.word || (!T.pic && !T.frac)) ? ["say"] : []));
+      if (form === "spin") { label = T.frac ? "look at each spinner. Write the color it is most likely to land on, and the chance of the other color as a fraction." : "look at each spinner. Write the color it is most likely to land on and the color it is least likely to land on.";
+        meaMix(seed, CHD_NB_SPINS).slice(0, 3).forEach(function (r) { var c = {}, cols, top, low; r[0].forEach(function (x) { c[x] = (c[x] || 0) + 1; }); cols = Object.keys(c); top = cols.filter(function (x) { return c[x] === Math.max.apply(null, cols.map(function (y) { return c[y]; })); })[0];
+          low = cols.filter(function (x) { return c[x] === Math.min.apply(null, cols.map(function (y) { return c[y]; })); })[0];
+          cells.push(meaNbCell(chdSpin(r[0], 104) + '<div style="font-size:13.5px;">Most likely: ' + MEA_BLANK(60) + '</div>' + (T.frac ? '<div style="font-size:13.5px;">Chance of ' + r[1] + ': ' + MEA_BLANK(26) + ' out of ' + MEA_BLANK(26) + '</div>' : '<div style="font-size:13.5px;">Least likely: ' + MEA_BLANK(60) + '</div>'), "31%"));
+          ans.push(top + ", " + (T.frac ? c[r[1]] + " out of " + r[0].length : low)); });
+      } else if (form === "color") { label = "color each spinner so the sentence under it is true.";
+        meaMix(seed, CHD_NB_COLOR).slice(0, 3).forEach(function (r) { var blank = []; for (i = 0; i < r[0]; i++) blank.push("");
+          t = T.frac ? "The chance of " + r[1] + " is " + r[2] + " out of " + r[0] + "." : (r[2] * 2 > r[0] ? "Landing on " + r[1] + " is likely." : "Landing on " + r[1] + " is unlikely.");
+          cells.push(meaNbCell(chdSpin(blank, 104, true) + '<div style="font-size:13.5px;">' + t + '</div>', "31%")); ans.push(T.frac ? r[2] + " of the " + r[0] + " parts " + r[1] : (r[2] * 2 > r[0] ? "more than half " : "less than half ") + r[1]); });
+      } else if (form === "say") { label = "how likely is it? Write impossible, unlikely, even chance, likely or certain.";
+        meaMix(seed, CHD_NB_SAY).slice(0, 4).forEach(function (r) { cells.push(side('<div style="margin:4px 0;">' + r[0] + '</div><div>' + MEA_BLANK(150) + '</div>', "47%")); ans.push(r[1]); });
+      } else return null;
+    } else if (kind === "bxp") {
+      form = turn((T.plot ? ["draw", "read"] : []).concat(T.mad ? ["mad"] : []).concat(T.quart ? ["list"] : []).concat((T.word || (!T.plot && !T.mad && !T.quart)) ? ["name"] : []));
+      th = CHD_NB_BOXT[seed % CHD_NB_BOXT.length]; g = five(0); f = g.f;
+      if (form === "read" || form === "name") { label = form === "read" ? "read the box plot. Write its five numbers. Then find the range and the interquartile range." : "a box plot shows five numbers. Write each one.";
+        cells.push(meaNbCell(chdBoxes(th[0], th[1], g.lo, g.hi, 2, [["", f]], 300), "54%"));
+        qs = '<div style="line-height:1.9;font-size:14px;">least ' + MEA_BLANK(34) + '<br>lower quartile ' + MEA_BLANK(34) + '<br>median ' + MEA_BLANK(34) + '<br>upper quartile ' + MEA_BLANK(34) + '<br>greatest ' + MEA_BLANK(34) + (form === "read" ? '<br>range ' + MEA_BLANK(34) + ' &nbsp; interquartile range ' + MEA_BLANK(34) : '') + '</div>';
+        cells.push(side(qs, "42%")); ans.push(f.join(", ") + (form === "read" ? "; range " + (f[4] - f[0]) + ", interquartile range " + (f[3] - f[1]) : ""));
+      } else if (form === "draw") { label = "find the five numbers. Then draw the box plot above the line: a box from the lower quartile to the upper quartile, a line at the median, and whiskers out to the least and the greatest.";
+        a = seven(f, 0);
+        cells.push(side('<div style="font-size:17px;font-weight:800;letter-spacing:1px;margin:2px 0 6px;">' + a.join(", ") + '</div><div style="line-height:1.9;font-size:14px;">least ' + MEA_BLANK(30) + ' &nbsp; lower quartile ' + MEA_BLANK(30) + '<br>median ' + MEA_BLANK(30) + ' &nbsp; upper quartile ' + MEA_BLANK(30) + '<br>greatest ' + MEA_BLANK(30) + '</div>', "42%"));
+        cells.push(meaNbCell(chdBoxes(th[0], th[1], g.lo, g.hi, 2, [["", f]], 300, true), "54%")); ans.push(f.join(", ") + " (the box goes from " + f[1] + " to " + f[3] + ", with its line at " + f[2] + ")");
+      } else if (form === "list") { label = "write the numbers in order from smallest to biggest. Then find each one.";
+        [0, 1].forEach(function (j) { var h = five(j * 11).f, s7 = seven(h, j * 11);
+          cells.push(side('<div style="font-size:17px;font-weight:800;letter-spacing:1px;margin:4px 0;">' + meaMix(seed + j * 11 + 3, s7).join(", ") + '</div><div style="margin:7px 0;">In order: ' + MEA_BLANK(190) + '</div><div style="line-height:1.9;font-size:14px;">median ' + MEA_BLANK(30) + ' &nbsp; lower quartile ' + MEA_BLANK(30) + '<br>upper quartile ' + MEA_BLANK(30) + ' &nbsp; interquartile range ' + MEA_BLANK(30) + '</div>', "47%"));
+          ans.push("median " + h[2] + ", lower quartile " + h[1] + ", upper quartile " + h[3] + ", interquartile range " + (h[3] - h[1])); });
+      } else if (form === "mad") { label = "find the mean. Write how far each number is from the mean. The mean of those distances is the mean absolute deviation.";
+        a = CHD_NB_MAD[seed % CHD_NB_MAD.length]; b = sum(a) / a.length;
+        t = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;"><tr><td style="' + td + 'text-align:left;">number</td>' + a.map(function (x) { return '<td style="' + td + 'min-width:44px;">' + x + '</td>'; }).join("") + '</tr><tr><td style="' + td + 'text-align:left;">how far from the mean</td>' + a.map(function () { return '<td style="' + td + 'height:26px;"></td>'; }).join("") + '</tr></table>';
+        cells.push('      <div class="mea-cell" style="width:54%;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#1e293b;"><div>mean ' + MEA_BLANK(40) + '</div>' + t + '</div>');
+        cells.push(side(q("The distances add up to", 40) + q("Mean absolute deviation: that sum ÷ " + a.length + " =", 40), "40%"));
+        ans.push("mean " + b + "; distances " + a.map(function (x) { return Math.abs(x - b); }).join(", ") + "; mean absolute deviation " + (sum(a.map(function (x) { return Math.abs(x - b); })) / a.length));
+      } else return null;
+    } else if (kind === "prb") {
+      pool = (T.cube ? ["cube"] : []).concat(T.not ? ["not"] : []).concat(T.pct ? ["pct"] : []);
+      form = turn((T.exp ? ["try"] : []).concat(pool.length ? ["frac"] : []).concat((T.word || (!T.exp && !pool.length)) ? ["line"] : []));
+      if (form === "frac") { label = "write each probability.";
+        for (i = 0; i < 4; i++) { t = pool[(i + wk) % pool.length];
+          if (t === "cube") { p = CHD_NB_CUBE[(seed + i * 5) % CHD_NB_CUBE.length]; cells.push(side('<div style="margin:5px 0;">Roll a number cube. The probability of ' + p[0] + ': ' + MEA_BLANK(28) + ' out of 6</div>', "47%")); ans.push(p[1] + " out of 6"); }
+          else if (t === "not") { p = [10, 20, 40, 60, 70, 90][(seed + i * 5) % 6]; cells.push(side('<div style="margin:5px 0;">The chance of rain is ' + p + ' percent. The chance of no rain: ' + MEA_BLANK(34) + ' percent</div>', "47%")); ans.push((100 - p) + " percent"); }
+          else { p = CHD_NB_PCT[(seed + i * 5) % CHD_NB_PCT.length]; cells.push(side('<div style="margin:5px 0;">A probability of ' + p[0] + ' out of ' + p[1] + ' = ' + MEA_BLANK(34) + ' percent</div>', "47%")); ans.push((100 * p[0] / p[1]) + " percent"); } }
+      } else if (form === "try") { a = wk % 2 ? ["Roll a number cube 30 times.", "a 6", "not a 6", 30, 5, "sixes"] : ["Flip a coin 20 times.", "heads", "tails", 20, 10, "heads"];
+        label = "try it out! " + a[0] + " Make a tally mark for each one. Then compare what you got with what you expected.";
+        t = '<table style="border-collapse:collapse;font-size:15px;font-weight:700;color:#1e293b;width:100%;">' + [a[1], a[2]].map(function (r) { return '<tr><td style="' + td + 'text-align:left;width:26%;">' + r + '</td><td style="' + td + 'height:34px;"></td><td style="' + td + 'width:26%;">total ' + MEA_BLANK(30) + '</td></tr>'; }).join("") + '</table>';
+        cells.push('      <div class="mea-cell" style="width:52%;">' + t + '</div>');
+        cells.push(side(q("I expected about", 34) + q("I got", 34) + '<div style="margin:8px 0;">My experimental probability of ' + a[1] + ': ' + MEA_BLANK(30) + ' out of ' + a[3] + '</div>', "42%")); ans.push("expected about " + a[4] + " " + a[5] + "; the rest is the child’s own count — check it together");
+      } else if (form === "line") { label = "a probability is a number from 0 to 1. Write each letter above the line where its probability belongs.";
+        pool = meaMix(seed, CHD_NB_LINE).slice(0, 4);
+        t = '<line x1="30" y1="46" x2="330" y2="46" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>' + [[30, "0", "impossible"], [180, "1/2", "even chance"], [330, "1", "certain"]].map(function (r) { return '<line x1="' + r[0] + '" y1="38" x2="' + r[0] + '" y2="54" stroke="#1e293b" stroke-width="2.5"/>' + meaTxt(r[0], 70, r[1], 14) + meaTxt(r[0], 84, r[2], 10, "middle", 600); }).join("");
+        cells.push(meaNbCell(meaSvg(300, 360, 90, t), "48%"));
+        cells.push(side(pool.map(function (r, j) { return '<div style="margin:3px 0;font-size:14px;"><b>' + "ABCD".charAt(j) + '</b> &nbsp;' + r[0] + '</div>'; }).join(""), "46%")); pool.forEach(function (r, j) { ans.push("ABCD".charAt(j) + " " + r[1]); });
+      } else return null;
+    } else if (kind === "cmb") {
+      form = turn((T.two ? ["sums"] : []).concat(T.mix ? ["grid"] : []).concat(T.coins ? ["coins"] : []).concat((T.count || T.word || (!T.two && !T.mix && !T.coins)) ? ["mult"] : []));
+      if (form === "mult") { label = "how many are there in all? Multiply the numbers of choices.";
+        meaMix(seed, CHD_NB_MULT).slice(0, 3).forEach(function (r) { cells.push(side('<div style="margin:4px 0;font-size:14px;">' + r[0] + '</div><div style="font-size:14px;">' + r[1].map(function () { return MEA_BLANK(24); }).join(" × ") + ' = ' + MEA_BLANK(34) + ' ' + r[2] + '</div>', "31%")); ans.push(r[1].join(" × ") + " = " + r[1].reduce(function (s, z) { return s * z; }, 1)); });
+      } else if (form === "coins") { p = [["2 tails", 1], ["one heads and one tails", 2], ["at least 1 tails", 3]][wk % 3];
+        label = "flip 2 coins. Finish the list of everything that can happen (H is heads, T is tails). Then write each answer.";
+        cells.push(side('<div style="font-size:19px;font-weight:800;letter-spacing:2px;margin:6px 0;">HH &nbsp; H' + MEA_BLANK(22) + ' &nbsp; ' + MEA_BLANK(44) + ' &nbsp; ' + MEA_BLANK(44) + '</div>' + q("How many outcomes?", 34), "44%"));
+        cells.push(side('<div style="margin:8px 0;">The probability of ' + p[0] + ': ' + MEA_BLANK(26) + ' out of ' + MEA_BLANK(26) + '</div>' + q("Is that likely, unlikely or an even chance?", 90), "50%")); ans.push("HH, HT, TH, TT; 4", p[1] + " out of 4, " + (p[1] > 2 ? "likely" : p[1] === 2 ? "an even chance" : "unlikely"));
+      } else if (form === "grid") { p = [["tails and an odd number", 3], ["heads and a number greater than 4", 2], ["tails and a 1", 1], ["heads and a number less than 5", 4]][wk % 4];
+        label = "flip a coin and roll a number cube. Finish the table of everything that can happen. Then write each answer.";
+        t = '<table style="border-collapse:collapse;font-size:14px;font-weight:700;color:#1e293b;"><tr><td></td>' + [1, 2, 3, 4, 5, 6].map(function (x) { return '<td style="' + td + '">' + x + '</td>'; }).join("") + '</tr><tr><td style="' + td + '">heads</td>' + [1, 2, 3, 4, 5, 6].map(function (x) { return '<td style="' + td + 'min-width:30px;">H' + x + '</td>'; }).join("") +
+          '</tr><tr><td style="' + td + '">tails</td>' + [1, 2, 3, 4, 5, 6].map(function () { return '<td style="' + td + 'height:26px;"></td>'; }).join("") + '</tr></table>';
+        cells.push('      <div class="mea-cell" style="width:52%;display:flex;justify-content:center;">' + t + '</div>');
+        cells.push(side(q("How many outcomes?", 34) + '<div style="margin:8px 0;">The probability of ' + p[0] + ': ' + MEA_BLANK(26) + ' out of ' + MEA_BLANK(26) + '</div>', "44%")); ans.push("T1 to T6; 12", p[1] + " out of 12");
+      } else if (form === "sums") { n = [5, 6, 8, 9, 4, 10][wk % 6];
+        label = "roll 2 number cubes and add them. Finish the table of sums. Then write each answer.";
+        t = '<table style="border-collapse:collapse;font-size:13px;font-weight:700;color:#1e293b;"><tr><td style="' + td + 'background:#eff6ff;">+</td>' + [1, 2, 3, 4, 5, 6].map(function (x) { return '<td style="' + td + 'background:#eff6ff;">' + x + '</td>'; }).join("") + '</tr>' +
+          [1, 2, 3, 4, 5, 6].map(function (r) { return '<tr><td style="' + td + 'background:#eff6ff;">' + r + '</td>' + [1, 2, 3, 4, 5, 6].map(function (c) { return '<td style="' + td + 'min-width:22px;height:20px;padding:1px 6px;">' + (r <= 2 ? r + c : "") + '</td>'; }).join("") + '</tr>'; }).join("") + '</table>';
+        cells.push('      <div class="mea-cell" style="width:46%;display:flex;justify-content:center;">' + t + '</div>');
+        cells.push(side(q("How many boxes show a sum of " + n + "?", 34) + '<div style="margin:8px 0;">The probability of a sum of ' + n + ': ' + MEA_BLANK(26) + ' out of 36</div>' + q("Which sum shows up the most?", 34), "48%")); ans.push((6 - Math.abs(7 - n)) + " boxes", (6 - Math.abs(7 - n)) + " out of 36", "7");
+      } else return null;
+    } else if (kind === "smp") {
+      form = turn((T.pred ? ["pred"] : []).concat(T.bias ? ["bias"] : []).concat((T.word || (!T.pred && !T.bias)) ? ["pop"] : []));
+      if (form === "bias") { label = "is the sample fair or biased? Circle one. If it is biased, tell a grown-up who was left out.";
+        meaMix(seed, CHD_NB_BIAS).slice(0, 3).forEach(function (r) { cells.push(side('<div style="margin:4px 0;font-size:13.5px;">' + r[0] + '</div>' + circ(["fair", "biased"]), "31%")); ans.push(r[1]); });
+      } else if (form === "pred") { label = "use the random sample to predict the whole group.";
+        meaMix(seed, CHD_NB_PRED).slice(0, 3).forEach(function (r, j) { n = [20, 40, 50, 100][pick(j, 0, 3)]; k = n * [1, 2, 3, 1, 3][pick(j + 4, 0, 4)] / [5, 5, 5, 10, 10][pick(j + 4, 0, 4)]; t = n * [5, 10, 20][pick(j + 8, 0, 2)];
+          cells.push(side('<div style="margin:4px 0;font-size:13.5px;">In a random sample of ' + n + ' ' + r[0] + ', ' + k + ' ' + r[1] + '.</div><div style="font-size:13.5px;">Out of ' + t.toLocaleString("en-US") + ' ' + r[0] + ', about ' + MEA_BLANK(44) + ' ' + r[1] + '.</div>', "31%")); ans.push("about " + (t * k / n).toLocaleString("en-US")); });
+      } else if (form === "pop") { label = "which is the population (the whole group) and which is the sample (the part that was asked)?";
+        meaMix(seed, CHD_NB_POP).slice(0, 2).forEach(function (r) { cells.push(side('<div style="margin:4px 0;">' + r[0] + '</div>' + q("The population:", 150) + q("The sample:", 150), "47%")); ans.push("population " + r[1] + ", sample " + r[2]); });
+      } else return null;
+    } else if (kind === "grp") {
+      form = turn((T.box ? ["box"] : []).concat((T.dots || !T.box) ? ["mean", "median"] : []));
+      if (form === "box") { p = CHD_NB_BOX2[seed % CHD_NB_BOX2.length]; a = p[5]; b = p[6];
+        label = "compare the two box plots. Write each answer.";
+        cells.push(meaNbCell(chdBoxes(p[0], p[1], p[2], p[3], p[4], [a, b], 300), "54%"));
+        cells.push(side('<div style="line-height:1.9;font-size:14px;">Median: ' + a[0] + ' ' + MEA_BLANK(30) + ' &nbsp; ' + b[0] + ' ' + MEA_BLANK(30) + '<br>Interquartile range: ' + a[0] + ' ' + MEA_BLANK(30) + ' &nbsp; ' + b[0] + ' ' + MEA_BLANK(30) + '<br>Greater median: ' + MEA_BLANK(80) + '<br>More spread out (the longer box): ' + MEA_BLANK(80) + '</div>', "42%"));
+        ans.push("medians " + a[1][2] + " and " + b[1][2], "interquartile ranges " + (a[1][3] - a[1][1]) + " and " + (b[1][3] - b[1][1]), (a[1][2] > b[1][2] ? a[0] : b[0]), ((a[1][3] - a[1][1]) > (b[1][3] - b[1][1]) ? a[0] : b[0]));
+      } else if (form === "mean" || form === "median") { p = CHD_NB_PAIRS[(seed + (form === "median" ? 1 : 0)) % CHD_NB_PAIRS.length]; a = p[4]; b = p[5];
+        rows = [a, b].map(function (r) { var c = []; for (i = p[2]; i <= p[3]; i++) c.push(r[1].filter(function (x) { return x === i; }).length); return [r[0], c]; });
+        var mean = function (x) { return sum(x) / x.length; }, rng = function (x) { return x[x.length - 1] - x[0]; };
+        cells.push(meaNbCell(chdDots2(p[0], p[1], p[2], p[3], rows, 270), "52%"));
+        if (form === "mean") { label = "compare the two groups. Find the mean and the range of each. Then write each answer.";
+          cells.push(side('<div style="line-height:1.9;font-size:14px;">Mean: ' + a[0] + ' ' + MEA_BLANK(30) + ' &nbsp; ' + b[0] + ' ' + MEA_BLANK(30) + '<br>Range: ' + a[0] + ' ' + MEA_BLANK(30) + ' &nbsp; ' + b[0] + ' ' + MEA_BLANK(30) + '<br>The means are ' + MEA_BLANK(30) + ' apart.<br>More spread out: ' + MEA_BLANK(80) + '</div>', "44%"));
+          ans.push("means " + mean(a[1]) + " and " + mean(b[1]), "ranges " + rng(a[1]) + " and " + rng(b[1]), Math.abs(mean(a[1]) - mean(b[1])) + " apart", (rng(a[1]) > rng(b[1]) ? a[0] : b[0]));
+        } else { label = "compare the two groups. Find the median (the middle dot) of each. Then write each answer.";
+          cells.push(side('<div style="line-height:1.9;font-size:14px;">Median: ' + a[0] + ' ' + MEA_BLANK(30) + ' &nbsp; ' + b[0] + ' ' + MEA_BLANK(30) + '<br>Greater median: ' + MEA_BLANK(80) + '<br>Do the two groups overlap?</div>' + circ(["yes", "no"]), "44%"));
+          ans.push("medians " + a[1][2] + " and " + b[1][2], (a[1][2] > b[1][2] ? a[0] : b[0]), ((a[1][0] <= b[1][4] && b[1][0] <= a[1][4]) ? "yes" : "no")); }
+      } else return null;
+    } else if (kind === "sct") {
+      form = turn((T.read || T.line ? ["plot"] : []).concat(["name"]));
+      if (form === "name") { label = "look at how the dots go. Circle the kind of association.";
+        pool = meaMix(seed, [0, 1, 2].map(function (j) { return CHD_NB_MINI[j * 2 + (pick(j, 0, 1))]; }));
+        pool.forEach(function (r) { cells.push(meaNbCell(chdScat("", "", "", [10, 10, 10, 10], r[1], 132) + circ(["positive", "negative", "none"]), "31%")); ans.push(r[0]); });
+      } else if (form === "plot") { p = CHD_NB_PLOT[seed % CHD_NB_PLOT.length]; a = CHD_NB_OFF[wk % CHD_NB_OFF.length]; rows = [1, 2, 3, 4, 5, 6].map(function (x, j) { return [x, p[4][0] + p[4][1] * x + a[j] * p[5]]; });
+        label = "make the scatter plot: draw a dot for each pair in the table. Then write each answer." ;
+        t = '<table style="border-collapse:collapse;font-size:13.5px;font-weight:700;color:#1e293b;"><tr><td style="' + td + 'text-align:left;">' + p[1] + '</td>' + rows.map(function (r) { return '<td style="' + td + '">' + r[0] + '</td>'; }).join("") + '</tr><tr><td style="' + td + 'text-align:left;">' + p[2] + '</td>' + rows.map(function (r) { return '<td style="' + td + '">' + r[1] + '</td>'; }).join("") + '</tr></table>';
+        cells.push('      <div class="mea-cell" style="width:50%;font-size:14px;font-weight:700;color:#1e293b;">' + t + '<div style="margin-top:8px;">The association is:</div>' + circ(["positive", "negative", "none"]) +
+          (T.line ? '<div style="margin:6px 0;">Draw a straight line close to the dots. What does your line say for 7 ' + p[1] + '? about ' + MEA_BLANK(40) + '</div>' : '') + '</div>');
+        cells.push(meaNbCell(chdScat(p[0], p[1], p[2], p[3], rows, 236, null, true), "46%")); ans.push("the dots: " + rows.map(function (r) { return "(" + r[0] + ", " + r[1] + ")"; }).join(" "), (p[4][1] > 0 ? "positive" : "negative"));
+        if (T.line) ans.push("about " + (p[4][0] + p[4][1] * 7) + " (a little more or less is fine)");
+      } else return null;
+    } else if (kind === "twt") {
+      form = turn(((T.read || T.pct) ? ["fill"] : []).concat(["read"]));
+      th = CHD_NB_TABLES[seed % CHD_NB_TABLES.length]; a = [20, 25, 50][pick(0, 0, 2)]; b = [20, 25, 50][pick(1, 0, 2)]; i = [20, 40, 60, 80][pick(2, 0, 3)]; k = [20, 40, 60, 80][(pick(2, 0, 3) + 1 + pick(3, 0, 2)) % 4];
+      rows = [[a * i / 100, a - a * i / 100], [b * k / 100, b - b * k / 100]];
+      if (form === "read") { label = "read the two-way table. Write each answer.";
+        cells.push(meaNbCell(chdTable(th[0], th[1], th[2], rows, 290, true), "52%"));
+        qs = q("“" + th[1][0] + "” and “" + th[2][1] + "”:", 34) + q("“" + th[2][0] + "” in all:", 34) + q("Everyone in the table:", 34) + (T.pct ? '<div style="margin:8px 0;">What percent of the “' + th[1][1] + '” row is “' + th[2][0] + '”? ' + MEA_BLANK(34) + ' percent</div>' : '');
+        cells.push(side('<div style="font-size:14px;">' + qs + '</div>', "44%")); ans.push(rows[0][1], rows[0][0] + rows[1][0], a + b); if (T.pct) ans.push(k + " percent");
+      } else if (form === "fill") { label = "fill in every empty box. Each row and each column adds up to its total. Then write each answer.";
+        cells.push(meaNbCell(chdTable(th[0], th[1], th[2], rows, 290, true, [[0, 1], [1, 0], [2, 0], [2, 1], [2, 2]]), "52%"));
+        qs = T.pct ? '<div style="margin:8px 0;">Percent of each row that is “' + th[2][0] + '”:</div><div style="margin:8px 0;">' + th[1][0] + ' ' + MEA_BLANK(34) + ' percent</div><div style="margin:8px 0;">' + th[1][1] + ' ' + MEA_BLANK(34) + ' percent</div>' + q("More likely:", 90) : q("How many in all?", 40) + q("Which row has more?", 90);
+        cells.push(side('<div style="font-size:14px;">' + qs + '</div>', "44%"));
+        ans.push("first row " + rows[0][1] + ", second row " + rows[1][0] + ", totals " + (rows[0][0] + rows[1][0]) + ", " + (rows[0][1] + rows[1][1]) + " and " + (a + b));
+        if (T.pct) ans.push(i + " percent and " + k + " percent", th[1][i > k ? 0 : 1]); else ans.push((a + b) + " in all", a === b ? "they are the same" : th[1][a > b ? 0 : 1]);
+      } else return null;
+    } else return null;
+    return cells.length ? { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") } : null;
+  }
+  // hooked onto the page's own three: a card's kind, a box, and the week (every older kind is answered as before; the new kinds
+  // join the end of the list)
+  Array.prototype.push.apply(MEA_KINDS, CHD_KINDS);
+  var chdKindWas = meaNbKind, chdBoxWas = meaNbBox, chdWeekWas = meaWeek;
+  meaNbKind = function (subject, prompt) { return chdNbKind(subject, prompt) || chdKindWas(subject, prompt); };
+  meaNbBox = function (kind, v, seed, has) { return CHD_KINDS.indexOf(kind) >= 0 ? chdNbBox(kind, v, seed) : chdBoxWas(kind, v, seed, has); };
+  meaWeek = function (ctx, wn) { chdHeld = chdScan(ctx); var w = chdWeekWas(ctx, wn); if (w) w.boxes = w.boxes.filter(function (bx) { return !!bx; }); return (w && w.boxes.length) ? w : null; };
+  // a thin first-week page (one or two boxes) in the 1st–4th library notebooks: the "Find it" and "Draw it" lines of each new kind
+  if (typeof FF_MEA === "object" && FF_MEA) {
+    FF_MEA.chw = ["Find a spinner or a number cube in a game box. Write one thing that is likely with it and one thing that is impossible.", "Draw a bag of 6 marbles where picking red is likely and picking blue is unlikely."];
+    FF_MEA.bxp = ["Write the ages of 7 people you know, in order. Circle the median, the lower quartile and the upper quartile.", "Draw a box plot of those 7 ages above a number line."];
+    FF_MEA.prb = ["Flip a coin 10 times. Write how many heads you got and how many you expected.", "Draw a spinner where the probability of red is 1 out of 2 and the probability of blue is 1 out of 4."];
+    FF_MEA.cmb = ["Pick 2 shirts and 3 pants from your closet. Write every outfit you can make and how many there are.", "Draw a tree diagram for flipping a coin 2 times."];
+    FF_MEA.smp = ["Think of a question about everyone on your street. Write who you would ask to get a fair sample.", "Draw a hat full of names. Write why pulling names from it is a fair way to pick."];
+    FF_MEA.grp = ["Count the letters in the first names of 5 people in your family and of 5 people in a book. Write both lists and the mean of each.", "Draw two dot plots of those names, one under the other."];
+    FF_MEA.sct = ["Measure the height and the arm span of 4 people at home. Write each pair of numbers.", "Draw a scatter plot of the pairs: height across, arm span up."];
+    FF_MEA.twt = ["Ask 6 people two yes or no questions, like: Do you like mornings? Do you like broccoli? Write each answer.", "Draw a two-way table of the answers and fill it in."];
+  }
+  // NB_CHANCEDATA_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does
