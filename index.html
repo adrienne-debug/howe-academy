@@ -68995,6 +68995,156 @@ geoxNext=function(u,ks,next,kid){
   return _ustStagesWithCards(u).find(s=>s.sideOnly&&s.pick===sd.pick&&s.n>cur&&!_geoxGiven(u,kid,s.n))||was;
 };
 // SIDESEQ_END
+// GEO78_START — 🌏 GEOGRAPHY PATH, Stages 22–26 · five SIDE stages for 7th–8th grade, "People and the world": Population,
+// Migration, Cities, World trade, World cultures (Adrienne 2026-12-28, on the 7th–8th grade check: 7th–8th done "the same
+// way" as 3rd–4th and 5th–6th, lower levels too; piece 14 of that build list. The check found the path ended at the 5th–6th
+// side stages). Her rules: everything in the notebook comes from a unit that is on and feeds the drill (2026-12-18); a
+// lower-level skill is hooked to the stage that already teaches it and not written twice (2026-12-25).
+//   · LOWER LEVEL, hooked up: Stage 20, People and places (5th–6th), already teaches the first words (population density,
+//     census, migration, immigrant, urban, rural, suburb, imports, exports, economy, culture …). The new stages SHARE those
+//     cards through stage.also, so a child who starts here in 7th grade gets them on the first day, and a child who has
+//     them keeps them and their place on the ladder.
+//   · New cards (97), all on the Geography deck: 20 on population, 19 on migration, 19 on cities, 21 on trade, 18 on
+//     cultures. No new name is a card of this unit or of any other ready-made unit (test_geo78.js). Facts are the plain,
+//     settled ones (world population a little over 8 billion; a megacity is over 10 million; the six languages of the
+//     United Nations). World religions are NOT here: whether they belong is her choice, still open on the check's list.
+//   · Kids on the path KEEP THEIR PLACE (the side stages' rule): stages 1–21 are untouched; 22–26 are side-only with
+//     openFrom 1 and their own menu beside ➡ ("or a 7th–8th grade side stage…", the 5th–6th block draws one menu for each
+//     band). A child who STARTED on one goes on through them in order and then to the path (SIDESEQ, by the stage's pick).
+//   · Drill and paper together: while a child is ON one of these stages the unit's notebook insert reads that stage's
+//     cards, and notebooks.js NB_GEO78 adds boxes to the weekly maps page from the cards the child holds.
+//   · A family's existing copy gets all of it only through ＋ Add the new stages (Mom's tap; starterVer 8 → 9). Nothing in
+//     this block writes anything. It changes no line outside itself: it wraps the record helper of the stages before it.
+const G78_PICK="7th\u20138th";
+// New cards: [name, back, emoji or ""], by family. A name is a database key: no periods (a back may hold them).
+const G78_WORDS={
+  22:[["Counting people",[["demography","the study of populations: how many people, where they live and how the numbers change","\u{1F4CA}"],
+      ["population distribution","how people are spread over a place: crowded in some parts, few in others","\u{1F5FA}\uFE0F"],
+      ["densely populated","having many people living close together","\u{1F465}"],["sparsely populated","having few people spread over a lot of land",""],
+      ["birth rate","how many babies are born in a year for every 1,000 people","\u{1F476}"],["death rate","how many people die in a year for every 1,000 people",""],
+      ["natural increase","the growth of a population when more people are born than die",""],
+      ["population growth rate","how fast the number of people in a place goes up or down, as a percent each year","\u{1F4C8}"],
+      ["life expectancy","how many years a person born today can expect to live, on average",""],
+      ["doubling time","how many years a population takes to become twice as large",""],
+      ["population pyramid","a graph that shows how many males and females of each age group live in a place","\u{1F4CA}"],
+      ["arable land","land that is good for growing crops","\u{1F33E}"]]],
+    ["People on the Earth",[["About how many people live on the Earth?","A little more than 8 billion","\u{1F30D}"],
+      ["Which continent has the most people?","Asia, with more than half of all the people on the Earth","\u{1F30F}"],
+      ["Which two countries have more than a billion people each?","India and China",""],
+      ["Which continent has no people who live there all their lives?","Antarctica","\u{1F427}"],
+      ["How do you find the population density of a place?","Divide the number of people by the area of the land","\u2797"],
+      ["What three things change the population of a place?","Births, deaths, and people moving in or out",""],
+      ["What does a population pyramid with a wide bottom tell you?","The place has many children and young people, so its population is likely growing fast",""],
+      ["Why do few people live in the far north of Canada and Russia?","It is too cold to grow much food, so the land is sparsely populated","\u2744\uFE0F"]]]],
+  23:[["People on the move",[["emigrant","a person who leaves their own country to live in another",""],
+      ["push factor","a reason that makes people want to leave a place, like war, no jobs or a failed harvest","\u2B05\uFE0F"],
+      ["pull factor","a reason that draws people to a new place, like jobs, safety or family","\u27A1\uFE0F"],
+      ["refugee","a person who has had to flee their country to escape war, danger or disaster",""],
+      ["asylum","protection a country gives to a person who fled danger in their own country",""],
+      ["internal migration","moving to a new home inside the same country",""],["international migration","moving from one country to live in another","\u{1F6EB}"],
+      ["forced migration","when people are made to move against their will",""],["voluntary migration","when people choose to move",""],
+      ["migrant worker","a person who moves from place to place, or to another country, to find work",""],
+      ["diaspora","people from one homeland who now live spread across many other countries",""],
+      ["remittance","money a person working far away sends home to family","\u{1F4B8}"],
+      ["brain drain","when many trained and educated people leave a country to work somewhere else",""]]],
+    ["Why and where people moved",[["Is a war at home a push factor or a pull factor?","A push factor",""],
+      ["Is better pay in another country a push factor or a pull factor?","A pull factor",""],
+      ["How is an emigrant different from an immigrant?","An emigrant is leaving a country and an immigrant is arriving in one; the same person is both",""],
+      ["What was the Great Migration in the United States?","The move of millions of Black Americans from the South to cities in the North and West, from about 1910 to 1970","\u{1F682}"],
+      ["Where did most immigrants to the United States land between 1892 and 1954?","Ellis Island, in New York Harbor","\u{1F5FD}"],
+      ["Why did many farm families leave the Great Plains in the 1930s?","Drought and dust storms ruined their farms, so they went west to look for work","\u{1F32A}\uFE0F"]]]],
+  24:[["How cities grow",[["urbanization","the growth of cities as more and more people move to them","\u{1F3D9}\uFE0F"],
+      ["metropolitan area","a large city together with its suburbs and nearby towns",""],["megacity","a city area with more than 10 million people","\u{1F306}"],
+      ["megalopolis","a chain of cities that have grown together into one long built-up area",""],
+      ["urban sprawl","a city spreading outward over more and more land",""],
+      ["central business district","the busy center of a city, where many offices and stores are; downtown","\u{1F3E2}"],
+      ["infrastructure","the roads, bridges, pipes, power lines and other systems a place needs to work","\u{1F309}"],
+      ["public transportation","buses, trains and subways that anyone can pay to ride","\u{1F687}"],
+      ["commute","to travel between home and work or school each day","\u{1F68C}"],
+      ["zoning","city rules that say what may be built where: homes, stores or factories",""],
+      ["urban planning","deciding ahead of time how a city's land, streets and services will be laid out",""],
+      ["site of a city","the land a city is built on: its hills, water and soil",""],
+      ["situation of a city","where a city is compared with other places, like trade routes, rivers and neighbors",""]]],
+    ["Why cities are where they are",[["Do more of the people of the world live in cities and towns or in the countryside?","In cities and towns: more than half","\u{1F3D9}\uFE0F"],
+      ["Why do many great cities sit where a river meets the sea?","Ships could reach them, so they became centers of trade","\u{1F6A2}"],
+      ["Why did factories make cities grow in the 1800s?","Factories needed many workers, so people moved from farms to live near the jobs","\u{1F3ED}"],
+      ["What problems can a fast-growing city have?","Crowded housing, traffic, dirty air and water, and too few services",""],
+      ["What does a city depend on the countryside for?","Food, water and raw materials","\u{1F33D}"],
+      ["Which is the largest city in the United States?","New York City","\u{1F5FD}"]]]],
+  25:[["Trade between countries",[["globalization","the way trade, travel and communication tie the countries of the world more closely together","\u{1F310}"],
+      ["trading partner","a country that another country buys from and sells to","\u{1F91D}"],
+      ["trade route","a path over land or sea that traders use again and again",""],
+      ["tariff","a tax on goods brought in from another country",""],["embargo","an order that stops trade with a certain country","\u{1F6AB}"],
+      ["supply chain","all the steps and places a product passes through, from raw material to the store",""],
+      ["shipping container","a big steel box, all one size, that carries goods by ship, train and truck","\u{1F6A2}"],
+      ["European Union","a group of European countries that trade freely with one another; many share one money, the euro","\u{1F1EA}\u{1F1FA}"]]],
+    ["How countries make a living",[["developed country","a country with much industry and many services, where most people have a high standard of living",""],
+      ["developing country","a country that is still building up its industry, schools and services, where incomes are lower",""],
+      ["standard of living","how well people in a place live: their income, homes, food, health care and schooling",""],
+      ["gross domestic product","the value of all the goods and services a country makes in a year; GDP for short","\u{1F4B5}"],
+      ["per capita","for each person",""],["subsistence farming","growing just enough food to feed your own family, with little left to sell","\u{1F955}"],
+      ["commercial farming","growing crops or raising animals to sell","\u{1F69C}"],
+      ["service jobs","work that helps people instead of making things, like teaching, nursing and banking",""]]],
+    ["Why countries trade",[["Why do countries trade with one another?","No country has or makes everything it needs, so each sells what it has plenty of and buys what it lacks",""],
+      ["A country sells more to other countries than it buys: is that a trade surplus or a trade deficit?","A trade surplus",""],
+      ["A country buys more from other countries than it sells: is that a trade surplus or a trade deficit?","A trade deficit",""],
+      ["Which canal lets ships pass between the Atlantic and the Pacific without sailing around South America?","The Panama Canal","\u{1F6A2}"],
+      ["Which canal joins the Mediterranean Sea and the Red Sea?","The Suez Canal","\u{1F6A2}"]]]],
+  26:[["Ways of life",[["culture region","an area where people share much of the same way of life","\u{1F5FA}\uFE0F"],
+      ["cultural diffusion","the spread of ideas, foods, words and customs from one people to another",""],
+      ["ethnic group","people who share a history, a language and a way of life",""],
+      ["indigenous people","the first people known to have lived in a place, and their descendants",""],
+      ["multicultural","made up of people from many cultures",""],
+      ["assimilation","taking on the ways of a new culture and losing some of your own",""],
+      ["cultural landscape","the mark people leave on the land: their fields, buildings, roads and signs",""],
+      ["cuisine","the foods and the way of cooking of a place or a people","\u{1F372}"],
+      ["staple food","the main food people in a place eat nearly every day, like rice, corn or wheat","\u{1F35A}"]]],
+    ["Languages",[["language family","a group of languages that grew from one older language","\u{1F333}"],
+      ["dialect","a form of a language spoken in one region or by one group",""],["bilingual","able to speak two languages","\u{1F5E3}\uFE0F"],
+      ["lingua franca","a shared language that people with different first languages use to talk to one another",""],
+      ["About how many languages are spoken in the world today?","About 7,000",""],
+      ["Which language has the most people who grew up speaking it?","Mandarin Chinese",""],
+      ["What language do most people in Brazil speak?","Portuguese","\u{1F1E7}\u{1F1F7}"],
+      ["Name three languages that grew from Latin","Spanish, French, Italian, Portuguese and Romanian all did",""],
+      ["What are the six official languages of the United Nations?","Arabic, Chinese, English, French, Russian and Spanish","\u{1F1FA}\u{1F1F3}"]]]]};
+// The cards each stage shares with the stage that owns them ("Deck|card name"): the lower level, hooked up.
+const G78_ALSO={
+  22:["population density","census"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  23:["migration of people","immigrant","border"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  24:["urban","rural","suburb","settlement","port city"].map(n=>GEO_DECK_KEYS.words+"|"+n),
+  25:["imports","exports","economy","raw material","industry","agriculture"].map(n=>GEO_DECK_KEYS.words+"|"+n).concat(["Maps & Community|trade"]),
+  26:["culture","official language"].map(n=>GEO_DECK_KEYS.words+"|"+n) };
+// readyAt: a few stubborn cards never hold a child back (the path's own rule).
+const G78_STAGES=[{n:22,label:"Population (7th\u20138th)",weeklyFrom:0,readyAt:19,openFrom:1,sideOnly:true,pick:G78_PICK},
+  {n:23,label:"Migration (7th\u20138th)",weeklyFrom:0,readyAt:19,openFrom:1,sideOnly:true,pick:G78_PICK},
+  {n:24,label:"Cities (7th\u20138th)",weeklyFrom:0,readyAt:21,openFrom:1,sideOnly:true,pick:G78_PICK},
+  {n:25,label:"World trade (7th\u20138th)",weeklyFrom:0,readyAt:25,openFrom:1,sideOnly:true,pick:G78_PICK},
+  {n:26,label:"World cultures (7th\u20138th)",weeklyFrom:0,readyAt:17,openFrom:1,sideOnly:true,pick:G78_PICK}];
+// The record: after the 5th–6th stages, the new cards onto the Geography deck and Stages 22–26 with what they share. Card
+// `order` keeps counting. A share whose card this record does not hold is left off the list.
+const g78AddWas=geomAdd;
+geomAdd=function(rec,home,o){
+  rec=g78AddWas(rec,home,o);
+  const words=(rec.decks.find(d=>d.key===GEO_DECK_KEYS.words)||{}).cards; if(!words||!rec.stages.some(s=>s.n===21)||rec.stages.some(s=>s.n===22)) return rec;
+  rec.visuals=rec.visuals||{};
+  G78_STAGES.forEach(s=>{ const fams=G78_WORDS[s.n]; _geoDeck(GEO_DECK_KEYS.words,"flip",fams.map(f=>[f[0],f[1].map(c=>[c[0],c[1]])]),s.n,words,o);
+    fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) rec.visuals[GEO_DECK_KEYS.words+"_"+c[0]]=c[2]; })); });
+  const has=x=>{ const i=x.indexOf("|"), d=rec.decks.find(dd=>dd.key===x.slice(0,i)); return !!(d&&d.cards.some(c=>c.name===x.slice(i+1))); };
+  G78_STAGES.forEach(s=>{ const st=Object.assign({},s), al=(G78_ALSO[s.n]||[]).filter(has); if(al.length) st.also=al; rec.stages.push(st); });
+  rec.stages.sort((a,b)=>a.n-b.n);
+  rec.starterVer=9;   // 9 = Stages 22–26, the 7th–8th side stages (＋ Add the new stages)
+  rec.desc+=" Five side stages for 7th\u20138th grade, People and the world, can start at any time too: Population, Migration, Cities, World trade, and World cultures.";
+  return rec;
+};
+// The cards the notebook insert reads while a child is ON one of these stages: the stage's cards of the Geography deck, shared
+// and new together (the 5th–6th stages' rule). Any other stage: as before. Pure.
+const g78NbWas=geomNbDeck;
+geomNbDeck=function(kid,u){
+  const ks=(u&&u.kidStage||{})[kid], n=ks?Number(ks.stage):0, sd=n?_ustStageDef(u,n):null; if(!sd||sd.pick!==G78_PICK) return g78NbWas(kid,u);
+  const cards=_ustCards(u,n).filter(c=>c._dk===GEO_DECK_KEYS.words).map((c,i)=>Object.assign({},c,{order:i+1})); if(!cards.length) return null;
+  return {key:GEO_DECK_KEYS.words,mode:"flip",groupBy:"family",cards:cards};
+};
+// GEO78_END
 // LASTARTER_START — ✏️ Language Arts as a built-in unit any family can add (the hub's ask 2026-12-03, her "yes" / "go ahead" that day:
 // another family's mom wants language-arts cards for her two older girls, run first as a check-up). The 7 decks / 107 cards are the
 // owner's "Language Arts — Editor in Chief" unit as it stood 2026-12-03 — same card text, same order, no stages — titled plain

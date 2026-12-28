@@ -22255,6 +22255,112 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         : gmBody(w, [T.GD, T.GL])) + '</div>\n</div>';
   }
   // NB_GEO56_END
+  // NB_GEO78_START — 🌏 boxes for the 7th–8th grade Geography stages, "People and the world", on the weekly maps page
+  // (Adrienne 2026-12-28, on the 7th–8th grade check: 7th–8th done the same way as 3rd–4th and 5th–6th, piece 14 of that
+  // build list; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the
+  // notebook should not run ahead of the drill). The stages are index.html GEO78: Population, Migration, Cities, World
+  // trade, World cultures. The page does on paper what the drill cannot: the child WORKS OUT the population density of
+  // three places from a table, READS two population pyramids, sorts reasons to move into push and pull, works out a trade
+  // surplus or deficit, and matches the words of cities, trade and cultures to their meanings, each with one line about
+  // the child's own place or family. A box prints only when the child holds the cards that teach it, with new numbers
+  // each week. The kinds JOIN the 5th–6th kinds (the block before this one picks, turns and prints them, up to three a
+  // week, and the look-back for missed cards reads them through it), so a child with no 7th–8th card gets exactly the
+  // page as before. Lincoln's own notebook gets them on the same page once he holds the cards. Writes nothing.
+  var G78_KINDS = ["popdens", "pyramid", "pushpull", "cities", "trade", "tradew", "cultures"];
+  var G78_DENS_Q = "How do you find the population density of a place?";
+  var G78_SURPLUS_Q = "A country sells more to other countries than it buys: is that a trade surplus or a trade deficit?";
+  var G78_DEFICIT_Q = "A country buys more from other countries than it sells: is that a trade surplus or a trade deficit?";
+  var G78_CITYW = ["urbanization", "metropolitan area", "megacity", "megalopolis", "urban sprawl", "central business district", "infrastructure", "public transportation", "commute", "zoning", "urban planning", "site of a city", "situation of a city"];
+  var G78_TRADEW = ["globalization", "trading partner", "trade route", "tariff", "embargo", "supply chain", "shipping container", "developed country", "developing country", "standard of living", "gross domestic product", "per capita", "subsistence farming", "commercial farming", "service jobs"];
+  var G78_CULTW = ["culture region", "cultural diffusion", "ethnic group", "indigenous people", "multicultural", "assimilation", "cultural landscape", "cuisine", "staple food", "language family", "dialect", "bilingual", "lingua franca"];
+  // reasons to move for the push and pull box: [reason, "push" | "pull"]
+  var G78_MOVES = [["A long drought kills the crops", "push"], ["War breaks out at home", "push"], ["The only factory in town closes", "push"], ["A flood washes the village away", "push"],
+    ["People are not free to say what they think", "push"], ["There are too few schools and doctors", "push"],
+    ["A cousin writes that the city has jobs", "pull"], ["Farmland is cheap in a new territory", "pull"], ["The country is safe and at peace", "pull"], ["A college offers a place to study", "pull"],
+    ["Family members already live there", "pull"], ["The pay is higher across the border", "pull"]];
+  var G78_AGES = ["60 and up", "45 to 59", "30 to 44", "15 to 29", "0 to 14"];   // a pyramid's rows, from the top
+  var G78_LINES3 = '<div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div><div style="border-bottom:2px solid #1e293b;height:24px;"></div>';
+  // the 5th–6th rule of which kinds a child's cards allow, with these kinds added (st, and what each box needs)
+  var g78KindsWas = g56Kinds;
+  g56Kinds = function (H) {
+    var K = g78KindsWas(H), c = H.cards, g = function (n) { return c[G56_GEO + "|" + n]; };
+    var mark = function (k, list) { K.st[k] = list.some(function (s) { return s === "learn"; }) ? "learn" : "known"; };
+    var words = function (list) { return list.filter(function (n) { return g(n) && H.back(G56_GEO, n); }); };
+    if (g(G78_DENS_Q)) mark("popdens", [g(G78_DENS_Q)]);
+    if (g("population pyramid")) mark("pyramid", [g("population pyramid")]);
+    if (g("push factor") && g("pull factor")) mark("pushpull", [g("push factor"), g("pull factor")]);
+    K.cityw = words(G78_CITYW); if (K.cityw.length >= 3) mark("cities", K.cityw.map(g));
+    var sd = [g(G78_SURPLUS_Q), g(G78_DEFICIT_Q)].filter(Boolean); if (g("imports") && g("exports") && sd.length) mark("trade", sd);
+    K.tradew = words(G78_TRADEW); if (K.tradew.length >= 3) mark("tradew", K.tradew.map(g));
+    K.cultw = words(G78_CULTW); if (K.cultw.length >= 3) mark("cultures", K.cultw.map(g));
+    return K;
+  };
+  function g78Num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  // one population pyramid: bars from the top (60 and up) to the bottom (0 to 14), males left and females right of the middle
+  function g78Pyr(x, name, halves) {
+    var s = '<text x="' + x + '" y="12" font-size="12" font-weight="800" fill="#1e293b" text-anchor="middle">Place ' + name + '</text>';
+    halves.forEach(function (h, k) { s += '<rect x="' + (x - h) + '" y="' + (20 + k * 22) + '" width="' + (2 * h) + '" height="18" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5"/>'; });
+    return s + '<line x1="' + x + '" y1="18" x2="' + x + '" y2="130" stroke="#1e293b" stroke-width="1.5"/><text x="' + (x - 30) + '" y="144" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">males</text><text x="' + (x + 30) + '" y="144" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">females</text>';
+  }
+  // one 7th–8th box → { kind, label, cells (html), ans (the grown-up's line) }; any other kind: the 5th–6th box as before
+  var g78BoxWas = g56Box;
+  g56Box = function (kind, seed, K, H) {
+    if (G78_KINDS.indexOf(kind) < 0) return g78BoxWas(kind, seed, K, H);
+    var cells = [], ans = [], label = "", s, svg;
+    if (kind === "popdens") {
+      var areas = gmMix(seed, [10, 20, 25, 40, 50, 100]).slice(0, 3), dens = gmMix(seed + 3, [12, 30, 45, 80, 150, 240, 600]).slice(0, 3), top = dens.indexOf(Math.max.apply(null, dens));
+      label = "🌏 From my Geography drill (population) — work out the population density of each place: the people on each square mile.";
+      s = '<div style="display:flex;font-size:12px;font-weight:600;color:#475569;"><div style="width:22%;">Place</div><div style="width:26%;">People</div><div style="width:26%;">Square miles</div><div style="width:26%;">People on each square mile</div></div>';
+      areas.forEach(function (a, k) {
+        s += '<div style="display:flex;margin:7px 0;align-items:flex-end;"><div style="width:22%;">Place ' + "ABC".charAt(k) + '</div><div style="width:26%;">' + g78Num(a * dens[k]) + '</div><div style="width:26%;">' + a + '</div><div style="width:26%;">' + gmBlank(70) + '</div></div>';
+        ans.push("ABC".charAt(k) + " " + g78Num(a * dens[k]) + " ÷ " + a + " = " + dens[k]);
+      });
+      cells.push(gmCell(s, "60%"));
+      cells.push(gmCell(gmQ("The most densely populated place is Place", 34) + gmQ("The most sparsely populated place is Place", 34) +
+        '<div style="font-size:12px;font-weight:600;color:#475569;margin-top:6px;">Show your dividing on scratch paper.</div>', "36%"));
+      ans.push("most densely populated " + "ABC".charAt(top), "most sparsely populated " + "ABC".charAt(dens.indexOf(Math.min.apply(null, dens))));
+    } else if (kind === "pyramid") {
+      var grow = [14, 26, 40, 56, 72], slow = [36, 44, 48, 42, 38], gA = seed % 2 === 0, big = G78_AGES[slow.indexOf(Math.max.apply(null, slow))];
+      svg = '<svg viewBox="0 0 420 150" width="420" height="150" role="img" aria-label="Two population pyramids, Place A and Place B">';
+      G78_AGES.forEach(function (a, k) { svg += '<text x="4" y="' + (33 + k * 22) + '" font-size="10" font-weight="700" fill="#475569">' + a + '</text>'; });
+      svg += g78Pyr(150, "A", gA ? grow : slow) + g78Pyr(330, "B", gA ? slow : grow) + '</svg>';
+      label = "🌏 From my Geography drill (population pyramids) — each bar shows how many people of that age live in the place. Read the two pyramids.";
+      cells.push(gmCell(svg, "62%"));
+      cells.push(gmCell(gmQ("Far more children than older people: Place", 30) + gmQ("Likely growing faster: Place", 30) + gmQ("The biggest age group in Place " + (gA ? "B" : "A") + ":", 84), "36%"));
+      ans.push("far more children: " + (gA ? "A" : "B"), "growing faster: " + (gA ? "A" : "B") + " (the wide bottom)", "biggest group in Place " + (gA ? "B" : "A") + ": " + big);
+    } else if (kind === "pushpull") {
+      var six = gmMix(seed + 2, gmMix(seed, G78_MOVES.filter(function (m) { return m[1] === "push"; })).slice(0, 3).concat(gmMix(seed + 1, G78_MOVES.filter(function (m) { return m[1] === "pull"; })).slice(0, 3)));
+      label = "🌏 From my Geography drill (migration) — is each one a push factor or a pull factor? Write push or pull.";
+      s = ""; six.forEach(function (m) { s += gmQ(gmEsc(m[0]) + ":", 54); ans.push(m[0] + ": " + m[1]); });
+      cells.push(gmCell(s, "58%"));
+      cells.push(gmCell('<div style="font-size:12px;color:#475569;">Think of a place you would like to live one day. Write one thing that pulls you there.</div>' + G78_LINES3, "38%"));
+      ans.push("the pull of a place: the child's own answer");
+    } else if (kind === "trade") {
+      var sells = gmMix(seed, [24, 36, 45, 52, 60, 75, 90, 120]).slice(0, 3), gaps = gmMix(seed + 4, [4, 7, 9, 12, 15]).slice(0, 3);
+      label = "🌏 From my Geography drill (world trade) — does each country have a trade surplus or a trade deficit, and how big is it?";
+      s = "";
+      sells.forEach(function (x, k) {
+        var up = (seed + k) % 2 === 0, buys = up ? x - gaps[k] : x + gaps[k];
+        s += '<div style="margin:8px 0;">Country ' + "ABC".charAt(k) + ': exports $' + x + ' billion, imports $' + buys + ' billion. A trade ' + gmBlank(74) + ' of $' + gmBlank(34) + ' billion</div>';
+        ans.push("ABC".charAt(k) + " " + (up ? "surplus" : "deficit") + " of $" + gaps[k] + " billion");
+      });
+      cells.push(gmCell(s, "96%"));
+    } else {   // cities, tradew, cultures: the child's own words and their meanings, and one line about the child's own place
+      var list = kind === "cities" ? K.cityw : kind === "tradew" ? K.tradew : K.cultw, w4 = g56Pick(H, G56_GEO, list || [], 4, seed);
+      var ask = kind === "cities" ? ["What is the nearest big city to you? Write one reason it grew where it is.", "the nearest city: the child's own answer, with a reason"]
+        : kind === "tradew" ? ["Read the labels on 3 things at home. Write where each one was made.", "the three labels: the child's own finds"]
+        : ["Write a food, a holiday and a saying that your own family hands down.", "the family's food, holiday and saying: the child's own answer"];
+      label = "🌏 From my Geography drill (" + (kind === "cities" ? "cities" : kind === "tradew" ? "world trade words" : "world cultures") + ") — write the letter of the meaning next to each word.";
+      g56Match(H, G56_GEO, w4, seed, cells, ans, "24%", "44%");
+      cells.push(gmCell('<div style="font-size:12px;color:#475569;">' + ask[0] + '</div>' + G78_LINES3, "28%")); ans.push(ask[1]);
+    }
+    return { kind: kind, label: label, cells: cells, ans: ans.join(" · "), g56: true, g78: true };
+  };
+  G78_KINDS.forEach(function (k) { if (G56_KINDS.indexOf(k) < 0) G56_KINDS.push(k); });
+  // the guide names the 7th–8th side stages on a week that has one of their boxes
+  var g78GuideWas = gmLbGuide;
+  gmLbGuide = function (w) { var g = g78GuideWas(w); if (w && Array.isArray(w.boxes) && w.boxes.some(function (bx) { return bx.g78; })) g = [g[0], g[1].replace("the 3rd–4th and 5th–6th side stages", "the 3rd–4th, 5th–6th and 7th–8th side stages")]; return g; };
+  // NB_GEO78_END
   // one page in the library look: label, header, body, footer
   function lbPage(label, eyebrow, title, right, sub, body, foot) {
     return '<div class="page-label">' + label + '</div>\n<div class="page">\n' + slHead(eyebrow, title, right, sub) +
