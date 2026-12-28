@@ -496,7 +496,7 @@ WV_VIEW.c4=function(){ const r=wvCls(), b=r&&wvBk(r); if(!b) return WV_VIEW.cls(
 const WV_PSUB=[["bible","Bible"],["history","History"],["readaloud","Read-alouds"],["science","Science"],["reading","Reading"],["spelling","Spelling"],["grammar","Grammar"],["writing","Writing"],["math","Math"],["art","Art"],["music","Music"]];
 function wvPg(){ return (_wv.progs||[]).filter(function(p){ return p.id===_wv.pg; })[0]||null; }
 function wvPgAsk(){ return _wv.pask==null&&!(_wv.progs||[]).length&&!wvHas("curriculum")&&!wvKids().some(function(k){ return _wv.kids[k].rows.length; })&&!_wv.fam.length; }
-function wvPgYes(v){ _wv.pask=v; if(v&&!wvPg()) wvPgAdd(); else wvDraw(); }
+function wvPgYes(v){ _wv.pask=v; if(v&&!wvPg()) wvPgAdd(); else if(v) wvDraw(); else wvPgNext(); }   // No goes straight on: nothing else is asked here
 function wvPgAdd(){ if(!_wv.progs) _wv.progs=[]; const id="p"+(_wv.n++); _wv.progs.push({id:id,name:"",subs:[],kids:wvKids(),how:wvKids().length>1?"pages":"each",by:"weeks",n:"36",at:""}); _wv.pg=id; _wv.pask=true; wvGo("prog"); }
 function wvPgShow(){ _wv.pshow=!_wv.pshow; wvDraw(); }
 function wvPgOpen(id){ _wv.pg=id; wvGo("prog"); }
@@ -826,7 +826,10 @@ function wvFamBad(f){ if(!String(f.name||"").trim()) return "Give it a name."; i
 function wvFamWords(f){ const all=f.kids.length===wvKids().length; return (all?"Everyone":esc(wvList(f.kids.map(cap))))+" \u00B7 "+wvDayWords(f.days||_wv.days)+" \u00B7 "+f.min+" min"+(f.bk?" \u00B7 "+esc(wvBkSay(f.bk))+", "+wvPl(wvBkSeq(f.bk).length,"school day"):wvNum(f.tot)?" \u00B7 on lesson "+(wvNum(f.at)||1)+" of "+wvNum(f.tot):""); }
 // ── curriculum: the week ──
 function wvAskWeek(){ try{ return pwShow(); }catch(e){ return false; } }
-function wvFirstMonday(){ const t=_todayStr(), g=pwDate(t).getDay(), m=pwMonday(t); return (g===0||g===1)?m:pwAddDays(m,7); }
+function wvFirstMonday(){ const t=_todayStr(), g=pwDate(t).getDay(); let m=pwMonday(t); if(g>1) m=pwAddDays(m,7); for(let n=0;n<3&&wvWeekGone(m);n++) m=pwAddDays(m,7); return m; }
+// A week with no school day left in it (Christmas break, or a break already on her calendar) is not a first week: the next one is. She can still pick it by its date.
+function wvWeekGone(m){ const y=+m.slice(0,4), off=[]; WV_HOL.forEach(function(h){ if(WV_BIG.indexOf(h[0])>=0) [y-1,y].forEach(function(k){ const p=h[2](k); off.push([p[0],p[1]||p[0]]); }); });
+  const D=(_wv&&_wv.days&&_wv.days.length)?_wv.days:["Mon","Tue","Wed","Thu","Fri"]; return D.every(function(d){ const i=pwAddDays(m,WV_DAYS.indexOf(d)); return off.some(function(o){ return o[0]<=i&&o[1]>=i; })||(typeof smapIsOff==="function"&&!!smapIsOff(i)); }); }
 function wvStart(v){ const m=pwMonday(v); if(m){ _wv.start=m; wvDraw(); } }
 function wvSchoolDay(d){ const a=_wv.days, i=a.indexOf(d); if(i>=0){ if(a.length<2) return; a.splice(i,1); } else a.push(d); _wv.days=WV_DAYS.filter(function(x){ return a.indexOf(x)>=0; }); wvKids().forEach(function(k){ _wv.kids[k].rows.forEach(function(r){ if(!r.days) wvWeekDays(r.bk,_wv.days); }); }); _wv.fam.forEach(function(f){ if(!f.days) wvWeekDays(f.bk,_wv.days); }); wvDraw(); }
 function wvTime(f,v){ const t=to12h(v); if(t){ _wv[f]=t; wvDraw(); } }

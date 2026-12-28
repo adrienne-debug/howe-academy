@@ -77,4 +77,13 @@ console.log("8. notebooks as the main school");
 E("fresh(); svyUse=()=>''; wvUse('main')"); ok("her words, word for word", E("wvUseHtml()").includes("Our notebooks give your child steady daily practice. For a full school year, add a math program and good books to read together. We\u2019ll help you fit them in.")); E("wvUse('extra')"); ok("only for that answer", !/For a full school year/.test(E("wvUseHtml()")));
 E("row('rosie','Math 3',30,'maybe')"); ok("a family with classes isn't asked", E("wvUseHtml()") === "");
 
+// 9. the first week is never one with no school day in it (found walking a pretend family on Dec 28: her first week was all Christmas break)
+{ const t0 = c._todayStr, m0 = c.pwMonday; c.pwMonday = s => { const d = new Date(s + "T12:00:00"), g = (d.getDay() + 6) % 7; d.setDate(d.getDate() - g); return d.toISOString().slice(0, 10); };
+  const at = d => { c._todayStr = () => d; return E("fresh(); wvFirstMonday()"); };
+  ok("on Dec 28, inside Christmas break, the first week is Jan 4", at("2026-12-28") === "2027-01-04", at("2026-12-28"));
+  ok("on Dec 23 too: the week of Dec 28 is all break", at("2026-12-23") === "2027-01-04", at("2026-12-23"));
+  ok("a week with some school days left is still a first week (Thanksgiving)", at("2026-11-23") === "2026-11-23", at("2026-11-23"));
+  ok("an ordinary Monday, and an ordinary Wednesday", at("2027-02-01") === "2027-02-01" && at("2027-02-03") === "2027-02-08");
+  c.smapIsOff = d => d >= "2027-02-01" && d <= "2027-02-05" ? "Our trip" : null; ok("a break already on her calendar counts the same", at("2027-02-01") === "2027-02-08", at("2027-02-01")); delete c.smapIsOff;
+  c._todayStr = t0; c.pwMonday = m0; }
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
