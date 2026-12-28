@@ -2070,3 +2070,13 @@ higher, go a little lower"; asked if a child should see just a level name, and o
 - **A new family's set-up:** it would fit after the notebooks are picked and before the first one is made, with "Skip, use the grade". Not built.
 - 2nd, 3rd, 5th and 7th–8th have few notebook passages (31, 11, 11, 11), so a child who lands there meets them again sooner. The last screen says so.
 - Tests: `test_reading_check.js`. Older tests take it out with `test_fixtures/reading_check_out.js` (through `read_steps_out.js`).
+
+## NBOWNREADY — a child with their own notebook can move to the ready-made one (2026-12-28)
+
+Adrienne: "I'm not set on my kids' notebooks staying the same. I'm good with switching them to these as well."
+
+- Notebooks page, Customize card, Look row: "Try <name>'s notebook in the new pages". Picking a design there starts it from the NEXT week; this week's notebook is not touched.
+- Saved as one field, `notebookSettings/<kid>/readyMade = {from, at, add}`: the first week, the day of the tap, and the ladders the move switched on. "Go back to <name>'s own notebook" removes it and switches those ladders off again; the own notebook is then byte for byte what it was.
+- notebooks.js asks `window.haNbReady(kid, week)`. True: the ready-made notebook for the grade answers, the family's activity-book pictures print on the Brain Break pages, and paper dolls print last with an empty back. A Pre-K child keeps his own notebook and only wears the design.
+- The word and language ladders go on after the last item the child's own list printed.
+- Test: `node test_nb_own_ready.js`.
