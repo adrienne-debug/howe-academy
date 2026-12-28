@@ -57789,39 +57789,46 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
 // boy-ish designs … more universal type designs", named Sweet and sparkly, Bold and adventurous, A little of everything ("Those names
 // work"); "having 3 options was better than the 2 options"; and the examples "should match" what was picked). Mom only, on the 🎛
 // Customize card of a ready-made notebook (the 📚 library ones and the Pre-K / K looks; a child's own notebook never shows it):
-//  1. the style, 2. what the child loves (the ones that go with that style; "See them all" is always there), 3. the page: three designs
+//  1. the look (little kids, big kids, teens: already on the one for the child's grade, so it costs no tap; Adrienne 2026-12-28: "I feel
+//     like it's a little bit young at a certain point … I think the first setting should be younger kid or older kid") and the style, 2. what the child loves (the ones that go with that style; "See them all" is always there), 3. the page: three designs
 //     that go with it, each one drawn as this child's own next page, 4. a big look, front and back, with the color, Save ink and the
 //     buddy's name if she wants to change them, and "Use this notebook". Four taps when she changes nothing. Looking saves nothing.
 //  • While a design is on, the plain looks are put away on the card and in Kids' Corner (the design has the colors); "Use a plain look"
 //    brings them back just as they were.
 // Saved only on "Use this notebook" / "Use a plain look", Mom only, one path: notebookSettings/<kid>/notebookDesign = { design, fav, and
-// only when changed: color, ink: true, buddy }. haNbContext hands it to notebooks.js NBTRAIL as ctx.nbDesign. It changes the next
+// only when changed: look, color, ink: true, buddy }. haNbContext hands it to notebooks.js NBTRAIL as ctx.nbDesign. It changes the next
 // notebook that is built; nothing printed or sent changes. Test: test_nb_design.js.
 const NBDES_STYLES=[["sweet","Sweet and sparkly","✨"],["bold","Bold and adventurous","⚡"],["every","A little of everything","🌈"]];
-const NBDES_COLORS={purple:"Purple",teal:"Teal",blue:"Blue",green:"Green",pink:"Pink",orange:"Orange",red:"Red"};
+const NBDES_LOOKS={little:["Playful","Most like Pre-K to 2nd grade"],big:["Cool","Most like 3rd to 6th grade"],teen:["Clean","Most like 7th grade and up"]};
+const NBDES_COLORS={black:"Black",purple:"Purple",teal:"Teal",blue:"Blue",green:"Green",pink:"Pink",orange:"Orange",red:"Red"};
 const NBDES_BTN='min-height:44px;padding:9px 16px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
 function nbDesLib(){ const N=window.HoweNotebooks; return (N&&N.trail&&Array.isArray(N.trail.favs))?N.trail:null; }
 function nbDesignOf(kid){ const v=(((notebookSettings||{})[kid])||{}).notebookDesign; return (v&&typeof v==="object"&&typeof v.design==="string"&&typeof v.fav==="string")?v:null; }
-// "young" (to 3rd grade), "older" (4th and up: a more grown-up picture), or "" when this child's notebook can't wear one
-function nbDesCan(kid){
-  try{ const T=nbDesLib(); if(!T||!kid) return ""; const lv=nbLevelCtx(kid);
-    return T.can(kid,{nbKidName:cap(kid),isPreK:isPreK(kid),notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid),nbGrade:nbGradeOf(kid),grade:lv.grade,gradeBand:lv.gradeBand})||""; }catch(e){ return ""; }
-}
-function nbDesFav(k){ const T=nbDesLib(); return (T&&T.favs.find(f=>f.key===k))||null; }
+function nbDesCtx(kid){ const lv=nbLevelCtx(kid); return {nbKidName:cap(kid),isPreK:isPreK(kid),notebookTheme:nbThemeOf(kid),nbLevel:nbLevelOf(kid),nbGrade:nbGradeOf(kid),grade:lv.grade,gradeBand:lv.gradeBand}; }
+// the looks this child's notebook can take, the grade's own first in mind: {def, list}; null when it can't wear a design
+function nbDesLooks(kid){ try{ const T=nbDesLib(); return (T&&kid&&T.looks)?T.looks(kid,nbDesCtx(kid)):null; }catch(e){ return null; } }
+function nbDesCan(kid){ const L=nbDesLooks(kid); return L?L.def:""; }
+function nbDesLook(kid,v){ const L=nbDesLooks(kid); return L?(v&&L.list.indexOf(v.look)>=0?v.look:L.def):""; }
+function nbDesFavs(look){ const T=nbDesLib(); return T?T.favsOf(look):[]; }
+function nbDesFav(k,look){ return nbDesFavs(look).find(f=>f.key===k)||null; }
 function nbDesLabel(k){ const T=nbDesLib(); return k==="trail"?"Trail":((((T&&T.designs)||{})[k]||{}).label||""); }
-// the design as it is saved (only what she changed), or null when a part of it isn't one the notebook has
-function nbDesClean(v){
-  const T=nbDesLib(), f=v&&nbDesFav(v.fav); if(!T||!f||!nbDesLabel(v.design)) return null;
-  const o={design:v.design,fav:f.key}, b=String(v.buddy||"").replace(/\s+/g," ").trim().slice(0,14);
-  if(v.color&&T.colors[v.color]&&v.color!==f.color) o.color=v.color;
+function nbDesStyles(look){ return look==="little"?NBDES_STYLES:NBDES_STYLES.map(s=>s[0]==="sweet"?["sweet","Soft and colorful","🎨"]:s); }
+function nbDesHues(look){ const T=nbDesLib(); return look==="teen"?T.teen:T.colors; }
+// the design as it is saved (only what she changed), or null when a part of it isn't one the notebook has. A favorite or a design that
+// was picked for a younger look turns into the older look's own (the notebook does the same when it prints).
+function nbDesClean(v,kid){
+  const T=nbDesLib(), look=nbDesLook(kid,v); if(!T||!look||!v||!nbDesLabel(v.design)) return null;
+  const w=T.into(look,v), f=w&&nbDesFav(w.fav,look); if(!f||!nbDesLabel(w.design)) return null;
+  const o={design:w.design,fav:f.key}, b=String(v.buddy||"").replace(/\s+/g," ").trim().slice(0,14);
+  if(look!==nbDesCan(kid)) o.look=look;
+  if(v.color&&nbDesHues(look)[v.color]&&v.color!==f.color) o.color=v.color;
   if(v.ink) o.ink=true;
-  if(b&&b!==f.buddy) o.buddy=b;
+  if(look==="little"&&b&&b!==f.buddy) o.buddy=b;
   return o;
 }
 function nbDesSave(kid,v){
   if(!momHere()||!kid) return false;
-  const o=v?nbDesClean(v):null; if(v&&!o) return false;
-  if(o&&!nbDesCan(kid)) return false;
+  const o=v?nbDesClean(v,kid):null; if(v&&!o) return false;
   if(!notebookSettings[kid]) notebookSettings[kid]={};
   if(o) notebookSettings[kid].notebookDesign=o; else delete notebookSettings[kid].notebookDesign;
   try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
@@ -57830,83 +57837,87 @@ function nbDesSave(kid,v){
   return true;
 }
 // This child's next notebook in a design, cut down to its first school day: [front, back] (one page in a grade whose day is one page).
-// Builds only; what the builder would save is thrown away. [] when it can't be built.
+// Its week's title page rides along as .title. Builds only; what the builder would save is thrown away. [] when it can't be built.
 function nbDesPages(kid,v){
   try{
-    const N=window.HoweNotebooks, o=nbDesClean(v); if(!N||!o) return [];
+    const N=window.HoweNotebooks, o=nbDesClean(v,kid); if(!N||!o) return [];
     const s=String((N.generate(kid,Object.assign({},haNbContext(kid),{nbDesign:o,bindingMargin:false}))||{}).student||""), b=s.indexOf("<body"); if(b<0) return [];
     const head=s.slice(0,s.indexOf(">",b)+1), P=s.slice(head.length).split('<div class="page-label"').slice(1), i=P.findIndex(p=>/^[^>]*>[^<]*(Daily|Practice) page/i.test(p)); if(i<0) return [];
     const take=[P[i]]; if(P[i+1]&&/^[^>]*>[^<]*second side/i.test(P[i+1])) take.push(P[i+1]);
     const noJs=h=>h.replace(/<script[\s\S]*?<\/script>/gi,""), fit='<style>html,body{margin:0!important;padding:0!important;background:#fff!important;overflow:hidden}.page{margin:0!important;box-shadow:none!important}.page-label{display:none!important}</style>';
-    return take.map(p=>noJs(head)+fit+'<div class="page-label"'+noJs(p.replace(/<\/body>[\s\S]*$/i,""))+"</body></html>");
+    const doc=p=>noJs(head)+fit+'<div class="page-label"'+noJs(p.replace(/<\/body>[\s\S]*$/i,""))+"</body></html>", out=take.map(doc), c=P.find(p=>/^[^>]*>\s*Title page/i.test(p));
+    out.title=c?doc(c):""; return out;
   }catch(e){ return []; }
 }
-let nbDes=null;   // the open picker: {kid, step 1–4, style, all, fav, design, more, color, ink, buddy, back}; this screen only
+let nbDes=null;   // the open picker: {kid, look, step 1–4, style, all, fav, design, more, color, ink, buddy, side "" | back | title}; this screen only
 function nbDesClose(){ nbDes=null; const o=document.getElementById("nbdes-ov"); if(o) o.remove(); }
 function nbDesOpen(kid){
   if(!momHere()||!nbDesCan(kid)) return false;
-  const v=nbDesClean(nbDesignOf(kid)), f=v&&nbDesFav(v.fav);
-  nbDes=Object.assign({kid:kid,step:v?4:1,style:f?f.styles[0]:"",all:false,more:false,back:false},v||{});
+  const v=nbDesClean(nbDesignOf(kid),kid), look=nbDesLook(kid,v), f=v&&nbDesFav(v.fav,look);
+  nbDes=Object.assign({kid:kid,look:look,step:v?4:1,style:f?f.styles[0]:"",all:false,more:false,side:""},v||{},{look:look});
   nbDesDraw(); return true;
 }
 // one tap: go to a step, or change one thing on the step she is on (then the box keeps its scroll place)
 function nbDesTap(k,x){
   const d=nbDes; if(!d||!momHere()) return; const was=d.step;
-  if(k==="style"){ d.style=x; d.all=false; d.step=2; }
+  if(k==="look"){ if(d.look===x) return; d.look=x; const T=nbDesLib(), w=T&&T.into(x,{design:d.design||"trail",fav:d.fav}); d.fav=w&&d.fav?w.fav:""; if(d.design) d.design=w?w.design:""; d.color=""; d.buddy=""; d.more=false; }
+  else if(k==="style"){ d.style=x; d.all=false; d.step=2; }
   else if(k==="all"){ d.all=true; d.step=2; }
-  else if(k==="fav"){ const f=nbDesFav(x); if(!f) return; if(d.fav!==x){ d.color=""; d.buddy=""; } d.fav=x; if(f.styles.indexOf(d.style)<0) d.style=f.styles[0]; d.more=false; d.step=3; }
+  else if(k==="fav"){ const f=nbDesFav(x,d.look); if(!f) return; if(d.fav!==x){ d.color=""; d.buddy=""; } d.fav=x; if(f.styles.indexOf(d.style)<0) d.style=f.styles[0]; d.more=false; d.step=3; }
   else if(k==="more") d.more=true;
-  else if(k==="design"){ d.design=x; d.back=false; d.step=4; }
+  else if(k==="design"){ d.design=x; d.side=""; d.step=4; }
   else if(k==="step") d.step=x;
   else if(k==="color") d.color=x;
   else if(k==="ink") d.ink=!d.ink;
-  else if(k==="side") d.back=!d.back;
+  else if(k==="side") d.side=x;
   if(d.step===was) keepScroll("#nbdes-box",nbDesDraw); else nbDesDraw();
 }
 // the buddy's name: only the page is drawn again, so a tap on "Use this notebook" that ends the typing still counts
-function nbDesBuddy(t){ const d=nbDes; if(!d) return; d.buddy=t; setTimeout(()=>{ if(nbDes!==d||d.step!==4) return; const P=nbDesPages(d.kid,d), fr=document.getElementById("nbdes-big"); if(fr&&P.length) fr.srcdoc=P[Math.min(d.back?1:0,P.length-1)]; },0); }
+function nbDesBuddy(t){ const d=nbDes; if(!d) return; d.buddy=t; setTimeout(()=>{ if(nbDes!==d||d.step!==4) return; const P=nbDesPages(d.kid,d), fr=document.getElementById("nbdes-big"); if(fr&&P.length) fr.srcdoc=nbDesSide(P,d.side); },0); }
+function nbDesSide(P,side){ return (side==="title"&&P.title)||(side==="back"&&P[1])||P[0]; }
 function nbDesUse(){
   const d=nbDes; if(!d||!momHere()) return false; const i=document.getElementById("nbdes-buddy"); if(i) d.buddy=i.value;
-  const kid=d.kid, v=nbDesClean(d); nbDesClose(); if(JSON.stringify(v)===JSON.stringify(nbDesClean(nbDesignOf(kid)))) return true;   // the one that is on: nothing to save
+  const kid=d.kid, v=nbDesClean(d,kid); nbDesClose(); if(JSON.stringify(v)===JSON.stringify(nbDesClean(nbDesignOf(kid),kid))) return true;   // the one that is on: nothing to save
   return nbDesSave(kid,v);
 }
 function nbDesPlain(kid){ if(!momHere()) return false; nbDesClose(); return nbDesSave(kid,null); }
-function nbDesArt(key,color,kid,old,h){ const T=nbDesLib(); return '<span style="display:block;height:'+h+'px;border-radius:11px;overflow:hidden;background:#f1f5f9">'+((T&&T.card)?T.card(key,color,old,cap(kid)):"")+'</span>'; }
+function nbDesArt(key,color,kid,look,h){ const T=nbDesLib(); return '<span style="display:block;height:'+h+'px;border-radius:11px;overflow:hidden;background:#f1f5f9">'+((T&&T.card)?T.card(key,color,look,cap(kid)):"")+'</span>'; }
 function nbDesFrame(id,w){ const sc=w/816; return '<span style="display:block;position:relative;width:'+w+'px;height:'+Math.round(1056*sc)+'px;margin:0 auto;border-radius:5px;overflow:hidden;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2)"><iframe id="'+id+'" title="sample page" tabindex="-1" sandbox="allow-same-origin" style="position:absolute;left:0;top:0;width:816px;height:1056px;border:0;transform-origin:0 0;transform:scale('+sc.toFixed(4)+');pointer-events:none;background:#fff"></iframe></span>'; }
 function nbDesDraw(){
   const d=nbDes, T=nbDesLib(); if(!d||!T) return;
-  const name=esc(cap(d.kid)), old=nbDesCan(d.kid)==="older", f=nbDesFav(d.fav), W=Math.min((window.innerWidth||900)-24,900)-32, wide=W>=600;
+  const name=esc(cap(d.kid)), look=d.look, FV=nbDesFavs(look), ST=nbDesStyles(look), SH=T.shelves[look], LK=nbDesLooks(d.kid)||{list:[]}, f=nbDesFav(d.fav,look), W=Math.min((window.innerWidth||900)-24,900)-32, wide=W>=600;
   const card=(tap,arg,on,inner,label)=>'<button onclick="nbDesTap(\''+tap+'\',\''+arg+'\')" aria-pressed="'+(on?'true':'false')+'" style="position:relative;display:block;width:100%;padding:8px 8px 10px;border-radius:16px;border:'+(on?'3px solid #ea580c':'1.5px solid var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;text-align:center;box-sizing:border-box">'+inner+'<span style="display:block;font-size:15px;font-weight:800;color:#1f2937;margin-top:8px;line-height:1.25">'+label+'</span></button>';
   const grid=(min,h)=>'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax('+min+'px,1fr));gap:10px;margin-top:12px">'+h+'</div>';
   const link=(tap,arg,t)=>'<button onclick="nbDesTap(\''+tap+'\','+(typeof arg==="number"?arg:'\''+arg+'\'')+')" style="'+NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937">'+t+'</button>';
   let h="", title="", sub="", foot="", docs=[];
   if(d.step===1){
-    title="What feels most like "+name+"?"; sub="Pick a style. Every style has the same schoolwork.";
-    h='<div style="display:grid;grid-template-columns:'+(wide?'1fr 1fr 1fr':'1fr')+';gap:12px;margin-top:12px">'+NBDES_STYLES.map(s=>{ const F=T.favs.filter(x=>x.styles[0]===s[0]).slice(0,3);
-      return card("style",s[0],d.style===s[0],'<span style="display:grid;gap:6px;grid-template-columns:'+(wide?'1fr':'1fr 1fr 1fr')+'">'+F.map(x=>nbDesArt(x.key,"",d.kid,old,wide?84:62)).join("")+'</span>',s[2]+" "+s[1]); }).join("")+'</div>';
+    title="What feels most like "+name+"?"; sub="Pick a style. Every one has the same schoolwork.";
+    if(LK.list.length>1) h='<div role="group" aria-label="The look" style="display:grid;grid-template-columns:repeat('+LK.list.length+',1fr);gap:8px;margin-top:12px">'+LK.list.map(k=>{ const on=k===look; return '<button onclick="nbDesTap(\'look\',\''+k+'\')" aria-pressed="'+(on?'true':'false')+'" style="min-height:52px;padding:7px 8px;border-radius:14px;border:'+(on?'2.5px solid #1f2937':'1.5px solid var(--border)')+';background:'+(on?'#f1f5f9':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;color:#1f2937;box-sizing:border-box"><span style="display:block;font-size:15px;font-weight:800">'+(on?'✓ ':'')+NBDES_LOOKS[k][0]+'</span><span style="display:block;font-size:12px;color:var(--muted);line-height:1.35">'+NBDES_LOOKS[k][1]+'</span></button>'; }).join("")+'</div>';
+    h+='<div style="display:grid;grid-template-columns:'+(wide?'1fr 1fr 1fr':'1fr')+';gap:12px;margin-top:12px">'+ST.map(s=>{ const G=FV.filter(x=>x.styles[0]===s[0]), F=(G.length<3?G.concat(FV.filter(x=>x.styles[0]!==s[0]&&x.styles.indexOf(s[0])>=0)):G).slice(0,3);
+      return card("style",s[0],d.style===s[0],'<span style="display:grid;gap:6px;grid-template-columns:'+(wide?'1fr':'1fr 1fr 1fr')+'">'+F.map(x=>nbDesArt(x.key,"",d.kid,look,wide?84:62)).join("")+'</span>',s[2]+" "+s[1]); }).join("")+'</div>';
     foot=link("all","","See them all");
   }else if(d.step===2){
-    const L=d.all?T.favs:T.favs.filter(x=>x.styles.indexOf(d.style)>=0);
-    title="What does "+name+" love?"; sub=d.all?"Every one we have.":((NBDES_STYLES.find(s=>s[0]===d.style)||[])[1]||"");
-    h=grid(wide?190:138,L.map(x=>card("fav",x.key,d.fav===x.key,nbDesArt(x.key,"",d.kid,old,wide?86:64),x.emoji+" "+esc(x.label))).join(""));
+    const L=d.all?FV:FV.filter(x=>x.styles.indexOf(d.style)>=0);
+    title="What does "+name+" love?"; sub=d.all?"Every one we have.":((ST.find(s=>s[0]===d.style)||[])[1]||"");
+    h=grid(wide?190:138,L.map(x=>card("fav",x.key,d.fav===x.key,nbDesArt(x.key,"",d.kid,look,wide?86:64),x.emoji+" "+esc(x.label))).join(""));
     foot=link("step",1,"◀ Styles")+(d.all?"":link("all","","See them all"));
   }else if(d.step===3&&f){
-    const L=d.more?["trail"].concat(Object.keys(T.designs)):(T.shelf[d.style]||T.shelf[f.styles[0]]), n=wide?3:2, cw=Math.floor((W-(n-1)*10)/n), pw=Math.min(cw-22,260);
+    const every=["trail"].concat(Object.keys(T.designs)).filter(k=>Object.keys(SH).some(x=>SH[x].indexOf(k)>=0)), L=d.more?every:(SH[d.style]||SH[f.styles[0]]), n=wide?3:2, cw=Math.floor((W-(n-1)*10)/n), pw=Math.min(cw-22,260);
     title="Pick "+name+"’s page"; sub="These are "+name+"’s own pages for the next notebook, with "+esc(f.label.toLowerCase())+".";
     h='<div style="display:grid;grid-template-columns:repeat('+n+',1fr);gap:10px;margin-top:12px">'+L.map(k=>card("design",k,d.design===k,nbDesFrame("nbdes-f-"+k,pw),esc(nbDesLabel(k)))).join("")+'</div>';
-    docs=L.map(k=>["nbdes-f-"+k,{design:k,fav:d.fav,color:d.color,ink:d.ink,buddy:d.buddy},0]);
-    foot=link("step",2,"◀ Favorites")+(d.more?"":link("more","","See all "+(Object.keys(T.designs).length+1)+" designs"));
+    docs=L.map(k=>["nbdes-f-"+k,{look:look,design:k,fav:d.fav,color:d.color,ink:d.ink,buddy:d.buddy},""]);
+    foot=link("step",2,"◀ Favorites")+(d.more?"":link("more","","See all "+every.length+" designs"));
   }else if(f){
-    const pw=wide?Math.min(420,W-330):Math.min(W-8,360), cur=d.color||f.color, saved=JSON.stringify(nbDesClean(nbDesignOf(d.kid)))===JSON.stringify(nbDesClean(d));
+    const pw=wide?Math.min(420,W-330):Math.min(W-8,360), cur=d.color||f.color, saved=JSON.stringify(nbDesClean(nbDesignOf(d.kid),d.kid))===JSON.stringify(nbDesClean(d,d.kid)), HU=nbDesHues(look);
     title=name+"’s notebook"; sub=esc(nbDesLabel(d.design)+" with "+f.label.toLowerCase());
     const lab=t=>'<div style="font-size:13px;font-weight:800;color:#1f2937;margin:16px 0 6px">'+t+'</div>';
-    const dots=Object.keys(T.colors).map(c=>'<button onclick="nbDesTap(\'color\',\''+c+'\')" aria-pressed="'+(cur===c?'true':'false')+'" aria-label="'+(NBDES_COLORS[c]||c)+'" title="'+(NBDES_COLORS[c]||c)+'" style="width:44px;height:44px;border-radius:50%;border:'+(cur===c?'4px solid #1f2937':'2px solid #fff')+';box-shadow:0 0 0 1.5px var(--border);background:'+T.colors[c][1]+';cursor:pointer;padding:0"></button>').join("");
+    const dots=Object.keys(HU).map(c=>'<button onclick="nbDesTap(\'color\',\''+c+'\')" aria-pressed="'+(cur===c?'true':'false')+'" aria-label="'+(NBDES_COLORS[c]||c)+'" title="'+(NBDES_COLORS[c]||c)+'" style="width:44px;height:44px;border-radius:50%;border:'+(cur===c?'4px solid #1f2937':'2px solid #fff')+';box-shadow:0 0 0 1.5px var(--border);background:'+HU[c][1]+';cursor:pointer;padding:0"></button>').join("");
     h='<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:flex-start"><div style="flex:0 0 auto;margin:0 auto">'+nbDesFrame("nbdes-big",pw)+'<div id="nbdes-side" style="text-align:center;margin-top:8px"></div></div>'+
       '<div style="flex:1 1 260px;min-width:0">'+lab("Color")+'<div style="display:flex;gap:9px;flex-wrap:wrap">'+dots+'</div>'+
       lab("Paper")+'<button onclick="nbDesTap(\'ink\')" role="switch" aria-checked="'+(d.ink?'true':'false')+'" style="'+NBDES_BTN+'border:'+(d.ink?'2.5px solid #16a34a':'1.5px solid var(--border)')+';background:'+(d.ink?'#f0fdf4':'#fff')+';color:#1f2937">'+(d.ink?'✓ ':'')+'🖨 Save ink</button><div style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:5px">The same page on white paper, with the color only in the lines and small pictures.</div>'+
-      (old?'':lab("The buddy on the page")+'<input id="nbdes-buddy" type="text" maxlength="14" value="'+esc(d.buddy||f.buddy)+'" onchange="nbDesBuddy(this.value)" aria-label="The buddy’s name" style="width:180px;max-width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1.5px solid var(--border);font-size:16px;font-family:\'DM Sans\',sans-serif">')+
-      lab("Change")+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+link("step",3,"The page")+link("step",2,"The favorite")+'</div></div></div>';
-    docs=[["nbdes-big",{design:d.design,fav:d.fav,color:d.color,ink:d.ink,buddy:d.buddy},d.back?1:0]];
+      (look!=="little"?'':lab("The buddy on the page")+'<input id="nbdes-buddy" type="text" maxlength="14" value="'+esc(d.buddy||f.buddy)+'" onchange="nbDesBuddy(this.value)" aria-label="The buddy’s name" style="width:180px;max-width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1.5px solid var(--border);font-size:16px;font-family:\'DM Sans\',sans-serif">')+
+      lab("Change")+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+link("step",3,"The page")+link("step",2,"The favorite")+link("step",1,LK.list.length>1?"The look and style":"The style")+'</div></div></div>';
+    docs=[["nbdes-big",{look:look,design:d.design,fav:d.fav,color:d.color,ink:d.ink,buddy:d.buddy},d.side]];
     foot='<span style="flex:1 1 200px;font-size:12px;color:var(--muted);line-height:1.45">'+(saved?'This is the one '+name+' has now.':'It starts with the next notebook you print or send. Nothing already printed changes.')+'</span>'+
       '<button id="nbdes-use" onclick="'+'nbDesUse()'+'" style="'+NBDES_BTN+'border:none;background:#ea580c;color:#fff">'+(saved?'Done':'Use this notebook')+'</button>';
   }else{ d.step=1; return nbDesDraw(); }
@@ -57918,22 +57929,23 @@ function nbDesDraw(){
     '<div id="nbdes-box" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px">'+h+'</div>'+
     '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--border)">'+foot+'</div></div>';
   // the pages are built one after another, after the screen is drawn, so a tap answers at once
-  const at=d, sig=d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.ink+"|"+(d.buddy||"")+"|"+d.back;
-  const nowSig=()=>nbDes===at&&(d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.ink+"|"+(d.buddy||"")+"|"+d.back)===sig;
+  const at=d, sig=d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.ink+"|"+(d.buddy||"")+"|"+d.side;
+  const nowSig=()=>nbDes===at&&(d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.ink+"|"+(d.buddy||"")+"|"+d.side)===sig;
   const next=i=>{ if(i>=docs.length||!nowSig()) return; const x=docs[i], P=nbDesPages(d.kid,x[1]), fr=document.getElementById(x[0]);
-    if(fr){ if(P.length) fr.srcdoc=P[Math.min(x[2],P.length-1)]; else fr.parentNode.innerHTML='<span style="display:block;padding:14px 10px;font-size:12px;color:#57534e;line-height:1.5">The page can’t be shown right now. You can still pick it.</span>'; }
-    const sd=document.getElementById("nbdes-side"); if(sd&&x[0]==="nbdes-big"&&P.length>1) sd.innerHTML='<button onclick="nbDesTap(\'side\')" style="'+NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937">'+(d.back?'See the front':'See the back')+'</button>';
+    if(fr){ if(P.length) fr.srcdoc=nbDesSide(P,x[2]); else fr.parentNode.innerHTML='<span style="display:block;padding:14px 10px;font-size:12px;color:#57534e;line-height:1.5">The page can’t be shown right now. You can still pick it.</span>'; }
+    const sd=document.getElementById("nbdes-side"), S=[["","Front"]].concat(P[1]?[["back","Back"]]:[],P.title?[["title","Title page"]]:[]);
+    if(sd&&x[0]==="nbdes-big"&&S.length>1) sd.innerHTML='<div role="group" aria-label="Which page to see" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">'+S.map(q=>'<button onclick="nbDesTap(\'side\',\''+q[0]+'\')" aria-pressed="'+(d.side===q[0]?'true':'false')+'" style="'+NBDES_BTN+'border:'+(d.side===q[0]?'2.5px solid #1f2937':'1.5px solid var(--border)')+';background:'+(d.side===q[0]?'#f1f5f9':'#fff')+';color:#1f2937">'+q[1]+'</button>').join("")+'</div>';
     setTimeout(()=>next(i+1),0); };
   setTimeout(()=>next(0),0);
 }
 // The Customize card's Look line for a notebook that can wear a design: the way in, or the design that is on. looksHtml = the plain looks.
 function nbDesRowHtml(kid,looksHtml){
   const age=nbDesCan(kid); if(!age||!momHere()) return looksHtml;
-  const v=nbDesClean(nbDesignOf(kid)), f=v&&nbDesFav(v.fav), name=esc(cap(kid)), big=NBDES_BTN+'border:none;background:#ea580c;color:#fff;';
+  const v=nbDesClean(nbDesignOf(kid),kid), look=nbDesLook(kid,v), f=v&&nbDesFav(v.fav,look), name=esc(cap(kid)), big=NBDES_BTN+'border:none;background:#ea580c;color:#fff;';
   if(!v) return '<div id="nbdes-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:10px 12px;margin-bottom:10px">'+
       '<div style="flex:1 1 200px;min-width:0"><div style="font-size:14px;font-weight:800;color:#1f2937">Make it '+name+'’s own</div><div style="font-size:12px;color:var(--muted);line-height:1.45">Pick what '+name+' loves and every page is drawn around it.</div></div>'+
       '<button onclick="nbDesOpen(\''+kid+'\')" style="'+big+'">Pick a design</button></div>'+(looksHtml?'<div style="font-size:11.5px;color:var(--muted)">Or keep it plain and change the colors:</div>'+looksHtml:"");
-  return '<div id="nbdes-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button onclick="nbDesOpen(\''+kid+'\')" aria-label="See '+name+'’s design" style="width:150px;max-width:100%;padding:0;border:none;background:none;cursor:pointer">'+nbDesArt(v.fav,v.color||"",kid,age==="older",64)+'</button>'+
+  return '<div id="nbdes-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button onclick="nbDesOpen(\''+kid+'\')" aria-label="See '+name+'’s design" style="width:150px;max-width:100%;padding:0;border:none;background:none;cursor:pointer">'+nbDesArt(v.fav,v.color||"",kid,look,64)+'</button>'+
     '<div style="flex:1 1 170px;min-width:0"><div style="font-size:14px;font-weight:800;color:#1f2937">'+esc(nbDesLabel(v.design)+" with "+f.label.toLowerCase())+'</div><div style="font-size:12px;color:var(--muted);line-height:1.45">Made for '+name+(v.ink?', saving ink':'')+'.</div></div>'+
     '<button onclick="nbDesOpen(\''+kid+'\')" style="'+big+'">Change it</button>'+
     '<button onclick="nbDesPlain(\''+kid+'\')" style="'+NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937">Use a plain look</button></div>';
