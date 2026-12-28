@@ -15546,8 +15546,8 @@ ${extraStrip || ""}
   // check of whether each notebook page is worth a child's time: "a tool but not going to be something that is a waste of time").
   // Words and picks only; nothing is stored, and no page gains or loses a line's height:
   //  • My Words (never the real Spelling page): copy a word once, cover it, write it from memory, check. sp.cover asks for it.
-  //  • Brain Breaks in a 3rd grade and up library notebook: two a week, Monday and Wednesday one week, Tuesday and Thursday the
-  //    next, so every kind still takes its turn; each says it is just for fun. 1st-2nd, and Lincoln's, Ellis's and Lucy's own
+  //  • Brain Breaks in a 3rd grade and up library notebook: two a week, Monday and Thursday one week, Tuesday and Wednesday the
+  //    next, so every kind still takes its turn and no week has two mazes; each says it is just for fun. 1st-2nd, and Lincoln's, Ellis's and Lucy's own
   //    notebooks, keep theirs.
   //  • Months of the Year asks for the chart to be covered first. The Pre-K and K daily page hides the big number beside "How
   //    many?" and asks for the letter's sound and for one letter and one number written with the model covered.
@@ -15564,8 +15564,7 @@ ${extraStrip || ""}
   function ptBreaks(band, days, wn) {
     var n = Math.max(0, days.length - 1), all = [], k; for (k = 0; k < n; k++) all.push(k);
     if (band === "1-2" || band === "k" || n <= 2) return all;
-    var odd = (parseInt(wn, 10) || 1) % 2 === 1 ? 0 : 1, two = all.filter(function (i) { return i % 2 === odd; }).slice(0, 2);
-    return two.length === 2 ? two : all.slice(0, 2);
+    return (parseInt(wn, 10) || 1) % 2 === 1 ? [0, n - 1] : n > 3 ? [1, 2] : [0, 1];
   }
   // the card to set beside card a: one of its own group, a learned one first; null when its group holds no other
   function ptPair(a, old, pool, wk) {

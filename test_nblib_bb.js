@@ -102,8 +102,8 @@ const ANS = {};
 for (const [kid, name, grade, band] of KIDS) {
   const o = NB.generate(kid, ctxFor(kid, name, grade)), was = OLD.generate(kid, ctxFor(kid, name, grade)), L = labels(o.student), L0 = labels(was.student);
   const mine = L.filter((l) => / — (Brain break|Creative page)$/.test(l));
-  // PAGETHINK (2026-12-27): 3rd grade and up get two a week, Tuesday and Thursday in week 16, Monday and Wednesday in week 17
-  const BI = band === "1-2" ? [0, 1, 2, 3] : [1, 3], BD = BI.map((i) => DAYS[i]), BN = band === "1-2" ? BI : [0, 2], tag = (i) => band === "1-2" ? "Challenge " + (i + 1) + " · after " + cap(DAYS[i]) : "After " + cap(DAYS[i]);
+  // PAGETHINK (2026-12-27): 3rd grade and up get two a week, Tuesday and Wednesday in week 16, Monday and Thursday in week 17
+  const BI = band === "1-2" ? [0, 1, 2, 3] : [1, 2], BD = BI.map((i) => DAYS[i]), BN = band === "1-2" ? BI : [0, 3], tag = (i) => band === "1-2" ? "Challenge " + (i + 1) + " · after " + cap(DAYS[i]) : "After " + cap(DAYS[i]);
   ok(kid + ": its Brain Breaks and the Creative page (Fri), nothing else new", J(mine) === J(BD.map((d) => cap(d) + " — Brain break").concat(["Friday — Creative page"])) && J(L.filter((l) => mine.indexOf(l) < 0)) === J(L0), mine);
   ok(kid + ": each comes after its own day's pages and before the next day's daily page", DAYS.every((d, i) => { if (i < 4 && BI.indexOf(i) < 0) return true; const at = L.indexOf(cap(d) + (i < 4 ? " — Brain break" : " — Creative page")); return at > L.indexOf(cap(d) + " — Daily page") && (i === 4 ? at < L.indexOf("End of week — Week 16") : at === L.indexOf(cap(DAYS[i + 1]) + " — Daily page") - 1); }));
   const bbPages = BD.map((d) => pageOf(o.student, cap(d) + " — Brain break")), cr = pageOf(o.student, "Friday — Creative page");

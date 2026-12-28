@@ -43,7 +43,7 @@ for (const g of ["1st Grade", "2nd Grade"]) {
 
 console.log("(c) Brain Breaks");
 const five = Object.keys(D);
-ok("3rd grade and up: Mon and Wed one week, Tue and Thu the next", J(PT.breaks("3-4", five, 17)) === "[0,2]" && J(PT.breaks("5-6", five, 16)) === "[1,3]" && J(PT.breaks("7-8", five, "3")) === "[0,2]");
+ok("3rd grade and up: Mon and Thu one week, Tue and Wed the next", J(PT.breaks("3-4", five, 17)) === "[0,3]" && J(PT.breaks("5-6", five, 16)) === "[1,2]" && J(PT.breaks("7-8", five, "3")) === "[0,3]");
 ok("1st and 2nd grade: one after each day but the last, as before", J(PT.breaks("1-2", five, 16)) === "[0,1,2,3]");
 ok("a short week never asks for more than it has", J(PT.breaks("3-4", five.slice(0, 1), 16)) === "[]" && J(PT.breaks("3-4", five.slice(0, 3), 16)) === "[0,1]" && PT.breaks("3-4", five.slice(0, 4), 16).length === 2 && PT.breaks("3-4", five.slice(0, 4), 17).length === 2);
 for (const [k, g] of [["dee", "3rd Grade"], ["eli", "5th Grade"], ["sam", "7th Grade"]]) {
