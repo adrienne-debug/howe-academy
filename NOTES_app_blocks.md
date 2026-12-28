@@ -2816,6 +2816,45 @@ notebooks.js `NB_BEFOREALG` (right after `NB_FRACPATH_END`), test `test_before_a
 - **Left for the 5th–6th thread** (its lists): GST_AT row, one-tap and weekly feed, PT_BAND, Today's math decks, SAME_CARDS.
 - **Not done**: two-step equations on paper (the page keeps to one step), negative-number arithmetic (the ratios, percents and
   negative numbers unit), a real device check.
+## ALGSTEPS
+
+🧩 Algebra steps: the Before Algebra Path goes on through 7th and 8th grade, with square numbers and square roots in front as
+the 5th–6th catch-up (Adrienne 2026-12-28, the 7th–8th readiness check's build list, piece 2: the same steps as 3rd–4th and
+5th–6th, lower-level gaps included, "let's get that rolling"). index.html `ALGSTEPS` (right after `BEFOREALG_END`), notebooks.js
+`NB_ALGSTEPS` (right after `NB_BEFOREALG_END`), test `test_algebra_steps.js`, fixture `test_fixtures/algebra_steps_out.js`
+(`before_algebra_out.js` calls it first).
+
+- **Stages** 11–17 on `before_algebra_path`, starterVer 1 → 2 (a family's copy gets them by Mom's ＋ Add the new stages; no kid's
+  list is written). 11 Square numbers and square roots (5th–6th, the catch-up) · 12 Like terms with negatives · 13 Two-step
+  equations · 14 Solving inequalities (7th) · 15 Exponent rules · 16 Scientific notation · 17 Numbers that never end (8th).
+  Nothing that was there moves: the new cards are ordered after every card the unit had.
+- **Deck** of its own, "Algebra Steps" (flip, two new cards at a time), 230 cards, added as the record's last deck so no deck
+  index moves.
+- **Shared cards**, all Math Fluency stage 8's own on "Math Facts", read from `_mfpCards()` by `ALS_SHARE`: 13² 14² 15² and
+  √1 … √225 (stage 11), 10⁻¹ 10⁻² 10⁻³ (stage 15), ∛1 … ∛125 (stage 17). 26 cards; one the path already holds is not taken again.
+- **Answers are worked out, not typed**: `alsSolve` (an equation's whole-number answer from −60 to 500), `alsCalc` (a line with
+  the root of a square number), `alsExpr` / `alsLin` (an expression added up from its own terms), `alsPlain` / `alsSci` (the
+  decimal point moved digit by digit, nothing rounded), `alsDec` (long division: ends or repeats). An inequality's side is found
+  by trying the next number up, so a flipped sign is never typed. Only rules in words are typed.
+- **Names**: no `. / # $ [ ]` (a decimal point in a name is `․`, U+2024) and no `<`. "Less than" is in words on the card and its
+  back; an inequality in a name uses `>`, `≥` or `≤`.
+- **Pictures** `ALSDRAW` (the same text in both files): `alsLineSvg(lo, hi, at, closed, dir, w)` (a number line; `at` null = a
+  bare line for the child), `alsDotsSvg(n, w)`, `alsDraw(spec, w)`. `ALS_PICS[name]` = `["nline", lo, hi, at, closed, dir]` or
+  `["dots", n]`. The line writes only the numbers under it.
+- **On the record**: `gradeStart` gains "7" (stage 11) and "8" (stage 15); the grade starts table wins when it has a row. Family,
+  flow and Lincoln's hook-up row are BEFOREALG's, unchanged.
+- **Drill lines** (two of its own): the picture line right after BEFOREALG's, and a clause on the `_learnFlip` line right after
+  BEFOREALG's plus a note at its end. The fixture removes them by substring.
+- **Notebook page**: the same "Before algebra" page and tag. `NB_ALGSTEPS` adds fourteen kinds to `BFN_KINDS` (sqn, sqr, sqb,
+  like2, eq2, ineq2, exm, exd, exw, sci, scib, scis, irr, near), the deck to `BFN_DECKS`, and stands in front of `bfnKind` and
+  `bfnBox` for its own deck and kinds only, so every notebook that prints the page (library, Lincoln's) gets the boxes with no
+  new call. Paper keeps to whole-number answers above zero and inequalities that do not flip.
+- **Shared lists it joined** (one entry each): MISSBACK's "Giving trouble" deck list (`UP`) and LOOKBACK's `LBK_ASKED` and
+  `LBK_LABEL` ("Algebra").
+- **Left for the 7th–8th thread** (its lists): the grade starts row and one-tap, weekly feed, the "7-8" pages-a-day row, Today's
+  math decks, placement rungs, SAME_CARDS.
+- **Not done**: equations with the letter on both sides (8th grade), negative answers and flipped inequalities on paper, a
+  one-box page looks thin for stages 12 and 14, a real device check.
 ## GEOVOL
 
 🧊 Geometry, volume and data: the Shapes Path and the Measure and Graphs Path grow up to 5th–6th grade, with the lower stages

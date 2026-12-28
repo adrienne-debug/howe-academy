@@ -72205,6 +72205,239 @@ if(typeof STARTER_HOWTO!=="undefined"){
 // new to him, so it gets the path's card style (newDeckStyle).
 if(typeof UA_ATTACH!=="undefined") UA_ATTACH[BFA_ID]={ lincoln:{stage:3,fill:true,backs:true,strayOk:true,keepLater:true,newDeckStyle:true} };
 // BEFOREALG_END
+// ALGSTEPS_START — 🧩 Algebra steps: the Before Algebra Path goes on through 7th and 8th grade, with the square numbers and
+// square roots a 5th–6th grader should already have in front (Adrienne 2026-12-28, on the 7th–8th readiness check: the same
+// steps as 3rd–4th and 5th–6th, lower-level gaps included, "let's get that rolling" — the build list's piece 2; her rule
+// 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill; and 2026-12-24 "we
+// actually need to merge these overlaps": a card another unit already teaches is SHARED, not written twice). The check found
+// the path stopping at one-step equations, with no scientific notation card anywhere and square roots only as from-memory
+// facts. Seven more stages, easiest first (the grades are a guide; Common Core 6.EE.1, 7.EE.1–4, 8.EE.1–4, 8.NS.1–2):
+//   5th–6th grade (the catch-up) — 11 Square numbers and square roots
+//   7th grade — 12 Like terms with negatives · 13 Two-step equations · 14 Solving inequalities
+//   8th grade — 15 Exponent rules · 16 Scientific notation · 17 Numbers that never end
+// Credit is kept because nothing that was there moves: the same unit, the stages numbered on from 11, the new cards ordered
+// after every card the unit had. A child on any stage keeps the stage and every card. A family's copy of the unit gets the
+// stages only by Mom's tap on ＋ Add the new stages (STARTERUP, starterVer 1 → 2; no kid's list is written). One flip deck of
+// its own, "Algebra Steps": a question on the front (some with a number line or a square of dots, never the answer), the
+// answer on the back, two new cards at a time.
+// SHARED CARDS (same deck, same card name, so a child has ONE card and credit in both places), all Math Fluency stage 8's own
+// on the "Math Facts" deck, read from _mfpCards() itself so the name, the back and the family are that unit's: 13², 14², 15²
+// and the square roots √1 to √225 in stage 11, the three negative powers of ten (10⁻¹ …) in stage 15, the cube roots ∛1 to
+// ∛125 in stage 17. A card the path already holds is not taken again.
+// Every number answer is worked out by the code from the card's own words (alsSolve finds the number that makes an equation
+// true, below zero too; a simplified expression is added up from its own terms; a decimal point is moved digit by digit, so
+// nothing is rounded) — only a rule in words is typed. A card NAME has no . / # $ [ ] (a decimal point in a name is "․",
+// U+2024) and no "<": "less than" is written in words, and an inequality on a card uses >, ≥ or ≤. notebooks.js keeps the
+// same drawings (NB_ALGSTEPS; test_algebra_steps.js holds the two together) and gives the weekly "Before algebra" page seven
+// new kinds of box, printed only when the child has these cards. The drill has two lines of its own (the card's picture, and
+// the answer-card clause). On the record: gradeStart for 7th and 8th (the grade starts table wins when it has a row).
+// Nothing in this block writes anything. More: NOTES_app_blocks.md § ALGSTEPS.
+const ALS_DECK="Algebra Steps";
+// ALSDRAW_START — the pictures (the same text in index.html ALGSTEPS and notebooks.js NB_ALGSTEPS; test_algebra_steps.js holds the two together)
+var ALS_INK = "#1e293b", ALS_BLUE = "#2563eb";
+// a number line from lo to hi, about w wide. at = where the circle sits (null: a bare line for the child to draw on),
+// closed = a filled circle (the number counts), dir = 1 the ray goes right, -1 left. Only the numbers under the line are written.
+function alsLineSvg(lo, hi, at, closed, dir, w) {
+  var n = hi - lo, c = 30, m = 26, W = n * c + m * 2, H = 62, y = 26, s = "", i, v, X = function (x) { return m + (x - lo) * c; };
+  s += '<line x1="8" y1="' + y + '" x2="' + (W - 8) + '" y2="' + y + '" stroke="' + ALS_INK + '" stroke-width="2.4"/>' +
+    '<path d="M8 ' + y + ' l9 -6 v12 z M' + (W - 8) + ' ' + y + ' l-9 -6 v12 z" fill="' + ALS_INK + '"/>';
+  for (i = 0; i <= n; i++) { v = lo + i;
+    s += '<line x1="' + X(v) + '" y1="' + (y - 7) + '" x2="' + X(v) + '" y2="' + (y + 7) + '" stroke="' + ALS_INK + '" stroke-width="' + (v === 0 ? 2.6 : 1.6) + '"/>' +
+      '<text x="' + X(v) + '" y="' + (y + 25) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="13" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>'; }
+  if (at != null) { var end = dir > 0 ? W - 12 : 12;
+    s += '<line x1="' + X(at) + '" y1="' + y + '" x2="' + end + '" y2="' + y + '" stroke="' + ALS_BLUE + '" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M' + (end + (dir > 0 ? 7 : -7)) + ' ' + y + ' l' + (dir > 0 ? -13 : 13) + ' -9 v18 z" fill="' + ALS_BLUE + '"/>' +
+      '<circle cx="' + X(at) + '" cy="' + y + '" r="7.5" fill="' + (closed ? ALS_BLUE : "#fff") + '" stroke="' + ALS_BLUE + '" stroke-width="3.2"/>'; }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(w) + '" height="' + Math.round(w * H / W) + '" style="max-width:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+}
+// a square of dots, n rows of n, about w wide
+function alsDotsSvg(n, w) {
+  var c = 26, m = 14, S = (n - 1) * c + m * 2, s = "", i, j;
+  for (i = 0; i < n; i++) for (j = 0; j < n; j++) s += '<circle cx="' + (m + j * c) + '" cy="' + (m + i * c) + '" r="8" fill="#f59e0b" stroke="' + ALS_INK + '" stroke-width="1.6"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + Math.round(w) + '" height="' + Math.round(w) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+}
+// one picture from its spec, in a space about w wide: ["nline", lo, hi, at, closed, dir] · ["dots", n]
+function alsDraw(p, w) {
+  var k = p && p[0];
+  if (k === "nline") return alsLineSvg(p[1], p[2], p[3], p[4], p[5], Math.min(w, 460));
+  if (k === "dots") return alsDotsSvg(p[1], Math.min(w, 40 + p[1] * 34));
+  return "";
+}
+// ALSDRAW_END
+const ALS_SUP="\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
+// 7 → "⁷" · −3 → "⁻³" · 12 → "¹²"
+function alsSup(n){ return (n<0?"\u207b":"")+String(Math.abs(n)).split("").map(d=>ALS_SUP[d]).join(""); }
+// PURE: a line of arithmetic that may hold the square root of a square number (√49 is read as 7), worked out by bfaCalc
+function alsCalc(s,env){ return bfaCalc(String(s==null?"":s).replace(/\u221a(\d+)/g,(m,n)=>{ const r=Math.round(Math.sqrt(Number(n))); return r*r===Number(n)?String(r):"?"; }),env); }
+// PURE: the whole number from −60 to 500 that makes an equation in one letter true ("2x + 9 = 3", "x" → −3), else null
+function alsSolve(eq,v){ const p=String(eq).split("="); if(p.length!==2) return null;
+  for(let n=0;n<=560;n++){ const k=n<=500?n:500-n, e={}; e[v]=k; const a=bfaCalc(p[0],e), b=bfaCalc(p[1],e); if(a===b&&!isNaN(a)) return k; } return null; }
+// PURE: a times the letter plus b, as a child writes it: (−3, 16, "x") → "−3x + 16" · (1, −5, "n") → "n − 5" · (0, 7) → "7"
+function alsLin(a,b,L){ const M="\u2212"; let s=""; if(a) s=(a<0?M:"")+(Math.abs(a)===1?"":Math.abs(a))+L;
+  if(b||!a) s+=s?(b<0?" "+M+" ":" + ")+Math.abs(b):(b<0?M:"")+Math.abs(b); return s; }
+// PURE: an expression from its parts, and what it adds up to. A part is [c, 1] = c times the letter · [c, 0] = the number c ·
+// [k, a, b] = k(a letter + b). → [the words, the letter's number, the plain number]
+function alsExpr(parts,L){ let s="", A=0, B=0;
+  parts.forEach((p,i)=>{ const neg=p[0]<0, k=Math.abs(p[0]); let t;
+    if(p.length===3){ t=(k===1?"":k)+"("+alsLin(p[1],p[2],L)+")"; A+=p[0]*p[1]; B+=p[0]*p[2]; }
+    else if(p[1]){ t=(k===1?"":k)+L; A+=p[0]; } else { t=String(k); B+=p[0]; }
+    s+=i?(neg?" \u2212 ":" + ")+t:(neg?"\u2212":"")+t; });
+  return [s,A,B]; }
+// PURE: a number's digits with the decimal point moved e places, nothing rounded: ("4.5", 3) → "4,500" · ("5.6", −2) → "0.056"
+function alsPlain(m,e){ const q=String(m).split("."); let i=q[0], f=q[1]||"";
+  if(e>=0){ f=f.padEnd(e,"0"); i+=f.slice(0,e); f=f.slice(e); } else { i=i.padStart(1-e,"0"); f=i.slice(e)+f; i=i.slice(0,e); }
+  return Number(i).toLocaleString("en-US")+(f.replace(/0+$/,"")?"."+f.replace(/0+$/,""):""); }
+// PURE: a plain number in scientific notation, from its digits: "4,500" → ["4.5", 3] · "0.00045" → ["4.5", −4]
+function alsSci(p){ const q=String(p).replace(/,/g,"").split("."), i=q[0].replace(/^0+/,""), f=q[1]||""; let dig, e;
+  if(i){ dig=i+f; e=i.length-1; } else { const z=f.match(/^0*/)[0].length; dig=f.slice(z); e=-(z+1); }
+  dig=dig.replace(/0+$/,""); return [dig[0]+(dig.length>1?"."+dig.slice(1):""),e]; }
+// PURE: n ÷ d as a decimal by long division: 1, 8 → "0.125" · 1, 3 → "0.333…" · 1, 6 → "0.1666…" · 1, 11 → "0.0909…"
+function alsDec(n,d){ const whole=Math.floor(n/d), seen={}; let r=n%d, dig="";
+  while(r&&seen[r]===undefined){ seen[r]=dig.length; r*=10; dig+=Math.floor(r/d); r%=d; }
+  if(!r) return whole+(dig?"."+dig:"");
+  const pre=dig.slice(0,seen[r]), cyc=dig.slice(seen[r]); let rep=cyc; while(rep.length<3) rep+=cyc;
+  return whole+"."+pre+rep+"\u2026"; }
+// A stage's families: [family, cards]. A card is [question, answer, its picture or nothing].
+const ALS_PICS={};
+const ALS_STAGES=(()=>{ const M="\u2212", X="\u00d7", D="\u00f7", RT="\u221a", dl=t=>String(t).replace(/\./g,"\u2024"), N=bfaN;
+  const SUB="\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", frac=(n,d)=>alsSup(n)+"\u2044"+String(d).split("").map(c=>SUB[c]).join("");
+  // square numbers and square roots
+  const isSq=n=>{ const r=Math.round(Math.sqrt(n)), lo=Math.floor(Math.sqrt(n)); return ["Is "+n+" a square number?",r*r===n?"Yes: "+r+" "+X+" "+r+" = "+n:"No: "+lo+" "+X+" "+lo+" = "+lo*lo+" and "+(lo+1)+" "+X+" "+(lo+1)+" = "+(lo+1)*(lo+1)+", so "+n+" is skipped"]; };
+  const dots=n=>["How many dots are in a square with "+n+" rows of "+n+"?",n*n+" \u00b7 "+n+"\u00b2",["dots",n]];
+  const side=a=>["A square has an area of "+a+" square units: how long is each side?",Math.sqrt(a)+" units \u00b7 "+RT+a];
+  const between=n=>{ const a=Math.floor(Math.sqrt(n)); return ["Which two whole numbers is "+RT+n+" between?",a+" and "+(a+1)+" \u00b7 "+a+"\u00b2 = "+a*a+" and "+(a+1)+"\u00b2 = "+(a+1)*(a+1)]; };
+  const rex=(e,how)=>[e,N(alsCalc(e))+(how?" \u00b7 "+how:"")];
+  // like terms, multiplying out and common factors, with numbers below zero
+  const simp=(parts,L)=>{ const e=alsExpr(parts,L); return ["Simplify "+e[0],alsLin(e[1],e[2],L)]; };
+  const mult=(k,a,b,L)=>{ const e=alsExpr([[k,a,b]],L); return ["Multiply it out: "+e[0],alsLin(e[1],e[2],L)]; };
+  const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+  const fac=(a,b,L)=>{ const g=gcd(a,b)*(a<0?-1:1); return ["Take out the common factor: "+alsLin(a,b,L),alsExpr([[g,a/g,b/g]],L)[0]]; };
+  // equations: the back is the number that makes the card's own equation true
+  const sol=(eq,how)=>{ const v=(eq.match(/[a-z]/)||["x"])[0]; return ["Solve "+eq,v+" = "+N(alsSolve(eq,v))+(how?" \u00b7 "+how:"")]; };
+  const story=(q,eq,v)=>[q,eq+", so "+v+" = "+N(alsSolve(eq,v))];
+  // inequalities: the edge is the number that makes the two sides equal; the side is found by trying the next number up
+  const edge=(lhs,sg,rhs)=>{ const v=(lhs.match(/[a-z]/)||["x"])[0], b=alsSolve(lhs+"="+rhs,v), e={}; e[v]=b+1; const up=sg==="\u2264"?bfaCalc(lhs,e)<=rhs:bfaCalc(lhs,e)>rhs, strict=sg===">";
+    return [v,b,up?(strict?v+" > "+N(b):v+" \u2265 "+N(b)):(strict?v+" is less than "+N(b):v+" \u2264 "+N(b))]; };
+  const isol=(lhs,sg,rhs,how)=>["Solve "+lhs+" "+sg+" "+N(rhs),edge(lhs,sg,rhs)[2]+(how?" \u00b7 "+how:"")];
+  const isIt=(n,lhs,sg,rhs)=>{ const v=(lhs.match(/[a-z]/)||["x"])[0], e={}; e[v]=n; const val=bfaCalc(lhs,e), yes=sg===">"?val>rhs:sg==="\u2265"?val>=rhs:val<=rhs;
+    return ["Is "+N(n)+" a solution of "+lhs+" "+sg+" "+N(rhs)+"?",(yes?"Yes":"No")+": the left side comes to "+N(val)+(val===rhs?(sg===">"?", and equal does not count":", and equal counts"):"")]; };
+  const istory=(q,lhs,sg,rhs)=>[q,lhs+" "+sg+" "+N(rhs)+", so "+edge(lhs,sg,rhs)[2]];
+  // which of two inequalities a number line shows: the right one first or second on the card, as given
+  const nl=(at,closed,dir,first)=>{ const good="x "+(dir>0?(closed?"\u2265":">"):(closed?"\u2264":"is less than"))+" "+N(at), bad="x "+(dir>0?(closed?">":"\u2265"):(closed?"is less than":"\u2264"))+" "+N(at);
+    return ["Which does the number line show: "+(first?good+" or "+bad:bad+" or "+good)+"?",good+" \u00b7 the "+(closed?"filled circle means "+N(at)+" counts":"open circle means "+N(at)+" does not count"),["nline",at-4,at+4,at,closed,dir]]; };
+  // powers: 2³ is P(2, 3); a power of 1 is written plain on the front
+  const P=(b,e)=>b+alsSup(e), P1=(b,e)=>e===1?String(b):P(b,e), one=(b,e)=>P(b,e)+(e===1&&typeof b==="number"?" = "+b:"");
+  const mulp=(b,e1,e2)=>["Write "+P1(b,e1)+" "+X+" "+P1(b,e2)+" as one power",one(b,e1+e2)+" \u00b7 add the exponents"];
+  const divp=(b,e1,e2)=>["Write "+P1(b,e1)+" "+D+" "+P1(b,e2)+" as one power",one(b,e1-e2)+" \u00b7 subtract the exponents"];
+  const powp=(b,e1,e2)=>["Write ("+P(b,e1)+")"+alsSup(e2)+" as one power",one(b,e1*e2)+" \u00b7 multiply the exponents"];
+  const negp=(b,e)=>["Write "+P(b,-e)+" without a negative exponent","1 over "+P(b,e)+" \u00b7 that is 1 over "+N(Math.pow(b,e))];
+  // scientific notation: m is the number's digits ("4.5"), e the power of ten
+  const sciT=(m,e)=>m+" "+X+" 10"+alsSup(e);
+  const toSci=p=>{ const s=alsSci(p); return ["Write "+dl(p)+" in scientific notation",sciT(s[0],s[1])]; };
+  const fromSci=(m,e)=>["Write "+dl(sciT(m,e))+" as a plain number",alsPlain(m,e)];
+  const bigger=(m1,e1,m2,e2)=>{ const first=Number(m1)*Math.pow(10,e1)>Number(m2)*Math.pow(10,e2), w=first?[m1,e1,m2,e2]:[m2,e2,m1,e1];
+    return ["Which is bigger: "+dl(sciT(m1,e1))+" or "+dl(sciT(m2,e2))+"?",sciT(w[0],w[1])+" \u00b7 "+alsPlain(w[0],w[1])+" is more than "+alsPlain(w[2],w[3])]; };
+  const fix=(m,e)=>m>=10?m+" "+X+" 10"+alsSup(e)+" = "+sciT(String(m/10),e+1):sciT(String(m),e);
+  const sciMul=(m1,e1,m2,e2)=>["("+sciT(m1,e1)+") "+X+" ("+sciT(m2,e2)+")",fix(m1*m2,e1+e2)+" \u00b7 multiply the front numbers, add the exponents"];
+  const sciDiv=(m1,e1,m2,e2)=>["("+sciT(m1,e1)+") "+D+" ("+sciT(m2,e2)+")",fix(m1/m2,e1-e2)+" \u00b7 divide the front numbers, subtract the exponents"];
+  // numbers that never end
+  const asDec=(n,d)=>{ const v=alsDec(n,d), rep=/\u2026$/.test(v); return ["What is "+frac(n,d)+" as a decimal?",v+" \u00b7 "+(rep?"it repeats":"it ends")]; };
+  const endOr=(n,d)=>{ const v=alsDec(n,d), rep=/\u2026$/.test(v); return ["Does "+frac(n,d)+" end or repeat as a decimal?",(rep?"It repeats: ":"It ends: ")+v]; };
+  const near=n=>{ const r=Math.round(Math.sqrt(n)), o=r*r<n?r+1:r-1; return ["Which whole number is "+RT+n+" closest to?",r+" \u00b7 "+r+"\u00b2 = "+r*r+" and "+o+"\u00b2 = "+o*o+", and "+n+" is nearer to "+r*r]; };
+  const tenth=n=>["What is "+RT+n+" to one decimal place?",(Math.round(Math.sqrt(n)*10)/10).toFixed(1)];
+  const rootOr=(n,k)=>["Which is bigger: "+RT+n+" or "+k+"?",(n>k*k?RT+n:String(k))+" \u00b7 "+k+" is "+RT+k*k];
+  const two=n=>["What are the two solutions of x\u00b2 = "+n+"?",Math.sqrt(n)+" and "+M+Math.sqrt(n)];
+  const S=[
+  {n:11,label:"Square numbers and square roots",fams:[
+    ["Square numbers",[["What is a square number?","A whole number times itself: 5 "+X+" 5 = 25"],dots(3),dots(4),dots(6),isSq(36),isSq(20),isSq(64),isSq(50),
+      ["What is the next square number after 49?",N(alsCalc("8"+X+"8"))+" \u00b7 8 "+X+" 8"],["A square has sides of 9 units: what is its area?",N(alsCalc("9\u00b2"))+" square units \u00b7 9\u00b2"]]],
+    ["What a square root is",[["What does the sign "+RT+" mean?","The square root: the number that times itself makes the number under the sign"],["What does "+RT+"49 ask?","What number times itself makes 49? It is "+N(alsCalc(RT+"49"))],
+      ["What undoes squaring a number?","Taking the square root: 9\u00b2 = 81 and "+RT+"81 = 9"],side(64),side(100),side(144),["What is "+RT+"25 "+X+" "+RT+"25?",N(alsCalc(RT+"25"+X+RT+"25"))+" \u00b7 a square root times itself gives the number back"]]],
+    ["Between two whole numbers",[between(10),between(20),between(30),between(50),between(70),between(90),between(130)]],
+    ["Roots in the order",[["Where do square roots come in the order of operations?","With the exponents: after parentheses, before multiplying and dividing"],
+      rex(RT+"36 + 4","first "+RT+"36 = 6"),rex("3 "+X+" "+RT+"49","first "+RT+"49 = 7"),rex(RT+"100 "+M+" "+RT+"64","10 "+M+" 8"),rex("2 "+X+" "+RT+"25 + 1","first "+RT+"25 = 5"),rex(RT+"81 "+D+" 3 + 2\u00b2","first "+RT+"81 = 9 and 2\u00b2 = 4")]]]},
+  {n:12,label:"Like terms with negatives",fams:[
+    ["Words for terms",[["What are like terms?","Terms with the same letter part: 3x and "+M+"8x are like terms, 3x and 3y are not"],["What is the coefficient of x in 7 "+M+" x?",M+"1: "+M+"x means "+M+"1 times x"],
+      ["Is 4x\u00b2 a like term with 4x?","No: x\u00b2 and x are different letter parts"],["Are 5 and "+M+"12 like terms?","Yes: plain numbers go together"],
+      ["A price p goes up by 5 percent: why is p + "+dl("0.05")+"p the same as "+dl("1.05")+"p?","They are like terms: 1p + 0.05p = 1.05p"]]],
+    ["Putting terms together below zero",[simp([[5,1],[-8,1]],"x"),simp([[-3,1],[9,1]],"n"),simp([[-2,1],[-3,1]],"k"),simp([[2,1],[-7,1],[4,0]],"x"),simp([[4,1],[-6,0],[-1,1],[10,0]],"y"),simp([[6,1],[2,0],[-9,1],[-5,0]],"a"),simp([[1,1],[-5,0],[-4,1]],"x"),simp([[7,0],[-4,1],[4,1]],"m")]],
+    ["Multiplying out with negatives",[mult(-2,1,-3,"x"),mult(-3,2,4,"n"),mult(-1,1,-7,"a"),mult(5,2,-3,"y"),mult(-6,1,1,"m"),mult(-4,3,-2,"k"),
+      ["What happens to the signs inside when the number in front is negative?","Every sign inside flips: "+M+"2(x "+M+" 3) is "+M+"2x + 6"]]],
+    ["Multiply out, then put together",[simp([[3,1,2],[4,1]],"x"),simp([[5,1,-1],[-2,1]],"n"),simp([[2,1,4],[3,1,-1]],"a"),simp([[6,1],[-2,1,5]],"y"),simp([[10,0],[-3,1,-2]],"x"),simp([[4,2,1],[-8,1]],"k")]],
+    ["Common factors with negatives",[fac(12,-18,"x"),fac(15,10,"a"),fac(8,-20,"n"),fac(-3,-12,"x"),fac(14,-21,"y")]]]},
+  {n:13,label:"Two-step equations",fams:[
+    ["Undo in order",[["To solve 3x + 5 = 20, what do you undo first?","The + 5: subtract 5 from both sides, then divide by 3"],["To solve x "+D+" 3 "+M+" 2 = 4, what do you undo first?","The "+M+" 2: add 2 to both sides, then multiply by 3"],
+      ["To solve 4(x + 2) = 28, what can you do first?","Divide both sides by 4, or multiply it out first"],["How do you check a solution?","Put the number back in for the letter: both sides must come out the same"]]],
+    ["Two steps",[sol("4x + 7 = 31","subtract 7, then divide by 4"),sol("6n "+M+" 5 = 37","add 5, then divide by 6"),sol("9 + 2y = 25","subtract 9, then divide by 2"),sol("7a "+M+" 12 = 30","add 12, then divide by 7"),sol("50 = 8k + 2","subtract 2, then divide by 8"),sol("5c "+M+" 20 = 0","add 20, then divide by 5")]],
+    ["Dividing, then one more step",[sol("x "+D+" 3 + 4 = 9","subtract 4, then multiply by 3"),sol("n "+D+" 5 "+M+" 2 = 6","add 2, then multiply by 5"),sol("y "+D+" 2 + 11 = 20","subtract 11, then multiply by 2"),sol("a "+D+" 4 "+M+" 3 = 0","add 3, then multiply by 4")]],
+    ["Equations with parentheses",[sol("3(x + 2) = 21","divide by 3, then subtract 2"),sol("5(n "+M+" 4) = 30","divide by 5, then add 4"),sol("2(y + 9) = 40","divide by 2, then subtract 9"),sol("4(a "+M+" 1) = 36","divide by 4, then add 1")]],
+    ["Answers below zero",[sol("x + 12 = 5","subtract 12 from both sides"),sol("2x + 9 = 3","subtract 9, then divide by 2"),sol("3n + 10 = 1","subtract 10, then divide by 3"),sol(M+"4y = 20","divide both sides by "+M+"4"),sol("5 "+M+" a = 9","subtract 5, then divide by "+M+"1"),sol(M+"2k + 6 = 14","subtract 6, then divide by "+M+"2")]],
+    ["Like terms first",[sol("2x + 3x = 35","put 2x + 3x together: 5x"),sol("4n + 6 "+M+" n = 21","put 4n "+M+" n together: 3n"),sol("7y "+M+" 2y + 4 = 39","put 7y "+M+" 2y together: 5y")]],
+    ["Stories into two-step equations",[story("A plumber charges 40 dollars to come and 30 dollars an hour, and the bill is 130 dollars: what equation fits?","30h + 40 = 130","h"),story("Three notebooks and a 2 dollar pen cost 17 dollars: what equation fits?","3n + 2 = 17","n"),
+      story("A number is doubled, then 9 is taken away, and the answer is 21: what equation fits?","2x "+M+" 9 = 21","x"),story("You have 20 dollars and save 6 dollars a week until you have 80 dollars: what equation fits?","6w + 20 = 80","w")]]]},
+  {n:14,label:"Solving inequalities",fams:[
+    ["On the number line",[["On a number line, what does an open circle mean?","That number does not count: the sign is greater than or less than, with no equals part"],["On a number line, what does a filled circle mean?","That number counts: the sign is \u2265 or \u2264"],
+      nl(3,false,1,true),nl(-1,true,-1,false),nl(0,true,1,false),nl(4,false,-1,true),nl(-2,false,1,false),nl(5,true,-1,true)]],
+    ["One-step inequalities",[isol("x + 4",">",10,"subtract 4 from both sides"),isol("n "+M+" 3","\u2265",5,"add 3 to both sides"),isol("3y","\u2264",18,"divide both sides by 3"),isol("a "+D+" 2",">",7,"multiply both sides by 2"),isol("k + 9","\u2264",2,"subtract 9 from both sides")]],
+    ["Two-step inequalities",[isol("2x + 1",">",9,"subtract 1, then divide by 2"),isol("3n "+M+" 4","\u2264",11,"add 4, then divide by 3"),isol("5y + 10","\u2265",30,"subtract 10, then divide by 5"),isol("4a "+M+" 6",">",18,"add 6, then divide by 4"),isol("x "+D+" 2 + 3","\u2265",8,"subtract 3, then multiply by 2")]],
+    ["When the sign flips",[["What happens to the sign when you multiply or divide both sides by a negative number?","It flips: greater than turns into less than, and \u2265 turns into \u2264"],["Does the sign flip when you add or subtract a negative number on both sides?","No: only multiplying or dividing by a negative number flips it"],
+      isol(M+"2x",">",8,"dividing by "+M+"2 flips the sign"),isol(M+"3n","\u2264",12,"dividing by "+M+"3 flips the sign"),isol(M+"x","\u2265",5,"dividing by "+M+"1 flips the sign"),isol("10 "+M+" 2y",">",4,"subtract 10, then dividing by "+M+"2 flips the sign")]],
+    ["Is it a solution",[isIt(3,"2x + 1",">",9),isIt(6,"2x + 1",">",9),isIt(5,"3n "+M+" 4","\u2264",11),isIt(-5,M+"2x",">",8),isIt(-4,M+"2x",">",8)]],
+    ["Stories into inequalities",[istory("A ride costs 3 dollars, you have 20 dollars and you keep 5 dollars for lunch: what inequality fits?","3r + 5","\u2264",20),istory("You need more than 80 points and have 56, and each quiz is worth 8 points: what inequality fits?","56 + 8q",">",80),
+      istory("An elevator holds at most 900 pounds, and a 150 pound person brings boxes of 50 pounds each: what inequality fits?","150 + 50b","\u2264",900)]]]},
+  {n:15,label:"Exponent rules",fams:[
+    ["Multiplying powers",[["What do you do with the exponents when you multiply powers of the same base?","Add them: 2\u00b3 "+X+" 2\u2074 = 2\u2077"],mulp(2,3,4),mulp(3,2,5),mulp(10,4,2),mulp("x",5,3),mulp(5,1,6)]],
+    ["Dividing powers",[["What do you do with the exponents when you divide powers of the same base?","Subtract them: 2\u2079 "+D+" 2\u2074 = 2\u2075"],divp(2,9,4),divp(10,8,3),divp("x",7,2),divp(6,5,4)]],
+    ["A power of a power",[["What do you do with the exponents when a power is raised to a power?","Multiply them: (3\u00b2)\u2074 = 3\u2078"],powp(3,2,4),powp(2,3,2),powp("x",4,3),powp(10,2,5)]],
+    ["The zero power",[["What is any number to the power of 0, when the number is not 0?","1: 7\u2070 = 1"],["What is 9\u2070?","1"],["What is 250\u2070?","1"],["Why is 2\u2070 equal to 1?","2\u00b3 "+D+" 2\u00b3 is 2\u2070 by the rule, and any number divided by itself is 1"]]],
+    ["Negative exponents",[["What does a negative exponent mean?","One over the power: 2"+alsSup(-3)+" is 1 over 2\u00b3"],negp(2,3),negp(5,2),negp(3,2),negp(10,4),divp(2,3,5),divp(10,2,6)]],
+    ["Which rule fits",[["Is 2\u00b3 "+X+" 3\u00b2 the same as 6\u2075?","No: the bases are different, so no rule fits \u00b7 8 "+X+" 9 = "+N(bfaCalc("2\u00b3"+X+"3\u00b2"))],["Is 2\u00b3 + 2\u2074 the same as 2\u2077?","No: the rule is for multiplying \u00b7 8 + 16 = "+N(bfaCalc("2\u00b3+2\u2074"))],
+      ["Write 4\u00b2 "+X+" 4\u00b3 "+D+" 4\u2074 as one power",one(4,2+3-4)+" \u00b7 add 2 and 3, then subtract 4"],["Write (2\u00b2)\u00b3 "+X+" 2 as one power",one(2,2*3+1)+" \u00b7 multiply 2 and 3, then add 1"]]]]},
+  {n:16,label:"Scientific notation",fams:[
+    ["What scientific notation is",[["What is scientific notation?","A number from 1 up to 10, times a power of 10"],["Why do people use scientific notation?","To write very big and very small numbers in a short way"],
+      ["Is "+dl("4.5")+" "+X+" 10\u00b3 in scientific notation?","Yes: 4.5 is between 1 and 10"],["Is 45 "+X+" 10\u00b3 in scientific notation?","No: 45 is not between 1 and 10 \u00b7 it is "+sciT.apply(null,alsSci(alsPlain("45",3)))],
+      ["In scientific notation, what does a negative exponent on the 10 tell you?","The number is small: less than 1"]]],
+    ["Big numbers into scientific notation",[toSci("4,500"),toSci("300,000"),toSci("7,100"),toSci("62,000,000"),toSci("93,000,000"),toSci("1,200,000,000")]],
+    ["Back to a plain number",[fromSci("3",4),fromSci("2.5",3),fromSci("6.02",5),fromSci("8",6),fromSci("1.1",2)]],
+    ["Small numbers",[toSci("0.003"),toSci("0.07"),toSci("0.00045"),toSci("0.0000081"),fromSci("2",-3),fromSci("5.6",-2),fromSci("9",-5)]],
+    ["Which is bigger",[bigger("3",5,"8",4),bigger("9",2,"1",3),bigger("2",-3,"2",-5),bigger("6.5",7,"1.2",8),
+      ["About how many times as big is 8 "+X+" 10\u2076 as 2 "+X+" 10\u2074?",N(8/2*Math.pow(10,6-4))+" times \u00b7 8 "+D+" 2 = 4 and 10\u2076 "+D+" 10\u2074 = 10\u00b2"]]],
+    ["Multiplying and dividing in scientific notation",[sciMul(2,3,4,2),sciMul(3,4,3,5),sciMul(5,3,4,2),sciDiv(8,6,2,2),sciDiv(6,5,3,-2),sciDiv(9,8,3,3)]]]},
+  {n:17,label:"Numbers that never end",fams:[
+    ["Rational and irrational",[["What is a rational number?","A number you can write as a fraction of two whole numbers"],["What is an irrational number?","A number you cannot write as a fraction: its decimal never ends and never repeats"],
+      ["Is "+dl("0.75")+" rational or irrational?","Rational: it is \u00be"],["Is "+RT+"2 rational or irrational?","Irrational: its decimal never ends and never repeats"],["Is "+RT+"16 rational or irrational?","Rational: it is "+N(alsCalc(RT+"16"))],
+      ["Is \u03c0 rational or irrational?","Irrational: 3.14159\u2026 never ends and never repeats"],["Is "+dl(alsDec(1,3))+" rational or irrational?","Rational: it repeats, and it is \u2153"],["Is "+M+"5 rational or irrational?","Rational: it is "+M+"5 over 1"],["Is "+RT+"10 rational or irrational?","Irrational: 10 is not a square number"]]],
+    ["Decimals that repeat",[["What is a repeating decimal?","A decimal whose digits go on in the same pattern for ever, like "+alsDec(1,3)],["What does a bar over digits in a decimal mean?","Those digits repeat for ever"],
+      asDec(1,9),asDec(2,9),asDec(1,11),asDec(5,9),endOr(1,8),endOr(1,6),endOr(3,20),endOr(2,7),["What fraction is "+dl(alsDec(7,9))+"?",frac(7,9)]]],
+    ["About how big is the root",[near(10),near(27),near(50),near(80),near(120),rootOr(50,7),rootOr(30,6),rootOr(99,10),tenth(2),tenth(3),tenth(5),tenth(10),
+      ["Put in order from least to greatest: 4, "+RT+"10, \u03c0",[[4,"4"],[Math.sqrt(10),RT+"10"],[Math.PI,"\u03c0"]].sort((a,b)=>a[0]-b[0]).map(v=>v[1]).join(", ")]]],
+    ["Cube roots and two answers",[["What does the sign \u221b mean?","The cube root: the number that, used three times in multiplying, makes the number under the sign"],["What is \u221b1,000?",Math.round(Math.cbrt(1000))+" \u00b7 10 "+X+" 10 "+X+" 10 = 1,000"],
+      ["A cube holds 27 cubic units: how long is each edge?",Math.round(Math.cbrt(27))+" units \u00b7 \u221b27"],two(25),two(81),two(100),["How many solutions does x\u00b2 = 7 have?","Two: "+RT+"7 and "+M+RT+"7"],["What is the solution of x\u00b3 = 8?",String(Math.round(Math.cbrt(8)))+" \u00b7 only one: 2 "+X+" 2 "+X+" 2 = 8"]]]]}];
+  S.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) ALS_PICS[c[0]]=c[2]; })));
+  return S; })();
+// Math Fluency stage 8's own cards this path takes, by stage: a card the path already holds is left where it is.
+const ALS_SHARE={ 11:/^(1[345]\u00b2|\u221a\d+)$/, 15:/^10\u207b[\u00b9\u00b2\u00b3]$/, 17:/^\u221b\d+$/ };
+// The registry row, with the seven stages after the path's own and the cards after every card it had. Everything that was on
+// the record (every card, its order, every stage) is the same object it was.
+if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[BFA_ID]){ const _alsWas=STARTER_UNITS[BFA_ID];
+  STARTER_UNITS[BFA_ID]=(...a)=>{ const u=_alsWas(...a), mf=(u.decks||[]).find(d=>d.key==="Math Facts");
+    if(!mf||u.decks.some(d=>d.key===ALS_DECK)) return u;
+    u.starterVer=2;   // 2 = the catch-up stage and the 7th–8th grade stages, 11–17 (＋ Add the new stages)
+    u.desc=u.desc.replace("from 3rd grade to 6th.","from 3rd grade to 8th.")+" For 7th and 8th grade the path goes on with seven more stages on an Algebra Steps deck: square numbers and square roots first (the catch-up a 5th or 6th grader can do), then like terms with negatives, two-step equations and solving inequalities (7th grade), then the exponent rules, scientific notation, and the numbers that never end (8th grade). It shares the square roots, the cube roots and the negative powers of ten with the Math Facts deck.";
+    u.gradeStart=Object.assign({},u.gradeStart,{ "7":{stage:11,what:"square numbers and square roots"}, "8":{stage:15,what:"the exponent rules"} });   // for the setup survey; the grade starts table wins when it has a row
+    u.stages=u.stages.concat(ALS_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+    let o=0; const held={}, deck={ key:ALS_DECK, mode:"flip", introCap:2, groupBy:"family", cards:[] }, their=_mfpCards();
+    u.decks.forEach(d=>d.cards.forEach(c=>{ o=Math.max(o,c.order||0); })); mf.cards.forEach(c=>{ held[c.name]=1; });
+    ALS_STAGES.forEach(st=>{ st.fams.forEach(([fam,cs])=>cs.forEach(c=>deck.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o})));
+      if(ALS_SHARE[st.n]) their.filter(m=>ALS_SHARE[st.n].test(m.name)&&!held[m.name]).forEach(m=>{ held[m.name]=1; mf.cards.push({name:m.name,def:m.def,family:m.family,stage:st.n,order:++o}); }); });
+    u.decks.push(deck);
+    return u; }; }
+// The drill's big card: the card's number line or square of dots, drawn (never its answer). "" for any other card.
+function alsVis(prompt){ const p=ALS_PICS[String(prompt==null?"":prompt)]; if(!p) return "";
+  return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+alsDraw(p,p[0]==="nline"?440:240)+'</div>'; }
+if(typeof STARTER_HOWTO!=="undefined")
+  STARTER_HOWTO[ALS_DECK]={main:"Read the card out loud. They work it out on paper and say the answer, then flip to check. If it is off, go back one step at a time and let them find the slip. Ask \u201cwhat did you undo first?\u201d",kid:"Work it out on paper. Say the answer, then flip!"};
+// ALGSTEPS_END
 // PACKAUTO_START — 🧮 Numbers 21–100 starts by itself once the first numbers are all open (Dad 2026-12-18: "it should move from
 // the first numbers to that. So maybe figure out how to get that where it will work"). Live that morning: Julian's paper was on
 // 22–25, his drill stopped at 20, and the stages' start-by-itself (the same day) only moves a kid from one STAGE to the next — the pack is not a
@@ -109680,6 +109913,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&(cat==="Fractions"||cat==="Decimals")&&typeof fraVis==="function") bigVis=fraVis(it.prompt)||"";   // 🍕 FRACPATH: the card's picture (never its answer)
     if(!bigVis&&(cat==="Ratios and Percents"||cat==="Negative Numbers")&&typeof rpnVis==="function") bigVis=rpnVis(it.prompt)||"";   // ⚖️ RATIOPATH: the card's picture, when it has one (never its answer)
     if(!bigVis&&(cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&typeof bfaVis==="function") bigVis=bfaVis(it.prompt)||"";   // 🧩 BEFOREALG: the card's grid or table (never its answer)
+    if(!bigVis&&cat==="Algebra Steps"&&typeof alsVis==="function") bigVis=alsVis(it.prompt)||"";   // 🧩 ALGSTEPS: the card's number line or square of dots (never its answer)
     if(!bigVis&&cat==="Multiply and Divide"&&typeof mdpVis==="function") bigVis=mdpVis(it.prompt)||"";   // ✖️ MULDIVPATH: an equal-groups or rows card's picture (never its answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
@@ -109723,7 +109957,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too
+    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Algebra Steps"&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too · 🧩 ALGSTEPS: an Algebra Steps card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
