@@ -32,4 +32,4 @@ function lang(j) {
   if (c.levels) { delete c.levels.g1; delete c.levels.g2; }
   return c;
 }
-module.exports = { out, nb, lang, controlChain: "2026-12-29p" };
+module.exports = { out, nb, lang, controlChain: "2026-12-30p" };

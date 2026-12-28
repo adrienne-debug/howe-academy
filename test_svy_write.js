@@ -20,7 +20,7 @@ const sA = SVY.indexOf("// SVYWRITE \u2014"), sB = SVY.indexOf("// SVYWRITE (end
 const SUB = SVY.slice(sA, sB);
 ok("the survey part is one marked piece at the end of the survey block", sA > 0 && sB > sA && SVY.slice(sB).split("\n").length === 3);
 ok("the survey part writes nothing itself: no database call, only the two paths' doors behind typeof guards", !/db\.|HA_LS|notebookSettings/.test(SUB) && /typeof nbWrPathStartPlan==="function"/.test(SUB) && /typeof nbCursiveStartPlan==="function"/.test(SUB));
-ok("the survey block still has its three database calls", (SVY.match(/db\.ref\(/g) || []).length === 3);
+ok("the survey block still has its three database calls", (SVY.replace(/\/\/ SVYBOOKS — [^]*?\/\/ SVYBOOKS \(end\)/, "").match(/db\.ref\(/g) || []).length === 3);
 ok("each path's block still writes one field at a time, never under ?dryrun=1", (WR.match(/db\.ref\(/g) || []).length === 2 && (CU.match(/db\.ref\(/g) || []).length === 1 && !/\.update\(|\.transaction\(/.test(WR + CU));
 ok("no shuffle emoji", (SVY + WR + CU).indexOf("\u{1F500}") < 0);
 const rest = require("./test_fixtures/setup_survey_out.js").out(IX);

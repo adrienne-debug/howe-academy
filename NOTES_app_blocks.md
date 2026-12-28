@@ -1485,6 +1485,22 @@ In `STARTER_UNITS`, above `const WR_ATTACH_KIDS=["ellis","lincoln"];   // step 4
 //     words later. Never written: mastery/ellis (cards), cat_modes, notebookSettings, any other kid.
 ```
 
+## HOOKSTART
+
+In `UNITATTACH` (`uaPlanAttach`), 2026-12-27. Found while turning on the January units: two hook-ups saved 46 grammar cards with no
+answer, and a deck brand new to the child never began.
+
+- **Answers.** The two grammar hook-up rows (Language Arts: Next Steps and Upper Steps) carry `backs:true` like the others. A front
+  with a period or slash saves its back under its coded key (`haKey`), where `mastGetDef` looks. A back already saved is never replaced.
+- **First cards.** A deck the child has no card in and nothing on their list for starts its first cards on Yes, up to the child's own
+  "new at a time" for it (else the deck's `introCap`, else 3): the same card "+ Kid" makes, at new indexes after every card there is.
+  Auto-pull only fires when a learning card of the same deck graduates, so without this the deck waited for good.
+- **Starts nothing:** a deck the child has a card in or on their list, a held deck (`cat_hold`), a deck its book opens (`cat_gate`), a row
+  without `fill`, and a quiz/flip deck whose style the hook-up does not set.
+- **Not a repair.** A child already hooked up is not changed; Mom starts a waiting deck in Mastery ▸ Settings ▸ Decks.
+- **SUYES** (`suHtml`, `suShow`): more than 4 new stages fold to one line, and opening "＋ Add the new stages" scrolls the plan into view.
+- Test: `test_hook_start.js`, which also checks that every hook-up row leaves each added card with an answer.
+
 ## UNITATTACH
 
 In `STARTER_UNITS`, above `const UA_ATTACH={ math_fluency_path:{ lucy:{stage:6,fill:true}, ellis:{stage:7,f` (44 lines, verbatim):
@@ -3799,6 +3815,21 @@ it higher", "lets get new families higher"; the walk as a brand-new 5th–6th fa
 - **Not done.** The 🌱 one-tap button on the Notebooks page and the weekly feed do not switch the paths on. The survey has no
   "already writes cursive" question: a child who does can be moved to a later step, or switched off, on the Notebooks page.
 
+## 📚 SVYBOOKS — set-up knows the books already in the app (2026-12-27)
+
+Her words: "I think the app should recognize what books they already have in curriculum. So if the app already has the information once,
+they shouldn't need to do it again." A marked piece inside `SETUPSURVEY`, after `SVYGAPS`. Test: `test_setup_books.js`.
+
+- **Found, not asked.** `svbFind(kid)` reads every Curriculum subject and Family time subject with the lesson the child is on. A family that
+  has any gets one more screen, "Your books" (step `"b"`), between the children and the subjects. A family with none keeps the four screens.
+- **Matched by name** (`svbMatch`, `SVB_WORDS`): one row fits → that row; none or two → one line asks. Nothing is guessed.
+- **The rows follow** (`svbApply`): a book → "We have our own"; a book and a unit of ours that is on → stays "Use yours". Notebook questions a
+  child gets now are kept ("Yes, a little"). Finished and paused books do not count; spelling alone does not answer Reading.
+- **Lessons** can be put right for a plan-backed book, saved through `_ceMarkDoneApply` / `lidUnfinish`, with one Undo on the last screen. Other
+  books open their own card. "＋ Add a book" is the Curriculum page's Add a subject sheet, raised over set-up.
+- **A child with books, in a family that already uses the app, counts as already going**: "Start these" is not ticked for them.
+- **Writes** `notebookSettings/<kid>/setup/book/<subject key>` = row | "other" and `…/setup/both/<row>` = true, only for what Mom picked.
+
 ## WRITEPATH · steps 8–12
 
 ✏️ The Writing path's 5th–6th grade steps (Adrienne 2026-12-25, the 5th–6th build, piece 10). The path had 7 steps; it has 12.
@@ -4010,3 +4041,31 @@ the first page and `GFL_NEXT` px for each further one; the rest prints on a page
 - A list that fits is one page, byte for byte as before. Print only: nothing is saved.
 - A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
 - Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
+
+## OLDSAFE
+
+(New block in index.html, 2026-12-27, right above CKRECOVER; Adrienne: "there should be a safeguard that something old doesn't take over
+something new. Is there a way the app could check if something is old and then update it to the new thing".) One guard for every save in every
+file. `osAttach(db)` (one line in `initFb`) stands in front of the Firebase SDK's own `server_.put` / `merge`, so no page has to know about it.
+- **Up to date** = connected, and the server has answered since the device last slept or lost the line. A save then goes straight out. A whole
+  record saved with `set` goes out as only the parts that differ (`osPart`, at most 20), so two people saving one list both keep their change.
+- **Behind**: saves are held (the SDK already shows them on the screen), one tiny question goes to the server (`osAsk`; no answer in 8 s on an
+  open line = a new line), the listeners catch up, and `osJudge` compares what this device had seen, what it wants and what the server holds.
+  Nobody else changed it → sent. Changed elsewhere in the same thing → only this device's part. The very same thing → the server's stays and
+  the person who tapped is told (`osTell`). The app's own save (no touch in 2 minutes) on an older copy → dropped. `week<N>/tasks` as a whole
+  (`OS_LAID`) is never mixed. A bank line made in the same tap as a refused one is refused with it.
+- **Tapped before the first load** (the device never heard what stands there): `osAdd` only adds, it removes nothing. A brand-new record goes out as
+  its own parts (`osPieces`), so two devices starting it in the same moment both keep theirs. `O.did` = this device's own last 40 saves: while the
+  server still holds one of those, nobody newer has been there and the tap stands.
+- Sent but never answered saves come back on a reconnect (`restoreState_`) and are judged again, not blindly sent again.
+- `ha_held`: taps held off line, kept over a reload with what the device had seen. A path 📮 OUTBOX notes is left to OUTBOX.
+- `haWait(name, job)`: put it at the top of any NEW job that saves by itself and decides from more than the one record it writes. true = the
+  device is behind, come back later (the job, or a redraw, is run once it has caught up). 18 jobs have it, in `/*OLDSAFE*/` pairs.
+- `osEcho`: the week's cards, check-offs and curriculum skip what comes in for 2–3 s after their own save. Another device's change in those
+  seconds used to be skipped for good, and the next save put the old week back. Now it is looked at when the seconds are over.
+- `co_manual_sat`: an empty answer from the server empties this device's list too (it used to save its own old list back).
+- Doesn't cover: a form that was open for a long time and saves its whole record over a newer one (the device itself is up to date then).
+- It reads the vendored SDK by names it keeps (8.10.1). After swapping that file run `test_old_safe.js`; with a name missing the guard is off
+  and the app saves as before.
+- Tests: `test_old_safe.js` (two pretend devices on the app's own Firebase files, `test_fixtures/pretend_devices.js`; `SEEDS=200 node
+  test_old_safe.js 18` runs more random days, `23` the same with taps before the first load). Fixture `test_fixtures/old_safe_out.js`.

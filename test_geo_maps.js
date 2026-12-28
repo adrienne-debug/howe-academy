@@ -17,7 +17,7 @@
  */
 const fs = require("fs"), path = require("path");
 const DIR = __dirname, G56_OUT = require(path.join(DIR, "test_fixtures", "geo56_out.js"));   // 🌐 GEO56 (Stages 16–21, 2026-12-25) is newer and grows this record and this page: taken out first — test_geo56.js checks the two together
-const src = G56_OUT.out(fs.readFileSync(path.join(DIR, "index.html"), "utf8")), nbSrc = G56_OUT.nb(fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8"));
+const src = G56_OUT.out(fs.readFileSync(path.join(DIR, "index.html"), "utf8")), nbSrc = G56_OUT.nb(require(path.join(DIR, "test_fixtures", "first_fill_low_out.js")).nb(fs.readFileSync(path.join(DIR, "notebooks.js"), "utf8")));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) adds boxes to this page in the 1st–4th grade library notebooks and names its pieces: taken out first
 const HoweGeo = require(path.join(DIR, "geo.js")), FIX = require(path.join(DIR, "test_fixtures", "geo_maps_out.js"));
 const OLD = FIX.out(src), OLDNB = FIX.nb(nbSrc);
 let pass = 0, fail = 0;

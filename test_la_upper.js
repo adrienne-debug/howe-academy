@@ -18,7 +18,7 @@
 //   8. the fixture: test_fixtures/la_upper_out.js takes LAUPPER out of index.html and notebooks.js (control_chain.js finds it)
 const fs = require("fs"), path = require("path");
 const HTML = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const NBSRC = fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8");
+const NBSRC = require("./test_fixtures/first_fill_low_out.js").nb(fs.readFileSync(path.join(__dirname, "notebooks.js"), "utf8"));   // ✍️ FIRSTFILL part 2 (2026-12-27, test_first_fill_low.js) fills other pages of the 1st–4th grade library notebooks and names its pieces: taken out first
 const FIX = require("./test_fixtures/la_upper_out.js");
 const OLDHTML = FIX.out(HTML), OLDNB = FIX.nb(require("./test_fixtures/first_fill_out.js").nb(NBSRC));   // ✍️ FIRSTFILL (2026-12-26) adds to this page in the 5th–8th grade library notebooks and names its pieces: taken out first
 let pass = 0, fail = 0;
@@ -165,16 +165,20 @@ console.log("\n5. Lincoln hooks up by a tap");
     .concat([{ id: "ln_m", subject: "Math Facts", prompt: "25% of 80", status: "active", tier: "monthly" }, { id: "ln_p", subject: "Nouns & Pronouns", prompt: "I fixed <u>myself</u> a sandwich.", status: "active", tier: "weekly" }]);
   const world = (o) => { const md = { lincoln: mkLn(), lincoln_custom_items: [{ cat: "Math Facts", name: "9x9" }], lincoln_settings: { cat_modes: { Grammar: "flip" }, cat_intro_max: { Grammar: 2 }, definitions: {} } }; const x = boot(HTML, Object.assign({ md }, o || {})); if (!(o && o.noUnit)) x.G.unitStudies[ID] = x.STARTER_UNITS[ID](); return x; };
   const e = world(), before = J(e.G.masteryData.lincoln), P = e.uaPlanAttach(ID, "lincoln", 111);
-  ok(e.uaLocked(e.G.unitStudies[ID], "lincoln") && J(e.uaSpec(e.G.unitStudies[ID], "lincoln")) === J({ stage: 1, fill: true, strayOk: true, keepLater: true, newDeckStyle: true }), "in the Howe family Lincoln has a hook-up row: stage 1, his other cards stay");
+  ok(e.uaLocked(e.G.unitStudies[ID], "lincoln") && J(e.uaSpec(e.G.unitStudies[ID], "lincoln")) === J({ stage: 1, fill: true, backs: true, strayOk: true, keepLater: true, newDeckStyle: true }), "in the Howe family Lincoln has a hook-up row: stage 1, his other cards stay");
   ok(P.ok && P.sum.stage === 1 && P.sum.label === "Perfect tenses and keeping the tense" && P.sum.total === 24, "the plan: stage 1, 24 cards", [P.why, P.sum]);
   ok(J(P.sum.decks) === J([DECK]) && P.sum.later === 0 && P.sum.stray.length === 0 && P.sum.liveKept === 0 && !P.sum.backDiffers.length, "stage 1 is only the new deck, so the plan does not read his Grammar cards or his Language Arts cards at all: none is counted, none is called a stray", [P.sum.decks, P.sum.later, P.sum.stray]);
   const paths = P.writes.map(x => x.path);
-  ok(paths.every(p => /^(unitStudies\/la_upper_path\/(enrolled|kidStage)\/lincoln|mastery\/lincoln_custom_items\/\d+|mastery\/lincoln_settings\/(cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/[^/]+)$/.test(p)) && !paths.some(p => /^mastery\/lincoln\//.test(p) || /definitions/.test(p)), "it writes his place, the list entries he lacks and the style of the deck new to him — never a card, never a back", paths.filter(p => !/custom_items/.test(p)));
+  ok(paths.every(p => /^(unitStudies\/la_upper_path\/(enrolled|kidStage)\/lincoln|mastery\/lincoln\/\d+|mastery\/lincoln_custom_items\/\d+|mastery\/lincoln_settings\/(definitions|cat_modes|cat_intro_max|cat_instructions|cat_instructions_kid)\/[^/]+)$/.test(p)), "it writes his place, the list entries he lacks and the style of the deck new to him — plus the backs and the first cards of that deck", paths.filter(p => !/custom_items/.test(p)));
   const added = P.writes.filter(x => /custom_items/.test(x.path)).map(x => x.value);
   ok(added.length === 24 && added.every(a => a.cat === DECK), "added to his lists: the 24 practice cards of stage 1; no grammar word", added.filter(a => a.cat !== DECK));
   ok(J(P.sum.styled) === J([DECK]) && !paths.some(p => /cat_modes\/Grammar$|cat_intro_max\/Grammar$/.test(p)), "the one deck new to him gets the path's card style; his Grammar deck's style and start count are not written", P.sum.styled);
+  const nw = P.sum.added.filter(n => added.some(a => a.cat === DECK && a.name === n)), backOf = n => u.decks.find(d => d.key === DECK).cards.find(c => c.name === n).def, defW = P.writes.filter(x => /definitions/.test(x.path));
+  ok(nw.length > 20 && nw.every(n => defW.some(x => x.path.endsWith("/" + n) && x.value === backOf(n))), "every practice card added has its answer saved (2026-12-27: they were saved with none, so the card flipped to a blank)", defW.length);
+  const st = P.writes.filter(x => /^mastery\/lincoln\/\d+$/.test(x.path)), n0 = JSON.parse(before).length;   // HOOKSTART
+  ok(st.length === 2 && st.every((x, i) => x.path === "mastery/lincoln/" + (n0 + i) && x.value.subject === DECK && x.value.prompt === nw[i] && x.value.answer === backOf(nw[i]) && x.value.status === "introduction"), "the practice deck is new to him: its first 2 cards start, with their answers, after every card he has", st);
   ok(J(e.G.masteryData.lincoln) === before && e.G.writes.length === 0, "making the plan writes nothing and changes none of his cards");
-  ok(e.uaApplyAttach(P) === true && e.G.writes.length === 1 && e.G.writes[0][0] === "update" && e.G.writes[0][1] === "" && J(Object.keys(e.G.writes[0][2])) === J(paths) && J(e.G.masteryData.lincoln) === before, "Mom's Yes: one multi-path update of exactly the plan; every card he has is byte for byte the same");
+  ok(e.uaApplyAttach(P) === true && e.G.writes.length === 1 && e.G.writes[0][0] === "update" && e.G.writes[0][1] === "" && J(Object.keys(e.G.writes[0][2])) === J(paths) && J(e.G.masteryData.lincoln.slice(0, n0)) === before, "Mom's Yes: one multi-path update of exactly the plan; every card he has is byte for byte the same");
   const d = world({ dry: true }), Pd = d.uaPlanAttach(ID, "lincoln", 1); ok(Pd.ok && d.uaApplyAttach(Pd) === false && d.G.writes.length === 0, "?dryrun=1: Yes writes nothing");
   const g = world({ grown: true }); ok(g.uaSpec(g.G.unitStudies[ID], "lincoln") == null && !g.uaLocked(g.G.unitStudies[ID], "lincoln") && !g.uaPlanAttach(ID, "lincoln", 1).ok, "once Language Arts was grown for him (his Grammar list retired) there is no hook-up row: it would start those words again");
   const o = world({ howe: false }); ok(o.uaSpec(o.G.unitStudies[ID], "lincoln") == null && !o.uaLocked(o.G.unitStudies[ID], "lincoln"), "another family's child named Lincoln has no row: they join the usual way");
