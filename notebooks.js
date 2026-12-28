@@ -27773,6 +27773,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         return '<div class="xh" style="left:46px;top:' + ct + 'px;width:' + w + 'px;text-align:center;transform:rotate(-2.5deg);transform-origin:' + (w / 2 - 2) + 'px ' + (h - ct) + 'px;font:700 ' + (big ? 16 : 14) + 'px/22px \'Playfair Display\',serif;color:#2a2438;">' + trlEsc(d.names.title) + '</div>' + '<div class="xh" style="left:' + x + 'px;top:' + (big ? (d.young ? 48 : 38) : 27) + 'px;width:' + (646 - x) + 'px;color:' + c + ';"><div style="font:900 ' + trlFitPx(t, 640 - x, big ? 46 : 38, 0.56) + 'px/1.15 \'Playfair Display\',serif;">' + t + '</div><div style="font-size:' + (big ? 18 : 16) + 'px;margin-top:4px;">' + o.date + (o.pg ? ', <span class="xp">' + o.pg.toLowerCase() + '</span>' : "") + '</div></div><div class="xh" style="left:660px;top:' + (big ? (d.young ? 58 : 48) : 33) + 'px;width:106px;text-align:center;color:' + c + ';"><div style="font-size:15px;">' + (o.wk ? "Admit one" : "") + '</div><div style="font:900 ' + (big ? 32 : 27) + 'px/1.15 \'Playfair Display\',serif;">' + (o.wk ? "No. " + o.wk : "") + '</div></div>';
       },
       css: function (d) { var p = d.p, y = d.young, C = ".trl"; return [
+        C + " .tc.k-pages{padding-top:" + (y ? 17 : 13) + "px!important;}",   // the tape sits on a box with no title: its words start under it
         C + " .tc{border:" + (d.ink ? "1.5px solid " + p[2] : "1px solid #d9d2df") + ";border-radius:2px;padding:" + (y ? "9px 17px 11px" : "2px 14px 9px") + ";" + (d.ink ? "" : "border-bottom:3px solid #cfc3d8;") + "}", C + " .tc.acc{border-color:" + (d.ink ? p[5] : "#d9d2df") + ";}",
         C + " .th," + C + " .th.ta{background:none;height:auto;margin:0 0 " + (y ? 0 : 5) + "px;padding:" + (y ? 0 : "4px 0 0") + ";border:0;justify-content:space-between;font-family:'Playfair Display',serif;font-weight:900;font-size:" + (d.S.ty + 3) + "px;line-height:" + (y ? d.S.ty + 8 : 23) + "px;color:" + p[1] + ";}", C + " .th.ta{color:" + p[5] + ";}", C + " .th small{color:#5b556b;font-family:" + (y ? "Andika" : "Barlow") + ",sans-serif;}", C + " .k-cal .th{justify-content:flex-start;}", C + " .tn{display:none;}",
         C + " .tr:nth-child(odd)>.tc:first-child::after," + C + " .tr:nth-child(even)>.tc:last-child::after{content:'';position:absolute;z-index:4;top:-10px;left:46%;width:74px;height:17px;transform:rotate(-2deg);" + (d.ink ? "background:#fff;border:1.5px solid " + p[5] + ";" : "background:linear-gradient(90deg," + p[5] + "88 0 6px," + p[6] + "ee 6px 12px) 0 0/12px 100% repeat-x;") + "}"]; } },
@@ -28002,8 +28003,8 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var X = trlDressOf(d), p = d.p, dark = X.dark && !d.lt, s = X.dark ? '<rect y="-13" width="816" height="90" fill="' + (d.lt ? p[3] : d.look === "little" ? p[1] : p[0]) + '"/>' : "", gap = at ? at[1] - at[0] : 0, x = at ? Math.round((at[0] + at[1]) / 2) : 0, w;
     if (d.look === "teen") { if (gap >= 76 && d.fav.art !== "plain") s += trlTeenArt(d, Math.min(x, 640) - 22, 10, 44, dark ? { a: p[0], b: p[0], c: p[1], k: "#fff", w: 1.6 } : { w: 1.6 }); }
     else if (d.look === "big") {
-      if (gap >= 150) x = Math.max(x, at[0] + 106);
-      if (gap >= 76) s += (gap < 150 ? "" : (d.lt ? '<path d="M' + (x - 89) + ' 77L' + (x - 39) + ' -13H' + (x - 27) + 'L' + (x - 77) + ' 77Z" fill="' + p[1] + '"/><path d="M' + (x - 101) + ' 77L' + (x - 51) + ' -13H' + (x - 45) + 'L' + (x - 95) + ' 77Z" fill="' + TRL_BRIGHT[d.color] + '"/>' : '<path d="M' + (x - 89) + ' 77L' + (x - 39) + ' -13H' + (x + 111) + 'L' + (x + 61) + ' 77Z" fill="' + p[1] + '"/><path d="M' + (x - 101) + ' 77L' + (x - 51) + ' -13H' + (x - 43) + 'L' + (x - 93) + ' 77Z" fill="' + TRL_BRIGHT[d.color] + '"/>')) + trlG(x - 23, 9, 0.46, trlEmb(d.fav.art, { teen: d.lt, a: d.lt ? "#fff" : p[3], b: "#fff", c: TRL_BRIGHT[d.color], k: p[0], w: d.lt ? 3.4 : 2.4 }));
+      if (gap >= 160) x = Math.max(x, at[0] + 126);
+      if (gap >= 76) s += (gap < 160 ? "" : (d.lt ? '<path d="M' + (x - 89) + ' 77L' + (x - 39) + ' -13H' + (x - 27) + 'L' + (x - 77) + ' 77Z" fill="' + p[1] + '"/><path d="M' + (x - 101) + ' 77L' + (x - 51) + ' -13H' + (x - 45) + 'L' + (x - 95) + ' 77Z" fill="' + TRL_BRIGHT[d.color] + '"/>' : '<path d="M' + (x - 89) + ' 77L' + (x - 39) + ' -13H' + (x + 111) + 'L' + (x + 61) + ' 77Z" fill="' + p[1] + '"/><path d="M' + (x - 101) + ' 77L' + (x - 51) + ' -13H' + (x - 43) + 'L' + (x - 93) + ' 77Z" fill="' + TRL_BRIGHT[d.color] + '"/>')) + trlG(x - 23, 9, 0.46, trlEmb(d.fav.art, { teen: d.lt, a: d.lt ? "#fff" : p[3], b: "#fff", c: TRL_BRIGHT[d.color], k: p[0], w: d.lt ? 3.4 : 2.4 }));
     } else if (gap >= 84) { w = Math.min(150, gap - 16); s += trlWin(d, x - w / 2, 9, w, 46) + '<rect x="' + (x - w / 2) + '" y="9" width="' + w + '" height="46" rx="' + (d.design === "comic" || d.design === "newspaper" ? 0 : 9) + '" fill="none" stroke="' + (d.lt ? p[1] : "#fff") + '" stroke-width="3"/>'; }
     return '<svg class="trsv" xmlns="http://www.w3.org/2000/svg" viewBox="0 -13 816 90" preserveAspectRatio="xMinYMid slice" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;">' + s + '</svg>';
   }
@@ -28404,6 +28405,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // 📄 Pages a day: a day in a design takes the front and the back of its sheet, so the back is one of the day's pages and one weekly page fewer
   // comes with it. The number Mom picked stays the number of pages, and no notebook gets thicker by putting a design on. _trlIn: the notebook under the design is built plain, also the quiet build Pages a day makes to count it.
   function trlTurns(ctx) { var t = ctx && ctx.pageTurns, n = t && t.on === true ? parseInt(t.perDay, 10) : 0; return n > 2 ? { pageTurns: Object.assign({}, t, { perDay: n - 1 }) } : {}; }
+  // in a browser every emoji of a finished notebook is a small picture (emojiToImages: Chrome's print stopped on some of them). The page
+  // is read here with the emoji themselves, as short as they are in the words, and then every one is a picture again, the design's too.
+  function trlEmo(h) {
+    if (String(h || "").indexOf('class="ha-emj"') < 0) return h; var back = {}; Object.keys(_emjCache).forEach(function (c) { if (_emjCache[c]) back[_emjCache[c]] = c; });
+    return h.replace(/<img class="ha-emj"[^>]*? src="([^"]*)"[^>]*>/g, function (x, u) { return back[u] || x; });
+  }
   var trlGen0 = (typeof generate === "function") ? generate : null;
   if (trlGen0) generate = function (kid, ctx) {
     var d = null; try { d = trlDesign(kid, ctx); } catch (e) { d = null; }
@@ -28415,7 +28422,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       try { out = trlGen0(kid, Object.assign({}, ctx, { theme: undefined, notebookTheme: look.key, _trlIn: 1 }, trlTurns(ctx))); } finally { NLK_LOOKS.splice(NLK_LOOKS.indexOf(look), 1); }
     }
     if (!out || typeof out.student !== "string") return out;
-    try { var s = trlProng(trlDoc(out.student, d, ctx)); return Object.assign({}, out, { student: s, parent: trlKey(out.parent, d) }); } catch (e) { return out; }   // a page this cannot read prints as the notebook made it
+    try { var s = trlProng(trlDoc(trlEmo(out.student), d, ctx)); return Object.assign({}, out, { student: emojiToImages(s), parent: emojiToImages(trlKey(trlEmo(out.parent), d)) }); } catch (e) { return out; }   // a page this cannot read prints as the notebook made it
   };
   // NBTRAIL_END
 

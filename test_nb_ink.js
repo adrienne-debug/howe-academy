@@ -41,6 +41,14 @@ T.favsOf("little").forEach(F => { const h = N.generate("g1", ctx("g1", { design:
       const P = await measure(k, { design: D, fav: f }), over = P.filter(x => x[1] > (/^Title page/.test(x[0]) ? LIMIT.title : LIMIT.page)), avg = P.reduce((a, x) => a + x[1], 0) / P.length; n += P.length; P.forEach(x => { if (x[1] > worst[1]) worst = [k + " " + D + " " + f + ", " + x[0], x[1]]; });
       t(k + " " + D + " " + f + ": no page over the limit", P.length > 15 && !over.length, over.map(x => x.join(" ")).slice(0, 4).join(" | ")); t(k + " " + D + " " + f + ": the week stays light", avg <= LIMIT.week, avg.toFixed(1)); } } }
     if (!only || only === "app") { const deep = await measure("g7", { design: "app", fav: "basketball", full: true }); t("the measure sees a dark page (the one she asked about)", deep[0][1] > 100, deep[0].join(" ")); }
+    // in a browser every emoji of a finished notebook is a small picture: the design has to read those pages the same as here, and leave no emoji as text
+    { const q = await b.newPage(); await q.setContent("<p></p>"); await q.evaluate(B => { window.HA_FAMILY = { familyName: "Rivera Family" }; window.haNbTypeOf = k => B[k] || ""; }, BAND); await q.addScriptTag({ path: path.join(__dirname, "notebooks.js") });
+      const strips = h => (h.match(/class="[^"]*\btrh\b/g) || []).length, sheets = h => (h.match(/class="page [^"]*\btr[ld]\b/g) || []).length, rooms = h => (h.match(/class="[^"]*\btrm\b/g) || []).length;
+      for (const [k, d] of [["g1", { design: "comic", fav: "dinosaurs" }], ["g3", { design: "scrapbook", fav: "horses" }], ["g7", { design: "app", fav: "basketball" }], ["gK", { design: "trail", fav: "trucks" }]]) {
+        const c = ctx(k, d), here = N.generate(k, c).student, r = await q.evaluate(a => { const h = window.HoweNotebooks.generate(a[0], a[1]).student, D = new DOMParser().parseFromString(h, "text/html"), W = D.createTreeWalker(D.body, 4), left = []; while (W.nextNode()) { const e = W.currentNode.parentNode; if (e.closest("svg,style,script")) continue; const m = /\p{Extended_Pictographic}/u.exec(W.currentNode.nodeValue); if (m) left.push(m[0]); } return { h, left, pics: D.querySelectorAll("img.ha-emj").length }; }, [k, c]);
+        t(k + " in a browser: every page and every title strip wears the design, with the same room to write", strips(r.h) === strips(here) && sheets(r.h) === sheets(here) && rooms(r.h) === rooms(here) && strips(here) > 0, [strips(r.h), strips(here), sheets(r.h), sheets(here), rooms(r.h), rooms(here)].join(" "));
+        t(k + " in a browser: every emoji is a picture, so Chrome can print it", r.pics > 5 && !r.left.length, r.pics + " " + r.left.slice(0, 5).join(" ")); }
+      await q.close(); }
     await b.close(); console.log("  " + n + " pages measured; the most ink: " + worst.join(" "));
   }
   console.log(ok + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);
