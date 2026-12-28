@@ -98,5 +98,6 @@ if (FB) {
 console.log("7. one line per feature");
 { const q = QB.replace("const QF_NEW=[", 'const QF_NEW=[{id:"trip",name:"Packing list",tap:"tripGo(",done:"tripSave("},'), w = world({ QB: q }).start(); w.tap("tripSave(3)"); w.run(2000); ok("a second feature needs its line and nothing else", /How did the packing list go\?/.test(w.bar()) && /tripGo\("\]::after/.test(w.els["qf-css"].textContent)); }
 ok("an older iPad can read all of it (no look-behind)", ![QF, FB || "", QB].some(s => /\(\?<[=!]/.test(s)));
+{ const o = require("./test_fixtures/quick_feedback_out.js"), t = o.out(SRC); ok("it can be taken out: nothing of it is left in index.html, and nothing else goes", !/QUICKFB|qfPaint|msgStateHTML/.test(t) && /msgCompose/.test(t) && o.out(t) === t); }
 console.log("\n" + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
 })();

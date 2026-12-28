@@ -4096,6 +4096,19 @@ and ask for adjustments as well".
 - The shared service's job is `dinner-plan` (same words as PROMPT in mealplan.js: change one, change both).
 - Tests: `test_meal_planner.js` with `test_fixtures/meal_world.js`; taken out by `test_fixtures/meal_planner_out.js`.
 
+## QUICKFB — two-tap feedback on new features, across the app (2026-12-28)
+Her asks: "could we add beta features like this an opportunity to send quick feedback so we can get fixes faster"; "this can be something we do across the app".
+- ➕ **A new feature gets it with one line** in `QF_NEW` (index.html): `{id, name, tap, done}`. `tap` = how the onclick of the button that opens it begins (it gets
+  the "New" tag, by CSS); `done` = a piece of the onclick of the button that finishes it. No other code. No such button? Call `qfUsed("id")` when she's done.
+- Files: `quickfb.js` (every family with `quickFeedback:true` in family-config.js, and Howe), `fblist.js` (Howe only: her list). Both fetched on Mom's Day only.
+- It asks once, after she finishes, never on opening, never in school hours, one ask a day for the whole app. The rules are `pick()` in quickfb.js.
+- A note = an ordinary `messages/<id>` in the family's own database plus `fb` = {f, n, a:"good"|"off", w, p, v, d}. So the families dashboard shows it unchanged.
+  Adrienne's marks: `mark` = seen · later · fixed (`again` = the mom said still off), `markAt`; ✓ Fixed also sets `status:"done"`, `doneAt`, as the dashboard does.
+  The mom's answer to a fix: `fixedSeenAt`. The ask's memory: `settings/quickFeedback/<id>`.
+- NEVER add a name, a score, health or typed text from elsewhere to `along()`; the mom is told what goes along (`sentLine`), so change both together.
+- `fblist.js` opens `messages` and `messagePhotos/<id>` in another family's database and nothing else (`P()`); keep it that way.
+- Test: `test_quick_feedback.js`.
+
 ## KITNOPE — keep a new recipe or don't use it again, and foods they don't like (2026-12-28)
 Her asks, Dec 27, 10:39 to 10:44 PM: "new recipes when made the first time should ask keep recipe or nope and dont use again", "a certain ingredient
 that really shouldn't be used in recipes for yours, or very little of", "if a recipe is denied in the beginning of the plan, that could also go in the list".
@@ -4111,17 +4124,4 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
 - `kcLiveCal(was)` says whether to redraw; the `calendar` listener in `initFb` calls it last and draws through `renderAllSoon`.
 - It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
 - Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
-
-## QUICKFB — two-tap feedback on new features, across the app (2026-12-28)
-Her asks: "could we add beta features like this an opportunity to send quick feedback so we can get fixes faster"; "this can be something we do across the app".
-- ➕ **A new feature gets it with one line** in `QF_NEW` (index.html): `{id, name, tap, done}`. `tap` = how the onclick of the button that opens it begins (it gets
-  the "New" tag, by CSS); `done` = a piece of the onclick of the button that finishes it. No other code. No such button? Call `qfUsed("id")` when she's done.
-- Files: `quickfb.js` (every family with `quickFeedback:true` in family-config.js, and Howe), `fblist.js` (Howe only: her list). Both fetched on Mom's Day only.
-- It asks once, after she finishes, never on opening, never in school hours, one ask a day for the whole app. The rules are `pick()` in quickfb.js.
-- A note = an ordinary `messages/<id>` in the family's own database plus `fb` = {f, n, a:"good"|"off", w, p, v, d}. So the families dashboard shows it unchanged.
-  Adrienne's marks: `mark` = seen · later · fixed (`again` = the mom said still off), `markAt`; ✓ Fixed also sets `status:"done"`, `doneAt`, as the dashboard does.
-  The mom's answer to a fix: `fixedSeenAt`. The ask's memory: `settings/quickFeedback/<id>`.
-- NEVER add a name, a score, health or typed text from elsewhere to `along()`; the mom is told what goes along (`sentLine`), so change both together.
-- `fblist.js` opens `messages` and `messagePhotos/<id>` in another family's database and nothing else (`P()`); keep it that way.
-- Test: `test_quick_feedback.js`.
 
