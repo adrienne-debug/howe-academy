@@ -19224,7 +19224,8 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     l01: [["Copper", "Maya"]], l02: [["Captain Beacon", "Coach Rivera"], ["mission", "game"]],
     l03: [["Tango", "Leo"], ["Copper", "Maya"], ["Nickel", "Sam"], ["Robots", "Friends"], ["warehouse", "library"]], l04: [["Copper", "Maya"]],
     l06: [["robots", "geese"]], l07: [["Captain Beacon", "Coach Rivera"]], l08: [["Juniper", "Nora"], ["medic", "mechanic"], ["Nickel", "Sam"], [" arm ", " bike "]],
-    l10: [["in the base", "in the gym"]], l12: [["Tango", "Leo"], ["Robot", "Runner"], ["truck", "dog"]]
+    l10: [["in the base", "in the gym"]], l11: [["New York", "San Diego"], ["New york", "San diego"]],   // no state name: the US map page counts them
+    l12: [["Tango", "Leo"], ["Robot", "Runner"], ["truck", "dog"]]
   };
   var EL_PLAIN_MATH = [
     "Maya collected shells for 6 days. She collected 7 shells each day. How many shells did she collect in all?",
