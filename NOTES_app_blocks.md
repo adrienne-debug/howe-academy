@@ -3261,9 +3261,9 @@ notebooks.js, right after NB_SCI56.) Adrienne 2026-12-28, on the 7th–8th readi
 `.nb` cuts the notebook block; controlChain "2026-12-28s"). `science_56_out.js` calls both first, and `test_science_56.js`
 takes SCI78 out first, so the older science tests still hold the unit as it was.
 
-- Fourteen stages on top of Science Starters, in the same **Science** deck (299 new cards; the deck is now 795):
+- Fourteen stages on top of Science Starters, in the same **Science** deck (297 new cards; the deck is now 793):
   catch-up = 30 Germs & how cells divide (19), 31 Waves, light & sound (18); 7th grade = 32 Chemical reactions (22),
-  33 Energy in the body (20), 34 Photosynthesis & cycles (17), 35 Ecosystems (21), 36 People & resources (23); 8th grade =
+  33 Energy in the body (20), 34 Photosynthesis & cycles (17), 35 Ecosystems (20), 36 People & resources (22); 8th grade =
   37 Forces & motion (20), 38 Sound & light waves (25), 39 Electricity & magnetism (24), 40 Earth in space (22),
   41 Genetics (24); a parent's choice = 42 Natural selection (22), 43 Earth's history (22). starterVer 4 → 5.
 - Grade split: the Core Knowledge science units for grades 7 and 8; words inside each stage: the Next Generation Science
@@ -3279,6 +3279,8 @@ takes SCI78 out first, so the older science tests still hold the unit as it was.
 - No hook-up row changes: none of the four children is in 7th or 8th grade.
 - Notebook: `SC78` rows are pushed onto `SC56`, the table the weekly Science page reads, so no notebook has a new line and
   no page has a new name. The page still prints only cards the child holds.
+- No name is a card name of the Geography Path's own stages (test_geo56 and test_geo_community hold that): the
+  ecosystems card is "ecological community"; population density and irrigation are left to that unit.
 - Growing-up topics are not here. The one card about making offspring is "asexual reproduction".
 - Not done: no page in Ellis's, Lucy's or the Pre-K/K notebooks; no activity sheets for the new stages; the unit is still
   titled "Science Starters"; not seen on a device or printed.

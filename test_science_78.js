@@ -69,7 +69,7 @@ const NS = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43], CH = [42, 4
 const deck = u.decks[0], all = deck.cards, cards = all.filter(c => c.stage >= 30), back = {}; all.forEach(c => back[c.name] = c.def);
 const st = n => cards.filter(c => c.stage === n);
 ok(u.decks.length === 1 && deck.key === "Science" && deck.mode === "flip" && deck.introCap === 2 && deck.groupBy === "family", "still one deck: Science (flip), two new cards at a time");
-ok(J(NS.map(n => st(n).length)) === J([19, 18, 22, 20, 17, 21, 23, 20, 25, 24, 22, 24, 22, 22]) && cards.length === 299 && all.length === 795, "cards per stage: 19, 18 · 22, 20, 17, 21, 23 · 20, 25, 24, 22, 24 · 22, 22 (299 new; the deck is 795)", NS.map(n => st(n).length));
+ok(J(NS.map(n => st(n).length)) === J([19, 18, 22, 20, 17, 20, 22, 20, 25, 24, 22, 24, 22, 22]) && cards.length === 297 && all.length === 793, "cards per stage: 19, 18 · 22, 20, 17, 20, 22 · 20, 25, 24, 22, 24 · 22, 22 (297 new; the deck is 793)", NS.map(n => st(n).length));
 ok(cards.every(c => c.name && typeof c.def === "string" && c.def && c.family) && cards.every((c, i) => c.order === 497 + i && (!i || c.stage >= cards[i - 1].stage)), "every new card has a name, a back and a group; order 497 up, in stage order");
 ok(new Set(all.map(c => c.name.toLowerCase())).size === all.length && all.every(c => !/[.$#\[\]\/]/.test(c.name)), "names unique across the whole deck (whatever the capitals), legal keys", all.map(c => c.name.toLowerCase()).filter((n, i, a) => a.indexOf(n) !== i));
 ok(NS.every(n => new Set(st(n).map(c => c.family)).size >= 2), "every new stage has two or more groups");

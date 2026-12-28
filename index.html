@@ -66173,6 +66173,8 @@ if(typeof UA_ATTACH!=="undefined") UA_ATTACH[SCI_UNIT_ID]={ ...UA_ATTACH[SCI_UNI
 //   · NOTEBOOK: notebooks.js NB_SCI78 adds these stages to the weekly Science page's table (held equal to SCI78_STAGES by
 //     test_science_78.js), so the page that NB_SCI56 prints goes on from stage 30 in the same notebooks.
 // Test: test_science_78.js. More: NOTES_app_blocks.md § SCI78.
+//   · NO NAME HERE IS A CARD NAME OF THE GEOGRAPHY PATH'S OWN STAGES (its tests hold that): the ecosystems card is
+//     "ecological community", and two words that unit already teaches are left to it.
 // A stage's families: [family, cards]. A card is [name, back]. choice = a parent's-choice stage (sideOnly), from = the child's
 // own place it is offered from (openFrom).
 const SCI78_STAGES=[
@@ -66229,22 +66231,21 @@ const SCI78_STAGES=[
       ["fermentation","a way some cells release energy from sugar without oxygen, as yeast does in bread dough"],["algae","simple living things in water that make food from sunlight, like seaweed"],
       ["phytoplankton","tiny floating living things in the ocean that make food from sunlight"]]]]},
   {n:35,label:"Ecosystems",fams:[
-    ["Living together",[["community","all the populations that live together in one place"],["biotic factor","a living part of an ecosystem, like a plant or an animal"],
+    ["Living together",[["ecological community","all the populations that live together in one place"],["biotic factor","a living part of an ecosystem, like a plant or an animal"],
       ["abiotic factor","a nonliving part of an ecosystem, like water, sunlight or soil"],["niche","the role a living thing has in its ecosystem: what it eats, where it lives, what it does"],
       ["symbiosis","a close relationship between two different kinds of living things"],["mutualism","a relationship in which both living things are helped"],
       ["parasitism","a relationship in which one living thing is helped and the other is harmed"],["commensalism","a relationship in which one living thing is helped and the other is not affected"],
       ["host","the living thing that a parasite lives on or in"]]],
     ["How populations change",[["limiting factor","something that keeps a population from growing, like too little food or space"],["carrying capacity","the largest population an ecosystem can support over time"],
       ["predation","one animal hunting and eating another"],["resource","something a living thing needs to live, like food, water or shelter"],
-      ["population density","how many of one kind of living thing live in a certain amount of space"],["keystone species","a living thing that many others in its ecosystem depend on"]]],
+      ["keystone species","a living thing that many others in its ecosystem depend on"]]],
     ["Ecosystems change",[["succession","the slow change in what lives in a place over many years, as after a fire"],["pioneer species","the first living things to grow in a bare place, like lichens and mosses"],
       ["disturbance","an event that changes an ecosystem, like a fire, a flood or a drought"],["resilience","how well an ecosystem bounces back after it is changed"],
       ["biome","a large region of Earth with its own climate and its own plants and animals"],["trophic level","a step in a food chain: producers first, then the animals that eat them, and so on"]]]]},
   {n:36,label:"People & resources",fams:[
     ["Earth\u2019s resources",[["ore","rock that holds enough of a metal to be worth mining"],["mining","digging minerals, metals or coal out of the ground"],["petroleum","a thick liquid fossil fuel, also called oil"],
       ["natural gas","a fossil fuel that is a gas, burned for heat and cooking"],["coal","a black rock that is a fossil fuel, formed from plants that died long ago"],
-      ["geothermal energy","heat energy from deep inside Earth"],["hydroelectric power","electricity made from moving water, often at a dam"],["wind turbine","a tall machine with blades that turns wind into electricity"],
-      ["irrigation","bringing water to crops through pipes or ditches"]]],
+      ["geothermal energy","heat energy from deep inside Earth"],["hydroelectric power","electricity made from moving water, often at a dam"],["wind turbine","a tall machine with blades that turns wind into electricity"]]],
     ["Human impact",[["deforestation","cutting down or burning a forest and not growing it back"],["habitat loss","when the place a living thing needs to live is destroyed or broken up"],
       ["overfishing","catching fish faster than they can be replaced"],["emissions","gases and tiny bits sent into the air, as from cars and factories"],
       ["acid rain","rain made sour by air pollution. It can harm forests, lakes and buildings"],["landfill","a place where trash is buried"],
