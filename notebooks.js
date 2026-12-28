@@ -19221,7 +19221,8 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
   //    skills as ELLIS_DATA, everyday sentences. The Language ones start from NBTYPE_BANKS' own rewrites.
   //  • Mom's Word bank is not changed: where a first example names a cartoon character, her own second example prints in its place.
   //  • The picture at the top of each page is an open notebook, drawn here (with a width and height: the 📄 PDF maker leaves out an SVG with none).
-  // Another family's child keeps NBTYPE_BANKS and NBTYPE_WORDS as they are. Writes nothing. Test: test_el_plain.js.
+  //  • Another family's child on this notebook reads the same plain words (Adrienne 2026-12-28, the names fix: "Put those five in"; what was left there
+  //    still read like a robot mission), with their own family's name and their own initials (EL_KIND). Writes nothing. Test: test_el_plain.js.
   var EL_CARTOON = /autobot|decepticon|transformers?\b|optimus|bumblebee|ratchet|ironhide|\bjazz\b|wheeljack|perceptor|cybertron|energon|iacon|\bthe ark\b|megatron|starscream/i;
   var EL_LOGO_PLAIN = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjQwIDIwMCI+PGcgc3Ryb2tlPSIjMWMzMjU2IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTEyMCA1MkM5NiAzNCA1NiAzMiAyMiA0MFYxNjJDNTYgMTU0IDk2IDE1NiAxMjAgMTc0QzE0NCAxNTYgMTg0IDE1NCAyMTggMTYyVjQwQzE4NCAzMiAxNDQgMzQgMTIwIDUyWiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMjAgNTJWMTc0IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTQ0IDcwQzYyIDY2IDgyIDY4IDk4IDc1TTQ0IDk2QzYyIDkyIDgyIDk0IDk4IDEwMU00NCAxMjJDNjIgMTE4IDgyIDEyMCA5OCAxMjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhlYTVjNCIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTE0NiAxMzJMMTkyIDYwTDIxMCA3MkwxNjQgMTQzTDE0NCAxNDhaIiBmaWxsPSIjZjVjMjAwIi8+PHBhdGggZD0iTTE4MiA3NkwyMDAgODciIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iNSIvPjwvZz48L3N2Zz4=";
   var EL_PLAIN_LANG = {   // id → [from, to] over NBTYPE_BANKS' version (each pair also in small letters, for the sentence to fix)
@@ -19273,11 +19274,11 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
       words: B.words.map(function (x, i) { return Object.assign({}, x, { ex: EL_PLAIN_EX[i] }); })
     };
   })();
-  var elpBanks0 = elBanks, elpLogo0 = elLogo, elpWord0 = ellBankWord;
-  elBanks = function () { return _elKid ? elpBanks0() : EL_PLAIN_BANKS; };
-  elLogo = function () { return _elKid ? elpLogo0() : EL_LOGO_PLAIN; };
+  var elpWord0 = ellBankWord, elpOther0 = elOtherWords;
+  elBanks = function () { return EL_PLAIN_BANKS; };
+  elLogo = function () { return EL_LOGO_PLAIN; };
   ellBankWord = function (w) {
-    var o = elpWord0(w); if (_elKid || !EL_CARTOON.test(o.ex.replace(/<[^>]*>/g, "")) || !o.ex2 || EL_CARTOON.test(o.ex2)) return o;
+    var o = elpWord0(w); if (!EL_CARTOON.test(o.ex.replace(/<[^>]*>/g, "")) || !o.ex2 || EL_CARTOON.test(o.ex2)) return o;
     return Object.assign({}, o, { ex: o.ex2, ex2: "" });
   };
   var EL_WS_ROWS_PLAIN = ["EXPLOREABC", "LIBRARYRQR", "DFGHIJKIOM", "LMNOPQRVKE", "ZYXWVUTEKJ", "TOCEANURVW", "MUSICCDAFG", "HIJKLMNROP", "QRSTUVWOXY", "ZABCDEFRGH"];
@@ -19317,13 +19318,21 @@ ${ellFooter("Howe Academy · Parent Guide · Full Keys · Week " + weekNum)}
     ["🤖 This Week's Favorite", "⭐ This Week's Favorite"], ["My favorite Transformer this week:", "My favorite book character this week:"],
     ["📡 Full Answer Keys", "📋 Full Answer Keys"]
   ];
-  function elPlainWords(out) {
-    if (_elKid || !out) return out;
+  var EL_KIND = { A: "ACTIVE", B: "BRAVE", C: "CARING", D: "DARING", E: "EAGER", F: "FRIENDLY", G: "GENTLE", H: "HELPFUL", I: "INVENTIVE", J: "JOYFUL", K: "KIND", L: "LOYAL", M: "MERRY", N: "NEAT",
+    O: "OUTGOING", P: "PATIENT", Q: "QUICK", R: "READY", S: "STRONG", T: "TRUE", U: "UPBEAT", V: "VALIANT", W: "WISE", X: "EXTRA KIND", Y: "YOUTHFUL", Z: "ZIPPY" };
+  function elPlainPass(out, other) {   // other: another family's child, whose own letters go in the name box after this
     var own = ELL_WS_GRID.slice(ELL_WS_GRID.indexOf("<tr>"), ELL_WS_GRID.lastIndexOf("</tr>") + 5);
     var grid = EL_WS_ROWS_PLAIN.map(function (row) { return '<tr>' + row.split("").map(function (ch) { return '<td class="ws-cell">' + ch + '</td>'; }).join("") + '</tr>'; }).join("");
-    var pass = function (h) { return typeof h !== "string" ? h : EL_PLAIN_WORDS.reduce(function (s, p) { return s.split(p[0]).join(p[1]); }, h.split(own).join(grid)); };
+    var W = other ? EL_PLAIN_WORDS.filter(function (p) { return !EL_CODE_OWN.some(function (c) { return p[0] === ">" + c[1] + "<"; }); }) : EL_PLAIN_WORDS;
+    var pass = function (h) { return typeof h !== "string" ? h : W.reduce(function (s, p) { return s.split(p[0]).join(p[1]); }, h.split(own).join(grid)); };
     return Object.assign({}, out, { student: pass(out.student), parent: pass(out.parent) });
   }
+  function elPlainWords(out) { return _elKid || !out ? out : elPlainPass(out); }
+  elOtherWords = function (ctx, out) {   // the family's name and the child's letters, as before, over the plain words
+    if (!_elKid || !out) return out;
+    var o = elpOther0(ctx, elPlainPass(out, true)), L = elCodeLetters(_elKid.name), kind = function (h) { return typeof h !== "string" ? h : L.reduce(function (s, c) { return s.split('color:var(--tf-dark);">' + EL_CODE_PREFIX[c] + "</td>").join('color:var(--tf-dark);">' + EL_KIND[c] + "</td>"); }, h); };
+    return Object.assign({}, o, { student: kind(o.student), parent: kind(o.parent) });
+  };
   // ELPLAIN_END
 
   function generateEllis(ctx) {

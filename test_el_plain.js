@@ -61,5 +61,12 @@ ok("what the build hands back to be saved is the same", !cursors);
   ok("every scrambled word can be put in order", scr.length === 6 && scr.every((s) => words.some((x) => sort(x) === sort(s) && x !== s)), scr);
   ok("the look back box and the taller writing lines are still there", /lbk-box/.test(h) && /💭 Look Back on Today<\/div>\s*<div class="card card-sub" style="padding:4px 8px;flex:1 1 auto/.test(h));
 }
-ok("another family's child, and every other notebook, is byte for byte the same", ["other", "lincoln", "lucy", "julian"].every((k) => JSON.stringify(NB.generate(k, ctx(2, 0, k, { nbKidName: "K", kidName: "K" }))) === JSON.stringify(NB0.generate(k, ctx(2, 0, k, { nbKidName: "K", kidName: "K" })))));
+ok("every other notebook is byte for byte the same", ["lincoln", "lucy", "julian"].every((k) => JSON.stringify(NB.generate(k, ctx(2, 0, k, { nbKidName: "K", kidName: "K" }))) === JSON.stringify(NB0.generate(k, ctx(2, 0, k, { nbKidName: "K", kidName: "K" })))));
+{ // another family's child on this notebook: the same plain words, their own family's name and letters
+  const left = [], bone = []; let fam = 0, kind = 0; const LEFT = /robot|🤖/i, more = (n) => ({ nbKidName: n, kidName: n, familyName: "Rivera Family" });
+  for (let wk = 1; wk <= 26; wk++) { const n = ["Zara", "Tom", "Bo"][wk % 3], a = NB.generate("other", ctx(wk, 0, "other", more(n))), o = NB0.generate("other", ctx(wk, 0, "other", more(n)));
+    ["student", "parent"].forEach((p) => { const T = text(a[p]); [CARTOON, TALK, LEFT, /Howe Academy|\bEllis\b/].forEach((r) => { const m = r.exec(T); if (m) left.push(wk + p + " " + T.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, " ")); }); if (bones(a[p]) !== bones(o[p])) bone.push(wk + p); });
+    if (/Rivera Family · Weekly Plan/.test(a.student)) fam++; if (n !== "Zara" || /ZIPPY/.test(a.student) && /ACTIVE/.test(a.student)) kind++; if (JSON.stringify(Object.keys(a).filter((k) => !/student|parent/.test(k)).map((k) => a[k])) !== JSON.stringify(Object.keys(o).filter((k) => !/student|parent/.test(k)).map((k) => o[k]))) bone.push("saved " + wk); }
+  ok("another family's child: no robot, no mission, nobody else's name, 26 weeks", !left.length, left.slice(0, 8)); ok("… only words change there too", !bone.length, bone.slice(0, 6)); ok("… their own family's name and their own letters", fam === 26 && kind === 26, [fam, kind]);
+}
 console.log(pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
