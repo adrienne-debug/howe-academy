@@ -57835,7 +57835,7 @@ async function rsArm(v){
 }
 function rsAns(a){ const o={}; Object.keys(a||{}).forEach(k=>{ if(a[k]) o[k]=a[k]; }); return o; }   // {1:"B",2:"C"} can come back from the database as [null,"B","C"]
 function rsArmRec(v,a){ const e=rsRec(v,a.rs.id), l=e&&e.a&&e.a[a.rs.n]; return l?{pick:l,ok:l===a.item.ans}:null; }
-function rsPick(v,hit){
+function rsTapAnswer(v,hit){
   const a=hit.arm; if(rsArmRec(v,a)) return; const old=rsRec(v,a.rs.id)||{}, ans=rsAns(old.a), okN=(old.ok0||0)+(hit.l===a.item.ans?1:0), now=Date.now(); ans[a.rs.n]=hit.l;
   const rec=Object.assign({},old,{at:a.rs.at,ts:now,d:(typeof _todayStr==="function")?_todayStr():"",w:rsWkN(v),a:ans,ok0:okN}), all=Object.keys(ans).length>=a.rs.of;
   if(all){ rec.ok=okN; rec.of=a.rs.of; }
@@ -60470,7 +60470,7 @@ function nbtAcHit(v,p){
 }
 // the tap: that letter, right or wrong, into the sheet's record — one targeted write, final (nbtAcRec closes the block)
 function nbtAcPick(v,hit){
-  const a=hit.arm; if(a.rs){ rsPick(v,hit); return; } if(nbtAcRec(v,a)) return;
+  const a=hit.arm; if(a.rs){ rsTapAnswer(v,hit); return; } if(nbtAcRec(v,a)) return;
   const ok=hit.l===String(a.item.ans||"").toUpperCase(), rec={t:a.t,ok:ok,pick:hit.l,auto:true,ts:Date.now()};
   try{ const ns=notebookSettings; ns[v.kid]=ns[v.kid]||{}; ns[v.kid].checks=ns[v.kid].checks||{}; ns[v.kid].checks[v.wk]=ns[v.kid].checks[v.wk]||{}; ns[v.kid].checks[v.wk][a.day]=ns[v.kid].checks[v.wk][a.day]||{}; ns[v.kid].checks[v.wk][a.day][a.slot]=rec; HA_LS.setItem("ha_nb_settings",JSON.stringify(ns)); }catch(e){}
   if(db&&!_dryRun()){ try{ db.ref("notebookSettings/"+v.kid+"/checks/"+v.wk+"/"+a.day+"/"+a.slot).set(rec); }catch(e){ if(typeof dbg==="function") dbg("nbt auto-check save failed: "+(e.message||e)); } }

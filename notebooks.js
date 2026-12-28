@@ -9892,7 +9892,7 @@
     return nx ? { lv: nx, label: track.levels[nx].label } : null;
   }
   function rsName(x) { return x.st ? "step " + x.st + " of " + x.label : x.label; }
-  // On the page (only for a passage that belongs to a step). Paper: read it to a grown-up, who circles one. Tablet (ctx.nbPageTags):
+  // On the page (only for a passage that belongs to a step). Paper: read it to a grown-up, who circles one. Tablet (ctx.nbPageTags, no day order):
   // the same ask without the circles, because the app shows the three buttons over the page; .lr-qs says which passage it is.
   function rsFoot(x) { return x.st ? " · step " + x.st + " of " + x.steps : ""; }
   function rsAttr(x) { return (x.tab && x.st) ? ' data-lr-id="' + lrEsc(x.id) + '" data-lr-at="' + rsKey(x.lv, x.st) + '"' : ""; }
@@ -20772,7 +20772,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var on = lrDays(days, r.days), items = r.next.items.filter(function (x) { return x && x.item && x.item.text; });
     var n = Math.min(on.length, items.length), pages = [];
     if (!n || items.length !== r.next.items.length) return null;   // a passage of the wrong shape → print none rather than a broken page
-    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (items[i].st && ctx.nbPageTags) ? Object.assign({}, items[i], { tab: true }) : items[i] });   // 🪜 READSTEP: tab = the tablet copy
+    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (items[i].st && ctx.nbPageTags && !ctx.nbDayOrder) ? Object.assign({}, items[i], { tab: true }) : items[i] });   // 🪜 READSTEP: tab = the tablet copy (🖨 Print days asks for the tags too, and for day order: that is paper)
     return { pages: pages, cursor: r.next.cursor ? Object.assign({}, r.next.cursor, { adv: n }) : null };
   }
   // Type sizes by level: big for the youngest readers, smaller as passages and questions get longer (measured in

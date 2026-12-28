@@ -68,7 +68,7 @@ const NB = [
   "    placementDoc: ladderPlacementDoc };\n"
  ],
  [
-  "    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (items[i].st && ctx.nbPageTags) ? Object.assign({}, items[i], { tab: true }) : items[i] });   // 🪜 READSTEP: tab = the tablet copy\n",
+  "    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (items[i].st && ctx.nbPageTags && !ctx.nbDayOrder) ? Object.assign({}, items[i], { tab: true }) : items[i] });   // 🪜 READSTEP: tab = the tablet copy (🖨 Print days asks for the tags too, and for day order: that is paper)\n",
   "    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: items[i] });\n"
  ],
  [
@@ -202,7 +202,7 @@ const IX = [
   "  if(!nbtAcCanTap(v)) return null; const arms=v.ac[v.page]; if(!arms) return null;\n"
  ],
  [
-  "  const a=hit.arm; if(a.rs){ rsPick(v,hit); return; } if(nbtAcRec(v,a)) return;\n",
+  "  const a=hit.arm; if(a.rs){ rsTapAnswer(v,hit); return; } if(nbtAcRec(v,a)) return;\n",
   "  const a=hit.arm; if(nbtAcRec(v,a)) return;\n"
  ],
  [
@@ -246,4 +246,4 @@ function data(j) {   // the passages as they were: each stepped level back to it
     Object.keys(o.passages).forEach((id) => { const p = o.passages[id]; if (p.lv !== lv) return; if (!p.o0) { delete o.passages[id]; return; } L.count++; p.o = p.o0; delete p.o0; delete p.st; }); });
   return o;
 }
-module.exports = { out, nb, data, controlChain: "2026-12-31b" };
+module.exports = { out, nb, data, controlChain: "2026-12-31n" };
