@@ -4091,3 +4091,9 @@ and ask for adjustments as well".
   eating-out meal alone leaves this alone. Ask `kitNoMeal(iso,slot)`; change it with `kitNoMealPut` (gives the targeted leaves) or `kitNoMealOff`.
 - The shared service's job is `dinner-plan` (same words as PROMPT in mealplan.js: change one, change both).
 - Tests: `test_meal_planner.js` with `test_fixtures/meal_world.js`; taken out by `test_fixtures/meal_planner_out.js`.
+
+## KCLIVECAL — a calendar change from another device shows on Kids' Corner and the Schedule (2026-12-27)
+- `kcLiveCal(was)` says whether to redraw; the `calendar` listener in `initFb` calls it last and draws through `renderAllSoon`.
+- It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
+- Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
+
