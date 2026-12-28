@@ -158,7 +158,7 @@ The original header of `// NSLADLVL_START` (15 lines, verbatim):
 ## ELROOM (2026-12-28) — ✍️ Ellis's daily page gives its spare room to the writing lines
 - Found while checking the pages Adrienne put in with "Put both in". Not something she asked for, so it waits for her yes.
 - Measured in Chrome over 125 days with his question banks, extra pages and the look back box: 9 subjects left 42 to 186 px empty, 12 left 23 to 167. With 15 or 16 the Tuesday page (the capital-letters question is the tallest) ran 15 px over.
-- "Write your own sentence" and the two debrief lines grow with the room left (`flex:1 1 0`, old size as the least; `background-repeat: round` keeps ruled lines whole). The debrief stops at 190 px. 13 or more subjects: the mission check goes three across. After: 9 and 16 subjects, no day cut and no name cut.
+- "Write your own sentence" and the two debrief lines grow with the room left (`flex:1 1 0`, old size as the least). The lines are real borders in a column that wraps, as many as fit at 24 px, five at most: a striped `background-repeat: round` looked right on the screen, but the 📄 PDF maker (html2canvas) dropped lines on paper. The debrief stops at 190 px. 13 or more subjects: the mission check goes three across. After: 9 and 16 subjects, no day cut and no name cut.
 - `notebooks.js` `// ELROOM_START … // ELROOM_END`, just before LOOKBACK (which wraps it and still finds its own spots). Test `test_el_room.js`; `test_fixtures/el_room_out.js` gives the older file back.
 
 ## NB_COUNTPIC
@@ -1446,8 +1446,20 @@ Word Families path (Beyond the Page order); the notebook picks them up. Test `te
 - "Howe Academy" → `window.HA_FAMILY.familyName` from family-config.js (or `ctx.familyName`); none known → left off.
 - The page furniture and the Brain Break / Creative pages lose the cartoon's names (word search, scrambles, riddles, would you
   rather, design prompts, code-name letters from the child's own name).
-- **Not changed**: the daily Language / Math / Word boxes. Their built-in 25 weeks are written around the cartoon.
+- The daily Language / Math / Word boxes and the header picture: see NBTYPE_BANKS (2026-12-28).
 - The notebook's own child never goes through the pass. Test: `test_nbtype_words.js`.
+
+## NBTYPE_BANKS
+
+🤖 The 4th-grade notebook's daily questions and header picture when it is built for another family's child (2026-12-28, found while
+drawing new looks for the ready-made notebooks: the shared type still printed another company's characters and badge).
+
+- **notebooks.js** (`// NBTYPE_BANKS_START`, right before NBTYPE_WORDS). `elBanks()` and `elLogo()` answer with the notebook's own
+  child's banks and badge when `_elKid` is null, else with `EL_BANKS_OTHER` and `EL_LOGO_OTHER` (a robot face drawn for this).
+- Same ids, order, answer letters, math numbers and choices, word meanings and roots: only the sentences change. The robots are made
+  up here: Captain Beacon, Copper, Tango, Nickel, Juniper, Domino; Harbor City.
+- `generateEllis` picks the day's three items from `elBanks()`; `ellHeader`'s picture is `elLogo()`. Mom's own banks still win.
+- Test: `test_nbtype_banks.js`, which also builds every ready-made notebook for 36 weeks and looks for other companies' names.
 
 ## NBDAYWORK
 
