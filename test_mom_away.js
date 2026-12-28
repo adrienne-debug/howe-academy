@@ -120,6 +120,10 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   ok("nobody comes: no lesson that needs her in those hours",pm(N0)===0); ok("a helper: some are there now, and no fewer lessons fit in all",pm(N1)>0&&cnt(N1)>=cnt(N0),[pm(N1),cnt(N0),cnt(N1)]);
   ok("Mom still does what she can before she goes",am(N1)>=am(N0)-1,[am(N0),am(N1)]); ok("the helper has one child at a time, nothing stacks",DAYS5.every(x=>momOnce(N1,x)&&noStack(N1,x)));
 
+  { const LQ=()=>JSON.parse(N1.A.run('JSON.stringify(mlQueueLay((weekData.tasks||[]).filter(function(t){ return t.day==="monday"; })).map(function(t){ return {id:t.id,who:t.who,time:t.time,dur:t.dur,mom:t.mom,sk:t.subjectKey,fam:t.famBlock||"",off:!!t._offDay}; }))')), there=L=>L.filter(t=>needs(t)&&!t.fam&&t.sk!=="german_class"&&inWin(t,600,930));
+    await N1.roll(MON); await N1.at(MON,8,50); const early=there(LQ()).length; ok("that morning, before the helper comes, those lessons stay on the helper's hours",early>0&&early>=hit(N1,"monday",600,930).length-1,[early,hit(N1,"monday",600,930).length]);
+    await N1.at(MON,10,45); ok("the helper never came: they wait for Mom",there(LQ()).length===0,there(LQ()).map(t=>[t.who,t.sk,t.time])); }
+
   console.log("a child who is busy every week: speech, Tuesday 9:30 to 11:00");
   const SP=await world({name:"speech",db:away({a1:{who:["kid_c"],days:["tuesday"],start:"9:30 AM",end:"11:00 AM",label:"Speech"}})});
   const kc=(W,k)=>onDay(W,"tuesday",k).filter(t=>inBlk(t,570,660));
