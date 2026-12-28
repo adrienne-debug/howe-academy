@@ -17,4 +17,4 @@ function out(s) {
   let n = 0; for (let at; (at = s.indexOf(OFF)) >= 0; n++) { let d = 1, j = at + OFF.length; while (d) { const c = s[j++]; if (c === "(") d++; else if (c === ")") d--; } s = s.slice(0, at) + s.slice(at + OFF.length, j - 1) + s.slice(j); }
   if (n !== 5) throw new Error("kitnope_out: " + n + " lists"); return s;
 }
-module.exports = { out, controlChain: "2026-12-28y" };
+module.exports = { out, controlChain: "2026-12-31n" };

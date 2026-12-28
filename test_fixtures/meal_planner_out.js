@@ -8,13 +8,7 @@ const LINES = [
   "  if(typeof mplBtnHTML===\"function\") h+=mplBtnHTML();   // MEALPLANNER: 📅 Plan weeks of dinners\n"
 ];
 const NO = [   // NOMEAL: pieces put into older lines, each found once
-  "if(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,slot)) return kitNoMealLbl(iso,slot,true); ",
-  "if(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,slot)) return kitNoMealLbl(iso,slot,false); ",
-  "  if(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,slot)) return '<button class=\"act\" style=\"background:#0f766e;color:#fff\" onclick=\"kitNoMealOff(\\''+iso+'\\',\\''+slot+'\\')\">No meal needed ✓</button>';   // NOMEAL\n",
-  "(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,'d'))?kitNoMealTxt('d'):",
-  "(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,'d'))?'<span style=\"font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px\">No meal needed</span>':",
   "(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,slot))?'no meal needed — skipped over':",
-  "      else if(din.st===\"out\"&&typeof kitNoMeal===\"function\"&&kitNoMeal(iso,'d')) h+='';   // NOMEAL: the line above already says it\n",
   "(typeof kitNoMeal===\"function\"&&kitNoMeal(iso,'d'))?'':"
 ];
 const BIT = " if(opt&&opt.effort) body.output_config={effort:opt.effort};";
@@ -26,4 +20,4 @@ function out(s) {
   LINES.concat(BIT).forEach((l, i) => { const at = s.indexOf(l); if (at < 0 || s.indexOf(l, at + 1) >= 0) throw new Error("meal_planner_out: piece " + i + " not found once"); s = s.slice(0, at) + s.slice(at + l.length); });
   return s;
 }
-module.exports = { out, controlChain: "2026-12-28z" };
+module.exports = { out, controlChain: "2026-12-31m" };

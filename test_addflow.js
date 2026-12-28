@@ -147,8 +147,9 @@ console.log("── 0. the block and its hooks ──");
   ok("hook: ceRenderAddSheet draws a step when afStep is set, else today's sheet", /const col=KID_COLOR\[kid\]\|\|"#333";\n  if\(typeof afStep!=="undefined"&&afStep\)\{ afMount\(w,afSheetHTML\(kid,f,col\)\); return; \}/.test(fnIn(SRC, "ceRenderAddSheet")));
   ok("hook: ceAddSave hands over after its writes and its week update, before it closes the sheet", /_rlwCurrDoor\("📚 "[^\n]*\n  if\(typeof afSaved==="function"&&afSaved\(kid,key,subj\)\) return;[^\n]*\n  ceCloseSheet\(\);/.test(fnIn(SRC, "ceAddSave")));
   const strip = s => s.replace(/\n  if\(typeof afReset==="function"\) afReset\(\);[^\n]*/, "").replace(/\n  if\(typeof afStep!=="undefined"&&afStep\)\{[^\n]*/, "").replace(/\n  if\(typeof afSaved==="function"&&afSaved\(kid,key,subj\)\) return;[^\n]*/, "");
+  const OLD = require("./test_fixtures/new_book_out.js").out(SRC);   // NEWBOOK (2026-12-27): test_new_book_fresh.js pins it
   ok("apart from the three hook lines, ceOpenAdd / ceRenderAddSheet / ceAddSave are byte-identical to today's (abb03281, pinned)",
-    ["ceOpenAdd", "ceRenderAddSheet", "ceAddSave"].every(n => strip(fnIn(SRC, n)) === TODAY[n]), ["ceOpenAdd", "ceRenderAddSheet", "ceAddSave"].filter(n => strip(fnIn(SRC, n)) !== TODAY[n]));
+    ["ceOpenAdd", "ceRenderAddSheet", "ceAddSave"].every(n => strip(fnIn(OLD, n)) === TODAY[n]), ["ceOpenAdd", "ceRenderAddSheet", "ceAddSave"].filter(n => strip(fnIn(OLD, n)) !== TODAY[n]));
   if (process.env.ADDFLOW_VS_MAIN === "1") {   // build-time only: the branch against the commit it was cut from
     let base = ""; try { base = cp.execSync("git show abb03281:index.html", { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 28 }); } catch (e) { base = ""; }
     ok("(ADDFLOW_VS_MAIN) outside the block and the three hooks, index.html is byte-identical to abb03281", !!base && strip(SRC.replace(AF + "\n", "")) === base);
