@@ -99,11 +99,13 @@ function put(s, list, who) {
   if (s.indexOf("LADSTAY") >= 0) throw new Error("lad_stay_out (" + who + "): a trace of LADSTAY is left");
   return s;
 }
+const RS = require("./read_steps_out.js");   // READSTEP is built on LADSTAY: out first, for the tests that call this file by itself
 function nb(s) {
+  s = RS.nb(s);
   if (s.indexOf("LADSTAY") < 0) return s;
   const S = "  // LADSTAY_START", E = "  // LADSTAY_END\n", a = s.indexOf(S), b = s.indexOf(E);
   if (a < 0 || b < a || s.indexOf(S, a + 1) >= 0) throw new Error("lad_stay_out: LADSTAY is not one marked block");
   return put(s.slice(0, a) + s.slice(b + E.length), NB, "notebooks.js");
 }
-function out(s) { return s.indexOf("LADSTAY") < 0 ? s : put(s, IX, "index.html"); }
+function out(s) { s = RS.out(s); return s.indexOf("LADSTAY") < 0 ? s : put(s, IX, "index.html"); }
 module.exports = { out, nb, controlChain: "2026-12-27z" };
