@@ -169,7 +169,7 @@ async function checks(idx, hjs, B) {
     c("D3 " + nm + ": every read at boot, in order = the app before's", J(bootReads) === J(B[k].bootReads), diffSeq(B[k].bootReads, bootReads));
     c("D4 …and after opening every Health page, the Weigh-In page, 💊, Home Base and Dad's Day = the app before's", J(a.reads) === J(B[k].reads), diffSeq(B[k].reads, a.reads));
     const wr = wellReads(a);
-    if (k === "dad" || k === "dadls") c("D5 …of the seven wellness feeds it reads only wellness/bpDad", J(wr) === J(["wellness/bpDad"]), wr);
+    if (k === "dad" || k === "dadls") c("D5 …of the seven wellness feeds it reads only wellness/bpDad (and MEDDAD's short list of the medicines he may see, 2026-12-28)", J(wr.filter(p => p !== "wellness/medDad")) === J(["wellness/bpDad"]), wr);
     else c("D5 …it reads none of the seven wellness feeds", wr.length === 0, wr);
     c("D6 …every page it opened = the app before's, byte for byte", Object.keys(P).every(x => P[x] === B[k].P[x]), Object.keys(P).filter(x => P[x] !== B[k].P[x]));
     c("D7 …her numbers on none of them", Object.keys(P).every(x => !/169\.6|121\/79|Knee ache|Latest Weigh-In/.test(P[x])));
