@@ -4152,3 +4152,15 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
+
+## Five things on Dad's page: MEDDAD, DAYLIVECAL, DADFOOD, DADPAID, DADWORDS (2026-12-28, her "Start all five")
+- MEDDAD: doses due on Today at a glance, the kids' and Dad's own, never Mom's. `wellness/medDad/<id>: true` is the short list, kept by a device that
+  has the whole record (`medDadSync` in meds.js); his link reads that list and then only those medicines, through MEDKID's one-by-one reader. It is a
+  path of its own, not `medKid/dad`: a device on the version before would clear it out of `medKid`, and the two would undo each other.
+  On his link loading meds.js no longer reads the whole record by itself; the Medicines page asks for it (`medListen`). `mrDadHTML` is the door.
+- DAYLIVECAL: a calendar change from another device draws an open Home Base or Dad's page (his Calendar and All too). It waits, looking again every
+  3 seconds, while somebody is typing, has a field half filled in (`dayLiveField`) or is dragging. KCLIVECAL is the same for Kids' Corner.
+- DADFOOD: Mom's own two lines (`grPutAlertHTML`, `grUseSoonHTML`). Locked, Froze it / Using it are left off and one line says where his code goes.
+- DADPAID: Paid on an overdue bill's own row (`dadGlPaid` calls `billMarkPaid`); a second tap within a second does nothing.
+- DADWORDS: "Dad's controls" in every place that said "Star controls". A new hint for a locked Dad says "under Dad's controls".
+- Test `test_dad_five.js`; taken out by `test_fixtures/dad_five_out.js` (`first()` for a test that knows the old words).
