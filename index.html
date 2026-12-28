@@ -72779,6 +72779,288 @@ if(typeof STARTER_UNITS!=="undefined"&&STARTER_UNITS[FRA_ID]){ const _f56Was=STA
       if(st.n===F56_MF) _f56Shared(held).forEach(m=>by["Math Facts"].cards.push({name:m.name,def:m.def,family:m.family,stage:st.n,order:++o})); });
     return u; }; }
 // FRAC56_END
+// LINEFUNC_START — 📈 Lines and Functions Path: slope, straight-line equations, functions, longer equations and two equations at
+// once, as a NEW unit with a drill for 8th grade (Adrienne 2026-12-28, on the 7th–8th readiness check: the same steps as 3rd–4th
+// and 5th–6th, "let's get that rolling" — the build list's piece 11, "Lines and functions: NEW unit, 8th grade. Slope,
+// straight-line equations, functions, longer equations, two equations at once"; her rule 2026-12-18: everything a kid learns in
+// the notebook comes from a unit that is on and feeds the drill; her standing rule 2026-12-24: a new unit joins every place that
+// builds from the unit list). The readiness check found 0 cards on slope in the whole app. It follows on from the algebra unit
+// in front of it (rules, tables and graphs; that unit's own 7th grade stages are another thread's): this one starts where a
+// rule's graph is a straight line and asks how steep it is. Ten stages, easiest first (Common Core 8.EE.5–8, 8.F.1–5):
+//   lines      — 1 Steady change · 2 Slope on a graph · 3 Slope from two points · 4 y = mx + b · 5 Graphing and writing lines
+//   functions  — 6 What a function is · 7 Straight or curved, up or down
+//   equations  — 8 Longer equations · 9 How many solutions · 10 Two equations at once
+// Three flip decks of its own: "Slope and Lines" (stages 1–5), "Functions" (6–7) and "Solving Equations" (8–10): a question on
+// the front (a line on a grid or a table drawn with it, never the answer), the answer on the back, two new cards at a time. No
+// card is shared with another unit: nothing in the app taught any of this. Every number answer is worked out by the code from
+// the card's own words (lfpSolve finds the number that makes an equation true, or that none or every number does; lfpPair
+// solves two equations at once) — only a rule in words is typed. A card NAME has no . / # $ [ ] (a legal key) and no "<"; a
+// fraction is written small (²⁄₃), as the fractions unit writes it. notebooks.js keeps the same drawings (NB_LINEFUNC;
+// test_lines_functions.js holds the two together) for the weekly "Lines and functions" page, which prints only when the child
+// has this path's cards. Registers itself here, so the registry's own lines are untouched. On the record: family (its family
+// on the Units tab and its row on the setup survey), flowAfter (the 🧭 unit path starts it at stage 1 once the algebra unit in
+// front of it has its last 6th grade stage mostly passed; that unit is named by joined words, since its own test allows its id
+// on its own record only) and gradeStart for 8th grade (the grade starts table wins when it has a row). The drill has two lines
+// of its own (the card's picture, and the answer-card line). No child of the Howes is in 8th grade, so there is no hook-up
+// row. Nothing in this block writes anything: ＋ Add and the stage form do. More: NOTES_app_blocks.md § LINEFUNC.
+const LFP_ID="lines_functions_path", LFP_LINE="Slope and Lines", LFP_FUN="Functions", LFP_EQ="Solving Equations";
+// LFPDRAW_START — the pictures (the same text in index.html LINEFUNC and notebooks.js NB_LINEFUNC; test_lines_functions.js holds the two together)
+var LFP_INK = "#1e293b";
+// the two ends of the line y = mx + b inside a grid from lo to hi both ways (m "v": the up-and-down line x = b); null when
+// the line misses the grid
+function lfpSeg(m, b, lo, hi) {
+  if (m === "v") return (b < lo || b > hi) ? null : [[b, lo], [b, hi]];
+  var e = 1e-9, ps = [], add = function (x, y) { if (x >= lo - e && x <= hi + e && y >= lo - e && y <= hi + e) ps.push([x, y]); };
+  add(lo, m * lo + b); add(hi, m * hi + b); if (m) { add((lo - b) / m, lo); add((hi - b) / m, hi); }
+  ps.sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });
+  return ps.length < 2 ? null : [ps[0], ps[ps.length - 1]];
+}
+// a coordinate grid from lo to hi both ways, about w wide. lines = [[m, b, color]]: the line y = mx + b drawn from edge to
+// edge. pts = [[x, y, mark, color]]: a dot with its letter beside it. Only the numbers on the two axes are written: never a
+// slope, an equation or a point's own pair.
+function lfpGridSvg(lo, hi, lines, pts, w) {
+  var n = hi - lo, c = 28, m = 26, S = n * c + m * 2, s = "", i, v, p, g, X = function (x) { return m + (x - lo) * c; }, Y = function (y) { return m + (hi - y) * c; };
+  var r1 = function (z) { return Math.round(z * 10) / 10; };
+  for (i = 0; i <= n; i++) { v = lo + i;
+    s += '<line x1="' + X(v) + '" y1="' + Y(lo) + '" x2="' + X(v) + '" y2="' + Y(hi) + '" stroke="' + (v === 0 ? LFP_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>' +
+      '<line x1="' + X(lo) + '" y1="' + Y(v) + '" x2="' + X(hi) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? LFP_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>';
+    if (v !== 0) s += '<text x="' + X(v) + '" y="' + (Y(0) + 15) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>' +
+      '<text x="' + (X(0) - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>'; }
+  s += '<text x="' + (X(0) - 6) + '" y="' + (Y(0) + 15) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">0</text>' +
+    '<text x="' + (X(hi) + 13) + '" y="' + (Y(0) + 5) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + LFP_INK + '">x</text>' +
+    '<text x="' + X(0) + '" y="' + (Y(hi) - 9) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + LFP_INK + '">y</text>';
+  for (i = 0; i < (lines || []).length; i++) { p = lines[i]; g = lfpSeg(p[0], p[1], lo, hi);
+    if (g) s += '<line x1="' + r1(X(g[0][0])) + '" y1="' + r1(Y(g[0][1])) + '" x2="' + r1(X(g[1][0])) + '" y2="' + r1(Y(g[1][1])) + '" stroke="' + (p[2] || "#2563eb") + '" stroke-width="2.8" stroke-linecap="round"/>'; }
+  for (i = 0; i < (pts || []).length; i++) { p = pts[i];
+    s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5.5" fill="' + (p[3] || "#ef4444") + '" stroke="' + LFP_INK + '" stroke-width="1.6"/>' +
+      (p[2] ? '<text x="' + (X(p[0]) + 9) + '" y="' + (Y(p[1]) - 8) + '" font-family="\'DM Sans\',sans-serif" font-size="15" font-weight="800" fill="' + LFP_INK + '">' + p[2] + '</text>' : ""); }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + Math.round(w) + '" height="' + Math.round(w) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+}
+// a table of two rows, one number under the other: heads = the two row names ("x", "y"); "" for a number = an empty box for
+// the child to write in. px = the size of its writing.
+function lfpTable(heads, a, b, px) {
+  var cell = function (v, head) { return '<td style="border:2px solid ' + LFP_INK + ';padding:' + Math.round(px * 0.25) + 'px ' + Math.round(px * 0.55) + 'px;min-width:' + Math.round(px * 1.7) + 'px;height:' + Math.round(px * 1.5) + 'px;text-align:center;font-weight:800;' + (head ? 'background:#dbeafe;font-style:italic;' : 'background:#fff;') + '">' + v + '</td>'; };
+  var row = function (h, vs) { return '<tr>' + cell(h, true) + vs.map(function (v) { return cell(v, false); }).join("") + '</tr>'; };
+  return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:' + px + 'px;color:' + LFP_INK + ';">' + row(heads[0], a) + row(heads[1], b) + '</table>';
+}
+// one picture from its spec, in a space about w wide: ["grid", lo, hi, lines, points] · ["table", heads, top row, bottom row]
+function lfpDraw(p, w) {
+  var k = p && p[0];
+  if (k === "grid") return lfpGridSvg(p[1], p[2], p[3], p[4], Math.min(w, 330));
+  if (k === "table") return lfpTable(p[1], p[2], p[3], Math.max(15, Math.round(w / (p[2].length > 4 ? 17 : 14))));
+  return "";
+}
+// LFPDRAW_END
+// 7 → "7" · −3 → "−3" (the real minus sign)
+function lfpN(v){ return (v<0?"\u2212":"")+Math.abs(v).toLocaleString("en-US"); }
+// PURE: n over d in lowest terms, written small as the fractions unit writes it (6, 4 → "³⁄₂" · 6, 3 → "2" · −1, 2 → "−¹⁄₂")
+function lfpQ(n,d){ const SUP="\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", SUB="\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+  if(d<0){ n=-n; d=-d; } let a=Math.abs(n), b=d; while(b){ const t=a%b; a=b; b=t; } a=a||1; n/=a; d/=a; if(d===1) return lfpN(n);
+  return (n<0?"\u2212":"")+String(Math.abs(n)).split("").map(c=>SUP[c]).join("")+"\u2044"+String(d).split("").map(c=>SUB[c]).join(""); }
+// PURE: the line with slope n over d and y-intercept b, as a child writes it ("y = 2x + 3" · "y = −x − 2" · "y = ¹⁄₂x" · "y = 4")
+function lfpY(n,d,b){ if(!n) return "y = "+lfpN(b); const q=lfpQ(n,d), mx=(q==="1"?"":q==="\u22121"?"\u2212":q)+"x";
+  return "y = "+mx+(b>0?" + "+b:b<0?" \u2212 "+(-b):""); }
+// PURE: the value of a line of algebra as a child reads it — + − × ÷, parentheses, a small ² , a number in front of a letter or
+// a parenthesis meaning times (4x, −2(a + 6)); env = the letters' numbers ({x:6}). NaN when it is not arithmetic.
+function lfpCalc(s,env){
+  s=String(s==null?"":s).replace(/\s+/g,""); let i=0;
+  function base(){ const c=s[i];
+    if(c==="("){ i++; const v=sum(); if(s[i]!==")") return NaN; i++; return v; }
+    if(c==="\u2212"){ i++; return -term1(); }
+    if(c>="0"&&c<="9"){ let j=i; while(j<s.length&&s[j]>="0"&&s[j]<="9") j++; const v=Number(s.slice(i,j)); i=j; return v; }
+    if(c>="a"&&c<="z"&&env&&Object.prototype.hasOwnProperty.call(env,c)){ i++; return env[c]; }
+    return NaN; }
+  function pow(){ const v=base(); if(s[i]==="\u00b2"){ i++; return v*v; } return v; }
+  function term1(){ let v=pow(); for(;;){ const c=s[i]; if(c==="("||(c>="a"&&c<="z")) v*=pow(); else return v; } }   // 2x, 3(x + 1): held together before × and ÷
+  function term(){ let v=term1(); for(;;){ const c=s[i]; if(c==="\u00d7"){ i++; v*=term1(); } else if(c==="\u00f7"){ i++; v/=term1(); } else return v; } }
+  function sum(){ let v=term(); for(;;){ const c=s[i]; if(c==="+"){ i++; v+=term(); } else if(c==="\u2212"){ i++; v-=term(); } else return v; } }
+  if(!s) return NaN; const v=sum(); return i===s.length?v:NaN; }
+// PURE: a number as a fraction in lowest terms [n, d] (d up to 12), else null
+function lfpFrac(v){ for(let d=1;d<=12;d++){ const n=v*d; if(Math.abs(n-Math.round(n))<1e-9) return [Math.round(n),d]; } return null; }
+// PURE: an equation in one letter with the letter to the first power → {n:[top, bottom]} (the one number that makes it true),
+// {none:true} (no number does) or {all:true} (every number does); null when it is not such an equation
+function lfpSolve(eq,v){ const p=String(eq).split("="); if(p.length!==2) return null;
+  const f=x=>{ const e={}; e[v]=x; return lfpCalc(p[0],e)-lfpCalc(p[1],e); }, c=f(0), a=f(1)-c;
+  if(isNaN(c)||isNaN(a)||Math.abs(f(2)-(c+2*a))>1e-9) return null;
+  if(Math.abs(a)<1e-9) return Math.abs(c)<1e-9?{all:true}:{none:true};
+  const q=lfpFrac(-c/a); return q?{n:q}:null; }
+// PURE: two equations in x and y, each a straight line → {x:[n,d], y:[n,d]} (where the lines cross), {none:true} (parallel
+// lines) or {all:true} (the same line); null when they are not two straight lines
+function lfpPair(e1,e2){
+  const co=eq=>{ const p=String(eq).split("="); if(p.length!==2) return null; const f=(x,y)=>lfpCalc(p[0],{x:x,y:y})-lfpCalc(p[1],{x:x,y:y}), k=f(0,0), a=f(1,0)-k, b=f(0,1)-k;
+    return (isNaN(k)||isNaN(a)||isNaN(b)||Math.abs(f(2,3)-(k+2*a+3*b))>1e-9)?null:[a,b,-k]; };
+  const A=co(e1), B=co(e2); if(!A||!B) return null; const det=A[0]*B[1]-A[1]*B[0];
+  if(Math.abs(det)<1e-9) return (Math.abs(A[0]*B[2]-A[2]*B[0])<1e-9&&Math.abs(A[1]*B[2]-A[2]*B[1])<1e-9)?{all:true}:{none:true};
+  const x=lfpFrac((A[2]*B[1]-A[1]*B[2])/det), y=lfpFrac((A[0]*B[2]-A[2]*B[0])/det); return (x&&y)?{x:x,y:y}:null; }
+// A stage's families: [family, cards]. A card is [question, answer, its picture or nothing].
+const LFP_PICS={};
+const LFP_STAGES=(()=>{ const M="\u2212", X="\u00d7", Cap=s=>s[0].toUpperCase()+s.slice(1);
+  const pair=(x,y)=>"("+lfpN(x)+", "+lfpN(y)+")", RED="#ef4444", BLUE="#3b82f6", GREEN="#16a34a";
+  const each=(dy,dx)=>(dy<0?"down ":"up ")+Math.abs(dy)+" for each "+dx+" across";
+  // a table of x and y with a steady change: the rate is the change in y for each 1 of x
+  const tab=(xs,ys)=>["table",["x","y"],xs.map(lfpN),ys.map(lfpN)], list=a=>a.map(lfpN).join(", ");
+  const rateT=(x0,dx,y0,dy)=>{ const xs=[0,1,2,3].map(k=>x0+k*dx), ys=[0,1,2,3].map(k=>y0+k*dy);
+    return ["What is the rate of change: x is "+list(xs)+" and y is "+list(ys)+"?",lfpQ(dy,dx)+" \u00b7 y goes "+(dy<0?"down ":"up ")+Math.abs(dy)+" each time x goes up "+dx,tab(xs,ys)]; };
+  const steady=(ys)=>{ const xs=[1,2,3,4], ds=[1,2,3].map(k=>ys[k]-ys[k-1]), yes=ds.every(d=>d===ds[0]);
+    return ["Is the change steady: x is "+list(xs)+" and y is "+list(ys)+"?",yes?"Yes: y goes "+(ds[0]<0?"down ":"up ")+Math.abs(ds[0])+" every time":"No: y goes up "+ds.join(", then "),tab(xs,ys)]; };
+  // slope on a graph: the line through two lettered dots
+  const twoDots=(L,a,b)=>{ const n=b[1]-a[1], d=b[0]-a[0]; return [[d?n/d:"v",d?a[1]-n/d*a[0]:a[0]]]; };
+  const slopeG=(L,a,b)=>{ const n=b[1]-a[1], d=b[0]-a[0], f=lfpFrac(n/d);
+    return ["What is the slope of the line through "+L[0]+" and "+L[1]+"?",lfpQ(n,d)+" \u00b7 "+each(f[0],f[1]),["grid",-5,5,twoDots(L,a,b),[[a[0],a[1],L[0]],[b[0],b[1],L[1],BLUE]]]]; };
+  const signG=(L,a,b)=>{ const n=b[1]-a[1], d=b[0]-a[0];
+    return ["The line through "+L[0]+" and "+L[1]+": is its slope positive, negative, zero or undefined?",!d?"Undefined: it goes straight up and down, so there is no run":!n?"Zero: it is flat":n/d>0?"Positive: it goes up from left to right":"Negative: it goes down from left to right",["grid",-5,5,twoDots(L,a,b),[[a[0],a[1],L[0]],[b[0],b[1],L[1],BLUE]]]]; };
+  const rise=(r,run)=>["A line "+(r<0?"goes down "+(-r):"rises "+r)+" while it runs "+run+": what is its slope?",lfpQ(r,run)+" \u00b7 rise over run is "+lfpN(r)+" over "+run];
+  // slope from two points
+  const sl2=(a,b)=>{ const n=b[1]-a[1], d=b[0]-a[0], par=v=>v<0?"("+lfpN(v)+")":lfpN(v);
+    return ["What is the slope through "+pair(a[0],a[1])+" and "+pair(b[0],b[1])+"?",(d?lfpQ(n,d):"Undefined")+" \u00b7 "+lfpN(b[1])+" "+M+" "+par(a[1])+" = "+lfpN(n)+" over "+lfpN(b[0])+" "+M+" "+par(a[0])+" = "+lfpN(d)+(d?"":": you cannot divide by 0")]; };
+  const slT=(x0,dx,y0,dy)=>{ const xs=[0,1,2].map(k=>x0+k*dx), ys=[0,1,2].map(k=>y0+k*dy);
+    return ["What is the slope: x is "+list(xs)+" and y is "+list(ys)+"?",lfpQ(dy,dx)+" \u00b7 y changes by "+lfpN(dy)+" when x changes by "+dx,tab(xs,ys)]; };
+  const oneLine=(pts)=>{ const s1=[pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]], s2=[pts[2][1]-pts[1][1],pts[2][0]-pts[1][0]], yes=s1[0]*s2[1]===s2[0]*s1[1];
+    return ["Are "+pts.map(p=>pair(p[0],p[1])).join(", ")+" on one straight line?",yes?"Yes: the slope is "+lfpQ(s1[0],s1[1])+" both times":"No: the slope is "+lfpQ(s1[0],s1[1])+", then "+lfpQ(s2[0],s2[1])]; };
+  // y = mx + b
+  const mOf=(n,d,b,as)=>["What is the slope of "+(as||lfpY(n,d,b))+"?",lfpQ(n,d)+(as?" \u00b7 the number with the x":(n===d?" \u00b7 x means 1x":n===-d?" \u00b7 "+M+"x means "+M+"1x":!n?" \u00b7 no x at all: a flat line":""))];
+  const bOf=(n,d,b)=>["Where does "+lfpY(n,d,b)+" cross the y-axis?",pair(0,b)+(b?"":" \u00b7 there is no number added, so b is 0")];
+  const yAt=(n,b,x)=>{ const y=n*x+b, px=x<0?"("+lfpN(x)+")":lfpN(x); return [lfpY(n,1,b)+": what is y when x = "+lfpN(x)+"?",lfpN(y)+" \u00b7 "+lfpN(n)+" "+X+" "+px+" = "+lfpN(n*x)]; };
+  const onL=(n,b,x,y)=>{ const v=n*x+b; return ["Is "+pair(x,y)+" on the line "+lfpY(n,1,b)+"?",(v===y?"Yes":"No")+": when x is "+lfpN(x)+", y is "+lfpN(v)]; };
+  // graphing and writing lines
+  const eqG=(L,n,d,b,x2)=>{ const y2=n/d*x2+b; return ["What is the equation of the line through "+L[0]+" and "+L[1]+"?",lfpY(n,d,b)+" \u00b7 it crosses the y-axis at "+lfpN(b)+" and goes "+each(n,d),["grid",-5,5,[[n/d,b]],[[0,b,L[0]],[x2,y2,L[1],BLUE]]]]; };
+  const fromMB=(n,d,b)=>["Write the equation: slope "+lfpQ(n,d)+", y-intercept "+lfpN(b),lfpY(n,d,b)];
+  const fromMP=(n,x,y)=>{ const b=y-n*x; return ["Write the equation: slope "+lfpN(n)+", through "+pair(x,y),lfpY(n,1,b)+" \u00b7 "+lfpN(y)+" = "+lfpN(n)+" "+X+" "+(x<0?"("+lfpN(x)+")":x)+" + b, so b = "+lfpN(b)]; };
+  const fromPP=(a,b)=>{ const n=b[1]-a[1], d=b[0]-a[0], k=a[1]-n/d*a[0]; return ["Write the equation of the line through "+pair(a[0],a[1])+" and "+pair(b[0],b[1]),lfpY(n,d,k)+" \u00b7 the slope is "+lfpQ(n,d)+" and it crosses the y-axis at "+lfpN(k)]; };
+  // functions
+  const prs=ps=>ps.map(p=>pair(p[0],p[1])).join(", ");
+  const twice=xs=>{ const seen={}; let hit=null; xs.forEach(x=>{ if(seen[x]) hit=x; seen[x]=1; }); return hit; };
+  const isF=(ps)=>{ const xs=ps.map(p=>p[0]), ys={}; let bad=null; ps.forEach(p=>{ if(ys[p[0]]!==undefined&&ys[p[0]]!==p[1]) bad=p[0]; ys[p[0]]=p[1]; });
+    return ["Is it a function: "+prs(ps)+"?",bad===null?"Yes: each input has one output"+(new Set(ps.map(p=>p[1])).size<ps.length?" (two inputs may share an output)":""):"No: the input "+lfpN(bad)+" has two outputs"]; };
+  const isFT=(xs,ys)=>{ const bad=twice(xs); return ["Is it a function: x is "+list(xs)+" and y is "+list(ys)+"?",bad===null?"Yes: each x has one y":"No: x = "+lfpN(bad)+" has two different y's",tab(xs,ys)]; };
+  const fOf=(rule,x)=>["f(x) = "+rule+": what is f("+lfpN(x)+")?",lfpN(lfpCalc(rule,{x:x}))];
+  const linT=(ys)=>{ const xs=[1,2,3,4], ds=[1,2,3].map(k=>ys[k]-ys[k-1]), yes=ds.every(d=>d===ds[0]);
+    return ["Is it linear: x is "+list(xs)+" and y is "+list(ys)+"?",yes?"Yes: y changes by "+lfpN(ds[0])+" every time":"No: y changes by "+ds.map(lfpN).join(", then "),tab(xs,ys)]; };
+  const startT=(b,m)=>{ const xs=[0,1,2,3], ys=xs.map(x=>m*x+b), w="x is "+list(xs)+" and y is "+list(ys);
+    return [["What is the starting value: "+w+"?",lfpN(b)+" \u00b7 the y when x is 0",tab(xs,ys)],["Write the rule: "+w,lfpY(m,1,b)+" \u00b7 it starts at "+lfpN(b)+" and changes by "+lfpN(m)+" each time",tab(xs,ys)]]; };
+  // equations: the back is worked out, the first step is typed
+  const ans=(eq)=>{ const v=(eq.match(/[a-z]/)||["x"])[0], r=lfpSolve(eq,v); return r&&r.n?v+" = "+lfpQ(r.n[0],r.n[1]):null; };
+  const sol=(eq,how)=>["Solve "+eq,ans(eq)+(how?" \u00b7 "+how:"")];
+  const many=(eq,how)=>{ const v=(eq.match(/[a-z]/)||["x"])[0], r=lfpSolve(eq,v); return ["How many solutions: "+eq+"?",(r.all?"Infinitely many":r.none?"None":"One: "+v+" = "+lfpQ(r.n[0],r.n[1]))+" \u00b7 "+how]; };
+  // two equations at once
+  const xy=(r)=>"x = "+lfpQ(r.x[0],r.x[1])+", y = "+lfpQ(r.y[0],r.y[1]);
+  const sys=(e1,e2,how)=>["Solve "+e1+" and "+e2,xy(lfpPair(e1,e2))+" \u00b7 "+how];
+  const works=(x,y,e1,e2)=>{ const ok=e=>{ const p=e.split("="); return Math.abs(lfpCalc(p[0],{x:x,y:y})-lfpCalc(p[1],{x:x,y:y}))<1e-9; }, a=ok(e1), b=ok(e2);
+    return ["Is "+pair(x,y)+" a solution of "+e1+" and "+e2+"?",a&&b?"Yes: it makes both equations true":"No: it does not fit "+(a?e2:e1)+(a||b?"":" or "+e2)]; };
+  const cross=(L,l1,l2)=>{ const r=lfpPair(lfpY(l1[0],1,l1[1]),lfpY(l2[0],1,l2[1])), x=r.x[0]/r.x[1], y=r.y[0]/r.y[1], far=(l,s)=>{ const k=[s,s>0?s-1:s+1,-s,s>0?1-s:-1-s,s>0?1:-1,s>0?-1:1].find(k=>Math.abs(x+k)<=5&&Math.abs(l[0]*(x+k)+l[1])<=5), px=x+k; return [px,l[0]*px+l[1]]; }, a=far(l1,x<=0?2:-2), b=far(l2,x<=0?3:-3);   // each line's lettered dot: a whole step or two from the crossing, on the grid
+    return ["One line goes through "+L[0]+" and the other through "+L[1]+": where do the two lines cross?",pair(x,y)+" \u00b7 the one point on both lines",["grid",-5,5,[[l1[0],l1[1]],[l2[0],l2[1],GREEN]],[[a[0],a[1],L[0]],[b[0],b[1],L[1],GREEN]]]]; };
+  const manyS=(e1,e2,how)=>{ const r=lfpPair(e1,e2); return ["How many solutions: "+e1+" and "+e2+"?",(r.all?"Infinitely many":r.none?"None":"One: "+xy(r))+" \u00b7 "+how]; };
+  const S=[
+  {n:1,label:"Steady change",deck:LFP_LINE,fams:[
+    ["Rate words",[["What is a rate of change?","How much one amount changes each time the other goes up by 1"],["What is a constant rate of change?","The same change every time: steady"],
+      ["A plant grows 2 inches every week: what is its rate of change?","2 inches each week"],["A tank loses 5 gallons every minute: what is its rate of change?",M+"5 gallons each minute: it goes down"],
+      ["A car goes 120 miles in 2 hours at a steady speed: what is its rate?","60 miles each hour"]]],
+    ["Rate from a table",[rateT(0,1,4,3),rateT(0,1,2,5),rateT(1,1,10,4),rateT(0,1,20,-2),rateT(0,1,9,-3),rateT(0,2,1,4),rateT(0,2,3,6),rateT(0,5,0,10)]],
+    ["Steady or not",[steady([3,6,9,12]),steady([1,4,9,16]),steady([10,8,6,4]),steady([2,4,8,16]),steady([5,6,8,11]),steady([7,11,15,19])]],
+    ["Rates and straight lines",[["y = 3x: how much does y go up each time x goes up 1?","3"],["y = 5x: what is y for each 1 of x, the unit rate?","5"],
+      ["A line goes through (0, 0) and (1, 4): what is its unit rate?","4 \u00b7 y is 4 when x is 1"],["Which is faster: 50 miles in 1 hour or 120 miles in 3 hours?","50 miles in 1 hour \u00b7 120 "+"\u00f7"+" 3 is only 40 miles each hour"],
+      ["On a graph of distance and time, what does a steeper line mean?","Going faster: more distance each hour"],["When the change is steady, what does the graph look like?","A straight line"]]]]},
+  {n:2,label:"Slope on a graph",deck:LFP_LINE,fams:[
+    ["Slope words",[["What is the slope of a line?","How steep it is: the rise over the run"],["What is the rise of a line?","How far it goes up or down"],["What is the run of a line?","How far it goes across, left to right"],
+      ["A line goes up from left to right: is its slope positive or negative?","Positive"],["A line goes down from left to right: is its slope positive or negative?","Negative"],["What is the slope of a flat line?","0: it has no rise"],
+      ["What is the slope of a line that goes straight up and down?","Undefined: it has no run, and you cannot divide by 0"],["Which line is steeper: slope 3 or slope 1?","Slope 3"],["Which line is steeper: slope "+M+"4 or slope 2?","Slope "+M+"4: it falls 4 for each 1 across"]]],
+    ["Rise over run",[rise(6,2),rise(4,4),rise(2,4),rise(3,5),rise(-6,3),rise(-2,6),rise(10,2)]],
+    ["Read the slope",[slopeG("AB",[0,1],[2,5]),slopeG("CD",[-2,-3],[1,3]),slopeG("EF",[-4,-2],[4,2]),slopeG("GH",[-3,4],[1,0]),slopeG("JK",[0,3],[2,-3]),slopeG("MN",[-3,3],[3,-1]),slopeG("PQ",[-1,-4],[1,2]),slopeG("RS",[-4,-1],[2,2])]],
+    ["Up, down, flat or straight up",[signG("TU",[-3,-2],[2,3]),signG("VW",[-2,4],[3,-1]),signG("AC",[-4,2],[3,2]),signG("BD",[3,-4],[3,3])]]]},
+  {n:3,label:"Slope from two points",deck:LFP_LINE,fams:[
+    ["The slope rule",[["How do you find the slope from two points?","Subtract the y's, subtract the x's in the same order, then divide: the change in y over the change in x"],
+      ["Does it matter which point you start with when you find a slope?","No, as long as both subtractions start with the same point"],["In a slope, which change goes on top: x or y?","y: the rise is on top, the run is on the bottom"]]],
+    ["Two points",[sl2([1,2],[3,8]),sl2([0,1],[4,9]),sl2([2,5],[6,7]),sl2([1,7],[3,1]),sl2([0,4],[6,0]),sl2([-2,1],[2,9]),sl2([-3,-2],[1,-4]),sl2([-1,-5],[2,4])]],
+    ["Flat and straight up",[sl2([1,4],[6,4]),sl2([-3,-2],[5,-2]),sl2([3,1],[3,7]),sl2([-2,-4],[-2,5])]],
+    ["Slope from a table",[slT(1,1,5,2),slT(0,1,8,-3),slT(2,2,3,1),slT(0,3,1,6),slT(0,4,5,-2),slT(1,2,0,5)]],
+    ["One line, one slope",[["A straight line has slope 2 between its first two points: what is its slope between any other two points?","2: a straight line has the same slope everywhere"],
+      oneLine([[0,1],[1,3],[2,5]]),oneLine([[0,1],[1,3],[2,6]]),oneLine([[1,8],[3,4],[5,0]]),oneLine([[0,0],[2,3],[4,7]])]]]},
+  {n:4,label:"y = mx + b",deck:LFP_LINE,fams:[
+    ["What m and b mean",[["In y = mx + b, what does m stand for?","The slope"],["In y = mx + b, what does b stand for?","The y-intercept: where the line crosses the y-axis"],["What is x at the y-intercept?","0"],
+      ["What is y = mx + b called?","Slope-intercept form"],["Where does a line of the kind y = mx cross the y-axis?","At the origin, (0, 0)"],["Two lines have the same m and different b: what is true of them?","They are parallel: just as steep, never meeting"]]],
+    ["The slope from the equation",[mOf(3,1,2),mOf(-2,1,5),mOf(1,1,-4),mOf(-1,1,6),mOf(1,2,3),mOf(-3,4,1),mOf(0,1,5),mOf(-2,1,6,"y = 6 "+M+" 2x"),mOf(4,1,1,"y = 1 + 4x")]],
+    ["The y-intercept from the equation",[bOf(3,1,2),bOf(-2,1,5),bOf(1,1,-4),bOf(1,2,-1),bOf(4,1,0),bOf(-1,1,-3)]],
+    ["y from the equation",[yAt(2,-3,-1),yAt(3,1,-2),yAt(-2,5,3),yAt(-1,4,-3),yAt(4,-6,2),yAt(-3,-1,-2)]],
+    ["On the line or not",[onL(3,1,2,7),onL(2,-3,1,1),onL(-1,5,2,3),onL(-2,4,3,2),onL(4,0,-1,-4),onL(1,-6,-2,-4)]]]},
+  {n:5,label:"Graphing and writing lines",deck:LFP_LINE,fams:[
+    ["How to graph a line",[["To graph y = 2x + 1, where does the first dot go?","At (0, 1): the y-intercept"],["From (0, 1) on the line y = 2x + 1, how do you find the next dot?","Up 2 and right 1: the slope"],
+      ["From (0, 4) on the line y = "+M+"3x + 4, how do you find the next dot?","Down 3 and right 1"],["From (0, "+M+"2) on the line y = \u00b2\u2044\u2083x "+M+" 2, how do you find the next dot?","Up 2 and right 3"],
+      ["What does the graph of y = 3 look like?","A flat line that crosses the y-axis at 3"],["What does the graph of x = 2 look like?","A line straight up and down that crosses the x-axis at 2"]]],
+    ["The equation from a graph",[eqG("AB",2,1,1,2),eqG("CD",1,1,-2,4),eqG("EF",-1,1,3,4),eqG("GH",-2,1,-1,-2),eqG("JK",1,2,1,4),eqG("MN",-1,3,2,3),eqG("PQ",3,1,-4,2),eqG("RS",3,2,-1,2)]],
+    ["From the slope and the y-intercept",[fromMB(3,1,-2),fromMB(-1,1,4),fromMB(1,2,5),fromMB(-4,1,0),fromMB(0,1,-3),fromMB(-2,3,1)]],
+    ["From the slope and a point",[fromMP(2,1,5),fromMP(3,2,1),fromMP(-1,4,2),fromMP(-2,-1,6),fromMP(4,-2,-3)]],
+    ["From two points",[fromPP([0,1],[2,5]),fromPP([0,-3],[3,0]),fromPP([1,4],[3,0]),fromPP([-2,0],[2,2]),fromPP([1,1],[2,4])]],
+    ["From a story",[["A taxi costs 3 dollars to start and 2 dollars a mile: write the cost y for x miles",lfpY(2,1,3)],["For the taxi, y = 2x + 3: what does the 3 mean?","The cost before the ride starts: the y-intercept"],["For the taxi, y = 2x + 3: what does the 2 mean?","Dollars for each mile: the slope"],
+      ["A candle is 10 inches tall and burns down 2 inches an hour: write its height y after x hours",lfpY(-2,1,10)],["A pool holds 50 gallons and a hose adds 5 gallons a minute: write the gallons y after x minutes",lfpY(5,1,50)],
+      ["You have 40 dollars and spend 5 dollars a day: write the dollars y left after x days",lfpY(-5,1,40)]]]]},
+  {n:6,label:"What a function is",deck:LFP_FUN,fams:[
+    ["Function words",[["What is a function?","A rule that gives exactly one output for each input"],["What is the input of a function?","The number you put in: x"],["What is the output of a function?","The number that comes out: y"],
+      ["In a function, can one input have two different outputs?","No, never"],["In a function, can two different inputs have the same output?","Yes: that is fine"],["How do you read f(x)?","f of x: the output when the input is x"]]],
+    ["Function or not: pairs",[isF([[1,2],[2,4],[3,6]]),isF([[1,2],[1,5],[3,6]]),isF([[0,5],[1,5],[2,5]]),isF([[4,1],[5,2],[4,3]]),isF([[-2,4],[2,4],[3,9]]),isF([[2,-1],[3,0],[3,1]])]],
+    ["Function or not: tables",[isFT([1,2,3,4],[3,5,7,9]),isFT([1,2,2,3],[4,5,6,7]),isFT([-1,0,1,2],[1,0,1,4]),isFT([5,5,6,7],[1,2,3,4])]],
+    ["Function or not: graphs",[["How can you tell from a graph that it is a function?","No line straight up and down touches it twice: the vertical line test"],["Is the graph of a slanted straight line a function?","Yes: each x has one y"],
+      ["Is the graph of a circle a function?","No: a line straight up and down touches it twice"],["Is a line straight up and down the graph of a function?","No: one x has every y"],["Is a flat line the graph of a function?","Yes: every x has the same one y"]]],
+    ["Using a rule",[["The rule is multiply by 3, then add 1: what is the output for the input 4?","13"],["The rule is subtract 5, then double: what is the output for the input 9?","8"],
+      fOf("2x + 5",3),fOf("4x "+M+" 7",2),fOf("10 "+M+" x",4),fOf("3x + 1",-2),fOf("x\u00b2",-3),fOf("x\u00b2 + 1",4),["f(x) = 3x: which input gives the output 12?","4 \u00b7 3 "+X+" 4 = 12"],["f(x) = x + 6: which input gives the output 10?","4 \u00b7 4 + 6 = 10"]]]]},
+  {n:7,label:"Straight or curved, up or down",deck:LFP_FUN,fams:[
+    ["Linear or not",[["What is a linear function?","One with a steady rate of change: its graph is a straight line"],["Is y = 3x + 1 a linear function?","Yes: it is y = mx + b"],["Is y = x\u00b2 a linear function?","No: its graph is a curve"],
+      ["Is y = 5 "+M+" x a linear function?","Yes: its slope is "+M+"1"],["The area of a square is A = s\u00b2: is that a linear function?","No: the points (1, 1), (2, 4), (3, 9) are not on one line"],["The perimeter of a square is P = 4s: is that a linear function?","Yes: it goes up 4 each time"]]],
+    ["Linear tables",[linT([5,8,11,14]),linT([2,4,8,16]),linT([20,15,10,5]),linT([1,4,9,16]),linT([-3,-1,1,3]),linT([1,2,4,7])]],
+    ["Where it starts and how it changes",[].concat(startT(4,2),startT(10,-3),[["A gym costs 20 dollars to join and 10 dollars a month: what is the starting value?","20 dollars \u00b7 the cost at 0 months"],["A gym costs 20 dollars to join and 10 dollars a month: what is the rate of change?","10 dollars each month"],
+      ["In y = mx + b, which letter is the starting value?","b"],["In y = mx + b, which letter is the rate of change?","m"]])],
+    ["Comparing two functions",[["Which grows faster: y = 3x + 1 or y = 2x + 10?","y = 3x + 1 \u00b7 its slope, 3, is bigger"],["Which starts higher: y = 3x + 1 or y = 2x + 10?","y = 2x + 10 \u00b7 it starts at 10"],
+      ["Function A is y = 4x, and function B has x 0, 1, 2 and y 0, 5, 10: which has the greater rate of change?","B \u00b7 5 is more than 4"],["Function A is y = 2x + 8, and function B has x 0, 1, 2 and y 6, 9, 12: which starts higher?","A \u00b7 8 is more than 6"],
+      ["Sam saves 5 dollars a week and Ana saves 7 dollars a week: whose line is steeper?","Ana's: 7 is the bigger rate"]]],
+    ["The story of a graph",[["A graph goes up from left to right: is the function increasing or decreasing?","Increasing"],["A graph goes down from left to right: is the function increasing or decreasing?","Decreasing"],
+      ["On a graph of distance and time, what does a flat part mean?","Stopped: no distance is added"],["On a graph of distance and time, what does the steepest part mean?","The fastest part of the trip"],
+      ["A graph is a curve, not a straight line: what kind of function is it?","Nonlinear: its rate of change is not steady"],["A graph of a bathtub's water goes up, stays flat, then goes down: what happened?","It filled, sat full, then drained"]]]]},
+  {n:8,label:"Longer equations",deck:LFP_EQ,fams:[
+    ["Two steps with negatives",[sol("3x + 7 = 1","subtract 7, then divide by 3"),sol(M+"2n + 5 = 11","subtract 5, then divide by "+M+"2"),sol("5 "+M+" 3y = 20","subtract 5, then divide by "+M+"3"),sol("4a "+M+" 9 = "+M+"1","add 9, then divide by 4"),sol("x \u00f7 4 "+M+" 3 = 2","add 3, then multiply by 4"),sol("2k + 1 = 8","subtract 1, then divide by 2: 7 halves is 3 and a half")]],
+    ["Like terms first",[sol("2x + 3x = 35","put the like terms together: 5x = 35"),sol("4a + 7 "+M+" a = 22","put the like terms together: 3a + 7 = 22"),sol("6n "+M+" 2n + 3 = 27","put the like terms together: 4n + 3 = 27"),sol("y + 2y + 3y = 42","put the like terms together: 6y = 42"),sol("9m "+M+" 4 "+M+" 5m = 20","put the like terms together: 4m "+M+" 4 = 20")]],
+    ["The letter on both sides",[sol("5x = 3x + 8","subtract 3x from both sides: 2x = 8"),sol("7x "+M+" 4 = 3x + 12","subtract 3x, then add 4: 4x = 16"),sol("2n + 9 = 5n","subtract 2n from both sides: 9 = 3n"),sol("x + 10 = 4x "+M+" 5","subtract x, then add 5: 15 = 3x"),sol("6y "+M+" 7 = 2y + 13","subtract 2y, then add 7: 4y = 20"),sol("3a + 2 = a "+M+" 6","subtract a, then subtract 2: 2a = "+M+"8"),sol("8 "+M+" k = 3k","add k to both sides: 8 = 4k")]],
+    ["With parentheses",[sol("3(x + 2) = 21","multiply it out: 3x + 6 = 21"),sol("2(n "+M+" 5) = 4n","multiply it out: 2n "+M+" 10 = 4n"),sol("4(y + 1) = 2(y + 7)","multiply it out: 4y + 4 = 2y + 14"),sol("5(a "+M+" 2) + 3 = 18","multiply it out: 5a "+M+" 10 + 3 = 18"),sol(M+"2(x "+M+" 3) = 10","multiply it out: "+M+"2x + 6 = 10"),sol("3(2m + 1) = 5m + 9","multiply it out: 6m + 3 = 5m + 9")]],
+    ["Good first steps",[["What is a good first step for 5x = 3x + 8?","Subtract 3x from both sides, so x is on one side only"],["What is a good first step for 3(x + 2) = 21?","Multiply out the parentheses, or divide both sides by 3"],["What is a good first step for 2x + 3x = 35?","Put the like terms together"],
+      ["How do you check a solution?","Put it back in for the letter: both sides must come out the same"]]],
+    ["Stories into longer equations",[["One plan costs 10 dollars plus 2 dollars a month, another costs 4 dollars a month: after how many months x do they cost the same?",ans("10 + 2x = 4x")+" \u00b7 10 + 2x = 4x"],
+      ["Three times a number, plus 4, is the same as the number plus 12: what is the number n?",ans("3n + 4 = n + 12")+" \u00b7 3n + 4 = n + 12"],["Twice the sum of a number and 3 is 20: what is the number n?",ans("2(n + 3) = 20")+" \u00b7 2(n + 3) = 20"]]]]},
+  {n:9,label:"How many solutions",deck:LFP_EQ,fams:[
+    ["One, none or every number",[["How many solutions can an equation with one letter have?","One, none, or infinitely many"],["You solve an equation and end with x = 4: how many solutions?","One"],["You solve an equation and end with 3 = 3: how many solutions?","Infinitely many: every number works"],
+      ["You solve an equation and end with 0 = 5: how many solutions?","None: no number works"],["What does infinitely many solutions mean?","Every number you try makes the equation true"]]],
+    ["How many solutions",[many("2x + 3 = 2x + 5","the x's are the same on both sides, and 3 is never 5"),many("3x + 6 = 3(x + 2)","both sides are the same expression"),many("4x + 1 = 2x + 9","subtract 2x, then subtract 1: 2x = 8"),many("x + 7 = x + 7","both sides are the same expression"),many("5x = 5x + 1","the x's are the same on both sides, and 0 is never 1"),
+      many("2(x + 4) = 2x + 8","both sides are the same expression"),many("6x "+M+" 2 = 6x + 2","the x's are the same on both sides, and "+M+"2 is never 2"),many("3x = 2x","subtract 2x from both sides"),many("4(x "+M+" 1) = 4x "+M+" 1","the left side is 4x "+M+" 4, and "+M+"4 is never "+M+"1"),many("7 "+M+" x = 3","subtract 7, then divide by "+M+"1")]],
+    ["Make it so",[["x + 4 = x + \u25a2: what number in the box gives infinitely many solutions?","4: then both sides are the same"],["2x + 6 = 2(x + \u25a2): what number in the box gives infinitely many solutions?","3: 2 "+X+" 3 is 6"],
+      ["3x + 1 = \u25a2x + 5: what number in the box gives no solution?","3: the same x's, and 1 is never 5"],["Can 5x + 2 = 4x + 2 have no solution?","No: the x's are different, so there is one solution, "+ans("5x + 2 = 4x + 2")]]]]},
+  {n:10,label:"Two equations at once",deck:LFP_EQ,fams:[
+    ["System words",[["What is a system of equations?","Two equations with the same letters, solved together"],["What is the solution of a system of two equations?","The pair of numbers (x, y) that makes both equations true"],["On a graph, where is the solution of a system?","Where the two lines cross"],
+      ["Two lines are parallel: how many solutions does the system have?","None: they never cross"],["Two equations make the very same line: how many solutions?","Infinitely many: every point of the line"],["Two lines have different slopes: how many solutions does the system have?","Exactly one: they cross once"]]],
+    ["Does the point work",[works(2,3,"y = x + 1","y = 2x "+M+" 1"),works(1,4,"y = 3x + 1","y = x + 2"),works(3,1,"x + y = 4","x "+M+" y = 2"),works(0,5,"y = 2x + 5","y = "+M+"x + 3"),works(-1,2,"y = x + 3","2x + y = 0")]],
+    ["Where the lines cross",[cross("AB",[1,1],[-1,3]),cross("CD",[2,-1],[-1,2]),cross("EF",[1,2],[-2,-1]),cross("GH",[-1,-2],[3,2]),cross("JK",[2,3],[0,-1])]],
+    ["Substitution",[sys("y = 2x","x + y = 9","put 2x in for y: x + 2x = 9"),sys("y = x + 1","x + y = 7","put x + 1 in for y: x + x + 1 = 7"),sys("y = 3x","2x + y = 10","put 3x in for y: 2x + 3x = 10"),sys("x = y + 2","x + y = 12","put y + 2 in for x: y + 2 + y = 12"),sys("y = 2x + 1","y = x + 4","both equal y: 2x + 1 = x + 4"),sys("y = "+M+"x + 6","y = 2x","both equal y: "+M+"x + 6 = 2x")]],
+    ["Elimination",[sys("x + y = 10","x "+M+" y = 4","add the two equations: 2x = 14"),sys("2x + y = 11","x "+M+" y = 1","add the two equations: 3x = 12"),sys("x + 2y = 8","x + y = 5","subtract the second from the first: y = 3"),sys("3x + y = 13","x + y = 5","subtract the second from the first: 2x = 8"),sys("2x + 3y = 12","2x "+M+" 3y = 0","add the two equations: 4x = 12")]],
+    ["How many solutions for two equations",[manyS("y = 2x + 1","y = 2x "+M+" 3","the same slope and different y-intercepts: parallel lines"),manyS("y = x + 2","y = "+M+"x + 4","different slopes: the lines cross once"),manyS("y = 3x + 1","2y = 6x + 2","the second is the first doubled: the same line"),manyS("x + y = 5","x + y = 8","one sum cannot be 5 and 8 at once"),manyS("y = 4x","y = x + 6","different slopes: the lines cross once")]],
+    ["Stories with two equations",[["Two numbers add to 20 and one is 6 more than the other: what are they?","13 and 7 \u00b7 x + y = 20 and x "+M+" y = 6"],["Adult tickets cost 8 dollars and child tickets 5 dollars, and 10 tickets cost 62 dollars: how many of each?",(()=>{ const r=lfpPair("x + y = 10","8x + 5y = 62"); return lfpQ(r.x[0],r.x[1])+" adult and "+lfpQ(r.y[0],r.y[1])+" child"; })()+" \u00b7 a + c = 10 and 8a + 5c = 62"],
+      ["A pen and a pad cost 7 dollars, and the pad costs 3 dollars more than the pen: what does each cost?",(()=>{ const r=lfpPair("x + y = 7","y = x + 3"); return "The pen "+lfpQ(r.x[0],r.x[1])+" dollars, the pad "+lfpQ(r.y[0],r.y[1])+" dollars"; })()+" \u00b7 p + d = 7 and d = p + 3"]]]]}];
+  S.forEach(st=>st.fams.forEach(f=>f[1].forEach(c=>{ if(c[2]) LFP_PICS[c[0]]=c[2]; })));
+  return S; })();
+function _lfpDecks(){ const mk=key=>({ key, mode:"flip", introCap:2, groupBy:"family", cards:[] }), D={}; [LFP_LINE,LFP_FUN,LFP_EQ].forEach(k=>{ D[k]=mk(k); }); let o=0;
+  LFP_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ D[st.deck].cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  return [D[LFP_LINE],D[LFP_FUN],D[LFP_EQ]]; }
+function lfpRecord(){ return { id:LFP_ID, starter:LFP_ID, starterVer:1,
+  title:"Lines and Functions Path", emoji:"\u{1F4C8}", nbInsert:false, family:"numbers", familyOrder:9,   // drills; the notebooks' Lines and functions page prints the kinds of question this path has reached. familyOrder: it is the family's last step
+  flowAfter:{unit:["before","algebra"].join("_"),stage:10,level:"most"},   // 🧭 unit path: starts at stage 1 once the algebra unit in front of it has "Rules, tables and graphs" mostly passed (a child placed past it is left alone). The name is joined here because that unit's own test allows its id on its own record only
+  gradeStart:{ "8":{stage:1,what:"steady change and slope"} },   // for the setup survey; the grade starts table wins when it has a row
+  desc:"Lines, functions and longer equations for 8th grade, the last step before a first algebra course. Steady change and slope first: from a table, from a graph, from two points. Then y = mx + b: reading the slope and the y-intercept, graphing a line and writing its equation from a graph, two points or a story. Then what a function is, and telling a straight-line function from a curved one. Then longer equations, with the letter on both sides and parentheses, equations with no solution or with every number as a solution, and two equations at once. Two new cards at a time: the card shows a question, the child works it out on paper and says the answer, then flips to check. The notebook\u2019s Lines and functions page has the child find slopes, graph lines on a grid, tell functions apart and solve equations with room for the work, only of the kinds this path has reached. It follows on from the Before Algebra Path: start that one first.",
+  stages:LFP_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})),
+  decks:_lfpDecks() }; }
+STARTER_UNITS[LFP_ID]=lfpRecord;
+// The drill's big card: the card's picture, drawn (never its answer). "" for any other card.
+function lfpVis(prompt){ const p=LFP_PICS[String(prompt==null?"":prompt)]; if(!p) return "";
+  return '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none">'+lfpDraw(p,p[0]==="grid"?300:440)+'</div>'; }
+if(typeof STARTER_HOWTO!=="undefined"){
+  STARTER_HOWTO[LFP_LINE]={main:"Read the card out loud; on a graph card they count the rise and the run between the two dots. They say the answer, then flip to check. Slope is always rise over run: up or down first, then across.",kid:"Rise over run. Say the answer, then flip!"};
+  STARTER_HOWTO[LFP_FUN]={main:"Read the card out loud. They say the answer and why, then flip to check. A function gives one output for each input: ask \u201cdoes any input have two outputs?\u201d",kid:"One input, one output. Say the answer, then flip!"};
+  STARTER_HOWTO[LFP_EQ]={main:"They work the card on paper and say the answer, then flip to check. If it is off, go one step at a time: do the same thing to both sides, then put the answer back in to check.",kid:"Work it on paper. Say the answer, then flip!"}; }
+// LINEFUNC_END
 // RATIOPATH_START — ⚖️ Ratios, Percents & Negative Numbers Path: ratios, rates, percents and the numbers below zero as a unit with a
 // drill, for 5th and 6th grade (Adrienne 2026-12-25, the 5th–6th grade build: "so what we did for each age group to close the
 // gaps please do for 5th 6th … and make sure all is hooked up to the lower subjects that would be applicable" — piece 3 of that
@@ -81867,6 +82149,7 @@ const PLC_CHECKS=[
       ["value",7,"The value of an expression","Give {kid} paper and a pencil.",[["What is x + 9 when x = 6?","15"],["What is 5a when a = 7?","35"],["What is 20 \u2212 k when k = 8?","12"],["Simplify 3x + 4x.","7x"]],[["before algebra",7]]],
       ["equation",7,"Equations","Give {kid} paper and a pencil.",[["Solve x + 5 = 9.","x = 4"],["Solve 3n = 21.","n = 7"],["Solve y \u2212 6 = 10.","y = 16"],["If y = 2x, what is y when x = 6?","12"]],[["before algebra",9]]]
     ]}
+    ,{key:"lines",name:"Lines and functions",from:9,ends:{"lines functions":10},how:"{kid} works these on paper. Tap each one {kid} gets right.",rungs:[["slope",9,"Steady change and slope","Give {kid} paper and a pencil.",[["x is 0, 1, 2, 3 and y is 4, 7, 10, 13. What is the rate of change?","3"],["A line rises 6 while it runs 2. What is its slope?","3"],["What is the slope through (1, 2) and (3, 8)?","3"],["What is the slope of a flat line?","0"]],[["lines functions",1]]],["line",9,"y = mx + b","Give {kid} paper and a pencil.",[["What is the slope of y = 3x + 2?","3"],["Where does y = 3x + 2 cross the y-axis?","(0, 2)"],["Write the equation: slope 2, y-intercept 5.","y = 2x + 5"],["Is (2, 7) on the line y = 3x + 1?","yes"]],[["lines functions",4]]],["function",9,"Functions","Ask each one, or let {kid} read it.",[["Is it a function: (1, 2), (1, 5), (3, 6)?","no"],["f(x) = 2x + 5. What is f(3)?","11"],["Is y = x\u00B2 a linear function?","no"],["x is 0, 1, 2 and y is 4, 6, 8. Write the rule.","y = 2x + 4"]],[["lines functions",6]]],["longer",9,"Longer equations","Give {kid} paper and a pencil.",[["Solve 5x = 3x + 8.","x = 4"],["Solve 3(x + 2) = 21.","x = 5"],["Solve 7x \u2212 4 = 3x + 12.","x = 4"],["How many solutions: 2x + 3 = 2x + 5?","none"]],[["lines functions",8]]],["system",9,"Two equations at once","Give {kid} paper and a pencil.",[["Solve y = 2x and x + y = 9.","x = 3, y = 6"],["Solve x + y = 10 and x \u2212 y = 4.","x = 7, y = 3"],["Two lines are parallel. How many solutions does the system have?","none"],["Is (2, 3) a solution of y = x + 1 and y = 2x \u2212 1?","yes"]],[["lines functions",10]]]]}   // 📈 LINEFUNC: the placement line
   ]},
   {key:"spelling",pic:"\u{1F41D}",name:"Spelling",row:"reading",mins:5,lines:[
     {key:"dictate",name:"Spelling",from:2,secret:true,ends:{"spelling":16},how:"Keep the screen turned to you. Say each word, use it in a short sentence, and have {kid} write it on paper. Then check the paper and tap each word spelled right.",rungs:[
@@ -111828,6 +112111,7 @@ function _renderMasteryInner(el){
     if(!bigVis&&(cat==="Ratios and Percents"||cat==="Negative Numbers")&&typeof rpnVis==="function") bigVis=rpnVis(it.prompt)||"";   // ⚖️ RATIOPATH: the card's picture, when it has one (never its answer)
     if(!bigVis&&(cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&typeof bfaVis==="function") bigVis=bfaVis(it.prompt)||"";   // 🧩 BEFOREALG: the card's grid or table (never its answer)
     if(!bigVis&&cat==="Algebra Steps"&&typeof alsVis==="function") bigVis=alsVis(it.prompt)||"";   // 🧩 ALGSTEPS: the card's number line or square of dots (never its answer)
+    if(!bigVis&&(cat==="Slope and Lines"||cat==="Functions"||cat==="Solving Equations")&&typeof lfpVis==="function") bigVis=lfpVis(it.prompt)||"";   // 📈 LINEFUNC: the card's line on a grid or its table (never its answer)
     if(!bigVis&&cat==="Multiply and Divide"&&typeof mdpVis==="function") bigVis=mdpVis(it.prompt)||"";   // ✖️ MULDIVPATH: an equal-groups or rows card's picture (never its answer)
     if(!bigVis&&cat==="Number Sense"&&typeof mastPartnerVis==="function") bigVis=mastPartnerVis(it.prompt,240);  // Stage 5 frames
     if(!bigVis&&typeof mpvVis==="function") bigVis=mpvVis(it,240);   // 🔢 MFP_PV1000: hundred-squares, ten-sticks and dots for a hundreds card (never the numeral)
@@ -111871,7 +112155,7 @@ function _renderMasteryInner(el){
     // (math facts: 8×6 flips to 48) — once it graduates it moves to the quiz list, where
     // the same answer is the grader's tap-to-reveal. Works for any quiz item with an
     // answer/definition, now and for future adds.
-    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Algebra Steps"&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too · 🧩 ALGSTEPS: an Algebra Steps card's too
+    const _learnFlip=((cat==="Fractions"||cat==="Decimals")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Ratios and Percents"||cat==="Negative Numbers")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Patterns and Rules"||cat==="Before Algebra"||cat==="Coordinate Grid")&&_catMode==="flip"&&!!_vocabDef)||((cat==="Slope and Lines"||cat==="Functions"||cat==="Solving Equations")&&_catMode==="flip"&&!!_vocabDef)||(cat==="Algebra Steps"&&_catMode==="flip"&&!!_vocabDef)||(cat==="Place Value"&&_catMode==="flip"&&!!_vocabDef)||(isIntro&&_catMode==="quiz"&&!!_vocabDef)||((cat==="Calendar"||cat==="Money"||cat==="Clock"||cat==="Add and Subtract"||cat==="Word Problems"||cat==="Measuring"||cat==="Graphs"||cat==="Sentences and Words"||cat==="Story Words"||cat==="Health and Safety"||cat==="Multiply and Divide"||cat==="Multiply and Divide Stories")&&_catMode==="flip"&&!!_vocabDef);   // 📅 CALENDARPATH: a Calendar card's back is an answer — shown plain, "tap to see the answer" · 🪙 MONEYPATH: a Money card's too · 🕐 CLOCKPATH: a Clock card's too · ➕ ADDSUBPATH: an Add and Subtract or Word Problems card's too · 📏 MEASUREPATH: a Measuring or Graphs card's too · 📝 LAFIRST: a Sentences and Words card's too · 📖 STORYWORDS: a Story Words card's too · ⛑️ HSPATH: a Health and Safety card’s too · 🍕 FRACPATH: a Fractions or Decimals card's too · ✖️ MULDIVPATH: a Multiply and Divide or Multiply and Divide Stories card's too · ⚖️ RATIOPATH: a Ratios and Percents or Negative Numbers card's too · 🧩 BEFOREALG: a Patterns and Rules, Before Algebra or Coordinate Grid card's too · 🧩 ALGSTEPS: an Algebra Steps card's too · 📈 LINEFUNC: a Slope and Lines, Functions or Solving Equations card's too
     // 🔊 Spell: the front only SAYS the word (hear it, spell it out loud); flip to check.
     const _isSpell=_catMode==="spell";
     const _spBtn='<button onclick="event.stopPropagation();ttsFlipSay(this)" style="padding:18px 34px;border-radius:999px;border:2.5px solid #4f46e5;background:#eef2ff;color:#4f46e5;font-size:30px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;position:relative;z-index:3">\u{1F50A} Hear it</button>';
