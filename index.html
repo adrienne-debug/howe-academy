@@ -59038,7 +59038,7 @@ function nbDesTap(k,x){
   else if(k==="color") d.color=x;
   else if(k==="full") d.full=!d.full;
   else if(k==="side") d.side=x;
-  if(d.step===was) keepScroll("#nbdes-box",nbDesDraw); else nbDesDraw();
+  nbDesDraw(d.step===was);
 }
 // the buddy's name: only the page is drawn again, so a tap on "Use this notebook" that ends the typing still counts
 function nbDesBuddy(t){ const d=nbDes; if(!d) return; d.buddy=t; setTimeout(()=>{ if(nbDes!==d||d.step!==4) return; const P=nbDesPages(d.kid,d), fr=document.getElementById("nbdes-big"); if(fr&&P.length) fr.srcdoc=nbDesSide(P,d.side); },0); }
@@ -59051,7 +59051,7 @@ function nbDesUse(){
 function nbDesPlain(kid){ if(!momHere()) return false; nbDesClose(); return nbDesSave(kid,null); }
 function nbDesArt(key,color,kid,look,h){ const T=nbDesLib(); return '<span style="display:block;height:'+h+'px;border-radius:11px;overflow:hidden;background:#f1f5f9">'+((T&&T.card)?T.card(key,color,look,cap(kid)):"")+'</span>'; }
 function nbDesFrame(id,w){ const sc=w/816; return '<span style="display:block;position:relative;width:'+w+'px;height:'+Math.round(1056*sc)+'px;margin:0 auto;border-radius:5px;overflow:hidden;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2)"><iframe id="'+id+'" title="sample page" tabindex="-1" sandbox="allow-same-origin" style="position:absolute;left:0;top:0;width:816px;height:1056px;border:0;transform-origin:0 0;transform:scale('+sc.toFixed(4)+');pointer-events:none;background:#fff"></iframe></span>'; }
-function nbDesDraw(){
+function nbDesDraw(stay){   // stay: a tap on the same step, so the list is left where it was; a new step starts at its top
   const d=nbDes, T=nbDesLib(); if(!d||!T) return;
   const name=esc(cap(d.kid)), look=d.look, FV=nbDesFavs(look), ST=nbDesStyles(look), SH=T.shelves[look], LOOKS=nbDesLooks(d.kid)||{list:[]}, f=nbDesFav(d.fav,look), W=Math.min((window.innerWidth||900)-24,900)-32, wide=W>=600;
   const card=(tap,arg,on,inner,label)=>'<button onclick="nbDesTap(\''+tap+'\',\''+arg+'\')" aria-pressed="'+(on?'true':'false')+'" style="position:relative;display:block;width:100%;padding:8px 8px 10px;border-radius:16px;border:'+(on?'3px solid #ea580c':'1.5px solid var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;text-align:center;box-sizing:border-box">'+inner+'<span style="display:block;font-size:15px;font-weight:800;color:#1f2937;margin-top:8px;line-height:1.25">'+label+'</span></button>';
@@ -59091,11 +59091,12 @@ function nbDesDraw(){
   }else{ d.step=1; return nbDesDraw(); }
   let ov=document.getElementById("nbdes-ov");
   if(!ov){ ov=document.createElement("div"); ov.id="nbdes-ov"; ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box"; ov.onclick=function(e){ if(e.target===ov) nbDesClose(); }; document.body.appendChild(ov); }
-  ov.innerHTML='<div role="dialog" aria-label="Pick a notebook design" style="background:#fff;border-radius:18px;width:100%;max-width:900px;max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:\'DM Sans\',sans-serif;overflow:hidden">'+
+  const H='<div role="dialog" aria-label="Pick a notebook design" style="background:#fff;border-radius:18px;width:100%;max-width:900px;max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:\'DM Sans\',sans-serif;overflow:hidden">'+
     '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 16px 0"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800;color:#1f2937;line-height:1.25">'+title+'</div><div style="font-size:13px;color:var(--muted);line-height:1.4;margin-top:2px">'+sub+'</div></div>'+
       '<button onclick="nbDesClose()" aria-label="Close" style="width:44px;height:44px;border-radius:50%;border:none;background:#f1f5f9;color:#1f2937;font-size:18px;font-weight:800;cursor:pointer;flex-shrink:0">✕</button></div>'+
     '<div id="nbdes-box" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px">'+h+'</div>'+
     '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--border)">'+foot+'</div></div>';
+  if(stay) keepScroll("#nbdes-box",()=>{ ov.innerHTML=H; }); else ov.innerHTML=H;
   // the pages are built one after another, after the screen is drawn, so a tap answers at once
   const at=d, sig=d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side;
   const nowSig=()=>nbDes===at&&(d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side)===sig;
