@@ -83,5 +83,5 @@ function put(s, list, who, S, E) {
   return s;
 }
 function nb(s) { return s.indexOf("  // READCHECK_START") < 0 ? s : put(s, NB, "notebooks.js", "  // READCHECK_START", "  // READCHECK_END\n"); }
-function out(s) { return s.indexOf("// READCHECK_START") < 0 ? s : put(s, IX, "index.html", "// READCHECK_START", "// READCHECK_END\n"); }
+function out(s) { s = require("./one_grade_out.js").out(s); return s.indexOf("// READCHECK_START") < 0 ? s : put(s, IX, "index.html", "// READCHECK_START", "// READCHECK_END\n"); }
 module.exports = { out, nb, controlChain: "2027-01-01a" };
