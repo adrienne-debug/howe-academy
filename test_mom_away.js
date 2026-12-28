@@ -113,6 +113,13 @@ const bookends=(W,day)=>KIDS.every(k=>{ const m=onDay(W,day,k).sort((x,y)=>toMin
   ok("nothing that needs her is inside her hours, any day",DAYS5.every(d=>hit(E,d,600,780).length===0),DAYS5.map(d=>hit(E,d,600,780).length));
   ok("nothing stacks, any day",DAYS5.every(d=>noStack(E,d)&&momOnce(E,d))); ok("no card is lost",ids(E)===ids(P)&&lost(E)===0,lost(E));
 
+  console.log("someone who teaches only while she is out: Mom works 10:00 to 3:30, a helper comes then");
+  const HP=(c)=>d=>{ d.settings=d.settings||{}; d.settings.pages=Object.assign({},d.settings.pages,{helpers:true}); const help={}; KIDS.forEach(k=>{ const S=((d.curriculum||{}).subjects||{})[k]||{}; help[k]={}; Object.keys(S).forEach(x=>{ if(S[x].mom==="required") help[k][x]=true; }); }); const days={}; DAYS5.forEach(x=>days[x]={start:"10:00 AM",end:"3:30 PM"}); d.config.helpers={h1:Object.assign({name:"Helper",icon:"🙋",pick:false,createdAt:1,days:days,help:help},c?{cover:true}:{})}; };
+  const N0=await world({name:"no-one",db:away(one(DAYS5,"10:00 AM","3:30 PM"))}), N1=await world({name:"cover",db:away(one(DAYS5,"10:00 AM","3:30 PM"),HP(true))});
+  const cnt=W=>DAYS5.reduce((a,x)=>a+onDay(W,x).length,0), pm=(W)=>DAYS5.reduce((a,x)=>a+hit(W,x,600,930).length,0), am=W=>DAYS5.reduce((a,x)=>a+onDay(W,x).filter(t=>needs(t)&&!isSet(t)&&toMin(t.time)<600).length,0);
+  ok("nobody comes: no lesson that needs her in those hours",pm(N0)===0); ok("a helper: some are there now, and no fewer lessons fit in all",pm(N1)>0&&cnt(N1)>=cnt(N0),[pm(N1),cnt(N0),cnt(N1)]);
+  ok("Mom still does what she can before she goes",am(N1)>=am(N0)-1,[am(N0),am(N1)]); ok("the helper has one child at a time, nothing stacks",DAYS5.every(x=>momOnce(N1,x)&&noStack(N1,x)));
+
   console.log("a child who is busy every week: speech, Tuesday 9:30 to 11:00");
   const SP=await world({name:"speech",db:away({a1:{who:["kid_c"],days:["tuesday"],start:"9:30 AM",end:"11:00 AM",label:"Speech"}})});
   const kc=(W,k)=>onDay(W,"tuesday",k).filter(t=>inBlk(t,570,660));
