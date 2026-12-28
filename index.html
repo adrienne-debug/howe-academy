@@ -13123,7 +13123,7 @@ function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBag
 function evHoldMins(time,end){ const s=evMin(time), e=evMin(end); return (s!=null&&e!=null&&e>s)?e-s:null; }
 function evHeld(e){ const s=(e&&e.hold===true&&!e.pending)?evMin(e.time):null, n=(s==null)?0:+e.mins; return (n>0&&s+n<=1440)?[s,s+n]:null; }   // → [start,end] minutes, or null
 function evEndTxt(e){ const s=evMin(e.time), n=+e.mins; return (s!=null&&n>0&&s+n<=1440)?'–'+fromMin(s+n)+(evHeld(e)?' ⏰':''):''; }
-function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo==="function"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } return out; }   // 🧑 SITLATE
+function evHoldFor(kid,iso){ const out=[], all=calEvents(); if(iso) for(const id in all){ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo==="function"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who==="family"||e.who===kid||e.who==="mom"||e.who==="dad")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } if(iso&&typeof coopLateWins==="function") coopLateWins(kid,iso).forEach(w=>out.push(w)); return out; }   // 🧑 SITLATE · 🏫 COOPLATE
 // a packer ctx with this date's held blocks added to busy (copy-on-write; no held block → the very same ctx)
 function evHoldCtx(ctx,iso){ let busy=null; ROSTER.forEach(k=>{ evHoldFor(k,iso).forEach(w=>{ if(!busy){ busy={}; for(const x in (ctx.busy||{})) busy[x]=ctx.busy[x].slice(); } (busy[k]=busy[k]||[]).push({s:w[0],e:w[1]}); }); }); return busy?Object.assign({},ctx,{busy:busy}):ctx; }
 // minutes of the school window st–en (lunch aside) this kid is held that date — taken off the balancer's room
@@ -13237,6 +13237,14 @@ function sitLateOn(iso){ try{ const dn=maDayName(iso); if(!dn) return null;
 // for the readers that hold "when Mom is back" as the day's start: 0 on a late-sitter day (its window does the work), else as given
 function sitBack(dn,min){ try{ return (min&&sitBoardWin(dn,(typeof routineDateISO==="function")?routineDateISO(dn):null))?0:min; }catch(e){ return min; } }
 // SITLATE_END
+// COOPLATE_START — 🏫 a co-op they leave for AFTER school has begun (out from 1:00, back by 3:00). Only "Back by" was ever read, so an
+// afternoon co-op held the whole morning and school began at 3:00. When "Out from" is at least SIT_ROOM minutes after that day's school
+// start, the co-op is a WINDOW for its children: school goes on before and after it (evHoldFor carries it to every reader a held event
+// has), and coopTimedEndMin, "they start when they are back", no longer counts it. A morning co-op, or one with no "Out from" → exactly
+// as before. "No Mom-required lessons on these days" still does what its box says.
+function coopLateWin(c,ds){ if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); return dn?sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")):null; }
+function coopLateWins(kid,ds){ const out=[]; try{ const m=coopsMap(); for(const id in m){ const c=m[id]; if(c&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)){ const w=coopLateWin(c,ds); if(w) out.push(w); } } }catch(e){} return out; }
+// COOPLATE_END
 function renderWeekPeek(el){
   if(!el){el=document.getElementById("content");if(!el)return;}
   const wn=currWeekNum()+1, r=(typeof gwWeekDateRange==="function")?gwWeekDateRange(wn):null;
@@ -14450,7 +14458,7 @@ const RV_MINS=[5,10,15,20];
 let _rvHealed={};
 function rvRecOf(id){ for(const k in (reviews||{})){ const r=(reviews[k]||{})[id]; if(r) return r; } return null; }
 function rvSchoolEndMin(){ try{ return _mlDayEndMin(); }catch(e){ return toMin("4:15 PM"); } }
-function rvKidOff(kid,dn){ try{ const ds=_pushDateStr(dn); if(!ds) return true; if(typeof schedOvKidOff==="function"&&schedOvKidOff(kid,ds)) return true; if(typeof smapIsKidOff==="function"&&smapIsKidOff(kid,ds)) return true; if(typeof coopTimedEndMin==="function"&&coopTimedEndMin(kid,(typeof routineDateISO==="function"?routineDateISO(dn):ds))>0) return true; if(typeof coopFullDayFor==="function"&&coopFullDayFor(kid,(typeof routineDateISO==="function"?routineDateISO(dn):ds))) return true; }catch(e){} return false; }
+function rvKidOff(kid,dn){ try{ const ds=_pushDateStr(dn); if(!ds) return true; if(typeof schedOvKidOff==="function"&&schedOvKidOff(kid,ds)) return true; if(typeof smapIsKidOff==="function"&&smapIsKidOff(kid,ds)) return true; if(typeof coopTimedEndMin==="function"&&coopTimedEndMin(kid,(typeof routineDateISO==="function"?routineDateISO(dn):ds))>0) return true; if(typeof coopLateWins==="function"&&coopLateWins(kid,(typeof routineDateISO==="function"?routineDateISO(dn):ds)).length) return true; if(typeof coopFullDayFor==="function"&&coopFullDayFor(kid,(typeof routineDateISO==="function"?routineDateISO(dn):ds))) return true; }catch(e){} return false; }
 function rvCanToday(kid,minutes){ try{ if(typeof schoolOffToday==="function"&&schoolOffToday()) return false;   /* 🏖 BRKTODAY: no "later today" on a break */ return !rvKidOff(kid,_todayDay)&&(_mlNowMin()+minutes<=rvSchoolEndMin()); }catch(e){ return false; } }
 function rvNextSchoolDay(kid,from){ let dn=(typeof _nextSchoolDay==="function")?_nextSchoolDay(kid,from):null; let g=0; while(dn&&rvKidOff(kid,dn)&&g++<7){ dn=_nextSchoolDay(kid,dn); } return dn||null; }
 // → {day,time} or null (no school day left this week)
@@ -45566,6 +45574,7 @@ function famKidIn(kid,ds,startMin,hasSchool){
   if(hasSchool&&!hasSchool(kid)) return false;
   try{ if(ds&&typeof smapIsKidOff==="function"&&smapIsKidOff(kid,ds)) return false; }catch(e){}
   try{ if(ds&&typeof coopTimedEndMin==="function"&&(coopTimedEndMin(kid,ds)||0)>startMin) return false; }catch(e){}
+  if(ds&&typeof coopLateWins==="function"&&coopLateWins(kid,ds).some(function(w){ return startMin>=w[0]&&startMin<w[1]; })) return false;   // 🏫 COOPLATE: out just then
   return true;
 }
 // Who does this subject: its own kids (only block members count), else everyone in the block.
@@ -46334,7 +46343,7 @@ function famCellState(b,it,ds){
   const st=x?x.s:Infinity, ik=famItemKids(b,it);
   const inK=ik.filter(function(k){ return famKidIn(k,ds,st,null); });
   if(inK.length) return {runs:true,kids:inK,out:ik.filter(function(k){ return inK.indexOf(k)<0; }),min:Math.max(5,parseInt(it.minutes,10)||30),at:x?x.s:null};
-  const coop=ik.some(function(k){ try{ return (coopTimedEndMin(k,ds)||0)>0; }catch(e){ return false; } });
+  const coop=ik.some(function(k){ try{ return (coopTimedEndMin(k,ds)||0)>0||(typeof coopLateWins==="function"&&coopLateWins(k,ds).length>0); }catch(e){ return false; } });
   return {runs:true,kids:[],why:coop?"co-op":"off"};
 }
 // Done ✓ for this week's dates (the cards the week holds).
@@ -52143,7 +52152,7 @@ function coopFullDayFor(kid,ds){
 }
 function coopTimedEndMin(kid,ds){
   const m=coopsMap(); let mx=0;
-  for(const id in m){ const c=m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
+  for(const id in m){ const c=m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
   return mx;
 }
 // Raise each kid's earliest start on `ds` to their timed co-op end. ONE source of truth for
@@ -52443,7 +52452,7 @@ function renderCoopForm(){
     h+='<div style="display:flex;gap:10px;margin-bottom:4px">';
     h+='<div style="flex:1"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Out from</div><input type="time" value="'+esc(f.start)+'" onchange="coopSet(\'start\',this.value)" style="width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px"></div>';
     h+='<div style="flex:1"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Back by</div><input type="time" value="'+esc(f.end)+'" onchange="coopSet(\'end\',this.value)" style="width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px"></div>';
-    h+='</div><div style="font-size:10px;color:var(--muted);margin:2px 0 10px">School work is scheduled after “Back by” on these dates.</div>';
+    h+='</div><div style="font-size:10px;color:var(--muted);margin:2px 0 10px">School is planned around these hours: before “Out from” when you leave after school starts, and after “Back by”.</div>';
   }
   if(f.mode==="timed"){
     h+='<label style="display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;font-size:12px;cursor:pointer"><input type="checkbox" '+(f.noMomBase!==false?'checked':'')+' onchange="coopSet(\'noMomBase\',this.checked)" style="margin-top:2px"><span><b>No Mom-required lessons on these days</b><br><span style="font-size:10px;color:var(--muted)">Subjects marked Mom Required skip their planned slot here (the lesson moves to the next one). Independent, May-need-Mom, notebooks, drills, make-ups and catch-up still run after \u201cBack by.\u201d</span></span></label>';
@@ -86677,6 +86686,7 @@ function tocDay(kid,iso,hoursOnly){
     try{ if(typeof coopTimedEndMin==="function") st=Math.max(st,coopTimedEndMin(kid,iso)||0); }catch(e){}
     if(!(en>st)) return z;
     if(hoursOnly) return {school:true,st:st,en:en,ls:r.lunchStart||0,le:r.lunchEnd||0,fam:0,planned:0};
+    if(typeof coopLateWins==="function"){ const _cl=coopLateWins(kid,iso); if(_cl.length) z.off=tocLoss(_cl,st,en,r.lunchStart||0,r.lunchEnd||0); }   // 🏫 COOPLATE: the minutes they are out
     let fam=0; try{ if(typeof famMinOn==="function") fam=+famMinOn(kid,dn,iso)||0; }catch(e){}
     // the lessons on that date: a plan-backed subject's live Grid column, any other subject's stored cell
     let planned=0; const subs=(((typeof currData!=="undefined"&&currData)||{}).subjects||{})[kid]||{}; const filled=function(v){ return !!(v&&v!=="\u2014"&&v!=="nan"&&String(v).trim()); };
@@ -86688,7 +86698,7 @@ function tocDay(kid,iso,hoursOnly){
         planned+=n*(+s.minutes||20);
       }catch(e){}
     });
-    return {school:true,st:st,en:en,ls:r.lunchStart||0,le:r.lunchEnd||0,fam:fam,planned:planned};
+    return {school:true,st:st,en:en,ls:r.lunchStart||0,le:r.lunchEnd||0,fam:fam+(z.off||0),planned:planned};
   }catch(e){ return z; }
 }
 // the held blocks that are new or changed → [{id, title, date, kids:[…], lost, short}] — one row per group of kids with the same
