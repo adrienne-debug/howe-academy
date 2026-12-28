@@ -132,6 +132,7 @@ const FIRST = [
    ""]
 ];
 function out(s) {
+  s = require("./read_steps_out.js").out(s);   // READSTEP (2026-12-27) changed one of its lines: out first
   const a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);

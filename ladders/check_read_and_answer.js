@@ -28,16 +28,18 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 
+// steps (READSTEP, Adrienne 2026-12-27 "Write the rest"): three small steps in a grade, 24 passages each (12 weeks at two a week);
+// each passage says its step (st 1 to 3), o runs step by step, and each step reads a little harder than the one before.
 // count: g1 30 and g2 31 (Mom 2026-11-23: "Yes, write more" — Lucy's first test is May/summer 2027); the rest 11 for now.
 // The +1 from g2 up is one "people of faith" biography per level (Mom 11/23: "People of faith"), tagged faith.
 // writeFirst: from g3 every question says whether it works with the choices hidden (Mom 11/23: "Write first some days").
 const LEVELS = {
-  g1:  { grade: 1,   label: "1st grade",     words: [15, 45],   sentences: [3, 5], qs: 3, choices: 3, count: 30 },
+  g1:  { grade: 1,   label: "1st grade",     words: [15, 45],   sentences: [3, 5], qs: 3, choices: 3, count: 72, steps: 3 },
   g2:  { grade: 2,   label: "2nd grade",     words: [40, 70],   qs: 3, choices: 3, count: 31 },
   g3:  { grade: 3,   label: "3rd grade",     words: [80, 120],  qs: 4, choices: 4, count: 11, writeFirst: true },
-  g4:  { grade: 4,   label: "4th grade",     words: [120, 160], qs: 4, choices: 4, count: 11, writeFirst: true },
+  g4:  { grade: 4,   label: "4th grade",     words: [120, 160], qs: 4, choices: 4, count: 72, steps: 3, writeFirst: true },
   g5:  { grade: 5,   label: "5th grade",     words: [150, 200], qs: 4, choices: 5, count: 11, writeFirst: true },
-  g6:  { grade: 6,   label: "6th grade",     words: [180, 240], qs: 4, choices: 5, count: 11, writeFirst: true },
+  g6:  { grade: 6,   label: "6th grade",     words: [180, 240], qs: 4, choices: 5, count: 72, steps: 3, writeFirst: true },
   g78: { grade: 7.5, label: "7th–8th grade", words: [220, 300], qs: 4, choices: 5, count: 11, writeFirst: true },
 };
 const TOPIC_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -99,7 +101,7 @@ function checkShape(data) {
   for (const lv of LEVEL_ORDER) {
     const L = (data.levels || {})[lv], W = LEVELS[lv];
     if (!L) { err(null, "levels." + lv + " missing"); continue; }
-    if (L.qs !== W.qs || L.choices !== W.choices || String(L.words) !== String(W.words) || L.count !== W.count)
+    if (L.qs !== W.qs || L.choices !== W.choices || String(L.words) !== String(W.words) || L.count !== W.count || (L.steps || 0) !== (W.steps || 0))
       err(null, "levels." + lv + " disagrees with the checker (qs/choices/words)");
   }
   const byLevel = {};
@@ -111,6 +113,7 @@ function checkShape(data) {
     const lv = m[1], W = LEVELS[lv];
     if (p.lv !== lv) err(id, "lv '" + p.lv + "' does not match the id");
     (byLevel[lv] = byLevel[lv] || []).push(p);
+    if (W.steps ? !(p.st >= 1 && p.st <= W.steps) : p.st !== undefined) err(id, W.steps ? "st must be 1 to " + W.steps : "st belongs to a level with steps");
     if (!p.title || typeof p.title !== "string") err(id, "no title");
     if (!Array.isArray(p.topics) || !p.topics.length) err(id, "topics must be a non-empty list");
     else p.topics.forEach(t => { if (typeof t !== "string" || !TOPIC_SLUG.test(t)) err(id, "topic '" + t + "' must be a plain slug like north-carolina"); });
@@ -161,6 +164,12 @@ function checkShape(data) {
     if (list.length !== N) err(lv, list.length + " passages, want " + N);
     const os = list.map(p => p.o).sort((a, b) => a - b), want1N = Array.from({ length: N }, (_, i) => i + 1).join();
     if (os.join() !== want1N) err(lv, "o must be 1.." + N + " once each (got " + os.join() + ")");
+    if (LEVELS[lv].steps) {   // 24 in each step, in step order, no title twice, each step harder than the last
+      const by = list.slice().sort((a, b) => a.o - b.o), each = N / LEVELS[lv].steps, avg = s => { const L = by.filter(p => p.st === s); return L.reduce((a, p) => a + readability(p.text).fk, 0) / L.length; };
+      if (by.some((p, i) => p.st !== Math.floor(i / each) + 1)) err(lv, "each step wants " + each + " passages, in step order");
+      if (new Set(by.map(p => p.title.toLowerCase())).size !== by.length) err(lv, "a title is used twice");
+      for (let s = 2; s <= LEVELS[lv].steps; s++) if (!(avg(s) > avg(s - 1) + 0.5)) err(lv, "step " + s + " should read harder than step " + (s - 1));
+    }
     const types = {};
     list.forEach(p => (p.q || []).forEach(q => { types[q.type] = 1; }));
     const want = ["find", "infer", "word", "main"].concat(LEVEL_ORDER.indexOf(lv) >= LEVEL_ORDER.indexOf("g5") ? LATE_TYPES : []);

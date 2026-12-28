@@ -116,7 +116,7 @@ console.log("(f) no start in the file → the old engine");
   const FILES = { reading: "read_and_answer", number: "number_thinking", reasoning: "reasoning", words: "word_of_day", language: "language" };
   let same = true, n = 0;
   Object.keys(FILES).forEach((k) => {
-    const j = strip(JSON.parse(rd("ladders/" + FILES[k] + ".json"))), t = L.track(k, j), t0 = OLD.track(k, j);
+    const j = strip(require("./test_fixtures/read_steps_out.js").data(JSON.parse(rd("ladders/" + FILES[k] + ".json")))), t = L.track(k, j), t0 = OLD.track(k, j);
     if (!t || !t0) { same = false; return; }
     t.order.filter((x) => L.list(t, x, false).length).forEach((lv) => {
       [null, { week: 16, lv: lv, from: 0, adv: 5, opt: false }, { week: 16, lv: lv, from: 3, adv: 2, opt: false }].forEach((cur) => [14, 16, 17, 30].forEach((wk) => {
@@ -126,7 +126,7 @@ console.log("(f) no start in the file → the old engine");
     });
   });
   ok("next and where are byte for byte the old engine for all five ladders (" + n + " places)", same);
-  const real = ["reading", "number", "reasoning"].every((k) => { const j = JSON.parse(rd("ladders/" + FILES[k] + ".json")), t = L.track(k, j), t0 = OLD.track(k, j);
+  const real = ["reading", "number", "reasoning"].every((k) => { const j = require("./test_fixtures/read_steps_out.js").data(JSON.parse(rd("ladders/" + FILES[k] + ".json"))), t = L.track(k, j), t0 = OLD.track(k, j);
     return t.order.every((lv) => J(L.next(t, { lv: lv }, 2, L.perWeek[k])) === J(OLD.next(t0, { lv: lv }, 2, OLD.perWeek[k]))); });
   ok("Read and answer, Number thinking and Reasoning as they are today: unchanged, no hop mark", real);
 }
