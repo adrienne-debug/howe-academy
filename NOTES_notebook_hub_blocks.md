@@ -1911,21 +1911,6 @@ printed under the maze). notebooks.js, inside NBLIB_BB (`// BBMAZEMARK_START`). 
     it, then Find it when the real page is short of room, so no estimate of heights is needed and nothing can run off.
   - A new kind of box on one of those pages: add its row to the page's table. A new weekly page of boxes: one `ffWrap`.
 
-## MISSBACK
-
-🔁 A card the child missed comes back on every notebook page tied to a drill deck (Adrienne, 2026-12-27: "for the ones that don't
-have where missed cards come back, we need to probably add that correct, especially because they're linked to drills, and that
-should always be something that happens").
-
-- One block at the end of notebooks.js. It wraps each page's own picker and hands it the same cards with this week's missed ones
-  first, so the pages' code is unchanged. Three spelling lines call `mbSpell` in place.
-- Missed = the notebook's one rule (NBMISSRULE + drop_count). It clears after three right drill days.
-- Same page length: a missed card takes a new card's place, up to half a box. The rest wait in a line that moves weekly (`mbTurn`).
-- A unit's own page keeps its number of cards too.
-- Not touched: Iowa, CogAT, language and word-of-the-day boxes and the ladders. They read question banks.
-- Can't come back on paper yet: decks with no page in a child's notebook, and cards that need their picture.
-- Tests: `test_miss_back.js`. Older tests take it out with `test_fixtures/miss_back_out.js`.
-
 ## LOOKBACK
 🔁 The daily "Look back" box (Adrienne 2026-12-27: "more of a spiral type review ... where that means things are still coming in fresh for kids as well?"; "Build this mix"). Block `LOOKBACK` in notebooks.js, right under MISSBACK. It wraps the four daily page builders, the parent guide pages and `generate`.
 - How many a day: 2 in 1st to 2nd, 3 in 3rd to 4th, 4 from 5th up. Pre-K, K and Short practice: none.
@@ -1942,3 +1927,39 @@ should always be something that happens").
 - The guide gets one page, "New cards this week", because no drill shows them.
 - Test: `test_nb_paper.js`.
 
+## MISSBACK
+
+🔁 A card the child missed comes back on every notebook page tied to a drill deck (Adrienne, 2026-12-27: "for the ones that don't
+have where missed cards come back, we need to probably add that correct, especially because they're linked to drills, and that
+should always be something that happens").
+
+- One block at the end of notebooks.js. It wraps each page's own picker and hands it the same cards with this week's missed ones
+  first, so the pages' code is unchanged. Three spelling lines call `mbSpell` in place.
+- Missed = the notebook's one rule (NBMISSRULE + drop_count). It clears after three right drill days.
+- Same page length: a missed card takes a new card's place, up to half a box. The rest wait in a line that moves weekly (`mbTurn`).
+- A unit's own page keeps its number of cards too.
+- Not touched: Iowa, CogAT, language and word-of-the-day boxes and the ladders. They read question banks.
+- Can't come back on paper yet: decks with no page in a child's notebook, and cards that need their picture.
+- Tests: `test_miss_back.js`. Older tests take it out with `test_fixtures/miss_back_out.js`.
+
+## READSTEP
+**Small steps inside a grade for the reading passages** (Adrienne 2026-12-27: "is there a way to help move up that number slowly?"; "if it
+is in an app, it's always ask … if they're having a printed notebook, there needs to be a plan for that"; "Write the rest").
+1st, 4th and 6th grade each have 72 passages in three steps of 24 (`st` in `ladders/read_and_answer.json`; the old ones keep their old place
+in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
+- **notebooks.js READSTEP** picks the passages. A step is a level's whole list to the ladder engine, so it starts again at its end
+  (LADSTAY). A week prints the same when built again, whatever step the child is on now. A place saved before the steps finishes its week on
+  the passages it had, then starts step 1.
+- **On the page:** "Read this one to Mom or Dad … Easy / Just right / Hard" to circle (paper), "Go read this one to Mom or Dad" (tablet copy).
+  On a write-first day the strip is on the back.
+- **index.html READSTEP** decides the step. Easy two times, Easy with every answer right, or 8 Just right → asks Mom to move up. Two Hard →
+  asks Mom, more here or back one step. Reading alone on the tablet, two passages in a row with half or fewer right → the app gives the
+  easier step itself, same grade only, and tells Mom. A new grade is always Mom's.
+- **The line** (Mom's 🔴 Now and Dad's page): easier ones were given · ready but nobody has listened · nobody has listened in two weeks. One tap
+  on a word and it goes.
+- **Paper:** the Notebook tab asks "How did reading go?" once a printed week, before the next one. After a move, weeks already printed ahead can
+  have just their reading pages printed again.
+- **Saved** on the child's own reading row, `notebookSettings/<kid>/ladders/reading`: `at`, `pos`, `log`, `hs`, `hold`, `drop`, `rw`, `ahead`,
+  `since`, `bt`. One update at a time, never in dry run. A grown-up's tap is trusted: on the tablet a child could tap the word too, but a tap
+  only ever leads to a question for Mom.
+- To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.

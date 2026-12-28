@@ -1,5 +1,7 @@
 # Read and answer — a reading ladder for every kid (draft for review)
 
+**Since 2026-12-27:** 1st, 4th and 6th grade have **72 passages each, in three steps of 24** (164 written for it, the rest are the ones below). Where the facts were checked: LADDER_READING_SOURCES.md. How the steps work: NOTES_notebook_hub_blocks.md, READSTEP. The counts further down are the first set.
+
 **Nothing here is loaded or live yet.** These are new files on a branch. No notebook prints them, no device sees them, and nothing was written to the family database. They are for you to read first, the way the boys' banks were.
 
 This is the first of the five shared ladders in the notebooks study (§25, "units to develop" #1): **a short passage with a few questions**, in seven levels from 1st grade to 7th–8th. A child starts where a short placement puts them, keeps their place, and moves **up** at the end of a level instead of starting over. Every level written once serves every child after — Lucy, then Julian; Ellis climbing into what Lincoln reads; another family's 7th grader.

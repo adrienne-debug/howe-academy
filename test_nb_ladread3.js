@@ -182,7 +182,7 @@ for (const [K, lv, nm] of [[K4, "g4", "4th grade"], [K6, "g6", "6th grade"]]) {
   const ctx = mkCtx(K, { ladders: rl({ lv }) }), out = gen(K, ctx), want = ctx.ladders.reading.next.items;
   const rpH = out.student.split(/(?=<div class="page-label">|<!-- )/).filter((s) => /^(<div class="page-label">Read and Answer|<!-- READ AND ANSWER)/.test(s));
   ok(nm + ": every question and every choice of each passage is on its page; the level and place in the footer", rpH.length === 2 && rpH.every((h, i) => want[i].item.q.every((q) => h.indexOf(esc(q.text)) > 0 && q.c.every((c) => h.indexOf("</span>" + esc(c) + "</span>") > 0)) &&
-    h.indexOf(esc(want[i].label) + " · passage " + want[i].num + " of " + want[i].of) > 0 && h.indexOf("November 1" + (i ? "9" : "7")) > 0));
+    h.indexOf(esc(want[i].label) + (want[i].st ? " · step " + want[i].st + " of " + want[i].steps : "") + " · passage " + want[i].num + " of " + want[i].of) > 0 && h.indexOf("November 1" + (i ? "9" : "7")) > 0));
   ok(nm + ": the page is in this notebook's own look (its header and footer classes), no other theme", K === K4 ? rpH.every((h) => /<div class="page-header">/.test(h) && /<div class="page-footer">/.test(h) && /class="page-body lr-body lr-t\d"/.test(h))
     : rpH.every((h) => /<div class="header">/.test(h) && /<div class="footer">/.test(h) && /class="body lr-body lr-t\d"/.test(h)));
   ok(nm + ": the slice-2 rules come in this notebook's colours (no 1st-grade variable left)", out.student.indexOf("/* NBLADREAD — Read and answer */") > 0 && out.student.indexOf("var(--lu-") < 0 && out.student.indexOf("Fredoka") < 0);
@@ -231,7 +231,7 @@ for (const [K, lv] of [[K4, "g4"], [K6, "g6"], [K6, "g78"], [K4, "g3"]]) {
   ok(lv + ": one parent page more, after the others (which are unchanged)", pp.length === po.length + 1 && JSON.stringify(pp.slice(0, -1)) === JSON.stringify(po) &&
     /^(Teaching Companion — Read and Answer|PARENT PAGE: READ AND ANSWER)/.test(pp[pp.length - 1].lab));
   const k = out.parent.slice(Math.max(out.parent.indexOf("PARENT PAGE: READ AND ANSWER"), out.parent.indexOf("Teaching Companion — Read and Answer")));
-  ok(lv + ": each page's day, title, level and place; the write-first day marked", its.every((x, n) => k.indexOf((n ? "Thursday" : "Tuesday") + " — “" + esc(x.item.title) + "” · " + esc(x.label) + " · passage " + x.num + " of " + x.of) > 0) &&
+  ok(lv + ": each page's day, title, level and place; the write-first day marked", its.every((x, n) => k.indexOf((n ? "Thursday" : "Tuesday") + " — “" + esc(x.item.title) + "” · " + esc(x.label) + (x.st ? " · step " + x.st + " of " + x.steps : "") + " · passage " + x.num + " of " + x.of) > 0) &&
     /Thursday — [^<]* · write-first day</.test(k) && !/Tuesday — [^<]* · write-first day</.test(k));
   ok(lv + ": each question's right letter + its words, and the why line; 'written first' on exactly the flagged questions of the write-first day",
     its.every((x) => x.item.q.every((q) => k.indexOf('<span class="key-ans">' + esc(q.ans) + " — " + esc(q.c["ABCDEFGH".indexOf(q.ans)]) + "</span>") > 0 && k.indexOf(esc(q.why)) > 0)) &&

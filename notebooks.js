@@ -9854,6 +9854,64 @@
     var o = function (n) { n = parseInt(n, 10); return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); };
     return (m[2] ? o(m[1]) + "–" + o(m[2]) : o(m[1])) + " grade";
   }
+  // READSTEP_START — 🪜 small steps inside a grade for the reading passages (Adrienne 2026-12-27: "is there a way to help move up that
+  // number slowly? … maybe they need to stay on that level a little longer … give them a lot more at a certain level, or go back down a
+  // level and then give them more at that level"; "Write the rest" to 24 passages a step). A level of ladders/read_and_answer.json may
+  // carry steps = 3, each passage st = 1 | 2 | 3 (g1, g4 and g6 so far; the other grades print exactly as before). Here a step is what a
+  // whole level is to the rest of this engine: its 24 passages are the list a place counts in, and it starts again at its end (LADSTAY).
+  //  • state.at = "g4-2": the step the child is on; missing, or another level's → step 1. index.html READSTEP moves it, never this file.
+  //  • cur.st = the step the saved week was built from. That week (or an earlier one) builds the same again whatever the step is now; a
+  //    later week is on the step the child is on.
+  //  • state.pos = { "g4-2": 7 }: how many of a step's passages were used when the child left it, so coming back picks up at the next one.
+  //  • a place saved before the steps (no cur.st): its week builds from the passages the level had then (o0 = their old order); the week
+  //    after it starts on step 1. The old passages are the last ones of each step, so nothing read lately comes round soon.
+  function rsKey(lv, st) { return lv + "-" + st; }
+  function rsStepOf(track, state, lv) {   // which step of a stepped level the child is on (1 when none is saved for it)
+    var L = track.levels[lv], m = /^(g\d+)-(\d)$/.exec(String((state && state.at) || "")), n = (m && m[1] === lv) ? parseInt(m[2], 10) : 1;
+    return (n >= 1 && n <= L.steps) ? n : 1;
+  }
+  function rsView(track, state, wk) {   // → { track, state } as the rest of the engine walks them; wk null = "what is next?"
+    if (!track || track.kind !== "reading" || !track.order.some(function (k) { return track.levels[k].steps > 0; })) return { track: track, state: state };
+    var lv = Object.assign({}, track.levels), out = Object.assign({}, track, { levels: lv }), pos = (state.pos && typeof state.pos === "object") ? state.pos : {};
+    var use = function (k, st) {   // st 0 = the level as it was before the steps
+      var L = track.levels[k], its = L.items.filter(function (it) { return st ? it.st === st : it.o0 > 0; });
+      if (!st) its.sort(function (a, b) { return a.o0 - b.o0; });
+      lv[k] = Object.assign({}, L, { items: its, st: st });
+    };
+    track.order.forEach(function (k) { if (track.levels[k].steps > 0) use(k, rsStepOf(track, state, k)); });
+    var c = ladCur(track, state.cur), k = c ? c.lv : state.lv, L = track.levels[k];
+    if (!L || !(L.steps > 0)) return { track: out, state: state };
+    var at = lv[k].st, start = function () { return Object.assign({}, state, { cur: { week: (wk || 2) - 1, lv: k, st: at, from: Math.max(0, ladInt(pos[rsKey(k, at)]) || 0), adv: 0, opt: false } }); };
+    if (!c) return { track: out, state: pos[rsKey(k, at)] ? start() : state };
+    if (wk != null && wk <= c.week) { use(k, c.st || 0); return { track: out, state: state }; }
+    return { track: out, state: c.st === at ? state : start() };
+  }
+  function rsUp(track, lv, nx) {   // what comes after the top list: the next step of the same grade, or the next grade
+    var L = track.levels[lv];
+    if (L.st && L.st < L.steps) return { lv: lv, at: rsKey(lv, L.st + 1), label: "step " + (L.st + 1) + " of " + L.label };
+    return nx ? { lv: nx, label: track.levels[nx].label } : null;
+  }
+  function rsName(x) { return x.st ? "step " + x.st + " of " + x.label : x.label; }
+  // On the page (only for a passage that belongs to a step). Paper: read it to a grown-up, who circles one. Tablet (ctx.nbPageTags, no day order):
+  // the same ask without the circles, because the app shows the three buttons over the page; .lr-qs says which passage it is.
+  function rsFoot(x) { return x.st ? " · step " + x.st + " of " + x.steps : ""; }
+  function rsAttr(x) { return (x.tab && x.st) ? ' data-lr-id="' + lrEsc(x.id) + '" data-lr-at="' + rsKey(x.lv, x.st) + '"' : ""; }
+  function rsStrip(x, look, back) {
+    if (!x.st) return "";
+    var col = { lu: "#7c3aed", tf: "#b91c1c", ln: "#166534" }[look] || "#334155", t = lrTier(x.lv, x.item || {}), px = t <= 2 ? 15 : t <= 4 ? 12.5 : 12;
+    var o = function (w) { return '<span style="border:1.6px solid ' + col + ';border-radius:14px;padding:2px 11px;white-space:nowrap;">' + w + '</span>'; };
+    return '  <div class="rs-strip" style="flex-shrink:0;margin-top:6px;padding:6px 14px;border:2px dashed ' + col + ';border-radius:10px;font-size:' + px + 'px;font-weight:700;color:#1f2937;display:flex;align-items:center;gap:9px;">' +
+      '<span style="color:' + col + ';">🗣️ ' + (x.tab ? 'Go read ' : 'Read ') + (back ? 'the passage' : 'this one') + ' to Mom or Dad.' + '</span>' +
+      (x.tab ? '' : '<span style="margin-left:auto;">How did it go? Circle one:</span>' + o("Easy") + o("Just right") + o("Hard")) + '</div>\n';
+  }
+  // Room for the strip: choices sit two across up to a longer line than on the other levels' pages (a long one wraps in its half), and a
+  // write-first front, where the lines to write on take the room, steps a long passage down one type size (its strip is on the back); so do 6th grade's few longest.
+  var RS_GRID = { 1: 16, 2: 22, 3: 44, 4: 48, 5: 54, 6: 60, 7: 60 };
+  function rsTier(x, t, mode) { var n = x.st ? lrLoad(x.item || {}) : 0; return (t === 3 && mode === "front" && n > 1200) ? 4 : (t === 6 && n > 2420) ? 7 : t; }
+  function rsHow(week) {   // the grown-up's page: what the three words mean
+    return week.pages.some(function (pg) { return pg.x.st; }) ? ' <b>Easy</b>: reads it smoothly and can tell it back. <b>Hard</b>: stuck on more than about 1 word in 10, or can’t tell it back. Anything between is <b>Just right</b>.' : '';
+  }
+  // READSTEP_END
   // LADSTAY_START — 🪜 a child stays at their grade; Mom moves them up (Adrienne 2026-12-27, "Start the fixes", to "reading passages
   // that push a child up a grade by week 7"; the same for the number questions). 3rd grade up has 11 passages a grade and two print a
   // week, so a new 3rd grader read 4th grade passages in week 7 and none at all from week 29. Now, for 📖 reading and 🔢 number only:
@@ -9870,7 +9928,7 @@
     var c = ladCur(track, state && state.cur), top = Math.max(track.order.indexOf(state && state.lv), c ? track.order.indexOf(c.lv) : -1);
     if (top < 0) return track;
     var nx = track.order[top + 1]; if (nx && track.levels[nx].bank) return track;   // the child's own question bank is next → stops at it, as before
-    return { kind: track.kind, order: track.order.slice(0, top + 1), levels: track.levels, round: true, up: nx || null };
+    return { kind: track.kind, order: track.order.slice(0, top + 1), levels: track.levels, round: true, up: rsUp(track, track.order[top], nx || null) };   // 🪜 READSTEP: up = { lv, label, at? }
   }
   function ladRounds(track, c, p) {   // how many times round the level the place p after week c is
     if (!track.round || !c) return 0;
@@ -9884,8 +9942,8 @@
     (items || []).forEach(function (x) { if (x.again) ag = x; if (x.last) last = x; });
     var x = ag || last; if (!x) return "";
     var up = (x.again || x.last).up, more = up ? " When your child is ready for " + ladEsc(up) + ", tap Move up on the Ladders card." : "";
-    return ag ? "Your child has finished " + ladEsc(x.label) + " and is going through it again." + more
-      : "This finishes " + ladEsc(x.label) + ". Next week starts it again." + more;
+    return ag ? "Your child has finished " + ladEsc(rsName(x)) + " and is going through it again." + more
+      : "This finishes " + ladEsc(rsName(x)) + ". Next week starts it again." + more;
   }
   // LADSTAY_END
   function ladByO(a, b) { return (a.o || 0) - (b.o || 0); }
@@ -9918,6 +9976,7 @@
         var its = Object.keys(ps).filter(function (id) { var p = ps[id]; return p && p.lv === k && p.text && Array.isArray(p.q) && p.q.length; })
           .map(function (id) { return Object.assign({ id: id }, ps[id]); }).sort(ladByO);
         lv[k] = { lv: k, label: (levels[k] || {}).label || ladWord(k), bank: false, items: its };
+        if ((levels[k] || {}).steps > 0) lv[k].steps = levels[k].steps;   // 🪜 READSTEP
         order.push(k);
       });
     }
@@ -10015,6 +10074,7 @@
     var r = { week: w, lv: cur.lv, from: f, adv: (a == null || a < 0) ? 0 : a, opt: o };
     var ld = ladLead(track, cur.lead); if (ld) r.lead = ld;   // 🎛 NBADJUST4
     var rd = ladInt(cur.rd); if (rd > 0) r.rd = rd;   // 🪜 LADSTAY
+    var cs = ladInt(cur.st); if (cs > 0) r.st = cs;   // 🪜 READSTEP
     if (cur.hop === 1) r.hop = 1;   // 🚪 NBLADSTART: saved by the code that knows the rungs' start items
     return r;
   }
@@ -10041,20 +10101,23 @@
   function ladderWhere(track, state) {
     state = state || {};
     if (!track) return null;
+    var rv = rsView(track, state, null); track = rv.track; state = rv.state;   // 🪜 READSTEP
     track = ladStay(track, state);   // 🪜 LADSTAY
     var c = ladCur(track, state.cur), p;
     if (c) p = ladAfter(track, c, !!state.opt);   // 🎛 NBADJUST4: the lead (if any) isn't part of the walk
     else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, (typeof ladStartAt === "function") ? ladStartAt(track, state.lv, !!state.opt) : 0, !!state.opt);   // 🚪 NBLADSTART
     else return null;
     var r = ladPlace(track, p, !!state.opt, !!c), rd = ladRounds(track, c, p);
-    if (rd && !r.stop && !r.end) { r.again = rd; r.up = track.up ? { lv: track.up, label: track.levels[track.up].label } : null; }   // 🪜 LADSTAY
+    if (rd && !r.stop && !r.end) { r.again = rd; r.up = track.up || null; }   // 🪜 LADSTAY
     return r;
   }
   function ladPlace(track, p, opt, started) {
     if (p.stop) return { stop: { lv: p.stop, label: track.levels[p.stop].label, bank: true }, started: started };
     var n = ladList(track, p.lv, opt).length;
     if (p.end) return { end: true, lv: p.lv, label: track.levels[p.lv] ? track.levels[p.lv].label : "", num: n, of: n, started: started };
-    return { lv: p.lv, label: track.levels[p.lv].label, i: p.i, num: p.i + 1, of: n, started: started };
+    var pl = { lv: p.lv, label: track.levels[p.lv].label, i: p.i, num: p.i + 1, of: n, started: started }, pL = track.levels[p.lv];
+    if (pL.st) { pl.st = pL.st; pl.steps = pL.steps; }   // 🪜 READSTEP
+    return pl;
   }
   // This week's items. state = { lv, opt, cur } (lv = the level Mom picked, or the grade's default); wk = the notebook's week
   // number; n = how many (default LADDER_PER_WEEK). → { kind, items:[{ lv, label, i, num, of, id, item }], stop, end, cursor }
@@ -10065,8 +10128,9 @@
     state = state || {};
     var out = { kind: track ? track.kind : null, items: [], stop: null, end: false, cursor: null };
     if (!track) return out;
-    track = ladStay(track, state);   // 🪜 LADSTAY
     wk = ladInt(String(wk == null ? "" : wk).replace(/\D/g, "")) || 1;
+    var rv = rsView(track, state, wk); track = rv.track; state = rv.state;   // 🪜 READSTEP
+    track = ladStay(track, state);   // 🪜 LADSTAY
     n = ladInt(n); if (!(n > 0)) n = LADDER_PER_WEEK[track.kind] || 1;
     var opt = !!state.opt, c = ladCur(track, state.cur), p;
     var hops = (typeof ladHops === "function") && ladHops(track);   // 🚪 NBLADSTART: this ladder has a rung with a start item
@@ -10077,7 +10141,7 @@
       else p = ladSettle(track, c.lv, Math.max((hops && c.hop === 1 && c.from >= ladStartAt(track, c.lv, opt)) ? ladStartAt(track, c.lv, opt) : 0, c.from - n * (c.week - wk)), opt, c.opt);   // 🚪 NBLADSTART: an earlier week never walks back into the catch-up items
     } else if (state.lv && track.levels[state.lv]) p = ladSettle(track, state.lv, hops ? ladStartAt(track, state.lv, opt) : 0, opt);   // 🚪 NBLADSTART
     else return out;
-    var rd = !c ? 0 : wk > c.week ? ladRounds(track, c, p) : (c.rd || 0), upL = track.up ? track.levels[track.up].label : null;   // 🪜 LADSTAY
+    var rd = !c ? 0 : wk > c.week ? ladRounds(track, c, p) : (c.rd || 0), upL = track.up ? track.up.label : null;   // 🪜 LADSTAY
     if (rd && c && wk < c.week && track.round) {   // an earlier week of a level gone round: back through its end, not stuck on its first item
       var bk = c.from - n * (c.week - wk), nL = ladList(track, c.lv, c.opt).length;
       while (bk < 0 && rd > 0 && nL) { bk += nL; rd--; }
@@ -10087,12 +10151,13 @@
     var start = p, lead = (c && c.lead && wk === c.week) ? c.lead : null;   // 🎛 NBADJUST4: the done days' items first
     if (lead) lead.forEach(function (e) {
       var q = ladSettle(track, e.lv, e.i, opt), list = (q.stop || q.end) ? null : ladList(track, q.lv, opt);
-      if (list && out.items.length < n) out.items.push({ lv: q.lv, label: track.levels[q.lv].label, i: q.i, num: q.i + 1, of: list.length, id: list[q.i].id, item: list[q.i] });
+      if (list && out.items.length < n) out.items.push(Object.assign({ lv: q.lv, label: track.levels[q.lv].label, i: q.i, num: q.i + 1, of: list.length, id: list[q.i].id, item: list[q.i] }, track.levels[q.lv].st ? { st: track.levels[q.lv].st, steps: track.levels[q.lv].steps } : null));
     });
     while (out.items.length < n && !p.stop && !p.end) {
       var list = ladList(track, p.lv, opt), L = track.levels[p.lv];
       var it = { lv: p.lv, label: L.label, i: p.i, num: p.i + 1, of: list.length, id: list[p.i].id, item: list[p.i] }, pw = p;
       if (track.round && p.lv === track.order[track.order.length - 1]) { if (rd) it.again = { n: rd, up: upL }; if (it.num === it.of) it.last = { up: upL }; }   // 🪜 LADSTAY
+      if (L.st) { it.st = L.st; it.steps = L.steps; }   // 🪜 READSTEP
       out.items.push(it);
       p = hop ? ladStepHop(track, p, opt) : ladSettle(track, p.lv, p.i + 1, opt);   // 🚪 NBLADSTART
       if (track.round && !p.stop && !p.end && p.lv === pw.lv && p.i <= pw.i) rd++;   // 🪜 LADSTAY: round again
@@ -10104,6 +10169,7 @@
     if (lead && !start.stop) out.cursor.lead = lead;   // 🎛 NBADJUST4: kept, so the same week built again is the same
     if (hop) out.cursor.hop = 1;   // 🚪 NBLADSTART
     if (rd0 && !start.stop) out.cursor.rd = rd0;   // 🪜 LADSTAY
+    if (!start.stop && track.levels[start.lv].st) out.cursor.st = track.levels[start.lv].st;   // 🪜 READSTEP
     return out;
   }
   // ── Placement: a printed check, two levels, written on paper; it writes nothing and never moves the kid's level or place. ──
@@ -10295,7 +10361,7 @@
     };
     var tail = '<p class="lp-rule" style="margin-top:12px;color:#4b5563">This check doesn’t change anything in the app. Afterwards, pick the level on the Notebook tab, in the Ladders card.</p>';
     if (kind === "reading") {
-      var ps = lvs.map(function (k) { return { lv: k, p: track.levels[k].items[0] }; });
+      var ps = lvs.map(function (k) { var I = track.levels[k].items; return { lv: k, p: I.filter(function (it) { return it.o0 === 1; })[0] || I[0] }; });   // 🪜 READSTEP: o0 1 = the same passage as before the steps
       var small = lvs.every(function (k) { return k === "g1" || k === "g2"; });
       var psgHtml = function (x, idx) {
         var big = x.lv === "g1" || x.lv === "g2", qn = 0;
@@ -10363,7 +10429,8 @@
   }
   var NB_LADDERS = { kinds: LADDER_KINDS, perWeek: LADDER_PER_WEEK, defaultLevel: ladderDefaultLevel, word: ladWord, track: ladTrack,
     levels: ladderLevels, where: ladderWhere, next: ladderNext, placementPair: ladderPlacementPair, placementPages: ladderPlacementPages,
-    placementDoc: ladderPlacementDoc };
+    placementDoc: ladderPlacementDoc,
+    view: function (track, state, wk) { return rsView(track, state || {}, wk == null ? null : ladInt(String(wk).replace(/\D/g, ""))).track; } };   // 🪜 READSTEP: the lists as that week walks them
   NB_LADDERS.list = function (track, lv, opt) { return track && track.levels[lv] ? ladList(track, lv, !!opt) : []; };   // 🎛 NBADJUST4: a level's items (Mom's Advanced adjust)
   NB_LADDERS.readDays = function (days, saved) { return lrDays(days, saved); };   // 🎛 NBADJUST4: which school days get a reading page
   // NBLADPIC_START — 🎨 the number ladder's pictures, drawn (notebooks study; her words 2026-11-24 "Build it"). Every Pre-K and K
@@ -20705,7 +20772,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var on = lrDays(days, r.days), items = r.next.items.filter(function (x) { return x && x.item && x.item.text; });
     var n = Math.min(on.length, items.length), pages = [];
     if (!n || items.length !== r.next.items.length) return null;   // a passage of the wrong shape → print none rather than a broken page
-    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: items[i] });
+    for (var i = 0; i < n; i++) pages.push({ day: on[i], x: (items[i].st && ctx.nbPageTags && !ctx.nbDayOrder) ? Object.assign({}, items[i], { tab: true }) : items[i] });   // 🪜 READSTEP: tab = the tablet copy (🖨 Print days asks for the tags too, and for day order: that is paper)
     return { pages: pages, cursor: r.next.cursor ? Object.assign({}, r.next.cursor, { adv: n }) : null };
   }
   // Type sizes by level: big for the youngest readers, smaller as passages and questions get longer (measured in
@@ -20770,10 +20837,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // The choices, all with the same markup (no mark on the right one): in a row when they're all short, two across when none
   // is long for the type size, else one per line.
   var LR_GRID_MAX = { 1: 16, 2: 22, 3: 34, 4: 40, 5: 42, 6: 44, 7: 46 };
-  function lrChoices(cs, t) {
+  function lrChoices(cs, t, st) {
     cs = Array.isArray(cs) ? cs : [];
     var lens = cs.map(function (c) { return String(c).length; }), mx = Math.max.apply(null, lens.concat([0]));
-    var row = mx <= 22 && cs.join("").length <= 48, grid = !row && cs.length > 2 && mx <= (LR_GRID_MAX[t] || 34);
+    var row = mx <= 22 && cs.join("").length <= 48, grid = !row && cs.length > 2 && mx <= ((st && RS_GRID[t]) || LR_GRID_MAX[t] || 34);   // 🪜 READSTEP: a passage of a step
     return '<div class="lr-cs' + (row ? "" : grid ? " lr-grid" : " lr-col") + '">' + cs.map(function (c, i) {
       return '<span class="lr-c"><span class="lr-l">' + LR_LETTERS.charAt(i) + '</span>' + lrEsc(c) + '</span>'; }).join("") + '</div>';
   }
@@ -20787,10 +20854,10 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '\n<div class="body lr-body lr-t' + t + '">\n' +
       '  <div class="lr-how">📖 ' + how + '</div>\n' +
       '  <div class="lr-psg"><div class="lr-title">' + lrEsc(p.title) + '</div><div class="lr-text' + (tx.two ? " lr-two" : "") + '">' + tx.html + '</div></div>\n' +
-      '  <div class="lr-qs">' + qs.map(function (q, i) {
-        return '<div class="lr-q"><div class="lr-stem"><span class="lr-n">' + (i + 1) + '</span><span>' + lrEsc(q && q.text) + '</span></div>' + lrChoices(q && q.c, t) + '</div>';
-      }).join("\n") + '</div>\n' +
-      '</div>\n' + luFooter("Read and Answer", "Week " + wn + " · " + lrEsc(x.label || "") + " · passage " + x.num + " of " + x.of) + '\n</div>';
+      '  <div class="lr-qs"' + rsAttr(x) + '>' + qs.map(function (q, i) {
+        return '<div class="lr-q"><div class="lr-stem"><span class="lr-n">' + (i + 1) + '</span><span>' + lrEsc(q && q.text) + '</span></div>' + lrChoices(q && q.c, t, x.st) + '</div>';
+      }).join("\n") + '</div>\n' + rsStrip(x, "lu") +
+      '</div>\n' + luFooter("Read and Answer", "Week " + wn + " · " + lrEsc(x.label || "") + rsFoot(x) + " · passage " + x.num + " of " + x.of) + '\n</div>';
   }
   // The grown-up's page: for each reading page — the day, title and level, each question's right letter + the right
   // choice's words, and the why line (the words in the passage that prove it).
@@ -20803,7 +20870,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
           lrWfMark(pg, q) +   // LR_WFMARK: "✍ written first" after the answer of a question that printed write-first this week
           '<div class="lr-why">' + lrEsc(q.why) + '</div></div></div>';
       }).join("\n");
-      return '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + ' · passage ' + pg.x.num + ' of ' + pg.x.of + '</div>\n' +
+      return '  <div class="key-section" style="flex-shrink:0;">\n    <div class="key-head">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + rsFoot(pg.x) + ' · passage ' + pg.x.num + ' of ' + pg.x.of + '</div>\n' +
         '    <div class="key-body">' + rows + '</div>\n  </div>';
     }).join("\n");
     return '<div class="page-label">Teaching Companion — Read and Answer · answers</div>\n<div class="page">\n' +
@@ -20814,7 +20881,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div class="body" style="gap:10px;padding-top:10px;">\n' +
       '  <div class="teach-banner" style="flex-shrink:0;"><strong style="font-size:9px;letter-spacing:0.06em;text-transform:uppercase;">How to use this page —</strong> ' +
       'Your child reads the passage and the questions alone and circles one letter for each — help with a word only if asked. Check it together afterward. ' +
-      'If an answer is off, read the words in the “why” line together and let your child find the answer again, rather than giving it.</div>\n' +
+      'If an answer is off, read the words in the “why” line together and let your child find the answer again, rather than giving it.' + rsHow(week) + '</div>\n' +
       secs + '\n' +
       '  <div style="flex-shrink:0;font-size:10px;color:var(--muted);line-height:1.45;">From the reading ladder on the Notebook tab (the Ladders card): the level and the days are set there. ' + (ladStayTail(week.pages.map(function (pg) { return pg.x; })) || "Next week picks up right after these passages.") + '</div>\n' +
       '</div>\n' + luFooter("Teaching Companion · Not for the child", "Week " + wn + " · " + weekDates) + '\n</div>';
@@ -20916,25 +20983,25 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // The body of a reading page: "plain" (slice 2's page exactly), "front" (a write-first day) or "back" (its choices).
   var LR3_WL = { 1: 34, 2: 32, 3: 30, 4: 28, 5: 27, 6: 26, 7: 26 };
   function lr3Stem(i, q) { return '<div class="lr-stem"><span class="lr-n">' + (i + 1) + '</span><span>' + lrEsc(q && q.text) + '</span></div>'; }
-  function lr3Body(p, t, mode) {
+  function lr3Body(p, t, mode, x, k) {
     var qs = Array.isArray(p.q) ? p.q : [];
     if (mode === "back") return '  <div class="lr-how lr-back">↩ ' + LR3_WF_HEAD + '.</div>\n' +
-      '  <div class="lr-qs">' + qs.map(function (q, i) { return lr3Flagged(q) ? '<div class="lr-q">' + lr3Stem(i, q) + lrChoices(q.c, t) + '</div>' : ""; }).filter(Boolean).join("\n") + '</div>\n';
+      '  <div class="lr-qs"' + rsAttr(x) + '>' + qs.map(function (q, i) { return lr3Flagged(q) ? '<div class="lr-q">' + lr3Stem(i, q) + lrChoices(q.c, t, x.st) + '</div>' : ""; }).filter(Boolean).join("\n") + '</div>\n' + rsStrip(x, k, true);   // 🪜 READSTEP
     var wf = mode === "front", all = wf && qs.every(lr3Flagged), tx = lrText(p, t);
     var how = !wf ? (t <= 2 ? "Read it. Then circle the best answer." : "Read the passage. Then read each question and circle the letter of the best answer.")
       : all ? "Read the passage. Write your own answer on the lines under each question. Then turn the page over."
       : "Read the passage. Where a question has lines, write your own answer on them. Circle the letter of the best answer for the others. Then turn the page over.";
     return '  <div class="lr-how">📖 ' + how + '</div>\n' +
       '  <div class="lr-psg"><div class="lr-title">' + lrEsc(p.title) + '</div><div class="lr-text' + (tx.two ? " lr-two" : "") + '">' + tx.html + '</div></div>\n' +
-      '  <div class="lr-qs">' + qs.map(function (q, i) {
-        return '<div class="lr-q">' + lr3Stem(i, q) + ((wf && lr3Flagged(q)) ? '<div class="lr-lines"><div class="lr-wl"></div><div class="lr-wl"></div><div class="lr-wl"></div></div>' : lrChoices(q && q.c, t)) + '</div>';
-      }).join("\n") + '</div>\n';
+      '  <div class="lr-qs"' + rsAttr(x) + '>' + qs.map(function (q, i) {
+        return '<div class="lr-q">' + lr3Stem(i, q) + ((wf && lr3Flagged(q)) ? '<div class="lr-lines"><div class="lr-wl"></div><div class="lr-wl"></div><div class="lr-wl"></div></div>' : lrChoices(q && q.c, t, x.st)) + '</div>';
+      }).join("\n") + '</div>\n' + (wf ? "" : rsStrip(x, k));   // 🪜 READSTEP
   }
   function lr3Page(look, day, x, mode) {
-    var p = x.item || {}, t = lrTier(x.lv || p.lv || "", p), lab = lrEsc(x.label || "");
+    var p = x.item || {}, t = rsTier(x, lrTier(x.lv || p.lv || "", p), mode), lab = lrEsc(x.label || "");
     return LR3_LOOKS[look.k].page({ mode: mode, day: day, date: (look.dates || {})[day] || "", wn: look.wn, lab: lab, emoji: look.emoji,
       title: cap(day) + (mode === "back" ? " — check your answers" : " — Read and answer"), cls: "lr-body lr-t" + t + (mode === "plain" ? "" : " lr-wf"),
-      body: lr3Body(p, t, mode), foot: "Week " + look.wn + " · " + lab + " · passage " + x.num + " of " + x.of });
+      body: lr3Body(p, t, mode, x, look.k), foot: "Week " + look.wn + " · " + lab + rsFoot(x) + " · passage " + x.num + " of " + x.of });
   }
   function lr3Pages(html) { return (String(html).match(/<div class="page"[ >]/g) || []).length; }
   // Push this day's reading page(s) onto the notebook's page list. A write-first page and its back share a sheet: when the
@@ -20991,13 +21058,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         return '<div class="key-row"><div class="key-label" style="min-width:16px;">' + (i + 1) + '.</div><div><span class="key-ans">' + lrEsc(q.ans) + ' — ' + lrEsc(word) + '</span>' +
           ((pg.wf && lr3Flagged(q)) ? ' <span class="lr-kwf">✍ written first</span>' : '') + '<div class="lr-why">' + lrEsc(q.why) + '</div></div></div>';
       }).join("\n");
-      return '  <div style="flex-shrink:0;">\n    <div class="lr-khead">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + ' · passage ' + pg.x.num + ' of ' + pg.x.of +
+      return '  <div style="flex-shrink:0;">\n    <div class="lr-khead">' + cap(pg.day) + ' — “' + lrEsc(p.title) + '” · ' + lrEsc(pg.x.label) + rsFoot(pg.x) + ' · passage ' + pg.x.num + ' of ' + pg.x.of +
         (pg.wf ? ' · write-first day' : '') + '</div>\n    <div>' + rows + '</div>\n  </div>';
     }).join("\n");
     var any = w.pages.some(function (pg) { return pg.wf; });
     var how = '  <div class="lr-how" style="font-size:10.5px;font-weight:600;flex-shrink:0;line-height:1.45;"><b>How to use this page —</b> Your child reads the passage and the questions alone and answers each one; check it together afterward. ' +
       (any ? 'On a write-first day, a question with lines was answered in your child’s own words before the choices (on the back of the sheet): an answer that says what the “why” line points to is right, even in other words. ' : '') +
-      'If an answer is off, read the words in the “why” line together and let your child find the answer again, rather than giving it.</div>\n';
+      'If an answer is off, read the words in the “why” line together and let your child find the answer again, rather than giving it.' + rsHow(w) + '</div>\n';
     return LR3_LOOKS[look.k].parent({ wn: look.wn, dates: lrEsc(weekDates), emoji: look.emoji,
       body: how + secs + '\n  <div style="flex-shrink:0;font-size:9.5px;color:' + LR3_LOOKS[look.k].map["--muted"] + ';line-height:1.45;">From the reading ladder on the Notebook tab (the Ladders card): the level, the days and write-first are set there. ' + (ladStayTail(w.pages.map(function (pg) { return pg.x; })) || "Next week picks up right after these passages.") + '</div>\n' });
   }
