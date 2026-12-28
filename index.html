@@ -73185,6 +73185,135 @@ function musUnitRecord(){ return { id:MUS_UNIT_ID, starter:MUS_UNIT_ID, starterV
   decks:_musDecks(), visuals:_musVisuals() }; }
 if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[MUS_UNIT_ID]=musUnitRecord;
 if(typeof STARTER_HOWTO!=="undefined"&&!STARTER_HOWTO[MUS_DECK]) STARTER_HOWTO[MUS_DECK]={main:"Read the card out loud. They say what it is or what it means, then flip to check. Their own words count. For a note, clap its beats together. For a composer, play a little of the music if you can.",kid:"Say what it is, then flip!"};
+// MUSIC78_START — 🎵 the Music Path goes on for 7th and 8th grade (Adrienne 2026-12-28, on 7th–8th grade notebooks done the
+// way 3rd–4th and 5th–6th were: "let's get that rolling"; piece 18 of the 7th–8th readiness check's build list: "Music ends at
+// keys and scales", add Romantic composers, jazz and blues, opera and musicals, world music; her rule 2026-12-18: everything a
+// kid learns in the notebook comes from a unit that is on and feeds the drill). Seven stages after the ten, on the same "Music"
+// flip deck, in the order a 7th and 8th grade music course takes them (the Core Knowledge music books for grades 7 and 8 were
+// read for what belongs): 11 Romantic music · 12 The blues · 13 Jazz · 14 Opera · 15 Musicals · 16 Instruments of the world ·
+// 17 World music styles. 135 cards: a word or a name on the front, what it means or who it was on the back.
+//   · A PERSON'S BACK says "composer" when the person wrote music (the notebook's look-back box then asks "Who was …?"). A
+//     singer, a player who did not compose, a team and a living person have the name inside the back instead, so that box
+//     leaves the card alone rather than ask what the name "means" or say "was" of someone living.
+//   · The 12-bar blues card's back holds the chord order (I I I I, IV IV I I, V IV I I) and the verse card the AAB shape,
+//     because the notebook page asks for both and the notebook never runs ahead of the drill.
+//   · NO RECORDINGS, as before: the notebook names one piece for each person and a grown-up finds it.
+//   · NOTEBOOK: notebooks.js NB_MUSIC78 keeps the weekly Music page following these cards (listening notes, the 12-bar blues
+//     and a blues verse to write, instruments of the world). Its tables are held to these cards by test_music78.js.
+// The ten stages, their cards, pictures and grade starts are untouched (mus78Record takes musUnitRecord's record and adds to
+// it). A family's copy made before today gets the stages only through ＋ Add the new stages (STARTERUP, Mom's tap; starterVer
+// 1 → 2; no kid's list is written). Where a new 7th or 8th grader starts is the grade starts table's to say. Nothing here
+// writes anything. Test: test_music78.js. More: NOTES_app_blocks.md § MUSIC78.
+const MUS78_STAGES=[
+  {n:11,label:"Romantic music",fams:[
+    ["Romantic ideas",[["program music","music that tells a story or paints a scene without words"],["absolute music","music with no story behind it. It is only about the sounds and their shape"],
+      ["tone poem","a piece for orchestra in one movement that tells a story or paints a scene. Also called a symphonic poem"],
+      ["concert overture","a piece in one movement for orchestra, written to stand alone at a concert, like the 1812 Overture"],
+      ["musical nationalism","music that shows love for a country by using its own folk tunes, dances and stories"],
+      ["theme (music)","the main tune of a piece. It comes back, and it can change"],["theme and variations","a tune played, then played again several times, changed a little each time"],
+      ["id\u00E9e fixe","French for fixed idea. One tune that keeps coming back through a whole piece to stand for a person or an idea"],
+      ["rubato","stretching and squeezing the beat a little for feeling, in place of strict time"],["virtuoso","a performer with dazzling skill"]]],
+    ["Kinds of pieces",[["art song","a poem set to music for one singer and piano. The German word for it is lied"],["nocturne","a short, dreamy piano piece that suggests the night"],
+      ["\u00E9tude","French for study. A piece written to practice one hard skill. The best ones are concert music too"],
+      ["sonata","a piece in several movements for one instrument, or for one instrument with piano"],["chamber music","music for a small group with one player on each part"],
+      ["string quartet","two violins, a viola and a cello, or a piece written for those four"]]],
+    ["More Romantic composers",[["Hector Berlioz","a composer from France (1803\u20131869). His Symphonie fantastique tells a story with a huge orchestra"],
+      ["Franz Liszt","a composer and pianist from Hungary (1811\u20131886), the star virtuoso of his day. He wrote the Hungarian Rhapsodies and the first tone poems"],
+      ["Felix Mendelssohn","a composer from Germany (1809\u20131847). At 17 he wrote the overture to A Midsummer Night\u2019s Dream. He brought Bach\u2019s music back to the concert hall"],
+      ["Fanny Mendelssohn","a composer and pianist from Germany (1805\u20131847), the older sister of Felix. She wrote more than 400 pieces, but few were printed in her lifetime"],
+      ["Robert Schumann","a composer from Germany (1810\u20131856). He wrote Scenes from Childhood for piano and many songs. He was married to Clara Schumann"],
+      ["Niccol\u00F2 Paganini","a composer and violinist from Italy (1782\u20131840). He played so brilliantly that people told wild tales about him. He wrote 24 Caprices"],
+      ["Bed\u0159ich Smetana","a composer from Bohemia, now the Czech Republic (1824\u20131884). His tone poem The Moldau follows a river through his homeland"],
+      ["Modest Mussorgsky","a composer from Russia (1839\u20131881). He wrote Pictures at an Exhibition and Night on Bald Mountain"],
+      ["Jean Sibelius","a composer from Finland (1865\u20131957). His tone poem Finlandia became a song of hope for his country"],
+      ["Gustav Mahler","a composer and conductor from Austria (1860\u20131911). He wrote nine long symphonies for very large orchestras"]]]]},
+  {n:12,label:"The blues",fams:[
+    ["Where the blues came from",[["spiritual (song)","a religious folk song first sung by enslaved African Americans, like Swing Low, Sweet Chariot"],
+      ["work song","a song people sing to keep moving together while they work"],["call and response","one voice or instrument sings a line, and others answer it"],
+      ["the blues","music that grew from African American songs in the South in the late 1800s. It often tells of hard times"]]],
+    ["How the blues is built",[["12-bar blues","the most common blues pattern, twelve measures long. The chords go I I I I, IV IV I I, V IV I I"],
+      ["AAB blues verse","three lines: the first line, the first line again, then a new line that answers them"],["blue note","a note sung or played a little lower than usual. It gives the blues its sad sound"],
+      ["tonic","the first note of a scale, its home note. The chord built on it is the I chord"],["subdominant","the fourth note of a scale. The chord built on it is the IV chord"],
+      ["dominant (music)","the fifth note of a scale. The chord built on it is the V chord"]]],
+    ["Blues singers",[["Bessie Smith","American blues singer (1894\u20131937). People called Bessie Smith the Empress of the Blues"],
+      ["Robert Johnson","American blues singer and guitar player from Mississippi (about 1911\u20131938). The few songs Robert Johnson recorded shaped the blues and rock and roll"]]]]},
+  {n:13,label:"Jazz",fams:[
+    ["Jazz words",[["ragtime","piano music from around 1900: a steady left hand under an off-beat tune in the right"],["jazz","American music born in New Orleans around 1900 from the blues, ragtime and band music. The players improvise"],
+      ["improvisation","making up music on the spot while you play"],["swing (jazz)","a bouncy long-short rhythm. Also the big band dance music of the 1930s and 1940s"],
+      ["big band","a jazz group of about 12 to 20 players: saxophones, trumpets, trombones and a rhythm section"],["rhythm section","the players who keep the beat and the chords: piano, bass, drums and often guitar"],
+      ["jazz combo","a small jazz group, often three to six players"],["scat singing","jazz singing with made-up syllables in place of words"],["riff","a short musical idea repeated again and again"],
+      ["walking bass","a bass line that steps along, one note on every beat"],["bebop","fast, tricky jazz for small groups, from the 1940s, made for listening more than for dancing"],
+      ["cool jazz","calmer, softer jazz from the 1950s"],["jazz standard","a well-known tune that jazz musicians everywhere know and play in their own way"]]],
+    ["Jazz musicians",[["Louis Armstrong","an American jazz trumpet player, singer and composer (1901\u20131971) from New Orleans. His solos showed the world what jazz improvising could be"],
+      ["Ella Fitzgerald","American jazz singer (1917\u20131996). People called Ella Fitzgerald the First Lady of Song. She was a master of scat singing"],
+      ["Billie Holiday","American jazz singer (1915\u20131959). When Billie Holiday sang, she made every word of a song feel true"],
+      ["Count Basie","an American jazz pianist, band leader and composer (1904\u20131984). His big band from Kansas City was famous for its swing"],
+      ["Benny Goodman","American clarinet player and band leader (1909\u20131986). People called Benny Goodman the King of Swing"],
+      ["Charlie Parker","an American saxophone player and composer (1920\u20131955), nicknamed Bird. He helped invent bebop"],
+      ["Dizzy Gillespie","an American trumpet player and composer (1917\u20131993). He helped invent bebop and brought Cuban rhythms into jazz"],
+      ["Miles Davis","an American trumpet player and composer (1926\u20131991). He changed jazz again and again. His album Kind of Blue is one of the best-loved jazz records"],
+      ["Thelonious Monk","an American jazz pianist and composer (1917\u20131982). His tunes are full of surprising notes and rhythms"],
+      ["Mary Lou Williams","an American jazz pianist and composer (1910\u20131981). She wrote music for the big bands and taught younger players"]]]]},
+  {n:14,label:"Opera",fams:[
+    ["Parts of an opera",[["aria","a song for one singer in an opera, where a character shows deep feelings"],["recitative","the half-sung, half-spoken parts of an opera that move the story along"],
+      ["libretto","the words of an opera or a musical. Italian for little book"],["overture","the piece the orchestra plays before the curtain goes up"],
+      ["opera chorus","the group of singers who play the crowd: villagers, soldiers or guests"],["act and scene","an opera, play or musical is divided into acts, and each act into scenes"],
+      ["leitmotif","a short tune that stands for a person, a thing or an idea, and comes back when it does"],["orchestra pit","the sunken space in front of the stage where the orchestra plays"],
+      ["surtitles","the words of an opera, translated and shown above the stage"]]],
+    ["Kinds of opera and voices",[["comic opera","an opera with a funny story and a happy ending"],["operetta","a light, funny opera with spoken lines between the songs"],
+      ["mezzo-soprano","a woman\u2019s voice between soprano and alto"],["contralto","the lowest woman\u2019s voice"],["baritone","a man\u2019s voice between tenor and bass"]]],
+    ["Opera composers",[["Gioachino Rossini","a composer from Italy (1792\u20131868). He wrote the comic opera The Barber of Seville and the William Tell Overture"],
+      ["Giuseppe Verdi","a composer from Italy (1813\u20131901). He wrote the operas Rigoletto, La traviata and Aida"],
+      ["Richard Wagner","a composer from Germany (1813\u20131883). He wrote long operas on old legends, used leitmotifs, and built a theater just for his works"],
+      ["Georges Bizet","a composer from France (1838\u20131875). He wrote the opera Carmen, with its Toreador Song"],
+      ["Giacomo Puccini","a composer from Italy (1858\u20131924). He wrote the operas La boh\u00E8me, Tosca and Madama Butterfly"],
+      ["Gilbert and Sullivan","an English team of the late 1800s. In the Gilbert and Sullivan operettas, like The Pirates of Penzance, Gilbert wrote the words and Sullivan the music"]]]]},
+  {n:15,label:"Musicals",fams:[
+    ["Musical theater",[["musical theater","a play that tells its story with songs, spoken lines and dance"],["Broadway","the street in New York City known for its big theaters, the home of American musical theater"],
+      ["song lyrics","the words of a song"],["lyricist","the person who writes the words of the songs"],["book (of a musical)","the spoken story and lines of a musical, apart from the songs"],
+      ["show tune","a song from a musical"],["choreography","the planned dance steps of a show"],["reprise","a song, or part of one, that returns later in the show, often with a new meaning"],
+      ["ensemble number","a song in a show for the whole group"]]],
+    ["Who wrote the musicals",[["Jerome Kern","an American composer (1885\u20131945). His Show Boat of 1927, with Ol\u2019 Man River, was one of the first musicals to tell a serious story"],
+      ["Rodgers and Hammerstein","an American team: Richard Rodgers wrote the music and Oscar Hammerstein the words. The Rodgers and Hammerstein musicals include Oklahoma! and The Sound of Music"],
+      ["Leonard Bernstein","an American composer and conductor (1918\u20131990). He wrote the music of West Side Story and taught music to millions on television"],
+      ["Stephen Sondheim","an American composer who wrote his own lyrics (1930\u20132021). He wrote Into the Woods, and the lyrics of West Side Story"],
+      ["Andrew Lloyd Webber","English writer of musicals, born in 1948. The Andrew Lloyd Webber shows include Cats and The Phantom of the Opera"],
+      ["Lin-Manuel Miranda","American writer of musicals, born in 1980. In Hamilton, Lin-Manuel Miranda tells history with hip-hop"]]]]},
+  {n:16,label:"Instruments of the world",fams:[
+    ["Asia",[["sitar","a long-necked string instrument from India. You pluck it, and extra strings underneath hum along"],["tabla","a pair of small hand drums from India"],
+      ["koto","a long string instrument from Japan with 13 strings. It lies flat, and you pluck it with picks worn on the fingers"],["taiko drums","big drums from Japan, played with thick sticks and the whole body"],
+      ["erhu","a string instrument from China with two strings, played with a bow. It stands upright on the knee"],["oud","a pear-shaped string instrument of the Middle East and North Africa. You pluck it, and it has no frets"]]],
+    ["Africa",[["djembe","a goblet-shaped drum from West Africa, played with bare hands"],["kora","a harp from West Africa with 21 strings and a body made from a large gourd"],
+      ["mbira","a thumb piano from Zimbabwe: metal strips on a wooden board that you pluck with your thumbs"]]],
+    ["Europe and Australia",[["bagpipes","a wind instrument of Scotland and other lands. You squeeze air from a bag through the pipes"],["bodhr\u00E1n","a flat frame drum from Ireland, played with a small stick"],
+      ["castanets","a pair of small wooden shells from Spain that you click together in one hand"],["balalaika","a string instrument from Russia with a body shaped like a triangle and three strings"],
+      ["didgeridoo","a long wooden tube played by Aboriginal peoples of Australia. Buzzing lips make its deep drone"]]],
+    ["The Americas",[["steel pan","a drum from Trinidad and Tobago made from an oil barrel. The dents in its top ring out different notes"],["conga drums","tall, narrow drums from Cuba, played with the hands"],
+      ["pan flute","a row of pipes of different lengths that you blow across, played in the Andes mountains of South America"],["banjo","a string instrument with a round body like a drum. It grew from instruments that enslaved Africans brought to America"],
+      ["ukulele","a small instrument with four strings from Hawaii, shaped like a little guitar"]]]]},
+  {n:17,label:"World music styles",fams:[
+    ["Music words from around the world",[["folk music","the music of ordinary people, passed down by ear from the old to the young"],["pentatonic scale","a scale of five notes, used in folk music all over the world. The black keys of the piano make one"],
+      ["drone (music)","one long, low note that keeps sounding under the tune"],["raga","in the music of India, a set of notes and patterns that gives a piece its mood"],
+      ["tala","in the music of India, a repeating cycle of beats, kept on the drums"],["polyrhythm","two or more different rhythms played at the same time, common in West African drumming"]]],
+    ["Styles and groups",[["gamelan","an orchestra from Indonesia, made mostly of bronze gongs and metal bars played with mallets"],["mariachi","a kind of band from Mexico with violins, trumpets and guitars of several sizes"],
+      ["calypso","a song style from Trinidad and Tobago with a lilting beat and witty words"],["reggae","music from Jamaica with a strong accent on the off-beats"],
+      ["samba","lively dance music from Brazil, heard at Carnival"],["bossa nova","a soft, smooth style from Brazil that blends samba with cool jazz"],
+      ["flamenco","music and dance from southern Spain with guitar, singing, hand claps and stamping feet"],["tango","a dramatic dance from Argentina, and the music for it"],
+      ["salsa (music)","lively dance music with roots in Cuba and Puerto Rico that grew up in New York City"]]],
+    ["Musicians to know",[["Ravi Shankar","a sitar player and composer from India (1920\u20132012). He brought the classical music of India to listeners all over the world"],
+      ["B\u00E9la Bart\u00F3k","a composer from Hungary (1881\u20131945). He went from village to village recording folk songs, and used them in his own music"],
+      ["Heitor Villa-Lobos","a composer from Brazil (1887\u20131959). He mixed the folk music of Brazil with the style of Bach"],
+      ["Manuel Ponce","a composer from Mexico (1882\u20131948). He used Mexican folk songs in concert music and wrote the song Estrellita"],
+      ["Miriam Makeba","South African singer (1932\u20132008). People called Miriam Makeba Mama Africa. She sang songs like Pata Pata around the world"]]]]}];
+// The unit's record with the 7th–8th stages on top (musUnitRecord's, untouched, then these). Pure.
+function mus78Record(){ const r=musUnitRecord(), d=r.decks[0]; let o=d.cards.length;
+  MUS78_STAGES.forEach(st=>st.fams.forEach(([fam,cs])=>cs.forEach(c=>{ d.cards.push({name:c[0],def:c[1],family:fam,stage:st.n,order:++o}); })));
+  r.stages=r.stages.concat(MUS78_STAGES.map(st=>({n:st.n,label:st.label,weeklyFrom:0})));
+  r.starterVer=2;   // 2 = the seven 7th–8th grade stages (＋ Add the new stages)
+  r.desc=r.desc.replace("ten stages from Pre-K to 8th","seventeen stages from Pre-K to 8th").replace(" 5th to 8th: more composers"," 5th and 6th: more composers").replace(" Two new cards at a time:"," 7th and 8th: Romantic music, the blues, jazz, opera, musicals, and the instruments and music of the world. Two new cards at a time:");
+  return r; }
+if(typeof STARTER_UNITS!=="undefined") STARTER_UNITS[MUS_UNIT_ID]=mus78Record;
+// MUSIC78_END
 // MUSICPATH_END
 function renderUnits(el){
   if(typeof lgLiteBlocks==="function"&&lgLiteBlocks("units")) return;   // LGLITE: hidden on the LG — draws nothing; the open page stays

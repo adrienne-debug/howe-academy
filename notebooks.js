@@ -3917,6 +3917,143 @@
   function muLbGuide(w) {
     return ["🎵", "Music — from the 🎵 Music Path drill cards (Units ▸ Music Path). " + muKey(w).map(function (k) { return muEsc(k[0]) + ": " + muEsc(k[1]); }).join(" ")];
   }
+  // NB_MUSIC78_START — 🎵 the Music page follows the 7th–8th grade Music cards (Adrienne 2026-12-28, on 7th–8th grade notebooks
+  // done the way 3rd–4th and 5th–6th were: "let's get that rolling"; piece 18 of the 7th–8th readiness check's build list; her
+  // rule 2026-12-18: the notebook comes from a unit that is on and never runs ahead of the drill). The cards are index.html
+  // MUSIC78: stages 11–17 of the Music Path (Romantic music, the blues, jazz, opera, musicals, instruments of the world, world
+  // music styles). The page uses them another way than the drill does:
+  //   · listen and take notes — a person card of stages 11–17 gives the piece to find (M78_COMP joins MUS_COMP, so the page's
+  //     own picker takes turns through them); the older child writes what they hear in place of circling and drawing, and one
+  //     ask fits the kind of music (a story for Romantic music, the repeated line of a blues, who leads in jazz, the voice in
+  //     an opera, the character in a musical);
+  //   · the blues — with the 12-bar blues card, twelve empty bars to fill with I, IV and V; with the AAB blues verse card,
+  //     three lines to write a verse of the child's own. Both are on the cards' backs, so the page asks nothing new;
+  //   · instruments of the world — up to three of the child's world instrument cards: where each is from and how it is
+  //     played, then find the places on a map.
+  // The other new cards (the words of each stage) go to the page's "My music words" box as any word does. A blues or world box
+  // comes when one of its cards is being learned (or was missed), and otherwise takes a turn one week in three; the page still
+  // has three boxes. The answers are on the grown-up's page. A child with no card of stages 11–17 gets the page exactly as
+  // before (m78Week hands back muWeek's own answer). No new page, no hook line: muWeek, muBody and muKey are wrapped here.
+  // The tables are held to index.html's cards by test_music78.js. Writes nothing. More: NOTES_notebook_hub_blocks.md § NB_MUSIC78.
+  // A person card of stages 11–17: name → [short name, one piece to find, the kind of music: r Romantic · b blues · j jazz ·
+  // o opera · m musical · w world].
+  var M78_COMP = { "Hector Berlioz": ["Berlioz", "Symphonie fantastique: A Ball (the second part)", "r"], "Franz Liszt": ["Liszt", "Hungarian Rhapsody No. 2", "r"],
+    "Felix Mendelssohn": ["Felix Mendelssohn", "A Midsummer Night\u2019s Dream: the Overture", "r"], "Fanny Mendelssohn": ["Fanny Mendelssohn", "The Year (Das Jahr): September", "r"],
+    "Robert Schumann": ["Robert Schumann", "Scenes from Childhood: Dreaming (Tr\u00E4umerei)", "r"], "Niccol\u00F2 Paganini": ["Paganini", "Caprice No. 24", "r"],
+    "Bed\u0159ich Smetana": ["Smetana", "The Moldau", "r"], "Modest Mussorgsky": ["Mussorgsky", "Pictures at an Exhibition: The Great Gate of Kiev (Kyiv)", "r"],
+    "Jean Sibelius": ["Sibelius", "Finlandia", "r"], "Gustav Mahler": ["Mahler", "Symphony No. 1: the third part", "r"],
+    "Bessie Smith": ["Bessie Smith", "Nobody Knows You When You\u2019re Down and Out", "b"], "Robert Johnson": ["Robert Johnson", "Cross Road Blues", "b"],
+    "Louis Armstrong": ["Armstrong", "West End Blues", "j"], "Ella Fitzgerald": ["Ella Fitzgerald", "A-Tisket, A-Tasket", "j"], "Billie Holiday": ["Billie Holiday", "God Bless the Child", "j"],
+    "Count Basie": ["Count Basie", "One O\u2019Clock Jump", "j"], "Benny Goodman": ["Benny Goodman", "Sing, Sing, Sing", "j"], "Charlie Parker": ["Charlie Parker", "Ornithology", "j"],
+    "Dizzy Gillespie": ["Dizzy Gillespie", "Salt Peanuts", "j"], "Miles Davis": ["Miles Davis", "So What", "j"], "Thelonious Monk": ["Thelonious Monk", "Blue Monk", "j"],
+    "Mary Lou Williams": ["Mary Lou Williams", "Roll \u2019Em", "j"],
+    "Gioachino Rossini": ["Rossini", "William Tell Overture: the last part", "o"], "Giuseppe Verdi": ["Verdi", "Rigoletto: La donna \u00E8 mobile", "o"], "Richard Wagner": ["Wagner", "Ride of the Valkyries", "o"],
+    "Georges Bizet": ["Bizet", "Carmen: the Toreador Song", "o"], "Giacomo Puccini": ["Puccini", "Turandot: Nessun dorma", "o"],
+    "Gilbert and Sullivan": ["Gilbert and Sullivan", "The Pirates of Penzance: the Major-General\u2019s Song", "o"],
+    "Jerome Kern": ["Kern", "Show Boat: Ol\u2019 Man River", "m"], "Rodgers and Hammerstein": ["Rodgers and Hammerstein", "The Sound of Music: Do-Re-Mi", "m"],
+    "Leonard Bernstein": ["Bernstein", "West Side Story: America", "m"], "Stephen Sondheim": ["Sondheim", "Into the Woods: the opening song", "m"],
+    "Andrew Lloyd Webber": ["Lloyd Webber", "Cats: Memory", "m"], "Lin-Manuel Miranda": ["Miranda", "Hamilton: You\u2019ll Be Back", "m"],
+    "Ravi Shankar": ["Ravi Shankar", "any raga he plays on the sitar", "w"], "B\u00E9la Bart\u00F3k": ["Bart\u00F3k", "Romanian Folk Dances", "w"], "Heitor Villa-Lobos": ["Villa-Lobos", "The Little Train of the Caipira", "w"],
+    "Manuel Ponce": ["Ponce", "Estrellita", "w"], "Miriam Makeba": ["Miriam Makeba", "Pata Pata", "w"] };
+  // A world instrument card: name → [where it is from, how it is played: hit · pluck · bow · blow].
+  var M78_WORLD = { sitar: ["India", "pluck"], tabla: ["India", "hit"], koto: ["Japan", "pluck"], "taiko drums": ["Japan", "hit"], erhu: ["China", "bow"], oud: ["the Middle East and North Africa", "pluck"],
+    djembe: ["West Africa", "hit"], kora: ["West Africa", "pluck"], mbira: ["Zimbabwe", "pluck"], bagpipes: ["Scotland", "blow"], "bodhr\u00E1n": ["Ireland", "hit"], castanets: ["Spain", "hit"],
+    balalaika: ["Russia", "pluck"], didgeridoo: ["Australia", "blow"], "steel pan": ["Trinidad and Tobago", "hit"], "conga drums": ["Cuba", "hit"], "pan flute": ["the Andes of South America", "blow"],
+    banjo: ["America, from African roots", "pluck"], ukulele: ["Hawaii", "pluck"] };
+  var M78_HOW = { hit: "hit or click", pluck: "pluck or strum", bow: "bow", blow: "blow" };
+  var M78_BARS = "12-bar blues", M78_VERSE = "AAB blues verse", M78_CHORDS = ["I", "I", "I", "I", "IV", "IV", "I", "I", "V", "IV", "I", "I"];
+  // every other card of stages 11–17 (a word): with the three tables above, the whole list of the 7th–8th cards
+  var M78_WORDS = ["program music", "absolute music", "tone poem", "concert overture", "musical nationalism", "theme (music)", "theme and variations", "id\u00E9e fixe", "rubato", "virtuoso",
+    "art song", "nocturne", "\u00E9tude", "sonata", "chamber music", "string quartet", "spiritual (song)", "work song", "call and response", "the blues", "blue note", "tonic", "subdominant", "dominant (music)",
+    "ragtime", "jazz", "improvisation", "swing (jazz)", "big band", "rhythm section", "jazz combo", "scat singing", "riff", "walking bass", "bebop", "cool jazz", "jazz standard",
+    "aria", "recitative", "libretto", "overture", "opera chorus", "act and scene", "leitmotif", "orchestra pit", "surtitles", "comic opera", "operetta", "mezzo-soprano", "contralto", "baritone",
+    "musical theater", "Broadway", "song lyrics", "lyricist", "book (of a musical)", "show tune", "choreography", "reprise", "ensemble number",
+    "folk music", "pentatonic scale", "drone (music)", "raga", "tala", "polyrhythm", "gamelan", "mariachi", "calypso", "reggae", "samba", "bossa nova", "flamenco", "tango", "salsa (music)"];
+  // what the older child listens for, by the kind of music
+  var M78_ASK = { r: "What story or scene could this music be telling?", b: "What is the song about? Which line do you hear twice?", j: "Which instrument or voice leads? Does any of it sound made up on the spot?",
+    o: "What kind of voice sings: high or low, one or many? What might the character feel?", m: "What does this song tell you about the character or the story?", w: "What sounds new to you? What is the beat like?" };
+  Object.keys(M78_COMP).forEach(function (k) { MUS_COMP[k] = [M78_COMP[k][0], M78_COMP[k][1]]; });   // the page's own picker now takes turns through them too
+  function m78Is(p) { return muHas(M78_COMP, p) || muHas(M78_WORLD, p) || p === M78_BARS || p === M78_VERSE || M78_WORDS.indexOf(p) >= 0; }
+  // PURE: muWeek's answer with the 7th–8th parts on it. w0 = what muWeek made of the same cards; no card of stages 11–17 → w0 itself.
+  function m78Week(w0, ctx, wn) {
+    if (!w0) return w0;
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], mine = [], seen = {};
+    items.forEach(function (it) {
+      var p = it ? String(it.prompt || "").trim() : "";
+      if (!p || String(it.subject || "").trim() !== "Music" || it.status === "parked" || seen[p]) return; seen[p] = 1;
+      mine.push({ p: p, learn: it.status === "introduction" });
+    });
+    if (!mine.some(function (c) { return m78Is(c.p); })) return w0;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1;
+    var turn = function (list) { var l = list.filter(function (c) { return c.learn; }), k = list.filter(function (c) { return !c.learn; }), at = k.length ? (n * 3) % k.length : 0; return l.concat(k.slice(at)).concat(k.slice(0, at)); };
+    var learning = function (T) { return mine.some(function (c) { return c.learn && muHas(T, c.p); }); }, isLearn = function (p) { return mine.some(function (c) { return c.p === p && c.learn; }); };
+    var w = Object.assign({}, w0, { m78: true }), flag = {}, all = [];
+    if (w.comp && muHas(M78_COMP, w.comp.name)) w.comp = Object.assign({}, w.comp, { notes: M78_COMP[w.comp.name][2] });
+    // my music words: the blues pattern, the verse and the world instruments have boxes of their own
+    var own = function (p) { return muHas(M78_WORLD, p) || p === M78_BARS || p === M78_VERSE; };
+    var other = turn(mine.filter(function (c) { return !muHas(MUS_INST, c.p) && !muHas(MUS_NOTE, c.p) && !muHas(MUS_STAFF, c.p) && !muHas(MUS_COMP, c.p) && !muHas(MU_DO, c.p) && !own(c.p); }));
+    if (other.length) w.words = other.slice(0, Math.max(other.filter(function (c) { return c.learn; }).length, 3)).slice(0, 4).map(function (c) { return c.p; }); else delete w.words;
+    flag.inst = !!(w.inst && w.inst.learning); flag.rhythm = learning(MUS_NOTE); flag.staff = learning(MUS_STAFF); flag.comp = !!(w.comp && isLearn(w.comp.name)); flag.doIt = !!(w.doIt && isLearn(w.doIt.name)); flag.words = other.length > 0 && other[0].learn;
+    (w0.boxes || []).forEach(function (k) { if (k !== "words" || other.length) all.push(k); });
+    if (other.length && all.indexOf("words") < 0 && (w0.boxes || []).length < 3) all.push("words");
+    var bars = mine.some(function (c) { return c.p === M78_BARS; }), verse = mine.some(function (c) { return c.p === M78_VERSE; });
+    if (bars || verse) { w.blues = { bars: bars, verse: verse }; flag.blues = isLearn(M78_BARS) || isLearn(M78_VERSE); if (flag.blues || n % 3 === 1 || all.length < 3) all.push("blues"); }
+    var world = turn(mine.filter(function (c) { return muHas(M78_WORLD, c.p); }));
+    if (world.length) { w.world = world.slice(0, 3).map(function (c) { return c.p; }); flag.world = world[0].learn; if (flag.world || n % 3 === 2 || all.length < 3) all.push("world"); }
+    var mineK = function (k) { return k === "blues" || k === "world"; };   // in its turn week a learned blues or world box goes ahead of the page's other learned boxes
+    var byTurn = all.filter(function (k) { return flag[k]; }).concat(all.filter(function (k) { return !flag[k] && mineK(k); }), all.filter(function (k) { return !flag[k] && !mineK(k); })), pick = byTurn.slice(0, 3);
+    var room = function (k) { return k === "inst" || k === "comp" || k === "doIt" || k === "blues"; };   // a box with room to draw or write in
+    if (!pick.some(room) && byTurn.some(room)) pick.push(byTurn.filter(room)[0]);
+    w.boxes = ["inst", "rhythm", "staff", "comp", "blues", "world", "doIt", "words"].filter(function (k) { return pick.indexOf(k) >= 0; });
+    return w;
+  }
+  function m78Lines(n) { var h = "", i; for (i = 0; i < n; i++) h += '<div class="m78-line" style="flex:1 1 0;min-height:24px;border-bottom:1.5px solid var(--mu-light);"></div>'; return '    <div style="flex:1 1 auto;display:flex;flex-direction:column;min-height:' + (26 * n) + 'px;">' + h + '</div>\n'; }
+  function m78Q(q) { return '    <div class="m78-q" style="font-size:14.5px;font-weight:800;color:var(--ink);">' + muEsc(q) + '</div>\n'; }
+  // the three boxes of this block, as the page's own boxes are written
+  function m78Boxes(w) {
+    var on = function (k) { return w.boxes.indexOf(k) >= 0; }, h = "";
+    if (on("comp") && w.comp && w.comp.notes) {
+      h += '  <div class="mu-box mu-listen m78-listen" style="flex:1 1 0;min-height:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83C\uDFA7 Listen and take notes</div>\n' +
+        '    <div class="mu-piece" style="font-size:17px;line-height:1.3;font-weight:800;color:var(--ink);background:var(--mu-pale);border-radius:9px;padding:6px 12px;">' + muEsc(w.comp.name) + ' <span style="font-weight:600;">\u00B7 ' + muEsc(w.comp.piece) + '</span></div>\n' +
+        m78Q("Which instruments or voices do you hear?") + m78Lines(1) + m78Q(M78_ASK[w.comp.notes]) + m78Lines(2) + m78Q("What changes as the music goes on?") + m78Lines(1) + '  </div>\n';
+    }
+    if (on("blues") && w.blues) {
+      h += '  <div class="mu-box m78-blues" style="flex:1 1 0;min-height:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83C\uDFB7 The blues</div>\n';
+      if (w.blues.bars) { var cells = "", i;
+        for (i = 0; i < 12; i++) cells += '<div class="m78-bar" style="height:34px;border:2px solid var(--mu-light);border-radius:7px;position:relative;"><span style="position:absolute;left:4px;top:1px;font-size:9px;font-weight:800;color:var(--muted);">' + (i + 1) + '</span></div>';
+        h += m78Q("The 12-bar blues. Write the chord for each bar: I, IV or V.") + '    <div class="m78-bars" style="flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">' + cells + '</div>\n'; }
+      if (w.blues.verse) h += m78Q("Write a blues verse of your own. Line 1 tells a trouble. Line 2 says it again. Line 3 answers it.") + m78Lines(3);
+      else h += muDraw("\u270F\uFE0F Clap a steady beat and count the twelve bars out loud. Then write what the blues sounds like to you.");
+      h += '  </div>\n';
+    }
+    if (on("world") && w.world) {
+      h += '  <div class="mu-box m78-world" style="flex-shrink:0;' + MU_SEC + '">\n    <div style="' + MU_H + '">\uD83C\uDF0D Instruments of the world</div>\n' +
+        w.world.map(function (x) { return '    <div class="m78-inst" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="m78-name" style="flex:0 0 118px;font-size:17px;font-weight:800;color:var(--ink);">' + muEsc(x) + '</span>' +
+          '<span style="font-size:13.5px;font-weight:700;color:var(--ink);">From</span><span style="flex:1 1 90px;min-width:90px;height:22px;border-bottom:1.5px solid var(--mu-light);"></span>' + muPills(["hit or click", "pluck or strum", "bow", "blow"]) + '</div>\n'; }).join("") +
+        '    <div style="font-size:14px;font-weight:700;color:var(--ink);">Write where each one is from and circle how it is played. Then find the places on a map or a globe.</div>\n  </div>\n';
+    }
+    return h;
+  }
+  if (typeof muWeek === "function") { var m78Week0 = muWeek; muWeek = function (ctx, wn) { return m78Week(m78Week0.apply(this, arguments), ctx, wn); }; }
+  if (typeof muBody === "function") { var m78Body0 = muBody; muBody = function (w, vars) {
+    if (!w || !w.m78) return m78Body0.apply(this, arguments);
+    var notes = !!(w.comp && w.comp.notes), base = m78Body0.call(this, notes ? Object.assign({}, w, { boxes: w.boxes.filter(function (k) { return k !== "comp"; }) }) : w, vars), add = m78Boxes(w);
+    if (!add) return base;
+    // the new boxes go in front of "My music words"; the page's spare drawing box is dropped when one of them has room to write in
+    var free = base.indexOf('  <div class="mu-box mu-free"'), words = base.indexOf('  <div class="mu-box mu-words"'), end = base.lastIndexOf('</div>\n'), grow = /m78-listen|m78-blues/.test(add);
+    var at = words >= 0 ? words : free >= 0 ? free : end;
+    return base.slice(0, at) + add + (grow && free >= 0 ? base.slice(at, free) + base.slice(end) : base.slice(at));
+  }; }
+  if (typeof muKey === "function") { var m78Key0 = muKey; muKey = function (w) {
+    var out = m78Key0.apply(this, arguments); if (!w || !w.m78) return out;
+    var on = function (k) { return w.boxes.indexOf(k) >= 0; };
+    if (on("comp") && w.comp && w.comp.notes) out = out.map(function (k) { return /^Listen /.test(k[0]) ? [k[0], k[1] + " Notes can be a few words each."] : k; });
+    if (on("blues") && w.blues) out.push(["The blues", (w.blues.bars ? "Bars 1 to 12: " + M78_CHORDS.slice(0, 4).join(" ") + " | " + M78_CHORDS.slice(4, 8).join(" ") + " | " + M78_CHORDS.slice(8).join(" ") + ". " : "") +
+      (w.blues.verse ? "The verse: any words are right when line 2 says line 1 again and line 3 answers them." : "Any writing is right.")]);
+    if (on("world") && w.world) out.push(["Instruments of the world", w.world.map(function (x) { return x + ": " + M78_WORLD[x][0] + ", " + M78_HOW[M78_WORLD[x][1]]; }).join(". ") + ". To hear one, search for its name with a grown-up."]);
+    return out;
+  }; }
+  // NB_MUSIC78_END
   // NB_MUSIC_END
   // NB_CLOCKPATH_START — 🕐 the Telling time page prints the child's own Clock Path cards (Andrew 2026-12-18, on a clock for the
   // notebooks: "with the clock, yes, I think all of those are a great idea"; his rule the same day: "Everything that he's learning
