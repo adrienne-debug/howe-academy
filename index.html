@@ -13072,7 +13072,7 @@ function bagIfHTML(cur,other,fn){ const L=bagIfs(); return '<div class="bg-lab">
   (other?'<div style="display:flex;margin:0 0 10px"><input class="bg-in" id="bg-other" maxlength="40" placeholder="it’s a long day" value="'+esc(cur||"")+'"></div>':''); }
 function bagListHTML(id){ const b=evBags()[id], L=evBagItems(b.items), w=evBagWords(b), mates=bagMates(id), B=evBags();
   let h='<div class="dlg-title">'+(b.night?'🌙':'🎒')+' '+esc(b.name||"Bag")+'</div><div class="dlg-detail" style="margin-bottom:8px">'+esc(bagWhoTxt(b))+' · '+(w.length?(b.night?'the night before “':'before “')+esc(w.join("”, “"))+'”':'no event picked yet')+'</div>'+
-    '<div style="display:flex;gap:6px"><input class="bg-in" id="bg-new" maxlength="60" placeholder="Add something…" value="'+esc(_bg.t||"")+'" onkeydown="if(event.key===\'Enter\')bagAdd()"><button class="dlg-ok" style="flex:none;width:auto;padding:10px 18px" onclick="bagAdd()">Add</button></div>'+
+    '<div style="display:flex;gap:6px"><input class="bg-in" id="bg-new" maxlength="60" placeholder="Add something…" value="'+esc(_bg.t||"")+'" onkeydown="if(event.key===\'Enter\')bagAdd()"><button class="dlg-ok" style="flex:none;width:auto;padding:10px 18px;border:none;border-radius:9px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer" onclick="bagAdd()">Add</button></div>'+
     bagIfHTML(_bg.c,_bg.o,"bagIf")+
     (mates.length?'<div class="bg-lab">Put it in these, too</div><div class="bg-chips">'+mates.map(x=>'<button class="bg-chip'+((_bg.also||{})[x]?' on':'')+'" onclick="bagAlso(\''+x+'\')">'+esc(B[x].name||"Bag")+'</button>').join("")+'</div>':'');
   if(_bg.msg) h+='<div class="bg-undo" style="background:#fff7ed;border-color:#fed7aa"><span>'+esc(_bg.msg)+'</span></div>';
@@ -13082,7 +13082,7 @@ function bagListHTML(id){ const b=evBags()[id], L=evBagItems(b.items), w=evBagWo
       bagIfHTML(_bg.rc,_bg.ro,"bagRowIf")+'<div class="dlg-actions"><button class="dlg-ok" onclick="bagEditSave()">Save</button><button class="dlg-cancel" onclick="bagRow(-1)">Cancel</button></div></div>';
     return '<div class="bg-row"><button class="bg-t" onclick="bagRow('+i+')">'+esc(x.t)+(x.c?'<small>only if '+esc(x.c)+'</small>':'')+'</button><button class="bg-x" aria-label="Take out '+esc(x.t)+'" onclick="bagTake('+i+')">✕</button></div>'; }).join("")||'<div class="dlg-detail" style="margin-top:8px">Nothing in it yet.</div>';
   return h+'<div class="dlg-actions" style="margin-top:14px"><button class="dlg-ok" onclick="evBagClose()">Done</button><button class="dlg-cancel" onclick="bagMore()">Name, whose, when</button></div>'+
-    '<button class="dlg-cancel" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:10px;cursor:pointer" onclick="evBagEdit(null)">All bags</button>'; }
+    '<button class="dlg-cancel" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer" onclick="evBagEdit(null)">All bags</button>'; }
 // ── the taps ──
 function bagOpenOne(id){ if(!bagCan()||!_evGoId(id)||!evBags()[id]) return; bagReset(); _evBagEd={id:id,v:"list"}; evBagDraw(); }
 function bagMore(){ if(_evBagEd&&_evBagEd.id){ _evBagEd={id:_evBagEd.id}; evBagDraw(); const bx=document.querySelector("#evbag-sheet .dlg-box"); if(bx) bx.scrollTop=0; } }
