@@ -123,7 +123,7 @@ const SIT_FEED=/\b(feed|food|supper|breakfast|dinner|meal|greens|hay|crickets?)\
 function sitInfo(a){ const x=anList()[a]; return (x&&x.info)||{}; }
 function sitNames(r){ return r.tags.map(function(a){ return anList()[a].name; }).filter(function(n){ return String(r.j.label).toLowerCase().indexOf(n.toLowerCase())<0; }); }   // the animals its words do not already name
 function sitRowHTML(r){ const names=sitNames(r);
-  let sub=names.length?names.join(" and "):""; if(r.j.note) sub+=(sub?" · ":"")+r.j.note;
+  let sub=names.length?names.join(" and "):""; [r.j.note,r.j.how].forEach(function(x){ if(x) sub+=(sub?" · ":"")+x; });   // PETCARE: how to do it
   const food=SIT_FEED.test(r.j.label)?r.tags.map(function(a){ const f=sitInfo(a).food; return f&&(!/cricket/i.test(r.j.label)||/cricket/i.test(f))?(r.tags.length>1?anList()[a].name+": ":"")+f:""; }).filter(Boolean).join("\n"):"";
   return '<button class="sit-row'+(r.done?' ok':'')+'" aria-pressed="'+!!r.done+'" onclick="sitTick(\''+r.id+'\')"><span class="sit-box">'+(r.done?'✓':'')+'</span><span style="flex:1;min-width:0">'+esc((r.j.emoji?r.j.emoji+" ":"")+r.j.label)
     +(r.from&&!r.done?'<small class="sit-from">Still to do from '+r.from+'</small>':'')+(sub?'<small>'+esc(sub)+'</small>':'')+(food&&!r.done?'<small>\u{1F963} '+esc(food)+'</small>':'')+(r.done&&r.done.ts?'<small>Done at '+esc(sitTime(r.done.ts))+'</small>':'')+'</span></button>'; }
