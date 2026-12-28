@@ -22,7 +22,7 @@ console.log("(a) the marks");
 const S = "  // LIB56MATH_START", E = "  // LIB56MATH_END\n", A = src.indexOf(S), B = src.indexOf(E);
 ok(A > 0 && B > A && once(src, "// LIB56MATH_START") && once(src, "// LIB56MATH_END") && A === src.indexOf("  // LIB56RULE_END\n") + "  // LIB56RULE_END\n".length, "one LIB56MATH block, right under LIB56RULE");
 const BLK = src.slice(A, B + E.length), BC = code(BLK), oldSrc = FX.nb(src);
-ok(oldSrc === src.slice(0, A) + src.slice(B + E.length) && FX.nb(oldSrc) === oldSrc && !/l5m[A-Z]|L5M_|LIB56MATH/.test(oldSrc) && !/LIB56MATH|l5m[A-Z]|L5M_/.test(IX), "the fixture cuts exactly the block; nothing of it is outside the block or in index.html");
+ok(oldSrc === require("./test_fixtures/miss_back_out.js").nb(src.slice(0, A) + src.slice(B + E.length)) && FX.nb(oldSrc) === oldSrc && !/l5m[A-Z]|L5M_|LIB56MATH/.test(oldSrc) && !/LIB56MATH|l5m[A-Z]|L5M_/.test(IX), "the fixture cuts exactly the block; nothing of it is outside the block or in index.html");
 ok(!/LIB56MATH/.test(require("./test_fixtures/lib56_rule_out.js").nb(src)) && !/LIB56MATH/.test(require("./test_fixtures/lib34_math_out.js").nb(src)), "the older fixtures take it out first");
 ok(/2026-12-25/.test(BLK) && /please do for 5th 6th/.test(BLK.replace(/\n\s*\/\/\s*/g, " ")) && /2026-12-18/.test(BLK), "the block cites the ask, the rule and their dates");
 ok(!/db\.ref|firebase|localStorage|document\.|getElementById|window\./i.test(BC) && !/https?:\/\//.test(BLK) && !/🔀/.test(BLK), "no DOM, no Firebase, no storage, no window, no outside address, no 🔀");

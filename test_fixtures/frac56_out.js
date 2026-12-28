@@ -20,6 +20,7 @@ function out(s) {
   const t = cut(s, "// FRAC56_START", "// FRAC56_END\n", "frac56_out"); return t == null ? s : t;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   const t = cut(s, "  // NB_FRAC56_START", "  // NB_FRAC56_END\n", "frac56_out.nb"); if (t == null) return s;
   const lines = t.split("\n"), keep = lines.filter(l => !(/\bf56w\b/.test(l) && /\/\/ NB_FRAC56: /.test(l)));
   if (lines.length - keep.length !== 2) throw new Error("frac56_out.nb: expected 2 lines in Lincoln's notebook, found " + (lines.length - keep.length));
