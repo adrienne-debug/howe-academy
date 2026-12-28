@@ -22,6 +22,7 @@ const LINES = [
  ]
 ];
 function nb(s) {
+  s = require("./look_back_out.js").nb(s);   // LOOKBACK reads MISSBACK's names, so it comes out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);
