@@ -140,7 +140,7 @@ const FOOD=[[/^chickens?$/,c=>c.main==="chicken"],[/^(beef|red meat|hamburger|gr
   [/^(meatless|vegetarian|veggie|no meat|meat ?free)$/,c=>["beans","eggs","pasta","cheese","potato","veggies"].indexOf(c.main)>=0&&!/\b(beef|chicken|pork|bacon|ham|sausage|turkey|fish|tuna|shrimp|pepperoni)\b/.test(c.txt)],[/^(meat|meats)$/,c=>["beef","chicken","pork","turkey"].indexOf(c.main)>=0],[/^(breakfast|breakfast for dinner|brinner)$/,c=>c.main==="eggs"||/breakfast|pancake|waffle/.test(c.txt)],
   [/^(slow ?cooker|crock ?pot)( meals?| dinners?)?$/,c=>c.out],[/^(quick|fast|easy)( ones?| meals?| dinners?)?$/,c=>c.quick]];
 function foodTest(w){ w=String(w||"").toLowerCase().replace(/^(the|any|so much|as much|much|many|of|a|an|some|more|less)\s+/g,"").replace(/\s+(meals?|dinners?|dishes|nights?|stuff|recipes?|in it|again|please)$/,"").replace(/[^a-z' -]/g,"").trim(); if(!w||w.length<3||/^(it|them|that|this|those|these|one|ones|time|things?|variety|same|different)$/.test(w)) return null;
-  const f=FOOD.find(x=>x[0].test(w)); if(f) return {w:w,t:f[1]}; const re=kitAvoidOwnRe(w); if(!re) return null; const o=KIT_AV_OWN.find(q=>q[0].test(w)); return {w:w,t:c=>re.test(c.txt)||!!(o&&o[1].test(c.txt))}; }
+  const f=FOOD.find(x=>x[0].test(w)); if(f) return {w:w,t:f[1]}; const re=kitAvoidOwnRe(w); if(!re) return null; const o=/\s/.test(w)?null:KIT_AV_OWN.find(q=>q[0].test(w)); return {w:w,t:c=>re.test(c.txt)||!!(o&&o[1].test(c.txt))}; }
 
 // ── the app's own planner ──
 // cons = what the plan has to keep to beyond her answers: {no:[words], less:[words], more:[words], day:{<0-6>:{kind,theme}}, quickAll}

@@ -94,6 +94,8 @@ console.log("5. swaps, labels, never again");
   w.c.mplDo("unsave"); ok("Undo puts the labels back as they were", JSON.stringify(Object.fromEntries(Object.entries(L()).filter(x => Object.keys(x[1]).length))) === JSON.stringify(K), L()); }
 { const w = await plan({ meals: clone(OWN) }, { weeks: 2 }), T = w.T, i = T.S.P.nights.findIndex(n => n.st === "meal"), nm = names(T)[0]; w.c.mplDo("row", i); w.c.mplDo("neverOn"); ok("Never suggest this: gone from the plan and kept for next time", !names(T).includes(nm) && Object.values(w.c.kitSettings.planNo).includes(nm)); T.S.old = null; T.S = null; w.c.mplOpen(); await T.make(); ok("…not in the next plan either", !names(T).includes(nm)); }
 
+{ const w = await plan({ meals: clone(OWN) }, { weeks: 2 }), f = w.T.foodTest("beef wellington bites"), g = w.T.foodTest("beef"); ok("no to one dish is not no to its meat", !f.t({ txt: "beef stew\n2 lb beef", main: "beef" }) && g.t({ txt: "beef stew", main: "beef" })); }
+
 console.log("6. single dates, the calendar, and meals nobody needs");
 { const EV = { "2027-01-07": [{ title: "Soccer", time: "5:30 PM", who: "sam" }], "2027-01-09": [{ title: "Dentist", time: "9:00 AM" }], "2027-01-12": [{ title: "Poker", time: "6:00 PM", who: "dad" }], "2027-01-20": [{ title: "Church supper", time: "6:00 PM" }] };
   const w = world({ meals: clone(OWN), settings: { avoidNone: true }, events: EV, coops: { "2027-01-14": [{ name: "Co-op", mode: "fullDay" }] } }), T = w.T, c = w.c, fam = d => { const n = T.S.P.nights.find(x => x.iso === d), m = T.pool(T.S.P)[n.id]; return { n, m, easy: !!m && (m.quick || m.out) }; };
