@@ -33,4 +33,4 @@ function first() {
   fs.readFileSync = function (f, o) { const b = typeof f === "string" && path.dirname(path.resolve(f)) === ROOT ? path.basename(f) : ""; if (!OUT[b]) return read.apply(fs, arguments);
     const s = kept[b] = kept[b] || OUT[b](read.call(fs, f, "utf8")), enc = typeof o === "string" ? o : o && o.encoding; return enc ? s : Buffer.from(s, "utf8"); };
 }
-module.exports = { outIndex, outHouse, outHealth, noRm, first };
+module.exports = { out: outIndex, outIndex, outHouse, outHealth, noRm, first, controlChain: "2026-12-29v" };   // newest: its hooks sit on lines older changes made
