@@ -1,12 +1,12 @@
 /*
- * test_fixtures/mom_away_out.js — MOMAWAY (Mom's hours away: the children keep working, 2026-12-28) taken out of this tree, for a test that rebuilds
+ * test_fixtures/mom_away_out.js — MOMAWAY (times someone is busy every week, 2026-12-28) taken out of this tree, for a test that rebuilds
  * "the app before" from the tree itself: the one block, and the lines outside it. A tree without MOMAWAY_START is returned as it is;
  * a change not found exactly once throws.   require("./test_fixtures/mom_away_out.js").out(indexSrc)
  */
 "use strict";
 const A = "// MOMAWAY_START", B = "// MOMAWAY_END\n";
 const LINES = [
-  ["{ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo===\"function\"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who===\"family\"|", "{ const e=all[id]; if(e&&e.hold===true&&e.date===iso&&(!e.who||e.who===\"family\"|"],
+  ["{ const e=all[id]; if(e&&e.hold===true&&!(typeof maKidsGo===\"function\"&&maKidsGo(e))&&e.date===iso&&(!e.who||e.who===\"family\"||e.who===kid||e.who===\"mom\"||e.who===\"dad\")){ const w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof momAwayKid===\"function\") momAwayKid(kid,iso).forEach(w=>out.push(w)); return out; }   // 👩 MOMAWAY: a child's own weekly time\n", "{ const e=all[id]; if(e&&e.hold===true&&e.date===iso&&(!e.who||e.who===\"family\"||e.who===kid||e.who===\"mom\"||e.who===\"dad\")){ const w=evHeld(e); if(w) out.push(w); } } return out; }\n"],
   [" an end like 2:30 PM and 4:00 PM.</div>'+((typeof maFormRow===\"function\")?maFormRow(ex):\"\"); }   // 👩 MOMAWAY\n", " an end like 2:30 PM and 4:00 PM.</div>'; }\n"],
   ["(was&&was.hold===true) entry.hold=true; if(typeof maEntry===\"function\") maEntry(entry,was); return true; }   // 👩 MOMAWAY\n", "(was&&was.hold===true) entry.hold=true; return true; }\n"],
   ["  if(n!=null) entry.mins=n; if(hEl.checked) entry.hold=true; if(typeof maEntry===\"function\") maEntry(entry,was); return true; }\n", "  if(n!=null) entry.mins=n; if(hEl.checked) entry.hold=true; return true; }\n"],

@@ -6,7 +6,7 @@
 "use strict";
 const A = "// SITLATE_START", B = "// SITLATE_END\n";
 const LINES = [
-  ["nst w=evHeld(e); if(w) out.push(w); } } if(iso&&typeof sitLateOn===\"function\"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } return out; }   // 🧑 SITLATE\n", "nst w=evHeld(e); if(w) out.push(w); } } return out; }\n"],
+  ["ayKid(kid,iso).forEach(w=>out.push(w)); if(iso&&typeof sitLateOn===\"function\"){ const _s=sitLateOn(iso); if(_s&&_s.kids.indexOf(kid)>=0) out.push(_s.w); } return out; }   // 🧑 SITLATE\n", "ayKid(kid,iso).forEach(w=>out.push(w)); return out; }   // 👩 MOMAWAY: a child's own weekly time\n"],
   ["  if(typeof sitLateOn===\"function\"){ const _s=sitLateOn(iso); if(_s) out.push({s:_s.w[0],e:_s.w[1],label:\"Sitter\"}); }   // 🧑 SITLATE\n", ""],
   ["        const sitRet=isSit?sitBack(dn,toMin(_rmag[\"mom_return_\"+dn]||_rmag.mom_return||\"2:00 PM\")):0;   // 🧑 SITLATE\n", "        const sitRet=isSit?toMin(_rmag[\"mom_return_\"+dn]||_rmag.mom_return||\"2:00 PM\"):0;\n"],
   ["    const useSitter=!!(mag.days&&mag.days.indexOf(dn)>=0&&sitBack(dn,1));   // 🧑 SITLATE\n", "    const useSitter=!!(mag.days&&mag.days.indexOf(dn)>=0);\n"],
