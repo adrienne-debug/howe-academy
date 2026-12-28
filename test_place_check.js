@@ -101,7 +101,7 @@ console.log("\n── 2. the table ──");
       if (seen[r.key]) keys.push([l.key, r.key]); seen[r.key] = 1;
       if (r.items.length < 4 || r.items.length > 5 || r.need !== r.items.length - 1) sizes.push([l.key, r.key]);
       r.to.forEach((t) => {
-        if (t[0][0] === "~") { const mx = { "~writing": 12, "~cursive": 13 }[t[0]]; if (!mx || t[1] < 1 || t[1] > mx) bad.push([l.key, r.key, t]); if (last[t[0]] != null && t[1] <= last[t[0]]) order.push([l.key, r.key, t]); last[t[0]] = t[1]; return; }
+        if (t[0][0] === "~") { const mx = { "~writing": 16, "~cursive": 13 }[t[0]]; if (!mx || t[1] < 1 || t[1] > mx) bad.push([l.key, r.key, t]); if (last[t[0]] != null && t[1] <= last[t[0]]) order.push([l.key, r.key, t]); last[t[0]] = t[1]; return; }
         const id = P.plcUnitId(t[0]), u = id && W.STARTER_UNITS[id]();
         if (!u || !u.stages || !(W._ustCards(u, t[1]).length > 0)) bad.push([l.key, r.key, t]);
         if (lineOf[t[0]] && lineOf[t[0]] !== c.key + "/" + l.key) twice.push(t[0]); lineOf[t[0]] = c.key + "/" + l.key;

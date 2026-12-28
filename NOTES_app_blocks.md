@@ -4047,6 +4047,26 @@ Six steps; the lower ones are the catch-up for younger children.
 - The pages keep the tablet tag name `✏️ Writing path` (day "week"), so pages a day treats them as before.
 - Tests: `test_writing_path_56.js` (the new steps), `test_writing_path.js` (the first seven, counts moved to 12).
 
+## WRITEPATH · steps 13–16
+
+✏️ The Writing path's 7th–8th grade steps (Adrienne 2026-12-28, the 7th–8th build, piece 9). The path had 12 steps; it has 16.
+
+- All of it is inside the two `WRITEPATH` blocks, plus one rung in `PLACECHECK`. No new block, no new saved field. Steps 1–12
+  are unchanged, 13–16 follow, so a saved step means what it always did.
+- 13 Notes from sources, in my own words (the catch-up, guide "6th–7th grade": two sources, notes kept apart by source, how to
+  reword, how to list a source), 14 Quoting without copying, 15 An argument with a counterclaim, 16 A research paper.
+- Same two page builders. New cards under the plan come from `wrHelpCard`: `data-wr-own` (own words, step 13), `data-wr-src`
+  (how to list a source, steps 13 and 16), `data-wr-quote` (three ways to use a source, step 14), `data-wr-counter` (a fair
+  counterclaim, step 15). They hold rules and blank patterns, never a sentence to copy.
+- A planner row may carry a fourth value, `true`: it is left off on double lines (wide, regular), where a row takes twice the
+  room. Only steps 15 and 16 use it. The writing page has 24 lines, not 25, on single lines for steps past 12.
+- Step 12's parent page no longer says it is the last step; step 16's does.
+- Set up school (`WRITEPATH_GRADE_STEP`): 7th → 13, 8th and up → 14. Younger grades start where they did.
+- Placement: the writing-sample line gained rung `wr13` (8th grade) pointing at step 13; `ends` and `PLC_PATHS.writing.max` are 16.
+- Tests: `test_writing_path_78.js` (new), counts moved to 16 in `test_writing_path.js`, `test_writing_path_56.js`,
+  `test_svy_write.js`, `test_place_check.js`.
+- Not done here: the 🌱 one-tap start and the weekly feed do not switch the path on. A different look for older kids.
+
 ## MEMPATH
 
 🎤 The Memory Path (Andrew 2026-12-24): things to know by heart + memory skills. A notebook path like the About Me path, not a

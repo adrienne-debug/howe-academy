@@ -26141,6 +26141,18 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   //  11 📚 A report from sources — a question, two sources, notes by part, a source list;
   //  12 💭 A story with dialogue — who wants what, and the rules for talking marks.
   // Each is two pages, Plan it and Write it, built by the same two page builders as steps 3–6 (test_writing_path_56.js).
+  // Steps 13–16, the 7th–8th grade steps (Adrienne 2026-12-28: 7th–8th grade notebooks done the way 3rd–4th and 5th–6th were,
+  // with anything missing lower down built too, "let's get that rolling"; the readiness report's piece 9, "Writing: catch-up
+  // notes, own words, listing sources, then argument with a counterclaim, research writing, quoting without copying"). They
+  // follow step 12, so a saved step keeps its meaning. The catch-up comes first because the three after it lean on it:
+  //  13 🗂️ Notes from sources, in my own words — the catch-up: two sources, notes kept apart by source, how to put a fact in
+  //     your own words, how to list a source (author, title, where, date);
+  //  14 🔖 Quoting without copying — quote, paraphrase or summarize; exact words in quotation marks, and who said them;
+  //  15 🆚 An argument with a counterclaim — a claim, evidence and how it proves the reason, the other side at its strongest,
+  //     what is true in it, an answer with evidence;
+  //  16 🔬 A research paper — a narrowed question, three sources checked for trust, a thesis, sections, a source list.
+  // Same two pages, same builders; the cards under the plan (own words, the source list, the three ways to use a source, a
+  // fair counterclaim) show rules and blank patterns, never a sentence to copy (test_writing_path_78.js).
   var WR_STEPS = [
     { key: "one", emoji: "✏️", label: "One good sentence", grade: "1st grade" },
     { key: "three", emoji: "📝", label: "Three sentences about one thing", grade: "1st grade" },
@@ -26153,7 +26165,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     { key: "link", emoji: "🔗", label: "Paragraphs that link", grade: "4th–5th grade" },
     { key: "argue", emoji: "⚖️", label: "An opinion piece with evidence", grade: "5th–6th grade" },
     { key: "report", emoji: "📚", label: "A report from sources", grade: "5th–6th grade" },
-    { key: "dialog", emoji: "💭", label: "A story with dialogue", grade: "5th–6th grade" }
+    { key: "dialog", emoji: "💭", label: "A story with dialogue", grade: "5th–6th grade" },
+    { key: "srcnotes", emoji: "🗂️", label: "Notes from sources, in my own words", grade: "6th–7th grade" },
+    { key: "quote", emoji: "🔖", label: "Quoting without copying", grade: "7th–8th grade" },
+    { key: "counter", emoji: "🆚", label: "An argument with a counterclaim", grade: "7th–8th grade" },
+    { key: "research", emoji: "🔬", label: "A research paper", grade: "7th–8th grade" }
   ];
   // topics only — what to write about, never what to say
   var WR_TOPICS = {
@@ -26181,7 +26197,16 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     report: ["How do bees make honey?", "Why do volcanoes erupt?", "How does a seed become a tree?", "Who built the pyramids, and how?", "How do birds find their way south?", "What makes a storm a hurricane?",
       "How did people cross oceans long ago?", "How does the heart work?", "Why does the moon change shape?", "How is paper made?", "What was life like in a castle?", "How do bridges stay up?"],
     dialog: ["Two friends disagree about a plan", "A stranger asks for help", "The phone call that changed the day", "A secret told at the wrong time", "Lost, with one person who knows the way", "A talking animal with a complaint",
-      "The first day in a new place", "A trade that goes wrong", "Someone has to say sorry", "A surprise that almost gets spoiled", "Stuck in an elevator", "The speech before the big game"]
+      "The first day in a new place", "A trade that goes wrong", "Someone has to say sorry", "A surprise that almost gets spoiled", "Stuck in an elevator", "The speech before the big game"],
+    // steps 13–16: a question for two sources, something to read and quote from, a question people disagree on, a subject to narrow
+    srcnotes: ["How do vaccines teach the body?", "Why did the Roman Empire fall?", "How are earthquakes measured?", "What causes the northern lights?", "How does a bill become a law?", "Why do some animals migrate?",
+      "How was the printing press invented?", "What do honeybees do in winter?", "How do submarines dive and rise?", "Why is the Dead Sea so salty?", "How did the Silk Road work?", "What makes a desert a desert?"],
+    quote: ["A speech from history", "A chapter of the book you are reading", "A news article on a current event", "A poem you like", "A page from your science book", "A letter or diary from long ago",
+      "An article about a person you admire", "A page from your history book", "An opinion column", "A founding document of your country", "An interview with an expert", "A review of a book or film"],
+    counter: ["Should school start later in the morning?", "Should the voting age be sixteen?", "Should teens have a part-time job?", "Is year-round school a good idea?", "Should junk food ads for kids be banned?", "Do video games do more good than harm?",
+      "Should every student learn a second language?", "Should cities close downtown streets to cars?", "Is space exploration worth the cost?", "Should phones be allowed during lessons?", "Should wild animals be kept as pets?", "Should community service be required for teens?"],
+    research: ["The causes of the American Revolution", "How coral reefs are changing", "The invention of the airplane", "How the Great Wall of China was built", "The life of an inventor or scientist", "How volcanoes shaped a place",
+      "The history of a sport", "How the internet began", "A disease and how it was beaten", "The Lewis and Clark journey", "How renewable energy works", "An ancient civilization and its ideas"]
   };
   // steps 8–12: what the pick card asks for (the other steps ask for "a topic")
   var WR_PICK = {
@@ -26189,9 +26214,13 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     link: ["💡 Pick a subject for three paragraphs — or use your own idea", "My subject:"],
     argue: ["💡 Pick a question to take a side on — or use your own", "My question:"],
     report: ["❓ Pick a question to find out about — or ask your own", "My question:"],
-    dialog: ["💡 Pick a scene where people talk — or use your own idea", "My scene:"]
+    dialog: ["💡 Pick a scene where people talk — or use your own idea", "My scene:"],
+    srcnotes: ["❓ Pick a question to look up in two sources — or ask your own", "My question:"],
+    quote: ["📖 Pick something to read and quote from — or use your own school reading", "Title and author:"],
+    counter: ["💡 Pick a question people disagree on — or use your own", "My question:"],
+    research: ["🔎 Pick a subject to research, then narrow it to one question — or use your own", "My research question:"]
   };
-  // the planner rows for the two-page steps: [label, hint, lines]
+  // the planner rows for the two-page steps: [label, hint, lines, true = left off on double lines, where a row takes twice the room]
   var WR_PLAN = {
     para: [["Topic sentence", "What is it all about?", 2], ["Detail 1", "", 2], ["Detail 2", "", 2], ["Detail 3", "", 2], ["Closing sentence", "Wrap it up: the big idea again, in new words", 2]],
     opinion: [["My opinion", "What do I think?", 2], ["Reason 1", "because…", 2], ["Reason 2", "also…", 2], ["Reason 3", "another reason…", 2], ["Closing", "My opinion again, in new words", 2]],
@@ -26202,7 +26231,15 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     argue: [["My claim", "what I think, in one sentence", 1], ["Reason 1", "and the evidence for it: a fact, an example, or what a source says", 2], ["Reason 2", "and the evidence for it", 2], ["Reason 3", "and the evidence for it", 2],
       ["The other side says", "and my answer to it", 2], ["Where I found my evidence", "a book, a website, a person", 1]],
     report: [["Source 1", "title and who wrote it", 1], ["Source 2", "", 1], ["Opening", "the question, and why it matters", 1], ["Part 1", "a heading, and notes in my own words", 2], ["Part 2", "", 2], ["Part 3", "", 2], ["Closing", "the answer, in short", 1]],
-    dialog: [["Who is talking?", "two or three characters", 1], ["Where and when?", "", 1], ["What does each one want?", "", 2], ["Beginning", "How does it start?", 1], ["Middle", "the problem, and what they say about it", 2], ["End", "How does it turn out?", 1]]
+    dialog: [["Who is talking?", "two or three characters", 1], ["Where and when?", "", 1], ["What does each one want?", "", 2], ["Beginning", "How does it start?", 1], ["Middle", "the problem, and what they say about it", 2], ["End", "How does it turn out?", 1]],
+    srcnotes: [["Source 1", "author, title, where I found it, date", 1], ["Notes from source 1", "key facts in my own words: close the book, then write", 2], ["Source 2", "author, title, where I found it, date", 1],
+      ["Notes from source 2", "key facts in my own words", 2], ["Where they agree or differ", "", 1], ["My answer, in short", "", 1]],
+    quote: [["Source", "author, title, page", 1], ["The words I will quote", "copied exactly, a sentence or less", 2], ["Why these words?", "what makes them worth quoting", 1],
+      ["The same idea in my own words", "a paraphrase: my words, my sentence", 2], ["My point", "what I want to say about it", 1], ["Another part, in short", "a summary: only the main point", 1]],
+    counter: [["My claim", "what I will argue, in one sentence", 1], ["Reason 1", "the evidence, and how it proves the reason", 2], ["Reason 2", "the evidence, and how it proves the reason", 2],
+      ["The counterclaim", "the strongest point the other side would make, said fairly", 2], ["What is true in it", "", 1, true], ["My answer to it", "and the evidence for my answer", 2], ["Closing", "what follows from all of it", 1, true]],
+    research: [["My research question", "narrow enough to answer in a page or two", 1], ["Source 1", "author, title, where, date", 1], ["Source 2", "", 1], ["Source 3", "", 1], ["Can I trust them?", "who wrote it, when, and why", 1, true],
+      ["My thesis", "my answer, in one sentence", 1], ["Section 1", "a heading, notes in my own words, the source number", 1], ["Section 2", "", 1], ["Section 3", "", 1], ["A quote I will use", "exact words, and who said them", 1, true]]
   };
   var WR_WORDS = {
     para: ["First,", "Also,", "Another", "For example,", "That is why"],
@@ -26212,7 +26249,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     notes: ["The main idea is", "First,", "Also,", "In the end,", "The author explains"],
     argue: ["One reason is", "For instance,", "According to", "In addition,", "Some people say", "However,", "For these reasons,"],
     report: ["For example,", "In fact,", "According to", "Another", "Because of this,", "In conclusion,"],
-    dialog: ["asked", "replied", "whispered", "shouted", "muttered", "Suddenly,", "Meanwhile,"]
+    dialog: ["asked", "replied", "whispered", "shouted", "muttered", "Suddenly,", "Meanwhile,"],
+    srcnotes: ["According to", "The author explains", "Both sources say", "One source adds", "In short,"],
+    quote: ["According to", "writes that", "states,", "points out that", "In other words,", "This shows"],
+    counter: ["Opponents argue that", "It is true that", "However,", "The evidence shows", "This matters because", "Therefore,"],
+    research: ["According to", "Research shows", "For example,", "In contrast,", "As a result,", "In conclusion,"]
   };
   // step 9: linking words by the job they do (the 5th grade list: in contrast, especially, as a result …)
   var WR_LINKS = [["To add", "also, in addition, another"], ["To give an example", "for example, for instance, such as"], ["To show a difference", "however, in contrast, on the other hand"],
@@ -26228,7 +26269,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     link: ["My opening says what the piece is about.", "Each paragraph has one point and starts on a new, indented line.", "A linking word joins each paragraph to the one before.", "My closing wraps it up.", "Capitals, commas and end marks are in place."],
     argue: ["My claim is clear in the first paragraph.", "Each reason has evidence: a fact, an example or a source.", "I say where my evidence comes from.", "I answer what the other side would say.", "My closing comes back to my claim."],
     report: ["My opening tells the question.", "Each part has its own paragraph and keeps to one idea.", "The facts are in my own words.", "I explain a word my reader may not know.", "I list my sources at the end."],
-    dialog: ["Spoken words have quotation marks around them.", "A new paragraph starts each time a new person speaks.", "Commas and end marks sit inside the closing marks.", "The talking moves the story along or shows what a person is like.", "My story has a beginning, a middle and an end."]
+    dialog: ["Spoken words have quotation marks around them.", "A new paragraph starts each time a new person speaks.", "Commas and end marks sit inside the closing marks.", "The talking moves the story along or shows what a person is like.", "My story has a beginning, a middle and an end."],
+    srcnotes: ["Every note is in my own words, not copied.", "Each note says which source it came from.", "My paragraph answers the question from my notes.", "I used both sources.", "My source list gives author, title, where and date for each."],
+    quote: ["Quoted words match the source, in quotation marks.", "I name who wrote or said them.", "My paraphrase is in my own words and shape.", "After the quote, I say why it matters.", "Most of it is my own words; my source is listed."],
+    counter: ["My claim is clear in the first paragraph.", "Each reason has evidence, and I say how it proves it.", "I state the counterclaim fairly, at its strongest.", "I answer the counterclaim with evidence.", "My tone is calm and formal; I name my sources."],
+    research: ["My opening gives the question and my thesis.", "Each section has a heading and keeps to one idea.", "Facts in my own words; exact words in quotation marks.", "Each fact I looked up names its source.", "My source list: ABC order, author, title, where, date."]
   };
   var WR_JOBS = {
     three: ["Pick and plan", "Sentence 1", "Sentences 2 and 3", "Check it", "Read it aloud"],
@@ -26238,7 +26283,11 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     link: ["Pick and plan", "Write paragraph 1", "Write paragraphs 2 and 3", "Check and fix", "Read it aloud"],
     argue: ["Pick a side, find evidence", "Plan it", "Write it", "Check and fix", "Share it"],
     report: ["Pick a question, find sources", "Take notes", "Plan and start writing", "Finish writing", "Check, fix and share"],
-    dialog: ["Plan the story", "Write the beginning", "Write the middle and end", "Check the talking marks", "Read it aloud"]
+    dialog: ["Plan the story", "Write the beginning", "Write the middle and end", "Check the talking marks", "Read it aloud"],
+    srcnotes: ["Pick a question, find two sources", "Notes from source 1", "Notes from source 2", "Write it from my notes", "Source list, check and share"],
+    quote: ["Pick and read", "Choose the words to quote", "Paraphrase and plan", "Write it", "Check each quote against the source"],
+    counter: ["Pick a side, find evidence", "Find the other side's best point", "Plan it", "Write it", "Check, fix and share"],
+    research: ["Narrow the question, find three sources", "Take notes with source numbers", "Thesis and outline", "Write the draft", "Source list, check and share"]
   };
   // the parent page: what the step teaches, what to look for, when to move on
   var WR_GUIDE = {
@@ -26277,10 +26326,22 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       move: "a report from two sources is in the child's own words with its sources listed, two reports in a row" },
     dialog: { teach: "A story where people talk: what each one wants, what they say, and the rules for writing speech.",
       look: ["Quotation marks around the spoken words only.", "A new paragraph for each new speaker.", "The comma or end mark inside the closing marks.", "The talking does a job: it moves the story or shows what a person is like.", "Still a whole story: beginning, middle, end."],
-      move: "This is the last step. Keep it on as long as you like, or go back to any step from 8 on: a summary, an opinion piece, a report and a story can be done again and again with new topics" }
+      move: "the speech is written by the rules and does a job in the story, two stories in a row" },
+    srcnotes: { teach: "The habit every later piece leans on: taking notes from more than one source in your own words, keeping track of which source each note came from, and listing the sources.",
+      look: ["Notes are short and in the child's own words. Test it: can they say the note with the book closed?", "Each note can be traced to its source.", "Changing a word or two in a copied sentence is still copying.", "The source list has author, title, where it is from and the date for each."],
+      move: "the notes are in the child's own words and the source list is complete without a reminder, two weeks in a row" },
+    quote: { teach: "Three honest ways to use what someone else wrote: quote the exact words, paraphrase the idea, or summarize the main point. All three name the source.",
+      look: ["Quoted words match the source exactly and sit inside quotation marks.", "The writer or speaker is named.", "A paraphrase changes the words and the shape of the sentence, not just a word or two.", "The child's own sentence follows each quote and says why it matters.", "Quotes are short: most of the piece is the child's own."],
+      move: "quotes are exact, marked and credited, and paraphrases are truly reworded, two pieces in a row" },
+    counter: { teach: "An argument that takes the other side seriously: a claim, evidence with the reasoning that ties it to the claim, the strongest counterclaim said fairly, and an answer to it.",
+      look: ["The claim is plain and early.", "Each piece of evidence is followed by how it proves the reason.", "The counterclaim is one the other side would really make, in words they would accept.", "Something true in it is granted before it is answered.", "The answer uses evidence, and the tone stays calm and formal."],
+      move: "the counterclaim is stated fairly and answered with evidence, two pieces in a row" },
+    research: { teach: "A short research paper: a narrowed question, three sources checked for trust, a thesis, sections with headings, facts in the writer's own words with a quote where exact words matter, and a source list.",
+      look: ["The question is narrow enough to answer in a page or two.", "Three sources, and a reason to trust each: who wrote it, when, and why.", "A thesis: the answer in one sentence, near the start.", "Each looked-up fact names its source; exact words are in quotation marks.", "A source list in ABC order by the author's last name.", "A paper can take two or three weeks: keep the same question and print a fresh page each week."],
+      move: "This is the last step. Keep it on as long as you like, or go back to any step from 8 on: a summary, an argument, a story and a research paper can be done again and again with new topics" }
   };
   function wrEsc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  // the path's state: ctx.writingPath, else the app's window.haWrPathOf(kid) → { on, step 1–7 } or null
+  // the path's state: ctx.writingPath, else the app's window.haWrPathOf(kid) → { on, step 1–16 } or null
   function wrState(kid, ctx) {
     var st = ctx && ctx.writingPath;
     if (!st) { try { if (typeof window !== "undefined" && typeof window.haWrPathOf === "function") st = window.haWrPathOf(kid); } catch (e) { st = null; } }
@@ -26370,12 +26431,17 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       '<div style="display:flex;align-items:flex-end;gap:10px;margin-top:2px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">' + pk[1] + '</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n';
   }
   // steps 8–12: the card under the plan — helping words, or (step 9) linking words by their job, plus (step 12) the rules for speech
-  function wrHelpCard(key) {
+  function wrHelpCard(key, young) {
     var h = "";
     if (key === "link") h += '<div class="wr-card"><div class="wr-lab">🔗 Linking words — pick the one that does the job</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;font-size:11.5px;line-height:1.5;">' +
       WR_LINKS.map(function (r) { return '<div data-wr-link="1"><b>' + wrEsc(r[0]) + ':</b> ' + wrEsc(r[1]) + '</div>'; }).join("") + '</div></div>\n';
     else h += '<div class="wr-card"><div class="wr-lab">🔗 Words that help</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + WR_WORDS[key].map(function (w) { return '<span style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;">' + wrEsc(w) + '</span>'; }).join("") + '</div></div>\n';
     if (key === "dialog") h += '<div class="wr-card" data-wr-talk="1"><div class="wr-lab">The rules for talking marks</div><div style="font-size:11.5px;line-height:1.5;">• Put quotation marks around the words a person says: <b>“ ”</b><br>• Start a new paragraph each time a new person speaks.<br>• The comma, period or question mark goes <b>inside</b> the closing marks.<br>• Tell who said it: <b>“_____,” said _____.</b> &nbsp;or&nbsp; <b>_____ asked, “_____?”</b></div></div>\n';
+    // steps 13–16: rules and blank patterns only — how to reword, how to use a source, a fair counterclaim, how to list a source
+    if (key === "srcnotes") h += '<div class="wr-card" data-wr-own="1"><div class="wr-lab">How to put it in your own words</div><div style="font-size:11.5px;line-height:1.5;"><b>1</b> Read the part twice. &nbsp;<b>2</b> Close the book or cover the screen. &nbsp;<b>3</b> Say the idea out loud. &nbsp;<b>4</b> Write it from memory, in a few words. &nbsp;<b>5</b> Look back: are the facts right, and are the words mine? Changing a word or two is still copying.</div></div>\n';
+    if (key === "quote") h += '<div class="wr-card" data-wr-quote="1"><div class="wr-lab">Three ways to use a source — all three name the source</div><div style="font-size:11.5px;line-height:1.5;">• <b>Quote:</b> the exact words, inside quotation marks <b>“ ”</b>. Keep it short.<br>• <b>Paraphrase:</b> the same idea in my own words and my own sentence shape. Changing a word or two is still copying.<br>• <b>Summarize:</b> only the main point, much shorter.<br>• Lead in to a quote: <b>According to _____, “_____.”</b> &nbsp;or&nbsp; <b>_____ writes that “_____.”</b> Then add my own sentence on why it matters.</div></div>\n';
+    if (key === "counter") h += '<div class="wr-card" data-wr-counter="1"><div class="wr-lab">A fair counterclaim</div><div style="font-size:11.5px;line-height:1.5;">• Pick the other side’s <b>best</b> point, not its weakest. &nbsp;• Say it in words they would agree with.<br>• Grant what is true in it. &nbsp;• Then answer with <b>evidence</b>, not with my claim said again louder.</div></div>\n';
+    if (key === "srcnotes" || (key === "research" && !young)) h += '<div class="wr-card" data-wr-src="1"><div class="wr-lab">How to list a source</div><div style="font-size:11.5px;line-height:1.5;"><b>Author’s last name, first name. Title. Where it is from</b> (the publisher or the website), <b>date.</b> &nbsp;Pattern: <b>_____, _____. _____. _____, _____.</b> &nbsp;Put the list in ABC order by last name.</div></div>\n';
     return h;
   }
   function wrDraw(o, what) {
@@ -26404,11 +26470,12 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // steps 3–6, page 1: plan it
   function wrPagePlan(o) {
     var st = WR_STEPS[o.step - 1], rows = WR_PLAN[st.key], words = WR_WORDS[st.key], up = o.step > 7;
+    if (wrYoung(o.band)) rows = rows.filter(function (r) { return !r[3]; });
     var body = wrDayStrip(o.days, WR_JOBS[st.key] || WR_JOBS.para) + wrTopicCard(st.key, o, 3) +
       '<div class="wr-card"><div class="wr-lab">🧠 Plan — just a few words on each line, not whole sentences yet</div>' + rows.map(function (r) {
         return '<div data-wr-plan="1" style="display:flex;align-items:flex-start;gap:10px;' + (r === rows[0] ? '' : 'border-top:1px dotted #cbd5e1;margin-top:7px;') + '"><div style="flex-shrink:0;width:170px;padding-top:' + (o.band === "wide" ? 28 : o.band === "big" ? 22 : o.band === "mid" ? 12 : 9) + 'px;"><div style="font-size:12px;font-weight:700;">' + wrEsc(r[0]) + '</div>' + (r[1] ? '<div style="font-size:9.5px;color:#475569;line-height:1.25;">' + wrEsc(r[1]) + '</div>' : '') + '</div><div style="flex:1;">' + wrLines(o.band === "wide" ? Math.max(1, r[2] - 1) : r[2], o.band) + '</div></div>';
       }).join("") + '</div>\n' +
-      (up ? wrHelpCard(st.key) : '<div class="wr-card"><div class="wr-lab">🔗 Words that help</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + words.map(function (w) { return '<span style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;">' + wrEsc(w) + '</span>'; }).join("") + '</div></div>\n') +
+      (up ? wrHelpCard(st.key, wrYoung(o.band)) : '<div class="wr-card"><div class="wr-lab">🔗 Words that help</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + words.map(function (w) { return '<span style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:20px;padding:2px 11px;font-size:12px;font-weight:700;">' + wrEsc(w) + '</span>'; }).join("") + '</div></div>\n') +
       '<div class="wr-card"><div style="font-size:12px;font-weight:700;">🗣️ Before you write, tell your plan out loud to someone. Then turn the page and write it.</div></div>\n' +
       (up ? '<div style="flex:1;min-height:0;"></div>\n' : '<div class="wr-card" style="flex:1;min-height:0;display:flex;flex-direction:column;"><div class="wr-lab">🎨 Sketch it, if a picture helps you plan</div><div style="flex:1;min-height:0;border:1.5px dashed #cbd5e1;border-radius:8px;"></div></div>\n');
     return wrSheet(o, st.label + " (plan)", st.emoji + " " + wrEsc(st.label), body, "Plan it");
@@ -26416,6 +26483,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
   // steps 3–7, page 2: write it (or the final copy)
   function wrPageWrite(o) {
     var st = WR_STEPS[o.step - 1], fix = st.key === "fix", n = o.band === "small" ? 25 : o.band === "mid" ? 23 : o.band === "wide" ? 11 : 15;
+    if (o.step > 12 && o.band === "small") n = 24;   // steps 13–16: one line fewer, so the last card stays clear of the page footer in every notebook
     var body = '<div class="wr-card"><div style="display:flex;align-items:flex-end;gap:10px;"><div style="flex-shrink:0;font-size:12px;font-weight:700;padding-bottom:3px;">Title:</div><div style="flex:1;">' + wrLines(1, o.band) + '</div></div></div>\n' +
       '<div class="wr-card"><div class="wr-lab">✏️ ' + (fix ? 'My final copy — my best writing, with every change in it' : 'Write it — follow your plan, one part at a time') + '</div><div data-wr-lines="' + n + '">' + wrLines(n, o.band) + '</div></div>\n' +
       '<div class="wr-card"><div class="wr-lab">✅ Check it' + (fix ? '' : ' — then fix what you find') + '</div>' + wrChecks(WR_CHECK[st.key], fix ? 3 : 2) + '</div>\n' +
