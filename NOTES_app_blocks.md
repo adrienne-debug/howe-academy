@@ -2935,6 +2935,42 @@ it cuts both blocks by their marks, so an edit inside a block needs no fixture r
   decks of this path: "Fractions", "Decimals"), Lincoln's hook-up row, Ellis's notebook, percents, a real print or tablet
   check.
 
+## LINEFUNC
+
+📈 Lines and Functions Path (Adrienne 2026-12-28, the 7th–8th build list's piece 11: "Lines and functions: NEW unit, 8th grade.
+Slope, straight-line equations, functions, longer equations, two equations at once", page "weekly unit page with graphs").
+index.html `LINEFUNC` (right before `RATIOPATH_START`), notebooks.js `NB_LINEFUNC` (right after `NB_BEFOREALG_END`), test
+`test_lines_functions.js`, fixture `test_fixtures/lines_functions_out.js`.
+
+- **Unit** `lines_functions_path`, 10 stages, 295 cards, none shared with another unit. Lines: 1 Steady change, 2 Slope on a
+  graph, 3 Slope from two points, 4 y = mx + b, 5 Graphing and writing lines. Functions: 6 What a function is, 7 Straight or
+  curved, up or down. Equations: 8 Longer equations, 9 How many solutions, 10 Two equations at once.
+- **Decks** of its own, all flip, two new cards at a time: "Slope and Lines" (1–5), "Functions" (6–7), "Solving Equations"
+  (8–10).
+- **Answers are worked out, not typed**: `lfpCalc(line, env)` reads a line of algebra the way a child does (a number in front
+  of a letter or a parenthesis is times, `−2(x − 3)`, a small ²); `lfpSolve(equation, letter)` gives the one number that makes
+  it true, or says none or every number does; `lfpPair(eq1, eq2)` solves two equations in x and y, or says the lines are
+  parallel or the same. `lfpQ(n, d)` writes a slope in lowest terms (²⁄₃, as the fractions unit writes a fraction), `lfpY(n, d,
+  b)` a line as a child writes it. Only first steps and rules in words are typed; the test works every number out again.
+- **Names**: no `. / # $ [ ]` and no `<`. A graph card names its two dots by letter ("the line through A and B"), so names
+  stay unique; the grid shows only the axis numbers, x, y and the letters.
+- **Pictures** `LFPDRAW` (the same text in both files): `lfpGridSvg(lo, hi, lines, pts, w)` draws each line `[m, b, color]`
+  from edge to edge of the grid (`lfpSeg`; m `"v"` = the up-and-down line x = b) and each lettered dot; `lfpTable` an x/y table.
+- **On the record**: family "numbers", familyOrder 9 (last); flowAfter = the algebra unit in front of it, stage 10, "most"
+  (written as joined words: that unit's test allows its id on its own record only). When that unit gets its 7th grade stages,
+  move this step to its last stage (a `G56_FLOW`-style row in the 7th–8th grade starts block). gradeStart `"8"` → stage 1.
+  No hook-up row (no Howe child is in 8th grade).
+- **Drill**: two lines, right under the Before Algebra ones (the picture line; a clause on the `_learnFlip` line in front of
+  the Place Value clause, and a note at the end of that line).
+- **Placement**: one whole line in the math check (`{key:"lines"…}`, from 8th grade, five rungs → stages 1, 4, 6, 8, 10).
+- **Notebook page** "Lines and functions" (`lfnWeek` → up to three boxes; kinds rate, slope, slope2, mxb, line, func, lin,
+  eq2, nsol, sys; two pages each; the kinds being learned first). Every 📚 library notebook, answers on the parent guide line.
+  Tagged `"week"`, `"Lines and functions"`, so it joins the day menu and pages a day by itself. `lfnRnd` is a well-mixed
+  number picker (the older pages' picker repeated numbers on nearby weeks). MISSBACK has one line for it and the review-decks
+  list has its three decks.
+- **Left for the shared 7th–8th pieces**: a grade starts row and the 🌱 button / weekly feed for 8th grade, a `PT_BAND["7-8"]`
+  row naming "Lines and functions", Today's math decks for the band, the older-kid look for this page.
+
 ## ANIMALSPATH
 
 (New block, 2026-12-18.) Andrew's ask 2026-12-18: "I do like the animal of the day continuing to grow, and I mean that could

@@ -166,7 +166,7 @@ console.log("\n── 4. which lines, and where they start ──");
   ok(start("robin", "reading", "sounds") === "shortAI" && start("sam", "reading", "sounds") === "silentE" && start("robin", "reading", "sight") === "sw3" && start("sam", "reading", "sight") === "sw4", "1st starts at short a and i words, 2nd at silent e; sight words at the grade's own list");
   ok(lines("pat", "math") === "facts,bigger,times,parts" && start("pat", "math", "facts") === "timesFacts" && start("pat", "math", "bigger") === "to1000" && start("pat", "math", "times") === "groups" && start("quinn", "math", "times") === "timesTens", "3rd and 4th grade: all four math lines, each from the grade's own spot");
   ok(start("pat", "spelling", "dictate") === "spEnd" && start("quinn", "spelling", "dictate") === "spY" && start("big", "spelling", "dictate") === "spDouble2", "spelling starts on the Spelling Path's rungs from 3rd grade");
-  ok(P.plcGi("nobody") === -1 && lines("nobody", "math") === "facts,bigger,times,parts,ratio,algebra" && start("nobody", "reading", "sounds") === "bigL", "a child with no grade set is asked every line from its first rung");
+  ok(P.plcGi("nobody") === -1 && lines("nobody", "math") === "facts,bigger,times,parts,ratio,algebra,lines" && start("nobody", "reading", "sounds") === "bigL", "a child with no grade set is asked every line from its first rung");
   // the grade's starting rung leads to the stage the start button uses for that grade
   const m = byId(W.gruPlanAll("robin")), wf = P.plcUnitId("word families"), mf = P.plcUnitId("math fluency");
   ok(m[wf] === 1 && P.plcRung(P.plcCheck("reading").lines[0].rungs.find((r) => r[0] === "shortAI")).to[0][1] === m[wf], "1st grade's first reading rung is the stage the 🌱 button starts Word Families at");

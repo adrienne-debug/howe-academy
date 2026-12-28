@@ -6726,6 +6726,248 @@
         : bfnBody(w, [T.GD, T.GL])) + '</div>\n</div>';
   }
   // NB_BEFOREALG_END
+  // NB_LINEFUNC_START — 📈 the weekly "Lines and functions" page, from the child's own Lines and Functions Path cards (Adrienne
+  // 2026-12-28, on the 7th–8th readiness check: the same steps as 3rd–4th and 5th–6th, "let's get that rolling" — the build
+  // list's piece 11, "weekly unit page with graphs"; her rule 2026-12-18: everything in the notebook comes from a unit that is
+  // on and feeds the drill, and the notebook should not run ahead of the drill). The path is index.html LINEFUNC: the "Slope
+  // and Lines", "Functions" and "Solving Equations" flip decks. The page does on paper what the drill cannot: the child counts
+  // a line's rise and run on a grid, finds a slope from two points, fills in a table and graphs the line, writes a line's
+  // equation, tells a function from a table that is not one, solves a longer equation with room for the steps, and graphs two
+  // lines to find where they cross. It prints only the kinds of question the child has a card for (lfnKind reads the kind off
+  // the card), with its own numbers each week, so it never repeats the drill's cards and never runs ahead of them. Up to three
+  // boxes: the kinds being learned first, then the learned kinds in turn. No such card → null and no page: every notebook
+  // prints exactly as before. One page a week in the 📚 library notebooks, whose parent guide lists the answers. None of the
+  // Howe children's own notebooks has it (none of them is in 8th grade). The drawings are index.html LINEFUNC's, kept the same
+  // by test_lines_functions.js. Writes nothing. More: NOTES_app_blocks.md § LINEFUNC.
+  // LFPDRAW_START — the pictures (the same text in index.html LINEFUNC and notebooks.js NB_LINEFUNC; test_lines_functions.js holds the two together)
+  var LFP_INK = "#1e293b";
+  // the two ends of the line y = mx + b inside a grid from lo to hi both ways (m "v": the up-and-down line x = b); null when
+  // the line misses the grid
+  function lfpSeg(m, b, lo, hi) {
+    if (m === "v") return (b < lo || b > hi) ? null : [[b, lo], [b, hi]];
+    var e = 1e-9, ps = [], add = function (x, y) { if (x >= lo - e && x <= hi + e && y >= lo - e && y <= hi + e) ps.push([x, y]); };
+    add(lo, m * lo + b); add(hi, m * hi + b); if (m) { add((lo - b) / m, lo); add((hi - b) / m, hi); }
+    ps.sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });
+    return ps.length < 2 ? null : [ps[0], ps[ps.length - 1]];
+  }
+  // a coordinate grid from lo to hi both ways, about w wide. lines = [[m, b, color]]: the line y = mx + b drawn from edge to
+  // edge. pts = [[x, y, mark, color]]: a dot with its letter beside it. Only the numbers on the two axes are written: never a
+  // slope, an equation or a point's own pair.
+  function lfpGridSvg(lo, hi, lines, pts, w) {
+    var n = hi - lo, c = 28, m = 26, S = n * c + m * 2, s = "", i, v, p, g, X = function (x) { return m + (x - lo) * c; }, Y = function (y) { return m + (hi - y) * c; };
+    var r1 = function (z) { return Math.round(z * 10) / 10; };
+    for (i = 0; i <= n; i++) { v = lo + i;
+      s += '<line x1="' + X(v) + '" y1="' + Y(lo) + '" x2="' + X(v) + '" y2="' + Y(hi) + '" stroke="' + (v === 0 ? LFP_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>' +
+        '<line x1="' + X(lo) + '" y1="' + Y(v) + '" x2="' + X(hi) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? LFP_INK : "#cbd5e1") + '" stroke-width="' + (v === 0 ? 2.6 : 1) + '"/>';
+      if (v !== 0) s += '<text x="' + X(v) + '" y="' + (Y(0) + 15) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>' +
+        '<text x="' + (X(0) - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">' + (v < 0 ? "\u2212" + (-v) : v) + '</text>'; }
+    s += '<text x="' + (X(0) - 6) + '" y="' + (Y(0) + 15) + '" text-anchor="end" font-family="\'DM Sans\',sans-serif" font-size="11" font-weight="700" fill="#475569">0</text>' +
+      '<text x="' + (X(hi) + 13) + '" y="' + (Y(0) + 5) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + LFP_INK + '">x</text>' +
+      '<text x="' + X(0) + '" y="' + (Y(hi) - 9) + '" text-anchor="middle" font-family="\'DM Sans\',sans-serif" font-size="14" font-weight="800" font-style="italic" fill="' + LFP_INK + '">y</text>';
+    for (i = 0; i < (lines || []).length; i++) { p = lines[i]; g = lfpSeg(p[0], p[1], lo, hi);
+      if (g) s += '<line x1="' + r1(X(g[0][0])) + '" y1="' + r1(Y(g[0][1])) + '" x2="' + r1(X(g[1][0])) + '" y2="' + r1(Y(g[1][1])) + '" stroke="' + (p[2] || "#2563eb") + '" stroke-width="2.8" stroke-linecap="round"/>'; }
+    for (i = 0; i < (pts || []).length; i++) { p = pts[i];
+      s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5.5" fill="' + (p[3] || "#ef4444") + '" stroke="' + LFP_INK + '" stroke-width="1.6"/>' +
+        (p[2] ? '<text x="' + (X(p[0]) + 9) + '" y="' + (Y(p[1]) - 8) + '" font-family="\'DM Sans\',sans-serif" font-size="15" font-weight="800" fill="' + LFP_INK + '">' + p[2] + '</text>' : ""); }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" width="' + Math.round(w) + '" height="' + Math.round(w) + '" style="max-width:100%;max-height:100%;height:auto;display:block;flex-shrink:0">' + s + '</svg>';
+  }
+  // a table of two rows, one number under the other: heads = the two row names ("x", "y"); "" for a number = an empty box for
+  // the child to write in. px = the size of its writing.
+  function lfpTable(heads, a, b, px) {
+    var cell = function (v, head) { return '<td style="border:2px solid ' + LFP_INK + ';padding:' + Math.round(px * 0.25) + 'px ' + Math.round(px * 0.55) + 'px;min-width:' + Math.round(px * 1.7) + 'px;height:' + Math.round(px * 1.5) + 'px;text-align:center;font-weight:800;' + (head ? 'background:#dbeafe;font-style:italic;' : 'background:#fff;') + '">' + v + '</td>'; };
+    var row = function (h, vs) { return '<tr>' + cell(h, true) + vs.map(function (v) { return cell(v, false); }).join("") + '</tr>'; };
+    return '<table style="border-collapse:collapse;font-family:\'DM Sans\',sans-serif;font-size:' + px + 'px;color:' + LFP_INK + ';">' + row(heads[0], a) + row(heads[1], b) + '</table>';
+  }
+  // one picture from its spec, in a space about w wide: ["grid", lo, hi, lines, points] · ["table", heads, top row, bottom row]
+  function lfpDraw(p, w) {
+    var k = p && p[0];
+    if (k === "grid") return lfpGridSvg(p[1], p[2], p[3], p[4], Math.min(w, 330));
+    if (k === "table") return lfpTable(p[1], p[2], p[3], Math.max(15, Math.round(w / (p[2].length > 4 ? 17 : 14))));
+    return "";
+  }
+  // LFPDRAW_END
+  // what a drill card practices, read from its deck and its question; "" for any other card. Slope and Lines: rate (steady
+  // change in a table) · slope (rise over run on a graph) · slope2 (from two points or a table) · mxb (the slope and the
+  // y-intercept in y = mx + b) · line (graphing a line and writing its equation). Functions: func (function or not, using a
+  // rule) · lin (linear or not, where it starts and how it changes). Solving Equations: eq2 (longer equations) · nsol (how
+  // many solutions) · sys (two equations at once)
+  var LFN_KINDS = ["rate", "slope", "slope2", "mxb", "line", "func", "lin", "eq2", "nsol", "sys"];
+  var LFN_DECKS = { "Slope and Lines": 1, "Functions": 1, "Solving Equations": 1 };
+  function lfnKind(subject, prompt) {
+    var s = String(subject == null ? "" : subject).trim(), p = String(prompt == null ? "" : prompt);
+    if (s === "Slope and Lines") {
+      if (/^What is the rate of change: /.test(p) || /^Is the change steady: /.test(p)) return "rate";
+      if (/^What is the slope of the line through /.test(p) || /^A line (rises|goes down) /.test(p)) return "slope";
+      if (/^What is the slope through \(/.test(p) || /^What is the slope: x is /.test(p)) return "slope2";
+      if (/^What is the slope of y = /.test(p) || /^Where does y = .+ cross the y-axis\?$/.test(p) || /^y = .+: what is y when x = /.test(p)) return "mxb";
+      if (/^What is the equation of the line through /.test(p) || /^Write the equation/.test(p)) return "line";
+    } else if (s === "Functions") {
+      if (/^Is it a function: /.test(p) || /^f\(x\) = /.test(p)) return "func";
+      if (/^Is it linear: /.test(p) || /^Write the rule: /.test(p) || /^What is the starting value: /.test(p)) return "lin";
+    } else if (s === "Solving Equations") {
+      if (/^Solve .+ and /.test(p) || /where do the two lines cross\?$/.test(p) || /^Is \(.+\) a solution of /.test(p)) return "sys";
+      if (/^Solve /.test(p)) return "eq2";
+      if (/^How many solutions: /.test(p) && !/ and /.test(p)) return "nsol";
+    }
+    return "";
+  }
+  // the week's numbers: the same week always prints the same page
+  function lfnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }   // well mixed, so two weeks next to each other do not share numbers
+  function lfnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(lfnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function lfnInt(seed, lo, hi) { return lo + Math.floor(lfnRnd(seed) * (hi - lo + 1)); }
+  var LFN_M = "\u2212";
+  var LFN_BLANK = function (w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid #1e293b;vertical-align:bottom;"></span>'; };
+  function lfnCell(inner, w) { return '      <div class="lfn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:#1e293b;">' + inner + '</div>'; }
+  function lfnBig(s) { return '<span style="font-size:20px;font-weight:800;white-space:nowrap;">' + s + '</span>'; }
+  function lfnNeg(v) { return (v < 0 ? LFN_M : "") + Math.abs(v); }
+  function lfnPair(x, y) { return "(" + lfnNeg(x) + ", " + lfnNeg(y) + ")"; }
+  // n over d in lowest terms, written small as the drill cards write it (6, 4 → "³⁄₂" · 6, 3 → "2")
+  function lfnQ(n, d) {
+    var SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", SUB = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", a, b, t;
+    if (d < 0) { n = -n; d = -d; } a = Math.abs(n); b = d; while (b) { t = a % b; a = b; b = t; } a = a || 1; n /= a; d /= a; if (d === 1) return lfnNeg(n);
+    return (n < 0 ? LFN_M : "") + String(Math.abs(n)).split("").map(function (c) { return SUP.charAt(c); }).join("") + "\u2044" + String(d).split("").map(function (c) { return SUB.charAt(c); }).join("");
+  }
+  // c times a letter plus k, as a child writes it: (3, 5) → "3x + 5" · (1, −2) → "x − 2" · (−2, 0) → "−2x" · (0, 4) → "4"
+  function lfnLin(c, k, e) { e = e || "x"; if (!c) return lfnNeg(k); return (c === 1 ? "" : c === -1 ? LFN_M : lfnNeg(c)) + e + (k > 0 ? " + " + k : k < 0 ? " " + LFN_M + " " + (-k) : ""); }
+  // one box of the page: kind + which of its pages ("a" or "b") → { kind, v, label, cells (html), ans (the grown-up's line) }
+  function lfnBox(kind, v, seed) {
+    var cells = [], ans = [], label = "", i, a, b, c, d, m, x, y, k, e, t, pool, xs, ys, p1, p2;
+    var from = (kind === "func" || kind === "lin") ? "📈 From my Functions drill — " : (kind === "eq2" || kind === "nsol" || kind === "sys") ? "📈 From my Solving Equations drill — " : "📈 From my Slope and Lines drill — ";
+    var R = function (j, lo, hi) { return lfnInt(seed * 131 + j, lo, hi); };
+    var nz = function (j, lo, hi) { var z = R(j, lo, hi - 1); return z >= 0 ? z + 1 : z; };   // lo to hi, never 0
+    var tab = function (xa, ya) { return lfpTable(["x", "y"], xa.map(lfnNeg), ya.map(function (z) { return z === "" ? "" : lfnNeg(z); }), 16); };
+    var COL = ["#ef4444", "#3b82f6"];
+    // a line with a whole-number or half slope whose two lettered dots are on the grid: [n, d, b, dot 1, dot 2]
+    var gridLine = function (j) { var S = [[1, 1], [2, 1], [-1, 1], [-2, 1], [1, 2], [-1, 2], [3, 1], [-3, 1], [2, 3], [-2, 3]], s = S[R(j, 0, S.length - 1)], n = s[0], dd = s[1], bb = R(j + 3, -2, 2);
+      var k2 = (R(j + 5, 0, 1) && Math.abs(bb + 2 * n) <= 5 && 2 * dd <= 5) ? 2 : 1;   // the second dot: one or two slope steps from the y-intercept, on the grid
+      return [n, dd, bb, [0, bb], [k2 * dd, bb + k2 * n]]; };
+    if (kind === "rate") {
+      label = v === "a" ? "find the rate of change for each table: how much y changes each time x goes up 1." : "is the change steady? Write yes or no. If yes, write the rate of change.";
+      pool = lfnShuf(seed, [0, 1, 2]);
+      for (i = 0; i < 3; i++) { d = v === "a" && i === 2 ? 2 : 1; m = nz(i, -4, 6); a = R(i + 5, 0, 3) * d; b = R(i + 9, 0, 9) + (m < 0 ? -m * d * 3 : 0);
+        xs = [0, 1, 2, 3].map(function (j) { return a + j * d; }); ys = xs.map(function (z, j) { return b + m * d * j; });
+        k = v === "b" && pool[i] === 0; if (k) { c = R(i + 13, 1, 3); ys[2] += c; ys[3] += 2 * c + 1; }
+        cells.push(lfnCell(tab(xs, ys) + '<div>' + (v === "a" ? 'Rate of change: ' + LFN_BLANK(60) : 'Steady? ' + LFN_BLANK(50) + ' Rate: ' + LFN_BLANK(50)) + '</div>', "31%"));
+        ans.push("x " + xs.map(lfnNeg).join(", ") + " and y " + ys.map(lfnNeg).join(", ") + ": " + (v === "a" ? lfnNeg(m) : k ? "no" : "yes, " + lfnNeg(m))); }
+    } else if (kind === "slope") {
+      label = v === "a" ? "find the slope of each line: count the rise and the run from one dot to the other. Slope is rise over run." : "write positive, negative, zero or undefined for the slope of each line.";
+      if (v === "a") { for (i = 0; i < 2; i++) { t = gridLine(i * 7 + 1); p1 = t[3]; p2 = t[4]; if (p2[0] < p1[0]) { c = p1; p1 = p2; p2 = c; }
+          cells.push(lfnCell(lfpGridSvg(-5, 5, [[t[0] / t[1], t[2]]], [[p1[0], p1[1], "AC".charAt(i)], [p2[0], p2[1], "BD".charAt(i), COL[1]]], 190) + '<div>rise ' + LFN_BLANK(40) + ' run ' + LFN_BLANK(40) + ' slope ' + LFN_BLANK(50) + '</div>', "47%"));
+          ans.push("AC".charAt(i) + " to " + "BD".charAt(i) + ": rise " + lfnNeg(p2[1] - p1[1]) + ", run " + (p2[0] - p1[0]) + ", slope " + lfnQ(t[0], t[1])); } }
+      else { pool = lfnShuf(seed, [0, 1, 2, 3]).slice(0, 3);
+        pool.forEach(function (k2, j) { var ln, w;
+          if (k2 === 2) { b = R(j, -4, 4); ln = [0, b]; w = "zero"; } else if (k2 === 3) { b = R(j, -4, 4); ln = ["v", b]; w = "undefined"; }
+          else { m = R(j, 1, 3) * (k2 ? -1 : 1); ln = [m, R(j + 3, -2, 2)]; w = k2 ? "negative" : "positive"; }
+          cells.push(lfnCell(lfpGridSvg(-5, 5, [ln], [], 150) + '<div>' + LFN_BLANK(130) + '</div>', "31%")); ans.push(w); }); }
+    } else if (kind === "slope2") {
+      label = v === "a" ? "find the slope through the two points: the change in y over the change in x." : "find the slope from each table: the change in y over the change in x.";
+      if (v === "a") { for (i = 0; i < 4; i++) { a = R(i + 9, -4, 3); b = R(i + 13, -5, 5); p1 = [a, b];
+          if (i === 3) p2 = [a + 2, b + [-3, -1, 1, 3, 5][R(i, 0, 4)]];   // the last one has a fraction for its slope
+          else { d = R(i, 1, 4); p2 = [a + d, b + nz(i + 5, -3, 3) * d]; }
+          cells.push(lfnCell('<div>' + lfnBig(lfnPair(p1[0], p1[1]) + " and " + lfnPair(p2[0], p2[1])) + '</div><div>slope = ' + LFN_BLANK(50) + '</div>', "47%"));
+          ans.push(lfnPair(p1[0], p1[1]) + " and " + lfnPair(p2[0], p2[1]) + ": " + lfnQ(p2[1] - p1[1], p2[0] - p1[0])); } }
+      else { for (i = 0; i < 3; i++) { d = i + 1; a = R(i + 5, 0, 2); b = R(i + 9, 4, 12);
+          c = i === 1 ? nz(i + 11, -3, 3) : nz(i, -3, 4) * d;   // the middle table's slope can be a fraction (c over 2)
+          xs = [0, 1, 2].map(function (j) { return a + j * d; }); ys = xs.map(function (z, j) { return b + c * j; });
+          cells.push(lfnCell(tab(xs, ys) + '<div>slope = ' + LFN_BLANK(50) + '</div>', "31%")); ans.push("x " + xs.join(", ") + " and y " + ys.map(lfnNeg).join(", ") + ": " + lfnQ(c, d)); } }
+    } else if (kind === "mxb") {
+      if (v === "a") { label = "write the slope and the y-intercept of each line.";
+        for (i = 0; i < 4; i++) { m = nz(i, -5, 6); b = nz(i + 5, -8, 9); if (i === 3) { m = [1, -1][R(i + 7, 0, 1)]; }
+          t = "y = " + lfnLin(m, b);
+          cells.push(lfnCell('<div>' + lfnBig(t) + '</div><div>slope ' + LFN_BLANK(46) + ' y-intercept ' + LFN_BLANK(46) + '</div>', "47%")); ans.push(t + ": slope " + lfnNeg(m) + ", y-intercept " + lfnNeg(b)); } }
+      else { label = "fill in the table from the equation. Then put the five points on the grid and join them with a straight line.";
+        m = [1, -1, 2, -2][R(1, 0, 3)]; b = Math.abs(m) === 2 ? R(2, -1, 1) : R(2, -3, 3); t = "y = " + lfnLin(m, b); xs = [-2, -1, 0, 1, 2]; ys = xs.map(function (z) { return m * z + b; });
+        cells.push(lfnCell('<div>' + lfnBig(t) + '</div>' + tab(xs, ["", "", "", "", ""]), "47%")); cells.push(lfnCell(lfpGridSvg(-5, 5, [], [], 210), "44%"));
+        ans.push(t + ": y is " + ys.map(lfnNeg).join(", ") + " (a straight line through " + lfnPair(0, b) + ")"); }
+    } else if (kind === "line") {
+      label = v === "a" ? "graph each line: put a dot at the y-intercept, use the slope to find more dots, then draw the line." : "write the equation of each line: find where it crosses the y-axis, then its slope.";
+      for (i = 0; i < 2; i++) { t = gridLine(i * 7 + 2); e = "y = " + (t[1] === 1 ? lfnLin(t[0], t[2]) : lfnQ(t[0], t[1]) + "x" + (t[2] > 0 ? " + " + t[2] : t[2] < 0 ? " " + LFN_M + " " + (-t[2]) : ""));
+        if (v === "a") { cells.push(lfnCell('<div>' + lfnBig(e) + '</div>' + lfpGridSvg(-5, 5, [], [], 190), "47%")); ans.push(e + ": through " + lfnPair(0, t[2]) + " and " + lfnPair(t[1], t[2] + t[0])); }
+        else { cells.push(lfnCell(lfpGridSvg(-5, 5, [[t[0] / t[1], t[2]]], [[t[3][0], t[3][1], ""], [t[4][0], t[4][1], "", COL[1]]], 190) + '<div>' + lfnBig("y =") + ' ' + LFN_BLANK(130) + '</div>', "47%")); ans.push(e); } }
+    } else if (kind === "func") {
+      if (v === "a") { label = "is it a function? Write yes or no. A function gives exactly one output (y) for each input (x).";
+        pool = lfnShuf(seed, [0, 1, 0, 1]);
+        for (i = 0; i < 4; i++) { a = R(i, -2, 4); xs = [a, a + 1, a + 2, a + 3]; m = nz(i + 5, -3, 3); b = R(i + 9, 0, 9); ys = xs.map(function (z) { return m * z + b; });
+          if (pool[i]) { c = R(i + 11, 0, 2); xs[c + 1] = xs[c]; } else if (R(i + 13, 0, 1)) ys = ys.map(function () { return b; });
+          cells.push(lfnCell(tab(xs, ys) + '<div>' + LFN_BLANK(70) + '</div>', "47%")); ans.push("(" + "abcd".charAt(i) + ") " + (pool[i] ? "no, x = " + lfnNeg(xs[R(i + 11, 0, 2)]) + " has two outputs" : "yes")); } }
+      else { label = "find each output: put the input in for x.";
+        for (i = 0; i < 2; i++) { m = nz(i, -3, 5); b = R(i + 5, -6, 9); t = lfnLin(m, b); xs = [R(i + 7, 2, 6), -R(i + 9, 1, 4), 0];
+          cells.push(lfnCell('<div>' + lfnBig("f(x) = " + t) + '</div>' + xs.map(function (z) { return '<div>' + lfnBig("f(" + lfnNeg(z) + ") =") + ' ' + LFN_BLANK(60) + '</div>'; }).join(""), "47%"));
+          ans.push("f(x) = " + t + ": " + xs.map(function (z) { return "f(" + lfnNeg(z) + ") = " + lfnNeg(m * z + b); }).join(", ")); } }
+    } else if (kind === "lin") {
+      if (v === "a") { label = "write linear or not linear for each table. If it is linear, write its rate of change.";
+        pool = lfnShuf(seed, [0, 1, 0]);
+        for (i = 0; i < 3; i++) { m = nz(i, -4, 5); b = R(i + 5, 0, 8) + (m < 0 ? -m * 4 : 0); xs = [1, 2, 3, 4]; ys = xs.map(function (z) { return b + m * z; });
+          if (pool[i]) ys = R(i + 7, 0, 1) ? xs.map(function (z) { return z * z + b; }) : xs.map(function (z) { return b + Math.pow(2, z); });
+          cells.push(lfnCell(tab(xs, ys) + '<div>' + LFN_BLANK(120) + '</div>', "31%")); ans.push("y " + ys.map(lfnNeg).join(", ") + ": " + (pool[i] ? "not linear" : "linear, rate " + lfnNeg(m))); } }
+      else { label = "each table is a linear function. Write where it starts (y when x is 0), its rate of change, and its rule.";
+        for (i = 0; i < 2; i++) { m = nz(i, -3, 5); b = R(i + 5, 1, 9) + (m < 0 ? -m * 3 : 0); xs = [0, 1, 2, 3]; ys = xs.map(function (z) { return b + m * z; });
+          cells.push(lfnCell(tab(xs, ys) + '<div>starts at ' + LFN_BLANK(40) + ' rate ' + LFN_BLANK(40) + '</div><div>' + lfnBig("y =") + ' ' + LFN_BLANK(120) + '</div>', "47%"));
+          ans.push("starts at " + b + ", rate " + lfnNeg(m) + ", y = " + lfnLin(m, b)); } }
+    } else if (kind === "eq2" || kind === "nsol") {
+      var mk = function (k2, j, L) { var A, B, C, x0 = nz(j, -5, 8);   // one equation of kind k2 in the letter L → [the equation, its answer]
+        if (k2 === 0) { C = R(j + 3, 1, 5); A = C + R(j + 5, 1, 4); B = R(j + 7, -9, 9); return [lfnLin(A, B, L) + " = " + lfnLin(C, (A - C) * x0 + B, L), L + " = " + lfnNeg(x0)]; }
+        if (k2 === 1) { A = R(j + 3, 2, 6); B = nz(j + 5, -6, 6); return [A + "(" + lfnLin(1, B, L) + ") = " + lfnNeg(A * (x0 + B)), L + " = " + lfnNeg(x0)]; }
+        if (k2 === 2) { A = R(j + 3, 2, 6); C = R(j + 5, 1, 5); B = R(j + 7, 1, 9); return [A + L + " + " + lfnLin(C, B, L) + " = " + lfnNeg((A + C) * x0 + B), L + " = " + lfnNeg(x0)]; }
+        if (k2 === 3) { A = -R(j + 3, 2, 5); B = R(j + 5, 1, 9); return [lfnLin(A, B, L) + " = " + lfnNeg(A * x0 + B), L + " = " + lfnNeg(x0)]; }
+        if (k2 === 4) { A = R(j + 3, 2, 6); B = R(j + 5, 1, 9); C = B + nz(j + 7, -4, 4); return [lfnLin(A, B, L) + " = " + lfnLin(A, C, L), "none"]; }
+        A = R(j + 3, 2, 5); B = nz(j + 5, -5, 5); return [A + "(" + lfnLin(1, B, L) + ") = " + lfnLin(A, A * B, L), "every number"]; };
+      if (kind === "eq2") { label = v === "a" ? "solve each equation. Show your steps: do the same thing to both sides." : "solve each equation. Then check: put your number back in on both sides.";
+        pool = lfnShuf(seed, [0, 1, 2, 3]);
+        for (i = 0; i < (v === "a" ? 4 : 2); i++) { e = ["x", "n", "y", "a"][i]; t = mk(pool[i] === 3 && v === "b" ? 0 : pool[i], i * 11 + 1, e);
+          cells.push(lfnCell('<div>' + lfnBig(t[0]) + '</div><div>' + LFN_BLANK(190) + '</div><div>' + LFN_BLANK(190) + '</div><div>' + lfnBig(e + " =") + ' ' + LFN_BLANK(60) + '</div>' + (v === "a" ? "" : '<div>Check: ' + LFN_BLANK(190) + '</div>'), "47%")); ans.push(t[0] + ": " + t[1]); } }
+      else { label = v === "a" ? "solve each equation. Then write how many solutions it has: one, none, or every number." : "do not solve all the way. Look at both sides and write how many solutions: one, none, or every number.";
+        pool = lfnShuf(seed, v === "a" ? [0, 4, 5] : [0, 4, 5, [4, 5][seed % 2]]);
+        pool.forEach(function (k2, j) { t = mk(k2, j * 11 + 2, "x");
+          cells.push(lfnCell('<div>' + lfnBig(t[0]) + '</div>' + (v === "a" ? '<div>' + LFN_BLANK(180) + '</div><div>' + LFN_BLANK(180) + '</div>' : "") + '<div>How many? ' + LFN_BLANK(110) + '</div>', v === "a" ? "31%" : "47%")); ans.push(t[0] + ": " + (k2 === 0 ? "one, " + t[1] : t[1])); }); }
+    } else {   // sys
+      if (v === "a") { label = "graph both lines on the grid. The point where they cross is the solution of the two equations: write it.";
+        x = R(1, -2, 2); y = R(2, -2, 2); pool = lfnShuf(seed, [1, -1, 2, -2]); a = pool[0]; c = pool[1]; if (Math.abs(y - a * x) > 4 || Math.abs(y - c * x) > 4) { a = 1; c = -1; }
+        t = ["y = " + lfnLin(a, y - a * x), "y = " + lfnLin(c, y - c * x)];
+        cells.push(lfnCell('<div>' + lfnBig(t[0]) + '</div><div>' + lfnBig(t[1]) + '</div><div>They cross at ' + lfnBig("( ") + LFN_BLANK(34) + lfnBig(" , ") + LFN_BLANK(34) + lfnBig(" )") + '</div>', "44%"));
+        cells.push(lfnCell(lfpGridSvg(-5, 5, [], [], 220), "44%")); ans.push(t[0] + " and " + t[1] + ": " + lfnPair(x, y)); }
+      else { label = "solve each pair of equations by substitution: put what y equals into the other equation.";
+        for (i = 0; i < 2; i++) { x = R(i, 1, 6); a = R(i + 5, 2, 4); b = i ? R(i + 7, 1, 5) : 0; y = a * x + b; c = R(i + 9, 1, 3);
+          t = ["y = " + lfnLin(a, b), lfnLin(c, 0) + " + y = " + (c * x + y)];
+          cells.push(lfnCell('<div>' + lfnBig(t[0]) + '</div><div>' + lfnBig(t[1]) + '</div><div>' + LFN_BLANK(190) + '</div><div>' + LFN_BLANK(190) + '</div><div>' + lfnBig("x =") + ' ' + LFN_BLANK(46) + ' ' + lfnBig("y =") + ' ' + LFN_BLANK(46) + '</div>', "47%"));
+          ans.push(t[0] + " and " + t[1] + ": x = " + x + ", y = " + y); } }
+    }
+    return { kind: kind, v: v, label: from + label, cells: cells, ans: ans.join(" · ") };
+  }
+  // this week's boxes — up to three, only from the kinds of card the child has: the kinds being learned first (a kind alone
+  // gets both of its pages), then the learned kinds in turn by week. No card of this path's decks → null, no page.
+  function lfnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked" || !LFN_DECKS[String(it.subject).trim()]) return;
+      var k = lfnKind(it.subject, it.prompt); if (!k) return; if (it.status === "introduction") st[k] = "learn"; else if (!st[k]) st[k] = "known"; });
+    var learn = LFN_KINDS.filter(function (k) { return st[k] === "learn"; }), known = LFN_KINDS.filter(function (k) { return st[k] === "known"; });
+    if (!learn.length && !known.length) return null;
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, r = known.length ? n % known.length : 0;
+    var turn = known.slice(r).concat(known.slice(0, r)), picks = [], seen = {}, lap = known.length ? Math.floor(n / known.length) : 0;
+    var add = function (k, v) { if (picks.length < 3 && !seen[k + v]) { seen[k + v] = 1; picks.push([k, v]); } };
+    learn.forEach(function (k) { add(k, n % 2 ? "a" : "b"); });
+    if (learn.length === 1) { add(learn[0], "a"); add(learn[0], "b"); }
+    turn.forEach(function (k, i) { add(k, (lap + i) % 2 ? "a" : "b"); });   // a kind's two pages take turns each time it comes round
+    learn.concat(turn).forEach(function (k) { add(k, "b"); add(k, "a"); });
+    return { learn: learn, known: known, boxes: picks.map(function (p, i) { return lfnBox(p[0], p[1], n * 97 + i * 13 + LFN_KINDS.indexOf(p[0])); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function lfnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="lfn-box" style="flex-shrink:0;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:8px;">' + bx.label + '</div>\n' +
+        '    <div style="display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;row-gap:12px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function lfnLbPage(o, w) {
+    return lbPage("Lines and Functions — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Lines and Functions", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly;">\n' + lfnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Lines and Functions", "Week " + o.wn]);
+  }
+  function lfnLbGuide(w) {
+    return ["📈", "Lines and functions — only the kinds of question on the Lines and Functions Path drill cards (Units ▸ Lines and Functions Path), with new numbers each week. Answers, box by box: " +
+      w.boxes.map(function (bx, i) { return "(" + (i + 1) + ") " + bx.ans; }).join("; ") + "."];
+  }
+  // NB_LINEFUNC_END
 
   // NB_STORYWORDS_START — 📖 the weekly "Story words" page, from the child's own 📖 Story Words Path cards (Andrew 2026-12-23,
   // "go on all", to the 1st–2nd grade build list: "Build four new units: … and Story Words"; his rule 2026-12-18: everything in
@@ -22425,6 +22667,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var frnw = frnWeek(ctx, wn); if (frnw) { parts.push(nbTag(ctx, frnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, frnw), "week", "Fractions and decimals")); guide.push(frnLbGuide(frnw)); }   // NB_FRACPATH: before End of week (Fractions / Decimals cards, else nothing)
     var rpnw = rpnWeek(ctx, wn); if (rpnw) { parts.push(nbTag(ctx, rpnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, rpnw), "week", "Ratios and percents")); guide.push(rpnLbGuide(rpnw)); }   // NB_RATIOPATH: before End of week (the path's own cards and the Math Facts cards it shares, else nothing)
     var bfnw = bfnWeek(ctx, wn); if (bfnw) { parts.push(nbTag(ctx, bfnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, bfnw), "week", "Before algebra")); guide.push(bfnLbGuide(bfnw)); }   // NB_BEFOREALG: after Fractions and decimals, before End of week (Before Algebra Path cards, else nothing)
+    var lfnw = lfnWeek(ctx, wn); if (lfnw) { parts.push(nbTag(ctx, lfnLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lfnw), "week", "Lines and functions")); guide.push(lfnLbGuide(lfnw)); }   // NB_LINEFUNC: after Before algebra, before End of week (Lines and Functions Path cards, else nothing)
     var lafw = lafWeek(ctx, wn); if (lafw) { parts.push(nbTag(ctx, lafLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lafw), "week", "Sentences and Words")); guide.push(lafLbGuide(lafw)); }   // NB_LAFIRST: before End of week (Sentences and Words cards, else nothing)
     var lanw = lanWeek(ctx, wn); if (lanw) { parts.push(nbTag(ctx, lanLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lanw), "week", "Grammar")); guide.push(lanLbGuide(lanw)); }   // NB_LANEXT: before End of week (Grammar Practice cards, else nothing)
     var lauw = lauWeek(ctx, wn); if (lauw) { parts.push(nbTag(ctx, lauLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, lauw), "week", "Upper grammar")); guide.push(lauLbGuide(lauw)); }   // NB_LAUPPER: right after the Grammar page, before End of week (Upper Grammar Practice cards, else nothing)
@@ -26628,6 +26871,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (typeof frnWeek === "function") frnWeek = pairs(frnWeek, function (it) { return (typeof f56Kind === "function" && f56Kind(it.subject, it.prompt)) || frnKind(it.subject, it.prompt); }, (typeof F56_KINDS === "object" ? F56_KINDS : []).concat(FRN_KINDS), 3);
     if (typeof rpnWeek === "function") rpnWeek = pairs(rpnWeek, function (it) { return rpnKind(it.subject, it.prompt); }, RPN_KINDS, 3);
     if (typeof bfnWeek === "function") bfnWeek = pairs(bfnWeek, function (it) { return BFN_DECKS[mbS(it)] ? bfnKind(it.subject, it.prompt) : ""; }, BFN_KINDS, 3);
+    if (typeof lfnWeek === "function") lfnWeek = pairs(lfnWeek, function (it) { return LFN_DECKS[mbS(it)] ? lfnKind(it.subject, it.prompt) : ""; }, LFN_KINDS, 3);   // NB_LINEFUNC: a missed Lines and Functions card brings its kind of box back
     if (typeof lnaWeek === "function") lnaWeek = pairs(lnaWeek, function (it) { return (typeof gvlLnaKind === "function" && gvlLnaKind(it.subject, it.prompt)) || (mbS(it) === "Shapes" ? lnaKindOf(mbP(it)) : ""); }, (typeof GVL_LNA === "object" ? GVL_LNA : []).concat(LNA_KINDS), 2);
     if (typeof gmWeek === "function") gmWeek = wrap(gmWeek, function (ctx, wn) {   // a map kind can need several cards: ask the page's own rule which kinds a card would make "being learned"
       var D = {}; [GM_DECK, GM_REG_DECK, GM_STATE_DECK, "State Capitals"].concat(typeof G56_KINDS === "object" ? [G56_GEO, G56_TIME, G56_REG, G56_LAKES] : []).forEach(function (d) { D[d] = 1; });
@@ -26746,7 +26990,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
       }; }
     // Mom's "Giving trouble this week" card: which decks this child's notebook brings back to paper
     if (typeof nbReviewDecks === "function") { var rd0 = nbReviewDecks;
-      var MATH = "Add and Subtract|Word Problems|Place Value|Multiply and Divide|Multiply and Divide Stories|Measuring|Graphs|Measurements|Fractions|Decimals", HIST = "World History|U.S. History|Why It Mattered", UP = "Ratios and Percents|Negative Numbers|Patterns and Rules|Before Algebra|Coordinate Grid",
+      var MATH = "Add and Subtract|Word Problems|Place Value|Multiply and Divide|Multiply and Divide Stories|Measuring|Graphs|Measurements|Fractions|Decimals", HIST = "World History|U.S. History|Why It Mattered", UP = "Ratios and Percents|Negative Numbers|Patterns and Rules|Before Algebra|Coordinate Grid|Slope and Lines|Functions|Solving Equations",
         MAPS = "Geography|US Regions|My State|State Capitals|Time Zones|World Regions|Lakes & Deserts", GRAM = "Grammar|Grammar Practice", ART = "Music|Art Words|Famous Pictures", FEW = "Coins|Money|Clock|Calendar";
       var LIB = [FEW, MATH, UP, MAPS, HIST, GRAM, ART, "Upper Grammar Practice|Sentences and Words|Shapes|Shape Families|Story Words|Greek & Latin Roots|Science|Health and Safety|Sight Words|Syllables"].join("|");
       var MB_ON = { "1-2": LIB + "|Letter Teams|Word Families|Blends|Spelling|Vocabulary|Math Facts", "3-4": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "5-6": LIB + "|Spelling|Vocabulary|Word Skills|Math Facts", "7-8": LIB,
