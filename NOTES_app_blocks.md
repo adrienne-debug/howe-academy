@@ -4101,8 +4101,23 @@ and ask for adjustments as well".
   one counts as busy until she taps it off (Dad's own never does). Weekday "busy nights" stay as they were.
 - 🍽 NOMEAL (index.html, after KITFLAG): no breakfast, lunch or supper needed = `kitchen/plan/<day>/<slot>/none` beside `/out`, so whatever leaves an
   eating-out meal alone leaves this alone. Ask `kitNoMeal(iso,slot)`; change it with `kitNoMealPut` (gives the targeted leaves) or `kitNoMealOff`.
+- Breakfast, lunch and snacks (her ask, Dec 27: "lets get lunches and breakfast and snacks or whatever added"): off until a mom turns them on
+  (`kitchen/settings/plan/meals`). The app plans them itself, never Claude. In the plan they are `P.m` = {b, l: by day, s: by week's Monday}; saved as
+  `kitchen/plan/<day>/<b|l>/mid` or `/txt` "Leftovers", and a week's snacks as ONE recipe ("Snacks: …") on that week's first free day, so the grocery
+  list reads it like any other. `lunchOut(day)` = the lunch has to pack. Test: `test_meal_more.js`.
 - The shared service's job is `dinner-plan` (same words as PROMPT in mealplan.js: change one, change both).
 - Tests: `test_meal_planner.js` with `test_fixtures/meal_world.js`; taken out by `test_fixtures/meal_planner_out.js`.
+
+## KITNOPE — keep a new recipe or don't use it again, and foods they don't like (2026-12-28)
+Her asks, Dec 27, 10:39 to 10:44 PM: "new recipes when made the first time should ask keep recipe or nope and dont use again", "a certain ingredient
+that really shouldn't be used in recipes for yours, or very little of", "if a recipe is denied in the beginning of the plan, that could also go in the list".
+- One list of no's for the kitchen, by the recipe's name: `kitchen/settings/planNo/<slug>`, why in `planNoWhy/<slug>`. Anything new that SUGGESTS a
+  recipe skips `kitNope(id)`, or runs its list through `kitNopeOff(ids)`. The recipe is never deleted; the link is at the bottom of the Meal library.
+- Asked once, the first time it's made (`kitFirstTime`): in We ate it, and one line in Now for up to three days. `kitchen/meals/<id>/kept` = asked.
+- `kitchen/settings/dislike/<slug>` = {n, lv:"no"|"little"} is taste, never an allergy. A food on KITAVOID's list can't be put here, and KITAVOID is
+  always checked as well. "little" = 2 tablespoons or less (`kitSmallAmt`), one dinner in 7 nights. `kitDisMeal(recipe)` says what a recipe holds.
+- `kitTaste()` = the note Claude reads before it writes new recipes: keeps, whys, her own words. No health, no names (`kitTasteClean`). She can change it.
+- Test: `test_kitnope.js`; taken out by `test_fixtures/kitnope_out.js`.
 
 ## KCLIVECAL — a calendar change from another device shows on Kids' Corner and the Schedule (2026-12-27)
 - `kcLiveCal(was)` says whether to redraw; the `calendar` listener in `initFb` calls it last and draws through `renderAllSoon`.
