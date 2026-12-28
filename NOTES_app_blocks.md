@@ -4069,3 +4069,20 @@ file. `osAttach(db)` (one line in `initFb`) stands in front of the Firebase SDK'
   and the app saves as before.
 - Tests: `test_old_safe.js` (two pretend devices on the app's own Firebase files, `test_fixtures/pretend_devices.js`; `SEEDS=200 node
   test_old_safe.js 18` runs more random days, `23` the same with taps before the first load). Fixture `test_fixtures/old_safe_out.js`.
+
+## 🥜 KITAVOID and 📅 MEALPLANNER (2026-12-28) — foods this family can't have; plan weeks of dinners
+Her ask, Dec 27: "can you build a ai builder in the app that could do this for other moms just like you are and let me review and them review
+and ask for adjustments as well".
+- KITAVOID (index.html): one answer for the whole Kitchen. `kitchen/settings/avoid/<food>` (9 foods in KIT_AV), `avoidOwn/<slug>` (typed), `avoidNone`
+  (asked, "no one": never ask again), `avoidSwap/<food>` (gluten, milk or meat only: one person swaps theirs). Set them through `kitAvoidPut`,
+  `kitAvoidAdd`, `kitAvoidSwap`, `kitAvoidNone`; `kitAvoidAsked()` says whether she has answered. Nothing else writes them.
+- `kitAvoidMeal(recipe)` → no (has it), ask (read the label), swap (what to use instead), bare (nothing listed to check). Any new thing that picks
+  food for a family calls `kitAvoidOut(recipe)` first. ✨ Fill my week and the party ideas do. New words go in KIT_AV_W with a line in the test.
+- MEALPLANNER: the door is in index.html, the rest in `mealplan.js` (loaded on the first tap; goes along when the app is copied to a family).
+  Only the Howe family sees it; another only with `mealPlanner:true` in family-config.js.
+- The app plans by itself from her recipes and the plain dinners in mealplan.js. Claude is asked only for new ideas or words the app can't read,
+  and every night of its answer goes through `broken`/`mend`, the same rules as the app's own. Nothing is on the menu before "Looks good".
+- Answers: `kitchen/settings/plan`; never again: `kitchen/settings/planNo/<slug>`. Day labels are read with `kitKindDay` and set with `kitKindSet`
+  when those are in the app; until then a label counts for the plan only.
+- The shared service's job is `dinner-plan` (same words as PROMPT in mealplan.js: change one, change both).
+- Tests: `test_meal_planner.js` with `test_fixtures/meal_world.js`; taken out by `test_fixtures/meal_planner_out.js`.
