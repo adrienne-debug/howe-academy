@@ -628,7 +628,7 @@ async function lbScan(id,input){
   if(!lbMomOk()){lbPin(()=>{lbOpen(id);lbScanMsg[id]="Code accepted — tap Scan again.";lbOpen(id);});return;}
   const say=m=>{lbScanMsg[id]=m;if(lbOpenId===id)lbOpen(id);};
   const key=(typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"?haGetKey():"");
-  if(!key){say("⚠ No AI key set — add one in Admin → Settings.");return;}
+  if(!key&&!lbSvc()){say("⚠ No AI key set — add one in Admin → Settings.");return;}
   if(typeof _cbShrinkImage!=="function"){say("⚠ Scanner not available in this build.");return;}
   try{
     say("Reading "+files.length+" photo"+(files.length!==1?"s":"")+"…");
@@ -658,10 +658,12 @@ function lbScanSavedBtn(b){const n=Math.min(((lbFull[b.id]||{}).toc||[]).length,
     :(sc?'📸 Re-read the '+n+' contents photo'+(n===1?'':'s'):'📸 Make lessons from '+(n===1?'this contents photo':'these '+n+' contents photos'));
   return '<button class="lb-scanbtn"'+(busy?' disabled style="opacity:.6;cursor:progress"':' onclick="lbScanSaved(\''+esc(b.id)+'\')"')+'>'+label+'</button>'+
     (msg?'<span class="lb-scanmsg">'+esc(msg)+'</span>':'');}
+function lbSvc(){return typeof haSvcOn==="function"&&haSvcOn("book-lessons");}   // CLAUDESVC: no key of their own → the shared Claude service (index.html)
 async function lbScanRead(id,imgs,say){
   const b=(lbBooks||[]).find(x=>x.id===id); if(!b)return;
   const key=(typeof mastAIKey!=="undefined"&&mastAIKey)||(typeof haGetKey==="function"?haGetKey():"");
-  if(!key)throw new Error("No AI key set — add one in Admin → Settings.");
+  const svc=!key&&lbSvc();   // CLAUDESVC
+  if(!key&&!svc)throw new Error("No AI key set — add one in Admin → Settings.");
   {
     say("Asking Claude to read the contents…");
     const content=imgs.map(d=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data:d}}));
@@ -671,12 +673,16 @@ async function lbScanRead(id,imgs,say){
       "Skip front matter, indexes, glossaries and answer keys. If the contents list chapters that contain numbered lessons, list the lessons. "+
       "Keep each entry under 70 characters, and end it with the start page like \" (p.12)\" when a page is shown. "+
       'Return ONLY strict JSON, no commentary: {"lessons":["Lesson 1: Nouns (p.1)","Lesson 2: Adjectives (p.4)"]}'});
-    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
-      headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:"claude-sonnet-5",max_tokens:8000,messages:[{role:"user",content}]})});
-    if(!resp.ok){const t=await resp.text();throw new Error("Claude API "+resp.status+" — "+t.slice(0,140));}
-    const data=await resp.json();
-    const txt=(data.content||[]).filter(x=>x&&x.type==="text").map(x=>x.text||"").join("");
+    let txt="";
+    if(svc)txt=(await haSvcAsk("book-lessons",{photos:imgs,title:haSvcLine(b.title,200)})).text;
+    else{
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",
+        headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model:"claude-sonnet-5",max_tokens:8000,messages:[{role:"user",content}]})});
+      if(!resp.ok){const t=await resp.text();throw new Error("Claude API "+resp.status+" — "+t.slice(0,140));}
+      const data=await resp.json();
+      txt=(data.content||[]).filter(x=>x&&x.type==="text").map(x=>x.text||"").join("");
+    }
     window._lbScanRaw=txt;
     const a=txt.indexOf("{"),z=txt.lastIndexOf("}");
     if(a<0||z<=a)throw new Error("Couldn't read a lesson list — try clearer photos.");

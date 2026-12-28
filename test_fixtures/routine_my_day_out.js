@@ -14,6 +14,7 @@ const INDEX = [
  ]
 ];
 function out(s) {
+  s = require("./grown_skip_out.js").out(s);   // GROWNSKIP is newer and has a line inside this piece: out first
   if (s.indexOf("// HRTDAYDOOR_START") < 0) return s;
   INDEX.forEach(([now, was], i) => { const at = s.indexOf(now); if (at < 0 || s.indexOf(now, at + 1) >= 0) throw new Error("routine_my_day_out: change " + i + " not found once: " + now.slice(0, 80)); s = s.slice(0, at) + was + s.slice(at + now.length); });
   return s;

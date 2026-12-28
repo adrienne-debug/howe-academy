@@ -65,6 +65,13 @@ async function world(){ const w=await W.world({household:hh()}), A=w.boot("A","d
     const mo=list(D,"monday"), tu=await L(8,"tuesday"), sa=await L(12,"saturday"), nx=await L(14,"monday");
     ok("the same: off Monday, back Saturday in its own time of day, a new turn next Monday", !has(mo,"Wash")&&!has(mo,"Get")&&!has(tu,"Wash")&&has(tu,"Get the mail")&&has(sa,"Wash the car")&&nx.filter(l=>l==="Wash the car").length===1, [mo,tu,sa,nx]); }
 
+  { console.log("its next regular day (GROWNSKIP's skip)"); const {w,A,D,at}=await world(); await at(7); const ask=(d,k)=>{ d.run("dadOffOpen='"+k+"'"); const h=strip(d.run("momDayStripHTML('"+Mon+"','monday','dad')")); d.run("dadOffOpen=''"); return h; };
+    D.run("_kioskD=function(){ return true; };dadAwardOk=function(){ return false; };1"); ok("Dad without his code: not offered, the others are", !/regular day/.test(ask(D,"sweep"))&&/When should this come back/.test(ask(D,"sweep")));
+    D.run("dadAwardOk=function(){ return true; };1"); ok("with his code: a weekly job offers it and names the day; a daily one doesn't", /The weekend Its next regular day \(Mon, Dec 14\) Someone else/.test(ask(D,"sweep"))&&!/regular day/.test(ask(D,"dog")), ask(D,"sweep").slice(0,500));
+    ok("one button on his row, not two", D.run("momDayStripHTML('"+Mon+"','monday','dad')").indexOf("✕ today")<0&&A.run("momDayStripHTML('"+Mon+"','monday','mom')").indexOf("✕ today")>0);
+    D.run("dadOffSkipTap('sweep')"); await w.flush(); ok("it is the same skip as Mom's: skipped today, nothing of ours saved, nothing for Mom", !!w.get("dadday/"+Mon+"/skips/sweep")&&!w.get("dadday/"+Mon+"/off")&&!has(list(D,"monday"),"Sweep")&&A.run("dadOffNowHTML().n")===0);
+    await at(8); ok("not on Tuesday", !has(list(D,"tuesday"),"Sweep")); await at(14); ok("back the next Monday", has(list(D,"monday"),"Sweep the garage")); }
+
   const b=src.slice(src.indexOf("// DADOFF_START"),src.indexOf("// DADOFF_END"));
   ok("writes only his dadday/<day>/off place and the chore's own last-done stamp, never in dry run; no timer; no family's names", (b.match(/db\.ref\(/g)||[]).length===2&&(b.match(/!_dryRun\(\)/g)||[]).length===2&&!/setInterval|setTimeout/.test(b)&&!/lincoln|ellis|lucy|julian|adrienne/i.test(b));
   console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

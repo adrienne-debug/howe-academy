@@ -61,8 +61,10 @@ if (process.argv.includes("--hashes")) { console.log(JSON.stringify(hashes(loadN
 // (long shape + color words) carries a small one-line rule inside the chip row; block cut out → 724e88357eec6d86 comes back.
 // julian/picks refreshed ON PURPOSE 2026-12-18 (PK_NUMFIT, test_prek_num_fit.js): Mom's picked 57 is past 20, so its words and hundred-chart row print under
 // the tiles (the Number of the Day card no longer runs off the page); with that block cut out of notebooks.js b7a02da7fe0a42e9 comes back.
+// lincoln/* refreshed ON PURPOSE 2026-12-27 (WILDSAFE, test_wild_safe.js): the Wilderness & Survival page tells a lost child to stay put & signal
+// (no more "follow water downhill"), and does fire, water and streams with a grown-up. No other notebook's hash moves.
 const BEFORE = {
- "lincoln/empty": "e60d51b7128fd0e1", "lincoln/mastery": "e60d51b7128fd0e1", "lincoln/cursors": "0f00458c4fc1a2ae", "lincoln/fourDay": "c6abfa50d8cf2eee", "lincoln/picks": "e60d51b7128fd0e1", "lincoln/theme": "2851b1b36aab33a8",
+ "lincoln/empty": "c402f8750ef8eee2", "lincoln/mastery": "c402f8750ef8eee2", "lincoln/cursors": "162ffa74a9880251", "lincoln/fourDay": "154bb97dcd997684", "lincoln/picks": "c402f8750ef8eee2", "lincoln/theme": "2851b1b36aab33a8",
  "ellis/empty": "820928025faf9c8a", "ellis/mastery": "820928025faf9c8a", "ellis/cursors": "0582b0023a1d1553", "ellis/fourDay": "d2cb55a01d6aeb56", "ellis/picks": "820928025faf9c8a", "ellis/theme": "2851b1b36aab33a8",
  "lucy/empty": "6396d3822f2d341e", "lucy/mastery": "6396d3822f2d341e", "lucy/cursors": "0917d7367019f92f", "lucy/fourDay": "85f73d959c6de9c2", "lucy/picks": "6396d3822f2d341e", "lucy/theme": "2851b1b36aab33a8",
  "julian/empty": "401ad528008c582e", "julian/mastery": "42cada3ce1f62e4e", "julian/cursors": "9ced125b47e37ccc", "julian/fourDay": "9129eed9fbe18768", "julian/picks": "b158a4c2318ff5b8", "julian/theme": "2851b1b36aab33a8",
