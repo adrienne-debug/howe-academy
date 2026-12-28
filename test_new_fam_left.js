@@ -122,6 +122,9 @@ const DOOR = 'JSON.stringify(_rlwCurrDoor("📚 test added",[{kid:"' + kid + '",
     ok("E premise: subjects on the list, no plan week, no week built", W.A.fn("_maxPlanWeek")() === 0 && W.A.fn("_activeWeekEmpty")() === true && W.A.fn("nflNoWeek")() === true && !Object.keys(W.db.get("week1/tasks") || {}).length);
     W.A.run("nflNoWeek=function(){ return false; }");
     W.A.run(DOOR); await W.flush(20000);
+    ok("E: even then, no other device is blamed when no other device is there (the one set-up's own rule, 2026-12-28)", !(W.A.get("__toasts") || []).some(t => /^Another device/.test(t)), W.A.get("__toasts"));
+    W.A.run("_rlwFire=wvFire0; 0");
+    W.A.run(DOOR); await W.flush(20000);
     ok("E before: the door waits for a week that is not there and then blames another device", (W.A.get("__toasts") || []).some(t => /^Another device is updating the schedule/.test(t)), W.A.get("__toasts"));
   }
   {   // now

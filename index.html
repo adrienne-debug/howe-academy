@@ -55419,7 +55419,7 @@ function _rlwFire(att){
   const ready=(typeof fbCheckedLoaded==="undefined"||fbCheckedLoaded)&&(typeof fbTasksLoaded==="undefined"||fbTasksLoaded)&&(typeof fbHistoryLoaded==="undefined"||fbHistoryLoaded)&&(typeof fbCurrLoaded==="undefined"||fbCurrLoaded)&&(typeof archiveEnsureAll!=="function"||archiveEnsureAll());   // ARCHENSURE: a re-lay builds from every past week — wait for them like the rest
   if(!ready||(typeof lockHeldByOther==="function"&&lockHeldByOther())){
     if(att<20){ _rlwTimer=setTimeout(function(){ _rlwFire(att+1); },500); return; }   // ~10 s for a passing sweep / the data
-    _rlwPend=null; if(typeof lockHeldByOther==="function"&&lockHeldByOther()&&typeof gwShowToast==="function") gwShowToast("Another device is updating the schedule — the week catches up on its next sweep"); return;   // ONESETUP: only when one really is. A new family whose first week is still ahead has no cards this week, and read this on her only device
+    _rlwPend=null; if(typeof gwShowToast==="function") gwShowToast("Another device is updating the schedule — the week catches up on its next sweep"); return;
   }
   _rlwPend=null;
   if(typeof haClaimSchedLock!=="function"||typeof cascadeIntraWeek!=="function") return;
@@ -79440,6 +79440,11 @@ if(typeof fsCardHTML==="function"){ const wvFs0=fsCardHTML; fsCardHTML=function(
 // "Something changed?" (part 6): one small button on Mom's Day, under the plan line. While a break she started here is on, a card in its place
 // says so, with "We're back"; in its last week it asks whether they are still on it. The questions and every write are in setup.js (WVCHG).
 function wvBreakOn(){ const V=(typeof calendarData!=="undefined"&&calendarData&&calendarData.vacations)||{}, t=_todayStr(); for(const id in V){ const v=V[id]; if(v&&v.open===true&&v.start<=t&&(v.end||v.start)>=t) return v; } return null; }
+// A family whose first week is still ahead has no cards this week, so a class or drill added now has nothing to re-lay yet. The re-lay waited ten
+// seconds and then said "Another device is updating the schedule" on her only device (walked 2026-12-28). It now stops there without a word;
+// the first week lays everything. When another device really holds the schedule the words stay.
+const wvFire0=(typeof _rlwFire==="function")?_rlwFire:null;
+if(wvFire0){ _rlwFire=function(att){ if(att>=20&&_rlwPend&&typeof fbTasksLoaded!=="undefined"&&!fbTasksLoaded&&!(typeof lockHeldByOther==="function"&&lockHeldByOther())){ _rlwPend=null; return; } return wvFire0(att); }; }
 function wvStillOut(){ if(momHere()) haLazyLoad("setup").then(function(){ wvcStay(); }).catch(Boolean); }
 function wvAnyOn(){ const S=(typeof currData!=="undefined"&&currData&&currData.subjects)||{}, J=(typeof householdData!=="undefined"&&householdData&&householdData.jobs)||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).length>0; })||Object.keys(J).length>0; }   // nothing set up yet = nothing to change
 function wvChgHtml(){ if(!momHere()||!svyKids().length||!wvAnyOn()) return ""; const b=wvBreakOn(), btn=function(c,t,m){ return '<button onclick="'+c+'" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:'+(m?'#2B7A78':'#fff')+';color:'+(m?'#fff':'#2B7A78')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">'+t+'</button>'; };
