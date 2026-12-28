@@ -32,7 +32,7 @@ ok("nothing readable → ?",stamp("",Date.now())==="?"&&stamp(undefined,Date.now
 { let threw=false, v; try{ v=new Function("document","Date",hb[0].replace("\nconst HA_BUILD=","return ").trim())(null,Date); }catch(e){ threw=true; } ok("no document at all → ?, never a throw",!threw&&v==="?",v); }
 ok("arrival stamps: this week's cards, Mastery, the archive (once each)",(html.match(/cdMark\("weekMs"\)/g)||[]).length===1&&(html.match(/cdMark\("mastMs"\)/g)||[]).length===1&&(html.match(/cdMark\("archMs"\)/g)||[]).length===1);
 const tags=["no-family-retry","sw-update","signin","signout","family","family-save"];
-ok("each of the app's own reloads leaves its reason",tags.every(t=>html.split('"ha_reload_why","'+t+'"').length+html.split("'ha_reload_why','"+t+"'").length-2===1),tags.filter(t=>html.indexOf(t+'"')<0&&html.indexOf(t+"'")<0));
+ok("each of the app's own reloads leaves its reason (Sign out has two doors since the home edition got its own, 2026-12-27)",tags.every(t=>html.split('"ha_reload_why","'+t+'"').length+html.split("'ha_reload_why','"+t+"'").length-2===(t==="signout"&&html.indexOf("// HOMEREADY_START")>=0?2:1)),tags.filter(t=>html.indexOf(t+'"')<0&&html.indexOf(t+"'")<0));
 
 function mk(opts){
   opts=opts||{};

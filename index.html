@@ -2003,6 +2003,7 @@ function haHomeRecOk(r){ return !!(r&&typeof r==="object"&&/^[a-z0-9][a-z0-9_-]{
   var r=null; try{ r=JSON.parse(localStorage.getItem("ha_home_family")||"null"); }catch(e){ r=null; }
   var ok=haHomeRecOk(r); f.homeRemembered=ok;
   f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[];
+  f.noKids=!f.roster.length; if(f.noKids) f.roster=[{id:"child",name:"Your child",color:"#2B7A78",badge:"#DEF2F1",schoolAge:true}];   // HOMEFIRST: never the built-in (Howe) children behind a card
 }catch(e){} })();
 // HOMEBOOT_END
 </script>
@@ -2276,7 +2277,7 @@ function morningComplete(kid,d){
 // of the rules are activated …"). HAS a list: ≥1 configured Morning step, or a row on day d's list (laundry / plan); not loaded
 // (hhLive null, or plan on + houseDay unheard) = has one. No list → Morning lock off (amBlocks holds), start bell off, DERIVED
 // timed minimum off. morningComplete is unchanged: no slot record moves.
-function nlHas(kid,d){ try{ if(hhLive.routines===null||hhLive.morningRoutine===null||(hdOn()&&!_hdHeard)) return true; return rtStepsFor("morning",kid,true).length>0||rtStepsFor("morning",kid,false,d||_todayDay).length>0; }catch(e){ return true; } }
+function nlHas(kid,d){ if(typeof schoolWaits==="function"&&!schoolWaits()) return false;/* STARUSE */ try{ if(hhLive.routines===null||hhLive.morningRoutine===null||(hdOn()&&!_hdHeard)) return true; return rtStepsFor("morning",kid,true).length>0||rtStepsFor("morning",kid,false,d||_todayDay).length>0; }catch(e){ return true; } }
 function nlBell(kf,d){ return ROSTER.indexOf(kf)>=0?nlHas(kf,d):ROSTER.some(k=>nlHas(k,d)); }
 function nlMorn(k,d){ return nlHas(k,d)?morningComplete(k,d):!(typeof amBlocks==="function"&&amBlocks(k,d)); }
 // NOLISTS_END
@@ -5753,6 +5754,23 @@ function haAuthShow(msg){
   const m=document.getElementById("ha-auth-m"); if(m) m.textContent=msg||"";
 }
 function haAuthHide(){ const o=document.getElementById("ha-auth"); if(o&&o.parentNode) o.parentNode.removeChild(o); }
+// AUTHWORDS_START — the sign-in card says what went wrong in plain words (2026-12-27: a mistyped password on the families' test
+// site printed Firebase's raw reply, a long line of code that ran off the card). Newer Firebase projects answer a wrong email or
+// password with INVALID_LOGIN_CREDENTIALS; the v8 library here doesn't know that word, so it arrives as "auth/internal-error" with
+// the server's JSON as the message. So: look in the code AND the message, and never show either. The real error goes to the console.
+function haAuthErrText(err){ return (String((err&&err.code)||"")+" "+String((err&&err.message)||"")).toLowerCase(); }
+function haAuthNoMatch(err){ return /wrong-password|user-not-found|invalid-credential|invalid-login|invalid_login_credentials|invalid_password|email_not_found/.test(haAuthErrText(err)); }
+function haAuthWords(err){
+  const s=haAuthErrText(err);
+  try{ console.warn("[HA] sign-in:",err&&err.code,err&&err.message); }catch(e){}
+  if(haAuthNoMatch(err)) return "That email and password don't match. Try again.";
+  if(/too-many|too_many/.test(s)) return "Too many tries. Wait a few minutes, then try again.";
+  if(/network/.test(s)) return "No internet right now. Check the connection and try again.";
+  if(/invalid-email|invalid_email|missing_email/.test(s)) return "That doesn't look like an email address. Check it and try again.";
+  if(/user-disabled|user_disabled/.test(s)) return "This login is turned off. Ask for help to turn it back on.";
+  return "Couldn't sign in just now. Try again in a minute.";
+}
+// AUTHWORDS_END
 function haAuthSubmit(ev){
   if(ev&&ev.preventDefault) ev.preventDefault();
   const e=(document.getElementById("ha-auth-e")||{}).value||"", p=(document.getElementById("ha-auth-p")||{}).value||"";
@@ -5765,9 +5783,7 @@ function haAuthSubmit(ev){
     setTimeout(function(){ try{ haAuthDiagReport("after sign-in"); }catch(eAD){} },2500);
   }).catch(function(err){
     if(b){ b.disabled=false; b.textContent="Sign in"; }
-    const code=String(err&&err.code||"");
-    haAuthShow(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(code)?"That email or password isn't right.":
-      /too-many/.test(code)?"Too many tries — wait a minute.":/network/.test(code)?"No connection — try again.":(err&&err.message)||"Couldn't sign in.");
+    haAuthShow(haAuthWords(err));
   });
   return false;
 }
@@ -5897,7 +5913,7 @@ function homeSiteHold(){
   if(!homeSiteOn()) return false;
   let u=null; try{ u=_haAuthUser||(firebase.auth?firebase.auth().currentUser:null)||null; }catch(e){}
   if(!u){ if(firebase.auth) haAuthShow(""); else homeSiteMsg("error","sign-in didn't load"); return true; }
-  if(window.HA_FAMILY.homeRemembered) return false;
+  if(window.HA_FAMILY.homeRemembered) return typeof homeFirstHold==="function"&&homeFirstHold();   // HOMEFIRST
   homeSiteRoute(u); return true;
 }
 function homeSiteRoute(u){
@@ -5939,6 +5955,107 @@ function homeSiteMsg(kind,err){
   return true;
 }
 // HOMESITE_END
+// HOMEFIRST_START — 🏠 a new family's first screen (2026-12-27, the first real sign-in as the pretend family: the app opened straight on a
+// schedule with the four built-in children, Mom mode asked for a code nobody had been given, and "Set up school" sits behind that code, so a
+// new mom could not get in at all). Home edition only (edition:"home"); every function returns false at once anywhere else.
+//   · homeFirstHold (from homeSiteHold, before the app connects): this device has no children saved for the family → read settings/family
+//     once from the family's own database. Children there → keep them on this device and reload. None → the card. Unreadable → "Try again".
+//     A second device goes through the same door, so it never draws a wrong child even for a moment.
+//   · the card: each child's name and grade, and a 4-digit code Mom picks herself (not asked when the family already has one saved).
+//   · Start writes settings/family and settings/pin in ONE targeted update, turns Mom mode on here, reloads, and opens Set up school once.
+// Children get the same fields the Kids editor saves (Admin ▸ Settings ▸ Family), so everything stays changeable there.
+const HOME_KID_COLORS=["#1e3a5f","#2d5a3d","#5b3a8c","#c45e1a","#0f766e","#b5394a","#1d4ed8","#a16207"];
+const HOME_GRADES=[["","Grade"],["PreK","Pre-K"],["K","Kindergarten"]].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){ return [String(n),n+(n===1?"st":n===2?"nd":n===3?"rd":"th")+" grade"]; }));
+let _homeFirst=null;   // {kids:[{name,grade}], pin, needPin, busy}
+function homeFirstKids(v){ if(v&&!Array.isArray(v)&&typeof v==="object") v=Object.values(v); return Array.isArray(v)&&v.length&&v.every(function(k){ return k&&k.id&&k.name&&k.color; })?v:null; }
+function homeFirstKeep(list){ try{ const s=JSON.stringify(list); HA_LS.setItem("ha_family",s); return HA_LS.getItem("ha_family")===s; }catch(e){ return false; } }
+function homeFirstReload(why){ try{ sessionStorage.setItem("ha_reload_why",why); }catch(e){} try{ location.reload(); }catch(e){} }
+function homeFirstHold(){
+  if(!homeSiteOn()||!window.HA_FAMILY.homeRemembered) return false;
+  if(!window.HA_FAMILY.noKids){ homeFirstOpenLater(); return false; }
+  let mine=null; try{ mine=homeFirstKids(JSON.parse(HA_LS.getItem("ha_family")||"null")); }catch(e){}
+  if(mine){ homeFirstOpenLater(); return false; }
+  if(_homeFirst) return true;   // already asking
+  _homeFirst={kids:[{name:"",grade:""}],pin:"",needPin:true,busy:false}; homeSiteMsg("wait");
+  const fdb=homeDb(); if(!fdb){ homeSiteMsg("error"); return true; }
+  const val=function(s){ return (s&&typeof s.val==="function")?s.val():null; };
+  Promise.all([fdb.ref("settings/family").once("value"),fdb.ref("settings/pin").once("value"),fdb.ref("settings/starterPin").once("value")]).then(function(r){
+    const kids=homeFirstKids(val(r[0]));
+    if(kids){ if(homeFirstKeep(kids)) homeFirstReload("home-kids"); else homeSiteMsg("error","this device couldn't save it (storage full?)"); return; }
+    _homeFirst.needPin=!String(val(r[1])||val(r[2])||"").trim(); homeFirstDraw();
+  }).catch(function(e){ _homeFirst=null; homeSiteMsg("error",e); });
+  return true;
+}
+function homeFirstDraw(){
+  const o=document.getElementById("ha-home"), F=_homeFirst; if(!o||!F) return; if(typeof homeLookCss==="function") homeLookCss();
+  const q=function(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); };
+  o.className="ha-eve"; o.style.alignItems="stretch"; o.style.overflow="auto"; o.style.padding="0"; o.style.textAlign="left"; o.style.background="#111827";
+  o.innerHTML='<form id="ha-first" class="eve-page" onsubmit="return homeFirstSave(event)">'+homeEveBrand()+
+    '<h1>Welcome. Who’s in your class?</h1><p class="eve-sub">Two quick things and you’re in.</p>'+
+    F.kids.map(function(k,i){ return '<div class="eve-row"><span class="eve-dot'+(i%2?' b':'')+'" id="ha-first-i'+i+'" aria-hidden="true">'+q(homeFirstInit(k.name))+'</span>'+
+      '<input aria-label="Child '+(i+1)+' first name" placeholder="First name" maxlength="24" autocomplete="off" value="'+q(k.name)+'" oninput="homeFirstName('+i+',this.value)">'+
+      '<select aria-label="Child '+(i+1)+' grade" onchange="_homeFirst.kids['+i+'].grade=this.value">'+HOME_GRADES.map(function(g){ return '<option value="'+g[0]+'"'+(g[0]===k.grade?" selected":"")+'>'+g[1]+'</option>'; }).join("")+'</select>'+
+      (F.kids.length>1?'<button type="button" class="eve-x" aria-label="Take child '+(i+1)+' off" onclick="homeFirstLess('+i+')">✕</button>':'')+'</div>'; }).join("")+
+    '<button type="button" class="eve-link" onclick="homeFirstMore()">+ Add a child</button>'+
+    (F.needPin?'<label class="eve-lbl" for="ha-first-pin">Your 4-digit code</label><p class="eve-hint">You pick it. It keeps the grown-up pages closed to the kids.</p>'+
+      '<div class="eve-pin"><input id="ha-first-pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" value="'+q(F.pin)+'" oninput="homeFirstPin(this)" onfocus="homeFirstPins()" onblur="homeFirstPins()"><span></span><span></span><span></span><span></span></div>':'')+
+    '<div id="ha-first-m" class="eve-err" role="alert"></div><button id="ha-first-b" class="eve-go" type="submit">Start our school</button></form>';
+  homeFirstPins();
+}
+function homeEveBrand(){ const a=(typeof haAppName==="function")?haAppName():"Howe Academy", i=a.indexOf(" "), s=function(x){ return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }; return '<div class="eve-brand">'+s(i<0?a:a.slice(0,i))+(i<0?'':' <b>'+s(a.slice(i+1))+'</b>')+'</div>'; }
+function homeFirstInit(n){ n=String(n||"").trim(); return n?Array.from(n)[0].toUpperCase():""; }
+function homeFirstName(i,v){ if(!_homeFirst||!_homeFirst.kids[i]) return; _homeFirst.kids[i].name=v; const d=document.getElementById("ha-first-i"+i); if(d) d.textContent=homeFirstInit(v); }
+// The four boxes are a picture of one real field: digits only; the newest digit shows for a moment, then turns into a dot, so a slip is seen.
+let _homePinT=null, _homePinShow=false;
+function homeFirstPin(el){ const was=_homeFirst.pin.length, v=String(el.value||"").replace(/\D/g,"").slice(0,4); if(el.value!==v) el.value=v; _homeFirst.pin=v; _homePinShow=v.length>was; clearTimeout(_homePinT); if(_homePinShow) _homePinT=setTimeout(function(){ _homePinShow=false; homeFirstPins(); },900); homeFirstPins(); }
+function homeFirstPins(){
+  const el=document.getElementById("ha-first-pin"); if(!el||!el.parentNode||!el.parentNode.children) return; const v=_homeFirst?_homeFirst.pin:"", b=el.parentNode.children, on=document.activeElement===el;
+  for(let i=1;i<b.length;i++){ const n=i-1; b[i].textContent=n<v.length?((_homePinShow&&n===v.length-1)?v[n]:"•"):""; b[i].className=(on&&n===Math.min(v.length,3))?"on":""; }
+}
+function homeFirstMore(){ if(!_homeFirst) return; _homeFirst.kids.push({name:"",grade:""}); homeFirstDraw(); try{ const n=document.querySelectorAll("#ha-first .eve-row input"); n[n.length-1].focus(); }catch(e){} }
+function homeFirstLess(i){ if(!_homeFirst||_homeFirst.kids.length<2) return; _homeFirst.kids.splice(i,1); homeFirstDraw(); }
+// What Start would save, or the one thing still missing. An empty extra row is simply left out.
+function homeFirstPlan(F){
+  const rows=F.kids.filter(function(k){ return String(k.name||"").trim()||k.grade; }), seen={}, out=[];
+  if(!rows.length) return {ask:"Add at least one child."};
+  for(let i=0;i<rows.length;i++){
+    const name=String(rows[i].name||"").trim(), grade=rows[i].grade;
+    if(!name) return {ask:"One child still needs a name."};
+    if(!grade) return {ask:"Pick a grade for "+name+"."};
+    const base=famSlug(name)||("kid"+(i+1)); let id=base, n=2; while(seen[id]){ id=base+n; n++; } seen[id]=1;
+    const color=HOME_KID_COLORS[i%HOME_KID_COLORS.length];
+    out.push({id:id,name:name,color:color,badge:famTint(color),schoolAge:grade!=="PreK",grade:grade});
+  }
+  const pin=String(F.pin||"").trim();
+  if(F.needPin&&!/^\d{4}$/.test(pin)) return {ask:"Your code needs 4 digits."};
+  const up={"settings/family":out}; if(F.needPin) up["settings/pin"]=pin;
+  return {kids:out,pin:F.needPin?pin:"",up:up};
+}
+function homeFirstSave(ev){
+  if(ev&&ev.preventDefault) ev.preventDefault(); const F=_homeFirst; if(!F||F.busy) return false;
+  const say=function(t){ const m=document.getElementById("ha-first-m"); if(m) m.textContent=t; }, b=document.getElementById("ha-first-b"), P=homeFirstPlan(F);
+  if(P.ask){ say(P.ask); return false; }
+  const fdb=homeDb(); if(!fdb||(typeof _dryRun==="function"&&_dryRun())){ say("Couldn't save just now. Try again."); return false; }
+  F.busy=true; say(""); if(b){ b.disabled=true; b.textContent="Saving…"; }
+  fdb.ref().update(P.up).then(function(){
+    if(!homeFirstKeep(P.kids)){ say("This device is out of room. Clear some space, then try again."); F.busy=false; if(b){ b.disabled=false; b.textContent="Start our school"; } return; }
+    try{ if(P.pin){ HA_LS.setItem("ha_app_pin",P.pin); HA_LS.setItem("ha_mom_on","1"); HA_LS.setItem("ha_first_open","1"); } }catch(e){}
+    homeFirstReload("home-first");
+  }).catch(function(e){ try{ console.warn("[HA] first screen",e); }catch(_){} F.busy=false; if(b){ b.disabled=false; b.textContent="Start our school"; } say("Couldn't save. Check the connection and try again."); });
+  return false;
+}
+// Once, right after Start: when the family's own data has arrived, go to Mom's Day and open Set up school.
+function homeFirstOpenLater(){
+  let on=false; try{ on=HA_LS.getItem("ha_first_open")==="1"; }catch(e){} if(!on) return false;
+  let n=0; const look=function(){
+    if(++n>60) return;
+    if(typeof _haFbLive==="undefined"||!_haFbLive||typeof svyOpen!=="function"||n<3){ setTimeout(look,500); return; }
+    try{ HA_LS.removeItem("ha_first_open"); }catch(e){}
+    try{ if(momHereReal()){ showTab("moms-plan"); if(typeof wvOpen==="function") wvOpen(); else svyOpen(); } }catch(e){}   // momHereReal: the Schedule, where the app opens, sets Mom mode aside (KIDSLENS), so momHere() is false there
+  };
+  setTimeout(look,500); return true;
+}
+// HOMEFIRST_END
 // CVRELOAD_START — a code-version reload waits for an idle moment (her report 2026-09-22)
 // Every deploy — and every stale device that reconnects and republishes its OLD hash — used to
 // reload the whole fleet on the spot: she and Ellis were thrown out of the workbook viewer on two
@@ -6599,6 +6716,7 @@ function initFb() {
     db.ref("settings/myDayOrder").on("value",s=>{ if(typeof myDayOrderOnValue==="function") myDayOrderOnValue(s.val()); if(tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } });   // 🏡 MYDAY_WIDGETS: each person's column order
     if(!(typeof lgSkip==="function"&&lgSkip("settings/momDayOrder")&&typeof lgSkip==="function"&&lgSkip("settings/dadDayOrder")))   // LGLITE: not loaded on the LG (only Mom's Day / Dad's Day read them)
     ["mom","dad"].forEach(w=>db.ref("settings/"+w+"DayOrder").on("value",s=>{ if(typeof ssOrderOnValue==="function"&&ssOrderOnValue(w,s.val())&&tab==="moms-plan"){ const el=document.getElementById("content"); if(el) renderMomsPlan(el); } }));   // STICKYSTACK: each person's Today section order
+    db.ref("settings/stars").on("value",s=>{ starCfg=s.val()||{}; if(typeof renderAllSoon==="function") renderAllSoon(); });   // STARUSE
     db.ref("settings/mealWords").on("value",s=>{ if(typeof kitMealWordsOnValue==="function"&&kitMealWordsOnValue(s.val())&&typeof renderAllSoon==="function") renderAllSoon(); });   // 🍽 KITDINNEREDIT: the family's word for the evening meal
     db.ref("settings/laundryBlockMins").on("value",s=>{ if(typeof laundryBlockMinsOnValue==="function") laundryBlockMinsOnValue(s.val()); });   // 🧺 MOMSCHED_LAUNDRY
     if(typeof momBlocksListen==="function") momBlocksListen();   // 🧺 MOMSCHED_LAUNDRY: everyone's Mom cards lay around her block · MOMBLOCKS_DAYROLL: follows the day (dayRollCheck re-binds it after midnight) · typeof: the Envirothon build strips this block (ENVBUILD 2026-11-08)
@@ -7392,7 +7510,7 @@ function renderKidFilter(){
     + ((typeof helperChipsHTML==="function")?helperChipsHTML():"")   // 🙋 "👵 Grandma" while she's here
     // ⭐ Star balance rides beside the chips — only when ONE kid is picked (nothing on All/Mom).
     // Tapping it jumps straight to that kid's Stars (the Wins tab).
-    + (ROSTER.indexOf(kid)>=0
+    + (ROSTER.indexOf(kid)>=0&&(typeof starUse!=="function"||starUse())   /* STARUSE */
         ? '<button class="star-chip" onclick="goToStars()" title="Tap for '+cap(kid)+'’s Stars">⭐ '+bankBalance(kid)+'</button>'
         : '');
   const pinBar=document.getElementById("mom-pin-bar");
@@ -7552,7 +7670,7 @@ function kkListHTML(k){
   const kdOn=!_mcW&&typeof kkDoneCard==="function"&&isSteps&&curDone&&c.tot>0&&html[cur].indexOf('class="mr-step done')>=0, kdOpen=kdOn&&kkDoneIs(k,cur);   // KKDONE
   const sum=c.tot>0?(c.dn+' of '+c.tot+(cur==="chores"?' chores done':' done this '+cur)):'Nothing due';
   let h='<div class="kkl'+(kcLittle(k)?' kc-little':'')+'" style="--kkl-col:'+col+';--kkl-emo:\''+(KKP_EMO[cur]||"")+'\'">';
-  h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">⭐ '+bal+' · '+sum+'</span></div>';
+  h+='<div class="kkl-head"><span class="kkl-name">'+esc(String(SL_KLBL[k]||cap(k)))+'</span><span class="kkl-sum">'+((typeof starUse!=="function"||starUse())?'⭐ '+bal+' · ':'')/* STARUSE */+sum+'</span></div>';
   h+='<div class="kkl-bar"><i style="width:'+(c.tot?Math.round(c.dn/c.tot*100):(curDone?100:0))+'%"></i></div>';
   if(curDone&&c.tot>0){
     const next=slots.filter(function(s){ return s!==cur&&!done[s]&&!(st[s].tot>0&&st[s].dn===st[s].tot); })[0];
@@ -8447,7 +8565,7 @@ function showPaceToast(taskId, doneMinOverride, opts){
   if(_once){ cls="on-track"; msg="✅ Done! This card already had its spin."; }   // 🎰 SPINONCE (her rule 2026-10-22): one spin per card, ever
   else if(isLastTask && !dayBonusClaimed){
     cls="ahead"; canSpin=true; spinType="day_bonus";
-    msg="🎉 "+cap(t.who)+" finished the day! Bonus spin!";
+    msg="🎉 "+cap(t.who)+" finished the day!"+((typeof spinUse!=="function"||spinUse())?" Bonus spin!":"");
     setTimeout(()=>celebrateDayComplete(t.who),600);
   } else if(!alreadySpun && (!gate.enabled || inWindow)){
     // Spin earned — gate off (any completion) OR done early / within the window
@@ -8458,6 +8576,7 @@ function showPaceToast(taskId, doneMinOverride, opts){
     cls=inWindow?"on-track":"behind";
     msg=diff<=-3?"⚡ "+absDiff+" min ahead — great pace!":inWindow?"✅ Right on schedule!":"⏰ "+absDiff+" min behind — you can do it!";
   }
+  if(typeof spinUse==="function"&&!spinUse()) canSpin=false;   // STARUSE: no spins in this family, the words still show
   slotKid=t.who;
   slotSpinDay=taskDay;
   if(canSpin){
@@ -8571,6 +8690,28 @@ function addKidPoints(k,pts,d,guard){
 // bonuses still bank at the tap, but the entry is HELD — it counts for nothing (ledger,
 // balance, "banked today") until Mom releases it on her Board. ✗ removes the pay.
 let choreVerify={};
+// STARUSE_START — stars, or just check marks; a spin when school work is done; does school wait for the Morning list (the set-up, part 5, Adrienne
+//   2026-12-27: "Build in that order"; the walk that day found no one place to say any of the three). Each is a family's own choice in
+//   🧹 Chores & Stars ▸ ⭐ Points, and set-up asks the first two. Nothing saved = the app as it always was.
+//   settings/stars/use = "marks": lists show check marks only, nothing pays, no spins, and a kid's page has no bank, store or grabs. What a
+//   kid already banked stays saved and comes back with "Stars". settings/stars/spin = false: stars stay, school work has no 🎰.
+//   config/routineRules/schoolWaits = false: school opens without the Morning list (the two gates ask), as for a family with no such list.
+let starCfg={};
+function starUse(){ return starCfg.use!=="marks"; }
+function spinUse(){ return starUse()&&starCfg.spin!==false; }
+function schoolWaits(){ return !(routineRules&&routineRules.schoolWaits===false); }
+function starPlain(steps){ return starUse()?steps:(steps||[]).map(function(s){ return s&&s.pts?Object.assign({},s,{pts:0}):s; }); }
+const starSteps0=rtStepsFor; rtStepsFor=function(slot,kid,raw,dayName){ const L=starSteps0(slot,kid,raw,dayName); return raw?L:starPlain(L); };   // every list, last of all; the editor's raw list keeps its numbers
+function starUseSet(k,v){ if(typeof momHere==="function"&&!momHere()) return; if(k==="use") v=v==="marks"?"marks":null; else if(k==="spin") v=v?null:false; else return;
+  if(v===null) delete starCfg[k]; else starCfg[k]=v; if(db&&!_dryRun()) db.ref("settings/stars/"+k).set(v); renderAll(); }
+function schoolWaitsSet(on){ if(typeof momHere==="function"&&!momHere()) return; routineRules=Object.assign({},routineRules); if(on) delete routineRules.schoolWaits; else routineRules.schoolWaits=false; if(db&&!_dryRun()) db.ref("config/routineRules/schoolWaits").set(on?null:false); renderAll(); }
+function starUseHTML(){ const F="font-family:'DM Sans',sans-serif", b=function(on,k,l){ return '<button onclick="'+k+'" aria-pressed="'+(on?"true":"false")+'" style="flex:1 1 0;min-height:44px;border-radius:10px;border:1.5px solid '+(on?"#2B7A78":"#d1d5db")+';background:'+(on?"#DEF2F1":"#fff")+';color:#1f2937;font-size:13px;font-weight:800;cursor:pointer;'+F+'">'+l+'</button>'; };
+  const row=function(q,sub,a,c){ return '<div style="margin-top:10px"><b style="font-size:13px">'+q+'</b>'+(sub?'<div style="font-size:12px;color:var(--muted)">'+sub+'</div>':'')+'<div style="display:flex;gap:8px;margin-top:6px">'+a+c+'</div></div>'; };
+  return '<div style="margin:10px 0 4px;padding:9px 12px 12px;border:1.5px solid var(--border);border-radius:10px;background:#fff">'
+    +row("Stars, or just check marks?",starUse()?"":"Stars already in a bank are kept. They come back if you pick stars again.",b(starUse(),"starUseSet('use','stars')","Stars"),b(!starUse(),"starUseSet('use','marks')","Just check marks"))
+    +(starUse()?row("A spin on the prize machine when school work is done?","",b(spinUse(),"starUseSet('spin',true)","Yes"),b(!spinUse(),"starUseSet('spin',false)","No")):"")
+    +row("Does school wait for the Morning list?",schoolWaits()?"School stays closed on a child's page until the list is done.":"School opens on time, done or not.",b(schoolWaits(),"schoolWaitsSet(true)","Yes, list first"),b(!schoolWaits(),"schoolWaitsSet(false)","No"))+'</div>'; }
+// STARUSE_END
 function choreVerifyOn(kid){ return !!(choreVerify&&choreVerify[kid]); }
 function choreVerifySet(kid,on){
   if(!momHere()) return;
@@ -8603,6 +8744,7 @@ function bankHeldReject(kid,id){
 }
 function bankDirect(kid,pts,note,hold){
   if(!kid||!pts) return null;
+  if(pts>0&&typeof starUse==="function"&&!starUse()) return null;   // STARUSE: just check marks, nothing pays
   const id="bd"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
   const rec={amount:pts,note:note||"",ts:nowTs(),iso:new Date().toISOString(),src:"earn",wk:activeWk(),day:day};
   if(hold&&pts>0){ rec.held=true; if(typeof hold==="string") rec.mc=hold; }   // 🌅 EARNCHECK: held for a morning OK, and which morning
@@ -9382,6 +9524,7 @@ function renderSettings(el,ah){
   if(!el){el=document.getElementById("content");if(!el)return;}
   const o=id=>rulesOpen[id]?" open":"";
   let pinHtml=(ah||'');
+  if(typeof homeOutCardHTML==='function') pinHtml+=homeOutCardHTML();   // HOMEREADY: Sign out, home edition only
   pinHtml+=(typeof kidsDevCardHTML==='function')?kidsDevCardHTML():'';   // 🧒 KIDSDEV: first, so she sees it without scrolling
   pinHtml+=renderFamilyCard();
   pinHtml+=renderMomLoopCard();   // 👩 MOM_LOOP_SETTINGS (2026-10-04)
@@ -13098,6 +13241,7 @@ function momAwayList(iso){ const out=[], dn=maDayName(iso); if(!dn) return out;
   maWeekly("mom",dn).forEach(w=>out.push(w));
   const all=calEvents(); for(const id in all){ const e=all[id]; if(!e||e.date!==iso||e.who!=="mom"||!maKidsGo(e)) continue; const w=evHeld(e); if(w) out.push({s:w[0],e:w[1],label:String(e.title||"")}); }
   if(typeof sitLateOn==="function"){ const _s=sitLateOn(iso); if(_s) out.push({s:_s.w[0],e:_s.w[1],label:"Sitter"}); }   // 🧑 SITLATE
+  if(typeof coopMomWins==="function") coopMomWins(iso).forEach(w=>out.push(w));   // 🏫 COOPMORE: she stays or teaches there
   return out.sort((x,y)=>x.s-y.s); }
 function momAwayWins(iso){ const out=[]; try{ momAwayList(iso).forEach(w=>{ const l=out[out.length-1]; if(l&&w.s<=l[1]) l[1]=Math.max(l[1],w.e); else out.push([w.s,w.e]); }); }catch(e){} return out; }
 function momAwayNow(){ try{ const n=new Date(), iso=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"), x=n.getHours()*60+n.getMinutes(); return momAwayWins(iso).find(w=>x>=w[0]&&x<w[1])||null; }catch(e){ return null; } }
@@ -13178,7 +13322,7 @@ function sitBack(dn,min){ try{ return (min&&sitBoardWin(dn,(typeof routineDateIS
 // has), and coopTimedEndMin, "they start when they are back", no longer counts it. A morning co-op, or one with no "Out from" → exactly
 // as before. "No Mom-required lessons on these days" still does what its box says.
 const COOP_ROOM=90;   // less than this before they leave (school at 9:00, out from 9:45) is time to get ready and go, not a school morning: as before
-function coopLateWin(c,ds){ if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); if(!dn) return null; const w=sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")); return w&&w[0]-sitDayStart(dn,ds)>=COOP_ROOM?w:null; }
+function coopLateWin(c,ds){ if(typeof coopAt==="function") c=coopAt(c,ds); if(!c||c.mode!=="timed"||!c.start) return null; const dn=maDayName(ds); if(!dn) return null; const w=sitLate(sitDayStart(dn,ds),evMin(c.start),toMin(c.end||"12:00 PM")); return w&&w[0]-sitDayStart(dn,ds)>=COOP_ROOM?w:null; }
 function coopLateWins(kid,ds){ const out=[]; try{ const m=coopsMap(); for(const id in m){ const c=m[id]; if(c&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)){ const w=coopLateWin(c,ds); if(w) out.push(w); } } }catch(e){} return out; }
 // COOPLATE_END
 function renderWeekPeek(el){
@@ -24103,7 +24247,13 @@ function kalLgRow(r,slot,kid,D,ref,re){ if(!r||D.prev) return r; if(r.c===1){ co
 // "✓ Paid" stamps paidThrough with the current cycle key, which rolls the bill
 // forward to its next due date. Monthly cycle key "YYYY-MM", yearly "YYYY".
 // dueDay clamps to short months (the 31st works in February).
+// BILLDATES_START — 📅 a bill due on certain dates (co-op dues twice a year, one class fee): bills/<id>.freq = "dates",
+// dates:["<iso>"…], paid:{<iso>:true}. The next unpaid date is what's due; all paid → it says so and never pops up again.
+function billDatesNext(b){ return (Array.isArray(b.dates)?b.dates:Object.values(b.dates||{})).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!(b.paid||{})[d]).sort()[0]||""; }
+function billDatesPaid(id,b){ const d=billDatesNext(b); if(!d) return; (b.paid=b.paid||{})[d]=true; try{ HA_LS.setItem('ha_bills',JSON.stringify(billsData)); }catch(e){} if(typeof db!=='undefined'&&db&&!_dryRun()) db.ref('bills/'+id+'/paid/'+d).set(true); }
+// BILLDATES_END
 function billDueInfo(b,todayIso){
+  if(b.freq==="dates"){ const d=billDatesNext(b); return {due:d||"9999-12-31",cycleKey:d}; }   // 📅 BILLDATES
   const p=todayIso.split("-").map(Number); const ty=p[0], tm=p[1];
   const pad=n=>String(n).padStart(2,"0");
   const clampDay=(yy,mm)=>Math.min(b.dueDay||1,new Date(yy,mm,0).getDate());
@@ -24117,7 +24267,7 @@ function billDueInfo(b,todayIso){
   return {due:cy+"-"+pad(cm)+"-"+pad(clampDay(cy,cm)),cycleKey:cy+"-"+pad(cm)};
 }
 function billState(b,todayIso){
-  const info=billDueInfo(b,todayIso);
+  const info=billDueInfo(b,todayIso); if(b.freq==="dates"&&!info.cycleKey) return {due:info.due,cycleKey:"",days:99999,state:"paid"};   // 📅 BILLDATES
   const days=Math.round((gwParseDate(info.due)-gwParseDate(todayIso))/86400000);
   const lead=(b.lead!=null)?b.lead:5;
   const state=days<0?"overdue":(days===0?"due":(days<=lead?"soon":"later"));
@@ -24125,9 +24275,10 @@ function billState(b,todayIso){
 }
 function billMarkPaid(id){
   const b=billsData[id]; if(!b) return;
+  if(b.freq==="dates") billDatesPaid(id,b); else {   // 📅 BILLDATES
   b.paidThrough=billDueInfo(b,_todayStr()).cycleKey;
   try{HA_LS.setItem('ha_bills',JSON.stringify(billsData));}catch(e){}
-  if(typeof db!=='undefined'&&db) db.ref('bills/'+id+'/paidThrough').set(b.paidThrough);
+  if(typeof db!=='undefined'&&db) db.ref('bills/'+id+'/paidThrough').set(b.paidThrough); }
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
   mwToast('💳 '+(b.name||'Bill')+' marked paid');
 }
@@ -24155,6 +24306,7 @@ function billDel(id){
   const el=document.getElementById('content'); if(el) renderMomsPlan(el);
 }
 function billDueLabel(st){
+  if(st.state==="paid") return "✓ all paid";   // 📅 BILLDATES
   const d=gwParseDate(st.due);
   const nice=d.toLocaleDateString("en-US",{month:"short",day:"numeric"});
   if(st.state==="overdue") return nice+" — "+(-st.days)+"d overdue";
@@ -24318,7 +24470,7 @@ function mdCardBills(iso){
         +'<span style="flex:1;font-size:13px;font-weight:700">'+esc(b.name)+(b.amt?' <span style="color:#6b6560;font-weight:600">· '+esc(b.amt)+'</span>':'')
         +(b.freq==="yearly"?' <span style="font-size:9px;font-weight:800;color:#6b7280;text-transform:uppercase">yearly</span>':'')+'</span>'
         +'<span style="font-size:11px;font-weight:800;color:'+c[0]+';white-space:nowrap">'+billDueLabel(st)+'</span>'
-        +'<button onclick="billMarkPaid(\''+id+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid #16a34a;background:#fff;color:#15803d;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Paid</button>'
+        +(st.state==="paid"?'':'<button onclick="billMarkPaid(\''+id+'\')" style="padding:4px 10px;border-radius:8px;border:1.5px solid #16a34a;background:#fff;color:#15803d;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">✓ Paid</button>')
         +'<button onclick="billDel(\''+id+'\')" style="border:none;background:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px 4px">✕</button></div>';
     });
     if(!ids.length) h+='<div style="font-size:12px;color:var(--muted);margin-bottom:8px">No bills yet — add the usuals below and they\'ll pop into 🔴 NOW when due.</div>';
@@ -25010,7 +25162,7 @@ function tsReadingRecent(kid){
     return {title:b.title||"",pages:(e.fromPage!=null&&e.toPage!=null)?("pp. "+e.fromPage+"–"+e.toPage):"",when:tsTsTail(e.ts)||(e.day?String(e.day).slice(0,3):"")}; }).filter(function(x){ return x.title; });
 }
 function tsStreakLineHTML(st,s,big,kid){
-  const glow=s.nudge||s.newBest, owed=(s.owed||[]).length;
+  const glow=s.nudge||s.newBest, owed=(typeof starUse!=="function"||starUse())?(s.owed||[]).length:0;   // STARUSE
   return '<div style="display:flex;align-items:center;gap:8px;padding:'+(big?'8px 10px':'6px 10px')+';border-radius:10px;margin-top:4px;'+(glow?'background:#fffbeb;box-shadow:0 0 0 2px #fbbf24,0 0 14px #fcd34d;':'background:#f8fafc;')+'">'
     +'<span style="font-size:'+(big?'18px':'15px')+'">'+st.emoji+'</span><span style="flex:1;min-width:0;font-weight:800;color:#334155;font-size:'+(big?'14px':'12.5px')+'">'+esc(st.label)+' <span style="font-weight:600;color:#64748b">— '+esc(st.what)+'</span></span>'
     +'<span style="font-weight:800;color:#b45309;font-size:'+(big?'13px':'12px')+';white-space:nowrap">best '+s.best+' · last '+s.last+' · now '+s.now+'</span>'
@@ -25040,8 +25192,9 @@ function tsShelfHTML(k){
   if(S&&(streaks.length||!S.ready)){ if(streaks.length) any=true;
     h+=sec('\u{1F525} Streaks <span style="font-weight:600;text-transform:none;letter-spacing:0;color:#92400e">\u2014 school days in a row</span>',streaks.map(function(st){ return tsStreakLineHTML(st,S[st.id],big,k); }).join('')
       +(S.ready?'':'<div style="padding:6px 10px;font-size:'+fs+';color:#64748b;font-weight:700">\u2705 routine lists \u2014 \u23F3 still counting your school days\u2026</div>')
-      +(streaks.some(function(st){ return (S[st.id].owed||[]).length; })?'<div style="padding:6px 10px 2px;font-size:11px;color:#64748b;font-weight:700">⭐ A star for every school day you keep a streak going \u2014 tap Collect to bank them. Stars wait a week, then they\u2019re gone.</div>':'')); }
+      +((typeof starUse!=="function"||starUse())/* STARUSE */&&streaks.some(function(st){ return (S[st.id].owed||[]).length; })?'<div style="padding:6px 10px 2px;font-size:11px;color:#64748b;font-weight:700">⭐ A star for every school day you keep a streak going \u2014 tap Collect to bank them. Stars wait a week, then they\u2019re gone.</div>':'')); }
   if(!any&&(!S||S.ready)) h+='<div style="padding:14px;text-align:center;font-size:'+fs+';color:#64748b;font-weight:700">Your shelf is ready for its first trophy! Finish a book, do your drills, or finish every card in a day — it shows up here.</div>';
+  if(typeof starUse!=="function"||starUse())   // STARUSE
   h+='<div style="padding:8px 14px 12px;font-size:'+fs+';color:#475569;font-weight:700;border-top:1px solid #f1f5f9;margin-top:4px">⭐ Your stars live in your <span onclick="event.stopPropagation();popOpen(\''+k+'\',\'bank\')" style="color:'+col+';cursor:pointer;text-decoration:underline">Star Bank ›</span></div>';
   h+='</div>';
   return h;
@@ -32357,7 +32510,7 @@ const KIT_CAP_PROMPT='Turn this into one recipe record. Use ONLY what is in the 
 //   · What goes: the job's name, its photos / PDF / text, and this device's Firebase sign-in, which proves the family. The instruction
 //     to Claude lives in the service. Only the jobs named here can go. Nothing with a child's name, work or scores has a job.
 //   · Every "no" comes back as one plain line that says what to do next (HA_SVC_MSG). Reads nothing and writes nothing in the database.
-const HA_SVC_JOBS=["read-cards","read-books","read-links","read-activities","card-meanings","cards-from-text","book-lessons","book-units","class-dates","materials-list",
+const HA_SVC_JOBS=["read-cards","read-books","read-links","read-activities","card-meanings","cards-from-text","book-lessons","book-units","book-contents","class-dates","materials-list",
   "recipe","recipes","shopping-list","grocery-names","grocery-receipt"];   // the kitchen
 const HA_SVC_MSG={
   limit:"This month’s reading allowance is used up.", hand:"Typing it in always works.", paste:"Typing or pasting always works.",
@@ -34509,6 +34662,7 @@ function budBillsMonth(iso){
   const ym=iso.slice(0,7), yy=iso.slice(0,4), mm=+iso.slice(5,7), B=(typeof billsData!=="undefined"&&billsData)||{};
   const r={n:0,nDue:0,nPaid:0,due:0,paid:0,noAmt:0,all:0};
   Object.keys(B).forEach(id=>{ const b=B[id]; if(!b||!b.name) return; r.all++;
+    if(b.freq==="dates"){ const D=(Array.isArray(b.dates)?b.dates:Object.values(b.dates||{})).filter(d=>String(d).slice(0,7)===ym), m=_budAmt(b.amt); D.forEach(d=>{ r.n++; if(!m) r.noAmt++; if((b.paid||{})[d]){ r.nPaid++; r.paid+=m; } else { r.nDue++; r.due+=m; } }); return; }   // 📅 BILLDATES
     const yearly=b.freq==="yearly"; if(yearly&&(+b.dueMonth||1)!==mm) return;
     const paid=!!b.paidThrough&&String(b.paidThrough)>=(yearly?yy:ym), a=_budAmt(b.amt);
     if(!a) r.noAmt++;
@@ -45834,7 +45988,7 @@ let zoneBonus={enabled:true,mode:"flat",amount:5};   // config/zoneBonus
 // 🏁 Complete-list bonus (2026-08-17, her ask): config/routineBonus/{slot}/{kid} = stars paid the moment a kid
 // finishes every DUE step in that list. Per kid, per list, so everything is customizable. Reverses on un-check.
 let routineBonus={};
-function rtBonusFor(slot,kid){ const v=routineBonus&&routineBonus[slot]&&routineBonus[slot][kid]; const n=parseInt(v,10); return isNaN(n)||n<0?0:n; }
+function rtBonusFor(slot,kid){ if(typeof starUse==="function"&&!starUse()) return 0;/* STARUSE */ const v=routineBonus&&routineBonus[slot]&&routineBonus[slot][kid]; const n=parseInt(v,10); return isNaN(n)||n<0?0:n; }
 function rtBonusSet(slot,kid,v){ if(!momHere()) return; const n=Math.max(0,parseInt(v,10)||0); routineBonus[slot]=routineBonus[slot]||{}; routineBonus[slot][kid]=n; if(db) db.ref("config/routineBonus/"+slot+"/"+kid).set(n); renderAll(); }
 // Called by the step toggles AFTER slState[...slot] is derived. Pays once on the false→true flip (bid stored on the
 // slot record), removes exactly that ledger line on true→false. Needs ≥1 due step so an empty list never pays.
@@ -46238,6 +46392,7 @@ function _cpStoreTabHTML(){
 }
 function _cpPointsTabHTML(){
   let h='<div class="cp-sub">How stars are earned and checked. Whole-list and whole-day bonuses are set for each kid on the 📋 Lists tab. A false check-off is flagged (−100) from the 🕵️ Click-off Log.</div>';
+  if(typeof starUseHTML==="function") h+=starUseHTML();   // STARUSE
   h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding:9px 12px;background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px;font-size:12.5px">'
     +'<b>\u{1F575} Mom checks chores before they pay</b><span style="color:var(--muted)">\u2014 for a kid switched on, every chore and list bonus waits on your Board until you \u2713 it. Off = pays at the tap.</span>'
     +'<span style="display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:4px">'
@@ -52987,9 +53142,33 @@ function coopFullDayFor(kid,ds){
   for(const id in m){ const c=m[id]; if(c&&c.mode==="fullDay"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)) return c.name||"Co-op"; }
   return null;
 }
+// COOPMORE_START — 🏫 what else goes with a co-op day (Adrienne 2026-12-27: "Mom teaching or helping there, supplies or lunch to pack, dues, and
+// make-up days. all could be useful", "adjust dates", "a snack thats not shared"). All optional on calendar/coops/<id>; missing = as before.
+//   role:"stay"|"teach"  Mom is there too: those hours are hers (MOMAWAY), and a child at home keeps working on their own
+//   bring:{all:"<lines>", extra:{<kid>|mom:"<lines>"}}  the app's own boxes: "Before we leave" that morning, "Tonight, for tomorrow" the night before
+//   classes:{<kid>:"Art, Nature study"}  said on that card    at:{<iso>:{start,end}}  other hours on one date
+//   goDone/<iso>/<who>/<key>  a tick, one targeted write. Dues are bills with dates (BILLDATES), made by the set-up.
+const COOP_MORE=["role","bring","classes","at","moved","skip","goDone"];
+function coopKeep(was,obj){ if(was) COOP_MORE.forEach(k=>{ if(was[k]!=null&&obj[k]===undefined) obj[k]=was[k]; }); const f=coopForm||{}; if(f.role!==undefined){ if(f.role) obj.role=f.role; else delete obj.role; } if(f.bring!==undefined){ const b=Object.assign({},obj.bring), l=evGoLines(f.bring).join("\n"); if(l) b.all=l; else delete b.all; if(b.all||b.extra) obj.bring=b; else delete obj.bring; } return obj; }
+function coopAt(c,ds){ const h=c&&c.at&&c.at[ds]; return (h&&h.start&&h.end)?Object.assign({},c,{start:h.start,end:h.end}):c; }
+function coopMomWins(iso){ const out=[], m=coopsMap(); for(const id in m){ if(!m[id]||!(m[id].role==="stay"||m[id].role==="teach")||!_coopHasDate(m[id],iso)) continue; const c=coopAt(m[id],iso), a=evMin(c.start), b=evMin(c.end); if(a!=null&&b>a) out.push({s:a,e:b,label:c.name||"Co-op"}); } return out; }
+function coopEvs(iso,who){ const out=[], m=coopsMap(); if(iso) for(const id in m){ if(!m[id]||!m[id].bring||!/^[\w-]{1,40}$/.test(id)||!_coopHasDate(m[id],iso)) continue; const c=coopAt(m[id],iso), b=c.bring, x=b.extra||{};
+    const e={id:"coop__"+id+"__"+iso,title:(c.name||"Co-op")+(((c.classes||{})[who])?" · "+c.classes[who]:""),emoji:"🏫",time:c.start||"",who:"family",go:{all:b.all||"",who:(c.kids||[]).join(","),extra:x},goDone:(c.goDone||{})[iso]||{}};
+    if(who==="mom"){ e.go={all:"",who:"",adults:"mom",extra:x}; } out.push(e); } return out; }
+function coopGoTick(eid,who,key){ const q=String(eid).split("__"), c=coopsMap()[q[1]], iso=q[2]; if(!c||!_evGoPerson(who)) return; const e=coopEvs(iso,who).find(x=>x.id===eid); if(!e||!evGoList(e,who).some(l=>evGoKey(l)===key)) return;
+  const D=c.goDone=c.goDone||{}, d=D[iso]=D[iso]||{}, w=d[who]=d[who]||{}, now=!w[key], p="calendar/coops/"+q[1]+"/goDone/"+iso+"/"+who+"/"+key; if(now) w[key]=true; else delete w[key]; if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); } renderAll(); }
+function coopGoHTML(iso,who,night){ return coopEvs(iso,who).map(e=>{ const L=evGoList(e,who); if(!L.length) return ''; const d=L.filter(l=>evGoIsDone(e,who,l)).length, all=d===L.length, t=evMin(e.time);
+  return '<div class="ev-go'+(night?' ev-night':'')+(all?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(night?(all?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow'):(all?'✅ Ready to go!':'🚪 Before we leave'))+'</span><span class="ev-go-for">🏫 '+esc(e.title)+(t!=null?' · '+fromMin(t):'')+'</span><b>'+d+'/'+L.length+'</b></div>'+
+    L.map(l=>{ const on=evGoIsDone(e,who,l); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+who+'\',\''+evGoKey(l)+'\')">'+(on?'✅':'⬜')+' <span>'+esc(l)+'</span></button>'; }).join('')+'</div>'; }).join(''); }
+// the events' own three doors, with the co-op's boxes joined on (a family with none: the very same page)
+if(typeof evGoHTML==="function"&&typeof evNightHTML==="function"&&typeof evGoTick==="function"){ const g0=evGoHTML, n0=evNightHTML, t0=evGoTick; evGoHTML=function(iso,k){ return coopGoHTML(iso,k)+g0(iso,k); }; evNightHTML=function(iso,k){ return coopGoHTML(evNightNext(iso),k,true)+n0(iso,k); }; evGoTick=function(id,k,key){ return /^coop__/.test(id)?coopGoTick(id,k,key):t0(id,k,key); }; }
+function coopMoreForm(f){ const c=coopsMap()[coopEditId]||{}, role=f.role!==undefined?f.role:(c.role||""), br=f.bring!==undefined?f.bring:((c.bring||{}).all||""), lab=t=>'<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">'+t+'</div>';
+  return lab("Where are you that day?")+'<select onchange="coopSet(\'role\',this.value)" style="width:100%;padding:7px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:10px;background:#fff">'+[["","At home"],["stay","I stay and help"],["teach","I teach there"]].map(o=>'<option value="'+o[0]+'"'+(o[0]===role?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    lab("What to pack, commas between")+'<input type="text" value="'+esc(evGoLines(br).join(", "))+'" oninput="coopSet(\'bring\',this.value)" placeholder="Lunch, Their own snack, Art supplies" maxlength="300" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:\'DM Sans\',sans-serif;margin-bottom:4px"><div style="font-size:10px;color:var(--muted);margin-bottom:12px">Each child gets boxes to tick the night before and before you leave.</div>'; }
+// COOPMORE_END
 function coopTimedEndMin(kid,ds){
   const m=coopsMap(); let mx=0;
-  for(const id in m){ const c=m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
+  for(const id in m){ const c=typeof coopAt==="function"?coopAt(m[id],ds):m[id]; if(c&&c.mode==="timed"&&(c.kids||[]).indexOf(kid)>=0&&_coopHasDate(c,ds)&&!(typeof coopLateWin==="function"&&coopLateWin(c,ds))){ const e=toMin(c.end||"12:00 PM"); if(e>mx) mx=e; } }
   return mx;
 }
 // Raise each kid's earliest start on `ds` to their timed co-op end. ONE source of truth for
@@ -53003,7 +53182,7 @@ function coopApplyStart(kidStart,ds,kids){
   list.forEach(function(kid){ const ce=coopTimedEndMin(kid,ds); if(ce>0) kidStart[kid]=Math.max(kidStart[kid]||0,ce); });
   return kidStart;
 }
-function coopsOnDate(ds){ const out=[]; const m=coopsMap(); for(const id in m){ if(_coopHasDate(m[id],ds)) out.push(m[id]); } return out; }
+function coopsOnDate(ds){ const out=[]; const m=coopsMap(); for(const id in m){ if(_coopHasDate(m[id],ds)){ const c=typeof coopAt==="function"?coopAt(m[id],ds):m[id]; out.push(c===m[id]?c:Object.assign(c,{id:id})); } } return out; }   // 🏫 COOPMORE: that date's own hours
 // "No Mom-required lessons" co-op option (calendar/coops/{id}.noMomBase): a subject flagged Mom
 // Required has no BASE slot on that co-op's dates for its kids — the plan's own slot vanishes and
 // the cursor serves that lesson on the next slot. Everything else on the day stays: may-need-Mom,
@@ -53242,6 +53421,7 @@ function coopSave(){
   if(coopForm.mode==="timed"){ obj.start=to12h(coopForm.start); obj.end=to12h(coopForm.end); }
   obj.noMomBase=coopForm.noMomBase!==false;   // stored explicitly: false is the only way to turn the natural default off
   const _prev=coopsMap()[coopEditId]||null;   // 🏫 COOPWEEKDAYS: what the dates / kids were before this save
+  if(typeof coopKeep==="function") coopKeep(_prev,obj);   // 🏫 COOPMORE: what the form doesn't show stays
   db.ref("calendar/coops/"+id).set(obj);
   calendarData.coops=calendarData.coops||{}; calendarData.coops[id]=obj;   // optimistic local
   // 🏫 COOPWEEKDAYS: a changed date list or kid list changes which weeks have a co-op → re-lay noCoopDays subjects
@@ -53294,6 +53474,7 @@ function renderCoopForm(){
   if(f.mode==="timed"){
     h+='<label style="display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;font-size:12px;cursor:pointer"><input type="checkbox" '+(f.noMomBase!==false?'checked':'')+' onchange="coopSet(\'noMomBase\',this.checked)" style="margin-top:2px"><span><b>No Mom-required lessons on these days</b><br><span style="font-size:10px;color:var(--muted)">Subjects marked Mom Required skip their planned slot here (the lesson moves to the next one). Independent, May-need-Mom, notebooks, drills, make-ups and catch-up still run after \u201cBack by.\u201d</span></span></label>';
   }
+  if(typeof coopMoreForm==="function") h+=coopMoreForm(f);   // 🏫 COOPMORE
   h+='<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Dates</div>';
   h+='<label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;border:none;background:#7c3aed;color:#fff;font-size:12px;font-weight:800;cursor:pointer;margin-bottom:8px">\u{1F4F8} Scan schedule photo<input type="file" accept="image/*" multiple style="display:none" onchange="coopScanSchedule(this)"></label>';
   if(coopScanStatus) h+='<div style="font-size:11px;margin:0 0 8px;color:'+((coopScanStatus[0]==="❌"||coopScanStatus[0]==="⚠")?"#b5394a":"#6d28d9")+'">'+esc(coopScanStatus)+'</div>';
@@ -53726,7 +53907,7 @@ function kcListsHTML(k){
     const allDone=slots.length>0&&doneN===slots.length;
     let h='<div class="kc-big">';
     h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 12px 0;padding:10px 14px;border-radius:12px;background:'+_kcTint(col,0.85)+';border:1.5px solid '+col+'">'
-      +'<div style="font-size:18px;font-weight:800;color:'+col+'">\u2B50 '+bal+'</div>'
+      +'<div style="font-size:18px;font-weight:800;color:'+col+'">'+((typeof starUse!=="function"||starUse())?'\u2B50 '+bal:'Today')/* STARUSE */+'</div>'
       +'<div style="font-size:15px;font-weight:800;color:#374151">'+doneN+' of '+slots.length+' lists done</div></div>';
     if(allDone) h+='<div style="margin:12px 12px 0;padding:16px;border-radius:12px;background:#f0fdf4;border:1.5px solid #86efac;text-align:center;font-size:22px;font-weight:800;color:#15803d">All done! \u{1F389}</div>';
     h+=kcChoresHTML(k);
@@ -54143,7 +54324,7 @@ function kcPointsHTML(k){
     const dayBonus=(typeof rtBonusFor==="function")?rtBonusFor("day",k):0;
     if(anyOpen&&dayBonus) toGet+=dayBonus;
     const cards=(typeof kcLineCards==="function")?kcLineCards(k):_kcTodayCards(k); const cardsDone=cards.filter(function(t){ return typeof checked!=="undefined"&&checked&&checked[t.id]; }).length;
-    const spinLeft=cards.length>0&&cardsDone<cards.length&&!(typeof hasDayBonus==="function"&&hasDayBonus(k,dn));
+    const spinLeft=((typeof spinUse!=="function")||spinUse())/* STARUSE */&&cards.length>0&&cardsDone<cards.length&&!(typeof hasDayBonus==="function"&&hasDayBonus(k,dn));
     // 🎰 spins live in the day's pool until claimed + approved — never counted as banked here
     const spun=(typeof getKidDayPoints==="function"&&!(typeof boardWeekIsThisWeek==="function"&&!boardWeekIsThisWeek()))?getKidDayPoints(k,dn):0;   // 📅 BWNOWEEK: no star pool for today from last school week
     const banked=(typeof bankEarnedDay==="function")?bankEarnedDay(k,dn):0;
@@ -54156,6 +54337,8 @@ function kcPointsHTML(k){
     const canClaim=spun>0&&gateOk&&!(claim&&(claim.status==="claimed"||claim.status==="cashed"));
     const big=kcLittle(k);
     let h='<div style="margin:12px 12px 0;background:#fff;border-radius:14px;box-shadow:0 4px 20px rgba(43,122,120,0.13);overflow:hidden">';
+    const _su=(typeof starUse!=="function")||starUse();   // STARUSE: just check marks → no bank, store or grabs here
+    if(!_su) h+='<div style="padding:12px 14px;background:linear-gradient(135deg,'+col+','+_kcTint(col,0.35)+');color:#fff;font-size:'+(big?'20px':'17px')+';font-weight:800">Today</div>'; else
     h+='<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(135deg,'+col+','+_kcTint(col,0.35)+');color:#fff">'
       +'<div onclick="event.stopPropagation();popOpen(\''+k+'\',\'bank\')" title="open your Star Bank" style="font-size:'+(big?'34px':'28px')+';font-weight:800;line-height:1;cursor:pointer">\u2B50 '+bal+' <span style="font-size:14px;opacity:.8">\u203A</span></div>'
       +'<div style="flex:1;min-width:0"><div style="font-size:'+(big?'14px':'12px')+';font-weight:800;opacity:.95">in your bank</div>'
@@ -54163,7 +54346,7 @@ function kcPointsHTML(k){
       +(toGet>0?'<div style="text-align:right"><div style="font-size:'+(big?'22px':'18px')+';font-weight:800;line-height:1">+'+toGet+'</div><div style="font-size:'+(big?'12px':'10px')+';font-weight:800;opacity:.9">still to get</div></div>':'')+'</div>';
     // her ask 2026-09-05: the bank, the store and the grabs one tap from the daily page
     const pb=(v,lbl)=>'<button onclick="event.stopPropagation();popOpen(\''+k+'\',\''+v+'\')" style="flex:1;padding:'+(big?'9px':'7px')+';border-radius:10px;border:1.5px solid '+col+';background:#fff;color:'+col+';font-size:'+(big?'14px':'12px')+';font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+lbl+'</button>';
-    h+='<div style="display:flex;gap:6px;padding:8px 14px 0">'+pb('bank','\u{1F3E6} Bank')+pb('store','\u{1F3EA} Store')+pb('grabs','\u{1F64C} Grabs')+'</div>';
+    if(_su) h+='<div style="display:flex;gap:6px;padding:8px 14px 0">'+pb('bank','\u{1F3E6} Bank')+pb('store','\u{1F3EA} Store')+pb('grabs','\u{1F64C} Grabs')+'</div>';
     h+='<div style="padding:8px 14px 10px;font-size:'+(big?'14px':'12.5px')+'">';
     lists.forEach(function(l){
       h+='<div onclick="event.stopPropagation();kcOpenList(\''+k+'\',\''+l.slot+'\')" title="open this list" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f1f5f9;cursor:pointer">'
@@ -54335,7 +54518,7 @@ function renderKidsCorner(el){
       +'<div style="position:relative;z-index:1;display:flex;align-items:center;gap:12px">'
       +'<div style="width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0">'+kcEmoji(k)+'</div>'
       +'<div style="flex:1;min-width:0"><div style="font-family:\'Fraunces\',serif;font-size:22px;font-weight:700;margin-bottom:2px">'+esc(name)+'\u2019s Corner</div>'
-      +'<div style="font-size:12px;opacity:0.9;font-weight:600">'+((kcCalGet(k)==="today")?'Your day, your stars, your school.':(kcCalGet(k)==="drills")?'Your study cards \u2014 pick one and go.':(kcCalGet(k)==="games")?'Pick a game and play.':(kcCalGet(k)==="card")?'From your school day \u2014 have a go.':(kcCalGet(k)==="lists")?'Your lists for today \u2014 tap to tick.':(kcLittle(k)?'Tap a day!':'Tap a day to see what\u2019s up \u2014 and add your own things.'))+'</div></div>'
+      +'<div style="font-size:12px;opacity:0.9;font-weight:600">'+((kcCalGet(k)==="today")?((typeof starUse!=="function"||starUse())/* STARUSE */?'Your day, your stars, your school.':'Your day, your school.'):(kcCalGet(k)==="drills")?'Your study cards \u2014 pick one and go.':(kcCalGet(k)==="games")?'Pick a game and play.':(kcCalGet(k)==="card")?'From your school day \u2014 have a go.':(kcCalGet(k)==="lists")?'Your lists for today \u2014 tap to tick.':(kcLittle(k)?'Tap a day!':'Tap a day to see what\u2019s up \u2014 and add your own things.'))+'</div></div>'
       +((typeof kcOtherKidsHTML==="function")?kcOtherKidsHTML(k):'')   // KIDROWS2 (her ask 2026-10-22): the other kids as buttons, one tap switches — in place of "Not <name>?"
       +'</div>'+((typeof tsStripHTML==="function")?tsStripHTML(k):'')+'</div>';   // TROPHYSHELF (her decisions 2026-10-22): 🏆 Trophies + the streak nudge in the top strip
     {
@@ -54781,7 +54964,7 @@ function onecalBreakActs(b,kidMode){
 }
 function onecalCoopActs(c,kidMode){
   if(kidMode||!onecalMom()||!c) return '';
-  const m=coopsMap(); const id=Object.keys(m).find(function(k){ return m[k]===c; }); if(!id) return '';
+  const m=coopsMap(); const id=Object.keys(m).find(function(k){ return m[k]===c||(!!c.id&&c.id===k); }); if(!id) return '';
   return '<button class="act" style="background:#fdf2f8;color:#9d174d" onclick="onecalS();coopStartEdit(\''+esc(id)+'\')">✎</button>';
 }
 // "＋ Add to this day" → the six choices; a co-op date and a kid off ask one more question in the same row.
@@ -79358,6 +79541,308 @@ svySave=function(){ const r=svyWriteSave0();
   return r; };
 // SVYWRITE (end)
 // SETUPSURVEY_END
+// ONESETUP_START — 🧭 ONE set-up for school and home: curriculum, notebooks, drills, chores, meals (Adrienne 2026-12-27: "Can we have a step in
+// here that sets up curriculum? … a person could walk in and do all of that, or they could just do their curriculum … waves of what the mom is
+// ready for"). The screens and every write are in setup.js (lazy, fetched the first time Mom opens it). This block is the door only: the row
+// on Mom's Day ▸ School ▸ 🎚 Pace, the note on Mom's Day for a family that has not set up, and the new family's first open after Start.
+// A family already going keeps everything: the plan reads what is there and says so. Nothing is written when the app loads.
+HA_LAZY_FILES.setup="setup.js";
+function wvOpen(part){ if(!momHere()) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+const wvDoor0=svyDoorHtml;
+svyDoorHtml=function(){ const h=wvDoor0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.","Curriculum, notebooks, drills, chores and meals, one part at a time."):h; };
+const wvInvite0=svyInviteHtml;
+svyInviteHtml=function(){ const h=wvInvite0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps","Set up, one part at a time").replace(/Tell the app each child\u2019s grade.*?unless you change it\./,"Your own books and classes, notebooks, drills, chores and meals. Start with one. The rest waits until you\u2019re ready.").replace("Set up school</button>","Set up</button>"):h; };
+// THE WAVES (her words: "I will let you know when you've had, say, 3 good weeks of this … Or they can always say, hey, look, I'm feeling
+// really good about this, I'm ready for the next thing"). Only for a family that made a plan (settings/setup/plan/at):
+//  • one line on Mom's Day, "Your plan", with that button, in place of the set-up note;
+//  • after WV_GOOD_N good weeks since the last part was added, one card on top of Home Base offers the next part. "Not yet" waits 14 days;
+//  • after a hard week, a card that adds nothing and points to the amounts. Good and hard are read from the weeks already saved: a planned
+//    day counts when two thirds of its school cards were ticked; a week is good at 60% of its planned days, hard under 40%; days off and
+//    weeks with fewer than two planned days are left out. The number has no research behind it as an exact figure, so it is one line here.
+//  • a family with only chores or meals going has no school cards to count, so after three weeks it is ASKED how it is going.
+// Reads only, but for the two taps: settings/setup/plan/not = when · settings/setup/plan/hard = the week she waved off.
+const WV_GOOD_N=3, WV_NAMES={curriculum:"curriculum",drills:"drills",notebooks:"notebooks",chores:"chores",meals:"meals"};
+function wvGoodNeed(){ return WV_GOOD_N; }
+function wvPlanRec(){ const p=svyFam&&svyFam.plan; return (p&&typeof p==="object"&&p.at)?p:null; }
+function wvGoing(part){ const p=wvPlanRec(), x=p&&(p.part||{})[part]; return !!(x&&x.st==="on"); }
+function wvNextPart(){ const p=wvPlanRec(); if(!p) return ""; const o=(p.order&&typeof p.order==="object")?Object.values(p.order):[]; return o.filter(function(x){ return WV_NAMES[x]&&!(p.part||{})[x]; })[0]||""; }
+function wvWeekIso(label){ try{ const y=Number(_todayStr().slice(0,4)), d=new Date(label+", "+y); if(isNaN(d.getTime())) return ""; if(d.getTime()-Date.now()>60*86400000) d.setFullYear(y-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }catch(e){ return ""; } }
+function wvWeekScore(a){   // one saved week → {plan, done, last} days
+  const out={plan:0,done:0,last:""}, T=Object.values((a&&a.tasks)||{}), ck=(a&&a.checked)||{};
+  Object.keys((a&&a.dates)||{}).forEach(function(day){ const iso=wvWeekIso(a.dates[day]); if(!iso) return; if(iso>out.last) out.last=iso; if(typeof brkPaused==="function"&&brkPaused(iso)) return;
+    const L=T.filter(function(t){ return t&&t.day===day&&ROSTER.indexOf(t.who)>=0&&!String(t.id||"").endsWith("_c")&&!smapIsKidOff(t.who,iso); }); if(!L.length) return;
+    out.plan++; if(L.filter(function(t){ return !!ck[t.id]; }).length>=L.length*2/3) out.done++; });
+  return out;
+}
+function wvWeeks(){   // saved weeks since the last part was added, oldest first: [{wk, plan, done}]
+  const p=wvPlanRec(); if(!p) return []; const since=Math.max.apply(null,[Number(p.at)||0].concat(Object.keys(p.part||{}).map(function(x){ return (p.part[x]&&p.part[x].st==="on")?Number(p.part[x].at)||0:0; })));
+  const from=(function(){ const d=new Date(since); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); })(), today=_todayStr();
+  return Object.keys((typeof archive!=="undefined"&&archive)||{}).map(function(k){ const s=wvWeekScore(archive[k]); return {wk:k,plan:s.plan,done:s.done,last:s.last}; }).filter(function(w){ return w.plan>=2&&w.last>from&&w.last<today; }).sort(function(a,b){ return a.last<b.last?-1:1; });
+}
+function wvWave(){   // {kind:"good"|"ask"|"hard", …} or null
+  const p=wvPlanRec(); if(!p) return null; const next=wvNextPart(), wait=Date.now()-(Number(p.not)||0)<14*86400000;
+  const school=["curriculum","drills","notebooks"].some(wvGoing), other=["chores","meals"].filter(wvGoing);
+  if(school){ const W=wvWeeks(), l=W[W.length-1]; if(!l) return null;
+    if((gwParseDate(_todayStr())-gwParseDate(l.last))/86400000<=7&&l.done<l.plan*.4) return p.hard===l.wk?null:{kind:"hard",wk:l.wk};
+    const L=W.slice(-WV_GOOD_N); if(!next||wait||L.length<WV_GOOD_N||!L.every(function(w){ return w.done>=w.plan*.6; })) return null;
+    return {kind:"good",next:next,plan:L.reduce(function(a,w){ return a+w.plan; },0),done:L.reduce(function(a,w){ return a+w.done; },0)}; }
+  if(!other.length||!next||wait) return null; const at=Math.max.apply(null,other.map(function(x){ return Number(p.part[x].at)||0; }));
+  return Date.now()-at>=WV_GOOD_N*7*86400000?{kind:"ask",next:next,part:other[0]}:null;
+}
+function wvPut(k,v){ const p={}; p["settings/setup/plan/"+k]=v; svyApplyLocal(p); try{ if(db&&!_dryRun()) db.ref("settings/setup/plan/"+k).set(v); }catch(e){} renderAll(); }
+function wvNotYet(){ if(momHere()) wvPut("not",Date.now()); }
+function wvHardOk(wk){ if(momHere()) wvPut("hard",String(wk)); }
+function wvLighter(wk){ if(!momHere()) return; wvPut("hard",String(wk)); try{ showTab("pace"); }catch(e){} }
+function wvCardHtml(){
+  if(!momHere()) return ""; let w=null; try{ w=wvWave(); }catch(e){ w=null; } if(!w) return "";
+  const b=function(click,t,main){ return '<button onclick="'+click+'" style="min-height:46px;padding:9px 18px;border-radius:12px;border:'+(main?'none':'1.5px solid #9ca3af')+';background:'+(main?'#2B7A78':'#fff')+';color:'+(main?'#fff':'#374151')+';font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer">'+t+'</button>'; };
+  const box=function(t,s,btns){ return '<div id="wv-wave" style="background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:14px;padding:14px"><div style="font-family:\'Fraunces\',serif;font-size:18px;font-weight:700;color:#17252A">'+t+'</div><div style="font-size:13.5px;color:#374151;line-height:1.5;margin-top:4px">'+s+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+btns+'</div></div>'; };
+  if(w.kind==="hard") return box("That was a hard week.","Let\u2019s not add anything. You can make the daily amounts smaller, or leave it as it is.",b("wvLighter('"+esc(w.wk)+"')","Make it lighter",true)+b("wvHardOk('"+esc(w.wk)+"')","We\u2019re fine"));
+  const go=b("wvOpen('"+w.next+"')","Set up "+WV_NAMES[w.next],true)+b("wvNotYet()","Not yet");
+  if(w.kind==="ask") return box("Three weeks with "+WV_NAMES[w.part]+".","How is it going? If it feels steady, "+WV_NAMES[w.next]+" "+(w.next==="curriculum"?"is":"are")+" next on your plan. If not, nothing changes.",go);
+  return box("Three good weeks. \u{1F389}","School got done on "+w.done+" of your last "+w.plan+" planned days. Sick days and breaks don\u2019t count against you. Next on your plan: <b>"+WV_NAMES[w.next]+"</b>.",go);
+}
+function wvRowHtml2(){ const p=wvPlanRec(), n=wvNextPart(); if(!p||!n||!momHere()) return "";
+  return '<div id="wv-row" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid #DEF2F1;border-radius:12px;padding:8px 12px"><button onclick="wvOpen()" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:#fff;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">\u{1F331} I\u2019m ready for the next thing</button><span style="font-size:12px;color:#374151;line-height:1.4">Your plan. Next: '+WV_NAMES[n]+'.</span></div>'; }
+const wvInvite1=svyInviteHtml;
+svyInviteHtml=function(){ return wvPlanRec()?wvRowHtml2():wvInvite1(); };
+if(typeof fsCardHTML==="function"){ const wvFs0=fsCardHTML; fsCardHTML=function(){ let a=""; try{ a=wvCardHtml(); }catch(e){} return a+wvFs0(); }; }
+// "Something changed?" (part 6): one small button on Mom's Day, under the plan line. While a break she started here is on, a card in its place
+// says so, with "We're back"; in its last week it asks whether they are still on it. The questions and every write are in setup.js (WVCHG).
+function wvBreakOn(){ const V=(typeof calendarData!=="undefined"&&calendarData&&calendarData.vacations)||{}, t=_todayStr(); for(const id in V){ const v=V[id]; if(v&&v.open===true&&v.start<=t&&(v.end||v.start)>=t) return v; } return null; }
+// A family whose first week is still ahead has no cards this week, so a class or drill added now has nothing to re-lay yet. The re-lay waited ten
+// seconds and then said "Another device is updating the schedule" on her only device (walked 2026-12-28). It now stops there without a word;
+// the first week lays everything. When another device really holds the schedule the words stay.
+const wvFire0=(typeof _rlwFire==="function")?_rlwFire:null;
+if(wvFire0){ _rlwFire=function(att){ if(att>=20&&_rlwPend&&typeof fbTasksLoaded!=="undefined"&&!fbTasksLoaded&&!(typeof lockHeldByOther==="function"&&lockHeldByOther())){ _rlwPend=null; return; } return wvFire0(att); }; }
+function wvStillOut(){ if(momHere()) haLazyLoad("setup").then(function(){ wvcStay(); }).catch(Boolean); }
+function wvAnyOn(){ const S=(typeof currData!=="undefined"&&currData&&currData.subjects)||{}, J=(typeof householdData!=="undefined"&&householdData&&householdData.jobs)||{}; return Object.keys(S).some(function(k){ return Object.keys(S[k]||{}).length>0; })||Object.keys(J).length>0; }   // nothing set up yet = nothing to change
+function wvChgHtml(){ if(!momHere()||!svyKids().length||!wvAnyOn()) return ""; const b=wvBreakOn(), btn=function(c,t,m){ return '<button onclick="'+c+'" style="min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #2B7A78;background:'+(m?'#2B7A78':'#fff')+';color:'+(m?'#fff':'#2B7A78')+';font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:800;cursor:pointer">'+t+'</button>'; };
+  if(!b) return '<div id="wv-chg" style="margin:10px 0">'+btn("wvOpen('change')","Something changed?")+'</div>';
+  const near=(gwParseDate(b.end||b.start)-gwParseDate(_todayStr()))/86400000<=7, sick=/sick/i.test(b.name||"");
+  return '<div id="wv-chg" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#DEF2F1;border:1.5px solid #3AAFA9;border-radius:12px;padding:10px 12px"><span style="flex:1 1 180px;font-size:13.5px;color:#17252A;line-height:1.45"><b>'+esc(b.name||"A break")+'.</b> School is waiting for you, with your place kept.'+(near?' Are you still resting?':'')+'</span>'+btn("wvOpen('back')",sick?"Feeling better":"We\u2019re back",true)+(near?btn("wvStillOut()","Not yet"):'')+'</div>'; }
+const wvInvite2=svyInviteHtml;
+svyInviteHtml=function(){ let a=""; try{ a=wvChgHtml(); }catch(e){} return wvInvite2()+a; };
+// A family that is starting with chores or meals is not asked to start school weeks: the school parts do that when their turn comes.
+function wvNoSchoolYet(){ return !!wvPlanRec()&&(wvGoing("chores")||wvGoing("meals"))&&!["curriculum","drills","notebooks"].some(wvGoing); }
+if(typeof pwMomDayHtml==="function"){ const wvPw0=pwMomDayHtml; pwMomDayHtml=function(){ return wvNoSchoolYet()?"":wvPw0(); }; }
+// ONLYMED_START — 💊 a break that stops everything still keeps medicine on the lists (Adrienne 2026-12-28: "Looks good, change both", to "when a
+// family pauses everything, I'd still keep medicine reminders on"). The 💊 Medicines page's own reminders never read a break. A medicine that is a
+// row on someone's list did stop, with every other row. "Something changed?" saves only:"med" on such a break, beside lists:"short" (setup.js
+// wvcRec), and on its days the short list is the medicine rows alone: no 🎄 picks, no laundry rows, no house chores. Two breaks on one day: the
+// longer list wins. A record without the leaf reads exactly as before.
+function omRow(st){ return !!st&&/\b(medicines?|medications?|meds?|vitamins?|inhaler|antibiotics?|pills?)\b/i.test(String(st.label||"")); }
+function omOn(iso){ if(!iso) return false; let med=false, more=false; const C=(typeof calendarData!=="undefined"&&calendarData)||{};
+  [C.holidays,C.vacations].forEach(function(c){ for(const id in (c||{})){ const v=c[id]; if(!v||v.lists!=="short"||(v.pause||"school")!=="school") continue; const a=calNormDate(v.start||v.date), b=calNormDate(v.end||v.start||v.date); if(a&&iso>=a&&iso<=b){ if(v.only==="med") med=true; else more=true; } } });
+  return med&&!more; }
+if(typeof holRowOff==="function"&&typeof brkStandR==="function"){
+  const R=holRowOff, C=holCardHTML, S=brkStandR, F=holFormRead;
+  holRowOff=function(st,iso){ return omOn(iso)?!!st&&holShortOn(iso)&&!omRow(st):R(st,iso); };
+  holCardHTML=function(){ return omOn(_amToday())?"":C(); };
+  brkStandR=function(iso){ const r=S(iso); return r===HOL_EMPTY&&omOn(iso)?BRK_EMPTY:r; };
+  holFormRead=function(e,type){ F(e,type); const was=calEditId?((type==="holiday"?calendarData.holidays:calendarData.vacations)||{})[calEditId]:null; if(was&&was.only==="med"&&e&&e.lists==="short") e.only="med"; };
+}
+// ONLYMED_END
+// PAUSELEFT_START — a class that is paused takes its leftover card along. With Friday's leftover set to "Move it to next week" (a new family's
+// starting pick now), that card sits in the week's "didn't fit" box dated Monday, so the re-lay read it as already started and kept it; the next
+// sweep then put a paused book's lesson back on a school day. Only on a pause (dropUnwanted), only that class, never one ticked or claimed.
+if(typeof _reprojectPlan==="function"){ const rp0=_reprojectPlan;
+  _reprojectPlan=function(kid,sk,live,want,o){ const r=rp0.apply(this,arguments); if(!o||!o.dropUnwanted||!r||!r.upd) return r;
+    (live||[]).forEach(function(t){ if(!t||t.who!==kid||t.subjectKey!==sk||!t._eowOverflow||!/_L\d+$/.test(String(t.id||""))||(o.checked||{})[t.id]||(o.claimed||{})[t.id]||(want||[]).some(function(w){ return w&&w.id===t.id; })) return;
+      Object.keys(r.upd).forEach(function(k){ if(k.indexOf(t.id+"/")===0) delete r.upd[k]; }); r.upd[t.id]=null; r.summary.removed.push(t.id); r.tasksAfter=(r.tasksAfter||[]).filter(function(x){ return x!==t&&x.id!==t.id; }); });
+    return r; }; }
+// PAUSELEFT_END
+// A child set to "No drills" on the Notebooks page never gets card practice put on the week by itself: the notebook asks the cards.
+if(typeof cowPlan==="function"&&typeof nbPaperMode==="function"){ const cp0=cowPlan; cowPlan=function(kid){ return nbPaperMode(kid)==="paper"?null:cp0(kid); }; }
+// ONESETUP_END
+// HOMELOOK_START — 🌙 the "Evening" look (her pick 2026-12-27, "I pick look 3, Evening", after the welcome screen felt "a little plain … very
+// simple, but just a little bit more elite"): navy page, lavender button, for the home edition's sign-in card, welcome screen and Set up
+// school, so a new mom's first minutes read as one flow. Only edition:"home" wears it: elsewhere nothing here runs, and no other line
+// changes (haAuthShow and svyHtml are wrapped, the way the survey itself wraps Mom’s Day). Looks only: same fields, same ids, same taps.
+function homeLookCss(){
+  if(document.getElementById("ha-eve-css")) return; const s=document.createElement("style"); s.id="ha-eve-css";
+  s.textContent='.ha-eve,.ha-eve input,.ha-eve select,.ha-eve button{font-family:"DM Sans",system-ui,sans-serif}'+
+  '.ha-eve{color:#fff;color-scheme:dark;-webkit-text-size-adjust:100%}.ha-eve *{box-sizing:border-box}'+
+  '.eve-page{display:flex;flex-direction:column;width:100%;max-width:440px;min-height:100%;margin:0 auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}'+
+  '.eve-brand{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:17px;color:#fff}.eve-brand b{font-weight:600;color:#a5b4fc}'+
+  '.eve-page h1{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:23px;line-height:1.2;color:#fff;margin:30px 0 6px}'+
+  '.eve-sub{font-size:15px;line-height:1.45;color:#c7d2fe;margin:0 0 20px}'+
+  '.eve-row{display:flex;align-items:center;gap:10px;background:#1f2937;border-radius:14px;padding:4px 6px 4px 12px;margin-bottom:8px;min-height:54px;border:2px solid transparent}.eve-row:focus-within{border-color:#a5b4fc}'+
+  '.eve-dot{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#a5b4fc;color:#1e1b4b}.eve-dot.b{background:#9fd8d4;color:#0f3a38}.eve-dot:empty{background:#374151}'+
+  '.eve-row input{flex:1 1 90px;min-width:0;height:46px;font-size:16px;font-weight:500;color:#fff;background:none;border:none;outline:none;padding:0}'+
+  '.eve-row select{flex:0 1 auto;max-width:138px;height:46px;font-size:15px;color:#c7d2fe;background:#1f2937;border:none;outline:none;padding:0 2px;text-align:right}.eve-row select:focus-visible{text-decoration:underline}'+
+  '.ha-eve ::placeholder{color:#9ca3af;opacity:1}.eve-x{flex:0 0 44px;height:44px;background:none;border:none;color:#9ca3af;font-size:16px;cursor:pointer}'+
+  '.eve-link{align-self:flex-start;background:none;border:none;color:#a5b4fc;font-size:15px;font-weight:700;min-height:44px;padding:0 4px;cursor:pointer}'+
+  '.eve-lbl{font-size:15px;font-weight:700;color:#fff;margin:16px 0 2px}.eve-hint{font-size:13.5px;line-height:1.45;color:#c7d2fe;margin:0 0 10px}'+
+  '.eve-pin{position:relative;display:flex;gap:10px;align-self:flex-start}.eve-pin span{width:46px;height:52px;border-radius:10px;background:#1f2937;border:2px solid #374151;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff}.eve-pin span.on{border-color:#a5b4fc}'+
+  '.eve-pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}'+
+  '.eve-field{width:100%;height:52px;font-size:16px;color:#fff;background:#1f2937;border:2px solid transparent;border-radius:14px;padding:0 14px;margin-bottom:10px;outline:none}.eve-field:focus{border-color:#a5b4fc}'+
+  '.ha-eve input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 60px #1f2937 inset;caret-color:#fff}'+
+  '.eve-err{min-height:22px;font-size:15px;line-height:1.45;color:#fca5a5;margin:14px 0 8px}'+
+  '.eve-go{width:100%;min-height:52px;margin-top:auto;border:none;border-radius:14px;background:#a5b4fc;color:#111827;font-size:16px;font-weight:700;cursor:pointer}.eve-go:disabled{opacity:.7}.ha-eve button:focus-visible{outline:3px solid #fff;outline-offset:2px}'+
+  '#svy-sheet.ha-eve select{color:#fff}#svy-sheet.ha-eve input[type=checkbox]{accent-color:#a5b4fc}'+
+  '#ha-home:not(.ha-eve){background:#111827!important}#ha-home:not(.ha-eve) div{color:#fff!important}#ha-home:not(.ha-eve) div+div+div{color:#c7d2fe!important}#ha-home:not(.ha-eve) button{min-height:48px;border-radius:14px!important;border:1.5px solid #a5b4fc!important;background:none!important;color:#a5b4fc!important}#ha-home:not(.ha-eve) button:first-of-type{background:#a5b4fc!important;color:#111827!important}';
+  (document.head||document.documentElement).appendChild(s);
+}
+function homeSignInHtml(){
+  return '<form class="eve-page" onsubmit="haAuthSubmit(event)">'+homeEveBrand()+'<h1>Welcome. Sign in to your school.</h1><p class="eve-sub">Just once on each device.</p>'+
+    '<input id="ha-auth-e" class="eve-field" type="email" autocomplete="username" aria-label="Email" placeholder="Email" required>'+
+    '<input id="ha-auth-p" class="eve-field" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>'+
+    '<div id="ha-auth-m" class="eve-err" role="alert"></div><button id="ha-auth-b" class="eve-go" style="margin-top:0" type="submit">Sign in</button></form>';
+}
+// Set up school in the same colors: its own markup, each light color swapped for its evening one (a tag's own colors are kept).
+const HOME_EVE=[[/background:#fff;width:100%;max-width:560px;max-height:100%;border-radius:16px/g,"background:#111827;width:100%;max-width:560px;height:100%;max-height:100%;border-radius:0"],[/box-shadow:0 10px 40px[^;"]*/g,"box-shadow:none"],
+  [/background:#bfdbfe;color:#1e3a8a/g,"background:#9fd8d4;color:#0f3a38"],[/background:#eff6ff/g,"background:#1e2a4a"],
+  [/background:#2B7A78;color:#fff/g,"background:#a5b4fc;color:#111827"],[/background:#fff\b/g,"background:#1f2937"],[/background:#f9fafb/g,"background:#273449"],[/background:#DEF2F1/g,"background:#312e81"],[/background:#2B7A78/g,"background:#a5b4fc"],[/background:#d1d5db/g,"background:#374151"],
+  [/solid #2B7A78/g,"solid #a5b4fc"],[/solid #(?:d1d5db|e5e7eb|bfdbfe|DEF2F1)/g,"solid #374151"],
+  [/color:#(?:1f2937|17252A)\b/g,"color:#fff"],[/color:#374151/g,"color:#e0e7ff"],[/color:#6b7280/g,"color:#c7d2fe"],[/color:#(?:2B7A78|1e3a8a)\b/g,"color:#a5b4fc"],
+  [/font-size:1[34]px/g,"font-size:15px"],[/font-size:1[12](?:\.5)?px/g,"font-size:13.5px"],[/font-size:9\.5px/g,"font-size:10.5px"],[/top:-9px/g,"top:-11px"]];
+function homeEve(h){ HOME_EVE.forEach(function(r){ h=h.replace(r[0],function(){ return r[1]; }); }); return h; }
+if(homeSiteOn()){
+  try{ homeLookCss(); }catch(e){}
+  const homeAuth0=haAuthShow; haAuthShow=function(msg){
+    if(document.getElementById("ha-auth")) return homeAuth0(msg);
+    homeLookCss(); homeAuth0(msg); const o=document.getElementById("ha-auth"); if(!o) return;
+    o.className="ha-eve"; o.style.cssText="position:fixed;inset:0;z-index:100000;background:#111827;overflow:auto"; o.innerHTML=homeSignInHtml(); const m=document.getElementById("ha-auth-m"); if(m) m.textContent=msg||""; };
+  const homeSvy0=svyHtml; svyHtml=function(){ try{ const s=document.getElementById("svy-sheet"); if(s&&s.className!=="ha-eve"){ s.className="ha-eve"; s.style.background="#111827"; s.style.padding="0"; } }catch(e){} return homeEve(homeSvy0()); };
+}
+// HOMELOOK_END
+// HOMEREADY_START — 🏁 a new family's last set-up page, and three things a new mom could not do (her "yes start 1" 2026-12-27, after a walk as a
+// new mom: the school weeks started on another page, printing and the kids' devices were a line of text, the daily lists were empty yet
+// counted as done, and nothing signed a device out or helped with a lost password). Home edition only: nothing here runs anywhere else.
+//   · Set up school ▸ the plan screen asks the first school week and the school days, and Save starts the weeks (pwGo, unchanged) once the
+//     children's pages are on. Only while the family has no week (pwShow).
+//   · After that first Save the last screen is "You're ready": print each child's notebook · starter lists · her own books · the kids' devices.
+//     Opening Set up school again later shows the screen it always had.
+//   · Starter lists: config/routines/<slot>/<child>, one targeted update, only a list that is empty, no stars. Mom edits them like any other.
+//   · A daily list with nothing on it is not drawn, not counted and not warned about. Before the lists have loaded, everything is as before.
+//   · Sign out: Mom's Day ▸ ⚙ Settings, asked twice. Unsaved changes stop it. This device's copy of the family is taken off; the family's
+//     own data is not touched.
+//   · Forgot password: the sign-in card asks Firebase to mail its own reset link. The answer is the same whether or not the email has a login.
+let _hrOut="", _hrForgot=0, _hrKid="";
+function hrWeekend(iso){ return homeSiteOn()&&[0,6].indexOf(_cbParseDate(iso).getDay())>=0; }   // cbExtendInfo: a weekend start is not a week yet, so the Monday after it is Week 1, not Week 2
+function hrFirstMonday(){ const t=_todayStr(), g=pwDate(t).getDay(), m=pwMonday(t); return (g===0||g===1)?m:pwAddDays(m,7); }   // later in a week: next Monday, so no day is already missed
+function hrWeekAsk(){ try{ return homeSiteOn()&&pwShow(); }catch(e){ return false; } }
+function hrDate(iso,o){ const d=pwDate(iso); return d?d.toLocaleDateString("en-US",o||{weekday:"long",month:"long",day:"numeric"}):""; }
+function hrStart(v){ const m=pwMonday(v); if(m){ pwStartPick=m; svyDraw(); } }
+function hrDay(d){ const a=pwDays(), i=a.indexOf(d); if(PW_DAYS.indexOf(d)<0||(i>=0&&a.length<2)) return; if(i>=0) a.splice(i,1); else a.push(d); pwDaysPick=PW_DAYS.filter(function(x){ return a.indexOf(x)>=0; }); svyDraw(); }
+function hrPill(on,click,inner){ return '<button aria-pressed="'+(on?'true':'false')+'" onclick="'+click+'" style="min-height:46px;padding:8px 4px;border-radius:12px;border:2px solid '+(on?'#2B7A78':'#d1d5db')+';background:'+(on?'#DEF2F1':'#fff')+';color:#17252A;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:700;cursor:pointer">'+inner+'</button>'; }
+function hrWeekHtml(){
+  if(!hrWeekAsk()||!svyKids().some(hrOurs)) return ""; if(!pwStartPick) pwStartPick=hrFirstMonday();
+  const a=hrFirstMonday(), b=pwAddDays(a,7), st=pwStart(), days=pwDays(), f={month:"short",day:"numeric"};
+  return '<div id="hr-week">'+svyLabel("Your first school week")+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'+hrPill(st===a,"hrStart('"+a+"')","Mon, "+hrDate(a,f))+hrPill(st===b,"hrStart('"+b+"')","Mon, "+hrDate(b,f))+'</div>'+
+    '<label style="display:flex;align-items:center;gap:10px;font-size:12.5px;color:#374151;margin-top:8px">Another week <input type="date" aria-label="Another first week" value="'+esc(st||"")+'" onchange="hrStart(this.value)" style="min-height:44px;flex:1;min-width:0;padding:6px 10px;border-radius:10px;border:1.5px solid #d1d5db;background:#fff;color:#17252A;font-family:\'DM Sans\',sans-serif;font-size:13px"></label>'+
+    svyLabel("School days")+'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px">'+PW_DAYS.map(function(d){ return hrPill(days.indexOf(d)>=0,"hrDay('"+d+"')",PW_DAY_NAME[d]); }).join("")+'</div></div>';
+}
+// Save starts the weeks: wait (up to 15 seconds) for the first child's daily pages, then the one tap Mom would have made on Mom's Day.
+function hrWeeks(S){
+  if(!S||!S.first||S.hrWait) return; S.hrWait=true; S.weeks="wait"; let n=0;
+  const look=function(){ let show=false, daily=false; try{ show=pwShow(); daily=pwHasDaily(); }catch(e){}
+    if(show&&daily){ S.start=pwStart(); let ok=false; try{ ok=pwGo()===true; }catch(e){} S.weeks=ok?"on":"none"; svyDraw(); hrPagesWait(S); return; }
+    if(++n<60&&S.order.some(hrOurs)){ setTimeout(look,250); return; }
+    S.weeks="none"; svyDraw(); };
+  setTimeout(look,250);
+}
+function hrOurs(k){ try{ return nbowHas(k)||!!(_svy&&_svy.kids[k]&&_svy.kids[k].start&&_svy.kids[k].grade&&SVM_ROWS.some(function(r){ return _svy.kids[k].subj[r[0]]==="ours"; })); }catch(e){ return false; } }
+function hrPagesWait(S){ let n=0; const look=function(){ if(hrPagesOk(S)||n++>80){ S.pages=true; svyDraw(); return; } setTimeout(look,250); }; look(); }
+function hrPagesOk(S){ try{ if(svyLibReady()&&hrAhead(S)) return true; return svyLibReady()&&!nflNoWeek()&&String((weekData&&weekData.week)||"")===String(WK)&&Array.isArray(weekData.tasks)&&weekData.tasks.length>0; }catch(e){ return false; } }
+// ── starter lists ──
+const HR_LISTS={ little:{morning:[["Get dressed","👕"],["Brush my teeth","🦷"]],afternoon:[["Put my toys away","🧸"]],evening:[["Put on pajamas","🌙"],["Brush my teeth","🦷"],["Pick a bedtime book","📖"]]},
+  mid:{morning:[["Get dressed","👕"],["Make my bed","🛏"],["Brush my teeth","🦷"]],afternoon:[["Put my school things away","🎒"]],chores:[["Clear the table","🍽"]],evening:[["Tidy my room","🧺"],["Brush my teeth","🦷"]]},
+  big:{morning:[["Get dressed","👕"],["Make my bed","🛏"],["Brush my teeth","🦷"]],afternoon:[["Put my school things away","🎒"]],chores:[["Load or empty the dishwasher","🍽"],["Take out the trash","🗑"]],evening:[["Set out clothes for tomorrow","👚"],["Brush my teeth","🦷"]]} };
+function hrBand(k){ const g=(_svy&&_svy.kids[k]&&_svy.kids[k].grade)||"", n=parseInt(g,10); return !(n>=1)?"little":(n<=4?"mid":"big"); }
+function hrListsPlan(){   // {path:steps} for the lists that are empty now
+  const up={}; try{ if(hhTakeoverOn()||hhLive.routines===null) return up; svyKids().forEach(function(k){ const L=HR_LISTS[hrBand(k)]; Object.keys(L).forEach(function(s){ if(!hrHasList(k,s)) up["config/routines/"+s+"/"+k]=L[s].map(function(x){ return {label:x[0],emoji:x[1],pts:0,cad:"daily"}; }); }); }); }catch(e){} return up; }
+function hrLists(){
+  const S=_svy&&_svy.saved, up=hrListsPlan(), ks=Object.keys(up); if(!S||!ks.length||!momHere()) return;
+  ks.forEach(function(p){ const x=p.split("/"); if(!routineCfg2[x[2]]) routineCfg2[x[2]]={}; routineCfg2[x[2]][x[3]]=up[p]; });
+  try{ if(db&&!_dryRun()) db.ref().update(up).catch(function(){ S.lists="bad"; svyDraw(); }); }catch(e){} S.lists="on"; svyDraw(); }
+function hrListsEdit(){ svyClose(); try{ mpGoto("chores"); }catch(e){} }
+// ── the page ──
+function hrCard(title,inner){ return '<div class="hr-card" style="margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px 14px;background:#fff"><div style="font-size:15px;font-weight:800;color:#17252A">'+title+'</div>'+inner+'</div>'; }
+function hrP(t){ return '<div style="font-size:12.5px;color:#374151;line-height:1.5;margin-top:4px">'+t+'</div>'; }
+function hrBtn(click,lbl,off){ return '<button '+(off?'disabled ':'')+'onclick="'+click+'" style="display:block;width:100%;margin-top:10px;min-height:46px;padding:8px 14px;border-radius:12px;border:1.5px solid #2B7A78;background:none;color:#2B7A78;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer'+(off?';opacity:.55':'')+'">'+lbl+'</button>'; }
+function hrOk(t){ return '<div role="status" style="font-size:13px;font-weight:700;color:#1f2937;margin-top:10px">✓ '+t+'</div>'; }
+function hrPrint(i){ const k=svyKids()[i], S=_svy&&_svy.saved; if(!k||!S) return; S.printed=S.printed||{}; S.printed[k]=true; svyDraw(); 
+  const was=nbWeekOverride, a=hrAhead(S); if(a) nbWeekOverride=a; const back=function(){ if(a&&nbWeekOverride===a) nbWeekOverride=was; }, bad=function(){ back(); S.printed[k]=false; svyDraw(); };
+  try{ Promise.resolve(haNbPdf(k,"student")).then(back,bad); }catch(e){ bad(); } }
+// school starts in a later week: its pages print now, with that week's dates (the shape the Notebooks page uses for a week built ahead)
+function hrAhead(S){ if(!S||!S.start||S.start<=pwMonday(_todayStr())) return null; const f={month:"long",day:"numeric"}, names=["monday","tuesday","wednesday","thursday","friday","saturday"], on=((currData||{}).plainWeeks||{}).days||PW_DEF, dates={};
+  PW_DAYS.forEach(function(d,i){ if(on.indexOf(d)>=0) dates[names[i]]=hrDate(pwAddDays(S.start,i),f); }); return {wk:"week1",dates:dates,tasks:[]}; }
+function hrAddress(){ try{ return location.host+location.pathname.replace(/index\.html$/,"").replace(/\/$/,""); }catch(e){ return ""; } }
+function hrCopy(){ const S=_svy&&_svy.saved; try{ navigator.clipboard.writeText("https://"+hrAddress()).then(function(){ if(S){ S.copied=true; svyDraw(); } },function(){}); }catch(e){} }
+function hrFold(){ if(_svy&&_svy.saved){ _svy.saved.fold=!_svy.saved.fold; svyDraw(); } }
+function hrBookRows(k){ const s=svyKidSaved(k).subjects||{}; return SVM_ROWS.filter(function(r){ return s[r[0]]==="own"; }); }
+// To add a part later: HR_MORE.push(function(S){ return hrCard("title",hrP("words")+hrBtn("tap()","Label")); }) — drawn above the kids’ devices, "" = not now.
+const HR_MORE=[];
+function hrReadyHtml(S){
+  const kids=svyKids(), nm=function(k){ return esc(cap(k)); }, busy=S.order.some(function(k){ return S.by[k].pending; })||S.weeks==="wait"||!S.weeks;
+  if(S.weeks==="none"&&!hrWeekAsk()) S.weeks="book";
+  let h=svyH("You\u2019re ready",busy?"Getting your school set up\u2026":S.weeks==="on"?"School starts "+esc(hrDate(S.start))+". Do these now or come back to them.":S.weeks==="book"?"Your first book is on the schedule. Do these now or come back to them.":"Add your first book, and your school weeks start with it.");
+  if(S.dry) h+=svySavedLines().slice(-1).map(hrP).join("");
+  const own=kids.map(function(k,i){ return [k,i,hrBookRows(k)]; }).filter(function(x){ return x[2].length; });
+  const books=own.length?hrCard("📚 Your own books",hrP("Add a book once. The app lays its lessons on your school days.")+own.map(function(x){ const have=svbFind(x[0]).filter(svbLive).map(function(b){ return esc(b.name); });
+    return hrBtn("svbAdd("+x[1]+",'"+(x[2].length===1?x[2][0][0]:"")+"')",(have.length?"Add another book for ":"Add a book for ")+nm(x[0]))+(have.length?hrP("✓ "+have.join(", ")):""); }).join("")):"";
+  if(S.weeks==="none") h+=books;
+  const nb=kids.map(function(k,i){ return [k,i]; }).filter(function(x){ return nbowHas(x[0]); });
+  if(nb.length&&S.weeks!=="none") h+=hrCard("🖨 Print the first notebooks",hrP("Each one is a PDF with the first week\u2019s pages. On an iPad it opens in Files: tap Share, then Print.")+nb.map(function(x){ const done=(S.printed||{})[x[0]];
+    return hrBtn("hrPrint("+x[1]+")",!S.pages?"Getting "+nm(x[0])+"\u2019s pages ready\u2026":done?"✓ "+nm(x[0])+"\u2019s notebook. Make it again":"Print "+nm(x[0])+"\u2019s notebook",!S.pages); }).join(""));
+  const plan=hrListsPlan(), want={}; Object.keys(plan).forEach(function(p){ const x=p.split("/"); (want[x[3]]=want[x[3]]||[]).push.apply(want[x[3]],plan[p].map(function(s){ return s.label; })); });
+  if(S.lists==="on") h+=hrCard("✅ Daily lists",hrOk("Added. The kids tick them off each day.")+hrBtn("hrListsEdit()","Change these lists"));
+  else if(Object.keys(want).length) h+=hrCard("✅ Daily lists",hrP(S.lists==="bad"?"That didn\u2019t save. Check the connection and tap again.":"A short list for each child to tick off. School cards open once the morning list is done.")+kids.filter(function(k){ return want[k]; }).map(function(k){ return hrP("<b>"+nm(k)+":</b> "+want[k].filter(function(v,i,a){ return a.indexOf(v)===i; }).map(esc).join(", ")); }).join("")+hrBtn("hrLists()","Add these lists"));
+  if(S.weeks!=="none") h+=books;
+  HR_MORE.forEach(function(f){ try{ h+=f(S)||""; }catch(e){} });
+  h+=hrCard("📱 The kids\u2019 devices",hrP("On each one, open this address and sign in the way you did:")+'<div style="font-size:14px;font-weight:700;color:#17252A;margin-top:6px;overflow-wrap:anywhere">'+esc(hrAddress())+'</div>'+hrP("It opens on the kids\u2019 side. The grown-up pages ask for your 4-digit code.")+hrBtn("hrCopy()",S.copied?"✓ Copied":"Copy the address"));
+  h+=svyGapLink("hrFold()",S.fold?"Hide what was set up":"See what was set up")+(S.fold?svySavedLines().map(hrP).join(""):"");
+  return h;
+}
+// ── a list with nothing on it ──
+function hrHasList(k,slot){ try{ return rtStepsFor(slot,k,true).length>0||rtStepsFor(slot,k,false,(typeof day==="string"&&day)||_todayDay).length>0; }catch(e){ return true; } }
+function hrListsIn(){ try{ return hhLive.routines!==null&&hhLive.morningRoutine!==null&&!(hdOn()&&!_hdHeard); }catch(e){ return false; } }
+// ── sign out ──
+function hrUnsaved(){ let n=0; ["ha_outbox","ha_nbt_outbox"].forEach(function(k){ try{ const o=JSON.parse(HA_LS.getItem(k)||"null"); if(o&&typeof o==="object") n+=Object.keys(o).length; }catch(e){} }); return n; }
+function hrOutTap(){ if(!momHere()) return; _hrOut=(hrUnsaved()||!_haFbLive)?"unsaved":"ask"; renderAll(); }
+function hrOutNo(){ _hrOut=""; renderAll(); }
+function hrOutKeys(){ const p=String(window.HA_FAMILY.familyId||"")+":", out=[]; if(p.length<2) return out; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf(p)===0) out.push(k); } return out; }
+function hrOutGo(){
+  if(!homeSiteOn()||!momHere()||!_hrOut) return false; _hrOut="going"; renderAll();
+  const fin=function(){ try{ hrOutKeys().forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} homeSiteForget(); try{ sessionStorage.setItem("ha_reload_why","signout"); }catch(e){} location.reload(); };
+  try{ firebase.auth().signOut().then(fin,function(){ _hrOut="bad"; renderAll(); }); }catch(e){ _hrOut="bad"; renderAll(); } return true; }
+function homeOutCardHTML(){
+  if(!homeSiteOn()||!momHere()) return ""; const B='min-height:44px;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
+  const btn=function(click,lbl,main){ return '<button onclick="'+click+'" style="'+B+(main?'border:none;background:#111827;color:#fff':'border:1.5px solid #cbd5e1;background:#fff;color:#334155')+'">'+lbl+'</button>'; }, say=function(t){ return '<div style="font-size:13px;line-height:1.5;color:#1f2937;margin-bottom:10px">'+t+'</div>'; };
+  const body=_hrOut==="ask"?say("<b>Sign out on this device?</b> Your school stays saved. To come back you’ll need your email and password.")+btn("hrOutGo()","Sign out",true)+' '+btn("hrOutNo()","Stay signed in"):
+    _hrOut==="unsaved"?say("<b>Something on this device hasn’t saved yet.</b> Connect to the internet, wait a moment, then try again. If you sign out now, those last changes are lost.")+btn("hrOutTap()","Try again",true)+' '+btn("hrOutNo()","Stay signed in")+' '+btn("hrOutGo()","Sign out anyway"):
+    _hrOut==="going"?say("Signing out…"):(_hrOut==="bad"?say("That didn’t work. Try again."):"")+btn("hrOutTap()","Sign out on this device",true);
+  return '<div class="rules-wrap" id="ha-out-card"><div class="rules-hdr">👋 Sign out</div><div class="rules-sub">For a device you’re lending, selling or giving away.</div><div class="rules-card open"><div class="rules-card-body"><div style="padding:8px 0">'+body+'</div></div></div></div>';
+}
+// ── forgot password ──
+function homeForgot(){
+  const el=document.getElementById("ha-auth-e"), m=document.getElementById("ha-auth-m"), e=String((el&&el.value)||"").trim(), say=function(t,good){ if(m){ m.textContent=t; m.style.color=good?"#9fd8d4":""; } };
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ say("Type your email first, then tap Forgot password."); try{ el.focus(); }catch(x){} return false; }
+  const sent="Check your email for a link to pick a new password. It can take a few minutes. Look in spam too."; if(Date.now()-_hrForgot<30000){ say(sent,true); return false; }
+  _hrForgot=Date.now(); say("Sending…",true);
+  firebase.auth().sendPasswordResetEmail(e).then(function(){ say(sent,true); }).catch(function(err){ const c=String((err&&err.code)||"");
+    if(c==="auth/user-not-found"){ say(sent,true); return; } _hrForgot=0;
+    say(c==="auth/invalid-email"?"That email doesn’t look right. Check it and try again.":c==="auth/too-many-requests"?"Too many tries. Wait a few minutes, then try again.":"Couldn’t send it. Check the connection and try again."); });
+  return false;
+}
+if(homeSiteOn()){
+  const hrPlan0=svyPlanHtml; svyPlanHtml=function(){ return hrPlan0()+hrWeekHtml(); };
+  const hrSave0=svySave; svySave=function(){ const first=hrWeekAsk(), was=_svy&&_svy.saved, r=hrSave0(); if(_svy&&_svy.saved&&!was&&_svy.saved.first==null){ _svy.saved.first=first; if(first) svyDraw(); } return r; };
+  const hrNext0=svyStartNext; svyStartNext=function(S){ const end=!!(S&&S.queue&&!S.queue.length); hrNext0(S); if(end) setTimeout(function(){ hrWeeks(S); },0); };
+  const hrDone0=svyDoneHtml; svyDoneHtml=function(){ const S=_svy&&_svy.saved; return S&&S.first?hrReadyHtml(S):hrDone0(); };
+  const hrBack0=svbBack; svbBack=function(){ hrBack0(); if(_svy&&_svy.saved&&_svy.saved.first) svyDraw(); };
+  const hrSlots0=activeSlots; activeSlots=function(){ const a=hrSlots0(); if(!hrListsIn()) return a; const one=_hrKid||(tab==="schedule"&&SL_KIDS.indexOf(kid)>=0?kid:""), ks=one?[one]:SL_KIDS; return a.filter(function(s){ return ks.some(function(k){ return hrHasList(k,s); }); }); };
+  const hrOne=function(f){ return function(k){ const was=_hrKid; _hrKid=k; try{ return f.apply(this,arguments); }finally{ _hrKid=was; } }; };   // one child's own page or count: only that child's lists
+  const hrMy=hrOne(kcListsHTML); kcListsHTML=function(k){ return hrMy(k).replace("0 of 0 lists done","No lists yet"); }; kcChoresHTML=hrOne(kcChoresHTML); kcPointsHTML=hrOne(kcPointsHTML); rtDayLists=hrOne(rtDayLists); tsRoutinesDay=hrOne(tsRoutinesDay); _calChoresFor=hrOne(_calChoresFor); kkListHTML=hrOne(kkListHTML);
+  const hrCell0=slCellState; slCellState=function(slot,k){ const s=hrCell0(slot,k); return hrListsIn()&&!hrHasList(k,slot)?{done:false,none:true,ts:""}:s; };
+  const hrDot0=slDotHTML; slDotHTML=function(k,s,pulse,solid){ return s&&s.none?'<span title="No list" style="color:#c4c4c4">–</span>':hrDot0(k,s,pulse,solid); };
+  const hrSky0=renderSkylight; renderSkylight=function(){ hrSky0(); try{ const a=document.getElementById("sl-alert"); if(a&&a.className==="afternoon"&&hrListsIn()&&!SL_KIDS.some(function(k){ return ["afternoon","chores"].some(function(s){ return hrHasList(k,s)&&!getSlot(k,s).done; }); })){ a.className=""; a.textContent=""; } }catch(e){} };
+  const hrIn0=homeSignInHtml; homeSignInHtml=function(){ return hrIn0().replace('</form>','<button type="button" class="eve-link" style="align-self:center;margin-top:8px" onclick="homeForgot()">Forgot password?</button></form>'); };
+}
+// HOMEREADY_END
 // NBWAITNOTE_WIRE_START — 🌱 the Notebook tab says which pages are waiting for a unit (Andrew 2026-12-23, asked "Want a short
 // note on the Notebook tab when a page is waiting for its unit? Only the parent guide says so now": "yes sounds great"). In the
 // 📚 1st–2nd notebook the calendar pages, All About Me and the number question wait for their unit, and Read and answer waits for
@@ -83562,7 +84047,7 @@ function cbExtendInfo(kid,startISO,sk){
     // mid-week start keeps "Wk 1" for the rest of that week; a Monday start begins at Wk 1 too.
     const st=(startISO&&/^\d{4}-\d{2}-\d{2}$/.test(startISO))?startISO:((typeof cbPlanTodayISO=="function")?cbPlanTodayISO():cbTodayISO());
     const d0=_cbParseDate(st); const monday=d0.getDay()===1; d0.setDate(d0.getDate()-1);
-    return {lastDayNum:0,lastDate:_cbISO(d0),lastWeekNum:monday?0:1,lastWeekLabel:monday?"":"Wk 1",synthetic:true,
+    return {lastDayNum:0,lastDate:_cbISO(d0),lastWeekNum:(monday||hrWeekend(st))?0:1,lastWeekLabel:monday?"":"Wk 1",synthetic:true,
       isOff:ds=>!!(ds<st||smapIsKidOff(kid,ds)||schedOvKidOff(kid,ds)||_coopOff(ds))};
   }
   let lastWeekNum=0;
@@ -93086,7 +93571,7 @@ function renderPace(el){
   }
 
   // 🏦 bank, then the two pop-up doors
-  if(kid!=="all"&&kid!=="mom"){
+  if(kid!=="all"&&kid!=="mom"&&((typeof starUse!=="function")||starUse())){   // STARUSE
     const _mv=momModeActive;
     // The two doors sit in a column beside the bank — what they can spend, right next
     // to what they have. Narrow screens wrap them above it.
@@ -111431,7 +111916,7 @@ function _mlMarkDate(yd,dayOrder,ti){
   d.setDate(d.getDate()-(ti-dayOrder.indexOf(yd)));
   return d;
 }
-function mlReady(kid){ try{ return !!morningComplete(kid,_todayDay)&&!mlOff(kid); }catch(e){ return !mlOff(kid); } }
+function mlReady(kid){ if(typeof schoolWaits==="function"&&!schoolWaits()) return !mlOff(kid);/* STARUSE */ try{ return !!morningComplete(kid,_todayDay)&&!mlOff(kid); }catch(e){ return !mlOff(kid); } }
 function mlPaused(kid){ try{ return !!bbActive(kid); }catch(e){ return false; } }
 // ── the READY SWITCH — her ask 2026-09-05 ───────────────────────────────────────────────
 // "a during-the-day switch for each kid that says they are not ready… when they finish
