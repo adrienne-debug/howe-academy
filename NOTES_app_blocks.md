@@ -4042,6 +4042,18 @@ the first page and `GFL_NEXT` px for each further one; the rest prints on a page
 - A block that adds rows keeps wrapping `lbGuidePage` and passing its rows down in `o.lines`; nothing to do here.
 - Fixture `test_fixtures/guide_flow_out.js` (.nb). Test `test_guide_flow.js`.
 
+## 🏁 HOMEREADY — a new family's last set-up page, Sign out, Forgot password (2026-12-27)
+
+Home edition only (`edition:"home"`), one marked block after `HOMELOOK`, plus one line in `renderSettings` and one word in `cbExtendInfo`.
+Test: `test_home_ready.js`. Taken out by `test_fixtures/home_first_out.js`.
+
+- **Weeks start with Save.** The plan screen asks the first week and the school days while the family has none; Save then runs `pwGo` unchanged.
+- **"You're ready"** replaces the Saved screen that one time: print each notebook, starter lists, her own books (`svbAdd`), the kids' devices.
+- **Starter lists** write `config/routines/<slot>/<kid>`, only where the list is empty, no stars.
+- **Empty lists** are not drawn, counted or warned about (`activeSlots`, `slCellState` and `renderSkylight` are wrapped).
+- **Sign out** is on ⚙ Settings, asked twice, stopped by unsaved changes; it takes this device's `<familyId>:` keys off.
+- **Forgot password** asks Firebase to mail its own reset link; the answer never tells whether the email has a login.
+
 ## OLDSAFE
 
 (New block in index.html, 2026-12-27, right above CKRECOVER; Adrienne: "there should be a safeguard that something old doesn't take over
@@ -4124,6 +4136,22 @@ that really shouldn't be used in recipes for yours, or very little of", "if a re
 - `kcLiveCal(was)` says whether to redraw; the `calendar` listener in `initFb` calls it last and draws through `renderAllSoon`.
 - It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
 - Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.
+
+
+## ONESETUP + setup.js — one set-up for school and home, and "Something changed?" (2026-12-27)
+- `index.html` ONESETUP is the door only: the row on Mom's Day, the next-part card, "Something changed?" (`wvChgHtml`). Every screen and write is in
+  `setup.js` (lazy, `wvOpen(part)`). `_wv` is the draft; it is kept on the device for 14 days and nothing is written until Save.
+- Blocks in `setup.js`: WVBOOK (how long a book takes), WVPROG (one program, many subjects), WVLIFE (each child's week, when Mom is busy),
+  WVCOOP (days off, co-ops), WVHOME (getting ready, stars, laundry, Dad, turns), WVFOOD (foods to leave out), WVCHG (something changed).
+- Set-up writes only what the app already reads. Its own leaves are `settings/setup/plan/*`; `calendar/vacations/<id>.open` = a break with no end picked
+  (28 days are held, the Mom's Day card asks in the last week); `curriculum/subjects/<kid>/<key>.after` = the book this one followed.
+- A changed book is a new class with the old one's settings. The old one is paused, never deleted.
+- Tests: `test_one_setup`, `test_book_length`, `test_set_program`, `test_own_week`, `test_coop_setup`, `test_home_setup`, `test_something_changed`.
+- 2026-12-28, "Looks good, change both": Friday's leftover starts on "Move it to next week" unless the family saved Saturday (`wvWk`, asked only of a family
+  with no week yet). ONLYMED (inside ONESETUP): "Everything" keeps a medicine row on its list (`only:"med"` beside `lists:"short"`), only when a list has one.
+  PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
+- A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
+  notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
 
 ## GEOM78
 

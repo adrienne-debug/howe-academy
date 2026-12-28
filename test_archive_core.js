@@ -81,6 +81,7 @@ const GROUPS = {
 
   C: ["scpPrevWeek", "scpGather", "haPrevWeekSummary", "_sucPrevArchive", "dmWeeks",
       "archCoreHasLastWeek",   // ARCHBOOT slice 4 (11/23): does the copy have last week? (a key check, never waits)
+      "wvWeeks",   // ONESETUP (2026-12-27): good and hard weeks for the set-up plan; reads dates, tasks (id, who, day) and checked, all in the copy
       "_bwbPrev"],   // BWBACK (break week slice 4, 11/30): was week N−1 archived? (a key check + the memo's identity, never waits)
   // paceStreak moved B → D in slice 2 (11/22): the Kids' Corner trophy shelf shows it (paceWins), a main screen that never waits
   D: ["tsWeekDays", "tsCardsDay", "completedLessonKeys", "famRecordAt", "famMadeUpSet", "famRecSig", "paceDoneTitles", "paceAutoCount", "ktPaceSig", "paceStreak"]
@@ -201,6 +202,7 @@ const CALLS = fam => `(function(){
   kids.forEach(k=>Object.keys(wd).forEach(iso=>T("tsCardsDay|"+k+"|"+iso,()=>tsCardsDay(k,iso,wd))));
   T("scpPrevWeek",()=>{ const p=scpPrevWeek(archive,currWeekNum()); return p&&{num:p.num,tasks:Object.values(p.tasks||{}).map(t=>t&&t.id),checked:p.checked}; });
   T("_sucPrevArchive",()=>{ const p=_sucPrevArchive(); return p&&{wk:p.weekLabel,at:p.archivedAt||1}; });
+  T("wvWeeks",()=>{ if(typeof wvWeeks!=="function") return null; const k=svyFam; svyFam={plan:{at:1,part:{}}}; try{ return wvWeeks(); } finally { svyFam=k; } });   // ONESETUP
   T("_bwbPrev",()=>{ if(typeof _bwbPrev!=="function") return null; _bwbMemo=null; return _bwbPrev(); });   // BWBACK
   T("sucBehind",()=>sucBehind(_sucPrevArchive(),weekData.tasks||[],function(){return true;},function(){return true;}));
   T("dmWeeks",()=>dmWeeks().map(w=>({d:w.dates,n:Object.keys(w.tasks||{}).length})));
