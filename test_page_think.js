@@ -55,7 +55,7 @@ for (const [k, g] of [["dee", "3rd Grade"], ["eli", "5th Grade"], ["sam", "7th G
 console.log("(d) Months of the Year");
 {
   const c = ctx("mia", "Mia", "2nd Grade", { extraPages: { months: { on: true } }, masteryItems: mi("Calendar", [["What season is January in?", "Winter"]]) }), p = page(N.generate("mia", c).student, /Months/), q = page(O.generate("mia", c).student, /Months/);
-  ok("the chart is covered before the question", /cover the months above, then write the answer/.test(p) && q.length > 0 && !/cover the months above/.test(q), text(p).slice(-200));
+  ok("the chart is covered before the question", /cover the months above, then write the answer/i.test(p) && q.length > 0 && !/cover the months above/i.test(q), text(p).slice(-200));
 }
 
 console.log("(e) the Pre-K and K daily page");

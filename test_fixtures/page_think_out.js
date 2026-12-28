@@ -80,6 +80,10 @@ const NB = [
   "    return spellNbPages({ weekNum: wn, spelling: { title: \"My Words\", sections: [{ label: \"This week's sight words\", words: list }], practice: words.practice || [] } }, UNIT_INSERT_THEMES.lucy)\n"
  ],
  [
+  "      ((o.calAsks && o.calAsks.length) ? lbCard(lbLabel(\"From my Calendar drill — cover the months above, then write the answer\") + o.calAsks.map(function (q) {   // NB_CALPATH\n",
+  "      ((o.calAsks && o.calAsks.length) ? lbCard(lbLabel(\"From my Calendar drill — write the answer\") + o.calAsks.map(function (q) {   // NB_CALPATH\n"
+ ],
+ [
   "    return spellNbPages({ weekNum: wn, spelling: { title: \"My Words\", cover: true, sections: [{ label: \"This week's sight words\", words: list }], practice: words.practice || [] } }, lbT())\n",
   "    return spellNbPages({ weekNum: wn, spelling: { title: \"My Words\", sections: [{ label: \"This week's sight words\", words: list }], practice: words.practice || [] } }, lbT())\n"
  ],
