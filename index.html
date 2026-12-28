@@ -43512,6 +43512,25 @@ function ceAddToggleRule(r){
   ceRenderAddSheet();
 }
 
+// NEWBOOK_START — a new book never takes over an old one's finished lessons (found 2026-12-27 walking a year: "Math" deleted after 60
+//   lessons and a new "Math" added opened at Lesson 61, with 60 it had never done already checked off). A class's name makes its key, and
+//   deleting a class keeps its record on purpose (curriculum/done/<kid>/<key>, its lesson notes in curriculum/resources/<kid>/<key>).
+//   So a new class whose key still holds an old class's record gets its own key ("math_2"); she sees the same name, and the old book's
+//   record stays under the old key, untouched. A key nobody used, or with nothing kept, is exactly what it always was.
+function subjKeyUsed(kid,key){
+  const n=function(x){ x=((currData&&currData[x])||{})[kid]; x=x&&x[key]; return !!(x&&typeof x==="object"&&Object.keys(x).length); };
+  return n("done")||n("resources");
+}
+function subjNewKey(kid,key){
+  const S=((currData&&currData.subjects)||{})[kid]||{}; if(!key||S[key]||!subjKeyUsed(kid,key)) return key;
+  let i=2; while(S[key+"_"+i]||subjKeyUsed(kid,key+"_"+i)) i++; return key+"_"+i;
+}
+// a class under a "math_2" key still counts as Math, so Math can't be added twice
+function subjTwin(kid,key,name){
+  const S=((currData&&currData.subjects)||{})[kid]||{}, nm=x=>String(x||"").trim().toLowerCase();
+  return Object.keys(S).some(k=>k.indexOf(key+"_")===0&&/^\d+$/.test(k.slice(key.length+1))&&nm((S[k]||{}).display)===nm(name));
+}
+// NEWBOOK_END
 function ceAddSave(){
   if(typeof famWhoSave==="function"&&famWhoSave()) return;   // 🏡 FAMEDITORHOME: 2+ kids → one Family Time subject, no per-kid subject
   const nameEl=document.getElementById("ce-add-name");
@@ -43521,9 +43540,11 @@ function ceAddSave(){
   if(!currData||!db) return;
   const kid=ceAddKid;
   if(!currData.subjects[kid]) currData.subjects[kid]={};
-  const key=name.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+  let key=name.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
   if(currData.subjects[kid][key]){ alert("A subject with key \""+key+"\" already exists."); return; }
   const f=ceAddForm;
+  if(typeof subjTwin==="function"&&subjTwin(kid,key,name)){ alert(cap(kid)+" already has "+name+"."); return; }   // NEWBOOK
+  if(f.tracking!=="daily"&&typeof subjNewKey==="function") key=subjNewKey(kid,key);   // NEWBOOK
   const dayArr=(f.days||"").split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);
   let subj;
   if(f.tracking==="daily"){
@@ -82238,11 +82259,11 @@ function rlSet(kid,sk,field,val,relay){
 // Creates the SUBJECT only — no grid rows. The flow then lands in the target
 // kid's Builder with the subject open, so pacing gets adjusted and built there.
 function cbCopyTo(toKid){
-  const kid=cbKid, sk=cbSubjKey;
+  const kid=cbKid; let sk=cbSubjKey;
   if(!kid||!sk||!db) return;
   const src=currData.subjects[kid][sk];
   if(!src) return;
-  if(((currData.subjects||{})[toKid]||{})[sk]){
+  if(((currData.subjects||{})[toKid]||{})[sk]||(typeof subjTwin==="function"&&subjTwin(toKid,sk,src.display||sk))){
     cbMsg="⚠ "+cap(toKid)+" already has "+(src.display||sk)+" — change it on their card instead.";
     renderAll(); return;
   }
@@ -82262,6 +82283,7 @@ function cbCopyTo(toKid){
   if(copy.lessonSeq&&typeof eqSplit==="function"&&eqIsEggs(kid,sk,src)) copy.lessonSeq=eqSplit(copy.lessonSeq,null,null,1).seq;
   if(copy.lessonSeq){ const _r=_lidAlign(null,null,copy.lessonSeq,1,null,true); copy.lessonIds=_r.ids; copy.nextLid=_r.nextLid; }   // fresh ids for the new kid's copy
   if(!currData.subjects[toKid]) currData.subjects[toKid]={};
+  if(src.tracking!=="daily"&&typeof subjNewKey==="function") sk=subjNewKey(toKid,sk);   // NEWBOOK: a class this child once had and deleted starts fresh
   currData.subjects[toKid][sk]=copy;
   db.ref("curriculum/subjects/"+toKid+"/"+sk).set(copy);
   currData.lastEdit=new Date().toISOString();
