@@ -16168,7 +16168,7 @@ function dadGlanceHTML(iso,dn){
   try{ calEventsOn(iso,"all").forEach(function(e){ t+=dadGlRow(esc(e.emoji||"\u{1F389}"),'<b>'+esc(e.title||"Event")+'</b>'+(e.time?' \u00B7 '+esc(e.time):'')+(e.who&&e.who!=="family"?' \u00B7 '+esc(cap(e.who)):''),"mpGoto('dadcal')"); }); }catch(e){}
   if(on('kitchen')) try{
     const w=typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner", p=kitPlanFor(iso), out=typeof kitOutIs==="function"&&kitOutIs(iso,'d'), side=p?kitSidesTxt(p):"";
-    const nm=out?"Eating out":(p?((p.meal&&p.meal.name)||p.txt||""):momdayGet("dinner"));
+    const nm=(typeof kitNoMeal==="function"&&kitNoMeal(iso,'d'))?kitNoMealTxt('d'):out?"Eating out":(p?((p.meal&&p.meal.name)||p.txt||""):momdayGet("dinner"));
     t+=dadGlRow('\u{1F37D}\uFE0F',nm?w+': <b>'+esc(nm)+'</b>'+(side&&!out?' \u00B7 '+esc(side):''):w+' isn\u2019t planned yet',jump('dinner'));
   }catch(e){}
   if(t) h+=sub('Today and tonight')+t;
@@ -25155,7 +25155,7 @@ function mdCardDinner(iso){
     +'<span style="margin-left:auto;display:flex;gap:6px;align-items:center">'
     +((kitPlan[iso]||{}).eaten
       ?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">✓ Eaten</span>'
-      :((typeof kitOutIs==="function"&&kitOutIs(iso,'d'))?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">\u{1F37D} Eating out</span>'   // KITFLAG: no ✓ We ate it, so no rating is asked
+      :((typeof kitNoMeal==="function"&&kitNoMeal(iso,'d'))?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">No meal needed</span>':(typeof kitOutIs==="function"&&kitOutIs(iso,'d'))?'<span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.25);border-radius:8px;padding:3px 10px">\u{1F37D} Eating out</span>'   // KITFLAG: no ✓ We ate it, so no rating is asked
       :((dpl&&kitEatGate())?'<button onclick="kitMarkEaten(\''+iso+'\')" style="border:none;background:rgba(255,255,255,0.25);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">✓ We ate it</button>':'')))
     +((typeof kitDinCardBtn==="function")?kitDinCardBtn(iso,dpl):'')   // KITDINNEREDIT: ✎ Change the planned dinner (the card had no way to)
     +'<button onclick="mpGoto(\'meals\')" style="border:none;background:rgba(255,255,255,0.2);color:#fff;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer">🗓 Plan week →</button></span></div>';
@@ -31503,11 +31503,12 @@ function kitOutToggle(iso,slot){
   if(typeof mwToast==='function') mwToast(on?'\u{1F37D} Eating out — off the '+SHOP_LIST_NAME+', the plan stays put':'Back on the plan');
   _kitRefresh();
 }
-function kitOutLbl(iso,slot){ return kitOutIs(iso,slot)?' <span style="font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:1px 6px;white-space:nowrap">\u{1F37D} eating out</span>':''; }
-function kitOutTxt(iso,slot){ return kitOutIs(iso,slot)?" · eating out":""; }
+function kitOutLbl(iso,slot){ if(typeof kitNoMeal==="function"&&kitNoMeal(iso,slot)) return kitNoMealLbl(iso,slot,true); return kitOutIs(iso,slot)?' <span style="font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:1px 6px;white-space:nowrap">\u{1F37D} eating out</span>':''; }
+function kitOutTxt(iso,slot){ if(typeof kitNoMeal==="function"&&kitNoMeal(iso,slot)) return kitNoMealLbl(iso,slot,false); return kitOutIs(iso,slot)?" · eating out":""; }
 function kitOutBtn(iso,slot){
   if(!kitPlan[iso]||(typeof kitRotComingAt==="function"&&kitRotComingAt(iso,slot))) return '';   // not on the calendar yet — nothing to mark
   const on=kitOutIs(iso,slot);
+  if(typeof kitNoMeal==="function"&&kitNoMeal(iso,slot)) return '<button class="act" style="background:#0f766e;color:#fff" onclick="kitNoMealOff(\''+iso+'\',\''+slot+'\')">No meal needed ✓</button>';   // NOMEAL
   return '<button class="act" style="background:'+(on?'#0f766e;color:#fff':'#f0fdfa;color:#0f766e')+'" onclick="kitOutToggle(\''+iso+'\',\''+slot+'\')">\u{1F37D} Eating out'+(on?' ✓':'')+'</button>';
 }
 // The grocery feeders' view of a day: out slots gone (the dinner takes its sides with it). The SAME object back when nothing is out.
@@ -31518,6 +31519,28 @@ function kitOutStrip(iso,p){
   return out;
 }
 // KITFLAG_END
+
+// NOMEAL_START — a meal nobody needs that day (her ask 2026-12-27: "days that we don't need to have a meal planned ... for lunch, breakfast, or supper,
+//   because we're going to be at an event ... or there's already food that is going to be provided for that day").
+//   DATA: kitchen/plan/{iso}/{b|l|d|s}/none = true, always beside /out = true. So everything that already leaves an eating-out meal alone (the grocery
+//   list, prep steps, ratings, ✨ Fill my week, ➡ Move forward) leaves this one alone too; only the words differ. A slot with nothing planned also gets
+//   the words themselves ("No lunch needed") as its text. A meal already planned there stays and only comes off the grocery list. Set by 📅 Plan weeks of dinners.
+function kitNoMeal(iso,slot){ const v=(kitPlan[iso]||{})[slot]; return !!(v&&typeof v==="object"&&v.out===true&&v.none===true); }
+function kitNoMealTxt(slot){ return "No "+(slot==="d"?(typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner"):({b:"Breakfast",l:"Lunch",s:"Snack"})[slot]||"Meal").toLowerCase()+" needed"; }
+function kitNoMealSaid(iso,slot){ const p=kitPlan[iso]||{}, q=slot==="d"?p:(p[slot]||{}); return !q.mid&&/^No \w+ needed$/.test(q.txt||""); }   // the day's own words already say it
+function kitNoMealLbl(iso,slot,html){ if(kitNoMealSaid(iso,slot)) return ""; return html?' <span style="font-size:10px;font-weight:800;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:1px 6px;white-space:nowrap">no meal needed</span>':" · no meal needed"; }
+// {iso, slot, on} → the targeted leaves for kitchen/plan, and this device's copy changed to match
+function kitNoMealPut(iso,slot,on){
+  const p=Object.assign({},kitPlan[iso]), v=Object.assign({},p[slot]), up={}, w=kitNoMealTxt(slot), top=slot==="d", said=kitNoMealSaid(iso,slot), base=iso+"/"+slot+"/";
+  if(on){ v.out=true; v.none=true; up[base+"out"]=true; up[base+"none"]=true; if(top){ if(!p.mid&&!p.txt){ p.txt=w; up[iso+"/txt"]=w; } } else if(!v.mid&&!v.txt&&!v.parts){ v.txt=w; up[base+"txt"]=w; } }
+  else { delete v.out; delete v.none; up[base+"out"]=null; up[base+"none"]=null; if(said){ if(top){ delete p.txt; up[iso+"/txt"]=null; } else { delete v.txt; up[base+"txt"]=null; } } }
+  if(Object.keys(v).length) p[slot]=v; else delete p[slot]; if(Object.keys(p).length) kitPlan[iso]=p; else delete kitPlan[iso]; return up;
+}
+function kitNoMealOff(iso,slot){   // the way back, on the day sheet
+  if(!kitEatGate()||!kitNoMeal(iso,slot)) return; if(typeof grSyncWatch==="function") grSyncWatch(); const up=kitNoMealPut(iso,slot,false); kitFlagPlanLS(); const d=kitFlagDb(); if(d) d.ref("kitchen/plan").update(up);
+  if(typeof mwToast==="function") mwToast("Back to a normal day"); _kitRefresh();
+}
+// NOMEAL_END
 
 function kitEditorHTML(){
   const d=kitEditDraft||{};
@@ -32365,7 +32388,7 @@ function kitMvToPick(iso,slot){
       if(d<today) continue; n++;
       const dl=gwParseDate(d).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric"});
       const fx=slot!=="all"&&_kitMvFixed(d,slot), p=kitPlan[d]||{};
-      const what=fx?(p.eaten?'✓ eaten — skipped over':((slot==="d"&&p.skipped)?'✗ didn’t happen — skipped over':'🍽 eating out — skipped over'))   // MEAL_EATEN_HOP: an eaten day reads ✓ eaten for every slot
+      const what=fx?(p.eaten?'✓ eaten — skipped over':((slot==="d"&&p.skipped)?'✗ didn’t happen — skipped over':(typeof kitNoMeal==="function"&&kitNoMeal(iso,slot))?'no meal needed — skipped over':'🍽 eating out — skipped over'))   // MEAL_EATEN_HOP: an eaten day reads ✓ eaten for every slot
         :(slot==="all"?KIT_MV_SLOTS.filter(x=>_kitMvGet(d,x[0])).map(x=>x[1]+' '+esc(_kitMvName(d,x[0]))).join(' · '):esc(_kitMvName(d,slot)));
       h+='<button '+(fx?'disabled ':'onclick="grPopClose();kitMoveTo(\''+iso+'\',\''+d+'\',\''+slot+'\')" ')+'style="'+GR_BTN+'display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border:1.5px solid '+(fx?'#e5e7eb':'#0f766e')+';background:#fff;color:'+(fx?'#9ca3af':'#1f2937')+(fx?';cursor:default':'')+'">'
         +'<span style="flex:0 0 74px">'+dl+'</span><span style="flex:1;font-weight:600;color:'+(what&&!fx?'#1f2937':'#9ca3af')+'">'+(what||'— empty')+'</span></button>';
@@ -52548,7 +52571,7 @@ function calDaySheetHTML(iso,L,dinnerOf,who,opts){
     // a kid's view: what's for dinner, no buttons — the pantry and the plan are Mom's
     const _sr=_calSlotRows(iso,who); if(_sr.n){ h+=_sr.html; rows+=_sr.n; }
     const din=dinnerOf?dinnerOf(iso):null; rows++;
-    h+='<div class="row"><span class="lbl">'+(typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+'</span><span style="flex:1">'+(din?('<b>'+esc(din.name)+'</b>'+(din.st==="ate"?' <span style="font-size:11px;color:#15803d;font-weight:700">✓ eaten</span>':din.st==="skip"?' <span style="font-size:11px;color:#9ca3af;font-weight:700">didn’t happen</span>':din.st==="out"?' <span style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} eating out</span>':'')):'<span style="color:#9ca3af">nothing planned yet</span>')+'</span></div>';   // KITFLAG: a kid sees "eating out", no buttons
+    h+='<div class="row"><span class="lbl">'+(typeof kitDinnerWord==="function"?kitDinnerWord():"Dinner")+'</span><span style="flex:1">'+(din?('<b>'+esc(din.name)+'</b>'+(din.st==="ate"?' <span style="font-size:11px;color:#15803d;font-weight:700">✓ eaten</span>':din.st==="skip"?' <span style="font-size:11px;color:#9ca3af;font-weight:700">didn’t happen</span>':(typeof kitNoMeal==="function"&&kitNoMeal(iso,'d'))?'':din.st==="out"?' <span style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} eating out</span>':'')):'<span style="color:#9ca3af">nothing planned yet</span>')+'</span></div>';   // KITFLAG: a kid sees "eating out", no buttons
   } else if(L.meals){
     const _sr=_calSlotRows(iso,null); if(_sr.n){ h+=_sr.html; rows+=_sr.n; }
     const din=dinnerOf?dinnerOf(iso):null; rows++;
@@ -52560,6 +52583,7 @@ function calDaySheetHTML(iso,L,dinnerOf,who,opts){
       else if(din.st==="skip") h+='<div style="font-size:11px;color:#9ca3af;font-weight:700">✗ Didn’t happen</div>';
       else if(din.st==="past") h+='<div style="font-size:11px;color:#9ca3af;font-weight:700">Not tracked</div>';   // KITFRESH: a day from before a fresh start never owes a tap
       else if(din.st==="owed") h+='<div style="font-size:11px;color:#c2410c;font-weight:700">● Not marked yet</div>';
+      else if(din.st==="out"&&typeof kitNoMeal==="function"&&kitNoMeal(iso,'d')) h+='';   // NOMEAL: the line above already says it
       else if(din.st==="out") h+='<div style="font-size:11px;color:#0f766e;font-weight:700">\u{1F37D} Eating out</div>';   // KITFLAG
       else { const _cm=(typeof kitRotComingAt==='function')?kitRotComingAt(iso,'d'):null; h+='<div style="font-size:11px;color:'+(_cm?'#9ca3af':'#6b7280')+';font-weight:700">'+(_cm?esc(kitRotComingLbl(_cm)):'planned')+'</div>'; }   // KITROT2: a queued day says so
       h+='</span>';

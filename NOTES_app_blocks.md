@@ -4082,7 +4082,12 @@ and ask for adjustments as well".
   Only the Howe family sees it; another only with `mealPlanner:true` in family-config.js.
 - The app plans by itself from her recipes and the plain dinners in mealplan.js. Claude is asked only for new ideas or words the app can't read,
   and every night of its answer goes through `broken`/`mend`, the same rules as the app's own. Nothing is on the menu before "Looks good".
-- Answers: `kitchen/settings/plan`; never again: `kitchen/settings/planNo/<slug>`. Day labels are read with `kitKindDay` and set with `kitKindSet`
-  when those are in the app; until then a label counts for the plan only.
+- Answers: `kitchen/settings/plan`; never again: `kitchen/settings/planNo/<slug>`. Day labels are read with `dayLabel(iso,"d")` and set with
+  `dayLabelSet` when DAYLABELS is in the app; until then a label counts for the plan only.
+- Single dates (her ask, Dec 27: "a button where it could show all the dates that are in that 6 week and be able to click the ones that are also busy"):
+  `kitchen/settings/plan/dates/<day>` = {busy, no:{b,l,d}}, only what she tapped, until the plan is saved. Events and co-ops are flagged there; an evening
+  one counts as busy until she taps it off (Dad's own never does). Weekday "busy nights" stay as they were.
+- 🍽 NOMEAL (index.html, after KITFLAG): no breakfast, lunch or supper needed = `kitchen/plan/<day>/<slot>/none` beside `/out`, so whatever leaves an
+  eating-out meal alone leaves this alone. Ask `kitNoMeal(iso,slot)`; change it with `kitNoMealPut` (gives the targeted leaves) or `kitNoMealOff`.
 - The shared service's job is `dinner-plan` (same words as PROMPT in mealplan.js: change one, change both).
 - Tests: `test_meal_planner.js` with `test_fixtures/meal_world.js`; taken out by `test_fixtures/meal_planner_out.js`.
