@@ -7,7 +7,6 @@
 const A = "// STARUSE_START", B = "// STARUSE_END\n";
 const LINES = [
   ["function nlHas(kid,d){ if(typeof schoolWaits===\"function\"&&!schoolWaits()) return false;/* STARUSE */ try{ if(hhLive.routines===null||hhLive.m", "function nlHas(kid,d){ try{ if(hhLive.routines===null||hhLive.m"],
-  ["  if(typeof starUse===\"function\"&&!starUse()) return starPlain((typeof hdRtSteps===\"function\")?hdRtSteps(slot,kid,_l,dayName):_l);   // STARUSE\n", ""],
   ["    db.ref(\"settings/stars\").on(\"value\",s=>{ starCfg=s.val()||{}; if(typeof renderAllSoon===\"function\") renderAllSoon(); });   // STARUSE\n", ""],
   ["    + (ROSTER.indexOf(kid)>=0&&(typeof starUse!==\"function\"||starUse())   /* STARUSE */\n", "    + (ROSTER.indexOf(kid)>=0\n"],
   ["|cap(k)))+'</span><span class=\"kkl-sum\">'+((typeof starUse!==\"function\"||starUse())?'⭐ '+bal+' · ':'')/* STARUSE */+sum+'</span></div>';\n", "|cap(k)))+'</span><span class=\"kkl-sum\">⭐ '+bal+' · '+sum+'</span></div>';\n"],
