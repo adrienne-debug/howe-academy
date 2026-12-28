@@ -77,6 +77,13 @@ console.log("(d) many missed at once");
   if (a) ok(b.asks.length === a.asks.length && b.asks.filter((x) => String(x.v) === "7").length >= 1, "Math play: one of the five asks is the missed number, five asks as before", b.asks.map((x) => x.kind + ":" + JSON.stringify(x.v)));
   else ok(true, "Math play: no ask for these made-up cards"); }
 
+{ const U = (n) => ({ name: n, group: "Life cycles", sub: "", bio: "what " + n + " means", portrait: null }), old = ["larva", "hatch", "sink", "float", "solid", "liquid", "gas", "melt"], items = (m) => ["pollen", "sprout"].map((p) => card("Science", p, "introduction")).concat(old.map((p) => Object.assign(card("Science", p), { recentMiss: m.indexOf(p) >= 0 ? 1 : 0 })));
+  const unit = () => [{ unitId: "science_starters", title: "Science Starters", emoji: "🌱", days: {}, learning: ["pollen", "sprout"].map(U), learned: old.map(U), next: [], extras: [], extrasTitle: "", activity: null, activities: [] }], text = (h) => String(h).replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const g = (lib, m, n) => lib.generate("ellis", ctxFor("ellis", "4th Grade", n, items(m), { units: unit() })).student, met = (h) => ["pollen", "sprout"].concat(old).filter((w) => new RegExp("Life cycles ?what " + w + " means").test(text(h))), pages = (h) => h.split('<div class="page"').length;
+  const a = g(OLD, ["sink"], 16), rows = [16, 17, 18].map((n) => met(g(NB, ["sink"], n))), many = [16, 17, 18, 19].map((n) => g(NB, old, n));
+  ok(met(a).join() === "pollen,sprout" && rows.every((r) => r.length === 2 && r.indexOf("sink") >= 0), "a unit's own page: the missed card takes one new card's place, two cards as before", { before: met(a), after: rows });
+  ok(many.every((h) => pages(h) === pages(a) && met(h).length === 2 && met(h).some((w) => w === "pollen" || w === "sprout")), "a unit's own page with eight missed: still two cards, one of them new, and no page added", many.map(met)); }
+
 console.log("(e) the test boxes don't move");
 { const text = (h) => String(h || "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), all = CARDS.map((c) => c.status === "active" ? Object.assign({}, c, { recentMiss: 2 }) : c);
   ["lincoln", "ellis"].forEach((k) => { const daily = (o) => o.student.split('<div class="page"').slice(1).filter((p) => /IOWA|Iowa|TEST PREP|Test prep/.test(p)).map(text);
