@@ -15,7 +15,7 @@ const SRC=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 let pass=0, fail=0;
 function ok(n,c,x){ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+JSON.stringify(x).slice(0,500)+")":"")); } }
 
-const a=SRC.indexOf("// EVGO_START"), b=SRC.indexOf("// EVNIGHT_END");
+const a=SRC.indexOf("// EVGO_START"), b=SRC.indexOf("// BAGEDIT_END");   // 🎒 BAGEDIT (2026-12-28): the bags' own things live in the next block
 ok("the blocks are marked, EVNIGHT right after EVBAG", a>0&&b>a&&SRC.indexOf("// EVNIGHT_START")===SRC.indexOf("// EVBAG_END")+"// EVBAG_END\n".length);
 const BLK=SRC.slice(a,b);
 const els={}, writes=[], EV={};
@@ -80,7 +80,7 @@ ok("the event form names a night list with 🌙", /🌙 Polar night prep/.test(c
 // 6
 const C=require("./test_fixtures/control_chain.js"), OUT=require("./test_fixtures/event_night_out.js");
 ok("in the control chain, ahead of event_bags_out", C.files().indexOf("event_night_out.js")>=0&&C.files().indexOf("event_night_out.js")<C.files().indexOf("event_bags_out.js"));
-const S0=OUT.out(require("./test_fixtures/coop_more_out.js").out(SRC));
+const S0=OUT.out(require("./test_fixtures/bag_edit_out.js").out(require("./test_fixtures/coop_more_out.js").out(SRC)));   // the newer 🎒 BAGEDIT comes out first
 ok("taken out: no trace of the night lists; the bags stay", S0.indexOf("EVNIGHT")<0&&S0.indexOf("evNight")<0&&S0.indexOf("// EVBAG_START")>0&&S0.indexOf("evbag-night")<0);
 
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

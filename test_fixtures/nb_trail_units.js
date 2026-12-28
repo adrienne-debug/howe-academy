@@ -1,0 +1,8 @@
+// pretend unit studies: every kind of page a unit can print
+const card=(n,b,g)=>({name:n,group:g||"",sub:"",bio:b,portrait:{emoji:"🐸"}});
+const unit=(id,t,e,n,o)=>Object.assign({unitId:id,title:t,emoji:e,days:{},learning:Array.from({length:n},(_,i)=>card(t+" "+(i+1),"Lives near the pond and eats bugs. It sleeps under the mud all winter.","Group")),learned:Array.from({length:7},(_,i)=>({name:"Done "+i})),next:[{name:"Next a"},{name:"Next b"}],extras:[],activities:[]},o||{});
+const acts=["sheet","draw","write","make","map","sort","timeline","experiment","read"].map(k=>({key:"a"+k,title:"Draw a frog "+k,emoji:"🖍",desc:"Draw one from life.",kind:k,lines:6,points:5,steps:["Pick one","Draw it","Name its parts"],entries:[],band:"middle"}));
+const COVER=t=>({title:t,emoji:"🐍",pic:null,nDays:3,days:[{dn:1,t:"Day one"},{dn:2,t:"Day two"}],more:0,counts:{books:1,cards:3,acts:1,crafts:0}});
+const KEEP={title:"Rocks",emoji:"💎",band:"middle",books:[{t:"A rock book",by:"A. Writer"}],booksMore:0,acts:[{t:"Sort rocks"}],actsMore:0,words:[{w:"igneous",d:"made from melted rock"}],wordsMore:0};
+const US=(n,g)=>({unitId:"us_path",title:"United States Path",emoji:"🇺🇸",learning:[],learned:[],next:[{name:"American flag"}],extras:[],activities:[],us:{stage:n,label:"Symbols",grade:g,cards:[]},days:{}});
+module.exports=(g)=>[unit("fr","Frogs","🐸",2,{activities:acts,activity:acts[0]}),unit("sn","Snakes","🐍",3,{cover:COVER("Snakes"),days:{tuesday:true}}),unit("rk","Rocks and gems","💎",5,{keep:KEEP}),unit("wk","Weather","⛅",0,{learned:[],next:[],week:{rows:[{dn:"Mon",label:"Clouds",chips:[]}],more:0}})].concat([1,2,3,4,5,6,7,8,9,10].map(n=>US(n,g)));
