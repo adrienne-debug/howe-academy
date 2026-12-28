@@ -26337,7 +26337,6 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
         var more = Object.prototype.hasOwnProperty.call(MB_ON, key) ? MB_ON[key].split("|") : []; if (!more.length) return r;
         var have = {}; r.decks.forEach(function (d) { have[String(d.deck).toLowerCase()] = 1; });
         var out = Object.assign({}, r, { decks: r.decks.concat(more.filter(function (d) { return !have[d.toLowerCase()]; }).map(function (d) { return { deck: d, how: "comes back on its own page, in a new card’s place", cap: false }; })) });
-        if (r.off) delete out.off;
         return out;
       }; }
   })();
