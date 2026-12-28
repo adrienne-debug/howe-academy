@@ -2507,7 +2507,6 @@ function rtStepsFor(slot,kid,raw,dayName){
   if(raw) return steps;                    // editor/config seeding must NEVER see a rotated label
   const _r=rtApplyRot(slot,kid,steps,dayName);
   const _l=(typeof llRtSteps==="function")?llRtSteps(slot,kid,_r,dayName):_r;   // 🧺 LINE_CHORES: the line's rows appended, old laundry rows hidden (indices kept)
-  if(typeof starUse==="function"&&!starUse()) return starPlain((typeof hdRtSteps==="function")?hdRtSteps(slot,kid,_l,dayName):_l);   // STARUSE
   return (typeof hdRtSteps==="function")?hdRtSteps(slot,kid,_l,dayName):_l;   // 🚪 HOUSEDAY: with the plan on, its house rows hidden in place and the day's plan rows appended last
 }
 // ── 🔁 Room rotation: steps sharing a rot tag (one per kid) swap daily, so the
@@ -8699,6 +8698,7 @@ function starUse(){ return starCfg.use!=="marks"; }
 function spinUse(){ return starUse()&&starCfg.spin!==false; }
 function schoolWaits(){ return !(routineRules&&routineRules.schoolWaits===false); }
 function starPlain(steps){ return starUse()?steps:(steps||[]).map(function(s){ return s&&s.pts?Object.assign({},s,{pts:0}):s; }); }
+const starSteps0=rtStepsFor; rtStepsFor=function(slot,kid,raw,dayName){ const L=starSteps0(slot,kid,raw,dayName); return raw?L:starPlain(L); };   // every list, last of all; the editor's raw list keeps its numbers
 function starUseSet(k,v){ if(typeof momHere==="function"&&!momHere()) return; if(k==="use") v=v==="marks"?"marks":null; else if(k==="spin") v=v?null:false; else return;
   if(v===null) delete starCfg[k]; else starCfg[k]=v; if(db&&!_dryRun()) db.ref("settings/stars/"+k).set(v); renderAll(); }
 function schoolWaitsSet(on){ if(typeof momHere==="function"&&!momHere()) return; routineRules=Object.assign({},routineRules); if(on) delete routineRules.schoolWaits; else routineRules.schoolWaits=false; if(db&&!_dryRun()) db.ref("config/routineRules/schoolWaits").set(on?null:false); renderAll(); }
