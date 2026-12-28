@@ -4161,6 +4161,9 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
 - Set-up writes only what the app already reads. Its own leaves are `settings/setup/plan/*`; `calendar/vacations/<id>.open` = a break with no end picked
   (28 days are held, the Mom's Day card asks in the last week); `curriculum/subjects/<kid>/<key>.after` = the book this one followed.
 - A changed book is a new class with the old one's settings. The old one is paused, never deleted.
+- CHGDAD (2026-12-28, "Yes, Dad's page too"): Dad answers "Something changed?" on his own link with his controls on (`wvMay`). Same screens, same saves.
+  He gets sick, break, back and hours (`WVC_DADS`); Mom only: a new book, a new year, the family, the chores fresh start, and her own weekly times.
+  `stWrite` and `momAwaySet` let him through only while an answer is being saved (`wvDadIn`). Tests: `test_dad_change.js`.
 - Tests: `test_one_setup`, `test_book_length`, `test_set_program`, `test_own_week`, `test_coop_setup`, `test_home_setup`, `test_something_changed`.
 - 2026-12-28, "Looks good, change both": Friday's leftover starts on "Move it to next week" unless the family saved Saturday (`wvWk`, asked only of a family
   with no week yet). ONLYMED (inside ONESETUP): "Everything" keeps a medicine row on its list (`only:"med"` beside `lists:"short"`), only when a list has one.
