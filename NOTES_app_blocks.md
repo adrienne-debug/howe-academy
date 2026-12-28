@@ -4653,7 +4653,7 @@ they've actually seen what it says." · "It doesn't need to be every card, but j
 - **One block**, index.html right after PLANPATH_END, no shared line: it wraps `_ustApply` (the gate), `geocSides` (no button
   or menu offers such a stage), `unitStageEnroll` / `unitStageCheckup` (the Start form refuses one), `ckSpanCards` (a
   several-stage check-up leaves them out), `_suUnitDiff` (＋ Add the new stages gives a child no new card of one),
-  `_ustWrite` (after any stage start: a yes given early goes in), `saMomDayHtml` + `mdCardSpotCheck` (alert on Mom's Day and
+  `_ustWrite` (after any stage start: a yes given early goes in), `saMomDayHtml` + `mdCardKidsToday` (alert on Mom's Day and
   on Dad's link), `ugpCardHtml` (Notebook tab card), `geomPickHtml` (button on the child's row in Units).
 - **Which stages**: `pcgIs(u,n)` = the stage's label says "a parent's choice" or its pick is "parent choice". No unit id in
   the block. A new parent's-choice stage needs nothing here except that wording in its label.

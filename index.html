@@ -84512,14 +84512,16 @@ function pcgSheetHtml(){
   if(later.length){ h+='<button onclick="pcgLaterList()" style="margin-top:16px;background:none;border:none;padding:4px 0;font-size:12px;font-weight:800;color:#2563eb;cursor:pointer;font-family:inherit">'+(S.later?'\u25BE':'\u25B8')+' Further on in '+who+'\u2019s units ('+later.length+'). You can read these early</button>';
     if(S.later) h+=later.map(t=>pcgTopicHtml(t,kid,S)).join(""); }
   return h+'</div>'; }
-function pcgDraw(){ if(typeof document==="undefined"||!document.getElementById) return; let el=document.getElementById("pcg-sheet");
-  if(!pcgSheet){ if(el&&el.parentNode) el.parentNode.removeChild(el); return; }
-  if(!el){ el=document.createElement("div"); el.id="pcg-sheet"; el.setAttribute("style","position:fixed;inset:0;z-index:9000;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box"); document.body.appendChild(el); }
-  el.innerHTML=pcgSheetHtml(); }
-function pcgRedraw(){ if(typeof keepScroll==="function") keepScroll("#pcg-box",pcgDraw); else pcgDraw(); }   // the same view: the list keeps its place (KEEPSCROLL)
+function pcgDraw(fresh){ if(typeof document==="undefined"||!document.getElementById) return;
+  const paint=function(){ let el=document.getElementById("pcg-sheet");
+    if(!pcgSheet){ if(el&&el.parentNode) el.parentNode.removeChild(el); return; }
+    if(!el){ el=document.createElement("div"); el.id="pcg-sheet"; el.setAttribute("style","position:fixed;inset:0;z-index:9000;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box"); document.body.appendChild(el); }
+    el.innerHTML=pcgSheetHtml(); };
+  if(fresh||typeof keepScroll!=="function") paint(); else keepScroll("#pcg-box",paint); }   // a redraw of the same view keeps the list's place (KEEPSCROLL); opening starts at the top
+function pcgRedraw(){ pcgDraw(false); }
 function pcgFirstWaiting(kid){ const t=pcgWaiting(kid)[0]; return t?pcgKeyOf(t):""; }
-function pcgOpen(kid){ if(!pcgCanRead()||!kid) return; pcgSheet={kid:kid,open:pcgFirstWaiting(kid),more:{},later:false}; pcgDraw(); }
-function pcgClose(){ pcgSheet=null; pcgDraw(); try{ if(typeof renderAll==="function") renderAll(); }catch(e){} }
+function pcgOpen(kid){ if(!pcgCanRead()||!kid) return; pcgSheet={kid:kid,open:pcgFirstWaiting(kid),more:{},later:false}; pcgDraw(true); }
+function pcgClose(){ pcgSheet=null; pcgDraw(true); try{ if(typeof renderAll==="function") renderAll(); }catch(e){} }
 function pcgToggle(unitId,n){ if(!pcgSheet) return; const k=unitId+"|"+Number(n); pcgSheet.open=(pcgSheet.open===k)?"":k; pcgRedraw(); }
 function pcgMore(unitId,n){ if(!pcgSheet) return; const k=unitId+"|"+Number(n); pcgSheet.more[k]=!pcgSheet.more[k]; pcgRedraw(); }
 function pcgLaterList(){ if(!pcgSheet) return; pcgSheet.later=!pcgSheet.later; pcgRedraw(); }
@@ -84556,8 +84558,8 @@ function pcgAlertHtml(){
   return '<div id="pcg-note" style="margin:8px 12px;padding:10px 12px;border:1.5px solid #fcd34d;background:#fffbeb;border-radius:12px"><div style="font-size:12px;font-weight:800;color:#92400e">\u{1F440} A parent\u2019s choice</div><div style="font-size:11.5px;color:#4b5563;line-height:1.45;margin-top:2px">Nothing waits on these. They stay out until you have read the cards and said yes.</div>'+lines.join("")+'</div>'; }
 const pcgSaMom0=saMomDayHtml;
 saMomDayHtml=function(){ let a=""; try{ if(pcgCanAnswer()) a=pcgAlertHtml(); }catch(e){} return pcgSaMom0()+a; };
-if(typeof mdCardSpotCheck==="function"){ const pcgSpot0=mdCardSpotCheck;
-  mdCardSpotCheck=function(){ let a=""; try{ if(!pcgCanAnswer()&&typeof _kioskD==="function"&&_kioskD()) a=pcgAlertHtml(); }catch(e){} return a+pcgSpot0.apply(this,arguments); }; }   // Dad's page: his link only (Mom's Day has it in the heads-up)
+if(typeof mdCardKidsToday==="function"){ const pcgKids0=mdCardKidsToday;
+  mdCardKidsToday=function(){ let a=""; try{ if(!pcgCanAnswer()&&typeof _kioskD==="function"&&_kioskD()) a=pcgAlertHtml(); }catch(e){} return a+pcgKids0.apply(this,arguments); }; }   // Dad's page: his link only (Mom's Day has it in the heads-up)
 // The Notebook tab: one card for the child picked, with every topic of their units.
 function pcgCardHtml(kid){
   if(!pcgCanAnswer()||!kid) return ""; let c=null; try{ c=pcgCountWords(kid); }catch(e){ c=null; } if(!c||!c.all) return "";

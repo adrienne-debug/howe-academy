@@ -42,7 +42,7 @@ function boot(src) {
     function ldPin(){ return null; } function subjName(k,s){ return s; } function confirm(m){ G.asked.push(m); return true; }
     function nbLevelGrade(){ return null; } function gwShowToast(m){ G.toasts.push(m); }
     let masteryKid="kida"; const MAST_BANK_MAP={}; const MAST_VOCAB_DEFS={}; const ROSTER=["kida","kidb","kidc"]; let _haUnitsReady=true,_haMastReady=true;
-    function ugpCardHtml(kid){ return "<i>ugp</i>"; } function mdCardSpotCheck(){ return "<i>spot</i>"; }
+    function ugpCardHtml(kid){ return "<i>ugp</i>"; } function mdCardKidsToday(){ return "<i>spot</i>"; }
     ${CMAP}
     ${FT}
     ${GATE}
@@ -50,7 +50,7 @@ function boot(src) {
     ${mine}
     return { STARTER_UNITS, apply:(u,k,n)=>_ustApply(u,k,n,"","",""), unitStageFormOpen:(a,b)=>unitStageFormOpen(a,b), unitStageFormSet:(a,b)=>unitStageFormSet(a,b), unitStageEnroll:()=>unitStageEnroll(), unitStageStatus:(u,k)=>unitStageStatus(u,k),
       unitStageMoveUp:(a,b,c,d)=>unitStageMoveUp(a,b,c,d), sides:(u,k)=>{ const st=unitStageStatus(u,k); return geocSides(u,(u.kidStage||{})[k]||{},st.next,k,st.side).map(s=>s.n); },
-      rows:(u,r)=>_unitStageRowsHtml(u,r), suPlan:(id)=>suPlan(id), span:(u,s)=>ckSpanCards(u,s), cards:(u,n)=>_ustCards(u,n), momDay:()=>saMomDayHtml(), spot:()=>mdCardSpotCheck(), nbCard:(k)=>ugpCardHtml(k),
+      rows:(u,r)=>_unitStageRowsHtml(u,r), suPlan:(id)=>suPlan(id), span:(u,s)=>ckSpanCards(u,s), cards:(u,n)=>_ustCards(u,n), momDay:()=>saMomDayHtml(), spot:()=>mdCardKidsToday(), nbCard:(k)=>ugpCardHtml(k),
       P: (typeof pcgIs==="function") ? { is:pcgIs, title:pcgTitle, sig:pcgSig, ans:pcgAns, ok:pcgOk, topics:pcgTopics, waiting:pcgWaiting, open:pcgOpen, close:pcgClose, yes:pcgYes, no:pcgNo, undo:pcgUndo, later:pcgLaterTap, toggle:pcgToggle, more:pcgMore, laterList:pcgLaterList, sheet:()=>pcgSheet, html:()=>pcgSheetHtml(), needs:pcgNeedsLook, plain:PCG_PLAIN, cardsOf:pcgCards, held:pcgHeld } : null };`)(G, db);
   w.G = G; return w;
 }
