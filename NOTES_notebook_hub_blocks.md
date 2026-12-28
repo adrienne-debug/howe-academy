@@ -1978,3 +1978,26 @@ in `o0`). 2nd, 3rd, 5th and 7th–8th have no steps and print exactly as before.
   `since`, `bt`. One update at a time, never in dry run. A grown-up's tap is trusted: on the tablet a child could tap the word too, but a tap
   only ever leads to a question for Mom.
 - To give another grade steps: 72 passages with `st`, `steps: 3` on its level, and the grade in `RS_STEPS`. `test_read_steps.js` holds the two together.
+
+## NBTRAIL and NBDESIGN
+
+(New blocks, 2026-12-28.) Adrienne: "Why do the ready-made notebooks look nothing as good as like my kids' notebooks?"; "I would like it
+to feel like each notebook is custom made for a child and made special"; styles first ("Those names work"); "having 3 options was better
+than the 2 options"; the examples should match what was picked. Tests `test_nb_trail.js`, `test_nb_design.js`; take-out fixture
+`test_fixtures/nb_trail_out.js` (`.nb` for notebooks.js, `.out` for index.html on the control chain).
+
+- **notebooks.js NBTRAIL** (after LOOKBACK, plus one line in the module's return): a ready-made notebook (📚 1st to 8th, the Pre-K / K looks) wears
+  a page design when `ctx.nbDesign = { design, fav, color, ink, buddy }` asks for it. No `nbDesign`, a design or favorite it does not have, or a
+  child's own notebook = byte for byte as before. It takes the finished daily page apart into its boxes and lays them out again: nothing is
+  dropped, and a day that needs more room takes the front and back of one sheet.
+- **Designs** (`TRL_SKIN` and Trail itself): trail, storybook, scrapbook, board, comic, journal, newspaper. All lay out the same boxes, so a new one is
+  only its background, its top and its CSS. `TRL_SHELF` says which three go with each style.
+- **Favorites** (`TRL_FAVS`, 16): the picture (young) and the band (4th grade and up), the names of the stops for both ages, the words the story
+  problems use. Everything is drawn here; no company's characters.
+- **⏱ Short practice** pages wear the design too, with nothing added. **📎 Prong margin**: `trlProng` counts fronts and backs again.
+- **🖨 The PDF** is made by html2canvas 1.4.1. It cannot draw repeating-linear-gradient, a spread box-shadow over a fill, web fonts inside an svg, or an
+  svg whose own style moves it (margin, left, top). Look at a new design through the PDF, not only on the screen.
+- **index.html NBDESIGN** (after PREKLEVEL_WIRE) and four hook lines (haNbContext, the Customize card's look line and its ticks, the Kids' Corner look
+  card): four taps, Mom only. Saved at `notebookSettings/<kid>/notebookDesign`, one set or remove, never in dry run. While a design is on, the
+  plain looks are put away; "Use a plain look" brings them back.
+- "Same as another kid…" does not copy the design: it was made for one child.
