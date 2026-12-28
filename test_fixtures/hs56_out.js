@@ -21,6 +21,7 @@ function out(s) {
   return s;
 }
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf("  // NB_HS56_START") < 0) return s;
   s = cut(s, "  // NB_HS56_START", "  // NB_HS56_END\n\n", "NB_HS56");
   const hook = /^    (?:var hs56ln = |if \(hs56ln\) )[^\n]*\n/gm, n = (s.match(hook) || []).length;

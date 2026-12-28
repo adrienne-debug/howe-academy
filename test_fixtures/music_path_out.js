@@ -23,6 +23,7 @@ const HOOKS = [
   '    var muw = muWeek(ctx, wn); if (muw) { parts.push(nbTag(ctx, muLbPage({ name: name, grade: grade, wn: wn, weekDates: weekDates }, muw), "week", "Music")); guide.push(muLbGuide(muw)); }   // NB_MUSIC: before End of week (Music cards, else nothing)\n'
 ];
 function nb(s) {
+  s = require("./miss_back_out.js").nb(s);   // 🔁 MISSBACK (2026-12-27) asks this block by name: taken out first
   if (s.indexOf(NA) < 0) return s;
   s = cut(s, NA, NB, "NB_MUSIC");
   HOOKS.forEach((h) => { if (s.split(h).length !== 2) throw new Error("music_path_out: a NB_MUSIC hook line is not found once"); s = s.replace(h, ""); });

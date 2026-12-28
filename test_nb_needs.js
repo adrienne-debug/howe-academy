@@ -152,7 +152,8 @@ ok(list.every((c, i) => i === 0 || list[i - 1].score >= c.score), "sorted worst 
 ok(list[0].id === "sq" && list.find(c => c.id === "n7").status === "parked", "Square (missed + slipped) tops the list; a parked card carries its status");
 
 console.log("(d) which decks each notebook brings to paper — from the code");
-const rd = (kid, opt) => NB.reviewDecks(kid, opt || {});
+const NBLISTS = loadNb(require("./test_fixtures/miss_back_out.js").nb(NBSRC));   // the lists as they stood before 🔁 MISSBACK (2026-12-27); test_miss_back.js has the decks it adds
+const rd = (kid, opt) => NBLISTS.reviewDecks(kid, opt || {});
 const dk = (r) => r.decks.map(d => d.deck).join(",");
 ok(rd("julian").readsCap && dk(rd("julian")) === "Letters,Numbers,Shapes,Colors,Animals", "the dinosaur Pre-K notebook: Letters, Numbers, Shapes, Colors, Animals (reads reviewCap)", dk(rd("julian")));
 ok(rd("caleb", { nbLevel: { nbLowercase: false } }).readsCap && dk(rd("caleb", { nbLevel: { nbLowercase: false } })) === "Letters,Numbers,Shapes,Colors", "the construction look counts its own picture → no Animals (pkPlanSubs)", dk(rd("caleb", { nbLevel: { nbLowercase: false } })));
@@ -201,8 +202,8 @@ const nl = strip(appCtx({ kid: "julian", noLib: true }).nbNeedsCardHtml("julian"
 ok(/10 cards giving trouble/.test(nl) && !/can reach paper|Not in|Review slots/i.test(nl), "before notebooks.js loads: the list still shows, the paper lines wait for it");
 const lu = appCtx({ kid: "lucy", items: [C("s1", "Sight Words", "said", { drop_count: 1 }), C("s2", "Spelling", "cat", { drop_count: 1 }), C("v", "Vocabulary", "loyal", { drop_count: 1 })], history: {} });
 const luT = strip(lu.nbNeedsCardHtml("lucy"));
-ok(/2 can reach paper/.test(luT) && /Sight Words 1 card 📄 Can reach paper — comes back 🔁 as the sight word of the day/.test(luT) && /Spelling 1 card 📄 Can reach paper — goes in the practice box/.test(luT) && /Vocabulary 1 card Not in/.test(luT),
-  "Lucy's notebook: Sight Words and Spelling reach paper, Vocabulary doesn't", luT);
+ok(/3 can reach paper/.test(luT) && /Sight Words 1 card 📄 Can reach paper — comes back 🔁 as the sight word of the day/.test(luT) && /Spelling 1 card 📄 Can reach paper — goes in the practice box/.test(luT) && /Vocabulary 1 card 📄 Can reach paper — comes back on its own page/.test(luT),
+  "Lucy's notebook: Sight Words, Spelling and (🔁 MISSBACK, 2026-12-27) Vocabulary reach paper", luT);
 const luOff = strip(appCtx({ kid: "lucy", items: [C("s1", "Sight Words", "said", { drop_count: 1 })], history: {}, settings: { lucy: { extraPages: { myWords: { on: false } } } } }).nbNeedsCardHtml("lucy"));
 ok(/My Words is off — not on paper this week/.test(luOff) && !/Review slots/.test(luOff), "My Words off → “My Words is off — not on paper this week”, no review slots");
 const cap3 = strip(appCtx({ kid: "julian", settings: { julian: { reviewCap: 4 } } }).nbNeedsCardHtml("julian"));
@@ -232,7 +233,7 @@ ok(!appCtx({ kid: "ellis" }).nbNeedsReadsCap("ellis") && !appCtx({ kid: "lincoln
   "stepper hidden: Ellis's, Lincoln's, the starter notebook, Lucy's with My Words off, and until notebooks.js loads");
 
 console.log("(g) every notebook prints byte-for-byte the same with and without the block");
-const NBSRC0 = NBSRC.replace(NBSHOW + "\n", "").replace("    reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)\n", "");
+const NBSRC0 = require("./test_fixtures/miss_back_out.js").nb(NBSRC).replace(NBSHOW + "\n", "").replace("    reviewDecks: nbReviewDecks,         // 🔁 NBNEEDS: which drill decks this kid's notebook brings back to paper (Notebook tab card)\n", "");
 ok(NBSRC0.length < NBSRC.length && NBSRC0.indexOf("NBNEEDS_START") < 0 && NBSRC0.indexOf("nbReviewDecks") < 0, "baseline = this tree's notebooks.js with the NBNEEDS block and its export removed");
 const NB0 = loadNb(NBSRC0);
 ok(NB0 && typeof NB0.generate === "function" && NB0.reviewDecks === undefined, "baseline loads (no reviewDecks)");
