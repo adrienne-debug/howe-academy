@@ -35007,7 +35007,7 @@ function dadFromAll(list){ const iso=_todayStr(); Object.keys(list).forEach(func
 function dadLoadHis(l){ try{ if(!l||!l.line||typeof llWho!=="function") return false; const w=llWho(l.line,l.lineDay||llToday()).who; return w==="dad"||w==="both"; }catch(e){ return false; } }
 function dadWetRow(id,l){ return _lbBox('#eff6ff','#2563eb','<span style="flex:1;font-size:13px">🧺 <b>'+esc(l.label||"Load")+'</b> — wet, waiting for the dryer</span>'+_lbBtn(id,l.stage)); }
 function dadLineRows(){ const out=[]; if(typeof llParentRows!=="function") return out;   // [{id,kind,emoji,label,done,slot}]
-  ["morning","afternoon","night"].forEach(function(sl){ llParentRows("dad",sl).forEach(function(r){ out.push(Object.assign({slot:sl},r)); }); }); return out; }
+  ["morning","afternoon","night"].forEach(function(sl){ llParentRows("dad",sl).forEach(function(r){ out.push(Object.assign({slot:sl},r,r.wall?{label:r.label+r.wall}:null))/*FOLDTIME*/; }); }); return out; }
 function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToday()))||{};
   return dadLineRows().filter(function(r){ return r.kind==="start"?!r.done:r.done; }).map(function(r){   // in between, the load itself is on the card
     const e=LG[r.id]||{}, at=(r.kind==="fold"&&e.away&&e.away.at)?_lbMin(e.away.at):-1;
@@ -35015,7 +35015,7 @@ function dadLineItems(){ const LG=(typeof llDayLog==="function"&&llDayLog(llToda
 // The console's lane reads all() / doneOn() / toggle(); his line rows join his checklist there under ids of their own ("ll~start~towels").
 function dadLaneLoads(){ let rows=null;
   const get=function(){ if(!rows){ rows={}; try{ dadLineRows().forEach(function(r){ rows["ll~"+r.kind+"~"+r.id]=r; }); }catch(e){} } return rows; }, is=function(id){ return String(id).indexOf("ll~")===0; };
-  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll((typeof dadList==="function"?dadList():dcAll())/*DADOFF*/):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label+(R[k].wall||"")/*FOLDTIME*/,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
+  return {all:function(){ const out=(typeof dadFromAll==="function")?dadFromAll((typeof dadList==="function"?dadList():dcAll())/*DADOFF*/):dcAll()/*DADFROM*/, R=get(); Object.keys(R).forEach(function(k,i){ out[k]={label:R[k].emoji+" "+R[k].label,slot:R[k].slot,cad:"daily",ts:9e15+i}; }); return out; },
     doneOn:function(iso,id){ return is(id)?!!(get()[id]&&get()[id].done):dcDoneOn(iso,id); },
     toggle:function(id){ if(!is(id)) return dcToggle(id); const r=get()[id]; if(r) llParentTick(r.id,r.kind,"dad"); }}; }
 // Is the wall console up? The two laundry listeners ask: a load moved on a phone redraws it at once, so a tap there never lands on a row
