@@ -20613,10 +20613,10 @@ function _fsRows(kid,dn){ const o=[], J=hhJobs(), was=_fsIn; _fsIn=true; try{ SL
 function fsFit(kid,iso,rows){ const lim=hhBudget(kid,iso), H={}; if(!(lim>0)) return H; let left=lim; const R=rows.filter(function(x){ return x.hm>0; }), rk=function(x){ return x.keep?0:(x.st.cad||"daily")==="daily"?1:2; };
   R.map(function(x,n){ return [rk(x),n,x]; }).sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; }).forEach(function(e){ const x=e[2]; if(e[0]===0||x.hm<=left) left-=x.hm; else H[x.s+"|"+x.i]=1; }); return H; }
 function fsOff(kid,dn,iso){ const k=kid+"|"+dn, m=_fsM[k], J=hhJobs(), r=fsRec(); if(m&&Date.now()-m.t<3000&&Date.now()>=m.t&&m.c===routineCfg2&&m.J===J&&m.r===r&&m.w===wavedData&&m.iso===iso) return m.v;
-  const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return (x.keep||!(x.late>0))&&!_fsBack(r,_fsKey(x.id,x.s,x.i,kid)); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
+  const v=fsFit(kid,iso,_fsRows(kid,dn).filter(function(x){ return (x.keep||!(x.late>0))&&!_fsBack(r,_fsKey(x.id,x.s,x.i,kid),iso); })); _fsM[k]={t:Date.now(),c:routineCfg2,J:J,r:r,w:wavedData,iso:iso,v:v}; return v; }
 // The stored day's inputs: no let-go turn carried, an every-N chore's let-go turn counted as its last one, a let-go 🌅 row no longer holding its chore.
 function fsHdOv(o,iso,old){ const r=fsRec(), J=hhJobs(), n=HouseEng.dnum(iso), R=(o.missed&&o.missed.roll)||{}, day0=houseDayData[iso]||{};
-  o.carry=(o.carry||[]).filter(function(c){ return !(c.since<iso&&c.since<=r.until&&!fsKeep(J[c.id],c.id)&&!_fsBack(r,c.id)); });
+  o.carry=(o.carry||[]).filter(function(c){ return !(c.since<iso&&c.since<=r.until&&!fsKeep(J[c.id],c.id)&&!_fsBack(r,c.id,iso)); }); if(r.back) fsDayCarry(r,o,iso,J);   // FSDAY
   Object.keys(J).forEach(function(id){ const j=J[id], m=/^(\d+)d$/.exec(j.cad||""), N=R[id]||(m?+m[1]:j.cad==="2w"?14:0), l=o.lastDone[id]||j.lastDone||o.on; if(!(N>0)||!/^\d{4}-\d{2}-\d{2}$/.test(l||"")||fsKeep(j,id)) return;
     const b=HouseEng.dnum(l), k=Math.floor((n-b)/N), at=b+k*N; if(k>=1&&at<n&&HouseEng.isoOf(at)<=r.until) o.lastDone[id]=HouseEng.isoOf(at); });
   Object.keys(amCarry||{}).forEach(function(k){ const M=amCarry[k]||{}; Object.keys(M).forEach(function(c){ const it=M[c]; if(it&&it.house&&old(it)&&hdManaged(J[it.house])&&!((day0.skip||{})[it.house])) delete o.skip[it.house]; }); });
@@ -20639,7 +20639,8 @@ function _fsSet(rec){ householdData.meta=Object.assign({},householdData.meta); i
   const t=_amToday(), done=function(){ _fsBusy=false; _amRedraw(); }; if(!hdLive(t)){ done(); return Promise.resolve(); }
   return haLazyLoad("house").then(function(){ _fsLight=!!rec; try{ if(typeof hdRelay==="function") hdRelay(t); }finally{ _fsLight=false; } done(); },done); }   // the plan is on: today is handed out again
 function fsGo(){ if(!momHere()||_fsBusy) return null; const c=fsCount(), n=c.plan?c.late:c.go, t=_amToday(), p=(householdData.meta||{}).freshStart, rec={from:t,until:_fsAdd(t,FS_DAYS-1),at:Date.now(),by:"mom",n:n}, names=fsNames(p); _fsBusy=true; if(Object.keys(names).length) rec.rows=names;
-  if(p&&typeof p==="object"&&p.from&&p.from!==t){ rec.was={from:p.from,until:p.until||"",at:p.at||0,by:p.by||"mom"}; ["n","rows","back","hide"].forEach(function(k){ if(p[k]) rec.was[k]=p[k]; }); }
+  if(p&&typeof p==="object"&&p.from&&p.from!==t){ rec.was={from:p.from,until:p.until||"",at:p.at||0,by:p.by||"mom"}; ["n","rows","back","hide"].forEach(function(k){ if(p[k]) rec.was[k]=p[k]; });
+    Object.keys(p.back||{}).forEach(function(k){ if(p.back[k]>t&&names[k]) (rec.back=rec.back||{})[k]=p.back[k]; }); }   // FSDAY: a day picked before this tap still holds
   if(typeof mwToast==="function") mwToast("🌱 Fresh start: "+n+" chore"+(n===1?"":"s")+" taken off today"); return _fsSet(rec); }
 function fsUndo(){ const r=fsRec(); if(!momHere()||_fsBusy||!r) return null; _fsBusy=true; if(typeof mwToast==="function") mwToast("↩ The old chores are back"); return _fsSet(r.was||null); }
 function fsCardHTML(){ try{ if(!momHere()||typeof ROSTER==="undefined"||!ROSTER.length) return ""; const r=fsRec(), t=_amToday(), B=function(fn,tx,main){ return '<button onclick="'+fn+'" style="min-height:44px;padding:9px 16px;border-radius:10px;border:'+(main?'none;background:#15803d;color:#fff':'1.5px solid #cbd5e1;background:#fff;color:#475569')+';font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+tx+'</button>'; };
@@ -20661,7 +20662,8 @@ function fsCardHTML(){ try{ if(!momHere()||typeof ROSTER==="undefined"||!ROSTER.
 //  • A fresh start made before this list has no rows: the same check-offs name what was waiting then, while they are still here.
 let _fsOpen=false;
 const _FS_DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-function _fsBack(r,key){ const b=r&&r.back&&r.back[key]; return typeof b==="string"?b:""; }
+function _fsBack(r,key,iso){ const b=_fsBackAt(r,key); return b&&b<=(iso||_amToday())?b:""; }   // FSDAY: put back by that day (a day still ahead is not back yet)
+function _fsBackAt(r,key){ const b=r&&r.back&&r.back[key]; return typeof b==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(b)?b:""; }
 function _fsKey(id,slot,i,kid){ return id||(slot+"-"+i+"-"+kid); }
 function _fsEvery(st){ const c=(st&&st.cad)||"daily"; return /^\d+d$/.test(c)?Math.max(1,parseInt(c,10)):c==="2w"?14:0; }
 // Is this row's own day `iso`? (the lists' rule for an every-N chore: the date itself; its week of 4, start and end days count)
@@ -20702,27 +20704,54 @@ function fsSkipped(){ const r=fsRec(); if(!r) return []; const t=_amToday(), J=h
       for(let d=t;d>=lo;d=_fsAdd(d,-1)){ if(!fsDay(st,d)) continue; const m=M[d]; if(!m||d>r.until||rtWaved(slot,kid,m[1],i,m[0])||(d<t&&_lsOff(slot,kid,d))) break; if(d===t){ if(!H[slot+"|"+i]) break; }
         else if(d<r.from&&HouseEng.dnum(r.from)-HouseEng.dnum(d)>rtWaitDays(st)) break;
         add({key:_fsKey(id,slot,i,kid),id:id,kid:kid,s:slot,i:i,st:st,label:st.label,emoji:st.emoji,due:d}); break; } }); }); });
-  return Object.keys(E).map(function(k){ const e=E[k], b=_fsBack(r,k); e.on=!!b&&b>=e.due&&(!P||e.am||!!(P.plan||{})[e.id]||!!(P.wait||{})[e.id]); e.old=!P&&!e.am&&!!b&&b>=e.due&&t>_fsAdd(b,FS_DAYS-1); e.next=e.am?"":fsNext(e,e.due); return e; }).filter(function(e){ return !e.old&&!(e.next&&e.next<=t)&&!_fsDid(e,M); })
+  return Object.keys(E).map(function(k){ const e=E[k], b=_fsBack(r,k), at=_fsBackAt(r,k); e.at=at>t?at:""; e.pick=!e.am&&(!P||(!!e.id&&hdManaged(e.st))); e.on=!!b&&b>=e.due&&(!P||e.am||!!(P.plan||{})[e.id]||!!(P.wait||{})[e.id]); e.old=!P&&!e.am&&!!b&&b>=e.due&&t>_fsAdd(b,FS_DAYS-1); e.next=e.am?"":fsNext(e,e.due); return e; }).filter(function(e){ return !e.old&&!(e.next&&e.next<=t)&&!_fsDid(e,M); })
     .sort(function(a,b){ return (ROSTER.indexOf(a.kid)+99)%99-(ROSTER.indexOf(b.kid)+99)%99||(a.due<b.due?-1:a.due>b.due?1:0)||(a.key<b.key?-1:1); }); }
 // The lists with the plan off: a chore put back is due each day from then until it is ticked or its own next day comes, 7 days at most (the check-offs both devices hold).
 function fsBackRows(r,slot,kid,a,iso){ const raw=(routineCfg2&&routineCfg2[slot]&&routineCfg2[slot][kid])||[]; let M=null, any=false;
-  const o=a.map(function(st,i){ if(!st||st.cad==="none") return st; const b=_fsBack(r,_fsKey((raw[i]&&raw[i]._hh)||"",slot,i,kid)); if(!b||iso<b||iso>_fsAdd(b,FS_DAYS-1)) return st; if(!M){ M=_fsDays(); if(!M[b]&&typeof _loadPrevSl==="function") _loadPrevSl(); }
+  const o=a.map(function(st,i){ if(!st||st.cad==="none") return st; const b=_fsBackAt(r,_fsKey((raw[i]&&raw[i]._hh)||"",slot,i,kid)); if(!b||iso<b||iso>_fsAdd(b,FS_DAYS-1)) return st; if(!M){ M=_fsDays(); if(!M[b]&&typeof _loadPrevSl==="function") _loadPrevSl(); }
     for(let d=b;d<iso;d=_fsAdd(d,1)) if((d>b&&fsDay(st,d))||_fsTick(M,slot,kid,i,d)) return st; if(iso>b&&fsDay(st,iso)) return st; any=true;
     const n=Object.assign({},st,{cad:"wk:"+_hhDow(iso),fsBack:1}); ["cycW","cycN","cycStart"].forEach(function(k){ delete n[k]; }); if(st._hh) Object.defineProperty(n,"_hh",{value:st._hh,enumerable:false,configurable:true,writable:true}); return n; });
   return any?o:a; }
-function fsPut(key,on){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e||e.on===!!on) return null;
+function fsPut(key,on){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e||(e.on===!!on&&!(e.at&&!on))) return null; if(!on&&e.at) return fsPutOn(key,""); _fsDayOpen="";
   const upd={}, q=hdLive(t), id=e.id; householdData.meta=Object.assign({},householdData.meta); const n=householdData.meta.freshStart=Object.assign({},r,{back:Object.assign({},r.back)}); if(on) n.back[key]=t; else delete n.back[key]; upd["household/meta/freshStart/back/"+key]=on?t:null;
   if(q&&id&&!e.am){ const P="houseDay/"+t+"/"; q.plan=Object.assign({},q.plan); if(on){ const mx=Object.keys(q.plan).reduce(function(a,x){ return q.plan[x].who===e.kid?Math.max(a,(q.plan[x].order||0)+1):a; },0); upd[P+"plan/"+id]=q.plan[id]={who:e.kid,mins:hhMinutesOf(e.st),order:mx,why:"put back",late:0,k:_fsEvery(e.st)?"every":"set",since:t}; ["over","wait"].forEach(function(w){ if((q[w]||{})[id]){ q[w]=Object.assign({},q[w]); delete q[w][id]; upd[P+w+"/"+id]=null; } }); }
     else { delete q.plan[id]; upd[P+"plan/"+id]=null; } }
   if(_hhWrite()) db.ref().update(upd); _hdM={}; _fsM={}; householdOnValue(householdData); if(e.am&&amList(e.kid).length) _amSettleSave(e.kid); try{ hhMaterialize(); }catch(x){}
   if(typeof mwToast==="function") mwToast(on?"↩ "+(e.label||"Chore")+" is on "+hhWhoName(e.kid)+"’s list today":"Skipped again"); _amRedraw(); return upd; }
+// FSDAY_START — "Put back" on a day she picks (2026-12-28: the chores a fresh start took off could only be put back on the day itself, so
+// somebody had to remember to tap on the right morning). "Pick a day" beside "Put back today": the next 7 days, or any day before the
+// chore's own next one, so a turn is never on twice. One write, back/<chore> = that day (and its rows/<chore> when the list had only
+// worked it out). On the day: plan off, the list shows it (fsBackRows, as a chore put back that morning); plan on, the day's builder hands it
+// out to its person inside their minutes (no room: it waits for the next day with room, its usual wait). Its own rhythm is not touched.
+let _fsDayOpen="";
+function fsDayLast(e){ const t=_amToday(), far=_fsAdd(t,70); return e.next&&e.next<=far?_fsAdd(e.next,-1):far; }   // the last day she can pick: before its own next one
+function _fsNoDay(iso){ try{ return (typeof tripDay==="function"&&(tripDay(iso)||{}).mode==="away")/*BRKSTAND*/||(typeof brkPaused==="function"&&!!brkPaused(iso))/*BRKSTAND_*/||(typeof holShortOn==="function"&&holShortOn(iso)); }catch(e){ return false; } }   // a day with no chores
+function fsPutOn(key,iso){ const r=fsRec(), t=_amToday(); if(!momHere()||_fsBusy||!r) return null; const e=fsSkipped().find(function(x){ return x.key===key; }); if(!e) return null; if(iso===t) return fsPut(key,true);
+  if(iso&&(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||iso<t||iso>fsDayLast(e)||!e.pick||e.on)) return null; if(iso&&_fsNoDay(iso)){ if(typeof mwToast==="function") mwToast("No chores that day. Pick another."); return null; } if(!iso&&!e.at) return null;
+  const upd={}, P="household/meta/freshStart/"; const n=Object.assign({},r,{back:Object.assign({},r.back)}); if(iso) n.back[key]=iso; else delete n.back[key]; upd[P+"back/"+key]=iso||null;
+  if(iso&&r.rows&&!r.rows[key]){ const w={k:e.kid,d:e.due}; if(!e.id){ w.s=e.s; w.i=e.i; } n.rows=Object.assign({},r.rows); n.rows[key]=w; upd[P+"rows/"+key]=w; }
+  householdData.meta=Object.assign({},householdData.meta,{freshStart:n}); _fsDayOpen=""; if(_hhWrite()) db.ref().update(upd); _hdM={}; _fsM={}; householdOnValue(householdData); try{ hhMaterialize(); }catch(x){}
+  if(typeof mwToast==="function") mwToast(iso?"↩ "+(e.label||"Chore")+" is back "+_fsOn(iso):"Skipped again"); _amRedraw(); return upd; }
+// The day's builder (fsHdOv): a chore whose picked day has come, and no plan was made since, is one of today's turns, its person's.
+function fsDayCarry(r,o,iso,J){ Object.keys(r.back).forEach(function(id){ const D=_fsBackAt(r,id), j=J[id]; if(!D||D>iso||!j||!hdManaged(j)||(o.skip||{})[id]||o.carry.some(function(c){ return c.id===id; })) return; if(HouseEng.dnum(iso)-HouseEng.dnum(D)>21) return;
+    for(let d=D;d<iso;d=_fsAdd(d,1)) if(hdLive(d)||(!_fsEvery(j)&&fsDay(j,d))) return; if((D<iso&&!_fsEvery(j)&&fsDay(j,iso))||hdDone(iso,id)||(/^\d{4}-\d{2}-\d{2}$/.test(j.lastDone||"")&&j.lastDone>=D)) return;
+    const w=((r.rows||{})[id]||{}).k||j.who; o.carry.push({id:id,turn:w,by:w,k:"set",since:iso,sk:0}); }); }
+function _fsOn(iso){ const n=HouseEng.dnum(iso)-HouseEng.dnum(_amToday()); return n===1?"tomorrow":"on "+_FS_DOW[_hhDow(iso)]+", "+_FS_MON[+iso.slice(5,7)-1]+" "+(+iso.slice(8)); }
+const _FS_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function fsDayToggle(key){ _fsDayOpen=_fsDayOpen===key?"":key; _amRedraw(); }
+function fsDayHTML(e){ if(_fsDayOpen!==e.key||!e.pick) return ""; const t=_amToday(), L=fsDayLast(e), k=esc(e.key); let h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:2px 0 10px">';
+  for(let i=1;i<=7;i++){ const d=_fsAdd(t,i); if(d>L) break; if(_fsNoDay(d)) continue; const on=e.at===d; h+='<button onclick="fsPutOn(\''+k+'\',\''+d+'\')" style="min-height:44px;padding:7px 12px;border-radius:10px;border:1.5px solid '+(on?'#15803d;background:#15803d;color:#fff':'#86efac;background:#fff;color:#14532d')+';font-size:13px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(i===1?"Tomorrow":_FS_DOW[_hhDow(d)].slice(0,3)+" "+(+d.slice(5,7))+"/"+(+d.slice(8)))+'</button>'; }
+  if(L>_fsAdd(t,7)) h+='<label style="font-size:13px;color:#14532d;display:inline-flex;align-items:center;gap:6px">Later <input type="date" min="'+_fsAdd(t,8)+'" max="'+L+'" value="'+(e.at>_fsAdd(t,7)?e.at:"")+'" onchange="fsPutOn(\''+k+'\',this.value)" style="min-height:44px;padding:6px 8px;border-radius:10px;border:1.5px solid #86efac;font-size:16px;font-family:\'DM Sans\',sans-serif"></label>';
+  return h+(hdLive(t)?'<span style="flex-basis:100%;font-size:12px;color:#64748b">If that day is already full, it goes on the next day with room.</span>':'')+'</div>'; }
+// FSDAY_END
 function fsHide(){ const r=fsRec(); if(!momHere()||!r) return; householdData.meta=Object.assign({},householdData.meta,{freshStart:Object.assign({},r,{hide:true})}); if(_hhWrite()) db.ref("household/meta/freshStart/hide").set(true); _amRedraw(); }
 function fsToggle(){ _fsOpen=!_fsOpen; _amRedraw(); }
 function fsSkipBtn(B){ const n=fsSkipped().length; return n?B("fsToggle()",(_fsOpen?"▾ ":"▸ ")+"Skipped ("+n+")"):""; }
 function _fsWhen(iso){ if(!iso) return ""; const n=HouseEng.dnum(iso)-HouseEng.dnum(_amToday()); return n===1?"tomorrow":n<7?_FS_DOW[_hhDow(iso)]:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+iso.slice(5,7)-1]+" "+(+iso.slice(8)); }
 function fsSkipHTML(){ if(!_fsOpen) return ""; let who=""; return '<div id="fs-skipped" style="margin-top:8px">'+fsSkipped().map(function(e){ const h=e.kid===who?"":'<div style="font-size:12px;font-weight:800;color:#14532d;margin-top:8px">'+esc(hhWhoName(e.kid))+'</div>'; who=e.kid;
-    return h+'<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #dcfce7"><span style="flex:1;min-width:0;font-size:13.5px;color:#1f2937">'+(e.emoji?esc(e.emoji)+" ":"")+esc(e.label||"Chore")+'<span style="display:block;font-size:12px;color:#64748b">'+(e.on?"On the list now":e.next?"Comes back "+esc(_fsWhen(e.next)):"Doesn’t come back by itself")+'</span></span>'
-      +'<button onclick="fsPut(\''+esc(e.key)+'\','+(e.on?"false":"true")+')" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid '+(e.on?"#cbd5e1;color:#475569":"#15803d;color:#15803d")+';background:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.on?"Take off":"Put back")+'</button></div>'; }).join("")+'</div>'; }
+    return h+'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #dcfce7"><span style="flex:1;min-width:110px;font-size:13.5px;color:#1f2937">'+(e.emoji?esc(e.emoji)+" ":"")+esc(e.label||"Chore")+'<span style="display:block;font-size:12px;color:#64748b">'+(e.on?"On the list now":e.at?"Back "+esc(_fsOn(e.at)):e.next?"Comes back "+esc(_fsWhen(e.next)):"Doesn’t come back by itself")+'</span></span>'
+      +'<span style="display:flex;gap:6px;margin-left:auto">'+(e.pick&&!e.on?'<button onclick="fsDayToggle(\''+esc(e.key)+'\')" aria-expanded="'+(_fsDayOpen===e.key)+'" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid #86efac;color:#14532d;background:'+(_fsDayOpen===e.key?'#dcfce7':'#fff')+';font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.at?"Change day":"Pick a day")+'</button>':'')
+      +'<button onclick="fsPut(\''+esc(e.key)+'\','+(e.on||e.at?"false":"true")+')" style="min-height:44px;padding:7px 13px;border-radius:10px;border:1.5px solid '+(e.on||e.at?"#cbd5e1;color:#475569":"#15803d;color:#15803d")+';background:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+(e.on||e.at?"Take off":"Put back")+'</button></span></div>'+fsDayHTML(e); }).join("")+'</div>'; }
 function fsLeftHTML(box,B){ const n=fsSkipped().filter(function(e){ return !e.on; }).length; if(!n) return ""; return box('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1;min-width:180px;font-size:13px;color:#14532d"><b>🌱 '+n+' skipped chore'+(n===1?' hasn’t':'s haven’t')+' come back yet.</b></span>'+fsSkipBtn(B)+B("fsHide()","Hide")+'</div>'+fsSkipHTML()); }
 // 🌱 FRESHSKIP_END
 // 🌱 FRESHSTART_END
