@@ -32273,7 +32273,7 @@ function mealLabelListHTML(mids){
 const DAYL_SLOTS=["d","l","b","s"];
 let dayLabels={day:{},coop:{}}, dayLabelsHeard=false, dayLabelMore="", dayLabelOn="", dayLabelEv=null;
 function dayLabelsApply(v){ v=(v&&typeof v==="object")?v:{}; dayLabels={day:v.day||{},coop:v.coop||{}}; }
-function dayLabelsLS(){ try{ HA_LS.setItem('ha_kit_kind',JSON.stringify(dayLabels)); }catch(e){} }
+function dayLabelsLS(){ try{ if(Object.keys(dayLabels.day||{}).length||Object.keys(dayLabels.coop||{}).length) HA_LS.setItem('ha_kit_kind',JSON.stringify(dayLabels)); else if(HA_LS.getItem('ha_kit_kind')!=null) HA_LS.removeItem('ha_kit_kind'); }catch(e){} }   // nothing saved = nothing kept on the device
 function dayLabelsListen(){   // once, from the kitchen listeners: this device's copy, then the live one
   if(dayLabelsHeard) return; dayLabelsHeard=true; try{ const s=HA_LS.getItem('ha_kit_kind'); if(s) dayLabelsApply(JSON.parse(s)); }catch(e){}
   if(typeof db==='undefined'||!db) return;
