@@ -4081,3 +4081,8 @@ file. `osAttach(db)` (one line in `initFb`) stands in front of the Firebase SDK'
   and the app saves as before.
 - Tests: `test_old_safe.js` (two pretend devices on the app's own Firebase files, `test_fixtures/pretend_devices.js`; `SEEDS=200 node
   test_old_safe.js 18` runs more random days, `23` the same with taps before the first load). Fixture `test_fixtures/old_safe_out.js`.
+
+## KCLIVECAL — a calendar change from another device shows on Kids' Corner and the Schedule (2026-12-27)
+- `kcLiveCal(was)` says whether to redraw; the `calendar` listener in `initFb` calls it last and draws through `renderAllSoon`.
+- It says no when nothing changed, and while a child is in a game, in study cards, adding an item or typing. Display only.
+- Fixture `test_fixtures/kc_live_cal_out.js`. Test `test_kc_live_cal.js`.

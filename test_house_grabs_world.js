@@ -17,6 +17,7 @@
  *   BASE_HTML=/path/to/main/index.html BASE_HOUSE=/path/to/main/house.js node test_house_grabs_world.js   (default: `git show origin/main:…`)
  */
 "use strict";
+require("./test_fixtures/chore_remove_out.js").first();   // CHOREREMOVE (✕ Remove on each chore, 2026-12-27) is taken out first: this file compares with an older app; test_chore_remove.js checks the button
 const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), F = require(path.join(__dirname, "test_fixtures", "house_grabs_world.js"));
 const HJS = fs.readFileSync(path.join(__dirname, "house.js"), "utf8");
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 700) + ")" : "")); } };
