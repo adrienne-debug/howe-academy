@@ -20,7 +20,8 @@ require("./test_fixtures/chore_remove_out.js").first();   // CHOREREMOVE (✕ Re
 const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), F = require(path.join(__dirname, "test_fixtures", "house_overflow_world.js"));
 const HJS = fs.readFileSync(path.join(__dirname, "house.js"), "utf8"), IDX = process.env.HOUSE_INDEX || undefined;
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log("  ok  - " + n); } else { fail++; console.log("  FAIL- " + n + (x !== undefined ? "  (" + JSON.stringify(x).slice(0, 700) + ")" : "")); } };
-const show = f => { try { return cp.execSync("git show origin/main:" + f, { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { return null; } };
+const CRO = require("./test_fixtures/chore_remove_out.js");   // main has CHOREREMOVE now: taken out of it too, as first() takes it out of this tree
+const show = f => { let b; try { b = cp.execSync("git show origin/main:" + f, { cwd: __dirname, maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch (e) { return null; } return Buffer.from(f === "index.html" ? CRO.outIndex(b) : f === "house.js" ? CRO.outHouse(b) : b); };
 let BASE = process.env.BASE_HTML, BHJS = process.env.BASE_HOUSE ? fs.readFileSync(process.env.BASE_HOUSE, "utf8") : null;
 if (!BASE) { const b = show("index.html"); if (b) { BASE = path.join(os.tmpdir(), "house_over_base_" + process.pid + ".html"); fs.writeFileSync(BASE, b); } }
 if (!BHJS) { const b = show("house.js"); if (b) BHJS = b.toString("utf8"); }
