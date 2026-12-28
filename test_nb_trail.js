@@ -133,6 +133,12 @@ const inkH = N.generate("g1", ctx("g1", des("horses"))).student, A1 = days(inkH)
 ["g2", "g4", "g6", "g7"].forEach(k => { const lv = L.defaultLevel("reasoning", String(parseInt(GR[k]))), cur = { week: 20, lv, from: 0, adv: 0 }, mk = d => { const c = ctx(k, des("horses")), st = { on: true, ready: true, lv, cur }; st.next = L.next(TR.reasoning, st, 20, 6); c.ladders = { reasoning: st }; if (!d) delete c.nbDesign; return (N.generate(k, c).student.match(/<div class="page[^"]*"[^>]*data-rs="1"[\s\S]*?class="rs-foot"/) || [""])[0]; }, h = mk(1), b = mk(0);
   t(k + " Thinking puzzles: its heading is the design's strip, with no picture on the words", /class="trh rs-head"/.test(h) && (h.match(/class="trsv"/g) || []).length === 1, h.length + "");
   t(k + " Thinking puzzles: every puzzle is there, and a puzzle in words has room for the reason", (h.match(/class="rs-card/g) || []).length === (b.match(/class="rs-card/g) || []).length && (k === "g2" ? !/How I know/.test(h) : /How I know/.test(h))); });
+// a full 1st grade day (extra pages on it, and a dot picture): seen on a real week, 2026-12-28
+{ const L1 = TR.number.levels.g1.items, at = L1.findIndex(i => /how many dots/i.test(i.text)), st = { on: true, ready: true, lv: "g1", cur: { week: 19, lv: "g1", from: Math.max(0, at), adv: 0, hop: 1 } }; st.next = L.next(TR.number, st, 20, 5);
+  const c = ctx("g1", des("unicorns")); c.ladders = Object.assign({}, c.ladders, { number: st }); c.extraPages = { thisMonth: { on: true, days: { monday: true, tuesday: true } } }; const h = N.generate("g1", c).student;
+  t("the day's extra pages have the pages box, not a box of their own", /class="tc[^"]* k-pages"/.test(h) && !/k-other[^>]*>(?:(?!<div class="tr).)*Extra pages today/s.test(h));
+  t("a dot picture has the box's width, with the answers under it", at >= 0 && /class="lnt-pic"/.test(h) && /\.trl-y \.tp \.lnt-row\{flex-direction:column/.test(h));
+  t("a pair in brackets stays on one line", !/lnt-line[^>]*>[^<]*\[/.test(h.replace(/<span style="white-space:nowrap;">\[/g, "")) ); }
 t("a favorite nobody has = the plain notebook", N.generate("g1", ctx("g1", des("nothing"))).student === N.generate("g1", ctx("g1")).student);
 ["lucy", "lincoln", "ellis", "julian"].forEach(k => { const c = ctx("g1", des("horses")), b = ctx("g1"); [c, b].forEach(x => x.weekData.tasks.forEach(y => y.who = k)); delete c.notebookTheme; t(k + "'s own notebook is never changed", N.generate(k, c).student === N.generate(k, b).student); });
 t("the smallest letters on a child's sheet", sizes >= 11, String(sizes));
