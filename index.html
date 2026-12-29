@@ -86861,7 +86861,7 @@ function pcgHeldN(u,kid,n){ const M=pcgMineOf(u,kid,n), s={}; M.items.forEach(i=
 function pcgKept(u,kid,n){ const k=(((u&&u.pcgKept)||{})[kid]||{})["s"+Number(n)]; return k?{items:Object.values(k.items||{}).filter(Boolean),bank:Object.values(k.bank||{}).filter(Boolean),pn:k.pn,ts:k.ts}:null; }
 function pcgIsOut(u,kid,n){ const a=pcgSaved(u,kid,n); return !!(a&&a.a==="out"); }
 function pcgKeepLocal(u,kid,n,k,ans){ n="s"+Number(n); ["pcgKept","pcgAns"].forEach(f=>{ if(!u[f]) u[f]={}; if(!u[f][kid]) u[f][kid]={}; }); if(k) u.pcgKept[kid][n]=k; else delete u.pcgKept[kid][n]; u.pcgAns[kid][n]=ans; if(((u.pcgLeave||{})[kid]||{})[n]) delete u.pcgLeave[kid][n]; }
-function pcgDev(){ let d=""; try{ d=HA_LS.getItem("ha_pcg_dev")||""; if(!d){ d="d"+Math.random().toString(36).slice(2,10); HA_LS.setItem("ha_pcg_dev",d); } }catch(e){} return d||"d0"; }
+function pcgDev(make){ let d=""; try{ d=HA_LS.getItem("ha_pcg_dev")||""; if(!d&&make){ d="d"+Math.random().toString(36).slice(2,10); HA_LS.setItem("ha_pcg_dev",d); } }catch(e){} return d||"d0"; }   // named the first time it has something to say, so most devices never are
 function pcgUtcDay(ts){ return new Date(ts==null?Date.now():ts).toISOString().slice(0,10); }   // the half-saved drill's own day (mastPersistLog)
 // This device: is a drill or a sitting going (or half done today) for this child? null, or a test for "is this card in it".
 function pcgWorkOf(kid){
@@ -86879,11 +86879,11 @@ function pcgPut(u,unitId,f,kid,n,sub,v){   // one value, here and (outside pract
 // Say (or take back) that this device has a drill going with a topic's cards. Only when that changes; then see to a waiting Take out.
 function pcgWorkSync(){
   if(typeof _haUnitsReady==="undefined"||!_haUnitsReady||typeof _haMastReady==="undefined"||!_haMastReady) return;
-  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}, me=pcgDev(); let freed=false;
+  const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}; let me=pcgDev(), freed=false;
   (typeof ROSTER!=="undefined"?ROSTER:[]).forEach(kid=>{ let work; Object.keys(us).forEach(id=>{ const u=us[id]; if(!u||!Array.isArray(u.stages)||!Array.isArray(u.decks)||!((u.kidStage||{})[kid])) return;
     u.stages.forEach(st=>{ if(!st||!pcgIs(u,st.n)) return; const mine=((((u.pcgOn||{})[kid]||{})["s"+Number(st.n)])||{})[me]; if(work===undefined) work=pcgWorkOf(kid);
       const on=!!work&&pcgMineOf(u,kid,st.n).items.some(i=>work(i.id));
-      if(on&&!(mine&&pcgUtcDay(mine)===pcgUtcDay())) pcgPut(u,id,"pcgOn",kid,st.n,me,Date.now()); else if(!on&&mine){ pcgPut(u,id,"pcgOn",kid,st.n,me,null); freed=true; } }); }); });
+      if(on&&!(mine&&pcgUtcDay(mine)===pcgUtcDay())){ me=pcgDev(true); pcgPut(u,id,"pcgOn",kid,st.n,me,Date.now()); } else if(!on&&mine){ pcgPut(u,id,"pcgOn",kid,st.n,me,null); freed=true; } }); }); });
   if(freed) pcgLeaveDue(); }
 // Every Take out that was waiting and has nothing left to wait for.
 function pcgLeaveDue(){ const us=(typeof unitStudies!=="undefined"&&unitStudies)||{}; let p=Promise.resolve();
