@@ -4821,3 +4821,23 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## HSUSAGE · English: Usage, a high school class built the way Algebra 1 was
+
+Adrienne 2026-12-29 "Yes, build all 17" (the other high school classes, the same way as Algebra 1). Her rules: practice beside
+a family's own course, never called a credit; classes in any order; the drills hold only what is memorized, and a how-to or
+thinking question is a short line on the notebook page; no gaps on the page; Mom's answers one to a line.
+
+- index.html `HSUSAGE` (right after LAU78_END), prefix usg / USG_. One unit `english_usage_class`, title "English: Usage",
+  family language, no gradeStart, 10 stages, ONE flip deck "Usage" of 107 cards: grammar words (word on the front, meaning on
+  the back) and rules asked as questions. 29 are twins of the earlier grammar units' "Grammar" deck, word for word, pushed to
+  HS_CLASS_REG.twins. course: key `english_usage`, subject english, bundle "english" (one of four English classes; nothing
+  reads bundle yet), usual 9 and 10, after nothing, needs = five steps of the grammar placement check.
+- notebooks.js `NB_HSUSAGE` (right after NB_LAU78_END), prefix usn / USN_. Weekly page "Usage": the two kinds of practice of
+  the newest stage plus one looking back. `USN_KINDS["3.a"]` = {t: name | fix | pick, label, how:[…], items:[…]}; 206
+  sentences. A page with two boxes holds more sentences in each. Each box has a 💡 how-to line and data-usn="usage.s3.a".
+- It edits no shared line: it pushes onto HS_CLASS_REG and HS_CLASS_PAGES. Its fixture says hsClass: true.
+- Tests: `test_hs_usage.js` (76). Fixture `hs_usage_out.js`, controlChain "2027-01-03g". test_la_upper78 takes the class out
+  first (it names compound-complex); test_hs_courses takes the later classes out.
+- Limits: not seen on a device or on paper; the standards were written from memory; a sentence a teen fixes another correct
+  way is Mom's call (the guide says so).
