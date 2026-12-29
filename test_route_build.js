@@ -57,10 +57,10 @@ ok("no cap: the block never compares a count of pieces or tracks with a number, 
   !/tracks\.length\s*[<>]=?\s*\d|pieces?\.length\s*[<>]=?\s*\d|are you sure|too many/i.test(BLOCK));
 ok("no 🔀; no he / him / his / she / her in what a grown-up reads", BLOCK.indexOf("\u{1F500}") < 0 && !/\b(he|him|his|she|her|hers)\b/i.test((BLOCK.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n").replace(/\/\/.*$/gm, "").match(/'[^']*'|"[^"]*"/g) || []).join(" ")));
 
-// ── the two worlds ──
-let BI = IDX.replace(BLOCK, ""); LINES.forEach(l => { BI = BI.replace(l, ""); });
+// ── the two worlds ── (SPRINTSTAGE, 2026-12-28, asks rbHas too, so it is taken out of the baseline first)
+let BI = require("./test_fixtures/sprint_stage_out.js").out(IDX).replace(BLOCK, ""); LINES.forEach(l => { BI = BI.replace(l, ""); });
 ok("baseline = this tree minus the feature, nothing of it left", !/ROUTEBUILD|rbAnswer|rbHas|routeBuildRowHtml|rbAfterDrill|rbMoveUp|rbNextOnTrack/.test(BI)
-  && BI.length === IDX.length - BLOCK.length - LINES.reduce((n, l) => n + l.length, 0));
+  && BI.length === require("./test_fixtures/sprint_stage_out.js").out(IDX).length - BLOCK.length - LINES.reduce((n, l) => n + l.length, 0));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "routebuild-"));
 fs.writeFileSync(path.join(dir, "index.html"), BI);
 const clock = S.makeClock(Date.parse("2026-12-03T19:00:00-05:00")); clock.boot = clock.now;
