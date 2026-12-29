@@ -3555,6 +3555,33 @@ takes SCI78 out first, so the older science tests still hold the unit as it was.
 - Not done: no page in Ellis's, Lucy's or the Pre-K/K notebooks; no activity sheets for the new stages; the unit is still
   titled "Science Starters"; not seen on a device or printed.
 
+## EARTHPHYS · Earth science and Physical science, two high school classes (built the way Algebra 1 was)
+
+Adrienne 2026-12-29: "Yes, build all 17" (the other high school classes, the same way as Algebra 1). Practice copy only;
+nothing merges without her own yes. Rules followed: drills hold only words, rules, formulas and facts ("Yes, move those 38");
+a how-to or thinking question is taught on the notebook page; touchy topics by the "Same rule" as 7th and 8th grade.
+
+- TWO classes, not one (my call): families take one or the other, often in different years. Keys `earth_science`
+  (no usual year) and `physical_science` (usual in 9th); subject science; no "usually after".
+- index.html `EARTHPHYS` (right after SCISTART_END), prefix epc / EPC_. Units `earth_science_class` ("Earth Science", 254
+  cards) and `physical_science_class` ("Physical Science", 252 cards), family science, NO gradeStart, 11 stages each, one
+  flip deck each. Fronts are terms (as the younger science deck writes them), never a question.
+- 229 cards are word for word cards of the "Science" deck (the 1st to 8th grade unit): twins pushed onto
+  `HS_CLASS_REG.twins`. "nuclear fusion" and "universal gravitation" are in both classes: one row of three.
+  A reworded back in the earlier unit makes test_earth_phys fail until the class follows.
+- EARTH'S HISTORY = Earth science Stage 11, label "Earth’s history (a parent’s choice)", sideOnly, openFrom 2. The
+  see-it-first gate holds it by its label (nothing written in that block; cards not on its ordinary list are shown).
+  The ages, the time scale, dating by measurement, the fossil record and the big bang theory are on no other stage and in no
+  other notebook box (the test's word list).
+- notebooks.js `NB_EARTHPHYS` (right after NB_SCI78_END), prefix epn / EPN_. The same card list text (`EPSDATA`). Pages
+  "Earth science" and "Physical science", pushed onto `HS_CLASS_PAGES`. Every stage has two kinds of box (a, b):
+  problem boxes (`epnCalc`, 24 kinds), sorting boxes (`EPN_SORT`, 14), order boxes (`EPN_ORDER`, 2), thinking questions
+  (`EPN_ASK`, 4 kinds, 25 questions). `EPN_HOW` = the 💡 how-to lines by box kind. Guide: one answer to a line.
+- The door for a missed problem (NOT built): `epnBox(class, stage, kind, seed)` → `{concept:"physical_science.s7.a", …}`;
+  each printed box has `data-epn`.
+- Tests: `test_earth_phys.js` (87; works every sum out again and holds its own lists for every sorting and order box).
+  Fixture `test_fixtures/earth_phys_out.js` (hsClass: true, controlChain "2027-01-03o").
+
 ## UNITFAM
 
 - Unit families (Andrew 2026-12-24): the Units tab and the 📚 Starter units list show units under family names instead of one

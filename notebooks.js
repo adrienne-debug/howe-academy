@@ -19503,6 +19503,531 @@ ${extraStrip || ""}
   ];
   SC78.forEach(function (st) { SC56.push(st); });   // the one table the Science page reads
   // NB_SCI78_END
+  // NB_EARTHPHYS_START — 🌎 ⚡ the weekly "Earth science" and "Physical science" pages of two high school classes (Adrienne
+  // 2026-12-29, asked whether the other 17 high school classes should be built the same way as Algebra 1: "Yes, build all 17";
+  // her rule 2026-12-29, "Yes, move those 38": the drills hold only what is memorized, and a how-to or thinking question is
+  // taught on the class's notebook page; her rule 2026-12-18: everything on a notebook page comes from a unit that is on for
+  // the child, and the notebook does not run ahead of the drill; her rule 2026-12-28 for touchy topics: "Same rule" as 7th and
+  // 8th grade, where Earth's history is a parent's choice). The classes are index.html EARTHPHYS: their cards are words, facts
+  // and formulas only. These pages are where they are used, only from the stages the teen holds a card of (epnStage reads a
+  // card's stage off the class's own card list, the same text as in index.html). Four kinds of box:
+  //   · a problem box: sums with new numbers each week, with room for the work (density, speed, F = ma, Ohm's law, a mineral's
+  //     density, an earthquake's distance …);
+  //   · a sorting box: write each thing under its heading (igneous, sedimentary or metamorphic · ionic or covalent …);
+  //   · an order box: number the things in order (the life of a star · the electromagnetic spectrum);
+  //   · a question box: a thinking question to answer in a sentence or two (why we have seasons · why a steel ship floats).
+  // Under a box's title is one short 💡 line that teaches the how-to its work needs; a box with more than one takes them in
+  // turn, week by week. Up to three boxes: the two kinds of the newest stage, then one that looks back at an earlier stage.
+  // The parent guide has every answer, one to a line, worked out here from the same numbers. No card of a class → null and no
+  // page of that class: every notebook prints exactly as before, and none of the Howe children's own notebooks has either.
+  // EARTH'S HISTORY (Earth science Stage 11) is a parent's choice: its cards reach a teen only after a parent has read them
+  // and said yes, and its two boxes print only for a teen who holds one of its cards. No other box names an age of Earth, a
+  // time scale or the big bang theory; test_earth_phys.js keeps a word list out of them.
+  // A MISSED PROBLEM COMING BACK is not built here (it is being designed for every grade at once). The door is ready: each box
+  // carries its concept (data-epn="physical_science.s7.a") and epnBox(class, stage, kind, seed) makes a fresh box of it.
+  // Writes nothing. More: NOTES_app_blocks.md § EARTHPHYS.
+  // EPSDATA_START — the two classes' cards by stage (the same text in index.html EARTHPHYS and notebooks.js NB_EARTHPHYS; test_earth_phys.js holds the two together).
+  // A card is [front, back], or [front, back, "SC"] when an earlier unit already teaches it, word for word (SC = the 1st to 8th grade science unit's deck: index.html EPC_FROM).
+  // choice = a parent's-choice stage (a side stage), from = the stage of the class it is offered from.
+  var EPS_CLASSES = [
+    { k: "E", deck: "Earth Science", name: "Earth science", stages: [
+      { n: 1, label: "Catch-up: inside Earth, water and air", fams: [
+        ["Earth science", [["Earth science", "the study of Earth and its place in space: its rock, its water, its air and the sky beyond"], ["meteorology", "the study of the air around Earth and its weather"], ["oceanography", "the study of the oceans"], ["astronomy", "the study of space and everything in it"]]],
+        ["Inside Earth", [["crust", "the thin, rocky outer layer of Earth", "SC"], ["mantle", "the thick layer of hot rock between Earth’s crust and its core", "SC"], ["outer core", "the layer of liquid metal around Earth’s center", "SC"], ["inner core", "the solid ball of metal at Earth’s center", "SC"], ["tectonic plate", "a huge slab of Earth’s crust that moves slowly", "SC"], ["rock cycle", "the slow ways rock changes from one kind into another and back again", "SC"]]],
+        ["Earth’s systems", [["geosphere", "the solid part of Earth: its rock, soil and landforms", "SC"], ["hydrosphere", "all the water on Earth: oceans, rivers, lakes, ice and groundwater", "SC"], ["biosphere", "all the living things on Earth", "SC"], ["groundwater", "water held under the ground in soil and rock", "SC"], ["watershed", "all the land that drains into one river or lake", "SC"], ["water cycle", "the continuous movement of water between Earth and the atmosphere", "SC"]]],
+        ["Air", [["air pressure", "the push of the air on everything it touches", "SC"], ["air mass", "a huge body of air with about the same temperature and moisture all through", "SC"], ["front", "the place where two air masses meet", "SC"], ["humidity", "how much water is in the air as a gas", "SC"]]]
+      ] },
+      { n: 2, label: "Minerals and rocks", fams: [
+        ["What a mineral is", [["five marks of a mineral", "it is found in nature, it is solid, it was never alive, it has a set chemical makeup, and its atoms are arranged in a crystal pattern"], ["silicate mineral", "a mineral built of silicon and oxygen, like quartz. Most of the crust is made of these"], ["rock-forming minerals", "the few common minerals that make up most rocks, such as quartz, feldspar and mica"], ["ore", "rock that holds enough of a metal to be worth mining", "SC"]]],
+        ["Telling minerals apart", [["luster", "the way a mineral’s surface shines: like metal, like glass, or dull"], ["streak", "the color of a mineral’s powder, seen by rubbing it on a white tile"], ["cleavage", "a mineral’s way of breaking along flat, smooth faces"], ["fracture of a mineral", "a mineral’s way of breaking with rough or curved surfaces, not flat ones"], ["Mohs scale", "the scale of mineral hardness from 1, talc, to 10, diamond"], ["hardness", "how well a material stands up to being scratched or dented", "SC"], ["specific gravity", "how many times denser a mineral is than water"]]],
+        ["Igneous rock", [["igneous rock", "rock formed from cooled magma or lava", "SC"], ["intrusive rock", "igneous rock that cooled slowly under the ground, so its crystals are large, like granite"], ["extrusive rock", "igneous rock that cooled fast at the surface, so its crystals are tiny, like basalt"]]],
+        ["Sedimentary rock", [["sedimentary rock", "rock formed from layers of sediment pressed together", "SC"], ["sediment", "tiny bits of rock, sand and soil carried by water or wind", "SC"], ["compaction", "the squeezing of sediment by the weight of the layers on top"], ["cementation", "minerals left by water gluing bits of sediment together into rock"], ["clastic rock", "sedimentary rock made of broken bits of older rock, like sandstone"]]],
+        ["Metamorphic rock", [["metamorphic rock", "rock changed by heat and pressure deep underground", "SC"], ["foliation", "the bands or thin layers in a metamorphic rock, made when pressure lines its minerals up"], ["parent rock", "the rock a metamorphic rock was before heat and pressure changed it"]]]
+      ] },
+      { n: 3, label: "Plate tectonics", fams: [
+        ["The theory", [["plate tectonics", "the theory that Earth's surface is made of moving plates", "SC"], ["continental drift", "the idea that continents slowly move across Earth's surface over time", "SC"], ["Pangaea", "the one giant continent that broke apart long ago", "SC"], ["Alfred Wegener", "the scientist who proposed continental drift in 1912"]]],
+        ["The layers that move", [["lithosphere", "the stiff outer shell of Earth: the crust and the top of the mantle. The plates are pieces of it"], ["asthenosphere", "the soft, slowly flowing layer of the mantle that the plates ride on"], ["oceanic crust", "the thin, dense crust under the oceans, made mostly of basalt"], ["continental crust", "the thick, lighter crust of the continents, made mostly of granite"], ["convection current", "a slow loop of flow: hot material rises, cools, and sinks again. In the mantle it helps move the plates"]]],
+        ["Where plates meet", [["convergent boundary", "where two tectonic plates push toward each other", "SC"], ["divergent boundary", "where two tectonic plates pull apart from each other", "SC"], ["transform boundary", "where two tectonic plates slide past each other", "SC"], ["subduction", "one plate sinking under another into the mantle"], ["fault", "a crack in Earth’s crust where rock slides", "SC"]]],
+        ["What the boundaries build", [["seafloor spreading", "new ocean floor forming where two plates pull apart", "SC"], ["mid-ocean ridge", "a long chain of mountains under the sea where two plates pull apart", "SC"], ["ocean trench", "a deep valley in the sea floor where one plate sinks under another", "SC"], ["rift valley", "a long valley that forms where a continent is pulling apart"], ["hot spot", "a place where hot rock rises from deep in the mantle and makes volcanoes away from a plate edge, as in Hawaii"], ["island arc", "a curved chain of volcanic islands beside an ocean trench, like Japan"]]]
+      ] },
+      { n: 4, label: "Earthquakes and volcanoes", fams: [
+        ["Earthquakes", [["earthquake", "a sudden shaking of the ground caused by shifting rock", "SC"], ["focus of an earthquake", "the point under the ground where the rock first breaks"], ["epicenter", "the point on the surface right above the focus of an earthquake"], ["aftershock", "a smaller earthquake that follows a large one"], ["tsunami", "a giant ocean wave made by an earthquake under the sea", "SC"], ["elastic rebound", "rock bends as stress builds, then snaps back when it breaks. The snap is the earthquake"]]],
+        ["Seismic waves", [["seismic wave", "a wave of energy that travels out from an earthquake through Earth"], ["P wave", "the fastest seismic wave. It squeezes and stretches rock, and passes through solids and liquids"], ["S wave", "the second seismic wave to arrive. It shakes rock from side to side, and cannot pass through liquid"], ["surface wave", "a seismic wave that travels along the ground. It is the slowest and does the most damage"], ["seismograph", "the tool that records the shaking of the ground"], ["earthquake magnitude", "a number for the energy an earthquake lets go. Each whole step up is ten times more shaking"], ["moment magnitude scale", "the scale scientists use today to rate the size of an earthquake"]]],
+        ["Kinds of fault", [["normal fault", "a fault where the crust is pulled apart and one block slides down"], ["reverse fault", "a fault where the crust is squeezed and one block is pushed up over the other"], ["strike-slip fault", "a fault where two blocks slide past each other sideways"]]],
+        ["Volcanoes", [["shield volcano", "a wide volcano with gentle slopes, built by runny lava, like those of Hawaii"], ["composite volcano", "a tall, steep volcano built of layers of lava and ash. Its eruptions can be violent"], ["cinder cone", "a small, steep volcano built of loose bits of cooled lava"], ["pyroclastic flow", "a fast, deadly cloud of hot gas and ash that rushes down the side of a volcano"], ["lahar", "a flow of mud made when volcanic ash mixes with water"], ["Ring of Fire", "the belt of volcanoes and earthquakes around the edge of the Pacific Ocean"]]]
+      ] },
+      { n: 5, label: "Weathering, erosion and landforms", fams: [
+        ["Weathering", [["weathering", "the slow breaking down of rocks by wind, water, or ice", "SC"], ["mechanical weathering", "breaking rock into smaller pieces without changing what it is made of"], ["chemical weathering", "breaking rock down by changing its minerals into new ones"], ["frost wedging", "water freezing in a crack, swelling, and prying the rock apart"], ["abrasion", "the wearing down of rock by sand or other bits rubbing against it"]]],
+        ["Erosion and deposition", [["erosion", "when wind or water carries away bits of rock or soil", "SC"], ["deposition", "when eroded material is dropped in a new place", "SC"], ["mass movement", "rock and soil moving downhill by the pull of gravity, as in a landslide"], ["agents of erosion", "the things that carry rock and soil away: running water, ice, wind and gravity"]]],
+        ["Soil", [["soil horizon", "one of the layers of soil, from the topsoil down to the bedrock"], ["humus", "the dark, rotted remains of plants and animals in soil"], ["bedrock", "the solid rock under the soil"]]],
+        ["Landforms water and ice make", [["floodplain", "the flat land beside a river that the river covers when it floods"], ["meander", "a wide bend in a river"], ["alluvial fan", "a fan of sediment dropped where a steep stream reaches flat land"], ["moraine", "a ridge of rock and soil left by a glacier"], ["karst", "land with caves and sinkholes, formed where water dissolves limestone"], ["sinkhole", "a hole in the ground made when the roof of a cave falls in"]]],
+        ["Topographic maps", [["topographic map", "a map that shows the shape of the land with contour lines"], ["contour line", "a line on a map that joins points of the same elevation"], ["contour interval", "the change in elevation from one contour line to the next"], ["relief of the land", "the difference between the highest and the lowest elevation of an area"], ["gradient of a slope", "the change in elevation divided by the distance: how steep the land is"]]]
+      ] },
+      { n: 6, label: "Water and oceans", fams: [
+        ["Water in the ground", [["aquifer", "a layer of rock or sand under the ground that holds water", "SC"], ["water table", "the top of the part of the ground that is soaked with water"], ["porosity", "how much of a rock or soil is empty space that can hold water"], ["permeability", "how easily water can flow through a rock or soil"], ["infiltration", "water soaking down into the ground"], ["runoff", "rain that flows over the land into streams", "SC"]]],
+        ["Ocean water", [["salinity", "how much salt is dissolved in water. Seawater has about 35 grams in each 1,000 grams"], ["thermocline", "the layer of the ocean where the water gets colder quickly with depth"], ["surface current", "a stream of ocean water near the top, pushed by the wind"], ["deep current", "a slow stream of ocean water far below the top, moved by differences in density"], ["upwelling", "cold, deep water rising to the top of the ocean. It brings up food for sea life"], ["gyre", "a huge circle of ocean currents"], ["Coriolis effect", "the turning of winds and currents caused by the spin of Earth: to the right in the north, to the left in the south"]]],
+        ["The ocean floor", [["continental shelf", "the gently sloping edge of a continent that lies under shallow sea"], ["continental slope", "the steep drop from the continental shelf down to the deep ocean floor"], ["abyssal plain", "the wide, flat floor of the deep ocean"], ["seamount", "a mountain on the ocean floor that does not reach the surface"]]],
+        ["Tides", [["tides", "the daily rise and fall of the ocean, caused mostly by the pull of the moon", "SC"], ["spring tide", "the extra-high and extra-low tides when the sun, Earth and moon line up", "SC"], ["neap tide", "the weakest tides, when the sun and moon pull at right angles", "SC"], ["tidal range", "the difference in height between high tide and low tide"]]]
+      ] },
+      { n: 7, label: "The atmosphere and weather", fams: [
+        ["Layers of the air", [["troposphere", "the lowest layer of the air, where we live and where weather happens"], ["stratosphere", "the layer of the air above the troposphere. It holds the ozone layer"], ["mesosphere", "the layer of the air above the stratosphere. It is the coldest, and most meteors burn up in it"], ["thermosphere", "the thin, hot, upper layer of the air, where auroras glow"], ["ozone layer", "a layer of gas high in the air that blocks much of the sun’s harmful rays", "SC"]]],
+        ["Water in the air", [["relative humidity", "how much water vapor the air holds, as a percent of the most it could hold at that temperature"], ["dew point", "the temperature at which water vapor starts to turn into drops", "SC"], ["condensation", "when water vapor cools and turns into liquid droplets", "SC"], ["cumulonimbus", "a tall, dark thundercloud"], ["saturated air", "air that holds all the water vapor it can at its temperature"]]],
+        ["Fronts and pressure", [["cold front", "the edge of a cold air mass pushing under warm air. It brings quick, heavy storms, then cooler weather"], ["warm front", "the edge of a warm air mass sliding up over cold air. It brings steady rain, then warmer weather"], ["stationary front", "a front that stays in place for days"], ["occluded front", "a front where a cold front catches up with a warm front and lifts the warm air off the ground"], ["high-pressure system", "a mass of sinking air. It brings clear, fair weather"], ["low-pressure system", "a mass of rising air. It brings clouds and storms"], ["isobar", "a line on a weather map that joins places with the same air pressure"], ["barometer", "a tool that measures air pressure", "SC"]]],
+        ["Winds and storms", [["jet stream", "a fast river of wind high above Earth", "SC"], ["trade winds", "the steady winds that blow toward the equator from the east"], ["westerlies", "the winds of the middle latitudes that blow from the west"], ["sea breeze", "a wind from the sea to the land by day, when the land is warmer"], ["land breeze", "a wind from the land to the sea at night, when the land is cooler"], ["hurricane", "a huge spinning storm that forms over warm ocean water", "SC"], ["tornado", "a spinning funnel of wind that reaches down from a storm cloud", "SC"]]]
+      ] },
+      { n: 8, label: "Climate", fams: [
+        ["What shapes a climate", [["climate zone", "a part of Earth with its own usual weather: tropical, temperate or polar", "SC"], ["ocean current", "a stream of water that moves through the ocean", "SC"], ["factors of climate", "what sets the climate of a place: its latitude, its elevation, how near it is to the sea, the ocean currents and the winds"], ["windward side", "the side of a mountain that faces the wind. It gets the rain"], ["leeward side", "the side of a mountain away from the wind. It stays dry, because the air dropped its rain on the way up the other side"], ["albedo", "how much sunlight a surface bounces back. Snow has a high one, dark soil a low one"], ["microclimate", "the climate of a small place that differs from the land around it"], ["urban heat island", "a city that is warmer than the land around it, because pavement and buildings hold heat"]]],
+        ["Heat in the air", [["greenhouse effect", "the way gases in the air trap the sun’s heat and keep Earth warm", "SC"], ["greenhouse gas", "a gas that traps heat in the air, like carbon dioxide", "SC"], ["carbon cycle", "the path carbon takes through the air, living things, the oceans and the ground", "SC"], ["climate change", "a long-lasting change in Earth’s usual weather", "SC"]]],
+        ["Climate groups", [["Köppen system", "the common way of sorting the climates of the world into five main groups"], ["Köppen group A", "tropical climates: hot all year, with heavy rain for all or part of the year"], ["Köppen group B", "dry climates: more water can evaporate than falls as rain, as in deserts and dry grasslands"], ["Köppen group C", "mild climates: mild winters and warm or hot summers"], ["Köppen group D", "continental climates: cold winters and warm summers, found far from the sea"], ["Köppen group E", "polar climates: cold all year, with no true summer"]]],
+        ["Changes from year to year", [["El Niño", "a warming of the waters of the eastern Pacific Ocean every few years that changes weather around the world"], ["La Niña", "a cooling of the waters of the eastern Pacific Ocean, the opposite of El Niño"], ["drought", "a long time with little or no rain", "SC"]]]
+      ] },
+      { n: 9, label: "Earth, moon and sun", fams: [
+        ["Spin and orbit", [["revolution", "when an object travels all the way around another, like Earth around the sun", "SC"], ["axis", "the imaginary line through Earth, from pole to pole, that it spins around", "SC"], ["tilt", "the lean of Earth’s axis. It causes the seasons", "SC"], ["solstice", "the day with the most daylight or the least daylight of the year", "SC"], ["equinox", "one of the two days a year when day and night are about the same length", "SC"], ["orbital period", "the time an object takes to go once around another", "SC"], ["ellipse", "an oval shape. The orbits of the planets are this shape", "SC"]]],
+        ["Near and far", [["perihelion", "the point of an orbit nearest the sun"], ["aphelion", "the point of an orbit farthest from the sun"], ["perigee", "the point of the moon’s orbit nearest Earth"], ["apogee", "the point of the moon’s orbit farthest from Earth"], ["astronomical unit", "the average distance from Earth to the sun, about 150 million kilometers", "SC"]]],
+        ["Kepler’s laws", [["Kepler’s first law", "each planet moves in an ellipse with the sun at one focus"], ["Kepler’s second law", "a planet moves faster when it is nearer the sun and slower when it is farther away"], ["Kepler’s third law", "the farther a planet is from the sun, the longer its year"], ["universal gravitation", "every object pulls on every other. More mass pulls harder; more distance pulls weaker", "SC"]]],
+        ["The moon", [["lunar eclipse", "when Earth’s shadow falls on the moon", "SC"], ["solar eclipse", "when the moon passes between Earth and the sun and blocks the light of the sun", "SC"], ["waxing", "growing: the lit part of the moon we see gets bigger each night", "SC"], ["waning", "shrinking: the lit part of the moon we see gets smaller each night", "SC"], ["umbra", "the dark center of a shadow, where the light is fully blocked"], ["penumbra", "the lighter edge of a shadow, where the light is only partly blocked"], ["synchronous rotation", "the moon turns once for each trip around Earth, so the same side always faces us"]]]
+      ] },
+      { n: 10, label: "Stars and galaxies", fams: [
+        ["Measuring the stars", [["light-year", "the distance that light travels in one year", "SC"], ["apparent brightness", "how bright a star looks from Earth", "SC"], ["luminosity", "the true amount of light a star gives off each second"], ["apparent magnitude", "a number for how bright a star looks from Earth. A smaller number means brighter"], ["absolute magnitude", "a number for how bright a star would look from one set distance, used to compare stars fairly"], ["parallax", "the small shift in where a near star seems to be when Earth moves to the other side of its orbit. It is used to measure distance"], ["spectroscope", "a tool that spreads starlight into its colors to show what a star is made of"]]],
+        ["The life of a star", [["nebula", "a giant cloud of gas and dust in space where stars form", "SC"], ["protostar", "a clump of gas and dust pulling together that is not yet hot enough to shine as a star"], ["nuclear fusion", "atoms joining together in the core of a star, which gives off huge amounts of energy", "SC"], ["main sequence", "the long, steady part of a star’s life, while it fuses hydrogen into helium"], ["red giant", "a huge, cool star near the end of its life", "SC"], ["white dwarf", "the small, hot core left when a star like the sun dies", "SC"], ["supernova", "the explosion of a very large star at the end of its life", "SC"], ["neutron star", "the tiny, very dense core left by a supernova"], ["black hole", "a place in space where gravity is so strong that not even light can escape", "SC"], ["Hertzsprung-Russell diagram", "a graph of stars by their temperature and their luminosity"]]],
+        ["Galaxies", [["Milky Way", "the galaxy our solar system is in", "SC"], ["spiral galaxy", "a galaxy shaped like a pinwheel, like the Milky Way", "SC"], ["elliptical galaxy", "a galaxy shaped like a ball or an egg, with little gas and dust"], ["irregular galaxy", "a galaxy with no set shape"], ["star cluster", "a group of stars held together by gravity", "SC"], ["binary star", "two stars that orbit each other"], ["red shift", "the stretching of light toward red when its source is moving away from us"], ["blue shift", "the squeezing of light toward blue when its source is moving toward us"]]]
+      ] },
+      { n: 11, label: "Earth’s history (a parent’s choice)", choice: true, from: 2, fams: [
+        ["Reading rock layers", [["strata", "layers of rock", "SC"], ["superposition", "in rock layers that have not been disturbed, the oldest are on the bottom", "SC"], ["relative age", "how old something is compared with something else: older or younger", "SC"], ["absolute age", "how old something is in years", "SC"], ["unconformity", "a gap in the rock layers where some were worn away before new ones formed", "SC"], ["index fossil", "a fossil that helps tell how old a layer of rock is", "SC"], ["fossil record", "all the fossils found so far, and what they show about living things of the past", "SC"], ["original horizontality", "layers of sediment are laid down flat. Tilted or folded layers were moved later"], ["cross-cutting relationships", "a fault or a body of rock that cuts through layers is younger than the layers it cuts"], ["uniformitarianism", "the idea that the slow processes shaping Earth today also shaped it in the past"]]],
+        ["Dating by measurement", [["radiometric dating", "finding the age of a rock by measuring how much of an element in it has broken down", "SC"], ["half-life", "the time it takes for half of a radioactive element to break down", "SC"], ["radioactive decay", "the breaking down of an unstable atom into another kind of atom at a steady rate"], ["carbon-14 dating", "dating the remains of living things by the carbon-14 left in them. Its half-life is about 5,730 years"], ["ice core", "a long tube of ice drilled from a glacier. Its layers hold a record of past climates", "SC"]]],
+        ["The time scale", [["geologic time", "the very long history of Earth, counted in millions of years", "SC"], ["geologic time scale", "the calendar scientists use to divide the history of Earth into eons, eras and periods", "SC"], ["eon", "the longest block of time on the geologic time scale"], ["era", "one of the big blocks of time on the calendar of the history of Earth", "SC"], ["geologic period", "a block of time on the geologic time scale shorter than an era, like the Jurassic"], ["Precambrian", "the earliest and longest part of the history of Earth", "SC"], ["Paleozoic Era", "the era of early fish, insects, land plants and amphibians", "SC"], ["Mesozoic Era", "the era of the dinosaurs", "SC"], ["Cenozoic Era", "the era of mammals, which goes on today", "SC"], ["mass extinction", "a time when a great many kinds of living things die out in a short span", "SC"], ["ice age", "a long, cold span when ice sheets covered much of the land", "SC"]]],
+        ["Ages scientists give", [["age of Earth", "about 4.6 billion years, by the measurements scientists have made of rocks and meteorites", "SC"], ["big bang theory", "the idea that the universe began very hot and tightly packed and has been expanding ever since", "SC"], ["age of the universe", "about 13.8 billion years, by the measurements scientists have made of light from far-off space"], ["expanding universe", "the finding that far-off galaxies are moving away from us, and the farther ones faster"], ["cosmic background radiation", "faint microwaves that come from every part of the sky. The big bang theory explains them as light left from the early universe"], ["breakup of Pangaea", "scientists date its start to about 200 million years ago"]]]
+      ] }
+    ] },
+    { k: "P", deck: "Physical Science", name: "Physical science", stages: [
+      { n: 1, label: "Catch-up: matter, energy and motion words", fams: [
+        ["Physical science", [["physical science", "the study of matter and energy: chemistry and physics together"], ["physics", "the study of motion, forces and energy"]]],
+        ["Matter", [["matter", "anything that has mass and takes up space", "SC"], ["mass", "the amount of matter in an object", "SC"], ["density", "how much mass is packed into a given volume", "SC"], ["state of matter", "one of the forms matter takes: solid, liquid or gas", "SC"], ["mass vs weight", "mass is the amount of matter (stays the same); weight is the pull of gravity (changes by location)", "SC"], ["physical change", "a change in form or appearance without creating a new substance", "SC"], ["chemical change", "a change that creates a new substance — burning, rusting, cooking", "SC"]]],
+        ["What matter is made of", [["atom", "the smallest unit of an element that keeps its properties", "SC"], ["element", "a pure substance made of only one type of atom", "SC"], ["compound", "a substance made of two or more elements chemically bonded", "SC"], ["molecule", "two or more atoms joined together", "SC"]]],
+        ["Energy and motion", [["energy", "the ability to make things move or change", "SC"], ["kinetic energy", "the energy an object has because it is moving", "SC"], ["potential energy", "stored energy an object has because of its position or condition", "SC"], ["force", "a push or pull that can change an object's motion", "SC"], ["velocity", "speed in a certain direction", "SC"], ["acceleration", "a change in how fast or in which direction something moves", "SC"]]]
+      ] },
+      { n: 2, label: "Measuring in science", fams: [
+        ["SI units", [["SI units", "the metric units scientists everywhere use, such as the meter, the kilogram and the second"], ["SI unit of length", "the meter (m)"], ["SI unit of mass", "the kilogram (kg)"], ["SI unit of time", "the second (s)"], ["SI unit of temperature", "the kelvin (K)"], ["derived unit", "a unit made from other units, like meters per second or grams per cubic centimeter"]]],
+        ["Metric prefixes", [["kilo-", "one thousand: a kilometer is 1,000 meters"], ["centi-", "one hundredth: 100 centimeters make a meter"], ["milli-", "one thousandth: 1,000 millimeters make a meter"], ["mega-", "one million: a megawatt is 1,000,000 watts"], ["micro-", "one millionth"]]],
+        ["Good measuring", [["accuracy", "how close a measurement is to the true value"], ["precision", "how close repeated measurements are to each other"], ["significant figures", "the digits of a measurement that are known for sure, plus one that is estimated"], ["meniscus", "the curve at the top of a liquid in a narrow tube. Read the volume at its lowest point"], ["water displacement", "finding the volume of a solid by how far the water rises when the solid is put in"]]],
+        ["Density", [["density formula", "density = mass ÷ volume: D = m ÷ V"], ["unit of density", "grams per cubic centimeter (g/cm³), or grams per milliliter"], ["density of water", "1 gram per cubic centimeter. Less dense things float in water; denser things sink"]]],
+        ["Fair tests and big ideas", [["independent variable", "the one thing you change on purpose in an experiment", "SC"], ["dependent variable", "the thing you measure to see what happened", "SC"], ["control group", "the part of an experiment that is left unchanged, to compare with", "SC"], ["scientific law", "a statement of what always happens in nature under certain conditions, often written as an equation"], ["scientific theory", "a well-tested explanation of why something in nature happens"]]]
+      ] },
+      { n: 3, label: "Atoms and the periodic table", fams: [
+        ["Inside the atom", [["proton", "a particle with a positive charge in the center of an atom", "SC"], ["neutron", "a particle with no charge in the center of an atom", "SC"], ["electron", "a tiny particle with a negative charge that moves around the center of an atom", "SC"], ["nucleus of an atom", "the center of an atom, made of protons and neutrons", "SC"], ["electron cloud", "the space around the nucleus where the electrons are likely to be"], ["energy level", "one of the set distances from the nucleus at which electrons are found"], ["valence electron", "an electron in the outermost energy level of an atom. These take part in bonding"]]],
+        ["Counting particles", [["atomic number", "the number of protons in one atom of an element", "SC"], ["mass number", "the number of protons plus the number of neutrons in an atom"], ["isotope", "atoms of one element that have different numbers of neutrons"], ["ion", "an atom that has gained or lost electrons, so it has a charge"], ["atomic mass", "the average mass of the atoms of an element, found on the periodic table"], ["neutrons in an atom", "the mass number minus the atomic number"]]],
+        ["The periodic table", [["periodic table", "the chart that lists all the elements in order", "SC"], ["chemical symbol", "the one or two letters that stand for an element, like O for oxygen", "SC"], ["group of the periodic table", "a column of the periodic table. Its elements have the same number of valence electrons and act alike"], ["period of the periodic table", "a row of the periodic table"], ["metal", "an element that is shiny and lets heat and electricity pass, like iron or gold", "SC"], ["nonmetal", "an element that is not shiny and does not let electricity pass well, like oxygen or carbon", "SC"], ["metalloid", "an element with some properties of metals and some of nonmetals, like silicon"]]],
+        ["Families of elements", [["alkali metals", "the elements of group 1, such as sodium: soft metals that react strongly"], ["alkaline earth metals", "the elements of group 2, such as calcium and magnesium"], ["transition metals", "the metals in the middle block of the periodic table, such as iron, copper and gold"], ["halogens", "the elements of group 17, such as chlorine: nonmetals that react strongly"], ["noble gases", "the elements of group 18, such as helium and neon: gases that almost never react"]]]
+      ] },
+      { n: 4, label: "Bonds and reactions", fams: [
+        ["Bonds", [["chemical bond", "the force that holds atoms together in a molecule", "SC"], ["ionic bond", "a bond made when one atom gives electrons to another, as between a metal and a nonmetal"], ["covalent bond", "a bond made when atoms share electrons, as between two nonmetals"], ["metallic bond", "the bond in a metal, where the atoms share a sea of loose electrons"], ["octet rule", "atoms tend to gain, lose or share electrons until they have eight in the outer level"], ["ionic compound", "a compound of ions held together by ionic bonds, like table salt"]]],
+        ["Writing a reaction", [["chemical formula", "letters and numbers that show the atoms in a substance, like H2O for water", "SC"], ["chemical reaction", "when substances change into new substances with different properties", "SC"], ["reactant", "a substance you start with in a chemical reaction", "SC"], ["product of a reaction", "a new substance made in a chemical reaction", "SC"], ["chemical equation", "a way to write a reaction with symbols: what goes in, an arrow, and what comes out", "SC"], ["balanced equation", "a chemical equation with the same number of each kind of atom on both sides", "SC"], ["conservation of mass", "in a reaction the atoms are only rearranged, so the mass at the end equals the mass at the start", "SC"], ["subscript", "the small number in a formula that tells how many atoms of an element, like the 2 in H2O", "SC"], ["coefficient", "the big number in front of a formula that tells how many molecules", "SC"]]],
+        ["Kinds of reaction", [["synthesis reaction", "two or more substances join to make one: A + B → AB"], ["decomposition reaction", "one substance breaks into two or more: AB → A + B"], ["single-replacement reaction", "one element takes the place of another in a compound: A + BC → AC + B"], ["double-replacement reaction", "two compounds trade partners: AB + CD → AD + CB"], ["combustion", "burning: a fast chemical reaction with oxygen that gives off heat and light", "SC"]]],
+        ["Energy, acids and bases", [["exothermic", "giving off heat. The surroundings get warmer", "SC"], ["endothermic", "taking in heat. The surroundings get cooler", "SC"], ["catalyst", "a substance that speeds up a reaction without being used up", "SC"], ["acid", "a substance that tastes sour and turns litmus paper red, like lemon juice or vinegar", "SC"], ["base", "a substance that feels slippery and turns litmus paper blue, like soap or baking soda", "SC"], ["pH scale", "the scale from 0 to 14 that tells how strong an acid or a base is. Water is 7", "SC"]]]
+      ] },
+      { n: 5, label: "States of matter and solutions", fams: [
+        ["Particles on the move", [["kinetic theory of matter", "all matter is made of tiny particles that are always moving. The hotter it is, the faster they move"], ["plasma", "the fourth state of matter: a gas so hot that its atoms have lost electrons, as in stars and lightning"], ["melting point", "the temperature at which a solid turns into a liquid", "SC"], ["boiling point", "the temperature at which a liquid turns into a gas", "SC"], ["vaporization", "a liquid turning into a gas"], ["sublimation", "a solid turning straight into a gas, as dry ice does"]]],
+        ["Gases and fluids", [["pressure", "how much force pushes on each bit of a surface", "SC"], ["pascal", "the unit of pressure: one newton on each square meter"], ["Boyle’s law", "at a steady temperature, when the volume of a gas goes down its pressure goes up: P₁V₁ = P₂V₂"], ["Charles’s law", "at a steady pressure, a gas takes up more room as it gets hotter"], ["viscosity", "how much a liquid resists flowing. Honey has more than water"], ["buoyant force", "the upward push of a liquid or a gas on a thing in it"], ["Archimedes’ principle", "the buoyant force on a thing equals the weight of the fluid it pushes aside"]]],
+        ["Solutions", [["solution", "a mixture in which one substance is spread evenly through another, like salt in water", "SC"], ["solute", "the substance that gets dissolved in a solution", "SC"], ["solvent", "the substance that does the dissolving in a solution, often water", "SC"], ["solubility", "how well a material dissolves in a liquid", "SC"], ["concentration", "how much of a substance is dissolved in a certain amount of a mixture", "SC"], ["saturated solution", "a solution that holds all the solute it can at that temperature"], ["unsaturated solution", "a solution that can still dissolve more solute"], ["supersaturated solution", "a solution that holds more solute than it normally could at that temperature"], ["alloy", "a solid solution of metals, like brass or steel"], ["colloid", "a mixture with bits too small to settle out but big enough to scatter light, like milk or fog"]]]
+      ] },
+      { n: 6, label: "Motion", fams: [
+        ["Describing motion", [["reference point", "a place or object you compare with to tell whether something is moving", "SC"], ["distance", "how far something travels along its path", "SC"], ["displacement", "how far something is from where it started, in a straight line, and in which direction", "SC"], ["scalar", "an amount with size only, like speed or distance"], ["vector", "an amount with both size and direction, like velocity or force"]]],
+        ["Speed", [["speed formula", "speed = distance ÷ time: v = d ÷ t"], ["average speed", "the total distance traveled divided by the total time it took", "SC"], ["instantaneous speed", "the speed at one moment, as a speedometer shows"], ["constant speed", "speed that does not change"], ["distance-time graph", "a graph that shows how far something has gone as time passes. A steeper line means faster", "SC"]]],
+        ["Acceleration", [["acceleration formula", "acceleration = change in velocity ÷ time: a = (v − v₀) ÷ t"], ["unit of acceleration", "meters per second squared (m/s²)"], ["deceleration", "slowing down", "SC"], ["speed-time graph", "a graph of speed as time passes. Its slope is the acceleration"]]],
+        ["Falling", [["free fall", "falling with only gravity pulling", "SC"], ["acceleration of gravity", "about 9.8 meters per second squared near the surface of Earth, written g"], ["terminal velocity", "the steady top speed of a falling object, when air resistance matches the pull of gravity", "SC"], ["projectile", "a thing thrown or launched that then moves under gravity alone, along a curved path"]]]
+      ] },
+      { n: 7, label: "Forces and Newton’s laws", fams: [
+        ["Forces", [["net force", "all the forces on an object added together", "SC"], ["newton", "the unit for measuring force", "SC"], ["balanced forces", "pushes and pulls that are equal, so the motion does not change", "SC"], ["unbalanced forces", "pushes and pulls that are not equal, so the motion changes", "SC"], ["friction", "a force that slows things down when surfaces rub together", "SC"], ["static friction", "the friction that keeps a thing at rest from starting to slide"], ["sliding friction", "the friction on a thing that is sliding over a surface"], ["normal force", "the push of a surface back up on an object resting on it", "SC"], ["tension", "the pull along a rope, string or cable that is stretched tight", "SC"], ["air resistance", "the push of air against something moving through it", "SC"]]],
+        ["Newton’s laws", [["Newton's first law", "an object stays at rest or keeps moving the same way unless an unbalanced force acts on it", "SC"], ["inertia", "the way an object keeps doing what it is doing until a force changes it", "SC"], ["Newton's second law", "force equals mass times acceleration. More force, more speeding up; more mass, less", "SC"], ["force formula", "force = mass × acceleration: F = ma"], ["Newton's third law", "when one object pushes on a second, the second pushes back just as hard the other way", "SC"]]],
+        ["Gravity and weight", [["universal gravitation", "every object pulls on every other. More mass pulls harder; more distance pulls weaker", "SC"], ["weight formula", "weight = mass × the acceleration of gravity: W = mg"], ["centripetal force", "the force toward the center that keeps a thing moving in a circle"]]],
+        ["Momentum", [["momentum", "mass times velocity: how hard it is to stop a moving object", "SC"], ["momentum formula", "momentum = mass × velocity: p = mv"], ["conservation of momentum", "when no outside force acts, the total momentum before a collision equals the total after it"]]]
+      ] },
+      { n: 8, label: "Work, power and machines", fams: [
+        ["Work and power", [["work", "using a force to move something over a distance", "SC"], ["work formula", "work = force × distance: W = Fd"], ["joule", "the unit of work and energy: one newton of force through one meter"], ["power in physics", "how fast work is done"], ["power formula", "power = work ÷ time: P = W ÷ t"], ["watt", "the unit of power: one joule each second"]]],
+        ["Machines", [["simple machine", "a tool with few or no moving parts that makes work easier", "SC"], ["lever", "a bar that turns on a fixed point to lift or move something, like a seesaw", "SC"], ["fulcrum", "the fixed point that a lever turns on", "SC"], ["pulley", "a wheel with a rope around it, used to lift things, like the one on a flagpole", "SC"], ["inclined plane", "a slanted surface, like a ramp, that makes it easier to raise something", "SC"], ["compound machine", "two or more simple machines working together, like a pair of scissors", "SC"], ["input force", "the force you put on a machine"], ["output force", "the force a machine puts on the load"]]],
+        ["How much a machine helps", [["mechanical advantage", "how many times a machine multiplies the input force"], ["mechanical advantage formula", "mechanical advantage = output force ÷ input force"], ["efficiency of a machine", "how much of the work put into a machine comes out as useful work"], ["efficiency formula", "efficiency = work out ÷ work in × 100 percent"]]]
+      ] },
+      { n: 9, label: "Energy and heat", fams: [
+        ["Forms of energy", [["conservation of energy", "energy is never made or destroyed. It only changes form or moves", "SC"], ["mechanical energy", "the energy of motion and of position together", "SC"], ["chemical energy", "energy stored in food, fuel and batteries", "SC"], ["energy transformation", "energy changing from one form into another", "SC"], ["kinetic energy formula", "KE = ½mv²: half the mass times the speed squared"], ["gravitational potential energy formula", "PE = mgh: the mass times the acceleration of gravity times the height"], ["elastic potential energy", "energy stored in a thing that is stretched or squeezed, like a spring"], ["nuclear energy", "energy stored in the nucleus of an atom"], ["nuclear fission", "a large nucleus splitting into smaller ones, which gives off energy"], ["nuclear fusion", "atoms joining together in the core of a star, which gives off huge amounts of energy", "SC"]]],
+        ["Heat", [["thermal energy", "heat energy from the movement of particles in matter", "SC"], ["temperature in physics", "a measure of the average kinetic energy of the particles of a thing"], ["heat in physics", "thermal energy that moves from a warmer thing to a cooler one"], ["conduction", "heat transfer through direct contact between materials", "SC"], ["convection", "heat transfer through the movement of liquids or gases", "SC"], ["radiation", "heat transfer through electromagnetic waves, like sunlight", "SC"], ["thermal equilibrium", "two things in contact reaching the same temperature, so that no more heat flows"], ["specific heat", "the energy needed to warm one gram of a material by one degree Celsius. Water has a high one"]]],
+        ["Hot and cold", [["conductor", "a material that lets electricity or heat pass through easily", "SC"], ["insulator", "a material that blocks electricity or heat from passing through", "SC"], ["absolute zero", "the lowest temperature there can be: 0 kelvin, about −273 degrees Celsius"], ["Kelvin scale", "the temperature scale that starts at absolute zero. Water freezes at 273 K"], ["second law of thermodynamics", "by itself, heat flows only from warmer to cooler"]]]
+      ] },
+      { n: 10, label: "Waves, sound and light", fams: [
+        ["Parts of a wave", [["crest", "the highest point of a wave", "SC"], ["trough", "the lowest point of a wave", "SC"], ["wavelength", "the distance from the top of one wave to the top of the next", "SC"], ["amplitude", "the height of a wave", "SC"], ["frequency", "how many waves pass a point each second", "SC"], ["hertz", "the unit for frequency: one wave each second", "SC"], ["medium", "the matter a wave travels through, like air, water or a string", "SC"], ["period of a wave", "the time one full wave takes to pass: 1 ÷ the frequency"]]],
+        ["Kinds and speed", [["transverse wave", "a wave that shakes the medium up and down while it travels forward", "SC"], ["longitudinal wave", "a wave that squeezes and stretches the medium along the way it travels, like sound", "SC"], ["wave speed", "how fast a wave travels: its frequency times its wavelength", "SC"], ["wave speed formula", "wave speed = frequency × wavelength: v = fλ"], ["speed of sound", "how fast sound travels: about 343 meters each second in air", "SC"], ["speed of light", "how fast light travels: about 300,000 kilometers each second in empty space", "SC"]]],
+        ["What waves do", [["reflection", "light bouncing off a surface", "SC"], ["law of reflection", "a wave bounces off at the same angle at which it came in"], ["refraction", "the bending of light as it passes from one material into another", "SC"], ["diffraction", "the bending of a wave around an edge or through an opening"], ["interference", "two waves meeting and adding together"], ["constructive interference", "two waves meeting crest to crest and making a bigger wave"], ["destructive interference", "two waves meeting crest to trough and making a smaller wave, or none"], ["resonance", "when one vibrating thing makes another vibrate strongly at the same frequency", "SC"], ["Doppler effect", "the change in pitch you hear as the source of a sound moves toward you or away", "SC"]]],
+        ["Light", [["electromagnetic spectrum", "all the kinds of electromagnetic waves in order, from radio waves to gamma rays", "SC"], ["lens", "a curved piece of clear glass or plastic that bends light", "SC"], ["convex lens", "a lens that is thicker in the middle. It bends light rays together"], ["concave lens", "a lens that is thinner in the middle. It spreads light rays apart"], ["microwave", "an electromagnetic wave between radio waves and infrared"], ["gamma ray", "the electromagnetic wave with the shortest wavelength and the most energy"]]]
+      ] },
+      { n: 11, label: "Electricity and magnetism", fams: [
+        ["Charge", [["electric charge", "a property of matter that is positive or negative. Like ones push apart; unlike ones pull together", "SC"], ["static electricity", "a charge that builds up when things rub together, like a balloon on hair", "SC"], ["law of electric charges", "like charges push apart and unlike charges pull together"]]],
+        ["Current, voltage and resistance", [["electric current", "electricity moving along a path", "SC"], ["voltage", "the push that moves electric charge through a circuit, measured in volts", "SC"], ["resistance", "how much a material slows the flow of electric current, measured in ohms", "SC"], ["ampere", "the unit for electric current, called an amp for short", "SC"], ["volt", "the unit of voltage"], ["ohm", "the unit of resistance"], ["Ohm's law", "voltage equals current times resistance", "SC"], ["Ohm’s law formula", "voltage = current × resistance: V = IR"]]],
+        ["Circuits", [["circuit", "a complete path that electricity flows through", "SC"], ["series circuit", "a circuit with only one path for the current", "SC"], ["parallel circuit", "a circuit with more than one path for the current", "SC"], ["direct current", "current that flows one way only, as from a battery"], ["alternating current", "current that changes direction many times each second, as from a wall outlet"], ["circuit breaker", "a switch that opens by itself when too much current flows"], ["electric power formula", "power = voltage × current: P = VI"], ["kilowatt-hour", "the unit of electric energy on a power bill: 1,000 watts used for one hour"]]],
+        ["Magnets and motion", [["magnetic field", "the space around a magnet where its pull works", "SC"], ["magnetic pole", "one of the two ends of a magnet, north or south, where its pull is strongest"], ["electromagnet", "a magnet made by running current through a coil of wire, often around an iron core", "SC"], ["induction", "making a current flow in a wire by moving a magnet near it", "SC"], ["generator", "a machine that turns motion into electricity by spinning a coil near a magnet", "SC"], ["electric motor", "a machine that uses electricity and magnets to make something spin", "SC"], ["transformer", "a device that raises or lowers voltage", "SC"]]]
+      ] }
+    ] }
+  ];
+  // EPSDATA_END
+  var EPN_KEY = { E: "earth_science", P: "physical_science" }, EPN_EMOJI = { E: "\ud83c\udf0e", P: "\u26a1" };
+  function epnClass(k) { return EPS_CLASSES.filter(function (c) { return c.k === k; })[0]; }
+  // which stage of class k a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts: the same words on the earlier science unit's deck belong to that unit.
+  var EPN_AT = null;
+  function epnStage(k, subject, prompt) {
+    var cl = epnClass(k); if (!cl || String(subject == null ? "" : subject).trim() !== cl.deck) return 0;
+    if (!EPN_AT) { EPN_AT = {}; EPS_CLASSES.forEach(function (c) { EPN_AT[c.k] = {}; c.stages.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (cd) { EPN_AT[c.k][cd[0]] = st.n; }); }); }); }); }
+    return EPN_AT[k][String(prompt == null ? "" : prompt)] || 0;
+  }
+  // the week's numbers: the same week always prints the same page
+  function epnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function epnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(epnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var EPN_INK = "#1e293b";
+  function epnN(v) { var r = Math.round(v * 10000) / 10000; return (r < 0 ? "\u2212" : "") + Math.abs(r).toLocaleString("en-US", { maximumFractionDigits: 4 }); }
+  function epnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:20px;border-bottom:2.5px solid ' + EPN_INK + ';vertical-align:bottom;"></span>'; }
+  function epnLines(n) { var s = "", i; for (i = 0; i < n; i++) s += '<div style="height:24px;border-bottom:2px solid #94a3b8;"></div>'; return s; }
+  function epnCell(inner, w) { return '      <div class="epn-cell" style="width:' + w + ';display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;line-height:1.35;color:' + EPN_INK + ';">' + inner + '</div>'; }
+  // THINGS TO SORT, by box kind (class + stage + kind): the headings, and each heading's things. A week prints `per` things of
+  // each heading, mixed up; the teen writes each under its heading. A thing written "name: clue" is answered by its name.
+  var EPN_SORT = {
+    "E1.a": { say: "write each one under the part of Earth it belongs to.", per: 2, heads: [
+      ["geosphere (rock and land)", ["a mountain", "a sand dune", "bedrock", "a canyon wall", "the mantle"]],
+      ["hydrosphere (water)", ["a river", "a glacier", "groundwater", "the oceans", "a lake"]],
+      ["atmosphere (air)", ["the wind", "the ozone layer", "the jet stream", "oxygen in the air", "an air mass"]],
+      ["biosphere (living things)", ["a forest", "a whale", "bacteria in soil", "a coral", "people"]]] },
+    "E2.a": { say: "write each rock\u2019s name under the kind of rock it is. The clue tells how it formed.", per: 2, heads: [
+      ["igneous", ["granite: cooled slowly from melted rock deep under the ground", "basalt: cooled fast from melted rock at the surface", "obsidian: melted rock that cooled so fast it turned to glass", "pumice: melted rock that cooled full of gas bubbles"]],
+      ["sedimentary", ["sandstone: grains of sand cemented together", "shale: layers of mud pressed into rock", "limestone: built up from shells and bits of sea life", "conglomerate: rounded pebbles cemented together"]],
+      ["metamorphic", ["marble: limestone changed by heat and pressure", "slate: shale pressed into hard, flat sheets", "gneiss: granite squeezed until its minerals formed bands", "quartzite: sandstone changed by heat and pressure"]]] },
+    "E3.a": { say: "write each one under the kind of plate boundary it belongs to.", per: 2, heads: [
+      ["convergent", ["the Himalayas, pushed up where two plates collide", "an ocean trench", "a subduction zone", "the volcanoes of the Andes"]],
+      ["divergent", ["the Mid-Atlantic Ridge", "a rift valley", "new sea floor forming", "Iceland, slowly splitting apart"]],
+      ["transform", ["the San Andreas Fault", "two plates sliding past each other", "a boundary where crust is neither made nor destroyed", "a strike-slip fault at the edge of a plate"]]] },
+    "E4.b": { say: "write each clue under the seismic wave it tells about.", per: 2, heads: [
+      ["P wave", ["arrives first", "the fastest of the three", "squeezes and stretches the rock", "passes through the liquid outer core"]],
+      ["S wave", ["arrives second", "shakes the rock from side to side", "cannot pass through liquid", "is stopped by the outer core"]],
+      ["surface wave", ["the slowest of the three", "travels along the ground", "does the most damage to buildings", "arrives last"]]] },
+    "E5.a": { say: "mechanical or chemical weathering? Write each one under its heading.", per: 3, heads: [
+      ["mechanical weathering", ["frost wedging", "tree roots prying a rock apart", "sand blasting a cliff", "a rock cracking as it heats and cools", "animals digging burrows"]],
+      ["chemical weathering", ["rust forming on rock that holds iron", "acid rain dissolving limestone", "a cave forming in limestone", "feldspar turning into clay", "acids from lichens eating into rock"]]] },
+    "E6.b": { say: "does water pass through it easily? Write each one under its heading.", per: 3, heads: [
+      ["water passes through easily (permeable)", ["loose sand", "gravel", "sandstone", "cracked limestone"]],
+      ["water is held back (not permeable)", ["clay", "solid granite", "shale", "pavement"]]] },
+    "E7.b": { say: "a high or a low? Write each one under its heading.", per: 3, heads: [
+      ["high-pressure system", ["sinking air", "clear skies", "fair, dry weather", "winds blow outward from its center"]],
+      ["low-pressure system", ["rising air", "clouds and rain", "a hurricane", "winds blow in toward its center"]]] },
+    "E8.a": { say: "write each one under its climate group.", per: 2, heads: [
+      ["tropical (group A)", ["a rain forest near the equator", "hot all year, with a wet season and a dry season", "heavy rain most days and no winter"]],
+      ["dry (group B)", ["a desert", "a dry grassland", "more water can evaporate than falls as rain"]],
+      ["polar (group E)", ["an ice cap", "the tundra", "no true summer"]]] },
+    "P1.a": { say: "a physical change or a chemical change? Write each one under its heading.", per: 3, heads: [
+      ["physical change", ["ice melting", "sugar dissolving in tea", "paper being torn", "water boiling", "a can being crushed", "glass breaking"]],
+      ["chemical change", ["wood burning", "iron rusting", "bread baking", "milk turning sour", "a firework exploding", "food being digested"]]] },
+    "P1.b": { say: "kinetic or potential energy? Write each one under its heading.", per: 3, heads: [
+      ["kinetic energy", ["a rolling ball", "a flying bird", "a moving car", "the wind", "a waterfall"]],
+      ["potential energy", ["a rock at the top of a cliff", "a stretched rubber band", "a battery on a shelf", "water held behind a dam", "food on a plate"]]] },
+    "P3.b": { say: "use a periodic table. Write each element under its heading.", per: 2, heads: [
+      ["metal", ["iron", "copper", "sodium", "gold", "aluminum", "calcium"]],
+      ["nonmetal", ["oxygen", "carbon", "sulfur", "chlorine", "nitrogen", "helium"]],
+      ["metalloid", ["silicon", "boron", "arsenic", "germanium"]]] },
+    "P4.b": { say: "an ionic or a covalent bond? Write each formula under its heading.", per: 3, heads: [
+      ["ionic", ["NaCl", "MgO", "KBr", "CaCl\u2082", "LiF", "Fe\u2082O\u2083"]],
+      ["covalent", ["H\u2082O", "CO\u2082", "CH\u2084", "NH\u2083", "O\u2082", "HCl"]]] },
+    "P9.b": { say: "conduction, convection or radiation? Write each one under its heading.", per: 2, heads: [
+      ["conduction", ["a spoon getting hot in soup", "a hand on a warm mug", "ice melting in your palm", "a pan heating on a burner"]],
+      ["convection", ["warm air rising from a heater", "water rolling as it boils", "a sea breeze", "hot rock creeping in the mantle"]],
+      ["radiation", ["the sun warming your face", "a campfire warming you from the side", "a heat lamp over food", "a hot stove coil felt from across the room"]]] },
+    "P11.b": { say: "a conductor or an insulator of electricity? Write each one under its heading.", per: 3, heads: [
+      ["conductor", ["copper", "aluminum", "silver", "salt water", "gold", "iron"]],
+      ["insulator", ["rubber", "glass", "plastic", "dry wood", "air", "ceramic"]]] }
+  };
+  // THINGS TO PUT IN ORDER, by box kind: each set is [what the order is, the things in their right order]. A week prints two sets.
+  var EPN_ORDER = {
+    "E10.a": { say: "number the things in each list in order.", sets: [
+      ["the life of a star like the sun, first to last", ["nebula", "protostar", "main sequence star", "red giant", "white dwarf"]],
+      ["the life of a very massive star, first to last", ["nebula", "protostar", "main sequence star", "supernova", "neutron star or black hole"]],
+      ["from smallest to largest", ["a planet", "a star", "a star cluster", "a galaxy", "the universe"]]] },
+    "P10.b": { say: "number the things in each list in order.", sets: [
+      ["the electromagnetic spectrum, from the longest wavelength to the shortest", ["radio waves", "microwaves", "infrared", "visible light", "ultraviolet", "X-rays", "gamma rays"]],
+      ["the colors of light, from the longest wavelength to the shortest", ["red", "orange", "yellow", "green", "blue", "violet"]],
+      ["how fast sound travels through it, from slowest to fastest", ["air", "water", "steel"]]] }
+  };
+  // THINKING QUESTIONS, by box kind: [the question, an answer for the grown-up]. A week prints three. These are the how and
+  // why questions that are not drill cards (her rule 2026-12-29): they are answered in the teen's own words.
+  var EPN_ASK = {
+    "E1.b": [
+      ["Which layer of Earth is liquid? What is it made of?", "The outer core. It is liquid metal, mostly iron and nickel."],
+      ["What are the layers of Earth in order, from the center out?", "Inner core, outer core, mantle, crust."],
+      ["Rain falls on a hill. What are two places the water can go next?", "Any two: it runs off into a stream, soaks into the ground as groundwater, goes back into the air as water vapor, or is taken up by plants."],
+      ["A cold air mass meets a warm one. What is the place where they meet called, and what often happens there?", "A front. Clouds form and it often rains or storms, because the warm air is pushed up and cools."],
+      ["What is one way that water changes the land?", "One of: rivers and waves wear rock away and carry it off, ice splits rock, groundwater dissolves limestone into caves."],
+      ["Why does air pressure drop as you climb a mountain?", "There is less air above you pressing down."]],
+    "E8.b": [
+      ["What is the difference between weather and climate?", "Weather is what the air is doing now. Climate is the usual weather of a place over many years."],
+      ["Why is one side of a mountain range often green and the other side dry?", "Wind pushes moist air up the windward side, where it cools and drops its rain. The air that comes down the leeward side is dry: a rain shadow."],
+      ["Why are winters milder near the sea than far inland?", "Water warms and cools slowly, so the sea keeps the air near it from getting very cold or very hot."],
+      ["Why is it warmer near the equator than near the poles?", "Sunlight hits the ground more directly near the equator, so the same light is spread over less ground."],
+      ["Why is a city often warmer than the farmland around it?", "Pavement and buildings soak up heat by day and give it off at night: an urban heat island."],
+      ["Fresh snow has a high albedo. What does that do to the ground under it?", "The snow bounces most of the sunlight back, so the ground stays colder."],
+      ["Why is the climate colder high on a mountain than in the valley below?", "The air is thinner higher up and holds less heat, so it gets colder as the elevation rises."]],
+    "E9.b": [
+      ["Why do we have seasons?", "The axis of Earth is tilted. For part of the year the north leans toward the sun and gets more direct light and longer days; half a year later it leans away. It is not because Earth is nearer the sun."],
+      ["Why is there not a solar eclipse at every new moon?", "The orbit of the moon is tilted a little, so most months its shadow passes above or below Earth."],
+      ["Why do we always see the same side of the moon?", "The moon turns once on its axis in the same time it takes to go once around Earth."],
+      ["Where in its orbit does a planet move fastest? Which law says so?", "At perihelion, where it is nearest the sun. Kepler\u2019s second law."],
+      ["What lines up to make a spring tide, and when?", "The sun, Earth and the moon are in a line, at new moon and at full moon, so their pulls add together."],
+      ["It is the June solstice. What is true of the daylight in the north and in the south?", "The north has its longest day of the year and the south has its shortest."]],
+    "P5.b": [
+      ["Why does a balloon shrink when you put it in a freezer?", "The gas particles slow down and take up less room as they cool (Charles\u2019s law)."],
+      ["Why does sugar dissolve faster in hot tea than in iced tea?", "In hot tea the particles move faster and knock the sugar apart more often."],
+      ["A steel ship floats, but a steel nail sinks. Why?", "The ship is shaped to push aside a great deal of water, so the buoyant force on it equals its weight. The ship and the air in it are together less dense than water."],
+      ["You stir salt into water until no more will dissolve. What is the solution called, and what happens to more salt?", "A saturated solution. Any more salt sinks to the bottom and stays solid."],
+      ["Why does a bicycle pump get harder to push as the air inside is squeezed?", "In a smaller volume the particles hit the walls more often, so the pressure goes up (Boyle\u2019s law)."],
+      ["Dry ice makes fog but leaves no puddle. Why?", "It sublimes: the solid turns straight into a gas, with no liquid in between."]]
+  };
+  // HOW-TO LINES, by box kind (her rule 2026-12-29: a how-to is practiced, not said by heart, so it is taught on the page as
+  // one short line under the title of the box whose work uses it; a box with more than one takes them in turn by week).
+  var EPN_HOW = {
+    "E1.a": ["Remember: geo- means earth, hydro- means water, atmo- means air and bio- means life."],
+    "E2.a": ["Igneous rock cooled from melted rock. Sedimentary rock is bits pressed and cemented together. Metamorphic rock was changed by heat and pressure."],
+    "E2.b": ["How to: density = mass \u00f7 volume. Then find that density in the table."],
+    "E3.a": ["Convergent: the plates push together. Divergent: the plates pull apart. Transform: the plates slide past each other."],
+    "E3.b": ["How to: distance = rate \u00d7 time. To find the time, divide the distance by the rate. There are 100 centimeters in a meter."],
+    "E4.a": ["How to: time = distance \u00f7 speed. The slower S waves fall farther behind the farther they travel, so a longer wait means a farther earthquake.", "Remember: each whole step of magnitude is 10 times more shaking, so two steps is 10 \u00d7 10."],
+    "E4.b": ["Remember: P is for primary, the first to arrive, and S is for secondary. The surface waves come last and shake the ground the hardest."],
+    "E5.a": ["Ask: is the rock only broken into smaller pieces (mechanical), or are its minerals changed into new ones (chemical)?"],
+    "E5.b": ["How to: the climb is the contour interval times the number of lines crossed.", "How to: gradient = change in elevation \u00f7 distance. Contour lines close together mean a steep slope."],
+    "E6.a": ["How to: a salinity of 35 parts per thousand means 35 grams of salt in each 1,000 grams (1 kilogram) of seawater.", "How to: porosity = the volume of the empty spaces \u00f7 the whole volume \u00d7 100 percent."],
+    "E6.b": ["Remember: a rock can hold water (porosity) and still not let it flow through (permeability). Clay is like that."],
+    "E7.a": ["How to: relative humidity = the water vapor in the air \u00f7 the most the air could hold \u00d7 100 percent."],
+    "E7.b": ["Remember: air sinks in a high and rises in a low. Rising air cools, and its water vapor turns into clouds."],
+    "E8.a": ["Remember: group A is tropical, group B is dry and group E is polar."],
+    "E9.a": ["How to: multiply the astronomical units by 150 to get millions of kilometers. Divide by 150 to go back."],
+    "E10.a": ["Remember: how a star ends depends on its mass. Only the most massive stars end as a supernova."],
+    "E10.b": ["Remember: a light-year is a distance, not a time. Light from a star 10 light-years away left it 10 years ago.", "Remember: with magnitudes, the smaller number is the brighter star."],
+    "E11.a": ["How to: after each half-life, half of what was left is gone: all of it, then one half, then one fourth, then one eighth."],
+    "E11.b": ["Remember: in layers that have not been disturbed, the bottom one is the oldest (superposition).", "Remember: whatever cuts through a layer is younger than that layer (cross-cutting relationships)."],
+    "P1.a": ["Ask: is a new substance made? If so, it is a chemical change. If it is the same stuff in a new form, it is a physical change."],
+    "P1.b": ["Kinetic energy is the energy of moving. Potential energy is stored, waiting to be used."],
+    "P2.a": ["How to: going to a smaller unit, multiply. Going to a bigger unit, divide.", "Remember: kilo- is 1,000, centi- is one hundredth and milli- is one thousandth."],
+    "P2.b": ["How to: density = mass \u00f7 volume. To find the mass, multiply the density by the volume.", "How to: the volume of the rock is how far the water rose. One milliliter is one cubic centimeter."],
+    "P3.a": ["How to: protons = the atomic number. In a neutral atom the electrons match the protons. Neutrons = mass number \u2212 atomic number."],
+    "P3.b": ["On the periodic table the metals are to the left of the zigzag line, the nonmetals to the right, and the metalloids along it."],
+    "P4.a": ["How to: count the atoms of each element on both sides. Change only the big numbers in front, never the small ones.", "Tip: balance the element that is in the fewest formulas first, and leave oxygen or hydrogen for last."],
+    "P4.b": ["A metal with a nonmetal makes an ionic bond. Nonmetals with each other make covalent bonds."],
+    "P5.a": ["How to: P\u2081V\u2081 = P\u2082V\u2082. Multiply the first pressure by the first volume, then divide by the new pressure or volume you know."],
+    "P6.a": ["How to: speed = distance \u00f7 time. Distance = speed \u00d7 time. Time = distance \u00f7 speed.", "Remember: average speed is the whole distance divided by the whole time, not the average of the two speeds."],
+    "P6.b": ["How to: subtract the starting velocity from the final one, then divide by the time. Slowing down gives a negative answer.", "Remember: a thing dropped from rest gains 9.8 meters per second of speed every second."],
+    "P7.a": ["How to: F = ma. To find the acceleration, divide the force by the mass. To find the mass, divide the force by the acceleration.", "Remember: weight is a force, in newtons. On Earth, multiply the mass in kilograms by 9.8."],
+    "P7.b": ["How to: forces the same way add. Forces in opposite ways subtract, and the bigger one gives the direction.", "How to: p = mv. To find the velocity, divide the momentum by the mass."],
+    "P8.a": ["How to: work = force \u00d7 distance, in joules. Power = work \u00f7 time, in watts."],
+    "P8.b": ["How to: mechanical advantage = output force \u00f7 input force. For a ramp it is the length \u00f7 the height.", "Remember: no machine is 100 percent efficient, because some of the work always goes to friction and comes out as heat."],
+    "P9.a": ["How to: square the speed first, then multiply by the mass, then take half.", "Remember: with no friction, the potential energy at the top turns into the same amount of kinetic energy at the bottom."],
+    "P9.b": ["Conduction needs touching. Convection is a liquid or a gas moving and carrying heat with it. Radiation can cross empty space."],
+    "P10.a": ["How to: v = f\u03bb. To find the wavelength, divide the speed by the frequency. To find the frequency, divide the speed by the wavelength.", "How to: the period is 1 \u00f7 the frequency."],
+    "P10.b": ["Remember: the shorter the wavelength, the higher the frequency and the more energy the wave carries."],
+    "P11.a": ["How to: V = IR. To find the current, divide the voltage by the resistance. To find the resistance, divide the voltage by the current.", "How to: power = voltage \u00d7 current, P = VI, in watts."],
+    "P11.b": ["Remember: metals are good conductors because some of their electrons are free to move."]
+  };
+  function epnHow(key, seed) { var h = EPN_HOW[key]; return h ? h[Math.abs(Math.floor(seed / 97)) % h.length] : ""; }
+  // the tables a problem box reads from
+  var EPN_MINERALS = [["halite", 2.2], ["calcite", 2.7], ["fluorite", 3.2], ["pyrite", 5], ["magnetite", 5.2], ["galena", 7.6], ["gold", 19.3]];
+  var EPN_ATOMS = [["Hydrogen", "H", 1, 1], ["Helium", "He", 2, 4], ["Lithium", "Li", 3, 7], ["Carbon", "C", 6, 12], ["Nitrogen", "N", 7, 14], ["Oxygen", "O", 8, 16], ["Fluorine", "F", 9, 19], ["Neon", "Ne", 10, 20], ["Sodium", "Na", 11, 23], ["Magnesium", "Mg", 12, 24], ["Aluminum", "Al", 13, 27], ["Silicon", "Si", 14, 28], ["Phosphorus", "P", 15, 31], ["Sulfur", "S", 16, 32], ["Chlorine", "Cl", 17, 35], ["Argon", "Ar", 18, 40], ["Potassium", "K", 19, 39], ["Calcium", "Ca", 20, 40], ["Iron", "Fe", 26, 56], ["Silver", "Ag", 47, 108], ["Gold", "Au", 79, 197]];
+  // a chemical equation: [[the left side's formulas], [the right side's], [the numbers that balance it, left then right]]
+  var EPN_EQS = [[["H\u2082", "O\u2082"], ["H\u2082O"], [2, 1, 2]], [["N\u2082", "H\u2082"], ["NH\u2083"], [1, 3, 2]], [["CH\u2084", "O\u2082"], ["CO\u2082", "H\u2082O"], [1, 2, 1, 2]], [["Na", "Cl\u2082"], ["NaCl"], [2, 1, 2]], [["Fe", "O\u2082"], ["Fe\u2082O\u2083"], [4, 3, 2]], [["Mg", "O\u2082"], ["MgO"], [2, 1, 2]], [["H\u2082O\u2082"], ["H\u2082O", "O\u2082"], [2, 2, 1]], [["Al", "O\u2082"], ["Al\u2082O\u2083"], [4, 3, 2]], [["KClO\u2083"], ["KCl", "O\u2082"], [2, 2, 3]], [["Zn", "HCl"], ["ZnCl\u2082", "H\u2082"], [1, 2, 1, 1]], [["C\u2083H\u2088", "O\u2082"], ["CO\u2082", "H\u2082O"], [1, 5, 3, 4]], [["H\u2082", "Cl\u2082"], ["HCl"], [1, 1, 2]], [["P", "O\u2082"], ["P\u2082O\u2085"], [4, 5, 2]], [["Na", "H\u2082O"], ["NaOH", "H\u2082"], [2, 2, 2, 1]]];
+  var EPN_PLANETS = [["Mercury", 0.4], ["Venus", 0.7], ["Mars", 1.5], ["Jupiter", 5.2], ["Saturn", 9.5], ["Uranus", 19], ["Neptune", 30]];
+  // A PROBLEM BOX's problems, by box kind: [[the problem, the answer], …]. Every number is made here and every answer is
+  // worked out here from those numbers; test_earth_phys.js works each one out again with its own arithmetic.
+  function epnCalc(key, seed) {
+    var out = [], N = epnN, a, b, c, d, i, p, q;
+    var R = function (j, lo, hi) { return lo + Math.floor(epnRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var pk = function (j, arr) { return arr[R(j, 0, arr.length - 1)]; };
+    var add = function (qq, aa) { out.push([qq, aa]); };
+    if (key === "P2.a") {
+      epnShuf(seed, [["km", "m", 1000], ["m", "cm", 100], ["cm", "mm", 10], ["kg", "g", 1000], ["L", "mL", 1000], ["m", "km", 0.001], ["g", "kg", 0.001], ["mL", "L", 0.001], ["cm", "m", 0.01], ["mm", "cm", 0.1]]).slice(0, 6).forEach(function (u, j) {
+        a = u[2] > 1 ? R(j, 12, 95) / 10 : R(j, 3, 96) * 25; add(N(a) + " " + u[0] + " = ? " + u[1], N(a) + " " + u[0] + " = " + N(a * u[2]) + " " + u[1]); });
+    } else if (key === "P2.b") {
+      a = pk(1, [0.8, 1.2, 2.5, 2.7, 7.8, 8.9, 11.3, 19.3]); b = pk(2, [10, 20, 50, 100]);
+      add("A block has a mass of " + N(a * b) + " g and a volume of " + b + " cm\u00b3. What is its density?", N(a) + " g/cm\u00b3");
+      a = pk(3, [0.8, 0.9, 1.2, 2.7, 7.8]); b = pk(4, [20, 50, 100, 200]);
+      add("A liquid has a density of " + N(a) + " g/cm\u00b3. What is the mass of " + b + " cm\u00b3 of it?", N(a * b) + " g");
+      a = pk(5, [2.4, 2.6, 3.2, 5, 7.6]); b = pk(6, [5, 10, 20, 25]); c = pk(7, [20, 30, 40, 50]);
+      add("A rock has a mass of " + N(a * b) + " g. It raises the water in a cylinder from " + c + " mL to " + (c + b) + " mL. What is its volume, and what is its density?", "volume " + b + " cm\u00b3, density " + N(a) + " g/cm\u00b3");
+    } else if (key === "P3.a") {
+      epnShuf(seed, EPN_ATOMS).slice(0, 4).forEach(function (e) { add(e[0] + " (" + e[1] + "): atomic number " + e[2] + ", mass number " + e[3] + ". How many protons, neutrons and electrons?", e[0] + ": " + e[2] + " protons, " + (e[3] - e[2]) + " neutrons, " + e[2] + " electrons"); });
+    } else if (key === "P4.a") {
+      epnShuf(seed, EPN_EQS).slice(0, 3).forEach(function (e) { var n = 0, side = function (fs, blank) { return fs.map(function (f) { var k = e[2][n++]; return (blank ? "__ " : (k === 1 ? "" : k + " ")) + f; }).join(" + "); };
+        q = side(e[0], true) + " \u2192 " + side(e[1], true); n = 0; add(q, side(e[0], false) + " \u2192 " + side(e[1], false)); });
+    } else if (key === "P5.a") {
+      a = pk(1, [1, 2, 3]); b = pk(2, [2, 3]); c = b * pk(3, [4, 5, 6, 10, 15]);
+      add("A gas fills " + c + " L at " + a + " atm. The temperature stays the same and the pressure changes to " + (a * b) + " atm. What is the new volume?", N(c / b) + " L");
+      b = pk(4, [2, 3]); a = b * pk(5, [1, 2]); c = pk(6, [4, 5, 6, 10, 15]);
+      add("A gas fills " + c + " L at " + a + " atm. The temperature stays the same and the pressure changes to " + (a / b) + " atm. What is the new volume?", N(c * b) + " L");
+      a = pk(7, [1, 2]); b = pk(8, [2, 3, 4]); c = b * pk(9, [3, 5, 6, 10]);
+      add("A gas at " + a + " atm fills " + c + " L. It is squeezed into " + (c / b) + " L at the same temperature. What is the new pressure?", N(a * b) + " atm");
+    } else if (key === "P6.a") {
+      a = R(1, 2, 30); b = R(2, 2, 12); add("A runner goes " + N(a * b) + " m in " + b + " s. What is the speed?", a + " m/s");
+      a = R(3, 8, 18) * 5; b = R(4, 2, 5); add("A car drives at " + a + " km/h for " + b + " hours. How far does it go?", N(a * b) + " km");
+      a = R(5, 3, 12); b = R(6, 4, 20); add("A cyclist rides " + N(a * b) + " m at " + a + " m/s. How long does it take?", b + " s");
+      a = R(7, 4, 6); b = R(8, 1, 3); c = R(9, 1, 3); add("A hiker walks " + ((a + c) * b) + " km in " + b + " hours, then " + ((a - b) * c) + " km in " + c + " hours. What is the average speed for the whole hike?", a + " km/h");
+    } else if (key === "P6.b") {
+      a = R(1, 0, 10); b = R(2, 2, 5); c = R(3, 2, 6); add("A car speeds up from " + a + " m/s to " + (a + b * c) + " m/s in " + c + " s. What is its acceleration?", b + " m/s\u00b2");
+      a = R(4, 2, 8); b = R(5, 2, 4); c = R(6, 3, 6); add("A train slows from " + (a + b * c) + " m/s to " + a + " m/s in " + c + " s. What is its acceleration?", "\u2212" + b + " m/s\u00b2");
+      a = R(7, 2, 6); add("A stone is dropped from rest. How fast is it falling after " + a + " s? (g = 9.8 m/s\u00b2)", N(9.8 * a) + " m/s");
+    } else if (key === "P7.a") {
+      a = R(1, 2, 40); b = R(2, 2, 9); add("What force gives a " + a + " kg cart an acceleration of " + b + " m/s\u00b2?", N(a * b) + " N");
+      a = R(3, 2, 30); b = R(4, 2, 9); add("A force of " + N(a * b) + " N pushes a " + a + " kg box. What is its acceleration?", b + " m/s\u00b2");
+      a = R(5, 2, 30); b = R(6, 2, 9); add("A force of " + N(a * b) + " N gives a sled an acceleration of " + b + " m/s\u00b2. What is its mass?", a + " kg");
+      a = R(7, 5, 80); add("What is the weight on Earth of a " + a + " kg crate? (g = 9.8 m/s\u00b2)", N(9.8 * a) + " N");
+    } else if (key === "P7.b") {
+      a = R(1, 2, 60); b = R(2, 2, 25); add("What is the momentum of a " + a + " kg dog running at " + b + " m/s?", N(a * b) + " kg\u00b7m/s");
+      a = R(3, 2, 12); b = R(4, 2, 20); add("A " + a + " kg ball has a momentum of " + N(a * b) + " kg\u00b7m/s. How fast is it moving?", b + " m/s");
+      a = R(5, 20, 60); b = R(6, 5, 15); add("A box is pushed to the right with " + a + " N. Friction pushes to the left with " + b + " N. What is the net force, and which way?", (a - b) + " N to the right");
+      a = R(7, 20, 40) * 10; b = seed % 3 === 0 ? 0 : R(8, 2, 9) * 10;
+      add("Two teams pull on a rope, one with " + (a + b) + " N to the left and one with " + a + " N to the right. What is the net force" + (b ? ", and which way?" : "?"), b ? b + " N to the left" : "0 N: the forces are balanced");
+    } else if (key === "P8.a") {
+      a = R(1, 10, 90); b = R(2, 2, 12); add("You push a crate with " + a + " N for " + b + " m. How much work do you do?", N(a * b) + " J");
+      a = R(3, 20, 200); b = R(4, 2, 10); add("A motor does " + N(a * b) + " J of work in " + b + " s. What is its power?", a + " W");
+      a = R(5, 5, 40) * 10; b = R(6, 2, 5); c = pk(7, [2, 4, 5]); add("You lift a " + a + " N box " + b + " m in " + c + " s. How much work do you do, and what is your power?", N(a * b) + " J, " + N(a * b / c) + " W");
+      a = R(8, 10, 60); b = R(9, 2, 15); add(N(a * b) + " J of work moves a cart with a force of " + a + " N. How far does it go?", b + " m");
+    } else if (key === "P8.b") {
+      a = R(1, 10, 60); b = R(2, 2, 6); add("With a lever, a push of " + a + " N lifts a load of " + (a * b) + " N. What is the mechanical advantage?", String(b));
+      a = pk(3, [200, 400, 500, 800, 1000]); b = pk(4, [60, 70, 75, 80, 90]); add("You put " + N(a) + " J of work into a pulley and get " + N(a * b / 100) + " J of useful work out. What is its efficiency?", b + " percent");
+      a = R(5, 1, 4); b = R(6, 2, 6); add("A ramp is " + (a * b) + " m long and " + a + " m high. What is its mechanical advantage?", String(b));
+    } else if (key === "P9.a") {
+      a = R(1, 2, 60); b = R(2, 2, 12); add("What is the kinetic energy of a " + a + " kg cart moving at " + b + " m/s?", N(0.5 * a * b * b) + " J");
+      a = R(3, 1, 20); b = R(4, 2, 20); add("What is the gravitational potential energy of a " + a + " kg rock on a cliff " + b + " m high? (g = 9.8 m/s\u00b2)", N(9.8 * a * b) + " J");
+      a = R(5, 1, 5); b = R(6, 2, 5) * 2; add("Which has more kinetic energy: a " + a + " kg ball at " + b + " m/s, or a " + (2 * a) + " kg ball at " + (b / 2) + " m/s?", "the " + a + " kg ball: " + N(0.5 * a * b * b) + " J against " + N(0.25 * a * b * b) + " J");
+      a = R(7, 1, 10); b = R(8, 2, 10); add("A " + a + " kg book falls from a shelf " + b + " m high. What is its potential energy on the shelf, and its kinetic energy just before it lands, with no air resistance? (g = 9.8 m/s\u00b2)", N(9.8 * a * b) + " J and " + N(9.8 * a * b) + " J");
+    } else if (key === "P10.a") {
+      a = R(1, 2, 50); b = R(2, 2, 12); add("A wave has a frequency of " + a + " Hz and a wavelength of " + b + " m. What is its speed?", N(a * b) + " m/s");
+      a = pk(3, [85, 170, 340, 680]); add("A sound wave travels at 340 m/s with a frequency of " + a + " Hz. What is its wavelength?", N(340 / a) + " m");
+      a = R(4, 2, 10); b = R(5, 3, 30); add("A wave travels at " + N(a * b) + " m/s and has a wavelength of " + a + " m. What is its frequency?", b + " Hz");
+      a = pk(6, [2, 4, 5, 10, 20, 50]); add("A wave has a frequency of " + a + " Hz. What is its period?", N(1 / a) + " s");
+    } else if (key === "P11.a") {
+      a = R(1, 2, 9); b = R(2, 2, 30); add("A current of " + a + " A flows through a " + b + " \u03a9 resistor. What is the voltage across it?", N(a * b) + " V");
+      a = R(3, 2, 8); b = R(4, 2, 12); add("A " + N(a * b) + " V battery is joined to a " + b + " \u03a9 bulb. What current flows?", a + " A");
+      a = R(5, 2, 10); b = R(6, 3, 24); add("A " + N(a * b) + " V supply drives " + a + " A through a heater. What is the resistance of the heater?", b + " \u03a9");
+      a = pk(7, [12, 120, 240]); b = R(8, 2, 10); add("A toaster on a " + a + " V outlet draws " + b + " A. What is its power?", N(a * b) + " W");
+    } else if (key === "E2.b") {
+      epnShuf(seed, EPN_MINERALS).slice(0, 3).forEach(function (m, j) { b = pk(j + 1, [5, 10, 20, 50]); add("A sample has a mass of " + N(m[1] * b) + " g and a volume of " + b + " cm\u00b3. What is its density, and which mineral in the table is it?", N(m[1]) + " g/cm\u00b3: " + m[0]); });
+    } else if (key === "E3.b") {
+      a = R(1, 2, 9); b = R(2, 2, 20) * 10; add("A plate moves " + a + " cm a year. How far does it move in " + b + " years? Give your answer in meters.", N(a * b / 100) + " m");
+      a = R(3, 2, 9); b = pk(4, [20, 50, 100]); add("A fence built across a fault has been pulled " + N(a * b) + " cm apart in " + b + " years. How fast is the fault moving?", a + " cm a year");
+      a = pk(5, [2, 4, 5, 10]); b = pk(6, [1, 2, 3]); add("A plate moves " + a + " cm a year. How long does it take to move " + b + " m?", N(b * 100 / a) + " years");
+    } else if (key === "E4.a") {
+      a = R(1, 3, 6); b = R(2, 1, 3); add("How many times more ground shaking is there in a magnitude " + (a + b) + " earthquake than in a magnitude " + a + " earthquake?", N(Math.pow(10, b)) + " times");
+      a = 12 * R(3, 5, 40); add("A station is " + N(a) + " km from an earthquake. P waves travel at 6 km/s and S waves at 4 km/s. How long does each take to arrive, and how many seconds apart are they?", "P waves " + N(a / 6) + " s, S waves " + N(a / 4) + " s, " + N(a / 12) + " s apart");
+      a = R(4, 4, 30) * 5; add("At another station the S waves arrive " + a + " s after the P waves. At these speeds the S waves fall 1 second behind for every 12 km. How far away was the earthquake?", N(a * 12) + " km");
+    } else if (key === "E5.b") {
+      a = pk(1, [5, 10, 20, 40]); b = R(2, 3, 9); add("A map has a contour interval of " + a + " m. A trail crosses " + b + " contour lines going straight up a hill. How much does it climb?", N(a * b) + " m");
+      a = pk(3, [20, 30, 40, 50, 60, 80]); b = R(4, 2, 5); c = R(5, 5, 30) * 20; add("A stream drops from " + N(c + a * b) + " m to " + N(c) + " m over " + b + " km. What is its gradient?", a + " m per km");
+      a = pk(6, [50, 100, 200]); b = R(7, 1, 6) * 200; add("Two dark index lines on a map are marked " + N(b) + " m and " + N(b + a) + " m. There are 4 thin lines between them. What is the contour interval?", (a / 5) + " m");
+    } else if (key === "E6.a") {
+      a = R(1, 30, 38); b = pk(2, [2, 3, 5, 10]); add("Seawater has a salinity of " + a + " parts per thousand. How many grams of salt are in " + b + " kg of it?", N(a * b) + " g");
+      a = R(3, 30, 38); b = pk(4, [2, 4, 5]); add("You boil away " + b + " kg of seawater and " + N(a * b) + " g of salt is left. What was the salinity?", a + " parts per thousand");
+      a = pk(5, [200, 400, 500, 1000]); b = pk(6, [10, 20, 25, 30, 40]); add("A jar holds " + N(a) + " cm\u00b3 of sand. You can pour " + N(a * b / 100) + " cm\u00b3 of water into the spaces between the grains. What is the porosity of the sand?", b + " percent");
+    } else if (key === "E7.a") {
+      a = pk(1, [12, 16, 20, 24]); b = pk(2, [25, 50, 75]); add("Air holds " + N(a * b / 100) + " g of water vapor in each cubic meter. At this temperature it could hold " + a + " g. What is the relative humidity?", b + " percent");
+      a = pk(3, [10, 20, 30]); b = pk(4, [30, 40, 60, 70, 90]); add("Air at " + b + " percent relative humidity could hold " + a + " g of water vapor in each cubic meter. How much does it hold?", N(a * b / 100) + " g");
+      a = R(5, 6, 18); add("Night air cools until the " + a + " g of water vapor in each cubic meter is all that the air can hold. What is the relative humidity now, and what is this temperature called?", "100 percent: the dew point");
+    } else if (key === "E9.a") {
+      p = pk(1, EPN_PLANETS); add(p[0] + " is about " + N(p[1]) + " AU from the sun. About how many million kilometers is that? (1 AU is about 150 million km.)", "about " + N(p[1] * 150) + " million km");
+      a = pk(2, [2, 3, 4, 6, 8, 10]); add("A comet is " + N(a * 150) + " million km from the sun. How many AU is that? (1 AU is about 150 million km.)", a + " AU");
+      a = pk(3, [2, 3, 5, 10, 20]); add("Sunlight takes about 8 minutes to reach Earth, 1 AU from the sun. About how long does it take to reach a spacecraft " + a + " AU from the sun?", "about " + (8 * a) + " minutes");
+    } else if (key === "E10.b") {
+      a = R(1, 4, 90); add("A star is " + a + " light-years away. How long ago did the light you see tonight leave it?", a + " years ago");
+      a = R(2, -1, 3); b = a + R(3, 1, 3); c = seed % 2; add("Star A has an apparent magnitude of " + N(c ? b : a) + " and star B has one of " + N(c ? a : b) + ". Which looks brighter from Earth?", c ? "star B" : "star A");
+      a = R(4, 2, 9); add("Light travels about 300,000 km each second. How far does it go in " + a + " seconds?", N(300000 * a) + " km");
+    } else if (key === "E11.a") {
+      a = pk(1, [80, 160, 200, 400, 640]); b = pk(2, [5, 10, 20, 30]); c = R(3, 1, 3); add("A rock holds " + a + " g of a radioactive element with a half-life of " + b + " years. How much of it is left after " + (b * c) + " years?", N(a / Math.pow(2, c)) + " g");
+      c = R(4, 2, 3); add("Carbon-14 has a half-life of about 5,730 years. What fraction of it is left in a bone after " + N(5730 * c) + " years?", c === 2 ? "one fourth" : "one eighth");
+      b = pk(5, [10, 50, 100]); c = R(6, 2, 3); add("Only " + (c === 2 ? "one fourth" : "one eighth") + " of a radioactive element is left in a sample. Its half-life is " + b + " years. How old is the sample?", (b * c) + " years");
+    } else if (key === "E11.b") {
+      p = epnShuf(seed, ["shale", "sandstone", "limestone", "mudstone", "siltstone"]);
+      epnShuf(seed + 5, [0, 1, 2]).slice(0, 2).forEach(function (t, j) { a = p[j]; b = p[j + 1]; c = p[j + 2];
+        if (t === 0) add("From the bottom up, the layers are " + a + ", " + b + " and " + c + ". A dike of igneous rock cuts through the " + a + " and the " + b + " but not the " + c + ". List the four from oldest to youngest.", a + ", " + b + ", the dike, " + c);
+        else if (t === 1) add("From the bottom up, the layers are " + a + ", " + b + " and " + c + ". A fault cuts through all three. List the four from oldest to youngest.", a + ", " + b + ", " + c + ", the fault");
+        else add("From the bottom up, the layers are " + a + " and " + b + ". A dike of igneous rock cuts through both. Later the top was worn flat, and " + c + " was laid down on it. List the four from oldest to youngest.", a + ", " + b + ", the dike, " + c); });
+    }
+    return out;
+  }
+  // how a problem box is laid out: [problems across, lines for the work]
+  var EPN_LAY = { "P2.a": [3, 0], "P3.a": [2, 0], "P4.a": [1, 0], "E10.b": [3, 1], "E11.b": [1, 1] };
+  // a stage's kinds of box, in the order they take turns: every stage has two
+  var EPN_VARS = ["a", "b"];
+  // ONE BOX of a class's page: the class + its stage + which kind + the week's seed → { k, stage, v, concept, label, how,
+  // note, cells (html), ans (the grown-up's lines, joined by " · ") }. THE DOOR for a missed problem coming back as a new one
+  // of the same concept: epnBox(k, stage, v, any new seed) is a fresh box of the very same concept (its name is in .concept
+  // and on the box as data-epn). Nothing here keeps what was missed: that system is not built in this block.
+  function epnBox(k, stage, v, seed, slim) {
+    var key = k + stage + "." + v, cells = [], ans = [], say = "", note = "", kind = "", probs = null;
+    if (EPN_SORT[key]) { kind = "sort"; var so = EPN_SORT[key], bank = []; say = so.say;
+      so.heads.forEach(function (h, hi) { var got = epnShuf(seed + hi * 17, h[1]).slice(0, so.per); got.forEach(function (x) { bank.push(x); }); ans.push(h[0] + ": " + got.map(function (x) { return x.split(": ")[0]; }).join("; ")); });
+      bank = epnShuf(seed + 3, bank);
+      cells.push(epnCell('<div style="display:flex;flex-wrap:wrap;gap:6px 8px;">' + bank.map(function (x) { return '<span class="epn-chip" style="border:1.5px solid #94a3b8;border-radius:8px;padding:2px 8px;background:#f8fafc;">' + x + '</span>'; }).join("") + '</div>' +
+        '<div style="display:flex;gap:12px;margin-top:4px;">' + so.heads.map(function (h) { return '<div style="flex:1;min-width:0;"><div style="font-weight:800;border-bottom:2.5px solid ' + EPN_INK + ';padding-bottom:2px;">' + h[0] + '</div>' + epnLines(so.per) + '</div>'; }).join("") + '</div>', "100%")); }
+    else if (EPN_ORDER[key]) { kind = "order"; var od = EPN_ORDER[key], n0 = Math.abs(seed) % od.sets.length; say = od.say;
+      [od.sets[n0], od.sets[(n0 + 1) % od.sets.length]].forEach(function (st, si) {
+        cells.push(epnCell('<div style="font-weight:800;">' + st[0] + '</div>' + epnShuf(seed + si * 7 + 1, st[1]).map(function (x) { return '<div><span style="display:inline-block;width:22px;height:20px;border:2px solid ' + EPN_INK + ';border-radius:5px;vertical-align:middle;margin-right:8px;"></span>' + x + '</div>'; }).join(""), "47%"));
+        ans.push(st[0] + ": " + st[1].join(", ")); }); }
+    else if (EPN_ASK[key]) { kind = "ask"; say = "answer each one in a sentence or two, in your own words.";
+      epnShuf(seed, EPN_ASK[key]).slice(0, 3).forEach(function (qa) { cells.push(epnCell('<div style="font-weight:700;">' + qa[0] + '</div>' + epnLines(slim ? 1 : 2), "100%")); ans.push(qa[0] + " " + qa[1]); }); }
+    else { kind = "calc"; var pr = epnCalc(key, seed); probs = pr; var lay = EPN_LAY[key] || [pr.length > 3 ? 2 : (pr.length === 3 ? 3 : 2), 2]; if (slim) lay = [lay[0], Math.max(Math.min(1, lay[1]), lay[1] - 1)]; var wd = lay[0] === 1 ? "100%" : lay[0] === 2 ? "47%" : "31%";
+      say = { "P2.a": "change each measurement to the new unit.", "P3.a": "count the particles in each neutral atom.", "P4.a": "balance each equation: write a number in each blank so that both sides have the same atoms.", "E2.b": "find each density and name the mineral.", "E11.b": "work out the order of events from the clues." }[key] || "work each one out. Show your work, and write the unit with your answer.";
+      if (key === "E2.b") note = "Densities in g/cm\u00b3: " + EPN_MINERALS.map(function (m) { return m[0] + " " + epnN(m[1]); }).join(", ") + ".";
+      pr.forEach(function (qa, pi) { cells.push(epnCell('<div>' + qa[0] + '</div>' + epnLines(lay[1]) + (key === "P2.a" || key === "P4.a" ? "" : '<div>Answer: ' + epnBlank(lay[0] === 1 ? 300 : 130) + '</div>'), wd)); ans.push((key === "P2.a" || key === "P4.a") ? qa[1] : (pi + 1) + ") " + qa[1]); }); }
+    var cl = epnClass(k), st0 = cl.stages.filter(function (z) { return z.n === stage; })[0];
+    return { k: k, stage: stage, v: v, kind: kind, concept: EPN_KEY[k] + ".s" + stage + "." + v, label: EPN_EMOJI[k] + " " + (st0 ? st0.label.replace(/^Catch-up: (.)/, function (m, c) { return c.toUpperCase(); }).replace(/ \(a parent\u2019s choice\)$/, "") : cl.name) + " \u2014 " + say, how: epnHow(key, seed), note: note, probs: probs, cells: cells, ans: ans.join(" \u00b7 ") };
+  }
+  // THE PAGE STAYS ON THE PAPER: how tall each kind of box is at its tallest, in px, as drawn in a browser [as written, with
+  // one writing line fewer], and the room the three boxes share (944 px on the page, a little kept back). A week whose three
+  // boxes are too tall together is printed with one writing line fewer in each problem; were that still too tall, the
+  // look-back box would be left out. Boxes with room to spare grow to fill the page, so no gap is left either way.
+  var EPN_ROOM = 920;
+  var EPN_TALL = { "E1.a": [223, 223], "E1.b": [324, 234], "E2.a": [362, 362], "E2.b": [248, 218], "E3.a": [235, 235], "E3.b": [229, 199], "E4.a": [301, 271], "E4.b": [251, 251], "E5.a": [277, 277], "E5.b": [266, 236], "E6.a": [248, 218], "E6.b": [197, 197], "E7.a": [266, 236], "E7.b": [228, 228], "E8.a": [204, 204], "E8.b": [305, 215], "E9.a": [248, 218], "E9.b": [305, 215], "E10.a": [219, 219], "E10.b": [199, 199], "E11.a": [229, 199], "E11.b": [265, 265], "P1.a": [246, 246], "P1.b": [228, 228], "P2.a": [115, 115], "P2.b": [248, 218], "P3.a": [240, 240], "P3.b": [173, 173], "P4.a": [162, 162], "P4.b": [197, 197], "P5.a": [247, 217], "P5.b": [324, 234], "P6.a": [344, 284], "P6.b": [210, 180], "P7.a": [359, 299], "P7.b": [362, 302], "P8.a": [343, 283], "P8.b": [244, 214], "P9.a": [363, 303], "P9.b": [251, 251], "P10.a": [341, 281], "P10.b": [291, 291], "P11.a": [359, 299], "P11.b": [215, 215] };
+  // this week's boxes of class k — up to three, only from the stages the teen holds a card of: the two kinds of box of the
+  // stage being learned (the newest one), then one box that looks back at an earlier stage, each earlier stage in its turn
+  // by week. No card of the class → null, no page.
+  function epnWeek(k, ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = epnStage(k, it.subject, it.prompt); if (!s) return; if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, picks = [[top, EPN_VARS[n % 2]], [top, EPN_VARS[(n + 1) % 2]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) picks.push([back[n % back.length], EPN_VARS[Math.floor(n / back.length) % 2]]);
+    var mk = function (slim) { return picks.map(function (p, i) { return epnBox(k, p[0], p[1], n * 97 + i * 13 + p[0], slim); }); };
+    var tall = function (slim) { return picks.reduce(function (t, p) { var h = EPN_TALL[k + p[0] + "." + p[1]]; return t + (h ? h[slim ? 1 : 0] : 300) + 12; }, -12); };
+    var slim = tall(false) > EPN_ROOM; if (slim && tall(true) > EPN_ROOM && picks.length > 2) picks.pop();
+    return { k: k, top: top, held: held, learn: learn, slim: slim, boxes: mk(slim) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function epnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="epn-box" data-epn="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how || bx.note ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="epn-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + EPN_INK + ';margin-bottom:' + (bx.note ? 3 : 8) + 'px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        (bx.note ? '    <div class="epn-note" style="font-size:12px;font-weight:700;color:' + EPN_INK + ';margin-bottom:8px;">' + bx.note + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;align-content:space-evenly;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function epnLbPage(k, o, w) {
+    var nm = epnClass(k).name;
+    return lbPage(nm + " — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), nm, "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;">\n' + epnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · " + nm, "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own
+  function epnLbGuide(k, w) {
+    var nm = epnClass(k).name, rows = [[EPN_EMOJI[k], nm + " \u2014 work on paper, only from the parts of the class that have cards in the drills (Units \u25b8 " + epnClass(k).deck + "). The drill cards hold the words, facts and formulas; this page is where they are used, and where the how-to is taught. The problems have new numbers each week. A question in the teen\u2019s own words is right when it says the same thing as the answer here. The answers, box by box:"]];
+    w.boxes.forEach(function (bx, i) { bx.ans.split(" \u00b7 ").forEach(function (a) { rows.push(["", "<b>Box " + (i + 1) + "</b> \u00b7 " + a]); }); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the next line is the same in every class block; the first one to run
+  // makes the list): its weekly page.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  ["E", "P"].forEach(function (k) { var nm = epnClass(k).name;
+    HS_CLASS_PAGES.push({ name: nm, week: function (c, wn) { return epnWeek(k, c, wn); }, page: function (o, w) { return epnLbPage(k, o, w); }, guide: function (w) { return epnLbGuide(k, w); } });
+    if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI[nm] = EPN_EMOJI[k]; });   // its picture on the day menu
+  // NB_EARTHPHYS_END
   // TRIPPAGES_START — 🚗 printed road-trip pages per kid (Trip planner slice 11; DESIGN_trip_planner_2026-11-30.md §2.3, §3.6
   // "Printed road-trip pages"; her ask 2026-11-30: for the long drive, "activities and things for them to do"). One leg of the drive
   // (trips/drive/<tid>/<leg>, as tripdrive.js stores it) → a few pages for each kid, by grade band, plus one family page in front:
