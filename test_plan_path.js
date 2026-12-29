@@ -40,7 +40,7 @@ ok("no kid or family name in the block's code", !NAMES.test(code(NBLK)));
 ok("notebooks.js block: no DOM, no Firebase, reads the app only through window.haPlanPathOf", !/db\.ref|firebase|document\.|getElementById/i.test(code(NBLK)) && (code(NBLK).match(/window\.[A-Za-z]+/g) || []).every((w) => w === "window.haPlanPathOf"));
 const iS = "// PLANPATH_START", iE = "// PLANPATH_END\n", iA = IX.indexOf(iS), iB = IX.indexOf(iE);
 ok("index.html: one PLANPATH block", iA > 0 && iB > iA && count(IX, "PLANPATH_START") === 1 && count(IX, "PLANPATH_END") === 1);
-const IBLK = IX.slice(iA, iB + iE.length), IREST = IX.slice(0, iA) + IX.slice(iB + iE.length);
+const IBLK = IX.slice(iA, iB + iE.length), IREST = require("./test_fixtures/grade78_out.js").out(IX.slice(0, iA) + IX.slice(iB + iE.length));   // 🌱 GRADE78 (2026-12-28) calls the two doors from the start button, guarded by typeof: taken out first (test_grade78.js pins it)
 ok("index.html block: no kid or family name", !NAMES.test(code(IBLK)));
 const refs = IBLK.match(/db\.ref\([^)]*\)/g) || [];
 ok("index.html block: one Firebase path, a single field of notebookSettings/<kid>/planPath, behind db && !_dryRun()", J(refs) === J(['db.ref("notebookSettings/"+kid+"/planPath/"+field)']) && /if\(typeof db!=="undefined"&&db&&!_dryRun\(\)\)\{ const r=db\.ref\(/.test(IBLK));
@@ -165,7 +165,7 @@ ok("only the two fields; anything but true turns it off", J(W.writes) === J([["r
 // ── (f) the control chain ─────────────────────────────────────────────────────────────────────────────────
 console.log("(f) the control chain");
 const FX = require("./test_fixtures/plan_path_out.js"), CH = require("./test_fixtures/control_chain.js");
-const outIx = FX.out(IX);
+const outIx = require("./test_fixtures/grade78_out.js").out(FX.out(IX));   // GRADE78 names the two doors: taken out on both sides
 ok("the fixture takes the block out of index.html, and nothing else", outIx === IREST && !/PLANPATH|nbPlanPath|haPlanPathOf/.test(outIx));
 ok("…and leaves a tree without it alone", FX.out(outIx) === outIx);
 ok("it is in the control chain (opted in by its own file)", CH.files().indexOf("plan_path_out.js") >= 0 && typeof FX.controlChain === "string");
