@@ -60,8 +60,8 @@ const ctxFor = (kid, extra) => Object.assign({ nbKidName: kid, kidName: kid.char
 const norm = (s) => String(s).replace(/rsp\d+/g, "rspN");
 const both = (o) => (o ? norm((o.student || "") + "\n<<P>>\n" + (o.parent || "")) + "\n<<C>>" + J([o.readingCursor, o.numberLadderCursor, o.reasoningLadderCursor, o.warnings]) : "null");
 const gen = (N, kid, extra) => { try { return both(N.generate(kid, ctxFor(kid, extra))); } catch (e) { return "THROW " + e.message; } };
-const pagesOf = (html) => { const out = []; let i = 0; for (;;) { const a = html.indexOf('<div class="page" data-psk="', i); if (a < 0) break; let b = html.indexOf('<div class="page-label">', a); if (b < 0) b = html.indexOf("</body>", a); if (b < 0) b = html.length; out.push(html.slice(a, b)); i = b; } return out; };
-const kindOf = (p) => (/data-psk="([^"]+)"/.exec(p) || [])[1];
+const pagesOf = (h) => h.split("<div class=\"page\"").slice(1).filter((p) => /^[^>]*data-psk="/.test(p));
+const kindOf = (p) => (/^[^>]*data-psk="([a-z-]+)"/.exec(p) || [])[1];
 const pl = (kid, grade, step, extra) => NB.generate(kid, ctxFor(kid, Object.assign({ grade: grade, planPath: { on: true, step: step } }, extra || {})));
 
 // ── (c) off, or steps 1 to 6: as before ────────────────────────────────────────────────────────────────────
