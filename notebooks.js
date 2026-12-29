@@ -15845,6 +15845,83 @@
     bfnLbPage = wr[0]; bfnLbGuide = wr[1];
   })();
   // MATHFILL_END
+  // MATHLEAD_START — 📈 a math page shows in the first week of a stage (Adrienne 2026-12-28, told that an 8th grader's Lines and
+  // functions page "doesn't show until week two" and that "the fix brings it into week one": "Yes, fix both", this being the
+  // first; her rule 2026-12-18: everything in the notebook comes from a unit that is on and feeds the drill, and the notebook
+  // does not run ahead of the drill). The Lines and functions and Before algebra pages make a box only from a worked card
+  // ("What is the rate of change: x is 0, 1, 2, 3 …"). Every stage opens with three to six cards that ask about the idea in
+  // words ("What is a rate of change?"), so a child who STARTS at a stage held no card the page could read: no Lines and
+  // functions page at all for a new 8th grader until about the sixth card, and the same on Before algebra for a child whom
+  // the placement check starts at a later stage (like terms, two-step equations, inequalities, scientific notation).
+  //  • Only when the page would not print at all: the stage's opening cards then count as that stage's own first kind of box
+  //    (ML_LEAD, read off the card's own words), so the page prints with the kind of question the child's cards are about to
+  //    ask. It is the same stage of the same unit the child is on, never a later one. A page that prints today is built
+  //    exactly as before: the opening cards are read only on a second try, after the first try found nothing.
+  //  • The Lines and functions page gets MATHFILL's fill too (Now you, Show how you know), one row per kind (ML_LFN), so the
+  //    page that now shows in week one is a full sheet, like Ratios and percents and Before algebra.
+  // 📚 library notebooks of the 7th–8th grade band only (mfOn): every other band and her own four children's notebooks
+  // print byte for byte as before. No new page, tag, unit or card; reads ctx only; writes nothing. Every hook-up is
+  // typeof-guarded. Test: test_math_lead.js. Fixture: test_fixtures/math_lead_out.js. More: NOTES_notebook_hub_blocks.md § MATHLEAD.
+  var ML_LEAD = {
+    "Slope and Lines": [
+      ["rate", /rate of change\?$|at a steady speed: what is its rate\?$/],
+      ["slope", /^What is the (slope|rise|run) of a line\?$|: is its slope positive or negative\?$/],
+      ["slope2", /^How do you find the slope from two points\?$|when you find a slope\?$|^In a slope, which change goes on top/],
+      ["mxb", /^In y = mx \+ b, what does [mb] stand for\?$|^What is x at the y-intercept\?$|^What is y = mx \+ b called\?$|^Where does a line of the kind y = mx cross|have the same m and different b/],
+      ["line", /^To graph y = |, how do you find the next dot\?$|^What does the graph of [xy] = .+ look like\?$/]],
+    "Functions": [
+      ["func", /^What is a function\?$|^What is the (input|output) of a function\?$|^In a function, can |^How do you read f\(x\)\?$/],
+      ["lin", /linear function\?$/]],
+    "Solving Equations": [
+      ["nsol", /^How many solutions can an equation with one letter have\?$|^You solve an equation and end with .+: how many solutions\?$|^What does infinitely many solutions mean\?$/],
+      ["sys", /system|^Two equations make the very same line: how many solutions\?$/]],
+    "Algebra Steps": [
+      ["sqn", /^What is a square number\?$/],
+      ["like2", /^What are like terms\?$|^What is the coefficient of |^Is .+ a like term with |^Are .+ like terms\?$|^A price p goes up by /],
+      ["eq2", /: what (do you undo|can you do) first\?$|^To solve .+, what (do you undo|can you do) first\?$|^How do you check a solution\?$/],
+      ["ineq2", /^On a number line, what does (an open|a filled) circle mean\?$|^Which does the number line show: /],
+      ["exm", /^What do you do with the exponents when you multiply powers of the same base\?$/],
+      ["sci", /scientific notation\?$|^In scientific notation, what does /],
+      ["irr", /^What is an? (rational|irrational) number\?$/]]
+  };
+  var mlLead = false;   // true only inside the second try of a page that would not print
+  function mlKind(subject, prompt) {
+    var rows = ML_LEAD[String(subject == null ? "" : subject).trim()] || [], p = String(prompt == null ? "" : prompt), i;
+    for (i = 0; i < rows.length; i++) if (rows[i][1].test(p)) return rows[i][0];
+    return "";
+  }
+  function mlWeek(week0) {
+    return function (ctx, wn) {
+      var w = week0(ctx, wn); if (w || typeof mfOn !== "function" || !mfOn()) return w;
+      mlLead = true; try { return week0(ctx, wn); } finally { mlLead = false; }
+    };
+  }
+  if (typeof lfnWeek === "function" && typeof lfnKind === "function") {
+    lfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (mlLead ? mlKind(subject, prompt) : ""); }; })(lfnKind);
+    lfnWeek = mlWeek(lfnWeek);
+  }
+  if (typeof bfnWeek === "function" && typeof bfnKind === "function") {
+    bfnKind = (function (was) { return function (subject, prompt) { return was(subject, prompt) || (mlLead ? mlKind(subject, prompt) : ""); }; })(bfnKind);
+    bfnWeek = mlWeek(bfnWeek);
+  }
+  // ── 📈 Lines and functions: each kind of box → [a problem of the child's own, a real thing to find, do or tell] (MATHFILL's fill) ──
+  var ML_LFN = {
+    rate: ["Write a story of your own about something that changes by the same amount each time. Make a table for it. Write its rate of change.", "Find something at home that changes at a steady rate (a candle, a dripping tap, pages read each night). Write what changes and its rate of change."],
+    slope: ["Draw a line of your own on a grid you sketch. Mark two dots on it. Write its rise, its run and its slope.", "Find a ramp or a staircase. Measure how far it goes up and how far it goes along. Write its slope as rise over run."],
+    slope2: ["Choose two points of your own. Find the slope of the line through them. Show the change in y over the change in x.", "Find one slope on this page again, starting from the other point. Write what you notice."],
+    mxb: ["Write an equation of your own in the form y = mx + b. Write its slope, where it crosses the y-axis, and y when x is 3.", "Think of a cost with a starting fee and a price for each one (a ride, a rental). Write it as y = mx + b. Tell what m and b stand for."],
+    line: ["Write an equation of your own in the form y = mx + b. Sketch a grid and graph it: the first dot, then use the slope for two more.", "Draw any straight line on a grid you sketch. Write its equation. Tell how you found m and b."],
+    func: ["Make a table of your own that is a function, and one that is not. Tell how you know for each.", "Think of a rule where each input has one output (a price list, the buttons on a machine). Write three inputs and their outputs."],
+    lin: ["Write a rule of your own for a linear function and one for a function that is not linear. Make a small table for each.", "Think of something that starts at an amount and changes the same each time (savings, a phone plan). Write its starting value and its rule."],
+    eq2: ["Write two equations of your own with the letter on both sides. Solve each one and check it.", "Write a real story for one equation on this page (two plans that cost the same after some weeks). Tell what the letter stands for."],
+    nsol: ["Write three equations of your own: one with one solution, one with none, one with infinitely many. Show how you know.", "Pick an equation on this page that has no solution. Tell in words why no number can ever work."],
+    sys: ["Write two equations of your own that make a system. Solve it. Check your answer in both equations.", "Think of two deals that start apart and meet (two savings plans, two phone plans). Write an equation for each. When are they equal?"]
+  };
+  if (typeof mfWrap === "function" && typeof lfnLbPage === "function" && typeof lfnLbGuide === "function" && typeof lfnBox === "function" && typeof lfnBody === "function") (function () {
+    var wr = mfWrap(lfnLbPage, lfnLbGuide, ML_LFN, function (k, v, s) { return lfnBox(k, v, s); }, function (w, c) { return lfnBody(w, c); });
+    lfnLbPage = wr[0]; lfnLbGuide = wr[1];
+  })();
+  // MATHLEAD_END
   // NB_SCIPK_START — 🔬 the weekly "First Science" page in the Pre-K / K notebook, from the child's own Science Starters cards
   // (Andrew 2026-12-23, on a Pre-K and Kindergarten level for the new units: "and coordinating notebook pages go"; his rule
   // 2026-12-18: everything a kid learns in the notebook comes from a unit that is on and feeds the drill, and the notebook does

@@ -8,6 +8,7 @@
 "use strict";
 const S = "  // MATHFILL_START", E = "  // MATHFILL_END\n";
 function nb(s) {
+  s = require("./math_lead_out.js").nb(s);   // 📈 MATHLEAD (2026-12-28) uses this block's mfOn and mfWrap by name: taken out first
   const a = s.indexOf(S);
   if (a < 0) return s;
   const b = s.indexOf(E, a);

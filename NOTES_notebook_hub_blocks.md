@@ -2214,3 +2214,25 @@ one, two cards each). notebooks.js only, one block right after `NB_GEOM78_END`; 
   pages as their builders wrote them takes it out first).
 - Not seen on real paper or a real tablet. Class names for the older-kid look: `mf-again`, `mf-now`, `mf-cell`, `mf-ask`,
   `mf-show`, `mf-check`, `mf-slot`.
+
+## MATHLEAD
+
+📈 A math page shows in the first week of a stage (Adrienne 2026-12-28: "Yes, fix both"; the 8th grade Lines and functions
+page "doesn't show until week two"). notebooks.js only, one block right after `MATHFILL_END`; index.html has no line of it.
+
+- **Why there was no page**: `lfnKind` / `alnKind` give a kind only to a worked card. Every stage opens with three to six
+  cards that ask about the idea in words, so a child who STARTS at a stage (every new 8th grader on Lines and functions
+  stage 1; a child the placement check starts at Before algebra 12, 13, 14 or 16) held no card the page could read.
+- **What it does**: `lfnWeek` and `bfnWeek` are wrapped (`mlWeek`). Only when the page's own builder returns nothing, and
+  only in the 📚 7th–8th library notebook (`mfOn`), it tries once more with `mlLead` on, and then the kind readers also
+  read the opening cards (`ML_LEAD`: deck → [kind, pattern]) as that stage's own first kind. A page that prints today
+  never takes the second try, so it is built exactly as before. Her four children's notebooks and the other bands never
+  take it either.
+- **Lines and functions gets MATHFILL's fill**: `ML_LFN` (ten kinds, `[own, find]`) through `mfWrap`, so the page is a full
+  sheet while it has one or two boxes.
+- **A new stage on either unit** needs its opening cards in `ML_LEAD`, or `test_math_lead.js` (c) fails: it boots the real
+  units from index.html and starts a made-up child at every stage with the first two cards. A new Lines and functions kind
+  needs its `ML_LFN` row.
+- Not done: the 5th–6th notebook (a child started at Before algebra stage 3, 6 or 9 has the same first-week gap there).
+- Test: `test_math_lead.js`. Fixture: `test_fixtures/math_lead_out.js`; `math_fill_out.nb` and `lines_functions_out.nb`
+  call it first.
