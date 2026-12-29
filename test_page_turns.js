@@ -126,6 +126,17 @@ console.log("(d) on, with more pages than places");
   const c3 = FULL(NB, "ann", "1", { nbPageTags: true, pageTurns: { on: true, perDay: N }, weekPageDays: { telling_time: { friday: true } } });
   const o3 = NB.generate("ann", c3);
   ok("Mom's own day for a weekly page is kept, and that page does not wait", pagesOf(o3.student).some((p) => p.name === "Telling time" && p.day === "friday") && o3.pageTurns.waiting.indexOf("Telling time") < 0 && !("Telling time" in o3.pageTurns.days), o3.pageTurns);
+  // days that are full before any weekly page asks, with the binder margin on (2026-12-28: the same pages waited every week and never came back)
+  [["ann", "1"], ["bea", "4"], ["cal", "6"]].forEach(([k, g]) => {
+    const wait = {}, came = {}, last = {}, gap = {}; let most = 0, margin = true;
+    for (let wk = 18; wk < 34; wk++) {
+      const c = FULL(NB, k, g, { nbPageTags: true, weekNum: "week" + wk, pageTurns: { on: true, perDay: 2 } }), o = NB.generate(k, c), m = NB.generate(k, Object.assign({}, c, { nbPageTags: false, bindingMargin: true }));
+      margin = margin && !!m.pageTurns && JSON.stringify(m.pageTurns.waiting) === JSON.stringify(o.pageTurns.waiting) && JSON.stringify(m.pageTurns.days) === JSON.stringify(o.pageTurns.days);
+      o.pageTurns.waiting.forEach((n) => { wait[n] = 1; }); Object.keys(o.pageTurns.days).forEach((n) => { came[n] = (came[n] || 0) + 1; if (last[n]) gap[n] = Math.max(gap[n] || 0, wk - last[n]); last[n] = wk; }); most = Math.max(most, Object.keys(o.pageTurns.days).length);
+    }
+    const W = Object.keys(wait); ok("grade " + g + ", days already full: every page that waits comes back at least every fourth week", W.length >= 3 && W.every((n) => came[n] >= 4 && gap[n] <= 4), W.map((n) => [n, came[n], gap[n]]));
+    ok("grade " + g + ": the binder hole margin changes nothing about whose turn it is", margin);
+  });
   // no school days: nothing to plan
   const c4 = FULL(NB, "ann", "1", { pageTurns: { on: true, perDay: N }, weekData: { dates: {}, tasks: [] } });
   const o4 = NB.generate("ann", c4), b4 = NB.generate("ann", Object.assign({}, c4, { pageTurns: null }));

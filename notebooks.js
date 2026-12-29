@@ -473,6 +473,10 @@
   // apart from the pages that wait and the 📌 strip. Nothing here reads or writes saved data (test_page_turns.js).
   var PT_REF = { "My week": 1, "Week overview": 1, "Cover": 1, "My notebook": 1 };
   var PT_QUICK = { "Months of the Year": 1, "This Month": 1, "Days & Seasons": 1, "ABC": 1, "About Me path": 1 };
+  // PT_LEAST (Adrienne 2026-12-28: "Yes, put them back"): in a week whose days are already full there was no open place at all, so the same
+  // pages waited every week and never came back. Now a page that takes turns prints at least once in four weeks, on the day with the
+  // fewest pages, even when that day goes over its number.
+  var PT_LEAST = 4;
   var PT_EVERY = { "Number thinking": 1, "Spelling": 1 };   // these move a saved place forward when they print: never left out
   function ptPlain(name) { return String(name == null ? "" : name).replace(/&amp;/g, "&").replace(/^[^A-Za-z0-9]+/, "").trim(); }
   function ptOn(ctx) { var P = ctx && ctx.pageTurns, n = P ? parseInt(P.perDay, 10) : NaN; return (P && P.on === true && n >= 1) ? Math.min(n, 12) : 0; }
@@ -581,7 +585,8 @@
     var place = function (it) { var d = best(); plan.days[it.name] = d; load[d] += it.size; };
     every.forEach(place);
     alt.forEach(function (it) {   // every other week: its week by the week number, and only into a day with room
-      var d = best(); if ((wn + it.alt) % 2 === 0 && room(d) >= it.size) place(it); else plan.waiting.push(it.name);
+      var d = best(); if ((wn + it.alt) % 2 === 0 && (room(d) >= it.size || ((wn + it.alt) / 2) % 2 === 0)) place(it);   // a full week: every fourth week it prints all the same (PT_LEAST)
+      else plan.waiting.push(it.name);
     });
     var free = 0; days.forEach(function (d) { free += Math.max(0, room(d)); });
     var total = 0; pool.forEach(function (it) { total += it.size; });
@@ -589,8 +594,9 @@
     if (total <= free) pool.forEach(function (it) { took[it.name] = 1; place(it); });
     else {
       var k = 0, used = 0; while (k < n && used + pool[k].size <= free) { used += pool[k].size; k++; }   // about how many get a turn each week
+      var least = Math.ceil(n / PT_LEAST); if (k < least) k = least;   // never so few that a page could wait for good
       start = n ? (wn * Math.max(k, 1)) % n : 0; var left = free;
-      for (var i = 0; i < n; i++) { var it = pool[(start + i) % n]; if (it.size <= left) { left -= it.size; took[it.name] = 1; } }
+      for (var i = 0; i < n; i++) { var it = pool[(start + i) % n]; if (it.size <= left || i < least) { left -= it.size; took[it.name] = 1; } }
       pool.forEach(function (it) { if (took[it.name]) place(it); else plan.waiting.push(it.name); });
     }
     // part 4, THIN: two nearly empty pages that print this week share one sheet, on the first one's day …
@@ -615,7 +621,8 @@
   // generate() asks before the build: one quiet build to see the week's pages, then the plan rides on ctx
   function ptPre(kid, ctx) {
     var perDay = ptOn(ctx); if (!perDay || ctx._ptPlan || ctx._wpdSeen || typeof nbTagDays !== "function") return ctx;
-    var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, _ptOwn: own })); } catch (e) { return ctx; }
+    var own = {}, probe; try { probe = generate(kid, Object.assign({}, ctx, { pageTurns: null, nbPageTags: true, bindingMargin: null, _ptOwn: own }));   // no binder margin in the quiet build: it marks every page a front or a back, and then no page was found, so none ever took turns (2026-12-28)
+      } catch (e) { return ctx; }
     if (!probe || typeof probe.student !== "string") return ctx;
     var gk = null; try { gk = nbGen(kid, ctx); } catch (e) {}
     var plan = ptPlan(ctx, probe.student, perDay, own, gk && gk.lib, !!(gk && gk.lib)); if (!plan) return ctx;
