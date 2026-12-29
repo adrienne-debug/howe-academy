@@ -355,7 +355,7 @@
       .map(function (u) { return { emoji: u.emoji || "📘", label: u.title || "Unit Study", unit: true }; });
   }
   // Everything assigned to this weekday — extra pages and unit inserts in one strip.
-  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)).concat(typeof wpdForDay === "function" ? wpdForDay(ctx, day) : []); }   // WEEKPAGEDAYS: + the weekly pages ticked for this day
+  function pagesForDay(ctx, kid, day, list) { return xpForDay(ctx, kid, day, list).concat(unitsForDay(ctx, day)).concat(typeof wpdForDay === "function" ? wpdForDay(ctx, day) : []).concat(ctx && ctx.mathWork && (ctx.mathWork.live || Object.keys(ctx.mathWork.days || {}).length) ? [{ emoji: "✏️", label: "Math practice", unit: true }] : []); }   // WEEKPAGEDAYS: + the weekly pages ticked for this day
   // Compact themed "work on these today" strip for a daily page ("" when nothing assigned).
   function xpStrip(pages, accent, bg, ink) {
     if (!pages || !pages.length) return "";
@@ -472,7 +472,7 @@
   // Pages are found by the tags of NBT_TODAY; a build that did not ask for tags gets them taken back off, so paper is unchanged
   // apart from the pages that wait and the 📌 strip. Nothing here reads or writes saved data (test_page_turns.js).
   var PT_REF = { "My week": 1, "Week overview": 1, "Cover": 1, "My notebook": 1 };
-  var PT_QUICK = { "Months of the Year": 1, "This Month": 1, "Days & Seasons": 1, "ABC": 1, "About Me path": 1 };
+  var PT_QUICK = { "Months of the Year": 1, "This Month": 1, "Days & Seasons": 1, "ABC": 1, "About Me path": 1, "Math practice": 1 };
   var PT_EVERY = { "Number thinking": 1, "Spelling": 1 };   // these move a saved place forward when they print: never left out
   function ptPlain(name) { return String(name == null ? "" : name).replace(/&amp;/g, "&").replace(/^[^A-Za-z0-9]+/, "").trim(); }
   function ptOn(ctx) { var P = ctx && ctx.pageTurns, n = P ? parseInt(P.perDay, 10) : NaN; return (P && P.on === true && n >= 1) ? Math.min(n, 12) : 0; }
@@ -28133,6 +28133,7 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     if (typeof mypAppend === "function") out = mypAppend(kid, ctx, out);   // MYPAGES: the key pages for the parent book, and where each set landed
     if (ctx && ctx.nbPageTags && out && out.student) out = Object.assign({}, out, { student: nbTag(ctx, out.student, "week", "Page") });   // NBT_TODAY: a page no builder named is an any-time page
     if (typeof ptTrim === "function") out = ptTrim(ctx, out);   // PAGETURNS: the pages that wait their turn come out, and the paper goes in day order (before the binding margin: that one counts fronts and backs)
+    if (ctx && ctx.mathWork && typeof window !== "undefined" && window.HoweMathWork && (!ctx.nbPageTags || ctx.nbDayOrder)) out = window.HoweMathWork.place(out);   // ✏️ MATHWORK: one sheet of paper of its own, near the front
     if (ctx && ctx.bindingMargin && out) {
       out = Object.assign({}, out, { student: applyBindingMargin(out.student), parent: applyBindingMargin(out.parent) });
     }

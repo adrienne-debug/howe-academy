@@ -1444,7 +1444,7 @@
     var ds = Object.keys(o.days).filter(function (d) { return o.days[d].length; }), out = [], per = ds.length > 4 ? 3 : ds.length > 2 ? 2 : ds.length, i; if (!ds.length) return null;
     var small = ds.reduce(function (a, d) { return Math.max(a, o.days[d].length); }, 0) < 3; if (small) per = ds.length;
     for (i = 0; i < ds.length; i += per) out.push('<div class="page-label">Math practice — Week ' + esc(o.week) + (ds.length > per ? " — page " + (i / per + 1) : "") + '</div>\n<div class="page" data-mw-page="1" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice", esc(o.name), "Week " + esc(o.week) + (o.dates ? " · " + esc(o.dates) : "")) + '\n<div class="mw-p' + squeeze(ds.slice(i, i + per).reduce(function (a, d) { return a + dayTall(o.days[d], o); }, 0)) + '">\n' + ds.slice(i, i + per).map(function (d) { return strip2(d, o.days[d], o); }).join("\n") + "\n</div>\n" + foot("Do one day at a time. Show your work.", esc(o.name) + " · Math practice") + "\n</div>");
-    var key = ds.map(function (d) { var n = o.dayName ? o.dayName(d) : ["", ""]; return '<div class="mw-kd"><h4>' + esc(n[2] || n[0]) + "</h4>" + o.days[d].map(function (p, j) { return '<div class="mw-ki"><span class="mw-kn">' + (j + 1) + "</span><span>" + rich(p.q) + " &nbsp;<b>" + rich(p.a) + (p.u ? " " + esc(p.u) : "") + "</b>" + (p.h ? " <em>" + rich(p.h) + "</em>" : "") + "</span></div>"; }).join("") + "</div>"; }).join("\n");
+    var key = ds.map(function (d) { var n = o.dayName ? o.dayName(d) : ["", ""]; return '<div class="mw-kd"><h4>' + esc(n[2] || n[0]) + "</h4>" + o.days[d].map(function (p, j) { return '<div class="mw-ki"><span class="mw-kn">' + (j + 1) + "</span><span>" + rich(p.q) + " &nbsp;<b>" + rich(p.a) + (p.u ? " " + esc(p.u) : "") + "</b>" + (p.h ? " <em>· " + rich(p.h) + "</em>" : "") + "</span></div>"; }).join("") + "</div>"; }).join("\n");
     var par = '<div class="page-label">Parent guide — Math practice answers</div>\n<div class="page" data-mw-page="key" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice answers", esc(o.name), "Week " + esc(o.week)) + '\n<div class="mw-p" style="gap:7px;"><div style="font-size:12px;line-height:1.45;">After ' + esc(o.name) + " does a day, open the app and tap <b>All right</b>, or tap the ones that were missed. The answers are there too. A missed kind comes back with new numbers.</div>\n" + '<div class="mw-k">' + key + "</div></div>\n" + foot("Parent guide · Not for the child", "Week " + esc(o.week)) + "\n</div>";
     return { student: out, parent: par };
   }
@@ -1454,18 +1454,29 @@
   }
   // notebooks.js generate() hands every notebook's built pages here. ctx.mathWork = what pages() takes, or { live: 1 } for a tablet week.
   function append(kid, ctx, out, tag) {
-    var m = ctx && ctx.mathWork; if (!m || !out || typeof out.student !== "string") return out; tag = tag || function (h) { return h; };
+    var m = ctx && ctx.mathWork; if (m && out && typeof out.student === "string") out = Object.assign({}, out, { student: out.student.replace(/(From my [A-Z][A-Za-z ,&;]{3,60}?) drill(?: cards)? — /g, "$1 — ").replace(/My drill cards\. /g, "My practice. ") });   // these are not drill cards any more
+    if (!m || !out || typeof out.student !== "string") return out; tag = tag || function (h) { return h; };
     if (m.live && ctx.nbPageTags && !ctx.nbDayOrder) {   // the tablet asks the day's problems itself, so a miss is back the next day; the page is the way in
-      var pg = '<div class="page-label">Math practice</div>\n<div class="page" data-mw-page="live" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice", esc(m.name), "Week " + esc(m.week)) + '\n<div class="mw-p" style="align-items:center;justify-content:center;"><div data-mw-live="1" style="width:430px;height:190px;border:3px solid #166534;border-radius:20px;background:#f0fdf4;"></div></div>\n' + foot("New problems every day", esc(m.name)) + "\n</div>";
+      var pg = '<div class="page-label">Math practice</div>\n<div class="page" data-mw-page="live" style="display:flex;flex-direction:column;background:#fff;">\n' + head("Math practice", esc(m.name), "Week " + esc(m.week)) + '\n<div class="mw-p" style="align-items:center;padding-top:44px;"><div data-mw-live="1" style="width:430px;height:210px;border:3px solid #166534;border-radius:20px;background:#f0fdf4;"></div></div>\n' + foot("New problems every day", esc(m.name)) + "\n</div>";
       return Object.assign({}, out, { student: insert(out.student, tag(pg, m.weekdays || "week", "✏️ Math practice")) });
     }
     m.used = true; var P0 = pages(m); if (!P0) return out;
     var res = Object.assign({}, out, { student: insert(out.student, P0.student.map(function (h) { return tag(h, "week", "✏️ Math practice"); }).join("\n\n")) }); if (typeof out.parent === "string" && out.parent) res.parent = insert(out.parent, P0.parent);
     return res;
   }
+  // The sheet goes in after the first sheet of paper, so it is always one sheet of its own, front and back, and no other page changes sides.
+  function blocks(html) {
+    var out = [], re = /<div class="page[" ]/g, m; while ((m = re.exec(html))) { var t = /<div\b|<\/div>/g, d = 0, x, end = -1; t.lastIndex = m.index; while ((x = t.exec(html))) { d += x[0] === "</div>" ? -1 : 1; if (!d) { end = t.lastIndex; break; } } if (end < 0) return []; var lb = html.lastIndexOf('<div class="page-label">', m.index), from = lb >= (out.length ? out[out.length - 1].end : 0) && /^<div class="page-label">[^<]*<\/div>\s*$/.test(html.slice(lb, m.index)) ? lb : m.index; out.push({ from: from, end: end, mine: /^<div [^>]*data-mw-page="1"/.test(html.slice(m.index, m.index + 400)) }); re.lastIndex = end; } return out;
+  }
+  function place(out) {
+    if (!out || typeof out.student !== "string" || out.student.indexOf('data-mw-page="1"') < 0) return out; var h = out.student, B = blocks(h), mine = B.filter(function (b) { return b.mine; }), rest = B.filter(function (b) { return !b.mine; }); if (!mine.length || rest.length < 2) return out;
+    var txt = mine.map(function (b) { return h.slice(b.from, b.end); }), at = rest[1].end; if (mine[0].from === at || (mine[0].from > at && !rest.some(function (b) { return b.from >= at && b.from < mine[0].from; }))) return out;
+    for (var i = mine.length - 1; i >= 0; i--) { h = h.slice(0, mine[i].from) + h.slice(mine[i].end); if (mine[i].from < at) at -= mine[i].end - mine[i].from; }
+    return Object.assign({}, out, { student: h.slice(0, at) + "\n\n" + txt.join("\n\n") + h.slice(at) });
+  }
   // the page by itself, for one print
   function sheet(m, which) { var P0 = pages(m); return P0 ? '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Math practice</title><style>@page { size: letter; margin: 0; } * { box-sizing:border-box; } body { margin:0; background:#e2e8f0; } .page { width:816px; height:1056px; margin:0 auto; overflow:hidden; page-break-after:always; } .page-label { display:none; }' + CSS + "</style></head><body>\n" + (which === "parent" ? P0.parent : P0.student.join("\n")) + "\n</body></html>" : ""; }
   var UNITS = {}; Object.keys(SK).forEach(function (k) { UNITS[SK[k].u] = 1; });
-  var API = { SK: SK, CARDS: CARDS, SKN: SKN, skillsOf: skillsOf, check: check, rng: rng, plain: plain, toNum: toNum, hash: hash, fold: fold, holds: holds, plan: plan, make: make, pack: pack, unpack: unpack, keyOf: keyOf, pages: pages, cell: cell, tall: tall, append: append, sheet: sheet, rich: rich, esc: esc, CSS: CSS, addD: addD, NAMES: NAMES, UNITS: UNITS, again: again, NEED: NEED, NEED_AGAIN: NEED_AGAIN, STUCK: STUCK };
+  var API = { SK: SK, CARDS: CARDS, SKN: SKN, skillsOf: skillsOf, check: check, rng: rng, plain: plain, toNum: toNum, hash: hash, fold: fold, holds: holds, plan: plan, make: make, pack: pack, unpack: unpack, keyOf: keyOf, pages: pages, cell: cell, tall: tall, append: append, place: place, sheet: sheet, rich: rich, esc: esc, CSS: CSS, addD: addD, NAMES: NAMES, UNITS: UNITS, again: again, NEED: NEED, NEED_AGAIN: NEED_AGAIN, STUCK: STUCK };
   if (typeof module !== "undefined" && module.exports) module.exports = API; if (typeof window !== "undefined") { window.HoweMathWork = API; window._haLazy_mathwork = true; }
 })();
