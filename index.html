@@ -59001,7 +59001,7 @@ function nbSetLevel(kid,key){ if(!momHere()) return;
 // notebook that is built; nothing printed or sent changes. Test: test_nb_design.js.
 const NBDES_STYLES=[["sweet","Sweet and sparkly","✨"],["bold","Bold and adventurous","⚡"],["every","A little of everything","🌈"]];
 const NBDES_LOOKS={little:["Playful","Most like Pre-K to 2nd grade"],big:["Cool","Most like 3rd to 6th grade"],teen:["Clean","Most like 7th grade and up"]};
-const NBDES_COLORS={black:"Black",purple:"Purple",teal:"Teal",blue:"Blue",green:"Green",pink:"Pink",orange:"Orange",red:"Red"};
+const NBDES_COLORS={black:"Black",purple:"Purple",teal:"Teal",blue:"Blue",green:"Green",pink:"Pink",orange:"Orange",red:"Red",bright:"Navy, red and yellow",forest:"Forest green and gold"};
 const NBDES_BTN='min-height:44px;padding:9px 16px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;font-family:\'DM Sans\',sans-serif;';
 function nbDesLib(){ const N=window.HoweNotebooks; return (N&&N.trail&&Array.isArray(N.trail.favs))?N.trail:null; }
 function nbDesignOf(kid){ const v=(((notebookSettings||{})[kid])||{}).notebookDesign; return (v&&typeof v==="object"&&typeof v.design==="string"&&typeof v.fav==="string")?v:null; }
