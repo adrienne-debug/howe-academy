@@ -12,7 +12,7 @@
 process.env.TZ = "America/New_York";
 const fs = require("fs"), path = require("path");
 const rd = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-const src = require("./test_fixtures/look_back_out.js").nb(rd("notebooks.js")), IX = rd("index.html"), FX = require("./test_fixtures/lib56_math_out.js");
+const src = require("./test_fixtures/lib78_out.js").nb(require("./test_fixtures/look_back_out.js").nb(rd("notebooks.js"))),   /* 🌱 LIB78 (2026-12-28, test_lib78.js) gives 7th–8th its own Today's math: taken out first */ IX = rd("index.html"), FX = require("./test_fixtures/lib56_math_out.js");
 let pass = 0, fail = 0;
 function ok(c, name, d) { if (c) { pass++; console.log("  ✓ " + name); } else { fail++; console.log("  ✗ " + name + (d !== undefined ? "  → " + (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 900) : "")); } }
 const once = (s, x) => { const a = s.indexOf(x); return a >= 0 && s.indexOf(x, a + 1) < 0; };

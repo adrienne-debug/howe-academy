@@ -8,6 +8,7 @@
 "use strict";
 const A = "// GRADE56_START", B = "// GRADE56_END\n";
 function out(s) {
+  s = require("./grade78_out.js").out(s);   // 🌱 GRADE78 (2026-12-28) sits right under this block and adds to the same tables: taken out first
   const a = s.indexOf(A);
   if (a < 0) return s;
   const b = s.indexOf(B, a);

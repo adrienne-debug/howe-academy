@@ -4685,3 +4685,32 @@ that is on and feeds the drill).
 - A family's copy gets the stages by Mom's tap on ＋ Add the new stages (183 cards, 10 stages; the record only).
 - Fixture `test_fixtures/geom78_out.js` (`out`, `nb`; control chain 2026-12-28). `geo_vol_out.js` takes it out first, because
   this block grows from GEOVOL's stages. Test `test_geom78.js`. Paper side: NOTES_notebook_hub_blocks.md § NB_GEOM78.
+
+## GRADE78
+
+- 🌱 The start button, the weekly feed and the grade starts for 7th and 8th grade (index.html `GRADE78`, right after
+  `GRADE56_END`; Adrienne 2026-12-28, the 7th–8th build's pieces 20 and 26). Names are `GS78_` / `gs78` (Geography already
+  uses `g78…`).
+- `GS78_AT` gives each unit's 7th and 8th grade stage; units whose own record carries a `gradeStart` for 7 or 8 (ratios,
+  before algebra, lines and functions, civics and economics, world history) keep it. Multiplying & dividing, fractions and
+  adding & subtracting get no 7th–8th start: their last stages are 5th–6th work.
+- A parent's-choice stage is never a start, never on the one tap and never in the weekly feed (`gs78Open`; her rule
+  2026-12-28). The United States Path is not on the button: its cards load from `us.js` after a grown-up opens it.
+- The button also turns on the 📅 Planning path where its doors are there and nothing is saved for the path yet.
+- Same cards: `SAME_CARDS` got 17 rows for the 7th–8th stages (the comment there lists what was left out and why).
+- Placement: no new rung. A child who knows every rung of a line starts at the unit's next stage, which is where the
+  7th–8th stages begin (spelling 17, before algebra 11); finer rungs inside 7th–8th are not built.
+- Fixture `test_fixtures/grade78_out.js` (control chain 2027-01-02a); `grade56_out.js` and `test_plan_path.js` take it out
+  first. Test `test_grade78.js`.
+
+## LIB78
+
+- 🌱 The 📚 7th–8th notebook follows the child's units (notebooks.js `LIB78`, right after `LIB56MATH_END`; pieces 21–23, 25):
+  Memory & Civics, Money & Life Skills and All About Me wait for their units (LIB34RULE's plan); Today's math on the daily
+  page with the Algebra Steps, Slope and Lines, Functions and Solving Equations decks (on `LTM_DECKS` only while a 7th–8th
+  week builds, because the 🔁 Look back box reads that list); `PT_BAND["7-8"]`; Money & Life Skills with a list and sums
+  for a 12 to 14 year old (the builder and `EN_LIFE_SKILLS` are swapped only while a 7th–8th week builds).
+- One word outside the block: MISSBACK's `MB_ON["7-8"]` now reads as the 5th–6th row.
+- Fixture `test_fixtures/lib78_out.js`; `lib56_math_out.js` and `test_page_turns.js` take it out first;
+  `algebra_steps_out.js` looks past it. Test `test_lib78.js`.
+- Not built: harder word problems on the plain daily page; a tablet or paper look by a person.

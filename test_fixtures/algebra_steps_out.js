@@ -41,7 +41,8 @@ function nb(s) {
   const r = NB_PIECES.reduce((x, q, i) => { if (x.indexOf(q[0]) < 0) return x;
     const at = x.indexOf(q[1]); if (at < 0 || x.indexOf(q[1], at + 1) >= 0) throw new Error("algebra_steps_out.nb: list entry " + i + " not found once");
     return x.slice(0, at) + q[1].replace(/\|Algebra Steps|, "Algebra Steps": "Algebra"|, "Algebra Steps"/, "") + x.slice(at + q[1].length); }, t);
-  if (/\baln[A-Z]|\bALN_|\bals[A-Z]|\bALS_|Algebra Steps/.test(r)) throw new Error("algebra_steps_out.nb: something of NB_ALGSTEPS is left");
+  // (🌱 LIB78, 2026-12-28, names the deck for the 7th–8th Today's math and stays in: with no such card it does nothing)
+  if (/\baln[A-Z]|\bALN_|\bals[A-Z]|\bALS_|Algebra Steps/.test(require("./lib78_out.js").nb(r))) throw new Error("algebra_steps_out.nb: something of NB_ALGSTEPS is left");
   return r;
 }
 module.exports = { out, nb, PIECES, controlChain: "2026-12-28a" };
