@@ -85670,6 +85670,61 @@ function hscRowHtml(kid){
 const hscSetupRow0=nbSetupRowHtml;
 nbSetupRowHtml=function(kid){ return hscSetupRow0(kid)+hscRowHtml(kid); };
 // HSCOURSES_END
+// HSNOTEBOOK_START — 🎓 the high school notebook, the app's side (Adrienne 2026-12-28, on the 9th–10th plan: "I think high school
+// would actually be a little bit more picking and choosing to customize which classes. So they could be in different orders in
+// any order. So have that freedom when it comes to the high school classes, please."; the same day "start" to the four shared
+// high school pieces: this is the second, after the class list, HSCOURSES; her rule 2026-12-18: "Everything that he's learning
+// in his notebook should be tied to a unit, and the unit should be on"). notebooks.js NB_HIGHSCHOOL is the notebook itself: one
+// notebook for 9th to 12th grade whose pages come from the classes picked for that teen. This block is the two hand-overs:
+//  • THE SET-UP BUTTON. For a child in 9th to 12th grade that Mom set, with no notebook of their own, the 🎛 Customize card's one
+//    tap now offers the 🎓 High school notebook (it offered the 📚 7th–8th grade one with "9th Grade" typed on it). It switches
+//    on no ladder: a teen's pages come from classes. Set up school asks the same plan, so a new family's teen gets it too. The
+//    tap is the Notebook row's own writer, nbSetType: ONE field, notebookSettings/<kid>/notebookType, db && !_dryRun().
+//    A notebook Mom already picked for that teen stands, and so does every younger child's plan.
+//  • THE CLASSES. haNbContext hands the builder ctx.courses for a child on that notebook: each class saved for the teen
+//    (hscOf), the part of it the teen is on now, the names of its cards and how many of them are in the teen's drills. The
+//    builder finds each class's pages from those cards, so no unit is named here either.
+// This block writes nothing of its own and reads only what the class list and the Units tab already keep.
+const HSN_TYPE="libhs";
+function hsnOn(kid){ try{ return typeof nbTypeOf==="function"&&nbTypeOf(kid)===HSN_TYPE; }catch(e){ return false; } }
+// The classes as the notebook reads them: [{key,name,subject,state,decks,names:{deck:[card names]},parts:[{name,stage,label}],cards,fresh}]
+function hsnCourses(kid){
+  const out=[];
+  try{
+    const all=(typeof masteryFromApp==="function")?masteryFromApp():{}, items=(all&&Array.isArray(all[kid]))?all[kid]:[], byKey={};
+    hscAll().forEach(function(c){ byKey[c.key]=c; });
+    hscOf(kid).forEach(function(c){ const full=byKey[c.key]; if(!full) return;
+      const names={}, parts=[];
+      full.parts.forEach(function(p){ const u=((typeof unitStudies!=="undefined"&&unitStudies)||{})[p.id]||p.u; if(!u) return;
+        const ks=((u.kidStage||{})[kid])||null, at=Number(ks&&ks.stage)||p.stage, from=Math.min(p.stage,at);   // a teen who was in the unit before the class: from where they are
+        (u.decks||[]).forEach(function(d){ ((d&&d.cards)||[]).forEach(function(cd){ if(cd&&Number(cd.stage)>=from){ if(!names[d.key]) names[d.key]=[]; names[d.key].push(String(cd.name)); } }); });
+        const sd=(typeof _ustStageDef==="function"&&_ustStageDef(u,at))||{};
+        parts.push({name:p.name,stage:at,label:String(sd.label||"")}); });
+      let cards=0, fresh=0;
+      if(c.state==="on") items.forEach(function(it){ if(!it||it.status==="retired"||it.status==="parked") return; const L=names[it.subject];
+        if(L&&L.indexOf(String(it.prompt))>=0){ cards++; if(it.status==="introduction") fresh++; } });
+      out.push({key:c.key,name:c.name,subject:c.subject,state:c.state,decks:Object.keys(names),names:names,parts:parts,cards:cards,fresh:fresh}); });
+  }catch(e){}
+  return out;
+}
+const hsnNbContext0=haNbContext;
+haNbContext=function(kid){ const c=hsnNbContext0(kid);
+  try{ if(c&&typeof c==="object"&&hsnOn(kid)) c.courses=hsnCourses(kid); }catch(e){}
+  return c; };
+// The one-tap plan for a teen: the 🎓 High school notebook, no ladder. Every other child: the plan as it was.
+const hsnSetupPlan0=nbSetupPlan;
+nbSetupPlan=function(kid){
+  try{
+    const N=window.HoweNotebooks, g=(typeof hscTeen==="function")?hscTeen(kid):"";
+    if(!g||!N||typeof N.notebookTypes!=="function") return hsnSetupPlan0(kid);
+    const t=N.notebookTypes(kid).find(function(c){ return c.key===HSN_TYPE; }); if(!t) return hsnSetupPlan0(kid);
+    const cur=nbTypeOf(kid);
+    if(cur&&cur!==HSN_TYPE) return null;   // another notebook Mom picked for this teen: hers stands
+    if(!cur&&!(typeof nbLadStarter==="function"&&nbLadStarter(kid))) return null;   // a Pre-K look
+    return {type:HSN_TYPE,label:String(t.label||"High school"),band:"9-12",grade:HSC_GRADES[g],kinds:[],add:[],todo:!cur};
+  }catch(e){ return hsnSetupPlan0(kid); }
+};
+// HSNOTEBOOK_END
 // MYPAGES_WIRE_START — 📎 My pages, step 2: the add screen and the app's side (Adrienne 2026-12-24: "I would like the option for
 // other parents to add PDF things like how I have them … almost like a builder … a learning page I want the kids to do daily
 // like Lincoln and Ellis"; the same day: "this also needs to be an option for like Julian and for all kids. And this could be a

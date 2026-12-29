@@ -31835,6 +31835,197 @@ ${luFooter("Howe Academy · Teaching Companion · Not for Lucy", "Week " + weekN
     var b = lbBandOf(grade), T = (typeof NB_TYPES === "object" && NB_TYPES) || {}; return Object.keys(LB_TYPES).filter(function (k) { return T[k] && LB_TYPES[k].band === b; })[0] || "";
   }
   // NBOWNREADY_END
+  // NB_HIGHSCHOOL_START — 🎓 the high school notebook: one notebook for 9th to 12th grade whose pages come from the classes a
+  // mom picked for that teen (Adrienne 2026-12-28, on the 9th–10th plan: "I think high school would actually be a little bit
+  // more picking and choosing to customize which classes. So they could be in different orders in any order. So have that
+  // freedom when it comes to the high school classes, please."; the same day: the app is practice "Beside their courses", and
+  // "start" to the four shared high school pieces, of which this is the second; her rule 2026-12-18: "Everything that he's
+  // learning in his notebook should be tied to a unit, and the unit should be on"). Before this a 9th grader was handed the 📚
+  // 7th–8th grade notebook with "9th Grade" typed on it: Money & Life Skills, Wilderness Skills, a Brain break and a Creative
+  // page printed for a 15 year old, none of them from a class, and nothing on paper said which class a page belonged to.
+  // What this block adds, for a child whose notebook is 🎓 High school (NB_TYPES.libhs) and for nobody else:
+  //  • THE NOTEBOOK. It is built by the page library at its oldest level (the sizes and page kinds of 7th–8th), so every class
+  //    page, Today's math from the teen's own cards, the looks and the designs for teens work with no second copy of them.
+  //    The pages that come from no class are switched off while it builds (HSN_OFF): Money & Life Skills, Wilderness Skills,
+  //    Memory & Civics, All About Me, Brain breaks, the Creative page, Math play. Notes is the one Extra page it offers.
+  //  • 🎓 MY CLASSES, a new page right after the week page: each class that is on (ctx.courses, from index.html HSNOTEBOOK),
+  //    the part of it the teen is on now, how many of its cards are in the drills and how many are new, the pages it puts in
+  //    this week's notebook with their day, and a line for the teen to say how it is going. A finished class is named once.
+  //  • WHOSE PAGE IT IS. The small line at the top of a class's page also names the class ("… · Algebra 1, the first half").
+  //    Which pages a class makes is found, not written down: the week is built once with only that class's cards (hsnProbe),
+  //    so a class that is written later needs no line here, and no unit is named in this block.
+  //  • 📄 PAGES A DAY. The teen's own number (5 unless Mom changed it) is kept. Each class's first page never waits for a turn;
+  //    a class's second page and a page from a unit that is on outside the class list take turns in the room that is left.
+  //  • 🪜 LADDERS. Read and answer, Number thinking, Word of the day, Language and Thinking puzzles had no level for 9th
+  //    grade and up, so one that Mom switched on for a teen printed nothing. They now start a 9th to 12th grader on the top
+  //    level each has. No ladder is switched on by this block, and none is part of a class.
+  // Left alone: every other notebook and band, each child's own notebook included (test_nb_highschool.js builds them with and
+  // without this block: byte for byte the same). Nothing here writes anything.
+  if (typeof nbLibGen === "function" && typeof generateLibrary === "function" && typeof lbWeekPage === "function" && typeof lbGuidePage === "function" && typeof NB_TYPES === "object" && typeof LB_TYPES === "object" && LB_TYPES.lib78) {
+    var HSN_TYPE = "libhs", HSN_FROM = "lib78", HSN_BAND = LB_TYPES[HSN_FROM].band, HSN_CUR = null;
+    var HSN_OFF = ["months", "thisMonth", "allAboutMe", "myWords", "moneyLife", "wilderness", "memoryCivics", "brainBreaks", "creative", "mathPlay"];
+    var HSN_ICON = { math: "🔢", english: "📖", science: "🔬", social: "🌍", life: "💵", arts: "🎨" };
+    NB_TYPES[HSN_TYPE] = { label: "🎓 High school", lib: HSN_BAND, hs: true };
+    EXTRA_PAGE_CATALOG[HSN_TYPE] = lbXpCatalog(HSN_BAND).filter(function (p) { return p.key === "notes"; });
+    if (typeof PT_REF === "object" && PT_REF) PT_REF["My classes"] = 1;   // read, not worked: it takes no place in a day
+    var hsnStr = function (v) { return typeof v === "string" ? v : ""; };
+    var hsnInt = function (v) { v = parseInt(v, 10); return v > 0 ? v : 0; };
+    // the classes the app handed over, well-formed ones only: [{ key, name, subject, state, decks, names, parts:[{ name, label }],
+    // cards, fresh }]. names = { deck: [card names] }, the class's own cards: two classes can share a deck, never a card's place.
+    var hsnCourses = function (ctx) {
+      var L = ctx && ctx.courses; if (!Array.isArray(L)) return [];
+      return L.filter(function (c) { return c && typeof c === "object" && hsnStr(c.name).trim(); }).map(function (c) {
+        return { key: hsnStr(c.key) || hsnStr(c.name), name: hsnStr(c.name).trim(), subject: hsnStr(c.subject), state: c.state === "done" ? "done" : "on",
+          decks: (Array.isArray(c.decks) ? c.decks : []).filter(function (d) { return typeof d === "string" && d; }),
+          names: (c.names && typeof c.names === "object" && !Array.isArray(c.names)) ? c.names : null,
+          parts: (Array.isArray(c.parts) ? c.parts : []).filter(function (p) { return p && typeof p === "object"; }).map(function (p) { return { name: hsnStr(p.name), label: hsnStr(p.label) }; }),
+          cards: hsnInt(c.cards), fresh: hsnInt(c.fresh) };
+      });
+    };
+    var hsnIs = function (kid, ctx) {
+      try { if (typeof pkSpec === "function" && pkSpec(kid, ctx || {})) return false; var g = nbGen(kid, ctx); return !!(g && g.hs); } catch (e) { return false; }
+    };
+    // the week's context with the pages that come from no class switched off
+    var hsnCtx = function (ctx) {
+      if (ctx && ctx.nbHs) return ctx;
+      var xp = Object.assign({}, ctx && ctx.extraPages);
+      HSN_OFF.forEach(function (k) { xp[k] = Object.assign({}, xp[k], { on: false }); });
+      return Object.assign({}, ctx, { extraPages: xp, nbHs: true });
+    };
+    // Which weekly pages a set of cards makes: the week built once with those cards and nothing else. The answer for the same
+    // cards in the same week is kept, so a notebook that is built again asks nothing twice.
+    var hsnLib0 = generateLibrary, HSN_SEEN = {}, HSN_SEEN_N = 0;
+    var hsnProbe = function (ctx, items) {
+      var G = ctx.weekData || {}; if (Array.isArray(G)) G = G[0] || {};
+      var key = [hsnStr(ctx.weekNum) || ctx.weekNum, ctx.grade, Object.keys(G.dates || {}).join(","), items.map(function (it) { return it.subject + "\u0001" + (it.prompt || it.name || "") + "\u0001" + (it.status || "") + "\u0001" + (it.recentMiss ? 1 : 0); }).join("\u0002")].join("\u0003");
+      if (Object.prototype.hasOwnProperty.call(HSN_SEEN, key)) return HSN_SEEN[key];
+      var names = [];
+      try {
+        var c = hsnCtx({ nbKid: ctx.nbKid, kidName: ctx.kidName, nbKidName: ctx.nbKidName, grade: ctx.grade, nbGrade: ctx.nbGrade, weekNum: ctx.weekNum, weekDates: ctx.weekDates,
+          weekData: { dates: G.dates || {}, tasks: [] }, extraPages: { notes: { on: false } }, units: [], masteryItems: items, nbPageTags: true });
+        var out = hsnLib0(c, HSN_BAND);
+        ptPages((out && out.student) || "").forEach(function (p) { var n = p.name.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">"); if (p.day === "week" && n && names.indexOf(n) < 0) names.push(n); });
+      } catch (e) { names = []; }
+      if (HSN_SEEN_N >= 80) { HSN_SEEN = {}; HSN_SEEN_N = 0; }
+      HSN_SEEN[key] = names; HSN_SEEN_N++;
+      return names;
+    };
+    // → { by: { page name: [class names] }, per: { class key: [page names] } } for the classes that are on and have cards
+    var hsnMap = function (ctx, courses) {
+      var all = Array.isArray(ctx.masteryItems) ? ctx.masteryItems : [], base = null, by = {}, per = {};
+      courses.forEach(function (c) {
+        if (c.state !== "on" || !c.decks.length) return;
+        var items = all.filter(function (it) {
+          if (!it || c.decks.indexOf(it.subject) < 0) return false;
+          return !c.names || (Array.isArray(c.names[it.subject]) && c.names[it.subject].indexOf(it.prompt) >= 0);
+        });
+        if (!items.length) return;
+        if (!base) base = hsnProbe(ctx, []);
+        var names = hsnProbe(ctx, items).filter(function (n) { return base.indexOf(n) < 0; });
+        per[c.key] = names;
+        names.forEach(function (n) { if (!by[n]) by[n] = []; if (by[n].indexOf(c.name) < 0) by[n].push(c.name); });
+      });
+      return { by: by, per: per };
+    };
+    // ── the My classes page ──
+    var hsnDay = function (ctx, name) {   // "Thu" when pages a day gave the page a day · "wait" when it waits its turn · ""
+      var P = ctx && ctx._ptPlan, n = nbTagAttr(name); if (!P) return "";
+      if (P.days && Object.prototype.hasOwnProperty.call(P.days, n)) return cap(String(P.days[n])).slice(0, 3);
+      return (P.waiting || []).indexOf(n) >= 0 ? "wait" : "";
+    };
+    var hsnClassesPage = function (o, S, ctx) {
+      var T = lbT(), L = lbLv(HSN_BAND), on = S.courses.filter(function (c) { return c.state === "on"; }), done = S.courses.filter(function (c) { return c.state === "done"; });
+      var small = 'font-size:' + L.small + 'px;line-height:1.45;color:' + LB_MUTED + ';', tight = on.length > 8, most = tight ? 14 : 8, shown = on.slice(0, most);
+      var box = '<span style="display:inline-block;width:11px;height:11px;border:1.5px solid ' + T.GM + ';border-radius:3px;vertical-align:-1px;margin:0 4px 0 10px;"></span>';
+      var rows = shown.map(function (c) {
+        var now = c.parts.map(function (p) { return p.label; }).filter(Boolean).join(" · ");
+        var pages = (S.per[c.key] || []), here = [], wait = [];
+        pages.forEach(function (n) { var d = hsnDay(ctx, n); if (d === "wait") wait.push(n); else here.push(lbEsc(n) + (d ? " (" + d + ")" : "")); });
+        var cards = c.cards ? c.cards + " card" + (c.cards === 1 ? "" : "s") + " in my drills" + (c.fresh ? ", " + c.fresh + " new" : "") : "";
+        var line = here.length ? "<b style=\"color:" + LB_INK + ";\">Pages this week:</b> " + here.join(", ") + (wait.length ? ". Next time: " + wait.map(lbEsc).join(", ") : "")
+          : wait.length ? "Its page takes a turn another week: " + wait.map(lbEsc).join(", ")
+          : c.cards ? "No page this week. The practice is in my drills." : "Its first cards are not in my drills yet.";
+        return lbCard('<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;"><div style="font-size:' + (L.text + 1.5) + 'px;font-weight:800;color:' + LB_INK + ';line-height:1.25;">' + (HSN_ICON[c.subject] || "🎓") + " " + lbEsc(c.name) + '</div>' +
+            '<div style="flex-shrink:0;' + small + '">' + lbEsc(cards) + '</div></div>' +
+          (now ? '<div style="' + small + '"><b style="color:' + LB_INK + ';">Now:</b> ' + lbEsc(now) + '</div>' : '') +
+          '<div style="' + small + '">' + line + '</div>' +
+          (tight ? '' : '<div style="' + small + 'margin-top:3px;">How it is going:' + box + 'I have it' + box + 'getting there' + box + 'I want help with <span style="display:inline-block;width:190px;border-bottom:1.5px solid ' + T.GL + ';"></span></div>'));
+      });
+      var body = lbCard('<div style="font-size:' + L.text + 'px;line-height:1.45;color:' + LB_INK + ';">' + (on.length
+        ? 'These are the classes picked for you. Each one puts practice cards in your drills and pages in this notebook. They go beside your own book or course.'
+        : 'No classes are picked yet. A grown-up picks them in the app: the Notebook tab, then 🎓 Pick classes. Each class adds practice cards and notebook pages that go beside your own book or course.') + '</div>') + '\n' +
+        rows.join('\n') + (rows.length ? '\n' : '') +
+        (on.length > shown.length ? lbCard('<div style="' + small + '"><b style="color:' + LB_INK + ';">Also on:</b> ' + on.slice(most).map(function (c) { return lbEsc(c.name); }).join(", ") + '</div>') + '\n' : '') +
+        (done.length ? lbCard('<div style="' + small + '"><b style="color:' + LB_INK + ';">Finished:</b> ' + done.map(function (c) { return lbEsc(c.name); }).join(", ") + '</div>') + '\n' : '') +
+        (on.length && on.length <= 6
+          ? lbCard(lbLabel("My plan for my classes this week") + '<div style="flex:1;min-height:0;background:repeating-linear-gradient(transparent,transparent ' + (L.line - 1.5) + 'px,' + T.GL + ' ' + (L.line - 1.5) + 'px,' + T.GL + ' ' + L.line + 'px);"></div>', true) + '\n'
+          : '<div style="flex:1;min-height:0;"></div>\n');
+      return lbPage("My classes — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "My classes", "Week " + o.wn, lbEsc(o.weekDates || ""), body, [lbEsc(o.name) + " · My classes", "Week " + o.wn]);
+    };
+    var hsnWeek0 = lbWeekPage;
+    lbWeekPage = function (o) {
+      var h = hsnWeek0(o); if (!HSN_CUR || !h) return h;
+      return h + "\n\n\n" + nbTag(HSN_CUR.ctx, hsnClassesPage(o, HSN_CUR.S, HSN_CUR.ctx), (o.days && o.days[0]) || "monday", "My classes");
+    };
+    // a class's page says whose it is, on the small line at its top
+    var hsnTag0 = nbTag;
+    nbTag = function (ctx, html, day, name) {
+      var who = HSN_CUR && typeof name === "string" && typeof html === "string" ? HSN_CUR.S.by[name] : null;
+      if (who && who.length) {
+        var add = lbEsc(who.slice(0, 2).join(" + "));
+        html = html.split('<div class="page"').map(function (seg, i) {   // one page at a time: the first small line of its header
+          return i ? seg.replace(/(letter-spacing:0\.2em;text-transform:uppercase;[^"]*">)([^<]*)</, function (m, pre, t) { return t.indexOf(add) >= 0 ? m : pre + t + " · " + add + "<"; }) : seg;
+        }).join('<div class="page"');
+      }
+      return hsnTag0(ctx, html, day, name);
+    };
+    // the grown-up's first page says what this notebook is and names the classes
+    var hsnGuide0 = lbGuidePage;
+    lbGuidePage = function (o) {
+      if (!HSN_CUR) return hsnGuide0(o);
+      var S = HSN_CUR.S, on = S.courses.filter(function (c) { return c.state === "on"; }), none = on.filter(function (c) { return !(S.per[c.key] || []).length; });
+      var line = on.length ? "My classes — the classes picked for " + lbEsc(o.name) + ": " + on.map(function (c) { return lbEsc(c.name); }).join(", ") + ". A class’s pages print when its cards are in " + lbEsc(o.name) + "’s drills (Notebook tab ▸ 🎓 Pick classes)." +
+          (none.length ? " No page yet from: " + none.map(function (c) { return lbEsc(c.name); }).join(", ") + "." : "")
+        : "My classes — no class is picked yet, so this notebook has the week and daily pages only (Notebook tab ▸ 🎓 Pick classes).";
+      var h = hsnGuide0(Object.assign({}, o, { lines: [["🎓", line]].concat(o.lines || []) }));
+      return String(h).split("This notebook is built from the 📚 page library for " + lbEsc(LB_BAND_WORD[o.band] || o.band) + ".").join("This is the 🎓 high school notebook. Its pages come from the classes picked for " + lbEsc(o.name) + " and go beside your own books and courses.");
+    };
+    var hsnGen0 = nbLibGen;
+    nbLibGen = function (t) {
+      if (t !== HSN_TYPE) return hsnGen0(t);
+      var g = hsnGen0(HSN_FROM); if (!g || typeof g.build !== "function") return g;
+      var build0 = g.build;
+      return Object.assign({}, g, { label: NB_TYPES[HSN_TYPE].label, typeOf: HSN_TYPE, type: HSN_TYPE, hs: true, build: function (c) {
+        var S = (c && c._hsn) || { courses: hsnCourses(c), by: {}, per: {} }, was = HSN_CUR;
+        HSN_CUR = { ctx: c, S: S };
+        try { return build0(hsnCtx(c || {})); } finally { HSN_CUR = was; }
+      } });
+    };
+    // generate() is told before anything is planned: the pages that are off, the classes, and whose page is whose
+    var hsnGenerate0 = generate;
+    generate = function (kid, ctx) {
+      if (!ctx || ctx._hsn || !hsnIs(kid, ctx)) return hsnGenerate0(kid, ctx);
+      var c = hsnCtx(ctx), courses = hsnCourses(c), M = hsnMap(Object.assign({}, c, { nbKid: kid }), courses);
+      return hsnGenerate0(kid, Object.assign({}, c, { _hsn: { courses: courses, by: M.by, per: M.per } }));
+    };
+    if (typeof nbWaiting === "function") { var hsnWait0 = nbWaiting;
+      nbWaiting = function (kid, ctx) { return hsnWait0(kid, hsnIs(kid, ctx) ? hsnCtx(ctx || {}) : ctx); }; }
+    // 📄 pages a day: each class's first page never waits; everything else takes turns in the room that is left
+    if (typeof ptPlan === "function" && typeof PT_BAND === "object" && PT_BAND) { var hsnPlan0 = ptPlan;
+      ptPlan = function (ctx, html, perDay, own, band, lib) {
+        var S = ctx && ctx._hsn; if (!S || band !== HSN_BAND) return hsnPlan0(ctx, html, perDay, own, band, lib);
+        var was = PT_BAND[HSN_BAND], had = Object.prototype.hasOwnProperty.call(PT_BAND, HSN_BAND), every = {};
+        Object.keys(S.per).forEach(function (k) { if (S.per[k][0]) every[nbTagAttr(S.per[k][0])] = 1; });
+        PT_BAND[HSN_BAND] = { rest: {}, every: every, alt: [] };
+        try { return hsnPlan0(ctx, html, perDay, own, band, lib); } finally { if (had) PT_BAND[HSN_BAND] = was; else delete PT_BAND[HSN_BAND]; }
+      }; }
+    // 🪜 a ladder Mom switches on for a 9th to 12th grader starts on the top level that ladder has (it had none, and printed nothing)
+    if (typeof LADDER_GRADE_LEVEL === "object" && LADDER_GRADE_LEVEL) Object.keys(LADDER_GRADE_LEVEL).forEach(function (k) {
+      var m = LADDER_GRADE_LEVEL[k]; if (!m || !m["8"]) return;
+      ["9", "10", "11", "12"].forEach(function (g) { if (!m[g]) m[g] = m["8"]; });
+    });
+  }
+  // NB_HIGHSCHOOL_END
 
   window.HoweNotebooks = {
     version: "1-julian",
