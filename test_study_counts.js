@@ -95,7 +95,7 @@ console.log("── Scores shows study sittings, labeled ──");
   const view = cut('if(mastView==="scores"){', "// 🎯 Match game results");
   const vi = src.indexOf('if(mastView==="scores"){'), rest = src.slice(src.indexOf("if(!entries.length){", vi), src.indexOf("el.innerHTML=h;", vi));
   ok("Scores view merges scScoreEntries into its entries", /scScoreEntries\(masteryKid\)/.test(view));
-  ok("study cards get no 🗑 Delete (that deletes drill history)", /if\(!e\.study\) h\+='<button onclick="event\.stopPropagation\(\);mastDeleteScore/.test(rest));
+  ok("study cards get no 🗑 Delete (that deletes drill history)", /if\(!e\.study&&mastCardEditOk\(\)\) h\+='<button onclick="event\.stopPropagation\(\);mastDeleteScore/.test(rest));
   ok("study cards get no ⏱ interrupted tap (drill-only toggle)", /if\(_ts\.length&&e\.study\)/.test(rest) && /else if\(_ts\.length\) h\+='<span onclick="event\.stopPropagation\(\);mastToggleBad/.test(rest));
   ok("the tag shows only when the kid has both kinds", /_scAny&&typeof scScoreTag/.test(rest));
 }

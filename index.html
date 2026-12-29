@@ -101684,8 +101684,12 @@ function mastShuffleDeck(list){
 
 function mastSetKid(k,noRender){ _mastResumed=""; gameKidSwitch(k); masteryKid=k; mastLogMode=false; mastLogScores={}; mastLogDeck=null; mastSessionKey=""; mastSlideIdx=0; mastScoreItemId=null; mastAdminLocal=null; const cats=Object.keys(MAST_BANK_MAP[k]||{}); mastAddCat=cats[0]||""; if(noRender) return; const c=document.getElementById("content"); if(c) renderMastery(c); }
 function mastSetView(v){ mastView=v; mastScoreItemId=null; mastManualScore=false; _mastRe(); }
-function mastOpenManualScore(){ mastManualScore=true; mastManualDate=new Date().toISOString().slice(0,10); mastManualC=0; mastManualM=0; mastManualT=0; mastManualS=0; _mastRe(); }
+// SCORESDOOR_START — a score is added by hand or deleted only on Mom's Day, the same door as the study cards (CARDSDOOR, 2026-12-29).
+// Mastery ▸ Scores had ➕ Add Past Score and 🗑️ Delete on the regular page with no PIN at all, so a kid's tablet could do both. Now they
+// are drawn, and work, only in Mastery inside Mom's Day. Reading scores, and logging a drill (behind its own PIN), are unchanged everywhere.
+function mastOpenManualScore(){ if(!mastCardEditOk()) return; mastManualScore=true; mastManualDate=new Date().toISOString().slice(0,10); mastManualC=0; mastManualM=0; mastManualT=0; mastManualS=0; _mastRe(); }
 function mastCloseManualScore(){ mastManualScore=false; _mastRe(); }
+// SCORESDOOR_END
 function mastManualAdj(field,d){
   if(field==="c") mastManualC=Math.max(0,mastManualC+d);
   if(field==="m") mastManualM=Math.max(0,mastManualM+d);
@@ -101694,6 +101698,7 @@ function mastManualAdj(field,d){
   _mastRe();
 }
 function mastSaveManualScore(){
+  if(!mastCardEditOk()) return;   // SCORESDOOR
   const dt=mastManualDate;
   if(!dt){alert("Pick a date");return;}
   const scored=mastManualC+mastManualM+mastManualT;
@@ -101729,6 +101734,7 @@ function mastSaveManualScore(){
   _mastRe();
 }
 function mastDeleteScore(dateKey){
+  if(!mastCardEditOk()) return;   // SCORESDOOR
   if(!confirm("Delete this score entry?")) return;
   if(masteryData.history&&masteryData.history[masteryKid]){
     delete masteryData.history[masteryKid][dateKey];
@@ -114923,7 +114929,7 @@ function _renderMasteryInner(el){
     const _scAny=entries.some(x=>x&&x.study);   // label 📚 Study vs 🎯 Drill only when there are both kinds
 
     // Add past score button + form
-    if(mastManualScore){
+    if(mastManualScore&&mastCardEditOk()){   // SCORESDOOR
       h+='<div class="mast-edit-card">';
       h+='<div class="mast-edit-hdr"><span class="mast-edit-title">\u{1F4DD} Add Past Score</span>';
       h+='<button class="mast-add-close" onclick="mastCloseManualScore()">\u{2715}</button></div>';
@@ -114958,7 +114964,7 @@ function _renderMasteryInner(el){
 
       h+='<button class="mast-edit-save" onclick="mastSaveManualScore()">Save Score</button>';
       h+='</div></div>';
-    } else {
+    } else if(mastCardEditOk()){   // SCORESDOOR
       h+='<div style="margin-bottom:14px"><button class="mast-log-btn" onclick="mastOpenManualScore()" style="width:100%;text-align:center;padding:10px">\u{2795} Add Past Score</button></div>';
     }
 
@@ -115159,7 +115165,7 @@ function _renderMasteryInner(el){
         h+='<div style="text-align:right"><div style="font-size:10px;color:var(--muted)">'+e.scored+' scored'+(e.shown?' + '+e.shown+' shown':'')+'</div>';
         h+='<div style="font-size:10px;color:var(--muted)">of '+e.total+(e.study?' cards':' due')+'</div>';
         const dateKey=e.date.replace(/-/g,"");
-        if(!e.study) h+='<button onclick="event.stopPropagation();mastDeleteScore(\''+dateKey+'\')" style="margin-top:4px;font-size:9px;color:#991b1b;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u{1F5D1}\u{FE0F} Delete</button>';
+        if(!e.study&&mastCardEditOk()) h+='<button onclick="event.stopPropagation();mastDeleteScore(\''+dateKey+'\')" style="margin-top:4px;font-size:9px;color:#991b1b;background:none;border:none;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">\u{1F5D1}\u{FE0F} Delete</button>';
         h+='</div></div>';
 
         h+='<div class="mast-score-breakdown">';
