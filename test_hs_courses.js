@@ -109,8 +109,8 @@ const plain = (id) => String(id).replace(/_path$/, "").replace(/_/g, " ");
     ok(J(Object.keys(h.st().pick).sort()) === J(want) && want.length >= 3 && G.writes.length === 0 && !/Tick the usual 9th grade mix/.test(G.content.innerHTML), "one tap ticks the usual classes and writes nothing", Object.keys(h.st().pick));
     h.hscTick("vocabulary");
     ok(!h.st().pick.vocabulary, "and she can change any of it");
-    h.hscTick("geometry"); h.hscSave(); await tick(); await tick();
-    ok(h.hscOf("nine").some((c) => c.key === "geometry" && c.state === "on") && h.hscOf("nine").some((c) => c.key === "algebra1") && !h.hscOf("nine").some((c) => c.key === "algebra_ready"), "a class is never blocked by the one it usually follows");
+    h.hscTick("geometry_start"); h.hscSave(); await tick(); await tick();
+    ok(h.hscOf("nine").some((c) => c.key === "geometry_start" && c.state === "on") && h.hscOf("nine").some((c) => c.key === "algebra1") && !h.hscOf("nine").some((c) => c.key === "algebra_ready"), "a class is never blocked by the one it usually follows");
     h.hscOpen("ten"); ok(/Tick the usual 10th grade mix/.test(G.content.innerHTML), "another grade gets its own mix"); }
 
   console.log("\n7. Finished, and a tick taken away");

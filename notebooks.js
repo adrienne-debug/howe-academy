@@ -8334,7 +8334,7 @@
         for (i = 0; i < 3; i++) { p = pool[i]; k = q[i]; r = k === 0 ? [p[0], p[1]] : k === 1 ? [-p[1], p[0]] : [p[1], p[0]]; if (r[1] < 0) r = [-r[0], -r[1]];
           x = R(i, -3, 1); y = R(i + 3, -3, 3); a = R(i + 5, -3, 1); b = R(i + 7, -3, 3);
           t = gmnPair(x, y) + ", " + gmnPair(x + p[1], y + p[0]) + " and " + gmnPair(a, b) + ", " + gmnPair(a + r[1], b + r[0]);
-          three(gmnSay("Line 1 goes through " + gmnPair(x, y) + " and " + gmnPair(x + p[1], y + p[0]) + ". Line 2 goes through " + gmnPair(a, b) + " and " + gmnPair(a + r[1], b + r[0]) + ".") + '<div>slopes ' + gmnBlank(46) + ' and ' + gmnBlank(46) + '</div>' + gmnWork(1, 150));
+          three(gmnSay("Line 1 goes through " + gmnPair(x, y) + " and " + gmnPair(x + p[1], y + p[0]) + ". Line 2 goes through " + gmnPair(a, b) + " and " + gmnPair(a + r[1], b + r[0]) + ".") + '<div>slopes ' + gmnBlank(46) + ' and ' + gmnBlank(46) + '</div>' + gmnAsk("The lines are", 110));
           ans.push(t + ": slopes " + gmnQ(p[0], p[1]) + " and " + gmnQ(r[0], r[1]) + ", " + ["parallel", "perpendicular", "neither"][k]); } }
     } else if (stage === 5) {
       if (v === "a") { label = "which rule proves " + GMN_T + "ABC and " + GMN_T + "DEF congruent: SSS, SAS, ASA or AAS? If none does, write not enough.";
@@ -8419,7 +8419,8 @@
           else { t = "30-60-90, hypotenuse " + 2 * n; two(gmnSay("A 30-60-90 triangle has a hypotenuse of " + 2 * n + ".") + gmnAsk("short leg =", 80) + gmnAsk("long leg =", 80)); ans.push(t + ": short leg " + n + ", long leg " + n + "\u221a3"); } } }
       else { label = "write each ratio as a fraction in lowest terms.";
         pool = gmnShuf(seed, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [9, 12, 15], [7, 24, 25], [20, 21, 29]]);
-        for (i = 0; i < 2; i++) { p = pool[i]; a = R(i, 0, 1) ? p[0] : p[1]; b = a === p[0] ? p[1] : p[0]; c = p[2]; g = i ? "B" : "A"; q = i ? [b, a] : [a, b];   // [opposite, adjacent] of the angle asked
+        for (i = 0; i < 2; i++) { p = pool[i]; a = Math.min(p[0], p[1]); b = Math.max(p[0], p[1]); c = p[2];   // the level side is the longer leg, as it is drawn
+          g = i ? "B" : "A"; q = i ? [b, a] : [a, b];   // [opposite, adjacent] of the angle asked
           two(gmnRt(a, b, c) + '<div>' + ["sin", "cos", "tan"].map(function (z) { return gmnBig(z + " " + g + " =") + ' ' + gmnBlank(36); }).join(" ") + '</div>');
           ans.push("BC = " + a + ", AC = " + b + ", AB = " + c + ": sin " + g + " = " + gmnQ(q[0], c) + ", cos " + g + " = " + gmnQ(q[1], c) + ", tan " + g + " = " + gmnQ(q[0], q[1])); } }
     } else if (stage === 10) {
