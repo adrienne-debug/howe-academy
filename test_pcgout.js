@@ -80,6 +80,8 @@ console.log("\n3. Take out");
   w.P.open("kida"); w.P.toggle(GEO, 27); if (w.P.sheet().open !== GEO + "|27") w.P.toggle(GEO, 27);
   const h0 = text(w.P.html()); ok(T(w, "kida").state === "added" && /Take out for Kida/.test(h0) && !/Put back for Kida/.test(h0) && /What Kida already did is kept/.test(h0), "an added topic has one button, Take out, and says what is kept");
   ok(mine.length === 2 && mineB.length >= 24, "the child holds the topic: 2 cards being practiced, the rest waiting", [mine.length, mineB.length]);
+  ok(h0.indexOf("Take out for Kida") < h0.indexOf("Where and about when did Judaism begin?") || h0.indexOf("Take out for Kida") < h0.indexOf("The 11 cards"), "the button sits above the cards: they were read already");
+  { const row = text(w.rows(u, ["kida"])), card = text(w.nbCard("kida")); ok(/A parent’s choice/.test(row) && !/wait/.test(row.slice(row.indexOf("A parent’s choice"), row.indexOf("A parent’s choice") + 40)) && /You can take a topic out again/.test(card), "the way back to it stays: the button on the child's row in Units and the Notebook tab card", [row.slice(0, 300), card]); }
   w.G.mom = false; ok(await w.P.takeOut(GEO, "kida", 27) === false && !w.G.writes.length, "not Mom: nothing happens"); w.G.mom = true;
   ok(await w.P.takeOut(GEO, "kida", 27) === true && !rel(w, "kida").length && !relB(w, "kida").length, "the cards are out of the child's practice and bank");
   ok(J(w.G.masteryData.kida) === others && J(w.G.masteryData.kida_custom_items) === otherB, "every other card of the child is untouched, in the same order");
@@ -97,6 +99,7 @@ console.log("\n4. Put back");
   await w.P.takeOut(GEO, "kida", 27); w.G.masteryData.kida.push({ id: "later", subject: "Geography", prompt: "added while it was out", status: "introduction" }); w.G.tree.mastery.kida.push({ id: "later", subject: "Geography", prompt: "added while it was out", status: "introduction" });
   w.G.day = 60; w.G.writes.length = 0; const sig = T(w, "kida").sig;
   ok(await w.P.putBack(GEO, "kida", 27, "old words") === false && !rel(w, "kida").length && !w.G.writes.length, "words that are not the ones on the screen: shown again, nothing goes in");
+  ok(/1 taken out/.test(text(w.nbCard("kida"))), "the Notebook tab card counts it");
   ok(await w.P.putBack(GEO, "kida", 27, sig) === true, "one tap puts it back");
   const want = mine.map(i => Object.assign({}, i, typeof i.next_due === "number" ? { next_due: i.next_due + 10 } : {}));
   ok(J(sorted(rel(w, "kida"))) === J(sorted(want)) && J(sorted(relB(w, "kida"))) === J(mineB), "every card is back as it was; a due day moves on by the 10 school days it was out", rel(w, "kida"));
