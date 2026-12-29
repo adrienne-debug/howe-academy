@@ -85692,8 +85692,9 @@ nbSetupRowHtml=function(kid){ return hscSetupRow0(kid)+hscRowHtml(kid); };
 //    updates that step writes to mastery/<kid>…, and NOTHING under unitStudies: no class is ticked, no unit is started, the
 //    teen's place in a unit is not moved. A class is never held back: the tick and Save work the same before, during and
 //    after a check, whatever it found.
-//  • PARENT'S CHOICE: a stage the see-it-first gate holds (PCGATE: its label says "a parent's choice") is never added here.
-//    The result says so and points to 👀. (_ustApply hands out no such card either; this block also asks pcgIs itself.)
+//  • PARENT'S CHOICE: a stage the see-it-first gate holds (its label says "a parent's choice", or its pick is "parent
+//    choice": the gate's own rule) is never added here, and never asked from. The result says so and points to 👀.
+//    (_ustApply hands out no such card either; this block reads the stage's label itself as well.)
 //  • WHAT IS SAVED: one small record per teen and class, notebookSettings/<kid>/setup/catchup/<class key> = { ts, r:{ <thing>:
 //    1 | 0 }, add:{ <thing>: <when its cards were added> } } — a targeted set when a check ends, one targeted set of
 //    add/<thing> per thing added. Through db only when db && !_dryRun().
@@ -85723,7 +85724,7 @@ function hcuClass(key){ return hscAll().find(function(c){ return c.key===key; })
 function hcuSrc(t){ const fam=((typeof unitStudies!=="undefined"&&unitStudies)||{})[t.id]||null; return (fam&&_ustCards(fam,t.stage).length)?fam:t.u; }
 function hcuUnitName(t){ const u=hcuSrc(t); return String((u&&u.title)||"").replace(/ Path$/,""); }
 function hcuStageName(t){ try{ const sd=_ustStageDef(hcuSrc(t),t.stage); return String((sd&&sd.label)||("Stage "+t.stage)); }catch(e){ return "Stage "+t.stage; } }
-function hcuChoice(t){ try{ return typeof pcgIs==="function"&&pcgIs(hcuSrc(t),t.stage); }catch(e){ return false; } }
+function hcuChoice(t){ try{ const sd=_ustStageDef(hcuSrc(t),t.stage); return !!sd&&(/a parent(\u2019|')s choice/i.test(String(sd.label||""))||sd.pick==="parent choice"); }catch(e){ return false; } }
 // One thing of a check → { key, say, ask, items:[[question, answer] | word], need, to:[{id, stage, u}] }, or null when it
 // cannot be asked in this tree (a step that is not there, a stage with too few cards, a parent's-choice stage).
 function hcuThing(c,n){
@@ -85797,16 +85798,15 @@ function hcuOffer(kid,t){
 // and the teen's enrolment are not touched. test_hs_catchup.js replays both on the same cards and compares them line by line.
 function hcuWriteCards(kid,w){
   if(typeof db==="undefined"||!db||_dryRun()) return;
-  const K=function(o){ return (typeof haKeys==="function")?haKeys(o):o; }, K1=function(k){ return (typeof haKey==="function")?haKey(k):k; };
   if(Object.keys(w.iu).length) db.ref("mastery/"+kid).update(w.iu);
   if(Object.keys(w.bu).length) db.ref("mastery/"+kid+"_custom_items").update(w.bu);
-  db.ref("mastery/"+kid+"_settings/cat_modes").update(K(w.modes));
-  db.ref("mastery/"+kid+"_settings/cat_intro_max").update(K(w.intro));
-  if(Object.keys(w.defs).length) db.ref("mastery/"+kid+"_settings/definitions").update(K(w.defs));
-  if(w.gate) db.ref("mastery/"+kid+"_settings/cat_gate/"+K1(w.gate.key)).set(w.gate.v);
-  (w.gates||[]).forEach(function(g){ db.ref("mastery/"+kid+"_settings/cat_gate/"+K1(g.key)).set(g.v); });
-  if(w.hold&&Object.keys(w.hold).length) db.ref("mastery/"+kid+"_settings/cat_hold").update(K(w.hold));
-  if(w.howto&&Object.keys(w.howto.main).length){ db.ref("mastery/"+kid+"_settings/cat_instructions").update(K(w.howto.main)); db.ref("mastery/"+kid+"_settings/cat_instructions_kid").update(K(w.howto.kid)); }
+  db.ref("mastery/"+kid+"_settings/cat_modes").update((typeof haKeys==="function"?haKeys(w.modes):w.modes));
+  db.ref("mastery/"+kid+"_settings/cat_intro_max").update((typeof haKeys==="function"?haKeys(w.intro):w.intro));
+  if(Object.keys(w.defs).length) db.ref("mastery/"+kid+"_settings/definitions").update((typeof haKeys==="function"?haKeys(w.defs):w.defs));
+  if(w.gate) db.ref("mastery/"+kid+"_settings/cat_gate/"+(typeof haKey==="function"?haKey(w.gate.key):w.gate.key)).set(w.gate.v);
+  (w.gates||[]).forEach(function(g){ db.ref("mastery/"+kid+"_settings/cat_gate/"+(typeof haKey==="function"?haKey(g.key):g.key)).set(g.v); });
+  if(w.hold&&Object.keys(w.hold).length) db.ref("mastery/"+kid+"_settings/cat_hold").update((typeof haKeys==="function"?haKeys(w.hold):w.hold));
+  if(w.howto&&Object.keys(w.howto.main).length){ db.ref("mastery/"+kid+"_settings/cat_instructions").update((typeof haKeys==="function"?haKeys(w.howto.main):w.howto.main)); db.ref("mastery/"+kid+"_settings/cat_instructions_kid").update((typeof haKeys==="function"?haKeys(w.howto.kid):w.howto.kid)); }
 }
 // Add one stage's cards for the teen; → how many cards the teen did not have before.
 function hcuGive(kid,t){

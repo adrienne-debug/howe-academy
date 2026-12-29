@@ -181,15 +181,16 @@ function give(w, kid, key, right) {
     ok(w2.ev('(function(){ const p=hcuClass("algebra_ready").parts[0]; return hscPartState("ten",p); })()') === "cards", "a teen who has cards of their own in that deck is left alone, as the picker always did"); }
 
   console.log("\n7. a parent's-choice stage is never added by a check");
-  { const mid = `function pcgIs(u,n){ const sd=u?_ustStageDef(u,Number(n)):null; return !!sd&&/a parent(\\u2019|')s choice/i.test(String(sd.label||"")); }\n`;
-    const w0 = boot(), id = w0.ev('hcuClass("money_teens").parts[0].id');
+  { const w0 = boot(), id = w0.ev('hcuClass("money_teens").parts[0].id');
     // pretend Money's Borrowing stage were a parent's-choice topic
     const pre = `{ const mk0=STARTER_UNITS[${J(id)}]; STARTER_UNITS[${J(id)}]=function(){ const u=mk0(); u.stages=u.stages.map(function(s){ return s.n===15?Object.assign({},s,{label:s.label+", a parent\\u2019s choice"}):s; }); return u; }; }\n`;
-    const w = boot({ pre: pre, mid: mid }), ev = w.ev;
+    const w = boot({ pre: pre }), ev = w.ev;
     const th = ev('hcuThings(hcuClass("money_teens"))');
     ok(th.length === 4 && !th.some((t) => t.key === "s0_15"), "a thing taken from a parent's-choice stage is not asked at all", th.map((t) => t.key));
     const t15 = `{id:${J(id)},stage:15,u:STARTER_UNITS[${J(id)}]()}`;
-    ok(J(ev(`hcuOffer("nine",${t15})`)) === J({ n: 0, why: "choice" }) && ev(`hcuGive("nine",${t15})`) === 0 && w.G.writes.length === 0 && !w.G.masteryData.nine, "and its cards are never handed out from here, whatever a check found"); 
+    ok(J(ev(`hcuOffer("nine",${t15})`)) === J({ n: 0, why: "choice" }) && ev(`hcuGive("nine",${t15})`) === 0 && w.G.writes.length === 0 && !w.G.masteryData.nine, "and its cards are never handed out from here, whatever a check found");
+    const wp = boot({ pre: pre.replace('Object.assign({},s,{label:s.label+", a parent\\u2019s choice"})', 'Object.assign({},s,{pick:"parent choice"})') });
+    ok(wp.ev(`hcuOffer("nine",${t15}).why`) === "choice" && !/PCGATE|PCG_|\bpcg[A-Z]/.test(blk), "a stage marked by its pick is held the same way; the gate's own block is not named here (it reads the label, as the gate does)");
     ok(/parent\\u2019s-choice topic, so it is never added from here\. Read its cards first under \\u\{1F440\} A parent\\u2019s choice\./.test(code), "the result points Mom to the read-first page instead"); }
 
   console.log("\n8. Mom only");
