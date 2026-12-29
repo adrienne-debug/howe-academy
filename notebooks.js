@@ -3792,6 +3792,7 @@
       key: b + " × $" + a + " = $" + mny78Num(a * b) + " for the whole contract. " + d + " × $" + a + " + $" + c + " = $" + mny78Num(a * d + c) + " paid. Things to check: how long it lasts, the fees, how to cancel, and whether it renews by itself." };
   };
   // NB_MONEY78_END
+
   // NB_PERSONALFIN_START — 💵 the weekly "Personal finance" page of the high school class (Adrienne 2026-12-29, asked whether
   // the other 17 high school classes should be built the same way as Algebra 1: "Yes, build all 17"; her rules for every
   // class, 2026-12-28 and 2026-12-29: the drills hold only what is memorized, a how-to or thinking question is not a card
@@ -3894,7 +3895,8 @@
   function pfnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:20px;border-bottom:2.5px solid ' + PFN_INK + ';vertical-align:bottom;"></span>'; }
   function pfnCell(inner, w) { return '      <div class="pfn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:14px;font-weight:700;color:' + PFN_INK + ';">' + inner + '</div>'; }
   function pfnStory(s) { return '<div style="font-weight:600;line-height:1.35;text-align:left;">' + s + '</div>'; }
-  function pfnWork(n, w) { var s = "", i; for (i = 0; i < n; i++) s += '<div>' + pfnBlank(w || 200) + '</div>'; return s; }
+  // room for the work: it stretches, so a box that grows to fill the page gives its room to the working out (no gaps)
+  function pfnWork(n) { return '<div class="pfn-work" style="flex:1 1 auto;align-self:stretch;min-height:' + (n * 22) + 'px;border:1.5px dashed #cbd5e1;border-radius:8px;"></div>'; }
   function pfnAsk(labels, w) { return labels.map(function (l) { return '<div>' + l + ' ' + pfnBlank(w || 90) + '</div>'; }).join(""); }
   function pfnTable(rows) {
     var cell = function (v, head, i) { return '<td style="border:2px solid ' + PFN_INK + ';padding:3px 8px;min-width:' + (i ? 56 : 30) + 'px;height:24px;text-align:' + (i ? "center" : "left") + ';font-weight:' + (head ? 800 : 700) + ';' + (head ? 'background:#e2e8f0;' : 'background:#fff;') + '">' + v + '</td>'; };
@@ -3960,40 +3962,40 @@
     if (stage === 1) {
       if (v === "a") { label = "find each amount. Show the multiplying.";
         pool = pfnShuf(seed, [["backpack", 0], ["dinner", 1], ["jacket", 2], ["pair of headphones", 0], ["lunch", 1], ["pair of boots", 2]]).slice(0, 4);
-        pool.forEach(function (q, j) { x = R(j, 12, 160); if (q[1] === 0) { p = R(j + 5, 5, 8); t = x * p; two(pfnStory("A " + q[0] + " costs " + D(x) + ". Sales tax is " + p + "%.") + pfnWork(1, 220) + pfnAsk(["tax", "total"])); ans.push(D(x) + " with " + p + "% sales tax: tax " + pfnD(t) + ", total " + pfnD(x * 100 + t)); }
-          else if (q[1] === 1) { p = [15, 18, 20][R(j + 5, 0, 2)]; t = x * p; two(pfnStory("A " + q[0] + " out costs " + D(x) + ". You leave a " + p + "% tip.") + pfnWork(1, 220) + pfnAsk(["tip", "total"])); ans.push(D(x) + " with a " + p + "% tip: tip " + pfnD(t) + ", total " + pfnD(x * 100 + t)); }
-          else { p = [10, 15, 20, 25, 30, 40][R(j + 5, 0, 5)]; t = x * p; two(pfnStory("A " + D(x) + " " + q[0] + " is " + p + "% off.") + pfnWork(1, 220) + pfnAsk(["you save", "you pay"])); ans.push(D(x) + " at " + p + "% off: you save " + pfnD(t) + ", you pay " + pfnD(x * 100 - t)); } }); }
+        pool.forEach(function (q, j) { x = R(j, 12, 160); if (q[1] === 0) { p = R(j + 5, 5, 8); t = x * p; two(pfnStory("A " + q[0] + " costs " + D(x) + ". Sales tax is " + p + "%.") + pfnWork(1) + pfnAsk(["tax", "total"])); ans.push(D(x) + " with " + p + "% sales tax: tax " + pfnD(t) + ", total " + pfnD(x * 100 + t)); }
+          else if (q[1] === 1) { p = [15, 18, 20][R(j + 5, 0, 2)]; t = x * p; two(pfnStory("A " + q[0] + " out costs " + D(x) + ". You leave a " + p + "% tip.") + pfnWork(1) + pfnAsk(["tip", "total"])); ans.push(D(x) + " with a " + p + "% tip: tip " + pfnD(t) + ", total " + pfnD(x * 100 + t)); }
+          else { p = [10, 15, 20, 25, 30, 40][R(j + 5, 0, 5)]; t = x * p; two(pfnStory("A " + D(x) + " " + q[0] + " is " + p + "% off.") + pfnWork(1) + pfnAsk(["you save", "you pay"])); ans.push(D(x) + " at " + p + "% off: you save " + pfnD(t) + ", you pay " + pfnD(x * 100 - t)); } }); }
       else { label = "work out what is left each week, and how long the goal takes.";
         pool = pfnShuf(seed, [["a bike", "lunches", "your phone"], ["a laptop", "gas", "snacks"], ["a guitar", "bus fare", "music"], ["a trip", "lunches", "games"]]).slice(0, 2);
-        pool.forEach(function (q, j) { a = 5 * R(j, 12, 28); b = 5 * R(j + 3, 2, 5); c = 5 * R(j + 5, 1, 4); d = a - b - c; g = 10 * R(j + 7, 12, 60); n = Math.ceil(g / d);
-          two(pfnStory("You earn " + D(a) + " a week. Each week you spend " + D(b) + " on " + q[1] + " and " + D(c) + " on " + q[2] + ". You are saving for " + q[0] + " that costs " + D(g) + ".") + pfnWork(2, 230) + pfnAsk(["left each week", "weeks to reach the goal"]));
+        pool.forEach(function (q, j) { a = 5 * R(j, 12, 28); b = 5 * R(j + 3, 2, 5); c = 5 * R(j + 5, 1, 4); d = a - b - c; g = 10 * R(j + 7, 30, 90); n = Math.ceil(g / d);
+          two(pfnStory("You earn " + D(a) + " a week. Each week you spend " + D(b) + " on " + q[1] + " and " + D(c) + " on " + q[2] + ". You are saving for " + q[0] + " that costs " + D(g) + ".") + pfnWork(2) + pfnAsk(["left each week", "weeks to reach the goal"]));
           ans.push("earn " + D(a) + ", spend " + D(b) + " and " + D(c) + " a week: " + D(d) + " left, " + n + " weeks to save " + D(g)); }); }
     } else if (stage === 2) {
       if (v === "a") { label = "find the gross pay for each week. Hours over 40 are paid time and a half.";
         for (i = 0; i < 2; i++) { h = i ? R(i, 42, 50) : R(i, 14, 38); r = R(i + 3, 11, 24) * 100 + (R(i + 5, 0, 1) ? 50 : 0);
-          if (i) { a = 40 * r; b = (h - 40) * r * 3 / 2; two(pfnStory("You work " + h + " hours this week at " + pfnD(r) + " an hour.") + pfnAsk(["40 regular hours", (h - 40) + " overtime hours", "gross pay"]) + pfnWork(1, 220)); ans.push(h + " hours at " + pfnD(r) + " an hour: 40 regular hours " + pfnD(a) + ", " + (h - 40) + " overtime hours " + pfnD(b) + ", gross pay " + pfnD(a + b)); }
-          else { two(pfnStory("You work " + h + " hours this week at " + pfnD(r) + " an hour.") + pfnWork(2, 220) + pfnAsk(["gross pay"])); ans.push(h + " hours at " + pfnD(r) + " an hour: gross pay " + pfnD(h * r)); } } }
+          if (i) { a = 40 * r; b = (h - 40) * r * 3 / 2; two(pfnStory("You work " + h + " hours this week at " + pfnD(r) + " an hour.") + pfnWork(1) + pfnAsk(["40 regular hours", (h - 40) + " overtime hours", "gross pay"])); ans.push(h + " hours at " + pfnD(r) + " an hour: 40 regular hours " + pfnD(a) + ", " + (h - 40) + " overtime hours " + pfnD(b) + ", gross pay " + pfnD(a + b)); }
+          else { two(pfnStory("You work " + h + " hours this week at " + pfnD(r) + " an hour.") + pfnWork(2) + pfnAsk(["gross pay"])); ans.push(h + " hours at " + pfnD(r) + " an hour: gross pay " + pfnD(h * r)); } } }
       else if (v === "b") { label = "read each pay stub. Find everything taken out, then the net pay.";
         for (i = 0; i < 2; i++) { g = 200 * R(i, 2, 8); p = R(i + 3, 8, 15); h = 5 * R(i + 5, 4, 16); a = g * p; b = g * 765 / 100; t = a + b + h * 100;
-          two(pfnTable([["Pay stub", ""], ["Gross pay", D(g)], ["Federal income tax, " + p + "%", ""], ["Social Security and Medicare, 7.65%", ""], ["Health insurance", D(h)]]) + pfnAsk(["taken out in all", "net pay"]));
+          two(pfnTable([["Pay stub", ""], ["Gross pay", D(g)], ["Federal income tax, " + p + "%", ""], ["Social Security and Medicare, 7.65%", ""], ["Health insurance", D(h)]]) + pfnWork(1) + pfnAsk(["taken out in all", "net pay"]));
           ans.push("gross " + D(g) + ", " + p + "% income tax, 7.65% Social Security and Medicare, " + D(h) + " health insurance: income tax " + pfnD(a) + ", Social Security and Medicare " + pfnD(b) + ", taken out " + pfnD(t) + ", net pay " + pfnD(g * 100 - t)); } }
       else { label = "a made-up tax to practice brackets: 10% on the first $10,000 of taxable income, 20% on every dollar above that. Find each tax.";
         for (i = 0; i < 3; i++) { t = 1000 * R(i, 12, 60); a = (t - 10000) / 5;
-          three(pfnStory("Taxable income: " + D(t)) + pfnAsk(["10% of $10,000", "20% of the rest", "tax"], 80));
+          three(pfnStory("Taxable income: " + D(t)) + pfnWork(1) + pfnAsk(["10% of $10,000", "20% of the rest", "tax"], 80));
           ans.push("taxable income " + D(t) + ": 10% of $10,000 is $1,000, 20% of " + D(t - 10000) + " is " + D(a) + ", tax " + D(1000 + a)); } }
     } else if (stage === 3) {
       if (v === "a") { label = "split each take-home pay by the 50-30-20 guideline.";
         for (i = 0; i < 2; i++) { m = 100 * R(i, 18, 52);
-          two(pfnStory("Take-home pay: " + D(m) + " a month") + pfnAsk(["needs, 50%", "wants, 30%", "saving and debt, 20%"]) + pfnWork(1, 220));
+          two(pfnStory("Take-home pay: " + D(m) + " a month") + pfnWork(1) + pfnAsk(["needs, 50%", "wants, 30%", "saving and debt, 20%"]));
           ans.push(D(m) + " a month: needs " + D(m / 2) + ", wants " + D(m * 3 / 10) + ", saving and debt " + D(m / 5)); } }
       else if (v === "b") { label = "add up what each person owns and owes. Then find the net worth.";
         for (i = 0; i < 2; i++) { a = 50 * R(i, 4, 90); b = 500 * R(i + 3, 4, 22); c = 50 * R(i + 5, 4, 24); d = i ? 500 * R(i + 7, 8, 40) : 500 * R(i + 7, 2, 12); e = 50 * R(i + 9, 2, 40);
-          two(pfnStory((i ? "Jo" : "Sam") + " owns: savings of " + D(a) + ", a car worth " + D(b) + ", a laptop worth " + D(c) + ". " + (i ? "Jo" : "Sam") + " owes: a " + (i ? "student" : "car") + " loan of " + D(d) + ", a credit card balance of " + D(e) + ".") + pfnAsk(["assets", "liabilities", "net worth"]));
+          two(pfnStory((i ? "Jo" : "Sam") + " owns: savings of " + D(a) + ", a car worth " + D(b) + ", a laptop worth " + D(c) + ". " + (i ? "Jo" : "Sam") + " owes: a " + (i ? "student" : "car") + " loan of " + D(d) + ", a credit card balance of " + D(e) + ".") + pfnWork(1) + pfnAsk(["assets", "liabilities", "net worth"]));
           ans.push("assets " + D(a + b + c) + ", liabilities " + D(d + e) + ": net worth " + D(a + b + c - d - e)); } }
       else { label = "find each unit price in cents per ounce. Circle the better buy.";
         pool = pfnShuf(seed, [["cereal", 12, 20], ["peanut butter", 16, 28], ["shampoo", 10, 25], ["rice", 16, 32], ["yogurt", 6, 32], ["trail mix", 8, 24]]).slice(0, 3);
         pool.forEach(function (q, j) { a = R(j, 12, 45); b = a + (R(j + 3, 0, 1) ? 1 : -1) * R(j + 5, 1, 6);
-          three(pfnStory(q[0].charAt(0).toUpperCase() + q[0].slice(1) + ": " + q[1] + " ounces for " + pfnD(q[1] * a) + " or " + q[2] + " ounces for " + pfnD(q[2] * b)) + pfnAsk([q[1] + " oz: cents per ounce", q[2] + " oz: cents per ounce"], 50));
+          three(pfnStory(q[0].charAt(0).toUpperCase() + q[0].slice(1) + ": " + q[1] + " ounces for " + pfnD(q[1] * a) + " or " + q[2] + " ounces for " + pfnD(q[2] * b)) + pfnWork(1) + pfnAsk([q[1] + " oz: cents per ounce", q[2] + " oz: cents per ounce"], 50));
           ans.push(q[1] + " ounces for " + pfnD(q[1] * a) + " or " + q[2] + " ounces for " + pfnD(q[2] * b) + ": " + a + " cents and " + b + " cents an ounce, the " + (a < b ? q[1] : q[2]) + " ounce one is the better buy"); }); }
     } else if (stage === 4) {
       if (v === "a") { label = "keep each account’s record. Write the balance after every line.";
@@ -4001,105 +4003,105 @@
           pool = pfnShuf(seed + i, [["Debit card: groceries", -(R(i + 3, 18, 64) * 100 + R(i + 5, 1, 99))], ["Paycheck, direct deposit", R(i + 7, 12, 40) * 1000 + R(i + 9, 0, 99)], ["Check: phone bill", -(R(i + 11, 35, 80) * 100)], ["Debit card: gas", -(R(i + 13, 22, 48) * 100 + R(i + 15, 1, 99))], ["Monthly fee", -(R(i + 17, 4, 12) * 100)], ["ATM: cash out", -(2000 * R(i + 19, 1, 4))]]).slice(0, 4);
           rows = [["", "in or out", "balance"], ["Starting balance", "", pfnD(a)]]; t = a; x = [];
           pool.forEach(function (q) { t += q[1]; x.push(pfnD(t)); rows.push([q[0], (q[1] < 0 ? PFN_M + " " : "+ ") + pfnD(Math.abs(q[1])), ""]); });
-          two(pfnTable(rows)); ans.push("start " + pfnD(a) + ": " + x.join(", ")); } }
+          two(pfnTable(rows) + pfnWork(1)); ans.push("start " + pfnD(a) + ": " + x.join(", ")); } }
       else { label = "reconcile each account: find the true balance.";
         for (i = 0; i < 2; i++) { a = R(i, 300, 900) * 100 + R(i + 3, 0, 99); b = R(i + 5, 40, 260) * 100; c = R(i + 7, 20, 90) * 100 + R(i + 9, 0, 99); d = R(i + 11, 15, 70) * 100;
-          two(pfnStory("The bank statement says " + pfnD(a) + ". Not on the statement yet: a deposit of " + pfnD(b) + ", and checks you wrote for " + pfnD(c) + " and " + pfnD(d) + ".") + pfnWork(2, 230) + pfnAsk(["true balance"]));
+          two(pfnStory("The bank statement says " + pfnD(a) + ". Not on the statement yet: a deposit of " + pfnD(b) + ", and checks you wrote for " + pfnD(c) + " and " + pfnD(d) + ".") + pfnWork(2) + pfnAsk(["true balance"]));
           ans.push("statement " + pfnD(a) + ", deposit " + pfnD(b) + ", checks " + pfnD(c) + " and " + pfnD(d) + ": true balance " + pfnD(a + b - c - d)); } }
     } else if (stage === 5) {
       if (v === "a") { label = "find the simple interest with I = Prt. Then find the total.";
         for (i = 0; i < 3; i++) { p = 100 * R(i, 2, 40); r = R(i + 3, 2, 9); t = R(i + 5, 2, 6); x = p * r * t / 100;
-          three(pfnStory(D(p) + " at " + r + "% a year for " + t + " years") + pfnWork(1, 170) + pfnAsk(["interest", "total"], 80));
+          three(pfnStory(D(p) + " at " + r + "% a year for " + t + " years") + pfnWork(1) + pfnAsk(["interest", "total"], 80));
           ans.push(D(p) + " at " + r + "% for " + t + " years: interest " + D(x) + ", total " + D(p + x)); } }
       else if (v === "b") { label = "the interest is added once a year and stays in. Fill in the balance at the end of each year.";
         pool = pfnShuf(seed, [[2000, 5], [4000, 5], [800, 5], [1000, 10], [1500, 10], [600, 10], [2500, 4], [5000, 4], [1250, 4], [2500, 2], [5000, 2], [2500, 6], [5000, 6], [1250, 8], [2500, 8], [500, 20]]).slice(0, 2);
         pool.forEach(function (q) { t = q[0] * 100; x = []; for (k = 0; k < 3; k++) { t = t * (100 + q[1]) / 100; x.push(pfnD(t)); }
-          two(pfnStory(D(q[0]) + " at " + q[1] + "% a year, compounded once a year") + pfnTable([["End of year", "1", "2", "3"], ["Balance", "", "", ""]]) + pfnAsk(["with simple interest it would be only"]));
+          two(pfnStory(D(q[0]) + " at " + q[1] + "% a year, compounded once a year") + pfnTable([["End of year", "1", "2", "3"], ["Balance", "", "", ""]]) + pfnWork(1) + pfnAsk(["with simple interest it would be only"]));
           ans.push(D(q[0]) + " at " + q[1] + "% compounded once a year: " + x.join(", ") + "; simple interest would make " + D(q[0] + q[0] * q[1] * 3 / 100)); }); }
       else { label = "use the Rule of 72.";
         pool = pfnShuf(seed, [2, 3, 4, 6, 8, 9, 12]).slice(0, 3);
         pool.forEach(function (q, j) { p = 500 * R(j, 1, 8); n = 72 / q;
-          three(pfnStory(D(p) + " earns " + q + "% a year.") + pfnAsk(["years to double: about", "it is then about", "after " + (2 * n) + " years: about"], 60));
+          three(pfnStory(D(p) + " earns " + q + "% a year.") + pfnWork(1) + pfnAsk(["years to double: about", "it is then about", "after " + (2 * n) + " years: about"], 60));
           ans.push(D(p) + " at " + q + "%: doubles in about " + n + " years, to about " + D(2 * p) + "; about " + D(4 * p) + " after " + (2 * n) + " years"); }); }
     } else if (stage === 6) {
       if (v === "a") { label = "find the credit utilization of each card. Write under or over 30%.";
         pool = pfnShuf(seed, [5, 10, 15, 20, 25, 40, 45, 60, 75, 90]).slice(0, 3);
         pool.forEach(function (q, j) { a = 500 * R(j, 1, 10); b = a * q / 100;
-          three(pfnStory("Limit " + D(a) + ", balance " + D(b)) + pfnWork(1, 160) + pfnAsk(["utilization", "under or over 30%?"], 60));
+          three(pfnStory("Limit " + D(a) + ", balance " + D(b)) + pfnWork(1) + pfnAsk(["utilization", "under or over 30%?"], 60));
           ans.push(D(b) + " owed on a " + D(a) + " limit: " + q + "%, " + (q < 30 ? "under" : "over") + " 30%"); }); }
       else { label = "find the interest for one month. Then the new balance after the payment.";
         for (i = 0; i < 2; i++) { b = 100 * R(i, 4, 30); r = [12, 18, 24][R(i + 3, 0, 2)]; p = 5 * R(i + 5, 5, Math.floor(b / 10)); x = b * r / 12;
-          two(pfnStory("You owe " + D(b) + " on a card with an APR of " + r + "%. This month you pay " + D(p) + ".") + pfnAsk(["monthly rate", "interest this month", "new balance"]) + pfnWork(1, 220));
+          two(pfnStory("You owe " + D(b) + " on a card with an APR of " + r + "%. This month you pay " + D(p) + ".") + pfnWork(1) + pfnAsk(["monthly rate", "interest this month", "new balance"]));
           ans.push(D(b) + " owed at " + r + "% APR, you pay " + D(p) + ": " + r + "% ÷ 12 = " + (r / 12) + "% a month, interest " + pfnD(x) + ", new balance " + pfnD(b * 100 + x - p * 100)); } }
     } else if (stage === 7) {
       if (v === "a") { label = "find what each loan costs in all. Which one costs more, and by how much?";
         for (i = 0; i < 2; i++) { a = 1000 * R(i, 4, 20); r = R(i + 3, 5, 9); n = [24, 36][R(i + 5, 0, 1)]; k = [48, 60][R(i + 7, 0, 1)];
           b = Math.ceil((a + a * r * (n / 12) / 200) / n); c = Math.ceil((a + a * r * (k / 12) / 200) / k);
-          two(pfnStory("You borrow " + D(a) + ". Loan A: " + D(b) + " a month for " + n + " months. Loan B: " + D(c) + " a month for " + k + " months.") + pfnAsk(["Loan A in all", "Loan A interest", "Loan B in all", "Loan B interest"], 80) + pfnAsk(["Loan B costs more by"], 70));
+          two(pfnStory("You borrow " + D(a) + ". Loan A: " + D(b) + " a month for " + n + " months. Loan B: " + D(c) + " a month for " + k + " months.") + pfnWork(1) + pfnAsk(["Loan A in all", "Loan A interest", "Loan B in all", "Loan B interest"], 80) + pfnAsk(["Loan B costs more by"], 70));
           ans.push(D(a) + " borrowed. Loan A: " + D(b) + " × " + n + " = " + D(b * n) + ", interest " + D(b * n - a) + "; Loan B: " + D(c) + " × " + k + " = " + D(c * k) + ", interest " + D(c * k - a) + "; Loan B has the smaller payment and costs " + D(c * k - b * n) + " more"); } }
       else { label = "find the down payment, the amount borrowed, and what the car costs in all.";
         for (i = 0; i < 2; i++) { c = 500 * R(i, 8, 50); p = [10, 20, 25][R(i + 3, 0, 2)]; d = c * p / 100; b = c - d; n = [36, 48, 60][R(i + 5, 0, 2)]; m = Math.ceil(b * (1 + 0.03 * n / 12) / n);
-          two(pfnStory("A car costs " + D(c) + ". You put " + p + "% down, then pay " + D(m) + " a month for " + n + " months.") + pfnAsk(["down payment", "amount borrowed", "paid in all", "more than the price by"], 80));
+          two(pfnStory("A car costs " + D(c) + ". You put " + p + "% down, then pay " + D(m) + " a month for " + n + " months.") + pfnWork(1) + pfnAsk(["down payment", "amount borrowed", "paid in all", "more than the price by"], 80));
           ans.push(D(c) + " with " + p + "% down, then " + D(m) + " × " + n + ": down payment " + D(d) + ", borrow " + D(b) + ", paid in all " + D(d + m * n) + ", " + D(d + m * n - c) + " more than the price"); } }
     } else if (stage === 8) {
       if (v === "a") { label = "find the net price of each school for one year, and for four years.";
-        for (i = 0; i < 2; i++) { c = 500 * R(i, 24, 90); g = 500 * R(i + 3, 2, 14); k = 500 * R(i + 5, 0, 8); if (c - g - k < 3000) c += 6000;
-          two(pfnStory("School " + (i ? "B" : "A") + ": cost of attendance " + D(c) + " a year. Grants: " + D(g) + ". Scholarships: " + D(k) + ".") + pfnWork(1, 220) + pfnAsk(["net price for a year", "for four years"]));
+        for (i = 0; i < 2; i++) { c = 500 * R(i, 24, 90); g = 500 * R(i + 3, 2, 14); k = 500 * R(i + 5, 1, 8); if (c - g - k < 3000) c += 6000;
+          two(pfnStory("School " + (i ? "B" : "A") + ": cost of attendance " + D(c) + " a year. Grants: " + D(g) + ". Scholarships: " + D(k) + ".") + pfnWork(1) + pfnAsk(["net price for a year", "for four years"]));
           ans.push("cost " + D(c) + ", grants " + D(g) + ", scholarships " + D(k) + ": net price " + D(c - g - k) + " a year, " + D(4 * (c - g - k)) + " for four years"); } }
       else { label = "is the training worth it? Find the extra pay in a year, and how long until it has paid for itself.";
         pool = pfnShuf(seed, ["A welding certificate", "A nursing assistant course", "An electrician’s program", "A coding course"]).slice(0, 2);
         pool.forEach(function (q, j) { a = R(j, 13, 18); d = R(j + 3, 2, 8); y = R(j + 5, 2, 5); e = d * 2000;
-          two(pfnStory(q + " costs " + D(e * y) + " in all. It raises your pay from " + D(a) + " to " + D(a + d) + " an hour. You work 2,000 hours a year.") + pfnWork(1, 220) + pfnAsk(["extra pay in a year", "years to pay for itself"]));
+          two(pfnStory(q + " costs " + D(e * y) + " in all. It raises your pay from " + D(a) + " to " + D(a + d) + " an hour. You work 2,000 hours a year.") + pfnWork(1) + pfnAsk(["extra pay in a year", "years to pay for itself"]));
           ans.push("training " + D(e * y) + ", pay from " + D(a) + " to " + D(a + d) + " an hour, 2,000 hours a year: " + D(e) + " more a year, paid back in " + y + " years"); }); }
     } else if (stage === 9) {
       if (v === "a") { label = "find the gain or loss, and the percent return.";
         pool = pfnShuf(seed, [-30, -20, -10, 10, 20, 30, 40, 50]).slice(0, 3);
         pool.forEach(function (q, j) { n = 5 * R(j, 1, 8); p = [20, 25, 40, 50, 80][R(j + 3, 0, 4)]; x = p * (100 + q); g = n * (x - p * 100);
-          three(pfnStory("You buy " + n + " shares at " + D(p) + " each and sell them at " + pfnD(x) + " each.") + pfnWork(1, 170) + pfnAsk(["gain or loss", "percent return"], 70));
+          three(pfnStory("You buy " + n + " shares at " + D(p) + " each and sell them at " + pfnD(x) + " each.") + pfnWork(1) + pfnAsk(["gain or loss", "percent return"], 70));
           ans.push(n + " shares bought at " + D(p) + ", sold at " + pfnD(x) + ": " + (g < 0 ? "loss" : "gain") + " of " + pfnD(Math.abs(g)) + ", return " + (q < 0 ? PFN_M : "") + Math.abs(q) + "%"); }); }
       else if (v === "b") { label = "find what goes into the retirement account in a year.";
         for (i = 0; i < 2; i++) { a = 1000 * R(i, 28, 70); p = R(i + 3, 3, 8); m = R(i + 5, 3, 5);
-          two(pfnStory("You earn " + D(a) + " a year and put " + p + "% of it into a 401(k). Your employer matches what you put in, dollar for dollar, up to " + m + "% of your pay.") + pfnAsk(["you put in", "your employer adds", "total for the year"]));
+          two(pfnStory("You earn " + D(a) + " a year and put " + p + "% of it into a 401(k). Your employer matches what you put in, dollar for dollar, up to " + m + "% of your pay.") + pfnWork(1) + pfnAsk(["you put in", "your employer adds", "total for the year"]));
           ans.push(D(a) + " a year, you put in " + p + "%, match up to " + m + "%: you " + D(a * p / 100) + ", employer " + D(a * Math.min(p, m) / 100) + ", total " + D(a * (p + Math.min(p, m)) / 100) + " a year"); } }
       else { label = "use the Rule of 72 to see what starting early does.";
         r = [6, 8, 9, 12][R(1, 0, 3)]; n = 72 / r; p = [1000, 2000, 5000][R(3, 0, 2)]; a = R(5, 18, 22);
-        cells.push(pfnCell(pfnStory("At age " + a + " you invest " + D(p) + " at about " + r + "% a year and leave it alone. It doubles about every " + n + " years. Fill in the table.") + pfnTable([["Age", String(a), String(a + n), String(a + 2 * n), String(a + 3 * n), String(a + 4 * n)], ["Worth about", D(p), "", "", "", ""]]), "56%"));
-        cells.push(pfnCell(pfnStory("A friend invests the same " + D(p) + " the same way, but waits until age " + (a + n) + " to start.") + pfnAsk(["at age " + (a + 4 * n) + " the friend has about"], 80) + pfnAsk(["that is less by"], 80), "38%"));
+        cells.push(pfnCell(pfnStory("At age " + a + " you invest " + D(p) + " at about " + r + "% a year and leave it alone. It doubles about every " + n + " years. Fill in the table.") + pfnTable([["Age", String(a), String(a + n), String(a + 2 * n), String(a + 3 * n), String(a + 4 * n)], ["Worth about", D(p), "", "", "", ""]]) + pfnWork(1), "56%"));
+        cells.push(pfnCell(pfnStory("A friend invests the same " + D(p) + " the same way, but waits until age " + (a + n) + " to start.") + pfnWork(1) + pfnAsk(["at age " + (a + 4 * n) + " the friend has about"], 80) + pfnAsk(["that is less by"], 80), "38%"));
         ans.push(D(p) + " at " + r + "% from age " + a + ", doubling about every " + n + " years: " + [2, 4, 8, 16].map(function (z) { return D(p * z); }).join(", ") + " by age " + (a + 4 * n));
         ans.push("starting " + n + " years later: " + D(p * 8) + " at age " + (a + 4 * n) + ", less by " + D(p * 8)); }
     } else if (stage === 10) {
       if (v === "a") { label = "who pays what? You pay the deductible, then your coinsurance share of the rest.";
         for (i = 0; i < 2; i++) { b = 100 * R(i, 18, 90); d = [250, 500, 1000, 1500][R(i + 3, 0, 3)]; c = [10, 20, 30][R(i + 5, 0, 2)]; y = d + (b - d) * c / 100;
-          two(pfnStory("A hospital bill is " + D(b) + ". Your plan has a " + D(d) + " deductible and " + c + "% coinsurance.") + pfnWork(1, 220) + pfnAsk(["you pay", "the insurance pays"]));
+          two(pfnStory("A hospital bill is " + D(b) + ". Your plan has a " + D(d) + " deductible and " + c + "% coinsurance.") + pfnWork(1) + pfnAsk(["you pay", "the insurance pays"]));
           ans.push("bill " + D(b) + ", deductible " + D(d) + ", " + c + "% coinsurance: you pay " + D(y) + ", insurance pays " + D(b - y)); } }
       else { label = "compare the two plans for a whole year: twelve premiums, plus the deductible if there is a claim.";
         for (i = 0; i < 2; i++) { a = 5 * R(i, 16, 30); d = [250, 500][R(i + 3, 0, 1)]; b = a - 5 * R(i + 5, 4, 10); e = [1000, 1500, 2000][R(i + 7, 0, 2)]; c = 500 * R(i + 9, 5, 12);
-          two(pfnStory("Plan A: " + D(a) + " a month, " + D(d) + " deductible. Plan B: " + D(b) + " a month, " + D(e) + " deductible. " + (i ? "This year you have no claim." : "This year you have one claim of " + D(c) + ".")) + pfnAsk(["Plan A for the year", "Plan B for the year", "which costs less?"]));
+          two(pfnStory("Plan A: " + D(a) + " a month, " + D(d) + " deductible. Plan B: " + D(b) + " a month, " + D(e) + " deductible. " + (i ? "This year you have no claim." : "This year you have one claim of " + D(c) + ".")) + pfnWork(1) + pfnAsk(["Plan A for the year", "Plan B for the year", "which costs less?"]));
           x = 12 * a + (i ? 0 : d); y = 12 * b + (i ? 0 : e);
           ans.push("Plan A " + D(a) + " a month with a " + D(d) + " deductible, Plan B " + D(b) + " a month with a " + D(e) + " deductible, " + (i ? "no claim" : "one claim of " + D(c)) + ": Plan A " + D(x) + ", Plan B " + D(y) + ", Plan " + (x < y ? "A" : "B") + " costs less"); } }
     } else if (stage === 11) {
       if (v === "a") { label = "find the cost to move in, the rent for the whole lease, and the share of income that goes to rent.";
         for (i = 0; i < 2; i++) { m = 100 * R(i, 18, 50); p = [20, 25, 30, 35, 40][R(i + 3, 0, 4)]; r = m * p / 100; k = 5 * R(i + 5, 5, 15);
-          two(pfnStory("Rent is " + D(r) + " a month on a 12-month lease. To move in you pay the first month, a security deposit equal to one month’s rent, and a " + D(k) + " application fee. Your income is " + D(m) + " a month.") + pfnAsk(["cost to move in", "rent for the lease", "rent as a percent of income"], 80));
+          two(pfnStory("Rent is " + D(r) + " a month on a 12-month lease. To move in you pay the first month, a security deposit equal to one month’s rent, and a " + D(k) + " application fee. Your income is " + D(m) + " a month.") + pfnWork(1) + pfnAsk(["cost to move in", "rent for the lease", "rent as a percent of income"], 80));
           ans.push("rent " + D(r) + ", fee " + D(k) + ", income " + D(m) + " a month: move-in cost " + D(2 * r + k) + ", " + D(12 * r) + " for the lease, rent is " + p + "% of income"); } }
       else { label = "what does a car really cost? (The loss of value here is made up for practice.)";
         c = 1000 * R(1, 18, 40);
-        two(pfnStory("A new car costs " + D(c) + ". It loses 20% of its value in the first year, then 10% of what is left in each year after.") + pfnTable([["After year", "1", "2", "3"], ["Worth", "", "", ""]]));
+        two(pfnStory("A new car costs " + D(c) + ". It loses 20% of its value in the first year, then 10% of what is left in each year after.") + pfnTable([["After year", "1", "2", "3"], ["Worth", "", "", ""]]) + pfnWork(1));
         ans.push(D(c) + " new, losing 20% the first year and then 10% of what is left each year: " + D(c * 8 / 10) + ", " + D(c * 72 / 100) + ", " + D(c * 648 / 1000));
         a = 5 * R(3, 40, 80); b = 5 * R(5, 20, 40); d = 5 * R(7, 16, 36); e = 5 * R(9, 8, 20);
-        two(pfnStory("Each month: car payment " + D(a) + ", insurance " + D(b) + ", gas " + D(d) + ", upkeep " + D(e) + ".") + pfnWork(1, 220) + pfnAsk(["cost a month", "cost a year"]));
+        two(pfnStory("Each month: car payment " + D(a) + ", insurance " + D(b) + ", gas " + D(d) + ", upkeep " + D(e) + ".") + pfnWork(1) + pfnAsk(["cost a month", "cost a year"]));
         ans.push("payment " + D(a) + ", insurance " + D(b) + ", gas " + D(d) + ", upkeep " + D(e) + ": " + D(a + b + d + e) + " a month, " + D(12 * (a + b + d + e)) + " a year"); }
     } else {   // 12, contracts and scams
       if (v === "a") { label = "read the terms, then find what each one really costs.";
         m = 5 * R(1, 7, 16); n = [12, 24][R(3, 0, 1)]; k = R(5, 3, n - 3); e = 10 * R(7, 8, 25);
-        two(pfnStory("A phone plan is " + D(m) + " a month on a " + n + "-month contract. The fee for leaving early is " + D(e) + ". You leave after " + k + " months.") + pfnAsk(["the whole contract", "what leaving early cost in all"]) + pfnWork(1, 220));
+        two(pfnStory("A phone plan is " + D(m) + " a month on a " + n + "-month contract. The fee for leaving early is " + D(e) + ". You leave after " + k + " months.") + pfnWork(1) + pfnAsk(["the whole contract", "what leaving early cost in all"]));
         ans.push(D(m) + " a month for " + n + " months, " + D(e) + " fee to leave early: whole contract " + D(m * n) + ", leaving after " + k + " months costs " + D(m * k + e) + " in all");
         a = R(9, 5, 15) * 100 + 99; b = R(11, 3, 9) * 100 + 99; c = R(13, 8, 19) * 100 + 99;
-        two(pfnStory("Three free trials turned into subscriptions: " + pfnD(a) + ", " + pfnD(b) + " and " + pfnD(c) + " a month.") + pfnAsk(["in a month", "in a year"]) + pfnWork(1, 220));
+        two(pfnStory("Three free trials turned into subscriptions: " + pfnD(a) + ", " + pfnD(b) + " and " + pfnD(c) + " a month.") + pfnWork(1) + pfnAsk(["in a month", "in a year"]));
         ans.push("subscriptions of " + pfnD(a) + ", " + pfnD(b) + " and " + pfnD(c) + " a month: " + pfnD(a + b + c) + " a month, " + pfnD(12 * (a + b + c)) + " a year"); }
       else { label = "scam or fine? Write which one, and name the warning sign if there is one.";
         pfnShuf(seed, PFN_MSGS).slice(0, 4).forEach(function (q) {
-          two('<div style="font-weight:600;line-height:1.3;text-align:left;border:1.5px solid #94a3b8;border-radius:10px;padding:5px 9px;background:#f8fafc;">“' + q[0] + '”</div>' + pfnAsk(["scam or fine?"], 70) + pfnAsk(["sign:"], 230));
+          two('<div style="font-weight:600;line-height:1.3;text-align:left;border:1.5px solid #94a3b8;border-radius:10px;padding:5px 9px;background:#f8fafc;">“' + q[0] + '”</div>' + pfnAsk(["scam or fine?"], 70) + pfnAsk(["sign:"], 230) + pfnAsk([""], 268));
           ans.push("“" + q[0] + "”: " + q[1] + ", " + q[2]); }); }
     }
     var st0 = PFC_STAGES.filter(function (z) { return z.n === stage; })[0];
@@ -4125,7 +4127,7 @@
       return '  <div class="pfn-box" data-pfn="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
         '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
         (bx.how ? '    <div class="pfn-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + PFN_INK + ';margin-bottom:8px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
-        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:flex-start;align-content:space-evenly;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:stretch;align-content:stretch;row-gap:10px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
     }).join("");
   }
   function pfnLbPage(o, w) {

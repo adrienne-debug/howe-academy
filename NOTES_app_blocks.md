@@ -4821,3 +4821,31 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## PERSONALFIN · Personal finance, a high school class built the way Algebra 1 was
+
+Adrienne 2026-12-29 "Yes, build all 17" (the other high school classes, built the same way as Algebra 1). Her rules: a class
+is practice beside a family's own course and is never called a credit; classes in any order; the drills hold only what is
+memorized, a how-to or thinking question is a short line on the notebook page, problems are practiced in the notebook, no
+gaps, Mom's answers one to a line.
+
+- index.html `PERSONALFIN` (right after RATIO78_END), prefix pfc / PFC_. One unit `personal_finance_class`, title "Personal
+  Finance", family measure (with the money unit), NO gradeStart, 12 parts, ONE flip deck "Personal Finance" of 278 cards.
+  `course:{key:"personal_finance",…,needs:[…]}` puts it on the class list and tells the catch-up check what to ask. The
+  stand-in row "Money for teens" is gone from HSC_LIST. No parent's-choice part.
+- Cards: every front is a by-heart question under its topic word ("Credit: …", "Taxes: …"), as the money unit writes them.
+  122 are word for word a card of the money unit's "Money" deck (one of "Ratios and Percents"), marked MO / RP in the data
+  and registered as twins (`pfcTwins` → `HS_CLASS_REG.twins`). The money unit's own cards are not touched; its work-it-out
+  and how-to cards are not brought in. No wage, price or limit that changes yearly is on a card; forms and agencies are
+  named, companies are not.
+- notebooks.js `NB_PERSONALFIN` (right after NB_MONEY78_END and its blank line), prefix pfn / PFN_. The same card list text
+  (`PFCDATA`). `pfnWeek(ctx, wn)` counts only cards on deck "Personal Finance": none → null → no page. The page "Personal
+  finance": two kinds of money problem from the newest part and one looking back (28 kinds, `PFN_VARS`), a 💡 how-to line
+  under each box title (`PFN_HOW`), each problem's work room stretches so the page has no gaps, answers on the parent guide
+  one to a line. All amounts are worked in whole cents; made-up rates say so on the page. Prints through `HS_CLASS_PAGES`.
+- The door for a missed problem (NOT built): `pfnBox(stage, kind, seed)` → `{concept:"personal_finance.s6.b", cells, ans}`;
+  each printed box carries `data-pfn`.
+- Writes nothing. Tests: `test_personal_finance.js` (80; works 7,784 boxes out a second time). Fixture
+  `test_fixtures/personal_finance_out.js` (controlChain "2027-01-03i", hsClass: true so Algebra 1's fixture takes it out
+  first; puts the stand-in row back). test_hs_courses takes later classes out first.
+- Limits: not seen on a device or on paper; the Look-back box tables do not know the deck.
