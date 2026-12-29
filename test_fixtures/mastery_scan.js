@@ -19,7 +19,7 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 
-const FILES = ["index.html", "eic.js", "classes.js", "env.js", "games.js", "guest.js"];   // every app file that names masteryData (pinned by the test)
+const FILES = ["index.html", "eic.js", "classes.js", "env.js", "games.js", "guest.js", "lessons.js"];   // every app file that names masteryData (pinned by the test)
 
 // every *.js the app ships (not tests, not fixtures) + index.html: the test checks FILES is still the whole list
 function appFiles(root) {

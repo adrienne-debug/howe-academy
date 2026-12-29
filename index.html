@@ -7438,6 +7438,7 @@ function renderAll(){
   try{ if(popView&&popKid&&document.getElementById("kid-pop")) _popPaint(); }catch(e){}
   try{ if(typeof frPanelPaint==="function") frPanelPaint(); }catch(e){}   // 📎 FAMRES: a family item's resources panel
   try{ if(typeof uadPaint==="function") uadPaint(); }catch(e){}   // 🎨 UACTDOOR: an open activity sheet redraws (a ✓ or a claim shows at once)
+  try{ if(typeof lsnPaint==="function") lsnPaint(); }catch(e){}   // 📖 LESSONS: Mom mode ended → Mom's lesson page closes with it
   try{ hbAlertsSoon(); }catch(e){}   // 🔴 HBALERT: the Mom's Day tab's red number + the person-waiting ding
   try{ if(typeof qfPaint==="function") qfPaint(); }catch(e){}   // 💬 QUICKFB
   } finally { try{ if(typeof cdRenderEnd==="function") cdRenderEnd(_cdR0); }catch(e){} }   // ⏱ CDBOOTS
@@ -10621,6 +10622,39 @@ function haLazyBoot(){
   }catch(e){}
 }
 // LAZYSPLIT_END
+// LESSONS_START — 📖 Mom's lesson pages and 🎬 the kids' little letter and shape videos (her "Yes, build it that way", 2026-12-28).
+// The whole feature is lessons.js (rules at its top) + the files in lessons/; this block only wakes it and says which card is on
+// screen. Fetched on first need: a new or missed card in a drill, or Mom's Day. No file, no lesson, offline → everything as before.
+//   Hooks: renderMastery + mpHandRender (the card on screen) · Mom's Day ▸ 🏡 My day · Mastery HQ ▸ 📖 Lessons.
+HA_LAZY_FILES.lessons="lessons.js";
+let _lsnWakeP=null;
+function lsnWake(then){
+  _lsnWakeP=_lsnWakeP||haLazyLoad("lessons").then(function(){ return lsnLoad(); }).catch(function(){ _lsnWakeP=null; });
+  _lsnWakeP.then(function(ix){ if(ix) try{ then(); }catch(e){} });
+}
+function lsnIsUp(){ return typeof lsnIx!=="undefined"&&!!lsnIx; }
+// After a drill's draw. look = the "👀 One more look" tail (already answered); watch = 👀 Watch it.
+function lsnCard(kid,it,look,list,slide,watch){
+  window._lsnCard=it?{kid:kid,it:it,look:!!look,list:list||[],slide:slide||null,watch:!!watch}:null;
+  if(!it) return;
+  if(lsnIsUp()) lsnMount(); else if(look||watch||it.status==="introduction"||(list||[]).some(function(x){ return x&&x.status==="introduction"; })) lsnWake(function(){ lsnMount(); });
+}
+// The last line of renderMastery and of Kids' Corner's own drill page: the card that draw noted, or none (Scores, the list view, an empty drill).
+function lsnDrawn(el){ const N=lsnDrawn.now; lsnDrawn.now=null; lsnCard(masteryKid,N&&N.it,N&&N.look,N&&N.list,el.querySelector(".mast-slide")); }
+// Mom's Day ▸ 📖 Lessons to teach. "" until the small list is here (then the page draws once more), and when nothing is new.
+function lsnMomDayHtml(){
+  if(!(typeof momHere==="function"&&momHere())||typeof _haMastReady==="undefined"||!_haMastReady) return "";
+  if(lsnIsUp()) return lsnMomDayBody();
+  lsnWake(function(){ if(typeof tab!=="undefined"&&tab==="moms-plan"&&lsnMomDayBody()) renderAllSoon(); });
+  return "";
+}
+// Mastery HQ ▸ 📖 Lessons: this child's lesson for now, and the switch per subject.
+function lsnHqHtml(kid){
+  if(lsnIsUp()) return lsnAllBody(kid);
+  lsnWake(function(){ if(typeof mhqView!=="undefined"&&mhqView==="lessons") renderAllSoon(); });
+  return '<div class="mast-none">Loading\u2026</div>';
+}
+// LESSONS_END
 // ── WORKSHEETS_START ── 📋 worksheets from Adrienne (2026-10-02) ───────────────────────────
 // Adrienne (who sets families up) sends a family's Mom a short worksheet: questions with picks and a
 // notes box. Data lives in the family's own DB at worksheets/<id>:
@@ -26335,6 +26369,7 @@ function renderMomsDay(el){
   h+=_ss('myday','🏡 My day');   // STICKYSTACK
   try{ const _pg=(typeof ptdGoHTML==="function")?ptdGoHTML(iso):""; if(_pg) h+='<div style="margin:10px 0 0">'+_pg+'</div>'; }catch(e){}   // 🥧 PARTYDISH: the dish to take today
   try{ const _go=(typeof evGoHTML==="function")?evGoHTML(iso,"mom"):""; if(_go) h+='<div style="margin:10px 0 0">'+_go+'</div>'; }catch(e){}   // 🚪 EVGO: her Before leaving list, when she's ticked on an event today
+  try{ if(typeof lsnMomDayHtml==="function") h+=lsnMomDayHtml(); }catch(e){}   // 📖 LESSONS: what to teach for a new letter, shape or math stage ("" when nothing is new)
   try{ h+=momDayStripHTML(iso,today); }catch(e){}
   try{ h+=wsTaskHTML(); }catch(e){}   // 📋 From Adrienne — tap to answer, ✓ once sent
   try{ if(typeof stPendingHTML==="function") h+=stPendingHTML(); }catch(e){}   // 📝 spelling tests waiting to be graded
@@ -54874,6 +54909,7 @@ function _kcCardBodyHTML(k,col){
   try{ _renderMasteryInner(tmp); } finally { mastBare=false; if(sus) _momResume(); }
   h+=tmp.innerHTML;
   setTimeout(function(){ try{ mastLockSlideHeight(document.getElementById("content")); }catch(e){} },0);   // what renderMastery does after a draw
+  setTimeout(function(){ try{ if(typeof lsnDrawn==="function") lsnDrawn(document.getElementById("content")); }catch(e){} },0);   // 📖 LESSONS: …and a new card's little video
   return h;
 }
 // 🎴 KC_CARD: true = the drill / sprint / game opened in place (Kids' Corner, that kid's own card). Called by mastShowTab, after
@@ -96965,6 +97001,7 @@ function mpHandRender(){
     h+='</div>';
   }
   ov.innerHTML=h+'</div>';
+  if(H.step!=="hand"&&typeof lsnCard==="function"){ const f=ov.querySelector&&ov.querySelector('div[style*="min-height:150px"]'); if(f) f.className="lsn-watch"; lsnCard(H.kid,mpWatchItem(),true,null,null,true); }   // 📖 LESSONS
 }
 // ── cues (3b): Mom's short teaching line on a card, said and shown in Watch it ──
 function mpSetCue(kid,it,text){
@@ -108647,6 +108684,7 @@ function _mhqExtraView(kid, rows, pn) {
   if (mhqView === "games") return (typeof gameDecksHtml === "function") ? gameDecksHtml(kid) : "";   // 🎮 GAMEGRID
   if (mhqView === "retr") return _mhqRenderRetr(kid);     // MASTSET
   if (mhqView === "cards") return _mhqRenderCards(kid);   // MASTSET
+  if (mhqView === "lessons") return (typeof lsnHqHtml === "function") ? lsnHqHtml(kid) : "";   // 📖 LESSONS
   return "";
 }
 function _mhqExtraPills() {
@@ -108654,6 +108692,7 @@ function _mhqExtraPills() {
          _mhqPill("Control panel", mhqView === "panel", "mhqSetView('panel')") +
          _mhqPill("\u2699 Rules", mhqView === "rules", "mhqSetView('rules')") +
          _mhqPill("\u{1F3AE} Games", mhqView === "games", "mhqSetView('games')") +   // 🎮 GAMEGRID
+         ((typeof lsnHqHtml === "function") ? _mhqPill("\u{1F4D6} Lessons", mhqView === "lessons", "mhqSetView('lessons')") : "") +   // 📖 LESSONS
          ((typeof _mhqImportPill === "function") ? _mhqImportPill() : "") +
          _mhqPill("\u{1F501} Retrieval Plan", mhqView === "retr", "mhqSetView('retr')") +   // MASTSET: the Mastery tab's one real Admin panel
          _mhqPill("\u{1F0CF} Cards", mhqView === "cards", "mhqSetView('cards')");             // MASTSET: ＋ add a card · Problem words · Editor in Chief
@@ -110961,6 +111000,7 @@ function mastLogMomGate(){
 function renderMastery(el){
   if(typeof kcPlay!=="undefined"&&kcPlay&&typeof tab!=="undefined"&&tab!=="mastery"){ renderAll(); return; }   // 📚🎮 KC_PLAY · 🎴 KC_CARD: a tap inside the Corner's (or Dad's) drill redraws that page, never the Mastery page in its place
   try{ _renderMasteryInner(el); mastLockSlideHeight(el); }catch(e){ console.error("Mastery render error:",e); el.innerHTML='<div style="padding:40px;text-align:center;color:#dc2626"><b>Mastery tab error</b><br><span style="font-size:11px;color:#666">'+e.message+'</span></div>'; }
+  try{ if(typeof lsnDrawn==="function") lsnDrawn(el); }catch(e){}   // 📖 LESSONS: a new card's little video
 }
 function _renderMasteryInner(el){
   if(!_haMastReady){ el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">Loading Mastery cards…</div>'; return; }   // NO_MIRROR
@@ -111697,6 +111737,7 @@ function _renderMasteryInner(el){
     h+=mastSlideCardsHtml[mastSlideIdx];
     if(slideList[mastSlideIdx]&&mastSlideIdx<_slBase) mastShowMeAutoSay(slideList[mastSlideIdx].id+"|"+pn);   // SHOWME_CUE: say the word once as the card comes up
     if(typeof mqlArm==="function") mqlArm(slideList[mastSlideIdx],pn,mastSlideIdx>=_slBase);   // 👀 MFP_QUICKLOOK: the shown card's look starts now
+    if(typeof lsnDrawn==="function") lsnDrawn.now={it:slideList[mastSlideIdx],look:mastSlideIdx>=_slBase,list:slideList};   // 📖 LESSONS: the card this draw puts on screen
 
     h+='<div class="mast-slide-nav">';
     h+='<button class="mast-slide-arrow" onclick="mastSlidePrev()"'+(mastSlideIdx<=0?' disabled':'')+'>\u{2190}</button>';

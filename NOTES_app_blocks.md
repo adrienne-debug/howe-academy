@@ -4167,3 +4167,16 @@ pull up little things at a time maybe"; of three looks, "cookbook"; "could i mak
   PAUSELEFT: a paused class takes its leftover card along. `cowPlan`: a "No drills" child gets no card practice on the week by itself.
 - A child with a notebook and no drills is put on NBPAPER's "No drills" and gets the cards of the subjects picked (`wvNbSelf`), so the words "Just
   notebooks: a few review questions come back" are true. Saving Drills later turns it back. Tests: test_nb_alone.js, test_something_changed.js 3b.
+
+## LESSONS + lessons.js — 📖 lesson pages for Mom, 🎬 little letter and shape videos for the kids (2026-12-28)
+- Her words: the app "gives these wonderful drills, but it doesn't actually teach how to do these things"; "Yes, build it that way"; and, when a lesson
+  wasn't taught yet, "go ahead with the video". Rules are at the top of `lessons.js`; index.html's LESSONS block only wakes it and says which card is up.
+- `lessons/` holds everything shown: `index.json` (the list), `pages/` (a lesson's words and drawings), `video/` (drawing code, not films: all 26 letters and
+  the six Gon shapes are 140 KB; as films they are 18 MB), `fonts/`. `python3 tools/build_lessons.py …` writes it all. A new letter, shape or stage page = run it again.
+- A page belongs to cards (`cards: [deck, card, name on the button]`) or to a unit's stage (`unit` = the starter id, `stage`).
+- Mom's Day ▸ 🏡 My day ▸ "Lessons to teach": New today · Missed again · New next time (today's drill is already saved) · Still learning; math 3 days from the stage's start.
+- Leaves: `mastery/<kid>_settings/lessonsOff/<subject>` = true · `mastery/<kid>_settings/lessonsDone/<card id or lesson id>` = ts · `lessonSeen/<kid>/<video id>` = ts.
+- A video starts by itself once for a new card, and on the second look at 2, 4, 6 misses (`nbMissSince` + the ✗ in this drill), once a day a card.
+  "👉 Find it!" cards have no picture space, so nothing plays while one is being answered.
+- For Dad's page: `lsnMomOk()` is the only gate. It would need his own (`_kioskD()`) there, and `lsnMomDayHtml()` called on his page. Not built.
+- Tests: `test_lessons.js`.
