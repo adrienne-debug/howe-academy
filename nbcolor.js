@@ -246,7 +246,8 @@ function ncoOpen(){   // the door in index.html calls this (and haLazyReady's se
   ncoTools(S); ncoSync(S);
   S.ready=ncoPicture(doc,pg,NCO_K).then(c=>{ if(ncoS!==S) return; const g=c.getContext("2d"); if(ink&&ink.width>2) g.drawImage(ink,0,0,NCO_W,NCO_H);   // the child's own lines are edges too
     S.words=ncoWords(nbtPages(doc)[pg-1]); (v.strokes||[]).forEach(s=>(s.p||[]).forEach(p=>{ for(let a=0;a<8;a++) S.words.push((Math.round(p[1]*NCO_H+7*Math.sin(a*Math.PI/4)))*NCO_W+Math.round(p[0]*NCO_W+7*Math.cos(a*Math.PI/4))); }));
-    S.src=g.getImageData(0,0,NCO_W,NCO_H); })
+    const src=g.getImageData(0,0,NCO_W,NCO_H), px=src.data; for(let i=0;i<px.length;i++) px[i]=255-(255-px[i])*1.7;   // a thin gray line counts as a line too (a dot stops at 0)
+    S.src=src; })
     .catch(e=>{ console.warn("[HA] 🎨 page picture",e); if(ncoS!==S) return; S.noFill=true; S.stay=false; if(S.tool==="fill") S.tool="marker"; ncoTools(S); ncoBar(S); if(!S.little) ncoSay(S,"Fill isn’t working on this tablet. The brushes are."); });
   return true;
 }

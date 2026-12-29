@@ -2288,3 +2288,10 @@ page "doesn't show until week two"). notebooks.js only, one block right after `M
 - Not done: the 5th–6th notebook (a child started at Before algebra stage 3, 6 or 9 has the same first-week gap there).
 - Test: `test_math_lead.js`. Fixture: `test_fixtures/math_lead_out.js`; `math_fill_out.nb` and `lines_functions_out.nb`
   call it first.
+
+## NBTCOLOR (index.html, the door) and NBTCOLORPAGE (nbcolor.js, lazy)
+🎨 Color on the tablet notebook (Adrienne 2026-12-28): tap a shape to fill it, or color with marker, paint and pencil, on any page and look.
+- Board: the Draw page's (draw.js kcdEngine, with four small additions marked NBTCOLOR); shape under a finger: kcdRegionAt over a picture of the page made on the device (ncoPicture).
+- Color is its own sheet between the page and the writing (multiply). Saved at notebookWork/<kid>/<wk>/<page>/c/<id> (one short line per fill or stroke) and /r/<name> (each shape's outline once). Never touches /s, never ticks a page.
+- A patch with printed words or writing in it fills pale. Little ones (Pre-K to 2nd) get picture-only buttons and always stay in the lines.
+- Test: test_nbt_color.js.
