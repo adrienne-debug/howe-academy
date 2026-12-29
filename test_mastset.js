@@ -1,6 +1,6 @@
 /* 🧠 MASTSET — the Mastery tab's Mom tools move to Mom's Day ▸ School ▸ Mastery ▸ Settings (her yes 2026-11-02): HQ gets 🔁 Retrieval Plan
  * (the Admin view's one real panel) and 🃏 Cards (＋ Add a card, Problem words, Editor in Chief); the Mastery page loses the Admin tab and
- * those buttons; Log asks for the code only with the Mom switch off; Edit List honours the switch.   run: node test_mastset.js */
+ * those buttons; Log asks for the code only with the Mom switch off; Edit List shows only inside Mom's Day.   run: node test_mastset.js */
 const fs=require("fs"), path=require("path"), vm=require("vm");
 const src=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 let pass=0, fail=0; const ok=(n,c,x)=>{ if(c){ pass++; console.log("  ok  - "+n); } else { fail++; console.log("  FAIL- "+n+(x!==undefined?"  ("+JSON.stringify(x)+")":"")); } };
@@ -38,7 +38,7 @@ console.log("── Log and Edit List ──");
   ok("Mastery tab, switch on → Log just starts", gate({mom:true}).r===true&&gate({mom:true}).log.length===0);
   ok("any other page (Kids' Corner has its own door) → untouched", gate({tab:"kids"}).r===true&&gate({tab:"moms-plan"}).r===true);
   ok("the door's own yes turns the switch on, then Log runs (kitPinGate → pinOk → haMomOn → then())", /function kitPinGate\(then,why,opts\)\{\n  if\(typeof momHere==="function"&&momHere\(\)\)\{ then\(\); return; \}/.test(src));
-  ok("Edit List: switch on → a plain ✏️ Edit List button (no PIN); off → the 🔒 PIN link as before", /if\(momHere\(\)\)\{ h\+='<button onclick="mastListEditMode=true;_mastRe\(\)"[^>]*>\\u270F\\uFE0F Edit List<\/button><\/div>'; \}/.test(src)&&/else \{\n    h\+='<button onclick="document\.getElementById\(\\'mast-list-pin-wrap\\'\)/.test(src)); }
+  ok("Edit List: only while Mastery is open inside Mom's Day (CARDSDOOR), a plain ✏️ Edit List button; no PIN link any more", /\} else if\(mastCardEditOk\(\)\)\{[^\n]*\n[^\n]*\n\s*h\+='<button onclick="mastListEditMode=true;_mastRe\(\)"[^>]*>\\u270F\\uFE0F Edit List<\/button>/.test(src)&&!/id="mast-list-pin-wrap"/.test(src)); }
 ok("the HQ map's Mastery row opens School ▸ Mastery ▸ Settings", /case "mastery": mpSchoolOpen\('mhq'\); return;/.test(fn("momHQGo")));
 ok("no Firebase writes in the block", !/db\.|\.ref\(/.test(block));
 console.log("\n"+pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
