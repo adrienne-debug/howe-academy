@@ -10269,14 +10269,15 @@
     if (stage === 1) {
       var roots = []; st0.fams.forEach(function (f) { f[1].forEach(function (c) { if (HVN_EX[c[0]]) roots.push(c); }); });
       var mine = function (p) { return !held || p[4].some(function (r) { return held[r]; }); };
-      var parts = hvnShuf(seed, HVN_PARTS.filter(mine)).concat(hvnShuf(seed + 5, HVN_PARTS.filter(function (p) { return !mine(p); })));
+      var half = HVN_PARTS.filter(function (p, k) { return (k % 2 === 0) === (v === "d"); });   // box d and box u never ask the same word on one page
+      var parts = hvnShuf(seed, half.filter(mine)).concat(hvnShuf(seed + 5, half.filter(function (p) { return !mine(p); })));
       if (v === "p") { label = "write what each root means, and two words you know that have it.";
         rows = held ? hvnShuf(seed, roots.filter(function (c) { return held[c[0]]; })).concat(roots.filter(function (c) { return !held[c[0]]; })) : hvnShuf(seed, roots);
         rows.slice(0, 6).forEach(function (c) { cells.push(hvnCell('<div>' + hvnBig(c[0]) + ' means ' + hvnBlank(90) + '</div>' + hvnLine() + hvnLine(), "30%")); ans.push(c[0] + ": " + c[1] + " (" + HVN_EX[c[0]] + ")"); }); }
       else if (v === "d") { label = "break each new word into parts you know. Write what the parts mean, then what the word means.";
         parts.slice(0, 4).forEach(function (p) { cells.push(hvnCell('<div>' + hvnBig(p[0]) + '</div><div>parts: ' + hvnBlank(210) + '</div><div>It means: ' + hvnBlank(190) + '</div>' + hvnLine(), "46%")); ans.push(p[0] + " = " + p[1] + ": " + p[2]); }); }
-      else { v = "u"; label = "read each sentence. Use the parts of the dark word and the words around it to write what the word means.";
-        parts.slice(4, 7).forEach(function (p) { var at = p[3].indexOf(p[0]);
+      else { v = "u"; label = "read each sentence. Use the parts of the underlined word and the words around it to write what the word means.";
+        parts.slice(0, 3).forEach(function (p) { var at = p[3].indexOf(p[0]);
           cells.push(hvnCell('<div>' + lbEsc(p[3].slice(0, at)) + '<b style="font-weight:800;text-decoration:underline;">' + lbEsc(p[0]) + '</b>' + lbEsc(p[3].slice(at + p[0].length)) + '</div>' + hvnLine(), "100%")); ans.push(p[0] + ": " + p[2] + " (" + p[1] + ")"); }); }
     } else {
       var isHeld = function (r) { return !held || held[r.w]; };
@@ -10313,7 +10314,7 @@
     var learn = have.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : have[have.length - 1];
     var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = HVN_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
     var back = have.filter(function (s) { return s !== top; });
-    if (back.length) { var b = back[n % back.length], Vb = HVN_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    if (back.length) { var b = back[n % back.length], Vb = HVN_VARS[b].filter(function (k) { return k !== picks[0][1] && k !== picks[1][1]; }); picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }   // a kind of box is on the page once
     else picks.push([top, V[(n + 2) % V.length]]);
     return { top: top, held: have, learn: learn, boxes: picks.map(function (p, i) { return hvnBox(p[0], p[1], n * 97 + i * 13 + p[0], held); }) };
   }

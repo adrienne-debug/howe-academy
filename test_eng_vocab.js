@@ -152,8 +152,8 @@ const text = (h) => h.replace(/<span style="display:inline-block;width:\d+px;hei
   ok(P.hvnWeek({ masteryItems: it(1, 1).slice(0, 2).map((x) => Object.assign({}, x, { status: "parked" })) }, "week3") === null, "parked cards do not count");
   { let good = true; const why = [];
     for (let k = 1; k <= 11; k++) for (let wn = 1; wn <= 12; wn++) { const wk = P.hvnWeek({ masteryItems: held(k) }, "week" + wn), st = wk.boxes.map((b) => b.stage);
-      if (wk.top !== k || st.some((s) => s > k) || st[0] !== k || st[1] !== k || wk.boxes[0].v === wk.boxes[1].v || wk.boxes.length !== 3 || (k > 1 && st[2] >= k) || (k === 1 && new Set(wk.boxes.map((b) => b.v)).size !== 3)) { good = false; why.push([k, wn, st]); } }
-    ok(good, "at every stage and week: three boxes, two different kinds from the newest stage, then one looking back, never a stage ahead of the drill", why.slice(0, 5)); }
+      if (wk.top !== k || st.some((s) => s > k) || st[0] !== k || st[1] !== k || wk.boxes[0].v === wk.boxes[1].v || wk.boxes.length !== 3 || (k > 1 && st[2] >= k) || new Set(wk.boxes.map((b) => b.v)).size !== 3) { good = false; why.push([k, wn, st]); } }
+    ok(good, "at every stage and week: three boxes of three different kinds, two from the newest stage, then one looking back, never a stage ahead of the drill", why.slice(0, 5)); }
   { const seen = {}; for (let wn = 1; wn <= 24; wn++) P.hvnWeek({ masteryItems: held(9) }, "week" + wn).boxes.slice(2).forEach((b) => { seen[b.stage] = 1; });
     ok(Object.keys(seen).length === 8, "the looking-back box takes every earlier stage in its turn", Object.keys(seen)); }
   { const a = P.hvnWeek({ masteryItems: held(7, 12) }, "week5"), b = P.hvnWeek({ masteryItems: held(7, 12) }, "week5"), c = P.hvnWeek({ masteryItems: held(7, 12) }, "week6");
@@ -205,6 +205,8 @@ const text = (h) => h.replace(/<span style="display:inline-block;width:\d+px;hei
     ok(Object.keys(P.HVN_VARS).length === 11 && Object.keys(P.HVN_VARS).every((k) => P.HVN_VARS[k].length >= 3), "every stage has at least three kinds of box"); }
   { const bx = P.hvnBox(8, "b", 77), wrongB = Object.assign({}, bx, { ans: bx.ans.replace(/: [^·]+/, ": happy ") }), ba = P.hvnBox(6, "a", 78), pa = ba.ans.split(" · "), wrongA = Object.assign({}, ba, { ans: [pa[0].slice(0, 3) + pa[1].slice(3), pa[1].slice(0, 3) + pa[0].slice(3)].concat(pa.slice(2)).join(" · ") });
     ok(checkBox(bx) === "" && checkBox(wrongB) !== "" && checkBox(ba) === "" && checkBox(wrongA) !== "", "(a wrong answer is caught: the check has teeth)"); }
+  { let twice = 0; for (let seed = 1; seed < 300; seed++) { const d = P.hvnBox(1, "d", seed).ans, uu = P.hvnBox(1, "u", seed * 3 + 1).ans; P.HVN_PARTS.forEach((p) => { if (d.indexOf(p[0] + " = ") >= 0 && uu.indexOf(p[0] + ": ") >= 0) twice++; }); }
+    ok(twice === 0, "the two catch-up boxes with new words never ask the same word"); }
   ok(P.HVN_PARTS.length === 24 && P.HVN_PARTS.every((p) => p.length === 5 && p[3].split(p[0]).length === 2 && p[4].length >= 1 && p[4].every((r) => P.HVN_EX[r] && rootDef[r].split(/, | or /).some((d) => p[1].indexOf(r + " (" + d + ")") >= 0)) && !isCard[p[0]] && p[2].indexOf(p[0]) < 0) && Object.keys(P.HVN_EX).length === 16 && Object.keys(P.HVN_EX).every((r) => twinName[r]), "the catch-up's 24 new words are each built from a root card of the class, with that root's own meaning, and none is a card", P.HVN_PARTS.filter((p) => !p[4].every((r) => P.HVN_EX[r] && rootDef[r].split(/, | or /).some((d) => p[1].indexOf(r + " (" + d + ")") >= 0))).map((p) => p[0]));
 
   console.log("\n9. the how-to lines, and nothing drawn");
