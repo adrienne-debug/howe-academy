@@ -19503,6 +19503,471 @@ ${extraStrip || ""}
   ];
   SC78.forEach(function (st) { SC56.push(st); });   // the one table the Science page reads
   // NB_SCI78_END
+  // NB_CHEMISTRY_START — ⚗️ the weekly "Chemistry" page of the high school Chemistry class (Adrienne 2026-12-29: "Yes, build
+  // all 17", to building the other high school classes the same way as Algebra 1; her rule for every class the same day ("Yes,
+  // move those 38"): the drills hold only what is memorized, a how-to is taught on the class's notebook page, and problems are
+  // practiced in the notebook; her rule 2026-12-18: everything on a notebook page comes from a unit that is on for the child,
+  // and the notebook does not run ahead of the drill). The class is index.html CHEMISTRY: its cards are words, rules, formulas
+  // and facts only. This page is where they are used: problems made new each week, with room for the work, only from the
+  // stages the teen holds a card of (chnStage reads a card's stage off the class's own card list, the same text as in
+  // index.html). Up to three boxes: two kinds of problem from the newest stage, then one that looks back at an earlier stage,
+  // each in its turn. Boxes grow to fill the page (no gaps), and the parent guide has every answer on a line of its own,
+  // worked out here from the same numbers. No card of the class → null and no page: every notebook prints exactly as before,
+  // and none of the Howe children's own notebooks has it. The teen needs a periodic table beside the page; the boxes that
+  // need atomic masses print the ones to use, so every family gets the same answers.
+  // A MISSED PROBLEM COMING BACK is not built here (it is being designed for every grade at once). The door is ready: each
+  // box carries its concept (data-chn="chemistry.s8.a") and chnBox(stage, kind, seed) makes a fresh box of that same concept.
+  // Writes nothing. More: NOTES_app_blocks.md § CHEMISTRY.
+  // CHCDATA_START — the class's cards by stage (the same text in index.html CHEMISTRY and notebooks.js NB_CHEMISTRY; test_chemistry.js holds the two together).
+  // A card is [front, back], or [front, back, "word"] when the Science unit already teaches it: "word" is that card's name there, and the back is its back, word for word.
+  var CHC_DECK = "Chemistry";
+  var CHC_STAGES = [
+    { n: 1, label: "Catch-up: matter, atoms and formulas", fams: [
+      ["Kinds of matter", [["What is matter?", "Anything that has mass and takes up space", "matter"], ["What is a substance?", "One kind of matter with its own properties", "substance"], ["What is an element?", "A pure substance made of only one type of atom", "element"], ["What is a compound?", "A substance made of two or more elements chemically bonded", "compound"], ["What is a mixture?", "Two or more substances combined but not chemically bonded", "mixture"], ["What is a pure substance?", "An element or a compound: matter with a fixed makeup, the same all the way through"], ["What is a homogeneous mixture?", "A mixture that is the same all the way through, like salt water"], ["What is a heterogeneous mixture?", "A mixture with parts you can tell apart, like sand in water"]]],
+      ["Properties and changes", [["What is a physical change?", "A change in form or appearance without creating a new substance", "physical change"], ["What is a chemical change?", "A change that creates a new substance — burning, rusting, cooking", "chemical change"], ["What is a physical property?", "Something you can observe or measure without changing what the substance is, like color, density or melting point"], ["What is a chemical property?", "How a substance can change into a new substance, like being able to burn or to rust"]]],
+      ["Atoms and formulas", [["What is an atom?", "The smallest unit of an element that keeps its properties", "atom"], ["What is a molecule?", "Two or more atoms joined together", "molecule"], ["What is a chemical symbol?", "The one or two letters that stand for an element, like O for oxygen", "chemical symbol"], ["What is a chemical formula?", "Letters and numbers that show the atoms in a substance, like H2O for water", "chemical formula"]]]
+    ] },
+    { n: 2, label: "Measuring in chemistry", fams: [
+      ["Units", [["What is the SI base unit of mass?", "The kilogram (kg)"], ["What is the SI unit of temperature?", "The kelvin (K)"], ["What is the SI unit for an amount of substance?", "The mole (mol)"], ["What is the formula that turns degrees Celsius into kelvins?", "K = °C + 273"], ["What does the prefix kilo mean?", "1,000 times"], ["What does the prefix centi mean?", "One hundredth"], ["What does the prefix milli mean?", "One thousandth"], ["How many cubic centimeters are in one milliliter?", "One: 1 mL = 1 cm³"], ["What is a conversion factor?", "A fraction equal to 1 that changes one unit into another, like 1,000 g over 1 kg"]]],
+      ["Good measurements", [["What is accuracy?", "How close a measurement is to the true value"], ["What is precision?", "How close repeated measurements are to one another"], ["What are significant figures?", "The digits of a measurement that are known for sure, plus one estimated digit"], ["Are zeros between two nonzero digits significant?", "Yes, always: 405 has three significant figures"], ["Are zeros in front of the first nonzero digit significant?", "No, never: 0.0052 has two significant figures"], ["Are zeros at the end of a number significant?", "Only when the number has a decimal point: 2.50 has three significant figures"], ["What is the rule for significant figures when you multiply or divide?", "The answer keeps as many significant figures as the measurement with the fewest"], ["What is the rule for significant figures when you add or subtract?", "The answer keeps as many decimal places as the measurement with the fewest"], ["What is the formula for percent error?", "(your value − the accepted value) ÷ the accepted value × 100, taken as a positive number"]]],
+      ["Density", [["What is density?", "How much mass is packed into a given volume", "density"], ["What is the formula for density?", "D = m ÷ V: mass divided by volume"], ["What is the density of water?", "1 gram for each milliliter"]]]
+    ] },
+    { n: 3, label: "Inside the atom", fams: [
+      ["The three particles", [["What is a proton?", "A particle with a positive charge in the center of an atom", "proton"], ["What is a neutron?", "A particle with no charge in the center of an atom", "neutron"], ["What is an electron?", "A tiny particle with a negative charge that moves around the center of an atom", "electron"], ["What is the nucleus of an atom?", "The center of an atom, made of protons and neutrons", "nucleus of an atom"], ["Which particle of an atom has almost no mass?", "The electron"], ["Where is almost all of the mass of an atom?", "In the nucleus"], ["In a neutral atom, which two particles are equal in number?", "Protons and electrons"]]],
+      ["Numbers of an atom", [["What is the atomic number of an element?", "The number of protons in one atom of an element", "atomic number"], ["What is the mass number of an atom?", "The number of protons plus the number of neutrons"], ["What is the formula for the number of neutrons in an atom?", "The mass number minus the atomic number"], ["What is an isotope?", "Atoms of the same element with different numbers of neutrons"], ["What is an atomic mass unit?", "One twelfth of the mass of a carbon-12 atom: about the mass of one proton"], ["What is the average atomic mass of an element?", "The weighted average of the masses of its isotopes, as found in nature"]]],
+      ["Ions", [["What is an ion?", "An atom or group of atoms with a charge, because it gained or lost electrons"], ["What is a cation?", "An ion with a positive charge: it lost electrons"], ["What is an anion?", "An ion with a negative charge: it gained electrons"]]],
+      ["Who found what", [["Whose atomic theory said all matter is made of atoms that cannot be divided?", "John Dalton"], ["Who found the electron?", "J. J. Thomson"], ["Who found the nucleus with the gold foil experiment?", "Ernest Rutherford"], ["Whose model put electrons in fixed energy levels around the nucleus?", "Niels Bohr"]]]
+    ] },
+    { n: 4, label: "Electrons", fams: [
+      ["Where electrons are", [["What is an energy level?", "A region around the nucleus where electrons of a certain energy are found"], ["What is an orbital?", "A region of space where an electron is most likely to be found"], ["How many electrons can one orbital hold?", "Two"], ["What are the four sublevels, in order of energy?", "s, p, d and f"], ["How many electrons can an s sublevel hold?", "2"], ["How many electrons can a p sublevel hold?", "6"], ["How many electrons can a d sublevel hold?", "10"], ["How many electrons can an f sublevel hold?", "14"]]],
+      ["Electron configurations", [["What is an electron configuration?", "The way an atom’s electrons are arranged in its sublevels, like 1s² 2s² 2p⁶"], ["What is the order in which the first sublevels fill?", "1s, 2s, 2p, 3s, 3p, 4s, 3d, 4p"], ["What is the aufbau principle?", "Electrons fill the lowest energy sublevels first"], ["What is the Pauli exclusion principle?", "An orbital holds at most two electrons, and they have opposite spins"], ["What is Hund’s rule?", "Electrons fill the orbitals of a sublevel one at a time before any pair up"], ["What is a noble gas configuration?", "A short way to write an electron configuration: the noble gas before it in brackets, then the rest, like [Ne] 3s¹"]]],
+      ["Valence electrons", [["What are valence electrons?", "The electrons in the outermost energy level of an atom: the ones that take part in bonding"], ["What is the octet rule?", "Atoms gain, lose or share electrons to have eight valence electrons"], ["What is a Lewis dot structure?", "An element’s symbol with dots around it for its valence electrons"]]],
+      ["Electrons and light", [["What is the ground state of an atom?", "Its lowest energy state"], ["What is an excited state of an atom?", "A state in which an electron has taken in energy and jumped to a higher energy level"], ["What does an atom give off when an electron falls to a lower energy level?", "Light: a photon"]]]
+    ] },
+    { n: 5, label: "The periodic table", fams: [
+      ["How the table is built", [["What is the periodic table?", "The chart that lists all the elements in order", "periodic table"], ["What is a group on the periodic table?", "A column. Elements in a group have the same number of valence electrons and act alike"], ["What is a period on the periodic table?", "A row. Elements in a period have the same number of energy levels"], ["What is the periodic law?", "When the elements are put in order of atomic number, their properties repeat in a pattern"], ["Who made the first periodic table?", "Dmitri Mendeleev"]]],
+      ["Families of elements", [["What are the group 1 elements called?", "The alkali metals"], ["What are the group 2 elements called?", "The alkaline earth metals"], ["What are the elements in groups 3 to 12 called?", "The transition metals"], ["What are the group 17 elements called?", "The halogens"], ["What are the group 18 elements called?", "The noble gases"], ["What is true of the outer energy level of a noble gas?", "It is full, which is why the noble gases almost never react"]]],
+      ["Metals and nonmetals", [["What is a metal?", "An element that is shiny and lets heat and electricity pass, like iron or gold", "metal"], ["What is a nonmetal?", "An element that is not shiny and does not let electricity pass well, like oxygen or carbon", "nonmetal"], ["What is a metalloid?", "An element with some properties of metals and some of nonmetals, like silicon"], ["Where are the metals on the periodic table?", "On the left and in the middle"], ["Where are the nonmetals on the periodic table?", "On the right, plus hydrogen"]]],
+      ["Trends", [["What is atomic radius?", "The size of an atom: about the distance from its nucleus to its outer electrons"], ["What is ionization energy?", "The energy needed to pull one electron off an atom"], ["What is electronegativity?", "How strongly an atom pulls on the electrons it shares in a bond"], ["What happens to atomic radius going down a group?", "It gets bigger: each row adds an energy level"], ["What happens to atomic radius going across a period, left to right?", "It gets smaller: more protons pull the electrons in"], ["What happens to ionization energy going across a period, left to right?", "It goes up"], ["What happens to ionization energy going down a group?", "It goes down"], ["What happens to electronegativity going across a period, left to right?", "It goes up"], ["What happens to electronegativity going down a group?", "It goes down"], ["Which element has the highest electronegativity?", "Fluorine"]]]
+    ] },
+    { n: 6, label: "Bonding", fams: [
+      ["Kinds of bond", [["What is a chemical bond?", "The force that holds atoms together in a molecule", "chemical bond"], ["What is an ionic bond?", "A bond made when one atom gives electrons to another, and the two ions pull on each other"], ["What is a covalent bond?", "A bond made when two atoms share electrons"], ["What is a metallic bond?", "A bond in which metal atoms share a sea of electrons that move freely"], ["Which kinds of elements make an ionic bond?", "A metal and a nonmetal"], ["Which kinds of elements make a covalent bond?", "Two nonmetals"], ["What is a crystal lattice?", "The repeating pattern of ions in an ionic solid"]]],
+      ["Sharing electrons", [["What is a single covalent bond?", "One shared pair of electrons"], ["What is a double covalent bond?", "Two shared pairs of electrons"], ["What is a triple covalent bond?", "Three shared pairs of electrons"], ["What is a lone pair?", "A pair of valence electrons that is not shared in a bond"], ["What is a polar covalent bond?", "A covalent bond in which the electrons are shared unequally"], ["What is a nonpolar covalent bond?", "A covalent bond in which the electrons are shared equally"], ["What are the seven diatomic elements?", "H₂, N₂, O₂, F₂, Cl₂, Br₂ and I₂"]]],
+      ["Shapes and pulls", [["What does VSEPR theory say?", "Electron pairs around an atom push each other as far apart as they can, and that sets the shape of the molecule"], ["What shape is a water molecule?", "Bent"], ["What shape is a carbon dioxide molecule?", "Linear: a straight line"], ["What shape is a methane molecule?", "Tetrahedral"], ["What shape is an ammonia molecule?", "Trigonal pyramidal"], ["What is a polar molecule?", "A molecule with a slightly positive end and a slightly negative end, like water"], ["What are intermolecular forces?", "The pulls between one molecule and another"], ["What is a hydrogen bond?", "A strong pull between a hydrogen atom on one molecule and a nitrogen, oxygen or fluorine atom on another"]]]
+    ] },
+    { n: 7, label: "Names and formulas", fams: [
+      ["Charges of ions", [["What charge do the group 1 metals have as ions?", "1+"], ["What charge do the group 2 metals have as ions?", "2+"], ["What charge does aluminum have as an ion?", "3+"], ["What charge do the halogens have as ions?", "1−"], ["What charge do oxygen and sulfur have as ions?", "2−"], ["What must the charges in an ionic formula add up to?", "Zero"], ["What is a formula unit?", "The smallest whole-number ratio of ions in an ionic compound"]]],
+      ["Polyatomic ions", [["What is a polyatomic ion?", "A group of atoms bonded together that carries a charge as one unit"], ["What is the formula of the ammonium ion?", "NH₄⁺"], ["What is the formula of the hydroxide ion?", "OH⁻"], ["What is the formula of the nitrate ion?", "NO₃⁻"], ["What is the formula of the sulfate ion?", "SO₄²⁻"], ["What is the formula of the carbonate ion?", "CO₃²⁻"], ["What is the formula of the phosphate ion?", "PO₄³⁻"]]],
+      ["Naming rules", [["What ending does the name of a simple negative ion get?", "-ide: chlorine becomes chloride"], ["What does a Roman numeral in a name like iron(III) oxide tell you?", "The charge of the metal ion: iron(III) is Fe³⁺"], ["In the name of a molecule, what does the prefix mono mean?", "One"], ["In the name of a molecule, what does the prefix di mean?", "Two"], ["In the name of a molecule, what does the prefix tri mean?", "Three"], ["In the name of a molecule, what does the prefix tetra mean?", "Four"], ["In the name of a molecule, what does the prefix penta mean?", "Five"], ["In the name of a molecule, what does the prefix hexa mean?", "Six"]]],
+      ["Formulas to know", [["What is the formula of ammonia?", "NH₃"], ["What is the formula of methane?", "CH₄"], ["What is the formula of table salt?", "NaCl"]]]
+    ] },
+    { n: 8, label: "The mole", fams: [
+      ["Counting by moles", [["What is a mole?", "An amount of substance: 6.02 × 10²³ particles of it"], ["What is Avogadro’s number?", "6.02 × 10²³: the number of particles in one mole"], ["What is a representative particle?", "The smallest piece of a substance: an atom, a molecule or a formula unit"], ["What is the formula that turns moles into particles?", "particles = moles × 6.02 × 10²³"]]],
+      ["Molar mass", [["What is molar mass?", "The mass of one mole of a substance, in grams per mole"], ["Where do you find the molar mass of an element?", "On the periodic table: its atomic mass, read in grams per mole"], ["What is the formula that turns grams into moles?", "moles = grams ÷ molar mass"], ["What is the formula that turns moles into grams?", "grams = moles × molar mass"], ["What is the molar mass of water, to the nearest gram?", "18 grams per mole"]]],
+      ["What a compound is made of", [["What is percent composition?", "The percent of a compound’s mass that comes from each element"], ["What is the formula for the percent of an element in a compound?", "mass of the element in one mole ÷ molar mass of the compound × 100"], ["What is an empirical formula?", "The simplest whole-number ratio of the atoms in a compound"], ["What is a molecular formula?", "The real number of each kind of atom in one molecule"], ["What is a hydrate?", "A compound with water molecules held in its crystals"]]]
+    ] },
+    { n: 9, label: "Chemical equations", fams: [
+      ["Reading an equation", [["What is a chemical reaction?", "When substances change into new substances with different properties", "chemical reaction"], ["What is a reactant?", "A substance you start with in a chemical reaction", "reactant"], ["What is a product of a reaction?", "A new substance made in a chemical reaction", "product of a reaction"], ["What is a chemical equation?", "A way to write a reaction with symbols: what goes in, an arrow, and what comes out", "chemical equation"], ["In a formula, what is a subscript?", "The small number in a formula that tells how many atoms of an element, like the 2 in H2O", "subscript"], ["In a chemical equation, what is a coefficient?", "The big number in front of a formula that tells how many molecules", "coefficient"], ["What does the arrow in a chemical equation mean?", "Yields: the reactants turn into the products"], ["What do (s), (l), (g) and (aq) mean in an equation?", "Solid, liquid, gas, and aqueous: dissolved in water"]]],
+      ["Balancing", [["What is a balanced equation?", "A chemical equation with the same number of each kind of atom on both sides", "balanced equation"], ["What is the law of conservation of mass?", "In a reaction the atoms are only rearranged, so the mass at the end equals the mass at the start", "conservation of mass"], ["When you balance an equation, which numbers may you change?", "Only the coefficients, never the subscripts"]]],
+      ["Five kinds of reaction", [["What is a synthesis reaction?", "Two or more substances join to make one: A + B → AB"], ["What is a decomposition reaction?", "One substance breaks into two or more: AB → A + B"], ["What is a single replacement reaction?", "One element takes the place of another in a compound: A + BC → AC + B"], ["What is a double replacement reaction?", "Two compounds trade partners: AB + CD → AD + CB"], ["What is combustion?", "Burning: a fast chemical reaction with oxygen that gives off heat and light", "combustion"], ["What is a hydrocarbon?", "A compound made of only hydrogen and carbon"], ["What are the products when a hydrocarbon burns completely?", "Carbon dioxide and water"], ["What is a precipitate?", "A solid that forms when two liquids react", "precipitate"], ["What is the activity series?", "A list of metals from most reactive to least: a metal can replace any metal below it"]]],
+      ["Electrons that move", [["In chemistry, what does it mean to be oxidized?", "To lose electrons"], ["In chemistry, what does it mean to be reduced?", "To gain electrons"], ["What is a redox reaction?", "A reaction in which electrons move from one substance to another"]]]
+    ] },
+    { n: 10, label: "How much reacts (stoichiometry)", fams: [
+      ["Using the equation", [["What is stoichiometry?", "Using a balanced equation to work out how much of each substance reacts or forms"], ["What is a mole ratio?", "A ratio of the coefficients of two substances in a balanced equation"], ["What do the coefficients of a balanced equation compare?", "Moles, never grams"], ["What must be true of an equation before you use it for stoichiometry?", "It must be balanced"]]],
+      ["What runs out", [["What is the limiting reactant?", "The reactant that runs out first, so it sets how much product forms"], ["What is the excess reactant?", "The reactant that is left over when the reaction stops"]]],
+      ["Yield", [["What is theoretical yield?", "The most product a reaction could make, worked out from the equation"], ["What is actual yield?", "The amount of product really made in the lab"], ["What is the formula for percent yield?", "actual yield ÷ theoretical yield × 100"]]]
+    ] },
+    { n: 11, label: "Gases", fams: [
+      ["How gases act", [["What is pressure?", "How much force pushes on each bit of a surface", "pressure"], ["What causes the pressure of a gas?", "Its particles hitting the walls of the container"], ["What does the kinetic molecular theory say about gas particles?", "They are far apart, always moving in straight lines, and bounce off each other without losing energy"], ["What does the temperature of a gas measure?", "The average kinetic energy of its particles"], ["What is an ideal gas?", "A model gas whose particles take up no space and do not pull on each other"], ["What is absolute zero?", "0 kelvins, or −273 °C: the coldest possible temperature"]]],
+      ["Standard conditions", [["What is STP?", "Standard temperature and pressure: 0 °C (273 K) and 1 atmosphere"], ["What is standard pressure in kilopascals?", "101.3 kPa, the same as 1 atmosphere or 760 mm Hg"], ["What is the volume of one mole of any gas at STP?", "22.4 liters"], ["Which temperature scale must gas law problems use?", "Kelvin"]]],
+      ["The gas laws", [["What is Boyle’s law?", "P₁V₁ = P₂V₂: at a steady temperature, when the pressure goes up the volume goes down"], ["What is Charles’s law?", "V₁ ÷ T₁ = V₂ ÷ T₂: at a steady pressure, the volume goes up as the kelvin temperature goes up"], ["What is Gay-Lussac’s law?", "P₁ ÷ T₁ = P₂ ÷ T₂: at a steady volume, the pressure goes up as the kelvin temperature goes up"], ["What is the combined gas law?", "P₁V₁ ÷ T₁ = P₂V₂ ÷ T₂"], ["What is Avogadro’s law?", "Equal volumes of gases at the same temperature and pressure hold the same number of particles"], ["What is Dalton’s law of partial pressures?", "The total pressure of a mix of gases is the sum of the pressures of each gas"]]],
+      ["The ideal gas law", [["What is the ideal gas law?", "PV = nRT"], ["In PV = nRT, what does n stand for?", "The number of moles of gas"], ["In PV = nRT, what does R stand for?", "The gas constant: 0.0821 L·atm ÷ (mol·K)"]]]
+    ] },
+    { n: 12, label: "Solutions", fams: [
+      ["Parts of a solution", [["What is a solution?", "A mixture in which one substance is spread evenly through another, like salt in water", "solution"], ["What is a solute?", "The substance that gets dissolved in a solution", "solute"], ["What is a solvent?", "The substance that does the dissolving in a solution, often water", "solvent"], ["What is an aqueous solution?", "A solution in which water is the solvent"], ["What is an electrolyte?", "A substance that breaks into ions in water, so the solution carries electricity"]]],
+      ["How much dissolves", [["What is solubility?", "How well a material dissolves in a liquid", "solubility"], ["What is a saturated solution?", "A solution that holds all the solute it can at that temperature"], ["What is an unsaturated solution?", "A solution that can still dissolve more solute"], ["What is a supersaturated solution?", "A solution that holds more solute than it normally can at that temperature"], ["What does like dissolves like mean?", "Polar solvents dissolve polar and ionic solutes, and nonpolar solvents dissolve nonpolar solutes"], ["What usually happens to the solubility of a solid when the water is warmer?", "It goes up"], ["What happens to the solubility of a gas when the water is warmer?", "It goes down"]]],
+      ["Concentration", [["What is concentration?", "How much of a substance is dissolved in a certain amount of a mixture", "concentration"], ["What is molarity?", "Moles of solute in each liter of solution"], ["What is the formula for molarity?", "M = moles of solute ÷ liters of solution"], ["What is the dilution formula?", "M₁V₁ = M₂V₂"], ["What is molality?", "Moles of solute in each kilogram of solvent"]]],
+      ["What a solute changes", [["What are colligative properties?", "Properties that depend on how many solute particles there are, not on what kind they are"], ["What does a solute do to the freezing point of water?", "Lowers it"], ["What does a solute do to the boiling point of water?", "Raises it"]]]
+    ] },
+    { n: 13, label: "Acids and bases", fams: [
+      ["What they are", [["What is an acid, in everyday words?", "A substance that tastes sour and turns litmus paper red, like lemon juice or vinegar", "acid"], ["What is a base, in everyday words?", "A substance that feels slippery and turns litmus paper blue, like soap or baking soda", "base"], ["What is an Arrhenius acid?", "A substance that gives off hydrogen ions, H⁺, in water"], ["What is an Arrhenius base?", "A substance that gives off hydroxide ions, OH⁻, in water"], ["What is a Brønsted-Lowry acid?", "A proton donor: it gives away an H⁺"], ["What is a Brønsted-Lowry base?", "A proton acceptor: it takes an H⁺"], ["What is the hydronium ion?", "H₃O⁺: a water molecule that has picked up an H⁺"]]],
+      ["The pH scale", [["What is the pH scale?", "The scale from 0 to 14 that tells how strong an acid or a base is. Water is 7", "pH scale"], ["What is the formula for pH?", "pH = −log[H⁺]"], ["What is the pH of a neutral solution?", "7"], ["Which pH values are acids?", "Below 7"], ["Which pH values are bases?", "Above 7"], ["What do pH and pOH add up to?", "14"], ["How much does the hydrogen ion concentration change for each step of 1 on the pH scale?", "Ten times"], ["What is an indicator?", "A substance that changes color with pH"]]],
+      ["Strong, weak and neutral", [["What is a strong acid?", "An acid that breaks apart completely into ions in water, like HCl"], ["What is a weak acid?", "An acid that breaks apart only a little in water, like vinegar"], ["What is a neutralization reaction?", "An acid and a base react to make a salt and water"], ["In chemistry, what is a salt?", "An ionic compound made from the positive ion of a base and the negative ion of an acid"], ["What is a titration?", "Adding a solution of known concentration to another until they just neutralize, to find the unknown concentration"], ["What is a buffer?", "A solution that resists changes in pH"]]],
+      ["Formulas to know", [["What is the formula of hydrochloric acid?", "HCl"], ["What is the formula of sulfuric acid?", "H₂SO₄"], ["What is the formula of nitric acid?", "HNO₃"], ["What is the formula of sodium hydroxide?", "NaOH"]]]
+    ] },
+    { n: 14, label: "Energy, rates and equilibrium", fams: [
+      ["Heat", [["What is heat?", "Energy that moves from warmer things to cooler things", "heat"], ["What does exothermic mean?", "Giving off heat. The surroundings get warmer", "exothermic"], ["What does endothermic mean?", "Taking in heat. The surroundings get cooler", "endothermic"], ["What is a joule?", "The SI unit of energy"], ["What is specific heat?", "The heat needed to warm 1 gram of a substance by 1 °C"], ["What is the formula for heat gained or lost?", "q = mcΔT: mass × specific heat × the change in temperature"], ["What is the specific heat of liquid water?", "4.18 joules for each gram and each °C"], ["What is a calorimeter?", "A tool that measures the heat given off or taken in by a change"], ["What is enthalpy?", "The heat content of a system at a steady pressure"], ["What is the sign of ΔH for an exothermic reaction?", "Negative"], ["What is the sign of ΔH for an endothermic reaction?", "Positive"], ["What is entropy?", "A measure of how spread out the particles and the energy of a system are"]]],
+      ["How fast", [["What is a reaction rate?", "How fast a reaction happens", "reaction rate"], ["What is activation energy?", "The push of energy needed to get a reaction started", "activation energy"], ["What is a catalyst?", "A substance that speeds up a reaction without being used up", "catalyst"], ["What does collision theory say?", "Particles must hit each other with enough energy, and facing the right way, to react"], ["What four things speed up a reaction?", "Higher temperature, higher concentration, more surface area, and a catalyst"]]],
+      ["Equilibrium", [["What is a reversible reaction?", "A reaction that can go forward and backward"], ["What is chemical equilibrium?", "When the forward and the reverse reactions go at the same rate, so the amounts stop changing"], ["What is Le Chatelier’s principle?", "When a system at equilibrium is disturbed, it shifts to undo part of the change"], ["What is the equilibrium constant?", "K: the concentrations of the products over the concentrations of the reactants, each raised to its coefficient"], ["What does a large equilibrium constant mean?", "At equilibrium there are mostly products"]]]
+    ] },
+    { n: 15, label: "Nuclear chemistry", fams: [
+      ["The nucleus", [["What is a nucleon?", "A proton or a neutron"], ["What holds the protons and neutrons of a nucleus together?", "The strong nuclear force"], ["What is radioactivity?", "Unstable nuclei giving off particles or energy as they change"], ["What is a radioisotope?", "An isotope with an unstable nucleus"], ["What is transmutation?", "One element changing into another when its nucleus changes"]]],
+      ["Three kinds of radiation", [["What is an alpha particle?", "A helium nucleus: 2 protons and 2 neutrons"], ["What is a beta particle?", "A fast electron given off by a nucleus"], ["What is gamma radiation?", "High-energy light given off by a nucleus: it has no mass and no charge"], ["Which kind of radiation is stopped by a sheet of paper?", "Alpha"], ["Which kind of radiation needs thick lead or concrete to stop it?", "Gamma"]]],
+      ["Decay", [["What happens to the numbers of an atom in alpha decay?", "The mass number goes down by 4 and the atomic number goes down by 2"], ["What happens to the numbers of an atom in beta decay?", "The mass number stays the same and the atomic number goes up by 1"], ["What must be equal on both sides of a nuclear equation?", "The sum of the mass numbers and the sum of the atomic numbers"], ["What is half-life?", "The time it takes for half of a radioactive sample to decay"]]],
+      ["Fission and fusion", [["What is nuclear fission?", "A large nucleus splits into smaller ones and gives off energy"], ["What is nuclear fusion?", "Small nuclei join into a larger one and give off energy, as in the sun"], ["What is a chain reaction?", "A reaction in which the neutrons from one fission set off more fissions"]]]
+    ] }
+  ];
+  // CHCDATA_END
+  // which stage of the class a drill card belongs to (0 for any other card): read off the class's own card list above. Only a
+  // card on the class's own deck counts: the same idea on the science unit's deck belongs to that unit, not to this class.
+  var CHN_AT = null;
+  function chnStage(subject, prompt) {
+    if (String(subject == null ? "" : subject).trim() !== CHC_DECK) return 0;
+    if (!CHN_AT) { CHN_AT = {}; CHC_STAGES.forEach(function (st) { st.fams.forEach(function (f) { f[1].forEach(function (c) { CHN_AT[c[0]] = st.n; }); }); }); }
+    return CHN_AT[String(prompt == null ? "" : prompt)] || 0;
+  }
+  // a stage's kinds of box (its "pages"), in the order they take turns
+  var CHN_VARS = { 1: ["a", "b"], 2: ["a", "b", "c"], 3: ["a", "b"], 4: ["a", "b"], 5: ["a", "b"], 6: ["a", "b"], 7: ["a", "b"], 8: ["a", "b", "c"], 9: ["a", "b"], 10: ["a", "b"], 11: ["a", "b"], 12: ["a", "b"], 13: ["a", "b"], 14: ["a", "b"], 15: ["a", "b"] };
+  // the week's numbers: the same week always prints the same page
+  function chnRnd(seed) { var t = (seed + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function chnShuf(seed, arr) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(chnRnd(seed + i * 31) * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var CHN_M = "\u2212", CHN_INK = "#1e293b", CHN_SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079", CHN_SUB = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089";
+  function chnBlank(w) { return '<span style="display:inline-block;width:' + w + 'px;height:22px;border-bottom:2.5px solid ' + CHN_INK + ';vertical-align:bottom;"></span>'; }
+  function chnCell(inner, w) { return '      <div class="chn-cell" style="width:' + w + ';display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:700;color:' + CHN_INK + ';">' + inner + '</div>'; }
+  function chnBig(s) { return '<span style="font-size:19px;font-weight:800;white-space:nowrap;">' + s + '</span>'; }
+  function chnSay(s) { return '<div style="font-weight:600;line-height:1.35;text-align:left;align-self:stretch;">' + s + '</div>'; }
+  function chnWork(n, w) { var s = "", i; for (i = 0; i < n; i++) s += '<div>' + chnBlank(w || 200) + '</div>'; return s; }
+  // a number as the page prints it: up to d decimals, no zeros left at the end, commas in the thousands, a real minus sign
+  function chnNum(x, d) {
+    d = d == null ? 2 : d; var p = Math.pow(10, d), r = Math.round(Math.abs(x) * p) / p, s = r.toFixed(d);
+    if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    var q = s.split("."); q[0] = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (x < 0 && r !== 0 ? CHN_M : "") + q.join(".");
+  }
+  function chnSig(x, n) { return chnNum(Number(Number(x).toPrecision(n || 3)), 6); }   // to 3 significant figures
+  function chnUp(n) { return (n < 0 ? "\u207b" : "") + String(Math.abs(n)).split("").map(function (c) { return CHN_SUP.charAt(c); }).join(""); }
+  // 1.505e24 → "1.51 × 10²⁴" (three significant figures)
+  function chnSci(x) { var e = 0; while (x >= 10) { x /= 10; e++; } while (x < 1) { x *= 10; e--; } var m = (Math.round(x * 100 + 1e-7) / 100); if (m >= 10) { m /= 10; e++; } return m.toFixed(2) + " \u00d7 10" + chnUp(e); }
+  // the elements the page uses: symbol → [name, atomic number, atomic mass, group, period, "m" metal | "n" nonmetal | "x" metalloid]
+  var CHN_EL = { H: ["hydrogen", 1, 1.01, 1, 1, "n"], He: ["helium", 2, 4.00, 18, 1, "n"], Li: ["lithium", 3, 6.94, 1, 2, "m"], Be: ["beryllium", 4, 9.01, 2, 2, "m"], B: ["boron", 5, 10.81, 13, 2, "x"], C: ["carbon", 6, 12.01, 14, 2, "n"],
+    N: ["nitrogen", 7, 14.01, 15, 2, "n"], O: ["oxygen", 8, 16.00, 16, 2, "n"], F: ["fluorine", 9, 19.00, 17, 2, "n"], Ne: ["neon", 10, 20.18, 18, 2, "n"], Na: ["sodium", 11, 22.99, 1, 3, "m"], Mg: ["magnesium", 12, 24.31, 2, 3, "m"],
+    Al: ["aluminum", 13, 26.98, 13, 3, "m"], Si: ["silicon", 14, 28.09, 14, 3, "x"], P: ["phosphorus", 15, 30.97, 15, 3, "n"], S: ["sulfur", 16, 32.06, 16, 3, "n"], Cl: ["chlorine", 17, 35.45, 17, 3, "n"], Ar: ["argon", 18, 39.95, 18, 3, "n"],
+    K: ["potassium", 19, 39.10, 1, 4, "m"], Ca: ["calcium", 20, 40.08, 2, 4, "m"], Fe: ["iron", 26, 55.85, 8, 4, "m"], Cu: ["copper", 29, 63.55, 11, 4, "m"], Zn: ["zinc", 30, 65.38, 12, 4, "m"], Br: ["bromine", 35, 79.90, 17, 4, "n"],
+    Ag: ["silver", 47, 107.87, 11, 5, "m"], I: ["iodine", 53, 126.90, 17, 5, "n"] };
+  // the atoms in a formula written with small numbers: "Ca(OH)₂" → { n: {Ca: 1, O: 2, H: 2}, order: ["Ca", "O", "H"] }
+  function chnAtoms(f) {
+    var out = {}, order = [], re = /\(([^()]+)\)([\u2080-\u2089]*)|([A-Z][a-z]?)([\u2080-\u2089]*)/g, m, m2, re2, k;
+    var num = function (s) { return s ? parseInt(s.split("").map(function (c) { return CHN_SUB.indexOf(c); }).join(""), 10) : 1; };
+    var add = function (sym, n) { if (!out[sym]) { out[sym] = 0; order.push(sym); } out[sym] += n; };
+    while ((m = re.exec(f))) { if (m[1]) { k = num(m[2]); re2 = /([A-Z][a-z]?)([\u2080-\u2089]*)/g; while ((m2 = re2.exec(m[1]))) add(m2[1], num(m2[2]) * k); } else add(m[3], num(m[4])); }
+    return { n: out, order: order };
+  }
+  function chnMass(f) { var a = chnAtoms(f), s = 0; a.order.forEach(function (e) { s += CHN_EL[e][2] * a.n[e]; }); return Math.round(s * 100) / 100; }
+  // the line of atomic masses a box's problems need: "Use these masses: H 1.01 · O 16.00"
+  function chnUse(fs) { var seen = {}, out = []; fs.forEach(function (f) { chnAtoms(f).order.forEach(function (e) { if (!seen[e]) { seen[e] = 1; out.push(e); } }); }); out.sort(function (a, b) { return CHN_EL[a][1] - CHN_EL[b][1]; });
+    return "Use these masses: " + out.map(function (e) { return e + " " + CHN_EL[e][2].toFixed(2); }).join(" \u00b7 "); }
+  function chnSubN(n) { return n > 1 ? String(n).split("").map(function (c) { return CHN_SUB.charAt(c); }).join("") : ""; }
+  // one side of an equation: formulas with their coefficients ("2 H₂ + O₂"), or with a blank in front of each for the teen
+  function chnSide(fs, cs, blank) { return fs.map(function (f, i) { return (blank ? chnBlank(22) + " " : (cs[i] > 1 ? cs[i] + " " : "")) + f; }).join(" + "); }
+  function chnEq(q, blank) { return chnSide(q.l, q.c, blank) + " \u2192 " + chnSide(q.r, q.c.slice(q.l.length), blank); }
+  // THE POOLS the boxes draw from. Every answer is worked out from these by the code below, and test_chemistry.js works each
+  // one out a second time with its own tables.
+  var CHN_KIND = [["gold", "element"], ["water", "compound"], ["air", "mixture"], ["table salt", "compound"], ["oxygen gas", "element"], ["salt water", "mixture"], ["carbon dioxide", "compound"], ["iron", "element"], ["soil", "mixture"], ["sugar", "compound"], ["copper wire", "element"], ["milk", "mixture"], ["helium", "element"], ["baking soda", "compound"], ["granite", "mixture"], ["aluminum foil", "element"], ["brass", "mixture"], ["ammonia", "compound"]];
+  var CHN_CHANGE = [["ice melting", "physical"], ["wood burning", "chemical"], ["iron rusting", "chemical"], ["water boiling", "physical"], ["sugar dissolving in tea", "physical"], ["an egg frying", "chemical"], ["paper tearing", "physical"], ["milk turning sour", "chemical"], ["a candle burning", "chemical"], ["glass breaking", "physical"], ["bread baking", "chemical"], ["a puddle drying up", "physical"], ["silver tarnishing", "chemical"], ["dry ice turning to gas", "physical"], ["a nail bending", "physical"], ["fireworks going off", "chemical"]];
+  var CHN_FORM = ["H\u2082O", "CO\u2082", "NaCl", "CH\u2084", "NH\u2083", "C\u2086H\u2081\u2082O\u2086", "H\u2082SO\u2084", "Ca(OH)\u2082", "CaCO\u2083", "NaOH", "MgCl\u2082", "Al\u2082O\u2083", "KNO\u2083", "Fe\u2082O\u2083", "NaHCO\u2083", "Mg(NO\u2083)\u2082", "CuSO\u2084", "KCl", "CaCl\u2082", "Al\u2082(SO\u2084)\u2083", "(NH\u2084)\u2082SO\u2084", "Ca\u2083(PO\u2084)\u2082", "Al(OH)\u2083", "C\u2082H\u2086O"];
+  var CHN_DENS = [["aluminum", 2.7], ["iron", 7.87], ["copper", 8.96], ["silver", 10.5], ["lead", 11.3], ["gold", 19.3], ["ethanol", 0.79], ["ice", 0.92], ["glass", 2.5], ["titanium", 4.5]];
+  var CHN_ISO = [["Na", 23, 1], ["Cl", 35, -1], ["Cl", 37, 0], ["C", 14, 0], ["C", 12, 0], ["O", 16, -2], ["O", 18, 0], ["Mg", 24, 2], ["Mg", 25, 0], ["Al", 27, 3], ["K", 39, 1], ["K", 40, 0], ["Ca", 40, 2], ["N", 15, 0], ["N", 14, -3], ["F", 19, -1], ["S", 32, -2], ["S", 34, 0], ["Li", 7, 1], ["H", 2, 0], ["H", 3, 0], ["Fe", 56, 3], ["Fe", 54, 0], ["Cu", 63, 2], ["Cu", 65, 0], ["Ne", 22, 0], ["Ar", 40, 0], ["Br", 79, -1], ["Br", 81, 0], ["Zn", 64, 2], ["Ag", 107, 1], ["I", 127, -1]];
+  var CHN_FAM = { 1: "alkali metals", 2: "alkaline earth metals", 17: "halogens", 18: "noble gases" };
+  var CHN_PAIRS = [["Li", "C"], ["Li", "F"], ["Be", "N"], ["C", "F"], ["B", "O"], ["Na", "Cl"], ["Na", "Si"], ["Mg", "S"], ["Al", "Cl"], ["Si", "Cl"], ["Li", "Na"], ["Na", "K"], ["Li", "K"], ["Be", "Mg"], ["Mg", "Ca"], ["F", "Cl"], ["Cl", "Br"], ["F", "I"], ["Br", "I"], ["O", "S"], ["N", "P"], ["C", "Si"], ["B", "Al"], ["Li", "O"], ["Na", "P"]];
+  var CHN_BONDK = [["NaCl", "i"], ["CO\u2082", "c"], ["MgO", "i"], ["H\u2082O", "c"], ["CaF\u2082", "i"], ["NH\u2083", "c"], ["KBr", "i"], ["CH\u2084", "c"], ["Al\u2082O\u2083", "i"], ["SO\u2082", "c"], ["LiF", "i"], ["PCl\u2083", "c"], ["K\u2082S", "i"], ["N\u2082O", "c"], ["CaCl\u2082", "i"], ["CCl\u2084", "c"], ["Fe\u2082O\u2083", "i"], ["CuCl\u2082", "i"], ["SF\u2086", "c"], ["Na\u2082O", "i"], ["MgBr\u2082", "i"], ["NO\u2082", "c"]];
+  var CHN_EN = { H: 21, C: 25, N: 30, O: 35, F: 40, Cl: 30, Na: 9, K: 8, Mg: 12, Ca: 10, S: 25, Li: 10 };   // electronegativity in tenths, as most school tables round it
+  var CHN_ENP = [["H", "O"], ["H", "Cl"], ["C", "H"], ["Na", "Cl"], ["C", "O"], ["N", "H"], ["K", "F"], ["Mg", "O"], ["Cl", "Cl"], ["C", "Cl"], ["Li", "F"], ["O", "O"], ["S", "O"], ["Ca", "O"], ["N", "O"], ["C", "S"], ["Mg", "Cl"], ["Na", "O"], ["C", "N"], ["K", "Cl"], ["F", "F"]];
+  // ions: [symbol, name, charge, 1 when it is a polyatomic ion]
+  var CHN_CAT = [["Na", "sodium", 1], ["K", "potassium", 1], ["Li", "lithium", 1], ["Mg", "magnesium", 2], ["Ca", "calcium", 2], ["Al", "aluminum", 3], ["NH\u2084", "ammonium", 1, 1], ["Fe", "iron(II)", 2], ["Fe", "iron(III)", 3], ["Cu", "copper(II)", 2], ["Zn", "zinc", 2], ["Ag", "silver", 1]];
+  var CHN_AN = [["Cl", "chloride", 1], ["Br", "bromide", 1], ["F", "fluoride", 1], ["I", "iodide", 1], ["O", "oxide", 2], ["S", "sulfide", 2], ["N", "nitride", 3], ["OH", "hydroxide", 1, 1], ["NO\u2083", "nitrate", 1, 1], ["SO\u2084", "sulfate", 2, 1], ["CO\u2083", "carbonate", 2, 1], ["PO\u2084", "phosphate", 3, 1]];
+  var CHN_MOL = [["CO\u2082", "carbon dioxide"], ["CO", "carbon monoxide"], ["N\u2082O\u2084", "dinitrogen tetroxide"], ["PCl\u2083", "phosphorus trichloride"], ["SF\u2086", "sulfur hexafluoride"], ["N\u2082O", "dinitrogen monoxide"], ["SO\u2083", "sulfur trioxide"], ["CCl\u2084", "carbon tetrachloride"], ["P\u2082O\u2085", "diphosphorus pentoxide"], ["NO\u2082", "nitrogen dioxide"], ["PCl\u2085", "phosphorus pentachloride"], ["SO\u2082", "sulfur dioxide"]];
+  function chnGcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  // an ionic compound from one positive and one negative ion: its formula (charges adding to zero) and its name
+  function chnIonic(ct, an) { var g = chnGcd(ct[2], an[2]), nc = an[2] / g, na = ct[2] / g, part = function (ion, n) { return n > 1 && ion[3] ? "(" + ion[0] + ")" + chnSubN(n) : ion[0] + chnSubN(n); }; return { f: part(ct, nc) + part(an, na), name: ct[1] + " " + an[1] }; }
+  function chnIonPick(seed, n) { var all = [], out = [], used = {}; CHN_CAT.forEach(function (c, i) { CHN_AN.forEach(function (a, j) { if (c[3] && (!a[3] || a[0] === "OH")) return; if (a[0] === "N" && [0, 1, 2, 3, 4, 5].indexOf(i) < 0) return; if (c[0] === "Ag" && a[3]) return; all.push([i, j]); }); });
+    chnShuf(seed, all).forEach(function (p) { if (out.length < n && !used["c" + p[0]] && !used["a" + p[1]]) { used["c" + p[0]] = used["a" + p[1]] = 1; out.push(chnIonic(CHN_CAT[p[0]], CHN_AN[p[1]])); } }); return out; }
+  // equations: left side, right side, the smallest whole-number coefficients, and the kind of reaction
+  var CHN_EQS = [
+    { l: ["H\u2082", "O\u2082"], r: ["H\u2082O"], c: [2, 1, 2], t: "synthesis" }, { l: ["N\u2082", "H\u2082"], r: ["NH\u2083"], c: [1, 3, 2], t: "synthesis" }, { l: ["CH\u2084", "O\u2082"], r: ["CO\u2082", "H\u2082O"], c: [1, 2, 1, 2], t: "combustion" },
+    { l: ["Na", "Cl\u2082"], r: ["NaCl"], c: [2, 1, 2], t: "synthesis" }, { l: ["Fe", "O\u2082"], r: ["Fe\u2082O\u2083"], c: [4, 3, 2], t: "synthesis" }, { l: ["Al", "O\u2082"], r: ["Al\u2082O\u2083"], c: [4, 3, 2], t: "synthesis" },
+    { l: ["KClO\u2083"], r: ["KCl", "O\u2082"], c: [2, 2, 3], t: "decomposition" }, { l: ["Mg", "HCl"], r: ["MgCl\u2082", "H\u2082"], c: [1, 2, 1, 1], t: "single replacement" }, { l: ["C\u2083H\u2088", "O\u2082"], r: ["CO\u2082", "H\u2082O"], c: [1, 5, 3, 4], t: "combustion" },
+    { l: ["H\u2082O\u2082"], r: ["H\u2082O", "O\u2082"], c: [2, 2, 1], t: "decomposition" }, { l: ["Zn", "HCl"], r: ["ZnCl\u2082", "H\u2082"], c: [1, 2, 1, 1], t: "single replacement" }, { l: ["Ca(OH)\u2082", "HCl"], r: ["CaCl\u2082", "H\u2082O"], c: [1, 2, 1, 2], t: "double replacement" },
+    { l: ["Al", "HCl"], r: ["AlCl\u2083", "H\u2082"], c: [2, 6, 2, 3], t: "single replacement" }, { l: ["NaOH", "H\u2082SO\u2084"], r: ["Na\u2082SO\u2084", "H\u2082O"], c: [2, 1, 1, 2], t: "double replacement" }, { l: ["P", "O\u2082"], r: ["P\u2082O\u2085"], c: [4, 5, 2], t: "synthesis" },
+    { l: ["Na", "H\u2082O"], r: ["NaOH", "H\u2082"], c: [2, 2, 2, 1], t: "single replacement" }, { l: ["C\u2082H\u2086", "O\u2082"], r: ["CO\u2082", "H\u2082O"], c: [2, 7, 4, 6], t: "combustion" }, { l: ["Mg", "O\u2082"], r: ["MgO"], c: [2, 1, 2], t: "synthesis" },
+    { l: ["Fe", "Cl\u2082"], r: ["FeCl\u2083"], c: [2, 3, 2], t: "synthesis" }, { l: ["AgNO\u2083", "CaCl\u2082"], r: ["AgCl", "Ca(NO\u2083)\u2082"], c: [2, 1, 2, 1], t: "double replacement" }, { l: ["K", "Br\u2082"], r: ["KBr"], c: [2, 1, 2], t: "synthesis" },
+    { l: ["H\u2082O"], r: ["H\u2082", "O\u2082"], c: [2, 2, 1], t: "decomposition" }, { l: ["Cu", "AgNO\u2083"], r: ["Cu(NO\u2083)\u2082", "Ag"], c: [1, 2, 1, 2], t: "single replacement" }, { l: ["Al\u2082O\u2083"], r: ["Al", "O\u2082"], c: [2, 4, 3], t: "decomposition" },
+    { l: ["C\u2084H\u2081\u2080", "O\u2082"], r: ["CO\u2082", "H\u2082O"], c: [2, 13, 8, 10], t: "combustion" }, { l: ["NH\u2083"], r: ["N\u2082", "H\u2082"], c: [2, 1, 3], t: "decomposition" },
+    { l: ["CaCO\u2083"], r: ["CaO", "CO\u2082"], c: [1, 1, 1], t: "decomposition" }, { l: ["NaCl", "AgNO\u2083"], r: ["NaNO\u2083", "AgCl"], c: [1, 1, 1, 1], t: "double replacement" }, { l: ["Zn", "CuSO\u2084"], r: ["ZnSO\u2084", "Cu"], c: [1, 1, 1, 1], t: "single replacement" }
+  ];
+  var CHN_STOI = [0, 1, 2, 4, 5, 8, 17, 6, 7, 14];   // the equations used for "how much reacts" (places in the list above)
+  var CHN_LIM = [0, 1, 3, 17, 18, 20];               // two reactants, one product: for "which runs out first"
+  var CHN_NEUT = [["HCl", "NaOH", "HCl + NaOH \u2192 NaCl + H\u2082O"], ["HNO\u2083", "KOH", "HNO\u2083 + KOH \u2192 KNO\u2083 + H\u2082O"], ["H\u2082SO\u2084", "NaOH", "H\u2082SO\u2084 + 2 NaOH \u2192 Na\u2082SO\u2084 + 2 H\u2082O"], ["HCl", "Ca(OH)\u2082", "2 HCl + Ca(OH)\u2082 \u2192 CaCl\u2082 + 2 H\u2082O"], ["HNO\u2083", "NaOH", "HNO\u2083 + NaOH \u2192 NaNO\u2083 + H\u2082O"], ["HCl", "KOH", "HCl + KOH \u2192 KCl + H\u2082O"], ["H\u2082SO\u2084", "KOH", "H\u2082SO\u2084 + 2 KOH \u2192 K\u2082SO\u2084 + 2 H\u2082O"], ["HNO\u2083", "Ca(OH)\u2082", "2 HNO\u2083 + Ca(OH)\u2082 \u2192 Ca(NO\u2083)\u2082 + 2 H\u2082O"]];
+  var CHN_HEATC = [["water", 4.18], ["aluminum", 0.9], ["iron", 0.45], ["copper", 0.39]];
+  // systems at equilibrium, every substance a gas: the equation as printed, the moles of gas on each side, the side heat is on
+  var CHN_EQUI = [{ eq: "N\u2082 + 3 H\u2082 \u21cc 2 NH\u2083 + heat", L: 4, R: 2, heat: "R", re: "N\u2082", pr: "NH\u2083" }, { eq: "2 SO\u2082 + O\u2082 \u21cc 2 SO\u2083 + heat", L: 3, R: 2, heat: "R", re: "O\u2082", pr: "SO\u2083" }, { eq: "N\u2082O\u2084 + heat \u21cc 2 NO\u2082", L: 1, R: 2, heat: "L", re: "N\u2082O\u2084", pr: "NO\u2082" },
+    { eq: "PCl\u2085 + heat \u21cc PCl\u2083 + Cl\u2082", L: 1, R: 2, heat: "L", re: "PCl\u2085", pr: "Cl\u2082" }, { eq: "CO + 2 H\u2082 \u21cc CH\u2083OH + heat", L: 3, R: 1, heat: "R", re: "CO", pr: "CH\u2083OH" }, { eq: "H\u2082 + I\u2082 \u21cc 2 HI + heat", L: 2, R: 2, heat: "R", re: "H\u2082", pr: "HI" }];
+  var CHN_DECAY = [["uranium", 238, 92, "alpha"], ["radium", 226, 88, "alpha"], ["polonium", 210, 84, "alpha"], ["radon", 222, 86, "alpha"], ["plutonium", 239, 94, "alpha"], ["americium", 241, 95, "alpha"], ["thorium", 232, 90, "alpha"], ["carbon", 14, 6, "beta"], ["iodine", 131, 53, "beta"], ["strontium", 90, 38, "beta"], ["thorium", 234, 90, "beta"], ["potassium", 40, 19, "beta"], ["cobalt", 60, 27, "beta"], ["cesium", 137, 55, "beta"], ["hydrogen", 3, 1, "beta"], ["phosphorus", 32, 15, "beta"]];
+  var CHN_ZN = { 2: "helium", 7: "nitrogen", 16: "sulfur", 20: "calcium", 28: "nickel", 39: "yttrium", 54: "xenon", 56: "barium", 82: "lead", 84: "polonium", 86: "radon", 88: "radium", 90: "thorium", 91: "protactinium", 92: "uranium", 93: "neptunium" };
+  // HOW-TO LINES — her rule for every class (2026-12-29, "Yes, move those 38"): a how-to is practiced, not said by heart, so it
+  // is never a drill card. Each is taught here instead, as one short line under the title of the box whose problems use it;
+  // a box with more than one line takes them in turn, week by week. By box kind (stage.kind):
+  var CHN_HOW = {
+    "1.a": ["Remember: an element is on the periodic table. A compound has a formula. A mixture can be pulled apart without a chemical change.", "Ask of a change: is there a new substance at the end? Yes means chemical. No means physical."],
+    "1.b": ["How to: a small number counts the atom just before it. A small number after parentheses multiplies everything inside: Ca(OH)\u2082 has 2 O and 2 H."],
+    "2.a": ["How to: start counting at the first digit that is not zero. Zeros in front never count. Zeros at the end count only when there is a decimal point."],
+    "2.b": ["How to: move the decimal point until one digit that is not zero is in front of it. The places moved are the power of 10: positive for a big number, negative for a small one."],
+    "2.c": ["How to: D = m \u00f7 V. To find the mass, multiply: m = D \u00d7 V. To find the volume, divide: V = m \u00f7 D."],
+    "3.a": ["How to: protons = the atomic number. Neutrons = the mass number minus the atomic number. Electrons = the protons, changed by the charge: a 2+ ion has 2 fewer, a 1\u2212 ion has 1 more."],
+    "3.b": ["How to: turn each percent into a decimal, multiply it by the mass of that isotope, and add the results."],
+    "4.a": ["How to: fill the sublevels in order, 1s 2s 2p 3s 3p 4s, until the electrons are used up. The electrons in the highest level are the valence electrons."],
+    "4.b": ["Remember: metals lose their few valence electrons and become positive ions. Nonmetals gain electrons to reach eight and become negative ions."],
+    "5.a": ["How to: the group is the number of the column, counted across the top. The period is the number of the row, counted down the side."],
+    "5.b": ["Remember: atoms get bigger down a group and smaller across a period. Ionization energy and electronegativity go the other way."],
+    "6.a": ["How to: find each element on the periodic table. A metal with a nonmetal is ionic. Two nonmetals are covalent."],
+    "6.b": ["How to: take the smaller number from the bigger one. Less than 0.5 is nonpolar covalent. From 0.5 to 1.7 is polar covalent. More than 1.7 is ionic."],
+    "7.a": ["How to: write the positive ion first. Choose the small numbers so the charges add up to zero. Put parentheses around a polyatomic ion when you need more than one of it."],
+    "7.b": ["How to: for a metal and a nonmetal, name the metal, then the nonmetal ending in -ide, with no prefixes. For iron or copper, work out its charge and add the Roman numeral.", "How to: for two nonmetals, use prefixes for the numbers of atoms. The first element never gets mono."],
+    "8.a": ["How to: multiply the atomic mass of each element by the number of its atoms in the formula, then add."],
+    "8.b": ["How to: grams to moles, divide by the molar mass. Moles to grams, multiply by it. Moles to particles, multiply by 6.02 \u00d7 10\u00b2\u00b3. Particles to moles, divide by it."],
+    "8.c": ["How to: find the mass of each element in one mole of the compound, divide by the molar mass, and multiply by 100. The percents add up to 100."],
+    "9.a": ["How to: count each kind of atom on both sides. Change only the coefficients, one at a time, and count again. Leave hydrogen and oxygen for last.", "Check: the coefficients must be the smallest whole numbers that work. A blank can stay empty: that means 1."],
+    "9.b": ["How to: many into one is synthesis. One into many is decomposition. An element trading places with part of a compound is single replacement. Two compounds trading partners is double replacement. A fuel and O\u2082 making CO\u2082 and H\u2082O is combustion."],
+    "10.a": ["How to: grams to moles, then moles to moles with the mole ratio from the coefficients, then moles to grams.", "Remember: the mole ratio is the coefficient of what you want over the coefficient of what you are given."],
+    "10.b": ["How to: divide the moles of each reactant by its coefficient. The smaller result shows the limiting reactant, and it sets the amount of product."],
+    "11.a": ["How to: change every temperature to kelvins first (add 273). Then put the numbers into the gas law and solve for the one that is missing."],
+    "11.b": ["How to: at STP, one mole of any gas fills 22.4 liters. Anywhere else use PV = nRT, with the temperature in kelvins."],
+    "12.a": ["How to: change milliliters to liters first (divide by 1,000). Change grams to moles first (divide by the molar mass). Then M = moles \u00f7 liters."],
+    "12.b": ["How to: M\u2081V\u2081 = M\u2082V\u2082. Put in the three numbers you know and solve for the fourth. Diluting adds water, so the moles of solute stay the same."],
+    "13.a": ["How to: when [H\u207a] is 1 \u00d7 10 to a negative power, the pH is that power without its minus sign. The pOH is 14 minus the pH."],
+    "13.b": ["How to: when an acid and a base react one to one, M of the acid \u00d7 V of the acid = M of the base \u00d7 V of the base.", "Remember: an acid and a base make water and a salt. The salt is the positive ion of the base with the negative ion of the acid."],
+    "14.a": ["How to: the change in temperature is the final temperature minus the starting one. Then q = m \u00d7 c \u00d7 that change. A negative q means the substance lost heat."],
+    "14.b": ["How to: the system shifts away from what was added and toward what was taken out. Treat heat like a substance in the equation. More pressure pushes toward the side with fewer moles of gas. A catalyst causes no shift."],
+    "15.a": ["How to: divide the time that has passed by the half-life to count the half-lives. Then cut the sample in half that many times."],
+    "15.b": ["How to: alpha decay takes 4 off the mass number and 2 off the atomic number. Beta decay keeps the mass number and adds 1 to the atomic number. The new atomic number tells you the new element."]
+  };
+  function chnHow(stage, v, seed) { var h = CHN_HOW[stage + "." + v]; return h ? h[Math.abs(Math.floor(seed / 97)) % h.length] : ""; }
+  // ONE BOX of the page: the class's stage + which of its kinds + the week's seed → { stage, v, concept, label, how, use, cells
+  // (html), ans (the grown-up's lines, joined by " · ") }. Every number is made here and every answer is worked out here from
+  // those numbers. THE DOOR for a missed problem coming back as a new one of the same concept: chnBox(stage, v, any new seed)
+  // is a fresh box of the very same concept (its name is in .concept and on the box as data-chn). Nothing here keeps what was
+  // missed: that system is being designed for every grade at once and is not built in this block.
+  function chnBox(stage, v, seed) {
+    var cells = [], ans = [], label = "", use = "", i, a, b, c, d, e, f, g, k, m, n, p, q, t, x, y, pool, el, M;
+    var R = function (j, lo, hi) { return lo + Math.floor(chnRnd(seed * 131 + j) * (hi - lo + 1)); };
+    var pick = function (j, arr) { return arr[R(j, 0, arr.length - 1)]; };
+    var two = function (inner) { cells.push(chnCell(inner, "47%")); }, three = function (inner) { cells.push(chnCell(inner, "31%")); };
+    if (stage === 1) {
+      if (v === "a") { label = "write element, compound or mixture. For a change, write physical or chemical.";
+        pool = chnShuf(seed, CHN_KIND).slice(0, 3).concat(chnShuf(seed + 5, CHN_CHANGE).slice(0, 3));
+        pool.forEach(function (it, j) { three('<div>' + chnBig(it[0]) + '</div><div>' + chnBlank(140) + '</div>'); ans.push(it[0] + ": " + it[1] + (j > 2 ? " change" : "")); }); }
+      else { label = "count the atoms of each element in one unit of the formula. Then count them all.";
+        chnShuf(seed, CHN_FORM).slice(0, 4).forEach(function (fm) { a = chnAtoms(fm); n = 0; a.order.forEach(function (s) { n += a.n[s]; });
+          two('<div>' + chnBig(fm) + '</div><div>' + a.order.map(function (s) { return s + " " + chnBlank(30); }).join(" &nbsp; ") + '</div><div>in all ' + chnBlank(40) + '</div>');
+          ans.push(fm + ": " + a.order.map(function (s) { return a.n[s] + " " + s; }).join(", ") + "; " + n + " in all"); }); }
+    } else if (stage === 2) {
+      if (v === "a") { label = "write how many significant figures each measurement has.";
+        pool = chnShuf(seed, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 6); var UN = ["g", "mL", "cm", "kg", "L", "m"];
+        pool.forEach(function (kd, j) { a = R(j * 3 + 1, 1, 9); b = R(j * 3 + 2, 1, 9); c = R(j * 3 + 3, 1, 9);
+          t = [a + "." + b + c + "0", "0.00" + a + b, a + "0" + b, "" + a + b + "00", a + "0.0", "0.0" + a + "0" + b, "" + a + b + "." + c + a, "0." + a + "00", a + "000", a + "0" + b + "0"][kd];
+          n = [4, 2, 3, 2, 3, 3, 4, 3, 1, 3][kd];
+          three('<div>' + chnBig(t + " " + UN[j]) + '</div><div>' + chnBlank(50) + '</div>'); ans.push(t + " " + UN[j] + ": " + n); }); }
+      else if (v === "b") { label = "write the first three in scientific notation. Write the last three as ordinary numbers.";
+        for (i = 0; i < 6; i++) { a = R(i * 3 + 1, 1, 9); b = R(i * 3 + 2, 1, 9); c = i % 2 ? R(i * 3 + 3, 1, 9) : 0; e = (i % 3 === 1) ? -R(i + 20, 2, 5) : R(i + 20, 3, 7);
+          d = "" + a + b + (c ? c : ""); m = a + "." + b + (c ? c : "") + " \u00d7 10" + chnUp(e);
+          if (e > 0) { p = d + new Array(e - (d.length - 1) + 1).join("0"); p = p.replace(/\B(?=(\d{3})+(?!\d))/g, ","); } else p = "0." + new Array(-e).join("0") + d;
+          if (i < 3) { three('<div>' + chnBig(p) + '</div><div>= ' + chnBlank(120) + '</div>'); ans.push(p + " = " + m); }
+          else { three('<div>' + chnBig(m) + '</div><div>= ' + chnBlank(120) + '</div>'); ans.push(m + " = " + p); } } }
+      else { label = "use the density formula. Show your work, and write the unit.";
+        pool = chnShuf(seed, CHN_DENS);
+        for (i = 0; i < 3; i++) { d = pool[i][1]; x = R(i + 3, 2, 25); m = chnNum(d * x, 2);
+          if (i === 0) { three(chnSay("A block has a mass of " + m + " g and a volume of " + x + " cm\u00b3. What is its density?") + chnWork(2, 170) + '<div>D = ' + chnBlank(90) + '</div>'); ans.push(m + " g \u00f7 " + x + " cm\u00b3: D = " + chnNum(d, 2) + " g/cm\u00b3"); }
+          else if (i === 1) { three(chnSay("The density of " + pool[i][0] + " is " + chnNum(d, 2) + " g/cm\u00b3. What is the mass of " + x + " cm\u00b3 of it?") + chnWork(2, 170) + '<div>m = ' + chnBlank(90) + '</div>'); ans.push(chnNum(d, 2) + " g/cm\u00b3 \u00d7 " + x + " cm\u00b3: m = " + m + " g"); }
+          else { three(chnSay("The density of " + pool[i][0] + " is " + chnNum(d, 2) + " g/cm\u00b3. What volume does " + m + " g of it fill?") + chnWork(2, 170) + '<div>V = ' + chnBlank(90) + '</div>'); ans.push(m + " g \u00f7 " + chnNum(d, 2) + " g/cm\u00b3: V = " + x + " cm\u00b3"); } } }
+    } else if (stage === 3) {
+      if (v === "a") { label = "write the number of protons, neutrons and electrons. Use your periodic table.";
+        pool = chnShuf(seed, CHN_ISO); q = {}; pool = pool.filter(function (it) { if (q[it[0]]) return false; q[it[0]] = 1; return true; }).slice(0, 4);
+        pool.forEach(function (it) { el = CHN_EL[it[0]]; t = el[0] + "-" + it[1] + (it[2] ? " ion, charge " + Math.abs(it[2]) + (it[2] > 0 ? "+" : CHN_M) : " atom");
+          two('<div>' + chnBig(t) + '</div><div>protons ' + chnBlank(34) + ' neutrons ' + chnBlank(34) + ' electrons ' + chnBlank(34) + '</div>');
+          ans.push(t + ": " + el[1] + " protons, " + (it[1] - el[1]) + " neutrons, " + (el[1] - it[2]) + " electrons"); }); }
+      else { label = "find the average atomic mass of each made-up element. Use the mass numbers as the masses.";
+        ["X", "Z", "Q"].forEach(function (L, j) { a = R(j + 1, 20, 200); b = a + R(j + 5, 1, 3); p = pick(j + 9, [10, 20, 25, 30, 40, 60, 70, 75, 80, 90]);
+          t = L + "-" + a + " (" + p + "%) and " + L + "-" + b + " (" + (100 - p) + "%)";
+          three(chnSay("Element " + L + " has two isotopes: " + t + ".") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' amu</div>'); ans.push(t + ": " + chnNum((a * p + b * (100 - p)) / 100, 2) + " amu"); }); }
+    } else if (stage === 4) {
+      if (v === "a") { label = "write the electron configuration. Then write the number of valence electrons.";
+        var SUBL = [["1s", 2, 1], ["2s", 2, 2], ["2p", 6, 2], ["3s", 2, 3], ["3p", 6, 3], ["4s", 2, 4]], small = Object.keys(CHN_EL).filter(function (s) { return CHN_EL[s][1] >= 3 && CHN_EL[s][1] <= 20; });
+        chnShuf(seed, small).slice(0, 4).forEach(function (s) { el = CHN_EL[s]; n = el[1]; t = []; k = 0; var top = 0;
+          SUBL.forEach(function (sl) { if (n <= 0) return; var put = Math.min(n, sl[1]); t.push(sl[0] + chnUp(put)); n -= put; if (sl[2] > top) { top = sl[2]; k = 0; } k += put; });
+          two('<div>' + chnBig(el[0] + " (atomic number " + el[1] + ")") + '</div><div>' + chnBlank(230) + '</div><div>valence electrons ' + chnBlank(34) + '</div>');
+          ans.push(el[0] + " (" + el[1] + "): " + t.join(" ") + ", " + k + " valence electron" + (k === 1 ? "" : "s")); }); }
+      else { label = "write the number of valence electrons, how many the atom gains or loses, and the ion it makes. Then draw its dots.";
+        pool = chnShuf(seed, ["Li", "Na", "K", "Be", "Mg", "Ca", "Al", "N", "P", "O", "S", "F", "Cl", "Br", "I"]).slice(0, 6);
+        pool.forEach(function (s) { el = CHN_EL[s]; g = el[3]; k = g <= 2 ? g : g - 10; n = k <= 3 ? k : 8 - k;
+          three('<div>' + chnBig(el[0]) + '</div><div>valence ' + chnBlank(30) + '</div><div>gains or loses ' + chnBlank(60) + '</div><div>ion ' + chnBlank(50) + ' dots ' + chnBlank(50) + '</div>');
+          ans.push(el[0] + ": " + k + " valence electron" + (k === 1 ? "" : "s") + ", " + (k <= 3 ? "loses " : "gains ") + n + ", " + s + (n > 1 ? CHN_SUP.charAt(n) : "") + (k <= 3 ? "\u207a" : "\u207b")); }); }
+    } else if (stage === 5) {
+      if (v === "a") { label = "find each element on your periodic table. Write its group, its period, its family, and metal or nonmetal.";
+        pool = chnShuf(seed, ["Li", "Na", "K", "Be", "Mg", "Ca", "F", "Cl", "Br", "I", "He", "Ne", "Ar", "Fe", "Cu", "Zn", "Ag"]).slice(0, 6);
+        pool.forEach(function (s) { el = CHN_EL[s]; f = CHN_FAM[el[3]] || "transition metals";
+          three('<div>' + chnBig(el[0]) + '</div><div>group ' + chnBlank(30) + ' period ' + chnBlank(30) + '</div><div>family ' + chnBlank(120) + '</div><div>' + chnBlank(90) + '</div>');
+          ans.push(el[0] + ": group " + el[3] + ", period " + el[4] + ", " + f + ", " + (el[5] === "m" ? "metal" : "nonmetal")); }); }
+      else { label = "use the trends of the periodic table to choose one atom of each pair.";
+        pool = chnShuf(seed, CHN_PAIRS).slice(0, 6); var ASK = ["bigger atom", "higher ionization energy", "higher electronegativity"];
+        pool.forEach(function (pr, j) { a = CHN_EL[pr[0]]; b = CHN_EL[pr[1]]; if (R(j + 3, 0, 1)) pr = [pr[1], pr[0]];
+          var big = a[4] === b[4] ? (a[3] < b[3] ? a : b) : (a[4] > b[4] ? a : b), win = j % 3 === 0 ? big : (big === a ? b : a), sym = CHN_EL[pr[0]] === win ? pr[0] : pr[1];
+          three('<div>' + ASK[j % 3] + '</div><div>' + chnBig(pr[0] + " or " + pr[1]) + '</div><div>' + chnBlank(60) + '</div>'); ans.push(ASK[j % 3] + ", " + pr[0] + " or " + pr[1] + ": " + sym); }); }
+    } else if (stage === 6) {
+      if (v === "a") { label = "ionic or covalent? Look at what kinds of element are bonded.";
+        chnShuf(seed, CHN_BONDK).slice(0, 6).forEach(function (it) { three('<div>' + chnBig(it[0]) + '</div><div>' + chnBlank(110) + '</div>'); ans.push(it[0] + ": " + (it[1] === "i" ? "ionic (a metal and a nonmetal)" : "covalent (two nonmetals)")); }); }
+      else { label = "find the difference in electronegativity. Then write the kind of bond: nonpolar covalent, polar covalent or ionic.";
+        chnShuf(seed, CHN_ENP).slice(0, 4).forEach(function (pr) { a = CHN_EN[pr[0]]; b = CHN_EN[pr[1]]; d = Math.abs(a - b);
+          two('<div>' + chnBig(pr[0] + " (" + (a / 10).toFixed(1) + ") and " + pr[1] + " (" + (b / 10).toFixed(1) + ")") + '</div><div>difference ' + chnBlank(50) + '</div><div>bond ' + chnBlank(170) + '</div>');
+          ans.push(pr[0] + " and " + pr[1] + ": " + (d / 10).toFixed(1) + ", " + (d < 5 ? "nonpolar covalent" : d <= 17 ? "polar covalent" : "ionic")); }); }
+    } else if (stage === 7) {
+      if (v === "a") { label = "write the formula of each compound. The charges must add up to zero.";
+        chnIonPick(seed, 6).forEach(function (it) { three('<div>' + chnBig(it.name) + '</div><div>' + chnBlank(120) + '</div>'); ans.push(it.name + ": " + it.f); }); }
+      else { label = "write the name of each compound.";
+        pool = chnIonPick(seed + 3, 4).map(function (it) { return [it.f, it.name]; }).concat(chnShuf(seed, CHN_MOL).slice(0, 2));
+        pool.forEach(function (it) { three('<div>' + chnBig(it[0]) + '</div><div>' + chnBlank(190) + '</div>'); ans.push(it[0] + ": " + it[1]); }); }
+    } else if (stage === 8) {
+      pool = chnShuf(seed, CHN_FORM);
+      if (v === "a") { label = "find the molar mass of each compound. Show the adding.";
+        pool = pool.slice(0, 4); use = chnUse(pool);
+        pool.forEach(function (fm) { two('<div>' + chnBig(fm) + '</div>' + chnWork(2, 220) + '<div>' + chnBlank(90) + ' g/mol</div>'); ans.push(fm + ": " + chnMass(fm).toFixed(2) + " g/mol"); }); }
+      else if (v === "b") { label = "change between grams, moles and particles. Find the molar mass first when you need it.";
+        pool = pool.slice(0, 4); use = chnUse(pool.slice(0, 2));
+        pool.forEach(function (fm, j) { n = pick(j + 3, [0.25, 0.5, 1.5, 2, 2.5, 3, 4, 0.2]); M = chnMass(fm); g = (n * M).toFixed(2); p = chnSci(n * 6.02e23);
+          if (j === 0) { t = "How many moles are in " + g + " g of " + fm + "?"; a = g + " g of " + fm + ": " + chnNum(n) + " mol"; b = " mol"; }
+          else if (j === 1) { t = "What is the mass of " + chnNum(n) + " mol of " + fm + "?"; a = chnNum(n) + " mol of " + fm + ": " + g + " g"; b = " g"; }
+          else if (j === 2) { t = "How many particles are in " + chnNum(n) + " mol of " + fm + "?"; a = chnNum(n) + " mol of " + fm + ": " + p + " particles"; b = " particles"; }
+          else { t = "How many moles are " + p + " particles of " + fm + "?"; a = p + " particles of " + fm + ": " + chnNum(n) + " mol"; b = " mol"; }
+          two(chnSay(t) + chnWork(2, 220) + '<div>' + chnBlank(120) + b + '</div>'); ans.push(a); }); }
+      else { label = "find the percent of each element in the compound, to one decimal place.";
+        pool = pool.filter(function (fm) { return chnAtoms(fm).order.length <= 3; }).slice(0, 3); use = chnUse(pool);
+        pool.forEach(function (fm) { a = chnAtoms(fm); M = chnMass(fm);
+          three('<div>' + chnBig(fm) + '</div>' + chnWork(2, 170) + a.order.map(function (s) { return '<div>' + s + " " + chnBlank(60) + ' %</div>'; }).join(""));
+          ans.push(fm + ": " + a.order.map(function (s) { return s + " " + (CHN_EL[s][2] * a.n[s] / M * 100).toFixed(1) + "%"; }).join(", ")); }); }
+    } else if (stage === 9) {
+      if (v === "a") { label = "balance each equation: write a coefficient on each blank.";
+        chnShuf(seed, CHN_EQS.filter(function (q2) { return q2.c.some(function (z) { return z > 1; }); })).slice(0, 4).forEach(function (q2) {
+          two('<div style="white-space:nowrap;font-size:17px;font-weight:800;">' + chnEq(q2, true) + '</div>' + chnWork(1, 230)); ans.push(chnEq(q2, false)); }); }
+      else { label = "write the kind of reaction: synthesis, decomposition, single replacement, double replacement or combustion.";
+        pool = []; q = {}; chnShuf(seed, CHN_EQS).forEach(function (q2) { if (pool.length < 4 && (q[q2.t] || 0) < 1) { q[q2.t] = 1; pool.push(q2); } });
+        chnShuf(seed + 11, pool).forEach(function (q2) { two('<div style="white-space:nowrap;font-size:17px;font-weight:800;">' + chnEq(q2, false) + '</div><div>' + chnBlank(190) + '</div>'); ans.push(chnEq(q2, false) + ": " + q2.t); }); }
+    } else if (stage === 10) {
+      if (v === "a") { label = "use the balanced equation. The first two are in moles. The last two are in grams.";
+        pool = chnShuf(seed, CHN_STOI).slice(0, 4).map(function (z) { return CHN_EQS[z]; }); f = [];
+        pool.forEach(function (q2, j) { a = R(j + 3, 0, q2.l.length - 1); b = R(j + 7, 0, q2.r.length - 1); var I = q2.l[a], Jf = q2.r[b], ci = q2.c[a], cj = q2.c[q2.l.length + b]; k = pick(j + 11, [0.5, 1, 1.5, 2, 3, 4]);
+          if (j < 2) { t = "How many moles of " + Jf + " form from " + chnNum(ci * k) + " mol of " + I + "?"; x = chnNum(cj * k) + " mol"; y = chnNum(ci * k) + " mol"; }
+          else { f.push(I, Jf); y = (ci * k * chnMass(I)).toFixed(2) + " g"; t = "How many grams of " + Jf + " form from " + y + " of " + I + "?"; x = chnSig(cj * k * chnMass(Jf), 3) + " g"; }
+          two('<div style="white-space:nowrap;font-size:16px;font-weight:800;">' + chnEq(q2, false) + '</div>' + chnSay(t) + chnWork(j < 2 ? 1 : 3, 230) + '<div>' + chnBlank(100) + (j < 2 ? " mol" : " g") + '</div>');
+          ans.push(chnEq(q2, false) + ", " + y + " " + I + ": " + x + " " + Jf); });
+        use = chnUse(f); }
+      else { label = "the first two: find the reactant that runs out first, and the moles of product. The last two: find the percent yield.";
+        pool = chnShuf(seed, CHN_LIM).slice(0, 2).map(function (z) { return CHN_EQS[z]; });
+        pool.forEach(function (q2, j) { a = R(j + 3, 1, 4); b = R(j + 7, 1, 4); if (a === b) b = a % 4 + 1; x = q2.c[0] * a; y = q2.c[1] * b;
+          two('<div style="white-space:nowrap;font-size:16px;font-weight:800;">' + chnEq(q2, false) + '</div>' + chnSay(x + " mol of " + q2.l[0] + " and " + y + " mol of " + q2.l[1] + " are mixed.") + chnWork(2, 230) + '<div>runs out first ' + chnBlank(50) + ' &nbsp; ' + chnBlank(40) + ' mol of ' + q2.r[0] + '</div>');
+          ans.push(chnEq(q2, false) + ", " + x + " mol " + q2.l[0] + " and " + y + " mol " + q2.l[1] + ": " + (a < b ? q2.l[0] : q2.l[1]) + " runs out first, " + (q2.c[2] * Math.min(a, b)) + " mol " + q2.r[0]); });
+        for (i = 0; i < 2; i++) { t = pick(i + 13, [8, 10, 12.5, 16, 20, 25, 40, 50]); p = pick(i + 17, [60, 65, 70, 75, 80, 85, 90, 95]); a = chnNum(t * p / 100, 3);
+          two(chnSay("A reaction could make " + chnNum(t) + " g of product. In the lab it made " + a + " g.") + chnWork(1, 230) + '<div>percent yield ' + chnBlank(60) + ' %</div>'); ans.push(a + " g out of " + chnNum(t) + " g: " + p + "%"); } }
+    } else if (stage === 11) {
+      var TC = [-23, 27, 77, 127, 227, 327], deg = function (z) { return chnNum(z, 0) + " \u00b0C"; };
+      if (v === "a") { label = "use the gas laws. Change every temperature to kelvins first.";
+        a = pick(1, [2, 3, 4, 6, 8, 10, 12]); b = pick(2, [1, 1.5, 2, 3, 4]); c = pick(3, [1, 1.5, 2, 3, 4, 5, 6].filter(function (z) { return z !== b; }));
+        three(chnSay("A gas fills " + a + " L at " + chnNum(b) + " atm. The pressure changes to " + chnNum(c) + " atm at the same temperature. What is the new volume?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' L</div>'); ans.push(a + " L at " + chnNum(b) + " atm, then " + chnNum(c) + " atm: " + chnSig(a * b / c, 3) + " L");
+        a = pick(4, [2, 3, 4, 5, 6]); pool = chnShuf(seed + 1, TC);
+        three(chnSay("A balloon holds " + a + " L at " + deg(pool[0]) + ". Its temperature changes to " + deg(pool[1]) + " at the same pressure. What is the new volume?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' L</div>'); ans.push(a + " L at " + deg(pool[0]) + ", then " + deg(pool[1]) + ": " + chnSig(a * (pool[1] + 273) / (pool[0] + 273), 3) + " L");
+        a = pick(5, [1, 1.5, 2, 2.5, 3]); pool = chnShuf(seed + 2, TC);
+        three(chnSay("A closed tank is at " + chnNum(a) + " atm and " + deg(pool[0]) + ". Its temperature changes to " + deg(pool[1]) + ". What is the new pressure?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' atm</div>'); ans.push(chnNum(a) + " atm at " + deg(pool[0]) + ", then " + deg(pool[1]) + ": " + chnSig(a * (pool[1] + 273) / (pool[0] + 273), 3) + " atm"); }
+      else { label = "the first two are at STP. For the third, use PV = nRT with R = 0.0821.";
+        n = pick(1, [0.25, 0.5, 1.5, 2, 3, 0.1]); three(chnSay("How many liters does " + chnNum(n) + " mol of a gas fill at STP?") + chnWork(2, 170) + '<div>' + chnBlank(80) + ' L</div>'); ans.push(chnNum(n) + " mol at STP: " + chnNum(n * 22.4, 2) + " L");
+        n = pick(2, [0.2, 0.75, 1.25, 2.5, 4, 5]); three(chnSay("How many moles of gas are in " + chnNum(n * 22.4, 2) + " L at STP?") + chnWork(2, 170) + '<div>' + chnBlank(80) + ' mol</div>'); ans.push(chnNum(n * 22.4, 2) + " L at STP: " + chnNum(n) + " mol");
+        n = pick(3, [0.5, 1, 1.5, 2, 3]); a = pick(4, [5, 10, 12, 20, 25]); b = pick(5, [27, 77, 127, 227]);
+        three(chnSay(chnNum(n) + " mol of a gas is in a " + a + " L tank at " + deg(b) + ". What is the pressure?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' atm</div>'); ans.push(chnNum(n) + " mol in " + a + " L at " + deg(b) + ": " + chnSig(n * 0.0821 * (b + 273) / a, 3) + " atm"); }
+    } else if (stage === 12) {
+      if (v === "a") { label = "find the molarity, or the moles of solute. Change milliliters to liters first.";
+        n = pick(1, [0.5, 1, 1.5, 2, 3, 0.25]); a = pick(2, [0.5, 1, 2, 4, 0.25]);
+        three(chnSay(chnNum(n) + " mol of solute is dissolved to make " + chnNum(a) + " L of solution. What is the molarity?") + chnWork(2, 170) + '<div>' + chnBlank(80) + ' M</div>'); ans.push(chnNum(n) + " mol in " + chnNum(a) + " L: " + chnNum(n / a, 3) + " M");
+        f = pick(3, ["NaCl", "NaOH", "KCl", "CaCl\u2082", "KNO\u2083", "C\u2086H\u2081\u2082O\u2086"]); M = chnMass(f); n = pick(4, [0.1, 0.25, 0.5]); a = pick(5, [250, 500, 1000, 2000]);
+        three(chnSay((n * M).toFixed(2) + " g of " + f + " (molar mass " + M.toFixed(2) + " g/mol) is dissolved to make " + chnNum(a, 0) + " mL of solution. What is the molarity?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' M</div>'); ans.push((n * M).toFixed(2) + " g of " + f + " (" + M.toFixed(2) + " g/mol) in " + chnNum(a, 0) + " mL: " + chnNum(n * 1000 / a, 3) + " M");
+        a = pick(6, [100, 250, 500, 750, 2000]); b = pick(7, [0.1, 0.2, 0.4, 0.5, 1.5, 2, 6]);
+        three(chnSay("How many moles of solute are in " + chnNum(a, 0) + " mL of a " + chnNum(b) + " M solution?") + chnWork(2, 170) + '<div>' + chnBlank(80) + ' mol</div>'); ans.push(chnNum(a, 0) + " mL of " + chnNum(b) + " M: " + chnNum(a * b / 1000, 3) + " mol"); }
+      else { label = "use the dilution formula, M\u2081V\u2081 = M\u2082V\u2082.";
+        for (i = 0; i < 3; i++) { a = pick(i * 4 + 1, [12, 6, 2, 1.5, 3, 18]); b = pick(i * 4 + 2, [10, 25, 50, 100, 20]); f = pick(i * 4 + 3, [2, 4, 5, 10, 3]); c = b * f; d = chnNum(a / f, 3);
+          if (i === 0) { three(chnSay(b + " mL of " + chnNum(a) + " M acid is diluted to " + chnNum(c, 0) + " mL. What is the new molarity?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' M</div>'); ans.push(b + " mL of " + chnNum(a) + " M diluted to " + chnNum(c, 0) + " mL: " + d + " M"); }
+          else if (i === 1) { three(chnSay("How many milliliters of " + chnNum(a) + " M stock solution are needed to make " + chnNum(c, 0) + " mL of " + d + " M solution?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' mL</div>'); ans.push(chnNum(c, 0) + " mL of " + d + " M from " + chnNum(a) + " M stock: " + b + " mL"); }
+          else { three(chnSay(b + " mL of " + chnNum(a) + " M solution is diluted until it is " + d + " M. What is the final volume?") + chnWork(3, 170) + '<div>' + chnBlank(80) + ' mL</div>'); ans.push(b + " mL of " + chnNum(a) + " M diluted to " + d + " M: " + chnNum(c, 0) + " mL"); } } }
+    } else if (stage === 13) {
+      var kind = function (z) { return z < 7 ? "acid" : z > 7 ? "base" : "neutral"; };
+      if (v === "a") { label = "the first three: write the pH, the pOH, and acid, base or neutral. The last three: write [H\u207a], and acid, base or neutral.";
+        pool = chnShuf(seed, [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13]).slice(0, 5); pool.splice(R(1, 3, 5), 0, 7);
+        pool.forEach(function (z, j) { t = "1 \u00d7 10" + chnUp(-z) + " M";
+          if (j < 3) { three('<div>' + chnBig("[H\u207a] = " + t) + '</div><div>pH ' + chnBlank(30) + ' pOH ' + chnBlank(30) + '</div><div>' + chnBlank(90) + '</div>'); ans.push("[H\u207a] = " + t + ": pH " + z + ", pOH " + (14 - z) + ", " + kind(z)); }
+          else { three('<div>' + chnBig("pH = " + z) + '</div><div>[H\u207a] = ' + chnBlank(100) + ' M</div><div>' + chnBlank(90) + '</div>'); ans.push("pH " + z + ": [H\u207a] = " + t + ", " + kind(z)); } }); }
+      else { label = "the first two: find the molarity of the acid. The last two: finish and balance the equation for the acid and the base.";
+        for (i = 0; i < 2; i++) { a = pick(i * 4 + 1, [10, 20, 25, 50]); b = pick(i * 4 + 2, [0.1, 0.2, 0.5, 1]); c = pick(i * 4 + 3, [10, 15, 20, 30, 40, 25]);
+          two(chnSay(c + " mL of " + chnNum(b) + " M NaOH just neutralizes " + a + " mL of HCl. What is the molarity of the HCl?") + chnWork(2, 230) + '<div>' + chnBlank(80) + ' M</div>'); ans.push(c + " mL of " + chnNum(b) + " M NaOH and " + a + " mL of HCl: " + chnNum(b * c / a, 3) + " M"); }
+        chnShuf(seed, CHN_NEUT).slice(0, 2).forEach(function (it) { two('<div style="white-space:nowrap;font-size:17px;font-weight:800;">' + it[0] + " + " + it[1] + " \u2192</div>" + '<div>' + chnBlank(240) + '</div>'); ans.push(it[2]); }); }
+    } else if (stage === 14) {
+      if (v === "a") { label = "use q = mc\u0394T. Write whether the substance gains or loses heat.";
+        pool = chnShuf(seed, CHN_HEATC);
+        for (i = 0; i < 3; i++) { m = pick(i * 4 + 1, [10, 20, 25, 50, 100, 200, 250]); a = R(i * 4 + 2, 15, 30); d = pick(i * 4 + 3, [5, 10, 15, 20, 25, 40, 50]); b = i === 2 ? a : a + d; if (i === 2) a = a + d; c = pool[i][1]; q = m * c * (b - a);
+          three(chnSay(m + " g of " + pool[i][0] + " (c = " + chnNum(c) + " J/g\u00b7\u00b0C) goes from " + a + " \u00b0C to " + b + " \u00b0C.") + chnWork(3, 170) + '<div>q = ' + chnBlank(80) + ' J</div><div>gains or loses? ' + chnBlank(50) + '</div>');
+          ans.push(m + " g of " + pool[i][0] + " (c = " + chnNum(c) + ") from " + a + " \u00b0C to " + b + " \u00b0C: q = " + chnNum(q, 2) + " J (" + (q > 0 ? "gains" : "loses") + " heat)"); } }
+      else { label = "which way does each system at equilibrium shift: right, left, or no shift?";
+        pool = chnShuf(seed, CHN_EQUI).slice(0, 4); k = chnShuf(seed + 7, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 4);
+        pool.forEach(function (sy, j) { var s = k[j], few = sy.L === sy.R ? "none" : (sy.L < sy.R ? "left" : "right"), more = few === "none" ? "none" : (few === "left" ? "right" : "left"), away = sy.heat === "R" ? "left" : "right", to = sy.heat;
+          t = ["more " + sy.re + " is added", "some " + sy.pr + " is taken out", "more " + sy.pr + " is added", "the temperature is raised", "the temperature is lowered", "the pressure is raised", "the pressure is lowered", "a catalyst is added"][s];
+          x = [ "right", "right", "left", away, to === "R" ? "right" : "left", few, more, "none" ][s];
+          two('<div style="white-space:nowrap;font-size:17px;font-weight:800;">' + sy.eq + '</div><div>' + t + '</div><div>' + chnBlank(140) + '</div>'); ans.push(sy.eq + ", " + t + ": " + (x === "none" ? "no shift" : "shifts " + x)); }); }
+    } else {   // 15, nuclear chemistry
+      if (v === "a") { label = "count the half-lives. Then find how much of the sample is left.";
+        for (i = 0; i < 3; i++) { n = R(i * 4 + 1, 1, 4); a = pick(i * 4 + 2, [2, 3, 5, 6, 8, 10, 12, 14, 30]); f = pick(i * 4 + 3, [1, 2, 3, 5, 10, 12.5, 25]); t = ["hours", "days", "years"][i]; x = f * Math.pow(2, n);
+          three(chnSay("A sample of " + chnNum(x) + " g has a half-life of " + a + " " + t + ". How much is left after " + (a * n) + " " + t + "?") + chnWork(2, 170) + '<div>half-lives ' + chnBlank(30) + ' &nbsp; left ' + chnBlank(50) + ' g</div>');
+          ans.push(chnNum(x) + " g, half-life " + a + " " + t + ", after " + (a * n) + " " + t + ": " + n + " half-li" + (n === 1 ? "fe" : "ves") + ", " + chnNum(f) + " g"); } }
+      else { label = "write what is left after the decay: its mass number, its atomic number and its name.";
+        chnShuf(seed, CHN_DECAY).slice(0, 4).forEach(function (it) { a = it[3] === "alpha" ? it[1] - 4 : it[1]; b = it[3] === "alpha" ? it[2] - 2 : it[2] + 1;
+          two(chnSay(it[0] + "-" + it[1] + " (atomic number " + it[2] + ") gives off " + (it[3] === "alpha" ? "an alpha" : "a beta") + " particle.") + '<div>mass number ' + chnBlank(40) + ' atomic number ' + chnBlank(40) + '</div><div>element ' + chnBlank(150) + '</div>');
+          ans.push(it[0] + "-" + it[1] + " (" + it[2] + "), " + it[3] + ": " + CHN_ZN[b] + "-" + a + " (" + b + ")"); }); }
+    }
+    var st0 = CHC_STAGES.filter(function (z) { return z.n === stage; })[0];
+    return { stage: stage, v: v, concept: "chemistry.s" + stage + "." + v, label: "\u2697\ufe0f " + (st0 ? st0.label.replace(/^Catch-up: m/, "M") : "Chemistry") + " \u2014 " + label, how: chnHow(stage, v, seed), use: use, cells: cells, ans: ans.join(" \u00b7 ") };
+  }
+  // this week's boxes — up to three, only from the stages the teen holds a card of: two kinds of box from the stage being
+  // learned (the newest one), then one box that looks back at an earlier stage, each earlier stage in its turn by week. No
+  // card of the class → null, no page.
+  function chnWeek(ctx, wn) {
+    var items = (ctx && Array.isArray(ctx.masteryItems)) ? ctx.masteryItems : [], st = {};
+    items.forEach(function (it) { if (!it || it.status === "parked") return; var s = chnStage(it.subject, it.prompt); if (!s) return; if (it.status === "introduction") st[s] = "learn"; else if (!st[s]) st[s] = "known"; });
+    var held = Object.keys(st).map(Number).sort(function (a, b) { return a - b; }); if (!held.length) return null;
+    var learn = held.filter(function (s) { return st[s] === "learn"; }), top = learn.length ? learn[learn.length - 1] : held[held.length - 1];
+    var n = parseInt(String(wn == null ? "" : wn).replace(/\D/g, ""), 10) || 1, V = CHN_VARS[top], picks = [[top, V[n % V.length]], [top, V[(n + 1) % V.length]]];
+    var back = held.filter(function (s) { return s !== top; });
+    if (back.length) { var b = back[n % back.length], Vb = CHN_VARS[b]; picks.push([b, Vb[Math.floor(n / back.length) % Vb.length]]); }
+    else if (V.length > 2) picks.push([top, V[(n + 2) % V.length]]);
+    return { top: top, held: held, learn: learn, boxes: picks.map(function (p, i) { return chnBox(p[0], p[1], n * 97 + i * 13 + p[0]); }) };
+  }
+  // the page's boxes; col = [label color, box line color]
+  function chnBody(w, col) {
+    return w.boxes.map(function (bx) {
+      return '  <div class="chn-box" data-chn="' + bx.concept + '" style="flex:1 1 auto;display:flex;flex-direction:column;border:2px solid ' + col[1] + ';border-radius:12px;padding:8px 12px 10px;background:#fff;">\n' +
+        '    <div style="font-size:14px;font-weight:800;color:' + col[0] + ';margin-bottom:' + (bx.how || bx.use ? 3 : 8) + 'px;">' + bx.label + '</div>\n' +
+        (bx.how ? '    <div class="chn-how" style="font-size:12px;font-weight:600;font-style:italic;color:' + CHN_INK + ';margin-bottom:' + (bx.use ? 3 : 8) + 'px;">\ud83d\udca1 ' + bx.how + '</div>\n' : '') +
+        (bx.use ? '    <div class="chn-use" style="font-size:12px;font-weight:700;color:' + CHN_INK + ';margin-bottom:8px;">' + bx.use + '</div>\n' : '') +
+        '    <div style="flex:1;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:flex-start;align-content:space-evenly;row-gap:12px;">\n' + bx.cells.join("\n") + '\n    </div>\n  </div>\n';
+    }).join("");
+  }
+  function chnLbPage(o, w) {
+    return lbPage("Chemistry — Week " + o.wn, lbEsc(o.name) + "’s notebook · " + lbEsc(o.grade), "Chemistry", "Week " + o.wn, lbEsc(o.weekDates || ""),
+      '<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;">\n' + chnBody(w, [lbT().GM, lbT().GL]) + '</div>\n', [lbEsc(o.name) + " · Chemistry", "Week " + o.wn]);
+  }
+  // the parent guide's rows: one line about the page, then every answer on a line of its own (her look at Algebra 1, 2026-12-29)
+  function chnLbGuide(w) {
+    var rows = [["\u2697\ufe0f", "Chemistry \u2014 problems to work on paper, only from the parts of the class that have cards in the drills (Units \u25b8 Chemistry), with new numbers each week. The drill cards hold the words, rules, formulas and facts; this page is where they are used, and where the how-to is taught. A periodic table should be at hand. An answer worked from rounded numbers may differ in its last digit. The answers, box by box:"]];
+    w.boxes.forEach(function (bx, i) { bx.ans.split(" \u00b7 ").forEach(function (a) { rows.push(["", "<b>Box " + (i + 1) + "</b> \u00b7 " + a]); }); });
+    return rows;
+  }
+  // What every high school class tells the notebook (the same line in every class block; the first one to run makes the
+  // list): its weekly page. The line in the 📚 library notebook that reads it is marked 🎓 HSCLASS in the Algebra 1 class's notes.
+  var HS_CLASS_PAGES = (typeof HS_CLASS_PAGES === "object" && HS_CLASS_PAGES) || [];
+  HS_CLASS_PAGES.push({ name: "Chemistry", week: function (c, wn) { return chnWeek(c, wn); }, page: function (o, w) { return chnLbPage(o, w); }, guide: function (w) { return chnLbGuide(w); } });
+  if (typeof WPD_EMOJI === "object" && WPD_EMOJI) WPD_EMOJI["Chemistry"] = "⚗️";   // its picture on the day menu
+  // NB_CHEMISTRY_END
   // TRIPPAGES_START — 🚗 printed road-trip pages per kid (Trip planner slice 11; DESIGN_trip_planner_2026-11-30.md §2.3, §3.6
   // "Printed road-trip pages"; her ask 2026-11-30: for the long drive, "activities and things for them to do"). One leg of the drive
   // (trips/drive/<tid>/<leg>, as tripdrive.js stores it) → a few pages for each kid, by grade band, plus one family page in front:

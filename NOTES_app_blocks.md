@@ -4821,3 +4821,33 @@ practiced in the notebook; everything on a notebook page comes from a unit that 
   "2027-01-03a"; `story_words_out.js` calls it first. test_hs_courses, test_grade_starts and test_algebra_steps know the class.
 - Limits: not seen on a device or on paper; pages a day gives the page a turn like any weekly page until the high school
   notebook (its own PR) gives a class page its place every week; the Look-back box tables do not know the deck.
+
+## CHEMISTRY · the high school Chemistry class (built the way Algebra 1 was)
+
+Adrienne 2026-12-29 "Yes, build all 17" (the other high school classes, the same way as Algebra 1, on the practice copy). Her
+rules as for Algebra 1: practice beside a family's own course, never called a credit; any order; drills hold only what is
+memorized; a how-to is taught on the class's notebook page; problems are practiced in the notebook.
+
+- index.html `CHEMISTRY` (right after SCISTART_END, so before the same-cards table reads the classes), prefix chc / CHC_. One
+  unit `chemistry_class`, title "Chemistry", family science, NO gradeStart, 15 stages, ONE flip deck "Chemistry" of 299 cards.
+  `course:{key:"chemistry", subject:"science", usual:["10"], after:["algebra1"], needs:[five math placement steps]}`. There
+  was no stand-in row for chemistry, so HSC_LIST is untouched. No parent's-choice stage. Half-life is a fact about a sample:
+  no rock dating, no age of the Earth (the test holds those words out).
+- Cards: every front a question answered by heart; no work-it-out front, no how-to front, no number to work with. 46 are
+  things the Science deck teaches in stages 13–37: here the front is a question ("What is an atom?"), the back is the science
+  card's back with a capital letter, and the third item of the card in the data is the science card's name. `chcTwins` →
+  `HS_CLASS_REG.twins` → SAME_CARDS. A reworded science back makes test_chemistry fail until the class follows. WATCH: a
+  second class that twins the same science word makes a second SAME_CARDS row for it, and the later row takes the first one's
+  place in SAME_TWINS (the test fails on that): the two classes must then share one row.
+- notebooks.js `NB_CHEMISTRY` (right after NB_SCI78_END), prefix chn / CHN_. The same card list text (`CHCDATA`). The page
+  "Chemistry": two kinds of box from the newest stage reached and one looking back (`chnWeek`), 32 kinds in all (`CHN_VARS`),
+  each with a 💡 how-to line (`CHN_HOW`). A box that needs atomic masses prints the ones to use (`bx.use`, "Use these masses:
+  H 1.01 · O 16.00"), so every family's table gives the page's answers. The teen needs a periodic table beside the page.
+  Answers on the parent guide, one to a line. It joins `HS_CLASS_PAGES`; no shared line changed.
+- The door for a missed problem (NOT built): `chnBox(stage, kind, seed)` → `{concept:"chemistry.s8.a", …}`; `data-chn`.
+- Tests: `test_chemistry.js` (81). It works every printed answer out again with its own tables (its own element table,
+  formula parser, equation balancer check, reaction classifier, ion tables, measured radius / ionization energy /
+  electronegativity values), 1,312 boxes. Fixture `test_fixtures/chemistry_out.js`, controlChain "2027-01-03k", hsClass: true
+  (the Algebra 1 fixture takes later classes out first). test_hs_courses reads the tree with later classes taken out.
+- Limits: no labs; no drawn periodic table, Lewis structures or molecule shapes on the page; electron configurations stop at
+  calcium; not seen on a device or on paper.

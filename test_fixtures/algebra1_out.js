@@ -38,7 +38,13 @@ function cut(s, A, B, who) {
 function swap(x, now, before, who) { const at = x.indexOf(now);
   if (at < 0 || x.indexOf(now, at + 1) >= 0) throw new Error(who + ": piece not found once: " + now.slice(0, 80));
   return x.slice(0, at) + before + x.slice(at + now.length); }
+// 🎓 a class written after Algebra 1 is newer than it: its fixture says so (hsClass: true on its exports) and is taken out first
+function later(s, fn) {
+  require("fs").readdirSync(__dirname).filter(f => /_out\.js$/.test(f) && f !== "algebra1_out.js").sort().forEach(f => { const m = require("./" + f); if (m && m.hsClass === true && typeof m[fn] === "function") s = m[fn](s); });
+  return s;
+}
 function out(s) {
+  s = later(s, "out");
   let t = cut(s, "// ALGEBRA1_START", "// ALGEBRA1_END\n", "algebra1_out"); if (t == null) return s;
   t = PIECES.reduce((x, p) => swap(x, p, "", "algebra1_out"), t);
   if (t.indexOf("// HSCOURSES_START") >= 0) t = LIST.reduce((x, p) => swap(x, p[0], p[1], "algebra1_out"), t);
@@ -46,9 +52,10 @@ function out(s) {
   return t;
 }
 function nb(s) {
+  s = later(s, "nb");
   let t = cut(s, "  // NB_ALGEBRA1_START", "  // NB_ALGEBRA1_END\n", "algebra1_out.nb"); if (t == null) return s;
   t = swap(t, NB_LINE, "", "algebra1_out.nb");
   if (/a1n[A-Z]|A1N_|A1C_|HS_CLASS_PAGES|HSCLASS|ALGEBRA1/.test(t.split("\n").filter(l => l.length < 5000).join("\n"))) throw new Error("algebra1_out.nb: something of NB_ALGEBRA1 is left");
   return t;
 }
-module.exports = { out, nb, PIECES, NB_LINE, LIST, controlChain: "2027-01-03a" };
+module.exports = { out, nb, later, PIECES, NB_LINE, LIST, controlChain: "2027-01-03a" };
