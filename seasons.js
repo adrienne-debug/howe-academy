@@ -478,7 +478,7 @@ function supViewHTML(s){
       +sendAllBtn(s.id,g.it.id,g.L)+'</div>'+supSort(g.L).map(supRow).join("")+'</div>';
   });
   h+='<div class="sn-gh2">For all of '+esc(s.name||"it")+'</div><div class="sn-grp">'+(own.length?'<div class="sn-gh"><span class="sn-gt"></span>'+sendAllBtn(s.id,"",own)+'</div>':"")
-    +supSort(own).map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\'\',\'\')">＋ Add supplies</button></div></div>';
+    +supSort(own).map(supRow).join("")+'<div class="sn-acts"><button class="sn-tool" onclick="snLine(\'sup\',\'\',\'\')">＋ Add supplies</button>'+(!s.closed&&!(typeof isOut==="function"&&isOut(s))&&typeof bagSeasonNew==="function"?bagSeasonNew(s.name):"")/* 🎒 BAGEDIT */+'</div></div>';
   if(!G.length)h+='<div class="sn-empty">To add what one idea needs, open the idea in 💡 Ideas.</div>';
   return h;
 }
@@ -521,6 +521,7 @@ function headHTML(s){
   h+=outHead(s);if(isOut(s))return h+'</div></div>';   // OUTING: an outing draws its own kids line (outHead)
   if(!s.closed&&kidPageOk()&&roster().length/* 🧹 HHDEADENDS D12 ("Yes, fix them" 2026-11-30): no kids to open it to */)h+='<div class="sn-kids'+(s.kids?" on":"")+'"><span>'+(s.kids?"🧒 <b>Open to the kids.</b> They see it in Kids’ Corner ▸ ✨ Our plans, add ideas, ✋ and ⭐. Surprises never show there.":"🧒 Only you see this list.")+'</span>'
     +'<button class="sn-tool" onclick="snKids()">'+(s.kids?"Close it to the kids":"Open it to the kids")+'</button></div>';
+  if(!s.closed&&typeof bagSeasonHTML==="function")h+=bagSeasonHTML(s.name);   // 🎒 BAGEDIT (index.html): the bags that go with this plan, a tap from each one's list; "" when there are none
   {const c=clCard(s);h+=c;if(!c||!window.coEnds({sid:s.id}))h+=cpHead(s);}   // SNCLOSE: 🏁 Wrap it up, once it's over · SNCOPY: 🔁 Copy to next year
   return h+'</div></div>';
 }

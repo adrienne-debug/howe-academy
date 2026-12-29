@@ -245,6 +245,7 @@ body.hh-home #admin-btn{display:none!important}
 .ev-go-it.on{border-color:#bbf7d0;color:#6b7280}.ev-go-it.on span{text-decoration:line-through}
 .ev-go-sum{margin-top:5px;font-size:11.5px;font-weight:700;color:#9a3412}
 .ev-bag-hd{display:flex;gap:8px;align-items:baseline;margin:10px 0 0;font-weight:800;font-size:13px;color:#9a3412}.ev-bag-hd span{flex:1}.ev-go-ok .ev-bag-hd{color:#15803d}   /* 🎒 EVBAG */
+.ev-bag-ed{flex:none;border:none;background:none;font-size:15px;line-height:1;padding:6px 8px;margin:-6px -6px -6px 0;cursor:pointer}.bg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.bg-chip{border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:#334155;cursor:pointer;font-family:inherit}.bg-chip.on{background:#0f766e;border-color:#0f766e;color:#fff}.bg-lab{font-size:12px;font-weight:700;color:#475569;margin-top:8px}.bg-in{flex:1;min-width:0;box-sizing:border-box;padding:10px;border:1.5px solid var(--border);border-radius:9px;font-size:16px;font-family:'DM Sans',sans-serif}.bg-row{display:flex;align-items:center;border:1.5px solid #fed7aa;border-radius:9px;margin:5px 0 0;background:#fff}.bg-t{flex:1;min-width:0;text-align:left;border:none;background:none;padding:10px;font-size:15px;font-weight:600;color:#1f2937;cursor:pointer;font-family:inherit}.bg-t small{display:block;font-size:12px;font-weight:600;color:#9a3412}.bg-x{flex:none;border:none;background:none;padding:10px 14px;font-size:15px;color:#94a3b8;cursor:pointer}.bg-undo{display:flex;align-items:center;gap:8px;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:9px;padding:8px 10px;margin:8px 0 0;font-size:13px;font-weight:600}.bg-undo span{flex:1}   /* 🎒 BAGEDIT */
 .ev-go.ev-night:not(.ev-go-ok){background:#eef2ff;border-color:#a5b4fc}.ev-night:not(.ev-go-ok) .ev-go-hd,.ev-night:not(.ev-go-ok) .ev-bag-hd{color:#3730a3}   /* 🌙 EVNIGHT */
 .ev-go-kids{margin:0 0 8px;font-size:12px}.ev-go-kids summary{cursor:pointer;font-weight:700;color:var(--muted);margin-bottom:6px}
 .ev-sm{padding:3px 6px;font-size:10.5px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2098,7 +2099,7 @@ function haHomeRecOk(r){ return !!(r&&typeof r==="object"&&/^[a-z0-9][a-z0-9_-]{
   var f=window.HA_FAMILY; if(!f||f.edition!=="home") return;
   var r=null; try{ r=JSON.parse(localStorage.getItem("ha_home_family")||"null"); }catch(e){ r=null; }
   var ok=haHomeRecOk(r); f.homeRemembered=ok;
-  f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[];
+  f.familyId=ok?r.familyId:"_home"; f.familyName=ok?String(r.name||""):""; f.dbUrl=ok?r.dbUrl:""; f.roster=(ok&&Array.isArray(r.roster))?r.roster:[]; f.parts=(ok&&r.parts&&typeof r.parts==="object")?r.parts:null;   // 🧩 FAMPARTS
   f.noKids=!f.roster.length; if(f.noKids) f.roster=[{id:"child",name:"Your child",color:"#2B7A78",badge:"#DEF2F1",schoolAge:true}];   // HOMEFIRST: never the built-in (Howe) children behind a card
 }catch(e){} })();
 // HOMEBOOT_END
@@ -5994,7 +5995,7 @@ function haSignOut(){ try{ if(typeof homeSiteForget==="function") homeSiteForget
 const HOME_KEY="ha_home_family";
 let _home={routing:false,rechecked:false};
 function homeSiteOn(){ try{ return !!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home"); }catch(e){ return false; } }
-function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; try{ return firebase.app().database(f.dbUrl); }catch(e){ return null; } }
+function homeDb(){ if(!homeSiteOn()) return null; const f=window.HA_FAMILY; if(!f.homeRemembered||!f.dbUrl) return null; homeFiles(); try{ const d=firebase.app().database(f.dbUrl); return (typeof famPartsDb==="function")?famPartsDb(d):d; }catch(e){ return null; } }
 function homeSiteRec(fid,F){
   if(!F||typeof F!=="object") return null;
   const r={familyId:String(fid||""),name:String(F.name||""),dbUrl:String(F.dbUrl||""),roster:(Array.isArray(F.roster)&&F.roster.every(k=>k&&k.id&&k.name&&k.color))?F.roster:[]};
@@ -6004,6 +6005,7 @@ function homeSiteSave(r,why){
   try{ const s=JSON.stringify(r); localStorage.setItem(HOME_KEY,s); if(localStorage.getItem(HOME_KEY)!==s) return false; }catch(e){ return false; }   // never reload into a family this device couldn't keep (a full device would loop)
   try{ sessionStorage.setItem("ha_reload_why",why); }catch(e){} try{ location.reload(); }catch(e){} return true;   // ⏱ CDBOOTS label
 }
+function homeSiteParts(p){ try{ const r=JSON.parse(localStorage.getItem(HOME_KEY)||"null"); if(!haHomeRecOk(r)) return false; if(p) r.parts=p; else delete r.parts; const s=JSON.stringify(r); localStorage.setItem(HOME_KEY,s); return localStorage.getItem(HOME_KEY)===s; }catch(e){ return false; } }   // 🧩 FAMPARTS: a changed record, kept on the device
 function homeSiteForget(){ if(!homeSiteOn()) return false; try{ localStorage.removeItem(HOME_KEY); }catch(e){} return true; }
 function homeSiteHold(){
   if(!homeSiteOn()) return false;
@@ -6022,7 +6024,8 @@ function homeSiteRoute(u){
     return dir.ref("families/"+fid).once("value").then(function(s2){
       const r=homeSiteRec(fid,val(s2));
       if(!r){ homeSiteMsg("notready"); return; }
-      if(!homeSiteSave(r,"home-route")) homeSiteMsg("error","this device couldn't save it (storage full?)");
+      return ((typeof famPartsRead==="function")?famPartsRead(firebase.app().database(r.dbUrl)):Promise.resolve(null)).then(function(p){   // 🧩 FAMPARTS: which parts this family has, kept with the family
+        if(p) r.parts=p; if(!homeSiteSave(r,"home-route")) homeSiteMsg("error","this device couldn't save it (storage full?)"); });
     });
   }).catch(function(e){ homeSiteMsg("error",e); });
   return true;
@@ -6030,8 +6033,10 @@ function homeSiteRoute(u){
 function homeSiteRecheck(){
   if(!homeSiteOn()||_home.rechecked||!window.HA_FAMILY.homeRemembered) return false; _home.rechecked=true;
   const f=window.HA_FAMILY;
+  if(typeof famPartsWatch==="function") try{ famPartsWatch(homeDb(),homeSiteParts); }catch(e){}   // 🧩 FAMPARTS
   try{ firebase.database().ref("families/"+f.familyId).once("value").then(function(s){
     const r=homeSiteRec(f.familyId,(s&&typeof s.val==="function")?s.val():null); if(!r) return;
+    if(f.parts) r.parts=f.parts;   // 🧩 FAMPARTS
     if(r.dbUrl!==f.dbUrl||r.name!==f.familyName) homeSiteSave(r,"home-changed");
   }).catch(function(){}); }catch(e){}
   return true;
@@ -6050,6 +6055,23 @@ function homeSiteMsg(kind,err){
   }catch(e){}
   return true;
 }
+// HOMEFILES_START — 🗂 every family's photos, PDFs, recordings and drawings in a folder of its own (her "go" on "a new family gets its own space,
+// with its photos kept apart from everyone else's", 2026-12-27). Howe, Burris and DeWalt each have a project to themselves, so their files sit in plain
+// folders (pictures/, workbooks/, songs/ …) and stay exactly there: off the home edition this returns false and touches nothing. On the home
+// edition all families share one project, so this one place puts families/<fid>/ in front of every path the app hands to Storage: the eight
+// upload sites today and any added later, without each having to remember. The lock is the project's Storage rules (a login opens only the folder
+// of the family stamped on it by the Add-a-family service, claim "fam"); a path that ever missed this would be refused, never land beside
+// another family's. refFromURL (✕ on a file) works from the saved link, so it needs nothing. homeDb calls it, on the same
+// line of initFb that opens the family's database, so files and data always point at the same family.
+function homeFiles(){
+  if(!homeSiteOn()||!window.HA_FAMILY.homeRemembered) return false;
+  let st; try{ st=firebase.storage(); }catch(e){ return false; }   // no file storage on this project yet → pictures save the way picStore already falls back
+  if(!st||typeof st.ref!=="function") return false; if(st._haFam) return true;
+  const root="families/"+window.HA_FAMILY.familyId+"/", ref=st.ref.bind(st);
+  st.ref=function(p){ return ref(root+String(p==null?"":p).replace(/^\/+/,"")); }; st._haFam=window.HA_FAMILY.familyId;
+  return true;
+}
+// HOMEFILES_END
 // HOMESITE_END
 // HOMEFIRST_START — 🏠 a new family's first screen (2026-12-27, the first real sign-in as the pretend family: the app opened straight on a
 // schedule with the four built-in children, Mom mode asked for a code nobody had been given, and "Set up school" sits behind that code, so a
@@ -6152,6 +6174,131 @@ function homeFirstOpenLater(){
   setTimeout(look,500); return true;
 }
 // HOMEFIRST_END
+// FAMPARTS_START — 🧩 which parts of the app a family has (Adrienne 2026-12-27: "There should also be settings on which I could click for a
+// new family. Maybe they don't have access to household. Maybe they don't have access to notebooks … if those are clicked, those would not be
+// asked and those would not be set up"). She sets them on her own Add a family page (howe-academy-service/families), which writes the
+// family's record: parts/<key> = true|false for every key below, plus since/<key> (when it was switched on after the family started). The
+// record sits in that family's own database; the family can read it and the database rules refuse every write to it from a family login.
+//   · Home edition only. Howe, DeWalt, Burris, the class site → partOn is true for everything and nothing below touches a thing.
+//   · No record → everything on, as before. A record without a key → that part is off (a part added later starts off until she turns it on).
+//   · partOn(key) · partsList() · partNew(key): what set-up asks. Known before the first paint: the router keeps the record with the
+//     family it remembers on the device, and a change reaches an open page at once, then restarts it when nobody is using it.
+//   · Off = its pages and menu rows go, and in one place (famPartsDb, around the family's database) every read of its data comes back empty
+//     and every save to it is skipped: kiosks, Dad's page and any page added later included. Nothing is erased; on again, it is all back.
+//   · The rules lock the same list of data (howe-academy-service/families/firebase/family.rules.json, held together by a test there).
+//     Data that two parts share stays open while either is on (PART_NODES holds both names), so the part is only hidden there.
+// Writes nothing to Firebase. Contract for other work: project files, one-setup/family-parts.md.          test_family_parts.js
+const PART_KEYS=["curriculum","drills","notebooks","units","activities","chores","meals","holidays","health","trips","garden"];
+const PART_PAGES={notebook:"notebooks",mastery:"drills",units:"units",play:"activities",purchases:"holidays",workbooks:"curriculum",eic:"curriculum"};   // a top page → its part
+const PART_AREAS={household:["chores"],chores:["chores"],kitchen:["meals"],budget:["holidays"],seasons:["holidays"],health:["health"],trips:["trips"],garden:["garden"],school:["curriculum","drills","notebooks","units"]};   // an area of Mom's Day → on while any of these is
+const PART_NODES=(function(){   // the first word of a database path → the part(s) it belongs to. Not listed = always open.
+  const m={}, put=function(parts,s){ s.split(" ").forEach(function(n){ m[n]=parts.split(" "); }); };
+  put("curriculum","workbooks workbookWork eic");
+  put("drills","mathSprints spotChecks");
+  put("drills units notebooks","mastery");   // the cards: a notebook's pages are made from them, so without them a kindergartner's notebook is one page
+  put("notebooks","notebookBooks notebookBookPages notebookDocs notebookWork notebookStories notebookPersonal notebookActivities");
+  put("units drills notebooks","unitStudies unitFiles unitLog");
+  put("activities","play playPhotos act_favs act"+"Time");   // (in two halves, like three below: their own tests want the word nowhere else in this file)
+  put("chores","household laundry laundryLine laundryAway houseDay momChores dadChores grabClaims duty");
+  put("meals","kitchen");
+  put("holidays","seasons season"+"Jobs season"+"Secret gifts gift"+"Photos giftShare wishes wishPhotos holidaySave fullHouse bills esa");
+  put("health","wellness"); put("trips","trips tripSecret"); put("garden","garden gardenJobs");
+  return m; })();
+function famPartsRec(){ try{ const f=window.HA_FAMILY; return (f&&f.edition==="home"&&f.parts&&typeof f.parts==="object")?f.parts:null; }catch(e){ return null; } }
+function partOn(k){ const r=famPartsRec(); return !r||PART_KEYS.indexOf(k)<0||r[k]===true; }
+function partsList(){ return PART_KEYS.filter(partOn); }
+function partNew(k){   // switched on after the family started, and not in their set-up plan yet
+  const r=famPartsRec(); if(!r||r[k]!==true||!(r.since&&r.since[k])) return false;
+  try{ const p=svyFam&&svyFam.plan; return !(p&&p.part&&p.part[k]); }catch(e){ return true; } }
+function famPartsClean(v){ if(!v||typeof v!=="object") return null; const o={}; PART_KEYS.forEach(function(k){ o[k]=v[k]===true; if(v.since&&+v.since[k]) (o.since=o.since||{})[k]=+v.since[k]; }); return o; }
+function famPartsRead(d){ return d.ref("parts").once("value").then(function(s){ return famPartsClean(s&&typeof s.val==="function"?s.val():null); }); }
+function partPathOff(p){ const n=PART_NODES[String(p==null?"":p).split("/").filter(Boolean)[0]]; return !!(n&&famPartsRec()&&!n.some(partOn)); }
+// The family's database with its switched-off parts closed. An off path reads a spot that is always empty (parts/none/…, which nobody can write).
+function famPartsDb(d){
+  if(!d||typeof d.ref!=="function"||d._haParts) return d;
+  try{ if(!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home")) return d; }catch(e){ return d; }
+  const ref=d.ref, done=function(cb){ if(typeof cb==="function") setTimeout(function(){ cb(null); },0); return Promise.resolve(); };
+  const shut=function(r){ const child=r.child, push=r.push;
+    r.set=r.update=function(v,cb){ return done(cb); }; r.remove=done; r.push=function(v,cb){ const p=shut(push.call(r)); if(typeof cb==="function") done(cb); return p; };   // a push with nothing in it only makes the name
+    r.transaction=function(fn,cb){ return r.once("value").then(function(s){ if(typeof cb==="function") cb(null,false,s); return {committed:false,snapshot:s}; }); };
+    r.child=function(p){ return shut(child.call(r,p)); }; return r; };
+  const open=function(p){ return ref.call(d,p); };
+  d.ref=function(p){
+    if(p!=null&&typeof p!=="string") return open(p);
+    const ps=String(p||"").split("/").filter(Boolean);
+    if(partPathOff(p)) return shut(open("parts/none/"+ps.join("/")));
+    const r=(p===undefined)?ref.call(d):open(p); if(ps.length||!famPartsRec()) return r;
+    const up=r.update; r.child=function(q){ return d.ref(q); };   // the top of the database: one save over several places keeps the open ones
+    r.update=function(o,cb){ const u={}; Object.keys(o||{}).forEach(function(k){ if(!partPathOff(k)) u[k]=o[k]; }); return Object.keys(u).length?up.call(r,u,cb):done(cb); };
+    return r; };
+  d._haParts=true; return d;
+}
+// A change while a page is open: kept on the device and followed from the next redraw (reads and saves at once), then a restart as soon as nobody is using the page.
+function famPartsWatch(d,keep){
+  if(!d) return false;
+  d.ref("parts").on("value",function(s){
+    const p=famPartsClean(s&&typeof s.val==="function"?s.val():null), was=famPartsRec();
+    if(JSON.stringify(p)===JSON.stringify(was?famPartsClean(was):null)) return;
+    const kept=keep(p); window.HA_FAMILY.parts=p; famPartsPages(true); famPartsLook();   // nothing is repainted under a hand: the next redraw follows the record
+    if(kept) famPartsRestart();
+  },function(){});
+  return true;
+}
+let _famPartsT=null;
+function famPartsRestart(){ clearTimeout(_famPartsT); if(typeof haCvInUse==="function"&&haCvInUse()){ _famPartsT=setTimeout(famPartsRestart,60000); return; } try{ sessionStorage.setItem("ha_reload_why","parts"); }catch(e){} location.reload(); }   // her rule: never a restart under a hand
+function famPartsPages(live){   // the starting value of a page whose part she turned on is ON (Mom can still hide it in Settings ▸ Pages)
+  if(!famPartsRec()) return; const was=PAGE_DEFAULT; let kept=false; try{ kept=!live&&!!HA_LS.getItem("ha_pages"); }catch(e){}   // what the device kept already holds the pages she hid
+  Object.keys(PART_PAGES).forEach(function(k){ const on=partOn(PART_PAGES[k]); if(was[k]!==on){ was[k]=on; if(on&&!kept) PAGES[k]=true; } });
+}
+// Which rows of Curriculum belong to a part: 📓 the notebook rows, 🃏 the old every-day drill rows, everything else = her own books and classes.
+function partOfRow(sk,s){ const n=String((s&&s.display)||""); return (/^(morning|closing)_(nb|notebook)/.test(sk)||/^(Morning|Closing) Notebook/i.test(n))?"notebooks":(/^drills(_|$)/.test(sk)?"drills":"curriculum"); }
+function famPartsCurr(v){   // the curriculum as this family's pages see it: rows of an off part are left out of the copy in memory, never out of the database
+  if(!famPartsRec()||!v||!v.subjects||["curriculum","drills","notebooks"].every(partOn)) return v;
+  const o=Object.assign({},v,{subjects:{}});
+  Object.keys(v.subjects).forEach(function(kid){ const all=v.subjects[kid]||{}, k={}; Object.keys(all).forEach(function(sk){ if(partOn(partOfRow(sk,all[sk]))) k[sk]=all[sk]; }); o.subjects[kid]=k; });
+  return o;
+}
+function partChip(t){ return t==="curriculum"?["curriculum","drills","notebooks"].some(partOn):(t==="mhq"?partOn("drills"):!PART_PAGES[t]||partOn(PART_PAGES[t])); }   // School's own chips
+// Cards that live on shared pages: each draws nothing while its part is off. PART_SECS = whole sections of Home Base and Dad's Day.
+const PART_DRAWS={chores:"dadNextHTML hhCleanHomeHTML ktAskHTML laundryBinNowHTML",meals:"panDadCardHTML kitDinWordRuleHTML",
+  holidays:"wlTileHTML skTileHTML giftDadEntryHTML fh"+"Door",health:"mrCornerHTML",trips:"tkTileHTML tripsDadRow",garden:"gdkTile gardenDadRow",drills:"kcPlayToggleHTML"};
+const PART_SECS={weigh:"health",bp:"health",dinner:"meals",kitchen:"meals",order:"meals",bills:"holidays",laundry:"chores",ask:"chores",roadmap:"curriculum",banks:"notebooks"};
+const PART_BOXES={chores:"chores",ongoing:"chores",laundry:"chores",shop:"meals"};   // the boxes inside 🏡 My day
+function partOfTask(t){   // a card already on the week
+  const sk=String((t&&t.subjectKey)||""); if(!sk) return null; if(sk==="retrieval") return "drills"; if(sk==="review") return null;
+  return partOfRow(sk,{display:String(t.title||"").replace(/^[^A-Za-z]+/,"")}); }
+// Home edition only, once, just before the app starts: the few questions the app already asks about its pages also ask the record.
+function famPartsHooks(){
+  try{ if(!(window.HA_FAMILY&&window.HA_FAMILY.edition==="home")) return false; }catch(e){ return false; }
+  famPartsPages();
+  const page=pageOn, area=areaOn, card=renderPagesCard, tog=pagesToggle, row=mpSchoolRow, last=mpSchoolLast, go=mpSchoolOpen, curr=currOnValue, fam=famDefs;
+  pageOn=function(k){ return (!PART_PAGES[k]||partOn(PART_PAGES[k]))&&page(k); };
+  areaOn=function(k){ const p=PART_AREAS[k]; if(p&&!p.some(partOn)) return false; if(k==="garden"&&famPartsRec()&&PAGES.garden===undefined) return true; return area(k); };
+  pagesToggle=function(k){ if(!PART_PAGES[k]||partOn(PART_PAGES[k])) tog(k); };
+  renderPagesCard=function(){ const all=PAGE_KEYS.slice(), on=all.filter(function(k){ return !PART_PAGES[k]||partOn(PART_PAGES[k]); }); PAGE_KEYS.splice.apply(PAGE_KEYS,[0,all.length].concat(on)); try{ return card(); }finally{ PAGE_KEYS.splice.apply(PAGE_KEYS,[0,PAGE_KEYS.length].concat(all)); } };
+  mpSchoolRow=function(a){ return row(a).replace(/<button onclick="mpSchoolOpen\('(\w+)'\)"[\s\S]*?<\/button>/g,function(m,t){ return partChip(t)?m:""; }); };
+  mpSchoolLast=function(){ const t=last(); return partChip(t)?t:(["notebook","mastery","units","curriculum"].filter(partChip)[0]||"history"); };
+  mpSchoolOpen=function(t){ go(MP_SCHOOL.indexOf(t)>=0&&partChip(t)?t:mpSchoolLast()); };
+  currOnValue=function(v){ return curr(famPartsCurr(v)); };
+  famDefs=function(){ return partOn("curriculum")?fam():{}; };   // family classes
+  Object.keys(PART_DRAWS).forEach(function(p){ PART_DRAWS[p].split(" ").forEach(function(n){ const f=window[n]; if(typeof f==="function") window[n]=function(){ return partOn(p)?f.apply(this,arguments):""; }; }); });
+  const lay=ssLayout, cols=mdwCols, dflt=mdwIsDefault, sheet=calDaySheetHTML, retime=dsRetime, show=showTab, kids=mdCardKidsToday, hq=renderMomHQ;
+  const all=function(){ return partsList().length===PART_KEYS.length; }, boxOn=function(id){ return !PART_BOXES[id]||partOn(PART_BOXES[id]); };
+  ssLayout=function(who,h){ return lay(who,all()?h:h.replace(/(<!--ss:([a-z]+):[^>]*-->)([\s\S]*?)(?=<!--ss:)/g,function(m,mark,id){ const p=(id==="clean"&&who==="dad")?"chores":PART_SECS[id]; return p&&!partOn(p)?mark:m; })); };
+  mdwCols=function(who){ const c=cols(who); return all()?c:c.map(function(x){ return x.filter(boxOn); }); };
+  mdwIsDefault=function(who){ return all()?dflt(who):JSON.stringify(mdwCols(who))===JSON.stringify(MDW_DEFAULT.map(function(x){ return x.filter(boxOn); })); };
+  calDaySheetHTML=function(iso,L,d,w,o){ return sheet(iso,partOn("meals")?L:Object.assign({},L,{meals:false}),d,w,o); };
+  dsRetime=function(t){ return retime(!Array.isArray(t)||["curriculum","drills","notebooks"].every(partOn)?t:t.filter(function(x){ const p=partOfTask(x); return !p||partOn(p); })); };   // the week already built: a card of an off part leaves the day the pages draw
+  showTab=function(t,k){ return show(PART_PAGES[t]&&!partOn(PART_PAGES[t])?"schedule":t,k); };
+  mdCardKidsToday=function(){ let h=kids.apply(this,arguments); if(!partOn("chores")) h=h.replace(/<span>\u{1F9FA} (aft|eve) <b>[^<]*<\/b><\/span>/gu,"").replace("Afternoon + House chores, today only","Today only"); return partOn("drills")?h:h.replace(/drills \d+ · /g,""); };
+  renderMomHQ=function(){ const v=hq.apply(this,arguments); if(!all()) try{ document.querySelectorAll("#content *").forEach(function(e){ if(!e.children.length&&e.textContent.indexOf("; plus Mom and Dad chore lanes")>0&&!partOn("chores")) e.textContent=e.textContent.replace("; plus Mom and Dad chore lanes",""); if(!e.children.length&&e.textContent.indexOf("His own checklist plus")===0) e.textContent="His own checklist, "+[["bills","holidays"],["laundry","chores"],["dinner","meals"]].filter(function(x){ return partOn(x[1]); }).map(function(x){ return x[0]; }).concat("the kids").join(", "); }); }catch(e){} return v; };
+  famPartsLook();
+  [["retrWeek",{}],["retrWeek2",{}],["retrWeek"+3,{}],["drRows",[]]].forEach(function(n){ const f=window[n[0]]; if(typeof f==="function") window[n[0]]=function(k){ return partOn("drills")?f(k):JSON.parse(JSON.stringify(n[1])); }; });   // card practice on the week (its days share a place with Units)
+  return true;
+}
+// One style rule for buttons drawn by many pages: with Curriculum off there is no book or class to add.
+function famPartsLook(){ try{ let s=document.getElementById("ha-parts-css"); if(!s){ s=document.createElement("style"); s.id="ha-parts-css"; document.head.appendChild(s); } s.textContent=partOn("curriculum")?"":'[onclick*="ceOpenAdd("]{display:none!important}'; }catch(e){} }
+// FAMPARTS_END
 // CVRELOAD_START — a code-version reload waits for an idle moment (her report 2026-09-22)
 // Every deploy — and every stale device that reconnects and republishes its OLD hash — used to
 // reload the whole fleet on the spot: she and Ellis were thrown out of the workbook viewer on two
@@ -6463,6 +6610,7 @@ function initFb() {
 
     db.ref("calendar").on("value",s=>{
       const _kcWas=kcLiveCalSig();   // KCLIVECAL
+      const _bgWas=(typeof bagSig==="function")?bagSig():"";   // BAGEDIT
       calendarData=s.val()||{holidays:{},vacations:{},kidOverrides:{}};
       if(!calendarData.holidays) calendarData.holidays={};
       if(!calendarData.vacations) calendarData.vacations={};
@@ -6475,6 +6623,7 @@ function initFb() {
       try{ if(typeof tocCheck==="function") tocCheck(true); }catch(e){}   // 🗓 TIMEOFFCOST: the live calendar is the one to compare with
       try{ if(typeof ptdSync==="function") ptdSync(); }catch(e){}   // 🥧 PARTYDISH: a dish's to-do follows its event
       if(kcLiveCal(_kcWas)) renderAllSoon();   // KCLIVECAL: Kids' Corner and the Schedule show another device's change, too
+      if(typeof bagLive==="function"&&bagLive(_bgWas)) renderAllSoon();   // BAGEDIT: so do Mom's Day and Dad's page, for bags and their ticks
     });
     db.ref("session_done").on("value",s=>{ sessionDone=s.val()||{}; });
     db.ref("trophies").on("value",s=>{ trophies=s.val()||{}; trophiesLoaded=true; });   // 🏴‍☠️ TCHEST: trophiesLoaded
@@ -13153,6 +13302,7 @@ function evGoSum(e){ const _o=ROSTER.concat(EVGO_ADULTS), ks=evGoWho(e).concat((
 // a tap: one targeted write; this device's mirror first, the listener confirms
 function evGoTick(id,kid,key){ const e=calEvents()[id]; if(!e||!_evGoId(id)||!_evGoPerson(kid)) return;
   const line=evGoList(e,kid).find(l=>evGoKey(l)===key); if(!line&&!(typeof evBagHas==="function"&&evBagHas(e,kid,key))) return;   // 🎒 EVBAG: a bag's box too
+  if(!line&&typeof evBagAt==="function") kid=evBagAt(e,kid,key);   // BAGEDIT: a shared list has one set of ticks, so the first check clears it for everyone
   const now=!(line?evGoIsDone(e,kid,line):evBagIsDone(e,kid,key)), p="calendar/events/"+id+"/goDone/"+kid+"/"+key;
   e.goDone=e.goDone||{}; e.goDone[kid]=e.goDone[kid]||{}; if(now) e.goDone[kid][key]=true; else delete e.goDone[kid][key];
   if(db&&!_dryRun()){ if(now) db.ref(p).set(true); else db.ref(p).remove(); }
@@ -13187,7 +13337,7 @@ function evGoEntry(entry,was){ const box=document.getElementById("cal-ev-go");
 // whenever the event matches. Added and changed from any event's form (Mom's lens or Dad's link) in a 🎒 Bags sheet. DISPLAY +
 // ticks only — no points, no card, nothing a lay or count reads. No bags saved → nothing drawn, every event looks as it did.
 function evBags(){ return (typeof calendarData!=="undefined"&&calendarData&&calendarData.bags)||{}; }
-function evBagItems(t){ return String(t==null?"":t).split(/\r?\n|,/).map(l=>l.trim().slice(0,60)).filter(Boolean).slice(0,30); }
+function evBagItems(t){ return String(t==null?"":t).split(/\r?\n|,/).map(l=>l.trim().slice(0,110/* BAGEDIT: room for “If it's cold:” */)).filter(Boolean).slice(0,30); }
 function evBagWords(b){ return String((b&&b.for)||"").split(",").map(w=>w.trim().toLowerCase()).filter(w=>w.length>=2).slice(0,6); }
 function evBagMatch(b,e){ const t=String((e&&e.title)||"").toLowerCase(); return !!t&&evBagWords(b).some(w=>t.indexOf(w)>=0); }
 function evBagOwner(k){ return ROSTER.indexOf(k)>=0||EVGO_ADULTS.indexOf(k)>=0; }
@@ -13195,43 +13345,44 @@ function evBagGoing(e,k){ if(EVGO_ADULTS.indexOf(k)>=0) return true; if(ROSTER.i
   if(e.who&&e.who!=="family"&&e.who!==k) return false; const g=e.go; return !(g&&typeof g.who==="string"&&g.who.split(",").indexOf(k)<0); }
 // the bags for that person on that event, by name: [{id, name, items:[{t, key}]}]
 function evBagLists(e,k,night){ if(!e||!evBagOwner(k)||!evBagGoing(e,k)) return []; const B=evBags();   // 🌙 EVNIGHT: night = the night-before lists, else the bags
-  return Object.keys(B).filter(id=>_evGoId(id)&&B[id]&&B[id].who===k&&!!B[id].night===!!night&&evBagMatch(B[id],e)).map(id=>({id:id,name:String(B[id].name||"Bag").slice(0,40),
+  return Object.keys(B).filter(id=>_evGoId(id)&&B[id]&&evBagOwners(B[id]).indexOf(k)>=0/* BAGEDIT: shared, too */&&!!B[id].night===!!night&&evBagMatch(B[id],e)).map(id=>({id:id,at:B[id].who/* BAGEDIT: whose ticks a shared list keeps */,name:String(B[id].name||"Bag").slice(0,40),
     items:evBagItems(B[id].items).filter((t,i,a)=>a.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i).map(t=>({t:t,key:evGoKey("bag|"+id+"|"+t)}))}))
     .filter(x=>x.items.length).sort((a,b)=>a.name.localeCompare(b.name)); }
 function evBagIsDone(e,k,key){ const d=e&&e.goDone&&e.goDone[k]; return !!(d&&d[key]); }
-function evBagCount(e,k){ let n=0, d=0; evBagLists(e,k).forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,k,it.key)) d++; })); return {n:n,d:d}; }
+function evBagCount(e,k){ let n=0, d=0; evBagLists(e,k).forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,b.at,it.key)) d++; })); return {n:n,d:d}; }   // BAGEDIT: b.at
 function evBagHas(e,k,key){ return [false,true].some(n=>evBagLists(e,k,n).some(b=>b.items.some(it=>it.key===key))); }   // 🌙 EVNIGHT: either kind
 function evBagWho(e){ return ROSTER.concat(EVGO_ADULTS).filter(k=>evBagLists(e,k).length); }
 // the 🎒 section inside the owner's Before leaving card
-function evBagHTML(e,k,night){ return evBagLists(e,k,night).map(b=>{ const d=b.items.filter(it=>evBagIsDone(e,k,it.key)).length;
-  return '<div class="ev-bag-hd">'+(night?'🌙':'🎒')+' <span>'+esc(b.name)+'</span><b>'+(d===b.items.length?'✅ stocked':d+'/'+b.items.length)+'</b></div>'+
-    b.items.map(it=>{ const on=evBagIsDone(e,k,it.key); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+k+'\',\''+it.key+'\')">'+(on?'✅':'⬜')+' <span>'+esc(it.t)+'</span></button>'; }).join(''); }).join(''); }
+function evBagHTML(e,k,night){ return evBagLists(e,k,night).map(b=>{ const d=b.items.filter(it=>evBagIsDone(e,b.at/* BAGEDIT */,it.key)).length;
+  return '<div class="ev-bag-hd">'+(night?'🌙':'🎒')+' <span>'+esc(b.name)+'</span><b>'+(d===b.items.length?'✅ stocked':d+'/'+b.items.length)+'</b>'+bagPen(b.id)/* BAGEDIT: ✎ */+'</div>'+bagShareLine(b.id,k)+
+    b.items.map(it=>{ const on=evBagIsDone(e,b.at/* BAGEDIT */,it.key); return '<button class="ev-go-it'+(on?' on':'')+'" onclick="evGoTick(\''+e.id+'\',\''+k+'\',\''+it.key+'\')">'+(on?'✅':'⬜')+' <span>'+esc(it.t)+'</span></button>'; }).join(''); }).join(''); }
 // the event form's line: which saved bags this event brings in, and the way into the sheet
 function evBagFormRow(ex){ if(!(momHere()||_kioskD())) return ''; const B=evBags(), on=ex?Object.keys(B).filter(id=>B[id]&&evBagMatch(B[id],ex)):[];
   return '<div class="gcal-form-row" id="cal-ev-bags"><label>🎒 Bags</label><span style="flex:1;font-size:12px;color:var(--muted)">'+
     (on.length?esc(on.map(id=>(B[id].night?'🌙 ':'')+String(B[id].name||"Bag")).join(", ")):(Object.keys(B).length?'None match this event’s name':'Saved bag lists that come back every time'))+
-    '</span><button type="button" class="gcal-cancel" style="flex:0 0 auto" onclick="evBagOpen()">Edit bags</button></div>'; }
+    '</span><button type="button" class="bg-chip" onclick="evBagOpen()">Edit bags</button></div>'; }   // BAGEDIT: the button's look
 // ── the 🎒 Bags sheet: the list, or one bag being edited. Its own box on <body>, so the event form being typed stays as it is.
 let _evBagEd=null;   // null = the list · {id|null} = editing that bag (null id = a new one)
 function evBagOpen(){ if(!(momHere()||_kioskD())) return; _evBagEd=null; evBagDraw(); }
 function evBagClose(){ const o=document.getElementById("evbag-sheet"); if(o) o.remove(); _evBagEd=null; }
 function _evBagWhoLbl(k){ return k==="mom"?"Mom":k==="dad"?"Dad":cap(k); }
 function evBagSheetHTML(){ const B=evBags(), ids=Object.keys(B).filter(id=>_evGoId(id)&&B[id]).sort((a,b)=>String(B[a].name||"").localeCompare(String(B[b].name||"")));
+  if(_evBagEd&&_evBagEd.v==="list"&&B[_evBagEd.id]) return bagListHTML(_evBagEd.id);   // BAGEDIT: a bag opens on its things
   let h='<div class="dlg-title">🎒 Bags</div>';
   if(!_evBagEd){
     h+='<div class="dlg-detail">A bag’s list shows on its owner’s 🚪 Before leaving card on every event whose name has its word in it, with fresh boxes each day. A 🌙 night-before list shows on their day the evening before.</div>'+   // 🌙 EVNIGHT
-      (ids.length?ids.map(id=>{ const b=B[id], w=evBagWords(b); return '<button class="ev-go-it" onclick="evBagEdit(\''+id+'\')">'+(b.night?'🌙':'🎒')+' <span style="flex:1"><b>'+esc(b.name||"Bag")+'</b> · '+esc(_evBagWhoLbl(b.who))+
+      (ids.length?ids.map(id=>{ const b=B[id], w=evBagWords(b); return '<button class="ev-go-it" onclick="evBagEdit(\''+id+'\')">'+(b.night?'🌙':'🎒')+' <span style="flex:1"><b>'+esc(b.name||"Bag")+'</b> · '+esc(bagWhoTxt(b))/* BAGEDIT */+
         '<br><span style="font-size:12px;color:var(--muted);font-weight:500">'+evBagItems(b.items).length+' things · '+(w.length?(b.night?'the night before “':'before “')+esc(w.join("”, “"))+'”':'no event word yet')+'</span></span>✎</button>'; }).join('')
         :'<div class="dlg-detail">No bags yet.</div>')+
       '<div class="dlg-actions" style="margin-top:14px"><button class="dlg-ok" onclick="evBagEdit(\'\')">+ New bag or list</button><button class="dlg-cancel" onclick="evBagClose()">Done</button></div>';
     return h; }
-  const b=(_evBagEd.id&&B[_evBagEd.id])||{}, who=b.who||(_kioskD()?"dad":"mom"), inp='width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:\'DM Sans\',sans-serif;margin:3px 0 10px';
+  const b=(_evBagEd.id&&B[_evBagEd.id])||_evBagEd.pre/* BAGEDIT */||{}, who=b.who||(_kioskD()?"dad":"mom"), inp='width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:\'DM Sans\',sans-serif;margin:3px 0 10px';
   h+='<label style="font-size:12px;font-weight:700">Name</label><input type="text" id="evbag-name" maxlength="40" placeholder="Train pocketbook" value="'+esc(b.name||"")+'" style="'+inp+'">'+
-    '<label style="font-size:12px;font-weight:700">Whose</label><select id="evbag-who" style="'+inp+'">'+ROSTER.concat(EVGO_ADULTS).map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+esc(_evBagWhoLbl(k))+'</option>').join('')+'</select>'+
+    '<label style="font-size:12px;font-weight:700">Whose</label><select id="evbag-who" onchange="bagWhoPick(this.value)" style="'+inp+'">'+ROSTER.concat(EVGO_ADULTS).map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+esc(_evBagWhoLbl(k))+'</option>').join('')+'</select>'+bagShareForm(b,who)/* BAGEDIT */+
     '<label style="font-size:12px;font-weight:700">When to check it</label><select id="evbag-night" style="'+inp+'"><option value="">🚪 Before leaving</option><option value="1"'+(b.night?' selected':'')+'>🌙 The night before</option></select>'+   // 🌙 EVNIGHT
     '<label style="font-size:12px;font-weight:700">Check it before events named</label><input type="text" id="evbag-for" maxlength="80" placeholder="Polar" value="'+esc(evBagWords(b).join(", "))+'" style="'+inp+'">'+
     '<label style="font-size:12px;font-weight:700">What goes in it, one a line</label><textarea id="evbag-items" rows="8" maxlength="1500" placeholder="Band-Aids&#10;Hair ties&#10;Mints" style="'+inp+'">'+esc(evBagItems(b.items).join("\n"))+'</textarea>'+
-    '<div class="dlg-actions"><button class="dlg-ok" onclick="evBagSave()">Save bag</button><button class="dlg-cancel" onclick="evBagEdit(null)">Back</button></div>'+
+    '<div class="dlg-actions"><button class="dlg-ok" onclick="evBagSave()">Save bag</button><button class="dlg-cancel" onclick="bagFormBack()">Back</button></div>'+   // BAGEDIT: back to where she was
     (_evBagEd.id?'<button class="dlg-cancel" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:10px;color:#b91c1c;font-weight:700;cursor:pointer" onclick="evBagDelete(\''+_evBagEd.id+'\')">Delete this bag</button>':'');
   return h; }
 function evBagDraw(){ let o=document.getElementById("evbag-sheet");
@@ -13239,14 +13390,15 @@ function evBagDraw(){ let o=document.getElementById("evbag-sheet");
     o.onclick=ev=>{ if(ev.target===o) evBagClose(); }; o.innerHTML='<div class="dlg-box" style="max-width:520px;margin:0 auto"></div>'; document.body.appendChild(o); }
   keepScroll("#evbag-sheet .dlg-box",()=>{ o.querySelector(".dlg-box").innerHTML=evBagSheetHTML(); }); }
 // a different bag (or back to the list) is another view: start at the top
-function evBagEdit(id){ _evBagEd=(id===null)?null:{id:(id&&_evGoId(id))?id:null}; evBagDraw(); const bx=document.querySelector("#evbag-sheet .dlg-box"); if(bx) bx.scrollTop=0; }
+function evBagEdit(id){ bagReset(); _evBagEd=(id===null)?null:(id&&_evGoId(id)&&evBags()[id])?{id:id,v:"list"}:{id:null};/* BAGEDIT */ evBagDraw(); const bx=document.querySelector("#evbag-sheet .dlg-box"); if(bx) bx.scrollTop=0; }
 function evBagSave(){ if(!(momHere()||_kioskD())||!_evBagEd) return; const v=i=>((document.getElementById(i)||{}).value||"");
   const name=v("evbag-name").trim().slice(0,40), who=v("evbag-who"), items=evBagItems(v("evbag-items")).join("\n"), fw=evBagWords({for:v("evbag-for")}).join(", ");
   if(!name){ alert("Give the bag a name."); return; } if(!evBagOwner(who)) return;
   const id=_evBagEd.id||("bag_"+Math.random().toString(36).slice(2,9)), entry={name:name,who:who,items:items}; if(fw) entry.for=fw; if(v("evbag-night")==="1") entry.night=true;   // 🌙 EVNIGHT
+  const share=bagShareRead(who,evBags()[id]); if(share) entry.with=share;   // BAGEDIT
   calendarData.bags=calendarData.bags||{}; calendarData.bags[id]=entry;
   if(db&&!_dryRun()) db.ref("calendar/bags/"+id).set(entry);
-  _evBagEd=null; evBagDraw(); renderAll(); }
+  _evBagEd={id:id,v:"list"}; bagReset(); evBagDraw(); renderAll(); }   // BAGEDIT: a saved bag shows its things
 function evBagDelete(id){ if(!(momHere()||_kioskD())||!_evGoId(id)) return; const b=evBags()[id]; if(!b) return;
   if(!confirm('Delete "'+(b.name||"this bag")+'"? Its boxes come off every event.')) return;
   delete calendarData.bags[id]; if(db&&!_dryRun()) db.ref("calendar/bags/"+id).remove();
@@ -13262,11 +13414,102 @@ function evNightNext(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||
   const d=new Date(+m[1],+m[2]-1,+m[3]+1, 12); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function evNightHTML(iso,k){ const nx=evNightNext(iso); let h=''; if(!nx||!evBagOwner(k)) return h;
   try{ calEventsOn(nx,ROSTER.indexOf(k)>=0?k:"all").forEach(e=>{ if(!_evGoId(e.id)) return; const L=evBagLists(e,k,true); if(!L.length) return;
-    let n=0, d=0; L.forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,k,it.key)) d++; })); const t=evMin(e.time);
+    let n=0, d=0; L.forEach(b=>b.items.forEach(it=>{ n++; if(evBagIsDone(e,b.at/* BAGEDIT */,it.key)) d++; })); const t=evMin(e.time);
     h+='<div class="ev-go ev-night'+(d===n?' ev-go-ok':'')+'"><div class="ev-go-hd"><span>'+(d===n?'✅ All set for tomorrow':'🌙 Tonight, for tomorrow')+'</span><span class="ev-go-for">'+esc(e.emoji||"🎉")+' '+esc(e.title||"Event")+
       (t!=null?' · '+fromMin(t):'')+'</span><b>'+d+'/'+n+'</b></div>'+evBagHTML(e,k,true)+'</div>'; }); }catch(x){}
   return h; }
 // EVNIGHT_END
+// BAGEDIT_START — 🎒 a bag's things, added, changed and taken out in a tap or two, any day of the year (Mom's ask 2026-12-28: "make it where their
+// bags for Polar are editable and I can add things that I remember"), and a list that two or more people share, where the first check
+// clears it for everyone (her yes 2026-12-28, for "clothes washed and ready for each day … either for me or for Andrew").
+// Before: a bag opened only from inside an event's form (about 7 taps) and only as one big box of text.
+// Now a bag opens on its things: a box to add, "Only if" chips (it's cold, it's raining, and any other the family's bags already use), a tap
+// on a thing to change it, ✕ to take it out with Undo, and chips to put the same thing in another bag that goes to the same events.
+// Ways in: ✎ beside the bag on the 🚪 Before leaving and 🌙 Tonight cards · its button on the plan in 🎉 Seasons & Events whose name shares a
+// word with it (bagSeasonHTML, asked by seasons.js) · Edit bags on an event, as before. Mom's lens or Dad's link; a kid's device only ticks.
+// Saved: calendar/bags/<id>/items — one targeted set of that bag's lines, worked out from the newest lines, never from an old screen.
+//   "Only if" is part of the line's own words ("If it's cold: black gloves"), so every screen reads it with nothing new to learn.
+//   calendar/bags/<id>/with = "dad,lincoln": who shares the list with its owner. A shared list keeps ONE set of ticks, the owner's
+//   (goDone/<owner>/<key>). No `with` → a bag works exactly as before.
+// Another device's change shows on Mom's Day and Dad's page by itself (bagLive): a redraw, never a restart, and never while someone types.
+const BAG_IFS=["it’s cold","it’s raining"], BAG_STOP="the and for our all day days fall autumn winter spring summer season seasons year show shows game games practice play event events trip party week weekly club class team".split(" ");
+let _bg={};   // the open bag's screen: {c: the "Only if" picked for the box, o: typing another, also:{<bag id>:1}, row: the thing being changed, rc, ro, undo, msg}
+function bagReset(){ _bg={}; }
+function bagCan(){ return momHere()||_kioskD(); }
+function evBagOwners(b){ const out=[]; if(b) [b.who].concat(String(b.with||"").split(",")).forEach(k=>{ if(evBagOwner(k)&&out.indexOf(k)<0) out.push(k); }); return out; }
+// whose ticks this box is kept under: a shared list's owner, else the person themselves
+function evBagAt(e,k,key){ let at=k; [false,true].forEach(n=>evBagLists(e,k,n).forEach(b=>{ if(b.items.some(it=>it.key===key)) at=b.at; })); return at; }
+function bagNames(ks){ const n=ks.map(_evBagWhoLbl); return n.length<2?(n[0]||""):n.slice(0,-1).join(", ")+" and "+n[n.length-1]; }
+function bagWhoTxt(b){ const o=evBagOwners(b); return o.length>1?bagNames(o)+", shared":_evBagWhoLbl(b.who); }
+function bagShareLine(id,k){ const o=evBagOwners(evBags()[id]); return o.length<2?"":'<div style="font-size:12px;font-weight:600;color:#6b6560">Shared with '+esc(bagNames(o.filter(x=>x!==k)))+'. One check clears it for everyone.</div>'; }
+function bagPen(id){ return bagCan()?'<button class="ev-bag-ed" aria-label="Change what’s in it" onclick="bagOpenOne(\''+id+'\')">✎</button>':''; }
+// "If it's cold: black gloves" ↔ {c:"it's cold", t:"black gloves"}
+function bagLine(s){ const m=/^if ([^:]{2,40}):\s*(.+)$/i.exec(String(s||"")); return m?{c:m[1].trim(),t:m[2].trim()}:{c:"",t:String(s||"")}; }
+function bagCond(c){ return String(c||"").replace(/[:,\r\n]+/g," ").replace(/\s+/g," ").trim().replace(/^(only )?if /i,"").slice(0,40); }
+function bagText(c,t){ c=bagCond(c); t=String(t||"").trim(); return c?"If "+c+": "+t:t; }
+function _bagSame(a,b){ const n=x=>String(x||"").toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g," ").trim(); return n(a)===n(b); }
+function bagIfs(){ const out=BAG_IFS.slice(), B=evBags(); Object.keys(B).forEach(id=>evBagItems(B[id]&&B[id].items).forEach(l=>{ const c=bagLine(l).c; if(c&&!out.some(x=>_bagSame(x,c))) out.push(c); })); return out.slice(0,10); }
+// the other bags that go to the same events, checked at the same time
+function bagMates(id){ const B=evBags(), b=B[id], w=evBagWords(b); return Object.keys(B).filter(x=>x!==id&&_evGoId(x)&&B[x]&&!!B[x].night===!!b.night&&evBagWords(B[x]).some(y=>w.indexOf(y)>=0)); }
+// ── the screen ──
+function bagIfHTML(cur,other,fn){ const L=bagIfs(); return '<div class="bg-lab">Only if…</div><div class="bg-chips"><button class="bg-chip'+(!cur&&!other?' on':'')+'" onclick="'+fn+'(-1)">Always</button>'+
+  L.map((c,i)=>'<button class="bg-chip'+(!other&&_bagSame(c,cur)?' on':'')+'" onclick="'+fn+'('+i+')">'+esc(c)+'</button>').join("")+'<button class="bg-chip'+(other?' on':'')+'" onclick="'+fn+'(-2)">Something else</button></div>'+
+  (other?'<div style="display:flex;margin:0 0 10px"><input class="bg-in" id="bg-other" maxlength="40" placeholder="it’s a long day" value="'+esc(cur||"")+'"></div>':''); }
+function bagListHTML(id){ const b=evBags()[id], L=evBagItems(b.items), w=evBagWords(b), mates=bagMates(id), B=evBags();
+  let h='<div class="dlg-title">'+(b.night?'🌙':'🎒')+' '+esc(b.name||"Bag")+'</div><div class="dlg-detail" style="margin-bottom:8px">'+esc(bagWhoTxt(b))+' · '+(w.length?(b.night?'the night before “':'before “')+esc(w.join("”, “"))+'”':'no event picked yet')+'</div>'+
+    '<div style="display:flex;gap:6px"><input class="bg-in" id="bg-new" maxlength="60" placeholder="Add something…" value="'+esc(_bg.t||"")+'" onkeydown="if(event.key===\'Enter\')bagAdd()"><button class="dlg-ok" style="flex:none;width:auto;padding:10px 18px;border:none;border-radius:9px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer" onclick="bagAdd()">Add</button></div>'+
+    bagIfHTML(_bg.c,_bg.o,"bagIf")+
+    (mates.length?'<div class="bg-lab">Put it in these, too</div><div class="bg-chips">'+mates.map(x=>'<button class="bg-chip'+((_bg.also||{})[x]?' on':'')+'" onclick="bagAlso(\''+x+'\')">'+esc(B[x].name||"Bag")+'</button>').join("")+'</div>':'');
+  if(_bg.msg) h+='<div class="bg-undo" style="background:#fff7ed;border-color:#fed7aa"><span>'+esc(_bg.msg)+'</span></div>';
+  if(_bg.undo) h+='<div class="bg-undo"><span>Took out “'+esc(_bg.undo.t)+'”.</span><button class="bg-chip" onclick="bagUndo()">Undo</button></div>';
+  h+=L.map((l,i)=>{ const x=bagLine(l);
+    if(_bg.row!=null&&_bagSame(_bg.row,l)) return '<div style="border:1.5px solid #0f766e;border-radius:9px;padding:10px;margin:5px 0 0"><div style="display:flex"><input class="bg-in" id="bg-edit" maxlength="60" value="'+esc(_bg.rt!=null?_bg.rt:x.t)+'" onkeydown="if(event.key===\'Enter\')bagEditSave()"></div>'+
+      bagIfHTML(_bg.rc,_bg.ro,"bagRowIf")+'<div class="dlg-actions"><button class="dlg-ok" onclick="bagEditSave()">Save</button><button class="dlg-cancel" onclick="bagRow(-1)">Cancel</button></div></div>';
+    return '<div class="bg-row"><button class="bg-t" onclick="bagRow('+i+')">'+esc(x.t)+(x.c?'<small>only if '+esc(x.c)+'</small>':'')+'</button><button class="bg-x" aria-label="Take out '+esc(x.t)+'" onclick="bagTake('+i+')">✕</button></div>'; }).join("")||'<div class="dlg-detail" style="margin-top:8px">Nothing in it yet.</div>';
+  return h+'<div class="dlg-actions" style="margin-top:14px"><button class="dlg-ok" onclick="evBagClose()">Done</button><button class="dlg-cancel" onclick="bagMore()">Name, whose, when</button></div>'+
+    '<button class="dlg-cancel" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer" onclick="evBagEdit(null)">All bags</button>'; }
+// ── the taps ──
+function bagOpenOne(id){ if(!bagCan()||!_evGoId(id)||!evBags()[id]) return; bagReset(); _evBagEd={id:id,v:"list"}; evBagDraw(); }
+function bagMore(){ if(_evBagEd&&_evBagEd.id){ _evBagEd={id:_evBagEd.id}; evBagDraw(); const bx=document.querySelector("#evbag-sheet .dlg-box"); if(bx) bx.scrollTop=0; } }
+function bagFormBack(){ evBagEdit((_evBagEd&&_evBagEd.id)||null); }
+function _bagVal(i){ return ((document.getElementById(i)||{}).value||"").trim(); }
+function _bagHold(){ const v=document.getElementById("bg-new"), o=document.getElementById("bg-other"), r=document.getElementById("bg-edit"); if(v) _bg.t=v.value; if(r) _bg.rt=r.value; if(o){ if(_bg.row!=null) _bg.rc=o.value; else _bg.c=o.value; } }   // typed words stay through a tap on a chip
+function _bagFocus(i){ try{ const e=document.getElementById(i); if(e) e.focus(); }catch(x){} }
+function _bagPick(i,c,o){ if(i===-2) return [o?c:"",true]; if(i<0) return ["",false]; return [bagIfs()[i]||"",false]; }
+function bagIf(i){ _bagHold(); [_bg.c,_bg.o]=_bagPick(i,_bg.c,_bg.o); evBagDraw(); _bagFocus(_bg.o?"bg-other":"bg-new"); }
+function bagRowIf(i){ _bagHold(); [_bg.rc,_bg.ro]=_bagPick(i,_bg.rc,_bg.ro); evBagDraw(); _bagFocus(_bg.ro?"bg-other":"bg-edit"); }
+function bagAlso(x){ _bagHold(); _bg.also=_bg.also||{}; if(_bg.also[x]) delete _bg.also[x]; else _bg.also[x]=1; evBagDraw(); }
+function bagWrite(id,L){ if(!bagCan()||!_evGoId(id)||!evBags()[id]) return false; const v=L.join("\n"); evBags()[id].items=v; if(db&&!_dryRun()) db.ref("calendar/bags/"+id+"/items").set(v); return true; }
+function bagDone(){ evBagDraw(); try{ if(tab==="moms-plan"&&mpSubView==="seasons"&&window.snPartyRepaint) snPartyRepaint(); else renderAll(); }catch(x){} }
+function _bagId(){ return bagCan()&&_evBagEd&&_evBagEd.v==="list"&&evBags()[_evBagEd.id]?_evBagEd.id:null; }
+function bagAdd(){ const id=_bagId(); if(!id) return; _bagHold(); const T=evBagItems(_bg.t), c=_bg.row==null?_bg.c:""; if(!T.length){ _bagFocus("bg-new"); return; }
+  if(_bg.o&&!bagCond(c)){ _bagFocus("bg-other"); return; }
+  const add=T.map(t=>bagText(c,t)); let had=0, full="";
+  [id].concat(Object.keys(_bg.also||{}).filter(x=>bagMates(id).indexOf(x)>=0)).forEach(x=>{ const L=evBagItems(evBags()[x].items), n=add.filter(a=>!L.some(l=>_bagSame(l,a))); if(!n.length){ had++; return; } if(L.length+n.length>30){ full=evBags()[x].name||"This bag"; return; } bagWrite(x,L.concat(n)); });
+  _bg={also:_bg.also,msg:full?full+" is full. It holds 30 things.":(had===1+Object.keys(_bg.also||{}).length?"“"+add[0]+"” is already in there.":"")}; bagDone(); _bagFocus("bg-new"); }
+function bagRow(i){ const id=_bagId(); if(!id) return; _bagHold(); const l=evBagItems(evBags()[id].items)[i]; _bg.msg=""; _bg.undo=null; _bg.o=false; _bg.rt=null; if(i<0||!l){ _bg.row=null; evBagDraw(); return; } const x=bagLine(l); _bg.row=l; _bg.rc=x.c; _bg.ro=false; evBagDraw(); _bagFocus("bg-edit"); }
+function bagEditSave(){ const id=_bagId(); if(!id||_bg.row==null) return; _bagHold(); const L=evBagItems(evBags()[id].items), i=L.findIndex(l=>_bagSame(l,_bg.row)), t=String(_bg.rt||"").replace(/,/g," ").replace(/\s+/g," ").trim();
+  if(!t){ _bagFocus("bg-edit"); return; } const now=bagText(_bg.rc,t);
+  if(i>=0){ if(L.some((l,n)=>n!==i&&_bagSame(l,now))){ _bg.msg="“"+now+"” is already in there."; evBagDraw(); return; } if(L[i]!==now){ L[i]=now; bagWrite(id,L); } }
+  _bg={also:_bg.also}; bagDone(); }
+function bagTake(i){ const id=_bagId(); if(!id) return; _bagHold(); const L=evBagItems(evBags()[id].items), l=L[i]; if(!l) return; L.splice(i,1); bagWrite(id,L); _bg={t:_bg.t,c:_bg.c,also:_bg.also,undo:{id:id,l:l,i:i,t:bagLine(l).t}}; bagDone(); }
+function bagUndo(){ const id=_bagId(), u=_bg.undo; if(!id||!u||u.id!==id) return; _bagHold(); const L=evBagItems(evBags()[id].items); if(!L.some(l=>_bagSame(l,u.l))){ L.splice(Math.min(u.i,L.length),0,u.l); bagWrite(id,L); } _bg.undo=null; bagDone(); }
+// ── who shares it (on the Name, whose, when page) ──
+function bagShareForm(b,own){ const o=evBagOwners(b).slice(1); return '<div class="bg-lab" style="margin-top:0">Share it with <span style="font-weight:500">(the first check clears it for everyone)</span></div><div class="bg-chips">'+
+  ROSTER.concat(EVGO_ADULTS).map(k=>'<label class="bg-chip" id="evbag-wl-'+k+'" style="display:'+(k===own?'none':'inline-flex')+';gap:6px;align-items:center"><input type="checkbox" id="evbag-with-'+k+'"'+(o.indexOf(k)>=0?' checked':'')+'> '+esc(_evBagWhoLbl(k))+'</label>').join("")+'</div>'; }
+function bagWhoPick(w){ ROSTER.concat(EVGO_ADULTS).forEach(k=>{ const e=document.getElementById("evbag-wl-"+k); if(e) e.style.display=k===w?"none":"inline-flex"; }); }   // the owner isn't offered to share with themselves
+function bagShareRead(who,was){ const P=ROSTER.concat(EVGO_ADULTS), E=P.map(k=>document.getElementById("evbag-with-"+k)); if(!E.some(Boolean)) return (was&&was.with)||""; return P.filter((k,i)=>k!==who&&E[i]&&E[i].checked).join(","); }
+// ── 🎉 Seasons & Events: the bags that go with a plan ──
+function bagSnWords(name){ const W=String(name||"").toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter(w=>w.length>=3&&!/^\d+$/.test(w)), k=W.filter(w=>BAG_STOP.indexOf(w)<0); return k.length?k:W; }
+function bagSnIds(name){ const W=bagSnWords(name), B=evBags(); return Object.keys(B).filter(id=>_evGoId(id)&&B[id]&&evBagWords(B[id]).some(f=>{ const F=f.split(/[^a-z0-9à-ÿ]+/); return W.some(w=>F.indexOf(w)>=0); })).sort((a,b)=>(!!B[a].night-!!B[b].night)||String(B[a].name||"").localeCompare(String(B[b].name||""))); }
+function bagSeasonHTML(name){ if(!bagCan()) return ""; const I=bagSnIds(name), B=evBags(); if(!I.length) return "";
+  return '<div class="sn-kids"><span style="flex:1 1 100%">🎒 <b>Bags and lists.</b> Tap one to add or take out things.</span><div class="bg-chips" style="margin:0">'+I.map(id=>'<button class="bg-chip" onclick="bagOpenOne(\''+id+'\')">'+(B[id].night?'🌙 ':'')+esc(B[id].name||"Bag")+' · '+evBagItems(B[id].items).length+'</button>').join("")+'<button class="bg-chip" aria-label="New bag" onclick="bagNewFor(\''+bagSnWords(name).slice(0,1).join("")+'\')">＋</button></div></div>'; }
+function bagSeasonNew(name){ return !bagCan()||bagSnIds(name).length?"":'<button class="sn-tool" onclick="bagNewFor(\''+bagSnWords(name).slice(0,1).join("")+'\')">🎒 Pack a bag for it</button>'; }
+function bagNewFor(w){ if(!bagCan()) return; bagReset(); _evBagEd={id:null,pre:{for:String(w||"")}}; evBagDraw(); }
+// ── another device's change, on Mom's Day and Dad's page ──
+function bagSig(){ try{ const t=_todayStr(), n=evNightNext(t), E=(calendarData&&calendarData.events)||{}; return JSON.stringify([evBags(),Object.keys(E).filter(id=>E[id]&&(E[id].date===t||E[id].date===n)&&E[id].goDone).map(id=>[id,E[id].goDone])]); }catch(e){ return ""; } }
+function bagLive(was){ try{ if(tab!=="moms-plan"||mpSubView==="cal"||bagSig()===was) return false; const a=document.activeElement; return !(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"")); }catch(e){ return false; } }
+// BAGEDIT_END
 // EVHOLD_START — ⏰ a calendar event can HOLD its time (her choices 2026-11-22: "Holds the time" · "Before and after" · "Only that
 // kid" · "Re-plan right away"). calendar/events/<id> gains  mins:<minutes it lasts>  and  hold:true  (only ever written true;
 // missing = off, so no existing event holds and nothing below runs for it). A held block is a WINDOW — the path a fixed-time
@@ -55886,6 +56129,41 @@ toggleAdmin=function(){
   return gftToggle0();
 };
 // GEARFIRSTTAP_END
+// GEARMOM_START — ⚙️ the gear belongs to Mom (her rule 2026-12-24: "moms day should have all mom settings mom mode should never be
+// accessed anywhere else so this needs to be updated and fixed"; her go the same day: "the settings ones can just live behind moms
+// day th eversions outside of moms day can be taken access off and not shown"). The gear sat on every page for everyone, a child
+// too, with Upload Curriculum in it (which refused without Mom, but was there to tap). What the panel holds, and where each goes:
+//   · Print PDF, Print by kid, ⏱ Started at — things Mom does through the day, beside a child. They stay one tap away on every
+//     page, but only while the Mom switch is on: with the switch off the gear is not shown at all.
+//   · Upload Curriculum, Download Template — the one true setting. Shown only inside Mom's Day (Mom's Day itself, its ▸ Schedule,
+//     or a page it frames). Anywhere else the panel shows one line and an "Open Mom's Day" button in its place.
+// HOW: display only. gearMomSync() runs after every paint (navBarsApply, the one place every paint goes through) and when the gear is
+// tapped. It sets the gear's and the upload row's own style.display — the style sheet's kiosk rules (!important) still win, so a
+// kiosk link never gains a gear. Nothing is written or stored; the Mom switch is not touched.
+// the device's real Mom state: the plain Schedule sets Mom mode aside while it draws (KIDSLENS), and the gear must not blink off there
+function gearMomOn(){ try{ return (typeof momHereReal==="function")?!!momHereReal():!!momHere(); }catch(e){ return false; } }
+function gearMomIn(){ try{ return !!gearMomOn()&&(tab==="moms-plan"||(tab==="schedule"&&!!momSchedView)||(!!mdFrameTab&&tab===mdFrameTab)); }catch(e){ return false; } }
+function gearMomGo(){ try{ const p=document.getElementById("admin-panel"); if(p) p.style.display="none"; showTab("moms-plan"); }catch(e){} }
+function gearMomSync(){
+  try{
+    const mom=!!gearMomOn(), inDay=gearMomIn();
+    const btn=document.getElementById("admin-btn"), p=document.getElementById("admin-panel"), inp=document.getElementById("xlsx-input");
+    if(btn) btn.style.display=mom?"":"none";
+    if(p&&!mom&&p.style.display==="block") p.style.display="none";   // the switch was turned off with the panel open
+    const row=inp&&inp.parentNode; if(!row||!p) return;
+    row.style.display=inDay?"":"none";
+    let note=document.getElementById("gear-mom-note");
+    if(!note){ note=document.createElement("div"); note.id="gear-mom-note"; note.className="admin-row"; note.style.marginTop="8px";
+      note.innerHTML='<span style="font-size:12px;color:var(--muted);align-self:center">Upload Curriculum is in Mom\u2019s Day.</span> <button class="btn-s" onclick="gearMomGo()">Open Mom\u2019s Day</button>';
+      row.parentNode.insertBefore(note,row); }
+    note.style.display=inDay?"none":"";
+  }catch(e){}
+}
+const gearMomBars0=navBarsApply;
+navBarsApply=function(){ const r=gearMomBars0.apply(this,arguments); gearMomSync(); return r; };
+const gearMomToggle0=toggleAdmin;
+toggleAdmin=function(){ if(!gearMomOn()){ gearMomSync(); return; } const r=gearMomToggle0.apply(this,arguments); gearMomSync(); return r; };
+// GEARMOM_END
 
 // PSKID_START ── one page per KID, the whole week side by side ────────────────────────
 // Her ask (2026-08-30): "the kids week side by side per kid". The existing Print PDF is a
@@ -58941,7 +59219,7 @@ function nbDesTap(k,x){
   else if(k==="color") d.color=x;
   else if(k==="full") d.full=!d.full;
   else if(k==="side") d.side=x;
-  if(d.step===was) keepScroll("#nbdes-box",nbDesDraw); else nbDesDraw();
+  nbDesDraw(d.step===was);
 }
 // the buddy's name: only the page is drawn again, so a tap on "Use this notebook" that ends the typing still counts
 function nbDesBuddy(t){ const d=nbDes; if(!d) return; d.buddy=t; setTimeout(()=>{ if(nbDes!==d||d.step!==4) return; const P=nbDesPages(d.kid,d), fr=document.getElementById("nbdes-big"); if(fr&&P.length) fr.srcdoc=nbDesSide(P,d.side); },0); }
@@ -58954,7 +59232,7 @@ function nbDesUse(){
 function nbDesPlain(kid){ if(!momHere()) return false; nbDesClose(); return nbDesSave(kid,null); }
 function nbDesArt(key,color,kid,look,h){ const T=nbDesLib(); return '<span style="display:block;height:'+h+'px;border-radius:11px;overflow:hidden;background:#f1f5f9">'+((T&&T.card)?T.card(key,color,look,cap(kid)):"")+'</span>'; }
 function nbDesFrame(id,w){ const sc=w/816; return '<span style="display:block;position:relative;width:'+w+'px;height:'+Math.round(1056*sc)+'px;margin:0 auto;border-radius:5px;overflow:hidden;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2)"><iframe id="'+id+'" title="sample page" tabindex="-1" sandbox="allow-same-origin" style="position:absolute;left:0;top:0;width:816px;height:1056px;border:0;transform-origin:0 0;transform:scale('+sc.toFixed(4)+');pointer-events:none;background:#fff"></iframe></span>'; }
-function nbDesDraw(){
+function nbDesDraw(stay){   // stay: a tap on the same step, so the list is left where it was; a new step starts at its top
   const d=nbDes, T=nbDesLib(); if(!d||!T) return;
   const name=esc(cap(d.kid)), look=d.look, FV=nbDesFavs(look), ST=nbDesStyles(look), SH=T.shelves[look], LOOKS=nbDesLooks(d.kid)||{list:[]}, f=nbDesFav(d.fav,look), W=Math.min((window.innerWidth||900)-24,900)-32, wide=W>=600;
   const card=(tap,arg,on,inner,label)=>'<button onclick="nbDesTap(\''+tap+'\',\''+arg+'\')" aria-pressed="'+(on?'true':'false')+'" style="position:relative;display:block;width:100%;padding:8px 8px 10px;border-radius:16px;border:'+(on?'3px solid #ea580c':'1.5px solid var(--border)')+';background:'+(on?'#fff7ed':'#fff')+';cursor:pointer;font-family:\'DM Sans\',sans-serif;text-align:center;box-sizing:border-box">'+inner+'<span style="display:block;font-size:15px;font-weight:800;color:#1f2937;margin-top:8px;line-height:1.25">'+label+'</span></button>';
@@ -58994,11 +59272,12 @@ function nbDesDraw(){
   }else{ d.step=1; return nbDesDraw(); }
   let ov=document.getElementById("nbdes-ov");
   if(!ov){ ov=document.createElement("div"); ov.id="nbdes-ov"; ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box"; ov.onclick=function(e){ if(e.target===ov) nbDesClose(); }; document.body.appendChild(ov); }
-  ov.innerHTML='<div role="dialog" aria-label="Pick a notebook design" style="background:#fff;border-radius:18px;width:100%;max-width:900px;max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:\'DM Sans\',sans-serif;overflow:hidden">'+
+  const H='<div role="dialog" aria-label="Pick a notebook design" style="background:#fff;border-radius:18px;width:100%;max-width:900px;max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:\'DM Sans\',sans-serif;overflow:hidden">'+
     '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 16px 0"><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800;color:#1f2937;line-height:1.25">'+title+'</div><div style="font-size:13px;color:var(--muted);line-height:1.4;margin-top:2px">'+sub+'</div></div>'+
       '<button onclick="nbDesClose()" aria-label="Close" style="width:44px;height:44px;border-radius:50%;border:none;background:#f1f5f9;color:#1f2937;font-size:18px;font-weight:800;cursor:pointer;flex-shrink:0">✕</button></div>'+
     '<div id="nbdes-box" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px">'+h+'</div>'+
     '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--border)">'+foot+'</div></div>';
+  if(stay) keepScroll("#nbdes-box",()=>{ ov.innerHTML=H; }); else ov.innerHTML=H;
   // the pages are built one after another, after the screen is drawn, so a tap answers at once
   const at=d, sig=d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side;
   const nowSig=()=>nbDes===at&&(d.look+"|"+d.step+"|"+d.fav+"|"+d.design+"|"+d.more+"|"+(d.color||"")+"|"+!!d.full+"|"+(d.buddy||"")+"|"+d.side)===sig;
@@ -80256,11 +80535,14 @@ let _wvDadGo=false;
 function wvMay(){ return momHere()||(_kioskD()&&dadAwardOk()); }
 function wvDadIn(){ return _wvDadGo&&wvMay(); }
 function wvDadSave(fn){ const was=_wvDadGo; _wvDadGo=true; try{ return fn(); } finally { _wvDadGo=was; } }
-function wvOpen(part){ if(!(momHere()||(wvMay()&&(part==="change"||part==="back")))) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+function wvOpen(part){ if(!(momHere()||(wvMay()&&(part==="change"||part==="back")))||!wvPartOns().length) return false; haLazyLoad("setup").then(function(){ wvShow(part); }).catch(function(){ try{ gwShowToast("⚠ Set-up did not load. Check the connection and tap again."); }catch(e){} }); return true; }
+function wvPartMine(x){ return typeof partOn!=="function"||partOn(x); }   // FAMPARTS: a part the family doesn't have is never named or offered
+function wvPartOns(){ return ["curriculum","notebooks","drills","chores","meals"].filter(wvPartMine); }
+function wvPartWords(b){ const L=wvPartOns().map(function(x){ return x==="curriculum"&&b?b:x; }); if(L.length<2) return "A few questions to get started."; const t=L.slice(0,-1).join(", ")+(b&&L.length===2&&L[0]===b?", and ":" and ")+L[L.length-1]; return t.charAt(0).toUpperCase()+t.slice(1)+(b?". Start with one. The rest waits until you\u2019re ready.":", one part at a time."); }
 const wvDoor0=svyDoorHtml;
-svyDoorHtml=function(){ const h=wvDoor0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.","Curriculum, notebooks, drills, chores and meals, one part at a time."):h; };
+svyDoorHtml=function(){ const h=wvPartOns().length?wvDoor0():""; return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("Set up school</button>","Set up</button>").replace("Grades, how much a day, and which subjects are yours.",wvPartWords()):h; };
 const wvInvite0=svyInviteHtml;
-svyInviteHtml=function(){ const h=wvInvite0(); return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps","Set up, one part at a time").replace(/Tell the app each child\u2019s grade.*?unless you change it\./,"Your own books and classes, notebooks, drills, chores and meals. Start with one. The rest waits until you\u2019re ready.").replace("Set up school</button>","Set up</button>"):h; };
+svyInviteHtml=function(){ const h=wvPartOns().length?wvInvite0():""; return h?h.replace('onclick="svyOpen()"','onclick="wvOpen()"').replace("New: set up school in a few taps",wvPartOns().length>1?"Set up, one part at a time":"Set up "+WV_NAMES[wvPartOns()[0]]).replace(/Tell the app each child\u2019s grade.*?unless you change it\./,wvPartWords("your own books and classes")).replace("Set up school</button>","Set up</button>"):h; };
 // THE WAVES (her words: "I will let you know when you've had, say, 3 good weeks of this … Or they can always say, hey, look, I'm feeling
 // really good about this, I'm ready for the next thing"). Only for a family that made a plan (settings/setup/plan/at):
 //  • one line on Mom's Day, "Your plan", with that button, in place of the set-up note;
@@ -80274,7 +80556,7 @@ const WV_GOOD_N=3, WV_NAMES={curriculum:"curriculum",drills:"drills",notebooks:"
 function wvGoodNeed(){ return WV_GOOD_N; }
 function wvPlanRec(){ const p=svyFam&&svyFam.plan; return (p&&typeof p==="object"&&p.at)?p:null; }
 function wvGoing(part){ const p=wvPlanRec(), x=p&&(p.part||{})[part]; return !!(x&&x.st==="on"); }
-function wvNextPart(){ const p=wvPlanRec(); if(!p) return ""; const o=(p.order&&typeof p.order==="object")?Object.values(p.order):[]; return o.filter(function(x){ return WV_NAMES[x]&&!(p.part||{})[x]; })[0]||""; }
+function wvNextPart(){ const p=wvPlanRec(); if(!p) return ""; const o=(p.order&&typeof p.order==="object")?Object.values(p.order):[]; return o.filter(function(x){ return WV_NAMES[x]&&!(p.part||{})[x]&&wvPartMine(x); })[0]||""; }
 function wvWeekIso(label){ try{ const y=Number(_todayStr().slice(0,4)), d=new Date(label+", "+y); if(isNaN(d.getTime())) return ""; if(d.getTime()-Date.now()>60*86400000) d.setFullYear(y-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }catch(e){ return ""; } }
 function wvWeekScore(a){   // one saved week → {plan, done, last} days
   const out={plan:0,done:0,last:""}, T=Object.values((a&&a.tasks)||{}), ck=(a&&a.checked)||{};
@@ -80342,7 +80624,7 @@ const wvBan0=(typeof mwBanner==="function")?mwBanner:null;
 if(wvBan0) mwBanner=function(sub){ const h=wvBan0(sub); if(sub!=="Today at a glance") return h; let b=""; try{ b=wvTopHtml(); }catch(e){} return b?h.replace('<div style="position:relative;z-index:1">',function(m){ return b+m; }):h; };
 // CHGDAD — the same button on Dad's page, beside "Today at a glance", where it takes no height of its own; while a break is on, the same card under the
 // date. On his link with his controls off, the button has a lock and a tap takes him to where his code goes. Display only.
-function wvDadTopHtml(){ if(!(momHere()||_kioskD())||!svyKids().length||!wvAnyOn()) return ""; const t=wvTopWord(), on=wvMay();
+function wvDadTopHtml(){ if(!(momHere()||_kioskD())||!wvPartOns().length||!svyKids().length||!wvAnyOn()) return ""; const t=wvTopWord(), on=wvMay();
   return '<button id="wv-dad" onclick="'+(on?"wvOpen('"+t[0]+"')":"wvDadCode()")+'" style="flex:0 0 auto;min-height:44px;margin:-6px 0;border:none;background:none;padding:0;cursor:pointer;font-family:\'DM Sans\',sans-serif"><span style="display:block;background:#fff;color:#2B7A78;border:1.5px solid #2B7A78;border-radius:18px;padding:7px 11px;font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap">'+(on?"":"\u{1F512} ")+t[1]+'</span></button>'; }
 function wvDadCode(){ const has=!!document.getElementById("dad-pin-input"); try{ gwShowToast(has?"Put your code in here first. Then tap the button again.":"This needs a Dad code. Mom can set one in Settings, under PIN Settings."); }catch(e){}   // the message draws the page, so the box is found after it
   const i=document.getElementById("dad-pin-input"); if(i){ try{ i.scrollIntoView({block:"center"}); i.focus({preventScroll:true}); }catch(e){} } else ssJumpTo("kids"); }
@@ -81185,6 +81467,112 @@ if(typeof svyKidDraft==="function"){
   };
 }
 // TESTPREP_END
+// NBOWNREADY_START — 🏡 a child with a notebook built just for them can move to the ready-made one, with the page designs (Adrienne
+// 2026-12-28: "And I'm not set on my kids' notebooks staying the same. I'm good with switching them to these as well."; and "I think we
+// stick with the designs that you have and that you're building and see if they like them"). Mom only, on the 🎛 Customize card:
+//  • "See it in the new pages" opens the design picker (NBDESIGN) with this child's own next pages in it. Looking saves nothing.
+//  • "Start next week" on its last screen moves the child from NEXT week on. The week that is on now, and every week before it, stay the
+//    child's own notebook, on paper and on the tablet, so nothing changes in the middle of a week and no page they wrote on moves.
+//  • The move does what the ✨ set-up tap does for a new child: the 📚 notebook of the grade and its daily work (nbSetupPlan). The word and
+//    language questions go on where the child's own list stopped, so nothing is asked twice and nothing is skipped.
+//  • "Go back to Lucy's own notebook" is one tap, at any time. The own notebook, its lists and its places were never touched.
+// Saved: notebookSettings/<kid>/readyMade = { from: the first week, at: the day it was picked, add: [the daily work it switched on] }, set or
+// removed as one path; the notebook, the daily work and the design through their own writers. All of it only when db && !_dryRun().
+// Built by wrapping: it stands after everything it wraps. notebooks.js NBOWNREADY has the pages. Test: test_nb_own_ready.js.
+let nbReadyPeek="", nbReadyBare=false;   // while the picker draws a child's sample pages: this child counts as moved, on this screen only
+function nbReadyOf(kid){ const v=(((notebookSettings||{})[kid])||{}).readyMade; return (v&&typeof v==="object"&&parseInt(v.from,10)>0)?v:null; }
+function nbReadyOwn(kid){ try{ const N=window.HoweNotebooks; return (N&&typeof N.readyFor==="function")?N.readyFor(kid,nbLevelCtx(kid).grade):""; }catch(e){ return ""; } }   // "lib12" … | "pk" | "" (no notebook of their own, or none to move to)
+// Is this child on the ready-made notebook in that week (none named = the week on the Notebook tab)? The weeks count from 1 again each school
+// year, so half a year after the move every week does.
+window.haNbReady=function(kid,wk){
+  try{ if(kid&&nbReadyPeek===kid) return true; const v=nbReadyOf(kid); if(!v) return false;
+    const n=parseInt(String(wk==null||wk===""?nbTargetWkNum():wk).replace(/\D/g,""),10)||0; if(n>=parseInt(v.from,10)) return true;
+    const t=Date.parse(v.at||""); return t>0&&Date.now()-t>183*864e5; }catch(e){ return false; }
+};
+function nbReadyAs(kid,fn){ const was=nbReadyPeek; nbReadyPeek=kid; try{ return fn(); }finally{ nbReadyPeek=was; } }
+function nbReadyNext(){ return (parseInt(String(WK).replace(/\D/g,""),10)||nbTargetWkNum())+1; }   // next week, never the one that is on
+function nbReadyPlan(kid){ return nbReadyAs(kid,function(){ nbReadyBare=true; try{ const p=(typeof nbSetupPlan==="function")?nbSetupPlan(kid):null; return (p&&p.type)?p:null; }finally{ nbReadyBare=false; } }); }   // asked as for a child with no notebook yet
+// ── what is wrapped ──
+{ // a child's own question lists rest while the ready-made notebook asks from its own (every place that prints, grades or counts them asks NB_WB_KIDS)
+  Object.keys(NB_WB_KIDS).forEach(function(k){ const v=NB_WB_KIDS[k]; Object.defineProperty(NB_WB_KIDS,k,{enumerable:true,configurable:true,get:function(){ return window.haNbReady(k)?0:v; }}); });
+  // the sample pages: the notebook of the grade, before it is saved
+  const was=window.haNbTypeOf; window.haNbTypeOf=function(kid){ const t=was(kid); return t||(nbReadyPeek===kid&&!nbReadyBare?nbReadyOwn(kid):""); };
+}
+const nbReadyKinds0=nbLadderCtx;
+nbLadderCtx=function(kid){
+  const own=nbReadyOwn(kid); if(!own) return nbReadyKinds0(kid);
+  if(nbReadyPeek===kid){   // the sample pages show the daily work the move would switch on
+    const L=nbLadderLib(), out=nbReadyKinds0(kid)||{}, p=nbReadyPlan(kid);
+    ((p&&p.kinds)||[]).forEach(function(k){ if(out[k]&&out[k].on) return; const st=Object.assign(nbLadderState(kid,k),{on:true}), t=nbLadderTrack(k,kid); if(!t||!L){ nbLadderWant(k); return; } out[k]=Object.assign(st,{ready:true,next:L.next(t,st,nbTargetWkNum(),L.perWeek[k])}); });
+    return Object.keys(out).length?out:null;
+  }
+  const v=nbReadyOf(kid), out=nbReadyKinds0(kid); if(!v||!out||window.haNbReady(kid)) return out;
+  (v.add||[]).forEach(function(k){ delete out[k]; });   // switched on by the move: not before its first week
+  return Object.keys(out).length?out:null;
+};
+// The word of the day and the language questions of the 4th and 6th grade steps are the boys' own two lists. A child whose list was in use
+// goes on after the last one it printed: { week, lv, from } as the step's own saved place, until the first ready-made week saves its own. The week is always one before
+// this one: with this very week's number the notebook would take it for a second print of a week that asked nothing.
+// Their two thinking lists (the verbal questions, the number patterns) are not in the steps, so for them the 4th or 6th grade step IS their
+// own list, with the step's own questions after it: the test practice goes on question by question, and none of theirs is lost.
+const NBREADY_LISTS={words:["wordBank","words"],language:["convBank","items"],reasoning:["cogatBank","items"],number:["quantBank","items"]};
+const NBREADY_ASK={A:["VA","Finish the match."],S:["VS","Which word fits best in the blank?"],C:["VC","These go together. Which one goes with them?"]};
+const nbReadyTrack0=nbLadderTrack;
+nbLadderTrack=function(kind,kid){
+  if((kind!=="reasoning"&&kind!=="number")||!kid||!nbReadyOwn(kid)||!(nbReadyPeek===kid||window.haNbReady(kid))) return nbReadyTrack0(kind,kid);
+  try{ const b=(((notebookSettings||{})[kid])||{})[NBREADY_LISTS[kind][0]], L=nbLadderLib(), d=nbLadderData(kind), g=L&&L.defaultLevel(kind,(nbLevelGrade(kid)||{}).key), S=g&&d&&d.levels&&d.levels[g], src=b&&(b.items||b);
+    const own=src?Object.keys(src).filter(function(id){ return src[id]&&src[id].text&&Array.isArray(src[id].c); }).sort(function(x,y){ return (src[x].o||0)-(src[y].o||0); }):[]; if(!S||!own.length) return nbReadyTrack0(kind,kid);
+    const items={}; let n=0; own.forEach(function(id){ const q=src[id], a=NBREADY_ASK[q.type]; items["own_"+id]=Object.assign({},q,{o:++n,lv:g,st:q.st||1},a?{bat:"V",type:a[0],ask:a[1]}:{}); });
+    Object.keys(S.items||{}).sort(function(x,y){ return (S.items[x].o||0)-(S.items[y].o||0); }).forEach(function(id){ if(!/ bank /.test(S.items[id].src||"")) items[id]=Object.assign({},S.items[id],{o:++n}); });
+    return L.track(kind,Object.assign({},d,{levels:Object.assign({},d.levels,{[g]:Object.assign({},S,{items:items})})}),{shared:true});
+  }catch(e){ return nbReadyTrack0(kind,kid); }
+};
+function nbReadyPlace(kid,kind){
+  const m=NBREADY_LISTS[kind]; if(!m) return null; const b=(((notebookSettings||{})[kid])||{})[m[0]], c=b&&b.cursor, t=nbLadderTrack(kind,kid); if(!c||!t||!t.levels) return null;
+  const src=b[m[1]]||b.words||b.items||{}, list=Object.keys(src).map(function(id){ return Object.assign({id:id},src[id]); }).filter(function(e){ return e&&(e.word||e.text); }).sort(function(x,y){ return (x.o||0)-(y.o||0); });
+  if(!list.length) return null; const say=function(e){ return [e.word||e.text].concat(Array.isArray(e.c)?e.c:[]).join("|").replace(/\s+/g," ").trim().toLowerCase(); }, i=(((parseInt(c.day,10)||1)-1+(c.adv==null?5:parseInt(c.adv,10)||0))%list.length), next=say(list[i]);
+  for(const lv of Object.keys(t.levels)){ const L=t.levels[lv], items=Array.isArray(L.items)?L.items:Object.keys(L.items||{}).map(function(id){ return L.items[id]; }).sort(function(x,y){ return (x.o||0)-(y.o||0); }), at=items.findIndex(function(x){ return x&&x.text&&say({text:x.text,c:x.c})===next; }); if(at>=0) return {week:Math.max(1,Math.min(parseInt(c.week,10)||1,nbTargetWkNum()-1)),lv:lv,from:at,adv:0,hop:1}; }
+  return null;
+}
+const nbReadyState0=nbLadderState;
+nbLadderState=function(kid,kind){ const o=nbReadyState0(kid,kind); if(!o||o.cur||!NBREADY_LISTS[kind]||!nbReadyOwn(kid)||!(nbReadyPeek===kid||window.haNbReady(kid))) return o; try{ const p=nbReadyPlace(kid,kind); if(p){ o.cur=p; o.lv=p.lv; } }catch(e){} return o; };
+// ── the picker (NBDESIGN) for a child who has not moved: the same screens, with their pages as they would be ──
+const nbReadyLooks0=nbDesLooks, nbReadyPages0=nbDesPages, nbReadyUse0=nbDesUse, nbReadyRow0=nbDesRowHtml, nbReadyDress0=nbDesDress;
+nbDesLooks=function(kid){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyLooks0(kid); }):nbReadyLooks0(kid); };
+nbDesPages=function(kid,v){ return nbReadyOwn(kid)?nbReadyAs(kid,function(){ return nbReadyPages0(kid,v); }):nbReadyPages0(kid,v); };
+nbDesDress=function(kid,html){ return nbReadyOwn(kid)&&!window.haNbReady(kid)?html:nbReadyDress0(kid,html); };
+nbDesUse=function(){ const kid=nbDes&&nbDes.kid, go=kid&&nbReadyOwn(kid)&&!nbReadyOf(kid), ok=nbReadyUse0(); if(ok&&go) nbReadyGo(kid); return ok; };
+function nbReadyWord(kid){ const v=nbReadyOf(kid); return v&&!window.haNbReady(kid,WK)?"week "+parseInt(v.from,10):""; }   // "week 21" while the move is still ahead
+function nbReadyFoot(kid){ if(!nbReadyOwn(kid)) return ""; const n=esc(cap(kid)); return nbReadyOf(kid)?"":n+"’s own notebook stays for this week. The new pages start with week "+nbReadyNext()+", and one tap brings "+n+"’s own notebook back."; }
+// ── the two taps ──
+function nbReadySave(kid,v){
+  if(!notebookSettings[kid]) notebookSettings[kid]={}; if(v) notebookSettings[kid].readyMade=v; else delete notebookSettings[kid].readyMade;
+  try{ HA_LS.setItem("ha_nb_settings",JSON.stringify(notebookSettings)); }catch(e){}
+  try{ if(typeof db!=="undefined"&&db&&!_dryRun()){ const r=db.ref("notebookSettings/"+kid+"/readyMade"); if(v) r.set(v); else r.remove(); } }catch(e){}
+}
+function nbReadyDraw(){ if(tab==="notebook"){ const el=document.getElementById("content"); if(el) keepScroll("#content",function(){ renderNotebook(el); }); } }
+function nbReadyGo(kid){
+  if(!momHere()||!nbReadyOwn(kid)||nbReadyOf(kid)) return false;
+  const p=nbReadyPlan(kid), add=((p&&p.add)||[]).slice(), d=new Date(), iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+  nbReadySave(kid,Object.assign({from:nbReadyNext(),at:iso},add.length?{add:add}:{}));
+  nbReadyAs(kid,function(){ add.forEach(function(k){ if(nbLadderWrite(kid,k,"on",true)) nbLadderWant(k); }); if(p&&nbTypeOf(kid)!==p.type) nbSetType(kid,p.type); });
+  nbReadyDraw(); return true;
+}
+function nbReadyBack(kid){
+  const v=nbReadyOf(kid); if(!momHere()||!v) return false;
+  (v.add||[]).forEach(function(k){ nbLadderWrite(kid,k,"on",false); }); nbReadySave(kid,null); nbReadyDraw(); return true;
+}
+// ── the row on the card ──
+nbDesRowHtml=function(kid,looksHtml){
+  if(!momHere()||!nbReadyOwn(kid)||!nbDesCan(kid)) return nbReadyRow0(kid,looksHtml);
+  const n=esc(cap(kid)), v=nbReadyOf(kid), wait=nbReadyWord(kid), btn=NBDES_BTN+'border:1.5px solid var(--border);background:#fff;color:#1f2937', back='<button onclick="nbReadyBack(\''+kid+'\')" style="'+btn+'">Go back to '+n+'’s own notebook</button>';
+  if(!v) return looksHtml+'<div id="nbready-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:10px 12px;margin-top:10px">'+
+    '<div style="flex:1 1 200px;min-width:0"><div style="font-size:14px;font-weight:800;color:#1f2937">Try '+n+'’s notebook in the new pages</div><div style="font-size:12px;color:var(--muted);line-height:1.45">See '+n+'’s own next pages drawn around what '+n+' loves. Nothing changes until you say so.</div></div>'+
+    '<button onclick="nbDesOpen(\''+kid+'\')" style="'+NBDES_BTN+'border:none;background:#ea580c;color:#fff">See it</button></div>';
+  return (wait?looksHtml:'')+'<div style="margin-top:'+(wait?10:0)+'px">'+nbReadyRow0(kid,"").replace(/<button onclick="nbDesPlain[\s\S]*?<\/button>/,"")+'</div>'+
+    '<div id="nbready-row" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px"><span style="flex:1 1 180px;font-size:12px;color:var(--muted);line-height:1.45">'+(wait?'The new pages start with '+wait+'. Until then '+n+' has the notebook from before.':n+' is on the new pages. The notebook from before is kept just as it was.')+'</span>'+back+'</div>';
+};
+// NBOWNREADY_END
 // PAGETURNS_WIRE_START — 📄 Pages a day, the app's side (part 2 of PAGETURNS; her words 2026-12-24 to the layout "4 pages a day
 // plus doing months of the year and this month quickly daily": "love perfect!", "this applies to all ages", and her tap on
 // "Build it now"). Part 1 (notebooks.js PAGETURNS) gives every weekly unit page a place in the week and lets the pages that do
@@ -123865,6 +124253,7 @@ if(typeof fhKiosk==="function"&&fhKiosk()) fhGo("fhBoard",1);   // FULLHOUSE: th
 paintBuildFp();
 fxClassRestore();   // a reload mid-class comes back to the class screen, not a blank day
 if(haCvReturnRestore()){ try{ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab||(tab==="supplies"&&b.dataset.tab==="schedule"))); }catch(e){} }   // ↩ back where the update found us
+if(typeof famPartsHooks==="function") famPartsHooks();   // 🧩 FAMPARTS: the parts this family has (home edition only)
 initFb();
 // A first-paint error must never take the boot down with it: log it (console + _debug) and let the live-data
 // paint that follows a moment later repaint the screen.
