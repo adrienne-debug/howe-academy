@@ -15,4 +15,4 @@ function out(s) {
   if (b < 0 || s.indexOf(A, a + 1) >= 0 || s.indexOf(B, b + 1) >= 0) throw new Error("hs_catchup_out: the HSCATCHUP block is not found once");
   return s.slice(0, a) + s.slice(b + B.length);
 }
-module.exports = { out, controlChain: "2027-01-02r" };
+module.exports = { out, controlChain: "2027-01-02t" };
